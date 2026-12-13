@@ -1,0 +1,78 @@
+# VM campaign dry.dcm-dry3: a hub/vm_campaign.sh DRY call given the mutant runner as its command, so the full campaign ran synchronously (/home/agent/campaigns/dry.dcm-dry3: cmd.sh, then ===, then out.txt verbatim). Survivor fence: no test covered the producer-path fence (run 2 killed it only because that mutant also dropped strict_path); test_a_producer_under_a_protected_path_is_refused_before_git added (run 4).
+python3 -I -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/mutants_dc.py --clone $TMPDIR/dcclone --head 2fe230c4ab47d229b2343f5870a412182f2ad022===
+start=2026-12-12T23:37:25Z host=omnifold-hub sha=2fe230c4ab47d229b2343f5870a412182f2ad022
+baseline head=2fe230c4ab47d229b2343f5870a412182f2ad022 rc=0 failed=[] seconds=5.4
+keyset	KILLED	rc=1 by=test_a_sixth_code_key_in_the_reference_is_refused seconds=7.2	ens_data_delta.py: a sixth code key in the reference accepted
+oldsha	KILLED	rc=1 by=test_a_reference_off_the_old_sha_is_refused seconds=5.6	ens_data_delta.py: a reference off the delta's old sha accepted
+symlink	KILLED	rc=1 by=test_a_symlinked_delta_file_is_refused seconds=5.0	ens_data_delta.py: a symlinked delta file accepted
+dropdelta	KILLED	rc=1 by=test_a_delta_file_one_byte_off_its_m_prime_sha_is_refused,test_a_table_with_a_wrong_m_prime_sha_is_refused,test_the_m_prime_deploy_passes_with_the_delta_at_its_new_shas seconds=10.1	ens_data_delta.py: a delta file's pin dropped (its deploy bytes unchecked)
+dropunch	KILLED	rc=1 by=test_a_sixth_changed_module_one_byte_is_refused,test_the_m_prime_deploy_passes_with_the_delta_at_its_new_shas seconds=9.6	ens_data_delta.py: the unchanged files' pins dropped (their deploy bytes unchecked)
+repin	KILLED	rc=1 by=test_the_m_prime_deploy_passes_with_the_delta_at_its_new_shas seconds=8.6	ens_data_delta.py: the delta files left at their old pins
+unchanged	KILLED	rc=1 by=test_a_reference_off_an_unchanged_sha_is_refused_before_any_hash seconds=8.5	ens_data_delta.py: an unchanged file off the table accepted
+tablesha	KILLED	rc=1 by=test_other_bytes_are_refused seconds=9.3	ens_data_delta.py: a code-delta table of other bytes accepted
+equalrow	KILLED	rc=1 by=test_a_row_with_equal_shas_is_refused seconds=7.9	ens_data_delta.py: a delta row with equal shas accepted
+nkeys	KILLED	rc=1 by=test_a_sixth_code_key_in_the_remade_meta_fails seconds=8.3	ens_data_delta.py: the key sets not compared
+nold	KILLED	rc=1 by=test_a_reference_not_at_the_old_shas_fails seconds=8.1	ens_data_delta.py: a reference not at the old shas accepted
+nignored	KILLED	rc=1 by=test_a_normalized_key_off_its_m_prime_sha_fails,test_a_reference_not_at_the_old_shas_fails seconds=8.4	ens_data_delta.py: a failed normalization ignored by C-BIND
+nskip	KILLED	rc=1 by=test_a_key_off_its_m_prime_sha_fails_the_verdict_although_ii_matches,test_a_passing_verdict_is_recorded_and_kept,test_a_wrong_expected_identity_fails_line_ii_only,test_line_ii_passing_without_line_i_fails_the_verdict,test_one_ulp_only_in_the_captured_array_fails_c_bind_with_no_final_pass,test_the_same_arrays_at_m_prime_pass_all_three_lines seconds=9.3	ens_data_delta.py: no normalization: the raw remade product to C-BIND
+nwide	KILLED	rc=1 by=test_a_passing_verdict_is_recorded_and_kept,test_a_wrong_expected_identity_fails_line_ii_only,test_one_ulp_only_in_the_captured_array_fails_c_bind_with_no_final_pass,test_the_normalization_touches_only_the_delta_keys,test_the_same_arrays_at_m_prime_pass_all_three_lines seconds=11.1	ens_data_delta.py: the unchanged files normalized too
+iwithmeta	KILLED	rc=1 by=test_a_key_off_its_m_prime_sha_fails_the_verdict_although_ii_matches,test_a_non_code_meta_field_changed_fails,test_a_passing_verdict_is_recorded_and_kept,test_one_ulp_only_in_the_captured_array_fails_c_bind_with_no_final_pass,test_the_same_arrays_at_m_prime_pass_all_three_lines seconds=11.0	ens_data_delta.py: line (i) computed with the meta
+iipass	KILLED	rc=1 by=test_a_non_code_meta_field_changed_fails,test_a_wrong_expected_identity_fails_line_ii_only seconds=6.0	ens_data_delta.py: line (ii) always passes
+ionly	KILLED	rc=1 by=test_line_ii_passing_without_line_i_fails_the_verdict seconds=6.3	ens_data_delta.py: PASS on line (ii) alone
+vnorm	KILLED	rc=1 by=test_a_key_off_its_m_prime_sha_fails_the_verdict_although_ii_matches seconds=5.0	ens_data_delta.py: the verdict ignores a failed normalization (a key off its M' sha)
+stopdigests	KILLED	rc=1 by=test_the_c_bind_result_carries_the_three_digests seconds=5.0	ens_data_delta.py: the C-BIND result (STOP.json) loses the three digests
+final	KILLED	rc=1 by=test_a_failing_original_verdict_prints_a_failing_final_line seconds=5.0	ens_data_delta.py: the final line PASS whatever the record says
+keepverdict	KILLED	rc=1 by=test_a_failing_line_fails_the_verdict,test_a_raw_identity_other_than_the_records_fails,test_no_c_bind_state_fails seconds=5.1	ens_data_delta.py: a failing C-DELTA-VERDICT left PASS
+rawcheck	KILLED	rc=1 by=test_a_raw_identity_other_than_the_records_fails seconds=5.1	ens_data_delta.py: a raw identity other than the record's accepted
+modegate	KILLED	rc=1 by=test_valid_make_table_and_reference_free_argvs_are_refused_by_the_mode_gate seconds=5.0	ens_data_delta.py: the entrypoint's mode gate removed (read 2 finding 15: ensemble_data's parser alone)
+pinsha	KILLED	rc=1 by=test_a_table_sha_other_than_the_pinned_one_stops seconds=4.7	ens_data_delta.py: an --expect-code-delta-sha256 other than the pinned TABLE_SHA256 accepted
+literal	KILLED	rc=1 by=test_the_head_check_reads_the_producer_ensemble_data_will_use seconds=4.9	ens_data_delta.py: the HEAD check reads the first literal --producer-repo, not ensemble_data's value
+nrows	KILLED	rc=1 by=test_a_sixth_delta_row_is_refused,test_four_delta_rows_are_refused seconds=4.7	ens_data_delta.py: a table of other than five delta rows accepted
+identbind	KILLED	rc=1 by=test_an_identity_other_than_the_tables_stops seconds=4.8	ens_data_delta.py: an --expect-identity other than the table's RS4 identity accepted
+tablepath	KILLED	rc=1 by=test_a_copy_of_the_table_elsewhere_stops seconds=4.8	ens_data_delta.py: a table outside this package accepted
+fence	SURVIVED	rc=0 by=- seconds=4.9	ens_data_delta.py: the producer path not vetted before git
+dotgit	KILLED	rc=1 by=test_a_plain_checkout_is_not_the_deploy,test_a_symlinked_dot_git_is_refused seconds=4.9	ens_data_delta.py: a producer path whose .git is a directory or a symlink accepted
+layout	KILLED	rc=1 by=test_a_common_directory_outside_the_wrapper_is_refused,test_a_worktree_of_another_wrapper_is_refused seconds=4.9	ens_data_delta.py: a worktree of another repository accepted
+commondir	KILLED	rc=1 by=test_a_common_directory_outside_the_wrapper_is_refused seconds=5.0	ens_data_delta.py: a commondir outside the deploy wrapper accepted
+capture	KILLED	rc=1 by=test_one_ulp_only_in_the_captured_array_fails_c_bind_with_no_final_pass seconds=5.0	ens_data_delta.py: C-BIND's capture replaced by the normalized file's arrays
+head	KILLED	rc=1 by=test_a_producer_not_at_m_prime_stops_before_ensemble_data seconds=4.8	ens_data_delta.py: a producer not at M' accepted
+install	KILLED	rc=1 by=test_the_wrapped_functions_are_what_ensemble_data_calls seconds=4.9	ens_data_delta.py: check_binding not replaced
+argv	KILLED	rc=1 by=test_a_copy_of_the_table_elsewhere_stops,test_a_producer_not_at_m_prime_stops_before_ensemble_data,test_a_relative_producer_path_stops_before_git,test_a_table_sha_other_than_the_pinned_one_stops,test_an_identity_other_than_the_tables_stops,test_c_bind_mode_parses,test_the_effective_producer_repo_is_ensemble_datas,test_the_head_check_reads_the_producer_ensemble_data_will_use,test_the_row_is_the_pilot_parts_with_the_listed_changes_only,test_valid_make_table_and_reference_free_argvs_are_refused_by_the_mode_gate seconds=5.4	make_dc.py: the row's ensemble_data argv loses a token
+prodold	KILLED	rc=1 by=test_l7_refuses_a_login_that_lists_only_the_attempts_producer,test_the_login_lists_the_table_steps_producer,test_the_row_is_the_pilot_parts_with_the_listed_changes_only seconds=4.7	make_dc.py: the row stays at the old producer
+codeold	KILLED	rc=1 by=test_the_row_is_the_pilot_parts_with_the_listed_changes_only seconds=4.8	make_dc.py: the row's code_sha256 at the old producer
+inputs	KILLED	rc=1 by=test_the_row_is_the_pilot_parts_with_the_listed_changes_only seconds=5.1	make_dc.py: the entrypoint not bound in inputs_sha256
+ident	KILLED	rc=1 by=test_the_row_is_the_pilot_parts_with_the_listed_changes_only seconds=4.9	make_dc.py: the expected identity is not RS4's
+sep	KILLED	rc=1 by=test_a_second_separator_is_refused seconds=4.9	make_dc.py: the roots checker accepts two separators
+sumsck	KILLED	rc=1 by=test_the_table_and_spec_gates_are_in_place seconds=4.8	make_dc.py: login: the regenerated table not checked
+specck	KILLED	rc=1 by=test_the_table_and_spec_gates_are_in_place seconds=4.8	make_dc.py: sbatch: the table specs not checked
+tl	KILLED	rc=1 by=test_the_job_is_one_gpu_node_for_45_minutes seconds=4.8	make_dc.py: the job's TL moved
+fixval	KILLED	rc=1 by=test_the_driver_is_pilot_c_frozen_and_bound seconds=4.8	make_dc.py: fixval/*.py not bound
+queue	KILLED	rc=1 by=test_the_queue_gate_refuses_this_checks_and_a_pilots_jobs seconds=5.0	make_dc.py: the queue gate on enspilot only
+queuepilot	KILLED	rc=1 by=test_the_queue_gate_refuses_this_checks_and_a_pilots_jobs seconds=5.0	make_dc.py: the queue gate drops a pilot's jobs
+tableprod	KILLED	rc=1 by=test_check_runs_the_seven_login_gates,test_the_login_gates_pass seconds=5.0	make_dc.py: login: the table step's producer not listed
+tpfn	KILLED	rc=1 by=test_check_runs_the_seven_login_gates,test_l7_refuses_a_login_that_lists_only_the_attempts_producer,test_the_login_gates_pass,test_the_login_lists_the_table_steps_producer seconds=4.9	make_dc.py: L7's expected set drops the table producer
+queuefail	KILLED	rc=1 by=test_a_failing_queue_filter_stops seconds=5.1	make_dc.py: login: a failing queue filter read as an empty queue
+rtcheck	KILLED	rc=1 by=test_l2_refuses_a_tables_argument_other_than_the_regenerated_tables_sha seconds=5.2	make_dc.py: L2 does not check RT
+frozen	KILLED	rc=1 by=test_the_wrapper_files_are_the_bytes_rs4_ran seconds=5.3	make_dc.py: ensemble_data/ensemble_common not checked against RS4's digests
+frozenentry	KILLED	rc=1 by=test_the_entrypoints_table_sha_is_the_generated_tables seconds=5.1	make_dc.py: the entrypoint's TABLE_SHA256 not checked against the generated table
+gate7	KILLED	rc=1 by=test_l7_refuses_a_login_that_lists_only_the_attempts_producer seconds=4.8	make_dc.py: L7 not enforced
+gatesrun	KILLED	rc=1 by=test_check_runs_the_seven_login_gates seconds=4.4	make_dc.py: --check does not run the login gates
+preflight	KILLED	rc=1 by=test_nothing_of_the_ll5d_b_classes_is_left seconds=5.1	make_dc.py: the preflight still run_pilot_part's
+vii	KILLED	rc=1 by=test_a_normalized_identity_off_rs4s_fails seconds=5.5	verdict_dc.py: (ii) not compared with RS4's identity
+vall	KILLED	rc=1 by=test_a_failed_or_partial_normalization_fails,test_a_fetch_error_or_nonzero_rc_fails,test_a_missing_or_wrong_final_line_fails,test_a_normalized_identity_off_rs4s_fails,test_a_product_off_the_fetch_time_manifest_fails,test_a_product_off_the_job_log_fails,test_a_raw_identity_off_the_record_or_not_sha256_fails,test_a_record_block_off_its_manifest_row_fails,test_a_record_verdict_fail_fails,test_another_table_fails,test_arrays_identity_off_or_absent_fails,test_c_repeat_must_pass_on_both_jobs_and_nodes,test_done_and_sums_are_checked_separately,test_main_and_repeat_raw_identities_differing_fails,test_other_product_paths_fail,test_rs4s_real_fetch_parses_its_chain_and_fails_the_delta,test_the_cli_exit_codes seconds=4.9	verdict_dc.py: PASS whatever the rows
+vsums	KILLED	rc=1 by=test_done_and_sums_are_checked_separately seconds=4.9	verdict_dc.py: SHA256SUMS not compared with the done products
+vtable	KILLED	rc=1 by=test_another_table_fails seconds=5.1	verdict_dc.py: another table accepted
+vnormrow	KILLED	rc=1 by=test_a_failed_or_partial_normalization_fails seconds=4.9	verdict_dc.py: the normalization row ignores the record's pass
+vnpzman	KILLED	rc=1 by=test_a_product_off_the_fetch_time_manifest_fails seconds=5.1	verdict_dc.py: the npz not compared with the fetch-time MANIFEST
+vnpzlog	KILLED	rc=1 by=test_a_product_off_the_job_log_fails seconds=5.0	verdict_dc.py: the npz not compared with the job log
+vrep	KILLED	rc=1 by=test_c_repeat_must_pass_on_both_jobs_and_nodes,test_the_cli_exit_codes seconds=5.0	verdict_dc.py: C-REPEAT's pass not read
+vrepjobs	KILLED	rc=1 by=test_c_repeat_must_pass_on_both_jobs_and_nodes seconds=4.8	verdict_dc.py: C-REPEAT's jobs not the records'
+vids	KILLED	rc=1 by=test_main_and_repeat_raw_identities_differing_fails seconds=5.0	verdict_dc.py: main and repeat identities not compared
+vhdr	KILLED	rc=1 by=test_a_truncated_or_ill_framed_out_is_refused seconds=4.8	verdict_dc.py: a block not checked against its header's sha256
+vraw	KILLED	rc=1 by=test_a_raw_identity_off_the_record_or_not_sha256_fails seconds=5.2	verdict_dc.py: the raw identity not tied to the record
+vrecs	KILLED	rc=1 by=test_a_record_block_off_its_manifest_row_fails seconds=5.8	verdict_dc.py: the record blocks not compared with their MANIFEST rows
+vfinal	KILLED	rc=1 by=test_a_missing_or_wrong_final_line_fails seconds=4.8	verdict_dc.py: any one DELTA-VERDICT line accepted
+vexit	KILLED	rc=1 by=test_the_cli_exit_codes seconds=4.7	verdict_dc.py: exit 0 on FAIL
+connectchk	KILLED	rc=1 by=test_the_connect_pins_the_login_and_fetch_it_sends seconds=4.9	make_dc.py: connect: the generator check is the pilot part's
+mutants: 71 killed, 1 survived, 0 invalid, of 72
+end=2026-12-12T23:45:28Z secs=483 rc=3

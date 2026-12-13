@@ -205,13 +205,13 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
 - `recv_stage0.py`: fetch step t, the laptop side.
 - `make_tapestage.py`: the table and pins generator; `--check` fails on any drift.
 - `tables/stage.json`: the generated table (run 1); `tables/stage2.json` (run 2).
-- `test_tapestage.py`: 198 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4, 17 read 5, 8 read 6, 2 for s0f2-mut-8's
-  survivors L65/L68, 2 for the one-block pins). Run it with `TMPDIR` under a
+- `test_tapestage.py`: 199 tests (109 run 1, 37 run 2, 18 read 3, 5 read 4, 17 read 5, 8 read 6, 2 for s0f2-mut-8's
+  survivors L65/L68, 2 for the one-block pins, 1 for the `-C cron` fix). Run it with `TMPDIR` under a
   private 0700 base.
-- `mutants_tapestage.py`: 295 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
+- `mutants_tapestage.py`: 296 mutants (180 run 1, 13 of them re-anchored after the run-2 refactor; 51 run 2; read 3:
   19 new, T11b added, L23/X02/X10/T11 re-anchored; read 4: 6 new, L23/L30/L47 re-anchored; read 5: 23 new,
   L49-L51 re-anchored; read 6: 14 new, L21/L60/L68 re-anchored; one block: G36/L43/C30 retired, G38/L83/L84/C38
-  new). 295 in all. They run on the VM (`vm_campaign.sh`). A suite that does not end
+  new; the `-C cron` fix: L85). 296 in all. They run on the VM (`vm_campaign.sh`). A suite that does not end
   in 900 s under a mutant counts as KILLED (TIMEOUT): s0f2-mut-1 crashed when S63's blocking fifo hung it.
 - `mutants-run1.txt`: the VM run s0f-mut-7 at b7ddf092 (2026-12-12T06:32:30Z-06:58:50Z): baseline PASS, 180 of 180
   killed. Runs s0f-mut-1..6 were at superseded heads (s0f-mut-1 left R09/R11: a test defect, fixed; read-1/
@@ -263,3 +263,26 @@ PARTIAL, run-1 behaviour pinned by its 109 tests).
 - `read-6/`: the narrow read of the SIMPLIFY lock (codex-school2, gpt-6.2-sol, high, at d977a69f), NOT-READY. The
   director ruled: fix A1-A5 (env clearing everywhere, sbatch signal window, empty owner, 7200 s age, signal tests);
   B (concurrent GO'd unlocks, operator requeue, operator cancel) KEPT as procedural; no read 7. `read-6/DISPOSITIONS.txt`.
+
+## The `-C cron` fix (2026-12-13)
+
+Run 2's submit2 at M 2b54c033 (login35, 2026-12-13T05:19Z) STOPped at `sbatch rc 1, printed []`. NERSC refused the
+xfer submit: "sbatch: error: No architecture specified, cannot estimate job costs." No job was made, and the lock was
+dropped by the EXIT trap (cov2d's probe at 05:22:52Z found it absent). Run 1's argv (login11, 2026-12-12) was
+byte-identical, with no `-C`, and Slurm routed it to `Partition=cron Features=cron`. NERSC's xfer examples
+(docs.nersc.gov/jobs/examples/#xfer-qos) name `-C cron`.
+
+cov2d's xferprobe (director GO, login29, 05:26:25Z, out ebb32c22) ran two `sbatch --test-only` lines that submit
+nothing. With `-C cron`: accepted, partition cron (rc 0). Without it: "No architecture specified" (rc 1).
+
+The fix adds `-C cron` to the one sbatch line in `login_tapestage.sh` (the argv for both submit and submit2). The fake
+sbatch in the tests now refuses an xfer submit without `-C cron`, as NERSC does. The exact-argv tests name the
+constraint. `test_an_xfer_submit_without_the_cron_constraint_is_refused` reproduces run 2's STOP from a copy of the
+login with the token removed. Mutant L85 drops it; its VM run (s0c-mut1 at 564832da, `--only L85`) passed the
+baseline and KILLED L85: `mutants-run3-croncfix.txt`. copy-20261209 and tapestage-20261212 have the same exposure; they
+get the same token in a second PR (director, 2026-12-13), and neither submits until then.
+
+Pend rule for the re-fenced submit2 (director, 2026-12-13): the probe's test-only start estimate printed 2027-01-12.
+At start+10 (cov2d) and start+60, a job still PENDING with a StartTime after the window cap is cancelled (its own job
+id only, through the package's stop path), with the reason and StartTime reported, and no retry without the director.
+A StartTime before the cap waits.

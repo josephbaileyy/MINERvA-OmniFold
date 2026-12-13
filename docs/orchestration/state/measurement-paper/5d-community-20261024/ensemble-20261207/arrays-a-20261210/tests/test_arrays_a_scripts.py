@@ -156,6 +156,18 @@ class Pins(unittest.TestCase):
         text = (PKG_DIR / "login_arrays_a.sh").read_text()
         self.assertEqual(re.findall(r"^PRODUCER=([0-9a-f]{40}) ", text, flags=re.M), [PRODUCER])
 
+    def test_the_login_names_the_seeds_tables_producer(self):
+        """the seeds run at the KI-113 fix's merge (their table's producer_commit), every other class at PRODUCER"""
+        text = (PKG_DIR / "login_arrays_a.sh").read_text()
+        seeds = json.loads((PKG_DIR / "tables" / "arrays-a-seeds.json").read_text())["producer_commit"]
+        self.assertEqual(re.findall(r'^if \[ "\$CLS" = seeds \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
+                         [seeds])
+        self.assertNotEqual(seeds, PRODUCER)
+        for cls in ("universes", "universes139"):
+            self.assertEqual(json.loads((PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_text())["producer_commit"],
+                             PRODUCER)
+        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 2)
+
     def test_the_diff_against_ll5d_is_the_committed_one(self):
         """scripts-vs-ll5d.diff (README "Regenerating") is regenerated here, whole files, and must be byte-equal."""
         out = b""
@@ -658,6 +670,10 @@ exec {sys.executable} "$@"''')
         [pw] = self.pws("ensemble-debug-arraysa-seeds-")
         [sb] = self.sbatches()
         self.assertIn("-q debug -t 00:30:00 -J ensarradbg_see", sb)
+        # the seeds' producer worktree is the KI-113 fix's merge, the seeds table's producer_commit (not PRODUCER)
+        seeds_producer = json.loads((PKG_DIR / "tables" / tn).read_text())["producer_commit"]
+        self.assertNotEqual(seeds_producer, PRODUCER)
+        self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [seeds_producer])
         self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} seeds debug {pw}/tables/{tn}:{tsha}"), sb)
         self.assertEqual(sorted(p.name for p in (pw / "tables").iterdir()), [tn])         # only the class's table
         self.assertEqual((pw / "tables" / tn).read_bytes(), (PKG_DIR / "tables" / tn).read_bytes())
