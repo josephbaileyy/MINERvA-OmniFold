@@ -7,8 +7,9 @@
 # json.dumps never writes one; an escaped key could hide the real verdict). The launcher runs it under env -i (no
 # BASH_ENV, TAR_OPTIONS or exported function reaches it); TAR_OPTIONS is also unset here, and a failed unset (a
 # readonly variable) STOPs. SHA256SUMS is read ONCE: the rows checked are the rows sent. `send2` sends RUN 2's TOP,
-# whose groups are rpd and rb. Not under set -u.
-[ "$#" -eq 1 ] || { echo "STOP usage: send | send2" >&2; exit 2; }
+# whose groups are rpd and rb; `send3` RUN 3's TOP (ONE group, g5) and `send3h` its fallback's (ONE group, g5h): for a
+# one-group run G2 is G1. Not under set -u.
+[ "$#" -eq 1 ] || { echo "STOP usage: send | send2 | send3 | send3h" >&2; exit 2; }
 clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm client environment, the same text in each script
   cleared=
   for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(compgen -e SACCT_) $(compgen -e SCANCEL_) $(compgen -e SCONTROL_); do
@@ -18,10 +19,14 @@ clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm cl
 clear_slurm_env
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
 TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212
+TOP3=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213
+TOP3H=/pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213
 case "$1" in
   send) G1=s0; G2=a3 ;;
   send2) TOP=$TOP2; G1=rpd; G2=rb ;;
-  *) echo "STOP usage: send | send2" >&2; exit 2 ;;
+  send3) TOP=$TOP3; G1=g5; G2=g5 ;;
+  send3h) TOP=$TOP3H; G1=g5h; G2=g5h ;;
+  *) echo "STOP usage: send | send2 | send3 | send3h" >&2; exit 2 ;;
 esac
 unset TAR_OPTIONS 2>/dev/null || { echo "STOP TAR_OPTIONS cannot be unset (readonly)" >&2; exit 2; }
 [ -d "$TOP" ] && [ ! -L "$TOP" ] || { echo "STOP no $TOP" >&2; exit 2; }

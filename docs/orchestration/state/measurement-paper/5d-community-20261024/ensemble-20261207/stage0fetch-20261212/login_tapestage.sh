@@ -22,9 +22,15 @@
 # RUN 2 (`bash -s <M> submit2`): TOP is the run-2 TOP, the table is TABLE2 (both runs check the same ONE bound
 # block: the stager, the job script and both tables; check_login_pins refuses a path pinned twice) and the quota gate is NEED_KIB_SUBMIT2 (the pinned bytes plus the stager's
 # unpinned budget, x1.5). Everything else is the same.
+# RUN 3 (`bash -s <M> submit3`, the director 2026-12-13): TOP3, TABLE3 (group g5, the five gen5d npz on pscratch) and
+# NEED_KIB_SUBMIT3; its fallback (`submit3h`, only after the 12-18 purge): TOP3H, TABLE3H (group g5h, the same five
+# files from the A9 HPSS tar) and NEED_KIB_SUBMIT3H. Each is the pinned sized bytes plus the stager's budget (which
+# bounds the files of no recorded size), x1.5. The ONE bound block holds all four tables; the job gets its run's rows.
 M=$1; MODE=$2
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
 TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212
+TOP3=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213
+TOP3H=/pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213
 LOCK=/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock   # read 4: ONE submit (either mode) at a time
 LOCK_PARENTS="/pscratch/sd/j/josephrb"   # read 5: the lock's parent, resolved, is one of these (only the exact LOCK_PARENTS dir: cov2d D01)
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
@@ -33,14 +39,20 @@ J=enss0_fetch; TL=01:00:00
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
 TABLE="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
 TABLE2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304"
+TABLE3="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json:f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f"
+TABLE3H="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3h.json:be3251750f72accc46ccd15f938f3bcc4d389d6f3d3141d072f6bafd135c08a7"
 NEED_KIB_SUBMIT=4857249
 NEED_KIB_SUBMIT2=5414194
+NEED_KIB_SUBMIT3=3145728
+NEED_KIB_SUBMIT3H=3145728
 write_bound() {
 cat > "$1" <<'SUMS'
-18b525b2921616cf364af7a1c7622a8867b455a1c80763de25394bfcbe660d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-b02c026085cf3e84043501efd011f07081ad2dd0e6da237a64b66a04e754c949  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+3620e6c4e48f47ac4ad269aeddb17ef9b287c7fb6fe4b65bcffac96504802777  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
+9f8ce029ec2da8ab9c42dddfb00853ea45ee1fa43d597fcd6ab6797d52b8e4de  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json
 a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
+f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json
+be3251750f72accc46ccd15f938f3bcc4d389d6f3d3141d072f6bafd135c08a7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3h.json
 SUMS
 }
 # --- end PINS
@@ -133,7 +145,9 @@ fi
 case "$MODE" in
   submit) NEED_KIB=$NEED_KIB_SUBMIT; TBL=$TABLE; TN=stage ;;
   submit2) NEED_KIB=$NEED_KIB_SUBMIT2; TOP=$TOP2; TBL=$TABLE2; TN=stage2 ;;
-  *) echo "STOP mode must be submit, submit2 or unlock"; exit 2 ;;
+  submit3) NEED_KIB=$NEED_KIB_SUBMIT3; TOP=$TOP3; TBL=$TABLE3; TN=stage3 ;;
+  submit3h) NEED_KIB=$NEED_KIB_SUBMIT3H; TOP=$TOP3H; TBL=$TABLE3H; TN=stage3h ;;
+  *) echo "STOP mode must be submit, submit2, submit3, submit3h or unlock"; exit 2 ;;
 esac
 WK=$TOP/work; DD=$WK/deploy; W=$DD/wrapper
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
@@ -195,7 +209,7 @@ st=$(bgit -C "$W" status --porcelain --untracked-files=no) || stop "git status";
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 write_bound "$WK/bound.sha256" || stop "bound.sha256"
-(cd "$W" && sha256sum -c "$WK/bound.sha256") || stop "bound blobs differ"          # all 4 rows: both runs' tables
+(cd "$W" && sha256sum -c "$WK/bound.sha256") || stop "bound blobs differ"          # all 6 rows: every run's table
 # the job's bound.sha256 is exactly this run's rows (the stager, the job script, this run's table): drop the other table
 awk -v t="${TBL%:*}" 'index($2, "/tables/") == 0 || $2 == t' "$WK/bound.sha256" > "$WK/bound.run" \
   && mv -f -- "$WK/bound.run" "$WK/bound.sha256" || stop "bound.sha256 (this run's rows)"

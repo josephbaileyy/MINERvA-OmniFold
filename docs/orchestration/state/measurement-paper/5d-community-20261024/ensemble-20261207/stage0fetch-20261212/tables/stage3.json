@@ -1,0 +1,54 @@
+{
+ "dest_top": "/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213",
+ "groups": {
+  "g5": {
+   "members": [
+    {
+     "bytes": null,
+     "dest": "g5/gen5d/genie_cv_xsec5d.npz",
+     "member": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/genie_cv_xsec5d.npz",
+     "pin": "docs/orchestration/state/s5p/gen5d/gen5d-build.json:generators.genie_cv.npz_sha256",
+     "sha256": "8ff4e5e6824f3ba76d292d4bd56eeffd41f0007b83a5e6d777d76a4e0a4f0257"
+    },
+    {
+     "bytes": null,
+     "dest": "g5/gen5d/genie_mec_xsec5d.npz",
+     "member": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/genie_mec_xsec5d.npz",
+     "pin": "docs/orchestration/state/s5p/gen5d/gen5d-build.json:generators.genie_mec.npz_sha256",
+     "sha256": "12ae97d529adc4736f02ec881f5d957f675af0b2e208f54f65a86a103cb77aec"
+    },
+    {
+     "bytes": null,
+     "dest": "g5/gen5d/gibuu_cv_xsec5d.npz",
+     "member": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/gibuu_cv_xsec5d.npz",
+     "pin": "docs/orchestration/state/s5p/gen5d/gen5d-build.json:generators.gibuu_cv.npz_sha256",
+     "sha256": "b183fccaf620b798cf068a2e039578332fbcdc945399678f72e974420dca96fc"
+    },
+    {
+     "bytes": null,
+     "dest": "g5/gen5d/nuwro_cv_xsec5d.npz",
+     "member": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/nuwro_cv_xsec5d.npz",
+     "pin": "docs/orchestration/state/s5p/gen5d/gen5d-build.json:generators.nuwro_cv.npz_sha256",
+     "sha256": "3f4c7c6f575fb73d19cdff7586c37ccddd81264f65fadd07fa134f9a91e6953a"
+    },
+    {
+     "bytes": null,
+     "dest": "g5/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "member": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "pin": "docs/orchestration/state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt:14",
+     "sha256": "cfa42210dfe9cadc8e9460333316a639bd719c9ae52ab1144be900372a9adcc2"
+    }
+   ],
+   "source": {
+    "kind": "pscratch-files",
+    "records": [
+     "docs/orchestration/state/s5p/gen5d/gen5d-build.json",
+     "docs/orchestration/state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt"
+    ]
+   }
+  }
+ },
+ "quota_factor": 1.5,
+ "schema": "stage0fetch-run3/1",
+ "unpinned_budget": 2147483648
+}

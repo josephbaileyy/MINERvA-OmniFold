@@ -30,8 +30,20 @@ Cloned from tapestage-20261212/make_tapestage.py. Writes (or, with --check, comp
 - login_tapestage.sh's PINS block: both tables' specs, both runs' bound rows (the stager, the job script, the run's
   table), NEED_KIB_SUBMIT (above) and NEED_KIB_SUBMIT2 = ceil(1.5 x (the pinned bytes + the stager's UNPINNED_BUDGET)
   / 1024): the stager stages unpinned files only up to that many bytes in all.
-- connect_tapestage.sh's PINS block: SL_SHA, SF_SHA, SS_SHA, SR_SHA (login, fetch, send and receiver scripts) and both
-  table specs, after the login's block is filled.
+- tables/stage3.json, RUN 3 (the director, 2026-12-13: the gen5d group, a third run under its own GO and TOP): ONE
+  group, g5, the five gen5d prediction npz on pscratch, PINNED BY SHA256 WITH bytes NULL (no committed record holds
+  their sizes; the sha256 is the gate): genie_cv, genie_mec, gibuu_cv and nuwro_cv_xsec5d.npz from gen5d-build.json's
+  generators.<g>.npz (the path) and .npz_sha256; gen5d_fluxfix/genie_cv_xsec5d_full.npz from its row of the s5p
+  archive's SHA256SUMS-s5p-archive-20261006.txt.
+- tables/stage3h.json, RUN 3's FALLBACK (only after the 12-18 pscratch purge): ONE group, g5h, the same five files as
+  members s5p-20260926/<rel> of the A9 HPSS tar. The tar's sha256 is the hpss-20261206d record's "(a)" line (equal to
+  its stream.sha256 and back.sha256 rows), its bytes the hsi-ls-after listing there; it has no md5 (null). Each
+  member's sha256 is its pinned.sha256 row there, and must equal the run-3 pin of the same file.
+- login_tapestage.sh's PINS block also: both run-3 table specs, their bound rows, and NEED_KIB_SUBMIT3 and
+  NEED_KIB_SUBMIT3H = ceil(1.5 x (the pinned sized bytes, here 0, + the stager's UNPINNED_BUDGET) / 1024): the stager
+  stages a file of no recorded size only within that budget.
+- connect_tapestage.sh's PINS block: SL_SHA, SF_SHA, SS_SHA, SR_SHA (login, fetch, send and receiver scripts) and every
+  table spec, after the login's block is filled.
 """
 import argparse
 import ast
@@ -61,7 +73,8 @@ A3_DIR = "/pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/"
 DEST_TOP = "/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212"
 QUOTA_FACTOR = 1.5
 # ONE SUMS block for both runs: check_login_pins refuses a path pinned twice in one login (two blocks did, 2026-12-12)
-BOUND = ("stage_tape.py", "sbatch_tapestage.sh", "tables/stage.json", "tables/stage2.json")
+BOUND = ("stage_tape.py", "sbatch_tapestage.sh", "tables/stage.json", "tables/stage2.json", "tables/stage3.json",
+         "tables/stage3h.json")
 # run 2
 RPD_TSV = f"{B}/ensemble-20261207/setA-completeness-20261212/rebuild/fetch-group-c-rpd.tsv"
 RPD_TSV_SHA = "bec325c8b088f66e992dede2d2e14803824223f0681b84d34da7e0a8c5a35d53"   # ibu-chi's TSV, 2026-12-12
@@ -72,6 +85,16 @@ RB_DECL = "docs/orchestration/state/oi160-reproduction-20261029/DECLARATION.md"
 RPD_DIR = "/pscratch/sd/j/josephrb/fd-rpd-20261103/"
 RB_DIR = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/"
 DEST_TOP2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
+G5_BUILD = "docs/orchestration/state/s5p/gen5d/gen5d-build.json"
+G5_SUMS = "docs/orchestration/state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt"
+G5_GENS = ("genie_cv", "genie_mec", "gibuu_cv", "nuwro_cv")
+G5_FLUX = "gen5d_fluxfix/genie_cv_xsec5d_full.npz"
+S5P_DIR = "/pscratch/sd/j/josephrb/s5p-20260926/"
+A9_OUT = ("docs/orchestration/state/v2-20261130/eavail139/scoping-order3/hpss/receipts/hpss-20261206d/"
+          "hpss-stdout.txt")
+A9_TAR = "/home/j/josephrb/mnv-eav139-a9-hpss-20261206/eav139-a9-raw-20261206d.tar"
+DEST_TOP3 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213"
+DEST_TOP3H = "/pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213"
 
 
 def text(rel):
@@ -206,6 +229,75 @@ def rb_group():
     return {"source": {"kind": "pscratch-files", "records": [RB_SUMS, RB_DECL]}, "members": members}
 
 
+def g5_pins():
+    """{path below S5P_DIR: (sha256, record)} for run 3's five files, from their committed records."""
+    gens = json.loads(text(G5_BUILD))["generators"]
+    pins = {}
+    for g in G5_GENS:
+        path, digest = gens[g]["npz"], gens[g]["npz_sha256"]
+        if path != f"{S5P_DIR}gen5d/{g}_xsec5d.npz" or not re.fullmatch(r"[0-9a-f]{64}", str(digest)):
+            raise SystemExit(f"make_tapestage: {G5_BUILD}: generators.{g} is not npz {S5P_DIR}gen5d/{g}_xsec5d.npz "
+                             f"with a sha256")
+        pins[path[len(S5P_DIR):]] = (digest, f"{G5_BUILD}:generators.{g}.npz_sha256")
+    rows = [(n, m[1]) for n, line in enumerate(text(G5_SUMS).splitlines(), 1)
+            if (m := re.fullmatch(r"([0-9a-f]{64})  (\S+)", line)) and m[2] == G5_FLUX]
+    n, digest = one(rows, f"{G5_FLUX} in {G5_SUMS}")
+    pins[G5_FLUX] = (digest, f"{G5_SUMS}:{n}")
+    return pins
+
+
+def g5_group():
+    members = [{"member": S5P_DIR + rel, "dest": "g5/" + rel, "sha256": digest, "bytes": None, "pin": rec}
+               for rel, (digest, rec) in sorted(g5_pins().items())]
+    return {"source": {"kind": "pscratch-files", "records": [G5_BUILD, G5_SUMS]}, "members": members}
+
+
+def sections(rel):
+    """{name: [(line number, line)]} for each "===== <name>" section of a record; the head is section ""."""
+    out, cur = {"": []}, ""
+    for n, line in enumerate(text(rel).splitlines(), 1):
+        if m := re.fullmatch(r"===== (\S+)", line):
+            cur = m[1]
+            if cur in out:
+                raise SystemExit(f"make_tapestage: {rel}: section {cur} twice")
+            out[cur] = []
+        else:
+            out[cur].append((n, line))
+    return out
+
+
+def g5h_group():
+    sec = sections(A9_OUT)
+    tar_sha = one([m[1] for _, l in sec[""] if (m := re.fullmatch(
+        r"\(a\) the read-back stream equals the put stream: ([0-9a-f]{64})", l))], f"the (a) line of {A9_OUT}")
+    for s in ("stream.sha256", "back.sha256"):
+        if [l for _, l in sec[s] if l.strip()] != [tar_sha]:
+            raise SystemExit(f"make_tapestage: {A9_OUT}: {s} is not the (a) line's {tar_sha}")
+    name = A9_TAR.rsplit("/", 1)[1]
+    nbytes = int(one([m[1] for _, l in sec["hsi-ls-after.txt"] if (m := re.fullmatch(
+        rf"-\S+\s+\d+\s+\S+\s+\S+\s+(\d+)\s.*\s{re.escape(name)}", l))], f"{name} in hsi-ls-after.txt"))
+    rows = {}
+    for n, line in sec["pinned.sha256"]:
+        if m := re.fullmatch(r"([0-9a-f]{64})  (\S+)", line):
+            rows.setdefault(m[2], []).append((n, m[1]))
+    members = []
+    for rel, (digest, rec) in sorted(g5_pins().items()):
+        n, got = one(rows.get("s5p-20260926/" + rel, []), f"s5p-20260926/{rel} in {A9_OUT}'s pinned.sha256")
+        if got != digest:
+            raise SystemExit(f"make_tapestage: {A9_OUT}:{n}: s5p-20260926/{rel} is {got}, not its run-3 pin {digest}")
+        members.append({"member": "s5p-20260926/" + rel, "dest": "g5h/" + rel, "sha256": digest, "bytes": None,
+                        "pin": f"{A9_OUT}:{n}; {rec}"})
+    return {"source": {"hpss": A9_TAR, "bytes": nbytes, "md5": None, "sha256": tar_sha, "pscratch_copy": None,
+                       "records": [A9_OUT]}, "members": members}
+
+
+def table3_bytes(fallback=False):
+    t = {"schema": "stage0fetch-run3h/1" if fallback else "stage0fetch-run3/1",
+         "dest_top": DEST_TOP3H if fallback else DEST_TOP3, "quota_factor": QUOTA_FACTOR,
+         "unpinned_budget": stager_budget(), "groups": {"g5h": g5h_group()} if fallback else {"g5": g5_group()}}
+    return (json.dumps(t, indent=1, sort_keys=True) + "\n").encode()
+
+
 def table2_bytes():
     t = {"schema": "stage0fetch-run2/1", "dest_top": DEST_TOP2, "quota_factor": QUOTA_FACTOR,
          "unpinned_budget": stager_budget(), "groups": {"rpd": rpd_group(), "rb": rb_group()}}
@@ -213,7 +305,7 @@ def table2_bytes():
 
 
 def need_kib2(table):
-    pinned = sum(m["bytes"] for g in table["groups"].values() for m in g["members"] if m["sha256"])
+    pinned = sum(m["bytes"] for g in table["groups"].values() for m in g["members"] if m["sha256"] and m["bytes"])
     return math.ceil(QUOTA_FACTOR * (pinned + table["unpinned_budget"]) / 1024)
 
 
@@ -242,19 +334,22 @@ def fill(path, begin, end, body):
 
 def generate():
     """Returns {relative path: new text} for every generated file."""
-    tb, tb2 = table_bytes(), table2_bytes()
-    table, table2 = json.loads(tb), json.loads(tb2)
-    out = {"tables/stage.json": tb.decode(), "tables/stage2.json": tb2.decode()}
-
-    tabs = {"tables/stage.json": tb, "tables/stage2.json": tb2}
+    tb, tb2, tb3, tb3h = table_bytes(), table2_bytes(), table3_bytes(), table3_bytes(fallback=True)
+    table, table2, table3, table3h = json.loads(tb), json.loads(tb2), json.loads(tb3), json.loads(tb3h)
+    tabs = {"tables/stage.json": tb, "tables/stage2.json": tb2, "tables/stage3.json": tb3, "tables/stage3h.json": tb3h}
+    out = {rel: data.decode() for rel, data in tabs.items()}
 
     def bound(rels):
         return "".join(f"{sha(tabs[rel] if rel in tabs else (HERE / rel).read_bytes())}  {PKG}/{rel}\n" for rel in rels)
 
     body = (f'TABLE="{PKG}/tables/stage.json:{sha(tb)}"\n'
             f'TABLE2="{PKG}/tables/stage2.json:{sha(tb2)}"\n'
+            f'TABLE3="{PKG}/tables/stage3.json:{sha(tb3)}"\n'
+            f'TABLE3H="{PKG}/tables/stage3h.json:{sha(tb3h)}"\n'
             f"NEED_KIB_SUBMIT={need_kib(table)}\n"
             f"NEED_KIB_SUBMIT2={need_kib2(table2)}\n"
+            f"NEED_KIB_SUBMIT3={need_kib2(table3)}\n"
+            f"NEED_KIB_SUBMIT3H={need_kib2(table3h)}\n"
             "write_bound() {\ncat > \"$1\" <<'SUMS'\n" + bound(BOUND) + "SUMS\n}\n")
     login = fill(HERE / "login_tapestage.sh", "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
                  "# --- end PINS", body)
@@ -264,7 +359,9 @@ def generate():
             f"SS_SHA={sha((HERE / 'send_stage0.sh').read_bytes())}\n"
             f"SR_SHA={sha((HERE / 'recv_stage0.py').read_bytes())}\n"
             f'TABLE_SPEC="{PKG}/tables/stage.json:{sha(tb)}"\n'
-            f'TABLE_SPEC2="{PKG}/tables/stage2.json:{sha(tb2)}"\n')
+            f'TABLE_SPEC2="{PKG}/tables/stage2.json:{sha(tb2)}"\n'
+            f'TABLE_SPEC3="{PKG}/tables/stage3.json:{sha(tb3)}"\n'
+            f'TABLE_SPEC3H="{PKG}/tables/stage3h.json:{sha(tb3h)}"\n')
     out["connect_tapestage.sh"] = fill(HERE / "connect_tapestage.sh",
                                        "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
                                        "# --- end PINS", pins)

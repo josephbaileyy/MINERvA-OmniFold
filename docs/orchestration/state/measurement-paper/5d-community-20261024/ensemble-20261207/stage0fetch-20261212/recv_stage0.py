@@ -2,6 +2,8 @@
 
     python3 -I -B recv_stage0.py --table T.json:SHA --dest-s0 DIR --dest-a3 DIR --out OUTDIR < stream
     python3 -I -B recv_stage0.py --table T2.json:SHA --dest-rpd DIR --dest-rb DIR --out OUTDIR < stream   (run 2)
+    python3 -I -B recv_stage0.py --table T3.json:SHA --dest-g5 DIR --out OUTDIR < stream                 (run 3)
+    python3 -I -B recv_stage0.py --table T3H.json:SHA --dest-g5h DIR --out OUTDIR < stream               (run 3 fallback)
 
 connect_tapestage.sh pipes the send step's stdout (one tar stream: RECEIPT.json, SHA256SUMS, s0/, a3/) into this
 script's pinned snapshot. The table is pinned by sha256 and parsed from the hashed bytes. Both destination
@@ -35,6 +37,11 @@ only: its sha256 must be its row in the stream's SHA256SUMS and its size the sta
 equal its SHA256SUMS row (read 3). It is recorded "pinned": false and never credited as
 a pin match. Both groups are like a3: PASS when every file arrived, PARTIAL when the files that did not are exactly each
 group's unstaged list in the stager's receipt, else STOP.
+
+RUN 3 (a stage0fetch-run3/1 table, ONE group g5, --dest-g5; or its fallback stage0fetch-run3h/1, ONE group g5h,
+--dest-g5h): each file is pinned by sha256 with NO recorded size (bytes null in the table); it is checked against its
+sha256 and its received size is recorded. g5 is like a3 (PASS, or PARTIAL on exactly the stager's unstaged list); g5h,
+a stream group, is like s0 (every file must arrive).
 """
 import argparse
 import hashlib
@@ -51,9 +58,12 @@ SUMROW = re.compile(r"([0-9a-f]{64})  (\S+)")
 COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
 BLOCK = 1 << 20
 SMALL = 1 << 20
-RUNS = {"stage0fetch/1": ("s0", "a3"), "stage0fetch-run2/1": ("rpd", "rb")}   # table schema -> its groups
-STRICT = ("s0",)                    # every file of these must arrive; the others may be the stager's unstaged ones
+RUNS = {"stage0fetch/1": ("s0", "a3"), "stage0fetch-run2/1": ("rpd", "rb"),   # table schema -> its groups
+        "stage0fetch-run3/1": ("g5",), "stage0fetch-run3h/1": ("g5h",)}
+STRICT = ("s0", "g5h")              # every file of these must arrive; the others may be the stager's unstaged ones
 UNPINNED_GROUPS = ("rpd", "rb")
+SIZELESS_GROUPS = ("g5", "g5h")     # run 3: pinned by sha256, no recorded size (bytes null)
+DEST_GROUPS = ("s0", "a3", "rpd", "rb", "g5", "g5h")   # one --dest-<g> option each
 
 
 class Refused(Exception):
@@ -78,16 +88,18 @@ def load_table(spec):
     table = json.loads(raw)
     groups = RUNS.get(table.get("schema"))
     if groups is None or set(table.get("groups", {})) != set(groups):
-        raise Refused(f"{path}: not a stage0fetch/1 table with groups s0, a3, nor a stage0fetch-run2/1 table with "
-                      f"groups rpd, rb")
+        raise Refused(f"{path}: not a table of one of the schemas and groups "
+                      + "; ".join(f"{s}: {', '.join(gs)}" for s, gs in RUNS.items()))
     pins = {}
     for g in groups:
         for m in table["groups"][g]["members"]:
             d = m["dest"]
             unpinned = g in UNPINNED_GROUPS and m["sha256"] is None and m["bytes"] is None
+            sized = (isinstance(m["bytes"], int) and not isinstance(m["bytes"], bool) and m["bytes"] > 0) \
+                or (g in SIZELESS_GROUPS and m["bytes"] is None)
             if not (safe_rel(d) and d.split("/")[0] == g and len(d.split("/")) >= 2
-                    and (unpinned or (isinstance(m["sha256"], str) and HEX64.fullmatch(m["sha256"])
-                                      and isinstance(m["bytes"], int) and m["bytes"] > 0))) or d in pins \
+                    and (unpinned or (isinstance(m["sha256"], str) and HEX64.fullmatch(m["sha256"]) and sized))) \
+                    or d in pins \
                     or d.endswith((".partial", ".REFUSED")):
                 raise Refused(f"{path}: a malformed or repeated dest {d!r}")
             pins[d] = (g, m["sha256"], m["bytes"])
@@ -224,7 +236,7 @@ def receive(stream, pins, dests, fds, out, got, bad, remote, state, groups=("s0"
                         h.update(block)
                         n += len(block)
                         fh.write(block)
-                    ok = (h.hexdigest(), n) == (want, nbytes)
+                    ok = h.hexdigest() == want and (nbytes is None or n == nbytes)   # None: run 3, sha only
                     if ok:
                         os.fchmod(fh.fileno(), 0o444)
                 if ok:
@@ -262,7 +274,7 @@ def check_sums(raw, got):
 def main(argv=None):
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--table", required=True)
-    for g in ("s0", "a3", "rpd", "rb"):
+    for g in DEST_GROUPS:
         ap.add_argument(f"--dest-{g}")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
@@ -271,12 +283,12 @@ def main(argv=None):
     got, bad, remote, state = {}, [], {}, {}
     try:
         groups, pins = load_table(a.table)
-        given = {g: getattr(a, f"dest_{g}") for g in ("s0", "a3", "rpd", "rb")}
+        given = {g: getattr(a, f"dest_{g}") for g in DEST_GROUPS}
         if sorted(g for g, d in given.items() if d is not None) != sorted(groups):
             raise Refused(f"this table needs exactly --dest-{' and --dest-'.join(groups)}")
         dests = {g: given[g] for g in groups}
         fds = {g: check_dest(dests[g]) for g in groups}
-        if os.path.samestat(os.fstat(fds[groups[0]]), os.fstat(fds[groups[1]])):
+        if len(groups) == 2 and os.path.samestat(os.fstat(fds[groups[0]]), os.fstat(fds[groups[1]])):
             raise Refused("the two destinations are one directory")
         rec["dests"] = dests
         receive(sys.stdin.buffer, pins, dests, fds, a.out, got, bad, remote, state, groups)
@@ -284,16 +296,17 @@ def main(argv=None):
         rec.update(missing=miss, bad=bad)
         if "RECEIPT.json" not in remote or "SHA256SUMS" not in remote:
             raise Refused("no RECEIPT.json or no SHA256SUMS in the stream")
-        if any(g in UNPINNED_GROUPS for g in groups):
+        if any(g in UNPINNED_GROUPS + SIZELESS_GROUPS for g in groups):
             stager_record(remote, {})                         # read 4: the receipt/sums digest check runs for every
-        r = json.loads(remote["RECEIPT.json"])                # run-2 stream, even one with no unpinned file in it
+        r = json.loads(remote["RECEIPT.json"])                # run-2 and run-3 stream, even one with no unpinned file
         loose = [g for g in groups if g not in STRICT]
         unstaged = {g: sorted(u["dest"] for u in r["groups"][g]["unstaged"]) for g in loose}
         flat = sorted(d for g in loose for d in unstaged[g])
         rec["remote_verdict"], rec["remote_unstaged"] = r.get("verdict"), flat
         strict_missing = sum(len(miss[g]) for g in groups if g in STRICT)
         if strict_missing or bad:
-            raise Refused(f"{strict_missing} s0 files missing, {len(bad)} files not at their pin")
+            raise Refused(f"{strict_missing} {'/'.join(g for g in groups if g in STRICT) or 's0'} files missing, "
+                          f"{len(bad)} files not at their pin")
         check_sums(remote["SHA256SUMS"], got)
         for g in loose:
             if miss[g] != unstaged[g]:

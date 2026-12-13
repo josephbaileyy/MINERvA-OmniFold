@@ -28,6 +28,11 @@
 # bound block. The OUT is $OUTROOT/<mode>-<UTC>/ as above.
 #   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> submit2 <M> [--check-only]
 #   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> fetch2 [--check-only]
+# RUN 3 (the director, 2026-12-13): modes submit3 and fetch3 do the same for ONE group, g5 (the five gen5d npz on
+# pscratch; TABLE_SPEC3, DEST_G5, send3); modes submit3h and fetch3h for its fallback, ONE group g5h (the same files
+# from the A9 HPSS tar; only after the 12-18 purge; TABLE_SPEC3H, DEST_G5H, send3h).
+#   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> submit3|submit3h <M> [--check-only]
+#   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> fetch3|fetch3h [--check-only]
 # READ 5: mode unlock removes a STALE package submit lock (a submit or its job that died); the login checks the owner's
 # epoch and that no enss0_* job is unended. Only under a director GO naming this file's sha, M and the epoch:
 #   connect_tapestage.sh <sha256 of this file named in the GO> <cov2d window token> unlock <M> <owner epoch> [--check-only]
@@ -55,27 +60,31 @@ DEST_S0=/Users/josephbailey/ibu-chi-data/ki113-rebuild/stage0
 DEST_A3=/Users/josephbailey/ibu-chi-data/ki113-rebuild/a3
 DEST_RPD=/Users/josephbailey/ibu-chi-data/ki113-rebuild/rpd
 DEST_RB=/Users/josephbailey/ibu-chi-data/ki113-rebuild/rb
+DEST_G5=/Users/josephbailey/fs4-readout-data/gen5d-run3/g5
+DEST_G5H=/Users/josephbailey/fs4-readout-data/gen5d-run3/g5h
 # --- end of the block
 SL=$HERE/login_tapestage.sh
 SF=$HERE/fetch_tapestage.sh
 SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=b0ef0189e8286bf7dabd361f559f3b6b18bf4e1858da0a1f0271f4f29a5a4493
-SF_SHA=943b64d5555d638f84b67b1d4d3d4f7fe6c05740c9f1955a1e85da7e007b6e71
-SS_SHA=516b575c5c7541a79b86a63d29f2f9242e8bff8b64d3b8ff3cb9ad2114709884
-SR_SHA=86b530df0cb5c857bd6c0986c01a34d4582cca0bb865d0364ec77168c6eed58d
+SL_SHA=1eb0c8c9fdd922b4a3152a487125cde3a3cc933e0ed7308b511e747f47953565
+SF_SHA=e0d66e29ada9997b5d82c412e2f73ab9ffdd5c077849bc9204a6e6a8fef213da
+SS_SHA=1ecf4b68b63c84864b008fbc2c5f39bbcd2b332d661a40f38d141a4247752160
+SR_SHA=4f9473793e8a96489b3e41766143a885c4364366175589a24a5e5d35cade21bc
 TABLE_SPEC="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
 TABLE_SPEC2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304"
+TABLE_SPEC3="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json:f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f"
+TABLE_SPEC3H="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3h.json:be3251750f72accc46ccd15f938f3bcc4d389d6f3d3141d072f6bafd135c08a7"
 # --- end PINS
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
-  submit|submit2)
+  submit|submit2|submit3|submit3h)
           [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> $MODE <M> [--check-only]"; exit 2; }
           M=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800; KIND=submit
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           RCMD="exec timeout -k 10 1500 nice -n 19 bash -s $M $MODE" ;;
-  fetch|fetch2)
+  fetch|fetch2|fetch3|fetch3h)
           [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> $MODE [--check-only]"; exit 2; }
           FLAG=${4:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200; KIND=fetch
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s $MODE" ;;
@@ -85,11 +94,14 @@ case "$MODE" in
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           [[ "$EP" =~ ^[0-9]{9,11}$ ]] || { echo "REFUSED: the owner epoch is not 9-11 digits"; exit 2; }
           RCMD="exec timeout -k 10 300 nice -n 19 bash -s $M unlock $EP" ;;
-  *) echo "REFUSED: usage: <sha> <token> submit <M> | fetch | submit2 <M> | fetch2 | unlock <M> <owner epoch> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> submit <M> | fetch | submit2 <M> | fetch2 | submit3 <M> | fetch3 | submit3h <M> | fetch3h | unlock <M> <owner epoch> [--check-only]"; exit 2 ;;
 esac
-BLOCK=write_bound   # the login's ONE bound block, both runs (check_login_pins: no path pinned twice)
+BLOCK=write_bound   # the login's ONE bound block, every run (check_login_pins: no path pinned twice)
 case "$MODE" in   # the run's table, its destinations and its send command
   submit|fetch) TSPEC=$TABLE_SPEC; DESTS=("$DEST_S0" "$DEST_A3"); RARGS=(--dest-s0 "$DEST_S0" --dest-a3 "$DEST_A3"); SEND=send ;;
+  submit2|fetch2) TSPEC=$TABLE_SPEC2; DESTS=("$DEST_RPD" "$DEST_RB"); RARGS=(--dest-rpd "$DEST_RPD" --dest-rb "$DEST_RB"); SEND=send2 ;;
+  submit3|fetch3) TSPEC=$TABLE_SPEC3; DESTS=("$DEST_G5"); RARGS=(--dest-g5 "$DEST_G5"); SEND=send3 ;;
+  submit3h|fetch3h) TSPEC=$TABLE_SPEC3H; DESTS=("$DEST_G5H"); RARGS=(--dest-g5h "$DEST_G5H"); SEND=send3h ;;
   *) TSPEC=$TABLE_SPEC2; DESTS=("$DEST_RPD" "$DEST_RB"); RARGS=(--dest-rpd "$DEST_RPD" --dest-rb "$DEST_RB"); SEND=send2 ;;
 esac
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }

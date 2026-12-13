@@ -1009,7 +1009,8 @@ class Generator(unittest.TestCase):
                 if f.is_file():
                     shutil.copy(f, pkg / f.name)
             shutil.copytree(HERE / "tables", pkg / "tables")
-            for rel in (mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
+            for rel in (mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL,
+                        mk.G5_BUILD, mk.G5_SUMS, mk.A9_OUT):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(REPO / rel, d / rel)
             run = lambda: subprocess.run([sys.executable, "-I", "-B", str(pkg / "make_tapestage.py"), "--check"],
@@ -1382,7 +1383,7 @@ class Job(unittest.TestCase):
         self.jsha = sha(src.encode())                     # the test's copy is what Slurm runs, and the bound blob
         (self.w / REL / "sbatch_tapestage.sh").write_text(src)
         rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows
-                if not b.endswith("/tables/stage2.json")]          # the login leaves run 1's 3 rows for the job
+                if "/tables/" not in b or b.endswith("/tables/stage.json")]   # the login leaves run 1's 3 rows
         (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
         self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''dir=$2; shift 2
@@ -1542,8 +1543,8 @@ esac''')
     def test_modes_pins_and_blinding(self):
         r = self.go("submit", self.M, "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("blinding: 2 bound table files", r.stdout)
-        self.assertIn("pins: the 4 bound files are their blobs at M", r.stdout)
+        self.assertIn("blinding: 4 bound table files", r.stdout)
+        self.assertIn("pins: the 6 bound files are their blobs at M", r.stdout)
         r = self.go("fetch", "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn("pins:", r.stdout)
@@ -2588,7 +2589,7 @@ class Generator2(unittest.TestCase):
         block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n\}$", login, re.S | re.M)[1]
         self.assertEqual([l.split("  ")[1] for l in block.splitlines()],
                          [f"{REL}/stage_tape.py", f"{REL}/sbatch_tapestage.sh", f"{REL}/tables/stage.json",
-                          f"{REL}/tables/stage2.json"])
+                          f"{REL}/tables/stage2.json", f"{REL}/tables/stage3.json", f"{REL}/tables/stage3h.json"])
         conn = (HERE / "connect_tapestage.sh").read_text()
         self.assertIn(f'TABLE_SPEC2="{spec}"\n', conn)
 
@@ -2623,7 +2624,7 @@ class Generator2(unittest.TestCase):
                     shutil.copy(f, pkg / f.name)
             shutil.copytree(HERE / "tables", pkg / "tables")
             for rel in (mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS,
-                        mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
+                        mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL, mk.G5_BUILD, mk.G5_SUMS, mk.A9_OUT):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(REPO / rel, d / rel)
             run = lambda: subprocess.run([sys.executable, "-I", "-B", str(pkg / "make_tapestage.py"), "--check"],
@@ -2976,7 +2977,7 @@ class Job2(unittest.TestCase):
         (self.w / REL / "sbatch_tapestage.sh").write_text(src)
         self.spec2 = re.search(r'^TABLE2="([^"]+)"$', login, re.M)[1]
         rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows
-                if not b.endswith("/tables/stage.json")]           # the login leaves run 2's 3 rows for the job
+                if "/tables/" not in b or b.endswith("/tables/stage2.json")]  # the login leaves run 2's 3 rows
         (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
 
     def test_submit2_runs_the_stager_on_run2s_groups(self):
@@ -3029,8 +3030,8 @@ class Launcher2(unittest.TestCase):
     def test_both_runs_check_the_one_bound_block(self):
         r = self.go("submit2", self.M, "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("blinding: 2 bound table files", r.stdout)
-        self.assertIn("pins: the 4 bound files are their blobs at M", r.stdout)
+        self.assertIn("blinding: 4 bound table files", r.stdout)
+        self.assertIn("pins: the 6 bound files are their blobs at M", r.stdout)
         r = self.go("submit2", self.M, T_CHANGED=f"{REL}/tables/stage2.json")
         self.assertEqual(r.returncode, 7, r.stdout)                 # stage2.json at M is run 2's bound blob
         self.assertIn(f"pins: {REL}/tables/stage2.json at M is ", r.stdout)

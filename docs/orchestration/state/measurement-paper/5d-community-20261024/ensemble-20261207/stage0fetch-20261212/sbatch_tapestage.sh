@@ -10,7 +10,9 @@
 # read. Writes only under <TOP>; never touches the package's submit lock (read 5, the director: only the login's
 # unlock mode removes it). Not under set -u (as the house job scripts).
 # RUN 2 (mode submit2): <TOP> is the run-2 TOP, the table is tables/stage2.json, and the stager stages groups rpd and
-# rb (plain pscratch files only; no HPSS read).
+# rb (plain pscratch files only; no HPSS read). RUN 3 (mode submit3): the run-3 TOP, tables/stage3.json, group g5 (the
+# five gen5d npz, plain pscratch files; no HPSS read); its fallback (mode submit3h): the run-3h TOP, tables/stage3h.json,
+# group g5h (the same five files streamed from the A9 HPSS tar, as s0 is).
 TOP=$1; M=$2; MODE=$3; TS=$4; SSHA=$5; JSHA=$6
 WK=$TOP/work; W=$WK/deploy/wrapper
 HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212
@@ -33,7 +35,11 @@ case "$MODE" in
           [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212 ] || stop "TOP is not this package's" ;;
   submit2) GROUPS_ARG=rb,rpd; TN=stage2
            [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212 ] || stop "TOP is not this package's run-2 TOP" ;;
-  *) stop "mode must be submit or submit2" ;;
+  submit3) GROUPS_ARG=g5; TN=stage3
+           [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213 ] || stop "TOP is not this package's run-3 TOP" ;;
+  submit3h) GROUPS_ARG=g5h; TN=stage3h
+            [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213 ] || stop "TOP is not this package's run-3h TOP" ;;
+  *) stop "mode must be submit, submit2, submit3 or submit3h" ;;
 esac
 [[ $TS =~ ^$HC/tables/$TN[.]json:[0-9a-f]{64}$ ]] || stop "$TS is not $HC/tables/$TN.json:<sha256>"
 [[ $SSHA =~ ^[0-9a-f]{64}$ && $JSHA =~ ^[0-9a-f]{64}$ ]] || stop "the stager or job sha256 is not 64 hex"
