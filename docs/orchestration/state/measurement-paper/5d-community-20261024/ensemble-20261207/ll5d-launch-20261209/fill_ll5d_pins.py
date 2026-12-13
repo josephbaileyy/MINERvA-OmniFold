@@ -7,7 +7,7 @@
 The chain, in order: the bound files -> ll5d_login.sh's heredoc (the deploy's blobs, checked by the login and by the
 job script) -> ll5d_login.sh's and ll5d_fetch.sh's sha256 in connect_ll5d.sh -> the launcher's sha256 in the GO.
 BOUND: the job script, the driver and its member step, the table generator, the reference fetcher, the plan, the
-committed tables (SHA256SUMS, rerun-manifest.tsv), the two pilot modules the driver and fetcher import, every
+committed tables (SHA256SUMS, rerun-manifest.tsv, fix-files.json, set new's new-inputs.json and new-roster.tsv), the two pilot modules the driver and fetcher import, every
 ``nd-unfolding/ensemble/*.py`` but its tests, the capture's ``ess_capture.py`` and ``evw5d.py``, and ``setup_salloc_env.sh``.
 Every digest is computed here from the bytes; none is typed.
 """
@@ -30,7 +30,8 @@ END = "SUMS\n# --- end BOUND\n"
 def bound_files() -> list[str]:
     own = [f"{PKG}/{f}" for f in ("sbatch_ll5d.sh", "run_ll5d_launch.py", "ll5d_step.py", "make_launch_tables.py",
                                   "ll5d_refs.py", "plan.json", "tables/SHA256SUMS", "tables/rerun-manifest.tsv",
-                                  "tables/fix-files.json", "sparse-paths.txt", "sparse-required.txt",
+                                  "tables/fix-files.json", "tables/new-inputs.json", "tables/new-roster.tsv",
+                                  "sparse-paths.txt", "sparse-required.txt",
                                   "sparse-wrapper.txt")]
     pilot = [f"{PILOT}/run_pilot.py", f"{PILOT}/pilot_refs.py"]
     wrappers = sorted(p.relative_to(REPO).as_posix() for p in (*(REPO / "nd-unfolding/ensemble").glob("*.py"),

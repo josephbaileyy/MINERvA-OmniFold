@@ -144,7 +144,8 @@ The seeds class of `../arrays-a-20261210/` runs every member this way (`fix-file
   `vm-mutants-fixval-7d226338.txt` (edf-r9, 194/199 after the delta read's fixes). Three survivors were equivalent
   and are dropped: the target loop's code-object, defaults and globals clauses, which `_frozen_globals` repeats for
   every top-level function. Two were test gaps, now closed: wrong bytes at the release location, and a non-target
-  default (`main`). The full run at the next head is edf-r10.
+  default (`main`). `vm-mutants-fixval-fbdf806a.txt` (edf-r10 at that head): 196/196 killed, both controls
+  survived.
 
 ## Reads
 
