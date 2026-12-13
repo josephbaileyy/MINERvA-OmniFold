@@ -5,9 +5,11 @@ this tree has none."""
 from __future__ import annotations
 
 import contextlib
+import csv
 import hashlib
 import io
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -130,6 +132,76 @@ class Frozen(unittest.TestCase):
                 edf.check_frozen()
 
 
+class FrozenNamespace(unittest.TestCase):
+    """The delta read of arrays-a, B2: every target its own function is not enough when the namespace they run in
+    changed. Each case replaces ONE ensemble_data global and nothing else."""
+
+    def refuses(self, name, value, needle=None):
+        with self.subTest(name), mock.patch.object(ed, name, value), \
+                self.assertRaisesRegex(ed.common.Refused, needle or f"ensemble_data.{name} is not"):
+            edf.check_frozen()
+
+    def test_the_unchanged_namespace_passes(self):
+        self.assertEqual(set(edf.check_frozen()), set(edf.TARGETS))
+
+    def test_a_replaced_module_refuses(self):
+        for name in ("common", "evw", "np", "json", "subprocess"):           # common and evw: inside the try
+            fake = types.ModuleType(getattr(ed, name).__name__)
+            fake.__dict__.update(vars(getattr(ed, name)))
+            self.refuses(name, fake, f"ensemble_data.{name} is not the module")
+
+    def test_a_replaced_from_import_refuses(self):
+        self.refuses("Path", type("Path", (Path,), {}))
+        self.refuses("BadZipFile", ValueError)
+
+    def test_a_changed_literal_refuses_typed(self):
+        self.refuses("ROSTER_SHA", "0" * 64)
+        self.refuses("RC_STOP", 8.0)                                          # == 8, not an int (a tuple target)
+        self.refuses("RC_FAIL", 0)
+        self.refuses("WRITERS", list(ed.WRITERS))                             # == as elements, not a tuple
+        self.refuses("FENCE_EVENTS", {})
+
+    def test_a_typed_default_refuses(self):
+        f = ed.check_binding
+        self.assertEqual(0, False)
+        self.refuses("check_binding", types.FunctionType(f.__code__, vars(ed), "check_binding", (0,)))
+
+    def test_a_changed_computed_value_refuses(self):
+        self.refuses("ROSTER", Path(tempfile.mkdtemp()) / ed.ROSTER.name)
+        self.refuses("FENCE", ed.FENCE.parent / "other.json")
+        self.refuses("REPO", Path(tempfile.mkdtemp()))
+        self.refuses("READ_ERRORS", ed.READ_ERRORS[:-1])
+        self.refuses("COLUMNS", ed.COLUMNS + ("w_truth_comp",))
+
+    def test_a_replaced_class_refuses(self):
+        self.refuses("Stop", type("Stop", (Exception,), {"__module__": ed.__name__, "__qualname__": "Stop"}),
+                     "ensemble_data.Stop is not the pinned file's class")
+        self.refuses("Stop", RuntimeError, "ensemble_data.Stop is not the pinned file's class")
+        self.refuses("Stop", type("Stop", (Exception,), {"__module__": ed.__name__, "__qualname__": "Stop",
+                                                         "__doc__": ed.Stop.__doc__, "__str__": lambda e: ""}),
+                     "ensemble_data.Stop is not the pinned file's class")
+        self.refuses("Stop", type("Stop", (ValueError,), {"__module__": ed.__name__, "__qualname__": "Stop",
+                                                          "__doc__": ed.Stop.__doc__}),
+                     "ensemble_data.Stop is not the pinned file's class")
+
+    def test_a_replaced_non_target_function_refuses(self):
+        for name in ("metadata", "check_paths", "find_repo", "main"):
+            f = getattr(ed, name)
+            code = f.__code__.replace(co_consts=f.__code__.co_consts + ("not the pinned bytecode",))
+            self.refuses(name, types.FunctionType(code, vars(ed), name, f.__defaults__))
+        self.refuses("metadata", lambda arrays: {})
+        bounded = ed.bounded_git                                             # contextmanager: the wrapped function
+        self.refuses("bounded_git", bounded.__wrapped__)
+        code = bounded.__wrapped__.__code__
+        self.refuses("bounded_git", contextlib.contextmanager(types.FunctionType(
+            code.replace(co_consts=code.co_consts + ("x",)), vars(ed), "bounded_git")))
+
+    def test_the_names_ensemble_data_changes_itself_are_not_pinned(self):
+        with mock.patch.dict(ed._FENCE, {"active": True, "fenced": ("/x",), "hooked": True}), \
+                mock.patch.object(ed, "_previous_bytecode", not ed._previous_bytecode):
+            self.assertEqual(set(edf.check_frozen()), set(edf.TARGETS))
+
+
 class Gating(unittest.TestCase):
     """The director's (a): code_pins and check_binding are swapped only under --fix-validation, validation_code only
     for a reference-free member; restore puts every original back."""
@@ -170,9 +242,10 @@ class RowOperands(unittest.TestCase):
     def run_both(self, key):
         inputs, pushes, table, mask, edges = operands_world(key=key)
         cols = ed.evw.TRUTH_COLS[:2]
+        sw = swapper()                          # (before the patch: ensemble_data.COLUMNS is computed from TRUTH_COLS)
         with mock.patch.object(ed.evw, "TRUTH_COLS", cols), fix_api():
             orig = ed.row_operands(inputs, pushes, table, mask, edges, None, s5e_trace.flat_index)
-            got = swapper().row_operands(inputs, pushes, table, mask, edges, None, s5e_trace.flat_index)
+            got = sw.row_operands(inputs, pushes, table, mask, edges, None, s5e_trace.flat_index)
         return inputs, mask, orig, got
 
     def test_without_comp_key_the_original_result_bit_for_bit(self):
@@ -199,9 +272,9 @@ class FixedWorld(ted.World):
         # C-FRESH compares the product's mtime with time.time_ns() at the run's start; the kernel stamps files from a
         # coarser clock, so a stand-in writer that finishes inside one tick can look older than the start (seen on the
         # hub VM). These tests are not about C-FRESH: the run's start is read 50 ms early.
-        clock = types.SimpleNamespace(**{k: getattr(time, k) for k in dir(time) if not k.startswith("_")})
-        clock.time_ns = lambda: time.time_ns() - 50_000_000
-        with mock.patch.object(ed, "time", clock):
+        # (time.time_ns itself is patched, not ensemble_data's ``time`` global: the wrapper refuses a replaced global)
+        real_ns = time.time_ns
+        with mock.patch.object(time, "time_ns", lambda: real_ns() - 50_000_000):
             return self._fixed_attempt(out, swaps, dtype)
 
     def _fixed_attempt(self, out, swaps=(), dtype="float64"):
@@ -604,8 +677,12 @@ class CheckBinding(MemberC):
         xs = self.last_xs_new
         r = self.binding(captured=xs.reshape(1, -1))
         self.assertEqual((r["captured_equals_remade"], r["captured_shape_equals_remade"], r["pass"]), (True, False, False))
-        r = self.binding(captured=xs.astype(np.float32).astype(np.float64).astype(np.float32))
-        self.assertFalse(r["captured_equals_remade"] and r["pass"])
+        # the delta read of arrays-a, MINOR: the dtype alone (the same bytes and shape, another dtype; a float32 cast
+        # would also change values)
+        other = xs.view(np.int64)
+        self.assertEqual((other.tobytes(), other.shape), (xs.tobytes(), xs.shape))
+        r = self.binding(captured=other)
+        self.assertEqual((r["captured_equals_remade"], r["pass"]), (False, False))
 
     def test_refusals(self):
         for kw in (dict(writer="s5p_universe"), dict(relocation={"bank": {"a": "b"}}), dict(lateral=True)):
@@ -636,16 +713,32 @@ class ValidationCode(Base):
         v = {"verdict": "PASS", "mode": "reproduction", "definition": "135", "writer": "s5p_numerics",
              "wrapper_code_sha256": self.sw.wrapper_code_digests(),
              "controls": {"C-BIND": {"pass": True, "kind": fv.MODE,
-                                     "fix": {k: fixrec()[k] for k in ("path", "sha256", "pr", "head", "files")}}},
-             "reference_code_sha256": ref, "code": {str(p): d for p, d in pins.items()}}
+                                     "fix": {k: fixrec()[k] for k in ("path", "sha256", "pr", "head", "files")},
+                                     "completeness_check": {"argv_sha256": self.sw.argv_sha256}}},
+             "task_argv_sha256": self.sw.argv_sha256, "reference_code_sha256": ref, "code": {str(p): d for p, d in pins.items()}}
         for k, f in edit.items():
             f(v)
         return v, mprime
 
+    def private_copy(self, val):
+        """committed_reference's contract: a private copy in its own directory, removed after the guard ran."""
+        self.copied = Path(tempfile.mkdtemp(prefix="edf-ref-")) / self.ref_npz.name
+        shutil.copyfile(self.ref_npz, self.copied)
+        return self.copied
+
     def call(self, v):
         with installed(("wrapper_code_digests", "validation_code"), self.sw), \
-                mock.patch.object(edf, "committed_reference", lambda val: self.ref_npz):
+                mock.patch.object(edf, "committed_reference", self.private_copy):
             return ed.validation_code(v, "s5p_numerics")
+
+    def test_the_private_reference_copy_is_removed(self):
+        v, _ = self.val()
+        self.call(v)
+        self.assertFalse(self.copied.parent.exists())
+        v, _ = self.val(executed={k: H(t) for k, t in V1.items()})
+        with self.assertRaises(ed.common.Refused):
+            self.call(v)
+        self.assertFalse(self.copied.parent.exists())
 
     def test_the_m_prime_set_is_returned(self):
         v, mprime = self.val()
@@ -668,6 +761,14 @@ class ValidationCode(Base):
             "is not its committed reference's": [dict(committed={k: v for k, v in ref.items() if k != "s5e_trace.py"})],
             # read 1 of arrays-a, MAJOR 5: a reference-free member the fix does not reach
             "ONE data pair with a bootstrap seed": [dict(pairs="-:103"), dict(pairs="3:103,4:104")],
+            # the delta read of arrays-a, B1: the wrapper's argv snapshot is the task the frozen runner recorded
+            "argv snapshot is not the task its runner read": [
+                dict(t=lambda v: v.update(task_argv_sha256="0" * 64)),
+                dict(t=lambda v: v.pop("task_argv_sha256")),
+                dict(c=lambda v: v["controls"]["C-BIND"].pop("completeness_check")),
+                dict(c=lambda v: v["controls"]["C-BIND"]["completeness_check"].update(argv_sha256="0" * 64)),
+                dict(c=lambda v: (v["controls"]["C-BIND"]["completeness_check"].update(argv_sha256=None),
+                                  v.update(task_argv_sha256=None)))],
         }
         for needle, kws in cases.items():
             for kw in kws:
@@ -695,6 +796,46 @@ class CommittedReference(unittest.TestCase):
                 mock.patch.object(fv.cap, "RELEASE_SHA", hashlib.sha256(rel.read_bytes()).hexdigest()), \
                 self.assertRaisesRegex(ed.common.Refused, "is not one product of the 135 release"):
             edf.committed_reference({"reference": f"/x/{self.NAME}", "reference_sha256": self.sha})
+
+    def test_an_identical_second_release_row_refuses(self):
+        """The delta read of arrays-a, B3: two IDENTICAL rows are two rows (a set collapsed them)."""
+        raw = Path(fv.cap.RELEASE).read_text()
+        row = next(ln for ln in raw.splitlines(keepends=True) if f"\t{self.NAME}\t" in ln)
+        rel = Path(tempfile.mkdtemp()) / "release.tsv"
+        rel.write_text(raw + row)
+        with mock.patch.object(fv.cap, "RELEASE", rel), \
+                mock.patch.object(fv.cap, "RELEASE_SHA", hashlib.sha256(rel.read_bytes()).hexdigest()), \
+                self.assertRaisesRegex(ed.common.Refused, "is not one product of the 135 release"):
+            edf.committed_reference({"reference": f"/x/{self.NAME}", "reference_sha256": self.sha})
+
+    def test_the_reference_is_read_once_into_a_private_copy(self):
+        """The delta read of arrays-a, B3: the bytes the guard reads are the bytes hashed, whatever the checkout's
+        file becomes after the hash (a copy of the repo's file in a scratch REPO, never the tracked file)."""
+        location = self.location()
+        repo = Path(tempfile.mkdtemp())
+        (repo / location).parent.mkdir(parents=True)
+        shutil.copyfile(Path(ed.REPO) / location, repo / location)
+        with mock.patch.object(ed, "REPO", repo):
+            path = edf.committed_reference({"reference": f"/x/{self.NAME}", "reference_sha256": self.sha})
+        (repo / location).write_bytes(b"rewritten after the hash")
+        self.assertNotEqual(path.resolve().parent, (repo / location).resolve().parent)
+        self.assertFalse(path.resolve().is_relative_to(repo.resolve()))
+        self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), self.sha)
+        reads = []
+        real = Path.read_bytes
+
+        def counting(p):
+            reads.append(str(p))
+            return real(p)
+        with mock.patch.object(ed, "REPO", Path(ed.REPO)), mock.patch.object(Path, "read_bytes", counting):
+            edf.committed_reference({"reference": f"/x/{self.NAME}", "reference_sha256": self.sha})
+        self.assertEqual([r for r in reads if r.endswith(self.NAME)], [str(Path(ed.REPO) / location)])
+
+    def location(self):
+        raw = Path(fv.cap.RELEASE).read_text()
+        row = next(r for r in csv.DictReader(io.StringIO(raw), delimiter="\t") if r.get("file_name") == self.NAME
+                   and r.get("content") == fv.cap.RELEASE_CONTENT)
+        return row["location"][len("repo:"):]
 
     def setUp(self):
         self.sha = ec_release()[self.NAME]
@@ -739,14 +880,22 @@ class Main(Base):
         return [kind, "--fix-files", str(fp), "--expect-fix-files-sha256", ed.common.sha256_file(fp), *extra,
                 "--", *rest]
 
-    def run_main(self, argv):
+    def run_main(self, argv, record=True, rc=0):
+        """``record``: True writes run.json with the task_argv_sha256 of the argv file's bytes (what the frozen runner
+        records), a str writes that digest, a dict that record, False no run.json."""
         seen = []
         originals = {n: getattr(ed, n) for n in edf.TARGETS}
 
         def fake_main(rest):
             seen.append({n for n in edf.TARGETS if getattr(ed, n) is not originals[n]})
-            return 0
-        with mock.patch.object(ed, "main", fake_main), contextlib.redirect_stdout(io.StringIO()) as buf, \
+            if record is not False:
+                out = Path(rest[rest.index("--out") + 1])
+                out.mkdir(parents=True, exist_ok=True)
+                task = ed.common.sha256_file(Path(rest[rest.index("--argv-json") + 1])) if record is True else record
+                (out / "run.json").write_text(json.dumps(task if isinstance(task, dict) else
+                                                         {"task_argv_sha256": task}))
+            return rc
+        with mock.patch.object(edf, "run_frozen", fake_main), contextlib.redirect_stdout(io.StringIO()) as buf, \
                 contextlib.redirect_stderr(io.StringIO()):
             rc = edf.main(argv)
         self.assertEqual({n for n in edf.TARGETS if getattr(ed, n) is not originals[n]}, set())
@@ -755,9 +904,31 @@ class Main(Base):
     def test_each_mode_runs_ensemble_data_with_its_swaps(self):
         for kind, n in (("--fix-validation", 5), ("--reference-free", 4)):
             with self.subTest(kind):
-                rc, seen, _ = self.run_main(self.argv(kind))
+                rc, seen, _ = self.run_main(self.argv(kind, out=self.fresh()))
                 self.assertEqual((rc, [len(x) for x in seen]), (0, [n]))
                 self.assertEqual(seen[0] >= {"code_pins", "check_binding"}, kind == "--fix-validation")
+
+    def test_the_task_the_runner_read_is_the_wrappers_snapshot(self):
+        """The delta read of arrays-a, B1: the frozen runner's recorded task_argv_sha256 is the sha256 of the argv
+        bytes Swapper parsed; anything else STOPs whatever ensemble_data returned."""
+        for kind in ("--fix-validation", "--reference-free"):
+            cases = {"same": (dict(), 0), "failed same": (dict(rc=3), 3), "refused, no record": (dict(record=False, rc=8), 8)}
+            stops = {"another task": dict(record="0" * 64), "another task, failed": dict(record="0" * 64, rc=3),
+                     "no field": dict(record={"verdict": "PASS"}), "0 with no record": dict(record=False),
+                     "unreadable": dict(record={"task_argv_sha256": None})}
+            for why, (kw, want) in cases.items():
+                with self.subTest(kind=kind, why=why):
+                    rc, seen, text = self.run_main(self.argv(kind, out=self.fresh()), **kw)
+                    self.assertEqual((rc, len(seen)), (want, 1))
+                    self.assertNotIn("STOP", text)
+            for why, kw in stops.items():
+                with self.subTest(kind=kind, why=why):
+                    rc, seen, text = self.run_main(self.argv(kind, out=self.fresh()), **kw)
+                    self.assertEqual((rc, len(seen)), (edf.RC_STOP, 1))
+                    self.assertIn("STOP", text)
+
+    def fresh(self):
+        return Path(tempfile.mkdtemp(dir=self.root)) / "out"
 
     def test_a_reused_destination_refuses_before_ensemble_data(self):
         out = self.root / "reused"
@@ -790,7 +961,9 @@ class Main(Base):
             rc, seen, text = self.run_main(argv)
         self.assertEqual((rc, seen), (edf.RC_STOP, []))
         self.assertIn("fenced", text)
-        self.assertEqual(seen_paths, [argv[argv.index("--fix-files") + 1], argv[argv.index("--out") + 1]])
+        # the delta read of arrays-a, M7: --argv-json too, before Swapper reads it
+        self.assertEqual(seen_paths, [argv[argv.index("--fix-files") + 1], argv[argv.index("--out") + 1],
+                                      argv[argv.index("--argv-json") + 1]])
 
     def test_an_interrupted_install_leaves_no_swap(self):
         sw = swapper(fv.MODE)

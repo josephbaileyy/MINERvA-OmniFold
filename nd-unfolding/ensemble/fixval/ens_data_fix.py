@@ -40,12 +40,15 @@ With ``--reference-free`` only (a production member citing a fix validation):
 """
 from __future__ import annotations
 
+import ast
 import csv
 import hashlib
 import io
 import json
 import re
+import shutil
 import sys
+import tempfile
 import types
 from pathlib import Path
 
@@ -106,10 +109,95 @@ def check_frozen() -> dict:
         code = getattr(f, "__code__", None)
         if not (isinstance(f, types.FunctionType) and f.__module__ == ed.__name__ and code is not None
                 and Path(code.co_filename).resolve() == path and code.co_name == name and code.co_firstlineno == line
-                and code == compiled.get((name, line)) and f.__defaults__ == DEFAULTS.get(name)
+                and code == compiled.get((name, line)) and _typed_equal(f.__defaults__, DEFAULTS.get(name))
                 and f.__kwdefaults__ is None and f.__closure__ is None and f.__globals__ is vars(ed)):
             raise ec_refused(f"ensemble_data.{name} is not the pinned file's own function: no swap is installed")
+    _frozen_globals(raw, path, compiled)
     return {name: getattr(ed, name) for name in TARGETS}
+
+
+# module-level names ensemble_data itself changes after import: _FENCE (install_fence fills it in place) and
+# _previous_bytecode (sys.dont_write_bytecode as it was during the import)
+RUNTIME_NAMES = frozenset({"_FENCE", "_previous_bytecode"})
+
+
+def _module_statements(body: list):
+    """The statements an import of the module runs at top level, a ``try``'s blocks included (``import
+    ensemble_common as common`` sits in one: the delta read of arrays-a, B2)."""
+    for node in body:
+        if isinstance(node, ast.Try):
+            yield from _module_statements(node.body + node.orelse + node.finalbody)
+        else:
+            yield node
+
+
+def _typed_equal(have, want) -> bool:
+    """Equal with the same types, element by element (the delta read, B2: a truthy default that == False)."""
+    if isinstance(want, tuple):
+        return type(have) is tuple and len(have) == len(want) and all(_typed_equal(h, w) for h, w in zip(have, want))
+    return type(have) is type(want) and have == want
+
+
+def _frozen_globals(raw: bytes, path: Path, compiled: dict) -> None:
+    """The rest of ensemble_data's module namespace is the pinned file's own (the delta read of arrays-a, B2: a target
+    is its own function but calls a replaced ``ed.common``): every top-level function is the compiled code with its
+    literal defaults, no closure and these globals; every top-level import is the module ``sys.modules`` holds under
+    its name; every top-level NAME = <literal> still holds that literal, typed."""
+    g = vars(ed)
+    for node in _module_statements(ast.parse(raw, str(path)).body):
+        if isinstance(node, ast.FunctionDef):
+            f = g.get(node.name)
+            if node.decorator_list:                           # contextlib.contextmanager: the function it wraps
+                f = getattr(f, "__wrapped__", None)
+            code = getattr(f, "__code__", None)
+            try:
+                want = tuple(ast.literal_eval(d) for d in node.args.defaults) or None
+            except ValueError:
+                want = Ellipsis                               # a non-literal default: the code check alone
+            first = node.decorator_list[0].lineno if node.decorator_list else node.lineno
+            if not (isinstance(f, types.FunctionType) and code is not None and f.__globals__ is g
+                    and f.__closure__ is None and code == compiled.get((node.name, first))
+                    and (want is Ellipsis or _typed_equal(f.__defaults__, want))):
+                raise ec_refused(f"ensemble_data.{node.name} is not the pinned file's own function: no swap is "
+                                 "installed")
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                name = alias.asname or alias.name.partition(".")[0]
+                module = alias.name if alias.asname else name
+                if g.get(name) is not sys.modules.get(module) or g.get(name) is None:
+                    raise ec_refused(f"ensemble_data.{name} is not the module {module}: no swap is installed")
+        elif isinstance(node, ast.ImportFrom) and node.module != "__future__":
+            source = sys.modules.get(node.module)
+            for alias in node.names:
+                name = alias.asname or alias.name
+                if source is None or g.get(name, Ellipsis) is not getattr(source, alias.name, None):
+                    raise ec_refused(f"ensemble_data.{name} is not {node.module}.{alias.name}: no swap is installed")
+        elif isinstance(node, ast.ClassDef):
+            c = g.get(node.name)
+            if not (isinstance(c, type) and c.__module__ == ed.__name__ and c.__qualname__ == node.name
+                    and c.__doc__ == ast.get_docstring(node, clean=False)
+                    and c.__bases__ == tuple(eval(compile(ast.Expression(b), str(path), "eval"), dict(g))
+                                             for b in node.bases)
+                    and set(vars(c)) <= {"__module__", "__qualname__", "__doc__", "__firstlineno__",
+                                         "__static_attributes__", "__weakref__", "__dict__"}):
+                raise ec_refused(f"ensemble_data.{node.name} is not the pinned file's class: no swap is installed")
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], (ast.Name,
+                                                                                                    ast.Tuple)):
+            target = node.targets[0]
+            names = [target.id] if isinstance(target, ast.Name) else [getattr(e, "id", None) for e in target.elts]
+            try:
+                value = ast.literal_eval(node.value)
+            except ValueError:
+                # a computed value (REPO, ROSTER, FENCE, READ_ERRORS, ...): what its pinned expression gives now, in
+                # ensemble_data's checked namespace
+                value = eval(compile(ast.Expression(node.value), str(path), "eval"), dict(g))
+            wants = [value] if isinstance(target, ast.Name) else list(value)
+            if None in names or len(wants) != len(names):
+                raise ec_refused("ensemble_data.py has a top-level assignment this check cannot read: no swap is "
+                                 "installed")
+            for name, want in zip(names, wants):
+                if name not in RUNTIME_NAMES and not _typed_equal(g.get(name, Ellipsis), want):
+                    raise ec_refused(f"ensemble_data.{name} is not the pinned file's value: no swap is installed")
 
 
 def ec_refused(msg: str) -> Exception:
@@ -238,11 +326,18 @@ class Swapper:
         if not isinstance(bind, dict) or bind.get("kind") != fv.MODE or not isinstance(fix, dict) or \
                 any(fix.get(k) != self.fix[k] for k in ("sha256", "pr", "head", "files")):
             raise ec_refused("C-SAMECODE: the validation is not a fix validation of this fix")
+        # the validation's wrapper snapshot is the task the frozen runner read (the delta read of arrays-a, B1)
+        cc = bind.get("completeness_check")
+        if not isinstance(cc, dict) or cc.get("argv_sha256") is None or cc.get("argv_sha256") != val.get("task_argv_sha256"):
+            raise ec_refused("C-SAMECODE: the validation's argv snapshot is not the task its runner read")
         # the M' set from COMMITTED records (read 1 of arrays-a, BLOCKER 3 and MAJOR 8): the cited validation's reference
         # is the pinned 135 release manifest's product, read from this deploy's repo at its sha256, and swap 4's own
         # guard runs on it (every declared file tracked once at its declared digest, present in the reference or not)
         ref_path = committed_reference(val)
-        guard = fv.fix_code_guard([ref_path], self.a.producer_repo, self.fix)
+        try:
+            guard = fv.fix_code_guard([ref_path], self.a.producer_repo, self.fix)
+        finally:
+            shutil.rmtree(ref_path.parent, ignore_errors=True)
         row = guard["rows"][0]
         if {k: v for k, v in row["reference_files"].items() if _PY_KEY.fullmatch(k)} != ref_files:
             raise ec_refused("C-SAMECODE: the validation's reference_code_sha256 is not its committed reference's")
@@ -300,17 +395,21 @@ def committed_reference(val: dict) -> Path:
     validation recorded, read from this deploy's repo at the manifest's ``repo:`` location and hashed."""
     name = Path(str(val.get("reference") or "")).name
     raw = fv.cap._pinned(fv.cap.RELEASE, fv.cap.RELEASE_SHA, "the 135 release manifest").decode()
-    rows = {(r["sha256"], r["location"]) for r in csv.DictReader(io.StringIO(raw), delimiter="\t")
-            if r.get("file_name") == name and r.get("content") == fv.cap.RELEASE_CONTENT}
+    rows = [(r["sha256"], r["location"]) for r in csv.DictReader(io.StringIO(raw), delimiter="\t")
+            if r.get("file_name") == name and r.get("content") == fv.cap.RELEASE_CONTENT]
     if len(rows) != 1:
         raise ec_refused(f"C-SAMECODE: the validation's reference {name!r} is not one product of the 135 release")
     (sha, location), = rows
     if val.get("reference_sha256") != sha or not location.startswith("repo:"):
         raise ec_refused(f"C-SAMECODE: the validation's reference {name} is not the release's committed bytes")
     path = Path(ed.REPO) / location[len("repo:"):]
-    if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != sha:
         raise ec_refused(f"C-SAMECODE: {path} is not the release's {sha}")
-    return path
+    # read ONCE (the delta read of arrays-a, B3): the guard reads a private copy of the bytes just hashed
+    copy = Path(tempfile.mkdtemp(prefix="edf-ref-")) / name
+    copy.write_bytes(data)
+    return copy
 
 
 def split(argv: list[str]):
@@ -354,7 +453,8 @@ def main(argv=None) -> int:
         protected = tuple(Path(x) for x in ed.evw.strict_json(ed.pinned_bytes(ed.FENCE, ed.FENCE_SHA))
                           ["cov2d_protected_paths"])
         protected = tuple(dict.fromkeys([*protected, *(x.resolve() for x in protected)]))
-        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else [])], protected)
+        ed.check_paths([Path(opts["--fix-files"]), *([Path(a.out)] if a.out is not None else []),
+                        *([Path(a.argv_json)] if a.argv_json is not None else [])], protected)
         if a.out is not None:
             ed.absent(a.out)
         fix = fv.read_fix_files(opts["--fix-files"], opts["--expect-fix-files-sha256"])
@@ -364,9 +464,37 @@ def main(argv=None) -> int:
         return RC_STOP
     sw.install()
     try:
-        return ed.main(rest)
+        rc = run_frozen(rest)
     finally:
         sw.restore()
+    return after_run(sw, a, rc)
+
+
+def run_frozen(rest: list) -> int:
+    """The frozen runner's own main, with the swaps installed (the one seam the tests replace: ensemble_data.main
+    itself is checked unreplaced by check_frozen)."""
+    return ed.main(rest)
+
+
+def after_run(sw: "Swapper", a, rc: int) -> int:
+    """The task the frozen runner read is the wrapper's snapshot (the delta read of arrays-a, B1): run.json's
+    task_argv_sha256 must be the sha256 of the bytes Swapper read, or the invocation STOPs whatever ed.main returned."""
+    run = Path(a.out) / "run.json" if a.out is not None else None
+    if run is None or not run.is_file():
+        # publish_verdict writes run.json for PASS and FAIL: a 0 without one is no verdict; a refusal has none
+        if rc == 0:
+            print(json.dumps({"ens_data_fix": "STOP", "refused": "the runner returned 0 with no run.json"}), flush=True)
+            return RC_STOP
+        return rc
+    try:
+        task = json.loads(run.read_text()).get("task_argv_sha256")
+    except (OSError, ValueError, AttributeError) as exc:
+        task = f"unreadable: {exc}"
+    if task != sw.argv_sha256:
+        print(json.dumps({"ens_data_fix": "STOP", "refused": f"the runner read task {task}, not the wrapper's "
+                          f"snapshot {sw.argv_sha256}"}), flush=True)
+        return RC_STOP
+    return rc
 
 
 if __name__ == "__main__":

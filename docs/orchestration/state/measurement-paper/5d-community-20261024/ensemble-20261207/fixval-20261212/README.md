@@ -137,8 +137,8 @@ The seeds class of `../arrays-a-20261210/` runs every member this way (`fix-file
 
 - `nd-unfolding/tests/test_ens_ll5d_fix.py`;
 - `nd-unfolding/tests/test_ens_identity.py`, ens-build's 7 tests;
-- `nd-unfolding/tests/test_ens_data_fix.py` (`ens_data_fix.py`, 43 tests);
-- `mutants_fixval.py` here: 172 mutants and 2 controls (ens_data_fix's are the EDF-*), run on the hub VM
+- `nd-unfolding/tests/test_ens_data_fix.py` (`ens_data_fix.py`, 56 tests);
+- `mutants_fixval.py` here: 199 mutants and 2 controls (ens_data_fix's are the EDF-*), run on the hub VM
   (`vm_campaign.sh`; with `--overlay-ref <head> --overlay` the four M' files). Receipts sit beside it:
   `vm-mutants-fixval-9a1a7240.txt` (147/150); its three EDF-5 survivors are killed at `a2613a11` (dry edf-r6b).
 
@@ -146,6 +146,12 @@ The seeds class of `../arrays-a-20261210/` runs every member this way (`fix-file
 
 `reads/read1-arrays-a-fixval-*`: the HIGH read at `c9310456` (codex-school2, gpt-6.2-sol, high; REVISE). Its
 prompt, report, run record, packet sums and the dispositions of all eleven findings are in that directory.
+
+`reads/read2-arrays-a-delta-*`: the review cap's ONE delta read of read 1's BLOCKERs at `ddd7b13a` (codex-school2,
+gpt-6.2-sol, high; REVISE: B1, B2, B3, M7, M10 and a MINOR). The fixes and the dispositions follow the director's
+ruling (2): B1 is closed by the runner's recorded task digest (`after_run`, and swap 6's snapshot check); B2 by
+the namespace check (`_frozen_globals`); B3's two concrete bits are fixed and its re-pinned forged chain is
+dispositioned under ensemble_data's trust model; M10 is left to the first real member. No further read.
 
 ## C-BIND across the code delta (`ens_ll5d_cbind.py`)
 
