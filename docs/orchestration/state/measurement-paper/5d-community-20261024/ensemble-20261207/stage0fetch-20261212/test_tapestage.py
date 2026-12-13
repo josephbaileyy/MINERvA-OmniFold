@@ -1208,7 +1208,7 @@ esac''')
         r = self.go("submit", T_DIRTY="1")
         self.assertEqual(r.returncode, 2)
         self.assertIn("STOP the wrapper is not clean at M", r.stdout)
-        shutil.rmtree(self.top)
+        self.assertFalse(self.top.exists(), "D01: the login set its TOP aside")
         (self.clone_src / REL / "stage_tape.py").write_text("# another revision\n")
         r = self.go("submit")
         self.assertEqual(r.returncode, 2, r.stdout)
@@ -1331,7 +1331,7 @@ esac''')
                 self.assertEqual(r.returncode, 2, r.stdout)
                 self.assertIn(msg, r.stdout)
                 self.assertNotIn("sbatch ", self.calls())
-                shutil.rmtree(self.top)
+                self.assertFalse(self.top.exists(), "D01: the login set its TOP aside")
         (self.d / "bin/cp").unlink()
 
     def test_inherited_slurm_variables_are_cleared(self):
@@ -2280,7 +2280,7 @@ class Send(unittest.TestCase):
 
 # ---------------------------------------------------------------------------------------------------------------------
 # RUN 2 (groups rpd and rb; the director, 2026-12-12)
-TOP2_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
+TOP2_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213"
 
 
 class Stager2(unittest.TestCase):
@@ -2900,7 +2900,7 @@ class Login2(unittest.TestCase):
     def setUp(self):
         Login.setUp(self)
         src = self.script.read_text()
-        self.top2 = self.d / "ps/ensemble-stage0fetch2-20261212"
+        self.top2 = self.d / "ps/ensemble-stage0fetch2r-20261213"
         self.assertEqual(src.count(f"TOP2={TOP2_REAL}\n"), 1)
         self.script.write_text(src.replace(f"TOP2={TOP2_REAL}\n", f"TOP2={self.top2}\n", 1))
         block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n", src, re.S | re.M)[1]
@@ -2966,7 +2966,7 @@ class Job2(unittest.TestCase):
             if not r.endswith("/sbatch_tapestage.sh"):
                 shutil.copy(REPO / r, self.w / r)
         src = self.job.read_text()
-        top2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
+        top2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213"
         self.assertEqual(src.count(f'[ "$TOP" = {top2} ]'), 1)
         src = src.replace(f'[ "$TOP" = {top2} ]', f'[ "$TOP" = {self.top} ]', 1)
         src = src.replace(f'[ "$TOP" = {self.top} ] || stop "TOP is not this package\'s" ;;',
@@ -3865,3 +3865,77 @@ class SlurmEnvRead6(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
+
+
+class LoginD01(unittest.TestCase):
+    """D01 (the director, 2026-12-13): a STOP after the login made TOP and before sbatch printed anything sets that TOP
+    aside (renamed, never deleted), so a retry is not blocked; once sbatch printed anything, TOP stays."""
+    M = Login.M
+    setUp, tearDown, go, calls = Login.setUp, Login.tearDown, Login.go, Login.calls
+
+    def asides(self):
+        return sorted(p for p in self.top.parent.iterdir() if p.name.startswith(self.top.name + ".stopped-"))
+
+    def test_a_failed_sbatch_that_printed_nothing_sets_top_aside_and_the_retry_passes(self):
+        sb = (self.d / "bin/sbatch").read_text()
+        self.assertEqual(sb.count('echo "${T_ID:-101}"'), 1)
+        (self.d / "bin/sbatch").write_text(sb.replace('echo "${T_ID:-101}"', 'printf %s "${T_ID-101}"', 1))
+        r = self.go("submit", T_ID="", T_SB_RC="1")              # as the 05:17Z refusal: rc 1, nothing on stdout
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP sbatch rc 1, printed []", r.stdout)
+        self.assertFalse(self.top.exists() or self.top.is_symlink())
+        a = self.asides()
+        self.assertEqual(len(a), 1)
+        self.assertRegex(a[0].name, r"\.stopped-\d{8}T\d{6}Z-\d+$")
+        self.assertIn(f"TOP set aside (no job id): {self.top} -> {a[0]}", r.stdout)
+        self.assertIn("STOP sbatch rc 1", (a[0] / "work/logs/login.log").read_text())   # the evidence is kept
+        self.assertTrue((a[0] / "work/deploy/wrapper").is_dir())
+        self.assertFalse(self.lock.exists(), "no job: the lock is dropped")
+        self.assertNotIn("scancel", self.calls())
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)          # the retry is not blocked
+        self.assertIn("SUBMITTED mode=submit job=101", r.stdout)
+        self.assertEqual(self.asides(), a)
+
+    def test_a_stop_before_sbatch_sets_top_aside(self):
+        r = self.go("submit", T_DIRTY="1")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("the wrapper is not clean at M", r.stdout)
+        self.assertFalse(self.top.exists())
+        self.assertEqual(len(self.asides()), 1)
+
+    def test_once_sbatch_printed_anything_top_stays(self):
+        for env, msg in (({"T_SB_RC": "1"}, "sbatch rc 1, printed [101]"),           # a job id: cancelled
+                         ({"T_ID": "garbled"}, "sbatch printed [garbled], not a job id"),
+                         ({"T_ID": "101;perlmutter"}, "a cluster-routed job")):
+            with self.subTest(msg=msg):
+                self.setUp()
+                r = self.go("submit", **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(msg, r.stdout)
+                self.assertTrue(self.top.is_dir())
+                self.assertEqual(self.asides(), [])
+                self.assertNotIn("set aside", r.stdout)
+                self.tearDown()
+        self.setUp()
+
+    def test_a_stop_before_top_was_made_touches_no_top(self):
+        self.top.parent.mkdir(parents=True, exist_ok=True)
+        r = self.go("submit", T_LFS="/pscratch 21474000000 21474836480 32212254720 - 1 10000000 11000000 -")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("pscratch headroom 836480 KiB is under", r.stdout)
+        self.assertNotIn("set aside", r.stdout)
+        self.assertEqual(self.asides(), [])
+
+    def test_a_top_replaced_after_it_was_made_is_not_set_aside(self):
+        g = (self.d / "bin/git").read_text()
+        self.assertEqual(g.count('  status) [ -n "${T_DIRTY:-}" ] && echo " M x"; exit 0 ;;'), 1)
+        (self.d / "bin/git").write_text(g.replace(
+            '  status) [ -n "${T_DIRTY:-}" ] && echo " M x"; exit 0 ;;',
+            f'  status) mv {self.top} {self.top}.moved && mkdir {self.top} && echo replacement > {self.top}/mark; '
+            'echo " M x"; exit 0 ;;', 1))
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("TOP NOT set aside", r.stdout)
+        self.assertEqual((self.top / "mark").read_text(), "replacement\n")   # another's directory is left as it is
+        self.assertEqual(self.asides(), [])

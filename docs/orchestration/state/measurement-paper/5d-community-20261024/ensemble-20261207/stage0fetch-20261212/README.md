@@ -286,3 +286,51 @@ Pend rule for the re-fenced submit2 (director, 2026-12-13): the probe's test-onl
 At start+10 (cov2d) and start+60, a job still PENDING with a StartTime after the window cap is cancelled (its own job
 id only, through the package's stop path), with the reason and StartTime reported, and no retry without the director.
 A StartTime before the cap waits.
+
+## D01: a STOP before sbatch no longer leaves TOP behind; run 2's TOP renamed (2026-12-13)
+
+The retry of submit2 (DIR-GO-STAGE0FETCH2-RETRY-20261213, M 21216041, cov2d window ACK-COV2D-S0F2RETRY-20261213T194835Z,
+LIVE fence CLEAR) STOPped at the login's first gate at 19:49:27Z:
+`STOP /pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212 exists` (OUT `receipts/submit2-20261213T194927Z/`,
+committed unread at a7dca3ef). That gate comes before the lock, squeue and sbatch, so no lock and no job were made. The
+TOP was left by the 05:17Z submit2: the login made it (with work/, the deploy clone and login.log) before sbatch refused
+the submit (the `-C cron` fix above), and nothing removed it.
+
+The director's ruling (2026-12-13), in the same PR:
+
+- Root cause (D01): a submit that STOPs after `mkdir TOP` and before a job id exists leaves TOP behind and blocks every
+  retry. Now the login records TOP's inode right after it makes TOP (`TOPINO`). Any STOP while TOPINO is set renames
+  that TOP aside to `<TOP>.stopped-<UTC>-<pid>`, if it is still a directory (not a link) with that inode and the aside
+  name is free. Nothing is deleted, so the attempt's login.log and deploy stay as evidence. A TOP that is not the one
+  this login made is left as it is ("TOP NOT set aside"). TOPINO is cleared as soon as sbatch prints anything (a job
+  id, a cluster-routed id or anything else): from then on a job may exist and TOP stays, as before. A STOP before TOP
+  was made touches nothing. Moving the mkdir after sbatch is not possible: `--chdir`, `-o`/`-e` and the job's deploy
+  all need TOP/work at submit time.
+- Run 2's TOP is renamed to `/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213` in the login, the job script,
+  fetch, send and the generator's `DEST_TOP2` (tables/stage2.json regenerated: its dest_top changed, nothing else).
+- The 05:17Z TOP `/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212` stays UNTOUCHED as evidence. It is
+  registered in the hub's pscratch inventory (`pscratch-registered-roots.tsv`): owner fs4-readout, purge-eligible
+  after KI-113 run 2 is complete, removal only under its own GO. Its contents listing is to be added in a later status
+  window. Aside directories (`<TOP>.stopped-*`) made by a future STOP get the same treatment: register, never remove
+  without a GO.
+
+Tests: `LoginD01` covers five cases:
+- a failed sbatch that printed nothing (as at 05:17Z): TOP set aside with its login.log, lock dropped, and the retry
+  submits;
+- a STOP before sbatch (dirty wrapper): set aside;
+- sbatch that printed an id, garbage or a cluster-routed id: TOP stays;
+- a STOP before TOP was made: no aside;
+- a TOP replaced after it was made: not set aside.
+
+Two Login tests that removed TOP by hand after a pre-sbatch STOP now assert that it was set aside. Mutants D01–D05
+(no aside, no inode guard, sbatch output does not keep TOP, the guard dropped before TOP exists, delete instead of
+rename).
+
+Same pattern in the shared login lineage (the director's item 3):
+- tapestage-20261212/login_tapestage.sh has the same exposure: `mkdir -m 0700 "$TOP"` at :68, sbatch at :97, and a
+  `stop()` that removes nothing.
+- copy-20261209/copy_login.sh has the same exposure under another name: `PW=$CR/<class>/<mode>` is reserved by an
+  exclusive `mkdir "$PW"` at :142, sbatch is at :245, and `stop()` (:78) cancels jobs but removes nothing. A STOP
+  between them blocks a retry of that class and mode with "could not reserve $PW (exists?)".
+
+Each gets its own PR, not this one.

@@ -334,6 +334,12 @@ MUTANTS = [
     ('L80 read 6: the age gate is back to 1800 s', L, 'AGE_MIN=7200 ', 'AGE_MIN=1800 '),
     ('L81 read 6: INT is not ignored at the handoff', L, "trap '' TERM HUP INT ", "trap '' TERM HUP "),
     ('L82 read 6: INT is not trapped before the handoff', L, 'TERM HUP INT                  # a signal', 'TERM HUP                  # a signal'),
+    # D01 (the director, 2026-12-13): a STOP before sbatch printed anything sets the TOP this login made aside
+    ('D01 no STOP sets TOP aside', L, '  setaside                                              # D01', '  true                                              # D01'),
+    ("D02 the aside is not bound to TOP's inode", L, ' && [ "$(ls -di -- "$TOP" | awk \'NR == 1 {print $1}\')" = "$TOPINO" ] \\', ' \\'),
+    ('D03 sbatch output does not keep TOP', L, '[ -z "$id" ] || TOPINO=', 'true'),
+    ('D04 a STOP before TOP was made still sets one aside', L, '  [ -n "$TOPINO" ] || return 0\n', ''),
+    ('D05 the aside deletes instead of renaming', L, 'mv -n -- "$TOP" "$aside"', 'rm -rf -- "$TOP" && mkdir "$aside"'),
 ]
 
 

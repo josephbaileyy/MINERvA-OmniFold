@@ -22,9 +22,14 @@
 # RUN 2 (`bash -s <M> submit2`): TOP is the run-2 TOP, the table is TABLE2 (both runs check the same ONE bound
 # block: the stager, the job script and both tables; check_login_pins refuses a path pinned twice) and the quota gate is NEED_KIB_SUBMIT2 (the pinned bytes plus the stager's
 # unpinned budget, x1.5). Everything else is the same.
+# D01 (the director, 2026-12-13): a STOP after this login made TOP and before sbatch printed anything (no job id can
+# exist) renames that TOP aside to <TOP>.stopped-<UTC>-<pid>, if it is still the directory this login made (the same
+# inode, not a link); nothing is deleted, and the aside keeps the attempt's logs. Once sbatch printed anything, TOP stays.
+# Before this, the 05:17Z submit2 (refused: no -C cron) left run 2's TOP behind and the 19:49Z retry STOPped on it.
 M=$1; MODE=$2
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
-TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212
+# D01 (2026-12-13): run 2's TOP renamed; the 05:17Z TOP ensemble-stage0fetch2-20261212 stays as evidence
+TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213
 LOCK=/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock   # read 4: ONE submit (either mode) at a time
 LOCK_PARENTS="/pscratch/sd/j/josephrb"   # read 5: the lock's parent, resolved, is one of these (only the exact LOCK_PARENTS dir: cov2d D01)
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
@@ -32,15 +37,15 @@ HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202
 J=enss0_fetch; TL=01:00:00
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
 TABLE="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
-TABLE2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304"
+TABLE2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:d43b165c3b639e2345d5f719f4414a94f2594e1fcb044aaa8be9e4e03e1510df"
 NEED_KIB_SUBMIT=4857249
 NEED_KIB_SUBMIT2=5414194
 write_bound() {
 cat > "$1" <<'SUMS'
 18b525b2921616cf364af7a1c7622a8867b455a1c80763de25394bfcbe660d6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-b02c026085cf3e84043501efd011f07081ad2dd0e6da237a64b66a04e754c949  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+a9083d933e09610b23e72034c680403062407bb9e6aa1eaa73f5c0e6ebb51b48  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json
-a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
+d43b165c3b639e2345d5f719f4414a94f2594e1fcb044aaa8be9e4e03e1510df  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
 SUMS
 }
 # --- end PINS
@@ -52,12 +57,24 @@ clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm cl
 }
 clear_slurm_env
 JOBS=()
+TOPINO=                                                 # D01: TOP's inode once THIS login made it; cleared once sbatch printed
+setaside() {   # D01: rename the TOP this login made aside (never delete, never another's); only before any job id
+  [ -n "$TOPINO" ] || return 0
+  local aside; aside="$TOP.stopped-$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  if [ -d "$TOP" ] && [ ! -L "$TOP" ] && [ "$(ls -di -- "$TOP" | awk 'NR == 1 {print $1}')" = "$TOPINO" ] \
+     && [ ! -e "$aside" ] && [ ! -L "$aside" ] && mv -n -- "$TOP" "$aside" && [ ! -e "$TOP" ] && [ -d "$aside" ]; then
+    echo "TOP set aside (no job id): $TOP -> $aside"
+  else
+    echo "TOP NOT set aside: $TOP is not the directory this login made, or the rename failed"
+  fi
+}
 stop() {   # read 6: a failed scancel keeps the lock (the held job may remain)
   echo "STOP $*"
   if [ "${#JOBS[@]}" -gt 0 ]; then
     scancel "${JOBS[@]}"; local c=$?; echo "scancel ${JOBS[*]} rc=$c"
     [ "$c" = 0 ] || { trap - EXIT; echo "lock kept: scancel failed, the held job may remain"; }
   fi
+  setaside                                              # D01: acts only while TOPINO is set (no sbatch output yet)
   echo "end=$(date -u +%FT%TZ)"; exit 2
 }
 sqall() { squeue --all --me -h -t all -o '%i %T %j'; }   # --all: hidden partitions too (read 4); the name last
@@ -177,6 +194,7 @@ echo "headroom_kib=$head need_kib=$NEED_KIB files_headroom=$fhead"
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB (1.5 x the staged bound)"
 [ "$fhead" -ge 1000 ] || stop "pscratch file headroom $fhead is under 1000"
 mkdir -m 0700 "$TOP" || stop "could not create $TOP (exists?)"
+TOPINO=$(ls -di -- "$TOP" | awk 'NR == 1 {print $1}')  # D01: made by this login (a failed ls leaves it unset: kept)
 mkdir "$WK" "$WK/logs" "$DD" || stop "mkdir under $WK"
 exec > >(tee -a "$WK/logs/login.log") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE pid=$$"
@@ -215,6 +233,7 @@ SIG=
 trap 'SIG=1' TERM HUP INT                             # read 6: a signal while sbatch runs waits until its job is registered
 id=$(sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
      -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TBL" "$SSHA" "$JSHA"); src=$?
+[ -z "$id" ] || TOPINO=                               # D01: sbatch printed something: a job may exist, TOP stays
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")                # in memory first: a STOP cancels it even if the record fails
 trap 'stop "signal before the handoff"' TERM HUP INT
 [ -z "$SIG" ] || stop "signal while sbatch ran"
