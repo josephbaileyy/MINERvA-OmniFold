@@ -43,8 +43,8 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_dc.sh
 SF=$HERE/fetch_dc.sh
-SL_SHA=820ba2d010ee8d0032c05ea137dbdf8ffaf2c15a1bef311321a16f718ec54703
-SF_SHA=1fbc9ef540483e8c5c266702cb064e22537d71c6515fa5c2de1980450548e0a7
+SL_SHA=ffa20eb7f50bb2f55c92082defa6a0482d874f163dc6da0148053caa1ea0db50
+SF_SHA=4c60d172bd603fd6623ef776425313930255c22cdc3d3d67edc22565d7ba7b00
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   run) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> run <M> [--check-only]"; exit 2; }

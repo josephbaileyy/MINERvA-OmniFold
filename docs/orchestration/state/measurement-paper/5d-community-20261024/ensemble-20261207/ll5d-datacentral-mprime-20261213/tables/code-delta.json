@@ -32,7 +32,9 @@
  "rs4": {
   "main_line": 2098,
   "product_identity_sha256": "4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d",
+  "reference_sha256": "fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c",
   "repeat_line": 4196,
+  "roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b",
   "source": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-run-20261211/fetch-smoke-20261212T054149Z/s.out"
  },
  "schema": "ensemble-data-code-delta/1",
