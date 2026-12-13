@@ -10,7 +10,6 @@ runs first, and the tree must be clean (git status) before and after.
 """
 import hashlib
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -48,7 +47,7 @@ M = [
     ("B_RECEIPT_MISSING_OFF", B, "        if got is None:", "        if False:", "test_a_receipt_that_does_not_list_the_input_under_its_name_stops"),
     ("B_RECEIPT_NAME_OFF", B, "        if got != want_rel:", "        if False:", "test_a_receipt_that_does_not_list_the_input_under_its_name_stops"),
     ("B_IN135_OFF", B, "    elif in135().get(want_rel) != pred[\"sha256\"]:", "    elif False:", "test_a_135_input_that_is_not_the_recorded_file_stops"),
-    ("B_PAIRING_OFF", B, "    if (definition == \"139\") != (receipt_p is not None):", "    if False:", "test_def_139_needs_the_receipt_and_135_takes_none"),
+    ("B_PAIRING_OFF", B, "    if (definition == \"139\") != (receipt_p is not None):", "    if False:", "test_def_135_takes_no_receipt"),
     ("B_NONPOS_OFF", B, "            if np.any(m <= 0):", "            if False:", "test_a_non_positive_eavail_bin_stops_and_writes_nothing"),
     ("B_KEEP_SWAPPED", B, "\"keep\": (2, 4)", "\"keep\": (4, 2)", "test_the_references_are_at_their_recorded_sha"),
     ("B_GATE_OFF", B, "        ok.append(rep[\"shape_ratio_max_abs_rel_dev\"] <= gates[\"shape_ratio\"])", "        ok.append(True)",
@@ -64,15 +63,35 @@ M = [
     ("E_GUARD_135", E, "    ratio_guard139.install(s5n_pseudo, \"139\")", "    ratio_guard139.install(s5n_pseudo, \"135\")",
      "test_the_139_entry_refuses_a_legacy_file_and_takes_a_def139_file"),
 ]
-LINE = re.compile(r"^(test_\w+) \((?:__main__\.)?[\w.]+\) \.\.\. (ok|FAIL|ERROR|skipped.*)$", re.M)
+DRIVER = """
+import json, sys, unittest
+sys.path.insert(0, ".")
+suite = unittest.defaultTestLoader.loadTestsFromName("test_f0_ratio139")
+names = []
+def walk(s):
+    for t in s:
+        walk(t) if isinstance(t, unittest.TestSuite) else names.append(t._testMethodName)
+walk(suite)
+res = unittest.TestResult()
+suite.run(res)
+out = {n: [] for n in names}
+for kind, rows in (("FAIL", res.failures), ("ERROR", res.errors)):
+    for t, _ in rows:                      # a failing subTest is reported here as a _SubTest of its test
+        t = getattr(t, "test_case", t)
+        out.setdefault(getattr(t, "_testMethodName", str(t)), []).append(kind)
+for n in out:
+    out[n] = out[n] or ["ok"]
+print("RESULTS " + json.dumps(out))
+"""
 
 
 def run_tests():
-    p = subprocess.run([sys.executable, "-I", "-B", TEST, "-v"], cwd=HERE, capture_output=True, text=True)
-    res = {}
-    for name, verdict in LINE.findall(p.stderr):
-        res.setdefault(name, []).append(verdict)
-    return p.returncode, res
+    """{test name: ["ok"] or the FAIL/ERROR verdicts of it and its subTests}, read from unittest's own result."""
+    p = subprocess.run([sys.executable, "-I", "-B", "-c", DRIVER], cwd=HERE, capture_output=True, text=True)
+    line = [x for x in p.stdout.splitlines() if x.startswith("RESULTS ")]
+    res = json.loads(line[-1][8:]) if line else {}
+    rc = 0 if res and all(v == ["ok"] for v in res.values()) else 1
+    return rc, res
 
 
 def clean():

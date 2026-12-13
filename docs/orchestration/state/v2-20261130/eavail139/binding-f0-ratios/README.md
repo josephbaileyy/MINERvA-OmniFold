@@ -14,7 +14,7 @@ here has run on a real input. Nothing here authorizes a 139 ratio.
 | `f0_ratio139.py` | `build`: the four ratios (W1, W2, W3, Stage 0c GiBUU) from two 5D predictions; `control`: C-135 against the committed 135 ratio |
 | `ratio_guard139.py` | the one reader of a DEF 139 ratio: checks the definition, then translates `/2` into the `/1`-shaped dict the consumers take; `install` wraps `s5n_pseudo.truth_weight` |
 | `s5e_candidate139.py` | the F0-139 entry: `s5e_candidate.install`, then `ratio_guard139.install(s5n_pseudo, "139")`, then `s5n_pseudo.main` |
-| `test_f0_ratio139.py` | 40 tests (synthetic 5D predictions, the real committed ratios and records, the real unmodified loaders) |
+| `test_f0_ratio139.py` | 41 tests (synthetic 5D predictions, the real committed ratios and records, the real unmodified loaders) |
 | `mutants_f0_ratio139.py` | 32 mutants (guard 15, builder 15, entry 2); VM only |
 
 ## The construction

@@ -258,15 +258,18 @@ class Definition(Base):
         rc, text, _ = self.build("W1", n, self.pair("W1")[1])
         self.assertEqual(rc, 3, text)
 
-    def test_def_139_needs_the_receipt_and_135_takes_none(self):
+    def test_def_139_needs_the_receipt(self):
         n, d = self.pair("W1", mass=0.13957)
         rc, text, _ = self.build("W1", n, d, "139")
         self.assertEqual(rc, 3, text)
         self.assertIn("needs --order3-receipt", text)
+
+    def test_def_135_takes_no_receipt(self):
         n, d = self.pair("W1")
         rec = self.receipt([(F.ROWS["W1"]["num"], sha(n)), (F.ROWS["W1"]["den"], sha(d))])
         rc, text, _ = self.build("W1", n, d, "135", rec)
         self.assertEqual(rc, 3, text)
+        self.assertIn("DEF 135 takes none", text)
 
     def test_def_139_passes_with_the_receipt_and_records_it(self):
         n, d = self.pair("GIBUU", mass=0.13957)
