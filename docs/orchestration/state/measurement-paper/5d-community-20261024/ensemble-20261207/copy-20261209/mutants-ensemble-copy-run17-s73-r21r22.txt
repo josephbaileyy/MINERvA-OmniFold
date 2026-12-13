@@ -1,0 +1,5 @@
+HEAD 263cd67c34648655235cd6ddb669358eacb42a8e package porcelain=[M docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy_launch.py] only=R21 R22 suites=test_ensemble_copy_launch.py
+BASELINE PASS  test_ensemble_copy_launch.py Ran 79 tests in 70.260s OK
+R21 F7 the PW records not checked as plain files (s7.3: written by ensemble_copy.py): killed  FAIL: test_f7_a_pw_record_swapped_for_a_link_after_the_copy_refuses; test_ensemble_copy_launch.py Ran 79 tests in 71.722s FAILED (failures=1)
+R22 F7 the job overwrites files in PW: killed  FAIL: test_f7_a_planted_phase_log_in_pw_is_not_overwritten; test_ensemble_copy_launch.py Ran 79 tests in 70.112s FAILED (failures=1)
+mutants=2 survived_or_unapplied=0

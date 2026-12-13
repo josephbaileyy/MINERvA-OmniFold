@@ -1,0 +1,41 @@
+s7.3 HIGH read 1 (codex-school2, at f51f7e30, VERDICT FAIL): dispositions
+Director approved the fix plan and the residual rulings on 2026-12-13. The fixes landed in f28673c0, 36a798bf and 0b9e4d77; the
+mutant table (304) and the README landed in 263cd67c. Each line gives: finding -> disposition -> where.
+
+1. BLOCKER 1 (replacement directory adopted as our own between mkdir and open) -> FIXED in part. open_new_dir: mkdir
+   relative to the parent fd, then open with O_DIRECTORY|O_NOFOLLOW, and the opened directory must have this uid, nlink 2,
+   and be empty, or the run refuses rc 1. Covers DEST root, nested directories and DEST_PARENT.
+   RESIDUAL ACCEPTED (director): an EMPTY substitute directory of ours cannot be told apart; the copy writes into it at
+   this run's own destination path. -> f28673c0; README "Residuals"; mutants B2u-B2y, B2n, B2o, D5.
+2. BLOCKER 2 (keys overwritten; DEST_PARENT unkeyed; full-path lstat/realpath after make_dest_parent; --list read
+   unkeyed) -> FIXED. lstat_dirs refuses on a second observation of a path with a different key (setdefault). make_dest_parent
+   binds DEST_PARENT's key. The caller's full-path lstat/realpath is replaced by a keyed lstat_dirs. The --list read goes
+   through open_dirs with the list's ancestry keys. -> f28673c0; tests test_b2_*; mutants B2p-B2t, B1a.
+3. BLOCKER 3 (held fd pins the inode, not its place; a checked directory renamed into a protected tree) -> RESIDUAL
+   ACCEPTED (director). Invariants: (a) G4 plus the cov2d window guard's R4-COPY-SINGLE-WRITER pair row (INSTALLED
+   2026-12-13T19:59:30Z, DIR-GO-PAIRX-ENSCOPY-20261213; table 8eaf6874…, guard 97ef337f…, in the README), (b) the cov2d fence
+   over protected paths. The post-I/O re-reach detects a persistent rename of checked names. -> README "Residuals".
+4. BLOCKER 4 (the job re-reads both CFS records by full path) -> FIXED. ensemble_copy.py --record-dir writes the records
+   to NEW files in PW (refused up front if they exist, rc 9); the job no longer reads anything back from CFS; the copy-phase
+   list pre-hash is removed (the list read is now keyed inside Python). -> f28673c0, 0b9e4d77; launch tests
+   test_f7_the_job_never_reads_the_records_back_from_cfs and the existing-PW-record case; mutants B4a-B4d.
+5. MAJOR (list phase: write_out success in a renamed directory; no post-read reach for receipts/specs; census listdir
+   by path; verifier walk) -> FIXED for write_out/receipts/specs/context: still() re-reaches from / with the keys after each
+   read/hash/write, so a rename is refused. RESIDUAL (documented): the census walk (listdir/lstat by path after a fence)
+   and the verifier's own v.Root/v.load_hashed walk, outside this package. -> 36a798bf; README "What stays path-based".
+6. MAJOR (README overstated B2 closure) -> FIXED. README B2 section rewritten: no "CLOSED"; residuals named, including both
+   record paths (now PW-written) and digest-vs-safe-open. -> 263cd67c.
+7. MAJOR (tests miss the call they target: B2c, B2j, B2l, B2e, B2m, B2n; B2s/A8c masked; B2t) -> FIXED by new tests that
+   hook after open_dirs (swapped_after_open_dirs, on_open_dirs, swap_for_link). B2s/A8c vs B2t recorded as equivalent pairs
+   in the README. Kill evidence: the VM campaign at 263cd67c (copy+hpss) plus the laptop launch-suite set (19 sbatch mutants). -> 36a798bf, 263cd67c.
+8. MAJOR (campaign evidence incomplete; README count 244 stale) -> README count now 304. The full campaign at 263cd67c is
+   run as: VM s73-vm-263cd67c-p1/p2/p3 (all 304 on the copy+hpss suites) and the laptop change-only 19
+   (sbatch_ensemble_copy.sh, all three suites). copy_login.sh, connect_ensemble_copy.sh and copy_fetch.sh changed only in
+   pin lines, so their launch-suite kills carry from the earlier laptop receipts (mutants-ensemble-copy-run*.txt). The
+   survivor analysis maps each VM "SURVIVED" in those files to its kill line there. The receipts are committed with the results. The A14/A18/J3 past-run gap is recorded; J3 is retired.
+9. MINOR (nested fd leaks if fstat fails) -> FIXED. open_new_dir closes the fd on any exception after the open.
+10. MINOR (permissions/status: O_RDONLY|O_DIRECTORY needs read permission; DEST_PARENT 0750; rc 9 instead of 2 for a
+    failed parent mkdir) -> ACCEPTED, no change. The trees are this uid's own. 0750 is the intended mode. rc 9 is the
+    pre-write refusal class (nothing written), which matches the copy's rc contract.
+11. NOTE (O_NOATIME unchanged; dir_fd/follow_symlinks support) -> NOTED. Linux CPython advertises both (the reader's check);
+    the macOS suite runs. No handler change.

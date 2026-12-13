@@ -107,8 +107,12 @@ local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
     where code can:
     - (a) One enscopy_ job at a time. The copy login refuses while an enscopy_ job is queued (G4,
       `test_the_single_writer_invariant_a_queued_enscopy_job_stops_the_login`). cov2d's window guard row
-      `R4-COPY-SINGLE-WRITER` (`^enscopy_` vs `^enscopy_`) is PENDING: the director gave cov2d the GO to draft it on 2026-12-13,
-      and this README names its guard/table shas once it is INSTALLED.
+      `R4-COPY-SINGLE-WRITER` (`^enscopy_` vs `^enscopy_`) is INSTALLED (DIR-GO-PAIRX-ENSCOPY-20261213,
+      2026-12-13T19:59:30Z): row 4 of cov2d's `rev11-installed/pair-exclusions.tsv`, table sha256
+      8eaf6874cff46c5671088d32844c1f4b8eec869717eaf099fb8eac02ad0bf719, guard `cov2d-window-guard.sh` sha256
+      97ef337fa16cf08baa70d62291f2777047366d5bc03a7a11d5abe07d994bd344 (cov2d harness `test_pair_excl_enscopy.sh`
+      303/0). An enscopy_ window is refused while another enscopy_ job is unended or another block declares an enscopy_
+      name; several enscopy_ members in one window are not a self-conflict. G4 stays the job-side half.
     - (b) Only this lane writes these trees. This is cov2d's fence on the protected trees, as today.
 
   **What stays path-based** (metadata, or outside the copy):
@@ -615,6 +619,19 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
   a `JobId` value, and the CHECKED rule then requires exactly one `JobId` value. A second header therefore refuses
   with or without the count, and no input tells the two apart. The count stays as a guard of its own: it names the
   failure.
+- **Run 16** at `263cd67c`, s7.3's launch-suite change-only set (`mutants-ensemble-copy-run16-s73-launch19.txt`;
+  laptop, ops-director self-gated slot GO, 2026-12-13 20:02–20:32Z). It ran all 19 `sbatch_ensemble_copy.sh`
+  mutants with the three suites. `copy_login.sh`, `connect_ensemble_copy.sh` and `copy_fetch.sh` changed only in pin
+  lines in s7.3. BASELINE PASS (copy 125, hpss 37, launch 77); **17 of 19 killed**. R21 (`pfile` on the PW
+  records) and R22 (`noclobber`) survived. s7.3 moved the records into Python (`--record-dir`, O_EXCL in PW), so the
+  F7 tests that had killed them now stop in `ensemble_copy.py` first. Both guards still protect the job. `pfile`
+  guards the `sha256sum` reads of the PW records, which follow links. `noclobber` guards the job's own `$PW/<mode>.out`,
+  `.err` and the filled hpss launcher. Two tests were added for them:
+  `test_f7_a_pw_record_swapped_for_a_link_after_the_copy_refuses` and
+  `test_f7_a_planted_phase_log_in_pw_is_not_overwritten`.
+- **Run 17** at `263cd67c` plus those two tests, uncommitted (the header shows the porcelain), in the runner's temp
+  mirror (`mutants-ensemble-copy-run17-s73-r21r22.txt`, `--only R21 R22`, launch suite only): BASELINE PASS (launch
+  79); **R21 and R22 killed**, each by its new test.
 - **Past-run coverage gap: A14, A18 and J3** (found 2026-12-13 by ens-build during s7.3; owner ens-build, D02). Run
   10 at `f06a70b2` killed all three. Three later commits then changed the code under their anchors, and the anchors
   stopped matching:

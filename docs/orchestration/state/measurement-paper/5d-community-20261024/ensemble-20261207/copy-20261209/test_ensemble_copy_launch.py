@@ -1341,6 +1341,38 @@ class Read1Job(World):
         self.assertEqual((cpw / "COPY-RECORD.json").read_bytes(),
                          (self.cfs / "ens-copy-laterals" / "rec.real").read_bytes())
 
+    def test_f7_a_pw_record_swapped_for_a_link_after_the_copy_refuses(self):
+        """The job hashes the PW records it reports; a record swapped for a symlink after ensemble_copy.py wrote it is
+        refused before any hash follows the link (pfile, -L first)."""
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        wrap = self.d / "py-wrap-pw"
+        wrap.write_text("#!/bin/bash\n\"$REAL_PY\" \"$@\"; rc=$?\n"
+                        "case \"$*\" in *ensemble_copy.py*) d=\"$T_SWAP\"; mv \"$d/COPY-RECORD.json\" \"$d/rec.real\"; "
+                        "ln -s rec.real \"$d/COPY-RECORD.json\";; esac\nexit $rc\n")
+        wrap.chmod(0o755)
+        src = sub1((HERE / "sbatch_ensemble_copy.sh").read_text(), "PY", str(wrap))
+        job = self.d / "job-wrap-pw.sh"
+        job.write_text(sub1(src, "DEST_PARENT", self.cfs))
+        cpw = self.deploy("copy")
+        e = self.env(REAL_PY=sys.executable, T_SWAP=str(cpw), SLURM_JOB_ID="4242")
+        p = subprocess.run(["bash", str(job), str(cpw), M, CLASS, "copy", lsha], capture_output=True, text=True, env=e,
+                           timeout=300)
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIn("COPY-RECORD.json is a symlink", p.stdout + p.stderr)
+
+    def test_f7_a_planted_phase_log_in_pw_is_not_overwritten(self):
+        """noclobber: the job's own logs under PW are new files. A planted $PW/copy.out stops the copy before it runs
+        and keeps its bytes."""
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        cpw = self.deploy("copy")
+        (cpw / "copy.out").write_text("planted\n")
+        rc, out, _ = self.job("copy", lsha, deploy=False)
+        self.assertNotEqual(rc, 0, out)
+        self.assertEqual((cpw / "copy.out").read_text(), "planted\n")
+        self.assertFalse((self.cfs / "ens-copy-laterals").exists())
+
     def test_f7_an_existing_record_file_in_pw_is_not_overwritten(self):
         rc, out, pw = self.job("list")
         lsha = sha((pw / "list.tsv").read_bytes())
