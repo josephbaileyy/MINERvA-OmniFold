@@ -278,7 +278,8 @@ nothing. With `-C cron`: accepted, partition cron (rc 0). Without it: "No archit
 The fix adds `-C cron` to the one sbatch line in `login_tapestage.sh` (the argv for both submit and submit2). The fake
 sbatch in the tests now refuses an xfer submit without `-C cron`, as NERSC does. The exact-argv tests name the
 constraint. `test_an_xfer_submit_without_the_cron_constraint_is_refused` reproduces run 2's STOP from a copy of the
-login with the token removed. Mutant L85 drops it. copy-20261209 and tapestage-20261212 have the same exposure; they
+login with the token removed. Mutant L85 drops it; its VM run (s0c-mut1 at 564832da, `--only L85`) passed the
+baseline and KILLED L85: `mutants-run3-croncfix.txt`. copy-20261209 and tapestage-20261212 have the same exposure; they
 get the same token in a second PR (director, 2026-12-13), and neither submits until then.
 
 Pend rule for the re-fenced submit2 (director, 2026-12-13): the probe's test-only start estimate printed 2027-01-12.
