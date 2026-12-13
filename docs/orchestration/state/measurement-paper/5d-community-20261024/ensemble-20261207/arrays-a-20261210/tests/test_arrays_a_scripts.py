@@ -1382,6 +1382,12 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go(self.sha, t, "submit", M, "cresp135", srec, "--check-only").returncode, 2)
         for pwn in ("ensemble-arraysa-cresp135-20261210T120000Z", "ensemble-debug-arraysa-cresp135-20261210T120000Z"):
             self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
+        arec = self.rec.replace(f"arraysa-{CLS}", "arraysa-setA")          # LANE 2's setA, in each launcher gate
+        self.assertEqual(self.go(self.sha, t, "debug", M, "setA", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "setA", arec, "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "setA", crec, "--check-only").returncode, 2)
+        for pwn in ("ensemble-arraysa-setA-20261210T120000Z", "ensemble-debug-arraysa-setA-20261210T120000Z"):
+            self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
         self.assertFalse((self.d / "ssh.log").exists())
         with open(self.pkg / "login_arrays_a.sh", "a") as fh:
             fh.write("\n")
@@ -1567,6 +1573,18 @@ class Fetch(unittest.TestCase):
         r = self.go("fetch", pw.name)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
+
+    def test_a_setA_pw_is_fetched(self):
+        """LANE 2's setA class: its debug and production PW names are fetched (fetch_arrays_a.sh's class gate)"""
+        pw = self.d / "ps/ensemble-debug-arraysa-setA-20261210T120000Z"
+        (pw / "debug/logs").mkdir(parents=True)
+        (pw / "debug.jobid").write_text("201\n")
+        (pw / "ENS-DEBUG-PW.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+        (pw / "debug/debug-run.json").write_text(json.dumps({"attempts": {"data_b1_j101": {"verdict": "PASS"}}}))
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
+        self.assertEqual(self.go("fetch", "ensemble-debug-arraysa-setAx-20261210T120000Z").returncode, 2)
 
     def test_a_production_pw_tails_only_failed_members(self):
         pw = self.d / f"ps/ensemble-arraysa-{CLS}-20261210T120000Z"
