@@ -91,7 +91,10 @@ def hsi_ls_sizes(text, hpss):
             cur = ln[:-1]
             continue
         f = re.split(r"[ \t]+", ln.strip())
-        if cur == d and len(f) == 9 and f[0].startswith("-") and f[8] == b and f[4].isdigit():
+        if not (len(f) == 9 and f[0][:1] in ("-", "d", "l") and f[4].isdigit()):
+            cur = None                                  # any other line (blank, another header) ends the section
+            continue
+        if cur == d and f[0].startswith("-") and f[8] == b:
             out.append(int(f[4]))
     return out
 
@@ -232,9 +235,14 @@ def build(repo, commit):
     # f0b: the rows 1-4 references (C-BIND's --reference), SHA256SUMS.f0b lines F0B_ROWS; sizes from htar's verify
     decl = raw["declaration"].decode()
     for a_, b_ in (("23-142", "row 1"), ("1-20", "row 2"), ("21-22", "row 3"), ("8466-8545", "row 4")):
-        need(re.search(rf"^\| F0 {b_}, .*`SHA256SUMS\.f0b:{a_}`", decl, re.M), f"D does not give {b_} as f0b:{a_}")
+        rows_ = [ln.split("|") for ln in decl.splitlines() if ln.startswith(f"| F0 {b_}, ")]
+        need(len(rows_) == 1 and len(rows_[0]) > 4 and rows_[0][3].strip().startswith(f"`SHA256SUMS.f0b:{a_}`"),
+             f"D does not give {b_} as f0b:{a_} in its references cell")
     sums = raw["f0b_sums"].decode().splitlines()
     need(len(sums) == 8545, f"SHA256SUMS.f0b has {len(sums)} lines, not 8545")
+    need(one(re.findall(r"^manifest f0b sha256 ([0-9a-f]{64}) lines (\d+)$", raw["f0b_archive"].decode(), re.M),
+             "archive.log f0b manifest line") == (hashlib.sha256(raw["f0b_sums"]).hexdigest(), "8545"),
+         "SHA256SUMS.f0b is not the manifest archive.log.txt recorded (sha256, 8545 lines)")
     htar = {}
     for m_ in re.finditer(r"^HTAR: v (\S+), (\d+) bytes, ", raw["f0b_htar"].decode(), re.M):
         need(m_.group(1) not in htar, f"htar-f0b: {m_.group(1)} verified twice")

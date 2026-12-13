@@ -42,7 +42,10 @@ and the test recomputes it. Its gates are the original's:
 - the laptop is on AC;
 - the cert has at least 13,200 s left (the four walls plus margin), re-checked before each step. Per the director's
   12-13 ruling (Option A), `ssh-keygen -L` runs unpiped so its own rc gates, only a regex reads its output, and
-  only the seconds left reach the OUT. It runs only inside a GO'd connect; the tests use certificates they make;
+  only the seconds left reach the OUT. After read 3: the expiry is taken only from a line that starts `Valid:`, and
+  `Valid:` must occur exactly once (zero, two, or one inside another field: refused). Both the first gate and each
+  step's re-check accept only an integer, so a failed date conversion STOPs before ssh. It runs only inside a GO'd
+  connect; the tests use certificates they make, or a fake ssh-keygen;
 - the window token is re-checked before each step (read 1).
 
 | step | host | script | remote command | wall |
@@ -62,7 +65,11 @@ Reruns, under the same GO and window:
 Manual recovery never removes a file by hand: removing anything under ROOT needs its own director GO. The 12-08 run
 took 4 min for its step a and 31 s for its tape step.
 
-- **a** is `staging-20261208/stage_bank_dtn.py`, byte-identical except four namespace lines (S, and the name pattern
+- **a** is `staging-20261208/stage_bank_dtn.py`, byte-identical except four namespace lines. It accepts an existing
+  ROOT that is our own directory under the namespace without checking its mode (read 3). Step a is meant to
+  create ROOT itself (0750), so cov2d's fence refuses the window if ROOT is already there before step a; b1 then
+  refuses a ROOT open to group or others. The line count is left at four because no local test can run step a (its lift check wants python 3.9.25
+  and the gpfs CFS mount), so a fifth line could not carry a STOP test and a killed mutant (S, and the name pattern
   `eav139-f0-stage-<8 digits>` with its docstring and message). The test asserts exactly those four. Its read path
   is remote.py 697e3099's `stage_one` (O_NOATIME, the atime-moved refuse, O_EXCL partials, re-hash, link, guarded
   unlink), behind the lift check (python 3.9.25 and the CFS mount gpfs).
@@ -89,12 +96,13 @@ took 4 min for its step a and 31 s for its tape step.
   - b2 does not resume: its `logs-stage` is exclusive, so a human looks.
 - **c** is lstat only, by exact path. First it lstats each directory below `/pscratch/sd/j/josephrb/` on the way to
   the path; one that is not a real directory gives `ancestor-not-dir` and the leaf is not touched. Then the leaf:
-  size, mode, times, its atime age at the lstat (cov2d's term 3), and whether it is a symlink. No realpath and no
-  other lookup. A link leaf's own age is left out of `oldest_atime_days`. Exit 3 if any leaf or ancestor is a link
+  size, mode, times, its atime age at the lstat (cov2d's term 3), and whether it is a symlink. Then the same
+  directories again: one that is no longer the same directory (device and inode) gives `ancestor-changed` (read 3).
+  A missing directory makes the path `absent` without a leaf lookup. No realpath and no other lookup. A link leaf's own age is left out of `oldest_atime_days`. Exit 3 if any leaf or ancestor is a link
   (the launcher stops before b2); nothing is opened, listed or written.
 
 **The readout rule for c (term 3).** Every path in `c.out` must be `present` with `symlink` false and `regular`
-true, with no `ancestor-not-dir` line, and none of the 33 is one of the 36 (the generator and a static test check
+true, with no `ancestor-not-dir`, `ancestor-changed` or `lstat-error` line, and none of the 33 is one of the 36 (the generator and a static test check
 that). Otherwise the readout STOPs and that path is not read. A path `absent`, or with an atime age that will not
 outlast the F0 runs, is a STOP for that path until it is restored from its record.
 
@@ -108,7 +116,7 @@ launcher's records). It is committed before it is read.
 
 ## Tests and the carried code
 
-`python3 -I test_f0_stage.py` runs 55 tests:
+`python3 -I test_f0_stage.py` runs 61 tests:
 - regeneration and embed checks;
 - the carryover assertions;
 - the read-set check against the 36;
@@ -116,19 +124,23 @@ launcher's records). It is committed before it is read.
   stream sha256, byte count ±1, wrong md5, member digest mismatch, missing member, symlink member, unlisted members
   never written, an f0b member with no sha256, the groups argument);
 - put_table (an existing 0444 file with other bytes, the right bytes at the wrong mode, a root open to group or
-  others) and lstat (an ancestor link, a leaf link left out of the oldest age);
+  others) and lstat (an ancestor link, an ancestor swapped for a link or another directory during the walk, a leaf
+  link left out of the oldest age, a permission error exiting 3 rather than a traceback);
 - the a→b1→b2 handoff in one root (a's files untouched; a b1 rerun before b2 accepts its own table; a second b2
   refuses);
 - the f0b references table against the stage table and the 36, and no job submission anywhere;
 - a table that is not its pin, refused;
 - the generator refusing each altered record (c.out receipts, INPUTS sha256, B′ bytes, the protected set, a missing
   in-place row, the shared or f0b listing under another directory or at another size, SHA256SUMS.f0b or the
-  declaration's row ranges changed), plus `f0b_clear` and the listing parser directly;
+  declaration's row ranges changed, a manifest digest that is not archive.log.txt's, a range cited outside the
+  references cell), plus `f0b_clear` and the listing parser directly;
 - the launcher with a fake ssh/pmset and a test-made certificate: step order and the exact bytes sent, check-only,
   every gate, a failing step stopping the sequence, the window released mid-run, a short cert, and the cert gate
-  (a failing ssh-keygen that still prints a far date is refused; no cert field but the seconds reaches the output).
+  (a failing ssh-keygen that still prints a far date is refused; no cert field but the seconds reaches the output;
+  a Valid line inside another field, zero or two Valid lines, refused; a step-time answer that is not an integer
+  STOPs before ssh).
 
-`mutants_f0_stage.py` holds 32 mutants of the new and changed logic. Each runs in a copy with its pins refilled and
+`mutants_f0_stage.py` holds 41 mutants of the new and changed logic. Each runs in a copy with its pins refilled and
 the behaviour suites only, after a baseline run. The launcher suites need macOS (BSD stat/date, pmset), so it runs
 on the laptop in an ops slot.
 

@@ -2,11 +2,12 @@
 # F0 stage (eav139, 2026-12-13): four attached connects, in order, each stopping the sequence on a nonzero exit:
 #   a   dtn01.nersc.gov  stage_bank_dtn.py        the 701 bank files, CFS set 3 -> $ROOT/bank      (local wall 5700 s)
 #   b1  saul.nersc.gov   put_table_login.py       stage_tape_f0.py's table -> $ROOT/<table>        (local wall 600 s)
-#   b2  saul.nersc.gov   stage_tape_f0.py         B' (24 bank_detector) + shared_inputs (2), streamed by hsi -> $ROOT
-#                                                 (local wall 5700 s)
 #   c   saul.nersc.gov   lstat_inplace_login.py   lstat-only purge ages of the 33 in-place inputs  (local wall 600 s)
-# Order a, b1, c, b2: every step before b2 is safe to rerun, and b2 (which does not resume) is last, so a dropped
-# connection after any earlier step is recovered by running the launcher again.
+#   b2  saul.nersc.gov   stage_tape_f0.py         shared_inputs (2) + f0b (222) + B' (24), streamed by hsi -> $ROOT
+#                                                 (local wall 5700 s)
+# Order a, b1, c, b2 (cov2d's term 5 as amended 12-13); b2, which does not resume, is last. A rerun under the same GO
+# and window recovers a failed a or c, and a completed b1; an interrupted b1 or anything after b2 starts is manual
+# (README: removing anything under ROOT needs its own director GO).
 # Cloned from staging-20261208/connect_ensemble_stage.sh (carryover-launcher.diff). Each script goes on stdin to the
 # remote python, as the private snapshot whose bytes were hashed against the pin (cov2d); nothing else is sent. ssh
 # runs with NO config file (-F /dev/null): the user, key and gated cert are given explicitly, IdentitiesOnly, no
@@ -44,7 +45,7 @@ SC=$HERE/lstat_inplace_login.py
 SA_SHA=d5e1bd71ea67a40c33b8088f210c3c79175ae7d17e23aacabfb8943f20327900
 SB1_SHA=f320956f2e13716881c8284d0c37b1429bbe572760242f40c4589243fc36bbc3
 SB2_SHA=f99b0dc15e45a6e6b0ad5f7cca2707cd3b292da06b7527620f4af7bf042496aa
-SC_SHA=4716e05e39de4415fbf7ca3e074eaa4f0840255f3082384fae3646d7a7790fce
+SC_SHA=e8c88b4e2b69f90f3c26307f513019be91ccae3265a57cf130ca2c65fba53e79
 TABLE_SHA=fca211005f73493748e809b14d51b0b5514d9db1a40fc0b3ce58376c9dd55703
 PY_L=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 RCMD_A='exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -'
@@ -109,16 +110,25 @@ case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC p
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
 certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
+  # (read 3) the expiry is taken only from a line that starts "Valid:", and "Valid:" must occur exactly once. A
+  # failure prints -1, or nothing (an arithmetic error, silenced); the callers accept only an integer, so either
+  # STOPs. No cert field reaches stdout or stderr.
   local out
   local end
+  local e
+  local n
+  local re
+  re=$'\n''[ ]*Valid: from [^[:space:]]+ to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\n'
   out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
-  [[ "$out" =~ Valid:\ from\ [^\ ]+\ to\ ([0-9T:-]+) ]] || { echo -1; return; }
+  [[ "${out#*Valid:}" != "$out" && "${out#*Valid:*Valid:}" == "$out" ]] || { echo -1; return; }
+  [[ $'\n'"$out"$'\n' =~ $re ]] || { echo -1; return; }
   end=${BASH_REMATCH[1]}
-  [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo -1; return; }
-  echo $(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+  e=$(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s 2>/dev/null) || { echo -1; return; }
+  n=$(date -u +%s 2>/dev/null) || { echo -1; return; }
+  { echo $(( e - n )); } 2>/dev/null
 }
 left=$(certleft)
-[ "$left" -ge 13200 ] || { echo "REFUSED: the NERSC cert has $left s left, under 13200 (the four walls plus margin)"; exit 4; }
+[[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge 13200 ] || { echo "REFUSED: the NERSC cert has $left s left, under 13200 (the four walls plus margin)"; exit 4; }
 echo "gates passed: launcher $GOSHA, scripts $SA_SHA $SB1_SHA $SB2_SHA $SC_SHA, table $TABLE_SHA, token $TOKEN, AC, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
 TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/run-$TS
@@ -135,7 +145,7 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
     echo 3 > "$OUT/$x-rc.txt"; echo "window $TOKEN no longer held" > "$OUT/$x-stop.txt"; echo "STOP before step $x: window not held"; return 3
   fi
   lft=$(certleft)
-  if [ "$lft" -lt $(( wall + 300 )) ]; then
+  if ! [[ "$lft" =~ ^-?[0-9]+$ ]] || [ "$lft" -lt $(( wall + 300 )) ]; then
     echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
   fi
   echo "$x start $(date -u +%FT%TZ)" >> "$OUT/utc.txt"

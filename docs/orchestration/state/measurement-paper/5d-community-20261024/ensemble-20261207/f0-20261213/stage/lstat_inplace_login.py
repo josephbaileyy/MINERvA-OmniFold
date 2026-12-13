@@ -3,11 +3,14 @@ age (cov2d's term 3). Run by connect_f0_stage.sh as `env -i PATH=/usr/bin:/bin L
 -S -` with this file on stdin. The list is embedded below (fill_embeds.py copies the paths of
 tables/f0-inplace.tsv; the test checks the copy). NO FILE IS OPENED, LISTED OR WRITTEN: os.lstat by exact path only.
 One JSON line per path. Each directory below PREFIX on the way to the path is lstat'ed first; if one is not a real
-directory (a link, say), the line is {"state": "ancestor-not-dir", "at": <it>} and the leaf is not touched. Otherwise
+directory (a link, say), the line is {"state": "ancestor-not-dir", "at": <it>} and the leaf is not touched; if one is
+missing, the path is "absent" and the leaf is not looked up. After the leaf, the same directories are lstat'ed again;
+one that is no longer the same directory (device and inode) gives {"state": "ancestor-changed", "at": <it>}. Otherwise
 the leaf's lstat: size, mode, uid, atime/mtime/ctime (ns), the atime age in days, whether it is a symlink, or
 "absent". No realpath, no other lookup. A symlink leaf's own times are not the file's, so its age is left out of
 oldest_atime_days. Exit 0 after the list is walked if no link was met (the readout judges absences and ages); 3 if any
-leaf or ancestor is a link or not a directory (a human looks; the launcher stops before b2); 9 if the embedded list is
+leaf or ancestor is a link, not a directory, changed during the walk, or cannot be lstat'ed ("lstat-error", with
+its errno); all counted in symlinks=; a human looks; the launcher stops before b2. 9 if the embedded list is
 malformed.
 The last stdout line is `F0-STAGE-C DONE paths=<n> absent=<m> symlinks=<l> oldest_atime_days=<d>` or `F0-STAGE-C FAIL <reason>`."""
 import json, os, stat as st, sys, time
@@ -60,25 +63,54 @@ def main():
     now = time.time()
     absent, links, oldest = 0, 0, 0.0
     for p in PATHS:
-        bad, cur = None, PREFIX.rstrip("/")
+        bad, missing, cur, seen = None, False, PREFIX.rstrip("/"), []
         for part in p[len(PREFIX):].split("/")[:-1]:
             cur += "/" + part
             try:
-                if not st.S_ISDIR(os.lstat(cur).st_mode):
-                    bad = cur
+                a = os.lstat(cur)
             except FileNotFoundError:
-                break                                  # the leaf will read absent
-            if bad:
+                missing = True                         # absent, and the leaf is not looked up
                 break
+            except OSError as e:                       # cov2d: a permission error is a clean exit 3, not a traceback
+                links += 1
+                bad = "error"
+                print(json.dumps({"path": p, "state": "lstat-error", "at": cur, "errno": e.errno}, sort_keys=True),
+                      flush=True)
+                break
+            if not st.S_ISDIR(a.st_mode):
+                bad = cur
+                break
+            seen.append((cur, a.st_dev, a.st_ino))
+        if bad == "error":
+            continue
         if bad:
             links += 1
             print(json.dumps({"path": p, "state": "ancestor-not-dir", "at": bad}, sort_keys=True), flush=True)
             continue
         try:
+            if missing:
+                raise FileNotFoundError(p)
             s = os.lstat(p)
         except FileNotFoundError:
             absent += 1
             print(json.dumps({"path": p, "state": "absent"}, sort_keys=True), flush=True)
+            continue
+        except OSError as e:
+            links += 1
+            print(json.dumps({"path": p, "state": "lstat-error", "at": p, "errno": e.errno}, sort_keys=True), flush=True)
+            continue
+        for cur, dev, ino in seen:                     # read 3: the ancestors again, after the leaf
+            try:
+                a = os.lstat(cur)
+                same = st.S_ISDIR(a.st_mode) and (a.st_dev, a.st_ino) == (dev, ino)
+            except OSError:
+                same = False
+            if not same:
+                bad = cur
+                break
+        if bad:
+            links += 1
+            print(json.dumps({"path": p, "state": "ancestor-changed", "at": bad}, sort_keys=True), flush=True)
             continue
         age = (now - s.st_atime) / 86400.0
         if st.S_ISLNK(s.st_mode):

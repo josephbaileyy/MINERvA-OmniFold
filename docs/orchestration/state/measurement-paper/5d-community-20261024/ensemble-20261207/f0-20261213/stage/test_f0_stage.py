@@ -140,6 +140,19 @@ class Generator(unittest.TestCase):
         self.assertEqual(mk.hsi_ls_sizes("/home/j/x:\n-rw-r-----    1 u  g\n123 Nov 10 18:46 f.tar\n",
                                          "/home/j/x/f.tar"), [])
         self.assertEqual(mk.hsi_ls_sizes(ok + ok, "/home/j/x/f.tar"), [123, 123])
+        self.assertEqual(mk.hsi_ls_sizes("/home/j/x:\n\nelsewhere:\n-rw-r-----    1 u  g  123 Nov 10 18:46 f.tar\n",
+                                         "/home/j/x/f.tar"), [])
+
+    def test_f0b_manifest_digest_altered(self):
+        first = show(load_generator().R["f0b_sums"]).split(b"  ", 1)[0]
+        msg = self.build_with("f0b_sums", lambda b: b.replace(first, b"4" * 64, 1))
+        self.assertIn("not the manifest archive.log.txt recorded", msg)
+
+    def test_f0b_declaration_cell_bound(self):
+        msg = self.build_with("declaration", lambda b: b.replace(
+            b"`SHA256SUMS.f0b:8466-8545`, the half-MC products only;",
+            b"`SHA256SUMS.f0b:8466-8544`, the half-MC products only (`SHA256SUMS.f0b:8466-8545`);"))
+        self.assertIn("row 4 as f0b:8466-8545 in its references cell", msg)
 
     def test_protected_set_changes(self):
         msg = self.build_with("prot", lambda b: b + b"/pscratch/sd/j/josephrb/x\n")
@@ -579,6 +592,47 @@ class Lstat(unittest.TestCase):
         finally:
             shutil.rmtree(d)
 
+    def test_ancestor_swapped_during_walk_stops(self):
+        # read 3 / director: an ancestor replaced after the first walk (by a link, or by another directory) -> exit 3
+        for kind in ("link", "directory"):
+            d = os.path.realpath(tempfile.mkdtemp(prefix="f0l-", dir=os.environ.get("TMPDIR")))
+            try:
+                for top in ("real", "elsewhere"):
+                    os.makedirs(d + "/%s/sub" % top)
+                    with open(d + "/%s/sub/leaf" % top, "w") as fh:
+                        fh.write("x")
+                leaf = d + "/real/sub/leaf"
+                swap = ('os.rename(%r, %r); os.symlink(%r, %r)' % (d + "/real", d + "/real.moved", d + "/elsewhere", d + "/real")
+                        if kind == "link" else
+                        'os.rename(%r, %r); os.rename(%r, %r)' % (d + "/real", d + "/real.moved", d + "/elsewhere", d + "/real"))
+                pre = ("import os\n_real_lstat = os.lstat\n_done = []\n"
+                       "def _lstat(p, *a, **k):\n    r = _real_lstat(p, *a, **k)\n"
+                       "    if p == %r and not _done:\n        _done.append(1); %s\n    return r\n"
+                       "os.lstat = _lstat\n" % (leaf, swap))
+                src = read("lstat_inplace_login.py")
+                src = re.sub(r"^PATHS = \[.*?^\]$", "PATHS = %s" % json.dumps([leaf]), src, flags=re.M | re.S)
+                src = pre + src.replace('PREFIX = "/pscratch/sd/j/josephrb/"', 'PREFIX = "%s/"' % d)
+                r = subprocess.run([PY, "-I", "-B", "-S", "-"], input=src.encode(), stdout=subprocess.PIPE)
+                lines = r.stdout.decode().splitlines()
+                self.assertEqual(r.returncode, 3, (kind, lines))
+                self.assertEqual(json.loads(lines[0]), {"path": leaf, "state": "ancestor-changed", "at": d + "/real"})
+            finally:
+                shutil.rmtree(d)
+
+    def test_lstat_error_is_exit_3_not_a_traceback(self):
+        # cov2d (fence at 4f429807, note 1): a permission error under a closed directory exits 3 with a JSON line
+        d = os.path.realpath(tempfile.mkdtemp(prefix="f0l-", dir=os.environ.get("TMPDIR")))
+        try:
+            os.makedirs(d + "/shut/in")
+            os.chmod(d + "/shut", 0)
+            rc, lines = run_lstat(d, [d + "/shut/in/leaf"])
+            self.assertEqual(rc, 3, lines)
+            self.assertEqual(json.loads(lines[0])["state"], "lstat-error")
+            self.assertTrue(lines[-1].startswith("F0-STAGE-C DONE paths=1 absent=0 symlinks=1 "), lines[-1])
+        finally:
+            os.chmod(d + "/shut", 0o755)
+            shutil.rmtree(d)
+
     def test_leaf_link_counted_and_left_out_of_oldest(self):
         d = os.path.realpath(tempfile.mkdtemp(prefix="f0l-", dir=os.environ.get("TMPDIR")))
         try:
@@ -779,6 +833,54 @@ class Launcher(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         for field in ("Valid:", "Type:", "Principals", "Signing CA", "Key ID", "Serial"):
             self.assertNotIn(field, r.stdout + r.stderr)
+
+
+    def fake_keygen(self, listing):
+        fk = os.path.join(self.d, "fakekg")
+        os.makedirs(fk, exist_ok=True)
+        with open(os.path.join(fk, "ssh-keygen"), "w") as fh:
+            fh.write("#!/bin/sh\ncat <<'X'\n%sX\n" % listing)
+        os.chmod(os.path.join(fk, "ssh-keygen"), 0o755)
+        return {"PATH": fk + ":" + os.environ["PATH"]}
+
+    def test_cert_validity_bound_to_one_valid_line(self):
+        # read 3 / director: a Valid line inside another field, zero Valid lines, or two, are each refused
+        far, old = "2099-01-01T00:00:00", "2000-01-01T00:00:00"
+        head = "/k-cert.pub:\n        Type: ssh-ed25519-cert-v01@openssh.com user certificate\n"
+        cases = {
+            "only inside Key ID": head + '        Key ID: "Valid: from 2026-01-01T00:00:00 to %s"\n' % far,
+            "inside Key ID and a real expired line": head + '        Key ID: "Valid: from 2026-01-01T00:00:00 to %s"\n'
+                                                     "        Valid: from 1999-01-01T00:00:00 to %s\n" % (far, old),
+            "zero": head + '        Key ID: "t"\n',
+            "two": head + "        Valid: from 2026-01-01T00:00:00 to %s\n        Valid: from 1999-01-01T00:00:00 to %s\n"
+                   % (far, old),
+        }
+        for name, listing in cases.items():
+            p, s = self.launcher()
+            r = self.run_l(p, s, "ACK-COV2D-F0STAGE-TEST", "--check-only", env=self.fake_keygen(listing))
+            self.assertEqual(r.returncode, 4, name + ": " + r.stdout)
+            self.assertIn("has -1 s left", r.stdout, name)
+            self.assertNotIn("2099", r.stdout + r.stderr, name)
+        p, s = self.launcher()                               # the control: one real line, far off, passes
+        r = self.run_l(p, s, "ACK-COV2D-F0STAGE-TEST", "--check-only",
+                       env=self.fake_keygen(head + "        Valid: from 2026-01-01T00:00:00 to %s\n" % far))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_step_cert_not_a_number_stops_before_ssh(self):
+        # read 3: certleft's second answer (step a's re-check) is not an integer -> STOP 4, ssh never runs
+        fk = os.path.join(self.d, "fakedate")
+        os.mkdir(fk)
+        cnt = os.path.join(self.d, "date-j-count")
+        with open(os.path.join(fk, "date"), "w") as fh:
+            fh.write('#!/bin/bash\ncase " $* " in *" -j "*) n=$(cat "%s" 2>/dev/null || echo 0); echo $((n+1)) > "%s"\n'
+                     '  [ "$n" -ge 1 ] && { echo "4102444800 junk"; exit 0; } ;; esac\nexec /bin/date "$@"\n' % (cnt, cnt))
+        os.chmod(os.path.join(fk, "date"), 0o755)
+        p, s = self.launcher()
+        r = self.run_l(p, s, env={"PATH": fk + ":" + os.environ["PATH"]})
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("STOP before step a", r.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertNotIn("junk", r.stdout + r.stderr)
 
 
 if __name__ == "__main__":
