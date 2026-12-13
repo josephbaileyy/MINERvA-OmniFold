@@ -81,9 +81,9 @@ change their sets:
 - `nd-unfolding/ensemble/ens_capture.py:763`;
 - `docs/orchestration/measure_m1_m6.py:91`.
 
-The sweep at origin/main 98d9f1cf found 40 `glob("*.py")`/`rglob` sites (the full list with the count is in
+The sweep at origin/main 37d5681e found 40 `glob("*.py")`/`rglob` sites (the full list with the count is in
 `receipts/glob-sweep.txt`). None of them covers this directory. At the trial merge, nothing outside it references
-`binding-f0-ratios` (count 0) except the 7 generated MANIFEST.tsv rows, one per tracked file of the directory.
+`binding-f0-ratios` (count 0) except the 12 generated MANIFEST.tsv rows, one per tracked file of the directory.
 
 ## D02: deferred, with owner
 
