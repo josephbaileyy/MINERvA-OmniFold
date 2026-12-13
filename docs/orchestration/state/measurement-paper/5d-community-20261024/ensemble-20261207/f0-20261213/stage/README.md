@@ -2,7 +2,8 @@
 
 Status: **built, not run.** It runs only on the director's GO for `connect_f0_stage.sh`'s sha256, inside a cov2d
 window with FAMILIES `-` (nothing is submitted), after cov2d's fence and plants at the package's M. The cert window
-ENDs 13T16:00Z. A stage that cannot END by then waits for the renewal.
+ENDs 13T16:00Z. A stage that cannot END by then waits for the renewal. The package submits no job (no sbatch, srun or
+salloc anywhere; a static test checks), so NERSC's 12-13 no-architecture submit filter cannot touch it.
 
     ROOT = /pscratch/sd/j/josephrb/eav139-f0-stage-20261213
 
@@ -15,10 +16,21 @@ Owner: eav139. Registered in `hub/pscratch-registered-roots.tsv` with a retentio
 | `ROOT/bank/` | 701 (71,581,937,610 B) | cov2d's CFS set-3 copy `/global/cfs/cdirs/m3246/josephrb/bank-sweep-5d-bkgaware-20261207/`, read on dtn01 only | the 12-08 staging table's rows; each sha256 = INPUTS.tsv = sf1 manifest `3a50f502`; pinned rows = pins.json `5adcd576`; size and sha256 = the 12-08 run's c.out RECEIPT of its staged copy |
 | `ROOT/bank_detector/` | 24 | B′ `/home/j/josephrb/cov2d-protected-stream-20261206/cov2d-protected-stream-20261206.tar` (4,785,049,600 B, stream sha256 `65baa6a1…`, its read-back EQUAL), streamed | pins.json, INPUTS.tsv and the 12-08 c.out RECEIPT |
 | `ROOT/inputs/` | `of_inputs_5d.npz` (`07fccc1a…`), `bkg_dump.npz` (`2addac8f…`) | `/home/j/josephrb/mnv-at-risk-20261111/shared_inputs.tar` (1,564,460,032 B, md5 `678b4c43…`), streamed | INPUTS.tsv and the 12-08 c.out RECEIPT |
+| `ROOT/f0b/` | 222 references (40,866,012 B) | `/home/j/josephrb/mnv-at-risk-20261111/f0b.tar` (1,590,736,896 B per `hsi-ls-after.txt:9` and `archive.log.txt:130`, md5 `c95d3c2b…` per `hashcreate-f0b.log.txt`), streamed | each member's sha256 from `SHA256SUMS.f0b` lines 1–142 and 8466–8545 (rows 2, 3, 1, 4 as ENSEMBLE-DECLARATION.md gives them); each size from `htar-f0b.log.txt`'s verify line |
 
 They are exactly the F0 rows 1–4 direct inputs that fall under cov2d's 36 (`pscratch-listing-20261212/package/prot.txt`,
 `9de02274`): 727 of 760. The generator refuses unless that holds. The other 33 are read in place
 (`tables/f0-inplace.tsv`).
+
+The f0b group is the rows 1–4 references (C-BIND's `--reference`; `tables/f0-references.tsv`, original → ROOT/f0b/…).
+It rides this window on the director's 12-13 yes and cov2d's 12-13 roster amendment to term 2 (24/2 → 24/2/222).
+The generator refuses unless none of the 222 originals or destinations is (under) one of the 36, and none is also an
+F0 direct input (`f0b_clear`). It adds 40,866,012 B to ROOT and streams 1,590,736,896 B. Time: on 12-08 the whole
+f0b.tar came off HPSS in 2.4 s (805,051.6 KBS; `staging-20261208/run-20261208T094415Z/b.out`, its hsi-get line).
+Measured basis, then: under a minute added to b2 if the tar is still on HPSS disk. If HPSS must recall it from tape,
+a mount adds minutes; that is not measured here, and b2's 5700 s wall covers it.
+Search: git grep -i -E 'tape (mount|recall)|recall(ed)? from tape' -- docs @ ebc2933f (two hits: the oi50 receipt's
+mount-minimising note and staging-20261208's "plus tape mount time"; neither gives a measured time)
 
 ## How it runs: `connect_f0_stage.sh <its sha256> <cov2d token> [--check-only]`
 
@@ -28,7 +40,9 @@ and the test recomputes it. Its gates are the original's:
 - each script's private snapshot hashes to its pin, and the bytes sent are the hashed bytes;
 - the cov2d token is held in the window lock;
 - the laptop is on AC;
-- the cert has at least 13,200 s left (the four walls plus margin), re-checked before each step;
+- the cert has at least 13,200 s left (the four walls plus margin), re-checked before each step. Per the director's
+  12-13 ruling (Option A), `ssh-keygen -L` runs unpiped so its own rc gates, only a regex reads its output, and
+  only the seconds left reach the OUT. It runs only inside a GO'd connect; the tests use certificates they make;
 - the window token is re-checked before each step (read 1).
 
 | step | host | script | remote command | wall |
@@ -36,11 +50,17 @@ and the test recomputes it. Its gates are the original's:
 | a | dtn01 | `stage_bank_dtn.py` | `env -i … /usr/bin/python3 -I -B -S -` (the 12-08 command) | 5700 s |
 | b1 | saul | `put_table_login.py` | `env -i … <root_6_28>/python3 -I -B -S -` | 600 s |
 | c | saul | `lstat_inplace_login.py` | `env -i … <root_6_28>/python3 -I -B -S -` | 600 s |
-| b2 | saul | `stage_tape_f0.py` | `<root_6_28>/python3 -I -B -S - --table ROOT/f0-stage-table.json:<sha> --groups inputs,bank_detector --dest-top ROOT` (no `env -i`: hsi needs HOME and its token; `-I` ignores PYTHONPATH) | 5700 s |
+| b2 | saul | `stage_tape_f0.py` | `<root_6_28>/python3 -I -B -S - --table ROOT/f0-stage-table.json:<sha> --groups inputs,f0b,bank_detector --dest-top ROOT` (no `env -i`: hsi needs HOME and its token; `-I` ignores PYTHONPATH) | 5700 s |
 
-A nonzero exit stops the sequence. The order is a, b1, c, b2 (read 1): every step before b2 is safe to rerun, and b2,
-which does not resume, is last. A dropped connection after any earlier step is recovered by running the launcher
-again under the same GO and window. The 12-08 run took 4 min for its step a and 31 s for its tape step.
+A nonzero exit stops the sequence. The order is a, b1, c, b2: cov2d amended term 5 to it on 12-13 (ruling R2), and
+the fence checks exactly this order and the token re-check before every step. b2, which does not resume, is last.
+Reruns, under the same GO and window:
+- a failure in a or c: run the launcher again (a skips finals that re-hash; c is lstat only);
+- a completed b1: the rerun's b1 accepts its own 0444 file with the pinned digest;
+- an INTERRUPTED b1 (a short or wrong-mode table): b1 refuses (rc 9) and recovery is manual;
+- anything after b2 starts: manual (its `logs-stage` is exclusive).
+Manual recovery never removes a file by hand: removing anything under ROOT needs its own director GO. The 12-08 run
+took 4 min for its step a and 31 s for its tape step.
 
 - **a** is `staging-20261208/stage_bank_dtn.py`, byte-identical except four namespace lines (S, and the name pattern
   `eav139-f0-stage-<8 digits>` with its docstring and message). The test asserts exactly those four. Its read path
@@ -58,32 +78,57 @@ again under the same GO and window. The 12-08 run took 4 min for its step a and 
   - Each tar is read ONCE as a stream (`hsi -q "get - : <tar>"`, through tarfile's "r|" mode).
   - Only the listed members are written, to `<dest>.partial` (O_EXCL), hashed while written and again re-read.
   - Every other member is read past and never written, so no tar and no banned byte lands on disk.
-  - Nothing is promoted (link, 0444, group dirs 0555, SHA256SUMS, RECEIPT.json) until every member of both groups
-    verifies.
+  - Nothing is promoted (link, 0444, group dirs 0555, SHA256SUMS, RECEIPT.json) until every member of all three
+    groups verifies.
+  - Promotion is os.link of the verified partial to the final name (refused if the name exists), an lstat that the
+    final is the verified inode, unlink of the partial, then 0444. cov2d ruled on 12-13 (R1) that this satisfies
+    term 2's "rename". The residual: an interruption between link and chmod can leave a 0600 final with no PASS
+    receipt. A rerun then refuses, because os.link will not overwrite it. That fails closed; the fence records it as
+    NOTED. Removing such a final needs its own director GO.
   - A refusal removes what this run promoted and renames partials `.REFUSED`.
   - b2 does not resume: its `logs-stage` is exclusive, so a human looks.
-- **c** is lstat only, by exact path. It records size, mode, times, each in-place input's atime age at the lstat
-  (cov2d's term 3), whether the leaf is a symlink, and its realpath. Nothing is opened, listed or written.
+- **c** is lstat only, by exact path. First it lstats each directory below `/pscratch/sd/j/josephrb/` on the way to
+  the path; one that is not a real directory gives `ancestor-not-dir` and the leaf is not touched. Then the leaf:
+  size, mode, times, its atime age at the lstat (cov2d's term 3), and whether it is a symlink. No realpath and no
+  other lookup. A link leaf's own age is left out of `oldest_atime_days`. Exit 3 if any leaf or ancestor is a link
+  (the launcher stops before b2); nothing is opened, listed or written.
+
+**The readout rule for c (term 3).** Every path in `c.out` must be `present` with `symlink` false and `regular`
+true, with no `ancestor-not-dir` line, and none of the 33 is one of the 36 (the generator and a static test check
+that). Otherwise the readout STOPs and that path is not read. A path `absent`, or with an atime age that will not
+outlast the F0 runs, is a STOP for that path until it is restored from its record.
+
+**What downstream may credit (cov2d's R1 condition a).** The F0 gates package's read set credits a staged file ONLY
+at mode 0444, with its pinned sha256, under a RECEIPT.json whose verdict is PASS. A 0600 final, or any file under a
+REFUSED or missing receipt, is never read as an input. The gates package (1b) binds the job's read set to ROOT
+(term 4) and carries cov2d's read-back plant; this package only makes the 727 + 222 mapping.
 
 OUT goes to `~/eavail139-draft/f0/stage/run-<UTC>/` (per step: `X.out`, `X.err`, `X-rc.txt`, plus the
 launcher's records). It is committed before it is read.
 
 ## Tests and the carried code
 
-`python3 -I test_f0_stage.py` runs 38 tests:
+`python3 -I test_f0_stage.py` runs 55 tests:
 - regeneration and embed checks;
 - the carryover assertions;
 - the read-set check against the 36;
-- stage_tape_f0.py against a fake hsi streaming fixture tars (happy path, both-absent, wrong stream sha256, byte
-  count ±1, wrong md5, member digest mismatch, missing member, symlink member, unlisted members never written);
-- put_table and lstat;
-- the a→b1→b2 handoff in one root (a's files untouched; a second b2 refuses);
+- stage_tape_f0.py against a fake hsi streaming fixture tars for all three groups (happy path, both-absent, wrong
+  stream sha256, byte count ±1, wrong md5, member digest mismatch, missing member, symlink member, unlisted members
+  never written, an f0b member with no sha256, the groups argument);
+- put_table (an existing 0444 file with other bytes, the right bytes at the wrong mode, a root open to group or
+  others) and lstat (an ancestor link, a leaf link left out of the oldest age);
+- the a→b1→b2 handoff in one root (a's files untouched; a b1 rerun before b2 accepts its own table; a second b2
+  refuses);
+- the f0b references table against the stage table and the 36, and no job submission anywhere;
 - a table that is not its pin, refused;
-- the generator refusing each altered record (c.out receipts, INPUTS sha256, B′ bytes, the protected set);
+- the generator refusing each altered record (c.out receipts, INPUTS sha256, B′ bytes, the protected set, a missing
+  in-place row, the shared or f0b listing under another directory or at another size, SHA256SUMS.f0b or the
+  declaration's row ranges changed), plus `f0b_clear` and the listing parser directly;
 - the launcher with a fake ssh/pmset and a test-made certificate: step order and the exact bytes sent, check-only,
-  every gate, a failing step stopping the sequence, the window released mid-run, a short cert.
+  every gate, a failing step stopping the sequence, the window released mid-run, a short cert, and the cert gate
+  (a failing ssh-keygen that still prints a far date is refused; no cert field but the seconds reaches the output).
 
-`mutants_f0_stage.py` holds 22 mutants of the new and changed logic. Each runs in a copy with its pins refilled and
+`mutants_f0_stage.py` holds 32 mutants of the new and changed logic. Each runs in a copy with its pins refilled and
 the behaviour suites only, after a baseline run. The launcher suites need macOS (BSD stat/date, pmset), so it runs
 on the laptop in an ops slot.
 

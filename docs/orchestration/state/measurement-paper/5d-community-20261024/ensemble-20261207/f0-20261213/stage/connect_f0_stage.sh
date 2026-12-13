@@ -42,16 +42,16 @@ SB1=$HERE/put_table_login.py
 SB2=$HERE/stage_tape_f0.py
 SC=$HERE/lstat_inplace_login.py
 SA_SHA=d5e1bd71ea67a40c33b8088f210c3c79175ae7d17e23aacabfb8943f20327900
-SB1_SHA=1c18ed8c4c50c7ef04ff46ffd58f257ff01f9b3b042c13c52f6693bfa9cf394e
-SB2_SHA=d94f10e2b98fc9778fd148b02d9459615f5a87afb4de13a150ea08290b8077d9
-SC_SHA=07efccebd819f142d288584dc51bd337dbd8072bea1883c05b761b4d2ac5d0c1
-TABLE_SHA=64de1f0fcfbe80191e88f5f96130800d84e5cbc706113e4782e64d8e70655f6a
+SB1_SHA=f320956f2e13716881c8284d0c37b1429bbe572760242f40c4589243fc36bbc3
+SB2_SHA=f99b0dc15e45a6e6b0ad5f7cca2707cd3b292da06b7527620f4af7bf042496aa
+SC_SHA=4716e05e39de4415fbf7ca3e074eaa4f0840255f3082384fae3646d7a7790fce
+TABLE_SHA=fca211005f73493748e809b14d51b0b5514d9db1a40fc0b3ce58376c9dd55703
 PY_L=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 RCMD_A='exec timeout -k 10 5400 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -'
 RCMD_B1="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
 # RCMD_B2 has no `env -i`, as the 12-08 connect B: hsi needs the login environment (HOME and its token). python -I
 # ignores PYTHONPATH (the login's /opt/nersc/pymon) and every other PYTHON* variable.
-RCMD_B2="exec timeout -k 10 5400 nice -n 19 $PY_L -I -B -S - --table $ROOT/f0-stage-table.json:$TABLE_SHA --groups inputs,bank_detector --dest-top $ROOT"
+RCMD_B2="exec timeout -k 10 5400 nice -n 19 $PY_L -I -B -S - --table $ROOT/f0-stage-table.json:$TABLE_SHA --groups inputs,f0b,bank_detector --dest-top $ROOT"
 RCMD_C="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 $PY_L -I -B -S -"
 [ "$#" -eq 2 ] || { [ "$#" -eq 3 ] && [ "$3" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> [--check-only]"; exit 2; }
 GOSHA=$1; TOKEN=$2; FLAG=${3:-}
@@ -108,9 +108,12 @@ case "$batt" in "Now drawing from 'AC Power'"*) ;; *) echo "REFUSED: not on AC p
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
-certleft() {
+certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
+  local out
   local end
-  end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p')
+  out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
+  [[ "$out" =~ Valid:\ from\ [^\ ]+\ to\ ([0-9T:-]+) ]] || { echo -1; return; }
+  end=${BASH_REMATCH[1]}
   [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo -1; return; }
   echo $(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
 }

@@ -2,8 +2,13 @@
 age (cov2d's term 3). Run by connect_f0_stage.sh as `env -i PATH=/usr/bin:/bin LC_ALL=C <root_6_28>/bin/python3 -I -B
 -S -` with this file on stdin. The list is embedded below (fill_embeds.py copies the paths of
 tables/f0-inplace.tsv; the test checks the copy). NO FILE IS OPENED, LISTED OR WRITTEN: os.lstat by exact path only.
-One JSON line per path: size, mode, uid, atime/mtime/ctime (ns), the atime age in days at the lstat, whether the
-leaf is a symlink, and os.path.realpath (metadata only; it shows where an ancestor link leads), or "absent". Exit 0 always after the list is walked (the readout judges); 9 if the embedded list is malformed.
+One JSON line per path. Each directory below PREFIX on the way to the path is lstat'ed first; if one is not a real
+directory (a link, say), the line is {"state": "ancestor-not-dir", "at": <it>} and the leaf is not touched. Otherwise
+the leaf's lstat: size, mode, uid, atime/mtime/ctime (ns), the atime age in days, whether it is a symlink, or
+"absent". No realpath, no other lookup. A symlink leaf's own times are not the file's, so its age is left out of
+oldest_atime_days. Exit 0 after the list is walked if no link was met (the readout judges absences and ages); 3 if any
+leaf or ancestor is a link or not a directory (a human looks; the launcher stops before b2); 9 if the embedded list is
+malformed.
 The last stdout line is `F0-STAGE-C DONE paths=<n> absent=<m> symlinks=<l> oldest_atime_days=<d>` or `F0-STAGE-C FAIL <reason>`."""
 import json, os, stat as st, sys, time
 
@@ -55,24 +60,38 @@ def main():
     now = time.time()
     absent, links, oldest = 0, 0, 0.0
     for p in PATHS:
+        bad, cur = None, PREFIX.rstrip("/")
+        for part in p[len(PREFIX):].split("/")[:-1]:
+            cur += "/" + part
+            try:
+                if not st.S_ISDIR(os.lstat(cur).st_mode):
+                    bad = cur
+            except FileNotFoundError:
+                break                                  # the leaf will read absent
+            if bad:
+                break
+        if bad:
+            links += 1
+            print(json.dumps({"path": p, "state": "ancestor-not-dir", "at": bad}, sort_keys=True), flush=True)
+            continue
         try:
             s = os.lstat(p)
         except FileNotFoundError:
             absent += 1
             print(json.dumps({"path": p, "state": "absent"}, sort_keys=True), flush=True)
             continue
-        if st.S_ISLNK(s.st_mode):
-            links += 1                                 # the link's own times are not the file's: the readout judges
         age = (now - s.st_atime) / 86400.0
-        oldest = max(oldest, age)
+        if st.S_ISLNK(s.st_mode):
+            links += 1                                 # the link's own times are not the file's
+        else:
+            oldest = max(oldest, age)
         print(json.dumps({"path": p, "state": "present", "regular": st.S_ISREG(s.st_mode), "size": s.st_size,
                           "mode": oct(s.st_mode), "uid": s.st_uid, "atime_ns": s.st_atime_ns,
                           "mtime_ns": s.st_mtime_ns, "ctime_ns": s.st_ctime_ns, "atime_age_days": round(age, 3),
-                          "symlink": st.S_ISLNK(s.st_mode), "realpath": os.path.realpath(p)},
-                         sort_keys=True), flush=True)
+                          "symlink": st.S_ISLNK(s.st_mode)}, sort_keys=True), flush=True)
     print("F0-STAGE-C DONE paths=%d absent=%d symlinks=%d oldest_atime_days=%.3f" % (len(PATHS), absent, links, oldest),
           flush=True)
-    return 0
+    return 3 if links else 0
 
 
 if __name__ == "__main__":

@@ -99,12 +99,79 @@ class Generator(unittest.TestCase):
         msg = self.build_with("bprime_out", lambda b: b.replace(b"4785049600 bytes", b"4785049601 bytes"))
         self.assertIn("B' record vs the 12-08 table", msg)
 
+    def test_inplace_row_missing(self):
+        gone = b"/pscratch/sd/j/josephrb/pv-ladder-20261024/gates/F.ok"
+        msg = self.build_with("inputs", lambda b: b"\n".join(x for x in b.split(b"\n") if gone not in x))
+        self.assertIn("not 760 and 33", msg)
+
+    def test_shared_listed_under_another_directory(self):
+        msg = self.build_with("shared_ls", lambda b: b.replace(b"/home/j/josephrb/mnv-at-risk-20261111:",
+                                                               b"/home/j/josephrb/elsewhere:"))
+        self.assertIn("shared_inputs.tar: hsi-ls-after.txt does not list it, once, under its directory", msg)
+
+    def test_f0b_listing_size_differs(self):
+        msg = self.build_with("shared_ls", lambda b: b.replace(b"1590736896 Nov 10 18:46 f0b.tar\n",
+                                                               b"1590736897 Nov 10 18:46 f0b.tar\n"))
+        self.assertIn("f0b.tar: hsi-ls-after.txt", msg)
+        msg = self.build_with("f0b_archive", lambda b: b.replace(b"1590736896 Nov 10 18:46 f0b.tar\n",
+                                                                 b"1590736897 Nov 10 18:46 f0b.tar\n"))
+        self.assertIn("archive.log.txt", msg)
+
+    def test_f0b_sums_or_declaration_differ(self):
+        msg = self.build_with("f0b_sums", lambda b: b + b"0" * 64 + b"  /pscratch/sd/j/josephrb/x\n")
+        self.assertIn("not 8545", msg)
+        msg = self.build_with("declaration", lambda b: b.replace(b"SHA256SUMS.f0b:8466-8545", b"SHA256SUMS.f0b:8466-8544"))
+        self.assertIn("row 4", msg)
+
+    def test_f0b_clear(self):
+        mk = load_generator()
+        refs = [{"member": "pscratch/sd/j/josephrb/a/r.npz", "dest": "f0b/a/r.npz"}]
+        mk.f0b_clear(refs, ["/pscratch/sd/j/josephrb/b"], ["/pscratch/sd/j/josephrb/c"])
+        for prot, direct in ((["/pscratch/sd/j/josephrb/a"], []), (["/pscratch/sd/j/josephrb/a/r.npz"], []),
+                             ([mk.ROOT + "/f0b"], []), ([], ["/pscratch/sd/j/josephrb/a/r.npz"])):
+            with self.assertRaises(mk.Refused):
+                mk.f0b_clear(refs, prot, direct)
+
+    def test_hsi_ls_sizes_binds_directory_and_line(self):
+        mk = load_generator()
+        ok = "/home/j/x:\n-rw-r-----    1 u  g  123 Nov 10 18:46 f.tar\n"
+        self.assertEqual(mk.hsi_ls_sizes(ok, "/home/j/x/f.tar"), [123])
+        self.assertEqual(mk.hsi_ls_sizes(ok, "/home/j/y/f.tar"), [])
+        self.assertEqual(mk.hsi_ls_sizes("/home/j/x:\n-rw-r-----    1 u  g\n123 Nov 10 18:46 f.tar\n",
+                                         "/home/j/x/f.tar"), [])
+        self.assertEqual(mk.hsi_ls_sizes(ok + ok, "/home/j/x/f.tar"), [123, 123])
+
     def test_protected_set_changes(self):
         msg = self.build_with("prot", lambda b: b + b"/pscratch/sd/j/josephrb/x\n")
         self.assertIn("not the 36", msg)
 
 
 class Static(unittest.TestCase):
+    def test_no_batch_submit(self):
+        # director 12-13 (xfer -C filter): the stage package submits no job; every step is an ssh command
+        for f in sorted(os.listdir(HERE)):
+            if f.endswith((".py", ".sh")) and f not in ("test_f0_stage.py", "mutants_f0_stage.py"):
+                self.assertIsNone(re.search(r"\b(sbatch|srun|salloc)\b|-q xfer|--qos", read(f)), f)
+
+    def test_references_table(self):
+        t = json.loads(read("tables/f0-stage-table.json"))
+        rows = [r.split("\t") for r in read("tables/f0-references.tsv").splitlines()[1:]]
+        self.assertEqual(len(rows), 222)
+        self.assertEqual(len(t["groups"]["f0b"]["members"]), 222)
+        root = t["dest_top"]
+        self.assertEqual([(r[1], r[2], int(r[3])) for r in rows],
+                         [(root + "/" + m["dest"], m["sha256"], m["bytes"]) for m in t["groups"]["f0b"]["members"]])
+        self.assertTrue(all(r[0] == "/" + m["member"] and r[1].startswith(root + "/f0b/")
+                            for r, m in zip(rows, t["groups"]["f0b"]["members"])))
+        src = t["groups"]["f0b"]["source"]
+        self.assertEqual((src["hpss"], src["bytes"], src["md5"]),
+                         ("/home/j/josephrb/mnv-at-risk-20261111/f0b.tar", 1590736896, "c95d3c2b87639ca09009b628ed396056"))
+        prot = [x for x in show("docs/orchestration/state/pscratch-listing-20261212/package/prot.txt").decode().split()]
+        self.assertEqual(len(prot), 36)
+        for r in rows:
+            for x in r[:2]:
+                self.assertFalse(any(x == q or x.startswith(q + "/") or q.startswith(x + "/") for q in prot), x)
+
     def test_tables_regenerate(self):
         r = subprocess.run([PY, "-I", os.path.join(HERE, "make_f0_stage_table.py"), "--repo", REPO, "--commit", BASE,
                             "--check"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -200,6 +267,7 @@ class Tape(unittest.TestCase):
         os.mkdir(self.hp)
         self.inp = [("pscratch/x/of_inputs_5d.npz", b"O" * 5000), ("pscratch/x/bkg_dump.npz", b"B" * 300)]
         self.det = [(f"pscratch/x/bank_detector/D{i}.npy", bytes([65 + i]) * (100 + i)) for i in range(24)]
+        self.ref = [(f"pscratch/sd/x/runs/r{i}.npz", bytes([97 + i]) * (50 + i)) for i in range(5)]
         self.write_tars()
         hsi = os.path.join(self.d, "hsi")
         with open(hsi, "w") as fh:
@@ -218,8 +286,11 @@ class Tape(unittest.TestCase):
         self.tin = tar_bytes(self.inp, extra=[("pscratch/x/other.npz", b"Z" * 70)])
         self.tdet = tar_bytes(self.det if det_members is None else det_members,
                               extra=[("pscratch/x/banned/cov2d.npz", b"X" * 90)] + list(det_extra), links=det_links)
+        self.tref = tar_bytes(self.ref, extra=[("pscratch/sd/x/runs/not_a_reference.npz", b"N" * 40)])
         with open(os.path.join(self.hp, "shared_inputs.tar"), "wb") as fh:
             fh.write(self.tin)
+        with open(os.path.join(self.hp, "f0b.tar"), "wb") as fh:
+            fh.write(self.tref)
         with open(os.path.join(self.hp, "stream.tar"), "wb") as fh:
             fh.write(self.tdet)
 
@@ -229,6 +300,10 @@ class Tape(unittest.TestCase):
                                   "md5": hashlib.md5(self.tin).hexdigest(), "sha256": None, "pscratch_copy": None},
                        "members": [{"member": n, "dest": "inputs/" + os.path.basename(n), "sha256": sha(b),
                                     "bytes": len(b)} for n, b in self.inp]},
+            "f0b": {"source": {"hpss": "/home/j/x/f0b.tar", "bytes": len(self.tref),
+                               "md5": hashlib.md5(self.tref).hexdigest(), "sha256": None, "pscratch_copy": None},
+                    "members": [{"member": n, "dest": "f0b/runs/" + os.path.basename(n), "sha256": sha(b),
+                                 "bytes": len(b)} for n, b in self.ref]},
             "bank_detector": {"source": {"hpss": "/home/j/x/stream.tar", "bytes": len(self.tdet), "md5": None,
                                          "sha256": sha(self.tdet), "pscratch_copy": None},
                               "members": [{"member": n, "dest": "bank_detector/" + os.path.basename(n),
@@ -251,7 +326,7 @@ class Tape(unittest.TestCase):
         with open(p, "wb") as fh:
             fh.write(raw)
         return subprocess.run([PY, "-I", "-B", "-S", "-", "--table", f"{p}:{sha(raw)}", "--groups",
-                               "inputs,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
+                               "inputs,f0b,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
                               input=read("stage_tape_f0.py", "rb"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def staged(self):
@@ -271,16 +346,32 @@ class Tape(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         files = [x for x in self.staged() if not x.startswith("logs-stage")]
         want = sorted(["RECEIPT.json", "SHA256SUMS"] + ["inputs/" + os.path.basename(n) for n, _ in self.inp]
-                      + ["bank_detector/" + os.path.basename(n) for n, _ in self.det])
+                      + ["bank_detector/" + os.path.basename(n) for n, _ in self.det]
+                      + ["f0b/runs/" + os.path.basename(n) for n, _ in self.ref])
         self.assertEqual(files, want)
-        for n, b in self.inp + self.det:
-            g = "inputs" if "bank_detector" not in n else "bank_detector"
+        for n, b in self.inp + self.det + self.ref:
+            g = "bank_detector" if "bank_detector" in n else "f0b/runs" if "/runs/" in n else "inputs"
             p = os.path.join(self.top, g, os.path.basename(n))
             self.assertEqual(open(p, "rb").read(), b)
             self.assertEqual(stat.S_IMODE(os.lstat(p).st_mode), 0o444)
         rec = json.loads(open(os.path.join(self.top, "RECEIPT.json")).read())
         self.assertEqual(rec["verdict"], "PASS")
-        self.assertEqual(rec["files"], 26)
+        self.assertEqual(rec["files"], 31)
+        self.assertNotIn("f0b/runs/not_a_reference.npz", files)
+
+    def test_f0b_member_without_sha_stop(self):
+        t = self.table()
+        t["groups"]["f0b"]["members"][2]["sha256"] = None
+        self.assert_stop(self.run_tape(t), "no sha256 pin")
+
+    def test_f0b_md5_or_bytes_wrong_stop(self):
+        self.assert_stop(self.run_tape(self.table(f0b__md5="0" * 32)), "the stream is")
+        self.assert_stop(self.run_tape(self.table(f0b__bytes=len(self.tref) + 1)), "the stream is")
+
+    def test_f0b_member_digest_mismatch_stop(self):
+        t = self.table()
+        t["groups"]["f0b"]["members"][4]["sha256"] = "3" * 64
+        self.assert_stop(self.run_tape(t), "")
 
     def test_md5_and_sha_both_absent_stop(self):
         self.assert_stop(self.run_tape(self.table(bank_detector__sha256=None)), "neither an md5 nor a stream sha256")
@@ -328,7 +419,7 @@ class Tape(unittest.TestCase):
         with open(p, "wb") as fh:
             fh.write(raw)
         r = subprocess.run([PY, "-I", "-B", "-S", "-", "--table", f"{p}:{'0' * 64}", "--groups",
-                            "inputs,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
+                            "inputs,f0b,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
                            input=read("stage_tape_f0.py", "rb"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(r.returncode, 2)
         self.assertIn("is not", r.stderr.decode())
@@ -337,6 +428,7 @@ class Tape(unittest.TestCase):
     def test_handoff_a_b1_b2(self):
         # the real sequence in one root: step a's dirs exist, b1 writes the table (here a fixture table embedded the
         # way fill_embeds embeds the real one), b2 reads it by its pin with --dest-top ROOT; a's files are untouched
+        os.chmod(self.top, 0o750)                          # as step a makes it (b1 refuses a looser root)
         os.makedirs(os.path.join(self.top, "bank"))
         os.makedirs(os.path.join(self.top, ".partial"))
         with open(os.path.join(self.top, "bank", "x.npy"), "wb") as fh:
@@ -348,16 +440,21 @@ class Tape(unittest.TestCase):
         put = put[:i] + "TABLE = r'''" + text + "'''\nTABLE_SHA = \"" + sha(text.encode()) + "\"\n" + put[j:]
         r1 = subprocess.run([PY, "-I", "-B", "-S", "-"], input=put.encode(), stdout=subprocess.PIPE)
         self.assertEqual(r1.returncode, 0, r1.stdout)
+        # the run stops before b2 (c failed, say): the rerun's b1 accepts its own table and b2 then runs once
+        r1b = subprocess.run([PY, "-I", "-B", "-S", "-"], input=put.encode(), stdout=subprocess.PIPE)
+        self.assertEqual(r1b.returncode, 0, r1b.stdout)
+        self.assertIn(b"already in place", r1b.stdout)
+        self.assertFalse(os.path.exists(os.path.join(self.top, "logs-stage")))
         tab = os.path.join(self.top, "f0-stage-table.json")
         r2 = subprocess.run([PY, "-I", "-B", "-S", "-", "--table", f"{tab}:{sha(text.encode())}", "--groups",
-                             "inputs,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
+                             "inputs,f0b,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
                             input=read("stage_tape_f0.py", "rb"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(r2.returncode, 0, r2.stderr)
         self.assertEqual(open(os.path.join(self.top, "bank", "x.npy"), "rb").read(), b"bank")
         self.assertEqual(len(os.listdir(os.path.join(self.top, "bank_detector"))), 24)
         # a second b2 refuses (logs-stage is exclusive) and changes nothing
         r3 = subprocess.run([PY, "-I", "-B", "-S", "-", "--table", f"{tab}:{sha(text.encode())}", "--groups",
-                             "inputs,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
+                             "inputs,f0b,bank_detector", "--dest-top", self.top, "--hsi", self.hsi],
                             input=read("stage_tape_f0.py", "rb"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(r3.returncode, 2)
         self.assertEqual(len(os.listdir(os.path.join(self.top, "bank_detector"))), 24)
@@ -371,7 +468,12 @@ class Tape(unittest.TestCase):
                             "--dest-top", self.top, "--hsi", self.hsi], input=read("stage_tape_f0.py", "rb"),
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(r.returncode, 2)
-        self.assertIn("exactly inputs and bank_detector", r.stderr.decode())
+        self.assertIn("exactly inputs, f0b and bank_detector", r.stderr.decode())
+        r = subprocess.run([PY, "-I", "-B", "-S", "-", "--table", f"{p}:{sha(raw)}", "--groups", "inputs,bank_detector",
+                            "--dest-top", self.top, "--hsi", self.hsi], input=read("stage_tape_f0.py", "rb"),
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(r.returncode, 2)
+        self.assertEqual(os.listdir(self.top), [])
 
 
 def sub_root(src, root):
@@ -410,6 +512,34 @@ class PutTable(unittest.TestCase):
         self.assertEqual(r.returncode, 9)
         self.assertEqual(open(os.path.join(self.root, "f0-stage-table.json")).read(), "{}")
 
+    def test_existing_0444_other_bytes_refused(self):
+        p = os.path.join(self.root, "f0-stage-table.json")
+        with open(p, "wb") as fh:
+            fh.write(read("tables/f0-stage-table.json", "rb")[:-1])          # one byte short, as an interrupted write
+        os.chmod(p, 0o444)
+        r = self.run_put()
+        self.assertEqual(r.returncode, 9)
+        self.assertIn(b"is not the table", r.stdout)
+
+    def test_existing_right_bytes_wrong_mode_refused(self):
+        p = os.path.join(self.root, "f0-stage-table.json")
+        with open(p, "wb") as fh:
+            fh.write(read("tables/f0-stage-table.json", "rb"))
+        os.chmod(p, 0o644)
+        r = self.run_put()
+        self.assertEqual(r.returncode, 9)
+        self.assertEqual(stat.S_IMODE(os.lstat(p).st_mode), 0o644)
+
+    def test_root_open_to_group_or_others_refused(self):
+        for mode in (0o770, 0o755, 0o701):
+            os.chmod(self.root, mode)
+            r = self.run_put()
+            self.assertEqual(r.returncode, 9, oct(mode))
+            self.assertIn(b"group-writable or open to others", r.stdout)
+            self.assertFalse(os.path.exists(os.path.join(self.root, "f0-stage-table.json")))
+        os.chmod(self.root, 0o750)
+        self.assertEqual(self.run_put().returncode, 0)
+
     def test_no_root_refused(self):
         r = self.run_put(sub_root(read("put_table_login.py"), self.root + "/absent"))
         self.assertEqual(r.returncode, 9)
@@ -420,7 +550,52 @@ class PutTable(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, "f0-stage-table.json")))
 
 
+def run_lstat(d, paths):
+    src = read("lstat_inplace_login.py")
+    src = re.sub(r"^PATHS = \[.*?^\]$", "PATHS = %s" % json.dumps(paths), src, flags=re.M | re.S)
+    src = src.replace('PREFIX = "/pscratch/sd/j/josephrb/"', 'PREFIX = "%s/"' % d)
+    r = subprocess.run([PY, "-I", "-B", "-S", "-"], input=src.encode(), stdout=subprocess.PIPE)
+    return r.returncode, r.stdout.decode().splitlines()
+
+
 class Lstat(unittest.TestCase):
+    def test_ancestor_link_stops_and_leaf_untouched(self):
+        d = os.path.realpath(tempfile.mkdtemp(prefix="f0l-", dir=os.environ.get("TMPDIR")))
+        try:
+            os.makedirs(d + "/elsewhere/sub")
+            with open(d + "/elsewhere/sub/f", "w") as fh:
+                fh.write("x")
+            os.symlink(d + "/elsewhere", d + "/via")
+            good = d + "/real/g"
+            os.makedirs(d + "/real")
+            with open(good, "w") as fh:
+                fh.write("y")
+            rc, lines = run_lstat(d, [d + "/via/sub/f", good])
+            self.assertEqual(rc, 3)
+            self.assertEqual(json.loads(lines[0]), {"path": d + "/via/sub/f", "state": "ancestor-not-dir",
+                                                    "at": d + "/via"})
+            self.assertEqual(json.loads(lines[1])["state"], "present")
+            self.assertTrue(lines[-1].startswith("F0-STAGE-C DONE paths=2 absent=0 symlinks=1 "), lines[-1])
+        finally:
+            shutil.rmtree(d)
+
+    def test_leaf_link_counted_and_left_out_of_oldest(self):
+        d = os.path.realpath(tempfile.mkdtemp(prefix="f0l-", dir=os.environ.get("TMPDIR")))
+        try:
+            t = d + "/target"
+            with open(t, "w") as fh:
+                fh.write("x")
+            os.utime(t, (time.time() - 2 * 86400, time.time() - 2 * 86400))
+            os.symlink(t, d + "/ln")
+            os.utime(d + "/ln", (time.time() - 40 * 86400, time.time() - 40 * 86400), follow_symlinks=False)
+            rc, lines = run_lstat(d, [d + "/ln", t])
+            self.assertEqual(rc, 3)
+            self.assertTrue(json.loads(lines[0])["symlink"])
+            self.assertTrue(lines[-1].startswith("F0-STAGE-C DONE paths=2 absent=0 symlinks=1 oldest_atime_days=2.0"),
+                            lines[-1])
+        finally:
+            shutil.rmtree(d)
+
     def test_lstat_only(self):
         d = tempfile.mkdtemp(prefix="f0l-", dir=os.environ.get("TMPDIR"))
         try:
@@ -437,7 +612,8 @@ class Lstat(unittest.TestCase):
             lines = r.stdout.decode().splitlines()
             self.assertTrue(lines[-1].startswith("F0-STAGE-C DONE paths=2 absent=1 symlinks=0 oldest_atime_days="),
                             lines[-1])
-            self.assertEqual(json.loads(lines[0])["realpath"], os.path.realpath(a))
+            self.assertFalse(json.loads(lines[0])["symlink"])
+            self.assertNotIn("realpath", json.loads(lines[0]))
             self.assertAlmostEqual(json.loads(lines[0])["atime_age_days"], 3.0, places=1)
             self.assertEqual(os.lstat(a).st_atime_ns, before)
         finally:
@@ -525,7 +701,7 @@ class Launcher(unittest.TestCase):
             self.assertEqual(got, sha(read(f, "rb")), f)
         self.assertIn("--table /pscratch/sd/j/josephrb/eav139-f0-stage-20261213/f0-stage-table.json:"
                       + sha(read("tables/f0-stage-table.json", "rb")), c[3][1])
-        self.assertIn("--groups inputs,bank_detector --dest-top /pscratch/sd/j/josephrb/eav139-f0-stage-20261213",
+        self.assertIn("--groups inputs,f0b,bank_detector --dest-top /pscratch/sd/j/josephrb/eav139-f0-stage-20261213",
                       c[3][1])
         self.assertTrue(c[1][1].startswith("exec timeout -k 10 300 env -i "))
         self.assertTrue(c[2][1].startswith("exec timeout -k 10 300 env -i "))
@@ -561,7 +737,7 @@ class Launcher(unittest.TestCase):
         self.assertEqual(len(self.calls()), 1)              # a failed: nothing after it
         os.unlink(self.log)
         shutil.rmtree(self.d + "/out")                     # the OUT name has one-second resolution
-        r = self.run_l(p, s, env={"FAILON": "--groups inputs,bank_detector"})
+        r = self.run_l(p, s, env={"FAILON": "--groups inputs,f0b,bank_detector"})
         self.assertEqual(r.returncode, 7)
         self.assertEqual(len(self.calls()), 4)              # b2 is last
 
@@ -580,6 +756,29 @@ class Launcher(unittest.TestCase):
         r = self.run_l(p, s)
         self.assertEqual(r.returncode, 4)
         self.assertEqual(self.calls(), [])
+
+
+    def test_cert_gate_is_unpiped_and_prints_only_seconds(self):
+        # director 12-13 Option A: ssh-keygen's own rc gates (a failing ssh-keygen that still prints a far Valid line
+        # is refused), and the OUT carries no cert field but the seconds left
+        fk = os.path.join(self.d, "fakebin")
+        os.mkdir(fk)
+        with open(os.path.join(fk, "ssh-keygen"), "w") as fh:
+            fh.write("#!/bin/sh\necho '        Valid: from 2026-01-01T00:00:00 to 2099-01-01T00:00:00'\nexit 1\n")
+        os.chmod(os.path.join(fk, "ssh-keygen"), 0o755)
+        p, s = self.launcher()
+        r = self.run_l(p, s, env={"PATH": fk + ":" + os.environ["PATH"]})
+        self.assertEqual(r.returncode, 4, r.stdout)
+        self.assertIn("has -1 s left", r.stdout)
+        self.assertEqual(self.calls(), [])
+        p, s = self.launcher(CERT=os.path.join(self.d, "absent-cert.pub"))
+        r = self.run_l(p, s)
+        self.assertEqual(r.returncode, 4)
+        p, s = self.launcher()
+        r = self.run_l(p, s, "ACK-COV2D-F0STAGE-TEST", "--check-only")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for field in ("Valid:", "Type:", "Principals", "Signing CA", "Key ID", "Serial"):
+            self.assertNotIn(field, r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

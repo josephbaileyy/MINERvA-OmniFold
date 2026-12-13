@@ -24,11 +24,19 @@ THE PINS, cross-checked (any disagreement refuses):
 - the tars: B' path, bytes and stream sha256 from its protected-stream hpss-stdout.txt, whose read-back line must say
   that sha256 EQUAL; its path and bytes equal the 12-08 table's record (which holds no sha256). shared_inputs: path
   and bytes from the 12-08 table, which hsi-ls-after.txt must list at that size; md5 from its hashcreate log.
-- counts: 760 absolute F0 inputs, 727 protected, 33 in place; the 12-08 tape rows name each original once. B' has no md5 value on record, so its md5 is null (stage_tape_f0.py: md5 optional when the stream
+- f0b (222, tar f0b.tar): the rows 1-4 references (C-BIND's --reference), SHA256SUMS.f0b lines 1-142 and
+  8466-8545 as ENSEMBLE-DECLARATION.md gives them (rows 2, 3, 1 and 4); each member's sha256 from that line, its size
+  from htar's verify line in htar-f0b.log.txt. f0b.tar's path and bytes come from the 12-08 table; hsi-ls-after.txt
+  AND archive.log.txt (its listing at line 130) must each list it once, under its directory, at that size; md5 from
+  hashcreate-f0b.log.txt. None of the 222 originals or destinations is (under) a protected path, and none is also an
+  F0 direct input (f0b_clear). They land at ROOT/f0b/<path below /pscratch/sd/j/josephrb/>.
+- counts: 760 absolute F0 inputs, 727 protected, 33 in place, 222 references; the 12-08 tape rows name each
+  original once. B' has no md5 value on record, so its md5 is null (stage_tape_f0.py: md5 optional when the stream
   sha256 is pinned).
 
 OUTPUT (DIR, default tables/ next to this file): f0-stage-table.json (stage_tape_f0.py's table, tapestage/1),
-f0-bank.json (the 701 rows stage_bank_dtn.py embeds, with each row's CFS source path and ROOT dest path), f0-read-set.tsv, f0-inplace.tsv, f0-stage-index.json.
+f0-bank.json (the 701 rows stage_bank_dtn.py embeds, with each row's CFS source path and ROOT dest path),
+f0-read-set.tsv, f0-references.tsv (the 222), f0-inplace.tsv, f0-stage-index.json.
 --check regenerates and compares byte for byte with DIR; exit 1 on any difference."""
 import argparse
 import hashlib
@@ -63,8 +71,29 @@ R = {
     "bprime_out": "docs/orchestration/state/2d-closeout/cov2d-purge-audit-20261206/protected-stream-20261206T181015Z/hpss-stdout.txt",
     "shared_md5": RET + "/hashcreate-shared_inputs.log.txt",
     "shared_ls": RET + "/hsi-ls-after.txt",
+    "f0b_sums": M + "/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b",
+    "f0b_htar": RET + "/htar-f0b.log.txt",
+    "f0b_md5": RET + "/hashcreate-f0b.log.txt",
+    "f0b_archive": RET + "/archive.log.txt",
+    "declaration": M + "/ensemble-20261207/ENSEMBLE-DECLARATION.md",
 }
+F0B_ROWS = ((1, 142), (8466, 8545))    # rows 2, 3, 1 (f0b:1-20, 21-22, 23-142) and row 4 (f0b:8466-8545), D:218-221
 HEX64 = re.compile(r"[0-9a-f]{64}")
+
+
+def hsi_ls_sizes(text, hpss):
+    """The sizes an `hsi ls -l` listing gives for hpss: a file line naming its basename, under the directory header
+    line `<dirname>:`, fields split by spaces or tabs only (no field can span a line)."""
+    d, b = os.path.dirname(hpss), os.path.basename(hpss)
+    cur, out = None, []
+    for ln in text.splitlines():
+        if ln.startswith("/") and ln.endswith(":"):
+            cur = ln[:-1]
+            continue
+        f = re.split(r"[ \t]+", ln.strip())
+        if cur == d and len(f) == 9 and f[0].startswith("-") and f[8] == b and f[4].isdigit():
+            out.append(int(f[4]))
+    return out
 
 
 class Refused(Exception):
@@ -89,6 +118,15 @@ def show(repo, commit, path):
 def under(p, q):
     return p == q or p.startswith(q.rstrip("/") + "/") or q.startswith(p.rstrip("/") + "/")
 
+
+
+def f0b_clear(f0b, prot, abs_paths):
+    """cov2d's f0b condition 3: no reference's original or destination is, or lies under, a protected path (prefix
+    match both ways); and no reference is also an F0 direct input (those are staged or read in place already)."""
+    hit = sorted(x for m_ in f0b for x in ("/" + m_["member"], ROOT + "/" + m_["dest"]) if any(under(x, q) for q in prot))
+    need(not hit, f"f0b: {len(hit)} references are (under) a protected path, e.g. {hit[:2]}")
+    both = sorted({"/" + m_["member"] for m_ in f0b} & set(abs_paths))
+    need(not both, f"f0b: {len(both)} references are also F0 direct inputs, e.g. {both[:2]}")
 
 def build(repo, commit):
     raw = {k: show(repo, commit, v) for k, v in R.items()}
@@ -164,8 +202,8 @@ def build(repo, commit):
     need(re.search(rf"^read-back: .* stream sha256 {ssha} EQUAL$", out, re.M), "B' read-back not EQUAL")
     sh = t["tars"]["shared"]
     ls = raw["shared_ls"].decode()
-    need(re.search(rf"^-\S+\s+\d+\s+\S+\s+\S+\s+{sh['size']}\s.*\s{re.escape(os.path.basename(sh['hpss']))}$", ls, re.M),
-         "shared_inputs.tar: hsi-ls-after.txt does not list it at the 12-08 table's size")
+    need(hsi_ls_sizes(ls, sh["hpss"]) == [sh["size"]],
+         "shared_inputs.tar: hsi-ls-after.txt does not list it, once, under its directory at the 12-08 table's size")
     md5 = one(re.findall(rf"^([0-9a-f]{{32}}) \(md5\) {re.escape(sh['hpss'])}$", raw["shared_md5"].decode(), re.M),
               "shared_inputs md5")
 
@@ -190,8 +228,41 @@ def build(repo, commit):
         return out
 
     det = members("bprime", [DETDIR + "/" + n for n in det_in], "bank_detector")
+
+    # f0b: the rows 1-4 references (C-BIND's --reference), SHA256SUMS.f0b lines F0B_ROWS; sizes from htar's verify
+    decl = raw["declaration"].decode()
+    for a_, b_ in (("23-142", "row 1"), ("1-20", "row 2"), ("21-22", "row 3"), ("8466-8545", "row 4")):
+        need(re.search(rf"^\| F0 {b_}, .*`SHA256SUMS\.f0b:{a_}`", decl, re.M), f"D does not give {b_} as f0b:{a_}")
+    sums = raw["f0b_sums"].decode().splitlines()
+    need(len(sums) == 8545, f"SHA256SUMS.f0b has {len(sums)} lines, not 8545")
+    htar = {}
+    for m_ in re.finditer(r"^HTAR: v (\S+), (\d+) bytes, ", raw["f0b_htar"].decode(), re.M):
+        need(m_.group(1) not in htar, f"htar-f0b: {m_.group(1)} verified twice")
+        htar[m_.group(1)] = int(m_.group(2))
+    f0b = []
+    for lo, hi in F0B_ROWS:
+        for ln in sums[lo - 1:hi]:
+            s_, p_ = ln.split(None, 1)
+            p_ = p_.strip()
+            need(HEX64.fullmatch(s_) and p_.startswith(P + "/"), f"SHA256SUMS.f0b: a malformed line {ln[:80]!r}")
+            mem = p_[1:]
+            need(mem in htar, f"{p_}: no htar verify line (size)")
+            f0b.append({"member": mem, "dest": "f0b/" + p_[len(P) + 1:], "sha256": s_, "bytes": htar[mem],
+                        "pin": "SHA256SUMS.f0b"})
+    need(len(f0b) == 222 and len({m_["dest"] for m_ in f0b}) == 222, "the rows 1-4 references are not 222 distinct")
+    f0b_clear(f0b, prot, abs_paths)
+    fb = t["tars"]["f0b"]
+    need(hsi_ls_sizes(ls, fb["hpss"]) == [fb["size"]],
+         "f0b.tar: hsi-ls-after.txt does not list it, once, under its directory at the 12-08 table's size")
+    need(hsi_ls_sizes(raw["f0b_archive"].decode(), fb["hpss"]) == [fb["size"]],
+         "f0b.tar: archive.log.txt (the listing at its line 130) does not give the 12-08 table's size")
+    md5f = one(re.findall(rf"^([0-9a-f]{{32}}) \(md5\) {re.escape(fb['hpss'])}$", raw["f0b_md5"].decode(), re.M),
+               "f0b md5")
     inp = members("shared", [OFI, BKG], "inputs")
     stage = {"schema": "tapestage/1", "dest_top": ROOT, "groups": {
+        "f0b": {"source": {"hpss": fb["hpss"], "bytes": fb["size"], "md5": md5f, "sha256": None,
+                           "pscratch_copy": None, "records": [fb["source"], R["f0b_archive"], R["f0b_md5"], R["f0b_htar"]]},
+                "members": f0b},
         "inputs": {"source": {"hpss": sh["hpss"], "bytes": sh["size"], "md5": md5, "sha256": None,
                               "pscratch_copy": None, "records": [sh["source"], R["shared_md5"]]},
                    "members": inp},
@@ -204,6 +275,7 @@ def build(repo, commit):
                  for m in det]
     read_set += [("/" + m["member"], ROOT + "/" + m["dest"], m["sha256"], m["bytes"]) for m in inp]
     need(len(read_set) == 727 and len({r[1] for r in read_set}) == 727, "the read set is not 727 distinct files")
+    refs = "".join(f"/{m_['member']}\t{ROOT}/{m_['dest']}\t{m_['sha256']}\t{m_['bytes']}\n" for m_ in f0b)
     files = {
         "f0-stage-table.json": json.dumps(stage, indent=1, sort_keys=True) + "\n",
         "f0-bank.json": json.dumps({"rows": bank,
@@ -212,13 +284,15 @@ def build(repo, commit):
                                    indent=0, sort_keys=True) + "\n",
         "f0-read-set.tsv": "protected_original\tread_from\tsha256\tbytes\n"
                            + "".join(f"{a}\t{b}\t{c}\t{d}\n" for a, b, c, d in read_set),
+        "f0-references.tsv": "original\treference_at\tsha256\tbytes\n" + refs,
         "f0-inplace.tsv": "path\tbytes\tsha256\tclasses\tunder_any_of_the_36\n"
                           + "".join(f"{p}\t{inv[p]['bytes']}\t{inv[p]['sha256']}\t{','.join(sorted(inv[p]['classes']))}"
                                     f"\tno\n" for p in inplace),
     }
     index = {"schema": "f0-stage-index/1", "commit": commit, "root": ROOT, "sources": R,
              "counts": {"f0_direct_inputs_abs": len(abs_paths), "protected": len(protected), "bank": len(bank),
-                        "bank_detector": len(det), "inputs": len(inp), "inplace": len(inplace),
+                        "bank_detector": len(det), "inputs": len(inp), "f0b_references": len(f0b),
+                        "inplace": len(inplace),
                         "repo": len([p for p in inv if not p.startswith("/")])},
              "bank_bytes": sum(r[1] for r in bank),
              "sha256": {k: hashlib.sha256(v.encode()).hexdigest() for k, v in files.items()}}

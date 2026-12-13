@@ -15,6 +15,9 @@ package's author. Line references to the declaration (`../ENSEMBLE-DECLARATION.m
 | (e) | director, 2026-12-12 / 13 | Stage package PR:head 13T10:00Z. Gates PR:head 13T23:00Z. END depends on the allocation AND Joseph's cert renewal. |
 | stage | cov2d plan, director ruling (1), 2026-12-12 / 13 | A **separate root** `/pscratch/sd/j/josephrb/eav139-f0-stage-20261213` (date from `date -u`). The bank comes from cov2d's CFS set-3 copy on dtn01. The 24 bank_detector files and of_inputs_5d + bkg_dump are streamed by hsi on login from B′ and shared_inputs.tar. It runs in one window under one GO, FAMILIES `-`. The root is registered with an owner and a retention date. See `stage/README.md`. |
 | GPU route | director, 2026-12-12 ~22:40Z | Measured 0.0323 GPU node-h/member (pilot-c re-smoke 2, `62944610`/`62944612`, m5) was accepted. Bit-identity is NOT established. The deciding test is the wrapper's rerun-check (C-BIND) of a GPU-node product against f0b, with the original's argv and threads, PLUS a CPU-node smoke of the same member through the same rerun-check, ≤ 0.25 GPU node-h. GPU fail + CPU pass: the GPU route is OUT. Both fail: the director first. If the GPU product is bit-identical, rows 1–4 also run on GPU nodes. |
+| stage terms | cov2d rulings, 2026-12-13 | R1: the carried link + inode check + unlink, then 0444, satisfies term 2's "rename"; the interruption residual (a 0600 final, no PASS receipt, a refusing rerun) fails closed and is NOTED. Downstream credits a staged file only at 0444 with its pinned sha256 under a PASS RECEIPT.json. R2: term 5 is amended to a → b1 → c → b2. |
+| f0b in the stage | director yes, cov2d roster amendment, 2026-12-13 | The 222 rows 1–4 references ride the stage window as its third tape group (term 2 roster 24/2 → 24/2/222), on cov2d's four conditions (sha256 pins from SHA256SUMS.f0b, f0b.tar's path and size in the table, none protected, bytes and time stated) and only if the stage PR:head holds 13T10:00Z. |
+| cert gate | director ruling (Option A), 2026-12-13 | The launcher keeps its `ssh-keygen -L` validity check: unpiped so its rc gates, only the valid-until seconds reach the OUT, run only inside a GO'd connect. |
 
 ## Members (D:218-222; the RETAINED manifest products define the roster, a task table gives argv only, D:240-243)
 
@@ -26,8 +29,9 @@ package's author. Line references to the declaration (`../ENSEMBLE-DECLARATION.m
 | 4 | A7 `f4` | 80 | `SHA256SUMS.f0b:8466-8545` (half-MC products only) | `s3r-f4*`, `s3v-f4` task tables | `s5p_nullexp` (ens_s5p_nullexp) |
 | 5–6 | A7 calibration and power | 7,176 + 1,147 | `SHA256SUMS.f0b:143-7318`, `:7319-8465` | `state/s5p/prod/tables/{cal,pow}-*.tsv`, one seed per run | the same |
 
-That is 8,545 in total, 222 of them in rows 1–4. All references are in HPSS `f0b.tar` (1,590,736,896 B), so the
-package carries a tape-fetch stage for them (gates PR:head).
+That is 8,545 in total, 222 of them in rows 1–4. All references are in HPSS `f0b.tar` (1,590,736,896 B). The 222
+rows 1–4 references are staged by the stage package's tape step as its group f0b, to `ROOT/f0b/`
+(`stage/tables/f0-references.tsv`; 40,866,012 B). Rows 5–6's references are fetched with their route.
 
 ## DEF 139: WAITING (none of the six rows has 139 inputs; D:173-174)
 
@@ -45,7 +49,7 @@ package carries a tape-fetch stage for them (gates PR:head).
 - **GPU node.** 0.0323 GPU node-h/member, measured (pilot-c re-smoke 2, above). Rows 5–6 come to about 269–300 GPU
   node-h. Valid only if the smoke pair shows bit-identity.
 - **Storage.** The stage root holds about 72 GB (`stage/tables/f0-stage-index.json` `bank_bytes`, plus 24 detector
-  files and 2 inputs).
+  files, 2 inputs and the 222 references' 40,866,012 B).
 
 ## What reads what
 

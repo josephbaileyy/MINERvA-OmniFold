@@ -1,6 +1,6 @@
 """Stage pinned members of HPSS tars to a NEW pscratch directory, from a stream; the tape-stage job's only step.
 
-    python3 -I -B stage_tape_f0.py --table T.json:SHA --groups inputs,bank_detector --dest-top DIR [--hsi /usr/bin/hsi]
+    python3 -I -B stage_tape_f0.py --table T.json:SHA --groups inputs,f0b,bank_detector --dest-top DIR [--hsi /usr/bin/hsi]
 
 The pattern is ll5d-pilot-part-20261210/s7_refs.py: the table is pinned by sha256 and parsed from the bytes that were
 hashed; members are extracted with Python's tarfile (never htar), created exclusively and hashed while written. The
@@ -48,7 +48,7 @@ import time
 HEX64 = re.compile(r"[0-9a-f]{64}")
 HEX32 = re.compile(r"[0-9a-f]{32}")
 COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
-GROUPS = ("inputs", "bank_detector")           # the staging order: the small tar first
+GROUPS = ("inputs", "f0b", "bank_detector")    # the staging order: the smaller tars first
 SHA_REQUIRED = {"bank_detector"}                # B' record: a stream sha256, no md5 value
 TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\.tar")   # absolute; no space, quote, ';' or other hsi syntax
 BLOCK = 1 << 20
@@ -342,7 +342,7 @@ def main(argv=None):
         groups = a.groups.split(",")
         if not groups or len(set(groups)) != len(groups) or not set(groups) <= set(GROUPS) \
                 or set(groups) != set(GROUPS):
-            raise Refused(f"--groups {a.groups!r}: exactly inputs and bank_detector")
+            raise Refused(f"--groups {a.groups!r}: exactly inputs, f0b and bank_detector")
         table = load_table(a.table)
         if top != table["dest_top"]:
             raise Refused(f"--dest-top {top} is not the table's {table['dest_top']}")

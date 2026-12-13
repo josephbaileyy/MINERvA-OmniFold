@@ -3,7 +3,7 @@
 @@ -2,3 +2,3 @@
  
 -    python3 -I -B stage_tape.py --table T.json:SHA --groups cstat,cresp[,central] --dest-top DIR [--hsi /usr/bin/hsi]
-+    python3 -I -B stage_tape_f0.py --table T.json:SHA --groups inputs,bank_detector --dest-top DIR [--hsi /usr/bin/hsi]
++    python3 -I -B stage_tape_f0.py --table T.json:SHA --groups inputs,f0b,bank_detector --dest-top DIR [--hsi /usr/bin/hsi]
  
 @@ -16,3 +16,4 @@
  
@@ -15,7 +15,7 @@
  COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
 -GROUPS = ("cstat", "central", "cresp")          # the staging order: the small tars first
 -SHA_REQUIRED = {"cresp"}                        # the at-risk tars' records hold an md5 only
-+GROUPS = ("inputs", "bank_detector")           # the staging order: the small tar first
++GROUPS = ("inputs", "f0b", "bank_detector")    # the staging order: the smaller tars first
 +SHA_REQUIRED = {"bank_detector"}                # B' record: a stream sha256, no md5 value
  TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\.tar")   # absolute; no space, quote, ';' or other hsi syntax
 @@ -92,4 +93,7 @@
@@ -39,5 +39,5 @@
 -                or not {"cstat", "cresp"} <= set(groups):
 -            raise Refused(f"--groups {a.groups!r}: cstat and cresp, and central only as a third")
 +                or set(groups) != set(GROUPS):
-+            raise Refused(f"--groups {a.groups!r}: exactly inputs and bank_detector")
++            raise Refused(f"--groups {a.groups!r}: exactly inputs, f0b and bank_detector")
          table = load_table(a.table)
