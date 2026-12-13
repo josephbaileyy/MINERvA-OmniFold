@@ -533,6 +533,99 @@ class Copy(Base):
                 os.symlink(d + ".real", d)
         self.copy(out, 1, "a directory replaced after pass 1 refuses; root/lat_E1_b-_j-/run.json", hook=hook)
 
+    R = "root/lat_E1_b-_j-/run.json"
+
+    def on_open_dirs(self, what, act, nth=1, before=False):
+        """mock.patch of the copy's open_dirs: on the ``nth`` call for ``what``, run ``act`` after (or ``before``) the
+        real call. A swap made right after the directory's descriptor exists is seen only by a full-path call."""
+        real, n = ec.open_dirs, [0]
+
+        def wrapped(base, parts, w, keys=None):
+            hit = False
+            if w == what:
+                n[0] += 1
+                hit = n[0] == nth
+            if hit and before:
+                act()
+            fd = real(base, parts, w, keys)
+            if hit and not before:
+                act()
+            return fd
+        return mock.patch.object(ec, "open_dirs", wrapped)
+
+    def swap_for_link(self, d, body=b"planted\n"):
+        """``d`` renamed to d.real and a symlink to a planted directory (same entries, other bytes) put in its place."""
+        other = Path(str(d) + ".other")
+        other.mkdir()
+        for f in os.listdir(str(d)):
+            (other / f).write_bytes(body)
+        os.rename(d, str(d) + ".real")
+        os.symlink(other, d)
+
+    def test_b2_the_source_leaf_is_opened_through_its_directory(self):
+        """The source's directory swapped for a link right after its descriptor is opened: the open goes through the
+        descriptor (the pass-1 file), and the last lstat's fresh walk refuses. A full-path open would follow the link
+        and refuse at the key instead."""
+        out = self.make_list()
+        d = self.f.d / os.path.dirname(self.R)
+        with self.on_open_dirs(self.R, lambda: self.swap_for_link(d)):      # the directory's next walk refuses
+            self.copy(out, 1, "(a directory replaced after pass 1 refuses; root/lat_E1_b-_j-/")
+
+    def test_b2_the_after_read_stat_goes_through_the_directory(self):
+        out = self.make_list()
+        d = self.f.d / os.path.dirname(self.R)
+
+        def hook(step, path):
+            if step == "after-copy" and path.endswith(self.R):
+                self.swap_for_link(d)
+        self.copy(out, 1, "(a directory replaced after pass 1 refuses; root/lat_E1_b-_j-/", hook=hook)
+
+    def test_b2_the_last_lstat_goes_through_the_directory(self):
+        """The swap right after the last lstat's walk reached the directory: the stat goes through the descriptor (the
+        pass-1 file) and the copy completes. A full-path lstat would see the planted file and refuse."""
+        out = self.make_list()
+        d = self.f.d / os.path.dirname(self.R)
+        with self.on_open_dirs(self.R, lambda: self.swap_for_link(d), nth=2):
+            dest, _ = self.copy(out, 0)
+        self.assertTrue((dest / "COPY.SHA256SUMS").exists())
+
+    def test_b2_the_list_is_read_through_its_directory(self):
+        out = self.make_list()
+        ld = self.d / "listdir"
+        ld.mkdir()
+        shutil.copy(out, ld / "list.tsv")
+        with self.on_open_dirs("--list", lambda: self.swap_for_link(ld)):
+            self.copy(ld / "list.tsv", 0)
+
+    def test_b2_the_destination_parent_is_opened_with_its_key(self):
+        out = self.make_list()
+        cfs = self.d / "cfs"
+        cfs.mkdir()
+
+        def replace():
+            os.rename(cfs, str(cfs) + ".old")
+            cfs.mkdir()
+        with self.on_open_dirs("--dest-parent", replace, before=True):
+            self.copy(out, 9, "changed between pass 1 and the open (--dest-parent)")
+        self.assertEqual(list(cfs.iterdir()), [])
+
+    def test_b1_a_link_swapped_in_after_a_mkdir_is_never_opened(self):
+        """A destination directory this run made swapped for a symlink to an empty directory of ours before its open:
+        O_NOFOLLOW refuses (an empty target would pass the ours/empty/nlink-2 check), nothing lands in the target."""
+        out = self.make_list()
+        real = os.mkdir
+        outside = self.d / "outside"
+        outside.mkdir()
+
+        def mkdir(path, mode=0o777, *, dir_fd=None):
+            real(path, mode, dir_fd=dir_fd)
+            if dir_fd is not None and path == "lat_E1_b-_j-":
+                os.rename(path, "gone", src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+                os.symlink(outside, path, dir_fd=dir_fd)
+        with mock.patch.object(ec.os, "mkdir", mkdir):
+            self.copy(out, 1)
+        self.assertEqual(list(outside.iterdir()), [])
+
     def test_b2_a_source_directory_replaced_by_another_directory_fails_at_the_directory(self):
         out = self.make_list()
 
@@ -1336,30 +1429,49 @@ class ArraysA(Base):
                                                               root / "preflight", other))
 
     def test_b2_a_receipt_is_read_through_its_directory_not_its_path(self):
-        """The receipts' directory swapped for a link to a directory of planted receipts (each with a line appended)
-        once the manifest's directory is opened: the manifest is read through the descriptor (its pinned bytes), and the
-        next receipt's lstat refuses the link. A full-path open would read the planted manifest and refuse at its
-        sha256."""
+        """The receipts' directory swapped for a link to a directory of planted receipts (mode 000) once the
+        manifest's directory is opened: the manifest is read through the descriptor (its pinned bytes, the planted file
+        never opened), and the fresh post-read reach refuses. A full-path open would hit the planted file and refuse
+        at the open instead."""
         out_dir, other = self.f.root / VD / "out", self.d / "other"
 
         def plant():
             other.mkdir()
             for f in out_dir.iterdir():
                 (other / f.name).write_bytes(f.read_bytes() + b"# planted\n")
+                os.chmod(other / f.name, 0)
             return other
-        self.make_aa_list(2, "is not a directory, or is a symlink",
+        self.make_aa_list(2, "was replaced while it was read",           # the fresh post-read reach (MAJOR)
                           during=self.swapped_after_open_dirs("the manifest", out_dir, plant))
 
     def test_b2_the_list_is_written_through_its_directory_not_its_path(self):
         """--out's directory swapped for a link to elsewhere once it is opened for the write: the list lands in the
-        lstat'd directory (now renamed); nothing is written through the link."""
+        lstat'd directory (now renamed), nothing is written through the link, and the fresh re-reach refuses: the
+        path no longer names what was written (s7.3 read 1, MAJOR)."""
         od, other = self.d / "outdir", self.d / "other"
         od.mkdir()
         other.mkdir()
-        self.make_aa_list(0, None, during=self.swapped_after_open_dirs("--out's directory", od, other),
+        self.make_aa_list(2, "--out %s moved while the list was written" % (od / "list.tsv"),
+                          during=self.swapped_after_open_dirs("--out's directory", od, other),
                           **{"--out": str(od / "list.tsv")})
         self.assertEqual(list(other.iterdir()), [])
         self.assertTrue((self.d / "outdir.moved" / "list.tsv").is_file())
+
+    def test_b2_a_receipt_replaced_in_its_own_directory_while_read_refuses(self):
+        """The manifest renamed away and a copy put in its place while it is read: the bytes read are the pinned
+        ones, but the fresh post-read reach finds another file at the path (s7.3 read 1, MAJOR)."""
+        m = self.f.root / VD / "out" / "class-manifest.tsv"
+        real_read, hit = os.read, []
+
+        def read(fd, n):
+            b = real_read(fd, n)
+            if b and not hit and m.exists() and os.fstat(fd).st_ino == os.lstat(m).st_ino:
+                hit.append(1)
+                os.rename(m, str(m) + ".old")
+                shutil.copy2(str(m) + ".old", m)
+            return b
+        self.make_aa_list(2, "was replaced while it was read", during=mock.patch.object(ecl.os, "read", read))
+        self.assertEqual(hit, [1])
 
     def test_a_context_file_replaced_while_it_is_hashed_refuses(self):
         root = self.f.root

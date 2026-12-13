@@ -123,9 +123,27 @@ def read_own(path, what, keys):
             if not b:
                 break
             chunks.append(b)
-        return b"".join(chunks)
     finally:
         os.close(fd)
+    still(head, name, st, what, path, keys, "was replaced while it was read")
+    return b"".join(chunks)
+
+
+def still(head, name, st, what, path, keys, how):
+    """``head``/``name`` reached afresh from "/" (each directory still the lstat'd one, ``keys``) must still be the
+    file ``st`` (ident): the path names what was read or written (s7.3 read 1, MAJOR: a fresh post-I/O reach)."""
+    try:
+        dfd = ec.open_dirs(head, (), what, keys)
+    except ec.Stop as exc:
+        raise Refused("%s %s %s (%s)" % (what, path, how, exc.msg))
+    try:
+        now = os.stat(name, dir_fd=dfd, follow_symlinks=False)
+    except OSError as e:
+        raise Refused("%s %s %s (%s)" % (what, path, how, e))
+    finally:
+        os.close(dfd)
+    if ident(now) != ident(st):
+        raise Refused("%s %s %s" % (what, path, how))
 
 
 def pinned(stage, rel, digest, what):
@@ -504,6 +522,9 @@ def write_out(path, text, keys):
         os.close(dfd)
     with os.fdopen(fd, "w") as fh:
         fh.write(text)
+        fh.flush()
+        st = os.fstat(fh.fileno())
+    still(head, name, st, "--out", path, keys, "moved while the list was written")
 
 
 def main(argv=None, protected=None):
