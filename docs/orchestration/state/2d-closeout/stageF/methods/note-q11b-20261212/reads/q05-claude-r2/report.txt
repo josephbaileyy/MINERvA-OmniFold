@@ -1,0 +1,63 @@
+VERDICT: READY
+
+I didn't check SPEC.md against its sha256 prefix (776abd66), because the brief says not to run programs. I ran no tests either, so every claim that a test passes or fails on the old code comes from `mutants-q11b.txt`, not from a run.
+
+## r1 findings
+
+**B1: FIXED**
+- **Single save:** `redraw.run_installed` (patch ~l.392–435) now intercepts the recipe's save of Fig. 4/5, writes nothing and doesn't call the capture hook. The figure is saved once, after `resize`, through `save`, which is the capture_palette hook. A second PDF request for the same stem raises an error, and PNG saves are dropped.
+- **Count enforced in arm 1:** `capture_q11b.py` (~l.52–85) counts the PDF saves (`print_figure`) and the palette captures (`artists.write`) for each name in `Q11B_SINGLE_SAVE`. Anything other than exactly 1 + 1 raises an error. The driver sets this variable only in arm 1, for proj, pull and joint (`run_q11b.sh` ~l.480–511). A non-zero `SystemExit` is re-raised, so the recipe's sha-refusal still exits non-zero.
+- **Text assertion:** `check_q11b.compare` (~l.149–155) now requires the added text to be exactly `PANEL_LETTERS[name]` and nothing removed, for every non-joint figure. A name missing from the table raises KeyError, so it fails closed.
+- **STOP test:** `test_unedited_fig4_and_fig5_fail_arm1_identity_and_overlap_gate` compares captures of unedited figures through `compare` and must raise, for both Fig. 4 panels and Fig. 5. `mutants-q11b.txt` records the "drop the added-text assertion" mutant as killed, by this test and by `test_nonjoint_comparison_requires_exact_text_delta`. Ruling (a) is met.
+
+**M1: FIXED.** `compose_fig3_r4.pull_panels` (~l.296–315) chooses the axes by what they contain:
+- **Map:** the one non-colour-bar axes holding an image or QuadMesh.
+- **Histogram:** the one axes holding a BarContainer of Rectangles.
+- Colour bars (detected by `_colorbar` or the `<colorbar>` label) are rejected, and so is a single axes matching both.
+- If the count isn't exactly one of each, it raises, so a step histogram or a missed colour bar fails closed.
+- `test_pull_targets_histogram_even_when_colourbar_precedes_it` uses a gridspec of map, colour bar, histogram. The mutants file says it fails on d4a6d76d.
+
+**M2: FIXED.** `check_caps` (~l.165–171) prints FAIL and returns False when the cap ratio is None, NaN, infinite or ≤ 0. The `or 0.7` fallback is gone. `test_missing_or_zero_cap_ratio_is_refused` covers None, 0.0 and a missing field.
+
+**M3: FIXED, with the limitation in N1.**
+- `make_figs.check_panel_letters` (~l.939–973) checks each letter against every visible axes box (colour bars included), every drawn tick mark, and every unclipped line, patch, image or collection.
+- `redraw.resize` and `fig2_wide` both call it. `fig2_wide` runs it before `savefig`, inside try/finally.
+- `test_letter_that_clears_axes_but_hits_an_outward_tick_is_refused` and `test_wide_rejects_letter_collision_before_saving` are recorded as failing on the old code. Ruling (b) is met for all three majors.
+
+**Ruling (c): MET.** `fig2_wide` still draws (a) and (b). The README now says the note uses `\paneltag{a}`/`\paneltag{b}` only to set the reference label, and the "with its two letters already drawn" wording that called them alternatives is gone. The ambiguous Fig. 4 caption sentence was also fixed.
+
+**r1 minors also addressed:**
+- `compare_arrays` now refuses an empty capture.
+- The equal-mod-date tool and `measure_caps.py` are now sha-pinned.
+- A clean-worktree check was added.
+- The proj step now runs under `env -i`.
+- The run directory is created only after preflight passes. `test_non_dry_preflight_refuses_before_creating_output` checks exit 2 and that no output exists. The sha-mismatch or dirty-tree refusal inside the preflight `$(...)` stops the script with status 2 under `set -e`.
+- The tests' temp directories moved out of the source tree.
+- The personal interpreter path is gone.
+
+## NEW findings
+
+**N1. MINOR: tick marks are checked to only half their length.** `make_figs.py` ~l.953–956.
+- Matplotlib's `Line2D.get_window_extent` pads the tick point by markersize/2 on every side. A tick marker (TICKUP/DOWN/LEFT/RIGHT) is drawn the full markersize in one direction.
+- So an outward tick of length L is only checked out to L/2 past the spine.
+- **Failure scenario:** a letter sitting more than L/2 but less than L past an outward top tick, under its x position. The tick really overlaps the letter and the check passes. For example, clearance 5 and tick length 8 is accepted.
+- The new test uses length 15 against clearance 5. Half the tick (7.5) still overlaps, so the test can't see this.
+- **Practical risk is low:** Fig. 4 has clearance 17, and Fig. 7's code turns on no top ticks. Fig. 5's tick style lives in r3, which wasn't among my files.
+- **Fix:** pad tick extents by the full marker size, and add a test with a tick length between the clearance and twice the clearance.
+
+**N2. MINOR: arm 1 runs edited copies of the pinned recipes.** `compose_fig2_r6.py` ~l.230–267.
+- The r5 and r4 digests are still checked on the file bytes: `run_installed` checks r5, and r5's own check on r4 is untouched. The source that actually runs is then patched by exact single-match replacements.
+- This doesn't bypass the pins. The input checks still run, any drift fails closed, and identity against the pristine arm 0 (arrays, index, legend PDF equal with the date masked) guards the output.
+- Side effect: the final legend PNG is no longer written. That's harmless, since the driver uses only PDFs.
+
+**N3. MINOR: importing make_figs in the ROOT environment has unchecked side effects.** `redraw.py` ~l.363–367.
+- Arm 1's proj and pull processes now import `make_figs` from inside the repo. It's covered by the clean-tree check, and it's no new access outside the repo.
+- Any module-level rcParams or backend change would affect only arm 1.
+- Array and index identity and the legend PDF equality would catch most such drift. A font-only change on non-legend text would not be caught.
+- **Fix:** assert that rcParams are unchanged across the import.
+
+**N4. MINOR: the laptop run may refuse even if the redraw is correct.** All of these fail closed; none can pass falsely.
+- If `PROJ` lists the legend PDF, arm 1 needs `capture_direct_legend` to write through `artists.write`. Otherwise `captured` stays at 0 and every run refuses. No offline test puts the legend name in `Q11B_SINGLE_SAVE`.
+- The strict "no text removed" rule refuses any redraw that changes an existing string. The spec allows changed strings if they are listed.
+
+None of these is a BLOCKER or MAJOR. I found no path that fails open, no sha-pin bypass, and no new path access outside the pinned inputs and the output directory.
