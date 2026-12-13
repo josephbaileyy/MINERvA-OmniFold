@@ -9941,6 +9941,21 @@ docs/orchestration/state/claims-audit-20261201/structure-draft/apply_structure.p
 docs/orchestration/state/claims-audit-20261201/structure-draft/move_check.py	tracked	MACHINE	state-artifact	claims-audit-20261201		generated		exact-path-only	yes
 docs/orchestration/state/cluster-ignored-set-walk-20260812.json	tracked	MACHINE	state-artifact		20260812	generated		exact-path-only	yes
 docs/orchestration/state/cluster-local-fork-freeze-20260812.json	tracked	MACHINE	state-artifact		20260812	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/README.md	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/job-guard-20261213T002819Z.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261213	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/job-release-002819Z.log.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/job-token.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/job-wrapper-20261213T002819Z.log.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261213	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/logs-guard-20261213T004405Z.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261213	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/logs-release.log.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/logs-token.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/logs-wrapper-20261213T004405Z.log.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261213	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/stage-guard-20261212T135649Z.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261212	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/stage-out-bytecheck.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/stage-out-evidence/stage-out-sha256.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/stage-release.log.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/stage-token.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/order3-r6-windows/stage-wrapper-20261212T135649Z.log.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261212	generated		exact-path-only	yes
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/README.md	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/fence-out-real-f67ff013.txt	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/fence_stage0fetch.py	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
@@ -9950,6 +9965,37 @@ docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/plants_stage
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/stale-want-check.txt	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/stale_want_check.py	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch-f67ff013/times.txt	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/README.md	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/fence-out-trial-2b54c033.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/fence_stage0fetch2.py	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/jobs-snapshot-status-20261212T224804Z.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261212	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/SUMMARY.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/plant-ids.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/run-header.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/shard-0.rc.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/shard-0.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/shard-1.rc.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/shard-1.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/shard-2.rc.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/shard-2.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/shard-3.rc.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants-run-20261212T225154Z/shard-3.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/plants_stage0fetch2.py	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/R1-unchanged-b-on-synthetic-20261213T045310Z.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261213	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/R1b-fixed-b-on-synthetic-20261213T045310Z.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261213	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/R2-names-20261213T045310Z.list.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261213	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/R2-names-20261213T045310Z.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261213	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/R2-plants-rerun19-fixed-on-real-20261213T045310Z.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261213	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/missproof-console-20261213T045310Z.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212	20261213	generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/plants_stage0fetch2-72c96be8.py	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/r45_diag.sh	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/r45diag-20261213T044927Z/T1-fence-unplanted.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/r45diag-20261213T044927Z/T2-fixed.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/r45diag-20261213T044927Z/T2-old-72c96be8.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/r45diag-20261213T044927Z/timing.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/status-SYNTHETIC-63052658-live.txt	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/run_missproof.sh	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/run_plants_4.sh	intended	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/budget.json	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/equivalence.json	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/interim.npz	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
