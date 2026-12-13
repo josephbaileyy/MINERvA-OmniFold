@@ -1,0 +1,13 @@
+BASELINE rc=0 ['OK']
+C1-b2-snapshot-unchecked KILLED rc=1 ['FAILED (failures=1)']
+C2-b2-before-c KILLED rc=1 ['FAILED (failures=2)']
+C6-no-token-recheck KILLED rc=1 ['FAILED (failures=1)']
+C3-cert-floor-1h KILLED rc=1 ['FAILED (failures=1)']
+C4-b2-failure-ignored KILLED rc=1 ['FAILED (failures=1)']
+C5-b1-not-env-i KILLED rc=1 ['FAILED (failures=1)']
+C7-cert-rc-ignored KILLED rc=1 ['FAILED (failures=1)']
+C8-step-cert-not-integer-unchecked KILLED rc=1 ['FAILED (failures=1)']
+C9-cert-valid-count-unchecked KILLED rc=1 ['FAILED (failures=1)']
+C10-cert-valid-unanchored KILLED rc=1 ['FAILED (failures=1)']
+C11-cert-from-date-loose KILLED rc=1 ['FAILED (failures=1)']
+MUTANTS killed=11/11 survivors=-
