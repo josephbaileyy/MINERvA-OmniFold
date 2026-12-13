@@ -1,0 +1,1 @@
+77a11071ea86193933b0654a6b29fb6d931e39c992196ea194c659e0f6535060  /Users/josephbailey/local-research/run-s0f2-M/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/connect_tapestage.sh

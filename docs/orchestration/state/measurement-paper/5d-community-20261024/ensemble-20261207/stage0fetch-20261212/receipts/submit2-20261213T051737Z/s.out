@@ -1,0 +1,20 @@
+cleared: none
+host=login35 start=2026-12-13T05:17:40Z M=2b54c033e69656e5c6a390aee5c372b110dce0f8 mode=submit2 need_kib=5414194
+lock: /pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock owner: [host=login35;pid=874134;epoch=1797139060;mode=submit2;M=2b54c033e69656e5c6a390aee5c372b110dce0f8;]
+squeue: []
+== lfs quota
+      /pscratch 19017583172  21474836480 32212254720       - 7814184  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+headroom_kib=2457253308 need_kib=5414194 files_headroom=2185816
+host=login35 start=2026-12-13T05:17:40Z M=2b54c033e69656e5c6a390aee5c372b110dce0f8 mode=submit2 pid=874134
+PYTHONPATH removed at the login: [/opt/nersc/pymon]
+wrapper porcelain=[] head=2b54c033e69656e5c6a390aee5c372b110dce0f8
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json: OK
+sbatch: error: No architecture specified, cannot estimate job costs.
+sbatch: error: Batch job submission failed: Unspecified error
+STOP sbatch rc 1, printed []
+end=2026-12-13T05:19:38Z
