@@ -1,0 +1,10 @@
+# fleet ops slot on omni-fleet (Linux), /usr/bin/python3 3.12.3, nice -n 19, OMP/OPENBLAS/MKL_NUM_THREADS=1, TMPDIR private under /home/agent/lr-runs/slot3-20261214T052604Z
+# command: timeout -s TERM 690 python3 -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants_order3.py --only connect --names FENCE_RECHECK_OFF OUT.json
+# run script sha256 f577e79b701e775ddf3bea68dd9b82c23bf8ace828caa1ca8bd5675a7c017a9d; slot.log follows, then the runner's output
+# START dcf1c8cdcce1085c51ba08e712087badff88299c 2026-12-14T05:26:59Z interpreter /usr/bin/python3 Python 3.12.3 host omni-fleet cpus 8 (OMP/BLAS threads 1) cap 690 s
+# mutants rc=0 2026-12-14T05:34:11Z jobc:FENCE_RECHECK_OFF: killed (test_fence FAIL (+3 more)) mutants: 1/1 killed; clone clean after: True 
+# END head dcf1c8cdcce1085c51ba08e712087badff88299c clean=yes 2026-12-14T05:34:11Z
+# slot rc=0
+control test_connect_order3.py: rc=0 tests=79 not_ok=[]
+jobc:FENCE_RECHECK_OFF: killed (test_fence FAIL (+3 more))
+mutants: 1/1 killed; clone clean after: True
