@@ -95,7 +95,8 @@ exit 0''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
 case "$*" in *" -n "*) exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-15T00:00:00"; exit 0 ;; esac
-[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
+[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"
+[ -n "${{T_QROWS:-}}" ] && printf '%b\\n' "$T_QROWS"; exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
         fake_bin(self.d, "iris", 'echo "user x y z"; echo "m3246 x y ${T_CUSED:-100} ${T_CALLOC:-1000}"; '
                                  'echo "m3246_g x y ${T_GUSED:-100} ${T_GALLOC:-1000}"')
@@ -220,7 +221,7 @@ exec {sys.executable} "$@"''')
 
     # ---------------------------------------------------------------- smoke
     def test_smoke_submits_the_cpu_and_gpu_pair_and_publishes_last(self):
-        r = self.go(M, "smoke", self.bankv())
+        r = self.go(M, "smoke", self.bankv(), "-")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         pw = self.pw("smoke")
         cpu, gpu = self.sbatches()
@@ -245,14 +246,14 @@ exec {sys.executable} "$@"''')
 
     def test_smoke_uses_the_smoke_classs_own_producer_never_another_classs(self):
         self.make_src({"f0r1": A, "f0r2": A, "f0r3": A, "f0r4": B})
-        r = self.go(M, "smoke", self.bankv())
+        r = self.go(M, "smoke", self.bankv(), "-")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn(f"producer-{A}", self.calls())
         self.assertTrue(all(f" {B} f4_genie_cv_half_s970000 " in s for s in self.sbatches()))
 
     def test_smoke_stops_when_the_smoke_class_has_no_producer_even_if_others_do(self):
         self.make_src({"f0r1": A, "f0r2": A, "f0r3": A, "f0r4": None})
-        r = self.go(M, "smoke", self.bankv())
+        r = self.go(M, "smoke", self.bankv(), "-")
         self.assert_stop(r, "the producer binding")
         self.assertIn("class f0r4 has no producer commit", r.stdout + r.stderr)
         self.assertNotIn("worktree", self.calls())
@@ -262,31 +263,31 @@ exec {sys.executable} "$@"''')
         for pm in ({"f0r1": None, "f0r2": None, "f0r4": B}, {"f0r1": None, "f0r2": None, "f0r3": None, "f0r4": "B" * 40},
                    {"f0r1": None, "f0r2": None, "f0r3": "x", "f0r4": B}):
             self.make_src(pm)
-            r = self.go(M, "smoke", self.bankv())
+            r = self.go(M, "smoke", self.bankv(), "-")
             self.assert_stop(r, "the producer binding")
             self.assertEqual(self.sbatches(), [])
             for p in (self.d / "ps").iterdir():
                 shutil.rmtree(p)
 
     def test_a_dirty_producer_worktree_stops(self):
-        r = self.go(M, "smoke", self.bankv(), T_DIRTY=f"producer-{B}")
+        r = self.go(M, "smoke", self.bankv(), "-", T_DIRTY=f"producer-{B}")
         self.assert_stop(r, f"producer {B} is not clean")
         self.assertEqual(self.sbatches(), [])
 
     def test_a_dirty_or_wrong_wrapper_stops(self):
-        r = self.go(M, "smoke", self.bankv(), T_DIRTY="wrapper")
+        r = self.go(M, "smoke", self.bankv(), "-", T_DIRTY="wrapper")
         self.assert_stop(r, "the wrapper is not clean at M")
 
     def test_bound_drift_stops(self):
         (self.d / "src" / GATES / "f0_gates.py").write_text("# changed\n")
-        r = self.go(M, "smoke", self.bankv())
+        r = self.go(M, "smoke", self.bankv(), "-")
         self.assert_stop(r, "bound blobs differ")
         self.assertEqual(self.sbatches(), [])
 
     def test_the_table_must_be_its_sums_line(self):
         p = self.d / "src" / SUMS
         p.write_text(p.read_text() + "0" * 64 + "  f0-members.json\n")
-        r = self.go(M, "smoke", self.bankv())
+        r = self.go(M, "smoke", self.bankv(), "-")
         self.assertEqual(r.returncode, 2)
         self.assertEqual(self.sbatches(), [])
 
@@ -296,68 +297,95 @@ exec {sys.executable} "$@"''')
         sums = (self.d / "src" / SUMS).read_text()
         line = next(l for l in sums.splitlines() if l.endswith("  f0-members.json"))
         self.make_src({"f0r1": None, "f0r2": None, "f0r3": None, "f0r4": B}, extra_sums=(line,))
-        r = self.go(M, "smoke", self.bankv())
+        r = self.go(M, "smoke", self.bankv(), "-")
         self.assert_stop(r, "tables/SHA256SUMS does not name f0-members.json exactly once")
         self.assertEqual(self.sbatches(), [])
 
     def test_a_smoke_line_the_sbatch_gate_refuses_stops_before_any_sbatch(self):
-        r = self.go(M, "smoke", self.bankv(), T_SMOKE_SED='s/"m3246_g"/"m3246"/')   # gpu line: -C gpu with -A m3246
+        r = self.go(M, "smoke", self.bankv(), "-", T_SMOKE_SED='s/"m3246_g"/"m3246"/')   # gpu line: -C gpu with -A m3246
         self.assert_stop(r, "the gpu line fails f0_gates.py sbatch")
         self.assertEqual(self.sbatches(), [])
 
     def test_a_smoke_line_with_the_other_pools_name_stops_before_any_sbatch(self):
         # the sbatch gate does not read -J; the cpu line carrying the gpu name passes it and NAME_RE, not the pool rule
-        r = self.go(M, "smoke", self.bankv(), T_SMOKE_SED='s/"eav139_f0s_cpu"/"eav139_f0s_gpu"/')
+        r = self.go(M, "smoke", self.bankv(), "-", T_SMOKE_SED='s/"eav139_f0s_cpu"/"eav139_f0s_gpu"/')
         self.assert_stop(r, "the cpu line's job name [eav139_f0s_gpu] is not this package's")
         self.assertEqual(self.sbatches(), [])
 
     def test_an_eav139_f0_job_in_the_queue_stops(self):
-        r = self.go(M, "smoke", self.bankv(), T_QUEUED="eav139_f0s_cpu")
+        r = self.go(M, "smoke", self.bankv(), "-", T_QUEUED="eav139_f0s_cpu")
         self.assert_stop(r, "an eav139_f0 job is queued or running")
         self.assertEqual(list((self.d / "ps").iterdir()), [])
 
     def test_an_unended_cov2d_job_stops(self):
-        r = self.go(M, "smoke", self.bankv(), T_COV="1")
+        r = self.go(M, "smoke", self.bankv(), "-", T_COV="1")
         self.assert_stop(r, "a cov2d job is unended")
 
+    def test_a_foreign_live_job_not_exempt_stops_the_smoke(self):
+        r = self.go(M, "smoke", self.bankv(), "-", T_QROWS="777 other_lane R 1:00 1")
+        self.assert_stop(r, "a job of ours is pending or running and not exempt: 777:other_lane")
+        self.assertEqual(list((self.d / "ps").iterdir()), [])
+
+    def test_exempt_pairs_pass_the_fence_by_id_and_name(self):
+        rows = "777 other_lane R 1:00 1\\n888_[0-4%5] arr_lane PENDING 1:00 1\\n999_3 one_task R 1:00 1"
+        r = self.go(M, "smoke", self.bankv(), "777:other_lane,888:arr_lane,999_3:one_task", T_QROWS=rows)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for x in ("777 other_lane", "888_[0-4%5] arr_lane", "999_3 one_task"):
+            self.assertIn(f"exempt by the cov2d ack: {x}", r.stdout)
+        self.assertEqual(len(self.sbatches()), 2)
+
+    def test_an_exempt_id_with_another_name_does_not_pass(self):
+        r = self.go(M, "smoke", self.bankv(), "777:other_lane", T_QROWS="777 renamed R 1:00 1")
+        self.assert_stop(r, "a job of ours is pending or running and not exempt: 777:renamed")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_task_entry_covers_that_task_only(self):
+        r = self.go(M, "smoke", self.bankv(), "999_3:one_task", T_QROWS="999_4 one_task R 1:00 1")
+        self.assert_stop(r, "a job of ours is pending or running and not exempt: 999_4:one_task")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_postfetch_takes_no_exempt_and_runs_beside_foreign_jobs(self):
+        r = self.go(M, "postfetch", T_QROWS="777 other_lane R 1:00 1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)    # it submits nothing: only an F0 job of ours stops it
+
     def test_squeue_failure_stops(self):
-        r = self.go(M, "smoke", self.bankv(), T_SQ_RC="1")
+        r = self.go(M, "smoke", self.bankv(), "-", T_SQ_RC="1")
         self.assert_stop(r, "squeue failed")
 
     def test_each_pools_balance_is_gated(self):
         for env, acct in (({"T_CUSED": "999.6"}, "m3246"), ({"T_GUSED": "999.6"}, "m3246_g")):
-            r = self.go(M, "smoke", self.bankv(), **env)
+            r = self.go(M, "smoke", self.bankv(), "-", **env)
             self.assert_stop(r, f"iris: the smoke's 0.25 node-h is above half the {acct} balance")
             self.assertEqual(self.sbatches(), [])
             for p in (self.d / "ps").iterdir():
                 shutil.rmtree(p)
 
     def test_the_balance_boundary_is_exact(self):
-        r = self.go(M, "smoke", self.bankv(), T_GUSED="999.5")      # balance 0.5: 0.25 is exactly half
+        r = self.go(M, "smoke", self.bankv(), "-", T_GUSED="999.5")      # balance 0.5: 0.25 is exactly half
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_pscratch_headroom_is_gated(self):
-        r = self.go(M, "smoke", self.bankv(), T_QUOTA="20000000")
+        r = self.go(M, "smoke", self.bankv(), "-", T_QUOTA="20000000")
         self.assert_stop(r, "pscratch headroom")
         self.assertEqual(self.sbatches(), [])
 
     def test_a_tampered_job_script_copy_stops(self):
-        r = self.go(M, "smoke", self.bankv(), T_CPTAMPER="1")
+        r = self.go(M, "smoke", self.bankv(), "-", T_CPTAMPER="1")
         self.assert_stop(r, "the job script copy is not the bound one")
         self.assertEqual(self.sbatches(), [])
 
     def test_a_preflight_failure_stops(self):
-        r = self.go(M, "smoke", self.bankv(), T_PREFLIGHT_RC="2")
+        r = self.go(M, "smoke", self.bankv(), "-", T_PREFLIGHT_RC="2")
         self.assert_stop(r, "the preflight (census)")
         self.assertEqual(self.sbatches(), [])
 
     def test_a_census_digest_that_is_not_the_written_census_stops(self):
-        r = self.go(M, "smoke", self.bankv(), T_CENSUS_SHA="0" * 64)
+        r = self.go(M, "smoke", self.bankv(), "-", T_CENSUS_SHA="0" * 64)
         self.assert_stop(r, "the preflight's census digest is not the written census")
         self.assertEqual(self.sbatches(), [])
 
     def test_a_failed_gpu_sbatch_cancels_the_cpu_job_by_id_and_by_name(self):
-        r = self.go(M, "smoke", self.bankv(), T_SBFAIL="302")
+        r = self.go(M, "smoke", self.bankv(), "-", T_SBFAIL="302")
         self.assert_stop(r, "sbatch gpu")
         c = self.calls()
         self.assertIn("scancel 301\n", c)
@@ -367,7 +395,7 @@ exec {sys.executable} "$@"''')
 
     def test_a_read_back_on_the_wrong_account_stops_and_cancels(self):
         (self.d / "edit.302").write_text("s/Account=m3246_g/Account=m3246/\n")
-        r = self.go(M, "smoke", self.bankv())
+        r = self.go(M, "smoke", self.bankv(), "-")
         self.assert_stop(r, "job 302 is not eav139_f0s_gpu on m3246_g")
         self.assertIn("scancel 301 302\n", self.calls())
 
@@ -377,14 +405,14 @@ exec {sys.executable} "$@"''')
                           ("s/$/ ArrayTaskId=0/", "is an array"),
                           ("s/QOS=debug/QOS=regular/", "QOS is not debug")):
             (self.d / "edit.301").write_text(edit + "\n")
-            r = self.go(M, "smoke", self.bankv())
+            r = self.go(M, "smoke", self.bankv(), "-")
             self.assert_stop(r, f"job 301")
             self.assertIn(why, r.stdout)
             for p in (self.d / "ps").iterdir():
                 shutil.rmtree(p)
 
     def test_a_read_back_with_two_records_stops(self):
-        r = self.go(M, "smoke", self.bankv(), T_SPLIT="302")
+        r = self.go(M, "smoke", self.bankv(), "-", T_SPLIT="302")
         self.assert_stop(r, "job 302 has 2 records, not one")
         self.assertIn("scancel 301 302\n", self.calls())
 
@@ -392,25 +420,29 @@ exec {sys.executable} "$@"''')
     def test_argument_refusals(self):
         for args, why in (((M,), "mode must be"), ((M, "submit"), "mode must be"), ((M, "postfetch", "x"), "usage"),
                           ((M, "smoke"), "usage"), (("c" * 39, "postfetch"), "M is not 40 hex"),
-                          ((M, "smoke", "docs/orchestration/state/../x:" + "0" * 64), "the bank verdict is not"),
-                          ((M, "smoke", "/etc/passwd:" + "0" * 64), "the bank verdict is not"),
-                          ((M, "smoke", BANKV_PATH + ":" + "0" * 63), "the bank verdict is not")):
+                          ((M, "smoke", BANKV_PATH + ":" + "0" * 64), "usage"),
+                          ((M, "smoke", "docs/orchestration/state/../x:" + "0" * 64, "-"), "the bank verdict is not"),
+                          ((M, "smoke", "/etc/passwd:" + "0" * 64, "-"), "the bank verdict is not"),
+                          ((M, "smoke", BANKV_PATH + ":" + "0" * 63, "-"), "the bank verdict is not"),
+                          *(((M, "smoke", BANKV_PATH + ":" + "0" * 64, x), "EXEMPT is not")
+                            for x in ("", "123:x,", ",123:x", "123:x 456:y", "123", "x:abc", "123:x,,456:y", "123_[0-4]:x")),
+                          ((M, "smoke", BANKV_PATH + ":" + "0" * 64, "123:other,456:eav139_b3p"), "EXEMPT may not exempt")):
             r = self.go(*args)
             self.assert_stop(r, why)
             self.assertEqual(self.calls(), "")
 
     def test_a_wrong_bank_verdict_digest_reaches_the_preflight_pin(self):
-        r = self.go(M, "smoke", f"{BANKV_PATH}:{'0' * 64}")
+        r = self.go(M, "smoke", f"{BANKV_PATH}:{'0' * 64}", "-")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)    # the canned preflight; the real one pins it
         self.assertIn(f"--expect-bank-verdict-sha256 {'0' * 64}", self.calls())
 
     def test_a_missing_bank_verdict_file_stops(self):
-        r = self.go(M, "smoke", f"docs/orchestration/state/nope.txt:{'0' * 64}")
+        r = self.go(M, "smoke", f"docs/orchestration/state/nope.txt:{'0' * 64}", "-")
         self.assert_stop(r, "the bank verdict docs/orchestration/state/nope.txt is not a committed regular file at M")
 
     def test_dry_run_and_slurm_variables_stop_first(self):
         for env in ({"ENS_DRY_RUN": "1"}, {"SBATCH_ACCOUNT": "x"}, {"SLURM_JOB_ID": "1"}):
-            r = self.go(M, "smoke", self.bankv(), **env)
+            r = self.go(M, "smoke", self.bankv(), "-", **env)
             self.assertEqual(r.returncode, 2)
             self.assertEqual(self.calls(), "")
 

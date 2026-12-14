@@ -1,7 +1,11 @@
 #!/bin/bash
 # F0 rows 1-4 launch driver, login step (saul), sent on stdin by connect_f0.sh as one of
 #   bash -s <M> postfetch                             step 2: f0_gates.py postfetch on the staged f0b references
-#   bash -s <M> smoke <bank verdict REPOPATH:SHA>     step 3: the census (preflight) + the CPU/GPU smoke pair
+#   bash -s <M> smoke <bank verdict REPOPATH:SHA> <EXEMPT>   step 3: the census (preflight) + the CPU/GPU smoke pair
+# EXEMPT is '-' or the cov2d ack's EAV139_EXEMPT_JOBS with commas for spaces: id:name pairs of OTHER lanes' live jobs
+# the smoke's fence may ignore (connect_f0.sh passes it; the memory rule: every eav139 window lists it). No eav139_ job
+# is ever exempt. An entry 'id:name' also covers that array's tasks (squeue prints a pending array as id_[0-4%5]);
+# an entry 'id_N:name' covers that task only.
 # M is the commit that merges this package's revision (named in the director's GO). Production (step 4) is NOT here:
 # its shape needs the pool the smoke decides and the producers step 2 resolves (README, "Not in this revision").
 # Built from arrays-a's login_arrays_a.sh: its cancel, trap, read-back and publish logic are carried unchanged; what
@@ -14,7 +18,8 @@
 # directory is named by the commit, so one directory cannot hold two classes' different commits.
 # In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
 #   1. the arguments; ENS_DRY_RUN and the Slurm input variables are not in this shell's environment;
-#   2. no eav139_f0 job is queued (squeue); no cov2d job is unended (sacct);
+#   2. no eav139_f0 job is queued (squeue); smoke only: no job of ours at all is pending or running unless EXEMPT
+#      names it (by id and name); no cov2d job is unended (sacct);
 #   3. the PW, new, named by the UTC second: eav139-f0-<mode>-<UTC> under /pscratch, reserved by an exclusive mkdir;
 #   4. the deploy: a fresh clone at M, clean, the bound blobs (BOUND block); smoke only: the producer worktree for
 #      class f0r4 at the table's commit, clean at it;
@@ -28,7 +33,7 @@
 # CANCEL (login_arrays_a.sh's): from the first sbatch on, ANY way out but the final exit 0 cancels this run's jobs, by
 # id AND by name (each checked to be this package's), then reads the queue back into PW/logs/cancel.txt.
 # Writes only under PW. Not under set -u.
-M=$1; MODE=$2; BANKV=${3:-}
+M=$1; MODE=$2; BANKV=${3:-}; EXEMPT=${4:-}
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch
@@ -78,9 +83,18 @@ trap 'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the consol
 trap '[ -n "$DONE" ] || cancel_all' EXIT
 case "$MODE" in
   postfetch) [ "$#" -eq 2 ] || { echo "STOP usage: <M> postfetch"; exit 2; } ;;
-  smoke)     [ "$#" -eq 3 ] || { echo "STOP usage: <M> smoke <bank verdict REPOPATH:SHA>"; exit 2; }
+  smoke)     [ "$#" -eq 4 ] || { echo "STOP usage: <M> smoke <bank verdict REPOPATH:SHA> <EXEMPT>"; exit 2; }
              [[ $BANKV =~ ^docs/orchestration/state/[A-Za-z0-9_./+-]+:[0-9a-f]{64}$ ]] && [[ $BANKV != *..* ]] \
-               || { echo "STOP the bank verdict is not <a committed docs/orchestration/state path>:<sha256>"; exit 2; } ;;
+               || { echo "STOP the bank verdict is not <a committed docs/orchestration/state path>:<sha256>"; exit 2; }
+             XS=()
+             if [ "$EXEMPT" != - ]; then
+               XRE='^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+(,[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+)*$'
+               [[ $EXEMPT =~ $XRE ]] || { echo "STOP EXEMPT is not '-' or comma-separated id:name pairs"; exit 2; }
+               IFS=, read -r -a XS <<< "$EXEMPT"
+               for x in "${XS[@]}"; do
+                 [[ ${x#*:} != eav139_* ]] || { echo "STOP EXEMPT may not exempt our own job $x"; exit 2; }
+               done
+             fi ;;
   *) echo "STOP mode must be postfetch or smoke"; exit 2 ;;
 esac
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
@@ -98,6 +112,20 @@ sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || stop "could not count the queued jobs"
 [ "$nq" = 0 ] || stop "an $J job is queued or running"
+if [ "$MODE" = smoke ]; then                    # the submit fence: every live job of ours, less the cov2d ack's pairs
+  left=
+  while read -r id name _; do
+    [ -n "$id" ] || continue
+    ok=
+    for x in "${XS[@]}"; do
+      xi=${x%%:*}; xn=${x#*:}
+      [ "$name" = "$xn" ] || continue
+      { [ "$id" = "$xi" ] || { [[ $xi != *_* ]] && [ "${id%%_*}" = "$xi" ]; }; } && ok=1
+    done
+    if [ -n "$ok" ]; then echo "exempt by the cov2d ack: $id $name"; else left="$left $id:$name"; fi
+  done <<< "$sq"
+  [ -z "$left" ] || stop "a job of ours is pending or running and not exempt:$left"
+fi
 sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
   || stop "could not read sacct's rows"

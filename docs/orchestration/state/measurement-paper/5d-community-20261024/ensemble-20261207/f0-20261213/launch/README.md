@@ -6,10 +6,10 @@ list `EAV139_EXEMPT_JOBS`.
 
 | file | what it is |
 |---|---|
-| `login_f0.sh` | the login step, sent on stdin: `bash -s <M> postfetch`, or `bash -s <M> smoke <bank verdict REPOPATH:SHA>` |
+| `login_f0.sh` | the login step, sent on stdin: `bash -s <M> postfetch`, or `bash -s <M> smoke <bank verdict REPOPATH:SHA> <EXEMPT>` |
 | `fill_f0_launch_pins.py` | writes the login's BOUND block (and, once it exists, the launcher's pins); `--check` fails on drift |
-| `tests/test_f0_launch.py` | the login under fake git, Slurm, iris and lfs (36 tests); `python3 -B tests/test_f0_launch.py` |
-| `tests/mutants_f0_launch.py` | 33 mutants of the login, each run in a mirror against the tests; `--only __baseline_only__` runs the baseline alone |
+| `tests/test_f0_launch.py` | the login under fake git, Slurm, iris and lfs (41 tests); `python3 -B tests/test_f0_launch.py` |
+| `tests/mutants_f0_launch.py` | 38 mutants of the login, each run in a mirror against the tests; `--only __baseline_only__` runs the baseline alone |
 | `mutant-runs/<date>-<head>/` | each full mutant run: verbatim output, head, slot times, and the disposition of every survivor |
 
 ## Modes
@@ -25,6 +25,11 @@ list `EAV139_EXEMPT_JOBS`.
   - Each job is read back: one record, name, account, debug QOS, 0:15, one node, not an array. Features is recorded,
     not gated.
   - Job names are `eav139_f0s_cpu` and `eav139_f0s_gpu`, which #2160 fixed in `f0_gates.py smoke`.
+  - **The submit fence.** Before anything is reserved, every live job of ours (`squeue --me`) STOPs the smoke unless
+    EXEMPT names it by id and name. EXEMPT is `-` or the cov2d ack's `EAV139_EXEMPT_JOBS` with commas for spaces.
+    No `eav139_` job can be exempt. An `id:name` entry also covers that array's tasks (a pending array prints as
+    `id_[0-4%5]`); an `id_N:name` entry covers that task only. postfetch takes no EXEMPT: it submits nothing, and only
+    an `eav139_f0` job of ours stops it.
 
 ## The producer binding (the HISTS= fix)
 

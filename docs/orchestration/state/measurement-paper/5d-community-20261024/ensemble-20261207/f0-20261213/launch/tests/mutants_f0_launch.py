@@ -60,6 +60,11 @@ MUTANTS = [
     ("R4-account", L, '[[ $kv == *" JobName=$2 "* && $kv == *" Account=$3 "* ]]', '[[ $kv == *" JobName=$2 "* ]]'),
     ("R5-one-node", L, "[[ $kv =~ \\ NumNodes=1(-1)?\\  ]] || stop", "true || stop"),
     ("R6-array", L, '[[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop', 'true || stop'),
+    ("X1-exempt-own", L, '[[ ${x#*:} != eav139_* ]] || { echo "STOP EXEMPT may not', 'true || { echo "STOP EXEMPT may not'),
+    ("X2-fence-off", L, '[ -z "$left" ] || stop "a job of ours', 'true || stop "a job of ours'),
+    ("X3-fence-name", L, '[ "$name" = "$xn" ] || continue', 'true || continue'),
+    ("X4-fence-task-base", L, '[ "${id%%_*}" = "$xi" ]', '[ "${id%%_*}" = "${xi%%_*}" ]'),
+    ("X5-exempt-regex", L, "[A-Za-z0-9_.-]+)*$'", "[A-Za-z0-9_.-]+)*,?$'"),
     ("N1-name-re", L, "NAME_RE='^eav139_f0s_(cpu|gpu)$'", "NAME_RE='^eav139_f0'"),
 ]
 
