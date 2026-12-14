@@ -3,11 +3,13 @@ Usage: python3 -I mutants_stage_nullsF.py <repo> <commit-with-staging-20261208> 
 
 TEST-FIX-20261214: a BASELINE runs first, on an unmutated copy prepared exactly as the mutants are. It must pass, AND the
 direct run's "Ran N" must equal the loader's countTestCases() (a class defined after the main block would otherwise go
-unrun; KI 124/125). Either failure is BAD: exit 2 before any mutant. Off macOS the Driver tests skip (an already-run macOS
+unrun; KI 124/125). Either failure is BAD: exit 2 before any mutant. A skip census (DIR-RULING-POWER-SKIP-20261214,
+fs4's slot-gate rule) runs the suite in the copy AND in the live package dir and records each skip as (test id,
+reason): BAD if any skip is the power predicate's, or if the copy's skips differ from the live dir's. Off macOS the Driver tests skip (an already-run macOS
 connect), so the driver mutants are NOT RUN there, with that reason, rather than counted. Exit 0 = baseline good and every
 mutant run was killed; 1 = a mutant survived; 2 = BAD.
 """
-import hashlib, os, re, shutil, subprocess, sys, tempfile
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO, COMMIT, PY = sys.argv[1], sys.argv[2], sys.argv[3]
 S, DR, T = "stage_nullsF_login.py", "fs4_stage_connect.sh", "test_stage_nullsF.py"
@@ -56,12 +58,34 @@ def run(d):
                           env=dict(os.environ), timeout=900)
 
 
-def loader_count(d):
-    code = ("import sys, unittest; d = sys.argv[3]; sys.argv = ['t', sys.argv[1], sys.argv[2]]; sys.path.insert(0, d); "
-            "import test_stage_nullsF as t; print(unittest.defaultTestLoader.loadTestsFromModule(t).countTestCases())")
-    c = subprocess.run([PY, "-I", "-c", code, REPO, COMMIT, d], capture_output=True, text=True, env=dict(os.environ),
-                       cwd=d, timeout=300)
-    return c.returncode, c.stdout.strip(), c.stderr.strip()[-300:]
+POWER_SKIP = "power predicate refuses"
+CENSUS_CODE = """
+import json, os, sys, unittest
+d = sys.argv[3]; sys.argv = ["t", sys.argv[1], sys.argv[2]]; sys.path.insert(0, d)
+import test_stage_nullsF as t
+def flat(x):
+    return [x] if isinstance(x, unittest.TestCase) else [c for y in x for c in flat(y)]
+suite = unittest.defaultTestLoader.loadTestsFromModule(t)
+n = len(flat(suite))
+with open(os.devnull, "w") as dn:
+    sys.stdout = dn
+    r = unittest.TextTestRunner(stream=dn, verbosity=0).run(suite)
+    sys.stdout = sys.__stdout__
+print(json.dumps({"loader": n, "skipped": sorted([c.id(), str(m)] for c, m in r.skipped), "ok": r.wasSuccessful()}))
+"""
+
+
+def census(d):
+    """(loader count, {(test id, skip reason)}) for the suite in dir d, or (None, why) if it failed"""
+    c = subprocess.run([PY, "-I", "-c", CENSUS_CODE, REPO, COMMIT, d], capture_output=True, text=True,
+                       env=dict(os.environ), cwd=d, timeout=900)
+    try:
+        j = json.loads(c.stdout.strip().splitlines()[-1])
+    except (IndexError, ValueError):
+        return None, "rc %d %s" % (c.returncode, c.stderr.strip()[-300:])
+    if c.returncode or not j["ok"]:
+        return None, "rc %d ok %s" % (c.returncode, j["ok"])
+    return j["loader"], {tuple(x) for x in j["skipped"]}
 
 
 base = os.environ["T_BASE"]
@@ -69,17 +93,34 @@ d = prepare(base)
 try:
     r = run(d)
     ran = re.findall(r"(?m)^Ran (\d+) tests? in ", r.stderr)
-    crc, seen, cerr = loader_count(d)
+    seen, copy_skips = census(d)
 finally:
     shutil.rmtree(d)
 if r.returncode != 0:
     tail = [l for l in r.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
     print("BASELINE BAD: the unmutated suite fails (rc %d): %s" % (r.returncode, tail[:3] or r.stderr.strip()[-300:]))
     sys.exit(2)
-if crc != 0 or not seen.isdigit() or len(ran) != 1 or ran[0] != seen:
-    print("BASELINE BAD: the direct run ran %s tests, the loader finds %r (rc %d) %s" % (ran, seen, crc, cerr))
+if seen is None:
+    print("BASELINE BAD: the copy's census failed: %s" % copy_skips)
+    sys.exit(2)
+if len(ran) != 1 or ran[0] != str(seen):
+    print("BASELINE BAD: the direct run ran %s tests, the loader finds %r" % (ran, seen))
+    sys.exit(2)
+live_n, live_skips = census(HERE)
+if live_n is None:
+    print("BASELINE BAD: the live package dir's census failed: %s" % live_skips)
+    sys.exit(2)
+power = sorted(i for i, m in copy_skips | live_skips if POWER_SKIP in m)
+if power:
+    print("BASELINE BAD: %d test(s) skip on the power predicate: %s" % (len(power), power[:3]))
+    sys.exit(2)
+if copy_skips != live_skips:
+    print("BASELINE BAD: the copy's skips differ from the live dir's: extra %s, missing %s"
+          % (sorted(copy_skips - live_skips)[:3], sorted(live_skips - copy_skips)[:3]))
     sys.exit(2)
 print("BASELINE PASS: rc 0, Ran %s = countTestCases %s (%s)" % (ran[0], seen, sys.platform), flush=True)
+print("SKIP CENSUS: copy = live dir, %d skip(s), none the power predicate's: %s"
+      % (len(copy_skips), sorted(i.rsplit(".", 1)[-1] for i, _ in copy_skips)), flush=True)
 res = []
 for name, f, a, b in M:
     if f == DR and not DRIVER_TESTS_RUN:
