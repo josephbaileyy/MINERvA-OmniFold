@@ -90,3 +90,31 @@ added 6 removed 0 repointed 0
 mismatches 0
 $ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
 rc=1 pinned_tracked=6 mismatch_from_package=6 missed=0 extra=0 mismatch_from_elsewhere=0
+
+# seventh section (ens-build, 2026-12-14): the RS5 binding; plan.json's validation_pass names RS5's class verdict
+# (verify_ll5d_class.py PASS) and the verdict names its committed fetch; on the working tree over e0d791d71217abab18b4910d38c0af897f776f62 + #2161 c655379a
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 490 e284abb980f14b7865dfdd4824277436025f8be04d20cfe203a9071beae0681a
+with    497 62c91d56ed29a49e2b18fe5474a6cd46282057d2ab7c1e1ce2066b249435d8a9
+constant 495 74dfe4ac665569131b8a8a3656ee76f2ecd94adb4a374ba124e3ef3a9afe6695
+added 7 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-control-read-1/dispositions.txt  2a4d3683  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-read-2-delta/dispositions.txt  e13b65aa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/class-verdict.json  646450be  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  bf437d79  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=7 mismatch_from_package=7 missed=0 extra=0 mismatch_from_elsewhere=0
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-run-20261213>
+without 496 a488386908a17e997a914defc659189a73d01682864531d6d5d0912f4bfc2d38
+with    497 62c91d56ed29a49e2b18fe5474a6cd46282057d2ab7c1e1ce2066b249435d8a9
+constant 495 74dfe4ac665569131b8a8a3656ee76f2ecd94adb4a374ba124e3ef3a9afe6695
+added 1 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/fetch-20261213T203715Z/s.out  74acedc3  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-run-20261213>
+rc=1 pinned_tracked=1 mismatch_from_package=1 missed=0 extra=0 mismatch_from_elsewhere=0
+The inventory less the 2 ll5d-launch-run-20261213 rows (class-verdict.json 646450be, fetch-20261213T203715Z/s.out 74acedc3) has 495 rows and digest 74dfe4ac665569131b8a8a3656ee76f2ecd94adb4a374ba124e3ef3a9afe6695 = main's constant: 495 + 2 = 497.
