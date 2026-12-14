@@ -803,8 +803,29 @@ docs/orchestration/dashboard_serve.py	tracked	MACHINE	script			generated		exact-
 docs/orchestration/deploy_oi135_watcher_swap.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
 docs/orchestration/findings_row_lint.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/fleet-hosts.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/awake_linux.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
+docs/orchestration/fleet-power/fleet_test_support.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/fleet-power/ledger_linux.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
+docs/orchestration/fleet-power/mutants_portability.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/fleet-power/portable.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
 docs/orchestration/fleet-power/power_linux.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
+docs/orchestration/fleet-power/receipts-20261214/01-copy.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/02-ll5d.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/03-final.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/04-arrays.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/05-refree.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/06-verify.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/07-ms.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/08-tapestage.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/09-stage0fetch.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/10-dc-fetch.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/10-dc-run.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/11-f0stage.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/README.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/mutants-portability.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/render_portable.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/fleet-power/render_power.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/fleet-power/test_portability.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/fleet-power/test_power_predicate.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/followup-agent-A-standard-05.md	tracked	ARCHIVAL	followup-prompt			terminal		exact-path-only	yes
 docs/orchestration/gate2_queue_hedge_controller.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
@@ -10048,6 +10069,13 @@ docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/status-SYNTHETIC-63052658-live.txt	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/run_missproof.sh	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/run_plants_4.sh	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/RECEIPT.txt	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/census.txt	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/cov2d_census.sh	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/mutants-out.txt	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/run_mutants_census.py	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/test-out.txt	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/test_cov2d_census.sh	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/budget.json	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/equivalence.json	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/interim.npz	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
@@ -13543,6 +13571,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants-setnew-vm-20261212.txt	tracked	MACHINE	state-artifact	measurement-paper	20261212	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants-verify-setnew-fec62ebb.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants-verify.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants-wrapper-bound-b3846b2c.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants_debug.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants_scripts.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants_verify.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -13592,6 +13621,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_ll5d_sparse.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_verify_ll5d_class.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/verify_ll5d_class.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/class-verdict.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/debug-20261213T092550Z/check-only-console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/debug-20261213T092550Z/console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/debug-20261213T092550Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -13633,6 +13663,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/submit-20261213T194258Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/submit-20261213T194258Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/submit-20261213T194258Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/table-regen-receipt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/make_ll5d_tables.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/make_new_pins.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -39516,6 +39547,132 @@ docs/orchestration/state/v2-20261130/eavail139/binding-u1/reads/ucfix-r1/codex/r
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/reads/ucfix-r1/codex/utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/reads/ucfix-r1/inputs-provenance.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/reads/ucfix-r1/inputs-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/STOP-LINES.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/awake.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/check-only/console.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/code.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/console.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/end_utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/evidence-lane0.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/evidence-lane1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/evidence-lane2.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/evidence-lane3.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/evidence-lane4.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/evidence-lane5.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/evidence-lane6.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/evidence-lane7.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/extract.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/fetch-launch-end-utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/fetch-launch-start-utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/job-err.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/job-out.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/job.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/job.out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/launch-record.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/npz.manifest.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out.tar.manifest.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/check_ALL/check_ALL.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/check_PA/check_PA.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/check_PB/check_PB.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/check_PC/check_PC.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/preflight.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-bkg_ALL.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-bkg_ALL.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-check_ALL.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-check_ALL.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-check_PA.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-check_PA.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-check_PB.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-check_PB.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-check_PC.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-check_PC.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-unfold_ALL.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/rerun-unfold_ALL.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/preflight.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/rerun-bkg_proton_m1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/rerun-bkg_proton_m1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/rerun-bkg_zero.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/rerun-bkg_zero.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/rerun-mp1s1_proton_m1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/rerun-mp1s1_proton_m1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/rerun-mp1s1_zero.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/rerun-mp1s1_zero.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane1/out/steps.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/preflight.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/rerun-bkg_meson_m1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/rerun-bkg_meson_m1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/rerun-bkg_proton_p1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/rerun-bkg_proton_p1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/rerun-mp1s1_meson_m1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/rerun-mp1s1_meson_m1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/rerun-mp1s1_proton_p1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/rerun-mp1s1_proton_p1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane2/out/steps.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/preflight.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/rerun-bkg_em_m1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/rerun-bkg_em_m1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/rerun-bkg_meson_p1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/rerun-bkg_meson_p1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/rerun-mp1s1_em_m1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/rerun-mp1s1_em_m1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/rerun-mp1s1_meson_p1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/rerun-mp1s1_meson_p1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane3/out/steps.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/preflight.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/rerun-bkg_em_p1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/rerun-bkg_em_p1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/rerun-bkg_other_m1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/rerun-bkg_other_m1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/rerun-mp1s1_em_p1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/rerun-mp1s1_em_p1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/rerun-mp1s1_other_m1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/rerun-mp1s1_other_m1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane4/out/steps.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane5/out/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane5/out/preflight.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane5/out/rerun-bkg_other_p1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane5/out/rerun-bkg_other_p1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane5/out/rerun-mp1s1_other_p1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane5/out/rerun-mp1s1_other_p1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane5/out/steps.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane6/out/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane6/out/preflight.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane6/out/rerun-bkg_xtalk_m1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane6/out/rerun-bkg_xtalk_m1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane6/out/rerun-mp1s1_xtalk_m1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane6/out/rerun-mp1s1_xtalk_m1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane6/out/steps.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane7/out/SHA256SUMS	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane7/out/preflight.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane7/out/rerun-bkg_xtalk_p1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane7/out/rerun-bkg_xtalk_p1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane7/out/rerun-mp1s1_xtalk_p1.stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane7/out/rerun-mp1s1_xtalk_p1.stdout.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane7/out/steps.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sacct-job.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sacct-job.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sacct-steps.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sacct-steps.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/start_utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sums-check-lane0.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sums-check-lane1.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sums-check-lane2.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sums-check-lane3.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sums-check-lane4.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sums-check-lane5.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sums-check-lane6.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/sums-check-lane7.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/tar.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/verdict/PLANTS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/verdict/VERDICT.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/verdict/check_steps.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/STOP-LINES.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/awake.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/cert-fetch.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -40033,6 +40190,47 @@ docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/read-uctoken-
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/read-uctoken-20261208/r2/prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/read-uctoken-20261208/r2/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/read-uctoken-20261208/r2/report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/awake.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/binding-files.sha256	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/canonical-list.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/canonical.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/canonical.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/check-only/console.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/code.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/console.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/cpu-balance.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/deploy.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/eav139_u1b.sbatch	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/end_utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/fence.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/iris.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/iris.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/jobid.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/launch-record.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/purge-age.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/put-files.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/put-sbatch.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/quota.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/remote-sha-check.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/remote-sha.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/remote-sha.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/sacct.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/sacct.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/sha-list.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/sha-list.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/showquota.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/squeue-2.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/squeue-2.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/squeue-fence-2.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/squeue-fence.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/squeue.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/squeue.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/start_utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/submit.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/submitted.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/submitted.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-20261212-ub/test-only.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-ua-20261206/atime.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-ua-20261206/atime.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-ua-20261206/awake.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -42383,6 +42581,7 @@ docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/grok/repo
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/grok/stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/grok/version.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/v1-declaration/reads-r4/inputs-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/vz139-pricing-20261213/VZ139-PRICING.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/fig8-band-20261211/FIG8-BAND-SCOPING.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/ki105-setup-trees-20261212/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/w-redundancy-20261203/README.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

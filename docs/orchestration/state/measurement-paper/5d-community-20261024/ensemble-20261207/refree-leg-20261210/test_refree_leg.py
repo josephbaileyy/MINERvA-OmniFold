@@ -33,6 +33,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PC = HERE.parent / "pilot-c-20261209"
 REPO = HERE.parents[6]
+import importlib.util as _fts_ilu  # noqa: E402  the fleet VM's launcher-test support (docs/orchestration/fleet-power)
+_fts_path = next(str(p / "docs/orchestration/fleet-power/fleet_test_support.py") for p in Path(os.path.abspath(__file__)).parents
+                 if (p / "docs/orchestration/fleet-power/fleet_test_support.py").is_file())
+_fts_spec = _fts_ilu.spec_from_file_location("fleet_test_support", _fts_path)
+fts = _fts_ilu.module_from_spec(_fts_spec)
+_fts_spec.loader.exec_module(fts)
 REL = HERE.relative_to(REPO).as_posix()
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
@@ -1587,7 +1593,8 @@ class Launcher(unittest.TestCase):
     M = "d" * 40
 
     def setUp(self):
-        self.d = Path(tempfile.mkdtemp(prefix="refree-conn-")).resolve()
+        self.d = Path(fts.mkdtemp("refree-conn-")).resolve()
+        fts.fleet_checkout(self.d)
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         for f in ("login_refree.sh", "fetch_refree.sh"):
@@ -1608,7 +1615,7 @@ class Launcher(unittest.TestCase):
             shutil.copytree(HERE / sub_, self.d / "repo" / REL / sub_)
         (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from 'AC Power'\"")
-        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+20000S +%Y-%m-%dT%H:%M:%S)"')
+        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+20000S +%Y-%m-%dT%H:%M:%S 2>/dev/null || TZ=UTC /bin/date -u -d @$(( $(/bin/date +%s) + 20000 )) +%Y-%m-%dT%H:%M:%S)"')
         fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin; exit 0')
         fake_bin(self.d, "git", f'''[ "$1" = -C ] && shift 2
 case "$1 $2" in
