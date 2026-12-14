@@ -25,6 +25,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+import importlib.util as _fts_ilu  # noqa: E402  the fleet VM's launcher-test support (docs/orchestration/fleet-power)
+_fts_path = next(str(p / "docs/orchestration/fleet-power/fleet_test_support.py") for p in Path(os.path.abspath(__file__)).parents
+                 if (p / "docs/orchestration/fleet-power/fleet_test_support.py").is_file())
+_fts_spec = _fts_ilu.spec_from_file_location("fleet_test_support", _fts_path)
+fts = _fts_ilu.module_from_spec(_fts_spec)
+_fts_spec.loader.exec_module(fts)
 REL = HERE.relative_to(REPO).as_posix()
 sys.path.insert(0, str(HERE))
 import make_tapestage as mk  # noqa: E402
@@ -1478,7 +1484,8 @@ class Launcher(unittest.TestCase):
     M = "d" * 40
 
     def setUp(self):
-        self.d = Path(tempfile.mkdtemp(prefix="tapestage-conn-")).resolve()
+        self.d = Path(fts.mkdtemp("tapestage-conn-")).resolve()
+        fts.fleet_checkout(self.d)
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         for f in ("login_tapestage.sh", "fetch_tapestage.sh", "send_stage0.sh", "recv_stage0.py"):
@@ -1515,7 +1522,10 @@ echo "        Valid: from 2026-01-01T00:00:00 to $end"''')
   exec {sys.executable} -c "import calendar,sys,time; print(calendar.timegm(time.strptime(sys.argv[1], '%Y-%m-%dT%H:%M:%S')))" "$4"
 fi
 exec {real_date} "$@"''')
-        fake_bin(self.d, "stat", f'''[ "$1" = -f ] || exit 9
+        fake_bin(self.d, "stat", f'''if [ "$1 $2 $3" = "-c %u %a --" ]; then   # GNU, as pf_stat_* call it on Linux
+  exec {sys.executable} -c "import os, sys; st = os.stat(sys.argv[1]); print(st.st_uid, format(st.st_mode & 0o7777, 'o'))" "$4"
+fi
+[ "$1" = -f ] || exit 9
 exec {sys.executable} -c "
 import os, sys
 st = os.stat(sys.argv[2])
@@ -1776,6 +1786,7 @@ for root, ds, fs in os.walk(top):
 class Fetch(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="tapestage-fetch-")).resolve()
+        self.addCleanup(os.umask, os.umask(0o022))     # the laptop's umask: the listing pins -rw-r--r-- (the fleet's is 0002)
         self.top = self.d / "top"
         (self.top / "work/logs").mkdir(parents=True)
         (self.top / "work/deploy/wrapper").mkdir(parents=True)

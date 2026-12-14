@@ -21,6 +21,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+import importlib.util as _fts_ilu  # noqa: E402  the fleet VM's launcher-test support (docs/orchestration/fleet-power)
+_fts_path = next(str(p / "docs/orchestration/fleet-power/fleet_test_support.py") for p in Path(os.path.abspath(__file__)).parents
+                 if (p / "docs/orchestration/fleet-power/fleet_test_support.py").is_file())
+_fts_spec = _fts_ilu.spec_from_file_location("fleet_test_support", _fts_path)
+fts = _fts_ilu.module_from_spec(_fts_spec)
+_fts_spec.loader.exec_module(fts)
 REL = HERE.relative_to(REPO).as_posix()
 sys.path.insert(0, str(HERE))
 import make_tapestage as mk  # noqa: E402
@@ -285,6 +291,7 @@ exit ${{T_HSI_RC:-0}}''')
         def swapped(path):
             if str(path).endswith("lat_em_m1.npz.partial"):
                 data = Path(path).read_bytes()
+                os.link(path, str(path) + ".keep")            # the old inode stays alive, so the new one differs (ext4 reuses)
                 os.unlink(path)
                 Path(path).write_bytes(data)                  # the same bytes, a new inode
             return real(path)
@@ -302,6 +309,7 @@ exit ${{T_HSI_RC:-0}}''')
             if group == "cresp":
                 p = self.top / "cresp/lateral/lat_em_m1.npz.partial"
                 data = p.read_bytes()
+                os.link(p, str(p) + ".keep")                  # the old inode stays alive, so the new one differs (ext4 reuses)
                 p.unlink()
                 p.write_bytes(data)                           # the verified bytes, a new inode
             return out
@@ -1208,7 +1216,8 @@ class Launcher(unittest.TestCase):
     M = "d" * 40
 
     def setUp(self):
-        self.d = Path(tempfile.mkdtemp(prefix="tapestage-conn-")).resolve()
+        self.d = Path(fts.mkdtemp("tapestage-conn-")).resolve()
+        fts.fleet_checkout(self.d)
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         for f in ("login_tapestage.sh", "fetch_tapestage.sh"):
@@ -1338,6 +1347,7 @@ for root, ds, fs in os.walk(top):
 class Fetch(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="tapestage-fetch-")).resolve()
+        self.addCleanup(os.umask, os.umask(0o022))     # the laptop's umask: the listing pins -rw-r--r-- (the fleet's is 0002)
         self.top = self.d / "top"
         (self.top / "work/logs").mkdir(parents=True)
         (self.top / "work/deploy/wrapper").mkdir(parents=True)
