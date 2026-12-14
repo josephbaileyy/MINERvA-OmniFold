@@ -2,6 +2,8 @@
 
 Each ACTIVE package's pin generator calls ``apply(text)`` on its connect script's text before it pins or checks it,
 so every launcher diff is mechanical and the generator's ``--check`` (hub/gen_check.sh) catches drift from the helper.
+Since the fleet portability ruling (the director, 2026-12-14), ``apply`` also renders render_portable.py's blocks
+after the predicate, and ``unrender`` undoes both. ``apply_power`` and ``unrender_power`` are the predicate alone.
 
 ``apply`` finds the launcher's power gate, which is either
 * the eavail139 form: ``PM=$(pmset -g batt) || refuse 3 ...`` and its parse (see E_FIRST), or
@@ -30,6 +32,7 @@ generator: one PR, director-approved, like any pin.
 """
 import functools
 import hashlib
+import importlib.util
 from pathlib import Path
 
 
@@ -131,7 +134,7 @@ def _block(text):
 
 
 @_diagnosed
-def unrender(text):
+def unrender_power(text):
     """The launcher with its rendered block put back to the Darwin lines it wraps, for tests that diff a launcher
     against its pre-predicate parent. SystemExit unless the block is exactly render() of those lines."""
     b = _block(text)
@@ -144,7 +147,7 @@ def unrender(text):
 
 
 @_diagnosed
-def apply(text):
+def apply_power(text):
     b = _block(text)
     if b is not None:
         b0, b1, darwin = b
@@ -157,6 +160,23 @@ def apply(text):
     if darwin.startswith(DARWIN_FIRST) and "\nHERE=" not in text[:b0]:
         raise SystemExit("render_power: the launcher sets no HERE before its power gate")
     return text[:b0] + render(darwin) + text[b1:]
+
+
+# The fleet portability family (the director's ruling, 2026-12-14) rides on the same generators: apply() renders the
+# power predicate, then render_portable's blocks; unrender() undoes both, portability first.
+_rq_spec = importlib.util.spec_from_file_location("render_portable", Path(__file__).resolve().parent / "render_portable.py")
+render_portable = importlib.util.module_from_spec(_rq_spec)
+_rq_spec.loader.exec_module(render_portable)
+
+
+def apply(text):
+    """the power predicate (apply_power), then the fleet portability blocks (render_portable.apply)"""
+    return render_portable.apply(apply_power(text))
+
+
+def unrender(text):
+    """the exact inverse of apply(): render_portable.unrender, then unrender_power"""
+    return unrender_power(render_portable.unrender(text))
 
 
 if __name__ == "__main__":
