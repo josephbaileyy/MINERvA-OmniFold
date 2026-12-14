@@ -203,14 +203,32 @@ PSTUB = '#!/bin/bash\n[ "$*" = "-g batt" ] || { echo "PSTUB: $*" >&2; exit 97; }
 ISTUB = '#!/bin/bash\n[ "$*" = "-r -k AppleClamshellState -d 1" ] || { echo "ISTUB: $*" >&2; exit 97; }\ncat "$STUB_IOREG"\n'
 
 STRACE = shutil.which("strace", path="/usr/bin:/bin")
-PREDICATE = WT / "docs/orchestration/fleet-power/power_linux.sh"
+PREDICATE = "docs/orchestration/fleet-power/power_linux.sh"
 
 
 def predicate(repo_dir):
-    """Source the committed fleet power predicate helper (the bytes render_power pins) with PP_REPO=repo_dir."""
-    return subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c", 'set -u; PP_REPO=$1; . "$2"; echo "PP-POWER $power"',
-                           "x", str(repo_dir), str(PREDICATE)], capture_output=True, text=True,
-                          env={"PATH": "/usr/bin:/bin"}, stdin=subprocess.DEVNULL)
+    """Source the fleet power predicate helper AS COMMITTED at repo_dir's HEAD (read 8 #6: never the working file), with
+    PP_REPO=repo_dir; its status propagates. Returns (rc, the one 'PP-POWER <power>' value or None, all output)."""
+    blob = subprocess.run(["/usr/bin/env", "-i", "PATH=/usr/bin:/bin", "git", "--no-replace-objects", "-C", str(repo_dir),
+                           "show", "HEAD:" + PREDICATE], capture_output=True, text=True)
+    if blob.returncode != 0 or not blob.stdout:
+        return blob.returncode or 1, None, blob.stderr
+    with tempfile.TemporaryDirectory(prefix="o3-pred-") as td:
+        h = Path(td) / "power_linux.sh"
+        h.write_text(blob.stdout)
+        p = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c",
+                            'set -u; PP_REPO=$1; . "$2" || exit $?; echo "PP-POWER $power"', "x", str(repo_dir), str(h)],
+                           capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"}, stdin=subprocess.DEVNULL)
+    vals = re.findall(r"^PP-POWER (fleet \S+)$", p.stdout, re.M)
+    return p.returncode, (vals[0] if p.returncode == 0 and len(vals) == 1 else None), p.stdout + p.stderr
+
+
+def strace_argv(trace):
+    """strace for a traced run: one file per process (no split records), strings hex-escaped (exact paths), execve
+    AND execveat, and egress denied for the whole tree: connect/sendto/sendmsg fail ENETUNREACH (the director accepted
+    this as the stand-in for a network namespace, which this host cannot create: unshare -rn is not permitted)."""
+    return [STRACE, "-f", "-ff", "-qq", "-xx", "-e", "trace=execve,execveat,connect,sendto,sendmsg",
+            "-e", "inject=connect,sendto,sendmsg:error=ENETUNREACH", "-o", str(trace)]
 
 
 MIN_FREE = 10 * 10**9
@@ -228,9 +246,9 @@ def setUpModule():
         if not os.access("/usr/bin/caffeinate", os.X_OK):
             raise SystemExit("REFUSED: macOS without /usr/bin/caffeinate")
     elif LINUX:                 # read 7 (#6): the committed predicate helper itself decides, on this checkout's HEAD
-        pf = predicate(HERE)
-        if pf.returncode != 0 or not re.fullmatch(r"fleet \S+\n", pf.stdout.split("PP-POWER ", 1)[-1]):
-            raise SystemExit("REFUSED: not a fleet host by the committed predicate: " + (pf.stdout + pf.stderr)[-300:])
+        rc, power, text = predicate(HERE)
+        if power is None:
+            raise SystemExit(f"REFUSED: not a fleet host by the committed predicate (rc {rc}): " + text[-300:])
         if STRACE is None:
             raise SystemExit("REFUSED: Linux runs need strace (TestPortability's exec trace)")
     else:
@@ -302,6 +320,8 @@ class Rig:
                     "STUB_PMSET": str(self.t / "pmset.txt"), "STUB_IOREG": str(self.t / "ioreg.txt"),
                     "STUB_MARK": str(self.mark)})
         env.pop("EAV139_EXEMPT_JOBS", None)
+        env.pop("POWER", None)
+        env.update(getattr(self, "extra_env", {}))         # read 8 #8: a case may plant an inherited POWER
         if getattr(self, "exempt", None) is not None:     # KI 120 cases set the cov2d ack's exemption list
             env["EAV139_EXEMPT_JOBS"] = self.exempt
         return env
@@ -315,10 +335,9 @@ class Rig:
             got = subprocess.run(["bash", "-c", f"command -v {tool}"], capture_output=True, text=True,
                                  env=env).stdout.strip()
             assert got == str(self.t / "bin" / tool), f"{tool} resolves to {got}, not the stub"
-        if trace is not None:   # read 7 (#1): every execve of the run and its descendants, failed attempts included
-            p = subprocess.run([STRACE, "-f", "-qq", "-e", "trace=execve", "-o", str(trace), "bash",
-                                str(self.clone / B / connect), *args], capture_output=True, text=True, env=env,
-                               stdin=subprocess.DEVNULL)
+        if trace is not None:   # reads 7/8 (#1, #2): every exec of the run and its descendants, egress denied
+            p = subprocess.run(strace_argv(trace) + ["bash", str(self.clone / B / connect), *args], capture_output=True,
+                               text=True, env=env, stdin=subprocess.DEVNULL)
         else:
             p = subprocess.run(["bash", str(self.clone / B / connect), *args], capture_output=True, text=True, env=env,
                                stdin=subprocess.DEVNULL)
@@ -1176,10 +1195,19 @@ PINNED_SPANS = {
 # ------------------------------------------------------------------------------------------------- order3 portability
 CLEANUP = "cleanup-r7/o3r7-cleanup.sh"
 MAC_TOOL = re.compile(r"\b(pmset|ioreg|caffeinate)\b")
-# lines that NAME caffeinate without running it (messages and the awake record); everything else must sit in a Darwin arm
-MAC_TOOL_TEXT = ('REFUSED: caffeinate (pid $CAF) is no longer running', 'refuse 3 "caffeinate (pid $CAF) is no longer running"',
-                 'echo "caffeinate pid $CAF: $c"')
+# the COMPLETE lines that name caffeinate without running it (messages, the awake record); read 8 #9: exact lines only.
+# Every other line naming pmset/ioreg/caffeinate must sit in a Darwin arm.
+MAC_TOOL_TEXT = {
+    'ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }',
+    'kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"',
+    '{ echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"'}
+CASE_LABEL = re.compile(r"^\s*[^\s#()]+\)\s*$|^\s*\*\)")
 FORBIDDEN = {"pmset", "ioreg", "caffeinate"}
+# read 8 #2: each mode's own ssh steps, in order (a preflight alone cannot stand in for them)
+MODE_CALLS = {"stage": ["bash -s -- preflight ", "showquota", "mkdir -m 700", "bash -s -- " + ROOT, "refs.json"],
+              "submit": ["squeue --all -h -u josephrb", "sacct -X -n -P -u josephrb -S now-14days", "showquota",
+                         "sbatch --parsable " + ROOT + "/" + NAME + ".sbatch", "sacct -X -n -P -j "],
+              "fetch": ["sacct -X -n -P -j 12345", "cd " + ROOT + " && sha256sum -- "]}
 
 
 def arm_ranges(lines, os_name):
@@ -1187,8 +1215,10 @@ def arm_ranges(lines, os_name):
     out = []
     for i, l in enumerate(lines):
         if l == os_name + ")":
-            j = next((k for k in range(i + 1, len(lines)) if lines[k] == ";;"), None)
-            assert j is not None, f"the {os_name}) arm at line {i + 1} has no ';;' line"
+            j = next((k for k in range(i + 1, len(lines)) if lines[k].strip().startswith(";;") or ";&" in lines[k]
+                      or CASE_LABEL.match(lines[k])), None)
+            # read 8 #9: the arm must end at its OWN plain ';;' line (no fallthrough, no next label first)
+            assert j is not None and lines[j] == ";;", f"the {os_name}) arm at line {i + 1} does not end in its own ';;'"
             out.append((i + 1, j - 1))
     return out
 
@@ -1204,13 +1234,23 @@ def awake_block(text):
     return "\n".join(lines[i[0]:j + 1])
 
 
+EXEC_LINE = re.compile(r'^(execve|execveat)\((?:-?\d+|AT_FDCWD), |^(execve)\(')
+EXEC_REC = re.compile(r'^execve(?:at\((?:-?\d+|AT_FDCWD), |\()"((?:\\x[0-9a-f]{2})*)", .*\) = (-?\d+)')
+
+
 def execs(trace):
-    """Every execve in an `strace -f -e trace=execve` file, failed attempts included: (path, ok)."""
+    """Every execve/execveat of a strace_argv() run (one file per process, hex strings), failed attempts included, as
+    (path, ok). Read 8 #1: any exec line this cannot parse is an assertion failure, never skipped."""
+    files = sorted(Path(trace).parent.glob(Path(trace).name + ".*"))
+    assert files, f"no strace output beside {trace}"
     out = []
-    for l in Path(trace).read_text().splitlines():
-        m = re.match(r'^\d+ +execve\("([^"]*)", .*\) = (-?\d+)', l)
-        if m:
-            out.append((m.group(1), m.group(2) == "0"))
+    for f in files:
+        for l in f.read_text().splitlines():
+            if not l.startswith("execve"):
+                continue
+            m = EXEC_REC.match(l)
+            assert m, f"an exec record this parser cannot read ({f.name}): {l[:160]}"
+            out.append((bytes.fromhex(m.group(1).replace("\\x", "")).decode("utf-8", "replace"), m.group(2) == "0"))
     return out
 
 
@@ -1229,14 +1269,16 @@ class TestPortability(RigCase):
             # every line that runs pmset/ioreg/caffeinate sits, BY POSITION, inside a Darwin arm (read 7 #9)
             darwin = arm_ranges(lines, "Darwin")
             for k, l in enumerate(lines):
-                if MAC_TOOL.search(l) and not l.lstrip().startswith("#") and not any(t in l for t in MAC_TOOL_TEXT):
+                if MAC_TOOL.search(l) and not l.lstrip().startswith("#") and l.strip() not in MAC_TOOL_TEXT:
                     self.assertTrue(any(a <= k <= b for a, b in darwin), (name, k + 1, l))
 
     def test_awake_darwin_arm_is_the_template_lines(self):
         tmpl = (B3 / "eavail139_b3p_connect.template.sh").read_text().split("\n")
         for name in (JOB, STAGE):
             blk = awake_block((HERE / name).read_text()).split("\n")
-            (a, b), = arm_ranges(blk, "Darwin")
+            arms = arm_ranges(blk, "Darwin")
+            self.assertEqual(len(arms), 1, name)
+            a, b = arms[0]
             self.assertEqual(blk[a:b + 1], tmpl[129:136], name)      # template lines 130-136, byte for byte
 
     def test_awake_span_is_one_and_the_same_in_both_connects(self):
@@ -1287,6 +1329,7 @@ class TestPortability(RigCase):
             cf = Path(td) / "caffeinate-standin"
             cf.write_text('#!/bin/bash\necho "$0 $*" >> "$CAF_MARK"\nexit 0\n')
             cf.chmod(0o755)
+            self.assertIsNone(re.search(r"\s", str(cf)), "the stand-in path replaces an unquoted literal")
             b = blk.replace("/usr/bin/uname -s", '"$FAKE_UNAME"').replace("/usr/bin/caffeinate", str(cf))
             pre = 'refuse() { echo "REFUSED: $2"; exit "$1"; }\nOUT=$1\nPOWER="power: fleet omni-fleet"\n'
             for os_name, msg, standin_ran in (("FreeBSD", "REFUSED: awake: unsupported OS 'FreeBSD'", False),
@@ -1336,6 +1379,9 @@ class TestPortability(RigCase):
 
     def assert_no_forbidden_exec(self, r, trace):
         ex = execs(trace)
+        self.assertEqual([l for f in Path(trace).parent.glob(Path(trace).name + ".*") for l in f.read_text().splitlines()
+                          if l.startswith(("connect(", "sendto(", "sendmsg(")) and "(INJECTED)" not in l
+                          and "AF_UNIX" not in l], [], "a network call was not denied")
         self.assertGreater(len(ex), 10, "the trace is empty")                      # not vacuous
         bad = [e for e in ex if Path(e[0]).name in FORBIDDEN]
         self.assertEqual(bad, [], "a macOS tool was executed (or attempted)")
@@ -1344,25 +1390,45 @@ class TestPortability(RigCase):
         self.assertEqual({e[0] for e in ssh}, {str(r.t / "bin" / "ssh")}, "an ssh outside the stub was executed")
         return ex
 
+    def assert_calls_in_order(self, r, markers):
+        c, pos = r.calls(), 0
+        for mk in markers:
+            k = next((i for i in range(pos, len(c)) if mk in c[i]), None)
+            self.assertIsNotNone(k, f"no ssh call with {mk!r} after call {pos}: {c}")
+            pos = k + 1
+
     @unittest.skipUnless(LINUX, "the exec-trace control (strace, Linux)")
     def test_exec_trace_control_detects_forbidden_tools(self):
         # the detector itself: a run that does call each forbidden tool (PATH stub, absolute missing path, `command`)
         r = self.make()
         trace = r.t / "control-trace.txt"
         script = r.t / "control.sh"
-        script.write_text('pmset -g batt; command ioreg -r; /usr/bin/caffeinate -dims -w $$; ssh x true; exit 0\n')
-        env = r.env()
-        p = subprocess.run([STRACE, "-f", "-qq", "-e", "trace=execve", "-o", str(trace), "bash", str(script)],
-                           capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
+        absent = r.t / "absent dir" / "caffeinate"                                  # never exists; a space in it
+        nonstub = r.t / "other" / "ssh"
+        nonstub.parent.mkdir()
+        nonstub.write_text("#!/bin/bash\nexit 0\n")
+        nonstub.chmod(0o755)
+        script.write_text(f'pmset -g batt; command ioreg -r; "{absent}" -dims -w $$; ssh x true; "{nonstub}" x; '
+                          'python3 -c "import socket; socket.create_connection((\'192.0.2.1\', 22), timeout=2)"; exit 0\n')
+        p = subprocess.run(strace_argv(trace) + ["bash", str(script)], capture_output=True, text=True, env=r.env(),
+                           stdin=subprocess.DEVNULL)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-        names = {Path(e[0]).name for e in execs(trace)}
-        self.assertTrue(FORBIDDEN <= names, names)
-        self.assertIn(("/usr/bin/caffeinate", False), execs(trace))                 # a failed attempt is still seen
-        self.assertTrue(r.mark.exists())                                            # and the marker stubs fire
+        ex = execs(trace)
+        self.assertTrue({"pmset", "ioreg"} <= {Path(e[0]).name for e in ex}, ex)
+        self.assertIn((str(absent), False), ex)                                      # a failed attempt is still seen
+        self.assertIn("Network is unreachable", p.stdout + p.stderr)                 # egress denied
+        self.assertTrue(r.mark.exists())                                             # and the marker stubs fire
+        with self.assertRaises(AssertionError):                                      # the SAME rejection check fires
+            self.assert_no_forbidden_exec(r, trace)
+        bad = r.t / "bad-trace"                                                      # an unparseable exec record fails
+        Path(str(bad) + ".1").write_text('execve(/usr/bin/x, ["x"], 0x0) = 0\n')
+        with self.assertRaises(AssertionError):
+            execs(bad)
 
     @unittest.skipUnless(LINUX, "a Linux fleet run")
     def test_linux_runs_exec_no_macos_tool(self):
-        fleet = predicate(HERE).stdout.split("PP-POWER ", 1)[1].strip()          # "fleet <host>"
+        _, fleet, _ = predicate(HERE)                                              # "fleet <host>", validated
+        self.assertIsNotNone(fleet)
         for mode in ("stage", "submit", "fetch"):
             with self.subTest(mode=mode):
                 r = self.make()
@@ -1376,38 +1442,51 @@ class TestPortability(RigCase):
                 self.assertEqual(rc, 0, out)
                 self.assertFalse(r.mark.exists())
                 self.assert_no_forbidden_exec(r, trace)
-                self.assertGreaterEqual(len(r.calls()), 3, r.calls())               # the run reached its NERSC steps
+                self.assert_calls_in_order(r, MODE_CALLS[mode])                     # read 8 #2: this mode's own steps
+                self.assertTrue((r.out / "awake.txt").is_file())
                 aw = (r.out / "awake.txt").read_text().splitlines()
+                self.assertEqual(len(aw), 2, aw)
                 self.assertEqual(aw[0], f"power: {fleet}")
                 self.assertRegex(aw[1], r"^caffeinate pid \d+: none: Linux fleet host, no sleep assertion "
                                         r"\(fleet power predicate PASS\)$")
 
+    def disposable_checkout(self, td, edit):
+        """A bare + sparse clone of the harness's origin with ONE extra commit on main that rewrites this host's
+        fleet-hosts.txt row by edit(row) (None drops it). Returns (clone, M)."""
+        mid = Path("/etc/machine-id").read_text().strip()
+        t = Path(td)
+        bare, clone = t / "origin.git", t / "clone"
+        g = ["git", "-c", "user.name=t", "-c", "user.email=t@invalid", "-c", "core.hooksPath=/dev/null"]
+        subprocess.run(["git", "clone", "-q", "--bare", "--shared", str(SHARED["bare"]), str(bare)], check=True)
+        subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", "-b", "main", str(bare), str(clone)], check=True)
+        sparse = sorted({B + "/", "docs/orchestration/fleet-hosts.txt", *pinned_paths(JOB), *pinned_paths(STAGE)})
+        subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *sparse], check=True)
+        subprocess.run(["git", "-C", str(clone), "checkout", "-q", "main"], check=True)
+        hosts = clone / "docs/orchestration/fleet-hosts.txt"
+        rows = hosts.read_text().split("\n")
+        mine = [i for i, l in enumerate(rows) if l.split("\t", 1)[0] == mid]
+        self.assertEqual(len(mine), 1, "this host is not listed once in the allowlist")
+        new = edit(rows[mine[0]])
+        rows = rows[:mine[0]] + ([] if new is None else [new]) + rows[mine[0] + 1:]
+        hosts.write_text("\n".join(rows))
+        subprocess.run(g + ["-C", str(clone), "commit", "-q", "-am", "edit this host's row"], check=True)
+        subprocess.run(["git", "-C", str(clone), "push", "-q", "origin", "main"], check=True)
+        m = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True, text=True,
+                           check=True).stdout.strip()
+        return clone, m
+
     @unittest.skipUnless(LINUX, "a Linux host that the committed allowlist excludes")
     def test_linux_host_not_in_the_allowlist_makes_no_call(self):
         # read 7 (#2): the FULL launchers against a disposable checkout whose committed fleet-hosts.txt drops this host:
-        # every mode refuses with exit 3 at the predicate, before any ssh, and no macOS tool runs
+        # every mode refuses with exit 3 at the predicate, before any ssh, and no macOS tool runs; egress is denied
         mid = Path("/etc/machine-id").read_text().strip()
         with tempfile.TemporaryDirectory(prefix="o3-noallow-") as td:
-            t = Path(td)
-            bare, clone = t / "origin.git", t / "clone"
-            g = ["git", "-c", "user.name=t", "-c", "user.email=t@invalid", "-c", "core.hooksPath=/dev/null"]
-            subprocess.run(["git", "clone", "-q", "--bare", "--shared", str(SHARED["bare"]), str(bare)], check=True)
-            subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", "-b", "main", str(bare), str(clone)], check=True)
-            sparse = sorted({B + "/", "docs/orchestration/fleet-hosts.txt", *pinned_paths(JOB), *pinned_paths(STAGE)})
-            subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *sparse], check=True)
-            subprocess.run(["git", "-C", str(clone), "checkout", "-q", "main"], check=True)
-            hosts = clone / "docs/orchestration/fleet-hosts.txt"
-            kept = [l for l in hosts.read_text().split("\n") if l.split("\t", 1)[0] != mid]
-            self.assertNotEqual(len(kept), len(hosts.read_text().split("\n")), "this host was not in the allowlist")
-            hosts.write_text("\n".join(kept))
-            subprocess.run(g + ["-C", str(clone), "commit", "-q", "-am", "drop this host"], check=True)
-            subprocess.run(["git", "-C", str(clone), "push", "-q", "origin", "main"], check=True)
-            m = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True, text=True,
-                               check=True).stdout.strip()
+            clone, m = self.disposable_checkout(td, lambda row: None)
             for connect, args in ((STAGE, ("stage",)), (JOB, ("submit",)), (JOB, ("fetch", "12345"))):
                 with self.subTest(connect=connect, mode=args[0]):
                     r = self.make()
                     r.clone, r.m = clone, m
+                    r.extra_env = {"POWER": "power: fleet omni-fleet"}           # an inherited label changes nothing
                     if args[0] == "fetch":
                         sc, _ = fetch_scenario(r)
                         r.set(**sc)
@@ -1420,6 +1499,28 @@ class TestPortability(RigCase):
                     self.assertGreater(len(ex), 3)
                     self.assertEqual([e for e in ex if Path(e[0]).name in FORBIDDEN | {"ssh"}], [])
                     self.assertFalse(r.out.exists())
+
+    @unittest.skipUnless(LINUX, "the awake record's POWER comes from THIS run's predicate")
+    def test_linux_awake_records_this_runs_predicate(self):
+        # read 8 (#8): this host's committed label is changed and a conflicting POWER is inherited: the run must record
+        # the NEW committed label (the predicate's own result), and only then reach its ssh steps
+        with tempfile.TemporaryDirectory(prefix="o3-label-") as td:
+            clone, m = self.disposable_checkout(td, lambda row: "\t".join([row.split("\t")[0], "o3-label-test",
+                                                                           *row.split("\t")[2:]]))
+            for connect, mode in ((STAGE, "stage"), (JOB, "submit")):
+                with self.subTest(mode=mode):
+                    r = self.make()
+                    r.clone, r.m = clone, m
+                    r.extra_env = {"POWER": "power: fleet omni-fleet"}
+                    trace = r.t / "strace.txt"
+                    rc, out = r.run(connect, mode, str(r.out), m, trace=trace)
+                    self.assertEqual(rc, 0, out)
+                    self.assertTrue((r.out / "awake.txt").is_file())
+                    aw = (r.out / "awake.txt").read_text().splitlines()
+                    self.assertEqual(len(aw), 2, aw)
+                    self.assertEqual(aw[0], "power: fleet o3-label-test")
+                    self.assert_no_forbidden_exec(r, trace)
+                    self.assert_calls_in_order(r, MODE_CALLS[mode])
 
     @unittest.skipUnless(DARWIN, "the Darwin keep-awake (macOS only)")
     def test_darwin_run_holds_caffeinate(self):
