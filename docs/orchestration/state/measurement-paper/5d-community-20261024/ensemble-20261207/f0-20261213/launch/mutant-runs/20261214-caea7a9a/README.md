@@ -3,8 +3,8 @@
 - Head: caea7a9a46d7ab2dfe5b4cbb4c2cb9ec1afe04ad, tree clean. The read-2 fixes (33c377db) merged with main (f8e357d2), plus receipts.
 - Run: `chain.sh.txt` (verbatim copy of the detached chain), which ran both runners back to back.
   - nice 19; OMP/OPENBLAS/MKL threads 1; TMPDIR=/home/agent/.t-eav139; /usr/bin/python3 3.12.3.
-  - 1 worker: the PGREP lines in `slot.log` show one runner and one unittest subprocess.
-- `slot.log` is verbatim:
+  - 1 worker: the PGREP lines in `slot-log.txt` show one runner and one unittest subprocess.
+- `slot-log.txt` is verbatim:
   - launch START 15:47:07Z, END 16:09:07Z, stop 1800 s;
   - connect START 16:09:07Z, END 16:21:11Z, stop 960 s.
 - Outputs `launch-full-run.txt` and `connect-full-run.txt` are verbatim.
