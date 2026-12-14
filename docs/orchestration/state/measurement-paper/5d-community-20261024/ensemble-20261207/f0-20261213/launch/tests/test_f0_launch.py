@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""Tests of the F0 launch driver's login step (local; no NERSC). Run: python3 -B tests/test_f0_launch.py [-v]
+
+login_f0.sh runs under bash with fake git, Slurm, iris and lfs. f0_gates.py runs for real for `smoke`, `sbatch` and
+`scan` (they read only the committed table and the job script); `postfetch` and `preflight` are canned (they read the
+staged root). The clone at M is a snapshot of the BOUND files (plus the bank verdict); a test that needs a resolved
+producer patches the snapshot's table and SHA256SUMS and re-fills the login's BOUND block from the patched bytes, so
+the login's own `sha256sum -c` still binds what it runs. Each test asserts the exit code, the STOP that fired (its text
+names the gate), the calls the fakes record and the files written.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+LAUNCH = Path(__file__).resolve().parent.parent
+REPO = LAUNCH.parents[7]
+sys.path.insert(0, str(LAUNCH))
+import fill_f0_launch_pins as fill  # noqa: E402
+
+F0 = LAUNCH.parent.relative_to(REPO).as_posix()
+GATES = f"{F0}/gates"
+TABLE = f"{GATES}/tables/f0-members.json"
+SUMS = f"{GATES}/tables/SHA256SUMS"
+M = "c" * 40
+A, B = "a" * 40, "b" * 40
+BANKV_PATH = f"{GATES}/README.md"           # any committed state file stands in for the stage's a.out
+TS_RE = r"[0-9]{8}T[0-9]{6}Z"
+
+
+def sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def fake_bin(d: Path, name: str, body: str) -> None:
+    (d / "bin").mkdir(exist_ok=True)
+    p = d / "bin" / name
+    p.write_text("#!/bin/bash\n" + body + "\n")
+    p.chmod(0o755)
+
+
+class Pins(unittest.TestCase):
+    def test_fill_check_is_clean(self):
+        r = subprocess.run([sys.executable, "-B", str(LAUNCH / "fill_f0_launch_pins.py"), "--check"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_the_bound_block_covers_the_job_the_table_and_the_writers(self):
+        text = (LAUNCH / "login_f0.sh").read_text()
+        rows = text[text.index(fill.BEGIN) + len(fill.BEGIN):text.index(fill.END)].splitlines()
+        names = {r.split("  ", 1)[1] for r in rows}
+        for f in (f"{GATES}/sbatch_f0_member.sh", f"{GATES}/f0_gates.py", TABLE, SUMS,
+                  f"{F0}/stage/tables/f0-read-set.tsv", "nd-unfolding/ensemble/ens_s5p_nullexp.py",
+                  "nd-unfolding/ensemble/ens_s5n_pseudo.py", "nd-unfolding/ensemble/ens_pvl_unfold.py",
+                  "setup_salloc_env.sh"):
+            self.assertIn(f, names)
+        for r in rows:
+            h, f = r.split("  ", 1)
+            self.assertEqual(h, sha((REPO / f).read_bytes()), f)
+
+    def test_the_login_names_only_the_smoke_lines_job_names(self):
+        sys.path.insert(0, str(REPO / GATES))
+        import f0_gates as g
+        t = json.loads((REPO / TABLE).read_text())
+        names = {a[a.index("-J") + 1] for a in g.smoke_lines(t)["lines"].values()}
+        self.assertEqual(names, {"eav139_f0s_cpu", "eav139_f0s_gpu"})
+        self.assertIn("NAME_RE='^eav139_f0s_(cpu|gpu)$'", (LAUNCH / "login_f0.sh").read_text())
+
+
+class Login(unittest.TestCase):
+    PF_OK = ['{"name": "x", "pass": true}', '{"postfetch": "PASS", "n": 222, "failed": 0}']
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="f0-login-")).resolve()
+        (self.d / "ps").mkdir()
+        self.log = self.d / "calls.log"
+        self.make_src({"f0r1": None, "f0r2": None, "f0r3": None, "f0r4": B})
+        log = self.log
+        fake_bin(self.d, "git", f'''echo "git $*" >> {log}
+if [ "$1" = clone ]; then mkdir -p "$4"; (cd {self.d}/src && tar cf - .) | (cd "$4" && tar xf -); exit ${{T_CLONE_RC:-0}}; fi
+dir=$2; shift 2
+case "$1" in
+  checkout) echo "$4" > "$dir/.head" ;;
+  rev-parse) if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
+  status) [ -n "${{T_DIRTY:-}}" ] && [[ "$dir" == *"$T_DIRTY"* ]] && echo " M x" ;;
+  worktree) mkdir -p "$5"; echo "worktree $5 $6" >> {log} ;;
+esac
+exit 0''')
+        fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
+case "$*" in *" -n "*) exit 0 ;; esac
+case "$*" in *--start*) echo "1 PENDING Priority 2026-12-15T00:00:00"; exit 0 ;; esac
+[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"; exit ${{T_SQ_RC:-0}}''')
+        fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
+        fake_bin(self.d, "iris", 'echo "user x y z"; echo "m3246 x y ${T_CUSED:-100} ${T_CALLOC:-1000}"; '
+                                 'echo "m3246_g x y ${T_GUSED:-100} ${T_GALLOC:-1000}"')
+        fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
+        fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
+id=; case "$*" in *eav139_f0s_cpu*) id=301;; *eav139_f0s_gpu*) id=302;; esac
+[ -n "${{T_SBFAIL:-}}" ] && [ "$id" = "$T_SBFAIL" ] && exit 1
+name=; q=; tl=; nn=; acct=; feat=
+while [ $# -gt 0 ]; do case "$1" in -J) name=$2; shift ;; -q) q=$2; shift ;; -t) tl=$2; shift ;; -N) nn=$2; shift ;;
+  -A) acct=$2; shift ;; -C) feat=$2; shift ;; esac; shift; done
+echo "JobId=$id JobName=$name Account=$acct QOS=$q JobState=PENDING Reason=Priority NumNodes=$nn TimeLimit=$tl Features=$feat" > {self.d}/job.$id
+echo $id''')
+        fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
+if [ "$1" = show ]; then rec=$(cat {self.d}/job.$3) || exit 1
+  [ -f {self.d}/edit.$3 ] && rec=$(sed -f {self.d}/edit.$3 <<< "$rec"); echo "$rec"; fi
+exit 0''')
+        fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit 0')
+        fake_bin(self.d, "hostname", "echo login01")
+        fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
+                               '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/sbatch_f0_member.sh ]] && echo "# x" >> "${@: -1}"\n'
+                               'exit 0')
+        fake_bin(self.d, "fakepy", f'''case "$*" in
+  *f0_gates.py\\ postfetch*) echo "postfetch $*" >> {log}; printf '%b\\n' "$T_PF_OUT"; exit ${{T_PF_RC:-0}} ;;
+  *f0_gates.py\\ preflight*) echo "preflight $*" >> {log}
+    out=; prev=; for a in "$@"; do [ "$prev" = --out ] && out=$a; prev=$a; done
+    [ -n "${{T_PREFLIGHT_RC:-}}" ] && exit $T_PREFLIGHT_RC
+    printf '%s\\n' '{{"schema": "f0-census/1"}}' > "$out"
+    h=${{T_CENSUS_SHA:-$(sha256sum "$out" | cut -d' ' -f1)}}
+    echo "{{\\"preflight\\": \\"OK\\", \\"files\\": 3, \\"census\\": \\"$out\\", \\"census_sha256\\": \\"$h\\"}}"; exit 0 ;;
+esac
+exec {sys.executable} "$@"''')
+
+    def make_src(self, producers):
+        """The clone's snapshot: the BOUND files and the bank verdict, with the table's producer map patched, and the
+        login rewritten for this sandbox with its BOUND block filled from the snapshot's bytes."""
+        src = self.d / "src"
+        if src.exists():
+            shutil.rmtree(src)
+        text = (LAUNCH / "login_f0.sh").read_text()
+        rows = text[text.index(fill.BEGIN) + len(fill.BEGIN):text.index(fill.END)].splitlines()
+        files = [r.split("  ", 1)[1] for r in rows] + [BANKV_PATH]
+        for f in files:
+            (src / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO / f, src / f)
+        t = json.loads((src / TABLE).read_text())
+        t["producer_commit"] = producers
+        (src / TABLE).write_text(json.dumps(t, indent=1, sort_keys=True) + "\n")
+        sums = [l for l in (src / SUMS).read_text().splitlines() if not l.endswith("  f0-members.json")]
+        sums.append(f"{sha((src / TABLE).read_bytes())}  f0-members.json")
+        (src / SUMS).write_text("\n".join(sorted(sums, key=lambda l: l.split("  ")[1])) + "\n")
+        block = "".join(f"{sha((src / f).read_bytes())}  {f}\n" for f in files[:-1])
+        i, j = text.index(fill.BEGIN) + len(fill.BEGIN), text.index(fill.END)
+        text = text[:i] + block + text[j:]
+        for old, new in (("P=/pscratch/sd/j/josephrb\n", f"P={self.d}/ps\n"),
+                         ("PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PYL={self.d}/bin/fakepy")):
+            self.assertEqual(text.count(old), 1)
+            text = text.replace(old, new)
+        self.script = self.d / "login.sh"
+        self.script.write_text(text)
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def bankv(self):
+        return f"{BANKV_PATH}:{sha((REPO / BANKV_PATH).read_bytes())}"
+
+    def go(self, *args, **env):
+        e = {k: v for k, v in os.environ.items() if k != "ENS_DRY_RUN" and not k.startswith(("SBATCH_", "SLURM_"))}
+        e.update(PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_PF_OUT="\\n".join(self.PF_OK))
+        e.update(env)
+        return subprocess.run(["bash", str(self.script), *args], capture_output=True, text=True, env=e, timeout=120,
+                              stdin=subprocess.DEVNULL)
+
+    def calls(self):
+        return self.log.read_text() if self.log.exists() else ""
+
+    def sbatches(self):
+        return [l for l in self.calls().splitlines() if l.startswith("sbatch ")]
+
+    def pw(self, mode):
+        pws = [p for p in (self.d / "ps").iterdir() if re.fullmatch(rf"eav139-f0-{mode}-{TS_RE}", p.name)]
+        self.assertEqual(len(pws), 1, pws)
+        return pws[0]
+
+    def assert_stop(self, r, text):
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn(f"STOP {text}", r.stdout + r.stderr)
+
+    # ---------------------------------------------------------------- postfetch
+    def test_postfetch_passes_and_submits_nothing(self):
+        r = self.go(M, "postfetch")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("POSTFETCH PASS PW=", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+        self.assertIn("--receipt " + str(self.pw("postfetch") / "deploy/wrapper" / GATES / "tables/delete-receipt-1123db85.tsv"),
+                      self.calls())
+        self.assertNotIn("worktree", self.calls())
+
+    def test_postfetch_fail_rc_stops(self):
+        r = self.go(M, "postfetch", T_PF_RC="3", T_PF_OUT='{"postfetch": "FAIL", "n": 222, "failed": 1}')
+        self.assert_stop(r, "postfetch did not PASS")
+
+    def test_postfetch_rc0_with_a_failed_row_stops(self):
+        r = self.go(M, "postfetch", T_PF_OUT='{"postfetch": "PASS", "n": 222, "failed": 1}')
+        self.assert_stop(r, "postfetch did not PASS")
+
+    def test_postfetch_rc0_with_an_extra_key_or_zero_rows_stops(self):
+        for out in ('{"postfetch": "PASS", "n": 222, "failed": 0, "x": 1}', '{"postfetch": "PASS", "n": 0, "failed": 0}',
+                    '{"postfetch": "PASS", "n": true, "failed": 0}'):
+            r = self.go(M, "postfetch", T_PF_OUT=out)
+            self.assert_stop(r, "postfetch did not PASS")
+            for p in (self.d / "ps").iterdir():
+                shutil.rmtree(p)
+
+    # ---------------------------------------------------------------- smoke
+    def test_smoke_submits_the_cpu_and_gpu_pair_and_publishes_last(self):
+        r = self.go(M, "smoke", self.bankv())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        pw = self.pw("smoke")
+        cpu, gpu = self.sbatches()
+        job = f"{pw}/job/sbatch_f0_member.sh {pw} {M} {B} f4_genie_cv_half_s970000"
+        self.assertEqual(cpu, f"sbatch --parsable -A m3246 -C cpu -q debug -t 00:15:00 -N 1 --exclusive --no-requeue "
+                              f"-J eav139_f0s_cpu -o {pw}/logs/%x_%j.out {job} cpu")
+        self.assertEqual(gpu, f"sbatch --parsable -A m3246_g -C gpu -q debug -t 00:15:00 -N 1 --exclusive --no-requeue "
+                              f"--gpus-per-node=4 -J eav139_f0s_gpu -o {pw}/logs/%x_%j.out {job} gpu")
+        self.assertIn(f"worktree {pw}/deploy/producer-{B} {B}", self.calls())
+        census = (pw / "census.json").read_bytes()
+        self.assertEqual((pw / "census.sha256").read_text(), sha(census) + "\n")
+        self.assertEqual(oct((pw / "census.json").stat().st_mode & 0o777), "0o444")
+        self.assertEqual((pw / "job/sbatch_f0_member.sh").read_bytes(), (REPO / GATES / "sbatch_f0_member.sh").read_bytes())
+        self.assertEqual((pw / "cpu.jobid").read_text(), "301\n")
+        self.assertEqual((pw / "gpu.jobid").read_text(), "302\n")
+        tail = r.stdout.rstrip().splitlines()[-2:]
+        self.assertEqual(tail, ["RELAYED tee_rc=0", f"SUBMITTED cpu=301 gpu=302 PW={pw} census={sha(census)}"])
+        self.assertNotIn("scancel", self.calls())
+        pf = [l for l in self.calls().splitlines() if l.startswith("preflight")][0]
+        self.assertIn(f"--bank-verdict {pw}/deploy/wrapper/{BANKV_PATH} --expect-bank-verdict-sha256 "
+                      f"{self.bankv().split(':')[1]}", pf)
+
+    def test_smoke_uses_the_smoke_classs_own_producer_never_another_classs(self):
+        self.make_src({"f0r1": A, "f0r2": A, "f0r3": A, "f0r4": B})
+        r = self.go(M, "smoke", self.bankv())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn(f"producer-{A}", self.calls())
+        self.assertTrue(all(f" {B} f4_genie_cv_half_s970000 " in s for s in self.sbatches()))
+
+    def test_smoke_stops_when_the_smoke_class_has_no_producer_even_if_others_do(self):
+        self.make_src({"f0r1": A, "f0r2": A, "f0r3": A, "f0r4": None})
+        r = self.go(M, "smoke", self.bankv())
+        self.assert_stop(r, "the producer binding")
+        self.assertIn("class f0r4 has no producer commit", r.stdout + r.stderr)
+        self.assertNotIn("worktree", self.calls())
+        self.assertEqual(self.sbatches(), [])
+
+    def test_smoke_stops_on_a_malformed_producer_map(self):
+        for pm in ({"f0r1": None, "f0r2": None, "f0r4": B}, {"f0r1": None, "f0r2": None, "f0r3": None, "f0r4": "B" * 40},
+                   {"f0r1": None, "f0r2": None, "f0r3": "x", "f0r4": B}):
+            self.make_src(pm)
+            r = self.go(M, "smoke", self.bankv())
+            self.assert_stop(r, "the producer binding")
+            self.assertEqual(self.sbatches(), [])
+            for p in (self.d / "ps").iterdir():
+                shutil.rmtree(p)
+
+    def test_a_dirty_producer_worktree_stops(self):
+        r = self.go(M, "smoke", self.bankv(), T_DIRTY=f"producer-{B}")
+        self.assert_stop(r, f"producer {B} is not clean")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_dirty_or_wrong_wrapper_stops(self):
+        r = self.go(M, "smoke", self.bankv(), T_DIRTY="wrapper")
+        self.assert_stop(r, "the wrapper is not clean at M")
+
+    def test_bound_drift_stops(self):
+        (self.d / "src" / GATES / "f0_gates.py").write_text("# changed\n")
+        r = self.go(M, "smoke", self.bankv())
+        self.assert_stop(r, "bound blobs differ")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_the_table_must_be_its_sums_line(self):
+        p = self.d / "src" / SUMS
+        p.write_text(p.read_text() + "0" * 64 + "  f0-members.json\n")
+        r = self.go(M, "smoke", self.bankv())
+        self.assertEqual(r.returncode, 2)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_an_eav139_f0_job_in_the_queue_stops(self):
+        r = self.go(M, "smoke", self.bankv(), T_QUEUED="eav139_f0s_cpu")
+        self.assert_stop(r, "an eav139_f0 job is queued or running")
+        self.assertEqual(list((self.d / "ps").iterdir()), [])
+
+    def test_an_unended_cov2d_job_stops(self):
+        r = self.go(M, "smoke", self.bankv(), T_COV="1")
+        self.assert_stop(r, "a cov2d job is unended")
+
+    def test_squeue_failure_stops(self):
+        r = self.go(M, "smoke", self.bankv(), T_SQ_RC="1")
+        self.assert_stop(r, "squeue failed")
+
+    def test_each_pools_balance_is_gated(self):
+        for env, acct in (({"T_CUSED": "999.6"}, "m3246"), ({"T_GUSED": "999.6"}, "m3246_g")):
+            r = self.go(M, "smoke", self.bankv(), **env)
+            self.assert_stop(r, f"iris: the smoke's 0.25 node-h is above half the {acct} balance")
+            self.assertEqual(self.sbatches(), [])
+            for p in (self.d / "ps").iterdir():
+                shutil.rmtree(p)
+
+    def test_the_balance_boundary_is_exact(self):
+        r = self.go(M, "smoke", self.bankv(), T_GUSED="999.5")      # balance 0.5: 0.25 is exactly half
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_pscratch_headroom_is_gated(self):
+        r = self.go(M, "smoke", self.bankv(), T_QUOTA="20000000")
+        self.assert_stop(r, "pscratch headroom")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_tampered_job_script_copy_stops(self):
+        r = self.go(M, "smoke", self.bankv(), T_CPTAMPER="1")
+        self.assert_stop(r, "the job script copy is not the bound one")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_preflight_failure_stops(self):
+        r = self.go(M, "smoke", self.bankv(), T_PREFLIGHT_RC="2")
+        self.assert_stop(r, "the preflight (census)")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_census_digest_that_is_not_the_written_census_stops(self):
+        r = self.go(M, "smoke", self.bankv(), T_CENSUS_SHA="0" * 64)
+        self.assert_stop(r, "the preflight's census digest is not the written census")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_failed_gpu_sbatch_cancels_the_cpu_job_by_id_and_by_name(self):
+        r = self.go(M, "smoke", self.bankv(), T_SBFAIL="302")
+        self.assert_stop(r, "sbatch gpu")
+        c = self.calls()
+        self.assertIn("scancel 301\n", c)
+        self.assertIn("scancel -u josephrb -n eav139_f0s_cpu\n", c)
+        self.assertIn("scancel -u josephrb -n eav139_f0s_gpu\n", c)
+        self.assertIn("cancelled ids=[301]", (self.pw("smoke") / "logs/cancel.txt").read_text())
+
+    def test_a_read_back_on_the_wrong_account_stops_and_cancels(self):
+        (self.d / "edit.302").write_text("s/Account=m3246_g/Account=m3246/\n")
+        r = self.go(M, "smoke", self.bankv())
+        self.assert_stop(r, "job 302 is not eav139_f0s_gpu on m3246_g")
+        self.assertIn("scancel 301 302\n", self.calls())
+
+    def test_a_read_back_with_two_records_or_an_array_or_a_long_limit_stops(self):
+        for edit, why in (("s/TimeLimit=00:15:00/TimeLimit=00:30:00/", "time limit is not 00:15:00"),
+                          ("s/NumNodes=1/NumNodes=2/", "does not ask for exactly one node"),
+                          ("s/$/ ArrayTaskId=0/", "is an array"),
+                          ("s/QOS=debug/QOS=regular/", "QOS is not debug")):
+            (self.d / "edit.301").write_text(edit + "\n")
+            r = self.go(M, "smoke", self.bankv())
+            self.assert_stop(r, f"job 301")
+            self.assertIn(why, r.stdout)
+            for p in (self.d / "ps").iterdir():
+                shutil.rmtree(p)
+
+    # ---------------------------------------------------------------- arguments and environment
+    def test_argument_refusals(self):
+        for args, why in (((M,), "mode must be"), ((M, "submit"), "mode must be"), ((M, "postfetch", "x"), "usage"),
+                          ((M, "smoke"), "usage"), (("c" * 39, "postfetch"), "M is not 40 hex"),
+                          ((M, "smoke", "docs/orchestration/state/../x:" + "0" * 64), "the bank verdict is not"),
+                          ((M, "smoke", "/etc/passwd:" + "0" * 64), "the bank verdict is not"),
+                          ((M, "smoke", BANKV_PATH + ":" + "0" * 63), "the bank verdict is not")):
+            r = self.go(*args)
+            self.assert_stop(r, why)
+            self.assertEqual(self.calls(), "")
+
+    def test_a_wrong_bank_verdict_digest_reaches_the_preflight_pin(self):
+        r = self.go(M, "smoke", f"{BANKV_PATH}:{'0' * 64}")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)    # the canned preflight; the real one pins it
+        self.assertIn(f"--expect-bank-verdict-sha256 {'0' * 64}", self.calls())
+
+    def test_a_missing_bank_verdict_file_stops(self):
+        r = self.go(M, "smoke", f"docs/orchestration/state/nope.txt:{'0' * 64}")
+        self.assert_stop(r, "the bank verdict docs/orchestration/state/nope.txt is not a committed regular file at M")
+
+    def test_dry_run_and_slurm_variables_stop_first(self):
+        for env in ({"ENS_DRY_RUN": "1"}, {"SBATCH_ACCOUNT": "x"}, {"SLURM_JOB_ID": "1"}):
+            r = self.go(M, "smoke", self.bankv(), **env)
+            self.assertEqual(r.returncode, 2)
+            self.assertEqual(self.calls(), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

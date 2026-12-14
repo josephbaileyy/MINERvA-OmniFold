@@ -1,0 +1,40 @@
+# F0 rows 1–4: launch driver (eav139, 2026-12-14; WORK IN PROGRESS)
+
+This is the login and connect for steps 2–3 of `../gates/README.md` "Order of work". It runs nothing by itself. Every
+use needs the director's GO for the launcher's sha256 and mode, inside a cov2d window. The eav139 window token must
+list `EAV139_EXEMPT_JOBS`.
+
+| file | what it is |
+|---|---|
+| `login_f0.sh` | the login step, sent on stdin: `bash -s <M> postfetch`, or `bash -s <M> smoke <bank verdict REPOPATH:SHA>` |
+| `fill_f0_launch_pins.py` | writes the login's BOUND block (and, once it exists, the launcher's pins); `--check` fails on drift |
+| `tests/test_f0_launch.py` | the login under fake git, Slurm, iris and lfs (31 tests); `python3 -B tests/test_f0_launch.py` |
+
+## Modes
+
+- **postfetch** (step 2). Runs `f0_gates.py postfetch` on the staged f0b references, using the clone's committed
+  delete receipt (pinned in `f0_gates.py`). It submits nothing. The OUT is committed unread, then read. After it:
+  `resolve_producers.py`, commit `tables/f0-producers.json`, regenerate, new M.
+- **smoke** (step 3). Runs the census (`f0_gates.py preflight`; `census.json` + `census.sha256`, both 0444), then the
+  CPU/GPU smoke pair from `f0_gates.py smoke`.
+  - Each pool's 0.25 node-h must be at most half that pool's balance, and both pools are read: m3246 and m3246_g.
+  - Each filled line must pass `f0_gates.py sbatch`, and the job script copy is checked against its bound digest and
+    scanned.
+  - Each job is read back: one record, name, account, debug QOS, 0:15, one node, not an array. Features is recorded,
+    not gated.
+  - Job names are `eav139_f0s_cpu` and `eav139_f0s_gpu`, which #2160 fixed in `f0_gates.py smoke`.
+
+## The producer binding (the HISTS= fix)
+
+`producer_commit` in the table is per class. The smoke's member (class f0r4) runs only in the worktree for f0r4's own
+commit. If f0r4 has no commit, the run STOPs; it never falls back to another class's commit. This is the fix the
+director asked to ride here (2026-12-14) for the weakness cov2d found in eavail139's connect: `HISTS=` merged every
+config's `hist_pins` into one dict, so a later lane's pin silently overwrote an earlier one's.
+
+## Not in this revision
+
+- **connect_f0.sh and fetch_f0.sh.** The connect is built on the fleet-ported launcher form (power-predicate's
+  portability PR: certleft/CAFF/SNAPROOT/LOCK on Linux). Its power gate is rendered by `fleet-power/render_power.py`,
+  never hand-written.
+- **Step 4 (rows 1–4 production, 222 runs).** Its shape needs the pool the smoke decides (CPU or GPU) and the
+  per-class producers that step 2 resolves.
