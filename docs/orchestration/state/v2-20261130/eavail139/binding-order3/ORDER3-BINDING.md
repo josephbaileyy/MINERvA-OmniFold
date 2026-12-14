@@ -755,3 +755,58 @@ void, with no file read) returned VERDICT: FAIL. Dispositions:
    POWER-provenance part is covered by #2's full refusal test.
 9. MINOR, the content-based placement check and StopIteration errors: FIXED (placement by position, the exact
    Darwin arm, assertion failures).
+
+**Read 8** (`reads/read8-codex-school2.txt`, codex-school2, gpt-6.2-sol, effort high, read-only, a delta read at
+`003d5f0f`; prompt and packet manifest `reads/read8-prompt.txt`, run record `reads/read8-codex-school2-run.txt`)
+returned VERDICT: FAIL with 10 items. The fixes are in `4101e101`. The director then capped the reviews (no read 9):
+each item is proven by the named test or mutant below, run on the fleet at `4101e101`.
+
+**Egress.** `unshare -rn` is not permitted on omni-fleet. The traced runs instead deny the network to the whole
+process tree: `strace -f -ff -qq -xx -e trace=execve,execveat,connect,sendto,sendmsg
+-e inject=connect,sendto,sendmsg:error=ENETUNREACH`. The director accepted this as the stand-in for a network
+namespace (2026-12-14). It supersedes the read 7 #2 note above that network isolation is not available.
+
+**Item → proof** (reads 7 and 8 share the numbering; a read 8 item is its delta review of the read 7 item):
+
+| # | Item | Disposition | Proven by |
+|---|---|---|---|
+| 1 | The exec trace can miss split, escaped or `execveat` records | FIXED (`-ff` one file per process, `-xx` exact paths, `execve`+`execveat`; `execs()` fails on any exec line it cannot parse) | `test_exec_trace_control_detects_forbidden_tools`: a failed attempt at an absent path containing a space is seen; the same `assert_no_forbidden_exec` rejects the control's trace; an unparseable record fails |
+| 2 | Any three ssh calls pass; no egress denial | FIXED (each mode's own ssh steps in order, `MODE_CALLS`; egress denied by strace inject, any non-injected network call fails) | `test_linux_runs_exec_no_macos_tool` (stage, submit, fetch); `test_linux_host_not_in_the_allowlist_makes_no_call` (rc 3, no ssh exec, no OUT, under the same trace) |
+| 3 | The window between `kill -0 "$CAF"` and the ssh exec | ACCEPTED by the director as pre-existing (2026-12-14) | KNOWN_ISSUES 122, owner LR, due 2026-12-20 |
+| 4 | The control could start a real `/usr/bin/caffeinate` | FIXED (the control and the dispatch case use a stand-in; no real caffeinate path is run) | `test_exec_trace_control_detects_forbidden_tools`, `test_awake_dispatch_by_os_fails_closed`; mutants `AWAKE_ANY_OS`, `AWAKE_UNAME_FAIL_OPEN` |
+| 5 | The mutant scoring and the umask mutants might run on HEAD | NO CHANGE: the runner commits each connect mutant in its clone, and a kill needs a FAIL of the named test with no ERROR. The named test passes at the unmutated head (`tests-connect.txt`), so a FAIL can only come from the mutated bytes | `mutants-connect-fleet.json` (68 of 69) and `mutants-connect-fleet-fence.json` (FENCE_RECHECK_OFF): the per-mutant verdict and named test for all 69, the 8 new ones included |
+| 6 | Setup sources working-tree bytes; status lost; marker optional | FIXED (`predicate()` sources the helper as committed at HEAD under `env -i`, propagates its status, requires exactly one `PP-POWER` marker) | `setUpModule` refuses otherwise, and the runner then exits 3 for the whole run; mutants `AWAKE_LINUX_NO_PREDICATE`, `AWAKE_LINUX_LOOSE`, `AWAKE_CAF_EMPTY` (named test `test_linux_awake_needs_the_fleet_predicate_pass`) |
+| 7 | Record-only receipt writes are not status-checked | ACCEPTED by the director as pre-existing (2026-12-14) | KNOWN_ISSUES 123, owner LR, due 2026-12-20 |
+| 8 | POWER could be overwritten after the predicate | FIXED (new test) | `test_linux_awake_records_this_runs_predicate`: this host's committed label is changed and a conflicting POWER inherited; `awake.txt` must hold the new label |
+| 9 | Arm boundaries and exempt diagnostics too loose | FIXED (each arm ends at its own plain `;;`; exempt diagnostics match complete lines; a wrong Darwin arm count is an assertion failure) | `test_linux_arms_name_no_macos_tool`, `test_awake_darwin_arm_is_the_template_lines` |
+| 10 | A missing or short `awake.txt` raised instead of failing | FIXED (presence and line count asserted first) | `test_linux_awake_records_this_runs_predicate` |
+| D01 | umask before any mkdir | already in place; now tested | `test_umask_077_comes_before_any_mkdir`, `test_outputs_are_private_under_an_inherited_umask_0002`; mutants `UMASK_OFF_JOB`, `UMASK_OFF_STAGE` |
+| — | The AWAKE span must be the same in both connects | new test | `test_awake_span_is_one_and_the_same_in_both_connects`; mutant `AWAKE_STAGE_DRIFT` |
+
+**Fleet slot runs** (ops slots, nice 19, OMP/BLAS threads 1, `/usr/bin/python3` 3.12.3, omni-fleet, 8 CPUs):
+- At `4101e101`, `tests-connect-fleet.txt`: 81 tests, OK (1 Darwin-only skip), 287 s. In the same slot the mutant control then refused in the
+  runner's own sparse clone, so no mutant ran (`mutants-connect-fleet-refused.json`). Since #2167 the generator imports
+  `docs/orchestration/fleet-power/render_power.py`, and the runner's SPARSE list did not carry it (9 ERRORs). The control
+  also counted the Darwin-only SKIP as not OK.
+- `2a2c4410` changed only `mutants_order3.py`: SPARSE carries `fleet-power/` and `fleet-hosts.txt`, and the control
+  accepts that one SKIP, only off Darwin, as it already did for the real-ROOT one. The connects and the tests are
+  unchanged.
+- At `2a2c4410` (a second ops slot), `mutants-connect-fleet.json` and `mutants-connect-fleet-run.txt`: the control 81 tests OK (the Darwin skip accepted and recorded); 68 of 69 killed. FENCE_RECHECK_OFF was INVALID (an ERROR, not a FAIL, in `test_fence_exempts_a_pending_array_by_its_base_id`).
+- That ERROR was a test bug of rev 8 (KI 120): the base-id test read `squeue-fence-2.txt` without checking that it
+  exists, and FENCE_RECHECK_OFF removes that fence. The KI 120 laptop run covered only its 6 named mutants; the last
+  full run (`03f080a5`, before KI 120) killed FENCE_RECHECK_OFF. `dcf1c8cd` asserts that the record exists first (a
+  FAIL, not an ERROR).
+- At `dcf1c8cd` (a third ops slot, a 690 s cap), `mutants-connect-fleet-fence.json` and `-fence-run.txt`: the control
+  passed again (the full suite at the final test bytes), and FENCE_RECHECK_OFF was killed (`test_fence` FAIL, +3, no
+  ERROR). **The connect set is 69/69 on the fleet.**
+- The runner's clone is a sparse git checkout, not a copy, and carries `docs/orchestration/fleet-power/` whole
+  (DIR-RULING-MIRROR-FLEETPOWER-20261214). A mutant whose anchor does not occur exactly once is INVALID, never
+  killed.
+
+**The fleet EAV139_LOG** (the director's ruling and approval, 2026-12-14): `eav139-log-seed-20261214/`. 17 jobs, from
+the committed sacct census: 9 lines byte-identical to committed log lines, and 8 `SEED-GAP` lines naming their committed
+source line. `check_eav139_seed.py` gated the install: every job terminal in a committed record, every eav139_ job in
+those records seeded; 12 plants refused. It is installed at `/home/agent/eav139-fleet/EAV139_LOG.txt` with the draft's
+sha256. The laptop log, reconciled later, is equal on all 17 (`reconcile-laptop.txt`).
+
+**KNOWN_ISSUES 122 and 123** record read items 3 and 7 (pre-existing, accepted by the director for this launch).
