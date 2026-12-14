@@ -18,8 +18,8 @@ list `EAV139_EXEMPT_JOBS`.
 - **smoke** (step 3). Runs the census (`f0_gates.py preflight`; `census.json` + `census.sha256`, both 0444), then the
   CPU/GPU smoke pair from `f0_gates.py smoke`.
   - Each pool's 0.25 node-h must be at most half that pool's balance, and both pools are read: m3246 and m3246_g.
-  - Each filled line must pass `f0_gates.py sbatch`, and the job script copy is checked against its bound digest and
-    scanned.
+  - Each filled line must pass `f0_gates.py sbatch`, and the job script copy is checked against its bound digest.
+    #2160's own tests scan those exact bytes.
   - Each job is read back: one record, name, account, debug QOS, 0:15, one node, not an array. Features is recorded,
     not gated.
   - Job names are `eav139_f0s_cpu` and `eav139_f0s_gpu`, which #2160 fixed in `f0_gates.py smoke`.

@@ -23,7 +23,7 @@
 #   6. smoke: f0_gates.py preflight (the census, written to PW/census.json, its sha256 to PW/census.sha256); iris:
 #      each pool's held node-h (one node x 0:15 each) is at most half that pool's balance; lfs quota: headroom holds
 #      SMOKE_NEED_KIB; the two sbatch lines from f0_gates.py smoke, filled, each checked by f0_gates.py sbatch, the job
-#      script copy checked against its bound digest and scanned (f0_gates.py scan); then sbatch cpu, sbatch gpu, each
+#      script copy checked against its bound digest; then sbatch cpu, sbatch gpu, each
 #      read back (ONE record: name, account, QOS, TimeLimit, one node, not an array, the constraint), then SUBMITTED.
 # CANCEL (login_arrays_a.sh's): from the first sbatch on, ANY way out but the final exit 0 cancels this run's jobs, by
 # id AND by name (each checked to be this package's), then reads the queue back into PW/logs/cancel.txt.
@@ -235,7 +235,7 @@ JOB=$PW/job/sbatch_f0_member.sh
 cp "$W/$GATES/sbatch_f0_member.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
 want=$(awk -v f="$GATES/sbatch_f0_member.sh" '$2 == f {print $1}' "$PW/bound.sha256")
 [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
-"$PYL" -I -B "$W/$GATES/f0_gates.py" scan "$JOB" || stop "the job script scan"
+# (no scan here: the copy is the bound bytes, which #2160's own tests scan with f0_gates.py scan)
 lines=$("$PYL" -I -B "$W/$GATES/f0_gates.py" smoke --table "$T" --expect-table-sha256 "$TH") || stop "f0_gates.py smoke"
 # fill {PW} {M} {PRODUCER_COMMIT}; one NUL-separated argv per pool; each checked by f0_gates.py sbatch
 fill() {   # fill <pool>: prints the filled argv, NUL-separated, from the smoke JSON on stdin

@@ -110,7 +110,7 @@ echo "JobId=$id JobName=$name Account=$acct QOS=$q JobState=PENDING Reason=Prior
 echo $id''')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 if [ "$1" = show ]; then rec=$(cat {self.d}/job.$3) || exit 1
-  [ -f {self.d}/edit.$3 ] && rec=$(sed -f {self.d}/edit.$3 <<< "$rec"); echo "$rec"; fi
+  [ -f {self.d}/edit.$3 ] && rec=$(sed -f {self.d}/edit.$3 <<< "$rec"); echo "$rec"; [ "${{T_SPLIT:-}}" = "$3" ] && echo "$rec"; fi
 exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit 0')
         fake_bin(self.d, "hostname", "echo login01")
@@ -342,7 +342,7 @@ exec {sys.executable} "$@"''')
         self.assert_stop(r, "job 302 is not eav139_f0s_gpu on m3246_g")
         self.assertIn("scancel 301 302\n", self.calls())
 
-    def test_a_read_back_with_two_records_or_an_array_or_a_long_limit_stops(self):
+    def test_a_read_back_with_an_array_a_long_limit_two_nodes_or_another_qos_stops(self):
         for edit, why in (("s/TimeLimit=00:15:00/TimeLimit=00:30:00/", "time limit is not 00:15:00"),
                           ("s/NumNodes=1/NumNodes=2/", "does not ask for exactly one node"),
                           ("s/$/ ArrayTaskId=0/", "is an array"),
@@ -353,6 +353,11 @@ exec {sys.executable} "$@"''')
             self.assertIn(why, r.stdout)
             for p in (self.d / "ps").iterdir():
                 shutil.rmtree(p)
+
+    def test_a_read_back_with_two_records_stops(self):
+        r = self.go(M, "smoke", self.bankv(), T_SPLIT="302")
+        self.assert_stop(r, "job 302 has 2 records, not one")
+        self.assertIn("scancel 301 302\n", self.calls())
 
     # ---------------------------------------------------------------- arguments and environment
     def test_argument_refusals(self):
