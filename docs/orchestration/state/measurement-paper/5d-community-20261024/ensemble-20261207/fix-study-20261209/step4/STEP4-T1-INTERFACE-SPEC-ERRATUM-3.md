@@ -74,8 +74,8 @@ Q2 excludes `code_sha256`, so the witness must also show that every code file a 
   the unfold's arithmetic.
   The measured premise's scope says so.
 - **The alternative** is references from the T0 rerun (step C) at the new code. It is exact for the new code, but the
-  witness then waits for step C, about 10 h later on T1's GPU path. The compute-director chooses. Default: per-row
-  deploys, now.
+  witness then waits for step C, about 10 h later on T1's GPU path. **The compute-director chose per-row deploys, now
+  (DIR-RULING-FS-ERRATUM4-20261214).** The witness README must state that the witness does not test the T0 fix.
 
 **The record:** `lscpu` (model name), `nproc`, and the lightgbm, numpy and BLAS (`numpy.show_config()`) versions,
 on the witness node and as the references recorded them where available.

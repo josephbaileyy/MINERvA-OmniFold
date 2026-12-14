@@ -1,7 +1,7 @@
 # STEP4-T1-INTERFACE-SPEC.md, erratum 4 (§6 W-T1d: the runner's parent after the T0 fix)
 
-**STATUS: PROPOSED.** It binds when the compute-director accepts it. **By:** the limitation-resolver lane, the spec's
-author, 2026-12-14. The spec (sha256 `aba4f24a…`) and errata 1–3 are not edited; this file amends erratum 2.
+**STATUS: ACCEPTED** by the compute-director, DIR-RULING-FS-ERRATUM4-20261214 (2026-12-14). **By:** the
+limitation-resolver lane, the spec's author, 2026-12-14. The spec (sha256 `aba4f24a…`) and errata 1–3 are not edited; this file amends erratum 2.
 
 ## Why
 
