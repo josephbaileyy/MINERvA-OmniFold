@@ -2031,6 +2031,13 @@ class Cresp139Table(Base):
                "a shared table as well": lambda t: t.update(table=t["tables"][0]),
                "one table short": lambda t: t["tables"].pop(),
                "a repeated path": lambda t: t["tables"][1].update(path=t["tables"][0]["path"]),
+               # only the distinct-paths check can refuse this one: the member's own table path moves with its step
+               # (CR139-pm-paths-distinct-any survived "a repeated path", which the member-path check also refuses)
+               "a repeated path, the member's table there too": lambda t: (
+                   t["tables"][1].update(path=t["tables"][0]["path"]), t["members"][1].update(table=t["tables"][0]["path"])),
+               # only the member-name check: the step keeps its member's path but names another member
+               # (CR139-pm-member-any survived "out of member order", whose swapped paths also refuse)
+               "another member's name at the right path": lambda t: t["tables"][1].update(member=t["tables"][0]["member"]),
                "a path outside table/": lambda t: t["tables"][1].update(path="../x.npz"),
                "an extra key": lambda t: t["tables"][1].update(extra=1),
                "out of member order": swap,

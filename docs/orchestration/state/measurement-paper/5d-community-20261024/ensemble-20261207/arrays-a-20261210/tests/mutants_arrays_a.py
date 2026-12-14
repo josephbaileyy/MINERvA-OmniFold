@@ -13,6 +13,11 @@ does not occur exactly once is INVALID (a mutant that cannot be applied is never
 
 With NAMEs, only the baselines those mutants and the controls use are run. --clean-baseline refuses (exit) when any of
 them prints a FAIL/ERROR line: a kill is then never scored against a test that already fails.
+
+SKIPS (DIR-RULING-POWER-SKIP-20261214): the tests run with -v, and each BASELINE line carries its skips by reason. The
+copy is committed in its own .git with fleet-hosts.txt, so fleet_checkout's power predicate can PASS there on the fleet
+(without a HEAD every Launcher test SKIPped and the CN mutants went unexercised, 6 of 6 at 4415dc04); --clean-baseline
+also refuses any power-predicate skip. The live tree's total is compared by the slot ask (it is not run here).
 """
 import os
 import re
@@ -43,6 +48,9 @@ COPY_PATHS = [
     # the rendered power block the pins and scripts tests load since #2167 (fill_arrays_a_pins imports render_power);
     # without it every script baseline crashes (DIR-RULING-MIRROR-FLEETPOWER-20261214)
     "docs/orchestration/fleet-power",
+    # the allowlist fleet_checkout commits from the copy's HEAD: without it (and the copy's commit below) every
+    # Launcher test SKIPs on Linux and the CN mutants go unexercised (DIR-RULING-POWER-SKIP-20261214)
+    "docs/orchestration/fleet-hosts.txt",
     # the packing check scripts-vs-ll5d.diff compares (Pins.test_the_diff_against_ll5d_is_the_committed_one); the
     # ll5d .sh files come with every tracked shell script below
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/check_packing.py",
@@ -976,10 +984,24 @@ def failures(text: str) -> set:
     return {TMP_RE.sub("<TMP>", l) for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
 
 
+#: a verbose skip line; the reason is repr-quoted, so with an apostrophe in it the quote is "
+SKIP_RE = re.compile(r"\.\.\. skipped (['\"])(.*)\1$", re.M)
+POWER_SKIP = "power predicate"
+
+
+def skips(text: str) -> dict:
+    """skips by reason (DIR-RULING-POWER-SKIP-20261214): the power predicate's, and every other reason verbatim"""
+    out = {}
+    for _q, reason in SKIP_RE.findall(text):
+        k = "power-predicate" if POWER_SKIP in reason else reason
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
 def run_tests(pkg: Path, tests=None) -> tuple[set, bool, str]:
     fails, ran, out = set(), True, ""
     for t in tests or [x if isinstance(x, list) else [x] for x in TESTS]:
-        r = subprocess.run([sys.executable, "-B", *t], cwd=pkg, capture_output=True, text=True, timeout=900,
+        r = subprocess.run([sys.executable, "-B", *t, "-v"], cwd=pkg, capture_output=True, text=True, timeout=900,
                            stdin=subprocess.DEVNULL)
         t = " ".join(t)
         text = r.stdout + r.stderr
@@ -1019,23 +1041,33 @@ def main(argv: list[str]) -> int:
         # an index, so the scripts tests' `git ls-files` sees the copy (no commit: nothing is written to the real repo)
         subprocess.run(["git", "init", "-q", str(copy)], check=True)
         subprocess.run(["git", "-C", str(copy), "add", "-A"], check=True)
+        # and a commit, in the copy's own .git: fleet_checkout reads fleet-hosts.txt from the copy's HEAD, and with no
+        # HEAD every Launcher test SKIPs on Linux (DIR-RULING-POWER-SKIP-20261214); the real repo is not written
+        subprocess.run(["git", "-c", "user.name=mutant-copy", "-c", "user.email=mutant-copy@invalid", "-C", str(copy),
+                        "commit", "-q", "--no-gpg-sign", "-m", f"copy of {sha}"], check=True,
+                       env={"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM": "1"})
         selections = {None: None, **{f: [[SCRIPTS, *cls]] for f, cls in SCRIPT_CLASSES.items()}, **FILE_TESTS}
         # named mutants: only the baselines they and the controls use, so each one run is a baseline that must pass
         # (the slot gate, DIR-RULING-MIRROR-FLEETPOWER-20261214); no names: every selection, as before
         needed = {(v[2] if v[2] in selections else None) for k, v in {**CONTROLS, **ALL}.items()
                   if not only or k in only or k in CONTROLS}
-        bases = {}
+        bases, base_skips = {}, {}
         for f, sel in selections.items():
             if f not in needed:
                 continue
             bases[f], ran, text = run_tests(pkg, sel)
+            base_skips[f] = skips(text)
             if not ran:
                 print(text[-3000:])
                 sys.exit(f"BASELINE {f or 'python'} did not run at {sha}: no mutant is meaningful")
+            if clean and base_skips[f].get("power-predicate"):
+                sys.exit(f"BASELINE {f or 'python'} has {base_skips[f]['power-predicate']} power-predicate skip(s) at "
+                         f"{sha} (--clean-baseline; DIR-RULING-POWER-SKIP-20261214): its mutants would go unexercised")
             if clean and bases[f]:
                 print("\n".join(sorted(bases[f])))
                 sys.exit(f"BASELINE {f or 'python'} has {len(bases[f])} FAIL/ERROR line(s) at {sha} (--clean-baseline)")
-        out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s)" for f, b in bases.items()),
+        out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s); skips by reason "
+                               f"{dict(sorted(base_skips[f].items()))}" for f, b in bases.items()),
                *sorted(f"  {l}" for b in bases.values() for l in b)]
         for name, (old, new, fname) in {**CONTROLS, **ALL}.items():
             if only and name not in only and name not in CONTROLS:

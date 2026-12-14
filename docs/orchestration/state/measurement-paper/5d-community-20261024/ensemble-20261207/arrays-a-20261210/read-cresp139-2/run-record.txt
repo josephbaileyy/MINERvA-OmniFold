@@ -1,0 +1,10 @@
+read: 2 (cresp139, the scoped HIGH re-read after read 1 found defects, and the LAST read under register E06)
+account: agy (Antigravity CLI 1.5.30)
+model: gemini-4-hydrogen-high
+effort: high (the model id)
+argv: cd <packet> && ~/.local/bin/agy -p "$(cat PROMPT.md)" --model gemini-4-hydrogen-high --add-dir <packet> --dangerously-skip-permissions --output-format text > ../agy.out 2> ../agy.err </dev/null
+rc=0 end=2026-12-14T10:51:23Z start=2026-12-14T10:45:49Z; report 26271 bytes; agy.err empty
+packet: git archive 4415dc045cee1f10a97b6d2b98ee6f00e23ee62e of the package, read 1's inputs (unchanged between the heads),
+  fixes-part1.diff (dcf39b1c..74be7783b), fixes-part2.diff (823bde799..4415dc04), merge-2170-package.diff, read 1's report
+  and dispositions. Not committed (copies of tracked files).
+outcome: GO-READY (0 BLOCKER, 0 MAJOR, 1 MINOR, 1 NIT); response in response.txt.

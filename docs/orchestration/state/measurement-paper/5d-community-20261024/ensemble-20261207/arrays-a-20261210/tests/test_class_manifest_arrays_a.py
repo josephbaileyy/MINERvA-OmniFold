@@ -773,14 +773,21 @@ class Cresp139Hook(CrespHook):
                 self.write("first/arrays-run.json", self.first)
             return f
         steps = self.first["table_steps"]
+
+        def symlink_same_bytes():
+            # the target holds the table's own bytes, so only the symlink check can refuse (read-cresp139-2 MINOR 1:
+            # a dangling target was refused by is_file() too, and CR139-hook-pm-symlink-ok survived)
+            p = self.pw / "first" / f"table/{n0}.npz"
+            (self.t / "x").write_bytes(p.read_bytes())
+            p.unlink()
+            p.symlink_to(self.t / "x")
         bad = {"a member's step missing": edit_first(table_steps={k: v for k, v in steps.items() if k != n0}),
                "an extra step": edit_first(table_steps={**steps, "x": {"rc": 0, "sha256": "0" * 64}}),
                "another digest": edit_first(table_steps={**steps, n0: {"rc": 0, "sha256": "0" * 64}}),
                "a failed step": edit_first(table_steps={**steps, n0: {**steps[n0], "rc": 1}}),   # read-cresp139-1 MINOR 2
                "the shared form only": edit_first(table_steps=None, table_step={"rc": 0, "sha256": sha(b"KIN")}),
                "a table edited": lambda: (self.pw / "first" / f"table/{n0}.npz").write_bytes(b"edited"),
-               "a table a symlink": lambda: ((self.pw / "first" / f"table/{n0}.npz").unlink(),
-                                             (self.pw / "first" / f"table/{n0}.npz").symlink_to(self.t / "x"))}
+               "a table a symlink": symlink_same_bytes}
         for what, corrupt in bad.items():
             with self.subTest(what):
                 self.build()

@@ -224,7 +224,7 @@ inside a cov2d window.
   (Cresp139Hook), `test_check_packing_arrays_a.py` (Cresp139Smoke) and `test_arrays_a_scripts.py` (the producer
   line; JobScript, Login, Launcher and Fetch cases for the class). `test_run_arrays_a.Layout` runs every class's
   committed plan through `debug_plan` as the login does (read-cresp139-1 BLOCKER).
-- **Mutants:** `tests/mutants_arrays_a.py` CR139 (86), plus the 34 older mutants this class's edits moved, each
+- **Mutants:** `tests/mutants_arrays_a.py` CR139 (91), plus the 34 older mutants this class's edits moved, each
   retargeted with its intent unchanged.
 
 ## Files
