@@ -84,6 +84,25 @@ completed, and sent, after T0's smoke passes.
 - **The readout** is a SEPARATE 1-node debug job, submitted with `--dependency=afterok` on every run job. It refuses
   unless every shard's DONE is present and sha-matched. This is the compute-director's ruling.
 - **Price:** the readout job's time is a T1 price item.
+- **Re-parented by E4 (below):** the parent is now #2011's bytes.
+
+### T1 spec erratum E4: the parent after the T0 fix (`../STEP4-T1-INTERFACE-SPEC-ERRATUM-4.md`)
+
+**ACCEPTED by the compute-director, DIR-RULING-FS-ERRATUM4-20261214 (2026-12-14).**
+- **The parent** is `sbatch_fs4_t0.sh` as bound in #2011, sha256 `7d31a1f9…` (it was #1975's `71be2c4f…`). It is
+  proven by the T0 rerun's smoke (step B).
+- **Binding:** T1's runner is bound only after B passes. Any later change to T0's bytes needs a new erratum.
+- **Inheritance:** E2's allowlist classes are unchanged, and the derivation inherits every T0-fix line.
+- **Baselines:** fresh fleet baselines for the T1 suites and mutants (DIR-RULING-MIRROR-FLEETPOWER-20261214).
+
+### T1 spec erratum E3: T1 on GPU nodes' CPUs (`../STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`): UNBOUND
+
+- **Status:** it binds only after the node-class witness passes and the compute-director accepts it. Until then T1
+  runs on CPU nodes.
+- **The witness: option (a), DIR-RULING-FS-ERRATUM4-20261214.** Each row runs from a deploy matching its reference's
+  `code_sha256`, NOW, in parallel with steps A–D.
+- **The witness does NOT test the T0 fix.** Host placement, the barrier, the staging hook and the relocation map are
+  T0's, and step B's smoke proves them. The witness holds the code fixed and varies only the node class.
 
 ### Prep
 
