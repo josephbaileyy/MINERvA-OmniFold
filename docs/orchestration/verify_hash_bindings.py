@@ -723,12 +723,17 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: tracked paths the package pins and on nothing else, rc 1 (f0-20261213/gates/binding-delta.txt).
 #: 479 -> 495, digest a25709ca -> 74dfe4ac (2026-12-13, eav139: merging main into the F0 gates branch): the merged
 #: inventory less the F0 gates' 16 rows above is exactly main's 479 (digest a25709ca); nothing removed or repointed.
-#: 495 -> 504, digest 74dfe4ac -> e215e007 (2026-12-14, ibu-chi: arrays-a class cresp139, C_resp's DEF 139 array). Against
-#: main's 495 at 692d5ae8 plus eav139's U-B fetch 2cccc522 (which adds none), 9 ADDED, all OK, nothing removed or
+#: 495 -> 497, digest 74dfe4ac -> 62c91d56 (2026-12-14, ens-build: the RS5 binding; plan.json's validation_pass names
+#: RS5's class verdict ll5d-launch-run-20261213/class-verdict.json 646450be, and the verdict names its committed fetch
+#: fetch-20261213T203715Z/s.out 74acedc3). The inventory less those 2 rows is exactly main's 495 (digest 74dfe4ac);
+#: nothing removed or repointed. Power-tested: MISMATCH on each tracked path each dir pins (7 and 1) and on nothing else,
+#: rc 1 (ll5d-repin-fixed-20261212/binding-delta.txt, its seventh section).
+#: 497 -> 506, digest 62c91d56 -> 3afcd09b (2026-12-14, ibu-chi: arrays-a class cresp139, C_resp's DEF 139 array). Against
+#: main's 497 at 8dddd1e0 (which carries eav139's U-B fetch 2cccc522, adding none), 9 ADDED, all OK, nothing removed or
 #: repointed, each bound by tables/arrays-a-cresp139.json (lane 5's also by plan.json, the class's TL basis): the class's
 #: DEF 139 roster tables/rosters/cresp-139.tsv, the U-B fetch's npz.manifest.txt and its 7 lanes' out/lane<N>/out/steps.json.
-RECEIPT_BINDING_COUNT = 504
-RECEIPT_BINDING_SHA256 = "e215e007a3556de4aa9d9fdaa5ae42b90ea156a02787efc5de22ab948bf98828"
+RECEIPT_BINDING_COUNT = 506
+RECEIPT_BINDING_SHA256 = "3afcd09b8542ecd68d6540f3fdcd229e066858dd83aea44e294aec6abd2420e9"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

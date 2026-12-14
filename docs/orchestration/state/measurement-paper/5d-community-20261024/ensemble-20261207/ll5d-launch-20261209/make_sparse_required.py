@@ -94,8 +94,19 @@ def driver_reads(producer: str) -> set[str]:
         elif isinstance(x, list):
             for v in x:
                 walk(v)
-    walk(json.loads((HERE / "plan.json").read_text()))
+    walk(wrapper_bound(json.loads((HERE / "plan.json").read_text())))
     return out
+
+
+def wrapper_bound(plan: dict) -> dict:
+    """The plan less validation_pass's ``fix_validation`` (RS5's stat-1 done marker and fixval-check record): those
+    are files in RS5's PW on scratch, which the purge gate re-hashes there, never wrapper files. Only that subtree is
+    dropped, so any other absolute path the plan binds still refuses as an untracked driver read."""
+    plan = json.loads(json.dumps(plan))
+    vp = (plan.get("gates") or {}).get("validation_pass")
+    if isinstance(vp, dict):
+        vp.pop("fix_validation", None)
+    return plan
 
 
 def build(producer: str) -> tuple[bytes, bytes]:
