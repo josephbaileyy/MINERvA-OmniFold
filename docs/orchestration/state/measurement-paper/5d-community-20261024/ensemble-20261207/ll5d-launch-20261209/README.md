@@ -284,6 +284,16 @@ fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` 
 - **The receipt:** the smoke's, at M (`--debug-receipt`, named in the submit GO).
 - **`rerun_class_pass`** (set `new`) and **`validation_pass`** (sets `rerun`, `new`): both stay UNBOUND, and refuse,
   until a verdict exists. The verifier is written: after RS5's fetch is committed (unread),
+- **`validation_pass` BOUND (ens-build, 2026-12-14; RS5 PASSED).** `verify_ll5d_class.py` on RS5's committed fetch
+  (`ll5d-launch-run-20261213/fetch-20261213T203715Z/s.out`, 74acedc3), the table regenerated at the login's COMMIT
+  `e77865b4` and PRODUCER `a4fde1d9` (2d2492da, = `tables/SHA256SUMS`; at M itself it is NOT the run's table) and the plan
+  the run used (a7090100): `{"verdict": "PASS", "failed": 0}`. The verdict is
+  `ll5d-launch-run-20261213/class-verdict.json` (646450be); `plan.json`'s `validation_pass` names it and carries its
+  `fix_validation` (stat-1's done marker 65b99164 and fixval-check record c8d28f56, in RS5's PW), copied by script:
+  set new's main and repeat passes read the plan's copy (KNOWN_ISSUES 121). Commands, env and shas:
+  `ll5d-launch-run-20261213/table-regen-receipt.txt`. `make_sparse_required.py` drops only that `fix_validation`
+  subtree from the wrapper walk (scratch files, re-hashed by the purge gate; the director's sha GO 4cbcef21).
+  `rerun_class_pass` stays UNBOUND.
 
       python3 -I -B verify_ll5d_class.py --set validation --fetch <fetch>/s.out:<sha256> \
           --table <the generated ll5d-launch.json>:<its tables/SHA256SUMS sha256> \

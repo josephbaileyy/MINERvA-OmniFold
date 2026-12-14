@@ -1,0 +1,10 @@
+STOP-LINES.txt bytes: 0
+lane0: PASS verify 37 rerun 6 other [] bad [] unlisted-outputs 0 mp1s1 []
+lane1: PASS verify 6 rerun 4 other [] bad [] unlisted-outputs 0 mp1s1 ['mp1s1_proton_m1', 'mp1s1_zero']
+lane2: PASS verify 6 rerun 4 other [] bad [] unlisted-outputs 0 mp1s1 ['mp1s1_meson_m1', 'mp1s1_proton_p1']
+lane3: PASS verify 6 rerun 4 other [] bad [] unlisted-outputs 0 mp1s1 ['mp1s1_em_m1', 'mp1s1_meson_p1']
+lane4: PASS verify 6 rerun 4 other [] bad [] unlisted-outputs 0 mp1s1 ['mp1s1_em_p1', 'mp1s1_other_m1']
+lane5: PASS verify 3 rerun 2 other [] bad [] unlisted-outputs 0 mp1s1 ['mp1s1_other_p1']
+lane6: PASS verify 3 rerun 2 other [] bad [] unlisted-outputs 0 mp1s1 ['mp1s1_xtalk_m1']
+lane7: PASS verify 3 rerun 2 other [] bad [] unlisted-outputs 0 mp1s1 ['mp1s1_xtalk_p1']
+VERDICT U-B fetch: PASS
