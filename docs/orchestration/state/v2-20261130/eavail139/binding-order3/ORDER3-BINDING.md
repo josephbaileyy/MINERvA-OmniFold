@@ -673,3 +673,85 @@ GRAMMAR_NAME_EMPTY. Run at `8e1dc17d` on the laptop (ops self-gated slot), 20:32
 **Before the next order3 submit:** the director's sha GO for this connect; the r7 cleanup
 (`cleanup-r7/o3r7-cleanup.sh`) under its own GO; a fresh OUT; a new cov2d window whose ack lists any live foreign
 jobs as `BASE:name`.
+
+## 17. Rev 9: the connects run on a Linux fleet host (order3 portability, the director's ruling 2026-12-14)
+
+**Why.** The laptop sleeps, so the NERSC lanes moved to omni-fleet (Linux). The director put the order3 part of the
+fleet portability sweep into #2166, LR's, so that the KI 120 change and the port cannot conflict. A fleet run of
+`test_connect_order3.py` at `5747edc6` refused at `setUpModule` (macOS only). Both connects also started
+`/usr/bin/caffeinate` unconditionally (template lines 129–137).
+
+**The change.**
+- pmset and ioreg already ran only inside the Darwin arm of the rendered fleet power predicate (#2167), so they are
+  unchanged.
+- A new generator span, AWAKE, replaces template lines 129–137 in both connects. It is pinned in `SPAN_PINS` and
+  `PINNED_SPANS` (sha256 `6118459d…`) and dispatches on `/usr/bin/uname -s`:
+  - Darwin: the template's lines 130–136, byte for byte.
+  - Linux: a no-op, reached only if POWER is the predicate's `power: fleet <host>`; otherwise it refuses with rc 3.
+    `CAF=$$`, so ssh_live's and the later `kill -0 "$CAF"` checks hold for the script's life.
+  - Any other OS, or a failed uname: refuse 3.
+- Kept template lines: job 263 → 254, stage 95 → 86.
+- `o3r7-cleanup.sh` is unchanged (`dc8732f2…`). Its `PY=/Users/josephbailey/miniconda3/bin/python3` and
+  `LEDGER=/Users/josephbailey/.cov2d/window-ledger.tsv` resolve on omni-fleet through the bind mount
+  `/dev/sda1[/home/agent]` on `/Users/josephbailey` (same dev:inode). So its ledger is `/home/agent/.cov2d/window-ledger.tsv`,
+  which matches cov2d's provisional fleet path.
+- certleft has no `date -j`: it parses `ssh-keygen -L` with python3, which is the same on Linux, and the harness cert
+  covers it. `shasum` is `/usr/bin/shasum` on the fleet.
+- `umask 077` was already the first command of all three launchers, before any mkdir (D01, director 2026-12-14);
+  it is now tested.
+
+**Tests** (`test_connect_order3.py`):
+- `setUpModule` accepts macOS with caffeinate, or a Linux host that the COMMITTED predicate helper
+  (`fleet-power/power_linux.sh`, sourced on this checkout's HEAD) passes, with strace present.
+- On Linux the pmset, ioreg and caffeinate stubs only record a run and fail, and `Rig.run` asserts after every case
+  that none ran.
+- Class `TestPortability`:
+  - no pmset/ioreg/caffeinate token in any Linux arm, and every line that runs one sits by position inside a Darwin arm
+  - the AWAKE Darwin arm equals template lines 130–136
+  - the AWAKE block is identical in both connects and equals the generator's
+  - the Linux arm refuses every POWER but `power: fleet <host>`
+  - dispatch through a fake uname, with a caffeinate stand-in: an unknown OS, an empty name, a failed uname, and
+    Darwin without a live keep-awake each refuse 3
+  - `strace -f` execve traces of full stage, submit and fetch runs show no pmset/ioreg/caffeinate exec or attempt, and
+    every ssh exec'd is the stub; a control proves the detector catches each tool
+  - the full launchers against a disposable checkout whose committed allowlist drops this host refuse 3 with no ssh
+    and no OUT
+  - umask before any mkdir, and OUT 0700 with group/other-free files under an inherited umask 0002
+  - a Darwin-only caffeinate case
+- Linux at `003d5f0f`: TestPortability 11 tests OK (1 Darwin skip).
+- DerivedDiffs compares `render_power.apply(build)` with the committed connect. The raw comparison had failed since
+  #2167 rendered the predicate in; it only ever ran on macOS.
+
+**Mutants** (8 new; the connect set is now 69): AWAKE_LINUX_NO_PREDICATE, AWAKE_LINUX_LOOSE, AWAKE_CAF_EMPTY,
+AWAKE_ANY_OS, AWAKE_UNAME_FAIL_OPEN, AWAKE_STAGE_DRIFT, UMASK_OFF_JOB, UMASK_OFF_STAGE. The fleet slot run records
+are `mutants-connect-fleet.json` and `-run.txt`.
+
+**Read 7** (`reads/read7-codex-school2.txt`, codex-school2, gpt-6.2-sol, effort high, read-only, at `86167362`;
+prompt and packet manifest `reads/read7-prompt.txt`, run record `reads/read7-codex-school2-run.txt`; its attempt 1 was
+void, with no file read) returned VERDICT: FAIL. Dispositions:
+1. BLOCKER, the xtrace proof misses nested and child execs: FIXED. An strace -f execve trace with failed attempts
+   included, a detector control, and a caffeinate marker stub.
+2. BLOCKER, no full-launcher refusal test and no call assertions: FIXED.
+   - The allowlist-exclusion test covers stage, submit and fetch: rc 3, zero ssh, no OUT.
+   - The positive runs assert stub ssh calls and cover fetch.
+   - Network isolation is not available: `unshare -rn` fails (`write failed /proc/self/uid_map: Operation not
+     permitted`). The exec trace's "every ssh is the stub" covers an absolute-path ssh regression instead.
+3. MAJOR, a window between `kill -0 "$CAF"` and the ssh exec: NO CHANGE, pre-existing. Darwin has had the same window
+   since the binding 3 template, and the Linux arm inherits it unchanged: a launcher killed after the check leaves at
+   most the one ssh command it had already forked. This is for the director as a family item, not this port.
+4. MAJOR, the fake-Darwin case could start a real caffeinate: FIXED (a stand-in replaces it).
+5. MAJOR, the class-level scoring and the umask mutants run on HEAD: NO CHANGE, the premise does not hold.
+   `mutants_order3.py` commits each connect mutant in its clone before the run ("the harness runs the connect from a
+   clean clone at HEAD: commit it"). A kill counts only on a FAIL of the NAMED test with no ERROR, and SKIPs are
+   recorded per test in the JSON.
+6. MAJOR, setup re-implements the predicate: FIXED (the committed helper is sourced). A setup refusal fails the
+   control, and the runner then exits 3 for the whole run, which is fail-closed.
+7. MAJOR, an unchecked `date -u … > "$OUT/start_utc.txt"`, and the cleanup's `start.txt` group status: NO CHANGE,
+   pre-existing kept template line and approved cleanup bytes. Both are record-only. OUT was made by the line before
+   (`mkdir`, not `-p`), so `set -C` cannot trip, and no gate reads either file. This is for the director as a family
+   item.
+8. MINOR, AWAKE's own uname runs after `mkdir OUT`: NO CHANGE. A failure refuses (fail-closed), and an OUT left by a
+   refusal is the norm for every post-mkdir refusal. AWAKE stays independent of the rendered block's variables. The
+   POWER-provenance part is covered by #2's full refusal test.
+9. MINOR, the content-based placement check and StopIteration errors: FIXED (placement by position, the exact
+   Darwin arm, assertion failures).
