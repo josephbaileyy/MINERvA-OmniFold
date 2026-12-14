@@ -276,3 +276,34 @@ listed under "Receipts after erratum 4" below once they are taken.
 | `tests_t0_paths.txt` | 11 OK: T0's path test over every step (iv) file, these included |
 | `syntax.txt` | `bash -n` on the job; 10 files parsed at the 3.9 grammar; clone status 0 lines |
 | `pycache.txt` | 0 `__pycache__` directories |
+
+## Receipts after erratum 4 (`receipts-e4-84aecbf0/`, head `84aecbf0`, omni-fleet)
+
+These receipts were taken in the clean dev worktree at `84aecbf091773206475e4e5733b702588194a05d`, under ops slot 2
+(2026-12-14): nice 19, BLAS threads 1, pinned to cores 4–7 from 20:44:32Z. The mutation receipts come from
+`mutation-fleet.sh`, the exact driver that ran. It refuses unless HEAD is the given sha and the tree is clean, and it
+re-checks both after each runner. The other receipts below are named with the script or command that made them.
+
+| file | result |
+|---|---|
+| `mutation_entry.txt` | `MUTATION CHECK :: PASS (24 mutations)`: 23 killed, 1 exempt with its reason, 0 not applied |
+| `mutation_members.txt` | `MUTATION CHECK :: PASS (23 mutations)`: 23 killed, 0 not applied |
+| `mutation_prep_probe.txt` | `MUTATION CHECK :: PASS (31 mutations)`: 30 killed, 1 exempt with its reason, 0 not applied |
+| `mutation_runner.txt` | `MUTATION CHECK :: PASS (60 mutations)`: 60 killed, 0 survived, 0 `MUTATION NOT APPLIED`; the unmutated suite 43 OK, none skipped, in the mirror |
+| `kill_reasons_runner.txt` | `classify_runner_kills.py`: each runner mutant re-applied as the runner does and its named test's failure classified. 59 FAIL (an assertion), 1 flagged HARNESS |
+| `kill_reasons_rerun_queue_sums.txt` | The flagged mutant ("the queue sums are T0's") re-run alone: killed by `test_the_names_are_t1s`'s AssertionError. The barrier phrase that tripped the classifier occurs only inside that assertion message, which prints the job script; it occurs 0 times outside it. No timeout and no setUpClass error. So all 60 runner kills are their own test's assertion |
+| `kill_reasons_gate_log.txt` | The classifier's gate log: it ran after the chain and after eav139's slot, at the same head, with a clean tree |
+| `tests_lightgbm.txt` | 90 tests OK (entry 28, members 19, runner 43) under lightgbm 4.6.0 (the PyPI wheel; its name and sha256 are in the header), in a scratch venv over miniconda's numpy 1.26.4 / scipy 1.15.2. The real-LightGBM class runs here (it skips under plain miniconda) |
+
+- **Skip census.** Each runner's copy or mirror baseline matched the live tree:
+  - entry 28 with 1 skip (the real-LightGBM class, under plain miniconda);
+  - members 19, prep_probe 22 and runner 43, with 0 skips.
+
+  No T1 test imports `fleet_test_support` or the power predicate, so a power-predicate skip cannot occur.
+- **The first launch** of the driver ran only the entry runner: an `exit` inside a `{ }` group ended the driver. It was
+  fixed with a subshell and a final check that all four receipts are complete, and the chain was re-run whole. The
+  receipts above are from the re-run.
+- **Still to take at this head** (light; after the ops queue frees): the plain-python suite run, `tests_s1_inventory`,
+  `tests_t0_paths`, `queue` and `syntax`, by `receipts.sh` with `T1C_NO_MUTATION=1`.
+  - Pre-commit, the live tree gave entry 28 (1 skip), members 19, runner 43, prep_probe 22, test_uq_remediation 237 (2
+    skips), T0Paths 11, and the queue at ROOT equal to `fs4_t1_queue.sha256`. These are not receipts.
