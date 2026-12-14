@@ -1,7 +1,7 @@
 """Mutation run for the stage0fetch package (cloned from tapestage-20261212's): every mutant must be killed by
 test_tapestage.py.
 
-    python3 -I -B mutants_tapestage.py [--only NAME_SUBSTRING ...] [--jobs N (3)]
+    python3 -I -B mutants_tapestage.py [--only NAME_SUBSTRING ...] [--jobs N (1)]
 
 Each mutant is applied to a COPY of the package, inside a temporary tree that mirrors the repo paths the tests and
 the generator read (the package and its committed records). After the edit, make_tapestage.py regenerates the pins
@@ -10,10 +10,14 @@ Each mutation's old text must occur exactly once. Prints one line per mutant; ex
 every mutant is killed. --only may repeat: a mutant runs when its name contains ANY of the given substrings (before
 2026-12-14 a second --only silently replaced the first). The BASELINE also refuses when the direct run of
 test_tapestage.py runs fewer tests than unittest's loader finds in it (a TestCase after the __main__ block).
+It also refuses when the copy tree skips a test on the power predicate, or skips differently from the live
+tree apart from COPY_ONLY_SKIPS (DIR-RULING-POWER-SKIP-20261214: a copy tree with no git checkout skipped
+every launcher test on Linux, so connect mutants survived).
 """
 import argparse
 import concurrent.futures
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -368,6 +372,45 @@ def build_tree(root):
         shutil.copy(REPO / rel, root / rel)
 
 
+# DIR-RULING-POWER-SKIP-20261214 (fs4): a skipped test passes, so a baseline whose launcher tests skip is no
+# baseline. On Linux, fleet_test_support.fleet_checkout() raises SkipTest when the copy tree has no git checkout of
+# fleet-hosts.txt: every connect mutant then "survived" (#2163 run at cb1573f8, C31-C35). The baseline reads the copy
+# tree's skips by test id AND reason. It is BAD unless (a) no skip is the power predicate's, and (b) the skips equal
+# the live tree's, apart from the one copy-only skip named below.
+POWER_SKIP = "power predicate refuses"
+COPY_ONLY_SKIPS = {   # (test id, reason): skips that only a copy tree takes, each with its reason in the test
+    ("test_tapestage.Generator.test_check_login_pins_passes_at_head", "no git checkout"),
+}
+SKIPS_CODE = ("import sys, json, os, unittest; sys.path.insert(0, sys.argv[1]); import test_tapestage as t; "
+              "r = unittest.TextTestRunner(stream=open(os.devnull, 'w'), verbosity=0).run("
+              "unittest.defaultTestLoader.loadTestsFromModule(t)); "
+              "print(json.dumps(sorted([c.id(), str(m)] for c, m in r.skipped))); "
+              "sys.exit(0 if r.wasSuccessful() else 1)")
+LIVE_SKIPS = None
+
+
+def skips(pkg, env):
+    """[(test id, reason)] for every test the suite in pkg skips, or None if the run failed."""
+    c = subprocess.run([sys.executable, "-I", "-B", "-c", SKIPS_CODE, str(pkg)], capture_output=True, text=True,
+                       env=env, cwd=pkg, timeout=900)
+    if c.returncode != 0:
+        return None
+    return {tuple(x) for x in json.loads(c.stdout.strip().splitlines()[-1])}
+
+
+def skip_gate(copy, live):
+    """None when the copy tree's skips are acceptable; else the reason the baseline is BAD."""
+    if copy is None or live is None:
+        return f"the skip census failed (copy {copy is not None}, live {live is not None})"
+    power = sorted(t for t, m in copy | live if POWER_SKIP in m)
+    if power:
+        return f"{len(power)} test(s) skip on the power predicate: {power[:3]}"
+    extra, missing = sorted(copy - live - COPY_ONLY_SKIPS), sorted(live - copy)
+    if extra or missing:
+        return f"the copy tree's skips differ from the live tree's: extra {extra[:3]}, missing {missing[:3]}"
+    return None
+
+
 def run_case(name, fname, old, new, tmpbase):
     root = Path(tempfile.mkdtemp(prefix="tsm-", dir=tmpbase))
     try:
@@ -400,6 +443,9 @@ def run_case(name, fname, old, new, tmpbase):
             seen = c.stdout.strip()
             if c.returncode != 0 or not seen.isdigit() or len(ran) != 1 or ran[0] != seen:
                 return "BAD", f"the direct run ran {ran} tests, the loader finds {seen!r} (rc {c.returncode})"
+            bad = skip_gate(skips(pkg, env), LIVE_SKIPS)
+            if bad:
+                return "BAD", bad
         if t.returncode == 0:
             return "SURVIVED", ""
         return "KILLED", (tail[0] if tail else t.stderr.strip().splitlines()[-1])[:160]
@@ -413,7 +459,7 @@ def run_case(name, fname, old, new, tmpbase):
 def main(argv=None):
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--only", action="append")
-    ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--jobs", type=int, default=1)   # serial unless asked (fleet slots are serial; fs4 2026-12-14)
     a = ap.parse_args(argv)
     global SNAP
     tmpbase = Path(os.environ.get("TMPDIR", tempfile.gettempdir()))
@@ -422,6 +468,11 @@ def main(argv=None):
     shutil.copytree(HERE, SNAP, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "reads"))
     print("snapshot " + " ".join(f"{p.name}={hashlib.sha256(p.read_bytes()).hexdigest()[:12]}"
                                  for p in sorted(SNAP.glob("*")) if p.is_file()), flush=True)
+    global LIVE_SKIPS
+    env = dict(os.environ, TMPDIR=str(tmpbase))
+    env.pop("PYTHONPATH", None)
+    LIVE_SKIPS = skips(HERE, env)
+    print(f"live tree skips: {sorted(LIVE_SKIPS) if LIVE_SKIPS is not None else 'the live suite FAILED'}", flush=True)
     verdict, why = run_case("BASELINE", None, None, None, tmpbase)
     print(f"BASELINE {'PASS' if verdict == 'SURVIVED' else 'FAIL ' + why}", flush=True)
     if verdict != "SURVIVED":
