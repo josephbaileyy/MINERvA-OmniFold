@@ -46,28 +46,26 @@ EXTRA_PACKAGES = {
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
-# Printed on every run; never silently skipped. Measured red on omni-fleet (Linux) at #2170's head 2156ef87,
-# 2026-12-14T01:36Z. Re-measured when #2170 merges: a suite that goes green leaves this table in the same PR.
+# Printed on every run; never silently skipped. Re-measured on omni-fleet (Linux) after #2170 merged (main 41db1e34),
+# 2026-12-14T10:3xZ: stage0fetch went green and left; a suite that goes green leaves this table in the same PR.
 _E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
 EXCLUDED = {
     "docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py": (
         "macOS-only by design: it refuses at import on any other OS ('the connects run on macOS only (caffeinate, "
         "pmset, ioreg)')", "limitation-resolver", "2026-12-21"),
     _E + "ll5d-launch-20261209/test_ll5d_scripts.py": (
-        "red on Linux: 9 of 52 at main 8dddd1e0; 1 of 52 with #2170's port (Login.test_a_TERM_after_SUBMITTED_leaves_"
-        "the_jobs_and_says_so, a login-script signal race)", "ens-build", "2026-12-16"),
+        "red on Linux: 1 of 52 after #2170 (Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so, a "
+        "login-script signal race)", "ens-build", "2026-12-16"),
     _E + "final-members-20261210/period-stage-20261210/test_stage_periods.py": (
         "red on Linux: 8 of 28 in Driver (BSD date math, e.g. 'cert has -1797212284 s left'); the same at base",
         "ens-build", "2026-12-17"),
-    _E + "stage0fetch-20261212/test_tapestage.py": (
-        "red on Linux at 2156ef87: 8 failures in Recv2Read3 and Driver (the receive dir's safe-dir check)",
-        "power-predicate", "2026-12-14"),
 }
 
 SUITE_TIMEOUT = 900
 RAN = re.compile(r"^Ran (\d+) tests? in [0-9.]+s$")
 STATUS = re.compile(r"^(OK|FAILED)(?: \((.*)\))?$")
 DATE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
+SKIP = re.compile(r" \.\.\. skipped '(.*)'$")   # unittest -v: "test_x (m.C.test_x) ... skipped 'why'"
 
 
 def git(*args):
@@ -140,6 +138,16 @@ def parse(output, rc):
     return n, skipped, True, ""
 
 
+def skip_reasons(output):
+    """-> [(count, reason)] from unittest -v's per-test "... skipped 'why'" lines, most frequent first."""
+    seen = {}
+    for line in output.splitlines():
+        m = SKIP.search(line.rstrip())
+        if m:
+            seen[m.group(1)] = seen.get(m.group(1), 0) + 1
+    return sorted(((c, r) for r, c in seen.items()), key=lambda x: (-x[0], x[1]))
+
+
 def private_base():
     run = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
     try:
@@ -160,7 +168,7 @@ def run_suite(f, base):
     env = dict(os.environ, TMPDIR=tmp, PYTHONDONTWRITEBYTECODE="1")
     t0 = time.monotonic()
     try:
-        r = subprocess.run([sys.executable, "-B", f], cwd=REPO, env=env, stdin=subprocess.DEVNULL,
+        r = subprocess.run([sys.executable, "-B", f, "-v"], cwd=REPO, env=env, stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=SUITE_TIMEOUT)
         out, rc = r.stdout, r.returncode
     except subprocess.TimeoutExpired as e:
@@ -197,7 +205,10 @@ def _run_planted(tests):
 def self_test():
     bad = []
 
+    count = [0]
+
     def expect(name, cond):
+        count[0] += 1
         if not cond:
             bad.append(name)
 
@@ -238,7 +249,14 @@ def self_test():
            and re.search(r"(?m)^OK +1 tests +0 skipped .* pkg/test_green\.py$", r.stdout))
     r = _run_planted({"test_green.py": "self.assertTrue(True)"})
     expect("e2e-green-package-passes", r.returncode == 0 and re.search(r"(?m)^LAUNCH-SUITES :: OK :: ", r.stdout))
-    n = 25
+    skv = "test_a (m.T.test_a) ... skipped 'no tool'\ntest_b (m.T.test_b) ... ok\ntest_c (m.T.test_c) ... skipped 'no tool'\n"
+    expect("skip-reasons-counted", skip_reasons(skv + "test_d (m.T.test_d) ... skipped 'other'\n")
+           == [(2, "no tool"), (1, "other")])
+    r = _run_planted({"test_skip.py": "self.skipTest('planted reason')"})
+    expect("e2e-skip-reason-printed", r.returncode == 0
+           and re.search(r"(?m)^OK +1 tests +1 skipped .* pkg/test_skip\.py$", r.stdout)
+           and re.search(r"(?m)^ +skip 1x: planted reason$", r.stdout))
+    n = count[0]
     if bad:
         print(f"LAUNCH-SUITES SELF-TEST :: FAIL :: {len(bad)} of {n} :: " + ", ".join(bad))
         return 1
@@ -286,6 +304,8 @@ def main():
         tests += n
         skipped += sk
         print(f"{'OK  ' if ok else 'FAIL'} {n:4d} tests {sk:3d} skipped {dt:7.1f}s  {f}" + (f"  :: {why}" if why else ""))
+        for c, reason in skip_reasons(out):
+            print(f"       skip {c}x: {reason[:200]}")
         if not ok:
             fails.append(f"{f}: {why}")
             print("  | " + "\n  | ".join(out.splitlines()[-40:]))
