@@ -537,6 +537,16 @@ class FleetCheckout(unittest.TestCase):
         self.assertIs(type(e), RuntimeError, "an empty fleet-hosts.txt: " + repr(e))
         self.assertFalse((self.d / ".git").exists())
 
+    def test_a_copy_that_is_a_repo_with_no_commit_errors(self):
+        """tier3-design's arrays-a mirror: a git index with no commit (rev-parse finds the top, HEAD has nothing)"""
+        root = self.t / "m"
+        m = self.copy(root)
+        self.git(root, "init", "-q")
+        os.environ[fts.HOSTS_REPO_ENV] = str(REPO)
+        e = self.outcome(m, self.d)
+        self.assertIs(type(e), RuntimeError, repr(e))
+        self.assertIn("(this repo) has no docs/orchestration/fleet-hosts.txt", str(e))
+
     def test_a_copy_inside_another_checkout_is_not_a_checkout(self):
         outer = self.t / "outer"
         outer.mkdir()
