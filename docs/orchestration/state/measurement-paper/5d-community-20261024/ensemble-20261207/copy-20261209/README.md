@@ -710,6 +710,23 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
 - **Run 17** at `263cd67c` plus those two tests, uncommitted (the header shows the porcelain), in the runner's temp
   mirror (`mutants-ensemble-copy-run17-s73-r21r22.txt`, `--only R21 R22`, launch suite only): BASELINE PASS (launch
   79); **R21 and R22 killed**, each by its new test.
+- **Run 18** at `cee1578d`, s7.3's FULL table after reads 3 and 4 (`mutants-ensemble-copy-run18-s73-full321.txt`;
+  omni-fleet, Linux, ops-director slot 1 GO, self-gated; 2026-12-14 16:21:21–18:51:19Z; 1 worker, nice 19). 321 rows:
+  (a) the 181 rows of `ensemble_copy.py`, `ensemble_copy_list.py`, `ensemble_hpss.py`, `ensemble_hpss.sh` on copy+hpss;
+  (b) the other 140 on launch+copy; (c) every survivor on all three suites. Each baseline PASS (copy 142, hpss 37,
+  launch 90) with 0 skips in the mirror and in the live tree (DIR-RULING-POWER-SKIP-20261214), mirror with the
+  worktree's `.git` file and `FLEET_HOSTS_REPO`. No NOT APPLIED. **(c) is the final verdict: 315 of 321 killed; six
+  survived (c)**, each already on record or now classified:
+  - **C13, C16**: the declared equivalents (Run 1).
+  - **A20**: the recorded reruns-only survivor, KEPT (read 4, R3 #3).
+  - **W11**: EQUIVALENT (Run 12's analysis above).
+  - **V13** (`assert kv["JobId"] == jid` → `pass`): EQUIVALENT since the login revision's B6 fix (`ec205676`). The
+    first line must be `JobId=<jid>` (`copy_login.sh` line 193), and `JobId` is token-parsed and CHECKED to occur
+    exactly once, so `kv["JobId"]` is `jid` whenever the assert is reached. Run 11 killed V13 at `a0db28ea`, before
+    B6; the later change-only runs did not select it. The assert stays as a guard that names the failure.
+  - **K4** (battery power accepted): NOT EXERCISABLE on Linux. Its line is in the Darwin (`pmset`) arm of the rendered
+    power predicate, which a Linux run never enters. Run 1 killed it on macOS (`test_gates`, fake pmset). The Linux
+    arm is the fleet-power render (`power_linux.sh`), outside this table.
 - **Past-run coverage gap: A14, A18 and J3** (found 2026-12-13 by ens-build during s7.3; owner ens-build, D02). Run
   10 at `f06a70b2` killed all three. Three later commits then changed the code under their anchors, and the anchors
   stopped matching:
