@@ -124,7 +124,14 @@ class SparseCoverage(unittest.TestCase):
             elif isinstance(x, list):
                 for v in x:
                     walk(v)
-        walk(__import__("json").loads((HERE / "plan.json").read_text()))
+        plan = __import__("json").loads((HERE / "plan.json").read_text())
+        walk(plan)
+        # the only absolute paths are RS5's stat-1 fix validation (done marker + fixval-check record), files in RS5's
+        # PW that the purge gate re-hashes on scratch; every other bound path is a wrapper file
+        fv = ((plan["gates"].get("validation_pass") or {}).get("fix_validation") or {})
+        self.assertEqual(sorted(p for p in plan_paths if p.startswith("/")),
+                         sorted(fv[k]["path"] for k in ("done", "fixval") if k in fv))
+        plan_paths = [p for p in plan_paths if not p.startswith("/")]
         self.assertGreater(len(plan_paths), 3)
         self.assert_present("wrapper", plan_paths + [table["world"]["pins"], table["world"]["manifest"],
                                                      table["rerun_manifest"], table["fix_files"]["path"]])
@@ -133,6 +140,34 @@ class SparseCoverage(unittest.TestCase):
         for which, (_, have) in self.checkouts.items():
             with self.subTest(which):
                 self.assertLess(len(have), MAX_FILES)
+
+
+class WrapperBound(unittest.TestCase):
+    """make_sparse_required.wrapper_bound drops validation_pass's fix_validation and nothing else."""
+
+    def setUp(self):
+        sys.path.insert(0, str(HERE))
+        import make_sparse_required as msr
+        self.msr = msr
+        self.plan = {"gates": {"a3_binding": {"path": "docs/a.md", "sha256": "a" * 64},
+                               "validation_pass": {"path": "docs/v.json", "sha256": "b" * 64,
+                                                   "fix_validation": {"done": {"path": "/pw/x.done", "sha256": "c" * 64},
+                                                                      "fixval": {"path": "/pw/r.json", "sha256": "d" * 64}}}}}
+
+    def test_only_the_fix_validation_subtree_is_dropped(self):
+        out = self.msr.wrapper_bound(self.plan)
+        self.assertNotIn("fix_validation", out["gates"]["validation_pass"])
+        self.assertEqual(out["gates"]["validation_pass"]["path"], "docs/v.json")
+        self.assertEqual(out["gates"]["a3_binding"], self.plan["gates"]["a3_binding"])
+        self.assertIn("fix_validation", self.plan["gates"]["validation_pass"])       # the input is not mutated
+
+    def test_another_absolute_path_is_kept_so_it_still_refuses(self):
+        self.plan["gates"]["a3_binding"]["path"] = "/pw/elsewhere.md"
+        self.assertEqual(self.msr.wrapper_bound(self.plan)["gates"]["a3_binding"]["path"], "/pw/elsewhere.md")
+
+    def test_an_unbound_gate_passes_through(self):
+        self.plan["gates"]["validation_pass"] = None
+        self.assertIsNone(self.msr.wrapper_bound(self.plan)["gates"]["validation_pass"])
 
 
 if __name__ == "__main__":
