@@ -1151,7 +1151,8 @@ class S73Read2(Base):
             if step == "before-record-check":
                 (rd / "COPY-RECORD.json").unlink()
                 (rd / "COPY-RECORD.json").write_text("{}\n")
-        self.copy(out, 1, "COPY-RECORD.json is not the record this run wrote", hook=hook, record_dir=rd)
+        # read 3: the identity check (a new inode) refuses before the hash compare
+        self.copy(out, 1, "COPY-RECORD.json is not the file this run wrote", hook=hook, record_dir=rd)
 
     def test_major1_the_record_dir_replaced_after_the_writes_refuses_at_the_keyed_re_reach(self):
         out = self.make_list()
@@ -1165,6 +1166,93 @@ class S73Read2(Base):
                 for x in ("COPY.SHA256SUMS", "COPY-RECORD.json"):
                     shutil.copy2(self.d / "pw.moved" / x, rd / x)
         self.copy(out, 1, "changed between pass 1 and the open (--record-dir)", hook=hook, record_dir=rd)
+
+
+class S73Read3(Base):
+    """s7.3 read 3 (codex-school2 at 0c695ef6): MAJOR 1 (the record read-back held to the file written: no FIFO
+    block, nlink 1, size, inode; both names re-reached after the hashes), MAJOR 2 (the list's bytes), MINOR (the
+    dest-parent leaf descriptor)."""
+
+    def rd_copy(self, plant, needle, step="before-record-check"):
+        out = self.make_list()
+        rd = self.d / "pw"
+        rd.mkdir()
+
+        def hook(st, path):
+            if st == step:
+                plant(rd)
+        self.copy(out, 1, needle, hook=hook, record_dir=rd)
+        return rd
+
+    def test_major1_a_record_swapped_for_a_fifo_refuses_without_blocking(self):
+        def plant(rd):
+            (rd / "COPY-RECORD.json").unlink()
+            os.mkfifo(rd / "COPY-RECORD.json")
+        self.rd_copy(plant, "RECORD: %s/COPY-RECORD.json is not a regular file" % (self.d / "pw"))
+
+    def test_major1_a_record_with_a_second_link_refuses(self):
+        self.rd_copy(lambda rd: os.link(rd / "COPY.SHA256SUMS", rd / "extra-link"),
+                     "COPY.SHA256SUMS is not the file this run wrote")
+
+    def test_major1_a_record_grown_in_place_refuses(self):
+        def plant(rd):
+            with open(rd / "COPY-RECORD.json", "ab") as fh:
+                fh.write(b" ")
+        self.rd_copy(plant, "COPY-RECORD.json is not the file this run wrote")
+
+    def test_major1_a_record_rewritten_in_place_same_size_refuses_at_the_hash(self):
+        def plant(rd):
+            with open(rd / "COPY.SHA256SUMS", "r+b") as fh:
+                b = fh.read(1)
+                fh.seek(0)
+                fh.write(b"0" if b != b"0" else b"1")
+        self.rd_copy(plant, "COPY.SHA256SUMS is not the record this run wrote")
+
+    def test_major1_a_record_moved_after_the_read_back_refuses(self):
+        def plant(rd):
+            os.rename(rd / "COPY-RECORD.json", rd / "moved")
+            shutil.copy2(rd / "moved", rd / "COPY-RECORD.json")
+        self.rd_copy(plant, "COPY-RECORD.json moved after the read-back", step="after-record-check")
+
+    def test_major1_the_record_dir_moved_after_the_read_back_refuses(self):
+        def plant(rd):
+            os.rename(rd, str(rd) + ".moved")
+            os.mkdir(rd)
+        self.rd_copy(plant, "changed between pass 1 and the open (--record-dir)", step="after-record-check")
+
+    def test_major2_the_list_is_written_as_the_exact_bytes_given(self):
+        raw = "# x\npath\tdigest\ncaf\u00e9.npz\t-\n".encode("utf-8")
+        out = self.d / "out-list.tsv"
+        keys = {}
+        ec.lstat_dirs(str(self.d), (), "--out's directory", keys)        # the caller's lstat walk, as main does
+        ecl.write_out(str(out), raw, keys)
+        self.assertEqual(out.read_bytes(), raw)
+
+    def test_minor_make_dest_parent_closes_the_leaf_descriptor_when_fstat_fails(self):
+        cfs = self.d / "cfs"
+        cfs.mkdir()
+        before = set(os.listdir("/proc/self/fd")) if os.path.isdir("/proc/self/fd") else None
+        if before is None:
+            self.skipTest("no /proc/self/fd to count descriptors")
+        real, calls = os.fstat, []
+        leaf = os.lstat(cfs)
+
+        def fstat(fd):                       # fails only on the leaf's own descriptor (the parent's fstat is open_dirs')
+            s = real(fd)
+            if (s.st_ino, s.st_dev) == (leaf.st_ino, leaf.st_dev) and not calls:
+                calls.append(fd)
+                raise OSError("fstat planted failure")
+            return s
+        keys = {}
+        ec.lstat_dirs(str(self.d), (), "test", keys)
+        ec.os.fstat = fstat
+        try:
+            with self.assertRaises((OSError, ec.Stop)):
+                ec.make_dest_parent(str(cfs), keys)
+        finally:
+            ec.os.fstat = real
+        self.assertEqual(len(calls), 1, "the planted failure never reached the leaf's fstat")
+        self.assertEqual(set(os.listdir("/proc/self/fd")), before)
 
 
 class ArraysA(Base):

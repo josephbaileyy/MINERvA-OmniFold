@@ -1406,6 +1406,74 @@ class Read1Job(World):
         self.assertIn("list rc 0 without its ENS-COPY-LIST line for %s/list.tsv" % pw, p.stdout + p.stderr)
         self.assertNotIn("  %s/list.tsv\n" % pw, p.stdout)
 
+    def copy_job_with(self, after, lsha):
+        """The copy phase with ensemble_copy.py wrapped: ``after`` (bash) runs once it exits, $T_PW the copy PW."""
+        wrap = self.d / "py-wrap-copy"
+        wrap.write_text("#!/bin/bash\n\"$REAL_PY\" \"$@\"; rc=$?\n"
+                        "case \"$*\" in *ensemble_copy.py*) %s;; esac\nexit $rc\n" % after)
+        wrap.chmod(0o755)
+        job = self.d / "job-wrap-copy.sh"
+        job.write_text(sub1(sub1((HERE / "sbatch_ensemble_copy.sh").read_text(), "PY", str(wrap)), "DEST_PARENT",
+                            self.cfs))
+        pw = self.deploy("copy")
+        p = subprocess.run(["bash", str(job), str(pw), M, CLASS, "copy", lsha], capture_output=True, text=True,
+                           env=self.env(REAL_PY=sys.executable, T_PW=str(pw), SLURM_JOB_ID="4242"), timeout=300)
+        return p, pw
+
+    CRAFT_DONE = "ENS-COPY DONE files=1 bytes=1 sums_sha256=%s record_sha256=%s atime_moved=0" % ("a" * 64, "b" * 64)
+
+    def test_read3_a_replaced_copy_log_with_a_crafted_done_line_stops(self):
+        """s7.3 read 3, BLOCKER: the copy's own stdout is genuine; its log replaced by one ending in a crafted DONE
+        line STOPS the job, and the crafted digests are never printed as PW's records."""
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        p, cpw = self.copy_job_with('mv "$T_PW/copy.out" "$T_PW/copy.out.real"; echo "%s" > "$T_PW/copy.out"'
+                                    % self.CRAFT_DONE, lsha)
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("the phase log %s/copy.out was replaced" % cpw, p.stdout + p.stderr)
+        self.assertNotIn("a" * 64, p.stdout.replace(self.CRAFT_DONE, ""))
+
+    def test_read3_an_appended_copy_log_with_a_crafted_done_line_stops(self):
+        """The same log (same inode) with a crafted DONE line appended after the copy exits: STOP."""
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        p, cpw = self.copy_job_with('sleep 1; echo "%s" >> "$T_PW/copy.out"' % self.CRAFT_DONE, lsha)
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("does not end in the line its phase printed", p.stdout + p.stderr)
+        self.assertNotIn("%s  %s/COPY.SHA256SUMS" % ("a" * 64, cpw), p.stdout)
+
+    def test_read3_a_done_line_with_trailing_junk_is_refused(self):
+        """The copy's own stdout ends in a DONE line with a trailing field: not the canonical line, STOP."""
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        wrap = self.d / "py-wrap-junk"
+        wrap.write_text("#!/bin/bash\ncase \"$*\" in *ensemble_copy.py*) \"$REAL_PY\" \"$@\" > \"$T_PW/o.tmp\"; rc=$?; "
+                        "sed '$ s/$/ junk=1/' \"$T_PW/o.tmp\"; exit $rc;; esac\nexec \"$REAL_PY\" \"$@\"\n")
+        wrap.chmod(0o755)
+        job = self.d / "job-wrap-junk.sh"
+        job.write_text(sub1(sub1((HERE / "sbatch_ensemble_copy.sh").read_text(), "PY", str(wrap)), "DEST_PARENT",
+                            self.cfs))
+        cpw = self.deploy("copy")
+        p = subprocess.run(["bash", str(job), str(cpw), M, CLASS, "copy", lsha], capture_output=True, text=True,
+                           env=self.env(REAL_PY=sys.executable, T_PW=str(cpw), SLURM_JOB_ID="4242"), timeout=300)
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("copy rc 0 without a canonical DONE line", p.stdout + p.stderr)
+        self.assertNotIn("  %s/COPY.SHA256SUMS" % cpw, p.stdout)
+
+    def test_read3_a_replaced_list_log_with_a_crafted_list_line_stops(self):
+        p, pw = self.list_job_with('mv "$T_PW/list.out" "$T_PW/list.out.real"; '
+                                   'echo "ENS-COPY-LIST $T_PW/list.tsv rows=1 sha256=%s" > "$T_PW/list.out"' % ("c" * 64))
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("the phase log %s/list.out was replaced" % pw, p.stdout + p.stderr)
+        self.assertNotIn("c" * 64 + "  ", p.stdout)
+
+    def test_read3_an_appended_list_log_with_a_crafted_list_line_stops(self):
+        p, pw = self.list_job_with('sleep 1; echo "ENS-COPY-LIST $T_PW/list.tsv rows=1 sha256=%s" >> "$T_PW/list.out"'
+                                   % ("c" * 64))
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("does not end in the line its phase printed", p.stdout + p.stderr)
+        self.assertNotIn("c" * 64 + "  ", p.stdout)
+
     def test_f7_a_planted_phase_log_in_pw_is_not_overwritten(self):
         """noclobber: the job's own logs under PW are new files. A planted $PW/copy.out stops the copy before it runs
         and keeps its bytes."""

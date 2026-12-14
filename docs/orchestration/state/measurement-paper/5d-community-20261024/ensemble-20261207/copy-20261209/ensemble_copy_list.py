@@ -511,19 +511,23 @@ ERRORS = (Refused, ec.Stop, v.Refused, v.Incomplete, OSError, ValueError, KeyErr
           UnicodeDecodeError)
 
 
-def write_out(path, text, keys):
+def write_out(path, raw, keys):
     """Create ``path`` (O_EXCL, O_NOFOLLOW) relative to its directory's descriptor, held to the lstat's ``keys``: a
-    directory swapped after the lstat refuses instead of redirecting the write (CFS-copy read 1, BLOCKER 2)."""
+    directory swapped after the lstat refuses instead of redirecting the write (CFS-copy read 1, BLOCKER 2). ``raw``
+    is BYTES, written as given: the bytes the caller validated and hashes, whatever the locale (s7.3 read 3, MAJOR)."""
     head, name = os.path.split(path)
     dfd = ec.open_dirs(head, (), "--out's directory", keys)
     try:
         fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666, dir_fd=dfd)
     finally:
         os.close(dfd)
-    with os.fdopen(fd, "w") as fh:
-        fh.write(text)
-        fh.flush()
-        st = os.fstat(fh.fileno())
+    try:
+        ec.write_all(fd, raw)
+        st = os.fstat(fd)
+    finally:
+        os.close(fd)
+    if st.st_size != len(raw):
+        raise Refused("%s: wrote %d bytes, the list is %d" % (path, st.st_size, len(raw)))
     still(head, name, st, "--out", path, keys, "moved while the list was written")
 
 
@@ -538,15 +542,16 @@ def main(argv=None, protected=None):
         if os.path.lexists(a.out):
             raise Refused("%s exists" % a.out)
         text = build(a, protected)
-        ec.parse_list(text.encode())                  # the writer's output is the reader's format
-        write_out(a.out, text, okeys)
+        raw = text.encode("utf-8")                    # ONE encoding: these bytes are validated, written and hashed
+        ec.parse_list(raw)                            # the writer's output is the reader's format
+        write_out(a.out, raw, okeys)
     except ERRORS as exc:
         msg = exc.msg if isinstance(exc, ec.Stop) else str(exc)
         print("REFUSED: %s: %s" % (type(exc).__name__, msg), file=sys.stderr)
         return 2
     if a.skipped:
         print("ENS-COPY-LIST skipped (declared, %s): %s" % (a.layout, " ".join(a.skipped)))
-    print("ENS-COPY-LIST %s rows=%d sha256=%s" % (a.out, text.count("\n") - 2, hashlib.sha256(text.encode()).hexdigest()))
+    print("ENS-COPY-LIST %s rows=%d sha256=%s" % (a.out, text.count("\n") - 2, hashlib.sha256(raw).hexdigest()))
     return 0
 
 

@@ -120,8 +120,13 @@ local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
   - The realpath fences, which run before the keyed walks (the B1 copy half below).
   - Pass 1's full-path `lstat`/`realpath` of each source leaf, held afterwards by its key.
   - The verifier's own walk (`v.Root`, `v.load_hashed`), outside this package.
-  - Nothing of the PW records or the list any more (s7.3 read 2, B2 and MAJOR): the job prints the digests
-    `ensemble_copy.py` and `ensemble_copy_list.py` print, which they take through their own descriptors.
+  - Not the list or copy phase's own artifacts any more (s7.3 read 2, B2 and MAJOR): the job prints the digests
+    `ensemble_copy.py` and `ensemble_copy_list.py` print, which they take through their own descriptors (the lister
+    hashes the exact bytes it writes). Since read 3 the job takes those lines from the child's own stdout, not by
+    reopening its phase log, and checks the log by its descriptor's ino/dev.
+  - Still by path (s7.3 read 3, MAJOR README): the hpss phase checks the earlier phases' `list.tsv` and
+    `COPY.SHA256SUMS` by path (`pfile`, then `sha256sum <`, `sbatch_ensemble_copy.sh` hpss branch) against the GO's
+    shas; the hpss phase's own last line is shown by `tail` for display only.
 
   Tests: `test_b1_*`, `test_b2_*`, `test_b4_*` in `test_ensemble_copy.py`. The first 7 fail against the pre-rewrite
   code, and 4 of them copied through the swap with rc 0. The F7 tests in `test_ensemble_copy_launch.py` follow the
@@ -153,6 +158,35 @@ local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
   - MAJOR and MINOR, README overstatement and R21/J3 wording: FIXED here (the path-based list above; R21 retired).
   - MINOR, a `read_regular` descriptor leak when `fdopen` fails: FIXED. Test
     `test_read2_minor_read_regular_closes_its_descriptor_when_fdopen_fails`; mutant C28.
+
+  **Read 3 (codex-school2 gpt-6.2-sol high at 0c695ef6, 2026-12-14T10:33:16-10:36:34Z, rc 0; VERDICT FAIL, 1 BLOCKER,
+  2 MAJOR, 1 MINOR, README PARTIAL; report `reads/s73-read3-codex-school2-report.txt`, sha256 e638acc6…, record
+  `reads/s73-read3-run.txt`): dispositions.** Read 2's B1, B2, both MAJOR fixes, the coverage gap and C28: FIXED per
+  the reader. Read 3's own findings, all FIXED (the director approved ONE narrow delta read of these fixes, read 4):
+  - BLOCKER, the job read its verdict line back from the phase log by path (`tail` after the child exits): FIXED.
+    `child()` runs each phase with its stdout teed to the log through an fd opened noclobber and takes the last line
+    from the pipe itself. A Python check then opens the log path O_NOFOLLOW|O_NONBLOCK, requires a regular file with
+    the fd's ino/dev, and requires its last line to be the line the phase printed; otherwise STOP. The copy DONE line
+    must match the whole canonical form (`^ENS-COPY DONE files= bytes= sums_sha256= record_sha256= atime_moved=$`).
+    Tests `test_read3_a_replaced_*_log_*`, `test_read3_an_appended_*_log_*` (list and copy),
+    `test_read3_a_done_line_with_trailing_junk_is_refused`; mutants J11 (back to the tail-by-path read, killed by the
+    appended-log tests), J12 (the log check ignored), J13 (trailing fields accepted).
+  - MAJOR, the record read-back could block on a FIFO or verify a detached file: FIXED. `hash_file` opens O_NONBLOCK
+    and checks the record against what `write_new` returned (ino/dev, uid, nlink 1, size); after the read-back the
+    record dir is re-reached by its keys and both names are lstat'd against the same identity. Tests
+    `test_major1_a_record_swapped_for_a_fifo_refuses_without_blocking`, `..._with_a_second_link_refuses`,
+    `..._grown_in_place_refuses`, `..._rewritten_in_place_same_size_refuses_at_the_hash`,
+    `..._moved_after_the_read_back_refuses`, `test_major1_the_record_dir_moved_after_the_read_back_refuses`; mutants
+    M1d, M1e, M1f. An O_NONBLOCK mutant is not made: it would hang to the runner's suite timeout; the FIFO test guards it.
+  - MAJOR, the list written in the locale encoding but hashed as UTF-8: FIXED. The lister encodes once
+    (`text.encode("utf-8")`) and parses, writes and hashes those bytes. Test
+    `test_major2_the_list_is_written_as_the_exact_bytes_given`; mutant M2a (a latin-1 write).
+  - MINOR, `make_dest_parent` leaked the leaf descriptor when `fstat` failed: FIXED (close in a `finally`). Test
+    `test_minor_make_dest_parent_closes_the_leaf_descriptor_when_fstat_fails` (the planted failure fires on the leaf's
+    own fstat only); mutant C29.
+  - README PARTIAL: FIXED here (the path-based list above, (v) scoped, R21/J3 history marked, the obsolete "no DONE
+    digest" residual removed); the `ensemble_copy.py` docstring now says what is re-read with and without
+    `--record-dir`. Re-anchored with read 3: D5, B2v (0 matches since read 2), and B4a–B4c, B1b, M1a on the new code.
 - B1 copy half (the copy resolves source and destination paths before its directory walk): covered by cov2d's fence
   for this copy, not by code here.
 - A failed copy leaves its NEW destination directory in place: files copied and verified before the failure keep
@@ -439,7 +473,8 @@ Each fetch's OUT gives the sha the next GO names:
     - copy: the same, plus the class's `list.tsv`;
     - hpss: the same, plus the copy's record members.
 - **(iv) Register the job ids** with `cov2d-window-release.sh --register` after each submit (Commands, above).
-- **(v) `..` and symlinked components are refused before anything opens.** Pass 1 lstats every component of the stage
+- **(v) `..` and symlinked components are refused before anything opens** (the Python phases; the shell guards below are
+  lstat-then-open checks, two lookups each, s7.3 read 3). Pass 1 lstats every component of the stage
   and of each path. A link is refused, and each file must be its own realpath. The opens are O_NOFOLLOW.
   - The receipts are lstat'd down from the root and opened O_NOFOLLOW; `--list` is opened O_NOFOLLOW; the HPSS
     `--dest` must be its own realpath before its sums are read.
@@ -586,7 +621,7 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
 
 ## Mutants
 
-`mutants_ensemble_copy.py` defines 312 mutants across the nine files; each one removes or weakens one check.
+`mutants_ensemble_copy.py` defines 320 mutants across the nine files; each one removes or weakens one check.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.
@@ -648,8 +683,9 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
   mutants with the three suites. `copy_login.sh`, `connect_ensemble_copy.sh` and `copy_fetch.sh` changed only in pin
   lines in s7.3. BASELINE PASS (copy 125, hpss 37, launch 77); **17 of 19 killed**. R21 (`pfile` on the PW
   records) and R22 (`noclobber`) survived. s7.3 moved the records into Python (`--record-dir`, O_EXCL in PW), so the
-  F7 tests that had killed them now stop in `ensemble_copy.py` first. Both guards still protect the job. `pfile`
-  guards the `sha256sum` reads of the PW records, which follow links. `noclobber` guards the job's own `$PW/<mode>.out`,
+  F7 tests that had killed them now stop in `ensemble_copy.py` first. Both guards then still protected the job. `pfile`
+  guarded the `sha256sum` reads of the PW records, which follow links (historical: s7.3 read 2 removed those reads
+  and retired R21). `noclobber` guards the job's own `$PW/<mode>.out`,
   `.err` and the filled hpss launcher. Two tests were added for them:
   `test_f7_a_pw_record_swapped_for_a_link_after_the_copy_refuses` and
   `test_f7_a_planted_phase_log_in_pw_is_not_overwritten`.
@@ -667,7 +703,8 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
   subsets, so none printed NOT APPLIED, and the three silently left coverage. From those commits until s7.3, no
   mutant checked the latredump/files `LAYOUT` regex, the per-layout attempt shape, or the copy job's list-sha check.
   Any copy launched from this package in that interval relied on the tests alone for those three checks.
-  s7.3 re-anchors them on the current code, and its full-table VM campaign runs them.
+  s7.3 re-anchors A14 and A18 on the current code, and its full-table campaign runs them. J3 was re-anchored too,
+  then retired with read 2 (the shell list check is gone; C8 holds it).
 - **A VM-only flake, fixed in s7.3.** `Files.test_a_pinned_file_edited_while_it_is_hashed_refuses` failed 3 of 8
   full-suite runs on the hub VM at main `55b9cc33` (alone: 0 of 20). Its in-place edit lands on bytes already read,
   so only mtime/ctime can show it. On ext4's coarse clock, an edit in the same tick as the file's creation moves
@@ -727,7 +764,7 @@ Further residuals from read 2, for the director (added to the table above in sub
 | a protected path that is itself a symlink: naming its canonical target is not refused | the 36 are cov2d's list, taken as canonical | cov2d's `prot.txt` lists canonical paths |
 | the record's `stage` and `slurm_job` are not checked by the HPSS phase; a regular replica of the copy with matching sums passes | the sums and the list bind every archived byte; the record is archived and its pscratch copy is fetched and committed, so an edit is visible | `COPY-RECORD.json`'s pscratch copy is committed with the copy fetch |
 | `copy_login.sh`'s `sha256sum -c` follows a bound path that is a symlink in the clone | the clone is a fresh `git clone` at M | the bound blobs are mode 100644 at M (cov2d checks blob modes at M) |
-| a static link above an absent `DEST_PARENT`; `SLURM_JOB_ID` as job proof; a FIFO pre-placed in PW; the exported record has no DONE digest | fixed system paths and single-writer directories | `/global/cfs/cdirs/m3246/josephrb` is cov2d-validated; PW is new (exclusive mkdir); one enscopy_ job at a time |
+| a static link above an absent `DEST_PARENT`; `SLURM_JOB_ID` as job proof; a FIFO pre-placed in PW | fixed system paths and single-writer directories | `/global/cfs/cdirs/m3246/josephrb` is cov2d-validated; PW is new (exclusive mkdir); one enscopy_ job at a time |
 | a full replacement `bound.sha256` with matching digests for an edited, assume-unchanged helper | needs a writer inside the job's own clone | the clone is new and written only by the login |
 | two logins for different classes can both pass the `squeue` snapshot | launches are serialized | one cov2d rev-11 window at a time (`~/.cov2d/window.lock`) and one director GO per submit |
 | a file added under a scanned directory while the list phase runs is missed | the stage is frozen once the class verifier passes | the verifier's pins (as above) |

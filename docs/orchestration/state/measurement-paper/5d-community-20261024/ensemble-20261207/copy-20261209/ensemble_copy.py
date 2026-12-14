@@ -47,7 +47,8 @@ THE END: a last lstat of every source (key unchanged), reached the same way; eve
 from "/" and still the one this run made; then DEST/COPY.SHA256SUMS (`<sha256>  <path>`, sorted, LF) and
 DEST/COPY-RECORD.json (`ensemble-copy-record/1`), both exclusive in DEST's descriptor. The last stdout line is `ENS-COPY DONE files=N
 bytes=B sums_sha256=S record_sha256=R atime_moved=A` (S and R: the two records, re-hashed in --record-dir after the
-writes), or `ENS-COPY FAIL <reason>`.
+writes and re-reached after the hashes; without --record-dir, the digests of the texts written to DEST, not re-read),
+or `ENS-COPY FAIL <reason>`.
 
 Exit 0 = done; 9 = stopped before writing anything (an uncaught OSError too); 1 = stopped after. There is no resume: a
 failed run leaves DEST, and a rerun needs a new --dest-name.
@@ -327,14 +328,18 @@ def write_all(fd, data):
         view = view[os.write(fd, view):]
 
 
-def hash_file(name, dir_fd, shown):
-    """sha256 and size of ``name`` in the directory ``dir_fd``, opened O_NOFOLLOW and required regular."""
+def hash_file(name, dir_fd, shown, want=None):
+    """sha256 and size of ``name`` in the directory ``dir_fd``, opened O_NOFOLLOW | O_NONBLOCK and required regular.
+    ``want`` ((ino, dev), uid, nlink, size): the file must be that one (a record this run wrote)."""
     h = hashlib.sha256()
     n = 0
-    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dir_fd)
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)   # a FIFO never blocks (read 3)
     try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
             end(1, "%s is not a regular file" % shown)
+        if want is not None and (dkey(st), st.st_uid, st.st_nlink, st.st_size) != want:
+            end(1, "%s is not the file this run wrote (ino/dev, uid, nlink 1, size)" % shown)
         while True:
             b = os.read(fd, CHUNK)
             if not b:
@@ -352,8 +357,10 @@ def write_new(name, text, dir_fd):
     try:
         write_all(fd, text.encode())
         os.fsync(fd)
+        st = os.fstat(fd)
     finally:
         os.close(fd)
+    return (dkey(st), st.st_uid, 1, len(text.encode()))
 
 
 def open_new_dir(name, pfd, uid, what):
@@ -393,8 +400,13 @@ def make_dest_parent(dest_parent, keys, hook=None):
         except OSError as e:
             end(9, "PASS 1: --dest-parent %s: %s (not a directory, or a symlink)" % (dest_parent, e))
         else:
-            k = dkey(os.fstat(fd))
-        os.close(fd)
+            try:
+                k = dkey(os.fstat(fd))
+            finally:
+                os.close(fd)
+            fd = None
+        if fd is not None:
+            os.close(fd)
         if keys.setdefault(dest_parent, k) != k:  # a re-observation must agree: never re-baseline
             end(9, "PASS 1: --dest-parent %s changed while pass 1 ran" % dest_parent)
     finally:
@@ -582,8 +594,8 @@ def copy(a, protected=None, hook=None):
                 hook("before-records", a.record_dir)
             rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)
             try:
-                write_new("COPY.SHA256SUMS", sums_text, rfd)
-                write_new("COPY-RECORD.json", record_text, rfd)
+                wrote = {"COPY.SHA256SUMS": write_new("COPY.SHA256SUMS", sums_text, rfd),
+                         "COPY-RECORD.json": write_new("COPY-RECORD.json", record_text, rfd)}
             finally:
                 os.close(rfd)
             # read 2, MAJOR 1 and B2: re-reach --record-dir by its keys AFTER the writes and re-hash both records
@@ -593,9 +605,24 @@ def copy(a, protected=None, hook=None):
             rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)
             try:
                 for x, text in (("COPY.SHA256SUMS", sums_text), ("COPY-RECORD.json", record_text)):
-                    if hash_file(x, rfd, "%s/%s" % (a.record_dir, x)) != (
+                    if hash_file(x, rfd, "RECORD: %s/%s" % (a.record_dir, x), wrote[x]) != (
                             hashlib.sha256(text.encode()).hexdigest(), len(text.encode())):
                         end(1, "RECORD: %s/%s is not the record this run wrote" % (a.record_dir, x))
+            finally:
+                os.close(rfd)
+            # read 3, MAJOR 1: after the hashes, both names re-reached through a fresh keyed walk must still be the
+            # files hashed (a record or its directory moved during the read-back refuses)
+            if hook:
+                hook("after-record-check", a.record_dir)
+            rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)
+            try:
+                for x in ("COPY.SHA256SUMS", "COPY-RECORD.json"):
+                    try:
+                        s = os.stat(x, dir_fd=rfd, follow_symlinks=False)
+                    except OSError as e:
+                        end(1, "RECORD: %s/%s: %s after the read-back" % (a.record_dir, x, e))
+                    if (dkey(s), s.st_uid, s.st_nlink, s.st_size) != wrote[x]:
+                        end(1, "RECORD: %s/%s moved after the read-back" % (a.record_dir, x))
             finally:
                 os.close(rfd)
     finally:

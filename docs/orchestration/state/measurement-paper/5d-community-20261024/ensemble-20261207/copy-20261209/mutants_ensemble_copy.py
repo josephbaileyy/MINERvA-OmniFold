@@ -276,8 +276,9 @@ MUTANTS = [
     ("D3 the fetch's CR at the user's pscratch root", F, "CR=/pscratch/sd/j/josephrb/ensemble-copy-20261209\n",
      "CR=/pscratch/sd/j/josephrb\n"),
     ("D4 the class row's paths not fenced", S, "    fenced(out, ec.protected_paths() if protected is None else protected)\n", ""),
-    ("D5 DEST_PARENT never created", EC,
-     '            fd, k = open_new_dir(base, ufd, os.getuid(), "--dest-parent " + dest_parent)\n            os.close(fd)\n            keys[dest_parent] = k\n', "            pass\n"),
+    ("D5 DEST_PARENT never created", EC,      # re-anchored with read 3 (it matched 0 times after read 2's B1)
+     '            fd, k = open_new_dir(base, ufd, os.getuid(), "--dest-parent " + dest_parent)\n',
+     '            fd, k = None, None\n'),
     # read 1 (codex-school, abe194e3): one mutant per fix
     ("R1 F1 a receipt opened following symlinks", ECL,
      '    keys = {}\n    ec.lstat_dirs(stage, rel.split("/")[:-1], what, keys)\n    raw = read_own(stage + "/" + rel, what, keys)',
@@ -534,7 +535,10 @@ MUTANTS = [
      "        if s.st_uid != uid or s.st_nlink != 2 or os.listdir(fd):", "        if False:"),
     ("B2u a re-observed directory re-baselined", EC, "            if keys.setdefault(path, dkey(s)) != dkey(s):",
      "            keys[path] = dkey(s)\n            if False:"),
-    ("B2v the made DEST_PARENT's key not bound", EC, "            keys[dest_parent] = k\n", "            pass\n"),
+    ("B2v the made DEST_PARENT's key not bound", EC,      # re-anchored with read 3 (0 matches after read 2's B1)
+     '            fd, k = open_new_dir(base, ufd, os.getuid(), "--dest-parent " + dest_parent)\n',
+     '            fd, k = open_new_dir(base, ufd, os.getuid(), "--dest-parent " + dest_parent)\n'
+     '            os.close(fd)\n            return\n'),
     ("B2w the list's ancestry not keyed", EC, '    raw = read_regular(a.list, "--list", lkeys)',
      '    raw = read_regular(a.list, "--list")'),
     ("B2x a receipt not re-reached after its read", ECL,
@@ -542,22 +546,26 @@ MUTANTS = [
     ("B2y --out not re-reached after the write", ECL,
      '    still(head, name, st, "--out", path, keys, "moved while the list was written")\n', ""),
     ("B4a the records not written into --record-dir", EC,
-     '                write_new("COPY.SHA256SUMS", sums_text, rfd)\n                write_new("COPY-RECORD.json", record_text, rfd)',
-     "                pass"),
-    ("B4b --record-dir written by its path", EC, 'rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)\n            try:\n                write_new(',
-     'rfd = os.open(a.record_dir, os.O_RDONLY | os.O_DIRECTORY)\n            try:\n                write_new('),
-    ("B4c the job passes no --record-dir", J, ' --record-dir "$PW" \\\n', " \\\n"),
+     '                wrote = {"COPY.SHA256SUMS": write_new("COPY.SHA256SUMS", sums_text, rfd),\n'
+     '                         "COPY-RECORD.json": write_new("COPY-RECORD.json", record_text, rfd)}',
+     '                wrote = {"COPY.SHA256SUMS": None,\n'
+     '                         "COPY-RECORD.json": None}'),
+    ("B4b --record-dir written by its path", EC, 'rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)\n            try:\n                wrote = {',
+     'rfd = os.open(a.record_dir, os.O_RDONLY | os.O_DIRECTORY)\n            try:\n                wrote = {'),
+    ("B4c the job passes no --record-dir", J, ' --cap-bytes "$S_cap_bytes" --record-dir "$PW"\n', ' --cap-bytes "$S_cap_bytes"\n'),
     ("B4d an existing record in --record-dir accepted", EC,
      '                    end(9, "RECORD: %s/%s exists (the records go to NEW files)" % (a.record_dir, x))', "                    pass"),
     # s7.3 read 2 (codex-school2 at 0feb44aa): a mutant per BLOCKER/MAJOR fix and the MINOR fd fix
     ("B1b an existing DEST_PARENT not keyed from its descriptor", EC,
-     "            k = dkey(os.fstat(fd))\n        os.close(fd)\n        if keys.setdefault(dest_parent, k) != k:",
-     "            k = None\n        os.close(fd)\n        if k is not None and keys.setdefault(dest_parent, k) != k:"),
+     "                k = dkey(os.fstat(fd))\n            finally:\n                os.close(fd)\n            fd = None\n"
+     "        if fd is not None:\n            os.close(fd)\n        if keys.setdefault(dest_parent, k) != k:",
+     "                k = None\n            finally:\n                os.close(fd)\n            fd = None\n"
+     "        if fd is not None:\n            os.close(fd)\n        if k is not None and keys.setdefault(dest_parent, k) != k:"),
     ("B1c an existing DEST_PARENT opened following a link", EC, "            fd = os.open(base, DIRFLAGS, dir_fd=ufd)",
      "            fd = os.open(base, os.O_RDONLY | os.O_DIRECTORY, dir_fd=ufd)"),
     ("M1a the records not re-hashed after the writes", EC,
-     '                    if hash_file(x, rfd, "%s/%s" % (a.record_dir, x)) != (',
-     '                    if False and hash_file(x, rfd, "%s/%s" % (a.record_dir, x)) != ('),
+     '                    if hash_file(x, rfd, "RECORD: %s/%s" % (a.record_dir, x), wrote[x]) != (',
+     '                    if False and hash_file(x, rfd, "RECORD: %s/%s" % (a.record_dir, x), wrote[x]) != ('),
     ("M1b --record-dir re-reached without its keys after the writes", EC,
      'rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)\n            try:\n                for x, text in',
      'rfd = open_dirs(a.record_dir, (), "--record-dir")\n            try:\n                for x, text in'),
@@ -571,6 +579,27 @@ MUTANTS = [
     ("C28 read_regular leaks its descriptor when fdopen fails", EC,
      "    except BaseException:                         # read 2, MINOR: the descriptor never leaks\n        os.close(fd)\n",
      "    except BaseException:                         # read 2, MINOR: the descriptor never leaks\n"),
+    # s7.3 read 3 (codex-school2 at 0c695ef6): the BLOCKER (the job's verdict line) and both MAJORs
+    ("J11 the job reads its verdict line back from the log by path", J,
+     '  last=$(set -o pipefail; "$@" 2> "$out.err" | tee /dev/fd/3 | tail -n 1)\n  rc=$?\n',
+     '  "$@" 2> "$out.err" >&3\n  rc=$?\n  last=$(tail -n 1 "$out.out")\n'),
+    ("J12 the phase-log check ignored", J, '\' "$out.out" "$last" || stop "the phase log check failed (read 3, BLOCKER)"',
+     '\' "$out.out" "$last" || true'),
+    ("J13 a DONE line with trailing fields accepted", J, "atime_moved=[0-9]+$ ]]", "atime_moved=[0-9]+ ]]"),
+    ("M1d a record read back without its identity", EC,
+     "        if want is not None and (dkey(st), st.st_uid, st.st_nlink, st.st_size) != want:", "        if False:"),
+    ("M1e the record names not re-checked after the read-back", EC,
+     "                    if (dkey(s), s.st_uid, s.st_nlink, s.st_size) != wrote[x]:", "                    if False:"),
+    ("M1f --record-dir re-reached without its keys after the read-back", EC,
+     'rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)\n            try:\n                for x in ("COPY.SHA256SUMS", "COPY-RECORD.json"):\n                    try:',
+     'rfd = open_dirs(a.record_dir, (), "--record-dir")\n            try:\n                for x in ("COPY.SHA256SUMS", "COPY-RECORD.json"):\n                    try:'),
+    ("M2a the list written in another encoding than the one hashed", ECL, "        ec.write_all(fd, raw)\n",
+     '        ec.write_all(fd, raw.decode("utf-8").encode("latin-1"))\n'),
+    ("C29 make_dest_parent leaks the leaf descriptor when fstat fails", EC,
+     "            try:\n                k = dkey(os.fstat(fd))\n            finally:\n                os.close(fd)\n",
+     "            k = dkey(os.fstat(fd))\n            os.close(fd)\n"),
+    # not mutated: hash_file without O_NONBLOCK. Its kill is a hang on the FIFO test (the runner's 1800 s suite
+    # timeout), so the FIFO test is the guard: test_major1_a_record_swapped_for_a_fifo_refuses_without_blocking
 ]
 
 
