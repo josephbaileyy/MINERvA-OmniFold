@@ -1,0 +1,33 @@
+You are a second reader of a code change in a physics analysis repository (MINERvA OmniFold ensemble). Read ONLY the
+files in this directory. Do not run anything that writes. Report findings; do not fix.
+
+THE CHANGE (delta-628df344-e5b00ae7.diff, with the full files at the new head beside it): an existing Slurm array
+package (arrays-a-20261210/) ran ONE class, `universes` (175 members, writer s5p_universe). The change widens it to a
+second class, `seeds` (80 members, C_seed, writer s5p_numerics). Every layer takes the class as an argument:
+- make_arrays_a_tables.py: `--class {universes,seeds}`. The seeds builder (`build_seeds`, `roster_seeds`, `one_pair`)
+  reads s1/tasks-seed.tsv lines 2-9 and cuts each line's `--pairs=` to ONE `b:j`; member name `<tag>_b<b>_j<j>`.
+  Claimed: the universes table regenerates byte-identical (sha 0d4963ac...), the seeds table is tables/arrays-a-seeds.json.
+  The seeds table carries a "definition" field: DEF 135, a reproduction (no `--definition` in cmd, so ensemble_data.py's
+  DEFAULT_DEFINITION "135" applies).
+- run_arrays_a.py (the job driver): CLASSES and DEBUG_MEMBERS gain seeds; TABLE_NAME -> table_name(cls);
+  committed_table picks the class's line of the now TWO-line tables/SHA256SUMS.
+- login_arrays_a.sh / connect_arrays_a.sh / sbatch_arrays_a.sh / fetch_arrays_a.sh: class gate (universes|seeds), job
+  names `ensarra*_(uni|see)`, PW names. The login now checks only the class's SHA256SUMS line (it copies only that table).
+- check_packing_arrays_a.py: reads the fetched preflight's `class` for the committed roster and plan; DEBUG_NAMES "see".
+- class_manifest_arrays_a.py `--class` choices; verify-arrays-20261211/login_verify.sh SUPPORTED gains seeds.
+- plan.json: a seeds entry (80 members / 16 per task = 5 tasks; same time limits as universes; held 9.0 node-h).
+
+QUESTIONS (answer each, citing file:line):
+1. Can the seeds builder emit a member that is NOT exactly one frozen-roster C_seed row with the right reference sha,
+   or miss one, or emit an argv with more than one pair, a wrong tag, or inputs not pinned to the reference's meta?
+2. Does any gate (login, connect, sbatch, fetch, driver, check_packing, class_manifest, verify login) still assume
+   universes in a way that breaks or silently weakens a seeds run? Or did the widening WEAKEN a universes check?
+   Look especially at the login's SHA256SUMS change (lines near `TN=arrays-a-$CLS.json`) and committed_table.
+3. Is the DEF claim right: does every seeds member run at definition 135 against its stored reference (read
+   ensemble_data.py's argument handling and C-BIND)? Is anything in the table or README labelling it wrongly?
+4. plan.json seeds entry: check the arithmetic in its note (tasks, held node-h at full time limits, scratch).
+5. Anything else that would make the first seeds debug smoke or submit fail, or pass when it should not.
+
+Output: a verdict line `VERDICT: READY` or `VERDICT: NOT READY`, then findings as BLOCKER / MAJOR / MINOR / NIT, each
+with file:line, the concrete failure scenario, and a suggested fix. Say plainly when you checked something and found
+it correct.

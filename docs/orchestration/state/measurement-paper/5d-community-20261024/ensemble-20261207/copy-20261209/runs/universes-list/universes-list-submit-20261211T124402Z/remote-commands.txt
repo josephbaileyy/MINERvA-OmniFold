@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s b48ac6c11d5cfd78f80af1c13a2c74cf58a7f644 universes list

@@ -1,0 +1,29 @@
+VERDICT: BLOCK
+
+status
+
+r3 #1 CLOSED. The extensionless `--argv-json` case now reaches the `.tape` check. A linked `inputs_sha256` path is refused before hashing. Finding 1 covers the resulting launcher regression.
+
+r3 #2 RECORDED-NOT-OK. The job IDs are recoverable by fetching the known PW, and the remote write does not acknowledge laptop receipt. The claim that `SUBMITTED` is the last checked write before `DONE` is inaccurate. `publish` subsequently attempts the log append and may write a warning. A broken pipe on that warning can trigger cancellation after the laptop has received `SUBMITTED` (`pkg/login_arrays_a.sh:80–82,130–137,328–330`).
+
+r3 #4 RECORDED-NOT-OK. The 4,500-second job limit provides the stated margin. The separate confirmation still requires each smoke step to finish under 999 seconds. A real 999.2-second step can record 998 seconds because the timer starts after launch. The director can see the regression in the receipt, but the receipt cannot establish which side of 999 seconds the step finished on (`pkg/run_arrays_a.py:552–556,677–698`).
+
+r3 #5 CLOSED. Using the real roster names, wave 2 with one known start and one `Start=Unknown` fails when wave 1 has `End=Unknown`.
+
+r3 #8 OPEN. A quiet `.pth` in the Conda prefix’s site-packages can execute a helper before the probe body runs. Python `-I` still imports `site`. The probe only enumerates user-site `.pth` files, so the helper can read a fenced input without tripping the probe (`pkg/sbatch_arrays_a.sh:87–101`).
+
+new 1 CLOSED. `--argv-json=<deploy file> --roster=/tmp/roster.json` now refuses the external roster.
+
+new 2 OPEN. A live fetch with a valid checked wave and an extra concrete `100_11 PENDING` row still returns `PACKING PASS`. The `PENDING` branch at `pkg/check_packing_arrays_a.py:222–224` skips the bounds check at lines 118–121. Validate every concrete array index before branching on state.
+
+eav139 F5 CLOSED. Wrong types at all four cited sites return `STOP` with exit 2 in the in-memory checks.
+
+eav139 NIT CLOSED. The resolved producer must be in this PW’s deploy and have the basename pinned by the table. A symlink to another PW’s clone fails that check.
+
+New findings
+
+1. BLOCKER (b), pkg/run_arrays_a.py:334,347. Both new diagnostics contain `names the staged root's .tape (the blinding rule)`. The launcher scans the pinned driver with `grep -nE "$TAPE_RE"` and exits 6 on a match (`pkg/connect_arrays_a.sh:119,129–130`). I ran that scan against the supplied files and it matched both lines. A correct debug or submit launch stops before connecting. Keep the runtime path checks, change the static diagnostics to say the path violates the blinding rule, and regenerate the driver, login and launcher pins.
+
+2. MAJOR (a), pkg/sbatch_arrays_a.sh:87,91,102–104. The isolated probe reconstructs the setup’s search path with `[p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]`. If setup exports `PYTHONPATH=:/reviewed/path`, the ordinary interpreter searches the working directory through the empty element. The probe drops that element. A quiet external `sitecustomize.py` in the working directory can therefore execute during the version and ROOT checks and in member steps while the probe passes. Reject empty elements or resolve them to the actual working directory and validate them. Use the same reviewed search path for the probes and steps.
+
+I did not connect to NERSC, submit jobs, run Bash 5, inspect the deployed setup or staged filesystem, or run the full wrapper or verifier. The read-only local checks used the packet, reconstructed attempt JSON, and modeled filesystem and accounting inputs.

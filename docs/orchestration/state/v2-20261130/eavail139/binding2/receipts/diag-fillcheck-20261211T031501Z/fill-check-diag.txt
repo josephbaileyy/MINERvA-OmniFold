@@ -1,0 +1,9 @@
+# fill_connect_b2.py check diag at M, before the single diag connect (the director, GO DIR-GO-EAV139B2DIAG-20261211)
+# run in the launch worktree ~/wt-eav139-diaggo: HEAD 1e0e650b704e5408c46d395de08009076d1940b2; tracked/untracked changes before: 0
+# Python 3.12.2; start 2026-12-11T03:15:01Z
+# command: python3 -I -B fill_connect_b2.py check diag $PWD --s8 docs/orchestration/state/v2-20261130/eavail139/binding2/s8-records --pilot-out receipts/pilot2-fetch-20261210T161657Z
+diag cap: 3862 node-s spent + 2100 s limit <= 7848 s cap (1886 node-s would remain)
+REGEN OK: every config and protected-list.txt is the generator's bytes (pilot, prod, diag)
+FILL-CHECK OK: /Users/josephbailey/wt-eav139-diaggo/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_diag.sh sha256 11914cce17d18c07c4f136e63b5a636e1a5c3b967dffb1d803969e10998a7667
+rc=0
+# end 2026-12-11T03:15:03Z; changes after: 0

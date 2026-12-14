@@ -1,0 +1,6 @@
+reader: codex-school2 (account), model gpt-6.2-sol, effort high (-c model_reasoning_effort=high), sandbox read-only
+argv: CODEX_HOME=$HOME/.codex-school2 codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message last.md "$(cat PROMPT.md)" </dev/null
+account=codex-school2 model=gpt-6.2-sol effort=high start=2026-12-11T20:58:56Z
+rc=0 end=2026-12-11T21:02:38Z
+report bytes:     5359; codex.err tail has no limit error
+packet: git archive of e5b00ae7 (the package's code, plan, README, tables/SHA256SUMS, tables/arrays-a-seeds.json, verify login, pilot make_pilot_tables.py and run_pilot.py, ensemble_data.py, s1/tasks-seed.tsv), one attempt argv.json, the diff 628df344..e5b00ae7 without attempts and the seeds table, ENSEMBLE-DECLARATION.md lines 1-40, 160-180, 205-230 (numbered). Not committed (copies of tracked files).

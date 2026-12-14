@@ -1,0 +1,7 @@
+[b2] start 2026-12-11T10:07:37Z host nid004433 job 63009841 python 3.11.14 pilot False
+[b2] env-sha b98508218de7c50286fa1c08b8d467cb47a0996596ecb4fa235f03c965a375ea (313 conda packages)
+[b2] P11 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 (python 3.11.14) imports numpy 1.26.4, ROOT 6.28/12 for check-Muon_Energy_MINOS_0
+[b2] P11 /global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python (python 3.10.19) imports numpy 2.2.6, uproot 5.6.9 for ratio-Muon_Energy_MINOS_0
+[b2] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b2] verify-Muon_Energy_MINOS_0 clean (1092.0 s)
+[b2] check-Muon_Energy_MINOS_0 clean (5.4 s)

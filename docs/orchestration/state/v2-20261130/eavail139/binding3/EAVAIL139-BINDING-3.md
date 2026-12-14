@@ -429,3 +429,113 @@ code byte moves after the read:
   namespace, but raises no atime incident. This takes two failures at once: O_NOATIME reads should not move atime, and
   the quota gate holds NEED_BYTES. cov2d's own records also carry these inputs' atimes (CFS copy B lstat'ed the 8
   5B inputs at 2026-12-08T04:51Z, per cov2d's message to this lane), so a later listing can still show a move.
+
+## 10. P revision 3 (2026-12-12, eav139 lane): the amendment after job 63033192's STOP
+
+**It authorizes nothing.** It amends §1b's 5B unit and §9's job root for the P job only. A rev-3 submit needs, as rev 2
+did, the director's review and GO naming the merge sha, and then cov2d's fence and window.
+
+**What rev 2 did.** Job 63033192 (`eav139_b3p`, root `eav139-b3-p2`, connect `2bac5f7e` at M `628df344`) FAILED 11:0.
+The submit receipts are `receipts/submit-20261211-p2/` (branch `run/eav139-b3p2-submit-20261211`, PR #2091). The
+fetch receipts are `receipts/fetch-20261211-p2/` (branch `run/eav139-b3p2-fetch-20261211`, PR #2090). Its one STOP line
+was `equiv-b5_PA: the tool exited 3`, with `E1_rows_differing` 0, `E3_moved` 0, `E3_unexplained` 0 and one atime
+path. The receipt `out/b5/out/equiv-b5_PA.json` holds the reason the STOP line left out: `E2.arrays_differing ==
+["flux"]`. The other two units PASSed: `equiv-cv5d` and `equiv-mp1_em_p1` each have E1 0, E2 `[]` and E3 ok.
+
+**Cause (accepted by the director, 2026-12-11 ~23:5xZ).** `make_config_b3.py` gave every family's unit re-dump the
+staged MEFHC copy as `--mcfile` (`stage/runEventLoopMC_MEFHC.root`, copied from `2d-unfolding/baseline_flux/`).
+`nn_dump_inputs.py` reads the `flux` array from `--mcfile`. 5B's historical dumps used the period MC file:
+`fd-ct-5b-20261030/flux/runEventLoopMC_PA.root` in rows `ct5b_nndump_PA` and `ct5b_lateral_PA` of
+`fd/receipts-ct/5b/5b-inputs-steps.tsv` (the patched member `lat_PA.npz` is the lateral row's output). MP-1's lateral
+dumps passed no `--mcfile` (`mp1_s1_tables.py`), so they took `s5p_input_dumps.py`'s MEFHC default. The 5D CV unit's
+A1 was made on MEFHC. That is why only 5B failed. The atime move was not the cause: the omnifile is an
+`exempt_root_inputs` read, and the driver's identity guard held.
+
+**Rev 3.**
+- **One new job root, `eav139-b3-p3`, for ALL THREE families** (the director's ruling). Rev 2's `eav139-b3-p2` is left
+  untouched, and nothing in rev 3 reads it. **Rev 2's cv and mp1 outputs are SUPERSEDED, not admitted.** Their units
+  PASSed, but the run they belong to FAILED, and rev 3 re-produces them.
+- **The 5B unit's re-dump `--mcfile` is the period MC file.** `make_config_b3.py` reads it from 5B's step table. The PA
+  nn_dump and lateral rows must name the same `--mcfile`, and both must name the unit's omnifile; otherwise it
+  refuses. The file (sha256 `927f5af214b15935c1093b83c7e703730b8a5993b5e8f43f60a56eb8f07963fe`, 5,537 B, from the
+  EAVAIL139 inventory) is unprotected. It is added to b5's `reused_unprotected` and checked in-job by a verify step
+  (`verify-08`) before the re-dump reads it. The redump step already accepts a verified `--mcfile` (§1a's driver is
+  unchanged).
+- **copy-mc is written only where a unit reads the staged copy** (cv and mp1). b5 no longer copies or reads the
+  protected `runEventLoopMC_MEFHC.root`.
+- **The equiv tool's summary names `E2_arrays_differing`** (the director's add; rev 2's STOP line pointed everyone at
+  the atime). It appears in the one stdout JSON line. On a FAIL, it is also repeated as stderr's LAST line
+  (`[FAIL] {...}`), because the driver's STOP line quotes `(err or sout).splitlines()[-3:]`: whenever stderr is
+  non-empty, the stdout line never reached it (read p3-r1, MAJOR 1).
+- **The connect records the job's registration row.** After sbatch it reads one `sacct -X -n -P -j <id> -o
+  JobID,JobName,State` row and requires `<id>|eav139_b3p|<STATE>` (one more read after 10 s). It refuses with rc 6, "IS
+  submitted and logged", otherwise. cov2d's guard rev 13 registers a job only from such a row, and rev 2's id-only line
+  was refused. The block is U-B's (`lane/eav139-ub-20261211`, `56000af3`), tightened after read p3-r1 (MAJOR 3): the
+  reply must hold exactly ONE non-empty row, and its state must be non-empty (`[A-Z_][A-Z_]*`). An empty state or two
+  rows refuse. U-B's copy takes the same fix in its own package.
+
+**Fence read-set change (for cov2d).** Added: `/pscratch/sd/j/josephrb/fd-ct-5b-20261030/flux/runEventLoopMC_PA.root`
+(b5, verify and re-dump; PA only, the unit's period). Removed from b5 (still read by cv and mp1):
+`/pscratch/sd/j/josephrb/MINERvA-OmniFold/2d-unfolding/baseline_flux/runEventLoopMC_MEFHC.root`. Every other read is
+unchanged.
+
+**Bytes changed against M = `628df344`** (configs by `make_config_b3.py` on the clean commit `dfc7d45a`; then
+`fill_connect_b3.py fill` and `check`):
+- `make_config_b3.py` (ROOT, `hist_mcfile_5b`, the unit tuple's mcfile, conditional copy-mc, `families()` split out of
+  `main`); `eavail139_equiv.py` (the summary line); `eavail139_b3p_connect.template.sh` (ROOT, the registration block).
+- `config-p-{cv,mp1,b5}.json`: against rev 2, with the root renamed, only the equiv sha and `records.mcfile_5b`
+  differ. In b5, copy-mc is replaced by `verify-08`, and the re-dump's `--mcfile` changes. `protected-list.txt` is
+  byte-identical.
+- Filled `eavail139_b3p_connect.sh`: ROOT, FILES_SHA and the registration block. NEED_BYTES stays 26,027,552,745. It
+  still counts one 5,143 B MC copy per family, so it is 5,143 B over for b5: still an upper bound.
+- The driver `eavail139_b3_job.py` and `eavail139_b3p.sbatch.template` are unchanged.
+- U-B (`EAVAIL139-BINDING-U1.md` §11): `P_ROOT` follows `mb3.ROOT` to `eav139-b3-p3`, and the SYNTHETIC fixture and
+  the typed expected root move with it.
+
+**Tests, mutants and the read (receipts `receipts/local-20261212-p3/`, README there).**
+- New `test_make_config_b3.py` (10). Every expected value is read from the records by the test's own parsing: 5B's step
+  table, `s5p_input_dumps.py`'s `--mcfile` default and the inventory. `test_eavail139_equiv.py` 47 (the summary line;
+  the driver's STOP-line formula on a FAIL with a noisy stderr). `test_connect_b3p.py` 62 (the registration row,
+  U-B's tests ported, plus an empty state and two rows). `test_make_config_u1.py` at p3.
+- Suites: the binding3 + binding-u1 loop passes on the laptop at `f25a40b2`. The Linux-only `test_equiv_source_path.py`
+  and `test_sbatch_b3p.py` pass on the VM at `21309fb7`. The VM cannot run the connect suites (macOS) or
+  `test_eavail139_b3_job.py`, which fails the same 13 tests at main (numpy absent in the driver's scrubbed child env).
+- Mutants: the b3 runner kills 109 of 109 at `21309fb7`, including 10 P3 mutants (a new `config` target for
+  `make_config_b3.py`). Among them: MEFHC-back, the 5B file unverified, copy-mc always, an unpinned `--mcfile`, ROOT
+  back to p2, the step-table agreement and omnifile checks off, cv/mp1 reading the protected source, and the E2 key
+  dropped from the summary or from stderr. The connect template's two registration-row mutants are killed on a
+  scratch copy.
+- Read: ONE delta read, `reads/b3-p3-r1/` (codex-school2, gpt-6.2-sol, high), REVISE with 3 MAJOR and 1 MINOR. All
+  four were fixed, each with a test and a killed mutant (`DISPOSITIONS.txt`). No further read is planned, per the
+  read-loop stopping rule.
+
+## 11. P revision 3: the run (2026-12-12, eav139 lane)
+
+**Submit** (`receipts/submit-20261212-p3/`). The submit ran from M `985a981b` under GO `DIR-GO-EAV139-B3P3-20261212`
+and cov2d window `ACK-COV2D-EAV139B3P3-20261212T040251Z`.
+- Attempt 1 was refused at the fence (rc 5): two jobs of another lane were live with an empty exempt list, so
+  nothing was submitted (`attempt1-refused/`).
+- ONE retry, with the exempt pairs cov2d confirmed in writing, submitted job 63052658 `eav139_b3p` (`-t 14400`).
+  The sacct registration row is in `submitted.txt`.
+
+**Fetch** (`receipts/fetch-20261212-p3/`). The fetch ran under GO `DIR-GO-EAV139-B3P3FETCH-20261212` and window
+`ACK-COV2D-EAV139B3P3FETCH-20261212T074106Z`.
+- An earlier fetch window lapsed unused; nothing connected on it.
+- `sacct-job.txt`: COMPLETED 0:0, ElapsedRaw 4623 s. `STOP-LINES.txt` and `job.err.txt` are empty. All three driver
+  logs end `RESULT ok … check` with exit 0. `evidence-{cv,mp1,b5}.txt` say EVIDENCE OK, and `sums-check-b5.txt` says
+  SUMS OK (26).
+
+**Equivalence: PASS in every family.**
+
+| unit | E1 rows differing / worst ULP | E2 arrays differing | E3 moved / unexplained; stored hist |
+|---|---|---|---|
+| `equiv-cv5d` | 0 / 0 | none | 0 / 0; reproduced |
+| `equiv-mp1_em_p1` | 0 / 0 | none | 0 / 0; reproduced |
+| `equiv-b5_PA` | 0 / 0 | none (rev 2: `flux`) | 0 / 0; reproduced |
+
+- The 5B unit read the period MC file (`verify-08`) and wrote no copy-mc, so rev 2's cause is removed.
+- Each summary lists `atime_changed` for its unit's omnifile. These are reads already in the fence read-set.
+
+**Admission.** Rev 3's outputs under `eav139-b3-p3` are the P products U-B reads. Rev 2's cv and mp1 outputs under
+`eav139-b3-p2`, which PASSed their own equivalence, are **SUPERSEDED, not admitted**: no later step reads them, and they
+are not evidence for any EAVAIL139 result.

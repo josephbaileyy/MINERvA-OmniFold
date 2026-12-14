@@ -1,0 +1,20 @@
+at 7d99ca39ff4b53241d0e76619cb0d304a633be3a (tree clean: 0 changes)
+test_bad_values_are_refused (test_readout_refree.Readout.test_bad_values_are_refused) ... ok
+test_body_not_matching_its_header_is_refused (test_readout_refree.Readout.test_body_not_matching_its_header_is_refused) ... ok
+test_committed_fetch_outs (test_readout_refree.Readout.test_committed_fetch_outs) ... ok
+test_duplicate_record_is_refused (test_readout_refree.Readout.test_duplicate_record_is_refused) ... ok
+test_every_missing_field_is_refused (test_readout_refree.Readout.test_every_missing_field_is_refused) ... ok
+test_good_fixture_prints_the_whole_table (test_readout_refree.Readout.test_good_fixture_prints_the_whole_table) ... ok
+test_missing_field_in_pilot_c_is_refused (test_readout_refree.Readout.test_missing_field_in_pilot_c_is_refused) ... ok
+test_nan_is_refused (test_readout_refree.Readout.test_nan_is_refused) ... ok
+test_nine_records_are_refused (test_readout_refree.Readout.test_nine_records_are_refused) ... ok
+test_record_in_the_wrong_job_is_refused (test_readout_refree.Readout.test_record_in_the_wrong_job_is_refused) ... ok
+test_sacct_step_missing_or_not_completed_is_refused (test_readout_refree.Readout.test_sacct_step_missing_or_not_completed_is_refused) ... ok
+test_seven_records_are_refused (test_readout_refree.Readout.test_seven_records_are_refused) ... ok
+test_three_attempts_per_pass_are_refused (test_readout_refree.Readout.test_three_attempts_per_pass_are_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 2.938s
+
+OK
+rc=0

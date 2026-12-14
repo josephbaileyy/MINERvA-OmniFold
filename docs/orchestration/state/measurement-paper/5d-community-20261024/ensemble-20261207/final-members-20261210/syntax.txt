@@ -1,0 +1,6 @@
+# bash -n
+login_f.sh OK
+fetch_f.sh OK
+connect_f.sh OK
+# python 3.9 parse
+PARSE OK

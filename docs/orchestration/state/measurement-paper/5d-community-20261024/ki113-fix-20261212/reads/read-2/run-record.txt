@@ -1,0 +1,8 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, effort high, sandbox read-only
+argv: codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "Read PROMPT.md in this directory and follow it exactly. Read only files in this directory." </dev/null
+start: 2026-12-12T07:01:33Z
+rc=0 end=2026-12-12T07:04:45Z
+report bytes: 9784
+tokens used: 39,251
+packet (not committed): delta 9edd2d53..8ade21c6bec94723f2ef6a084e61bf0b8d3b8619 (nd-unfolding only; main's merge touches no nd-unfolding file in this delta); files/ = git show HEAD: of s5c_unfold and tests/test_ki113_completeness.py; read1-report.txt; read1-dispositions.txt
+verdict: NOT GO-READY. Read-1 items: 3 CLOSED (BLOCKER, 2 MAJOR), 3 MAJOR PARTLY CLOSED, 1 MAJOR OPEN, 1 MINOR PARTLY CLOSED. New: 2 MAJOR, 3 MINOR. Dispositions in dispositions.txt

@@ -1,0 +1,10 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), codex-cli v0.172.0
+model: gpt-6.2-sol
+sandbox: read-only
+reasoning effort: high (critical-path launch read; LR's HIGH floor)
+argv: bash -c 'CODEX_HOME=~/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C ~/second-reads/ll5d-rerun-r1-20261211 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message ~/second-reads/ll5d-rerun-r1-20261211/last.md "$(cat PROMPT.txt)" </dev/null'
+packet: git archive of 84ee67182f080cd9a0b054b57e15ff2d74367b22 (verify-arrays-20261211/ without read-* and tests/*.tsv; ll5d-class-verify-20261211/; class-verifier ensemble_class_verify.py; ll5d-launch run_ll5d_launch.py, ll5d_login.sh, make_launch_tables.py; nd-unfolding/ensemble/{ens_capture,ensemble_common}.py) + delta.diff (117e8dd4..84ee6718, *.tsv excluded)
+read: 1 (the ll5d-rerun mode and verify_ll5d_class.py)
+rc: 0; last.md 17146 bytes; no limit error in codex.err's tail
+verdict: NOT GO-READY (4 BLOCKER, 5 MAJOR); dispositions in ../README.md 'll5d-rerun read 1'
+report.txt: verbatim last.md; prompt.txt: verbatim PROMPT.txt

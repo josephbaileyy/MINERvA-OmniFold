@@ -1,0 +1,153 @@
+C f67ff01319069adeae86eb2d6753c8bf4513c835 | trial False
+== 1. pins
+1. C on origin/main: True | on a remote-tracking ref: True
+1. connect_tapestage.sh 4c00b74317056875 (stated 4c00b74317056875)
+1. login_tapestage.sh c1feb945d105b02e (stated c1feb945d105b02e)
+1. sbatch_tapestage.sh cf0102724f72d4d5 (stated cf0102724f72d4d5)
+1. stage_tape.py 60fcba95a38b163c (stated 60fcba95a38b163c)
+1. stage.json 70764a1cf085004d (stated 70764a1cf085004d)
+1. fetch_tapestage.sh 59c5ba518bd66be6 (stated 59c5ba518bd66be6)
+1. send_stage0.sh dc7711cb7ef47122 (stated dc7711cb7ef47122)
+1. recv_stage0.py ca97ed18372c6fee (stated ca97ed18372c6fee)
+1. make_tapestage.py 0ca86cd6ebef695d (stated 0ca86cd6ebef695d)
+1. INVENTORY 267c6c7cd2ad22bb rows 425
+1. bkg_dump: htar verify bytes [16017201]; SHA256SUMS.shared_inputs sha ['2addac8f26055c5e']; of_inputs htar [1548438020] vs pscr [1548438020]
+1. s0: 53 table members, 53 INVENTORY rows selected
+1. s0 staged bytes 1569253920 (all rows sized: True)
+1. s0 tar: preserve.log [('5bd51c146f59356335b5213818ace82dc6d393b4e07a24ced10369a5e5d85f26', '3303587840')] md5 ['cb72a4b1fb32d75895bc26e0b07b7322'] | report True | post-run hsi ls ['3303587840']
+1. a3: 103 table members, 103 record inputs
+1. a3 bytes 12293996
+1. NEED_KIB computed 4857249, login ['4857249']
+NOTE: group (c) (fd-rpd-20261103 / rpd_dumps) is ABSENT from this head, by design (README: a second run, own GO)
+== 2. protected set and destination
+2. WALK (a): directory fds ['cur', 'nxt']; uses other than dir_fd/close/rebind 0; listings in the stager 0
+2. WALK (c): every directory fd closed (in the loop, and in a finally): True
+2. WALK (b): 109 dirs/files opened below A3_ROOT; overlaps with the 36: 0; the start A3_ROOT is over 35 of the 36 (opened only)
+2. the A3_ROOT literal /pscratch/sd/j/josephrb: 1 bare-root lines in the run files, A3_ROOT code uses as reviewed; walk check True -> excused (the walk's start: opened, never listed)
+2. 600 paths held against the 36: 0 overlaps
+2. a3 originals vs the 36: 0 overlaps
+2. s0 tar-member names whose pscratch original is under/over the 36: ['/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz', '/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz']
+2. BKG ITEM: bkg_dump.npz named only as the table's s0 tar member and dest; no run file names s5c
+2. make_tapestage BKG used in ['selected']
+2. make_tapestage OFIN used in ['known_bytes', 'selected']; io calls ['read_bytes()', 'read_bytes()', 'read_bytes()', 'read_bytes()', 'read_bytes()', 'read_bytes()', 'read_bytes()']
+2. stage_files calls 1 (under g == 'a3': 1); open_nofollow args ['part', "s['partial']"]
+2. open_a3 args ["m['member']"]
+2. stager filesystem calls on a member/pscratch path outside stage_files: 0
+2. /global, CFS and lookalike scan: 8 run files, 0 occurrences
+2. read-ban scan: 1074 names, 0 hits
+2. files naming the top outside the package: 0
+2. send: tar lines ['tar -cf - --format=pax RECEIPT.json SHA256SUMS "${files[@]}"']
+2. send: code lines naming SHA256SUMS ['for f in RECEIPT.json SHA256SUMS s0 a3; do', 'sums=$(cat SHA256SUMS) || { echo "STOP cannot read SHA256SUMS" >&2; exit 2; }', 'tar -cf - --format=pax RECEIPT.json SHA256SUMS "${files[@]}"']
+== 3. HPSS verbs
+3. stage_tape subprocess-like calls: [(180, 'subprocess.Popen')]
+3. Popen [hsi, '-q', f"get - : {src['hpss']}"] {'stdin': 'subprocess.DEVNULL', 'stdout': 'subprocess.PIPE', 'stderr': 'err'}
+3. HSI ONCE (AST path): Popen in open_source (loops 0) <- open_source() once in stage_group (loops 0) <- stage_group() once in main (loops ['g in GROUPS']) <- else of `if g == 'a3'`: True -> one invocation per run
+== 4. stager, receiver: fail-closed points and probes
+4. stager order (AST, main's try): staging loop [1], promote [2], SHA256SUMS [4]; promote calls 1
+4. s0 member loop (AST statement positions): {'lookup': 0, 'link': 1, 'special': 2, 'unlisted': 3, 'twice': 4, 'size': 5, 'write': 7}; link block refuses/skips True; special refuses True
+4. recv fs calls: ["open(path, 'rb')", "os.link(base + '.partial', base + '.REFUSED', src_dir_fd=dfd, dst_dir_fd=dfd, follow_symlinks=False)", "os.link(base + '.partial', base, src_dir_fd=dfd, dst_dir_fd=dfd, follow_symlinks=False)", 'os.mkdir(part, 448, dir_fd=cur)', "os.open(base + '.partial', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 384, dir_fd=dfd)", 'os.open(d, DIRFLAGS)', 'os.open(part, DIRFLAGS, dir_fd=cur)', 'os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 420)', "os.unlink(base + '.partial', dir_fd=dfd)", "os.unlink(base + '.partial', dir_fd=dfd)"]
+4. recv: fs calls on a dest path 0; dest writes without a dir fd 0; check_dest's path calls ['os.lstat(os.path.dirname(d))', 'os.open(d, DIRFLAGS)', 'os.path.dirname(d)', 'os.path.isabs(d)', 'os.path.realpath(d)']
+4. recv check_dest statement order (AST): physical 1, parent lstat 2, parent check 3, open 4
+4. stager probe pass                             rc=0 final=5 links_skipped=0 unstaged=[] ok
+4. stager probe unlisted hard link skipped       rc=0 final=5 links_skipped=1 unstaged=[] ok
+4. stager probe unlisted symlink skipped         rc=0 final=5 links_skipped=1 unstaged=[] ok
+4. stager probe listed member is a hard link     rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe listed member is a symlink       rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe char device member               rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe fifo member                      rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe s0 member sha pin wrong          rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe stream md5 wrong                 rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe stream sha256 wrong              rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe hsi rc 1                         rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe listed member missing            rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe member twice                     rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe s0 STOP promotes no a3           rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe table digest wrong               rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe dest with .tape                  rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe s0 pscratch_copy set             rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe a3 path outside A3_DIR           rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe second run on the top            rc=2 final=0 links_skipped=None unstaged=[] ok
+4. stager probe a3 file missing                  rc=0 final=4 links_skipped=0 unstaged=['MISSING: not on pscratch'] ok
+4. stager probe a3 file is a symlink             rc=0 final=4 links_skipped=0 unstaged=['BAD: a link on its path '] ok
+4. stager probe a3 file size wrong               rc=0 final=4 links_skipped=0 unstaged=['BAD: not a regular file '] ok
+4. stager probe a3 file sha wrong                rc=0 final=4 links_skipped=0 unstaged=['BAD: hashes to 8acb8d0e8'] ok
+4. stager probe a3 intermediate dir is a symlink rc=0 final=4 links_skipped=0 unstaged=['BAD: a link on its path '] ok
+4. stager probe a3 file is a fifo                rc=0 final=4 links_skipped=0 unstaged=['BAD: not a regular file '] ok
+4. stager probe A3_DIR is a link outside the root rc=0 final=3 links_skipped=0 unstaged=['BAD: a link on its path ', 'BAD: a link on its path '] ok
+4. stager probe A3_DIR resolves to a root-prefix sibling rc=0 final=3 links_skipped=0 unstaged=['BAD: a link on its path ', 'BAD: a link on its path '] ok
+4. e2e send->recv pass               recv rc=0 verdict=PASS outside-writes=0
+4. e2e send->recv a3 file missing    recv rc=0 verdict=PARTIAL outside-writes=0
+4. e2e send->recv a3 file sha wrong  recv rc=0 verdict=PARTIAL outside-writes=0
+4. send probe ok                             rc=0 members=['RECEIPT.json', 'SHA256SUMS', 's0/f.npz', 'a3/boot/b1.npz'] ok
+4. send probe a .REFUSED set-aside present   rc=0 members=['RECEIPT.json', 'SHA256SUMS', 's0/f.npz', 'a3/boot/b1.npz'] ok
+4. send probe dot-led row                    rc=2 members=[] ok
+4. send probe '..' row                       rc=2 members=[] ok
+4. send probe absolute row                   rc=2 members=[] ok
+4. send probe listed file is a symlink       rc=2 members=[] ok
+4. send probe linked dir on the path         rc=2 members=[] ok
+4. send probe two verdict lines              rc=2 members=[] ok
+4. send probe verdict STOP                   rc=2 members=[] ok
+4. send probe SHA256SUMS empty               rc=2 members=[] ok
+4. send probe receipt holds a \u escape      rc=2 members=[] ok
+4. send probe escaped verdict key hides a STOP rc=2 members=[] ok
+4. send probe TAR_OPTIONS readonly           rc=2 members=[] ok
+4. send probe TAR_OPTIONS=-h, no env -i      rc=0 members=['RECEIPT.json', 'SHA256SUMS', 's0/f.npz', 'a3/boot/b1.npz'] ok
+4. recv probe pass                           rc=0 verdict=PASS outside-writes=0 ok
+4. recv probe partial, a3 file unstaged      rc=0 verdict=PARTIAL outside-writes=0 ok
+4. recv probe '..' name                      rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe absolute name                  rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe symlink entry                  rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe hard-link entry                rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe unlisted name                  rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe a .REFUSED name                rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe file twice                     rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe digest wrong                   rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe s0 file missing                rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe a3 missing, not unstaged       rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe SHA256SUMS missing             rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe SHA256SUMS lists an extra file rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe SHA256SUMS sha differs         rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe receipt over 1 MiB             rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe cut stream                     rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe dest not empty                 rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe dest group-writable            rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe dest parent group-readable     rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe dest is a symlink              rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe dests through a linked parent  rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe table digest wrong             rc=2 verdict=STOP outside-writes=0 ok
+4. recv probe TOCTOU: dest   swapped for a link after check_dest rc=0 verdict=PASS files-under-link-target=0 files=[('a3/boot/b1.npz', 292), ('stage0.moved/f.npz', 292)] ok
+4. recv probe TOCTOU: parent swapped for a link after check_dest rc=0 verdict=PASS files-under-link-target=0 files=[('a3/boot/b1.npz', 292), ('stage0/f.npz', 292)] ok
+4. connect dest gate parent 0700, empty dests   rc=0 ok
+4. connect dest gate parent 0755                rc=3 ok
+4. connect dest gate parent 0770                rc=3 ok
+4. connect dest gate dest 0775                  rc=3 ok
+4. connect dest gate dest not empty             rc=3 ok
+4. connect dest gate dest a symlink             rc=3 ok
+4. connect dest gate dest missing               rc=3 ok
+4. connect dest gate parent group-readable 0750 rc=3 ok
+4. connect dest gate dests through a linked parent rc=3 ok
+4. connect dest gate dest unlistable 0300       rc=3 ok
+== 5. registration (id|name line)
+5. after the release: ['scontrol show job "$id" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Licenses)=[^ ]*" | tr \'\\n\' \' \'; echo', 'scontrol show job -o "$id" || echo "scontrol show job -o $id failed (rc $?): register needs a line naming $id and $J"', 'echo "SUBMITTED mode=$MODE job=$id"']
+5. release match on scontrol -o record: rc 0
+5. release match on the failure echo: rc 0
+== 6. L08: plain opens vs atime guards (own and live jobs)
+6. atime tokens in the job's code: 0
+6. stage_tape open at 91: open(path, 'rb')
+6. stage_tape open at 179: open(os.path.join(logdir, f'hsi-{group}.err'), 'xb')
+6. stage_tape open at 213: os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 384)
+6. stage_tape open at 286: os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 384)
+6. stage_tape open at 321: os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+6. stage_tape open at 333: os.open(A3_ROOT, os.O_RDONLY | os.O_DIRECTORY)
+6. stage_tape open at 336: os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=cur)
+6. stage_tape open at 339: os.open(parts[-1], os.O_NONBLOCK | os.O_RDONLY | os.O_NOFOLLOW, dir_fd=cur)
+6. stage_tape open at 394: os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 384)
+6. a3 originals opened PLAIN (O_NONBLOCK|O_RDONLY|O_NOFOLLOW at the walk's dir fd, no O_NOATIME): 103 files under /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/ (director: allowed)
+6. live jobs (fenced-jobs.tsv minus TERMINAL ledger rows): []
+6. atime-named files at C naming the a3 dir: 0 (history; none in a live package)
+== 7. job name and the one sbatch
+7. family enss0_fetch: in no pair-exclusion row
+== 8. atime-named files vs the new top and the family
+8. atime-named files holding the top/family: 0
+8. README cites STAGE0-PRESERVE-REPORT.md:52 (no evidence of a hard link); report line 52 says so
+RESULT: CLEAR

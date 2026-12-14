@@ -1,0 +1,22 @@
+# descriptive approximation from the pre-vf 5B period unfolds; r_X = (1 + r)/(1 + g_X) - 1
+# residual % per high-pT cell; ALL is Fig. 10's own value
+genie_cv
+  ALL R08: -17.39 R09:  -6.44 R10:  -7.27 R11:  -3.67 R12: -16.13 R13:  -4.18 R14: -17.05 R15:  -4.43  all_below=True
+  PA  R08: -17.35 R09:  -6.35 R10:  -7.88 R11:  -4.48 R12: -16.16 R13:  -4.24 R14: -16.20 R15:  -4.55  all_below=True
+  PB  R08: -17.12 R09:  -2.86 R10:  -5.05 R11:  +0.38 R12: -13.52 R13:  -0.50 R14: -15.81 R15:  -1.08  all_below=False
+  PC  R08: -17.97 R09: -12.24 R10:  -9.04 R11:  -7.62 R12: -20.18 R13:  -9.70 R14: -21.53 R15:  -9.32  all_below=True
+genie_mec
+  ALL R08: -13.91 R09:  -6.17 R10:  -6.31 R11:  -3.62 R12: -12.29 R13:  -3.02 R14: -15.54 R15:  -3.12  all_below=True
+  PA  R08: -13.87 R09:  -6.07 R10:  -6.93 R11:  -4.44 R12: -12.32 R13:  -3.08 R14: -14.67 R15:  -3.24  all_below=True
+  PB  R08: -13.63 R09:  -2.58 R10:  -4.07 R11:  +0.43 R12:  -9.56 R13:  +0.71 R14: -14.28 R15:  +0.28  all_below=False
+  PC  R08: -14.51 R09: -11.98 R10:  -8.09 R11:  -7.58 R12: -16.53 R13:  -8.61 R14: -20.09 R15:  -8.07  all_below=True
+mnvtune_v1
+  ALL R08: -20.26 R09: -11.63 R10: -16.70 R11: -17.90 R12: -15.10 R13: -17.60 R14: -19.37 R15: -13.70  all_below=True
+  PA  R08: -20.22 R09: -11.54 R10: -17.25 R11: -18.59 R12: -15.13 R13: -17.65 R14: -18.53 R15: -13.81  all_below=True
+  PB  R08: -20.00 R09:  -8.25 R10: -14.70 R11: -14.45 R12: -12.45 R13: -14.43 R14: -18.16 R15: -10.68  all_below=True
+  PC  R08: -20.81 R09: -17.10 R10: -18.28 R11: -21.27 R12: -19.20 R13: -22.35 R14: -23.71 R15: -18.12  all_below=True
+flips (residual >= 0): 4
+  genie_cv PB R11: +0.38% (+0.027 sigma_reported)
+  genie_mec PB R11: +0.43% (+0.030 sigma_reported)
+  genie_mec PB R13: +0.71% (+0.060 sigma_reported)
+  genie_mec PB R15: +0.28% (+0.032 sigma_reported)

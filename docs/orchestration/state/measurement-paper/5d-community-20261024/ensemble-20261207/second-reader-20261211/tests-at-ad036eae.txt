@@ -1,0 +1,8 @@
+head=ad036eae7947e01f332394e511eac8a953fed754
+Ran 57 tests in 1.671s
+
+OK
+--- test_control_manifest
+Ran 5 tests in 0.058s
+
+OK

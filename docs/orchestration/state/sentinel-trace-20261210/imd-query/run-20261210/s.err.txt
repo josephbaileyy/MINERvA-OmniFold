@@ -1,0 +1,14 @@
+1A done: q3 117, W 112
+1B done: q3 33, W 34
+1C done: q3 57, W 64
+1D done: q3 159, W 160
+1E done: q3 115, W 165
+1F done: q3 205, W 207
+1G done: q3 149, W 173
+1L done: q3 12, W 21
+1M done: q3 253, W 258
+1N done: q3 138, W 170
+1O done: q3 47, W 48
+1P done: q3 42, W 62
+json bytes 1622081 sha256 9161a344d9d49d93f60359135762184fabab2785f6f1f4218a410b4d4c0809c3
+IMD-DONE q3=1327 W=1474

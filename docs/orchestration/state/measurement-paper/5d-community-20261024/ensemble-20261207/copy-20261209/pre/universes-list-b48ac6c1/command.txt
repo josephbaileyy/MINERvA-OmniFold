@@ -1,0 +1,6 @@
+cwd: ~/copy-gates-wt (branch lane/copy-gates-local-20261211, base ea6d4e4c, which contains M)
+TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)ic bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/gates_local.sh b48ac6c11d5cfd78f80af1c13a2c74cf58a7f644 universes docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-run-20261211/fetch-20261211T074107Z/s.out
+rc=0
+python: Python 3.12.2
+fail-closed checks at the same script: 5880571d (pre-row-reading head) rc=1; a short M rc=1
+planted (one byte of copy-specs.json on M) rc=1: FAIL L2b, FAIL J3

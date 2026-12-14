@@ -62,13 +62,43 @@ CANONICAL = HERE.name == "analysis-note" and HERE.parent.name == "docs"
 STATE = HERE.parents[1] / "docs/orchestration/state" if CANONICAL else HERE / ".no-receipts-outside-the-canonical-layout"
 
 
+# Q1b (note-exec, 2026-12-09): the self-test evaluates the same records about a thousand times. Each parse below is
+# cached on the CONTENT it parses (the text or bytes read on this call), never on a path: a plant that rewrites a file
+# or a source string in place is a different key and is parsed afresh. A cached JSON object is shared between callers,
+# who only read it (plants deep-copy first); test_check_sec4_receipts.py checks after a full self-test that every cached
+# object still equals a fresh parse of its key.
+_JSON_CACHE: dict = {}
+
+
+def _json(raw):
+    """json.loads(raw) for a str or bytes, cached on that content."""
+    hit = _JSON_CACHE.get(raw)
+    if hit is None:
+        if len(_JSON_CACHE) >= 1024:
+            _JSON_CACHE.clear()
+        hit = _JSON_CACHE[raw] = json.loads(raw)
+    return hit
+
+
+@functools.lru_cache(maxsize=1024)
+def _ws(s: str) -> str:
+    """re.sub(r"\\s+", " ", s), cached on the string's content."""
+    return re.sub(r"\s+", " ", s)
+
+
+@functools.lru_cache(maxsize=256)
+def _wsj(s: str) -> str:
+    """" ".join(s.split()), cached on the string's content."""
+    return " ".join(s.split())
+
+
 def receipt(rel: str) -> dict:
     """A committed JSON receipt; a `.json.gz` one (the Stage F rebuild commits its budget gzipped) is read by suffix."""
     path = STATE / rel
     if path.suffix == ".gz":
         with gzip.open(path, "rt", encoding="utf-8") as fh:
             return json.load(fh)
-    return json.loads(path.read_text())
+    return _json(path.read_text())
 
 
 # Q_R, the refined 2D covariance adopted with E_R (DECISION-20261024-joseph-adopt-re2-2d-refined.md item 1): RE-2 part C's
@@ -164,6 +194,29 @@ def shapes_range():  # VL154 A4: worst (E_avail, W) cell for each withheld shape
 
 def half_of_cells():  # VL154 A4: cells whose model dependence is within the adopted sigma, of 42
     return receipt("s5e/cand/assess_receipt.json")["A4"]["n_useful_cells"] / 42.0
+
+
+# 2026-12-12 (Q12, note-exec; director-note's work order): Fig. bkg-residual-note's right-hand arm is the multidimensional
+# refined estimator's nominal closure, s5e candidate R on 40 fresh background-inclusive experiments (assess_receipt.json
+# points.nominal; OUTCOME-20260926-s5e-oi192-diagnosis-and-candidate.md :52, :79). Its rows read the receipt only at the
+# sha the figure was drawn from (note-q12-fig2-20261212, tools/make_fig2_final.py via m3_common.INPUTS); any other bytes
+# give -1, which no printed value matches.
+S5E_ASSESS_REL = "s5e/cand/assess_receipt.json"
+S5E_ASSESS_SHA = "84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c"
+
+
+def s5e_nominal(key: str) -> float:
+    raw = (STATE / S5E_ASSESS_REL).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != S5E_ASSESS_SHA:
+        return -1.0
+    return json.loads(raw)["points"]["nominal"][key]
+
+
+def _q12_final_meets(s: dict[str, str]) -> bool:  # no |t| > 3.6 for the final arm; the low-capacity arm has some, in J
+    d = dev()
+    pf, names = d["grid"]["C3_nominal"]["per_functional"], d["functional_names"]
+    lowcap_j = sum(1 for n, m, e in zip(names, pf["mean_rel"], pf["se_rel"]) if n.startswith("J") and abs(m / e) > 3.6)
+    return s5e_nominal("n_abs_t_gt_3.6") == 0 and s5e_nominal("n") == 40 and lowcap_j > 0
 
 
 # Option (i) (Joseph, 2026-11-24): our 2D grid stays the analysis grid, and every comparison with the published result is
@@ -365,11 +418,17 @@ def evw5d_sentinel() -> dict:
 
 def _edges_from_source(src: str) -> dict[str, list[float]]:
     """PT_EDGES and PZ_EDGES as unfold_2d_omnifold_unbinned.py assigns them (read with ast, not imported)."""
+    return {k: list(v) for k, v in _edges_parsed(src)}
+
+
+@functools.lru_cache(maxsize=16)
+def _edges_parsed(src: str) -> tuple[tuple[str, tuple[float, ...]], ...]:
+    """_edges_from_source's parse, cached on the source's content (Q1b)."""
     out = {}
     for node in ast.parse(src).body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and getattr(node.targets[0], "id", "") in ("PT_EDGES", "PZ_EDGES"):
-            out[node.targets[0].id] = [float(x) for x in ast.literal_eval(node.value)]
-    return out
+            out[node.targets[0].id] = tuple(float(x) for x in ast.literal_eval(node.value))
+    return tuple(out.items())
 
 
 def evw5d_outside_axes(d: dict, sources: dict[str, str]) -> bool:
@@ -978,9 +1037,19 @@ def oofvc() -> dict:
 
 
 def _fv(sources: dict[str, str], name: str) -> str:
-    """A values_fived16.tex macro's printed value."""
-    m = re.findall(r"\\@namedef\{fv@" + re.escape(name) + r"\}\{([^}]*)\}", sources["values_fived16.tex"])
+    """A values_fived16.tex macro's printed value ("<missing>" unless it is defined exactly once)."""
+    m = _fv_table(sources["values_fived16.tex"]).get(name, ())
     return m[0] if len(m) == 1 else "<missing>"
+
+
+@functools.lru_cache(maxsize=64)
+def _fv_table(t: str) -> dict[str, tuple[str, ...]]:
+    """Every \\@namedef{fv@<name>}{<value>} of one values_fived16.tex content: name -> its values, in file order
+    (Q1b; before, _fv ran one findall over the whole file per lookup, 1.6 million times per self-test)."""
+    out: dict[str, tuple[str, ...]] = {}
+    for k, v in re.findall(r"\\@namedef\{fv@([^}]*)\}\{([^}]*)\}", t):
+        out[k] = out.get(k, ()) + (v,)
+    return out
 
 
 def oofvc_ok(d: dict) -> bool:
@@ -1062,14 +1131,19 @@ OOFVC_CLAIMS = (
                    and "This is an approximation to MINERvA's truth-overflow handling." in d["decl"]
                    and "- (i) νμ CC rows whose true muon is outside the grid stay in the background, as an approximation "
                    "(OOFVC ruling 3);" in ptmc()["decl"])),
-    # Sec. 6 (Conclusions, 2026-12-07) keeps the claim without naming the test: the cause is not identified. The one
-    # tested cause, the reclassification, leaves the OmniFold distance unchanged (r_ER LITTLE CHANGE, controls pass).
-    ("OOFVC in Sec. 6: the 2D shape difference's cause not identified (r_ER LITTLE CHANGE: the tested reclassification "
-     "does not account for it)", "sec6_conclusions.tex",
+    # Sec. 6 (Conclusions, 2026-12-07) kept the claim without naming the test: "whose cause we have not identified".
+    # Q3 (note-exec, 2026-12-09, a draft for director-note): Sec. 5.1 now says the shape difference "depends partly on
+    # the unfolding method" (sec:results-benchmarks), so Sec. 6 says that. The record: ten-iteration IBU differs from
+    # our result beyond the paired bootstrap (c2c1-T above c2c1-q95) and is closer to Ref. [7] (D_IBU_0 < D_ER_0),
+    # while the tested reclassification leaves our distance unchanged (r_ER LITTLE CHANGE, controls pass), so "partly".
+    ("OOFVC in Sec. 6: the 2D shape difference depends partly on the unfolding method (IBU differs beyond the bootstrap "
+     "and is closer, c2c1-T > c2c1-q95 and D_IBU_0 < D_ER_0; r_ER LITTLE CHANGE: the reclassification does not account "
+     "for it)", "sec6_conclusions.tex",
      "A separate unfolding of the two muon momenta alone reproduces the integrated cross section of Ruterbories "
-     "et al.~\\cite{MINERvA:2021owq} to about $1\\%$, with a correlated shape difference whose cause we have not "
-     "identified.",
-     lambda d, s: d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d)),
+     "et al.~\\cite{MINERvA:2021owq} to about $1\\%$, with a correlated shape difference that depends partly on the "
+     "unfolding method.",
+     lambda d, s: (d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d) and _s5r_oofvc_closer(d, s)
+                   and float(_fv(s, "c2c1-T")) > float(_fv(s, "c2c1-q95")))),
 )
 
 
@@ -1426,8 +1500,11 @@ def _rp_groups(s: dict[str, str]) -> bool:
 # Fig. sixteen-cell-generator-residuals plots): every pooled high-pT margin (g - f)/f is negative for the three hydrocarbon
 # predictions, and "In several cells the difference is much smaller than the reported uncertainty" means at least three distinct high-pT cells
 # in which at least one of them is within half the reported per-cell sigma (|margin| < 0.5 sigma_rep).
-GENRESID_REL = "2d-closeout/stageF/methods/note-vffigs-20261126/figs/fived16_genresidual_values.json"
-GENRESID_SHA = "bb901af8109066f21c806992f9d32638db418c0ace42badd5d6f183257ed0176"
+# 2026-12-11 (Q10): the figure is now panel (b) of fived16_combined.pdf, and the record is its producer's values file,
+# whose bands and residuals equal the retired fived16_genresidual_values.json (bb901af8) exactly, key for key
+# (note-fig910-20261211/runs/CHECKS.txt). Was note-vffigs-20261126/figs/fived16_genresidual_values.json, bb901af8.
+GENRESID_REL = "2d-closeout/stageF/methods/note-fig910-20261211/figs/fived16_combined_values.json"
+GENRESID_SHA = "dba1868ace699bf3c5065be12c21623ce1199ac45b0ce0059fe3cfcaf61a20e5"
 GENRESID_OVERRIDE = None  # the self-test plants an altered record here
 HIGH_PT_CELLS = [f"R{i:02d}" for i in range(8, 16)]
 HYDROCARBON = ("genie_cv", "genie_mec", "mnvtune_v1")
@@ -1589,9 +1666,13 @@ def _g4_windows(s: dict[str, str]) -> bool:
 # unfolding" = for the middle group (G4's PB) and each middle playlist, the unfolded step is within 25% of the reconstructed
 # one; "largest in the middle run periods" = every middle playlist's step exceeds every early and late playlist's, before
 # and after unfolding. The right panel's unfolded points are RPD R1's t_X; the dashed levels are G4's window levels.
-FIG5_DIR = "2d-closeout/stageF/methods/note-fig5-rfinal-20261128"
-FIG5_VALUES_SHA = "c66985a3b2a8e40b6158cd88634a4c9f9d64f01b993280db94a97f6537539423"
-FIG5_PDF_SHA = "21ae56bb225d315cb14d0b06c00eda2c8115dc823ed664231793c15c70d7b4ad"
+# 2026-12-12 (Q11a, director-note): the figure is now note-q11a-panels-20261212's column-width redraw with panel letters,
+# drawn by make_fig3_col.py, whose computation is make_fig5_rfinal.py's byte for byte (derive_fig3_col.py); its
+# fig5_values.json equals the earlier record's at every leaf but code_sha256 and one summation-order float, 3.7e-11
+# (runs/CHECKS.txt).
+FIG5_DIR = "2d-closeout/stageF/methods/note-q11a-panels-20261212"
+FIG5_VALUES_SHA = "15ffb1fbaebc5b5f89220245420817f4806ae1142e995f2c4ce2e8358970ad9a"
+FIG5_PDF_SHA = "000cdf024db83050ae3ccd7e353c276b1a36ce38071f21ea3e8e6ad8c6a20fcc"
 FIG5_OVERRIDE = None  # the self-test plants an altered record here
 FIG5_MIDDLE = ["1G", "1L", "1M"]
 
@@ -1647,13 +1728,13 @@ THREED_OVERRIDE = None  # the self-test plants altered records here
 def threed() -> dict:
     if THREED_OVERRIDE is not None:
         return THREED_OVERRIDE
-    vt = json.loads((STATE / RE2C_DIR / "values_table.json").read_text())["rows"]
-    return {"numbers": json.loads((STATE / RE1_DIR / "run2/f/numbers.json").read_text()),
-            "extras": json.loads((STATE / RE1_DIR / "run2/readouts/report2_extras.json").read_text()),
+    vt = _json((STATE / RE2C_DIR / "values_table.json").read_text())["rows"]
+    return {"numbers": _json((STATE / RE1_DIR / "run2/f/numbers.json").read_text()),
+            "extras": _json((STATE / RE1_DIR / "run2/readouts/report2_extras.json").read_text()),
             "report": (STATE / RE1_DIR / "RE1-REPORT-2.md").read_text(),
             "log": (STATE / RE1_DIR / "run2/f/new/f_redraw3d.log").read_text(),
             "vt": {r["id"]: r for r in vt},
-            "partc": json.loads((STATE / RE2C_DIR / "partc_numbers.json").read_text())}
+            "partc": _json((STATE / RE2C_DIR / "partc_numbers.json").read_text())}
 
 
 def _report_row(d: dict, head: str) -> str:
@@ -2089,7 +2170,7 @@ AUDIT2_FILES = {"cov2d": "docs/orchestration/state/measurement-paper/5d-communit
 def audit2() -> dict:
     if AUDIT2_OVERRIDE is not None:
         return AUDIT2_OVERRIDE
-    return {k: " ".join((STATE.parents[2] / v).read_text().split()) for k, v in AUDIT2_FILES.items()}
+    return {k: _wsj((STATE.parents[2] / v).read_text()) for k, v in AUDIT2_FILES.items()}
 
 
 def _a2_has(d: dict, key: str, *phrases: str) -> bool:
@@ -2408,7 +2489,7 @@ B3W_FILES = {
     "regrade_py": f"docs/orchestration/state/{_B3W_RG}/regrade_crep.py",
     "decl": f"docs/orchestration/state/{_B3W_RG}/REGRADE-DECLARATION.md",
     "gencmp_e": f"docs/orchestration/state/{_B3W_FD}/FD-GENCMP-AMENDMENT-E-DECLARATION.md",
-    "fig5py": "docs/orchestration/state/2d-closeout/stageF/methods/note-fig5-rfinal-20261128/tools/make_fig5_rfinal.py",
+    "fig5py": "docs/orchestration/state/2d-closeout/stageF/methods/note-q11a-panels-20261212/tools/make_fig3_col.py",
     "rpdpy": "nd-unfolding/fd_rpd.py",
     "mecpy": "3d-unfolding/genie/compare_mec_eavail.py",
 }
@@ -2430,19 +2511,24 @@ def b3w() -> dict:
     if B3W_OVERRIDE is not None:
         return B3W_OVERRIDE
     root = HERE.parents[1]
-    d = {k: re.sub(r"\s+", " ", (root / p).read_text()) if k in ("decl", "gencmp_e") else (root / p).read_text()
+    d = {k: _ws((root / p).read_text()) if k in ("decl", "gencmp_e") else (root / p).read_text()
          for k, p in B3W_FILES.items()}
     for k, (p, sha) in B3W_JSON.items():
         raw = (STATE / p).read_bytes()
-        d[k] = json.loads(raw) if sha is None or hashlib.sha256(raw).hexdigest().startswith(sha) else None
+        d[k] = _json(raw) if sha is None or hashlib.sha256(raw).hexdigest().startswith(sha) else None
     d["log"] = threed()["log"]
     return d
 
 
+@functools.lru_cache(maxsize=64)
+def _b3w_values_t(fv: str, lr: str) -> tuple[tuple[str, str], ...]:
+    """The fv@ and lr@ macros of two source texts, in order, cached on the texts' content."""
+    return (tuple(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", fv))
+            + tuple(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", lr)))
+
+
 def _b3w_values(sources: dict[str, str]) -> dict[str, str]:
-    v = dict(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", sources["values_fived16.tex"]))
-    v.update(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", sources["values_landed.tex"]))
-    return v
+    return dict(_b3w_values_t(sources["values_fived16.tex"], sources["values_landed.tex"]))
 
 
 def _b3w_hidden(d: dict) -> bool:
@@ -2659,9 +2745,9 @@ BATCH3W_CLAIMS = (
      "At two held-out tunes, joint regions fall short of the coverage criterion under a covariance rebuilt at each tune "
      "with the prior-shape term and without the run-period term (Sec.~\\ref{sec:coverage-tunes}).",
      lambda d, s: _b3w_tested_cov(d)),
-    ("B3-5: Fig. 5 right: data and simulation statistics before unfolding; bootstrap and simulation-truth after "
-     "(make_fig5_rfinal.py a_sig; fd_rpd.py r1_reading, t_noise)", "sec3_strategy.tex",
-     "Right: $s$ for each playlist before unfolding (data and simulation statistical uncertainties) and after the "
+    ("B3-5: Fig. 5 right: statistical uncertainties (data and simulation) before unfolding; bootstrap and "
+     "simulation-truth after (make_fig5_rfinal.py a_sig; fd_rpd.py r1_reading, t_noise)", "sec3_strategy.tex",
+     "(b)~The step $s$ for each run period before unfolding (statistical uncertainties) and after the "
      "five-observable unfolding (bootstrap and simulation-truth uncertainties).",
      lambda d, s: _b3w_fig5_bars(d)),
     ("B3-6: every flagged bin's deficit is attributed to bias (attribution driven_by, both grades), as App. A states",
@@ -3044,7 +3130,7 @@ def a4() -> dict:
                                      text=True).stdout if blob == A4_TAG_BLOBS.get(p[4:]) else ""
             else:
                 raw = (root / p).read_text()
-            d[p] = re.sub(r"\s+", " ", raw)
+            d[p] = _ws(raw)
     d["tilt_py"] = (root / "2d-unfolding/uq/closure/closure_truth_reweight.py").read_text()
     d["mv_py"] = (root / "docs/analysis-note/make_values_fived16.py").read_text()
     return d
@@ -3750,14 +3836,14 @@ def _r7_wreco(s: dict[str, str]) -> bool:
 
 R7_CLAIMS = (
     ("R7-S1: below 1 sigma_rep in >= 3 high-pT cells for each GENIE prediction; above 2 sigma_rep for all three in "
-     "R08 and R14 only (fived16_genresidual_values.json; Sec. 6 no longer prints it, the fived16-gen-descriptive copy)",
+     "R08 and R14 only (fived16_combined_values.json; Sec. 6 no longer prints it, the fived16-gen-descriptive copy)",
      "records_r13_sec5.tex", 'In several cells the difference is much smaller than the reported uncertainty. In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
      lambda s: _r7_several()),
     ("R7-S1c: the per-cell comparisons carry no calibrated significance (sec:result-uses, the sixteen-cell paragraph; "
      "anchored there since Joseph cut Sec. 6's copy, 2026-12-08)",
      "sec3_strategy.tex", 'The covariance gives no calibrated significance for generator comparisons.',
      _r7_validity),
-    ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_genresidual_values.json)",
+    ("R7-S1b: above 2 sigma_rep for all three in R08 and R14 only (fived16_combined_values.json)",
      "records_r13_sec5.tex", 'In cells R08 and R14 it is more than twice the per-cell uncertainty for all three.',
      lambda s: _r7_twice()),
     ("R7-S2: Eq. transfer-mass-reco builds reconstructed W from the other reconstructed inputs (Sec. 5's copy since "
@@ -3935,7 +4021,7 @@ READABILITY_CLAIMS = [
      "1.60, 1.40, and 1.53 (statistical errors only), each at least 3$\\sigma$ above 1, so it is not confined to one run "
      "period.", _rp_groups),
     ("generators: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells with one "
-     "within 0.5 sigma_rep (fived16_genresidual_values.json)", "records_r13_sec5.tex",
+     "within 0.5 sigma_rep (fived16_combined_values.json)", "records_r13_sec5.tex",
      "All three lie below the unfolded integrals in every high-$p_T$ cell. In several cells the difference is much "
      "smaller than the reported uncertainty.", _highpt_margins),
     ("run period: the unfolded per-playlist step largest in 1L and 1M, smaller in 1G and 1N-1P, early within 2 sigma, "
@@ -3950,13 +4036,17 @@ READABILITY_CLAIMS = [
      "the middle group and $+\\fvval{rp-pc-reco}\\%$ for the late group. The late group's double ratio is also 5--6\\% above "
      "unity in both windows.", _g4_windows),
     ("Fig. 5 caption: the step persists at similar magnitude after unfolding and is largest in the middle run periods; the "
-     "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 21ae56bb)", "sec3_strategy.tex",
+     "installed figure is the record's (fig5_values.json, runperiod_steps.pdf 000cdf02; note-q11a-panels-20261212)", "sec3_strategy.tex",
      "The run-period step across $p_\\parallel=8$~GeV/$c$ is visible before unfolding, persists at similar magnitude after "
      "unfolding, and is largest in the middle run periods (1G--1M).", _fig5_caption),
     ("abstract: every pooled high-pT margin negative for the three hydrocarbon predictions; >= 3 high-pT cells within "
-     "0.5 sigma_rep (fived16_genresidual_values.json, as Sec. 5.4)", "main_note.tex",
+     "0.5 sigma_rep (fived16_combined_values.json, as Sec. 5.4)", "main_note.tex",
      "All three hydrocarbon generator predictions lie below the unfolded integrals in every high-$p_T$ cell, in several by "
      "less than the reported uncertainty.", _highpt_margins),
+    ("Q12: Fig. bkg-residual-note's caption, no final-estimator cell beyond 3.6 standard errors (s5e assess_receipt "
+     "84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40)", "sec3_strategy.tex",
+     "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the per-quantity threshold of "
+     "the nominal closure criterion.", _q12_final_meets),
 ]
 
 
@@ -3987,12 +4077,14 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 # Re-pinned 2026-12-10 (Joseph's own edit of the frozen span, DECISION-20261210-joseph-abstract-sec1-wording.md): three
 # abstract sentences replaced with his wording, and Sec. 1 cites the NuMI beam paper (Adamson:NuMI2016) for the beam.
 # Was sec_intro d6efaf66..., main_note 3048539d...; sec2_datasets.tex unchanged.
+# Re-pinned 2026-12-10 again (Joseph's own edit, DECISION-20261210-joseph-abstract-release-sentence.md): the abstract's
+# release sentence replaced with his wording. Was main_note 4297fcc1...; sec_intro.tex and sec2_datasets.tex unchanged.
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
 BEN_MARKER_FILE = "sec2_datasets.tex"
 BEN_FREEZE_PINS = {
     "sec_intro.tex": "a33e99bd65dc4e1a4a4179addac753a8eb0918ff4565b940bd66484ad5fed9fd",
     "sec2_datasets.tex": "f3bc2b9f466fc340fe08acbb5771f5584e64131c4b495d445a1d015550656d44",
-    "main_note.tex": "4297fcc10bb569af2525b99069258e0750531cea8081854cebc1c4b005910cf1",
+    "main_note.tex": "7da12fee4ee563114e891d15c748bfd14ed22b9375abf151ccaef2a2a7aaafb9",
 }
 
 
@@ -4042,7 +4134,8 @@ S6_2D_OPEN = ("\\phantomsection \\label{sec:multidimensional-limitations}\\label
               "\\label{sec:execsummary-limitations} Unbinned unfolding does not by itself overcome the information limits of "
               "the measured inputs: agreement in the total rate, the quadrant sums, and the marginal projections did not show "
               "that the unfolding recovers a signal injected into the joint cells of the simulated truth.")
-S6_2D_PREV = ("The sixteen-cell estimates retain part of the starting distribution (Sec.~\\ref{sec:fived16-prr}), and they "
+S6_2D_PREV = ("The sixteen-cell estimates retain part of the starting distribution in the GiBUU hybrid and $q_3$ tilt tests "
+              "(Sec.~\\ref{sec:fived16-prr}), and they "
               "differ from binned iterative Bayesian unfolding on the same inputs by more than their shared variations "
               "explain (Sec.~\\ref{sec:fived16-ibu}).")
 S6_2D_NEXT = None  # the paragraph's last sentence since the Sec. 6 trim
@@ -4644,8 +4737,31 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # q-ncells print (the reworded A.1 paragraph keeps its own): 2498 + 6 = 2504. Was b4ec5112eb07132040a0650859d889b60226b68fd56f834a68612984232dd38b, 2498.
 # 2026-12-10 (Q1 merged with App. A round 1, note-exec): the rebuilt manifest keeps Q1's six rows and
 # 8 sites and App. A round 1's changes: 2504 + 8 = 2512 sites, 239 rows (build_manifest.py --strict). Was 239db3d7, 2504.
-CPUB_SHA = "d6b2bbc60c8178e575a48c8a02b7a869eace3ca44a1164abb7d9eddae36c55af"
-CPUB_NSITES = 2512
+# 2026-12-10 (caption round, note-exec Q7; director-note's rulings): the earlier captions of Figs. bkg-residual-note,
+# runperiod-steps, muon-projections, fived16-headline and sixteen-cell-generator-residuals are kept verbatim in
+# records_r15_captions.tex (added to the builder's records list). Its copy of the fived16-headline caption prints f-R07,
+# f-R14 and f-unit: fived16:nopl:g gains 3 sites and fived16:with:g 2. Table sixteen-cell-cross-sections' site
+# 'per nucleon and' moves to 'per nucleon and,' (its caption names the Reported column): 2504 + 5 = 2509, 233 rows.
+# Was 239db3d7, 2504.
+# 2026-12-10 (caption round merged with Q1 #1991, note-exec): Q1's six rows and 8 sites (2512, d6b2bbc6) plus
+# this branch's 5 caption-round sites: 2512 + 5 = 2517 sites, 239 rows (build_manifest.py --strict; the rebuild equals the
+# auto-merged file). Was d6b2bbc6, 2512 on main; d6291307, 2509 on this branch.
+# 2026-12-11 (Q10, note-exec): Figs. fived16-headline and sixteen-cell-generator-residuals merged into one figure. Its
+# caption prints f-R04 beside f-R07 and f-R14 (the labeled values): fived16:nopl:g and fived16:with:g each gain 1 site,
+# 2517 + 2 = 2519, 239 rows. items.tsv's literal:12#values and #undercoverage (the old fived16-headline caption) move
+# their site to the merged caption's opening, "\caption{All three hydrocarbon predictions" (build_manifest.py --strict).
+# Was 53521a64, 2517.
+# 2026-12-12 (Q12, note-exec): Fig. bkg-residual-note shows the multidimensional refined estimator. items.tsv's literal:18
+# moves its site 'within $0.11\%$--$0.24\%$' (the low-capacity control) to the new appendix, app_bkg_closure.tex (added to
+# the builder's note list), and gains Sec. 3.2's two new sites of the same receipt (s5e assess_receipt points.nominal):
+# 'comes within $0.09\%$', 'is off by more than $0.10\%$' and 'by more than 2.7 standard errors of its mean':
+# 2512 + 3 = 2515, 239 rows
+# (build_manifest.py --strict). Was 363f0f09, 2512.
+# 2026-12-13 (Q12b, note-exec): the appendix app_bkg_closure.tex is withdrawn (one-appendix structure). literal:18
+# drops its site there; its verbatim records copy 'residuals to $0.11\%$--$0.24\%$' (records_r11_trim.tex) was already
+# a site: 2515 - 1 = 2514, 239 rows (build_manifest.py --strict). Was 593799af, 2515.
+CPUB_SHA = "bdf32b34150a15f74eea614a05b3848c392356d1216ac33b7b07060cb80a41f7"
+CPUB_NSITES = 2514
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4688,7 +4804,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 d6b2bbc6, Q1 merged with App. A round 1 2026-12-10)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 bdf32b34, Q12b App. B withdrawn 2026-12-13)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -4830,12 +4946,24 @@ CHECKS = [
     ("purity bias, highest-W cells (VL149)", "sec3_strategy.tex",
      r"the purity result is \$([0-9.]+)\\%\$ to \$([0-9.]+)\\%\$ low in most of the highest-\$W\$ column",
      purity_bias_range, "round"),
-    ("negative-weight residual, highest-W cells (VL151)", "sec3_strategy.tex",
-     r"brings those cells to within \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$", negweight_highw_range, "round"),
+    # Q12 (2026-12-12): Fig. bkg-residual-note shows the final estimator; the low-capacity control's highest-W range moved
+    # with its joint cells to the appendix figure (app_bkg_closure.tex), and Sec. 3.2 prints the final estimator's.
+    # Q12b (2026-12-13): the appendix is withdrawn (one-appendix structure); the range binds its verbatim records copy.
+    ("negative-weight residual, highest-W cells, low-capacity refinement control (VL151)", "records_r11_trim.tex",
+     r"reduces the absolute residuals to \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$ in that column", negweight_highw_range,
+     "round"),
+    ("final estimator: largest (E_avail, W) residual (s5e assess_receipt 84266e30 points.nominal ew_max_abs_pct)",
+     "sec3_strategy.tex", r"comes within \$([0-9.]+)\\%\$ of the truth in every cell of the plane",
+     lambda: s5e_nominal("ew_max_abs_pct"), "round"),
+    ("final estimator: largest residual and |t| over the 153 quantities (s5e assess_receipt 84266e30 points.nominal "
+     "all_max_abs_pct, max_abs_t)", "sec3_strategy.tex",
+     r"is off by more than \$([0-9.]+)\\%\$ or by more than ([0-9.]+) standard errors of its mean",
+     lambda: (s5e_nominal("all_max_abs_pct"), s5e_nominal("max_abs_t")), "round"),
     ("negative-weight residual, other (E_avail, W) cells (VL151)", "records_r11_trim.tex",
      r"in that column and to at most \$([0-9.]+)\\%\$", negweight_other_ew_max, "round"),
-    ("negative-weight residual, joint cells (VL151)", "sec3_strategy.tex",
-     r"some joint cells still come out up to \$([0-9.]+)\\%\$ high", negweight_joint_max, "round"),
+    # Q12b (2026-12-13): Sec. 3.2's low-capacity sentence is withdrawn; the value binds its verbatim records copy.
+    ("negative-weight residual, joint cells (VL151)", "records_r11_trim.tex",
+     r"The largest failures are joint cells, at up to \$([0-9.]+)\\%\$ high", negweight_joint_max, "round"),
     ("treatments on data (VL152)", "sec3_strategy.tex",
      r"the tested integrals move by a median of \$[0-9.]+\\%\$ and at most \$([0-9.]+)\\%\$", data_method_diff, "round"),
     ("regularization bias at high W (VL151)", "records_noteapp_supplementary.tex",
@@ -5128,6 +5256,12 @@ GAP1_CLAIMS = (
 GAP1_VERSIONS = "gap 1: every printed GiBUU and NuWro version is its record's (GiBUU 2019, NuWro 21.09) in every note source"
 
 
+@functools.lru_cache(maxsize=256)
+def _gap1_versions(t: str) -> tuple[tuple[str, str], ...]:
+    """GAP1_VERSION.findall(t), cached on the text's content."""
+    return tuple(GAP1_VERSION.findall(t))
+
+
 def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     d = gap1()
     out = []
@@ -5137,7 +5271,7 @@ def gap1_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
         out.append((lab, n == 1 and good, f"sentence found {n} time(s) | record {good}"))
     found: dict[str, set] = {}
     for f in sorted(k for k in sources if k.endswith(".tex")):
-        for g, v in GAP1_VERSION.findall(text(f, sources)):
+        for g, v in _gap1_versions(text(f, sources)):
             found.setdefault(g, set()).add(v)
     good = {g: sorted(v) for g, v in found.items()} == {g: [v] for g, v in GAP1_EXPECT.items()} and _g1_nuwro(d, sources) \
         and _g1_gibuu(d, sources)
@@ -5493,7 +5627,7 @@ def ibub_verified(tune: str) -> dict:
             if ln.split()[1:] == [f"out-{tune}/ibub_{tune}.json"]]  # the fetch recorded it under out-<tune>/
     if len(want) != 1 or hashlib.sha256(raw).hexdigest() != want[0]:
         raise ValueError(f"IBUB readout {tune} is not the recorded file")
-    return json.loads(raw)
+    return _json(raw)
 
 
 def ibub() -> dict:
@@ -5706,15 +5840,218 @@ def _s5r_rho_nearly(s: dict[str, str]) -> bool:
 
 
 def _s5r_shared(s: dict[str, str]) -> bool:
-    """The two results share data and flux: the statement Fig. muon-projections' caption and the records' comparison
-    statistics make (text consistency; no number)."""
-    return ("The two results share data and flux.}" in s["sec5_xsec.tex"]
-            and "the cross-covariance from the shared data and systematics is unavailable" in text("records_noteapp_statmethods.tex", s))
+    """The two results share data and much of the flux model: Sec. 5.1's statement (the row's sentence) and the records'
+    comparison statistics (text consistency; no number). Q16 (2026-12-12): Fig. muon-projections' caption no longer repeats it."""
+    return "the cross-covariance from the shared data and systematics is unavailable" in text("records_noteapp_statmethods.tex", s)
 
 
 def _s5r_closest_b(s: dict[str, str]) -> bool:
     z = {r: abs(_r11_rp(r)["z_shape_combined_tune"]) for r in R11_REG}
     return _r11_b(s) and _r11_near(s) and max(z, key=z.get) == "b"
+
+# Q2 (note-exec, 2026-12-09): the carried 4D numbers of Sec. 5.2 that no row pinned (sec:3d-spectrum, sec:4d,
+# fig:q3excess's caption, sec:3d-2p2h). Rows S5R-32 to S5R-40. Their sources:
+# - 1.21, the dip toward unity, 1.16--1.23 and 0.66: the arrays the installed fig:q3excess is drawn from,
+#   note-figstyle-20261113/runs/family5/dumps/q3_arrays.npz (note-q3units-20261128/tools/run_q3.sh runs
+#   q3_excess_projection.py --from-arrays on it). ratio_eq has E_avail rows and q3 columns
+#   (nd-unfolding/q3_excess_projection.py, u_eq = marg(unfold_nd, (2, 3))); r_ea is the E_avail marginal.
+# - 8% to 36% and the largest remaining gap: THREED's f_redraw3d.log (RE-1 run 2, P3), its modedecomp and mec tables.
+# - less than 1%: 3d-unfolding/genie/genie_fsi_{FrInel,FrAbs}_pi_xsec3d_summary.txt, the [0.10,0.20) bin at +-1 sigma.
+# - 1.23 to 1.26 and 1.30: NOT a receipt. These two rows check TEXT == FIGURE AS INSTALLED: the in-cell labels of
+#   figures/paper_fig2_joint.pdf, pinned by sha256. The figure's producer arrays (the release fig_arrays.npz, sha256
+#   72394a2b...) are not in the repository (director-note, 2026-12-09).
+Q2_Q3NPZ = "2d-closeout/stageF/methods/note-figstyle-20261113/runs/family5/dumps/q3_arrays.npz"
+Q2_Q3NPZ_SHA = "aa02d0c32e6bee24d6a38558cd560d9043c19f132f9d6008fe66341d3d871af4"
+Q2_LOG_SHA = "d6a6fafbbe546226086bcb3b090f4cbf1c61213d04e4aaf870e4108edf84df57"  # RE1_DIR/run2/f/new/f_redraw3d.log
+Q2_FSI = {"FrInel_pi": ("3d-unfolding/genie/genie_fsi_FrInel_pi_xsec3d_summary.txt",
+                        "67108a68d4c49c8f3a9383a51e646e799e6e465550241bef38082a566b2ed88b"),
+          "FrAbs_pi": ("3d-unfolding/genie/genie_fsi_FrAbs_pi_xsec3d_summary.txt",
+                       "f968be6bfd9f65e10c03d9a92b6f0ed892191011dbe1df56ea2d8a27a8149164")}
+Q2_FIG2 = "figures/paper_fig2_joint.pdf"
+Q2_FIG2_SHA = "2d599deacca87a8ad08ec2828f017088c5483e1c5e39d2d62e79e81e0ba2879e"
+# The figure's ratio-panel labels as fig_cell_labels reads them from `pdftotext -layout` (poppler 22.12): W edges,
+# E_avail rows bottom-up, one label per W cell. Where pdftotext is installed the parse must equal this; where it is
+# not (the GitHub runner), the rows read this transcription of the sha-pinned PDF, and say so in their detail.
+Q2_FIG2_LABELS = {
+    "x": ("0", "1.1", "1.4", "1.8", "2.2", "3", "100"),
+    "y": (("0", "0.1"), ("0.1", "0.2"), ("0.2", "0.4"), ("0.4", "0.8"), ("0.8", "1.5"), ("1.5", "3"), ("3", "100")),
+    "cells": (("1.24", "1.12", "1.00", "1.07", "1.03", "1.08"),
+              ("1.23", "1.07", "0.96", "1.11", "1.08", "1.10"),
+              ("1.26", "1.03", "0.92", "1.11", "1.08", "1.10"),
+              ("1.27", "1.08", "0.89", "1.10", "1.07", "1.10"),
+              ("1.29", "1.22", "1.05", "1.16", "1.12", "1.14"),
+              ("1.30", "1.25", "1.21", "1.19", "1.15", "1.16"),
+              ("1.31", "1.26", "1.23", "1.20", "1.12", "1.30"))}
+Q2_OVERRIDE = None  # the self-test plants an altered q2_records() dict here
+_Q2_CACHE: dict = {}
+
+
+def fig_cell_labels(layout: str, cell: str = r"\d\.\d\d", panel_mark: str = "") -> dict:
+    """The in-cell labels of a cell-map figure's FIRST panel, from its `pdftotext -layout` text.
+
+    Reusable (director-note's caption/text audit): pass the layout text, the regex of a cell label (default two
+    decimals, which leaves the colour bar's one-decimal ticks out), and optionally a string that must appear in the
+    panel. The panel ends at the first x-edge line ("0" and at least two more numbers). Its y-axis labels are the bare
+    numbers in the column of the first one, and they must alternate with the label rows: edge, row, edge, ..., edge.
+    Returns {"x": x edges, "y": ((lo, hi), ...) bottom-up, "cells": rows of labels bottom-up}, all as printed strings.
+    Raises ValueError on any other shape."""
+    lines = layout.splitlines()
+    xi = next((i for i, ln in enumerate(lines) if re.fullmatch(r"\s*0(\s+[0-9.]+){2,}\s*", ln)), None)
+    if xi is None:
+        raise ValueError("fig_cell_labels: no x-edge line")
+    x, axis_col, seq = tuple(lines[xi].split()), None, []
+    if panel_mark and panel_mark not in "\n".join(lines[:xi]):
+        raise ValueError(f"fig_cell_labels: {panel_mark!r} not in the first panel")
+    for ln in lines[:xi]:
+        toks = [(m.start(), m.group()) for m in re.finditer(r"\S+", ln)]
+        cells = tuple(t for _, t in toks if re.fullmatch(cell, t))
+        if cells:
+            seq.append(("row", cells))
+        elif toks and re.fullmatch(r"[0-9.]+", toks[0][1]):
+            axis_col = toks[0][0] if axis_col is None else axis_col
+            if abs(toks[0][0] - axis_col) <= 3:
+                seq.append(("y", toks[0][1]))
+    if len(seq) < 3 or [k for k, _ in seq] != ["y", "row"] * (len(seq) // 2) + ["y"]:
+        raise ValueError(f"fig_cell_labels: edges and rows do not alternate: {[k for k, _ in seq]}")
+    rows = [seq[i][1] for i in range(1, len(seq), 2)]
+    if any(len(r) != len(x) - 1 for r in rows):
+        raise ValueError("fig_cell_labels: a row's label count differs from the x cells")
+    y = [(seq[i + 2][1], seq[i][1]) for i in range(0, len(seq) - 1, 2)]
+    return {"x": x, "y": tuple(y[::-1]), "cells": tuple(rows[::-1])}
+
+
+def q2_records() -> dict:
+    """Q2's sources, each pinned by sha256 (ValueError on a moved pin). Cached on the raw contents' digests."""
+    if Q2_OVERRIDE is not None:
+        return Q2_OVERRIDE
+    import io
+    import shutil
+    import subprocess
+    import zipfile
+    root = HERE.parents[1]
+    raws = {"q3": (STATE / Q2_Q3NPZ).read_bytes(), "log": (STATE / RE1_DIR / "run2/f/new/f_redraw3d.log").read_bytes(),
+            "fig2": (HERE / Q2_FIG2).read_bytes(), **{k: (root / p).read_bytes() for k, (p, _) in Q2_FSI.items()}}
+    digs = {k: hashlib.sha256(v).hexdigest() for k, v in raws.items()}
+    want = {"q3": Q2_Q3NPZ_SHA, "log": Q2_LOG_SHA, "fig2": Q2_FIG2_SHA, **{k: s for k, (_, s) in Q2_FSI.items()}}
+    bad = sorted(k for k in want if digs[k] != want[k])
+    if bad:
+        raise ValueError(f"Q2 pins moved: {bad}")
+    key = tuple(sorted(digs.items())) + (repr(Q2_FIG2_LABELS),)
+    if key in _Q2_CACHE:
+        return _Q2_CACHE[key]
+    with zipfile.ZipFile(io.BytesIO(raws["q3"])) as zf:
+        q3 = {n: _npz_f8(zf, n) for n in ("ratio_eq", "r_ea", "ea_e", "q3_e")}
+    labels, src = Q2_FIG2_LABELS, "transcription (pdftotext not installed)"
+    if shutil.which("pdftotext"):
+        out = subprocess.run(["pdftotext", "-layout", str(HERE / Q2_FIG2), "-"], capture_output=True, text=True,
+                             check=True).stdout
+        labels, src = fig_cell_labels(out, panel_mark="purity diagnostic /"), "pdftotext"
+        if labels != Q2_FIG2_LABELS:
+            raise ValueError("Q2: the figure's pdftotext labels differ from Q2_FIG2_LABELS")
+    rec = {"q3": q3, "log": raws["log"].decode(), "fig2": labels, "fig2_src": src,
+           "fsi": {k: raws[k].decode() for k in Q2_FSI}}
+    _Q2_CACHE.clear()
+    _Q2_CACHE[key] = rec
+    return rec
+
+
+def _q2_ea(d: dict) -> tuple[list[float], list[float]]:
+    return d["q3"]["ea_e"][1], d["q3"]["r_ea"][1]
+
+
+def _q2_lowest(d: dict) -> bool:
+    """1.21: the purity-subtracted 4D E_avail marginal over the prior, in its lowest bin [0, 0.1)."""
+    e, r = _q2_ea(d)
+    return e[:2] == [0.0, 0.1] and f"{r[0]:.2f}" == "1.21"
+
+
+def _q2_dip_and_tail(d: dict) -> bool:
+    """The marginal is closest to unity (1.01) in [0.4, 0.8), rises from there, and is 1.16 and 1.23 in the two bins above
+    1.5 GeV."""
+    e, r = _q2_ea(d)
+    return (len(r) == 7 and e[3:5] == [0.4, 0.8] and e[5:] == [1.5, 3.0, 100.0]
+            and min(range(7), key=lambda i: abs(r[i] - 1.0)) == 3 and f"{r[3]:.2f}" == "1.01"
+            and r[3] < r[4] < r[5] < r[6] and (f"{r[5]:.2f}", f"{r[6]:.2f}") == ("1.16", "1.23"))
+
+
+def _q2_low_q3(d: dict) -> bool:
+    """0.66: in each intermediate E_avail row, [0.4, 0.8) and [0.8, 1.5), the ratio is lowest in the lowest populated q3
+    cell, prints 0.66 there, and rises across every populated cell after it."""
+    (shape, flat), e = d["q3"]["ratio_eq"], d["q3"]["ea_e"][1]
+    if tuple(shape) != (7, 7) or e[3:6] != [0.4, 0.8, 1.5]:
+        return False
+    for i in (3, 4):
+        row = [v for v in flat[7 * i:7 * i + 7] if not math.isnan(v)]
+        if len(row) < 3 or f"{row[0]:.2f}" != "0.66" or any(a >= b for a, b in zip(row, row[1:])):
+            return False
+    return True
+
+
+def _q2_fig2_low(d: dict) -> bool:
+    """1.23 to 1.26 (figure labels): the W < 1.1 GeV cells of the three E_avail rows below 0.4 GeV."""
+    f = d["fig2"]
+    if f["x"][:2] != ("0", "1.1") or f["y"][:3] != (("0", "0.1"), ("0.1", "0.2"), ("0.2", "0.4")):
+        return False
+    col = [float(r[0]) for r in f["cells"][:3]]
+    return (f"{min(col):.2f}", f"{max(col):.2f}") == ("1.23", "1.26")
+
+
+def _q2_fig2_high(d: dict) -> bool:
+    """1.31 (figure labels): the largest label over the two high-E_avail rows, [1.5, 3) and [3, 100), and "again at
+    W < 1.1 GeV": in each of the two rows the W < 1.1 GeV cell is the row's largest label, alone (the [3, 100) row's
+    [3, 100) GeV cell prints 1.30, below it)."""
+    f = d["fig2"]
+    if f["x"][:2] != ("0", "1.1") or ("1.5", "3") not in f["y"] or ("3", "100") not in f["y"]:
+        return False
+    rows = [[float(v) for v in f["cells"][f["y"].index(k)]] for k in (("1.5", "3"), ("3", "100"))]
+    return (f"{max(max(r) for r in rows):.2f}" == "1.31"
+            and all(r[0] > v for r in rows for v in r[1:]))
+
+
+def _q2_table(d: dict, name: str, ncol: int) -> list[tuple[float, float, list[float]]]:
+    """A section of f_redraw3d.log as (lo, hi, the first ncol numeric columns)."""
+    sec = d["log"].split(f"===== {name} =====", 1)[1].split("[integrated", 1)[0]
+    rows = re.findall(r"^\s*\d+\s+\[\s*([0-9.]+),\s*([0-9.]+)\)\s+((?:\S+\s+){%d})" % ncol, sec, re.M)
+    return [(float(a), float(b), [float(v) for v in c.split()]) for a, b, c in rows]
+
+
+def _q2_excess(d: dict) -> bool:
+    """8% to 36%: (data - CV)/CV in the modedecomp table's three bins below 0.4 GeV, all positive."""
+    t = _q2_table(d, "modedecomp", 2)
+    low = [100 * (x - c) / c for a, b, (x, c) in t if b <= 0.4]
+    return (len(t) == 7 and [b for _, b, _ in t if b <= 0.4] == [0.1, 0.2, 0.4] and min(low) > 0
+            and (f"{min(low):.0f}", f"{max(low):.0f}") == ("8", "36"))
+
+
+def _q2_gap(d: dict) -> bool:
+    """The largest remaining gap, data - (CV + Valencia 2p2h) in the mec table, is the [0.10, 0.20) bin: in absolute
+    terms over all seven bins, and relative to the data over the three bins below 0.4 GeV that the sentence's gap
+    refers to. (Relative to the data over all bins, the [3, 100) catch bin's 20% exceeds this bin's 18%.)"""
+    t = _q2_table(d, "mec", 3)
+    gap = [(x - m, (x - m) / x) for _, _, (x, _, m) in t]
+    i = max(range(len(t)), key=lambda k: gap[k][0])
+    low = [k for k in range(len(t)) if t[k][1] <= 0.4]
+    j = max(low, key=lambda k: gap[k][1])
+    return len(t) == 7 and len(low) == 3 and i == j and t[i][:2] == (0.1, 0.2)
+
+
+def _q2_fsi(d: dict) -> bool:
+    """Less than 1%: each tested pion-FSI dial at -1 and +1 sigma moves the [0.10, 0.20) bin by under 1% of its CV."""
+    for dial, txt in d["fsi"].items():
+        if f"# dial={dial}  grid(sigma)=[-1.0, 0.0, 1.0]  CV col=1" not in txt:
+            return False
+        m = re.findall(r"^0\.100 0\.200\s+(\S+) (\S+) (\S+)$", txt, re.M)
+        if len(m) != 1:
+            return False
+        lo, cv, hi = (float(v) for v in m[0])
+        if not max(abs(lo - cv), abs(hi - cv)) / cv < 0.01:
+            return False
+    return True
+
+
+def _q2(fact):
+    return lambda s: fact(q2_records())
+
 
 
 # Q1 (note-exec, 2026-12-09; director-note's brief and rulings of 2026-12-09): Sec. 5.2's definition-ratio passage.
@@ -5791,6 +6128,113 @@ def _s5r_defr(s: dict[str, str]) -> bool:
 
 
 # (label, sentence in sec5_xsec.tex, fact(sources)); the families' own loaders are called inside the facts
+# Q8 (note-exec, 2026-12-11; director-note's caption round on outside reviewer reads): two caption sentences.
+# - fig:modedecomp: the refined 3D projection has no reported uncertainty. The release manifest lists the refined 3D
+#   result's one-dimensional projections, dsigma/dE_avail among them, as central values only (UPLOAD-MANIFEST.md,
+#   "3D projections"). The red points carry no error bars in the installed figure, the file make_figures.sh pins last
+#   (474e918b, note-figlabels-20261129): TEXT == FIGURE AS INSTALLED, so a redraw changes the sha256 and this row
+#   fails until the figure is read again.
+# - fig:muon-standardized-differences: not statistical pulls, for the reason Sec. 5.1 gives (the covariance between
+#   the two results is not public), which the records' quadrant comparison binds to its design (R10-4).
+Q8_FIG8 = "figures/mode_decomp_mec_eavail_central.pdf"
+Q8_FIG8_SHA = "474e918bbdf8b6ab14f754142d3d9a12fda0838d1383cb2b3d12cbfe260be14e"
+Q8_PULL_BODY = ("A test against the combined uncertainty would need the covariance between the two results, which "
+                "requires MINERvA's systematic variations and is not public.")
+
+
+def _q8_fig8(s: dict[str, str]) -> bool:
+    """The refined 3D projections are released as central values only, and the installed figure is the pinned one."""
+    m = [ln for ln in audit1()["manifest"].splitlines()
+         if ln.startswith("- **3D projections.** The refined 3D result's one-dimensional projections")]
+    pins = re.findall(r"^install_current_fig mode_decomp_mec_eavail_central\.pdf\s+([0-9a-f]{64})\s*$",
+                      (HERE / "make_figures.sh").read_text(), re.M)
+    return (len(m) == 1 and "dσ/dE_avail" in m[0] and "central values only" in m[0]
+            and bool(pins) and pins[-1] == Q8_FIG8_SHA
+            and hashlib.sha256((HERE / Q8_FIG8).read_bytes()).hexdigest() == Q8_FIG8_SHA)
+
+
+def _q8_pulls(s: dict[str, str]) -> bool:
+    """Sec. 5.1 states the reason once, and the records' design says the cross covariance cannot be formed."""
+    return text("sec5_xsec.tex", s).count(Q8_PULL_BODY) == 1 and _r10_nojoint(s)
+
+
+# Q9 (note-exec, 2026-12-11; Joseph via director-note): Sec. 5.3's joint generator tests set their own thresholds.
+# The records state that each statistic's null distribution comes from full-chain pseudo-experiments, that this
+# calibration and not the metric sets each test's size, and that the metric's V is a shrunk covariance of pilot
+# pseudo-experiments (not the released one); the code's Monte Carlo p value is (k + 1) / (B + 1).
+Q9_INFER = "nd-unfolding/s5p_inference.py"
+Q9_CODE_OVERRIDE = None  # the self-test plants an altered s5p_inference.py text here
+Q9_RECORDS = ("The null distribution of each statistic is obtained from pseudo-experiments that run the full analysis "
+              "chain at the null truth",
+              "The null calibration below, not the metric, sets each test's size.",
+              "Here $V$ is a Ledoit--Wolf-shrunk covariance~\\cite{LedoitWolf:2004} of \\jtVn{} pilot pseudo-experiments "
+              "at the Tune~v1 null.",
+              "The Monte Carlo $p$ value of a test is $(k+1)/(B+1)$")
+Q9_CODE = '    return {"p": (k + 1) / (B + 1), "k": k, "B": B, "tail_interval": [lo, hi], "level": level}'
+
+
+def _q9_calib(s: dict[str, str]) -> bool:
+    """The thresholds come from simulated pseudo-experiments, not from the released covariance (records + code)."""
+    code = Q9_CODE_OVERRIDE if Q9_CODE_OVERRIDE is not None else (HERE.parents[1] / Q9_INFER).read_text()
+    r = text("records_r07_statistics.tex", s)
+    return all(r.count(t) == 1 for t in Q9_RECORDS) and code.count(Q9_CODE) == 1
+
+
+# Q10 (note-exec, 2026-12-11; Joseph's go via director-note): Figs. fived16-headline and sixteen-cell-generator-residuals
+# are panels (a) and (b) of one figure, fived16_combined.pdf. The merged caption's claims that carry a number or a coverage
+# statement are bound to the producer's values file (GENRESID_REL), which the producer writes only after asserting them
+# against its pinned inputs and values_fived16.tex, and to the figure as installed: make_figures.sh's last pin for
+# fived16_combined.pdf, the file in figures/ and the values file's pdf_sha256 are one sha256, and neither retired
+# figure has an active install line. TEXT == FIGURE AS INSTALLED: a redraw changes the sha256 and these rows fail.
+Q10_FIG = "figures/fived16_combined.pdf"
+Q10_FIG_SHA = "d5054dba92ebb851a9f7bc9190010bc2cdf2d2afbba1bd9be254582c0cdb682b"
+Q10_MF_OVERRIDE = None  # the self-test plants an altered make_figures.sh text here
+Q10_RETIRED = ("fived16_headline.pdf", "fived16_genresidual.pdf")
+Q10_HC, Q10_C = ("genie_cv", "genie_mec", "mnvtune_v1"), ("nuwro", "gibuu")
+Q10_GIBUU = CELLS16[0:4] + CELLS16[8:12]
+Q10_NOSIG = "The covariance gives no calibrated significance for generator comparisons."
+
+
+def _q10_installed() -> bool:
+    """The installed figure is the pinned one, the values file describes it, and the retired figures stay retired."""
+    mf = Q10_MF_OVERRIDE if Q10_MF_OVERRIDE is not None else (HERE / "make_figures.sh").read_text()
+    pins = re.findall(r"^install_current_fig fived16_combined\.pdf\s+([0-9a-f]{64})\s*$", mf, re.M)
+    live = re.findall(r"^install_\w+ (?:fived16_headline|fived16_genresidual)\.pdf\s", mf, re.M)
+    d = genresid_record()
+    return (bool(pins) and pins[-1] == Q10_FIG_SHA and not live and d is not None
+            and d.get("pdf_sha256") == Q10_FIG_SHA
+            and hashlib.sha256((HERE / Q10_FIG).read_bytes()).hexdigest() == Q10_FIG_SHA)
+
+
+
+def _q10_markers(s: dict[str, str]) -> bool:
+    """(b)'s filled markers are the three hydrocarbon predictions and its open ones the two carbon ones; GiBUU is drawn
+    on R00-R03 and R08-R11 only, every other prediction on all sixteen cells."""
+    d = genresid_record()
+    try:
+        ser = {x["name"]: x for x in d["series"]}
+        return (_q10_installed() and len(d["series"]) == 5 and set(ser) == set(Q10_HC + Q10_C)
+                and all(ser[n]["hydrocarbon"] is True for n in Q10_HC)
+                and all(ser[n]["hydrocarbon"] is False for n in Q10_C)
+                and list(ser["gibuu"]["residual_pct"]) == Q10_GIBUU
+                and all(list(ser[n]["residual_pct"]) == CELLS16 for n in ser if n != "gibuu"))
+    except (KeyError, TypeError, AttributeError):
+        return False
+
+
+def _q10_band(s: dict[str, str]) -> bool:
+    """(b)'s grey bands are the reported matrix's relative diagonal, sqrt(V_ii)/f_i; Sec. 3 says the covariance gives no
+    calibrated significance for generator comparisons."""
+    d = genresid_record()
+    try:
+        rel, sig, f = d["relative_sigma_reported_pct"], d["sigma_1e-40"], d["f_1e-40"]
+        return (_q10_installed() and d["covariance"] == "C_total_plus_C_resp_plus_C_PL5D_plus_DeltaC_e"
+                and list(rel) == CELLS16 and all(abs(rel[c] - 100 * sig[c] / f[c]) <= 1e-9 * rel[c] for c in CELLS16)
+                and text("sec3_strategy.tex", s).count(Q10_NOSIG) == 1)
+    except (KeyError, TypeError, AttributeError, ZeroDivisionError):
+        return False
+
+
 S5R_CLAIMS = (
     ("S5R-1 Sec. 5.1: our three low-pT edges differ from Ref. [7]'s (the edge sentence's three, all below 0.6 GeV/c)",
      "comparisons that need our uncertainties use our own grid, whose three low-$p_T$ edges differ from it by",
@@ -5879,15 +6323,58 @@ S5R_CLAIMS = (
     ("S5R-29 Sec. 5.1: the shapes agree only if the results are nearly independent (PR #1879 run.txt: shape JOINT N "
      "[0, 0.084], below 0.1 and below rho*)",
      "The shapes agree only if the results are nearly independent:", _s5r_rho_nearly),
-    ("S5R-30 Sec. 5.1: the two results share data and flux, so they are not independent (Fig. muon-projections caption; "
-     "records comparison statistics)",
-     "The two results share data and flux, so they are not independent.", _s5r_shared),
+    ("S5R-30 Sec. 5.1: the two results share data and much of the flux model, so they are not independent (records "
+     "comparison statistics)",
+     "The two results share data and much of the flux model, so they are not independent.", _s5r_shared),
     ("S5R-27 Sec. 5.3: all three miss R08 and R14, and only those, by more than twice the per-cell uncertainty (R7-S1b)",
      "and the prior all miss R08 and R14 by more than twice the per-cell uncertainty, used here as a scale rather than a "
      "test.", lambda s: _r7_twice()),
     ("S5R-31 Sec. 5.2: the definitions move each cell's prior population by 0.07% and 0.7%, unchanged by Eq. (1)'s open "
      "choices (defratio.json); the offsets corrected for R are 9.3% and 6.7% (fig:ascencio capture = RE-1 (e) log)",
      S5R_DEFR_PASSAGE, _s5r_defr),
+    ("S5R-32 Sec. 5.2: the purity-subtracted 4D E_avail marginal is 1.21 times the prior in its lowest bin (q3_arrays.npz r_ea)",
+     "In the purity-subtracted 4D check, the lowest $E_{\\mathrm{avail}}$ bin is 1.21 times the prior.", _q2(_q2_lowest)),
+    ("S5R-33 Sec. 5.2: the marginal is closest to unity in [0.4,0.8) and 1.16, 1.23 in the two bins above 1.5 GeV "
+     "(q3_arrays.npz r_ea)",
+     "The ratio approaches unity between the quasielastic and $\\Delta$ regions, and it rises to 1.16--1.23 at high "
+     "available energy.", _q2(_q2_dip_and_tail)),
+    ("S5R-34 Sec. 5.2: at intermediate E_avail the ratio falls to 0.66 at low q3 and rises with q3 (q3_arrays.npz ratio_eq)",
+     "At intermediate available energy, the ratio to the prior falls to 0.66 at low $q_3$ and rises toward larger $q_3$ "
+     "(Fig.~\\ref{fig:q3excess}).", _q2(_q2_low_q3)),
+    ("S5R-35 Sec. 5.2: the same 0.66, in Fig. q3excess's caption (q3_arrays.npz ratio_eq)",
+     "the ratio of the purity-subtracted 4D unfolding to the MINERvA Tune v1 prior falls to 0.66 at low $q_3$ and rises "
+     "toward larger $q_3$.", _q2(_q2_low_q3)),
+    ("S5R-36 Sec. 5.2: 1.23 to 1.26 at W<1.1 GeV below E_avail=0.4 GeV (TEXT == FIGURE AS INSTALLED: paper_fig2_joint.pdf "
+     "figure labels, producer npz 72394a2b not in repo)",
+     "where the ratio to the prior is 1.23 to 1.26 below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$ "
+     "(Fig.~\\ref{fig:available-energy-hadronic-mass}).", _q2(_q2_fig2_low)),
+    ("S5R-37 Sec. 5.2: 1.31, the largest ratio over the [1.5,3) and [3,100) rows, each row's largest at W<1.1 GeV "
+     "(TEXT == FIGURE AS INSTALLED: paper_fig2_joint.pdf figure labels, producer npz 72394a2b not in repo)",
+     "At high available energy, the largest ratio, 1.31, is again at \\mbox{$W<1.1~\\mathrm{GeV}$}.", _q2(_q2_fig2_high)),
+    ("S5R-38 Sec. 5.2: the data exceed GENIE by 8% to 36% in the three bins below 0.4 GeV (f_redraw3d.log modedecomp)",
+     "Below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$, the data exceed GENIE 2.12.10 by $8\\%$ to $36\\%$,", _q2(_q2_excess)),
+    ("S5R-39 Sec. 5.2: the largest gap left after Valencia 2p2h is [0.10,0.20), absolute (all bins) and relative (below "
+     "0.4 GeV) (f_redraw3d.log mec)",
+     "The largest remaining gap is at $0.10\\leq E_{\\mathrm{avail}}<0.20~\\mathrm{GeV}$.", _q2(_q2_gap)),
+    ("S5R-40 Sec. 5.2: both pion-FSI dials move [0.10,0.20) by under 1% at +-1 sigma (genie_fsi_*_xsec3d_summary.txt)",
+     "The tested pion final-state-interaction variations move the prediction there by less than $1\\%$,", _q2(_q2_fsi)),
+    ("S5R-41 Fig. modedecomp caption: the refined 3D points have no reported uncertainty (UPLOAD-MANIFEST.md 3D "
+     "projections: central values only; installed figure 474e918b)",
+     "Red points: the refined 3D result, which has no reported uncertainty.", _q8_fig8),
+    ("S5R-42 Fig. muon-standardized-differences caption: not statistical pulls, for the reason Sec. 5.1 gives (the "
+     "covariance between the two results is not public: Sec. 5.1's sentence; R10-4's quad4 design)",
+     "These are not statistical pulls (Sec.~\\ref{sec:results-compare}).}", _q8_pulls),
+    ("S5R-43 Sec. 5.3: the joint tests set their own thresholds with simulated pseudo-experiments, so their decisions do "
+     "not rely on the released covariance's coverage (records_r07 calibration and metric; s5p_inference.py p = (k+1)/(B+1))",
+     "These tests set their own thresholds with simulated pseudo-experiments, so their decisions do not rely on the "
+     "coverage of the released covariance.", _q9_calib),
+    ("S5R-45 Fig. sixteen-cell-generator-residuals (b) caption: filled markers are the three hydrocarbon predictions, "
+     "open the two carbon ones; GiBUU covers only R00-R03 and R08-R11 (fived16_combined_values.json; installed figure)",
+     "Filled markers are on hydrocarbon: GENIE 2.12.10 without and with the Valencia MEC contribution and MINERvA Tune "
+     "v1. Open markers are on carbon: NuWro 21.09 and GiBUU 2019, which covers only R00--R03 and R08--R11.", _q10_markers),
+    ("S5R-46 Fig. sixteen-cell-generator-residuals (b) caption: the grey bands are +-sqrt(V_ii)/f_i and give no "
+     "calibrated significance (fived16_combined_values.json; Sec. 3's S1c sentence; installed figure)",
+     "The gray bands show $\\pm\\sqrt{(\\CrepFiveD)_{ii}}/f_i$ and give no calibrated significance", _q10_band),
 )
 
 # (label, pattern in sec5_xsec.tex or records_noteapp_statmethods.tex, values from the record); each printed value must
@@ -6061,7 +6548,7 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
              "with the run-period term and without the prior-shape term (Sec.~\\ref{sec:coverage-tunes})."),
             ("B33", "records_r11_trim.tex", "At two held-out tunes, joint regions fall short of the coverage criterion",
              "At two held-out tunes, joint regions meet the coverage criterion"),
-            ("B35", "sec3_strategy.tex", "before unfolding (data and simulation statistical uncertainties)", "before unfolding (data statistical uncertainties)"),
+            ("B35", "sec3_strategy.tex", "before unfolding (statistical uncertainties)", "before unfolding (systematic uncertainties)"),
             ("B35", "sec3_strategy.tex", "(bootstrap and simulation-truth uncertainties). Both points", "(bootstrap standard deviations). Both points"),
             ("B36", "records_r12_sec4.tex", "attributes the coverage deficits to bias in those bins", "attributes the coverage deficits to scatter in those bins"),
             ("B36", "records_r12_sec4.tex", "bias in those bins (the records companion~\\cite{NoteRecords2026}, Interval diagnostics for closure tests).",
@@ -6079,8 +6566,8 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("B38", "records_r13_sec5.tex", "raises the prediction in all three low-energy bins and closes about half",
              "raises the prediction in two of the three low-energy bins and closes about half"),
             ("B38c", "sec5_xsec.tex", "GENIE 2.12.10 closes about half of the gap between", "GENIE 2.12.10 closes all of the gap between"),
-            ("B38c", "sec5_xsec.tex", "and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$. The stacked",
-             "and the central prediction below $E_{\\mathrm{avail}}=0.8~\\mathrm{GeV}$. The stacked")):
+            ("B38c", "sec5_xsec.tex", "and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$. Gray histograms:",
+             "and the central prediction below $E_{\\mathrm{avail}}=0.8~\\mathrm{GeV}$. Gray histograms:")):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3w mutation {old!r}"); continue
@@ -6747,7 +7234,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 d6b2bbc6, Q1 merged with App. A round 1 2026-12-10)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 bdf32b34, Q12b App. B withdrawn 2026-12-13)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:
@@ -6873,7 +7360,7 @@ def _r7_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("S5b", s6, "The GiBUU hybrid result points to this transfer.", "The GiBUU hybrid result does not point to this transfer."),
             ("S5b", s6, "transfers weights learned on selected events to missed events", "transfers weights learned on missed events to selected events"),
             ("GONE", s6, "In the five-axis $W$ injection test,", "Adding an observable need not add detector information. In the five-axis $W$ injection test,"),
-            ("GONE", "sec5_xsec.tex", "The two results share data and flux.}", "The two results share data and flux, so the comparison is descriptive.}"),
+            ("GONE", "sec5_xsec.tex", "The two results share data and much of the flux model, so they are not independent.", "The two results share data and much of the flux model, so the comparison is descriptive."),
             ("S1c", "sec3_strategy.tex", "The covariance gives no calibrated significance for generator comparisons. The comparison is",
              "The covariance gives calibrated significance for generator comparisons. The comparison is"),
             ("S3c", "records_r12_sec4.tex", "consistent with those two mechanisms, but they do not prove them.", "consistent with those two mechanisms, which they prove."),
@@ -7142,7 +7629,7 @@ def _trim_self_test(base: dict[str, str]) -> tuple[int, bool]:
 def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
     """Sec. 5 rewrite 2026-12-08: each new row fails when its printed number or sentence changes, and the receipt-bound
     rows fail when their receipt's number moves (S5R_OVERRIDE plants an altered receipt text)."""
-    global S5R_OVERRIDE
+    global S5R_OVERRIDE, Q2_OVERRIDE
     caught, ok = 0, True
     S5 = "sec5_xsec.tex"
     plants = (("S5R-1", S5, "whose three low-$p_T$ edges differ", "whose four low-$p_T$ edges differ"),
@@ -7188,6 +7675,18 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-28", S5, "assumed independent or fully correlated", "assumed independent or partly correlated"),
               ("S5R-29", S5, "only if the results are nearly independent:", "only if the results are strongly correlated:"),
               ("S5R-30", S5, "so they are not independent.", "so they are independent."),
+              ("S5R-32", S5, "bin is 1.21 times the prior.", "bin is 1.22 times the prior."),
+              ("S5R-33", S5, "it rises to 1.16--1.23 at high", "it rises to 1.16--1.24 at high"),
+              ("S5R-33", S5, "it rises to 1.16--1.23 at high", "it rises to 1.15--1.23 at high"),
+              ("S5R-34", S5, "the prior falls to 0.66 at low $q_3$ and rises toward larger $q_3$ (Fig.",
+               "the prior falls to 0.67 at low $q_3$ and rises toward larger $q_3$ (Fig."),
+              ("S5R-35", S5, "Tune v1 prior falls to 0.66 at low $q_3$", "Tune v1 prior falls to 0.65 at low $q_3$"),
+              ("S5R-36", S5, "is 1.23 to 1.26 below", "is 1.23 to 1.27 below"),
+              ("S5R-37", S5, "the largest ratio, 1.31, is again", "the largest ratio, 1.30, is again"),
+              ("S5R-38", S5, "by $8\\%$ to $36\\%$,", "by $8\\%$ to $37\\%$,"),
+              ("S5R-38", S5, "by $8\\%$ to $36\\%$,", "by $9\\%$ to $36\\%$,"),
+              ("S5R-39", S5, "gap is at $0.10\\leq E_", "gap is at $0.20\\leq E_"),
+              ("S5R-40", S5, "there by less than $1\\%$,", "there by less than $0.5\\%$,"),
               ("S5R-P12", S5, "above about 0.1, they differ", "above about 0.3, they differ"),
               ("S5R-31", S5, "\\fvval{ascdef-hi}\\%$ below that of Ascencio", "\\fvval{ascdef-hi}\\%$ above that of Ascencio"),
               ("S5R-31", S5, "in the two cells, unchanged under the choices", "in the two cells, changed under the choices"),
@@ -7198,7 +7697,26 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-31", "values_fived16.tex", "{fv@ascdef-corr-hi}{6.7}", "{fv@ascdef-corr-hi}{6.8}"),
               ("S5R-31", "values_fived16.tex", "{fv@ascdef-corr-lo}{9.3}", "{fv@ascdef-corr-lo}{9.2}"),
               ("S5R-31", "values_fived16.tex", "{fv@ascdef-lo}{0.07}", "{fv@ascdef-lo}{0.08}"),
-              ("S5R-31", "values_fived16.tex", "{fv@ascdef-hi}{0.7}", "{fv@ascdef-hi}{0.6}"))
+              ("S5R-31", "values_fived16.tex", "{fv@ascdef-hi}{0.7}", "{fv@ascdef-hi}{0.6}"),
+              ("S5R-41", S5, "Red points: the refined 3D result,", "Red points: the refined 4D result,"),
+              ("S5R-41", S5, "which has no reported uncertainty.", "which has a reported uncertainty."),
+              ("S5R-42", S5, "These are not statistical pulls (", "These are statistical pulls ("),
+              ("S5R-42", S5, "pulls (Sec.~\\ref{sec:results-compare}).}", "pulls (Sec.~\\ref{sec:results-tension}).}"),
+              ("S5R-42", S5, "systematic variations and is not public.", "systematic variations and is public."),
+              ("S5R-43", S5, "set their own thresholds with simulated pseudo-experiments",
+               "set their thresholds from the nominal $\\chi^2$ distribution"),
+              ("S5R-43", S5, "their decisions do not rely on the coverage", "their decisions rely on the coverage"),
+              ("S5R-45", S5, "Open markers are on carbon:", "Open markers are on hydrocarbon:"),
+              ("S5R-45", S5, "which covers only R00--R03 and R08--R11.", "which covers only R00--R07."),
+              ("S5R-46", S5, "and give no calibrated significance (Sec.", "and give a calibrated significance (Sec."),
+              ("S5R-46", "sec3_strategy.tex", "The covariance gives no calibrated significance for generator comparisons.",
+               "The covariance gives a calibrated significance for generator comparisons."),
+              ("S5R-43", "records_r07_statistics.tex", "The null calibration below, not the metric, sets each test's size.",
+               "The metric, not the null calibration below, sets each test's size."),
+              ("S5R-43", "records_r07_statistics.tex", "pseudo-experiments that run the full analysis chain at the null truth",
+               "the nominal $\\chi^2$ distribution of the metric"),
+              ("S5R-43", "records_r07_statistics.tex", "pilot pseudo-experiments at the Tune~v1 null.",
+               "the released covariance."))
     labs = {r[0].split(" ")[0]: r[0] for r in sec5r_claims(base)}
     for key, f, old_s, new_s in plants:
         if base[f].count(old_s) != 1:
@@ -7239,6 +7757,156 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ok = False; print(f"  NOT CAUGHT  S5R receipt: {old_s} -> {new_s}")
         else:
             caught += 1; print(f"  caught      S5R receipt: {old_s} -> {new_s}")
+    # Q2's rows: each source moved so that its row must fail (Q2_OVERRIDE plants an altered q2_records() dict), and
+    # two pins moved (the figure's sha256 and its label transcription).
+    import copy
+
+    def _ea(d, i, v):
+        d["q3"]["r_ea"][1][i] = v
+
+    def _eq(d, i, v):
+        d["q3"]["ratio_eq"][1][i] = v
+
+    def _cell(d, row, col, v):
+        c = [list(r) for r in d["fig2"]["cells"]]
+        c[row][col] = v
+        d["fig2"]["cells"] = tuple(tuple(r) for r in c)
+
+    def _q2_log(d, old, new):
+        if d["log"].count(old) != 1:
+            raise ValueError(f"not found once: {old!r}")
+        d["log"] = d["log"].replace(old, new)
+
+    def _fsi(d, dial, old, new):
+        if d["fsi"][dial].count(old) != 1:
+            raise ValueError(f"not found once: {old!r}")
+        d["fsi"][dial] = d["fsi"][dial].replace(old, new)
+
+    q2_plants = (("S5R-32", "r_ea [0,0.1) 1.2114 -> 1.2151", lambda d: _ea(d, 0, 1.2151)),
+                 ("S5R-33", "r_ea [3,100) 1.2331 -> 1.2351", lambda d: _ea(d, 6, 1.2351)),
+                 ("S5R-33", "r_ea [0.4,0.8) 1.0123 -> 1.0251", lambda d: _ea(d, 3, 1.0251)),
+                 ("S5R-34", "ratio_eq [0.4,0.8) lowest q3 0.6618 -> 0.6549", lambda d: _eq(d, 22, 0.6549)),
+                 ("S5R-35", "ratio_eq [0.8,1.5) lowest q3 0.6631 -> 0.6751", lambda d: _eq(d, 31, 0.6751)),
+                 ("S5R-34", "ratio_eq [0.8,1.5) third q3 1.1220 -> 0.8000 (no longer rising)", lambda d: _eq(d, 33, 0.8)),
+                 ("S5R-36", "fig2 label [0.2,0.4) W<1.1 1.26 -> 1.27", lambda d: _cell(d, 2, 0, "1.27")),
+                 ("S5R-37", "fig2 label [1.5,3) W[1.1,1.4) 1.25 -> 1.31", lambda d: _cell(d, 5, 1, "1.31")),
+                 ("S5R-37", "fig2 label [3,100) W<1.1 1.31 -> 1.29", lambda d: _cell(d, 6, 0, "1.29")),
+                 ("S5R-37", "fig2 label [3,100) W[3,100) 1.30 -> 1.32", lambda d: _cell(d, 6, 5, "1.32")),
+                 ("S5R-38", "modedecomp [0.10,0.20) CV 1.506e-38 -> 1.480e-38",
+                  lambda d: _q2_log(d, "  1  [0.10,0.20)  2.041e-38 1.506e-38", "  1  [0.10,0.20)  2.041e-38 1.480e-38")),
+                 ("S5R-39", "mec [0.20,0.40) CV+MEC 1.73e-38 -> 1.43e-38",
+                  lambda d: _q2_log(d, "  2 [0.20, 0.40) 1.84e-38 1.56e-38 1.73e-38", "  2 [0.20, 0.40) 1.84e-38 1.56e-38 1.43e-38")),
+                 ("S5R-40", "FrInel_pi [0.10,0.20) +1 sigma 1.563021e-38 -> 1.568000e-38",
+                  lambda d: _fsi(d, "FrInel_pi", "1.551660e-38 1.563021e-38", "1.551660e-38 1.568000e-38")))
+    rec = q2_records()
+    for key, desc, plant in q2_plants:
+        d = copy.deepcopy(rec)
+        try:
+            plant(d)
+            Q2_OVERRIDE = d
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[labs[key]]
+        except ValueError as e:
+            ok = False; print(f"  NOT FOUND   S5R Q2 plant {desc}: {e}"); continue
+        finally:
+            Q2_OVERRIDE = None
+        if got:
+            ok = False; print(f"  NOT CAUGHT  S5R Q2: {desc}")
+        else:
+            caught += 1; print(f"  caught      S5R Q2: {desc}")
+    for key, desc, name, val in (("S5R-36", "the figure's sha256 pin moved", "Q2_FIG2_SHA", "0" * 64),
+                                 ("S5R-36", "the label transcription [0.2,0.4) W<1.1 1.26 -> 1.27", "Q2_FIG2_LABELS",
+                                  {**Q2_FIG2_LABELS, "cells": (Q2_FIG2_LABELS["cells"][:2]
+                                                               + (("1.27",) + Q2_FIG2_LABELS["cells"][2][1:],)
+                                                               + Q2_FIG2_LABELS["cells"][3:])})):
+        old = globals()[name]
+        try:
+            globals()[name] = val
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[labs[key]]
+        finally:
+            globals()[name] = old
+        if got:
+            ok = False; print(f"  NOT CAUGHT  S5R Q2: {desc}")
+        else:
+            caught += 1; print(f"  caught      S5R Q2: {desc}")
+    # Q8's rows: the manifest says the 3D projections carry uncertainties, the figure pin moves, the records' design
+    # says the cross covariance can be formed.
+    a1 = audit1()
+    r10 = r10_records()
+    for key, desc, name, val in (
+            ("S5R-41", "the manifest's 3D projections gain uncertainties", "AUDIT1_OVERRIDE",
+             {**a1, "manifest": a1["manifest"].replace("plot, central values only (section H)",
+                                                       "plot, with their uncertainties (section H)", 1)}),
+            ("S5R-41", "the installed figure's sha256 pin moved", "Q8_FIG8_SHA", "0" * 64),
+            ("S5R-42", "the quad4 design says the universes are public", "R10_OVERRIDE",
+             {**r10, "qdesign": (r10["qdesign"] or "").replace("replicas are not public", "replicas are public")})):
+        if name == "AUDIT1_OVERRIDE" and val["manifest"] == a1["manifest"]:
+            ok = False; print(f"  NOT FOUND   S5R Q8 plant {desc}"); continue
+        if name == "R10_OVERRIDE" and val["qdesign"] == r10["qdesign"]:
+            ok = False; print(f"  NOT FOUND   S5R Q8 plant {desc}"); continue
+        old = globals()[name]
+        try:
+            globals()[name] = val
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[labs[key]]
+        finally:
+            globals()[name] = old
+        if got:
+            ok = False; print(f"  NOT CAUGHT  S5R Q8: {desc}")
+        else:
+            caught += 1; print(f"  caught      S5R Q8: {desc}")
+    # Q9's row: the code's p value moved off the Monte Carlo rank rule
+    code = (HERE.parents[1] / Q9_INFER).read_text()
+    planted = code.replace(Q9_CODE, Q9_CODE.replace("(k + 1) / (B + 1)", "k / B"), 1)
+    if planted == code:
+        ok = False; print("  NOT FOUND   S5R Q9 plant: the p-value line")
+    else:
+        try:
+            globals()["Q9_CODE_OVERRIDE"] = planted
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[labs["S5R-43"]]
+        finally:
+            globals()["Q9_CODE_OVERRIDE"] = None
+        if got:
+            ok = False; print("  NOT CAUGHT  S5R Q9: p = k / B")
+        else:
+            caught += 1; print("  caught      S5R Q9: p = k / B")
+    # Q10's rows: the values file moves off what the figure draws, the pin moves, a retired figure is installed again
+    gr = genresid_record()
+
+    def _q10_ser(name, fn):
+        def ed(d):
+            for x in d["series"]:
+                if x["name"] == name:
+                    fn(x)
+        return ed
+    mf = (HERE / "make_figures.sh").read_text()
+    for key, desc, name, val in (
+            ("S5R-45", "the values file describes another PDF", "GENRESID_OVERRIDE", {**gr, "pdf_sha256": "0" * 64}),
+            ("S5R-45", "GiBUU drawn on R04 too", "GENRESID_OVERRIDE", None),
+            ("S5R-45", "NuWro drawn filled", "GENRESID_OVERRIDE", None),
+            ("S5R-45", "the installed figure's sha256 pin moved", "Q10_FIG_SHA", "0" * 64),
+            ("S5R-46", "the bands under another covariance", "GENRESID_OVERRIDE", {**gr, "covariance": "C_total"}),
+            ("S5R-46", "R05's band 10% wider", "GENRESID_OVERRIDE",
+             {**gr, "relative_sigma_reported_pct": {**gr["relative_sigma_reported_pct"],
+                                                    "R05": 1.1 * gr["relative_sigma_reported_pct"]["R05"]}}),
+            ("S5R-46", "a retired figure installed again", "Q10_MF_OVERRIDE",
+             mf.replace("# install_current_fig fived16_headline.pdf", "install_current_fig fived16_headline.pdf", 1))):
+        if desc == "GiBUU drawn on R04 too":
+            val = json.loads(json.dumps(gr))
+            _q10_ser("gibuu", lambda x: x["residual_pct"].__setitem__("R04", -1.0))(val)
+        if desc == "NuWro drawn filled":
+            val = json.loads(json.dumps(gr))
+            _q10_ser("nuwro", lambda x: x.__setitem__("hydrocarbon", True))(val)
+        if val == (gr if name == "GENRESID_OVERRIDE" else mf if name == "Q10_MF_OVERRIDE" else Q10_FIG_SHA):
+            ok = False; print(f"  NOT FOUND   S5R Q10 plant {desc}"); continue
+        old = globals()[name]
+        try:
+            globals()[name] = val
+            got = dict((r[0], r[1]) for r in sec5r_claims(dict(base)))[labs[key]]
+        finally:
+            globals()[name] = old
+        if got:
+            ok = False; print(f"  NOT CAUGHT  S5R Q10: {desc}")
+        else:
+            caught += 1; print(f"  caught      S5R Q10: {desc}")
     global DEFR_OVERRIDE
     rec = _defr_records()
     lab31 = labs["S5R-31"]
@@ -7303,7 +7971,7 @@ def self_test() -> int:
                              "per bin with the same metric, $V_{\\mathrm{pub}}$. Ten-iteration IBU gives 0.54 per bin. MINERvA's released"),
                             ("records_r13_sec5.tex", "instead subtracts these events as background.", "instead subtracts these events as signal."),
                             ("records_r13_sec5.tex", "Our production convention instead subtracts", "Our production convention instead keeps"),
-                            ("sec6_conclusions.tex", "whose cause we have not identified.", "whose cause we have identified."),
+                            ("sec6_conclusions.tex", "that depends partly on the unfolding method.", "that depends on the unfolding method."),
                             ("records_r13_sec5.tex", "This reclassification therefore does not account for the 2D shape",
                              "The signal convention of MINERvA's released comparison code therefore does not account for the 2D shape")):
         t = text(f, base)
@@ -8049,9 +8717,11 @@ def self_test() -> int:
         caught += 1; print("  caught      generator margins phrase changed")
     trial = dict(base)
     trial["main_note.tex"] = base["main_note.tex"].replace("in several by less than the reported", "in several by more than the reported")
-    if READABILITY_CLAIMS[-1][0] in BEN_DRAFT_WAIVED:
+    # Q12 (2026-12-12): the abstract margins row is READABILITY_CLAIMS[16] (a BEN-DRAFT row, BEN_DRAFT_ROWS); Q12's two
+    # caption/appendix rows follow it, so it is no longer the last ([-1]).
+    if READABILITY_CLAIMS[16][0] in BEN_DRAFT_WAIVED:
         waived += 1; print("  waived      abstract generator margins phrase changed (BEN-DRAFT)")
-    elif trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[-1][0]]:
+    elif trial["main_note.tex"] == base["main_note.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[16][0]]:
         print("  NOT CAUGHT  abstract generator margins phrase changed"); ok = False
     else:
         caught += 1; print("  caught      abstract generator margins phrase changed")

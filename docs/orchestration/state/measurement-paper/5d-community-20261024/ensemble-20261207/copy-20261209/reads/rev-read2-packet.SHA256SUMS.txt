@@ -1,0 +1,11 @@
+a0d0595a6a7e7a9fdfac65c020ff18200a55fe952d2d68dd617b36d67fd3106c  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh
+f73f715a678bf9e8df5b03d469d7019ba1a8fd87015d0f01530694a9fc713af9  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
+ef6f8f589536af7cfaa05b6f2f491c1ce40b088d14244ac56bc139ccc51aea46  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py
+8c4cb656835dbdbc3c004b1899787a1a431fcc9685ad1710fc20a78ef3911f88  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/README.md
+db21a6a05227212e771e428a89f4c1ac088cf02fd2b49ae1ff415af0e6731ef8  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy_launch.py
+88190fc9bbe7a41b47d504c53c14dbaa20bca198203a163d06d67c7c5d2a9173  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh
+f156ce8f0c2404d0964e1c2cf86421db5c678d4a947843a6b2b2cc1143d55176  ./fixes-since-read1.diff
+d478ccb7ea56ee130b01e3bd947557aa7378e800dcd831ec56760d9b9efadcb7  ./PACKET.SHA256SUMS
+1a3bd232ce27afe0f7e8a1727bf90f8f2fdc088b47d64617c04df8f2624960a5  ./prompt.txt
+778ed7cdd2e9a5a600e0801d97466c02f53591f293056a6cea5cdf26ba44905a  ./read1-report.txt
+2701c05af0dc0573527fb8e200cec0ea7638b244ed35d0138601882bb119753e  ./revision.diff

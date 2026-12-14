@@ -1,0 +1,8 @@
+[b3] python 3.11.14
+[b3] config-p-cv.json exit 0
+[b3] config-p-b5.json exit 0
+[b3] config-p-mp1.json exit 0
+RESULT ok verify-00 verify-01 copy-mc redump-cv5d equiv-cv5d  <config-p-cv>
+RESULT ok verify-00 verify-01 verify-02 verify-03 verify-04 verify-05 verify-06 verify-07 verify-08 verify-09 verify-10 verify-11 verify-12 verify-13 verify-14 verify-15 verify-16 verify-17 verify-18 verify-19 verify-20 verify-21 copy-mc patch-mp1_em_p1 redump-mp1_em_p1 equiv-mp1_em_p1 patch-mp1_zero patch-mp1_proton_m1 patch-mp1_proton_p1 patch-mp1_meson_m1 patch-mp1_meson_p1 patch-mp1_em_m1 patch-mp1_other_m1 patch-mp1_other_p1 patch-mp1_xtalk_m1 patch-mp1_xtalk_p1 check  <config-p-mp1>
+RESULT ok verify-00 verify-01 verify-02 verify-03 verify-04 verify-05 verify-06 verify-07 verify-08 patch-b5_PA redump-b5_PA equiv-b5_PA patch-b5_PB patch-b5_PC patch-b5_ALL check  <config-p-b5>
+[b3] all drivers done, exit 0

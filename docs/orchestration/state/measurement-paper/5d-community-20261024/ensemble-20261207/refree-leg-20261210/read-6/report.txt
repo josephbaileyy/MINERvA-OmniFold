@@ -1,0 +1,41 @@
+# codex-school (CODEX_HOME ~/.codex-school), read of read 5's answer, packet from git archive at f9532aa4a3bfe0342de3dd92c7bd7c3b9dce38f4; effort HIGH (the director, 2026-12-11: a read deciding BLOCKERs is on the critical-path floor)
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-7
+# model: gpt-6.2-sol
+# provider: openai
+# approval: on-request
+# sandbox: read-only
+# reasoning effort: high
+# reasoning summaries: none
+# session id: 01a26375-1e0e-7e22-94e8-be83ace472a0
+# tokens used: 150,414
+
+Reviewed `f9532aa4` read-only against `01d5e0a1`. The committed tables match the login’s SHA-256 pins and pass the static root checker. The real login and job arguments passed all six smoke and submit combinations with simulated scratch metadata, hashes, and step results. The live scratch layout and pinned 36-entry fence were unavailable, so I could verify argument handling but could not confirm live path disjointness. I regenerated all 16 generated files in memory, using recorded digests for 14 files omitted from the extract. I did not run the write-producing test or mutant campaigns.
+
+### Read-5 blockers
+
+| Item | Status | Evidence |
+|---|---|---|
+| **D1 · BLOCKING** | **PARTLY CLOSED** | `run_refree.py:495–510` now checks the launch directories against the resolved fence before the hashes and blinding scan. That covers the reported wrapper JSON case. The walk at `:321–339` checks producer directory entries but walks only the wrapper. With a stable link at a pinned producer code path, `:503–506` hashes the external target. I reproduced a passing preflight with matching bytes at a protected target. This was a runner reproduction, with the checkout checks simulated. The receipt also still omits regular implicit reads such as the H2 grid and 135 release roster (`ensemble_data.py:672,967`). Their pins establish the bytes, and the inventory at `run_refree.py:330–339` lists only links. The fresh-clone reason covers the pinned checkout reads, but `sbatch_refree.sh:24,31` also opens `$PW/bound.sha256` and `$PW/repeat.jobid` outside that checkout. A link already present when the compute job starts is followed before the runner starts. |
+| **D9 · BLOCKING** | **PARTLY CLOSED** | The repeat checks and hashes both main tables, hands their resolved paths to members, and rehashes both at the end, including smoke’s unused 135 table (`run_refree.py:727–732,757–766`). A4’s early directory read still affects the repeat. The repeat also reads the checked `main/pilot-run.json` at `:717` without recording its resolved filename. `check_inside` adds it to `RESOLVED`, but the receipt at `:767` gives a count and changed paths only. |
+| **A4 · BLOCKING** | **PARTLY CLOSED** | `run_refree.py:272–281,614–618` rejects the original stable `main/r1` redirect, and `:635–653` records the resolved comparison files. A stable link **below** a valid attempt directory still causes a read before refusal. With `main/r1/product` pointing at a protected directory when repeat starts, `first.glob("product/*.npz")` enumerates that directory at `:630` before `check_inside` refuses a matching leaf at `:635`. The bitwise branch has the same order at `:646–652`. I reproduced that order with a simulated stable link. The new attempt-directory guard also calls `isdir(path)` before testing the already-resolved target at `:277–278`. None of these triggers requires a mid-job swap. |
+
+The README’s at-use citations still hold (`README.md:111–120`). `RESOLVED` and `_HASHED` clear at every invocation (`run_refree.py:315–316`). Within one pass, `note()` refuses a second target for the same spelling, while the hash cache uses the opened file’s identity and timestamps (`:242–248,296–307`). I found no state leak across attempts or passes.
+
+### Read-5 SHOULDs and new validation defects
+
+| Item | Status | Evidence |
+|---|---|---|
+| **A7 · SHOULD — SQ and RD** | **CLOSED** | Both mutants were removed. The standalone `=` witness refuses at `run_refree.py:403–404` before the deploy splitter. RD’s resolved-leaf case is already refused by the root/fence and containment checks at `:416–440`. TO now exercises the earlier `=` refusal (`test_refree_leg.py:618–619`). |
+| **A7 · SHOULD — SZ and TI** | **PARTLY CLOSED** | SZ’s same-directory table link gives the test two different spellings on any host, with no skip (`test_refree_leg.py:946–961`). **New defect:** TI and TP each match exactly once but leave their named guards intact. In the regenerated runner, TI deletes the `a1` read at `run_refree.py:637`, and TP deletes the `pair` assignment at `:653` (`mutants_refree_leg.py:141–146`). I confirmed each mutant still refuses its symlink witness and raises `NameError` on ordinary comparison data. A reported kill therefore does not verify either guard. |
+| **D10/A6 · SHOULD** | **CLOSED** | `capgate.py:72–75` catches the unindented and tab-indented malformed wave lines. Both cases are asserted at `test_refree_leg.py:1454–1458`. |
+| **D11 · SHOULD** | **PARTLY CLOSED** | The new 110 s term covers both end-of-repeat hashes. The deliberate two-lane smoke is consistent with the launch plan. The disposition overstates the timing evidence. `fetch_refree.sh:25–27` supplies job and step elapsed time, so preflight hashing and end-of-repeat rehashing fall into the same aggregate overhead. The projection also inherits a baseline with one startup table hash (`run_pilot_c.py:424–426`), while refree performs two (`run_refree.py:727–732`). There is no explicit allowance for that additional startup hash. |
+| **One-way queue exclusion · SHOULD** | **CLOSED** | Refree checks both prefixes (`login_refree.sh:57–59`). The frozen pilot-c script still checks one prefix, but it uses its previously run work directories and refuses an existing directory before the queue check (`login_c.sh:41–56`). The stated scope reason holds. |
+| **135 background in smoke · SHOULD** | **CLOSED** | The background is intentionally receipt-checked in both passes (`make_refree_leg.py:248–251`, `run_refree.py:479–490,696–699`). The builder opens the signal only (`ensemble_data.py:633–640`). A missing or restaged background is an intended preflight refusal. |
+
+### Cap gate
+
+`capgate.py --check` passed. The new term is `2 × 1.1 GB ÷ 20 MB/s = 110 s`. The code, JSON, and README agree on bounded main/repeat times of **1378/1453 s**, central times of **980/1055 s**, and bounded margins of **1.86 submit** and **1.24 smoke**. Those numbers reproduce the model as written, including the startup-hash omission under D11. (`capgate.py:40–42,111–131`, `capgate.json:2–10,45–71`, `README.md:155–165`.)
+
+**NOT READY — BLOCKING items D1, D9, and A4.**

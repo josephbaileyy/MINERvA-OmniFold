@@ -1,0 +1,23 @@
+VERDICT: NO-GO
+
+| # | Status | Reason |
+|---|---|---|
+| 1 | OPEN | `test_a_tail_ending_in_nul_and_a_failed_last_byte_probe` covers NUL framing and the probe’s rc, but its failure fixture ends in LF. A failed probe after an unterminated TAIL still joins `FETCH-ERROR` to the payload. |
+| 2 | CLOSED | A linked or missing PW gives STOP and rc 2 before any receipt section. `test_pw_itself_a_link_stops` covers the linked PW, and the fixed, non-link PW leaf rules out the LF-ended resolved basename. |
+| 3 | CLOSED | All three FILE loops route dangling and directory-target links to `show`, which rejects them before emitting a FILE header. `test_a_linked_pass_and_a_dangling_file_candidate` exercises the reported `logs/login.log` case. |
+| 4 | OPEN | `test_a_linked_reserved_directory_is_not_an_attempt` covers the `table` fix, and the supplied roster assertions support excluding dot-names. An auxiliary `main/notes/product` regular file still triggers rc 3 before any roster-aware gate can distinguish it from an attempt. |
+| 5 | ACCEPTABLY DISPOSED | The README’s launcher-table inventory lists only `ensemble-union/RUN-*` and `run.json` for configured attempts. The omitted product-side RUN remains a MANIFEST row. The raw tables are outside the packet. |
+| 6 | OPEN | Raw TAIL compatibility explains the decision to defer, but the supplied reader trusts the forged length before checking any digest and can skip the MANIFEST. The packet shows the limitation was reported, with no evidence the deployed parsers contain it or that the director accepted it. |
+| 7 | OPEN | The packet shows an `sbatch` capture reference, but it does not establish integrity of the stored ID. An ended job still leaves the demonstrated `1\0​2` → `12` misread possible if the file contains those bytes. |
+| 8 | OPEN | The option reset fixes the reported FILE and TAIL cases in code. `test_echo_and_case_ignore_the_login_options` exercises the FILE header and case-sensitive `TABLE` dispatch, but it does not exercise the reported `main/A` versus `main/logs/a.err` TAIL membership case. |
+| 9 | OPEN | The eight new mutants have distinguishing named assertions on inspection. The missing-sentinel test is still absent and could suppress the write in the test harness without a production hook. The original order-test concern also remains. |
+
+**New defects**
+
+- **BLOCKER — The `od` status is discarded.** With an otherwise clean PW and a log ending in `x`, let `tail -c 1` succeed and `od` consume the byte then exit 9. The receipt prints `x`, a newline, and the next section with no `FETCH-ERROR`, then ends rc 0. `${PIPESTATUS[0]}` captures only `tail`. [fetch_f.new.sh:39](<packet>/fetch_f.new.sh:39)
+- **MAJOR — A failed probe can hide the diagnostic’s line boundary.** With `make-table.err` containing `warning` without LF, let `tail -n` succeed and `tail -c 1` exit 1. The receipt prints `warningFETCH-ERROR tail -c 1 <path>` on one line, then the MANIFEST and rc 3. A partial `tail -n` that itself fails does get a newline before its diagnostic. [fetch_f.new.sh:39](<packet>/fetch_f.new.sh:39)
+- **MAJOR — The reserved-name move lets a linked log directory supply unmanifested TAILs.** Make `repeat/logs-table` a symlink outside PW to a directory containing `make-table.err` with `warning\n`. Revision 3 prints the TAIL under the logical PW path, GNU `find` omits the target file, and the receipt ends rc 0. Revision 2 printed `FETCH-ERROR repeat/logs-table is a symbolic link` and ended rc 3. [fetch_f.new.sh:63](<packet>/fetch_f.new.sh:63) · [TAIL call](<packet>/fetch_f.new.sh:80)
+
+An empty regular log adds no blank line after a successful probe. The PW STOP works after `shopt`; the earlier mode dispatch still accepts `SMOKE` with inherited `nocasematch`, as revision 2 did.
+
+I traced all eight mutants to their named assertions. The linked-PW mutant loses STOP, the two option mutants lose their respective FILE headers, the NUL mutant loses the separator, the probe-status mutant loses rc 3, the dangling-candidate and linked-pass mutants lose their required diagnostics, and the reserved-order mutant turns a clean receipt into rc 3. The candidate mutant covers only the outer FILE loop. The packet records 29 passing GNU tests. I checked the mutant outcomes by inspection and reproduced the two probe failures with read-only shell probes.

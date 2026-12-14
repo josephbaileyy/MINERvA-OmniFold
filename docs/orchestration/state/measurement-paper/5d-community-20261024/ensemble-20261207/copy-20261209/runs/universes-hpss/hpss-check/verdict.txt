@@ -1,0 +1,13 @@
+PASS H1a list.tsv sha256 7a33c66e3d6e24efb193637d4fa81da8b879a4e1c65f4306583e427d20029340
+PASS H1b COPY.SHA256SUMS sha256 d549a9ab8268ea2dc4928a619bae52888d346f950b1cd975e4282b06e24a4be7
+PASS H1c COPY-RECORD.json in the copy fetch, sha256 f040fec458e9a2428e7aca6bc884bd711f4eacad354034317173b746d0c3ed67
+PASS H2 manifest 1574 rows vs expected 1574 (1572 list + sums + record); 0 differ []; list bytes 25799261794
+PASS H2b 1572 of 1572 COPY.SHA256SUMS rows (sums d549a9ab) are archive members at that digest; manifest bytes 25799436682 = list 25799261794 + sums 174329 + record 559
+PASS H3 [read-back: 1574 members, 1574 equal to the manifest of 1574; stream sha256 4119dfe1606e03b211ad02c6d5d167db55694a3dfe807c465b48f6878f897c85 EQUAL]; stream.sha256 4119dfe1606e03b211ad02c6d5d167db55694a3dfe807c465b48f6878f897c85
+PASS H4 parsed 1574 tvf lines, equal=True; [tar -tvf: 1574 members; EQUAL to the manifest (names, sizes, order)]
+PASS H5 [members after: 1574 of 1574 unchanged]
+PASS H6 missing []; last [ENS-HPSS DONE archive=/home/j/josephrb/mnv-ensemble-copy-20261211/ensemble-arraysa-universes-20261211T033148Z.tar stream_sha256=4119dfe1606e03b211ad02c6d5d167db55694a3dfe807c465b48f6878f897c85]
+PASS H7 hsi ls after: [/home/j/josephrb/mnv-ensemble-copy-20261211:
+-rw-r-----    1 josephrb  josephrb 25801000960 Dec 11 10:53 ensemble-arraysa-universes-20261211T033148Z.tar]
+PASS H8 sacct (b'COMPLETED', b'0:0')
+VERDICT PASS (0 failed)

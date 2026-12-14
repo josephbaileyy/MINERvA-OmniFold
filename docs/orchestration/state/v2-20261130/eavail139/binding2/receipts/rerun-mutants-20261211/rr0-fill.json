@@ -1,0 +1,175 @@
+{
+ "schema": "eavail139-b2-mutation/1",
+ "harness_sha256": "371865fe913b62298162403b43a9bdbbf8b59e5cf14c98efbc901f59949bd01f",
+ "files": {
+  "eavail139_b2_job.py": "a5fb37d45ebee8004c216c0634f730cf6a84b5828cc62aaf4bc7c22d1bc902b5",
+  "test_eavail139_b2_job.py": "3c197d23cfc03cf8cd56153c161bacffdd7c961fa786c5d9a2fd0d182144009b",
+  "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+  "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
+  "fill_connect_b2.py": "448a868cc70f941e70704a6c1c806cdfd94fa5637321ca7b511b7bb75547a11c",
+  "test_fill_b2.py": "f8dcaa472cbecbc10175605fecbced86c2e5c480817e7c58fe03ceb3c5e14be7",
+  "make_config_b2.py": "c8dde4f4afa42dfcdd2169e1fb55dba8a6f12af89e7c044c429e764df98b6a1b",
+  "eavail139_b2_connect.template.sh": "f6f069c3d2936b56993575e129addf8e5c2558363e3a461b80a95ed5e234ace6",
+  "test_connect_code_b2.py": "af6e2028e313c4dbafe62ab3e7375b5fb483b7045fec05acca140cb68ff39739",
+  "extract_s8_records.py": "a75ccde90b97dc267897d48231172f2b5ce7a42dc7b78325abaaf8b8583d5826",
+  "test_refill_b2.py": "c7a6f29ff50b38be65a869d5d9618194c5921781f957d4cd229537fcfbe9e5e4",
+  "eavail139_release_ratio.py": "ea4d382ee9a7dfe069c84b2e51f47f722cbdc2b08efcb094355e72197a607e2e",
+  "test_release_ratio_b2.py": "27668c3b32689039fce1abbb043c23c41a0b854f3971e5a3c294b75945b4d3d8",
+  "eavail139_lstat.py": "745b08024f7cee031db7006074693f78fc960e7d4c9cd6ae7f14879ef9131004",
+  "test_lstat_b2.py": "4d0b1c1c9ffe2f4a7a643358c689c5e12da43a94bab9fea511ff30bd272db85c"
+ },
+ "controls": {
+  "fill": {
+   "rc": 0,
+   "tests": 121,
+   "not_ok": []
+  }
+ },
+ "mutants": [
+  {
+   "target": "fill",
+   "name": "A1_FILL_S8_NOT_PINNED",
+   "test": "test_the_s8_record_is_in_files_sha",
+   "verdict": "killed",
+   "why": "test_the_s8_record_is_in_files_sha FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_S8_DEMANDED",
+   "test": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha",
+   "verdict": "killed",
+   "why": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha FAIL (+6 more)"
+  },
+  {
+   "target": "fill",
+   "name": "RR_CAP_NOT_RAISED",
+   "test": "test_rerun_fills_par_1_its_limit_keep_bytes_and_the_pilots_env_sha",
+   "verdict": "INVALID",
+   "why": "ERROR in ['test_the_rerun_spent_is_every_job_so_far_and_needs_the_raised_cap']"
+  },
+  {
+   "target": "fill",
+   "name": "RR_RELEASE_JOB_NOT_CHARGED",
+   "test": "test_a_rerun_past_the_raised_cap_refuses_and_the_boundary_fills",
+   "verdict": "killed",
+   "why": "test_a_rerun_past_the_raised_cap_refuses_and_the_boundary_fills FAIL (+7 more)"
+  },
+  {
+   "target": "fill",
+   "name": "RR_LSTAT_TOOL_UNPINNED",
+   "test": "test_rerun_pins_both_tools_its_config_and_every_spent_row",
+   "verdict": "killed",
+   "why": "test_rerun_pins_both_tools_its_config_and_every_spent_row FAIL (+1 more)"
+  },
+  {
+   "target": "fill",
+   "name": "RR_SHAPE_NOT_CHECKED",
+   "test": "test_a_rerun_config_outside_the_rerun_shape_refuses",
+   "verdict": "killed",
+   "why": "test_a_rerun_config_outside_the_rerun_shape_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_RELEASE_LINES",
+   "test": "test_only_rerun_gets_the_rerun_lines_and_release_is_unchanged",
+   "verdict": "killed",
+   "why": "test_only_rerun_gets_the_rerun_lines_and_release_is_unchanged FAIL (+1 more)"
+  },
+  {
+   "target": "fill",
+   "name": "RR_MEM_GATE_NOT_CALLED",
+   "test": "test_the_rerun_memory_gate_is_releases",
+   "verdict": "killed",
+   "why": "test_the_rerun_memory_gate_is_releases FAIL (+1 more)"
+  },
+  {
+   "target": "fill",
+   "name": "RR_RELEASE_JOB_ID_UNCHECKED",
+   "test": "test_the_release_row_must_be_the_release_job",
+   "verdict": "killed",
+   "why": "test_the_release_row_must_be_the_release_job FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_FETCH_LSTAT_CHECK_OFF",
+   "test": "test_the_fetch_refuses_contradictory_lstat_receipts",
+   "verdict": "killed",
+   "why": "test_the_fetch_refuses_contradictory_lstat_receipts FAIL (+1 more)"
+  },
+  {
+   "target": "fill",
+   "name": "RR_FC_BEFORE_RECEIPT_UNCHECKED",
+   "test": "test_the_fetch_refuses_contradictory_lstat_receipts",
+   "verdict": "killed",
+   "why": "test_the_fetch_refuses_contradictory_lstat_receipts FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_FC_ROWS_UNCHECKED",
+   "test": "test_the_fetch_refuses_contradictory_lstat_receipts",
+   "verdict": "killed",
+   "why": "test_the_fetch_refuses_contradictory_lstat_receipts FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_FC_STDOUT_UNCHECKED",
+   "test": "test_the_fetch_refuses_contradictory_lstat_receipts",
+   "verdict": "killed",
+   "why": "test_the_fetch_refuses_contradictory_lstat_receipts FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_FC_CROSS_UNCHECKED",
+   "test": "test_the_fetch_refuses_contradictory_lstat_receipts",
+   "verdict": "killed",
+   "why": "test_the_fetch_refuses_contradictory_lstat_receipts FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_FC_MODE_UNCHECKED",
+   "test": "test_the_fetch_refuses_contradictory_lstat_receipts",
+   "verdict": "killed",
+   "why": "test_the_fetch_refuses_contradictory_lstat_receipts FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_STDOUT_NOT_REQUIRED",
+   "test": "test_the_fetch_refuses_contradictory_lstat_receipts",
+   "verdict": "killed",
+   "why": "test_the_fetch_refuses_contradictory_lstat_receipts FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_FC_FIRST_SAMPLE_PARTIAL",
+   "test": "test_the_fetch_refuses_contradictory_lstat_receipts",
+   "verdict": "killed",
+   "why": "test_the_fetch_refuses_contradictory_lstat_receipts FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_STDERR_NOT_REQUIRED",
+   "test": "test_the_fetch_refuses_contradictory_lstat_receipts",
+   "verdict": "killed",
+   "why": "test_the_fetch_refuses_contradictory_lstat_receipts FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_SUMS_WITHOUT_STEPS_JSON",
+   "test": "test_the_fetch_refuses_contradictory_lstat_receipts",
+   "verdict": "killed",
+   "why": "test_the_fetch_refuses_contradictory_lstat_receipts FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RR_ROW_NOT_THE_PRICED_BYTES",
+   "test": "test_the_release_row_is_checked_on_the_bytes_that_were_priced",
+   "verdict": "killed",
+   "why": "test_the_release_row_is_checked_on_the_bytes_that_were_priced FAIL"
+  }
+ ],
+ "only": "fill",
+ "summary": {
+  "mutants": 20,
+  "killed": 19
+ }
+}

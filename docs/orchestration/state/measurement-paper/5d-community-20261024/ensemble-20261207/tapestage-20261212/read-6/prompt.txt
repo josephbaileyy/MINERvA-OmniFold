@@ -1,0 +1,11 @@
+You are the second reader of a NERSC launch package, final check (read 6). Read-only review; do not edit files.
+Read 5 (an earlier session) returned NOT-READY on one MAJOR (a StdOut value followed by a stray word passed the
+read-back) and one MINOR (a failing STOP note print suppressed the STOP reason and exit 2). Its report is
+pkg/tapestage-20261212/read-5/report.txt; the lane's answer is pkg/tapestage-20261212/read-5/DISPOSITIONS.txt. The
+package at db1795df is in pkg/tapestage-20261212/; diff-since-read5.txt is the change.
+
+Scope, narrow: (1) are those two findings CLOSED (name the test) or OPEN (concrete scenario)? Probe the new awk in
+login_tapestage.sh (the stdio loop) against: both accepted forms in one-line and multi-line layouts, trailing blanks,
+a stray word after the value, a value at line end followed by a stray line, a duplicate. (2) Any NEW defect the diff
+introduced (BLOCKER / MAJOR / MINOR, file:line, scenario, fix). Do not re-raise items earlier reads closed or
+accepted. End with one line: VERDICT: GO-READY or VERDICT: NOT-READY.

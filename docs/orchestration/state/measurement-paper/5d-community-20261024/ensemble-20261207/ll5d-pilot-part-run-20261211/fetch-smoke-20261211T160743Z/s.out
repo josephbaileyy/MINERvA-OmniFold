@@ -1,0 +1,2286 @@
+host=login29 start=2026-12-11T16:07:46Z
+main job 63020952
+repeat job 63020954
+== sacct 63020952,63020954
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+63020952|enspilotps_main|FAILED|3:0|2026-12-11T07:33:56|2026-12-11T07:55:37|1301|nid008201||billing=128,cpu=128,energy=672422,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63020952.batch|batch|FAILED|3:0|2026-12-11T07:33:56|2026-12-11T07:55:37|1301|nid008201|2114476K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63020952.extern|extern|COMPLETED|0:0|2026-12-11T07:33:56|2026-12-11T07:55:37|1301|nid008201||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63020952.0|make-table|COMPLETED|0:0|2026-12-11T07:38:15|2026-12-11T07:38:32|17|nid008201|0|cpu=32,mem=56G,node=1
+63020952.1|ll5d_ar23_toy_all_4761060|FAILED|8:0|2026-12-11T07:38:33|2026-12-11T07:55:23|1010|nid008201|34824036K|cpu=32,mem=56G,node=1
+63020952.2|ll5d_ar23_central_T|FAILED|8:0|2026-12-11T07:38:33|2026-12-11T07:53:24|891|nid008201|21020252K|cpu=32,mem=56G,node=1
+63020952.3|data-central|COMPLETED|0:0|2026-12-11T07:38:33|2026-12-11T07:50:57|744|nid008201|17262960K|cpu=32,mem=56G,node=1
+63020952.4|ll5d_ar23_clipmean_all|FAILED|8:0|2026-12-11T07:38:33|2026-12-11T07:54:43|970|nid008201|22968916K|cpu=32,mem=56G,node=1
+63020954|enspilotps_repeat|CANCELLED by 112498|0:0|None|2026-12-11T08:06:56|0|None assigned||
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/logs/enspilotps_main_63020952.out sha256=1d3d2e5b16720e4b1398c03ea6a149368dea4ed8847eb5534fff290067cc3216 bytes=8598
+host=nid008201 node=nid008201 job=63020952 pass=main start=2026-12-11T15:34:01Z
+wrapper head=e52c0a888c64bb3e2446d03701aeaddfe8a599f5 porcelain=[]
+producer a08982dab5109e8f8037c9dd3319235bf46a6f1c head=a08982dab5109e8f8037c9dd3319235bf46a6f1c porcelain=[]
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[]
+repeat 63020954 ExcNodeList=nid008201
+pyroot ok
+preflight: 4 attempts, 0 deferred, 2 reads checked
+wave 1: ll5d_ar23_toy_all_4761060=rc8 ll5d_ar23_central_T=rc8 ll5d_ar23_clipmean_all=rc8 data-central=rc0
+S7: C-LAT/C-SURR STOP max_rel=None an attempt did not exit 0 with PASS
+pilot main: FAIL
+run_pilot rc=3
+4a2b0c20c6752c0ac8589cc8a620901f0b1263bec1e44fef0ed4245917828685  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central/ensemble_data.done
+5e774a66879abd456ac6b80070e25cdb81bd31d041bbe6e4fd5650c8e30bcdc2  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central/run.json
+22491c9ea9ea63ffabd7bdbaef4fb9ddf50ada9d17b8f52a7e0795cafffc51e8  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central/SHA256SUMS
+c8c06ac2d2fdf8c317462abcac370391a53ce1d629f57ddb3c03361a0a955e45  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_central_T/atime-ar23-central-63020952-1823707.json
+52c64c6b06ab42cdcf8850ffba2a769fbafea313e5109d0d0932e6b9747bcaaf  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_central_T/ensemble-union/RUN-ar23-central-63020952-1823707.json
+b16390fdd852a7e94645aaeccda351b72821928f4e67c6844de9c8a228d10b69  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_central_T/RUN-ar23-central-63020952-1823707.done
+9e0a1d49ab65b4a85e9f812b654797bd4c17433aefc2b60f79e7c18f1a16ca28  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_central_T/RUN-ar23-central-63020952-1823707.SHA256SUMS
+b2e4003fa8ec493f0a702f6d2244ec054f5b64d1fc9cff795e6d4265b9310410  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_clipmean_all/atime-ar23-clipmean-63020952-1823708.json
+33b1bdd21315aa56f9a49a21bb855e04c511eaec24a327b081e53b6f3f9944ff  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_clipmean_all/ensemble-union/RUN-ar23-clipmean-63020952-1823708.json
+08a4c813b78d66d4bc258f7630a53600108e07176da6609ecd0a36b67b755f0e  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_clipmean_all/RUN-ar23-clipmean-63020952-1823708.done
+0bbe437458584c4fcbb60ec258cac06b48061c0c535696cb5886148ffa198142  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_clipmean_all/RUN-ar23-clipmean-63020952-1823708.SHA256SUMS
+36e5160839ee423d08f434fa4cfa805b29722803836621589d58d7b347cd629c  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_toy_all_4761060/atime-ar23-toy-63020952-1823703.json
+a003adeb4417407bf6923954d63aa438e85bb0aad0fae883ab2c7158429b281a  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_toy_all_4761060/ensemble-union/RUN-ar23-toy-63020952-1823703.json
+a31de0064f7e67ab6b8c1514e656ed46046ee68db174287a151ee6d65b9053f3  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_toy_all_4761060/RUN-ar23-toy-63020952-1823703.done
+e0552ec61cd2de25e39a0d36c7d26084d981c5df55419a3e3fcde1f2ddfcd526  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_toy_all_4761060/RUN-ar23-toy-63020952-1823703.SHA256SUMS
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/logs/data-central.err
+59a00f07558ac8db992477dddb39eee84bd826e7e7a60affbe9e84ad8001192b  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/logs/data-central.out
+31debd2d16272e5d5921d2d1dd5d2d5dce180a741c34a2a2192c546b2e3335ad  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/logs/ll5d_ar23_central_T.err
+e487085e70eca220749cf147e8650c107e521c63d76971c51f20fb859ca97b41  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/logs/ll5d_ar23_central_T.out
+09e7df8808211211f69a87f05d7d7a9a61a303a183fbd2189a30900703a0a0da  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/logs/ll5d_ar23_clipmean_all.err
+a8a3ff1014a5d3cefcbb9dba6b6cd0a2baf29b989244e08a628040e37c366894  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/logs/ll5d_ar23_clipmean_all.out
+6f97bd5c8199825f7d6fdc37bea8a0ffa0390a6f07d6ee06a8ea4c720781c6a3  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/logs/ll5d_ar23_toy_all_4761060.err
+6809d943df1a23c66fef9cccf4562891f88628342ebc8b3d1070763c87a67e56  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/logs/ll5d_ar23_toy_all_4761060.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/logs-table/make-table.err
+416836b074a561cf9eb458e79a0edb9333e6a24cf2e7d4fa2679e43574b31402  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/logs-table/make-table.out
+c7422c14b7571ac7a0b53df956aae9e9c3d223a49dbaaf7b92e85810fc4ee3ee  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/pilot-run.json
+bf6d80f36b219502ea611307870458b2b752e581fc79831e97514d7a3401360a  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/relocation.json
+4de801880e86f9839754d42d8d3eea16ecf35bafb70f165eb45876eaf39a7a15  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/rerun/ll5d_ar23_central_T.json
+ed9da3c2ea65c0ccf663ba7dfb948c203ed83de50d7c4f857cdd46cf03a2858c  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/rerun/ll5d_ar23_central_T.manifest.tsv
+b93e76a614f562f19a1e76155cf1684e8de8e891bb4ec4113fcc681162cb052e  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/rerun/ll5d_ar23_clipmean_all.json
+8a66d556f3b4e8400422eb3df6d24854d1595400c01a4a4d355ba450bad0959b  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/rerun/ll5d_ar23_clipmean_all.manifest.tsv
+2a173167cb531de9b10342c2980f88aa53a3abc2b7775b1789df5eae9c3f29a0  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/rerun/ll5d_ar23_toy_all_4761060.json
+5cc2ee898ac15d6ebe05031617939142e961ba01234dff868ddf6b52781dda85  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/rerun/ll5d_ar23_toy_all_4761060.manifest.tsv
+de5d3606366b013958a338e68c106eb2dacce1a94152181aa33760ef5b477c41  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central/product/data_b-_j-.npz
+7ba9c1ed24b83ea7220ec1319761a67ea3972831c0e371bfe1d4ffbfbcb84527  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central/product/ensemble-columns/data_b-_j-.w.npz
+b2f818e709486d49911de66e8f4bef65c494c0e546ca9f2a37705057077899a2  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central/product/ensemble-union/data_b-_j-.union.npz
+88457acb3794d5e1c3f5fedd5f4002df95847c002662a5adaac089fc39ed5c11  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_central_T/ensemble-union/ll5d_ar23_central_T.union.npz
+5a6341622edca4540b319f547ce52a4d007d353c4b763d44d2aabfb524d49cda  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_central_T/ll5d_ar23_central_T.npz
+16e49c7013a0397485f2086141d612eb371829aade25cbdb1acadaefa0dd5918  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_clipmean_all/ensemble-union/ll5d_ar23_clipmean_all.union.npz
+22305d8417d788bdfd69782eb78b0f49f9afef7558f5d1e3b6a6ed4f2ea18423  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_clipmean_all/ll5d_ar23_clipmean_all.npz
+bcbb883f17d5d0db1dd676e60c92791ae445298a7d26fb1a5ec3ed8437f35487  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_toy_all_4761060/ensemble-union/ll5d_ar23_toy_all_4761060.union.npz
+f8f7295816bfac6dd50131dd516aebf098f7613a9336a87c0665c5a411dea51d  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_toy_all_4761060/ll5d_ar23_toy_all_4761060.npz
+217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b  /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/table/of_inputs_5d.table.npz
+end=2026-12-11T15:55:35Z
+
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/logs/env-main.log sha256=ef957e227f72da908465a036e6d323c1af1ff83ca331b20243fbe4dfc1621922 bytes=504
+/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/logs/login.log sha256=4693a7cf2c86a9cb0132df7a903b072c6ee856942b9bf4fb50d562d5db49d8f9 bytes=9293
+host=login34 start=2026-12-11T15:22:33Z M=e52c0a888c64bb3e2446d03701aeaddfe8a599f5 pid=2257862
+wrapper porcelain=[] head=e52c0a888c64bb3e2446d03701aeaddfe8a599f5
+2d-unfolding/uq/coverage_fixed_truth/score_coverage.py: OK
+docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz: OK
+docs/orchestration/state/2d-closeout/stageF/methods/sf1/manifest/inputs-sha256.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ENSEMBLE-DECLARATION.md: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_login.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/check_input_roots_p.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/make_pilot_part.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/run_pilot_part.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/s7_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/sbatch_part.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/tables/central/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/pilot-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_BeamAngleX_0_b-_j-.npz: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_BeamAngleX_1_b-_j-.npz: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_BeamAngleY_0_b-_j-.npz: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_BeamAngleY_1_b-_j-.npz: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_MuonResolution_0_b-_j-.npz: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_MuonResolution_1_b-_j-.npz: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_Muon_Energy_MINERvA_0_b-_j-.npz: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_Muon_Energy_MINERvA_1_b-_j-.npz: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_Muon_Energy_MINOS_0_b-_j-.npz: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly/lat_Muon_Energy_MINOS_1_b-_j-.npz: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+nd-unfolding/fd_1b_diag.py: OK
+nd-unfolding/fd_1b_inv.py: OK
+nd-unfolding/fd_1b_null.py: OK
+nd-unfolding/fd_1b_score.py: OK
+nd-unfolding/fd_1b_tasks.py: OK
+nd-unfolding/fd_1b_toys.py: OK
+nd-unfolding/fd_f1_tasks.py: OK
+nd-unfolding/omnifold_nn_core.py: OK
+nd-unfolding/pv-ladder/readouts/h2_definition.json: OK
+nd-unfolding/s1_assemble.py: OK
+nd-unfolding/s5c_pseudo.py: OK
+nd-unfolding/s5c_unfold.py: OK
+nd-unfolding/s5e_candidate.py: OK
+nd-unfolding/s5e_deform.py: OK
+nd-unfolding/s5e_trace.py: OK
+nd-unfolding/s5n_pseudo.py: OK
+nd-unfolding/s5p_nullexp.py: OK
+nd-unfolding/s5p_numerics.py: OK
+nd-unfolding/s5p_stage1_inspect.py: OK
+nd-unfolding/s5p_truths.py: OK
+nd-unfolding/s5p_universe.py: OK
+nd-unfolding/v2_f2d_grade.py: OK
+nd-unfolding/xsec_nd.py: OK
+setup_salloc_env.sh: OK
+{"tables": "PASS", "members": 5562, "rerun": 1662, "new": 3900, "pins_old": "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248", "pins_new": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"}
+ll5d-launch.json: OK
+rerun-manifest.tsv: OK
+{"tables": "PASS", "endpoints.json": "2e2af9d140f581e7c2e49727b8ff9bf492c4ea96192e558c8d4f64aaee763758", "pilot-part-members.json": "7d2005a0f8add5732dc8c09e7eab106cce27c724bd24a81239e945b52f0c1b0e", "s7-inputs.json": "e1a24fe05d12c26106d7beac29979d60d3dc873c72ed55693982e6ba1652ec51"}
+endpoints.json: OK
+pilot-part-members.json: OK
+s7-inputs.json: OK
+class table /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/tables/class/ll5d-launch.json:d1bbefd99fb590b267c28e3101822e788156d52f89813b940af7dc8f5d32c5fc
+endpoints /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/tables/part/endpoints.json:2e2af9d140f581e7c2e49727b8ff9bf492c4ea96192e558c8d4f64aaee763758
+tables /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/tables/part/pilot-part-members.json:7d2005a0f8add5732dc8c09e7eab106cce27c724bd24a81239e945b52f0c1b0e
+input roots: 2 ensemble_data entries carry the 4 stage roots (data-central also {REF} = /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs); 6 named paths inside
+producers: a08982dab5109e8f8037c9dd3319235bf46a6f1c abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+producer a08982dab5109e8f8037c9dd3319235bf46a6f1c porcelain=[] head=a08982dab5109e8f8037c9dd3319235bf46a6f1c
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[] head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+references=1
+hsi-get /home/j/josephrb/mnv-at-risk-20261111/s1_cmodel_cresp_tables.tar rc=0
+tar /home/j/josephrb/mnv-at-risk-20261111/s1_cmodel_cresp_tables.tar bytes=2289664 md5=15d51a3ce4f6e8fd5f91924d1d33c223: the archive record
+ref pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz sha256=db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4 bytes=119273
+preflight: 4 attempts, 0 deferred, 2 reads checked
+preflight: ll5d gates PASS (17 reads checked), 10 endpoints re-hashed
+preflight: S7 inputs PASS (S1 db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4, 4 bound modules)
+references=4
+hsi-get /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/toys.tar rc=0
+ref pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_toy_all_4761060.npz sha256=a6c926f94452e185b5539f4b42bb883405daf04524a1fe0873ff6e5bb23f9379 bytes=338408
+hsi-get /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/null_roles.tar rc=0
+ref pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_central_T.npz sha256=118202706ce81b5a49851a60f180445b40b116791b77224d49a6aefdb82def9a bytes=188619
+hsi-get /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/extras.tar rc=0
+ref pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_clipmean_all.npz sha256=c0cbf6c54cf2b8ac1a715c6064373269936f2bd3f7385f918aa83221a4e46254 bytes=188724
+hsi-get /home/j/josephrb/mnv-at-risk-20261111/central.tar rc=0
+ref pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz sha256=fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c bytes=95564
+main 63020952 (held)
+repeat 63020954 (after 63020952)
+63020952 TimeLimit=00:30:00
+63020954 TimeLimit=00:30:00
+JobId=63020952 JobName=enspilotps_main Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=None Dependency=(null) TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+JobId=63020954 JobName=enspilotps_repeat Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Dependency Dependency=afterany:63020952(unfulfilled) TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63020952 PENDING None N/A;63020954 PENDING Dependency N/A]
+SUBMITTED mode=smoke main=63020952 repeat=63020954
+end=2026-12-11T15:29:58Z
+
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/pilot-run.json sha256=c7422c14b7571ac7a0b53df956aae9e9c3d223a49dbaaf7b92e85810fc4ee3ee bytes=20850
+{
+ "attempts": {
+  "data-central": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "data-central",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/tables/central/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs/pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz",
+    "--expect-reference-sha256",
+    "fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/table/of_inputs_5d.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+   ],
+   "end_utc": "2026-12-11T15:55:30Z",
+   "error": null,
+   "file": "run.json",
+   "member": "data-central",
+   "node": "nid008201",
+   "rc": 0,
+   "seconds": 1017.398,
+   "start_utc": "2026-12-11T15:38:32Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "ll5d_ar23_central_T": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_ar23_central_T",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/nd-unfolding/ensemble/ens_ll5d_b.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_central_T.npz",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "ar23",
+    "--role",
+    "central",
+    "--items",
+    "T",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_central_T",
+    "--threads",
+    "32"
+   ],
+   "checks": {
+    "exact_products": true,
+    "pass": true,
+    "rerun": {
+     "n_checked": 1,
+     "pass": true,
+     "rc": 0,
+     "stdout": "{\"rerun\": \"PASS\", \"n_checked\": 1}"
+    },
+    "side_controls": {
+     "failed_or_missing": [],
+     "pass": true,
+     "required": [
+      "result_idx",
+      "result_union_a",
+      "result_union_b",
+      "link",
+      "truth_idx",
+      "truth_union_a",
+      "truth_union_b"
+     ]
+    },
+    "zip_members": true
+   },
+   "end_utc": "2026-12-11T15:55:25Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-ar23-central-63020952-1823707.json"
+   ],
+   "member": 9,
+   "node": "nid008201",
+   "rc": 8,
+   "record_rule": false,
+   "seconds": 1012.986,
+   "start_utc": "2026-12-11T15:38:32Z",
+   "stdout_verdict": "PASS",
+   "verdict": "STOP",
+   "wave": 1
+  },
+  "ll5d_ar23_clipmean_all": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_ar23_clipmean_all",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/nd-unfolding/ensemble/ens_ll5d_b.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_clipmean_all.npz",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "ar23",
+    "--role",
+    "clipmean",
+    "--items",
+    "all",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_clipmean_all",
+    "--threads",
+    "32",
+    "--clip-prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/clipprep/gate-ar23.clipprep.npz",
+    "--expect-clip-prep-sha256",
+    "c567183d94d9b0be9b1d7ec1513cdb58db14bcffa5ef6eb630c7b77d4c5ff6d1"
+   ],
+   "checks": {
+    "exact_products": true,
+    "pass": true,
+    "rerun": {
+     "n_checked": 1,
+     "pass": true,
+     "rc": 0,
+     "stdout": "{\"rerun\": \"PASS\", \"n_checked\": 1}"
+    },
+    "side_controls": {
+     "failed_or_missing": [],
+     "pass": true,
+     "required": [
+      "result_idx",
+      "result_union_a",
+      "result_union_b",
+      "link",
+      "truth_idx",
+      "truth_union_a",
+      "truth_union_b"
+     ]
+    },
+    "zip_members": true
+   },
+   "end_utc": "2026-12-11T15:55:27Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-ar23-clipmean-63020952-1823708.json"
+   ],
+   "member": "clipmean-extra",
+   "node": "nid008201",
+   "rc": 8,
+   "record_rule": false,
+   "seconds": 1015.048,
+   "start_utc": "2026-12-11T15:38:32Z",
+   "stdout_verdict": "PASS",
+   "verdict": "STOP",
+   "wave": 1
+  },
+  "ll5d_ar23_toy_all_4761060": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_ar23_toy_all_4761060",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/nd-unfolding/ensemble/ens_ll5d_b.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_toy_all_4761060.npz",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "ar23",
+    "--role",
+    "toy",
+    "--items",
+    "all_4761060",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_toy_all_4761060",
+    "--threads",
+    "32"
+   ],
+   "checks": {
+    "exact_products": true,
+    "pass": true,
+    "rerun": {
+     "n_checked": 1,
+     "pass": true,
+     "rc": 0,
+     "stdout": "{\"rerun\": \"PASS\", \"n_checked\": 1}"
+    },
+    "side_controls": {
+     "failed_or_missing": [],
+     "pass": true,
+     "required": [
+      "result_idx",
+      "result_union_a",
+      "result_union_b",
+      "link",
+      "truth_idx",
+      "truth_union_a",
+      "truth_union_b"
+     ]
+    },
+    "zip_members": true
+   },
+   "end_utc": "2026-12-11T15:55:23Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-ar23-toy-63020952-1823703.json"
+   ],
+   "member": 8,
+   "node": "nid008201",
+   "rc": 8,
+   "record_rule": false,
+   "seconds": 1010.962,
+   "start_utc": "2026-12-11T15:38:32Z",
+   "stdout_verdict": "PASS",
+   "verdict": "STOP",
+   "wave": 1
+  }
+ },
+ "c_surr": {
+  "pass": false,
+  "skipped": "an attempt did not exit 0 with PASS",
+  "stop": true
+ },
+ "endpoints": {
+  "endpoints": [
+   {
+    "endpoint": "BeamAngleX_0",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/BeamAngleX_0/product/ensemble-union/lat_BeamAngleX_0_b-_j-.union.npz",
+    "sha256": "0da520f7c60e81076b60866f714b3e3e80de1a76ba6114a045174fb8bde7a665"
+   },
+   {
+    "endpoint": "BeamAngleX_1",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/BeamAngleX_1/product/ensemble-union/lat_BeamAngleX_1_b-_j-.union.npz",
+    "sha256": "8c60fce9fe2c9d3676e7e6c9561bb15454216e79e9f16f50fc6fd7df73afcb6e"
+   },
+   {
+    "endpoint": "BeamAngleY_0",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/BeamAngleY_0/product/ensemble-union/lat_BeamAngleY_0_b-_j-.union.npz",
+    "sha256": "fc22b8184574769b960fc4750b6749c0a8399276964828b8845524c06bcc78c3"
+   },
+   {
+    "endpoint": "BeamAngleY_1",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/BeamAngleY_1/product/ensemble-union/lat_BeamAngleY_1_b-_j-.union.npz",
+    "sha256": "8142c27d87fe54953e4787ca89c6928efa320dc70d53dc078a6e77c885cb274d"
+   },
+   {
+    "endpoint": "MuonResolution_0",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/MuonResolution_0/product/ensemble-union/lat_MuonResolution_0_b-_j-.union.npz",
+    "sha256": "afae18777e1d5ef666045b0e0d283eaae610c5f0a76b0c2ba1754c7ab9e3cd4a"
+   },
+   {
+    "endpoint": "MuonResolution_1",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/MuonResolution_1/product/ensemble-union/lat_MuonResolution_1_b-_j-.union.npz",
+    "sha256": "f72fd03b5021823049ed5b8e20c2c317360f38bb4f7dfa4d277c34259e1d41a6"
+   },
+   {
+    "endpoint": "Muon_Energy_MINERvA_0",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/Muon_Energy_MINERvA_0/product/ensemble-union/lat_Muon_Energy_MINERvA_0_b-_j-.union.npz",
+    "sha256": "4b1e25b7b705367cf21064085386c33617a124f44f37e0e5688cd2ceacd092fd"
+   },
+   {
+    "endpoint": "Muon_Energy_MINERvA_1",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/Muon_Energy_MINERvA_1/product/ensemble-union/lat_Muon_Energy_MINERvA_1_b-_j-.union.npz",
+    "sha256": "47745b40e3c5c54e4d16fbc3881a8c27e1f124ff5a4c992a8427891e64b3f23c"
+   },
+   {
+    "endpoint": "Muon_Energy_MINOS_0",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/Muon_Energy_MINOS_0/product/ensemble-union/lat_Muon_Energy_MINOS_0_b-_j-.union.npz",
+    "sha256": "b9463beb32ea7ff4564411a7938fe76043eb326e4f39d286f65db4500646bc48"
+   },
+   {
+    "endpoint": "Muon_Energy_MINOS_1",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/Muon_Energy_MINOS_1/product/ensemble-union/lat_Muon_Energy_MINOS_1_b-_j-.union.npz",
+    "sha256": "4080db4d9ed727cd5439d2f4f3a77b94e21ecdce7ac9be493f8c4a6560bd3053"
+   }
+  ],
+  "manifest": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/tables/part/endpoints.json",
+   "sha256": "2e2af9d140f581e7c2e49727b8ff9bf492c4ea96192e558c8d4f64aaee763758"
+  },
+  "pass": true
+ },
+ "hostname": "nid008201",
+ "ll5d_gates": {
+  "attempts": [
+   "ll5d_ar23_central_T",
+   "ll5d_ar23_clipmean_all",
+   "ll5d_ar23_toy_all_4761060"
+  ],
+  "class_table": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/tables/class/ll5d-launch.json",
+   "sha256": "d1bbefd99fb590b267c28e3101822e788156d52f89813b940af7dc8f5d32c5fc"
+  },
+  "n_reads": 17,
+  "producer_commit": "a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+  "relocation_verdict": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/relocation.json",
+   "sha256": "bf6d80f36b219502ea611307870458b2b752e581fc79831e97514d7a3401360a",
+   "verdict": "PASS"
+  },
+  "set": "rerun",
+  "which": "debug",
+  "which_means": "run_ll5d_launch.gates skips exactly the plan (load_named, check_plan)"
+ },
+ "node": "nid008201",
+ "pass": "main",
+ "pass_all": false,
+ "python": "3.11.14",
+ "schema": "ensemble-pilot-run/1",
+ "sealed": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211.sealed/main",
+ "slurm_job": "63020952",
+ "table": {
+  "argv": [
+   "srun",
+   "--exact",
+   "-n1",
+   "-c",
+   "32",
+   "--mem",
+   "56G",
+   "--gres=none",
+   "--job-name",
+   "make-table",
+   "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+   "-B",
+   "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+   "--writer",
+   "s5p_numerics",
+   "--argv-json",
+   "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+   "--table",
+   "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/table/of_inputs_5d.table.npz",
+   "--make-table",
+   "--out-root",
+   "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+   "--producer-repo",
+   "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+  ],
+  "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/table/of_inputs_5d.table.npz",
+  "rc": 0,
+  "seconds": 16.948,
+  "sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b"
+ },
+ "tables": [
+  {
+   "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/tables/part/pilot-part-members.json",
+   "sha256": "7d2005a0f8add5732dc8c09e7eab106cce27c724bd24a81239e945b52f0c1b0e",
+   "table": {
+    "cmd": [
+     "{W}/nd-unfolding/ensemble/ensemble_data.py",
+     "--writer",
+     "s5p_numerics",
+     "--argv-json",
+     "{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+     "--table",
+     "{TABLE}",
+     "--make-table",
+     "--out-root",
+     "{ROOT}",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+     "--producer-repo",
+     "{PROD}"
+    ],
+    "path": "table/of_inputs_5d.table.npz",
+    "producer_commit": "abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+   }
+  }
+ ]
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/relocation.json sha256=bf6d80f36b219502ea611307870458b2b752e581fc79831e97514d7a3401360a bytes=1584
+{
+ "argv": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/a3_relocation_check.py",
+  "verify-verdict",
+  "--verdict",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/run-20261209T031916Z/verdict.json",
+  "--verdict-sha256",
+  "97b65506a28897b9ba911278b1ae8c8be50e57c5ec2c7c5e6768af94981566e2",
+  "--old-pins-sha256",
+  "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248",
+  "--new-pins-sha256",
+  "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"
+ ],
+ "checker": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/a3_relocation_check.py",
+  "sha256": "88821d3e9573ef5b990920b9041dd7229c68562f71389b504380289f7a95dd46"
+ },
+ "rc": 0,
+ "schema": "ll5d-relocation-verify/1",
+ "stderr": "",
+ "stdout": "PASS\n",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/tables/class/ll5d-launch.json",
+  "sha256": "d1bbefd99fb590b267c28e3101822e788156d52f89813b940af7dc8f5d32c5fc"
+ },
+ "verdict": "PASS",
+ "verdict_file": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/run-20261209T031916Z/verdict.json",
+  "sha256": "97b65506a28897b9ba911278b1ae8c8be50e57c5ec2c7c5e6768af94981566e2"
+ }
+}
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/rerun/ll5d_ar23_central_T.json sha256=4de801880e86f9839754d42d8d3eea16ecf35bafb70f165eb45876eaf39a7a15 bytes=895
+{
+ "member_set": {
+  "extra": [],
+  "missing": []
+ },
+ "n_checked": 1,
+ "pass": true,
+ "rows": [
+  {
+   "a3": {
+    "per_run_symmetric": {
+     "one_sided": [],
+     "pass": true
+    },
+    "pins_pair": {
+     "pass": true,
+     "relocation_verdict": "PASS",
+     "remade": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+     "saved": "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248"
+    }
+   },
+   "arrays": {
+    "xsec_flat": true,
+    "xtrue_flat": true
+   },
+   "members_equal": true,
+   "meta_equal_minus_per_run": true,
+   "pass": true,
+   "path_content": {},
+   "per_run_presence_differs": [],
+   "product": "ll5d_ar23_central_T.npz",
+   "remade_sha256": "5a6341622edca4540b319f547ce52a4d007d353c4b763d44d2aabfb524d49cda",
+   "saved_sha256": "118202706ce81b5a49851a60f180445b40b116791b77224d49a6aefdb82def9a"
+  }
+ ],
+ "schema": "ensemble-rerun/1"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/rerun/ll5d_ar23_clipmean_all.json sha256=b93e76a614f562f19a1e76155cf1684e8de8e891bb4ec4113fcc681162cb052e bytes=898
+{
+ "member_set": {
+  "extra": [],
+  "missing": []
+ },
+ "n_checked": 1,
+ "pass": true,
+ "rows": [
+  {
+   "a3": {
+    "per_run_symmetric": {
+     "one_sided": [],
+     "pass": true
+    },
+    "pins_pair": {
+     "pass": true,
+     "relocation_verdict": "PASS",
+     "remade": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+     "saved": "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248"
+    }
+   },
+   "arrays": {
+    "xsec_flat": true,
+    "xtrue_flat": true
+   },
+   "members_equal": true,
+   "meta_equal_minus_per_run": true,
+   "pass": true,
+   "path_content": {},
+   "per_run_presence_differs": [],
+   "product": "ll5d_ar23_clipmean_all.npz",
+   "remade_sha256": "22305d8417d788bdfd69782eb78b0f49f9afef7558f5d1e3b6a6ed4f2ea18423",
+   "saved_sha256": "c0cbf6c54cf2b8ac1a715c6064373269936f2bd3f7385f918aa83221a4e46254"
+  }
+ ],
+ "schema": "ensemble-rerun/1"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/rerun/ll5d_ar23_toy_all_4761060.json sha256=2a173167cb531de9b10342c2980f88aa53a3abc2b7775b1789df5eae9c3f29a0 bytes=988
+{
+ "member_set": {
+  "extra": [],
+  "missing": []
+ },
+ "n_checked": 1,
+ "pass": true,
+ "rows": [
+  {
+   "a3": {
+    "per_run_symmetric": {
+     "one_sided": [],
+     "pass": true
+    },
+    "pins_pair": {
+     "pass": true,
+     "relocation_verdict": "PASS",
+     "remade": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+     "saved": "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248"
+    }
+   },
+   "arrays": {
+    "clip_reco_fine": true,
+    "clip_tdw_fine": true,
+    "clip_truth_wt_fine": true,
+    "xsec_flat": true,
+    "xtrue_flat": true
+   },
+   "members_equal": true,
+   "meta_equal_minus_per_run": true,
+   "pass": true,
+   "path_content": {},
+   "per_run_presence_differs": [],
+   "product": "ll5d_ar23_toy_all_4761060.npz",
+   "remade_sha256": "f8f7295816bfac6dd50131dd516aebf098f7613a9336a87c0665c5a411dea51d",
+   "saved_sha256": "a6c926f94452e185b5539f4b42bb883405daf04524a1fe0873ff6e5bb23f9379"
+  }
+ ],
+ "schema": "ensemble-rerun/1"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central/run.json sha256=5e774a66879abd456ac6b80070e25cdb81bd31d041bbe6e4fd5650c8e30bcdc2 bytes=9855
+{
+ "code": {
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/2d-unfolding/unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5p_numerics.py": "9d7c12322200dc2dca2944883ad0f51e41e58a70d5ac3d87991c3bb85611630a",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/s5p_stage1_inspect.py": "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7/nd-unfolding/xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "controls": {
+  "C-BIND": {
+   "arrays": {
+    "shape": true,
+    "xsec_flat": true
+   },
+   "captured_equals_remade": true,
+   "captured_shape_equals_remade": true,
+   "lateral_pin_changes": {},
+   "members_equal": true,
+   "meta_equal_minus_per_run": true,
+   "pass": true,
+   "per_run_presence_differs": []
+  },
+  "C-ENTRY": {
+   "dtype_uint32": true,
+   "pass": true,
+   "strictly_increasing": true,
+   "unique": true
+  },
+  "C-F": {
+   "cells16_max_rel": 3.079758670310184e-11,
+   "dtype": "float32",
+   "fine_max_rel": 5.5015697331128877e-08,
+   "pass": true,
+   "rtol_16": 1e-09,
+   "rtol_fine": 1e-06,
+   "zero_cells_exact": true
+  },
+  "C-FILE": {
+   "pass": true
+  },
+  "C-FLOW": {
+   "fine_index_in_range": true,
+   "n_outside_grid": 2801,
+   "n_rows": 32849103,
+   "n_rows_equal_pass_truth": true,
+   "pass": true,
+   "prior_max_rel": 0.0,
+   "unfolded_max_rel": 0.0,
+   "w_prior_outside": 599.5574800185318,
+   "w_unfolded_outside": 651.9843139648438
+  },
+  "C-FRESH": {
+   "ctime_ns": 1797004218000000000,
+   "mtime_ns": 1797004218000000000,
+   "omnifold_loops": 1,
+   "pass": true,
+   "start_ns": 1797003529714009126,
+   "unfolds": 1
+  },
+  "C-GRID": {
+   "pass": true
+  },
+  "C-IDX": {
+   "n_inside": 32846302,
+   "pass": true
+  },
+  "C-KEY": {
+   "fine_weight_max_rel": 5.501569744215118e-08,
+   "ordered_weights_equal": true,
+   "pass": true,
+   "row_set_equal": true,
+   "rtol": 1e-06
+  },
+  "C-LINK": {
+   "pass": true,
+   "product_identity_sha256": "4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d"
+  },
+  "C-PINS": {
+   "pass": true
+  },
+  "C-READBACK": {
+   "pass": true,
+   "side_file_sha256": "b2f818e709486d49911de66e8f4bef65c494c0e546ca9f2a37705057077899a2"
+  },
+  "C-REHASH": {
+   "changed": [],
+   "extra": [],
+   "pass": true
+  },
+  "C-ROW": {
+   "pass": true
+  },
+  "C-SELF": {
+   "f_from_rows_max_rel": 3.079669852468214e-11,
+   "pass": true,
+   "rows_in_reported_cells_with_zero_denominator": 0,
+   "rtol": 1e-09
+  },
+  "C-UNION (a)": {
+   "max_rel": 2.2315482794965646e-14,
+   "n_nonzero_fine_cells": 10694,
+   "pass": true,
+   "rtol": 1e-12,
+   "sliver_pairs_max_rel": {
+    "[0.07,0.075)+[0.075,0.15)": 3.9968028886505635e-15,
+    "[0.25,0.325)+[0.325,0.33)": 9.325873406851315e-15,
+    "[0.47,0.475)+[0.475,0.55)": 1.4654943925052066e-14
+   },
+   "zero_cells_exact": true
+  },
+  "C-UNION (b)": {
+   "max_rel": 6.661338147750939e-15,
+   "pass": true,
+   "rtol": 1e-12
+  }
+ },
+ "data_classes": [
+  "central (CV) result"
+ ],
+ "definition": "135",
+ "dtype": "float32",
+ "hostname": "nid008201",
+ "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+ "lightgbm_version": "4.6.0",
+ "mode": "reproduction",
+ "node": "nid008201",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "input_npz_sha256": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "numpy_version": "1.26.4",
+ "peak_rss_kib": 17367032,
+ "producer_argv": [
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--config",
+  "R",
+  "--iters",
+  "5",
+  "--construction",
+  "data",
+  "--pairs=-:-",
+  "--tag",
+  "data",
+  "--threads",
+  "32",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central/product"
+ ],
+ "product_identity_sha256": "4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d",
+ "product_sha256": "de5d3606366b013958a338e68c106eb2dacce1a94152181aa33760ef5b477c41",
+ "python_version": "3.11.14",
+ "reads": {
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz": "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz": "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+ },
+ "reference": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/refs/pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz",
+ "reference_code_sha256": {
+  "candidate": "R",
+  "candidate_refine_override": {
+   "n_estimators": 400,
+   "num_leaves": 31
+  },
+  "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+  "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+  "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+  "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+  "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+  "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+  "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+  "s5p_numerics.py": "9d7c12322200dc2dca2944883ad0f51e41e58a70d5ac3d87991c3bb85611630a",
+  "unfold_2d_omnifold_unbinned.py": "8ebe0277ee4c277f6f697712a901b14d6ba24ed5dcadfc3c66b29276acf81b5e",
+  "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+ },
+ "reference_sha256": "fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c",
+ "relocation": {},
+ "roster": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+ "roster_sha256": "c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b",
+ "schema": "ensemble-data/1",
+ "seconds_producer": 688.4904106430185,
+ "seconds_unfold": 670.548,
+ "seconds_write_column": 0.30231477500637993,
+ "seconds_write_union": 0.0048682939959689975,
+ "slurm_job": "63020952",
+ "slurm_step": "3",
+ "stem": "data_b-_j-",
+ "table": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/table/of_inputs_5d.table.npz",
+ "table_sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b",
+ "task_argv": [
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--expect-npz-sha256",
+  "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f",
+  "--expect-bkg-sha256",
+  "2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955",
+  "--config",
+  "R",
+  "--iters",
+  "5",
+  "--construction",
+  "data",
+  "--pairs=-:-",
+  "--tag",
+  "data",
+  "--threads",
+  "32",
+  "--out",
+  "$OUT/product"
+ ],
+ "task_argv_sha256": "2c08b798a336d7356c9de441712195ac46f740cdd0c872e6e5dfd7230ffbb6f2",
+ "verdict": "PASS",
+ "wrapper_code_sha256": {
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6"
+ },
+ "writer": "s5p_numerics"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central/ensemble_data.done sha256=4a2b0c20c6752c0ac8589cc8a620901f0b1263bec1e44fef0ed4245917828685 bytes=571
+{
+ "products": {
+  "product/data_b-_j-.npz": "de5d3606366b013958a338e68c106eb2dacce1a94152181aa33760ef5b477c41",
+  "product/ensemble-columns/data_b-_j-.w.npz": "7ba9c1ed24b83ea7220ec1319761a67ea3972831c0e371bfe1d4ffbfbcb84527",
+  "product/ensemble-union/data_b-_j-.union.npz": "b2f818e709486d49911de66e8f4bef65c494c0e546ca9f2a37705057077899a2",
+  "run.json": "5e774a66879abd456ac6b80070e25cdb81bd31d041bbe6e4fd5650c8e30bcdc2"
+ },
+ "schema": "ensemble-data/1",
+ "sha256sums_sha256": "22491c9ea9ea63ffabd7bdbaef4fb9ddf50ada9d17b8f52a7e0795cafffc51e8",
+ "verdict": "PASS"
+}
+
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/data-central/SHA256SUMS sha256=22491c9ea9ea63ffabd7bdbaef4fb9ddf50ada9d17b8f52a7e0795cafffc51e8 bytes=382
+de5d3606366b013958a338e68c106eb2dacce1a94152181aa33760ef5b477c41  product/data_b-_j-.npz
+7ba9c1ed24b83ea7220ec1319761a67ea3972831c0e371bfe1d4ffbfbcb84527  product/ensemble-columns/data_b-_j-.w.npz
+b2f818e709486d49911de66e8f4bef65c494c0e546ca9f2a37705057077899a2  product/ensemble-union/data_b-_j-.union.npz
+5e774a66879abd456ac6b80070e25cdb81bd31d041bbe6e4fd5650c8e30bcdc2  run.json
+
+== TAIL main/logs/data-central.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+== TAIL main/logs/data-central.out
+{"out": "data_b-_j-.npz", "rc": 0, "seconds_unfold": 670.548}
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_central_T/ensemble-union/RUN-ar23-central-63020952-1823707.json sha256=52c64c6b06ab42cdcf8850ffba2a769fbafea313e5109d0d0932e6b9747bcaaf bytes=17461
+{
+ "a2": {
+  "override": false
+ },
+ "atime_moved": true,
+ "class": null,
+ "code_guard": {
+  "pass": true,
+  "rows": [
+   {
+    "differ": {},
+    "files": {
+     "fd_1b_mc.py": "936e1957d330e24d3eaab5f6c53d30b5be42a96f76daac07d527be97c0af30e2",
+     "fd_1b_null.py": "ec1402db5cbb5ca3002d7e45a714319d90a8b93654005d688b304a69caab4d38",
+     "fd_1b_score.py": "c6c9a45fa93c6590c4fdf0d9b7d29f01cccf97b281e469fa29a3d2f34b4618fd",
+     "fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
+     "ll5d:clip_probe2.py": "b95c562916091b910a5ca8d874d83296035690cb8784db3d318b2f07fed28182",
+     "ll5d:cov2d.py": "76cbceba395bc6bbf8fc5cce9cf44fc0f21354dff8591cbdee578e0fddcaf8ed",
+     "ll5d:fd_1b_c2.py": "522d7edd71643df61d0c5ef5a7488834e664eb36d20c3e0c0b46e10a5808f02f",
+     "ll5d:fd_1b_inv.py": "71b3903aa1329807af7e48b29b4ffd3336ad637d4b8c7e43ae0a6cbe28bcdf1f",
+     "ll5d:fd_1b_mc.py": "936e1957d330e24d3eaab5f6c53d30b5be42a96f76daac07d527be97c0af30e2",
+     "ll5d:fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
+     "ll5d:ll5d.py": "2b0224c6fe52c5bb2d3fe64d461ac9edb80ebd191b0ab2f892dec605a0b56a14",
+     "ll5d:s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+     "ll5d:s5p_universe.py": "805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80",
+     "ll5d_b.py": "24312ca86f9e70ed86699772d634c19d9bcacb2bb87bff5aaa8c9f7c2661f3cb",
+     "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_universe.py": "805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80"
+    },
+    "n_files": 17,
+    "pass": true,
+    "reference": "ll5d_ar23_central_T.npz"
+   }
+  ]
+ },
+ "code_sha256": {
+  "ens_capture.py": "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5",
+  "ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+  "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+ },
+ "complete": {
+  "n_expected": 1,
+  "n_pass": 1,
+  "pass": true,
+  "rows": [
+   {
+    "definition_matches": true,
+    "has_product": true,
+    "has_side": true,
+    "inputs_recorded": true,
+    "link_matches": true,
+    "mode_meta_matches": true,
+    "no_raw_sha": true,
+    "normalization_matches": true,
+    "pass": true,
+    "product": "ll5d_ar23_central_T.npz",
+    "product_bytes_recorded": true,
+    "recorded": true,
+    "side_bytes_recorded": true,
+    "stop": false,
+    "xtrue_matches": true
+   }
+  ],
+  "unexpected_products": []
+ },
+ "definition": "135",
+ "hostname": "nid008201",
+ "input_check": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "inputs_after": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "mode": "reproduction",
+ "module_origins": {
+  "n_modules": 27,
+  "not_from_producer": {},
+  "origins": {
+   "cov2d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d.py",
+   "cov2d_receipt": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d_receipt.py",
+   "fd_1b_c2": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_c2.py",
+   "fd_1b_diag": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_diag.py",
+   "fd_1b_inv": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_inv.py",
+   "fd_1b_mc": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_mc.py",
+   "fd_1b_null": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_null.py",
+   "fd_1b_score": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_score.py",
+   "fd_1b_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_tasks.py",
+   "fd_1b_toys": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_toys.py",
+   "fd_f1_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_f1_tasks.py",
+   "ll5d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d.py",
+   "ll5d_b": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d_b.py",
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/omnifold_nn_core.py",
+   "s1_assemble": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s1_assemble.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5n_pseudo.py",
+   "s5p_nullexp": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_nullexp.py",
+   "s5p_numerics": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_numerics.py",
+   "s5p_stage1_inspect": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_stage1_inspect.py",
+   "s5p_truths": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_truths.py",
+   "s5p_universe": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_universe.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "module_origins_after": {
+  "n_modules": 29,
+  "not_from_producer": {},
+  "origins": {
+   "cov2d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d.py",
+   "cov2d_receipt": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d_receipt.py",
+   "fd_1b_c2": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_c2.py",
+   "fd_1b_diag": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_diag.py",
+   "fd_1b_inv": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_inv.py",
+   "fd_1b_mc": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_mc.py",
+   "fd_1b_null": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_null.py",
+   "fd_1b_score": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_score.py",
+   "fd_1b_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_tasks.py",
+   "fd_1b_toys": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_toys.py",
+   "fd_f1_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_f1_tasks.py",
+   "flux_universe": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/flux_universe.py",
+   "ll5d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d.py",
+   "ll5d_b": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d_b.py",
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/omnifold_nn_core.py",
+   "s1_assemble": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s1_assemble.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5n_pseudo.py",
+   "s5p_nullexp": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_nullexp.py",
+   "s5p_numerics": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_numerics.py",
+   "s5p_stage1_inspect": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_stage1_inspect.py",
+   "s5p_truths": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_truths.py",
+   "s5p_universe": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_universe.py",
+   "unfold_2d_omnifold_unbinned": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "node": "nid008201",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "producer_repo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+ "refused": null,
+ "role": "central",
+ "schema": "ensemble-run/1",
+ "side_files": [
+  {
+   "controls": {
+    "link": {
+     "pass": true,
+     "product_identity_sha256": "98916c755c407eaac752fb01d56b8b231e267482d8df7f8069f28253c35a11e9"
+    },
+    "result_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 32846302,
+     "rows_outside": 2801
+    },
+    "result_union_a": {
+     "max_rel": 3.219646771412954e-14,
+     "n_nonzero_fine_cells": 10694,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 7.66053886991358e-15,
+      "[0.25,0.325)+[0.325,0.33)": 2.6645352591003757e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.3433698597964394e-14
+     },
+     "zero_cells_exact": true
+    },
+    "result_union_b": {
+     "max_rel": 7.105427357601002e-15,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "truth_capture": {
+     "pass": true,
+     "reuse_key": null,
+     "use": 1
+    },
+    "truth_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 32846302,
+     "rows_outside": 2801
+    },
+    "truth_union_a": {
+     "max_rel": 2.930988785010413e-14,
+     "n_nonzero_fine_cells": 10694,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 6.439293542825908e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.509903313490213e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.3988810110276972e-14
+     },
+     "zero_cells_exact": true
+    },
+    "truth_union_b": {
+     "max_rel": 8.659739592076221e-15,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "n_result_rows": 32849103,
+   "n_truth_rows": 32849103,
+   "product": "ll5d_ar23_central_T.npz",
+   "product_identity_sha256": "98916c755c407eaac752fb01d56b8b231e267482d8df7f8069f28253c35a11e9",
+   "product_sha256": "5a6341622edca4540b319f547ce52a4d007d353c4b763d44d2aabfb524d49cda",
+   "side": "ll5d_ar23_central_T.union.npz",
+   "side_sha256": "88457acb3794d5e1c3f5fedd5f4002df95847c002662a5adaac089fc39ed5c11",
+   "stem": "ll5d_ar23_central_T"
+  }
+ ],
+ "slurm_job": "63020952",
+ "stat_replicas_after": [
+  50
+ ],
+ "verdict": "PASS",
+ "writer": "ll5d_b",
+ "writer_argv": [
+  "unfold",
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--bank",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+  "--detector-dir",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+  "--pins",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+  "--expect-pins-sha256",
+  "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+  "--flux-constraint",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "--flux-table",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+  "--expect-flux-table-sha256",
+  "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+  "--prep",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+  "--manifest",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+  "--expect-manifest-sha256",
+  "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+  "--truth",
+  "ar23",
+  "--role",
+  "central",
+  "--items",
+  "T",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_central_T",
+  "--threads",
+  "32"
+ ],
+ "writer_rc": 8
+}
+
+== TAIL main/logs/ll5d_ar23_central_T.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[ll5d-b] DEVIATION: atime moved on ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz']
+srun: error: nid008201: task 0: Exited with exit code 8
+srun: Terminating StepId=63020952.2
+== TAIL main/logs/ll5d_ar23_central_T.out
+{"ll5d_step": "cv", "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz", "sha256": "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b", "pass": true}
+{"out": "ll5d_ar23_central_T.npz", "seconds_unfold": 813.194}
+{"ens_ll5d_b": "PASS", "writer_rc": 8, "atime_moved": true, "complete": "1/1", "refused": null}
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_clipmean_all/ensemble-union/RUN-ar23-clipmean-63020952-1823708.json sha256=33b1bdd21315aa56f9a49a21bb855e04c511eaec24a327b081e53b6f3f9944ff bytes=17688
+{
+ "a2": {
+  "override": false
+ },
+ "atime_moved": true,
+ "class": null,
+ "code_guard": {
+  "pass": true,
+  "rows": [
+   {
+    "differ": {},
+    "files": {
+     "fd_1b_mc.py": "936e1957d330e24d3eaab5f6c53d30b5be42a96f76daac07d527be97c0af30e2",
+     "fd_1b_null.py": "ec1402db5cbb5ca3002d7e45a714319d90a8b93654005d688b304a69caab4d38",
+     "fd_1b_score.py": "c6c9a45fa93c6590c4fdf0d9b7d29f01cccf97b281e469fa29a3d2f34b4618fd",
+     "fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
+     "ll5d:clip_probe2.py": "b95c562916091b910a5ca8d874d83296035690cb8784db3d318b2f07fed28182",
+     "ll5d:cov2d.py": "76cbceba395bc6bbf8fc5cce9cf44fc0f21354dff8591cbdee578e0fddcaf8ed",
+     "ll5d:fd_1b_c2.py": "522d7edd71643df61d0c5ef5a7488834e664eb36d20c3e0c0b46e10a5808f02f",
+     "ll5d:fd_1b_inv.py": "71b3903aa1329807af7e48b29b4ffd3336ad637d4b8c7e43ae0a6cbe28bcdf1f",
+     "ll5d:fd_1b_mc.py": "936e1957d330e24d3eaab5f6c53d30b5be42a96f76daac07d527be97c0af30e2",
+     "ll5d:fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
+     "ll5d:ll5d.py": "2b0224c6fe52c5bb2d3fe64d461ac9edb80ebd191b0ab2f892dec605a0b56a14",
+     "ll5d:s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+     "ll5d:s5p_universe.py": "805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80",
+     "ll5d_b.py": "24312ca86f9e70ed86699772d634c19d9bcacb2bb87bff5aaa8c9f7c2661f3cb",
+     "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_universe.py": "805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80"
+    },
+    "n_files": 17,
+    "pass": true,
+    "reference": "ll5d_ar23_clipmean_all.npz"
+   }
+  ]
+ },
+ "code_sha256": {
+  "ens_capture.py": "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5",
+  "ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+  "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+ },
+ "complete": {
+  "n_expected": 1,
+  "n_pass": 1,
+  "pass": true,
+  "rows": [
+   {
+    "definition_matches": true,
+    "has_product": true,
+    "has_side": true,
+    "inputs_recorded": true,
+    "link_matches": true,
+    "mode_meta_matches": true,
+    "no_raw_sha": true,
+    "normalization_matches": true,
+    "pass": true,
+    "product": "ll5d_ar23_clipmean_all.npz",
+    "product_bytes_recorded": true,
+    "recorded": true,
+    "side_bytes_recorded": true,
+    "stop": false,
+    "xtrue_matches": true
+   }
+  ],
+  "unexpected_products": []
+ },
+ "definition": "135",
+ "hostname": "nid008201",
+ "input_check": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "inputs_after": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "mode": "reproduction",
+ "module_origins": {
+  "n_modules": 27,
+  "not_from_producer": {},
+  "origins": {
+   "cov2d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d.py",
+   "cov2d_receipt": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d_receipt.py",
+   "fd_1b_c2": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_c2.py",
+   "fd_1b_diag": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_diag.py",
+   "fd_1b_inv": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_inv.py",
+   "fd_1b_mc": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_mc.py",
+   "fd_1b_null": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_null.py",
+   "fd_1b_score": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_score.py",
+   "fd_1b_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_tasks.py",
+   "fd_1b_toys": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_toys.py",
+   "fd_f1_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_f1_tasks.py",
+   "ll5d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d.py",
+   "ll5d_b": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d_b.py",
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/omnifold_nn_core.py",
+   "s1_assemble": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s1_assemble.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5n_pseudo.py",
+   "s5p_nullexp": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_nullexp.py",
+   "s5p_numerics": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_numerics.py",
+   "s5p_stage1_inspect": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_stage1_inspect.py",
+   "s5p_truths": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_truths.py",
+   "s5p_universe": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_universe.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "module_origins_after": {
+  "n_modules": 29,
+  "not_from_producer": {},
+  "origins": {
+   "cov2d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d.py",
+   "cov2d_receipt": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d_receipt.py",
+   "fd_1b_c2": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_c2.py",
+   "fd_1b_diag": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_diag.py",
+   "fd_1b_inv": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_inv.py",
+   "fd_1b_mc": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_mc.py",
+   "fd_1b_null": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_null.py",
+   "fd_1b_score": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_score.py",
+   "fd_1b_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_tasks.py",
+   "fd_1b_toys": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_toys.py",
+   "fd_f1_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_f1_tasks.py",
+   "flux_universe": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/flux_universe.py",
+   "ll5d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d.py",
+   "ll5d_b": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d_b.py",
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/omnifold_nn_core.py",
+   "s1_assemble": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s1_assemble.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5n_pseudo.py",
+   "s5p_nullexp": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_nullexp.py",
+   "s5p_numerics": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_numerics.py",
+   "s5p_stage1_inspect": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_stage1_inspect.py",
+   "s5p_truths": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_truths.py",
+   "s5p_universe": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_universe.py",
+   "unfold_2d_omnifold_unbinned": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "node": "nid008201",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "producer_repo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+ "refused": null,
+ "role": "clipmean",
+ "schema": "ensemble-run/1",
+ "side_files": [
+  {
+   "controls": {
+    "link": {
+     "pass": true,
+     "product_identity_sha256": "7c46226fd9c04c6af21b8f59416fa4ddf551923c1e03046bb7f52a468a12809f"
+    },
+    "result_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 32846302,
+     "rows_outside": 2801
+    },
+    "result_union_a": {
+     "max_rel": 2.4313884239290928e-14,
+     "n_nonzero_fine_cells": 10694,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 8.215650382226158e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.0658141036401503e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.687538997430238e-14
+     },
+     "zero_cells_exact": true
+    },
+    "result_union_b": {
+     "max_rel": 1.4099832412739488e-14,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "truth_capture": {
+     "pass": true,
+     "reuse_key": null,
+     "use": 1
+    },
+    "truth_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 32846302,
+     "rows_outside": 2801
+    },
+    "truth_union_a": {
+     "max_rel": 2.930988785010413e-14,
+     "n_nonzero_fine_cells": 10694,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 6.439293542825908e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.509903313490213e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.3988810110276972e-14
+     },
+     "zero_cells_exact": true
+    },
+    "truth_union_b": {
+     "max_rel": 8.659739592076221e-15,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "n_result_rows": 32849103,
+   "n_truth_rows": 32849103,
+   "product": "ll5d_ar23_clipmean_all.npz",
+   "product_identity_sha256": "7c46226fd9c04c6af21b8f59416fa4ddf551923c1e03046bb7f52a468a12809f",
+   "product_sha256": "22305d8417d788bdfd69782eb78b0f49f9afef7558f5d1e3b6a6ed4f2ea18423",
+   "side": "ll5d_ar23_clipmean_all.union.npz",
+   "side_sha256": "16e49c7013a0397485f2086141d612eb371829aade25cbdb1acadaefa0dd5918",
+   "stem": "ll5d_ar23_clipmean_all"
+  }
+ ],
+ "slurm_job": "63020952",
+ "stat_replicas_after": [
+  50
+ ],
+ "verdict": "PASS",
+ "writer": "ll5d_b",
+ "writer_argv": [
+  "unfold",
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--bank",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+  "--detector-dir",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+  "--pins",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+  "--expect-pins-sha256",
+  "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+  "--flux-constraint",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "--flux-table",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+  "--expect-flux-table-sha256",
+  "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+  "--prep",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+  "--manifest",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+  "--expect-manifest-sha256",
+  "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+  "--truth",
+  "ar23",
+  "--role",
+  "clipmean",
+  "--items",
+  "all",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_clipmean_all",
+  "--threads",
+  "32",
+  "--clip-prep",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/clipprep/gate-ar23.clipprep.npz",
+  "--expect-clip-prep-sha256",
+  "c567183d94d9b0be9b1d7ec1513cdb58db14bcffa5ef6eb630c7b77d4c5ff6d1"
+ ],
+ "writer_rc": 8
+}
+
+== TAIL main/logs/ll5d_ar23_clipmean_all.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[ll5d-b] DEVIATION: atime moved on ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz']
+srun: error: nid008201: task 0: Exited with exit code 8
+srun: Terminating StepId=63020952.4
+== TAIL main/logs/ll5d_ar23_clipmean_all.out
+{"ll5d_step": "cv", "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz", "sha256": "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b", "pass": true}
+{"out": "ll5d_ar23_clipmean_all.npz", "seconds_unfold": 894.814}
+{"ens_ll5d_b": "PASS", "writer_rc": 8, "atime_moved": true, "complete": "1/1", "refused": null}
+== FILE /pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_toy_all_4761060/ensemble-union/RUN-ar23-toy-63020952-1823703.json sha256=a003adeb4417407bf6923954d63aa438e85bb0aad0fae883ab2c7158429b281a bytes=17501
+{
+ "a2": {
+  "override": false
+ },
+ "atime_moved": true,
+ "class": null,
+ "code_guard": {
+  "pass": true,
+  "rows": [
+   {
+    "differ": {},
+    "files": {
+     "fd_1b_mc.py": "936e1957d330e24d3eaab5f6c53d30b5be42a96f76daac07d527be97c0af30e2",
+     "fd_1b_null.py": "ec1402db5cbb5ca3002d7e45a714319d90a8b93654005d688b304a69caab4d38",
+     "fd_1b_score.py": "c6c9a45fa93c6590c4fdf0d9b7d29f01cccf97b281e469fa29a3d2f34b4618fd",
+     "fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
+     "ll5d:clip_probe2.py": "b95c562916091b910a5ca8d874d83296035690cb8784db3d318b2f07fed28182",
+     "ll5d:cov2d.py": "76cbceba395bc6bbf8fc5cce9cf44fc0f21354dff8591cbdee578e0fddcaf8ed",
+     "ll5d:fd_1b_c2.py": "522d7edd71643df61d0c5ef5a7488834e664eb36d20c3e0c0b46e10a5808f02f",
+     "ll5d:fd_1b_inv.py": "71b3903aa1329807af7e48b29b4ffd3336ad637d4b8c7e43ae0a6cbe28bcdf1f",
+     "ll5d:fd_1b_mc.py": "936e1957d330e24d3eaab5f6c53d30b5be42a96f76daac07d527be97c0af30e2",
+     "ll5d:fd_1b_toys.py": "869a65c3bcce1a3b56ecd197ecdf3b6cf2741e0611f91b582c3064f67967bc08",
+     "ll5d:ll5d.py": "2b0224c6fe52c5bb2d3fe64d461ac9edb80ebd191b0ab2f892dec605a0b56a14",
+     "ll5d:s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+     "ll5d:s5p_universe.py": "805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80",
+     "ll5d_b.py": "24312ca86f9e70ed86699772d634c19d9bcacb2bb87bff5aaa8c9f7c2661f3cb",
+     "s1_assemble.py": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_universe.py": "805a00063a6136e25c6f8f57d228ec996c85a9bc997981632643baeee6c13d80"
+    },
+    "n_files": 17,
+    "pass": true,
+    "reference": "ll5d_ar23_toy_all_4761060.npz"
+   }
+  ]
+ },
+ "code_sha256": {
+  "ens_capture.py": "fde4651f64f8063e4df6a28cf912b3595042f951c7552b0e2be87470e47e5ef5",
+  "ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+  "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"
+ },
+ "complete": {
+  "n_expected": 1,
+  "n_pass": 1,
+  "pass": true,
+  "rows": [
+   {
+    "definition_matches": true,
+    "has_product": true,
+    "has_side": true,
+    "inputs_recorded": true,
+    "link_matches": true,
+    "mode_meta_matches": true,
+    "no_raw_sha": true,
+    "normalization_matches": true,
+    "pass": true,
+    "product": "ll5d_ar23_toy_all_4761060.npz",
+    "product_bytes_recorded": true,
+    "recorded": true,
+    "side_bytes_recorded": true,
+    "stop": false,
+    "xtrue_matches": true
+   }
+  ],
+  "unexpected_products": []
+ },
+ "definition": "135",
+ "hostname": "nid008201",
+ "input_check": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "inputs_after": {
+  "mode": "reproduction",
+  "pass": true
+ },
+ "mode": "reproduction",
+ "module_origins": {
+  "n_modules": 27,
+  "not_from_producer": {},
+  "origins": {
+   "cov2d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d.py",
+   "cov2d_receipt": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d_receipt.py",
+   "fd_1b_c2": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_c2.py",
+   "fd_1b_diag": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_diag.py",
+   "fd_1b_inv": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_inv.py",
+   "fd_1b_mc": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_mc.py",
+   "fd_1b_null": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_null.py",
+   "fd_1b_score": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_score.py",
+   "fd_1b_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_tasks.py",
+   "fd_1b_toys": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_toys.py",
+   "fd_f1_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_f1_tasks.py",
+   "ll5d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d.py",
+   "ll5d_b": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d_b.py",
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/omnifold_nn_core.py",
+   "s1_assemble": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s1_assemble.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5n_pseudo.py",
+   "s5p_nullexp": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_nullexp.py",
+   "s5p_numerics": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_numerics.py",
+   "s5p_stage1_inspect": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_stage1_inspect.py",
+   "s5p_truths": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_truths.py",
+   "s5p_universe": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_universe.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "module_origins_after": {
+  "n_modules": 29,
+  "not_from_producer": {},
+  "origins": {
+   "cov2d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d.py",
+   "cov2d_receipt": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/cov2d/cov2d_receipt.py",
+   "fd_1b_c2": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_c2.py",
+   "fd_1b_diag": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_diag.py",
+   "fd_1b_inv": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_inv.py",
+   "fd_1b_mc": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_mc.py",
+   "fd_1b_null": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_null.py",
+   "fd_1b_score": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_score.py",
+   "fd_1b_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_tasks.py",
+   "fd_1b_toys": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_1b_toys.py",
+   "fd_f1_tasks": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/fd_f1_tasks.py",
+   "flux_universe": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/flux_universe.py",
+   "ll5d": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d.py",
+   "ll5d_b": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/ll5d_b.py",
+   "omnifold_nn_core": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/omnifold_nn_core.py",
+   "s1_assemble": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s1_assemble.py",
+   "s5c_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_pseudo.py",
+   "s5c_unfold": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5c_unfold.py",
+   "s5e_candidate": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_candidate.py",
+   "s5e_deform": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_deform.py",
+   "s5e_trace": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5e_trace.py",
+   "s5n_pseudo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5n_pseudo.py",
+   "s5p_nullexp": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_nullexp.py",
+   "s5p_numerics": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_numerics.py",
+   "s5p_stage1_inspect": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_stage1_inspect.py",
+   "s5p_truths": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_truths.py",
+   "s5p_universe": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/s5p_universe.py",
+   "unfold_2d_omnifold_unbinned": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/2d-unfolding/unfold_2d_omnifold_unbinned.py",
+   "xsec_nd": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c/nd-unfolding/xsec_nd.py"
+  },
+  "pass": true,
+  "tracked": {
+   "not_tracked_or_pinned": {},
+   "pass": true
+  }
+ },
+ "node": "nid008201",
+ "normalization": {
+  "data_pot": 1.057394261158926e+21,
+  "extraction": {
+   "flux_table_sha256": null,
+   "flux_universe": null,
+   "pins_sha256": null,
+   "source": "--npz",
+   "universes": []
+  },
+  "flux_cv_dtype": "<f8",
+  "flux_cv_sha256": "cc0f526898b970f9955e8a7a5b36e96405f139adf272e1db5a12a2df29146da9",
+  "flux_cv_shape": [
+   14
+  ],
+  "n_nucleons": 3.2352943296224835e+30,
+  "source": "--npz"
+ },
+ "producer_repo": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+ "refused": null,
+ "role": "toy",
+ "schema": "ensemble-run/1",
+ "side_files": [
+  {
+   "controls": {
+    "link": {
+     "pass": true,
+     "product_identity_sha256": "d9ee7566f1adaeb649c70cf2cc70738d70f8ae26c5f9fd01a7e3f0678c33e0b8"
+    },
+    "result_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 32846302,
+     "rows_outside": 2801
+    },
+    "result_union_a": {
+     "max_rel": 2.3092638912203256e-14,
+     "n_nonzero_fine_cells": 10523,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 7.66053886991358e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.4210854715202004e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.3322676295501878e-14
+     },
+     "zero_cells_exact": true
+    },
+    "result_union_b": {
+     "max_rel": 8.659739592076221e-15,
+     "pass": true,
+     "rtol": 1e-12
+    },
+    "truth_capture": {
+     "pass": true,
+     "reuse_key": null,
+     "use": 1
+    },
+    "truth_idx": {
+     "cells_differing": 0,
+     "pass": true,
+     "rows_inside": 32846302,
+     "rows_outside": 2801
+    },
+    "truth_union_a": {
+     "max_rel": 3.652633751016765e-14,
+     "n_nonzero_fine_cells": 10686,
+     "pass": true,
+     "rtol": 1e-12,
+     "sliver_pairs_max_rel": {
+      "[0.07,0.075)+[0.075,0.15)": 7.327471962526033e-15,
+      "[0.25,0.325)+[0.325,0.33)": 1.4876988529977098e-14,
+      "[0.47,0.475)+[0.475,0.55)": 1.2878587085651816e-14
+     },
+     "zero_cells_exact": true
+    },
+    "truth_union_b": {
+     "max_rel": 5.662137425588298e-15,
+     "pass": true,
+     "rtol": 1e-12
+    }
+   },
+   "n_result_rows": 32849103,
+   "n_truth_rows": 32849103,
+   "product": "ll5d_ar23_toy_all_4761060.npz",
+   "product_identity_sha256": "d9ee7566f1adaeb649c70cf2cc70738d70f8ae26c5f9fd01a7e3f0678c33e0b8",
+   "product_sha256": "f8f7295816bfac6dd50131dd516aebf098f7613a9336a87c0665c5a411dea51d",
+   "side": "ll5d_ar23_toy_all_4761060.union.npz",
+   "side_sha256": "bcbb883f17d5d0db1dd676e60c92791ae445298a7d26fb1a5ec3ed8437f35487",
+   "stem": "ll5d_ar23_toy_all_4761060"
+  }
+ ],
+ "slurm_job": "63020952",
+ "stat_replicas_after": [
+  50
+ ],
+ "verdict": "PASS",
+ "writer": "ll5d_b",
+ "writer_argv": [
+  "unfold",
+  "--npz",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+  "--bank",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+  "--detector-dir",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+  "--pins",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+  "--expect-pins-sha256",
+  "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+  "--flux-constraint",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+  "--flux-table",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+  "--expect-flux-table-sha256",
+  "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+  "--prep",
+  "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+  "--manifest",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+  "--expect-manifest-sha256",
+  "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+  "--truth",
+  "ar23",
+  "--role",
+  "toy",
+  "--items",
+  "all_4761060",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke2-20261211/main/ll5d_ar23_toy_all_4761060",
+  "--threads",
+  "32"
+ ],
+ "writer_rc": 8
+}
+
+== TAIL main/logs/ll5d_ar23_toy_all_4761060.err
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[ll5d-b] DEVIATION: atime moved on ['/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz', '/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz']
+srun: error: nid008201: task 0: Exited with exit code 8
+srun: Terminating StepId=63020952.1
+== TAIL main/logs/ll5d_ar23_toy_all_4761060.out
+{"ll5d_step": "cv", "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz", "sha256": "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b", "pass": true}
+{"out": "ll5d_ar23_toy_all_4761060.npz", "seconds_unfold": 938.571}
+{"ens_ll5d_b": "PASS", "writer_rc": 8, "atime_moved": true, "complete": "1/1", "refused": null}
+== TAIL main/logs-table/make-table.err
+== MANIFEST (every file under PW except the deploy; a file with another name is listed, not hashed)
+1c0e135a29d2f34f41f05f42a44a3e44f8669a39ce71e178b9224eb6e1083567	9458	bound.sha256
+516aa8cf9adb5717f8847dc2b39451d8ecac90e336133b6206d9b1e11b3fd920	4555	job/sbatch_part.sh
+1d3d2e5b16720e4b1398c03ea6a149368dea4ed8847eb5534fff290067cc3216	8598	logs/enspilotps_main_63020952.out
+ef957e227f72da908465a036e6d323c1af1ff83ca331b20243fbe4dfc1621922	504	logs/env-main.log
+4693a7cf2c86a9cb0132df7a903b072c6ee856942b9bf4fb50d562d5db49d8f9	9293	logs/login.log
+4a2b0c20c6752c0ac8589cc8a620901f0b1263bec1e44fef0ed4245917828685	571	main/data-central/ensemble_data.done
+de5d3606366b013958a338e68c106eb2dacce1a94152181aa33760ef5b477c41	95563	main/data-central/product/data_b-_j-.npz
+7ba9c1ed24b83ea7220ec1319761a67ea3972831c0e371bfe1d4ffbfbcb84527	131399136	main/data-central/product/ensemble-columns/data_b-_j-.w.npz
+b2f818e709486d49911de66e8f4bef65c494c0e546ca9f2a37705057077899a2	646600	main/data-central/product/ensemble-union/data_b-_j-.union.npz
+5e774a66879abd456ac6b80070e25cdb81bd31d041bbe6e4fd5650c8e30bcdc2	9855	main/data-central/run.json
+22491c9ea9ea63ffabd7bdbaef4fb9ddf50ada9d17b8f52a7e0795cafffc51e8	382	main/data-central/SHA256SUMS
+5ca702bcca64e46096b90f1e98c1fa389979060a2ae2fbb09f510e1e35c880cf	9	main.jobid
+c8c06ac2d2fdf8c317462abcac370391a53ce1d629f57ddb3c03361a0a955e45	2618	main/ll5d_ar23_central_T/atime-ar23-central-63020952-1823707.json
+88457acb3794d5e1c3f5fedd5f4002df95847c002662a5adaac089fc39ed5c11	1287870	main/ll5d_ar23_central_T/ensemble-union/ll5d_ar23_central_T.union.npz
+52c64c6b06ab42cdcf8850ffba2a769fbafea313e5109d0d0932e6b9747bcaaf	17461	main/ll5d_ar23_central_T/ensemble-union/RUN-ar23-central-63020952-1823707.json
+5a6341622edca4540b319f547ce52a4d007d353c4b763d44d2aabfb524d49cda	188630	main/ll5d_ar23_central_T/ll5d_ar23_central_T.npz
+b16390fdd852a7e94645aaeccda351b72821928f4e67c6844de9c8a228d10b69	641	main/ll5d_ar23_central_T/RUN-ar23-central-63020952-1823707.done
+9e0a1d49ab65b4a85e9f812b654797bd4c17433aefc2b60f79e7c18f1a16ca28	321	main/ll5d_ar23_central_T/RUN-ar23-central-63020952-1823707.SHA256SUMS
+b2e4003fa8ec493f0a702f6d2244ec054f5b64d1fc9cff795e6d4265b9310410	2791	main/ll5d_ar23_clipmean_all/atime-ar23-clipmean-63020952-1823708.json
+16e49c7013a0397485f2086141d612eb371829aade25cbdb1acadaefa0dd5918	1287882	main/ll5d_ar23_clipmean_all/ensemble-union/ll5d_ar23_clipmean_all.union.npz
+33b1bdd21315aa56f9a49a21bb855e04c511eaec24a327b081e53b6f3f9944ff	17688	main/ll5d_ar23_clipmean_all/ensemble-union/RUN-ar23-clipmean-63020952-1823708.json
+22305d8417d788bdfd69782eb78b0f49f9afef7558f5d1e3b6a6ed4f2ea18423	188725	main/ll5d_ar23_clipmean_all/ll5d_ar23_clipmean_all.npz
+08a4c813b78d66d4bc258f7630a53600108e07176da6609ecd0a36b67b755f0e	650	main/ll5d_ar23_clipmean_all/RUN-ar23-clipmean-63020952-1823708.done
+0bbe437458584c4fcbb60ec258cac06b48061c0c535696cb5886148ffa198142	328	main/ll5d_ar23_clipmean_all/RUN-ar23-clipmean-63020952-1823708.SHA256SUMS
+36e5160839ee423d08f434fa4cfa805b29722803836621589d58d7b347cd629c	28037	main/ll5d_ar23_toy_all_4761060/atime-ar23-toy-63020952-1823703.json
+bcbb883f17d5d0db1dd676e60c92791ae445298a7d26fb1a5ec3ed8437f35487	1290558	main/ll5d_ar23_toy_all_4761060/ensemble-union/ll5d_ar23_toy_all_4761060.union.npz
+a003adeb4417407bf6923954d63aa438e85bb0aad0fae883ab2c7158429b281a	17501	main/ll5d_ar23_toy_all_4761060/ensemble-union/RUN-ar23-toy-63020952-1823703.json
+f8f7295816bfac6dd50131dd516aebf098f7613a9336a87c0665c5a411dea51d	338416	main/ll5d_ar23_toy_all_4761060/ll5d_ar23_toy_all_4761060.npz
+a31de0064f7e67ab6b8c1514e656ed46046ee68db174287a151ee6d65b9053f3	641	main/ll5d_ar23_toy_all_4761060/RUN-ar23-toy-63020952-1823703.done
+e0552ec61cd2de25e39a0d36c7d26084d981c5df55419a3e3fcde1f2ddfcd526	329	main/ll5d_ar23_toy_all_4761060/RUN-ar23-toy-63020952-1823703.SHA256SUMS
+abf3cdc744f5a6e3a222a10a18e5c21c4233d697ee953e43b7a90ce97107eb9f	3611	main/logs/data-central.err
+59a00f07558ac8db992477dddb39eee84bd826e7e7a60affbe9e84ad8001192b	62	main/logs/data-central.out
+31debd2d16272e5d5921d2d1dd5d2d5dce180a741c34a2a2192c546b2e3335ad	3885	main/logs/ll5d_ar23_central_T.err
+e487085e70eca220749cf147e8650c107e521c63d76971c51f20fb859ca97b41	341	main/logs/ll5d_ar23_central_T.out
+09e7df8808211211f69a87f05d7d7a9a61a303a183fbd2189a30900703a0a0da	3885	main/logs/ll5d_ar23_clipmean_all.err
+a8a3ff1014a5d3cefcbb9dba6b6cd0a2baf29b989244e08a628040e37c366894	344	main/logs/ll5d_ar23_clipmean_all.out
+6f97bd5c8199825f7d6fdc37bea8a0ffa0390a6f07d6ee06a8ea4c720781c6a3	3885	main/logs/ll5d_ar23_toy_all_4761060.err
+6809d943df1a23c66fef9cccf4562891f88628342ebc8b3d1070763c87a67e56	347	main/logs/ll5d_ar23_toy_all_4761060.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	main/logs-table/make-table.err
+416836b074a561cf9eb458e79a0edb9333e6a24cf2e7d4fa2679e43574b31402	167	main/logs-table/make-table.out
+c7422c14b7571ac7a0b53df956aae9e9c3d223a49dbaaf7b92e85810fc4ee3ee	20850	main/pilot-run.json
+bf6d80f36b219502ea611307870458b2b752e581fc79831e97514d7a3401360a	1584	main/relocation.json
+4de801880e86f9839754d42d8d3eea16ecf35bafb70f165eb45876eaf39a7a15	895	main/rerun/ll5d_ar23_central_T.json
+ed9da3c2ea65c0ccf663ba7dfb948c203ed83de50d7c4f857cdd46cf03a2858c	89	main/rerun/ll5d_ar23_central_T.manifest.tsv
+b93e76a614f562f19a1e76155cf1684e8de8e891bb4ec4113fcc681162cb052e	898	main/rerun/ll5d_ar23_clipmean_all.json
+8a66d556f3b4e8400422eb3df6d24854d1595400c01a4a4d355ba450bad0959b	92	main/rerun/ll5d_ar23_clipmean_all.manifest.tsv
+2a173167cb531de9b10342c2980f88aa53a3abc2b7775b1789df5eae9c3f29a0	988	main/rerun/ll5d_ar23_toy_all_4761060.json
+5cc2ee898ac15d6ebe05031617939142e961ba01234dff868ddf6b52781dda85	95	main/rerun/ll5d_ar23_toy_all_4761060.manifest.tsv
+217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b	1215420643	main/table/of_inputs_5d.table.npz
+118202706ce81b5a49851a60f180445b40b116791b77224d49a6aefdb82def9a	188619	refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_central_T.npz
+c0cbf6c54cf2b8ac1a715c6064373269936f2bd3f7385f918aa83221a4e46254	188724	refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_clipmean_all.npz
+a6c926f94452e185b5539f4b42bb883405daf04524a1fe0873ff6e5bb23f9379	338408	refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_toy_all_4761060.npz
+fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c	95564	refs/pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz
+db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4	119273	refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz
+05df92235b56189f396abe71800d64a3b4bab89ca42b7a03071d182d77acf377	2289664	refs-s7-tar/0.tar
+1b975e264ebf20a87a81b9caf615c1741b3d933e9244e6e1843c489f922a6acc	423021056	refs-tar/0.tar
+3afaf41370bbdc11aa77012ff9089dbe6edda8267b51fabb5578a441c659eb15	76614656	refs-tar/1.tar
+774f0690592e6e6d05d711cb27cb4ab842dfa338698449bfaad6ddaeef0f0b40	1145344	refs-tar/2.tar
+7717bd87829e242624db1830a49436d74ed46b73f8ba16c1524d3240381906b9	99328	refs-tar/3.tar
+1ecb5ac74b1976ee5c45a12465e4d2a18c960e3c7789f27a681453ff7c572b88	9	repeat.jobid
+d1bbefd99fb590b267c28e3101822e788156d52f89813b940af7dc8f5d32c5fc	1734380	tables/class/ll5d-launch.json
+04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392	157773	tables/class/rerun-manifest.tsv
+2e2af9d140f581e7c2e49727b8ff9bf492c4ea96192e558c8d4f64aaee763758	3496	tables/part/endpoints.json
+7d2005a0f8add5732dc8c09e7eab106cce27c724bd24a81239e945b52f0c1b0e	16051	tables/part/pilot-part-members.json
+e1a24fe05d12c26106d7beac29979d60d3dc873c72ed55693982e6ba1652ec51	1033	tables/part/s7-inputs.json
+end=2026-12-11T16:07:56Z rc=0

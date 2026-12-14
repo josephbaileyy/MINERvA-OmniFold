@@ -1,0 +1,17 @@
+EAVAIL139 binding 2, PROD job 62979872 (eav139_b2prd): the products KEPT and WITHHELD (the director, 2026-12-10,
+after the end fetch committed at 3836ac2e; generated from the committed receipts in prod-fetchend-20261210T235317Z/).
+No cleanup of /pscratch/sd/j/josephrb/eav139-b2-prod until the director rules. Nothing here goes to the note yet.
+
+KEPT (driver RESULT ok: verify, consume x2, cnull, bkgrec, patch, C-EXACT EQUAL, check):
+  KEPT     BeamAngleX_0  /pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_v2.npz  sha256 74cb5d57652f09089fc8981d803f00072909315223cdfaaf8321f91279c24571  C-EXACT EQUAL
+  KEPT     BeamAngleY_0  /pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_v2.npz  sha256 ba711b4c0aee915b5d7e5f4cab2a6facca6b03e542d9fe616485dda0910a6f89  C-EXACT EQUAL
+  KEPT     BeamAngleY_1  /pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_v2.npz  sha256 9cb72bf2ea5e88e140d91ee81d2975dd2c45fb4f50a7a868a428288112fe3cdb  C-EXACT EQUAL
+  KEPT     MuonResolution_0  /pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_v2.npz  sha256 ac5c85f3411de19ae130cbbc6bae458f8956d404b5ba1ea38438c79c49cbf79b  C-EXACT EQUAL
+  KEPT     MuonResolution_1  /pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_v2.npz  sha256 7c044444ad58f296171b4b787049365b69e2fa3aea53e64160f787a7e124f4e9  C-EXACT EQUAL
+  KEPT     Muon_Energy_MINERvA_0  /pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_v2.npz  sha256 51cad054e1fd9a512618f27d43df055ba24a19fcf1d6bd3a5f8e3780adf8cb1d  C-EXACT EQUAL
+  KEPT     Muon_Energy_MINERvA_1  /pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_v2.npz  sha256 9748c615f5784845cbe64b06d4fe8b00099e1934cd18677a4df2c06ab6c7611f  C-EXACT EQUAL
+
+WITHHELD (C-EXACT DIFFER: the patch ran, but its premise, an identical 7-tuple multiset, failed; the file stays
+in place as evidence and is NOT a product):
+  WITHHELD Muon_Energy_MINOS_0  /pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz  sha256 5e091b83151f01eb28ad5879b7eb0924a307e0f0f8c196b18517210b9c7b3044  C-EXACT DIFFER (lateral f362f8edb531 vs CV 79c6b75c95a8)
+  WITHHELD Muon_Energy_MINOS_1  /pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_v2.npz  sha256 e4f5269bb283aa0437de2aca4db7f49b37c11b3744a0ffbbe895deb32fa89768  C-EXACT DIFFER (lateral 5ba0824a2fe9 vs CV 79c6b75c95a8)

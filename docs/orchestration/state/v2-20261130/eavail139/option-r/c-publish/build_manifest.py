@@ -39,17 +39,19 @@ AN = REPO / "docs/analysis-note"
 DECL = REPO / "docs/orchestration/state/v2-20261130/eavail139/v1-declaration/EAVAIL139-V1-DECLARATION.md"
 GROUPS = {
     "note": "sec_intro sec2_datasets sec3_strategy sec4_closure sec5_xsec sec6_conclusions "
-            "appD_reproducibility main_note".split(),
+            "appD_reproducibility main_note".split(),  # Q12's appendix app_bkg_closure withdrawn (Q12b, 2026-12-13)
     "primer": ["primer_body"],
     "records": "records_earlier_labels records_r01_intro records_r02_method records_r03_twod sec_tension "
                "records_r04_higherdim sec_fps records_r05_sixteen records_r06_limitations sec_q1_limitations "
                "records_r07_statistics records_r08_negweight records_r09_supplementary records_r10_reproducibility "
                "app_release_records app_codebase_records app_provenance app_history app_verification records_estimators "
                "records_results_index records_noteapp_statmethods records_noteapp_supplementary records_r11_trim "
-               "records_r12_sec4 records_r13_sec5 records_r14_appA records_r16_appA_2801 main_records".split(),  # records_r11_trim: the trim round's earlier wording (2026-12-08);
+               "records_r12_sec4 records_r13_sec5 records_r14_appA records_r15_captions records_r16_appA_2801 records_r17_joseph_sec6_flux main_records".split(),  # records_r11_trim: the trim round's earlier wording (2026-12-08);
     # records_r12_sec4: the Sec. 4 rewrite's earlier wording (2026-12-08)
     # records_r14_appA: App. A round 1's earlier wording (2026-12-10)
+    # records_r15_captions: the caption round's earlier captions (2026-12-10)
     # records_r16_appA_2801: App. A.1's 2,801-row sentence, earlier wording (2026-12-10)
+    # records_r17_joseph_sec6_flux: Joseph's Sec. 6 / shared-flux decisions, earlier wording (2026-12-10)
 }
 DISPOSITIONS = ("REBUILD", "LABEL-135", "WITHHOLD", "UNAFFECTED")
 ITEM_COLS = ["item_id", "kind", "macros", "literal_sites", "files", "s5_ref", "clause", "disposition", "receipt",

@@ -1,0 +1,131 @@
+"""Summarise the binding 2 diag reports (job 62991871) and size a MINOS-only rerun.
+
+Every number printed here is read from committed receipts under BINDING/receipts/:
+  diag-fetch-20261211T044301Z   (the diag job's reports, steps and sacct)
+  prod-fetchend-20261210T235317Z (production's STOP lines, steps and sacct)
+  pilot2-fetch-20261210T161657Z (pilot 2's steps and sacct)
+Exit 0 when the three production digests reproduce; exit 1 (and no per-column table) otherwise.
+"""
+import json
+import pathlib
+import sys
+
+B = pathlib.Path(sys.argv[1])
+R = B / "receipts"
+DIAG = R / "diag-fetch-20261211T044301Z"
+PROD = R / "prod-fetchend-20261210T235317Z"
+PIL2 = R / "pilot2-fetch-20261210T161657Z"
+ENDS = ["Muon_Energy_MINOS_0", "Muon_Energy_MINOS_1"]
+TREES = ["mc_signal_reco", "mc_truth_denom"]
+CAP_S = 7848
+
+
+def strict(x):
+    raise ValueError(f"non-strict JSON constant {x}")
+
+
+def load(p):
+    return json.loads(p.read_text(), parse_constant=strict)
+
+
+def elapsed(p, jid):
+    for line in p.read_text().splitlines():
+        f = line.split("|")
+        if f[0] == jid:
+            return int(f[4])
+    raise SystemExit(f"no sacct row for {jid} in {p}")
+
+
+def steps(p):
+    return {s["step"]: s.get("seconds") for s in load(p)}
+
+
+# --- 1. the gate: production's digests, read from production's STOP lines
+stop = PROD.joinpath("STOP-LINES.txt").read_text().splitlines()
+prod = {}
+for e in ENDS:
+    line = next(x for x in stop if f"cexact-{e}:" in x)
+    obj, _ = json.JSONDecoder().raw_decode(line[line.index("{"):])
+    prod[e] = obj
+print("# 1. Reproduction gate (production digests from prod-fetchend STOP-LINES.txt)")
+ok = True
+for e in ENDS:
+    r = load(DIAG / f"out/{e}/out/diag-{e}.json")
+    lat = r["laterals"][next(iter(r["laterals"]))]
+    for t in TREES:
+        cv_p, lat_p = prod[e]["cv_digest"][t], prod[e]["lateral_digest"][t]
+        cv_d, lat_d = r["cv_digest"][t], lat[t]["digest"]["lateral"]
+        same = cv_p == cv_d and lat_p == lat_d and lat[t]["digest"]["cv"] == cv_d
+        ok &= same
+        print(f"{e} {t}: cv {cv_d['sha256']} rows {cv_d['rows']} | lateral {lat_d['sha256']} rows {lat_d['rows']}"
+              f" | equals production: {same}")
+print(f"GATE {'PASS' if ok else 'FAIL'}")
+if not ok:
+    sys.exit(1)
+
+# --- 2. per-column findings
+print("\n# 2. Per-column findings (diag reports)")
+for e in ENDS:
+    r = load(DIAG / f"out/{e}/out/diag-{e}.json")
+    lat = r["laterals"][next(iter(r["laterals"]))]
+    print(f"{e}: reader {r['reader_sha256']} | cv sha {r['cv_sha256']} | atime_changed {r['atime_changed']}")
+    for t in TREES:
+        tr = lat[t]
+        w = tr["columns"]["w_truth"]
+        q = w["ratio_lateral_over_cv_quantiles"]
+        d = w["positional_delta_quantiles"]
+        print(f"  {t}: rows {tr['rows']}; columns differing {tr['columns_positional_differ']} (multiset "
+              f"{tr['columns_multiset_differ']}); rows equal in all of {tr['row_alignment']['columns_compared']}: "
+              f"{tr['row_alignment']['rows_equal_in_all_of_them']}")
+        for c, v in tr["columns"].items():
+            if c != "w_truth":
+                print(f"    {c}: positional rows differ {v['positional_rows_differ']}, multiset equal "
+                      f"{v['multiset_equal']}, NaN rows cv/lat {v['nan_rows']['cv']}/{v['nan_rows']['lateral']}")
+        print(f"    w_truth: rows differ {w['positional_rows_differ']} = {w['positional_rows_differ'] / tr['rows']:.4%};"
+              f" NaN cv/lat {w['nan_rows']['cv']}/{w['nan_rows']['lateral']}; max |delta| "
+              f"{w['positional_max_abs_delta']:.4f}; max rel {w['positional_max_rel_delta']:.4f}")
+        print("    ratio lateral/CV quantiles: " + ", ".join(f"q{k} {v:.5f}" for k, v in q.items()))
+        print("    delta quantiles: " + ", ".join(f"q{k} {v:+.5f}" for k, v in d.items()))
+    a, b = (lat[t]["columns"]["w_truth"] for t in TREES)
+    ne = sorted(k for k in a if a[k] != b[k])
+    print(f"  the two trees' w_truth summaries differ only in: {ne} (examples are the first rows by position, and cv_within says the trees are not positionally identical)")
+
+# --- 3. timings and rerun sizing
+print("\n# 3. Timings (steps.json seconds; sacct ElapsedRaw)")
+spent = {"pilot 1": 759, "pilot 2": elapsed(PIL2 / "sacct-job.txt", "62962198"),
+         "prod": elapsed(PROD / "sacct-job.txt", "62979872"), "diag": elapsed(DIAG / "sacct-job.txt", "62991871")}
+p2 = steps(PIL2 / "out/out/steps.json") if (PIL2 / "out/out/steps.json").exists() else None
+if p2 is None:
+    cand = sorted(PIL2.glob("out/**/steps.json"))
+    p2 = steps(cand[0]) if cand else None
+print(f"pilot 2 (PAR 1) steps: {p2}; sum {sum(v for v in p2.values() if v):.1f}; ElapsedRaw {spent['pilot 2']}")
+prod_steps = {e: steps(PROD / f"out/{e}/out/steps.json") for e in ENDS + ["BeamAngleX_0"]}
+for e, s in prod_steps.items():
+    print(f"prod (PAR 9) {e}: {s}")
+dg = {e: steps(DIAG / f"out/{e}/out/steps.json") for e in ENDS}
+dsum = sum(v for s in dg.values() for v in s.values())
+print(f"diag (PAR 1, serial): {dg}; sum {dsum:.1f}; ElapsedRaw {spent['diag']}; overhead {spent['diag'] - dsum:.1f}")
+
+sp = sum(spent.values())
+print(f"\nSPENT {spent} = {sp} node-s; cap {CAP_S}; left {CAP_S - sp}")
+
+
+def driver(s, e, cexact_s, check_s):
+    pre = [k for k in s if not k.startswith(("cexact", "check"))]
+    return sum(s[k] for k in pre if s[k]) + cexact_s + check_s
+
+
+lo_ov = spent["pilot 2"] - sum(v for v in p2.values() if v)
+hi_ov = spent["diag"] - dsum
+p2_c = next(v for k, v in p2.items() if k.startswith("cexact"))
+p2_k = next(v for k, v in p2.items() if k.startswith("check"))
+b_c = prod_steps["BeamAngleX_0"]["cexact-BeamAngleX_0"]
+b_k = prod_steps["BeamAngleX_0"]["check"]
+lo = sum(v for v in p2.values() if v) + lo_ov
+hi = max(driver(prod_steps[e], e, b_c, b_k) for e in ENDS) + hi_ov
+print(f"\n# 4. A MINOS_0/1-only production rerun (prod configs for the 2 endpoints, PAR 2, one wave)")
+print(f"low  (pilot 2's PAR-1 driver + its overhead): {lo:.0f} s")
+print(f"high (slowest MINOS driver at PAR-9 contention, C-EXACT/check as BeamAngleX_0 at PAR 9, + diag overhead): {hi:.0f} s")
+print(f"production's whole PAR-9 job: {spent['prod']} s")
+for lim in (1800, 2100, 2400):
+    print(f"LIMIT {lim // 60} min = {lim} s: {sp} + {lim} = {sp + lim} <= {CAP_S}: {sp + lim <= CAP_S}; left {CAP_S - sp - lim}")

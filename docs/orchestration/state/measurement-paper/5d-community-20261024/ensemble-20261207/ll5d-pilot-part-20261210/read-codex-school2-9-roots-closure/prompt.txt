@@ -1,0 +1,45 @@
+You are an independent checker doing the CLOSURE read (read 9) of the fixes for read 8's findings, at commit e34c53b1.
+Read 8's report is x/A_read8_report.md.txt. Read only this directory (x/). Work read-only and create no files. Your
+FINAL MESSAGE is the report.
+
+The scope is the read-8 fixes only. Do not re-review the parts read 8 found sound unless a fix broke them.
+
+The files:
+- B_check_input_roots_p.py.txt: the generated checker (whole), and its diff since read 8.
+- C_make_pilot_part.diff.txt and C_make_pilot_part.py.txt: the generator's diff and its whole text. Look for
+  roots_src, LOCK_LINE/CONNECT_GATE, producer_published, login_gates and main.
+- D_connect_part.sh.txt (whole) and D_connect_part.diff.txt: the laptop launcher's exit-9 gate.
+- E_login_part.sh_without_SUMS_rows.txt: the rendered login that login_gates replays.
+- F_test_pilot_part.diff.txt and F_mutants.diff.txt: the tests and the 16 change-only mutants (plus usedpw and
+  usedpwbypass).
+- G_DESIGN_read8.md.txt: the author's dispositions. One item is KEPT: the preflight's other static predicates.
+
+The setting:
+- The login runs on a NERSC login node (GNU bash 5, coreutils) from a fresh clone at the merge commit M.
+- The connect runs on macOS (bash 3.2, BSD tools) from a checkout. For a smoke the checkout is at M. For a submit it
+  is a later commit holding a committed smoke-pass.txt.
+- `make_pilot_part.py --check` runs on the laptop.
+
+What counts:
+- BLOCKER: a read-8 BLOCKER is not closed, so the connect can run --check on a tree other than M's for what the
+  login binds or the connect sends, or the checker admits a root outside the stage roots and the expanded REF dir. Or
+  a fix makes the next legitimate smoke connect or login refuse. Or --check passes while the rendered login would
+  refuse at a committed-file gate.
+- MAJOR: a replayed gate is not equivalent to the login's lines, or it can fail open: a STOP read as a pass, an empty
+  replay, a regex that matches nothing or several, or a replayed region that can run a command with side effects. Or
+  a test or mutant does not test what it claims.
+- MINOR / NOTE: everything else.
+
+Tasks:
+1. Check that read 8's findings 1-6 are closed as G_ says. Name any that is not, and say whether the KEPT item is
+   reasonable.
+2. The connect gate (CONNECT_GATE, as rendered in D_): consider the order, `GREL` derivation, the dirty check, the
+   three pins at M and here, the bound-row loop, `set -u`/noclobber, bash 3.2 arithmetic in the substring, and the
+   submit case where the checkout is not M.
+3. login_gates: the anchors (exact full lines), the region bounds, the refusal of commands in the stanza, the
+   sha256sum shim, the env, what each replay passes, the TF/PRODUCERS parsing, the L3 ref-root/--refs/--dest
+   identity, L4's remote-tracking test, L5's region and heredoc extraction, L6.
+4. Do the tests and mutants catch what they claim?
+
+Report format: first line `GO | GO WITH NITS | REVISE`. REVISE only for a BLOCKER or MAJOR as defined above. Then
+numbered findings with severity, file:line, scenario and fix. Then what you checked and found sound.

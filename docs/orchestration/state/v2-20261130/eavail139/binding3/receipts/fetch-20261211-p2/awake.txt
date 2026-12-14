@@ -1,0 +1,2 @@
+power: AC
+caffeinate pid 39650: /usr/bin/caffeinate -dims -w 39166

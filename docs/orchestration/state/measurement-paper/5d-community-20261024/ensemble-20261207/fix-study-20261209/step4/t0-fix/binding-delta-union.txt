@@ -1,0 +1,22 @@
+verify_hash_bindings.py receipt-binding inventory after merging main 87277f098637c26f3431ec92467e1909e93faef1 (with
+#2008, which moved it 205 -> 378, 1dc0ad7b): the union, 378 -> 383, digest 1dc0ad7b -> 29965727 (2026-12-10). The
+director's instruction at the #2008 merge: rebuild as the union, re-run the power test; the earlier ruling covers this
+package's five additions, the rest are #2008's.
+
+Measured on the merged working tree (this lane's 55a5c599 plus main 87277f09), by receipt_inventory() over every live
+receipt, with and without t0-fix/ratio-relocation.json (sha256 827679e2..., unchanged): the same five rows ADDED as in
+binding-delta.txt, nothing removed or repointed. Output of binding_delta.py (the helper that made binding-delta.txt):
+  without: 378 rows, sha256 1dc0ad7b75c0e75d31177704f160dd668ff020c98cac086ce3d7a42001c27f00 (constant 378 / 1dc0ad7b75c0e75d31177704f160dd668ff020c98cac086ce3d7a42001c27f00)
+  with:    383 rows, sha256 2996572730d3f5ebba919a1f941beed0936ccfe457e2829d2d83dff2f86a982e
+    ADDED   docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-run/stage-nullsF-20261210/run-20261210T210614Z/s.out 181fbe54
+    ADDED   docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json 8c37f545
+    ADDED   docs/orchestration/state/s5p/ratios/nullsF/null-genie_mec-F.json 9033c952
+    ADDED   docs/orchestration/state/s5p/ratios/nullsF/null-gibuu_cv-F.json 0080495c
+    ADDED   docs/orchestration/state/s5p/ratios/nullsF/null-nuwro_cv-F.json 9297a698
+
+Power test, in memory (no tracked file written): #2008's arrays-a-20261210/binding_power.py, unchanged, run with the
+t0-fix directory as its package. It flips the last hex digit of every 64-hex string in the package's JSON
+(ratio-relocation.json is its only one) through a patched json.load, runs verify_hash_bindings.main(), and counts the
+MISMATCH paths whose `from` is the package against the tracked paths the package pins. ratio-relocation.json's sha256 is
+827679e2... before and after.
+  rc=1 pinned_tracked=5 mismatch_from_package=5 missed=0 extra=0 mismatch_from_elsewhere=0

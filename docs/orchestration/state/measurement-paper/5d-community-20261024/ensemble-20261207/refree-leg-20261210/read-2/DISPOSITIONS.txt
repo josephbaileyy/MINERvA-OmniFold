@@ -1,0 +1,87 @@
+Second read 2 of the reference-free pilot leg: the full packet at f16f6958047d8e058004103506463bcaec45683d
+(fs4-readout, 2026-12-11)
+
+Reader: codex-school2, gpt-6.2-sol, reasoning high, sandbox read-only (report.txt; prompt.txt). It reported
+6 BLOCKING, 6 SHOULD and 1 NIT. ops-director routed it (2026-12-11): codex-school was capped, so critical reads go to
+codex-school2. The reader states its limit: the packet lacked the validation fetch, the U-A receipts, the release
+manifest and the producer blobs. It traced those gates but did not replay them. test_refree_leg.py replays them
+(classes Pins, UA, Validation).
+
+Line numbers are in run_refree.py after the fix (generated: every change is made in make_refree_leg.py).
+
+D1 [BLOCKING] deploy files are opened without a resolved-containment check and are missing from the receipt.
+  ACCEPTED. FIX: check_deploy (run_refree.py:256), run by check_resolved on every attempt and table step. It
+  resolves {W} and {PROD} and prints each. Every cmd token under either must resolve inside it, hold no '..', lie
+  off the fence and name no .tape path, and each is printed. Implicit wrapper reads (its imports, the release roster,
+  the H2 grid) are files of {W}: the login checks them by bound sha256, and their root is now resolved and recorded.
+  Tests: Resolved.test_a_deploy_path_resolves_inside_its_deploy. Mutants SI, SJ.
+
+D2 [BLOCKING] the argv check misses --opt=value and other file options.
+  ACCEPTED. FIX: argv_reads (run_refree.py:244) reads both spellings for every option in the wrapper's own
+  FILE_OPTIONS (a test holds ARGV_FILE_OPTIONS == ensemble_data.FILE_OPTIONS), and refuses an option with no value.
+  Tests: Resolved.test_the_argv_file_options_are_the_wrappers; Runner.test_an_argv_read_that_is_not_declared_is_refused
+  (the --bkg=... form). Mutant SG.
+
+D3 [BLOCKING] the union of roots lets an input resolve into the validation directory; a root link redefines a root.
+  ACCEPTED IN PART. FIX: each read is bound to the roots of its role (run_refree.py:290). A record in a --validation
+  directory must lie in that directory; every other read must lie under an --input-root. Each declared root's
+  resolved target is printed into the receipt. Test Resolved.test_a_read_is_bound_to_the_root_of_its_role. Mutants
+  SH, SL.
+  NOT CHANGED: refusing a root that is itself a link. Whether any of the 3 in-place roots is a link on pscratch is
+  unknown from here. Refusing one would stop the smoke on a layout fact, not a defect. The rule ("inside the declared
+  roots and outside the protected list") is met on resolved paths, the fence applies to every resolved read wherever
+  its root points, and the root's target is now in the receipt for the fetch to check.
+
+D4 [BLOCKING] the hash and the receipt are detached from the file actually opened (a link changed between checks).
+  ACCEPTED IN PART. FIX: each pin is hashed at its RESOLVED target, and the cache is keyed by that target
+  (run_refree.py:316). So the printed target, the hashed file and a reused digest are one file. Test
+  Resolved.test_a_pin_is_hashed_once_at_its_resolved_target.
+  NOT CHANGED: passing open handles to the wrapper. A swap between this check and the member's use is outside what a
+  static check can close. The director ruled a static check, and every input is still bound by sha256 at use: the
+  producer's --expect-npz-sha256 / --expect-bkg-sha256, the wrapper's --expect-reference-sha256 /
+  --expect-validation-sha256, and its table re-derivation. README says so.
+
+D5 [SHOULD] the 135 receipt check compares the link's metadata, not the target's.
+  NOT CHANGED. This is pilot-c's accepted rule (its member loop, unchanged), and it fails closed: a link where a
+  staged regular file was receipted stops the smoke. It never passes a wrong file. check_step_reads keeps the same
+  rule for the table steps.
+
+D6 [BLOCKING] the blinding check omits the reads_hashed paths.
+  ACCEPTED. FIX: check_resolved refuses any read whose written or resolved path names a .tape component
+  (run_refree.py:307), for members and table steps alike. It runs before any read is hashed. Test
+  Resolved.test_a_read_on_a_tape_path_is_refused. Mutant SK.
+
+D7 [SHOULD] the smoke gate drops pilot-c's PACKING PASS requirement.
+  ACCEPTED. README "Gates before each run" item 3 now requires check_packing.py PACKING PASS on the smoke fetch
+  before smoke-pass.txt is written.
+
+D8 [NIT] the README called all four members C_stat set A.
+  ACCEPTED. README: r1 is `central (CV) result` in the anchor roster, r2 `C_stat set A`, and r3/r4 set-A replicas.
+
+D9 [BLOCKING] the repeat hashes the main tables before resolving them and then hands their targets to the members.
+  ACCEPTED. FIX: check_main_table (run_refree.py:322). The repeat resolves each table inside MAIN_ROOT/table and off
+  the fence, prints it, and only then hashes it. Test Runner.test_the_repeat_resolves_a_main_table_inside_main_table.
+  Mutant SM.
+  NOT CHANGED: rechecking the tables at repeat completion. The wrapper re-derives and checks the table it reads. The
+  smoke's 135 table is read by no smoke member.
+
+D10 [SHOULD] the cap gate's parser overwrites duplicate wave rows and accepts partial timings.
+  ACCEPTED. FIX: measured() refuses a repeated (pass, wave) line, a line not entirely `<member> <s>` pairs, a member
+  twice in a pass, more or fewer than one main, repeat and table timing, and waves longer than their pass. Test
+  CapGate.test_a_repeated_or_partial_wave_line_is_refused. Mutant SN.
+
+D11 [SHOULD] the repeat is projected with the main pass's overhead.
+  ACCEPTED. FIX: the repeat's overhead is its own measured pass's (1634 s − 796 s − 799 s = 39 s, C-REPEAT's
+  comparisons included). Projection repeat 1343 s. Test CapGate.test_the_repeat_is_budgeted_from_its_own_pass.
+  Mutant SO. The smoke's sacct then measures preflight and steps, and the submit GO re-checks the projection
+  against it (README).
+
+D12 [SHOULD] the tape-path launcher test passes even if the tape scan is removed.
+  ACCEPTED. The old test is kept, renamed test_a_changed_bound_table_refuses, and asserts the digest refusal's
+  message. test_a_tape_path_in_a_bound_table_refuses now re-pins the changed roster in the login copy and the login
+  in the connect copy, so only the tape scan can refuse, and it asserts that message. Mutant SP removes the scan
+  (from pilot-c's connect_c.sh, in the mirror only, so the generator carries it into connect_refree.sh).
+
+D13 [SHOULD] the mutant runner counts generator refusals as kills.
+  ACCEPTED. A refusal at generation is now reported as "REFUSED AT GENERATION, NOT COUNTED" and is not a kill. No
+  mutant of the f16f6958 run was killed at generation (mutants-refree-leg.txt at 7aa8c42d: 0 such lines).

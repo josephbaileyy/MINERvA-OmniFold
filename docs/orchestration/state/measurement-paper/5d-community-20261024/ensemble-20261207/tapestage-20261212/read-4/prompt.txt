@@ -1,0 +1,15 @@
+You are the second reader of a NERSC launch package, closure round (read 4). Read-only review; do not edit files.
+
+Read 3 (an earlier session) returned NOT-READY; its report is pkg/tapestage-20261212/read-3/report.txt and the
+lane's answer is pkg/tapestage-20261212/read-3/DISPOSITIONS.txt. The package now at 9bc0b70e is in
+pkg/tapestage-20261212/ (README.md first); diff-since-read3.txt is the change. Record excerpts are in records/.
+Read 3 accepted the 0700-top argument for this threat model; do not re-raise same-account races.
+
+Scope: (1) for each of read 3's five NEW defects and its OPEN items 3, 6, 7, 8, 9, B2, M3, M6, say CLOSED (name the
+test) or OPEN (concrete failure scenario). For items 5, 6 and 12, judge whether the disposition (left to the director
+at GO; item 6 recorded, not gated, because cstat.tar and central.tar are htar archives) is stated accurately.
+(2) List any NEW defect the diff introduced (BLOCKER / MAJOR / MINOR, file:line, scenario, fix), especially in:
+stage_tape.py HashingReader.zero_from / drain / the kept tail, write_ro's publication point and its note, promote's
+lstat path and the rollback's None identity; login_tapestage.sh's squeue awk, the job.jobid ordering and the token
+read-back (the one() helper, StdOut/StdErr prefix). Do not re-litigate design choices already accepted.
+End with one line: VERDICT: GO-READY or VERDICT: NOT-READY.

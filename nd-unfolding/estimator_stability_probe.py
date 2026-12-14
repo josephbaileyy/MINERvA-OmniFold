@@ -557,6 +557,24 @@ def project(now: float, t0: float, queue, rec: dict, lanes: int = LANES, unit_s:
             "measured": sorted(f"{c}/{k}" for c, k in per_ck), "b2_over_control": max(ratios) if ratios else None}
 
 
+def write_stop(stop: Path, text: str) -> None:
+    """Write log/STOP once, whole. The gates run concurrently (``xargs -P`` in sbatch_fd_stab.sh), and two can pass
+    ``stop.exists()`` before either writes. A plain write truncates and writes at offset 0, so a shorter reason landing
+    last left the tail of a longer one behind it: two JSON documents in one STOP. Each writer fills its own temporary
+    file and hard-links it to STOP: the link is atomic and refuses an existing STOP, so the first reason stands whole
+    and a later one is dropped."""
+    import os
+    tmp = stop.with_name(f"{stop.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(text)
+        try:
+            os.link(tmp, stop)
+        except FileExistsError:
+            pass
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def gate(task: str, queue_path: Path, log: Path, t0: float, cap: float = CAP_NODE_H, now: float | None = None) -> int:
     """0: start the task (its start is recorded). 4: the task already finished (a dry-run task in the full run): skip
     it, keeping its measured timing. 3: stop; nothing further starts (log/STOP holds why)."""
@@ -569,7 +587,7 @@ def gate(task: str, queue_path: Path, log: Path, t0: float, cap: float = CAP_NOD
         return 4
     queue = read_queue(queue_path)
     if task not in {t for t, _, _ in queue}:
-        stop.write_text(json.dumps({"reason": f"task {task} is not in the queue"}) + "\n")
+        write_stop(stop, json.dumps({"reason": f"task {task} is not in the queue"}) + "\n")
         return 3
     p = project(now, t0, queue, read_log(log))
     why = None
@@ -580,7 +598,7 @@ def gate(task: str, queue_path: Path, log: Path, t0: float, cap: float = CAP_NOD
         why = (f"B2 costs {p['b2_over_control']:.2f}x the control per unfold, like for like (stop above "
                f"{B2_STOP_RATIO}); reprice to the director")
     if why:
-        stop.write_text(json.dumps({"reason": why, "task": task, **p}, indent=1) + "\n")
+        write_stop(stop, json.dumps({"reason": why, "task": task, **p}, indent=1) + "\n")
         return 3
     tmp = log / f"{task}.start.tmp"
     tmp.write_text(f"{now}\n")

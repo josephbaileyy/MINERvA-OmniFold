@@ -1,0 +1,20 @@
+host login02 2026-12-10T15:55:08Z -> 2026-12-10T15:55:50Z wall 42.0 s; non-finite output values written as null: 0
+R0 mc_intType census, all 32849103 rows: {'1': 4597383, '2': 8451649, '3': 18098688, '4': 389130, '6': 1327, '8': 1310926}
+[q3_undefined] n=1327
+  R1 mc_intType {6: 1327}
+  R1 mc_current {1: 1327}; mc_incoming {14: 1327}
+  R4 mc_targetNucleon {0: 1327}; mc_targetZ {6: 1113, 0: 174, 8: 22, 22: 13, 14: 3, 13: 1, 7: 1}
+  R2 final-state PDG sets without |pdg|>=1e9 (top 8): {(12, 13): 1327}
+  R2 rows with any |pdg|>=1e9: 1153
+  R3 mc_incomingE MeV min 11489.373 median 29820.957; share >= E_th - 1.0 MeV (10923.145): 1.0000
+  R5 rows with a null FS energy or E_nu (not counted by the rule): 0
+  R5 |E_nu + m_e - sum E_FS| MeV: max 4.465e+04, median 1.117e+04
+  IMD rule (README 4): 174 of 1327 rows satisfy all four parts (FS {nu_e, mu-} = (12, 13) without nuclear codes; mc_incoming 14; E_nu >= E_th - 1 MeV; |E_nu + m_e - sum E_FS| < 1 MeV)
+[W_undefined] n=1474
+  R1 mc_intType {1: 1092, 2: 190, 3: 133, 8: 59}
+  R1 mc_current {1: 1474}; mc_incoming {14: 1474}
+  R4 mc_targetNucleon {2112: 1284, 2212: 131, 2000000201: 35, 2000000200: 24}; mc_targetZ {6: 1403, 8: 37, 22: 23, 14: 6, 13: 3, 17: 1, 7: 1}
+  R2 final-state PDG sets without |pdg|>=1e9 (top 8): {(13, 2212): 566, (13, 2112, 2212): 136, (13, 211, 2112, 2212): 92, (13, 2212, 2212): 80, (13, 211, 2112): 58, (13, 211, 2212): 40, (13, 111, 2112, 2212): 26, (13, 211, 2112, 2112): 25}
+  R2 rows with any |pdg|>=1e9: 928
+  R3 mc_incomingE MeV min 3489.909 median 8032.297; share >= E_th - 1.0 MeV (10923.145): 0.2456
+VERIFY OK q3=1327 W=1474

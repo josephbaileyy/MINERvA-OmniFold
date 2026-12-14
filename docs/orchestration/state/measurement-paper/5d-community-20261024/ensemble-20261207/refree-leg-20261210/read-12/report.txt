@@ -1,0 +1,39 @@
+# codex-school2 (CODEX_HOME ~/.codex-school2), packet from git archive at ee325c6255a0407fe08fa33ad1dfec10b421fb46; effort HIGH (read 11 found a new defect).
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-13
+# model: gpt-6.2-sol
+# provider: openai
+# approval: never
+# sandbox: read-only
+# reasoning effort: high
+# reasoning summaries: none
+# session id: 01a263b5-6dcd-7b72-9ae8-6ec495edbd75
+# --------
+# tokens used: 133,381
+
+Reviewed `ee325c62` read-only. The exact `~/.gitconfig` include reported in read 11 is closed. Three other startup paths can read a stable, undeclared file before the runner checks the fence.
+
+### Read-11 dispositions
+
+| Item | Status | Evidence |
+|---|---|---|
+| **BLOCKING · Startup Git and account configuration** | **PARTLY CLOSED** | `bgit` clears inherited `GIT_*` variables, disables system and global Git config, and wraps all four batch Git calls. That closes the exact home-config include case. The clone’s local config can still direct `git status` to an external file, as described below. `sbatch_refree.sh:31–42,58` |
+| **SHOULD · Static startup test** | **CLOSED** | The test now pins the full `for` line. I ran the assertion in memory and confirmed it rejects read 11’s added `$(cat …)` word. `test_refree_leg.py:1614–1636`, `sbatch_refree.sh:24` |
+
+The earlier `$PW/bound.sha256` fence gap, wrapper `config.worktree` guard, and UM anchor remain closed. The D1 rationale also holds for the implicit H2 grid and 135 roster: the resolved wrapper target and link inventory identify their paths, and the wrapper pins their bytes when it reads them. `run_refree.py:300–313,350–362`, `sbatch_refree.sh:39`, `mutants_refree_leg.py:282–285`, `ensemble_data.py:672,967`, `README.md:136–145`
+
+### Additional findings
+
+- **BLOCKING · Local Git config can point outside the checked tree.** A Git template selected at clone time can supply a regular `.git/config` with `core.excludesFile` naming an ignore file under a protected directory. The fresh clone retains that setting, the login preflight’s link walk sees no escaping link, and the shell config scan allows the key. The bounded `git status --porcelain` still reads the ignore file during untracked-file discovery. Its resolved path is absent from the receipt. `login_refree.sh:77`, `sbatch_refree.sh:38–42,58`, `run_refree.py:272–284,350–362`
+- **BLOCKING · Bash can read an inherited startup file before the first guard.** Both submissions inherit the submit environment under Slurm’s default export policy. If `BASH_ENV` names an existing shell fragment under a protected root, `/bin/bash` reads it before line 14. I confirmed the ordering with an inert file already in the extract. The static test checks the script body, and the runtime fixture supplies an environment without `BASH_ENV`. `login_refree.sh:140–146`, `sbatch_refree.sh:1,14–25`, `test_refree_leg.py:1617–1625,1643–1645`
+- **BLOCKING · Python startup can read outside the checked tree.** Both real rosters run the bare `python3 -c 'import ROOT'` probe before the runner. If the activated environment’s `PYTHONPATH` includes a protected directory containing `ROOT.py`, the probe can open it. The runner’s `-I` ignores `PYTHONPATH`, but still processes the environment’s site-packages startup files. A site-packages `.pth` that adds a protected directory containing `sitecustomize.py` can cause an open before `authorize_launch`. Neither read is fenced or receipted. `sbatch_refree.sh:72–82`, `run_refree.py:710–716`
+- **SHOULD · US can be killed by the UT witness alone.** US replaces the entire bounded helper with plain Git. The combined fixture also points `GIT_DIR` at an unborn repository, so US can fail at `rev-parse HEAD` before the fsmonitor assertion establishes anything about config isolation. Both mutants change the intended generated helper and the test has no skip path. Separate config-only and environment-only cases would make each kill attributable. `mutants_refree_leg.py:296–299`, `test_refree_leg.py:1688–1690,1730–1747`
+
+### Launch and cap checks
+
+Both table digests match the login pins, and the static checker passed all 10 entries and 35 named paths. All six smoke and submit mode/pass combinations passed with modeled scratch metadata and step results. The default fresh-clone and linked-worktree layout satisfies the shell checks on inspection. `RESOLVED` and `_HASHED` clear at invocation entry, and the digest cache keys on the resolved path and the opened file’s identity and timestamps. All 107 mutant anchors matched once. I did not run on Perlmutter or rerun the write-producing suite and mutation campaign. `login_refree.sh:34–36,77,125,130–131`, `sbatch_refree.sh:36–60`, `run_refree.py:316–345`
+
+`capgate.py --check` passed. The code, JSON, and README agree to the displayed precision. `TABLE_HASH_S` is **182.31 s** for three extra repeat hashes, and `MAIN_TABLE_HASH_S` is **121.54 s** for two extra main hashes. Bounded main/repeat projections are **1499.5 / 1525.3 s**, central projections are **1101.5 / 1127.3 s**, and bounded margins are **1.77 submit** and **1.18 smoke**. `capgate.py:44–47,117–135`, `capgate.json:2–10,46–72`, `README.md:184–199`
+
+**NOT READY** — BLOCKING items are Git’s external excludes file, Bash’s inherited startup file, and Python’s unfenced startup reads.

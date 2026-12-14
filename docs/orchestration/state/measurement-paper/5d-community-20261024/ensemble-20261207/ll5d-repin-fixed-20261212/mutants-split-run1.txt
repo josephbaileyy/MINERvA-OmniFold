@@ -1,0 +1,13 @@
+module sha256 c8d6e1c8063a8009a94479e801ab8ef97791cb6aaffa1e471146648472c86f5a
+test sha256 a87b2e3a073d2e32e3978fa7ba3633fbeb3533ea1ce442c7b1627b2f71cee9d5
+run 2026-12-12T06:17:17Z, python3 -B mutants_split_sets.py (run 1 had S7 and S9 survive: their test edits were caught by the length check; the tests now keep the length)
+BASELINE PASS []
+killed S1 setA_b1 not affected ['test_the_committed_file_is_the_build_at_head_below_its_header']
+killed S2 every control affected ['test_the_committed_file_is_the_build_at_head_below_its_header']
+killed S3 toy unaffected ['test_the_committed_file_is_the_build_at_head_below_its_header']
+killed S4 unknown role defaults to unaffected ['test_an_unclassified_role_refuses']
+killed S5 new non-stat accepted ['test_a_new_task_that_is_not_stat_refuses']
+killed S6 validation role not checked ['test_a_validation_product_under_another_role_refuses']
+killed S7 repeats accepted ['test_a_repeated_product_refuses']
+killed S8 validation counted as refree ['test_the_committed_file_is_the_build_at_head_below_its_header']
+killed S9 count check dropped ['test_a_count_off_by_one_refuses']

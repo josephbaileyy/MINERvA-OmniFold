@@ -1,0 +1,32 @@
+at 7d99ca39ff4b53241d0e76619cb0d304a633be3a (tree clean apart from tests-at-head.txt: 0 other changes)
+refree leg measurement readout (ENSEMBLE-DECLARATION.md §6, "What it measures")
+refree submit s.out docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out sha256=04c918f96048f4eb2aa00206db295c96618ac0aa95a0eae01f5a79bd233dd5b8 (32 FILE sections, each matching its header)
+pilot-c submit s.out docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/submit-fetch-20261210T093229Z/s.out sha256=fdfef4ea4f4ae74ea75781213b1335b0853817a31d68221abafd1d997f7546f1 (44 FILE sections, each matching its header)
+RUN records: 8 (main and repeat x r1, r2, r3, r4), every one verdict PASS
+
+pass|attempt|writer|definition|mode|class|stem|dtype|seconds_unfold|seconds_producer|seconds_write_column|seconds_write_side|peak_rss_kib|step_elapsed_s|step_maxrss_kib
+main|r1|s5p_numerics|139|reproduction|central (CV) result|data_b-_j-|float32|684.078|702.029|0.2984|0.0046|17327628|755|17255564
+main|r2|s5p_numerics|139|reproduction|C_stat set A|data_b1_j101|float32|690.162|708.186|0.3038|0.0047|24232024|767|24081308
+main|r3|s5p_numerics|139|reference-free|C_stat set A|data_b51_j151|float32|685.004|702.952|0.3179|0.0049|24203480|762|24049200
+main|r4|s5p_numerics|135|reference-free|C_stat set A|data_b51_j151|float32|706.984|725.034|0.2983|0.0051|24199808|783|24070024
+repeat|r1|s5p_numerics|139|reproduction|central (CV) result|data_b-_j-|float32|720.823|738.846|0.2982|0.0059|17448396|792|17386040
+repeat|r2|s5p_numerics|139|reproduction|C_stat set A|data_b1_j101|float32|694.484|712.494|0.3029|0.0056|24074904|774|23933788
+repeat|r3|s5p_numerics|139|reference-free|C_stat set A|data_b51_j151|float32|710.327|728.264|0.2954|0.0046|24262328|788|24117852
+repeat|r4|s5p_numerics|135|reference-free|C_stat set A|data_b51_j151|float32|699.131|717.125|0.3023|0.0048|24083784|778|24733404
+
+writer s5p_numerics (n=8):
+  seconds_unfold: min 684.078 mean 698.874 max 720.823
+  seconds_producer: min 702.029 mean 716.866 max 738.846
+  seconds_write_column: min 0.295 mean 0.302 max 0.318
+  seconds_write_side: min 0.005 mean 0.005 max 0.006
+  step_elapsed_s: min 755.000 mean 774.875 max 792.000
+  peak_rss_kib: max 24262328; step_maxrss_kib: max 24733404
+  mode reference-free (main/r3, main/r4, repeat/r3, repeat/r4): seconds_unfold min 685.004 mean 700.361 max 710.327
+  mode reproduction (main/r1, main/r2, repeat/r1, repeat/r2): seconds_unfold min 684.078 mean 697.387 max 720.823
+
+pilot-c m1-float32 (the comparison, from its submit):
+  main: writer s5p_numerics definition 135 mode reproduction dtype float32 seconds_unfold 693.575 seconds_write_column 0.3005 seconds_write_side 0.0051 peak_rss_kib 24244620 step_elapsed_s 770
+  repeat: writer s5p_numerics definition 135 mode reproduction dtype float32 seconds_unfold 715.065 seconds_write_column 0.3010 seconds_write_side 0.0052 peak_rss_kib 24286668 step_elapsed_s 796
+  refree s5p_numerics float32 mean seconds_unfold / pilot-c's: 0.9923 (n=8 vs n=2)
+READOUT COMPLETE
+rc=0

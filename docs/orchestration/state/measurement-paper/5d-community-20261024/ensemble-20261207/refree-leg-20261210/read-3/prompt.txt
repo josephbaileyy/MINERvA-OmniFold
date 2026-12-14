@@ -1,0 +1,35 @@
+You are a second reader (read-only) doing a CLOSURE read of a small HPC launch package: "the reference-free pilot
+leg" of a physics ensemble campaign. Nothing in it has run. Do NOT edit any file. Read only inside this directory.
+
+An earlier full read of this package (at commit f16f6958) reported 6 BLOCKING, 6 SHOULD and 1 NIT findings. The
+author answered them in commit cf3c0c75. Your job: for each finding, decide whether the fix at the current head
+closes it, and find any NEW defect the fixes introduced.
+
+Layout (all extracted from commit 885ef2d6, see HEAD.txt; since cf3c0c75 only receipts and one README line changed):
+- src/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/
+    the package. Start with read-2/report.txt (the earlier read's findings, verbatim) and read-2/DISPOSITIONS.txt
+    (the author's answer to each, D1-D13). Then make_refree_leg.py (it GENERATES run_refree.py, sbatch_refree.sh,
+    check_roots_refree.py, login_refree.sh, fetch_refree.sh, connect_refree.sh and tables/ by asserted substitutions
+    on pilot-c's files; the generated files are committed beside it), capgate.py / capgate.json, test_refree_leg.py,
+    mutants_refree_leg.py, tests-at-head.txt and mutants-refree-leg.txt (the receipts: 69 tests OK, 45/45 mutants
+    killed at cf3c0c75), README.md.
+- src/.../ensemble-20261207/pilot-c-20261209/   the accepted, already-run launcher the package is derived from.
+- src/.../pilot-c-run-20261209/submit-verdict-20261210.txt   pilot-c's measured submit (the cap gate's basis).
+- src/nd-unfolding/ensemble/ensemble_data.py, ensemble_common.py   the real wrapper the members run.
+- src/.../ENSEMBLE-DECLARATION.md   the design declaration (§6 names the members; §7.5 this leg).
+- diffs/   each generated file against its pilot-c source, at the current head.
+- delta/f16f6958-to-cf3c0c75.diff   exactly what the fixes changed in the package.
+
+The rule the fixes must meet (from the director): "every input path, with symlinks RESOLVED (realpath), must lie inside
+the declared roots and outside the protected list. Refuse on any escape, and record the resolved paths in the
+receipt. Put a test and a mutant on it."
+
+Please report:
+1. For EACH of D1-D13: CLOSED, PARTLY CLOSED or OPEN, with the file:line that shows it, and for a part-accepted
+   disposition whether the stated reason for not changing the rest holds.
+2. Any NEW defect introduced by the delta (a guard weakened, a test that cannot fail, a mutant that no longer tests
+   what it names, a substitution that now matches the wrong text, a generated file that drifted from its generator).
+3. Whether each fix has a test that fails without it (say which test, or that none does).
+
+End with one line: READY (no BLOCKING finding open or new) or NOT READY, and list the BLOCKING items.
+Label each finding BLOCKING, SHOULD or NIT. Be concrete: file:line and the input or state that triggers it.

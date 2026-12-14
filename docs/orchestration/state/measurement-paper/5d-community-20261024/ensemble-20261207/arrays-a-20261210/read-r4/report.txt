@@ -1,0 +1,35 @@
+VERDICT: BLOCK
+
+status
+
+#1 OPEN. A plain deploy file selected by `--argv-json /deploy/wrapper/argv.data` can contain `--npz /pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape/input.npz` and pass `check_reads`. The new scan checks the decoded strings against the cov2d fence, and the frozen `.tape` check skips extensionless files. Apply both checks to the decoded strings. Also validate `inputs_sha256` paths before hashing them. `check_inputs` currently opens a linked attempt JSON before `json_named` can refuse it.
+
+#2 OPEN. With `tee_rc=1` and successful writes to the connection, the login prints `SUBMITTED`, sets `DONE=1`, and exits 4 with the jobs still queued. I reproduced that branch with a Bash stub. A connection drop after the remote write succeeds can also leave the laptop without its receipt. Keep cleanup armed through checked publication and require a laptop acknowledgement if its OUT is the authoritative receipt.
+
+#3 CLOSED. The member gate refused an empty SUMS at its own digest and a marker with a duplicate verdict key. A linked `run.json` is refused before the frozen reader opens it. The four-file evidence layout in the wrapper excerpt passed.
+
+#4 RECORDED-NOT-OK. The pilot timings and 4,500-second job limit support the allocation margin. The separate confirmation still requires each member step to finish under 999 seconds, and an actual 999.2-second step can be recorded below 999. Preflight already queries `sacct` after the smoke. Bind the receipt rows to their Slurm step IDs and apply the confirmation there.
+
+#5 OPEN. With wave 1 showing `End=Unknown`, wave 2 can contain one started lane and one pending lane with `Start=Unknown` and `ElapsedRaw=0`. The parse error discards the known start, and the young-wave allowance returns PACKING PASS. I reproduced this with the real roster names. Check every parseable start against the previous wave before allowing a partial wave.
+
+#6 CLOSED. A modeled PW using the real roster emitted 175 rows and 11 witnesses. The hook refused both a substituted preflight job ID and a moved roster slice.
+
+#7 CLOSED. The resolved wrapper and producer must be in this PW’s deploy, and the producer name must match the table’s pinned commit.
+
+#8 OPEN. A user-site `.pth` containing only an external directory passes the new probe and can put an unbound dependency on the member interpreter’s import path. The Python version and ROOT probes also run before the hook inspection. Control the import environment before the first Python invocation and carry the same reviewed paths into the steps.
+
+#9 CLOSED. The validator rejects a null note, a numeric run tag, and the negated pilot verdict. The pinned pilot verdict matches.
+
+#10 CLOSED. The iris gate rejected the long decimal just below 39 and accepted 39. The nonaligned `00:15:01` plan failed, and the committed plan holds exactly 19.5 node-h.
+
+#11 CLOSED. The dependency check accepted one exact field and refused the response with a second conflicting field.
+
+eav139 F4 CLOSED. The reported malformed-field `AttributeError` now produces STOP with exit 2.
+
+New findings
+
+1. MAJOR (a) — pkg/run_arrays_a.py:297–310. `named.append(val if eq else cmd[i + 1])` is followed by unconditional `taken.add(i + 1)`. With `--argv-json={W}/…/argv.json --roster=/tmp/roster.json --expect-roster-sha256=<sha>`, the inline argv option suppresses inspection of the next token. The external roster passed `check_reads` in memory. The same command with a separate `--argv-json` value refused it. Mark the next index as consumed only when the option takes its value from that index.
+
+2. MAJOR (a) — pkg/check_packing_arrays_a.py:118–121, 170–171, 247. `names = bound_names()[1][k * n:(k + 1) * n]` returns an empty slice for task 11, and `return want, len(want), None` turns that into a zero-member task. Adding `100_11 RUNNING` with no steps to an otherwise valid live fetch for the real 0–10 array still returned PACKING PASS. The replaced `plan_count` call rejected this index. Validate every concrete array index against the plan before branching on job state, and keep the bounds check in the roster lookup.
+
+I did not connect to NERSC, submit or run jobs, execute Bash 5, inspect the deployed setup or staged filesystem, or run the full wrapper and verifier. The Bash checks used local Bash 3.2 and stubs. I reconstructed the 450 attempt JSON digests from the table and used the supplied pilot verdict because the raw pilot fetch and deployed attempt files were absent.

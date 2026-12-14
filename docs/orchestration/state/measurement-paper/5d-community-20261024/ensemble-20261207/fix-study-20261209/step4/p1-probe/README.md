@@ -7,9 +7,14 @@ cell's reused products must still be on pscratch at their pinned sha256:
 
 This package is that probe: `nd-unfolding/fs4_p1_probe.py`, run from the laptop by `nd-unfolding/fs4_p1_launch.sh`.
 
-**Status:** ready for review, built on the compute-director's pull-forward ruling of 2026-12-10. The spec, #1962,
-is merged. The probe connects only after cov2d fences the committed package, and only under its own GO and cov2d
-window. Nothing here authorizes compute or a connect.
+**Status: RAN, REUSE for every family.** Merged as #1966 (M_P1 `7a08b965`). cov2d fenced it at M_P1 (FENCE_OUT
+`505e7e4f`, CLEAR), and it ran under GO DIR-GO-FS4P1-20261210 on 2026-12-10, 16:12:31–16:12:40Z, on login24, with
+O_NOATIME. ssh rc, verify rc and launcher rc were all 0, and no job was created. S REUSE (52 EQUAL), B REUSE
+(18 EQUAL), C3 REUSE (40 EQUAL): 110/110 EQUAL, no stop.
+- The receipt, which cov2d committed unread, is in `run-20261210T161216Z/`. `p1-probe.json` has sha256 `108920c3…`
+  (its SHA256SUMS.txt).
+- tier3-design re-ran `fs4_p1_probe.py verify` from M_P1 on that json: rc 0, the same three verdicts.
+- This unlocks step (iv)'s T0 full request (`../t0-run/CHAIN-PLAN-full.txt`, precondition (b)).
 
 **By:** the tier3-design lane, 2026-12-10.
 

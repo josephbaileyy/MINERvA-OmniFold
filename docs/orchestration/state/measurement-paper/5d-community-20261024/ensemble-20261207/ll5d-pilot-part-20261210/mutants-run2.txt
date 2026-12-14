@@ -1,0 +1,21 @@
+baseline head=81ce9a6c1dad13a6fd51293459dcb071038e01f2 rc=0 failed=[] seconds=57.5
+which	KILLED	rc=1 by=test_passes_and_calls_gates_with_debug_and_rerun seconds=55.7	S4: gates() called with which=main
+set	KILLED	rc=1 by=test_passes_and_calls_gates_with_debug_and_rerun seconds=56.4	S4: gates() on set new
+cmd	KILLED	rc=1 by=test_a_changed_cmd_is_refused seconds=49.7	S4: the cmd check skipped
+rehash	KILLED	rc=1 by=test_an_endpoint_that_changed_is_refused seconds=48.3	S4: an endpoint's re-hash ignored
+link	KILLED	rc=1 by=test_a_symlinked_or_fenced_or_short_endpoint_list_is_refused seconds=52.2	S4: a linked endpoint accepted
+fence	KILLED	rc=1 by=test_a_real_endpoint_under_a_protected_path_is_refused_by_the_fence seconds=50.8	S4: the endpoint fence check skipped
+count	KILLED	rc=1 by=test_a_symlinked_or_fenced_or_short_endpoint_list_is_refused seconds=54.2	S4: a short endpoint list accepted
+checks	KILLED	rc=1 by=test_a_failed_member_check_is_a_stop_and_fails_the_gate,test_the_real_gate_passes_the_driver_record_on_members_8_and_9 seconds=50.5	S5: member checks never run
+stop	KILLED	rc=1 by=test_a_failed_member_check_is_a_stop_and_fails_the_gate seconds=52.8	S5: a failed member check left PASS
+raise	KILLED	rc=1 by=test_a_member_check_that_raises_is_a_failed_check seconds=48.6	S5: a member check that raises counts as a pass
+sealed	KILLED	rc=1 by=test_sealed_is_absolute_and_outside_the_fetched_roots seconds=47.8	S3: --sealed under --root accepted
+member	KILLED	rc=1 by=test_the_real_gate_passes_the_driver_record_on_members_8_and_9 seconds=49.0	tables: member 8 written as a string
+pairs	KILLED	rc=1 by=test_both_lines seconds=48.6	tables: the central's pair moved
+mkseal	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=47.1	login: the sealed directory not reserved
+sumsck	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=46.8	login: the pilot part's tables not checked
+specck	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=46.5	sbatch: the table specs not checked
+xargs	KILLED	rc=1 by=test_the_login_and_job_script_guards_are_present seconds=49.3	sbatch: the driver's options dropped
+mutants: 17 killed, 0 survived, 0 invalid, of 17
+rc=0
+# Run at 81ce9a6c (the fence test added), 22:57-23:13Z 2026-12-10, nice 19, one shared clone outside the live tree.

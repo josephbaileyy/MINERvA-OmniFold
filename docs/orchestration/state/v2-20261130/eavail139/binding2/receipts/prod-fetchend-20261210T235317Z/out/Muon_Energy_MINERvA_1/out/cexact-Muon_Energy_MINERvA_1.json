@@ -1,0 +1,87 @@
+{
+ "atime_changed": [],
+ "code_sha256": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+ "cv": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+ "cv_digest": {
+  "mc_signal_reco": {
+   "rows": 32849103,
+   "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+  },
+  "mc_truth_denom": {
+   "rows": 32849103,
+   "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+  }
+ },
+ "cv_sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a",
+ "identity": "tuple identity",
+ "lateral": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+ "lateral_digest": {
+  "mc_signal_reco": {
+   "rows": 32849103,
+   "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+  },
+  "mc_truth_denom": {
+   "rows": 32849103,
+   "sha256": "79c6b75c95a8d3ae28a9c75b6333658ac6b236a318dd727e504a483718664b21"
+  }
+ },
+ "mode": "cexact",
+ "reads": [
+  {
+   "after": {
+    "atime_ns": 1796763236000000000,
+    "ctime_ns": 1780810390000000000,
+    "dev": 3592384858,
+    "ino": 882725212074833886,
+    "mtime_ns": 1780810390000000000,
+    "size": 4825716683
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796763236000000000,
+    "ctime_ns": 1780810390000000000,
+    "dev": 3592384858,
+    "ino": 882725212074833886,
+    "mtime_ns": 1780810390000000000,
+    "size": 4825716683
+   },
+   "opener": "O_NOATIME fileobj + uproot",
+   "path": "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/runEventLoopOmniFold_5D_MEFHC.root",
+   "sha256": "b6d2651cfdbc52790cc7ed6032f2062a3e0ea50c12d63725beba29098dd5175a"
+  },
+  {
+   "after": {
+    "atime_ns": 1796876938237140055,
+    "ctime_ns": 1791821803719177346,
+    "dev": 105,
+    "ino": 762005127,
+    "mtime_ns": 1784361987000000000,
+    "size": 53845155381
+   },
+   "atime_changed": false,
+   "before": {
+    "atime_ns": 1796876938237140055,
+    "ctime_ns": 1791821803719177346,
+    "dev": 105,
+    "ino": 762005127,
+    "mtime_ns": 1784361987000000000,
+    "size": 53845155381
+   },
+   "opener": "O_NOATIME fileobj + uproot",
+   "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINERvA_1.root",
+   "sha256": null
+  }
+ ],
+ "schema": "eavail139-cexact/1",
+ "seconds": 731.1,
+ "tuple": [
+  "MC",
+  "MC_pz",
+  "MC_eavail",
+  "MC_q3",
+  "MC_W",
+  "MC_npip",
+  "w_truth"
+ ],
+ "verdict": "EQUAL"
+}

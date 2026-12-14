@@ -1,0 +1,92 @@
+Closure read 3 of the reference-free pilot leg (read 2's fixes), at 885ef2d6 (fs4-readout, 2026-12-11)
+
+Reader: codex-school, gpt-6.2-sol, reasoning medium (a closure read of named-finding fixes, per ops-director's effort
+rule of 2026-12-11), sandbox read-only, packet from git archive (report.txt; prompt.txt). Verdict: NOT READY. It found
+D1-D4 and D9 PARTLY CLOSED, D5 OPEN, D6-D8 and D12-D13 CLOSED, D10-D11 PARTLY CLOSED, and three NEW defects (N1, N2
+BLOCKING; N3 SHOULD). Because this medium read found new defects, the next read is HIGH effort (the same rule).
+
+Each line: finding, disposition, and what in this commit answers it. Tests named are in test_refree_leg.py; mutants in
+mutants_refree_leg.py.
+
+D1 [BLOCKING, PARTLY CLOSED] the runner read files before the deploy guard; an external producer checkout or wrapper
+   could approve itself.
+   ACCEPTED. New authorize_launch, called first in main() before any file is read: --wrapper, --producers, --refs,
+   --root and --main-root lie inside the scratch tree /pscratch/sd/j/josephrb as written (absolute, no '..') and
+   resolved; each producer-<commit> is a directory, not a link, directly in the producers directory; every --tables
+   file resolves inside the wrapper. Test Runner.test_the_launch_directories_are_checked_before_any_read; mutants SU,
+   SV, SW.
+   NOT CHANGED, with reason: the wrapper's own implicit reads (the release roster, the H2 grid) are not listed one by
+   one. The wrapper is the clean checkout at M: sbatch_refree.sh refuses it unless `git status --porcelain` is empty
+   at M and bound.sha256 matches, so every tracked file is the commit's bytes. None of the commit's 244 tracked
+   symlinks resolves outside the tree (counted at 885ef2d6). Its location is now authorized by authorize_launch.
+
+D2 [BLOCKING, PARTLY CLOSED] a definition-139 argv read could be declared without a sha256 pin.
+   ACCEPTED. check_resolved requires an attempt with an --argv-json to name definition 135 or 139, and on 139 every
+   argv file option must be a reads_hashed entry. Table steps pass their definition. Test
+   Runner.test_an_argv_read_that_is_not_declared_is_refused (an unpinned 139 --bkg, no definition, and the pinned
+   case); mutant SS. The committed 139 rows already pin every argv read
+   (test_the_committed_rows_declare_their_roots_and_pin_every_139_read).
+
+D3 [BLOCKING, PARTLY CLOSED] a declared root redirected wholesale to an unrelated tree was accepted.
+   ACCEPTED. Every declared root (--input-root, the --validation directory) must lie inside the scratch tree as
+   written and resolved (inside_scratch). A root may still be a link, but only to a target inside that tree. That
+   keeps the reason for allowing root aliases (pscratch's layout is unknown) and adds the approval it lacked. Test
+   Resolved.test_a_root_must_lie_in_the_scratch_tree_as_written_and_resolved; mutant ST.
+
+D4 [BLOCKING, PARTLY CLOSED] the hash and receipt were detached from the path the wrapper later opened.
+   ACCEPTED IN PART. recheck_resolved runs at each pass's end: every path check_resolved or check_main_table resolved
+   must still resolve to the same target, or the pass FAILS. pilot-run.json records resolved_after (pass, paths,
+   changed). Test Runner.test_a_link_retargeted_during_a_pass_fails_it (the writer retargets an in-root link to a
+   same-byte copy mid-pass); mutant SX.
+   NOT CHANGED, with reason: the members are still launched with the declared spellings, not the resolved ones. The
+   wrapper's C-INPUT and its manifests match declared paths, and changing the argv would change what the reproduction
+   checks compare. A link retargeted and then restored within one pass is not seen. The bytes the wrapper reads are
+   still bound by its own digest checks.
+
+D5 [SHOULD, OPEN] a receipted read compared by lstat had no regular-file rule.
+   ACCEPTED. pilot-c's lstat compare stays, and a receipted read must now be a regular file, not a link. Test
+   Resolved.test_a_receipted_read_must_be_a_regular_file; mutant TA.
+
+D6 [BLOCKING, CLOSED] (a .tape read). Test extended: a link onto a .tape file is refused
+   (Resolved.test_a_read_on_a_tape_path_is_refused).
+
+D7, D8, D12 [CLOSED]. No change.
+
+D9 [BLOCKING, PARTLY CLOSED] MAIN_ROOT/table itself could be a link, and the repeat re-resolved the original name for
+   launch.
+   ACCEPTED. check_main_table refuses a MAIN_ROOT/table that does not resolve to realpath(MAIN_ROOT)/table. The
+   repeat's members read the path check_main_table resolved and hashed (checked_tables), and the record gives both
+   path and target. The end-of-pass recheck covers the tables too. Tests
+   Runner.test_the_repeat_refuses_a_main_table_directory_that_is_a_link and
+   Runner.test_the_repeat_launches_the_table_it_checked (--main-root through a link; the members' --table is the
+   resolved path); mutants SY, SZ.
+   NOT CHANGED, with reason: no completion re-derivation of the unused 135 smoke table. The 135 table step's reads are
+   checked on every pass, and the repeat re-hashes both tables against the main record.
+
+D10 [SHOULD, PARTLY CLOSED] the cap gate accepted a wave missing a member, a wave 3, and inconsistent clock times.
+   ACCEPTED. measured() reads any wave number, so a wave 3 fails the exact (pass, wave) set. Each pass's waves must
+   time as many members as the verdict's "preflight: N attempts", and wave 1 and wave 2 must time the same members in
+   both passes. Each pass's start-end clock times must equal its elapsed seconds (modulo a day). capgate.json is
+   unchanged. Test CapGate.test_a_repeated_or_partial_wave_line_is_refused (four new cases); mutants CD, CE, CF.
+
+D11 [SHOULD, PARTLY CLOSED] the new checks' cost is not separately timed.
+   NOT CHANGED, with reason: the smoke's sacct (fetch_refree.sh) gives the job's ElapsedRaw and each step's. The job
+   minus its steps is the overhead, the new checks included. The submit GO re-checks the projection against those
+   numbers (README, cap gate).
+
+D13 [SHOULD, CLOSED] (the generation-refusal branch). No change. The reader's note is true: a kill by a structural
+   test counts. Each new mutant above has a behavioural test named for it.
+
+N1 [BLOCKING] a literal '=' in a deploy file name bypassed check_deploy.
+   ACCEPTED. Only an --option=VALUE token is split at its first '='. Test
+   Resolved.test_a_deploy_path_resolves_inside_its_deploy ({W}/../outside/x=y.json refused); mutant SQ.
+
+N2 [BLOCKING] the hash cache shared a stale digest across aliases.
+   ACCEPTED. The cache key is (resolved path, st_dev, st_ino, st_size, st_mtime_ns), so a file replaced after its hash
+   is hashed again. Tests Resolved.test_a_file_replaced_after_its_hash_is_hashed_again and
+   Resolved.test_a_pin_is_hashed_once_at_its_resolved_target; mutant SR.
+
+N3 [SHOULD] RG no longer tested a runtime guard.
+   ACCEPTED. check_resolved takes a record's role roots from attempt_roots' return value. So RG (dropping the
+   validation directory from attempt_roots) now refuses the validation records at runtime, and
+   Resolved.test_a_read_is_bound_to_the_root_of_its_role kills it.

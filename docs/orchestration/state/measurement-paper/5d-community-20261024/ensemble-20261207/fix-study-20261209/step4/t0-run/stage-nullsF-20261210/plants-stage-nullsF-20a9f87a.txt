@@ -1,0 +1,12 @@
+CAUGHT table sha changed (pin follows)          RESULT: NOT CLEAR (1) | ['FAIL 2. rho-gibuu_cv-F.npz size 39772 sha256 d8f52112b010e5ad == JSON d8f52112b010e5ad + READOUT']
+CAUGHT table size changed (pin follows)         RESULT: NOT CLEAR (2) | ['FAIL 2. rho-nuwro_cv-F.npz size 42606 sha256 c5e10bd0edf70b8a == JSON c5e10bd0edf70b8a + READOUT', "FAIL 2. TOTAL is the table's sum"]
+CAUGHT S under the s5p forbid root              RESULT: NOT CLEAR (2) | ['FAIL 4. S /pscratch/sd/j/josephrb/s5p-20260926/fs4-stage-20261210', "FAIL 4. write root /pscratch/sd/j/josephrb/s5p-20260926/fs4-stage-20261210 vs T0 forbid: [('/pscratch/sd/j/josephrb/s5p-20260926', 'UNDER')]"]
+CAUGHT S in another namespace                   RESULT: NOT CLEAR (1) | ['FAIL 4. S /pscratch/sd/j/josephrb/fs4-20261210']
+CAUGHT SRC is the protected bank_detector       RESULT: NOT CLEAR (9) | ['FAIL 2. rho-genie_cv-F.npz size 37568 sha256 124e726163b38d24 == JSON 124e726163b38d24 + READOUT', 'FAIL 2. rho-genie_mec-F.npz size 37982 sha256 2945a15a54dcf71f == JSON 2945a15a54dcf71f + READOUT']
+CAUGHT driver pin stale                         RESULT: NOT CLEAR (1) | ["FAIL 1. the driver pins the script's sha256 (46583f5417c98931)"]
+CAUGHT an extra delete                          RESULT: NOT CLEAR (1) | ['FAIL 5. calls ["remove(path + \'.x\')"]']
+CAUGHT no O_NOATIME                             RESULT: NOT CLEAR (1) | ['FAIL 5. reads open O_RDONLY|O_NOATIME|O_NOFOLLOW']
+CAUGHT remote command changed                   RESULT: NOT CLEAR (1) | ["FAIL 1. remote command: ['exec timeout -k 10 600 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 python3 -I -B -S -']"]
+CAUGHT driver sends the original                RESULT: NOT CLEAR (1) | ['FAIL 1. the driver sends the hashed snapshot on stdin']
+CAUGHT subprocess added                         RESULT: NOT CLEAR (1) | ['FAIL 5. no shutil/subprocess/glob/pathlib']
+PLANTS: 11/11 caught

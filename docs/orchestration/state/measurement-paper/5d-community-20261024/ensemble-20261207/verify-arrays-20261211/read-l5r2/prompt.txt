@@ -1,0 +1,34 @@
+You are an independent second reader of a launch package (read-only; you change nothing). This is a GAP-CLOSURE read.
+Packet: this directory, a `git archive` of commit 3e2ebd0ff6494478fcef17fd0f4c3d84629a067e (relevant files only), plus:
+- read1-report.md: the previous read (read 1, at 84ee6718), verbatim. It found 4 BLOCKER and 5 MAJOR issues.
+- delta.diff: 84ee6718 -> 3e2ebd0f for the two packages (*.tsv and the committed read-1 copy excluded). This is the
+  revision that answers read 1.
+
+The packages: docs/.../ensemble-20261207/ll5d-class-verify-20261211/ (verify_ll5d_class.py, the producer of the
+`rerun_class_pass` record that ll5d-launch-20261209/run_ll5d_launch.py's class_gate reads) and
+docs/.../ensemble-20261207/verify-arrays-20261211/ (the NERSC launcher; its `ll5d-rerun` mode runs the verifier under
+verify_guard.py). The dispositions are in verify-arrays-20261211/README.md, section "ll5d-rerun read 1". Each finding
+is marked FIXED, PARTLY FIXED or RESIDUE (not fixable at this layer, with a stated reason).
+
+QUESTIONS (answer each, with file:line evidence from this packet)
+1. For EACH of read 1's nine findings: is it CLOSED, PARTIAL or OPEN at 3e2ebd0f? For a FIXED item, does the code
+   do what the disposition says, and does a test fail if the fix is removed? For a RESIDUE item, is the stated
+   reason true, and is the residue correctly bounded (nothing that a fix here could close)?
+2. Did the delta introduce a NEW defect? In particular:
+   - verify_ll5d_class.py's `below`, `read_regular`, `job_ids`, the main/repeat record checks and `verdict_of`;
+     `main` passing the PW absolute but unresolved (os.path.abspath) where it used to resolve it;
+   - verify_guard.py's added producer_commit/code checks in `ll5d_problem`;
+   - login_verify.sh's preflight block (schema check and the per-mode 1000-task cap);
+   - whether the verify and second-reader modes still behave exactly as before.
+3. Do the new tests pass for the right reason (no vacuous assertion, no expected value computed by the code under
+   test, no mock that hides the handoff they name)?
+
+STOPPING RULE: report a NEW issue only if it is a real wrong PASS, a wrong refusal on a plausible input, a write
+outside VDIR/out, or a launch that fails on real inputs, with a concrete scenario. Hypothetical or adversarial
+residue already named in the dispositions is not a new finding unless the stated bound is false.
+
+FORMAT: first line `VERDICT: GO-READY` or `VERDICT: NOT GO-READY` (GO-READY means: no BLOCKER or MAJOR remains
+open, apart from the README's "Open before a GO" items, which wait on real inputs by design). Then a table of read
+1's findings 1-9 with CLOSED / PARTIAL / OPEN and one line of evidence each. Then numbered NEW findings, each with a
+severity (BLOCKER, MAJOR, MINOR, NIT), the evidence (file:line), a concrete failure scenario, and a fix. Say what you
+checked and found correct. Mark a premise you cannot verify from the packet as UNVERIFIABLE.

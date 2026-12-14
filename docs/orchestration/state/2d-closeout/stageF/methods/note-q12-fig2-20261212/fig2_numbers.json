@@ -1,0 +1,16 @@
+{
+ "final_ew_max_abs_pct": 0.0915,
+ "final_highw_abs_pct": [
+  0.0621,
+  0.0105,
+  0.0436,
+  0.0463,
+  0.044,
+  0.0408,
+  0.0915
+ ],
+ "final_j_max_abs_pct": 0.0976,
+ "final_total_pct": 0.0203,
+ "final_n_abs_t_gt_crit": 0,
+ "lowcap_j_max_abs_pct": 1.0044
+}

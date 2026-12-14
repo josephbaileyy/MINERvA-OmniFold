@@ -1,0 +1,22 @@
+You are the LAST second reader (HIGH effort) of one narrow fix to a batch-job package. Read only the files in this directory. Do not edit anything. Report in plain text.
+
+CONTEXT. Three `ll5d_b` members open their inputs with O_NOATIME. Each records every file's atime at its first open, and at its own end calls `atime_check()`; any moved atime gives exit 8 (ll5d_b-300-330.txt, fd_1b_inv-90-112.txt). A `data-central` writer that reads the same shared staged files with plain opens ran in the same wave and tripped all three. Readers in OTHER jobs are handled outside this package by a scheduler window rule and are OUT OF SCOPE.
+
+THE FIX. The full diff is diff.txt (base 117e8dd4 → head 62395c75).
+- data-central moves to wave 2.
+- The generator check `atime_order` / `staged_paths` / `shares` (make_pilot_part-atime-tables.txt) refuses the tables if any non-ll5d_b row shares a staged path with an ll5d_b row and is not in a strictly later wave. It also refuses a guarded row with no staged path, and tables with no guarded row.
+- The smoke runs on regular QOS, TL 1:00. The PW is renamed and the old one is added to USED_PW.
+- Tests and mutants.
+A previous MEDIUM read (read12-report.txt) said REVISE, with D1 (path spellings missed), D2 (untested behaviours) and D3 (the wording of the guarantee). diff-since-read12.txt holds the response:
+- producer_argv is read, and paths are posixpath-normalized;
+- new planted tests: the separator boundary, every guarded row checked, the root itself, spellings, producer_argv;
+- the run_waves test now asserts poll() at wave 2's launch, both with a member exiting 0 and with one exiting 3;
+- DESIGN wording.
+mutant-runs-17-18.txt holds the mutant results. The driver's run_waves (run_pilot_part-launch-run_waves.txt) is UNCHANGED. tables/pilot-part-members.json is the regenerated table at head.
+
+YOUR JOB. Find any REAL FAIL-OPEN: a concrete input or state under which the job would run a plain reader of a staged path concurrently with an ll5d_b member, or the generator would accept such tables, given THIS roster or a plausible edit to it. For each, give the exact input, the file:line, and the consequence. Then, separately and briefly:
+(a) whether each read-12 finding is closed, correctly dispositioned as hypothetical, or still open;
+(b) any test or mutant that does not do what DESIGN.md "Read 12" says;
+(c) anything else wrong in the diff.
+Classify every item as FAIL-OPEN (real), HYPOTHETICAL (not reachable with this roster or the documented inputs), or DOC.
+End with a one-line VERDICT: SOUND or REVISE, plus the list of FAIL-OPEN ids.

@@ -12,11 +12,14 @@ paths come from ``relocation.json`` through ``fs4_t0_entry.roots``.
 
 Writes, under <dir>:
 
-* ``queue.tsv``: all 117 rows, the 8 smoke rows first (id, unfolds = 1, script, argv; the bound runner's format);
-* ``smoke.tsv``: the smoke's 8 rows (§5 plus AMENDMENT-1's two grouping witnesses);
+* ``queue.tsv``: all 117 rows, the 16 smoke rows first (id, unfolds = 1, script, argv; the bound runner's format);
+* ``smoke.tsv``: the smoke's 16 rows: §5's and AMENDMENT-1's 8 (the witnesses, both E_sig, one (T0,B0) S unfold), then
+  the first row of every input class (``input_class``) those 8 do not cover (the T0 fix of 2026-12-10, LR's
+  pre-position 1: 62963719's six failures were rows of a class the smoke never ran);
 * ``truth-control.tsv``: the one line the bound truth control reads (FD-STAB ADDENDUM-A1 §2; Q6), FD-STAB's
   ``closure_nuwro`` row run through the bound probe directly, with only the §2.3 path columns changed;
-* ``shard-<n>-<k>.tsv``, for n = 8 nodes (k = 0..7) and for n = 1 (k = 0): the 109 other rows, disjoint, by
+* ``smoke-2-<k>.tsv`` (k = 0, 1): the smoke's rows on its 2 debug nodes, at most 8 per node (one round);
+* ``shard-<n>-<k>.tsv``, for n = 8 nodes (k = 0..7) and for n = 1 (k = 0): the 101 other rows, disjoint, by
   longest-first assignment (AMENDMENT-1 §A(2)). The full run uses n = 8 (the compute-director's ruling of 2026-12-10:
   regular QOS, 0:45); n = 1 is the coded fallback, the derived job at one node;
 * ``products.tsv``: one line per product (cell, family, name, role, task id, path under the root, reused path).
@@ -46,6 +49,8 @@ S5E_INVENTORY = "docs/orchestration/state/measurement-paper/5d-design-20261023/s
 S5E_INVENTORY_SHA256 = "267c6c7cd2ad22bb857e024c382a75b29d1079845cbf692c97ff6e315ab85666"
 SCRIPT = "fs4_t0_entry.py"
 NODE_SETS = (8, 1)  # the full run's node counts: the ruled 8 and the one-node fallback
+SMOKE_NODES = 2  # the smoke's debug nodes (T0 fix): one round of at most LANES rows per node, and the multi-node placement
+LANES = 8
 C3_SEEDS = range(800000, 800040)
 C3_SOURCES = tuple(f"aN_s{s}" for s in range(800000, 800040, 5))
 WITNESS_S = (1, 4)  # §5's j1, and AMENDMENT-1's last member of a committed group of four
@@ -58,6 +63,25 @@ WEIGHT_S = {"B": 660, "E": 660, "S": 522, "C3": 330}
 
 class Refusal(Exception):
     pass
+
+
+def input_class(cols: list[str], repo: Path) -> tuple:
+    """What a queue row reads, as a class: its entry and mode, signal-only or not, its hypothesis file's schema, and
+    its alternative truth. The install (B0 or R) is not part of it: both run in the 8 base smoke rows, and it changes
+    the estimator, not what the row opens. A hypothesis is read from the repo; an absolute one names a cluster file."""
+    a = cols[3:]
+    sep = a.index("--")
+    ent, rest = a[sep + 1], a[sep + 2:]
+    mode = rest[2] if ent == entry.PROBE else None
+    opt = lambda k: rest[rest.index(k) + 1] if k in rest else None  # noqa: E731
+    hyp = opt("--hypothesis")
+    if hyp is None:
+        schema = None
+    elif hyp.startswith("/"):
+        schema = "CLUSTER"
+    else:
+        schema = json.loads((repo / hyp).read_text()).get("schema")
+    return ent, mode, "--signal-only" in a[:sep], schema, opt("--alternative-truth")
 
 
 def read_rows(path: Path) -> dict[str, list[str]]:
@@ -188,18 +212,21 @@ def build(repo: Path, root: str) -> dict:
         add(f"fs4_T0B0_C3_s{seed}", "C3", "T0B0", f"s{seed}", "", argv, rel)
 
     smoke_ids = [r["id"] for r in rows[:7]] + [smoke_b0]
+    covered = {input_class(r["cols"], repo) for r in rows if r["id"] in smoke_ids}
+    for r in rows:  # queue order: the first row of each class the base smoke does not cover
+        c = input_class(r["cols"], repo)
+        if c not in covered:
+            covered.add(c)
+            smoke_ids.append(r["id"])
     order = smoke_ids + [r["id"] for r in rows if r["id"] not in smoke_ids]
     by_id = {r["id"]: r for r in rows}
     if len(by_id) != len(rows):
         raise Refusal("two rows share a task id")
     rest = [by_id[i] for i in order[len(smoke_ids):]]
-    shards = {}
-    for n in NODE_SETS:
-        load, shards[n] = [0] * n, [[] for _ in range(n)]
-        for r in sorted(rest, key=lambda r: -WEIGHT_S[r["family"]]):  # stable: queue order among equals
-            k = min(range(n), key=lambda i: (load[i], i))
-            shards[n][k].append(r["id"])
-            load[k] += WEIGHT_S[r["family"]]
+    shards = {n: longest_first(rest, n) for n in NODE_SETS}
+    if len(smoke_ids) > SMOKE_NODES * LANES:
+        raise Refusal(f"the smoke's {len(smoke_ids)} rows do not fit one round on {SMOKE_NODES} nodes of {LANES} lanes")
+    smoke_shards = longest_first([by_id[i] for i in smoke_ids], SMOKE_NODES, LANES)
     reused = {}
     for p in products:
         if p[6].startswith(fd_root + "/"):
@@ -212,11 +239,22 @@ def build(repo: Path, root: str) -> dict:
     mode, tc_argv = probe_tail(tc_src)
     tc_argv = set_opt(staged_paths(tc_argv, staged, True), "--out", f"{root}/truth-control-unused")
     tc = [TRUTH_CONTROL_TASK, tc_src[1], tc_src[2], *tc_src[3:7], *tc_argv]
-    return {"order": order, "rows": by_id, "smoke": smoke_ids, "shards": shards, "products": products,
-            "truth_control": tc, "reused_sha256": reused}
+    return {"order": order, "rows": by_id, "smoke": smoke_ids, "shards": shards, "smoke_shards": smoke_shards,
+            "products": products, "truth_control": tc, "reused_sha256": reused}
 
 
-ROOT = "/pscratch/sd/j/josephrb/fs4-20261210"  # the GO's root (spec §9); fs4_t0_queue.sha256 is made at it
+def longest_first(rows: list, n: int, cap: int | None = None) -> list[list[str]]:
+    """The rows' ids on n nodes, longest first (AMENDMENT-1 §A(2)), each to the least-loaded node with fewer than
+    ``cap`` rows (stable: queue order among equals)."""
+    load, out = [0] * n, [[] for _ in range(n)]
+    for r in sorted(rows, key=lambda r: -WEIGHT_S[r["family"]]):
+        k = min((i for i in range(n) if cap is None or len(out[i]) < cap), key=lambda i: (load[i], i))
+        out[k].append(r["id"])
+        load[k] += WEIGHT_S[r["family"]]
+    return out
+
+
+ROOT = "/pscratch/sd/j/josephrb/fs4-20261210b"  # the rerun's root (T0 fix §7 addendum); fs4_t0_queue.sha256 is made at it
 SUMS = "fs4_t0_queue.sha256"
 
 
@@ -229,12 +267,15 @@ def write(q: dict, out: Path) -> dict:
     rows = q["rows"]
     (out / "queue.tsv").write_text(tsv(rows[i]["cols"] for i in q["order"]))
     (out / "smoke.tsv").write_text(tsv(rows[i]["cols"] for i in q["smoke"]))
+    for k, ids in enumerate(q["smoke_shards"]):
+        (out / f"smoke-{SMOKE_NODES}-{k}.tsv").write_text(tsv(rows[i]["cols"] for i in ids))
     (out / "truth-control.tsv").write_text(tsv([q["truth_control"]]))
     for n, sets in q["shards"].items():
         for k, ids in enumerate(sets):
             (out / f"shard-{n}-{k}.tsv").write_text(tsv(rows[i]["cols"] for i in ids))
     (out / "products.tsv").write_text(tsv(q["products"]))
-    return {"files": sorted(p.name for p in out.glob("*.tsv")),"rows": len(q["order"]), "smoke": len(q["smoke"]), "shards": {n: [len(s) for s in v] for n, v in q["shards"].items()},
+    return {"files": sorted(p.name for p in out.glob("*.tsv")),"rows": len(q["order"]), "smoke": len(q["smoke"]),
+            "smoke_shards": [len(s) for s in q["smoke_shards"]], "shards": {n: [len(s) for s in v] for n, v in q["shards"].items()},
             "products": len(q["products"]), "out": str(out)}
 
 

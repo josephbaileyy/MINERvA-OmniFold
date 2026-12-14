@@ -1,0 +1,1464 @@
+#!/usr/bin/env python3
+"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds): the array job driver. One class table, run as Slurm arrays of members
+under the bound plan, every gate checked in code. Built from ll5d-launch's driver (the passes, the plan, the debug
+receipt and its sacct gate, the witness rule) and pilot-c's runner (the data wrapper's members, their verdict rule,
+C-REPEAT), whose functions it imports (``run_pilot``, FROZEN) rather than copies.
+
+    python3 -I -B run_arrays_a.py --pass preflight --class universes --pw PW --wrapper W --producer PROD \\
+        --table T.json:SHA --plan P.json:SHA --debug-receipt ABSPATH:SHA
+    ... --pass first                    (the table step: the shared kinematics table, once, before the arrays)
+    ... --pass main   [--task K]        (array element K; K defaults to SLURM_ARRAY_TASK_ID)
+    ... --pass repeat [--task K]        (C-REPEAT witness of main element K's FIRST member, on ANOTHER node)
+    ... --pass debug  (no --plan, no --debug-receipt)   (the real-entrypoint smoke, in a DEBUG PW only)
+
+EXIT: 0 every check passed; 2 a refusal before or around the run (stderr ``STOP: <why>``); 3 the pass ran and a
+member, the table step or C-REPEAT failed.
+
+GATES (every pass, before anything runs; each a refusal, rc 2):
+* the table and the plan are named with their sha256, and the table's is the one the deploy's committed
+  ``tables/SHA256SUMS`` names (a direct invocation cannot bring other table bytes);
+* the table is the class's frozen roster: ``n_members`` members, each named once, each a ``manifest_ensemble`` row of the
+  pinned RELEASE-MANIFEST.tsv by product name and sha256 (re-read in W);
+* every committed input a member names (its ``inputs_sha256``: argv.json, relocation.json, read-pins.json) re-hashes
+  in W, and each reference product re-hashes to its ``reference_sha256``;
+* the producer clone: every file of every member's ``code_sha256`` hashes to it (the clone is ONE commit, the table's);
+* every read (staged inputs, bank weights, the flux file) and every absolute cmd token is tested against the 36
+  protected paths of the pinned fence before it is touched, and refused if it names the staged root's ``.tape``
+  (``run_pilot.check_blinding``); each receipted read has the receipt's size and mtime_ns (lstat);
+* the plan (every pass but debug): every field bound (no null); the pilot gate (pilot-c's real-submit verdict, a
+  committed file) and the cap (``cap_arrays_a.cap_gate``: the arrays' held node-h at full time limits within the
+  reservation and the director's cap); the debug receipt is a PASS of THIS class on THIS table, producer and code at
+  the deploy's merge commit, and (preflight, on the login node) its sacct job is a COMPLETED debug-QOS job of the
+  receipt's PW.
+
+THE PASSES. ``first`` runs the table step (the table's ``table.cmd``) once in ``PW/first/`` and records the table's
+sha256; ``main`` and ``repeat`` require a PASSING preflight and first in this PW on the same table and plan, and read
+that table after re-hashing it. ``main`` runs task K's members (``members_per_task`` of them, table order) in waves of
+``run_pilot.LANES``, each one srun step (4 lanes x 32 CPUs, ``--gres=none``: a step with no GRES option takes all four
+of the job's GPUs, as pilot-c's smoke 62927881 showed; no member uses a GPU). ``repeat`` re-runs main element K's FIRST
+member on another node (one witness per array task; the class has one writer) and passes ``run_pilot.c_repeat``.
+
+A MEMBER's verdict is PASS only if ALL hold: rc 0; its run record (``run.json``) says PASS (pilot-c's data-row rule,
+``run_pilot.read_record``); its ``product/`` holds exactly one ``*.npz``, named as its reference; its column and union
+side file exist (``product/ensemble-columns/*.npz``, ``product/ensemble-union/*.npz``). A failed member is reported,
+never repaired or retried.
+
+THE DEBUG PASS (Joseph's rule via the director, 2026-12-09: before a production submit, the job's ACTUAL entrypoint
+with its real argv on real inputs, rc 0 in a receipt). ``ensemble_data`` has no ENS_DRY_RUN stop, so this pass runs
+REAL members, as pilot-c's smoke did: the table step, then ``DEBUG_MEMBERS`` (one of each argv shape: a Flux universe
+with read-pins, a GEANT universe on ``--weights-dir``, MinosEfficiency, 2p2h) as one wave, through the same
+``step_cmd`` and verdict rule as ``main``. Only in a DEBUG PW (``ensemble-debug-arraysa-<class>-<UTC>`` holding
+``ENS-DEBUG-PW.json``); every other pass refuses a debug PW, and nothing reads a debug PW's products. Its receipt is
+``debug/debug-run.json`` (``ensemble-arrays-a-debug/1``).
+
+Class ``universes139`` (DEF 139 production; README "The class: universes139") is REFERENCE-FREE: ``check_table_139``
+binds each member to the frozen ensemble-roster/1, its D3 validation and its pinned reads; ``census_139`` hashes every
+read in preflight and debug and compares ``lstat`` with that census in every later pass; a member passes only if its
+run.json ``reads`` equal the table's. Its first pass also runs the table's 7 C-ANCHOR reproductions (D1) after the
+table step, so a failed anchor stops ``main`` through ``afterok``.
+
+Writes only under PW: ``preflight/``, ``first/``, ``main/task-<K>/``, ``repeat/task-<K>/``, ``debug/``, each refusing
+an existing directory.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import re
+import socket
+import stat
+import subprocess
+import sys
+import time
+from fractions import Fraction
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PILOT = HERE.parent / "pilot-20261208"
+for _p in (HERE, PILOT):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+import cap_arrays_a as cap  # noqa: E402
+import run_pilot as rp  # noqa: E402
+
+PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210"
+PILOT_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py"
+TABLE_SCHEMA = "ensemble-arrays-a/1"
+PLAN_SCHEMA = "ensemble-arrays-a-plan/1"
+RUN_SCHEMA = "ensemble-arrays-a-run/1"
+DEBUG_RECEIPT = "ensemble-arrays-a-debug/1"
+CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_ensemble": "universes"},
+           # KI-113 (the director's ruling (5), 2026-12-12): every seeds member is a fix validation (fixval_route)
+           "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed", "fixval": True},
+           # DEF 139 production (make_arrays_a_tables.py build_universes_139): reference-free, the frozen
+           # ensemble-roster/1, in place on eav139's inputs; its first pass also runs the 7 C-ANCHOR reproductions
+           "universes139": {"n_members": 175, "writer": "s5p_universe", "roster_class": "universes",
+                            "definition": "139", "job_tag": "u39", "n_anchors": 7},
+           # C_resp's DEF 135 validation (make_arrays_a_tables.py build_cresp135): ONE member of the frozen roster's
+           # 11 C_resp rows, by C-BIND; its reads are the tape-stage copies, re-hashed by the census (no staging
+           # receipt row with mtime_ns exists for them)
+           "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp", "census": True,
+                        "roster_members": ("mp1s1_zero_b-_j-.npz",)}}
+#: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
+#: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
+#: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
+#: task lines of each seed (tasks-seed.tsv:2-9)
+DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
+                 "seeds": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"),
+                 # the same four argv shapes, each on its own D3 validation (Flux, --weights-dir x2, plain bank)
+                 "universes139": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
+                 "cresp135": ("mp1s1_zero_b-_j-",)}
+DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
+DEBUG_PW = re.compile(r"ensemble-debug-arraysa-[a-z0-9]+-\d{8}T\d{6}Z")
+DEBUG_MARKER = "ENS-DEBUG-PW.json"
+DONE_MARKER = "ensemble_data.done"              # ensemble_data.DONE (its publish_verdict)
+DONE_SCHEMA = "ensemble-data/1"                 # ensemble_data.SCHEMA, the done marker's schema
+SET_FIELDS = ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit", "array_max_concurrent",
+              "reservation_node_h", "cap_node_h", "scratch_need_kib", "run_tag", "basis")
+PLAN_GATES = {"pilot_pass"}
+#: the pilot verdict's own words (pilot-c-run-20261209/submit-verdict-20261210.txt, line 1)
+PILOT_PASS_LINE = re.compile(r"pilot-c REAL SUBMIT VERDICT \([^()]*\): PASS by the stated rule \(\d{4}-\d{2}-\d{2}\)\.")
+TABLE_REL = re.compile(r"table/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*")
+HEX64 = re.compile(r"[0-9a-f]{64}")
+Refused = rp.Refused
+GRES_NONE = "--gres=none"
+#: run_pilot.SRUN (FROZEN, without it) plus --gres=none (the director, 2026-12-10; ll5d-launch's SRUN)
+SRUN = [*rp.SRUN, GRES_NONE]
+SACCT_FIELDS = ("JobID", "JobName", "Account", "QOS", "TimelimitRaw", "State", "ExitCode", "NodeList", "SubmitLine")
+DEBUG_QOS = ("debug", "gpu_debug")
+#: the smoke's confirmation of the plan's time limits: pilot-c's longest member step (799 s) x 1.25
+MEMBER_BUDGET_S = 999
+#: how often a wave's steps are polled for their end (a recorded step time is late by at most this, plus the launch)
+POLL_S = 1.0
+
+
+def now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def table_name(cls: str) -> str:
+    """The class's committed table file (make_arrays_a_tables.py --class)."""
+    return f"arrays-a-{cls}.json"
+
+
+def job_names(cls: str) -> dict:
+    """The Slurm job names of each pass (a new job-name family: every fence must hear of it before a GO). The tag is
+    the class's first three letters, except where that would repeat another class's (universes139: u39)."""
+    tag = CLASSES[cls].get("job_tag", cls[:3])
+    return {"debug": f"ensarradbg_{tag}", "first": f"ensarra_first_{tag}", "main": f"ensarra_main_{tag}",
+            "repeat": f"ensarra_rep_{tag}"}
+
+
+def reference_free(cls: str) -> bool:
+    return CLASSES[cls].get("definition") == "139"
+
+
+def census_class(cls: str) -> bool:
+    """A class whose reads the census re-hashes (in place, or staged with no receipt row): DEF 139, or a flagged one."""
+    return reference_free(cls) or CLASSES[cls].get("census") is True
+
+
+# ------------------------------------------------------------------------------------------------ named inputs
+
+#: the data wrapper's options whose value is a JSON file it reads (its argparse; the roster uses all three)
+JSON_OPTS = ("--argv-json", "--relocation", "--read-pins")
+
+
+def unique_keys(pairs):
+    """json object_pairs_hook: a duplicated key is refused, never collapsed (read 3, #3)."""
+    keys = [k for k, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise Refused(f"a JSON object repeats a key: {sorted(k for k in set(keys) if keys.count(k) > 1)}")
+    return dict(pairs)
+
+
+def obj(x) -> dict:
+    """x if it is a dict, else {}: a record field of another type reads as absent and is refused, never crashes
+    (eav139's tests, F4)."""
+    return x if isinstance(x, dict) else {}
+
+
+def load_named(spec: str, schema: str) -> tuple[dict, dict]:
+    path, sep, digest = str(spec).rpartition(":")
+    if not sep or not HEX64.fullmatch(digest):
+        raise Refused(f"{spec}: expected PATH:SHA256")
+    raw = Path(path).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise Refused(f"{path} is not {digest}")
+    doc = json.loads(raw)
+    if doc.get("schema") != schema:
+        raise Refused(f"{path}: schema {doc.get('schema')!r}, not {schema}")
+    return doc, {"path": str(Path(path).resolve()), "sha256": digest}
+
+
+def committed(wrapper: Path, ref, what: str) -> bytes:
+    if not (isinstance(ref, dict) and isinstance(ref.get("path"), str) and HEX64.fullmatch(str(ref.get("sha256")))):
+        raise Refused(f"UNBOUND: {what} needs a committed {{path, sha256}}")
+    p = Path(ref["path"])
+    if p.is_absolute() or ".." in p.parts:
+        raise Refused(f"{what}: {p} is not a repository-relative path")
+    raw = (wrapper / p).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != ref["sha256"]:
+        raise Refused(f"{what}: {p} is not {ref['sha256']}")
+    return raw
+
+
+#: one tables/SHA256SUMS line, exactly as the login checks it (read 1 of the seeds widening, MINOR 3)
+SUMS_LINE = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.+-]+)")
+
+
+def committed_table(wrapper: Path, table_ref: dict, cls: str) -> None:
+    lines = (wrapper / PKG / "tables" / "SHA256SUMS").read_text().splitlines()
+    sums = [SUMS_LINE.fullmatch(l) for l in lines]
+    if not lines or not all(sums) or len({m[2] for m in sums}) != len(sums):
+        raise Refused("tables/SHA256SUMS is not one '<sha256>  <name>' line per table, each name once")
+    want = [m[1] for m in sums if m[2] == table_name(cls)]
+    if len(want) != 1 or table_ref["sha256"] != want[0]:
+        raise Refused(f"the table {table_ref['sha256']} is not the committed tables/SHA256SUMS' {table_name(cls)} {want}")
+
+
+def deploy_head(wrapper: Path) -> str:
+    """The deploy's merge commit: the wrapper checkout's HEAD, which must be clean (rev 4.6 §6: the smoke runs at the
+    SAME merge commit as the submit)."""
+    head = subprocess.run(["git", "-C", str(wrapper), "rev-parse", "HEAD"], stdin=subprocess.DEVNULL,
+                          capture_output=True, text=True)
+    dirty = subprocess.run(["git", "-C", str(wrapper), "status", "--porcelain", "--untracked-files=no"],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    sha = head.stdout.strip()
+    if head.returncode or dirty.returncode or not re.fullmatch(r"[0-9a-f]{40}", sha) or dirty.stdout.strip():
+        raise Refused(f"the deploy {wrapper} has no clean 40-hex HEAD (rc {head.returncode}/{dirty.returncode})")
+    return sha
+
+
+def code_files(wrapper: Path) -> list[str]:
+    """The code this driver and its members run from W: the data wrapper's package (with the fix validation's,
+    ``fixval/``) and this package's drivers."""
+    ens = sorted(str(p.relative_to(wrapper)) for p in (wrapper / "nd-unfolding" / "ensemble").glob("*.py"))
+    ens += sorted(str(p.relative_to(wrapper)) for p in (wrapper / "nd-unfolding" / "ensemble" / "fixval").glob("*.py")
+                  if not p.name.startswith("test_"))
+    own = [f"{PKG}/run_arrays_a.py", f"{PKG}/cap_arrays_a.py", f"{PKG}/make_arrays_a_tables.py", PILOT_REL]
+    return [*ens, *own]
+
+
+def code_digests(wrapper: Path) -> dict:
+    return {rel: rp.sha256_file(wrapper / rel) for rel in code_files(wrapper)}
+
+
+# ----------------------------------------------------------------------------------------------- the table
+
+def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
+    """The class's frozen roster, re-read in W: the table's members are exactly the manifest's rows of the class."""
+    if reference_free(cls):
+        return check_table_139(table, cls, wrapper)
+    spec = CLASSES[cls]
+    if table.get("class") != cls or table.get("writer") != spec["writer"]:
+        raise Refused(f"the table is class {table.get('class')!r} / writer {table.get('writer')!r}, not {cls}")
+    members = table.get("members")
+    if not isinstance(members, list) or len(members) != spec["n_members"]:
+        raise Refused(f"the table has {len(members) if isinstance(members, list) else members!r} members, not "
+                      f"{spec['n_members']}")
+    names = [m.get("name") for m in members]
+    if len(set(names)) != len(names) or not all(isinstance(n, str) and re.fullmatch(r"[A-Za-z0-9_.+-]+", n)
+                                                for n in names):
+        raise Refused("a member name is repeated or unsafe")
+    raw = committed(wrapper, table.get("manifest"), "the frozen roster (RELEASE-MANIFEST.tsv)").decode()
+    lines = raw.splitlines()
+    head = lines[0].split("\t")
+    col = {k: head.index(k) for k in ("ensemble", "content", "file_name", "sha256")}
+    roster = {}
+    for line in lines[1:]:
+        f = line.split("\t")
+        if f[col["ensemble"]] == spec["manifest_ensemble"] and f[col["content"]] == "fine-grid unfold":
+            roster[f[col["file_name"]]] = f[col["sha256"]]
+    subset = spec.get("roster_members")
+    if subset is not None:                       # a validation class runs these rows only, each one a roster row
+        if len(subset) != spec["n_members"] or not set(subset) <= set(roster):
+            raise Refused(f"{cls}: its roster members {list(subset)} are not {spec['n_members']} rows of the roster")
+        roster = {k: roster[k] for k in subset}
+    got = {Path(m["reference"]).name: m["reference_sha256"] for m in members}
+    if got != roster:
+        raise Refused(f"the table's {len(got)} members are not the frozen roster's {len(roster)} {cls} rows")
+    if not rp.HEX40.fullmatch(str(table.get("producer_commit"))):
+        raise Refused("the table's producer_commit is not 40-hex")
+    for m in members:
+        if m.get("producer_commit") != table["producer_commit"] or m.get("writer") != spec["writer"]:
+            raise Refused(f"{m['name']}: another producer or writer than the table's")
+        if not (isinstance(m.get("cmd"), list) and m["cmd"] and all(isinstance(t, str) for t in m["cmd"])):
+            raise Refused(f"{m['name']}: cmd must be a non-empty list of strings")
+        if f"{m['name']}.npz" != Path(m["reference"]).name:
+            raise Refused(f"{m['name']}: its reference is {m['reference']}")
+        if spec.get("census") is True:           # the census re-hashes these; a receipt row would be read by lstat only
+            reads = m.get("reads")
+            if not (isinstance(reads, dict) and reads and not m.get("reads_receipted")
+                    and all(isinstance(p, str) and p.startswith("/") and HEX64.fullmatch(str(d))
+                            for p, d in reads.items())):
+                raise Refused(f"{m['name']}: a census class member needs reads {{absolute path: sha256}} and no "
+                              f"reads_receipted")
+    if spec.get("census") is True:
+        census_reads_are_the_argv(table, members, wrapper)
+    if spec.get("fixval"):
+        fixval_route(table, members)
+    if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
+        raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
+    return members
+
+
+#: a census member's producer argv may hold only the MP-1 S1 unfold line's options (mp1_s1_tables.py:51-58), so no
+#: other input file (--eavail-ratio, ...) is opened outside the census (read-cresp-2, MAJOR)
+CENSUS_ARGV_OPTIONS = ("--npz", "--bkg", "--expect-npz-sha256", "--expect-bkg-sha256", "--config", "--iters",
+                       "--construction", "--pairs", "--tag", "--threads", "--out")
+
+
+def one_option(cmd: list, name: str, who: str) -> str:
+    """A wrapper cmd option given EXACTLY once, in either spelling counted together (``--x v`` / ``--x=v``)."""
+    hits = [t for t in cmd if t == name or t.startswith(name + "=")]
+    value = producer_option(cmd, name) if len(hits) == 1 else None
+    if not value:
+        raise Refused(f"{who}: {name} is not given exactly once with a value")
+    return value
+
+
+def census_reads_are_the_argv(table: dict, members: list[dict], wrapper: Path) -> None:
+    """A census class (read-cresp-1/-2, MAJOR): each member's ``reads`` is EXACTLY the --npz and --bkg its pinned argv
+    file names, at that file's --expect-*-sha256, so no input the producer opens escapes the census; the argv file is
+    opened only as a plain committed file under W at the pin its inputs_sha256 gives, holds only the MP-1 S1 line's
+    options, and equals the table's producer_argv. The table step reads a member's argv file and exactly the members'
+    --input-root set."""
+    files = set()
+    for m in members:
+        rel = one_option(m["cmd"], "--argv-json", m["name"])
+        pins = m.get("inputs_sha256")
+        if not (rel.startswith("{W}/") and isinstance(pins, dict) and rel[len("{W}/"):] in pins):
+            raise Refused(f"{m['name']}: its --argv-json is not one pinned file in W")
+        argv = json.loads(plain_committed(wrapper, rel[len("{W}/"):], pins[rel[len("{W}/"):]], m["name"]))
+        if not (isinstance(argv, list) and all(isinstance(x, str) for x in argv)) or argv != m.get("producer_argv"):
+            raise Refused(f"{m['name']}: {rel} is not a list of strings equal to the table's producer_argv")
+        extra = sorted({x.split("=", 1)[0] for x in argv if x.startswith("-")} - set(CENSUS_ARGV_OPTIONS))
+        if extra:
+            raise Refused(f"{m['name']}: its argv gives {extra}, outside the census class's MP-1 S1 options")
+        want = {producer_option(argv, "--npz"): producer_option(argv, "--expect-npz-sha256"),
+                producer_option(argv, "--bkg"): producer_option(argv, "--expect-bkg-sha256")}
+        if None in want or None in want.values() or len(want) != 2 or want != m["reads"]:
+            raise Refused(f"{m['name']}: its reads are not exactly the --npz and --bkg its argv reads, at their pins")
+        files.add(rel)
+    tcmd = obj(table.get("table")).get("cmd")
+    if not (isinstance(tcmd, list) and all(isinstance(x, str) for x in tcmd)):
+        raise Refused("the table step's cmd is not a list of strings")
+    targ = one_option(tcmd, "--argv-json", "the table step")
+    if targ not in files or {tuple(sorted(cmd_roots(tcmd)))} != {tuple(sorted(cmd_roots(m["cmd"]))) for m in members}:
+        raise Refused("the table step does not read a member's argv file with exactly the members' --input-root set")
+
+
+FIXVAL = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
+
+
+def fixval_route(table: dict, members: list[dict]) -> None:
+    """A fix-validated class (the KI-113 fix, the director's ruling (5)): every member runs ens_data_fix.py
+    --fix-validation on the table's committed fix record, which the member's inputs_sha256 pins (check_inputs re-hashes
+    it in W), then ensemble_data's own arguments; a member run by plain ensemble_data refuses here."""
+    fix = obj(table.get("fix"))
+    path, sha = fix.get("path"), fix.get("sha256")
+    if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):
+        raise Refused("a fix-validated class table names no fix record (path, sha256)")
+    head = [f"{{W}}/{FIXVAL}", "--fix-validation", "--fix-files", f"{{W}}/{path}", "--expect-fix-files-sha256", sha,
+            "--"]
+    for m in members:
+        cmd = m["cmd"]
+        if cmd[:len(head)] != head or "--" in cmd[len(head):] or "--reference-free" in cmd \
+                or obj(m.get("inputs_sha256")).get(path) != sha:
+            raise Refused(f"{m['name']}: its cmd is not ens_data_fix.py --fix-validation on the table's fix record "
+                          f"{path} ({sha})")
+
+
+def roster_139(raw: bytes, writer: str, klass: str) -> dict:
+    """{stem: task_argv_sha256} of an ensemble-roster/1 TSV whose every row is (139, klass, writer)."""
+    lines = raw.decode().split("\n")
+    if lines[:2] != ["# ensemble-roster/1", "definition\tclass\twriter\tstem\ttask_argv_sha256"] or lines[-1] != "":
+        raise Refused("the roster is not an LF-terminated ensemble-roster/1 TSV")
+    out = {}
+    for line in lines[2:-1]:
+        f = line.split("\t")
+        if len(f) != 5 or f[:3] != ["139", klass, writer] or f[3] in out or not HEX64.fullmatch(f[4]):
+            raise Refused(f"roster row {line!r} is not a unique (139, {klass}, {writer}) row")
+        out[f[3]] = f[4]
+    return out
+
+
+def option_once(cmd: list[str], name: str) -> str | None:
+    hits = [i for i, t in enumerate(cmd) if t == name or t.startswith(name + "=")]
+    if len(hits) > 1 or (hits and (cmd[hits[0]] != name or hits[0] + 1 >= len(cmd))):
+        raise Refused(f"{name} is given {len(hits)} times or as --x=y")
+    return cmd[hits[0] + 1] if hits else None
+
+
+def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
+    """DEF 139: the table's members are exactly the committed frozen ensemble-roster/1's rows (stem and task argv
+    sha256), each run reference-free on the table's input manifest, roster and its argv shape's validation; the
+    anchors are exactly the committed anchor roster's U-A products, each a DEF 139 C-BIND on that roster."""
+    spec = CLASSES[cls]
+    if table.get("class") != cls or table.get("writer") != spec["writer"] or \
+            obj(table.get("definition")).get("def") != "139":
+        raise Refused(f"the table is class {table.get('class')!r} / writer {table.get('writer')!r}, not a DEF 139 {cls}")
+    members = table.get("members")
+    if not isinstance(members, list) or len(members) != spec["n_members"]:
+        raise Refused(f"the table has {len(members) if isinstance(members, list) else members!r} members, not "
+                      f"{spec['n_members']}")
+    anchors = obj(table.get("anchors")).get("members")
+    if not isinstance(anchors, list) or len(anchors) != spec["n_anchors"]:
+        raise Refused(f"the table's anchors are not {spec['n_anchors']}")
+    names = [m.get("name") for m in [*members, *anchors]]
+    if len(set(names[:len(members)])) != len(members) or len(set(names[len(members):])) != len(anchors) or \
+            not all(isinstance(n, str) and re.fullmatch(r"[A-Za-z0-9_.+-]+", n) for n in names):
+        raise Refused("a member or anchor name is repeated or unsafe")
+    if not rp.HEX40.fullmatch(str(table.get("producer_commit"))):
+        raise Refused("the table's producer_commit is not 40-hex")
+    roster_ref, inputs_ref = obj(table.get("roster")), obj(table.get("input_manifest"))
+    rows = roster_139(committed(wrapper, roster_ref, "the frozen ensemble-roster/1"), spec["writer"],
+                      spec["roster_class"])
+    committed(wrapper, inputs_ref, "the DEF 139 input manifest")
+    if {m["name"]: m.get("task_argv_sha256") for m in members} != rows:
+        raise Refused(f"the table's {len(members)} members are not the frozen roster's {len(rows)} rows")
+    vals = obj(table.get("validations"))
+    if set(vals) != set(SHAPES_139) or not all(
+            isinstance(obj(v).get("done"), str) and obj(v)["done"].startswith("/pscratch/")
+            and obj(v)["done"].endswith("/ensemble_data.done") and HEX64.fullmatch(str(obj(v).get("sha256")))
+            and isinstance(obj(v).get("executed"), dict) and obj(v)["executed"]
+            and all(HEX64.fullmatch(str(d)) for d in obj(v)["executed"].values()) for v in vals.values()):
+        raise Refused(f"the table's validations are not exactly {SHAPES_139}, each a done marker, sha256 and code set")
+    roots = table.get("input_roots")
+    if not (isinstance(roots, list) and roots and all(isinstance(r, str) and r.startswith("/pscratch/")
+                                                       and not r.endswith("/") for r in roots)):
+        raise Refused("the table's input_roots are not a list of /pscratch directories")
+    for m in [*members, *anchors]:
+        if m.get("producer_commit") != table["producer_commit"] or m.get("writer") != spec["writer"]:
+            raise Refused(f"{m['name']}: another producer or writer than the table's")
+        if not (isinstance(m.get("cmd"), list) and m["cmd"] and all(isinstance(t, str) for t in m["cmd"])):
+            raise Refused(f"{m['name']}: cmd must be a non-empty list of strings")
+        if option_once(m["cmd"], "--definition") != "139":
+            raise Refused(f"{m['name']}: not a --definition 139 run")
+    for m in members:
+        cmd, v = m["cmd"], obj(vals.get(m.get("validation")))
+        argv_rel = option_once(cmd, "--argv-json") or ""
+        want = {"--input-manifest": f"{{W}}/{inputs_ref.get('path')}",
+                "--expect-input-manifest-sha256": inputs_ref.get("sha256"),
+                "--roster": f"{{W}}/{roster_ref.get('path')}", "--expect-roster-sha256": roster_ref.get("sha256"),
+                "--validation": v.get("done"), "--expect-validation-sha256": v.get("sha256")}
+        got = {k: option_once(cmd, k) for k in want}
+        if got != want or cmd.count("--reference-free") != 1 or \
+                any(option_once(cmd, k) is not None for k in ("--reference", "--relocation", "--read-pins")):
+            raise Refused(f"{m['name']}: its cmd is not reference-free on the table's manifest, roster and validation")
+        if not argv_rel.startswith("{W}/") or obj(m.get("inputs_sha256")).get(argv_rel[4:]) != m["task_argv_sha256"]:
+            raise Refused(f"{m['name']}: its argv.json is not the roster's task argv")
+        if m.get("code_sha256") != v.get("executed") or not v:
+            raise Refused(f"{m['name']}: its code set is not its validation's executed set")
+        if "reference" in m or "reference_sha256" in m:
+            raise Refused(f"{m['name']}: a reference-free member carries a reference")
+        # the shape, and so the validation, from the COMMITTED argv bytes the roster pins (read 1 of universes139, #4)
+        try:
+            argv = json.loads(plain_committed(wrapper, argv_rel[4:], str(m["task_argv_sha256"]),
+                                              f"{m['name']}'s argv.json"))
+        except OSError as e:
+            raise Refused(f"{m['name']}: its argv.json is unreadable: {e}") from None
+        if shape_139(argv) != m.get("validation"):
+            raise Refused(f"{m['name']}: its argv is a {shape_139(argv)} universe, not a {m.get('validation')!r} one")
+        reads = m.get("reads")
+        if not (isinstance(reads, dict) and reads and all(isinstance(p, str) and p.startswith("/")
+                                                         and HEX64.fullmatch(str(d)) for p, d in reads.items())):
+            raise Refused(f"{m['name']}: reads is not a map of absolute paths to sha256")
+        for path, pin in (("--npz", "--expect-npz-sha256"), ("--bkg", "--expect-bkg-sha256")):
+            want = producer_option(argv, pin)
+            if not producer_option(argv, path) or not HEX64.fullmatch(str(want)) or \
+                    reads.get(producer_option(argv, path)) != want:
+                raise Refused(f"{m['name']}: its reads do not hold its argv's {path} at its {pin}")
+        if any(not any(p.startswith(r + "/") for r in roots) or p in roots for p in reads):
+            raise Refused(f"{m['name']}: a read is not a file under the table's input roots")
+        if cmd_roots(cmd) != roots:
+            raise Refused(f"{m['name']}: its --input-root values are not the table's input_roots")
+    aroster = obj(obj(table.get("anchors")).get("roster"))
+    raw = committed(wrapper, aroster, "the anchor roster").decode()
+    lines = raw.splitlines()
+    head = lines[0].split("\t") if lines else []
+    if not {"ensemble", "content", "file_name", "sha256"} <= set(head):
+        raise Refused("the anchor roster has no ensemble/content/file_name/sha256 columns")
+    col = {k: head.index(k) for k in ("ensemble", "content", "file_name", "sha256")}
+    arows = {f[col["file_name"]]: f[col["sha256"]] for f in (l.split("\t") for l in lines[1:])
+             if f[col["ensemble"]] == spec["roster_class"] and f[col["content"]] == "fine-grid unfold"}
+    if len(arows) != len(lines) - 1 or {f"{a['name']}.npz": a.get("reference_sha256") for a in anchors} != arows:
+        raise Refused("the anchors are not the anchor roster's U-A products")
+    for a in anchors:
+        named = {(option_once(a["cmd"], k) or "")[4:] for k in ("--argv-json", "--read-pins")} | {aroster.get("path")}
+        if not (isinstance(a.get("inputs_sha256"), dict) and set(a["inputs_sha256"]) == named and len(named) == 3
+                and a["inputs_sha256"].get(aroster.get("path")) == aroster.get("sha256")):
+            raise Refused(f"anchor {a['name']}: its inputs_sha256 is not exactly its cmd's argv, read pins and the "
+                          "anchor roster")
+        want = {"--reference": a.get("reference"), "--expect-reference-sha256": a.get("reference_sha256"),
+                "--roster": f"{{W}}/{aroster.get('path')}", "--expect-roster-sha256": aroster.get("sha256")}
+        if {k: option_once(a["cmd"], k) for k in want} != want or "--reference-free" in a["cmd"] or \
+                not (isinstance(a.get("reference"), str) and a["reference"].startswith("/pscratch/")
+                     and Path(a["reference"]).name == f"{a['name']}.npz"):
+            raise Refused(f"anchor {a['name']}: its cmd is not a DEF 139 C-BIND on its U-A product and the roster")
+    tcmd = obj(table.get("table")).get("cmd")
+    if not isinstance(tcmd, list) or cmd_roots(tcmd) != roots:
+        raise Refused("the table step's --input-root values are not the table's input_roots")
+    if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
+        raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
+    return members
+
+
+#: D3's argv shapes: the pilot-c validation each shape names (a Flux universe, a --weights-dir one, the rest)
+SHAPES_139 = ("flux", "detector", "plain")
+
+
+def producer_option(argv: list, name: str) -> str | None:
+    """A PRODUCER argv option's value in either form its parser accepts (``--x v`` or ``--x=v``; read 2 of
+    universes139); given twice, or with no value, refuses."""
+    hits = [(i, t) for i, t in enumerate(argv) if t == name or (isinstance(t, str) and t.startswith(name + "="))]
+    if len(hits) > 1:
+        raise Refused(f"the producer argv gives {name} {len(hits)} times")
+    if not hits:
+        return None
+    i, t = hits[0]
+    value = t[len(name) + 1:] if t != name else (argv[i + 1] if i + 1 < len(argv) else "")
+    if not isinstance(value, str) or not value or (t == name and value.startswith("--")):
+        raise Refused(f"the producer argv gives {name} no value")             # read 3: never a flag, never empty
+    return value
+
+
+def shape_139(argv: list) -> str:
+    u = producer_option(argv, "--universes") or ""
+    return "flux" if u.startswith("Flux:") else "detector" if producer_option(argv, "--weights-dir") else "plain"
+
+
+def plain_committed(wrapper: Path, rel: str, digest: str, what: str) -> bytes:
+    """A committed file's bytes, read only after every component under the deploy is a plain directory and the file
+    a regular one opened O_NOFOLLOW (read 2 of universes139: never open through a substituted symlink), then
+    hashed against its pin."""
+    p = Path(rel)
+    if p.is_absolute() or ".." in p.parts or not p.parts:
+        raise Refused(f"{what}: {rel!r} is not a repository-relative path")
+    # each component opened RELATIVE to the verified directory before it, O_NOFOLLOW (read 3: one lookup per
+    # component, so no parent can be swapped between the check and the open)
+    dflags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fds = [os.open(wrapper, dflags)]
+    try:
+        for part in p.parts[:-1]:
+            fds.append(os.open(part, dflags, dir_fd=fds[-1]))
+        fd = os.open(p.parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1])
+        fds.append(fd)
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+            raise Refused(f"{what}: {rel} is not a regular file with one link")
+        raw = b""
+        while chunk := os.read(fd, 1 << 20):
+            raw += chunk
+    finally:
+        for f in reversed(fds):
+            os.close(f)
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise Refused(f"{what}: {rel} is not {digest}")
+    return raw
+
+
+def table_anchors(table: dict, cls: str) -> list[dict]:
+    """The class's C-ANCHOR reproductions (run by the first pass after the table step), or none."""
+    return obj(table.get("anchors")).get("members") if reference_free(cls) else []
+
+
+def check_inputs(members: list[dict], wrapper: Path) -> None:
+    for m in members:
+        for rel, digest in sorted(m.get("inputs_sha256", {}).items()):
+            if regular(wrapper, rel) is None:            # by path before a byte is read (read 4, #1)
+                raise Refused(f"{m['name']}: {rel} is not a plain committed file of the deploy")
+            if rp.sha256_file(wrapper / rel) != digest:
+                raise Refused(f"{m['name']}: {rel} in the wrapper checkout is not {digest}")
+        if "reference" not in m and "reads" in m:   # DEF 139 production: no reference (check_table_139)
+            continue
+        if str(m["reference"]).startswith("/"):     # an anchor's U-A product, in place: re-hashed by the census
+            continue
+        if regular(wrapper, m["reference"]) is None or rp.sha256_file(wrapper / m["reference"]) != m["reference_sha256"]:
+            raise Refused(f"{m['name']}: its reference in W is not {m['reference_sha256']}")
+
+
+def check_producer(members: list[dict], producer: Path) -> None:
+    seen = {}
+    for m in members:
+        for rel, digest in m.get("code_sha256", {}).items():
+            if seen.setdefault(rel, digest) != digest:
+                raise Refused(f"{rel}: two members pin different digests")
+    if not seen:
+        raise Refused("no member pins any producer code")
+    for rel, digest in sorted(seen.items()):
+        if rp.sha256_file(producer / rel) != digest:
+            raise Refused(f"{rel} at the producer clone is not {digest}")
+
+
+#: binding 2's file-name characters (eavail139_b2_job.py ``embeds``, cov2d-reviewed 2026-12-09)
+NAME_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._+~-")
+
+
+def fence_hit(tok, roots: list[str]) -> bool:
+    """A token names a protected path: itself or its ``--option=value`` value, normalized, lies under a root; or a root
+    appears ANYWHERE in it and the next character does not continue a file name (binding 2's rule, cov2d-reviewed
+    2026-12-09: '--in=Q,/x', '-IQ', 'root://h/Q', 'Q?query', "'Q'", 'Q:' are hits; 'Q.bak' and 'Qx' are other files).
+    Every token is tested; no dummy is exempt (none of ``run_pilot.BLIND_DUMMIES`` is a protected root)."""
+    tok = str(tok)
+    if any(v.startswith("/") and rp.fenced(v, roots) for v in {tok, tok.split("=", 1)[-1]}):
+        return True
+    for r in roots:
+        k = tok.find(r)
+        while k >= 0:
+            end = k + len(r)
+            if end == len(tok) or tok[end] not in NAME_CHARS:
+                return True
+            k = tok.find(r, k + 1)
+    return False
+
+
+def json_named(cmd: list[str], wrapper: Path) -> list[str]:
+    """Every string of every committed JSON file a cmd token (or its --option=value value) names in the wrapper
+    checkout (argv, relocation, read-pins): the producer's real arguments live there, not in the cmd. A relocation
+    map's KEYS are excepted: they are the reference's recorded original paths, compared against its metadata and never
+    opened (``{field: {original: staged}}``); its values, the paths read, are tested. A relocation file of any other
+    shape is refused."""
+    out, cmd = [], [str(x) for x in cmd]
+    named = []                                   # every value of a JSON-file option, whatever its form (read 3, #1)
+    taken = set()                                # indices already named as an option's value
+    for i, tok in enumerate(cmd):
+        opt, eq, val = tok.partition("=")
+        if opt in JSON_OPTS:
+            if not eq and i + 1 >= len(cmd):
+                raise Refused(f"{tok} has no value")
+            named.append(val if eq else cmd[i + 1])
+            if not eq:
+                taken.add(i + 1)                 # only a separate value consumes the next token (read 4, #1)
+        elif i not in taken and tok.split("=", 1)[-1].endswith(".json"):
+            named.append(tok.split("=", 1)[-1])
+    for v in named:
+        p = Path(v)
+        # a JSON argument is a COMMITTED file of the deploy, never another tree's (reads 2 and 3, #1): an absolute
+        # path, checked by path before it is opened, a regular file with no symlink below the wrapper
+        if not (p.is_absolute() and p.is_relative_to(wrapper)) or regular(wrapper, p.relative_to(wrapper).as_posix()) is None:
+            raise Refused(f"{v}: a JSON argument not an absolute plain file of the deploy {wrapper}")
+        doc = json.loads(p.read_bytes(), object_pairs_hook=unique_keys)
+        if p.name == "relocation.json":
+            if not (isinstance(doc, dict) and all(isinstance(v, dict) and all(isinstance(x, str) for x in v.values())
+                                                  for v in doc.values())):
+                raise Refused(f"{p}: a relocation map is not {{field: {{original: staged}}}}")
+            out.extend(x for v in doc.values() for x in v.values())
+        else:
+            out.extend(rp.json_strings(doc))
+    return out
+
+
+def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path) -> int:
+    roots = rp.fence_roots(wrapper, table["fence"])
+    values = {**rp.BLIND_DUMMIES, "W": wrapper, "PROD": producer}
+    n = 0
+    tcmd = rp.fill(table["table"]["cmd"], values)
+    tjson = json_named(tcmd, wrapper)            # paths checked BEFORE the frozen blinding check opens a byte (read 3)
+    rp.check_blinding("table", tcmd, [], wrapper)
+    for p in [*tcmd, *tjson]:                                     # the table step is a read too (read 2, #1)
+        if rp.names_tape(p):                     # every decoded string, whatever file it came from (read 4, #1)
+            raise Refused(f"the table step: {p} names a blinded staged path (the blinding rule)")
+        if fence_hit(p, roots):
+            raise Refused(f"the table step: {p} names a cov2d protected path")
+    for m in members:
+        reads = m.get("reads_receipted") or {}
+        plain = m.get("reads") or {}                     # DEF 139: {path: sha256}, re-hashed by the census
+        cmd = rp.fill(m["cmd"], values)
+        mjson = json_named(cmd, wrapper)
+        rp.check_blinding(m["name"], cmd, [*reads, *plain], wrapper)
+        pins = m.get("read_pins") or {}
+        if not isinstance(pins, dict):                   # never read as absent: that would drop pins from the scan
+            raise Refused(f"{m['name']}: read_pins is a {type(pins).__name__}, not a map")
+        ref = [m["reference"]] if str(m.get("reference", "")).startswith("/") else []
+        for p in [*reads, *plain, *pins, *ref, *cmd, *mjson]:
+            if rp.names_tape(p):
+                raise Refused(f"{m['name']}: {p} names a blinded staged path (the blinding rule)")
+            if fence_hit(p, roots):
+                raise Refused(f"{m['name']}: {p} names a cov2d protected path")
+        for p, row in sorted(reads.items()):
+            st = os.lstat(p)
+            if (st.st_size, st.st_mtime_ns) != (row["size"], row["mtime_ns"]):
+                raise Refused(f"{m['name']}: {p} is not the receipted file (size or mtime_ns differs)")
+            n += 1
+    return n
+
+
+def hash_plain(path: str) -> tuple[str, int, int]:
+    """(sha256, size, mtime_ns) of a regular file opened O_NOFOLLOW, unchanged (size, mtime) while it was read."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise Refused(f"{path} is not a regular file")
+        h = hashlib.sha256()
+        while True:
+            b = os.read(fd, 1 << 24)
+            if not b:
+                break
+            h.update(b)
+        st2 = os.fstat(fd)
+    finally:
+        os.close(fd)
+    if (st2.st_size, st2.st_mtime_ns) != (st.st_size, st.st_mtime_ns):
+        raise Refused(f"{path} changed while it was hashed")
+    return h.hexdigest(), st.st_size, st.st_mtime_ns
+
+
+def census_pins(members: list[dict], anchors: list[dict], validations: dict | None = None) -> dict:
+    """{path: sha256} of every in-place file a DEF 139 run reads: the members' reads, each anchor's U-A product,
+    read pins, npz and dump, and each D3 validation's done marker. One path, one pin."""
+    want = {}
+
+    def add(p, d, who):
+        if not (isinstance(p, str) and p.startswith("/") and HEX64.fullmatch(str(d))):
+            raise Refused(f"{who}: {p!r} -> {d!r} is not an absolute path and a sha256")
+        if want.setdefault(p, d) != d:
+            raise Refused(f"{p}: two pins ({want[p]}, {d}; {who})")
+
+    for m in members:
+        for p, d in m["reads"].items():
+            add(p, d, m["name"])
+    for an in anchors:
+        add(an.get("reference"), an.get("reference_sha256"), an["name"])
+        for p, d in obj(an.get("read_pins")).items():
+            add(p, d, an["name"])
+        argv = an.get("producer_argv") or []
+        for path, pin in (("--npz", "--expect-npz-sha256"), ("--bkg", "--expect-bkg-sha256")):
+            add(producer_option(argv, path), producer_option(argv, pin), an["name"])
+    for shape, v in sorted(obj(validations).items()):
+        add(obj(v).get("done"), obj(v).get("sha256"), f"validation {shape}")
+    return want
+
+
+def cmd_roots(cmd: list) -> list[str]:
+    """A wrapper cmd's --input-root values in order, in either form the wrapper's parser takes (``--input-root v`` or
+    ``--input-root=v``; read 4 of universes139); one given with no value refuses."""
+    out = []
+    for i, t in enumerate(cmd):
+        if t == "--input-root":
+            if i + 1 >= len(cmd) or not isinstance(cmd[i + 1], str) or not cmd[i + 1] or cmd[i + 1].startswith("--"):
+                raise Refused("an --input-root with no value")
+            out.append(cmd[i + 1])
+        elif isinstance(t, str) and t.startswith("--input-root="):
+            if not t[len("--input-root="):]:
+                raise Refused("an --input-root= with no value")
+            out.append(t[len("--input-root="):])
+    return out
+
+
+def census_roots(members: list[dict], anchors: list[dict]) -> list[str]:
+    """Every --input-root of every member and anchor cmd: each must be an existing DIRECTORY with no symlink on its
+    path (ensemble_data.allowed_roots refuses a non-directory root; read 1 of universes139, BLOCKER)."""
+    roots = sorted({r for m in [*members, *anchors] for r in cmd_roots(m["cmd"])})
+    for r in roots:
+        try:
+            is_dir = stat.S_ISDIR(os.lstat(r).st_mode)
+        except OSError as e:
+            raise Refused(f"the input root {r} is not there: {e}") from None
+        if os.path.realpath(r) != r or not is_dir:
+            raise Refused(f"the input root {r} is not a directory with no symlink on its path")
+    return roots
+
+
+def open_dir_nofollow(path: Path) -> int:
+    """A directory fd reached from "/" one component at a time, each O_DIRECTORY|O_NOFOLLOW (no symlink anywhere)."""
+    dflags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open("/", dflags)
+    try:
+        for part in Path(path).parts[1:]:
+            nxt = os.open(part, dflags, dir_fd=fd)
+            os.close(fd)
+            fd = nxt
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def read_at(dfd: int, name: str) -> bytes:
+    """A regular file's bytes under the directory fd, opened O_NOFOLLOW, unchanged in size and mtime while read."""
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dfd)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise Refused(f"{name} is not a regular file")
+        raw = b""
+        while chunk := os.read(fd, 1 << 20):
+            raw += chunk
+        st2 = os.fstat(fd)
+    finally:
+        os.close(fd)
+    if (st2.st_size, st2.st_mtime_ns) != (st.st_size, st.st_mtime_ns):
+        raise Refused(f"{name} changed while it was read")
+    return raw
+
+
+def validation_chains(validations: dict | None) -> None:
+    """Each D3 validation's whole chain on the cluster, before any charge (read 2 of universes139): its done marker
+    (already census-hashed against its pin) names SHA256SUMS by digest and run.json among its products; both must be
+    there, plain, at those digests."""
+    for shape, v in sorted(obj(validations).items()):
+        done = Path(obj(v).get("done", ""))
+        try:
+            # read 3: the marker's path is canonical and its ONE buffer is at its pin before either sibling is opened
+            if not done.is_absolute() or os.path.realpath(done) != str(done):
+                raise Refused(f"validation {shape}: {done} is not a canonical path")
+            # read 4: the attempt directory is opened ONCE, by a no-follow walk from "/", and the marker and both
+            # siblings are read relative to it, so no directory swapped after the marker's check is read through
+            dfd = open_dir_nofollow(done.parent)
+            try:
+                raw = read_at(dfd, done.name)
+                if hashlib.sha256(raw).hexdigest() != obj(v).get("sha256"):
+                    raise Refused(f"validation {shape}: {done} is not its pin")
+                marker = json.loads(raw)
+                sums_sha = hashlib.sha256(read_at(dfd, "SHA256SUMS")).hexdigest()
+                run_sha = hashlib.sha256(read_at(dfd, "run.json")).hexdigest()
+            finally:
+                os.close(dfd)
+        except (OSError, ValueError) as e:
+            raise Refused(f"validation {shape}: its chain at {done.parent} is unreadable: {e}") from None
+        if not (isinstance(marker, dict) and marker.get("sha256sums_sha256") == sums_sha
+                and obj(marker.get("products")).get("run.json") == run_sha):
+            raise Refused(f"validation {shape}: {done.parent}'s SHA256SUMS or run.json is not its done marker's")
+
+
+def census_139(a, members: list[dict], anchors: list[dict], validations: dict | None = None) -> dict:
+    """The director's D2 (2026-12-11: the inputs are read IN PLACE, and the login re-hashes every manifest input):
+    the preflight (on the login node, before any charge) re-hashes every file the run reads against its pin and
+    records its size and mtime_ns; the debug pass re-hashes its own members' reads; every later pass refuses unless
+    each file still has the size and mtime_ns the preflight recorded. Every path must have no symlink on it (its
+    realpath is itself), so an alias of a parent directory cannot stand in for the file the census named. The census
+    is the pass-entry check; the BYTES each member uses are the wrapper's own C-INPUT pins, re-hashed by it before and
+    after use."""
+    want = census_pins(members, anchors, validations)
+    if a.which == "debug":                                  # the smoke checks only what it runs (read 2)
+        names = set(DEBUG_MEMBERS[a.cls])
+        census_roots([m for m in members if m["name"] in names], [])
+        want = {p: want[p] for m in members if m["name"] in names for p in m["reads"]}
+    else:
+        census_roots(members, anchors)
+    for p in want:
+        if os.path.realpath(p) != p:
+            raise Refused(f"{p} has a symlink on its path")
+    if a.which in ("preflight", "debug"):
+        out = {}
+        for p, d in sorted(want.items()):
+            try:
+                sha, size, mtime = hash_plain(p)
+            except OSError as e:
+                raise Refused(f"{p} is unreadable: {e}") from None
+            if sha != d:
+                raise Refused(f"{p} re-hashes to {sha}, not its pin {d}")
+            out[p] = {"sha256": d, "size": size, "mtime_ns": mtime}
+        if a.which == "preflight":                          # after every path, the markers included, is checked
+            validation_chains(validations)
+        return out
+    pre = json.loads((a.pw / "preflight" / "preflight.json").read_text())
+    cen = obj(pre.get("input_census"))
+    if set(cen) != set(want):
+        raise Refused("the preflight's input census is not this table's read set")
+    for p, d in sorted(want.items()):
+        try:
+            row, st = obj(cen[p]), os.lstat(p)
+        except OSError as e:
+            raise Refused(f"{p} is unreadable: {e}") from None
+        if not stat.S_ISREG(st.st_mode) or row.get("sha256") != d or \
+                (st.st_size, st.st_mtime_ns) != (row.get("size"), row.get("mtime_ns")):
+            raise Refused(f"{p} is not the file the preflight re-hashed (size, mtime_ns or pin differs)")
+    return cen
+
+
+# ------------------------------------------------------------------------------------------------- the plan
+
+def tl_seconds(s) -> int:
+    """[D-]HH:MM:SS in whole seconds (the cap's own parse, then checked to be whole)."""
+    sec = cap.tl_hours(s) * 3600
+    if abs(sec - round(sec)) > 1e-6:
+        raise Refused(f"time limit {s!r} is not whole seconds")
+    return round(sec)
+
+
+def tl_hours(s) -> float:
+    return cap.tl_hours(s)
+
+
+def check_plan(plan: dict, cls: str, members: list[dict], table_ref: dict, table: dict, wrapper: Path, debug_receipt,
+               *, scratch: Path | None = None, slurm: bool = False, plan_sha256: str | None = None) -> dict:
+    s, n_tasks, held, pilot = plan_fields(plan, cls, len(members), wrapper)
+    out = {"pilot_pass": pilot,
+           "debug_run": debug_gate(debug_receipt, wrapper, cls, members, table, table_ref, scratch=scratch,
+                                   slurm=slurm, plan_sha256=plan_sha256)}
+    return {**{k: s[k] for k in SET_FIELDS}, "n_members": len(members), "n_tasks": n_tasks, "held_node_h": held,
+            "gates": out}
+
+
+def plan_fields(plan: dict, cls: str, n_members: int, wrapper: Path) -> tuple[dict, int, float, dict]:
+    """Every plan check but the smoke's receipt, SHARED by the submit's passes and the smoke (read 2 of the package,
+    #8): exact keys, every field bound and of its type and form, the basis committed, the pilot gate, and the cap at
+    full time limits. Returns (the class block, n_tasks, held node-h, the pilot gate's record)."""
+    if set(obj(plan.get("gates"))) != PLAN_GATES:
+        raise Refused(f"the plan's gates are {sorted(obj(plan.get('gates')))}, not {sorted(PLAN_GATES)}")
+    s = plan_class(plan, cls)
+    missing = [k for k in SET_FIELDS if s.get(k) is None]
+    if missing:
+        raise Refused(f"UNBOUND: plan class {cls!r} has null {missing}")
+    ints = ("members_per_task", "array_max_concurrent", "scratch_need_kib")
+    if not (all(isinstance(s[k], int) and not isinstance(s[k], bool) and s[k] >= 1 for k in ints)
+            and isinstance(s["run_tag"], str) and re.fullmatch(r"[a-z0-9]{1,16}", s["run_tag"])
+            and isinstance(plan.get("note"), str) and plan.get("schema") == PLAN_SCHEMA
+            and all(isinstance(s[k], str) for k in ("time_limit", "repeat_time_limit", "first_time_limit"))):
+        raise Refused(f"plan class {cls!r}: a field has the wrong type or form")
+    committed(wrapper, s["basis"], f"plan class {cls!r} basis")
+    pilot = pilot_gate(plan["gates"].get("pilot_pass"), wrapper)
+    n_tasks = math.ceil(n_members / s["members_per_task"])
+    held = cap.cap_gate(n_tasks, s["time_limit"], s["repeat_time_limit"], s["first_time_limit"],
+                        s["reservation_node_h"], s["cap_node_h"])
+    # the held node-h sent to iris is EXACT (read 3, #10): computed in seconds, it must be a whole multiple of 3.6 s
+    # (0.001 node-h), so the 3-decimal value the cap returns is the true charge, never one rounded down
+    secs = sum(tl_seconds(s[k]) * w for k, w in (("first_time_limit", 1), ("time_limit", n_tasks),
+                                                  ("repeat_time_limit", n_tasks)))
+    if Fraction(secs, 3600) != Fraction(str(held)):
+        raise Refused(f"held {Fraction(secs, 3600)} node-h is not exact at 3 decimals ({held}): align the time limits")
+    return s, n_tasks, held, pilot
+
+
+def plan_class(plan: dict, cls: str) -> dict:
+    """The plan's class block, with EXACTLY the fields SET_FIELDS (read 1 of the package, F3: an extra key such as
+    ``n_tasks`` or ``held_node_h`` could otherwise shadow the computed values), and the plan's own keys exactly these."""
+    if set(plan) != {"schema", "classes", "gates", "note"}:
+        raise Refused(f"the plan's keys are {sorted(plan)}, not schema, classes, gates, note")
+    s = obj(plan.get("classes")).get(cls)
+    if not isinstance(s, dict):
+        raise Refused(f"the plan has no class {cls!r}")
+    if set(s) != set(SET_FIELDS):
+        raise Refused(f"plan class {cls!r} has fields {sorted(s)}, not {sorted(SET_FIELDS)}")
+    return s
+
+
+def debug_plan(wrapper: Path, cls: str, n_members: int) -> dict:
+    """The debug pass: the plan COMMITTED at the deploy (the one the submit at this M will bind) has every field
+    bound and prices within its cap, so a smoke never runs at an M whose plan could not be submitted (read 1, F3).
+    Its gates (the pilot verdict, the smoke's own receipt) are the submit's."""
+    path = wrapper / PKG / "plan.json"
+    if regular(wrapper, f"{PKG}/plan.json") is None:
+        raise Refused(f"{path} is not a plain committed file of the deploy")
+    plan = json.loads(path.read_bytes())
+    if plan.get("schema") != PLAN_SCHEMA:
+        raise Refused(f"{path}: schema {plan.get('schema')!r}, not {PLAN_SCHEMA}")
+    _, n_tasks, held, _ = plan_fields(plan, cls, n_members, wrapper)
+    return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "n_tasks": n_tasks,
+            "held_node_h": held}
+
+
+def pilot_gate(ref, wrapper: Path) -> dict:
+    text = committed(wrapper, ref, "pilot_pass").decode()
+    first = text.splitlines()[0] if text else ""
+    if not PILOT_PASS_LINE.fullmatch(first):          # an explicit affirmative verdict, nothing else (read 3, #9)
+        raise Refused(f"pilot_pass: {ref['path']} line 1 is not a PASS verdict ({first[:120]!r})")
+    return {"pass": True, "path": ref["path"]}
+
+
+# ------------------------------------------------------------------------------------------- the debug receipt
+
+def is_debug_pw(pw: Path) -> bool:
+    m = pw / DEBUG_MARKER
+    if not (DEBUG_PW.fullmatch(pw.name) and m.is_file() and not m.is_symlink()):
+        return False
+    try:
+        return json.loads(m.read_text()).get("schema") == "ensemble-debug-pw/1"
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def debug_receipt_bytes(spec, cls: str | None = None, scratch: Path | None = None) -> tuple[bytes, dict]:
+    """``ABSPATH:SHA`` of the debug receipt: ``<debug PW>/debug/debug-run.json``, no symlink on the way, read once
+    (O_NOFOLLOW), re-hashing to SHA; given ``cls`` and ``scratch``, the PW is ``ensemble-debug-arraysa-<cls>-<UTC>``
+    directly under ``scratch`` (ll5d-launch's rule)."""
+    if spec is None:
+        raise Refused("UNBOUND: --debug-receipt (the real-entrypoint smoke must have PASSED; the submit GO names it)")
+    path, sep, digest = str(spec).rpartition(":")
+    if not sep or not HEX64.fullmatch(digest) or not Path(path).is_absolute():
+        raise Refused(f"--debug-receipt {spec}: expected ABSOLUTE-PATH:SHA256")
+    real = Path(path).resolve(strict=True)
+    if not (real == Path(path) and real.name == "debug-run.json" and real.parent.name == "debug"
+            and is_debug_pw(real.parent.parent)):
+        raise Refused(f"--debug-receipt {path} ({real}) is not debug/debug-run.json of a debug PW, with no symlink")
+    pw = real.parent.parent
+    if cls is not None and not (pw.name.startswith(f"ensemble-debug-arraysa-{cls}-")
+                                and scratch is not None and pw.parent == Path(scratch).resolve()):
+        raise Refused(f"--debug-receipt {path}: its PW is not ensemble-debug-arraysa-{cls}-<UTC> under {scratch}")
+    fd = os.open(real, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise Refused(f"--debug-receipt {real} is not a regular file")
+        with os.fdopen(fd, "rb", closefd=False) as fh:
+            raw = fh.read()
+    finally:
+        os.close(fd)
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise Refused(f"--debug-receipt {real} re-hashes to {hashlib.sha256(raw).hexdigest()}, not {digest}")
+    return raw, {"path": str(real), "sha256": digest}
+
+
+def sacct_job(jid: str) -> list[list[str]]:
+    r = subprocess.run(["sacct", "-X", "-n", "-P", "-j", jid, "-o", ",".join(SACCT_FIELDS)], stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True, timeout=300)
+    if r.returncode:
+        raise Refused(f"sacct -j {jid} failed (rc {r.returncode}): {r.stderr.strip()[-300:]}")
+    return [line.split("|", len(SACCT_FIELDS) - 1) for line in r.stdout.splitlines() if line.strip()]
+
+
+def smoke_submit_line_ok(line: str, pw: Path, d: dict, cls: str) -> bool:
+    """The login's debug sbatch: ``sbatch ... -q debug ... -J <debug name> ... <PW>/job/sbatch_arrays_a.sh <PW> <M>
+    <class> debug <PW>/tables/<table>:<sha>``; options in any order, the script and its arguments last."""
+    toks = line.split()
+    pairs = set(zip(toks, toks[1:]))
+    tail = [f"{pw}/job/sbatch_arrays_a.sh", str(pw), str(d.get("deploy_commit")), cls, "debug",
+            f"{pw}/tables/{table_name(cls)}:{obj(d.get('table')).get('sha256')}"]
+    return (toks[:1] == ["sbatch"] and toks[-len(tail):] == tail and ("-q", "debug") in pairs
+            and ("-J", job_names(cls)["debug"]) in pairs)
+
+
+def debug_job_gate(receipt: Path, d: dict, cls: str, wrapper: Path) -> dict:
+    """The smoke WAS a Slurm job: the receipt's ``slurm_job`` is the PW's ``debug.jobid`` (written by the login at
+    sbatch), and sacct shows that one allocation, named for the debug pass, account m3246_g, QOS debug, at most
+    30 min, COMPLETED 0:0, on the receipt's node, whose submit line ran the PW's private copy of the deploy's job
+    script with this PW, merge commit, class and table (ll5d-launch's debug_job_gate)."""
+    pw = receipt.parent.parent
+    jid = (pw / "debug.jobid").read_text().strip()
+    if not re.fullmatch(r"\d+", jid) or str(d.get("slurm_job")) != jid or d.get("array_job") not in (None, ""):
+        raise Refused(f"debug job: the receipt's slurm_job {d.get('slurm_job')!r} is not the PW's debug.jobid {jid!r}")
+    job = pw / "job" / "sbatch_arrays_a.sh"
+    if job.is_symlink() or rp.sha256_file(job) != rp.sha256_file(wrapper / PKG / "sbatch_arrays_a.sh"):
+        raise Refused(f"debug job: {job} is not this deploy's sbatch_arrays_a.sh")
+    rows = sacct_job(jid)
+    if len(rows) != 1 or len(rows[0]) != len(SACCT_FIELDS):
+        raise Refused(f"debug job {jid}: sacct gave {len(rows)} rows, not one allocation: {rows[:3]}")
+    row = dict(zip(SACCT_FIELDS, rows[0]))
+    checks = {"JobID": row["JobID"] == jid, "JobName": row["JobName"] == job_names(cls)["debug"],
+              "Account": row["Account"] == "m3246_g", "QOS": row["QOS"] in DEBUG_QOS,
+              "TimelimitRaw": row["TimelimitRaw"].isdigit() and 0 < int(row["TimelimitRaw"]) <= 30,
+              "State": row["State"] == "COMPLETED", "ExitCode": row["ExitCode"] == "0:0",
+              "NodeList": bool(d.get("node")) and row["NodeList"] == d.get("node"),
+              "SubmitLine": smoke_submit_line_ok(row["SubmitLine"], pw, d, cls)}
+    failed = [k for k, v in checks.items() if not v]
+    if failed:
+        raise Refused(f"debug job {jid}: sacct {row} fails {failed}")
+    return {"pass": True, "job": jid, "sacct": row}
+
+
+def debug_gate(spec, wrapper: Path, cls: str, members: list[dict], table: dict, table_ref: dict, *,
+               scratch: Path | None = None, slurm: bool = False, plan_sha256: str | None = None) -> dict:
+    raw, ref = debug_receipt_bytes(spec, cls if scratch is not None else None, scratch)
+    d = json.loads(raw)
+    rows = d.get("attempts") if isinstance(d.get("attempts"), dict) else {}
+    want = set(DEBUG_MEMBERS[cls])
+    checks = {"schema": d.get("schema") == DEBUG_RECEIPT, "class": d.get("class") == cls,
+              "pass_all": d.get("pass_all") is True,
+              "table": obj(d.get("table")).get("sha256") == table_ref["sha256"],
+              "producer": d.get("producer_commit") == table["producer_commit"],
+              "code": d.get("code") == code_digests(wrapper),
+              "deploy": d.get("deploy_commit") == deploy_head(wrapper),
+              "table_step": obj(d.get("table_step")).get("rc") == 0,
+              "members": set(rows) == want and all(r.get("rc") == 0 and r.get("verdict") == "PASS"
+                                                   for r in rows.values()),
+              # the plan's confirmation (the director, 2026-12-10): every member step under MEMBER_BUDGET_S. A row's
+              # seconds can only OVERSTATE its step (run_members waits in launch order), so this never passes late.
+              "member_time": bool(rows) and all(isinstance(r.get("seconds"), (int, float))
+                                                and not isinstance(r.get("seconds"), bool)
+                                                and 0 < r["seconds"] < MEMBER_BUDGET_S for r in rows.values()),
+              "plan": plan_sha256 is None or obj(d.get("committed_plan")).get("sha256") == plan_sha256}
+    failed = [k for k, v in checks.items() if not v]
+    if failed:
+        raise Refused(f"debug_run.{cls}: the receipt is not a PASS on this class, table, producer and code ({failed})")
+    out = {"pass": True, **ref}
+    if slurm:
+        out["job"] = debug_job_gate(Path(ref["path"]), d, cls, wrapper)
+    return out
+
+
+def mode_guard(a) -> None:
+    """Production never writes to a debug PW, and the debug pass runs only in one. No pass runs with ENS_DRY_RUN
+    set: this class has no dry run, so an inherited one is refused rather than ignored."""
+    if DRY_ENV in os.environ:
+        raise Refused(f"{DRY_ENV}={os.environ[DRY_ENV]!r} is set: the data wrapper has no dry run, refused")
+    if a.which == "debug":
+        if not is_debug_pw(a.pw):
+            raise Refused(f"the debug pass runs only in a debug PW (ensemble-debug-arraysa-<class>-<UTC> holding "
+                          f"{DEBUG_MARKER}), not {a.pw}")
+        return
+    if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():
+        raise Refused(f"{a.pw} is a debug PW: production never writes there")
+
+
+# ---------------------------------------------------------------------------------------------- the members
+
+def task_members(members: list[dict], n: int, k: int) -> list[dict]:
+    if not (isinstance(k, int) and 0 <= k and k * n < len(members)):
+        raise Refused(f"task {k} is outside 0..{math.ceil(len(members) / n) - 1}")
+    return members[k * n:(k + 1) * n]
+
+
+def step_cmd(member: dict, wrapper: Path, producer: Path, table_path: Path, out: Path, root: Path) -> list[str]:
+    return rp.fill(member["cmd"], {"W": wrapper, "PROD": producer, "TABLE": table_path, "OUT": out, "ROOT": root})
+
+
+def attempt(member: dict) -> dict:
+    """The member as run_pilot's attempt (read_record, c_repeat): pilot-c's data-row rule."""
+    return {"attempt": member["name"], "writer": member["writer"], "member": member["name"], "repeat": member["repeat"]}
+
+
+def regular(base: Path, rel: str) -> Path | None:
+    """``base/rel`` if every component below ``base`` is a real directory or (the last) a regular file with one link,
+    no symlink, no ``..``; else None."""
+    if not rel or rel.startswith("/") or any(c in ("", ".", "..") for c in rel.split("/")):
+        return None
+    cur = base
+    for c in rel.split("/"):
+        cur = cur / c
+        try:
+            st = os.lstat(cur)
+        except OSError:
+            return None
+        if stat.S_ISLNK(st.st_mode):
+            return None
+    return cur if stat.S_ISREG(st.st_mode) and st.st_nlink == 1 else None
+
+
+def member_checks(member: dict, out: Path) -> dict:
+    """The member's evidence, bound through the wrapper's own done marker (``ensemble_data.publish_verdict``; read 1
+    of the package, F8): ``ensemble_data.done`` a regular file with verdict PASS whose ``products`` (path -> sha256)
+    name ``run.json``, exactly ``product/<reference name>`` as the only product npz, exactly ONE column
+    (``product/ensemble-columns/*.npz``) and exactly ONE side file (``product/ensemble-union/*.npz``); each a regular,
+    unlinked file under the attempt whose sha256 is the marker's; ``product/`` holds no other npz; ``run.json`` says
+    PASS. The class verifier re-checks all of it from the class manifest."""
+    ref = Path(member["reference"]).name if "reference" in member else f"{member['name']}.npz"
+    res = {"done": False, "exact_product": False, "column": False, "union": False, "listing": False,
+           "sums": False, "run_json": False, "digests": False}
+    done = regular(out, DONE_MARKER)
+    if done is None:
+        res["pass"] = False
+        return res
+    try:
+        marker = json.loads(done.read_bytes(), object_pairs_hook=unique_keys)   # a repeated key refuses (read 3, #3)
+    except (ValueError, Refused):
+        marker = {}
+    prods = marker.get("products") if isinstance(marker, dict) else None
+    res["done"] = (isinstance(prods, dict) and marker.get("schema") == DONE_SCHEMA and marker.get("verdict") == "PASS"
+                   and all(isinstance(v, str) and HEX64.fullmatch(v) for v in prods.values()))
+    if res["done"]:
+        cols = [k for k in prods if re.fullmatch(r"product/ensemble-columns/[^/]+\.npz", k)]
+        unions = [k for k in prods if re.fullmatch(r"product/ensemble-union/[^/]+\.npz", k)]
+        res["exact_product"] = f"product/{ref}" in prods
+        res["column"], res["union"] = len(cols) == 1, len(unions) == 1
+        # the wrapper's C-REHASH publishes exactly these four and nothing else under product/ (ensemble_data, "extra")
+        listed = {f"product/{ref}", *cols, *unions, "run.json"}
+        tree = ({p.relative_to(out).as_posix() for p in (out / "product").rglob("*") if not p.is_dir()}
+                if (out / "product").is_dir() else set())
+        res["listing"] = set(prods) == listed and len(listed) == 4 and tree == listed - {"run.json"}
+        # SHA256SUMS is exactly evw5d.sums_text(products), and at the marker's digest (read 3, #3: what it lists)
+        sums = regular(out, "SHA256SUMS")
+        want = "".join(f"{prods[k]}  {k}\n" for k in sorted(prods)).encode()
+        res["sums"] = (sums is not None and sums.read_bytes() == want
+                       and hashlib.sha256(want).hexdigest() == marker.get("sha256sums_sha256"))
+        files = {k: regular(out, k) for k in prods}
+        res["digests"] = all(f is not None and rp.sha256_file(f) == prods[k] for k, f in files.items())
+        run = files.get("run.json")
+        try:
+            rec = json.loads(run.read_bytes()) if run is not None else {}
+            res["run_json"] = rec.get("verdict") == "PASS"
+        except (OSError, ValueError, AttributeError):
+            rec, res["run_json"] = {}, False
+        if "reference" not in member:
+            # DEF 139 (the director, 2026-12-11: the smoke REFUSES if any member opens a file not in the manifest):
+            # the wrapper pinned EXACTLY the reads the table derived, each an inputs-139 entry; a file weight_keys
+            # picked beyond them, or a pin that differs, fails the member (and so the smoke)
+            res["reads"] = isinstance(rec, dict) and rec.get("reads") == member["reads"]
+    res["pass"] = all(res.values())
+    return res
+
+
+def launch(cmd, log, srun, python, name):
+    if GRES_NONE not in srun:
+        raise Refused(f"{name}: the step launcher {srun} lacks {GRES_NONE}: the step would take all the job's GPUs")
+    return rp.launch(cmd, log, srun, python, name)
+
+
+def run_members(g: dict, a, root: Path, members: list[dict], table_path: Path, record: dict) -> bool:
+    logs = root / "logs"
+    logs.mkdir()
+    ok = True
+    for w0 in range(0, len(members), rp.LANES):
+        running = []
+        for m in members[w0:w0 + rp.LANES]:
+            out = root / m["name"]
+            cmd = step_cmd(m, g["wrapper"], a.producer, table_path, out, root)
+            started = time.monotonic()          # BEFORE the launch: the recorded time is an upper bound (read 5)
+            proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])
+            record["attempts"][m["name"]] = {"member": m["name"], "wave": w0 // rp.LANES + 1, "argv": argv,
+                                             "argv_sha256": hashlib.sha256(json.dumps(argv).encode()).hexdigest(),
+                                             "start_utc": now()}
+            running.append((m, out, proc, files, started))
+        ended = {}                    # each step's own end, polled (read 2, #6): no lane's checks delay another's time
+        while len(ended) < len(running):
+            for i, (m, out, proc, files, started) in enumerate(running):
+                if i not in ended and proc.poll() is not None:
+                    ended[i] = (time.monotonic(), now())
+            if len(ended) < len(running):
+                time.sleep(POLL_S)
+        for i, (m, out, proc, files, started) in enumerate(running):
+            code = proc.wait()
+            for fh in files:
+                fh.close()
+            row = record["attempts"][m["name"]]
+            # the evidence is checked FIRST; the frozen reader opens run.json only if it is a plain file or absent
+            # (read 3, #3: never through a link)
+            checks = member_checks(m, out)
+            plain_run = regular(out, "run.json") is not None or not os.path.lexists(out / "run.json")
+            row.update(rc=code, seconds=round(ended[i][0] - started, 3), end_utc=ended[i][1],
+                       **(rp.read_record(out, attempt(m), logs / m["name"], code) if plain_run
+                          else {"verdict": "STOP", "reason": "run.json is not a plain file (not read)"}))
+            row["checks"] = checks
+            if row.get("verdict") == "PASS" and not row["checks"]["pass"]:
+                row["verdict"] = "STOP"
+            ok &= code == 0 and row.get("verdict") == "PASS"
+        print(f"wave {w0 // rp.LANES + 1}: " + " ".join(f"{m['name']}=rc{record['attempts'][m['name']]['rc']}"
+                                                    for m, *_ in running), flush=True)
+    return ok
+
+
+def table_step(g: dict, a, root: Path, record: dict) -> Path | None:
+    """The shared kinematics table, built once under ``root`` by the table's ``table.cmd``."""
+    t = g["table"]["table"]
+    path = root / t["path"]
+    cmd = rp.fill(t["cmd"], {"W": g["wrapper"], "PROD": a.producer, "TABLE": path, "ROOT": root})
+    (root / "logs-table").mkdir()
+    started = time.monotonic()
+    proc, argv, files = launch(cmd, root / "logs-table" / "make-table", a.srun, a.python, "make-table")
+    rc = proc.wait()
+    for fh in files:
+        fh.close()
+    record["table_step"] = {"path": str(path), "argv": argv, "rc": rc, "seconds": round(time.monotonic() - started, 3),
+                            "sha256": rp.sha256_file(path) if rc == 0 and path.is_file() else None}
+    return path if record["table_step"]["sha256"] else None
+
+
+def witness_gate(main_rec: dict, record: dict, task) -> None:
+    if not main_rec.get("node") or not record.get("node") or main_rec["node"] == record["node"]:
+        raise Refused(f"the witness would run on {record.get('node')!r}, main element {task}'s node "
+                      f"{main_rec.get('node')!r} (both must be known and differ)")
+
+
+def first_table(a, g: dict, record: dict) -> Path:
+    """main and repeat: a PASSING preflight and first in this PW on the same table and plan; the first pass's table,
+    re-hashed against its record."""
+    raw = (a.pw / "preflight" / "preflight.json").read_bytes()
+    pre = json.loads(raw)
+    mine = g["plan"]["gates"]["debug_run"]
+    theirs = obj(obj(pre.get("gates")).get("debug_run"))
+    if not (pre.get("pass") == "preflight" and pre.get("pass_all") is True and pre.get("table") == g["table_ref"]
+            and pre.get("plan") == g["plan_ref"] and theirs.get("pass") is True
+            and (theirs.get("path"), theirs.get("sha256")) == (mine.get("path"), mine.get("sha256"))
+            and isinstance(theirs.get("job"), dict) and theirs["job"].get("pass") is True):
+        raise Refused("the preflight's record is not a PASS on this table, plan and debug receipt with its sacct job")
+    # the preflight's BYTES (read 1 of universes139, #3): main and repeat must see the record first saw, census included
+    record["preflight"] = {"pass": True, "job": theirs["job"]["job"], "sha256": hashlib.sha256(raw).hexdigest()}
+    if a.which == "first":
+        return Path()
+    first = json.loads((a.pw / "first" / "arrays-run.json").read_text())
+    ts = first.get("table_step") or {}
+    if not (first.get("pass_all") is True and first.get("table") == g["table_ref"] and first.get("plan") == g["plan_ref"]
+            and first.get("preflight") == record["preflight"] and HEX64.fullmatch(str(ts.get("sha256")))):
+        raise Refused("the first step's record is not a PASS on this table, plan and preflight")
+    path = a.pw / "first" / g["table"]["table"]["path"]
+    if rp.sha256_file(path) != ts["sha256"]:
+        raise Refused(f"{path} is not the table the first step recorded")
+    record["kinematics_table"] = {"path": str(path), "sha256": ts["sha256"]}
+    return path
+
+
+# ---------------------------------------------------------------------------------------------- gates, record
+
+def gates(a) -> dict:
+    wrapper = a.wrapper.resolve()
+    # the code is THIS PW's own deploy, never another PW's (read 3, #7): the login clones M into <PW>/deploy/wrapper
+    # and the producer into <PW>/deploy/producer-<commit>; both compared RESOLVED, so a link elsewhere is refused
+    deploy = a.pw.resolve() / "deploy"
+    if wrapper != deploy / "wrapper":
+        raise Refused(f"--wrapper {a.wrapper} is not this PW's own {deploy}/wrapper")
+    producer = a.producer.resolve()
+    if producer.parent != deploy or not producer.name.startswith("producer-"):
+        raise Refused(f"--producer {a.producer} is not this PW's own {deploy}/producer-<commit>")
+    # each named file is checked by PATH before a byte of it is read (read 2, r1 6a): the login's copy in this PW,
+    # and the deploy's committed plan; no symlink at or below either base
+    tn = table_name(a.cls)
+    if (regular(a.pw, f"tables/{tn}") is None
+            or Path(str(a.table).rpartition(":")[0]).resolve() != a.pw / "tables" / tn):
+        raise Refused(f"the table {a.table} is not this PW's plain tables/{tn} (the login's copy)")
+    if a.plan is not None and (regular(wrapper, f"{PKG}/plan.json") is None
+                               or Path(str(a.plan).rpartition(":")[0]).resolve() != wrapper / PKG / "plan.json"):
+        raise Refused(f"the plan {a.plan} is not the deploy's plain committed {PKG}/plan.json")
+    table, table_ref = load_named(a.table, TABLE_SCHEMA)
+    if producer.name != f"producer-{table.get('producer_commit')}":
+        raise Refused(f"--producer {a.producer} is not this PW's producer-{table.get('producer_commit')}")
+    committed_table(wrapper, table_ref, a.cls)
+    members = check_table(table, a.cls, wrapper)
+    anchors = table_anchors(table, a.cls)
+    check_inputs([*members, *anchors], wrapper)
+    check_producer([*members, *anchors], a.producer)
+    n_reads = check_reads(table, [*members, *anchors], wrapper, a.producer)
+    census = census_139(a, members, anchors, table.get("validations")) if census_class(a.cls) else None
+    if census is not None:
+        n_reads += len(census)
+    plan_out, plan_ref, dplan = None, None, None
+    if a.which == "debug":
+        dplan = debug_plan(wrapper, a.cls, len(members))
+    else:
+        plan, plan_ref = load_named(a.plan, PLAN_SCHEMA)
+        plan_out = check_plan(plan, a.cls, members, table_ref, table, wrapper, a.debug_receipt,
+                              scratch=a.pw.parent, slurm=a.which == "preflight", plan_sha256=plan_ref["sha256"])
+    return {"table": table, "table_ref": table_ref, "plan": plan_out, "plan_ref": plan_ref, "wrapper": wrapper,
+            "members": members, "anchors": anchors, "census": census, "n_reads": n_reads, "debug_plan": dplan}
+
+
+def base_record(g: dict, a) -> dict:
+    return {"schema": RUN_SCHEMA, "pass": a.which, "class": a.cls, "task": a.task, "table": g["table_ref"],
+            "plan": g["plan_ref"], "producer_commit": g["table"]["producer_commit"], "code": code_digests(g["wrapper"]),
+            "deploy_commit": deploy_head(g["wrapper"]), "slurm_job": os.environ.get("SLURM_JOB_ID"),
+            "array_job": os.environ.get("SLURM_ARRAY_JOB_ID"), "node": os.environ.get("SLURMD_NODENAME"),
+            "hostname": socket.gethostname(), "python": sys.version.split()[0], "start_utc": now(), "attempts": {}}
+
+
+def write_json_x(path: Path, doc: dict) -> None:
+    with open(path, "x") as fh:
+        fh.write(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+
+
+def parse(argv):
+    ap = argparse.ArgumentParser(allow_abbrev=False)
+    ap.add_argument("--pass", dest="which", choices=("preflight", "first", "main", "repeat", "debug"), required=True)
+    ap.add_argument("--class", dest="cls", required=True, choices=sorted(CLASSES))
+    ap.add_argument("--pw", type=Path, required=True)
+    ap.add_argument("--wrapper", type=Path, required=True)
+    ap.add_argument("--producer", type=Path, required=True)
+    ap.add_argument("--table", required=True, help="PATH:SHA256")
+    ap.add_argument("--plan", default=None, help="PATH:SHA256 (every pass but debug)")
+    ap.add_argument("--debug-receipt", default=None, help="ABSOLUTE-PATH:SHA256 (every pass but debug)")
+    ap.add_argument("--task", type=int, default=None)
+    ap.add_argument("--srun-json", default=json.dumps(SRUN))
+    ap.add_argument("--python", default=sys.executable)
+    a = ap.parse_args(argv)
+    a.srun = json.loads(a.srun_json)
+    if not isinstance(a.srun, list) or not all(isinstance(t, str) for t in a.srun):
+        ap.error("--srun-json must be a JSON list of strings")
+    if GRES_NONE not in a.srun:
+        ap.error(f"--srun-json {a.srun} lacks {GRES_NONE}: each step would take all the job's GPUs")
+    if a.which in ("main", "repeat") and a.task is None:
+        env = os.environ.get("SLURM_ARRAY_TASK_ID", "")          # the ONE place the array index is read
+        if not env.isdigit():
+            ap.error("--task or SLURM_ARRAY_TASK_ID is needed on the main and repeat passes")
+        a.task = int(env)
+    if a.which in ("preflight", "first", "debug") and a.task is not None:
+        ap.error("--task is given only on the main and repeat passes")
+    if (a.plan is None) != (a.which == "debug"):
+        ap.error("--plan is given on every pass but debug, and never on debug")
+    if (a.debug_receipt is None) != (a.which == "debug"):
+        ap.error("--debug-receipt is given on every pass but debug, and never on debug")
+    a.producer, a.pw = a.producer.resolve(), a.pw.resolve()
+    return a
+
+
+def main(argv=None) -> int:
+    a = parse(argv)
+    try:
+        if not a.pw.is_dir():
+            raise Refused(f"{a.pw} is not a directory")
+        mode_guard(a)
+        root = {"preflight": a.pw / "preflight", "first": a.pw / "first", "debug": a.pw / "debug",
+                "main": a.pw / "main" / f"task-{a.task}", "repeat": a.pw / "repeat" / f"task-{a.task}"}[a.which]
+        if root.exists():
+            raise Refused(f"{root} exists")
+        g = gates(a)
+        root.parent.mkdir(exist_ok=True)
+        root.mkdir()
+        record = base_record(g, a)
+        if a.which == "debug":
+            record["schema"] = DEBUG_RECEIPT
+            record["committed_plan"] = g["debug_plan"]
+            by_name = {m["name"]: m for m in g["members"]}
+            mine = [by_name[n] for n in DEBUG_MEMBERS[a.cls]]
+            record["members"] = [m["name"] for m in mine]
+            if g.get("census") is not None:
+                record["input_census"] = g["census"]
+            table_path = table_step(g, a, root, record)
+            record["pass_all"] = bool(table_path) and run_members(g, a, root, mine, table_path, record)
+            record["end_utc"] = now()
+            write_json_x(root / "debug-run.json", record)
+            print(f"arrays-a debug: {'PASS' if record['pass_all'] else 'FAIL'}", flush=True)
+            return 0 if record["pass_all"] else 3
+        p = g["plan"]
+        print(f"gates: class {a.cls}, {p['n_members']} members, {p['n_tasks']} tasks of {p['members_per_task']}, "
+              f"{g['n_reads']} reads checked, held {p['held_node_h']} node-h", flush=True)
+        if a.which == "preflight":
+            record.update(plan_summary={k: v for k, v in p.items() if k != "gates"}, gates=p["gates"], pass_all=True)
+            if g.get("census") is not None:
+                record["input_census"] = g["census"]
+            write_json_x(root / "preflight.json", record)
+            print(json.dumps({"preflight": "PASS", "n_tasks": p["n_tasks"], "held_node_h": p["held_node_h"],
+                              "time_limit": p["time_limit"], "repeat_time_limit": p["repeat_time_limit"],
+                              "first_time_limit": p["first_time_limit"], "array_max_concurrent": p["array_max_concurrent"],
+                              "scratch_need_kib": p["scratch_need_kib"]}), flush=True)
+            return 0
+        table_path = first_table(a, g, record)
+        if a.which == "first":
+            made = table_step(g, a, root, record)
+            ok = made is not None
+            if ok and g.get("anchors"):
+                # D1's C-ANCHOR gate: the U-A universes as DEF 139 reproductions, C-BIND against their U-A products,
+                # on the table just made; a failed anchor fails this pass, so no main element starts (afterok)
+                record["anchors"] = [m["name"] for m in g["anchors"]]
+                ok = run_members(g, a, root, g["anchors"], made, record)
+            record["pass_all"] = ok
+            record["end_utc"] = now()
+            write_json_x(root / "arrays-run.json", record)
+            print(f"first: {'PASS' if ok else 'FAIL'}", flush=True)
+            return 0 if ok else 3
+        mine = task_members(g["members"], p["members_per_task"], a.task)
+        if a.which == "main":
+            record["members"] = [m["name"] for m in mine]
+            ok = run_members(g, a, root, mine, table_path, record)
+        else:
+            main_root = a.pw / "main" / f"task-{a.task}"
+            main_rec = json.loads((main_root / "arrays-run.json").read_text())
+            if not (main_rec.get("pass") == "main" and main_rec.get("table") == g["table_ref"]
+                    and main_rec.get("plan") == g["plan_ref"] and main_rec.get("task") == a.task
+                    and main_rec.get("preflight") == record["preflight"]
+                    and main_rec.get("kinematics_table") == record["kinematics_table"]):
+                raise Refused("the main element's record is not this table, plan, task, preflight and kinematics table")
+            witness_gate(main_rec, record, a.task)
+            witness = [mine[0]]
+            record["members"] = [witness[0]["name"]]
+            ok = run_members(g, a, root, witness, table_path, record)
+            sys.path.insert(0, str(g["wrapper"] / "nd-unfolding/ensemble"))
+            import ensemble_common as common
+            result, rep_ok = rp.c_repeat([attempt(witness[0])], main_rec, record, main_root, root, common)
+            record["c_repeat"] = {"pass": rep_ok, "attempts": result}
+            ok &= rep_ok
+            print(f"C-REPEAT {'PASS' if rep_ok else 'FAIL'}", flush=True)
+        record["pass_all"] = ok
+        record["end_utc"] = now()
+        write_json_x(root / "arrays-run.json", record)
+        print(f"arrays-a {a.which} task {a.task}: {'PASS' if ok else 'FAIL'}", flush=True)
+        return 0 if ok else 3
+    except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        print(f"STOP: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

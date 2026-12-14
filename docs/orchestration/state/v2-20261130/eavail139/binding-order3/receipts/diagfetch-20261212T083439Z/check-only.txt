@@ -1,0 +1,11 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/o3m/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: order 3 job, 17 pinned files at their shas, M 23d8c8cac8a8177a13158d09bc7c85528b7e197b, ack ACK-COV2D-ORDER3DIAGFETCH-20261212T083415Z, GO DIR-GO-ORDER3DIAGFETCH-20261212
+power: AC
+cert: 54570 s left
+check-only: every local gate passed; no connect made
+rc=0

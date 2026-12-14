@@ -1,0 +1,36 @@
+# codex-school2 (CODEX_HOME ~/.codex-school2), packet from git archive at 7cb6b1712547ae26b2372cd603bffd881fce5785; effort MEDIUM (the director's gap-closure floor).
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-18
+# model: gpt-6.2-sol
+# provider: openai
+# approval: never
+# sandbox: read-only
+# reasoning effort: medium
+# reasoning summaries: none
+# session id: 01a263e9-0e13-71a0-9d34-877379a0a3a1
+# --------
+# tokens used: 79,843
+
+## Closure at `7cb6b171`
+
+| Finding | Status | Evidence |
+|---|---|---|
+| **BLOCKING · Links below linked `PYTHONPATH` directories** | **PARTLY CLOSED** | The walk now follows linked directories, checks their descendants, and terminates on cycles. The test and VH exercise that traversal. The declared-root gap remains. A `sitecustomize.py` link to an off-fence file in undeclared scratch passes `run_refree.py:337–345` and can be imported by the child at `run_refree.py:589`. The installed-toolchain ruling does not cover that scratch file. `test_refree_leg.py:950–964`, `mutants_refree_leg.py:328–329`. |
+| **BLOCKING · Login SSH-shell `BASH_ENV`** | **PUT TO THE DIRECTOR** | A Bash SSH command shell with an inherited `BASH_ENV` pointing into protected scratch can open it before the remote command at `connect_refree.sh:52` and the preflight at `login_refree.sh:138–139`. The current ruling covers the job’s own Bash startup. The disposition requests an extension to the login shell. `read-15/DISPOSITIONS.txt:23–31`. |
+| **SHOULD · US and UT anchors** | **CLOSED** | Both anchors match once in the shared `BGIT` definition, which generates the job and login functions. The shell test has separate, unskipped checks for account config and inherited `GIT_DIR`. All 119 anchors match once. `make_refree_leg.py:789–793,816,953`, `mutants_refree_leg.py:296–299`, `test_refree_leg.py:1850–1872`. |
+| **BLOCKING · Python startup through installed `.pth`** | **PARTLY CLOSED** | Reading the installed `.pth` file is a **RULED RESIDUAL**. If it adds protected scratch containing `sitecustomize.py`, the isolated ROOT probe can import that external file at `sbatch_refree.sh:85`, before the runner checks `sys.path` at `run_refree.py:347–354`. |
+| **BLOCKING · Read-13 login Git** | **CLOSED** | The clone disables templates and account config, retains installed system config, and subsequent login Git calls use `bgit`. `login_refree.sh:77–86,132–136`. |
+
+D1’s disposition holds for the implicit H2 grid and 135 release roster. The resolved wrapper and deploy link inventory identify the paths, and `pinned_bytes` binds both at use. `README.md:84–90`, `ensemble_data.py:672,967`.
+
+## New findings
+
+- **BLOCKING · The new walk can enumerate the fence.** A directory link under `PYTHONPATH` resolving to `/` passes the ancestor test because `t + "/"` is `//`, then the new traversal can descend into readable protected directories under `/pscratch`. `run_refree.py:334–345`.
+- **SHOULD · VG’s kill does not demonstrate the clone environment.** VG removes the intended unset loop, but the fake clone checks its destination and copies files without inspecting inherited `GIT_*`; the exact-text assertion can supply the kill on its own. `mutants_refree_leg.py:325–327,392–395`, `test_refree_leg.py:165–169,1385–1393`.
+
+Both committed table pins match, all six real mode/pass argument sets parse, and the static checker passed for 10 entries and 35 named paths. `RESOLVED` and `_HASHED` clear at pass entry and retain observations across attempts within that pass. The standard SHA-1 HTTPS clone and detached-worktree layout fit the batch guards, as do a literal absolute off-fence Lmod `BASH_ENV` and ordinary off-fence conda paths. The extract omits `setup_salloc_env.sh`, so its actual `PYTHONPATH`, Perlmutter’s live Git configuration, and the live scratch layout remain unverified. I did not rerun the test or mutation campaigns. `login_refree.sh:34–48,83–86,132–139`, `sbatch_refree.sh:37–68,79–91`, `run_refree.py:376–377`.
+
+**Cap gate.** `capgate.py --check` passed. `TABLE_HASH_S` is **182.31 s** for three additional repeat hashes and `MAIN_TABLE_HASH_S` is **121.54 s** for two additional main hashes. Code, JSON, and README agree on bounded main/repeat times of **1499.5/1525.3 s**, central times of **1101.5/1127.3 s**, and bounded margins of **1.77 submit** and **1.18 smoke**. `capgate.py:44–47,117–137`, `capgate.json:2–10,46–72`, `README.md:204–219`.
+
+**NOT READY — BLOCKING items are undeclared `PYTHONPATH` file reads, the new traversal into protected directories via `/`, the pending login SSH-shell `BASH_ENV` ruling, and pre-check Python imports from protected scratch via installed `.pth` files.**

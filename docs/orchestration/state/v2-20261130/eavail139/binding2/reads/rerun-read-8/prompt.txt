@@ -1,0 +1,41 @@
+You are a second reader of a NERSC launch package for a physics analysis: read 8, at HIGH effort, the LAST read for
+this package. Read-only: do not run anything that writes outside your sandbox, and do not contact any network.
+
+The packet is a git archive at 3610fa5fd54ab616adf647caf03e41424d32c2f8 of the binding-2 files, with:
+- RERUN-DIFF-45c86496-to-head.diff: the whole change since the reviewed, run and released release package (read
+  records excluded);
+- FIXES-since-read-7.diff: the fixes since read 7;
+- SECTION-10.14.md: the committed section describing the package;
+- READ-5/6/7-REPORT.md: the earlier HIGH reads (each REVISE). Check each read-7 finding is closed or ruled, AND
+  review the whole rerun diff independently. Do not assume earlier reads.
+
+What the package is: release job 63009841 ended TIMEOUT. Band MINOS_0's 1092 s verify was a single-file CFS slow
+read, and its ratio was still reading at the kill. The director approved a MINOS_0-only rerun:
+- PAR 1, LIMIT 00:50:00, a fresh root eav139-b2-rr0;
+- the binding cap raised to 9600 node-s;
+- an lstat of the kept npz before and after, in the job's own receipts, checked again at the fetch.
+Release's outputs must be unchanged.
+
+RULED, OUT OF SCOPE (the director, 12-11; do not report findings inside these classes):
+(1) a concurrent same-account writer swapping a same-path before receipt, or out/, between the driver's consumes
+    re-hash and the tool's open;
+(2) a concurrent same-account writer modifying files in the job's own out/ after a step wrote them and before the
+    driver hashes out/. This covers any forged receipt, stdout, pins-check.json, ratio receipt or steps.json.
+Report only whether SECTION-10.14.md describes them accurately.
+
+Stopping rule: this is the last read. Only a BLOCKER outside the ruled classes sends the package back. Classify
+strictly:
+- BLOCKER: on a run without such a writer, the job or fetch would accept a wrong result, write outside its root,
+  touch a protected path, breach the cap, or fail to STOP.
+- MAJOR: a real fail-open reachable without such a writer that is not launch-blocking.
+- MINOR / NIT: everything else.
+Review:
+1. the generated rerun config against the approval and against release's config;
+2. the driver's handling of both lstat steps, on a good run and a bad one;
+3. the fill (anchors, FILES_SHA, cap gate, release-row identity, memory gate, RERUN_LINES), and whether the filled
+   connect fetches and verifies every receipt the job writes;
+4. whether release, diag, pilot and prod are unchanged in behaviour;
+5. whether the tests and mutants test the claims;
+6. whether SECTION-10.14.md's numbers, hashes and claims match.
+Each finding: file:line and a concrete failure scenario. End with exactly one line: "VERDICT: GO",
+"VERDICT: GO WITH NITS" or "VERDICT: REVISE".

@@ -1,0 +1,969 @@
+#!/usr/bin/env python3
+"""Mutants of the §7 (A) array driver (run_arrays_a.py) and its cap gate (cap_arrays_a.py), run on a COPY, never the
+live tree. Run: python3 -B tests/mutants_arrays_a.py [--rev REV] [NAME ...]
+
+The copy is ``git archive REV`` of the package, run_pilot's package, the frozen roster (RELEASE-MANIFEST.tsv), the
+pilot-c verdict and the s1 references, into a fresh temporary directory, in the repository's layout (the tests re-read
+the real table there). REV defaults to HEAD; the working tree's uncommitted edits are NOT in the copy.
+
+BASELINE: both test files run on the unmutated copy; the FAIL/ERROR lines they print are the baseline (at 66732ff3 the
+five subtests of findings F1-F3 fail by design). Each mutant is an exact one-occurrence substitution; it is KILLED only
+if a test file prints a FAIL/ERROR line the baseline did not, or does not reach its "Ran N tests" line. A pattern that
+does not occur exactly once is INVALID (a mutant that cannot be applied is never scored killed).
+"""
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210"
+COPY_PATHS = [
+    PKG,
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208",
+    # the class verifier the hook's tests parse their TSVs with (test_class_manifest_arrays_a)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-run-20261209/"
+    "submit-verdict-20261210.txt",
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly",
+    # cresp135's committed MP-1 S1 reference (read-cresp-1: the CrespTable fixtures name it)
+    "docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz",
+    # the real table's fence (Reads.test_the_real_table_names_no_protected_path)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json",
+    # universes139's committed input manifest (check_table_139 reads it; tests/test_universes139*.py)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211",
+    # the login's BOUND files outside the package (the script tests' fake clone copies them)
+    "nd-unfolding/ensemble", "nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh",
+]
+TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
+         ["tests/test_universes139.py", "Driver"])          # (a list: a test file and the classes it runs)
+D, C = "run_arrays_a.py", "cap_arrays_a.py"
+SB, LG, CN, FT = "sbatch_arrays_a.sh", "login_arrays_a.sh", "connect_arrays_a.sh", "fetch_arrays_a.sh"
+SCRIPTS = "tests/test_arrays_a_scripts.py"
+#: a script mutant runs only the test class that drives that script: every changed pinned script fails Pins (and a changed
+#: login/fetch fails the launcher's own pins), which would score it killed for no behavioural reason
+SCRIPT_CLASSES = {SB: ("JobScript",), LG: ("Login",), CN: ("Launcher",), FT: ("Fetch",)}
+#: the packing check and the class-manifest hook: each runs only its own test file
+CK, CM = "check_packing_arrays_a.py", "class_manifest_arrays_a.py"
+#: the class-table generator: its tests read the REAL repository's history (git show), named by ARRAYSA_TABLES_REPO
+MT = "make_arrays_a_tables.py"
+FILL = "fill_arrays_a_pins.py"
+FILE_TESTS = {CK: [["tests/test_check_packing_arrays_a.py"]], CM: [["tests/test_class_manifest_arrays_a.py"]],
+              MT: [["tests/test_make_arrays_a_tables.py"]], FILL: [[SCRIPTS, "Pins"]]}
+
+MUTANTS = {
+    # --- the cap gate (eav139's file)
+    "C-held-no-first": ("held = tl_hours(tl_first) + n_tasks * (tl_hours(tl_main) + tl_hours(tl_repeat))",
+                        "held = n_tasks * (tl_hours(tl_main) + tl_hours(tl_repeat))", C),
+    "C-held-no-repeat": ("held = tl_hours(tl_first) + n_tasks * (tl_hours(tl_main) + tl_hours(tl_repeat))",
+                         "held = tl_hours(tl_first) + n_tasks * tl_hours(tl_main)", C),
+    "C-held-one-task": ("held = tl_hours(tl_first) + n_tasks * (tl_hours(tl_main) + tl_hours(tl_repeat))",
+                        "held = tl_hours(tl_first) + (tl_hours(tl_main) + tl_hours(tl_repeat))", C),
+    "C-reservation-unchecked": ("    if held > res + 1e-9:", "    if False:", C),
+    "C-cap-unchecked": ("    if held > cap + 1e-9:", "    if False:", C),
+    "C-cap-slack-1e-3": ("held > cap + 1e-9", "held > cap + 1e-3", C),
+    "C-iris-unchecked": ("if iris_balance is not None and held >", "if False and held >", C),
+    "C-iris-full-balance": ("/ 2 + 1e-9", "+ 1e-9", C),
+    "C-tl-any-digits": ('TL = re.compile(r"(\\d{1,2}):([0-5]\\d):([0-5]\\d)")', 'TL = re.compile(r"(\\d+):(\\d+):(\\d+)")', C),
+    "C-tl-prefix-match": ("m = TL.fullmatch(str(s))", "m = TL.match(str(s))", C),
+    "C-tl-zero-ok": ("    if h <= 0:", "    if h < 0:", C),
+    "C-ntasks-bool-ok": ("isinstance(n_tasks, bool) or ", "", C),
+    "C-ntasks-zero-ok": ("n_tasks < 1", "n_tasks < 0", C),
+    "C-positive-nan-ok": ("not math.isfinite(x) or ", "", C),
+    "C-positive-zero-ok": ("or x <= 0:", "or x < 0:", C),
+    "C-positive-bool-ok": ("if isinstance(x, bool) or not isinstance(x, (int, float))", "if not isinstance(x, (int, float))", C),
+    # --- the committed table and its roster
+    "T-sums-unchecked": ('    if len(want) != 1 or table_ref["sha256"] != want[0]:', "    if False:", D),
+    "T-sums-first-line": ('if len(want) != 1 or table_ref["sha256"] != want[0]:', 'if table_ref["sha256"] != want[0]:', D),
+    "T-load-unhashed": ('    if hashlib.sha256(raw).hexdigest() != digest:\n        raise Refused(f"{path} is not {digest}")',
+                        '    if False:\n        raise Refused(f"{path} is not {digest}")', D),
+    "T-load-schema-any": ('    if doc.get("schema") != schema:', "    if False:", D),
+    "T-class-any": ('if table.get("class") != cls or table.get("writer") != spec["writer"]:', "if False:", D),
+    "T-count-any": ('or len(members) != spec["n_members"]:\n        raise Refused(f"the table has {len(members) if isinstance(members, list) else members!r} members, not "\n                      f"{spec[\'n_members\']}")\n    names = [m.get("name") for m in members]\n', ':\n        raise Refused(f"the table has {len(members) if isinstance(members, list) else members!r} members, not "\n                      f"{spec[\'n_members\']}")\n    names = [m.get("name") for m in members]\n', D),
+    "T-repeat-ok": ("if len(set(names)) != len(names) or not all(", "if not all(", D),
+    "T-unsafe-name-ok": ('re.fullmatch(r"[A-Za-z0-9_.+-]+", n)\n                                                for n in names)', 're.fullmatch(r".+", n)\n                                                for n in names)', D),
+    "T-roster-any": ("    if got != roster:", "    if False:", D),
+    "T-member-producer-any": ('    for m in members:\n        if m.get("producer_commit") != table["producer_commit"] or m.get("writer") != spec["writer"]:', '    for m in members:\n        if False:', D),
+    "T-producer-hex-any": ('{cls} rows")\n    if not rp.HEX40.fullmatch(str(table.get("producer_commit"))):', '{cls} rows")\n    if False:', D),
+    "T-cmd-any": ('if not (isinstance(m.get("cmd"), list) and m["cmd"] and all(isinstance(t, str) for t in m["cmd"])):\n            raise Refused(f"{m[\'name\']}: cmd must be a non-empty list of strings")\n        if f"{m[\'name\']}.npz" != Path(m["reference"]).name:', 'if False:\n            raise Refused(f"{m[\'name\']}: cmd must be a non-empty list of strings")\n        if f"{m[\'name\']}.npz" != Path(m["reference"]).name:', D),
+    "T-reference-name-any": ("""if f"{m['name']}.npz" != Path(m["reference"]).name:""", "if False:", D),
+    "T-table-path-any": ('TABLE_REL = re.compile(r"table/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*")', 'TABLE_REL = re.compile(r"table/.*")', D),
+    "T-committed-unhashed": ("""    if hashlib.sha256(raw).hexdigest() != ref["sha256"]:""", "    if False:", D),
+    "T-committed-absolute-ok": ('    if p.is_absolute() or ".." in p.parts:', "    if False:", D),
+    "T-committed-unbound-ok": ('if not (isinstance(ref, dict) and isinstance(ref.get("path"), str) and HEX64.fullmatch(str(ref.get("sha256")))):',
+                               'if not isinstance(ref, dict):', D),
+    # --- inputs, producer, reads
+    "I-inputs-unchecked": ("""raise Refused(f"{m['name']}: {rel} in the wrapper checkout is not {digest}")""", "pass", D),
+    "I-reference-unchecked": (' or rp.sha256_file(wrapper / m["reference"]) != m["reference_sha256"]:', ":", D),
+    "I-input-regular-off": ("            if regular(wrapper, rel) is None:            # by path",
+                            "            if False:            # by path", D),
+    "I-reference-regular-off": ('if regular(wrapper, m["reference"]) is None or ', "if ", D),
+    "P-two-digests-ok": ("if seen.setdefault(rel, digest) != digest:", "if seen.setdefault(rel, digest) != digest and False:", D),
+    "P-no-pins-ok": ('    if not seen:\n        raise Refused("no member pins', '    if False:\n        raise Refused("no member pins', D),
+    "P-clone-unchecked": ("        if rp.sha256_file(producer / rel) != digest:", "        if False:", D),
+    "R-fence-off": ("            if fence_hit(p, roots):", "            if False:", D),
+    "FH-value-off": ('{tok, tok.split("=", 1)[-1]}', "{tok}", D),
+    "FH-embedded-off": ("if end == len(tok) or tok[end]", "if False and tok[end]", D),
+    "FH-no-boundary": ("or tok[end] not in NAME_CHARS:", "or True:", D),
+    "FH-slash-only": ("or tok[end] not in NAME_CHARS:", 'or tok[end] == "/":', D),
+    "FH-first-only": ("k = tok.find(r, k + 1)", "k = -1", D),
+    "FH-end-only": ("if end == len(tok) or tok[end]", "if end == len(tok) or False and tok[end]", D),
+    "NC-dot-ends": ('0123456789._+~-")', '0123456789_+~-")', D),
+    "NC-dash-ends": ('0123456789._+~-")', '0123456789._+~")', D),
+    "JN-reloc-keys": ("out.extend(x for v in doc.values() for x in v.values())",
+                      "out.extend(x for v in doc.values() for x in v)", D),
+    "JN-reloc-shape-off": ("if not (isinstance(doc, dict) and all(", "if False and (isinstance(doc, dict) and all(", D),
+    "JN-reloc-all-strings": ('if p.name == "relocation.json":', 'if False:', D),
+    "FH-under-off": ('    if any(v.startswith("/") and rp.fenced(v, roots) for v in {tok, tok.split("=", 1)[-1]}):',
+                     "    if False:", D),
+    "R-lstat-off": ('            if (st.st_size, st.st_mtime_ns) != (row["size"], row["mtime_ns"]):', "            if False:", D),
+    "R-mtime-unchecked": ('(st.st_size, st.st_mtime_ns) != (row["size"], row["mtime_ns"])', 'st.st_size != row["size"]', D),
+    "R-blind-member-off": ('        rp.check_blinding(m["name"], cmd, [*reads, *plain], wrapper)', '        pass', D),
+    # --- the plan and its gates
+    "PL-null-ok": ('    if missing:\n        raise Refused(f"UNBOUND: plan class', '    if False:\n        raise Refused(f"UNBOUND: plan class', D),
+    "PC-plan-keys-off": ('    if set(plan) != {"schema", "classes", "gates", "note"}:', "    if False:", D),
+    "PC-extra-field-ok": ("    if set(s) != set(SET_FIELDS):", "    if not set(SET_FIELDS) <= set(s):", D),
+    "PC-missing-field-ok": ("    if set(s) != set(SET_FIELDS):", "    if not set(s) <= set(SET_FIELDS):", D),
+    "DP-schema-off": ('    if plan.get("schema") != PLAN_SCHEMA:\n        raise Refused(f"{path}: schema',
+                      '    if False:\n        raise Refused(f"{path}: schema', D),
+    "DP-ntasks-floor": ('n_tasks = math.ceil(n_members / s["members_per_task"])', 'n_tasks = n_members // s["members_per_task"]', D),
+    "DP-cap-unwired": ('math.ceil(n_members / s["members_per_task"])\n    held = cap.cap_gate(',
+                       'math.ceil(n_members / s["members_per_task"])\n    held = 19.5 or cap.cap_gate(', D),
+    "DP-sha-other": ('"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "n_tasks": n_tasks',
+                     '"sha256": "0" * 64, "n_tasks": n_tasks', D),
+    "PL-ints-bool-ok": (" and not isinstance(s[k], bool)", "", D),
+    "PL-ints-zero-ok": ("s[k] >= 1 for k in ints", "s[k] >= 0 for k in ints", D),
+    "PL-ints-any-type": ("all(isinstance(s[k], int) and", "all(", D),
+    "PL-mpt-unchecked": ('ints = ("members_per_task", "array_max_concurrent", "scratch_need_kib")',
+                         'ints = ("array_max_concurrent", "scratch_need_kib")', D),
+    "PL-amc-unchecked": ('ints = ("members_per_task", "array_max_concurrent", "scratch_need_kib")',
+                         'ints = ("members_per_task", "scratch_need_kib")', D),
+    "PL-kib-unchecked": ('ints = ("members_per_task", "array_max_concurrent", "scratch_need_kib")',
+                         'ints = ("members_per_task", "array_max_concurrent")', D),
+    "PL-basis-unchecked": ('    committed(wrapper, s["basis"], f"plan class {cls!r} basis")\n', "", D),
+    "PL-debug-unwired": ('"debug_run": debug_gate(debug_receipt, wrapper,', '"debug_run": {"pass": True} or debug_gate(debug_receipt, wrapper,', D),
+    "PV-any-line": ('    first = text.splitlines()[0] if text else ""', "    first = text", D),
+    "GT-receipt-not-passed": ("check_plan(plan, a.cls, members, table_ref, table, wrapper, a.debug_receipt,",
+                              "check_plan(plan, a.cls, members, table_ref, table, wrapper, None,", D),
+    "GT-sacct-every-pass": ('slurm=a.which == "preflight", plan_sha256', "slurm=True, plan_sha256", D),
+    "GT-sacct-no-pass": ('slurm=a.which == "preflight", plan_sha256', "slurm=False, plan_sha256", D),
+    "GT-plan-sha-dropped": ('plan_sha256=plan_ref["sha256"])', "plan_sha256=None)", D),
+    "GT-debug-plan-off": ("        dplan = debug_plan(wrapper, a.cls, len(members))", "        dplan = None", D),
+    "MN-committed-plan-dropped": ('            record["committed_plan"] = g["debug_plan"]\n', "", D),
+    "DG-member-time-off": ('"member_time": bool(rows) and all(', '"member_time": True or all(', D),
+    "DG-budget-inclusive": ('0 < r["seconds"] < MEMBER_BUDGET_S', '0 < r["seconds"] <= MEMBER_BUDGET_S', D),
+    "DG-zero-ok": ('0 < r["seconds"] < MEMBER_BUDGET_S', '0 <= r["seconds"] < MEMBER_BUDGET_S', D),
+    "DG-bool-ok": ('                                                and not isinstance(r.get("seconds"), bool)\n', "", D),
+    "DG-budget-other": ("MEMBER_BUDGET_S = 999", "MEMBER_BUDGET_S = 1200", D),
+    "DG-plan-off": ('"plan": plan_sha256 is None or', '"plan": True or', D),
+    "GT-table-not-committed": ("    committed_table(wrapper, table_ref, a.cls)\n", "", D),
+    # --- the debug receipt and its Slurm job
+    "G-schema-unchecked": ('"schema": d.get("schema") == DEBUG_RECEIPT,', '"schema": True,', D),
+    "G-class-unchecked": ('"class": d.get("class") == cls,', '"class": True,', D),
+    "G-pass-all-unchecked": ('"pass_all": d.get("pass_all") is True,', '"pass_all": True,', D),
+    "G-producer-unchecked": ('"producer": d.get("producer_commit") == table["producer_commit"],', '"producer": True,', D),
+    "G-code-unchecked": ('"code": d.get("code") == code_digests(wrapper),', '"code": True,', D),
+    "G-deploy-unchecked": ('"deploy": d.get("deploy_commit") == deploy_head(wrapper),', '"deploy": True,', D),
+    "G-members-set-any": ('"members": set(rows) == want and all(', '"members": set(rows) >= want and all(', D),
+    "G-members-rc-any": ('r.get("rc") == 0 and r.get("verdict") == "PASS"', 'r.get("verdict") == "PASS"', D),
+    "G-members-verdict-any": ('r.get("rc") == 0 and r.get("verdict") == "PASS"', 'r.get("rc") == 0', D),
+    "A-receipt-any-dir": ('real.parent.name == "debug"\n            and is_debug_pw(real.parent.parent)', 'real.parent.name == "debug"', D),
+    "A-receipt-any-name": ('real.name == "debug-run.json" and ', "", D),
+    "A-receipt-symlink-unresolved": ("    real = Path(path).resolve(strict=True)", "    real = Path(path)", D),
+    "A-receipt-symlink-ok": ("    if not (real == Path(path) and real.name", "    if not (real.name", D),
+    "A-receipt-not-rehashed": ('    if hashlib.sha256(raw).hexdigest() != digest:\n        raise Refused(f"--debug-receipt',
+                               '    if False:\n        raise Refused(f"--debug-receipt', D),
+    "A-receipt-relative-ok": (" or not Path(path).is_absolute():", ":", D),
+    "A-receipt-class-any": ('not (pw.name.startswith(f"ensemble-debug-arraysa-{cls}-")', "not (True", D),
+    "A-receipt-scratch-any": ("and scratch is not None and pw.parent == Path(scratch).resolve())", ")", D),
+    "B2-no-sacct": ('    if slurm:\n        out["job"] = debug_job_gate(', '    if False:\n        out["job"] = debug_job_gate(', D),
+    "B2-rows-any": ("    if len(rows) != 1 or len(rows[0]) != len(SACCT_FIELDS):", "    if not rows:", D),
+    "B2-jobid-any": ('"JobID": row["JobID"] == jid,', '"JobID": True,', D),
+    "B2-jobname-any": ('"JobName": row["JobName"] == job_names(cls)["debug"],', '"JobName": True,', D),
+    "B2-account-any": ('"Account": row["Account"] == "m3246_g",', '"Account": True,', D),
+    "B2-qos-any": ('"QOS": row["QOS"] in DEBUG_QOS,', '"QOS": True,', D),
+    "B2-tl-any": ('0 < int(row["TimelimitRaw"]) <= 30', '0 < int(row["TimelimitRaw"])', D),
+    "B2-state-any": ('"State": row["State"] == "COMPLETED",', '"State": True,', D),
+    "B2-exit-any": ('"ExitCode": row["ExitCode"] == "0:0",', '"ExitCode": True,', D),
+    "B2-node-any": ('"NodeList": bool(d.get("node")) and row["NodeList"] == d.get("node"),', '"NodeList": True,', D),
+    "B2-receipt-job-any": ('str(d.get("slurm_job")) != jid or', "False or", D),
+    "B2-array-ok": (' or d.get("array_job") not in (None, ""):', ":", D),
+    "B2-jobid-form-any": ('if not re.fullmatch(r"\\d+", jid) or ', "if ", D),
+    "B2-job-copy-any": ('if job.is_symlink() or rp.sha256_file(job) != rp.sha256_file(wrapper / PKG / "sbatch_arrays_a.sh"):',
+                        "if False:", D),
+    "D2-submitline-any": ('"SubmitLine": smoke_submit_line_ok(row["SubmitLine"], pw, d, cls)}', '"SubmitLine": True}', D),
+    "D2-submitline-tail-any": (" and toks[-len(tail):] == tail and", " and", D),
+    "D2-submitline-qos-any": (' and ("-q", "debug") in pairs\n', "\n", D),
+    "D2-submitline-name-any": ('\n            and ("-J", job_names(cls)["debug"]) in pairs)', ")", D),
+    "D2-submitline-not-sbatch": ('toks[:1] == ["sbatch"] and ', "", D),
+    # --- the PW kinds and the dry-run switch
+    "M-env-not-refused": ("    if DRY_ENV in os.environ:\n        raise", "    if False:\n        raise", D),
+    "M-debug-pw-not-checked": ("        if not is_debug_pw(a.pw):", "        if False:", D),
+    "M-production-takes-debug-pw": ('    if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():', "    if False:", D),
+    "M-production-name-only": (' or (a.pw / DEBUG_MARKER).exists():\n        raise Refused(f"{a.pw} is a debug PW', ':\n        raise Refused(f"{a.pw} is a debug PW', D),
+    "M-production-marker-only": ('    if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():',
+                                 "    if (a.pw / DEBUG_MARKER).exists():", D),
+    "W-name-only": ("    if not (DEBUG_PW.fullmatch(pw.name) and m.is_file() and not m.is_symlink()):\n        return False",
+                    "    if not DEBUG_PW.fullmatch(pw.name):\n        return False\n    return True", D),
+    "W-marker-symlink-ok": (" and m.is_file() and not m.is_symlink()):", " and m.is_file()):", D),
+    "W-marker-schema-any": ('return json.loads(m.read_text()).get("schema") == "ensemble-debug-pw/1"', "return True", D),
+    "W-pattern-search": ("if not (DEBUG_PW.fullmatch(pw.name)", "if not (DEBUG_PW.match(pw.name)", D),
+    # --- parse
+    "A-plan-optional": ('    if (a.plan is None) != (a.which == "debug"):', "    if False:", D),
+    "A-receipt-optional": ('    if (a.debug_receipt is None) != (a.which == "debug"):', "    if False:", D),
+    "A-task-anywhere": ('    if a.which in ("preflight", "first", "debug") and a.task is not None:', "    if False:", D),
+    "A-array-id-signed": ("        if not env.isdigit():", '        if not env.lstrip("-").isdigit():', D),
+    "A-abbrev": ("ap = argparse.ArgumentParser(allow_abbrev=False)", "ap = argparse.ArgumentParser()", D),
+    # --- tasks, members, the step launcher
+    "K-bound-any": ("    if not (isinstance(k, int) and 0 <= k and k * n < len(members)):", "    if False:", D),
+    "K-negative-ok": ("isinstance(k, int) and 0 <= k and k * n", "isinstance(k, int) and k * n", D),
+    "MC-done-unchecked": ("    done = regular(out, DONE_MARKER)\n", "    done = out / DONE_MARKER\n", D),
+    # --- 97cc04d2 (read 2)
+    "R-blind-table-off": ('    rp.check_blinding("table", tcmd, [], wrapper)', "    pass", D),
+    "JN-not-regular-ok": ('or regular(wrapper, p.relative_to(wrapper).as_posix()) is None:', "or False:", D),
+    "PL-pilot-unwired": ('    pilot = pilot_gate(plan["gates"].get("pilot_pass"), wrapper)',
+                         '    pilot = {"pass": True, "path": "basis.txt"}', D),
+    "PL-pilot-record-other": ('out = {"pilot_pass": pilot,', 'out = {"pilot_pass": {"pass": True},', D),
+    "DP-plan-regular-off": ('    if regular(wrapper, f"{PKG}/plan.json") is None:\n        raise Refused(f"{path} is not a plain',
+                            '    if False:\n        raise Refused(f"{path} is not a plain', D),
+    "GT-table-regular-off": ('regular(a.pw, f"tables/{tn}") is None', "False", D),
+    "GT-table-path-off": ('Path(str(a.table).rpartition(":")[0]).resolve() != a.pw / "tables" / tn', "False", D),
+    "GT-plan-regular-off": ('a.plan is not None and (regular(wrapper, f"{PKG}/plan.json") is None', "a.plan is not None and (False", D),
+    "GT-plan-path-off": ('Path(str(a.plan).rpartition(":")[0]).resolve() != wrapper / PKG / "plan.json"', "False", D),
+    "GT-plan-skip": ('    if a.plan is not None and (', "    if False and (", D),
+    "MC-exact-any": ('res["exact_product"] = f"product/{ref}" in prods', 'res["exact_product"] = True', D),
+    "MC-column-many": ("len(cols) == 1, len(unions) == 1", "len(cols) >= 1, len(unions) == 1", D),
+    "MC-union-many": ("len(cols) == 1, len(unions) == 1", "len(cols) == 1, len(unions) >= 1", D),
+    "MC-listing-off": ('res["listing"] = set(prods) == listed and', 'res["listing"] = True or set(prods) == listed and', D),
+    "MC-tree-unchecked": (' and tree == listed - {"run.json"}', "", D),
+    "MC-listing-subset": ('res["listing"] = set(prods) == listed and', 'res["listing"] = set(prods) >= listed and', D),
+    "MC-done-schema-off": ('marker.get("schema") == DONE_SCHEMA and ', "", D),
+    "MC-done-verdict-off": ('and marker.get("verdict") == "PASS"\n', "and True\n", D),
+    "MC-done-hex-off": ("\n                   and all(isinstance(v, str) and HEX64.fullmatch(v) for v in prods.values()))",
+                        ")", D),
+    # --- check_packing_arrays_a (its own tests only)
+    "CK-gpu-off": ('            if "gres/gpu" in r["AllocTRES"]:', "            if False:", CK),
+    "CK-step-any-suffix": (r'rf"{re.escape(job)}\.\d+"', r'rf"{re.escape(job)}\..+"', CK),
+    "CK-table-among-ok": ("        if any(r[\"JobName\"] == TABLE_STEP for r in steps):", "        if False:", CK),
+    "CK-table-first-not-required": ('        elif kind in ("debug", "first") and state not in LIVE:', '        elif False:', CK),
+    "CK-spread-off": ("            good = spread <= TOL_S", "            good = True", CK),
+    "CK-spread-strict": ("            good = spread <= TOL_S", "            good = spread < TOL_S", CK),
+    "CK-tol-wider": ("TOL_S = 5", "TOL_S = 6", CK),
+    "CK-lanes": ("LANES = 4 ", "LANES = 5 ", CK),
+    "CK-overlap-off": ("            if early is not None and prev_end is not None and early < prev_end:", "            if False:", CK),
+    "CK-prev-unknown-off": ('            if early is not None and prev_end == "unknown":', "            if False:", CK),
+    "CK-young-any": ('        return 0 <= int(row.get("ElapsedRaw", "")) <= TOL_S', "        return True", CK),
+    "CK-young-strict": ('int(row.get("ElapsedRaw", "")) <= TOL_S', 'int(row.get("ElapsedRaw", "")) < TOL_S', CK),
+    "CK-bracket-any-state": ('        if any(r["State"] != "PENDING" for r in brackets) or', "        if False or", CK),
+    "CK-bracket-outside-plan": (" or not pending <= set(range(n_tasks)):", ":", CK),
+    "CK-pending-first-only": ("out |= set(range(int(a), int(b or a) + 1))", "out |= {int(a)}", CK),
+    "CK-missing-task-ok": ("                    ok = False\n                    lines.append(f\"FAIL {kind} {a_id}_{k}: the plan's task",
+                           "                    lines.append(f\"FAIL {kind} {a_id}_{k}: the plan's task", CK),
+    "CK-missing-array-ok": ("            if isinstance(n_tasks, int):\n                ok = False",
+                            "            if False:\n                ok = False", CK),
+    "CK-record-not-required": ("        if not live and rec is None:", "        if False:", CK),
+    "CK-extra-steps-ok": ("        if count is not None and len(steps) > count:", "        if False:", CK),
+    "CK-wave-names-off": ("                if not set(got) <= want or len(set(got)) != len(got):", "                if False:", CK),
+    "CK-record-waves-off": ("        if waves != want:", "        if False:", CK),
+    "CK-slice-off": ("        elif names != roster_slice(job_id, kind, files):", "        elif False:", CK),
+    "CK-slice-range-off": ("    if not 0 <= k < tasks:                                 # never an empty slice",
+                           "    if False:                                 # never an empty slice", CK),
+    "CK-unknown-drops-start": ("                except ValueError:\n                    pass\n            early = min(parsed) if parsed else None",
+                               "                except ValueError:\n                    parsed = []\n                    break\n            early = min(parsed) if parsed else None", CK),
+    "CK-past-rows-off": ("        if past:                                            # whatever its state",
+                         "        if False:                                            # whatever its state", CK),
+    "CK-repeat-whole-slice": ('    return names[:1] if kind == "repeat" else names', "    return names", CK),
+    "CK-debug-names-off": ("            if set(names) != DEBUG_NAMES.get(tag, set()) or len(names) != len(set(names)):",
+                           "            if False:", CK),
+    "CK-debug-dup-ok": (" or len(names) != len(set(names)):\n                raise Unreadable(f\"{path}: the smoke ran",
+                        ":\n                raise Unreadable(f\"{path}: the smoke ran", CK),
+    "CK-preflight-summary-off": ("    if pre is not None and (", "    if False and (", CK),
+    "CK-not-checked-off": ("    if ok and not checked:", "    if False:", CK),
+    "CK-rc-fail-0": ("    return 0 if ok else 1", "    return 0", CK),
+    # --- class_manifest_arrays_a (its own tests only; lines ibu-chi's F5 fix does not touch: re-checked at each merge)
+    "CM-debug-pw-ok": ('        if name.startswith("ensemble-debug-") or (pw / "ENS-DEBUG-PW.json").exists():', "        if False:", CM),
+    "CM-debug-marker-ok": (' or (pw / "ENS-DEBUG-PW.json").exists():', ":", CM),
+    "CM-load-symlink-ok": ('def load(path: Path) -> dict:\n    if path.is_symlink() or not path.is_file():', 'def load(path: Path) -> dict:\n    if not path.is_file():', CM),
+    "CM-one-many-ok": ("    if len(hits) != 1:", "    if not hits:", CM),
+    "CM-identity-off": ("    if got != want:", "    if False:", CM),
+    "CM-slice-off": ("        if rec.get(\"members\") != roster[k * per:(k + 1) * per]:", "        if False:", CM),
+    "CM-kin-hash-off": (' or sha256(kpath) != ts["sha256"]:', ":", CM),
+    "CM-kin-symlink-ok": ("    if kpath.is_symlink() or not kpath.is_file()", "    if not kpath.is_file()", CM),
+    "CM-first-pass-off": ('first.get("pass_all") is True and ', "", CM),
+    "CM-bound-hash-off": ('\n                and sha256(Path(ref["path"])) == ref["sha256"]):', "):", CM),
+    "CM-preflight-class-any": (' or pre.get("class") != cls:', ":", CM),
+    "CM-repeat-missing-ok": ("        if not rep_path.exists():\n            raise Refused(",
+                             "        if not rep_path.exists():\n            continue\n            raise Refused(", CM),
+    "CM-witness-any": (" and wit == [first]", "", CM),
+    "CM-repeat-pass-all-off": (' and rep.get("pass_all") is True', "", CM),
+    "CM-missing-task-refused": ("            continue                                   # a missing task",
+                                "            raise Refused('x')                         # a missing task", CM),
+    "CM-tab-ok": ('        if any("\\t" in str(r[c]) or "\\n" in str(r[c]) for c in columns):', "        if False:", CM),
+    "CM-out-overwrite": ('with path.open("x", encoding="ascii")', 'with path.open("w", encoding="ascii")', CM),
+    # --- a799b536 (read 3)
+    "R-pins-unchecked": ('for p in [*reads, *plain, *pins, *ref, *cmd, *mjson]:', 'for p in [*reads, *plain, *ref, *cmd, *mjson]:', D),
+    "R-cmd-unchecked": ('for p in [*reads, *plain, *pins, *ref, *cmd, *mjson]:', 'for p in [*reads, *plain, *pins, *ref, *mjson]:', D),
+    "R-json-unchecked": ('for p in [*reads, *plain, *pins, *ref, *cmd, *mjson]:', 'for p in [*reads, *plain, *pins, *ref, *cmd]:', D),
+    "R-reads-unchecked": ('for p in [*reads, *plain, *pins, *ref, *cmd, *mjson]:', 'for p in [*plain, *pins, *ref, *cmd, *mjson]:', D),
+    "R-pins-type-ok": ("        if not isinstance(pins, dict):", "        if False:", D),
+    "R-table-fence-off": ("    for p in [*tcmd, *tjson]:", "    for p in []:", D),
+    "R-table-json-off": ("    for p in [*tcmd, *tjson]:", "    for p in [*tcmd]:", D),
+    "JN-no-opt-value": ('named.append(tok.split("=", 1)[-1])', "named.append(tok)", D),
+    "JN-opt-space-dropped": ("named.append(val if eq else cmd[i + 1])", "named.append(val)", D),
+    "JN-outside-ok": ("if not (p.is_absolute() and p.is_relative_to(wrapper)) or regular(", "if not p.is_absolute() or regular(", D),
+    "JN-eq-takes-next": ("            if not eq:\n                taken.add(i + 1)", "            if True:\n                taken.add(i + 1)", D),
+    "R-tape-member-off": ("            if rp.names_tape(p):\n                raise Refused(f\"{m['name']}", "            if False:\n                raise Refused(f\"{m['name']}", D),
+    "JN-unique-keys-off": ("json.loads(p.read_bytes(), object_pairs_hook=unique_keys)", "json.loads(p.read_bytes())", D),
+    "OBJ-any": ("    return x if isinstance(x, dict) else {}", "    return x if x else {}", D),
+    "PL-gates-any": ('    if set(obj(plan.get("gates"))) != PLAN_GATES:', "    if False:", D),
+    "PL-tag-any": ('re.fullmatch(r"[a-z0-9]{1,16}", s["run_tag"])', "True", D),
+    "PL-schema-any": (' and plan.get("schema") == PLAN_SCHEMA', "", D),
+    "PL-note-any": ('isinstance(plan.get("note"), str) and ', "", D),
+    "PL-exact-off": ("    if Fraction(secs, 3600) != Fraction(str(held)):", "    if False:", D),
+    "PV-words-any": ("    if not PILOT_PASS_LINE.fullmatch(first):", "    if False:", D),
+    "PV-search": ("PILOT_PASS_LINE.fullmatch(first)", "PILOT_PASS_LINE.search(first)", D),
+    "G-table-unchecked": ('"table": obj(d.get("table")).get("sha256") == table_ref["sha256"],', '"table": True,', D),
+    "G-table-step-unchecked": ('"table_step": obj(d.get("table_step")).get("rc") == 0,', '"table_step": True,', D),
+    "MC-sums-off": ('res["sums"] = (sums is not None and', 'res["sums"] = (True or sums is not None and', D),
+    "MC-sums-content-off": ("sums is not None and sums.read_bytes() == want", "sums is not None", D),
+    "MC-sums-sha-off": ('\n                       and hashlib.sha256(want).hexdigest() == marker.get("sha256sums_sha256"))', ")", D),
+    "MC-sums-not-regular": ('sums = regular(out, "SHA256SUMS")', 'sums = out / "SHA256SUMS"', D),
+    "MC-run-json-off": ('res["run_json"] = rec.get("verdict") == "PASS"', 'res["run_json"] = True', D),
+    "MC-run-not-regular": ('run = files.get("run.json")', 'run = out / "run.json"', D),
+    "MC-files-not-regular": ("files = {k: regular(out, k) for k in prods}", "files = {k: out / k for k in prods}", D),
+    "MC-digests-off": ("res[\"digests\"] = all(f is not None and", "res[\"digests\"] = True or all(f is not None and", D),
+    "MC-digest-value-off": ("rp.sha256_file(f) == prods[k]", "True", D),
+    "RG-symlink-ok": ("        if stat.S_ISLNK(st.st_mode):\n            return None", "        if False:\n            return None", D),
+    "RG-nlink-ok": ("stat.S_ISREG(st.st_mode) and st.st_nlink == 1 else None", "stat.S_ISREG(st.st_mode) else None", D),
+    "RG-dots-ok": ('any(c in ("", ".", "..") for c in rel.split("/"))', "False", D),
+    "RM-checks-ignored": ('            if row.get("verdict") == "PASS" and not row["checks"]["pass"]:', "            if False:", D),
+    "RM-rc-ignored": ('ok &= code == 0 and row.get("verdict") == "PASS"', 'ok &= row.get("verdict") == "PASS"', D),
+    "RM-waves-skip": ("    for w0 in range(0, len(members), rp.LANES):", "    for w0 in range(0, len(members), 2 * rp.LANES):", D),
+    "GN1-default-lacks-gres-none": ("SRUN = [*rp.SRUN, GRES_NONE]", "SRUN = [*rp.SRUN]", D),
+    "GN2-launch-no-refusal": ('    if GRES_NONE not in srun:\n        raise Refused(f"{name}', '    if False:\n        raise Refused(f"{name}', D),
+    "GN3-parse-no-refusal": ("    if GRES_NONE not in a.srun:\n        ap.error", "    if False:\n        ap.error", D),
+    "GN4-members-bypass-launch": ('            proc, argv, files = launch(cmd, logs / m["name"], a.srun, a.python, m["name"])',
+                                  '            proc, argv, files = rp.launch(cmd, logs / m["name"], a.srun, a.python, m["name"])', D),
+    # --- the chain and the witness
+    "CH-preflight-pass-any": ('    if not (pre.get("pass") == "preflight" and pre.get("pass_all") is True', '    if not (pre.get("pass_all") is True', D),
+    "CH-preflight-table-any": ('and pre.get("pass_all") is True and pre.get("table") == g["table_ref"]', 'and pre.get("pass_all") is True', D),
+    "CH-preflight-receipt-any": ('and (theirs.get("path"), theirs.get("sha256")) == (mine.get("path"), mine.get("sha256"))', "and True", D),
+    "CH-preflight-job-any": ('and isinstance(theirs.get("job"), dict) and theirs["job"].get("pass") is True):', "):", D),
+    "CH-first-preflight-any": ('and first.get("preflight") == record["preflight"] and HEX64', "and HEX64", D),
+    "CH-first-plan-any": ('and first.get("plan") == g["plan_ref"]\n', "\n", D),
+    "CH-table-not-rehashed": ('    if rp.sha256_file(path) != ts["sha256"]:', "    if False:", D),
+    "WT-none-node": (' or not record.get("node") or main_rec', " or main_rec", D),
+    "WT-same-node": ('main_rec["node"] == record["node"]', "False", D),
+    # --- the seeds delta (976e58e0/e5b00ae7): the driver
+    "SD-table-name-fixed": ('return f"arrays-a-{cls}.json"', 'return "arrays-a-universes.json"', D),
+    "SD-seeds-n": ('"seeds": {"n_members": 80,', '"seeds": {"n_members": 81,', D),
+    "SD-seeds-writer": ('"n_members": 80, "writer": "s5p_numerics"', '"n_members": 80, "writer": "s5p_universe"', D),
+    "SD-seeds-ensemble": ('"manifest_ensemble": "C_seed"}', '"manifest_ensemble": "universes"}', D),
+    "SD-debug-seeds-member": ('"S1seed54_b20_j120"),', '"S1seed54_b21_j121"),', D),
+    "SD-sums-class-fixed": ("if m[2] == table_name(cls)]", 'if m[2] == table_name("universes")]', D),
+    "SD-gates-tn-fixed": ("    tn = table_name(a.cls)\n", '    tn = table_name("universes")\n', D),
+    "SD-gates-committed-fixed": ("committed_table(wrapper, table_ref, a.cls)", 'committed_table(wrapper, table_ref, "universes")', D),
+    "SD-smoke-line-fixed": ('f"{pw}/tables/{table_name(cls)}:', """f"{pw}/tables/{table_name('universes')}:""", D),
+    # --- the packing check
+    "CK-see-debug-dropped": ('\n               "see": {"S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"},', '', CK),
+    "CK-fetched-class-unchecked": ('    if not (isinstance(cls, str) and cls in json.loads((here / "plan.json").read_bytes())["classes"]):',
+                                   "    if False:", CK),
+    "CK-fetched-class-fixed": ("    return cls\n\n\ndef bound_names", '    return "universes"\n\n\ndef bound_names', CK),
+    "CK-plan-class-fixed": ('["classes"][cls]', '["classes"]["universes"]', CK),
+    "CK-table-class-fixed": ('names = [m["name"] for m in json.loads((here / "tables" / f"arrays-a-{cls}.json")', 'names = [m["name"] for m in json.loads((here / "tables" / "arrays-a-universes.json")', CK),
+    "CK-plan-names-fixed": ("n, names = bound_names(fetched_class(files))", 'n, names = bound_names("universes")', CK),
+    "CK-slice-names-fixed": ("names = bound_names(fetched_class(files))[1]", 'names = bound_names("universes")[1]', CK),
+    # --- the class-manifest hook
+    "CM-seeds-choice-dropped": ('choices=("universes", "seeds", "universes139", "cresp135")', 'choices=("universes", "universes139", "cresp135")', CM),
+    # --- the table generator (seeds)
+    "MT-one-pair-multi-ok": ('if len(hits) != 1 or "--pairs" in argv:', 'if not hits or "--pairs" in argv:', MT),
+    "MT-one-pair-bare-ok": ('if len(hits) != 1 or "--pairs" in argv:', "if len(hits) != 1:", MT),
+    "MT-one-pair-keeps-all": ('return [*argv[:hits[0]], f"--pairs={pair}", *argv[hits[0] + 1:]]', "return list(argv)", MT),
+    "MT-seed-tag-any": ('re.fullmatch(r"S1seed[0-9]+", tag)', 're.fullmatch(r"S1seed.*", tag)', MT),
+    "MT-seed-construction-any": (' or mpt.option(argv, "--construction") != "data":', ":", MT),
+    "MT-seed-pairs-count": ('        if len(pairs) != 1:\n            raise Refused(f"{SEED_TASKS}:{line}: --pairs=',
+                            '        if not pairs:\n            raise Refused(f"{SEED_TASKS}:{line}: --pairs=', MT),
+    "MT-seed-repeat-ok": ("if name is None or name in seen:", "if name is None:", MT),
+    "MT-seed-pair-prefix": ('m = re.fullmatch(r"([0-9]+):([0-9]+)", pair)', 'm = re.match(r"([0-9]+):([0-9]+)", pair)', MT),
+    "MT-seed-roster-unchecked": ("""        if roster.get(f"{name}.npz") != ref_sha:\n            raise Refused(f"{name}: not a {SEEDS['ensemble']}""",
+                                 """        if False:\n            raise Refused(f"{name}: not a {SEEDS['ensemble']}""", MT),
+    "MT-seed-pins-unchecked": ('argv = mpt.restage(one_pair(line_argv, pair))\n'
+                               '        npz_pin, bkg_pin = mpt.option(argv, "--expect-npz-sha256"), mpt.option(argv, "--expect-bkg-sha256")\n'
+                               '        if (npz_pin, bkg_pin) != (meta["input_npz_sha256"], meta["bkg_dump_sha256"]):',
+                               'argv = mpt.restage(one_pair(line_argv, pair))\n'
+                               '        npz_pin, bkg_pin = mpt.option(argv, "--expect-npz-sha256"), mpt.option(argv, "--expect-bkg-sha256")\n'
+                               '        if False:', MT),
+    "MT-seed-fence-off": ('mpt.option(argv, "--bkg"): bkg_pin}\n        for p in [*reads, *(t for t in argv if t.startswith("/"))]:\n            if mpt.fenced(p, roots):', 'mpt.option(argv, "--bkg"): bkg_pin}\n        for p in [*reads, *(t for t in argv if t.startswith("/"))]:\n            if False:', MT),
+    "MT-seed-receipt-off": ('raise Refused(f"{name}: {p} is not a staging RECEIPT row with sha256 {digest}")\n'
+                            '        code = mpt.code_set(repo, commit, producer, meta)\n        base = f"{HERE}/tables/attempts/{name}"\n'
+                            '        inputs = {f"{base}/argv.json": argv}',
+                            'pass\n        code = mpt.code_set(repo, commit, producer, meta)\n        base = f"{HERE}/tables/attempts/{name}"\n'
+                            '        inputs = {f"{base}/argv.json": argv}', MT),
+    "MT-seed-roster-set-off": ("""    if sorted(f"{m['name']}.npz" for m in members) != sorted(roster):\n        raise Refused("the task lines' members""",
+                               """    if False:\n        raise Refused("the task lines' members""", MT),
+    "MT-seed-lines": ("SEED_LINES = range(2, 10)", "SEED_LINES = range(2, 9)", MT),
+    "MT-seed-ensemble": ('"ensemble": "C_seed"}', '"ensemble": "universes"}', MT),
+    "MT-builders-seeds": ('BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139, CRESP["class"]: build_cresp135}', 'BUILDERS = {"universes": build, "seeds": build, U139: build_universes_139, CRESP["class"]: build_cresp135}', MT),
+    # --- read 1 of the seeds widening (98b6082f/ae67c15c)
+    "SD-sums-shape-ok": ("if not lines or not all(sums) or len(", "if not lines or len(", D),
+    "SD-sums-dup-ok": (" or len({m[2] for m in sums}) != len(sums):", ":", D),
+    "SD-sums-empty-ok": ("if not lines or not all(sums)", "if not all(sums)", D),
+    "SD-sums-loose-line": ('SUMS_LINE = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.+-]+)")',
+                           'SUMS_LINE = re.compile(r"([0-9a-fA-F]{64})\\s+(\\S+)")', D),
+    "CK-one-class-uncalled": ("    one_class(rows, files)\n", "", CK),
+    "CK-class-type-off": ("    if not all(isinstance(c, str) for c in named):", "    if False:", CK),
+    "CK-classes-many-ok": ("if len(classes) > 1 or not classes <= set(CLASS_TAGS):", "if not classes <= set(CLASS_TAGS):", CK),
+    "CK-class-unknown-ok": ("if len(classes) > 1 or not classes <= set(CLASS_TAGS):", "if len(classes) > 1:", CK),
+    "CK-tags-many-ok": ("if len(tags) > 1 or (want and tags - want):", "if want and tags - want:", CK),
+    "CK-tags-want-off": ("if len(tags) > 1 or (want and tags - want):", "if len(tags) > 1:", CK),
+    "CK-class-tag-wrong": ('CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre"}', 'CLASS_TAGS = {"universes": "uni", "seeds": "sed", "universes139": "u39", "cresp135": "cre"}', CK),
+    "CK-anyjob-no-dbg": ('ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)', 'ANY_JOB = re.compile(r"ensarra(?:_(?:first|main|rep)_)', CK),
+    "MT-seed-opts-repeat-ok": ('if "--" in opts or len(opts) != len(set(opts)):', 'if "--" in opts:', MT),
+    "MT-seed-dashdash-ok": ('if "--" in opts or len(opts) != len(set(opts)):', "if len(opts) != len(set(opts)):", MT),
+    "MT-seed-opt-eq-kept": ('opts = [t.partition("=")[0] for t in argv if t.startswith("--")]', 'opts = [t for t in argv if t.startswith("--")]', MT),
+    "MT-seed-tag-seed-off": ("""        if tag != f"S1seed{mpt.option(argv, '--estimator-seed')}":""", "        if False:", MT),
+    "MT-seed-input-roots": ('SEED_INPUT_ROOTS = (f"{mpt.S}/inputs",)', "SEED_INPUT_ROOTS = INPUT_ROOTS", MT),
+}
+
+
+#: a temporary path in a FAIL line (a subtest's parameters) differs run to run; it is masked so the baseline's red lines
+#: match the same lines under a mutant (unmasked, every mutant would score killed by the baseline's own reds)
+TMP_RE = re.compile("(?:/private)?(?:" + "|".join(re.escape(p) for p in sorted({tempfile.gettempdir().removeprefix("/private"),
+                                                                                  "/tmp"})) + r")/[^/\s'\"]+")
+#: controls: no-op substitutions that MUST survive (a scorer that kills them is broken)
+CONTROLS = {
+    "Z-control-noop-driver": ("Refused = rp.Refused\n", "Refused = rp.Refused  # control\n", "run_arrays_a.py"),
+    "Z-control-noop-cap": ("from run_pilot import Refused  # noqa: E402", "from run_pilot import Refused  # noqa: E402 control",
+                           "cap_arrays_a.py"),
+    "Z-control-noop-login": ("# --- end BOUND\n", "# --- end BOUND\n# control\n", "login_arrays_a.sh"),
+}
+
+
+SCRIPT_MUTANTS = {
+    # --- the job script
+    "SB-dry-off": ('[ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set in the job', '[ -z "${ENS_DRY_RUN:-}" ] || stop "ENS_DRY_RUN is set in the job', SB),
+    "SB-dry-after-off": ('[ -z "${ENS_DRY_RUN+x}" ] || stop "ENS_DRY_RUN is set after', 'true || stop "ENS_DRY_RUN is set after', SB),
+    "SB-argc-debug": ('debug) [ "$#" -eq 5 ]', 'debug) [ "$#" -ge 5 ]', SB),
+    "SB-argc-prod": ('first|main|repeat) [ "$#" -eq 7 ]', 'first|main|repeat) [ "$#" -ge 6 ]', SB),
+    "SB-debug-pw-name-only": ('{ [[ $name == ensemble-debug-* ]] || [ -e "$PW/ENS-DEBUG-PW.json" ]; } && stop',
+                              '{ [[ $name == ensemble-debug-* ]]; } && stop', SB),
+    "SB-bound-off": ('(cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop', 'true || stop', SB),
+    "SB-one-producer-off": ('[ "${#PRODS[@]}" -eq 1 ] && [ -d "${PRODS[0]}" ] || stop', '[ -d "${PRODS[0]}" ] || stop', SB),
+    "SB-repeat-id-off": ('[[ $REPEAT =~ ^[0-9]+$ ]] || stop', 'true || stop', SB),
+    "SB-array-off": ('[[ $SLURM_ARRAY_TASK_ID =~ ^[0-9]+$ ]] || stop', 'true || stop', SB),
+    "SB-python-path-off": ('[ -n "$p3" ] && [ "$p3" = "$want" ] || stop', 'true || stop', SB),
+    "SB-python-version-off": ('[ "$pv" = 3.11 ] || stop', 'true || stop', SB),
+    "SB-root-off": ("python3 -c 'import ROOT' > /dev/null 2>&1 || stop", "true || stop", SB),
+    # --- the login
+    "LG-dry-empty-ok": ('[ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login',
+                        '[ -z "${ENS_DRY_RUN:-}" ] || { echo "STOP ENS_DRY_RUN is set in the login', LG),
+    "LG-debug-tl-off": ("exit !(a[1]*3600 + a[2]*60 + a[3] <= 1800)", "exit 0", LG),
+    "LG-queue-off": ('[ "$nq" = 0 ] || stop', 'true || stop', LG),
+    "LG-cov2d-off": ('[ -z "$cv" ] || stop', 'true || stop', LG),
+    "LG-bound-off": ('(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"', 'true || stop "bound blobs differ"', LG),
+    "LG-table-sums-off": ("""(cd "$PW/tables" && printf '%s  %s\\n' "$tsha" "$TN" | sha256sum -c -) || stop""", 'true || stop', LG),
+    "LG-producer-off": ('[ "$tp" = "$PRODUCER" ] || stop', 'true || stop', LG),
+    "LG-headroom-off": ('[ "$head" -ge "$NEED_KIB" ] || stop', 'true || stop', LG),
+    "LG-jobcopy-off": ('[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d\' \' -f1)" = "$want" ] || stop', 'true || stop', LG),
+    "LG-records-off": ('[ "$n" = 1 ] || stop "job $1 has', 'true || stop "job $1 has', LG),
+    "LG-tl-off": ('[[ $kv == *" TimeLimit=$3 "* ]] || stop', 'true || stop', LG),
+    "LG-qos-off": ('[[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop', 'true || stop', LG),
+    "LG-name-off": ('[[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop', 'true || stop', LG),
+    "LG-nodes-off": ("[[ $kv =~ \\ NumNodes=1(-1)?\\  ]] || stop", "true || stop", LG),
+    "LG-nodes-any-range": ("NumNodes=1(-1)?\\ ", "NumNodes=1(-[0-9]+)?\\ ", LG),
+    "LG-tasks-off": ('[ "$t" = "$5" ] || stop', 'true || stop', LG),
+    "LG-throttle-off": ('for x in "${th[@]}"; do [ "$x" = "$6" ] || stop', 'for x in "${th[@]}"; do true || stop', LG),
+    "LG-depcheck-main-off": ('depcheck "$main" afterok "$first"\n', "", LG),
+    "LG-depcheck-rep-off": ('depcheck "$rep" aftercorr "$main"\n', "", LG),
+    "LG-held-off": ('[[ $fk == *" JobState=PENDING "* && $fk =~ \\ Reason=Job(Held|HeldUser)\\  ]] || stop', "true || stop", LG),
+    "LG-held-state-only": ('[[ $fk == *" JobState=PENDING "* && $fk =~ \\ Reason=Job(Held|HeldUser)\\  ]]', '[[ $fk == *" JobState=PENDING "* ]]', LG),
+    "LG-no-hold": ("first=$(sbatch --parsable --hold ", "first=$(sbatch --parsable ", LG),
+    "LG-main-afterany": ('--dependency="afterok:$first"', '--dependency="afterany:$first"', LG),
+    "LG-name-re-wide": ("NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre)$'", "NAME_RE='^ensarra'", LG),
+    "LG-cancel-by-name-off": ('    timeout 20 scancel -u josephrb -n "$n" || rc=1\n', "", LG),
+    # --- 97cc04d2 (read 2)
+    "SB-pyvars-kept": ('  unset "$v"\n', "", SB),
+    "LG-debug-plan-off": ('"$W/$HERE" "$W" "$CLS") || { echo "$dp"; stop "the plan committed',
+                          '"$W/$HERE" "$W" "$CLS") || { echo "$dp"; true "the plan committed', LG),
+    "LG-iris-first-row": ("assert len(rows) == 1 and", "assert len(rows) >= 1 and", LG),
+    "LG-iris-any-number": ('dec = re.compile(r"\\d+(\\.\\d+)?")', 'dec = re.compile(r"[-+0-9.eEaNn]+")', LG),
+    "LG-iris-rc-ignored": ('[ "$brc" = 0 ] || stop "iris:', 'true || stop "iris:', LG),
+    "LG-dep-unanchored": ("(\\((unfulfilled|fulfilled)\\))?$ ]]", "(\\((unfulfilled|fulfilled)\\))? ]]", LG),
+    "LG-dep-failed-ok": ("(unfulfilled|fulfilled)", "(unfulfilled|fulfilled|failed)", LG),
+    "LG-dep-element-ok": ("^$2:$3(_\\*)?", "^$2:$3(_[0-9*]+)?", LG),
+    "LG-tee-rc-unwritten": ('; echo "$?" > "$PW/logs/tee.rc") 2>&1', ") 2>&1", LG),
+    # --- a799b536 (read 3)
+    "SB-hooks-off": ('[ -z "$hooks" ] || stop', 'true || stop', SB),
+    "SB-hooks-rc-ignored": ('''print(f"user-site {f}")') || stop "the startup-hook check did not run"''',
+                            '''print(f"user-site {f}")') || true''', SB),
+    "SB-hooks-pythonpath-off": ('''path = [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p] + [us] + sys.path''',
+                                "path = [us] + sys.path", SB),
+    "SB-hooks-usersite-off": ("path = [p for p in os.environ.get(\"PYTHONPATH\", \"\").split(os.pathsep) if p] + [us] + sys.path",
+                              "path = [p for p in os.environ.get(\"PYTHONPATH\", \"\").split(os.pathsep) if p] + sys.path", SB),
+    "SB-hooks-pth-off": ('''            print(f"user-site {f}")')''', '''            pass')''', SB),
+    "SB-pypath-empty-kept": ('  for e in "${pp[@]}"; do [ -n "$e" ] && cl=${cl:+$cl:}$e; done',
+                             '  for e in "${pp[@]}"; do cl=${cl:+$cl:}$e; done', SB),
+    "SB-pypath-clean-dropped": ('  if [ -n "$cl" ]; then PYTHONPATH=$cl; else unset PYTHONPATH; fi', "  :", SB),
+    "SB-pypath-exported": ('  if [ -n "$cl" ]; then PYTHONPATH=$cl; else unset PYTHONPATH; fi',
+                           '  if [ -n "$cl" ]; then export PYTHONPATH=$cl; else unset PYTHONPATH; fi', SB),
+    "LG-half-off": ("sys.exit(0 if Fraction(sys.argv[1]) <= b / 2 else 3)", "sys.exit(0)", LG),
+    "LG-half-rounded": ("b = Fraction(rows[0][4]) - Fraction(rows[0][3])",
+                        "b = Fraction(str(round(float(rows[0][4]) - float(rows[0][3]), 1)))", LG),
+    "LG-half-strict": ("Fraction(sys.argv[1]) <= b / 2", "Fraction(sys.argv[1]) < b / 2", LG),
+    "LG-publish-debug-off": ('  publish "SUBMITTED debug=$dbg', '  echo "SUBMITTED debug=$dbg', LG),
+    "LG-publish-submit-off": ('publish "SUBMITTED first=', 'echo "SUBMITTED first=', LG),
+    "LG-finish-tee-ignored": ('  [ "$TRC" = 0 ] && exit 0', "  exit 0", LG),
+    "LG-dep-count-off": ('''[ "$(grep -o ' Dependency=' <<< "$kv" | wc -l)" -eq 1 ] || stop''', "true || stop", LG),
+    # --- the launcher
+    "CN-dry-off": ('[ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN', 'true || { echo "REFUSED: ENS_DRY_RUN', CN),
+    "CN-dry-empty-ok": ('[ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN', '[ -z "${ENS_DRY_RUN:-}" ] || { echo "REFUSED: ENS_DRY_RUN', CN),
+    "CN-self-sha-off": ('[ "${l%% *}" = "$GOSHA" ] || {', 'true || {', CN),
+    "CN-snapcheck-off": ('snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3', 'snapcheck "$SCRIPT" "$SNAP" "$PIN" || true', CN),
+    "CN-lock-off": ('[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || {', 'true || {', CN),
+    "CN-blind-sha-off": ('[ "${s%% *}" = "$want" ] || { echo "REFUSED: blinding:', 'true || { echo "REFUSED: blinding:', CN),
+    "CN-tape-off": ('[ "$rc" -eq 1 ] || { echo "REFUSED: blinding: $rel names', 'true || { echo "REFUSED: blinding: $rel names', CN),
+    # --- the fetch
+    "FT-jobid-plain-off": ('plain "$PW/$k.jobid" || {', 'true || {', FT),
+    "FT-plain-link-ok": ('for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done',
+                         'for part in "${parts[@]}"; do cur=$cur/$part; done', FT),
+    "FT-plain-hardlink-ok": ('[ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]', '[ -f "$cur" ]', FT),
+    "FT-hardlink-read": ('if [ "$links" != 1 ]; then', 'if false; then', FT),
+    "FT-hash-fail-ok": ('echo "FETCH-ERROR sha256sum $rel"; d=error; lrc=3', 'echo "FETCH-ERROR sha256sum $rel"; d=error', FT),
+    "FT-hash-form-ok": ('[[ $d =~ ^[0-9a-f]{64}$ ]] || {', 'true || {', FT),
+    "FT-loop-rc-ignored": ('[ "${ps[2]}" = 0 ] || fail', 'true || fail', FT),
+    # --- the seeds delta (976e58e0/e5b00ae7): the scripts
+    "SB-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135) ;; *) stop', 'case "$CLS" in universes|universes139|cresp135) ;; *) stop', SB),
+    "LG-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135) ;; *) echo "STOP class', 'case "$CLS" in universes|universes139|cresp135) ;; *) echo "STOP class', LG),
+    "LG-name-re-uni-only": ("_(uni|see|u39|cre)$'", "_(uni|u39|cre)$'", LG),
+    "LG-sums-count-off": ("""[ "$(awk -v t="$TN" '$2 == t' "$SUMS" | wc -l)" -eq 1 ] || stop""", "true || stop", LG),
+    "LG-sums-whole-file": ("""printf '%s  %s\\n' "$tsha" "$TN" | sha256sum -c -""", 'sha256sum -c "$W/$HERE/tables/SHA256SUMS"', LG),
+    "LG-receipt-any-class": ("^$P/ensemble-debug-arraysa-$CLS-", "^$P/ensemble-debug-arraysa-[a-z]+-", LG),
+    "CN-debug-seeds-dropped": ('^(universes|seeds|cresp135)$ ]] || { echo "REFUSED: class must be universes, seeds or cresp135"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug',
+                               '^(universes|cresp135)$ ]] || { echo "REFUSED: class must be universes, seeds or cresp135"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
+    "CN-submit-seeds-dropped": ('^(universes|seeds|cresp135)$ ]] || { echo "REFUSED: class must be universes, seeds or cresp135"; exit 2; }\n          [[ "$REC"',
+                                '^(universes|cresp135)$ ]] || { echo "REFUSED: class must be universes, seeds or cresp135"; exit 2; }\n          [[ "$REC"', CN),
+    "CN-fetch-seeds-dropped": ('arraysa-(universes|seeds|cresp135)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"',
+                               'arraysa-(universes|cresp135)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+    "CN-receipt-any-class": ("ensemble-debug-arraysa-$CLS-[0-9]{8}", "ensemble-debug-arraysa-[a-z]+-[0-9]{8}", CN),
+    "LG-sums-shape-off": ("""[ -s "$SUMS" ] && ! grep -q -v -E -x '[0-9a-f]{64}  [A-Za-z0-9_.+-]+' "$SUMS" \\""", '[ -s "$SUMS" ] && true \\', LG),
+    "LG-sums-dup-off": ("""&& [ -z "$(cut -c67- "$SUMS" | sort | uniq -d)" ] ||""", "&& true ||", LG),
+    "LG-sums-unanchored": ("grep -q -v -E -x '[0-9a-f]{64}", "grep -q -v -E '[0-9a-f]{64}", LG),
+    "FT-seeds-dropped": ('arraysa-(universes|seeds|universes139|cresp135)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|universes139|cresp135)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+}
+
+# equivalent mutants (VM run seeds-mut at fda47cdb, 2026-12-11): each survives because another check refuses the
+# same input; counted as expected, not killed
+EXPECTED_SURVIVORS = {
+    "MT-seed-pairs-count": "equivalent: two --pairs= tokens are a repeated option, which roster_seeds refuses first",
+    "SD-sums-empty-ok": "equivalent: an empty SHA256SUMS has no line for the class, so the one-line want check refuses it",
+    "CK-plan-class-fixed": "equivalent at the committed plan: universes and seeds both pack 16 members per task, the "
+                           "one plan field bound_names reads",
+    "CR-hook-coverage-unchecked": "equivalent (VM cresp135-mut-8c78c9e2): a validation class refuses a missing main "
+                                  "record and a record that is not its exact roster slice, so every table member is "
+                                  "seen before the coverage check; it is a second guard, never the first refusal",
+}
+
+
+# universes139, the DEF 139 production mode (ibu-chi 9af47d80; tier3 tests, 2026-12-12)
+U139_MUTANTS = {
+    "U-roster-unchecked": ('    if {m["name"]: m.get("task_argv_sha256") for m in members} != rows:', "    if False:", D),
+    "U-validation-unchecked": ('"--validation": v.get("done"), "--expect-validation-sha256": v.get("sha256")}', "}", D),
+    "U-reference-allowed": ('for k in ("--reference", "--relocation", "--read-pins"))', 'for k in ("--relocation", "--read-pins"))', D),
+    "U-reference-free-count-loose": ('cmd.count("--reference-free") != 1', 'cmd.count("--reference-free") < 1', D),
+    "U-code-unchecked": ('        if m.get("code_sha256") != v.get("executed") or not v:', "        if False:", D),
+    "U-argv-unchecked": ('obj(m.get("inputs_sha256")).get(argv_rel[4:]) != m["task_argv_sha256"]', "False", D),
+    "U-reads-relative-ok": ('reads and all(isinstance(p, str) and p.startswith("/")', "reads and all(isinstance(p, str)", D),
+    "U-definition-unchecked": ('        if option_once(m["cmd"], "--definition") != "139":', "        if False:", D),
+    "U-anchor-count-loose": ('len(anchors) != spec["n_anchors"]', "len(anchors) < 1", D),
+    "U-anchor-roster-unchecked": ("""{f"{a['name']}.npz": a.get("reference_sha256") for a in anchors} != arows""", "False", D),
+    "U-anchor-pscratch-unchecked": ('a["reference"].startswith("/pscratch/")', "True", D),
+    "U-anchor-reffree-ok": (' or "--reference-free" in a["cmd"] or', " or", D),
+    "U-census-pin-unchecked": ('            if sha != d:\n                raise Refused(f"{p} re-hashes to',
+                               '            if False:\n                raise Refused(f"{p} re-hashes to', D),
+    "U-hash-regular-unchecked": ('        if not stat.S_ISREG(st.st_mode):\n            raise Refused(f"{path} is not a regular file")\n        h = hashlib.sha256()',
+                                 '        if False:\n            raise Refused(f"{path} is not a regular file")\n        h = hashlib.sha256()', D),
+    "U-census-set-unchecked": ("    if set(cen) != set(want):", "    if False:", D),
+    "U-census-size-mtime-unchecked": ('(st.st_size, st.st_mtime_ns) != (row.get("size"), row.get("mtime_ns"))', "False", D),
+    "U-census-later-regular-unchecked": ('        if not stat.S_ISREG(st.st_mode) or row.get("sha256") != d or \\',
+                                         '        if row.get("sha256") != d or \\', D),
+    "U-census-later-pin-unchecked": ('or row.get("sha256") != d or \\', 'or False or \\', D),
+    "U-debug-hashes-all": ('        want = {p: want[p] for m in members if m["name"] in names for p in m["reads"]}', "        want = want", D),
+    "U-member-reads-unchecked": ('res["reads"] = isinstance(rec, dict) and rec.get("reads") == member["reads"]', 'res["reads"] = True', D),
+    "U-anchor-verdict-ignored": ('                ok = run_members(g, a, root, g["anchors"], made, record)',
+                                 '                run_members(g, a, root, g["anchors"], made, record)', D),
+    "U-anchors-skipped": ('            if ok and g.get("anchors"):', "            if False:", D),
+    # --- read 1 of universes139's refusals (ibu-chi 8ec41bf1), tier3's Read1Refusals and U139Anchors tests
+    "U-validations-set-unchecked": ("    if set(vals) != set(SHAPES_139) or not all(", "    if not all(", D),
+    "U-validation-done-pscratch-ok": ('and obj(v)["done"].startswith("/pscratch/")', "", D),
+    "U-validation-done-marker-ok": ('and obj(v)["done"].endswith("/ensemble_data.done")', "", D),
+    "U-validation-sha-unchecked": ('and HEX64.fullmatch(str(obj(v).get("sha256")))', "", D),
+    "U-validation-executed-empty-ok": ('and isinstance(obj(v).get("executed"), dict) and obj(v)["executed"]',
+                                       'and isinstance(obj(v).get("executed"), dict)', D),
+    "U-validation-executed-hex-unchecked": ('and all(HEX64.fullmatch(str(d)) for d in obj(v)["executed"].values()) for v',
+                                            "for v", D),
+    "U-roots-empty-ok": ("    if not (isinstance(roots, list) and roots and all(", "    if not (isinstance(roots, list) and all(", D),
+    "U-roots-pscratch-ok": ('r.startswith("/pscratch/")\n', "True\n", D),
+    "U-roots-slash-ok": ('                                                       and not r.endswith("/") for r in roots)):',
+                         "                                                       for r in roots)):", D),
+    "U-shape-unchecked": ('        if shape_139(argv) != m.get("validation"):', "        if False:", D),
+    "U-shape-flux-prefix": ('"flux" if u.startswith("Flux:")', '"flux" if "Flux:" in u', D),
+    "U-shape-detector-dropped": ('else "detector" if producer_option(argv, "--weights-dir") else "plain"', 'else "plain"', D),
+    "U-shape-order-swapped": ('return "flux" if u.startswith("Flux:") else "detector" if producer_option(argv, "--weights-dir") else "plain"',
+                              'return "detector" if producer_option(argv, "--weights-dir") else "flux" if u.startswith("Flux:") else "plain"', D),
+    "U-reads-argv-pins-unchecked": ('            if not producer_option(argv, path) or not HEX64.fullmatch(str(want)) or \\\n                    reads.get(producer_option(argv, path)) != want:', '            if False:', D),
+    "U-reads-bkg-pin-unchecked": ('(("--npz", "--expect-npz-sha256"), ("--bkg", "--expect-bkg-sha256")):\n            want = producer_option(argv, pin)', '(("--npz", "--expect-npz-sha256"),):\n            want = producer_option(argv, pin)', D),
+    "U-reads-under-roots-unchecked": ('if any(not any(p.startswith(r + "/") for r in roots) or p in roots for p in reads):',
+                                      "if any(p in roots for p in reads):", D),
+    "U-reads-root-itself-ok": ('if any(not any(p.startswith(r + "/") for r in roots) or p in roots for p in reads):',
+                               'if any(not any(p.startswith(r + "/") for r in roots) for p in reads):', D),
+    "U-reads-prefix-no-slash": ('p.startswith(r + "/") for r in roots', "p.startswith(r) for r in roots", D),
+    "U-input-root-unchecked": ('        if cmd_roots(cmd) != roots:', '        if False:', D),
+    "U-input-root-set-compare": ('        if cmd_roots(cmd) != roots:', '        if not set(cmd_roots(cmd)) <= set(roots):', D),
+    "U-reference-sha-field-ok": ('        if "reference" in m or "reference_sha256" in m:', '        if "reference" in m:', D),
+    "U-anchor-inputs-named-unchecked": ('and set(a["inputs_sha256"]) == named and len(named) == 3', "and len(named) == 3", D),
+    "U-anchor-three-named-unchecked": ('set(a["inputs_sha256"]) == named and len(named) == 3', 'set(a["inputs_sha256"]) == named', D),
+    "U-anchor-roster-digest-unchecked": ('                and a["inputs_sha256"].get(aroster.get("path")) == aroster.get("sha256")):',
+                                         "                ):", D),
+    "U-anchor-inputs-unchecked": ('        if not (isinstance(a.get("inputs_sha256"), dict) and set(a["inputs_sha256"]) == named',
+                                  "        if False and (isinstance(a.get(\"inputs_sha256\"), dict) and set(a[\"inputs_sha256\"]) == named", D),
+    "U-census-roots-skipped": ("    else:\n        census_roots(members, anchors)\n", "", D),
+    "U-census-roots-debug-all": ('        census_roots([m for m in members if m["name"] in names], [])', "        census_roots(members, anchors)", D),
+    "U-census-roots-debug-none": ('        census_roots([m for m in members if m["name"] in names], [])', "        pass", D),
+    "U-census-roots-oserror-escapes": ('        except OSError as e:\n            raise Refused(f"the input root {r} is not there: {e}") from None',
+                                       "        except FileNotFoundError as e:\n            raise Refused(f\"the input root {r} is not there: {e}\") from None", D),
+    "U-census-roots-realpath-ok": ("        if os.path.realpath(r) != r or not is_dir:", "        if not is_dir:", D),
+    "U-census-roots-dir-ok": ("        if os.path.realpath(r) != r or not is_dir:", "        if os.path.realpath(r) != r:", D),
+    "U-census-roots-anchors-skipped": ('roots = sorted({r for m in [*members, *anchors] for r in cmd_roots(m["cmd"])})', 'roots = sorted({r for m in members for r in cmd_roots(m["cmd"])})', D),
+    "U-census-realpath-unchecked": ("        if os.path.realpath(p) != p:\n            raise Refused(f\"{p} has a symlink on its path\")",
+                                    "        if False:\n            raise Refused(f\"{p} has a symlink on its path\")", D),
+    "U-first-preflight-sha-dropped": ('record["preflight"] = {"pass": True, "job": theirs["job"]["job"], "sha256": hashlib.sha256(raw).hexdigest()}',
+                                      'record["preflight"] = {"pass": True, "job": theirs["job"]["job"]}', D),
+    "U-first-preflight-unbound": ('and first.get("preflight") == record["preflight"] and HEX64', "and HEX64", D),
+    "CK-first-job-required-dropped": ("        if len(firsts) != 1:", "        if len(firsts) > 1:", CK),
+    "CK-first-job-count-unchecked": ("        if len(firsts) != 1:", "        if False:", CK),
+    "CK-table-end-ignored": ("        prev_end = table_end ", "        prev_end = None ", CK),
+    "CK-table-end-unknown-ok": ('                table_end = "unknown"', "                table_end = None", CK),
+    # --- read 2 of universes139 (ibu-chi eb0b9dd4): tier3's Read2Refusals, the Fetch first/ tail, ibu-chi's tests
+    "U-popt-eq-form-dropped": ('t == name or (isinstance(t, str) and t.startswith(name + "="))', "t == name", D),
+    "U-popt-repeat-ok": ("    if len(hits) > 1:\n        raise Refused(f\"the producer argv gives", "    if False:\n        raise Refused(f\"the producer argv gives", D),
+    "U-popt-no-value-escapes": ('(argv[i + 1] if i + 1 < len(argv) else "")', "argv[i + 1]", D),
+    "U-popt-eq-value-whole": ("    value = t[len(name) + 1:] if t != name", "    value = t if t != name", D),
+    "U-popt-empty-ok": ("if not isinstance(value, str) or not value or (t == name", "if not isinstance(value, str) or (t == name", D),
+    "U-popt-flag-value-ok": (' or (t == name and value.startswith("--")):', ":", D),
+    "U-popt-eq-flag-refused": ('(t == name and value.startswith("--"))', 'value.startswith("--")', D),
+    "U-plain-path-shape-unchecked": ('    if p.is_absolute() or ".." in p.parts or not p.parts:', "    if not p.parts:", D),
+    "U-plain-dir-nofollow-dropped": ('    dflags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW\n    fds = [', '    dflags = os.O_RDONLY | os.O_DIRECTORY\n    fds = [', D),
+    "U-plain-walk-not-relative": ("            fds.append(os.open(part, dflags, dir_fd=fds[-1]))", "            pass", D),
+    "U-plain-nofollow-dropped": ("        fd = os.open(p.parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fds[-1])",
+                                 "        fd = os.open(p.parts[-1], os.O_RDONLY | os.O_NONBLOCK, dir_fd=fds[-1])", D),
+    "U-plain-regular-unchecked": ("        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:", "        if st.st_nlink != 1:", D),
+    "U-plain-nlink-unchecked": ("        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:", "        if not stat.S_ISREG(st.st_mode):", D),
+    "U-plain-sha-unchecked": ("    if hashlib.sha256(raw).hexdigest() != digest:\n        raise Refused(f\"{what}: {rel} is not {digest}\")",
+                              "    if False:\n        raise Refused(f\"{what}: {rel} is not {digest}\")", D),
+    "U-argv-oserror-escapes": ("        except OSError as e:\n            raise Refused(f\"{m['name']}: its argv.json is unreadable",
+                               "        except ValueError as e:\n            raise Refused(f\"{m['name']}: its argv.json is unreadable", D),
+    "U-chain-sums-unchecked": ('and marker.get("sha256sums_sha256") == sums_sha', "", D),
+    "U-chain-run-json-unchecked": ('                and obj(marker.get("products")).get("run.json") == run_sha):', "                ):", D),
+    "U-chain-object-unchecked": ('        if not (isinstance(marker, dict) and marker.get(', '        if not (marker.get(', D),
+    "U-chain-oserror-escapes": ("        except (OSError, ValueError) as e:\n            raise Refused(f\"validation {shape}",
+                                "        except ValueError as e:\n            raise Refused(f\"validation {shape}", D),
+    "U-chain-valueerror-escapes": ("        except (OSError, ValueError) as e:\n            raise Refused(f\"validation {shape}",
+                                   "        except OSError as e:\n            raise Refused(f\"validation {shape}", D),
+    "U-chain-not-called": ('        if a.which == "preflight":                          # after every path, the markers included, is checked\n            validation_chains(validations)\n', "", D),
+    "U-chain-called-always": ('        if a.which == "preflight":                          # after every path, the markers included, is checked\n            validation_chains(validations)\n',
+                              "        validation_chains(validations)\n", D),
+    "U-chain-before-census": ("            sha, size, mtime = hash_plain(p)\n", "            validation_chains(validations) if a.which == 'preflight' else None\n            sha, size, mtime = hash_plain(p)\n", D),
+    "U-chain-canonical-unchecked": ("            if not done.is_absolute() or os.path.realpath(done) != str(done):", "            if False:", D),
+    "U-chain-realpath-unchecked": ("            if not done.is_absolute() or os.path.realpath(done) != str(done):", "            if not done.is_absolute():", D),
+    "U-chain-marker-pin-unchecked": ('            if hashlib.sha256(raw).hexdigest() != obj(v).get("sha256"):', "            if False:", D),
+    "U-rpb-changed-unchecked": ('    if (st2.st_size, st2.st_mtime_ns) != (st.st_size, st.st_mtime_ns):\n        raise Refused(f"{name} changed while it was read")', '    if False:\n        raise Refused(f"{name} changed while it was read")', D),
+    "U-rpb-nofollow-dropped": ("fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dfd)",
+                               "fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK, dir_fd=dfd)", D),
+    "U-table-step-roots-unchecked": ('    if not isinstance(tcmd, list) or cmd_roots(tcmd) != roots:', '    if not isinstance(tcmd, list):', D),
+    "U-census-anchor-popt": ("            add(producer_option(argv, path), producer_option(argv, pin), an[\"name\"])",
+                             "            add(option_once(argv, path), option_once(argv, pin), an[\"name\"])", D),
+    "U-census-hash-oserror-escapes": ("            except OSError as e:\n                raise Refused(f\"{p} is unreadable",
+                                      "            except ValueError as e:\n                raise Refused(f\"{p} is unreadable", D),
+    "U-census-lstat-oserror-escapes": ("        except OSError as e:\n            raise Refused(f\"{p} is unreadable: {e}\") from None\n        if not stat.S_ISREG",
+                                       "        except ValueError as e:\n            raise Refused(f\"{p} is unreadable: {e}\") from None\n        if not stat.S_ISREG", D),
+    "CM-139-preflight-sha-dropped": ('pf = {"pass": True, "job": job["job"], "sha256": pre_sha}', 'pf = {"pass": True, "job": job["job"]}', CM),
+    "CM-load-hashed-symlink-ok": ('    if path.is_symlink() or not path.is_file():\n        raise Refused(f"{path} is not a regular file")\n    raw = path.read_bytes()',
+                                  '    if not path.is_file():\n        raise Refused(f"{path} is not a regular file")\n    raw = path.read_bytes()', CM),
+    "CM-load-hashed-object-ok": ('    if not isinstance(d, dict):\n        raise Refused(f"{path} is not a JSON object")\n    return d, hashlib',
+                                 '    if False:\n        raise Refused(f"{path} is not a JSON object")\n    return d, hashlib', CM),
+    "CM-load-hashed-other-digest": ("    return d, hashlib.sha256(raw).hexdigest()", '    return d, hashlib.sha256(raw + b" ").hexdigest()', CM),
+    "CK-preflight-table-unbound": ('    if not isinstance(tref, dict) or tref.get("sha256") != hashlib.sha256(', '    if not isinstance(tref, dict) or False and tref.get("sha256") != hashlib.sha256(', CK),
+    "CK-preflight-table-shape-ok": ('    if not isinstance(tref, dict) or tref.get("sha256") != hashlib.sha256(', '    if isinstance(tref, dict) and tref.get("sha256") != hashlib.sha256(', CK),
+    "CK-first-pending-record-unchecked": ('        if kind == "first":                                 # its present record is checked even while it pends (read 3)\n            expected(job, kind, files)',
+                                          '        if False:\n            expected(job, kind, files)', CK),
+    "FT-pass-rc-unchecked": (' or row.get("rc") != 0:', ":", FT),
+    "CK-first-slurm-job-unbound": ('            if str(rec.get("slurm_job")) != job_id or \\', "            if False or \\", CK),
+    "CK-first-table-unbound": ('(rec.get("table") or {}).get("sha256") != hashlib.sha256(here.read_bytes()).hexdigest():', "False:", CK),
+    "CK-member-steps-no-table-ok": ('        elif kind in ("debug", "first") and steps:\n            ok = False ',
+                                    '        elif False:\n            ok = False ', CK),
+    "FT-first-record-glob-dropped": ('*pw.glob("first/arrays-run.json"), ', "", FT),
+    "FT-first-root-glob-dropped": ('[*pw.glob("first"), *pw.glob("main/task-*")', '[*pw.glob("main/task-*")', FT),
+    # --- read 4 of universes139 (ibu-chi 0d06daf8)
+    "U-reads-want-hex-unchecked": (' or not HEX64.fullmatch(str(want)) or \\\n', ' or \\\n', D),
+    "U-cmd-roots-eq-form-dropped": ('        elif isinstance(t, str) and t.startswith("--input-root="):', '        elif False:', D),
+    "U-cmd-roots-no-value-ok": ('            if i + 1 >= len(cmd) or not isinstance(cmd[i + 1], str) or not cmd[i + 1] or cmd[i + 1].startswith("--"):', '            if False:', D),
+    "U-cmd-roots-flag-value-ok": (' or not cmd[i + 1] or cmd[i + 1].startswith("--"):', ' or not cmd[i + 1]:', D),
+    "U-cmd-roots-empty-value-ok": (' or not cmd[i + 1] or cmd[i + 1].startswith("--"):', ' or cmd[i + 1].startswith("--"):', D),
+    "U-cmd-roots-empty-eq-ok": ('            if not t[len("--input-root="):]:\n                raise Refused', '            if False:\n                raise Refused', D),
+    "U-odn-nofollow-dropped": ('    dflags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW\n    fd = os.open("/", dflags)', '    dflags = os.O_RDONLY | os.O_DIRECTORY\n    fd = os.open("/", dflags)', D),
+    "U-odn-not-relative": ('            nxt = os.open(part, dflags, dir_fd=fd)', '            nxt = os.open(str(Path(path)), dflags)', D),
+    "CK-first-kind-dropped": ('KIND = {"main": "main", "rep": "repeat", "first": "first"}', 'KIND = {"main": "main", "rep": "repeat"}', CK),
+    "CK-first-table-step-kept": ('if kind in ("debug", "first") and steps and steps[0]["JobName"] == TABLE_STEP:',
+                                 'if kind in ("debug",) and steps and steps[0]["JobName"] == TABLE_STEP:', CK),
+    "CK-first-record-anchors-unchecked": ("            if names != bound_anchors(files):", "            if False:", CK),
+    "CK-first-want-empty": ('want = bound_anchors(files) if kind == "first" else', 'want = [] if kind == "first" else', CK),
+    "CM-139-reference-sha": ('return m["reference_sha256"] if "reference" in m else "-"', 'return m.get("reference_sha256", "0" * 64)', CM),
+    "CM-139-product-stem": ("""else f"{m['name']}.npz\"""", "else m['name']", CM),
+    "CM-139-verifier-print": ('        if a.cls == "universes139":', "        if False:", CM),
+    "LG-u39-tag-dropped": ('case "$CLS" in universes139) TAG=u39 ;; *) TAG=${CLS:0:3} ;; esac', "TAG=${CLS:0:3}", LG),
+    "LG-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135) ;; *) echo "STOP class must be',
+                             'case "$CLS" in universes|seeds|cresp135) ;; *) echo "STOP class must be', LG),
+    "SB-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135) ;; *) stop', 'case "$CLS" in universes|seeds|cresp135) ;; *) stop', SB),
+    "FT-u39-dropped": ('arraysa-(universes|seeds|universes139|cresp135)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name',
+                       'arraysa-(universes|seeds|cresp135)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+}
+#: the KI-113 fix validation of the seeds (tier3-design 2026-12-12, the director's ruling (5))
+FV_MUTANTS = {
+    "FV-route-unchecked": ('    if spec.get("fixval"):\n        fixval_route(table, members)',
+                           '    if False:\n        fixval_route(table, members)', D),
+    "FV-route-prefix-unchecked": ("if cmd[:len(head)] != head or ", "if ", D),
+    "FV-route-pin-unchecked": (' \\\n                or obj(m.get("inputs_sha256")).get(path) != sha:', ":", D),
+    "FV-route-refree-ok": (' or "--reference-free" in cmd', "", D),
+    "FV-route-second-dash-ok": (' or "--" in cmd[len(head):]', "", D),
+    "FV-route-no-record-ok": ('    if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):\n'
+                              '        raise Refused("a fix-validated class',
+                              '    if False:\n        raise Refused("a fix-validated class', D),
+    "FV-class-flag-off": ('"manifest_ensemble": "C_seed", "fixval": True}', '"manifest_ensemble": "C_seed", "fixval": False}', D),
+    "FV-code-files-no-fixval": ('(wrapper / "nd-unfolding" / "ensemble" / "fixval").glob("*.py")',
+                                '(wrapper / "nd-unfolding" / "ensemble" / "no-fixval").glob("*.py")', D),
+    "FV-gen-mprime-is-v1": ('    want = {k: fix["files"].get(k, v) for k, v in ref.items()}\n    if want == ref:',
+                            '    want = dict(ref)\n    if False:', MT),
+    "FV-gen-no-delta-ok": ("    if want == ref:\n", "    if False:\n", MT),
+    "FV-gen-cmd-plain": ('    return [f"{{W}}/{FIXVAL}", "--fix-validation"', '    return cmd\n    return [f"{{W}}/{FIXVAL}", "--fix-validation"', MT),
+    "FV-gen-cmd-any-script": ('    if not cmd or cmd[0] != f"{{W}}/{mpt.WRAPPER}":', "    if not cmd:", MT),
+    "FV-gen-record-extra-key": ('set(doc) != {"schema", "pr", "head", "files"} or doc["schema"] != FIX_SCHEMA',
+                                'doc["schema"] != FIX_SCHEMA', MT),
+    "FV-gen-record-not-pinned": ('                              FIX_FILES: fix_sha},', "},", MT),
+    "FV-bound-no-fixval": ('(REPO / "nd-unfolding/ensemble/fixval").glob("*.py")', '(REPO / "nd-unfolding/ensemble/no-fixval").glob("*.py")', FILL),
+    "FV-bound-no-record": ('    own.append(f"{PKG}/fix-files-ki113.json")\n', "", FILL),
+}
+MUTANTS.update(FV_MUTANTS)
+FV_SCRIPT_MUTANTS = {
+    "FV-login-seeds-producer-dropped": ('if [ "$CLS" = seeds ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
+}
+SCRIPT_MUTANTS.update(FV_SCRIPT_MUTANTS)
+SCRIPT_MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] in SCRIPT_CLASSES})
+MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] not in SCRIPT_CLASSES})
+#: C_resp's DEF 135 validation, cresp135 (ibu-chi 2026-12-12)
+CR_MUTANTS = {
+    # the driver
+    "CR-census-flag-off": ('"manifest_ensemble": "C_resp", "census": True,', '"manifest_ensemble": "C_resp", "census": False,', D),
+    "CR-census-class-ignores-flag": ('    return reference_free(cls) or CLASSES[cls].get("census") is True',
+                                     "    return reference_free(cls)", D),
+    "CR-gates-census-139-only": ("if census_class(a.cls) else None", "if reference_free(a.cls) else None", D),
+    "CR-subset-unchecked": ('        if len(subset) != spec["n_members"] or not set(subset) <= set(roster):', "        if False:", D),
+    "CR-subset-len-unchecked": ('if len(subset) != spec["n_members"] or not set(subset)', "if not set(subset)", D),
+    "CR-subset-ignored": ("        roster = {k: roster[k] for k in subset}", "        pass", D),
+    "CR-reads-unchecked": ('        if spec.get("census") is True:           # the census', "        if False:  # the census", D),
+    "CR-reads-receipted-ok": (' and not m.get("reads_receipted")', "", D),
+    "CR-reads-relative-ok": ('all(isinstance(p, str) and p.startswith("/") and HEX64', "all(isinstance(p, str) and HEX64", D),
+    "CR-reads-empty-ok": ("if not (isinstance(reads, dict) and reads and not", "if not (isinstance(reads, dict) and not", D),
+    "CR-reads-digest-any": ('p.startswith("/") and HEX64.fullmatch(str(d))\n', 'p.startswith("/")\n', D),
+    # the generator
+    "CR-gen-receipt-unpinned": ("    if hashlib.sha256(raw).hexdigest() != CRESP_RECEIPT_SHA:", "    if False:", MT),
+    "CR-gen-receipt-verdict-any": ('(doc.get("schema"), doc.get("verdict"), doc.get("dest_top")) != ("tapestage-receipt/1", "PASS", CRESP_TOP)',
+                                   "False", MT),
+    "CR-gen-receipt-count-any": ("    if len(rows) != 33:", "    if False:", MT),
+    "CR-gen-receipt-repeat-ok": ("        if path in rows or not mpt.HEX64", "        if not mpt.HEX64", MT),
+    "CR-gen-receipt-bytes-any": (' or not isinstance(size, int) \\\n                or isinstance(size, bool) or size <= 0:', ":", MT),
+    "CR-gen-receipt-bytes-bool-ok": ("                or isinstance(size, bool) or size <= 0:", "                or size <= 0:", MT),
+    "CR-gen-receipt-composition-any": ('    if set(rows) != want or any(', "    if False and any(", MT),
+    "CR-gen-receipt-unf-digest-any": ('    if set(rows) != want or any(rows[f"{CRESP_TOP}/cresp/unf/{f}"]["sha256"] != roster[f][0] for f in roster):',
+                                      "    if set(rows) != want:", MT),
+    "CR-gen-roster-unpinned": ('    if hashlib.sha256(raw).hexdigest() != MANIFEST_SHA:\n        raise Refused(f"{MANIFEST} at {commit} is not the frozen roster")\n'
+                               '    lines = raw.decode().splitlines()\n    head = lines[0].split("\\t")\n'
+                               '    col = {k: head.index(k) for k in ("ensemble", "content", "file_name", "sha256", "location")}',
+                               '    lines = raw.decode().splitlines()\n    head = lines[0].split("\\t")\n'
+                               '    col = {k: head.index(k) for k in ("ensemble", "content", "file_name", "sha256", "location")}', MT),
+    "CR-gen-roster-count-any": ("    if len(out) != 11:", "    if False:", MT),
+    "CR-gen-roster-loc-any": ('            if not loc.startswith("repo:") or f[col["file_name"]] in out:',
+                              '            if f[col["file_name"]] in out:', MT),
+    "CR-gen-member-any": ('        if m is None or f"{name}.npz" not in roster:', "        if m is None:", MT),
+    "CR-gen-ref-digest-unchecked": ("        if hashlib.sha256(raw).hexdigest() != ref_sha:", "        if False:", MT),
+    "CR-gen-read-pin-unchecked": ('            if obj(rows.get(p)).get("sha256") != digest:', "            if False:", MT),
+    "CR-gen-read-fence-unchecked": ("with the reference's pin {digest}\")\n            if mpt.fenced(p, roots):",
+                                    "with the reference's pin {digest}\")\n            if False:", MT),
+    "CR-gen-code-set-unchecked": ('        code = mpt.code_set(repo, commit, producer, meta)\n        base = f"{CRESP_ATT}/{name}"',
+                                  '        code = {}\n        base = f"{CRESP_ATT}/{name}"', MT),
+    # the hook, the packing check, the pins
+    "CR-hook-verifier-printed": ('        if a.cls in VALIDATION_CLASSES:\n            print(f"VALIDATION PASS', "        if False:\n            print(f\"VALIDATION PASS", CM),
+    "CR-hook-missing-task-ok": ('            if validation:                             # no verifier', "            if False:  # no verifier", CM),
+    "CR-hook-main-fail-ok": ('        if validation and rec.get("pass_all") is not True:', "        if False:", CM),
+    "CR-hook-same-node-ok": ('and rec["node"] != rep["node"]):', "):", CM),
+    "CR-hook-coverage-unchecked": ('    if cls in VALIDATION_CLASSES and seen != set(roster):', "    if False:", CM),
+    "CR-certify-bind-unchecked": ('            and obj(controls.get("C-BIND")).get("pass") is True):', "            ):", CM),
+    "CR-certify-controls-any": ('            and all(isinstance(c, dict) and c.get("pass") is True for c in controls.values())\n', "", CM),
+    # the census set is the argv's (read-cresp-1 MAJOR)
+    "CR-census-argv-unchecked": ("        census_reads_are_the_argv(table, members, wrapper)\n", "        pass\n", D),
+    "CR-census-argv-subset-ok": ("len(want) != 2 or want != m[\"reads\"]:", "len(want) != 2 or not set(m[\"reads\"].items()) <= set(want.items()):", D),
+    "CR-census-table-roots-any": ('    if targ not in files or {tuple(sorted(cmd_roots(tcmd)))} != {tuple(sorted(cmd_roots(m["cmd"]))) for m in members}:',
+                                  "    if targ not in files:", D),
+    # read-cresp-2 (the LAST read): the hook binds each attempt and its witness, reads each file once
+    "CR-hook-row-unbound": ('    if (row["done_sha256"], row["product_sha256"]', '    if False and (row["done_sha256"], row["product_sha256"]', CM),
+    "CR-hook-witness-unmatched": ("            witness_matches(certs[wit[0]], bound_row(cert, row, attempt), attempt)\n", "            bound_row(cert, row, attempt)\n", CM),
+    "CR-hook-members-fixed-any": ('    if cls in VALIDATION_CLASSES and {m.get("name")', '    if False and {m.get("name")', CM),
+    "CR-hook-members-len-any": ('            or cls in VALIDATION_CLASSES and len(table["members"]) != len(VALIDATION_MEMBERS[cls]):', "            or False:", CM),
+    "CR-hook-members-real-changed": ('VALIDATION_MEMBERS = {"cresp135": {"mp1s1_zero_b-_j-": "', 'VALIDATION_MEMBERS = {"cresp135": {"mp1s1_zero_b1_j101": "', CM),
+    "CR-certify-fail-marker-ok": ('and marker.get("verdict") == "PASS" and isinstance(products, dict)', "and isinstance(products, dict)", CM),
+    "CR-certify-sums-unchecked": ('    if hashlib.sha256(sums).hexdigest() != marker.get("sha256sums_sha256") or parse_sums', "    if parse_sums", CM),
+    "CR-certify-sums-listing-any": (" or parse_sums(sums, attempt) != products:", ":", CM),
+    "CR-certify-sums-unsorted-ok": ("    if list(out) != sorted(out):", "    if False:", CM),
+    "CR-certify-file-digest-unchecked": ("        if hashlib.sha256(got).hexdigest() != digest:", "        if False:", CM),
+    "CR-certify-symlink-ok": (" or any(q.is_symlink() for q in (f, *f.parents) if pw in q.parents)", "", CM),
+    "CR-certify-link-file-only": ("for q in (f, *f.parents) if pw in q.parents", "for q in (f,) if pw in q.parents", CM),
+    "CR-certify-dot-ok": ('not {".", ".."} & set(rel.split("/"))', 'not {".."} & set(rel.split("/"))', CM),
+    "CR-certify-run-verdict-any": ('and run.get("verdict") == "PASS" and isinstance(controls', "and isinstance(controls", CM),
+    "CR-certify-stem-any": ('    want = {"stem": name, "reference_sha256"', '    want = {"reference_sha256"', CM),
+    "CR-certify-reference-any": ('"reference_sha256": reference_sha256, "product_sha256": products.get(product),', '"product_sha256": products.get(product),', CM),
+    "CR-certify-product-any": ('"product_sha256": products.get(product),\n            "node": node}', '\n            "node": node}', CM),
+    "CR-certify-node-any": ('"product_sha256": products.get(product),\n            "node": node}', '"product_sha256": products.get(product)}', CM),
+    "CR-certify-job-any": ('    if not (isinstance(run.get("slurm_job"), str) and run["slurm_job"]\n            and HEX', "    if not (HEX", CM),
+    "CR-witness-job-ok": ('    if w["slurm_job"] == m["slurm_job"] or w["node"] == m["node"]:', '    if w["node"] == m["node"]:', CM),
+    "CR-witness-identity-ok": ('    for key in ("writer", "mode", "product_identity_sha256"):', '    for key in ("writer", "mode"):', CM),
+    "CR-witness-writer-ok": ('    for key in ("writer", "mode", "product_identity_sha256"):', '    for key in ("mode", "product_identity_sha256"):', CM),
+    "CR-witness-bitwise-ok": ('        if one(wit["products"], pat, "files", attempt)[1] != one(main["products"], pat, "files", attempt)[1]:', "        if False:", CM),
+    # read-cresp-2: the census argv
+    "CR-census-argv-not-producer-ok": (' or argv != m.get("producer_argv"):', ":", D),
+    "CR-census-argv-pin-unchecked": ('json.loads(plain_committed(wrapper, rel[len("{W}/"):], pins[rel[len("{W}/"):]], m["name"]))', 'json.loads((wrapper / rel[len("{W}/"):]).read_bytes())', D),
+    "CR-census-one-option-split-only": ('    hits = [t for t in cmd if t == name or t.startswith(name + "=")]', "    hits = [t for t in cmd if t == name]", D),
+    "CR-census-argv-extra-ok": ('    extra = sorted({x.split("=", 1)[0] for x in argv if x.startswith("-")} - set(CENSUS_ARGV_OPTIONS))', "    extra = []", D),
+    "CR-census-argv-outside-w-ok": ('        if not (rel.startswith("{W}/") and isinstance(pins, dict) and', "        if not (isinstance(pins, dict) and", D),
+    "CR-census-table-cmd-shape-any": ("    if not (isinstance(tcmd, list) and all(isinstance(x, str) for x in tcmd)):", "    if False:", D),
+    # read-cresp-2: the generator
+    "CR-gen-meta-any": ("        bad = sorted(k for k, v in CRESP_META.items() if k not in meta or type(meta[k]) is not type(v) or meta[k] != v)", "        bad = []", MT),
+    "CR-gen-meta-type-any": (" or type(meta[k]) is not type(v) or meta[k] != v)", " or meta[k] != v)", MT),
+    "CR-gen-meta-absent-ok": ("if k not in meta or type(meta[k]) is not type(v) or meta[k] != v)", "if type(meta.get(k)) is not type(v) or meta.get(k) != v)", MT),
+    "CR-gen-meta-seed-dropped": ('"threads": 32, "estimator_seed": 42, "capacity": None,', '"threads": 32, "capacity": None,', MT),
+    "CR-gen-receipt-row-shape-any": ("    if not isinstance(members, list) or not all(isinstance(r, dict) for r in members):", "    if not isinstance(members, list):", MT),
+    "CR-pack-tag-dropped": (', "cresp135": "cre"}', "}", CK),
+    "CR-bound-no-table": ('"universes139", "cresp135")', '"universes139")', FILL),
+}
+CR_SCRIPT_MUTANTS = {
+    "CR-login-producer-dropped": ('if [ "$CLS" = cresp135 ]; then PRODUCER=', "if false; then PRODUCER=", LG),
+    "CR-login-class-dropped": ('universes|seeds|universes139|cresp135) ;; *) echo "STOP class must be',
+                               'universes|seeds|universes139) ;; *) echo "STOP class must be', LG),
+    "CR-login-namere-dropped": ("_(uni|see|u39|cre)$'", "_(uni|see|u39)$'", LG),
+    "CR-sb-class-dropped": ('universes|seeds|universes139|cresp135) ;; *) stop', 'universes|seeds|universes139) ;; *) stop', SB),
+    "CR-ft-dropped": ("arraysa-(universes|seeds|universes139|cresp135)-", "arraysa-(universes|seeds|universes139)-", FT),
+    "CR-cn-debug-dropped": ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135)$ ]]',
+                            '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds)$ ]]', CN),
+    "CR-cn-submit-dropped": ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135)$ ]]',
+                             '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds)$ ]]', CN),
+    "CR-cn-fetch-dropped": ("arraysa-(universes|seeds|cresp135)-[0-9]{8}", "arraysa-(universes|seeds)-[0-9]{8}", CN),
+}
+MUTANTS.update(CR_MUTANTS)
+SCRIPT_MUTANTS.update(CR_SCRIPT_MUTANTS)
+
+def failures(text: str) -> set:
+    return {TMP_RE.sub("<TMP>", l) for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
+
+
+def run_tests(pkg: Path, tests=None) -> tuple[set, bool, str]:
+    fails, ran, out = set(), True, ""
+    for t in tests or [x if isinstance(x, list) else [x] for x in TESTS]:
+        r = subprocess.run([sys.executable, "-B", *t], cwd=pkg, capture_output=True, text=True, timeout=900,
+                           stdin=subprocess.DEVNULL)
+        t = " ".join(t)
+        text = r.stdout + r.stderr
+        fails |= {f"{t}: {l}" for l in failures(text)}
+        ran &= bool(re.search(r"^Ran \d+ tests? in", text, re.M))
+        out += text
+    return fails, ran, out
+
+
+def main(argv: list[str]) -> int:
+    rev = "HEAD"
+    if argv[:1] == ["--rev"]:
+        rev, argv = argv[1], argv[2:]
+    only = set(argv)
+    ALL = {**MUTANTS, **SCRIPT_MUTANTS}
+    if only - set(ALL):
+        sys.exit(f"unknown mutants: {sorted(only - set(ALL))}")
+    repo = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=Path(__file__).resolve().parent,
+                               capture_output=True, text=True, check=True).stdout.strip())
+    sha = subprocess.run(["git", "-C", str(repo), "rev-parse", rev], capture_output=True, text=True,
+                         check=True).stdout.strip()
+    os.environ["ARRAYSA_TABLES_REPO"] = str(repo)
+    with tempfile.TemporaryDirectory(prefix="arraysa-mut-") as tmp:
+        tar = Path(tmp) / "copy.tar"
+        # every tracked shell script too: the scripts tests read other lanes' job names (cancel-name test)
+        shells = subprocess.run(["git", "-C", str(repo), "ls-tree", "-r", "--name-only", sha], capture_output=True,
+                                text=True, check=True).stdout.split("\n")
+        shells = [x for x in shells if x.endswith(".sh") and not any(x.startswith(c + "/") or x == c for c in COPY_PATHS)]
+        subprocess.run(["git", "-C", str(repo), "archive", "-o", str(tar), sha, *COPY_PATHS, *shells], check=True)
+        copy = Path(tmp) / "repo"
+        with tarfile.open(tar) as tf:
+            tf.extractall(copy, filter="data")
+        pkg = copy / PKG
+        # an index, so the scripts tests' `git ls-files` sees the copy (no commit: nothing is written to the real repo)
+        subprocess.run(["git", "init", "-q", str(copy)], check=True)
+        subprocess.run(["git", "-C", str(copy), "add", "-A"], check=True)
+        selections = {None: None, **{f: [[SCRIPTS, *cls]] for f, cls in SCRIPT_CLASSES.items()}, **FILE_TESTS}
+        bases = {}
+        for f, sel in selections.items():
+            bases[f], ran, text = run_tests(pkg, sel)
+            if not ran:
+                print(text[-3000:])
+                sys.exit(f"BASELINE {f or 'python'} did not run at {sha}: no mutant is meaningful")
+        out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s)" for f, b in bases.items()),
+               *sorted(f"  {l}" for b in bases.values() for l in b)]
+        for name, (old, new, fname) in {**CONTROLS, **ALL}.items():
+            sel_key = fname if fname in selections else None
+            base = bases[sel_key]
+            if only and name not in only and name not in CONTROLS:
+                continue
+            f = pkg / fname
+            orig = f.read_text()
+            n = orig.count(old)
+            if n != 1:
+                out.append(f"INVALID {name} [{fname}]: pattern occurs {n} times")
+                continue
+            try:
+                f.write_text(orig.replace(old, new))
+                try:
+                    fails, ran, _ = run_tests(pkg, selections[sel_key])
+                except subprocess.TimeoutExpired:
+                    fails, ran = {"TIMEOUT"}, False
+            finally:
+                f.write_text(orig)
+            new_fails = sorted(fails - base)
+            killed = bool(new_fails) or not ran
+            why = new_fails[0] if new_fails else ("the tests did not run to their end" if not ran else "no new failure")
+            if not killed and name in EXPECTED_SURVIVORS:
+                out.append(f"SURVIVED-EXPECTED {name} [{fname}]: {EXPECTED_SURVIVORS[name]}")
+            else:
+                out.append(f"{'KILLED' if killed else 'SURVIVED'} {name} [{fname}]: {why}")
+        print("\n".join(out))
+        bad_controls = [l for l in out if l.split(" ", 2)[1:2] and l.split(" ", 2)[1] in CONTROLS
+                        and not l.startswith("SURVIVED")]
+        if bad_controls:
+            print("CONTROL FAILED (a no-op mutant did not survive): the scoring is broken")
+            return 2
+        total = len(only) if only else len(ALL)
+        killed = sum(l.startswith("KILLED") and l.split(" ", 2)[1] not in CONTROLS for l in out)
+        expected = sum(l.startswith("SURVIVED-EXPECTED ") for l in out)
+        print(f"controls survived {len(CONTROLS)} of {len(CONTROLS)}; killed {killed} of {total}; "
+              f"expected survivors {expected}")
+        return 0 if killed + expected == total else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

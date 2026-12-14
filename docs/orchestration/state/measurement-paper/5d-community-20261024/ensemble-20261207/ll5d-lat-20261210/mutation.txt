@@ -1,0 +1,26 @@
+# clean git-archive of 839f79ba4b4ab79bc4f09426d683b8b12c27b32f
+BASELINE PASS: rc=0, ran 17 of 17
+KILLED   FAIL  MINOS: one endpoint's scale on both endpoints  [Lat.test_minos_each_endpoint_scaled_before_the_difference]
+KILLED   FAIL  MINOS: scale indexed by the union pT bin, not its parent  [Lat.test_minos_uses_the_parent_fine_pt_bin]
+KILLED   FAIL  MINOS without its X01 rescale accepted  [Lat.test_scale_rules]
+KILLED   FAIL  a band other than MINOS takes a scale  [Lat.test_scale_rules]
+KILLED   FAIL  the rescale's shape unchecked  [Lat.test_scale_rules]
+KILLED   FAIL  endpoints reversed  [Lat.test_c_lat_passes_every_band]
+KILLED   FAIL  union volume dropped from the parent sum  [Producer.test_union_to_fine_is_the_graders_parent_map]
+KILLED   FAIL  fine volume not divided out  [Producer.test_union_to_fine_is_the_graders_parent_map]
+KILLED   FAIL  fine cells flattened in Fortran order  [Producer.test_union_to_fine_is_the_graders_parent_map]
+KILLED   FAIL  C-LAT gate 10x looser than the constant  [Lat.test_tolerance_is_1e12_at_the_edge]
+KILLED   FAIL  C-LAT constant 1e-11  [Producer.test_constants_are_the_producers]
+KILLED   FAIL  relative to the mean |ref|, not the max  [Lat.test_relative_is_max_miss_over_max_reference]
+KILLED   FAIL  relative per cell, not max over max  [Lat.test_relative_is_max_miss_over_max_reference]
+KILLED   FAIL  a vanished band passes any miss  [Surr.test_vanished_band]
+KILLED   FAIL  C-LAT shapes unchecked  [Lat.test_shapes_must_match]
+KILLED   FAIL  C-LAT shapes only equal, not 16 (empty passes vacuously)  [Lat.test_shapes_must_match]
+KILLED   ERROR side file: members unchecked (KeyError, not Refused)  [SideFiles.test_missing_members_refused]
+KILLED   FAIL  side file: union-edge digest unchecked  [SideFiles.test_other_edges_refused]
+KILLED   FAIL  side file: fine-edge digest unchecked  [SideFiles.test_other_edges_refused]
+KILLED   FAIL  side file: union edge arrays unchecked  [SideFiles.test_other_edges_refused]
+KILLED   FAIL  side file: union_xsec shape unchecked  [SideFiles.test_other_edges_refused]
+KILLED   FAIL  MINOS band name not the producer's  [Producer.test_constants_are_the_producers]
+MUTANTS 22/22 killed by their named tests
+rc=0

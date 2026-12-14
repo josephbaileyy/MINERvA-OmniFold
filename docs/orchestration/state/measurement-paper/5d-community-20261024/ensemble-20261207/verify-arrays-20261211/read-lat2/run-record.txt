@@ -1,0 +1,11 @@
+latredump read 2 (closure of read 1)
+account: codex-school2 (CODEX_HOME=$HOME/.codex-school2)
+model: gpt-6.2-sol
+effort: high (-c model_reasoning_effort=high)
+argv: codex exec --skip-git-repo-check -C <packet dir> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet dir>/last.md "<prompt.txt>" </dev/null
+rc: 0
+response bytes: 6193
+tokens: 90,781
+head read: c24bfaa8, as fixes.diff vs 6e1a2bcf, plus the bound files at c24bfaa8, run 3's 3 records and its 60 endpoint files (from the committed fetch)
+packet: excerpts only; not committed
+verdict: NOT GO-READY (read-1 #1-3, #6-9 CLOSED; #4 PARTIAL + one new MAJOR, the parent-directory race; #5 held OPEN); dispositions in ../README.md, "latredump read 2"

@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 10 900 nice -n 19 bash -s fetch ensemble-arraysa-universes-20261211T033148Z verify-20261211T071438Z

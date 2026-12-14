@@ -1,0 +1,7 @@
+set -u
+BD=$PWD/docs/orchestration/state/v2-20261130/eavail139/binding2
+O=/home/agent/campaigns/eav139-rr0-mut10
+SUB=$BD/receipts/release-mutants-20261211/subset.py.txt
+python3 -B - "$BD" fill "$O/rr0-fill-cap.json" RR_CAP_NOT_RAISED,RR_NO_OVERRUN_ROOM < "$SUB"; r=$?; echo "fill rc=$r"
+echo "tree: [$(git status --porcelain)]"
+exit $r

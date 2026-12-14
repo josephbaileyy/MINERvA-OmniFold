@@ -1,0 +1,83 @@
+# laptop; the first full run, tests at a2b60d25 (15 gaps, closed at d5f6f32d/59fb5a73; verbatim --out)
+# rev a2b60d25d68b57321f502de972b866d799dc068f; 80 mutants; killed 59; expected survivors 0; gaps 15 ['H-pw-open-follows', 'H-regular-check-dropped', 'H-clean-rel-check-dropped', 'H-json-object-check-dropped', 'H-products-map-check-dropped', 'H-bitwise-side-fixed', 'H-bitwise-len-dropped', 'H-endpoint-count-unchecked', 'H-endpoint-unique-unchecked', 'H-endpoint-name-unchecked', 'H-nodes-differ-unchecked', 'H-ref-npz-unchecked', 'H-ref-sha-unchecked', 'H-witness-side-is-main', 'G-latredump-takes-sr-args']; controls survived 6; invalid 0 []
+name	suite	verdict	rc	seconds	note
+Z-control-H	hook	CONTROL-SURVIVED	0	3.7	
+Z-control-G	guard	CONTROL-SURVIVED	0	46.0	
+Z-control-L	scripts	CONTROL-SURVIVED	0	1.9	
+Z-control-SB	scripts	CONTROL-SURVIVED	0	2.0	
+Z-control-CN	scripts	CONTROL-SURVIVED	0	1.9	
+Z-control-FT	scripts	CONTROL-SURVIVED	0	1.6	
+H-pw-path-check-dropped	hook	KILLED	1	0.4	FAIL: test_a_pw_that_is_not_pw_path_refuses (__main__.Hook.test_a_pw_that_is_not_pw_path_refuses)
+H-pw-open-follows	hook	SURVIVED	0	2.8	
+H-component-open-follows	hook	KILLED	1	0.2	FAIL: test_a_directory_swapped_for_a_symlink_after_the_pw_opens_refuses (__main__.Hook.test_a_directory_swapped_for_a_symlink_after_the_pw_opens_refuses) (comp='main', swap=True)
+H-component-open-by-path	hook	KILLED	1	0.3	FAIL: test_a_directory_swapped_for_a_symlink_after_the_pw_opens_refuses (__main__.Hook.test_a_directory_swapped_for_a_symlink_after_the_pw_opens_refuses) (comp='main', swap=True)
+H-leaf-open-follows	hook	KILLED	1	0.6	FAIL: test_pinned_files_changed_linked_or_missing_refuse (__main__.Hook.test_pinned_files_changed_linked_or_missing_refuse) (rel='main/main-run.json', how='link')
+H-leaf-open-blocks	hook	KILLED	timeout	120.0	
+H-regular-check-dropped	hook	SURVIVED	0	3.4	
+H-nlink-check-dropped	hook	KILLED	1	0.7	FAIL: test_pinned_files_changed_linked_or_missing_refuse (__main__.Hook.test_pinned_files_changed_linked_or_missing_refuse) (rel='main/main-run.json', how='hardlink')
+H-digest-check-dropped	hook	KILLED	1	0.6	FAIL: test_pinned_files_changed_linked_or_missing_refuse (__main__.Hook.test_pinned_files_changed_linked_or_missing_refuse) (rel='main/main-run.json', how='byte')
+H-clean-rel-check-dropped	hook	SURVIVED	0	3.1	
+H-json-object-check-dropped	hook	SURVIVED	0	2.6	
+H-run-job-check-dropped	hook	KILLED	1	3.0	FAIL: test_endpoint_file_refusals (__main__.PastThePins.test_endpoint_file_refusals) [repeat run.json names the main job]
+H-run-node-check-dropped	hook	KILLED	1	1.9	FAIL: test_endpoint_file_refusals (__main__.PastThePins.test_endpoint_file_refusals) [main run.json names another node]
+H-sums-read-dropped	hook	KILLED	1	1.1	FAIL: test_pinned_files_changed_linked_or_missing_refuse (__main__.Hook.test_pinned_files_changed_linked_or_missing_refuse) (rel='main/MuonResolution_0/SHA256SUMS', how='byte')
+H-products-map-check-dropped	hook	SURVIVED	0	2.5	
+H-bitwise-side-fixed	hook	SURVIVED	0	2.6	
+H-bitwise-len-dropped	hook	SURVIVED	0	2.4	
+H-bitwise-side-file-unchecked	hook	KILLED	1	1.4	FAIL: test_endpoint_file_refusals (__main__.PastThePins.test_endpoint_file_refusals) [main union digest edited]
+H-bitwise-column-unchecked	hook	KILLED	1	1.5	FAIL: test_endpoint_file_refusals (__main__.PastThePins.test_endpoint_file_refusals) [repeat column digest edited]
+H-record-schema-unchecked	hook	KILLED	1	1.7	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [main schema]
+H-record-pass-unchecked	hook	KILLED	1	1.7	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [main named repeat]
+H-record-pass-all-unchecked	hook	KILLED	1	1.6	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [main pass_all false]
+H-record-table-unchecked	hook	KILLED	1	2.0	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [repeat over another table]
+H-record-job-unchecked	hook	KILLED	1	2.7	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [one Slurm job]
+H-record-table-path-not-record-pw	hook	KILLED	1	0.3	FAIL: test_a_directory_swapped_for_a_symlink_after_the_pw_opens_refuses (__main__.Hook.test_a_directory_swapped_for_a_symlink_after_the_pw_opens_refuses) (comp='main', swap=False)
+H-crep-schema-unchecked	hook	KILLED	1	2.0	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [c-repeat schema]
+H-crep-pass-unchecked	hook	KILLED	1	1.8	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [c-repeat fails]
+H-endpoint-count-unchecked	hook	SURVIVED	0	2.6	
+H-endpoint-unique-unchecked	hook	SURVIVED	0	3.0	
+H-endpoint-name-unchecked	hook	SURVIVED	0	3.1	
+H-record-endpoints-unchecked	hook	KILLED	1	2.2	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [repeat has an extra endpoint]
+H-main-step-unchecked	hook	KILLED	1	2.4	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [main/main-run.json BeamAngleY_1 step={'rc': 1}]
+H-repeat-step-unchecked	hook	KILLED	1	2.7	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [repeat/repeat-run.json BeamAngleY_1 step={'rc': None}]
+H-nodes-differ-unchecked	hook	SURVIVED	0	2.5	
+H-crep-row-pass-unchecked	hook	KILLED	1	2.2	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [c-repeat row fails]
+H-crep-row-nodes-unchecked	hook	KILLED	1	2.1	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [c-repeat row nodes swapped]
+H-crep-row-jobs-unchecked	hook	KILLED	1	2.5	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [c-repeat row jobs differ]
+H-step-rc-unchecked	hook	KILLED	1	2.4	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [main/main-run.json BeamAngleY_1 step={'rc': 1}]
+H-step-iv-unchecked	hook	KILLED	1	2.5	FAIL: test_record_level_refusals (__main__.PastThePins.test_record_level_refusals) [main/main-run.json BeamAngleY_1 test_iv={'pass': False}]
+H-ref-npz-unchecked	hook	SURVIVED	0	2.8	
+H-ref-sha-unchecked	hook	SURVIVED	0	2.5	
+H-witness-job-is-main	hook	KILLED	1	0.2	FAIL: test_a_directory_swapped_for_a_symlink_after_the_pw_opens_refuses (__main__.Hook.test_a_directory_swapped_for_a_symlink_after_the_pw_opens_refuses) (comp='main', swap=False)
+H-witness-side-is-main	hook	SURVIVED	0	2.4	
+H-jobs-swapped	hook	KILLED	1	0.2	FAIL: test_the_pins_are_the_fetchs_and_the_logins (__main__.Constants.test_the_pins_are_the_fetchs_and_the_logins)
+H-output-overwrites	hook	KILLED	1	0.5	FAIL: test_an_existing_output_refuses (__main__.Hook.test_an_existing_output_refuses)
+H-class-choice-open	hook	KILLED	1	0.4	FAIL: test_a_pw_that_is_not_pw_path_refuses (__main__.Hook.test_a_pw_that_is_not_pw_path_refuses) (cls='universes')
+G-latredump-loads-arrays-hook	guard	KILLED	1	0.1	FAIL: test_a_clean_latredump_run_records_its_mode_and_hook (__main__.Latredump.test_a_clean_latredump_run_records_its_mode_and_hook)
+G-verify-loads-lat-hook	guard	KILLED	1	1.0	FAIL: test_verify_mode_is_unchanged (__main__.Latredump.test_verify_mode_is_unchanged)
+G-lat-pw-path-unchecked	guard	KILLED	1	0.9	FAIL: test_mode_pw_and_class_must_pair (__main__.Latredump.test_mode_pw_and_class_must_pair) [latredump on an arrays PW]
+G-lat-pw-name-only	guard	KILLED	1	1.6	FAIL: test_mode_pw_and_class_must_pair (__main__.Latredump.test_mode_pw_and_class_must_pair) [latredump on another dir named as run 3's PW]
+G-other-mode-takes-lat-pw	guard	KILLED	1	0.9	FAIL: test_mode_pw_and_class_must_pair (__main__.Latredump.test_mode_pw_and_class_must_pair) [verify on run 3's PW]
+G-record-mode-dropped	guard	KILLED	1	0.4	ERROR: test_a_clean_latredump_run_records_its_mode_and_hook (__main__.Latredump.test_a_clean_latredump_run_records_its_mode_and_hook)
+G-record-hook-path-arrays	guard	KILLED	1	0.4	FAIL: test_a_clean_latredump_run_records_its_mode_and_hook (__main__.Latredump.test_a_clean_latredump_run_records_its_mode_and_hook)
+G-last-line-mode-dropped	guard	KILLED	1	0.4	ERROR: test_a_clean_latredump_run_records_its_mode_and_hook (__main__.Latredump.test_a_clean_latredump_run_records_its_mode_and_hook)
+G-latredump-takes-sr-args	guard	SURVIVED	0	33.9	
+G-latredump-class-unchecked	guard	KILLED	1	1.1	FAIL: test_mode_pw_and_class_must_pair (__main__.Latredump.test_mode_pw_and_class_must_pair) [latredump, class universes]
+L-ordered-ids-unchecked	scripts	KILLED	1	0.2	
+L-jobid-files-first	scripts	KILLED	1	0.8	FAIL: test_latredump_needs_run_3s_ids_in_order (__main__.LoginJobids.test_latredump_needs_run_3s_ids_in_order) [main and repeat swapped]
+L-class-unchecked	scripts	KILLED	1	0.3	FAIL: test_each_bad_argument_stops (__main__.LoginArgs.test_each_bad_argument_stops) (i=2, bad='universes')
+L-pw-name-unchecked	scripts	KILLED	1	0.4	FAIL: test_each_bad_argument_stops (__main__.LoginArgs.test_each_bad_argument_stops) (i=3, bad='ensemble-latredump-20261210a')
+L-job-names-swapped	scripts	KILLED	1	0.5	FAIL: test_the_good_arguments_set_latredump_logins_job_names (__main__.LoginArgs.test_the_good_arguments_set_latredump_logins_job_names)
+L-usage-count-loose	scripts	KILLED	1	0.4	FAIL: test_wrong_counts_stop_with_usage (__main__.LoginArgs.test_wrong_counts_stop_with_usage) (n=5)
+L-guard-mode-verify	scripts	KILLED	1	0.3	FAIL: test_latredump_names_the_job_ensvrfy_lat_and_passes_only_the_mode (__main__.LoginJobName.test_latredump_names_the_job_ensvrfy_lat_and_passes_only_the_mode)
+L-job-name-plain	scripts	KILLED	1	0.5	FAIL: test_latredump_names_the_job_ensvrfy_lat_and_passes_only_the_mode (__main__.LoginJobName.test_latredump_names_the_job_ensvrfy_lat_and_passes_only_the_mode)
+L-publish-as-verify	scripts	KILLED	1	0.3	FAIL: test_latredump_publishes_its_own_submitted_line (__main__.LoginJobName.test_latredump_publishes_its_own_submitted_line) [latredump]
+SB-class-unchecked	scripts	KILLED	1	1.9	FAIL: test_bad_latredump_arguments_stop (__main__.SbatchArgs.test_bad_latredump_arguments_stop) (i=2, bad='universes')
+SB-guard-args-dropped	scripts	KILLED	1	1.5	FAIL: test_the_guard_gets_exactly_the_latredump_arguments (__main__.SbatchArgs.test_the_guard_gets_exactly_the_latredump_arguments)
+SB-pw-unchecked	scripts	KILLED	1	1.6	FAIL: test_bad_latredump_arguments_stop (__main__.SbatchArgs.test_bad_latredump_arguments_stop) (i=0, bad='/pscratch/sd/j/josephrb/ensemble-latredump-20261210a')
+SB-count-loose	scripts	KILLED	1	1.5	FAIL: test_other_counts_stop (__main__.SbatchArgs.test_other_counts_stop) (n=6)
+CN-usage-unchecked	scripts	KILLED	1	0.2	FAIL: test_bad_arguments_refuse (__main__.ConnectMode.test_bad_arguments_refuse) (args=['latredump', 'ffffffffffffffffffffffffffffffffffffffff', 'ensemble-latredump-20261210b'])
+CN-pw-name-other	scripts	KILLED	1	0.3	FAIL: test_the_remote_command_is_exact (__main__.ConnectMode.test_the_remote_command_is_exact) (flag=[])
+CN-login-mode-verify	scripts	KILLED	1	0.2	FAIL: test_the_remote_command_is_exact (__main__.ConnectMode.test_the_remote_command_is_exact) (flag=[])
+CN-fetch-refuses-lat-pw	scripts	KILLED	1	0.1	FAIL: test_fetch_takes_run_3s_pw_and_no_other_latredump_name (__main__.ConnectMode.test_fetch_takes_run_3s_pw_and_no_other_latredump_name)
+FT-refuses-lat-pw	scripts	KILLED	1	0.3	FAIL: test_fetch_accepts_run_3s_pw_only_among_latredump_names (__main__.FetchName.test_fetch_accepts_run_3s_pw_only_among_latredump_names) (pwn='ensemble-latredump-20261210b')

@@ -1,0 +1,57 @@
+start=2026-12-12T00:11:49Z host=omnifold-hub sha=0ccc77bde5565fd44b286af3f1d7a3ee2ec445ee
+F
+=================================== FAILURES ===================================
+_____________ TestRead2Fixes.test_m16_duplicate_bkg_members_refuse _____________
+
+self = <test_eavail139_b3_job.TestRead2Fixes testMethod=test_m16_duplicate_bkg_members_refuse>
+
+    def test_m16_duplicate_bkg_members_refuse(self):
+        r = Rig({"dup_member": True})
+        self.assertEqual(r.run(input_steps(r) + [r.dump_step(), self.bkg_step(r)]), job.STOP)
+>       self.assertIn("duplicate members", r.stop())
+E       AssertionError: 'duplicate members' not found in '[STOP] dump-E: the dump exited 1:   File "/home/agent/t/c.J2pK/eav139-rig-22f7_f1n/ns/deploy/dump.py", line 3, in <module> |     import numpy as np | ModuleNotFoundError: No module named \'numpy\'\n'
+
+docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py:1038: AssertionError
+----------------------------- Captured stdout call -----------------------------
+[b3] start 2026-12-12T00:11:50Z host nid001 job 1 python 3.12.16 pilot True
+[b3] env-sha 6b4b7096dd85e9112c431d3b645a5c8dc99b65c6f7bc783ccd2ad4a7f70bb921 (3 conda packages)
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] stage-E clean (0.3 s)
+[b3] copy-cv clean (0.0 s)
+[b3] copy-mc clean (0.0 s)
+[STOP] dump-E: the dump exited 1:   File "/home/agent/t/c.J2pK/eav139-rig-22f7_f1n/ns/deploy/dump.py", line 3, in <module> |     import numpy as np | ModuleNotFoundError: No module named 'numpy'
+[b3] end 2026-12-12T00:11:50Z exit 11
+=========================== short test summary info ============================
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_m16_duplicate_bkg_members_refuse
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 95 deselected in 0.88s
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+[b3] pre-flight passed: 1 protected paths lstat'ed, none a symlink
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestDump::test_dump_clean
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestDump::test_input_changed_during_dump_stops
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestDump::test_printed_sha_must_match_file
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestCnullBkg::test_bkgrec_records_arrays
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead1Majors::test_m16_bkg_meta_must_name_the_npz
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead1Grok::test_g10_a_missing_bkg_array_stops
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead1Grok::test_g5_meta_sha_is_of_the_utf8_text
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestVerifyRedump::test_redump_needs_verified_inputs_and_explicit_mcfile
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestVerifyRedump::test_unit_shas_are_resolved_from_earlier_steps_or_refused
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_m16_a_bkg_no_dump_printed_refuses
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_m16_a_wrong_printed_bkg_sha_refuses
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_m16_duplicate_bkg_members_refuse
+FAILED docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py::TestRead2Fixes::test_n4_a_multi_element_meta_is_a_stop_not_a_crash
+13 failed, 83 passed in 6.77s
+end=2026-12-12T00:11:57Z secs=8 rc=1
+---
+rc=1

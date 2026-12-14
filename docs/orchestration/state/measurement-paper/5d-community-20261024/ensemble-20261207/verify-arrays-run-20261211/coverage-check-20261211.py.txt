@@ -1,0 +1,34 @@
+# Coverage check for the universes class verification (director's (1)-(3) before a verdict). Run from the repo root.
+import csv, hashlib, io, json, re, collections
+P = 'docs/orchestration/state/measurement-paper/5d-community-20261024/'
+V = P + 'ensemble-20261207/verify-arrays-run-20261211/fetch-20261211T074107Z/s.out'
+F = P + 'ensemble-20261207/arrays-a-run-20261211/fetch-20261211T051000Z/s.out'
+R = P + 'release-finegrid-20261207/RELEASE-MANIFEST.tsv'
+s = open(V, 'rb').read(); files = {}
+for m in re.finditer(rb'^== FILE (\S+) sha256=([0-9a-f]{64}) bytes=(\d+)\n', s, re.M):
+    body = s[m.end():m.end() + int(m.group(3))]
+    assert hashlib.sha256(body).hexdigest() == m.group(2).decode(), m.group(1)
+    files[m.group(1).decode()] = body.decode()
+pm, on = {}, False
+for line in open(F):
+    if line.startswith('== MANIFEST'): on = True; continue
+    t = line.rstrip('\n').split('\t')
+    if on and len(t) == 3 and t[1].isdigit(): pm[t[2]] = (t[0], int(t[1]))
+tsv = lambda txt: list(csv.DictReader(io.StringIO(''.join(l + '\n' for l in txt.splitlines() if not l.startswith('#'))), delimiter='\t'))
+rows = tsv(files['out/class-manifest.tsv']); reps = tsv(files['out/class-repeats.tsv'])
+cv = json.loads(files['out/class-verify.json']); g = json.loads(files['out/guard.json'])
+ro = {r['file_name'] for r in csv.DictReader(open(R), delimiter='\t') if r['ensemble'] == 'universes' and r['content'] == 'fine-grid unfold'}
+mem = {r['member'] for r in rows}; A = {r['attempt'] for r in rows}
+print('FILE sections re-hashed:', len(files))
+print('(1) manifest rows', len(rows), 'members', len(mem), 'attempts', len(A), '| roster', len(ro), 'set equal', mem == ro,
+      '| verify members', len(cv['members']), 'set equal', set(cv['members']) == mem, '| C-COMPLETE', json.dumps(cv['C-COMPLETE']))
+named = [(r[k], r[k + '_sha256']) for r in rows for k in ('done', 'product', 'side', 'column')]
+miss = [p for p, _ in named if p not in pm]; bad = [p for p, h in named if p in pm and pm[p][0] != 'size-only' and pm[p][0] != h]
+nb = sum(pm[p][1] for p, _ in named if p in pm); cb = sum(pm[r['column']][1] for r in rows)
+ad = {p: v for p, v in pm.items() if any(p.startswith(a + '/') for a in A)}
+print('(2) PW manifest', len(pm), 'files %.3f GB' % (sum(v[1] for v in pm.values()) / 1e9),
+      '| attempt dirs', len(ad), 'files %.3f GB' % (sum(v[1] for v in ad.values()) / 1e9),
+      '| named', len(named), 'files %.3f GB (columns %.3f) missing %d digest-mismatch %d' % (nb / 1e9, cb / 1e9, len(miss), len(bad)),
+      '| repeats rows', len(reps))
+print('(3) guard', g['verdict'], 'exit', g['exit'], 'census', g['census_before']['n'], g['census_unchanged'],
+      '| job log:', [l for l in files['job-63000716.out'].splitlines() if 'start=' in l or 'end=' in l])

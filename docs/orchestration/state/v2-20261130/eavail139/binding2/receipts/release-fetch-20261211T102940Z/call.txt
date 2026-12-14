@@ -1,0 +1,13 @@
+curl -sI https://github.com 200
+call-start 2026-12-11T10:29:47Z
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/wt-eav139-relgo/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: phase release, 20 binding files at their shas, M bd53e32ba3f2936c1d22d1b1588bac7df3a3fe2d, ack ACK-COV2D-EAV139B2RELFETCH-20261211T102917Z, GO DIR-GO-EAV139-B2-RELFETCH-20261211
+power: AC
+cert: 63523 s left
+REFUSED: job 63009841 is not one COMPLETED 0:0 regular m3246 eav139_b2rl row: 63009841|eav139_b2rl|TIMEOUT|0:0|1220|billing=256,cpu=256,energy=358030,mem=487802M,node=1|regular_1|m3246|
+launcher rc=7

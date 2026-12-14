@@ -31,6 +31,10 @@ def test_current_sources_pass():
 @needs_receipts
 def test_self_test_rejects_every_perturbation():
     assert chk.self_test() == 0
+    # Q1b: the JSON parses are cached on content and shared between callers, who must only read them. After the whole
+    # self-test (every plant, every evaluation) each cached object still equals a fresh parse of its key.
+    assert chk._JSON_CACHE, "the self-test parsed no JSON through the cache"
+    assert all(obj == json.loads(raw) for raw, obj in chk._JSON_CACHE.items()), "a cached JSON object was mutated"
 
 
 ALSO_FAILS = {  # perturbed label -> other rows that read the same printed value
@@ -44,8 +48,10 @@ ALSO_FAILS = {  # perturbed label -> other rows that read the same printed value
      "statistical block median (Q_R, S1)"),
     # The background-closure values bind in the note since the targeted round moved the paper's paragraph there
     # The trim round (2026-12-08) reworded the highest-W sentence and moved the other-cells clause to records_r11_trim.tex
-    ("sec3_strategy.tex", r"to within $0.11\%$--$0.24\%$", r"to within $0.11\%$--$0.26\%$",
-     "negative-weight residual, highest-W cells (VL151)"),
+    # Q12 (2026-12-12) moved the highest-W sentence to app_bkg_closure.tex (printed App. B); Q12b (2026-12-13) withdrew
+    # the appendix, and the row binds the verbatim records copy
+    ("records_r11_trim.tex", r"residuals to $0.11\%$--$0.24\%$", r"residuals to $0.11\%$--$0.26\%$",
+     "negative-weight residual, highest-W cells, low-capacity refinement control (VL151)"),
     ("primer_body.tex", r"\SIrange{16}{31}{\percent}", r"\SIrange{16}{33}{\percent}",
      "other fixed shapes, most affected cell (VL154)"),
     ("records_r11_trim.tex", r"to at most $0.39\%$", r"to at most $0.49\%$",  # true but loose
@@ -184,12 +190,43 @@ def test_the_text_cache_returns_the_strip_of_the_current_content():
     assert chk.text("x", first) == _uncached_text(first["x"]) == "a b"
     second = {"x": "a % one\nc"}  # same name, new content: the cache is keyed by content, not by name
     assert chk.text("x", second) == _uncached_text(second["x"]) == "a c"
+    # Q1b: the other content-keyed caches. A planted value in the same source name is seen; a value defined twice or
+    # not at all is "<missing>"; a rewritten JSON text or Python source gives the new parse.
+    v = {"values_fived16.tex": "\\@namedef{fv@k}{1.0}\n\\@namedef{fv@j}{2}\n"}
+    assert chk._fv(v, "k") == "1.0" and chk._fv(v, "nope") == "<missing>"
+    v["values_fived16.tex"] = v["values_fived16.tex"].replace("{fv@k}{1.0}", "{fv@k}{1.1}")
+    assert chk._fv(v, "k") == "1.1"
+    v["values_fived16.tex"] += "\\@namedef{fv@k}{1.1}\n"
+    assert chk._fv(v, "k") == "<missing>"
+    assert chk._json('{"a": 1}') == {"a": 1} and chk._json('{"a": 2}') == {"a": 2} and chk._json(b'{"a": 3}') == {"a": 3}
+    assert chk._ws("a \n b") == "a b" and chk._ws("a \n c") == "a c"
+    e = chk._edges_from_source("PT_EDGES = [0, 1]\nPZ_EDGES = [2, 3]\n")
+    assert e == {"PT_EDGES": [0.0, 1.0], "PZ_EDGES": [2.0, 3.0]}
+    e["PT_EDGES"].append(9.0)  # a caller's edit does not reach the cache
+    assert chk._edges_from_source("PT_EDGES = [0, 1]\nPZ_EDGES = [2, 3]\n")["PT_EDGES"] == [0.0, 1.0]
+    assert chk._edges_from_source("PT_EDGES = [0, 5]\nPZ_EDGES = [2, 3]\n")["PT_EDGES"] == [0.0, 5.0]
 
 
 @needs_receipts
 def test_the_text_cache_agrees_with_the_strip_on_every_loaded_source():
     src = chk.load()
     assert all(chk.text(n, src) == _uncached_text(s) for n, s in src.items())
+    # Q1b: _fv's table gives what the per-name findall gave, for every macro the committed values file defines
+    t = src["values_fived16.tex"]
+    names = set(re.findall(r"\\@namedef\{fv@([^}]*)\}", t))
+    assert len(names) > 3000
+    for n in names:
+        m = re.findall(r"\\@namedef\{fv@" + re.escape(n) + r"\}\{([^}]*)\}", t)
+        assert chk._fv(src, n) == (m[0] if len(m) == 1 else "<missing>"), n
+    # Q1b: the other content-keyed caches give what their uncached forms gave, on every loaded source
+    for s in src.values():
+        assert chk._wsj(s) == " ".join(s.split())
+        assert chk._gap1_versions(s) == tuple(chk.GAP1_VERSION.findall(s))
+    v = dict(re.findall(r"\\@namedef\{fv@([^{}]+)\}\{([^{}]*)\}", src["values_fived16.tex"]))
+    v.update(re.findall(r"\\@namedef\{lr@([^{}]+)\}\{([^{}]*)\}", src["values_landed.tex"]))
+    assert chk._b3w_values(src) == v and len(v) > 3000
+    planted = dict(src, **{"values_landed.tex": src["values_landed.tex"] + "\n\\@namedef{lr@q1b-plant}{1}\n"})
+    assert chk._b3w_values(planted)["q1b-plant"] == "1" and "q1b-plant" not in chk._b3w_values(src)
 
 
 def test_the_absent_scope_walks_again_when_an_input_changes(tmp_path, monkeypatch):

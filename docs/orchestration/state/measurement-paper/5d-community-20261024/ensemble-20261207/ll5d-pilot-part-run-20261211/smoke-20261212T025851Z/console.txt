@@ -1,0 +1,8 @@
+# connect_part.sh 4a9b9cd07a0a0b9d0125a4e484457ed0c75f4389a5f128e340910ef771d9e4ea ACK-COV2D-LL5DRESMOKE4-20261212T025718Z smoke d61c76fdec3dddfbbdc6824d84bb736f33e544e9   (2026-12-12T02:58:27Z)
+generator check: 6 login gates PASS on M's clean checkout; 68 bound files, the login, the fetch and this launcher are their pins here and at M
+blinding: 6 bound table files and the login snapshot name no .tape path
+pins: the 68 bound files are their blobs at M
+gates passed: launcher 4a9b9cd07a0a0b9d0125a4e484457ed0c75f4389a5f128e340910ef771d9e4ea, mode smoke, script 4379b7be82ff56791364514dc555a852be6e6885103ae3eeb77c6131a69e8a08, token ACK-COV2D-LL5DRESMOKE4-20261212T025718Z, AC, cert 74715s
+OUT=/Users/josephbailey/ens-build-data/ll5d-pilot-part/smoke-20261212T025851Z
+step s ssh_rc=0 (output not shown: commit OUT first)
+rc=0

@@ -1,0 +1,2 @@
+OUT /Users/josephbailey/ibu-chi-data/imd-query/imd-20261210T155505Z
+copied 9 files; a name without .txt got .txt added; OUT-SHA256SUMS.txt is the sha256 of each file as written

@@ -1,0 +1,10 @@
+read: 14
+reader: codex-school2 (HIGH: the first read of the LL5D noatime-hash fix, a launch-path change)
+started: 2026-12-11T23:11:07Z  rc=0; report non-empty (13468 B); no limit error in the err tail
+header: model: gpt-6.2-sol, reasoning effort: high
+packet: the fix's diff at 7d4cd53c (nd-unfolding capture/common/data and tests) with excerpts; not committed (a scratch packet).
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school2 codex exec -m gpt-6.2-sol -c model_reasoning_effort=high --skip-git-repo-check --sandbox read-only -C $READ --output-last-message $READ/last.md "$(cat prompt.txt)" </dev/null > report.txt 2> codex.err
+verdict: REVISE. Dispositions: read-codex-school2-15-noatime-closure/DISPOSITIONS.txt

@@ -1,0 +1,18 @@
+# C6 change-only mutants, final-members-20261210, runner c6/mutants_c6.py at lane head 9150f7544cd9d53bdcd2ddb98461c515b04ddfe7; scratch tree /Users/josephbailey/c6mut-wt; nice 19, --jobs 1 (serial), BLAS 1
+# mutants_c6.py sha256 c86890e9129c38616667f7ff4b1d4ec6cfd43e575dbbc8773d0a743c13f240da; c6_kit.py sha256 6abbeddb0744b833916a67a7068bb09d04a44f8bbc9cc2a745eff819e79365f6
+tree=/Users/josephbailey/c6mut-wt head=9150f7544cd9d53bdcd2ddb98461c515b04ddfe7 utc=2026-12-11T08:49:06Z
+BASELINE test_c6_roots.py rc=0 ['Ran 7 tests in 0.246s']
+BASELINE test_c6_srun.py rc=0 ['Ran 6 tests in 1.293s']
+KILLED rc=5 test_c6_roots.py (whole file) :: GUARD: ensemble_data changes without a re-pin
+KILLED rc=1 test_c6_roots.py EnsembleDataRows.test_without_the_periods_root_the_real_check_stops :: the reads check returns before checking
+KILLED rc=1 test_c6_roots.py EnsembleDataRows.test_the_period_row_reads_lie_inside_the_real_roots :: the period row loses its periods root
+KILLED rc=1 test_c6_roots.py WrapperRows.test_ratchet_the_wrappers_have_no_roots_guard :: a wrapper gains a roots guard
+KILLED rc=1 test_c6_roots.py WrapperRows.test_without_out_the_real_parse_exits :: a writer's --out is optional
+KILLED rc=5 test_c6_srun.py (whole file) :: GUARD: the driver changes without a re-pin
+KILLED rc=1 test_c6_srun.py Waves.test_smoke_final_steps_carry_srun_and_pack :: the steps carry no --gres=none
+KILLED rc=1 test_c6_srun.py Waves.test_smoke_final_steps_carry_srun_and_pack :: a wave's steps run one at a time
+KILLED rc=1 test_c6_srun.py Waves.test_period_members_steps_carry_srun :: a step loses its job name
+KILLED rc=1 test_c6_srun.py Waves.test_the_job_passes_no_other_launcher :: the job passes another launcher
+END tree clean at head: True
+RESULT PASS: 10/10 killed
+rc=0

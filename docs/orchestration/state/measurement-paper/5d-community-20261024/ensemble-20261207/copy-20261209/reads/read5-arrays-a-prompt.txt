@@ -1,0 +1,41 @@
+You are reviewing a code change before it runs on a production HPC system. This is a closure code review at high effort. Read the files in ./in/; the packet has no repository checkout. Do not run network commands. You may run python locally on the packet files.
+
+CONTEXT
+A copy tool copies one VERIFIED class of physics outputs from scratch storage to a project directory and then to tape. It runs in three phases, each an xfer-queue job:
+- `list`: ensemble_copy_list.py builds a TSV of every file to copy.
+- `copy`: ensemble_copy.py copies exactly the listed files.
+- `hpss`: archives the copy.
+The `layout: arrays-a` change has had two earlier reviews:
+- Read 3 at 5880571d.
+- Read 4 at 1ee3bd19, which re-checked read 3's 9 findings and added #10-#14, verdict NOT GO-READY.
+Both reports are in in/docs/.../copy-20261209/reads/ (read3-*, read4-*). The project's dispositions are in the README sections "Read 3 ... dispositions" and "Read 4 ... dispositions" (in/docs/.../copy-20261209/README.md). The fixes since read 4 are in in/delta-since-read4.diff. The new head is in/HEAD.txt; the full package at that head is under in/docs/.../copy-20261209/.
+
+THE FIXES SINCE READ 4, in summary:
+- New `read_own(path, what)` opens with O_NOFOLLOW|O_NONBLOCK and checks the descriptor before any read: a regular file, this uid, one link. The receipts (pinned()) and the --specs file use it.
+- row_of() fences --specs, lstats every directory to it from /, reads it with read_own, and validates the row with the new --stage-root argument; the job passes "${CR%/*}", the same value it gives copy_spec.py. build() calls row_of before any receipt is read. The receipt paths are checked (under/fence), then compared with the row's paths and sha256s, then read.
+- The census, and with it the write-lock check, now runs before any done marker is read.
+- arrays-a refuses any rejected attempt (universes has none).
+- In copy_spec.py, `skip: [[]]` now refuses cleanly.
+- Mutant A7 is retired as equivalent. New tests: a uid check through a mocked fstat; a context leaf swapped for a symlink after the census; a hard-linked receipt; a FIFO receipt; specs that are protected, reached through a symlinked parent, or hard-linked; and a row naming other receipts. New mutants: A19 and A21-A27.
+- README corrections: the write lock is a mitigation, not writer exclusion. The hpss pilot does not measure throughput, and the time limit stays open for the GO.
+
+REAL DATA in the packet: the same as read 4.
+- in/production-PW-paths.tsv and in/production-fetch-s.out.txt: the real PW's inventory and committed fetch.
+- in/verify-fetch-s.out.txt: the class verification's receipts.
+- in/verify-VDIR-paths.tsv and in/universes-class-manifest.tsv.
+- The class verifier, verify_guard.py (lock()) and login_verify.sh.
+
+QUESTIONS (answer each with evidence: file:line and a concrete input):
+1. For each read-4 finding (#1-#14, including its re-statements of read-3 #3, #4, #5, #7 and #9), is the new disposition correct and complete? Is each recorded residual stated accurately?
+2. Did the fixes since read 4 introduce new defects? Consider:
+   - the order of checks in build() and the error messages a refusal gives;
+   - read_own on the real receipts. They sit in verify-20261211T071438Z/out/, written by the verification job as this uid. Is one link guaranteed?
+   - read_own on the real specs file inside the job's deploy clone;
+   - the lstat walk from / to the specs: could a real NERSC path component be a symlink? The job's clone is at $PW/deploy/wrapper under /pscratch/sd/j/josephrb/ensemble-copy-20261209/<class>/<mode>/.
+   - the --stage-root value;
+   - the row/receipt comparison when repeats is absent.
+   Would the real list phase on the real PW pass?
+3. Name any mutant of the new code that would survive the test suite.
+4. Anything else that would make the list, copy or hpss phase fail, or copy the wrong set, on the real PW.
+
+OUTPUT: a numbered findings list. Give each finding a severity (BLOCKER / MAJOR / MINOR / NIT), a location, a concrete failure scenario and a suggested fix. End with exactly one line: VERDICT: GO-READY or VERDICT: NOT GO-READY.

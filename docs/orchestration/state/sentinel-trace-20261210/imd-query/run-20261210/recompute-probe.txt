@@ -1,0 +1,13 @@
+== q3_undefined (n=1327) ==
+q3_rec GeV 5/50/95%: [0.5913, 7.9962, 32.648]; finite 1327/1327; per bin [28, 25, 17, 20, 44, 77, 1116]; below first edge 0
+W_had  GeV 5/50/95%: none; finite 0/1327; per bin [0, 0, 0, 0, 0, 0]; below first edge 0; rows with no hadron: 1327
+stored g2_MC_W 5/50/95%: [1.4109, 3.9872, 7.8852]; finite 1327/1327; per bin [23, 41, 77, 75, 189, 922]; below first edge 0
+== W_undefined (n=1474) ==
+q3_rec GeV 5/50/95%: [1.3817, 2.4555, 7.8064]; finite 1474/1474; per bin [0, 0, 0, 0, 59, 431, 984]; below first edge 0
+W_had  GeV 5/50/95%: [0.9383, 1.9545, 7.8093]; finite 1474/1474; per bin [583, 82, 46, 115, 311, 337]; below first edge 0; rows with no hadron: 0
+stored g2_MC_q3 5/50/95%: [1.3817, 2.4555, 7.8064]; finite 1474/1474; per bin [0, 0, 0, 0, 59, 431, 984]; below first edge 0
+q3_rec - stored g2_MC_q3 GeV: max |diff| 1.81e-13, median 1.78e-15
+  intType 1 n=1092 W_had 5/50/95%: [0.9383, 0.9383, 6.684]
+  intType 2 n=190 W_had 5/50/95%: [1.1798, 3.5671, 9.869]
+  intType 3 n=133 W_had 5/50/95%: [1.1006, 1.6429, 6.8353]
+  intType 8 n=59 W_had 5/50/95%: [1.8856, 2.9655, 9.6494]

@@ -1,0 +1,48 @@
+# mutants_ms.py on the hub VM: vm_campaign.sh run, label lr-ms-b-mut1, head ad943ea5b5738ad060d59699fdd059110262da4f (ops-director GO 2026-12-11).
+# The VM's out.txt verbatim, then its rc file. Dry run: VM-CAMPAIGN DRY PASS (lr-ms-b-mut1 at ad943ea5b573), baseline test_ms.py 36 OK.
+start=2026-12-11T21:54:44Z host=omnifold-hub sha=ad943ea5b5738ad060d59699fdd059110262da4f
+BASELINE PASS rc=0 ran=36 expected=36
+KILLED   rc=1 ran=36 tasks.tsv arm/rung/features unchecked
+KILLED   rc=1 ran=36 tasks.tsv job unchecked
+KILLED   rc=1 ran=36 tasks.tsv name-vs-vertex unchecked
+KILLED   rc=1 ran=36 tasks.tsv order unchecked
+KILLED   rc=1 ran=36 template producer unchecked
+KILLED   rc=1 ran=36 template class unchecked
+KILLED   rc=1 ran=36 no --closure check anywhere
+KILLED   rc=1 ran=36 template ratio read not tied to prep
+KILLED   rc=1 ran=36 the new ratio path keeps the template's vertex
+KILLED   rc=1 ran=36 the new ratio digest is the template's vertex's
+KILLED   rc=1 ran=36 cmd token counts unchecked
+KILLED   rc=1 ran=36 the task name is not replaced in cmd
+KILLED   rc=1 ran=36 the reference size is off by one (generation refused)
+KILLED   rc=1 ran=36 the fence check is skipped
+KILLED   rc=1 ran=36 the new ratio read is not fence-tested
+KILLED   rc=1 ran=36 the attempt name keeps the prefix (generation refused)
+KILLED   rc=1 ran=36 every row in wave 2 (generation refused)
+KILLED   rc=1 ran=36 the stop file keeps the template's task
+KILLED   rc=1 ran=36 the repeat record keeps the template's task
+KILLED   rc=1 ran=36 the reference member keeps its leading slash (generation refused)
+KILLED   rc=1 ran=36 the roster's sha unchecked
+KILLED   rc=1 ran=36 the roster's content filter dropped (generation refused)
+KILLED   rc=1 ran=36 the roster's names unchecked
+KILLED   rc=1 ran=36 the archive log unchecked
+KILLED   rc=1 ran=36 the archive-vs-template cross-check skipped
+KILLED   rc=1 ran=36 the table is not compared with the roster
+KILLED   rc=1 ran=36 the lanes are not checked
+KILLED   rc=1 ran=36 the smoke runs in wave 3
+KILLED   rc=1 ran=36 the smoke takes the closures too (generation refused)
+KILLED   rc=1 ran=36 the smoke roster order unchecked
+KILLED   rc=1 ran=36 a submit needs no smoke
+KILLED   rc=1 ran=36 the smoke runs on regular
+KILLED   rc=1 ran=36 a reused work dir is accepted
+KILLED   rc=1 ran=36 the period TABLES lines need not be empty
+KILLED   rc=1 ran=36 the submit-p line need not exist
+KILLED   rc=1 ran=36 the period TABLES lines are kept
+KILLED   rc=1 ran=36 the launcher sends final-members' fetch
+KILLED   rc=1 ran=36 the blinding scan omits this package's tables
+KILLED   rc=1 ran=36 --check ignores a drifted table or copy
+MUTANTS killed=39 survived=0 invalid=0 of 39
+RESTORED OK; make_ms --check: model-spread: OK
+end=2026-12-11T21:57:14Z secs=150 rc=0
+---
+rc=0

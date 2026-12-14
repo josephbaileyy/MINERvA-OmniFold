@@ -1,0 +1,58 @@
+You are an independent checker doing the FIRST read of a new login gate and its wiring, at commit 3ea9b4a9. Read only
+this directory (x/). Work read-only and create no files. Your FINAL MESSAGE is the report.
+
+THE INCIDENT. A smoke run at NERSC stopped at the login's preflight (x/F_incident_s.out_80-92.txt:90). The package's
+generated table gave the "data-central" entry a fifth `--input-root "{REF}"`. That is the staged tape-reference
+directory, which the job's `ensemble_data.py` must be allowed to read. The login's gate, pilot-c's
+`check_input_roots.py`, demanded exactly the four stage roots.
+
+THE DIRECTOR'S RULING, which this read checks the implementation of:
+(1) The login's input-roots gate accepts, for data-central ONLY, the 4 stage roots plus the REF root, compared on
+the EXPANDED path. It stays exact for every other row.
+(2) A test runs the login's REAL input-roots check on the GENERATED tables. A mutant that drops the REF allowance
+must be killed.
+(3) Every login gate that depends only on committed files runs locally in `make_pilot_part.py --check`, which the
+connect runs before every submit or smoke connect.
+(4) The smoke PW is bumped, and the used PW joins USED_PW.
+
+The files:
+- A_check_input_roots_p.py.txt: the new generated checker. A_pilot-c_check_input_roots.py.txt is its source.
+- B_make_pilot_part.diff.txt: the generator diff (roots_src, REF_ROOT, login_gates, main --check, connect gate, the
+  PW constants). B_make_pilot_part.py.txt: the whole generator at the head.
+- C_login_part.sh_without_SUMS_rows.txt: the whole generated login, without its pin rows. C_login_part.diff_*: its
+  diff.
+- D_connect_part.diff.txt and D_connect_part.sh.txt: the laptop launcher, with its new exit-9 gate.
+- E_test_pilot_part.diff.txt (the new tests) and E_mutants.diff.txt (the 9 mutants).
+- F_DESIGN_section.md.txt: the author's account, including the list of gates moved local and those not moved.
+
+The setting:
+- The login runs on a NERSC login node, from a fresh clone at the merge commit M.
+- `$PW` is `/pscratch/sd/j/josephrb/<PW_SMOKE or PW_SUBMIT>`. `{REF}` in the table is filled at the node with the
+  run_pilot_part.py `--refs` value.
+- The connect runs on macOS (bash 3.2, BSD tools) from a checkout at M.
+
+What counts:
+- BLOCKER: the next smoke would still stop at a committed-file gate that `--check` passes. Or the checker admits a
+  root it should not, so ensemble_data could read outside the stage roots and the REF dir. Or the connect could
+  connect after a failed or unfinished `--check`. Or `--check` would pass while the login would refuse.
+- MAJOR: a gate claimed local is not equivalent to the login's, or a listed "not moved" gate could in fact run
+  locally; a test or mutant that does not test what it claims.
+- MINOR / NOTE: everything else.
+
+Tasks:
+1. The checker: does it implement (1) exactly? Consider the order of roots, duplicates, `{REF}` placement, the
+   validation of `--ref-root`, `inside()`, and named paths under the REF dir. Is the data-central identity safe?
+2. The login: is `--ref-root` the same directory the preflight receives as `--refs`, and the one pilot_refs.py fills
+   (`--dest`)? Is the roots line the one the generator binds?
+3. `login_gates` L1-L6: for each, is it equivalent to the login's gate it names? Does it fail closed: a subprocess
+   error, a timeout, an empty result, a regex that matches nothing or several? Is any committed-file gate in the
+   login missing from the list? Check every `stop`/`STOP` line.
+4. The connect's exit-9 gate: its placement, mode scoping, the `CHECK PASS` last-line test, and bash 3.2 behaviour
+   (`${gc: -600}`, set -u, noclobber). Can a `--check` that passes in a dirty or other checkout mislead? The connect's
+   pins gate (exit 7) runs later and requires the bound files to be M's blobs.
+5. Tests and mutants: does each new test exercise the real code path, and would each mutant be killed by the tests
+   listed?
+
+Report format: first line `GO | GO WITH NITS | REVISE`. REVISE only for a BLOCKER or MAJOR as defined above. Then
+numbered findings with severity, file:line, scenario and fix. Then what you checked and found sound. If you need
+lines you do not have, name them.

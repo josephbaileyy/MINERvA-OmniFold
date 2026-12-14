@@ -1,0 +1,30 @@
+The three run-record hashes, table path and hash, and active launcher pins match the supplied files. Bash syntax checks passed, and the `connect → login → sbatch → guard` arguments line up. The findings below come from source review and read-only local replays. The live NERSC job and real product verification were outside this review.
+
+1. **BLOCKER — The manifest can certify substituted endpoint evidence.** [class_manifest_latredump.py:101](/private/tmp/claude-501/s/464902196508/scratchpad/read-lat1/files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py:101)  
+   With the exact run 3 records, the hook emitted 10 members and 10 witnesses when both `BeamAngleX_0` markers advertised a union digest different from the digest in the pinned C-REPEAT row. The verifier checks that the two attempts agree with each other. It also accepts a repeat `run.json` whose `slurm_job` is changed to `62963095` if its local checksums are updated, since it checks distinct nodes but never compares job IDs. Pin all 20 done markers to the committed run 3 fetch before emitting rows. Check the marker’s side and column digests against C-REPEAT and the bound `run.json` job and node against the pass records.
+
+2. **MAJOR — The login accepts accounting rows for other jobs.** [login_verify.sh:144](/private/tmp/claude-501/s/464902196508/scratchpad/read-lat1/files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh:144)  
+   The parser accepted a substituted `dump.jobid` of `62000000` with one row `62000000|enslat_dump|COMPLETED` and the two genuine main and repeat rows. It builds its expected ID set from the same files it is validating. Require `62963094`, `62963095`, and `62963096` in dump, main, and repeat order before running the existing row checks.
+
+3. **MAJOR — The direct guard and hook accept a different PW with the same basename.** [verify_guard.py:689](/private/tmp/claude-501/s/464902196508/scratchpad/read-lat1/files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py:689), [class_manifest_latredump.py:117](/private/tmp/claude-501/s/464902196508/scratchpad/read-lat1/files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py:117)  
+   A direct guard invocation on `/tmp/ensemble-latredump-20261210b` reaches the write-lock stage. A copy there can also satisfy the hook because the embedded table path is compared with a constant while the file is opened under the supplied root. Compare the full resolved PW with `/pscratch/sd/j/josephrb/ensemble-latredump-20261210b` in both entry points before touching it.
+
+4. **MAJOR — The hook reads pinned paths before validating their file type.** [class_manifest_latredump.py:54](/private/tmp/claude-501/s/464902196508/scratchpad/read-lat1/files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py:54)  
+   A FIFO at `main/main-run.json` blocks the first `read_bytes()` before `cm.load()` can reject it. A symlinked `deploy` directory can also supply the pinned table from outside the locked PW. Walk the path without following symlinks, open the leaf with `O_NOFOLLOW | O_NONBLOCK`, require a regular single-link file, and hash and parse the same bytes.
+
+5. **MAJOR — The `reruns` layout still accepts latredump-shaped attempts.** [ensemble_copy_list.py:337](/private/tmp/claude-501/s/464902196508/scratchpad/read-lat1/files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py:337)  
+   With matching pinned receipts and a `reruns` spec rooted below stage, `main/BeamAngleX_0` reaches the census with `locked=False`. The `arrays-a` layout rejects that same attempt. Apply the exclusivity check to accepted, witness, and rejected attempt paths before dispatching to the layout-specific census.
+
+6. **MAJOR — The new class gate changes the existing direct `second-reader` CLI.** [verify_guard.py:853](/private/tmp/claude-501/s/464902196508/scratchpad/read-lat1/files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py:853)  
+   `--mode second-reader --class laterals` with all four required reader arguments on a non-run-3 PW used to reach reader dispatch. It now exits 2 at argument validation. Require `--class laterals` when `--mode latredump` is selected and keep the run 3 PW restriction separate.
+
+7. **MINOR — The submit receipt identifies a `latredump` job as `verify`.** [login_verify.sh:392](/private/tmp/claude-501/s/464902196508/scratchpad/read-lat1/files/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh:392)  
+   A successful `ensvrfy_lat` submission falls through to `SUBMITTED verify=…`. Publish `SUBMITTED latredump=…` in its own branch, as the other named modes do.
+
+8. **MINOR — The documented launcher diff carries a stale login pin.** `verify-arrays-20261211/connect-vs-arrays-a.diff:70` ([laterals.diff:462](/private/tmp/claude-501/s/464902196508/scratchpad/read-lat1/laterals.diff:462))  
+   The recorded diff uses `fa30ebc4…`, while the supplied login script hashes to `d1fcf851…`. A launcher reconstructed from that diff would refuse the supplied login script at the snapshot check. Regenerate the comparison diff from the actual launcher.
+
+9. **MINOR — The copy README records a verification that is still pending.** `copy-20261209/README.md:235` ([laterals.diff:11](/private/tmp/claude-501/s/464902196508/scratchpad/read-lat1/laterals.diff:11))  
+   It says the laterals class “was verified,” while the verification README says the per-member checks on the real products are pending. Describe the class verdict and copy-spec entry as pending until the actual PASS receipt exists.
+
+VERDICT: NOT GO-READY

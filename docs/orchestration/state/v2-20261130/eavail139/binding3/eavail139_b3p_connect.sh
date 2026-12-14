@@ -7,7 +7,8 @@
 #                  path component is a symlink; the PURGE-AGE listing (stat-only atimes of every reused input; any input
 #                  within 7 days of the 56-day purge window refuses: stage it first); sbatch --test-only; a NEW job root
 #                  (mkdir, never -p) with one namespace per family; the deploy clone at M; every binding and code file
-#                  checked by sha256 on the remote; one compute job, logged in EAV139_LOG.
+#                  checked by sha256 on the remote; one compute job, logged in EAV139_LOG; then one sacct row naming
+#                  the job's id AND name (P rev 3: cov2d's guard rev 13 registers a job only from such a row).
 #   fetch JID OUT M  the job's sacct row and its step rows (MaxRSS); stdout and stderr; per family, a tar of out/'s and
 #                  stage/'s small files (no *.npz or *.root payloads, no symlinks); every [STOP] line printed verbatim;
 #                  every receipt the configs name must be present.
@@ -32,7 +33,7 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 R=$(git -C "$D" rev-parse --show-toplevel) || { echo "REFUSED: the script is not in a git checkout"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding3
-ROOT=/pscratch/sd/j/josephrb/eav139-b3-p2
+ROOT=/pscratch/sd/j/josephrb/eav139-b3-p3
 NAME=eav139_b3p
 LIMIT=04:00:00
 LIMIT_S=14400
@@ -43,12 +44,12 @@ PURGE_MARGIN_DAYS=7
 CONFIGS="config-p-cv.json config-p-mp1.json config-p-b5.json"
 # every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)
 FILES_SHA="328852492c852b9f1a7916d7e6c77f7512b1b2e945a523c2c89600a72d647dab docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3_job.py
-a9ff2ce862c9046c380c118ce3940a77185d406a58c650ade6227ccb39e308e3 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
+65e9269baf7ae8c0eaa76bb9fba49e62947a4b953459000e7cde6cc7cbee4a5a docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_equiv.py
 75b401db777f557e7b990b34579cf5c30e3d49f200371a151033c2805236d120 docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p.sbatch.template
 8573f1f70b4c88a7bb4e5cc1dc10d6156cbaa38c8d77b6cdf175c29b2f9bee79 docs/orchestration/state/v2-20261130/eavail139/binding3/protected-list.txt
-6a4a487f8c727befd93fe4fc3e7e4af5ff63204d16e2c62fbaad44b6dd5a3aa7 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
-23ac52febfdbbbfcd5ac3d14dc84599ae023ba832f10968d81d48e459e768cff docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
-3c66ac6eeed8d106d30681b4fca5baadc64a34f56ff212b513a7af2b4b51cf53 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json"
+2db68b4a1328c072b9920415287f4c6f1579293539aeca567d3842ec21ee0dd1 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-cv.json
+bf4c9cb2b51809a1890c92a1c8a59a769bb0fb9b7fb040b6558098fccb091ff5 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-mp1.json
+3a60353c08b670e91802cb10f5aaff108880261fa1925d3c1da19a0e198826b8 docs/orchestration/state/v2-20261130/eavail139/binding3/config-p-b5.json"
 HOST=saul.nersc.gov
 SSH=(ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR)
 PYTHON=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -320,6 +321,19 @@ sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f
   echo "submitted job $jid"
   echo "$jid $LIMIT_S $NAME" >> "$LOG" || refuse 7 "job $jid is submitted but the log append failed: log it before any connect"
   echo "$jid" > "$OUT/jobid.txt"
+  # cov2d's release (guard rev 13, 2026-12-11) registers a job only from a NERSC line naming BOTH its id and its name;
+  # sbatch --parsable prints the id alone. One sacct row read, a second after 10 s if the first has no such row. A miss
+  # is reported, never retried further: the job is already submitted and logged.
+  reg_row() {
+    ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -j $jid -o JobID,JobName,State\"" < /dev/null > "$OUT/submitted$1.txt" \
+        2> "$OUT/submitted$1.err" || return 1
+    # read p3-r1: exactly ONE non-empty row, and its state non-empty (an empty state or two rows never register)
+    [ "$(grep -c . "$OUT/submitted$1.txt")" = 1 ] || return 1
+    grep -x "$jid|$NAME|[A-Z_][A-Z_]*" "$OUT/submitted$1.txt"
+  }
+  row=$(reg_row "") || { sleep 10; row=$(reg_row -2); } \
+      || refuse 6 "job $jid IS submitted and logged, but no sacct row names $jid|$NAME (see submitted*.txt, submitted*.err)"
+  echo "registered row: $row"
   ;;
 fetch)
   ssh_live "$HOST" "${RB[*]} \"sacct -X -n -P -j $JID -o JobID,JobName,State,ExitCode,ElapsedRaw,AllocTRES,QOS,Account,MaxRSS\"" \

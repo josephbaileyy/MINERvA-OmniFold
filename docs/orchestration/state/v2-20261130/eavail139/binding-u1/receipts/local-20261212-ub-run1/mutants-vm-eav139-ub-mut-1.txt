@@ -1,0 +1,6 @@
+rc=0
+
+BASELINE test_make_config_u1 head=4e93138cd5d356088b6526b38076d6feee20c5e2 rc=0 
+UB_READS_P2 KILLED [test_make_config_u1.TestBuild] FAIL: test_p_rev2_ub_reads_binding_3s_own_root (test_make_config_u1.TestBuild.test_p_rev2_ub_reads_binding_3s_own_root)
+1/1 killed
+end=2026-12-12T08:28:47Z secs=163 rc=0

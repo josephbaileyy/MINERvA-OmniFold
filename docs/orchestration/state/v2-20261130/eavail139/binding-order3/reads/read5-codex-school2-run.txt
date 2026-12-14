@@ -1,0 +1,9 @@
+Read 5 (rev 6 NARROW delta read: the 135 macro's file name, flat(), the new tests and mutants, the job-root move; the director's 2026-12-12 rev-6 plan), second reader
+account: codex-school2 (CODEX_HOME=$HOME/.codex-school2)
+model: gpt-6.2-sol (codex.err header: model: gpt-6.2-sol)
+effort: high (codex.err header: reasoning effort: high; LR's HIGH floor for a critical-path launch read)
+argv: codex exec --skip-git-repo-check -C <packet>/inputs --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "$(cat prompt.txt)" </dev/null
+packet: git diff 6347f8b9..007ce626 of binding-order3/; the sbatch at 007ce626; diag fetch job.out, job.err, cnull_p1.log (receipts/diagfetch-20261212T083439Z at 6546e74e); the first 25 lines of the 135 blob (2953727fc^) and of the 139 macro; the D01 report
+start: 2026-12-12T08:58:17Z  end: 2026-12-12T09:00:39Z  rc: 0  tokens used: 43,184
+report: read5-codex-school2.txt sha256 8bbf29fc260928f1da99f3c34d795d1f689f6f725cb78668c05d5cbc31b3d454
+verdict: RESULT: GO (findings 3, 5, 7 MINOR; 1, 2, 4, 6 NOTE); dispositions in ORDER3-BINDING.md section 13

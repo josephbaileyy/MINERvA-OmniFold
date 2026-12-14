@@ -1,0 +1,185 @@
+start=2026-12-12T06:32:30Z host=omnifold-hub sha=b7ddf0928a1c1ce203c7b25bf701cbbae8ebd5ec
+snapshot README.md=3bacf607bd69 connect_tapestage.sh=4c00b7431705 fetch_tapestage.sh=59c5ba518bd6 login_tapestage.sh=c1feb945d105 make_tapestage.py=0ca86cd6ebef mutants_tapestage.py=82a1567b74fb recv_stage0.py=ca97ed18372c sbatch_tapestage.sh=cf0102724f72 send_stage0.sh=dc7711cb7ef4 stage_tape.py=60fcba95a38b test_tapestage.py=da68c33488e0
+BASELINE PASS
+KILLED   S01 special members are allowed  FAIL: test_special_members_anywhere_stop (__main__.Stager.test_special_members_anywhere_stop) (typ=b'6')
+KILLED   S05 the hsi rc is not checked  FAIL: test_hsi_failure_stops_even_with_good_bytes (__main__.Stager.test_hsi_failure_stops_even_with_good_bytes)
+KILLED   S06 the end of the stream is not hashed  FAIL: test_the_trailer_after_the_end_marker_is_recorded (__main__.Stager.test_the_trailer_after_the_end_marker_is_recorded) (name="in tarfile's buffer")
+KILLED   S07 a missing member passes  FAIL: test_a_listed_member_missing_from_the_tar_stops (__main__.Stager.test_a_listed_member_missing_from_the_tar_stops)
+KILLED   S08 a member twice passes  FAIL: test_a_member_twice_in_the_tar_stops (__main__.Stager.test_a_member_twice_in_the_tar_stops)
+KILLED   S12 staged files stay writable  FAIL: test_pass_stages_every_listed_member_read_only (__main__.Stager.test_pass_stages_every_listed_member_read_only)
+KILLED   S13 group dirs stay writable  FAIL: test_pass_stages_every_listed_member_read_only (__main__.Stager.test_pass_stages_every_listed_member_read_only)
+KILLED   S16 the run lock is not exclusive  FAIL: test_the_top_must_exist_be_no_link_and_hold_no_earlier_run (__main__.Stager.test_the_top_must_exist_be_no_link_and_hold_no_earlier_run)
+KILLED   S18 the dest top is not the table's  FAIL: test_the_top_must_exist_be_no_link_and_hold_no_earlier_run (__main__.Stager.test_the_top_must_exist_be_no_link_and_hold_no_earlier_run)
+KILLED   S19 the table is not pinned  FAIL: test_the_table_is_pinned (__main__.Stager.test_the_table_is_pinned)
+KILLED   S20 any path component passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) [is not a safe relative path]
+KILLED   S23 a dest outside its group passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) [must lie under s0/]
+KILLED   S24 the re-read is not bound to the written inode  FAIL: test_a_partial_replaced_by_another_inode_stops (__main__.Stager.test_a_partial_replaced_by_another_inode_stops)
+KILLED   S25 promotion is not bound to the verified inode  FAIL: test_a_partial_swapped_after_verification_is_not_promoted (__main__.Stager.test_a_partial_swapped_after_verification_is_not_promoted)
+KILLED   S26 promoted names survive a STOP  FAIL: test_a_failed_second_link_rolls_back_the_first (__main__.Stager.test_a_failed_second_link_rolls_back_the_first)
+KILLED   S33 the receipt is not published last  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S34 a published name is not recorded for the rollback  FAIL: test_a_failure_after_promotion_rolls_back_every_promoted_name (__main__.Stager.test_a_failure_after_promotion_rolls_back_every_promoted_name)
+KILLED   S27 a linked directory passes  FAIL: test_a_linked_intermediate_directory_stops (__main__.Stager.test_a_linked_intermediate_directory_stops)
+KILLED   S28 .tape components pass  FAIL: test_table_validation (__main__.Stager.test_table_validation) [.tape component]
+KILLED   S29 any hpss path text passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) [hpss path matching]
+KILLED   S31 a refused name may be replaced  FAIL: test_a_failed_a3_set_aside_is_listed_in_the_receipt (__main__.Stager.test_a_failed_a3_set_aside_is_listed_in_the_receipt)
+KILLED   L13 inherited Slurm variables survive  FAIL: test_inherited_slurm_variables_are_cleared (__main__.Login.test_inherited_slurm_variables_are_cleared)
+KILLED   L14 any one quota row is read  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': 'garbled'}, mode='submit')
+KILLED   L15 the hold is not read back  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L16 an array job passes  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L17 a routed job is not cancelled  FAIL: test_sbatch_failures (__main__.Login.test_sbatch_failures)
+KILLED   L18 the stager copy is not checked  FAIL: test_a_private_copy_that_is_not_the_bound_file_stops (__main__.Login.test_a_private_copy_that_is_not_the_bound_file_stops) (name='stage_tape.py')
+KILLED   L19 stderr is not set  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L20 the record's JobId is not read  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   J08 any bound rows pass  FAIL: test_refusals (__main__.Job.test_refusals) (args=('submit', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetc
+KILLED   J09 the stager copy is not checked  FAIL: test_the_bound_rows_and_the_stager_copy_are_exact (__main__.Job.test_the_bound_rows_and_the_stager_copy_are_exact)
+KILLED   L01 the quota need is not checked  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': '/pscratch 21474000000 21474836480 32212254720 - 1 10000000 
+KILLED   L02 the file headroom is not checked  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': '/pscratch 1000 21474836480 32212254720 - 9999500 10000000 1
+KILLED   L03 an existing TOP is not refused first  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write)
+KILLED   L04 a queued enss0 job is not refused  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_QUEUED': 'enss0_fetch'}, mode='submit')
+KILLED   L05 the record's JobState is not read  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L06 the record's QOS is not read  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L07 the job is not xfer  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L08 the job is not held  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L09 a STOP cancels nothing  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L10 the bound blobs are not checked  FAIL: test_deploy_failures_stop_before_sbatch (__main__.Login.test_deploy_failures_stop_before_sbatch)
+KILLED   L11 a dirty wrapper passes  FAIL: test_deploy_failures_stop_before_sbatch (__main__.Login.test_deploy_failures_stop_before_sbatch)
+KILLED   J01 a dirty wrapper passes  FAIL: test_refusals (__main__.Job.test_refusals)
+KILLED   J02 the bound blobs are not checked  FAIL: test_refusals (__main__.Job.test_refusals)
+KILLED   J03 any TOP passes  FAIL: test_refusals (__main__.Job.test_refusals) (args=('submit', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetc
+KILLED   J05 links are not refused  FAIL: test_a_linked_bound_file_refuses (__main__.Job.test_a_linked_bound_file_refuses)
+KILLED   J06 PYTHONPATH reaches the stager  FAIL: test_runs_the_stager_once (__main__.Job.test_runs_the_stager_once)
+KILLED   J07 the stager rc is dropped  FAIL: test_the_stager_rc_is_the_job_rc (__main__.Job.test_the_stager_rc_is_the_job_rc)
+KILLED   J10 the script's own bytes are not checked  FAIL: test_refusals (__main__.Job.test_refusals) (args=('submit', 'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetc
+KILLED   J11 the job row is read from the bound file  FAIL: test_the_bound_rows_and_the_stager_copy_are_exact (__main__.Job.test_the_bound_rows_and_the_stager_copy_are_exact) [is not exactly] (n=562)
+KILLED   L21 SCANCEL_* survives  FAIL: test_inherited_slurm_variables_are_cleared (__main__.Login.test_inherited_slurm_variables_are_cleared)
+KILLED   L22 the login umask is inherited  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L23 squeue lists only pending and running  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L24 an ended-or-not test is skipped  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_QUEUED': 'enss0_fetch'}, mode='submit')
+KILLED   L25 the used field may be anything  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_LFS': '/pscratch 1*2* 21474836480 32212254720 - 1 10000000 1100000
+KILLED   L26 the raw id is not kept  ERROR: test_submit (__main__.Login.test_submit)
+KILLED   L27 a failed scancel -M reads as success  FAIL: test_sbatch_failures (__main__.Login.test_sbatch_failures)
+KILLED   L28 two records pass  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L29 the job digest is not passed  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   S35 the stager umask is inherited  FAIL: test_the_stager_writes_owner_only_under_any_inherited_umask (__main__.Stager.test_the_stager_writes_owner_only_under_any_inherited_umask)
+KILLED   S36 a failed .tmp cleanup after publication raises  FAIL: test_a_failed_tmp_cleanup_after_the_pass_receipt_keeps_the_pass (__main__.Stager.test_a_failed_tmp_cleanup_after_the_pass_receipt_keeps_the_pass)
+KILLED   S37 a final name whose lstat fails is not recorded  FAIL: test_an_unreadable_final_name_after_its_link_is_rolled_back (__main__.Stager.test_an_unreadable_final_name_after_its_link_is_rolled_back)
+KILLED   S38 an unidentified final name is not removed  FAIL: test_an_unreadable_final_name_after_its_link_is_rolled_back (__main__.Stager.test_an_unreadable_final_name_after_its_link_is_rolled_back)
+KILLED   S39 a failing PASS print changes the exit  ERROR: test_a_broken_stdout_after_the_pass_receipt_is_still_a_pass (__main__.Stager.test_a_broken_stdout_after_the_pass_receipt_is_still_a_pass)
+KILLED   S40 tarfile's buffered trailer is not checked  FAIL: test_the_trailer_after_the_end_marker_is_recorded (__main__.Stager.test_the_trailer_after_the_end_marker_is_recorded) (name="in tarfile's buffer")
+KILLED   S42 an empty trailer reads as a zero marker  FAIL: test_the_trailer_after_the_end_marker_is_recorded (__main__.Stager.test_the_trailer_after_the_end_marker_is_recorded) (name='no end marker')
+KILLED   S43 the STOP receipt's cleanup note is dropped  FAIL: test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported (__main__.Stager.test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported)
+KILLED   S45 the STOP reason is not printed  FAIL: test_a_failing_stderr_on_a_stop_still_exits_2 (__main__.Stager.test_a_failing_stderr_on_a_stop_still_exits_2)
+KILLED   S44 a failing STOP note print escapes  ERROR: test_a_failing_stderr_on_a_stop_still_exits_2 (__main__.Stager.test_a_failing_stderr_on_a_stop_still_exits_2)
+KILLED   L36 no raw line names the job for the register  FAIL: test_submit (__main__.Login.test_submit)
+KILLED   L34 a stray word after the stdio path passes  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   J12 the stager runs buffered  FAIL: test_runs_the_stager_once (__main__.Job.test_runs_the_stager_once)
+KILLED   L30 the state is read from the name's field  FAIL: test_refusals_before_any_write (__main__.Login.test_refusals_before_any_write) (env={'T_QUEUED': 'enss0_fetch', 'T_QSTATE': 'COMPLETED'}, mode='submit')
+KILLED   L31 a failed job.jobid write passes  FAIL: test_sbatch_failures (__main__.Login.test_sbatch_failures)
+KILLED   L32 StdOut/StdErr may be anywhere  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   L33 a repeated key passes  FAIL: test_a_job_record_that_is_not_the_request_is_cancelled (__main__.Login.test_a_job_record_that_is_not_the_request_is_cancelled) (rec='JobName=enss0_fetch Q
+KILLED   C01 the pins gate is off  FAIL: test_modes_pins_and_blinding (__main__.Launcher.test_modes_pins_and_blinding)
+KILLED   C02 the tape scan is off  FAIL: test_a_changed_or_tape_naming_table_refuses (__main__.Launcher.test_a_changed_or_tape_naming_table_refuses)
+KILLED   C03 the GO sha is not checked  FAIL: test_usage_and_gates (__main__.Launcher.test_usage_and_gates)
+KILLED   C04 the window is not checked  FAIL: test_usage_and_gates (__main__.Launcher.test_usage_and_gates)
+KILLED   C05 the cert margin is not checked  FAIL: test_the_fetch_cert_gate_covers_step_t (__main__.Launcher.test_the_fetch_cert_gate_covers_step_t)
+KILLED   F01 the deploy is listed  FAIL: test_prints_records_and_a_manifest_but_no_npz (__main__.Fetch.test_prints_records_and_a_manifest_but_no_npz)
+KILLED   F02 the receipt is not printed  FAIL: test_prints_records_and_a_manifest_but_no_npz (__main__.Fetch.test_prints_records_and_a_manifest_but_no_npz)
+KILLED   G03 the quota factor is 1  FAIL: test_need_kib_and_the_member_bound (__main__.Generator.test_need_kib_and_the_member_bound)
+KILLED   S02 the stream md5 is not checked  FAIL: test_stream_md5_mismatch_stops (__main__.Stager.test_stream_md5_mismatch_stops)
+KILLED   S03 the stream size is not checked  FAIL: test_stream_size_mismatch_stops (__main__.Stager.test_stream_size_mismatch_stops)
+KILLED   S04 the stream sha256 is not checked  FAIL: test_stream_sha256_mismatch_stops (__main__.Stager.test_stream_sha256_mismatch_stops)
+KILLED   S09 the member size is not checked  FAIL: test_member_size_mismatch_stops (__main__.Stager.test_member_size_mismatch_stops)
+KILLED   S10 the member pin is not checked  FAIL: test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported (__main__.Stager.test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported)
+KILLED   S11 only the write-time hash is checked  FAIL: test_the_member_is_re_read_from_disk_after_it_is_written (__main__.Stager.test_the_member_is_re_read_from_disk_after_it_is_written) (target='of_inputs_5d.
+KILLED   S17 any groups subset passes  FAIL: test_groups_argument (__main__.Stager.test_groups_argument)
+KILLED   S21 refused partials keep their name  FAIL: test_a_listed_member_missing_from_the_tar_stops (__main__.Stager.test_a_listed_member_missing_from_the_tar_stops)
+KILLED   S22 groups are promoted one by one  ERROR: test_a_pass_receipt_that_cannot_be_published_leaves_no_pass (__main__.Stager.test_a_pass_receipt_that_cannot_be_published_leaves_no_pass) (name='link')
+KILLED   S30 the stage0 sha256 may be absent  FAIL: test_table_validation (__main__.Stager.test_table_validation) [bytes, md5 and sha256]
+KILLED   S41 a SHA256SUMS leftover is not listed  FAIL: test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt (__main__.Stager.test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt)
+KILLED   S46 a listed link member passes  FAIL: test_a_listed_member_that_is_a_link_stops (__main__.Stager.test_a_listed_member_that_is_a_link_stops) (typ=b'1')
+KILLED   S47 an unlisted link refuses  ERROR: test_a_pass_receipt_that_cannot_be_published_leaves_no_pass (__main__.Stager.test_a_pass_receipt_that_cannot_be_published_leaves_no_pass) (name='link')
+KILLED   S48 skipped links are not counted  FAIL: test_pass_stages_every_listed_member_read_only (__main__.Stager.test_pass_stages_every_listed_member_read_only)
+KILLED   S49 a pscratch copy may be named  FAIL: test_table_validation (__main__.Stager.test_table_validation) [HPSS only]
+KILLED   S50 an absent bytes key reads as null  ERROR: test_table_validation (__main__.Stager.test_table_validation) [positive integer or null]
+KILLED   S51 an a3 path outside A3_DIR passes  FAIL: test_table_validation (__main__.Stager.test_table_validation) [an a3 path must lie under]
+KILLED   S52 the a3 size is not checked  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S53 an a3 file link is followed  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S54 the a3 pin is not checked  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S55 the a3 copy is not re-read  FAIL: test_the_member_is_re_read_from_disk_after_it_is_written (__main__.Stager.test_the_member_is_re_read_from_disk_after_it_is_written) (target='boot_b2.npz.p
+KILLED   S56 an a3 failure stops the run  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S57 a refused a3 copy keeps its name  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S58 unstaged files still read PASS  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S59 the a3 re-read is not bound to the inode  FAIL: test_an_a3_partial_replaced_by_another_inode_is_unstaged (__main__.Stager.test_an_a3_partial_replaced_by_another_inode_is_unstaged)
+KILLED   S60 a failed a3 set-aside is not listed  FAIL: test_a_failed_a3_set_aside_is_listed_in_the_receipt (__main__.Stager.test_a_failed_a3_set_aside_is_listed_in_the_receipt)
+KILLED   S62 an a3 OS error stops the run  FAIL: test_an_a3_read_error_is_unstaged_and_the_rest_proceeds (__main__.Stager.test_an_a3_read_error_is_unstaged_and_the_rest_proceeds)
+KILLED   S63 an a3 fifo blocks the open  ERROR: test_an_a3_fifo_is_unstaged_without_blocking (__main__.Stager.test_an_a3_fifo_is_unstaged_without_blocking)
+KILLED   S64 a linked directory below A3_ROOT is followed  FAIL: test_an_a3_dir_that_resolves_into_a_tape_tree_is_unstaged (__main__.Stager.test_an_a3_dir_that_resolves_into_a_tape_tree_is_unstaged)
+KILLED   S65 the no-link walk is bypassed (opened by path)  FAIL: test_an_a3_dir_that_resolves_into_a_tape_tree_is_unstaged (__main__.Stager.test_an_a3_dir_that_resolves_into_a_tape_tree_is_unstaged)
+KILLED   S66 a link on the a3 path reads as unreadable  FAIL: test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged (__main__.Stager.test_a3_files_of_another_size_or_sha256_or_a_link_are_unstaged)
+KILLED   S67 where A3_DIR resolves is not recorded  ERROR: test_an_a3_dir_that_resolves_outside_its_root_is_unstaged_and_recorded (__main__.Stager.test_an_a3_dir_that_resolves_outside_its_root_is_unstaged_and_rec
+KILLED   S68 the a3 root is widened  FAIL: test_the_a3_root_is_the_owners_pscratch_home (__main__.Stager.test_the_a3_root_is_the_owners_pscratch_home)
+KILLED   S70 the a3 root loses its trailing slash  FAIL: test_the_a3_root_is_the_owners_pscratch_home (__main__.Stager.test_the_a3_root_is_the_owners_pscratch_home)
+KILLED   S61 a refused a3 partial stays tracked  FAIL: test_an_s0_stop_promotes_no_a3_file_either (__main__.Stager.test_an_s0_stop_promotes_no_a3_file_either)
+KILLED   R01 the table is not pinned  FAIL: test_destinations_and_table (__main__.Recv.test_destinations_and_table)
+KILLED   R02 a non-empty destination passes  FAIL: test_destinations_and_table (__main__.Recv.test_destinations_and_table)
+KILLED   R03 a writable destination passes  FAIL: test_destinations_and_table (__main__.Recv.test_destinations_and_table)
+KILLED   R04 links are received  FAIL: test_stream_refusals (__main__.Recv.test_stream_refusals) (name='a link')
+KILLED   R05 unknown names are received  FAIL: test_stream_refusals (__main__.Recv.test_stream_refusals) (name='an unknown name')
+KILLED   R06 the hash is not checked  FAIL: test_a_file_off_its_pin_is_set_aside_and_stops (__main__.Recv.test_a_file_off_its_pin_is_set_aside_and_stops) (dest='s0/data_b1_j101.npz')
+KILLED   R07 received files stay writable  FAIL: test_sends_the_login_and_the_fetch (__main__.Launcher.test_sends_the_login_and_the_fetch)
+KILLED   R08 a missing s0 file passes  FAIL: test_a_missing_s0_file_stops (__main__.Recv.test_a_missing_s0_file_stops)
+KILLED   R09 a file off its pin passes  FAIL: test_an_unstaged_a3_file_that_arrives_off_its_pin_stops (__main__.Recv.test_an_unstaged_a3_file_that_arrives_off_its_pin_stops)
+KILLED   R10 missing a3 files are not the stager's  FAIL: test_missing_a3_files_pass_as_partial_only_when_the_stager_listed_them (__main__.Recv.test_missing_a3_files_pass_as_partial_only_when_the_stager_listed_th
+KILLED   R11 the stager's verdict is not compared  FAIL: test_missing_a3_files_pass_as_partial_only_when_the_stager_listed_them (__main__.Recv.test_missing_a3_files_pass_as_partial_only_when_the_stager_listed_th
+KILLED   R12 a dest twice passes the check  FAIL: test_a_file_twice_stops (__main__.Recv.test_a_file_twice_stops)
+KILLED   R13 one directory for both groups  FAIL: test_destinations_and_table (__main__.Recv.test_destinations_and_table)
+KILLED   R14 the receipt size is unbounded  FAIL: test_an_oversized_or_repeated_receipt_stops (__main__.Recv.test_an_oversized_or_repeated_receipt_stops)
+KILLED   R15 a refused file keeps its name  FAIL: test_a_file_off_its_pin_is_set_aside_and_stops (__main__.Recv.test_a_file_off_its_pin_is_set_aside_and_stops) (dest='s0/data_b1_j101.npz')
+KILLED   R16 a stream without a receipt passes  FAIL: test_a_stream_without_the_receipt_stops (__main__.Recv.test_a_stream_without_the_receipt_stops)
+KILLED   R17 a destination path may hold a link  FAIL: test_a_destination_reached_through_a_link_stops (__main__.Recv.test_a_destination_reached_through_a_link_stops)
+KILLED   R18 the destination parent may admit others  FAIL: test_a_parent_with_group_or_other_access_stops (__main__.Recv.test_a_parent_with_group_or_other_access_stops)
+KILLED   R19 an incomplete file is not recorded  FAIL: test_a_failed_receive_or_send_exits_5 (__main__.Launcher.test_a_failed_receive_or_send_exits_5)
+KILLED   R20 a STOP drops the record of received files  FAIL: test_a_failed_receive_or_send_exits_5 (__main__.Launcher.test_a_failed_receive_or_send_exits_5)
+KILLED   R21 SHA256SUMS need not arrive  FAIL: test_sha256sums_must_arrive_and_list_exactly_the_received_files (__main__.Recv.test_sha256sums_must_arrive_and_list_exactly_the_received_files) (name='abs
+KILLED   R22 SHA256SUMS is not compared  FAIL: test_sha256sums_must_arrive_and_list_exactly_the_received_files (__main__.Recv.test_sha256sums_must_arrive_and_list_exactly_the_received_files) (name='sta
+KILLED   R23 a repeated SHA256SUMS row passes  FAIL: test_sha256sums_must_arrive_and_list_exactly_the_received_files (__main__.Recv.test_sha256sums_must_arrive_and_list_exactly_the_received_files) (name='a r
+KILLED   R24 a work-file dest name passes  FAIL: test_a_table_dest_named_like_a_work_file_is_refused (__main__.Recv.test_a_table_dest_named_like_a_work_file_is_refused) (suffix='.partial')
+KILLED   R25 files are written under their final name  FAIL: test_a_failed_receive_or_send_exits_5 (__main__.Launcher.test_a_failed_receive_or_send_exits_5)
+KILLED   R26 each write reopens its destination by path  FAIL: test_an_ancestor_swapped_for_a_link_after_the_checks_cannot_redirect_a_write (__main__.Recv.test_an_ancestor_swapped_for_a_link_after_the_checks_cannot_re
+KILLED   X01 the receipt verdict is not checked  FAIL: test_refusals (__main__.Send.test_refusals)
+KILLED   X02 the verdict line may be a substring  FAIL: test_refusals (__main__.Send.test_refusals)
+KILLED   X03 a linked tree is sent  FAIL: test_refusals (__main__.Send.test_refusals)
+KILLED   X04 TAR_OPTIONS is kept  FAIL: test_a_readonly_tar_options_from_bash_env_stops (__main__.Send.test_a_readonly_tar_options_from_bash_env_stops)
+KILLED   X05 the verdict count is not checked  FAIL: test_a_nested_verdict_key_refuses (__main__.Send.test_a_nested_verdict_key_refuses)
+KILLED   X06 the whole trees are sent  FAIL: test_sends_receipt_sums_and_the_two_trees_only (__main__.Send.test_sends_receipt_sums_and_the_two_trees_only) (verdict='PASS')
+KILLED   X07 the SHA256SUMS rows are not checked  FAIL: test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent (__main__.Send.test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_ar
+KILLED   X08 a linked subdirectory is sent  FAIL: test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent (__main__.Send.test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_ar
+KILLED   X09 a linked file is sent  FAIL: test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent (__main__.Send.test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_ar
+KILLED   X10 an empty SHA256SUMS passes  FAIL: test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_are_sent (__main__.Send.test_only_well_formed_sha256sums_rows_of_regular_unlinked_files_ar
+KILLED   X11 a failed unset of TAR_OPTIONS passes  FAIL: test_a_readonly_tar_options_from_bash_env_stops (__main__.Send.test_a_readonly_tar_options_from_bash_env_stops)
+KILLED   X12 a \u escape in the receipt passes  FAIL: test_a_unicode_escape_in_the_receipt_refuses (__main__.Send.test_a_unicode_escape_in_the_receipt_refuses)
+KILLED   X13 SHA256SUMS is read twice  FAIL: test_sha256sums_is_read_once (__main__.Send.test_sha256sums_is_read_once)
+KILLED   C07 a non-empty destination passes  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C08 the destination parent may admit others  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C16 a destination path may hold a link  FAIL: test_fetch_destinations_must_be_physical_paths_and_listable (__main__.Launcher.test_fetch_destinations_must_be_physical_paths_and_listable)
+KILLED   C17 an unlistable destination passes  FAIL: test_fetch_destinations_must_be_physical_paths_and_listable (__main__.Launcher.test_fetch_destinations_must_be_physical_paths_and_listable)
+KILLED   C18 the fetch cert gate ignores step t  FAIL: test_the_fetch_cert_gate_covers_step_t (__main__.Launcher.test_the_fetch_cert_gate_covers_step_t)
+KILLED   C19 step t runs in the remote environment  FAIL: test_sends_the_login_and_the_fetch (__main__.Launcher.test_sends_the_login_and_the_fetch)
+KILLED   C20 no cert re-check before step s  FAIL: test_a_cert_spent_since_the_preflight_stops_before_step_s (__main__.Launcher.test_a_cert_spent_since_the_preflight_stops_before_step_s)
+KILLED   C09 the fetch table is not checked  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C10 the receiver snapshot is not pinned  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C11 the sender snapshot is not pinned  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C12 the receiver rc is ignored  FAIL: test_a_failed_receive_or_send_exits_5 (__main__.Launcher.test_a_failed_receive_or_send_exits_5)
+KILLED   C13 the send ssh rc is ignored  FAIL: test_a_failed_receive_or_send_exits_5 (__main__.Launcher.test_a_failed_receive_or_send_exits_5)
+KILLED   C14 a linked destination passes  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   C15 a group-writable destination passes  FAIL: test_fetch_refuses_before_any_connect (__main__.Launcher.test_fetch_refuses_before_any_connect)
+KILLED   G07 j need not be 100+b  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+KILLED   G08 the recorded bytes are dropped  ERROR: test_need_kib_and_the_member_bound (__main__.Generator.test_need_kib_and_the_member_bound)
+KILLED   G09 the a3 count is not checked  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+KILLED   G10 the s0 count is not checked  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+KILLED   G20 bkg_dump.npz is not selected  the generator refused
+KILLED   G21 the htar sizes are not joined by path  ERROR: test_need_kib_and_the_member_bound (__main__.Generator.test_need_kib_and_the_member_bound)
+KILLED   G11 the need omits the a3 bytes  FAIL: test_need_kib_and_the_member_bound (__main__.Generator.test_need_kib_and_the_member_bound)
+KILLED   G12 the tar md5 line is not required  FAIL: test_a_record_drift_is_caught (__main__.Generator.test_a_record_drift_is_caught)
+mutants: 180 run of 180 defined, 0 not killed
+end=2026-12-12T06:58:50Z secs=1580 rc=0

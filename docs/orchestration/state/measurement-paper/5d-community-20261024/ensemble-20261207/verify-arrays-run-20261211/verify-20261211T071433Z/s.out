@@ -1,0 +1,27 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it)
+host=login38 start=2026-12-11T07:14:37Z M'=02e258e48d7224f94d821ae1f20efb40425e7d9a mode=verify class=universes PW=/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z pid=1728818
+PW preflight: PASS, n_tasks=11
+PW jobs: [62992537|ensarra_first_uni|COMPLETED;62992538_0|ensarra_main_uni|COMPLETED;62992538_1|ensarra_main_uni|COMPLETED;62992538_2|ensarra_main_uni|COMPLETED;62992538_3|ensarra_main_uni|COMPLETED;62992538_4|ensarra_main_uni|COMPLETED;62992538_5|ensarra_main_uni|COMPLETED;62992538_6|ensarra_main_uni|COMPLETED;62992538_7|ensarra_main_uni|COMPLETED;62992538_8|ensarra_main_uni|COMPLETED;62992538_9|ensarra_main_uni|COMPLETED;62992538_10|ensarra_main_uni|COMPLETED;62992540_0|ensarra_rep_uni|COMPLETED;62992540_1|ensarra_rep_uni|COMPLETED;62992540_2|ensarra_rep_uni|COMPLETED;62992540_3|ensarra_rep_uni|COMPLETED;62992540_4|ensarra_rep_uni|COMPLETED;62992540_5|ensarra_rep_uni|COMPLETED;62992540_6|ensarra_rep_uni|COMPLETED;62992540_7|ensarra_rep_uni|COMPLETED;62992540_8|ensarra_rep_uni|COMPLETED;62992540_9|ensarra_rep_uni|COMPLETED;62992540_10|ensarra_rep_uni|COMPLETED]
+PW jobs ended: first 1, main 11 tasks, repeat 11 tasks
+squeue: [62999422 enspilotfs_repeat RUNNING 30:00 1]
+VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T071438Z
+clone porcelain=[] head=02e258e48d7224f94d821ae1f20efb40425e7d9a
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+== iris
+m3246_g             1349.2            90000.0    162609.1     180000.0
+balance_node_h=180000.0 - 162609.1 this=0.5 rc=0
+== lfs quota
+      /pscratch 18958634148  21474836480 32212254720       - 7663168  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+63000716 records=1 JobName=ensvrfy_uni Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+record parsed: JobId=63000716 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensvrfy_uni Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63000716 PENDING None N/A]
+end=2026-12-11T07:16:36Z
+RELAYED tee_rc=0
+SUBMITTED verify=63000716 PW=/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z VDIR=/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T071438Z

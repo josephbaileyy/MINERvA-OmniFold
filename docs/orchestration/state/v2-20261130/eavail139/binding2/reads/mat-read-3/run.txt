@@ -1,0 +1,5 @@
+start 2026-12-11T05:14:53Z account codex-school model gpt-6.2-sol effort high
+rc=0
+end 2026-12-11T05:16:03Z
+account codex-school; model gpt-6.2-sol; reasoning effort high (codex.err header); sandbox read-only; packet per SHA256SUMS-packet.txt.
+VERDICT: NOT CONFIRMED (C4). C1-C3 CONFIRMED. Open: C4 Getq0True/Getq3True bodies; NIT finite qualifier. Answered by MAT-SOURCE-READ.txt ADDENDUM 3 and 10.10 edits; re-read = mat-read-4.

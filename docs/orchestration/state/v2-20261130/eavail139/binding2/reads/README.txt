@@ -12,3 +12,8 @@ Binding 2 AMENDMENT 2 (2026-12-10): b2-a2-r1 is the second-family read (codex-sc
 prompt, the packet's provenance and sha256 list, the report verbatim, rc, account and UTC times, and DISPOSITIONS.txt.
 b2-a2-r1 also holds the run header; b2-a2-r2 holds usage.json and attempts.txt (two earlier attempts that wrote no
 report). The fixes made after read b2-a2-r2 (a89d38d5b) have had no second-family read.
+
+Binding 2 prod package (2026-12-10): b2-p-r1 is the second-family read (Copilot CLI --model auto, which ran
+mai-code-2-flash; VERDICT READY, no finding). It holds the prompt, the packet's provenance and sha256 list, the report
+verbatim, rc, account, UTC times, usage.json, the run footer and DISPOSITIONS.txt, which states the read's limits (a
+flash model; the larger files read in ranges, not whole).

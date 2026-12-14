@@ -1,0 +1,12 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/wt-eav139-p2/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: P job, 7 binding files at their shas, M 628df3446e10d7b2a8251c3a68208ed02b1c9fee, ack ACK-COV2D-EAV139B3P2FETCH-20261211T232313Z, GO DIR-GO-EAV139-B3P2FETCH-20261211
+power: AC
+cert: 17064 s left
+=== [STOP] lines for cov2d and the director, verbatim ===
+[STOP] equiv-b5_PA: the tool exited 3: {"verdict": "FAIL", "out": "/pscratch/sd/j/josephrb/eav139-b3-p2/b5/out/equiv-b5_PA.json", "atime_changed": ["/pscratch/sd/j/josephrb/fd-ct-5b-20261030/merged/runEventLoopOmniFold_5D_PA_zero.root"], "E1_rows_differing": 0, "E3_moved": 0, "E3_unexplained": 0}  <config-p-b5>
+REFUSED: the job STOPped; send OUT/STOP-LINES.txt (and any STOP-COV2D.txt or NS-LISTING.json) to cov2d and the director now, verbatim, and touch nothing on NERSC

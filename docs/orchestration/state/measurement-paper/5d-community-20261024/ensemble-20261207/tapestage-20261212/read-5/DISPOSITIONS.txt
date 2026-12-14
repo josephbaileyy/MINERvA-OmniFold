@@ -1,0 +1,16 @@
+Read 5 (codex-school2, gpt-6.2-sol, medium) of the package at 24321c21: VERDICT NOT-READY.
+CLOSED: items 7/B2, M3, 8, 9, 6 (the trailer), the STOP note, the post-PASS stdout (-u). ACCEPTED: M6 (name and
+free-text QOS), the director dispositions 5, 6 and 12. OPEN: item 3 (MAJOR). New: 1 MINOR.
+FIXED = changed in this PR, with the test that now fails on the defect.
+
+Item 3, MAJOR (StdOut=<expected> followed by a stray word, e.g. " /../../outside.out", passed the token check)
+  FIXED. No committed record shows scontrol's line layout, so the check does not assume one. The matching
+  StdOut/StdErr token must occur exactly once, equal one of the two accepted forms, and either end its line
+  (trailing blanks stripped) or be followed by another Key= token. A stray word after it refuses.
+  Tests: test_a_job_record_that_is_not_the_request_is_cancelled (the whitespace-suffix case);
+  test_the_unexpanded_stdio_form_is_accepted (the one-line layout, and a multi-line layout with StdOut on its own
+  line and trailing blanks, both pass). Mutant L34.
+
+MINOR (a failing stderr write of the STOP note suppresses the STOP reason and the exit 2)
+  FIXED. The note and the STOP reason are printed independently, each best effort; the exit is 2 regardless.
+  Test: test_a_failing_stderr_on_a_stop_still_exits_2. Mutants S43, S44.

@@ -1,0 +1,10 @@
+read: 2 (the director's scoped DELTA read, 2026-12-12: do read 1's BLOCKER fixes close them, and does the delta add a defect)
+reader: codex-school2
+started=2026-12-12T06:14:41Z  rc=0; ended=2026-12-12T06:19:38Z; report non-empty (5995 B); no limit error in the err tail; tokens used 78,810
+header: model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only
+packet: git archive of stage0fetch-20261212/ at e44c32bb (it includes read-1/), and delta.diff = git diff 053b9903 e44c32bb of the package excluding read-1/. Not committed (scratchpad).
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-s0f-2 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-s0f-2/last.md "$(cat $SCRATCH/read-s0f-2/PROMPT.md)" </dev/null > $SCRATCH/read-s0f-2/codex.out 2> $SCRATCH/read-s0f-2/codex.err
+($SCRATCH = the lane's scratchpad; prompt.txt is PROMPT.md, report.txt is last.md, both verbatim)

@@ -1,0 +1,73 @@
+# cd docs/orchestration/state/v2-20261130/eavail139/binding-order3 && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 nice -n 19 ~/miniconda3/bin/python3 -B test_connect_order3.py -v on the laptop, ended 2026-12-13T05:13:08Z (file mtime), head d687d3fa08a5ec3462b9786137f16f07b280316d (clean tree); the record head 4857c1bd changed only test_eav139_order3_build.py
+test_blocks_are_the_pinned_list (__main__.TestDerivedDiffs.test_blocks_are_the_pinned_list) ... ok
+test_check_reports_ok (__main__.TestDerivedDiffs.test_check_reports_ok) ... ok
+test_kept_lines_byte_for_byte_in_order (__main__.TestDerivedDiffs.test_kept_lines_byte_for_byte_in_order) ... ok
+test_shared_gates_are_the_templates (__main__.TestDerivedDiffs.test_shared_gates_are_the_templates)
+the local-gate, power, cert and caffeinate code of both connects is the template's own lines ... ok
+test_spans_and_template_digests_are_pinned (__main__.TestDerivedDiffs.test_spans_and_template_digests_are_pinned) ... ok
+test_the_generator_enforces_its_spans_and_writes_nothing_on_a_refusal (__main__.TestDerivedDiffs.test_the_generator_enforces_its_spans_and_writes_nothing_on_a_refusal) ... ok
+test_the_generator_holds_the_same_span_table (__main__.TestDerivedDiffs.test_the_generator_holds_the_same_span_table) ... ok
+test_the_stage_quota_block_is_verbatim (__main__.TestDerivedDiffs.test_the_stage_quota_block_is_verbatim) ... ok
+test_build_ok_counts_the_receipt (__main__.TestFetch.test_build_ok_counts_the_receipt) ... ok
+test_c_null_line_names_the_references (__main__.TestFetch.test_c_null_line_names_the_references) ... ok
+test_flatten_and_order3_lines_are_exact (__main__.TestFetch.test_flatten_and_order3_lines_are_exact) ... ok
+test_good_fetch (__main__.TestFetch.test_good_fetch) ... ok
+test_missing_product (__main__.TestFetch.test_missing_product) ... ok
+test_pass_lines_exactly_once (__main__.TestFetch.test_pass_lines_exactly_once) ... ok
+test_phi_t_digest (__main__.TestFetch.test_phi_t_digest) ... ok
+test_receipt_paths_must_be_plain (__main__.TestFetch.test_receipt_paths_must_be_plain) ... ok
+test_receipt_schema_tree_and_rows (__main__.TestFetch.test_receipt_schema_tree_and_rows) ... ok
+test_remote_rehash_must_match (__main__.TestFetch.test_remote_rehash_must_match) ... ok
+test_remote_stat_refuses_links_extra_links_and_sizes (__main__.TestFetch.test_remote_stat_refuses_links_extra_links_and_sizes) ... ok
+test_stage_pass_copy_is_bytes (__main__.TestFetch.test_stage_pass_copy_is_bytes) ... ok
+test_stop_line (__main__.TestFetch.test_stop_line) ... ok
+test_tar_members_refused (__main__.TestFetch.test_tar_members_refused) ... ok
+test_unlogged_job_makes_no_call (__main__.TestFetch.test_unlogged_job_makes_no_call) ... ok
+test_verify_not_clean (__main__.TestFetch.test_verify_not_clean) ... ok
+test_wrong_qos_or_state (__main__.TestFetch.test_wrong_qos_or_state) ... ok
+test_ack_and_go_required (__main__.TestStage.test_ack_and_go_required) ... ok
+test_archive_size_or_listing_wrong (__main__.TestStage.test_archive_size_or_listing_wrong) ... ok
+test_call_order_and_environments (__main__.TestStage.test_call_order_and_environments) ... ok
+test_check_only_makes_no_call (__main__.TestStage.test_check_only_makes_no_call) ... ok
+test_exemptions_refused (__main__.TestStage.test_exemptions_refused) ... ok
+test_good_stage (__main__.TestStage.test_good_stage) ... ok
+test_mkroot_failure (__main__.TestStage.test_mkroot_failure) ... ok
+test_out_exists_refuses (__main__.TestStage.test_out_exists_refuses) ... ok
+test_pass_needs_both_records (__main__.TestStage.test_pass_needs_both_records) ... ok
+test_preflight_each_status_is_checked (__main__.TestStage.test_preflight_each_status_is_checked) ... ok
+test_preflight_lines_are_exact (__main__.TestStage.test_preflight_lines_are_exact) ... ok
+test_preflight_not_a_login_node (__main__.TestStage.test_preflight_not_a_login_node) ... ok
+test_preflight_root_and_ancestors (__main__.TestStage.test_preflight_root_and_ancestors) ... ok
+test_preflight_stderr_is_kept_apart (__main__.TestStage.test_preflight_stderr_is_kept_apart) ... ok
+test_preflight_tools (__main__.TestStage.test_preflight_tools) ... ok
+test_quota_over_refuses_before_mkroot (__main__.TestStage.test_quota_over_refuses_before_mkroot) ... ok
+test_refs_not_all_copied (__main__.TestStage.test_refs_not_all_copied) ... ok
+test_short_cert_refuses_before_any_call (__main__.TestStage.test_short_cert_refuses_before_any_call) ... ok
+test_stage_nonzero_without_stop_line (__main__.TestStage.test_stage_nonzero_without_stop_line) ... ok
+test_stage_pass_file_not_pass (__main__.TestStage.test_stage_pass_file_not_pass) ... ok
+test_stage_pass_line_count (__main__.TestStage.test_stage_pass_line_count) ... ok
+test_stage_stop (__main__.TestStage.test_stage_stop) ... ok
+test_the_archive_row_must_sit_under_its_directory (__main__.TestStage.test_the_archive_row_must_sit_under_its_directory) ... ok
+test_usage_refusals_make_no_call (__main__.TestStage.test_usage_refusals_make_no_call) ... ok
+test_call_order_and_scope (__main__.TestSubmit.test_call_order_and_scope) ... ok
+test_canonical_refuses (__main__.TestSubmit.test_canonical_refuses) ... ok
+test_check_only_makes_no_call (__main__.TestSubmit.test_check_only_makes_no_call) ... ok
+test_deploy_check_failure (__main__.TestSubmit.test_deploy_check_failure) ... ok
+test_deploy_fragment_refuses_for_real (__main__.TestSubmit.test_deploy_fragment_refuses_for_real) ... ok
+test_fence (__main__.TestSubmit.test_fence) ... ok
+test_fence_sees_hidden_partition_jobs (__main__.TestSubmit.test_fence_sees_hidden_partition_jobs) ... ok
+test_good_submit (__main__.TestSubmit.test_good_submit) ... ok
+test_purge_listing_names_exactly_the_reused_inputs (__main__.TestSubmit.test_purge_listing_names_exactly_the_reused_inputs) ... ok
+test_purge_margin_refuses (__main__.TestSubmit.test_purge_margin_refuses) ... ok
+test_puts_refuse_existing_files (__main__.TestSubmit.test_puts_refuse_existing_files) ... ok
+test_quota_over (__main__.TestSubmit.test_quota_over) ... ok
+test_remote_digest_mismatch (__main__.TestSubmit.test_remote_digest_mismatch) ... ok
+test_remote_sha_covers_every_pinned_file (__main__.TestSubmit.test_remote_sha_covers_every_pinned_file) ... ok
+test_submitted_row_must_verify (__main__.TestSubmit.test_submitted_row_must_verify) ... ok
+test_usage_refusals_make_no_call (__main__.TestSubmit.test_usage_refusals_make_no_call) ... ok
+
+----------------------------------------------------------------------
+Ran 65 tests in 260.741s
+
+OK
+rc=0

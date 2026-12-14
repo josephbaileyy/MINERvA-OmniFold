@@ -1,0 +1,5 @@
+HEAD a9636bac36b37895a9182886f5ca8097a6e32a8e package porcelain=[M docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/README.md
+ M docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/test_ensemble_copy.py] only=C27
+BASELINE PASS  test_ensemble_copy.py Ran 97 tests in 4.584s OK; test_ensemble_hpss.py Ran 37 tests in 9.778s OK; test_ensemble_copy_launch.py Ran 77 tests in 70.735s OK
+C27 a growing source streamed past its listed size: killed  FAIL: test_a_growing_source_stops_before_its_listed_size_is_passed; test_ensemble_copy.py Ran 97 tests in 4.848s FAILED (failures=1); test_ensemble_hpss.py Ran 37 tests in 9.515s OK; test_ensemble_copy_launch.py Ran 77 tests in 72.416s OK
+mutants=1 survived_or_unapplied=0

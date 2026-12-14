@@ -1,0 +1,28 @@
+EE                                                                       [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of TestRealSourcePath.test_a_protected_omnifile_is_refused_before_root_open _
+
+cls = <class 'test_equiv_source_path.TestRealSourcePath'>
+
+    @classmethod
+    def setUpClass(cls):
+        if getattr(os, "O_NOATIME", None) is None:
+>           raise AssertionError("no O_NOATIME here: run this file under Linux (see the docstring), it never skips")
+E           AssertionError: no O_NOATIME here: run this file under Linux (see the docstring), it never skips
+
+docs/orchestration/state/v2-20261130/eavail139/binding3/test_equiv_source_path.py:62: AssertionError
+_ ERROR at setup of TestRealSourcePath.test_the_fence_is_loaded_and_an_unprotected_omnifile_reaches_root_open _
+
+cls = <class 'test_equiv_source_path.TestRealSourcePath'>
+
+    @classmethod
+    def setUpClass(cls):
+        if getattr(os, "O_NOATIME", None) is None:
+>           raise AssertionError("no O_NOATIME here: run this file under Linux (see the docstring), it never skips")
+E           AssertionError: no O_NOATIME here: run this file under Linux (see the docstring), it never skips
+
+docs/orchestration/state/v2-20261130/eavail139/binding3/test_equiv_source_path.py:62: AssertionError
+=========================== short test summary info ============================
+ERROR docs/orchestration/state/v2-20261130/eavail139/binding3/test_equiv_source_path.py::TestRealSourcePath::test_a_protected_omnifile_is_refused_before_root_open
+ERROR docs/orchestration/state/v2-20261130/eavail139/binding3/test_equiv_source_path.py::TestRealSourcePath::test_the_fence_is_loaded_and_an_unprotected_omnifile_reaches_root_open
+2 errors in 0.10s

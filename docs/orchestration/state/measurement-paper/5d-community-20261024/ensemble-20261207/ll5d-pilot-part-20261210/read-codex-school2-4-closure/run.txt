@@ -1,0 +1,10 @@
+reader: codex-school2 (CODEX_HOME=~/.codex-school2), model gpt-6.2-sol, -c model_reasoning_effort=medium (closure round)
+started: 2026-12-11T08:04:49Z  rc=0
+header: model: gpt-6.2-sol
+packet: excerpts/diff (git show at 022daaf1a831c93dc00ea7b6526a056990ed957a) named in prompt.txt; not committed
+
+(required fields, added 2026-12-11 per the ops register rule E04/Q05; argv from this session's transcript; $SCRATCH = the lane's scratchpad)
+account: codex-school2
+model: gpt-6.2-sol
+effort: medium
+argv: CODEX_HOME=~/.codex-school2 codex exec --skip-git-repo-check -C $SCRATCH/read-pp3 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=medium --output-last-message $SCRATCH/read-pp3/last.md "$(cat $SCRATCH/read-pp3/PROMPT.md)" </dev/null > $SCRATCH/read-pp3/codex.out 2> $SCRATCH/read-pp3/codex.err

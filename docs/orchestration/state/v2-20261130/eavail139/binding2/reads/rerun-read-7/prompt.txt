@@ -1,0 +1,41 @@
+You are a second reader of a NERSC launch package for a physics analysis: read 7, at HIGH effort, scoped to the FULL
+rerun diff at the final code head. Read-only: do not run anything that writes outside your sandbox, and do not contact
+any network.
+
+The packet is a git archive at 4d8eaec345763c14945fc82615da89f4fa59caf6 of the binding-2 files, with:
+- RERUN-DIFF-45c86496-to-head.diff: the whole change since the reviewed, run and released release package (read
+  records excluded);
+- SECTION-10.14.md: the committed section describing it;
+- READ-5-REPORT.md and READ-6-REPORT.md: reads 5 and 6 (HIGH), each REVISE with 2 MAJOR; FIXES-since-read-6.diff:
+  the fixes since read 6. Check each read-6 finding is closed, AND review the whole rerun diff independently at HIGH.
+  Do not assume earlier reads.
+
+What the package is: release job 63009841 ended TIMEOUT. Band MINOS_0's 1092 s verify was a single-file CFS slow
+read, and its ratio was still reading at the kill. The director approved a MINOS_0-only rerun:
+- PAR 1, LIMIT 00:50:00, a fresh root eav139-b2-rr0;
+- the binding cap raised to 9600 node-s (9565 reserved, plus room for a TIMEOUT's ~20 s overrun);
+- an lstat of the kept npz (in eav139-b2-prod, outside the protected list) before and after, in the job's own
+  receipts (eavail139_lstat.py, two new tool steps).
+Release's code paths are generalized as listed in SECTION-10.14.md, and release's outputs must be unchanged.
+
+RULED, do not re-litigate: the director accepted the race class where a concurrent same-account writer swaps a
+same-path before receipt, or the out/ directory, between the driver's consumes re-hash and the tool's open. Report it
+only if SECTION-10.14.md misdescribes it.
+NOT yet ruled, and put to the director: the same writer forging a CONSISTENT lstat receipt and stdout inside the
+job's own out/ after the after step and before the driver hashes out/. Report only whether SECTION-10.14.md
+describes this accurately, and any other way to pass the fetch with inconsistent receipts.
+
+Review everything in the diff for launch-blocking defects:
+1. Does the generated rerun config do exactly what the director approved, and nothing more? Check it against the
+   release config.
+2. Will the job driver (eavail139_b2_job.py: preflight, P11 probes, step_tool, receipt_checks, consumes) accept both
+   lstat steps on a good run, and STOP on a bad one?
+3. Is the fill correct: the anchors, FILES_SHA, the cap gate and its receipts, the release-row identity check, the
+   memory gate, RERUN_LINES? Does the filled connect (eavail139_b2_connect_rerun.sh) fetch and verify every receipt
+   the job writes, including both lstat receipts?
+4. Are release, diag, pilot and prod unchanged in behaviour?
+5. Do the tests and the mutant table test the claims made?
+6. Do SECTION-10.14.md's numbers, hashes and claims match the code and receipts?
+
+Report findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line and a concrete failure scenario. Do not report
+style. End with exactly one line: "VERDICT: GO", "VERDICT: GO WITH NITS" or "VERDICT: REVISE".

@@ -1,0 +1,7 @@
+base=40ec3f413ad8e3c3a1e19d90813798f0c2d188fe (origin/main at worktree creation; the package files are new in the commit above it)
+67ef7bc0b246dc86f986e9c42f91168d989e73dca25af1df01f3dfa3249dd819  fig10_by_period.py
+b084e121a6bd078a924327dfc958f63e0051e70b3e92adae935ecd5570c5f877  test_fig10_by_period.py
+# python: Python 3.12.2
+Ran 13 tests in 0.022s
+
+OK

@@ -1,0 +1,5 @@
+start 2026-12-11T05:07:04Z account codex-school model gpt-6.2-sol effort high
+rc=0
+end 2026-12-11T05:08:17Z
+account codex-school (critical-read order step 1); model gpt-6.2-sol (codex.err header: model: gpt-6.2-sol, reasoning effort: high); sandbox read-only; packet = the 3 files in SHA256SUMS-packet.txt (built at b2diag HEAD 7ed9627a33b6cac9cd81b6dbc662a70113ddb761); report = the reader's final message (--output-last-message).
+VERDICT: NOT CONFIRMED (C4). C1-C3 CONFIRMED. BLOCKERS: C4 not decidable from excerpts; E2 other mechanisms not excluded. Answered by MAT-SOURCE-READ.txt ADDENDUM 1 and EAVAIL139-BINDING-2.md 10.10 'Exactly once, and no other mechanism'; re-read = mat-read-2.

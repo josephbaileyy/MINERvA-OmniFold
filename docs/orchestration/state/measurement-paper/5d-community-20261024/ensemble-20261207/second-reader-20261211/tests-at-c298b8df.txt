@@ -1,0 +1,26 @@
+head=c298b8df700f8953f48a91badd5fbd07c416029b
+Ran 57 tests in 1.513s
+
+OK
+--- test_control_manifest
+Ran 5 tests in 0.058s
+
+OK
+--- test_scripts_second_reader.py
+Ran 14 tests in 0.728s
+
+OK
+--- test_scripts_verify.py
+Ran 20 tests in 1.813s
+
+OK
+--- test_verify_guard_second_reader.py
+Ran 43 tests in 12.613s
+
+OK
+--- test_verify_guard.py
+Ran 56 tests in 16.427s
+
+OK (skipped=2)
+--- fill_verify_pins --check
+fill_verify_pins --check: OK

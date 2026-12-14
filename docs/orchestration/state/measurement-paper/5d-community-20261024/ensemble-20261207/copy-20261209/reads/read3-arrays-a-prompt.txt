@@ -1,0 +1,25 @@
+You are reviewing a code change before it runs on a production HPC system. This is a careful code review, first read, high effort. Read the files in ./in/ (a packet; there is no repository checkout). Do not run network commands. You may run python locally on the packet files.
+
+CONTEXT
+A copy tool copies one VERIFIED class of physics outputs from scratch storage to a new project directory and then to tape. Three phases, each an xfer-queue job: `list` (ensemble_copy_list.py builds a TSV of every file to copy), `copy` (ensemble_copy.py copies exactly the listed files and checks digests), `hpss` (ensemble_hpss.py/.sh archives the copy). The list builder's original census rule: every regular file under the class root must be an `evidence` row (a file the class verifier verified) or a `rejected` attempt's file; anything else refuses. That rule assumed a root holding only attempts (`layout: reruns`).
+
+THE CHANGE (in/delta.diff; head in in/HEAD.txt) adds `layout: arrays-a` for classes verified on their production work directory (PW) itself:
+1. The class root IS the stage (the PW). The census covers the whole PW EXCEPT two top-level directories skipped by declaration: `deploy/` (a git clone) and `verify-<YYYYMMDDTHHMMSSZ>/` (class verification directories; their out/ files are the pinned `receipt` rows). A skipped name must be a real directory.
+2. New row kind `context`: the PW's own run records, by exact-name regex (CONTEXT_ARRAYS_A), and per-attempt task logs `<main|repeat>/task-N/logs/<stem>.<out|err>` accepted only where `<main|repeat>/task-N/<stem>` is an attempt of the manifest or the repeats table. Their sha256 is read at list time (streamed) and the copy checks it.
+3. copy_spec.py requires a `layout` key; the job passes it; copy-specs.json gets the `universes` row.
+4. Tests (test_ensemble_copy.py classes ArraysA, ArraysARealPW; test_ensemble_copy_launch.py Spec) and mutants A1-A15.
+
+The approving rule from the project director: "ONLY the declared exclusions are skipped. A planted stray file anywhere else under the PW must make the list refuse."
+
+REAL DATA in the packet: in/production-PW-paths.tsv (size and relative path of every file under the real PW except deploy/, from a committed fetch), in/verify-VDIR-paths.tsv (the verification directory's files), in/universes-class-manifest.tsv (the 175-row class manifest). The class verifier is in/docs/.../class-verifier-20261209/ensemble_class_verify.py.
+
+QUESTIONS (answer each with evidence: file:line and a concrete input):
+A. Can any file outside deploy/ and verify-<UTC>/ be silently skipped, or copied without being evidence/rejected/context? Check the skip logic (top level only? exact names? non-directories?), the walk, and the root == stage handling (root_rel == "": every path join, the rejected-attempt prefix check, the receipt-vs-census overlap check).
+B. Can a context regex or the task-log rule admit a file it should not (prefix/suffix tricks, `..`, nested paths, a log for a non-attempt, a name that is also evidence)? Is any real PW name (production-PW-paths.tsv) left unclassified, or classified as context when it is inside an attempt?
+C. Is skipping verify-*/ safe? Could evidence or a rejected attempt live under a skipped dir? Are the receipts, which lie under a skipped dir, still opened safely (lstat chain, O_NOFOLLOW, pinned digest)?
+D. context_sha: the open, the size check against the census, the streamed hash, the TOCTOU window between census and hash and copy. Does ensemble_copy.py's pass 1 / copy / last lstat treat `context` rows correctly (digest required, not "-")? Does ensemble_hpss treat the new kind correctly?
+E. The universes row: are the paths, digests, cap_bytes (26,000,000,000 vs about 24.58 GB evidence + 1.22 GB context), time limits and HPSS names consistent with the packet's data and with copy_spec's rules?
+F. Do the tests actually prove the director's rule (A)? Name any mutant of the new code that would survive the test suite.
+G. Anything else that would make the list, copy or hpss phase fail or copy the wrong set on the real PW.
+
+OUTPUT: a numbered findings list, each with severity BLOCKER / MAJOR / MINOR / NIT, location, a concrete failure scenario, and a suggested fix. End with one line: VERDICT: GO-READY or VERDICT: NOT GO-READY.

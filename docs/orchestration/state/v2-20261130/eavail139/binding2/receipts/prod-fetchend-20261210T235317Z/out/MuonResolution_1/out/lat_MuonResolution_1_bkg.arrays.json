@@ -1,0 +1,39 @@
+{
+ "arrays": {
+  "bkg_nd": {
+   "dtype": "float64",
+   "sha256": "96a6346b1caa19c9d607291ee1c324c87131da551abb2f5f1453633d0991b35e",
+   "shape": [
+    14,
+    16,
+    7,
+    7,
+    6
+   ]
+  },
+  "bkg_reco": {
+   "dtype": "float64",
+   "sha256": "c89a866daa6b38d5172f7e78e9f052a3fbf86b5ff2122b9b1608ae4661a26502",
+   "shape": [
+    621760,
+    5
+   ]
+  },
+  "bkg_w": {
+   "dtype": "float64",
+   "sha256": "930ca04a0a817da698018bd1e544b4205b58421ef63ef71d81f60cad2fcef6a4",
+   "shape": [
+    621760
+   ]
+  },
+  "meta": {
+   "dtype": "<U722",
+   "sha256": "a052bc65165abb03976cc3b002aa3e43c97ca91a19e5be8ec27a52b39aa98e08",
+   "shape": [],
+   "text_sha256_utf8": "dc33d960f6e7cee389315d2ff649f83d308f8e39db4cd4105fc4ac714db6dab7"
+  }
+ },
+ "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_bkg.npz",
+ "file_sha256": "d19a517326c0591850f4e010a38c1fa884d18b31d2c0fccf0aad6b4e7edf8a37",
+ "reason": "R1: the bkg meta embeds paths, the code sha and wall seconds; its arrays carry no truth E_avail and come from the same omnifile read the npz's C-NULL proves"
+}

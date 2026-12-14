@@ -1,0 +1,20 @@
+#!/bin/bash
+# Baseline: the 12 non-zero files on unfixed origin/main 3c1a5fa0, detached in the dev tree; switch back after.
+set -u
+cd ~/arrays-a-seeds-wt || exit 9
+[ -z "$(git status --porcelain)" ] || { echo "DIRTY TREE: refuse"; exit 9; }
+BR=$(git rev-parse --abbrev-ref HEAD); [ "$BR" = lane/ki113-fix-20261212 ] || { echo "not on fix branch: $BR"; exit 9; }
+MAIN=3c1a5fa0daf8224ac416b8a948ad6e74949999fc
+git checkout -q --detach "$MAIN" || exit 9
+trap 'git checkout -q lane/ki113-fix-20261212' EXIT
+[ "$(git rev-parse HEAD)" = "$MAIN" ] || exit 9
+O=/private/tmp/claude-501/s/464902196508/scratchpad/fixtests; R=$O/base-$(date -u +%Y%m%dT%H%M%SZ); mkdir -p "$R"
+export TMPDIR="$(getconf DARWIN_USER_TEMP_DIR)ic/t" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+date -u +%Y-%m-%dT%H:%M:%SZ > "$R/start"; echo "head $MAIN" > "$R/summary.txt"
+while read -r t; do
+  n=$(echo "$t" | tr '/' '_'); s=$(date +%s)
+  ( cd "$(dirname "$t")" && nice -n 19 ~/miniconda3/bin/python3 -m pytest -q -p no:cacheprovider "$(basename "$t")" ) > "$R/$n.txt" 2>&1; rc=$?
+  echo "rc=$rc $(( $(date +%s)-s ))s $t :: $(tail -1 "$R/$n.txt" | cut -c1-90)" >> "$R/summary.txt"
+done < $O/run-list-12.txt
+[ "$(git rev-parse HEAD)" = "$MAIN" ] && [ -z "$(git status --porcelain)" ] && echo "tree unchanged" >> "$R/summary.txt" || echo "TREE CHANGED DURING RUN" >> "$R/summary.txt"
+date -u +%Y-%m-%dT%H:%M:%SZ > "$R/end"; echo "$R"

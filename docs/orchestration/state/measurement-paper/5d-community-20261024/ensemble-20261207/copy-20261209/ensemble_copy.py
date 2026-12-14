@@ -8,7 +8,8 @@ allows that xfer x CFS: a write to a NEW dir and a re-read of that same copy, ne
 
 THE LIST is an `ensemble-copy-list/1` TSV made by ensemble_copy_list.py from the class's VERIFIED manifest, report and
 repeats, and pinned by sha256. Its rows are `kind path size sha256`, with paths relative to STAGE. `sha256` is the
-evidence digest, or "-" for a rejected attempt's file, which has none. The tool never lists a directory: it copies
+evidence digest (or, for an arrays-a `context` row, the digest the list builder read), or "-" for a rejected
+attempt's file, which has none. The tool never lists a directory: it copies
 exactly the listed paths.
 
 THE FENCE runs before anything is opened or written, and a miss exits 9:
@@ -24,9 +25,10 @@ NOT exist (a new directory, cov2d).
 
 THE COPY, per file in list order:
 1. mkdir the parent directories under DEST (each one new, 0o750).
-2. Open the source with O_RDONLY | O_NOATIME | O_NOFOLLOW; its fstat must equal pass 1's key (ino, dev, size, mtime,
-   ctime).
-3. Stream it into `<final>.partial.<host>.<pid>`, created O_CREAT | O_EXCL | O_NOFOLLOW, while hashing; then fsync.
+2. Open the source with O_RDONLY | O_NOATIME | O_NOFOLLOW | O_NONBLOCK (a FIFO swapped in cannot block); its fstat
+   must equal pass 1's key (ino, dev, size, mtime, ctime).
+3. Stream it into `<final>.partial.<host>.<pid>`, created O_CREAT | O_EXCL | O_NOFOLLOW, while hashing, stopping
+   (rc 1) before any byte past the list's size is written; then fsync.
 4. Check the source key unchanged (an atime move alone is recorded, not fatal: these are our own unprotected outputs),
    the size equal to the list's, and the sha256 equal to the list's where it has one.
 5. Re-read the partial, hash it, and require it equal to the source's.
@@ -50,11 +52,12 @@ import time
 
 LIST_SCHEMA = "ensemble-copy-list/1"
 LIST_COLUMNS = ("kind", "path", "size", "sha256")
-KINDS = ("evidence", "rejected", "receipt")
+KINDS = ("evidence", "rejected", "receipt", "context")
 RECORD_SCHEMA = "ensemble-copy-record/1"
 CHUNK = 8 << 20
 PROGRESS_EVERY = 1 << 30
 NOATIME = getattr(os, "O_NOATIME", 0)
+NEED_NOATIME = sys.platform.startswith("linux")    # where the jobs run: no silent fallback there (parity note N5)
 HEX = set("0123456789abcdef")
 
 # cov2d's 36 protected paths, embedded with their header line exactly as the eavail139 and cov2d HPSS tools embed them.
@@ -112,6 +115,12 @@ ATIME_MOVED = [0]
 
 def end(rc, msg):
     raise Stop(rc, msg)
+
+
+def require_noatime():
+    """On Linux the flag must exist: refuse rather than read a source without it (pfb_s_copy's rule)."""
+    if NEED_NOATIME and not NOATIME:
+        end(3, "this python has no os.O_NOATIME on Linux: refusing rather than move the sources' atime")
 
 
 def say(**k):
@@ -353,7 +362,7 @@ def copy(a, protected=None, hook=None):
         part = final + ".partial." + tag
         if hook:
             hook("before-open", src)
-        fd = os.open(src, os.O_RDONLY | NOATIME | os.O_NOFOLLOW)
+        fd = os.open(src, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK)   # a FIFO swapped in cannot block
         try:
             if key(os.fstat(fd)) != key(before[rel]):
                 end(1, "%s changed between pass 1 and the open" % src)
@@ -367,6 +376,8 @@ def copy(a, protected=None, hook=None):
                         break
                     h.update(b)
                     n += len(b)
+                    if n > size:                 # a growing source: stop before writing past the list's size
+                        end(1, "%s grew past the list's %d bytes while it was read" % (src, size))
                     write_all(out, b)
                 os.fsync(out)
             finally:
@@ -429,6 +440,7 @@ def main(argv=None, protected=None, hook=None):
     WROTE[0], ATIME_MOVED[0] = False, 0
     a = parse(argv)
     try:
+        require_noatime()
         copy(a, protected, hook)
         rc, msg = 1, "copy returned without a verdict"
     except Stop as e:

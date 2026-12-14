@@ -1,0 +1,79 @@
+Dispositions of read 2 (report.txt, the scoped delta read at e44c32bb): NOT-READY, 2 BLOCKER (read 1's two,
+reopened), 3 MAJOR, 1 MINOR. All six are FIXED.
+
+The director's ruling (2026-12-12): no third read. Instead, each fix gets a planted test that FAILS before the fix
+and a mutant the suite kills, listed here.
+"Fails before the fix" was run: the seven tests below were run against the package with stage_tape.py,
+recv_stage0.py, send_stage0.sh and connect_tapestage.sh taken from e44c32bb (pins regenerated), in a scratch copy. All
+seven FAILED there, and all pass at this head. Each test's failure there is given below.
+
+1. BLOCKER (B1 reopened) recv_stage0.py:94 / connect:171. Another local account renames a directory above the
+   destinations inside the 0777 home after the checks and puts a link in its place, so path-based writes follow it.
+   FIX: check_dest opens each destination ONCE as a directory fd (O_DIRECTORY|O_NOFOLLOW) after its checks.
+   make_dirs creates and opens each subdirectory relative to its parent's fd (O_NOFOLLOW). Every open, link, unlink,
+   stat and chmod (fchmod) of a received file goes through a directory fd, so no rename or link on the path after the
+   checks can redirect a write. The physical-path and parent checks stay.
+   Test: Recv.test_an_ancestor_swapped_for_a_link_after_the_checks_cannot_redirect_a_write. It runs in process; on
+   the first read of the stream it renames dest/ and links dest -> evil/. It asserts PASS, every file in the moved
+   directory, and nothing written through the link. Pre-fix: rc 2 (STOP) instead of that PASS. (The scratch run
+   recorded only the failed assertion, not where the pre-fix files went.)
+   Mutant: R26 (each write reopens its destination by path).
+
+2. BLOCKER (B2 reopened) send_stage0.sh:9 / connect:230. A remote BASH_ENV can make TAR_OPTIONS readonly, so the
+   unset fails without notice and GNU tar writes an index outside TOP.
+   FIX: step t's remote command is now
+   `exec /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/timeout -k 10 1500 /usr/bin/nice -n 19 /bin/bash --noprofile --norc -s send`.
+   No BASH_ENV, TAR_OPTIONS or exported function of the remote account reaches the sender. The sender also STOPs if
+   `unset TAR_OPTIONS` fails.
+   Tests: Send.test_a_readonly_tar_options_from_bash_env_stops (BASH_ENV exports a readonly TAR_OPTIONS with an
+   --index-file; the test asserts STOP, no stream and no index; pre-fix: rc 0 and the stream was sent), and
+   Launcher.test_sends_the_login_and_the_fetch (step t's exact command in ssh and remote-commands.txt; pre-fix: the
+   old command).
+   Mutants: X11 (a failed unset passes), X04 (no unset), C19 (env -i dropped).
+
+3. MAJOR stage_tape.py:271/439. The A3 check resolved a directory, then opened the original path, so a swap in
+   between was followed.
+   FIX: open_a3 walks from A3_ROOT. Each directory below it is opened O_DIRECTORY|O_NOFOLLOW relative to its
+   parent's fd, and the file O_NOFOLLOW|O_NONBLOCK relative to its directory's fd. A link anywhere below A3_ROOT
+   (ELOOP or ENOTDIR) unstages the file: "BAD: a link on its path below A3_ROOT". This replaces the realpath checks
+   of read 1's item 5 and the A3_ROOT resolution check, so S66's and S69's old targets are gone. a3_dir_real is still
+   recorded.
+   Accepted risk (the director): if a real directory on the a3 path is a link, all 103 a3 files go unstaged and the
+   run is PARTIAL. Group (b) never blocks (a): the stager stages s0 regardless, the sender sends what SHA256SUMS
+   lists, and the receiver passes PARTIAL with every s0 file
+   (Stager.test_an_a3_path_through_a_linked_directory_is_unstaged now asserts that s0 is staged and in SHA256SUMS;
+   Recv.test_missing_a3_files_pass_as_partial_only_when_the_stager_listed_them).
+   Tests: Stager.test_an_a3_directory_swapped_for_a_link_during_the_walk_is_not_followed. On the walk's final open it
+   swaps boot/ for a link to a tree with other bytes. It asserts boot_b1 is read through the fd already held, and
+   boot_b2 (walked after the swap) is refused as a link. Pre-fix it fails because the old code opens by full path, so
+   the planted swap never fires. The pre-fix defect itself is a race, which a test can only plant at a walk step.
+   Also Stager.test_an_a3_path_through_a_linked_directory_is_unstaged, ..._resolves_outside_its_root_..., and
+   ..._resolves_into_a_tape_tree_... (all three now: a symlinked component, refused, PARTIAL).
+   Mutants: S64 (directory O_NOFOLLOW dropped), S65 (the walk bypassed), S53 (file O_NOFOLLOW dropped), S63
+   (O_NONBLOCK dropped), S66 (ELOOP read as UNREADABLE).
+
+4. MAJOR send_stage0.sh:21. SHA256SUMS was read twice (grep, then cut).
+   FIX: it is read once into a variable; the rows checked are the rows sent.
+   Test: Send.test_sha256sums_is_read_once. A cut shim swaps the file to add `work/secret`; the test asserts exactly
+   the four listed names are sent. Pre-fix: work/secret was sent.
+   Mutant: X13 (read twice).
+
+5. MAJOR send_stage0.sh:15. A \u-escaped top-level "verdict" key (STOP) hides from the greps, while a nested literal
+   PASS line at one-space indent passes.
+   FIX: the sender refuses any `\u` in RECEIPT.json. The stager's ASCII json.dumps never writes one.
+   Test: Send.test_a_unicode_escape_in_the_receipt_refuses. It uses that receipt and asserts json.loads gives STOP and
+   the sender STOPs with no stream. Pre-fix: rc 0 and the stream was sent.
+   Mutant: X12.
+
+6. MINOR connect:125/201/220. A laptop suspended after the 3,900 s preflight could let step s connect when step t
+   could no longer pass.
+   FIX: in fetch mode, the cert is re-checked just before step s, needing WALL + 300 + 1800 + 300 s; otherwise it
+   STOPs (exit 4) before any connect.
+   Test: Launcher.test_a_cert_spent_since_the_preflight_stops_before_step_s (4,000 s at the preflight, 2,000 s after).
+   It asserts exit 4, "STOP before step s" and no ssh call. Pre-fix: step s connected (ssh_rc=0), then step t refused (cert 2000s).
+   Mutant: C20.
+
+Also checked by the reader: the generated table and launcher pins match the archive, and the bkg_dump.npz row
+matches INVENTORY:425 and the htar record.
+Mutants whose text moved: R02, R06, R07, R13, R15, R19, R20, R25, X10. S69 was removed (its target is gone).
+Totals: 109 tests, 180 mutants.

@@ -1,0 +1,269 @@
+04:49:27.481 0. jobs-snapshot /Users/josephbailey/cov2d-ops/scratchpad-20261212/status-passes/status-20261212T224804Z/status.txt sha256 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z on login09: live [['63090886', 'eav139_u1b']]
+04:49:27.483 C 2b54c033e69656e5c6a390aee5c372b110dce0f8 | trial False
+04:49:27.483 == 1. pins
+04:49:27.666 1. C on origin/main: True | on a remote-tracking ref: True
+04:49:27.716 1. connect_tapestage.sh 77a11071ea861939 (stated 77a11071ea861939)
+04:49:27.757 1. login_tapestage.sh b68c7978ccdd7c4b (stated b68c7978ccdd7c4b)
+04:49:27.802 1. sbatch_tapestage.sh b02c026085cf3e84 (stated b02c026085cf3e84)
+04:49:27.846 1. stage_tape.py 18b525b2921616cf (stated 18b525b2921616cf)
+04:49:27.888 1. stage.json 70764a1cf085004d (stated 70764a1cf085004d)
+04:49:27.925 1. fetch_tapestage.sh 943b64d5555d638f (stated 943b64d5555d638f)
+04:49:28.009 1. send_stage0.sh 516b575c5c7541a7 (stated 516b575c5c7541a7)
+04:49:28.126 1. recv_stage0.py 86b530df0cb5c857 (stated 86b530df0cb5c857)
+04:49:28.179 1. make_tapestage.py e9286421ca11b9f8 (stated e9286421ca11b9f8)
+04:49:28.223 1. stage2.json a415b7cc89afc3fb (stated a415b7cc89afc3fb)
+04:49:28.225 1. connect mode cases [['submit|submit2', 'fetch|fetch2', 'unlock', '*'], ['submit|fetch', '*']]
+04:49:28.233 2. BLIND (text): connect bound_rows + the tables/ filter once each: True
+04:49:28.253 2. BLIND probe: rc=0 pins rows 4, blinded tables ['stage.json', 'stage2.json'] ok
+04:49:29.106 1. INVENTORY 267c6c7cd2ad22bb rows 425
+04:49:29.273 1. bkg_dump: htar verify bytes [16017201]; SHA256SUMS.shared_inputs sha ['2addac8f26055c5e']; of_inputs htar [1548438020] vs pscr [1548438020]
+04:49:29.273 1. s0: 53 table members, 53 INVENTORY rows selected
+04:49:29.273 1. s0 staged bytes 1569253920 (all rows sized: True)
+04:49:29.369 1. s0 tar: preserve.log [('5bd51c146f59356335b5213818ace82dc6d393b4e07a24ced10369a5e5d85f26', '3303587840')] md5 ['cb72a4b1fb32d75895bc26e0b07b7322'] | report True | post-run hsi ls ['3303587840']
+04:49:29.402 1. a3: 103 table members, 103 record inputs
+04:49:29.402 1. a3 bytes 12293996
+04:49:29.402 1. NEED_KIB computed 4857249, login ['4857249']
+04:49:29.611 1. RUN2: rb 100, rpd 396 ({'dumps': 12, 'truth': 12, 'unf': 372}), pinned 13 (1548605963 B), NEED_KIB_SUBMIT2 computed 5414194, login ['5414194']
+04:49:29.612 2. NARROW (text): ONE block checked whole, then narrowed to 3 rows, before the table check and private(): True
+04:49:29.636 2. NARROW probe TABLE                                            rc=0 rows=['stage_tape.py', 'sbatch_tapestage.sh', 'stage.json'] ok
+04:49:29.658 2. NARROW probe TABLE2                                           rc=0 rows=['stage_tape.py', 'sbatch_tapestage.sh', 'stage2.json'] ok
+04:49:29.680 2. NARROW probe a table not in the block                         rc=3 rows=['stage_tape.py', 'sbatch_tapestage.sh'] ok
+04:49:29.706 2. NARROW probe the other run's table name spelled with a prefix rc=3 rows=['stage_tape.py', 'sbatch_tapestage.sh'] ok
+04:49:29.706 == 2. protected set and destination
+04:49:29.736 2. WALK (a): directory fds ['cur', 'nxt']; uses other than dir_fd/close/rebind 0; listings in the stager 0
+04:49:29.744 2. WALK: open_root is the reviewed walk from / (O_DIRECTORY|O_NOFOLLOW, A3_ROOT_REAL a 1-tuple): True
+04:49:29.744 2. WALK (c): every directory fd closed (in the loop, and in a finally): True
+04:49:29.751 2. WALK (b): walked directories that are ancestors of a protected path (opened O_DIRECTORY only, never listed): ['/pscratch/sd/j/josephrb/MINERvA-OmniFold', '/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding']
+04:49:29.751 2. WALK (b): 624 dirs/files opened below A3_ROOT; overlaps with the 36: 0; the start A3_ROOT is over 35 of the 36 (opened only)
+04:49:29.776 2. R1: stager enumeration names []; imports []; PLAYLISTS a constant True; NAMES from constants True
+04:49:29.784 2. R3: git/bgit uses 10; outside bgit -C "$W" / the one clone: []
+04:49:29.790 2. R4: the job script / fetch / sender name the lock in code: []
+04:49:29.798 2. R4 (4a): handoff positions [8205, 8347, 8577, 14935, 15055, 15172, 15368]; trap lines ['[ "$c" = 0 ] || { trap - EXIT; echo "lock kept: scancel failed, the held job may remain"; }', 'trap droplock EXIT', 'trap \'stop "signal before the handoff"\' TERM HUP INT                  # a signal cancels the held job, then drops the lock', "trap 'SIG=1' TERM HUP INT                             # read 6: a signal while sbatch runs waits until its job is registered", 'trap \'stop "signal before the handoff"\' TERM HUP INT', "trap '' TERM HUP INT                                                   # the handoff: no signal runs any trap from here", 'trap - EXIT                                                            # and this login never removes the lock again']
+04:49:29.799 2. R4 (4a): sbatch deferral positions [11923, 11928, 12053, 12277, 12393, 12446, 12494]
+04:49:29.802 2. R4 (4b): rm/rmdir code lines at NERSC 2: [('login_tapestage.sh', 129), ('login_tapestage.sh', 159)]
+04:49:29.803 2. R4 (4d): unlock reads ['"$LOCK"', '"$LOCK/owner"']; other path literals in its code []; order [206, 1137, 1258, 1767, 2409, 2619, 2774]
+04:49:29.804 2. R4 (4e): the lock(s) ['/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock'] vs the 36: 0 overlaps
+04:49:29.812 2. R5: squeue calls [('login_tapestage.sh', 63, "sqall() { squeue --all --me -h -t all -o '%i %T %j'; }   # --all: hidden partitions too (read 4); the name last")]; in the stager []
+04:49:29.817 2. SLURM-ENV login_tapestage.sh: fn reviewed True, prefixes ['SBATCH_', 'SLURM_', 'SQUEUE_', 'SACCT_', 'SCANCEL_', 'SCONTROL_'], call at [4589], first Slurm verb at 4747 (scancel), re-exports []
+04:49:29.818 2. SLURM-ENV sbatch_tapestage.sh: fn reviewed True, prefixes ['SBATCH_', 'SLURM_', 'SQUEUE_', 'SACCT_', 'SCANCEL_', 'SCONTROL_'], call at [1902], first Slurm verb at None (-), re-exports []
+04:49:29.819 2. SLURM-ENV fetch_tapestage.sh: fn reviewed True, prefixes ['SBATCH_', 'SLURM_', 'SQUEUE_', 'SACCT_', 'SCANCEL_', 'SCONTROL_'], call at [1007], first Slurm verb at 1561 (sacct), re-exports []
+04:49:29.820 2. SLURM-ENV send_stage0.sh: fn reviewed True, prefixes ['SBATCH_', 'SLURM_', 'SQUEUE_', 'SACCT_', 'SCANCEL_', 'SCONTROL_'], call at [1378], first Slurm verb at None (-), re-exports []
+04:49:29.834 2. SLURM-ENV stage_tape.py: prefixes ('SBATCH_', 'SLURM_', 'SQUEUE_', 'SACCT_', 'SCANCEL_', 'SCONTROL_'), fn reviewed True, calls 1, main's first statement True
+04:49:29.843 2. the A3_ROOT literal /pscratch/sd/j/josephrb: 3 bare-root lines in the run files, A3_ROOT code uses as reviewed; walk check True -> excused (the walk's start: opened, never listed)
+04:49:29.852 2. 1100 paths held against the 36: 0 overlaps
+04:49:29.853 2. a3 originals vs the 36: 0 overlaps
+04:49:29.853 2. s0 tar-member names whose pscratch original is under/over the 36: ['/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz', '/pscratch/sd/j/josephrb/s5c-20260924/runs/p2/bkg_dump.npz']
+04:49:29.854 2. BKG ITEM: bkg_dump.npz named only as the table's s0 tar member and dest; no run file names s5c
+04:49:29.863 2. make_tapestage BKG used in ['selected']
+04:49:29.864 2. make_tapestage OFIN used in ['known_bytes', 'selected']; io calls ['read_bytes()', 'read_bytes()', 'read_bytes()', 'read_bytes()', 'read_bytes()', 'read_bytes()', 'read_bytes()', 'read_bytes()']
+04:49:29.884 2. stage_files calls 2 (under g == 'a3': 2); open_nofollow args ['part', "s['partial']"]
+04:49:29.885 2. open_a3 args ["m['member']"]
+04:49:29.895 2. stager filesystem calls on a member/pscratch path outside stage_files: 0
+04:49:29.921 2. /global, CFS and lookalike scan: 9 run files, 0 occurrences
+04:49:29.936 2. read-ban scan: 1574 names, 0 hits
+04:49:34.923 2. files naming /pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212 outside the package: 0 (0 of them the reviewed run-1 records)
+04:49:36.902 2. files naming /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212 outside the package: 4 (4 of them the reviewed run-1 records)
+04:49:36.906 2. send: tar lines ['tar -cf - --format=pax RECEIPT.json SHA256SUMS "${files[@]}"']
+04:49:36.906 2. send: code lines naming SHA256SUMS ['for f in RECEIPT.json SHA256SUMS "$G1" "$G2"; do', 'sums=$(cat SHA256SUMS) || { echo "STOP cannot read SHA256SUMS" >&2; exit 2; }', '[ ! -s SHA256SUMS ] || { echo "STOP SHA256SUMS holds only blank lines" >&2; exit 2; }', 'grep -q -x -E \' "verdict": "PARTIAL",?\' RECEIPT.json || { echo "STOP SHA256SUMS is empty and the receipt is not PARTIAL" >&2; exit 2; }', 'tar -cf - --format=pax RECEIPT.json SHA256SUMS "${files[@]}"']
+04:49:36.907 == 3. HPSS verbs
+04:49:36.919 3. stage_tape subprocess-like calls: [(215, 'subprocess.Popen')]
+04:49:36.919 3. Popen [hsi, '-q', f"get - : {src['hpss']}"] {'stdin': 'subprocess.DEVNULL', 'stdout': 'subprocess.PIPE', 'stderr': 'err'}
+04:49:36.940 3. HSI ONCE (AST path): Popen in open_source (loops 0) <- open_source() once in stage_group (loops 0) <- stage_group() once in main (loops ['g in run']) <- else of `if g == 'a3'`: True -> one invocation per run
+04:49:36.979 == 4. stager, receiver: fail-closed points and probes
+04:49:36.997 4. stager order (AST, main's try): staging loop [1], promote [2], SHA256SUMS [4]; promote calls 1
+04:49:37.001 4. s0 member loop (AST statement positions): {'lookup': 0, 'link': 1, 'special': 2, 'unlisted': 3, 'twice': 4, 'size': 5, 'write': 7}; link block refuses/skips True; special refuses True
+04:49:37.011 4. recv fs calls: ["open(path, 'rb')", "os.link(base + '.partial', base + '.REFUSED', src_dir_fd=dfd, dst_dir_fd=dfd, follow_symlinks=False)", "os.link(base + '.partial', base, src_dir_fd=dfd, dst_dir_fd=dfd, follow_symlinks=False)", 'os.mkdir(part, 448, dir_fd=cur)', "os.open(base + '.partial', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 384, dir_fd=dfd)", 'os.open(d, DIRFLAGS)', 'os.open(part, DIRFLAGS, dir_fd=cur)', 'os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 420)', "os.unlink(base + '.partial', dir_fd=dfd)", "os.unlink(base + '.partial', dir_fd=dfd)"]
+04:49:37.016 4. recv: fs calls on a dest path 0; dest writes without a dir fd 0; check_dest's path calls ['os.lstat(os.path.dirname(d))', 'os.open(d, DIRFLAGS)', 'os.path.dirname(d)', 'os.path.isabs(d)', 'os.path.realpath(d)']
+04:49:37.018 4. recv check_dest statement order (AST): physical 1, parent lstat 2, parent check 3, open 4
+04:49:37.435 4. stager probe pass                             rc=0 final=5 links_skipped=0 unstaged=[] ok
+04:49:37.670 4. stager probe unlisted hard link skipped       rc=0 final=5 links_skipped=1 unstaged=[] ok
+04:49:37.894 4. stager probe unlisted symlink skipped         rc=0 final=5 links_skipped=1 unstaged=[] ok
+04:49:38.118 4. stager probe listed member is a hard link     rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:38.346 4. stager probe listed member is a symlink       rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:38.569 4. stager probe char device member               rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:38.800 4. stager probe fifo member                      rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:39.029 4. stager probe s0 member sha pin wrong          rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:39.258 4. stager probe stream md5 wrong                 rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:39.523 4. stager probe stream sha256 wrong              rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:39.769 4. stager probe hsi rc 1                         rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:40.004 4. stager probe listed member missing            rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:40.227 4. stager probe member twice                     rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:40.495 4. stager probe s0 STOP promotes no a3           rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:40.704 4. stager probe table digest wrong               rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:40.913 4. stager probe dest with .tape                  rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:41.117 4. stager probe s0 pscratch_copy set             rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:41.321 4. stager probe a3 path outside A3_DIR           rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:41.732 4. stager probe second run on the top            rc=2 final=0 links_skipped=None unstaged=[] ok
+04:49:41.967 4. stager probe a3 file missing                  rc=0 final=4 links_skipped=0 unstaged=['MISSING: not on pscratch'] ok
+04:49:42.263 4. stager probe a3 file is a symlink             rc=0 final=4 links_skipped=0 unstaged=['BAD: a link on its path '] ok
+04:49:42.500 4. stager probe a3 file size wrong               rc=0 final=4 links_skipped=0 unstaged=['BAD: not a regular file '] ok
+04:49:42.728 4. stager probe a3 file sha wrong                rc=0 final=4 links_skipped=0 unstaged=['BAD: hashes to 8acb8d0e8'] ok
+04:49:42.958 4. stager probe a3 intermediate dir is a symlink rc=0 final=4 links_skipped=0 unstaged=['BAD: a link on its path '] ok
+04:49:43.189 4. stager probe a3 file is a fifo                rc=0 final=4 links_skipped=0 unstaged=['BAD: not a regular file '] ok
+04:49:43.409 4. stager probe A3_DIR is a link outside the root rc=0 final=3 links_skipped=0 unstaged=['BAD: a link on its path ', 'BAD: a link on its path '] ok
+04:49:43.641 4. stager probe A3_DIR resolves to a root-prefix sibling rc=0 final=3 links_skipped=0 unstaged=['BAD: a link on its path ', 'BAD: a link on its path '] ok
+04:49:43.828 4. e2e send->recv pass               recv rc=0 verdict=PASS outside-writes=0
+04:49:43.997 4. e2e send->recv a3 file missing    recv rc=0 verdict=PARTIAL outside-writes=0
+04:49:44.189 4. e2e send->recv a3 file sha wrong  recv rc=0 verdict=PARTIAL outside-writes=0
+04:49:44.261 4. send probe ok                             rc=0 members=['RECEIPT.json', 'SHA256SUMS', 's0/f.npz', 'a3/boot/b1.npz'] ok
+04:49:44.338 4. send probe a .REFUSED set-aside present   rc=0 members=['RECEIPT.json', 'SHA256SUMS', 's0/f.npz', 'a3/boot/b1.npz'] ok
+04:49:44.382 4. send probe dot-led row                    rc=2 members=[] ok
+04:49:44.428 4. send probe '..' row                       rc=2 members=[] ok
+04:49:44.472 4. send probe absolute row                   rc=2 members=[] ok
+04:49:44.525 4. send probe listed file is a symlink       rc=2 members=[] ok
+04:49:44.579 4. send probe linked dir on the path         rc=2 members=[] ok
+04:49:44.611 4. send probe two verdict lines              rc=2 members=[] ok
+04:49:44.644 4. send probe verdict STOP                   rc=2 members=[] ok
+04:49:44.689 4. send probe SHA256SUMS empty               rc=2 members=[] ok
+04:49:44.726 4. send probe receipt holds a \u escape      rc=2 members=[] ok
+04:49:44.763 4. send probe escaped verdict key hides a STOP rc=2 members=[] ok
+04:49:44.778 4. send probe TAR_OPTIONS readonly           rc=2 members=[] ok
+04:49:44.836 4. send probe TAR_OPTIONS=-h, no env -i      rc=0 members=['RECEIPT.json', 'SHA256SUMS', 's0/f.npz', 'a3/boot/b1.npz'] ok
+04:49:45.198 4. R4/R5 login probe unlock: (a) job COMPLETED, not in squeue             rc=0 lock-left=False squeue=1 ok
+04:49:45.292 4. R4/R5 login probe unlock: (a) CANCELLED by uid                         rc=0 lock-left=False squeue=1 ok
+04:49:45.384 4. R4/R5 login probe unlock: (a) a recent epoch, the job terminal         rc=0 lock-left=False squeue=1 ok
+04:49:45.487 4. R4/R5 login probe unlock: (a) the job terminal in sacct but shown by squeue --all only rc=2 lock-left=True squeue=1 ok
+04:49:45.569 4. R4/R5 login probe unlock: (b) no job named, old epoch                  rc=0 lock-left=False squeue=1 ok
+04:49:45.629 4. R4/R5 login probe unlock: (b) no job named, epoch within 7200 s        rc=2 lock-left=True squeue=1 ok
+04:49:45.692 4. R4/R5 login probe unlock: (b) no owner file, old mtime                 rc=0 lock-left=False squeue=1 ok
+04:49:45.744 4. R4/R5 login probe unlock: (b) no owner file, mtime within 7200 s       rc=2 lock-left=True squeue=1 ok
+04:49:45.772 4. R4/R5 login probe unlock: (b) no owner file, mtime not the epoch       rc=2 lock-left=True squeue=0 ok
+04:49:45.855 4. R4/R5 login probe unlock: re-read: the owner changes during the check  rc=2 lock-left=True squeue=1 ok
+04:49:45.920 4. R4/R5 login probe unlock: re-read: the lock mtime changes during the check rc=2 lock-left=True squeue=1 ok
+04:49:45.959 4. R4/R5 login probe unlock: epoch a prefix of the owner's                rc=2 lock-left=True squeue=0 ok
+04:49:45.997 4. R4/R5 login probe unlock: epoch mismatch                               rc=2 lock-left=True squeue=0 ok
+04:49:46.033 4. R4/R5 login probe unlock: two epoch lines                              rc=2 lock-left=True squeue=0 ok
+04:49:46.088 4. R4/R5 login probe unlock: live job in a hidden partition (--all only)  rc=2 lock-left=True squeue=1 ok
+04:49:46.144 4. R4/R5 login probe unlock: a visible PENDING enss0_ job                 rc=2 lock-left=True squeue=1 ok
+04:49:46.226 4. R4/R5 login probe unlock: job RUNNING in sacct                         rc=2 lock-left=True squeue=1 ok
+04:49:46.301 4. R4/R5 login probe unlock: two sacct rows                               rc=2 lock-left=True squeue=1 ok
+04:49:46.381 4. R4/R5 login probe unlock: sacct prints nothing                         rc=2 lock-left=True squeue=1 ok
+04:49:46.456 4. R4/R5 login probe unlock: sacct fails                                  rc=2 lock-left=True squeue=1 ok
+04:49:46.526 4. R4/R5 login probe unlock: two jobid lines                              rc=2 lock-left=True squeue=1 ok
+04:49:46.551 4. R4/R5 login probe unlock: owner is a link                              rc=2 lock-left=True squeue=0 ok
+04:49:46.575 4. R4/R5 login probe unlock: the lock is a link                           rc=2 lock-left=True squeue=0 ok
+04:49:46.672 4. R4/R5 login probe unlock: SACCT_/SQUEUE_ inherited are unset           rc=0 lock-left=False squeue=1 ok
+04:49:46.729 4. R4/R5 login probe unlock: SLURM_CONF exported (another cluster) hides a live job rc=2 lock-left=True squeue=1 ok
+04:49:46.797 4. R4/R5 login probe submit2: SLURM_CONF exported (another cluster) hides a live job rc=2 lock-left=False squeue=1 ok
+04:49:46.861 4. R4/R5 login probe unlock: (b) an EMPTY owner file, old mtime           rc=0 lock-left=False squeue=1 ok
+04:49:46.912 4. R4/R5 login probe unlock: (b) an EMPTY owner file, mtime within 7200 s rc=2 lock-left=True squeue=1 ok
+04:49:47.031 4. R4/R5 login probe unlock: an extra file in the lock                    rc=2 lock-left=True squeue=1 ok
+04:49:47.104 4. R4/R5 login probe submit2: live job in a hidden partition (--all only) rc=2 lock-left=False squeue=1 ok
+04:49:47.133 4. R4/R5 login probe submit2: lock exists (another's)                     rc=2 lock-left=True squeue=0 ok
+04:49:47.313 4. R4/R5 login probe submit2: nothing live, then lfs fails                rc=2 lock-left=False squeue=1 ok
+04:49:47.328 4. SLURM-ENV probe login_tapestage.sh     rc=0 left [] ok
+04:49:47.342 4. SLURM-ENV probe sbatch_tapestage.sh    rc=0 left [] ok
+04:49:47.358 4. SLURM-ENV probe fetch_tapestage.sh     rc=0 left [] ok
+04:49:47.373 4. SLURM-ENV probe send_stage0.sh         rc=0 left [] ok
+04:49:47.439 4. SLURM-ENV probe stage_tape.py          rc=0 left [] ok
+04:49:47.810 4. GUARD probe (i)     held enss0_fetch window; unlock window enss0_unlock  want REFUSED by R3 rc=3 stub-runs=1 ssh-calls=0 ledger=OPEN+DROPPED lock-as-before=True ok
+04:49:47.810      conflict R3-UNLOCK-FETCH: enss0_unlock (this window) vs enss0_fetch (block ACK-COV2D-PROBE-HELD-1)
+04:49:47.810      WINDOW GUARD: family-pair exclusion (rules fa53b4a7f09151b070ff68160a226cec2a4d02e858e9065a2f44323b0633d995); no ack
+04:49:48.151 4. GUARD probe (ii)    unended enss0_fetch job in the registry; unlock window want REFUSED by R3 rc=3 stub-runs=1 ssh-calls=0 ledger=OPEN+DROPPED lock-as-before=True ok
+04:49:48.151      conflict R3-UNLOCK-FETCH: enss0_unlock (this window) vs enss0_fetch (job 900001:enss0_fetch)
+04:49:48.151      WINDOW GUARD: family-pair exclusion (rules fa53b4a7f09151b070ff68160a226cec2a4d02e858e9065a2f44323b0633d995); no ack
+04:49:48.619 4. GUARD probe (ii-c)  control: that registry job ENDED (sacct COMPLETED)   want HELD          rc=0 stub-runs=1 ssh-calls=0 ledger=OPEN+HELD lock-as-before=False ok
+04:49:48.619      family-pair exclusions: no conflict for enss0_unlock
+04:49:48.619      WINDOW HELD: token ACK-COV2D-PROBE-UNLOCK-3 lane cov2d launch_by 2026-12-13T05:49:47Z reserve 'cpu=0 gpu=0 pscratch=0 cfs=0' fence 592e288899abc51c0f0f076fd4c628e99191b5a8dd6ddb36bccbedded17755f5; release at END: cov2d-window-release.sh ACK-COV2D-PROBE-UNLOCK-3
+04:49:49.070 4. GUARD probe (iii)   neither; unlock window                               want HELD          rc=0 stub-runs=1 ssh-calls=0 ledger=OPEN+HELD lock-as-before=False ok
+04:49:49.070      family-pair exclusions: no conflict for enss0_unlock
+04:49:49.070      WINDOW HELD: token ACK-COV2D-PROBE-UNLOCK-4 lane cov2d launch_by 2026-12-13T05:49:47Z reserve 'cpu=0 gpu=0 pscratch=0 cfs=0' fence 592e288899abc51c0f0f076fd4c628e99191b5a8dd6ddb36bccbedded17755f5; release at END: cov2d-window-release.sh ACK-COV2D-PROBE-UNLOCK-4
+04:49:49.400 4. GUARD probe (rel)   release copy: plain release of the enss0_unlock block want released      rc=0 lock-gone=True ledger=OPEN+HELD+RELEASE ok
+04:49:49.901 4. GUARD probe (iv)    held enss0_fetch window; a '-' window                want HELD          rc=0 stub-runs=1 ssh-calls=0 ledger=OPEN+HELD lock-as-before=False ok
+04:49:49.901      WINDOW HELD: token ACK-COV2D-PROBE-DASH-1 lane cov2d launch_by 2026-12-13T05:49:47Z reserve 'cpu=0 gpu=0 pscratch=0 cfs=0' fence 592e288899abc51c0f0f076fd4c628e99191b5a8dd6ddb36bccbedded17755f5; release at END: cov2d-window-release.sh ACK-COV2D-PROBE-DASH-1
+04:49:50.449 4. GUARD probe (vi)    symmetric: held enss0_unlock window; fetch window    want REFUSED by R3 rc=3 stub-runs=1 ssh-calls=0 ledger=OPEN+DROPPED lock-as-before=True ok
+04:49:50.449      conflict R3-UNLOCK-FETCH: enss0_fetch (this window) vs enss0_unlock (block ACK-COV2D-PROBE-HELD-1)
+04:49:50.449      WINDOW GUARD: family-pair exclusion (rules fa53b4a7f09151b070ff68160a226cec2a4d02e858e9065a2f44323b0633d995); no ack
+04:49:50.866 4. GUARD probe (v)     PRE-R3 copies (prev-installed), case (i)             want HELD          rc=0 stub-runs=1 ssh-calls=0 ledger=OPEN+HELD lock-as-before=False ok
+04:49:50.866      family-pair exclusions: no conflict for enss0_unlock
+04:49:50.866      WINDOW HELD: token ACK-COV2D-PROBE-UNLOCK-5 lane cov2d launch_by 2026-12-13T05:49:47Z reserve 'cpu=0 gpu=0 pscratch=0 cfs=0' fence 592e288899abc51c0f0f076fd4c628e99191b5a8dd6ddb36bccbedded17755f5; release at END: cov2d-window-release.sh ACK-COV2D-PROBE-UNLOCK-5
+04:49:51.122 4. recv probe pass                           rc=0 verdict=PASS outside-writes=0 ok
+04:49:51.337 4. recv probe partial, a3 file unstaged      rc=0 verdict=PARTIAL outside-writes=0 ok
+04:49:51.544 4. recv probe '..' name                      rc=2 verdict=STOP outside-writes=0 ok
+04:49:51.759 4. recv probe absolute name                  rc=2 verdict=STOP outside-writes=0 ok
+04:49:51.985 4. recv probe symlink entry                  rc=2 verdict=STOP outside-writes=0 ok
+04:49:52.192 4. recv probe hard-link entry                rc=2 verdict=STOP outside-writes=0 ok
+04:49:52.374 4. recv probe unlisted name                  rc=2 verdict=STOP outside-writes=0 ok
+04:49:52.561 4. recv probe a .REFUSED name                rc=2 verdict=STOP outside-writes=0 ok
+04:49:52.752 4. recv probe file twice                     rc=2 verdict=STOP outside-writes=0 ok
+04:49:52.934 4. recv probe digest wrong                   rc=2 verdict=STOP outside-writes=0 ok
+04:49:53.113 4. recv probe s0 file missing                rc=2 verdict=STOP outside-writes=0 ok
+04:49:53.303 4. recv probe a3 missing, not unstaged       rc=2 verdict=STOP outside-writes=0 ok
+04:49:53.495 4. recv probe SHA256SUMS missing             rc=2 verdict=STOP outside-writes=0 ok
+04:49:53.707 4. recv probe SHA256SUMS lists an extra file rc=2 verdict=STOP outside-writes=0 ok
+04:49:53.896 4. recv probe SHA256SUMS sha differs         rc=2 verdict=STOP outside-writes=0 ok
+04:49:54.091 4. recv probe receipt over 1 MiB             rc=2 verdict=STOP outside-writes=0 ok
+04:49:54.272 4. recv probe cut stream                     rc=2 verdict=STOP outside-writes=0 ok
+04:49:54.455 4. recv probe dest not empty                 rc=2 verdict=STOP outside-writes=0 ok
+04:49:54.655 4. recv probe dest group-writable            rc=2 verdict=STOP outside-writes=0 ok
+04:49:54.867 4. recv probe dest parent group-readable     rc=2 verdict=STOP outside-writes=0 ok
+04:49:55.116 4. recv probe dest is a symlink              rc=2 verdict=STOP outside-writes=0 ok
+04:49:55.321 4. recv probe dests through a linked parent  rc=2 verdict=STOP outside-writes=0 ok
+04:49:55.500 4. recv probe table digest wrong             rc=2 verdict=STOP outside-writes=0 ok
+04:49:55.652 4. recv probe TOCTOU: dest   swapped for a link after check_dest rc=0 verdict=PASS files-under-link-target=0 files=[('a3/boot/b1.npz', 292), ('stage0.moved/f.npz', 292)] ok
+04:49:55.808 4. recv probe TOCTOU: parent swapped for a link after check_dest rc=0 verdict=PASS files-under-link-target=0 files=[('a3/boot/b1.npz', 292), ('stage0/f.npz', 292)] ok
+04:49:55.860 4. connect dest gate parent 0700, empty dests   rc=0 ok
+04:49:55.886 4. connect dest gate parent 0755                rc=3 ok
+04:49:55.914 4. connect dest gate parent 0770                rc=3 ok
+04:49:55.933 4. connect dest gate dest 0775                  rc=3 ok
+04:49:55.986 4. connect dest gate dest not empty             rc=3 ok
+04:49:55.999 4. connect dest gate dest a symlink             rc=3 ok
+04:49:56.040 4. connect dest gate dest missing               rc=3 ok
+04:49:56.067 4. connect dest gate parent group-readable 0750 rc=3 ok
+04:49:56.080 4. connect dest gate dests through a linked parent rc=3 ok
+04:49:56.129 4. connect dest gate dest unlistable 0300       rc=3 ok
+04:49:56.277 == 5. registration (id|name line)
+04:49:56.278 5. after the release: ['echo "lock: kept for job $id (owner: [$(tr \'\\n\' \';\' < "$LOCK/owner")]); only the unlock mode removes it, under a director GO, once sacct shows the job ended"', 'scontrol show job "$id" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Licenses)=[^ ]*" | tr \'\\n\' \' \'; echo', 'scontrol show job -o "$id" || echo "scontrol show job -o $id failed (rc $?): register needs a line naming $id and $J"', 'echo "SUBMITTED mode=$MODE job=$id"']
+04:49:56.284 5. release match on scontrol -o record: rc 0
+04:49:56.289 5. release match on the failure echo: rc 0
+04:49:56.294 == 6. L08: plain opens vs atime guards (own and live jobs)
+04:49:56.295 6. atime tokens in the job's code: 0
+04:49:56.301 6. stage_tape open at 118: open(path, 'rb')
+04:49:56.301 6. stage_tape open at 214: open(os.path.join(logdir, f'hsi-{group}.err'), 'xb')
+04:49:56.301 6. stage_tape open at 248: os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 384)
+04:49:56.301 6. stage_tape open at 337: os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 384)
+04:49:56.301 6. stage_tape open at 382: os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+04:49:56.301 6. stage_tape open at 391: os.open('/', os.O_RDONLY | os.O_DIRECTORY)
+04:49:56.301 6. stage_tape open at 394: os.open(part, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=cur)
+04:49:56.301 6. stage_tape open at 417: os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=cur)
+04:49:56.301 6. stage_tape open at 423: os.open(parts[-1], os.O_NONBLOCK | os.O_RDONLY | os.O_NOFOLLOW, dir_fd=cur)
+04:49:56.301 6. stage_tape open at 482: os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 384)
+04:49:56.301 6. a3 originals opened PLAIN (O_NONBLOCK|O_RDONLY|O_NOFOLLOW at the walk's dir fd, no O_NOATIME): 103 files under /pscratch/sd/j/josephrb/s5e-20260925/runs/cand/assess/data/ (director: allowed)
+04:49:56.301 6. live jobs (jobs-snapshot 6f8cf35b3cbe91df captured 2026-12-12T22:48:16Z): [('63090886', 'eav139_u1b')]
+04:49:57.199 6. live 63090886: unfold_nd_omnifold_unbinned.py names /pscratch/sd/j/josephrb/MINERvA-OmniFold only as _DATA_ROOT -> _DATA_2D/baseline_flux argparse defaults (reviewed non-read of rb)
+04:49:57.819 6. live 63090886: unfold_nd_omnifold_unbinned.py names /pscratch/sd/j/josephrb/MINERvA-OmniFold only as _DATA_ROOT -> _DATA_2D/baseline_flux argparse defaults (reviewed non-read of rb)
+04:49:59.089 6. live 63090886: unfold_nd_omnifold_unbinned.py names /pscratch/sd/j/josephrb/MINERvA-OmniFold only as _DATA_ROOT -> _DATA_2D/baseline_flux argparse defaults (reviewed non-read of rb)
+04:49:59.176 6. live 63090886 eav139_u1b @80583841: 73 files; tokens 0; path overlaps 0; s5c p2 / bkg_dump lines 26
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5c_pseudo.py:264; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5c_pseudo.py:296; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5e_trace.py:567; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5n_pseudo.py:415; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5p_numerics.py:209; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5c_pseudo.py:264; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5c_pseudo.py:296; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5e_trace.py:567; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5n_pseudo.py:415; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5p_numerics.py:209; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at config-ub-lane0.json:97; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at config-ub-lane1.json:97; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at config-ub-lane2.json:97; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at config-ub-lane3.json:97; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at config-ub-lane4.json:97; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at config-ub-lane5.json:97; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at config-ub-lane6.json:97; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at config-ub-lane7.json:97; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at eavail139_patch.py:24; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at eavail139_patch.py:1300; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at eavail139_patch.py:1398; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5c_pseudo.py:265; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5c_pseudo.py:297; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5e_trace.py:567; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5n_pseudo.py:418; this job never touches the original (BKG ITEM)
+04:49:59.176 NOTE: live job 63090886 (eav139_u1b) names bkg_dump.npz / s5c p2 at s5p_numerics.py:209; this job never touches the original (BKG ITEM)
+04:49:59.290 6. atime-named files at C naming the a3 dir: 0 (history; none in a live package)
+04:49:59.290 == 7. job name and the one sbatch
+04:49:59.296 7. family enss0_fetch: in no pair-exclusion row but R3-UNLOCK-FETCH (its own unlock enss0_unlock vs fetch, 1 row)
+04:49:59.296 == 8. atime-named files vs the new top and the family
+04:49:59.388 8. atime-named files holding the top/family: 0
+04:49:59.419 8. README cites STAGE0-PRESERVE-REPORT.md:52 (no evidence of a hard link); report line 52 says so
+04:49:59.424 RESULT: SNAPSHOT 6f8cf35b3cbe91df0a81827870971625a912270612bf31418192c2dcfbeb544c captured 2026-12-12T22:48:16Z CLEAR

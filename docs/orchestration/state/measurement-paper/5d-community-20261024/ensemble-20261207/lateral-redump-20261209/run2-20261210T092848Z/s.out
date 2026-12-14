@@ -1,0 +1,41 @@
+host=login13 start=2026-12-10T09:28:50Z M=041f54dfc94de5007b6ea955b3c974712c48dcd9
+squeue: [62950872 pfbs_run PENDING 1:15:00 1]
+== iris
+Project      Charged(user)    Allocated(user)     Charged    Allocated
+m3246               2642.5            10000.0     19951.0      20000.0
+m3246_g             1333.6            90000.0    162038.2     180000.0
+cpu_balance_node_h=49.0 this_cpu=1.25 reserve=20 gpu_balance_node_h=17961.8 this_gpu=3.0
+== lfs quota
+      /pscratch 18806510468  21474836480 32212254720       - 6899937  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+host=login13 start=2026-12-10T09:28:53Z M=041f54dfc94de5007b6ea955b3c974712c48dcd9 pid=151569
+wrapper porcelain=[] head=041f54dfc94de5007b6ea955b3c974712c48dcd9
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/run_latredump.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/sbatch_latredump.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/tables/latredump.json: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[] head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f
+preflight: 10 endpoints, 350 paths fenced
+dump 62951478 (held)
+main 62951480 (after 62951478)
+repeat 62951483 (after 62951480)
+62951478 TimeLimit=01:15:00
+62951480 TimeLimit=01:30:00
+62951483 TimeLimit=01:30:00
+JobId=62951478 JobName=enslat_dump Account=m3246 QOS=regular_1 JobState=PENDING Reason=None Dependency=(null) TimeLimit=01:15:00 Partition=regular_milan_ss11 NumNodes=1-1 OverSubscribe=NO 
+JobId=62951480 JobName=enslat_main Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:62951478(unfulfilled) TimeLimit=01:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+JobId=62951483 JobName=enslat_repeat Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:62951480(unfulfilled) TimeLimit=01:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+SUBMITTED dump=62951478 main=62951480 repeat=62951483
+end=2026-12-10T09:30:32Z
