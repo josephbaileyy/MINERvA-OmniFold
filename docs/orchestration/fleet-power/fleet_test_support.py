@@ -9,6 +9,11 @@
   checkout) can PASS. It raises unittest.SkipTest on a Linux host that is not a listed fleet host or has a battery: the
   predicate refuses there by design, so a test that needs it to PASS cannot run. On Darwin it does nothing (the tests
   fake pmset).
+* The blob comes from this repo's HEAD when REPO (the root of the tree this file sits in) is itself the top of a git checkout.
+  A mutant runner's copy mirror is not: there it comes from the checkout named by $FLEET_HOSTS_REPO (an absolute path
+  that is the top of a git checkout whose HEAD has the file), which the runner sets. With neither, fleet_checkout()
+  raises RuntimeError on Linux, so the test ERRORs: it never skips because the tree lacks git (DIR-RULING-POWER-SKIP-
+  20261214; a skip counted as OK let #2163's connect mutants C31-C35 survive in a copy mirror).
 """
 import os
 import subprocess
@@ -17,9 +22,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]   # docs/orchestration/fleet-power/ -> the repo root (was parents[2], <repo>/docs)
 HOSTS = "docs/orchestration/fleet-hosts.txt"
 GIT_ENV = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM": "1"}
+HOSTS_REPO_ENV = "FLEET_HOSTS_REPO"
+MACHINE_ID = Path("/etc/machine-id")
+POWER_SUPPLY = Path("/sys/class/power_supply")
 
 
 def private_tmp_base():
@@ -46,14 +54,44 @@ def mkdtemp(prefix):
     return os.path.realpath(d)
 
 
-def _listed_here():
+def _git_top(path):
+    """path's realpath if it is the top of a git checkout (its own .git, not an enclosing repo's), else None"""
     try:
-        mid = Path("/etc/machine-id").read_text().strip()
-        rows = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{HOSTS}"], check=True, capture_output=True,
-                              text=True, env=GIT_ENV).stdout.splitlines()
-    except (OSError, subprocess.CalledProcessError):
+        top = subprocess.run(["git", "-C", str(path), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                             env=GIT_ENV)
+    except OSError:
+        return None
+    real = os.path.realpath(path)
+    return real if top.returncode == 0 and os.path.realpath(top.stdout.strip()) == real else None
+
+
+def hosts_blob():
+    """HEAD:fleet-hosts.txt from REPO when REPO is a git checkout, else from $FLEET_HOSTS_REPO; RuntimeError if
+    neither has it (never None, never a skip)"""
+    if _git_top(REPO):
+        src, how = REPO, "this repo"
+    else:
+        env = os.environ.get(HOSTS_REPO_ENV, "")
+        if not env:
+            raise RuntimeError(f"fleet_test_support: {REPO} is not a git checkout and ${HOSTS_REPO_ENV} is unset: a "
+                               f"copy mirror's runner must set it to the repo whose HEAD has {HOSTS} (never a skip)")
+        if not os.path.isabs(env) or not _git_top(env):
+            raise RuntimeError(f"fleet_test_support: ${HOSTS_REPO_ENV}={env!r} is not an absolute path to the top of "
+                               "a git checkout")
+        src, how = Path(env), f"${HOSTS_REPO_ENV}"
+    r = subprocess.run(["git", "-C", str(src), "show", f"HEAD:{HOSTS}"], capture_output=True, env=GIT_ENV)
+    if r.returncode != 0 or not r.stdout:
+        raise RuntimeError(f"fleet_test_support: HEAD of {src} ({how}) has no {HOSTS}")
+    return r.stdout
+
+
+def _listed_here(blob):
+    try:
+        mid = MACHINE_ID.read_text().strip()
+    except OSError:
         return False
-    psu = Path("/sys/class/power_supply")
+    rows = blob.decode().splitlines()
+    psu = POWER_SUPPLY
     battery = psu.is_dir() and any(p.name.startswith("BAT") for p in psu.iterdir())
     return sum(1 for r in rows if r.split("\t")[0] == mid) == 1 and psu.is_dir() and not battery
 
@@ -61,12 +99,11 @@ def _listed_here():
 def fleet_checkout(d):
     if sys.platform == "darwin":
         return
-    if not _listed_here():
+    blob = hosts_blob()
+    if not _listed_here(blob):
         raise unittest.SkipTest("the launcher's power predicate refuses on this Linux host (not a listed fleet host, "
                                 "or a battery): run it on the fleet VM or the laptop")
     d = Path(d)
-    blob = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{HOSTS}"], check=True, capture_output=True,
-                          env=GIT_ENV).stdout
     g = ["git", "-c", "user.name=launcher-test", "-c", "user.email=launcher-test@invalid", "-C", str(d)]
     if not (d / ".git").exists():
         subprocess.run(g + ["init", "-q"], check=True, env=GIT_ENV)

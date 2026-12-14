@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds): the array job driver. One class table, run as Slurm arrays of members
+"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, setA): the array job driver. One class table, run as Slurm arrays of members
 under the bound plan, every gate checked in code. Built from ll5d-launch's driver (the passes, the plan, the debug
 receipt and its sacct gate, the witness rule) and pilot-c's runner (the data wrapper's members, their verdict rule,
 C-REPEAT), whose functions it imports (``run_pilot``, FROZEN) rather than copies.
@@ -97,11 +97,16 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
            # ensemble-roster/1, in place on eav139's inputs; its first pass also runs the 7 C-ANCHOR reproductions
            "universes139": {"n_members": 175, "writer": "s5p_universe", "roster_class": "universes",
                             "definition": "139", "job_tag": "u39", "n_anchors": 7},
-           # C_resp's DEF 135 validation (make_arrays_a_tables.py build_cresp135): ONE member of the frozen roster's
-           # 11 C_resp rows, by C-BIND; its reads are the tape-stage copies, re-hashed by the census (no staging
-           # receipt row with mtime_ns exists for them)
-           "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp", "census": True,
-                        "roster_members": ("mp1s1_zero_b-_j-.npz",)}}
+            # C_resp's DEF 135 validation (make_arrays_a_tables.py build_cresp135): ONE member of the frozen roster's
+            # 11 C_resp rows, by C-BIND; its reads are the tape-stage copies, re-hashed by the census (no staging
+            # receipt row with mtime_ns exists for them)
+            "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp", "census": True,
+                         "roster_members": ("mp1s1_zero_b-_j-.npz",), "attempts": "attempts-cresp"},
+            # LANE 2 (the director's ruling (1), 2026-12-12): set A's C-SAMECODE validation, ONE fix-validated member
+            # (pilot-c's m1) on P'' (abdc88c5 + the fix's declared files, tag producer-abdc88c5-ki113); its roster is
+            # exactly ``roster_members`` of the C_stat set A rows, not all of them
+            "setA": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_stat set A", "fixval": True,
+                     "roster_members": ("data_b1_j101.npz",), "attempts": "attempts-setA"}}
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -110,9 +115,12 @@ DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEffic
                  "seeds": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"),
                  # the same four argv shapes, each on its own D3 validation (Flux, --weights-dir x2, plain bank)
                  "universes139": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
-                 "cresp135": ("mp1s1_zero_b-_j-",)}
+                 "cresp135": ("mp1s1_zero_b-_j-",),
+                 # its one member: the smoke runs the real member once before the arrays
+                 "setA": ("data_b1_j101",)}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
-DEBUG_PW = re.compile(r"ensemble-debug-arraysa-[a-z0-9]+-\d{8}T\d{6}Z")
+# exactly the classes login names its debug PW after (setA has a capital: read 1 of LANE 2, BLOCKER)
+DEBUG_PW = re.compile(r"ensemble-debug-arraysa-(?:" + "|".join(map(re.escape, CLASSES)) + r")-\d{8}T\d{6}Z")
 DEBUG_MARKER = "ENS-DEBUG-PW.json"
 DONE_MARKER = "ensemble_data.done"              # ensemble_data.DONE (its publish_verdict)
 DONE_SCHEMA = "ensemble-data/1"                 # ensemble_data.SCHEMA, the done marker's schema
@@ -290,6 +298,19 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{m['name']}: cmd must be a non-empty list of strings")
         if f"{m['name']}.npz" != Path(m["reference"]).name:
             raise Refused(f"{m['name']}: its reference is {m['reference']}")
+        # the cmd runs what was checked: its writer, reference, digest, producer and its own pinned argv (read 1 of
+        # LANE 2, MAJOR: a table could keep these fields and point the cmd elsewhere). Each option is read in either
+        # spelling its parser accepts, counted together (read-cresp-2: --argv-json=<path> is one option)
+        cmd = m["cmd"]
+        want = {"--writer": spec["writer"], "--reference": f"{{W}}/{m['reference']}",
+                "--expect-reference-sha256": m["reference_sha256"], "--producer-repo": "{PROD}"}
+        if {k: producer_option(cmd, k) for k in want} != want or "--reference-free" in cmd:
+            raise Refused(f"{m['name']}: its cmd does not run the table's writer, reference, digest and producer")
+        # exactly the generator's attempt file (delta read of LANE 2, MAJOR: a pinned alternate path passed)
+        argv_want = f"{PKG}/tables/{spec.get('attempts', 'attempts')}/{m['name']}/argv.json"
+        if producer_option(cmd, "--argv-json") != f"{{W}}/{argv_want}" \
+                or not HEX64.fullmatch(str(obj(m.get("inputs_sha256")).get(argv_want))):
+            raise Refused(f"{m['name']}: its --argv-json is not {argv_want} pinned in inputs_sha256")
         if spec.get("census") is True:           # the census re-hashes these; a receipt row would be read by lstat only
             reads = m.get("reads")
             if not (isinstance(reads, dict) and reads and not m.get("reads_receipted")
@@ -1088,8 +1109,9 @@ def mode_guard(a) -> None:
     if DRY_ENV in os.environ:
         raise Refused(f"{DRY_ENV}={os.environ[DRY_ENV]!r} is set: the data wrapper has no dry run, refused")
     if a.which == "debug":
-        if not is_debug_pw(a.pw):
-            raise Refused(f"the debug pass runs only in a debug PW (ensemble-debug-arraysa-<class>-<UTC> holding "
+        # and this class's (delta read of LANE 2, MINOR: another class's debug PW passed a direct invocation)
+        if not (is_debug_pw(a.pw) and a.pw.name.startswith(f"ensemble-debug-arraysa-{a.cls}-")):
+            raise Refused(f"the debug pass runs only in a debug PW (ensemble-debug-arraysa-{a.cls}-<UTC> holding "
                           f"{DEBUG_MARKER}), not {a.pw}")
         return
     if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():
