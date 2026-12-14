@@ -83,6 +83,18 @@ DEFAULT_SIGNALS = [sys.executable, "-I", "-c",
                    "os.execvp(sys.argv[1], sys.argv[1:])\n"]
 
 
+_UMASK0 = None
+
+
+def setUpModule():          # the fixtures model the laptop's own dirs, made under its umask 022; the fleet's is 0002,
+    global _UMASK0          # which made them group-writable, so the launcher's ownership gates refused them (and the
+    _UMASK0 = os.umask(0o022)  # result depended on which earlier in-process test had left umask 077 behind)
+
+
+def tearDownModule():
+    os.umask(_UMASK0)
+
+
 def unlock(d):
     for root, dirs, _ in os.walk(d):
         for x in dirs:
