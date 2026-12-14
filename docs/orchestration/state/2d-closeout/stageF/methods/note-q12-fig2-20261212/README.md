@@ -63,3 +63,21 @@ The low-capacity 0.11–0.24% (VL151) now prints in App. B.
 
 The final estimator's overall s5e verdict is A_FAIL, on A3 numerical stability on data. Its sixteen-cell rerun is
 App. A's `sec:higher-dimensional-calibration`. These figures show the nominal closure only.
+
+## App. B withdrawn 12-13 (one-appendix structure)
+
+Q12b (Joseph via director-note's work order, 2026-12-13; note-exec). Ben's restructure leaves the note with one
+appendix. Joseph asked "is there any reason for us to even mention it?" about the low-capacity refinement control, and
+the answer was no: after Q12 it has no visible role. So App. B (`app_bkg_closure.tex`, `app:bkg-closure`) and its
+figure `fig:bkg-residual-cells` left the note, along with every note mention of `\estLowCap{}`:
+
+- Sec. 3.2's joint-cell sentence;
+- the Fig. 2 caption's pointer;
+- the estimator list's sentence (Sec. 3, "Three further estimators").
+
+What stays:
+- This record keeps `figs/paper_fig_bkg_residual_cells.pdf` (b104a01e) and its producer, unchanged. tools/run.sh
+  still draws and checks both PDFs.
+- Fig. 2 (`paper_fig_bkg_residual.pdf`, 588a9eb2) is unchanged in the note.
+- The low-capacity values (VL151: the 0.11%–0.24% highest-W range and the 1.0% joint maximum) are still checked in
+  check_sec4_receipts.py, now against their verbatim records copy in `records_r11_trim.tex`.
