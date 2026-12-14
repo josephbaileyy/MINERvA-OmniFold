@@ -11,7 +11,9 @@ file. A mutant SURVIVES if all three suites pass. Each line names the tests that
 nice 19.
 """
 import argparse
+import collections
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -619,16 +621,53 @@ def mirror(root):
     return dst / REL
 
 
-def run(pkg, suites=SUITES):
+SKIPPED = re.compile(r" \.\.\. skipped (['\"])(.*)\1$")   # the reason's repr: double quotes when it holds a '
+SUMMARY_SKIPS = re.compile(r"^(?:OK|FAILED) \(.*\bskipped=(\d+)")
+UNPARSED = "UNPARSED: skips the summary counts but no reason line names"
+POWER_SKIP = "power predicate"      # fleet_test_support.fleet_checkout's SkipTest (DIR-RULING-POWER-SKIP-20261214)
+
+
+MIRROR_GIT = "the worktree's .git file copied (a gitfile to its gitdir) or a symlink to the repo's .git dir"
+
+
+def run(pkg, suites=SUITES, skips=None):
+    """Each suite verbose, so every skip is counted BY REASON into ``skips`` (a Counter of (suite, reason))."""
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
     fails, tails, ok = [], [], True
     for suite in suites:
-        t = subprocess.run(["nice", "-n", "19", sys.executable, "-B", str(pkg / suite)], capture_output=True, text=True,
-                           timeout=1800, env=env)
+        t = subprocess.run(["nice", "-n", "19", sys.executable, "-B", str(pkg / suite), "-v"], capture_output=True,
+                           text=True, timeout=1800, env=env)
         ok = ok and t.returncode == 0
         fails += [l.split(" (")[0] for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
         tails += ["%s %s" % (suite, " ".join(l for l in t.stderr.splitlines() if l.startswith(("Ran ", "OK", "FAILED"))))]
+        if skips is not None:
+            named = 0
+            for l in t.stderr.splitlines():
+                m = SKIPPED.search(l)
+                if m:
+                    skips[(suite, m.group(2))] += 1
+                    named += 1
+            total = sum(int(m.group(1)) for m in map(SUMMARY_SKIPS.match, t.stderr.splitlines()) if m)
+            if total != named:          # fail closed: a reason the parser misses is still counted, and is BAD
+                skips[(suite, UNPARSED)] += total - named
     return ok, "; ".join(fails + tails)
+
+
+def skip_gate(mirror_skips, live_skips):
+    """The baseline's skips: none from the power predicate, and the same total as the live tree's (a mirror without
+    .git skips every launcher test on Linux and would still PASS: DIR-RULING-POWER-SKIP-20261214). '' when good."""
+    power = sum(n for (_, r), n in mirror_skips.items() if POWER_SKIP in r)
+    bad = ["%d skips without a parsed reason" % n for (_, r), n in mirror_skips.items() if r == UNPARSED]
+    bad += ["live tree: %d skips without a parsed reason" % n for (_, r), n in live_skips.items() if r == UNPARSED]
+    if power:
+        bad.append("%d power-predicate skips" % power)
+    if sum(mirror_skips.values()) != sum(live_skips.values()):
+        bad.append("mirror skips %d != live tree skips %d" % (sum(mirror_skips.values()), sum(live_skips.values())))
+    return "; ".join(bad)
+
+
+def show_skips(skips):
+    return "{%s}" % ", ".join("%s: %r x%d" % (s, r, n) for (s, r), n in sorted(skips.items()))
 
 
 def one(tmp, i, mutant, suites=SUITES):
@@ -666,10 +705,15 @@ def main(argv=None):
     lines, survived = ["HEAD %s package porcelain=[%s]%s" % (head.stdout.strip(), st.stdout.strip(), only)], 0
     with tempfile.TemporaryDirectory(prefix="enscopy-mut-") as tmp:
         tmp = Path(tmp)
-        ok, info = run(mirror(tmp / "base"), a.suites)
-        lines.append("BASELINE %s  %s" % ("PASS" if ok else "FAIL", info))
-        print(lines[-1], flush=True)
-        if not ok:
+        live, mirrored = collections.Counter(), collections.Counter()
+        run(HERE, a.suites, live)       # the live tree, unmutated, read-only: its skip count is the reference
+        ok, info = run(mirror(tmp / "base"), a.suites, mirrored)
+        bad = skip_gate(mirrored, live)
+        lines.append("BASELINE %s  %s" % ("BAD (%s)" % bad if bad and ok else "PASS" if ok else "FAIL", info))
+        lines.append("BASELINE SKIPS by reason: mirror total %d %s; live tree total %d %s; mirror .git: %s" % (
+            sum(mirrored.values()), show_skips(mirrored), sum(live.values()), show_skips(live), MIRROR_GIT))
+        print("\n".join(lines[-2:]), flush=True)
+        if not ok or bad:
             a.out.write_text("\n".join(lines) + "\n")
             return 2
         for i, m in enumerate(chosen):

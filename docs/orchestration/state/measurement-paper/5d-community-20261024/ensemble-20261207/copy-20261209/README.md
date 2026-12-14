@@ -625,6 +625,10 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.
+- The baseline counts every skip BY REASON, in the mirror and in the live tree (unmutated, read-only), and is BAD
+  (rc 2, no mutants run) on any power-predicate skip, a mirror total unequal to the live tree's, or a skip whose
+  reason it cannot parse (DIR-RULING-POWER-SKIP-20261214: a mirror without `.git` skips the Launcher tests on Linux
+  and still passes). The mirror carries the worktree's `.git` file. Plant receipt: `skipgate-plant-20261214.txt`.
 
 - **Run 1** at `6facaf16` (`mutants-ensemble-copy-run1.txt`): baseline PASS; 88 of 98 killed.
   - Eight survivors were test gaps. Tests for them landed at `a5f25ae4`: C19, C20, C23, L13, H3, H8, G7, K5.
