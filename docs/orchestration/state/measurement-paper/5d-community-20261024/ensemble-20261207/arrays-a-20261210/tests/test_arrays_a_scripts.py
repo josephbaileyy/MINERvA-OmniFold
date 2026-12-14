@@ -1496,8 +1496,11 @@ class Fetch(unittest.TestCase):
         self.script.write_text(src)
         (self.d / "find.py").write_text(FIND_SHIM)
         fake_bin(self.d, "find", f'exec {sys.executable} {self.d}/find.py "$@"')
-        fake_bin(self.d, "stat", '[ "$1" = -c ] && [ "$2" = %s ] && exec /usr/bin/stat -f %z "$3"\n'
-                                 '[ "$1" = -c ] && [ "$2" = %h ] && exec /usr/bin/stat -f %l "$3"; exit 1')
+        # The fetch runs GNU stat on the NERSC login. This shim accepts only its two forms, and maps them to BSD stat
+        # on macOS; on Linux (omni-fleet) /usr/bin/stat is GNU and takes them as they are.
+        fs, fh = ("-f %z", "-f %l") if sys.platform == "darwin" else ("-c %s", "-c %h")
+        fake_bin(self.d, "stat", f'[ "$1" = -c ] && [ "$2" = %s ] && exec /usr/bin/stat {fs} "$3"\n'
+                                 f'[ "$1" = -c ] && [ "$2" = %h ] && exec /usr/bin/stat {fh} "$3"; exit 1')
         fake_bin(self.d, "sacct", 'echo "sacct $*"')
         fake_bin(self.d, "hostname", "echo login01")
 

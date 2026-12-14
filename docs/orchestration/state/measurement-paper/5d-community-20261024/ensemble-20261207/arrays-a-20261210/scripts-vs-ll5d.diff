@@ -94,7 +94,7 @@
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
  [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
  l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
-@@ -119,7 +120,7 @@
+@@ -162,7 +163,7 @@
  if [ "$MODE" != fetch ]; then
    ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
    rows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0}
@@ -1098,8 +1098,8 @@
 -    return None, count, None
 +    want = bound_anchors(files) if kind == "first" else roster_slice(job_id, kind, files)
 +    return want, len(want), None
- 
- 
++
++
 +def one_class(rows, files):
 +    """The fetch is ONE class's (read 1 of the seeds widening, MAJOR 2): every fetched record that names a class (the
 +    preflight, the debug receipt and marker, each run record) names the same one, of CLASS_TAGS; and every arrays-a
@@ -1117,8 +1117,8 @@
 +    if len(tags) > 1 or (want and tags - want):
 +        raise Unreadable(f"the job names carry the class tags {sorted(tags)}, not the records' {sorted(want)}")
 +    return classes.pop() if classes else None
-+
-+
+ 
+ 
  def check(text):
      rows, files = sacct_rows(text), fetched_files(text)
 +    one_class(rows, files)
