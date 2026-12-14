@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Fill the fs4 T0 driver's pins from this checkout's HEAD and render its launcher.
+"""Fill the fs4 T0 driver's pins from step-A's M (tier3-design) and render its launcher.
 
     python3 -B make_t0_fleet.py            rewrite login_t0.sh's SUMS block, then connect_fs4_t0.sh's SL_SHA/SF_SHA,
                                            and render the fleet power predicate + portability block into the launcher
     python3 -B make_t0_fleet.py --check    exit 1 (and change nothing) if either file is not what a fill would write
 
-The chain, in order: the bound files' blobs at HEAD (never the working tree; `git show HEAD:<path>`, step-A inputs come
-from commits) -> login_t0.sh's SUMS heredoc (checked by the launcher against M before it connects, and against the
-deploy by the login in every mode) -> login_t0.sh's and fetch_t0.sh's sha256 in connect_fs4_t0.sh -> render_power.apply
+The chain, in order: the bound files' blobs at STEP_A_M (never the working tree or HEAD; `git show STEP_A_M:<path>`,
+step-A inputs come from commits, and tier3's STEP-A-PLAN.md takes the pins from `git show M:`) -> login_t0.sh's SUMS
+heredoc (checked by the launcher against M before it connects, and against the deploy by the login in every mode) -> login_t0.sh's and fetch_t0.sh's sha256 in connect_fs4_t0.sh -> render_power.apply
 (the power predicate, then render_portable's block) -> the launcher's sha256 in each GO. hub/gen_check.sh runs --check.
 
 BOUND is tier3-design's pin table (STEP-A-PLAN.md receipts-012d9cc6/pins-at-M.txt, 15 files) plus every nd-unfolding
@@ -30,6 +30,8 @@ _rp.loader.exec_module(render_power)
 LOGIN, FETCH, CONNECT = HERE / "login_t0.sh", HERE / "fetch_t0.sh", HERE / "connect_fs4_t0.sh"
 BEGIN = "cat > \"$T/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\nNB="
+#: tier3-design's M (STEP-A-PLAN.md section 1, receipts-012d9cc6/pins-at-M.txt): the deploy commit; every pin is its blob
+STEP_A_M = "012d9cc6554d6af69a49a1ec621746a7c1932c31"
 STEP4 = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4"
 #: tier3-design's 15 (pins-at-M.txt), in its order
 TIER3 = ["setup_salloc_env.sh", "nd-unfolding/sbatch_fs4_t0.sh", "nd-unfolding/fs4_t0_entry.py",
@@ -45,17 +47,17 @@ CLOSURE = ["eavail_pion_mass", "estimator_stability_analyze", "fd_f0_regrade", "
 BOUND = TIER3 + [f"nd-unfolding/{m}.py" for m in CLOSURE]
 
 
-def head_blob(rel: str) -> bytes:
-    r = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{rel}"], capture_output=True)
+def m_blob(rel: str) -> bytes:
+    r = subprocess.run(["git", "-C", str(REPO), "show", f"{STEP_A_M}:{rel}"], capture_output=True)
     if r.returncode != 0:
-        raise SystemExit(f"make_t0_fleet: {rel} is not a file at HEAD: {r.stderr.decode().strip()}")
+        raise SystemExit(f"make_t0_fleet: {rel} is not a file at STEP_A_M: {r.stderr.decode().strip()}")
     return r.stdout
 
 
 def bound_bytes() -> dict[str, bytes]:
     if len(set(BOUND)) != len(BOUND):
         raise SystemExit("make_t0_fleet: a bound path is listed twice")
-    return {f: head_blob(f) for f in BOUND}
+    return {f: m_blob(f) for f in BOUND}
 
 
 def filled_login(text: str, bound: dict[str, bytes]) -> str:

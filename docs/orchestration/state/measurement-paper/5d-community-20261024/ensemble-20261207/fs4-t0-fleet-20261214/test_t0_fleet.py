@@ -87,12 +87,29 @@ class Generator(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("OK (34 bound files)", r.stdout)
 
-    def test_the_login_binds_every_bound_file_at_head(self):
+    def test_the_login_binds_every_bound_file_at_step_a_m(self):
+        self.assertEqual(git(REPO, "cat-file", "-t", mk.STEP_A_M).stdout.strip(), "commit")
+        self.assertEqual(git(REPO, "merge-base", "--is-ancestor", mk.STEP_A_M, "HEAD", check=False).returncode, 0)
         rows = re.search(r"<<'SUMS'\n(.*?)^SUMS$", LOGIN.read_text(), re.S | re.M).group(1).splitlines()
         self.assertEqual([r.split("  ", 1)[1] for r in rows], mk.BOUND)
         for r in rows:
             want, rel = r.split("  ", 1)
-            self.assertEqual(want, sha(mk.head_blob(rel)), rel)
+            blob = subprocess.run(["git", "-C", str(REPO), "show", f"{mk.STEP_A_M}:{rel}"], check=True,
+                                  capture_output=True).stdout
+            self.assertEqual(want, sha(blob), rel)
+
+    def test_the_generator_reads_m_not_head(self):
+        """at 12e811f26 (#2011, STEP-A-PLAN.md section 1) fs4_readout.py differs from M and HEAD: a generator pointed
+        there must pin that commit's bytes, so a generator reading HEAD (or the working tree) fails here"""
+        rel, old = "nd-unfolding/fs4_readout.py", git(REPO, "rev-parse", "12e811f26^{commit}").stdout.strip()
+        then = subprocess.run(["git", "-C", str(REPO), "show", f"{old}:{rel}"], check=True, capture_output=True).stdout
+        now = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{rel}"], check=True, capture_output=True).stdout
+        self.assertNotEqual(then, now)
+        s = importlib.util.spec_from_file_location("mk_old", HERE / "make_t0_fleet.py")
+        m = importlib.util.module_from_spec(s)
+        s.loader.exec_module(m)
+        m.STEP_A_M = old
+        self.assertEqual(m.bound_bytes()[rel], then)
 
     def test_the_connect_pins_the_login_and_fetch(self):
         c = CONNECT.read_text()
@@ -357,13 +374,31 @@ class Launcher(unittest.TestCase):
     def test_cert_refusals(self):
         for name, body in (("short", None), ("keygen fails", "exit 1"), ("two Valid lines",
                            'printf "        Valid: from 2026-12-14T00:00:00 to 2030-01-01T00:00:00\\n        Valid: from 2026-12-14T00:00:00 to 2030-01-01T00:00:00\\n"'),
-                           ("no Valid", 'echo "Type: x"'), ("forever", 'printf "        Valid: forever\\n"')):
+                           ("no Valid", 'echo "Type: x"'), ("forever", 'printf "        Valid: forever\\n"'),
+                           ("a good line, then keygen fails",
+                            'printf "        Valid: from 2026-12-14T00:00:00 to 2030-01-01T00:00:00\\n"; exit 1'),
+                           ("a from of another shape", 'printf "        Valid: from yesterday to 2030-01-01T00:00:00\\n"')):
             with self.subTest(case=name):
                 if body is None:
                     self.keygen(hours=0.5)
                 else:
                     self.keygen(body=body)
                 self.refuses(4, self.mode_args("deploy"), "the NERSC cert has")
+
+    def test_the_step_rechecks_the_cert(self):
+        """the gate's read passes (6 h); the step's own read (WALL + 300 = 2100 s needed) sees 1000 s: no contact, rc 4"""
+        now = datetime.now(timezone.utc)
+        first, later = utc(now + timedelta(hours=6)), utc(now + timedelta(seconds=1000))
+        self.keygen(body=f'n=$(cat "$D/kg-n" 2>/dev/null || echo 0); echo $((n + 1)) > "$D/kg-n"\n'
+                         f'[ "$n" = 0 ] && end={first} || end={later}\n'
+                         'printf "        Valid: from 2026-12-14T00:00:00 to %s\\n" "$end"')
+        rc, out = self.run_c(*self.mode_args("deploy", check=False))
+        self.assertEqual(rc, 4, out)
+        self.assertIn("STOP before step s: cert", out)
+        self.assertFalse(self.contacted())
+        self.assertEqual((self.d / "kg-n").read_text().strip(), "2")
+        o = next((self.d / "out").iterdir())
+        self.assertEqual((o / "s-rc.txt").read_text().strip(), "4")
 
     def test_the_cert_is_read_only_by_ssh_keygen_and_its_path_is_never_printed(self):
         """the driver itself never opens the cert (mode 000 here, and the run passes); only ssh-keygen -L -f gets it"""
@@ -558,6 +593,8 @@ class Launcher(unittest.TestCase):
                                     ("another kind", self.GOOD + ["log-full/DONE"], None),
                                     ("another job's out", self.GOOD + ["fs4_t0_smoke_1.out"], None),
                                     ("dot-dot", self.GOOD + ["log-smoke/../../x"], None),
+                                    ("one dot-dot", self.GOOD + ["log-smoke/../x"], None),
+                                    ("a dot", self.GOOD + ["log-smoke/./x"], None),
                                     ("absolute", self.GOOD + ["/log-smoke/x"], None),
                                     ("a link", self.GOOD, "log-smoke/SHA256SUMS")):
             with self.subTest(case=name):
@@ -577,14 +614,14 @@ class Launcher(unittest.TestCase):
 
 
 def bound_repo(d):
-    """a git repo on branch main holding every bound file's HEAD bytes at its repo path"""
+    """a git repo on branch main holding every bound file's bytes at step-A M, at its repo path"""
     r = d / "src"
     r.mkdir()
     git(r, "init", "-q", "-b", "main")
     for rel in mk.BOUND:
         p = r / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(mk.head_blob(rel))
+        p.write_bytes(mk.m_blob(rel))
     git(r, "add", "-A")
     git(r, "commit", "-q", "-m", "bound files")
     return r, git(r, "rev-parse", "HEAD").stdout.strip()
@@ -751,6 +788,32 @@ class Login(unittest.TestCase):
             rc, out = self.run_l(mode)
             self.assertEqual((rc, "the deploy is not clean" in out), (9, True), out)
 
+    def test_a_deploy_moved_off_m_is_refused(self):
+        """a child commit of M with the same bytes and a clean tree: only the HEAD == M check sees it"""
+        self.queued()
+        git(self.deploy, "commit", "-q", "--allow-empty", "-m", "moved")
+        rc, out = self.run_l("smoke")
+        self.assertEqual((rc, "not M" in out), (9, True), out)
+
+    def test_a_queue_sums_file_of_another_length_is_refused(self):
+        """an M whose fs4_t0_queue.sha256 lists 14 files, bound consistently: the length check refuses it first"""
+        (self.d / "m2").mkdir()
+        src, _ = bound_repo(self.d / "m2")
+        q = src / "nd-unfolding/fs4_t0_queue.sha256"
+        rows = q.read_bytes().splitlines(keepends=True)
+        self.assertEqual(len(rows), 15)
+        q.write_bytes(b"".join(rows[:-1]))
+        git(src, "commit", "-q", "-am", "14 rows")
+        m2 = git(src, "rev-parse", "HEAD").stdout.strip()
+        text = re.sub(r"^[0-9a-f]{64}(  nd-unfolding/fs4_t0_queue\.sha256)$", lambda x: sha(q.read_bytes()) + x.group(1),
+                      self.login.read_text(), flags=re.M)
+        self.login.write_text(rewrite_block(text, dict(URL=str(src))))
+        rc, out = self.run_l("deploy", m2)
+        self.assertEqual(rc, 0, out)
+        rc, out = self.run_l("queue", m2)
+        self.assertEqual(rc, 4, out)
+        self.assertIn("fs4_t0_queue.sha256 lists 14 files, not 15", out)
+
     # smoke
     def test_smoke_submits_the_header_job_and_reads_it_back(self):
         self.queued()
@@ -913,6 +976,26 @@ class Fetch(unittest.TestCase):
             rc, tar, err = self.run_f(kind, job)
             self.assertEqual(rc, 2, err)
             self.assertEqual(tar, b"")
+
+    def test_inside_a_job(self):
+        env = dict(os.environ, SLURM_JOB_ID="1", PATH=f"{self.d}/bin:/usr/bin:/bin")
+        r = subprocess.run(["bash", "-s", "smoke", "4242"], stdin=open(self.f), capture_output=True, env=env, timeout=120)
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("inside a job", r.stderr.decode())
+        self.assertEqual(r.stdout, b"")
+
+    def test_tar_rc_is_tars_own(self):
+        """an unreadable file on the list: tar fails, and the last stderr line says so (the launcher then FETCH-FAILs)"""
+        p = self.out / "log-smoke/env.log"
+        p.chmod(0)
+        try:
+            rc, tar, err = self.run_f()
+        finally:
+            p.chmod(0o644)
+        self.assertEqual(rc, 0, err)
+        last = err.rstrip("\n").splitlines()[-1]
+        self.assertRegex(last, r"^tar_rc=[1-9][0-9]*$")
+        self.assertEqual(err.count("tar_rc="), 1)
 
     def test_a_linked_file_is_left_out(self):
         (self.out / "log-smoke/READOUT").unlink()

@@ -9,8 +9,10 @@ Run it with an interpreter that has numpy (the Login tests generate a real queue
 Each mutant edits connect_fs4_t0.sh, login_t0.sh, fetch_t0.sh or make_t0_fleet.py in the clone, regenerates the package
 there (``make_t0_fleet.py``, so a changed login or fetch reaches the launcher's SL_SHA/SF_SHA and only behaviour can kill
 it) and runs test_t0_fleet.py. The baseline (no mutant) must pass first. A mutant is KILLED when the tests fail, INVALID
-when one of its texts does not occur exactly once or the generator refuses, and SURVIVED when the tests pass. Exit 0
-only if every mutant is killed; 2 on a failed or BAD baseline; 3 if any mutant survived or was invalid.
+when one of its texts does not occur exactly once or the generator refuses, UNDONE when the regenerated target is its
+bytes at the head again (the generator rewrote the mutation away, so the tests saw nothing), and SURVIVED when the tests
+pass. Exit 0
+only if every mutant is killed; 2 on a failed or BAD baseline; 3 if any mutant survived, was invalid or undone.
 
 The baseline is BAD (DIR-RULING-POWER-SKIP-20261214) when the direct run of test_t0_fleet.py runs a different number of
 tests than unittest's loader finds, when the clone's skips (test id and reason) differ from the live tree's, when any
@@ -43,6 +45,14 @@ def m(mid, target, what, old, new):
     return (mid, target, what, ((old, new),))
 
 
+#: Left out as EQUIVALENT (run 1, 2026-12-14, mutants-run1.txt; no test can tell them from the original):
+#: - the power predicate's battery and allowlist rows: the generator re-renders the power block from render_power, so a
+#:   mutant there is undone (the block's own mutants run in fleet-power's runners); the UNDONE verdict below now catches
+#:   any such mutant
+#: - "a login that binds no file accepted" ([ "$np" -gt 0 ]): an empty SUMS block reaches the loop as one empty row,
+#:   refused as a malformed bound row first
+#: - "fewer bound files OK than bound" and "fewer queue files OK than listed": sha256sum --strict -c exits non-zero
+#:   unless every row is OK, and NB is the row count of the same file (the queue's rows are checked == QN just before)
 #: (id, file, what it breaks, ((old, new), ...)): each old occurs exactly once in its file
 MUTANTS = [
     # the launcher: refusals before any contact
@@ -51,8 +61,6 @@ MUTANTS = [
     m("gosha", C, "a GO sha other than the launcher's accepted", '[ "${l%% *}" = "$GOSHA" ] ||', "true ||"),
     m("snap", C, "a login or fetch off its pin sent", '[ "${s%% *}" = "$3" ] || { echo "REFUSED: $1 is',
       'true || { echo "REFUSED: $1 is'),
-    m("battery", C, "a host with a battery passes the power predicate", '[ -z "$pp_b" ] ||', "true ||"),
-    m("listed", C, "an unlisted host passes the power predicate", '[ "$pp_n" -eq 1 ] ||', '[ "$pp_n" -ge 0 ] ||'),
     m("linklock", C, "a symlinked window.lock read", '[ -f "$LOCK" ] && [ ! -L "$LOCK" ] ||', '[ -f "$LOCK" ] ||'),
     m("oneblock", C, "two blocks with the token accepted", "END { if (n != 1) exit 1; print b }",
       "END { if (n < 1) exit 1; print b }"),
@@ -78,7 +86,6 @@ MUTANTS = [
     m("tape", C, "a .tape path in the snapshot accepted", '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding',
       'true || { echo "REFUSED: blinding'),
     m("pinsblob", C, "a bound file off its blob at M accepted", '[ "${b%% *}" = "$want" ] ||', "true ||"),
-    m("pinsnone", C, "a login that binds no file accepted", '[ "$np" -gt 0 ] ||', "true ||"),
     m("pinscommit", C, "an M that is not a commit accepted", '[ "$ty" = commit ] ||', "true ||"),
     m("godirty", C, "a full-go.txt with an uncommitted change accepted", '[ -z "$dirty" ] ||', "true ||"),
     m("gom", C, "a full-go.txt for another M accepted", '[ "$gm" = "$M" ] ||', "true ||"),
@@ -112,13 +119,11 @@ MUTANTS = [
     m("bclean", L, "a dirty deploy accepted", '[ -z "$st" ] || stop 9', "true || stop 9"),
     m("bsums", L, "the bound files' sums not checked", 'ok=$(cd "$D" && sha256sum --strict -c "$T/bound.sha256" 2>&1) ||',
       'ok=$(cd "$D" && sha256sum --strict -c "$T/bound.sha256" 2>&1; true) ||'),
-    m("bcount", L, "fewer bound files OK than bound accepted", '[ "$n" = "$NB" ] ||', "true ||"),
     m("qcount", L, "a queue sums file of another length accepted", '[ "$n" = "$QN" ] || stop 4 "fs4_t0_queue.sha256 lists',
       'true || stop 4 "fs4_t0_queue.sha256 lists'),
     m("qsums", L, "the queue's sums not checked",
       'ok=$(cd "$OUT" && sha256sum --strict -c "$D/nd-unfolding/fs4_t0_queue.sha256" 2>&1) ||',
       'ok=$(cd "$OUT" && sha256sum --strict -c "$D/nd-unfolding/fs4_t0_queue.sha256" 2>&1; true) ||'),
-    m("qok", L, "fewer queue files OK than listed accepted", '[ "$n" = "$QN" ] || stop 4 "$n of', 'true || stop 4 "$n of'),
     m("qrc", L, "a failed fs4_t0_queue.py accepted", '[ "$qrc" = 0 ] ||', "true ||"),
     m("inpins", L, "an input off its pin accepted", "    if g != w: sys.exit(4)", "    if False: sys.exit(4)"),
     m("ancestor", L, "an M not on origin/main deployed", 'git -C "$D" merge-base --is-ancestor "$M" origin/main ||',
@@ -171,6 +176,7 @@ MUTANTS = [
     m("gtier3", G, "tier3's ratio-relocation.json left unbound",
       '"nd-unfolding/s5c_unfold.py", f"{STEP4}/t0-fix/ratio-relocation.json"]', '"nd-unfolding/s5c_unfold.py"]'),
     m("grender", G, "the launcher left unrendered", "    return render_power.apply(out)", "    return out"),
+    m("gfromhead", G, "the pins taken from HEAD, not step-A's M", 'f"{STEP_A_M}:{rel}"', 'f"HEAD:{rel}"'),
     m("gcheck", G, "--check passes on drift", "        return 1 if drift else 0", "        return 0"),
 ]
 
@@ -274,13 +280,14 @@ def run(head, only, baseline_only, base, linux):
     print("BASELINE PASS", flush=True)
     if baseline_only:
         return 0
-    killed = survived = invalid = 0
+    killed = survived = invalid = undone = 0
     for mid, target, what, edits in MUTANTS:
         if only and mid not in only:
             continue
         reset(clone, head)
         f = pkg / target
         src = f.read_text()
+        at_head = src
         counts = [src.count(old) for old, _ in edits]
         if counts != [1] * len(edits):
             print(f"{mid}\tINVALID\tits texts occur {counts} times in {target}\t{what}", flush=True)
@@ -295,14 +302,19 @@ def run(head, only, baseline_only, base, linux):
                   f"\t{what}", flush=True)
             invalid += 1
             continue
+        if f.read_text() == at_head:
+            print(f"{mid}\tUNDONE\tthe generator rewrote {target} back to its bytes at the head\t{what}", flush=True)
+            undone += 1
+            continue
         rc, failed, secs = run_tests(pkg, env)
         verdict = "KILLED" if rc else "SURVIVED"
         killed += rc != 0
         survived += rc == 0
         print(f"{mid}\t{verdict}\trc={rc} by={','.join(failed) or '-'} seconds={secs}\t{target}: {what}", flush=True)
     reset(clone, head)
-    print(f"mutants: {killed} killed, {survived} survived, {invalid} invalid, of {killed + survived + invalid}")
-    return 0 if survived == 0 and invalid == 0 else 3
+    print(f"mutants: {killed} killed, {survived} survived, {invalid} invalid, {undone} undone, "
+          f"of {killed + survived + invalid + undone}")
+    return 0 if survived == 0 and invalid == 0 and undone == 0 else 3
 
 
 def main(argv=None):
