@@ -728,8 +728,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: fetch-20261213T203715Z/s.out 74acedc3). The inventory less those 2 rows is exactly main's 495 (digest 74dfe4ac);
 #: nothing removed or repointed. Power-tested: MISMATCH on each tracked path each dir pins (7 and 1) and on nothing else,
 #: rc 1 (ll5d-repin-fixed-20261212/binding-delta.txt, its seventh section).
-RECEIPT_BINDING_COUNT = 497
-RECEIPT_BINDING_SHA256 = "62c91d56ed29a49e2b18fe5474a6cd46282057d2ab7c1e1ce2066b249435d8a9"
+#: 497 -> 499, digest 62c91d56 -> 6503cd43 (2026-12-14, ens-build: the LL5D plan-fields PR; plan.json binds
+#: sets.rerun.basis ll5d-launch-run-20261213/plan-basis-rerun.md 6bac06ea and sets.new.basis plan-basis-new.md
+#: 675afa35). The inventory less those 2 rows is exactly main's 497 (digest 62c91d56); nothing removed or repointed.
+#: Power-tested: MISMATCH on each of the 9 tracked paths the package pins and on nothing else, rc 1
+#: (ll5d-repin-fixed-20261212/binding-delta.txt, its eighth section).
+RECEIPT_BINDING_COUNT = 499
+RECEIPT_BINDING_SHA256 = "6503cd435b2142e046dea39a55fb16a4829c765c80803c72a03688aa4781481b"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
