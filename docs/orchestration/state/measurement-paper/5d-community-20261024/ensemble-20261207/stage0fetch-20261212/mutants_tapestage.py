@@ -437,7 +437,7 @@ def run_case(name, fname, old, new, tmpbase):
             if src.count(old) != 1:
                 return "BAD", f"the old text occurs {src.count(old)} times"
             p.write_text(src.replace(old, new))
-        env = dict(os.environ, TMPDIR=str(tmpbase))
+        env = dict(os.environ, TMPDIR=str(tmpbase), FLEET_HOSTS_REPO=str(REPO))   # #2187: a no-git mirror reads the hosts blob here
         env.pop("PYTHONPATH", None)
         g = subprocess.run([sys.executable, "-I", "-B", str(pkg / G)], capture_output=True, text=True, env=env,
                            timeout=300)
@@ -484,7 +484,7 @@ def main(argv=None):
     print("snapshot " + " ".join(f"{p.name}={hashlib.sha256(p.read_bytes()).hexdigest()[:12]}"
                                  for p in sorted(SNAP.glob("*")) if p.is_file()), flush=True)
     global LIVE_SKIPS
-    env = dict(os.environ, TMPDIR=str(tmpbase))
+    env = dict(os.environ, TMPDIR=str(tmpbase), FLEET_HOSTS_REPO=str(REPO))
     env.pop("PYTHONPATH", None)
     LIVE_SKIPS = skips(HERE, env)
     print(f"live tree skips: {sorted(LIVE_SKIPS['skipped']) if LIVE_SKIPS is not None else 'the live suite FAILED'}",
