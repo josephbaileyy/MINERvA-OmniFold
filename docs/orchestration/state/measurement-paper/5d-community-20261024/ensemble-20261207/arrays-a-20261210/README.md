@@ -1,4 +1,4 @@
-# ENSEMBLE §7 item 1 (A), the array package: classes `universes`, `seeds` and `universes139` (ibu-chi, 2026-12-10; seeds and universes139 2026-12-11)
+# ENSEMBLE §7 item 1 (A), the array package: classes `universes`, `seeds`, `universes139`, `cresp135` and `cresp139` (ibu-chi, 2026-12-10; seeds and universes139 2026-12-11; cresp135 2026-12-12; cresp139 2026-12-14)
 
 ENSEMBLE-DECLARATION.md §7 item 1: "**The arrays:** (A) by class, then (B) by class, after the pilot's PASS, with
 rates re-derived from it." The director assigned this package on 2026-12-10. It covers the non-LL5D reproduction
@@ -212,11 +212,18 @@ inside a cov2d window.
   test, test_ensemble_class_verify.py and two read records; none in ensemble_class_verify.py) and
   `git grep -l cresp139 -- verify-arrays-20261211` (only connect-vs-arrays-a.diff, the diff of arrays-a's launcher) @ 3eb43057ef8d9ea24b77aed92abe3787b65ba93c
 - **Known limits:** as cresp135, the debug census hashes the inputs on the compute node, so a missing input costs one
-  debug allocation. The table steps run one after another in the first job (about 220 s).
+  debug allocation. The table steps run one after another in the first job (about 220 s). The fetch's packing check
+  (`check_packing_arrays_a.py`) skips the first job of a class without anchors, so cresp139's `ensarra_first_c39` and
+  its 11 table steps are not packing-checked (read-cresp139-1 MINOR 1, recorded): the job holds no member, and the
+  driver's own record (`table_steps`, each rc 0 and re-hashed by main, repeat and the hook) carries its result.
+- **The census includes the references:** each member's in-place U-B reference is a census pin with its reads (33
+  files), so the preflight hashes them before any charge and every later pass checks size and `mtime_ns`
+  (read-cresp139-1 MAJOR 2).
 - **Tests:** `test_make_arrays_a_tables.py` (Cresp139Identity, Cresp139Constants, BuildCresp139),
   `test_run_arrays_a.py` (Cresp139Table, Cresp139Tables, Cresp139Debug), `test_class_manifest_arrays_a.py`
   (Cresp139Hook), `test_check_packing_arrays_a.py` (Cresp139Smoke) and `test_arrays_a_scripts.py` (the producer
-  line, the class and tag).
+  line; JobScript, Login, Launcher and Fetch cases for the class). `test_run_arrays_a.Layout` runs every class's
+  committed plan through `debug_plan` as the login does (read-cresp139-1 BLOCKER).
 - **Mutants:** `tests/mutants_arrays_a.py` CR139 (86), plus the 34 older mutants this class's edits moved, each
   retargeted with its intent unchanged.
 

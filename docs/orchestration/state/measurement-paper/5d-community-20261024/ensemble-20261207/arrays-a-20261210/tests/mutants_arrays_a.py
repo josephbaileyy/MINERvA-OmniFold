@@ -907,7 +907,7 @@ CR139_MUTANTS = {
     'CR139-step-filter-ignored': ('        if want is None or t["member"] in want:', '        if True:', D),
     'CR139-step-fail-continues': ('            if not record["table_steps"][t["member"]]["sha256"]:\n                return None', '            if not record["table_steps"][t["member"]]["sha256"]:\n                pass', D),
     'CR139-first-member-set-any': ('        if set(steps) != {t["member"] for t in specs}:', '        if False:', D),
-    'CR139-first-digest-any': ('            if not HEX64.fullmatch(str(digest)) or rp.sha256_file(path) != digest:', '            if not HEX64.fullmatch(str(digest)):', D),
+    'CR139-first-digest-any': (' \\\n                    or rp.sha256_file(path) != digest:', ':', D),
     'CR139-dg-table-steps-set-any': ('"table_step": (set(obj(d.get("table_steps"))) == want\n', '"table_step": (True\n', D),
     'CR139-dg-table-steps-rc-any': ('all(obj(s).get("rc") == 0 and HEX64.fullmatch(str(obj(s).get("sha256")))', 'all(HEX64.fullmatch(str(obj(s).get("sha256")))', D),
     'CR139-dg-per-member-ignored': ('if CLASSES[cls].get("per_member_tables") else obj(d.get("table_step")).get("rc") == 0,', 'if False else obj(d.get("table_step")).get("rc") == 0,', D),
@@ -948,10 +948,14 @@ CR139_MUTANTS = {
     'CR139-hook-first-pass-off': ('    if not (first.get("pass_all") is True and first.get("table") == pre["table"] and first.get("plan") == pre["plan"]\n            and first.get("preflight") == pf and isinstance(specs', '    if not (first.get("table") == pre["table"] and first.get("plan") == pre["plan"]\n            and first.get("preflight") == pf and isinstance(specs', CM),
     'CR139-hook-pm-step-set-any': (' and set(steps) == {t["member"] for t in specs} and len(steps) == len(specs)):', '):', CM),
     'CR139-hook-pm-digest-any': (' or not kpath.is_file() or sha256(kpath) != digest:\n            raise Refused(f"{kpath} is not the kinematics table the first step recorded for', ' or not kpath.is_file():\n            raise Refused(f"{kpath} is not the kinematics table the first step recorded for', CM),
-    'CR139-hook-pm-symlink-ok': ('if not HEX.fullmatch(str(digest)) or kpath.is_symlink() or not kpath.is_file()', 'if not HEX.fullmatch(str(digest)) or not kpath.is_file()', CM),
+    'CR139-hook-pm-symlink-ok': ('or not HEX.fullmatch(str(digest)) or kpath.is_symlink() or not kpath.is_file()', 'or not HEX.fullmatch(str(digest)) or not kpath.is_file()', CM),
     'CR139-pack-tag-dropped': (', "cresp139": "c39"}', '}', CK),
     'CR139-pack-debug-name-changed': ('"c39": {"mp1s1_other_p1_b-_j-"}', '"c39": {"mp1s1_zero_b-_j-"}', CK),
     'CR139-bound-no-table': ('"cresp135", "cresp139")', '"cresp135")', FILL),
+    'CR139-census-ref-dropped': ('        if str(m.get("reference", "")).startswith("/"):   # an in-place C-BIND reference', '        if False:   # an in-place C-BIND reference', D),
+    'CR139-first-rc-any': ('            if obj(steps[t["member"]]).get("rc") != 0 or not HEX64.fullmatch(str(digest)) \\', '            if not HEX64.fullmatch(str(digest)) \\', D),
+    'CR139-roster-lf-any': ('    if not raw.endswith("\\n") or "\\r" in raw:', '    if False:', D),
+    'CR139-hook-pm-rc-any': ('        if obj(steps[t["member"]]).get("rc") != 0 or not HEX.fullmatch(str(digest)) or kpath.is_symlink()', '        if not HEX.fullmatch(str(digest)) or kpath.is_symlink()', CM),
 }
 CR139_SCRIPT_MUTANTS = {
     'CR139-login-producer-dropped': ('if [ "$CLS" = cresp139 ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
@@ -963,6 +967,7 @@ CR139_SCRIPT_MUTANTS = {
     'CR139-cn-debug-dropped': ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|cresp139)', '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135)', CN),
     'CR139-cn-submit-dropped': ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|cresp139)', '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135)', CN),
     'CR139-cn-fetch-dropped': ('arraysa-(universes|seeds|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|seeds|cresp135)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+    'CR139-ft-table-logs-dropped': ('         "$PW"/debug/logs-table/make-table-*.* "$PW"/first/logs-table/make-table-*.*; do', '         ; do', FT),
 }
 MUTANTS.update(CR139_MUTANTS)
 SCRIPT_MUTANTS.update(CR139_SCRIPT_MUTANTS)

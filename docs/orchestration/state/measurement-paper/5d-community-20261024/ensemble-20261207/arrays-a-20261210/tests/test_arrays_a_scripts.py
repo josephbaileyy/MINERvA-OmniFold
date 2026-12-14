@@ -43,7 +43,9 @@ PRODUCER = json.loads((PKG_DIR / "tables" / TN).read_text())["producer_commit"]
 TS_RE = r"[0-9]{8}T[0-9]{6}Z"
 _PLAN = json.loads((PKG_DIR / "plan.json").read_text())
 #: committed files the clone at M carries beyond the BOUND block that the login's debug_plan reads (basis, pilot verdict)
-PLAN_READS = sorted({_PLAN["gates"]["pilot_pass"]["path"], _PLAN["classes"]["universes"]["basis"]["path"]})
+#: what the login's debug_plan reads from the clone besides the BOUND files: the gate and every class's basis (cresp139's
+#: is U-B's lane 5 steps.json; read-cresp139-1 MAJOR 3)
+PLAN_READS = sorted({_PLAN["gates"]["pilot_pass"]["path"], *(c["basis"]["path"] for c in _PLAN["classes"].values())})
 NAMES = ("ensarra_first_uni", "ensarra_main_uni", "ensarra_rep_uni")
 
 
@@ -354,6 +356,23 @@ exit ${{T_DRV:-0}}''')
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 [drv] = self.driver_calls()
                 self.assertIn(f"--pass {which} --class cresp135 --pw {prod} ", drv)
+
+    def test_the_cresp139_class_runs_every_pass(self):
+        """read-cresp139-1 MAJOR 3: the job script takes cresp139 in every pass"""
+        dbg = self.make_pw("ensemble-debug-arraysa-cresp139-20261210T120000Z", marker=True)
+        prod = self.make_pw("ensemble-arraysa-cresp139-20261210T120000Z")
+        r = self.go(dbg, M, "cresp139", "debug", "T:" + "1" * 64)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        [drv] = self.driver_calls()
+        self.assertIn(f"--pass debug --class cresp139 --pw {dbg} ", drv)
+        for which in ("first", "main", "repeat"):
+            with self.subTest(which=which):
+                self.log.unlink(missing_ok=True)
+                r = self.go(prod, M, "cresp139", which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64,
+                            SLURM_ARRAY_TASK_ID="0")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                [drv] = self.driver_calls()
+                self.assertIn(f"--pass {which} --class cresp139 --pw {prod} ", drv)
 
     def test_inherited_python_variables_are_cleared_before_the_setup(self):
         """97cc04d2 (read 1, #9): the six PYTHON* variables never reach the setup or a member from the submitter."""
@@ -820,6 +839,47 @@ exec {sys.executable} "$@"''')
         # a seeds receipt is not a cresp135 receipt
         self.clear()
         r = self.go(M, "submit", cls, rec.replace(f"arraysa-{cls}-", "arraysa-seeds-"), T_PF=json.dumps(pf))
+        self.assertEqual(r.returncode, 2, r.stdout[-400:])
+        self.assertEqual(self.sbatches(), [])
+
+    def test_the_cresp139_class_debug_then_submit(self):
+        """read-cresp139-1 MAJOR 3: cresp139 (C_resp's DEF 139 array, job tag c39) at cresp135's producer, its
+        committed plan through the login's debug_plan, 3 tasks of 4/4/3 members"""
+        cls, tag, tn = "cresp139", "c39", "arrays-a-cresp139.json"
+        tsha = sha((PKG_DIR / "tables" / tn).read_bytes())
+        r = self.go(M, "debug", cls)
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
+        [sb] = self.sbatches()
+        self.assertIn(f"-q debug -t 00:30:00 -J ensarradbg_{tag}", sb)
+        producer = json.loads((PKG_DIR / "tables" / tn).read_text())["producer_commit"]
+        self.assertEqual(producer, json.loads((PKG_DIR / "tables" / "arrays-a-cresp135.json").read_text())["producer_commit"])
+        self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [producer])
+        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertTrue(ra.smoke_submit_line_ok(sb, pw, {"deploy_commit": M, "table": {"sha256": tsha}}, cls))
+        self.clear()
+        plan = _PLAN["classes"][cls]
+        n = -(-ra.CLASSES[cls]["n_members"] // plan["members_per_task"])
+        self.assertEqual(n, 3)
+        pf = {**self.PF, "n_tasks": n, "held_node_h": 2.7, "time_limit": plan["time_limit"],
+              "repeat_time_limit": plan["repeat_time_limit"], "first_time_limit": plan["first_time_limit"],
+              "array_max_concurrent": plan["array_max_concurrent"]}
+        rec = f"{self.d}/ps/ensemble-debug-arraysa-{cls}-20261210T120000Z/debug/debug-run.json:{'4' * 64}"
+        r = self.go(M, "submit", cls, rec, T_PF=json.dumps(pf))
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [producer])
+        sb = self.sbatches()
+        self.assertEqual(len(sb), 3)
+        self.assertIn(f"-t {plan['first_time_limit']} -J ensarra_first_{tag}", sb[0])
+        self.assertIn(f"-t {plan['time_limit']} --array=0-2%3 --dependency=afterok:101 --kill-on-invalid-dep=yes "
+                      f"-J ensarra_main_{tag}", sb[1])
+        self.assertIn(f"-t {plan['repeat_time_limit']} --array=0-2%3 --dependency=aftercorr:102 "
+                      f"--kill-on-invalid-dep=yes -J ensarra_rep_{tag}", sb[2])
+        for s in sb:
+            self.assertIn(f" {cls} ", s)
+        # a cresp135 receipt is not a cresp139 receipt
+        self.clear()
+        r = self.go(M, "submit", cls, rec.replace(f"arraysa-{cls}-", "arraysa-cresp135-"), T_PF=json.dumps(pf))
         self.assertEqual(r.returncode, 2, r.stdout[-400:])
         self.assertEqual(self.sbatches(), [])
 
@@ -1296,6 +1356,12 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go(self.sha, t, "submit", M, "cresp135", srec, "--check-only").returncode, 2)
         for pwn in ("ensemble-arraysa-cresp135-20261210T120000Z", "ensemble-debug-arraysa-cresp135-20261210T120000Z"):
             self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
+        c9rec = self.rec.replace(f"arraysa-{CLS}", "arraysa-cresp139")      # read-cresp139-1 MAJOR 3
+        self.assertEqual(self.go(self.sha, t, "debug", M, "cresp139", "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "cresp139", c9rec, "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "cresp139", crec, "--check-only").returncode, 2)
+        for pwn in ("ensemble-arraysa-cresp139-20261210T120000Z", "ensemble-debug-arraysa-cresp139-20261210T120000Z"):
+            self.assertEqual(self.go(self.sha, t, "fetch", pwn, "--check-only").returncode, 0)
         self.assertFalse((self.d / "ssh.log").exists())
         with open(self.pkg / "login_arrays_a.sh", "a") as fh:
             fh.write("\n")
@@ -1482,6 +1548,21 @@ class Fetch(unittest.TestCase):
         r = self.go("fetch", pw.name)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
+
+    def test_a_cresp139_pw_fetches_its_per_dump_table_logs(self):
+        """read-cresp139-1 MAJOR 1: a per-dump class's table steps log to logs-table/make-table-<member>.*"""
+        pw = self.d / "ps/ensemble-debug-arraysa-cresp139-20261210T120000Z"
+        (pw / "debug/logs-table").mkdir(parents=True)
+        (pw / "debug.jobid").write_text("201\n")
+        (pw / "ENS-DEBUG-PW.json").write_text('{"schema": "ensemble-debug-pw/1"}\n')
+        (pw / "debug/debug-run.json").write_text(json.dumps({"attempts": {"mp1s1_other_p1_b-_j-": {"verdict": "PASS"}}}))
+        for ext in ("out", "err"):
+            (pw / f"debug/logs-table/make-table-mp1s1_other_p1_b-_j-.{ext}").write_text(f"TABLE LOG {ext}\n")
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for ext in ("out", "err"):
+            self.assertIn(f"== FILE debug/logs-table/make-table-mp1s1_other_p1_b-_j-.{ext} sha256=", r.stdout)
+            self.assertIn(f"TABLE LOG {ext}", r.stdout)
 
     def test_a_production_pw_tails_only_failed_members(self):
         pw = self.d / f"ps/ensemble-arraysa-{CLS}-20261210T120000Z"
