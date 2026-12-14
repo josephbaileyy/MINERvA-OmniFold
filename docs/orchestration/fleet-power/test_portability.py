@@ -179,6 +179,18 @@ class Helpers(unittest.TestCase):
                 self.assertEqual(r.stdout, "rc=1\n")
 
     @unittest.skipUnless(gnu(), "needs GNU date and stat")
+    def test_linux_pf_epoch_refuses_a_date_that_prints_a_non_integer(self):
+        fake = self.d / "bin"
+        fake.mkdir()
+        for out in ("1765699200x", "", "-5", "1.5"):
+            with self.subTest(out=out):
+                (fake / "date").write_text(f"#!/bin/sh\nprintf '%s\\n' '{out}'\n")
+                (fake / "date").chmod(0o755)
+                r = self.run_sh('pf_epoch 2026-12-14T08:00:00; echo "rc=$?"',
+                                env=dict(PATH=f"{fake}:{os.environ['PATH']}"))
+                self.assertEqual(r.stdout, "rc=1\n")
+
+    @unittest.skipUnless(gnu(), "needs GNU date and stat")
     def test_linux_certleft_shape_still_exits_4_on_a_bad_time(self):
         # the two certleft shapes in the launchers, with pf_epoch in place of date -j
         shapes = ('left=$(echo $(( $(pf_epoch "$end") - $(date -u +%s) )))\n',
@@ -394,13 +406,24 @@ class Renderer(unittest.TestCase):
             rq.apply(raw.replace('TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s', 'TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$e" +%s'))
 
     def test_apply_refuses_a_drifted_helper(self):
+        raw = self.raw_copy()                    # before the pin changes: unrender would refuse too, for its own reason
         old = rq.P_SHA
         try:
             rq.P_SHA = "0" * 64
-            with self.assertRaises(SystemExit):
-                rq.apply(self.raw_copy())
+            with self.assertRaisesRegex(SystemExit, "portable.sh is [0-9a-f]{64}, not the pinned 0{64}"):
+                rq.apply(raw)
         finally:
             rq.P_SHA = old
+
+    def test_a_portability_block_moved_off_the_anchor_is_refused(self):
+        t = self.read(P_LAUNCHERS[0])
+        b0 = t.index(rq.P_PREFIX)
+        b1 = t.index(rq.P_END, b0) + len(rq.P_END)
+        moved = t[:b0] + t[b1:] + t[b0:b1]       # the same block, now after the code it must precede
+        for f in (rq.unrender, rq.apply):
+            with self.subTest(f=f.__name__):
+                with self.assertRaisesRegex(SystemExit, "not right after '# --- end of the block'"):
+                    f(moved)
 
     def test_apply_rerenders_a_block_from_an_older_helper(self):
         t = self.read(P_LAUNCHERS[0])
