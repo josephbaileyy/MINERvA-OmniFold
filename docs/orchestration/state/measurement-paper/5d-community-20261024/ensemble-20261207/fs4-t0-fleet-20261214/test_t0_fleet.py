@@ -446,7 +446,7 @@ class Launcher(unittest.TestCase):
         (r / "pass-check.txt").write_text(pass_check or "pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=40 tar_members=40\n")
         (r / "root/log-smoke/READOUT").write_text(readout + "\n")
         (r / "root/log-smoke/DONE").write_text((done or f'{{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "{job}"}}') + "\n")
-        (r / f"root/fs4_t0_smoke_{job}.out").write_text("x\n")
+        (r / f"root/fs4_t0_smoke_{job}.out.txt").write_text("x\n")
         for e in extra:
             (r / "root/log-smoke" / e).write_text("x\n")
         g = self.pkg / "full-go.txt"
@@ -515,13 +515,41 @@ class Launcher(unittest.TestCase):
         self.assertEqual(argv[-2], "saul.nersc.gov")
         self.assertIn("-F", argv)
         self.assertEqual(sorted(p.name for p in o.iterdir()), sorted(
-            ["remote-commands.txt", "script-sha256.txt", "launcher-sha256.txt", "window.txt", "utc.txt", "s.out", "s.err",
-             "s-rc.txt"]))
-        self.assertEqual((o / "s.out").read_text(), "SMOKE-OK\n")
+            ["preflight.txt", "remote-commands.txt", "script-sha256.txt", "launcher-sha256.txt", "window.txt", "utc.txt",
+             "s.out.txt", "s.err.txt", "s-rc.txt"]))
+        self.assertEqual((o / "s.out.txt").read_text(), "SMOKE-OK\n")
+        gates = [x for x in out.splitlines() if x.startswith("gates passed: ")]
+        self.assertEqual(len(gates), 1, out)
+        self.assertEqual((o / "preflight.txt").read_text(), gates[0] + "\n")
+        self.assertEqual(self.ignored(o, "smoke"), [])
         self.assertEqual(stat.S_IMODE(o.stat().st_mode), 0o700)
         for p in o.iterdir():
             self.assertEqual(stat.S_IMODE(p.stat().st_mode), 0o600, p.name)
         self.assertIn("token " + token("smoke"), (o / "window.txt").read_text())
+
+    def ignored(self, o, kind):
+        """the OUT's files that git would drop if the OUT were committed as a receipt in this package"""
+        rels = sorted(str(p.relative_to(o)) for p in o.rglob("*") if p.is_file())
+        base = HERE.relative_to(REPO) / "receipts" / f"{kind}-20261214T000000Z"
+        r = subprocess.run(["git", "-C", str(REPO), "check-ignore", "--no-index", "--stdin"],
+                           input="".join(f"{base / x}\n" for x in rels), capture_output=True, text=True)
+        self.assertIn(r.returncode, (0, 1), r.stderr)
+        return sorted(str(Path(x).relative_to(base)) for x in r.stdout.splitlines())
+
+    def test_a_member_named_like_a_log_gets_txt_and_a_clash_fails(self):
+        members = self.GOOD + ["log-smoke/env.log", "log-smoke/node-0/x.err"]
+        self.fetch_reply(members)
+        rc, out = self.run_fetch()
+        self.assertEqual(rc, 0, out)
+        o = next((self.d / "out").iterdir())
+        self.assertEqual(sorted((o / "root-renames.txt").read_text().splitlines()), sorted(
+            f"{m} -> {m}.txt" for m in members if m.endswith((".out", ".err", ".log"))))
+        self.assertEqual(self.ignored(o, "fetch-smoke"), ["fetch.out"])
+        shutil.rmtree(self.d / "out")
+        self.fetch_reply(self.GOOD + ["log-smoke/env.log", "log-smoke/env.log.txt"])
+        rc, out = self.run_fetch()
+        self.assertEqual(rc, 9, out)
+        self.assertIn("FETCH-FAIL: root/log-smoke/env.log.txt exists", out)
 
     def test_the_step_rc_is_the_exit(self):
         (self.d / "ssh-rc").write_text("5\n")
@@ -565,7 +593,9 @@ class Launcher(unittest.TestCase):
         self.assertEqual((o / "pass-check.txt").read_text(),
                          "pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=6 tar_members=6\n")
         self.assertEqual(sorted(str(p.relative_to(o / "root")) for p in (o / "root").rglob("*") if p.is_file()),
-                         sorted(self.GOOD))
+                         sorted(g + ".txt" if g.endswith(".out") else g for g in self.GOOD))
+        self.assertEqual((o / "root-renames.txt").read_text(), "fs4_t0_smoke_4242.out -> fs4_t0_smoke_4242.out.txt\n")
+        self.assertEqual(self.ignored(o, "fetch-smoke"), ["fetch.out"])
         self.assertEqual((o / "FETCH-SHA256.txt").read_text().split()[0], sha((o / "fetch.out").read_bytes()))
         self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1],
                          "exec timeout -k 10 900 nice -n 19 bash -s smoke 4242")

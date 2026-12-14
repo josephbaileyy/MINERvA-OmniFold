@@ -12,7 +12,7 @@ is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not cop
 | `login_t0.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M>` on a NERSC login node |
 | `fetch_t0.sh` | sent as the launcher's verified snapshot: `bash -s smoke\|full <job id>`. It writes a tar to stdout and nothing else |
 | `make_t0_fleet.py` | fills the login's SUMS block from the blobs at step-A's M (`STEP_A_M`), then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t0_fleet.py` | 55 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
+| `test_t0_fleet.py` | 56 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
 | `mutants_t0_fleet.py` | mutant runner (shared clone of a committed head; baseline + skip census; cleanup in a finally) |
 | `mutants-run*.txt` | mutant receipts |
 
@@ -59,9 +59,23 @@ and exits 0. Tokens are single-use, which the guard's ledger enforces.
 Then a single ssh step (the cert is checked again with wall+300) runs under `timeout -k 10` and `nice -n 19`. The
 step's ssh rc is the exit code. A fetch then runs its pass check (exit 9, FETCH-FAIL): ssh rc 0; exactly one
 `tar_rc=` line and it is `tar_rc=0`; the `== fetch N files` count equals the tar's member count; every member is on
-the fixed list (no `..`) and is a regular file. Only then is root/ unpacked. Receipt layout: `remote-commands.txt`,
-`script-sha256.txt`, `launcher-sha256.txt`, `window.txt`, `utc.txt`, `<step>.err`, `<step>-rc.txt`, and for a fetch
-`pass-check.txt`, `tar-list.txt`, `FETCH-SHA256.txt`, `root/`. `fetch.out` (the tar) is not committed.
+the fixed list (no `..`) and is a regular file. Only then is root/ unpacked.
+
+Receipt layout (OUT = `$OUTROOT/<mode>[-<kind>]-<UTC>`): `preflight.txt` (the gates line, verbatim),
+`remote-commands.txt`, `script-sha256.txt`, `launcher-sha256.txt`, `window.txt`, `utc.txt`, `<step>.out.txt`,
+`<step>.err.txt`, `<step>-rc.txt` (step `s` for deploy/queue/smoke/full, `fetch` for a fetch). A fetch also writes
+`pass-check.txt`, `tar-list.txt`, `FETCH-SHA256.txt`, `root/`, `root-renames.txt`, and `fetch.out`, the tar, in
+place of `fetch.out.txt`.
+
+`.gitignore` drops `*.out`, `*.err` and `*.log`, so the launcher uses that mechanism for the one file that must stay
+uncommitted. `fetch.out` is the only OUT file `.gitignore` matches. Every other OUT file has a name git carries: each
+root/ member named `*.out`, `*.err` or `*.log` gets `.txt` appended, which includes the job log
+`fs4_t0_<kind>_<job>.out.txt` that the full-go gate reads. The tests check this with `git check-ignore`
+(`Launcher.ignored`).
+
+The 12-10 T0 receipts used other names (fs4-readout's spec, 12-14). Old → new:
+`command.txt` → `remote-commands.txt`; `rc.txt` → `fetch-rc.txt`; `fetch-stderr.txt` → `fetch.err.txt`;
+`preflight.txt` → `preflight.txt` (now the launcher's gates line); a root/ `*.out|*.err|*.log` → the same name + `.txt`.
 
 The login and fetch bodies are each one `{ ...; exit; }` group with `exec < /dev/null`. That way a child that reads
 stdin cannot consume the rest of a `bash -s` script.

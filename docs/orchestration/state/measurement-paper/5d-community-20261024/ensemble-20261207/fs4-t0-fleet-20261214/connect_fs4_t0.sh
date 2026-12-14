@@ -19,10 +19,12 @@
 # (exit 6); M is a commit and every bound row of the login snapshot is M's blob in this checkout (exit 7; not fetch);
 # full only: the committed full-go.txt names M, the smoke's committed fetch receipt (readout 0, its DONE, no STOP) and a
 # repricing within the gate 1.4 x total <= 4.0 node-h, every node <= 0.5 (exit 8).
-# OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
-# remote-commands.txt, window.txt, utc.txt; a fetch's stdout is fetch.out (the tar, never committed), then
-# pass-check.txt, tar-list.txt, FETCH-SHA256.txt and root/ (the members, unpacked only after the pass check; exit 9 if it
-# fails). The OUT is committed before it is read. The cert path is never printed or written.
+# OUT=$OUTROOT/<mode>-<UTC>/ gets preflight.txt (the gates line), s.out.txt (stdout), s.err.txt, s-rc.txt,
+# script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt; a fetch's stdout is fetch.out (the
+# tar: .gitignore's *.out keeps it out of every commit), its stderr fetch.err.txt, then pass-check.txt, tar-list.txt,
+# FETCH-SHA256.txt and root/ (the members, unpacked only after the pass check; exit 9 if it fails), where a member named
+# *.out, *.err or *.log gets .txt appended (root-renames.txt lists each) so that git carries it. Every other OUT file
+# is a name .gitignore does not match. The OUT is committed before it is read. The cert path is never printed or written.
 set -u
 set -o noclobber
 HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
@@ -304,21 +306,24 @@ if [ "$MODE" = full ]; then
   for s in STOP FAILED; do
     ! "$GIT" -C "$top" cat-file -e "HEAD:$gr/root/log-smoke/$s" 2> /dev/null || { echo "REFUSED: full-go: the smoke left log-smoke/$s"; exit 8; }
   done
-  "$GIT" -C "$top" cat-file -e "HEAD:$gr/root/fs4_t0_smoke_$gj.out" 2> /dev/null || { echo "REFUSED: full-go: the receipt has no fs4_t0_smoke_$gj.out"; exit 8; }
+  "$GIT" -C "$top" cat-file -e "HEAD:$gr/root/fs4_t0_smoke_$gj.out.txt" 2> /dev/null || { echo "REFUSED: full-go: the receipt has no fs4_t0_smoke_$gj.out.txt"; exit 8; }
   echo "full-go: M, smoke job $gj (readout 0, 16 of 16 ended), repricing 1.4 x $gt <= 4.0 and per node $gx <= 0.5"
 fi
-echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, window to $lb, $power, cert ${left}s"
+GATES="gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, window to $lb, $power, cert ${left}s"
+echo "$GATES"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
 TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE${KIND:+-$KIND}-$TS
 mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
 echo "OUT=$OUT"
+printf '%s\n' "$GATES" > "$OUT/preflight.txt"
 printf '%s %s %s\n' "$X" "$HOST_L" "$RCMD" > "$OUT/remote-commands.txt"
 printf '%s  %s (sent as its verified snapshot)\n' "$PIN" "$SCRIPT" > "$OUT/script-sha256.txt"
 printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
 echo "token $TOKEN launch_by_utc $lb families $fams" > "$OUT/window.txt"
 echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"
 step() {   # step <x> <host> <remote command> <script> <local wall s>
-  local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
+  local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft so=$1.out.txt
+  [ "$x" = fetch ] && so=fetch.out   # the tar: .gitignore's *.out keeps it out of a commit
   lft=$(certleft)
   if ! { [[ $lft =~ ^[0-9]{1,9}$ ]] && [ "$lft" -ge $(( wall + 300 )) ]; }; then
     echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
@@ -328,7 +333,7 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
     -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR \
     -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \
     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
-    < "$script" > "$OUT/$x.out" 2> "$OUT/$x.err"
+    < "$script" > "$OUT/$so" 2> "$OUT/$x.err.txt"
   rc=$?
   echo "$rc" > "$OUT/$x-rc.txt"
   echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"
@@ -338,11 +343,11 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
 step "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"; rc=$?
 echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
 [ "$MODE" = fetch ] || exit "$rc"
-# The fetch's pass check (FETCH-PLAN-full.txt): ssh rc 0; fetch.err holds exactly one tar_rc= line and it is tar_rc=0;
+# The fetch's pass check (FETCH-PLAN-full.txt): ssh rc 0; fetch.err.txt holds exactly one tar_rc= line and it is tar_rc=0;
 # its single "== fetch N files" count equals the tar's member count. Then every member must be a regular file on the
 # fixed list's names (no link, no absolute or .. path) before root/ is unpacked. Counts and names only: nothing is read.
-nl=$(/usr/bin/grep -c '^tar_rc=' "$OUT/fetch.err"); t0=$(/usr/bin/grep -cx 'tar_rc=0' "$OUT/fetch.err")
-said=$(/usr/bin/sed -n 's/^== fetch \([0-9][0-9]*\) files$/\1/p' "$OUT/fetch.err")
+nl=$(/usr/bin/grep -c '^tar_rc=' "$OUT/fetch.err.txt"); t0=$(/usr/bin/grep -cx 'tar_rc=0' "$OUT/fetch.err.txt")
+said=$(/usr/bin/sed -n 's/^== fetch \([0-9][0-9]*\) files$/\1/p' "$OUT/fetch.err.txt")
 tar -tf "$OUT/fetch.out" > "$OUT/tar-list.txt" 2> /dev/null; trc=$?
 nm=$(/usr/bin/awk 'END { print NR }' "$OUT/tar-list.txt")
 echo "pass-check: ssh_rc=$rc tar_rc_lines=$nl tar_rc0=$t0 fetch_said=$said tar_members=$nm" > "$OUT/pass-check.txt"
@@ -357,5 +362,14 @@ ty=$(tar -tvf "$OUT/fetch.out" 2> /dev/null | /usr/bin/cut -c1 | /usr/bin/sort -
 s=$(shasum -a 256 "$OUT/fetch.out") || { echo "FETCH-FAIL: cannot hash the tar"; exit 9; }
 echo "${s%% *}  fetch.out (the tar; not committed)" > "$OUT/FETCH-SHA256.txt"
 mkdir "$OUT/root" && tar -xf "$OUT/fetch.out" -C "$OUT/root" || { echo "FETCH-FAIL: unpack"; exit 9; }
+: > "$OUT/root-renames.txt"
+while IFS= read -r mb; do   # .gitignore drops *.out, *.err and *.log: give each such member a name git carries
+  case "$mb" in
+    *.out|*.err|*.log)
+      [ ! -e "$OUT/root/$mb.txt" ] && [ ! -L "$OUT/root/$mb.txt" ] || { echo "FETCH-FAIL: root/$mb.txt exists"; exit 9; }
+      mv -- "$OUT/root/$mb" "$OUT/root/$mb.txt" || { echo "FETCH-FAIL: rename root/$mb"; exit 9; }
+      printf '%s -> %s.txt\n' "$mb" "$mb" >> "$OUT/root-renames.txt" ;;
+  esac
+done < "$OUT/tar-list.txt"
 echo "FETCH-PASS: $nm files; the tar's sha256 ${s%% *}; root/ unpacked (commit OUT, without fetch.out, before reading it)"
 exit 0
