@@ -1140,8 +1140,8 @@ class TestDerivedDiffs(unittest.TestCase):
         for first, last in blocks:
             q = self.gen.template_block(first, last)
             self.assertGreater(q.count("\n"), 0, first)
-            for name in (JOB, STAGE):
-                self.assertIn(q, (HERE / name).read_text(), (name, first))
+            for name in (JOB, STAGE):   # the power block is rendered (fleet-power); its Darwin lines are the template's
+                self.assertIn(q, self.gen.render_power.unrender((HERE / name).read_text()), (name, first))
         # the exemption list (D2) is the job's verbatim; the stage, which runs no fence, refuses a set one instead
         d2 = self.gen.template_block("# D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may "
                                      "ignore, as exact id:name pairs", "done")
