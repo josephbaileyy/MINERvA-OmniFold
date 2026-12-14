@@ -35,16 +35,6 @@ REL = HERE.relative_to(REPO).as_posix()
 sys.path.insert(0, str(HERE))
 
 
-def setUpModule():
-    # The fixtures assume the laptop's umask 022; omni-fleet's default is 0002 (group-writable fixture dirs, which the
-    # gates correctly refuse). Pinned here so the suite means the same on every host (director, 2026-12-14). The
-    # launchers' own umask is not this: login/stager/receiver pin 077 themselves, connect's comes from the sweep.
-    global _UMASK
-    _UMASK = os.umask(0o022)
-
-
-def tearDownModule():
-    os.umask(_UMASK)
 import make_tapestage as mk  # noqa: E402
 import stage_tape as st  # noqa: E402
 
@@ -99,18 +89,43 @@ _UMASK0 = None
 
 
 def setUpModule():          # the fixtures model the laptop's own dirs, made under its umask 022; the fleet's is 0002,
-    global _UMASK0          # which made them group-writable, so the launcher's ownership gates refused them (and the
+    global _UMASK0, _TMP    # which made them group-writable, so the launcher's ownership gates refused them (and the
     _UMASK0 = os.umask(0o022)  # result depended on which earlier in-process test had left umask 077 behind)
+    # The director (2026-12-14): the suite left ~41 stage0fetch-recv-* dirs in TMPDIR per run (a test that calls
+    # self.setUp() again replaced self.d, and tearDown removed only the last one). Every in-process temp dir now goes
+    # under one private dir per run, and tearDownModule fails the run if anything is left in it. (fs4: this file had
+    # two setUpModule/tearDownModule pairs after a merge, and the later one silently replaced the earlier;
+    # ModuleFixtures below now refuses a second definition.)
+    _TMP = tempfile.mkdtemp(prefix="s0f-suite-")
+    tempfile.tempdir = _TMP
 
 
 def tearDownModule():
     os.umask(_UMASK0)
+    tempfile.tempdir = None
+    left = sorted(os.listdir(_TMP))
+    if left:
+        raise AssertionError(f"the suite left {len(left)} temp entries in {_TMP}: {left[:5]}")
+    os.rmdir(_TMP)
 
 
 def unlock(d):
     for root, dirs, _ in os.walk(d):
         for x in dirs:
             os.chmod(os.path.join(root, x), 0o755)
+
+
+def scrub(d):
+    """remove a fixture dir as the tearDowns do (dirs 0755, files 0644, links untouched); a dir already gone is fine.
+    Each setUp registers it for its own self.d, so a test that calls self.setUp() again leaves nothing behind."""
+    if not os.path.lexists(d):
+        return
+    unlock(d)
+    for root, _, fs in os.walk(d):
+        for f in fs:
+            if not os.path.islink(os.path.join(root, f)):
+                os.chmod(os.path.join(root, f), 0o644)
+    shutil.rmtree(d)
 
 
 class Stager(unittest.TestCase):
@@ -1094,6 +1109,7 @@ class Login(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="tapestage-login-")).resolve()
+        self.addCleanup(scrub, self.d)
         src = (HERE / "login_tapestage.sh").read_text()
         self.top = self.d / "ps/ensemble-stage0fetch-20261212"
         src = src.replace(f"TOP={TOP_REAL}\n", f"TOP={self.top}\n", 1)
@@ -1899,6 +1915,7 @@ class Recv(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="stage0fetch-recv-")).resolve()
+        self.addCleanup(scrub, self.d)
         self.table, self.files = syn_table(self.d / "a3src")
         raw = (json.dumps(self.table, indent=1, sort_keys=True) + "\n").encode()
         (self.d / "t.json").write_bytes(raw)
@@ -2325,6 +2342,7 @@ class Stager2(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="stage0fetch2-")).resolve()
+        self.addCleanup(scrub, self.d)
         self.top = self.d / "top"
         self.top.mkdir()
         self.rpd = self.d / "fd-rpd-20261103"
@@ -2739,6 +2757,7 @@ class Recv2(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="stage0fetch-recv2-")).resolve()
+        self.addCleanup(scrub, self.d)
         self.table, self.files = syn_table2(self.d / "src")
         raw = (json.dumps(self.table, indent=1, sort_keys=True) + "\n").encode()
         (self.d / "t.json").write_bytes(raw)
@@ -4019,6 +4038,15 @@ class LoginD01(unittest.TestCase):
         self.assertIn("TOP NOT set aside", r.stdout)
         self.assertEqual((self.top / "mark").read_text(), "replacement\n")   # another's directory is left as it is
         self.assertEqual(self.asides(), [])
+
+
+class ModuleFixtures(unittest.TestCase):
+    def test_each_module_fixture_is_defined_once(self):
+        import ast
+        body = ast.parse(Path(__file__).read_text()).body
+        for name in ("setUpModule", "tearDownModule"):
+            n = sum(1 for x in body if isinstance(x, ast.FunctionDef) and x.name == name)
+            self.assertEqual(n, 1, f"{name} is defined {n} times: a later definition silently replaces an earlier one")
 
 
 class MainBlockIsLast(unittest.TestCase):

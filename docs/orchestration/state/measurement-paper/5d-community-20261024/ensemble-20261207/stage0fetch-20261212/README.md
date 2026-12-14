@@ -349,3 +349,16 @@ connect's `bound_rows`. That guard matters only when the login snapshot holds mo
 one-block login (0f6fff39, 2026-12-12) it holds exactly one, so the mutant is equivalent. The one-block runs did not
 re-run C36. The laptop gate mutgate-2163 at 3d2a7ff4 (20:32:54Z-21:00:36Z, 48 run, history only) recorded it as the
 one survivor. A second block is refused by C38's test `test_the_login_has_one_sums_block_and_no_path_pinned_twice`.
+
+Two runner and test fixes (2026-12-14):
+- The mutant runner's baseline censuses skips by (test id, reason) in the copy mirror and the live tree
+  (DIR-RULING-POWER-SKIP-20261214). On Linux the no-git mirror had skipped every launcher test, so connect mutants
+  C31-C35 "survived" at cb1573f8; they are UNSCORED there, not survivors. The one copy-only skip,
+  `test_check_login_pins_passes_at_head` ("no git checkout"), is exempt only while its covering test
+  `test_the_login_has_one_sums_block_and_no_path_pinned_twice` runs and passes. The mirror gets FLEET_HOSTS_REPO
+  (#2187), and `--jobs` defaults to 1.
+- test_tapestage.py no longer leaves fixture dirs in TMPDIR. Tests that call `self.setUp()` again replaced `self.d`,
+  and tearDown removed only the last one (~41 dirs per run). Each setUp now registers `scrub(self.d)` as a cleanup.
+  In-process temp dirs go under one private dir per run, and tearDownModule fails the run if anything is left there.
+  A merge had left two setUpModule/tearDownModule pairs, the later silently replacing the earlier; `ModuleFixtures`
+  now refuses a second definition. Plants: a dropped cleanup, a leaked file and a duplicate fixture each fail the run.
