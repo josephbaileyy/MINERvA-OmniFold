@@ -28,3 +28,12 @@ Run at the lane head 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f (each receipt name
 Files: 01-copy 02-ll5d 03-final 04-arrays 05-refree 06-verify 07-ms 08-tapestage 09-stage0fetch
 10-dc-run 10-dc-fetch 11-f0stage. Rows 13-15 (eavail139) moved to #2166 and have no receipt here.
 The CERT=/KEY= paths in each B diff are the launchers' own constants being replaced; no key or cert content is read or shown.
+
+02-ll5d.txt was re-run at 8fcf9b4f2809b5a33c3c5b64dde556e96bf171bb, after merging main's #2169 (RS5 binding), which
+changed connect_ll5d.sh; the generator re-rendered it over #2169's bytes. The other launchers are byte-identical at
+that head to the ones their receipts name.
+
+mutants-portability.txt: fleet-power/mutants_portability.py at 8fcf9b4f2809b5a33c3c5b64dde556e96bf171bb. Its mirror
+is a git clone --shared at that revision (fleet-power/ whole, COPY-CHECK vs git ls-tree). BASELINE PASS first, then
+18 mutants of portable.sh and render_portable.py, each killed by test_portability.py. portable.sh mutants run only the
+Helpers class (it sources the helper directly, with no sha pin), so those kills are behavioural.
