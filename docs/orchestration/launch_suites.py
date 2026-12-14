@@ -65,7 +65,9 @@ SUITE_TIMEOUT = 900
 RAN = re.compile(r"^Ran (\d+) tests? in [0-9.]+s$")
 STATUS = re.compile(r"^(OK|FAILED)(?: \((.*)\))?$")
 DATE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
-SKIP = re.compile(r" \.\.\. skipped '(.*)'$")   # unittest -v: "test_x (m.C.test_x) ... skipped 'why'"
+# unittest -v: "test_x (m.C.test_x) ... skipped 'why'". The reason is printed with repr(), so a reason holding an
+# apostrophe comes double-quoted ("... skipped \"the launcher's power predicate ...\""): match both quotings.
+SKIP = re.compile(r"""(?: \.\.\. |^)skipped (?:'(.*)'|"(.*)")$""")
 
 
 def git(*args):
@@ -144,8 +146,16 @@ def skip_reasons(output):
     for line in output.splitlines():
         m = SKIP.search(line.rstrip())
         if m:
-            seen[m.group(1)] = seen.get(m.group(1), 0) + 1
+            why = m.group(1) if m.group(1) is not None else m.group(2)
+            seen[why] = seen.get(why, 0) + 1
     return sorted(((c, r) for r, c in seen.items()), key=lambda x: (-x[0], x[1]))
+
+
+def skip_mismatch(output, skipped):
+    """'' when the per-test skip reasons add up to the summary's skipped=N, else why not (a reason line the pattern
+    missed would otherwise hide a skip's cause: DIR-RULING-POWER-SKIP-20261214)."""
+    got = sum(c for c, _ in skip_reasons(output))
+    return "" if got == skipped else f"skip reasons parsed {got} != summary skipped={skipped}"
 
 
 def private_base():
@@ -252,10 +262,23 @@ def self_test():
     skv = "test_a (m.T.test_a) ... skipped 'no tool'\ntest_b (m.T.test_b) ... ok\ntest_c (m.T.test_c) ... skipped 'no tool'\n"
     expect("skip-reasons-counted", skip_reasons(skv + "test_d (m.T.test_d) ... skipped 'other'\n")
            == [(2, "no tool"), (1, "other")])
+    expect("skip-reason-double-quoted", skip_reasons("test_e (m.T.test_e) ... skipped \"the launcher's power\"\n")
+           == [(1, "the launcher's power")])
+    expect("skip-reason-docstring-line", skip_reasons("test_f (m.T.test_f)\nwhy it skips ... skipped 'doc'\n")
+           == [(1, "doc")])
+    expect("skip-count-matches", skip_mismatch(skv, 2) == "")
+    expect("skip-count-mismatch-reported", skip_mismatch(skv, 3) != "")
     r = _run_planted({"test_skip.py": "self.skipTest('planted reason')"})
     expect("e2e-skip-reason-printed", r.returncode == 0
            and re.search(r"(?m)^OK +1 tests +1 skipped .* pkg/test_skip\.py$", r.stdout)
            and re.search(r"(?m)^ +skip 1x: planted reason$", r.stdout))
+    r = _run_planted({"test_skip.py": "self.skipTest(\"the planter's reason\")"})
+    expect("e2e-apostrophe-skip-reason-printed", r.returncode == 0
+           and re.search(r"(?m)^ +skip 1x: the planter's reason$", r.stdout))
+    r = _run_planted({"test_skip.py": "import sys; sys.stderr.write(\"test_z (m.T.test_z) ... skipped 'echo'\\n\"); "
+                                      "self.skipTest('real')"})
+    expect("e2e-skip-count-mismatch-turns-the-run-red", r.returncode == 1
+           and "skip reasons parsed 2 != summary skipped=1" in r.stdout)
     n = count[0]
     if bad:
         print(f"LAUNCH-SUITES SELF-TEST :: FAIL :: {len(bad)} of {n} :: " + ", ".join(bad))
@@ -306,6 +329,9 @@ def main():
         print(f"{'OK  ' if ok else 'FAIL'} {n:4d} tests {sk:3d} skipped {dt:7.1f}s  {f}" + (f"  :: {why}" if why else ""))
         for c, reason in skip_reasons(out):
             print(f"       skip {c}x: {reason[:200]}")
+        if ok and skip_mismatch(out, sk):
+            ok, why = False, skip_mismatch(out, sk)
+            print(f"FAIL {n:4d} tests {sk:3d} skipped {dt:7.1f}s  {f}  :: {why}")
         if not ok:
             fails.append(f"{f}: {why}")
             print("  | " + "\n  | ".join(out.splitlines()[-40:]))
