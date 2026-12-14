@@ -64,7 +64,8 @@ class Helpers(unittest.TestCase):
         src = (HERE / "portable.sh").read_text()
         self.assertEqual(src.count("/usr/bin/uname"), 1)
         self.helper = self.d / "portable.sh"
-        self.helper.write_text(src.replace("/usr/bin/uname", str(self.uname)).replace("/home/agent", str(self.home)))
+        # /home/agent first: the fake uname's own path may contain /home/agent (TMPDIR under $HOME on the fleet)
+        self.helper.write_text(src.replace("/home/agent", str(self.home)).replace("/usr/bin/uname", str(self.uname)))
 
     def tearDown(self):
         shutil.rmtree(self.d)
@@ -236,6 +237,27 @@ class Helpers(unittest.TestCase):
         script = 'POWER="power: fleet h"\n. %s\n[ "$CAF" = "$$" ] && kill -0 "$CAF" && echo "OK $c"' % (HERE / "awake_linux.sh")
         r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=30)
         self.assertEqual(r.stdout.strip(), "OK none: the fleet VM does not sleep (power: fleet h)", r.stderr)
+
+
+class TempDirAnywhere(unittest.TestCase):
+    """the Helpers rewrite must not depend on where TMPDIR is: under $HOME (the fleet's /home/agent), or any path
+    that contains the literal /home/agent the helper's Linux arm uses"""
+
+    def test_helpers_pass_with_tmpdir_under_home_or_a_home_agent_path(self):
+        homes = Path(tempfile.mkdtemp(prefix=".pf-tmpdir-", dir=Path.home())).resolve()
+        lit = Path(tempfile.mkdtemp(prefix="pf-lit-")).resolve()
+        try:
+            (lit / "home" / "agent").mkdir(parents=True)
+            for t in (homes, lit / "home" / "agent"):
+                with self.subTest(tmpdir=str(t)):
+                    os.chmod(t, 0o700)
+                    r = subprocess.run([sys.executable, "-m", "unittest", "-q", "test_portability.Helpers"], cwd=HERE,
+                                       capture_output=True, text=True, timeout=600,
+                                       env=dict(os.environ, TMPDIR=str(t), PYTHONDONTWRITEBYTECODE="1"))
+                    self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        finally:
+            shutil.rmtree(homes)
+            shutil.rmtree(lit)
 
 
 class Renderer(unittest.TestCase):
