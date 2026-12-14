@@ -7,6 +7,9 @@
 # GNU date and stat with the same output. A constant that is not the laptop's literal (a test or receipt fixture
 # rewrote it) is left as it is. Any other OS: REFUSED, exit 3.
 # Edit only here: render_portable.py pins this file's sha256, and each package's generator --check catches drift.
+# umask 077 on every OS (the director, 2026-12-14, after fs4's measurement): an inherited umask such as the fleet's
+# 0002 must not make OUT dirs and files 0775/0664. This block runs before the launcher's first mkdir or file write.
+umask 077
 pf_os=$(/usr/bin/uname -s) || pf_os=
 case "$pf_os" in
 Darwin)
@@ -36,13 +39,13 @@ case "$SNAPROOT" in
     [ "$pf_st" = "$pf_me 700" ] || { echo "REFUSED: portability: $pf_d is owner and mode $pf_st, not $pf_me 700"; exit 3; }
   done ;;
 esac
-# a. pf_epoch <YYYY-MM-DDTHH:MM:SS>, a UTC time: its epoch seconds by GNU date. On any other input, or if date fails
-# or prints anything but an integer, it prints nothing and returns 1. certleft's arithmetic then goes negative, or
-# its integer test fails, so the launcher still exits 4.
+# a. pf_epoch <YYYY-MM-DDTHH:MM:SS>, a UTC time: its epoch seconds by GNU date (looked up on PATH, like the Darwin arm
+# and certleft's own `date -u +%s`). On any other input, or if date fails or prints anything but an integer, it prints
+# nothing and returns 1. certleft's arithmetic then goes negative, or its integer test fails, so the launcher still exits 4.
 pf_epoch() {
   local e
   [[ $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || return 1
-  e=$(TZ=UTC /usr/bin/date -u -d "${1%T*} ${1#*T} UTC" +%s) || return 1
+  e=$(TZ=UTC date -u -d "${1%T*} ${1#*T} UTC" +%s) || return 1
   [[ $e =~ ^[0-9]+$ ]] || return 1
   echo "$e"
 }

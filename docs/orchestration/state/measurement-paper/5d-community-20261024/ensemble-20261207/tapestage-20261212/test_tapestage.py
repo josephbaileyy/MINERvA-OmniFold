@@ -1228,7 +1228,7 @@ class Launcher(unittest.TestCase):
         shutil.copytree(HERE / "tables", self.d / "repo" / REL / "tables")
         (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from '${T_POWER:-AC Power}'\"")
-        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+${T_CERT_S:-20000}S +%Y-%m-%dT%H:%M:%S)"')
+        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+${T_CERT_S:-20000}S +%Y-%m-%dT%H:%M:%S 2>/dev/null || TZ=UTC /bin/date -u -d @$(( $(/bin/date +%s) + ${T_CERT_S:-20000} )) +%Y-%m-%dT%H:%M:%S)"')
         fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin; exit 0')
         fake_bin(self.d, "git", f'''[ "$1" = -C ] && shift 2
 case "$1 $2" in

@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import stat
+import sys
 import subprocess
 import tempfile
 import time
@@ -24,6 +25,9 @@ _s = importlib.util.spec_from_file_location("render_power", HERE / "render_power
 rp = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(rp)
 rq = rp.render_portable
+_f = importlib.util.spec_from_file_location("fleet_test_support", HERE / "fleet_test_support.py")
+fts = importlib.util.module_from_spec(_f)
+_f.loader.exec_module(fts)
 E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
 V = "docs/orchestration/state/v2-20261130/eavail139/binding-order3/"
 P_LAUNCHERS = [E + p for p in (
@@ -69,7 +73,7 @@ class Helpers(unittest.TestCase):
         c = dict(LOCK="/Users/josephbailey/.cov2d/window.lock", CAFF='"/usr/bin/caffeinate -is"',
                  SNAPROOT="/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/ens-snap", STAT="/usr/bin/stat")
         c.update(consts or {})
-        script = "set -u\n" + "".join(f"{k}={v}\n" for k, v in c.items()) + f". {self.helper}\n" + body
+        script = "set -u\numask 0002\n" + "".join(f"{k}={v}\n" for k, v in c.items()) + f". {self.helper}\n" + body
         e = dict(os.environ, FAKE_OS=self.os_name, **(env or {}))
         return subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=e, timeout=30)
 
@@ -201,6 +205,20 @@ class Helpers(unittest.TestCase):
         r = self.run_sh(f'pf_stat_mp "{self.d}/absent" || echo rc1; pf_stat_lp "{self.d}/absent" || echo rc1')
         self.assertEqual(r.stdout.split(), ["rc1", "rc1"])
 
+    # --- umask 077 (the director, 2026-12-14)
+    def test_umask_077_under_an_inherited_0002_on_both_arms(self):
+        for os_name in ("Darwin", "Linux"):
+            if os_name == "Linux" and not gnu():
+                continue
+            with self.subTest(os=os_name):
+                self.os_name = os_name
+                out = self.d / ("u-" + os_name)
+                r = self.run_sh(f'mkdir "{out}" && : > "{out}/f" && echo ok',
+                                consts=dict(SNAPROOT="/x/snap"))
+                self.assertEqual(r.stdout.strip(), "ok", r.stderr)
+                self.assertEqual(stat.S_IMODE(out.stat().st_mode), 0o700)
+                self.assertEqual(stat.S_IMODE((out / "f").stat().st_mode), 0o600)
+
     # --- awake_linux.sh
     def test_awake_linux_is_a_no_op_holding_its_own_pid(self):
         script = 'POWER="power: fleet h"\n. %s\n[ "$CAF" = "$$" ] && kill -0 "$CAF" && echo "OK $c"' % (HERE / "awake_linux.sh")
@@ -274,6 +292,63 @@ class Renderer(unittest.TestCase):
                 self.assertGreater(a0, t.index('[ "$FLAG" = --check-only ]'))
                 self.assertIn(rq.A_HEAD + rq.AWAKE_RAW + rq.A_MID, t)
                 self.assertEqual(t.count("/usr/bin/caffeinate -dims -w $$ <"), 1)
+
+    def test_umask_precedes_every_mkdir_and_file_write(self):
+        for rel in P_LAUNCHERS:
+            with self.subTest(rel=rel):
+                t = self.read(rel)
+                u = t.index("\numask 077\n", t.index(rq.P_PREFIX))
+                head = t[:u]
+                code = [ln for ln in head.splitlines() if not ln.lstrip().startswith("#")]
+                for ln in code:
+                    self.assertNotRegex(ln, r"\bmkdir\b|\bmktemp\b|\btouch\b|[^0-9&]>\s*[\"$/]|\bcat\s*>", ln)
+
+    @unittest.skipUnless(sys.platform != "darwin", "the fleet end-to-end run; the laptop tests fake pmset")
+    def test_copy_launcher_out_is_0700_and_files_0600_under_0002_on_the_fleet(self):
+        """the copy launcher (row 1) run on a listed fleet host under the fleet's own 0002, its constants rewritten
+        to fixtures as the package test does, to its first ssh (a recording stub): OUT 0700, every file 0600"""
+        d = Path(fts.mkdtemp("pf-e2e-"))
+        try:
+            fts.fleet_checkout(d)
+            src = self.read(P_LAUNCHERS[0])
+            pkg = d / "pkg"
+            pkg.mkdir()
+            for f in ("copy_login.sh", "copy_fetch.sh"):
+                shutil.copy(REPO / P_LAUNCHERS[0].rsplit("/", 1)[0] / f, pkg / f)
+            b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
+            blk = src[b0:b1]
+            (d / "bin").mkdir()
+            for k, v in dict(SSH=f"{d}/bin/ssh", LOCK=f"{d}/window.lock", CERT=f"{d}/k-cert.pub", KEY=f"{d}/k",
+                             OUTROOT=f"{d}/out", SNAPROOT=f"{d}/priv/snap").items():
+                blk, n = re.subn(rf"^{k}=.*$", lambda m: f"{k}={v}", blk, flags=re.M)
+                self.assertEqual(n, 1, k)
+            (pkg / "c.sh").write_text(src[:b0] + blk + src[b1:])
+            (d / "priv").mkdir(mode=0o700)
+            (d / "window.lock").write_text("token=ACK-COV2D-T1\n")
+            (d / "bin/ssh").write_text("#!/bin/sh\ncat > /dev/null; exit 0\n")
+            (d / "bin/ssh").chmod(0o755)
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(d / "k")], check=True)
+            subprocess.run(["ssh-keygen", "-q", "-s", str(d / "k"), "-I", "t", "-V", "-5m:+6h", str(d / "k.pub")], check=True)
+            import hashlib
+            sha = hashlib.sha256((pkg / "c.sh").read_bytes()).hexdigest()
+            for mutant in (False, True):
+                if mutant:   # the mutant: the umask line removed from the rendered block -> this test must fail
+                    t = (pkg / "c.sh").read_text()
+                    self.assertEqual(t.count("\numask 077\n"), 1)
+                    (pkg / "c.sh").write_text(t.replace("\numask 077\n", "\n", 1))
+                    sha = hashlib.sha256((pkg / "c.sh").read_bytes()).hexdigest()
+                    shutil.rmtree(d / "out", ignore_errors=True)
+                r = subprocess.run(["bash", "-c", 'umask 0002; exec bash "$@"', "-", str(pkg / "c.sh"), sha,
+                                    "ACK-COV2D-T1", "submit", "c" * 40, "laterals", "list"],
+                                   capture_output=True, text=True, timeout=120)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                outs = list((d / "out").iterdir())
+                self.assertEqual(len(outs), 1)
+                modes = {p.name: stat.S_IMODE(p.stat().st_mode) for p in [outs[0], *outs[0].iterdir()]}
+                ok = modes[outs[0].name] == 0o700 and all(m == 0o600 for n, m in modes.items() if n != outs[0].name)
+                self.assertEqual(ok, not mutant, (mutant, {n: oct(m) for n, m in modes.items()}))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
 
     def test_lock_is_marked_provisional(self):
         self.assertIn("PROVISIONAL", (HERE / "portable.sh").read_text())

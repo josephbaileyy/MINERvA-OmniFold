@@ -52,7 +52,7 @@ from pathlib import Path
 
 DIR = Path(__file__).resolve().parent
 REL = "docs/orchestration/fleet-power/"
-P_HELPER, P_SHA = "portable.sh", "c79eb4a6a0fc316a148ef44aec043144e1c515c51c24357ba881692b9ce149bf"
+P_HELPER, P_SHA = "portable.sh", "acc58daa4a6b8a8bdd72200d3b33f0e9664e3573433e020921a0639c621977cb"
 L_HELPER, L_SHA = "ledger_linux.sh", "ad2cdbbbd09fc3d829f1e3c2f98f6ae4fc4d60828c5de225fcfaa62d40760a80"
 A_HELPER, A_SHA = "awake_linux.sh", "6356a3fd7bd14fecdfa47386401b4214a882059d8ad30b009fde7e7f6a846a56"
 P_PREFIX = "# >>> fleet portability: rendered from " + REL + P_HELPER + " sha256 "

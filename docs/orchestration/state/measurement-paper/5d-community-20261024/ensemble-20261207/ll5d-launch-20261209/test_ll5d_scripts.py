@@ -828,7 +828,7 @@ class Launcher(unittest.TestCase):
                 shutil.copy(REPO / rel, self.d / "repo" / rel)
         (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from 'AC Power'\"")
-        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC /bin/date -v+${T_CERT:-20000}S +%Y-%m-%dT%H:%M:%S)"\n'
+        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC /bin/date -v+${T_CERT:-20000}S +%Y-%m-%dT%H:%M:%S 2>/dev/null || TZ=UTC /bin/date -u -d @$(( $(/bin/date +%s) + ${T_CERT:-20000} )) +%Y-%m-%dT%H:%M:%S)"\n'
                                        'exit ${T_KEYGEN_RC:-0}')
         # date -j (the cert's end): T_DATEFAIL_AT=<n> fails the n-th such call (n=2: the step's re-check)
         fake_bin(self.d, "date", f'''case " $* " in *" -j "*) n=$(( $(cat {self.d}/date.n 2>/dev/null || echo 0) + 1 )); echo $n > {self.d}/date.n
