@@ -10,8 +10,9 @@ errata 1–2 are not edited; this file amends them.
 ## What changes
 
 The T1 runner and its prep and readout jobs may run on Perlmutter GPU nodes, using only the nodes' CPUs (LightGBM
-on CPU; no member uses a GPU). The changes from erratum 2's allowlist (parent `sbatch_fs4_t0.sh`, sha256
-`71be2c4f…`) are the following, and only these:
+on CPU; no member uses a GPU). The changes from erratum 2's allowlist (parent `sbatch_fs4_t0.sh` at the sha erratum 4
+names, `7d31a1f9…` after the T0 fix #2011; it was `71be2c4f…` when this draft was first written) are the following, and
+only these:
 
 1. **Account and node type:** `m3246_g` and `--constraint=gpu`, in place of the parent's `m3246` and
    `--constraint=cpu` (parent lines 2–3).
@@ -56,6 +57,26 @@ delays T0's rerun.
 Q2 excludes `code_sha256`, so the witness must also show that every code file a row's reference recorded in its
 `code_sha256` is byte-identical at the witness's deploy. Otherwise a code difference could hide inside the compare.
 
+**Each row runs from its reference's code (revision 2026-12-14).**
+- **The problem:** the two 62963719 references record `fs4_t0_entry.py` in `meta.fs4.code_sha256` (`fs4_t0_entry.py:255`,
+  `:376`), and the T0 fix #2011 changed that file. So a witness deployed at today's main would fail the identity check
+  above by construction.
+- **The rule:** each row runs from a deploy whose files match every entry of ITS reference's `code_sha256`, byte for
+  byte. That is 62963719's deploy commit for the closure and C3 rows, and step (iii)'s for the E1 base.
+  - One job may hold two deploys.
+  - The record lists each row's deploy commit and the matched digests.
+  - A row whose reference digests no committed tree reproduces is a STOP to the compute-director. It is never
+    compared.
+- **What it tests:** this holds the code fixed and varies only the node class, the witness's question.
+- **What it does not test:** the T0 fix's own changes, which are placement, the barrier, the staging hook and the
+  relocation map. Those are T0's, proven by the T0 rerun's smoke. They change no input byte, because each staged copy
+  is pinned at its original's `rho_npz` sha256 (`t0-fix/README.md`, `ratio-relocation.json`), and they do not enter
+  the unfold's arithmetic.
+  The measured premise's scope says so.
+- **The alternative** is references from the T0 rerun (step C) at the new code. It is exact for the new code, but the
+  witness then waits for step C, about 10 h later on T1's GPU path. The compute-director chooses. Default: per-row
+  deploys, now.
+
 **The record:** `lscpu` (model name), `nproc`, and the lightgbm, numpy and BLAS (`numpy.show_config()`) versions,
 on the witness node and as the references recorded them where available.
 
@@ -67,5 +88,7 @@ on the witness node and as the references recorded them where available.
 
 <!-- absence-ok: an unfilled template for a witness that has not run -->
 - Witness job: _(id)_; rows and references: _(paths, sha256)_; result: 3 of 3 bit-equal.
-- **Scope:** this GPU node class (_lscpu model_), these library versions, 32 threads per unfold and 4 lanes per node.
-  It says nothing about other node classes, library versions or thread counts.
+- **Scope:** this GPU node class (_lscpu model_), these library versions, 32 threads per unfold and 4 lanes per node,
+  at each row's reference code (per-row deploys). It says nothing about other node classes, library versions or
+  thread counts. It also says nothing about code other than the unfold's arithmetic modules recorded in each reference's
+  `code_sha256`.
