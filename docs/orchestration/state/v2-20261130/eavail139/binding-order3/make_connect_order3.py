@@ -128,6 +128,36 @@ def template_block(first, last):
     return "\n".join(tmpl[hits[0]:j + 1])
 
 
+# order3 portability (the director's ruling, 2026-12-14): the template's caffeinate block (D1) becomes an OS dispatch.
+# Darwin keeps the template's lines byte for byte. Linux has no sleep assertion to hold and needs none on a fleet host:
+# it is reached only after the rendered fleet power predicate PASSed (POWER is "power: fleet <host>"), and CAF is this
+# script's own pid, so ssh_live's and the later kill -0 "$CAF" checks hold while the script runs. Any other OS refuses.
+AWAKE_FIRST = "# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid."
+AWAKE_LAST = '{ echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"'
+AWAKE = r"""# D1 (order3 portability, the director's ruling 2026-12-14): every connect below runs while the machine stays awake.
+# Darwin: /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid. Linux: a fleet host has no
+# sleep to prevent; only after the fleet power predicate PASSed, CAF is this script's own pid. Any other OS: refused.
+aw_os=$(/usr/bin/uname -s) || refuse 3 "awake: uname -s failed"
+case "$aw_os" in
+Darwin)
+/usr/bin/caffeinate -dims -w $$ < /dev/null > /dev/null 2>&1 &
+CAF=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  c=$(ps -o command= -p "$CAF") && [ "$c" = "/usr/bin/caffeinate -dims -w $$" ] && break
+  c=; sleep 0.2
+done
+[ -n "$c" ] || refuse 3 "caffeinate -dims did not start"
+;;
+Linux)
+[[ ${POWER-} =~ ^power:\ fleet\ [^[:space:]]+$ ]] || refuse 3 "awake: Linux without a fleet power predicate PASS (${POWER-})"
+CAF=$$
+c="none: Linux fleet host, no sleep assertion (fleet power predicate PASS)"
+;;
+*) refuse 3 "awake: unsupported OS '$aw_os'" ;;
+esac
+""" + AWAKE_LAST
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # the blocks both connects replace in the same way
 COMMON = [
@@ -138,6 +168,7 @@ COMMON = [
     ("# every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)",
      "# every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)",
      "# every file this connect pins, with its sha256 (filled by make_connect_order3.py from the committed files)"),
+    (AWAKE_FIRST, AWAKE_LAST, AWAKE),
 ]
 
 JOB_HEADER = r"""#!/bin/bash
@@ -413,6 +444,7 @@ for l in rows:
         print("exempt by the cov2d ack:", l, flush=True)   # before the refusal reason, which tail -1 reports
 left = [l for l in rows if key(l) not in ex]
 """ + FENCE_LAST
+
 
 
 def job_blocks():
@@ -695,6 +727,7 @@ SPAN_PINS = {
         (51, 51, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
         (71, 79, 'be0794dd8c67796ff025d1cb39108aeb92e96780e818ca59839e8c708e62a7d3'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
+        (129, 137, '6118459de54d82a757dc7c06dde7e8b66cfea1e4af2fd6e890d6fc24704808b7'),
         (152, 152, '5accf95e9beb58c54cfdae3c3a7bc7adbe2ecb62f4f526331e3639d693e274d9'),
         (156, 162, 'daac179290877fd921b65a0a0cc2ec5ec8c6d5bf015bf9e23d45cb6c58b648aa'),
         (202, 212, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
@@ -723,6 +756,7 @@ SPAN_PINS = {
         (81, 86, 'cc9106d2ac13a3e07cda12c766a42761a0817df937744ffe2daf78ef1cc9696c'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
         (122, 122, 'c2c8b9f988079ad390f9ef2b9fbabd83a4e41ae200e92251244ab0579ca10f9d'),
+        (129, 137, '6118459de54d82a757dc7c06dde7e8b66cfea1e4af2fd6e890d6fc24704808b7'),
         (147, 492, 'e449bb254a40aa645ca5c47a50ad60c7231b638d1ac8c3d05bbebf5b70a96fe7'),
     ],
 }

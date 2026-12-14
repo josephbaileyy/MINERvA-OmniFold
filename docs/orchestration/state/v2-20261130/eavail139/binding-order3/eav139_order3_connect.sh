@@ -189,7 +189,12 @@ echo "cert: ${left} s left"
 
 mkdir "$OUT" || refuse 3 "OUT $OUT exists or cannot be created"
 date -u +%FT%TZ > "$OUT/start_utc.txt"
-# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid.
+# D1 (order3 portability, the director's ruling 2026-12-14): every connect below runs while the machine stays awake.
+# Darwin: /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid. Linux: a fleet host has no
+# sleep to prevent; only after the fleet power predicate PASSed, CAF is this script's own pid. Any other OS: refused.
+aw_os=$(/usr/bin/uname -s) || refuse 3 "awake: uname -s failed"
+case "$aw_os" in
+Darwin)
 /usr/bin/caffeinate -dims -w $$ < /dev/null > /dev/null 2>&1 &
 CAF=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -197,6 +202,14 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
   c=; sleep 0.2
 done
 [ -n "$c" ] || refuse 3 "caffeinate -dims did not start"
+;;
+Linux)
+[[ ${POWER-} =~ ^power:\ fleet\ [^[:space:]]+$ ]] || refuse 3 "awake: Linux without a fleet power predicate PASS (${POWER-})"
+CAF=$$
+c="none: Linux fleet host, no sleep assertion (fleet power predicate PASS)"
+;;
+*) refuse 3 "awake: unsupported OS '$aw_os'" ;;
+esac
 { echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"
 # read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits
 # the subshell with 3, and that call site's own || refuse then stops the script)
