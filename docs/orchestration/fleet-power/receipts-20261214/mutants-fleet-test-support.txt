@@ -1,9 +1,9 @@
-# fleet_test_support FLEET_HOSTS_REPO fix (DIR-RULING-POWER-SKIP-20261214): receipt at ad907138b2ca7534b51acbc8da92e4407d172b42
-# host omni-fleet, 2026-12-14T11:09:58Z, python 3.12.3, umask 0002
+# fleet_test_support FLEET_HOSTS_REPO fix (DIR-RULING-POWER-SKIP-20261214): receipt at e0be119a165765f7f1687d2a3ddf3a1196746757
+# host omni-fleet, 2026-12-14T15:31:37Z, python 3.12.3, umask 0002
 
-== MUTANTS: python3 -B docs/orchestration/fleet-power/mutants_portability.py ad907138b2ca7534b51acbc8da92e4407d172b42
-mirror: git clone --shared at ad907138b2ca7534b51acbc8da92e4407d172b42; python 3.12.3; umask 0002
-COPY-CHECK OK: fleet-power/ whole in the mirror (24 files = git ls-tree ad907138b2ca)
+== MUTANTS: python3 -B docs/orchestration/fleet-power/mutants_portability.py e0be119a165765f7f1687d2a3ddf3a1196746757
+mirror: git clone --shared at e0be119a165765f7f1687d2a3ddf3a1196746757; python 3.12.3; umask 0002
+COPY-CHECK OK: fleet-power/ whole in the mirror (25 files = git ls-tree e0be119a1657)
 BASELINE PASS: test_portability rc=0 :: OK
 BASELINE PASS: test_portability.FleetCheckout rc=0 :: OK :: ran ['11'] of 11 loaded, no skip
 KILLED   umask-077-removed                  portable.sh        test_portability.Helpers   rc=1 :: FAILED (failures=2)
@@ -33,10 +33,11 @@ KILLED   darwin-arm-removed                 fleet_test_support.py test_portabili
 KILLED   battery-ignored                    fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=1)
 KILLED   no-machine-id-listed               fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=1)
 KILLED   repo-is-docs-again                 fleet_test_support.py test_portability.FleetCheckout rc=1 :: FAILED (failures=11)
-RESULT: 27/27 killed at ad907138b2ca7534b51acbc8da92e4407d172b42
+KILLED   mirror-not-removed                 mutants_portability.py test_portability.RunnerCleanup rc=1 :: FAILED (failures=4)
+RESULT: 28/28 killed at e0be119a165765f7f1687d2a3ddf3a1196746757
 exit=0
 
-== PLANTS: each in a git clone --shared of ad907138b2ca7534b51acbc8da92e4407d172b42, committed there; the runner run at that clone's HEAD
+== PLANTS: each in a git clone --shared of e0be119a165765f7f1687d2a3ddf3a1196746757, committed there; the runner run at that clone's HEAD
 -- plant: one FleetCheckout case skipped:  1 file changed, 1 insertion(+)
 BASELINE PASS: test_portability rc=0 :: OK (skipped=1)
 BASELINE FAIL: test_portability.FleetCheckout rc=0 :: OK (skipped=1) :: ran ['11'] of 11 loaded, no skip
@@ -46,18 +47,20 @@ BASELINE FAIL: test_portability rc=1 :: FAILED (failures=3)
 exit=2
 
 == END TO END: tapestage's runner mirror (its build_tree, no .git) plus fleet-power/ whole, as #2163's runner builds it; test_tapestage.py run there
--- at ad907138b2ca7534b51acbc8da92e4407d172b42 (this fix):
+-- at e0be119a165765f7f1687d2a3ddf3a1196746757 (this fix):
 mirror <mirror> git: False 128
-without FLEET_HOSTS_REPO: rc=1 :: ['Ran 70 tests in 6.425s'] :: FAILED (errors=4)
+without FLEET_HOSTS_REPO: rc=1 :: ['Ran 70 tests in 7.983s'] :: FAILED (errors=4)
     ["fleet_test_support: <mirror> is not a git checkout and $FLEET_HOSTS_REPO is unset: a copy mirror's runner must set it to the repo whose HEAD has docs/orchestration/fleet-hosts.txt (never a skip)"]
-with FLEET_HOSTS_REPO: rc=0 :: ['Ran 70 tests in 8.183s'] :: OK
+with FLEET_HOSTS_REPO: rc=0 :: ['Ran 70 tests in 9.489s'] :: OK
     []
 -- at main 012d9cc6554d6af69a49a1ec621746a7c1932c31 (before):
 mirror <mirror> git: False 128
-without FLEET_HOSTS_REPO: rc=0 :: ['Ran 70 tests in 6.310s'] :: OK (skipped=4)
+without FLEET_HOSTS_REPO: rc=0 :: ['Ran 70 tests in 6.577s'] :: OK (skipped=4)
     []
-with FLEET_HOSTS_REPO: rc=0 :: ['Ran 70 tests in 6.484s'] :: OK (skipped=4)
+with FLEET_HOSTS_REPO: rc=0 :: ['Ran 70 tests in 7.527s'] :: OK (skipped=4)
     []
+
+leftover mut-pf-* in /tmp after the run: 0
 
 e2e-mirror.py sha256 782e13de930af1026f11927452f06cd9f15af2fa329dbf0e3b3488d4799cdfbf
 
