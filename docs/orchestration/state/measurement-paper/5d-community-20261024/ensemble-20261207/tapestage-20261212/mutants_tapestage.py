@@ -190,6 +190,8 @@ MUTANTS = [
 def build_tree(root):
     """The package and every committed record the tests and the generator read, at their repo paths."""
     shutil.copytree(SNAP or HERE, root / REL, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "reads"))
+    fp = Path("docs/orchestration/fleet-power")   # the generator renders from it (#2167): the whole dir (fs4, 2026-12-14)
+    shutil.copytree(REPO / fp, root / fp, ignore=shutil.ignore_patterns("__pycache__"))
     recs = [mk.MANIFEST, f"{mk.PRES}/INVENTORY.sha256", f"{mk.PRES}/preserve.log", mk.EAVAIL, mk.VFCHECK,
             f"{mk.RET}/hsi-ls-after.txt", f"{mk.RET}/hashcreate-cstat.log.txt", f"{mk.RET}/hashcreate-central.log.txt"]
     recs += sorted(set(re.findall(r"\t(docs/\S+/manifests/SHA256SUMS\.\w+):\d+\t", (REPO / mk.MANIFEST).read_text())))
