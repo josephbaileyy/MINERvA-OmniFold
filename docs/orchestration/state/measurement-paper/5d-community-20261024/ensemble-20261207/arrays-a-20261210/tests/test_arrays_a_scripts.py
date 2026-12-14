@@ -171,7 +171,11 @@ class Pins(unittest.TestCase):
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = cresp135 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
                          [cresp])
         self.assertNotIn(cresp, (PRODUCER, seeds))
-        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 3)
+        c139 = json.loads((PKG_DIR / "tables" / "arrays-a-cresp139.json").read_text())["producer_commit"]
+        self.assertEqual(re.findall(r'^if \[ "\$CLS" = cresp139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
+                         [c139])
+        self.assertEqual(c139, cresp)                       # the director, 2026-12-14: cresp135's producer
+        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 4)
 
     def test_the_diff_against_ll5d_is_the_committed_one(self):
         """scripts-vs-ll5d.diff (README "Regenerating") is regenerated here, whole files, and must be byte-equal."""
@@ -890,7 +894,7 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes, seeds, universes139 or cresp135", (M, "debug", "spectators"), {}),
+            "class": ("STOP class must be universes, seeds, universes139, cresp135 or cresp139", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -1098,7 +1102,8 @@ exec {sys.executable} "$@"''')
         self.assertEqual(ours, {"ensarradbg_uni", *NAMES, "ensarradbg_see", "ensarra_first_see", "ensarra_main_see",
                                 "ensarra_rep_see", "ensarradbg_u39", "ensarra_first_u39", "ensarra_main_u39",
                                 "ensarra_rep_u39", "ensarradbg_cre", "ensarra_first_cre", "ensarra_main_cre",
-                                "ensarra_rep_cre"})
+                                "ensarra_rep_cre", "ensarradbg_c39", "ensarra_first_c39", "ensarra_main_c39",
+                                "ensarra_rep_c39"})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",

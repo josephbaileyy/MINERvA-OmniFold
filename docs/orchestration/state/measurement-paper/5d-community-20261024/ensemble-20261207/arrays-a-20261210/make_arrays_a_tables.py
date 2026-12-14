@@ -874,7 +874,213 @@ def build_cresp135(repo, commit, producer):
             "members": members}, files
 
 
-BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139, CRESP["class"]: build_cresp135}
+# ----------------------------------------------------------------------- C_resp, DEF 139 (C-BIND against U-B's 2e)
+#: C_resp's DEF 139 array (ENSEMBLE §2 inputs table: `mp1_<v>_v2.npz` x 11, "WAIT on P's revision, then U-B"). eav139's
+#: U-B (binding-u1 §4, job 63090886, COMPLETED 0:0) ran step 2e: the MP-1 S1 unfold line on each of P rev 3's
+#: `mp1_<v>_v2.npz` with the REBOUND `lat_<v>_bkg.npz`, one product per variant. Every C_resp row therefore HAS a DEF
+#: 139 reference, so each of the 11 members is a DEF 139 reproduction by C-BIND (the wrapper's `--definition 139`
+#: with a roster: universes139's C-ANCHOR form), never reference-free. Pins come only from the committed U-B fetch
+#: (`receipts/fetch-20261213-ub`, eav139's PASS lanes): the products and rebound backgrounds from its npz.manifest,
+#: each cross-checked with the lane's steps.json; the patched dumps from the steps' verify rows. The argv is U-B's own
+#: committed config-ub-lane<N>.json step with its `__SHA__` filled and `--out` re-pointed, and must equal the MP-1 S1
+#: line (`cresp_argv`). One kinematics table PER DUMP (ENSEMBLE §403): 11 tables, one per member.
+CRESP139 = {"class": "cresp139", "writer": "s5p_numerics", "ensemble": "C_resp"}
+UB = "docs/orchestration/state/v2-20261130/eavail139/binding-u1/"
+UB_FETCH = UB + "receipts/fetch-20261213-ub/"
+UB_MANIFEST = UB_FETCH + "npz.manifest.txt"
+UB_MANIFEST_SHA = "f10321640340bef3bf94a954642789fdf1896a25799b9022ac97cfc26cbf3294"
+UB_STEPS_SHA = {1: "56a4b57cba33b1af061b58804952f25866e900fb886d5ee168f3374c9c755eed",
+                2: "9b51e83b9aa9c6906c0205c4a5b3aae2b02d7dece78b2817eefd9f1e274179c4",
+                3: "db491d06681f4c2817fffa669c9350126cbda8445f9c7bec21d182ed5f47dfc0",
+                4: "33b2a8db0f987fa5e925bb3155c322cdfbbc9abef75b1544aee2f006404c5171",
+                5: "122febc341065a39b801637a1324c460813cd1d92f5700934b20cc1b74edd7ca",
+                6: "7af5df5f8c4f537c5dc48ee0589bbfcae420de75d930e85142d5db6d1f56d370",
+                7: "28f02f6dc7bdcec04434c6aa8937eef0c084604da95c3c0119a89414a32b121a"}
+UB_JOB = "63090886"
+UB_ROOT = PS + "eav139-u1b/"
+UB_P3 = PS + "eav139-b3-p3/mp1/out"
+UB_DEPLOY = UB_ROOT + "deploy-4e4b4f56/"
+#: U-B's 2e ran s5p_numerics from its deploy-4e4b4f56; the class's producer (c1cba7bf, cresp135's) has every file of
+#: that deploy's code record byte for byte, except this one: 4e4b4f56 ADDS s5p_truths' `fine_ratio` truth kind (commit
+#: 66cf3129), which the MP-1 S1 line (truth nominal) never dispatches, and s5p_truths is outside the product's recorded
+#: code set (s5n_pseudo.code_digests). Pinned on both sides: any other difference refuses.
+UB_CODE_DIFF = {"nd-unfolding/s5p_truths.py": ("6c6dbc052785fbcbb37f0a1475d6222ed264fd67a3f7741df45c5233a34d0632",
+                                               "da60de3faf9972e58d5a980a20aec9c1c367aa06cfae7c41dabadbb53bb8ff2b")}
+CRESP139_DEFINITION = {"def": "139", "run": "C_resp's DEF 139 array: its 11 rows by C-BIND against eav139's U-B 2e "
+                                            "products (binding-u1 §4, job 63090886); it waits on cresp135's "
+                                            "VALIDATION PASS (ENSEMBLE D:81-84)"}
+CRESP139_ATT = f"{HERE}/tables/attempts-cresp139"
+CRESP139_ROSTER = f"{HERE}/tables/rosters/cresp-139.tsv"
+
+
+def ub_fetch_pass(repo, commit) -> None:
+    """The U-B fetch is a PASS on every lane cresp139 takes a pin from (eav139, 2026-12-14: pins only from PASS lanes):
+    the connect's rc 0, the job COMPLETED 0:0, no STOP line, and each lane's evidence and SHA256SUMS checks OK."""
+    if mpt.show(repo, commit, UB_FETCH + "rc.txt").strip() != "0":
+        raise Refused(f"{UB_FETCH}rc.txt is not 0")
+    job = mpt.show(repo, commit, UB_FETCH + "sacct-job.txt").strip().split("|")
+    if job[:4] != [UB_JOB, "eav139_u1b", "COMPLETED", "0:0"]:
+        raise Refused(f"{UB_FETCH}sacct-job.txt is not job {UB_JOB} eav139_u1b COMPLETED 0:0: {job[:4]}")
+    if mpt.show(repo, commit, UB_FETCH + "STOP-LINES.txt") != "":
+        raise Refused(f"{UB_FETCH}STOP-LINES.txt is not empty")
+    for lane in UB_STEPS_SHA:
+        if mpt.show(repo, commit, f"{UB_FETCH}evidence-lane{lane}.txt") != "EVIDENCE OK\n":
+            raise Refused(f"U-B lane {lane}: its evidence is not exactly EVIDENCE OK")
+        if not re.fullmatch(r"SUMS OK \([0-9]+ verified\)\n", mpt.show(repo, commit, f"{UB_FETCH}sums-check-lane{lane}.txt")):
+            raise Refused(f"U-B lane {lane}: its SHA256SUMS check is not OK")
+
+
+def ub_manifest(repo, commit) -> dict[str, str]:
+    """{fetched path (./out/lane<N>/out/...): sha256} of the pinned U-B npz manifest, each path once."""
+    raw = mpt.show(repo, commit, UB_MANIFEST, binary=True)
+    if hashlib.sha256(raw).hexdigest() != UB_MANIFEST_SHA:
+        raise Refused(f"{UB_MANIFEST} at {commit} is not the pinned U-B npz manifest")
+    out = {}
+    for line in raw.decode().splitlines()[1:]:
+        f = line.split()
+        if len(f) != 3 or not re.fullmatch(r"[0-9a-f]{64}", f[0]) or not f[1].isdigit() or f[2] in out:
+            raise Refused(f"{UB_MANIFEST}: a malformed or repeated line: {line!r}")
+        out[f[2]] = f[0]
+    return out
+
+
+def ub_steps(repo, commit, lane: int) -> dict[str, dict]:
+    """{step name: step} of U-B lane ``lane``'s steps.json, at its pin, each name once."""
+    raw = mpt.show(repo, commit, f"{UB_FETCH}out/lane{lane}/out/steps.json", binary=True)
+    if hashlib.sha256(raw).hexdigest() != UB_STEPS_SHA[lane]:
+        raise Refused(f"U-B lane {lane}: steps.json is not the pinned {UB_STEPS_SHA[lane]}")
+    steps = json.loads(raw)
+    if not isinstance(steps, list) or not all(isinstance(s, dict) and isinstance(s.get("step"), str) for s in steps):
+        raise Refused(f"U-B lane {lane}: steps.json is not a list of step objects")
+    names = [s["step"] for s in steps]
+    if len(set(names)) != len(names):
+        raise Refused(f"U-B lane {lane}: steps.json repeats a step")
+    return {s["step"]: s for s in steps}
+
+
+def ub_code(repo, producer, config: dict, lane: int) -> None:
+    """Every file of U-B's deploy-4e4b4f56 code record is the producer's, byte for byte, except UB_CODE_DIFF's."""
+    code = obj(config.get("code"))
+    mine = {k[len(UB_DEPLOY):]: v for k, v in code.items() if k.startswith(UB_DEPLOY)}
+    if "nd-unfolding/s5p_numerics.py" not in mine:
+        raise Refused(f"U-B lane {lane}: its code record has no {UB_DEPLOY}nd-unfolding/s5p_numerics.py")
+    for rel, digest in sorted(mine.items()):
+        got = hashlib.sha256(mpt.show(repo, producer, rel, binary=True)).hexdigest()
+        if rel in UB_CODE_DIFF:
+            if (got, digest) != UB_CODE_DIFF[rel]:
+                raise Refused(f"U-B lane {lane}: {rel} is {got} at the producer and {digest} in U-B, not the pinned pair")
+        elif got != digest:
+            raise Refused(f"U-B lane {lane}: {rel} at {producer} is {got}, not U-B's executed {digest}")
+
+
+def build_cresp139(repo, commit, producer):
+    """C_resp's DEF 139 table: the 11 roster rows, each a DEF 139 reproduction by C-BIND against its U-B 2e product,
+    one kinematics table per member's dump."""
+    ub_fetch_pass(repo, commit)
+    roster = cresp_roster(repo, commit)
+    manifest = ub_manifest(repo, commit)
+    roots = mpt.fence(repo, commit)
+    found = {}
+    for lane in sorted(UB_STEPS_SHA):
+        config = json.loads(mpt.show(repo, commit, f"{UB}config-ub-lane{lane}.json"))
+        steps = ub_steps(repo, commit, lane)
+        ub_code(repo, producer, config, lane)
+        for st in config.get("steps") or []:
+            if st.get("kind") != "rerun" or st.get("tool") != UB_DEPLOY + "nd-unfolding/s5p_numerics.py":
+                continue
+            m = re.fullmatch(r"rerun-mp1s1_([a-z0-9_]+)", str(st.get("name")))
+            if m is None or m.group(1) in found:
+                raise Refused(f"U-B lane {lane}: an s5p_numerics step {st.get('name')!r} is unnamed or repeated")
+            found[m.group(1)] = (lane, st, steps)
+    want = {re.fullmatch(r"mp1s1_([a-z0-9_]+)_b-_j-\.npz", f) for f in roster}
+    if None in want or set(found) != {v.group(1) for v in want}:
+        raise Refused(f"U-B's 2e variants {sorted(found)} are not the roster's 11 C_resp rows")
+    writer, members, files, rows = CRESP139["writer"], [], {}, []
+    for variant in sorted(found):
+        lane, st, steps = found[variant]
+        name = f"mp1s1_{variant}_b-_j-"
+        out = f"{UB_ROOT}lane{lane}/out"
+        npz, bkg = f"{UB_P3}/mp1_{variant}_v2.npz", f"{out}/bkg_{variant}/lat_{variant}_bkg.npz"
+        ref = f"{out}/mp1s1_{variant}/{name}.npz"
+        verify = [s for s in steps.values() if s.get("kind") == "verify" and s.get("path") == npz]
+        if len(verify) != 1 or verify[0].get("sha256") != verify[0].get("expect") \
+                or not re.fullmatch(r"[0-9a-f]{64}", str(verify[0].get("sha256"))):
+            raise Refused(f"{name}: lane {lane}'s steps verify {npz} {len(verify)} times, or not at its expected digest")
+        npz_sha = verify[0]["sha256"]
+        rb, run = steps.get(f"rerun-bkg_{variant}"), steps.get(f"rerun-mp1s1_{variant}")
+        bkg_sha = manifest.get(f"./out/lane{lane}/out/bkg_{variant}/lat_{variant}_bkg.npz")
+        ref_sha = manifest.get(f"./out/lane{lane}/out/mp1s1_{variant}/{name}.npz")
+        if not (isinstance(rb, dict) and rb.get("rc") == 0 and rb.get("outputs") == {bkg: bkg_sha} and bkg_sha):
+            raise Refused(f"{name}: the rebound background is not lane {lane}'s rc-0 output at the manifest's digest")
+        if not (isinstance(run, dict) and run.get("rc") == 0 and run.get("outputs") == {ref: ref_sha} and ref_sha):
+            raise Refused(f"{name}: the reference is not lane {lane}'s rc-0 2e product at the manifest's digest")
+        argv = list(st.get("argv") or [])
+        if mpt.option(argv, "--npz") != npz or mpt.option(argv, "--bkg") != bkg \
+                or mpt.option(argv, "--out") != f"{out}/mp1s1_{variant}" or argv.count("__SHA__") != 2:
+            raise Refused(f"{name}: lane {lane}'s 2e argv does not read {npz} and {bkg} into {out}/mp1s1_{variant}")
+        set_option(argv, "--expect-npz-sha256", npz_sha)
+        set_option(argv, "--expect-bkg-sha256", bkg_sha)
+        set_option(argv, "--out", "$OUT/product")
+        if argv != cresp_argv(variant, npz, bkg, npz_sha, bkg_sha):
+            raise Refused(f"{name}: lane {lane}'s 2e argv is not the MP-1 S1 unfold line")
+        mroots = sorted({UB_P3, f"{out}/bkg_{variant}", f"{out}/mp1s1_{variant}"})
+        for p in (npz, bkg, ref, *mroots):
+            if mpt.fenced(p, roots):
+                raise Refused(f"{name}: {p} lies under a cov2d protected path")
+        ref135_sha, ref135_path = roster[f"{name}.npz"]
+        raw = mpt.show(repo, commit, ref135_path, binary=True)
+        if hashlib.sha256(raw).hexdigest() != ref135_sha:
+            raise Refused(f"{name}: {ref135_path} is not the roster's {ref135_sha}")
+        # the member's code set: the recorded code set of its 135 reference at the producer (the wrapper re-derives it
+        # from the 139 reference's meta at run time; ub_code has shown U-B executed those same bytes)
+        code = mpt.code_set(repo, commit, producer, json.loads(str(np.load(io.BytesIO(raw), allow_pickle=False)["meta"])))
+        base = f"{CRESP139_ATT}/{name}"
+        files[f"{base}/argv.json"] = dump(argv)
+        rows.append(("C_resp", f"U-B lane {lane} (139)", "fine-grid unfold", f"{name}.npz", ref_sha, f"pscratch:{ref}"))
+        members.append({
+            "name": name, "pair": "-:-", "lane": lane,
+            "task_line": f"{UB}config-ub-lane{lane}.json rerun-mp1s1_{variant}",
+            "writer": writer, "dtype": DTYPE, "producer_commit": producer, "producer_argv": argv,
+            "reference": ref, "reference_sha256": ref_sha, "relocation": {}, "read_pins": {},
+            "reads": dict(sorted({npz: npz_sha, bkg: bkg_sha}.items())), "code_sha256": code, "input_roots": mroots,
+            "table": f"table/{Path(npz).stem}.table.npz",
+            "repeat": {"record": "run.json", "products": ["product/*.npz"],
+                       "bitwise": ["product/ensemble-columns/*.npz", "product/ensemble-union/*.npz"]}})
+    files[CRESP139_ROSTER] = roster_text_header(rows)
+    roster_sha = hashlib.sha256(files[CRESP139_ROSTER].encode()).hexdigest()
+    tables = []
+    for m in members:
+        argv_rel = f"{CRESP139_ATT}/{m['name']}/argv.json"
+        in_roots = [x for r in m["input_roots"] for x in ("--input-root", r)]
+        m["cmd"] = [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{argv_rel}",
+                    "--reference", m["reference"], "--expect-reference-sha256", m["reference_sha256"],
+                    "--table", "{TABLE}", "--dtype", DTYPE, "--out", "{OUT}", "--out-root", "{ROOT}",
+                    "--definition", "139", "--roster", f"{{W}}/{CRESP139_ROSTER}", "--expect-roster-sha256", roster_sha,
+                    *in_roots, "--producer-repo", "{PROD}"]
+        m["inputs_sha256"] = {argv_rel: hashlib.sha256(files[argv_rel].encode()).hexdigest(), CRESP139_ROSTER: roster_sha}
+        tables.append({"member": m["name"], "path": m["table"],
+                       "cmd": [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{argv_rel}",
+                               "--table", "{TABLE}", "--make-table", "--out-root", "{ROOT}", "--definition", "139",
+                               *in_roots, "--producer-repo", "{PROD}"]})
+    return {"schema": SCHEMA, "class": CRESP139["class"], "writer": writer, "dtype": DTYPE, "commit": commit,
+            "producer_commit": producer, "definition": CRESP139_DEFINITION,
+            "input_roots": sorted({r for m in members for r in m["input_roots"]}),
+            "ub": {"manifest": {"path": UB_MANIFEST, "sha256": UB_MANIFEST_SHA}, "job": UB_JOB,
+                   "steps": {str(k): {"path": f"{UB_FETCH}out/lane{k}/out/steps.json", "sha256": v}
+                             for k, v in UB_STEPS_SHA.items()}, "code_diff": {k: list(v) for k, v in UB_CODE_DIFF.items()}},
+            "manifest": {"path": MANIFEST, "sha256": MANIFEST_SHA},
+            "roster": {"path": CRESP139_ROSTER, "sha256": roster_sha},
+            "fence": {"path": mpt.FENCE, "sha256": mpt.FENCE_SHA},
+            "tables": tables, "members": members}, files
+
+
+def roster_text_header(rows) -> str:
+    """An ensemble-roster TSV (the wrapper's roster_member columns), one row per member."""
+    return "ensemble\tset\tcontent\tfile_name\tsha256\tlocation\n" + "".join("\t".join(r) + "\n" for r in rows)
+
+
+BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139, CRESP["class"]: build_cresp135,
+            CRESP139["class"]: build_cresp139}
 
 
 def main(argv=None):
@@ -890,7 +1096,7 @@ def main(argv=None):
             raise SystemExit(f"REFUSED: {c} is not a 40-hex commit")
     target = a.out / f"arrays-a-{a.cls}.json"
     tops = {"universes": ("attempts",), "seeds": ("attempts",), U139: ("attempts-139", "rosters"),
-            CRESP["class"]: ("attempts-cresp",)}[a.cls]
+            CRESP["class"]: ("attempts-cresp",), CRESP139["class"]: ("attempts-cresp139", "rosters/cresp-139.tsv")}[a.cls]
     if target.exists() or any((a.out / t).exists() for t in tops):
         raise SystemExit(f"REFUSED: {target} or one of {[str(a.out / t) for t in tops]} exists")
     try:

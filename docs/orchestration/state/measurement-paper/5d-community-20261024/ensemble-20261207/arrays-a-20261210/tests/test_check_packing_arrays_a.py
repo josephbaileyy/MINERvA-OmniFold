@@ -701,5 +701,31 @@ class U139Anchors(unittest.TestCase):
         self.assertTrue(cp.check(World().text())[0])
 
 
+
+class Cresp139Smoke(unittest.TestCase):
+    """cresp139's smoke (tag c39): one make-table step, then its one member; a second table step among the members
+    fails as for every class."""
+
+    def text(self, steps):
+        member = ra.DEBUG_MEMBERS["cresp139"][0]
+        rows = [row("201", "ensarradbg_c39", tres=GPU), row("201.batch", "batch", tres=GPU)]
+        rows += [row(f"201.{i}", n, start=T0 + timedelta(seconds=30 * i), elapsed=20 if n == cp.TABLE_STEP else 90)
+                 for i, n in enumerate(steps)]
+        return (f"== sacct 201\n{HEAD}\n" + "\n".join(rows) + "\n"
+                + file_block("debug/debug-run.json", record([member])))
+
+    def test_a_clean_c39_smoke_passes(self):
+        ok, lines, n = cp.check(self.text([cp.TABLE_STEP, ra.DEBUG_MEMBERS["cresp139"][0]]))
+        self.assertTrue(ok, lines)
+        self.assertEqual(n, 1)
+
+    def test_a_c39_smoke_without_its_table_step_or_with_two_fails(self):
+        m = ra.DEBUG_MEMBERS["cresp139"][0]
+        for steps in ([m], [cp.TABLE_STEP, cp.TABLE_STEP, m]):
+            with self.subTest(steps=steps):
+                ok, lines, _ = cp.check(self.text(steps))
+                self.assertFalse(ok, lines)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,23 @@
+[
+ "--npz",
+ "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_meson_p1_v2.npz",
+ "--bkg",
+ "/pscratch/sd/j/josephrb/eav139-u1b/lane3/out/bkg_meson_p1/lat_meson_p1_bkg.npz",
+ "--expect-npz-sha256",
+ "2b0ebf0ebe2284400435b2397b1f12944b8736ab9642cc13418b25cd712ba51b",
+ "--expect-bkg-sha256",
+ "d7841f1c046724752bb6b2ca4ba710aa1e3e3f0c36e8f41a7f3f2c744c16fbc4",
+ "--config",
+ "R",
+ "--iters",
+ "5",
+ "--construction",
+ "data",
+ "--pairs=-:-",
+ "--tag",
+ "mp1s1_meson_p1",
+ "--threads",
+ "32",
+ "--out",
+ "$OUT/product"
+]

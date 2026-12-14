@@ -723,8 +723,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: tracked paths the package pins and on nothing else, rc 1 (f0-20261213/gates/binding-delta.txt).
 #: 479 -> 495, digest a25709ca -> 74dfe4ac (2026-12-13, eav139: merging main into the F0 gates branch): the merged
 #: inventory less the F0 gates' 16 rows above is exactly main's 479 (digest a25709ca); nothing removed or repointed.
-RECEIPT_BINDING_COUNT = 495
-RECEIPT_BINDING_SHA256 = "74dfe4ac665569131b8a8a3656ee76f2ecd94adb4a374ba124e3ef3a9afe6695"
+#: 495 -> 504, digest 74dfe4ac -> e215e007 (2026-12-14, ibu-chi: arrays-a class cresp139, C_resp's DEF 139 array). Against
+#: main's 495 at 692d5ae8 plus eav139's U-B fetch 2cccc522 (which adds none), 9 ADDED, all OK, nothing removed or
+#: repointed, each bound by tables/arrays-a-cresp139.json (lane 5's also by plan.json, the class's TL basis): the class's
+#: DEF 139 roster tables/rosters/cresp-139.tsv, the U-B fetch's npz.manifest.txt and its 7 lanes' out/lane<N>/out/steps.json.
+RECEIPT_BINDING_COUNT = 504
+RECEIPT_BINDING_SHA256 = "e215e007a3556de4aa9d9fdaa5ae42b90ea156a02787efc5de22ab948bf98828"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

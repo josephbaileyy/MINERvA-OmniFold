@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py.
 
-    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135> --out DIR
+    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|cresp139> --out DIR
 
 Reads ONLY the driver's records and the members' done markers in the PW; it neither searches for products nor judges
 them (that is ensemble_class_verify.py's job, which hashes every file the manifest names):
@@ -33,6 +33,12 @@ CERTIFIES the validation itself (``certify``; read-cresp-1 BLOCKER), or refuses:
 passing main record (none is left out), and its main attempt and its C-REPEAT witness (on another node) are each a
 PASS done marker whose SHA256SUMS, run.json and published files re-hash to it, with run.json's verdict PASS, every
 control passing and C-BIND among them. The class's C-COMPLETE comes with its DEF 139 array.
+
+cresp139 (C_resp's DEF 139 array): all 11 rows, each a DEF 139 reproduction by C-BIND against its U-B 2e product. The
+verifier's C-COMPLETE reads the frozen 135 roster's digests, which these references are not, so the hook CERTIFIES the
+class the same way as cresp135 (``VALIDATION_MEMBERS``: the 11 rows at their DEF 139 roster digests) and prints
+``CERTIFIED``. Each member has its own kinematics table (one per dump, ENSEMBLE §403): the identity every record
+carries holds all 11, each re-hashed against the first step's record (``per_member_tables``).
 """
 from __future__ import annotations
 
@@ -112,11 +118,26 @@ def files_of(pw: Path, attempt: str, reference_name: str | None) -> dict:
 
 
 #: classes whose verdict this hook certifies itself (no class verifier runs on them)
-VALIDATION_CLASSES = ("cresp135",)
+VALIDATION_CLASSES = ("cresp135", "cresp139")
 #: each validation class's fixed member set, name -> its committed reference's sha256 (read-cresp-2 BLOCKER: a table
 #: of no members, or of others, certified nothing); run_arrays_a.CLASSES[cls]["roster_members"] names the same set
 #: (test_the_validation_members_are_the_drivers)
-VALIDATION_MEMBERS = {"cresp135": {"mp1s1_zero_b-_j-": "f1d5178a86c1aa417d477d205669b642c66760b7e8e65f98b426e1d9d950d195"}}
+VALIDATION_MEMBERS = {"cresp135": {"mp1s1_zero_b-_j-": "f1d5178a86c1aa417d477d205669b642c66760b7e8e65f98b426e1d9d950d195"},
+                      # cresp139: all 11 C_resp rows, each at its U-B 2e product (tables/rosters/cresp-139.tsv)
+                      "cresp139": {
+                             "mp1s1_em_m1_b-_j-": "2fc003a4433506087555395ec77ef882d0056f7e5f7ce82b8bbd8b927ba3caf1",
+                             "mp1s1_em_p1_b-_j-": "754e75a23f9dc1328af87393c8981bab7d9cd47ba845f840b2b664fc923ed299",
+                             "mp1s1_meson_m1_b-_j-": "f6c49c2853394edd0c6300ee523caa0c1a65cee91d0799ee652d6efa0f34a92e",
+                             "mp1s1_meson_p1_b-_j-": "bb36f18d0e10717e766e03a97a736695cedd7be424a158e8ff239371f0239168",
+                             "mp1s1_other_m1_b-_j-": "40a6a4697c405be003b849546991ce2f8063d6236a7d3b7d2100fa4b2bc7af73",
+                             "mp1s1_other_p1_b-_j-": "be57da2aa8b8bbe1b7b766e0f599aee5bf3c6f2c3f752197b3b4e4e8a9b6238a",
+                             "mp1s1_proton_m1_b-_j-": "ca107c992844bfe5a03e2b752ded30c61948c667f0f1841e1114d842a2f0d963",
+                             "mp1s1_proton_p1_b-_j-": "fadcfb0628af246e9ecc6a0b7fdab9d299706bc7f1e1e9124922bcda48ec6afa",
+                             "mp1s1_xtalk_m1_b-_j-": "7ebe5fff8544db5a75cdc2e37a7b28645eef18d54e48bc113ad911be60e31a5b",
+                             "mp1s1_xtalk_p1_b-_j-": "725db84a4db16d9c0b4bbc0041203edb816b9341dfc4f6a3d8c971696758cf15",
+                             "mp1s1_zero_b-_j-": "c894183386ed3f2aab17297a5665b1e230a9854232a7834190e2b6819dc42771"}}
+#: classes with ONE kinematics table per member (run_arrays_a.CLASSES[cls]["per_member_tables"]; ENSEMBLE §403)
+PER_MEMBER_TABLES = ("cresp139",)
 REL = re.compile(r"[A-Za-z0-9_.+-]+(?:/[A-Za-z0-9_.+-]+)*")
 
 
@@ -233,6 +254,9 @@ def want_identity(pw: Path, pre: dict, cls: str, pre_sha: str) -> dict:
     # universes139, #3; read 2's BLOCKER: the hook must derive the same digest, from the same file)
     pf = {"pass": True, "job": job["job"], "sha256": pre_sha}             # of the SAME bytes parsed (read 3)
     first = load(pw / "first" / "arrays-run.json")
+    if cls in PER_MEMBER_TABLES:
+        return {"class": cls, "table": pre["table"], "plan": pre["plan"], "preflight": pf,
+                "kinematics_table": per_member_tables(pw, pre, first, pf)}
     ts = first.get("table_step") if isinstance(first.get("table_step"), dict) else {}
     ttab = obj(obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("table")).get("path")
     if not (first.get("pass_all") is True and first.get("table") == pre["table"] and first.get("plan") == pre["plan"]
@@ -243,6 +267,27 @@ def want_identity(pw: Path, pre: dict, cls: str, pre_sha: str) -> dict:
         raise Refused(f"{kpath} is not the kinematics table the first step recorded")
     return {"class": cls, "table": pre["table"], "plan": pre["plan"], "preflight": pf,
             "kinematics_table": {"path": str(kpath), "sha256": ts["sha256"]}}
+
+
+def per_member_tables(pw: Path, pre: dict, first: dict, pf: dict) -> dict:
+    """run_arrays_a.first_table's per-dump identity: {member: {path, sha256}} of every member's table, each re-hashed
+    against the first step's record of it, the members exactly the table's ``tables``."""
+    specs = obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("tables")
+    steps = obj(first.get("table_steps"))
+    if not (first.get("pass_all") is True and first.get("table") == pre["table"] and first.get("plan") == pre["plan"]
+            and first.get("preflight") == pf and isinstance(specs, list) and specs
+            and all(isinstance(t, dict) and isinstance(t.get("member"), str) and isinstance(t.get("path"), str)
+                    for t in specs) and set(steps) == {t["member"] for t in specs} and len(steps) == len(specs)):
+        raise Refused("the first step's record is not a PASS on the preflight's table, plan and job with one table "
+                      "step per member")
+    out = {}
+    for t in specs:
+        digest = obj(steps[t["member"]]).get("sha256")
+        kpath = pw / "first" / t["path"]
+        if not HEX.fullmatch(str(digest)) or kpath.is_symlink() or not kpath.is_file() or sha256(kpath) != digest:
+            raise Refused(f"{kpath} is not the kinematics table the first step recorded for {t['member']}")
+        out[t["member"]] = {"path": str(kpath), "sha256": digest}
+    return out
 
 
 def identity(rec: dict, want: dict) -> None:
@@ -357,7 +402,8 @@ def tsv(schema, columns, rows) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
-    ap.add_argument("--class", dest="cls", required=True, choices=("universes", "seeds", "universes139", "cresp135"))
+    ap.add_argument("--class", dest="cls", required=True,
+                    choices=("universes", "seeds", "universes139", "cresp135", "cresp139"))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
@@ -379,6 +425,11 @@ def main(argv=None) -> int:
             roster = obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("roster")
             print(f"VERIFIER: waits on ens-build's --roster mode (ensemble_class_verify.py has none); roster "
                   f"{obj(roster).get('path')}:{obj(roster).get('sha256')}")
+            return 0
+        if a.cls == "cresp139":
+            print(f"CERTIFIED: cresp139, {len(rows)} of 11 C_resp rows certified here (DEF 139 C-BIND against each "
+                  f"U-B 2e product in each main attempt, C-REPEAT witnesses on other nodes, every chain re-hashed); no "
+                  f"class verifier (its references are the DEF 139 roster's, not the frozen 135 roster's); repeats {rs}")
             return 0
         if a.cls in VALIDATION_CLASSES:
             print(f"VALIDATION PASS: {a.cls}, {len(rows)} member(s) certified here (C-BIND in each main attempt, C-REPEAT "
