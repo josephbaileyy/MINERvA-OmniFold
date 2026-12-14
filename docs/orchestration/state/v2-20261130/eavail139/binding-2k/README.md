@@ -166,7 +166,7 @@ independently, from the launcher's python targets and their import closure.
 
 ### Tests (`test_connect_2k.py`, output in `tests-connect.txt`)
 
-51 tests, fleet only. They run the REAL generated connect from a sparse clone with a bare local origin, a throwaway CA
+53 tests, fleet only. They run the REAL generated connect from a sparse clone with a bare local origin, a throwaway CA
 cert, and a stub `ssh` that hashes the clone's files and a local mirror of the job root. The fetch's remote listing,
 and its remote tar (unless a case supplies a canned tar), run FOR REAL on that mirror: the stub executes the connect's
 own remote command with the job root rewritten. No run may exec pmset, ioreg or caffeinate.
