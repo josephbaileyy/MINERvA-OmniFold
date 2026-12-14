@@ -1,0 +1,25 @@
+# mutants_arrays_a.py --baseline-only at 368f2175fe4b71d000946d025cb31f09a85d2c17 on the fleet (omni-fleet, Linux), 2026-12-14
+# command: nice -n 19 python3 -B tests/mutants_arrays_a.py --baseline-only (miniconda python3 first on PATH, BLAS=1); rc 0
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev 368f2175fe4b71d000946d025cb31f09a85d2c17 :: mirror committed :: copy skips 1 :: live skips 1
+rev 368f2175fe4b71d000946d025cb31f09a85d2c17
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE-ONLY :: PASS :: rev 368f2175fe4b71d000946d025cb31f09a85d2c17 :: selections 9 :: FAIL/ERROR lines 0
