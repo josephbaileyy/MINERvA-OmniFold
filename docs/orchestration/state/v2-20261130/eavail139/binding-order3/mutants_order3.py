@@ -35,7 +35,9 @@ E = "docs/orchestration/state/v2-20261130/eavail139"
 SPARSE = [f"{B}/", f"{E}/binding3/", f"{E}/scoping-order3/", f"{E}/binding-u1/", "3d-unfolding/genie/",
           "3d-unfolding/unfold_3d_omnifold_unbinned.py", "nd-unfolding/s5p_mc_truth_pred.py",
           "docs/orchestration/state/s5p/gen5d/", "reproduction/s5p/reports/",
-          "docs/orchestration/state/2d-closeout/preservation-20261014/outputs/showquota_hpss.txt"]
+          "docs/orchestration/state/2d-closeout/preservation-20261014/outputs/showquota_hpss.txt",
+          # rev 9: the generator imports fleet-power/render_power.py (#2167), and the Linux tests read the allowlist
+          "docs/orchestration/fleet-power/", "docs/orchestration/fleet-hosts.txt"]
 BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b",
                     re.M)
 TARGETS = {"stage": ("eav139_order3_stage.sh", "test_eav139_order3_stage.py"),
@@ -47,6 +49,9 @@ TARGETS = {"stage": ("eav139_order3_stage.sh", "test_eav139_order3_stage.py"),
 # rev 6: the one real-ROOT test skips where ROOT is absent (the VM). A control accepts that SKIP, and only that one,
 # only when this host has no `root`; it is recorded. No mutant names it, so no kill depends on it.
 ROOT_ONLY_TESTS = {"test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it", "test_real_root_runs_the_probe_macro"}
+# rev 9: the one Darwin-only connect test skips on a Linux fleet host. A control accepts that SKIP, and only that one,
+# only off Darwin; it is recorded. No mutant names it, so no kill depends on it.
+DARWIN_ONLY_TESTS = {"test_darwin_run_holds_caffeinate"}
 GROUPS = {"stage": ["stage"], "build": ["build", "label"], "sbatch": ["sbatch"], "connect": ["stagec", "jobc"]}
 WRAPPER = r"""
 import json, sys, unittest
@@ -470,7 +475,8 @@ def main(argv=None):
         for test in sorted({TARGETS[t][1] for t in only}):
             rc, output, res = run(cdir, test, RES)
             controls[test] = res
-            allowed = ROOT_ONLY_TESTS if shutil.which("root") is None else set()
+            allowed = (ROOT_ONLY_TESTS if shutil.which("root") is None else set()) | \
+                (DARWIN_ONLY_TESTS if sys.platform != "darwin" else set())
             skipped_ok = sorted(k for k, v in res.items() if v == "SKIP" and k in allowed)
             not_ok = sorted(k for k, v in res.items() if v != "ok" and k not in skipped_ok)
             rec["controls"][test] = {"rc": rc, "tests": len(res), "not_ok": not_ok, "skipped_no_root": skipped_ok,
