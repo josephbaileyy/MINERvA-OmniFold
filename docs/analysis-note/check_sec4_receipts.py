@@ -3445,7 +3445,7 @@ AUDIT5_CLAIMS = (
     ("#3 main_records: the Part I section map (numbers by \\ref; the map itself is checked against both builds by "
      "check_note_records.py records-map --check-aux in build_all.sh)",
      "main_records.tex",
-     "Part~I follows the note section by section: Sections~\\ref{recsec:intro}--\\ref{recsec:limitations} hold detail for the note's Sections~\\ref{sec:part-intro}--\\ref{sec:discussion-and-conclusions}, Section~\\ref{recsec:negweight} for its Section~\\ref{app:negative-weight-background}, and Section~\\ref{recsec:repro} for its Appendix~\\ref{app:reproducibility}. The note's Appendix~\\ref{app:bkg-closure} has no section of its own here. Sections~\\ref{recsec:methods} and~\\ref{recsec:supplementary} hold detail on the statistical methods and the detector response, and Part~III gives the note's former statistical-methods and supplementary appendices in full as Sections~\\ref{app:statistical-methods} and~\\ref{app:supplementary-results}.",
+     "Part~I follows the note section by section: Sections~\\ref{recsec:intro}--\\ref{recsec:limitations} hold detail for the note's Sections~\\ref{sec:part-intro}--\\ref{sec:discussion-and-conclusions}, Section~\\ref{recsec:negweight} for its Section~\\ref{app:negative-weight-background}, and Section~\\ref{recsec:repro} for its Appendix~\\ref{app:reproducibility}. Sections~\\ref{recsec:methods} and~\\ref{recsec:supplementary} hold detail on the statistical methods and the detector response, and Part~III gives the note's former statistical-methods and supplementary appendices in full as Sections~\\ref{app:statistical-methods} and~\\ref{app:supplementary-results}.",
      lambda d, s: not re.search(r"(?:Sections?|Appendix|Appendices)[~ ](?!\\ref)[0-9A-Z]",
                                 text("main_records.tex", s).split("Part~I follows the note", 1)[-1].split(". Part~II", 1)[0])),
 )
@@ -4047,10 +4047,6 @@ READABILITY_CLAIMS = [
      "84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40)", "sec3_strategy.tex",
      "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the per-quantity threshold of "
      "the nominal closure criterion.", _q12_final_meets),
-    ("Q12: the appendix, the low-capacity control beyond the threshold in some joint cells and the final estimator in "
-     "none (s5n C3_nominal, s5e assess_receipt 84266e30)", "app_bkg_closure.tex",
-     "but in some joint cells it leaves residuals beyond the closure threshold, while the \\estMultiD{} meets the "
-     "threshold in every cell.", _q12_final_meets),
 ]
 
 
@@ -4761,8 +4757,11 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # 'comes within $0.09\%$', 'is off by more than $0.10\%$' and 'by more than 2.7 standard errors of its mean':
 # 2512 + 3 = 2515, 239 rows
 # (build_manifest.py --strict). Was 363f0f09, 2512.
-CPUB_SHA = "593799af3b43d34dd1aee3a5fd7a3d76f02fc3d45adaae55e502452d8a81582a"
-CPUB_NSITES = 2515
+# 2026-12-13 (Q12b, note-exec): the appendix app_bkg_closure.tex is withdrawn (one-appendix structure). literal:18
+# drops its site there; its verbatim records copy 'residuals to $0.11\%$--$0.24\%$' (records_r11_trim.tex) was already
+# a site: 2515 - 1 = 2514, 239 rows (build_manifest.py --strict). Was 593799af, 2515.
+CPUB_SHA = "bdf32b34150a15f74eea614a05b3848c392356d1216ac33b7b07060cb80a41f7"
+CPUB_NSITES = 2514
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
 
@@ -4805,7 +4804,7 @@ def _cpub_bad(sites: tuple[tuple[str, str], ...], texts: tuple[tuple[str, str], 
 
 def cpub_rows(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
     m = cpub_manifest()
-    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 593799af, Q12 Fig. bkg-residual-note 2026-12-12)", m is not None,
+    pin = ("C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 bdf32b34, Q12b App. B withdrawn 2026-12-13)", m is not None,
            "manifest pinned" if m is not None else "manifest missing or its sha differs")
     if m is None:
         return [pin, ("C-PUBLISH-2: every manifest anchor occurs exactly once in text()", False, "no pinned manifest")]
@@ -4949,8 +4948,10 @@ CHECKS = [
      purity_bias_range, "round"),
     # Q12 (2026-12-12): Fig. bkg-residual-note shows the final estimator; the low-capacity control's highest-W range moved
     # with its joint cells to the appendix figure (app_bkg_closure.tex), and Sec. 3.2 prints the final estimator's.
-    ("negative-weight residual, highest-W cells, low-capacity refinement control (VL151)", "app_bkg_closure.tex",
-     r"to within \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$", negweight_highw_range, "round"),
+    # Q12b (2026-12-13): the appendix is withdrawn (one-appendix structure); the range binds its verbatim records copy.
+    ("negative-weight residual, highest-W cells, low-capacity refinement control (VL151)", "records_r11_trim.tex",
+     r"reduces the absolute residuals to \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$ in that column", negweight_highw_range,
+     "round"),
     ("final estimator: largest (E_avail, W) residual (s5e assess_receipt 84266e30 points.nominal ew_max_abs_pct)",
      "sec3_strategy.tex", r"comes within \$([0-9.]+)\\%\$ of the truth in every cell of the plane",
      lambda: s5e_nominal("ew_max_abs_pct"), "round"),
@@ -4960,8 +4961,9 @@ CHECKS = [
      lambda: (s5e_nominal("all_max_abs_pct"), s5e_nominal("max_abs_t")), "round"),
     ("negative-weight residual, other (E_avail, W) cells (VL151)", "records_r11_trim.tex",
      r"in that column and to at most \$([0-9.]+)\\%\$", negweight_other_ew_max, "round"),
-    ("negative-weight residual, joint cells (VL151)", "sec3_strategy.tex",
-     r"some joint cells still come out up to \$([0-9.]+)\\%\$ high", negweight_joint_max, "round"),
+    # Q12b (2026-12-13): Sec. 3.2's low-capacity sentence is withdrawn; the value binds its verbatim records copy.
+    ("negative-weight residual, joint cells (VL151)", "records_r11_trim.tex",
+     r"The largest failures are joint cells, at up to \$([0-9.]+)\\%\$ high", negweight_joint_max, "round"),
     ("treatments on data (VL152)", "sec3_strategy.tex",
      r"the tested integrals move by a median of \$[0-9.]+\\%\$ and at most \$([0-9.]+)\\%\$", data_method_diff, "round"),
     ("regularization bias at high W (VL151)", "records_noteapp_supplementary.tex",
@@ -6469,9 +6471,7 @@ def load() -> dict[str, str]:
                                                "records_r12_sec4.tex",
                                                # the Sec. 5 rewrite (2026-12-08): the earlier Sec. 5 and the
                                                # replaced statmethods paragraph, verbatim
-                                               "records_r13_sec5.tex",
-                                               # Q12 (2026-12-12): the appendix figure of the joint cells
-                                               "app_bkg_closure.tex")}
+                                               "records_r13_sec5.tex")}
     return {**fixed, **{n: (HERE / n).read_text() for n in absent_scope() if n not in fixed}}
 
 
@@ -7234,7 +7234,7 @@ def _cpub_self_test(base: dict[str, str]) -> tuple[int, bool]:
     site list must each fail. Returns (caught, ok)."""
     global CPUB_OVERRIDE
     caught, ok = 0, True
-    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 593799af, Q12 Fig. bkg-residual-note 2026-12-12)"
+    l1 = "C-PUBLISH-1: the EAVAIL139-V1 C-PUBLISH manifest is the pinned one (sha256 bdf32b34, Q12b App. B withdrawn 2026-12-13)"
     l2 = "C-PUBLISH-2: every manifest anchor occurs exactly once in text()"
 
     def expect(what, trial, labs) -> None:

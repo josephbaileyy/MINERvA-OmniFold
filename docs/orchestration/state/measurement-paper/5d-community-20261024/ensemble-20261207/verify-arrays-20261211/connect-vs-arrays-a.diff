@@ -1,5 +1,5 @@
---- ../arrays-a-20261210/connect_arrays_a.sh	2026-12-14 05:28:50
-+++ connect_verify.sh	2026-12-14 05:28:51
+--- ../arrays-a-20261210/connect_arrays_a.sh
++++ connect_verify.sh
 @@ -1,23 +1,28 @@
  #!/bin/bash
 -# The §7 (A) array package's laptop launcher: ONE attached connect to saul per call. Derived from ll5d-launch's
@@ -57,17 +57,17 @@
  CAFF="/usr/bin/caffeinate -is"
  PERL=/usr/bin/perl
  STAT=/usr/bin/stat
-@@ -39,30 +44,47 @@
- HOST_L=saul.nersc.gov
- REPOROOT=$HERE/../../../../../../..
- # --- end of the block
+@@ -104,30 +109,47 @@
+ *) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
+ esac
+ # <<< fleet portability
 -SL=$HERE/login_arrays_a.sh
 -SF=$HERE/fetch_arrays_a.sh
--SL_SHA=12ed6eb31051a8fd078886e29beb6211794e6c54816b1d635a8765700e83023a
--SF_SHA=8adf36e8ab182f5ebb84f9bbfcb33ec87d1a3552af8fd342ed26f6d0688d0024
+-SL_SHA=60f94048f1b964d551213c77605135b7f4199e7264115a4d2892f4b7ed94a777
+-SF_SHA=799db49454cfd5893b1be153ffd2877f25d5fae67e8a0d347ee025e2ebaefe44
 +SL=$HERE/login_verify.sh
 +SF=$HERE/fetch_verify.sh
-+SL_SHA=e798abb87ecd88512f4538aa74bda01e083b0c9c1aea80beacdc20b6de80f106
++SL_SHA=b29d42a2468e37d2319e8f0122842ba5f6c06ddd2c4706a7df21f7d27c040973
 +SF_SHA=0bfbd4f3c4721a6ff50b7f8f4abc30cc5f7ff279e295000caf7db3c33268271c
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -126,7 +126,7 @@
  esac
  [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
-@@ -159,12 +181,12 @@
+@@ -224,12 +246,12 @@
  }
  left=$(certleft)
  [[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
@@ -142,7 +142,7 @@
    nt=0
    while read -r want rel; do
      s=$(shasum -a 256 "$ROOT/$rel") || { echo "REFUSED: blinding: cannot hash $rel"; exit 6; }
-@@ -175,7 +197,7 @@
+@@ -240,7 +262,7 @@
    done <<< "$rows"
    hit=$(/usr/bin/grep -nE "$TAPE_RE" "$SNAP"); rc=$?
    [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: the login snapshot names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }
