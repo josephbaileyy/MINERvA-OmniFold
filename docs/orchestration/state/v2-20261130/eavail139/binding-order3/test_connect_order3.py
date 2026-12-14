@@ -4,9 +4,16 @@ every case runs the REAL connect from a sparse clone whose origin is a local bar
 cert as the NERSC cert, recorded pmset/ioreg texts behind stub `pmset`/`ioreg`, and a stub `ssh` first on PATH that
 answers each remote call from a scenario file. The stub computes the remote sha256s from the clone and from the bytes
 the connect actually wrote (`cat > ...`), so the digest checks run for real. Each case first asserts that ssh, pmset
-and ioreg resolve to the stubs. macOS only (the connects use /usr/bin/caffeinate, pmset and ioreg).
+and ioreg resolve to the stubs.
 
-    python3 -I -B test_connect_order3.py        (needs git, ssh-keygen, shasum, /usr/bin/caffeinate)
+Two hosts (order3 portability, the director's ruling 2026-12-14): macOS (the laptop: /usr/bin/caffeinate, and pmset/ioreg
+behind the recorded-text stubs) and a Linux fleet host listed in the committed docs/orchestration/fleet-hosts.txt with
+no battery (the rendered fleet power predicate's own terms). On Linux the pmset/ioreg stubs only record that they were
+run and fail (caffeinate gets one too); every case asserts that nothing ran them. TestPortability adds an strace
+execve trace of full runs (failed attempts included, with a control), a refusal run on a host the allowlist
+excludes, and the AWAKE block itself.
+
+    python3 -I -B test_connect_order3.py        (needs git, ssh-keygen, shasum; on macOS also /usr/bin/caffeinate)
 
 DISK (binding 3's rule, the director 2026-12-04): refuses below 10 GB free; ONE bare clone and ONE sparse clone per
 run (setUpModule), the clone shared by every case (the connects write nothing into their checkout; each case asserts
@@ -189,8 +196,40 @@ def refs_json(n_copied=8):
 
 GOOD_STAGE_OUT = f"[stage] ...\nSTAGE PASS 2026-12-13T01:00:00Z members=111 refs=8 tar={TAR_SHA}\n"
 
+DARWIN, LINUX = sys.platform == "darwin", sys.platform.startswith("linux")
+# Linux: a stub that only records that it ran (any run is a defect: no Linux path may exec pmset or ioreg) and fails
+MSTUB = '#!/bin/bash\necho "$(basename "$0") $*" >> "$STUB_MARK"\nexit 97\n'
 PSTUB = '#!/bin/bash\n[ "$*" = "-g batt" ] || { echo "PSTUB: $*" >&2; exit 97; }\ncat "$STUB_PMSET"\n'
 ISTUB = '#!/bin/bash\n[ "$*" = "-r -k AppleClamshellState -d 1" ] || { echo "ISTUB: $*" >&2; exit 97; }\ncat "$STUB_IOREG"\n'
+
+STRACE = shutil.which("strace", path="/usr/bin:/bin")
+PREDICATE = "docs/orchestration/fleet-power/power_linux.sh"
+
+
+def predicate(repo_dir):
+    """Source the fleet power predicate helper AS COMMITTED at repo_dir's HEAD (read 8 #6: never the working file), with
+    PP_REPO=repo_dir; its status propagates. Returns (rc, the one 'PP-POWER <power>' value or None, all output)."""
+    blob = subprocess.run(["/usr/bin/env", "-i", "PATH=/usr/bin:/bin", "git", "--no-replace-objects", "-C", str(repo_dir),
+                           "show", "HEAD:" + PREDICATE], capture_output=True, text=True)
+    if blob.returncode != 0 or not blob.stdout:
+        return blob.returncode or 1, None, blob.stderr
+    with tempfile.TemporaryDirectory(prefix="o3-pred-") as td:
+        h = Path(td) / "power_linux.sh"
+        h.write_text(blob.stdout)
+        p = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c",
+                            'set -u; PP_REPO=$1; . "$2" || exit $?; echo "PP-POWER $power"', "x", str(repo_dir), str(h)],
+                           capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"}, stdin=subprocess.DEVNULL)
+    vals = re.findall(r"^PP-POWER (fleet \S+)$", p.stdout, re.M)
+    return p.returncode, (vals[0] if p.returncode == 0 and len(vals) == 1 else None), p.stdout + p.stderr
+
+
+def strace_argv(trace):
+    """strace for a traced run: one file per process (no split records), strings hex-escaped (exact paths), execve
+    AND execveat, and egress denied for the whole tree: connect/sendto/sendmsg fail ENETUNREACH (the director accepted
+    this as the stand-in for a network namespace, which this host cannot create: unshare -rn is not permitted)."""
+    return [STRACE, "-f", "-ff", "-qq", "-xx", "-e", "trace=execve,execveat,connect,sendto,sendmsg",
+            "-e", "inject=connect,sendto,sendmsg:error=ENETUNREACH", "-o", str(trace)]
+
 
 MIN_FREE = 10 * 10**9
 SHARED = {}
@@ -203,8 +242,17 @@ def pinned_paths(connect):
 
 
 def setUpModule():
-    if sys.platform != "darwin" or not os.access("/usr/bin/caffeinate", os.X_OK):
-        raise SystemExit("REFUSED: the connects run on macOS only (caffeinate, pmset, ioreg); run this on the laptop")
+    if DARWIN:
+        if not os.access("/usr/bin/caffeinate", os.X_OK):
+            raise SystemExit("REFUSED: macOS without /usr/bin/caffeinate")
+    elif LINUX:                 # read 7 (#6): the committed predicate helper itself decides, on this checkout's HEAD
+        rc, power, text = predicate(HERE)
+        if power is None:
+            raise SystemExit(f"REFUSED: not a fleet host by the committed predicate (rc {rc}): " + text[-300:])
+        if STRACE is None:
+            raise SystemExit("REFUSED: Linux runs need strace (TestPortability's exec trace)")
+    else:
+        raise SystemExit(f"REFUSED: unsupported platform {sys.platform}")
     free = shutil.disk_usage(tempfile.gettempdir()).free
     if free < MIN_FREE:
         raise SystemExit(f"REFUSED: {free / 1e9:.1f} GB free under {tempfile.gettempdir()}, below 10 GB")
@@ -240,9 +288,13 @@ class Rig:
         subprocess.run(["ssh-keygen", "-q", "-s", str(t / "ca"), "-I", "test", "-n", "josephrb", "-V", validity,
                         str(home / ".ssh" / "nersc.pub")], check=True)
         (t / "bin").mkdir()
-        for name, body in (("ssh", STUB), ("pmset", PSTUB), ("ioreg", ISTUB)):
+        stubs = [("ssh", STUB), ("pmset", PSTUB if DARWIN else MSTUB), ("ioreg", ISTUB if DARWIN else MSTUB)]
+        if not DARWIN:
+            stubs.append(("caffeinate", MSTUB))
+        for name, body in stubs:
             (t / "bin" / name).write_text(body)
             (t / "bin" / name).chmod(0o755)
+        self.mark = t / "exec-marks"
         (t / "pmset.txt").write_text(PMSET_AC)
         (t / "ioreg.txt").write_text(IOREG_OPEN)
         self.put = t / "put"
@@ -265,24 +317,35 @@ class Rig:
                     "STUB_SCENARIO": str(self.scen), "STUB_LOG": str(self.log), "STUB_CLONE": str(self.clone),
                     "STUB_ROOT": ROOT, "STUB_PUT": str(self.put),
                     "EAV139_LOG": str(self.sublog), "EAV139_COV2D_ACK": "TEST-NO-ACK", "EAV139_DIRECTOR_GO": "TEST-NO-GO",
-                    "STUB_PMSET": str(self.t / "pmset.txt"), "STUB_IOREG": str(self.t / "ioreg.txt")})
+                    "STUB_PMSET": str(self.t / "pmset.txt"), "STUB_IOREG": str(self.t / "ioreg.txt"),
+                    "STUB_MARK": str(self.mark)})
         env.pop("EAV139_EXEMPT_JOBS", None)
+        env.pop("POWER", None)
+        env.update(getattr(self, "extra_env", {}))         # read 8 #8: a case may plant an inherited POWER
+        if getattr(self, "exempt", None) is not None:     # KI 120 cases set the cov2d ack's exemption list
+            env["EAV139_EXEMPT_JOBS"] = self.exempt
         return env
 
     def cleanup(self):
         self._td.cleanup()
 
-    def run(self, connect, *args):
+    def run(self, connect, *args, trace=None):
         env = self.env()
         for tool in ("ssh", "pmset", "ioreg"):
             got = subprocess.run(["bash", "-c", f"command -v {tool}"], capture_output=True, text=True,
                                  env=env).stdout.strip()
             assert got == str(self.t / "bin" / tool), f"{tool} resolves to {got}, not the stub"
-        p = subprocess.run(["bash", str(self.clone / B / connect), *args], capture_output=True, text=True, env=env,
-                           stdin=subprocess.DEVNULL)
+        if trace is not None:   # reads 7/8 (#1, #2): every exec of the run and its descendants, egress denied
+            p = subprocess.run(strace_argv(trace) + ["bash", str(self.clone / B / connect), *args], capture_output=True,
+                               text=True, env=env, stdin=subprocess.DEVNULL)
+        else:
+            p = subprocess.run(["bash", str(self.clone / B / connect), *args], capture_output=True, text=True, env=env,
+                               stdin=subprocess.DEVNULL)
         st = subprocess.run(["git", "-C", str(self.clone), "status", "--porcelain"], capture_output=True, text=True,
                             check=True).stdout
         assert st == "", f"the connect left its checkout dirty: {st[:200]}"
+        if not DARWIN:          # order3 portability: no Linux run, in any case, may exec pmset or ioreg
+            assert not self.mark.exists(), f"a Linux run executed a macOS tool: {self.mark.read_text()[:200]}"
         return p.returncode, p.stdout + p.stderr
 
     def calls(self):
@@ -703,6 +766,73 @@ class TestSubmit(RigCase):
         self.assertFalse(any("sbatch --parsable" in x for x in r.calls()))
         self.assertEqual(sum("squeue --all -h -u josephrb" in x for x in r.calls()), 1)
 
+    # KI 120 (cov2d + the director, 2026-12-13): the exemption list names a job or an array by its BASE id. r7's
+    # second fence saw RS5's pending arrays as one row each (`63124005_[0-4%5]`), which no id:name entry could name.
+    RS5_ROWS = ("63124007_[0-4%5]|ensll5d_validation_repeat|PENDING\n63124005_[0-4%5]|ensll5d_validation_main|PENDING\n"
+                "63124004|ensll5d_validation_first|PENDING\n")
+    RS5_EXEMPT = "63124004:ensll5d_validation_first 63124005:ensll5d_validation_main 63124007:ensll5d_validation_repeat"
+
+    def fenced(self, squeue2, exempt, squeue=""):
+        r = self.make({"squeue": squeue, "squeue2": squeue2})
+        r.exempt = exempt
+        rc, out = self.submit(r)
+        return r, rc, out
+
+    def test_fence_exempts_a_pending_array_by_its_base_id(self):
+        # r7's refusal, replayed with the base-id ack: both fences pass and the job is submitted
+        r, rc, out = self.fenced(self.RS5_ROWS, self.RS5_EXEMPT, squeue=self.RS5_ROWS)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(sum("sbatch --parsable" in x for x in r.calls()), 1)
+        # the second fence's record must exist: a missing one is a FAIL (the fence did not run), not an ERROR
+        f2 = r.out / "squeue-fence-2.txt"
+        self.assertTrue(f2.is_file(), "the second squeue fence wrote no record")
+        fence = f2.read_text()
+        for row in self.RS5_ROWS.split():
+            self.assertIn("exempt by the cov2d ack: " + row, fence)
+
+    def test_fence_exempts_running_tasks_by_base_id(self):
+        rows = "63124005_3|ensll5d_validation_main|RUNNING\n63124005_[4]|ensll5d_validation_main|PENDING\n"
+        r, rc, out = self.fenced(rows, "63124005:ensll5d_validation_main")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(sum("sbatch --parsable" in x for x in r.calls()), 1)
+
+    def test_fence_base_id_refusals(self):
+        """each row is listed with an ack that must NOT cover it: the second fence refuses 5 and nothing is submitted"""
+        cases = {
+            "an unlisted job": ("777|other_job|PENDING\n", self.RS5_EXEMPT),
+            "the base id matches but the name differs": ("63124005_[0-4%5]|ensll5d_other|PENDING\n",
+                                                         "63124005:ensll5d_validation_main"),
+            "a longer id that starts with the base": ("631240051_[0-4%5]|ensll5d_validation_main|PENDING\n",
+                                                      "63124005:ensll5d_validation_main"),
+            "a shorter id the base starts with": ("6312400_1|ensll5d_validation_main|RUNNING\n",
+                                                  "63124005:ensll5d_validation_main"),
+            "a task suffix that is not a number": ("63124005_x|ensll5d_validation_main|PENDING\n",
+                                                   "63124005:ensll5d_validation_main"),
+            "a bracket holding a non-range": ("63124005_[a]|ensll5d_validation_main|PENDING\n",
+                                              "63124005:ensll5d_validation_main"),
+            "a heterogeneous job component": ("63124005+0|ensll5d_validation_main|PENDING\n",
+                                              "63124005:ensll5d_validation_main"),
+            "one listed array beside an unlisted one": (self.RS5_ROWS, "63124005:ensll5d_validation_main"),
+        }
+        for why, (rows, exempt) in cases.items():
+            with self.subTest(why=why):
+                r, rc, out = self.fenced(rows, exempt)
+                self.assertEqual(rc, 5, (why, out))
+                self.assertIn("REFUSED: the fence: a job of ours is pending or running", out, why)
+                self.assertFalse(any("sbatch --parsable" in x for x in r.calls()), why)
+
+    def test_exempt_grammar_is_base_id_only(self):
+        """a task or array-range form in the ack itself refuses 3 before any call"""
+        for bad in ("63124005_3:ensll5d_validation_main", "63124005_[0-4%5]:ensll5d_validation_main",
+                    "63124005:", ":ensll5d_validation_main", "63124005:eav139_order3"):
+            with self.subTest(bad=bad):
+                r = self.make()
+                r.exempt = bad
+                rc, out = self.submit(r)
+                self.assertEqual(rc, 3, (bad, out))
+                self.assertIn("EAV139_EXEMPT_JOBS", out)
+                self.assertEqual(r.calls(), [], bad)
+
     def test_canonical_refuses(self):
         r = self.make({"canonical_out": f"MISSING {ROOT}/STAGE-PASS.txt\n", "canonical_rc": 1})
         rc, out = self.submit(r)
@@ -993,8 +1123,12 @@ COMMON_PINS = ["B=docs/orchestration/state/v2-20261130/eavail139/binding3", "ROO
                "NAME=__NAME__", 'CONFIGS="__CONFIGS__"', "# every binding file the job reads, with its sha256",
                'FILES_SHA="__FILES_SHA__"', "SBT=$R/$B/eavail139_b3p.sbatch.template"]
 PINNED_BLOCKS = {
-    JOB: ["#!/bin/bash", *COMMON_PINS, 'echo "local gates passed: P job',
+    JOB: ["#!/bin/bash", *COMMON_PINS,
+          "# D2 (the director's read of 863fc6ab, choice (b))",                # KI 120: BASE:name grammar
+          'echo "local gates passed: P job',
+          "# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions",   # order3 portability: AWAKE
           '    ssh_live "$HOST" "${RB[*]} \\"squeue -h -u josephrb -o',          # rev 6: the fence's squeue gets --all
+          'ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}',          # KI 120: the fence matches BASE ids
           "  # pscratch inputs only: every CFS source is excluded here and opened by literal path on compute (AMENDMENT 1)",
           "  # the purge-age listing (binding 3 condition (b)): stat-only atimes of every REUSED input",
           '  sed -e "s|__FILES_LIST_SHA__|$FL_SHA|g"', "  EPS=$(cd \"$R\" && python3 -I -B -c '",
@@ -1007,7 +1141,9 @@ PINNED_BLOCKS = {
             "LOG=${EAV139_LOG:?EAV139_LOG (the submission log) is required}",
             "# D2 (the director's read of 863fc6ab, choice (b))",
             '[ ! -L "$LOG" ] || refuse 3 "the submission log is a symlink"', 'echo "local gates passed: P job',
-            'NEED=1800; [ "$MODE" = submit ] && NEED=7200', 'case "$MODE" in'],
+            'NEED=1800; [ "$MODE" = submit ] && NEED=7200',
+            "# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions",   # order3 portability: AWAKE
+            'case "$MODE" in'],
 }
 
 # every replaced template span (1-based first and last line) and the sha256 of the template lines it replaces: a
@@ -1023,8 +1159,11 @@ PINNED_SPANS = {
         (45, 45, 'e0066e669fa0a8adb8eb6d50249cb2ca512111a0855e6fcd8a551522213a18c9'),
         (46, 46, 'f22e24551f828e0f56030065fc24dbfbacf734e4fffea42405c8de7fc99fd69f'),
         (51, 51, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
+        (71, 79, 'be0794dd8c67796ff025d1cb39108aeb92e96780e818ca59839e8c708e62a7d3'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
+        (129, 137, '6118459de54d82a757dc7c06dde7e8b66cfea1e4af2fd6e890d6fc24704808b7'),
         (152, 152, '5accf95e9beb58c54cfdae3c3a7bc7adbe2ecb62f4f526331e3639d693e274d9'),
+        (156, 162, 'daac179290877fd921b65a0a0cc2ec5ec8c6d5bf015bf9e23d45cb6c58b648aa'),
         (202, 212, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
         (215, 221, '08ea6dce3843108fbcd0825f37db17318b4847603fe43169f16c01cf42ca89c3'),
         (244, 246, 'f91fd45a839acee0a3f0a53d21999e1f6d7af5fac1923332b33952a6ad95c9b4'),
@@ -1051,9 +1190,350 @@ PINNED_SPANS = {
         (81, 86, 'cc9106d2ac13a3e07cda12c766a42761a0817df937744ffe2daf78ef1cc9696c'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
         (122, 122, 'c2c8b9f988079ad390f9ef2b9fbabd83a4e41ae200e92251244ab0579ca10f9d'),
+        (129, 137, '6118459de54d82a757dc7c06dde7e8b66cfea1e4af2fd6e890d6fc24704808b7'),
         (147, 492, 'e449bb254a40aa645ca5c47a50ad60c7231b638d1ac8c3d05bbebf5b70a96fe7'),
     ],
 }
+
+# ------------------------------------------------------------------------------------------------- order3 portability
+CLEANUP = "cleanup-r7/o3r7-cleanup.sh"
+MAC_TOOL = re.compile(r"\b(pmset|ioreg|caffeinate)\b")
+# the COMPLETE lines that name caffeinate without running it (messages, the awake record); read 8 #9: exact lines only.
+# Every other line naming pmset/ioreg/caffeinate must sit in a Darwin arm.
+MAC_TOOL_TEXT = {
+    'ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }',
+    'kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"',
+    '{ echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"'}
+CASE_LABEL = re.compile(r"^\s*[^\s#()]+\)\s*$|^\s*\*\)")
+FORBIDDEN = {"pmset", "ioreg", "caffeinate"}
+# read 8 #2: each mode's own ssh steps, in order (a preflight alone cannot stand in for them)
+MODE_CALLS = {"stage": ["bash -s -- preflight ", "showquota", "mkdir -m 700", "bash -s -- " + ROOT, "refs.json"],
+              "submit": ["squeue --all -h -u josephrb", "sacct -X -n -P -u josephrb -S now-14days", "showquota",
+                         "sbatch --parsable " + ROOT + "/" + NAME + ".sbatch", "sacct -X -n -P -j "],
+              "fetch": ["sacct -X -n -P -j 12345", "cd " + ROOT + " && sha256sum -- "]}
+
+
+def arm_ranges(lines, os_name):
+    """(first, last) line indices of the body of every `<os_name>)` arm: from the label to its own `;;` line."""
+    out = []
+    for i, l in enumerate(lines):
+        if l == os_name + ")":
+            j = next((k for k in range(i + 1, len(lines)) if lines[k].strip().startswith(";;") or ";&" in lines[k]
+                      or CASE_LABEL.match(lines[k])), None)
+            # read 8 #9: the arm must end at its OWN plain ';;' line (no fallthrough, no next label first)
+            assert j is not None and lines[j] == ";;", f"the {os_name}) arm at line {i + 1} does not end in its own ';;'"
+            out.append((i + 1, j - 1))
+    return out
+
+
+def awake_block(text):
+    """The generated AWAKE span: from its D1 comment to the awake.txt line (the generator's AWAKE, rendered)."""
+    lines = text.split("\n")
+    i = [k for k, l in enumerate(lines) if l.startswith("# D1 (order3 portability, the director's ruling 2026-12-14)")]
+    assert len(i) == 1, f"AWAKE start found {len(i)} times"
+    j = next((k for k in range(i[0], len(lines)) if lines[k].startswith('{ echo "$POWER"; echo "caffeinate pid $CAF: $c"; }')),
+             None)
+    assert j is not None, "AWAKE has no awake.txt line"
+    return "\n".join(lines[i[0]:j + 1])
+
+
+EXEC_LINE = re.compile(r'^(execve|execveat)\((?:-?\d+|AT_FDCWD), |^(execve)\(')
+EXEC_REC = re.compile(r'^execve(?:at\((?:-?\d+|AT_FDCWD), |\()"((?:\\x[0-9a-f]{2})*)", .*\) = (-?\d+)')
+
+
+def execs(trace):
+    """Every execve/execveat of a strace_argv() run (one file per process, hex strings), failed attempts included, as
+    (path, ok). Read 8 #1: any exec line this cannot parse is an assertion failure, never skipped."""
+    files = sorted(Path(trace).parent.glob(Path(trace).name + ".*"))
+    assert files, f"no strace output beside {trace}"
+    out = []
+    for f in files:
+        for l in f.read_text().splitlines():
+            if not l.startswith("execve"):
+                continue
+            m = EXEC_REC.match(l)
+            assert m, f"an exec record this parser cannot read ({f.name}): {l[:160]}"
+            out.append((bytes.fromhex(m.group(1).replace("\\x", "")).decode("utf-8", "replace"), m.group(2) == "0"))
+    return out
+
+
+class TestPortability(RigCase):
+    """order3 portability (the director's ruling, 2026-12-14): a Linux fleet run never execs pmset, ioreg or caffeinate;
+    its keep-awake is a no-op reached only after the fleet power predicate PASSed; the Darwin path is the template's."""
+
+    def test_linux_arms_name_no_macos_tool(self):
+        for name, n in ((JOB, 2), (STAGE, 2), (CLEANUP, 1)):    # job/stage: power + AWAKE; cleanup: power only
+            lines = (HERE / name).read_text().split("\n")
+            linux = arm_ranges(lines, "Linux")
+            self.assertEqual(len(linux), n, name)
+            for a, b in linux:
+                for k in range(a, b + 1):
+                    self.assertIsNone(MAC_TOOL.search(lines[k]), (name, k + 1, lines[k]))
+            # every line that runs pmset/ioreg/caffeinate sits, BY POSITION, inside a Darwin arm (read 7 #9)
+            darwin = arm_ranges(lines, "Darwin")
+            for k, l in enumerate(lines):
+                if MAC_TOOL.search(l) and not l.lstrip().startswith("#") and l.strip() not in MAC_TOOL_TEXT:
+                    self.assertTrue(any(a <= k <= b for a, b in darwin), (name, k + 1, l))
+
+    def test_awake_darwin_arm_is_the_template_lines(self):
+        tmpl = (B3 / "eavail139_b3p_connect.template.sh").read_text().split("\n")
+        for name in (JOB, STAGE):
+            blk = awake_block((HERE / name).read_text()).split("\n")
+            arms = arm_ranges(blk, "Darwin")
+            self.assertEqual(len(arms), 1, name)
+            a, b = arms[0]
+            self.assertEqual(blk[a:b + 1], tmpl[129:136], name)      # template lines 130-136, byte for byte
+
+    def test_awake_span_is_one_and_the_same_in_both_connects(self):
+        self.assertEqual(awake_block((HERE / JOB).read_text()), awake_block((HERE / STAGE).read_text()))
+        spec = importlib.util.spec_from_file_location("mk_o3", HERE / "make_connect_order3.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        self.assertEqual(awake_block((HERE / JOB).read_text()), m.AWAKE)
+
+    @unittest.skipUnless(LINUX, "the AWAKE block's Linux arm (uname -s is Linux)")
+    def test_linux_awake_needs_the_fleet_predicate_pass(self):
+        blk = awake_block((HERE / JOB).read_text())
+        pre = 'refuse() { echo "REFUSED: $2"; exit "$1"; }\nOUT=$1\n'
+        post = '\necho "CAF=$CAF SELF=$$"\n'
+        with tempfile.TemporaryDirectory(prefix="o3-awake-") as td:
+            for k, (power, ok) in enumerate((("power: fleet omni-fleet", True), ("power: AC", False),
+                                             ("power: battery 80%, lid open", False), ("", False), ("power: fleet ", False),
+                                             ("power: fleet a b", False), ("power: fleet omni-fleet\nx", False), (None, False))):
+                env = {"PATH": "/usr/bin:/bin"}
+                if power is not None:
+                    env["POWER"] = power
+                out = Path(td) / f"o{k}"
+                out.mkdir()
+                p = subprocess.run(["bash", "-c", "set -u; " + pre + blk + post, "x", str(out)], capture_output=True,
+                                   text=True, env=env)
+                with self.subTest(power=power):
+                    if ok:
+                        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+                        mm = re.fullmatch(r"CAF=(\d+) SELF=(\d+)\n", p.stdout)
+                        self.assertIsNotNone(mm, p.stdout)
+                        caf, me = mm.groups()
+                        self.assertEqual(caf, me)
+                        self.assertEqual((out / "awake.txt").read_text(),
+                                         f"{power}\ncaffeinate pid {me}: none: Linux fleet host, no sleep assertion "
+                                         "(fleet power predicate PASS)\n")
+                    else:
+                        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+                        self.assertIn("REFUSED: awake: Linux without a fleet power predicate PASS", p.stdout)
+                        self.assertFalse((out / "awake.txt").exists())
+
+    def test_awake_dispatch_by_os_fails_closed(self):
+        # a fake uname drives the dispatch; /usr/bin/caffeinate is replaced by a stand-in that only records its run and
+        # exits, so no host's real caffeinate is ever started here (read 7 #4)
+        blk = awake_block((HERE / JOB).read_text())
+        self.assertEqual(blk.count("/usr/bin/uname -s"), 1)
+        self.assertEqual(blk.count("/usr/bin/caffeinate -dims -w $$"), 2)
+        with tempfile.TemporaryDirectory(prefix="o3-awake-os-") as td:
+            cf = Path(td) / "caffeinate-standin"
+            cf.write_text('#!/bin/bash\necho "$0 $*" >> "$CAF_MARK"\nexit 0\n')
+            cf.chmod(0o755)
+            self.assertIsNone(re.search(r"\s", str(cf)), "the stand-in path replaces an unquoted literal")
+            b = blk.replace("/usr/bin/uname -s", '"$FAKE_UNAME"').replace("/usr/bin/caffeinate", str(cf))
+            pre = 'refuse() { echo "REFUSED: $2"; exit "$1"; }\nOUT=$1\nPOWER="power: fleet omni-fleet"\n'
+            for os_name, msg, standin_ran in (("FreeBSD", "REFUSED: awake: unsupported OS 'FreeBSD'", False),
+                                              ("", "REFUSED: awake: unsupported OS ''", False),
+                                              ("FAIL", "REFUSED: awake: uname -s failed", False),
+                                              # the Darwin arm: the stand-in runs and exits at once, so the arm's own
+                                              # process check refuses: it never passes without a live keep-awake
+                                              ("Darwin", "REFUSED: caffeinate -dims did not start", True)):
+                tag = os_name or "empty"
+                u = Path(td) / f"uname-{tag}"
+                u.write_text("#!/bin/bash\nexit 1\n" if os_name == "FAIL" else f"#!/bin/bash\necho '{os_name}'\n")
+                u.chmod(0o755)
+                out, mark = Path(td) / f"out-{tag}", Path(td) / f"mark-{tag}"
+                out.mkdir()
+                p = subprocess.run(["bash", "-c", "set -u; " + pre + b, "x", str(out)], capture_output=True, text=True,
+                                   env={"PATH": "/usr/bin:/bin", "FAKE_UNAME": str(u), "CAF_MARK": str(mark)})
+                with self.subTest(os=os_name):
+                    self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+                    self.assertIn(msg, p.stdout)
+                    self.assertFalse((out / "awake.txt").exists())
+                    self.assertEqual(mark.exists(), standin_ran)
+
+    def test_umask_077_comes_before_any_mkdir(self):
+        for name in (JOB, STAGE, CLEANUP):
+            lines = (HERE / name).read_text().split("\n")
+            u = [i for i, l in enumerate(lines) if l == "umask 077"]
+            m = [i for i, l in enumerate(lines) if "mkdir" in l and not l.lstrip().startswith("#")]
+            self.assertEqual(len(u), 1, name)
+            self.assertLess(u[0], min(m), name)
+
+    def test_outputs_are_private_under_an_inherited_umask_0002(self):
+        # the fleet's login umask is 0002: OUT and its files must still come out 0700/0600 (D01, the director 2026-12-14)
+        for connect, args in ((STAGE, ("stage",)), (JOB, ("submit",))):
+            with self.subTest(connect=connect):
+                r = self.make()
+                old = os.umask(0o002)
+                try:
+                    rc, out = r.run(connect, *args, str(r.out), r.m)
+                finally:
+                    os.umask(old)
+                self.assertEqual(rc, 0, out)
+                self.assertEqual(r.out.stat().st_mode & 0o777, 0o700)
+                files = [f for f in r.out.rglob("*") if f.is_file()]
+                self.assertGreater(len(files), 3)
+                for f in files:
+                    self.assertEqual(f.stat().st_mode & 0o077, 0, f)
+
+    def assert_no_forbidden_exec(self, r, trace):
+        ex = execs(trace)
+        self.assertEqual([l for f in Path(trace).parent.glob(Path(trace).name + ".*") for l in f.read_text().splitlines()
+                          if l.startswith(("connect(", "sendto(", "sendmsg(")) and "(INJECTED)" not in l
+                          and "AF_UNIX" not in l], [], "a network call was not denied")
+        self.assertGreater(len(ex), 10, "the trace is empty")                      # not vacuous
+        bad = [e for e in ex if Path(e[0]).name in FORBIDDEN]
+        self.assertEqual(bad, [], "a macOS tool was executed (or attempted)")
+        ssh = [e for e in ex if Path(e[0]).name == "ssh"]
+        self.assertTrue(ssh, "no ssh call at all")
+        self.assertEqual({e[0] for e in ssh}, {str(r.t / "bin" / "ssh")}, "an ssh outside the stub was executed")
+        return ex
+
+    def assert_calls_in_order(self, r, markers):
+        c, pos = r.calls(), 0
+        for mk in markers:
+            k = next((i for i in range(pos, len(c)) if mk in c[i]), None)
+            self.assertIsNotNone(k, f"no ssh call with {mk!r} after call {pos}: {c}")
+            pos = k + 1
+
+    @unittest.skipUnless(LINUX, "the exec-trace control (strace, Linux)")
+    def test_exec_trace_control_detects_forbidden_tools(self):
+        # the detector itself: a run that does call each forbidden tool (PATH stub, absolute missing path, `command`)
+        r = self.make()
+        trace = r.t / "control-trace.txt"
+        script = r.t / "control.sh"
+        absent = r.t / "absent dir" / "caffeinate"                                  # never exists; a space in it
+        nonstub = r.t / "other" / "ssh"
+        nonstub.parent.mkdir()
+        nonstub.write_text("#!/bin/bash\nexit 0\n")
+        nonstub.chmod(0o755)
+        script.write_text(f'pmset -g batt; command ioreg -r; "{absent}" -dims -w $$; ssh x true; "{nonstub}" x; '
+                          'python3 -c "import socket; socket.create_connection((\'192.0.2.1\', 22), timeout=2)"; exit 0\n')
+        p = subprocess.run(strace_argv(trace) + ["bash", str(script)], capture_output=True, text=True, env=r.env(),
+                           stdin=subprocess.DEVNULL)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        ex = execs(trace)
+        self.assertTrue({"pmset", "ioreg"} <= {Path(e[0]).name for e in ex}, ex)
+        self.assertIn((str(absent), False), ex)                                      # a failed attempt is still seen
+        self.assertIn("Network is unreachable", p.stdout + p.stderr)                 # egress denied
+        self.assertTrue(r.mark.exists())                                             # and the marker stubs fire
+        with self.assertRaises(AssertionError):                                      # the SAME rejection check fires
+            self.assert_no_forbidden_exec(r, trace)
+        bad = r.t / "bad-trace"                                                      # an unparseable exec record fails
+        Path(str(bad) + ".1").write_text('execve(/usr/bin/x, ["x"], 0x0) = 0\n')
+        with self.assertRaises(AssertionError):
+            execs(bad)
+
+    @unittest.skipUnless(LINUX, "a Linux fleet run")
+    def test_linux_runs_exec_no_macos_tool(self):
+        _, fleet, _ = predicate(HERE)                                              # "fleet <host>", validated
+        self.assertIsNotNone(fleet)
+        for mode in ("stage", "submit", "fetch"):
+            with self.subTest(mode=mode):
+                r = self.make()
+                trace = r.t / "strace.txt"
+                if mode == "fetch":
+                    sc, _ = fetch_scenario(r)
+                    r.set(**sc)
+                    rc, out = r.run(JOB, "fetch", "12345", str(r.out), r.m, trace=trace)
+                else:
+                    rc, out = r.run(STAGE if mode == "stage" else JOB, mode, str(r.out), r.m, trace=trace)
+                self.assertEqual(rc, 0, out)
+                self.assertFalse(r.mark.exists())
+                self.assert_no_forbidden_exec(r, trace)
+                self.assert_calls_in_order(r, MODE_CALLS[mode])                     # read 8 #2: this mode's own steps
+                self.assertTrue((r.out / "awake.txt").is_file())
+                aw = (r.out / "awake.txt").read_text().splitlines()
+                self.assertEqual(len(aw), 2, aw)
+                self.assertEqual(aw[0], f"power: {fleet}")
+                self.assertRegex(aw[1], r"^caffeinate pid \d+: none: Linux fleet host, no sleep assertion "
+                                        r"\(fleet power predicate PASS\)$")
+
+    def disposable_checkout(self, td, edit):
+        """A bare + sparse clone of the harness's origin with ONE extra commit on main that rewrites this host's
+        fleet-hosts.txt row by edit(row) (None drops it). Returns (clone, M)."""
+        mid = Path("/etc/machine-id").read_text().strip()
+        t = Path(td)
+        bare, clone = t / "origin.git", t / "clone"
+        g = ["git", "-c", "user.name=t", "-c", "user.email=t@invalid", "-c", "core.hooksPath=/dev/null"]
+        subprocess.run(["git", "clone", "-q", "--bare", "--shared", str(SHARED["bare"]), str(bare)], check=True)
+        subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", "-b", "main", str(bare), str(clone)], check=True)
+        sparse = sorted({B + "/", "docs/orchestration/fleet-hosts.txt", *pinned_paths(JOB), *pinned_paths(STAGE)})
+        subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *sparse], check=True)
+        subprocess.run(["git", "-C", str(clone), "checkout", "-q", "main"], check=True)
+        hosts = clone / "docs/orchestration/fleet-hosts.txt"
+        rows = hosts.read_text().split("\n")
+        mine = [i for i, l in enumerate(rows) if l.split("\t", 1)[0] == mid]
+        self.assertEqual(len(mine), 1, "this host is not listed once in the allowlist")
+        new = edit(rows[mine[0]])
+        rows = rows[:mine[0]] + ([] if new is None else [new]) + rows[mine[0] + 1:]
+        hosts.write_text("\n".join(rows))
+        subprocess.run(g + ["-C", str(clone), "commit", "-q", "-am", "edit this host's row"], check=True)
+        subprocess.run(["git", "-C", str(clone), "push", "-q", "origin", "main"], check=True)
+        m = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True, text=True,
+                           check=True).stdout.strip()
+        return clone, m
+
+    @unittest.skipUnless(LINUX, "a Linux host that the committed allowlist excludes")
+    def test_linux_host_not_in_the_allowlist_makes_no_call(self):
+        # read 7 (#2): the FULL launchers against a disposable checkout whose committed fleet-hosts.txt drops this host:
+        # every mode refuses with exit 3 at the predicate, before any ssh, and no macOS tool runs; egress is denied
+        mid = Path("/etc/machine-id").read_text().strip()
+        with tempfile.TemporaryDirectory(prefix="o3-noallow-") as td:
+            clone, m = self.disposable_checkout(td, lambda row: None)
+            for connect, args in ((STAGE, ("stage",)), (JOB, ("submit",)), (JOB, ("fetch", "12345"))):
+                with self.subTest(connect=connect, mode=args[0]):
+                    r = self.make()
+                    r.clone, r.m = clone, m
+                    r.extra_env = {"POWER": "power: fleet omni-fleet"}           # an inherited label changes nothing
+                    if args[0] == "fetch":
+                        sc, _ = fetch_scenario(r)
+                        r.set(**sc)
+                    trace = r.t / "strace.txt"
+                    rc, out = r.run(connect, *args, str(r.out), m, trace=trace)
+                    self.assertEqual(rc, 3, out)
+                    self.assertIn(f"REFUSED: power: machine-id {mid} is listed 0 times", out)
+                    self.assertEqual(r.calls(), [])
+                    ex = execs(trace)
+                    self.assertGreater(len(ex), 3)
+                    self.assertEqual([e for e in ex if Path(e[0]).name in FORBIDDEN | {"ssh"}], [])
+                    self.assertFalse(r.out.exists())
+
+    @unittest.skipUnless(LINUX, "the awake record's POWER comes from THIS run's predicate")
+    def test_linux_awake_records_this_runs_predicate(self):
+        # read 8 (#8): this host's committed label is changed and a conflicting POWER is inherited: the run must record
+        # the NEW committed label (the predicate's own result), and only then reach its ssh steps
+        with tempfile.TemporaryDirectory(prefix="o3-label-") as td:
+            clone, m = self.disposable_checkout(td, lambda row: "\t".join([row.split("\t")[0], "o3-label-test",
+                                                                           *row.split("\t")[2:]]))
+            for connect, mode in ((STAGE, "stage"), (JOB, "submit")):
+                with self.subTest(mode=mode):
+                    r = self.make()
+                    r.clone, r.m = clone, m
+                    r.extra_env = {"POWER": "power: fleet omni-fleet"}
+                    trace = r.t / "strace.txt"
+                    rc, out = r.run(connect, mode, str(r.out), m, trace=trace)
+                    self.assertEqual(rc, 0, out)
+                    self.assertTrue((r.out / "awake.txt").is_file())
+                    aw = (r.out / "awake.txt").read_text().splitlines()
+                    self.assertEqual(len(aw), 2, aw)
+                    self.assertEqual(aw[0], "power: fleet o3-label-test")
+                    self.assert_no_forbidden_exec(r, trace)
+                    self.assert_calls_in_order(r, MODE_CALLS[mode])
+
+    @unittest.skipUnless(DARWIN, "the Darwin keep-awake (macOS only)")
+    def test_darwin_run_holds_caffeinate(self):
+        r = self.make()
+        rc, out = r.run(STAGE, "stage", str(r.out), r.m)
+        self.assertEqual(rc, 0, out)
+        aw = (r.out / "awake.txt").read_text().splitlines()
+        self.assertEqual(aw[0], "power: AC")
+        self.assertRegex(aw[1], r"^caffeinate pid \d+: /usr/bin/caffeinate -dims -w \d+$")
+
 
 class TestDerivedDiffs(unittest.TestCase):
     def setUp(self):
@@ -1068,7 +1548,8 @@ class TestDerivedDiffs(unittest.TestCase):
     def test_kept_lines_byte_for_byte_in_order(self):
         for name, blocks in self.gen.OUTPUTS.items():
             text, spans = self.gen.build_one(blocks())
-            self.assertEqual(text, (HERE / name).read_text(), name)
+            # the committed connect is the built text with the fleet power predicate rendered (#2167's render_power)
+            self.assertEqual(self.gen.render_power.apply(text), (HERE / name).read_text(), name)
             spans = sorted(spans)
             kept, prev = [], 0
             for i, j in spans:
@@ -1086,8 +1567,10 @@ class TestDerivedDiffs(unittest.TestCase):
             nkept = sum(len(s) for s in kept)
             # the reviewed template lines kept, pinned exactly (r2: the stage's exemption block went, 105 -> 95; r5: the
             # job keeps the template's jobid line and its 13-line reg_row block, 266 -> 280; rev 6: the fence's squeue line
-            # is replaced by its --all form, 280 -> 279)
-            self.assertEqual(nkept, {JOB: 279, STAGE: 95}[name], name)
+            # is replaced by its --all form, 280 -> 279; KI 120: the D2 grammar's 9 lines and the fence matcher's 7 are
+            # replaced, 279 -> 263; order3 portability: the 9 caffeinate lines (template 129-137) become AWAKE, job 263 -> 254,
+            # stage 95 -> 86)
+            self.assertEqual(nkept, {JOB: 254, STAGE: 86}[name], name)
 
     def test_blocks_are_the_pinned_list(self):
         for name, blocks in self.gen.OUTPUTS.items():
@@ -1136,16 +1619,23 @@ class TestDerivedDiffs(unittest.TestCase):
                   ('left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c \'',
                    '    || refuse 4 "the NERSC cert could not be read"'),
                   ('[ "$left" -gt "$NEED" ] 2>/dev/null || refuse 4 "the NERSC cert has under $NEED s left ($left)"',
+                   'date -u +%FT%TZ > "$OUT/start_utc.txt"'),
+                  # order3 portability: the AWAKE span replaced template lines 129-137; its Darwin arm is lines 130-136
+                  ('/usr/bin/caffeinate -dims -w $$ < /dev/null > /dev/null 2>&1 &',
+                   '[ -n "$c" ] || refuse 3 "caffeinate -dims did not start"'),
+                  ("# read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits",
                    '    > "$OUT/code.txt" || refuse 3 "code.txt"')]
         for first, last in blocks:
             q = self.gen.template_block(first, last)
             self.assertGreater(q.count("\n"), 0, first)
             for name in (JOB, STAGE):   # the power block is rendered (fleet-power); its Darwin lines are the template's
                 self.assertIn(q, self.gen.render_power.unrender((HERE / name).read_text()), (name, first))
-        # the exemption list (D2) is the job's verbatim; the stage, which runs no fence, refuses a set one instead
+        # the exemption list (D2): KI 120 replaced the job's exact id:name grammar by BASE:name (the generator's D2_BASE);
+        # the template's block is gone from the job; the stage, which runs no fence, refuses a set one instead
         d2 = self.gen.template_block("# D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may "
                                      "ignore, as exact id:name pairs", "done")
-        self.assertIn(d2, (HERE / JOB).read_text())
+        self.assertNotIn(d2, (HERE / JOB).read_text())
+        self.assertIn(self.gen.D2_BASE + "\ndone", (HERE / JOB).read_text())
         self.assertNotIn("EXEMPT=${EAV139_EXEMPT_JOBS-}", (HERE / STAGE).read_text())
 
     def test_the_stage_quota_block_is_verbatim(self):
