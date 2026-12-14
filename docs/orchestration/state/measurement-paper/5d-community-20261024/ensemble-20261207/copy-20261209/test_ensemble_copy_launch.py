@@ -1341,15 +1341,18 @@ class Read1Job(World):
         self.assertEqual((cpw / "COPY-RECORD.json").read_bytes(),
                          (self.cfs / "ens-copy-laterals" / "rec.real").read_bytes())
 
-    def test_f7_a_pw_record_swapped_for_a_link_after_the_copy_refuses(self):
-        """The job hashes the PW records it reports; a record swapped for a symlink after ensemble_copy.py wrote it is
-        refused before any hash follows the link (pfile, -L first)."""
+    def test_f7_a_pw_record_swapped_for_a_link_after_the_copy_is_reported_by_pythons_digest(self):
+        """s7.3 read 2, MAJOR 1: the job no longer hashes the PW records by path (R21's pfile is gone). It echoes the
+        digests ensemble_copy.py printed on its DONE line, which Python took through the keyed --record-dir after its
+        writes. A record swapped, after Python exits, for a symlink to other bytes is never opened by the job: the
+        digest it reports is the record Python wrote."""
         rc, out, pw = self.job("list")
         lsha = sha((pw / "list.tsv").read_bytes())
         wrap = self.d / "py-wrap-pw"
         wrap.write_text("#!/bin/bash\n\"$REAL_PY\" \"$@\"; rc=$?\n"
                         "case \"$*\" in *ensemble_copy.py*) d=\"$T_SWAP\"; mv \"$d/COPY-RECORD.json\" \"$d/rec.real\"; "
-                        "ln -s rec.real \"$d/COPY-RECORD.json\";; esac\nexit $rc\n")
+                        "cp \"$d/rec.real\" \"$d/rec.fake\"; printf x >> \"$d/rec.fake\"; "
+                        "ln -s rec.fake \"$d/COPY-RECORD.json\";; esac\nexit $rc\n")
         wrap.chmod(0o755)
         src = sub1((HERE / "sbatch_ensemble_copy.sh").read_text(), "PY", str(wrap))
         job = self.d / "job-wrap-pw.sh"
@@ -1358,8 +1361,45 @@ class Read1Job(World):
         e = self.env(REAL_PY=sys.executable, T_SWAP=str(cpw), SLURM_JOB_ID="4242")
         p = subprocess.run(["bash", str(job), str(cpw), M, CLASS, "copy", lsha], capture_output=True, text=True, env=e,
                            timeout=300)
-        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
-        self.assertIn("COPY-RECORD.json is a symlink", p.stdout + p.stderr)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertTrue((cpw / "COPY-RECORD.json").is_symlink())        # the swap happened
+        real = sha((cpw / "rec.real").read_bytes())
+        self.assertNotEqual(real, sha((cpw / "rec.fake").read_bytes()))  # the link names other bytes
+        self.assertIn("%s  %s/COPY-RECORD.json\n" % (real, cpw), p.stdout)
+        done = [x for x in p.stdout.splitlines() if "ENS-COPY DONE " in x]      # "copy rc=0: ENS-COPY DONE ..."
+        self.assertEqual(len(done), 1, p.stdout)
+        self.assertIn(" record_sha256=%s " % real, done[0])
+
+    def list_job_with(self, after):
+        """The list phase with ensemble_copy_list.py wrapped: ``after`` (bash) runs once it exits, $T_PW the list PW;
+        the wrapper's stdout lands in the phase's .out, after the lister's own lines."""
+        wrap = self.d / "py-wrap-list"
+        wrap.write_text("#!/bin/bash\n\"$REAL_PY\" \"$@\"; rc=$?\n"
+                        "case \"$*\" in *ensemble_copy_list.py*) %s;; esac\nexit $rc\n" % after)
+        wrap.chmod(0o755)
+        job = self.d / "job-wrap-list.sh"
+        job.write_text(sub1(sub1((HERE / "sbatch_ensemble_copy.sh").read_text(), "PY", str(wrap)), "DEST_PARENT",
+                            self.cfs))
+        pw = self.deploy("list")
+        p = subprocess.run(["bash", str(job), str(pw), M, CLASS, "list"], capture_output=True, text=True,
+                           env=self.env(REAL_PY=sys.executable, T_PW=str(pw), SLURM_JOB_ID="4242"), timeout=300)
+        return p, pw
+
+    def test_read2_the_list_digest_is_the_listers_not_the_file_hashed_after(self):
+        """s7.3 read 2, MAJOR: the list phase reports the digest ensemble_copy_list.py printed for the bytes it wrote.
+        list.tsv changed after the lister exits is never re-hashed by path: the job reports the lister's digest."""
+        p, pw = self.list_job_with('cp "$T_PW/list.tsv" "$T_PW/l.orig"; printf x >> "$T_PW/list.tsv"')
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        orig = sha((pw / "l.orig").read_bytes())
+        self.assertNotEqual(orig, sha((pw / "list.tsv").read_bytes()))
+        self.assertIn("%s  %s/list.tsv\n" % (orig, pw), p.stdout)
+
+    def test_read2_a_list_phase_without_the_listers_closing_line_refuses(self):
+        """No ENS-COPY-LIST line naming $PW/list.tsv as the lister's last stdout line: the job stops, with no digest."""
+        p, pw = self.list_job_with('echo "ENS-COPY-LIST /elsewhere/list.tsv rows=1 sha256=%s"' % ("0" * 64))
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("list rc 0 without its ENS-COPY-LIST line for %s/list.tsv" % pw, p.stdout + p.stderr)
+        self.assertNotIn("  %s/list.tsv\n" % pw, p.stdout)
 
     def test_f7_a_planted_phase_log_in_pw_is_not_overwritten(self):
         """noclobber: the job's own logs under PW are new files. A planted $PW/copy.out stops the copy before it runs

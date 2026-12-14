@@ -317,8 +317,8 @@ MUTANTS = [
      '    L=$CR/$C/list/list.tsv\n'),
     ("R20 F7 a shortened bound.sha256 accepted", J,
      '| LC_ALL=C sort | tr \'\\n\' \' \')" ] || stop "bound.sha256 does not list exactly', ' | LC_ALL=C sort | tr \'\\n\' \' \')" ] || true "bound.sha256 does not list exactly'),
-    ("R21 F7 the PW records not checked as plain files (s7.3: written by ensemble_copy.py)", J,
-     '      for x in COPY.SHA256SUMS COPY-RECORD.json; do pfile "$PW/$x"; done\n', ""),
+    # R21 retired (s7.3 read 2, MAJOR 1): the job no longer hashes PW's records by path, so it has no pfile to drop;
+    # it echoes ensemble_copy.py's DONE-line digests (M1a-M1c, J8, J9 below)
     ("R22 F7 the job overwrites files in PW", J, "set -o noclobber                  # every file", ":                  # every file"),
     ("R23 F8 a launch slug not resolved", ECL, "    a.klass = resolve_class(a.klass)\n", ""),
     # read 2 (delta, codex-school): N1-N3
@@ -548,6 +548,28 @@ MUTANTS = [
     ("B4c the job passes no --record-dir", J, ' --record-dir "$PW" \\\n', " \\\n"),
     ("B4d an existing record in --record-dir accepted", EC,
      '                    end(9, "RECORD: %s/%s exists (the records go to NEW files)" % (a.record_dir, x))', "                    pass"),
+    # s7.3 read 2 (codex-school2 at 0feb44aa): a mutant per BLOCKER/MAJOR fix and the MINOR fd fix
+    ("B1b an existing DEST_PARENT not keyed from its descriptor", EC,
+     "            k = dkey(os.fstat(fd))\n        os.close(fd)\n        if keys.setdefault(dest_parent, k) != k:",
+     "            k = None\n        os.close(fd)\n        if k is not None and keys.setdefault(dest_parent, k) != k:"),
+    ("B1c an existing DEST_PARENT opened following a link", EC, "            fd = os.open(base, DIRFLAGS, dir_fd=ufd)",
+     "            fd = os.open(base, os.O_RDONLY | os.O_DIRECTORY, dir_fd=ufd)"),
+    ("M1a the records not re-hashed after the writes", EC,
+     '                    if hash_file(x, rfd, "%s/%s" % (a.record_dir, x)) != (',
+     '                    if False and hash_file(x, rfd, "%s/%s" % (a.record_dir, x)) != ('),
+    ("M1b --record-dir re-reached without its keys after the writes", EC,
+     'rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)\n            try:\n                for x, text in',
+     'rfd = open_dirs(a.record_dir, (), "--record-dir")\n            try:\n                for x, text in'),
+    ("M1c the DONE line's record digest not the record's", EC,
+     "hashlib.sha256(record_text.encode()).hexdigest(), ATIME_MOVED[0]))", "sums_sha, ATIME_MOVED[0]))"),
+    ("J8 the job hashes PW's record by path", J, '      echo "${BASH_REMATCH[2]}  $PW/COPY-RECORD.json"',
+     '      sha256sum "$PW/COPY-RECORD.json"'),
+    ("J9 the job hashes PW's list by path", J, '      echo "${BASH_REMATCH[2]}  $PW/list.tsv"', '      sha256sum "$PW/list.tsv"'),
+    ("J10 the lister's closing line need not name PW's list", J,
+     ' && [ "${BASH_REMATCH[1]}" = "$PW/list.tsv" ] \\\n', ' \\\n'),
+    ("C28 read_regular leaks its descriptor when fdopen fails", EC,
+     "    except BaseException:                         # read 2, MINOR: the descriptor never leaks\n        os.close(fd)\n",
+     "    except BaseException:                         # read 2, MINOR: the descriptor never leaks\n"),
 ]
 
 

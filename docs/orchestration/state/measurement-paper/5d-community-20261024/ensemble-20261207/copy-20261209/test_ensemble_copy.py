@@ -1102,6 +1102,37 @@ class S73Read2(Base):
         self.assertEqual(list(cfs.iterdir()), [])
         self.assertEqual(list((self.d / "cfs-new.moved").iterdir()), [])
 
+    def test_b1_an_existing_dest_parent_swapped_for_a_link_before_its_open_refuses(self):
+        out = self.make_list()
+        cfs = self.d / "cfs"
+        cfs.mkdir()
+        (self.d / "elsewhere").mkdir()
+
+        def hook(step, path):
+            if step == "before-dest-parent":
+                os.rmdir(cfs)
+                os.symlink(self.d / "elsewhere", cfs)
+        self.copy(out, 9, "(not a directory, or a symlink)", hook=hook, dest_parent=cfs)
+        self.assertEqual(list((self.d / "elsewhere").iterdir()), [])
+
+    def test_read2_minor_read_regular_closes_its_descriptor_when_fdopen_fails(self):
+        f = self.d / "plain"
+        f.write_bytes(b"x\n")
+        before = set(os.listdir("/proc/self/fd")) if os.path.isdir("/proc/self/fd") else None
+        if before is None:
+            self.skipTest("no /proc/self/fd to count descriptors")
+        real = os.fdopen
+
+        def boom(*a, **k):
+            raise OSError("fdopen planted failure")
+        os.fdopen = boom
+        try:
+            with self.assertRaisesRegex(OSError, "planted"):
+                ec.read_regular(str(f), "--plain")
+        finally:
+            os.fdopen = real
+        self.assertEqual(set(os.listdir("/proc/self/fd")), before)
+
     def test_b2_the_done_line_names_the_digests_of_both_records_in_the_record_dir(self):
         out = self.make_list()
         rd = self.d / "pw"
