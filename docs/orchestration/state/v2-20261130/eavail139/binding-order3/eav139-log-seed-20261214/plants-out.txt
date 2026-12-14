@@ -1,0 +1,14 @@
+# Plant tests of check_eav139_seed.py (sha256 bad74928685c0bf4f0bd59d7d9b7da9d11ec34c2210b09fb64a6c2030370157f) on the draft (sha256 6f410c9c067d9c0753da66bbcf1209e297439da7b75f45128856f08ab3d931ab), 2026-12-14T01:34:20Z, /usr/bin/python3 3.12.3, omni-fleet. Each plant is one sed edit of the draft; every one must exit 1, the control 0.
+control: exit 0 PASS | SEED CHECK PASS: 17 jobs, all terminal in a committed record; every record eav139_ job seeded
+drop-line: exit 1 | FAIL record job 63020253 eav139_b2r0 is not seeded
+dup: exit 1 | FAIL 62487548 seeded twice
+gap-commit: exit 1 | FAIL GAP 63095589: source docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r6-20261213T002906Z/eav139_order3.sbatch:6@9d9c5266b47bf2d81bef57656fea00f5f01ea4e5 unreadable (FAIL git show 9d9c5266b47bf2d81bef57656fea00f5f01ea4e5:docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r6-20261213T002906Z/eav139_order3.sbatch: fatal: path 'docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r6-20261213T002906Z/eav139_order3.sbatch' does not exist in '9d9c5266b47bf2d81bef57656fea00f5f01ea4e5')
+gap-limit: exit 1 | FAIL GAP 62897721: docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc.sbatch:6@9d9c5266b47bf2d81bef57656fea00f5f01ea4e5 states [1200], not 2400
+gap-line: exit 1 | FAIL GAP 62897721: docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc.sbatch:5@9d9c5266b47bf2d81bef57656fea00f5f01ea4e5 states [], not 1200
+header: exit 1 | FAIL the header line is not the director's
+literal-limit: exit 1 | FAIL LITERAL line is not a committed log line: '62962198 3601 eav139_b2pil'
+marker-missing: exit 1 | FAIL LITERAL line is not a committed log line: '62880831 43200 eav139_u1c'
+no-newline: exit 1 | FAIL the seed does not end in a newline
+trailing: exit 1 | FAIL unparseable seed line: '62433042 21600 eav139_b1 x'
+unknown-jid: exit 1 | FAIL LITERAL line is not a committed log line: '63999999 60 eav139_zz'
+wrong-name: exit 1 | FAIL 63090886 eav139_u1x: not terminal/name mismatch in [('eav139_u1b', 'COMPLETED', 'docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt'), ('eav139_u1b', 'COMPLETED', 'docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/census.txt')]

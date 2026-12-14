@@ -32,6 +32,10 @@ import fill_pins as fp  # noqa: E402
 import test_ensemble_copy as tec  # noqa: E402
 import test_ensemble_hpss as teh  # noqa: E402
 import ensemble_class_verify as v  # noqa: E402
+import importlib.util  # noqa: E402
+_fts = importlib.util.spec_from_file_location("fleet_test_support", REPO / "docs/orchestration/fleet-power/fleet_test_support.py")
+fts = importlib.util.module_from_spec(_fts)
+_fts.loader.exec_module(fts)   # the fleet VM: a private temp base and a checkout with fleet-hosts.txt (Linux only)
 
 PKG = fp.PKG
 M = "c" * 40
@@ -1081,7 +1085,8 @@ class LoginJobGates(LoginWorld):
 
 class Launcher(unittest.TestCase):
     def setUp(self):
-        self.d = Path(tempfile.mkdtemp(prefix="enscopy-conn-")).resolve()
+        self.d = Path(fts.mkdtemp("enscopy-conn-")).resolve()
+        fts.fleet_checkout(self.d)
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         for f in ("copy_login.sh", "copy_fetch.sh"):
@@ -1098,7 +1103,7 @@ class Launcher(unittest.TestCase):
         (self.d / "priv").mkdir(mode=0o700)
         (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from 'AC Power'\"")
-        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+${T_CERT:-20000}S +%Y-%m-%dT%H:%M:%S)"')
+        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+${T_CERT:-20000}S +%Y-%m-%dT%H:%M:%S 2>/dev/null || TZ=UTC /bin/date -u -d @$(( $(/bin/date +%s) + ${T_CERT:-20000} )) +%Y-%m-%dT%H:%M:%S)"')
         fake_bin(self.d, "ssh", 'printf "%%s\\n" "$*" >> %s/ssh.log; cat > %s/stdin; exit ${T_RC:-0}' % (self.d, self.d))
         self.sha = sha((self.pkg / "connect_ensemble_copy.sh").read_bytes())
 
@@ -1136,7 +1141,7 @@ class Launcher(unittest.TestCase):
         with open(self.pkg / "copy_login.sh", "a") as fh:
             fh.write("\n")
         self.assertEqual(self.go(self.sha, t, "submit", M, CLASS, "list", "--check-only").returncode, 3)
-        fake_bin(self.d, "pmset", "echo \"Now drawing from 'Battery Power'\"")
+        fts.refuse_power(self.d, lambda: fake_bin(self.d, "pmset", "echo \"Now drawing from 'Battery Power'\""))
         self.assertEqual(self.go(self.sha, t, "fetch", CLASS, "list").returncode, 3)
 
     def test_sends_the_pinned_script_with_the_pinned_command(self):

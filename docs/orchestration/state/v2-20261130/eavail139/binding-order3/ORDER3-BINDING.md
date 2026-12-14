@@ -642,3 +642,171 @@ once can refuse each other. A third fix, at the window level: **cov2d does not o
 submit window is OPEN, unless that window's ack lists the other's families as exempt**, which also needs the array
 grammar above. The grammar fix alone does not prevent the race, because our ack was written before RS5's window
 existed.
+
+## 16. Rev 8: exemptions by job or array BASE id (KNOWN_ISSUES 120)
+
+**The change** (agreed with cov2d, 2026-12-13; cov2d's registry and `release --register` record arrays by base id).
+`EAV139_EXEMPT_JOBS` accepts `BASE:name` only, where BASE is a job id or an array's base id. The fence maps an squeue
+row's id `BASE`, `BASE_N` or `BASE_[digits , % -]` to BASE and needs the name to match exactly. A row with any other id
+form, for example a heterogeneous component `BASE+0`, is never exempt. Two new generator blocks replace template
+spans 71–79 (the D2 grammar) and 156–162 (the fence matcher). Both are pinned in `SPAN_PINS` and the harness's
+`PINNED_SPANS`; the kept template lines go from 279 to 263. The stage connect is byte-identical (`8d6216aa…`). The
+job connect's sha256 is `01db69a8879984ca597106d03cbdcb4a609b410f97a6f6e2d343d24eae6cb8d9`.
+
+**Window level (cov2d, 2026-12-13).** cov2d no longer opens a second submit window while one is OPEN, unless each
+ack carries the other's families as exempt. In practice it serializes: the second ack is built from the registry
+after the first window's REGISTER.
+
+**Tests** (`test_connect_order3.py`, class `TestSubmit`):
+- `test_fence_exempts_a_pending_array_by_its_base_id`: r7's three RS5 rows replayed with the base-id ack; both
+  fences pass and exactly one `sbatch --parsable` runs.
+- `test_fence_exempts_running_tasks_by_base_id`.
+- `test_fence_base_id_refusals`, eight rows each refused 5 with no sbatch: unlisted; base matches but name differs;
+  a longer id that starts with the base; a shorter id the base starts with; `_x`; `_[a]`; `+0`; one listed array
+  beside an unlisted one.
+- `test_exempt_grammar_is_base_id_only`: task form, range form, empty name, empty id and an `eav139_` name each
+  refuse 3 before any call.
+
+**Mutants** (jobc): FENCE_EXACT_ONLY, FENCE_NAME_IGNORED, FENCE_ANY_SUFFIX, FENCE_BRACKET_ANY, GRAMMAR_TASK_OK,
+GRAMMAR_NAME_EMPTY. Run at `8e1dc17d` on the laptop (ops self-gated slot), 20:32:54Z to 20:48:06Z, rc 0: control 67 tests OK, **6/6 killed**, each by an assertion FAIL of its named test (`mutants-connect-ki120.json`, `mutants-connect-ki120-run.txt`, which records an overlap with fs4's mutants; no kill was by a timeout or timing assert).
+
+**Before the next order3 submit:** the director's sha GO for this connect; the r7 cleanup
+(`cleanup-r7/o3r7-cleanup.sh`) under its own GO; a fresh OUT; a new cov2d window whose ack lists any live foreign
+jobs as `BASE:name`.
+
+## 17. Rev 9: the connects run on a Linux fleet host (order3 portability, the director's ruling 2026-12-14)
+
+**Why.** The laptop sleeps, so the NERSC lanes moved to omni-fleet (Linux). The director put the order3 part of the
+fleet portability sweep into #2166, LR's, so that the KI 120 change and the port cannot conflict. A fleet run of
+`test_connect_order3.py` at `5747edc6` refused at `setUpModule` (macOS only). Both connects also started
+`/usr/bin/caffeinate` unconditionally (template lines 129–137).
+
+**The change.**
+- pmset and ioreg already ran only inside the Darwin arm of the rendered fleet power predicate (#2167), so they are
+  unchanged.
+- A new generator span, AWAKE, replaces template lines 129–137 in both connects. It is pinned in `SPAN_PINS` and
+  `PINNED_SPANS` (sha256 `6118459d…`) and dispatches on `/usr/bin/uname -s`:
+  - Darwin: the template's lines 130–136, byte for byte.
+  - Linux: a no-op, reached only if POWER is the predicate's `power: fleet <host>`; otherwise it refuses with rc 3.
+    `CAF=$$`, so ssh_live's and the later `kill -0 "$CAF"` checks hold for the script's life.
+  - Any other OS, or a failed uname: refuse 3.
+- Kept template lines: job 263 → 254, stage 95 → 86.
+- `o3r7-cleanup.sh` is unchanged (`dc8732f2…`). Its `PY=/Users/josephbailey/miniconda3/bin/python3` and
+  `LEDGER=/Users/josephbailey/.cov2d/window-ledger.tsv` resolve on omni-fleet through the bind mount
+  `/dev/sda1[/home/agent]` on `/Users/josephbailey` (same dev:inode). So its ledger is `/home/agent/.cov2d/window-ledger.tsv`,
+  which matches cov2d's provisional fleet path.
+- certleft has no `date -j`: it parses `ssh-keygen -L` with python3, which is the same on Linux, and the harness cert
+  covers it. `shasum` is `/usr/bin/shasum` on the fleet.
+- `umask 077` was already the first command of all three launchers, before any mkdir (D01, director 2026-12-14);
+  it is now tested.
+
+**Tests** (`test_connect_order3.py`):
+- `setUpModule` accepts macOS with caffeinate, or a Linux host that the COMMITTED predicate helper
+  (`fleet-power/power_linux.sh`, sourced on this checkout's HEAD) passes, with strace present.
+- On Linux the pmset, ioreg and caffeinate stubs only record a run and fail, and `Rig.run` asserts after every case
+  that none ran.
+- Class `TestPortability`:
+  - no pmset/ioreg/caffeinate token in any Linux arm, and every line that runs one sits by position inside a Darwin arm
+  - the AWAKE Darwin arm equals template lines 130–136
+  - the AWAKE block is identical in both connects and equals the generator's
+  - the Linux arm refuses every POWER but `power: fleet <host>`
+  - dispatch through a fake uname, with a caffeinate stand-in: an unknown OS, an empty name, a failed uname, and
+    Darwin without a live keep-awake each refuse 3
+  - `strace -f` execve traces of full stage, submit and fetch runs show no pmset/ioreg/caffeinate exec or attempt, and
+    every ssh exec'd is the stub; a control proves the detector catches each tool
+  - the full launchers against a disposable checkout whose committed allowlist drops this host refuse 3 with no ssh
+    and no OUT
+  - umask before any mkdir, and OUT 0700 with group/other-free files under an inherited umask 0002
+  - a Darwin-only caffeinate case
+- Linux at `003d5f0f`: TestPortability 11 tests OK (1 Darwin skip).
+- DerivedDiffs compares `render_power.apply(build)` with the committed connect. The raw comparison had failed since
+  #2167 rendered the predicate in; it only ever ran on macOS.
+
+**Mutants** (8 new; the connect set is now 69): AWAKE_LINUX_NO_PREDICATE, AWAKE_LINUX_LOOSE, AWAKE_CAF_EMPTY,
+AWAKE_ANY_OS, AWAKE_UNAME_FAIL_OPEN, AWAKE_STAGE_DRIFT, UMASK_OFF_JOB, UMASK_OFF_STAGE. The fleet slot run records
+are `mutants-connect-fleet.json` and `-run.txt`.
+
+**Read 7** (`reads/read7-codex-school2.txt`, codex-school2, gpt-6.2-sol, effort high, read-only, at `86167362`;
+prompt and packet manifest `reads/read7-prompt.txt`, run record `reads/read7-codex-school2-run.txt`; its attempt 1 was
+void, with no file read) returned VERDICT: FAIL. Dispositions:
+1. BLOCKER, the xtrace proof misses nested and child execs: FIXED. An strace -f execve trace with failed attempts
+   included, a detector control, and a caffeinate marker stub.
+2. BLOCKER, no full-launcher refusal test and no call assertions: FIXED.
+   - The allowlist-exclusion test covers stage, submit and fetch: rc 3, zero ssh, no OUT.
+   - The positive runs assert stub ssh calls and cover fetch.
+   - Network isolation is not available: `unshare -rn` fails (`write failed /proc/self/uid_map: Operation not
+     permitted`). The exec trace's "every ssh is the stub" covers an absolute-path ssh regression instead.
+3. MAJOR, a window between `kill -0 "$CAF"` and the ssh exec: NO CHANGE, pre-existing. Darwin has had the same window
+   since the binding 3 template, and the Linux arm inherits it unchanged: a launcher killed after the check leaves at
+   most the one ssh command it had already forked. This is for the director as a family item, not this port.
+4. MAJOR, the fake-Darwin case could start a real caffeinate: FIXED (a stand-in replaces it).
+5. MAJOR, the class-level scoring and the umask mutants run on HEAD: NO CHANGE, the premise does not hold.
+   `mutants_order3.py` commits each connect mutant in its clone before the run ("the harness runs the connect from a
+   clean clone at HEAD: commit it"). A kill counts only on a FAIL of the NAMED test with no ERROR, and SKIPs are
+   recorded per test in the JSON.
+6. MAJOR, setup re-implements the predicate: FIXED (the committed helper is sourced). A setup refusal fails the
+   control, and the runner then exits 3 for the whole run, which is fail-closed.
+7. MAJOR, an unchecked `date -u … > "$OUT/start_utc.txt"`, and the cleanup's `start.txt` group status: NO CHANGE,
+   pre-existing kept template line and approved cleanup bytes. Both are record-only. OUT was made by the line before
+   (`mkdir`, not `-p`), so `set -C` cannot trip, and no gate reads either file. This is for the director as a family
+   item.
+8. MINOR, AWAKE's own uname runs after `mkdir OUT`: NO CHANGE. A failure refuses (fail-closed), and an OUT left by a
+   refusal is the norm for every post-mkdir refusal. AWAKE stays independent of the rendered block's variables. The
+   POWER-provenance part is covered by #2's full refusal test.
+9. MINOR, the content-based placement check and StopIteration errors: FIXED (placement by position, the exact
+   Darwin arm, assertion failures).
+
+**Read 8** (`reads/read8-codex-school2.txt`, codex-school2, gpt-6.2-sol, effort high, read-only, a delta read at
+`003d5f0f`; prompt and packet manifest `reads/read8-prompt.txt`, run record `reads/read8-codex-school2-run.txt`)
+returned VERDICT: FAIL with 10 items. The fixes are in `4101e101`. The director then capped the reviews (no read 9):
+each item is proven by the named test or mutant below, run on the fleet at `4101e101`.
+
+**Egress.** `unshare -rn` is not permitted on omni-fleet. The traced runs instead deny the network to the whole
+process tree: `strace -f -ff -qq -xx -e trace=execve,execveat,connect,sendto,sendmsg
+-e inject=connect,sendto,sendmsg:error=ENETUNREACH`. The director accepted this as the stand-in for a network
+namespace (2026-12-14). It supersedes the read 7 #2 note above that network isolation is not available.
+
+**Item → proof** (reads 7 and 8 share the numbering; a read 8 item is its delta review of the read 7 item):
+
+| # | Item | Disposition | Proven by |
+|---|---|---|---|
+| 1 | The exec trace can miss split, escaped or `execveat` records | FIXED (`-ff` one file per process, `-xx` exact paths, `execve`+`execveat`; `execs()` fails on any exec line it cannot parse) | `test_exec_trace_control_detects_forbidden_tools`: a failed attempt at an absent path containing a space is seen; the same `assert_no_forbidden_exec` rejects the control's trace; an unparseable record fails |
+| 2 | Any three ssh calls pass; no egress denial | FIXED (each mode's own ssh steps in order, `MODE_CALLS`; egress denied by strace inject, any non-injected network call fails) | `test_linux_runs_exec_no_macos_tool` (stage, submit, fetch); `test_linux_host_not_in_the_allowlist_makes_no_call` (rc 3, no ssh exec, no OUT, under the same trace) |
+| 3 | The window between `kill -0 "$CAF"` and the ssh exec | ACCEPTED by the director as pre-existing (2026-12-14) | KNOWN_ISSUES 122, owner LR, due 2026-12-20 |
+| 4 | The control could start a real `/usr/bin/caffeinate` | FIXED (the control and the dispatch case use a stand-in; no real caffeinate path is run) | `test_exec_trace_control_detects_forbidden_tools`, `test_awake_dispatch_by_os_fails_closed`; mutants `AWAKE_ANY_OS`, `AWAKE_UNAME_FAIL_OPEN` |
+| 5 | The mutant scoring and the umask mutants might run on HEAD | NO CHANGE: the runner commits each connect mutant in its clone, and a kill needs a FAIL of the named test with no ERROR. The named test passes at the unmutated head (`tests-connect.txt`), so a FAIL can only come from the mutated bytes | `mutants-connect-fleet.json` (68 of 69) and `mutants-connect-fleet-fence.json` (FENCE_RECHECK_OFF): the per-mutant verdict and named test for all 69, the 8 new ones included |
+| 6 | Setup sources working-tree bytes; status lost; marker optional | FIXED (`predicate()` sources the helper as committed at HEAD under `env -i`, propagates its status, requires exactly one `PP-POWER` marker) | `setUpModule` refuses otherwise, and the runner then exits 3 for the whole run; mutants `AWAKE_LINUX_NO_PREDICATE`, `AWAKE_LINUX_LOOSE`, `AWAKE_CAF_EMPTY` (named test `test_linux_awake_needs_the_fleet_predicate_pass`) |
+| 7 | Record-only receipt writes are not status-checked | ACCEPTED by the director as pre-existing (2026-12-14) | KNOWN_ISSUES 123, owner LR, due 2026-12-20 |
+| 8 | POWER could be overwritten after the predicate | FIXED (new test) | `test_linux_awake_records_this_runs_predicate`: this host's committed label is changed and a conflicting POWER inherited; `awake.txt` must hold the new label |
+| 9 | Arm boundaries and exempt diagnostics too loose | FIXED (each arm ends at its own plain `;;`; exempt diagnostics match complete lines; a wrong Darwin arm count is an assertion failure) | `test_linux_arms_name_no_macos_tool`, `test_awake_darwin_arm_is_the_template_lines` |
+| 10 | A missing or short `awake.txt` raised instead of failing | FIXED (presence and line count asserted first) | `test_linux_awake_records_this_runs_predicate` |
+| D01 | umask before any mkdir | already in place; now tested | `test_umask_077_comes_before_any_mkdir`, `test_outputs_are_private_under_an_inherited_umask_0002`; mutants `UMASK_OFF_JOB`, `UMASK_OFF_STAGE` |
+| — | The AWAKE span must be the same in both connects | new test | `test_awake_span_is_one_and_the_same_in_both_connects`; mutant `AWAKE_STAGE_DRIFT` |
+
+**Fleet slot runs** (ops slots, nice 19, OMP/BLAS threads 1, `/usr/bin/python3` 3.12.3, omni-fleet, 8 CPUs):
+- At `4101e101`, `tests-connect-fleet.txt`: 81 tests, OK (1 Darwin-only skip), 287 s. In the same slot the mutant control then refused in the
+  runner's own sparse clone, so no mutant ran (`mutants-connect-fleet-refused.json`). Since #2167 the generator imports
+  `docs/orchestration/fleet-power/render_power.py`, and the runner's SPARSE list did not carry it (9 ERRORs). The control
+  also counted the Darwin-only SKIP as not OK.
+- `2a2c4410` changed only `mutants_order3.py`: SPARSE carries `fleet-power/` and `fleet-hosts.txt`, and the control
+  accepts that one SKIP, only off Darwin, as it already did for the real-ROOT one. The connects and the tests are
+  unchanged.
+- At `2a2c4410` (a second ops slot), `mutants-connect-fleet.json` and `mutants-connect-fleet-run.txt`: the control 81 tests OK (the Darwin skip accepted and recorded); 68 of 69 killed. FENCE_RECHECK_OFF was INVALID (an ERROR, not a FAIL, in `test_fence_exempts_a_pending_array_by_its_base_id`).
+- That ERROR was a test bug of rev 8 (KI 120): the base-id test read `squeue-fence-2.txt` without checking that it
+  exists, and FENCE_RECHECK_OFF removes that fence. The KI 120 laptop run covered only its 6 named mutants; the last
+  full run (`03f080a5`, before KI 120) killed FENCE_RECHECK_OFF. `dcf1c8cd` asserts that the record exists first (a
+  FAIL, not an ERROR).
+- At `dcf1c8cd` (a third ops slot, a 690 s cap), `mutants-connect-fleet-fence.json` and `-fence-run.txt`: the control
+  passed again (the full suite at the final test bytes), and FENCE_RECHECK_OFF was killed (`test_fence` FAIL, +3, no
+  ERROR). **The connect set is 69/69 on the fleet.**
+- The runner's clone is a sparse git checkout, not a copy, and carries `docs/orchestration/fleet-power/` whole
+  (DIR-RULING-MIRROR-FLEETPOWER-20261214). A mutant whose anchor does not occur exactly once is INVALID, never
+  killed.
+
+**The fleet EAV139_LOG** (the director's ruling and approval, 2026-12-14): `eav139-log-seed-20261214/`. 17 jobs, from
+the committed sacct census: 9 lines byte-identical to committed log lines, and 8 `SEED-GAP` lines naming their committed
+source line. `check_eav139_seed.py` gated the install: every job terminal in a committed record, every eav139_ job in
+those records seeded; 12 plants refused. It is installed at `/home/agent/eav139-fleet/EAV139_LOG.txt` with the draft's
+sha256. The laptop log, reconciled later, is equal on all 17 (`reconcile-laptop.txt`).
+
+**KNOWN_ISSUES 122 and 123** record read items 3 and 7 (pre-existing, accepted by the director for this launch).
