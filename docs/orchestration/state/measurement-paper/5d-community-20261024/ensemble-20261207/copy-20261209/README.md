@@ -120,15 +120,39 @@ local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
   - The realpath fences, which run before the keyed walks (the B1 copy half below).
   - Pass 1's full-path `lstat`/`realpath` of each source leaf, held afterwards by its key.
   - The verifier's own walk (`v.Root`, `v.load_hashed`), outside this package.
-  - The job's `pfile`/`sha256sum` of the PW records, which `ensemble_copy.py` just wrote. `COPY.SHA256SUMS` is
-    compared with the DONE line's sha256.
+  - Nothing of the PW records or the list any more (s7.3 read 2, B2 and MAJOR): the job prints the digests
+    `ensemble_copy.py` and `ensemble_copy_list.py` print, which they take through their own descriptors.
 
   Tests: `test_b1_*`, `test_b2_*`, `test_b4_*` in `test_ensemble_copy.py`. The first 7 fail against the pre-rewrite
   code, and 4 of them copied through the swap with rc 0. The F7 tests in `test_ensemble_copy_launch.py` follow the
   PW-written records. Mutants: B1a, B2a–B2y, B4a–B4d, and D5 (now the Python mkdir). Re-anchored on the new code:
-  C10/C16/C19/C20/C26/C27, A8c/A8e/A22/A24/A24b/A26, R1/R6/R21/R32/R33, B2n/B2o. J3 is retired (the shell list
-  check is gone; C8 holds it). Equivalent pairs, each masked by its partner: B2s and A8c (the post-hash leaf stat)
-  behind B2t's directory keys, and B2t behind the leaf identity.
+  C10/C16/C19/C20/C26/C27, A8c/A8e/A22/A24/A24b/A26, R1/R6/R32/R33, B2n/B2o. J3 is retired (the shell list
+  check is gone; C8 holds it), and R21 with read 2 (below).
+
+  **Read 2 (codex-school2 gpt-6.2-sol high at 0feb44aa, 2026-12-13T20:51-20:55Z, rc 0; VERDICT FAIL, 2 BLOCKER,
+  4 MAJOR, 2 MINOR; report sha256 d4c0b74d…, on the laptop, to land with laptop-final): dispositions.** All
+  FIXED on the fleet (lane/ens-copy-dirfd-20261213), on the plan the director took at 13T20:58Z; no design change.
+  - B1, an existing DEST_PARENT keyed by the caller's later walk: FIXED. `make_dest_parent` opens it O_NOFOLLOW
+    through its parent's descriptor and keys it from that descriptor; both branches setdefault-and-compare, never
+    re-baseline; a link refuses (rc 9). Tests `test_b1_an_existing_dest_parent_*`, `test_b1_an_absent_*`; mutants
+    B1b, B1c.
+  - B2, the job's `pfile` then `sha256sum` of the PW records (two path lookups, the last status unchecked): FIXED.
+    The job no longer reads them: the DONE line carries `sums_sha256=` and `record_sha256=`, and the job echoes those.
+    R21 (the job's `pfile` of the records) is retired. Tests `test_b2_the_done_line_*`, the rewritten
+    `test_f7_a_pw_record_swapped_for_a_link_after_the_copy_is_reported_by_pythons_digest` (the link names other
+    bytes); mutants M1c, J8.
+  - MAJOR, no keyed re-reach of `--record-dir` after the writes: FIXED. After the writes `ensemble_copy.py` re-reaches
+    it by its keys and re-hashes both records through that descriptor against the text it wrote (rc 1 otherwise).
+    Tests `test_major1_*`; mutants M1a, M1b.
+  - MAJOR, the list phase hashed `PW/list.tsv` by path: FIXED. The job takes the digest from the lister's closing
+    `ENS-COPY-LIST <path> rows=N sha256=<hex>` line, which must name `$PW/list.tsv`. Tests
+    `test_read2_the_list_digest_*`, `test_read2_a_list_phase_without_*`; mutants J9, J10.
+  - MAJOR, B2s/A8c vs B2t called equivalents: AGREED, a coverage gap. Two tests now separate them:
+    `test_read2_a_context_file_replaced_in_its_own_directory_*` (the leaf) and
+    `test_read2_a_context_directory_replaced_while_hashed_*` (the keyed directory).
+  - MAJOR and MINOR, README overstatement and R21/J3 wording: FIXED here (the path-based list above; R21 retired).
+  - MINOR, a `read_regular` descriptor leak when `fdopen` fails: FIXED. Test
+    `test_read2_minor_read_regular_closes_its_descriptor_when_fdopen_fails`; mutant C28.
 - B1 copy half (the copy resolves source and destination paths before its directory walk): covered by cov2d's fence
   for this copy, not by code here.
 - A failed copy leaves its NEW destination directory in place: files copied and verified before the failure keep
@@ -562,7 +586,7 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
 
 ## Mutants
 
-`mutants_ensemble_copy.py` defines 304 mutants across the nine files; each one removes or weakens one check.
+`mutants_ensemble_copy.py` defines 312 mutants across the nine files; each one removes or weakens one check.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.
