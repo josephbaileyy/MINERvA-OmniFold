@@ -1482,7 +1482,8 @@ class Read1Job(World):
         cpw = self.deploy("copy")
         (cpw / "copy.out").write_text("planted\n")
         rc, out, _ = self.job("copy", lsha, deploy=False)
-        self.assertNotEqual(rc, 0, out)
+        self.assertEqual(rc, 2, out)                       # a STOP since read 3's child() (read 4: deliberate)
+        self.assertIn("STOP cannot create a new", out)
         self.assertEqual((cpw / "copy.out").read_text(), "planted\n")
         self.assertFalse((self.cfs / "ens-copy-laterals").exists())
 
@@ -1619,6 +1620,58 @@ class Read2Fetch(FetchWorld):
         r = self.go("fetch", CLASS, "list")
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("laterals is a symlink)", r.stdout)
+
+
+class Read4Child(unittest.TestCase):
+    """s7.3 read 4 (NEW MAJOR): the phase-log check must compare the log's last line to the child's own last line as
+    BYTES, as tail -n 1 and $(...) see them, so a genuine line holding a non-UTF-8 path or U+2028 neither STOPs nor
+    loses the child's status. Runs the job's own child() text in a bash harness."""
+
+    CHILD = re.search(r"\nchild\(\) \{\n.*?\n\}\n", (HERE / "sbatch_ensemble_copy.sh").read_text(), re.S).group(0)
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="enscopy-child-"))
+        self.addCleanup(shutil.rmtree, self.d)
+
+    def child(self, data, code=0, planted=False):
+        if planted:
+            (self.d / "phase.out").write_bytes(b"planted\n")
+        h = self.d / "h.sh"
+        h.write_text("set -o noclobber\nstop() { echo \"STOP $*\"; exit 2; }\nPY=%s\nout=%s/phase\n%s"
+                     "child \"$PY\" -c 'import sys; sys.stdout.buffer.write(bytes.fromhex(sys.argv[1])); "
+                     "sys.exit(int(sys.argv[2]))' %s %d\nprintf 'rc=%%s\\n' \"$rc\"\nprintf '%%s' \"$last\" > %s/last.bin\n"
+                     % (sys.executable, self.d, self.CHILD, data.hex(), code, self.d))
+        t = subprocess.run(["bash", str(h)], capture_output=True, timeout=60)
+        last = (self.d / "last.bin").read_bytes() if (self.d / "last.bin").exists() else None
+        return t.returncode, t.stdout.decode("utf-8", "replace"), last
+
+    def test_read4_a_non_utf8_last_line_is_the_childs_own_and_passes(self):
+        line = b"ENS-COPY LIST /pw/list.tsv rows=1 sha256=" + b"a" * 64 + b" \xe9t\xe9"
+        rc, out, last = self.child(b"numpy 2\n" + line + b"\n")
+        self.assertEqual((rc, last), (0, line), out)
+        self.assertIn("rc=0", out)
+        self.assertNotIn("STOP", out)
+
+    def test_read4_a_u2028_line_keeps_the_childs_failing_status(self):
+        line = "ENS-COPY FAIL a\u2028b.npz".encode()
+        rc, out, last = self.child(b"x\n" + line + b"\n", code=3)
+        self.assertEqual((rc, last), (0, line), out)
+        self.assertIn("rc=3", out)
+        self.assertNotIn("STOP", out)
+
+    def test_read4_a_last_line_without_a_newline_and_an_empty_last_line_pass(self):
+        rc, out, last = self.child(b"a\nlast")
+        self.assertEqual((rc, last, "STOP" in out), (0, b"last", False), out)
+        os.unlink(self.d / "phase.out"), os.unlink(self.d / "phase.err"), os.unlink(self.d / "last.bin")
+        rc, out, last = self.child(b"a\n\n")
+        self.assertEqual((rc, last, "STOP" in out), (0, b"", False), out)
+
+    def test_read4_a_planted_log_stops_with_rc_2_before_the_phase_runs(self):
+        rc, out, last = self.child(b"ran\n", planted=True)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("STOP cannot create a new", out)
+        self.assertIsNone(last)
+        self.assertEqual((self.d / "phase.out").read_bytes(), b"planted\n")
 
 
 if __name__ == "__main__":

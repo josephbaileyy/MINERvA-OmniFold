@@ -187,6 +187,20 @@ local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
   - README PARTIAL: FIXED here (the path-based list above, (v) scoped, R21/J3 history marked, the obsolete "no DONE
     digest" residual removed); the `ensemble_copy.py` docstring now says what is re-read with and without
     `--record-dir`. Re-anchored with read 3: D5, B2v (0 matches since read 2), and B4a–B4c, B1b, M1a on the new code.
+
+  **Read 4 (codex-school2 gpt-6.2-sol high at cd3ded53, 2026-12-14T11:10:12-11:12:27Z, rc 0; the director's ONE
+  narrow delta read of read 3's fix diff, no read 5; report `reads/s73-read4-codex-school2-report.txt`, sha256
+  8445b9c9…, record `reads/s73-read4-run.txt`): VERDICT FAIL, no new BLOCKER.** Read 3's BLOCKER and both MAJORs:
+  FIXED (J11 judged a faithful revert, killed by the appended-log tests; J12, J13, M2a killed). Its one NEW MAJOR:
+  - The log check compared decoded text (UTF-8 with replacement, Unicode `splitlines()`) to a `tail` line that is
+    bytes split at LF, so a genuine last line with a non-UTF-8 path or U+2028 turned success into STOP 2, or lost a
+    failing child's status: FIXED. The check takes the log's last LF line as bytes, as `tail -n 1` and `$(...)` give
+    it (NULs dropped), and compares it to `os.fsencode` of the line the job captured. Tests `Read4Child` (the job's
+    own `child()` text in a bash harness: a Latin-1 line passes with rc 0, a U+2028 line keeps rc 3, no trailing
+    newline and an empty last line pass); mutant J14 (the decoded compare), killed by the first two.
+  - A planted `$PW/<mode>.out` now STOPs (rc 2) where the old redirect failed with rc 1: deliberate. The job refuses
+    before the phase runs with the STOP code; `test_f7_a_planted_phase_log_in_pw_is_not_overwritten` and
+    `test_read4_a_planted_log_stops_with_rc_2_before_the_phase_runs` assert rc 2 and the STOP line.
 - B1 copy half (the copy resolves source and destination paths before its directory walk): covered by cov2d's fence
   for this copy, not by code here.
 - A failed copy leaves its NEW destination directory in place: files copied and verified before the failure keep
@@ -621,7 +635,7 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
 
 ## Mutants
 
-`mutants_ensemble_copy.py` defines 320 mutants across the nine files; each one removes or weakens one check.
+`mutants_ensemble_copy.py` defines 321 mutants across the nine files; each one removes or weakens one check.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.

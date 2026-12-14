@@ -70,7 +70,7 @@ out=$PW/$MODE
 # the child's last stdout line taken from its OWN stream, never the log reopened by path after it exits (s7.3 read 3,
 # BLOCKER: a replaced or appended log cannot supply the verdict line); $rc is the child's status (pipefail)
 child() {
-  exec 3> "$out.out" || stop "cannot create a new $out.out"
+  exec 3> "$out.out" || stop "cannot create a new $out.out"     # a planted log STOPs (rc 2) before the phase runs
   last=$(set -o pipefail; "$@" 2> "$out.err" | tee /dev/fd/3 | tail -n 1)
   rc=$?
   # the log must still be the file created on fd 3, and end in the child's own last line: a replaced or appended log
@@ -92,8 +92,8 @@ while True:
     if not c:
         break
     data += c
-lines = data.decode("utf-8", "replace").splitlines()
-if (lines[-1] if lines else "") != last:
+body = data[:-1] if data.endswith(b"\n") else data   # as tail -n 1 then $(...): LF lines, bytes, NULs dropped
+if body.rsplit(b"\n", 1)[-1].replace(b"\0", b"") != os.fsencode(last):    # read 4: bytes, never decoded text
     sys.exit("the phase log %s does not end in the line its phase printed" % path)
 ' "$out.out" "$last" || stop "the phase log check failed (read 3, BLOCKER)"
   exec 3>&-

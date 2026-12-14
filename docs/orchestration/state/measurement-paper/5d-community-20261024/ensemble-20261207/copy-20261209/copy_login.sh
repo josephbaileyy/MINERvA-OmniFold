@@ -158,7 +158,7 @@ c3f74c3c4e96fcb743e855a00c4cae07906f0f766c4be1a6837e2bc6453b76f0  docs/orchestra
 d5053cf6997501e32c27c33ab2afd16ee9023ec4af36d98c76f34f82a3545bd9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py
 c4a84b2d8b4f33908274bdf76d1ee6eb48b7ad75043ed1b4896b50f714432c16  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py
 f7c4189f95f57d2cc952c4d66d8fabb2b567c99362083848d5a077d918e51e72  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh
-ca853397fa2867e3e6b067faaba209cd94e6e1d8a27440cfcea8785216d330cd  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
+57bb56212fc032554e6445a86c3d86c02fb7a0957f837cd10f15b79b054bf3bc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 SUMS
 [ -s "$PW/bound.sha256" ] || stop "no bound blobs"

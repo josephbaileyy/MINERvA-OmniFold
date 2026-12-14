@@ -600,6 +600,11 @@ MUTANTS = [
     ("C29 make_dest_parent leaks the leaf descriptor when fstat fails", EC,
      "            try:\n                k = dkey(os.fstat(fd))\n            finally:\n                os.close(fd)\n",
      "            k = dkey(os.fstat(fd))\n            os.close(fd)\n"),
+    # s7.3 read 4 (NEW MAJOR): the phase-log check compares bytes, as tail and $(...) see them
+    ("J14 the phase-log check compares decoded text", J,
+     'body = data[:-1] if data.endswith(b"\\n") else data   # as tail -n 1 then $(...): LF lines, bytes, NULs dropped\n'
+     'if body.rsplit(b"\\n", 1)[-1].replace(b"\\0", b"") != os.fsencode(last):    # read 4: bytes, never decoded text\n',
+     'lines = data.decode("utf-8", "replace").splitlines()\nif (lines[-1] if lines else "") != last:\n'),
     # not mutated: hash_file without O_NONBLOCK. Its kill is a hang on the FIFO test (the runner's 1800 s suite
     # timeout), so the FIFO test is the guard: test_major1_a_record_swapped_for_a_fifo_refuses_without_blocking
 ]
