@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mutants of the §7 (A) array driver (run_arrays_a.py) and its cap gate (cap_arrays_a.py), run on a COPY, never the
-live tree. Run: python3 -B tests/mutants_arrays_a.py [--rev REV] [NAME ...]
+live tree. Run: python3 -B tests/mutants_arrays_a.py [--rev REV] [--baseline-only | NAME ...]
 
 The copy is ``git archive REV`` of the package, run_pilot's package, the frozen roster (RELEASE-MANIFEST.tsv), the
 pilot-c verdict and the s1 references, into a fresh temporary directory, in the repository's layout (the tests re-read
@@ -965,6 +965,14 @@ def main(argv: list[str]) -> int:
     rev = "HEAD"
     if argv[:1] == ["--rev"]:
         rev, argv = argv[1], argv[2:]
+    # --baseline-only (DIR-RULING-MIRROR-FLEETPOWER-20261214): build the mirror at REV and run every baseline
+    # selection on it, no mutant and no control. PASS = every selection reached its "Ran N tests" line with 0
+    # FAIL/ERROR lines; anything else is a non-zero exit, so a mirror missing a file the tests need cannot pass.
+    baseline_only = argv[:1] == ["--baseline-only"]
+    if baseline_only:
+        argv = argv[1:]
+        if argv:
+            sys.exit("--baseline-only takes no mutant names")
     only = set(argv)
     ALL = {**MUTANTS, **SCRIPT_MUTANTS}
     if only - set(ALL):
@@ -997,6 +1005,12 @@ def main(argv: list[str]) -> int:
                 sys.exit(f"BASELINE {f or 'python'} did not run at {sha}: no mutant is meaningful")
         out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s)" for f, b in bases.items()),
                *sorted(f"  {l}" for b in bases.values() for l in b)]
+        if baseline_only:
+            red = sum(len(b) for b in bases.values())
+            print("\n".join(out))
+            print(f"BASELINE-ONLY :: {'PASS' if red == 0 else 'RED'} :: rev {sha} :: selections {len(bases)} :: "
+                  f"FAIL/ERROR lines {red}")
+            return 0 if red == 0 else 1
         for name, (old, new, fname) in {**CONTROLS, **ALL}.items():
             sel_key = fname if fname in selections else None
             base = bases[sel_key]
