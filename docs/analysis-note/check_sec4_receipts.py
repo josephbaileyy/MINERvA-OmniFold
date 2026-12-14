@@ -3393,7 +3393,7 @@ AUDIT5_CLAIMS = (
     ("#3 main_records: the Part I section map (numbers by \\ref; the map itself is checked against both builds by "
      "check_note_records.py records-map --check-aux in build_all.sh)",
      "main_records.tex",
-     "Part~I follows the note section by section: Sections~\\ref{recsec:intro}--\\ref{recsec:limitations} hold detail for the note's Sections~\\ref{sec:part-intro}--\\ref{sec:discussion-and-conclusions}, Section~\\ref{recsec:negweight} for its Section~\\ref{app:negative-weight-background}, and Section~\\ref{recsec:repro} for its Appendix~\\ref{app:reproducibility}. The note's Appendix~\\ref{app:bkg-closure} has no section of its own here. Sections~\\ref{recsec:methods} and~\\ref{recsec:supplementary} hold detail on the statistical methods and the detector response, and Part~III gives the note's former statistical-methods and supplementary appendices in full as Sections~\\ref{app:statistical-methods} and~\\ref{app:supplementary-results}.",
+     "Part~I follows the note section by section: Sections~\\ref{recsec:intro}--\\ref{recsec:limitations} hold detail for the note's Sections~\\ref{sec:part-intro}--\\ref{sec:discussion-and-conclusions}, Section~\\ref{recsec:negweight} for its Section~\\ref{app:negative-weight-background}, and Section~\\ref{recsec:repro} for its Appendix~\\ref{app:reproducibility}. Sections~\\ref{recsec:methods} and~\\ref{recsec:supplementary} hold detail on the statistical methods and the detector response, and Part~III gives the note's former statistical-methods and supplementary appendices in full as Sections~\\ref{app:statistical-methods} and~\\ref{app:supplementary-results}.",
      lambda d, s: not re.search(r"(?:Sections?|Appendix|Appendices)[~ ](?!\\ref)[0-9A-Z]",
                                 text("main_records.tex", s).split("Part~I follows the note", 1)[-1].split(". Part~II", 1)[0])),
 )
@@ -3995,10 +3995,6 @@ READABILITY_CLAIMS = [
      "84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40)", "sec3_strategy.tex",
      "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the per-quantity threshold of "
      "the nominal closure criterion.", _q12_final_meets),
-    ("Q12: the appendix, the low-capacity control beyond the threshold in some joint cells and the final estimator in "
-     "none (s5n C3_nominal, s5e assess_receipt 84266e30)", "app_bkg_closure.tex",
-     "but in some joint cells it leaves residuals beyond the closure threshold, while the \\estMultiD{} meets the "
-     "threshold in every cell.", _q12_final_meets),
 ]
 
 
@@ -4765,8 +4761,10 @@ CHECKS = [
      purity_bias_range, "round"),
     # Q12 (2026-12-12): Fig. bkg-residual-note shows the final estimator; the low-capacity control's highest-W range moved
     # with its joint cells to the appendix figure (app_bkg_closure.tex), and Sec. 3.2 prints the final estimator's.
-    ("negative-weight residual, highest-W cells, low-capacity refinement control (VL151)", "app_bkg_closure.tex",
-     r"to within \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$", negweight_highw_range, "round"),
+    # Q12b (2026-12-13): the appendix is withdrawn (one-appendix structure); the range binds its verbatim records copy.
+    ("negative-weight residual, highest-W cells, low-capacity refinement control (VL151)", "records_r11_trim.tex",
+     r"reduces the absolute residuals to \$([0-9.]+)\\%\$--\$([0-9.]+)\\%\$ in that column", negweight_highw_range,
+     "round"),
     ("final estimator: largest (E_avail, W) residual (s5e assess_receipt 84266e30 points.nominal ew_max_abs_pct)",
      "sec3_strategy.tex", r"comes within \$([0-9.]+)\\%\$ of the truth in every cell of the plane",
      lambda: s5e_nominal("ew_max_abs_pct"), "round"),
@@ -4776,8 +4774,9 @@ CHECKS = [
      lambda: (s5e_nominal("all_max_abs_pct"), s5e_nominal("max_abs_t")), "round"),
     ("negative-weight residual, other (E_avail, W) cells (VL151)", "records_r11_trim.tex",
      r"in that column and to at most \$([0-9.]+)\\%\$", negweight_other_ew_max, "round"),
-    ("negative-weight residual, joint cells (VL151)", "sec3_strategy.tex",
-     r"some joint cells still come out up to \$([0-9.]+)\\%\$ high", negweight_joint_max, "round"),
+    # Q12b (2026-12-13): Sec. 3.2's low-capacity sentence is withdrawn; the value binds its verbatim records copy.
+    ("negative-weight residual, joint cells (VL151)", "records_r11_trim.tex",
+     r"The largest failures are joint cells, at up to \$([0-9.]+)\\%\$ high", negweight_joint_max, "round"),
     ("treatments on data (VL152)", "sec3_strategy.tex",
      r"the tested integrals move by a median of \$[0-9.]+\\%\$ and at most \$([0-9.]+)\\%\$", data_method_diff, "round"),
     ("regularization bias at high W (VL151)", "records_noteapp_supplementary.tex",
@@ -6202,9 +6201,7 @@ def load() -> dict[str, str]:
                                                "records_r12_sec4.tex",
                                                # the Sec. 5 rewrite (2026-12-08): the earlier Sec. 5 and the
                                                # replaced statmethods paragraph, verbatim
-                                               "records_r13_sec5.tex",
-                                               # Q12 (2026-12-12): the appendix figure of the joint cells
-                                               "app_bkg_closure.tex")}
+                                               "records_r13_sec5.tex")}
     return {**fixed, **{n: (HERE / n).read_text() for n in absent_scope() if n not in fixed}}
 
 
