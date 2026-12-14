@@ -30,22 +30,31 @@ FIX, test_stage_nullsF.py and mutants_stage_nullsF.py only
   run's "Ran N" must equal the loader's countTestCases(), the run_case check of stage0fetch mutants_tapestage.py at
   cb1573f8. Either failure is BAD, exit 2, before any mutant. Off macOS the 5 driver mutants are NOT RUN, with that
   reason. The runner no longer repoints the connect copy's SCRIPT= line; the test now does that itself.
-- Spot checks, scratch copies:
+- (c) the skip census (fs4's review, DIR-RULING-POWER-SKIP-20261214's slot-gate rule): the BASELINE runs the suite in
+  the copy AND in the live package dir and records each skip as (test id, reason). BAD (exit 2) if any skip is the power
+  predicate's, or if the copy's skips differ from the live dir's: that catches a copy-only skip the import guard cannot
+  see (a skipTest() in a test body, or one that depends on the copy's location). The census's loader count replaces
+  the separate countTestCases() call.
+- Spot checks, scratch copies (the first two at c7cbb908, before the census, which keeps both checks):
   - plant a failing test: "BASELINE BAD: the unmutated suite fails (rc 1)", exit 2;
   - plant a class after the main block: "BASELINE BAD: the direct run ran ['17'] tests, the loader finds '18'", exit 2;
   - skip Tree, skip one DriverScriptLine test, or empty the connect copy's SCRIPT= line: each raises its
-    AssertionError at import.
+    AssertionError at import;
+  - plant a copy-only skip (self.skipTest as the first line of Tree.test_happy_then_resume, in the copy only; run from a
+    clone of 3d1f37e6): "BASELINE BAD: the copy's skips differ from the live dir's: extra
+    [('test_stage_nullsF.Tree.test_happy_then_resume', 'plant: copy-only')], missing []", exit 2.
 
 MEASURED ON omni-fleet (Linux, inherited umask 0002)
 - python3 -I test_stage_nullsF.py <repo> <commit>: Ran 17 tests, OK (skipped=3). Tree 13 + DriverScriptLine 1 run, the 3
   Driver tests skip. On main it was Ran 16, FAILED (failures=3).
-- mutants_stage_nullsF.py: BASELINE PASS (Ran 17 = countTestCases 17); 15 mutants: 9 killed, 1 survived ("namespace no
+- mutants_stage_nullsF.py at 3d1f37e6: BASELINE PASS (Ran 17 = countTestCases 17); "SKIP CENSUS: copy = live dir, 3
+  skip(s), none the power predicate's" (the 3 Driver tests); 15 mutants: 9 killed, 1 survived ("namespace no
   realpath", as in the 12-10 receipt, open above), 5 not run off macOS ("driver sends the original" among them; the
   fence plant catches it).
 
 FILES
 - test_stage_nullsF.py 3065f6be61caccd4bcadb503971da6340d8a2c4ffcb964ff09694aaa360062be -> 04918e512f8d7d00a76c19c94b1796e84336e8aa457a916b9d8d3773032c3bfb
-- mutants_stage_nullsF.py 5d2e07aa7ca093fb66eb091f6b2d3c0dbf8b7e21acd9d696a906a4200bd7b3ce -> eec8ad9b301afd76174ff8cc77e3efd0586eea9f7012a9c58510c79f88e98398
+- mutants_stage_nullsF.py 5d2e07aa7ca093fb66eb091f6b2d3c0dbf8b7e21acd9d696a906a4200bd7b3ce -> 82cab815c714a68cf2a5c021d7a152ab4fb56af343f2ca796acfd0fb78e1e23a
 - Both are listed in SHA256SUMS.txt and fence-out-stage-nullsF-20a9f87a.txt (the fence ran at 20a9f87a). Those record
   files are NOT changed: they keep the old shas as history, as period-stage's TEST-FIX-20261212 did. Their rows for these
   two files are historical (2026-12-10) and NO LONGER MATCH HEAD: the shas at HEAD are the new ones above. fs4-readout
