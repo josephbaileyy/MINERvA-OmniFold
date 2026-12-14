@@ -1,0 +1,23 @@
+main commit 9d9c5266b47bf2d81bef57656fea00f5f01ea4e5
+committed literal lines: 9
+record docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt: 17 eav139_ rows
+record docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/census.txt: 3 eav139_ rows
+ok 62433042 21600 eav139_b1 LITERAL; terminal: FAILED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 62487548 21600 eav139_b1 LITERAL; terminal: COMPLETED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 62727334 14400 eav139_b3p LITERAL; terminal: FAILED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 62732369 9000 eav139_u1a GAP src docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/submit-ua-20261206/eav139_u1a.sbatch:8@9d9c5266b47b (#SBATCH -t 02:30:00); terminal: COMPLETED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 62880831 43200 eav139_u1c GAP src docs/orchestration/state/v2-20261130/eavail139/binding-u1/fill_connect_u1.py:46@9d9c5266b47b (PHASES["uc"] = {"ROOT": "/pscratch/sd/j/josephrb/eav139-u1c"); terminal: COMPLETED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 62897721 1200 eav139_asc GAP src docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc.sbatch:6@9d9c5266b47b (#SBATCH -t 00:20:00); terminal: COMPLETED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 62948219 7200 eav139_b2pil LITERAL; terminal: FAILED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 62962198 3600 eav139_b2pil LITERAL; terminal: COMPLETED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 62979872 5880 eav139_b2prd LITERAL; terminal: FAILED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 62991871 2100 eav139_b2dg LITERAL; terminal: COMPLETED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 63009841 1200 eav139_b2rl LITERAL; terminal: TIMEOUT in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 63020253 3000 eav139_b2r0 LITERAL; terminal: COMPLETED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 63033192 14400 eav139_b3p GAP src docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/submit-20261211-p2/eav139_b3p.sbatch:8@9d9c5266b47b (#SBATCH -t 04:00:00); terminal: FAILED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 63052658 14400 eav139_b3p GAP src docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/submit-20261212-p3/eav139_b3p.sbatch:8@9d9c5266b47b (#SBATCH -t 04:00:00); terminal: COMPLETED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt
+ok 63062532 1800 eav139_order3 GAP src docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-20261212T081402Z/eav139_order3.sbatch:6@9d9c5266b47b (#SBATCH -t 00:30:00); terminal: FAILED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt; FAILED in docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/census.txt
+ok 63090886 5400 eav139_u1b GAP src docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/jobs-snapshot-status-20261212T224804Z.txt:5@9d9c5266b47b (63090886|eav139_u1b|regular_milan_ss11|regular_1|RUNNING|0:0); terminal: COMPLETED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt; COMPLETED in docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/census.txt
+ok 63095589 1800 eav139_order3 GAP src docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r6-20261213T002906Z/eav139_order3.sbatch:6@e524b546d752 (#SBATCH -t 00:30:00); terminal: FAILED in docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt; FAILED in docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/census.txt
+SEED CHECK PASS: 17 jobs, all terminal in a committed record; every record eav139_ job seeded
+rc=0

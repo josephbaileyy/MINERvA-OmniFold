@@ -1,0 +1,7 @@
+# Reconciliation of the fleet seed with the laptop log (laptop-final 20261214T025038Z), 2026-12-14T05:27:19Z
+laptop  48e43f25ff404de923c03d709cd440f31bdeda60b28c06f8a3dc497835d5a348  /Users/josephbailey/eavail139-draft/binding1/connects/EAV139_LOG.txt (via hub/laptop-final-20261214/20261214T025038Z/extra/)
+fleet   6f410c9c067d9c0753da66bbcf1209e297439da7b75f45128856f08ab3d931ab  /home/agent/eav139-fleet/EAV139_LOG.txt
+laptop lines: 17, all of the form 'jid limit_s name'; fleet job lines: 17
+diff of (jid, limit_s, name), sorted, fleet vs laptop:
+diff rc=0 (0: identical; every SEED-GAP limit is confirmed by the laptop log)
+Action: nothing appended (no laptop job is missing from the fleet log). The fleet file is unchanged.

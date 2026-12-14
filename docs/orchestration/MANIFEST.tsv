@@ -822,6 +822,7 @@ docs/orchestration/fleet-power/receipts-20261214/10-dc-fetch.txt	tracked	ARCHIVA
 docs/orchestration/fleet-power/receipts-20261214/10-dc-run.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/fleet-power/receipts-20261214/11-f0stage.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/fleet-power/receipts-20261214/README.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/fleet-power/receipts-20261214/mutants-fleet-test-support.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/fleet-power/receipts-20261214/mutants-portability.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/fleet-power/render_portable.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/fleet-power/render_power.py	tracked	MACHINE	script			generated		exact-path-only	no
@@ -10183,6 +10184,10 @@ docs/orchestration/state/data-survey-20261022/scripts/diff_branches.py	tracked	M
 docs/orchestration/state/data-survey-20261022/scripts/list_branches.py	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
 docs/orchestration/state/data-survey-20261022/scripts/release_inventory.py	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
 docs/orchestration/state/declaration-v-5d-covering-search-20260822.sh	tracked	MACHINE	state-artifact		20260822	open		exact-path-only	no
+docs/orchestration/state/eavail-k-check-20261214/README.md	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
+docs/orchestration/state/eavail-k-check-20261214/eavail_k_check.py	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
+docs/orchestration/state/eavail-k-check-20261214/test_eavail_k_check.py	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
+docs/orchestration/state/eavail-k-check-20261214/tests.txt	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
 docs/orchestration/state/eavail-switch-pricing-20261031/bracket_16cell.py	tracked	MACHINE	state-artifact	eavail-switch-pricing-20261031		generated		exact-path-only	yes
 docs/orchestration/state/eavail-switch-pricing-20261031/bracket_16cell.txt	tracked	MACHINE	state-artifact	eavail-switch-pricing-20261031		generated		exact-path-only	yes
 docs/orchestration/state/eavail-switch-pricing-20261031/step0/cluster-outputs-sha256.txt	tracked	MACHINE	state-artifact	eavail-switch-pricing-20261031		generated		exact-path-only	yes
@@ -10208,6 +10213,8 @@ docs/orchestration/state/f17a-k0-7ac0edec-20260830T000215Z-canonical.json	tracke
 docs/orchestration/state/f17a-k0-7ac0edec-20260830T000215Z-deploy-recapture.json	tracked	MACHINE	state-artifact		20260830	generated		exact-path-only	yes
 docs/orchestration/state/f17a-k0-7ac0edec-20260830T000215Z-deploy.json	tracked	MACHINE	state-artifact		20260830	generated		exact-path-only	yes
 docs/orchestration/state/f17b-k0-aa67c426-20260824T145751Z.json	tracked	MACHINE	state-artifact		20260824	generated		exact-path-only	yes
+docs/orchestration/state/fleet-power-census-20261214/README.txt	tracked	MACHINE	state-artifact	fleet-power-census-20261214		generated		exact-path-only	yes
+docs/orchestration/state/fleet-power-census-20261214/census.tsv	tracked	MACHINE	state-artifact	fleet-power-census-20261214		generated		exact-path-only	yes
 docs/orchestration/state/flux-diff-20261205/MAT-CONSTRAINT-PROVENANCE.md	tracked	MACHINE	state-artifact	flux-diff-20261205		generated		exact-path-only	yes
 docs/orchestration/state/flux-diff-20261205/README.md	tracked	MACHINE	state-artifact	flux-diff-20261205		generated		exact-path-only	yes
 docs/orchestration/state/flux-diff-20261205/REF7-FETCH.txt	tracked	MACHINE	state-artifact	flux-diff-20261205		generated		exact-path-only	yes
@@ -13122,6 +13129,8 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/STEP4-T0-INTERFACE-SPEC.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/STEP4-T1-INTERFACE-SPEC-ERRATUM-1.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/STEP4-T1-INTERFACE-SPEC-ERRATUM-2.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/STEP4-T1-INTERFACE-SPEC-ERRATUM-4.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/STEP4-T1-INTERFACE-SPEC.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/p1-probe/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/p1-probe/mutation.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -13634,6 +13643,8 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/fetch-20261213T203715Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/fetch-20261213T203715Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/fetch-20261213T203715Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-new.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-rerun.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/submit-20261213T194258Z/check-only-console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/submit-20261213T194258Z/check-only-refused-console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/submit-20261213T194258Z/console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -39163,6 +39174,13 @@ docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/grok/repor
 docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/grok/stderr.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/grok/version.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/ascencio-axis/reads-r4/inputs-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/check_def139_inputs.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/make_prep139.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/make_pvl_config139.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/sbatch_pvl_prep139.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/test_binding_2k.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/tests.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/f0_ratio139.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/mutants_f0_ratio139.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -39183,6 +39201,12 @@ docs/orchestration/state/v2-20261130/eavail139/binding-order3/cleanup-r7/o3r7-cl
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/cleanup-r7/plan.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/cleanup-r7/tests-local.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/cleanup-r7/tests-vm.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139-log-seed-20261214/EAV139_LOG.draft.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139-log-seed-20261214/SOURCES.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139-log-seed-20261214/check-out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139-log-seed-20261214/check_eav139_seed.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139-log-seed-20261214/plants-out.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139-log-seed-20261214/reconcile-laptop.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -39191,6 +39215,15 @@ docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stag
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/inputs.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/make_connect_order3.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/make_inputs_order3.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-fleet-fence-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-fleet-fence.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-fleet-refused-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-fleet-refused.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-fleet-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-fleet.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-ki120-gate.sh.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-ki120-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-ki120.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-r6-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-r6.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants-connect-rerun1.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -39221,6 +39254,12 @@ docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read5-prompt
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read6-codex-school2-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read6-codex-school2.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read6-prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read7-codex-school2-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read7-codex-school2.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read7-prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read8-codex-school2-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read8-codex-school2.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/reads/read8-prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-20261212T083439Z/SHA256SUMS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-20261212T083439Z/STOP-LINES.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/diagfetch-20261212T083439Z/awake.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -39393,6 +39432,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_stage.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/tests-build.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-order3/tests-connect-fleet.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/tests-connect.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/tests-realroot-r6.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-order3/tests-stage.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes

@@ -1,0 +1,20 @@
+# test_eavail_k_check.py at b4dab52b02a9c462a2fb07395f3f29737859a12d (tree clean), 2026-12-14T10:40:41Z, fleet Python 3.12.16, uproot 5.6.2, numpy 1.26.4
+test_each_rule_counts_and_excluded_rows_never_enter (__main__.Exclusions.test_each_rule_counts_and_excluded_rows_never_enter) ... ok
+test_theta_rule (__main__.Exclusions.test_theta_rule) ... ok
+test_non_circular_planted_not_stored_factor (__main__.Planted.test_non_circular_planted_not_stored_factor)
+The stored factor is 1.17 in every case; the recovered k follows the PLANTED k, never 1.17. ... ok
+test_recovers_planted_k_1p30 (__main__.Planted.test_recovers_planted_k_1p30) ... ok
+test_slope_detects_energy_dependence (__main__.Planted.test_slope_detects_energy_dependence) ... ok
+test_true_bin_profiles_flat_for_constant_k (__main__.Planted.test_true_bin_profiles_flat_for_constant_k) ... ok
+test_weights_enter (__main__.Planted.test_weights_enter) ... ok
+test_wquantile (__main__.Planted.test_wquantile) ... ok
+test_end_to_end_recovers_planted_k (__main__.RealReadPath.test_end_to_end_recovers_planted_k) ... ok
+test_existing_out_refuses (__main__.RealReadPath.test_existing_out_refuses) ... ok
+test_missing_branch_refuses (__main__.RealReadPath.test_missing_branch_refuses) ... ok
+test_wrong_sha_refuses_and_writes_nothing (__main__.RealReadPath.test_wrong_sha_refuses_and_writes_nothing) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.219s
+
+OK
+exit=0
