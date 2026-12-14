@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mutants of the §7 (A) array driver (run_arrays_a.py) and its cap gate (cap_arrays_a.py), run on a COPY, never the
-live tree. Run: python3 -B tests/mutants_arrays_a.py [--rev REV] [--baseline-only | NAME ...]
+live tree. Run: python3 -B tests/mutants_arrays_a.py [--rev REV] [--baseline-only [--plant-uncommitted-mirror] | NAME ...]
 
 The copy is ``git archive REV`` of the package, run_pilot's package, the frozen roster (RELEASE-MANIFEST.tsv), the
 pilot-c verdict and the s1 references, into a fresh temporary directory, in the repository's layout (the tests re-read
@@ -10,6 +10,14 @@ BASELINE: both test files run on the unmutated copy; the FAIL/ERROR lines they p
 five subtests of findings F1-F3 fail by design). Each mutant is an exact one-occurrence substitution; it is KILLED only
 if a test file prints a FAIL/ERROR line the baseline did not, or does not reach its "Ran N tests" line. A pattern that
 does not occur exactly once is INVALID (a mutant that cannot be applied is never scored killed).
+
+SKIP GATE (DIR-RULING-POWER-SKIP-20261214): every test runs with -v, and each baseline selection runs twice, on the
+copy and on the live tree (which must be a clean checkout at REV). Skips are counted BY REASON from the -v lines, in
+either quoting unittest uses, and cross-checked against the summary's "skipped=N". The gate is BAD, and no mutant
+runs (exit 3), if the copy has any skip naming the power predicate, if its skip total differs from the live tree's, or
+if a count does not parse. The copy is committed (in the copy only) so fleet_test_support finds fleet-hosts.txt at its
+HEAD: without a commit every Launcher test skipped on Linux. --plant-uncommitted-mirror (with --baseline-only) leaves
+the copy uncommitted, to show the gate going BAD.
 """
 import os
 import re
@@ -948,6 +956,25 @@ CR_SCRIPT_MUTANTS = {
 MUTANTS.update(CR_MUTANTS)
 SCRIPT_MUTANTS.update(CR_SCRIPT_MUTANTS)
 
+SKIP_LINE = re.compile(r"""(?: \.\.\. |^)skipped (?:'(.*)'|"(.*)")$""", re.M)
+SUMMARY = re.compile(r"^(?:OK|FAILED) \((.*)\)$", re.M)
+POWER = "power predicate"
+
+
+def skips(text: str) -> tuple[dict, int]:
+    """(reason -> count) from unittest's -v lines, and the summary lines' total "skipped=N"."""
+    out = {}
+    for a, b in SKIP_LINE.findall(text):
+        out[a or b] = out.get(a or b, 0) + 1
+    return out, sum(int(x) for g in SUMMARY.findall(text) for x in re.findall(r"skipped=(\d+)", g))
+
+
+def skip_census(text: str) -> tuple[dict, list]:
+    by, summ = skips(text)
+    bad = [] if sum(by.values()) == summ else [f"skip reasons parsed {sum(by.values())} != summary skipped={summ}"]
+    return by, bad
+
+
 def failures(text: str) -> set:
     return {TMP_RE.sub("<TMP>", l) for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
 
@@ -955,7 +982,7 @@ def failures(text: str) -> set:
 def run_tests(pkg: Path, tests=None) -> tuple[set, bool, str]:
     fails, ran, out = set(), True, ""
     for t in tests or [x if isinstance(x, list) else [x] for x in TESTS]:
-        r = subprocess.run([sys.executable, "-B", *t], cwd=pkg, capture_output=True, text=True, timeout=900,
+        r = subprocess.run([sys.executable, "-B", t[0], "-v", *t[1:]], cwd=pkg, capture_output=True, text=True, timeout=900,
                            stdin=subprocess.DEVNULL)
         t = " ".join(t)
         text = r.stdout + r.stderr
@@ -973,8 +1000,12 @@ def main(argv: list[str]) -> int:
     # selection on it, no mutant and no control. PASS = every selection reached its "Ran N tests" line with 0
     # FAIL/ERROR lines; anything else is a non-zero exit, so a mirror missing a file the tests need cannot pass.
     baseline_only = argv[:1] == ["--baseline-only"]
+    plant = False
     if baseline_only:
         argv = argv[1:]
+        plant = argv == ["--plant-uncommitted-mirror"]
+        if plant:
+            argv = []
         if argv:
             sys.exit("--baseline-only takes no mutant names")
     only = set(argv)
@@ -1000,13 +1031,46 @@ def main(argv: list[str]) -> int:
         # an index, so the scripts tests' `git ls-files` sees the copy (no commit: nothing is written to the real repo)
         subprocess.run(["git", "init", "-q", str(copy)], check=True)
         subprocess.run(["git", "-C", str(copy), "add", "-A"], check=True)
+        if not plant:   # a HEAD in the copy, for fleet_test_support's fleet-hosts.txt read (the SKIP GATE above)
+            subprocess.run(["git", "-c", "user.name=mutant-mirror", "-c", "user.email=mutant-mirror@invalid", "-C",
+                            str(copy), "commit", "-q", "--no-gpg-sign", "-m", "mutant mirror"], check=True)
         selections = {None: None, **{f: [[SCRIPTS, *cls]] for f, cls in SCRIPT_CLASSES.items()}, **FILE_TESTS}
-        bases = {}
+        live_head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True,
+                                   check=True).stdout.strip()
+        dirty = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True,
+                               check=True).stdout.strip()
+        if live_head != sha or dirty:
+            sys.exit(f"SKIP-GATE :: BAD :: the live tree must be a clean checkout at {sha} (HEAD {live_head}, "
+                     f"{'dirty' if dirty else 'clean'}): its skips are the reference")
+        bases, census, gate = {}, [], []
         for f, sel in selections.items():
             bases[f], ran, text = run_tests(pkg, sel)
             if not ran:
                 print(text[-3000:])
                 sys.exit(f"BASELINE {f or 'python'} did not run at {sha}: no mutant is meaningful")
+            _, live_ran, live_text = run_tests(repo / PKG, sel)
+            (cby, cbad), (lby, lbad) = skip_census(text), skip_census(live_text)
+            gate += [f"{f or 'python'} copy: {b}" for b in cbad] + [f"{f or 'python'} live: {b}" for b in lbad]
+            if not live_ran:
+                gate.append(f"{f or 'python'}: the live tree's run did not reach its Ran line")
+            power = sum(n for r, n in cby.items() if POWER in r)
+            if power:
+                gate.append(f"{f or 'python'}: {power} power-predicate skip(s) in the copy")
+            if sum(cby.values()) != sum(lby.values()):
+                gate.append(f"{f or 'python'}: copy skipped {sum(cby.values())}, live tree {sum(lby.values())}")
+            census.append(f"SKIPS {f or 'python'} :: copy {sum(cby.values())} :: live {sum(lby.values())}")
+            census += [f"  copy skip {n}x: {r[:160]}" for r, n in sorted(cby.items())]
+            census += [f"  live skip {n}x: {r[:160]}" for r, n in sorted(lby.items())]
+        copy_total = sum(int(l.split(" :: ")[1].split()[1]) for l in census if l.startswith("SKIPS "))
+        live_total = sum(int(l.split(" :: ")[2].split()[1]) for l in census if l.startswith("SKIPS "))
+        print("\n".join(census))
+        print(f"SKIP-GATE :: {'BAD' if gate else 'OK'} :: rev {sha} :: mirror {'uncommitted (PLANT)' if plant else 'committed'} "
+              f":: copy skips {copy_total} :: live skips {live_total}")
+        for g in gate:
+            print(f"  BAD: {g}")
+        if gate:
+            print("no mutant runs: the copy does not exercise what the live tree does")
+            return 3
         out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s)" for f, b in bases.items()),
                *sorted(f"  {l}" for b in bases.values() for l in b)]
         if baseline_only:
