@@ -21,7 +21,8 @@
 #   2. smoke only: the submit lock P/eav139-f0-submit.lock, taken by an exclusive mkdir (one smoke at a time; removed
 #      on every exit this script reaches; a stale one is a STOP: check the queue, then remove it by hand);
 #      no eav139_f0 job is queued (squeue); smoke only: no job of ours at all is pending or running unless EXEMPT
-#      names it (by id and exact name; squeue prints the name last, so a name with spaces is never cut); no cov2d job
+#      names it (by id and exact name; squeue prints the name last, then an end mark '|', so a name with spaces or
+#      a trailing space is never cut, and a row without the mark is a STOP); no cov2d job
 #      is unended (sacct); the SQUEUE_/SACCT_/SCANCEL_/SCONTROL_ variables, which could filter what those print, are
 #      not in this shell's environment;
 #   3. the PW, new, named by the UTC second: eav139-f0-<mode>-<UTC> under /pscratch, reserved by an exclusive mkdir;
@@ -109,8 +110,7 @@ bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SQUEUE_*|
 [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
 for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
   [ -z "${!v+x}" ] || echo "login env: $v=[${!v}] (the job unsets it before its setup)"; done
-TS=$(date -u +%Y%m%dT%H%M%SZ)
-[[ $TS =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP date gave [$TS]"; exit 2; }
+TS=$(date -u +%Y%m%dT%H%M%SZ) && [[ $TS =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP date gave [$TS]"; exit 2; }
 PW=$P/eav139-f0-$MODE-$TS
 DD=$PW/deploy; W=$DD/wrapper
 [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
@@ -121,18 +121,20 @@ if [ "$MODE" = smoke ]; then
   LOCKD=$P/eav139-f0-submit.lock
 fi
 fence() {   # fence <when>: no eav139_f0 job queued; smoke: every live job of ours, less the cov2d ack's pairs
-  local sq nq id st tl nd name ok x xi xn left=
-  sq=$(squeue --me -h -o '%i %T %l %D %j') || stop "squeue failed ($1)"
+  local sq nq id st tl nd name ok x xi xn i left= ids=() names=()
+  sq=$(squeue --me -h -o '%i %T %l %D %j|') || stop "squeue failed ($1)"
   echo "squeue ($1): [${sq//$'\n'/;}]"
-  nq=0
-  while read -r id st tl nd name; do
+  while read -r id st tl nd name; do                # read keeps the rest of the line: the name, then the end mark
     [ -n "$id" ] || continue
-    [[ $name == "$J"* ]] && nq=$((nq + 1))
+    [[ $name == *"|" ]] || stop "squeue printed a row without its end mark ($1): $id"
+    ids+=("$id"); names+=("${name%|}")
   done <<< "$sq"
+  nq=0
+  for name in "${names[@]}"; do [[ $name == "$J"* ]] && nq=$((nq + 1)); done
   [ "$nq" = 0 ] || stop "an $J job is queued or running ($1)"
   [ "$MODE" = smoke ] || return 0
-  while read -r id st tl nd name; do
-    [ -n "$id" ] || continue
+  for ((i = 0; i < ${#ids[@]}; i++)); do
+    id=${ids[$i]}; name=${names[$i]}
     ok=
     for x in "${XS[@]}"; do
       xi=${x%%:*}; xn=${x#*:}
@@ -140,7 +142,7 @@ fence() {   # fence <when>: no eav139_f0 job queued; smoke: every live job of ou
       { [ "$id" = "$xi" ] || { [[ $xi != *_* ]] && [ "${id%%_*}" = "$xi" ]; }; } && ok=1
     done
     if [ -n "$ok" ]; then echo "exempt by the cov2d ack: $id $name"; else left="$left $id:$name"; fi
-  done <<< "$sq"
+  done
   [ -z "$left" ] || stop "a job of ours is pending or running and not exempt ($1):$left"
 }
 fence start
@@ -161,13 +163,14 @@ publish() {   # login_arrays_a.sh's publish, unchanged
     [ -s "$PW/logs/tee.rc" ] && { TRC=$(cat "$PW/logs/tee.rc"); break; }; sleep 1
   done
   echo "RELAYED tee_rc=${TRC:-none}" || stop "the connection is gone (RELAYED)"
-  echo "$1" || stop "the connection is gone (SUBMITTED not delivered)"
+  echo "$1" || stop "the connection is gone (the result line [$1] not delivered)"
   DONE=1
   echo "$1" >> "$PW/logs/login.log" || echo "WARNING login.log append failed (this output is the receipt)"
 }
 finish() {   # after DONE: rc 0, or rc 4 if the tee did not end cleanly
   [ "$TRC" = 0 ] && exit 0
-  echo "AFTER SUBMITTED: the jobs stay queued; the login.log tee ended [${TRC:-none}], so login.log may be short"
+  if [ "$MODE" = smoke ]; then echo "AFTER SUBMITTED: the jobs stay queued; the login.log tee ended [${TRC:-none}], so login.log may be short"
+  else echo "AFTER POSTFETCH PASS: the login.log tee ended [${TRC:-none}], so login.log may be short (nothing was submitted)"; fi
   exit 4
 }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE pid=$$"

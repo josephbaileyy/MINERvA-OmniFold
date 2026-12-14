@@ -4,9 +4,9 @@
     python3 -I tests/mutants_f0_launch.py [--only NAME[,NAME...] | --only __baseline_only__ | --plant-no-git]
 
 SKIPS (DIR-RULING-POWER-SKIP-20261214): every suite runs with -v and its skipped tests are counted BY REASON. The
-live tree's suite runs first; the baseline is BAD (rc 2, nothing run) if it has any power-predicate skip or a skip
-total other than the live tree's, and a mutant run whose skips differ from the live tree's is a survivor
-(SKIPS-CHANGED), never a kill. --plant-no-git builds the baseline mirror with no repository and must end BAD or
+live tree's suite runs first; the baseline is BAD (rc 2, nothing run) if it has any power-predicate skip, skips other
+than the live tree's (reason by reason), or no unittest summary (an incomplete suite), and a mutant run that fails any
+of those is a survivor (SKIPS-CHANGED), never a kill: a suite killed before it finished is not a kill. --plant-no-git builds the baseline mirror with no repository and must end BAD or
 failed (rc 2); a pass there is rc 1.
 
 The mirror is a temp base laid out like the checkout: this package at its repo-relative path, every file the login's
@@ -82,8 +82,12 @@ MUTANTS = [
     ("L2-lock-kept", L, '[ -z "$LOCKD" ] || rmdir -- "$LOCKD" 2>/dev/null', 'true'),
     ("F1-fence-once", L, 'fence "before sbatch"\n', ''),
     # F2: the read-1 finding: the name read as one word, the rest of the line dropped
-    ("F2-name-cut", L, 'while read -r id st tl nd name; do\n    [ -n "$id" ] || continue\n    ok=',
-     'while read -r id st tl nd name _; do\n    [ -n "$id" ] || continue\n    ok='),
+    ("F2-name-cut", L, 'ids+=("$id"); names+=("${name%|}")', 'n1=${name%% *}; ids+=("$id"); names+=("${n1%|}")'),
+    # F5: the read-2 finding: trailing spaces lost (what `read` did to a last field with no end mark)
+    ("F5-trailing-space", L, 'ids+=("$id"); names+=("${name%|}")',
+     'name=${name%|}; name=${name%"${name##*[! ]}"}; ids+=("$id"); names+=("$name")'),
+    ("F6-end-mark", L, '[[ $name == *"|" ]] || stop "squeue printed a row', 'true || stop "squeue printed a row'),
+    ("A7-date-status", L, 'TS=$(date -u +%Y%m%dT%H%M%SZ) && [[ $TS', 'TS=$(date -u +%Y%m%dT%H%M%SZ); [[ $TS'),
     ("F3-names-before-sbatch", L, '  printf \'%s\\n\' "${ARGV[*]}" >> "$PW/logs/sbatch-lines.txt"',
      '  NAMES+=("$n")\n  printf \'%s\\n\' "${ARGV[*]}" >> "$PW/logs/sbatch-lines.txt"'),
     ("F4-fill-unchecked", L, '> "$PW/job/$pool.argv" || stop "fill the $pool line"', '> "$PW/job/$pool.argv" || true'),
@@ -140,28 +144,32 @@ POWER = "power predicate"           # fleet_test_support.fleet_checkout's SkipTe
 
 def skips_of(out):
     """unittest -v output -> {reason: count} of every skipped test (DIR-RULING-POWER-SKIP-20261214)"""
-    by, summary = {}, 0
+    by, summary, done = {}, 0, False
     for line in out.splitlines():
         m = SKIP_RE.search(line)
         if m:
             by[m.group(2)] = by.get(m.group(2), 0) + 1
+        if re.match(r"^Ran \d+ tests? in ", line):
+            done = True
         m = SUMMARY_RE.match(line)
         if m:
             summary = int(m.group(2))
-    if summary != sum(by.values()):     # unittest's own count is the check on this parse: a skip never goes uncounted
-        by["(skips in unittest's summary that no -v line names)"] = summary - sum(by.values())
+    if not done or not re.search(r"^(OK|FAILED)\b", out, re.M):
+        by["(no unittest summary: the suite did not complete)"] = 1    # never a kill, never a clean baseline
+    elif summary != sum(by.values()):   # unittest's own count is the check on this parse
+        by[f"(unittest's summary says skipped={summary}, the -v lines name {sum(by.values())})"] = 1
     return by
 
 
 def skip_gate(by, live):
-    """'' if the skips pass the gate, else why: no power-predicate skip, and the total equals the live tree's"""
+    """'' if the skips pass the gate, else why: no power-predicate skip, a complete suite, and exactly the live tree's
+    skips (reason by reason, not only the total)"""
     power = sum(n for r, n in by.items() if POWER in r)
-    total = sum(by.values())
-    why = []
+    why = [r for r in by if r.startswith("(")]
     if power:
         why.append(f"{power} power-predicate skips")
-    if total != live:
-        why.append(f"{total} skips, the live tree has {live}")
+    if by != live:
+        why.append(f"skips {by} are not the live tree's {live}")
     return "; ".join(why)
 
 
@@ -186,8 +194,8 @@ def main(argv):
         print("--only names unknown mutants, or two mutants share a name")
         return 2
     lrc, ltail, lby = run_tests(LAUNCH)           # the live tree's own run: its skips are the bar
-    live = sum(lby.values())
-    print(f"LIVE rc={lrc} {ltail} skips={live} by reason {lby}", flush=True)
+    live = lby
+    print(f"LIVE rc={lrc} {ltail} skips={sum(lby.values())} by reason {lby}", flush=True)
     if lrc != 0 or skip_gate(lby, live):
         print(f"MUTANTS the live tree's suite is not clean ({skip_gate(lby, live) or 'rc ' + str(lrc)}); nothing run")
         return 2

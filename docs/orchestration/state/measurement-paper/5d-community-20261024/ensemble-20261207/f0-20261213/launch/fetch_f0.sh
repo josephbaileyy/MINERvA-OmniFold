@@ -13,20 +13,24 @@
 # (no symlink), one hard link, not under deploy/, no ".npz" anywhere in its name; anything else is listed as SKIPPED,
 # never read. The bytes printed and hashed are read from descriptors opened BEFORE a second walk of the path that must
 # find the same file (device, inode, links): a path changed between the checks and the read is SKIPPED or an error,
-# never followed. (A file swapped away and back between the open and the second walk is not caught: the PW is this
+# never followed; each walk also checks that PW itself is the directory first seen (device and inode). (A file or PW
+# swapped away and back between the open and the second walk is not caught: the PW is this
 # account's own, written only by the smoke's jobs, which have ended when the verdict reads a fetch.)
+set +o posix                                # an inherited POSIXLY_CORRECT would make a failed exec redirection fatal
 PS=/pscratch/sd/j/josephrb
 [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
 [[ $2 =~ ^eav139-f0-smoke-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an F0 smoke PW name: $2"; exit 2; }
 PW=$PS/$2
 MEMBER=f4_genie_cv_half_s970000             # the smoke member (login_f0.sh, f0_gates.py smoke)
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
+PWID=$(stat -c %d:%i "$PW") && [[ $PWID =~ ^[0-9]+:[0-9]+$ ]] || { echo "STOP cannot stat $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
 RC=0
 fail() { echo "FETCH-ERROR $*"; RC=3; }
 walk() {   # walk <path under PW>: no newline, no ./.. or empty component, no symlink below PW, a regular file, one link
   local rel=${1#"$PW"/} cur=$PW part parts
   [ "$rel" != "$1" ] || return 1
+  [ -d "$PW" ] && [ ! -L "$PW" ] && [ "$(stat -c %d:%i "$PW")" = "$PWID" ] || return 1   # PW itself not replaced
   case "$rel" in *$'\n'*) return 1 ;; esac
   case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac
   IFS=/ read -r -a parts <<< "$rel"
@@ -36,7 +40,7 @@ walk() {   # walk <path under PW>: no newline, no ./.. or empty component, no sy
 plain() {   # plain <path under PW>: walk, and not under deploy/, no ".npz" anywhere in the name (any case)
   local rel=${1#"$PW"/}
   case "/$rel/" in /deploy/*) return 1 ;; esac
-  case "${rel,,}" in *.npz*) return 1 ;; esac
+  case "$rel" in *.[nN][pP][zZ]*) return 1 ;; esac
   walk "$1"
 }
 same() {   # same <path> <fd>...: each open fd is the file the path names now (device, inode, links), and the path walks

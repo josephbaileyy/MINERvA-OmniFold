@@ -107,8 +107,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_f0.sh
 SF=$HERE/fetch_f0.sh
-SL_SHA=4a468f2dded0ec41638574038d944277b2228657ea0e62be07241cf40e4e9c54
-SF_SHA=1644368c65fc454d3cec690054f48c6836885889d48d6acb0d6de0dc43f86fea
+SL_SHA=da5b0137068940c0178aa27c03c586c4c94d4cd655f86dbb3bceb133dc20ccb9
+SF_SHA=e3d5dc5abf95eafce8e5cb60f26a213b78dddb27e557806af5fd8b34d53dd651
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -258,15 +258,16 @@ if [ "$MODE" != fetch ]; then
 fi
 echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
-TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS
-[[ "$TS" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: date gave [$TS]"; exit 3; }
+TS=$(date -u +%Y%m%dT%H%M%SZ) && [[ "$TS" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: date gave [$TS]"; exit 3; }
+ST=$(date -u +%FT%TZ) && [[ "$ST" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "REFUSED: date gave [$ST]"; exit 3; }
+OUT=$OUTROOT/$MODE-$TS
 mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
 echo "OUT=$OUT"
 { printf 's %s %s\n' "$HOST_L" "$RCMD" > "$OUT/remote-commands.txt" \
   && printf '%s  %s (sent as its verified snapshot)\n' "$PIN" "$SCRIPT" > "$OUT/script-sha256.txt" \
   && printf '%s\n' "$l" > "$OUT/launcher-sha256.txt" \
   && echo "token $TOKEN" > "$OUT/window.txt" \
-  && echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"; } || { echo "REFUSED: could not write the OUT records under $OUT"; exit 3; }
+  && echo "start $ST" > "$OUT/utc.txt"; } || { echo "REFUSED: could not write the OUT records under $OUT"; exit 3; }
 step() {   # step <x> <host> <remote command> <script> <local wall s>
   local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
   lft=$(certleft)
@@ -280,7 +281,7 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
     < "$script" > "$OUT/$x.out" 2> "$OUT/$x.err"
   rc=$?
-  echo "$rc" > "$OUT/$x-rc.txt"
+  echo "$rc" > "$OUT/$x-rc.txt" || { echo "STEP RECORD FAILED: could not write $x-rc.txt (ssh rc $rc): the OUT is incomplete"; return 5; }
   echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"
   echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
   return "$rc"

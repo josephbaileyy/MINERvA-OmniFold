@@ -116,10 +116,11 @@ exit 0''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
 case "$*" in *" -n "*) [ -n "${{T_STILLQ:-}}" ] && echo "301 eav139_f0s_cpu PENDING"; exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-15T00:00:00"; exit 0 ;; esac
-[ "$*" = "--me -h -o %i %T %l %D %j" ] || {{ echo "unexpected squeue $*" >&2; exit 9; }}
-[ -n "${{T_QUEUED:-}}" ] && echo "1 R 1:00 1 $T_QUEUED"
-[ -n "${{T_QROWS:-}}" ] && printf '%b\\n' "$T_QROWS"
-if [ -n "${{T_QLATE:-}}" ]; then [ -f {self.d}/sq.seen ] && printf '%b\\n' "$T_QLATE"; touch {self.d}/sq.seen; fi
+[ "$*" = "--me -h -o %i %T %l %D %j|" ] || {{ echo "unexpected squeue $*" >&2; exit 9; }}
+[ -n "${{T_QUEUED:-}}" ] && echo "1 R 1:00 1 $T_QUEUED|"
+[ -n "${{T_QROWS:-}}" ] && printf '%b\\n' "$T_QROWS" | sed 's/$/|/'
+[ -n "${{T_QRAW:-}}" ] && printf '%b\\n' "$T_QRAW"
+if [ -n "${{T_QLATE:-}}" ]; then [ -f {self.d}/sq.seen ] && printf '%b\\n' "$T_QLATE" | sed 's/$/|/'; touch {self.d}/sq.seen; fi
 exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
         fake_bin(self.d, "iris", 'echo "user x y z"; echo "m3246 x y ${T_CUSED:-100} ${T_CALLOC:-1000}"; '
@@ -139,7 +140,8 @@ if [ "$1" = show ]; then rec=$(cat {self.d}/job.$3) || exit 1
 exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit 0')
         fake_bin(self.d, "hostname", "echo login01")
-        fake_bin(self.d, "date", '[ -n "${T_DATEFAIL:-}" ] && [ "$*" = "-u +%Y%m%dT%H%M%SZ" ] && exit 1; exec /bin/date "$@"')
+        fake_bin(self.d, "date", '[ "$*" = "-u +%Y%m%dT%H%M%SZ" ] && [ -n "${T_DATELIE:-}" ] && { /bin/date "$@"; exit 1; }\n'
+                                  '[ -n "${T_DATEFAIL:-}" ] && [ "$*" = "-u +%Y%m%dT%H%M%SZ" ] && exit 1; exec /bin/date "$@"')
         fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
                                '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/sbatch_f0_member.sh ]] && echo "# x" >> "${@: -1}"\n'
                                'exit 0')
@@ -503,6 +505,19 @@ exec {sys.executable} "$@"''')
         self.assert_stop(r, "date gave []")
         self.assertEqual(os.listdir(self.d / "ps"), [])
         self.assertEqual(self.calls(), "")
+        r = self.go(M, "smoke", self.bankv(), "-", T_DATELIE="1")          # a good-looking stamp, but date failed
+        self.assert_stop(r, "date gave [")
+        self.assertEqual(os.listdir(self.d / "ps"), [])
+
+    def test_a_trailing_space_in_a_name_is_kept(self):
+        r = self.go(M, "smoke", self.bankv(), "777:other_lane", T_QROWS="777 R 1:00 1 other_lane ")
+        self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 777:other_lane ")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_queue_row_without_its_end_mark_stops(self):
+        r = self.go(M, "smoke", self.bankv(), "-", T_QRAW="777 R 1:00 1 other_lane")
+        self.assert_stop(r, "squeue printed a row without its end mark (start): 777")
+        self.assertEqual(self.sbatches(), [])
 
     def test_postfetch_publishes_after_the_tee_ends(self):
         r = self.go(M, "postfetch")

@@ -81,7 +81,8 @@ class Launcher(unittest.TestCase):
         fake_bin(self.d, "date", f'''case " $* " in *" -j "*|*" -d "*) n=$(( $(cat {self.d}/date.n 2>/dev/null || echo 0) + 1 )); echo $n > {self.d}/date.n
   [ "${{T_DATEFAIL_AT:-}}" = "$n" ] && exit 1 ;; esac
 exec /bin/date "$@"''')
-        fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin; exit ${{T_RC:-0}}')
+        fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin\n'
+                                f'[ -n "${{T_SSH_RO:-}}" ] && chmod 500 {self.d}/out/*/; exit ${{T_RC:-0}}')
         self.sha = sha((self.pkg / "connect_f0.sh").read_bytes())
 
     def tearDown(self):
@@ -224,6 +225,15 @@ exec /bin/date "$@"''')
                 self.assertEqual((out / "window.txt").read_text(), f"token {TOK}\n")
                 time.sleep(1.1)
 
+    def test_an_unwritable_step_record_is_not_a_success(self):
+        if os.geteuid() == 0:
+            self.skipTest("root writes through mode 500")
+        r = self.go(self.sha, TOK, "postfetch", M, T_SSH_RO="1")
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        self.assertIn("STEP RECORD FAILED: could not write s-rc.txt (ssh rc 0)", r.stdout)
+        for d in (self.d / "out").iterdir():
+            d.chmod(0o700)
+
     def test_a_failed_ssh_is_the_launchers_exit(self):
         r = self.go(self.sha, TOK, "postfetch", M, T_RC="255")
         self.assertEqual(r.returncode, 255, r.stdout + r.stderr)
@@ -264,6 +274,10 @@ class Fetch(unittest.TestCase):
         fake_bin(self.d, "find", f'exec {sys.executable} {self.d}/find.py "$@"')
         fake_bin(self.d, "stat", 'if [ -n "${T_FDLIE:-}" ] && [ "$1" = -L ] && [ "$3" = %d:%i:%h ] && [[ $4 == /dev/fd/* ]]; then '
                                  'echo 0:0:1; exit 0; fi\n'
+                                 f'if [ -n "${{T_PWLIE:-}}" ] && [ "$1" = -c ] && [ "$2" = %d:%i ] && [ -f {self.d}/pw.seen ]; then '
+                                 'echo 0:0; exit 0; fi\n'
+                                 f'[ "$1" = -c ] && [ "$2" = %d:%i ] && touch {self.d}/pw.seen\n'
+                                 '[ "$1" = -c ] && [ "$2" = %d:%i ] && ! /usr/bin/stat --version >/dev/null 2>&1 && exec /usr/bin/stat -f %d:%i "$3"\n'
                                  '/usr/bin/stat --version >/dev/null 2>&1 && exec /usr/bin/stat "$@"\n'
                                  '[ "$1" = -c ] && [ "$2" = %h ] && exec /usr/bin/stat -f %l "$3"\n'
                                  '[ "$1" = -c ] && [ "$2" = %d:%i:%h ] && exec /usr/bin/stat -f %d:%i:%l "$3"\n'
@@ -399,6 +413,14 @@ class Fetch(unittest.TestCase):
         self.assertIn("== SKIPPED logs/login.log (changed between the check and the read)", r.stdout)
         self.assertNotIn("login log", r.stdout)
         self.assertIn("FETCH-ERROR census.json changed or is not plain under PW (not read)", r.stdout)
+
+    def test_a_replaced_pw_is_never_read(self):
+        self.smoke_pw()                                           # PW's device:inode changes after the first look
+        r = self.go("fetch", PWN, T_PWLIE="1")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        for b in ("login log", "cpu job log", '"schema"'):
+            self.assertNotIn(b, r.stdout)
+        self.assertIn("cpu job: SKIPPED (not a plain file)", r.stdout)
 
     def test_no_jobs_recorded(self):
         pw = self.smoke_pw()
