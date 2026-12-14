@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
 """Mutants of login_f0.sh, each run against tests/test_f0_launch.py in a mirror (never the live tree).
 
-    python3 -I tests/mutants_f0_launch.py [--only NAME[,NAME...]]
+    python3 -I tests/mutants_f0_launch.py [--only NAME[,NAME...] | --only __baseline_only__ | --plant-no-git]
+
+SKIPS (DIR-RULING-POWER-SKIP-20261214): every suite runs with -v and its skipped tests are counted BY REASON. The
+live tree's suite runs first; the baseline is BAD (rc 2, nothing run) if it has any power-predicate skip or a skip
+total other than the live tree's, and a mutant run whose skips differ from the live tree's is a survivor
+(SKIPS-CHANGED), never a kill. --plant-no-git builds the baseline mirror with no repository and must end BAD or
+failed (rc 2); a pass there is rc 1.
 
 The mirror is a temp base laid out like the checkout: this package at its repo-relative path, every file the login's
 BOUND block names, the stand-in bank verdict the tests use, docs/orchestration/fleet-power/ WHOLE (the director's
 baseline gate DIR-RULING-MIRROR-FLEETPOWER-20261214; the launcher's fill will load it), and an empty .git directory
-(the pin filler refuses a base without one). The baseline runs first; if it fails, nothing runs. An anchor that does
+(the pin filler refuses a base without one). After a login mutant the mirror launcher's SL_SHA is re-pinned to the
+mutated bytes (repin), so the pin test cannot kill a mutant on its own. The baseline runs first; if it fails, nothing runs. An anchor that does
 not occur exactly once prints ANCHOR-MISSING and counts as a SURVIVOR, never as killed. One line per mutant; the last
 line is `MUTANTS killed=<k>/<n> survivors=<names>`. Exit 0 only if the baseline passes and every mutant is killed."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -28,23 +36,27 @@ MUTANTS = [
     ("A1-bankv-dotdot", L, ' && [[ $BANKV != *..* ]] \\', " \\"),
     ("A2-M-not-hex", L, '[[ $M =~ ^[0-9a-f]{40}$ ]] || {', "true || {"),
     ("A3-dry-run", L, '[ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login', 'true || { echo "STOP ENS_DRY_RUN is set in the login'),
-    ("A4-slurm-vars", L, "SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad=", "SALLOC_*|SRUN_*) bad="),
+    ("A4-slurm-vars", L, "SBATCH_*|SALLOC_*|SRUN_*|SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*|SLURM_JOB_ID|SLURM_JOBID) bad=",
+     "SALLOC_*|SRUN_*|SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*) bad="),
+    ("A5-query-vars", L, "SRUN_*|SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*|SLURM_JOB_ID", "SRUN_*|SLURM_JOB_ID"),
+    ("A6-date-unchecked", L, '[[ $TS =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP date gave', 'true || { echo "STOP date gave'),
     ("Q1-queued", L, '[ "$nq" = 0 ] || stop', 'true || stop'),
     ("Q2-cov2d", L, '[ -z "$cv" ] || stop', 'true || stop'),
     ("D1-wrapper-dirty", L, '[ -z "$st" ] && [ "$h" = "$M" ] || stop', 'true || stop'),
     ("D2-bound", L, '(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop', 'true || stop'),
-    # D3: the pre-fold code (d8b8705a) with its separate count line removed; the director's condition for the fold
+    # D3: the pre-fold shape (d8b8705a, its separate count line removed: the once gate folded into the table-line
+    # check), on this head's hashing lines; the director's condition for the fold
     ("D3-fold-reverted", L,
      '[[ $TH =~ ^[0-9a-f]{64}$ ]] || stop "tables/SHA256SUMS does not name f0-members.json exactly once with a 64-hex sha"\n'
-     '[ "$(sha256sum "$T" | cut -d\' \' -f1)" = "$TH" ] || stop "the table is not tables/SHA256SUMS\' line"',
-     '[[ $TH =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$T" | cut -d\' \' -f1)" = "$TH" ] || stop "the table is not '
-     'tables/SHA256SUMS\' line"'),
+     'th=$(sha256sum < "$T") || stop "hash the table"\n[ "${th%% *}" = "$TH" ]',
+     'th=$(sha256sum < "$T") || stop "hash the table"\n[[ $TH =~ ^[0-9a-f]{64}$ ]] && [ "${th%% *}" = "$TH" ]'),
     ("D4-once-gate-off", L, '|| stop "tables/SHA256SUMS does not name f0-members.json exactly once', '|| true #'),
     ("P1-pf-failed-row", L, 'd["postfetch"] == "PASS" and d["failed"] == 0, d', 'd["postfetch"] == "PASS", d'),
     ("P2-pf-rc", L, '"$last" && [ "$prc" = 0 ] \\', '"$last" \\'),
     ("P3-pf-zero-rows", L, 'assert type(d["n"]) is int and d["n"] >= 1, d', 'assert True'),
     ("B1-producer-fallback", L, 'v = pc["f0r4"]\n', 'v = pc["f0r4"] or next((x for x in pc.values() if x), None)\n'),
     ("B2-producer-dirty", L, '[ -z "$st" ] && [ "$h" = "$PRODUCER" ] || stop', 'true || stop'),
+    ("B4-bankv-realpath", L, 'bvr=$(realpath -e -- "$W/$BV") && wr=$(realpath -e -- "$W") && [ "$bvr" = "$wr/$BV" ] \\', 'true \\'),
     ("B3-bankv-file", L, '[ -f "$W/$BV" ] && [ ! -L "$W/$BV" ] || stop', 'true || stop'),
     ("S1-census-digest", L, 'd.get("preflight") == "OK" and d.get("census_sha256") == sys.argv[2], d', 'd.get("preflight") == "OK", d'),
     ("S2-census-mode", L, '&& chmod 0444 "$PW/census.json" "$PW/census.sha256" ||', '||'),
@@ -66,6 +78,19 @@ MUTANTS = [
     # X4: an id_N entry exempts every task of id (the guard dropped, bases compared); the 1b1b9503 X4 kept the guard
     ("X4-fence-task-base", L, '[[ $xi != *_* ]] && [ "${id%%_*}" = "$xi" ]', '[ "${id%%_*}" = "${xi%%_*}" ]'),
     ("X5-exempt-regex", L, "[A-Za-z0-9_.-]+)*$'", "[A-Za-z0-9_.-]+)*,?$'"),
+    ("L1-no-lock", L, 'mkdir -- "$P/eav139-f0-submit.lock" \\', 'true \\'),
+    ("L2-lock-kept", L, '[ -z "$LOCKD" ] || rmdir -- "$LOCKD" 2>/dev/null', 'true'),
+    ("F1-fence-once", L, 'fence "before sbatch"\n', ''),
+    # F2: the read-1 finding: the name read as one word, the rest of the line dropped
+    ("F2-name-cut", L, 'while read -r id st tl nd name; do\n    [ -n "$id" ] || continue\n    ok=',
+     'while read -r id st tl nd name _; do\n    [ -n "$id" ] || continue\n    ok='),
+    ("F3-names-before-sbatch", L, '  printf \'%s\\n\' "${ARGV[*]}" >> "$PW/logs/sbatch-lines.txt"',
+     '  NAMES+=("$n")\n  printf \'%s\\n\' "${ARGV[*]}" >> "$PW/logs/sbatch-lines.txt"'),
+    ("F4-fill-unchecked", L, '> "$PW/job/$pool.argv" || stop "fill the $pool line"', '> "$PW/job/$pool.argv" || true'),
+    ("T1-postfetch-no-publish", L, '  publish "POSTFETCH PASS PW=$PW"\n  finish\n', '  DONE=1\n  echo "POSTFETCH PASS PW=$PW"\n  exit 0\n'),
+    ("G1-fill-skips-missing-connect", "fill_f0_launch_pins.py", '    conn_old = raw(CONNECT)\n    pairs.append(',
+     '    if not CONNECT.exists():\n        return 0\n    conn_old = raw(CONNECT)\n    pairs.append('),
+    ("G2-fill-text-mode", "fill_f0_launch_pins.py", '    return p.read_bytes().decode("utf-8")', '    return p.read_text()'),
     ("N1-name-re", L, "NAME_RE='^eav139_f0s_(cpu|gpu)$'", "NAME_RE='^eav139_f0'"),
 ]
 
@@ -79,7 +104,7 @@ def bound_and_extras():
     return [r.split("  ", 1)[1] for r in rows] + [f"{f0}/gates/README.md"]
 
 
-def copy_dir():
+def copy_dir(git=True):
     base = os.path.realpath(tempfile.mkdtemp(prefix="f0lm-", dir=os.environ.get("TMPDIR")))
     d = os.path.join(base, REL)
     shutil.copytree(LAUNCH, d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -88,8 +113,56 @@ def copy_dir():
         shutil.copy2(os.path.join(REPO, f), os.path.join(base, f))
     fp = os.path.join("docs", "orchestration", "fleet-power")
     shutil.copytree(os.path.join(REPO, fp), os.path.join(base, fp), ignore=shutil.ignore_patterns("__pycache__"))
-    os.mkdir(os.path.join(base, ".git"))
+    if git:                 # --plant-no-git leaves it out: the pin filler then refuses, and the baseline must fail
+        os.mkdir(os.path.join(base, ".git"))
     return base, d
+
+
+def repin(d):
+    """The mirror launcher pins the MUTATED login (SL_SHA only, by its bytes), as fill_f0_launch_pins.py would: without
+    it test_fill_check_is_clean fails on the stale pin and kills every login mutant whatever it changed (read 1 of
+    917c2389). Nothing else in the launcher depends on the login's bytes."""
+    import hashlib
+    import re
+    c = os.path.join(d, "connect_f0.sh")
+    with open(os.path.join(d, L), "rb") as fh:
+        h = hashlib.sha256(fh.read()).hexdigest()
+    text, n = re.subn(r"^SL_SHA=[0-9a-f]{64}$", f"SL_SHA={h}", open(c).read(), flags=re.M)
+    assert n == 1, "connect_f0.sh has no single SL_SHA line"
+    with open(c, "w") as fh:
+        fh.write(text)
+
+
+SKIP_RE = re.compile(r""" \.\.\. skipped (['"])(.*)\1$""")   # repr() quotes a reason holding ' with "
+SUMMARY_RE = re.compile(r"^(OK|FAILED) \(.*\bskipped=(\d+)")
+POWER = "power predicate"           # fleet_test_support.fleet_checkout's SkipTest reason names it
+
+
+def skips_of(out):
+    """unittest -v output -> {reason: count} of every skipped test (DIR-RULING-POWER-SKIP-20261214)"""
+    by, summary = {}, 0
+    for line in out.splitlines():
+        m = SKIP_RE.search(line)
+        if m:
+            by[m.group(2)] = by.get(m.group(2), 0) + 1
+        m = SUMMARY_RE.match(line)
+        if m:
+            summary = int(m.group(2))
+    if summary != sum(by.values()):     # unittest's own count is the check on this parse: a skip never goes uncounted
+        by["(skips in unittest's summary that no -v line names)"] = summary - sum(by.values())
+    return by
+
+
+def skip_gate(by, live):
+    """'' if the skips pass the gate, else why: no power-predicate skip, and the total equals the live tree's"""
+    power = sum(n for r, n in by.items() if POWER in r)
+    total = sum(by.values())
+    why = []
+    if power:
+        why.append(f"{power} power-predicate skips")
+    if total != live:
+        why.append(f"{total} skips, the live tree has {live}")
+    return "; ".join(why)
 
 
 def run_tests(d):
@@ -97,9 +170,9 @@ def run_tests(d):
     tmp = tempfile.mkdtemp(prefix="f0lt-", dir=os.environ.get("TMPDIR"))
     env["TMPDIR"] = tmp
     try:
-        r = subprocess.run([sys.executable, "-B", os.path.join(d, "tests", "test_f0_launch.py")], cwd=d,
+        r = subprocess.run([sys.executable, "-B", os.path.join(d, "tests", "test_f0_launch.py"), "-v"], cwd=d,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, timeout=900)
-        return r.returncode, r.stdout.strip().splitlines()[-1:]
+        return r.returncode, r.stdout.strip().splitlines()[-1:], skips_of(r.stdout)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -107,18 +180,30 @@ def run_tests(d):
 def main(argv):
     names = [m[0] for m in MUTANTS]
     only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
+    if "--plant-no-git" in argv:
+        only = {"__baseline_only__"}
     if len(set(names)) != len(names) or (only is not None and not only <= set(names) and only != {"__baseline_only__"}):
         print("--only names unknown mutants, or two mutants share a name")
         return 2
-    base, d = copy_dir()
+    lrc, ltail, lby = run_tests(LAUNCH)           # the live tree's own run: its skips are the bar
+    live = sum(lby.values())
+    print(f"LIVE rc={lrc} {ltail} skips={live} by reason {lby}", flush=True)
+    if lrc != 0 or skip_gate(lby, live):
+        print(f"MUTANTS the live tree's suite is not clean ({skip_gate(lby, live) or 'rc ' + str(lrc)}); nothing run")
+        return 2
+    base, d = copy_dir(git="--plant-no-git" not in argv)
     try:
-        rc, tail = run_tests(d)
+        rc, tail, by = run_tests(d)
     finally:
         shutil.rmtree(base, ignore_errors=True)
-    print(f"BASELINE rc={rc} {tail}", flush=True)
-    if rc != 0:
+    bad = skip_gate(by, live)
+    print(f"BASELINE rc={rc} {tail} skips={sum(by.values())} by reason {by}" + (f" BAD: {bad}" if bad else ""), flush=True)
+    if rc != 0 or bad:
         print("MUTANTS baseline failed; nothing run")
         return 2
+    if "--plant-no-git" in argv:
+        print("PLANT the no-.git mirror PASSED its baseline: the skip gate is broken")
+        return 1
     killed, surv, n = 0, [], 0
     for name, f, old, new in MUTANTS:
         if only is not None and name not in only:
@@ -134,7 +219,13 @@ def main(argv):
                 continue
             with open(p, "w") as fh:
                 fh.write(src.replace(old, new))
-            rc, tail = run_tests(d)
+            if f == L:
+                repin(d)
+            rc, tail, by = run_tests(d)
+            if skip_gate(by, live):                 # a mutant run that skips is never counted as a kill
+                print(f"{name} SKIPS-CHANGED rc={rc} {tail} skips={sum(by.values())} by reason {by}", flush=True)
+                surv.append(name)
+                continue
         finally:
             shutil.rmtree(base, ignore_errors=True)
         state = "KILLED" if rc != 0 else "SURVIVED"

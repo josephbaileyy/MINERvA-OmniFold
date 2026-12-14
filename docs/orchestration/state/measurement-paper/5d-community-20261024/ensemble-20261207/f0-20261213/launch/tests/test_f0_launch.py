@@ -51,6 +51,27 @@ class Pins(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_fill_check_refuses_a_missing_launcher_and_a_crlf_login(self):
+        d = Path(tempfile.mkdtemp(prefix="f0-fill-")).resolve()
+        saved = fill.LOGIN, fill.CONNECT
+        try:
+            fill.CONNECT = d / "connect_f0.sh"                       # absent: an error, never a skipped comparison
+            with self.assertRaises(SystemExit) as e:
+                fill.main(["--check"])
+            self.assertIn("no connect_f0.sh", str(e.exception))
+            fill.CONNECT = saved[1]
+            crlf = d / "login_f0.sh"
+            crlf.write_bytes(saved[0].read_bytes().replace(b"\n", b"\r\n"))
+            fill.LOGIN = crlf
+            try:
+                rc = fill.main(["--check"])
+            except SystemExit:
+                rc = "exit"
+            self.assertNotEqual(rc, 0)
+        finally:
+            fill.LOGIN, fill.CONNECT = saved
+            shutil.rmtree(d)
+
     def test_the_bound_block_covers_the_job_the_table_and_the_writers(self):
         text = (LAUNCH / "login_f0.sh").read_text()
         rows = text[text.index(fill.BEGIN) + len(fill.BEGIN):text.index(fill.END)].splitlines()
@@ -93,10 +114,13 @@ case "$1" in
 esac
 exit 0''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
-case "$*" in *" -n "*) exit 0 ;; esac
+case "$*" in *" -n "*) [ -n "${{T_STILLQ:-}}" ] && echo "301 eav139_f0s_cpu PENDING"; exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-15T00:00:00"; exit 0 ;; esac
-[ -n "${{T_QUEUED:-}}" ] && echo "1 $T_QUEUED R 1:00 1"
-[ -n "${{T_QROWS:-}}" ] && printf '%b\\n' "$T_QROWS"; exit ${{T_SQ_RC:-0}}''')
+[ "$*" = "--me -h -o %i %T %l %D %j" ] || {{ echo "unexpected squeue $*" >&2; exit 9; }}
+[ -n "${{T_QUEUED:-}}" ] && echo "1 R 1:00 1 $T_QUEUED"
+[ -n "${{T_QROWS:-}}" ] && printf '%b\\n' "$T_QROWS"
+if [ -n "${{T_QLATE:-}}" ]; then [ -f {self.d}/sq.seen ] && printf '%b\\n' "$T_QLATE"; touch {self.d}/sq.seen; fi
+exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
         fake_bin(self.d, "iris", 'echo "user x y z"; echo "m3246 x y ${T_CUSED:-100} ${T_CALLOC:-1000}"; '
                                  'echo "m3246_g x y ${T_GUSED:-100} ${T_GALLOC:-1000}"')
@@ -115,6 +139,7 @@ if [ "$1" = show ]; then rec=$(cat {self.d}/job.$3) || exit 1
 exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit 0')
         fake_bin(self.d, "hostname", "echo login01")
+        fake_bin(self.d, "date", '[ -n "${T_DATEFAIL:-}" ] && [ "$*" = "-u +%Y%m%dT%H%M%SZ" ] && exit 1; exec /bin/date "$@"')
         fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
                                '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/sbatch_f0_member.sh ]] && echo "# x" >> "${@: -1}"\n'
                                'exit 0')
@@ -167,7 +192,7 @@ exec {sys.executable} "$@"''')
         return f"{BANKV_PATH}:{sha((REPO / BANKV_PATH).read_bytes())}"
 
     def go(self, *args, **env):
-        e = {k: v for k, v in os.environ.items() if k != "ENS_DRY_RUN" and not k.startswith(("SBATCH_", "SLURM_"))}
+        e = {k: v for k, v in os.environ.items() if k != "ENS_DRY_RUN" and not k.startswith(("SBATCH_", "SLURM_", "SQUEUE_", "SACCT_", "SCANCEL_", "SCONTROL_"))}
         e.update(PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_PF_OUT="\\n".join(self.PF_OK))
         e.update(env)
         return subprocess.run(["bash", str(self.script), *args], capture_output=True, text=True, env=e, timeout=120,
@@ -314,20 +339,20 @@ exec {sys.executable} "$@"''')
 
     def test_an_eav139_f0_job_in_the_queue_stops(self):
         r = self.go(M, "smoke", self.bankv(), "-", T_QUEUED="eav139_f0s_cpu")
-        self.assert_stop(r, "an eav139_f0 job is queued or running")
-        self.assertEqual(list((self.d / "ps").iterdir()), [])
+        self.assert_stop(r, "an eav139_f0 job is queued or running (start)")
+        self.assertEqual(os.listdir(self.d / "ps"), [])           # no PW, and the submit lock released
 
     def test_an_unended_cov2d_job_stops(self):
         r = self.go(M, "smoke", self.bankv(), "-", T_COV="1")
         self.assert_stop(r, "a cov2d job is unended")
 
     def test_a_foreign_live_job_not_exempt_stops_the_smoke(self):
-        r = self.go(M, "smoke", self.bankv(), "-", T_QROWS="777 other_lane R 1:00 1")
-        self.assert_stop(r, "a job of ours is pending or running and not exempt: 777:other_lane")
+        r = self.go(M, "smoke", self.bankv(), "-", T_QROWS="777 R 1:00 1 other_lane")
+        self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 777:other_lane")
         self.assertEqual(list((self.d / "ps").iterdir()), [])
 
     def test_exempt_pairs_pass_the_fence_by_id_and_name(self):
-        rows = "777 other_lane R 1:00 1\\n888_[0-4%5] arr_lane PENDING 1:00 1\\n999_3 one_task R 1:00 1"
+        rows = "777 R 1:00 1 other_lane\\n888_[0-4%5] PENDING 1:00 1 arr_lane\\n999_3 R 1:00 1 one_task"
         r = self.go(M, "smoke", self.bankv(), "777:other_lane,888:arr_lane,999_3:one_task", T_QROWS=rows)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         for x in ("777 other_lane", "888_[0-4%5] arr_lane", "999_3 one_task"):
@@ -335,22 +360,22 @@ exec {sys.executable} "$@"''')
         self.assertEqual(len(self.sbatches()), 2)
 
     def test_an_exempt_id_with_another_name_does_not_pass(self):
-        r = self.go(M, "smoke", self.bankv(), "777:other_lane", T_QROWS="777 renamed R 1:00 1")
-        self.assert_stop(r, "a job of ours is pending or running and not exempt: 777:renamed")
+        r = self.go(M, "smoke", self.bankv(), "777:other_lane", T_QROWS="777 R 1:00 1 renamed")
+        self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 777:renamed")
         self.assertEqual(self.sbatches(), [])
 
     def test_a_task_entry_covers_that_task_only(self):
-        r = self.go(M, "smoke", self.bankv(), "999_3:one_task", T_QROWS="999_4 one_task R 1:00 1")
-        self.assert_stop(r, "a job of ours is pending or running and not exempt: 999_4:one_task")
+        r = self.go(M, "smoke", self.bankv(), "999_3:one_task", T_QROWS="999_4 R 1:00 1 one_task")
+        self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 999_4:one_task")
         self.assertEqual(self.sbatches(), [])
 
     def test_postfetch_takes_no_exempt_and_runs_beside_foreign_jobs(self):
-        r = self.go(M, "postfetch", T_QROWS="777 other_lane R 1:00 1")
+        r = self.go(M, "postfetch", T_QROWS="777 R 1:00 1 other_lane")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)    # it submits nothing: only an F0 job of ours stops it
 
     def test_squeue_failure_stops(self):
         r = self.go(M, "smoke", self.bankv(), "-", T_SQ_RC="1")
-        self.assert_stop(r, "squeue failed")
+        self.assert_stop(r, "squeue failed (start)")
 
     def test_each_pools_balance_is_gated(self):
         for env, acct in (({"T_CUSED": "999.6"}, "m3246"), ({"T_GUSED": "999.6"}, "m3246_g")):
@@ -416,6 +441,75 @@ exec {sys.executable} "$@"''')
         self.assert_stop(r, "job 302 has 2 records, not one")
         self.assertIn("scancel 301 302\n", self.calls())
 
+    # ---------------------------------------------------------------- the fence, the lock and cancel (read 1 of 917c2389)
+    def test_a_name_with_spaces_is_never_cut_to_an_exempt_name(self):
+        r = self.go(M, "smoke", self.bankv(), "777:other_lane", T_QROWS="777 R 1:00 1 other_lane extra")
+        self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 777:other_lane extra")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_the_fence_runs_again_just_before_the_first_sbatch(self):
+        r = self.go(M, "smoke", self.bankv(), "-", T_QLATE="778 PENDING 1:00 1 late_lane")
+        self.assert_stop(r, "a job of ours is pending or running and not exempt (before sbatch): 778:late_lane")
+        self.assertEqual(self.sbatches(), [])
+        self.assertNotIn("scancel", self.calls())               # no name joins the cancel list before its sbatch
+        self.assertFalse((self.d / "ps/eav139-f0-submit.lock").exists())
+
+    def test_an_eav139_f0_job_queued_after_the_start_stops_before_any_sbatch(self):
+        r = self.go(M, "smoke", self.bankv(), "-", T_QLATE="779 PENDING 0:15 1 eav139_f0s_gpu")
+        self.assert_stop(r, "an eav139_f0 job is queued or running (before sbatch)")
+        self.assertEqual(self.sbatches(), [])
+        self.assertNotIn("scancel", self.calls())
+
+    def test_a_held_submit_lock_stops_the_smoke_and_is_left_in_place(self):
+        (self.d / "ps/eav139-f0-submit.lock").mkdir()
+        r = self.go(M, "smoke", self.bankv(), "-")
+        self.assert_stop(r, f"the submit lock {self.d}/ps/eav139-f0-submit.lock exists")
+        self.assertNotIn("squeue", self.calls())
+        self.assertTrue((self.d / "ps/eav139-f0-submit.lock").is_dir())
+        r = self.go(M, "postfetch")                              # postfetch submits nothing and takes no lock
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_the_submit_lock_is_released_after_a_submit_and_after_a_stop(self):
+        r = self.go(M, "smoke", self.bankv(), "-")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse((self.d / "ps/eav139-f0-submit.lock").exists())
+        r = self.go(M, "smoke", self.bankv(), "-", T_SBFAIL="302")
+        self.assert_stop(r, "sbatch gpu")
+        self.assertFalse((self.d / "ps/eav139-f0-submit.lock").exists())
+
+    def test_a_job_still_queued_after_the_cancel_is_reported_as_cancel_failed(self):
+        r = self.go(M, "smoke", self.bankv(), "-", T_SBFAIL="302", T_STILLQ="1")
+        self.assert_stop(r, "sbatch gpu")
+        self.assertIn("CANCEL FAILED ids=[301]", r.stdout)
+        self.assertIn("still queued=[301 eav139_f0s_cpu PENDING]", (self.pw("smoke") / "logs/cancel.txt").read_text())
+
+    def test_a_fill_failure_stops_before_any_sbatch(self):
+        r = self.go(M, "smoke", self.bankv(), "-", T_SMOKE_SED="s/{PW}/{PWX}/")
+        self.assert_stop(r, "fill the cpu line")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_bank_verdict_behind_a_linked_directory_stops(self):
+        src = self.d / "src"
+        bv = src / BANKV_PATH
+        link = src / "docs/orchestration/state/zz-link"
+        link.symlink_to(os.path.relpath(bv.parent, link.parent))
+        rel = f"docs/orchestration/state/zz-link/{bv.name}"
+        r = self.go(M, "smoke", f"{rel}:{sha(bv.read_bytes())}", "-")
+        self.assert_stop(r, f"the bank verdict {rel} is not at its own path in the clone")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_failed_date_stops_before_any_write(self):
+        r = self.go(M, "smoke", self.bankv(), "-", T_DATEFAIL="1")
+        self.assert_stop(r, "date gave []")
+        self.assertEqual(os.listdir(self.d / "ps"), [])
+        self.assertEqual(self.calls(), "")
+
+    def test_postfetch_publishes_after_the_tee_ends(self):
+        r = self.go(M, "postfetch")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.rstrip().splitlines()[-2:],
+                         ["RELAYED tee_rc=0", f"POSTFETCH PASS PW={self.pw('postfetch')}"])
+
     # ---------------------------------------------------------------- arguments and environment
     def test_argument_refusals(self):
         for args, why in (((M,), "mode must be"), ((M, "submit"), "mode must be"), ((M, "postfetch", "x"), "usage"),
@@ -441,7 +535,8 @@ exec {sys.executable} "$@"''')
         self.assert_stop(r, "the bank verdict docs/orchestration/state/nope.txt is not a committed regular file at M")
 
     def test_dry_run_and_slurm_variables_stop_first(self):
-        for env in ({"ENS_DRY_RUN": "1"}, {"SBATCH_ACCOUNT": "x"}, {"SLURM_JOB_ID": "1"}):
+        for env in ({"ENS_DRY_RUN": "1"}, {"SBATCH_ACCOUNT": "x"}, {"SLURM_JOB_ID": "1"}, {"SQUEUE_STATES": "RUNNING"},
+                    {"SQUEUE_FORMAT": "%i"}, {"SACCT_FORMAT": "JobID"}, {"SCANCEL_STATE": "RUNNING"}, {"SCONTROL_ALL": "1"}):
             r = self.go(M, "smoke", self.bankv(), "-", **env)
             self.assertEqual(r.returncode, 2)
             self.assertEqual(self.calls(), "")

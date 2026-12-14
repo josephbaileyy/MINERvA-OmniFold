@@ -9,7 +9,8 @@
 # postfetch sends login_f0.sh as `bash -s <M> postfetch`. It submits nothing; its OUT is the result.
 # smoke sends login_f0.sh as `bash -s <M> smoke <bank verdict> <EXEMPT>`. EXEMPT is EAV139_EXEMPT_JOBS from this
 # shell, copied from cov2d's ack for THIS window ("id:name id:name", single spaces; empty or unset means none), sent
-# with commas for the spaces, or '-' when empty. No eav139_ job is ever exempt; the login refuses the same.
+# with commas for the spaces, or '-' when empty. No eav139_ job is ever exempt; the login refuses the same. postfetch
+# and fetch refuse the variable if it is set at all, even empty.
 # fetch sends fetch_f0.sh as `bash -s fetch <PW name>` (read-only: sacct, logs, records, a manifest; no npz).
 # Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent.
 # ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode (and
@@ -106,15 +107,15 @@ esac
 # <<< fleet portability
 SL=$HERE/login_f0.sh
 SF=$HERE/fetch_f0.sh
-SL_SHA=32987134744310d76ddf071cf1176ba97a49373154bc2268bf6a86895615fe23
-SF_SHA=a1447e9270521e1bf43be379b090028ceb18ba6a70ded3c3be00b0b27c54587f
+SL_SHA=4a468f2dded0ec41638574038d944277b2228657ea0e62be07241cf40e4e9c54
+SF_SHA=1644368c65fc454d3cec690054f48c6836885889d48d6acb0d6de0dc43f86fea
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
   postfetch) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> postfetch <M> [--check-only]"; exit 2; }
           M=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
-          [ -z "${EAV139_EXEMPT_JOBS-}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: postfetch submits no job and takes no exemptions"; exit 2; }
+          [ -z "${EAV139_EXEMPT_JOBS+x}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: postfetch submits no job and takes no exemptions"; exit 2; }
           RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M postfetch" ;;
   smoke)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> smoke <M> <bank verdict> [--check-only]"; exit 2; }
           M=$4; BANKV=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
@@ -135,7 +136,7 @@ case "$MODE" in
   fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
           PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
           [[ "$PWN" =~ ^eav139-f0-smoke-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an F0 smoke PW name"; exit 2; }
-          [ -z "${EAV139_EXEMPT_JOBS-}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: fetch submits no job and takes no exemptions"; exit 2; }
+          [ -z "${EAV139_EXEMPT_JOBS+x}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: fetch submits no job and takes no exemptions"; exit 2; }
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
   *) echo "REFUSED: usage: <sha> <token> postfetch <M> | smoke <M> <bank verdict> | fetch <PW name> [--check-only]"; exit 2 ;;
 esac
@@ -169,6 +170,7 @@ SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/f0.XXXXXX") || { SNAPDIR=; echo "REFUSED
 SNAP=$SNAPDIR/s.sh
 snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes the copy an exclusive create
   local s
+  [ -f "$1" ] && [ ! -L "$1" ] || { echo "REFUSED: $1 is not a regular file"; return 3; }
   cat -- "$1" > "$2" || { echo "REFUSED: cannot copy $1"; return 3; }
   s=$(shasum -a 256 "$2") || { echo "REFUSED: cannot hash the snapshot of $1"; return 3; }
   [ "${s%% *}" = "$3" ] || { echo "REFUSED: $1 is ${s%% *}, not the pinned $3"; return 3; }
@@ -234,7 +236,7 @@ certleft() {   # seconds left on CERT, or -1: every command it reads must succee
 }
 left=$(certleft)
 [[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
-TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'
+TAPE_RE=$'(^|[/"\'[:space:]=])[.]tape([/"\'[:space:]]|$)'   # a .tape component, bounded by / quote space = or the line's end
 if [ "$MODE" != fetch ]; then
   ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
   rows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0}
@@ -242,6 +244,8 @@ if [ "$MODE" != fetch ]; then
   [ -n "$rows" ] || { echo "REFUSED: blinding: the login snapshot binds no package files"; exit 6; }
   nt=0
   while read -r want rel; do
+    rd=$(cd "$ROOT/${rel%/*}" && pwd -P) && [ "$rd" = "$ROOT/${rel%/*}" ] && [ -f "$ROOT/$rel" ] && [ ! -L "$ROOT/$rel" ] \
+      || { echo "REFUSED: blinding: $rel is not a regular file at its own path (a link on the way)"; exit 6; }
     s=$(shasum -a 256 "$ROOT/$rel") || { echo "REFUSED: blinding: cannot hash $rel"; exit 6; }
     [ "${s%% *}" = "$want" ] || { echo "REFUSED: blinding: $rel is ${s%% *}, not the bound $want"; exit 6; }
     hit=$(/usr/bin/grep -nE "$TAPE_RE" "$ROOT/$rel"); rc=$?
@@ -255,13 +259,14 @@ fi
 echo "gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, AC, cert ${left}s"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
 TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS
+[[ "$TS" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: date gave [$TS]"; exit 3; }
 mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
 echo "OUT=$OUT"
-printf 's %s %s\n' "$HOST_L" "$RCMD" > "$OUT/remote-commands.txt"
-printf '%s  %s (sent as its verified snapshot)\n' "$PIN" "$SCRIPT" > "$OUT/script-sha256.txt"
-printf '%s\n' "$l" > "$OUT/launcher-sha256.txt"
-echo "token $TOKEN" > "$OUT/window.txt"
-echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"
+{ printf 's %s %s\n' "$HOST_L" "$RCMD" > "$OUT/remote-commands.txt" \
+  && printf '%s  %s (sent as its verified snapshot)\n' "$PIN" "$SCRIPT" > "$OUT/script-sha256.txt" \
+  && printf '%s\n' "$l" > "$OUT/launcher-sha256.txt" \
+  && echo "token $TOKEN" > "$OUT/window.txt" \
+  && echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"; } || { echo "REFUSED: could not write the OUT records under $OUT"; exit 3; }
 step() {   # step <x> <host> <remote command> <script> <local wall s>
   local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
   lft=$(certleft)

@@ -7,13 +7,15 @@ list `EAV139_EXEMPT_JOBS`.
 | file | what it is |
 |---|---|
 | `connect_f0.sh` | the fleet's launcher, one attached connect to saul: `<GO sha> <token> postfetch <M>`, `smoke <M> <bank verdict>` or `fetch <PW name>`, each with `[--check-only]`. Its power predicate and portability block are rendered by `fill_f0_launch_pins.py` (through `fleet-power/render_power.py`), never hand-written. smoke hands `EAV139_EXEMPT_JOBS` to the login; postfetch and fetch refuse it |
-| `fetch_f0.sh` | the read-only fetch of a smoke PW: sacct, logs, census, records, and a manifest (npz by sha256 only) |
+| `fetch_f0.sh` | the read-only fetch of a smoke PW: sacct of this package's two job names, the smoke's logs by name (`*.out`, `*.log`, `*.txt`, `tee.rc`), census, the smoke member's records, and a manifest (npz by sha256 only). Content comes only from plain files, read through descriptors checked against a second walk of the path |
 | `login_f0.sh` | the login step, sent on stdin: `bash -s <M> postfetch`, or `bash -s <M> smoke <bank verdict REPOPATH:SHA> <EXEMPT>` |
 | `fill_f0_launch_pins.py` | writes the login's BOUND block and the launcher's SL_SHA/SF_SHA, then renders the launcher's blocks; `--check` fails on drift |
-| `tests/test_f0_launch.py` | the login under fake git, Slurm, iris and lfs (41 tests); `python3 -B tests/test_f0_launch.py` |
-| `tests/mutants_f0_launch.py` | 38 mutants of the login, each run in a mirror against the tests; `--only __baseline_only__` runs the baseline alone |
-| `tests/test_f0_connect.py` | the launcher, rendered, under fake ssh, pmset, ssh-keygen and date, and the fetch under fake find, stat and sacct (13 tests). On Linux it needs a listed fleet host: it skips elsewhere by design |
-| `tests/mutants_f0_connect.py` | 26 mutants of the launcher and fetch, in a mirror that is a real git repository (the power predicate reads fleet-hosts.txt from HEAD); a skipped test fails the run |
+| `tests/test_f0_launch.py` | the login under fake git, Slurm, iris and lfs (52 tests); `python3 -B tests/test_f0_launch.py` |
+| `tests/mutants_f0_launch.py` | 50 mutants of the login and the pin filler, each run in a mirror against the tests. After a login mutant the mirror launcher's SL_SHA is re-pinned, so the pin test cannot kill it alone. `--only __baseline_only__` runs the baseline alone; `--plant-no-git` must end rc 2 |
+| `tests/test_f0_connect.py` | the launcher, rendered, under fake ssh, pmset, ssh-keygen and date, and the fetch under fake find, stat and sacct (21 tests). On Linux it needs a listed fleet host: it skips elsewhere by design |
+| `tests/mutants_f0_connect.py` | 37 mutants of the launcher and fetch, in a mirror that is a real git repository (the power predicate reads fleet-hosts.txt from HEAD); a skipped test fails the run |
+| both mutant runners | the skip gate (DIR-RULING-POWER-SKIP-20261214): the live tree's suite runs first, and every run's skips are counted by reason, cross-checked against unittest's own count. The baseline is BAD with any power-predicate skip or a total other than the live tree's; a mutant run whose skips differ is a survivor, never a kill |
+| `reads/read1-917c2389-codex-school2/` | the HIGH second read of 917c2389 (NO SIGN-OFF) and `DISPOSITIONS.md`, finding by finding |
 | `mutant-runs/<date>-<head>/` | each full mutant run: verbatim output, head, slot times, and the disposition of every survivor |
 
 ## Modes
@@ -29,8 +31,13 @@ list `EAV139_EXEMPT_JOBS`.
   - Each job is read back: one record, name, account, debug QOS, 0:15, one node, not an array. Features is recorded,
     not gated.
   - Job names are `eav139_f0s_cpu` and `eav139_f0s_gpu`, which #2160 fixed in `f0_gates.py smoke`.
-  - **The submit fence.** Before anything is reserved, every live job of ours (`squeue --me`) STOPs the smoke unless
-    EXEMPT names it by id and name. EXEMPT is `-` or the cov2d ack's `EAV139_EXEMPT_JOBS` with commas for spaces.
+  - **The submit lock.** A smoke takes `/pscratch/sd/j/josephrb/eav139-f0-submit.lock` by an exclusive mkdir before
+    its first queue read. It removes the lock on every exit it reaches. A stale lock STOPs the next smoke: check the
+    queue, then `rmdir` it by hand.
+  - **The submit fence.** Before anything is reserved, and again just before the first sbatch, every live job of
+    ours (`squeue --me`, the name printed last so that a name with spaces is read whole) STOPs the smoke unless
+    EXEMPT names it by id and exact name. The SQUEUE_, SACCT_, SCANCEL_ and SCONTROL_ variables, which could filter
+    what those commands print, STOP the login. A job name joins the cancel list only just before its own sbatch. EXEMPT is `-` or the cov2d ack's `EAV139_EXEMPT_JOBS` with commas for spaces.
     No `eav139_` job can be exempt. An `id:name` entry also covers that array's tasks (a pending array prints as
     `id_[0-4%5]`); an `id_N:name` entry covers that task only. postfetch takes no EXEMPT: it submits nothing, and only
     an `eav139_f0` job of ours stops it.

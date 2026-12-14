@@ -116,10 +116,11 @@ exec /bin/date "$@"''')
 
     def test_exempt_jobs_reach_only_the_smoke_and_are_checked(self):
         for mode in (("postfetch", M), ("fetch", PWN)):
-            with self.subTest(mode=mode[0]):
-                r = self.go(self.sha, TOK, *mode, "--check-only", EAV139_EXEMPT_JOBS="123:other")
-                self.assertEqual(r.returncode, 2, r.stdout)
-                self.assertIn("takes no exemptions", r.stdout)
+            for x in ("123:other", ""):                          # set at all, even empty, refuses
+                with self.subTest(mode=mode[0], x=x):
+                    r = self.go(self.sha, TOK, *mode, "--check-only", EAV139_EXEMPT_JOBS=x)
+                    self.assertEqual(r.returncode, 2, r.stdout)
+                    self.assertIn("takes no exemptions", r.stdout)
         for x, why in (("123:x  456:y", "single-space"), ("123:x,456:y", "single-space"), (" 123:x", "single-space"),
                        ("123:x ", "single-space"), ("123", "single-space"), ("123:x\n456:y", "single-space"),
                        ("123:other 456:eav139_b3p", "may not exempt our own job")):
@@ -163,11 +164,17 @@ exec /bin/date "$@"''')
         self.assertNotIn("blinding:", r.stdout)
 
     def test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses(self):
+        self.tape_line_refuses("/pscratch/x/.tape/y\n")
+
+    def test_a_quoted_tape_path_in_a_bound_file_refuses(self):
+        self.tape_line_refuses("p = '/pscratch/x/stage/.tape'\n")
+
+    def tape_line_refuses(self, line):
         """past the sha check: the bound file carries a .tape path, the login copy binds THAT sha, and the launcher
         pins that login, so only the scan can refuse (rc 6)"""
         tab = self.d / "repo" / F0 / "gates/tables/f0-reads.tsv"
         old = sha(tab.read_bytes())
-        tab.write_text(tab.read_text() + "/pscratch/x/.tape/y\n")
+        tab.write_text(tab.read_text() + line)
         lg = self.pkg / "login_f0.sh"
         text = lg.read_text()
         self.assertEqual(text.count(old), 1)
@@ -179,6 +186,25 @@ exec /bin/date "$@"''')
         r = self.go(sha(c.read_bytes()), TOK, "smoke", M, BANKV, "--check-only")
         self.assertEqual(r.returncode, 6, r.stdout + r.stderr)
         self.assertIn("tables/f0-reads.tsv names a .tape path", r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+
+    def test_a_bound_file_behind_a_linked_directory_refuses(self):
+        tables = self.d / "repo" / F0 / "gates/tables"
+        moved = self.d / "elsewhere-tables"
+        tables.rename(moved)
+        tables.symlink_to(moved)                                  # the same bytes, reached through a link
+        r = self.go(self.sha, TOK, "smoke", M, BANKV, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout + r.stderr)
+        self.assertIn("is not a regular file at its own path", r.stdout)
+
+    def test_a_linked_script_source_refuses_before_its_snapshot(self):
+        real = self.d / "fetch-copy.sh"
+        shutil.copy(self.pkg / "fetch_f0.sh", real)
+        (self.pkg / "fetch_f0.sh").unlink()
+        (self.pkg / "fetch_f0.sh").symlink_to(real)               # the pinned bytes, through a link
+        r = self.go(self.sha, TOK, "fetch", PWN, "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("fetch_f0.sh is not a regular file", r.stdout)
         self.assertFalse((self.d / "ssh.log").exists())
 
     def test_sends_the_pinned_scripts_with_the_pinned_commands(self):
@@ -236,18 +262,22 @@ class Fetch(unittest.TestCase):
         self.script.write_text(src.replace(old, f"PS={self.d}/ps\n"))
         (self.d / "find.py").write_text(FIND_SHIM)
         fake_bin(self.d, "find", f'exec {sys.executable} {self.d}/find.py "$@"')
-        fake_bin(self.d, "stat", '/usr/bin/stat --version >/dev/null 2>&1 && exec /usr/bin/stat "$@"\n'
-                                 '[ "$1" = -c ] && [ "$2" = %s ] && exec /usr/bin/stat -f %z "$3"\n'
-                                 '[ "$1" = -c ] && [ "$2" = %h ] && exec /usr/bin/stat -f %l "$3"; exit 1')
-        fake_bin(self.d, "sacct", 'echo "sacct $*"')
+        fake_bin(self.d, "stat", 'if [ -n "${T_FDLIE:-}" ] && [ "$1" = -L ] && [ "$3" = %d:%i:%h ] && [[ $4 == /dev/fd/* ]]; then '
+                                 'echo 0:0:1; exit 0; fi\n'
+                                 '/usr/bin/stat --version >/dev/null 2>&1 && exec /usr/bin/stat "$@"\n'
+                                 '[ "$1" = -c ] && [ "$2" = %h ] && exec /usr/bin/stat -f %l "$3"\n'
+                                 '[ "$1" = -c ] && [ "$2" = %d:%i:%h ] && exec /usr/bin/stat -f %d:%i:%l "$3"\n'
+                                 '[ "$1" = -L ] && [ "$2" = -c ] && [ "$3" = %d:%i:%h ] && exec /usr/bin/stat -L -f %d:%i:%l "$4"\n'
+                                 '[ "$1" = -L ] && [ "$2" = -c ] && [ "$3" = %s ] && exec /usr/bin/stat -L -f %z "$4"; exit 1')
+        fake_bin(self.d, "sacct", 'echo "sacct $*"; exit ${T_SACCT_RC:-0}')
         fake_bin(self.d, "hostname", "echo login01")
         self.pw = self.d / "ps" / PWN
 
     def tearDown(self):
         shutil.rmtree(self.d)
 
-    def go(self, *args):
-        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin")
+    def go(self, *args, **env):
+        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", **env)
         return subprocess.run(["bash", str(self.script), *args], capture_output=True, text=True, env=e, timeout=60,
                               stdin=subprocess.DEVNULL)
 
@@ -262,8 +292,8 @@ class Fetch(unittest.TestCase):
         (pw / "census.sha256").write_text("ab" * 32 + "\n")
         (pw / "logs/login.log").write_text("login log\n")
         (pw / "logs/eav139_f0s_cpu_301.out").write_text("cpu job log\n")
-        (pw / "rerun-cpu-f4_x.json").write_text('{"verdict": "PASS"}\n')
-        (pw / "manifest-cpu-f4_x.tsv").write_text("row\n")
+        (pw / "rerun-cpu-f4_genie_cv_half_s970000.json").write_text('{"verdict": "PASS"}\n')
+        (pw / "manifest-cpu-f4_genie_cv_half_s970000.tsv").write_text("row\n")
         (pw / "out-cpu-f4_x").mkdir()
         (pw / "out-cpu-f4_x/f4_x.npz").write_bytes(b"NPZBYTES")
         return pw
@@ -278,9 +308,9 @@ class Fetch(unittest.TestCase):
         self.smoke_pw()
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("sacct -j 301,302 -P", r.stdout)
+        self.assertIn("sacct -j 301,302 -P --name=eav139_f0s_cpu,eav139_f0s_gpu -o ", r.stdout)
         for f in ("logs/login.log", "logs/eav139_f0s_cpu_301.out", "census.json", "census.sha256",
-                  "rerun-cpu-f4_x.json", "manifest-cpu-f4_x.tsv"):
+                  "rerun-cpu-f4_genie_cv_half_s970000.json", "manifest-cpu-f4_genie_cv_half_s970000.tsv"):
             self.assertIn(f"== FILE {f} sha256=", r.stdout)
         self.assertIn("cpu job log", r.stdout)
         self.assertIn(f"{sha(b'NPZBYTES')}\t8\tout-cpu-f4_x/f4_x.npz", r.stdout)
@@ -301,16 +331,74 @@ class Fetch(unittest.TestCase):
 
     def test_an_npz_or_a_hard_linked_file_is_never_printed(self):
         pw = self.smoke_pw()
-        (pw / "logs/odd.npz").write_bytes(b"LOGNPZ")
+        (pw / "logs/odd.npz.log").write_bytes(b"LOGNPZ")
         (pw / "logs/hard.log").write_text("hard linked\n")
         os.link(pw / "logs/hard.log", self.d / "outside-link")
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("== SKIPPED logs/odd.npz", r.stdout)
+        self.assertIn("== SKIPPED logs/odd.npz.log", r.stdout)
         self.assertIn("== SKIPPED logs/hard.log", r.stdout)
         self.assertNotIn("LOGNPZ", r.stdout)
         self.assertNotIn("hard linked", r.stdout)
         self.assertIn("hard-linked-not-read\t12\tlogs/hard.log", r.stdout)
+
+    def test_a_newline_name_never_reaches_an_outside_file(self):
+        pw = self.smoke_pw()
+        (self.d / "outside.npz").write_bytes(b"OUTSIDEARRAY")
+        (pw / "logs/report").write_text("decoy\n")               # the first line of the name: a plain file
+        (pw / "logs/report\nextra.out").symlink_to(self.d / "outside.npz")
+        r = self.go("fetch", PWN)
+        self.assertNotIn("OUTSIDEARRAY", r.stdout)
+        self.assertNotIn(sha(b"OUTSIDEARRAY"), r.stdout)
+        self.assertIn("== SKIPPED logs/report", r.stdout)
+        (pw / "logs/report\nextra.out").unlink()                 # a hard link: the descriptor check alone passes it
+        os.link(self.d / "outside.npz", pw / "logs/report\nextra.out")
+        r = self.go("fetch", PWN)
+        self.assertNotIn("OUTSIDEARRAY", r.stdout)
+        self.assertIn("== SKIPPED logs/report", r.stdout)
+
+    def test_a_linked_logs_directory_lists_nothing_under_it(self):
+        pw = self.smoke_pw()
+        (self.d / "outside").mkdir()
+        (self.d / "outside/secret-name.log").write_text("OUTSIDE LOG\n")
+        shutil.rmtree(pw / "logs")
+        (pw / "logs").symlink_to(self.d / "outside")
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== SKIPPED logs (not a plain directory", r.stdout)
+        self.assertNotIn("secret-name", r.stdout)
+        self.assertNotIn("OUTSIDE LOG", r.stdout)
+
+    def test_only_the_smoke_logs_and_the_smoke_members_records_are_printed(self):
+        pw = self.smoke_pw()
+        (pw / "logs/product.npz.bak").write_bytes(b"BAKBYTES")
+        (pw / "logs/notes.dat").write_text("DATBYTES\n")
+        (pw / "rerun-cpu-other_member.json").write_text("OTHERREC\n")
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for b in ("BAKBYTES", "DATBYTES", "OTHERREC"):
+            self.assertNotIn(b, r.stdout)
+        self.assertIn(f"{sha(b'BAKBYTES')}\t8\tlogs/product.npz.bak", r.stdout)   # listed in the MANIFEST only
+
+    def test_a_failed_sacct_or_an_unreadable_file_is_rc_3(self):
+        pw = self.smoke_pw()
+        r = self.go("fetch", PWN, T_SACCT_RC="1")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("FETCH-ERROR sacct rc 1", r.stdout)
+        if os.geteuid() != 0:
+            (pw / "manifest-cpu-f4_genie_cv_half_s970000.tsv").chmod(0)
+            r = self.go("fetch", PWN)
+            self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+            self.assertIn("FETCH-ERROR open", r.stdout)
+            self.assertIn("rc=3", r.stdout.splitlines()[-1])     # the run reached its end line
+
+    def test_a_descriptor_that_is_not_the_checked_file_is_never_read(self):
+        self.smoke_pw()                                           # stat on the open descriptors names another file
+        r = self.go("fetch", PWN, T_FDLIE="1")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("== SKIPPED logs/login.log (changed between the check and the read)", r.stdout)
+        self.assertNotIn("login log", r.stdout)
+        self.assertIn("FETCH-ERROR census.json changed or is not plain under PW (not read)", r.stdout)
 
     def test_no_jobs_recorded(self):
         pw = self.smoke_pw()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Write the F0 launch login's BOUND block (and, once it exists, the launcher's script pins) from this checkout.
+"""Write the F0 launch login's BOUND block and the launcher's script pins from this checkout.
 
-    python3 -B fill_f0_launch_pins.py            rewrite login_f0.sh's BOUND heredoc (and connect_f0.sh's SL_SHA/SF_SHA, then render_power.apply)
+    python3 -B fill_f0_launch_pins.py            rewrite login_f0.sh's BOUND heredoc and connect_f0.sh's SL_SHA/SF_SHA, then render_power.apply
     python3 -B fill_f0_launch_pins.py --check    exit 1 (and change nothing) if a file is not what a fill would write
 
 Built from arrays-a's fill_arrays_a_pins.py. The chain: the bound files -> login_f0.sh's heredoc (the deploy's blobs,
@@ -9,6 +9,8 @@ checked by the login and by sbatch_f0_member.sh) -> login_f0.sh's and fetch_f0.s
 launcher's sha256 in the GO. BOUND: the gates package's driver, job script and committed tables, the stage package's
 read set, cov2d's protected list (f0_gates.PROT), every ``nd-unfolding/ensemble/*.py`` but its tests (the three F0
 writers and what they import), and ``setup_salloc_env.sh``. Every digest is computed here from the bytes; none is typed.
+The scripts are read and written as raw bytes (no newline translation), so a CRLF copy is drift, as it is to the
+launcher's raw-byte pins; a missing launcher or fetch is an error, never a skipped comparison.
 """
 from __future__ import annotations
 
@@ -50,6 +52,12 @@ def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def raw(p: Path) -> str:
+    if not p.is_file():
+        raise SystemExit(f"fill_f0_launch_pins: no {p.name}")
+    return p.read_bytes().decode("utf-8")
+
+
 def filled_login(text: str) -> str:
     if text.count(BEGIN) != 1 or text.count(END) != 1 or text.index(BEGIN) > text.index(END):
         raise SystemExit("fill_f0_launch_pins: login_f0.sh has no single BOUND heredoc")
@@ -70,21 +78,21 @@ def main(argv: list[str]) -> int:
     if argv and not check:
         raise SystemExit("usage: fill_f0_launch_pins.py [--check]")
     pairs = []
-    login_old = LOGIN.read_text()
+    login_old = raw(LOGIN)
     login_new = filled_login(login_old)
     pairs.append((LOGIN, login_old, login_new))
     login_sha = hashlib.sha256(login_new.encode()).hexdigest()
-    if CONNECT.exists():
-        conn_old = CONNECT.read_text()
-        pairs.append((CONNECT, conn_old, filled_connect(conn_old, login_sha, sha(FETCH))))
+    raw(FETCH)
+    conn_old = raw(CONNECT)
+    pairs.append((CONNECT, conn_old, filled_connect(conn_old, login_sha, sha(FETCH))))
     drift = [p.name for p, old, new in pairs if old != new]
     if check:
         print(f"fill_f0_launch_pins --check: {'DRIFT ' + ' '.join(drift) if drift else 'OK'}")
         return 1 if drift else 0
     for p, _, new in pairs:
-        p.write_text(new)
-    print(f"bound {len(bound_files())} files; login {login_sha}"
-          + (f"; fetch {sha(FETCH)}; launcher {hashlib.sha256(pairs[1][2].encode()).hexdigest()}" if len(pairs) > 1 else ""))
+        p.write_bytes(new.encode("utf-8"))
+    print(f"bound {len(bound_files())} files; login {login_sha}; fetch {sha(FETCH)}; "
+          f"launcher {hashlib.sha256(pairs[1][2].encode()).hexdigest()}")
     return 0
 
 

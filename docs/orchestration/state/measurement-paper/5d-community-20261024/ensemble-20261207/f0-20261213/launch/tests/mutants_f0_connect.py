@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """Mutants of connect_f0.sh and fetch_f0.sh, each run against tests/test_f0_connect.py in a mirror (never the live tree).
 
-    python3 -I tests/mutants_f0_connect.py [--only NAME[,NAME...]]
+    python3 -I tests/mutants_f0_connect.py [--only NAME[,NAME...] | --only __baseline_only__ | --plant-no-git]
+
+SKIPS (DIR-RULING-POWER-SKIP-20261214): every suite runs with -v and its skipped tests are counted BY REASON. The
+live tree's suite runs first; the baseline is BAD (rc 2, nothing run) if it has any power-predicate skip or a skip
+total other than the live tree's, and a mutant run whose skips differ from the live tree's is a survivor
+(SKIPS-CHANGED), never a kill. --plant-no-git builds the baseline mirror with no repository and must end BAD or
+failed (rc 2); a pass there is rc 1.
 
 The mirror is a temp base laid out like the checkout: this package at its repo-relative path, every file the login's
 BOUND block names, docs/orchestration/fleet-power/ WHOLE, and a REAL git repository whose HEAD commits
@@ -14,6 +20,7 @@ and no mutant here touches one. The baseline runs first; if it fails, nothing ru
 exactly once prints ANCHOR-MISSING and counts as a SURVIVOR. One line per mutant; the last line is
 `MUTANTS killed=<k>/<n> survivors=<names>`. Exit 0 only if the baseline passes and every mutant is killed."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -38,9 +45,9 @@ MUTANTS = [
     ("K7-blind-sha", C, '[ "${s%% *}" = "$want" ] || {', 'true || {'),
     ("K8-blind-scan", C, '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding: $rel', 'true || { echo "REFUSED: blinding: $rel'),
     ("K9-blind-rows", C, 'index($2, "/ensemble-20261207/f0-20261213/")', 'index($2, "/ensemble-20261207/f0-20261213/gates/")'),
-    ("K10-postfetch-exempt", C, '[ -z "${EAV139_EXEMPT_JOBS-}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: postfetch',
+    ("K10-postfetch-exempt", C, '[ -z "${EAV139_EXEMPT_JOBS+x}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: postfetch',
      'true || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: postfetch'),
-    ("K11-fetch-exempt", C, '[ -z "${EAV139_EXEMPT_JOBS-}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: fetch',
+    ("K11-fetch-exempt", C, '[ -z "${EAV139_EXEMPT_JOBS+x}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: fetch',
      'true || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: fetch'),
     ("K12-exempt-re", C, '[[ "$EXEMPT" =~ $XRE ]] ||', 'true ||'),
     ("K13-exempt-own", C, '[[ "${x#*:}" != eav139_* ]] ||', 'true ||'),
@@ -51,7 +58,23 @@ MUTANTS = [
     ("K18-postfetch-wall", C, 'exec timeout -k 150 1500 nice', 'exec timeout -k 150 15000 nice'),
     ("K19-ssh-config", C, '"$SSH" -F /dev/null -T', '"$SSH" -T'),
     ("K20-ssh-rc", C, '  return "$rc"\n}', '  return 0\n}'),
-    ("F1-npz", F, '  case "$rel" in *.npz) return 1 ;; esac\n', ''),
+    ("K21-postfetch-empty-exempt", C, '"${EAV139_EXEMPT_JOBS+x}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: postfetch',
+     '"${EAV139_EXEMPT_JOBS-}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: postfetch'),
+    ("K22-blind-path", C, 'rd=$(cd "$ROOT/${rel%/*}" && pwd -P) && [ "$rd" = "$ROOT/${rel%/*}" ] && [ -f "$ROOT/$rel" ] && [ ! -L "$ROOT/$rel" ] \\',
+     'true \\'),
+    ("K23-tape-quote", C, "TAPE_RE=$'(^|[/\"\\'[:space:]=])[.]tape([/\"\\'[:space:]]|$)'",
+     "TAPE_RE='(^|[/\"[:space:]=])[.]tape([/\"[:space:]]|$)'"),
+    ("K24-src-link", C, '[ -f "$1" ] && [ ! -L "$1" ] || { echo "REFUSED: $1 is not a regular file"', 'true || { echo "REFUSED: $1 is not a regular file"'),
+    ("F1-npz", F, '  case "${rel,,}" in *.npz*) return 1 ;; esac\n', ''),
+    # F7: the read-1 finding (both guards off): a path is walked as the parts before its first newline
+    ("F7-newline-walk", F, '  case "$rel" in *$\'\\n\'*) return 1 ;; esac\n  case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac\n  IFS=/ read -r -a parts <<< "$rel"\n  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n  [ "$cur" = "$1" ] && ',
+     '  case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac\n  IFS=/ read -r -a parts <<< "$rel"\n  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n  '),
+    ("F8-logs-dir-link", F, 'if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then', 'if [ -d "$PW/logs" ]; then'),
+    ("F9-log-glob", F, 'logs=("$PW"/logs/*.out "$PW"/logs/*.log "$PW"/logs/*.txt "$PW"/logs/tee.rc)', 'logs=("$PW"/logs/*)'),
+    ("F10-member-glob", F, '"$PW"/rerun-{cpu,gpu}-"$MEMBER".json', '"$PW"/rerun-*.json'),
+    ("F11-show-same", F, '  if ! same "$1" 4 5; then', '  if false; then'),
+    ("F12-manifest-same", F, '      elif ! same "$PW/$rel" 4; then', '      elif false; then'),
+    ("F13-sacct-name", F, ' --name=eav139_f0s_cpu,eav139_f0s_gpu -o ', ' -o '),
     ("F2-symlink", F, '[ ! -L "$cur" ] || return 1; done', 'true; done'),
     ("F3-hardlink", F, '[ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]', '[ -f "$cur" ]'),
     ("F4-pw-re", F, '[[ $2 =~ ^eav139-f0-smoke-', '[[ $2 =~ ^eav139-f0-[a-z]+-'),
@@ -68,7 +91,7 @@ def bound_files():
     return [r.split("  ", 1)[1] for r in rows]
 
 
-def copy_dir():
+def copy_dir(git=True):
     base = os.path.realpath(tempfile.mkdtemp(prefix="f0cm-", dir=os.environ.get("TMPDIR")))
     d = os.path.join(base, REL)
     shutil.copytree(LAUNCH, d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -77,6 +100,8 @@ def copy_dir():
         shutil.copy2(os.path.join(REPO, f), os.path.join(base, f))
     fp = os.path.join("docs", "orchestration", "fleet-power")
     shutil.copytree(os.path.join(REPO, fp), os.path.join(base, fp), ignore=shutil.ignore_patterns("__pycache__"))
+    if not git:             # --plant-no-git: the mirror fs4 found (no repository); its baseline must be BAD
+        return base, d
     blob = subprocess.run(["git", "-C", REPO, "show", f"HEAD:{HOSTS}"], check=True, stdout=subprocess.PIPE,
                           env=GIT_ENV).stdout
     with open(os.path.join(base, HOSTS), "wb") as fh:
@@ -88,17 +113,50 @@ def copy_dir():
     return base, d
 
 
+SKIP_RE = re.compile(r""" \.\.\. skipped (['"])(.*)\1$""")   # repr() quotes a reason holding ' with "
+SUMMARY_RE = re.compile(r"^(OK|FAILED) \(.*\bskipped=(\d+)")
+POWER = "power predicate"           # fleet_test_support.fleet_checkout's SkipTest reason names it
+
+
+def skips_of(out):
+    """unittest -v output -> {reason: count} of every skipped test (DIR-RULING-POWER-SKIP-20261214)"""
+    by, summary = {}, 0
+    for line in out.splitlines():
+        m = SKIP_RE.search(line)
+        if m:
+            by[m.group(2)] = by.get(m.group(2), 0) + 1
+        m = SUMMARY_RE.match(line)
+        if m:
+            summary = int(m.group(2))
+    if summary != sum(by.values()):     # unittest's own count is the check on this parse: a skip never goes uncounted
+        by["(skips in unittest's summary that no -v line names)"] = summary - sum(by.values())
+    return by
+
+
+def skip_gate(by, live):
+    """'' if the skips pass the gate, else why: no power-predicate skip, and the total equals the live tree's"""
+    power = sum(n for r, n in by.items() if POWER in r)
+    total = sum(by.values())
+    why = []
+    if power:
+        why.append(f"{power} power-predicate skips")
+    if total != live:
+        why.append(f"{total} skips, the live tree has {live}")
+    return "; ".join(why)
+
+
 def run_tests(d):
     env = dict(os.environ)
     tmp = tempfile.mkdtemp(prefix="f0ct-", dir=os.environ.get("TMPDIR"))
     env["TMPDIR"] = tmp
     try:
-        r = subprocess.run([sys.executable, "-B", os.path.join(d, "tests", "test_f0_connect.py")], cwd=d,
+        r = subprocess.run([sys.executable, "-B", os.path.join(d, "tests", "test_f0_connect.py"), "-v"], cwd=d,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, timeout=900)
         tail = r.stdout.strip().splitlines()[-1:]
-        if "skipped" in r.stdout.rsplit("\n----------", 1)[-1]:
-            return 99, tail + ["(a test SKIPPED: the mirror cannot run the launcher here)"]
-        return r.returncode, tail
+        by = skips_of(r.stdout)
+        if by:      # kept from the first draft: any skip fails the run (the gate below also names them)
+            return 99, tail + ["(a test SKIPPED: the mirror cannot run the launcher here)"], by
+        return r.returncode, tail, by
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -106,18 +164,30 @@ def run_tests(d):
 def main(argv):
     names = [m[0] for m in MUTANTS]
     only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
+    if "--plant-no-git" in argv:
+        only = {"__baseline_only__"}
     if len(set(names)) != len(names) or (only is not None and not only <= set(names) and only != {"__baseline_only__"}):
         print("--only names unknown mutants, or two mutants share a name")
         return 2
-    base, d = copy_dir()
+    lrc, ltail, lby = run_tests(LAUNCH)           # the live tree's own run: its skips are the bar
+    live = sum(lby.values())
+    print(f"LIVE rc={lrc} {ltail} skips={live} by reason {lby}", flush=True)
+    if lrc != 0 or skip_gate(lby, live):
+        print(f"MUTANTS the live tree's suite is not clean ({skip_gate(lby, live) or 'rc ' + str(lrc)}); nothing run")
+        return 2
+    base, d = copy_dir(git="--plant-no-git" not in argv)
     try:
-        rc, tail = run_tests(d)
+        rc, tail, by = run_tests(d)
     finally:
         shutil.rmtree(base, ignore_errors=True)
-    print(f"BASELINE rc={rc} {tail}", flush=True)
-    if rc != 0:
+    bad = skip_gate(by, live)
+    print(f"BASELINE rc={rc} {tail} skips={sum(by.values())} by reason {by}" + (f" BAD: {bad}" if bad else ""), flush=True)
+    if rc != 0 or bad:
         print("MUTANTS baseline failed; nothing run")
         return 2
+    if "--plant-no-git" in argv:
+        print("PLANT the no-.git mirror PASSED its baseline: the skip gate is broken")
+        return 1
     killed, surv, n = 0, [], 0
     for name, f, old, new in MUTANTS:
         if only is not None and name not in only:
@@ -140,7 +210,11 @@ def main(argv):
                     print(f"{name} REFILL-FAILED {fr.stdout.strip()[-200:]}", flush=True)
                     surv.append(name)
                     continue
-            rc, tail = run_tests(d)
+            rc, tail, by = run_tests(d)
+            if skip_gate(by, live):                 # a mutant run that skips is never counted as a kill
+                print(f"{name} SKIPS-CHANGED rc={rc} {tail} skips={sum(by.values())} by reason {by}", flush=True)
+                surv.append(name)
+                continue
         finally:
             shutil.rmtree(base, ignore_errors=True)
         state = "KILLED" if rc != 0 else "SURVIVED"
