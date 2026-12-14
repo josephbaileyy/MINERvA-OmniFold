@@ -278,6 +278,14 @@ fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` 
   `SACCT_FIELDS`) and the submit's `scontrol show job` readback, and paste that sacct row into the GO request.
 - **The plan's fields:** set after the pilot (ENSEMBLE §4), `scratch_need_kib` included (the pscratch the arrays
   write, from the pilot's measured sizes).
+- **Sets `rerun` and `new` BOUND (ens-build, 2026-12-14; the plan-fields PR).** Both at 4 members per node (one wave
+  of `LANES`; 415 and 975 tasks), 64 tasks at once, `check_concurrency` 4, every field derived from RS5's sacct in
+  `ll5d-launch-run-20261213/plan-basis-rerun.md` and `plan-basis-new.md` (each bound by sha in its set's `basis`). Each
+  basis also gives the 1/node fallback (two fields: `members_per_task` 1 and its reservation, one commit named in the
+  GO, no new basis), the node-h against the committed balance, and the route-A key line for the GO (fetch connects
+  after 2026-12-14T19:30Z need Joseph's renewal). The 4/node wall and g18 members are UNMEASURED; the limits leave
+  room (3.4x RS5's slowest step).
+  <!-- absence-ok: scoping of which walls RS5 measured, not a claim that a result does not exist -->
 - **The plan's gates:**
   - `ll5d_pilot_part`, which needs the LL5D pilot part (members 8–9) to PASS;
   - `a3_binding` and `a2_binding`.
