@@ -25,6 +25,11 @@ from pathlib import Path
 
 PKG_DIR = Path(__file__).resolve().parent.parent
 REPO = PKG_DIR.parents[6]
+import importlib.util  # noqa: E402
+import unittest.mock  # noqa: E402,F401  (JobScript patches the environment through it)
+_fts = importlib.util.spec_from_file_location("fleet_test_support", REPO / "docs/orchestration/fleet-power/fleet_test_support.py")
+fts = importlib.util.module_from_spec(_fts)
+_fts.loader.exec_module(fts)   # the fleet VM: a private temp base and a checkout with fleet-hosts.txt (Linux only)
 sys.path.insert(0, str(PKG_DIR))
 import fill_arrays_a_pins as fill  # noqa: E402
 import run_arrays_a as ra  # noqa: E402
@@ -1215,7 +1220,8 @@ exec {sys.executable} "$@"''')
 
 class Launcher(unittest.TestCase):
     def setUp(self):
-        self.d = Path(tempfile.mkdtemp(prefix="arraysa-conn-")).resolve()
+        self.d = Path(fts.mkdtemp("arraysa-conn-")).resolve()
+        fts.fleet_checkout(self.d)
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         for f in ("login_arrays_a.sh", "fetch_arrays_a.sh"):
@@ -1237,9 +1243,9 @@ class Launcher(unittest.TestCase):
                 shutil.copy(REPO / rel, self.d / "repo" / rel)
         (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from 'AC Power'\"")
-        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC /bin/date -v+${T_CERT:-20000}S +%Y-%m-%dT%H:%M:%S)"\n'
+        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC /bin/date -v+${T_CERT:-20000}S +%Y-%m-%dT%H:%M:%S 2>/dev/null || TZ=UTC /bin/date -u -d @$(( $(/bin/date +%s) + ${T_CERT:-20000} )) +%Y-%m-%dT%H:%M:%S)"\n'
                                        'exit ${T_KEYGEN_RC:-0}')
-        fake_bin(self.d, "date", f'''case " $* " in *" -j "*) n=$(( $(cat {self.d}/date.n 2>/dev/null || echo 0) + 1 )); echo $n > {self.d}/date.n
+        fake_bin(self.d, "date", f'''case " $* " in *" -j "*|*" -d "*) n=$(( $(cat {self.d}/date.n 2>/dev/null || echo 0) + 1 )); echo $n > {self.d}/date.n
   [ "${{T_DATEFAIL_AT:-}}" = "$n" ] && exit 1 ;; esac
 exec /bin/date "$@"''')
         fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin; exit ${{T_RC:-0}}')
@@ -1393,7 +1399,8 @@ class Fetch(unittest.TestCase):
         self.script.write_text(src)
         (self.d / "find.py").write_text(FIND_SHIM)
         fake_bin(self.d, "find", f'exec {sys.executable} {self.d}/find.py "$@"')
-        fake_bin(self.d, "stat", '[ "$1" = -c ] && [ "$2" = %s ] && exec /usr/bin/stat -f %z "$3"\n'
+        fake_bin(self.d, "stat", '/usr/bin/stat --version >/dev/null 2>&1 && exec /usr/bin/stat "$@"\n'   # GNU: as is
+                                 '[ "$1" = -c ] && [ "$2" = %s ] && exec /usr/bin/stat -f %z "$3"\n'
                                  '[ "$1" = -c ] && [ "$2" = %h ] && exec /usr/bin/stat -f %l "$3"; exit 1')
         fake_bin(self.d, "sacct", 'echo "sacct $*"')
         fake_bin(self.d, "hostname", "echo login01")

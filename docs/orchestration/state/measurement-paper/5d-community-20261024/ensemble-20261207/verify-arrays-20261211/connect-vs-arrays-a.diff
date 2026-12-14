@@ -1,5 +1,5 @@
---- ../arrays-a-20261210/connect_arrays_a.sh	2026-12-13 01:24:58
-+++ connect_verify.sh	2026-12-13 03:03:21
+--- ../arrays-a-20261210/connect_arrays_a.sh
++++ connect_verify.sh
 @@ -1,23 +1,28 @@
  #!/bin/bash
 -# The §7 (A) array package's laptop launcher: ONE attached connect to saul per call. Derived from ll5d-launch's
@@ -57,10 +57,10 @@
  CAFF="/usr/bin/caffeinate -is"
  PERL=/usr/bin/perl
  STAT=/usr/bin/stat
-@@ -39,30 +44,47 @@
- HOST_L=saul.nersc.gov
- REPOROOT=$HERE/../../../../../../..
- # --- end of the block
+@@ -104,30 +109,47 @@
+ *) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
+ esac
+ # <<< fleet portability
 -SL=$HERE/login_arrays_a.sh
 -SF=$HERE/fetch_arrays_a.sh
 -SL_SHA=a2e95a6541d4361a99ceb0666dc3dc8812572b22c2812721e28ccdc1edb1f7c7
@@ -126,7 +126,7 @@
  esac
  [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
-@@ -116,12 +138,12 @@
+@@ -224,12 +246,12 @@
  }
  left=$(certleft)
  [[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
@@ -142,7 +142,7 @@
    nt=0
    while read -r want rel; do
      s=$(shasum -a 256 "$ROOT/$rel") || { echo "REFUSED: blinding: cannot hash $rel"; exit 6; }
-@@ -132,7 +154,7 @@
+@@ -240,7 +262,7 @@
    done <<< "$rows"
    hit=$(/usr/bin/grep -nE "$TAPE_RE" "$SNAP"); rc=$?
    [ "$rc" -eq 1 ] || { echo "REFUSED: blinding: the login snapshot names a .tape path or cannot be scanned (grep rc $rc): ${hit:0:300}"; exit 6; }
