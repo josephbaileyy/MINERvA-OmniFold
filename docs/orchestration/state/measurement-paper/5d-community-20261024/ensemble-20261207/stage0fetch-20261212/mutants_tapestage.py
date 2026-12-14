@@ -378,34 +378,49 @@ def build_tree(root):
 # tree's skips by test id AND reason. It is BAD unless (a) no skip is the power predicate's, and (b) the skips equal
 # the live tree's, apart from the one copy-only skip named below.
 POWER_SKIP = "power predicate refuses"
-COPY_ONLY_SKIPS = {   # (test id, reason): skips that only a copy tree takes, each with its reason in the test
-    ("test_tapestage.Generator.test_check_login_pins_passes_at_head", "no git checkout"),
+COPY_ONLY_SKIPS = {   # (test id, reason) -> the test that covers its rule in a copy tree, which must RUN and PASS there
+    ("test_tapestage.Generator.test_check_login_pins_passes_at_head", "no git checkout"):
+        "test_tapestage.Generator.test_the_login_has_one_sums_block_and_no_path_pinned_twice",   # the director, 12-14
 }
-SKIPS_CODE = ("import sys, json, os, unittest; sys.path.insert(0, sys.argv[1]); import test_tapestage as t; "
-              "r = unittest.TextTestRunner(stream=open(os.devnull, 'w'), verbosity=0).run("
-              "unittest.defaultTestLoader.loadTestsFromModule(t)); "
-              "print(json.dumps(sorted([c.id(), str(m)] for c, m in r.skipped))); "
-              "sys.exit(0 if r.wasSuccessful() else 1)")
+SKIPS_CODE = """
+import json, os, sys, unittest
+sys.path.insert(0, sys.argv[1])
+import test_tapestage as t
+def flat(x):
+    return [x] if isinstance(x, unittest.TestCase) else [c for y in x for c in flat(y)]
+suite = unittest.defaultTestLoader.loadTestsFromModule(t)
+ids = sorted(c.id() for c in flat(suite))
+r = unittest.TextTestRunner(stream=open(os.devnull, "w"), verbosity=0).run(suite)
+print(json.dumps({"skipped": sorted([c.id(), str(m)] for c, m in r.skipped), "ids": ids,
+                  "bad": sorted(c.id() for c, _ in r.failures + r.errors), "ran": r.testsRun}))
+sys.exit(0 if r.wasSuccessful() else 1)
+"""
 LIVE_SKIPS = None
 
 
 def skips(pkg, env):
-    """[(test id, reason)] for every test the suite in pkg skips, or None if the run failed."""
+    """{"skipped": {(test id, reason)}, "passed": {test id}} for the suite in pkg, or None if the run failed."""
     c = subprocess.run([sys.executable, "-I", "-B", "-c", SKIPS_CODE, str(pkg)], capture_output=True, text=True,
                        env=env, cwd=pkg, timeout=900)
     if c.returncode != 0:
         return None
-    return {tuple(x) for x in json.loads(c.stdout.strip().splitlines()[-1])}
+    d = json.loads(c.stdout.strip().splitlines()[-1])
+    sk = {tuple(x) for x in d["skipped"]}
+    return {"skipped": sk, "passed": set(d["ids"]) - {t for t, _ in sk} - set(d["bad"])}
 
 
 def skip_gate(copy, live):
     """None when the copy tree's skips are acceptable; else the reason the baseline is BAD."""
     if copy is None or live is None:
         return f"the skip census failed (copy {copy is not None}, live {live is not None})"
+    copy_passed, copy, live = copy["passed"], copy["skipped"], live["skipped"]
+    for exempt, cover in COPY_ONLY_SKIPS.items():
+        if exempt in copy and cover not in copy_passed:
+            return f"{exempt[0]} is exempt only while {cover} runs and passes in the copy tree; it did not"
     power = sorted(t for t, m in copy | live if POWER_SKIP in m)
     if power:
         return f"{len(power)} test(s) skip on the power predicate: {power[:3]}"
-    extra, missing = sorted(copy - live - COPY_ONLY_SKIPS), sorted(live - copy)
+    extra, missing = sorted(copy - live - set(COPY_ONLY_SKIPS)), sorted(live - copy)
     if extra or missing:
         return f"the copy tree's skips differ from the live tree's: extra {extra[:3]}, missing {missing[:3]}"
     return None
@@ -472,7 +487,8 @@ def main(argv=None):
     env = dict(os.environ, TMPDIR=str(tmpbase))
     env.pop("PYTHONPATH", None)
     LIVE_SKIPS = skips(HERE, env)
-    print(f"live tree skips: {sorted(LIVE_SKIPS) if LIVE_SKIPS is not None else 'the live suite FAILED'}", flush=True)
+    print(f"live tree skips: {sorted(LIVE_SKIPS['skipped']) if LIVE_SKIPS is not None else 'the live suite FAILED'}",
+          flush=True)
     verdict, why = run_case("BASELINE", None, None, None, tmpbase)
     print(f"BASELINE {'PASS' if verdict == 'SURVIVED' else 'FAIL ' + why}", flush=True)
     if verdict != "SURVIVED":
