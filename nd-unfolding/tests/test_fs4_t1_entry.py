@@ -228,7 +228,8 @@ class T1EdgesOnEveryChain(Runs):
                   "task_id", "member", "edges", "edges_index_sha256", "gates_t1"):
             self.assertIn(k, f)
         self.assertEqual((f["cell"], f["task_id"], f["install"]), ("T1,R", "C3_R", "R"))
-        self.assertEqual(set(f["code_sha256"]), {"fs4_t0_entry.py", "relocation.json", "fs4_t1_entry.py", "fs4_t1_members.py"})
+        self.assertEqual(set(f["code_sha256"]), {"fs4_t0_entry.py", "relocation.json", "ratio-relocation.json",
+                                                  "fs4_t1_entry.py", "fs4_t1_members.py"})
         self.assertIn("pfb_s", meta)
         self.assertEqual(meta["pfb_s"]["set"], "E1")
 

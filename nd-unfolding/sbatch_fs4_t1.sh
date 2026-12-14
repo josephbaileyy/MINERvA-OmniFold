@@ -28,6 +28,8 @@
 # <OUT>/charge/, before any refusal; it then refuses unless the charge sacct measured for every other job recorded
 # there plus its own nodes x TimeLimit fits the node-hours step (iv) had left before the root's first job (sixth
 # argument, the same for every job under the root). A refusal there is a STOP to the compute-director, not a row trim.
+# Each node step is placed by host name and checks its host; no gate opens until every node's step has started
+# (a barrier, at most BARRIER_S s); a node whose lanes fail or stop STOPs all (T0 fix, #2011; T1 erratum E4).
 # Every task starts only through `estimator_stability_probe.py gate`: the node's node-hours charged so far plus the projected
 # remainder of its shard must stay within CAP_LEFT/nodes, and B2 within 2x the control's per-unfold time. A refused gate
 # or a failed task exits 255, so xargs starts nothing further; Slurm's --time bounds the charge whatever happens.
@@ -135,10 +137,13 @@ python3 -c "import lightgbm, scipy, numpy" >> "$L/env.log" 2>&1 || { echo "[stab
 python3 -VV >> "$L/env.log" 2>&1
 ( cd "$D/nd-unfolding" && python3 -c "import s5c_coverage, s1_assemble" ) >> "$L/env.log" 2>&1 || { echo "[stab] refusing: the environment cannot import the bound analyzer's modules" >&2; exit 7; }
 NCPU=$(nproc)
+# Node k is the k-th host of the job's own list, and every step names its host (the T0 fix).
+HOSTS=($(scontrol show hostnames "$SLURM_JOB_NODELIST" 2>> "$L/env.log"))
+[ "${#HOSTS[@]}" = "$NODES" ] || { echo "[stab] refusing: the job's host list has ${#HOSTS[@]} hosts, not $NODES" >&2; exit 7; }
 for k in $(seq 0 $((NODES - 1))); do
-    n=$(srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --relative="$k" nproc 2>> "$L/env.log")
-    echo "node $k: nproc=$n of $NCPU" >> "$L/env.log"
-    [ "$n" = "$NCPU" ] || { echo "[stab] refusing: node $k's step sees $n CPUs, not $NCPU" >&2; exit 7; }
+    hn=$(srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --nodelist="${HOSTS[$k]}" bash -c 'echo "$(hostname) $(nproc)"' 2>> "$L/env.log")
+    echo "node $k: host=${HOSTS[$k]} step='$hn' of $NCPU CPUs" >> "$L/env.log"
+    [ "$hn" = "${HOSTS[$k]} $NCPU" ] || { echo "[stab] refusing: node $k's step is '$hn', not '${HOSTS[$k]} $NCPU'" >&2; exit 7; }
 done
 T0=$(python3 -c "import time; print(time.time())")  # the same clock and resolution as the gate's starts and ends
 fits || { echo "the per-node cap $CAP_NODE node-h no longer fits TimeLimit $TL at T0 (${SECONDS} s spent, ${RESERVE_S} s reserve)" > "$L/STOP"; echo "[stab] STOP: $(cat "$L/STOP")" >&2; exit 1; }
@@ -159,7 +164,37 @@ if [ "$MODE" = readout ]; then
     exit 0
 fi
 TIME_BIN="${STAB_TIME_BIN:-/usr/bin/time}"  # GNU time on the cluster; the local smoke test substitutes a stand-in
-export D T0 TIME_BIN P
+BARRIER_S="${STAB_BARRIER_S:-120}"  # how long a node step waits for the others; the local test shortens it
+export D T0 TIME_BIN P NODES BARRIER_S
+# Before its lanes, a node step checks it runs on host k, records its start and host in node-k/STEP, and waits up
+# to BARRIER_S s for every node's STEP: a wrong host, a missing step or another node's STOP is its STOP. After its
+# lanes, a node whose lanes failed or stopped writes a STOP into every node's log (one already there is kept).
+IFS= read -r -d '' STEP_PRE <<'EOF'
+k="$4"; host="$5"; me=$(hostname)
+[ "$me" = "$host" ] || { echo "{\"reason\": \"node $k's step runs on $me, not $host\"}" > "$2/STOP"; exit 9; }
+printf '%s %s\n' "$(python3 -c 'import time; print(time.time())')" "$me" > "$2/STEP.tmp" && mv "$2/STEP.tmp" "$2/STEP"
+w=0
+while :; do
+    up=0
+    for d in "$2"/../node-*; do
+        [ -e "$d/STOP" ] && { echo "{\"reason\": \"node $k: another node stopped before every step started\"}" > "$2/STOP"; exit 9; }
+        [ -s "$d/STEP" ] && up=$((up + 1))
+    done
+    [ "$up" -ge "$NODES" ] && break
+    [ "$w" -ge "$BARRIER_S" ] && { echo "{\"reason\": \"node $k: $up of $NODES node steps started within $BARRIER_S s: a step was not created\"}" > "$2/STOP"; exit 9; }
+    sleep 1; w=$((w + 1))
+done
+EOF
+IFS= read -r -d '' STEP_POST <<'EOF'
+rc=$?
+if [ "$rc" -ne 0 ]; then
+    if [ -e "$L/STOP" ]; then why="node $k stopped"; else why="a task failed on node $k"; fi
+    for d in "$L"/../node-*; do
+        ( set -C; echo "{\"reason\": \"$why (lanes rc=$rc): every node stops\", \"node\": $k}" > "$d/STOP" ) 2> /dev/null
+    done
+fi
+exit "$rc"
+EOF
 # One node's lanes: the bound pipeline, byte for byte, on the node's shard (Q), log (L) and cap (CAP_LEFT).
 IFS= read -r -d '' LANES <<'EOF'
 Q="$1"; L="$2"; CAP_LEFT="$3"; export Q L CAP_LEFT; unset SLURM_CPUS_PER_TASK
@@ -181,7 +216,7 @@ pids=()
 for k in $(seq 0 $((NODES - 1))); do
     S="$OUT/$SH-node-$k.tsv"
     mkdir -p "$L/node-$k/tasks"
-    srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --relative="$k" bash -c "$LANES" _ "$S" "$L/node-$k" "$CAP_NODE" &
+    srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE$LANES$STEP_POST" _ "$S" "$L/node-$k" "$CAP_NODE" "$k" "${HOSTS[$k]}" &
     pids+=($!)
 done
 rc=0; for p in "${pids[@]}"; do wait "$p"; r=$?; [ "$r" -eq 0 ] || rc=$r; done

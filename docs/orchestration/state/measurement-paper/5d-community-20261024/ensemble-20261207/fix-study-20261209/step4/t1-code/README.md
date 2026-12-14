@@ -13,7 +13,7 @@ W-T1e, is fs4-readout's (#1987). This package authorizes no compute; the compute
 | `nd-unfolding/fs4_t1_queue.py` | W-T1d. The queue files at the GO's root (below), and `list`, the readout job's nine-column list. |
 | `nd-unfolding/fs4_t1_queue.sha256` | The queue files' sha256 at `ROOT = /pscratch/sd/j/josephrb/fs4-t1-20261210`. Every mode of the job refuses unless the files at its root are these. |
 | `nd-unfolding/sbatch_fs4_t1.sh` | W-T1d. T0's bound job with only the rows of `tests/fs4_t1_derived.py` changed (E2). |
-| `nd-unfolding/tests/fs4_t1_derived.py` | The derivation table: the parent at sha256 `71be2c4f…` (#1975's, the smoke's deploy pin), each changed line with its E2 classes. |
+| `nd-unfolding/tests/fs4_t1_derived.py` | The derivation table: the parent at sha256 `7d31a1f9…` (#2011's, T1 erratum 4; was `71be2c4f…`, #1975's), each changed line with its E2 classes. |
 | `nd-unfolding/tests/test_fs4_t1_entry.py`, `fs4_t1_entry_mutation.py` | W-T1a/b/c's tests and mutants. |
 | `nd-unfolding/tests/test_fs4_t1_members.py`, `fs4_t1_members_mutation.py` | W-T1b's tests and mutants. |
 | `nd-unfolding/tests/test_fs4_t1_runner.py`, `fs4_t1_runner_mutation.py` | W-T1d's tests and mutants. |
@@ -79,6 +79,42 @@ in `ALLOWED`:
 
 A row outside the classes, a docs row that changes code, or any unlisted change to the job fails the test, and each
 has a mutant. The lanes (the bound xargs pipeline and the gate call) are byte for byte the parent's.
+
+## Erratum 4: the re-derivation on T0's fixed job (#2011)
+
+T1 erratum 4 moves the parent from #1975's `sbatch_fs4_t0.sh` (sha256 `71be2c4f…`) to #2011's (sha256
+`7d31a1f9d53dfcf246cc96a54fc87cc9e9c9e25131488a847633d20a0e4b4af9`). #2011 places each node step by host name: the
+job reads its host list with `scontrol show hostnames`, checks each node's step host, and runs a barrier (at most
+`BARRIER_S` s) before any gate opens. A node whose lanes fail or stop STOPs all.
+
+- **How.** `git merge-file` with base = the old parent, ours = the old T1 job, and theirs = the new parent. All 5
+  conflicts were resolved to T1's side. The table was then re-keyed to the new parent's line numbers.
+- **Changed rows: 68 against the old parent, 70 against the new one.**
+  - 67 old rows carry over with the same content, re-keyed to the new line numbers.
+  - The old row 123 (the node shard's `S=` line, whole-line) is now row 158, a token change (`$SH-$NODES-$k` →
+    `$SH-node-$k`) on #2011's rewritten line.
+  - Two rows are new, 21 and 22: header comments that state the fix.
+- **No row removes a T0-fix line.** Of the 52 lines #2011 added or changed in the parent, 40 are in the T1 job
+  verbatim. The other 12 are all table rows of an allowed class:
+  - 5: `qos-time-nodes`;
+  - 12–14 and 21–22: `docs`;
+  - 41, 49, 51, 53 and 75: `prep-mode`/`shard`;
+  - 158: `shard` (the node shard's file name, `$SH-node-$k`).
+
+  The fix's mechanism lines are all inherited byte for byte: `HOSTS=(…)`, the per-node host check, `STEP_PRE`'s
+  barrier and `STEP_POST`'s STOP to all.
+- **The T0 modules.** `fs4_t1_entry.py` and `fs4_t1_queue.py` import the post-#2011 `fs4_t0_entry` and
+  `fs4_t0_queue`. The queue generated at `ROOT` reproduces the committed `fs4_t1_queue.sha256` byte for byte (46
+  files), so it is not regenerated. The product block's `code_sha256` gains T0's `ratio-relocation.json`.
+- **Test changes.**
+  - `test_fs4_t1_runner`: the stand-in `scontrol` answers `show hostnames`, the stand-in `srun` exports the
+    `--nodelist` host as the step's `hostname` (as in T0's test), and the jobs get `SLURM_JOB_NODELIST`.
+  - `STAB_BARRIER_S` is 120. No T1 test waits it out, and at 20 s a node step missed it on omni-fleet at load 25.
+  - The node-step assertions name each node's host check and its lane step.
+  - `T1Derived`'s rogue rows move to the new parent's line numbers.
+  - `test_fs4_t1_entry`: the expected `code_sha256` keys add `ratio-relocation.json`.
+- **Binding order (erratum 4 item 3).** T1's runner bytes are bound only after the T0 rerun's smoke (fix-study step B)
+  PASSes on these parent bytes.
 
 ## The gate's per-unfold basis for T1 rows (LR's E2 term 3)
 
@@ -222,7 +258,11 @@ It found 4 MAJOR and 2 MINOR. All are fixed in the ledger form above.
 - Also found here, not by the read: accounting lag right after a job ends. It is now read again (12 × 10 s), with
   a test and a mutant.
 
-## Receipts (clean clone at `8d8e1ec0`, `receipts.sh`)
+## Receipts (clean clone at `8d8e1ec0`, `receipts.sh`; BEFORE erratum 4)
+
+These are the pre-erratum-4 head's receipts, kept as the record of that head. The re-derived head's fleet receipts are
+listed under "Receipts after erratum 4" below once they are taken.
+
 
 | file | result |
 |---|---|

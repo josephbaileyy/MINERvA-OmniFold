@@ -44,7 +44,7 @@ def opt(cols, name):
 class T1Derived(unittest.TestCase):
     def test_the_job_is_its_bound_parent_with_only_the_tables_lines_changed(self):
         parent = (ND / DV.PARENT).read_bytes()
-        self.assertEqual(esp.sha256_path(ND / DV.PARENT), DV.PARENT_SHA256, "the parent is #1975's bound job")
+        self.assertEqual(esp.sha256_path(ND / DV.PARENT), DV.PARENT_SHA256, "the parent is #2011's bound job")
         self.assertEqual((ND / DV.DERIVED).read_text(), DV.derive(parent.decode(), DV.SBATCH_T1))
 
     def test_every_changed_line_is_in_an_allowlisted_class(self):
@@ -53,11 +53,11 @@ class T1Derived(unittest.TestCase):
 
     def test_a_hunk_outside_the_classes_is_refused(self):
         parent = (ND / DV.PARENT).read_text()
-        rogue = {**DV.SBATCH_T1, 28: (("tuning",), "tokens", [("# NOT set -u", "")])}
+        rogue = {**DV.SBATCH_T1, 30: (("tuning",), "tokens", [("# NOT set -u", "")])}
         self.assertTrue(any("not all allowlisted" in p for p in DV.problems(parent, rogue)))
-        code_as_docs = {**DV.SBATCH_T1, 28: (("docs",), "tokens", [("set -o pipefail", "set -eo pipefail")])}
+        code_as_docs = {**DV.SBATCH_T1, 30: (("docs",), "tokens", [("set -o pipefail", "set -eo pipefail")])}
         self.assertTrue(any("docs row changes code" in p for p in DV.problems(parent, code_as_docs)))
-        docs_into_code = {**DV.SBATCH_T1, 24: (("docs",), "lines", ["exit 0"])}
+        docs_into_code = {**DV.SBATCH_T1, 26: (("docs",), "lines", ["exit 0"])}
         self.assertTrue(any("docs row changes code" in p for p in DV.problems(parent, docs_into_code)))
         self.assertTrue(any("not all allowlisted" in p for p in DV.problems(parent, {5: ((), "lines", ["x"])})))
         planted = (ND / DV.DERIVED).read_text().replace("set -o pipefail   # NOT set -u", "set -o pipefail", 1)
@@ -269,12 +269,20 @@ class T3Job(unittest.TestCase):
         stubs = {
             "fake_time": '#!/bin/bash\nshift 3\nexec "$@"\n',
             "sha256sum": '#!/bin/bash\nexec shasum -a 256 "$@"\n',
-            "scontrol": '#!/bin/bash\n[ "$1 $2" = "show job" ] || exit 1\n'
+            # Slurm's readback; "show hostnames" lists the job's hosts nid0 .. nid<n-1>, as T0's stand-in does
+            "scontrol": '#!/bin/bash\n'
+                        'if [ "$1 $2" = "show hostnames" ]; then\n'
+                        '  [ "$3" = "$SLURM_JOB_NODELIST" ] || exit 1\n'
+                        '  for i in $(seq 0 $((SLURM_JOB_NUM_NODES - 1))); do echo "nid$i"; done; exit 0\n'
+                        'fi\n[ "$1 $2" = "show job" ] || exit 1\n'
                         'echo "JobId=$3 JobName=$SLURM_JOB_NAME QOS=${FS4_QOS:-debug} TimeLimit=${FS4_TL:-00:30:00}"\n',
-            # records its argv; exports SLURM_CPUS_PER_TASK as srun -c does; runs the step here
-            "srun": '#!/bin/bash\nf=$(mktemp "$FS4_SRUN_LOG/call.XXXXXX")\nprintf "%s\\037" "$@" > "$f"\nc=""\n'
-                    'while [ "${1#--}" != "$1" ]; do\n  case "$1" in --cpus-per-task=*) c="${1#*=}";; esac; shift\ndone\n'
-                    'export SLURM_CPUS_PER_TASK="$c"\nexec "$@"\n',
+            # records its argv; exports SLURM_CPUS_PER_TASK as srun -c does and the --nodelist host as the step's
+            # hostname (T0's node-step placement check, #2011); runs the step here
+            "srun": '#!/bin/bash\nf=$(mktemp "$FS4_SRUN_LOG/call.XXXXXX")\nprintf "%s\\037" "$@" > "$f"\nc=""; h=""\n'
+                    'while [ "${1#--}" != "$1" ]; do\n'
+                    '  case "$1" in --cpus-per-task=*) c="${1#*=}";; --nodelist=*) h="${1#*=}";; esac; shift\ndone\n'
+                    'export SLURM_CPUS_PER_TASK="$c" FS4_STEP_HOST="$h"\nexec "$@"\n',
+            "hostname": '#!/bin/bash\necho "${FS4_STEP_HOST:-laptop}"\n',
             "nproc": '#!/bin/bash\necho 16\n',
             # the accounting readback: exactly `-j <id> -X -n -P -o State,ElapsedRaw,NNodes`, else rc 1; prints the
             # row job_ recorded for the id. FS4_SACCT_FAIL: rc 1, no row. FS4_SACCT_RC1: the row, then rc 1.
@@ -305,8 +313,10 @@ class T3Job(unittest.TestCase):
         cls.t0_shas = [esp.sha256_path(cls.T0OUT / "read" / n) for n in ("fs4-manifest-full.json",
                                                                           "fs4-readout-full.json")]
         (r / "sacct").mkdir()
+        # STAB_BARRIER_S: no test here waits the barrier out (the stand-in srun creates every step), so it is generous:
+        # on a shared host under load a node step can take more than 20 s just to start (seen on omni-fleet at load 25)
         cls.env0 = {**os.environ, "STAB_TIME_BIN": str(b / "fake_time"), "PATH": f"{b}:{os.environ['PATH']}",
-                    "FS4_SACCT_DIR": str(r / "sacct")}
+                    "FS4_SACCT_DIR": str(r / "sacct"), "STAB_BARRIER_S": "120"}
         cls.tpl = {}
         cls.tpl["empty"] = cls.snapshot("empty")
         cls.chain = {"prep": cls.job_(cls, "prep", 8)}
@@ -341,6 +351,7 @@ class T3Job(unittest.TestCase):
         srun = self.r / f"srun-{mode}-{arg}-{jid}"
         srun.mkdir()
         e = {**(env if env is not None else self.env0), "SLURM_JOB_NUM_NODES": str(nodes), "SLURM_JOB_ID": jid,
+             "SLURM_JOB_NODELIST": f"nid[0-{nodes - 1}]",
              "SLURM_JOB_NAME": name or f"fs4t1_{mode}", "FS4_QOS": qos or "debug", "FS4_TL": tl or "00:30:00",
              "FS4_SRUN_LOG": str(srun)}
         extra = [] if arg is None else [arg]
@@ -379,9 +390,14 @@ class T3Job(unittest.TestCase):
                              sorted(self.ids(f"prep-node-{k}.tsv")), f"prep node {k} ran its shard")
         self.assertEqual(sorted(f.name for f in (self.OUT / "charge").iterdir()),
                          sorted(p.jid for p in self.chain.values()), "every job is in the charge ledger")
-        steps = [c for c in self.chain["prep"].srun if "bash" in c]
-        self.assertEqual(sorted(int(c[5].split("=")[1]) for c in steps), list(range(8)), "one lane step per node")
-        self.assertEqual({c[-1] for c in steps}, {"0.3"}, "each node's gate cap is CAP_LEFT/8")
+        calls = self.chain["prep"].srun
+        steps = [c for c in calls if "bash" in c and len(c) > c.index("bash") + 3]  # lane steps carry args after -c <script>
+        checks = [c for c in calls if c not in steps]  # each node's host check first: bash -c 'echo $(hostname) ...'
+        self.assertEqual(sorted(c[5] for c in checks), [f"--nodelist=nid{k}" for k in range(8)], "one check per node")
+        # each step: srun ... --nodelist=<host> bash -c <step> _ <shard> <log> <cap> <k> <host> (T0's placement, #2011)
+        self.assertEqual(sorted(c[5] for c in steps), [f"--nodelist=nid{k}" for k in range(8)], "one lane step per node")
+        self.assertTrue(all(c[5] == f"--nodelist={c[-1]}" and c[-1] == f"nid{c[-2]}" for c in steps), steps)
+        self.assertEqual({c[-3] for c in steps}, {"0.3"}, "each node's gate cap is CAP_LEFT/8")
         self.assertIn("cap_node=0.3", self.chain["prep"].stdout)
         prep_sums = (P / "SHA256SUMS").read_text()
         self.assertNotIn("sets/S/", prep_sums, "S's set is reused in place, not built")
@@ -402,7 +418,9 @@ class T3Job(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         R = self.OUT / "log-readout-main"
         self.assertEqual((R / "READOUT").read_text().strip(), "0")
-        self.assertEqual([c for c in p.srun if "bash" in c], [], "the readout job runs no lanes")
+        self.assertEqual([c for c in p.srun if "bash" in c and len(c) > c.index("bash") + 3], [],
+                         "the readout job runs no lanes (only its one node's host check)")
+        self.assertEqual([c[5] for c in p.srun], ["--nodelist=nid0"])
         lst = (self.OUT / "read" / "products-main.tsv").read_text().splitlines()
         self.assertEqual(len(lst), 202)
         man = (self.OUT / "read" / "fs4t1-manifest-main.json").read_text().split(" ")
@@ -480,7 +498,8 @@ class T3Job(unittest.TestCase):
         subprocess.run(g + ["commit", "-qam", "y"], check=True)
         pin = subprocess.run(["git", "-C", str(D2), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         script = os.environ.get("FS4_SBATCH", str(ND / "sbatch_fs4_t1.sh"))
-        e = {**self.env, "SLURM_JOB_NUM_NODES": str(-(-len(rows) // 8)), "SLURM_JOB_ID": "99",
+        n = -(-len(rows) // 8)
+        e = {**self.env, "SLURM_JOB_NUM_NODES": str(n), "SLURM_JOB_ID": "99", "SLURM_JOB_NODELIST": f"nid[0-{n - 1}]",
              "SLURM_JOB_NAME": "fs4t1_run", "FS4_SRUN_LOG": str(self.r)}
         return subprocess.run(["bash", script, "run", str(D2), pin, str(self.OUT), "2.4", self.STEP, "9"],
                               capture_output=True,
