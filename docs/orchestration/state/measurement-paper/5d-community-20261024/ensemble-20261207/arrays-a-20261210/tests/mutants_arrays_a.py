@@ -39,6 +39,10 @@ COPY_PATHS = [
     "nd-unfolding/ensemble", "nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh",
     # the one non-.sh file Pins.test_the_diff_against_ll5d_is_the_committed_one diffs (ll5d's .sh come with every .sh)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/check_packing.py",
+    # #2170 (fleet portability): the scripts tests import fleet_test_support.py, fill_arrays_a_pins imports
+    # render_power.py, and the connect's power predicate reads fleet-hosts.txt; the directory goes in WHOLE
+    # (DIR-RULING-MIRROR-FLEETPOWER-20261214), proven by --baseline-only on the fleet
+    "docs/orchestration/fleet-power", "docs/orchestration/fleet-hosts.txt",
 ]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
          ["tests/test_universes139.py", "Driver"])          # (a list: a test file and the classes it runs)
