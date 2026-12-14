@@ -64,23 +64,38 @@ the parent must be at its pin.
   them, so the cells step could fail the job. The (B) 139 table needs only the ratio pins
   (`model-spread-b-20261211/README.md:8-9`), and the cells feed only `pvl_analyze.py`, the PV-ladder verdict. A 139
   PV-ladder verdict, with its own 139 support sets, is KI D02 (owner tier3-design, v2.1 planning 12-20).
+- **E7: checked activation, no env script** (read 1 of stages 1+2). The parent sourced `setup_salloc_env.sh`, whose
+  nested sources nothing checked. The job now makes `$OUT/tmp` (0700) its `TMPDIR`. It activates root_6_28 by full
+  prefix through the conda 24.10.0 hook, and every status is checked (exit 2), as U-A's job did. It unsets
+  `PYTHONPATH`, then runs order 3's `conda_on` checks (`eav139_order3.sbatch:114-125`): `CONDA_PREFIX`, `command -v
+  python`, an empty `PYTHONHOME`, and `sys.prefix`.
+- **E8: a failed `git status` counts as dirty** (read 1). The parent counted lines from `git status | wc -l`, so a
+  failing `git status` counted as clean.
+
+`derive()` requires each anchor exactly once in the ORIGINAL parent and once in the text as it stands when that edit
+applies. `--check` compares bytes, refuses a symlink, and wants the exec bit.
 
 The 135 config and the PV ladder's code are untouched.
 
 ## Tests (`test_binding_2k.py`, output in `tests.txt`)
 
-17 tests.
+20 tests.
 - **Config, against records the generator does NOT read:**
   - A1 is checked against the arrays-a 139 table's producer argv.
   - The dump and the central are checked against the U-A manifest lines.
   - Receipt products, labels, pz_max, ratio and pc_vertex.
   - The consumers' keys, plus `pvl_lib.RUNGS`.
   - Write, check and drift.
-  - Every receipt refusal, a duplicate, a malformed sha, and the central cross-check.
+  - Every receipt refusal, a duplicate, a malformed sha, and the central cross-check. The read-1 additions are a
+    tree other than `NEW/deploy` (order 3 writes `tree = NEW/deploy`, `eav139_order3_build.py:331`), bytes that are
+    not a positive int, a nested or non-`gen5d*` product, and an empty product list.
 - **Derivation:** the committed launcher equals the derivation, the parent pin equals the live parent, parent drift
-  refuses, only the table's lines change, and the one step loop runs ratios and never cells (E6).
-- **Launcher refusals before any deploy, on failing inputs only:** a rung list gives exit 2, and so does a wrong
-  deploy. Nothing is written.
+  refuses, only the table's lines change, and the one step loop runs ratios and never cells (E6). `--check` refuses
+  CRLF bytes, a symlink and a missing exec bit.
+- **Launcher refusals, on failing inputs only:** a rung list gives exit 2, and so does a wrong deploy; nothing is
+  written. A deploy whose HEAD resolves but whose `git status` fails (a corrupt index) is refused as dirty (E8). A
+  clean deploy at its pin, on a host without the NERSC conda hook, refuses at activation with exit 2 (E7). That
+  happens before any config line, C-DEF or inventory. The test skips on a host that has the hook.
 - **C-DEF:** all-139 passes; a 135 vertex, an unlabeled prediction, a sha256 mismatch and a non-139 config each
   refuse with exit 3.
 
@@ -94,23 +109,26 @@ awake block, EAV139_LOG, squeue fence with its cov2d exemptions, sacct fence, sh
 CPU-balance gate, sacct registration and remote stat + re-hash of the products are therefore order 3's reviewed code.
 
 **It is generated only once `config-139.json` is committed.** Its FILES_SHA pins that file, so `--out` refuses before
-order 3's FETCH. Until then the test harness commits a FIXTURE config (`make_pvl_config139.py` on a planted receipt)
-and the connect generated from it in its own clone.
+order 3's FETCH. `render()` also requires the config to be `make_pvl_config139.py`'s output (`--check`) on the order 3
+receipt it records, which must be a repo-relative regular file tracked in git. `--check` compares bytes, refuses a
+symlink, and wants the exec bit. Until then the test harness commits a FIXTURE receipt, the config the clone's
+generator writes from it, and the connect `render()` gives, all in its own clone.
 
 | block | what changes |
 |---|---|
 | header | the usage text |
-| constants | `B` (this package); `ROOT=/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215` (a label, not a date promise); `NAME=eav139_pvl139`; `LIMIT=00:20:00`; `NEED_BYTES` = the deploy clone bound + 64 MiB; `CFG`; `ENVSH`; the 11 pinned files; `SBOPTS` |
+| constants | `B` (this package); `ROOT=/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215` (a label, not a date promise); `NAME=eav139_pvl139`; `LIMIT=00:20:00`; `NEED_BYTES` = the deploy clone bound + 64 MiB; `CFG`; the 11 pinned files; `SBOPTS` |
 | gates-echo | the local-gates line names this job |
-| paths | the canonical and purge-age lists come from `config-139.json`: what `pvl_ratios.py` reads (npz, `nc.e`, reference, vertices) and the env script the launcher sources. Every path must be plain pscratch (`[A-Za-z0-9._/+-]`) |
+| paths | the canonical and purge-age lists come from `config-139.json`: what `pvl_ratios.py` reads (npz, `nc.e`, reference, vertices); no env script (E7). Every path must be plain pscratch (`[A-Za-z0-9._/+-]`), with no symlinked component, and each input a REGULAR file (`test -f`; the scratch parent a directory) |
 | jobscript | no job script is written: `sbatch --test-only $SBOPTS` reads the committed launcher from stdin |
 | deploy | the job root must NOT exist: `umask 077; mkdir` (never `-p`) in its existing, link-free parent, then the deploy clone at M; `binding-files.sha256` in |
 | remote-sha | every pinned file re-hashed in the deploy |
 | cpu-nodes / cpu-msg / cpu-arg | the CPU gate reads the launcher's `#SBATCH --nodes=1` (held 0.33 node-h) |
 | submit | `sbatch --parsable $SBOPTS <ROOT>/deploy/<launcher> <ROOT>/deploy <M> <ROOT>/out` |
-| fetch-tar | the small files of `<ROOT>/out` only: `prep/*.json`, `inventory/*.jsonl`, `logs/*.log` |
-| evidence | the launcher's `[pvl] config-139 sha256` line at the COMMITTED config's sha256 and `[pvl] prep rc=0 end=…`, each exactly once; no `[pvl] refusing` or failed-step line; the ratio files are exactly `tune_v1`, each config vertex, its `_sq` fallback, and `ratios.json` (no cells file); each fetched file at the sha256 the job listed; `ratios.json`'s inputs at the config's pins and each vertex row at its file; each vertex file's `source` and `reference` at the config's pins |
-| stat-comment / rehash-msg / final-echo | wording |
+| fetch-tar | first a listing of every entry of `<ROOT>/out` (`find -printf '%y|%s|%P'`: type, size, path), then a tar of its small files only (`prep/*.json`, `inventory/*.jsonl`, `logs/*.log`, each under 64 MiB); the extractor refuses any member that is not a plain regular file under those three directories, or is 64 MiB or more |
+| evidence | over stdout AND stderr (the launcher's refusals go to stderr): exactly ONE `[pvl] config-139 sha256` line, at the COMMITTED config's sha256, and exactly ONE `[pvl] prep rc=` line, which must be `rc=0 end=<UTC>`; no `[pvl] refusing`, failed-step or `[STOP]` line. Both inventories (`prep-cdef`, `prep-ratios-L-5D-PV`) non-empty. The listing: top level only the directories prep, inventory, logs and tmp; outside tmp only files and directories; its files equal to the fetched files, size for size. The ratio files are exactly `tune_v1`, each config vertex, its `_sq` fallback, and `ratios.json` (no cells file), each at the sha256 the job listed. Each one is a usable `pvl-ratio/1` file: its vertex name; the rung's axes and FINE edges, read from `pvl_lib.py` by `ast` and passed as JSON; one finite positive number per cell (65856, `pvl_lib.row_weight`'s terms). `tune_v1` is the identity, with every r = 1. A vertex file carries `source`/`reference` at the config's pins and k > 0. A `_sq` file carries `fallback_of`, k > 0 and `base_ratio_sha256` = its vertex file. `ratios.json`: schema, rung, axes, `n_cells`, inputs at the config's pins, `code` at this connect's pins of `pvl_ratios.py`/`pvl_lib.py`, and every row and fallback at its fetched file |
+| stat-comment / rehash-msg | wording |
+| final-echo | after the job, every input re-hashed ON THE REMOTE (`sha256sum`) and compared with `config-139.json`'s pins (read 1: `pvl_ratios.py` hashes a path and then reopens it, so a replacement after its hash shows here); then the closing line |
 
 `SBOPTS` = `--qos=debug --time=00:20:00 --job-name=eav139_pvl139 --output=<ROOT>/job-%j.out --error=<ROOT>/job-%j.err`.
 
@@ -128,14 +146,17 @@ independently, from the launcher's python targets and their import closure.
 
 - **The env under `env -i`.** The connect submits through `env -i PATH=/usr/bin:/bin HOME=/tmp`, which also clears
   the login's `PYTHONPATH=/opt/nersc/pymon`. The launcher's `#SBATCH --export=ALL,HOME=/global/homes/j/josephrb` gives
-  the job its real HOME, and `setup_salloc_env.sh:10-17` activates root_6_28 by full prefix through the conda 24.10.0
-  hook. U-A's job, submitted through the same `env -i` wrapper (`binding-u1/receipts/submit-ua-20261206/eav139_u1a.sbatch:18-19`),
-  activated that same prefix through the same hook and completed (its lane-4 products are this config's `nc.e` and
-  `bkg`). The launcher's own `python -V` gate (3.11) fails closed in about a minute if activation fails. `$SCRATCH` is
-  unset under `env -i`, so `setup_salloc_env.sh:24` sets `TMPDIR=/tmp`. That is a node-local directory, harmless here.
+  the job its real HOME. E7 activates root_6_28 by full prefix through the conda 24.10.0 hook, the activation U-A's job
+  used (`binding-u1/receipts/submit-ua-20261206/eav139_u1a.sbatch:18-19`). U-A's job was submitted through the same
+  `env -i` wrapper and completed; its lane-4 products are this config's `nc.e` and `bkg`. E7's checks after activation
+  are order 3's `conda_on`. Order 3's 12-12 job (`binding-order3/receipts/job-20261212T081402Z`) passed them on a
+  compute node: `diagfetch-20261212T083439Z/job.out.txt:4-5` records `python
+  /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3` and then `VERIFY before OK n=123`. No fleet host has the
+  hook, so those checks cannot be mutation-tested off NERSC; the activation's own refusal is tested.
+  `TMPDIR` is the job's own `$OUT/tmp` (0700).
 - **Protected paths.** Asked of cov2d (2026-12-14): none of the four reads is protected. That covers the U-A O5 npz,
   A1 `eav139-b1-run2/out/of_inputs_5d_v2.npz`, the order 3 products under `eav139-order3-20261215/`, and
-  `setup_salloc_env.sh`. cov2d checked them against 36 protected paths (list sha `8573f1f7`), plus the union of
+  `setup_salloc_env.sh` (which E7 has since removed from the job). cov2d checked them against 36 protected paths (list sha `8573f1f7`), plus the union of
   `cov2d_protected_paths` at origin/main `f7e240d8`, and found no EQUAL, UNDER or ABOVE relation. None of them is on
   CFS, and no read ban applies. A1 is NOT the protected `MINERvA-OmniFold/nd-unfolding/of_inputs_5d.npz`; the exact
   path stays.
@@ -145,28 +166,71 @@ independently, from the launcher's python targets and their import closure.
 
 ### Tests (`test_connect_2k.py`, output in `tests-connect.txt`)
 
-35 tests, fleet only. They run the REAL generated connect from a sparse clone with a bare local origin, a throwaway CA
-cert, and a stub `ssh` that hashes the clone's files and a local mirror of the job root. No run may exec pmset, ioreg
-or caffeinate.
+51 tests, fleet only. They run the REAL generated connect from a sparse clone with a bare local origin, a throwaway CA
+cert, and a stub `ssh` that hashes the clone's files and a local mirror of the job root. The fetch's remote listing,
+and its remote tar (unless a case supplies a canned tar), run FOR REAL on that mirror: the stub executes the connect's
+own remote command with the job root rewritten. No run may exec pmset, ioreg or caffeinate.
 - **Derivation:** the parent pin; the pinned block list; kept lines byte for byte and in order; parent drift and an
   anchor that is not unique each refuse; no config means a refusal that names the FETCH; the pinned set equals an
-  independent import closure; NEED_BYTES recomputed; no order 3 artifact named.
+  independent import closure; NEED_BYTES recomputed; no order 3 artifact named. Read-1 additions:
+  - order 3 lines named by the TEST that must survive verbatim;
+  - the rung grid equals `pvl_lib`'s, imported;
+  - no env script or unfilled placeholder;
+  - `--check` refuses CRLF, a symlink and a missing exec bit;
+  - `render()` calls the config check, which refuses an untracked receipt, a drifted config and a receipt outside the
+    checkout.
 - **Submit:** usage and check-only make no call; the good submit's exact `sbatch` argv, its `--test-only` stdin
   equal to the launcher, and its log row; call order; the canonical and purge lists equal the inputs `pvl_ratios.py`
   reads (no bkg, no root); an existing root refuses before any submit; canonical, purge-margin, remote-digest, fence
-  (both snapshots) and CPU-gate refusals; an existing OUT.
-- **Fetch:** the good fetch; an unlogged job; wrong QOS or state; a missing vertex file and an extra cells file; a
-  listed-sha mismatch; inputs not at the config's pins, and a vertex not at its pin; prep rc, config-sha, duplicate and
-  failed-step lines; the remote re-hash and an extra hard link; tar members outside prep/inventory/logs or of the wrong
-  type; a `[STOP]` line gives exit 8.
+  (both snapshots) and CPU-gate refusals; an existing OUT. Read-1 additions: the canonical remote command run for
+  real on a temp scratch (a directory, a missing input and a symlinked component each refuse); a cert under the needed
+  hours refuses before any call; a `--test-only` refusal; a missing registration row is reported, after exactly two
+  reads.
+- **Fetch** (realistic ratio files: 65856 cells on the rung grid): the good fetch; an unlogged job; wrong QOS or
+  state; a missing vertex file and an extra cells file; a listed-sha mismatch. Also refused:
+  - inputs or code not at their pins, and a vertex not at its pin;
+  - unusable content: identity off; non-JSON; short, negative, zero, NaN, infinite or string r; k = 0; wrong axes,
+    edges or schema; a bad fallback;
+  - prep rc, config-sha, duplicate and failed-step lines, in stdout and in stderr;
+  - missing or empty inventories;
+  - a listing with an extra file, a stray top-level entry, a link, a size unequal to the fetch, or a file over 64 MiB
+    (never fetched);
+  - the remote re-hash at the same size, an extra hard link, and an input not at its pin after the job;
+  - tar members outside prep/inventory/logs or of the wrong type, traversal, a missing `./`, a symlink, a hard link, a
+    duplicate, or a 64 MiB member.
+
+  A `[STOP]` line gives exit 8.
 
 ### Still to come before the GO
 
 - `config-139.json` (after order 3's FETCH): `make_pvl_config139.py --receipt <the committed receipt> --out`, then
   `make_connect_2k.py --out eav139_2k_prep_connect.sh`, both committed, the harness re-run (its committed-connect
   check then runs instead of skipping).
-- The mutant runner with a BASELINE (`mutants_connect_2k.py`), on the VM or in an ops slot.
-- The full independent read of stages 1 and 2 (the director's condition).
+- The mutant run (`mutants_2k.py`: 62 named-target mutants, BASELINE first) in an ops slot at the final head, and its
+  receipt.
+- The director's condition, ONE full independent read of stages 1 and 2. Read 1 (codex-school2, gpt-6.2-sol, high,
+  2026-12-14) said NOT GO-READY; its dispositions are below. Read 2 is one scoped HIGH read, and it is the LAST.
 - **The cost basis for the GO:** prep job 60201984 at 135 took 318 s and 0.0883 node-h (all rungs). One rung on
   debug for 0:20 is held at ≤ 0.34 node-h by its TimeLimit; the CPU gate holds 0.33.
 - cov2d FAMILIES: `eav139_pvl139` (it matches none of the pair rules R1–R4).
+
+### Read 1 of stages 1+2: dispositions
+
+| finding | disposition |
+|---|---|
+| BLOCKER: the fetch accepts unusable ratio files | FIXED: the evidence checks every file's content (schema, vertex, axes, edges, one finite positive r per cell, identity, pins, k, fallback, ratios.json code and n_cells) |
+| BLOCKER: `pvl_ratios.py` hashes an input and then reopens it (TOCTOU) | MITIGATED: final-echo re-hashes every input on the remote after the job, against the config's pins. A swap-and-restore inside the job stays undetectable; `pvl_ratios.py` is the PV ladder's reviewed code and is not changed here |
+| BLOCKER: the nested sources of `setup_salloc_env.sh` are unchecked | FIXED: E7 |
+| MAJOR: activation status and the deploy's status | FIXED: E7, E8 |
+| MAJOR: a filtered view of the output, and no member-size limit | FIXED: the full listing equals the fetch; a 64 MiB limit in both the tar and the extractor |
+| MAJOR: contradictory evidence lines, and stderr never read | FIXED: exactly one config line and one rc line over stdout+stderr; stderr scanned for refusals |
+| MAJOR: snapshot gaps | FIXED: `test -f` on every input. INHERITED, as accepted for order 3: the gap between the fence and sbatch, and the token checks |
+| MAJOR: `--check` misses CRLF and the exec bit; anchors are matched against the edited text | FIXED in both generators |
+| MAJOR: receipt provenance, nested products | FIXED: tree = NEW/deploy, positive int bytes, products only under `gen5d*/`, config = generator output on a tracked receipt |
+| MAJOR: weak tests | FIXED: the tests above, and 62 mutants |
+| procedural: artifacts still pending | config-139.json and the generated connect follow order 3's FETCH (above) |
+
+**Inherited, not fixed here:** KI 122 (`ssh_live` checks `kill -0` and only then execs ssh) and KI 123 (record-only
+receipt writes are not status-checked). The 2k connect keeps those order 3 lines verbatim, owner LR, due 12-20. They
+are fixed across the eav139 connect family at once, after order 3's JOB, so its approved parent sha does not change
+first.

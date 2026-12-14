@@ -15,25 +15,33 @@ the products therefore stay order 3's reviewed code.
 
 What the blocks change (BLOCKS below, in parent order):
   header     the usage text;
-  constants  B (this package), the job root, name, limit, NEED_BYTES, the config, the env script, the pinned files;
+  constants  B (this package), the job root, name, limit, NEED_BYTES, the config, the pinned files;
   gates-echo the local-gates line names this job;
   paths      the canonical and purge-age path lists come from config-139.json (the inputs pvl_ratios.py reads: the
-             npz, the recorded central value, the reference, the vertices) and the env script the job sources;
+             npz, the recorded central value, the reference, the vertices), each a regular file (no env script: the
+             launcher activates root_6_28 itself, make_prep139.py E7);
   jobscript  no job script is written: sbatch --test-only reads the committed launcher from stdin with the job's flags;
   deploy     the job root must NOT exist: mkdir under umask 077, then the deploy clone at M; binding-files.sha256 in;
   remote-sha every pinned file re-hashed in the deploy;
   cpu-nodes  the CPU gate reads the launcher's #SBATCH --nodes=<n> (cpu-arg names the launcher);
   submit     sbatch the deploy's launcher with <deploy> <M> <ROOT>/out;
-  fetch-tar  the small files of <ROOT>/out only: prep/ JSONs, inventory/ JSONL, logs/;
-  evidence   the prep's own lines, the ratio files against config-139.json and the job's sha256 listing.
+  fetch-tar  a listing of every entry of <ROOT>/out, then its small files only (prep/ JSONs, inventory/ JSONL,
+             logs/), each member under 64 MiB;
+  evidence   the prep's own lines in stdout and stderr, the listing against the fetch, the content of every ratio
+             file (the rung grid from pvl_lib.py) against config-139.json and the job's sha256 listing;
+  final-echo every input re-hashed on the remote at its config pin, after the job.
 
 The job is ratios only (DIR-RULING-2K-RATIOS-ONLY-20261214; make_prep139.py E6). It refuses unless config-139.json is
-committed: that file exists only after order 3's FETCH commits its receipt.
+committed and is make_pvl_config139.py's output on the tracked order 3 receipt it records: that file exists only after
+order 3's FETCH commits its receipt. --check compares bytes and wants the exec bit.
 """
 import argparse
+import ast
 import hashlib
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -49,7 +57,6 @@ LAUNCHER = f"{K}/sbatch_pvl_prep139.sh"
 ROOT = "/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215"      # a label, not a date promise
 NAME = "eav139_pvl139"
 LIMIT, LIMIT_S = "00:20:00", "1200"
-ENVSH = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/setup_salloc_env.sh"   # the launcher sources it (line 28)
 RUNG = "L-5D-PV"
 DEPLOY_SIZE = HERE / "receipts/local-20261214/deploy-size.txt"
 OUT_BYTES = 64 * 2 ** 20     # the prep's outputs: L-5D-PV's ratio files were 13.8 MB at 135 (pv-ladder RUN.md:104)
@@ -90,6 +97,25 @@ def files_sha(repo: Path) -> str:
     return "\n".join(rows)
 
 
+def rung_grid(repo: Path):
+    """(AXES, FINE) of the rung, read from pvl_lib.py's literals by ast (pvl_ratios.py writes axes = RUNGS[rung][1]
+    and edges = FINE[axis]; row_weight wants one r per cell of FINE on those axes)."""
+    tree = ast.parse((repo / "nd-unfolding/pv-ladder/pvl_lib.py").read_text())
+    lit = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            lit[node.targets[0].id] = node.value
+    fine = ast.literal_eval(lit["FINE"])
+    axes5 = ast.literal_eval(lit["AXES5"])
+    rungs = lit["RUNGS"]
+    row = [v for k, v in zip(rungs.keys, rungs.values) if ast.literal_eval(k) == RUNG]
+    if len(row) != 1 or not isinstance(row[0], ast.Tuple) or len(row[0].elts) != 3:
+        raise Stop(f"pvl_lib.RUNGS has no single 3-tuple row {RUNG}")
+    ax = row[0].elts[1]
+    axes = axes5 if isinstance(ax, ast.Name) and ax.id == "AXES5" else ast.literal_eval(ax)
+    return [str(a) for a in axes], {a: [float(x) for x in fine[a]] for a in axes}
+
+
 def vertex_names(cfg: dict) -> list:
     v = cfg.get("vertices")
     if not isinstance(v, dict) or not v or not all(re.fullmatch(r"[a-z][a-z0-9_]*", n) for n in v):
@@ -103,15 +129,17 @@ HEADER = f"""# STEP 2k at DEF 139: the PV prep job's connects (binding-2k/README
 # every other line is that connect's. The job root is NEW: this connect makes it (refuse-if-exists).
 #   submit OUT M   local gates; the cert; the fence (no job of ours pending or running; no unlogged eav139_ job);
 #                  showquota (used + NEED_BYTES + one display unit must stay <= 90%); every input pvl_ratios.py reads
-#                  (config-139.json) and the env script refused if missing or if any path component is a symlink; the
+#                  (config-139.json) refused if missing, not a regular file, or if any path component is a symlink; the
 #                  PURGE-AGE listing (stat-only atimes; any within 7 days of the 56-day purge window refuses); sbatch
 #                  --test-only; the job root made (it must not exist) and the deploy clone at M in it; every pinned file
 #                  checked by sha256 on the remote; the CPU gate; one debug job, logged in EAV139_LOG, and its squeue row.
-#   fetch JID OUT M  the job's sacct row (QOS debug) and its step rows; stdout and stderr; a tar of <ROOT>/out's small
-#                  files (prep/*.json, inventory/*.jsonl, logs/*.log; never deploy/); every [STOP] line printed
-#                  verbatim; the evidence: the config line at the committed config's sha256, prep rc=0, every ratio
-#                  file the config implies and no other, each at the job's listed and the fetched sha256, ratios.json's
-#                  inputs at the config's pins; then each product re-hashed on the remote.
+#   fetch JID OUT M  the job's sacct row (QOS debug) and its step rows; stdout and stderr; a listing of every entry of
+#                  <ROOT>/out and a tar of its small files (prep/*.json, inventory/*.jsonl, logs/*.log; never deploy/);
+#                  every [STOP] line printed verbatim; the evidence: one config line at the committed config's sha256
+#                  and one prep rc=0 line, no refusal in stdout or stderr, both inventories, the listing equal to the
+#                  fetch, every ratio file the config implies and no other, each a usable pvl-ratio/1 file at the job's
+#                  listed and the fetched sha256, ratios.json at the config's and the connect's pins; then each product
+#                  re-hashed on the remote, and every input re-hashed on the remote at the config's pin.
 # Nothing outside the job root is written on NERSC. No CFS path is touched.
 # Exit codes: 0 OK; 2 usage; 3 a local gate (incl. power, D1); 4 the cert; 5 the fence; 6 a connect; 7 a remote or local check;
 #             8 fetch: the job STOPped (its lines are printed and saved in OUT/STOP-LINES.txt).
@@ -128,7 +156,6 @@ NEED_BYTES={need}
 PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 CFG=$B/config-139.json
-ENVSH={ENVSH}
 # every file this connect pins, with its sha256 (filled by make_connect_2k.py from the committed files)
 FILES_SHA="{fs}"
 HOST=saul.nersc.gov
@@ -140,20 +167,21 @@ SBOPTS="--qos=debug --time=$LIMIT --job-name=$NAME --output=$ROOT/job-%j.out --e
 """
 
 
-PATHS = r"""  # pscratch inputs only (no CFS path anywhere): what pvl_ratios.py reads (config-139.json) and the env script
+PATHS = r"""  # pscratch inputs only (no CFS path anywhere): what pvl_ratios.py reads (config-139.json); the launcher sources no env script (E7)
   PATHS=$(cd "$R" && python3 -I -B -c '
 import json, re, sys
-d, rung = json.load(open(sys.argv[1])), sys.argv[3]
+d, rung = json.load(open(sys.argv[1])), sys.argv[2]
 r = d["rungs"][rung]
-ps = {"/pscratch/sd/j/josephrb", sys.argv[2], r["npz"]["path"], r["nc"]["e"]["path"], d["reference"]["path"]}
+ps = {"/pscratch/sd/j/josephrb", r["npz"]["path"], r["nc"]["e"]["path"], d["reference"]["path"]}
 ps |= {v["path"] for v in d["vertices"].values()}
 bad = [p for p in ps if not isinstance(p, str) or not p.startswith("/pscratch/") or not re.fullmatch(r"[A-Za-z0-9._/+-]+", p)
        or any(c in ("", ".", "..") for c in p[1:].split("/"))]      # plain: the list is word-split unquoted below
-sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' "$CFG" "$ENVSH" "__RUNG__") \
+sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' "$CFG" "__RUNG__") \
       || refuse 3 "the path list"
-  ssh_live "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; done\"" \
-      < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing or not canonical; see canonical.txt"
-  # the purge-age listing: stat-only atimes (stat does not move atime) of every input and the env script
+  # read 1 of stages 1+2: each input a REGULAR file (test -f), the scratch parent a directory
+  ssh_live "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; { test \\\$p = /pscratch/sd/j/josephrb && test -d \\\$p || test -f \\\$p; } || { echo NOT-A-REGULAR-FILE \\\$p; exit 1; }; done\"" \
+      < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing, not a regular file, or not canonical; see canonical.txt"
+  # the purge-age listing: stat-only atimes (stat does not move atime) of every input
   REUSED=
   for p in $PATHS; do [ "$p" = /pscratch/sd/j/josephrb ] || REUSED="$REUSED${REUSED:+ }$p"; done
   [ -n "$REUSED" ] || refuse 3 "the reused list is empty"
@@ -197,7 +225,10 @@ CPU_ARG = r"""      "$OUT/iris.txt" "$LIMIT_S" "$R/$SBT" > "$OUT/cpu-balance.txt
 SUBMIT = r"""  raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $SBOPTS $ROOT/deploy/$SBT $ROOT/deploy $M $ROOT/out\"" < /dev/null 2> "$OUT/submit.err") \
 """
 
-FETCH_TAR = r"""  # small files only, from <ROOT>/out: prep/ (*.json), inventory/ (*.jsonl) and logs/ (*.log); deploy/ is never
+FETCH_TAR = r"""  # every entry of <ROOT>/out, of every type and size (read 1 of stages 1+2): the evidence compares it with the fetch
+  ssh_live "$HOST" "${RB[*]} \"test -d $ROOT/out && test ! -L $ROOT/out || exit 1; cd $ROOT/out || exit 1; find . -mindepth 1 -printf '%y|%s|%P\\\\n'\"" \
+      < /dev/null > "$OUT/out-listing.txt" 2> "$OUT/out-listing.err" || refuse 6 "the listing of the job's out/ failed; see out-listing.err"
+  # small files only, from <ROOT>/out: prep/ (*.json), inventory/ (*.jsonl) and logs/ (*.log); deploy/ is never
   # listed. Every level checked not a link; every collection step's status kept (exit 9)
   ssh_live "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; test -d $ROOT/out && test ! -L $ROOT/out || exit 1; \
       cd $ROOT/out || exit 1; FL=\\\$(mktemp $ROOT/fetch-list.XXXXXX) || exit 9; \
@@ -212,9 +243,9 @@ dest = sys.argv[2]
 DIRS = {"prep": (".json",), "inventory": (".jsonl",), "logs": (".log",)}
 with tarfile.open(sys.argv[1]) as t:
     for m in t.getmembers():
-        # "./" + plain relative components that resolve under OUT/out (binding 3 M11, ported)
+        # "./" + plain relative components that resolve under OUT/out (binding 3 M11, ported); each member < 64 MiB
         n = m.name[2:] if m.name.startswith("./") else None
-        if n is None or not m.isreg() or not n or os.path.isabs(n) or n.startswith(".") \
+        if n is None or not m.isreg() or not n or os.path.isabs(n) or n.startswith(".") or m.size >= 64 << 20 \
                 or any(c in ("", ".", "..") for c in n.split("/")) or n.count("/") > 4 or "/" not in n \
                 or n.split("/")[0] not in DIRS or not n.endswith(DIRS[n.split("/")[0]]) \
                 or not os.path.realpath(os.path.join(dest, n)).startswith(os.path.realpath(dest) + os.sep):
@@ -230,34 +261,66 @@ with tarfile.open(sys.argv[1]) as t:
                 f.write(b)' "$OUT/out.tar" "$OUT/out" > "$OUT/extract.txt" 2>&1 || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")"
 """
 
-EVIDENCE = r"""  # the evidence: the launcher's config line at the COMMITTED config's sha256 and its prep rc=0 line, each exactly
-  # once; no refusal or failed step; the ratio files are exactly tune_v1, each config vertex and its _sq fallback,
-  # and ratios.json; each fetched file at the sha256 the job listed; ratios.json's inputs at config-139.json's pins and
-  # each vertex row at its file; then every product re-hashed ON THE REMOTE against the fetched digests
+EVIDENCE = r"""  # the evidence (read 1 of stages 1+2, made strict): exactly ONE config line, at the COMMITTED config's sha256, and
+  # ONE prep rc= line, rc=0, over stdout AND stderr; no refusal, failed step or [STOP] in either; both inventories; the
+  # listing of <ROOT>/out equal to the fetch (files and sizes; no link or other type); the ratio files exactly tune_v1,
+  # each config vertex, its _sq fallback and ratios.json, each fetched at the sha256 the job listed, each a usable
+  # pvl-ratio/1 file (the axes, the edges and one finite positive r per cell: pvl_lib.row_weight's terms); ratios.json
+  # at the config's input pins and the connect's code pins; then every product re-hashed ON THE REMOTE
   (cd "$R" && python3 -I -B -c '
-import hashlib, json, os, re, sys
-cfg_path, out, root, jout, plist, rung = sys.argv[1:7]
+import hashlib, json, math, os, re, sys
+cfg_path, out, jout, jerr, plist, rung, listing, files_sha = sys.argv[1:9]
+AXES, FINE = json.loads(sys.argv[9]), json.loads(sys.argv[10])
+NC = 1
+for a in AXES:
+    NC *= len(FINE[a]) - 1
 cb = open(cfg_path, "rb").read(); cfg = json.loads(cb)
+pins = {rel: s for s, rel in (l.split() for l in files_sha.splitlines() if l.strip())}
 H = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
 bad = []
 lines = open(jout).read().splitlines()
-def one(rx):
-    return len([l for l in lines if re.fullmatch(rx, l)]) == 1
+both = lines + open(jerr).read().splitlines()
 U = r"20\d\d-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\dZ"
-if not one(r"\[pvl\] config-139 sha256 %s" % hashlib.sha256(cb).hexdigest()):
-    bad.append("no exact [pvl] config-139 sha256 line at the committed config")
-if not one(r"\[pvl\] prep rc=0 end=" + U):
-    bad.append("no exact [pvl] prep rc=0 line")
-if any(l.startswith("[pvl] refusing") or re.fullmatch(r"\[pvl\] \S+ \S+ failed", l) for l in lines):
-    bad.append("job.out holds a [pvl] refusing or failed line")
-names = sorted(cfg["vertices"])
-want = {"tune_v1.json", "ratios.json"} | {n + ".json" for n in names} | {n + "_sq.json" for n in names}
-rd = os.path.join(out, "prep", "ratios", rung)
-got_files = set()
-for dp, _dn, fn in os.walk(os.path.join(out, "prep")):
-    got_files |= {os.path.relpath(os.path.join(dp, f), os.path.join(out, "prep")) for f in fn}
+if [l for l in both if l.startswith("[pvl] config-139 sha256 ")] != ["[pvl] config-139 sha256 " + hashlib.sha256(cb).hexdigest()]:
+    bad.append("not exactly one [pvl] config-139 sha256 line, at the committed config")
+rl = [l for l in both if l.startswith("[pvl] prep rc=")]
+if len(rl) != 1 or not re.fullmatch(r"\[pvl\] prep rc=0 end=" + U, rl[0]):
+    bad.append("not exactly one [pvl] prep rc= line, or it is not rc=0")
+if any(l.startswith("[pvl] refusing") or l.startswith("[STOP]") or re.fullmatch(r"\[pvl\] \S+ \S+ failed", l) for l in both):
+    bad.append("job.out or job.err holds a [pvl] refusing, failed or [STOP] line")
+fetched = set()
+for dp, _dn, fn in os.walk(out):
+    fetched |= {os.path.relpath(os.path.join(dp, f), out) for f in fn}
+ent = {}
+for l in open(listing).read().splitlines():
+    f3 = l.split("|", 2)
+    if len(f3) != 3 or not f3[1].isdigit() or f3[2] in ent:
+        bad.append("a malformed or repeated listing row %r" % l)
+        continue
+    ent[f3[2]] = (f3[0], int(f3[1]))
+top = {p for p in ent if "/" not in p}
+if not top <= {"prep", "inventory", "logs", "tmp"} or any(ent[d][0] != "d" for d in top):
+    bad.append("<ROOT>/out holds %s, not only the directories prep, inventory, logs and tmp" % sorted(top)[:6])
+listed_files = set()
+for p, (ty, size) in ent.items():
+    if p.split("/")[0] == "tmp":
+        continue
+    if ty not in ("d", "f"):
+        bad.append("<ROOT>/out/%s is of type %s, not a file or a directory" % (p, ty))
+    elif ty == "f":
+        listed_files.add(p)
+        if p in fetched and os.path.getsize(os.path.join(out, p)) != size:
+            bad.append("%s: fetched %d bytes, listed %d" % (p, os.path.getsize(os.path.join(out, p)), size))
+if listed_files != fetched:
+    bad.append("the fetch is not every file of <ROOT>/out: %s" % sorted(listed_files ^ fetched)[:4])
+for inv in ("inventory/prep-cdef.jsonl", "inventory/prep-ratios-%s.jsonl" % rung):
+    if inv not in fetched or os.path.getsize(os.path.join(out, inv)) == 0:
+        bad.append("no %s record" % inv)
+got_files = {f[len("prep/"):] for f in fetched if f.startswith("prep/")}
 if not all(re.fullmatch(r"[A-Za-z0-9._/-]+", f) for f in got_files):      # plain, before any path reaches a shell
     bad.append("a fetched file name is not plain")
+names = sorted(cfg["vertices"])
+want = {"tune_v1.json", "ratios.json"} | {n + ".json" for n in names} | {n + "_sq.json" for n in names}
 if got_files != {"ratios/%s/%s" % (rung, f) for f in want}:
     bad.append("prep/ holds %s, not exactly the ratio files the config implies" % sorted(got_files)[:6])
 listed = {}
@@ -274,16 +337,28 @@ for f in sorted(got_files):
     digest[f] = H(os.path.join(out, "prep", f))
     if listed.get(f) != digest[f]:
         bad.append("%s: fetched %s, the job listed %s" % (f, digest[f], listed.get(f)))
-try:
-    R = json.load(open(os.path.join(rd, "ratios.json")))
-except (OSError, ValueError):
-    R = {}
+rd = os.path.join(out, "prep", "ratios", rung)
+def load(f):
+    try:
+        d = json.load(open(os.path.join(rd, f)))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+def usable(rec, name):          # pvl_lib.row_weight: the axes and one finite positive r per cell; pvl_ratios edges
+    r = rec.get("r")
+    return rec.get("schema") == "pvl-ratio/1" and rec.get("vertex") == name and rec.get("axes") == AXES \
+        and rec.get("edges") == {a: FINE[a] for a in AXES} and isinstance(r, list) and len(r) == NC \
+        and all(type(x) in (int, float) and math.isfinite(x) and x > 0 for x in r)
+fin = lambda x: type(x) in (int, float) and math.isfinite(x) and x > 0
+R = load("ratios.json")
 rc = cfg["rungs"][rung]
 pin = lambda s: {"path": s["path"], "sha256": s["sha256"]}
 wi = {"npz": pin(rc["npz"]), "cv": pin(rc["nc"]["e"]), "reference": pin(cfg["reference"])}
 wi.update({n: pin(cfg["vertices"][n]) for n in names})
-if R.get("schema") != "pvl-ratios/1" or R.get("rung") != rung or R.get("inputs") != wi:
-    bad.append("ratios.json: schema, rung or inputs are not the pins of config-139.json")
+code = {"pvl_ratios.py": pins.get("nd-unfolding/pv-ladder/pvl_ratios.py"), "pvl_lib.py": pins.get("nd-unfolding/pv-ladder/pvl_lib.py")}
+if R.get("schema") != "pvl-ratios/1" or R.get("rung") != rung or R.get("inputs") != wi or R.get("axes") != AXES \
+        or R.get("n_cells") != NC or R.get("code") != code:
+    bad.append("ratios.json: schema, rung, axes, n_cells, inputs or code are not the pins of config-139.json and this connect")
 V = R.get("vertices") if isinstance(R.get("vertices"), dict) else {}
 if set(V) != {"tune_v1"} | set(names) | {n + "_sq" for n in names}:
     bad.append("ratios.json names vertices %s" % sorted(V))
@@ -291,28 +366,48 @@ for v, row in V.items():
     f = "ratios/%s/%s" % (rung, row.get("ratio_file") if isinstance(row, dict) else None)
     if not isinstance(row, dict) or row.get("ratio_file") != v + ".json" or digest.get(f) != row.get("ratio_sha256"):
         bad.append("ratios.json row %s is not its fetched file" % v)
+t1 = load("tune_v1.json")
+if not usable(t1, "tune_v1") or t1.get("identity") is not True or any(x != 1 for x in t1["r"]):
+    bad.append("tune_v1.json is not the identity ratio on the rung grid")
 for n in names:
-    try:
-        r = json.load(open(os.path.join(rd, n + ".json")))
-    except (OSError, ValueError):
-        r = {}
-    if r.get("schema") != "pvl-ratio/1" or r.get("vertex") != n or r.get("source") != wi[n] \
-            or r.get("reference") != wi["reference"]:
-        bad.append("%s.json is not the config vertex at its pins" % n)
+    r, s = load(n + ".json"), load(n + "_sq.json")
+    if not usable(r, n) or r.get("source") != wi[n] or r.get("reference") != wi["reference"] or not fin(r.get("k")):
+        bad.append("%s.json is not a usable ratio of the config vertex at its pins" % n)
+    if not usable(s, n + "_sq") or s.get("fallback_of") != n or not fin(s.get("k")) \
+            or s.get("base_ratio_sha256") != digest.get("ratios/%s/%s.json" % (rung, n)):
+        bad.append("%s_sq.json is not a usable fallback of %s.json" % (n, n))
+    fb = V.get(n, {}).get("fallback") if isinstance(V.get(n), dict) else None
+    if not isinstance(fb, dict) or fb.get("ratio_file") != n + "_sq.json" or fb.get("ratio_sha256") != digest.get("ratios/%s/%s_sq.json" % (rung, n)):
+        bad.append("ratios.json row %s does not name its fetched fallback" % n)
 with open(plist, "w") as fo:
     fo.write("".join("%s  out/prep/%s\n" % (digest[f], f) for f in sorted(digest)))
 with open(plist + ".size", "w") as fo:
     fo.write("".join("%d out/prep/%s\n" % (os.path.getsize(os.path.join(out, "prep", f)), f) for f in sorted(digest)))
-print("\n".join(bad) or "EVIDENCE OK: %d ratio files (%s + tune_v1 + ratios.json)" % (len(digest), " ".join(names)))
-sys.exit(1 if bad else 0)' "$CFG" "$OUT/out" "$ROOT" "$OUT/job.out" "$OUT/products.sha256" "__RUNG__") \
+print("\n".join(bad) or "EVIDENCE OK: %d ratio files (%s + tune_v1 + ratios.json), %d cells each" % (len(digest), " ".join(names), NC))
+sys.exit(1 if bad else 0)' "$CFG" "$OUT/out" "$OUT/job.out" "$OUT/job.err" "$OUT/products.sha256" "__RUNG__" "$OUT/out-listing.txt" "$FILES_SHA" '__AXES__' '__FINE__') \
       > "$OUT/evidence.txt" 2>&1 || refuse 7 "the evidence: $(head -3 "$OUT/evidence.txt")"
-""".replace("__RUNG__", RUNG)
-
-FINAL_ECHO = r"""  echo "$(cat "$OUT/evidence.txt"); remote re-hash of $(grep -c . "$OUT/products.sha256") ratio files OK"
 """
 
+FINAL_ECHO = r"""  # every input pvl_ratios.py read, re-hashed ON THE REMOTE after the job, at config-139.json's pin (read 1 of stages 1+2:
+  # pvl_ratios.py hashes a path and then reopens it; a replacement after the job's hash would show here)
+  (cd "$R" && python3 -I -B -c '
+import json, re, sys
+d, rung = json.load(open(sys.argv[1])), sys.argv[2]
+r = d["rungs"][rung]
+rows = {r["npz"]["path"]: r["npz"]["sha256"], r["nc"]["e"]["path"]: r["nc"]["e"]["sha256"], d["reference"]["path"]: d["reference"]["sha256"]}
+rows.update({v["path"]: v["sha256"] for v in d["vertices"].values()})
+bad = [p for p in rows if not re.fullmatch(r"/pscratch/[A-Za-z0-9._/+-]+", p) or not re.fullmatch(r"[0-9a-f]{64}", rows[p])]
+sys.exit("an input row is not plain %r" % bad[:1]) if bad else print("".join("%s  %s\n" % (rows[p], p) for p in sorted(rows)), end="")' \
+      "$CFG" "__RUNG__") > "$OUT/inputs.sha256" || refuse 3 "the input list"
+  ssh_live "$HOST" "${RB[*]} \"sha256sum -- $(awk '{ printf "%s ", $2 }' "$OUT/inputs.sha256")\"" \
+      < /dev/null > "$OUT/inputs-remote.sha256" 2> "$OUT/inputs-remote.err" || refuse 6 "the remote input sha256 failed; see inputs-remote.err"
+  cmp -s "$OUT/inputs.sha256" "$OUT/inputs-remote.sha256" || refuse 7 "an input is not at its config-139.json pin after the job"
+  echo "$(cat "$OUT/evidence.txt"); remote re-hash of $(grep -c . "$OUT/products.sha256") ratio files and $(grep -c . "$OUT/inputs.sha256") inputs OK"
+""".replace("__RUNG__", RUNG)
+
+
 # (name, first parent line, last parent line, replacement): parent order; each line matched whole and exactly once
-def blocks(fs: str, need: int):
+def blocks(fs: str, need: int, grid):
     return [
         ("header", "# EAVAIL139 order 3: the job's connects (ORDER3-BINDING.md). One compute job, on one debug node for at most 30 min:",
          "#             8 fetch: the job STOPped (its lines are printed and saved in OUT/STOP-LINES.txt).", HEADER),
@@ -336,7 +431,9 @@ def blocks(fs: str, need: int):
         ("fetch-tar", "  # small files only, from the job root: the verify and receipt records, the stage marker, and the regular files of",
          """                f.write(b)' "$OUT/out.tar" "$OUT/out" > "$OUT/extract.txt" 2>&1 || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")\"""", FETCH_TAR),
         ("evidence", "  # the evidence (read 1, made strict): each PASS line once and with its exact fields; both verify records row-for-row",
-         """      > "$OUT/evidence.txt" 2>&1 || refuse 7 "the evidence: $(head -3 "$OUT/evidence.txt")\"""", EVIDENCE),
+         """      > "$OUT/evidence.txt" 2>&1 || refuse 7 "the evidence: $(head -3 "$OUT/evidence.txt")\"""",
+         EVIDENCE.replace("__RUNG__", RUNG).replace("__AXES__", json.dumps(grid[0], separators=(",", ":")))
+         .replace("__FINE__", json.dumps(grid[1], separators=(",", ":")))),
         ("stat-comment", "  # every receipt product, and the phi_t.json copy, on the remote now (read 2): each a regular single-link file, not a",
          "  # link, of the receipt's size (stat -c, no -L), then re-hashed; the paths were checked plain above",
          "  # every ratio file on the remote now (read 2, order 3): each a regular single-link file, not a link, of its fetched\n"
@@ -348,7 +445,7 @@ def blocks(fs: str, need: int):
     ]
 
 
-def derive(parent: bytes, fs: str, need: int):
+def derive(parent: bytes, fs: str, need: int, grid):
     """Returns (text, spans): spans = [(name, first index, last index)] in the parent's lines."""
     got = sha256(parent)
     if got != PARENT_SHA256:
@@ -356,7 +453,7 @@ def derive(parent: bytes, fs: str, need: int):
     lines = parent.decode().splitlines(keepends=True)
     bare = [ln.rstrip("\n") for ln in lines]
     spans, prev = [], -1
-    for name, first, last, _new in blocks(fs, need):
+    for name, first, last, _new in blocks(fs, need, grid):
         hits = [i for i, ln in enumerate(bare) if ln == first]
         if len(hits) != 1:
             raise Stop(f"{name}: its first line occurs {len(hits)} times in the parent, not once")
@@ -374,7 +471,7 @@ def derive(parent: bytes, fs: str, need: int):
         spans.append((name, i, j))
         prev = j
     out, k = [], 0
-    for (name, i, j), (_n, _f, _l, new) in zip(spans, blocks(fs, need)):
+    for (name, i, j), (_n, _f, _l, new) in zip(spans, blocks(fs, need, grid)):
         out.extend(lines[k:i])
         out.append(new)
         k = j + 1
@@ -383,15 +480,39 @@ def derive(parent: bytes, fs: str, need: int):
     if "binding-order3" in text.replace("../binding-order3/eav139_order3_connect.sh", "") or "INPUTS" in text \
             or "STAGE-PASS" in text or "phi_t" in text:
         raise Stop("an order 3 name survives outside the named blocks")
+    if "ENVSH" in text or "setup_salloc_env" in text or re.search(r"__[A-Z]+__", text):
+        raise Stop("an env-script name or an unfilled placeholder survives")
     return text, spans
+
+
+def config_is_derived(repo: Path):
+    """config-139.json must be make_pvl_config139.py's output on the order 3 receipt it records, which must be a
+    repo-relative path tracked at HEAD (read 1 of stages 1+2)."""
+    cb = (repo / CONFIG).read_bytes()
+    try:
+        rp = json.loads(cb)["generated_by"]["sources"]["order3_receipt"]["path"]
+    except (KeyError, TypeError, ValueError) as e:
+        raise Stop(f"{CONFIG} records no order 3 receipt ({e})")
+    if not isinstance(rp, str) or rp.startswith("/") or ".." in rp.split("/") or not (repo / rp).is_file() \
+            or (repo / rp).is_symlink():
+        raise Stop(f"{CONFIG}'s order 3 receipt {rp!r} is not a repo-relative regular file")
+    tr = subprocess.run(["git", "-C", str(repo), "ls-files", "--error-unmatch", "--", rp], capture_output=True, text=True)
+    if tr.returncode != 0:
+        raise Stop(f"{CONFIG}'s order 3 receipt {rp} is not tracked")
+    gen = repo / K / "make_pvl_config139.py"
+    r = subprocess.run([sys.executable, "-I", "-B", str(gen), "--receipt", str(repo / rp), "--check", str(repo / CONFIG)],
+                       capture_output=True, text=True, cwd=str(repo))
+    if r.returncode != 0:
+        raise Stop(f"{CONFIG} is not make_pvl_config139.py's output on {rp}: {(r.stdout + r.stderr).strip()[-200:]}")
 
 
 def render(repo: Path):
     parent = (repo / PARENT).read_bytes()
     fs = files_sha(repo)
     vertex_names(json.loads((repo / CONFIG).read_text()))
+    config_is_derived(repo)
     need = deploy_bytes(DEPLOY_SIZE.read_text()) + OUT_BYTES
-    return derive(parent, fs, need)[0]
+    return derive(parent, fs, need, rung_grid(repo))[0]
 
 
 def main(argv=None) -> int:
@@ -403,8 +524,9 @@ def main(argv=None) -> int:
     try:
         text = render(REPO)
         if a.check is not None:
-            if not a.check.is_file() or a.check.read_text() != text:
-                print(f"[DRIFT] {a.check} is not the derivation", file=sys.stderr)
+            if a.check.is_symlink() or not a.check.is_file() or a.check.read_bytes() != text.encode() \
+                    or not os.stat(a.check).st_mode & 0o111:
+                print(f"[DRIFT] {a.check} is not the derivation (bytes, a regular file, the exec bit)", file=sys.stderr)
                 return 1
             print(f"[OK] {a.check} is the derivation of {PARENT} @ {PARENT_SHA256[:16]}")
             return 0

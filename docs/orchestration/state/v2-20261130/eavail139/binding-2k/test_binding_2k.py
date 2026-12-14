@@ -32,13 +32,13 @@ def fake_sha(s):
     return hashlib.sha256(s.encode()).hexdigest()
 
 
-def receipt(tmp, products=None, schema="eav139-order3-receipt/2"):
+def receipt(tmp, products=None, schema="eav139-order3-receipt/2", tree=None, nbytes=1):
     if products is None:
         products = [f"{NEW}/gen5d_fluxfix/{n}" for n in SLOT_FILES] + [f"{NEW}/gen5d/genie_cv_xsec5d.npz",
                                                                        f"{NEW}/gen5d_fluxfix/genie_cv_xsec5d.npz"]
     p = Path(tmp) / "order3-receipt.json"
-    p.write_text(json.dumps({"schema": schema, "tree": "t", "products": [
-        {"path": x, "sha256": fake_sha(x), "bytes": 1} for x in products]}))
+    p.write_text(json.dumps({"schema": schema, "tree": NEW + "/deploy" if tree is None else tree, "products": [
+        {"path": x, "sha256": fake_sha(x), "bytes": nbytes} for x in products]}))
     return p
 
 
@@ -130,16 +130,33 @@ class Config(unittest.TestCase):
                 self.assertEqual(rc, 2, text)
                 self.assertIn(want, text)
                 self.assertFalse((self.d / "never.json").exists())
+        # read 1 of stages 1+2: the receipt's tree, each row's bytes, nested and non-gen5d products
+        more = {
+            "the receipt's tree": dict(tree="t"),
+            "not /pscratch/sd/j/josephrb/eav139-order3-20261215/deploy": dict(tree="/pscratch/sd/j/josephrb/eav139-order3-20261216/deploy"),
+            "no positive bytes": dict(nbytes=0),
+            "no positive bytes ": dict(nbytes="5"),
+            "is not under ": dict(products=full + [f"{NEW}/gen5d_fluxfix/sub/x.npz"]),
+            "is not under  ": dict(products=full + [f"{NEW}/elsewhere/x.npz"]),
+            "lists no products": dict(products=[]),
+        }
+        for want, kw in more.items():
+            with self.subTest(case=want):
+                rc, text = run(G.main, ["--receipt", str(receipt(self.d, **kw)), "--out", str(self.d / "never.json")])
+                self.assertEqual(rc, 2, text)
+                self.assertIn(want.strip(), text)
+                self.assertFalse((self.d / "never.json").exists())
 
     def test_duplicate_and_malformed_products(self):
         p = Path(self.d) / "r.json"
-        rows = [{"path": f"{NEW}/gen5d_fluxfix/{n}", "sha256": fake_sha(n)} for n in SLOT_FILES]
-        p.write_text(json.dumps({"schema": "eav139-order3-receipt/2", "products": rows + rows[:1]}))
+        rows = [{"path": f"{NEW}/gen5d_fluxfix/{n}", "sha256": fake_sha(n), "bytes": 1} for n in SLOT_FILES]
+        tree = NEW + "/deploy"
+        p.write_text(json.dumps({"schema": "eav139-order3-receipt/2", "tree": tree, "products": rows + rows[:1]}))
         rc, text = run(G.main, ["--receipt", str(p), "--out", str(self.d / "n.json")])
         self.assertEqual(rc, 2)
         self.assertIn("twice", text)
         rows[0]["sha256"] = "abc"
-        p.write_text(json.dumps({"schema": "eav139-order3-receipt/2", "products": rows}))
+        p.write_text(json.dumps({"schema": "eav139-order3-receipt/2", "tree": tree, "products": rows}))
         rc, text = run(G.main, ["--receipt", str(p), "--out", str(self.d / "n.json")])
         self.assertEqual(rc, 2)
         self.assertIn("no sha256", text)
@@ -180,6 +197,24 @@ class PrepDerivation(unittest.TestCase):
         for must in ('--config "$CFG"', "check_def139_inputs.py", "set -- L-5D-PV"):
             self.assertIn(must, "\n".join(child))
 
+    def test_check_wants_bytes_regular_file_and_exec_bit(self):
+        with tempfile.TemporaryDirectory() as td:
+            good = Path(td) / "l.sh"
+            good.write_bytes((HERE / "sbatch_pvl_prep139.sh").read_bytes())
+            good.chmod(0o755)
+            self.assertEqual(run(MP.main, ["--check", str(good)])[0], 0)
+            crlf = Path(td) / "crlf.sh"
+            crlf.write_bytes(good.read_bytes().replace(b"\n", b"\r\n"))
+            crlf.chmod(0o755)
+            link = Path(td) / "link.sh"
+            link.symlink_to(good)
+            noexec = Path(td) / "noexec.sh"
+            noexec.write_bytes(good.read_bytes())
+            noexec.chmod(0o644)
+            for bad in (crlf, link, noexec):
+                with self.subTest(case=bad.name):
+                    self.assertEqual(run(MP.main, ["--check", str(bad)])[0], 1)
+
     def test_ratios_only(self):
         """E6 (DIR-RULING-2K-RATIOS-ONLY-20261214): the one step loop runs ratios and never cells."""
         child = (HERE / "sbatch_pvl_prep139.sh").read_text().splitlines()
@@ -208,6 +243,47 @@ class LauncherRefusals(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("refusing: deploy HEAD", text)
         self.assertEqual(made, [])
+
+    @staticmethod
+    def deploy(t):
+        """A clean one-commit git tree; returns (path, its HEAD). Its HEAD is the pin the tests pass."""
+        d = Path(t) / "zz-deploy"
+        d.mkdir()
+        env = {"PATH": "/usr/bin:/bin", "HOME": t, "GIT_CONFIG_NOSYSTEM": "1"}
+        g = lambda *a: subprocess.run(["git", "-C", str(d), *a], check=True, capture_output=True, text=True, env=env)
+        g("init", "-q")
+        (d / "f.txt").write_text("x\n")
+        g("add", "f.txt")
+        g("-c", "user.name=zz", "-c", "user.email=zz@zz.invalid", "commit", "-q", "-m", "zz")
+        return d, g("rev-parse", "HEAD").stdout.strip()
+
+    def test_a_failed_git_status_counts_as_dirty(self):
+        """E8: a deploy whose HEAD resolves but whose status fails (a corrupt index) is refused, not counted clean."""
+        with tempfile.TemporaryDirectory() as t:
+            d, pin = self.deploy(t)
+            (d / ".git" / "index").write_bytes(b"zz-not-an-index")
+            rc, text, made = self.sh(str(d), pin, "zz-out")
+        self.assertEqual(rc, 2, text)
+        self.assertIn("git status failed in the deploy", text)
+        self.assertIn("refusing: deploy HEAD", text)
+        self.assertEqual(made, [])
+
+    def test_a_failed_activation_is_refused(self):
+        """E7: a clean deploy at its pin, on a host without the conda 24.10.0 hook: the activation refuses (exit 2)
+        before C-DEF or any prep step, and no config line is printed."""
+        if Path("/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda").exists():
+            self.skipTest("this host has the NERSC conda hook")
+        with tempfile.TemporaryDirectory() as t:
+            d, pin = self.deploy(t)
+            out = Path(t) / "zz-out"
+            p = subprocess.run(["bash", str(HERE / "sbatch_pvl_prep139.sh"), str(d), pin, str(out)],
+                               capture_output=True, text=True, cwd=t, env={"PATH": "/usr/bin:/bin", "HOME": t},
+                               timeout=60)
+            inv = sorted(os.listdir(out / "inventory"))
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIn("refusing: conda activation of", p.stderr)
+        self.assertNotIn("[pvl] config-139 sha256", p.stdout + p.stderr)
+        self.assertEqual(inv, [])
 
 
 class CDef(unittest.TestCase):

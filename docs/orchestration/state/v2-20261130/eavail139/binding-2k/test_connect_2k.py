@@ -3,9 +3,12 @@
 from a sparse clone whose origin is a local bare repository, with a throwaway SSH CA cert as the NERSC cert and a stub
 `ssh` first on PATH that answers each remote call from a scenario file. The stub computes the deploy's sha256s from
 the clone and the fetch's remote stat/re-hash from a local mirror of the job root, so the digest checks run for real.
+The fetch's remote listing (find) and, unless a case supplies a canned tar, its remote tar run FOR REAL on that mirror:
+the stub executes the connect's own remote command with the job root rewritten to the mirror.
 
-Until order 3's FETCH commits config-139.json, setUpModule commits a FIXTURE config (make_pvl_config139.py on a
-planted receipt) and the connect generated from it on top of HEAD in the clone, and pushes that as the bare origin's
+Until order 3's FETCH commits config-139.json, setUpModule commits a FIXTURE receipt, the config the clone's
+make_pvl_config139.py writes from it, and the connect make_connect_2k.render gives, on top of HEAD in the clone, and
+pushes that as the bare origin's
 main; afterwards it uses the committed files. Fleet (Linux) only: the committed fleet power predicate must PASS on this
 host (order 3's helper decides), and no run may exec pmset, ioreg or caffeinate.
 
@@ -37,7 +40,6 @@ CONNECT = "eav139_2k_prep_connect.sh"
 ROOT = "/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215"
 NAME = "eav139_pvl139"
 RUNG = "L-5D-PV"
-ENVSH = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/setup_salloc_env.sh"
 LAUNCHER = f"{K}/sbatch_pvl_prep139.sh"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(WT / "nd-unfolding" / "pv-ladder"))
@@ -54,6 +56,14 @@ def _load(name, path):
 
 O3 = _load("o3harness", HERE.parent / "binding-order3/test_connect_order3.py")   # its recorded fixtures + helpers
 TB = _load("tb2k", HERE / "test_binding_2k.py")                                    # its planted order 3 receipt
+import pvl_lib as L  # noqa: E402  (the rung grid, independently of make_connect_2k's ast read)
+
+GRID = MC.rung_grid(WT)
+AXES = list(L.RUNGS[RUNG][1])
+FINE = {a: [float(x) for x in L.FINE[a]] for a in AXES}
+NC = 1
+for _a in AXES:
+    NC *= len(FINE[_a]) - 1
 
 # the pinned block list (a new replacement needs this file edited)
 BLOCKS = ["header", "constants", "gates-echo", "paths", "jobscript", "deploy", "remote-sha", "cpu-nodes", "cpu-msg",
@@ -129,7 +139,18 @@ STUB = textwrap.dedent(r'''
     if "/job-" in cmd and ".out" in cmd and "cat " in cmd:
         out(sc.get("job_out", ""))
     if "/job-" in cmd and ".err" in cmd and "cat " in cmd:
-        out("")
+        out(sc.get("job_err", ""))
+    if "sha256sum -- /pscratch/" in cmd:                         # the fetch's remote re-hash of the inputs
+        paths = cmd.split("sha256sum -- ", 1)[1].rstrip('"').split()
+        pins = sc["input_pins"]
+        out("".join(f"{'0' * 64 if p == sc.get('input_bad') else pins[p]}  {p}\n" for p in paths))
+    if "find . -mindepth 1" in cmd or ("tar --null" in cmd and "tar" not in sc):
+        # the connect's own remote command, run here with the job root rewritten to the local mirror
+        import subprocess
+        remote = cmd[cmd.index("/usr/bin/env -i"):].replace(root, mirror)
+        p = subprocess.run(["bash", "-c", remote], stdout=subprocess.PIPE)
+        sys.stdout.buffer.write(p.stdout); sys.stdout.flush()
+        sys.exit(p.returncode)
     if "tar --null" in cmd:
         sys.stdout.buffer.write(open(sc["tar"], "rb").read()); sys.exit(0)
     sys.stderr.write("STUB: unexpected command: " + cmd + "\n"); sys.exit(97)
@@ -164,21 +185,30 @@ def setUpModule():
     subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *sparse], check=True)
     subprocess.run(["git", "-C", str(clone), "checkout", "-q", "main"], check=True)
     fixture = not (clone / MC.CONFIG).is_file()
-    if fixture:   # a FIXTURE config and its connect, committed on top of HEAD (the real ones come after the FETCH)
-        rcpt = TB.receipt(t)
-        cfg_text = G.render(G.build(rcpt))
-        (clone / MC.CONFIG).write_text(cfg_text)
-        sys.path.insert(0, str(clone / K))
-        text = MC.derive((clone / MC.PARENT).read_bytes(), MC.files_sha(clone),
-                         MC.deploy_bytes(MC.DEPLOY_SIZE.read_text()) + MC.OUT_BYTES)[0]
-        (clone / K / CONNECT).write_text(text)
+    if fixture:   # a FIXTURE receipt, config and connect, committed on top of HEAD (the real ones come after the FETCH)
         idn = {"GIT_AUTHOR_NAME": "zz-test", "GIT_AUTHOR_EMAIL": "zz@invalid", "GIT_COMMITTER_NAME": "zz-test",
                "GIT_COMMITTER_EMAIL": "zz@invalid", "PATH": os.environ["PATH"], "HOME": str(t)}
+        rdir = clone / K / "receipts" / "zz-fixture-order3"
+        rdir.mkdir(parents=True)
+        rcpt = TB.receipt(rdir)
+        git("-C", str(clone), "add", str(rcpt.relative_to(clone)), env=idn)
+        subprocess.run([sys.executable, "-I", "-B", str(clone / K / "make_pvl_config139.py"), "--receipt", str(rcpt),
+                        "--out", str(clone / MC.CONFIG)], check=True, capture_output=True, cwd=str(clone))
+        text = MC.render(clone)
+        (clone / K / CONNECT).write_text(text)
+        (clone / K / CONNECT).chmod(0o755)
         git("-C", str(clone), "add", MC.CONFIG, f"{K}/{CONNECT}", env=idn)
         git("-C", str(clone), "commit", "-q", "--no-verify", "-m", "zz fixture config + connect", env=idn)
         git("-C", str(clone), "push", "-q", "origin", "HEAD:main", env=idn)
     m = git("-C", str(clone), "rev-parse", "HEAD")
-    SHARED.update(bare=bare, clone=clone, m=m, fixture=fixture, cfg=json.loads((clone / MC.CONFIG).read_text()),
+    cfg = json.loads((clone / MC.CONFIG).read_text())
+    rc = cfg["rungs"][RUNG]
+    pins = {rc["npz"]["path"]: rc["npz"]["sha256"], rc["nc"]["e"]["path"]: rc["nc"]["e"]["sha256"],
+            cfg["reference"]["path"]: cfg["reference"]["sha256"]}
+    pins.update({v["path"]: v["sha256"] for v in cfg["vertices"].values()})
+    code = {f: hashlib.sha256((clone / "nd-unfolding/pv-ladder" / f).read_bytes()).hexdigest()
+            for f in ("pvl_ratios.py", "pvl_lib.py")}
+    SHARED.update(bare=bare, clone=clone, m=m, fixture=fixture, cfg=cfg, input_pins=pins, code=code,
                   cfg_sha=hashlib.sha256((clone / MC.CONFIG).read_bytes()).hexdigest())
 
 
@@ -211,7 +241,7 @@ class Rig:
         self.log = t / "ssh.log"
         self.log.write_text("")
         self.scen = t / "scenario.json"
-        base = {"showquota": O3.quota("17.77"), "iris": O3.IRIS_1205, "name": NAME}
+        base = {"showquota": O3.quota("17.77"), "iris": O3.IRIS_1205, "name": NAME, "input_pins": SHARED["input_pins"]}
         self.scen.write_text(json.dumps({**base, **(scenario or {})}))
         self.sublog = t / "EAV139_LOG"
         self.out = t / "OUT"
@@ -256,10 +286,10 @@ class RigCase(unittest.TestCase):
 
 
 def inputs_read():
-    """The inputs pvl_ratios.py reads, by its own config keys (pvl_ratios.py:88-117), and the env script."""
+    """The inputs pvl_ratios.py reads, by its own config keys (pvl_ratios.py:88-117); no env script (E7)."""
     c = SHARED["cfg"]
     r = c["rungs"][RUNG]
-    return sorted({r["npz"]["path"], r["nc"]["e"]["path"], c["reference"]["path"], ENVSH,
+    return sorted({r["npz"]["path"], r["nc"]["e"]["path"], c["reference"]["path"],
                    *(v["path"] for v in c["vertices"].values())})
 
 
@@ -271,22 +301,22 @@ class TestDerivation(unittest.TestCase):
         self.assertEqual(hashlib.sha256(self.parent()).hexdigest(), MC.PARENT_SHA256)
 
     def test_block_list_is_pinned(self):
-        self.assertEqual([b[0] for b in MC.blocks("x", 1)], BLOCKS)
+        self.assertEqual([b[0] for b in MC.blocks("x", 1, GRID)], BLOCKS)
 
     def test_kept_lines_byte_for_byte_in_order(self):
-        text, spans = MC.derive(self.parent(), "a" * 64 + " x", 1)
+        text, spans = MC.derive(self.parent(), "a" * 64 + " x", 1, GRID)
         plines = self.parent().decode().splitlines(keepends=True)
         inside = {k for _n, i, j in spans for k in range(i, j + 1)}
         kept = [ln for k, ln in enumerate(plines) if k not in inside]
         out = text.splitlines(keepends=True)
         it = iter(out)
         self.assertTrue(all(any(ln == o for o in it) for ln in kept), "a kept parent line is missing or out of order")
-        news = "".join(b[3] for b in MC.blocks("a" * 64 + " x", 1)).splitlines(keepends=True)
+        news = "".join(b[3] for b in MC.blocks("a" * 64 + " x", 1, GRID)).splitlines(keepends=True)
         self.assertEqual(len(out), len(kept) + len(news))
 
     def test_parent_drift_refuses(self):
         with self.assertRaises(MC.Stop):
-            MC.derive(self.parent() + b"\n", "x", 1)
+            MC.derive(self.parent() + b"\n", "x", 1, GRID)
 
     def test_an_anchor_that_is_not_once_refuses(self):
         p = self.parent()
@@ -296,7 +326,7 @@ class TestDerivation(unittest.TestCase):
             try:
                 MC.PARENT_SHA256 = hashlib.sha256(bad).hexdigest()
                 with self.assertRaises(MC.Stop) as cm:
-                    MC.derive(bad, "x", 1)
+                    MC.derive(bad, "x", 1, GRID)
                 self.assertIn("cpu-nodes", str(cm.exception))
             finally:
                 MC.PARENT_SHA256 = orig
@@ -346,6 +376,104 @@ class TestDerivation(unittest.TestCase):
             self.assertNotIn(w, text)
         self.assertIn("NAME=" + NAME + "\n", text)
         self.assertIn("ROOT=" + ROOT + "\n", text)
+
+    def test_kept_parent_lines_named_here(self):
+        """Test-owned literals: order 3 lines the derivation must keep verbatim (the cert, the fence, the
+        registration, the STOP lines, the remote stat), whatever the generator's own spans say."""
+        text = (SHARED["clone"] / K / CONNECT).read_text().splitlines()
+        parent = self.parent().decode().splitlines()
+        kept = ['left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c \'',
+                '[ "$left" -gt "$NEED" ] 2>/dev/null || refuse 4 "the NERSC cert has under $NEED s left ($left)"',
+                '  reg_row() {',
+                '  grep \'^\\[STOP\\]\' "$OUT/job.out" > "$OUT/STOP-LINES.txt"',
+                '  ssh_live "$HOST" "${RB[*]} \\"cd $ROOT && stat -c \'%F|%h|%s|%n\' -- $(awk \'{ printf "%s ", $2 }\' "$OUT/products.sha256")\\"" \\']
+        for ln in kept:
+            with self.subTest(line=ln[:50]):
+                self.assertEqual(parent.count(ln), 1, ln)
+                self.assertEqual(text.count(ln), 1, ln)
+        new = '  cmp -s "$OUT/products.sha256" "$OUT/products-remote.sha256" || refuse 7 "the remote ratio files differ from the fetched digests"'
+        self.assertEqual(text.count(new), 1)
+
+    def test_rung_grid_is_pvl_lib(self):
+        """The evidence's axes and edges are pvl_lib's (imported here), as JSON argv of the generated connect."""
+        self.assertEqual(GRID, (AXES, FINE))
+        text = (SHARED["clone"] / K / CONNECT).read_text()
+        self.assertEqual(text.count("'" + json.dumps(AXES, separators=(",", ":")) + "'"), 1)
+        self.assertEqual(text.count("'" + json.dumps(FINE, separators=(",", ":")) + "'"), 1)
+        self.assertEqual(NC, 65856)
+
+    def test_no_env_script_or_placeholder(self):
+        text = (SHARED["clone"] / K / CONNECT).read_text()
+        for w in ("setup_salloc_env", "ENVSH", "__RUNG__", "__AXES__", "__FINE__"):
+            self.assertNotIn(w, text)
+
+    def test_check_wants_bytes_regular_file_and_exec_bit(self):
+        orig = MC.REPO
+        MC.REPO = SHARED["clone"]
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                good = Path(td) / "c.sh"
+                good.write_bytes((SHARED["clone"] / K / CONNECT).read_bytes())
+                good.chmod(0o755)
+                self.assertEqual(MC.main(["--check", str(good)]), 0)
+                crlf = Path(td) / "crlf.sh"
+                crlf.write_bytes(good.read_bytes().replace(b"\n", b"\r\n"))
+                crlf.chmod(0o755)
+                link = Path(td) / "link.sh"
+                link.symlink_to(good)
+                noexec = Path(td) / "noexec.sh"
+                noexec.write_bytes(good.read_bytes())
+                noexec.chmod(0o644)
+                for bad in (crlf, link, noexec):
+                    with self.subTest(case=bad.name):
+                        self.assertEqual(MC.main(["--check", str(bad)]), 1)
+        finally:
+            MC.REPO = orig
+
+    def test_config_must_be_the_generator_output_on_a_tracked_receipt(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "zz-repo"
+            for rel in (f"{K}/make_pvl_config139.py", G.BASE, G.INPUTS139, G.ANCHOR, G.UA_MANIFEST):
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(WT / rel, root / rel)
+            env = {"PATH": "/usr/bin:/bin", "HOME": td, "GIT_CONFIG_NOSYSTEM": "1"}
+            g = lambda *a: subprocess.run(["git", "-C", str(root), *a], check=True, capture_output=True, env=env)
+            g("init", "-q")
+            rdir = root / K / "receipts" / "zz"
+            rdir.mkdir(parents=True)
+            rcpt = TB.receipt(rdir)
+            gen = [sys.executable, "-I", "-B", str(root / K / "make_pvl_config139.py"), "--receipt"]
+            subprocess.run(gen + [str(rcpt), "--out", str(root / MC.CONFIG)], check=True, capture_output=True)
+            with self.assertRaises(MC.Stop) as cm:                    # an untracked receipt
+                MC.config_is_derived(root)
+            self.assertIn("is not tracked", str(cm.exception))
+            g("add", str(rcpt.relative_to(root)))
+            MC.config_is_derived(root)                                 # the good case
+            good = (root / MC.CONFIG).read_bytes()
+            (root / MC.CONFIG).write_bytes(good + b" ")
+            with self.assertRaises(MC.Stop) as cm:                    # a drifted config
+                MC.config_is_derived(root)
+            self.assertIn("is not make_pvl_config139.py's output", str(cm.exception))
+            outside = Path(td) / "order3-receipt.json"
+            shutil.copyfile(rcpt, outside)
+            (root / MC.CONFIG).unlink()
+            subprocess.run(gen + [str(outside), "--out", str(root / MC.CONFIG)], check=True, capture_output=True)
+            with self.assertRaises(MC.Stop) as cm:                    # a receipt outside the checkout
+                MC.config_is_derived(root)
+            self.assertIn("is not a repo-relative regular file", str(cm.exception))
+
+    def test_render_checks_the_config(self):
+        orig = MC.config_is_derived
+
+        def called(repo):
+            raise MC.Stop("zz-config-check-called")
+        MC.config_is_derived = called
+        try:
+            with self.assertRaises(MC.Stop) as cm:
+                MC.render(SHARED["clone"])
+            self.assertIn("zz-config-check-called", str(cm.exception))
+        finally:
+            MC.config_is_derived = orig
 
     def test_committed_connect_is_the_derivation(self):
         if SHARED["fixture"]:
@@ -429,10 +557,70 @@ class TestSubmit(RigCase):
         self.assertFalse(r.sublog.exists() and r.sublog.read_text())
 
     def test_canonical_refuses_before_test_only(self):
-        r = self.make({"canonical_out": "MISSING " + ENVSH + "\n", "canonical_rc": 1})
+        r = self.make({"canonical_out": "MISSING " + inputs_read()[0] + "\n", "canonical_rc": 1})
         rc, out = self.submit(r)
         self.assertEqual(rc, 7, out)
         self.assertFalse(any("sbatch" in c for c in r.calls()))
+
+    def canonical_cmd(self):
+        r = self.make()
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 0, out)
+        can = next(c for c in r.calls() if "SYMLINK-COMPONENT" in c)
+        return can[can.index("/usr/bin/env -i"):]
+
+    def test_canonical_command_run_for_real(self):
+        """The connect's own canonical remote command, run here with /pscratch/sd/j/josephrb rewritten to a temp
+        scratch: regular files pass; a directory, a missing input or a symlinked component refuses."""
+        cmd = self.canonical_cmd()
+        with tempfile.TemporaryDirectory() as td:
+            scr = Path(td) / "scr"
+            local = cmd.replace("/pscratch/sd/j/josephrb", str(scr))
+
+            def lay(kind=None, which=0):
+                if scr.exists():
+                    shutil.rmtree(scr)
+                scr.mkdir()
+                for k, pth in enumerate(inputs_read()):
+                    q = scr / pth[len("/pscratch/sd/j/josephrb/"):]
+                    q.parent.mkdir(parents=True, exist_ok=True)
+                    if k == which and kind == "dir":
+                        q.mkdir()
+                    elif k == which and kind == "missing":
+                        pass
+                    elif k == which and kind == "link":
+                        (scr / "zz-real").write_bytes(b"x")
+                        q.symlink_to(scr / "zz-real")
+                    else:
+                        q.write_bytes(b"x")
+                return subprocess.run(["bash", "-c", local], capture_output=True, text=True)
+            self.assertEqual(lay().returncode, 0)
+            for kind, word in (("dir", "NOT-A-REGULAR-FILE"), ("missing", "MISSING"), ("link", "SYMLINK-COMPONENT")):
+                with self.subTest(kind=kind):
+                    p = lay(kind)
+                    self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+                    self.assertIn(word, p.stdout)
+
+    def test_cert_too_short_refuses_before_any_call(self):
+        r = self.make(cert_hours=0)
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 4, out)
+        self.assertEqual(r.calls(), [])
+
+    def test_test_only_refusal(self):
+        r = self.make({"test_only_rc": 1})
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 6, out)
+        self.assertIn("sbatch --test-only refused", out)
+        self.assertFalse(any("git clone" in c or "sbatch --parsable" in c for c in r.calls()))
+
+    def test_no_registration_row_is_reported(self):
+        r = self.make({"reg_rows": ""})
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 6, out)
+        self.assertIn("IS submitted and logged, but no sacct row", out)
+        self.assertEqual(r.sublog.read_text(), f"12345 1200 {NAME}\n")
+        self.assertEqual(sum("sacct -X -n -P -j 12345 -o JobID,JobName,State" in c for c in r.calls()), 2)
 
     def test_purge_margin_refuses(self):
         r = self.make({"atime_age_days": 49})
@@ -481,43 +669,81 @@ class TestSubmit(RigCase):
         self.assertEqual(r.calls(), [])
 
 
-def ratio_files(cfg, drop=None, extra=None, inputs=None, bad_vertex=None):
-    """The prep's ratio files as pvl_ratios.py writes them (pvl_ratios.py:58-71,104-157), from the config."""
+def ratio_files(cfg, drop=None, extra=None, inputs=None, bad_vertex=None, edit=None, raw=None, code=None):
+    """The prep's ratio files as pvl_ratios.py writes them (pvl_ratios.py:66-71,107-154): pvl-ratio/1 records on the
+    rung grid (pvl_lib's axes and FINE edges, imported here) with one finite positive r per cell; `edit` changes the
+    parsed records, `raw` replaces a file's bytes, before the digests ratios.json records are taken."""
     pin = lambda s: {"path": s["path"], "sha256": s["sha256"]}
     rc = cfg["rungs"][RUNG]
     wi = {"npz": pin(rc["npz"]), "cv": pin(rc["nc"]["e"]), "reference": pin(cfg["reference"])}
     wi.update({n: pin(v) for n, v in cfg["vertices"].items()})
-    files = {"tune_v1.json": json.dumps({"schema": "pvl-ratio/1", "vertex": "tune_v1", "r": [1.0]}).encode()}
-    for n in cfg["vertices"]:
+    names = list(cfg["vertices"])
+    base = lambda name, r, **kw: {"schema": "pvl-ratio/1", "vertex": name, "label": name, "axes": list(AXES),
+                                  "edges": {a: list(FINE[a]) for a in AXES}, "r": [r] * NC, **kw}
+    recs = {"tune_v1.json": base("tune_v1", 1.0, identity=True)}
+    for n in names:
         src = wi[n] if n != bad_vertex else {"path": "x", "sha256": "0" * 64}
-        files[n + ".json"] = json.dumps({"schema": "pvl-ratio/1", "vertex": n, "source": src,
-                                         "reference": wi["reference"], "r": [1.01]}).encode()
-        files[n + "_sq.json"] = json.dumps({"schema": "pvl-ratio/1", "vertex": n + "_sq", "fallback_of": n}).encode()
+        recs[n + ".json"] = base(n, 1.01, k=0.97, stat_max=0.3, source=src, reference=wi["reference"])
+    if edit:
+        edit(recs)
+    ser = lambda rec: (json.dumps(rec, indent=1) + "\n").encode()
+    files = {f: ser(rec) for f, rec in recs.items()}
+    files.update(raw or {})
     sha = {f: hashlib.sha256(b).hexdigest() for f, b in files.items()}
+    sq = {}
+    for n in names:
+        sq[n + "_sq.json"] = base(n + "_sq", 1.02, k=0.95, fallback_of=n, base_ratio_sha256=sha[n + ".json"])
+    if edit:
+        edit(sq)
+    for f, rec in sq.items():
+        files[f] = (raw or {}).get(f, ser(rec))
+        sha[f] = hashlib.sha256(files[f]).hexdigest()
     verts = {"tune_v1": {"ratio_file": "tune_v1.json", "ratio_sha256": sha["tune_v1.json"], "identity": True}}
-    for n in cfg["vertices"]:
-        verts[n] = {"ratio_file": n + ".json", "ratio_sha256": sha[n + ".json"]}
+    for n in names:
+        verts[n] = {"ratio_file": n + ".json", "ratio_sha256": sha[n + ".json"], "k": 0.97,
+                    "fallback": {"ratio_file": n + "_sq.json", "ratio_sha256": sha[n + "_sq.json"]}}
         verts[n + "_sq"] = {"ratio_file": n + "_sq.json", "ratio_sha256": sha[n + "_sq.json"], "fallback_of": n}
-    files["ratios.json"] = json.dumps({"schema": "pvl-ratios/1", "rung": RUNG, "inputs": inputs or wi,
-                                       "vertices": verts}).encode()
+    files["ratios.json"] = ser({"schema": "pvl-ratios/1", "rung": RUNG, "axes": list(AXES), "n_cells": NC,
+                                "inputs": inputs or wi, "vertices": verts, "code": code or SHARED["code"]})
     if drop:
         files.pop(drop)
     return {f"prep/ratios/{RUNG}/{f}": b for f, b in files.items()} | (extra or {})
 
 
-def fetch_scenario(rig, files=None, job_out=None, state="COMPLETED", qos="debug", listing=None, members=None):
+BASE_FILES = {}
+
+
+def base_files():
+    if not BASE_FILES:
+        BASE_FILES.update(ratio_files(SHARED["cfg"]))
+    return dict(BASE_FILES)
+
+
+INV = {"inventory/prep-cdef.jsonl": b'{"label": "pvl:prep-cdef"}\n',
+       f"inventory/prep-ratios-{RUNG}.jsonl": b'{"label": "pvl:prep-ratios"}\n',
+       "logs/env-prep-12345.log": b"env\n"}
+
+
+def fetch_scenario(rig, files=None, job_out=None, job_err="", state="COMPLETED", qos="debug", listing=None,
+                   members=None, inv=None, mirror_extra=None):
+    """The job root as the remote holds it, in the mirror: <ROOT>/out/{prep,inventory,logs,tmp}. The listing and the
+    tar run for real on it unless `members` is given (a canned tar of the fetchable files plus those members)."""
     cfg = SHARED["cfg"]
-    files = ratio_files(cfg) if files is None else files
-    for rel, b in files.items():
-        q = rig.mirror / "out" / rel
+    files = base_files() if files is None else files
+    inv = INV if inv is None else inv
+    out = rig.mirror / "out"
+    for d in ("prep/cells", "inventory", "logs", "tmp"):
+        (out / d).mkdir(parents=True, exist_ok=True)
+    (out / "tmp" / "zz-scratch.bin").write_bytes(b"t")
+    for rel, b in {**files, **inv, **(mirror_extra or {})}.items():
+        q = out / rel
         q.parent.mkdir(parents=True, exist_ok=True)
         q.write_bytes(b)
-    tarm = {"./" + rel: b for rel, b in files.items()}
-    tarm["./inventory/prep-cdef.jsonl"] = b"{}\n"
-    tarm["./logs/env-prep-12345.log"] = b"env\n"
-    tarm.update(members or {})
-    tar = rig.t / "out.tar"
-    O3.make_tar(tar, tarm)
+    sc = {}
+    if members is not None:
+        tar = rig.t / "out.tar"
+        O3.make_tar(tar, {"./" + rel: b for rel, b in {**files, **inv}.items()} | members)
+        sc["tar"] = str(tar)
     rig.sublog.write_text(f"12345 1200 {NAME}\n")
     lst = listing if listing is not None else [
         f"{hashlib.sha256(b).hexdigest()}  ./{rel[len('prep/'):]}" for rel, b in sorted(files.items())
@@ -525,14 +751,21 @@ def fetch_scenario(rig, files=None, job_out=None, state="COMPLETED", qos="debug"
     lines = job_out if job_out is not None else (
         [f"[pvl] config-139 sha256 {SHARED['cfg_sha']}"] + [f"[pvl] {RUNG} {n}: tiers {{}}" for n in cfg["vertices"]]
         + lst + ["[pvl] prep rc=0 end=2026-12-15T01:02:03Z"])
-    return {"job_row": f"12345|{NAME}|{state}|0:0|318|billing=256,cpu=256,mem=487802M,node=1|{qos}|m3246|10G\n",
-            "steps_rows": "12345.batch|10G|12G|318\n", "job_out": "\n".join(lines) + "\n", "tar": str(tar)}
+    return sc | {"job_row": f"12345|{NAME}|{state}|0:0|318|billing=256,cpu=256,mem=487802M,node=1|{qos}|m3246|10G\n",
+                 "steps_rows": "12345.batch|10G|12G|318\n", "job_out": "\n".join(lines) + "\n", "job_err": job_err}
 
 
 class TestFetch(RigCase):
     def fetch(self, r, **kw):
         r.set(**fetch_scenario(r, **kw))
         return r.run("fetch", "12345", str(r.out), r.m)
+
+    def refused(self, why, rc_want=7, **kw):
+        r = self.make()
+        rc, out = self.fetch(r, **kw)
+        self.assertEqual(rc, rc_want, (why, out[-1500:]))
+        self.assertIn(why, out)
+        return r, out
 
     def nfiles(self):
         return 1 + 1 + 2 * len(SHARED["cfg"]["vertices"])
@@ -542,12 +775,18 @@ class TestFetch(RigCase):
         rc, out = self.fetch(r)
         self.assertEqual(rc, 0, out)
         self.assertIn(f"EVIDENCE OK: {self.nfiles()} ratio files", out)
-        self.assertIn(f"remote re-hash of {self.nfiles()} ratio files OK", out)
+        self.assertIn(f"{NC} cells each", out)
+        self.assertIn(f"remote re-hash of {self.nfiles()} ratio files and {len(inputs_read())} inputs OK", out)
         tarcall = next(c for c in r.calls() if "tar --null" in c)
         self.assertIn(f"cd {ROOT}/out", tarcall)
         self.assertNotIn("deploy", tarcall)
         self.assertTrue((r.out / "out" / "prep" / "ratios" / RUNG / "ratios.json").is_file())
         self.assertTrue((r.out / "out" / "inventory" / "prep-cdef.jsonl").is_file())
+        self.assertFalse((r.out / "out" / "tmp").exists())
+        rh = next(c for c in r.calls() if "sha256sum -- /pscratch/" in c)
+        self.assertEqual(sorted(rh.split("sha256sum -- ", 1)[1].rstrip('"').split()), inputs_read())
+        listing = (r.out / "out-listing.txt").read_text().splitlines()
+        self.assertIn("d|", next(l for l in listing if l.endswith("|prep/cells"))[:2])
 
     def test_unlogged_job_makes_no_call(self):
         r = self.make()
@@ -557,65 +796,136 @@ class TestFetch(RigCase):
 
     def test_wrong_qos_or_state(self):
         for kw in ({"qos": "regular"}, {"state": "FAILED"}):
-            r = self.make()
-            rc, out = self.fetch(r, **kw)
-            self.assertEqual(rc, 7, out)
-            self.assertIn("is not one COMPLETED 0:0 debug m3246", out)
+            self.refused("is not one COMPLETED 0:0 debug m3246", **kw)
 
     def test_missing_vertex_file(self):
         name = sorted(SHARED["cfg"]["vertices"])[0]
-        r = self.make()
-        rc, out = self.fetch(r, files=ratio_files(SHARED["cfg"], drop=name + ".json"))
-        self.assertEqual(rc, 7, out)
-        self.assertIn("not exactly the ratio files", out)
+        self.refused("not exactly the ratio files", files=ratio_files(SHARED["cfg"], drop=name + ".json"))
 
     def test_a_cells_file_is_refused(self):
-        r = self.make()
-        rc, out = self.fetch(r, files=ratio_files(SHARED["cfg"], extra={f"prep/cells/{RUNG}.json": b"{}"}))
-        self.assertEqual(rc, 7, out)
-        self.assertIn("not exactly the ratio files", out)
+        self.refused("not exactly the ratio files",
+                     files=ratio_files(SHARED["cfg"], extra={f"prep/cells/{RUNG}.json": b"{}"}))
 
     def test_listed_sha_must_match(self):
-        files = ratio_files(SHARED["cfg"])
+        files = base_files()
         lst = [f"{'0' * 64 if 'tune_v1' in rel else hashlib.sha256(b).hexdigest()}  ./{rel[5:]}"
                for rel, b in sorted(files.items())]
-        r = self.make()
-        rc, out = self.fetch(r, listing=lst)
-        self.assertEqual(rc, 7, out)
-        self.assertIn("the job listed", out)
+        self.refused("the job listed", listing=lst)
 
-    def test_ratios_inputs_must_be_the_config_pins(self):
+    def test_ratios_inputs_and_code_must_be_the_pins(self):
         cfg = SHARED["cfg"]
-        wrong = {"npz": {"path": "/pscratch/x.npz", "sha256": "1" * 64}}
-        r = self.make()
-        rc, out = self.fetch(r, files=ratio_files(cfg, inputs=wrong))
-        self.assertEqual(rc, 7, out)
-        self.assertIn("ratios.json: schema, rung or inputs", out)
-        r2 = self.make()
-        rc, out = self.fetch(r2, files=ratio_files(cfg, bad_vertex=sorted(cfg["vertices"])[0]))
-        self.assertEqual(rc, 7, out)
-        self.assertIn("is not the config vertex at its pins", out)
+        why = "ratios.json: schema, rung, axes, n_cells, inputs or code"
+        self.refused(why, files=ratio_files(cfg, inputs={"npz": {"path": "/pscratch/x.npz", "sha256": "1" * 64}}))
+        self.refused(why, files=ratio_files(cfg, code={**SHARED["code"], "pvl_lib.py": "2" * 64}))
+        self.refused("is not a usable ratio of the config vertex at its pins",
+                     files=ratio_files(cfg, bad_vertex=sorted(cfg["vertices"])[0]))
+
+    def test_unusable_ratio_content(self):
+        """read 1 of stages 1+2: the content row_weight and the 139 table need, file by file."""
+        cfg = SHARED["cfg"]
+        v = sorted(cfg["vertices"])[0]
+
+        def put(f, **kw):
+            return lambda recs: recs[f].update(kw) if f in recs else None
+        cases = [
+            ("tune_v1.json is not the identity", dict(edit=put("tune_v1.json", identity=False))),
+            ("tune_v1.json is not the identity", dict(edit=put("tune_v1.json", r=[1.0] * (NC - 1) + [1.5]))),
+            ("tune_v1.json is not the identity", dict(raw={"tune_v1.json": b"not json\n"})),
+            (f"{v}.json is not a usable ratio", dict(edit=put(f"{v}.json", r=[1.01] * (NC - 1)))),
+            (f"{v}.json is not a usable ratio", dict(edit=put(f"{v}.json", r=[1.01] * (NC - 1) + [-0.5]))),
+            (f"{v}.json is not a usable ratio", dict(edit=put(f"{v}.json", r=[1.01] * (NC - 1) + [0]))),
+            (f"{v}.json is not a usable ratio", dict(edit=put(f"{v}.json", k=0))),
+            (f"{v}.json is not a usable ratio", dict(edit=put(f"{v}.json", axes=AXES[::-1]))),
+            (f"{v}.json is not a usable ratio", dict(edit=put(f"{v}.json", edges={a: FINE[a][:-1] for a in AXES}))),
+            (f"{v}.json is not a usable ratio", dict(edit=put(f"{v}.json", schema="pvl-ratio/2"))),
+            (f"{v}_sq.json is not a usable fallback", dict(edit=put(f"{v}_sq.json", fallback_of="zz"))),
+            (f"{v}_sq.json is not a usable fallback", dict(edit=put(f"{v}_sq.json", base_ratio_sha256="3" * 64))),
+            (f"{v}_sq.json is not a usable fallback", dict(edit=put(f"{v}_sq.json", r=[1.02] * (NC - 1) + [float("nan")]))),
+            (f"{v}_sq.json is not a usable fallback", dict(edit=put(f"{v}_sq.json", r=[1.02] * (NC - 1) + [float("inf")]))),
+            (f"{v}.json is not a usable ratio", dict(edit=put(f"{v}.json", r=[1.01] * (NC - 1) + ["1.01"]))),
+        ]
+        for why, kw in cases:
+            with self.subTest(why=why, kw=sorted(kw)):
+                self.refused(why, files=ratio_files(cfg, **kw))
 
     def test_prep_lines(self):
         cfg_line = f"[pvl] config-139 sha256 {SHARED['cfg_sha']}"
-        files = ratio_files(SHARED["cfg"])
+        files = base_files()
         lst = [f"{hashlib.sha256(b).hexdigest()}  ./{rel[5:]}" for rel, b in sorted(files.items())]
         end = "[pvl] prep rc=0 end=2026-12-15T01:02:03Z"
-        for lines, why in (([cfg_line] + lst + ["[pvl] prep rc=1 end=2026-12-15T01:02:03Z"], "prep rc=0"),
-                           ([f"[pvl] config-139 sha256 {'2' * 64}"] + lst + [end], "config-139 sha256"),
-                           ([cfg_line] + lst + [end, end], "prep rc=0"),
-                           ([cfg_line, "[pvl] ratios L-5D-PV failed"] + lst + [end], "refusing or failed")):
-            r = self.make()
-            rc, out = self.fetch(r, job_out=lines)
-            self.assertEqual(rc, 7, (why, out))
-            self.assertIn(why, out)
+        one_rc, one_cfg = "not exactly one [pvl] prep rc= line", "not exactly one [pvl] config-139 sha256 line"
+        bad = "holds a [pvl] refusing, failed or [STOP] line"
+        for kw, why in ((dict(job_out=[cfg_line] + lst + ["[pvl] prep rc=1 end=2026-12-15T01:02:03Z"]), one_rc),
+                        (dict(job_out=[f"[pvl] config-139 sha256 {'2' * 64}"] + lst + [end]), one_cfg),
+                        (dict(job_out=[cfg_line] + lst + [end, end]), one_rc),
+                        (dict(job_out=[cfg_line, "[pvl] ratios L-5D-PV failed"] + lst + [end]), bad),
+                        (dict(job_err="[pvl] ratios L-5D-PV failed\n"), bad),
+                        (dict(job_err="[pvl] refusing: zz\n"), bad),
+                        (dict(job_err="[STOP] zz in stderr\n"), bad),
+                        (dict(job_err=f"[pvl] config-139 sha256 {'2' * 64}\n"), one_cfg),
+                        (dict(job_err=end + "\n"), one_rc)):
+            with self.subTest(why=why, kw=str(kw)[:80]):
+                self.refused(why, **kw)
 
-    def test_remote_rehash_must_match(self):
+    def test_inventories_required(self):
+        inv = {k: b for k, b in INV.items() if "prep-ratios" not in k}
+        self.refused(f"no inventory/prep-ratios-{RUNG}.jsonl record", inv=inv)
+        self.refused("no inventory/prep-cdef.jsonl record", inv={**INV, "inventory/prep-cdef.jsonl": b""})
+
+    def test_listing_must_equal_the_fetch(self):
+        self.refused("the fetch is not every file of <ROOT>/out", mirror_extra={"prep/zz.npz": b"z"})
+        self.refused("not only the directories prep, inventory, logs and tmp", mirror_extra={"zz-other/x.log": b"z"})
+        self.refused("not only the directories prep, inventory, logs and tmp", mirror_extra={"zz-top.json": b"{}"})
+
+    def test_listing_sizes_equal_the_fetch(self):
+        """A canned tar; the remote log then grows: the listing's size is not the fetched size."""
         r = self.make()
-        r.set(**fetch_scenario(r))
-        (r.mirror / "out" / "prep" / "ratios" / RUNG / "tune_v1.json").write_bytes(b"changed")
+        r.set(**fetch_scenario(r, members={}))
+        (r.mirror / "out" / "logs" / "env-prep-12345.log").write_bytes(b"env, and more\n")
         rc, out = r.run("fetch", "12345", str(r.out), r.m)
         self.assertEqual(rc, 7, out)
+        self.assertIn("logs/env-prep-12345.log: fetched 4 bytes, listed 14", out)
+
+    def test_listing_refuses_a_link(self):
+        r = self.make()
+        sc = fetch_scenario(r)
+        (r.mirror / "out" / "logs" / "zz-link.log").symlink_to(r.mirror / "out" / "logs" / "env-prep-12345.log")
+        r.set(**sc)
+        rc, out = r.run("fetch", "12345", str(r.out), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("is of type l, not a file or a directory", out)
+
+    def test_a_large_output_is_not_fetched_and_refuses(self):
+        r = self.make()
+        sc = fetch_scenario(r)
+        with open(r.mirror / "out" / "prep" / "zz-big.json", "wb") as f:
+            f.truncate(65 << 20)                                     # sparse: 65 MiB listed, no disk
+        r.set(**sc)
+        rc, out = r.run("fetch", "12345", str(r.out), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("the fetch is not every file of <ROOT>/out", out)
+        self.assertFalse((r.out / "out" / "prep" / "zz-big.json").exists())
+
+    def test_remote_rehash_must_match(self):
+        """A canned tar of the job's files; the remote copy then changes, at the SAME size: only the re-hash sees it."""
+        r = self.make()
+        r.set(**fetch_scenario(r, members={}))
+        q = r.mirror / "out" / "prep" / "ratios" / RUNG / "tune_v1.json"
+        b = q.read_bytes()
+        q.write_bytes(b.replace(b'"label": "tune_v1"', b'"label": "tune_v2"', 1))
+        self.assertEqual(len(q.read_bytes()), len(b))
+        self.assertNotEqual(q.read_bytes(), b)
+        rc, out = r.run("fetch", "12345", str(r.out), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("the remote ratio files differ from the fetched digests", out)
+
+    def test_input_rehash_after_the_job(self):
+        r = self.make()
+        sc = fetch_scenario(r)
+        r.set(**sc, input_bad=inputs_read()[-1])
+        rc, out = r.run("fetch", "12345", str(r.out), r.m)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("an input is not at its config-139.json pin after the job", out)
 
     def test_remote_stat_refuses_links(self):
         r = self.make()
@@ -627,17 +937,43 @@ class TestFetch(RigCase):
         self.assertIn("not a regular single-link file", out)
 
     def test_tar_members_refused(self):
-        for m in ({"./deploy/x.json": b"{}"}, {"./prep/x.npz": b"z"}, {"./top.json": b"{}"}, {"./logs/x.json": b"{}"}):
-            r = self.make()
-            rc, out = self.fetch(r, members=m)
-            self.assertEqual(rc, 7, (m, out))
-            self.assertIn("REFUSED: tar member", out)
+        for m in ({"./deploy/x.json": b"{}"}, {"./prep/x.npz": b"z"}, {"./top.json": b"{}"}, {"./logs/x.json": b"{}"},
+                  {"./prep/../../x.json": b"{}"}, {"prep/y.json": b"{}"}, {"./tmp/x.log": b"x"}):
+            with self.subTest(member=sorted(m)):
+                self.refused("REFUSED: tar member", members=m)
+
+    def test_tar_link_duplicate_and_size_refused(self):
+        import tarfile
+        for kind in ("symlink", "hardlink", "duplicate", "big"):
+            with self.subTest(kind=kind):
+                r = self.make()
+                sc = fetch_scenario(r, members={})
+                tar = r.t / "zz.tar"
+                with tarfile.open(tar, "w") as t:
+                    t.add(str(r.mirror / "out" / "inventory" / "prep-cdef.jsonl"), arcname="./inventory/prep-cdef.jsonl")
+                    ti = tarfile.TarInfo("./logs/zz.log")
+                    if kind == "symlink":
+                        ti.type, ti.linkname = tarfile.SYMTYPE, "/etc/passwd"
+                        t.addfile(ti)
+                    elif kind == "hardlink":
+                        ti.type, ti.linkname = tarfile.LNKTYPE, "./inventory/prep-cdef.jsonl"
+                        t.addfile(ti)
+                    elif kind == "duplicate":
+                        t.add(str(r.mirror / "out" / "inventory" / "prep-cdef.jsonl"), arcname="./inventory/prep-cdef.jsonl")
+                    else:
+                        ti.size = 64 << 20
+                        with open("/dev/zero", "rb") as z:
+                            t.addfile(ti, z)
+                sc["tar"] = str(tar)
+                r.set(**sc)
+                rc, out = r.run("fetch", "12345", str(r.out), r.m)
+                self.assertEqual(rc, 7, out)
+                self.assertIn("extract:", out)
+                self.assertFalse((r.out / "out" / "logs" / "zz.log").exists())
 
     def test_stop_line(self):
         cfg_line = f"[pvl] config-139 sha256 {SHARED['cfg_sha']}"
-        r = self.make()
-        rc, out = self.fetch(r, job_out=[cfg_line, "[STOP] something"])
-        self.assertEqual(rc, 8, out)
+        r, out = self.refused("[STOP] something", rc_want=8, job_out=[cfg_line, "[STOP] something"])
         self.assertTrue((r.out / "STOP-LINES.txt").read_text().startswith("[STOP] something"))
 
 

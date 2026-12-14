@@ -41,6 +41,8 @@ CENTRAL_SET = "central (139, U-A)"
 CENTRAL_UA_REL = "./out/lane4/out/o5/data_b-_j-.npz"
 RECEIPT_SCHEMA = "eav139-order3-receipt/2"
 ORDER3_ROOT = re.compile(rf"^{re.escape(P)}/eav139-order3-[0-9]{{8}}/gen5d_fluxfix/[^/]+\.npz$")
+# read 1 of stages 1+2: the NEW root of every product (order 3's gen5d/ and gen5d_fluxfix/ trees, ORDER3-BINDING.md:246)
+PRODUCT_ROOT = re.compile(rf"^({re.escape(P)}/eav139-order3-[0-9]{{8}})/(gen5d|gen5d_fluxfix)/(.+)$")
 # each 135 slot's file name, which order 3 rebuilds under the same name at 139 (eav139_order3_build.plan)
 SLOTS = {"reference": "genie_cv_xsec5d_full.npz", "genie_mec": "genie_mec_xsec5d_full.npz",
          "nuwro": "nuwro_cv_xsec5d_full.npz", "gibuu": "gibuu_cv_xsec5d_fluxfix.npz"}
@@ -96,13 +98,25 @@ def receipt_products(b: bytes) -> dict:
         if doc.get("schema") != RECEIPT_SCHEMA:
             raise Stop(f"the receipt's schema is {doc.get('schema')!r}, not {RECEIPT_SCHEMA}")
         out = {}
-        roots = {p["path"].rsplit("/", 2)[0] for p in doc["products"]}
+        if not isinstance(doc["products"], list) or not doc["products"]:
+            raise Stop("the receipt lists no products")
+        roots = set()
+        for p in doc["products"]:
+            m = PRODUCT_ROOT.match(p["path"]) if isinstance(p["path"], str) else None
+            if m is None:
+                raise Stop(f"the receipt's {p['path']!r} is not under {P}/eav139-order3-YYYYMMDD/gen5d*/")
+            roots.add(m.group(1))
         if len(roots) != 1:
             raise Stop(f"the receipt's products lie under {len(roots)} roots, not one order 3 NEW")
+        (new,) = roots
+        if doc.get("tree") != new + "/deploy":       # order 3's build writes tree = NEW/deploy (eav139_order3_build.py:331)
+            raise Stop(f"the receipt's tree is {doc.get('tree')!r}, not {new}/deploy")
         for p in doc["products"]:
             path, sha = p["path"], p["sha256"]
-            if not re.fullmatch(r"[0-9a-f]{64}", sha):
+            if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
                 raise Stop(f"the receipt's {path} has no sha256")
+            if type(p.get("bytes")) is not int or p["bytes"] <= 0:
+                raise Stop(f"the receipt's {path} has no positive bytes")
             if not ORDER3_ROOT.match(path):
                 if "/gen5d_fluxfix/" in path:
                     raise Stop(f"the receipt's {path} is not under {P}/eav139-order3-YYYYMMDD/gen5d_fluxfix/")

@@ -12,7 +12,14 @@ derivation refuses. What the table changes, and nothing else:
   E5 each step reads the 139 config (--config);
   E6 the steps: ratios only (DIR-RULING-2K-RATIOS-ONLY-20261214). On the 5D npz pvl_cells.py refuses unless the
      support rule gives s5p's 39 EW and s5c's 109 J cells, sets made at 135; no 139 record tests that, and the
-     (B) 139 table needs only the ratio pins. A 139 PV-ladder verdict (139 support sets) is KI D02.
+     (B) 139 table needs only the ratio pins. A 139 PV-ladder verdict (139 support sets) is KI D02;
+  E7 the environment (read 1 of stages 1+2, 2026-12-14): root_6_28 by full prefix through the conda 24.10.0 hook with
+     every status checked, then order 3's conda_on checks (CONDA_PREFIX, python's path, no PYTHONHOME, sys.prefix), a
+     private TMPDIR and the working directory under <OUT>; not setup_salloc_env.sh, whose nested sources are unchecked
+     and which sets TMPDIR from an unset $SCRATCH under the connect's env -i;
+  E8 the deploy check fails closed: a failing git status counts as dirty (the parent counted stdout lines only).
+Each anchor occurs exactly once in the ORIGINAL parent and once in the text it edits. --check compares bytes and the
+executable bit.
 
   make_prep139.py --out sbatch_pvl_prep139.sh     write (refuses an existing file)
   make_prep139.py --check sbatch_pvl_prep139.sh   exit 1 on any drift
@@ -60,6 +67,30 @@ EDITS = [
     ("E6",
      "    for step in cells ratios; do\n",
      "    for step in ratios; do   # ratios only (DIR-RULING-2K-RATIOS-ONLY-20261214): no 139 cells, see make_prep139.py E6\n"),
+    ("E7",
+     "source /pscratch/sd/j/josephrb/MINERvA-OmniFold/setup_salloc_env.sh > \"$OUT/logs/env-prep-${SLURM_JOB_ID}.log\" 2>&1\n",
+     'mkdir -m 700 "$OUT/tmp" || { echo "[pvl] refusing: cannot make $OUT/tmp" >&2; exit 2; }\n'
+     'export TMPDIR="$OUT/tmp"; cd "$OUT" || { echo "[pvl] refusing: cannot enter $OUT" >&2; exit 2; }\n'
+     "# E7 (make_prep139.py): root_6_28 by full prefix through the conda 24.10.0 hook, each status checked (U-A's\n"
+     "# activation, binding-u1 eav139_u1a.sbatch:18-19); not setup_salloc_env.sh, whose nested sources are unchecked\n"
+     "CONDA_HOOK=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda\n"
+     "ENV_PREFIX=/global/homes/j/josephrb/.conda/envs/root_6_28\n"
+     '{ hook=$("$CONDA_HOOK" shell.bash hook) && eval "$hook" && conda activate "$ENV_PREFIX"; } \\\n'
+     '    > "$OUT/logs/env-prep-${SLURM_JOB_ID}.log" 2>&1 || { echo "[pvl] refusing: conda activation of $ENV_PREFIX failed" >&2; exit 2; }\n'
+     "unset PYTHONPATH\n"
+     "# order 3's conda_on checks (eav139_order3.sbatch:121-125), which passed on a compute node in its 12-12 job\n"
+     '[ "${CONDA_PREFIX:-}" = "$ENV_PREFIX" ] && [ "$(command -v python)" = "$ENV_PREFIX/bin/python" ] && [ -z "${PYTHONHOME:-}" ] \\\n'
+     '    && [ "$(python -I -c \'import sys; print(sys.prefix)\' 2>&1)" = "$ENV_PREFIX" ] \\\n'
+     '    || { echo "[pvl] refusing: the running python is not the one in $ENV_PREFIX" >&2; exit 2; }\n'),
+    ("E8",
+     'dirty=$(( $(git -C "$D" status --porcelain --untracked-files=no 2>/dev/null | wc -l) + \\\n'
+     '         $(git -C "$D" status --porcelain --untracked-files=all -- nd-unfolding 3d-unfolding/genie 2d-unfolding/pv2d 2>/dev/null | wc -l) ))\n',
+     'if st=$(git -C "$D" status --porcelain --untracked-files=no) && \\\n'
+     '   su=$(git -C "$D" status --porcelain --untracked-files=all -- nd-unfolding 3d-unfolding/genie 2d-unfolding/pv2d); then\n'
+     '    dirty=0; [ -z "$st$su" ] || dirty=1\n'
+     'else\n'
+     '    echo "[pvl] git status failed in the deploy (E8: counted as dirty)" >&2; dirty=1\n'
+     'fi\n'),
 ]
 
 
@@ -71,11 +102,11 @@ def derive(parent: bytes) -> str:
     got = hashlib.sha256(parent).hexdigest()
     if got != PARENT_SHA256:
         raise Stop(f"{PARENT} is {got}, not the pinned {PARENT_SHA256}: re-derive deliberately")
-    text = parent.decode()
+    text = orig = parent.decode()
     for name, old, new in EDITS:
-        n = text.count(old)
-        if n != 1:
-            raise Stop(f"{name}: its anchor occurs {n} times in the parent, not once")
+        n0, n = orig.count(old), text.count(old)
+        if n0 != 1 or n != 1:
+            raise Stop(f"{name}: its anchor occurs {n0} times in the parent and {n} times in the edited text, not once")
         text = text.replace(old, new)
     return text
 
@@ -89,7 +120,8 @@ def main(argv=None) -> int:
     try:
         text = derive((REPO / PARENT).read_bytes())
         if a.check is not None:
-            if not a.check.is_file() or a.check.read_text() != text:
+            if not a.check.is_file() or a.check.is_symlink() or a.check.read_bytes() != text.encode() \
+                    or a.check.stat().st_mode & 0o111 != 0o111:
                 print(f"[DRIFT] {a.check} is not the derivation", file=sys.stderr)
                 return 1
             print(f"[OK] {a.check} is the derivation of {PARENT} @ {PARENT_SHA256[:16]}")

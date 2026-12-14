@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Mutants of step 2k's stage-2 package: one per refusal and fail-closed gate of the NEW blocks of the derived prep
-connect (make_connect_2k.py) and of the derivations (make_connect_2k.py, make_prep139.py E6). The scoring is binding 3's
+connect (make_connect_2k.py), of the derivations and their --check (make_connect_2k.py, make_prep139.py),
+of the launcher's E6-E8 and of the order 3 receipt checks behind config-139.json (make_pvl_config139.py). The scoring is binding 3's
 (named-target), as order 3's mutants_order3.py.
 
 Each run makes ONE `git clone --shared` of this checkout's HEAD into a temporary directory, sparse to the paths the
@@ -38,7 +39,8 @@ BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundEr
                     re.M)
 TARGETS = {"connect": ("make_connect_2k.py", "test_connect_2k.py"),
            "prep": ("make_prep139.py", "test_binding_2k.py"),
-           "prep_sh": ("sbatch_pvl_prep139.sh", "test_binding_2k.py")}
+           "prep_sh": ("sbatch_pvl_prep139.sh", "test_binding_2k.py"),
+           "config": ("make_pvl_config139.py", "test_binding_2k.py")}
 ALLOWED_SKIPS = {"test_committed_connect_is_the_derivation"}     # until config-139.json is committed
 WRAPPER = r"""
 import json, sys, unittest
@@ -67,15 +69,16 @@ M = [
     ("connect", "ROOT_EXISTS_OK", "test ! -e $ROOT && test ! -L $ROOT || exit 9; mkdir $ROOT;", "mkdir -p $ROOT;",
      "test_deploy_requires_a_new_root"),
     ("connect", "UMASK_OFF", "set -eC; umask 077; P=", "set -eC; P=", "test_deploy_requires_a_new_root"),
-    # --- paths: the canonical and purge lists are what pvl_ratios.py reads plus the env script
+    # --- paths: the canonical and purge lists are exactly what pvl_ratios.py reads, each a regular file
     ("connect", "NO_VERTICES", 'ps |= {v["path"] for v in d["vertices"].values()}\n', "",
      "test_canonical_and_purge_lists_are_the_inputs_read"),
-    ("connect", "NO_ENVSH", 'ps = {"/pscratch/sd/j/josephrb", sys.argv[2], r["npz"]["path"]',
-     'ps = {"/pscratch/sd/j/josephrb", r["npz"]["path"]', "test_canonical_and_purge_lists_are_the_inputs_read"),
     ("connect", "NO_CV", 'r["nc"]["e"]["path"], d["reference"]["path"]}', 'd["reference"]["path"]}',
      "test_canonical_and_purge_lists_are_the_inputs_read"),
     ("connect", "PURGE_LISTS_ROOTDIR", '[ "$p" = /pscratch/sd/j/josephrb ] || REUSED=', 'REUSED=',
      "test_canonical_and_purge_lists_are_the_inputs_read"),
+    ("connect", "PATHS_NO_REGULAR_FILE_TEST",
+     r" { test \\\$p = /pscratch/sd/j/josephrb && test -d \\\$p || test -f \\\$p; } || { echo NOT-A-REGULAR-FILE \\\$p; exit 1; };",
+     "", "test_canonical_command_run_for_real"),
     # --- test-only reads the committed launcher
     ("connect", "TEST_ONLY_NO_STDIN", '\\"sbatch --test-only $SBOPTS\\"" < "$R/$SBT"',
      '\\"sbatch --test-only $SBOPTS\\"" < /dev/null', "test_good_submit"),
@@ -91,23 +94,59 @@ M = [
     ("connect", "QOS_REGULAR", 'SBOPTS="--qos=debug', 'SBOPTS="--qos=regular', "test_good_submit"),
     ("connect", "TIME_30", "LIMIT, LIMIT_S = \"00:20:00\", \"1200\"", "LIMIT, LIMIT_S = \"00:30:00\", \"1200\"",
      "test_good_submit"),
-    # --- fetch: tar and extract
+    # --- fetch: the full listing, the tar and the extract
+    ("connect", "LISTING_FILES_ONLY", "find . -mindepth 1 -printf", "find . -mindepth 1 -type f -printf",
+     "test_listing_refuses_a_link"),
     ("connect", "TAR_FROM_ROOT", "      cd $ROOT/out || exit 1;", "      cd $ROOT || exit 1;", "test_good_fetch"),
+    ("connect", "TAR_NO_SIZE_FILTER", r"\\\\) -size -64M -print0", r"\\\\) -print0", "test_a_large_output_is_not_fetched_and_refuses"),
     ("connect", "EXTRACT_ANY_SUFFIX", " or not n.endswith(DIRS[n.split(\"/\")[0]])", "", "test_tar_members_refused"),
-    # --- fetch: the evidence
-    ("connect", "EV_NO_CONFIG_LINE", 'if not one(r"\\[pvl\\] config-139 sha256 %s"', 'if False and one(r"\\[pvl\\] config-139 sha256 %s"',
+    ("connect", "EXTRACT_NO_SIZE_LIMIT", ' or m.size >= 64 << 20 \\', " \\", "test_tar_link_duplicate_and_size_refused"),
+    # --- fetch: the evidence (read 1 of stages 1+2)
+    ("connect", "EV_STDERR_UNREAD", "both = lines + open(jerr).read().splitlines()", "both = lines", "test_prep_lines"),
+    ("connect", "EV_NO_CONFIG_LINE", 'if [l for l in both if l.startswith("[pvl] config-139 sha256 ")] != [',
+     'if False and [l for l in both if l.startswith("[pvl] config-139 sha256 ")] != [', "test_prep_lines"),
+    ("connect", "EV_RC_LINE_AT_LEAST_ONE", "if len(rl) != 1 or not re.fullmatch(", "if len(rl) < 1 or not re.fullmatch(",
      "test_prep_lines"),
-    ("connect", "EV_NO_RC_LINE", 'if not one(r"\\[pvl\\] prep rc=0 end=" + U):', 'if False:', "test_prep_lines"),
+    ("connect", "EV_RC_ANY", r'r"\[pvl\] prep rc=0 end=" + U, rl[0]', r'r"\[pvl\] prep rc=\d end=" + U, rl[0]', "test_prep_lines"),
     ("connect", "EV_NO_FAILED_LINE", 'if any(l.startswith("[pvl] refusing")', 'if False and any(l.startswith("[pvl] refusing")',
      "test_prep_lines"),
+    ("connect", "EV_LISTING_TOP_OFF", 'if not top <= {"prep", "inventory", "logs", "tmp"} or any(', 'if False and (',
+     "test_listing_must_equal_the_fetch"),
+    ("connect", "EV_LISTING_TYPE_OFF", '    if ty not in ("d", "f"):', "    if False:", "test_listing_refuses_a_link"),
+    ("connect", "EV_LISTING_SIZE_OFF", "        if p in fetched and os.path.getsize(os.path.join(out, p)) != size:",
+     "        if False:", "test_listing_sizes_equal_the_fetch"),
+    ("connect", "EV_LISTING_NOT_THE_FETCH", "if listed_files != fetched:", "if False:", "test_listing_must_equal_the_fetch"),
+    ("connect", "EV_INV_RATIOS_OFF", '("inventory/prep-cdef.jsonl", "inventory/prep-ratios-%s.jsonl" % rung)',
+     '("inventory/prep-cdef.jsonl",)', "test_inventories_required"),
+    ("connect", "EV_INV_EMPTY_OK", "    if inv not in fetched or os.path.getsize(os.path.join(out, inv)) == 0:",
+     "    if inv not in fetched:", "test_inventories_required"),
     ("connect", "EV_ANY_FILE_SET", 'if got_files != {"ratios/%s/%s" % (rung, f) for f in want}:', "if False:",
      "test_a_cells_file_is_refused"),
     ("connect", "EV_LISTED_NOT_CHECKED", "    if listed.get(f) != digest[f]:", "    if False:", "test_listed_sha_must_match"),
-    ("connect", "EV_INPUTS_NOT_CHECKED", ' or R.get("rung") != rung or R.get("inputs") != wi:', ' or R.get("rung") != rung:',
-     "test_ratios_inputs_must_be_the_config_pins"),
-    ("connect", "EV_VERTEX_SOURCE_NOT_CHECKED", ' or r.get("source") != wi[n] \\', " \\",
-     "test_ratios_inputs_must_be_the_config_pins"),
-    # --- the derivation
+    ("connect", "EV_USABLE_AXES", ' and rec.get("axes") == AXES \\', " \\", "test_unusable_ratio_content"),
+    ("connect", "EV_USABLE_EDGES", '        and rec.get("edges") == {a: FINE[a] for a in AXES} and isinstance(r, list)',
+     "        and isinstance(r, list)", "test_unusable_ratio_content"),
+    ("connect", "EV_USABLE_LENGTH", " and isinstance(r, list) and len(r) == NC \\", " and isinstance(r, list) \\",
+     "test_unusable_ratio_content"),
+    ("connect", "EV_USABLE_POSITIVE", "and all(type(x) in (int, float) and math.isfinite(x) and x > 0 for x in r)",
+     "and all(type(x) in (int, float) and math.isfinite(x) for x in r)", "test_unusable_ratio_content"),
+    ("connect", "EV_USABLE_FINITE", "and all(type(x) in (int, float) and math.isfinite(x) and x > 0 for x in r)",
+     "and all(type(x) in (int, float) and x > 0 for x in r)", "test_unusable_ratio_content"),
+    ("connect", "EV_IDENTITY_R_OFF", ' or t1.get("identity") is not True or any(x != 1 for x in t1["r"]):',
+     ' or t1.get("identity") is not True:', "test_unusable_ratio_content"),
+    ("connect", "EV_K_OFF", ' or r.get("reference") != wi["reference"] or not fin(r.get("k")):',
+     ' or r.get("reference") != wi["reference"]:', "test_unusable_ratio_content"),
+    ("connect", "EV_SQ_BASE_OFF", '            or s.get("base_ratio_sha256") != digest.get("ratios/%s/%s.json" % (rung, n)):',
+     "            or False:", "test_unusable_ratio_content"),
+    ("connect", "EV_INPUTS_NOT_CHECKED", ' or R.get("inputs") != wi or R.get("axes") != AXES \\',
+     ' or R.get("axes") != AXES \\', "test_ratios_inputs_and_code_must_be_the_pins"),
+    ("connect", "EV_CODE_NOT_CHECKED", ' or R.get("n_cells") != NC or R.get("code") != code:', ' or R.get("n_cells") != NC:',
+     "test_ratios_inputs_and_code_must_be_the_pins"),
+    ("connect", "EV_VERTEX_SOURCE_NOT_CHECKED", 'if not usable(r, n) or r.get("source") != wi[n] or', "if not usable(r, n) or",
+     "test_ratios_inputs_and_code_must_be_the_pins"),
+    ("connect", "INPUT_REHASH_OFF", 'cmp -s "$OUT/inputs.sha256" "$OUT/inputs-remote.sha256" || refuse 7',
+     "true || refuse 7", "test_input_rehash_after_the_job"),
+    # --- the derivation and its checks
     ("connect", "DERIVE_DROPS_A_KEPT_LINE", "        k = j + 1\n", "        k = j + 2\n", "test_kept_lines_byte_for_byte_in_order"),
     ("connect", "DERIVE_ANCHOR_AT_LEAST_ONCE", "        if len(hits) != 1:", "        if len(hits) < 1:",
      "test_an_anchor_that_is_not_once_refuses"),
@@ -116,15 +155,45 @@ M = [
     ("connect", "PIN_DROPS_XSEC_ND", '             "nd-unfolding/xsec_nd.py"]', "             ]",
      "test_pinned_files_cover_the_job_imports"),
     ("connect", "NEED_NO_OUTPUT_MARGIN", "OUT_BYTES = 64 * 2 ** 20", "OUT_BYTES = 0", "test_need_bytes_from_the_deploy_receipt"),
-    # --- E6: ratios only
+    ("connect", "GRID_AXES_REORDERED", "    return [str(a) for a in axes], {", "    return [str(a) for a in axes][::-1], {",
+     "test_rung_grid_is_pvl_lib"),
+    ("connect", "RENDER_NO_CONFIG_CHECK", "    config_is_derived(repo)\n", "", "test_render_checks_the_config"),
+    ("connect", "CONFIG_UNTRACKED_OK", "    if tr.returncode != 0:", "    if False:",
+     "test_config_must_be_the_generator_output_on_a_tracked_receipt"),
+    ("connect", "CONFIG_DRIFT_OK", "    if r.returncode != 0:\n        raise Stop(f\"{CONFIG} is not make_pvl_config139",
+     "    if False:\n        raise Stop(f\"{CONFIG} is not make_pvl_config139",
+     "test_config_must_be_the_generator_output_on_a_tracked_receipt"),
+    ("connect", "CHECK_TEXT_NOT_BYTES", "a.check.read_bytes() != text.encode()", "a.check.read_text() != text",
+     "test_check_wants_bytes_regular_file_and_exec_bit"),
+    ("connect", "CHECK_NO_EXEC_BIT", " \\\n                    or not os.stat(a.check).st_mode & 0o111:", ":",
+     "test_check_wants_bytes_regular_file_and_exec_bit"),
+    # --- the order 3 receipt behind config-139.json
+    ("config", "RECEIPT_TREE_OFF", '        if doc.get("tree") != new + "/deploy":', "        if False:",
+     "test_receipt_refusals"),
+    ("config", "RECEIPT_BYTES_OFF", '            if type(p.get("bytes")) is not int or p["bytes"] <= 0:', "            if False:",
+     "test_receipt_refusals"),
+    ("config", "RECEIPT_ANY_SUBTREE", "/(gen5d|gen5d_fluxfix)/(.+)$", "/([^/]+)/(.+)$", "test_receipt_refusals"),
+    # --- the launcher: E6 ratios only, E7 activation, E8 status, --check
     ("prep", "E6_OFF_IN_THE_DERIVATION", '"    for step in ratios; do   # ratios only',
      '"    for step in cells ratios; do   # ratios only', "test_committed_launcher_is_the_derivation"),
     ("prep_sh", "E6_OFF_IN_THE_LAUNCHER", "    for step in ratios; do", "    for step in cells ratios; do", "test_ratios_only"),
+    ("prep_sh", "E7_ACTIVATION_STATUS_IGNORED",
+     '2>&1 || { echo "[pvl] refusing: conda activation of $ENV_PREFIX failed" >&2; exit 2; }', "2>&1 || true",
+     "test_a_failed_activation_is_refused"),
+    ("prep_sh", "E8_FAILED_STATUS_CLEAN", "(E8: counted as dirty)\" >&2; dirty=1", "(E8: counted as dirty)\" >&2; dirty=0",
+     "test_a_failed_git_status_counts_as_dirty"),
+    ("prep", "PREP_CHECK_TEXT_NOT_BYTES", "a.check.read_bytes() != text.encode()", "a.check.read_text() != text",
+     "test_check_wants_bytes_regular_file_and_exec_bit"),
+    ("prep", "PREP_CHECK_NO_EXEC_BIT", " \\\n                    or a.check.stat().st_mode & 0o111 != 0o111:", ":",
+     "test_check_wants_bytes_regular_file_and_exec_bit"),
 ]
-# Not mutants, by design (equivalent): the extract's top-level refusal (`"/" not in n`) is subsumed by its DIRS check
-# (a top-level name's first component is never prep/inventory/logs); and the evidence's plain-name check is subsumed by the exact-set check (the set's names come
-# from config-139.json's vertices, which the generator requires to be plain), so dropping it changes no outcome.
-
+# Not mutants, by design:
+# - equivalent: the extract's top-level refusal (`"/" not in n`) is subsumed by its DIRS check (a top-level name's first
+#   component is never prep/inventory/logs); the evidence's plain-name check is subsumed by the exact-set check (the
+#   set's names come from config-139.json's vertices, which the generator requires to be plain).
+# - unreachable off NERSC: the launcher's conda_on checks after activation (E7) and its `unset PYTHONPATH` need the
+#   NERSC conda 24.10.0 hook, which no fleet host has (the activation refuses first, test_a_failed_activation_is_refused);
+#   their evidence is order 3's 12-12 compute-node job (README, premises).
 
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
