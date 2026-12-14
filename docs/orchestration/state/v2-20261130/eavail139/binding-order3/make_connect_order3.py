@@ -15,7 +15,7 @@ the inclusive block between them is replaced. Every template line outside the na
 in order (the test checks this). Blocks shared by the two connects (the local gates, power, cert, caffeinate and the
 showquota rule) therefore stay the reviewed binding 3 code.
 
-The job root is fixed here, ROOT=/pscratch/sd/j/josephrb/eav139-order3-20261214. It is a label, not a date
+The job root is fixed here, ROOT=/pscratch/sd/j/josephrb/eav139-order3-20261215. It is a label, not a date
 promise: the stage connect makes it (refuse-if-exists) and the job connect requires it.
 """
 import hashlib
@@ -27,10 +27,15 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+import importlib.util  # noqa: E402  the fleet power predicate (docs/orchestration/fleet-power/), by path from the repo root
+_rp_spec = importlib.util.spec_from_file_location(
+    "render_power", Path(__file__).resolve().parents[6] / "docs/orchestration/fleet-power/render_power.py")
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 REPO = HERE.parents[5]
 B = "docs/orchestration/state/v2-20261130/eavail139/binding-order3"
 TEMPLATE = HERE.parent / "binding3/eavail139_b3p_connect.template.sh"
-ROOT = "/pscratch/sd/j/josephrb/eav139-order3-20261214"
+ROOT = "/pscratch/sd/j/josephrb/eav139-order3-20261215"
 JOB_NAME, STAGE_NAME = "eav139_order3", "eav139_order3_stage"
 LIMIT, LIMIT_S = "00:30:00", "1800"
 ATIME = HERE.parent / "scoping-order3/receipts/atime-20261206/atime.jsonl"
@@ -705,7 +710,7 @@ def main(argv=None):
         except Refused as e:
             print(f"REFUSED {name}: {e}")
             return 2
-        texts[name] = text
+        texts[name] = render_power.apply(text)
     for name, text in texts.items():
         dst = HERE / name
         if check:

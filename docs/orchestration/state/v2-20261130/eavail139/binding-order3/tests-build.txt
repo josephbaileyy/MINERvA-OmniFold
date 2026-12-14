@@ -1,4 +1,4 @@
-# ~/miniconda3/bin/python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py -v on the laptop, 2026-12-12T09:19:55Z, head 725c8282372fee5a1953a0d7f516cb911cdb9519 (clean tree); root: /opt/homebrew/bin/root 6.36.000
+# ~/miniconda3/bin/python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py -v on the laptop, 2026-12-13T05:19:01Z, head 4857c1bd1ba101571de5cc93d57eaaaae598914f (clean tree), root /opt/homebrew/bin/root 6.36.000
 test_a_missing_output_stops (__main__.Build.test_a_missing_output_stops) ... ok
 test_a_nonzero_rc_stops (__main__.Build.test_a_nonzero_rc_stops) ... ok
 test_an_existing_output_is_not_overwritten (__main__.Build.test_an_existing_output_is_not_overwritten) ... ok
@@ -35,6 +35,8 @@ module_paths() lists every str global of sup that names a file; a new one must b
 test_a_wrong_cvmfs_flux_refuses (__main__.Redirect.test_a_wrong_cvmfs_flux_refuses) ... ok
 test_the_real_modules_read_only_staged_copies (__main__.Redirect.test_the_real_modules_read_only_staged_copies) ... ok
 test_unredirected_the_modules_name_the_originals (__main__.Redirect.test_unredirected_the_modules_name_the_originals) ... ok
+test_a_link_target_or_an_existing_shim_is_refused (__main__.SBatch.test_a_link_target_or_an_existing_shim_is_refused) ... ok
+test_an_empty_or_unpinned_shim_stops_before_the_c_null_root_call (__main__.SBatch.test_an_empty_or_unpinned_shim_stops_before_the_c_null_root_call) ... ok
 test_c_originals_the_job_names_no_original_root (__main__.SBatch.test_c_originals_the_job_names_no_original_root) ... ok
 test_cnull_compares_both_files_to_the_inputs_refs (__main__.SBatch.test_cnull_compares_both_files_to_the_inputs_refs) ... ok
 test_conda_on_checks_the_interpreter_it_runs (__main__.SBatch.test_conda_on_checks_the_interpreter_it_runs) ... ok
@@ -46,6 +48,10 @@ test_home_and_conda_are_explicit_and_verified (__main__.SBatch.test_home_and_con
 test_m_and_the_inputs_digest_are_checked_before_any_read (__main__.SBatch.test_m_and_the_inputs_digest_are_checked_before_any_read) ... ok
 test_macro_pins_are_the_git_blobs (__main__.SBatch.test_macro_pins_are_the_git_blobs) ... ok
 test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it (__main__.SBatch.test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it) ... ok
+test_real_root_runs_the_probe_macro (__main__.SBatch.test_real_root_runs_the_probe_macro) ... ok
+test_shim_and_probe_come_before_any_staging_work (__main__.SBatch.test_shim_and_probe_come_before_any_staging_work) ... ok
+test_shim_fills_the_dir_and_the_probe_passes (__main__.SBatch.test_shim_fills_the_dir_and_the_probe_passes) ... ok
+test_shim_pins_are_pg_pins_compat_libs_and_setup_genies_pcre (__main__.SBatch.test_shim_pins_are_pg_pins_compat_libs_and_setup_genies_pcre) ... ok
 test_syntax (__main__.SBatch.test_syntax) ... ok
 test_the_basename_guard_refuses_a_renamed_macro (__main__.SBatch.test_the_basename_guard_refuses_a_renamed_macro) ... ok
 test_the_driver_runs_verify_before_build_verify_after (__main__.SBatch.test_the_driver_runs_verify_before_build_verify_after) ... ok
@@ -70,7 +76,7 @@ test_schema_1_is_refused (__main__.Verify.test_schema_1_is_refused) ... ok
 test_the_originals_atime_is_recorded_and_a_move_is_reported (__main__.Verify.test_the_originals_atime_is_recorded_and_a_move_is_reported) ... ok
 
 ----------------------------------------------------------------------
-Ran 67 tests in 5.484s
+Ran 73 tests in 9.099s
 
 OK
 rc=0

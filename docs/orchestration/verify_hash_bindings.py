@@ -677,8 +677,59 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: the same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md 0179b53f -> b6a70219.
 #: Power-tested (binding_power.py): MISMATCH on each of its 4 tracked paths and on nothing else, rc 1. Delta and
 #: controls: .../ll5d-repin-fixed-20261212/binding-delta.txt (its second section).
-RECEIPT_BINDING_COUNT = 474
-RECEIPT_BINDING_SHA256 = "69fdbb336f6cf8e5528113b97c354295bf1f5d77da644e462a4ba48193d53f01"
+#: (on the arrays-a branch, against main's 470) 470 -> 471, digest 378516f6 -> cdc99f56 (2026-12-12, the (A) array package's seeds as KI-113 fix validations, the
+#: director's ruling (5); PENDING the director's ruling at its PR:head). The regenerated seeds table
+#: (.../arrays-a-20261210/tables/arrays-a-seeds.json) pins the committed fix record its members run on. The inventory
+#: less this row is exactly main's 470 (digest 378516f6): 1 ADDED, nothing removed or repointed, all OK:
+#:   ADDED   .../arrays-a-20261210/fix-files-ki113.json 47e312ba
+#: Power-tested (binding_power.py): every 64-hex pin in the package flipped in memory gives MISMATCH on each of its
+#: 262 tracked paths (261 before) and on nothing else, rc 1. Delta and controls: .../arrays-a-20261210/binding-delta.txt
+#: (its seeds-fixval section).
+#: 474 -> 474, digest 69fdbb33 -> bab81e50 (2026-12-12, ens-build: the director's set-new scope ruling adds plan.json's
+#: repeat_time_limit, so plan-basis-validation.md gains its row). Against 470 without, the same 4 ADDED, all OK;
+#: against the constant, one REPOINTED: plan-basis-validation.md b6a70219 -> f3843916. Power-tested: MISMATCH on each
+#: of its 4 tracked paths and on nothing else, rc 1 (binding-delta.txt, its third section).
+#: 474 -> 474, digest bab81e50 -> 13a1ca30 (2026-12-12, ens-build: route cbind's check is cbind-check, and the
+#: director's ruling records the m3246_g balance from cov2d's status pass in the plan basis). Against 470 without, the
+#: same 4 ADDED, all OK; against the constant, one REPOINTED: plan-basis-validation.md f3843916 -> bf437d79.
+#: Power-tested: MISMATCH on each of its 4 tracked paths and on nothing else, rc 1 (binding-delta.txt, its fourth
+#: section).
+#: 474 -> 475, digest 13a1ca30 -> 38c531f2 (2026-12-12, ens-build: the director's ruling (B) takes ens_ll5d_cbind.py
+#: out of CODE_FILES and binds its allowed digests in plan.json's cbind_allow, each row with its committed read).
+#: Against 470 without, 5 ADDED, all OK: the 4 above plus .../fixval-20261212/reads/cbind-read-2-delta/dispositions.txt
+#: e13b65aa (cbind_allow[0].read). Power-tested: MISMATCH on each of its 5 tracked paths and on nothing else, rc 1
+#: (binding-delta.txt, its fifth section).
+#: 475 -> 476, digest 38c531f2 -> e25c140b (2026-12-13, ens-build: the director's FOLD puts #2140's ens_ll5d_cbind.py
+#: digest 4b5dc7a6 into plan.json's cbind_allow, with its read). Against 470 without, 6 ADDED, all OK: the 5 above plus
+#: .../fixval-20261212/reads/cbind-control-read-1/dispositions.txt 2a4d3683 (cbind_allow[1].read). Power-tested:
+#: MISMATCH on each of its 6 tracked paths and on nothing else, rc 1 (binding-delta.txt, its sixth section).
+#: 476 -> 477, digest e25c140b -> ec238ee1 (2026-12-13, merging main 0f3aa74f into arrays-a): the merged inventory less
+#: the arrays-a row is exactly main's 476 (digest e25c140b); 1 ADDED (fix-files-ki113.json 47e312ba), nothing removed
+#: or repointed.
+#: (superseded below) 475 -> 477, digest 1d37cc87 -> 90150b4d (2026-12-12, ibu-chi: the arrays-a cresp135 table, C_resp's DEF 135
+#: validation, stacked on the arrays-a fixval branch). The table pins 4 paths; 2 were already bound (the fence and
+#: RELEASE-MANIFEST.tsv), 2 are ADDED, nothing removed or repointed:
+#:   ADDED   phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz f1d5178a (the member's C-BIND reference)
+#:   ADDED   .../tapestage-20261212/receipts/fetch-20261212T042344Z/s.out b34842b7 (the staged dumps' receipt)
+#: 477 -> 479, digest ec238ee1 -> a25709ca (2026-12-13, ibu-chi: merging the arrays-a fixval tip 4db977fc into the
+#: cresp135 branch): the merged inventory less the 2 cresp135 rows above is exactly the fixval tip's 477 (digest
+#: ec238ee1); nothing removed or repointed.
+#: (superseded below) 477 -> 493, digest ec238ee1 -> b2fa852e (2026-12-13, eav139: the F0 rows 1-4 gates package's member table,
+#: f0-20261213/gates/tables/f0-members.json, records each source it is generated from and each repo read by sha256).
+#: Against 477 without, 16 ADDED, all OK, nothing removed or repointed: the task tables (cand-assess, tasks-0c,
+#: pv-ladder tasks/config/prep-SHA256SUMS, s3r-f4, s3r-f4b, s3v-f4), the stage tables (f0-references, f0-read-set,
+#: f0-inplace), SHA256SUMS.f0b, prot.txt, the threads evidence w_truth_meta.json, and the reads
+#: eavail-ratio-gibuu-over-genie-fluxfix.json and null-mnvtune_v1-J.json. Power-tested: MISMATCH on each of the 23
+#: tracked paths the package pins and on nothing else, rc 1 (f0-20261213/gates/binding-delta.txt).
+#: 479 -> 495, digest a25709ca -> 74dfe4ac (2026-12-13, eav139: merging main into the F0 gates branch): the merged
+#: inventory less the F0 gates' 16 rows above is exactly main's 479 (digest a25709ca); nothing removed or repointed.
+#: 495 -> 497, digest 74dfe4ac -> 62c91d56 (2026-12-14, ens-build: the RS5 binding; plan.json's validation_pass names
+#: RS5's class verdict ll5d-launch-run-20261213/class-verdict.json 646450be, and the verdict names its committed fetch
+#: fetch-20261213T203715Z/s.out 74acedc3). The inventory less those 2 rows is exactly main's 495 (digest 74dfe4ac);
+#: nothing removed or repointed. Power-tested: MISMATCH on each tracked path each dir pins (7 and 1) and on nothing else,
+#: rc 1 (ll5d-repin-fixed-20261212/binding-delta.txt, its seventh section).
+RECEIPT_BINDING_COUNT = 497
+RECEIPT_BINDING_SHA256 = "62c91d56ed29a49e2b18fe5474a6cd46282057d2ab7c1e1ce2066b249435d8a9"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

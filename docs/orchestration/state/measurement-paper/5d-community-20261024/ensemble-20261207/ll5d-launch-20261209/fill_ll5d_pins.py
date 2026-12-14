@@ -7,19 +7,23 @@
 The chain, in order: the bound files -> ll5d_login.sh's heredoc (the deploy's blobs, checked by the login and by the
 job script) -> ll5d_login.sh's and ll5d_fetch.sh's sha256 in connect_ll5d.sh -> the launcher's sha256 in the GO.
 BOUND: the job script, the driver and its member step, the table generator, the reference fetcher, the plan, the
-committed tables (SHA256SUMS, rerun-manifest.tsv), the two pilot modules the driver and fetcher import, every
+committed tables (SHA256SUMS, rerun-manifest.tsv, fix-files.json, set new's new-inputs.json and new-roster.tsv), the two pilot modules the driver and fetcher import, every
 ``nd-unfolding/ensemble/*.py`` but its tests, the capture's ``ess_capture.py`` and ``evw5d.py``, and ``setup_salloc_env.sh``.
 Every digest is computed here from the bytes; none is typed.
 """
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+_rp_spec = importlib.util.spec_from_file_location("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 PKG = HERE.relative_to(REPO).as_posix()
 PILOT = (HERE.parent / "pilot-20261208").relative_to(REPO).as_posix()
 LOGIN, FETCH, CONNECT = HERE / "ll5d_login.sh", HERE / "ll5d_fetch.sh", HERE / "connect_ll5d.sh"
@@ -30,7 +34,8 @@ END = "SUMS\n# --- end BOUND\n"
 def bound_files() -> list[str]:
     own = [f"{PKG}/{f}" for f in ("sbatch_ll5d.sh", "run_ll5d_launch.py", "ll5d_step.py", "make_launch_tables.py",
                                   "ll5d_refs.py", "plan.json", "tables/SHA256SUMS", "tables/rerun-manifest.tsv",
-                                  "tables/fix-files.json", "sparse-paths.txt", "sparse-required.txt",
+                                  "tables/fix-files.json", "tables/new-inputs.json", "tables/new-roster.tsv",
+                                  "sparse-paths.txt", "sparse-required.txt",
                                   "sparse-wrapper.txt")]
     pilot = [f"{PILOT}/run_pilot.py", f"{PILOT}/pilot_refs.py"]
     wrappers = sorted(p.relative_to(REPO).as_posix() for p in (*(REPO / "nd-unfolding/ensemble").glob("*.py"),
@@ -60,7 +65,7 @@ def filled_connect(text: str, login_sha: str, fetch_sha: str) -> str:
     out, n = re.subn(r"^SL_SHA=\S*\nSF_SHA=\S*\n", f"SL_SHA={login_sha}\nSF_SHA={fetch_sha}\n", text, flags=re.M)
     if n != 1:
         raise SystemExit("fill_ll5d_pins: connect_ll5d.sh has no single SL_SHA/SF_SHA pair")
-    return out
+    return render_power.apply(out)
 
 
 def main(argv: list[str]) -> int:

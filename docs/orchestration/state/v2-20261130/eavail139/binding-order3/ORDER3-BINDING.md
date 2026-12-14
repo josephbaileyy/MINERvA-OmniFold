@@ -480,3 +480,165 @@ SQUEUE_FENCE_NO_ALL (jobc) drops `--all`. Its run at `aec6ee97` (laptop, ops slo
 (`mutants-connect-r6.json`, `mutants-connect-r6-run.txt`). The first attempt was INVALID: the call-order test raised
 StopIteration, an ERROR, so it now fails by assertion. The stage connect runs no squeue.
 
+
+## 14. Rev 7: job 63095589 failed at the C-NULL root call (no libssl.so.10 for the UPS ROOT)
+
+**What happened.** The rev 6 job (DIR-GO-ORDER3JOB-R6-20261212, submitted 2026-12-13T00:29Z) ended FAILED, ExitCode
+3:0, after 1:14. The diagnostic fetch (DIR-GO-ORDER3LOGS-R6-20261213; `receipts/diagfetch-r6-20261213T004424Z`,
+committed at `db0ffb72`) shows:
+- `job.out`: "VERIFY before OK n=123", then the STOP lines:
+  - `[STOP] root rc=1 on …/code/135/nuwro_to_flat_5d.C -> cnull_p1.root`;
+  - `[STOP] the UPS step (rc=4: …)`.
+  rev 6's `flat()` caught it on root's rc, as designed.
+- `out/cnull/cnull_p1.log`:
+  - "libssl.so.10: cannot open shared object file: No such file or directory";
+  - "Failed to load library …/root/v6_22_08d/Linux64bit+3.10-2.17-e20-p392-debug/lib/libTree.so";
+  - `TTree::TTree` unresolved.
+
+**Cause: a package defect.** The node and the inputs were fine.
+- The sbatch set `GENIE_COMPAT=$NEW/env/genie_compat`, a dir it had just made empty, and `setup_nuwro.sh` (:31-38)
+  adds only `libxxhash.so.0` there.
+- The SL6 shims the UPS ROOT needs, `libssl.so.10` and `libcrypto.so.10`, are made only by `setup_genie.sh` (:48-58,
+  from the MINERvA `sl6_fnal_python3` container). They live in `$HOME/.genie_compatlibs`, the default dir that MP-3b
+  and the September builds used.
+- The rev 6 test `test_home_and_conda_are_explicit_and_verified` asserted the `GENIE_COMPAT=$NEW/env/genie_compat`
+  string, so it locked the defect in (ops-director, 2026-12-13).
+- The laptop real-ROOT test runs homebrew ROOT, not the UPS ROOT, so it could not see this.
+
+**The fix** (the director's GO to build rev 7, 2026-12-13, conditions (1)-(5)):
+1. **The shim, in-job.** After the job dirs are made and before anything else, `shim()` links into
+   `env/genie_compat`:
+   - the two pinned real targets of `3d-unfolding/genie/pg_pins.json` `compat_libs`:
+     - `libssl.so.10` → `…/sl6_fnal_python3/usr/lib64/libssl.so.1.0.1e`, sha256 `09014658…`;
+     - `libcrypto.so.10` → `…/libcrypto.so.1.0.1e`, sha256 `e2d490bd…`;
+     each must be a regular, unlinked file at its sha, or the job stops with rc 2;
+   - `setup_genie.sh`'s four pcre names, each linked only where its target exists, as `setup_genie.sh` does (a
+     skipped name is logged).
+
+   A shim name that already exists is refused. `libxxhash.so.0` stays `setup_nuwro.sh`'s own link. The same three
+   pins (libssl, libcrypto, libxxhash) are the ones the nuwro17 n2 jobs check in `$HOME/.genie_compatlibs`
+   (`n2-job.sh:36`).
+2. **The real-env probe**, right after the shim and before the macro staging, verify-before and C-NULL:
+   - the probe's OWN copy of `setup_nuwro.sh` (`env/probe/`, as MP-3b gives each task one) is sourced with this
+     `GENIE_COMPAT`, so the UPS step's `env/nuwro/` copy and its `nuwro_home_dbg` links are still made once;
+   - root runs a macro that constructs a TTree, checks that `Branch()` returned a branch and that `Fill()` wrote
+     bytes, and checks one entry;
+   - the probe passes only if root's rc is 0, the scan for "cannot open shared object", "Failed to load library",
+     "unresolved while linking" or "Failed to call" is clean (grep rc 1 only; rc 2, an unreadable log, is not clean),
+     and the log has the exact marker line `PROBE TTREE OK`;
+   - otherwise `[STOP] the UPS ROOT env probe failed`, exit 3.
+
+   A repeat of this failure now costs about a minute of the job. The probe's logs (`env/probe/probe.log` and `env/probe/setup.log`) are among
+   the regular files the fetch brings back.
+3. **D01 sweep** of every `GENIE_COMPAT=` assignment in `*.sh`, `*.sbatch` and `*.py` on main (receipts excluded):
+
+   | file | sets GENIE_COMPAT to | verdict |
+   |---|---|---|
+   | `3d-unfolding/genie/setup_genie.sh:49` | `${GENIE_COMPAT:-$HOME/.genie_compatlibs}` | OK: it fills the dir it uses |
+   | `3d-unfolding/genie/setup_genie_v3.sh:37` | the same default | OK: it requires libssl/libcrypto present (:38) |
+   | `3d-unfolding/genie/setup_nuwro.sh:31` | the same default | OK on its default. It is this defect when the caller redirects it to an empty dir |
+   | `fd/fdbias-v2-20261130/nuwro17/n2/{n2,n2b,n2c}-job.sh`, `n2-job.template.sh`, `submit-remote{,-n2b,-n2c}.sh` | `$SHIM` = `$HOME/.genie_compatlibs`, sha-checked by `SHIM_PINS` | OK: the populated dir, pinned |
+   | `binding-order3/eav139_order3.sbatch` | `$NEW/env/genie_compat` | THE DEFECT; fixed here |
+
+   `measurement-paper/phase1/mp3b/mp3b_job.sh` sets no `GENIE_COMPAT` (the default). ops-director's own sweep
+   (2026-12-13) found the same: only this package has the defect.
+4. **Fresh job root** `eav139-order3-20261215`. `date -u` gave 20261213, but that root and `…-20261214` both exist
+   (revs 5 and 6), so the token is `date -u -v+2d`. The old root `/pscratch/sd/j/josephrb/eav139-order3-20261214` is left untouched.
+   Ops registered that root (`eav139-order3-20261214`) in the pscratch inventory (owner LR), purge-eligible after rev
+   7's fetch.
+5. **Re-pin + re-fence.** Both connects are regenerated: the `ROOT=` line, and the job connect's sbatch pin.
+   - No JSON changed and `inputs.json` is unchanged, so the hash-binding inventory is unchanged by rev 7.
+   - cov2d re-fences at the merged M before the STAGE GO.
+
+**Tests** (`test_eav139_order3_build.py`, 73):
+- **Pin checks:** the shim's pins equal `pg_pins.json` `compat_libs` (target path and sha), its container equals
+  `setup_genie.sh`'s `MINERVA_CONTAINER`, and its pcre names equal `setup_genie.sh`'s list.
+- **Ordering:** the shim and the probe come after the dir creation and before the macro staging, `# 1. C-INPUT`,
+  `# 2. UPS env` and the first C-NULL `flat`; `setup_nuwro.sh` is copied exactly once.
+- **Stub runs of the section, verbatim:** `MC` points at a fake container, the pins at its files, and a stub `root`
+  fails like the UPS ROOT unless `$GENIE_COMPAT/libssl.so.10` exists.
+  - A filled shim passes and leaves the four expected links.
+  - Each of these STOPs before any C-NULL root call:
+    - job 63095589's state (no shim lines: an empty shim dir), exit 3;
+    - only libssl missing, exit 3;
+    - a wrong libssl or libcrypto pin, exit 2;
+    - a missing target, exit 2;
+    - a linked target, exit 2;
+    - an existing shim link, exit 2;
+    - a probe log with "Failed to load library", exit 3;
+    - a silent root, exit 3;
+    - root rc 1 with the marker, exit 3;
+    - a prefixed marker (`XPROBE TTREE OK`), exit 3;
+    - an unreadable probe log, exit 3;
+    - a directory planted at a shim name, exit 2.
+
+  The stub run's `HOME` is an empty dir, so no `~/.genie_compatlibs` can stand in for the shim.
+- **Real-ROOT test:** the probe macro the sbatch writes, under the laptop's ROOT (skipped without ROOT, allowed as
+  `skipped_no_root` on the VM).
+- The root-routing test now counts two root invocations: `flat()`'s and the probe's.
+
+**Mutants:** 13 new sbatch mutants (`SHIM_*`, `PROBE_*` in `mutants_order3.py`), each assigned to a test that
+kills it by behaviour where one exists.
+
+**Runs:**
+- `tests-build.txt`: 73 OK, verbose, on the laptop at `4857c1bd` (clean tree) with homebrew ROOT. The real-ROOT tests,
+  including `test_real_root_runs_the_probe_macro`, RAN and passed (0 skips).
+- `tests-connect.txt`: 65 OK at `d687d3fa`. `4857c1bd` changed only `test_eav139_order3_build.py`.
+- The VM campaigns at `13158b3a` (86/87) and `d687d3fa` (88/89) each marked `SHIM_SSL_OFF` INVALID: with the libssl
+  shim line gone, `str.index` raised in two tests, an ERROR the runner never counts as a kill. `4857c1bd` looks the
+  rev 7 anchors up through `SBatch.at()`, which asserts the anchor first, so a removed anchor is a FAIL.
+- `mutants-vm-r7.json`: 89/89 killed at `4857c1bd` (stage 23, build 26, label 1, sbatch 39), VM campaign
+  `order3r7-mut3`, 05:18:23Z to 05:28:34Z, rc 0, clone clean after; log `mutants-vm-r7-run.txt`. The controls were build 73
+  and stage 27, all OK.
+
+**Read 6** (`reads/read6-codex-school2.txt`, codex-school2, gpt-6.2-sol, effort high, read-only, at `9e0de522`;
+prompt `reads/read6-prompt.txt`, run record `reads/read6-codex-school2-run.txt`) returned RESULT: GO. Notes 1, 2 and 6
+confirm the fix, the fail-closed shim and the root references.
+
+| finding | disposition |
+|---|---|
+| 3 the probe's error scan let grep rc 2 fall through; the macro did not check `Branch()` or `Fill()` | FIXED: only grep rc 1 passes; the macro exits 1 unless `Branch()` returns a branch and `Fill()` writes bytes. New cases: a prefixed marker and an unreadable log |
+| 4 a second source of `setup_nuwro.sh` re-runs `ln -sf` onto the `data` dir link (a write attempt into CVMFS) | FIXED without touching the pinned `setup_nuwro.sh`: the probe sources its own copy in `env/probe/`, so each copy is sourced once. The UPS step's copy line is rev 6's again |
+| 5 some mutant kills came from source text or the fixture, not behaviour | FIXED: `SHIM_SSL_OFF` and `PROBE_COMPAT_HOME` now target the filled-shim run (the stub's `HOME` is empty), `PROBE_RC_IGNORED` the STOP cases; a planted directory tests the overwrite guard; new `PROBE_MARKER_SUBSTRING` and `PROBE_SHARES_UPS_COPY` |
+| 6 (note) say which root the purge registration covers | FIXED: item 4 names it |
+
+## 15. r7 job submit REFUSED by the second fence; the exempt grammar cannot name a pending array (KNOWN_ISSUES 120)
+
+**What happened (2026-12-13).** The r7 stage passed at 19:35:58Z (members=111 refs=8;
+`receipts/stage-r7-20261213T193327Z/`). The job connect's check-only run returned rc 0. The submit's first fence
+(`squeue.txt`, empty) was clear at 19:39:45Z. The connect then cloned `deploy`, wrote the sbatch and `inputs.json`
+at the job root, passed the remote sha check and the CPU gate (23.4 node-h left), and ran the second fence
+(connect line 321, immediately before `sbatch`). By then RS5's validation jobs were pending:
+`63124004|ensll5d_validation_first`, `63124005_[0-4%5]|ensll5d_validation_main` and
+`63124007_[0-4%5]|ensll5d_validation_repeat`. The fence refused with rc 5 at 19:43:30Z and no job was submitted
+(`receipts/job-r7-20261213T193931Z/squeue-2.txt`, `squeue-fence-2.txt`, `console.txt`). The cov2d window was opened
+with an empty exempt list, because RS5 had nothing queued at the first fence. The fence worked as designed.
+
+**The design gap.** The fence (connect lines 168–181) compares each squeue row's `%i|%j` with the exempt pairs
+exactly. The exempt grammar (line 95) accepts only `^[0-9]+(_[0-9]+)?:name`. A pending array is listed by squeue as
+one row, `63124005_[0-4%5]`, so no allowed entry can match it. While RS5 (or any lane) has a pending array, an
+order3 submit can never pass its fence, even with the cov2d ack naming those jobs. A running array is listed per task
+(`63124005_0`), which the grammar can name.
+
+**Fix options (owner LR + cov2d; due before the next order3 attempt):**
+1. Widen the grammar to admit squeue's pending-array form, `^[0-9]+(_\[[0-9,%-]+\])?:name` as well as `_[0-9]+`, and
+   keep the exact match. The ack must then name the literal row squeue prints, which changes as tasks start.
+2. Match by the array base id: an exempt `63124005:ensll5d_validation_main` covers every row whose id is
+   `63124005` or starts with `63124005_` and whose name matches. The ack names one stable pair per array.
+Option 2 is the simpler one for cov2d to write. Either needs a test with a pending-array stub row, a mutant, and a
+director sha GO, because the connect is a launch driver.
+
+**State left at the job root.** Line 271 refuses a submit while `deploy`, `inputs.json` or the sbatch exist at
+`/pscratch/sd/j/josephrb/eav139-order3-20261215`, and the refused run left all three. A cleanup of exactly those three
+literal paths needs its own director GO. It must refuse if it would touch `staged/` or `STAGE-PASS.txt`, and it must
+not run inside an RS5 window. The stage stays valid (director, 2026-12-13).
+
+**Why RS5's jobs appeared: two overlapping cov2d windows.** cov2d's window ledger (`~/.cov2d/window-ledger.tsv`,
+lines 817–825 as of 19:52Z) shows `ACK-COV2D-ORDER3JOB-R7-20261213T193909Z` OPEN at 19:39:09Z (families
+`eav139_order3`). While that window was still open, cov2d opened `ACK-COV2D-RS5SUBMIT-20261213T194058Z` at 19:40:58Z
+for ens-build (families `ensll5d_validation_first,_main,_repeat`). RS5 registered 63124004, 63124005 and 63124007 at
+19:45:30Z, and our window was released at 19:46:53Z. Each connect fences on every job of ours, so two windows open at
+once can refuse each other. A third fix, at the window level: **cov2d does not open a submit window while another
+submit window is OPEN, unless that window's ack lists the other's families as exempt**, which also needs the array
+grammar above. The grammar fix alone does not prevent the race, because our ack was written before RS5's window
+existed.

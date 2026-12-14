@@ -91,11 +91,17 @@ PLAN_SCHEMA = "ensemble-arrays-a-plan/1"
 RUN_SCHEMA = "ensemble-arrays-a-run/1"
 DEBUG_RECEIPT = "ensemble-arrays-a-debug/1"
 CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_ensemble": "universes"},
-           "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed"},
+           # KI-113 (the director's ruling (5), 2026-12-12): every seeds member is a fix validation (fixval_route)
+           "seeds": {"n_members": 80, "writer": "s5p_numerics", "manifest_ensemble": "C_seed", "fixval": True},
            # DEF 139 production (make_arrays_a_tables.py build_universes_139): reference-free, the frozen
            # ensemble-roster/1, in place on eav139's inputs; its first pass also runs the 7 C-ANCHOR reproductions
            "universes139": {"n_members": 175, "writer": "s5p_universe", "roster_class": "universes",
-                            "definition": "139", "job_tag": "u39", "n_anchors": 7}}
+                            "definition": "139", "job_tag": "u39", "n_anchors": 7},
+           # C_resp's DEF 135 validation (make_arrays_a_tables.py build_cresp135): ONE member of the frozen roster's
+           # 11 C_resp rows, by C-BIND; its reads are the tape-stage copies, re-hashed by the census (no staging
+           # receipt row with mtime_ns exists for them)
+           "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp", "census": True,
+                        "roster_members": ("mp1s1_zero_b-_j-.npz",)}}
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -103,7 +109,8 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
 DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
                  "seeds": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"),
                  # the same four argv shapes, each on its own D3 validation (Flux, --weights-dir x2, plain bank)
-                 "universes139": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0")}
+                 "universes139": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
+                 "cresp135": ("mp1s1_zero_b-_j-",)}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
 DEBUG_PW = re.compile(r"ensemble-debug-arraysa-[a-z0-9]+-\d{8}T\d{6}Z")
 DEBUG_MARKER = "ENS-DEBUG-PW.json"
@@ -147,6 +154,11 @@ def job_names(cls: str) -> dict:
 
 def reference_free(cls: str) -> bool:
     return CLASSES[cls].get("definition") == "139"
+
+
+def census_class(cls: str) -> bool:
+    """A class whose reads the census re-hashes (in place, or staged with no receipt row): DEF 139, or a flagged one."""
+    return reference_free(cls) or CLASSES[cls].get("census") is True
 
 
 # ------------------------------------------------------------------------------------------------ named inputs
@@ -222,8 +234,11 @@ def deploy_head(wrapper: Path) -> str:
 
 
 def code_files(wrapper: Path) -> list[str]:
-    """The code this driver and its members run from W: the data wrapper's package and this package's drivers."""
+    """The code this driver and its members run from W: the data wrapper's package (with the fix validation's,
+    ``fixval/``) and this package's drivers."""
     ens = sorted(str(p.relative_to(wrapper)) for p in (wrapper / "nd-unfolding" / "ensemble").glob("*.py"))
+    ens += sorted(str(p.relative_to(wrapper)) for p in (wrapper / "nd-unfolding" / "ensemble" / "fixval").glob("*.py")
+                  if not p.name.startswith("test_"))
     own = [f"{PKG}/run_arrays_a.py", f"{PKG}/cap_arrays_a.py", f"{PKG}/make_arrays_a_tables.py", PILOT_REL]
     return [*ens, *own]
 
@@ -258,6 +273,11 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
         f = line.split("\t")
         if f[col["ensemble"]] == spec["manifest_ensemble"] and f[col["content"]] == "fine-grid unfold":
             roster[f[col["file_name"]]] = f[col["sha256"]]
+    subset = spec.get("roster_members")
+    if subset is not None:                       # a validation class runs these rows only, each one a roster row
+        if len(subset) != spec["n_members"] or not set(subset) <= set(roster):
+            raise Refused(f"{cls}: its roster members {list(subset)} are not {spec['n_members']} rows of the roster")
+        roster = {k: roster[k] for k in subset}
     got = {Path(m["reference"]).name: m["reference_sha256"] for m in members}
     if got != roster:
         raise Refused(f"the table's {len(got)} members are not the frozen roster's {len(roster)} {cls} rows")
@@ -270,9 +290,87 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{m['name']}: cmd must be a non-empty list of strings")
         if f"{m['name']}.npz" != Path(m["reference"]).name:
             raise Refused(f"{m['name']}: its reference is {m['reference']}")
+        if spec.get("census") is True:           # the census re-hashes these; a receipt row would be read by lstat only
+            reads = m.get("reads")
+            if not (isinstance(reads, dict) and reads and not m.get("reads_receipted")
+                    and all(isinstance(p, str) and p.startswith("/") and HEX64.fullmatch(str(d))
+                            for p, d in reads.items())):
+                raise Refused(f"{m['name']}: a census class member needs reads {{absolute path: sha256}} and no "
+                              f"reads_receipted")
+    if spec.get("census") is True:
+        census_reads_are_the_argv(table, members, wrapper)
+    if spec.get("fixval"):
+        fixval_route(table, members)
     if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
         raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
     return members
+
+
+#: a census member's producer argv may hold only the MP-1 S1 unfold line's options (mp1_s1_tables.py:51-58), so no
+#: other input file (--eavail-ratio, ...) is opened outside the census (read-cresp-2, MAJOR)
+CENSUS_ARGV_OPTIONS = ("--npz", "--bkg", "--expect-npz-sha256", "--expect-bkg-sha256", "--config", "--iters",
+                       "--construction", "--pairs", "--tag", "--threads", "--out")
+
+
+def one_option(cmd: list, name: str, who: str) -> str:
+    """A wrapper cmd option given EXACTLY once, in either spelling counted together (``--x v`` / ``--x=v``)."""
+    hits = [t for t in cmd if t == name or t.startswith(name + "=")]
+    value = producer_option(cmd, name) if len(hits) == 1 else None
+    if not value:
+        raise Refused(f"{who}: {name} is not given exactly once with a value")
+    return value
+
+
+def census_reads_are_the_argv(table: dict, members: list[dict], wrapper: Path) -> None:
+    """A census class (read-cresp-1/-2, MAJOR): each member's ``reads`` is EXACTLY the --npz and --bkg its pinned argv
+    file names, at that file's --expect-*-sha256, so no input the producer opens escapes the census; the argv file is
+    opened only as a plain committed file under W at the pin its inputs_sha256 gives, holds only the MP-1 S1 line's
+    options, and equals the table's producer_argv. The table step reads a member's argv file and exactly the members'
+    --input-root set."""
+    files = set()
+    for m in members:
+        rel = one_option(m["cmd"], "--argv-json", m["name"])
+        pins = m.get("inputs_sha256")
+        if not (rel.startswith("{W}/") and isinstance(pins, dict) and rel[len("{W}/"):] in pins):
+            raise Refused(f"{m['name']}: its --argv-json is not one pinned file in W")
+        argv = json.loads(plain_committed(wrapper, rel[len("{W}/"):], pins[rel[len("{W}/"):]], m["name"]))
+        if not (isinstance(argv, list) and all(isinstance(x, str) for x in argv)) or argv != m.get("producer_argv"):
+            raise Refused(f"{m['name']}: {rel} is not a list of strings equal to the table's producer_argv")
+        extra = sorted({x.split("=", 1)[0] for x in argv if x.startswith("-")} - set(CENSUS_ARGV_OPTIONS))
+        if extra:
+            raise Refused(f"{m['name']}: its argv gives {extra}, outside the census class's MP-1 S1 options")
+        want = {producer_option(argv, "--npz"): producer_option(argv, "--expect-npz-sha256"),
+                producer_option(argv, "--bkg"): producer_option(argv, "--expect-bkg-sha256")}
+        if None in want or None in want.values() or len(want) != 2 or want != m["reads"]:
+            raise Refused(f"{m['name']}: its reads are not exactly the --npz and --bkg its argv reads, at their pins")
+        files.add(rel)
+    tcmd = obj(table.get("table")).get("cmd")
+    if not (isinstance(tcmd, list) and all(isinstance(x, str) for x in tcmd)):
+        raise Refused("the table step's cmd is not a list of strings")
+    targ = one_option(tcmd, "--argv-json", "the table step")
+    if targ not in files or {tuple(sorted(cmd_roots(tcmd)))} != {tuple(sorted(cmd_roots(m["cmd"]))) for m in members}:
+        raise Refused("the table step does not read a member's argv file with exactly the members' --input-root set")
+
+
+FIXVAL = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
+
+
+def fixval_route(table: dict, members: list[dict]) -> None:
+    """A fix-validated class (the KI-113 fix, the director's ruling (5)): every member runs ens_data_fix.py
+    --fix-validation on the table's committed fix record, which the member's inputs_sha256 pins (check_inputs re-hashes
+    it in W), then ensemble_data's own arguments; a member run by plain ensemble_data refuses here."""
+    fix = obj(table.get("fix"))
+    path, sha = fix.get("path"), fix.get("sha256")
+    if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):
+        raise Refused("a fix-validated class table names no fix record (path, sha256)")
+    head = [f"{{W}}/{FIXVAL}", "--fix-validation", "--fix-files", f"{{W}}/{path}", "--expect-fix-files-sha256", sha,
+            "--"]
+    for m in members:
+        cmd = m["cmd"]
+        if cmd[:len(head)] != head or "--" in cmd[len(head):] or "--reference-free" in cmd \
+                or obj(m.get("inputs_sha256")).get(path) != sha:
+            raise Refused(f"{m['name']}: its cmd is not ens_data_fix.py --fix-validation on the table's fix record "
+                          f"{path} ({sha})")
 
 
 def roster_139(raw: bytes, writer: str, klass: str) -> dict:
@@ -1214,7 +1312,7 @@ def gates(a) -> dict:
     check_inputs([*members, *anchors], wrapper)
     check_producer([*members, *anchors], a.producer)
     n_reads = check_reads(table, [*members, *anchors], wrapper, a.producer)
-    census = census_139(a, members, anchors, table.get("validations")) if reference_free(a.cls) else None
+    census = census_139(a, members, anchors, table.get("validations")) if census_class(a.cls) else None
     if census is not None:
         n_reads += len(census)
     plan_out, plan_ref, dplan = None, None, None

@@ -1,0 +1,12 @@
+account: codex-school2
+model: gpt-6.2-sol (codex.err header)
+effort: high (-c model_reasoning_effort=high in argv; codex.err "reasoning effort: high")
+read: 2 (F0 stage package, the delta since read 1; head ebc2933f524b1545c3a4ef669bffc5c039e1a0a5)
+argv: CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet-parent>/last.md "$(cat <packet>/prompt.txt)" </dev/null
+started: 2026-12-13T05:18:32Z
+ended: 2026-12-13T05:21:48Z
+sandbox: read-only; the packet is a scratch dir: git archive of f0-20261213 at the head, read 1's prompt and report, and delta-since-read1.diff; not committed (inputs-sha256.txt lists it)
+route: crit-path launch read, effort HIGH (my floor); ops told before it started and again at its end
+rc: 0
+report bytes: 8385; err tail checked: the report's closing text, 'tokens used' and the count (86,911). The one 'usage limit' grep hit in codex.err is packet text (read 1's record.txt quoted in the transcript), not a limit error
+verdict: NOT-READY (2 BLOCKER, 4 MAJOR, 3 MINOR, 5 NOTE, by read 1's numbering); dispositions in ../DISPOSITIONS.txt

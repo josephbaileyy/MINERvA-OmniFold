@@ -1,0 +1,50 @@
+mutants of make_sparse_required.wrapper_bound at b3846b2c8c59047e29f50e05526d9ba4f51db628 (2026-12-14T00:54:49Z, omni-fleet, temp tree, nice 19)
+BASELINE pass
+KILLED W1-no-drop
+KILLED W2-walk-unfiltered
+KILLED W3-drop-whole-gate
+END 2026-12-14T00:55:31Z
+script: below (run from the scratchpad, not committed as a file); interpreter ~/miniconda3/bin/python3 3.12.16, numpy 1.26.4; tests: test_ll5d_sparse.WrapperBound + SparseCoverage.test_the_required_list_is_the_build_at_the_producer; ops GO 00:5xZ
+
+---- the script, verbatim ----
+#!/usr/bin/env bash
+# 3 mutants of make_sparse_required.wrapper_bound, in a temp detached tree at HEAD=$1 (removed at END).
+# A mutant is KILLED when the selected tests fail; the baseline must pass first, or the run stops.
+set -u
+SHA=${1:?head sha}
+[[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "STOP sha"; exit 2; }
+REPO=/home/agent/local-research/MINERvA-OmniFold
+T=/tmp/claude-1000/s/361158405982/scratchpad/mutwt
+OUT=/tmp/claude-1000/s/361158405982/scratchpad/bind/mutants-wrapper-bound.txt
+PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209
+PY="/home/agent/miniconda3/bin/python3"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+unset PYTHONPATH
+[ -e "$T" ] && { echo "STOP $T exists"; exit 2; }
+git -C "$REPO" worktree add --quiet --detach "$T" "$SHA" || { echo "STOP worktree"; exit 2; }
+[ "$(git -C "$T" rev-parse HEAD)" = "$SHA" ] || { echo "STOP head"; git -C "$REPO" worktree remove --force "$T"; exit 2; }
+F="$T/$PKG/make_sparse_required.py"
+run() {   # rc of the selected tests in the temp tree
+  (cd "$T/$PKG" && nice -n 19 "$PY" -B -m unittest -q test_ll5d_sparse.WrapperBound \
+     test_ll5d_sparse.SparseCoverage.test_the_required_list_is_the_build_at_the_producer >/dev/null 2>&1)
+}
+{
+  echo "mutants of make_sparse_required.wrapper_bound at $SHA ($(date -u +%FT%TZ), omni-fleet, temp tree, nice 19)"
+  if run; then echo "BASELINE pass"; else echo "BASELINE FAIL -> STOP"; git -C "$REPO" worktree remove --force "$T"; exit 3; fi
+  mut() {  # name old new
+    "$PY" - "$F" "$2" "$3" <<'EOF' || { echo "NOT-APPLIED $1"; return; }
+import sys
+p, old, new = sys.argv[1:]
+s = open(p).read()
+assert s.count(old) == 1
+open(p, "w").write(s.replace(old, new))
+EOF
+    if run; then echo "SURVIVED $1"; else echo "KILLED $1"; fi
+    git -C "$T" checkout --quiet -- "$PKG/make_sparse_required.py"
+  }
+  mut W1-no-drop '        vp.pop("fix_validation", None)' '        pass'
+  mut W2-walk-unfiltered 'walk(wrapper_bound(json.loads((HERE / "plan.json").read_text())))' 'walk(json.loads((HERE / "plan.json").read_text()))'
+  mut W3-drop-whole-gate '        vp.pop("fix_validation", None)' '        plan["gates"].pop("validation_pass")'
+  echo "END $(date -u +%FT%TZ)"
+} | tee "$OUT"
+git -C "$REPO" worktree remove --force "$T" && echo "temp tree removed"

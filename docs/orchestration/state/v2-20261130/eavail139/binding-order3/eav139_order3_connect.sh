@@ -35,7 +35,7 @@ case "$FLAG" in ""|--check-only) ;; *) echo "REFUSED: unknown flag '$FLAG'"; exi
 D=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: cannot resolve the script directory"; exit 3; }
 R=$(git -C "$D" rev-parse --show-toplevel) || { echo "REFUSED: the script is not in a git checkout"; exit 3; }
 B=docs/orchestration/state/v2-20261130/eavail139/binding-order3
-ROOT=/pscratch/sd/j/josephrb/eav139-order3-20261214
+ROOT=/pscratch/sd/j/josephrb/eav139-order3-20261215
 NAME=eav139_order3
 LIMIT=00:30:00
 LIMIT_S=1800
@@ -45,7 +45,7 @@ PURGE_MARGIN_DAYS=7
 INPUTS=$B/inputs.json
 # every file this connect pins, with its sha256 (filled by make_connect_order3.py from the committed files)
 FILES_SHA="ab562922271df4ddc14a8b09c3a5b8d8ef4cf4f5ea5e8a66918bbd5a535af9e5 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py
-40b0f97927f8636d0839140b90db433cff43468575fd81931ffc2d06d0241d5d docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch
+f3e86d0c440d21aa0bb38b9f71306e1c7e3e2bd5258bdd4e1b1149599fab79d3 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch
 da9485ec66c01dce6dea4a28f9692174f9bb568761de445a0f6b63629370fc00 docs/orchestration/state/v2-20261130/eavail139/binding-order3/inputs.json
 64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873 3d-unfolding/genie/gen_to_xsec5d.py
 89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5 3d-unfolding/genie/gen5d_flux_reweight.py
@@ -105,6 +105,10 @@ echo "local gates passed: order 3 job, $(printf '%s\n' "$FILES_SHA" | grep -c .)
 
 # --- power (D1; the director's rule for new connects, 2026-12-03): AC power, OR battery >= 40% with the lid open
 # (ioreg AppleClamshellState = No); anything else, or any text this cannot read, is a local-gate refusal.
+# >>> fleet power predicate: rendered from docs/orchestration/fleet-power/power_linux.sh sha256 80966cfabac077300511384c3e11ea66407fcdbf87aab46c83560d7337c3c1e4; do not hand-edit
+pp_os=$(/usr/bin/uname -s) || pp_os=
+case "$pp_os" in
+Darwin)
 PM=$(pmset -g batt) || refuse 3 "pmset -g batt failed"
 IO=$(ioreg -r -k AppleClamshellState -d 1) || refuse 3 "ioreg failed"
 POWER=$(python3 -I -B -c '
@@ -127,6 +131,47 @@ if int(pct[0]) < 40 or lid[0] != "No":
     sys.exit("on battery at %s%% with AppleClamshellState = %s: needs AC, or >= 40%% with the lid open" % (pct[0], lid[0]))
 print("power: battery %s%%, lid open" % pct[0])' "$PM" "$IO" 2>&1) || refuse 3 "power: $POWER"
 echo "$POWER"
+;;
+Linux)
+PP_REPO=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || PP_REPO=
+# power_linux.sh: the Linux arm of the fleet power predicate (the director's ruling, 2026-12-13).
+# PASS only if /etc/machine-id holds one machine-id that is listed exactly once in the COMMITTED allowlist
+# docs/orchestration/fleet-hosts.txt (read from HEAD's blob, never the working file) AND /sys/class/power_supply
+# is a readable directory with no BAT* entry. Anything else, including an unreadable, missing or empty file: REFUSED, exit 3.
+# Sourced or rendered at the top level of a launcher that has `set -u`; the caller sets PP_REPO (a directory inside
+# the checkout whose HEAD holds the allowlist; git runs with an empty environment, so an inherited GIT_DIR cannot
+# redirect it). Shell options (noglob, nullglob, failglob) cannot hide a battery: find lists it. On PASS it sets power="fleet <host>". Edit only here; render_power.py
+# pins this file's sha256 and renders it into every launcher, and each package's generator --check catches drift.
+PP_MID=/etc/machine-id
+PP_PSU=/sys/class/power_supply
+PP_GIT=/usr/bin/git
+PP_FIND=/usr/bin/find
+PP_HOSTS=docs/orchestration/fleet-hosts.txt
+[ -n "${PP_REPO:-}" ] && [ -d "$PP_REPO" ] || { echo "REFUSED: power: no checkout to read $PP_HOSTS from"; exit 3; }
+[ -f "$PP_MID" ] && [ -r "$PP_MID" ] && [ -s "$PP_MID" ] || { echo "REFUSED: power: $PP_MID is missing, unreadable or empty"; exit 3; }
+pp_mid=$(< "$PP_MID") || { echo "REFUSED: power: cannot read $PP_MID"; exit 3; }
+[[ $pp_mid =~ ^[0-9a-f]{32}$ ]] || { echo "REFUSED: power: $PP_MID is not one 32-hex machine-id"; exit 3; }
+pp_list=$(/usr/bin/env -i PATH=/usr/bin:/bin "$PP_GIT" --no-replace-objects -C "$PP_REPO" show "HEAD:$PP_HOSTS" 2>/dev/null) || { echo "REFUSED: power: no committed $PP_HOSTS at HEAD"; exit 3; }
+[ -n "$pp_list" ] || { echo "REFUSED: power: $PP_HOSTS is empty"; exit 3; }
+pp_re=$'^[0-9a-f]{32}\t([^\t]+)\t([^\t]+)\t([^\t]+)$'
+pp_n=0; pp_host=
+while IFS= read -r pp_row; do
+  case "$pp_row" in ''|'#'*) continue ;; esac
+  [ "${pp_row%%$'\t'*}" = "$pp_mid" ] || continue
+  [[ $pp_row =~ $pp_re ]] || { echo "REFUSED: power: $PP_HOSTS row for this machine is not 4 tab-separated columns"; exit 3; }
+  pp_n=$((pp_n + 1)); pp_host=${BASH_REMATCH[1]}
+done <<< "$pp_list"
+[ "$pp_n" -eq 1 ] || { echo "REFUSED: power: machine-id $pp_mid is listed $pp_n times in $PP_HOSTS, not once"; exit 3; }
+[ -d "$PP_PSU" ] && [ -r "$PP_PSU" ] && [ -x "$PP_PSU" ] || { echo "REFUSED: power: $PP_PSU is missing or unreadable"; exit 3; }
+pp_b=$("$PP_FIND" "$PP_PSU" -mindepth 1 -maxdepth 1 -name 'BAT*' -print -quit 2>/dev/null) || { echo "REFUSED: power: cannot list $PP_PSU"; exit 3; }
+[ -z "$pp_b" ] || { echo "REFUSED: power: battery $pp_b present"; exit 3; }
+power="fleet $pp_host"
+POWER="power: $power"
+echo "$POWER"
+;;
+*) echo "REFUSED: power: unsupported OS"; exit 3 ;;
+esac
+# <<< fleet power predicate
 
 left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c '
 import re, sys, calendar, time

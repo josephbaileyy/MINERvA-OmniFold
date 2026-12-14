@@ -1,0 +1,30 @@
+RS5 binding: the launch table regenerated on omni-fleet for verify_ll5d_class.py (ens-build, 2026-12-14)
+
+The table is generated, not committed (README "Still owed"): make_launch_tables.py at the login's COMMIT and PRODUCER.
+ll5d_login.sh:45 at M 0f3aa74f549c052a09f3aa911e121468e95ae063 pins COMMIT=e77865b43cd7e83240116ea1078e79eaa4c8567a,
+:46 PRODUCER=a4fde1d9cae498d39161dd0478de95258db36c69; the table embeds the COMMIT string ("commit").
+
+host omni-fleet (Linux), cwd /home/agent/wt-ens-build (branch lane/ll5d-rs5-binding-20261214, base e0d791d71217abab18b4910d38c0af897f776f62 + #2161 c655379a)
+python /home/agent/miniconda3/bin/python3 = Python 3.12.16, numpy 1.26.4, git version 2.43.0
+env: PYTHONPATH unset (env -u PYTHONPATH); no other variable set
+
+1. (wrong commit, kept as the record of the miss) --commit M:
+   env -u PYTHONPATH /home/agent/miniconda3/bin/python3 -I docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py --repo /home/agent/wt-ens-build --commit 0f3aa74f549c052a09f3aa911e121468e95ae063 --producer a4fde1d9cae498d39161dd0478de95258db36c69 --out <scratch>/tables
+   rc 0; ll5d-launch.json 24c48adc7ceda6a37b881e1978b287ea1e918d117afcd5e59f3a9083cfd85796 (the other four = tables/SHA256SUMS);
+   the same bytes from a clean detached tree at M and under PYTHONHASHSEED 0, 1, 2, 12345.
+2. (the login's arguments) --commit e77865b4:
+   env -u PYTHONPATH /home/agent/miniconda3/bin/python3 -I -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py --repo /home/agent/wt-ens-build --commit e77865b43cd7e83240116ea1078e79eaa4c8567a --producer a4fde1d9cae498d39161dd0478de95258db36c69 --out <scratch>/tablesE
+   rc 0; stdout: {"tables": "PASS", "members": 5562, "rerun_rows": 1662, "new_rows": 3900, "validation": 5, "rerun": 1657, "new": 3900, "pins_old": "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248", "pins_new": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"}
+   git show M:<pkg>/tables/SHA256SUMS | sha256sum -c - (in <scratch>/tablesE):
+     ll5d-launch.json: OK
+     rerun-manifest.tsv: OK
+     fix-files.json: OK
+     new-inputs.json: OK
+     new-roster.tsv: OK
+   ll5d-launch.json 2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0 = the fetch's "table ...:2d2492da..." (fetch-20261213T203715Z/s.out line 381) and every RS5 record's table.sha256.
+
+3. the verdict (from the repo root, the table of 2.):
+   env -u PYTHONPATH /home/agent/miniconda3/bin/python3 -I -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/verify_ll5d_class.py --set validation --fetch docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/fetch-20261213T203715Z/s.out:74acedc3db0e2c9ffe31f9120c4fc16f3e560886bfd206e81015c5591955a854 --table <scratch>/tablesE/ll5d-launch.json:2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0 --plan docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json:a7090100f36b2f36cb7da489066300d191c47825adb3ba3a779497aab5b4e71d --out docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/class-verdict.json
+   rc 0 (first run, package dir) and 0 (this run, 2026-12-14T00:39:45Z); stdout: {"verdict": "PASS", "failed": 0}; stderr: empty
+   class-verdict.json 646450bee75c33cc6dbaf1bc2e6c086a5c0b87b2646eac3746171b089cf08f12
+   (the first run, from the package directory, differed only in "fetch.path", recorded relative to that directory as ../ll5d-launch-run-20261213/...)

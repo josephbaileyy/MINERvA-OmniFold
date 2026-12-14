@@ -69,7 +69,8 @@ def imports(src: str) -> set[str]:
 
 
 def driver_reads(producer: str) -> set[str]:
-    """The wrapper files run_ll5d_launch.gates() opens (check_sources, check_plan, the writer argv's pins/manifest)."""
+    """The wrapper files run_ll5d_launch.gates() opens (check_sources, check_plan, the writer argv's pins/manifest, set
+    new's roster and input manifest)."""
     sys.path.insert(0, str(HERE))
     import make_launch_tables as mlt
     login = (HERE / "ll5d_login.sh").read_text()
@@ -81,7 +82,8 @@ def driver_reads(producer: str) -> set[str]:
     except mlt.Refused as exc:
         raise Refused(f"the launch table at the login's COMMIT: {exc}") from None
     out = {s["path"] for s in table["sources"].values()}
-    out |= {table["rerun_manifest"], table["fix_files"]["path"], table["world"]["pins"], table["world"]["manifest"]}
+    out |= {table["rerun_manifest"], table["fix_files"]["path"], table["world"]["pins"], table["world"]["manifest"],
+            table["new_set"]["inputs"]["path"], table["new_set"]["roster"]["path"]}     # set new's frozen files
 
     def walk(x):
         if isinstance(x, dict):
@@ -92,8 +94,19 @@ def driver_reads(producer: str) -> set[str]:
         elif isinstance(x, list):
             for v in x:
                 walk(v)
-    walk(json.loads((HERE / "plan.json").read_text()))
+    walk(wrapper_bound(json.loads((HERE / "plan.json").read_text())))
     return out
+
+
+def wrapper_bound(plan: dict) -> dict:
+    """The plan less validation_pass's ``fix_validation`` (RS5's stat-1 done marker and fixval-check record): those
+    are files in RS5's PW on scratch, which the purge gate re-hashes there, never wrapper files. Only that subtree is
+    dropped, so any other absolute path the plan binds still refuses as an untracked driver read."""
+    plan = json.loads(json.dumps(plan))
+    vp = (plan.get("gates") or {}).get("validation_pass")
+    if isinstance(vp, dict):
+        vp.pop("fix_validation", None)
+    return plan
 
 
 def build(producer: str) -> tuple[bytes, bytes]:
