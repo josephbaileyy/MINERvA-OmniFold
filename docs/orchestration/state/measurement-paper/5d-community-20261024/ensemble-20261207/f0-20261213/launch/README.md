@@ -8,7 +8,8 @@ list `EAV139_EXEMPT_JOBS`.
 |---|---|
 | `login_f0.sh` | the login step, sent on stdin: `bash -s <M> postfetch`, or `bash -s <M> smoke <bank verdict REPOPATH:SHA>` |
 | `fill_f0_launch_pins.py` | writes the login's BOUND block (and, once it exists, the launcher's pins); `--check` fails on drift |
-| `tests/test_f0_launch.py` | the login under fake git, Slurm, iris and lfs (31 tests); `python3 -B tests/test_f0_launch.py` |
+| `tests/test_f0_launch.py` | the login under fake git, Slurm, iris and lfs (32 tests); `python3 -B tests/test_f0_launch.py` |
+| `tests/mutants_f0_launch.py` | 32 mutants of the login, each run in a mirror against the tests; `--only __baseline_only__` runs the baseline alone |
 
 ## Modes
 
