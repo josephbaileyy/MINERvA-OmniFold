@@ -1,0 +1,31 @@
+NERSC public documentation excerpt (verbatim quotes; no identifying information sent).
+URL: https://docs.nersc.gov/jobs/policy/  (title: "Queues and Charges - NERSC Documentation"; heading "QOSes and Charges")
+Fetched: 2026-12-13T09:43:55Z by a web-fetch subagent (WebFetch); the page shows no date of its own.
+Tried first, HTTP 404: https://docs.nersc.gov/policies/charging-policy/ and .../index.html
+Note: the fetch tool caps each quote at 125 characters, so longer sentences are split across quotes.
+
+1. Unit and charge factors
+"The unit of accounting for these charges is the "Node Hour", based on the performance of the nodes on Perlmutter."
+"Jobs are charged according to the resources they made unavailable for other jobs"
+"| Perlmutter CPU | 1 |"
+"| Perlmutter GPU | 1 |"
+"Charge factors on Perlmutter are based on the performance of the Perlmutter nodes and are therefore equal to one."
+
+2. Separate pools
+"Perlmutter GPU and CPU allocations are separate pools that can be used only on the respective resource"
+"and cannot be exchanged."
+
+3. QOS multipliers (general table)
+"| regular | 1 | standard charge factor |"
+"| preempt | 1, then 0.25 or 0.5 | guaranteed 2-hr minimum walltime, then subject to preemption; charged at a CF of 1 for the first 2 hours then discounted after |"
+"| premium | 2 or 4[4] | 2 if project has used less than 20% of allocation on premium jobs, 4 after |"
+Perlmutter GPU rows: "| regular | - | 48 | - | 5000 | - | medium | 1 | 1 |"  "| debug | 8 | 0.5 | - | 5 | 2 | medium | 1 | 1 |"
+                     "| shared[2] | 0.5 | 48 | - | 5000 | - | medium | 1 | 1 |"
+Perlmutter CPU rows: "| regular | - | 48 | - | 5000 | - | medium | 1 | 1 |"  "| debug | 8 | 0.5 | - | 5 | 2 | medium | 1 | 1 |"
+                     "| shared[2] | 0.5 | 48 | - | 5000 | - | medium | 1[2] | 1 |"
+"Shared jobs are only charged for the fraction of the node resources used."
+Big jobs: "Perlmutter GPU jobs in the regular QOS using 128 or more nodes are charged at a 25% discount."
+          "Perlmutter CPU jobs in the regular QOS using 256 or more nodes are also discounted by 25%."
+
+4. xfer (Perlmutter Login table, column "Charge per Node-Hour")
+"| xfer | 1 (login) | 48 | 100 | 15 | low | - | 0 |"

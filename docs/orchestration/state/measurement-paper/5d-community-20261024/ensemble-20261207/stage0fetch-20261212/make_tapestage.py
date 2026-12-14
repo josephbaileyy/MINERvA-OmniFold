@@ -36,6 +36,7 @@ Cloned from tapestage-20261212/make_tapestage.py. Writes (or, with --check, comp
 import argparse
 import ast
 import hashlib
+import importlib.util
 import json
 import math
 import re
@@ -44,6 +45,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+_rp_spec = importlib.util.spec_from_file_location("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 PKG = HERE.relative_to(REPO).as_posix()
 B = "docs/orchestration/state/measurement-paper/5d-community-20261024"
 INV = "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256"
@@ -265,9 +269,10 @@ def generate():
             f"SR_SHA={sha((HERE / 'recv_stage0.py').read_bytes())}\n"
             f'TABLE_SPEC="{PKG}/tables/stage.json:{sha(tb)}"\n'
             f'TABLE_SPEC2="{PKG}/tables/stage2.json:{sha(tb2)}"\n')
-    out["connect_tapestage.sh"] = fill(HERE / "connect_tapestage.sh",
-                                       "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
-                                       "# --- end PINS", pins)
+    out["connect_tapestage.sh"] = render_power.apply(fill(
+        HERE / "connect_tapestage.sh",
+        "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
+        "# --- end PINS", pins))
     return out
 
 

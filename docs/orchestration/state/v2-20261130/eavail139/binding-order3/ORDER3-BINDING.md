@@ -601,3 +601,44 @@ confirm the fix, the fail-closed shim and the root references.
 | 4 a second source of `setup_nuwro.sh` re-runs `ln -sf` onto the `data` dir link (a write attempt into CVMFS) | FIXED without touching the pinned `setup_nuwro.sh`: the probe sources its own copy in `env/probe/`, so each copy is sourced once. The UPS step's copy line is rev 6's again |
 | 5 some mutant kills came from source text or the fixture, not behaviour | FIXED: `SHIM_SSL_OFF` and `PROBE_COMPAT_HOME` now target the filled-shim run (the stub's `HOME` is empty), `PROBE_RC_IGNORED` the STOP cases; a planted directory tests the overwrite guard; new `PROBE_MARKER_SUBSTRING` and `PROBE_SHARES_UPS_COPY` |
 | 6 (note) say which root the purge registration covers | FIXED: item 4 names it |
+
+## 15. r7 job submit REFUSED by the second fence; the exempt grammar cannot name a pending array (KNOWN_ISSUES 120)
+
+**What happened (2026-12-13).** The r7 stage passed at 19:35:58Z (members=111 refs=8;
+`receipts/stage-r7-20261213T193327Z/`). The job connect's check-only run returned rc 0. The submit's first fence
+(`squeue.txt`, empty) was clear at 19:39:45Z. The connect then cloned `deploy`, wrote the sbatch and `inputs.json`
+at the job root, passed the remote sha check and the CPU gate (23.4 node-h left), and ran the second fence
+(connect line 321, immediately before `sbatch`). By then RS5's validation jobs were pending:
+`63124004|ensll5d_validation_first`, `63124005_[0-4%5]|ensll5d_validation_main` and
+`63124007_[0-4%5]|ensll5d_validation_repeat`. The fence refused with rc 5 at 19:43:30Z and no job was submitted
+(`receipts/job-r7-20261213T193931Z/squeue-2.txt`, `squeue-fence-2.txt`, `console.txt`). The cov2d window was opened
+with an empty exempt list, because RS5 had nothing queued at the first fence. The fence worked as designed.
+
+**The design gap.** The fence (connect lines 168–181) compares each squeue row's `%i|%j` with the exempt pairs
+exactly. The exempt grammar (line 95) accepts only `^[0-9]+(_[0-9]+)?:name`. A pending array is listed by squeue as
+one row, `63124005_[0-4%5]`, so no allowed entry can match it. While RS5 (or any lane) has a pending array, an
+order3 submit can never pass its fence, even with the cov2d ack naming those jobs. A running array is listed per task
+(`63124005_0`), which the grammar can name.
+
+**Fix options (owner LR + cov2d; due before the next order3 attempt):**
+1. Widen the grammar to admit squeue's pending-array form, `^[0-9]+(_\[[0-9,%-]+\])?:name` as well as `_[0-9]+`, and
+   keep the exact match. The ack must then name the literal row squeue prints, which changes as tasks start.
+2. Match by the array base id: an exempt `63124005:ensll5d_validation_main` covers every row whose id is
+   `63124005` or starts with `63124005_` and whose name matches. The ack names one stable pair per array.
+Option 2 is the simpler one for cov2d to write. Either needs a test with a pending-array stub row, a mutant, and a
+director sha GO, because the connect is a launch driver.
+
+**State left at the job root.** Line 271 refuses a submit while `deploy`, `inputs.json` or the sbatch exist at
+`/pscratch/sd/j/josephrb/eav139-order3-20261215`, and the refused run left all three. A cleanup of exactly those three
+literal paths needs its own director GO. It must refuse if it would touch `staged/` or `STAGE-PASS.txt`, and it must
+not run inside an RS5 window. The stage stays valid (director, 2026-12-13).
+
+**Why RS5's jobs appeared: two overlapping cov2d windows.** cov2d's window ledger (`~/.cov2d/window-ledger.tsv`,
+lines 817–825 as of 19:52Z) shows `ACK-COV2D-ORDER3JOB-R7-20261213T193909Z` OPEN at 19:39:09Z (families
+`eav139_order3`). While that window was still open, cov2d opened `ACK-COV2D-RS5SUBMIT-20261213T194058Z` at 19:40:58Z
+for ens-build (families `ensll5d_validation_first,_main,_repeat`). RS5 registered 63124004, 63124005 and 63124007 at
+19:45:30Z, and our window was released at 19:46:53Z. Each connect fences on every job of ours, so two windows open at
+once can refuse each other. A third fix, at the window level: **cov2d does not open a submit window while another
+submit window is OPEN, unless that window's ack lists the other's families as exempt**, which also needs the array
+grammar above. The grammar fix alone does not prevent the race, because our ack was written before RS5's window
+existed.
