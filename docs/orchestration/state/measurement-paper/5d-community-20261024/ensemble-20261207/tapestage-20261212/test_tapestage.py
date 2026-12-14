@@ -23,6 +23,18 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 REL = HERE.relative_to(REPO).as_posix()
 sys.path.insert(0, str(HERE))
+
+
+def setUpModule():
+    # The fixtures assume the laptop's umask 022; omni-fleet's default is 0002 (group-writable fixture dirs, which the
+    # gates correctly refuse). Pinned here so the suite means the same on every host (director, 2026-12-14). The
+    # launchers' own umask is not this: login/stager pin 077 themselves, connect's comes from the portability sweep.
+    global _UMASK
+    _UMASK = os.umask(0o022)
+
+
+def tearDownModule():
+    os.umask(_UMASK)
 import make_tapestage as mk  # noqa: E402
 import stage_tape as st  # noqa: E402
 
@@ -285,6 +297,7 @@ exit ${{T_HSI_RC:-0}}''')
         def swapped(path):
             if str(path).endswith("lat_em_m1.npz.partial"):
                 data = Path(path).read_bytes()
+                os.link(path, str(path) + ".keep")            # the old inode stays allocated: Linux cannot reuse it
                 os.unlink(path)
                 Path(path).write_bytes(data)                  # the same bytes, a new inode
             return real(path)
@@ -302,6 +315,7 @@ exit ${{T_HSI_RC:-0}}''')
             if group == "cresp":
                 p = self.top / "cresp/lateral/lat_em_m1.npz.partial"
                 data = p.read_bytes()
+                os.link(p, str(p) + ".keep")                  # the old inode stays allocated: Linux cannot reuse it
                 p.unlink()
                 p.write_bytes(data)                           # the verified bytes, a new inode
             return out
@@ -1377,8 +1391,6 @@ class Fetch(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=1)
 
 
 class LoginD01(unittest.TestCase):
@@ -1486,3 +1498,19 @@ class LoginD01(unittest.TestCase):
         self.assertIn("TOP NOT set aside", r.stdout)
         self.assertEqual((self.top / "mark").read_text(), "replacement\n")
         self.assertEqual(self.asides(), [])
+
+
+class MainBlockIsLast(unittest.TestCase):
+    """A TestCase defined after the __main__ block never runs when this file is executed directly, as the mutant runner
+    does (mutants_tapestage.py): LoginD01's 8 tests sat after it and no D0 mutant met them (fs4, 2026-12-14)."""
+
+    def test_the_main_block_is_the_files_last_statement(self):
+        import ast
+        body = ast.parse(Path(__file__).read_text()).body
+        mains = [n for n in body if isinstance(n, ast.If) and "__name__" in ast.unparse(n.test)]
+        self.assertEqual(len(mains), 1, "exactly one __main__ block")
+        self.assertIs(body[-1], mains[0], "the __main__ block must be the file's last statement")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

@@ -1,12 +1,14 @@
 """Mutation run for the tape-stage package: every mutant must be killed by test_tapestage.py.
 
-    python3 -I -B mutants_tapestage.py [--only NAME_SUBSTRING] [--jobs N (3)]
+    python3 -I -B mutants_tapestage.py [--only NAME_SUBSTRING ...] [--jobs N (3)]
 
 Each mutant is applied to a COPY of the package, inside a temporary tree that mirrors the repo paths the tests and
 the generator read (the package and its committed records). After the edit, make_tapestage.py regenerates the pins
 in the copy, so the pin tests cannot kill a mutant: only a behavioural test can. A BASELINE (no edit) must pass first.
 Each mutation's old text must occur exactly once. Prints one line per mutant; exit 0 only if the baseline passes and
-every mutant is killed.
+every mutant is killed. --only may repeat: a mutant runs when its name contains ANY of the given substrings (before
+2026-12-14 a second --only silently replaced the first). The BASELINE also refuses when the direct run of
+test_tapestage.py runs fewer tests than unittest's loader finds in it (a TestCase after the __main__ block).
 """
 import argparse
 import concurrent.futures
@@ -216,6 +218,15 @@ def run_case(name, fname, old, new, tmpbase):
         t = subprocess.run([sys.executable, "-I", "-B", str(pkg / "test_tapestage.py")], capture_output=True,
                            text=True, env=env, timeout=900)
         tail = [l for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
+        if t.returncode == 0 and not fname:            # the baseline: the direct run must run every test the loader sees
+            ran = re.findall(r"(?m)^Ran (\d+) tests? in ", t.stderr)
+            code = ("import sys, unittest; sys.path.insert(0, sys.argv[1]); import test_tapestage as t; "
+                    "print(unittest.defaultTestLoader.loadTestsFromModule(t).countTestCases())")
+            c = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(pkg)], capture_output=True, text=True,
+                               env=env, cwd=pkg, timeout=300)
+            seen = c.stdout.strip()
+            if c.returncode != 0 or not seen.isdigit() or len(ran) != 1 or ran[0] != seen:
+                return "BAD", f"the direct run ran {ran} tests, the loader finds {seen!r} (rc {c.returncode})"
         if t.returncode == 0:
             return "SURVIVED", ""
         return "KILLED", (tail[0] if tail else t.stderr.strip().splitlines()[-1])[:160]
@@ -228,7 +239,7 @@ def run_case(name, fname, old, new, tmpbase):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(allow_abbrev=False)
-    ap.add_argument("--only")
+    ap.add_argument("--only", action="append")
     ap.add_argument("--jobs", type=int, default=3)
     a = ap.parse_args(argv)
     global SNAP
@@ -242,7 +253,7 @@ def main(argv=None):
     print(f"BASELINE {'PASS' if verdict == 'SURVIVED' else 'FAIL ' + why}", flush=True)
     if verdict != "SURVIVED":
         return 1
-    todo = [m for m in MUTANTS if not a.only or a.only in m[0]]
+    todo = [m for m in MUTANTS if not a.only or any(o in m[0] for o in a.only)]
     bad = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as pool:
         futs = [pool.submit(run_case, *m, tmpbase) for m in todo]
