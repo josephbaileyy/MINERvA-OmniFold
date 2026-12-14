@@ -458,9 +458,15 @@ def run_case(name, fname, old, new, tmpbase):
             seen = c.stdout.strip()
             if c.returncode != 0 or not seen.isdigit() or len(ran) != 1 or ran[0] != seen:
                 return "BAD", f"the direct run ran {ran} tests, the loader finds {seen!r} (rc {c.returncode})"
-            bad = skip_gate(skips(pkg, env), LIVE_SKIPS)
+            cs = skips(pkg, env)
+            bad = skip_gate(cs, LIVE_SKIPS)
             if bad:
                 return "BAD", bad
+            said = re.findall(r"(?m)^OK(?: \(skipped=(\d+)\))?$", t.stderr)   # the direct run's own skip count
+            n = int(said[0] or 0) if len(said) == 1 else None
+            if n != len(cs["skipped"]):
+                return "BAD", f"the direct run says skipped={n}, the census finds {len(cs['skipped'])}"
+            print(f"copy tree skips: {sorted(cs['skipped'])} (direct run skipped={n})", flush=True)
         if t.returncode == 0:
             return "SURVIVED", ""
         return "KILLED", (tail[0] if tail else t.stderr.strip().splitlines()[-1])[:160]
