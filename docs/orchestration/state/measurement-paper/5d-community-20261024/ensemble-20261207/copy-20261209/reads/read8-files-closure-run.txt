@@ -1,0 +1,10 @@
+account: codex-school2 (CODEX_HOME=~/.codex-school2)
+model: gpt-6.2-sol
+effort: medium (the director: a MEDIUM closure read is fine for round 2)
+argv: bash -c 'export CODEX_HOME=$HOME/.codex-school2; R=<scratch>/read-copy-r2; cd $R; codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium --skip-git-repo-check --sandbox read-only -C $R --output-last-message $R/last.md "$(cat prompt.txt)" </dev/null > report.txt 2> codex.err; echo $? > rc.txt'
+note: closure of read 7. VERDICT REVISE. After it: the C27 test asserts the target's own partial and that the source grew (C27 still killed, single re-run); README rewritten for the lexical fence, the canonical list sha and the residuals; MAJOR 2's retry half proposed to the director as a residual; MINOR NumPy not changed; Y2/Y6/Y9 wording dependence noted, all killed in run 13.
+--- as recorded at the read:
+workdir: the lane's scratchpad read-copy-r2 (packet: git archive of a9636bac's copy package, DELTA-fixes.diff e4cb0fe5..36aa4152, DELTA-merge-main.diff 36aa4152..a9636bac, read 7's report, DISPOSITIONS)
+header: model: gpt-6.2-sol, reasoning effort: medium
+rc=0; report 6904 B; no limit error in the err tail
+head under review: a9636bac36b37895a9182886f5ca8097a6e32a8e

@@ -1,0 +1,5 @@
+start=2026-12-14T00:59:40Z account=codex-school2 (CODEX_HOME=/home/agent/.codex-school2, codex-cli 0.177.3, host omni-fleet) model=gpt-6.2-sol effort=high argv: codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only -C /home/agent/lr-runs/read-o3port-20261214 --skip-git-repo-check -o /home/agent/lr-runs/read-o3port-20261214/last.md - < PROMPT-inlined.md
+rc=0 end=2026-12-14T01:03:01Z
+report: read7-codex-school2.txt sha256 eff948c0d10676fe90d98be6aa38992e8d05f952478ff4e4d0aeefe5bf1942a4 (6219 bytes); codex.err header: model gpt-6.2-sol, approval never, sandbox read-only, reasoning effort high; no limit error in its tail
+verdict: VERDICT: FAIL (BLOCKER 1-2, MAJOR 3-7, MINOR 8-9); dispositions in ORDER3-BINDING.md section 17
+attempt 1 (VOID, not a read): 2026-12-14T00:58:56Z to 2026-12-14T00:59:17Z, same account/model/effort with -C <packet dir> and the prompt as an argument (approval on-request): the read-only sandbox failed to bring up its loopback interface, the escalation request was rejected, and NO file was read (its report says so). Not counted.

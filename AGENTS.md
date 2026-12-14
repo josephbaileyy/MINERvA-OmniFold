@@ -96,16 +96,17 @@ There is no standing authorization here for a new scientific analysis. Read `doc
    signal-MC occupancy probes; their surviving conclusions and retractions are already recorded.
 2. Treat independent verification of the existing `C_stat` construction as distinct from scientific
    adoption or pairing, and perform it only under the exact current authorization.
-3. Launch new compute only after Joseph authorizes the named decision and the run states both the
-   quantity it measures and what a terminal result cannot authorize.
+3. Launch new compute only on the compute-director's go for the named decision ([DECISION-20261209e](docs/orchestration/DECISION-20261209e-two-director-conflict-rule.md) items 1, 4, 6),
+   and only if the run states both the quantity it measures and what a terminal result cannot authorize.
 
 ## Decisions reserved for Joseph
 
-- The `OI-126` scientific interpretation and resulting central/statistical pairing.
-- Any publication adoption or replacement that changes the central estimator, uncertainty model, or
-  claims in the note.
-- Construction of `C_ML`, changed Gate-6 compute beyond existing authorization, and material resource
-  commitments not already covered by a standing grant.
+- Only two acts ([DECISION-20261130c](docs/orchestration/DECISION-20261130c-joseph-relax-reserved-acts.md)): publishing (arXiv, the Zenodo publish, journal submission) and contact with
+  anyone outside the agent lanes (coauthors, MINERvA, NERSC or NCSA staff, any email, ticket or message to a person).
+- Everything else, including the `OI-126` pairing, publication adoptions, `C_ML`, Gate-6 compute and resource
+  commitments, is decided by the directors and lanes, each with a DECISION record; Joseph can veto or revert any.
+- Compute, NERSC and launch decisions are the compute-director's ([DECISION-20261209e](docs/orchestration/DECISION-20261209e-two-director-conflict-rule.md)); a disagreement between
+  directors about science, claims or wording goes to Joseph via desk (its item 3).
 
 ## Minimal integrity rules
 

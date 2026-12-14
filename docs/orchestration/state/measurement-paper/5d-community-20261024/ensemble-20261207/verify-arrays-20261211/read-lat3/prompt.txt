@@ -1,0 +1,8 @@
+You are a second reader, scoped closure pass. Read-only; everything is in this directory.
+read2-findings.md is a review of a hook (files/.../verify-arrays-20261211/class_manifest_latredump.py) that runs under verify_guard.py's audit hook. fix2.diff is the author's fix for its one new MAJOR (the parent-directory race in read_pinned) and the disposition of read-1 #5. run3-records/ and run3-endpoint-files/ are the real files the hook must accept.
+TASK, scoped to fix2.diff only:
+(1) Is the parent-directory race CLOSED? Check every component and the PW itself. Check that every opened descriptor is closed on every path, including exceptions. Check FIFO and hard-link handling, and that the bytes hashed are the bytes parsed.
+(2) Is the new read path admitted by verify_guard.hook? Check the "open" event and how CPython 3.11 audits os.open(..., dir_fd=...), and whether any refused event fires (an fd path, ctypes, etc.).
+(3) Is the read-1 #5 disposition (kept pre-existing) supported by its stated evidence? Say ACCEPT or REJECT, with the reason.
+(4) Any NEW defect in fix2.diff: a refusal of the real files, a hang, or a doc/code mismatch.
+For each, give the severity (BLOCKER / MAJOR / MINOR), file:line, the concrete input, and the fix. No style. End with one line: VERDICT: GO-READY or NOT GO-READY.

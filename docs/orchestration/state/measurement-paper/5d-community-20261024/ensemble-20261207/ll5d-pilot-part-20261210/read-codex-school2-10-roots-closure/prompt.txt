@@ -1,0 +1,49 @@
+You are an independent checker. This is read 10, the closure of read 9's findings, at commit c36be49a. Read only this
+directory (x/). Work read-only and create no files. Your FINAL MESSAGE is the report.
+
+Background (A_*): read 9's report, and the author's dispositions in A_DESIGN_read9.md.txt. The director has
+reclassified read 9's findings into two classes.
+- (a) The NERSC-side change: `check_input_roots_p.py` (generated from pilot-c's checker), its wiring in the bound
+  login, and its tests and mutants. A defect here is a BLOCKER: it lets the NERSC login admit a wrong input root, or it
+  refuses the next legitimate smoke.
+- (b) The local `make_pilot_part.py --check` replay (login_gates) and the laptop connect's exit-9 gate. These are
+  ADVISORY. They authorize nothing, and a fail-open costs at most one window, because the NERSC login's own gates still
+  fail closed. A defect in (b) is at most MAJOR. The exception: if (b) refuses a legitimate smoke, which blocks the
+  launch, that is a BLOCKER.
+- DEFERRED by the director to a separate follow-up, the "tier3 L06 kit". Do not re-raise these: B3 (an argument-level
+  check of the preflight for each mode) and the rest of M4's hardening (a lexical deny-list, per-command write
+  constraints).
+
+Scope: the read-9 fixes (the B/C/E diffs since e34c53b1) and the whole (a) change since main (F_*).
+
+The files:
+- B_make_pilot_part.read9.diff.txt and B_make_pilot_part.py.txt: CONNECT_GATE, producer_ancestor, and login_gates
+  (replay, region, at, L1-L6).
+- C_connect_part.read9.diff.txt and C_connect_part.sh.txt: the rendered launcher.
+- D_login_part.sh_without_SUMS_rows.txt: the rendered NERSC login.
+- E_*: the test and mutant diffs.
+- F_*: the generated checker, pilot-c's original checker, the login's diff since main (SUMS rows omitted), and the
+  LoginRootsGate tests.
+
+The setting:
+- The login runs on NERSC (GNU bash 5) from a full clone of $URL at M.
+- The connect runs on macOS (bash 3.2). For a smoke, the checkout is at M. For a submit, it is a later commit holding a
+  committed smoke-pass.txt.
+
+Tasks:
+1. Is each of read 9's in-scope fixes (B1, B2, M4-minimal, M5, M6, M7) closed as A_DESIGN says? Name any that is not.
+2. (a) review: can the generated checker admit a --input-root outside the four stage roots plus the expanded REF dir
+   on the data-central entry, or refuse the real tables? Is the login's roots line wired to the same directory as the
+   preflight's --refs and pilot_refs.py's --dest? Do the tests and mutants for (a) test what they claim?
+3. (b) review, limited to the fixes:
+   - exit 9 for a smoke at HEAD == M;
+   - a submit skipping exit 9;
+   - the ancestry test;
+   - env -i, the sentinel, and STOP refusal;
+   - region and at bounds;
+   - the M7 harness.
+   Could any of these refuse a legitimate smoke?
+
+Report format: the first line is `GO | GO WITH NITS | REVISE`. REVISE only for an (a) BLOCKER, a (b) refusal of a
+legitimate smoke, or a MAJOR. Then numbered findings with severity, class (a)/(b), file:line, scenario and fix. Then
+what you checked and found sound.

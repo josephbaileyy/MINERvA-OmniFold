@@ -1,0 +1,32 @@
+# codex-school2 (CODEX_HOME ~/.codex-school2), packet from git archive at bce29a1b7b6a5566b2ccc539a2ad94bfba06ea22; effort MEDIUM (the director's gap-closure floor).
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-20
+# model: gpt-6.2-sol
+# provider: openai
+# approval: never
+# sandbox: read-only
+# reasoning effort: medium
+# reasoning summaries: none
+# session id: 01a263fb-2dd1-73b1-ba38-c9c8fc739828
+# --------
+# tokens used: 82,945
+
+At `bce29a1b`, both read-17 `PYTHONPATH` blockers are closed. The login SSH-shell `BASH_ENV` ruling is still pending.
+
+| Item | Disposition |
+|---|---|
+| Empty `PYTHONPATH` | **CLOSED.** An explicitly empty value adds no entry. An empty component in a nonempty value still resolves to the working directory. VL targets the split, and the protected-working-directory fixture exercises it. `run_refree.py:330–334`, `test_refree_leg.py:924–931,990–996`, `mutants_refree_leg.py:335–337` |
+| `PYTHONPATH` normalization | **CLOSED.** The guard normalizes before resolving, and the receipt uses the same normalized spelling. UX restores the raw lookup and exercises the stable link-and-`..` case. `run_refree.py:332–363`, `test_refree_leg.py:981–987`, `mutants_refree_leg.py:307–308` |
+| Login SSH-shell `BASH_ENV` | **BLOCKING · PUT TO THE DIRECTOR.** The remote `bash -s` starts before the login preflight. The supplied ruling covers job Bash startup. `connect_refree.sh:49–52`, `login_refree.sh:138–139`, `read-17/DISPOSITIONS.txt:34` |
+| Installed `.pth` startup | **RULED RESIDUAL.** `README.md:152–158`, `read-16/DISPOSITIONS.txt:35–38` |
+
+Read 13’s login Git item remains **CLOSED** for the standard template-free HTTPS clone and detached worktree layout. The metadata fits the batch checks. D1’s implicit-read rationale also holds for the H2 grid and 135 roster through the resolved wrapper, link inventory, and at-use pins. `login_refree.sh:77–86,132–136`, `sbatch_refree.sh:37–68`, `README.md:84–90`
+
+- **SHOULD · Cover receipt normalization.** Reverting only `run_refree.py:363` would escape UX and the new refusal test. If normalization keeps an entry inside the wrapper while its raw spelling resolves elsewhere off the fence, that regression would receipt the wrong target. `run_refree.py:363–371`, `test_refree_leg.py:981–987`
+
+No new blocker found. All six launch argument sets parsed with the pinned tables. The static roots checker passed 10 entries and 35 named paths, the runner regenerated exactly, and all 123 mutant anchors matched once. Both state maps clear at invocation entry. I did not rerun the fixture-writing suite or mutant campaign. The extract omits `setup_salloc_env.sh`, so its exports and Perlmutter’s live Git and environment remain unverified. `run_refree.py:388–405`, `sbatch_refree.sh:79–91`
+
+`capgate.py --check` passed. Code, JSON, and README agree on **182.31 s** for three extra repeat hashes and **121.54 s** for two extra main hashes. Bounded main/repeat projections are **1499.5 / 1525.3 s**, central projections are **1101.5 / 1127.3 s**, and bounded margins are **1.77 submit / 1.18 smoke**. `capgate.py:44–47,117–137`, `capgate.json:2–10,46–72`, `README.md:214–223`
+
+**NOT READY. BLOCKING: pending director ruling on login SSH-shell `BASH_ENV`.**

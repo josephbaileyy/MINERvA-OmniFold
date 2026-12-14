@@ -1,0 +1,110 @@
+# HEAD aff61292012da52cf53d03576057c59a38ebdbca
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm (/Users/josephbailey/miniconda3/bin/python3), 2026-12-10T22:01:52Z
+# 3e2d33e3bd07d6bca62af48ddd7000c883fd15f83a5d43f2ba9a0d5e889fd601  fs4_t0_entry.py
+# a1b4c60bf7c790deeaabbf859ab37273858bacf7c6944bbbb82661c28d684a6a  fs4_t0_queue.py
+# 7654d48485ad9c22cd373827a5ed8cec5bec2446d89d6990624385cb4c644b28  fs4_t0_queue.sha256
+# 7d31a1f9d53dfcf246cc96a54fc87cc9e9c9e25131488a847633d20a0e4b4af9  sbatch_fs4_t0.sh
+# 8fbfb7031fbb09147db18c619286b0ca656513eb4ead946d5215dda83850b1df  sbatch_fd_stab.sh
+# 21cccd19aa1201c39e98d51afd37f7735e69a7675333ada23b16df8e4d1539cc  fs4_readout.py
+# 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  fs4_manifest.py
+# 8ef3358dd0acee5642fbee695cb14edaa0ed9cb49983ad04ccc93b873e19b433  tests/test_fs4_t0.py
+# 15490fc18ea2587c244cd0ce6054ff15fc3380275db3d381c7240da3ea8fa10c  tests/fs4_t0_derived.py
+# ec1881253a97b0dc4210dfee366bc47e5672e8d6361ded7af4f087d40900c3db  tests/fs4_t0_mutation.py
+# 3e764f7fa2a9c72839c6cfa84109fad8e709280e9b461d343e44045f7a11924e  tests/test_fs4_readout.py
+# e0fa8b0e53493ee15f74b88b399ed5ce6489fb71aa5ea013d71794fce6eaebb5  tests/fs4_readout_mutation.py
+# e5b24a09ad5a8e2b8ad82ef1eaa21c8b26606aef4d93b05cd232c0a5551991b6  tests/s1_neither_inventory.tsv
+# ffe4bc553aadc48b77e1337d14d597d3d934922c30cd8f14d2c1ff98c82d7ff1  tests/test_uq_remediation.py
+# 827679e265e38c70d75ee2a6e2bfcca6f833225000a90f59cbd9aadbcf155212  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/ratio-relocation.json
+# command: python3 -B -W ignore -m unittest -v nd-unfolding/tests/test_fs4_t0.py
+test_a_config_other_than_r_is_refused_before_any_build (nd-unfolding.tests.test_fs4_t0.T1Install.test_a_config_other_than_r_is_refused_before_any_build) ... ok
+test_a_second_install_refuses (nd-unfolding.tests.test_fs4_t0.T1Install.test_a_second_install_refuses) ... ok
+test_a_write_without_the_rebound_install_refuses (nd-unfolding.tests.test_fs4_t0.T1Install.test_a_write_without_the_rebound_install_refuses) ... ok
+test_every_run_wrote_one_product (nd-unfolding.tests.test_fs4_t0.T1Install.test_every_run_wrote_one_product) ... ok
+test_the_cell_factor_and_every_refinement_fit_are_the_install (nd-unfolding.tests.test_fs4_t0.T1Install.test_the_cell_factor_and_every_refinement_fit_are_the_install) ... ok
+test_the_entry_forms_are_refused (nd-unfolding.tests.test_fs4_t0.T1Install.test_the_entry_forms_are_refused) ... ok
+test_the_trap_config_still_reads_r_under_b0 (nd-unfolding.tests.test_fs4_t0.T1Install.test_the_trap_config_still_reads_r_under_b0)
+The B factor is code_sha256.candidate; a product's config is R in both cells (argparse requires it). ... ok
+test_a_signal_only_product_with_background_refuses (nd-unfolding.tests.test_fs4_t0.T2SignalOnly.test_a_signal_only_product_with_background_refuses) ... ok
+test_e_bkg_has_its_background (nd-unfolding.tests.test_fs4_t0.T2SignalOnly.test_e_bkg_has_its_background) ... ok
+test_e_sig_is_signal_only_with_no_refinement (nd-unfolding.tests.test_fs4_t0.T2SignalOnly.test_e_sig_is_signal_only_with_no_refinement) ... ok
+test_each_signal_only_condition_refuses_alone (nd-unfolding.tests.test_fs4_t0.T2SignalOnly.test_each_signal_only_condition_refuses_alone) ... ok
+test_p4_e_sig_b0_equals_e_sig_r_array_for_array (nd-unfolding.tests.test_fs4_t0.T2SignalOnly.test_p4_e_sig_b0_equals_e_sig_r_array_for_array) ... ok
+test_signal_only_outside_the_expectation_branch_refuses (nd-unfolding.tests.test_fs4_t0.T2SignalOnly.test_signal_only_outside_the_expectation_branch_refuses) ... ok
+test_every_generated_row_names_the_staged_paths (nd-unfolding.tests.test_fs4_t0.T3Paths.test_every_generated_row_names_the_staged_paths) ... ok
+test_no_step4_file_or_generated_queue_names_an_original (nd-unfolding.tests.test_fs4_t0.T3Paths.test_no_step4_file_or_generated_queue_names_an_original) ... ok
+test_the_audit_hook_refuses_an_open_under_an_original_root (nd-unfolding.tests.test_fs4_t0.T3Paths.test_the_audit_hook_refuses_an_open_under_an_original_root) ... ok
+test_the_entry_refuses_an_original_input_or_bank (nd-unfolding.tests.test_fs4_t0.T3Paths.test_the_entry_refuses_an_original_input_or_bank) ... ok
+test_the_forbidden_list_fails_closed (nd-unfolding.tests.test_fs4_t0.T3Paths.test_the_forbidden_list_fails_closed) ... ok
+test_the_forbidden_roots_are_the_bound_records_originals_and_their_parents (nd-unfolding.tests.test_fs4_t0.T3Paths.test_the_forbidden_roots_are_the_bound_records_originals_and_their_parents) ... ok
+test_the_forbidden_strings_are_built_from_the_bound_files (nd-unfolding.tests.test_fs4_t0.T3Paths.test_the_forbidden_strings_are_built_from_the_bound_files) ... ok
+test_the_hook_refuses_a_listing_by_descriptor_of_an_original_root (nd-unfolding.tests.test_fs4_t0.T3Paths.test_the_hook_refuses_a_listing_by_descriptor_of_an_original_root) ... ok
+test_the_hook_refuses_a_symlink_into_an_original_root (nd-unfolding.tests.test_fs4_t0.T3Paths.test_the_hook_refuses_a_symlink_into_an_original_root) ... ok
+test_the_truth_control_refuses_an_original (nd-unfolding.tests.test_fs4_t0.T3Paths.test_the_truth_control_refuses_an_original) ... ok
+test_the_truth_control_runs_under_the_audit_hook (nd-unfolding.tests.test_fs4_t0.T3Paths.test_the_truth_control_runs_under_the_audit_hook) ... ok
+test_e_bkg_rows_are_bs_nominal_row (nd-unfolding.tests.test_fs4_t0.T4Queue.test_e_bkg_rows_are_bs_nominal_row)
+E_bkg^R and both E_sig are the (T0,B0) B nominal row outside the install, --signal-only, --tag and --out. ... ok
+test_every_row_is_its_source_outside_the_allowed_columns (nd-unfolding.tests.test_fs4_t0.T4Queue.test_every_row_is_its_source_outside_the_allowed_columns) ... ok
+test_the_committed_queue_sums_are_this_generators_output_at_the_gos_root (nd-unfolding.tests.test_fs4_t0.T4Queue.test_the_committed_queue_sums_are_this_generators_output_at_the_gos_root) ... ok
+test_the_counts (nd-unfolding.tests.test_fs4_t0.T4Queue.test_the_counts)
+117 unfolds: (T0,B0) S 52, B 18, C3 40, E_sig 1; (T0,R) E_sig 1 and 5 witnesses (B's is E_bkg^R). ... ok
+test_the_products_and_the_reused_paths (nd-unfolding.tests.test_fs4_t0.T4Queue.test_the_products_and_the_reused_paths) ... ok
+test_the_shards_are_disjoint_and_their_union_is_the_rest (nd-unfolding.tests.test_fs4_t0.T4Queue.test_the_shards_are_disjoint_and_their_union_is_the_rest)
+For the ruled 8 nodes and the one-node fallback; no other shard file. ... ok
+test_the_smoke_is_its_sixteen_rows_first (nd-unfolding.tests.test_fs4_t0.T4Queue.test_the_smoke_is_its_sixteen_rows_first)
+§5's and AMENDMENT-1's 8, then (the T0 fix) the first row of each input class those 8 do not run: the J ... ok
+test_the_smoke_is_one_round_on_its_two_nodes (nd-unfolding.tests.test_fs4_t0.T4Queue.test_the_smoke_is_one_round_on_its_two_nodes) ... ok
+test_the_splits_cover_their_sources_exactly (nd-unfolding.tests.test_fs4_t0.T4Queue.test_the_splits_cover_their_sources_exactly)
+AMENDMENT-1 §A(1): each split row holds ONE of its source's pairs/seeds, and the union is the source's set. ... ok
+test_the_truth_control_line_is_the_bound_closure_nuwro_row_at_the_staged_paths (nd-unfolding.tests.test_fs4_t0.T4Queue.test_the_truth_control_line_is_the_bound_closure_nuwro_row_at_the_staged_paths) ... ok
+test_a_map_pin_other_than_the_hypothesis_files_refuses (nd-unfolding.tests.test_fs4_t0.T7FineRatios.test_a_map_pin_other_than_the_hypothesis_files_refuses) ... ok
+test_a_staged_copy_whose_bytes_differ_refuses (nd-unfolding.tests.test_fs4_t0.T7FineRatios.test_a_staged_copy_whose_bytes_differ_refuses) ... ok
+test_an_f_null_without_a_staged_copy_refuses (nd-unfolding.tests.test_fs4_t0.T7FineRatios.test_an_f_null_without_a_staged_copy_refuses) ... ok
+test_every_staged_copy_is_cov2ds_stage_receipt (nd-unfolding.tests.test_fs4_t0.T7FineRatios.test_every_staged_copy_is_cov2ds_stage_receipt)
+The map is the staging run's receipt: each staged path, at its sha256 and mode 444, and nothing else. ... ok
+test_the_bound_loader_alone_opens_the_original_and_the_hook_refuses_it (nd-unfolding.tests.test_fs4_t0.T7FineRatios.test_the_bound_loader_alone_opens_the_original_and_the_hook_refuses_it) ... ok
+test_the_committed_map_covers_every_f_null_row_with_a_staged_copy_outside_the_originals (nd-unfolding.tests.test_fs4_t0.T7FineRatios.test_the_committed_map_covers_every_f_null_row_with_a_staged_copy_outside_the_originals) ... ok
+test_the_f_null_closure_reads_the_staged_copy_and_writes_its_product (nd-unfolding.tests.test_fs4_t0.T7FineRatios.test_the_f_null_closure_reads_the_staged_copy_and_writes_its_product) ... ok
+test_the_ratio_map_fails_closed (nd-unfolding.tests.test_fs4_t0.T7FineRatios.test_the_ratio_map_fails_closed) ... ok
+test_the_closures_record_what_they_opened_under_the_staged_roots (nd-unfolding.tests.test_fs4_t0.T7Opened.test_the_closures_record_what_they_opened_under_the_staged_roots) ... ok
+test_the_globs_list_but_do_not_open_the_unpinned_kinds (nd-unfolding.tests.test_fs4_t0.T7Opened.test_the_globs_list_but_do_not_open_the_unpinned_kinds) ... ok
+test_the_other_rows_open_nothing_under_the_roots (nd-unfolding.tests.test_fs4_t0.T7Opened.test_the_other_rows_open_nothing_under_the_roots) ... ok
+test_every_step_is_placed_by_host_name (nd-unfolding.tests.test_fs4_t0.T8Derived.test_every_step_is_placed_by_host_name) ... ok
+test_the_bound_parent_is_unchanged (nd-unfolding.tests.test_fs4_t0.T8Derived.test_the_bound_parent_is_unchanged) ... ok
+test_the_header_is_the_smokes_debug_2_nodes_30_minutes (nd-unfolding.tests.test_fs4_t0.T8Derived.test_the_header_is_the_smokes_debug_2_nodes_30_minutes) ... ok
+test_the_job_is_its_parent_with_only_the_tables_lines_changed (nd-unfolding.tests.test_fs4_t0.T8Derived.test_the_job_is_its_parent_with_only_the_tables_lines_changed) ... ok
+test_the_lanes_are_the_parents_pipeline_byte_for_byte (nd-unfolding.tests.test_fs4_t0.T8Derived.test_the_lanes_are_the_parents_pipeline_byte_for_byte) ... ok
+test_the_table_refuses_a_stale_token (nd-unfolding.tests.test_fs4_t0.T8Derived.test_the_table_refuses_a_stale_token) ... ok
+test_a_cap_left_that_is_not_a_positive_decimal_refuses (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_cap_left_that_is_not_a_positive_decimal_refuses) ... ok
+test_a_cap_that_does_not_fit_the_timelimit_refuses (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_cap_that_does_not_fit_the_timelimit_refuses) ... ok
+test_a_check_step_on_the_wrong_host_refuses (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_check_step_on_the_wrong_host_refuses) ... ok
+test_a_failed_git_status_is_a_dirty_deploy (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_failed_git_status_is_a_dirty_deploy) ... ok
+test_a_failed_products_sha256sums_fails_the_run (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_failed_products_sha256sums_fails_the_run) ... ok
+test_a_failed_task_on_one_node_fails_the_run (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_failed_task_on_one_node_fails_the_run) ... ok
+test_a_failed_truth_control_stops_before_any_task (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_failed_truth_control_stops_before_any_task) ... ok
+test_a_gate_stop_on_one_node_stops_the_run (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_gate_stop_on_one_node_stops_the_run) ... ok
+test_a_host_list_that_is_not_the_jobs_refuses (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_host_list_that_is_not_the_jobs_refuses) ... ok
+test_a_lane_step_on_the_wrong_host_stops_every_node_before_any_task (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_lane_step_on_the_wrong_host_stops_every_node_before_any_task) ... ok
+test_a_step_that_does_not_see_the_whole_node_refuses (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_step_that_does_not_see_the_whole_node_refuses) ... ok
+test_a_step_that_srun_fails_without_a_stop_fails_the_run (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_step_that_srun_fails_without_a_stop_fails_the_run)
+No node writes a STOP when srun itself fails the one-node fallback's step: the step's rc is the failure. ... ok
+test_a_step_that_was_not_created_trips_the_barrier_before_any_task (nd-unfolding.tests.test_fs4_t0.T8Job.test_a_step_that_was_not_created_trips_the_barrier_before_any_task) ... ok
+test_full_refuses_after_a_smoke_stop (nd-unfolding.tests.test_fs4_t0.T8Job.test_full_refuses_after_a_smoke_stop) ... ok
+test_full_refuses_if_a_smoke_task_never_ended (nd-unfolding.tests.test_fs4_t0.T8Job.test_full_refuses_if_a_smoke_task_never_ended) ... ok
+test_full_refuses_without_the_smoke (nd-unfolding.tests.test_fs4_t0.T8Job.test_full_refuses_without_the_smoke) ... ok
+test_full_refuses_without_the_smokes_readout_rc_0 (nd-unfolding.tests.test_fs4_t0.T8Job.test_full_refuses_without_the_smokes_readout_rc_0) ... ok
+test_queue_files_other_than_the_committed_sums_refuse (nd-unfolding.tests.test_fs4_t0.T8Job.test_queue_files_other_than_the_committed_sums_refuse) ... ok
+test_smoke_then_full (nd-unfolding.tests.test_fs4_t0.T8Job.test_smoke_then_full) ... ok
+test_the_cap_is_checked_again_at_t0 (nd-unfolding.tests.test_fs4_t0.T8Job.test_the_cap_is_checked_again_at_t0) ... ok
+test_the_full_run_refuses_a_qos_or_timelimit_other_than_the_gos (nd-unfolding.tests.test_fs4_t0.T8Job.test_the_full_run_refuses_a_qos_or_timelimit_other_than_the_gos) ... ok
+test_the_full_run_refuses_a_smoke_done_that_does_not_count_its_tasks (nd-unfolding.tests.test_fs4_t0.T8Job.test_the_full_run_refuses_a_smoke_done_that_does_not_count_its_tasks) ... ok
+test_the_full_run_refuses_without_smoke_tsv (nd-unfolding.tests.test_fs4_t0.T8Job.test_the_full_run_refuses_without_smoke_tsv) ... ok
+test_the_node_count_must_be_the_modes (nd-unfolding.tests.test_fs4_t0.T8Job.test_the_node_count_must_be_the_modes) ... ok
+test_the_one_node_fallback_runs_every_other_row_on_node_0 (nd-unfolding.tests.test_fs4_t0.T8Job.test_the_one_node_fallback_runs_every_other_row_on_node_0) ... ok
+test_the_smoke_refuses_a_qos_other_than_debug (nd-unfolding.tests.test_fs4_t0.T8Job.test_the_smoke_refuses_a_qos_other_than_debug) ... ok
+test_the_smoke_refuses_a_timelimit_other_than_0_30 (nd-unfolding.tests.test_fs4_t0.T8Job.test_the_smoke_refuses_a_timelimit_other_than_0_30) ... ok
+
+----------------------------------------------------------------------
+Ran 78 tests in 93.978s
+
+OK
+# exit 0

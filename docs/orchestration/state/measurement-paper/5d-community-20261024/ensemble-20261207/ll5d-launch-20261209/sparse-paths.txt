@@ -1,0 +1,24 @@
+# ll5d-launch: the deploy's sparse set (git sparse-checkout, non-cone), for the wrapper clone AND the producer worktree
+# (the director, 2026-12-12, (d)). test_ll5d_sparse.py fails if a BOUND file, a file a v1 code record or RS4's
+# module_origins names, the static import closure of the job entry points, or a repo path a closure module names is
+# outside it; run_ll5d_launch.py's preflight refuses a deploy missing any of sparse-required.txt.
+/setup_salloc_env.sh
+/nd-unfolding/*
+!/nd-unfolding/*/
+/nd-unfolding/ensemble/
+/nd-unfolding/ess_e/
+/nd-unfolding/evw5d/
+/nd-unfolding/pv-ladder/
+/2d-unfolding/*
+!/2d-unfolding/*/
+/2d-unfolding/cov2d/
+/2d-unfolding/uq/coverage_fixed_truth/
+/2d-unfolding/HANDOFF_bkg_negweight/
+/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-cov2d/clip/
+/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-1b/tables/
+/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-f1/run/cluster/f1b3/prep/
+/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/data-product/
+/docs/orchestration/state/gpu-timing-20261023/tools/
+/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/
+/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/
+/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/

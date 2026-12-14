@@ -1,0 +1,26 @@
+# the 11 not killed by the full run, re-run at the same rev with a PRIVATE TMPDIR (verbatim scorer output below)
+# command: TMPDIR=$(getconf DARWIN_USER_TEMP_DIR)e139 (mode drwx------), threads 1, nice -n 19 ~/miniconda3/bin/python3 -B tests/mutants_arrays_a.py --rev 4404e2ad982fb8243b7bbea2935aa9d50a306e54 <the 11 names>
+# start 2026-12-11T01:26:29Z  end 2026-12-11T01:30:22Z  rc=1 (non-zero: 7 not killed, the 6 real gaps + CN-tape-off)
+rev 4404e2ad982fb8243b7bbea2935aa9d50a306e54
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+SURVIVED R-blind-member-off [run_arrays_a.py]: no new failure
+SURVIVED R-blind-table-off [run_arrays_a.py]: no new failure
+SURVIVED GT-table-regular-off [run_arrays_a.py]: no new failure
+SURVIVED GT-plan-regular-off [run_arrays_a.py]: no new failure
+SURVIVED CK-tol-wider [check_packing_arrays_a.py]: no new failure
+SURVIVED CM-bound-hash-off [class_manifest_arrays_a.py]: no new failure
+KILLED CN-self-sha-off [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-snapcheck-off [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-lock-off [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-blind-sha-off [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_blinding (__main__.Launcher.test_blinding)
+SURVIVED CN-tape-off [connect_arrays_a.sh]: no new failure
+controls survived 3 of 3; killed 4 of 11

@@ -1,0 +1,43 @@
+I’m tracing the record’s citations directly against the allowed `in/` sources, then testing the key inference against Ref. 7 and the local MC claims.
+
+ MD Read in/record-under-review.md 71 lines read
+
+ MD Read in/imd-verdict.md 52 lines read
+
+ / Search "*" in in 7 files found
+
+ ● Read in/runEventLoopOmniFold-1710-1745.txt 36 lines read
+
+ ● Read in/ref7-anc-README.txt 45 lines read
+
+ ● Read in/ref7-main.tex L300:380 (81 lines read)
+
+ ● Read in/primer_body-158.txt 1 line read
+
+ ● Read in/ref7-main.tex L60:75 (16 lines read)
+
+ ● Read in/ref7-main.tex L260:276 (17 lines read)
+
+ ● Read in/ref7-excerpts.txt 51 lines read
+
+ ● Read in/ref7-main.tex L380:390 (11 lines read)
+
+ / Search "(?i)(target|hydrocarbon|nucleon|electron|CC|charged-current|background|su… 42 lines found
+
+ / Search "(?i)(inverse|muon decay|IMD|nu-e|lepton scattering|electron|signal|backgr… 28 lines found
+
+VERDICT: **AGREE-WITH-CHANGES**
+
+1. **MINOR** — The checked Ref. 7 line citations and quotes are accurate: `in/ref7-main.tex:69`, `:272`, `:328`, `:331`, `:339`, `:343`, `:316`, `:322`, `:314`, `:324`, and `:376` match the record. The README and grep claims also match `in/ref7-anc-README.txt` and `in/ref7-excerpts.txt`.
+
+2. **MAJOR** — Ref. 7 does not explicitly exclude IMD or ν-electron events. It describes an “inclusive charged-current ν_mu” signal on hydrocarbon at `in/ref7-main.tex:272`, and restricts only muon phase space/fiducial acceptance at `:328`. “Other CC” is explicitly catch-all for remaining CC events at `:331`.
+
+3. **MAJOR** — The hydrocarbon/per-nucleon language does not establish a veto: `in/ref7-main.tex:272` is a hydrocarbon target statement, while `:362` only says the efficiency-corrected result is normalized by the fiducial nucleon count and material composition. Neither line says atomic-electron or non-nuclear CC events are excluded or subtracted.
+
+4. **BLOCKER** — The local sources do not prove Ref. 7 produced or subtracted IMD. `in/ref7-main.tex:339` excludes only wrong-flavour CC and NC events; `:343` says only predicted backgrounds are subtracted. Neither names IMD or ν-e scattering. Therefore, if a ν_mu IMD event is present and passes Ref. 7’s cuts, “other CC” is a reasonable inference, but it remains an inference—nor can it establish that Ref. 7’s simulation generated such events.
+
+5. **MAJOR** — The MC claim is only partially supported. `in/primer_body-158.txt:158` supports Tune v1/GENIE 2.12.6 as the unfolding starting simulation, and `in/runEventLoopOmniFold-1710-1745.txt:1717-1740` supports truth `IsNeutrino`, `IsCC`, fiducial cuts, and default muon phase-space cuts. The 1,327-row IMD identity and count are asserted only in `in/imd-verdict.md`, without the underlying row records; and the event-loop snippet does not itself identify IMD or establish that it belongs to Ref. 7’s production MC.
+
+6. **MINOR** — The record’s external citations to `../COSTING-v2-undefined-truth.md`, `../README.md`, and `../imd-query/...` cannot be verified because they are outside the permitted `in/` directory.
+
+rc=0

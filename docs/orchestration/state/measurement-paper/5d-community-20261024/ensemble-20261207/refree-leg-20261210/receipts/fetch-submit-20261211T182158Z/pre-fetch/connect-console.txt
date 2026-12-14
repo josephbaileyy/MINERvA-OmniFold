@@ -1,0 +1,4 @@
+gates passed: launcher 69c49d88ebada4053b57297d8b0029122ea7263056b00e069fb6f417a17ab5e3, mode fetch, script 026d6d7a86eb42ed07790a6ebcc05b1d7b2e1793aab361707a2aac54f99fcf03, token ACK-COV2D-REFREESUBMITFETCH-20261211T182141Z, AC, cert 35195s
+OUT=/Users/josephbailey/fs4-readout-data/ensemble-refree-leg/fetch-20261211T182158Z
+step s ssh_rc=0 (output not shown: commit OUT first)
+rc=0

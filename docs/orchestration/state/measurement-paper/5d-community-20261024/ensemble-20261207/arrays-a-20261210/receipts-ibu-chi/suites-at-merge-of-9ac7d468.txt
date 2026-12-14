@@ -1,0 +1,35 @@
+# The five arrays-a suites, run by ibu-chi on the staged merge of eav139 9ac7d468ce5f524dc259937a6e86bafad4ac0c43 into 3b0b01a12e6dbcf84124b048e09fae40ad06937d
+# (the tree of the merge commit that adds this file, less this file). TMPDIR: a 0700 dir under DARWIN_USER_TEMP_DIR. nice 19, OPENBLAS 1.
+# python: /Users/josephbailey/miniconda3/bin/python3 -B tests/<suite>.py; run ending 2026-12-11T01:42:34Z or earlier
+# The merge committed is of 13923158d8134b0a6d91196059a7737a544c60bc, which adds only tests/receipts/campaign-20261211/ to 9ac7d468:
+# `git diff 9ac7d468 13923158 -- tests/*.py` is empty, so these runs are of the committed tests and package files.
+
+== tests/test_run_arrays_a.py
+----------------------------------------------------------------------
+Ran 93 tests in 1.571s
+
+OK
+
+== tests/test_class_manifest_arrays_a.py
+----------------------------------------------------------------------
+Ran 15 tests in 0.374s
+
+OK
+
+== tests/test_check_packing_arrays_a.py
+----------------------------------------------------------------------
+Ran 32 tests in 9.114s
+
+OK
+
+== tests/test_cap_arrays_a.py
+----------------------------------------------------------------------
+Ran 13 tests in 0.001s
+
+OK
+
+== tests/test_arrays_a_scripts.py
+----------------------------------------------------------------------
+Ran 60 tests in 80.641s
+
+OK

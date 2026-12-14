@@ -397,3 +397,25 @@ The reader was the Copilot CLI with `--model auto`, which ran gpt-6-luna (0.66 A
 - **MINOR 3: a fetch can land between two lanes of one wave.** `waves()` starts its lanes one after another, so a fetch can see only some of a wave's steps. Fixed: in a live job, a partial wave whose steps are each at most 5 s old (ElapsedRaw) is reported as starting and checks nothing; anything older is still a FAIL. Run 2's lone BeamAngleX_0, 542 s old, stays a FAIL. Covered by test `test_a_wave_caught_starting_checks_nothing` and mutants K11–K13.
 - The reader confirmed that the main and repeat passes share the default launcher, that the dump launcher is separate, and that `Unknown` starts and the batch and extern rows are handled.
 - Mutants P1–P2, K1–K14 and J12: run 2 (`mutants-latredump-gres-run2.txt`, 17): baseline PASS, 16 killed, K12 SURVIVED, because the ended-job case also had missing waves, so it failed for another reason. The test gained an ended job whose only fault is a young partial wave; run 3 (`mutants-latredump-gres-run3.txt`: K11–K13) killed all 3. `mutants-latredump-gres-run1.txt` is the 12-mutant run before this read.
+
+## Run 3 passed; this package is FROZEN (2026-12-10)
+
+Run 3 used GO `DIR-GO-LATREDUMP3-20261210` at M `153429a9`, with cov2d fence `63ad22f5` (CLEAR). It was submitted 16:21:01–16:22:47Z with rc 0 (`run3-20261210T162101Z/`). The PW was `ensemble-latredump-20261210b`.
+
+| job | id | sacct | elapsed / TL | prediction above |
+|---|---|---|---|---|
+| enslat_dump | 62963094 | COMPLETED 0:0 | 2990 s / 4500 s (66 %) | 3217 s (run 2) |
+| enslat_main | 62963095 | COMPLETED 0:0 | 2614 s / 5400 s (48 %) | 2911 s |
+| enslat_repeat | 62963096 | COMPLETED 0:0 | 2529 s / 5400 s (47 %) | 2860 s |
+
+Source: `run3-fetch-20261210T204139Z/s.out` lines 7, 20 and 43. The job logs in the same file say `dump: PASS` (:65), `main: PASS` (:162), `C-REPEAT PASS` and `repeat: PASS` (:295–296).
+
+- **Packing: PASS.** `run3-check-packing.txt` holds each invocation, its stdout and its rc for all three run-3 fetches. The two early fetches found every job PENDING (`PACKING NOT CHECKED`, rc 2). The final fetch printed `PACKING PASS` (rc 0) over 12 waves, each with a start spread of 0 s. Every member step's AllocTRES is `cpu=32,mem=56G,node=1`; `gres/gpu` appears only on the job, batch and extern rows.
+- **The first measured lateral member time.** sacct ElapsedRaw of the non-table member steps:
+  - main: n = 10, 787–839 s, median 808 s, mean 809.5 s;
+  - repeat: n = 10, 804–827 s, median 812 s.
+  Both are about half of the break-even M above (≤ 1669 s and ≤ 1686 s).
+- **The live start+10 fetches were missed.** Start checks ran every 30 min, so the dump's start+10 (17:15:46Z) fell between them. Then the lane was capped while main and repeat ran. Packing was checked after the run ended, from the sacct records, which keep each step's AllocTRES and start time. The director's rule for future runs: schedule the start+10 check at the job's start time, not on a fixed cadence.
+- **`JobHeldUser` in sacct's Reason for the dump is expected.** `latredump_login.sh` submits the dump with `sbatch --hold` and runs `scontrol release` once the other two jobs are in. sacct keeps the submit-time reason, while squeue shows the current one.
+
+Receipts for all three runs are on main through this PR. Run 2's cancel receipt stays at `4d16a223` on cov2d's `run/fs4-t0-smoke-receipts-20261210` (`run2-cancel-20261210T113827Z/s.out`) and is cited here, not copied. `docs/orchestration/login-pins.txt` now lists this package as FROZEN. The run-1 PW (`ensemble-latredump-20261209/dump`) is held for eav139 through its binding-2 production run.

@@ -1,0 +1,91 @@
+Read 2 of the arrays-a fix validation: the review cap's ONE delta read of read 1's BLOCKERs (codex-school2,
+gpt-6.2-sol, high; head ddd7b13a; verdict REVISE). These are the dispositions, under the director's ruling (2):
+"fix B2, M7 and B3's two concrete bits (count rows; read the reference once), each with a test + killed mutant. B1
+gets the snapshot-sha = task-digest check if the frozen runner records one; otherwise disposition B1's mid-job
+rewrite. B3's re-pinned forged chain is dispositioned under ensemble_data's trust model. NO further read."
+
+The report is read2-arrays-a-delta-codex-school2-report.txt and the run record is read2-arrays-a-delta-run.txt.
+File and function names are in nd-unfolding/ensemble/fixval/ens_data_fix.py (EDF) and
+nd-unfolding/tests/test_ens_data_fix.py (tests). Each named mutant is in ../mutants_fixval.py.
+
+B1 BLOCKER (the task snapshot is unbound): FIXED, because the frozen runner records the digest.
+  ensemble_data records task_argv_sha256 (the sha256 of the --argv-json bytes it read) in run.json on both of its
+  paths: prepare_attempt (ensemble_data.py:930) and reference-free (ensemble_data.py:1045).
+  - EDF main now ends with after_run (EDF:479). The run.json task_argv_sha256 must equal the sha256 of the bytes
+    Swapper parsed, otherwise the invocation returns RC_STOP whatever ensemble_data returned. An rc of 0 with no
+    run.json is also a STOP, since publish_verdict writes one for PASS and FAIL. A refusal without a record passes
+    its own rc through.
+  - Swap 6 (EDF:330-332): the cited validation's completeness_check.argv_sha256 (swap 5's snapshot) must equal that
+    validation's task_argv_sha256 (its runner's read). So the bootstrap check the reader probed, `3:103` snapshot
+    against a `-:103` task, refuses.
+  - Under --fix-validation, the writer and C-BIND now replay the same task, because the snapshot is the task.
+  Tests: Main.test_the_task_the_runner_read_is_the_wrappers_snapshot (both modes: same, failed-same,
+  refused-without-record pass; another task, another task failed, no field, null field and 0-without-record STOP);
+  ValidationCode.test_refusals "argv snapshot is not the task its runner read" (5 cases).
+  Mutants: EDF-after-run-skipped, EDF-after-run-mismatch-ok, EDF-after-run-no-record-ok, EDF-6-snapshot-unchecked,
+  EDF-6-snapshot-none-ok.
+  Residual, dispositioned: a producer INPUT (--npz, --bkg) swapped between its hash and its load and restored before
+  replay. Swap 5 reads each input once as bytes, hashes those bytes and loads the same bytes (read 1, B1). The frozen
+  writer's own reads are ensemble_data's, which pins each input's sha256 at its read. A process rewriting the job's
+  inputs during the job is outside ensemble_data's trust model, and the wrapper adds nothing there.
+
+B2 BLOCKER (changes inside the original globals dictionary): FIXED.
+  check_frozen now also runs _frozen_globals (EDF:141) over the pinned file's top-level statements, including the
+  top-level try's blocks (_module_statements, EDF:124). `import ensemble_common as common` sits in one.
+  - Every function is the compiled code at its first line (the decorator's line for contextmanager, through
+    __wrapped__), with its literal defaults compared TYPED (_typed_equal, EDF:134), no closure, and ensemble_data's
+    globals.
+  - Every `import X` is the module sys.modules holds. Every `from M import N` is M.N (EDF:169).
+  - The one class (Stop) is ensemble_data's, with its docstring, its bases and no added members (EDF:175). An exact
+    replica (same docstring, bases and no members) behaves the same, which is the limit of this check.
+  - Every NAME = value (and a tuple target, `RC_FAIL, RC_STOP = 3, 8`) still holds the literal TYPED, or for a
+    computed value (REPO, ROSTER, FENCE, READ_ERRORS, COLUMNS) what its pinned expression gives now in the checked
+    namespace (EDF:193).
+  - Only _FENCE (filled in place by install_fence) and _previous_bytecode are exempt (RUNTIME_NAMES, EDF:121).
+  - The typed default the reader probed: check_binding's (False,) replaced by (0,) refuses at both the target and
+    the namespace check.
+  - Tests: FrozenNamespace (9 tests: modules common/evw/np/json/subprocess, from-imports, literals typed, a typed
+    default, computed values, the class, non-target functions including main and the decorated bounded_git, and the
+    exempt names).
+  - The tests that patched ensemble_data's own globals now patch below them: time.time_ns instead of ed.time; a
+    run_frozen seam (EDF:473) instead of ed.main; swapper() built before evw.TRUTH_COLS is patched.
+  Mutants: EDF-ns-not-called, EDF-ns-try-skipped, EDF-ns-functions-unchecked, EDF-ns-code-unchecked,
+  EDF-ns-unwrap-skipped, EDF-ns-defaults-unchecked, EDF-ns-imports-unchecked, EDF-ns-from-unchecked,
+  EDF-ns-class-unchecked, EDF-ns-class-doc-unchecked, EDF-ns-class-bases-unchecked, EDF-ns-values-unchecked,
+  EDF-ns-untyped, EDF-ns-tuple-untyped, EDF-ns-computed-skipped, EDF-ns-tuple-targets-skipped, EDF-ns-runtime-all;
+  EDF-defaults-unchecked re-anchored to the typed comparison.
+
+B3 BLOCKER (a re-pinned forged validation; identical rows collapse; the reference is reopened): the two concrete
+bits are FIXED, and the forged chain is dispositioned.
+  - Count rows: committed_reference (EDF:393) keeps the release rows as a LIST (EDF:398), so two identical rows are
+    two and refuse. Test: CommittedReference.test_an_identical_second_release_row_refuses. Mutant:
+    EDF-6-release-rows-set.
+  - Read once: the reference bytes are read once, hashed, and written to a private copy in a fresh mkdtemp
+    directory (EDF:411). The guard reads that copy, and swap 6 removes it in a finally (EDF:340). Replacing the
+    checkout's file after the hash cannot reach the guard. Tests:
+    CommittedReference.test_the_reference_is_read_once_into_a_private_copy (a scratch REPO whose file is rewritten
+    after the call; exactly one read of the location); ValidationCode.test_the_private_reference_copy_is_removed
+    (pass and refuse). Mutants: EDF-6-reference-reread, EDF-6-reference-not-private, EDF-6-copy-not-removed;
+    EDF-6-release-bytes-unhashed re-anchored.
+  - The re-pinned forged chain, dispositioned under ensemble_data's trust model. ensemble_data's reference-free path
+    trusts the validation through common.done_chain at --expect-validation-sha256 (ensemble_data.py:989). It never
+    re-establishes that the run happened. That digest is the launcher's argument, written into the COMMITTED tables
+    by make_arrays_a_tables.py:686. A forgery therefore needs a rewritten receipt plus a new pin in a reviewed
+    commit, and the wrapper adds no trust beyond that pin.
+
+M7 MAJOR (--argv-json is read before the fence): FIXED.
+  The fence's path list now includes --argv-json (EDF:457), before Swapper reads it. Test:
+  Main.test_the_fence_runs_before_anything_is_opened now asserts all three paths. Mutant: EDF-fence-argv-unchecked;
+  EDF-fence-unchecked and EDF-fence-after-open re-anchored.
+
+M10 MAJOR (the real member path is untested): OPEN BY RUN, not by a further read (the ruling).
+  The unit tests cover one b:j seeds member and swaps 1-3 in float32. A valid seeds or reference-free launch end to
+  end is what the first real member at NERSC exercises: run.json's controls, the identity at rtol 1e-12, and
+  after_run's task check, each failing closed.
+
+MINOR (the M6 dtype fixture rounds values): FIXED.
+  CheckBinding.test_a_capture_of_another_shape_or_dtype_fails now uses xs.view(np.int64): the same bytes and shape
+  under another dtype, asserted before the call. It isolates the dtype from the values. Mutant:
+  EDF-5-same-ignores-dtype.
+
+The reader's other notes need no change: M4, M5, M8 and inner --make-table close; M9 is sound under the LL5D re-pin.

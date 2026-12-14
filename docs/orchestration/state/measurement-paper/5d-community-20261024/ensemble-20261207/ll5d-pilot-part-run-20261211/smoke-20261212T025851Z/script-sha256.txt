@@ -1,0 +1,1 @@
+4379b7be82ff56791364514dc555a852be6e6885103ae3eeb77c6131a69e8a08  /Users/josephbailey/local-research/wt-ll5d-resmoke3-rcpt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/login_part.sh (sent as its verified snapshot)

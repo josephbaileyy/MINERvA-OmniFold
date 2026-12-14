@@ -1,0 +1,7 @@
+# macOS (laptop, nice 19, BLAS 1): mutants_verify_guard.py --rev e73d3c23a60646a51b7a723c33a0d40bc2df9ce3 --only <the four platform-dependent mutants>
+# rev e73d3c23a60646a51b7a723c33a0d40bc2df9ce3; 4 mutants; killed 1; expected survivors 3; gaps 0 []
+name	verdict	rc	seconds	note
+refused-event-dropped:os.setxattr	SURVIVED-EXPECTED	0	18.3	this os has no setxattr (its test skips here; it runs on Linux)
+refused-event-dropped:os.removexattr	SURVIVED-EXPECTED	0	24.9	this os has no removexattr (its test skips here; it runs on Linux)
+refused-event-dropped:os.chflags	KILLED	1	13.0	FAIL: test_file_flag_changes_are_blocked (__main__.Sandbox.test_file_flag_changes_are_blocked) (op='chflags')
+close-inherited-bounded	SURVIVED-EXPECTED	0	24.2	macOS caps descriptors at 61440 (kern.maxfilesperproc): no fd above 65535 exists here; the test runs on Linux

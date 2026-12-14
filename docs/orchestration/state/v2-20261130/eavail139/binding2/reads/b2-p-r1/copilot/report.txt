@@ -1,0 +1,88 @@
+I’ll trace the implementation, evidence, filled connect, tests, and ruling, then reconcile the recomputed values.
+
+ ● Read inputs/delta.diff too large, not read
+
+ ● Read inputs/evidence/ruling.txt 7 lines read
+
+ / Search "inputs/**/*" 18 files found
+
+ / Search "cap_gate|pilot_par|def anchors|LIMIT_S|SPENT|pilot" (inputs) 12 files found
+
+ PY Read inputs/copies/binding2_fill_connect_b2.py too large, not read
+
+ PY Read inputs/copies/binding2_test_fill_b2.py too large, not read
+
+ SH Read inputs/copies/binding2_eavail139_b2_connect.template.sh too large, not read
+
+ SH Read inputs/copies/binding2_eavail139_b2_connect_prod.sh too large, not read
+
+ MD Read inputs/copies/binding2_doc-section-9.3.md 19 lines read
+
+ MD Read inputs/copies/binding2_doc-section-9.6.md 41 lines read
+
+ ● Read inputs/evidence/pilot2_sacct-job.txt 1 line read
+
+ ● Read inputs/evidence/pilot2_sacct-steps.txt 3 lines read
+
+ {} Read inputs/evidence/pilot2_out_BeamAngleX_1_out_preflight.json 485 lines read
+
+ {} Read inputs/evidence/pilot2_out_BeamAngleX_1_out_steps.json 160 lines read
+
+ ● Read inputs/evidence/pilot1_sacct-job.txt 1 line read
+
+ / Search "^(SPENT_RECEIPTS|CAP_S|def cap_gate|def pilot_par|def anchors|def spent_… 142 lines found
+
+ / Search "class TestCapGate|def test_|built|gate_passes|mutant|LIMIT_S|PAR" (input… 461 lines found
+
+ ● Read inputs/evidence/test-and-mutant-summary.txt 9 lines read
+
+ ● Read inputs/evidence/head.txt 1 line read
+
+ ● Read inputs/evidence/pilot2_job.out 4 lines read
+
+ ● Read inputs/evidence/base.txt 1 line read
+
+ / Search "^(# EAVAIL139|PHASE=|ROOT=|NAME=|LIMIT=|LIMIT_S=|PAR=|ENV_SHA=|CONFIGS=|F… 11 lines found
+
+ / Search "class TestCapGate|test_the_real_pilot|test_.*gate|gate_passes|built" (in… 233 lines found
+
+ PY Read inputs/copies/binding2_fill_connect_b2.py L96:205 (110 lines read)
+
+ PY Read inputs/copies/binding2_test_fill_b2.py L362:435 (74 lines read)
+
+ SH Read inputs/copies/binding2_eavail139_b2_connect_prod.sh L34:47 (14 lines read)
+
+ SH Read inputs/copies/binding2_eavail139_b2_connect.template.sh L34:47 (14 lines read)
+
+ / Search "FILES_SHA|sacct-job|pilot2|preflight|steps.json|job.out" (inputs/copies/b… 60 lines found
+
+I’m verifying byte pins and test isolation; the remaining pass/fail hinges on whether the new assertions are independently computed and whether mutants remove observable behavior.
+
+ ● Read inputs/delta.diff L1:220 (218 lines read)
+
+ ● Read inputs/delta.diff L220:440 (107 lines read)
+
+ / Search "A3_|A2_|TestCapGate|gate_passes|test_the_real_pilot|test_a_limit|test_pro… 24 lines found
+
+ $ Shell Hash the evidence files named in the receipt review 6 lines…
+   shasum -a 256 inputs/evidence/pilot1_sacct-job.txt inputs/evidence/pilot2_sacct-job.txt
+   inputs/evidence/pilot2_sacct-steps.txt inputs/evidence/pilot2_job.out
+   inputs/evidence/pilot2_out_BeamAngleX_1_out_steps.json
+   inputs/evidence/pilot2_out_BeamAngleX_1_out_preflight.json
+
+VERDICT: READY
+
+No BLOCKER, MAJOR, or MINOR findings.
+
+Checked and found sound:
+- `cap_gate` rejects non-`int`, non-positive, non-minute, and past-cap `LIMIT_S`; `spent` and `elapsed` also require exact integer values.
+- The pilot and build call paths reject over-cap values, and `anchors("prod", limit_s=None)` refuses the unpriced default.
+- Pilot 1 is `759 s × 1 node`; pilot 2 is `1202 s × 1 node`. The recomputed limit is `5880 s`: `(7848 - 759 - 1202) // 60 × 60`, leaving `7 s`.
+- Recomputed PAR is `9`: `min(9, floor(0.80 × 487802 MiB / 23958448 KiB)) = 9`.
+- The prod connect matches `PAR=9`, `LIMIT=01:38:00`, `LIMIT_S=5880`, and the pilot 2 `ENV_SHA`. It lists exactly the nine production configs.
+- `FILES_SHA` pins pilot 1 and all pilot 2 receipt evidence with the independently recomputed hashes, including the sacct row, steps, job log, and preflight environment.
+- Pilot 2 is not in `SPENT_RECEIPTS` and is charged once through the production pilot term.
+- `TestCapGate` isolates cap, minute, type, anchor, and over-cap behavior; success refusals are converted to failures by `built`/`gate_passes`.
+- The real pilot test uses independent literals and separate CSV receipt reads for the `62962198`, `1202 s`, `1 node`, `759 s spent`, `5880 s limit`, and `7 s margin` assertions.
+- Sections 9.3 and 9.6 agree with the ruling and evidence; the 5887-s “left for production” before minute rounding is consistent with the final 5880-s production wall and 7-s worst-case margin.
+

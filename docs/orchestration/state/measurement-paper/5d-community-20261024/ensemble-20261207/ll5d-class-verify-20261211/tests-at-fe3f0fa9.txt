@@ -1,0 +1,16 @@
+# tests at fe3f0fa9277c9c429d763707eaf9d05907e4a7d5, tree: 0 changed paths; python Python 3.12.2
+verify-arrays-20261211/tests/test_verify_guard.py rc=0 Ran 56 tests in 22.877s OK (skipped=2) 
+verify-arrays-20261211/tests/test_verify_guard_second_reader.py rc=0 Ran 43 tests in 13.689s OK 
+verify-arrays-20261211/tests/test_verify_guard_ll5d.py rc=0 Ran 30 tests in 9.626s OK 
+verify-arrays-20261211/tests/test_scripts_verify.py rc=0 Ran 20 tests in 2.126s OK 
+verify-arrays-20261211/tests/test_scripts_second_reader.py rc=0 Ran 14 tests in 0.880s OK 
+verify-arrays-20261211/tests/test_scripts_ll5d.py rc=0 Ran 26 tests in 2.295s OK 
+ll5d-class-verify-20261211/test_verify_ll5d_class.py rc=0 Ran 87 tests in 5.125s OK 
+pytest -k Seeds nd-unfolding/tests/test_ll5d.py rc=0 4 passed, 78 deselected in 21.72s
+fill_verify_pins --check rc=0 fill_verify_pins --check: OK
+check_login_pins rc=0 LOGIN-PINS: OK (7 active package(s))
+sha256 login_verify.sh fc7e9387fe84fa36fcae76cee221a42c5d64b495cd5e3cd011e63e6b66c4d048
+sha256 fetch_verify.sh edfae9cb08fd55594bbb33f9cbfb608030b755ba60ff557f595677067da2ae6c
+sha256 connect_verify.sh 3b9bd61f7638d42c78f8f8f2ec99b2c5622a891c750e1f32c67dc09ddab8f9dc
+sha256 verify_guard.py 01b154cfeeec8e086acd4c31002efbc13775f1be8f8558d84a409fce19030d59
+sha256 verify_ll5d_class.py 1b8275b6ec000a81334c7443eae451e1a9ff893cb44251999dbb71b9600b9647

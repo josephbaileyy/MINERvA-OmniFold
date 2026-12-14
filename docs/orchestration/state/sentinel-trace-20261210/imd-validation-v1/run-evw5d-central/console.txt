@@ -1,0 +1,9 @@
+RECORD ONLY: v1 weights (EVW5D central), central values; our v1 ensemble uncertainty NOT included
+IMD integral 1.351947e-42 cm^2/nucleon over 1327 rows
+values in cm^2/(GeV/c)^2/nucleon; pull = (value - pub) / Ref. [7] total uncertainty ONLY
+bin                                  ours        IMD   ours+IMD        pub  rel now  rel+IMD pull now pull+IMD pub unc IMD spread spr/IMD  rows  n_eff
+pT [0,0.075) x p|| [20,40)     6.2036e-43 2.4573e-43 8.6609e-43 8.6595e-43  -0.2836  +0.0002   -2.542   +0.001   0.112 1.2844e-44  0.0523   386  366.0
+pT [0,0.075) x p|| [15,20)     2.2750e-42 7.2867e-43 3.0036e-42 3.3798e-42  -0.3269  -0.1113   -2.557   -0.871   0.128 4.3886e-44  0.0602   289  275.7
+pT [0,0.075) x p|| [40,60)     1.1164e-43 2.3813e-44 1.3545e-43 1.9140e-43  -0.4167  -0.2923   -2.447   -1.716   0.170 4.7116e-45  0.1979    26   25.5
+pT [0,0.075) x p|| [10,15)     6.3909e-42 1.0919e-42 7.4828e-42 6.6417e-42  -0.0378  +0.1266   -0.377   +1.265   0.100 5.5111e-44  0.0505   415  392.6
+pT [0.075,0.15) x p|| [20,40)  2.1420e-42 1.2854e-43 2.2705e-42 2.2671e-42  -0.0552  +0.0015   -0.707   +0.019   0.078 1.0634e-44  0.0827   154  146.1

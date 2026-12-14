@@ -1,0 +1,49 @@
+You are a second reader (read-only) of a small HPC launch package: "the reference-free pilot leg" of a physics
+ensemble campaign. Nothing in it has run. Your job: decide whether the BLOCKING findings of the last read are closed,
+and find any real defect the answer introduced, before the package is submitted to a GPU cluster.
+Do NOT edit any file. Read only inside this directory.
+
+History: read 5 (read-5/report.txt, codex-school high, at 01d5e0a1) was NOT READY, blocking on D1, D9 and A4; it
+closed D2, D3, D4, N2, A1, A2, A3, A5. The answer is commit f9532aa4 (HEAD.txt). read-5/DISPOSITIONS.txt gives the
+author's answer to each finding, including the items NOT changed and why. Earlier reads are in read-1/ .. read-4/.
+
+THE RULING THAT SCOPES THIS READ (the director, 2026-12-11): the residual check/use race class is ACCEPTED for this
+single-user scratch launch: a file or link on the user's own scratch swapped between two syscalls of one job, or
+retargeted and restored within one pass. It is accepted on the condition that the package cites where the wrapper's
+sha checks bind the bytes AT USE (README.md, "Residual, accepted"; read 5 confirmed those citations). So do NOT
+report a finding whose only trigger is such a swap. Every other defect is in scope.
+
+Layout (from commit f9532aa4):
+- src/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/
+    the package: read-5/ first, then README.md, make_refree_leg.py (it GENERATES run_refree.py, sbatch_refree.sh,
+    check_roots_refree.py, login_refree.sh, fetch_refree.sh, connect_refree.sh and tables/ by asserted
+    substitutions on pilot-c's files; the generated files are committed beside it), capgate.py / capgate.json,
+    test_refree_leg.py (91 tests), mutants_refree_leg.py (84 mutants). The receipts tests-at-head.txt and
+    mutants-refree-leg.txt in this extract are an OLDER head's; at f9532aa4 the suite gives 91 tests OK (0 skipped)
+    and the mutant run is in progress.
+- src/.../pilot-c-20261209/ (the accepted, already-run launcher it derives from); src/.../pilot-c-run-20261209/
+  submit-verdict-20261210.txt (the cap gate's basis); src/nd-unfolding/ensemble/ (the real wrapper);
+  src/.../ENSEMBLE-DECLARATION.md (§6 the members, §7.5 this leg).
+- producer-abdc88c5/nd-unfolding/s5p_numerics.py: the members' producer at its pinned commit.
+- diffs/: each generated file against its pilot-c source. delta/01d5e0a1-to-f9532aa4.diff: exactly this answer.
+
+The rule (the director): "every input path, with symlinks RESOLVED (realpath), must lie inside the declared roots and
+outside the protected list. Refuse on any escape, and record the resolved paths in the receipt. Put a test and a
+mutant on it." The launch's real arguments are in login_refree.sh (the preflight call) and sbatch_refree.sh; the real
+paths are under /pscratch/sd/j/josephrb.
+
+Please report:
+1. For each read-5 BLOCKING item (D1, D9, A4) and each read-5 SHOULD (the two A7 items, D10/A6, D11, the one-way
+   queue exclusion, the 135 background in the smoke): CLOSED, PARTLY CLOSED or OPEN at f9532aa4, with file:line.
+   Mark an item CLOSED if what remains is only the accepted race class, or a NOT-CHANGED disposition whose stated
+   reason holds. If a stated reason does not hold, say why.
+2. Any NEW defect in the delta. Look especially for: a refusal the REAL launch would hit (the committed tables, the
+   login's and job script's real arguments: e.g. does check_launch_fence or check_attempt_dir refuse any real
+   --wrapper/--producers/--refs/--root/--main-root or attempt name?), state that leaks between passes or attempts
+   (RESOLVED, _HASHED), a check that runs after the read it guards (other than the accepted class and the two reads
+   the D1 disposition names), a test that cannot fail or skips where the mutant campaign needs it, and a mutant that
+   does not test what it names (anchors must change the generated code that the named guard lives in).
+3. Whether the cap gate's new projection term and its README numbers agree with capgate.py/capgate.json.
+
+End with one line: READY (no BLOCKING finding open or new) or NOT READY, and list the BLOCKING items.
+Label each finding BLOCKING, SHOULD or NIT. Be concrete: file:line and the input or state that triggers it.

@@ -6,9 +6,11 @@ are deterministic stand-ins with LightGBM's fit/predict_proba/get_params/set_par
 """
 import json
 import math
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -1343,6 +1345,62 @@ class Gate(unittest.TestCase):
 
     def test_a_task_outside_the_queue_stops(self):
         self.assertEqual(probe.gate("not_a_task", self.q, self.log, 0.0, 8.0, now=0.0), 3)
+
+    def first_stop_lands_between_check_and_write(self, target: str):
+        """A concurrent gate writes its STOP after this gate's ``stop.exists()`` and before its own write: patch the
+        step in between (``target``) to land a longer STOP first, then run this gate's own code unchanged."""
+        first = json.dumps({"reason": "the first gate's reason, longer than the second's " + "x" * 400}, indent=1) + "\n"
+        real = getattr(probe, target)
+
+        def lands_first(*args, **kwargs):
+            (self.log / "STOP").write_text(first)
+            return real(*args, **kwargs)
+        return first, lands_first
+
+    def test_a_racing_reprice_stop_keeps_the_first_stop_whole(self):
+        # the flake of 2026-12-12: two lanes' STOPs in one file ("Extra data"); the second gate still stops
+        self.dry(1.0)
+        u = probe.UNIT_S
+        first, lands_first = self.first_stop_lands_between_check_and_write("project")
+        with mock.patch.object(probe, "project", lands_first):
+            self.assertEqual(probe.gate("stab_control_stability_01", self.q, self.log, u, 5.0, now=u), 3)
+        self.assertEqual((self.log / "STOP").read_text(), first)
+        json.loads((self.log / "STOP").read_text())
+        self.assertFalse((self.log / "stab_control_stability_01.start").exists())
+        self.assertEqual(sorted(x.name for x in self.log.iterdir() if ".tmp" in x.name), [])
+
+    def test_a_racing_queue_stop_keeps_the_first_stop_whole(self):
+        first, lands_first = self.first_stop_lands_between_check_and_write("read_queue")
+        with mock.patch.object(probe, "read_queue", lands_first):
+            self.assertEqual(probe.gate("not_a_task", self.q, self.log, 0.0, 8.0, now=0.0), 3)
+        self.assertEqual((self.log / "STOP").read_text(), first)
+        self.assertEqual(sorted(x.name for x in self.log.iterdir() if ".tmp" in x.name), [])
+
+    def test_a_lone_stop_is_written_whole_and_leaves_no_temporary(self):
+        self.dry(1.0)
+        u = probe.UNIT_S
+        self.assertEqual(probe.gate("stab_control_stability_01", self.q, self.log, u, 5.0, now=u), 3)
+        doc = json.loads((self.log / "STOP").read_text())
+        self.assertEqual(doc["task"], "stab_control_stability_01")
+        self.assertIn("reprice", doc["reason"])
+        self.assertEqual(sorted(x.name for x in self.log.iterdir() if ".tmp" in x.name), [])
+
+    def test_concurrent_gates_leave_one_parseable_stop(self):
+        # the real race, in processes: every gate stops past the cap; STOP must parse as ONE document from one of them
+        self.dry(1.0)
+        u = probe.UNIT_S
+        tasks = [t for t, _, _ in self.queue if t not in probe.DRY_TASKS][:8]
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import estimator_stability_probe as p; from pathlib "
+                "import Path; sys.exit(p.gate(sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]), float(sys.argv[5]), "
+                "0.001, now=float(sys.argv[5])))")
+        for _ in range(5):
+            (self.log / "STOP").unlink(missing_ok=True)
+            procs = [subprocess.Popen([sys.executable, "-c", code, str(ND), t, str(self.q), str(self.log), str(u)])
+                     for t in tasks]
+            self.assertEqual([pr.wait(timeout=120) for pr in procs], [3] * len(tasks))
+            doc = json.loads((self.log / "STOP").read_text())
+            self.assertIn(doc["task"], tasks)
+            self.assertEqual(sorted(x.name for x in self.log.iterdir() if ".tmp" in x.name), [])
 
     def test_running_tasks_count_their_remainder(self):
         q = [("stab_control_closure_a", "control", 1), ("stab_control_closure_b", "control", 1)]

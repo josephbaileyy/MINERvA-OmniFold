@@ -1,0 +1,16 @@
+KILLED flags drops O_NOATIME
+KILLED no python check
+KILLED namespace any name
+SURVIVED namespace no realpath
+KILLED pass1 no size check
+KILLED resume trusts a final
+KILLED no final-dir listing check
+KILLED table sha changed
+KILLED atime check dropped
+KILLED unguarded unlink
+KILLED driver no sha check
+KILLED driver no DONE check
+KILLED driver token family
+KILLED driver no OUTDIR check
+SURVIVED driver sends the original
+SUMMARY: 15 mutants, 13 killed, 2 survived

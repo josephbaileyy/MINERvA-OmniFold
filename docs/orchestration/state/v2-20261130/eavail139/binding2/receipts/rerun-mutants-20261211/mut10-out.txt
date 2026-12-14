@@ -1,0 +1,7 @@
+start=2026-12-11T13:23:02Z host=omnifold-hub sha=5d85359b2a9db3c07b6b750cf6afbe6c8595dbab
+fill:RR_CAP_NOT_RAISED: killed (test_rerun_fills_par_1_its_limit_keep_bytes_and_the_pilots_env_sha FAIL (+6 more))
+fill:RR_NO_OVERRUN_ROOM: killed (test_the_rerun_spent_is_every_job_so_far_and_needs_the_raised_cap FAIL (+1 more))
+mutants: 2/2 killed
+fill rc=0
+tree: []
+end=2026-12-11T13:31:47Z secs=525 rc=0

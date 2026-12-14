@@ -1,0 +1,15 @@
+token=ACK-COV2D-ORDER3JOB-R6-20261213T002819Z
+lane=limitation-resolver
+issued_utc=2026-12-13T00:28:19Z
+launch_by_utc=2026-12-13T01:28:25Z
+reserve=cpu=0.5 gpu=0 pscratch=3 cfs=0
+fence=a0bec4902bead6d58b6eabbf76f23139f52e6fa4be8e3279b51a81984c33720f
+families=eav139_order3
+warning: The last gc run reported the following. Please correct the root cause
+and remove .git/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+REGISTERED: 63095589:eav139_order3 (fence a0bec4902bead6d58b6eabbf76f23139f52e6fa4be8e3279b51a81984c33720f, out e524b546d7524cca19f3adc207da67c0fd1a4253:docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r6-20261213T002906Z/submitted.txt, reserve 'cpu=0.5 gpu=0 pscratch=3 cfs=0')
+RELEASED 2026-12-13T00:36:51Z: token ACK-COV2D-ORDER3JOB-R6-20261213T002819Z

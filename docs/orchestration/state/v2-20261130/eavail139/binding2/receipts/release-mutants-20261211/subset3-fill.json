@@ -1,0 +1,201 @@
+{
+ "schema": "eavail139-b2-mutation/1",
+ "harness_sha256": "d8d7e30e1e4be18cb07cec07acce4c91b07c331d612d228a8df52b5593e8e7a1",
+ "files": {
+  "eavail139_b2_job.py": "a5fb37d45ebee8004c216c0634f730cf6a84b5828cc62aaf4bc7c22d1bc902b5",
+  "test_eavail139_b2_job.py": "3c197d23cfc03cf8cd56153c161bacffdd7c961fa786c5d9a2fd0d182144009b",
+  "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+  "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
+  "fill_connect_b2.py": "2fe62f5f6a2b5e4f7282153f966601a1840c345d27383b60582076c6546e9829",
+  "test_fill_b2.py": "ceed82e3867d3337b85b3e33d96ea2dbaf46bae2049587cbe2ce3cbbe479a61e",
+  "make_config_b2.py": "9ce2af83396770995b0650f11bdab5378159714209d0594fb3f13daa61d084c4",
+  "eavail139_b2_connect.template.sh": "f6f069c3d2936b56993575e129addf8e5c2558363e3a461b80a95ed5e234ace6",
+  "test_connect_code_b2.py": "af6e2028e313c4dbafe62ab3e7375b5fb483b7045fec05acca140cb68ff39739",
+  "extract_s8_records.py": "a75ccde90b97dc267897d48231172f2b5ce7a42dc7b78325abaaf8b8583d5826",
+  "test_refill_b2.py": "c7a6f29ff50b38be65a869d5d9618194c5921781f957d4cd229537fcfbe9e5e4",
+  "eavail139_release_ratio.py": "21f1d591edba2f692f18f1df3e9249a48a3d0da41c27117b638a57b4e0e5f9ac",
+  "test_release_ratio_b2.py": "d36a2255a1b5c7d25653f6d1a876c473d977dc4870954bfa1943e8dfb71b6887"
+ },
+ "controls": {
+  "fill": {
+   "rc": 0,
+   "tests": 99,
+   "not_ok": []
+  }
+ },
+ "mutants": [
+  {
+   "target": "fill",
+   "name": "A1_FILL_S8_NOT_PINNED",
+   "test": "test_the_s8_record_is_in_files_sha",
+   "verdict": "killed",
+   "why": "test_the_s8_record_is_in_files_sha FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "D_DIAG_PIN_CONFLICT_OFF",
+   "test": "test_a_pin_read_twice_with_different_bytes_refuses",
+   "verdict": "killed",
+   "why": "test_a_pin_read_twice_with_different_bytes_refuses FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "D_DIAG_TOOL_UNPINNED",
+   "test": "test_diag_pins_its_tool_its_configs_the_spent_rows_and_no_section_8_record",
+   "verdict": "killed",
+   "why": "test_diag_pins_its_tool_its_configs_the_spent_rows_and_no_section_8_record FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "D_DIAG_LINES_OFF",
+   "test": "test_only_diag_gets_the_diag_lines",
+   "verdict": "killed",
+   "why": "test_only_diag_gets_the_diag_lines FAIL (+1 more)"
+  },
+  {
+   "target": "fill",
+   "name": "D_DIAG_LINES_FOR_EVERY_PHASE",
+   "test": "test_only_diag_gets_the_diag_lines",
+   "verdict": "killed",
+   "why": "test_only_diag_gets_the_diag_lines FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "D_DIAG_ROSTER_ONE_ENDPOINT",
+   "test": "test_diag_fills_par_1_its_limit_and_the_pilots_env_sha",
+   "verdict": "killed",
+   "why": "test_diag_fills_par_1_its_limit_and_the_pilots_env_sha FAIL (+9 more)"
+  },
+  {
+   "target": "fill",
+   "name": "RL_MEM_GATE_OFF",
+   "test": "test_the_memory_gate_boundary",
+   "verdict": "killed",
+   "why": "test_the_memory_gate_boundary FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_MEM_FACTOR_090",
+   "test": "test_the_memory_gate_boundary",
+   "verdict": "killed",
+   "why": "test_the_memory_gate_boundary FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_MEM_NOT_CALLED",
+   "test": "test_the_memory_gate_boundary",
+   "verdict": "killed",
+   "why": "test_the_memory_gate_boundary FAIL (+2 more)"
+  },
+  {
+   "target": "fill",
+   "name": "RL_MEM_ROWS_ANY_JOB",
+   "test": "test_memory_rows_of_another_job_or_an_unfinished_diag_refuse",
+   "verdict": "killed",
+   "why": "test_memory_rows_of_another_job_or_an_unfinished_diag_refuse FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_MEM_ANY_STATE",
+   "test": "test_memory_rows_of_another_job_or_an_unfinished_diag_refuse",
+   "verdict": "killed",
+   "why": "test_memory_rows_of_another_job_or_an_unfinished_diag_refuse FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_MEM_NO_MEM_UNCHECKED",
+   "test": "test_memory_rows_of_another_job_or_an_unfinished_diag_refuse",
+   "verdict": "killed",
+   "why": "test_memory_rows_of_another_job_or_an_unfinished_diag_refuse FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_MEM_ROWS_UNPINNED",
+   "test": "test_release_pins_its_tool_configs_spent_rows_and_the_diag_memory_rows",
+   "verdict": "killed",
+   "why": "test_release_pins_its_tool_configs_spent_rows_and_the_diag_memory_rows FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_CAP_GATE_NOT_CALLED",
+   "test": "test_a_release_past_the_cap_refuses_and_the_boundary_fills",
+   "verdict": "killed",
+   "why": "test_a_release_past_the_cap_refuses_and_the_boundary_fills FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_SPENT_DROPS_DIAG",
+   "test": "test_the_release_spent_is_every_job_so_far",
+   "verdict": "INVALID",
+   "why": "ERROR in ['test_a_release_past_the_cap_refuses_and_the_boundary_fills']"
+  },
+  {
+   "target": "fill",
+   "name": "RL_PAR_1",
+   "test": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha",
+   "verdict": "killed",
+   "why": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_ENV_SHA_NONE",
+   "test": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha",
+   "verdict": "killed",
+   "why": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_WITHOUT_A_PILOT_OUT",
+   "test": "test_release_needs_a_pilot_out",
+   "verdict": "killed",
+   "why": "test_release_needs_a_pilot_out FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_TOOL_UNPINNED",
+   "test": "test_release_pins_its_tool_configs_spent_rows_and_the_diag_memory_rows",
+   "verdict": "SURVIVED",
+   "why": "every test passed"
+  },
+  {
+   "target": "fill",
+   "name": "RL_LINES_OFF",
+   "test": "test_only_release_gets_the_release_lines",
+   "verdict": "killed",
+   "why": "test_only_release_gets_the_release_lines FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_DU_LINE_OFF",
+   "test": "test_only_release_gets_the_release_lines",
+   "verdict": "killed",
+   "why": "test_only_release_gets_the_release_lines FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_KEEP_BYTES_PRODS",
+   "test": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha",
+   "verdict": "killed",
+   "why": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha FAIL"
+  },
+  {
+   "target": "fill",
+   "name": "RL_ROSTER_ONE_ENDPOINT",
+   "test": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha",
+   "verdict": "killed",
+   "why": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha FAIL (+7 more)"
+  },
+  {
+   "target": "fill",
+   "name": "RL_S8_DEMANDED",
+   "test": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha",
+   "verdict": "killed",
+   "why": "test_release_fills_par_2_its_limit_keep_bytes_and_the_pilots_env_sha FAIL (+4 more)"
+  }
+ ],
+ "only": "fill",
+ "summary": {
+  "mutants": 24,
+  "killed": 22
+ }
+}

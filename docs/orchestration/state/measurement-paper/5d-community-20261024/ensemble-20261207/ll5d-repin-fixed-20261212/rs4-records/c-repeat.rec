@@ -1,0 +1,169 @@
+{
+ "attempts": {
+  "data-central": {
+   "bitwise": {
+    "product/ensemble-columns/data_b-_j-.w.npz": [
+     "7ba9c1ed24b83ea7220ec1319761a67ea3972831c0e371bfe1d4ffbfbcb84527",
+     "7ba9c1ed24b83ea7220ec1319761a67ea3972831c0e371bfe1d4ffbfbcb84527"
+    ],
+    "product/ensemble-union/data_b-_j-.union.npz": [
+     "b2f818e709486d49911de66e8f4bef65c494c0e546ca9f2a37705057077899a2",
+     "b2f818e709486d49911de66e8f4bef65c494c0e546ca9f2a37705057077899a2"
+    ]
+   },
+   "jobs": [
+    "63050572",
+    "63050573"
+   ],
+   "nodes": [
+    "nid008433",
+    "nid003873"
+   ],
+   "pass": true,
+   "products": {
+    "product/data_b-_j-.npz": {
+     "arrays": {
+      "shape": true,
+      "xsec_flat": true
+     },
+     "members_equal": true,
+     "meta_equal_minus_per_run": true,
+     "pass": true,
+     "per_run_presence_differs": []
+    }
+   },
+   "steps": [
+    [
+     0,
+     "PASS"
+    ],
+    [
+     0,
+     "PASS"
+    ]
+   ]
+  },
+  "ll5d_ar23_central_T": {
+   "bitwise": {
+    "ensemble-union/ll5d_ar23_central_T.union.npz": [
+     "29bd9901ca9ae6ad368188d91076246c127865b8d4918e318d0bd057dc7a7815",
+     "29bd9901ca9ae6ad368188d91076246c127865b8d4918e318d0bd057dc7a7815"
+    ]
+   },
+   "jobs": [
+    "63050572",
+    "63050573"
+   ],
+   "nodes": [
+    "nid008433",
+    "nid003873"
+   ],
+   "pass": true,
+   "products": {
+    "ll5d_ar23_central_T.npz": {
+     "arrays": {
+      "xsec_flat": true,
+      "xtrue_flat": true
+     },
+     "members_equal": true,
+     "meta_equal_minus_per_run": true,
+     "pass": true,
+     "per_run_presence_differs": []
+    }
+   },
+   "steps": [
+    [
+     0,
+     "PASS"
+    ],
+    [
+     0,
+     "PASS"
+    ]
+   ]
+  },
+  "ll5d_ar23_clipmean_all": {
+   "bitwise": {
+    "ensemble-union/ll5d_ar23_clipmean_all.union.npz": [
+     "3014f2b1e45a2a1c1a847350b18164c3ec7206220c4c1e13382d1edab09f1be6",
+     "3014f2b1e45a2a1c1a847350b18164c3ec7206220c4c1e13382d1edab09f1be6"
+    ]
+   },
+   "jobs": [
+    "63050572",
+    "63050573"
+   ],
+   "nodes": [
+    "nid008433",
+    "nid003873"
+   ],
+   "pass": true,
+   "products": {
+    "ll5d_ar23_clipmean_all.npz": {
+     "arrays": {
+      "xsec_flat": true,
+      "xtrue_flat": true
+     },
+     "members_equal": true,
+     "meta_equal_minus_per_run": true,
+     "pass": true,
+     "per_run_presence_differs": []
+    }
+   },
+   "steps": [
+    [
+     0,
+     "PASS"
+    ],
+    [
+     0,
+     "PASS"
+    ]
+   ]
+  },
+  "ll5d_ar23_toy_all_4761060": {
+   "bitwise": {
+    "ensemble-union/ll5d_ar23_toy_all_4761060.union.npz": [
+     "5ae53ec89be4d2a0c8c2c0f1fe5a6baf1c73ac75389dcf6373bbc58d8c22d6d9",
+     "5ae53ec89be4d2a0c8c2c0f1fe5a6baf1c73ac75389dcf6373bbc58d8c22d6d9"
+    ]
+   },
+   "jobs": [
+    "63050572",
+    "63050573"
+   ],
+   "nodes": [
+    "nid008433",
+    "nid003873"
+   ],
+   "pass": true,
+   "products": {
+    "ll5d_ar23_toy_all_4761060.npz": {
+     "arrays": {
+      "clip_reco_fine": true,
+      "clip_tdw_fine": true,
+      "clip_truth_wt_fine": true,
+      "xsec_flat": true,
+      "xtrue_flat": true
+     },
+     "members_equal": true,
+     "meta_equal_minus_per_run": true,
+     "pass": true,
+     "per_run_presence_differs": []
+    }
+   },
+   "steps": [
+    [
+     0,
+     "PASS"
+    ],
+    [
+     0,
+     "PASS"
+    ]
+   ]
+  }
+ },
+ "pass": true,
+ "schema": "ensemble-pilot-c-repeat/1"
+}

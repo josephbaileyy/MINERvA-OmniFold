@@ -1,0 +1,14 @@
+You are an independent second reader (Q05) of a code change. Work ONLY from the two files in the current directory: SPEC.md (the task spec, sha256 prefix 776abd66) and diff.patch (git diff f67ff013..d4a6d76d on branch lanec/q11b-redraws-20261212). Do not open any other path, and do not run any program. Read only.
+
+The change adds laptop redraw recipes for figures 4, 5 and 7 of a physics note: new files under note-q11b-20261212/tools (compose_fig2_r6.py, compose_fig3_r4.py, redraw.py, capture_q11b.py, check_q11b.py, run_q11b.sh, test_q11b.py), a README with caption PROPOSALS, and a new fig2_wide()/--fig2-wide in publication/release/figs/make_figs.py.
+
+Judge against the spec. In particular:
+1. Text-size rule: every printed glyph at final print size is >= 2.0 mm cap height (or whatever floor SPEC.md states). Is it enforced in code, measured on the real output, and does it fail loudly?
+2. Panel letters: placed as the spec requires, never overlapping plot content, with a check that fails if they do.
+3. The existing fig2() output is unchanged: no edit to fig2() changes its output (the refactor into joint_data()/joint_cell_text()), and the test that claims byte equality really compares the stacked PDF to the release baseline.
+4. Two-arm identity: the driver's arm 0 / arm 1 comparison really proves the redraw used identical arrays (order, dtype, shape, bytes) and identical cell strings. Look for a check that could pass vacuously (empty set, skipped arm, or an expected value computed by the same code).
+5. The driver run_q11b.sh refuses to run on ANY input sha256 mismatch, fails closed, and has no path where a missing input or a mismatch is a warning only.
+6. Path safety: run_q11b.sh and its Python imports must touch only the pinned inputs and its own output dir. Flag any access to other directories beyond opaque defaults the operator supplies; any rm, glob delete, or write outside its output dir; and any network or ssh.
+7. Anything else that would make the produced figures or their checks wrong.
+
+Output: a verdict line "VERDICT: READY" or "VERDICT: NOT-READY", then a list of findings, each tagged BLOCKER / MAJOR / MINOR with the diff.patch file + approximate line, the defect, and a concrete failure scenario. BLOCKER = a figure or check could be wrong or the driver could run on wrong inputs. Be specific; do not pad. If you find nothing at a level, say "none".

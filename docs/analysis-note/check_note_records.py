@@ -17,7 +17,7 @@ usage:
                                                  # records_entry_numbers.tex; --check-aux compares main_records.aux
   check_note_records.py --self-test-entry-numbers  # stale file and aux mismatch fail; generator = label hook
   check_note_records.py records-map --check-aux [note-dir]  # main_records' "Part~I follows the note" map vs both aux files
-  check_note_records.py --self-test-records-map  # the built aux files pass; six planted defects each fail
+  check_note_records.py --self-test-records-map  # the built aux files pass; seven planted defects each fail
 
 THE RE-BASE (2026-11-22). The probe's base is records-inventory-base-20261122.json, frozen with `inventory --post-move`
 from the journal-voice note at BASE_20261122, with the ledger records-move-ledger-20261122.md and THIN_BASE =
@@ -1840,12 +1840,19 @@ def rmap_check(note: Path) -> list[str]:
 
     def num(lbl, d):
         return d.get(lbl, "?")
-    # the note side: Sections first..last are all its numbered sections, the named appendix is its only one
+    # the note side: Sections first..last are all its numbered sections; its appendices are exactly the named ones,
+    # in order, and the paragraph \refs each (Q12, 2026-12-13: app:bkg-closure became the note's second appendix;
+    # Q12b, 2026-12-13: withdrawn again, so the note has one appendix)
     first, last = num("sec:part-intro", nlab), num("sec:discussion-and-conclusions", nlab)
     if not numbered or [first, last] != [numbered[0], numbered[-1]]:
         bad.append(f"note Sections {first}--{last} are not its numbered sections {numbered}")
-    if appx != [num("app:reproducibility", nlab)]:
-        bad.append(f"note appendices {appx} != [Appendix {num('app:reproducibility', nlab)}] the paragraph names")
+    note_appx = ("app:reproducibility",)
+    want_appx = [num(a, nlab) for a in note_appx]
+    if appx != want_appx:
+        bad.append(f"note appendices {appx} != {want_appx} (Appendices {', '.join(note_appx)}) the paragraph names")
+    for a in note_appx:
+        if a not in refs:
+            bad.append(f"the paragraph does not \\ref the note's appendix {a}")
     if num("app:negative-weight-background", nlab).split(".")[0] not in numbered:
         bad.append("app:negative-weight-background is not inside a numbered note section")
     # the records side: R1..R6 pair one-to-one with the note's sections; the others sit in the parts the text says
@@ -1880,6 +1887,8 @@ def records_map_self_test(note: Path) -> int:
     mut = [
         ("note gains Appendix B", "main_note.aux", None,
          r"\@writefile{toc}{\contentsline {section}{\numberline {B}X}{1}{appendix.B}}" + "\n"),
+        ("paragraph drops the note's appendix", "main_records.tex",
+         "for its Appendix~\\ref{app:reproducibility}.", "for its reproducibility appendix."),
         ("records loses Part III", "main_records.aux", "{part}{III\\hspace", "{part}{IIX\\hspace"),
         ("literal note numbers", "main_records.tex", "Sections~\\ref{sec:part-intro}--\\ref{sec:discussion-and-conclusions}",
          "Sections~1--6"),

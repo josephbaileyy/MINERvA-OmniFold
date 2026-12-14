@@ -1,0 +1,43 @@
+You are an independent second reader of a launch package (read-only; you change nothing). Packet: this directory, a
+`git archive` of commit 84ee67182f080cd9a0b054b57e15ff2d74367b22 (relevant files only) plus delta.diff (main
+117e8dd4 -> 84ee6718 for the two packages below; *.tsv excluded).
+
+WHAT CHANGED
+1. NEW docs/.../ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py (+ tests, mutants, README). It is
+   the producer of `rerun_class_pass`, the record that ll5d-launch's run_ll5d_launch.class_gate reads (see
+   ll5d-launch-20261209/run_ll5d_launch.py, class_gate, base_record, preflight). It reads a production LL5D rerun PW
+   (ensemble-ll5d-rerun-<UTC>), builds class manifests/repeats for three roster classes (LL5D toys, null roles,
+   extras), runs ensemble_class_verify.main in process per class, re-reads each member's C-RERUN result, and writes
+   ll5d-class.json with a scope-limit line.
+2. NEW mode `ll5d-rerun` in docs/.../verify-arrays-20261211 (the existing NERSC launcher for class verifications):
+   verify_guard.py --mode ll5d-rerun (runs verify_ll5d_class.main in process under the existing write lock, census
+   and audit hook, then validates ll5d-class.json), and the argument forms in login_verify.sh, sbatch_verify.sh,
+   connect_verify.sh, fetch_verify.sh; fill_verify_pins.py adds verify_ll5d_class.py to the bound set. Tests:
+   tests/test_verify_guard_ll5d.py, tests/test_scripts_ll5d.py. README.md section "The ll5d-rerun mode" states the
+   design and three items still open before a GO.
+The verify and second-reader modes must behave exactly as before.
+
+QUESTIONS (answer each, with file:line evidence from this packet)
+A. Correctness of the class verdict: can verify_ll5d_class.py return PASS (exit 0, verdict PASS) for a PW where a
+   member of the rerun set is missing, failed, not re-run, has a product different from its reference, has a
+   C-REPEAT witness that disagrees, or where the code differs between launch and side files? Check its use of the
+   driver's records against what run_ll5d_launch.py actually writes (field names, nesting, n_tasks/members_per_task,
+   attempts, side_controls, the rerun JSON layout, repeat records).
+B. Does ll5d-class.json carry exactly what class_gate compares (schema, set, verdict, table_sha256,
+   producer_commit, code), from the right sources, so that class_gate can neither wrongly pass nor wrongly fail on
+   a real PASS?
+C. The guard mode: any write outside VDIR/out, a lock/census bypass, an argv not fixed by the guard, a record
+   accepted that is not the record of this run, an exit code that is too low, or a path where numpy/ctypes is
+   imported outside the load window? Does any change alter the verify or second-reader modes' behaviour?
+D. The shell layers: can any argument reach the remote command, sbatch or the guard unvalidated; do the PW-name,
+   job-name (ensll5d_rerun_first/main/repeat, ensvrfy_l5r) and preflight checks match ll5d_login.sh and
+   run_ll5d_launch.py; can fetch print content from a non-plain file?
+E. The tests: does any test pass for a wrong reason (vacuous, asserting log wording only, expected values computed
+   by the code under test)?
+F. The README's three OPEN items: are they the right ones, and is anything missing that blocks a GO?
+
+FORMAT: first line `VERDICT: GO-READY` or `VERDICT: NOT GO-READY`. Then numbered findings, each with a severity
+(BLOCKER = a wrong PASS, a write outside VDIR/out, or a launch that fails on real inputs; MAJOR = a wrong verdict or
+refusal on a plausible input; MINOR; NIT), the evidence (file:line), a concrete failure scenario, and a fix. Say
+explicitly what you checked and found correct. Do not speculate beyond the packet; mark a premise you cannot verify
+from the packet as UNVERIFIABLE.

@@ -1,0 +1,58 @@
+# receipt 03-final: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/connect_f.sh on omni-fleet (cec252af70444d91a2a52ec33b180a5b), 2026-12-14T01:16:39Z
+# tree: a shared clone of the lane branch at 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f; origin/main there = that head (local fixture)
+# uname -s: Linux; bash: 5.2.21(1)-release; umask: 0002
+## A. the committed launcher, unchanged: sha256 fe8eb1c458629d84385609469b74fb5335a76247568d369c5e8814b0cea4dc0c
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/connect_f.sh fe8eb1c458629d84385609469b74fb5335a76247568d369c5e8814b0cea4dc0c ACK-COV2D-RECEIPT-20261214 smoke 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f --check-only
+REFUSED: no held cov2d window with token ACK-COV2D-RECEIPT-20261214
+rc=3
+## B. a receipt copy (sha256 f157cbf30e22f8ad2d98e825770e37fa5684aee7a09afae41da0d8b502bed192), differing from A only in these constants:
+29c29
+< SSH=/usr/bin/ssh
+---
+> SSH=$R/fx/bin/ssh
+31,33c31,33
+< LOCK=/Users/josephbailey/.cov2d/window.lock
+< CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+< KEY=/Users/josephbailey/.ssh/nersc
+---
+> LOCK=$R/fx/window.lock
+> CERT=$R/fx/k-cert.pub
+> KEY=$R/fx/k
+35c35
+< OUTROOT=/Users/josephbailey/lr-data/ensemble-final
+---
+> OUTROOT=$R/fx/out-03-final
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/connect_f.receipt-copy.sh f157cbf30e22f8ad2d98e825770e37fa5684aee7a09afae41da0d8b502bed192 ACK-COV2D-RECEIPT-20261214 smoke 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f
+blinding: 19 bound table files and the login snapshot name no .tape path
+pins: the 40 bound files are their blobs at M
+gates passed: launcher f157cbf30e22f8ad2d98e825770e37fa5684aee7a09afae41da0d8b502bed192, mode smoke, script 4cb66cf9166d216818b10c4e7fd2f7af70341cbc187e4fe3c9b608786a402744, token ACK-COV2D-RECEIPT-20261214, fleet omni-fleet, cert 170389s
+OUT=$R/fx/out-03-final/smoke-20261214T011640Z
+step s ssh_rc=255 (output not shown: commit OUT first)
+rc=255
+## OUT modes (mode type path), the launcher run under umask 0002:
+700 d smoke-20261214T011640Z
+600 f smoke-20261214T011640Z/launcher-sha256.txt
+600 f smoke-20261214T011640Z/remote-commands.txt
+600 f smoke-20261214T011640Z/s-rc.txt
+600 f smoke-20261214T011640Z/s.err
+600 f smoke-20261214T011640Z/s.out
+600 f smoke-20261214T011640Z/script-sha256.txt
+600 f smoke-20261214T011640Z/utc.txt
+600 f smoke-20261214T011640Z/window.txt
+--- OUT smoke-20261214T011640Z/launcher-sha256.txt
+f157cbf30e22f8ad2d98e825770e37fa5684aee7a09afae41da0d8b502bed192  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/connect_f.receipt-copy.sh
+--- OUT smoke-20261214T011640Z/remote-commands.txt
+s saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f smoke
+--- OUT smoke-20261214T011640Z/s-rc.txt
+255
+--- OUT smoke-20261214T011640Z/s.err
+RECEIPT-STUB: ssh refused, no network in a receipt: -F /dev/null -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default -o User=josephrb -o IdentityFile=$R/fx/k -o CertificateFile=$R/fx/k-cert.pub -o IdentitiesOnly=yes saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f smoke
+--- OUT smoke-20261214T011640Z/s.out
+--- OUT smoke-20261214T011640Z/script-sha256.txt
+4cb66cf9166d216818b10c4e7fd2f7af70341cbc187e4fe3c9b608786a402744  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/login_f.sh (sent as its verified snapshot)
+--- OUT smoke-20261214T011640Z/utc.txt
+start 2026-12-14T01:16:40Z
+s start 2026-12-14T01:16:40Z
+s end 2026-12-14T01:16:40Z rc=255
+--- OUT smoke-20261214T011640Z/window.txt
+token ACK-COV2D-RECEIPT-20261214

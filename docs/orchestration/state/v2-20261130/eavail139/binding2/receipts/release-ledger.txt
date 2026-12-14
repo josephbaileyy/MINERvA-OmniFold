@@ -1,0 +1,6 @@
+# EAVAIL139 binding 2: the release state of each WITHHELD band (EAVAIL139-BINDING-2.md 10.11-10.13). One line per band;
+# a later state is appended, never edited in place.
+# band  state  kept-v2 sha256  ruling  evidence
+Muon_Energy_MINOS_1  RELEASED  e4f5269bb283aa0437de2aca4db7f49b37c11b3744a0ffbbe895deb32fa89768  director-bailey, received by eav139 by 2026-12-11T10:37Z  ec39fd2e:receipts/release-fetch-20261211T102940Z/out/Muon_Energy_MINOS_1/out (ratio PASS, json d4dd1275e87d8e21c1f6edd2ce57dd86300c3b11fa3161c73b85f5b23188b902)
+Muon_Energy_MINOS_0  WITHHELD  5e091b83151f01eb28ad5879b7eb0924a307e0f0f8c196b18517210b9c7b3044  director-bailey: withheld until its re-run passes  job 63009841 TIMEOUT in its ratio step (10.13)
+Muon_Energy_MINOS_0  RELEASED  5e091b83151f01eb28ad5879b7eb0924a307e0f0f8c196b18517210b9c7b3044  director-bailey, received by eav139 by 2026-12-11T15:47Z  0db4d638:receipts/rerun-fetch-20261211T154408Z/out/Muon_Energy_MINOS_0/out (rerun job 63020253 COMPLETED 0:0, 1327 s; ratio PASS, json bb230e843bced75aa60f1f75a57492c1f51ad1563bc0d9b056218df5ba54204d, extremes 0.94131/1.04851 = expected; lstat before == after on 7 fields; pins-check 5e091b83) (10.14)

@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s 87277f098637c26f3431ec92467e1909e93faef1 submit universes /pscratch/sd/j/josephrb/ensemble-debug-arraysa-universes-20261211T022921Z/debug/debug-run.json:57a99f6a03c9580205e5aa5667ae92d4555c57544071b0d5f553c497e4797cc7

@@ -1,0 +1,18 @@
+You are a second reader (MEDIUM effort) of ONE narrow fix to a batch-job package. Read only the files in this directory. Do not edit anything. Report in plain text.
+
+CONTEXT. An LL5D pilot job ran four attempts concurrently in "wave 1" on one node: three `ll5d_b` members and one `data-central` writer. Each ll5d_b member opens its inputs with O_NOATIME, records each file's atime at its first open, and at its own end calls `atime_check()`. If any atime moved, it exits 8 (ll5d_b-300-330.txt, fd_1b_inv-90-112.txt). data-central (writer s5p_numerics) reads two of the same shared staged files (`/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz`, `.../bkg_dump.npz`) with plain opens. All three members tripped. A job of another lane also read those files at that time with plain opens. That cross-job reader is handled OUTSIDE this package by a scheduler window rule, and it is OUT OF SCOPE here.
+
+THE FIX (diff.txt, base 117e8dd4 → head 87819d0c):
+1. data-central moves to wave 2.
+2. A generator check, `atime_order` (make_pilot_part-atime-tables.txt), refuses the tables if any non-ll5d_b row shares a staged path (under staging_root; a directory covers its subtree; cmd tokens incl. `--flag=PATH`, plus reads/reads_hashed/reads_receipted keys) with an ll5d_b row and is not in a strictly later wave. It also refuses a guarded row with no staged path, and tables with no guarded row.
+3. The smoke's QOS/TL moves from debug 0:30 to regular 1:00 (THIS 2.0). The PW is renamed and the old one is added to USED_PW.
+4. Tests and mutants.
+The driver's `run_waves` (run_pilot_part-launch-run_waves.txt, header run_pilot_part-header-waves.txt) is UNCHANGED. tables/pilot-part-members.json is the regenerated table at head.
+
+QUESTIONS. Answer each with SOUND or DEFECT, and give file:line evidence from these files only.
+Q1. Does run_waves guarantee that every wave-1 attempt's process has EXITED before any wave-2 attempt is launched, including on the paths where an attempt fails, is deferred, or raises?
+Q2. In the regenerated table, does atime_order actually detect the data-central/member overlap (i.e., it is not vacuous), and would it refuse data-central in wave 1?
+Q3. Can a non-ll5d_b row name a staged path that atime_order misses? Consider cmd forms, `{REF}`/placeholder tokens, relative paths, symlink or `..` spellings, argv.json-file indirection (data-central's --npz/--bkg live inside a referenced argv.json, not in cmd), and fields the check does not read. Classify each miss: does it matter for THIS table, or is it only hypothetical?
+Q4. Do the new tests and mutants actually pin each behaviour that the fix claims? Name any claimed behaviour with no killing test.
+Q5. Is anything else in the diff wrong (PW/USED_PW bookkeeping, mode line, DESIGN.md claims against the code shown)?
+End with a one-line VERDICT: SOUND or REVISE, plus the list of DEFECT ids.

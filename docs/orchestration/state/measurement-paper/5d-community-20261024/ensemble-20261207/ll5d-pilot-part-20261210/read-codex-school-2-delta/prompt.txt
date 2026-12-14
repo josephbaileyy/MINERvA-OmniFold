@@ -1,0 +1,78 @@
+You are an independent checker. This is a focused DELTA read of a physics-analysis launch package, the "LL5D pilot
+part", at commit 694719ff. A first reader (read 1, its report in x/G_read1_report.txt) raised two BLOCKERs. The
+package's author REJECTED both. Our rule is that an author may not have the last word on rejecting a reader's BLOCKER,
+so you decide. Read only this directory (x/). Work read-only and create no files. Your FINAL MESSAGE is the report.
+
+Each file in x/ is an excerpt that prints the source file's own line numbers in its left column. Cite file:line as
+`<excerpt file>:<line number shown>`. The author's dispositions are in x/F_DESIGN_read1_dispositions.md. The class
+table facts the rejections rest on are in x/H_class_table_facts.json. The regenerated member table is
+x/H_pilot-part-members.REGENERATED.json.
+
+What the package does:
+- A login script (x/A_login_part.sh) runs a PREFLIGHT, the driver x/A_run_pilot_part.py with `--pass preflight`.
+- It then stages the tape references into `$PW/refs` with pilot_refs.py (x/A_pilot_refs.py).
+- It then submits a GPU job (x/C_sbatch_part.sh), which runs the driver's main and repeat passes.
+- At the preflight and in each pass, the driver calls the LL5D launch package's `gates()` WHOLE, with which="debug"
+  and set="rerun" (x/A_run_ll5d_launch.py, x/A_run_ll5d_launch_callees.py).
+- Each LL5D member step runs the wrapper `ens_ll5d_b.py run ...` built by `step_cmd`. After the step,
+  `member_checks` runs `ens_ll5d_b.py rerun-check ... --relocation-verdict V`.
+
+TASK A. Rule on each rejected BLOCKER: CONFIRM (the rejection is right: no defect) or REFUTE (the BLOCKER stands).
+Give the decisive lines either way.
+
+A1. Read 1's BLOCKER: "the login runs the LL5D read gate (gates() whole) before staging its references. On a fresh PW,
+    `$PW/refs` does not exist at the preflight, and the staging runs only after the preflight succeeds."
+    The author's rejection: at the preflight, nothing in gates() (or in the driver's own preflight()) reads anything
+    under `--refs` on disk.
+    - check_reads puts `refs` only into step_cmd argv STRINGS, which go to check_blinding. check_blinding opens only
+      an existing `.json` that resolves under the wrapper.
+    - reads_of(table) lists staged /pscratch inputs, not references.
+    - relocation() does not take refs.
+    - None of the four attempts in the member table has a `{REF}` read (the driver's preflight() lstat's every read).
+    - The job runs after staging. Its rerun-check reads `refs/<ref_dir>/<product>`, and pilot_refs.py stages exactly
+      the three members' tape rows (`reference_tape.member` = `<ref_dir>/<product>`) before sbatch.
+    - pilot-c's login has the same order (x/A_pilot-c_login_c.sh).
+    Check every path from the preflight that could touch `refs` on disk: Path.resolve, is_file, open, lstat, exists,
+    glob. Note that set="rerun" makes gates() build step_cmd for ALL the class table's rerun members, not only the
+    three in this part. Is any `--code-reference` (or other) path under refs opened or stat'ed at the preflight? Does
+    anything in the JOB need a reference that pilot_refs does not stage?
+
+A2. Read 1's BLOCKER: "the three worker `run` commands expand step_cmd without passing `--relocation-verdict` to the
+    wrapper."
+    The author's rejection: the wrapper's `run` has no such option.
+    - ens_capture.split_run_args (x/B_ens_capture.py) refuses any option not in its list, and `--relocation-verdict` is
+      not in it.
+    - Only the `rerun-check` subcommand takes `--relocation-verdict` (x/B_ens_ll5d_b.py), and member_checks passes it
+      there.
+    - The production step_cmd omits it too.
+    Is there any path by which the relocation verdict must reach `run` (e.g. through a RunMode option, an environment
+    variable, or the reference-free mode)? Is the job's relocation verdict actually the one that reaches rerun-check?
+
+TASK B. The S7 recorded-sha fix, read 1's finding 3 (x/C_run_pilot_part_S7.py: recorded_product, c_surr_step, c_surr;
+the diff x/I_DIFF_...). S7 now:
+- reads members 8 and 9's product and side file at the digests in the ll5d_b run record's side_files entry, and the
+  data central's at the digests in its ensemble_data.done;
+- refuses a non-unique member;
+- re-hashes the endpoints and every recorded file after reading them.
+The real record shapes are excerpted from a real fetch in x/D_smoke_fetch_s.out: an ll5d-family RUN record at about
+:540-585, and m1's ensemble_data.done at :335-347. Can S7 still consume bytes that are not the writer's recorded
+bytes? Can it pick the wrong attempt? Does the binding match the REAL record shapes, i.e. would it refuse the real
+output, or accept a wrong one? Can a recorded-digest refusal escape as a crash instead of c_surr.stop?
+
+TASK C. The resolved-path fence, read 1's finding 4.
+- check_endpoints (S4) and s7_preflight (S7) now also test os.path.realpath(p) against the literal and the resolved
+  protected roots (`fenced` is a lexical prefix test).
+- parse() requires --sealed to resolve outside the pass root, the main root, and their parent <PW>.
+Is there still a way for an endpoint or S1's file under a protected root to pass? Consider a symlinked file, a
+symlinked ancestor, `..`, a relative path, or a root that is itself a symlink. Is there a way for the sealed directory
+to resolve under <PW>? Can the parent check refuse a legitimate layout (sbatch passes `--root $PW/<pass>`,
+`--main-root $PW/main`, `--sealed $PW.sealed/<pass>`)?
+
+Tests for B and C are in x/E_tests.py. Say whether each fix's tests would catch the fix being undone.
+
+Report format:
+- First lines: `A1: CONFIRM|REFUTE`, `A2: CONFIRM|REFUTE`, then `NEW BLOCKERS: none` or a count.
+- Then numbered findings, each with severity BLOCKER | MAJOR | MINOR | NOTE, the file:line, the concrete scenario and a
+  fix.
+- State what you checked and found sound.
+- If the excerpts are not enough to decide something, say exactly which lines you would need. Do not guess.

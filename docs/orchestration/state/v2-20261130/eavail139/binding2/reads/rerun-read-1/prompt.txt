@@ -1,0 +1,34 @@
+You are a second reader of a NERSC launch package for a physics analysis. MEDIUM effort, SCOPED TO THE DIFF. Read-only:
+do not run anything that writes outside your sandbox, and do not contact any network.
+
+The packet (this directory) is a git archive at 0e3293c68fcbc53158a0390880a89f8e4250c4a2 of the binding-2 files, with:
+- RERUN-DIFF-45c86496-to-head.diff: the whole change under review (45c86496 = the previously reviewed and run
+  "release" package's records head);
+- SECTION-10.14-draft.md: the doc text that will describe the change;
+- SHA256SUMS-packet.txt.
+
+Context (facts from the committed records, quoted):
+- Release job 63009841 (phase "release", PAR 2, LIMIT 00:20:00) ended TIMEOUT 00:20:20. Band MINOS_1 finished and was
+  released. Band MINOS_0's verify (a sha256 of a ~54 GB CFS file) took 1092.0 s (driver log in the packet) against
+  94.0 s in an earlier job. Its ratio step was still reading at the kill.
+- The director approved a MINOS_0-only rerun: PAR 1; LIMIT 00:50:00 (1092 + 6 + 885 = 1983 s × 1.4 = 2776 s, rounded
+  up); the binding cap raised 7848 -> 9565 node-s (5345 spent before + 1220 for the release job + 3000); a fresh root;
+  and, as an addition, an lstat of the kept npz (in eav139-b2-prod, which is NOT in the protected list) before and
+  after, in the job's own receipts.
+- Design constraint: release's code paths must stay byte-identical (existing mutants anchor on them), so rerun is
+  added beside them. `fill_connect_b2.py check release` still fills the release connect at its old sha.
+
+Review the diff for:
+1. Correctness of the rerun phase: the config generated (make_config_b2.release_cfg(..., "rerun")), the fill
+   (anchors via rerun_anchors, the cap gate rerun_cap_gate, the spent receipts, the memory gate, FILES_SHA pins), and
+   whether the filled connect eavail139_b2_connect_rerun.sh is what those produce. Compare it with
+   eavail139_b2_connect_release.sh.
+2. eavail139_lstat.py: does it satisfy the job driver's receipt_checks (eavail139_b2_job.py) and P11 probe rules? Is
+   its comparison fail-closed? Is there any way it opens, reads, or writes the kept npz, or writes outside out/? Does a
+   failure in either lstat step STOP the job before or after the others, as intended?
+3. Whether any release, diag, pilot or prod behaviour changed (it must not).
+4. The tests and mutants: do they actually test the claims? Are there gaps that matter for a launch?
+5. Whether the sizing and the cap arithmetic in SECTION-10.14-draft.md match the code and the receipts.
+
+Report findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line and a concrete failure scenario. Do not
+report style. End with exactly one line: "VERDICT: GO", "VERDICT: GO WITH NITS" or "VERDICT: REVISE".

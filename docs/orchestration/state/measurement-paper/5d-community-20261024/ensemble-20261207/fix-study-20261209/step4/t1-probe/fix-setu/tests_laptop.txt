@@ -1,0 +1,42 @@
+# HEAD 88fb66433613322fca67b9afe68492a0acd6e727
+# clean clone, Python 3.12.2, numpy 1.26.4, no lightgbm (/Users/josephbailey/miniconda3/bin/python3), 2026-12-10T20:53:06Z
+# 08a02491925516fb6df6ff3e4d2de225a3c02893b8d8e864e45dc3d019cc2bb6  fs4_t1_prep_probe.py
+# f1ae9b4fd29aaf3b12f85726a517b38ebb8653115137f76438eb077898447162  sbatch_fs4_t1_prep_probe.sh
+# 27ce86b2de0c9631912c43ed83adcd702ff3ebe131fd6ea43dbe5c9e8f0e0662  tests/test_fs4_t1_prep_probe.py
+# 64b548e4d8145556d4dc46895b934cc05b35347ba3c2c39d9813a620fd99b254  tests/fs4_t1_prep_probe_mutation.py
+# e5b24a09ad5a8e2b8ad82ef1eaa21c8b26606aef4d93b05cd232c0a5551991b6  tests/s1_neither_inventory.tsv
+# ffe4bc553aadc48b77e1337d14d597d3d934922c30cd8f14d2c1ff98c82d7ff1  tests/test_uq_remediation.py
+# command: python3 -B -W ignore nd-unfolding/tests/test_fs4_t1_prep_probe.py -v
+test_compare_flags_a_changed_role_file (__main__.T1ProbeBuildsTheRealE1.test_compare_flags_a_changed_role_file) ... ok
+test_compare_refuses_a_reference_index_not_at_its_pin (__main__.T1ProbeBuildsTheRealE1.test_compare_refuses_a_reference_index_not_at_its_pin) ... ok
+test_the_e1_only_build_equals_the_full_builds_e1_files_and_compare_says_so (__main__.T1ProbeBuildsTheRealE1.test_the_e1_only_build_equals_the_full_builds_e1_files_and_compare_says_so) ... ok
+test_every_e1_role_and_feature_is_timed_once_and_the_build_and_matrices_are_timed (__main__.T2ProbeTimesEachPhaseAndRole.test_every_e1_role_and_feature_is_timed_once_and_the_build_and_matrices_are_timed) ... ok
+test_the_digest_load_and_construction_are_timed (__main__.T2ProbeTimesEachPhaseAndRole.test_the_digest_load_and_construction_are_timed) ... ok
+test_the_rebindings_are_restored (__main__.T2ProbeTimesEachPhaseAndRole.test_the_rebindings_are_restored) ... ok
+test_a_copy_whose_files_differ_from_the_reference_fails_the_run (__main__.T3RunStartsTheCopiesTogether.test_a_copy_whose_files_differ_from_the_reference_fails_the_run) ... ok
+test_a_failed_copy_fails_the_run (__main__.T3RunStartsTheCopiesTogether.test_a_failed_copy_fails_the_run) ... ok
+test_an_existing_root_and_zero_copies_refuse (__main__.T3RunStartsTheCopiesTogether.test_an_existing_root_and_zero_copies_refuse) ... refusing: /private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/tmp2r51nuf2/root exists
+refusing: --copies must be at least 1
+ok
+test_n_copies_run_at_once_and_the_summary_holds_each (__main__.T3RunStartsTheCopiesTogether.test_n_copies_run_at_once_and_the_summary_holds_each) ... ok
+test_a_modified_tracked_file (__main__.T4JobRefusesBeforeReading.test_a_modified_tracked_file) ... ok
+test_a_qos_other_than_debug (__main__.T4JobRefusesBeforeReading.test_a_qos_other_than_debug) ... ok
+test_a_timelimit_other_than_0_30 (__main__.T4JobRefusesBeforeReading.test_a_timelimit_other_than_0_30) ... ok
+test_an_existing_root (__main__.T4JobRefusesBeforeReading.test_an_existing_root) ... ok
+test_an_untracked_file_in_the_deploy (__main__.T4JobRefusesBeforeReading.test_an_untracked_file_in_the_deploy) ... ok
+test_another_pin (__main__.T4JobRefusesBeforeReading.test_another_pin) ... ok
+test_debug_preempt_passes_the_qos_check (__main__.T4JobRefusesBeforeReading.test_debug_preempt_passes_the_qos_check) ... ok
+test_outside_slurm (__main__.T4JobRefusesBeforeReading.test_outside_slurm) ... ok
+test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin (__main__.T4JobRefusesBeforeReading.test_the_job_names_only_the_staged_inputs_and_the_reruns_index_at_its_pin) ... ok
+test_the_reference_index_not_at_its_sha (__main__.T4JobRefusesBeforeReading.test_the_reference_index_not_at_its_sha) ... ok
+test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back (__main__.T5JobGetsPastTheSetup.test_a_setup_reading_an_unset_variable_does_not_stop_the_job_and_set_u_comes_back) ... ok
+test_the_real_setup_bytes_get_past_the_source (__main__.T5JobGetsPastTheSetup.test_the_real_setup_bytes_get_past_the_source) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 3.549s
+
+OK
+{"pass": false, "copies": 3, "node_wall_s": 0.308, "cpu_over_wall": [0.0, 0.0, 0.0]}
+{"pass": false, "copies": 3, "node_wall_s": 0.304, "cpu_over_wall": [0.0, 0.0, 0.0]}
+{"pass": true, "copies": 4, "node_wall_s": 0.323, "cpu_over_wall": [0.0, 0.0, 0.0, 0.0]}
+# exit 0

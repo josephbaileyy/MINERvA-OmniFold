@@ -1,0 +1,10 @@
+BLOCKER: no findings.
+
+MAJOR: no findings.
+
+MINOR | `eavail139_cexact_diag.py:81-87, 115-117` | Per-column multiset equality does not establish equality of the tuple multiset; `columns_multiset_differ` can be empty while the tree digests differ. | Two rows have values `(0,0)` and `(1,1)` in two columns on one side, but `(0,1)` and `(1,0)` on the other. Each column’s multiset matches, but the paired tuples—and therefore the digest—do not.
+
+MINOR | `eavail139_cexact_diag.py:86-97, 165` | NaN-versus-finite mismatches can make delta summaries `NaN`; `json.dumps` emits non-standard `NaN` rather than valid JSON `null` or a finite value. | A differing row has NaN in the CV column and a finite lateral value; a strict JSON consumer may reject the report.
+
+NIT: no findings.
+

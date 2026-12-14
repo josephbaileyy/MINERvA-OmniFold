@@ -1,0 +1,1 @@
+e5fae09d00c2ddceb1446dbdd9b1635c01029a3bf0b8fd716f7587bbef72eaa3  /Users/josephbailey/local-research/wt-latredump-fix/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/fetch_part.sh (sent as its verified snapshot)

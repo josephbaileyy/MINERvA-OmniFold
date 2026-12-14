@@ -41,6 +41,7 @@ if str(_ND) not in sys.path:
     sys.path.insert(0, str(_ND))
 import fd_gencmp as gc  # noqa: E402  (read_noatime, load_pins, QUADRANTS, cell_matrix, Stop, report)
 import s1_assemble as sa  # noqa: E402  (mat_cov, flux_weights, x01_scale, pt_index, functional_matrix, fine_map)
+import s5c_unfold  # noqa: E402  (mark_replica: KNOWN_ISSUES 113)
 
 FD = _REPO / "docs/orchestration/state/measurement-paper/5d-community-20261024"
 INPUTS_E = FD / "fd/gencmp-e/INPUTS.sha256"          # cited at M = 6cd095d6 (blob 728e7812), never re-pinned here
@@ -194,6 +195,7 @@ def replica_external(exp: dict, d_counts, m_draw, t_draw) -> dict:
     rep["w_truth"] = exp["w_truth"] * pm
     rep["w_reco"] = exp["w_reco"] * pm
     rep["tmpl_w"] = exp["tmpl_w"] * np.asarray(t_draw)
+    s5c_unfold.mark_replica(rep, exp)   # KNOWN_ISSUES 113, as bootstrap_replica
     return rep
 
 

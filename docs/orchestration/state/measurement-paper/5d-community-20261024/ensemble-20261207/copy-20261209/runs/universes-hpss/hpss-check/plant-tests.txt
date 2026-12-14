@@ -1,0 +1,6 @@
+good: VERDICT PASS (0 failed) 
+sha: VERDICT FAIL (2 failed) H2 H2b 
+drop: VERDICT FAIL (3 failed) H2 H2b H4 
+stream: VERDICT FAIL (1 failed) H3 
+hv: VERDICT FAIL (1 failed) H6 
+sacct: VERDICT FAIL (1 failed) H8 

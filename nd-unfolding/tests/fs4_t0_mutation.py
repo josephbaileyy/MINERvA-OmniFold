@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 ND = HERE.parent
 REPO = ND.parent
 T = "test_fs4_t0"
-EXPECTED_TESTS = 63
+EXPECTED_TESTS = 78
 EN, QU, JOB, PARENT, DER = "fs4_t0_entry.py", "fs4_t0_queue.py", "sbatch_fs4_t0.sh", "sbatch_fd_stab.sh", \
     "tests/fs4_t0_derived.py"
 # Tests with no mutant here, and why
@@ -44,6 +44,9 @@ EXEMPT = {
     "test_the_full_run_refuses_without_smoke_tsv":
         "two independent guards refuse it (the committed queue sums and the smoke DONE's task count); each has its "
         "own mutant below, so no single mutant reaches this test",
+    "test_every_staged_copy_is_cov2ds_stage_receipt":
+        "compares two committed records (ratio-relocation.json and cov2d's stage receipt s.out); no step (iv) code "
+        "computes either, and the mirror's docs/ is the live tree's",
 }
 MUTATIONS = [
     # 1. the B0 install
@@ -118,16 +121,16 @@ MUTATIONS = [
      '    argv = set_opt(argv, "--pseudo-seeds", f"{seed + 1}:{seed + 1}")\n',
      "test_every_row_is_its_source_outside_the_allowed_columns"),
     ("a hypothesis changed", QU, "        argv = staged_paths(argv, staged, True)\n        argv = set_opt(set_opt(argv, \"--tag\"",
-     '        argv = staged_paths(set_opt(argv, "--hypothesis", "docs/x.json"), staged, True)\n'
+     '        argv = staged_paths(set_opt(argv, "--hypothesis", "docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json"), staged, True)\n'
      '        argv = set_opt(set_opt(argv, "--tag"', "test_every_row_is_its_source_outside_the_allowed_columns"),
     ("a row dropped", QU, "    for seed in C3_SEEDS:\n", "    for seed in C3_SEEDS[:-1]:\n", "test_the_counts"),
     ("a split repeats a pair", QU, "        argv = staged_paths(set_pairs(argv, pair), staged, False)\n",
      '        argv = staged_paths(set_pairs(argv, "-:50" if pair == "-:51" else pair), staged, False)\n',
      "test_the_splits_cover_their_sources_exactly"),
     ("the smoke's B0 unfold dropped", QU, '    smoke_ids = [r["id"] for r in rows[:7]] + [smoke_b0]\n',
-     '    smoke_ids = [r["id"] for r in rows[:7]]\n', "test_the_smoke_is_its_eight_rows_first"),
-    ("a shard row dropped", QU, '        for r in sorted(rest, key=lambda r: -WEIGHT_S[r["family"]]):',
-     '        for r in sorted(rest, key=lambda r: -WEIGHT_S[r["family"]])[:-1]:',
+     '    smoke_ids = [r["id"] for r in rows[:7]]\n', "test_the_smoke_is_its_sixteen_rows_first"),
+    ("a shard row dropped", QU, '    for r in sorted(rows, key=lambda r: -WEIGHT_S[r["family"]]):',
+     '    for r in sorted(rows, key=lambda r: -WEIGHT_S[r["family"]])[:-1]:',
      "test_the_shards_are_disjoint_and_their_union_is_the_rest"),
     ("E_sig built from another closure", QU, '        argv, rel = b_row("nominal", f"fs4_{cell}_esig", f"runs/{cell}/esig")\n',
      '        argv, rel = b_row("W1", f"fs4_{cell}_esig", f"runs/{cell}/esig")\n', "test_e_bkg_rows_are_bs_nominal_row"),
@@ -139,16 +142,15 @@ MUTATIONS = [
     ("the hook records nothing", EN, '            st["opened"].add(p)\n', "            pass\n",
      "test_the_closures_record_what_they_opened_under_the_staged_roots"),
     ("the hook records the inputs' directory too", EN,
-     '        if event == "open" and (under(p, staged["bank"]) or under(p, staged["detector_dir"])):',
-     '        if event == "open" and (under(p, staged["bank"]) or under(p, staged["detector_dir"])'
-     ' or under(p, os.path.dirname(staged["npz"]))):', "test_the_other_rows_open_nothing_under_the_roots"),
+     '    recorded = [staged["bank"], staged["detector_dir"]] + (',
+     '    recorded = [staged["bank"], staged["detector_dir"], os.path.dirname(staged["npz"])] + (', "test_the_other_rows_open_nothing_under_the_roots"),
     # 8. the runner
     ("a line outside the table changed", JOB, "set -o pipefail   # NOT set -u\n", "set -o pipefail\n",
      "test_the_job_is_its_parent_with_only_the_tables_lines_changed"),
     ("the lanes' pipeline edited", JOB, '    [ "$g" -eq 0 ] || exit 255\n', '    [ "$g" -eq 0 ] || exit 0\n',
      "test_the_lanes_are_the_parents_pipeline_byte_for_byte"),
     ("the QOS reverted", JOB, "#SBATCH --qos=debug\n", "#SBATCH --qos=regular\n",
-     "test_the_header_is_the_smokes_debug_1_node_30_minutes"),
+     "test_the_header_is_the_smokes_debug_2_nodes_30_minutes"),
     ("the full run takes any node count", JOB, '[ "$NODES" = 8 ] || [ "$NODES" = 1 ] || {', '[ -n "$NODES" ] || {',
      "test_the_node_count_must_be_the_modes"),
     ("the fallback's shard set dropped", QU, "NODE_SETS = (8, 1)", "NODE_SETS = (8,)",
@@ -159,7 +161,7 @@ MUTATIONS = [
      "test_the_committed_queue_sums_are_this_generators_output_at_the_gos_root"),
     # 8b. the job's own limits and fail-closed checks (LR's read of #1975 and the second read)
     ("the time directive reverted", JOB, "#SBATCH --time=00:30:00\n", "#SBATCH --time=01:00:00\n",
-     "test_the_header_is_the_smokes_debug_1_node_30_minutes"),
+     "test_the_header_is_the_smokes_debug_2_nodes_30_minutes"),
     ("the per-node cap is not divided by n", JOB, "'BEGIN { print c / n }'", "'BEGIN { print c }'", "test_smoke_then_full"),
     ("the smoke takes any QOS", JOB, 'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*) ;;', 'case "$QOS" in *) ;;',
      "test_the_smoke_refuses_a_qos_other_than_debug"),
@@ -198,19 +200,61 @@ MUTATIONS = [
     ("full ignores a smoke STOP", JOB, '    [ -s "$OUT/log-smoke/DONE" ] && [ ! -e "$OUT/log-smoke/STOP" ] || {',
      '    [ -s "$OUT/log-smoke/DONE" ] && true || {', "test_full_refuses_after_a_smoke_stop"),
     ("full ignores a smoke task's end", JOB,
-     '        [ -e "$OUT/log-smoke/node-0/$id.end" ] || { echo "[stab] refusing: smoke task $id never ended" >&2; exit 2; }\n',
+     '        ls "$OUT"/log-smoke/node-*/"$id.end" > /dev/null 2>&1 || { echo "[stab] refusing: smoke task $id never ended" >&2; exit 2; }\n',
      "        true\n", "test_full_refuses_if_a_smoke_task_never_ended"),
     ("the node count is not checked", JOB, '[ "$SLURM_JOB_NUM_NODES" = "$NODES" ] || {', '[ -n "$NODES" ] || {',
      "test_the_node_count_must_be_the_modes"),
     ("a step's CPU count is not checked", JOB,
-     '    [ "$n" = "$NCPU" ] || { echo "[stab] refusing: node $k\'s step sees $n CPUs, not $NCPU" >&2; exit 7; }\n', "",
+     '    [ "$hn" = "${HOSTS[$k]} $NCPU" ] ||', '    [ "${hn% *}" = "${HOSTS[$k]}" ] ||',
      "test_a_step_that_does_not_see_the_whole_node_refuses"),
     ("a failed truth control runs the tasks", JOB, '    if [ "$tc" -ne 0 ]; then\n', "    if false; then\n",
      "test_a_failed_truth_control_stops_before_any_task"),
     ("a failed lane's rc is dropped", JOB, '[ "$r" -eq 0 ] || rc=$r; done', "true; done",
-     "test_a_failed_task_on_one_node_fails_the_run"),
+     "test_a_step_that_srun_fails_without_a_stop_fails_the_run"),
     ("the smoke's build loses its --queue", JOB, 'QARG=(--queue "$OUT/smoke.tsv"); else', "QARG=(); else",
      "test_smoke_then_full"),
+    # 9. the T0 fix (2026-12-10): job 62963719's placement and its unstaged fine ratios
+    ("a check step's host is not compared", JOB, '    [ "$hn" = "${HOSTS[$k]} $NCPU" ] ||', '    [ "${hn#* }" = "$NCPU" ] ||',
+     "test_a_check_step_on_the_wrong_host_refuses"),
+    ("the host list's length is not checked", JOB, '[ "${#HOSTS[@]}" = "$NODES" ] ||', 'true ||',
+     "test_a_host_list_that_is_not_the_jobs_refuses"),
+    ("a lane step's host is not checked", JOB, '[ "$me" = "$host" ] ||', 'true ||',
+     "test_a_lane_step_on_the_wrong_host_stops_every_node_before_any_task"),
+    ("the barrier ignores another node's STOP", JOB,
+     '        [ -e "$d/STOP" ] && { echo "{\\"reason\\": \\"node $k: another node stopped before every step started\\"}" > "$2/STOP"; exit 9; }\n',
+     "", "test_a_lane_step_on_the_wrong_host_stops_every_node_before_any_task"),
+    ("the barrier does not wait", JOB, '    [ "$up" -ge "$NODES" ] && break\n', "    break\n",
+     "test_a_step_that_was_not_created_trips_the_barrier_before_any_task"),
+    ("a lane step without the barrier", JOB, 'bash -c "$STEP_PRE$LANES$STEP_POST"', 'bash -c "$LANES$STEP_POST"',
+     "test_a_step_that_was_not_created_trips_the_barrier_before_any_task"),
+    ("an abort is not propagated", JOB, '    for d in "$L"/../node-*; do\n        ( set -C;', '    for d in "$L"; do\n        ( set -C;',
+     "test_a_failed_task_on_one_node_fails_the_run"),
+    ("a lane step placed by --relative", JOB, '--nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE', '--relative="$k" bash -c "$STEP_PRE',
+     "test_every_step_is_placed_by_host_name"),
+    ("the smoke header at 1 node", JOB, "#SBATCH --nodes=2\n", "#SBATCH --nodes=1\n",
+     "test_the_header_is_the_smokes_debug_2_nodes_30_minutes"),
+    ("the fine-ratio loader is not rebound", EN, ', (s5p_truths, "load_fine_rho", load_fine_rho)]', "]",
+     "test_the_f_null_closure_reads_the_staged_copy_and_writes_its_product"),
+    ("an unstaged fine ratio falls through", EN, '        if rho.get("path") not in staged["ratios"]:\n',
+     "        if False:\n", "test_an_f_null_without_a_staged_copy_refuses"),
+    ("the staged copy is read at its own digest", EN, '"rho_npz": {"path": path, "sha256": sha}})',
+     '"rho_npz": {"path": path, "sha256": __import__("hashlib").sha256(open(path, "rb").read()).hexdigest()}})',
+     "test_a_staged_copy_whose_bytes_differ_refuses"),
+    ("the map's pin is not the hypothesis file's", EN, '        if rho.get("sha256") != sha:\n', "        if False:\n",
+     "test_a_map_pin_other_than_the_hypothesis_files_refuses"),
+    ("the hook refuses no original", EN, '        if touches(p, staged["forbid"]):\n            st["forbidden"].append([event, p])',
+     '        if False:\n            st["forbidden"].append([event, p])',
+     "test_the_bound_loader_alone_opens_the_original_and_the_hook_refuses_it"),
+    ("a staged ratio dropped from the roots", EN, '"ratios_root": ratio_root, "ratios": ratios,',
+     '"ratios_root": ratio_root, "ratios": dict(list(ratios.items())[:-1]),',
+     "test_the_committed_map_covers_every_f_null_row_with_a_staged_copy_outside_the_originals"),
+    ("the ratio map takes another basename", EN,
+     ' or os.path.basename(staged) != os.path.basename(rho["path"])', "", "test_the_ratio_map_fails_closed"),
+    ("the smoke covers only its base 8", QU, "        if c not in covered:\n", "        if False:\n",
+     "test_the_smoke_is_its_sixteen_rows_first"),
+    ("the smoke on one node", QU, "    smoke_shards = longest_first([by_id[i] for i in smoke_ids], SMOKE_NODES, LANES)\n",
+     "    smoke_shards = longest_first([by_id[i] for i in smoke_ids], 1, 2 * LANES) + [[]]\n",
+     "test_the_smoke_is_one_round_on_its_two_nodes"),
     ("a node's STOP is not read", JOB,
      'for s in "$L/STOP" "$L"/node-*/STOP; do', 'for s in "$L/STOP"; do', "test_a_gate_stop_on_one_node_stops_the_run"),
 ]

@@ -1,0 +1,42 @@
+DISPOSITIONS — ll5d-repin-r3, the one delta read of #2135's ruling-(B) change (ens-build)
+Read: report.txt (codex-school2, gpt-6.2-sol, effort high; rc 0; packet at df063751). VERDICT REVISE: 1 BLOCKER,
+2 MAJOR, MINORs. It confirms B2 CLOSED (main and repeat; the tests feed the nested record) and the deploy parity
+(the deploy's deploy_delta on the producer; all failure shapes refuse). Under the review cap there is no read 4: the
+director requires a STOP test and a killing mutant for each item below (named here, results in the mutant receipt).
+
+BLOCKER  the recorded module digest can name other bytes than those the member, its check or the smoke ran
+                                                                                                    CLOSED 11f52e4d0
+  Confirmed: run_members sampled after srun started and never around cbind-check; debug attempts never re-hashed,
+  and debug_gate did not compare the receipt's cbind digest.
+  Fix: the module is sampled before each launch, after the step, and before/after cbind-check
+  (cbind_digest/cbind_same); checks.cbind_sha256 needs every sample == the gate's allowed digest. run_debug samples
+  the same way and STOPs on a change. debug_gate binds the receipt's cbind_sha256 and each cbind attempt's samples
+  to the deploy's copy now. Main, repeat and debug end with deploy_unchanged (still clean at the deploy commit).
+  STOP tests: RunPath.test_a_cbind_module_changed_in_the_step_or_the_check_is_a_stop,
+  test_a_cbind_module_changed_after_the_gate_is_recorded_as_run, DebugPass.test_a_cbind_module_changed_during_a_
+  debug_member_is_a_stop, DebugPass.test_the_gate_binds_the_smokes_cbind_module_to_the_deploys (receipt digest !=
+  the deploy copy), CbindAllow.test_a_deploy_changed_during_the_pass_fails_it, DebugPass.test_a_deploy_changed_
+  during_main_or_debug_fails_the_pass.
+  Mutants: R3-run-after-not-sampled, R3-after-not-compared, R3-at-check-ignored, R3-check-not-resampled,
+  R3-same-any, R3-debug-after-not-compared, R3-debug-stop-skipped, R3-gate-receipt-digest-any,
+  R3-gate-attempts-unchecked, R3-gate-attempt-after-unchecked, R3-gate-cbind-not-failing, R3-deploy-recheck-any,
+  R3-deploy-recheck-not-called-main, R3-deploy-recheck-not-called-debug, AL-recorded-from-gate.
+  KNOWN LIMIT (the director, 2026-12-12): a swap restored between two samples, as cbind-read-2's trust model (an
+  edit by the operator's own account between samples cannot be ruled out from the same account).
+
+MAJOR  the gate's child imports the module before the allow-list check                              CLOSED 11f52e4d0
+  cbind_gate now runs before check_deploy_delta. STOP test: CbindAllow.test_the_allow_list_is_checked_before_
+  deploy_delta_imports_the_module (a refusing allow-list; deploy_delta never called). Mutant: R3-delta-before-allow.
+
+MAJOR  coverage: AL-debug-uses-no-plan would survive                                                CLOSED 11f52e4d0
+  Confirmed (it survived at df063751). The committed-plan fixture's row is now its own value, not the literal the
+  mutant writes. Mutant AL-debug-uses-no-plan re-run at the new head.
+
+MINOR  -I in the gate child vs -B in the member: a PYTHONPATH-only dependency refuses the gate          ACCEPTED
+  Fail-closed. The driver itself runs under -I (sbatch_ll5d.sh:82), as do the login's tools (ll5d_login.sh:194,
+  206, 244), so a dependency reachable only through PYTHONPATH is not part of this package's environment.
+
+MINOR  coverage: set-new repeat through the driver entry point; deploy_delta rc 0 with empty or malformed stdout;
+  a first-record-only plan mismatch in the verifier; the emitted cbind digest summary                 PARTLY CLOSED
+  deploy_delta rc 0 empty / non-JSON cases added (DeployDeltaParity). The others stay MINOR: main and repeat share
+  first_census (r3 itself confirmed both call it before branching).

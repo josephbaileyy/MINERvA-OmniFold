@@ -1,0 +1,46 @@
+universes139 read 2 (codex-school2 gpt-6.2-sol HIGH, NOT GO-READY): disposition by ibu-chi. Fixed after c98e2211; each
+fix has a test that fails without it.
+
+A. Round 1: #1, #8 and #10 CLOSED, as the reader found. Status of the PARTLY CLOSED items:
+ 2 ACCEPTED, with the reader's condition now a written launch condition (README Census): nothing writes under the
+   input roots from preflight to the last member, to be confirmed with eav139 at the fence. Census reads now refuse
+   on OSError with a path-specific Refused (not an exit 2).
+ 3 ACCEPTED as the reader judged sound under a single-writer PW: the census and the digest come from separate reads
+   of one file the same driver wrote. Carrying the preflight digest through sbatch is recorded for the director as a
+   later hardening of the submit script.
+ 4 FIXED (chain): the preflight now checks each validation's SHA256SUMS and run.json at its done marker's digests
+   (validation_chains; test_the_preflight_checks_each_validation_chain). ACCEPTED (read map): a table missing a
+   weight read is refused at run time and not before. member_checks requires run.json's pinned reads to EQUAL the
+   table's, so the member (and the smoke, which covers all three shapes) FAILS closed. Deriving weight_keys at
+   preflight would mean calling the frozen wrapper's probe outside a member.
+ 5 FIXED (anchor inputs): an anchor's inputs_sha256 must be EXACTLY its cmd's --argv-json and --read-pins files plus the
+   anchor roster at its sha (test_check_table_139_refuses_an_anchor_input_not_named_by_its_cmd). ACCEPTED as the
+   reader judged sound: trust in the regenerated, login-pinned table's executable and operands. The anchor's C-BIND
+   evidence is the class verifier's (item 7).
+ 6 see B.
+ 7 OPEN by design: admission waits on ens-build's verifier --roster mode (README step 7).
+ 9 ACCEPTED: every current anchor weight is in the census (the reader verified it). A future anchor set is a new
+   table, and a new table means a new read.
+B. Regressions:
+ BLOCKER (the hook rejects the digest-bearing first record): FIXED. class_manifest_arrays_a.want_identity derives
+   {"pass", "job", "sha256": sha256(preflight.json)}, exactly as first_table does. New Hook tests, run in all three
+   classes: test_the_drivers_own_first_record_is_accepted feeds run_arrays_a.first_table's own record to the hook (red
+   on an in-memory mutant with the old {pass, job} identity), and test_a_preflight_rewritten_after_first_refuses. The
+   fixture re-syncs the records whenever a test rewrites the preflight on purpose, so each old test still meets its
+   own refusal. The identity test gains a digest-less and a wrong-digest first record.
+ MAJOR (packing binds no submission or table): FIXED. The fetched first record's slurm_job must be the first
+   allocation's id, and its table sha256 must be the committed table's (Unreadable otherwise). Test:
+   test_a_first_record_of_another_job_or_table_is_unreadable (4 cases).
+ MINOR (a live wave with no table row): FIXED. Member steps with no make-table step before them FAIL in a live debug
+   or first job (test_a_live_first_job_with_anchor_steps_and_no_table_step_fails). The if/elif chain stays as before.
+ MINOR (--x=v producer forms): FIXED. producer_option() parses both forms and refuses a repeat or a missing value.
+   shape_139 and the npz/bkg pin check use it (test_producer_options_parse_in_both_forms).
+ MAJOR (argv read before path checks): FIXED. plain_committed() walks every component under the deploy with lstat (no
+   symlink), opens the file O_NOFOLLOW, requires a regular file and checks its sha256, all before parsing
+   (test_the_committed_argv_is_never_read_through_a_symlink).
+ MINOR (roots in debug; fenced descendants): FIXED for debug: the smoke checks the roots of its four members only
+   (all of them are the table's roots, which the table step also uses). ACCEPTED: a fenced descendant inside a root
+   is refused by the wrapper's own allowed_roots/guard at member start, and check_reads scans the fence over every
+   read. Missing census files now give a Refused.
+C. MINOR (fetch omits first-job tails): FIXED. fetch_arrays_a.sh selects first/arrays-run.json's failed anchors and
+   falls back to first/logs/* when first has no record. Pins refilled; scripts suite 66.

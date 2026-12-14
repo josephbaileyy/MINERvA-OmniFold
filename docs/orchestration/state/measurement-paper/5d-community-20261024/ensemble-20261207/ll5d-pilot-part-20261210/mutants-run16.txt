@@ -1,0 +1,27 @@
+mutants run 16 (ens-build): read 11's dispositions, 2 change-only mutants at 7dea7dfa302570d5119e2446c1e44957b4d651c2
+started 2026-12-11T13:23:27Z; clone git clone --shared; nice 19; BLAS=1; ops-director 'SLOT GO ens-build'
+result: 2 KILLED, 0 SURVIVED (gaterc restored with an EXIT-trap test; connectignored against the pathspec-strict fixture)
+script (bash, from the package dir):
+  C=CheckRunsTheLoginGates
+  for g in "H $C.test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse gaterc" \
+           "I ConnectRunsTheCheck connectignored"; do
+    read -r name tests only <<< "$g"
+    echo "== group $name: --tests $tests --only $only; started $(date -u +%FT%TZ)" >> "$OUT"
+    nice -n 19 /Users/josephbailey/miniconda3/bin/python3 -I -B mutants_pilot_part.py --clone "$S/mut-clone" --head "$H" \
+      --tests "$tests" --only "$only" </dev/null >> "$OUT" 2>&1
+    rc=$?
+    echo "== group $name rc=$rc ended $(date -u +%FT%TZ)" >> "$OUT"
+    [ "$rc" -eq 0 ] || rcall=$rc
+  done
+
+== group H: --tests CheckRunsTheLoginGates.test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse --only gaterc; started 2026-12-11T13:23:30Z
+baseline head=7dea7dfa302570d5119e2446c1e44957b4d651c2 tests=CheckRunsTheLoginGates.test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse rc=0 failed=[] seconds=53.4
+gaterc	KILLED	rc=1 by=test_a_stop_in_a_subshell_and_a_skipped_roots_line_refuse seconds=53.7	a replay that reaches its sentinel and exits nonzero (an EXIT trap) passes (read 11 #3)
+mutants: 1 killed, 0 survived, 0 invalid, of 1
+== group H rc=0 ended 2026-12-11T13:25:23Z
+== group I: --tests ConnectRunsTheCheck --only connectignored; started 2026-12-11T13:25:23Z
+baseline head=7dea7dfa302570d5119e2446c1e44957b4d651c2 tests=ConnectRunsTheCheck rc=0 failed=[] seconds=29.0
+connectignored	KILLED	rc=1 by=test_a_checkout_that_is_not_ms_tree_refuses_before_the_check seconds=31.9	the smoke's exit 9 ignores ignored files under the inputs' root (read 10 #2)
+mutants: 1 killed, 0 survived, 0 invalid, of 1
+== group I rc=0 ended 2026-12-11T13:26:31Z
+all groups rc=0

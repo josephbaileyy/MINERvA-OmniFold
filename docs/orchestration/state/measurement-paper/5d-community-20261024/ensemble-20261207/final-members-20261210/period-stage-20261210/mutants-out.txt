@@ -1,0 +1,13 @@
+baseline rc=0 OK
+KILLED   D-exists check dropped rc=1
+KILLED   tar md5 not checked rc=1
+KILLED   member sha not checked rc=1
+KILLED   partial re-hash skipped rc=1
+KILLED   inode check before link dropped rc=1
+KILLED   receipt re-hash dropped rc=1
+KILLED   D made before the copies rc=1
+KILLED   hsi stdin inherited rc=1
+KILLED   receipt mtime from the source rc=1
+KILLED   listing not checked rc=1
+KILLED   DONE word changed rc=1
+MUTANTS: 11, survivors+problems 0

@@ -1,0 +1,44 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "aec6ee97286ad15674a1ccb7eb0a810ab2d511dd",
+ "names": [
+  "SQUEUE_FENCE_NO_ALL"
+ ],
+ "harness_sha256": "b2cb57d4039f07e3f918a6c6f41bc3bc5629423c93c9854ba698869abf9e0c4a",
+ "targets": [
+  "stagec",
+  "jobc"
+ ],
+ "files": {
+  "eav139_order3_stage_connect.sh": "2076407d3c2b5b1ebdf2b7bfe9d5a394582f94f8f806ae39abb3cef47df39da4",
+  "test_connect_order3.py": "e17cbc0cb3795faf009ce4406c1dcdcf5d86e027bb59dd29f135a46e4809a41e",
+  "eav139_order3_connect.sh": "d8b2e3763df14796c82da4edecec73b053789d85f3f1cf606da209c101d7bdfd"
+ },
+ "controls": {
+  "test_connect_order3.py": {
+   "rc": 0,
+   "tests": 63,
+   "not_ok": [],
+   "skipped_no_root": [],
+   "tail": [
+    "Ran 65 tests in 210.989s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "jobc",
+   "name": "SQUEUE_FENCE_NO_ALL",
+   "test": "test_fence_sees_hidden_partition_jobs",
+   "verdict": "killed",
+   "why": "test_fence_sees_hidden_partition_jobs FAIL (+1 more)"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 1,
+  "killed": 1
+ }
+}

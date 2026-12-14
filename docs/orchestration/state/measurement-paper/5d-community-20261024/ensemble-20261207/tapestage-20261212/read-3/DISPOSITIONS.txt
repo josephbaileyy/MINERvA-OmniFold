@@ -1,0 +1,74 @@
+Read 3 (codex-school2, gpt-6.2-sol, medium) of the package at dd4e9c5a: VERDICT NOT-READY.
+It accepted the 0700-top argument for this threat model ("the 0700 top and work directory address the pathname
+races for the stated threat model").
+Status: CLOSED 2, 10, 13, 14, M4, M5, m7; ACCEPTED 1, 4, 11, B1; OPEN 3, 5, 6, 7, 8, 9, 12, B2, M3, M6.
+New: 1 BLOCKER, 3 MAJOR, 1 MINOR.
+FIXED = changed in this PR, with the test that now fails on the defect. Mutants are in mutants_tapestage.py.
+
+New defects
+
+BLOCKER (stage_tape.py write_ro: a failed .tmp unlink after the PASS link rolls back under a PASS receipt)
+  FIXED. The hard link is the publication point. write_ro unlinks the .tmp in its failure path only. After the link
+  succeeds, a failed .tmp unlink is returned as a note and never raises. A SHA256SUMS leftover is listed in the
+  receipt's "leftovers"; a RECEIPT.json leftover goes to stderr. Same fix as items 7 and B2.
+  Tests: test_a_failed_tmp_cleanup_after_the_pass_receipt_keeps_the_pass,
+  test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt. Mutants S36, S41.
+
+MAJOR (promote: lstat fails after a successful link; the name is untracked)
+  FIXED. The name is recorded with an unknown inode before the error propagates. The rollback removes a recorded
+  name with an unknown inode (only this run's link can have made it, under the 0700 top). A failed directory unlock
+  is now listed in cleanup_errors. Same fix as M3.
+  Test: test_an_unreadable_final_name_after_its_link_is_rolled_back. Mutants S37, S38.
+
+MAJOR (login: an unchecked job.jobid write; release with no usable id file)
+  FIXED. The parsed local id goes into the cancel list before the write. A failed write STOPs, which cancels the
+  job, before any read-back or release. A routed id is cancelled with scancel -M even when the write failed, and the
+  cancel's rc is appended to job.jobid. Fetch now prints job.jobid's content when it is not a local id. Same fix as
+  item 8.
+  Tests: test_sbatch_failures (job.jobid a directory: STOP, scancel 101, no scontrol; the same with a routed id:
+  scancel -M; the routed id and its cancel rc kept). Mutant L31.
+
+MAJOR (squeue: a job name with spaces shifts the state field)
+  FIXED. The format is '%i %T %j', with the name last. The state is field 2, and the name is the rest of the line.
+  Test: test_refusals_before_any_write (a RUNNING job named "enstape_retry COMPLETED" refuses). Mutants L04, L24,
+  L30. Same fix as item 9.
+
+MINOR (a failing PASS print turns a committed PASS into a failed exit)
+  FIXED. After the PASS receipt, the print is best effort and the exit is 0.
+  Test: test_a_broken_stdout_after_the_pass_receipt_is_still_a_pass. Mutant S39.
+
+Items still OPEN in read 3
+
+3 and M6 (stdio paths not read back; field checks by grep, not a parser)
+  FIXED. The record is split into whitespace tokens. Each key read (JobId, JobName, QOS, TimeLimit, JobState, Reason,
+  StdOut, StdErr) must occur exactly once, and must be the expected token. StdOut and StdErr must start with
+  work/logs/. Only the prefix is checked, because no record here shows whether scontrol prints %x/%j expanded; the
+  prefix holds either way.
+  Tests: test_a_job_record_that_is_not_the_request_is_cancelled (a wrong QOS plus "QOS=xfer" in a free-text field;
+  StdOut and StdErr elsewhere; a second StdOut). Mutants L32, L33.
+
+5 (no archive-time header evidence)
+  NOT CHANGED; the director's call at GO. Checking the header types of the pinned archive needs a NERSC read; this
+  lane makes none. A link header in stage0 STOPs both modes before any promotion. The worst case is one lost xfer
+  job and no wrong bytes. preserve.log:4 is the diagnostic read 3 cites.
+
+6 (no whole-archive structural check after the end marker)
+  CHANGED to a RECORDED check, not a gate. The stager now finds where tarfile met the end-of-archive marker. It
+  checks that every byte after it is zero: the bytes tarfile had already buffered (a 4 MiB kept tail) and the rest
+  of the stream. It records end_of_archive and trailer_zero per group in RECEIPT.json and the job log.
+  It does not refuse on a non-zero trailer. cstat.tar and central.tar are htar archives (each has a .idx,
+  hsi-ls-after.txt:3-4,7-8), and no record shows how htar pads its tail, so a gate could falsely STOP set A. The
+  guarantee is per staged file: every staged file is a listed regular member, seen once before the marker, at its
+  pinned size and sha256, from a stream whose bytes and md5 (and sha256 for stage0) are the preserved archive's.
+  Test: test_the_trailer_after_the_end_marker_is_recorded (a clean archive records true; an archive with a link
+  after the marker, inside tarfile's buffer and after it, records false and stages only the pinned files).
+  Mutants S06, S40.
+
+7, B2, M3, 8, 9: FIXED, as the new defects above.
+
+12 (a token from another family; mode and commit not bound before connecting)
+  NOT CHANGED; the director's call at GO. The checks that could bind them need the window lock's format, which is
+  cov2d's (rev 13), and the GO's format, which is the director's. This package opens neither file. The connect
+  refuses without a held window token. Its OUT records the mode and token, and the login output it
+  captures prints M. The PR asks cov2d whether the
+  connect should also require the lock to name enstape_stage before it connects.

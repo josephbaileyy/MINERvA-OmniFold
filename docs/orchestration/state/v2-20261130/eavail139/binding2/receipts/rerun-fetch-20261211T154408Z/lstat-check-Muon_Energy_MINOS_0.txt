@@ -1,0 +1,1 @@
+LSTAT OK (before == after on 7 fields)

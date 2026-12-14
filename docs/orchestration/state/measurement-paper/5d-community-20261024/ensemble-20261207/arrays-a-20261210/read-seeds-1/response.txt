@@ -1,0 +1,25 @@
+Response to read 1 of the seeds widening (codex-school2, gpt-6.2-sol, high, at e5b00ae7): NOT READY, 2 MAJOR, 3 MINOR.
+ibu-chi, 2026-12-11. Every finding is accepted and fixed in the commit that adds this file.
+
+MAJOR 1 (seeds required universe-only staging roots): FIXED. make_arrays_a_tables.py SEED_INPUT_ROOTS = (S/inputs,),
+  used by every seeds member cmd, the table step and the table's input_roots. Seeds read only the staged central npz
+  and background dump, both under inputs/. The driver never validates the roots (no check_input_roots in
+  run_arrays_a.py or run_pilot.py), so the change is the generator's alone. Seeds table 5a37ad59 (was c727a797); the
+  80 attempt argv files are byte-unchanged (diff -r rc 0); universes still regenerates byte-identical (0d4963ac).
+  PyROOT probe (sbatch_arrays_a.sh:114): KEPT, deliberately. The root_6_28 environment always has ROOT, universes
+  needs it, and a class-conditional probe would be a change with no failure it prevents.
+MAJOR 2 (packing check could pass another class's evidence): FIXED. check_packing_arrays_a.one_class(rows, files),
+  called first in check(): every fetched record that names a class (preflight, debug receipt and marker, run records)
+  names one class of CLASS_TAGS, and every ensarra job name (dbg, first, main, rep) carries that class's tag; a mixed
+  fetch is UNREADABLE before any wave. With no class-naming record yet (a live fetch) the job tags must still be one.
+MINOR 3 (login and driver disagreed on malformed SHA256SUMS rows): FIXED, one rule in both. run_arrays_a.SUMS_LINE:
+  every line '<64 hex>  <plain name>', each name once, else refused; the login checks the same with grep -x and
+  uniq -d before it reads the class's line. Planted cases (a trailing field, a duplicate line, a one-space line, the
+  good file): login and committed_table both REFUSE the three bad ones and ACCEPT the good one.
+MINOR 4 (builder accepted argv the wrapper rejects / a seed not matching the tag): FIXED. roster_seeds refuses a
+  repeated option (as --x or --x=v) or '--' (the wrapper's producer_args rule) and a --tag that is not
+  S1seed<--estimator-seed>. The eight committed task lines pass, as the reader found.
+MINOR 5 (DEF comparison mislabelled C-REPEAT): FIXED. The seeds table's definition.run and both README definition
+  bullets say C-BIND against the stored references.
+
+Not re-checked by the reader (outside the packet): universes byte-identity (re-run here: 0d4963ac, rc 0).

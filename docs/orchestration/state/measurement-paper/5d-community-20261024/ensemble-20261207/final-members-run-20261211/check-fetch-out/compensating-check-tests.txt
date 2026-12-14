@@ -1,0 +1,26 @@
+$ python3 -B test_check_fetch_out_f.py -v   (planted negatives per clause)
+test_a_control_character_in_a_file_header_path_fails_c (__main__.CheckFetchOut.test_a_control_character_in_a_file_header_path_fails_c) ... ok
+test_a_control_character_in_a_manifest_name_fails_c (__main__.CheckFetchOut.test_a_control_character_in_a_manifest_name_fails_c) ... ok
+test_a_missing_run_section_fails_a (__main__.CheckFetchOut.test_a_missing_run_section_fails_a) ... ok
+test_a_newline_in_a_manifest_name_fails (__main__.CheckFetchOut.test_a_newline_in_a_manifest_name_fails) ... ok
+test_a_non_hex_manifest_digest_fails_b (__main__.CheckFetchOut.test_a_non_hex_manifest_digest_fails_b) ... ok
+test_a_product_stop_section_counts (__main__.CheckFetchOut.test_a_product_stop_section_counts)
+The third glob of :42: a product/ensemble-union/STOP-*.json section satisfies (a) for its attempt. ... ok
+test_a_regular_file_where_ensemble_union_is_expected_fails_a (__main__.CheckFetchOut.test_a_regular_file_where_ensemble_union_is_expected_fails_a)
+fetch_f.sh:42's fail-open: the RUN section is gone and the MANIFEST lists ensemble-union as a file. ... ok
+test_a_roster_attempt_never_seen_fails_a (__main__.CheckFetchOut.test_a_roster_attempt_never_seen_fails_a) ... ok
+test_a_tab_in_a_manifest_name_fails_c (__main__.CheckFetchOut.test_a_tab_in_a_manifest_name_fails_c)
+fetch_f.sh:55-60's fail-open: a tab in a name splits the row. ... ok
+test_an_empty_file_header_digest_fails_b (__main__.CheckFetchOut.test_an_empty_file_header_digest_fails_b)
+fetch_f.sh:32's fail-open: show() prints sha256= empty. ... ok
+test_an_empty_manifest_digest_fails_b (__main__.CheckFetchOut.test_an_empty_manifest_digest_fails_b)
+fetch_f.sh:58's fail-open: a failed sha256sum prints an empty digest with rc 0. ... ok
+test_the_real_smoke_receipt_passes (__main__.CheckFetchOut.test_the_real_smoke_receipt_passes) ... ok
+test_unframeable_receipts_fail (__main__.CheckFetchOut.test_unframeable_receipts_fail) ... ok
+test_usage (__main__.CheckFetchOut.test_usage) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.768s
+
+OK
+rc=0

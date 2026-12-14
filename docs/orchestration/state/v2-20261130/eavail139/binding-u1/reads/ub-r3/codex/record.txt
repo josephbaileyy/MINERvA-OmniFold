@@ -1,0 +1,12 @@
+account: codex-school2
+model: gpt-6.2-sol (codex.err header)
+effort: high (-c model_reasoning_effort=high in argv)
+read: 3 (ub-r3)
+argv: CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "$(cat <packet>/prompt.txt)" </dev/null
+started: 2026-12-12T12:49:27Z
+ended: 2026-12-12T12:55:01Z
+sandbox: read-only; run from a scratch dir of git-archive copies and diffs (not committed)
+route: codex-school weekly at 100%, so codex-school2; effort HIGH (crit-path launch read). ops was told before it started and that it would start ~12:55Z; it started at 12:49:27Z, earlier than announced (ops had said there was no hold). ops was told of the end at 12:55Z.
+rc: 0
+report bytes: 5855; err tail checked: the last lines are the report's closing text, 'tokens used' and the count. The 3 'usage limit' matches in codex.err are the binding doc's own sentence about ub-r2's first attempt (in the diff and the file shown to the reader), not a limit error.
+review cap: the director capped U-B at three reads (12-12 ~13:00Z): no read 4; the director reviews the r3 MAJOR fix's delta.

@@ -1,0 +1,36 @@
+M 20a9f87a016ed94fecfdd6cfa53698c441c7821b
+1. sha256 46583f5417c98931f355409c484133723177277d4fc59242e01d940433295258 stage_nullsF_login.py
+1. sha256 dc2ca91f271d8f867d1de70c0de0e2f0e8b6aa8aded985567880ffe1723a887d fs4_stage_connect.sh
+1. sha256 3065f6be61caccd4bcadb503971da6340d8a2c4ffcb964ff09694aaa360062be test_stage_nullsF.py
+1. sha256 5d2e07aa7ca093fb66eb091f6b2d3c0dbf8b7e21acd9d696a906a4200bd7b3ce mutants_stage_nullsF.py
+ok   1. the driver pins the script's sha256 (46583f5417c98931)
+ok   1. the driver sends the hashed snapshot on stdin
+ok   1. remote command: ['exec timeout -k 10 600 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -']
+ok   2. ROOTS ['/pscratch/sd/j/josephrb']
+ok   2. 4 table rows, 4 READOUT size rows
+ok   2. rho-genie_cv-F.npz size 37568 sha256 124e726163b38d24 == JSON 124e726163b38d24 + READOUT
+ok   2. rho-genie_mec-F.npz size 37982 sha256 2945a15a54dcf71f == JSON 2945a15a54dcf71f + READOUT
+ok   2. rho-nuwro_cv-F.npz size 42605 sha256 c5e10bd0edf70b8a == JSON c5e10bd0edf70b8a + READOUT
+ok   2. rho-gibuu_cv-F.npz size 39772 sha256 d8f52112b010e5ad == JSON d8f52112b010e5ad + READOUT
+ok   2. TOTAL is the table's sum
+ok   3. prot.txt is 9de02274bd834d11
+ok   3. T0 FENCE_OUT is ffc3df52da9aa376
+3. 36 protected, 7 T0 forbid roots, 0 active read-ban roots (readban-20261208: every entry is a comment; the .tape ban was lifted 12-08)
+ok   3. read /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz vs protected: -
+     vs T0 forbid roots: [('/pscratch/sd/j/josephrb/s5p-20260926', 'UNDER')]
+ok   3. read /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz vs protected: -
+     vs T0 forbid roots: [('/pscratch/sd/j/josephrb/s5p-20260926', 'UNDER')]
+ok   3. read /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz vs protected: -
+     vs T0 forbid roots: [('/pscratch/sd/j/josephrb/s5p-20260926', 'UNDER')]
+ok   3. read /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz vs protected: -
+     vs T0 forbid roots: [('/pscratch/sd/j/josephrb/s5p-20260926', 'UNDER')]
+ok   3. SRC /pscratch/sd/j/josephrb/s5p-20260926/ratios/nullsF
+ok   4. S /pscratch/sd/j/josephrb/fs4-stage-20261210
+ok   4. write root /pscratch/sd/j/josephrb/fs4-stage-20261210 vs protected: -
+ok   4. write root /pscratch/sd/j/josephrb/fs4-stage-20261210 vs T0 forbid: -
+ok   4. write root /pscratch/sd/j/josephrb/fs4-stage-20261210 vs read ban: -
+ok   5. calls == the route
+ok   5. no shutil/subprocess/glob/pathlib
+ok   5. reads open O_RDONLY|O_NOATIME|O_NOFOLLOW
+ok   5. the only source opened is SRC/<table name>
+RESULT: CLEAR

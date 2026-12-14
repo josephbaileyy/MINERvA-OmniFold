@@ -1,0 +1,36 @@
+Read 5 reviewed `ec28f8de` against `2df006de`. One MAJOR defect remains in the held-job readback.
+
+### MAJOR — Free text can still satisfy the GPU gate
+
+`jobcheck` counts tokens across flattened `scontrol` output. Slurm 25.11.8 emits seven of the checked keys once in an ordinary single-job record, and emits `TresPerNode` once **if set**. I ran the shell check against a record built from that formatter. A correctly configured held job passed. Read 4’s two-GPUs-per-node record with a contradictory comment stopped. A record with two GPUs in `ReqTRES` and `TresPerJob`, no actual `TresPerNode` field, and `Comment=request TresPerNode=gres/gpu:4 expected` passed `jobcheck` and would reach `scontrol release`. A valid four-GPU record with the same comment stopped because the token appeared twice. The receipt cited in the README is absent from the archive. [login_verify.sh:230](/private/tmp/claude-501/s/934257318242/scratchpad/read-verify-r5/in/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh:230), [Slurm 25.11.8 formatter](https://github.com/SchedMD/slurm/blob/slurm-25-11-8-1/src/scontrol/info_job.c), [NERSC Perlmutter timeline](https://docs.nersc.gov/systems/perlmutter/timeline/)
+
+Use structured Slurm output and require one job record with an explicit per-node GPU value of four before release. [SchedMD `scontrol` documentation](https://slurm.schedmd.com/scontrol.html)
+
+### Read 4 dispositions
+
+| Finding | Disposition |
+|---|---|
+| Write-lock hard-link alias | **CLOSED** — The full scan refuses a multiply linked entry before the chmod loop. `verify_guard.py:177–198` |
+| Login root relock | **CLOSED** — Mode bits govern reopen and disarm. Stubbed TERM and failed mkdir both reached relock. A failed mode readback left cleanup armed for retry. `login_verify.sh:54–75,152–163` |
+| Hard-link creation | **CLOSED** — The audit hook refuses `os.link`. `verify_guard.py:76,152–156` |
+| Record-named dependencies | **ACCEPTED-RESIDUAL** — `README.md:237–239`, `class_manifest_arrays_a.py:97–105,118–135` |
+| Python site startup | **ACCEPTED-RESIDUAL** — The disposition now includes the login snippets. `README.md:229–233`, `login_verify.sh:101,114,208` |
+| Array accounting | **ACCEPTED-RESIDUAL** — The forged-summary disposition is explicit. The manifest builder derives the task count from the table and plan, and the verifier checks completeness against the pinned roster. `README.md:242–246`, `class_manifest_arrays_a.py:129–143`, `ensemble_class_verify.py:633–651,687` |
+| Cluster cleanup and held-job readback | **PARTIAL** — A valid suffixed reply stops before release with both cancellation lists empty. The readback gap is described above. `login_verify.sh:31–45,230–259` |
+| Release before publication | **ACCEPTED-RESIDUAL** — `README.md:234–236`, `login_verify.sh:259–263` |
+| Final census and report failures | **PARTIAL** — Injected census and fsync failures with broken diagnostic streams returned 5 after temp cleanup. For valid CLI arguments, the flush and `os._exit` path preserved exit 2 with closed pipes. Publication still has the no-clobber and temp-ownership defects below. `verify_guard.py:344–393,419–426` |
+| Fetch lookup errors | **PARTIAL** — The ENOENT suffix check rejected the planted EIO diagnostic even with ENOENT wording in the filename. A job log that disappears after glob expansion can still be silently omitted. `fetch_verify.sh:29–31,58–65,67–79` |
+| Pin validation | **CLOSED** — Both fill modes refused CR in the captured BOUND bytes before hashing or writing. The final count uses those buffers. `fill_verify_pins.py:93–112` |
+| Held-job free-text match | **PARTIAL** — The original duplicate-token case stops. The omitted-field case still passes. `login_verify.sh:242–250` |
+| Publish after failed `mkdir(out)` | **CLOSED** — Injected `FileExistsError` reached the second census without opening, renaming, or unlinking a report file. `verify_guard.py:336–348,362–381` |
+
+### Minor findings
+
+- **MINOR** — Every malformed successful `sbatch` reply clears `NAMES`, so an empty or noisy local reply drops name-based cleanup and prints remote-cancellation instructions. `login_verify.sh:252–257`
+- **MINOR** — A report created between `lexists` and `rename` is overwritten, contrary to the README’s no-overwrite guarantee. The documented single-writer workflow limits exposure. `verify_guard.py:366–372`, `README.md:261–262`
+- **MINOR** — The exception handler unlinks `.guard.json.tmp` even when exclusive open failed because that file already existed. `verify_guard.py:364–379`
+- **MINOR** — A closed stderr can erase the specific argv-mismatch diagnosis before the final census. Invalid CLI arguments also bypass the flush and exit path, returning 120 in a local closed-pipe probe. `verify_guard.py:297–299,340–348,408–426`
+
+All four shell syntax checks, both launcher script pins, the five available BOUND hashes, and the available blinding scans passed. The archive omits `RELEASE-MANIFEST.tsv`, so the full pin check remains unverified. Behavioral probes used local stubs and the local Python interpreter. No NERSC job or controller was contacted.
+
+NOT GO-READY

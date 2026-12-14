@@ -1,0 +1,16 @@
+mutants run 13 (ens-build): the roots fix's 9 change-only mutants at 3ea9b4a9 (superseded by read 8's fixes; a follow-up run covers the fixed head)
+started 2026-12-11T11:39:43Z; clone git clone --shared; nice 19; BLAS=1; ops-director 'SLOT GO ens-build'
+cmd: python3 -I -B mutants_pilot_part.py --clone <scratch>/mut-clone --head 3ea9b4a9fd6b7e4bdb848dd324663a0b281a7920 --tests LoginRootsGate,CheckRunsTheLoginGates,ConnectRunsTheCheck,UsedWorkDirs --only refallow,refexpand,refanyrow,loginchecker,refsame,checkgates,connectcheck,usedpw,usedpwbypass
+baseline head=3ea9b4a9fd6b7e4bdb848dd324663a0b281a7920 tests=LoginRootsGate,CheckRunsTheLoginGates,ConnectRunsTheCheck,UsedWorkDirs rc=0 failed=[] seconds=54.9
+usedpw	INVALID	the generator refused (rc 1): REFUSED: work dir ['ensemble-ll5d-pilot-part-resmoke-20261211'] already exists on pscratch or is shared by both modes	the smoke work dir restored to the re-smoke's used PW (the director's PW rulings, 2026-12-11)
+usedpwbypass	KILLED	rc=1 by=test_no_mode_names_a_used_work_dir seconds=62.8	the re-smoke's used PW restored AND dropped from USED_PW, so the generator does not refuse it
+refallow	KILLED	rc=1 by=test_a_refusing_login_gate_fails_the_check,test_check_prints_every_login_gate_and_passes,test_the_checker_admits_ref_only_for_the_data_central_on_its_expanded_path,test_the_logins_own_line_passes_the_generated_tables_in_both_modes seconds=41.8	the checker drops the data central's {REF} root (the re-smoke's refusal back)
+refexpand	KILLED	rc=1 by=test_a_refusing_login_gate_fails_the_check,test_check_prints_every_login_gate_and_passes,test_the_checker_admits_ref_only_for_the_data_central_on_its_expanded_path,test_the_logins_own_line_passes_the_generated_tables_in_both_modes seconds=40.0	the checker compares {REF} unexpanded
+refanyrow	KILLED	rc=1 by=test_the_checker_admits_ref_only_for_the_data_central_on_its_expanded_path seconds=54.8	the checker admits {REF} on every ensemble_data row, not the data central's only
+loginchecker	KILLED	rc=1 by=test_a_refusing_login_gate_fails_the_check,test_check_prints_every_login_gate_and_passes,test_the_login_runs_the_packages_checker_on_the_preflights_refs,test_the_logins_own_line_passes_the_generated_tables_in_both_modes seconds=41.1	the login runs pilot-c's checker again (the re-smoke's line)
+refsame	KILLED	rc=1 by=test_a_refusing_login_gate_fails_the_check seconds=48.0	L5 stops requiring --ref-root, --refs and pilot_refs.py's --dest to be one directory
+checkgates	KILLED	rc=1 by=test_check_prints_every_login_gate_and_passes seconds=53.2	--check no longer runs the login gates
+connectcheck	KILLED	rc=1 by=test_a_failing_or_unfinished_check_refuses_before_any_connect seconds=52.0	the connect ignores a failing generator check
+mutants: 8 killed, 0 survived, 1 invalid, of 9
+rc=3
+2026-12-11T11:48:11Z

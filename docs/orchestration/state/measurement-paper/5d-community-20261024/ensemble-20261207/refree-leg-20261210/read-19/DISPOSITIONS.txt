@@ -1,0 +1,42 @@
+read 19: the PYTHONPATH fix after the first smoke's preflight STOP (codex-school gpt-6.2-sol, medium, at 87582bd7)
+
+Verdict: NO BLOCKER. Two MAJOR and two MINOR findings. The dispositions below are fs4-readout's (2026-12-11).
+
+An earlier attempt ran in an empty directory. I wrote the prompt and started the reader one directory level
+off, outside the packet. So the reader saw no source, and reported only that its inputs were missing. That
+run is not counted as a read. Its output stays in the lane's scratch, and this read is the re-run in the
+built packet.
+
+MAJOR 1 (Q1-2): the job's environment activation runs before the job script's unset.
+  setup_salloc_env.sh runs the conda CLI, itself a python, for its shell hook and activation. Before this fix
+  it ran with whatever PYTHONPATH the job started with.
+  FIXED. The job script also clears PYTHONPATH before it sources its environment, and still clears it again
+  after, before its first python. Both use the same text (make_refree_leg.unset_pythonpath), and each receipt
+  line names where it ran.
+  The new test Shell.test_the_job_script_clears_pythonpath_around_its_environment_and_before_its_first_python
+  runs the job script's own lines with a stand-in environment. The stand-in records what its activation sees
+  ("unset") and then sets the variable again; the second clear removes it, and python sees none.
+  Mutant VP (the before-clear dropped) is killed.
+  The login part of this finding is not changed. Its site tools before the login's clear (squeue, sacct,
+  iris, lfs) are the installed environment, which is the ruled toolchain class (b). The director's rule
+  names the preflight, and every python the login itself starts runs after the clear.
+
+MAJOR 2 (Q2): BASH_ENV, or an installed task hook or site launcher, could restore PYTHONPATH.
+  RULED RESIDUAL, toolchain class (b) (the director, 2026-12-11). That class covers BASH_ENV at the job's
+  startup and the installed environment's reads. The runner's per-pass check_launch_fence still runs in each
+  pass and fails closed: an entry restored outside the declared roots is refused before any member starts.
+  Members inherit the runner's checked environment (Popen with no replacement env, srun's default export).
+  No change.
+
+MINOR 3 (Q3): echo can rewrite backslashes under xpg_echo.
+  FIXED. The receipt line prints the value with printf '%s'. The job test covers a value with a space,
+  brackets and a backslash-n, which is printed literally, and an empty value, printed as [].
+
+MINOR 4 (Q4): ${PYTHONPATH+x} -> ${PYTHONPATH:-} would survive.
+  FIXED. The job test covers an exported empty value ("[]"). The reader's regression is mutant VT, and it is
+  killed.
+
+Q5 (work dir) and Q6 (computation): verified and pending, as the reader says.
+  Q5: every generated use of the smoke work dir reads PW_SMOKE.
+  Q6: the bitwise C-BIND comparisons against the original U-A dumps are the direct check. The smoke runs r1.
+  r2 runs in the submit.

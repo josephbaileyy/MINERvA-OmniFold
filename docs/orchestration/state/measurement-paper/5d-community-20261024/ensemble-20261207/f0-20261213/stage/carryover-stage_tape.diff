@@ -1,0 +1,43 @@
+--- docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/stage_tape.py
++++ stage_tape_f0.py
+@@ -2,3 +2,3 @@
+ 
+-    python3 -I -B stage_tape.py --table T.json:SHA --groups cstat,cresp[,central] --dest-top DIR [--hsi /usr/bin/hsi]
++    python3 -I -B stage_tape_f0.py --table T.json:SHA --groups inputs,f0b,bank_detector --dest-top DIR [--hsi /usr/bin/hsi]
+ 
+@@ -16,3 +16,4 @@
+ 
+-- the stream's byte count and md5 (and sha256, where the record has one) equal the tar's record, and hsi exited 0;
++- the stream's byte count and md5 (where the record has one) and sha256 (where the record has one; at least one of
++  the two is required) equal the tar's record, and hsi exited 0;
+ - no member anywhere in the tar is a symlink, hard link, device or fifo;
+@@ -49,4 +50,4 @@
+ COMPONENT = re.compile(r"[A-Za-z0-9_.+-]+")
+-GROUPS = ("cstat", "central", "cresp")          # the staging order: the small tars first
+-SHA_REQUIRED = {"cresp"}                        # the at-risk tars' records hold an md5 only
++GROUPS = ("inputs", "f0b", "bank_detector")    # the staging order: the smaller tars first
++SHA_REQUIRED = {"bank_detector"}                # B' record: a stream sha256, no md5 value
+ TAR_PATH = re.compile(r"(/[A-Za-z0-9_.+-]+)+\.tar")   # absolute; no space, quote, ';' or other hsi syntax
+@@ -92,4 +93,7 @@
+         if not (isinstance(src.get("hpss"), str) and TAR_PATH.fullmatch(src["hpss"])
+-                and isinstance(src.get("bytes"), int) and src["bytes"] > 0 and HEX32.fullmatch(str(src.get("md5")))):
+-            raise Refused(f"{g}: the source needs an hpss path matching {TAR_PATH.pattern}, bytes and md5")
++                and isinstance(src.get("bytes"), int) and src["bytes"] > 0
++                and (src.get("md5") is None or HEX32.fullmatch(str(src.get("md5"))))):
++            raise Refused(f"{g}: the source needs an hpss path matching {TAR_PATH.pattern}, bytes, and a well-formed md5 or none")
++        if src.get("md5") is None and src.get("sha256") is None:
++            raise Refused(f"{g}: neither an md5 nor a stream sha256 is pinned")
+         no_tape(safe_rel(src["hpss"][1:], "hpss"), "hpss")
+@@ -224,3 +228,4 @@
+         raise Refused(f"{group}: hsi exited {rc}")
+-    if (reader.n, stream["md5"]) != (src["bytes"], src["md5"]) or (src["sha256"] and stream["sha256"] != src["sha256"]):
++    if reader.n != src["bytes"] or (src["md5"] is not None and stream["md5"] != src["md5"]) \
++            or (src["sha256"] and stream["sha256"] != src["sha256"]):
+         raise Refused(f"{group}: the stream is {reader.n} bytes md5 {stream['md5']} sha256 {stream['sha256']}; its "
+@@ -338,4 +343,4 @@
+         if not groups or len(set(groups)) != len(groups) or not set(groups) <= set(GROUPS) \
+-                or not {"cstat", "cresp"} <= set(groups):
+-            raise Refused(f"--groups {a.groups!r}: cstat and cresp, and central only as a third")
++                or set(groups) != set(GROUPS):
++            raise Refused(f"--groups {a.groups!r}: exactly inputs, f0b and bank_detector")
+         table = load_table(a.table)

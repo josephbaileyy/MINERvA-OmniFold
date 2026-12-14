@@ -1,0 +1,1 @@
+run started 2026-12-11T06:57:39Z (full-run-start.txt); process observed ENDED at the 2026-12-11T08:13:23Z check (output buffered; no exact end time recorded)

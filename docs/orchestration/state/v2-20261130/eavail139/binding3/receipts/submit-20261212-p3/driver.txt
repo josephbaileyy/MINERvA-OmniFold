@@ -1,0 +1,15 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/wt-eav139-p2/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: P job, 7 binding files at their shas, M 985a981b55ffede92c33337608e8b37db9dc11fe, ack ACK-COV2D-EAV139B3P3-20261212T040251Z, GO DIR-GO-EAV139-B3P3-20261212
+power: AC
+cert: 70790 s left
+fence clear at 04:04:20Z
+pscratch used 88.7%; after the P job (+26027552745 bytes and one display unit): 88.9%
+m3246 CPU: allocated 20000.0, charged 19968.4, remaining 31.6 node-h; this job holds 4.00 (limit x 1 node(s)); reserve 20
+submitted job 63052658
+registered row: 63052658|eav139_b3p|PENDING
+eav139_b3p submit OK: 2026-12-12T04:04:13Z to 2026-12-12T04:06:26Z

@@ -1,0 +1,96 @@
+head=c298b8df700f8953f48a91badd5fbd07c416029b
+# run 2026-12-11T14:24:12Z-14:26:37Z (ops SLOT GO) on the working tree just before this commit; the files' last writes were 14:21:55Z/14:22:06Z and they were committed unchanged at this head:
+# 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  second_reader.py
+# b4960e803a6a6b3b2eb48cee5ac19159c22a18d331d19f064d11aa443079424c  test_second_reader.py
+# bbf85cda378067c8397f7e4b638c0ca059216d3ef5f1952af4cdc52eabb5edb2  mutants_second_reader.py
+baseline: rc=0 Ran 57 tests in 1.590s
+KILLED  last edge not inside
+KILLED  bins closed on the left edge
+KILLED  outside rows kept
+KILLED  phi without the fine volume
+KILLED  rows without their weight
+KILLED  union not divided by its volume
+KILLED  no refusal of a value without weight
+KILLED  U16 without volume
+KILLED  definition sha unchecked
+KILLED  map digest unchecked
+KILLED  box upper edge inclusive
+KILLED  union pT edges unchecked
+KILLED  edge digests unchecked
+KILLED  edge digest without the length
+KILLED  published bins by the left side
+KILLED  published 2D per union pT width
+KILLED  published 5D not divided
+KILLED  column without table allowed
+KILLED  entry digest as uint64
+KILLED  n_rows unchecked
+KILLED  fine-index of the table ignored
+KILLED  fine-index check not recorded
+KILLED  a table under the wrong key used
+KILLED  manifest digest unchecked
+KILLED  symlinks followed
+KILLED  dot-dot allowed
+KILLED  a member listed twice
+KILLED  an empty manifest
+KILLED  the manifest header unchecked
+KILLED  a failing member passes the class
+KILLED  dtype unchecked
+KILLED  column read at float32
+KILLED  side-vs-product 16 cells dropped
+KILLED  xtrue pair dropped
+KILLED  rows-vs-side union dropped
+KILLED  published 2D compared with itself
+KILLED  verdicts-only keeps the values
+KILLED  compare ten times looser
+KILLED  compare ignores stray values
+KILLED  compare symmetric
+KILLED  compare ignores a shape change
+KILLED  pinned digest unchecked
+KILLED  pins not passed
+KILLED  definition unchecked
+KILLED  input npz absent passes
+KILLED  input npz unchecked
+KILLED  column identity against the side's claim
+KILLED  C-LINK side unchecked
+KILLED  identity keeps per-run fields
+KILLED  identity drops nested fields wrongly
+KILLED  identity without the array header
+KILLED  extra column arrays allowed
+KILLED  fine axes unpinned
+KILLED  kind unbound
+KILLED  duplicate files allowed
+KILLED  side-only scope not recorded
+KILLED  verdicts-only ignored
+KILLED  B attestation not run
+KILLED  B member pass not recomputed
+KILLED  done sha absent allowed
+KILLED  done sha unchecked
+KILLED  run record sha unchecked
+KILLED  done schema unchecked
+KILLED  run schema unchecked
+KILLED  many entries allowed
+KILLED  entry not bound to the side
+KILLED  done verdict unchecked
+KILLED  run verdict unchecked
+KILLED  attested identity unchecked
+KILLED  result union b unchecked
+KILLED  truth union b unchecked
+KILLED  stray truth verdict allowed
+KILLED  repeated JSON keys allowed
+KILLED  fine cells unchecked
+KILLED  fine cells without volume
+KILLED  xtrue fine cells unchecked
+KILLED  side table unbound
+KILLED  side input unbound
+KILLED  side definition unbound
+KILLED  table n_rows unchecked
+KILLED  table entry unchecked
+KILLED  table edges unchecked
+KILLED  table found under a wrong key used
+KILLED  duplicate identities allowed
+KILLED  main exits 0 on FAIL
+KILLED  main overwrites an existing out
+KILLED  attestation clause printed for an (A) class
+KILLED  attestation clause dropped for a (B) class
+88 of 88 killed
+rc=0

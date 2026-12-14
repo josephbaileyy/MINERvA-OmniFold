@@ -1,0 +1,21 @@
+universes139 read 4 (codex-school2 gpt-6.2-sol HIGH, closure; NOT GO-READY; no BLOCKER): disposition by ibu-chi.
+CLOSED per the reader: A1, A8, A10; read 2's BLOCKER (the hook digest) and the split parse/hash; the committed argv
+fd walk (exercised natively on macOS); table-step ordering; fetch tails (the selector). Every ACCEPTED risk was judged
+sound: A2 on the owners' no-writer confirmation (README launch condition), A3 single-writer PW, A4 run-time read map,
+A5 the login-pinned table, A9 this table's anchors. A7 (admission) stays OPEN by design.
+
+Fixed:
+ MAJOR (packing passes when the preflight has no table): fetched_class() now requires the fetched preflight's
+   "table" to be an object whose sha256 is the committed table's, for every class (absent or null is Unreadable). The
+   packing fixtures' preflight carries the committed table's digest.
+ MAJOR (validation siblings re-resolved by path): validation_chains opens the attempt directory ONCE by a no-follow
+   walk from "/" (open_dir_nofollow: O_DIRECTORY|O_NOFOLLOW per component). It reads the marker, SHA256SUMS and
+   run.json relative to that fd (read_at: O_NOFOLLOW, S_ISREG, unchanged while read). A directory swapped after the
+   marker's check is never read through. The pathname-based read_plain_bytes is removed.
+ MINOR (--input-root=v uncounted): cmd_roots() parses both forms and refuses a missing, empty or flag value. The
+   member, table-step and census root checks all use it (test_input_roots_parse_in_both_forms: an extra
+   "--input-root=/pscratch/extra" on the table step or a member refuses).
+ MINOR (npz path without a pin compares None == None): the npz/bkg pin must be 64-hex before the read is compared.
+   The case cannot be built from the committed argv bytes; the code refuses it.
+ MINOR NEW (fetch fixture without rc): tier3 had already fixed it at 05c41319 (S1_A_0 "rc": 0), with tests for a PASS
+   verdict with nonzero rc, no rc and rc "0", and a universes139 first job's failed-anchor tails. Merged.

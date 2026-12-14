@@ -363,6 +363,20 @@ class Delta(unittest.TestCase):
             self.assertEqual(hashlib.sha256(git_bytes(m, f)).hexdigest(), at_m, f)
             self.assertEqual(hashlib.sha256((REPO / f).read_bytes()).hexdigest(), at_m, f"{f}: the checkout is not M's")
 
+    def test_m_is_what_the_login_deploys(self):
+        """every DELTA file the ACTIVE ll5d login pins (its bound.sha256 block) is at M at that pin (12-12: M went stale
+        when later commits changed the files, the login was re-pinned, and nothing re-measured this table)"""
+        _, rows = delta_rows((HERE / "DELTA.md").read_text())
+        lines = (HERE.parent / "ll5d_login.sh").read_text().split("\n")
+        i = [k for k, ln in enumerate(lines) if ln.endswith("<<'SUMS'")]
+        self.assertEqual(len(i), 1, "ll5d_login.sh has no single bound.sha256 block")
+        j = lines.index("SUMS", i[0] + 1)
+        pins = dict(reversed(ln.split("  ", 1)) for ln in lines[i[0] + 1:j] if ln)
+        pinned = [f for f in rows if f in pins]
+        self.assertGreaterEqual(len(pinned), 3, pinned)
+        for f in pinned:
+            self.assertEqual(rows[f][1], pins[f], f"{f}: DELTA.md's M is not the bytes the login deploys")
+
     def test_the_parser_refuses_a_short_or_repeated_table(self):
         text = (HERE / "DELTA.md").read_text()
         row = next(ln for ln in text.splitlines() if ln.startswith("| `nd-unfolding/ensemble/ens_capture.py`"))

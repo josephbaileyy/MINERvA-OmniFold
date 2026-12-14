@@ -1,0 +1,5 @@
+baseline head=2746c655c73dad1948f6eeb161e42a6eeadb4fc2 rc=0 failed=[] seconds=73.8
+s7dotdot	KILLED	rc=1 by=test_the_preflight_refuses_a_fenced_a_linked_or_a_wrong_s1 seconds=76.9	S7: a '..' in S1's path not refused
+s7realfence	KILLED	rc=1 by=test_the_preflight_refuses_a_fenced_a_linked_or_a_wrong_s1 seconds=70.7	S7: S1's resolved path not fenced
+mutants: 2 killed, 0 survived, 0 invalid, of 2
+rc=0

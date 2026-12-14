@@ -1,0 +1,17 @@
+[b2] start 2026-12-10T22:57:11Z host nid006125 job 62979872 python 3.11.14 pilot False
+[b2] env-sha b98508218de7c50286fa1c08b8d467cb47a0996596ecb4fa235f03c965a375ea (313 conda packages)
+[b2] P11 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 (python 3.11.14) imports numpy 1.26.4, ROOT 6.28/12 for patch-Muon_Energy_MINERvA_0, check
+[b2] P11 /global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python (python 3.10.19) imports numpy 2.2.6, uproot 5.6.9 for cexact-Muon_Energy_MINERvA_0
+[b2] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b2] verify-Muon_Energy_MINERvA_0 clean (215.3 s)
+[b2] consume-npz-Muon_Energy_MINERvA_0 clean (4.7 s)
+[b2] consume-bkg-Muon_Energy_MINERvA_0 clean (0.1 s)
+[b2] cnull-Muon_Energy_MINERvA_0 clean (1.2 s)
+[b2] bkg-Muon_Energy_MINERvA_0 clean (1.6 s)
+[b2] patch-Muon_Energy_MINERvA_0 clean (898.4 s)
+[b2] cexact-Muon_Energy_MINERvA_0 clean (646.4 s)
+[b2] check clean (10.1 s)
+[b2] atime: 0 of 36 protected paths would not show a read (their mount's atime mode)
+[b2] protected paths unchanged at the end (36 lstat rows)
+RESULT ok verify-Muon_Energy_MINERvA_0 consume-npz-Muon_Energy_MINERvA_0 consume-bkg-Muon_Energy_MINERvA_0 cnull-Muon_Energy_MINERvA_0 bkg-Muon_Energy_MINERvA_0 patch-Muon_Energy_MINERvA_0 cexact-Muon_Energy_MINERvA_0 check
+[b2] end 2026-12-10T23:28:16Z exit 0

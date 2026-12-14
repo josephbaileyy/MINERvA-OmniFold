@@ -48,8 +48,10 @@ ALSO_FAILS = {  # perturbed label -> other rows that read the same printed value
      "statistical block median (Q_R, S1)"),
     # The background-closure values bind in the note since the targeted round moved the paper's paragraph there
     # The trim round (2026-12-08) reworded the highest-W sentence and moved the other-cells clause to records_r11_trim.tex
-    ("sec3_strategy.tex", r"to within $0.11\%$--$0.24\%$", r"to within $0.11\%$--$0.26\%$",
-     "negative-weight residual, highest-W cells (VL151)"),
+    # Q12 (2026-12-12) moved the highest-W sentence to app_bkg_closure.tex (printed App. B); Q12b (2026-12-13) withdrew
+    # the appendix, and the row binds the verbatim records copy
+    ("records_r11_trim.tex", r"residuals to $0.11\%$--$0.24\%$", r"residuals to $0.11\%$--$0.26\%$",
+     "negative-weight residual, highest-W cells, low-capacity refinement control (VL151)"),
     ("primer_body.tex", r"\SIrange{16}{31}{\percent}", r"\SIrange{16}{33}{\percent}",
      "other fixed shapes, most affected cell (VL154)"),
     ("records_r11_trim.tex", r"to at most $0.39\%$", r"to at most $0.49\%$",  # true but loose

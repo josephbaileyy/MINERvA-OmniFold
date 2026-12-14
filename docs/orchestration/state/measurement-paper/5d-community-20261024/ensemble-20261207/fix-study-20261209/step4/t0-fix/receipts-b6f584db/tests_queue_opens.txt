@@ -1,0 +1,22 @@
+# HEAD b6f584db74f35487152da708aaf65e0f96b6c944
+# clean clone, Python 3.12.2, 2026-12-11T02:28:01Z; fs4-readout's queue tests after merging them into the T0 fix lane
+# e5164c2bd6142e5fe0251e405f18ee1719051c480eadf91b591c33061ec8e428  nd-unfolding/tests/test_fs4_t0_queue_opens.py
+# b4389cc751a49016657774047bdb0cf78cf6e56fa97fe6393cdadddefbb946f9  nd-unfolding/tests/fs4_t0_queue_opens_mutation.py
+# command: python3 -B -W ignore -m unittest -v nd-unfolding/tests/test_fs4_t0_queue_opens.py
+test_every_consumer_call_completed (nd-unfolding.tests.test_fs4_t0_queue_opens.Guard.test_every_consumer_call_completed) ... ok
+test_the_declared_fields_are_exactly_the_recorded_opens (nd-unfolding.tests.test_fs4_t0_queue_opens.Guard.test_the_declared_fields_are_exactly_the_recorded_opens) ... ok
+test_the_recorder_saw_every_committed_json_input (nd-unfolding.tests.test_fs4_t0_queue_opens.Guard.test_the_recorder_saw_every_committed_json_input) ... ok
+test_the_runners_still_make_the_consumer_calls_the_guard_repeats (nd-unfolding.tests.test_fs4_t0_queue_opens.Guard.test_the_runners_still_make_the_consumer_calls_the_guard_repeats) ... ok
+test_the_smoke_manifest_and_readout_accept_every_smoke_row (nd-unfolding.tests.test_fs4_t0_queue_opens.III_SmokeReadout.test_the_smoke_manifest_and_readout_accept_every_smoke_row) ... ok
+test_each_class_opens_through_the_bound_hook_with_the_map (nd-unfolding.tests.test_fs4_t0_queue_opens.II_Classes.test_each_class_opens_through_the_bound_hook_with_the_map) ... ok
+test_the_smoke_holds_a_row_of_every_class (nd-unfolding.tests.test_fs4_t0_queue_opens.II_Classes.test_the_smoke_holds_a_row_of_every_class) ... ok
+test_every_mapped_ratio_is_in_the_readouts_pinned_map_with_the_same_digest (nd-unfolding.tests.test_fs4_t0_queue_opens.I_Static.test_every_mapped_ratio_is_in_the_readouts_pinned_map_with_the_same_digest) ... ok
+test_every_row_opens_only_staged_paths_outside_every_forbidden_root (nd-unfolding.tests.test_fs4_t0_queue_opens.I_Static.test_every_row_opens_only_staged_paths_outside_every_forbidden_root) ... ok
+test_the_map_covers_every_fine_ratio_a_row_names_and_nothing_else (nd-unfolding.tests.test_fs4_t0_queue_opens.I_Static.test_the_map_covers_every_fine_ratio_a_row_names_and_nothing_else) ... ok
+test_the_truth_control_line_is_checked_too (nd-unfolding.tests.test_fs4_t0_queue_opens.I_Static.test_the_truth_control_line_is_checked_too) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.910s
+
+OK
+# exit 0

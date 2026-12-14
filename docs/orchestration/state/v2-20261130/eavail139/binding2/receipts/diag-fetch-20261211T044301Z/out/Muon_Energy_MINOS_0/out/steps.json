@@ -1,0 +1,48 @@
+[
+ {
+  "step": "verify-Muon_Energy_MINOS_0",
+  "kind": "verify",
+  "start": "2026-12-11T03:35:16Z",
+  "source": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+  "source_lstat": {
+   "before": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+    "exists": true,
+    "type": "file",
+    "dev": 105,
+    "ino": 754109635,
+    "size": 53841190691,
+    "mtime_ns": 1784362095000000000,
+    "atime_ns": 1796877826362365979,
+    "ctime_ns": 1791821803718406384,
+    "nlink": 1
+   },
+   "after": {
+    "path": "/global/cfs/cdirs/m3246/josephrb/2d-closeout-stageC-inputs-20261012/active_universe_5d_standard_merged/runEventLoopOmniFold_5D_MEFHC_active_Muon_Energy_MINOS_0.root",
+    "exists": true,
+    "type": "file",
+    "dev": 105,
+    "ino": 754109635,
+    "size": 53841190691,
+    "mtime_ns": 1784362095000000000,
+    "atime_ns": 1796877826362365979,
+    "ctime_ns": 1791821803718406384,
+    "nlink": 1
+   }
+  },
+  "source_atime_moved": false,
+  "bytes": 53841190691,
+  "sha256": "f105f68193cc80d125fe272588d3223e9df57cd2e9f720e0853dbd712f52a87a",
+  "hash_seconds": 94.0,
+  "seconds": 94.0,
+  "end": "2026-12-11T03:36:50Z"
+ },
+ {
+  "step": "diag-Muon_Energy_MINOS_0",
+  "kind": "tool",
+  "start": "2026-12-11T03:36:50Z",
+  "rc": 0,
+  "seconds": 616.9,
+  "end": "2026-12-11T03:47:07Z"
+ }
+]

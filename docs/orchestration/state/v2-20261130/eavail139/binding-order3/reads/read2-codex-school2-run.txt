@@ -1,0 +1,13 @@
+read: order 3 binding, read 2 (follow-up on r2)
+account: codex-school2 (CODEX_HOME=~/.codex-school2; route approved by ops 2026-12-12 ~02:57Z; agy OVER per ops)
+model: gpt-6.2-sol (codex.err header: model: gpt-6.2-sol)
+effort: high (codex.err header: reasoning effort: high)
+argv: CODEX_HOME=$HOME/.codex-school2 codex exec --skip-git-repo-check -C <packet>/inputs --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <packet>/last.md "$(cat prompt.txt)" </dev/null
+packet: git archive of 29f8c725adc93ee7ff5c005ca4b2505be3250da0 (binding-order3/, binding3 template, gen_to_xsec5d.py) + git diff 96fddcd6..29f8c725 (r1-to-r2.diff)
+head: 29f8c725adc93ee7ff5c005ca4b2505be3250da0
+start: 2026-12-12T02:58:07Z
+end: 2026-12-12T03:05:32Z
+rc: 0
+tokens: 304,044
+report sha256: e452f837f577fbb9c72ba151465085071f900ac889955d8c7f0e6566ad16b30d
+verdict: NOT-READY (4 BLOCKER, 8 MAJOR, 2 MINOR)

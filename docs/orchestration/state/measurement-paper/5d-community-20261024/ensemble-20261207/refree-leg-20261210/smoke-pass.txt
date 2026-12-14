@@ -1,0 +1,5 @@
+smoke PASS M=ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8
+Reading: fs4-readout, 2026-12-11, refree SMOKE 2 = PASS (jobs 63013925 main, 63013928 repeat); the director rules.
+Evidence: receipts/smoke2-verdict-20261211.txt, read from receipts/fetch-smoke2-20261211T124119Z/s.out after its unread
+commit 47204646. check_packing.py (pilot-c) PACKING PASS rc 0; every control PASS; C-REPEAT PASS.
+connect_refree.sh reads only line 1 (connect_refree.sh:148-156); a submit at another M is refused (exit 8).

@@ -1,0 +1,22 @@
+### Read 4 closure
+
+| Finding | Status | Evidence |
+|---|---|---|
+| PASS receipt temp cleanup, items 7 and B2 | **CLOSED** | Read 4 verified `test_a_failed_tmp_cleanup_after_the_pass_receipt_keeps_the_pass` and `test_a_failed_tmp_cleanup_of_sha256sums_is_listed_in_the_receipt`. |
+| Promotion `lstat` failure, M3 | **CLOSED** | Read 4 verified `test_an_unreadable_final_name_after_its_link_is_rolled_back`. |
+| `job.jobid` write failure, item 8 | **CLOSED** | Read 4 verified `test_sbatch_failures`. |
+| Queue state shifted by a spaced name, item 9 | **CLOSED** | Read 4 verified `test_refusals_before_any_write`. |
+| Stdout and stderr containment, item 3 | **OPEN — MAJOR.** | The `k`/`e` split pairs each key with the correct extension. The probe confirmed both filename forms pass and the prior traversal, bare directory, and duplicate cases fail. But `StdOut=$WK/logs/enstape_stage_101.out /../../outside.out` also passes. The first whitespace-delimited token matches while the complete path points outside `logs/`. Match the full `StdOut=` and `StdErr=` values from Slurm’s dedicated lines and add a whitespace-suffix refusal fixture. The prefix gate already admitted this path. [login_tapestage.sh:112](/private/tmp/claude-501/s/214275408380/scratchpad/read-tape5/pkg/tapestage-20261212/login_tapestage.sh:112), [Slurm record formatter](https://raw.githubusercontent.com/SchedMD/slurm/slurm-25-05-0-1/src/scontrol/info_job.c) |
+| Held-record name and free-text QoS parsing, M6 | **ACCEPTED** | The launcher sets `-J enstape_stage`, supplies no comment, and clears inherited `SBATCH_*` variables. The accepted duplicate-QoS case cancels the held job. |
+| Trailer telemetry, item 6 | **CLOSED** | `test_the_trailer_after_the_end_marker_is_recorded`. In-memory probes confirmed the exact byte counts and the zero result at the 1024-byte boundary, with false results for shorter tails and for nonzero data beyond the retained tail. The check remains informational. |
+| Dropped STOP temp cleanup note | **CLOSED** | `test_a_failed_tmp_cleanup_of_the_stop_receipt_is_reported`. The probe confirmed stderr reports the leftover and the stager returns 2 when the diagnostic writes succeed. |
+| Post-PASS stdout failure | **CLOSED** | `test_runs_the_stager_once` checks `-u`. A real closed stdout pipe reproduced exit 120 with buffering and exit 0 with `-u`. |
+| Director dispositions 5, 6, and 12 | **ACCEPTED** | The README now describes what a STOP can leave and scopes the header check to what `tarfile` visits. The director retains the family, launcher SHA, mode, and commit checks at GO. |
+
+### New defect
+
+- **MINOR — A failed STOP note write suppresses the primary STOP message.** After the STOP receipt is published and temp unlink fails, an `OSError` writing the new cleanup note escapes before the stager prints the STOP reason or returns 2. I reproduced this with a one-shot stderr failure. Guard the note and primary STOP writes independently so the stager still attempts the reason and returns 2. [stage_tape.py:398](/private/tmp/claude-501/s/214275408380/scratchpad/read-tape5/pkg/tapestage-20261212/stage_tape.py:398)
+
+I verified the shipped hashes and shell syntax and used read-only local probes. The file-writing fixture suite and NERSC launch were outside this verification.
+
+VERDICT: NOT-READY

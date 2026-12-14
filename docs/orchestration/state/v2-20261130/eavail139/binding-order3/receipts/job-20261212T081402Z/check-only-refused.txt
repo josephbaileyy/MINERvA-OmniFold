@@ -1,0 +1,8 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/o3m/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+eav139_order3_connect.sh: line 82: EAV139_LOG: EAV139_LOG (the submission log) is required
+rc=1

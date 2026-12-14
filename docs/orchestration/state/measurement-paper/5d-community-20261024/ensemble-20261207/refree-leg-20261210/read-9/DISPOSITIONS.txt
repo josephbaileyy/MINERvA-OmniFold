@@ -1,0 +1,53 @@
+Read 9 of the reference-free pilot leg (the answer to read 8), at 28185833 (fs4-readout, 2026-12-11)
+
+Reader: codex-school, gpt-6.2-sol, reasoning HIGH (the director's critical-path floor: a read deciding BLOCKERs),
+sandbox read-only, packet from git archive (report.txt; prompt.txt).
+Verdict: NOT READY. Blocking: D1(c), plus the job script's inherited startup reads before the runner's fence check.
+CLOSED: D1(a), D1(b), D1(d) and the launch-tests SHOULD.
+Also from the reader:
+  - the fresh layout with git's default absolute worktree paths passes the new guards;
+  - all 98 mutant anchors match once and change their intended code;
+  - the six committed-argument combinations pass in its model;
+  - there is no state leak, and the at-use citations hold.
+
+Mutants at 28185833: the 9 read 8's answer added or changed were run first: 9 of 9 killed. The mutants at this
+answer's head are recorded in mutants-refree-leg.txt.
+
+Each line: finding, disposition, and what in this commit answers it.
+
+D1(c) [BLOCKING] a valid gitfile can lead git out through the worktree's commondir; a relative gitfile is resolved
+   from the job's directory, not the producer's.
+   ACCEPTED, FIXED. Before any git, the job script now runs the shell twin of the wrapper's check_git_dirs
+   (ensemble_data.py:394-444):
+     - the wrapper: $W/.git is a directory with no commondir and no objects/info/alternates, and its config (a
+       regular file, not a link) has no include, worktree or fsmonitor setting;
+     - each producer: its gitfile's "gitdir:" is resolved from the producer directory when relative, as git
+       resolves it. It must resolve into $W/.git/worktrees/. Its commondir must be a regular file, not a link,
+       naming the wrapper's .git. It must have no config.worktree.
+   Shell.test_the_job_script_follows_no_link_under_pw, on a real clone and worktree:
+     - a relative gitfile is accepted;
+     - each of these stops the script before git runs in that repository: a commondir naming another checkout, an
+       alternates file, a config include.
+   Mutants UL (commondir), UM (alternates and commondir), UN (config) and UO (relative resolution). UH is
+   re-anchored on the rewritten gitdir check.
+
+D1 [BLOCKING, inherited] if a pinned fence entry already resolves onto an ordinary $PW/deploy, the job script's
+   git and hash steps run before the runner refuses.
+   NOT CHANGED, as a check/use race in the accepted class; this is named to the director in the PR:head message.
+   The job script's startup order is pilot-c's. Its trigger is a protected entry that resolves into this launch's
+   $PW at job start but did not at the login. The login reserves $PW by an exclusive mkdir (login_refree.sh:73),
+   clones the deploy fresh into it, and runs the runner's preflight on the same --wrapper, --producers and --refs.
+   That preflight includes check_launch_fence, and it runs before either job is submitted (login_refree.sh:130-131,
+   then the sbatch calls). So the layout a job starts on is the one the login's fence check passed. Reaching the
+   trigger needs a protected entry retargeted onto $PW between the login's check and the job's start: a check at
+   the login and a use in the job. That is the check/use race class the director accepted for this single-user
+   scratch launch, here across the login/job boundary rather than within one pass. The job's runner repeats the
+   fence check before any read of its own. A shell-only fence check was considered and not built: the fence is a
+   JSON list read and sha-checked in Python, and the compute node's python before `source setup_salloc_env.sh` is
+   not the analysis environment.
+
+Shell test [SHOULD] the static test checked only each line's first token.
+   ACCEPTED, FIXED. Shell.test_the_job_script_lists_nothing_before_its_link_guard now also requires:
+     - the only command substitutions before the guard are $(hostname) and $(date -u +%FT%TZ);
+     - there is no backtick or "<" there.
+   So $(cat "$PW/bound.sha256") inserted into the startup echo fails it.

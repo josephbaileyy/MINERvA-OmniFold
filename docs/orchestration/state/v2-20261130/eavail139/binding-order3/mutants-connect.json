@@ -1,0 +1,425 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "03f080a59ecd9f2a5a701b75823acd99efac32d8",
+ "harness_sha256": "2ff2d0a52200399d1e1b6fff06d2120b932396dbe661fdea82078f1a32cf9b92",
+ "targets": [
+  "stagec",
+  "jobc"
+ ],
+ "files": {
+  "eav139_order3_stage_connect.sh": "71a279ca529fcb91a4390d4cda0e63b7b1e2fd286c41d1204628938b7b4bf3ea",
+  "test_connect_order3.py": "f82ba97cb74fbd38adbc63a45297ff66104f8c631da4c04e3a2a55da238dae46",
+  "eav139_order3_connect.sh": "271aae5400e1208134e29d4b7283ba1bb084c86a903ba213890e2786f068dcda"
+ },
+ "controls": {
+  "test_connect_order3.py": {
+   "rc": 0,
+   "tests": 62,
+   "not_ok": [],
+   "tail": [
+    "Ran 64 tests in 207.433s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_HOST_ANY",
+   "test": "test_preflight_not_a_login_node",
+   "verdict": "killed",
+   "why": "test_preflight_not_a_login_node FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_HSI_RC_OFF",
+   "test": "test_preflight_each_status_is_checked",
+   "verdict": "killed",
+   "why": "test_preflight_each_status_is_checked FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_HOST_RC_OFF",
+   "test": "test_preflight_each_status_is_checked",
+   "verdict": "killed",
+   "why": "test_preflight_each_status_is_checked FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_PATHS_OFF",
+   "test": "test_preflight_tools",
+   "verdict": "killed",
+   "why": "test_preflight_tools FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_GNU_OFF",
+   "test": "test_preflight_tools",
+   "verdict": "killed",
+   "why": "test_preflight_tools FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_DUP_OK",
+   "test": "test_preflight_lines_are_exact",
+   "verdict": "killed",
+   "why": "test_preflight_lines_are_exact FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_END_OFF",
+   "test": "test_preflight_lines_are_exact",
+   "verdict": "killed",
+   "why": "test_preflight_lines_are_exact FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_ANCESTOR_OFF",
+   "test": "test_preflight_root_and_ancestors",
+   "verdict": "killed",
+   "why": "test_preflight_root_and_ancestors FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_ROOT_OFF",
+   "test": "test_preflight_root_and_ancestors",
+   "verdict": "killed",
+   "why": "test_preflight_root_and_ancestors FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_SIZE_OFF",
+   "test": "test_archive_size_or_listing_wrong",
+   "verdict": "killed",
+   "why": "test_archive_size_or_listing_wrong FAIL (+1 more)"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_WRITES",
+   "test": "test_call_order_and_environments",
+   "verdict": "killed",
+   "why": "test_call_order_and_environments FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "EXEMPT_ALLOWED",
+   "test": "test_exemptions_refused",
+   "verdict": "killed",
+   "why": "test_exemptions_refused FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "STAGE_RC_IGNORED",
+   "test": "test_stage_nonzero_without_stop_line",
+   "verdict": "killed",
+   "why": "test_stage_nonzero_without_stop_line FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PASS_LINE_LOOSE",
+   "test": "test_stage_pass_line_count",
+   "verdict": "killed",
+   "why": "test_stage_pass_line_count FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PASS_FILE_OFF",
+   "test": "test_stage_pass_file_not_pass",
+   "verdict": "killed",
+   "why": "test_stage_pass_file_not_pass FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "RECORDS_OPTIONAL",
+   "test": "test_pass_needs_both_records",
+   "verdict": "killed",
+   "why": "test_pass_needs_both_records FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "REFS_COUNT_OFF",
+   "test": "test_refs_not_all_copied",
+   "verdict": "killed",
+   "why": "test_refs_not_all_copied FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "REFS_SHA_OFF",
+   "test": "test_refs_not_all_copied",
+   "verdict": "killed",
+   "why": "test_refs_not_all_copied FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "REFS_SRC_OFF",
+   "test": "test_refs_not_all_copied",
+   "verdict": "killed",
+   "why": "test_refs_not_all_copied FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "STAGE_LOGIN_ENV_TO_RB",
+   "test": "test_call_order_and_environments",
+   "verdict": "killed",
+   "why": "test_call_order_and_environments FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "STAGE_STDIN_OTHER",
+   "test": "test_good_stage",
+   "verdict": "killed",
+   "why": "test_good_stage FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "MKROOT_P",
+   "test": "test_call_order_and_environments",
+   "verdict": "killed",
+   "why": "test_call_order_and_environments FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "STAGE_PASS_UNCHECKED",
+   "test": "test_deploy_fragment_refuses_for_real",
+   "verdict": "killed",
+   "why": "test_deploy_fragment_refuses_for_real FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "QOS_ANY",
+   "test": "test_wrong_qos_or_state",
+   "verdict": "killed",
+   "why": "test_wrong_qos_or_state FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "PASS_LINES_ANY",
+   "test": "test_pass_lines_exactly_once",
+   "verdict": "SURVIVED",
+   "why": "every test passed"
+  },
+  {
+   "target": "jobc",
+   "name": "VERIFY_ROWS_VACUOUS",
+   "test": "test_verify_not_clean",
+   "verdict": "killed",
+   "why": "test_verify_not_clean FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "VERIFY_GOT_OFF",
+   "test": "test_verify_not_clean",
+   "verdict": "killed",
+   "why": "test_verify_not_clean FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "VERIFY_TAG_OFF",
+   "test": "test_verify_not_clean",
+   "verdict": "killed",
+   "why": "test_verify_not_clean FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "CNULL_LINE_OFF",
+   "test": "test_c_null_line_names_the_references",
+   "verdict": "killed",
+   "why": "test_c_null_line_names_the_references FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "BUILD_COUNT_OFF",
+   "test": "test_build_ok_counts_the_receipt",
+   "verdict": "killed",
+   "why": "test_build_ok_counts_the_receipt FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "RECEIPT_SCHEMA_OFF",
+   "test": "test_receipt_schema_tree_and_rows",
+   "verdict": "SURVIVED",
+   "why": "every test passed"
+  },
+  {
+   "target": "jobc",
+   "name": "RECEIPT_ROW_OFF",
+   "test": "test_receipt_schema_tree_and_rows",
+   "verdict": "INVALID",
+   "why": "test_receipt_schema_tree_and_rows is 'ok', not FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "PHI_OFF",
+   "test": "test_phi_t_digest",
+   "verdict": "killed",
+   "why": "test_phi_t_digest FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "PRODUCTS_OFF",
+   "test": "test_missing_product",
+   "verdict": "killed",
+   "why": "test_missing_product FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "REMOTE_REHASH_OFF",
+   "test": "test_remote_rehash_must_match",
+   "verdict": "killed",
+   "why": "test_remote_rehash_must_match FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "PHI_JSON_UNHASHED",
+   "test": "test_remote_rehash_must_match",
+   "verdict": "killed",
+   "why": "test_remote_rehash_must_match FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "TAR_TOP_ANY",
+   "test": "test_tar_members_refused",
+   "verdict": "killed",
+   "why": "test_tar_members_refused FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "INPUTS_SHA_OFF",
+   "test": "test_remote_digest_mismatch",
+   "verdict": "INVALID",
+   "why": "test_remote_digest_mismatch is 'ok', not FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "PURGE_STAGED_OFF",
+   "test": "test_purge_listing_names_exactly_the_reused_inputs",
+   "verdict": "killed",
+   "why": "test_purge_listing_names_exactly_the_reused_inputs FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "FENCE_RECHECK_OFF",
+   "test": "test_fence",
+   "verdict": "killed",
+   "why": "test_fence FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "DEPLOY_LOOP_FAILOPEN",
+   "test": "test_deploy_fragment_refuses_for_real",
+   "verdict": "killed",
+   "why": "test_deploy_fragment_refuses_for_real FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "DEPLOY_RECORDS_OFF",
+   "test": "test_deploy_fragment_refuses_for_real",
+   "verdict": "killed",
+   "why": "test_deploy_fragment_refuses_for_real FAIL (+1 more)"
+  },
+  {
+   "target": "jobc",
+   "name": "STAT_TYPE_OFF",
+   "test": "test_remote_stat_refuses_links_extra_links_and_sizes",
+   "verdict": "killed",
+   "why": "test_remote_stat_refuses_links_extra_links_and_sizes FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "STAT_LINKS_OFF",
+   "test": "test_remote_stat_refuses_links_extra_links_and_sizes",
+   "verdict": "killed",
+   "why": "test_remote_stat_refuses_links_extra_links_and_sizes FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "STAT_SIZE_OFF",
+   "test": "test_remote_stat_refuses_links_extra_links_and_sizes",
+   "verdict": "killed",
+   "why": "test_remote_stat_refuses_links_extra_links_and_sizes FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "STAT_STEP_OFF",
+   "test": "test_remote_stat_refuses_links_extra_links_and_sizes",
+   "verdict": "killed",
+   "why": "test_remote_stat_refuses_links_extra_links_and_sizes FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "PATH_CHARS_OFF",
+   "test": "test_receipt_paths_must_be_plain",
+   "verdict": "killed",
+   "why": "test_receipt_paths_must_be_plain FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "PATH_SLASHES_OFF",
+   "test": "test_receipt_paths_must_be_plain",
+   "verdict": "killed",
+   "why": "test_receipt_paths_must_be_plain FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "EXACT_LINES_OFF",
+   "test": "test_flatten_and_order3_lines_are_exact",
+   "verdict": "killed",
+   "why": "test_flatten_and_order3_lines_are_exact FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "STAGE_PASS_TEXT",
+   "test": "test_stage_pass_copy_is_bytes",
+   "verdict": "killed",
+   "why": "test_stage_pass_copy_is_bytes FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "ROW_UNDER_OFF",
+   "test": "test_the_archive_row_must_sit_under_its_directory",
+   "verdict": "killed",
+   "why": "test_the_archive_row_must_sit_under_its_directory FAIL (+1 more)"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_STDERR_MERGED",
+   "test": "test_preflight_stderr_is_kept_apart",
+   "verdict": "killed",
+   "why": "test_preflight_stderr_is_kept_apart FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "PREFLIGHT_BASH_ENV_KEPT",
+   "test": "test_call_order_and_environments",
+   "verdict": "killed",
+   "why": "test_call_order_and_environments FAIL"
+  },
+  {
+   "target": "stagec",
+   "name": "ROW_ADJACENT_LOOSE",
+   "test": "test_the_archive_row_must_sit_under_its_directory",
+   "verdict": "killed",
+   "why": "test_the_archive_row_must_sit_under_its_directory FAIL"
+  },
+  {
+   "target": "jobc",
+   "name": "REG_ROW_COUNT_OFF",
+   "test": "test_submitted_row_must_verify",
+   "verdict": "killed",
+   "why": "test_submitted_row_must_verify FAIL"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 55,
+  "killed": 51
+ },
+ "run": {
+  "where": "laptop (ops slot GO 2026-12-12)",
+  "start": "2026-12-12T04:22:11Z",
+  "end": "2026-12-12T05:21:40Z",
+  "argv": "OMP/OPENBLAS/MKL_NUM_THREADS=1 nice -n 19 python3 -I -B docs/orchestration/state/v2-20261130/eavail139/binding-order3/mutants_order3.py --only connect <scratch>/mutants-connect.json",
+  "note": "51/55; the 4 misses are addressed in the next commit (3 tests assert their gate; PASS_LINES_ANY dropped as equivalent); their rerun is recorded separately"
+ }
+}

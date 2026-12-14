@@ -1,0 +1,16 @@
+2026-12-12, fs4-readout (a known issue assigned by the director, through ops-director): on main,
+Tree::test_carried_code_identical failed with FileNotFoundError. It read the carried code's reference from
+../fs4-stage-nullsF/stage_nullsF_login.py, a copy that existed only in a worktree that has since been removed.
+
+Fix, in test_stage_periods.py only:
+- NULLSF now names the tracked copy of the same file:
+  ensemble-20261207/fix-study-20261209/step4/t0-run/stage-nullsF-20261210/stage_nullsF_login.py
+- The test now asserts its sha256 equals fence_period.py's pin, NULLSF_SHA
+  46583f5417c98931f355409c484133723177277d4fc59242e01d940433295258, before comparing the carried blocks.
+
+test_stage_periods.py sha256: 54a1d304749038c5d378cf1cc65e3ba5ffdd87ef8cf0146fa6b43f568f5d2351 (as fenced; SHA256SUMS.txt keeps it as history) -> a4f0b1025a651277a21429b36d5ddf6840759dda96f292c72c8530eac1414948.
+Result at the fix: 28 tests OK. Spot checks (scratch copies): a wrong pin and a one-byte change in the carried block
+each fail the test.
+
+Not changed: fence_period.py and plants_period.py, cov2d's fence tools for this already-run package, still name
+../fs4-stage-nullsF/. They are history (the fence ran at 675893f2), not run by any test or CI.

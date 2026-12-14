@@ -1,0 +1,23 @@
+The supplied head table passes the check, and changing only data-central to wave 1 is refused. I reproduced two cases where the extracted generator emits all four rows in wave 1. The replays used the supplied roster in memory. I did not run the job on NERSC.
+
+FAIL-OPEN F1 — Exactly two leading slashes hide guarded inputs. Start with tables/pilot-part-members.json and set data-central’s wave to 1. In each guarded row’s cmd, add one leading slash to every path at or below the staging root’s inputs, bank, and bank_detector directories. For example, change the --npz value at tables/pilot-part-members.json:27 to //pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz. Keep staging_root, the guarded prep and clipprep paths, and data-central’s path fields as supplied. On Linux those spellings name the same files. posixpath.normpath preserves exactly two leading slashes, so the filter drops the guarded paths that overlap data-central. Each guard still has its ordinary prep path and clears the nonempty check. The generator accepts same-wave access to both shared files. See make_pilot_part-atime-tables.txt:12–14, 31–39, 58.
+
+FAIL-OPEN F2 — The writer label can exempt the plain reader. In the supplied data-central row, change wave from 2 to 1 and the row’s writer from s5p_numerics to ll5d_b. Leave cmd, including its actual --writer s5p_numerics, and all path fields intact. See tables/pilot-part-members.json:273–278, 381–382. The generator trusts the row label and skips all comparisons against that row. See make_pilot_part-atime-tables.txt:28, 35–39, 58. This is a generator fail-open. The driver’s documented class-table command check should reject the mislabeled row before launch. Its implementation was outside the supplied excerpt. See make_pilot_part-atime-tables.txt:73–75.
+
+(a) Read 12 disposition
+
+D1 — Still open for leading // (F1). Reading producer_argv and normalizing the tested interior separators, dot components, and trailing slashes are closed. HYPOTHETICAL for the supplied roster and documented inputs are filesystem aliases, relative or placeholder paths into staging, unsupported token forms, and drift between producer_argv and the actual argv file. The separate table step precedes the waves in the documented sequence.
+
+D2 — The five planted cases kill their named mutants. The poll() assertions cover all-zero exits and one exit with rc 3. HYPOTHETICAL — Deferral and exceptions remain untested in that test. The shown control flow skips launching a deferred row and exits the function on an uncaught exception. See run_pilot_part-launch-run_waves.txt:39–57.
+
+D3 — Closed in DESIGN. DOC — The process test’s docstring still claims that every member’s guard ran. The synthetic children establish process exit only. See diff.txt:381–384, 395–412.
+
+(b) Test and mutant claims
+
+DOC — The atimenorm result supports the spellings actually planted. The // case puts the repeated slash inside the path, so it misses F1 despite DESIGN’s general normalization claim. All six run-18 mutations failed the named planted tests in my replay. See diff.txt:478–482 and mutant-runs-17-18.txt:20–27.
+
+(c) Other diff issues
+
+The smoke settings, retired work directory, and timing arithmetic agree across the supplied material. I found no additional issue there.
+
+VERDICT: REVISE — F1, F2

@@ -1,0 +1,17 @@
+warning: The last gc run reported the following. Please correct the root cause
+and remove /Users/josephbailey/local-research/MINERvA-OmniFold/.git/worktrees/wt-eav139-pilot2/gc.log
+Automatic cleanup will not be performed until the file is removed.
+
+warning: There are too many unreachable loose objects; run 'git prune' to remove them.
+
+local gates passed: phase pilot, 7 binding files at their shas, M 8f36f0aa7bce004656471583b3c35d1afab2430d, ack ACK-COV2D-EAV139B2PIL2-20261210T154546Z, GO DIR-GO-EAV139B2PIL2-20261210
+power: AC
+cert: 18857 s left
+fence clear at 15:46:19Z
+pscratch used 87.7%; 1 endpoint(s) keep 3125732408 bytes each, deploy 2001541374; room left under 90%: 479757354067 bytes; PAR 1 (no stage)
+m3246 CPU: allocated 20000.0, charged 19955.9, remaining 44.1 node-h; this job holds 1.00 (limit x 1 node(s)); reserve 20
+submitted job 62962198
+eav139_b2pil submit OK: 2026-12-10T15:46:11Z to 2026-12-10T15:48:31Z
+call-start 2026-12-10T15:46:10Z
+call-end 2026-12-10T15:48:31Z
+rc=0

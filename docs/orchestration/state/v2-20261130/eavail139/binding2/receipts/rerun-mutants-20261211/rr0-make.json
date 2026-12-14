@@ -1,0 +1,70 @@
+{
+ "schema": "eavail139-b2-mutation/1",
+ "harness_sha256": "371865fe913b62298162403b43a9bdbbf8b59e5cf14c98efbc901f59949bd01f",
+ "files": {
+  "eavail139_b2_job.py": "a5fb37d45ebee8004c216c0634f730cf6a84b5828cc62aaf4bc7c22d1bc902b5",
+  "test_eavail139_b2_job.py": "3c197d23cfc03cf8cd56153c161bacffdd7c961fa786c5d9a2fd0d182144009b",
+  "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+  "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
+  "fill_connect_b2.py": "448a868cc70f941e70704a6c1c806cdfd94fa5637321ca7b511b7bb75547a11c",
+  "test_fill_b2.py": "f8dcaa472cbecbc10175605fecbced86c2e5c480817e7c58fe03ceb3c5e14be7",
+  "make_config_b2.py": "c8dde4f4afa42dfcdd2169e1fb55dba8a6f12af89e7c044c429e764df98b6a1b",
+  "eavail139_b2_connect.template.sh": "f6f069c3d2936b56993575e129addf8e5c2558363e3a461b80a95ed5e234ace6",
+  "test_connect_code_b2.py": "af6e2028e313c4dbafe62ab3e7375b5fb483b7045fec05acca140cb68ff39739",
+  "extract_s8_records.py": "a75ccde90b97dc267897d48231172f2b5ce7a42dc7b78325abaaf8b8583d5826",
+  "test_refill_b2.py": "c7a6f29ff50b38be65a869d5d9618194c5921781f957d4cd229537fcfbe9e5e4",
+  "eavail139_release_ratio.py": "ea4d382ee9a7dfe069c84b2e51f47f722cbdc2b08efcb094355e72197a607e2e",
+  "test_release_ratio_b2.py": "27668c3b32689039fce1abbb043c23c41a0b854f3971e5a3c294b75945b4d3d8",
+  "eavail139_lstat.py": "745b08024f7cee031db7006074693f78fc960e7d4c9cd6ae7f14879ef9131004",
+  "test_lstat_b2.py": "4d0b1c1c9ffe2f4a7a643358c689c5e12da43a94bab9fea511ff30bd272db85c"
+ },
+ "controls": {
+  "make": {
+   "rc": 0,
+   "tests": 121,
+   "not_ok": []
+  }
+ },
+ "mutants": [
+  {
+   "target": "make",
+   "name": "RRM_NO_LSTAT_STEPS",
+   "test": "test_the_rerun_is_the_committed_release_config_with_its_own_root_and_the_lstat_steps",
+   "verdict": "killed",
+   "why": "test_the_rerun_is_the_committed_release_config_with_its_own_root_and_the_lstat_steps FAIL (+3 more)"
+  },
+  {
+   "target": "make",
+   "name": "RRM_AFTER_WITHOUT_BEFORE",
+   "test": "test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out",
+   "verdict": "killed",
+   "why": "test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out FAIL (+2 more)"
+  },
+  {
+   "target": "make",
+   "name": "RRM_RELEASE_ROOT",
+   "test": "test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out",
+   "verdict": "killed",
+   "why": "test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out FAIL (+10 more)"
+  },
+  {
+   "target": "make",
+   "name": "RRM_MODE_UNCHECKED",
+   "test": "test_an_unknown_mode_refuses",
+   "verdict": "killed",
+   "why": "test_an_unknown_mode_refuses FAIL"
+  },
+  {
+   "target": "make",
+   "name": "RRM_NO_CONSUMES",
+   "test": "test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out",
+   "verdict": "killed",
+   "why": "test_the_lstat_steps_name_the_kept_npz_and_write_only_in_out FAIL"
+  }
+ ],
+ "only": "make",
+ "summary": {
+  "mutants": 5,
+  "killed": 5
+ }
+}

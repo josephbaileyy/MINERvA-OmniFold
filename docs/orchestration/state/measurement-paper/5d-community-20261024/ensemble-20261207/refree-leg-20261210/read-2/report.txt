@@ -1,0 +1,93 @@
+# codex-school2 (CODEX_HOME ~/.codex-school2), full packet at f16f6958047d8e058004103506463bcaec45683d; routed by ops-director 2026-12-11 (codex-school capped)
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-3
+# model: gpt-6.2-sol
+# provider: openai
+# approval: never
+# sandbox: read-only
+# reasoning effort: high
+# reasoning summaries: none
+# session id: 01a262db-4497-7ba2-b21f-de55fe061d40
+# exit rc=0; 165,578 tokens
+
+Read-only review of `f16f6958`. I checked all six diffs, evaluated the committed commands with the extracted wrapper parsers, and recomputed the cap gate. No files were edited. The packet lacks the full validation fetch, U-A receipts, release manifest, and producer blobs, so I could trace those gates but could not independently replay them or verify cluster paths.
+
+1. Resolved paths and C1–C7
+
+C2 moves the member’s explicit `lstat` behind the resolved-path check. C3 is justified for the 135 member, which rehashes both inputs at use. The 135 table builder rehashes its signal and only checks the background pathname. C4 and C7 add coverage for the listed table inputs, including the 135 signal in the smoke. C5 is justified as a lexical check, with runtime coverage still incomplete. C6 handles prefix boundaries correctly, but gives a symlinked root authority to redirect the namespace.
+
+[BLOCKING] pkg/run_refree.py:294 — Preflight opens deploy files before checking their resolved containment and omits them from the resolved-path receipt.  
+Scenario: A producer directory points to a clean checkout outside the deploy, or a `{W}/../…` argv path points to a matching copy outside the wrapper. The checkout or bytes can pass the current checks and be read without a resolved-path receipt. The same inventory gap covers the wrapper and its imports, fence, roster, input manifest, C-INPUT receipt files, implicit 135 release roster, H2 grid JSON, and producer code and Git metadata. `--definition` is a selector. The three validation records are already listed and pinned.  
+Fix: Declare the deploy and producer roots explicitly. Check and record each resolved path before opening it, including implicit wrapper reads. Reject `..` in checkout-relative paths before joining them.
+
+[BLOCKING] pkg/run_refree.py:255 — C1’s producer-argv check misses valid `--option=value` reads and optional file arguments.  
+Scenario: An argv has a listed `--npz` and an unlisted `--bkg=/path/to/dump.npz`. Both the static checker and the wrapper accept that option spelling. Preflight sees only `--npz` and can submit without hashing the effective 139 background. The wrapper also recognizes `--eavail-ratio`, which the check never inventories.  
+Fix: Parse the effective argv with the wrapper’s option rules and require a matching SHA pin for every 139 file read.
+
+[BLOCKING] pkg/run_refree.py:248 — The union of resolved roots lets physics inputs escape their input roots and lets a root symlink redefine an approved namespace.  
+Scenario: The r3 signal path points to a same-byte copy inside the validation directory. Preflight and the wrapper accept it through the validation root, although the signal resolves outside every `--input-root`. A declared `out` directory redirected to an unrelated tree similarly makes that tree a root.  
+Fix: Bind each read to the root declared for its role. Validate canonical root targets against the approved namespaces before admitting aliases.
+
+[BLOCKING] pkg/run_refree.py:259 — The receipt and SHA check are detached from the file actually opened.  
+Scenario: A 139 input link changes between `realpath` and `sha256_file`, or between the r1 and r3 checks of their shared signal. The hash opens the original spelling, and `_HASHED` can reuse the first target’s digest while the receipt prints the second target. A fresh compute preflight narrows the queue-time window, but a change between that check and member use still matters. A same-byte replacement can satisfy the wrapper’s later SHA checks.  
+Fix: Validate and open through a stable, checked path or handle. Key hash reuse to the verified file identity and bind the wrapper’s reads to the checked targets.
+
+[SHOULD] pkg/run_refree.py:284 — The 135 receipt check compares the metadata of the symlink rather than the resolved file.  
+Scenario: A staged filename becomes a link to the original receipted file within the same approved root. Containment and target bytes are valid, but `lstat` compares the link’s size and mtime and stops the smoke. The member loop has the same behavior.  
+Fix: Compare size and mtime on the checked target, or explicitly require regular files for the 135 stage receipt and test that rule.
+
+2. Generated changes against pilot-c
+
+The held-main sequence, TimeLimit readback, deploy pins, node exclusion, and `--gres=none` remain in place. Removing tape retrieval matches the committed roster. Two pilot-c checks lose coverage.
+
+[BLOCKING] pkg/run_refree.py:305 — The blinding check omits the new `reads_hashed` paths.  
+Scenario: The validation `run.json` points to a same-byte copy under `.tape` inside the validation directory. It is absent from the command and from `filled`, so preflight hashes it and the wrapper only refuses later. Pilot-c checked its listed reads for `.tape` before opening them.  
+Fix: Apply blinding and fencing to the complete read inventory before opening any entry.
+
+[SHOULD] pkg/README.md:126 — The smoke gate drops pilot-c’s explicit requirement for `PACKING PASS`.  
+Scenario: Both smoke members pass their physics controls but start more than five seconds apart. The documented launch process can record `smoke PASS`, although pilot-c would withhold it and the cap projection assumes concurrent steps.  
+Fix: Require `check_packing.py` to pass on the smoke fetch before recording `smoke-pass.txt`.
+
+3. Members against the wrapper
+
+The committed commands parse as intended. r1 and r2 bind the U-A central and set-A replica with the lane 4 and lane 0 dumps, respectively. r3 uses pair `51:151` and the designated lane 4 dump, and r4 uses the same pair on 135. The roster and manifest pins match the effective argv files. I traced C-SAMECODE through the marker, sums, run record, class, and executed code set. On 139, absence of a saved reference comes from the frozen roster choice and U-A inventory. The wrapper’s C-NOREF lookup applies only to 135. I found no command-level refusal in the committed rows.
+
+[NIT] pkg/README.md:12 — The README describes all four members as `C_stat set A`, but the wrapper classifies r1 as `central (CV) result`.  
+Scenario: A reader assessing class coverage counts the central anchor as a set-A validation.  
+Fix: Identify r1 as central and r2–r4 as set A.
+
+4. Kinematics tables
+
+The committed builders and consumers use the intended definitions. The real wrapper rejects a swapped table by reconstructing it from the pinned signal and checking its definition and metadata.
+
+[BLOCKING] pkg/run_refree.py:511 — Repeat hashes the main tables before checking their resolved location and then passes their resolved targets as new wrapper roots.  
+Scenario: `main/table/of_inputs_5d_v2.table.npz` is replaced with a symlink to a byte-identical copy outside `main/table`. The hash passes, and `table.resolve()` turns the external target’s directory into a wrapper root. A different-byte change after the repeat hash also goes undetected for the smoke’s unused 135 table.  
+Fix: Check and record both resolved table paths against the main table directory and fence before hashing. Bind member reads to the recorded digest and recheck both tables at repeat completion.
+
+5. Cap gate
+
+The supplied verdict gives 1,618 s main elapsed, an 18 s table step, main wave maxima of 770 s and 792 s, and a 796 s maximum for m1-float32. The arithmetic reproduces 1,378 s main and 1,342 s repeat, with 1.5 and 1.0 GPU node-hours reserved. The 45- and 30-minute limits are plausible under the stated assumptions.
+
+[SHOULD] pkg/capgate.py:49 — The verdict parser silently overwrites duplicate wave rows and accepts partial member timings.  
+Scenario: Two main wave-1 rows appear and the later row reports a shorter time. The parser keeps the later row, and the expected four wave keys still exist. I reproduced silent acceptance of a duplicate with conflicting timing.  
+Fix: Require one row per pass and wave, parse every timing token, reject duplicate members, and reject inconsistent elapsed totals.
+
+[SHOULD] pkg/capgate.py:63 — The projection uses main-pass overhead for repeat and leaves the new repeat work unbudgeted.  
+Scenario: Slow filesystem reads make the second table rehash and C-REPEAT comparisons material. They consume the smoke’s projected 422 s of main-pass headroom or 458 s of repeat headroom without changing `capgate.json`. The smoke’s two member steps also give no direct timing for the four-lane submit.  
+Fix: Budget repeat overhead separately, time preflight and repeat checks in the job log, and use those measurements and smoke packing evidence when approving the submit cap.
+
+6. Tests and mutants
+
+The suite covers ordinary escapes, fence links, a pinned-input mismatch, and a changed 139 table before repeat. All mutant substitution anchors are present. The gaps include a same-byte escape from a deploy or table root, a read crossing into the validation root, valid equals-form arguments, and a retarget between check and use. Each blocking path case needs a test and a mutant that bypasses the corresponding check.
+
+[SHOULD] pkg/test_refree_leg.py:986 — The tape-path test passes even if the tape scan is removed.  
+Scenario: The test changes the roster without changing its bound digest. The launcher exits 6 on the digest mismatch before reaching the tape scan, and the test accepts that exit.  
+Fix: Bind the modified fixture to its new digest and assert that the refusal came from the tape scan. Add a mutant that removes the scan.
+
+[SHOULD] pkg/mutants_refree_leg.py:175 — The mutation runner counts regeneration failures as killed mutants.  
+Scenario: A substitution breaks a generator assertion and produces no launcher. The summary credits a kill without a behavioral test running.  
+Fix: Report generation failures separately and require successful regeneration plus a non-pin behavioral test failure for a kill.
+
+VERDICT: 6 BLOCKING, 6 SHOULD, 1 NIT  
+Model: gpt-6.2-sol

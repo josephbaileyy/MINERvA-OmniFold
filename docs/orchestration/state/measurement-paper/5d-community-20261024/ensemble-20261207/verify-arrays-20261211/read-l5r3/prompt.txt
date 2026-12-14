@@ -1,0 +1,35 @@
+You are an independent second reader of a launch package (read-only; you change nothing). This is a SCOPED read, and
+the LAST one for this change. Packet: this directory, a `git archive` of commit
+3432ea2ac102d5b052cacff37120d7425c22d368 (relevant files only), plus:
+- read2-report.md: the previous read (read 2, a gap-closure read at 3e2ebd0f), verbatim.
+- delta.diff: 3e2ebd0f -> 3432ea2a for the two packages (*.tsv and the committed read-2 copy excluded). This is the
+  revision that answers read 2. Its dispositions are in
+  docs/.../verify-arrays-20261211/README.md, section "ll5d-rerun read 2".
+
+SCOPE: the delta only, and the read-2 items it claims to fix.
+1. Finding 3 (substituted guard output): verify_ll5d_class.run now records WRITTEN (path and write_x's sha256),
+   verify_guard.py captures that dict when it loads the module (ll5d_callee) and ll5d_problem compares the file it
+   reads. Is the comparison correct (the same module object the callee ran; the same path string the argv gives;
+   never raises; no way for a record the callee did not write to pass)? Does it change the verify or second-reader
+   modes in any way?
+2. Finding 4: the witness's c_repeat.attempts row must have pass true and jobs == [main slurm_job, repeat
+   slurm_job]. Check this against what pilot-20261208/run_pilot.py's c_repeat actually writes (included). Can a real
+   driver PASS be refused, or a failed row accepted?
+3. New finding 1: main now passes os.path.realpath(--pw). Check against run_ll5d_launch.py (it resolves the PW and
+   records resolved table and plan paths) and verify_guard.py (it passes a realpath'd PW). Does below() still refuse
+   every symlink below the PW root? Can canonicalizing let a PW outside the intended one be verified?
+4. Finding 8: SIDE_REQUIRED and SHARED_REQUIRED are now pinned exactly. Are the pins right against ens_capture's
+   code_digests and run_ll5d_launch.CODE_FILES?
+5. The residue dispositions for findings 1, 7 and the rest of 8: is each stated bound true from the code (the
+   guard's lock() clearing write bits outside VDIR; the fetch's timeout in connect_verify.sh)?
+6. Do the new tests and mutants test what they name?
+
+STOPPING RULE: report a finding only if it is a real wrong PASS, a wrong refusal on a plausible input, a write outside
+VDIR/out, or a launch that fails on real inputs, with a concrete scenario, IN THE DELTA or in a bound the
+dispositions state. Do not re-open items read 2 marked CLOSED, and do not report hypothetical or adversarial residue
+whose stated bound is true.
+
+FORMAT: first line `VERDICT: GO-READY` or `VERDICT: NOT GO-READY` (GO-READY means no BLOCKER or MAJOR remains,
+apart from the README's "Open before a GO" items, which wait on real inputs by design). Then answers 1-6, each
+CLOSED / PARTIAL / OPEN with file:line evidence. Then numbered findings with severity (BLOCKER, MAJOR, MINOR, NIT),
+evidence, a concrete failure scenario, and a fix. Mark a premise you cannot verify from the packet as UNVERIFIABLE.

@@ -1,0 +1,39 @@
+env PYTHONPATH is set (ignored: every python here runs -I)
+host=login32 start=2026-12-11T18:48:58Z M=edee0c28745873af76a433ecb458b50cd41e8cc9 class=universes mode=hpss
+squeue: []
+== lfs quota
+      /pscratch 18999749192  21474836480 32212254720       - 8336439  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+host=login32 start=2026-12-11T18:48:58Z M=edee0c28745873af76a433ecb458b50cd41e8cc9 class=universes mode=hpss pid=726577
+wrapper porcelain=[] head=edee0c28745873af76a433ecb458b50cd41e8cc9
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy_list.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_hpss.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/sbatch_ensemble_copy.sh: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+S_archive_name=ensemble-arraysa-universes-20261211T033148Z
+S_cap_bytes=26000000000
+S_dest_name=ensemble-arraysa-universes-20261211T033148Z
+S_hpss_dir=/home/j/josephrb/mnv-ensemble-copy-20261211
+S_layout=arrays-a
+S_manifest=/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T071438Z/out/class-manifest.tsv
+S_manifest_sha256=f05244e39a20eee3a852a666b795cd49e14cead5dbfeff1bccc3979fd46e807c
+S_repeats=/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T071438Z/out/class-repeats.tsv
+S_repeats_sha256=3c9f272c206af28f4ef420f40969e7a03640d2c0b8c3b1f32ab6ce6bde0075ca
+S_report=/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z/verify-20261211T071438Z/out/class-verify.json
+S_report_sha256=4a26867b8279926ac43c3fdf4a1a87c8f7abbf8c0230f7ae127058af8e203398
+S_root=/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z
+S_stage=/pscratch/sd/j/josephrb/ensemble-arraysa-universes-20261211T033148Z
+S_tl_copy=02:00:00
+S_tl_hpss=02:00:00
+S_tl_list=00:30:00
+JobId=63027160 JobName=enscopy_hpss Account=m3246 QOS=xfer JobState=PENDING Reason=JobHeldUser TimeLimit=02:00:00 Partition=cron NumNodes=1-1 Licenses=scratch:1,hpss:1 
+record parsed: JobId=63027160 JobState=PENDING Reason=JobHeldUser JobName=enscopy_hpss Account=m3246 QOS=xfer TimeLimit=02:00:00 NumNodes=1-1 WorkDir=/pscratch/sd/j/josephrb/ensemble-copy-20261209/universes/hpss Licenses=scratch:1,hpss:1
+end=2026-12-11T18:51:21Z
+RELAYED tee_rc=0
+SUBMITTED hpss=63027160

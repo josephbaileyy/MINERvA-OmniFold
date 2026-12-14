@@ -1,0 +1,7 @@
+reader: codex-school (CODEX_HOME=~/.codex-school), codex-cli v0.172.0
+model: gpt-6.2-sol
+sandbox: read-only
+reasoning effort: high
+packet: git archive of d12432897432de1a4bec6604b435d6392acb858e (the package, both callees, ensemble_common.py, arrays-a's connect/login/fetch, run_arrays_a.py)
+the prompt stated the director's ruling on OS confinement (hook + census + write lock) and the inherited arrays-a items
+verdict: NOT GO-READY; dispositions in ../README.md, section 'Read 3'

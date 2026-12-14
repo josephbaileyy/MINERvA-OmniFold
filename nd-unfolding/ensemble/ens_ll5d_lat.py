@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""ENSEMBLE (B), ``ll5d_b``'s lateral pieces on the union grid: the Δ_b^∪ builder and C-LAT. DRAFT against
-ENSEMBLE-DECLARATION.md §3.3 (rev 4.2, 94564ffe) and §5; it binds nothing.
+"""ENSEMBLE (B), ``ll5d_b``'s lateral pieces on the union grid: the Δ_b^∪ builder and C-LAT, per
+ENSEMBLE-DECLARATION.md §3.3 (C-LAT, :488-491) and §5 (:592), at revision 4.6 (6fa3a6b2). A binding candidate for the
+LL5D pilot part; the compute-director binds its sha256 into that package's bound code list.
+
+Revision 4.6 changed §3.3's SIGN (ε_b frozen per band, k the first argmax of diag B) and C-SURR's sum check, not C-LAT
+(the change log, :861). The sign stays the grader's, below; this module builds the endpoint-ordered Δ_b^∪ only.
 
 The split with tier3-design (2026-12-08): C-SURR itself (the frozen sign ε_b, the surrogate with transfer AFTER
 projection, the 1e-12 gate) is the grader's, ``v2_f2d_grade.lateral_signs`` / ``surrogate_union`` /
@@ -14,8 +18,10 @@ projection, the 1e-12 gate) is the grader's, ``v2_f2d_grade.lateral_signs`` / ``
   the 16-cell functional matrix U₁₆, reproduces ``fd_1b_score.lateral_deltas``' Δ_b. C-LAT is on the endpoint-ordered
   difference, so it cannot see LL5D's sign ε_b: that is C-SURR's job (§3.3).
 
-"Relative" here is the grader's convention for C-SURR: max |ours − reference| over the 16 cells, divided by
-max |reference|. A reference that is exactly zero (a vanished band) requires an exactly zero result.
+"Relative" (§3.3 does not define it for C-LAT) is the grader's convention for C-SURR, adopted here as C-LAT's definition:
+max |ours − reference| over the 16 cells, divided by max |reference|. So a cell far below the largest is held only to
+1e-12 of the largest, not of itself. A reference that is exactly zero (a vanished band) requires an exactly zero result.
+C-LAT re-sums into parent fine cells, so it does not constrain how Δ_b^∪ splits within a parent: C-UNION (b) does.
 """
 from __future__ import annotations
 
@@ -32,6 +38,8 @@ import ensemble_common as ec  # noqa: E402
 
 MINOS = "Muon_Energy_MINOS"        # s1_assemble.MINOS (the test asserts it equals the producer's)
 LAT_RTOL = 1e-12                   # §3.3: C-LAT to <= 1e-12 relative
+N_CELLS = 16                       # LL5D's reporting cells (U₁₆'s rows)
+SIDE_KEYS = ("meta", "union_xsec")
 
 
 def side_union(side_path: Path, fine_edges) -> tuple[np.ndarray, list]:
@@ -39,9 +47,12 @@ def side_union(side_path: Path, fine_edges) -> tuple[np.ndarray, list]:
     Refuses a side file whose union or fine edges are not those of ``fine_edges`` (the recorded digests, then the
     arrays themselves)."""
     _, side = ec.read_npz_hashed(Path(side_path))
-    meta = json.loads(str(side["meta"]))
     fe = [np.asarray(e, float) for e in fine_edges]
     ue = ec.union_edges(fe)
+    missing = [k for k in (*SIDE_KEYS, *(f"union_edges_{k}" for k in range(len(ue)))) if k not in side]
+    if missing:
+        raise ec.Refused(f"{Path(side_path).name}: no {', '.join(missing)}")
+    meta = json.loads(str(side["meta"]))
     if meta.get("fine_edges_sha256") != ec.edges_sha256(fe):
         raise ec.Refused(f"{Path(side_path).name}: its fine edges are not this grid's")
     if meta.get("union_edges_sha256") != ec.edges_sha256(ue):
@@ -93,10 +104,10 @@ def check_lat(band: str, delta_u, ue, fine_edges, U16, delta_ref) -> dict:
     with ``pass``; it never raises on a miss (the caller decides; the class is then not accepted)."""
     ours = np.asarray(U16, np.float64) @ union_to_fine(delta_u, ue, fine_edges)
     ref = np.asarray(delta_ref, np.float64)
-    if ours.shape != ref.shape:
-        raise ec.Refused(f"C-LAT {band}: shapes {ours.shape} and {ref.shape}")
-    scale = float(np.max(np.abs(ref))) if ref.size else 0.0
-    miss = float(np.max(np.abs(ours - ref))) if ref.size else 0.0
+    if ours.shape != (N_CELLS,) or ref.shape != (N_CELLS,):     # an empty pair would pass vacuously, a (1,) broadcast
+        raise ec.Refused(f"C-LAT {band}: shapes {ours.shape} and {ref.shape}, not ({N_CELLS},)")
+    scale = float(np.max(np.abs(ref)))
+    miss = float(np.max(np.abs(ours - ref)))
     if scale == 0.0:
         rel, ok = (0.0 if miss == 0.0 else float("inf")), miss == 0.0
     else:

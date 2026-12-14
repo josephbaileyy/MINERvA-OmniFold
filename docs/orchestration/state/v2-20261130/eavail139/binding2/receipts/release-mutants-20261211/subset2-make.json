@@ -1,0 +1,75 @@
+{
+ "schema": "eavail139-b2-mutation/1",
+ "harness_sha256": "d8d7e30e1e4be18cb07cec07acce4c91b07c331d612d228a8df52b5593e8e7a1",
+ "files": {
+  "eavail139_b2_job.py": "a5fb37d45ebee8004c216c0634f730cf6a84b5828cc62aaf4bc7c22d1bc902b5",
+  "test_eavail139_b2_job.py": "3c197d23cfc03cf8cd56153c161bacffdd7c961fa786c5d9a2fd0d182144009b",
+  "eavail139_cexact.py": "4fa708ad4ad82f167d21b8dcec3106b0a17139c1bf16e78f80ee1786b64cddc1",
+  "test_eavail139_cexact.py": "b759c3c704c60f8c0d60d1e6c6ed5851d821b1b6a375d995281ce31ae6d92710",
+  "fill_connect_b2.py": "2fe62f5f6a2b5e4f7282153f966601a1840c345d27383b60582076c6546e9829",
+  "test_fill_b2.py": "ceed82e3867d3337b85b3e33d96ea2dbaf46bae2049587cbe2ce3cbbe479a61e",
+  "make_config_b2.py": "9ce2af83396770995b0650f11bdab5378159714209d0594fb3f13daa61d084c4",
+  "eavail139_b2_connect.template.sh": "f6f069c3d2936b56993575e129addf8e5c2558363e3a461b80a95ed5e234ace6",
+  "test_connect_code_b2.py": "af6e2028e313c4dbafe62ab3e7375b5fb483b7045fec05acca140cb68ff39739",
+  "extract_s8_records.py": "a75ccde90b97dc267897d48231172f2b5ce7a42dc7b78325abaaf8b8583d5826",
+  "test_refill_b2.py": "c7a6f29ff50b38be65a869d5d9618194c5921781f957d4cd229537fcfbe9e5e4",
+  "eavail139_release_ratio.py": "21f1d591edba2f692f18f1df3e9249a48a3d0da41c27117b638a57b4e0e5f9ac",
+  "test_release_ratio_b2.py": "d36a2255a1b5c7d25653f6d1a876c473d977dc4870954bfa1943e8dfb71b6887"
+ },
+ "controls": {
+  "make": {
+   "rc": 0,
+   "tests": 99,
+   "not_ok": []
+  }
+ },
+ "mutants": [
+  {
+   "target": "make",
+   "name": "RM_KEPT_UNTRACKED_OK",
+   "test": "test_an_untracked_prod_kept_or_diag_report_refuses",
+   "verdict": "killed",
+   "why": "test_an_untracked_prod_kept_or_diag_report_refuses FAIL"
+  },
+  {
+   "target": "make",
+   "name": "RM_KEPT_REPEAT_OK",
+   "test": "test_a_bad_prod_kept_refuses",
+   "verdict": "killed",
+   "why": "test_a_bad_prod_kept_refuses FAIL"
+  },
+  {
+   "target": "make",
+   "name": "RM_KEPT_ROSTER_OFF",
+   "test": "test_a_bad_prod_kept_refuses",
+   "verdict": "killed",
+   "why": "test_a_bad_prod_kept_refuses FAIL"
+  },
+  {
+   "target": "make",
+   "name": "RM_KEPT_PATH_OFF",
+   "test": "test_a_bad_prod_kept_refuses",
+   "verdict": "killed",
+   "why": "test_a_bad_prod_kept_refuses FAIL"
+  },
+  {
+   "target": "make",
+   "name": "RM_DIAG_UNTRACKED_OK",
+   "test": "test_an_untracked_prod_kept_or_diag_report_refuses",
+   "verdict": "killed",
+   "why": "test_an_untracked_prod_kept_or_diag_report_refuses FAIL"
+  },
+  {
+   "target": "make",
+   "name": "RM_RATIO_NO_EXTREMES",
+   "test": "test_a_release_config_reads_the_kept_file_in_place_and_writes_only_its_namespace",
+   "verdict": "killed",
+   "why": "test_a_release_config_reads_the_kept_file_in_place_and_writes_only_its_namespace FAIL"
+  }
+ ],
+ "only": "make",
+ "summary": {
+  "mutants": 6,
+  "killed": 6
+ }
+}

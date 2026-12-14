@@ -1,0 +1,5 @@
+head 28e7793a682e6a5a67cb5a3f90be0855bbb432c8
+diag cap: 3862 node-s spent + 2100 s limit <= 7848 s cap (1886 node-s would remain)
+REGEN OK: every config and protected-list.txt is the generator's bytes (pilot, prod, diag)
+FILL-CHECK OK: /Users/josephbailey/wt-eav139-b2diag/docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_diag.sh sha256 11914cce17d18c07c4f136e63b5a636e1a5c3b967dffb1d803969e10998a7667
+rc=0

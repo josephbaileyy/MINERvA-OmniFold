@@ -1,0 +1,39 @@
+{
+ "arrays": {
+  "bkg_nd": {
+   "dtype": "float64",
+   "sha256": "0fb90a57354a0fd4cc794cb61970f50261475055e903e65bc0ef953d69544105",
+   "shape": [
+    14,
+    16,
+    7,
+    7,
+    6
+   ]
+  },
+  "bkg_reco": {
+   "dtype": "float64",
+   "sha256": "a5e3c8fac785999a2b7c038b2d255d6408f05338076df500750366befe9827f7",
+   "shape": [
+    621689,
+    5
+   ]
+  },
+  "bkg_w": {
+   "dtype": "float64",
+   "sha256": "47ce54f98214ea7f634e314686e393e933d5cda25640f978ec04f1d1a9ecbee6",
+   "shape": [
+    621689
+   ]
+  },
+  "meta": {
+   "dtype": "<U714",
+   "sha256": "cbf3f8eecf6c832eb0489e60bb5b9a9475ced15abdb9d3a615cc21be768136fb",
+   "shape": [],
+   "text_sha256_utf8": "ee78dc6c96e71826fa528c5744b9f00b13c0a5167b28ef154a97467f8fa28681"
+  }
+ },
+ "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_bkg.npz",
+ "file_sha256": "1edca19be947e901f4432e88a940b86b84c531fc0983fedd031a1797f3aa0b20",
+ "reason": "R1: the bkg meta embeds paths, the code sha and wall seconds; its arrays carry no truth E_avail and come from the same omnifile read the npz's C-NULL proves"
+}

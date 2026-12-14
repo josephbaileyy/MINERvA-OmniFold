@@ -1,0 +1,101 @@
+# run.sh (2026-12-12T13:01:00Z); worktree HEAD ccac6401114eb103ef2952a3482077026fe96131
+env figure: python 3.11.2 matplotlib 3.10.8 numpy 2.4.6
+env measure: python 3.12.16 pymupdf 2.2 fontTools 4.69.1
+poppler: pdftoppm version 22.12.0
+tools/derive_fig3_col.py sha256 92eaefdbafd37954632a6ea7ce5bf6db79538ce6b0d4ba0bf3f733a54b817c46
+tools/make_fig3_col.py sha256 2b8fbffcb2295d889f7d6b0f58c6716b8492106d352da0b20784a677b276600f
+tools/compose_q3_panels.py sha256 8b92a764b7cb1d4ad86bb89ec8c6548d02119030d270d6a38906b4782ea9cfe6
+tools/checks_q11a.py sha256 be719a063c19fe919bf0b4d05ffcd695af090588bacec2e3b5bb0ba0f54ff633
+tools/collision_check.py sha256 fe28dd1ea63090365fa833d21c8bd636bb2337e9327a2575200f7fbc0450f0f4
+tools/run.sh sha256 a362f2b8ff7abad3836d889fdd36f3bdb4c50aaf0ad80ef35d130ecd4246a2bd
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/tools/measure_caps.py sha256 6d83db43c96e9de3aee3a23002a3b175a26cfce0d02370b43a28d676ad37d1cc
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/tools/measure_fig_text.py sha256 50cdc814794ed9bec56ad2c64f76e30be99ed0969f3f50428ad59c53b3ed0c06
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig5-rfinal-20261128/tools/make_fig5_rfinal.py sha256 65b81f5cc9ee35b14eb08d3c6869a9da371924ebb0ea51e7bf2ca4cf30ee048a
+docs/orchestration/state/2d-closeout/stageF/methods/note-stepedges-20261121/tools/compose_q3_steps.py sha256 16f5a84921b37fdcefa70e908b07ff4c2266bfe4f7a0e68f5002a568ea1fe651
+docs/orchestration/state/2d-closeout/stageF/methods/note-figround-20261121/tools/strip_stamp.py sha256 58321e9e63f125de3bae82e375e125831a30a5cd963c1e33ca9e76170b4e2f12
+docs/orchestration/state/2d-closeout/stageF/methods/note-figstyle-20261117/tools/capture_palette.py sha256 a7c9fde8a3d06ff75fb60286ae1be6e0d452eb04e716a0abbda692a4480e0849
+nd-unfolding/q3_excess_projection.py sha256 b5fa064fe8c0124071524dbb6caed864785fd039cea45e9edb8451971fe591b6
+docs/orchestration/state/2d-closeout/stageF/methods/note-figstyle-20261113/runs/family5/dumps/q3_arrays.npz sha256 aa02d0c32e6bee24d6a38558cd560d9043c19f132f9d6008fe66341d3d871af4
+== Fig. runperiod-steps (runperiod_steps.pdf; PRD column, 3.4 in)
+   | wrote <tmp>/make_fig3_col.py from 65b81f5c
+  OK   tools/make_fig3_col.py is derive_fig3_col.py's output from the committed make_fig5_rfinal.py
+  OK   arm 0's own checks (make_fig5_rfinal.py)
+  OK   arm 1's own checks (make_fig3_col.py)
+  OK   arm 1 runperiod_steps.pdf byte-equal across two runs
+  OK   arm 1 fig5_values.json byte-equal across two runs
+  OK   arm 0 renders pixel-identical to the previously installed runperiod_steps.pdf (note-fig5-rfinal-20261128/figs/runperiod_steps.pdf, 21ae56bb)
+  OK   the three values files have the same 132 leaves
+       arm 0 vs committed: /reco_step_sigma_pct/1F differs by 3.68e-11
+  OK   arm 0 reproduces the committed fig5_values.json: 1 float(s) differ, each within 1e-9 (largest 3.68e-11); code_sha256 is the producer's own
+  OK   arm 1 values equal arm 0's at every leaf but code_sha256 (differing: [])
+  OK   runperiod_steps.pdf: 59 text spans, none intersecting another (0 allowed line pairs of one label; offending: [])
+   capitals at 3.4 in (tools/measure_caps.py):
+   | natural 3.400 in, printed 3.40 in, scale 1.0000; spans 51 (51 main)
+   | min any  2.048 mm  8.50 pt  cmmi10  's'
+   | min main 2.048 mm  8.50 pt  cmmi10  's'
+   |   cap cmmi10 (0.683, 'fallback constant')
+   |   cap cmr10 (0.683, 'fallback constant')
+   |   cap cmsy10 (0.683, 'fallback constant')
+   |   cap dejavuserif (0.729, 'fallback constant')
+   |   cap stixgeneral-regular (0.662, 'OS/2')
+   | spans under 2.0 mm (mm, text, font, script): 0
+   | CAPS-MAIN :: PASS 2.048 mm at 3.40 in
+== Fig. q3-excess-projection (q3_excess_projection.pdf; full width, 6.5 in note, 7.0 in PRD)
+   | strip arm 0: q3_excess_projection.pdf: removed 1 text objects (MINERvA ME FHC, 1:06 £ 10 21 POT); 2541 pixels changed, all inside the box
+   | strip arm 1: q3_excess_projection.pdf: removed 1 text objects (MINERvA ME FHC, 1:06 £ 10 21 POT); 2541 pixels changed, all inside the box
+   | compose_q3_panels.py: (c) 0.040 in from its axes, 0.200 in from the nearest other; 0.200 in below the map's x label (one line 0.200 in)
+   | compose_q3_panels.py: letters: a, b, c
+   | compose_q3_panels.py: texts: 91; outside 0; overlaps 0
+  OK   arm 1 layer: no text outside the canvas, no two texts overlapping
+  OK   arm 1 q3_excess_projection.pdf byte-equal across two runs
+  OK   arm 0 renders pixel-identical to the previously installed q3_excess_projection.pdf (note-figlabels-20261129/figs/q3_excess_projection.pdf, ca8bca9c)
+  OK   compose_q3_steps.py's step record equal in both arms
+  OK   same capture files: ['q3_excess_projection.pdf.json', 'q3_excess_projection.pdf.npz', 'q3_excess_projection.pdf.texts', 'q3_excess_projection.png.json', 'q3_excess_projection.png.npz', 'q3_excess_projection.png.texts']
+  OK   q3_excess_projection.pdf.json: artist index byte-equal
+  OK   q3_excess_projection.pdf.npz: all 33 drawn arrays equal (NaN-equal)
+  OK   q3_excess_projection.pdf.texts: same 90 text strings in order, plus (a), (b), (c)
+  OK   q3_excess_projection.pdf.texts: canvas [6.5, 5.0] in, unchanged
+       font sizes arm 0 (pt, count): [(7.0, 64), (8.0, 1), (8.3, 18), (9.3, 7)]
+       font sizes arm 1 (pt, count): [(8.0, 65), (8.3, 18), (9.0, 3), (9.3, 3), (12.0, 4)]
+       capture_palette box-overlap pairs, arm 0: [('1.12', '4D purity-subt'), ('1.12', '4D purity-subt'), ('1.18', '4D purity-subt'), ('1.21', '4D purity-subt'), ('1.22', '4D purity-subt')]
+       capture_palette box-overlap pairs, arm 1: [('1.12', '4D purity-subt'), ('1.12', '4D purity-subt'), ('1.18', '4D purity-subt'), ('1.2', '4D purity-subt'), ('1.21', '4D purity-subt'), ('1.22', '4D purity-subt'), ('2.0', '4D purity-subt')]
+  OK   q3_excess_projection.pdf.texts: no capture_palette box-overlap pair involves a panel letter ([]). The pairs themselves are not a test: arm 0 lists pairs that do not overlap in the installed figure (e.g. '1.22' with the q3 label); pdftext checks the delivered PDF
+  OK   q3_excess_projection.png.json: artist index byte-equal
+  OK   q3_excess_projection.png.npz: all 33 drawn arrays equal (NaN-equal)
+  OK   q3_excess_projection.png.texts: same 90 text strings in order, plus (a), (b), (c)
+  OK   q3_excess_projection.png.texts: canvas [6.5, 5.0] in, unchanged
+       font sizes arm 0 (pt, count): [(7.0, 64), (8.0, 1), (8.3, 18), (9.3, 7)]
+       font sizes arm 1 (pt, count): [(8.0, 65), (8.3, 18), (9.0, 3), (9.3, 3), (12.0, 4)]
+       capture_palette box-overlap pairs, arm 0: [('1.22', '$q_3$ (GeV/$c$'), ('4D purity-subt', '1.00'), ('4D purity-subt', '1.05'), ('4D purity-subt', '1.10'), ('4D purity-subt', '1.15')]
+       capture_palette box-overlap pairs, arm 1: [('0.2', '4D purity-subt'), ('1.22', '$q_3$ (GeV/$c$'), ('4D purity-subt', '1.00'), ('4D purity-subt', '1.05'), ('4D purity-subt', '1.10'), ('4D purity-subt', '1.15')]
+  OK   q3_excess_projection.png.texts: no capture_palette box-overlap pair involves a panel letter ([]). The pairs themselves are not a test: arm 0 lists pairs that do not overlap in the installed figure (e.g. '1.22' with the q3 label); pdftext checks the delivered PDF
+   arm 0 (the previously installed figure), same span check:
+  OK   q3_excess_projection.pdf: 98 text spans, none intersecting another (3 allowed line pairs of one label; offending: [])
+   arm 1:
+  OK   q3_excess_projection.pdf: 101 text spans, none intersecting another (3 allowed line pairs of one label; offending: [])
+   capitals at 6.5 in (tools/measure_caps.py):
+   | natural 6.500 in, printed 6.50 in, scale 1.0000; spans 99 (95 main)
+   | min any  2.024 mm  8.40 pt  cmr10  '3'
+   | min main 2.057 mm  8.00 pt  dejavuserif  '0.0–0.2'
+   |   cap cmmi10 (0.683, 'fallback constant')
+   |   cap cmr10 (0.683, 'fallback constant')
+   |   cap cmsy10 (0.683, 'fallback constant')
+   |   cap dejavuserif (0.72900390625, 'glyph H')
+   | spans under 2.0 mm (mm, text, font, script): 0
+   | CAPS-MAIN :: PASS 2.057 mm at 6.50 in
+   capitals at 7.0 in (tools/measure_caps.py):
+   | natural 6.500 in, printed 7.00 in, scale 1.0769; spans 99 (95 main)
+   | min any  2.180 mm  9.05 pt  cmr10  '3'
+   | min main 2.216 mm  8.62 pt  dejavuserif  '0.0–0.2'
+   |   cap cmmi10 (0.683, 'fallback constant')
+   |   cap cmr10 (0.683, 'fallback constant')
+   |   cap cmsy10 (0.683, 'fallback constant')
+   |   cap dejavuserif (0.72900390625, 'glyph H')
+   | spans under 2.0 mm (mm, text, font, script): 0
+   | CAPS-MAIN :: PASS 2.216 mm at 7.00 in
+figs/runperiod_steps.pdf 000cdf024db83050ae3ccd7e353c276b1a36ce38071f21ea3e8e6ad8c6a20fcc
+figs/q3_excess_projection.pdf f487bd52811b8cad60078da3c2fa63ba4e530a689cb1eeac8b9fe1b8e0379320
+fig5_values.json 15ffb1fbaebc5b5f89220245420817f4806ae1142e995f2c4ce2e8358970ad9a
+docs/analysis-note/figures/runperiod_steps.pdf is this record's
+docs/analysis-note/figures/q3_excess_projection.pdf is not this record's (yet)
+RUN :: PASS

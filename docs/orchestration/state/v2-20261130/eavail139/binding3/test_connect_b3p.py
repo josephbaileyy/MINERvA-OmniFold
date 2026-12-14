@@ -28,7 +28,7 @@ B = "docs/orchestration/state/v2-20261130/eavail139/binding3"
 WT = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                          check=True).stdout.strip())
 HIST = "c1cba7bfb214a82abde5580c72c9ef3c4704e73f"
-ROOT = "/pscratch/sd/j/josephrb/eav139-b3-p2"
+ROOT = "/pscratch/sd/j/josephrb/eav139-b3-p3"                   # P rev 3
 NAME = "eav139_b3p"
 CFGS = ["config-p-cv", "config-p-mp1", "config-p-b5"]
 FAMS = ["cv", "mp1", "b5"]
@@ -98,6 +98,8 @@ STUB = textwrap.dedent(r'''
         out("\n".join(lines) + "\n")
     if "sbatch --parsable" in cmd:
         out(sc.get("jid", "12345") + "\n")
+    if "sacct -X -n -P -j" in cmd and cmd.rstrip('"').endswith("-o JobID,JobName,State"):   # P rev 3: the submit's row
+        out(sc.get("reg_row", sc.get("jid", "12345") + "|" + os.environ["STUB_NAME"] + "|PENDING\n"))
     if "sacct -X -n -P -j" in cmd:
         out(sc.get("job_row", ""))
     if "sacct -n -P -j" in cmd:
@@ -374,7 +376,7 @@ class TestLocalGates(RigCase):
             for bad, want in (("/pscratch/sd/j/josephrb/x/../y.npz", 1), ("/pscratch/sd/j/josephrb//y.npz", 1),
                               ("/pscratch/sd/j/josephrb/./y.npz", 1), ("/pscratch/sd/j/josephrb/y.npz", 0)):
                 c = Path(td) / "c.json"
-                c.write_text(json.dumps({"ns": "/pscratch/sd/j/josephrb/eav139-b3-p2/mp1", "steps": [{"inputs": [bad]}]}))
+                c.write_text(json.dumps({"ns": "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1", "steps": [{"inputs": [bad]}]}))
                 p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(c)], capture_output=True, text=True)
                 self.assertEqual(p.returncode, want, (bad, p.stdout + p.stderr))
 
@@ -811,6 +813,69 @@ class TestFetch(RigCase):
         rc, out = r.run("fetch", "54321", str(r.t / "OUT"), r.m)
         self.assertEqual(rc, 3, out)
         self.assertEqual(r.calls(), [])
+
+
+class TestRegistrationRow(unittest.TestCase):
+    """P rev 3: after sbatch, one sacct row naming the job's id AND name (cov2d's guard rev 13 registers a job only from
+    such a row). The block is U-B's (lane/eav139-ub-20261211, 56000af3), run here in bash on its own lines with
+    ssh_live replaced by a canned reply."""
+    ANCHOR = '  echo "$jid" > "$OUT/jobid.txt"'
+
+    def block(self):
+        new = (HERE / "eavail139_b3p_connect.template.sh").read_text().split("\n")
+        self.assertEqual(new.count(self.ANCHOR), 1)
+        j = new.index(self.ANCHOR)
+        return "\n".join(new[j + 1: new.index("  ;;", j)])
+
+    def run_block(self, replies, name=NAME, jid="12345"):
+        with tempfile.TemporaryDirectory() as t:
+            script = f'''set -C
+OUT={t}; jid={jid}; NAME={name}; HOST=h; RB=(x)
+echo 0 > {t}/n
+ssh_live() {{ n=$(( $(cat {t}/n) + 1 )); echo "$n" >| {t}/n; r=$(sed -n "${{n}}p" {t}/replies); [ "$r" = FAIL ] && return 255; printf '%b' "$r"; }}
+sleep() {{ :; }}
+refuse() {{ echo "REFUSED: $2"; exit "$1"; }}
+{self.block()}
+echo "calls $(cat {t}/n)"
+'''
+            Path(t, "replies").write_text("\n".join(replies) + "\n")
+            p = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            return p.returncode, p.stdout + p.stderr
+
+    def test_the_block_reads_one_row_and_never_submits(self):
+        b = self.block()
+        self.assertIn('sacct -X -n -P -j $jid -o JobID,JobName,State', b)
+        self.assertIn('grep -x "$jid|$NAME|[A-Z_][A-Z_]*"', b)
+        self.assertIn("IS submitted and logged", b)
+        code = "\n".join(l for l in b.split("\n") if not l.lstrip().startswith("#"))
+        self.assertNotIn("sbatch", code)
+
+    def test_a_row_naming_id_and_name_registers(self):
+        rc, out = self.run_block([f"12345|{NAME}|PENDING\\n"])
+        self.assertEqual(rc, 0, out)
+        self.assertIn(f"registered row: 12345|{NAME}|PENDING", out)
+        self.assertIn("calls 1", out)
+
+    def test_a_late_row_is_read_once_more(self):
+        rc, out = self.run_block(["", f"12345|{NAME}|PENDING\\n"])
+        self.assertEqual(rc, 0, out)
+        self.assertIn("calls 2", out)
+
+    def test_read_p3_r1_an_empty_state_or_two_rows_refuse_after_two_reads(self):
+        for reply in (f"12345|{NAME}|\\n", f"12345|{NAME}|PENDING\\n12345|{NAME}|RUNNING\\n",
+                      f"12345|{NAME}|PENDING\\n12345|other|PENDING\\n"):
+            rc, out = self.run_block([reply, reply])
+            self.assertEqual(rc, 6, (reply, out))
+            self.assertIn("IS submitted and logged", out)
+            self.assertNotIn("registered row", out)
+
+    def test_a_wrong_name_id_or_extra_field_refuses_after_two_reads(self):
+        for row in ("12345|eav139_u1b|PENDING\\n", f"123456|{NAME}|PENDING\\n", f"1234|{NAME}|PENDING\\n",
+                    f"12345|{NAME}|PENDING|x\\n", f"12345.batch|{NAME}|PENDING\\n", "FAIL"):
+            rc, out = self.run_block([row, row])
+            self.assertEqual(rc, 6, (row, out))
+            self.assertIn("IS submitted and logged", out)
+            self.assertNotIn("calls", out)
 
 
 if __name__ == "__main__":

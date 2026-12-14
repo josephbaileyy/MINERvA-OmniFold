@@ -1,0 +1,1 @@
+s saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s e52c0a888c64bb3e2446d03701aeaddfe8a599f5 smoke

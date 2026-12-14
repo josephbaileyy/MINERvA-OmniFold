@@ -1,0 +1,2 @@
+exec timeout -k 10 900 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /usr/bin/python3 -I -B -S -
+exec timeout -k 10 180 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /bin/bash -s

@@ -1,0 +1,31 @@
+Carryover of the LL5D data-central package from ll5d-pilot-part-20261210 (for cov2d's derivative fence, 2026-12-13)
+
+Base: the pilot part at the same commit (its files are FROZEN: login-pins.txt). Rendered from the package files committed with this file (the diffs are regenerated with them).
+Every changed line below comes from one generator, make_dc.py. connect_src(), the login rendering and fetch_src()
+apply exact-once substitutions to the pilot part's file; a substitution that does not match once refuses.
+
+file             lines  +new/changed  -removed  clone (unchanged pilot-part lines)
+connect_dc.sh    223    45            50        178   carryover-connect.diff
+login_dc.sh      170    61            113       109   carryover-login.diff
+fetch_dc.sh      122    16            15        106   carryover-fetch.diff
+sbatch_dc.sh     59     15            19        44    carryover-sbatch.diff
+(+ and - count changed lines, so a line changed in place counts on both sides.)
+
+What is NEW (not clone), by file:
+- connect_dc.sh: the header; OUTROOT; SL/SF names and pins; one mode run (and fetch run), with the usage strings;
+  the generator check is make_dc.py --check (was make_pilot_part.py); the blinding scan also covers this package's
+  tables/; the smoke-pass block removed (no submit mode); the power gate AC-only; certleft is the Option A form
+  (byte-identical from 'local out' on to eav139's connect_f0_stage.sh at 6427c175, the C10 form).
+- login_dc.sh: the header; HDC; NEED_KIB; one mode run (J=ensdcm, PW, QOS regular, THIS 1.5, TL 00:45:00);
+  ROSTER=data-central; the queue read is squeue --all --me; the queue gate (ensdcm* or enspilot*); the cov2d sacct filter; the bound rows (SUMS);
+  the table is REGENERATED (make_dc.py --out) and checked against tables/SHA256SUMS; TABLES is that one file;
+  check_input_roots_dc.py --ref-root; the producer list computed from the tables; the preflight and the job driver
+  are pilot-c's FROZEN run_pilot_c.py; the job script is sbatch_dc.sh. Removed: the class table, the endpoints, the
+  sealed directory and the S7 input.
+  The SB line (-A m3246_g -q regular -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue -t TL) is a clone.
+- fetch_dc.sh: the header; the kind is run (PW); the tails are byte-framed (TAIL_OLD -> TAIL_NEW).
+- sbatch_dc.sh: run_pilot_c.py (was run_pilot.py); no X args (class table, endpoints, sealed, S7); the npz hash
+  lines, end= and exit rc after the run.
+
+NOT carryover (whole new files; full plants per the director): ens_data_delta.py, verdict_dc.py,
+check_input_roots_dc.py, make_dc.py, tables/code-delta.json, tables/SHA256SUMS.

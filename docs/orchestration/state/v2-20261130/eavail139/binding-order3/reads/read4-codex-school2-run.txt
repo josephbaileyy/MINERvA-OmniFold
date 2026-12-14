@@ -1,0 +1,9 @@
+read 4 (NARROW delta read of read 3's two new defects and their r4 fixes; the director's rule 2026-12-12), second reader
+account: codex-school2 (CODEX_HOME=$HOME/.codex-school2)
+model: gpt-6.2-sol (codex.err header: model: gpt-6.2-sol)
+effort: medium (codex.err header: reasoning effort: medium)
+argv: codex exec --skip-git-repo-check -C <packet>/inputs --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=medium --output-last-message <packet>/last.md "$(cat prompt.txt)" </dev/null
+packet: read 3 findings 2 and 4; git diff 1dd0116f..7acb448a of the driver, generator, stage connect, tests and mutants; those files at 2ec322ae
+start: 2026-12-12T06:21:00Z  end: 2026-12-12T06:21:43Z  rc: 0  tokens used: 42,570
+report: read4-codex-school2.txt sha256 b50caf87699b9b0c09197c06bb63b155ae9446bfc147134395e4782316bf06bd
+verdict: CLEAN (both fixes close their scenarios, add no defect, and their named tests and mutants catch a revert)

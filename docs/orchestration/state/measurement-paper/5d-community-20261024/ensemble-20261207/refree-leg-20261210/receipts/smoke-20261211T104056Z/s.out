@@ -1,0 +1,47 @@
+host=login06 start=2026-12-11T10:40:58Z M=44a6adc4c9831cacb1bfada7418f10a258b3905f
+squeue: []
+== iris
+m3246_g             1350.6            90000.0    162706.9     180000.0
+balance_node_h=17293.1 this=1.0
+== lfs quota
+      /pscratch 18968204208  21474836480 32212254720       - 7789763  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+host=login06 start=2026-12-11T10:40:59Z M=44a6adc4c9831cacb1bfada7418f10a258b3905f pid=2031321
+wrapper porcelain=[] head=44a6adc4c9831cacb1bfada7418f10a258b3905f
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/check_roots_refree.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/inputs/inputs-135.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/inputs/inputs-139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/anchor-139.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/refree.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/run_refree.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/sbatch_refree.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r1/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r2/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r3/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/attempts/r4/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/refree-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/tables/smoke-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/run-20261208T094415Z/c.out: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json: OK
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt: OK
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+input roots: 4 ensemble_data entries carry their definition's roots; 13 named paths inside
+producers: abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[] head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+resolved launch: --wrapper /pscratch/sd/j/josephrb/ensemble-refree-smoke-20261211/deploy/wrapper -> /pscratch/sd/j/josephrb/ensemble-refree-smoke-20261211/deploy/wrapper, --producers /pscratch/sd/j/josephrb/ensemble-refree-smoke-20261211/deploy -> /pscratch/sd/j/josephrb/ensemble-refree-smoke-20261211/deploy
+STOP: the environment's PYTHONPATH entry /opt/nersc/pymon resolves to /opt/nersc/pymon, outside the declared roots ['/global/u2/j/josephrb/.conda/envs/root_6_28', '/pscratch/sd/j/josephrb/ensemble-refree-smoke-20261211/deploy/wrapper'] (the wrapper, the interpreter's prefix)
+STOP the preflight
+end=2026-12-11T10:42:28Z

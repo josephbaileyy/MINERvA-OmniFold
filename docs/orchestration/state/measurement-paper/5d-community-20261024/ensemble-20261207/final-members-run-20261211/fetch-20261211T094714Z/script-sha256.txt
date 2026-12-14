@@ -1,0 +1,1 @@
+6d579bb745e90eb20f06b20f8808a81caa03a55e54617727f0a2642f30896da0  /Users/josephbailey/lr-wt-spec4t1/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/fetch_f.sh (sent as its verified snapshot)

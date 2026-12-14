@@ -1,0 +1,90 @@
+# vm_campaign.sh run fda47cdb5ecec6fafbacd95eeacf8b90b824d38d seeds-mut (omnifold-hub, user agent; ops GO). out.txt verbatim:
+start=2026-12-11T22:04:09Z host=omnifold-hub sha=fda47cdb5ecec6fafbacd95eeacf8b90b824d38d
+rev fda47cdb5ecec6fafbacd95eeacf8b90b824d38d
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 7 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 3 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_production_pw_tails_only_failed_members (__main__.Fetch.test_a_production_pw_tails_only_failed_members)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_seeds_pw_is_fetched (__main__.Fetch.test_a_seeds_pw_is_fetched)
+  tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_smoke_pw (__main__.Fetch.test_a_smoke_pw)
+  tests/test_arrays_a_scripts.py Launcher: ERROR: test_blinding (__main__.Launcher.test_blinding)
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses (__main__.Launcher.test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses)
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) (mode='debug')
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) (mode='fetch')
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) (mode='submit')
+  tests/test_arrays_a_scripts.py Launcher: FAIL: test_the_cert_reads_fail_closed (__main__.Launcher.test_the_cert_reads_fail_closed)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED GT-table-not-committed [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_gates_hands_check_plan_the_receipt_and_sacct_only_at_the_preflight (__main__.Plan.test_gates_hands_check_plan_the_receipt_and_sacct_only_at_the_preflight)
+KILLED GT-table-regular-off [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_a_table_or_plan_with_a_second_link_refuses_before_any_read (__main__.Plan.test_a_table_or_plan_with_a_second_link_refuses_before_any_read) (link='the table', which='debug')
+KILLED GT-table-path-off [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_gates_take_only_the_pws_table_and_the_deploys_plan (__main__.Plan.test_gates_take_only_the_pws_table_and_the_deploys_plan) (which='debug', table='<TMP>/elsewhere/arrays-a-universes.json')
+KILLED SD-table-name-fixed [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='seeds')
+KILLED SD-seeds-n [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='seeds')
+KILLED SD-seeds-writer [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_class_is_frozen (__main__.Layout.test_the_class_is_frozen)
+KILLED SD-seeds-ensemble [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_class_is_frozen (__main__.Layout.test_the_class_is_frozen)
+KILLED SD-debug-seeds-member [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='seeds')
+KILLED SD-sums-class-fixed [run_arrays_a.py]: tests/test_run_arrays_a.py: ERROR: test_each_class_table_is_its_one_line_of_SHA256SUMS (__main__.CommittedTable.test_each_class_table_is_its_one_line_of_SHA256SUMS) (cls='seeds')
+SURVIVED SD-gates-tn-fixed [run_arrays_a.py]: no new failure
+SURVIVED SD-gates-committed-fixed [run_arrays_a.py]: no new failure
+SURVIVED SD-smoke-line-fixed [run_arrays_a.py]: no new failure
+KILLED CK-see-debug-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_a_clean_smoke_passes (__main__.SeedsDebug.test_a_clean_smoke_passes)
+KILLED CK-fetched-class-unchecked [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_a_preflight_class_not_a_plan_class_is_unreadable (__main__.Production.test_a_preflight_class_not_a_plan_class_is_unreadable) (cls=None)
+KILLED CK-fetched-class-fixed [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_a_clean_production_fetch_passes_every_wave (__main__.SeedsProduction.test_a_clean_production_fetch_passes_every_wave)
+SURVIVED CK-plan-class-fixed [check_packing_arrays_a.py]: no new failure
+KILLED CK-table-class-fixed [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_a_clean_production_fetch_passes_every_wave (__main__.SeedsProduction.test_a_clean_production_fetch_passes_every_wave)
+KILLED CK-plan-names-fixed [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_a_clean_production_fetch_passes_every_wave (__main__.SeedsProduction.test_a_clean_production_fetch_passes_every_wave)
+KILLED CK-slice-names-fixed [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_a_clean_production_fetch_passes_every_wave (__main__.SeedsProduction.test_a_clean_production_fetch_passes_every_wave)
+KILLED CM-seeds-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: ERROR: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.SeedsHook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED MT-one-pair-multi-ok [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_refusals (__main__.OnePair.test_refusals) (argv=['--npz', 'a', '--pairs=1:101,2:102', '--tag', 'S1seed45', '--pairs=3:103'])
+KILLED MT-one-pair-bare-ok [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_refusals (__main__.OnePair.test_refusals) (argv=['--npz', 'a', '--pairs=1:101,2:102', '--tag', 'S1seed45', '--pairs', '3:103'])
+KILLED MT-one-pair-keeps-all [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_cuts_the_pairs_to_one (__main__.OnePair.test_cuts_the_pairs_to_one)
+SURVIVED MT-seed-tag-any [make_arrays_a_tables.py]: no new failure
+KILLED MT-seed-construction-any [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_refusals (__main__.RosterSeeds.test_refusals) [an mc construction]
+SURVIVED MT-seed-pairs-count [make_arrays_a_tables.py]: no new failure
+KILLED MT-seed-repeat-ok [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_pair_repeated_across_lines_refuses (__main__.RosterSeeds.test_a_pair_repeated_across_lines_refuses)
+KILLED MT-seed-pair-prefix [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_refusals (__main__.RosterSeeds.test_refusals) [a malformed pair]
+KILLED MT-seed-roster-unchecked [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_reference_not_in_the_roster_refuses (__main__.BuildSeeds.test_a_reference_not_in_the_roster_refuses)
+KILLED MT-seed-pins-unchecked [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_task_pin_not_the_references_refuses (__main__.BuildSeeds.test_a_task_pin_not_the_references_refuses)
+KILLED MT-seed-fence-off [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_read_under_a_protected_path_refuses (__main__.BuildSeeds.test_a_read_under_a_protected_path_refuses)
+KILLED MT-seed-receipt-off [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_read_not_receipted_with_its_digest_refuses (__main__.BuildSeeds.test_a_read_not_receipted_with_its_digest_refuses)
+KILLED MT-seed-roster-set-off [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_a_roster_row_no_task_line_names_refuses (__main__.BuildSeeds.test_a_roster_row_no_task_line_names_refuses)
+KILLED MT-seed-lines [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: ERROR: test_the_seeds_table_regenerates_byte_for_byte (__main__.Identity.test_the_seeds_table_regenerates_byte_for_byte)
+KILLED MT-seed-ensemble [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: ERROR: test_the_seeds_table_regenerates_byte_for_byte (__main__.Identity.test_the_seeds_table_regenerates_byte_for_byte)
+KILLED MT-builders-seeds [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_the_seeds_constants_are_the_drivers_class (__main__.SeedsConstants.test_the_seeds_constants_are_the_drivers_class)
+KILLED SD-sums-shape-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_sums_file_is_one_strict_line_per_table (__main__.CommittedTable.test_the_sums_file_is_one_strict_line_per_table) [a blank line]
+KILLED SD-sums-dup-ok [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_sums_file_is_one_strict_line_per_table (__main__.CommittedTable.test_the_sums_file_is_one_strict_line_per_table) [the other class's line twice]
+SURVIVED SD-sums-empty-ok [run_arrays_a.py]: no new failure
+KILLED SD-sums-loose-line [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_sums_file_is_one_strict_line_per_table (__main__.CommittedTable.test_the_sums_file_is_one_strict_line_per_table) [a one-space separator]
+KILLED CK-one-class-uncalled [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_a_fetch_is_one_class (__main__.Production.test_a_fetch_is_one_class) [a job of the other class]
+KILLED CK-class-type-off [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_a_preflight_class_not_a_plan_class_is_unreadable (__main__.Production.test_a_preflight_class_not_a_plan_class_is_unreadable) (cls=['universes'])
+KILLED CK-classes-many-ok [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_a_fetch_is_one_class (__main__.Production.test_a_fetch_is_one_class) [a run record of the other class]
+KILLED CK-class-unknown-ok [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_a_preflight_class_not_a_plan_class_is_unreadable (__main__.Production.test_a_preflight_class_not_a_plan_class_is_unreadable) (cls='spectators')
+KILLED CK-tags-many-ok [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_a_fetch_is_one_class (__main__.Production.test_a_fetch_is_one_class)
+KILLED CK-tags-want-off [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_a_fetch_is_one_class (__main__.Production.test_a_fetch_is_one_class) [every job of the other class]
+KILLED CK-class-tag-wrong [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_a_clean_production_fetch_passes_every_wave (__main__.SeedsProduction.test_a_clean_production_fetch_passes_every_wave)
+KILLED CK-anyjob-no-dbg [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_the_checker_constants_are_the_drivers (__main__.Binding.test_the_checker_constants_are_the_drivers)
+KILLED MT-seed-opts-repeat-ok [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_refusals (__main__.RosterSeeds.test_refusals) [a repeated option as --x=v]
+KILLED MT-seed-dashdash-ok [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_refusals (__main__.RosterSeeds.test_refusals) [a '--']
+KILLED MT-seed-opt-eq-kept [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_refusals (__main__.RosterSeeds.test_refusals) [a repeated option as --x=v]
+KILLED MT-seed-tag-seed-off [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_refusals (__main__.RosterSeeds.test_refusals) [a tag not its --estimator-seed]
+KILLED MT-seed-input-roots [make_arrays_a_tables.py]: tests/test_make_arrays_a_tables.py: FAIL: test_the_seeds_table_regenerates_byte_for_byte (__main__.Identity.test_the_seeds_table_regenerates_byte_for_byte)
+KILLED LG-table-sums-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_gates_before_sbatch (__main__.Login.test_gates_before_sbatch) (what='other table bytes')
+KILLED LG-name-re-wide [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cancel_names_reach_no_other_lanes_job (__main__.Login.test_the_cancel_names_reach_no_other_lanes_job)
+KILLED SB-seeds-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_seeds_class_runs_every_pass (__main__.JobScript.test_the_seeds_class_runs_every_pass)
+KILLED LG-seeds-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once (__main__.Login.test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once) [a one-space separator]
+KILLED LG-name-re-uni-only [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once (__main__.Login.test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once) [the OTHER class's digest wrong]
+KILLED LG-sums-count-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once (__main__.Login.test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once) [no class line]
+KILLED LG-sums-whole-file [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_a_TERM_before_SUBMITTED_is_published_cancels_even_after_the_release (__main__.Login.test_a_TERM_before_SUBMITTED_is_published_cancels_even_after_the_release)
+KILLED LG-receipt-any-class [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_seeds_class_debug_then_submit (__main__.Login.test_the_seeds_class_debug_then_submit)
+KILLED LG-sums-shape-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once (__main__.Login.test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once) [a one-space separator]
+KILLED LG-sums-dup-off [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once (__main__.Login.test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once) [the OTHER class's line twice]
+KILLED LG-sums-unanchored [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once (__main__.Login.test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once) [a trailing field]
+controls survived 3 of 3; killed 57 of 64
+end=2026-12-11T22:39:58Z secs=2149 rc=1

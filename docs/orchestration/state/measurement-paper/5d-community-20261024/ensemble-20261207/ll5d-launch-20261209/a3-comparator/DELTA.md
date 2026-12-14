@@ -6,18 +6,27 @@ TIGHTENING. The director binds it in a decision; nothing here binds it.
 
 ## The bytes at M
 
-M = `8cb1cc151058c7da5f94b0d873c9842860faffe2`. Each sha256 is over the file's bytes at M; `test_a3_comparator.Delta` re-measures them against the
+M = `51a59f1aeba5fb9aa86e143935c231d4cb259fb5`. Each sha256 is over the file's bytes at M; `test_a3_comparator.Delta` re-measures them against the
 checkout and fails on any difference.
 
 | file | at A3 (`af09d830a`) | at M |
 |---|---|---|
-| `nd-unfolding/tests/test_ens_ll5d_b.py` | `3af4622a3e6c80c177783e769313a6380ef14715c17f5402540b334e1f3a92e2` | `eac710b52f83c0bb7624aa7922d1b721407211e66c681d7e8461ff2ff338cc9a` |
-| `nd-unfolding/ensemble/ens_ll5d_b.py` | `ef8da27061d648343826f5b3efba17a09c928158273d2694f9dd6131f02d365b` | `220cdd8e16b5f7cf25a2077e10d1f1ff8e072eb7c56f67dbd539db4356e553b1` |
-| `nd-unfolding/ensemble/ens_capture.py` | `2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f` | `4c03a4510d9b347b8a88f076a9693461018434cc225f9cfc3846e74767aaf7b5` |
+| `nd-unfolding/tests/test_ens_ll5d_b.py` | `3af4622a3e6c80c177783e769313a6380ef14715c17f5402540b334e1f3a92e2` | `155cac8a75b80fb9f749b9c857409a9368207a2a94854b9af362e60b0a7f1ef8` |
+| `nd-unfolding/ensemble/ens_ll5d_b.py` | `ef8da27061d648343826f5b3efba17a09c928158273d2694f9dd6131f02d365b` | `5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f` |
+| `nd-unfolding/ensemble/ens_capture.py` | `2cc1f3b94a2c9432da1df495ed679a1c5636af3d6cd285e205c5435f1e20483f` | `5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f` |
 | `nd-unfolding/ensemble/ensemble_common.py` | `7e7d491253f45abea14b02c7d423e3905b761dd98a9c72e1a0602e175e81fa25` | `6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70` |
 
 `ensemble_common.py` is not in A3's pin list; it joins the pin set because `check_rerun`, which decides the
 comparison, lives there (the director, 2026-12-09).
+
+## M moved (2026-12-12, the limitation-resolver lane; ops KNOWN ISSUE "x:main red: a3-comparator")
+
+M was `8cb1cc151058c7da5f94b0d873c9842860faffe2`. Four later commits changed `test_ens_ll5d_b.py`, `ens_ll5d_b.py`, `ens_capture.py`: `b83300e87` (2026-12-10T02:12Z, "[fix] ens_capture: the producer root is explicit (dirs.root -> mods["_…"); `200bc4aa6` (2026-12-11T22:54Z, "[fix] ensemble wrappers: shared-input reads through O_NOATIME (LL5D re…"); `17bcf0491` (2026-12-11T23:38Z, "[fix] noatime narrowed to ens_capture (the director's ruling B); pilot…"); `51a59f1ae` (2026-12-11T23:53Z, "[fix] read 2 (closure, MEDIUM): census plain-hash control, S9 refusal …"). The ACTIVE `ll5d_login.sh`
+was re-pinned to the resulting bytes (its `bound.sha256` block), and the checkout row of `Delta` went red on main.
+M is now `51a59f1ae`, the last commit on the four files (`git log 8cb1cc15..main` over them). The rerun-check
+route is unchanged by these commits: on main, `Closure` passes with the same three committed `expected/*.diff`, and
+`Fixtures` and `Differential` pass. `Delta` now also requires that every file the login deploys sits at M at the
+login's own pin, so the table cannot again name bytes the deploy no longer runs.
 
 ## What changed, and why it is a tightening
 

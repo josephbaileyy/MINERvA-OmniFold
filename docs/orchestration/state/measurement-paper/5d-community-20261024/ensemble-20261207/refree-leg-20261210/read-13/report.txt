@@ -1,0 +1,36 @@
+# codex-school2 (CODEX_HOME ~/.codex-school2), packet from git archive at 22a8dcf24e2214e2a22ab9774e92df7dd26ec091; effort MEDIUM (the director's gap-closure floor, 2026-12-11).
+# OpenAI Codex v0.172.0
+# --------
+# workdir: /private/tmp/claude-501/s/214275408380/scratchpad/read-refree-14
+# model: gpt-6.2-sol
+# provider: openai
+# approval: never
+# sandbox: read-only
+# reasoning effort: medium
+# reasoning summaries: none
+# session id: 01a263c4-c29b-7430-a475-381dc736b7b7
+# --------
+# tokens used: 109,863
+
+## Read-12 dispositions at `22a8dcf2`
+
+| Item | Status | Evidence |
+|---|---|---|
+| **BLOCKING · Local Git config** | **PARTLY CLOSED** | The batch script rejects `core.excludesFile` before either checkout’s `git status`. The login still runs unbounded `git status` on the fresh clone before preflight. With the same template-supplied `.git/config` from read 12, login can read the protected ignore file before the batch guard ever runs. That path is absent from the receipt. `sbatch_refree.sh:39–49,65`; `login_refree.sh:77–78,124–131` |
+| **BLOCKING · `BASH_ENV`** | **PARTLY CLOSED** | The job’s own Bash startup is a **RULED RESIDUAL**. The pre-submit check works for a literal absolute Lmod path, but it resolves the raw string from `$PW`. Bash expands values such as literal `$PWD/env.sh` and opens relative names from its startup directory. The login launcher also starts `bash -s` before this check. I verified Bash’s expansion with an existing file in the extract. The check can receipt a different path from the one Bash opens. `connect_refree.sh:52`; `login_refree.sh:130–146`; `run_refree.py:318–328`; `README.md:149–156` |
+| **BLOCKING · Python startup** | **PARTLY CLOSED** | The ROOT probe’s `-I` closes the direct inherited `PYTHONPATH` case. Reads of installed site-packages and their `.pth` files are **RULED RESIDUAL**. A `.pth` entry can still cause the probe to open `sitecustomize.py` in a protected scratch directory before the runner checks anything. The protected file is outside the installed environment. The new guard also misses the child-interpreter case below. `sbatch_refree.sh:79–91`; `run_refree.py:318–328,530–533,559–566` |
+| **SHOULD · US/UT witness** | **CLOSED** | The account-config case has no `GIT_DIR` override and checks the fsmonitor marker against a plain-Git control. The separate `GIT_DIR` case checks the wrapper and producer HEADs and has its own control. Neither witness has a skip path. `test_refree_leg.py:1785–1808`; `mutants_refree_leg.py:296–299` |
+
+D1’s rationale holds for the implicit H2 grid and 135 release roster. The resolved wrapper target and link inventory identify both paths, and the wrapper binds their bytes at use. `README.md:81–87,139–148`; `run_refree.py:272–284,365–377`; `ensemble_data.py:672,967`
+
+## New defect in the answer
+
+- **BLOCKING · The Python guard checks search directories while the child opens files beneath them.** Set `PYTHONPATH` to an off-fence scratch directory with an existing `sitecustomize.py` symlink into a protected tree. The new check accepts and receipts the directory. The first table or member process starts as `python -B`, follows the stable link during startup, and opens a file whose resolved target is missing from the receipt. The test puts the `PYTHONPATH` directory itself on the fence, so UU and UX can be killed without exercising this case. I reproduced the directory-versus-file mismatch read-only using the guard and Python’s import resolver. `run_refree.py:318–328,559–566,779–781`; `test_refree_leg.py:885–910`; `mutants_refree_leg.py:301–308`
+
+I found no deterministic refusal in the default HTTPS clone and detached-worktree layout or with ordinary off-fence Lmod and conda paths. Both table pins match, all six mode/pass argument combinations parse with the committed tables, and the static checker passed 10 entries and 35 named paths. `RESOLVED` and `_HASHED` clear at invocation entry. All 111 mutant anchors matched once, and US–UX changed their intended generated guards. All 16 generated files matched in-memory regeneration using the recorded digests for 14 omitted blobs. I did not rerun the write-producing suite or verify Perlmutter’s live Git, environment, or scratch layout. `login_refree.sh:29–51,124–146`; `sbatch_refree.sh:37–68,86–91`; `run_refree.py:331–361`
+
+## Cap gate
+
+`capgate.py --check` passed. The code, JSON, and README agree. `TABLE_HASH_S` is **182.31 s** for three extra repeat hashes, and `MAIN_TABLE_HASH_S` is **121.54 s** for two extra main hashes. Bounded main/repeat projections are **1499.5 / 1525.3 s**, central projections are **1101.5 / 1127.3 s**, and bounded margins are **1.77 submit** and **1.18 smoke**. `capgate.py:44–48,117–137`; `capgate.json:2–10,46–72`; `README.md:195–210`
+
+**NOT READY — BLOCKING items are the login Git read before the allowlist, the `BASH_ENV` pre-submit target mismatch, and Python startup reads of protected files outside the installed environment.**

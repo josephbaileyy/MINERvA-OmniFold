@@ -1,0 +1,15 @@
+[b2] start 2026-12-11T15:14:01Z host nid005378 job 63020253 python 3.11.14 pilot False
+[b2] env-sha b98508218de7c50286fa1c08b8d467cb47a0996596ecb4fa235f03c965a375ea (313 conda packages)
+[b2] P11 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 (python 3.11.14) imports json 2.0.9, os None, stat None, sys None for lstat-before-Muon_Energy_MINOS_0, lstat-after-Muon_Energy_MINOS_0
+[b2] P11 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 (python 3.11.14) imports numpy 1.26.4, ROOT 6.28/12 for check-Muon_Energy_MINOS_0
+[b2] P11 /global/homes/j/josephrb/.conda/envs/omnifold_py310/bin/python (python 3.10.19) imports numpy 2.2.6, uproot 5.6.9 for ratio-Muon_Energy_MINOS_0
+[b2] pre-flight passed: 36 protected paths lstat'ed, none a symlink
+[b2] lstat-before-Muon_Energy_MINOS_0 clean (0.9 s)
+[b2] verify-Muon_Energy_MINOS_0 clean (142.5 s)
+[b2] check-Muon_Energy_MINOS_0 clean (7.8 s)
+[b2] ratio-Muon_Energy_MINOS_0 clean (1021.0 s)
+[b2] lstat-after-Muon_Energy_MINOS_0 clean (0.3 s)
+[b2] atime: 0 of 36 protected paths would not show a read (their mount's atime mode)
+[b2] protected paths unchanged at the end (36 lstat rows)
+RESULT ok lstat-before-Muon_Energy_MINOS_0 verify-Muon_Energy_MINOS_0 check-Muon_Energy_MINOS_0 ratio-Muon_Energy_MINOS_0 lstat-after-Muon_Energy_MINOS_0
+[b2] end 2026-12-11T15:35:08Z exit 0

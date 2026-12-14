@@ -1,0 +1,661 @@
+{
+ "attempts": {
+  "data-central": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "data-central",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+    "--writer",
+    "s5p_numerics",
+    "--argv-json",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/tables/central/argv.json",
+    "--reference",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/refs/pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz",
+    "--expect-reference-sha256",
+    "fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c",
+    "--table",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/table/of_inputs_5d.table.npz",
+    "--dtype",
+    "float32",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/data-central",
+    "--out-root",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+    "--input-root",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/refs",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+   ],
+   "end_utc": "2026-12-12T04:31:12Z",
+   "error": null,
+   "file": "run.json",
+   "member": "data-central",
+   "node": "nid008433",
+   "rc": 0,
+   "seconds": 723.052,
+   "start_utc": "2026-12-12T04:19:09Z",
+   "verdict": "PASS",
+   "wave": 2
+  },
+  "ll5d_ar23_central_T": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_ar23_central_T",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/nd-unfolding/ensemble/ens_ll5d_b.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_central_T.npz",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "ar23",
+    "--role",
+    "central",
+    "--items",
+    "T",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/ll5d_ar23_central_T",
+    "--threads",
+    "32"
+   ],
+   "checks": {
+    "exact_products": true,
+    "pass": true,
+    "rerun": {
+     "n_checked": 1,
+     "pass": true,
+     "rc": 0,
+     "stdout": "{\"rerun\": \"PASS\", \"n_checked\": 1}"
+    },
+    "side_controls": {
+     "failed_or_missing": [],
+     "pass": true,
+     "required": [
+      "result_idx",
+      "result_union_a",
+      "result_union_b",
+      "link",
+      "truth_idx",
+      "truth_union_a",
+      "truth_union_b"
+     ]
+    },
+    "zip_members": true
+   },
+   "end_utc": "2026-12-12T04:18:49Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-ar23-central-63050572-1028770.json"
+   ],
+   "member": 9,
+   "node": "nid008433",
+   "rc": 0,
+   "record_rule": true,
+   "seconds": 995.532,
+   "start_utc": "2026-12-12T04:02:14Z",
+   "stdout_verdict": "PASS",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "ll5d_ar23_clipmean_all": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_ar23_clipmean_all",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/nd-unfolding/ensemble/ens_ll5d_b.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_clipmean_all.npz",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "ar23",
+    "--role",
+    "clipmean",
+    "--items",
+    "all",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/ll5d_ar23_clipmean_all",
+    "--threads",
+    "32",
+    "--clip-prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/clipprep/gate-ar23.clipprep.npz",
+    "--expect-clip-prep-sha256",
+    "c567183d94d9b0be9b1d7ec1513cdb58db14bcffa5ef6eb630c7b77d4c5ff6d1"
+   ],
+   "checks": {
+    "exact_products": true,
+    "pass": true,
+    "rerun": {
+     "n_checked": 1,
+     "pass": true,
+     "rc": 0,
+     "stdout": "{\"rerun\": \"PASS\", \"n_checked\": 1}"
+    },
+    "side_controls": {
+     "failed_or_missing": [],
+     "pass": true,
+     "required": [
+      "result_idx",
+      "result_union_a",
+      "result_union_b",
+      "link",
+      "truth_idx",
+      "truth_union_a",
+      "truth_union_b"
+     ]
+    },
+    "zip_members": true
+   },
+   "end_utc": "2026-12-12T04:18:50Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-ar23-clipmean-63050572-1028774.json"
+   ],
+   "member": "clipmean-extra",
+   "node": "nid008433",
+   "rc": 0,
+   "record_rule": true,
+   "seconds": 996.654,
+   "start_utc": "2026-12-12T04:02:14Z",
+   "stdout_verdict": "PASS",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "ll5d_ar23_toy_all_4761060": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_ar23_toy_all_4761060",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "0",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/nd-unfolding/ensemble/ens_ll5d_b.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/producer-a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_toy_all_4761060.npz",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "ar23",
+    "--role",
+    "toy",
+    "--items",
+    "all_4761060",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/ll5d_ar23_toy_all_4761060",
+    "--threads",
+    "32"
+   ],
+   "checks": {
+    "exact_products": true,
+    "pass": true,
+    "rerun": {
+     "n_checked": 1,
+     "pass": true,
+     "rc": 0,
+     "stdout": "{\"rerun\": \"PASS\", \"n_checked\": 1}"
+    },
+    "side_controls": {
+     "failed_or_missing": [],
+     "pass": true,
+     "required": [
+      "result_idx",
+      "result_union_a",
+      "result_union_b",
+      "link",
+      "truth_idx",
+      "truth_union_a",
+      "truth_union_b"
+     ]
+    },
+    "zip_members": true
+   },
+   "end_utc": "2026-12-12T04:18:48Z",
+   "error": null,
+   "file": [
+    "ensemble-union/RUN-ar23-toy-63050572-1028775.json"
+   ],
+   "member": 8,
+   "node": "nid008433",
+   "rc": 0,
+   "record_rule": true,
+   "seconds": 994.353,
+   "start_utc": "2026-12-12T04:02:14Z",
+   "stdout_verdict": "PASS",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "c_surr": {
+  "N": 1,
+  "c_lat": {
+   "BeamAngleX": {
+    "max_rel": 5.709733548699607e-13,
+    "pass": true,
+    "rtol": 1e-12,
+    "vanished": false
+   },
+   "BeamAngleY": {
+    "max_rel": 4.5414592957936377e-13,
+    "pass": true,
+    "rtol": 1e-12,
+    "vanished": false
+   },
+   "MuonResolution": {
+    "max_rel": 2.4116320516801745e-13,
+    "pass": true,
+    "rtol": 1e-12,
+    "vanished": false
+   },
+   "Muon_Energy_MINERvA": {
+    "max_rel": 1.34098983208304e-14,
+    "pass": true,
+    "rtol": 1e-12,
+    "vanished": false
+   },
+   "Muon_Energy_MINOS": {
+    "max_rel": 1.2476826721338532e-14,
+    "pass": true,
+    "rtol": 1e-12,
+    "vanished": false
+   }
+  },
+  "eps": {
+   "BeamAngleX": 1,
+   "BeamAngleY": 1,
+   "MuonResolution": 1,
+   "Muon_Energy_MINERvA": 1,
+   "Muon_Energy_MINOS": 1
+  },
+  "inputs": {
+   "central_T": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/ll5d_ar23_central_T/ll5d_ar23_central_T.npz",
+   "data_central": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/data-central/product/data_b-_j-.npz",
+   "definition": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/nd-unfolding/pv-ladder/readouts/h2_definition.json",
+   "endpoints": {
+    "BeamAngleX_0": "0da520f7c60e81076b60866f714b3e3e80de1a76ba6114a045174fb8bde7a665",
+    "BeamAngleX_1": "8c60fce9fe2c9d3676e7e6c9561bb15454216e79e9f16f50fc6fd7df73afcb6e",
+    "BeamAngleY_0": "fc22b8184574769b960fc4750b6749c0a8399276964828b8845524c06bcc78c3",
+    "BeamAngleY_1": "8142c27d87fe54953e4787ca89c6928efa320dc70d53dc078a6e77c885cb274d",
+    "MuonResolution_0": "afae18777e1d5ef666045b0e0d283eaae610c5f0a76b0c2ba1754c7ab9e3cd4a",
+    "MuonResolution_1": "f72fd03b5021823049ed5b8e20c2c317360f38bb4f7dfa4d277c34259e1d41a6",
+    "Muon_Energy_MINERvA_0": "4b1e25b7b705367cf21064085386c33617a124f44f37e0e5688cd2ceacd092fd",
+    "Muon_Energy_MINERvA_1": "47745b40e3c5c54e4d16fbc3881a8c27e1f124ff5a4c992a8427891e64b3f23c",
+    "Muon_Energy_MINOS_0": "b9463beb32ea7ff4564411a7938fe76043eb326e4f39d286f65db4500646bc48",
+    "Muon_Energy_MINOS_1": "4080db4d9ed727cd5439d2f4f3a77b94e21ecdce7ac9be493f8c4a6560bd3053"
+   },
+   "inputs_npz": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+   "lateral_manifest": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/lateral-manifest.txt",
+   "lateral_sha256": {
+    "lat_BeamAngleX_0_b-_j-.npz": "2e9613f9c464ddf957cc41d960dccfb6c6d28be5c45a4e3ad91535cd3fd79309",
+    "lat_BeamAngleX_1_b-_j-.npz": "a0045ee1ae10af3abb520f2a47ac38316c0d9ac87218fc2254974b30fbdf3cef",
+    "lat_BeamAngleY_0_b-_j-.npz": "5d6cc2707dfb982f8290c5df965d48dc26d35d6081f83a7c864beb7baf619c7a",
+    "lat_BeamAngleY_1_b-_j-.npz": "90e212a3b69d8e661a61c8bc1903725f314c17c132a17548a008b74ab2925398",
+    "lat_MuonResolution_0_b-_j-.npz": "960c807c4c8910ebc2a71410e6634486cc3ecfbffb20dec6bf1f1ea51bc4418f",
+    "lat_MuonResolution_1_b-_j-.npz": "ad166a54c1d1d97aa2b8216368852faa96be19d5957e52269e18a6543df97c1f",
+    "lat_Muon_Energy_MINERvA_0_b-_j-.npz": "31f12699b808dc9c5d6576bd4c38cb3fbb4d044a4ab95cc5d5a6c5a96844a0af",
+    "lat_Muon_Energy_MINERvA_1_b-_j-.npz": "6ce24a9d1e71a1c15d16ced1c6cc3b4bb862d46d880bec4b7107a32d72a4d4a8",
+    "lat_Muon_Energy_MINOS_0_b-_j-.npz": "6c7587e0ce1f74a3fa25afbd67940e81f24ad670c854f84f479c31ee78c203b9",
+    "lat_Muon_Energy_MINOS_1_b-_j-.npz": "c255b855376bc0bbe2a1edc829db6224f3ce0e71eecb2b5143cea8260ec1c51b"
+   },
+   "recorded_sha256": {
+    "central_T": {
+     "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/ll5d_ar23_central_T/ensemble-union/ll5d_ar23_central_T.union.npz": "29bd9901ca9ae6ad368188d91076246c127865b8d4918e318d0bd057dc7a7815",
+     "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/ll5d_ar23_central_T/ll5d_ar23_central_T.npz": "7f5337ce921aa0c5dc354b58d3a59f6c3d9e840317e37185e2ccf173ffac8d2b"
+    },
+    "data_central": {
+     "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/data-central/product/data_b-_j-.npz": "3fbdd019f7e45c0fbd2c541b1d6ee496a0ce5d94a969b091012e87fe9e14c890",
+     "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/data-central/product/ensemble-union/data_b-_j-.union.npz": "b2f818e709486d49911de66e8f4bef65c494c0e546ca9f2a37705057077899a2"
+    },
+    "toy": {
+     "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/ll5d_ar23_toy_all_4761060/ensemble-union/ll5d_ar23_toy_all_4761060.union.npz": "5ae53ec89be4d2a0c8c2c0f1fe5a6baf1c73ac75389dcf6373bbc58d8c22d6d9",
+     "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/ll5d_ar23_toy_all_4761060/ll5d_ar23_toy_all_4761060.npz": "94dd41cd3f79df11c8f8029ad89a6f5fd83d6e1c8e64787ecce6537429bb007a"
+    }
+   },
+   "s1_npz": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz",
+   "toy": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/ll5d_ar23_toy_all_4761060/ll5d_ar23_toy_all_4761060.npz",
+   "x01": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/2d-closeout/c04-repair/products/minos_rescaled.npz"
+  },
+  "max_rel": 1.502429839695319e-15,
+  "pass": true,
+  "rtol": 1e-12,
+  "s7_inputs": {
+   "modules": {
+    "ens_ll5d_lat": "a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60",
+    "fd_1b_score": "c6c9a45fa93c6590c4fdf0d9b7d29f01cccf97b281e469fa29a3d2f34b4618fd",
+    "s1_assemble": "b157250af21a2ef74e4164db6009a40ac596e225f33ac655475798ef49f613f7",
+    "v2_f2d_grade": "ed2a2d1f498a95fc62d40319f52fc935659e52fecd653d9b55e12c2cd2eb250a"
+   },
+   "s1_npz": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/refs-s7/pscratch/sd/j/josephrb/s1-20261024/s1_assembly.npz",
+   "sha256": "db000707780d4d6da65389be9adedfd9a3ba6552a255f6ce81ccbdd0b8eb72a4"
+  },
+  "stop": false
+ },
+ "endpoints": {
+  "endpoints": [
+   {
+    "endpoint": "BeamAngleX_0",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/BeamAngleX_0/product/ensemble-union/lat_BeamAngleX_0_b-_j-.union.npz",
+    "sha256": "0da520f7c60e81076b60866f714b3e3e80de1a76ba6114a045174fb8bde7a665"
+   },
+   {
+    "endpoint": "BeamAngleX_1",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/BeamAngleX_1/product/ensemble-union/lat_BeamAngleX_1_b-_j-.union.npz",
+    "sha256": "8c60fce9fe2c9d3676e7e6c9561bb15454216e79e9f16f50fc6fd7df73afcb6e"
+   },
+   {
+    "endpoint": "BeamAngleY_0",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/BeamAngleY_0/product/ensemble-union/lat_BeamAngleY_0_b-_j-.union.npz",
+    "sha256": "fc22b8184574769b960fc4750b6749c0a8399276964828b8845524c06bcc78c3"
+   },
+   {
+    "endpoint": "BeamAngleY_1",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/BeamAngleY_1/product/ensemble-union/lat_BeamAngleY_1_b-_j-.union.npz",
+    "sha256": "8142c27d87fe54953e4787ca89c6928efa320dc70d53dc078a6e77c885cb274d"
+   },
+   {
+    "endpoint": "MuonResolution_0",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/MuonResolution_0/product/ensemble-union/lat_MuonResolution_0_b-_j-.union.npz",
+    "sha256": "afae18777e1d5ef666045b0e0d283eaae610c5f0a76b0c2ba1754c7ab9e3cd4a"
+   },
+   {
+    "endpoint": "MuonResolution_1",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/MuonResolution_1/product/ensemble-union/lat_MuonResolution_1_b-_j-.union.npz",
+    "sha256": "f72fd03b5021823049ed5b8e20c2c317360f38bb4f7dfa4d277c34259e1d41a6"
+   },
+   {
+    "endpoint": "Muon_Energy_MINERvA_0",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/Muon_Energy_MINERvA_0/product/ensemble-union/lat_Muon_Energy_MINERvA_0_b-_j-.union.npz",
+    "sha256": "4b1e25b7b705367cf21064085386c33617a124f44f37e0e5688cd2ceacd092fd"
+   },
+   {
+    "endpoint": "Muon_Energy_MINERvA_1",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/Muon_Energy_MINERvA_1/product/ensemble-union/lat_Muon_Energy_MINERvA_1_b-_j-.union.npz",
+    "sha256": "47745b40e3c5c54e4d16fbc3881a8c27e1f124ff5a4c992a8427891e64b3f23c"
+   },
+   {
+    "endpoint": "Muon_Energy_MINOS_0",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/Muon_Energy_MINOS_0/product/ensemble-union/lat_Muon_Energy_MINOS_0_b-_j-.union.npz",
+    "sha256": "b9463beb32ea7ff4564411a7938fe76043eb326e4f39d286f65db4500646bc48"
+   },
+   {
+    "endpoint": "Muon_Energy_MINOS_1",
+    "pass": true,
+    "path": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/Muon_Energy_MINOS_1/product/ensemble-union/lat_Muon_Energy_MINOS_1_b-_j-.union.npz",
+    "sha256": "4080db4d9ed727cd5439d2f4f3a77b94e21ecdce7ac9be493f8c4a6560bd3053"
+   }
+  ],
+  "manifest": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/tables/part/endpoints.json",
+   "sha256": "2e2af9d140f581e7c2e49727b8ff9bf492c4ea96192e558c8d4f64aaee763758"
+  },
+  "pass": true
+ },
+ "hostname": "nid008433",
+ "ll5d_gates": {
+  "attempts": [
+   "ll5d_ar23_central_T",
+   "ll5d_ar23_clipmean_all",
+   "ll5d_ar23_toy_all_4761060"
+  ],
+  "class_table": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/tables/class/ll5d-launch.json",
+   "sha256": "d1bbefd99fb590b267c28e3101822e788156d52f89813b940af7dc8f5d32c5fc"
+  },
+  "n_reads": 17,
+  "producer_commit": "a08982dab5109e8f8037c9dd3319235bf46a6f1c",
+  "relocation_verdict": {
+   "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/relocation.json",
+   "sha256": "3ddcd1607c2f7d8dfe366065c70ecb1ab2c75eeceb29ee7771b58dba8715b027",
+   "verdict": "PASS"
+  },
+  "set": "rerun",
+  "which": "debug",
+  "which_means": "run_ll5d_launch.gates skips exactly the plan (load_named, check_plan)"
+ },
+ "node": "nid008433",
+ "pass": "main",
+ "pass_all": true,
+ "python": "3.11.14",
+ "schema": "ensemble-pilot-run/1",
+ "sealed": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212.sealed/main",
+ "slurm_job": "63050572",
+ "table": {
+  "argv": [
+   "srun",
+   "--exact",
+   "-n1",
+   "-c",
+   "32",
+   "--mem",
+   "56G",
+   "--gres=none",
+   "--job-name",
+   "make-table",
+   "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+   "-B",
+   "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/nd-unfolding/ensemble/ensemble_data.py",
+   "--writer",
+   "s5p_numerics",
+   "--argv-json",
+   "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+   "--table",
+   "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/table/of_inputs_5d.table.npz",
+   "--make-table",
+   "--out-root",
+   "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+   "--input-root",
+   "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+   "--producer-repo",
+   "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+  ],
+  "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/main/table/of_inputs_5d.table.npz",
+  "rc": 0,
+  "seconds": 16.44,
+  "sha256": "217e3d38ba93dfe5b39ec3dc923fc7ab416a5d7fbf7085121fab1b747cb4a16b"
+ },
+ "tables": [
+  {
+   "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-resmoke4-20261212/tables/part/pilot-part-members.json",
+   "sha256": "c85462aeca39eb78104799d7aa65e1e5d9cba7c0d625ca4c5e224fa7aeb3a046",
+   "table": {
+    "cmd": [
+     "{W}/nd-unfolding/ensemble/ensemble_data.py",
+     "--writer",
+     "s5p_numerics",
+     "--argv-json",
+     "{W}/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json",
+     "--table",
+     "{TABLE}",
+     "--make-table",
+     "--out-root",
+     "{ROOT}",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+     "--input-root",
+     "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-flux",
+     "--producer-repo",
+     "{PROD}"
+    ],
+    "path": "table/of_inputs_5d.table.npz",
+    "producer_commit": "abdc88c52b909cfc1eb658ae97bd9defc8f640e7"
+   }
+  }
+ ]
+}

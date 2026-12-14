@@ -1,0 +1,50 @@
+refree leg SMOKE 2 VERDICT (fs4-readout's reading; the director rules): PASS (2026-12-11). Jobs 63013925 (main) and 63013928
+(repeat), at M ea6d4e4cb10621dc15f9686bd81f7b00bda19bb8 (#2045, the PYTHONPATH clear).
+Evidence: fetch-smoke2-20261211T124119Z/s.out (sha256 88173f69e660874c1eb5145f28a647fb357614f62e34b5477006adab529b6b96),
+read after cov2d committed it unread at 47204646270fd474d10fc84564aa75905752f40a. Connect OUT: smoke-20261211T115719Z/
+(e228296e6e39b9d83bb42d99a59f10f8e9a9ff61). The fetch ran fetch_refree.sh 026d6d7a... from connect 69c49d88..., both
+M's blobs.
+
+Rule (README "Gates before each run" 3): the submit comes only after the smoke's fetch shows every control PASS and
+pilot-c's check_packing.py prints PACKING PASS on it.
+
+- Timing (sacct; the clock is PST): main 04:03:15-04:18:02 (ElapsedRaw 887 s), repeat 04:18:56-04:32:39 (823 s).
+  Both are within the debug TL 0:30 (1800 s), and both COMPLETED 0:0, on nid008232 and nid001097 (repeat
+  ExcNodeList=nid008232).
+- Table steps (main only): make-table 21 s and make-table139 17 s, both COMPLETED 0:0. The repeat reads main's
+  tables ("resolved main table" x2).
+- Wave 1: main r3 764 s, r1 758 s; repeat r1 755 s, r3 762 s. Every step COMPLETED 0:0 with cpu=32,mem=56G.
+  MaxRSS was at most 24014272K (r3), against a 56G step limit.
+- Members: "wave 1: r1=rc0 r3=rc0", "pilot main: PASS", "pilot repeat: PASS", and "run_pilot rc=0" twice.
+  "preflight: 2 attempts, 0 deferred, 12 reads checked" in both passes.
+- Controls: all 4 wrapper RUN records (r1, r3 x 2 passes) have verdict PASS, with every control pass true. r1 has
+  17 controls, including C-BIND (captured_equals_remade true, lateral_pin_changes {}); r3 has 19, including
+  C-CAPTURE, C-INPUT and C-SAMECODE. A parse of every run.json, pilot-run.json and c-repeat.json in s.out found no
+  pass/ok value other than true. The only exception is pilot-run.json's "pass", which is the pass name ("main",
+  "repeat"). No "Refused", Traceback, Error or FAIL anywhere in s.out.
+- C-REPEAT PASS (c-repeat.json 8f0cdd79...): r1's and r3's ensemble-columns and ensemble-union files are
+  bit-identical across the two passes, on different nodes. product/*.npz: arrays and members are equal, and meta is
+  equal apart from per-run fields.
+- Heads: wrapper head=M porcelain=[] in both passes; producer abdc88c5... at its pin, porcelain=[].
+- PYTHONPATH: the login log says "PYTHONPATH removed at the login: [/opt/nersc/pymon]". Both job logs say
+  "PYTHONPATH removed before the environment: none" and "PYTHONPATH removed after the environment: none". The env
+  logs show only setup_salloc_env.sh lines 18 and 21 (two missing optional setup.sh files). pilot-c's fetches carry
+  the same two lines, e.g. pilot-c-run-20261209/re2fetch-20261210T051040Z/s.out.
+- Packing: PACKING PASS, check_packing.py rc 0 (below).
+
+== check_packing.py receipts/fetch-smoke2-20261211T124119Z/s.out tables/smoke-members.json (pilot-c's, sha256 e2e0e297..., the same blob at M)
+ok   ensrefrees_main wave 1: starts spread 0 s (tolerance 5 s): r1 2026-12-11T04:05:06, r3 2026-12-11T04:05:06
+ok   ensrefrees_repeat wave 1: starts spread 0 s (tolerance 5 s): r1 2026-12-11T04:19:46, r3 2026-12-11T04:19:46
+PACKING PASS
+rc=0
+
+== Submit projection, from this smoke's sacct (parsed) and capgate.json (parsed)
+The overhead is a pass's elapsed time minus its slowest member step. It includes the preflight, the table steps
+and the receipts. r4 (def 135, central inputs) has no member in the smoke, so each pass uses the larger of the
+smoke's member steps and pilot-c's measured m1-float32 maximum, 796 s.
+  main: overhead 123 s (887 - 764). central 919 s; bounded (+110 s preflight hashing, x1.5 member) 1427.0 s
+  repeat: overhead 61 s (823 - 762). central 857 s; bounded 1365.0 s
+  smoke measured use: 0.475 GPU node-h (reserve was 1.0)
+  submit (r1-r4, one wave of 4 lanes, regular TL 0:45 = 2700 s): central 0.493 GPU node-h, margin 2.94; bounded
+  0.776 GPU node-h, margin 1.89; reserve (login THIS = 2 x TL) 1.5 GPU node-h
+  memory: 4 lanes x 56G = 224G, within the node's 229802M; the measured per-step MaxRSS is at most 24014272K.

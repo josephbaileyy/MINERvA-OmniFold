@@ -1,0 +1,8 @@
+2026-12-11T05:51:52Z
+gates passed: launcher ebfeb2af2003fb957ba52d2d43fc699467509215ec68ba8fec198a2111c0b377, mode fetch, script e5fae09d00c2ddceb1446dbdd9b1635c01029a3bf0b8fd716f7587bbef72eaa3, token ACK-COV2D-LL5DSMOKEFETCH-20261211T055126Z, AC, cert 80201s
+OUT=/Users/josephbailey/ens-build-data/ll5d-pilot-part/fetch-20261211T055152Z
+step s ssh_rc=0 (output not shown: commit OUT first)
+rc=0
+2026-12-11T05:52:04Z
+
+[exited with code 0]

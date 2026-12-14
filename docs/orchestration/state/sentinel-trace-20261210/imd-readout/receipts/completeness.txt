@@ -1,0 +1,4 @@
+constants sha256 d2aac0664f8677b29414a0be9cfdf570af54f3df80a851297ccef21ebdf98e01
+good cells 10694 of 65856; completeness on them: min 0.99959 max 1.00037; non-finite 0
+flux: 14 values, min 0.00062433433768512177 max 0.00062433433768512188, distinct 2
+rc=0

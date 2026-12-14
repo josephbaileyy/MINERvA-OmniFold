@@ -1,0 +1,8 @@
+# vm_campaign.sh run 3432ea2ac102d5b052cacff37120d7425c22d368 lr-l5mut-3432 (omnifold-hub, user agent, venv-parity python3; ops' VM rule). out.txt verbatim:
+start=2026-12-11T17:02:25Z host=omnifold-hub sha=3432ea2ac102d5b052cacff37120d7425c22d368
+baseline-after	rc=0	35.6s	
+# rev 3432ea2ac102d5b052cacff37120d7425c22d368; 103 mutants; killed 96; expected survivors 6; gaps 1 ['refused-event-dropped:os.chflags']
+baseline-after	rc=0	20.3s	
+# rev 3432ea2ac102d5b052cacff37120d7425c22d368; 65 mutants; killed 63; expected survivors 2; gaps 0 []
+MUTANTS guard=1 sr=0
+end=2026-12-11T17:42:01Z secs=2376 rc=1
