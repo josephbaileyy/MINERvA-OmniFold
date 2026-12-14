@@ -343,3 +343,9 @@ Same pattern in the shared login lineage (the director's item 3):
   between them blocks a retry of that class and mode with "could not reserve $PW (exists?)".
 
 Each gets its own PR, not this one.
+
+Mutant C36 ("the bound rows are read from every block") is retired (2026-12-14). It removed the `f &&` guard in
+connect's `bound_rows`. That guard matters only when the login snapshot holds more than one SUMS heredoc, and since the
+one-block login (0f6fff39, 2026-12-12) it holds exactly one, so the mutant is equivalent. The one-block runs did not
+re-run C36. The laptop gate mutgate-2163 at 3d2a7ff4 (20:32:54Z-21:00:36Z, 48 run, history only) recorded it as the
+one survivor. A second block is refused by C38's test `test_the_login_has_one_sums_block_and_no_path_pinned_twice`.

@@ -268,7 +268,9 @@ MUTANTS = [
     ('C33 run 2: fetch2 pins run 1\'s table', C, 'TSPEC=$TABLE_SPEC2;', 'TSPEC=$TABLE_SPEC;'),
     ('C34 run 2: the run-2 destinations are swapped', C, 'RARGS=(--dest-rpd "$DEST_RPD" --dest-rb "$DEST_RB")', 'RARGS=(--dest-rpd "$DEST_RB" --dest-rb "$DEST_RPD")'),
     ('C35 run 2: fetch2 sends the run-1 fetch', C, 'RCMD="exec timeout -k 10 900 nice -n 19 bash -s $MODE" ;;', 'RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch" ;;'),
-    ('C36 run 2: the bound rows are read from every block', C, '$0 == want {f=1; next} f && /^cat', '$0 == want {f=1; next} /^cat'),
+    # C36 (the bound rows are read from every block) retired 2026-12-14 (fs4): since the one-block login (0f6fff39) the
+    # snapshot has exactly one SUMS heredoc, so dropping `f &&` changes nothing; the laptop gate at 3d2a7ff4 had it
+    # SURVIVE. A second block is what C38 and test_the_login_has_one_sums_block_and_no_path_pinned_twice refuse.
     # read 3 (codex-school2, 2026-12-12): one mutant per fix
     ('T21 read 3: a refused unpinned copy leaves the budget untouched', S, 'budget["left"] -= n                           # .REFUSED)', 'pass                           # .REFUSED)'),
     ('T22 read 3: refused unpinned bytes are not recorded', S, 'budget["refused"] += n', 'pass'),
