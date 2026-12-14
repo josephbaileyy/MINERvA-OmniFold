@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mutants of the §7 (A) array driver (run_arrays_a.py) and its cap gate (cap_arrays_a.py), run on a COPY, never the
-live tree. Run: python3 -B tests/mutants_arrays_a.py [--rev REV] [NAME ...]
+live tree. Run: python3 -B tests/mutants_arrays_a.py [--rev REV] [--clean-baseline] [NAME ...]
 
 The copy is ``git archive REV`` of the package, run_pilot's package, the frozen roster (RELEASE-MANIFEST.tsv), the
 pilot-c verdict and the s1 references, into a fresh temporary directory, in the repository's layout (the tests re-read
@@ -10,6 +10,9 @@ BASELINE: both test files run on the unmutated copy; the FAIL/ERROR lines they p
 five subtests of findings F1-F3 fail by design). Each mutant is an exact one-occurrence substitution; it is KILLED only
 if a test file prints a FAIL/ERROR line the baseline did not, or does not reach its "Ran N tests" line. A pattern that
 does not occur exactly once is INVALID (a mutant that cannot be applied is never scored killed).
+
+With NAMEs, only the baselines those mutants and the controls use are run. --clean-baseline refuses (exit) when any of
+them prints a FAIL/ERROR line: a kill is then never scored against a test that already fails.
 """
 import os
 import re
@@ -37,6 +40,9 @@ COPY_PATHS = [
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211",
     # the login's BOUND files outside the package (the script tests' fake clone copies them)
     "nd-unfolding/ensemble", "nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh",
+    # the rendered power block the pins and scripts tests load since #2167 (fill_arrays_a_pins imports render_power);
+    # without it every script baseline crashes (DIR-RULING-MIRROR-FLEETPOWER-20261214)
+    "docs/orchestration/fleet-power",
 ]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
          ["tests/test_universes139.py", "Driver"])          # (a list: a test file and the classes it runs)
@@ -977,6 +983,9 @@ def main(argv: list[str]) -> int:
     rev = "HEAD"
     if argv[:1] == ["--rev"]:
         rev, argv = argv[1], argv[2:]
+    clean = argv[:1] == ["--clean-baseline"]        # the slot gate: refuse unless every baseline used passes outright
+    if clean:
+        argv = argv[1:]
     only = set(argv)
     ALL = {**MUTANTS, **SCRIPT_MUTANTS}
     if only - set(ALL):
@@ -1001,12 +1010,21 @@ def main(argv: list[str]) -> int:
         subprocess.run(["git", "init", "-q", str(copy)], check=True)
         subprocess.run(["git", "-C", str(copy), "add", "-A"], check=True)
         selections = {None: None, **{f: [[SCRIPTS, *cls]] for f, cls in SCRIPT_CLASSES.items()}, **FILE_TESTS}
+        # named mutants: only the baselines they and the controls use, so each one run is a baseline that must pass
+        # (the slot gate, DIR-RULING-MIRROR-FLEETPOWER-20261214); no names: every selection, as before
+        needed = {(v[2] if v[2] in selections else None) for k, v in {**CONTROLS, **ALL}.items()
+                  if not only or k in only or k in CONTROLS}
         bases = {}
         for f, sel in selections.items():
+            if f not in needed:
+                continue
             bases[f], ran, text = run_tests(pkg, sel)
             if not ran:
                 print(text[-3000:])
                 sys.exit(f"BASELINE {f or 'python'} did not run at {sha}: no mutant is meaningful")
+            if clean and bases[f]:
+                print("\n".join(sorted(bases[f])))
+                sys.exit(f"BASELINE {f or 'python'} has {len(bases[f])} FAIL/ERROR line(s) at {sha} (--clean-baseline)")
         out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s)" for f, b in bases.items()),
                *sorted(f"  {l}" for b in bases.values() for l in b)]
         for name, (old, new, fname) in {**CONTROLS, **ALL}.items():
