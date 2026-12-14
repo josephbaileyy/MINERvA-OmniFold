@@ -33,6 +33,7 @@ mkdir -m 700 "$OUT/tmp" || { echo "[pvl] refusing: cannot make $OUT/tmp" >&2; ex
 export TMPDIR="$OUT/tmp"; cd "$OUT" || { echo "[pvl] refusing: cannot enter $OUT" >&2; exit 2; }
 # E7 (make_prep139.py): root_6_28 by full prefix through the conda 24.10.0 hook, each status checked (U-A's
 # activation, binding-u1 eav139_u1a.sbatch:18-19); not setup_salloc_env.sh, whose nested sources are unchecked
+export HOME=/global/homes/j/josephrb   # read 2: as order 3 (eav139_order3.sbatch:29-37), not the submit's HOME
 CONDA_HOOK=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
 ENV_PREFIX=/global/homes/j/josephrb/.conda/envs/root_6_28
 { hook=$("$CONDA_HOOK" shell.bash hook) && eval "$hook" && conda activate "$ENV_PREFIX"; } \

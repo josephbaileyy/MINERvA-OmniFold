@@ -68,7 +68,9 @@ the parent must be at its pin.
   nested sources nothing checked. The job now makes `$OUT/tmp` (0700) its `TMPDIR`. It activates root_6_28 by full
   prefix through the conda 24.10.0 hook, and every status is checked (exit 2), as U-A's job did. It unsets
   `PYTHONPATH`, then runs order 3's `conda_on` checks (`eav139_order3.sbatch:114-125`): `CONDA_PREFIX`, `command -v
-  python`, an empty `PYTHONHOME`, and `sys.prefix`.
+  python`, an empty `PYTHONHOME`, and `sys.prefix`. Read 2 added `export HOME=/global/homes/j/josephrb` before
+  activation, as order 3 sets it (`eav139_order3.sbatch:36`), so the submit's `HOME=/tmp` never reaches the job body.
+  `bin/python` (not order 3's `python3`) is the name the parent launcher runs, and job 60201984 ran it from this env.
 - **E8: a failed `git status` counts as dirty** (read 1). The parent counted lines from `git status | wc -l`, so a
   failing `git status` counted as clean.
 
@@ -79,7 +81,7 @@ The 135 config and the PV ladder's code are untouched.
 
 ## Tests (`test_binding_2k.py`, output in `tests.txt`)
 
-20 tests.
+21 tests.
 - **Config, against records the generator does NOT read:**
   - A1 is checked against the arrays-a 139 table's producer argv.
   - The dump and the central are checked against the U-A manifest lines.
@@ -88,7 +90,8 @@ The 135 config and the PV ladder's code are untouched.
   - Write, check and drift.
   - Every receipt refusal, a duplicate, a malformed sha, and the central cross-check. The read-1 additions are a
     tree other than `NEW/deploy` (order 3 writes `tree = NEW/deploy`, `eav139_order3_build.py:331`), bytes that are
-    not a positive int, a nested or non-`gen5d*` product, and an empty product list.
+    not a positive int, a non-`gen5d*` product, and an empty product list. Read 2: a nested product, which order 3's
+    FETCH accepts, is never a slot and does not refuse (a nested file with a slot's name stays out of the config).
 - **Derivation:** the committed launcher equals the derivation, the parent pin equals the live parent, parent drift
   refuses, only the table's lines change, and the one step loop runs ratios and never cells (E6). `--check` refuses
   CRLF bytes, a symlink and a missing exec bit.
@@ -166,7 +169,7 @@ independently, from the launcher's python targets and their import closure.
 
 ### Tests (`test_connect_2k.py`, output in `tests-connect.txt`)
 
-53 tests, fleet only. They run the REAL generated connect from a sparse clone with a bare local origin, a throwaway CA
+57 tests, fleet only. They run the REAL generated connect from a sparse clone with a bare local origin, a throwaway CA
 cert, and a stub `ssh` that hashes the clone's files and a local mirror of the job root. The fetch's remote listing,
 and its remote tar (unless a case supplies a canned tar), run FOR REAL on that mirror: the stub executes the connect's
 own remote command with the job root rewritten. No run may exec pmset, ioreg or caffeinate.
@@ -206,10 +209,14 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
 - `config-139.json` (after order 3's FETCH): `make_pvl_config139.py --receipt <the committed receipt> --out`, then
   `make_connect_2k.py --out eav139_2k_prep_connect.sh`, both committed, the harness re-run (its committed-connect
   check then runs instead of skipping).
-- The mutant run (`mutants_2k.py`: 62 named-target mutants, BASELINE first) in an ops slot at the final head, and its
-  receipt.
+- The mutant run (`mutants_2k.py`: 81 named-target mutants, BASELINE first) in an ops slot, and its receipt. It is
+  taken in the FIXTURE state, before config-139.json is committed: only then does the harness generate the connect
+  from the (mutated) generator. Once the real config and connect are committed, `test_committed_connect_is_the_derivation`
+  ties the committed connect to the unmutated generator byte for byte, and `test_no_config_refuses` skips, so the
+  runner's BASELINE refuses that state by design (read 2).
 - The director's condition, ONE full independent read of stages 1 and 2. Read 1 (codex-school2, gpt-6.2-sol, high,
-  2026-12-14) said NOT GO-READY; its dispositions are below. Read 2 is one scoped HIGH read, and it is the LAST.
+  2026-12-14) said NOT GO-READY. Read 2 (the same account, model and effort; scoped; the LAST read) said NOT GO-READY.
+  Both sets of dispositions are below. Both read records are under `reads/`.
 - **The cost basis for the GO:** prep job 60201984 at 135 took 318 s and 0.0883 node-h (all rungs). One rung on
   debug for 0:20 is held at ≤ 0.34 node-h by its TimeLimit; the CPU gate holds 0.33.
 - cov2d FAMILIES: `eav139_pvl139` (it matches none of the pair rules R1–R4).
@@ -234,3 +241,25 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
 receipt writes are not status-checked). The 2k connect keeps those order 3 lines verbatim, owner LR, due 12-20. They
 are fixed across the eav139 connect family at once, after order 3's JOB, so its approved parent sha does not change
 first.
+
+### Read 2 of stages 1+2 (the last read): dispositions
+
+Under the read-loop rule, each real fail-open is fixed with a test and a mutant the test kills. Each hypothetical
+finding becomes a row of KI 129 (owner LR).
+
+| finding | disposition |
+|---|---|
+| BLOCKER: FETCH accepts a ratio that `row_weight` cannot use (a bogus `truth_cut`; non-unit GiBUU r above 10 GeV/c; an unrelated `_sq`) | FIXED. No ratio file may carry `truth_cut` (pz is on this rung's axes, so `pvl_ratios.py:129-132` writes `pz_max_cells`, equal to the config's `pz_max`). Every cell above `pz_max` must be unassigned. Each ratios.json row must give `rho` and `label` on the grid with its file's k. Then r = rho·k and `_sq` r = rho²·k2 on the assigned cells, 1 elsewhere. k and k2 must keep `prior_truth_weight` (`pvl_lib.normalize`) |
+| MAJOR: the input re-hash residual is wider than stated; a symlink to identical bytes passes | FIXED for links: the final step re-walks every input (no symlinked component, a regular file) before hashing. RESIDUAL (KI 129): a replacement restored before the final hash |
+| MAJOR: the config can come from a staged-only receipt; the config generator's `--check` accepts CRLF | FIXED: the receipt must be committed at HEAD with the same bytes in the tree; the config must equal a fresh `--out` byte for byte. RESIDUAL (KI 129): a hand-built receipt, once committed, is indistinguishable; the receipt must be order 3's FETCH commit (procedure) |
+| MAJOR: a nested `gen5d_fluxfix/` product, which order 3 accepts, refuses 2k | FIXED: nested products are never slots and do not refuse |
+| MAJOR: E7 runs with `HOME=/tmp`; probe statuses; `bin/python` vs `python3` | FIXED: `export HOME` as order 3. `bin/python`: the name job 60201984 ran (above). RESIDUAL (KI 129): a probe that prints the exact prefix and exits nonzero; the inherited `python -V` substring gate |
+| MAJOR: SUBMIT snapshot gaps (recent wrong-bytes input, `tr` failure, `assume-unchanged`, the cert binding) | FIXED: both walks require that they rebuild the path (`test $q = $p`). RESIDUAL (KI 129): a recent input with wrong bytes is refused by the job's own sha checks (C-DEF and `pvl_ratios.checked`), at the cost of a debug allocation; `assume-unchanged`; the cert binding (inherited) |
+| MAJOR: inventory presence certifies junk | FIXED: each inventory must hold ONE `mnv_guard_inventory/1` record with its label, the pinned script's sha256, the guard installed, no refusal site and a success outcome. A failed append makes the guarded step fail only when the child returns normally (`mnv_guarded_run.py:5821-5827`). Both scripts end in `SystemExit(main())` and are recorded as `child-systemexit:0` (as are 267 committed records), so an append failure there leaves a successful job that FETCH refuses: a fail-closed residual (KI 129) |
+| MINOR: newline name in tmp/; `find -size` MiB rounding; no aggregate cap | RESIDUAL (KI 129): each refuses (fails closed); the aggregate is bounded by the job's 64 MiB output allowance in NEED_BYTES |
+| MINOR: stdout-only checksum manifest; loose timestamp; stderr `[STOP]` gives exit 7, not 8 | RESIDUAL (KI 129): the fetched files are hashed directly, so a stderr checksum cannot pass a wrong file; the stderr `[STOP]` still refuses |
+| NOTE: the four ssh strings parse as intended | no change |
+| MINOR: `--check` accepts mode 0645 | FIXED: every exec bit |
+| MAJOR: the mutant run cannot run in the final state; the harness sparse list misses the real receipt | FIXED for the sparse list. The mutant run is taken in the fixture state, by design (above) |
+| MINOR: checks without a discriminating test (the reference, the fallback k, n_cells) | FIXED: tests and mutants for each. `bash -n` on the generated connect is now a test (read 2's fix first broke it with an apostrophe in the evidence block) |
+| BLOCKER: the real artifacts are pending | procedural: config-139.json and the connect follow order 3's FETCH, then the harness re-runs |

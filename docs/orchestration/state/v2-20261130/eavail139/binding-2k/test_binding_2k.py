@@ -136,7 +136,6 @@ class Config(unittest.TestCase):
             "not /pscratch/sd/j/josephrb/eav139-order3-20261215/deploy": dict(tree="/pscratch/sd/j/josephrb/eav139-order3-20261216/deploy"),
             "no positive bytes": dict(nbytes=0),
             "no positive bytes ": dict(nbytes="5"),
-            "is not under ": dict(products=full + [f"{NEW}/gen5d_fluxfix/sub/x.npz"]),
             "is not under  ": dict(products=full + [f"{NEW}/elsewhere/x.npz"]),
             "lists no products": dict(products=[]),
         }
@@ -146,6 +145,18 @@ class Config(unittest.TestCase):
                 self.assertEqual(rc, 2, text)
                 self.assertIn(want.strip(), text)
                 self.assertFalse((self.d / "never.json").exists())
+
+    def test_nested_products_are_not_slots(self):
+        """read 2 of stages 1+2: order 3's FETCH accepts nested products (its writer lists both trees recursively);
+        they are never slots, and the slots stay the direct gen5d_fluxfix children."""
+        full = [f"{NEW}/gen5d_fluxfix/{n}" for n in SLOT_FILES]
+        nested = [f"{NEW}/gen5d_fluxfix/diagnostics/{SLOT_FILES[0]}", f"{NEW}/gen5d/diagnostics/x.npz"]
+        try:
+            cfg = G.build(receipt(self.d, products=full + nested))
+        except G.Stop as e:
+            self.fail(f"a nested product refused the receipt: {e}")
+        self.assertEqual(cfg["reference"]["path"], f"{NEW}/gen5d_fluxfix/{SLOT_FILES[0]}")
+        self.assertNotIn("/diagnostics/", json.dumps(cfg))
 
     def test_duplicate_and_malformed_products(self):
         p = Path(self.d) / "r.json"

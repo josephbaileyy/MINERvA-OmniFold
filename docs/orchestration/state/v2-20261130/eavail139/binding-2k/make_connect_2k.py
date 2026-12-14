@@ -43,6 +43,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -179,7 +180,7 @@ bad = [p for p in ps if not isinstance(p, str) or not p.startswith("/pscratch/")
 sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" ".join(sorted(ps)))' "$CFG" "__RUNG__") \
       || refuse 3 "the path list"
   # read 1 of stages 1+2: each input a REGULAR file (test -f), the scratch parent a directory
-  ssh_live "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; { test \\\$p = /pscratch/sd/j/josephrb && test -d \\\$p || test -f \\\$p; } || { echo NOT-A-REGULAR-FILE \\\$p; exit 1; }; done\"" \
+  ssh_live "$HOST" "${RB[*]} \"for p in $PATHS; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo SYMLINK-COMPONENT \\\$q; exit 1; }; done; test \\\$q = \\\$p || { echo WALK-FAILED \\\$p; exit 1; }; test -e \\\$p || { echo MISSING \\\$p; exit 1; }; { test \\\$p = /pscratch/sd/j/josephrb && test -d \\\$p || test -f \\\$p; } || { echo NOT-A-REGULAR-FILE \\\$p; exit 1; }; done\"" \
       < /dev/null > "$OUT/canonical.txt" 2>&1 || refuse 7 "an input is missing, not a regular file, or not canonical; see canonical.txt"
   # the purge-age listing: stat-only atimes (stat does not move atime) of every input
   REUSED=
@@ -313,9 +314,23 @@ for p, (ty, size) in ent.items():
             bad.append("%s: fetched %d bytes, listed %d" % (p, os.path.getsize(os.path.join(out, p)), size))
 if listed_files != fetched:
     bad.append("the fetch is not every file of <ROOT>/out: %s" % sorted(listed_files ^ fetched)[:4])
-for inv in ("inventory/prep-cdef.jsonl", "inventory/prep-ratios-%s.jsonl" % rung):
+INV = {"inventory/prep-cdef.jsonl": ("pvl:prep-cdef", "__K__/check_def139_inputs.py", ("child-systemexit:0",)),
+       "inventory/prep-ratios-%s.jsonl" % rung: ("pvl:prep-ratios-%s" % rung, "nd-unfolding/pv-ladder/pvl_ratios.py", ("child-systemexit:0",))}
+for inv, (label, script, outcomes) in INV.items():
     if inv not in fetched or os.path.getsize(os.path.join(out, inv)) == 0:
         bad.append("no %s record" % inv)
+        continue
+    try:
+        recs = [json.loads(l) for l in open(os.path.join(out, inv)).read().splitlines()]
+    except ValueError:
+        recs = []
+    # read 2: ONE mnv_guard_inventory/1 record (one guarded process), its label, the pinned script, guard installed,
+    # no refusal site, a success outcome (mnv_guarded_run.py: a failed append makes the step itself fail)
+    if len(recs) != 1 or not isinstance(recs[0], dict) or recs[0].get("schema") != "mnv_guard_inventory/1" \
+            or recs[0].get("label") != label or recs[0].get("script_sha256") != pins.get(script) \
+            or recs[0].get("guard_installed") is not True or recs[0].get("refusal_site") is not None \
+            or recs[0].get("outcome") not in outcomes:
+        bad.append("%s is not one successful guarded %s record at the pinned script" % (inv, label))
 got_files = {f[len("prep/"):] for f in fetched if f.startswith("prep/")}
 if not all(re.fullmatch(r"[A-Za-z0-9._/-]+", f) for f in got_files):      # plain, before any path reaches a shell
     bad.append("a fetched file name is not plain")
@@ -350,6 +365,15 @@ def usable(rec, name):          # pvl_lib.row_weight: the axes and one finite po
         and rec.get("edges") == {a: FINE[a] for a in AXES} and isinstance(r, list) and len(r) == NC \
         and all(type(x) in (int, float) and math.isfinite(x) and x > 0 for x in r)
 fin = lambda x: type(x) in (int, float) and math.isfinite(x) and x > 0
+num = lambda x: type(x) in (int, float) and math.isfinite(x)
+close = lambda a, b: abs(a - b) <= 1e-12 * max(1.0, abs(a), abs(b))
+STRIDE = {}
+_s = 1
+for _a in reversed(AXES):
+    STRIDE[_a] = _s
+    _s *= len(FINE[_a]) - 1
+def pz_hi(i):                   # the upper p_parallel edge of the cell (C order on AXES, pvl_lib.flat_index)
+    return FINE["pz"][(i // STRIDE["pz"]) % (len(FINE["pz"]) - 1) + 1]
 R = load("ratios.json")
 rc = cfg["rungs"][rung]
 pin = lambda s: {"path": s["path"], "sha256": s["sha256"]}
@@ -369,6 +393,10 @@ for v, row in V.items():
 t1 = load("tune_v1.json")
 if not usable(t1, "tune_v1") or t1.get("identity") is not True or any(x != 1 for x in t1["r"]):
     bad.append("tune_v1.json is not the identity ratio on the rung grid")
+P = R.get("prior_truth_weight")
+if not (isinstance(P, list) and len(P) == NC and all(num(x) and x >= 0 for x in P)):
+    bad.append("ratios.json has no prior_truth_weight on the rung grid")
+    P = None
 for n in names:
     r, s = load(n + ".json"), load(n + "_sq.json")
     if not usable(r, n) or r.get("source") != wi[n] or r.get("reference") != wi["reference"] or not fin(r.get("k")):
@@ -376,6 +404,34 @@ for n in names:
     if not usable(s, n + "_sq") or s.get("fallback_of") != n or not fin(s.get("k")) \
             or s.get("base_ratio_sha256") != digest.get("ratios/%s/%s.json" % (rung, n)):
         bad.append("%s_sq.json is not a usable fallback of %s.json" % (n, n))
+    # read 2 of stages 1+2: what row_weight and the (B) table read beyond the shape. pz is on the axes of this rung, so
+    # pvl_ratios.py writes no truth_cut; a config pz_max is applied to cells (pz_max_cells) and every cell whose upper
+    # p_parallel edge exceeds it is unassigned (r = 1). The row rho and label give r = rho*k, _sq r = rho^2*k2 on
+    # the assigned (fine/coarse) cells and 1 elsewhere, and k, k2 keep the prior truth weight (pvl_lib.normalize).
+    row = V.get(n) if isinstance(V.get(n), dict) else {}
+    pzm = cfg["vertices"][n].get("pz_max")
+    rho, lab = row.get("rho"), row.get("label")
+    if any("truth_cut" in d for d in (r, s)) or ("pz_max_cells" in r) != (pzm is not None) \
+            or (pzm is not None and r.get("pz_max_cells") != float(pzm)):
+        bad.append("%s: a truth cut, or pz_max_cells not the config pz_max" % n)
+    elif not (isinstance(rho, list) and isinstance(lab, list) and len(rho) == NC and len(lab) == NC
+              and all(num(x) for x in rho) and set(lab) <= {"fine", "coarse", "noisy", "off"}) \
+            or row.get("k") != r.get("k") or not (usable(r, n) and usable(s, n + "_sq") and fin(s.get("k"))):
+        bad.append("ratios.json row %s: no rho/label on the grid, or k unlike its file" % n)
+    else:
+        A = [x in ("fine", "coarse") for x in lab]
+        k, k2, rv, sv = r["k"], s["k"], r["r"], s["r"]
+        if not all((close(rv[i], rho[i] * k) and close(sv[i], rho[i] ** 2 * k2)) if A[i] else (rv[i] == 1 and sv[i] == 1)
+                   for i in range(NC)):
+            bad.append("%s.json / %s_sq.json: r is not rho*k / rho^2*k2 on the assigned cells and 1 elsewhere" % (n, n))
+        if pzm is not None and any(A[i] for i in range(NC) if pz_hi(i) > float(pzm)):
+            bad.append("%s: a cell above pz_max %s is assigned" % (n, pzm))
+        if P is not None:
+            w = sum(P[i] for i in range(NC) if A[i])
+            d1 = sum(P[i] * rho[i] for i in range(NC) if A[i])
+            d2 = sum(P[i] * rho[i] ** 2 for i in range(NC) if A[i])
+            if not (w > 0 and d1 > 0 and d2 > 0 and abs(k - w / d1) <= 1e-9 * k and abs(k2 - w / d2) <= 1e-9 * k2):
+                bad.append("%s: k or k2 does not keep the prior truth weight" % n)
     fb = V.get(n, {}).get("fallback") if isinstance(V.get(n), dict) else None
     if not isinstance(fb, dict) or fb.get("ratio_file") != n + "_sq.json" or fb.get("ratio_sha256") != digest.get("ratios/%s/%s_sq.json" % (rung, n)):
         bad.append("ratios.json row %s does not name its fetched fallback" % n)
@@ -399,8 +455,10 @@ rows.update({v["path"]: v["sha256"] for v in d["vertices"].values()})
 bad = [p for p in rows if not re.fullmatch(r"/pscratch/[A-Za-z0-9._/+-]+", p) or not re.fullmatch(r"[0-9a-f]{64}", rows[p])]
 sys.exit("an input row is not plain %r" % bad[:1]) if bad else print("".join("%s  %s\n" % (rows[p], p) for p in sorted(rows)), end="")' \
       "$CFG" "__RUNG__") > "$OUT/inputs.sha256" || refuse 3 "the input list"
-  ssh_live "$HOST" "${RB[*]} \"sha256sum -- $(awk '{ printf "%s ", $2 }' "$OUT/inputs.sha256")\"" \
-      < /dev/null > "$OUT/inputs-remote.sha256" 2> "$OUT/inputs-remote.err" || refuse 6 "the remote input sha256 failed; see inputs-remote.err"
+  IN=$(awk '{ printf "%s ", $2 }' "$OUT/inputs.sha256")
+  # read 2: each input again walked for a symlinked component and tested a regular file, then hashed (not followed)
+  ssh_live "$HOST" "${RB[*]} \"for p in $IN; do q=; for c in \\\$(echo \\\$p | tr / ' '); do q=\\\$q/\\\$c; test -L \\\$q && { echo INPUT-LINK \\\$q; exit 1; }; done; test \\\$q = \\\$p && test -f \\\$p || { echo INPUT-NOT-REGULAR \\\$p; exit 1; }; done; sha256sum -- $IN\"" \
+      < /dev/null > "$OUT/inputs-remote.sha256" 2> "$OUT/inputs-remote.err" || refuse 6 "the remote input walk or sha256 failed; see inputs-remote.sha256 and .err"
   cmp -s "$OUT/inputs.sha256" "$OUT/inputs-remote.sha256" || refuse 7 "an input is not at its config-139.json pin after the job"
   echo "$(cat "$OUT/evidence.txt"); remote re-hash of $(grep -c . "$OUT/products.sha256") ratio files and $(grep -c . "$OUT/inputs.sha256") inputs OK"
 """.replace("__RUNG__", RUNG)
@@ -432,7 +490,7 @@ def blocks(fs: str, need: int, grid):
          """                f.write(b)' "$OUT/out.tar" "$OUT/out" > "$OUT/extract.txt" 2>&1 || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")\"""", FETCH_TAR),
         ("evidence", "  # the evidence (read 1, made strict): each PASS line once and with its exact fields; both verify records row-for-row",
          """      > "$OUT/evidence.txt" 2>&1 || refuse 7 "the evidence: $(head -3 "$OUT/evidence.txt")\"""",
-         EVIDENCE.replace("__RUNG__", RUNG).replace("__AXES__", json.dumps(grid[0], separators=(",", ":")))
+         EVIDENCE.replace("__RUNG__", RUNG).replace("__K__", K).replace("__AXES__", json.dumps(grid[0], separators=(",", ":")))
          .replace("__FINE__", json.dumps(grid[1], separators=(",", ":")))),
         ("stat-comment", "  # every receipt product, and the phi_t.json copy, on the remote now (read 2): each a regular single-link file, not a",
          "  # link, of the receipt's size (stat -c, no -L), then re-hashed; the paths were checked plain above",
@@ -496,14 +554,18 @@ def config_is_derived(repo: Path):
     if not isinstance(rp, str) or rp.startswith("/") or ".." in rp.split("/") or not (repo / rp).is_file() \
             or (repo / rp).is_symlink():
         raise Stop(f"{CONFIG}'s order 3 receipt {rp!r} is not a repo-relative regular file")
-    tr = subprocess.run(["git", "-C", str(repo), "ls-files", "--error-unmatch", "--", rp], capture_output=True, text=True)
-    if tr.returncode != 0:
-        raise Stop(f"{CONFIG}'s order 3 receipt {rp} is not tracked")
+    # read 2 of stages 1+2: committed at HEAD (not only staged) and unchanged since, so it is the FETCH's commit
+    tr = subprocess.run(["git", "-C", str(repo), "cat-file", "-e", f"HEAD:{rp}"], capture_output=True, text=True)
+    td = subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "HEAD", "--", rp], capture_output=True, text=True)
+    if tr.returncode != 0 or td.returncode != 0:
+        raise Stop(f"{CONFIG}'s order 3 receipt {rp} is not committed at HEAD with these bytes")
     gen = repo / K / "make_pvl_config139.py"
-    r = subprocess.run([sys.executable, "-I", "-B", str(gen), "--receipt", str(repo / rp), "--check", str(repo / CONFIG)],
-                       capture_output=True, text=True, cwd=str(repo))
-    if r.returncode != 0:
-        raise Stop(f"{CONFIG} is not make_pvl_config139.py's output on {rp}: {(r.stdout + r.stderr).strip()[-200:]}")
+    with tempfile.TemporaryDirectory(prefix="k2-cfg-") as td_:
+        fresh = Path(td_) / "config-139.json"
+        r = subprocess.run([sys.executable, "-I", "-B", str(gen), "--receipt", str(repo / rp), "--out", str(fresh)],
+                           capture_output=True, text=True, cwd=str(repo))
+        if r.returncode != 0 or fresh.read_bytes() != (repo / CONFIG).read_bytes():
+            raise Stop(f"{CONFIG} is not make_pvl_config139.py's output on {rp}: {(r.stdout + r.stderr).strip()[-200:]}")
 
 
 def render(repo: Path):
@@ -525,7 +587,7 @@ def main(argv=None) -> int:
         text = render(REPO)
         if a.check is not None:
             if a.check.is_symlink() or not a.check.is_file() or a.check.read_bytes() != text.encode() \
-                    or not os.stat(a.check).st_mode & 0o111:
+                    or os.stat(a.check).st_mode & 0o111 != 0o111:
                 print(f"[DRIFT] {a.check} is not the derivation (bytes, a regular file, the exec bit)", file=sys.stderr)
                 return 1
             print(f"[OK] {a.check} is the derivation of {PARENT} @ {PARENT_SHA256[:16]}")

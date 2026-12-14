@@ -140,9 +140,11 @@ STUB = textwrap.dedent(r'''
         out(sc.get("job_out", ""))
     if "/job-" in cmd and ".err" in cmd and "cat " in cmd:
         out(sc.get("job_err", ""))
-    if "sha256sum -- /pscratch/" in cmd:                         # the fetch's remote re-hash of the inputs
+    if "sha256sum -- /pscratch/" in cmd:                         # the fetch's remote walk + re-hash of the inputs
         paths = cmd.split("sha256sum -- ", 1)[1].rstrip('"').split()
         pins = sc["input_pins"]
+        if sc.get("input_link"):
+            out("INPUT-LINK " + sc["input_link"] + "\n", 1)
         out("".join(f"{'0' * 64 if p == sc.get('input_bad') else pins[p]}  {p}\n" for p in paths))
     if "find . -mindepth 1" in cmd or ("tar --null" in cmd and "tar" not in sc):
         # the connect's own remote command, run here with the job root rewritten to the local mirror
@@ -180,8 +182,11 @@ def setUpModule():
     subprocess.run(["git", "clone", "-q", "--bare", str(WT), str(bare)], check=True)
     subprocess.run(["git", "-C", str(bare), "branch", "-f", "main", head], check=True)
     subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", "-b", "main", str(bare), str(clone)], check=True)
+    real_rcpt = []          # read 2: once config-139.json is committed, the order 3 receipt it records (render reads it)
+    if (WT / MC.CONFIG).is_file():
+        real_rcpt = [json.loads((WT / MC.CONFIG).read_text())["generated_by"]["sources"]["order3_receipt"]["path"]]
     sparse = sorted({K + "/", MC.PARENT, "docs/orchestration/fleet-hosts.txt", "docs/orchestration/fleet-power/",
-                     *MC.JOB_FILES, *(G.BASE, G.INPUTS139, G.ANCHOR, G.UA_MANIFEST)})
+                     *MC.JOB_FILES, *(G.BASE, G.INPUTS139, G.ANCHOR, G.UA_MANIFEST), *real_rcpt})
     subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *sparse], check=True)
     subprocess.run(["git", "-C", str(clone), "checkout", "-q", "main"], check=True)
     fixture = not (clone / MC.CONFIG).is_file()
@@ -192,6 +197,7 @@ def setUpModule():
         rdir.mkdir(parents=True)
         rcpt = TB.receipt(rdir)
         git("-C", str(clone), "add", str(rcpt.relative_to(clone)), env=idn)
+        git("-C", str(clone), "commit", "-q", "--no-verify", "-m", "zz fixture order 3 receipt", env=idn)
         subprocess.run([sys.executable, "-I", "-B", str(clone / K / "make_pvl_config139.py"), "--receipt", str(rcpt),
                         "--out", str(clone / MC.CONFIG)], check=True, capture_output=True, cwd=str(clone))
         text = MC.render(clone)
@@ -208,7 +214,8 @@ def setUpModule():
     pins.update({v["path"]: v["sha256"] for v in cfg["vertices"].values()})
     code = {f: hashlib.sha256((clone / "nd-unfolding/pv-ladder" / f).read_bytes()).hexdigest()
             for f in ("pvl_ratios.py", "pvl_lib.py")}
-    SHARED.update(bare=bare, clone=clone, m=m, fixture=fixture, cfg=cfg, input_pins=pins, code=code,
+    fpins = {rel: hashlib.sha256((clone / rel).read_bytes()).hexdigest() for rel in MC.JOB_FILES}
+    SHARED.update(bare=bare, clone=clone, m=m, fixture=fixture, cfg=cfg, input_pins=pins, code=code, pins=fpins,
                   cfg_sha=hashlib.sha256((clone / MC.CONFIG).read_bytes()).hexdigest())
 
 
@@ -402,6 +409,11 @@ class TestDerivation(unittest.TestCase):
         self.assertEqual(text.count("'" + json.dumps(FINE, separators=(",", ":")) + "'"), 1)
         self.assertEqual(NC, 65856)
 
+    def test_generated_connect_parses(self):
+        """bash -n on the generated connect: an apostrophe inside a single-quoted python block breaks it (read 2 fix)."""
+        p = subprocess.run(["bash", "-n", str(SHARED["clone"] / K / CONNECT)], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+
     def test_no_env_script_or_placeholder(self):
         text = (SHARED["clone"] / K / CONNECT).read_text()
         for w in ("setup_salloc_env", "ENVSH", "__RUNG__", "__AXES__", "__FINE__"):
@@ -424,7 +436,10 @@ class TestDerivation(unittest.TestCase):
                 noexec = Path(td) / "noexec.sh"
                 noexec.write_bytes(good.read_bytes())
                 noexec.chmod(0o644)
-                for bad in (crlf, link, noexec):
+                part = Path(td) / "part.sh"
+                part.write_bytes(good.read_bytes())
+                part.chmod(0o645)
+                for bad in (crlf, link, noexec, part):
                     with self.subTest(case=bad.name):
                         self.assertEqual(MC.main(["--check", str(bad)]), 1)
         finally:
@@ -439,21 +454,36 @@ class TestDerivation(unittest.TestCase):
             env = {"PATH": "/usr/bin:/bin", "HOME": td, "GIT_CONFIG_NOSYSTEM": "1"}
             g = lambda *a: subprocess.run(["git", "-C", str(root), *a], check=True, capture_output=True, env=env)
             g("init", "-q")
+            g("add", "-A")
+            g("-c", "user.name=zz", "-c", "user.email=zz@zz.invalid", "commit", "-q", "-m", "zz base")
             rdir = root / K / "receipts" / "zz"
             rdir.mkdir(parents=True)
             rcpt = TB.receipt(rdir)
             gen = [sys.executable, "-I", "-B", str(root / K / "make_pvl_config139.py"), "--receipt"]
             subprocess.run(gen + [str(rcpt), "--out", str(root / MC.CONFIG)], check=True, capture_output=True)
+            notc = "is not committed at HEAD with these bytes"
             with self.assertRaises(MC.Stop) as cm:                    # an untracked receipt
                 MC.config_is_derived(root)
-            self.assertIn("is not tracked", str(cm.exception))
+            self.assertIn(notc, str(cm.exception))
             g("add", str(rcpt.relative_to(root)))
-            MC.config_is_derived(root)                                 # the good case
-            good = (root / MC.CONFIG).read_bytes()
-            (root / MC.CONFIG).write_bytes(good + b" ")
-            with self.assertRaises(MC.Stop) as cm:                    # a drifted config
+            with self.assertRaises(MC.Stop) as cm:                    # a staged, uncommitted receipt (read 2)
                 MC.config_is_derived(root)
-            self.assertIn("is not make_pvl_config139.py's output", str(cm.exception))
+            self.assertIn(notc, str(cm.exception))
+            g("-c", "user.name=zz", "-c", "user.email=zz@zz.invalid", "commit", "-q", "-m", "zz receipt")
+            MC.config_is_derived(root)                                 # the good case
+            rb = rcpt.read_bytes()
+            rcpt.write_bytes(rb + b" ")                                # committed, then changed in the tree
+            with self.assertRaises(MC.Stop) as cm:
+                MC.config_is_derived(root)
+            self.assertIn(notc, str(cm.exception))
+            rcpt.write_bytes(rb)
+            good = (root / MC.CONFIG).read_bytes()
+            for bad in (good + b" ", good.replace(b"\n", b"\r\n")):    # drift; CRLF, which --check would accept
+                (root / MC.CONFIG).write_bytes(bad)
+                with self.assertRaises(MC.Stop) as cm:
+                    MC.config_is_derived(root)
+                self.assertIn("is not make_pvl_config139.py's output", str(cm.exception))
+            (root / MC.CONFIG).write_bytes(good)
             outside = Path(td) / "order3-receipt.json"
             shutil.copyfile(rcpt, outside)
             (root / MC.CONFIG).unlink()
@@ -669,21 +699,52 @@ class TestSubmit(RigCase):
         self.assertEqual(r.calls(), [])
 
 
-def ratio_files(cfg, drop=None, extra=None, inputs=None, bad_vertex=None, edit=None, raw=None, code=None):
-    """The prep's ratio files as pvl_ratios.py writes them (pvl_ratios.py:66-71,107-154): pvl-ratio/1 records on the
-    rung grid (pvl_lib's axes and FINE edges, imported here) with one finite positive r per cell; `edit` changes the
-    parsed records, `raw` replaces a file's bytes, before the digests ratios.json records are taken."""
+def _cells(cfg, name):
+    """(rho, label, assigned) for one vertex, deterministic and producer-shaped (pvl_lib.gated_shape_ratio): a few
+    noisy/off cells, and for a config pz_max every cell above it off (pvl_ratios.py:119-124)."""
+    import numpy as np
+    i = np.arange(NC)
+    rho = 1.0 + 0.01 * ((i * 7 + len(name)) % 11 - 5)
+    label = np.where(i % 13 == 0, "off", np.where(i % 17 == 0, "noisy", np.where(i % 3 == 0, "coarse", "fine")))
+    pzm = cfg["vertices"][name].get("pz_max") if name in cfg["vertices"] else None
+    if pzm is not None:
+        idx = np.unravel_index(i, tuple(len(FINE[a]) - 1 for a in AXES))
+        label = np.where(np.asarray(FINE["pz"][1:])[idx[AXES.index("pz")]] > float(pzm), "off", label)
+    return rho, label.astype(object), (label == "fine") | (label == "coarse")
+
+
+def ratio_files(cfg, drop=None, extra=None, inputs=None, bad_vertex=None, edit=None, raw=None, code=None, rows=None,
+                top=None):
+    """The prep's ratio files as pvl_ratios.py writes them (pvl_ratios.py:66-71,104-157), numerically: r = rho*k and
+    _sq r = rho^2*k2 on the assigned cells (1 elsewhere), k and k2 keeping the prior truth weight (pvl_lib.normalize,
+    computed here with numpy as the producer does). `edit` changes the parsed ratio records, `raw` replaces a file's
+    bytes, `rows` changes ratios.json rows, `top` its top level, before the digests are taken."""
+    import numpy as np
     pin = lambda s: {"path": s["path"], "sha256": s["sha256"]}
     rc = cfg["rungs"][RUNG]
     wi = {"npz": pin(rc["npz"]), "cv": pin(rc["nc"]["e"]), "reference": pin(cfg["reference"])}
     wi.update({n: pin(v) for n, v in cfg["vertices"].items()})
     names = list(cfg["vertices"])
+    p = 1.0 + (np.arange(NC) % 5)
     base = lambda name, r, **kw: {"schema": "pvl-ratio/1", "vertex": name, "label": name, "axes": list(AXES),
-                                  "edges": {a: list(FINE[a]) for a in AXES}, "r": [r] * NC, **kw}
-    recs = {"tune_v1.json": base("tune_v1", 1.0, identity=True)}
+                                  "edges": {a: list(FINE[a]) for a in AXES}, "r": np.asarray(r, float).tolist(), **kw}
+
+    def normalize(rho, a):
+        k = p[a].sum() / (p[a] * rho[a]).sum()
+        r = np.ones_like(rho)
+        r[a] = rho[a] * k
+        return r, float(k)
+    recs, cells = {"tune_v1.json": base("tune_v1", np.ones(NC), identity=True)}, {}
     for n in names:
+        rho, label, a = _cells(cfg, n)
+        r, k = normalize(rho, a)
+        r2, k2 = normalize(rho ** 2, a)
+        cells[n] = (rho, label, r2, k2)
         src = wi[n] if n != bad_vertex else {"path": "x", "sha256": "0" * 64}
-        recs[n + ".json"] = base(n, 1.01, k=0.97, stat_max=0.3, source=src, reference=wi["reference"])
+        kw = {"k": k, "stat_max": 0.3, "source": src, "reference": wi["reference"]}
+        if cfg["vertices"][n].get("pz_max") is not None:
+            kw["pz_max_cells"] = float(cfg["vertices"][n]["pz_max"])
+        recs[n + ".json"] = base(n, r, **kw)
     if edit:
         edit(recs)
     ser = lambda rec: (json.dumps(rec, indent=1) + "\n").encode()
@@ -692,7 +753,8 @@ def ratio_files(cfg, drop=None, extra=None, inputs=None, bad_vertex=None, edit=N
     sha = {f: hashlib.sha256(b).hexdigest() for f, b in files.items()}
     sq = {}
     for n in names:
-        sq[n + "_sq.json"] = base(n + "_sq", 1.02, k=0.95, fallback_of=n, base_ratio_sha256=sha[n + ".json"])
+        rho, label, r2, k2 = cells[n]
+        sq[n + "_sq.json"] = base(n + "_sq", r2, k=k2, fallback_of=n, base_ratio_sha256=sha[n + ".json"])
     if edit:
         edit(sq)
     for f, rec in sq.items():
@@ -700,11 +762,17 @@ def ratio_files(cfg, drop=None, extra=None, inputs=None, bad_vertex=None, edit=N
         sha[f] = hashlib.sha256(files[f]).hexdigest()
     verts = {"tune_v1": {"ratio_file": "tune_v1.json", "ratio_sha256": sha["tune_v1.json"], "identity": True}}
     for n in names:
-        verts[n] = {"ratio_file": n + ".json", "ratio_sha256": sha[n + ".json"], "k": 0.97,
+        rho, label, _r2, _k2 = cells[n]
+        verts[n] = {"ratio_file": n + ".json", "ratio_sha256": sha[n + ".json"], "k": recs[n + ".json"].get("k"),
+                    "rho": rho.tolist(), "label": list(label),
                     "fallback": {"ratio_file": n + "_sq.json", "ratio_sha256": sha[n + "_sq.json"]}}
         verts[n + "_sq"] = {"ratio_file": n + "_sq.json", "ratio_sha256": sha[n + "_sq.json"], "fallback_of": n}
-    files["ratios.json"] = ser({"schema": "pvl-ratios/1", "rung": RUNG, "axes": list(AXES), "n_cells": NC,
-                                "inputs": inputs or wi, "vertices": verts, "code": code or SHARED["code"]})
+    if rows:
+        rows(verts)
+    R = {"schema": "pvl-ratios/1", "rung": RUNG, "axes": list(AXES), "n_cells": NC, "prior_truth_weight": p.tolist(),
+         "inputs": inputs or wi, "vertices": verts, "code": code or SHARED["code"]}
+    R.update(top or {})
+    files["ratios.json"] = ser(R)
     if drop:
         files.pop(drop)
     return {f"prep/ratios/{RUNG}/{f}": b for f, b in files.items()} | (extra or {})
@@ -719,9 +787,20 @@ def base_files():
     return dict(BASE_FILES)
 
 
-INV = {"inventory/prep-cdef.jsonl": b'{"label": "pvl:prep-cdef"}\n',
-       f"inventory/prep-ratios-{RUNG}.jsonl": b'{"label": "pvl:prep-ratios"}\n',
-       "logs/env-prep-12345.log": b"env\n"}
+def inv_record(label, script, outcome, **kw):
+    """One mnv_guard_inventory/1 line as mnv_guarded_run.write_inventory writes it (its checked fields)."""
+    rec = {"schema": "mnv_guard_inventory/1", "label": label, "script": f"{ROOT}/deploy/{script}",
+           "script_sha256": SHARED["pins"][script], "guard_installed": True, "refusal_site": None, "outcome": outcome}
+    rec.update(kw)
+    return (json.dumps(rec) + "\n").encode()
+
+
+def inv_files(**over):
+    d = {"inventory/prep-cdef.jsonl": inv_record("pvl:prep-cdef", f"{K}/check_def139_inputs.py", "child-systemexit:0"),
+         f"inventory/prep-ratios-{RUNG}.jsonl": inv_record(f"pvl:prep-ratios-{RUNG}", "nd-unfolding/pv-ladder/pvl_ratios.py", "child-systemexit:0"),
+         "logs/env-prep-12345.log": b"env\n"}
+    d.update(over)
+    return d
 
 
 def fetch_scenario(rig, files=None, job_out=None, job_err="", state="COMPLETED", qos="debug", listing=None,
@@ -730,7 +809,7 @@ def fetch_scenario(rig, files=None, job_out=None, job_err="", state="COMPLETED",
     tar run for real on it unless `members` is given (a canned tar of the fetchable files plus those members)."""
     cfg = SHARED["cfg"]
     files = base_files() if files is None else files
-    inv = INV if inv is None else inv
+    inv = inv_files() if inv is None else inv
     out = rig.mirror / "out"
     for d in ("prep/cells", "inventory", "logs", "tmp"):
         (out / d).mkdir(parents=True, exist_ok=True)
@@ -868,9 +947,115 @@ class TestFetch(RigCase):
                 self.refused(why, **kw)
 
     def test_inventories_required(self):
-        inv = {k: b for k, b in INV.items() if "prep-ratios" not in k}
-        self.refused(f"no inventory/prep-ratios-{RUNG}.jsonl record", inv=inv)
-        self.refused("no inventory/prep-cdef.jsonl record", inv={**INV, "inventory/prep-cdef.jsonl": b""})
+        lab = f"pvl:prep-ratios-{RUNG}"
+        key = f"inventory/prep-ratios-{RUNG}.jsonl"
+        script = "nd-unfolding/pv-ladder/pvl_ratios.py"
+        inv = {k: b for k, b in inv_files().items() if k != key}
+        self.refused(f"no {key} record", inv=inv)
+        self.refused("no inventory/prep-cdef.jsonl record", inv=inv_files(**{"inventory/prep-cdef.jsonl": b""}))
+        why = f"{key} is not one successful guarded {lab} record at the pinned script"
+        good = inv_record(lab, script, "child-systemexit:0")
+        for case, b in (("junk", b"not JSON\n"), ("two", good + good), ("label", inv_record("pvl:zz", script, "child-systemexit:0")),
+                        ("script", inv_record(lab, script, "child-systemexit:0", script_sha256="4" * 64)),
+                        ("outcome", inv_record(lab, script, "child-exception:ValueError")),
+                        ("outcome-ok", inv_record(lab, script, "ok")),
+                        ("site", inv_record(lab, script, "child-systemexit:0", refusal_site="import-resolution")),
+                        ("guard", inv_record(lab, script, "child-systemexit:0", guard_installed=False)),
+                        ("schema", inv_record(lab, script, "child-systemexit:0", schema="mnv_guard_inventory/2"))):
+            with self.subTest(case=case):
+                self.refused(why, inv=inv_files(**{key: b}))
+
+    def test_ratio_numbers_follow_rho_k_and_the_pz_cut(self):
+        """read 2 of stages 1+2: the numbers row_weight and the (B) table use, tied to the row's rho, label, k and the
+        prior truth weight; no truth cut on this rung; the config's pz_max applied to cells."""
+        cfg = SHARED["cfg"]
+        cut = [n for n in sorted(cfg["vertices"]) if cfg["vertices"][n].get("pz_max") is not None]
+        free = [n for n in sorted(cfg["vertices"]) if cfg["vertices"][n].get("pz_max") is None]
+        self.assertTrue(cut and free, "the fixture config needs a vertex with and one without pz_max")
+        v, f = cut[0], free[0]
+
+        def put(fn, **kw):
+            return lambda recs: recs[fn].update(kw) if fn in recs else None
+
+        def scale(fn, x):
+            return lambda recs: recs[fn].update(r=[y if y == 1 else y * x for y in recs[fn]["r"]]) if fn in recs else None
+
+        def assign_above(verts):
+            import numpy as np
+            idx = np.unravel_index(np.arange(NC), tuple(len(FINE[a]) - 1 for a in AXES))
+            hi = np.asarray(FINE["pz"][1:])[idx[AXES.index("pz")]]
+            i = int(np.nonzero(hi > float(cfg["vertices"][v]["pz_max"]))[0][0])
+            verts[v]["label"][i] = "fine"
+        rel = "r is not rho*k / rho^2*k2 on the assigned cells and 1 elsewhere"
+        cases = [
+            (f"{v}: a truth cut, or pz_max_cells not the config pz_max",
+             dict(edit=put(f"{v}.json", truth_cut={"axis": "bogus", "below": 1}))),
+            (f"{f}: a truth cut, or pz_max_cells not the config pz_max",
+             dict(edit=put(f"{f}_sq.json", truth_cut={"axis": "pz", "below": 10.0}))),
+            (f"{v}: a truth cut, or pz_max_cells not the config pz_max", dict(edit=put(f"{v}.json", pz_max_cells=20.0))),
+            (f"{f}: a truth cut, or pz_max_cells not the config pz_max", dict(edit=put(f"{f}.json", pz_max_cells=10.0))),
+            (f"{v}: a cell above pz_max", dict(rows=assign_above)),
+            (f"{v}.json / {v}_sq.json: {rel}", dict(edit=scale(f"{v}_sq.json", 1.0001))),
+            (f"{f}.json / {f}_sq.json: {rel}", dict(edit=scale(f"{f}.json", 0.999))),
+            (f"{f}: k or k2 does not keep the prior truth weight",
+             dict(top={"prior_truth_weight": [1.0] * NC})),
+            (f"ratios.json row {f}: no rho/label on the grid, or k unlike its file",
+             dict(rows=lambda vs: vs[f].update(k=vs[f]["k"] * 2))),
+            (f"ratios.json row {f}: no rho/label on the grid, or k unlike its file",
+             dict(rows=lambda vs: vs[f].update(label=vs[f]["label"][:-1]))),
+            (f"{f}.json is not a usable ratio of the config vertex at its pins",
+             dict(edit=put(f"{f}.json", reference={"path": "/pscratch/zz.npz", "sha256": "5" * 64}))),
+            (f"{f}_sq.json is not a usable fallback", dict(edit=put(f"{f}_sq.json", k=0))),
+            ("ratios.json: schema, rung, axes, n_cells, inputs or code", dict(top={"n_cells": NC - 1})),
+        ]
+        for why, kw in cases:
+            with self.subTest(why=why):
+                self.refused(why, files=ratio_files(cfg, **kw))
+
+    def test_input_walk_refuses_a_link_after_the_job(self):
+        r = self.make()
+        sc = fetch_scenario(r)
+        r.set(**sc, input_link=inputs_read()[0])
+        rc, out = r.run("fetch", "12345", str(r.out), r.m)
+        self.assertEqual(rc, 6, out)
+        self.assertIn("the remote input walk or sha256 failed", out)
+
+    def test_input_walk_command_run_for_real(self):
+        """The fetch's own remote input command, run here with /pscratch/sd/j/josephrb rewritten to a temp scratch:
+        regular files are hashed; a symlinked component or a directory refuses before any hash."""
+        r = self.make()
+        rc, out = self.fetch(r)
+        self.assertEqual(rc, 0, out)
+        call = next(c for c in r.calls() if "sha256sum -- /pscratch/" in c)
+        cmd = call[call.index("/usr/bin/env -i"):]
+        with tempfile.TemporaryDirectory() as td:
+            scr = Path(td) / "scr"
+            local = cmd.replace("/pscratch/sd/j/josephrb", str(scr))
+
+            def lay(kind=None):
+                if scr.exists():
+                    shutil.rmtree(scr)
+                scr.mkdir()
+                for k, pth in enumerate(inputs_read()):
+                    q = scr / pth[len("/pscratch/sd/j/josephrb/"):]
+                    q.parent.mkdir(parents=True, exist_ok=True)
+                    if k == 0 and kind == "dir":
+                        q.mkdir()
+                    elif k == 0 and kind == "link":
+                        (scr / "zz-real").write_bytes(b"x")
+                        q.symlink_to(scr / "zz-real")
+                    else:
+                        q.write_bytes(b"x")
+                return subprocess.run(["bash", "-c", local], capture_output=True, text=True)
+            p = lay()
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            self.assertEqual(len(p.stdout.splitlines()), len(inputs_read()))
+            for kind, word in (("dir", "INPUT-NOT-REGULAR"), ("link", "INPUT-LINK")):
+                with self.subTest(kind=kind):
+                    p = lay(kind)
+                    self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+                    self.assertIn(word, p.stdout)
+                    self.assertNotRegex(p.stdout, r"[0-9a-f]{64}  ")
 
     def test_listing_must_equal_the_fetch(self):
         self.refused("the fetch is not every file of <ROOT>/out", mirror_extra={"prep/zz.npz": b"z"})

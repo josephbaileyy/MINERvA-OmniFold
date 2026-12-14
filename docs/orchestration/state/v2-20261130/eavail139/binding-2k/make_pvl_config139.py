@@ -118,9 +118,7 @@ def receipt_products(b: bytes) -> dict:
             if type(p.get("bytes")) is not int or p["bytes"] <= 0:
                 raise Stop(f"the receipt's {path} has no positive bytes")
             if not ORDER3_ROOT.match(path):
-                if "/gen5d_fluxfix/" in path:
-                    raise Stop(f"the receipt's {path} is not under {P}/eav139-order3-YYYYMMDD/gen5d_fluxfix/")
-                continue
+                continue      # read 2: a nested or gen5d/ product (order 3's FETCH accepts them) is never a slot
             name = path.rsplit("/", 1)[1]
             if name in out:
                 raise Stop(f"the receipt names gen5d_fluxfix/{name} twice")
