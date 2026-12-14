@@ -11,7 +11,9 @@ file. A mutant SURVIVES if all three suites pass. Each line names the tests that
 nice 19.
 """
 import argparse
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -505,13 +507,68 @@ def mirror(root):
     return dst / REL
 
 
-def run(pkg):
-    env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
+           FLEET_HOSTS_REPO=str(REPO))   # #2187: a mirror that is not a git checkout reads fleet-hosts.txt from here
+
+# DIR-RULING-POWER-SKIP-20261214 (fs4): a skipped test passes, so a baseline whose tests skip proves nothing (the
+# stage0fetch runner's no-git mirror skipped every launcher test on Linux). The baseline censuses each suite in the
+# mirror and in the live package dir: BAD if the direct run's "Ran N" is not the loader's count, if any skip is the
+# power predicate's, or if the mirror's skips (test id, reason) differ from the live dir's.
+POWER_SKIP = "power predicate refuses"
+CENSUS_CODE = """
+import json, os, sys, unittest
+sys.path.insert(0, sys.argv[1])
+t = __import__(sys.argv[2])
+def flat(x):
+    return [x] if isinstance(x, unittest.TestCase) else [c for y in x for c in flat(y)]
+suite = unittest.defaultTestLoader.loadTestsFromModule(t)
+n = len(flat(suite))
+with open(os.devnull, "w") as dn:
+    sys.stdout = dn
+    r = unittest.TextTestRunner(stream=dn, verbosity=0).run(suite)
+    sys.stdout = sys.__stdout__
+print(json.dumps({"loader": n, "skipped": sorted([c.id(), str(m)] for c, m in r.skipped), "ok": r.wasSuccessful()}))
+"""
+
+
+def census(pkg, suite):
+    """(loader count, {(test id, reason)}) for one suite in pkg, or None if its run failed."""
+    r = subprocess.run(["nice", "-n", "19", sys.executable, "-B", "-c", CENSUS_CODE, str(pkg), Path(suite).stem],
+                       capture_output=True, text=True, timeout=1800, env=ENV, cwd=pkg)
+    try:
+        d = json.loads(r.stdout.strip().splitlines()[-1])
+    except (IndexError, ValueError):
+        return None
+    return (d["loader"], {tuple(x) for x in d["skipped"]}) if r.returncode == 0 and d["ok"] else None
+
+
+def baseline_gate(pkg, ran):
+    """None when every suite's baseline is a real one; else why it is BAD."""
+    for suite in SUITES:
+        copy, live = census(pkg, suite), census(HERE, suite)
+        if copy is None or live is None:
+            return "%s: the census failed (mirror %s, live %s)" % (suite, copy is not None, live is not None)
+        if ran.get(suite) != [str(copy[0])]:
+            return "%s: the direct run ran %s tests, the loader finds %d" % (suite, ran.get(suite), copy[0])
+        power = sorted(t for t, m in copy[1] | live[1] if POWER_SKIP in m)
+        if power:
+            return "%s: %d test(s) skip on the power predicate: %s" % (suite, len(power), power[:3])
+        if copy[1] != live[1]:
+            return "%s: the mirror's skips differ from the live dir's: extra %s, missing %s" % (
+                suite, sorted(copy[1] - live[1])[:3], sorted(live[1] - copy[1])[:3])
+        print("BASELINE CENSUS %s: Ran %d = loader, %d skip(s), mirror = live dir" % (suite, copy[0], len(copy[1])),
+              flush=True)
+    return None
+
+
+def run(pkg, ran=None):
     fails, tails, ok = [], [], True
     for suite in SUITES:
         t = subprocess.run(["nice", "-n", "19", sys.executable, "-B", str(pkg / suite)], capture_output=True, text=True,
-                           timeout=1800, env=env)
+                           timeout=1800, env=ENV)
         ok = ok and t.returncode == 0
+        if ran is not None:
+            ran[suite] = re.findall(r"(?m)^Ran (\d+) tests? in ", t.stderr)
         fails += [l.split(" (")[0] for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
         tails += ["%s %s" % (suite, " ".join(l for l in t.stderr.splitlines() if l.startswith(("Ran ", "OK", "FAILED"))))]
     return ok, "; ".join(fails + tails)
@@ -538,6 +595,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=HERE / "mutants-ensemble-copy.txt")
     ap.add_argument("--only", nargs="+", help="run only these mutants (their first token, e.g. C1)")
+    ap.add_argument("--baseline-only", action="store_true", help="stop after the baseline (exit 0 on PASS)")
     a = ap.parse_args(argv)
     chosen = [m for m in MUTANTS if not a.only or m[0].split()[0] in a.only]
     if a.only and len(chosen) != len(set(a.only)):
@@ -549,12 +607,18 @@ def main(argv=None):
     lines, survived = ["HEAD %s package porcelain=[%s]%s" % (head.stdout.strip(), st.stdout.strip(), only)], 0
     with tempfile.TemporaryDirectory(prefix="enscopy-mut-") as tmp:
         tmp = Path(tmp)
-        ok, info = run(mirror(tmp / "base"))
-        lines.append("BASELINE %s  %s" % ("PASS" if ok else "FAIL", info))
+        ran = {}
+        base = mirror(tmp / "base")
+        ok, info = run(base, ran)
+        bad = baseline_gate(base, ran) if ok else None
+        lines.append("BASELINE %s  %s" % ("PASS" if ok and not bad else "FAIL", info if not bad else "BAD: " + bad))
         print(lines[-1], flush=True)
-        if not ok:
+        if not ok or bad:
             a.out.write_text("\n".join(lines) + "\n")
             return 2
+        if a.baseline_only:
+            a.out.write_text("\n".join(lines) + "\n")
+            return 0
         for i, m in enumerate(chosen):
             name, ok, info = one(tmp, i, m)
             survived += ok is not False
