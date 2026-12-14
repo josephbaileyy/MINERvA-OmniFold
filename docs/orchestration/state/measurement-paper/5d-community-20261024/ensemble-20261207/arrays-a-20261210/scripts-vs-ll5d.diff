@@ -45,10 +45,10 @@
  CAFF="/usr/bin/caffeinate -is"
  PERL=/usr/bin/perl
  STAT=/usr/bin/stat
-@@ -39,31 +39,32 @@
- HOST_L=saul.nersc.gov
- REPOROOT=$HERE/../../../../../../..
- # --- end of the block
+@@ -104,31 +104,32 @@
+ *) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
+ esac
+ # <<< fleet portability
 -SL=$HERE/ll5d_login.sh
 -SF=$HERE/ll5d_fetch.sh
 -SL_SHA=56dad79578d381222ef15ca4a4f1a59ead56a25eafef80b6b99e1de345f816ff
@@ -94,7 +94,7 @@
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
  [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
  l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
-@@ -162,7 +163,7 @@
+@@ -227,7 +228,7 @@
  if [ "$MODE" != fetch ]; then
    ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
    rows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0}

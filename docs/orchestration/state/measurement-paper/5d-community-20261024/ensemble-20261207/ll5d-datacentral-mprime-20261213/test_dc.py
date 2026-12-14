@@ -382,13 +382,23 @@ class ConnectGates(unittest.TestCase):
     def certleft(self, keygen_out, keygen_rc=0):
         self.fake("ssh-keygen", "#!/bin/bash\ncat <<'K'\n%sK\nexit %d\n" % (keygen_out, keygen_rc))
         fn = re.search(r"^certleft\(\) \{.*?^\}\n", self.src, re.M | re.S)[0]
-        r = subprocess.run(["bash", "-c", fn + "certleft"], capture_output=True, text=True, timeout=30,
+        r = subprocess.run(["bash", "-c", self.pf_epoch() + fn + "certleft"], capture_output=True, text=True, timeout=30,
                            env={"PATH": f"{self.d}/bin:/usr/bin:/bin", "CERT": str(self.d / "cert")})
         return r.stdout, r.stderr
 
+    def pf_epoch(self):
+        """this host's arm of the fleet portability block's pf_epoch, which the rendered certleft calls in place of
+        BSD date -j (docs/orchestration/fleet-power/portable.sh, the director's ruling 2026-12-14)"""
+        b = self.src[self.src.index(make_dc.render_power.render_portable.P_PREFIX):]
+        arm = b[b.index("\nDarwin)\n"):b.index("\nLinux)\n")] if sys.platform == "darwin" else \
+            b[b.index("\nLinux)\n"):b.index("\n*) echo")]
+        return re.search(r"^pf_epoch\(\) \{(?: .*?\}\n|\n.*?^\}\n)", arm, re.M | re.S)[0]
+
     def test_certleft_is_the_option_a_form(self):
-        self.assertEqual(self.src.count(make_dc.CERT_NEW), 1)
-        self.assertNotIn(make_dc.CERT_OLD, self.src)
+        raw = make_dc.render_power.render_portable.unrender(self.src)      # date -j before the portability render
+        self.assertEqual(raw.count(make_dc.CERT_NEW), 1)
+        self.assertNotIn(make_dc.CERT_OLD, raw)
+        self.assertEqual(self.src.count('pf_epoch "$end"'), 1)
         piped = re.search(r"ssh-keygen[^\n]*(?<!\|)\|(?!\|)", self.src)   # a lone |, not ||
         self.assertIsNone(piped, piped and piped[0])
         self.assertEqual(self.src.count("ssh-keygen -L"), 1)                  # one cert read, the function's
