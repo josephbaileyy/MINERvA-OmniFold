@@ -7,8 +7,12 @@
 # window; nothing chains. Any failed check prints "STOP: <why>" and exits nonzero; a pass ends "<MODE>-OK ...".
 # The SUMS block below is GENERATED (make_t0_fleet.py): the deploy's bound files at HEAD, checked against M by the
 # launcher before it connects and against the clone here, in every mode.
+# The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
+# reads stdin cannot eat the rest of the script (bash -s), and every child's stdin is /dev/null.
+{
 set -u
 MODE=${1:-}; M=${2:-}
+exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
 OUT=/pscratch/sd/j/josephrb/fs4-20261210b
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold.git
@@ -179,3 +183,5 @@ full)
   echo "FULL-OK M=$M" ;;
 esac
 echo "end=$(date -u +%FT%TZ)"
+exit
+}

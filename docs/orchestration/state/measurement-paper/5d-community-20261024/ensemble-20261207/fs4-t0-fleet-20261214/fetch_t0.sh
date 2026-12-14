@@ -6,8 +6,12 @@
 # lost) at the new root, with the job's name and end checked first: everything but the tar goes to stderr, and the last
 # stderr line is tar_rc=<rc>. The launcher's pass check: exactly one tar_rc= line, tar_rc=0, and the "== fetch N files"
 # count equal to the tar's member count.
+# The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
+# reads stdin cannot eat the rest of the script (bash -s), and every child's stdin is /dev/null.
+{
 set -u
 KIND=${1:-}; JOB=${2:-}
+exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
 OUT=/pscratch/sd/j/josephrb/fs4-20261210b
 # --- end of the block
@@ -41,3 +45,5 @@ echo "== fetch ${#f[@]} files" >&2
 printf '%s\n' "${f[@]}" >&2
 tar -cf - "${f[@]}"
 echo "tar_rc=$?" >&2
+exit
+}

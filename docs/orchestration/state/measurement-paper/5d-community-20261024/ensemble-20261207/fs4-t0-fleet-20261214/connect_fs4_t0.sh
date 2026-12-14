@@ -110,8 +110,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_t0.sh
 SF=$HERE/fetch_t0.sh
-SL_SHA=736927a57709a20249788e1b7f83e4897c1d4cca37d242711397fed778a8c5b2
-SF_SHA=523ff8a894aeb5db915face82de20cb01056409d941059cb7a63faa63357a6f9
+SL_SHA=fe008599f694de5c0b93b2d30889e6434d47973199d29aa9e6e1ee6cd1c03a40
+SF_SHA=7cf3089fcd565d371e698d03c5949556210e59d0c85271cb63c15977f9148adc
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   deploy|queue|smoke|full)
