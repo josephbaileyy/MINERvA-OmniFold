@@ -10067,6 +10067,13 @@ docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/proof-20261213T045310Z/status-SYNTHETIC-63052658-live.txt	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/run_missproof.sh	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
 docs/orchestration/state/cov2d-fences-20261212/stage0fetch2-2b54c033/run_plants_4.sh	tracked	MACHINE	state-artifact	cov2d-fences-20261212		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/RECEIPT.txt	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/census.txt	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/cov2d_census.sh	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/mutants-out.txt	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/run_mutants_census.py	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/test-out.txt	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
+docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/test_cov2d_census.sh	tracked	MACHINE	state-artifact	cov2d-fleet-20261214		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/budget.json	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/equivalence.json	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/interim.npz	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
@@ -13544,6 +13551,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants-setnew-vm-20261212.txt	tracked	MACHINE	state-artifact	measurement-paper	20261212	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants-verify-setnew-fec62ebb.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants-verify.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants-wrapper-bound-b3846b2c.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants_debug.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants_scripts.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants_verify.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -13593,6 +13601,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_ll5d_sparse.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_verify_ll5d_class.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/verify_ll5d_class.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/class-verdict.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/debug-20261213T092550Z/check-only-console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/debug-20261213T092550Z/console.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/debug-20261213T092550Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -13634,6 +13643,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/submit-20261213T194258Z/script-sha256.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/submit-20261213T194258Z/utc.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/submit-20261213T194258Z/window.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/table-regen-receipt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/make_ll5d_tables.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/make_new_pins.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
