@@ -284,6 +284,16 @@ fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` 
 - **The receipt:** the smoke's, at M (`--debug-receipt`, named in the submit GO).
 - **`rerun_class_pass`** (set `new`) and **`validation_pass`** (sets `rerun`, `new`): both stay UNBOUND, and refuse,
   until a verdict exists. The verifier is written: after RS5's fetch is committed (unread),
+- **`validation_pass` BOUND (ens-build, 2026-12-14; RS5 PASSED).** `verify_ll5d_class.py` on RS5's committed fetch
+  (`ll5d-launch-run-20261213/fetch-20261213T203715Z/s.out`, 74acedc3), the table regenerated at the login's COMMIT
+  `e77865b4` and PRODUCER `a4fde1d9` (2d2492da, = `tables/SHA256SUMS`; at M itself it is NOT the run's table) and the plan
+  the run used (a7090100): `{"verdict": "PASS", "failed": 0}`. The verdict is
+  `ll5d-launch-run-20261213/class-verdict.json` (646450be); `plan.json`'s `validation_pass` names it and carries its
+  `fix_validation` (stat-1's done marker 65b99164 and fixval-check record c8d28f56, in RS5's PW), copied by script:
+  set new's main and repeat passes read the plan's copy (KNOWN_ISSUES 121). Commands, env and shas:
+  `ll5d-launch-run-20261213/table-regen-receipt.txt`. `make_sparse_required.py` drops only that `fix_validation`
+  subtree from the wrapper walk (scratch files, re-hashed by the purge gate; the director's sha GO 4cbcef21).
+  `rerun_class_pass` stays UNBOUND.
 
       python3 -I -B verify_ll5d_class.py --set validation --fetch <fetch>/s.out:<sha256> \
           --table <the generated ll5d-launch.json>:<its tables/SHA256SUMS sha256> \
@@ -328,3 +338,12 @@ A FAIL is a STOP to the director.
 - run 2: PK13 and PK8 both killed.
 
 **Re-pin.** `fill_ll5d_pins.py` re-pinned the login's BOUND block (which binds `run_ll5d_launch.py`) and the launcher's SL_SHA. `CODE_FILES` holds `run_ll5d_launch.py`, so a debug receipt made before this change no longer matches the code. The debug smoke runs after this PR.
+
+## Known deviation: PYTHONPATH=/opt/nersc/pymon is not cleared (the director, 2026-12-13)
+NERSC's login environment sets `PYTHONPATH=/opt/nersc/pymon`. The 12-11 rule says a launch clears it at login (never
+allowlists it). This package does not: `ll5d_login.sh` and `sbatch_ll5d.sh` leave it set, so pymon's sitecustomize runs
+in the member steps and checks (`run_ll5d_launch.py` runs them as `python -B`; the gates run `-I`). cov2d's RS5 debug
+fence (c5df9210) NOTED it. The director's ruling (2026-12-13): keep it as is for RS5, the rerun and set new, for
+environment parity with RS4, which ran with it and passed C-REPEAT bitwise; pymon is usage monitoring with no numeric
+role. A post-v2 item (hub/post-v2-cleanup.md, owner ens-build) clears it in every LL5D launcher together. New
+packages follow the 12-11 rule.

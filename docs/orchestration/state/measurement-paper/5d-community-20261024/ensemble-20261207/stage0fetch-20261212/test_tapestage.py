@@ -1009,7 +1009,7 @@ class Generator(unittest.TestCase):
                 if f.is_file():
                     shutil.copy(f, pkg / f.name)
             shutil.copytree(HERE / "tables", pkg / "tables")
-            for rel in (mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
+            for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh", mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(REPO / rel, d / rel)
             run = lambda: subprocess.run([sys.executable, "-I", "-B", str(pkg / "make_tapestage.py"), "--check"],
@@ -2622,7 +2622,7 @@ class Generator2(unittest.TestCase):
                 if f.is_file():
                     shutil.copy(f, pkg / f.name)
             shutil.copytree(HERE / "tables", pkg / "tables")
-            for rel in (mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS,
+            for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh", mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS,
                         mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(REPO / rel, d / rel)

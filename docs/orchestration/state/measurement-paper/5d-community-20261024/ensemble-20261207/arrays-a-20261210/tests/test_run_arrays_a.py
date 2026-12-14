@@ -128,7 +128,9 @@ class Layout(Base):
                                                 "fixval": True},
                                       "universes139": {"n_members": 175, "writer": "s5p_universe",
                                                        "roster_class": "universes", "definition": "139",
-                                                       "job_tag": "u39", "n_anchors": 7}})
+                                                       "job_tag": "u39", "n_anchors": 7},
+                                      "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp",
+                                                   "census": True, "roster_members": ("mp1s1_zero_b-_j-.npz",)}})
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -141,8 +143,9 @@ class Layout(Base):
                 names = [m["name"] for m in table["members"]]
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
                 dbg = ra.DEBUG_MEMBERS[cls]
-                self.assertEqual(len(dbg), 4)
-                self.assertEqual(len(set(dbg)), 4)
+                want = 1 if cls == "cresp135" else 4    # a validation class debugs its whole (one-member) table
+                self.assertEqual(len(dbg), want)
+                self.assertEqual(len(set(dbg)), want)
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
         # seeds: one debug member per estimator seed (tasks-seed.tsv: 4 seeds x 2 lines)
         seeds = [re.fullmatch(r"S1seed(\d+)_b\d+_j\d+", n).group(1) for n in ra.DEBUG_MEMBERS["seeds"]]
@@ -397,6 +400,154 @@ class CommittedTable(Base):
 
 
 # ------------------------------------------------------------------------------------------- tasks, members
+
+class CrespTable(Base):
+    """cresp135: ONE row of C_resp's 11, by C-BIND; the census re-hashes its staged reads (no receipt row exists)."""
+
+    def setUp(self):
+        super().setUp()
+        self.table = json.loads((PKG_DIR / "tables" / "arrays-a-cresp135.json").read_bytes())
+
+    def test_the_real_table_is_its_roster_row(self):
+        members = ra.check_table(self.table, "cresp135", REPO)
+        self.assertEqual([m["name"] for m in members], ["mp1s1_zero_b-_j-"])
+        # computed here from the manifest, apart from check_table: the member is one of the 11 C_resp rows
+        rows = (REPO / self.table["manifest"]["path"]).read_text().splitlines()
+        head = rows[0].split("\t")
+        want = {f[head.index("file_name")]: f[head.index("sha256")] for f in (r.split("\t") for r in rows[1:])
+                if f[head.index("ensemble")] == "C_resp" and f[head.index("content")] == "fine-grid unfold"}
+        self.assertEqual(len(want), 11)
+        self.assertEqual(members[0]["reference_sha256"], want["mp1s1_zero_b-_j-.npz"])
+        ra.check_inputs(members, REPO)
+
+    def test_a_member_other_than_the_classs_row_refuses(self):
+        rows = (REPO / self.table["manifest"]["path"]).read_text().splitlines()
+        head = rows[0].split("\t")
+        other = next(f for f in (r.split("\t") for r in rows[1:]) if f[head.index("ensemble")] == "C_resp"
+                     and f[head.index("content")] == "fine-grid unfold" and f[head.index("file_name")] != "mp1s1_zero_b-_j-.npz")
+        t = copy.deepcopy(self.table)
+        m = t["members"][0]
+        m["name"] = other[head.index("file_name")][:-len(".npz")]
+        m["reference"] = str(Path(m["reference"]).with_name(other[head.index("file_name")]))
+        m["reference_sha256"] = other[head.index("sha256")]
+        self.refuses(ra.check_table, t, "cresp135", REPO, contains="frozen roster")
+
+    def test_the_roster_subset_must_be_n_rows_of_the_roster(self):
+        for what, subset in {"a row not in the roster": ("mp1s1_nope_b-_j-.npz",),
+                             "two rows for one member": ("mp1s1_zero_b-_j-.npz", "mp1s1_zero_b-_j-.npz")}.items():
+            with self.subTest(what), mock.patch.dict(ra.CLASSES["cresp135"], roster_members=subset):
+                self.refuses(ra.check_table, self.table, "cresp135", REPO, contains="roster members")
+        with mock.patch.dict(ra.CLASSES["cresp135"]):        # without the subset, the 11 rows stand: 1 != 11
+            del ra.CLASSES["cresp135"]["roster_members"]
+            self.refuses(ra.check_table, self.table, "cresp135", REPO, contains="frozen roster")
+
+    def test_a_census_member_needs_plain_reads(self):
+        good = self.table["members"][0]["reads"]
+        p0 = sorted(good)[0]
+        cases = {"no reads": None, "empty reads": {}, "a list": sorted(good),
+                 "a relative path": {p0.lstrip("/"): good[p0]}, "a short digest": {p0: good[p0][:-1]},
+                 "an upper-case digest": {p0: good[p0].upper()}}
+        for what, reads in cases.items():
+            t = copy.deepcopy(self.table)
+            if reads is None:
+                del t["members"][0]["reads"]
+            else:
+                t["members"][0]["reads"] = reads
+            with self.subTest(what):
+                self.refuses(ra.check_table, t, "cresp135", REPO, contains="census class member")
+        t = copy.deepcopy(self.table)
+        t["members"][0]["reads_receipted"] = {p0: {"size": 1, "mtime_ns": 1}}
+        self.refuses(ra.check_table, t, "cresp135", REPO, contains="no reads_receipted")
+        with mock.patch.dict(ra.CLASSES["cresp135"], census=False):     # the gate is the class's flag
+            t = copy.deepcopy(self.table)
+            del t["members"][0]["reads"]
+            self.assertEqual(len(ra.check_table(t, "cresp135", REPO)), 1)
+
+    def test_the_reads_are_exactly_the_argv_inputs(self):
+        """read-cresp-1 (MAJOR): reads == the pinned argv file's --npz/--bkg at their --expect-*-sha256; the argv file is
+        the pinned one and the table's producer_argv; the table step reads it with the members' --input-root set"""
+        m0 = self.table["members"][0]
+        npz, bkg = sorted(m0["reads"])[0], sorted(m0["reads"])[1]
+
+        def edit(f):
+            t = copy.deepcopy(self.table)
+            f(t, t["members"][0])
+            return t
+
+        def set_(d, k, v):
+            d[k] = v
+        cases = {
+            "the background left out of reads": lambda t, m: m["reads"].pop(bkg),
+            "a read at another digest": lambda t, m: set_(m["reads"], npz, "0" * 64),
+            "an extra read": lambda t, m: set_(m["reads"], "/pscratch/x.npz", "1" * 64),
+            "a producer_argv not the argv file": lambda t, m: set_(m, "producer_argv", m["producer_argv"] + ["--x"]),
+            "an argv file not pinned": lambda t, m: set_(m, "inputs_sha256", {}),
+            "an argv file at another pin": lambda t, m: set_(m, "inputs_sha256",
+                                                             {k: "0" * 64 for k in m["inputs_sha256"]}),
+            "an argv file outside W": lambda t, m: set_(m, "cmd", [x.replace("{W}/", "/abs/") if x.endswith("argv.json")
+                                                                   else x for x in m["cmd"]]),
+            "the table step on another root": lambda t, m: set_(t["table"], "cmd", t["table"]["cmd"] + ["--input-root", "/x"]),
+            "the table step on another argv file": lambda t, m: set_(t["table"], "cmd", [
+                x.replace("argv.json", "argv2.json") for x in t["table"]["cmd"]]),
+        }
+        for what, f in cases.items():
+            with self.subTest(what):
+                self.refuses(ra.check_table, edit(f), "cresp135", REPO)
+        self.assertEqual(len(ra.check_table(self.table, "cresp135", REPO)), 1)
+
+    def test_the_census_argv_refusals_of_read_2(self):
+        """read-cresp-2 (MAJOR): --argv-json counted in both spellings; the argv file opened only as a plain committed
+        file under W; only the MP-1 S1 options; malformed shapes refuse (never crash)"""
+        m0 = self.table["members"][0]
+        rel = m0["cmd"][m0["cmd"].index("--argv-json") + 1]
+
+        def edit(f):
+            t = copy.deepcopy(self.table)
+            f(t, t["members"][0])
+            return t
+        cases = {
+            "--argv-json split then =": lambda t, m: m["cmd"].extend([f"--argv-json={rel}"]),
+            "--argv-json = then split": lambda t, m: m["cmd"].__setitem__(m["cmd"].index("--argv-json"), f"--argv-json={rel}")
+            or m["cmd"].extend(["--argv-json", rel]),
+            "a traversal under {W}": lambda t, m: [m["cmd"].__setitem__(m["cmd"].index(rel), "{W}/../x/argv.json"),
+                                                   m["inputs_sha256"].__setitem__("../x/argv.json", "0" * 64)],
+            "inputs_sha256 not a map": lambda t, m: m.__setitem__("inputs_sha256", ["x"]),
+            "a table step cmd not a list": lambda t, m: t["table"].__setitem__("cmd", "x"),
+            "a table step --argv-json twice": lambda t, m: t["table"]["cmd"].extend([f"--argv-json={rel}"]),
+            # the VM campaign cresp135-mut-fe574e67's survivors: a 4-character prefix that is not {W}/, and a table
+            # cmd list holding a non-string
+            # member AND table step, so the table step's own check (targ in files) cannot be the one that refuses
+            "an --argv-json not under {W}": lambda t, m: [c.__setitem__(c.index(rel), "{X}/" + rel[4:])
+                                                         for c in (m["cmd"], t["table"]["cmd"])],
+            "a table step cmd with a non-string": lambda t, m: t["table"]["cmd"].insert(0, 1),
+        }
+        for what, f in cases.items():
+            with self.subTest(what):
+                self.refuses(ra.check_table, edit(f), "cresp135", REPO)
+        # an argv with an extra input option (pinned and equal to producer_argv, so only the option check can refuse)
+        bad = m0["producer_argv"] + ["--eavail-ratio", "/pscratch/r.npz"]
+        t = edit(lambda t, m: m.__setitem__("producer_argv", bad))
+        with mock.patch.object(ra, "plain_committed", lambda *a: json.dumps(bad).encode()):
+            self.refuses(ra.check_table, t, "cresp135", REPO, contains="outside the census class's MP-1 S1 options")
+        with mock.patch.object(ra, "plain_committed", lambda *a: json.dumps(m0["producer_argv"]).encode()):
+            self.assertEqual(len(ra.check_table(self.table, "cresp135", REPO)), 1)       # the control
+        # the --argv-json=<path> spelling alone is one option, as the wrapper's parser reads it (kills
+        # CR-census-one-option-split-only: counting only the split form would refuse it)
+        t = edit(lambda t, m: [m["cmd"].__setitem__(m["cmd"].index("--argv-json"), f"--argv-json={rel}"),
+                               m["cmd"].remove(rel)])
+        self.assertEqual(len(ra.check_table(t, "cresp135", REPO)), 1)
+
+    def test_the_census_runs_for_the_class(self):
+        """gates() calls census_139 for a census class: the debug pass re-hashes the member's two staged reads"""
+        self.assertTrue(ra.census_class("cresp135"))
+        with mock.patch.dict(ra.CLASSES["cresp135"], census=False):
+            self.assertFalse(ra.census_class("cresp135"))
+        for cls in ("universes", "seeds"):
+            self.assertFalse(ra.census_class(cls))
+        self.assertTrue(ra.census_class("universes139"))
+        want = ra.census_pins(self.table["members"], [], None)
+        self.assertEqual(want, self.table["members"][0]["reads"])
+
 
 class Tasks(Base):
     MS = [{"name": f"m{i}"} for i in range(N_MEMBERS)]
@@ -878,6 +1029,19 @@ class Plan(Base):
                                 for x in ("TABLE", ("SPEC", {"scratch": self.t / "ps", "slurm": w == "preflight",
                                                              "plan_sha256": "p" * 64}))]
                          + ["TABLE", ("DEBUG_PLAN", (self.W, CLS, 0))])
+
+    def test_gates_run_the_census_for_a_census_class_on_every_pass(self):
+        """read-cresp-1 (MINOR): gates() itself calls census_139 for cresp135 (its debug, preflight and later passes) and
+        adds its rows to n_reads; never for a receipted DEF 135 class"""
+        for cls, want in (("cresp135", True), ("seeds", False), ("universes", False)):
+            for which in ("debug", "preflight", "first", "main", "repeat"):
+                with self.subTest(cls=cls, which=which):
+                    calls = []
+                    call, seen = self.gates_world(cls=cls)
+                    with mock.patch.object(ra, "census_139", lambda a, *x: calls.append(a.which) or {"/r": {}, "/s": {}}):
+                        g = call(which, receipt=None if which == "debug" else "SPEC")
+                    self.assertEqual(calls, [which] if want else [])
+                    self.assertEqual((g["census"] is not None, g["n_reads"]), (want, 2 if want else 0))
 
     def test_gates_bind_the_seeds_class_to_its_own_table(self):
         """VM seeds-mut (fda47cdb): the gates for class seeds take the PW's tables/arrays-a-seeds.json and check it

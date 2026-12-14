@@ -8,10 +8,10 @@
 # run sends login_dc.sh as `bash -s <M> run` (the deploy at M, the gates, the two sbatch jobs); fetch sends
 # fetch_dc.sh as `bash -s fetch run` (read-only: records, logs, sacct, a manifest; no npz). Before a run connects, M
 # must be a commit and every bound row of the login snapshot must be M's blob in this checkout (exit 7). Both cert
-# gates pass only a whole number of at most 9 digits that is enough (exit 4). Power: AC, or battery at 25% or more
-# (exit 3). Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is
-# sent. ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode
-# (and, for run, M), inside cov2d's held window.
+# gates pass only a whole number of at most 9 digits that is enough (exit 4); certleft is the director's 2026-12-13
+# Option A form (unpiped). Power: AC only (exit 3). Each script goes on stdin as the private snapshot whose bytes
+# were hashed against its pin; nothing else is sent. ssh runs with NO config file (-F /dev/null). Runs only on the
+# director's GO for THIS file's sha and that mode (and, for run, M), inside cov2d's held window.
 # BLINDING (the director's binding rule, 2026-12-08): no pilot job may read anything under the staged root's .tape
 # (/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape: the stage-5 tar holds G2R and IBUCOV-F stage inputs). Before
 # a submit connects, every table file the login snapshot binds (bound.sha256 rows under tables/ and lr/) is hashed
@@ -43,7 +43,7 @@ REPOROOT=$HERE/../../../../../../..
 # --- end of the block
 SL=$HERE/login_dc.sh
 SF=$HERE/fetch_dc.sh
-SL_SHA=f3e3609b4507a3baafb23724197bd2526e0a4686234243dad6dca386332fa639
+SL_SHA=dad40761af047ec361806afe960709cdf9eeffec1ad72622c979f11d88a43095
 SF_SHA=4c60d172bd603fd6623ef776425313930255c22cdc3d3d67edc22565d7ba7b00
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -92,15 +92,51 @@ snapcheck() {   # snapcheck <script> <snapshot> <pinned sha256>: noclobber makes
 }
 snapcheck "$SCRIPT" "$SNAP" "$PIN" || exit 3
 [ -x "$SSH" ] || { echo "REFUSED: no $SSH"; exit 3; }
+# >>> fleet power predicate: rendered from docs/orchestration/fleet-power/power_linux.sh sha256 80966cfabac077300511384c3e11ea66407fcdbf87aab46c83560d7337c3c1e4; do not hand-edit
+pp_os=$(/usr/bin/uname -s) || pp_os=
+case "$pp_os" in
+Darwin)
 batt=$("$PMSET" -g batt) || { echo "REFUSED: pmset failed"; exit 3; }
-case "$batt" in
-  "Now drawing from 'AC Power'"*) power=AC ;;
-  "Now drawing from 'Battery Power'"*)
-    pct=$(printf '%s\n' "$batt" | /usr/bin/sed -n 's/.*[[:space:]]\([0-9]\{1,3\}\)%;.*/\1/p' | /usr/bin/head -n 1)
-    { [[ $pct =~ ^[0-9]{1,3}$ ]] && [ "$pct" -ge 25 ] && [ "$pct" -le 100 ]; } || { echo "REFUSED: on battery at [$pct]%, not 25-100%"; exit 3; }
-    power="battery $pct%" ;;
-  *) echo "REFUSED: the power source is unreadable"; exit 3 ;;
+case "$batt" in "Now drawing from 'AC Power'"*) power=AC ;; *) echo "REFUSED: not on AC power"; exit 3 ;; esac
+;;
+Linux)
+PP_REPO=$HERE
+# power_linux.sh: the Linux arm of the fleet power predicate (the director's ruling, 2026-12-13).
+# PASS only if /etc/machine-id holds one machine-id that is listed exactly once in the COMMITTED allowlist
+# docs/orchestration/fleet-hosts.txt (read from HEAD's blob, never the working file) AND /sys/class/power_supply
+# is a readable directory with no BAT* entry. Anything else, including an unreadable, missing or empty file: REFUSED, exit 3.
+# Sourced or rendered at the top level of a launcher that has `set -u`; the caller sets PP_REPO (a directory inside
+# the checkout whose HEAD holds the allowlist; git runs with an empty environment, so an inherited GIT_DIR cannot
+# redirect it). Shell options (noglob, nullglob, failglob) cannot hide a battery: find lists it. On PASS it sets power="fleet <host>". Edit only here; render_power.py
+# pins this file's sha256 and renders it into every launcher, and each package's generator --check catches drift.
+PP_MID=/etc/machine-id
+PP_PSU=/sys/class/power_supply
+PP_GIT=/usr/bin/git
+PP_FIND=/usr/bin/find
+PP_HOSTS=docs/orchestration/fleet-hosts.txt
+[ -n "${PP_REPO:-}" ] && [ -d "$PP_REPO" ] || { echo "REFUSED: power: no checkout to read $PP_HOSTS from"; exit 3; }
+[ -f "$PP_MID" ] && [ -r "$PP_MID" ] && [ -s "$PP_MID" ] || { echo "REFUSED: power: $PP_MID is missing, unreadable or empty"; exit 3; }
+pp_mid=$(< "$PP_MID") || { echo "REFUSED: power: cannot read $PP_MID"; exit 3; }
+[[ $pp_mid =~ ^[0-9a-f]{32}$ ]] || { echo "REFUSED: power: $PP_MID is not one 32-hex machine-id"; exit 3; }
+pp_list=$(/usr/bin/env -i PATH=/usr/bin:/bin "$PP_GIT" --no-replace-objects -C "$PP_REPO" show "HEAD:$PP_HOSTS" 2>/dev/null) || { echo "REFUSED: power: no committed $PP_HOSTS at HEAD"; exit 3; }
+[ -n "$pp_list" ] || { echo "REFUSED: power: $PP_HOSTS is empty"; exit 3; }
+pp_re=$'^[0-9a-f]{32}\t([^\t]+)\t([^\t]+)\t([^\t]+)$'
+pp_n=0; pp_host=
+while IFS= read -r pp_row; do
+  case "$pp_row" in ''|'#'*) continue ;; esac
+  [ "${pp_row%%$'\t'*}" = "$pp_mid" ] || continue
+  [[ $pp_row =~ $pp_re ]] || { echo "REFUSED: power: $PP_HOSTS row for this machine is not 4 tab-separated columns"; exit 3; }
+  pp_n=$((pp_n + 1)); pp_host=${BASH_REMATCH[1]}
+done <<< "$pp_list"
+[ "$pp_n" -eq 1 ] || { echo "REFUSED: power: machine-id $pp_mid is listed $pp_n times in $PP_HOSTS, not once"; exit 3; }
+[ -d "$PP_PSU" ] && [ -r "$PP_PSU" ] && [ -x "$PP_PSU" ] || { echo "REFUSED: power: $PP_PSU is missing or unreadable"; exit 3; }
+pp_b=$("$PP_FIND" "$PP_PSU" -mindepth 1 -maxdepth 1 -name 'BAT*' -print -quit 2>/dev/null) || { echo "REFUSED: power: cannot list $PP_PSU"; exit 3; }
+[ -z "$pp_b" ] || { echo "REFUSED: power: battery $pp_b present"; exit 3; }
+power="fleet $pp_host"
+;;
+*) echo "REFUSED: power: unsupported OS"; exit 3 ;;
 esac
+# <<< fleet power predicate
 [ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held cov2d window with token $TOKEN"; exit 3; }
 if [ "$MODE" = run ]; then
   # register L06 (the director, 2026-12-11): every login gate that depends only on committed files runs HERE, before a
@@ -143,11 +179,23 @@ if [ "$MODE" = run ]; then
 fi
 # The cert gate reads CERT by path; ssh opens it later (codex MAJOR 2). A renewal in between can only put Joseph's
 # own newer sshproxy cert there: accepted and documented; the lane never handles his credentials.
-certleft() {
+certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
+  # (director 12-13 on C10) the expiry is taken only from a WHOLE line of the exact shape "<spaces>Valid: from <date>
+  # to <date>", and "Valid:" must occur exactly once. A failure prints -1, or nothing (an arithmetic error,
+  # silenced); the callers accept only an integer, so either STOPs. No cert field reaches stdout or stderr.
+  local out
   local end
-  end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p')
-  [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo -1; return; }
-  echo $(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+  local e
+  local n
+  local re
+  re=$'\n''[ ]*Valid: from [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2} to ([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\n'
+  out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }
+  [[ "${out#*Valid:}" != "$out" && "${out#*Valid:*Valid:}" == "$out" ]] || { echo -1; return; }
+  [[ $'\n'"$out"$'\n' =~ $re ]] || { echo -1; return; }
+  end=${BASH_REMATCH[1]}
+  e=$(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s 2>/dev/null) || { echo -1; return; }
+  n=$(date -u +%s 2>/dev/null) || { echo -1; return; }
+  { echo $(( e - n )); } 2>/dev/null
 }
 left=$(certleft)
 [[ $left =~ ^[0-9]{1,9}$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }

@@ -1,0 +1,20 @@
+# trial merge of lane code head aff1bb270a96dfcb6de0fa6322f01aff87905f2f with origin/main 37d5681e18664a0cac8b38ce3c48c91a52018bbc
+# git merge-tree --write-tree rc=0 tree=f4293a1bf6fe7d07b8bf90975f72ba055207d7af; trial commit 2b490d3ecc76c23076976d6496742395061dca64 (not pushed)
+$ python3 docs/orchestration/check_login_pins.py --rev 2b490d3ecc76c23076976d6496742395061dca64
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.sh: login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh, 9 pins
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/connect_ll5d.sh: login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_login.sh, 33 pins
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/connect_f.sh: login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/login_f.sh, 40 pins
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/connect_arrays_a.sh: login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/login_arrays_a.sh, 30 pins
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/connect_refree.sh: login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/login_refree.sh, 29 pins
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/connect_verify.sh: login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/login_verify.sh, 10 pins
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/connect_ms.sh: login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/login_ms.sh, 37 pins
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/connect_tapestage.sh: login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/login_tapestage.sh, 3 pins
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/connect_tapestage.sh: login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/login_tapestage.sh, 4 pins
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/connect_dc.sh: login docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/login_dc.sh, 32 pins
+LOGIN-PINS: OK (10 active package(s))
+exit=0
+$ python3 docs/orchestration/generate_manifest.py --check --at-sha 2b490d3ecc76c23076976d6496742395061dca64
+object: head=2b490d3ecc76c23076976d6496742395061dca64 tree=at-sha(working tree not read) scope=.
+OK: docs/orchestration/MANIFEST.tsv; rows=42459 ARCHIVAL=246 DEAD=1 LIVE=1469 MACHINE=40743 overrides=1880 defaults=40579 tracking=tracked:42459 mode=at-sha:2b490d3ecc76c23076976d6496742395061dca64
+MANIFEST-CHECK :: OK exit=0 :: head=2b490d3ecc76c23076976d6496742395061dca64 tree=at-sha(working tree not read) scope=.
+exit=0

@@ -48,7 +48,7 @@ DD=$PW/deploy; W=$DD/wrapper
 [[ $FLUX_SCHEDULED =~ ^[01]$ ]] || { echo "STOP FLUX_SCHEDULED is not filled"; exit 2; }
 [ -e "$PW" ] && { echo "STOP $PW exists"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M"
-sq=$(squeue --me -h -o '%i %j %T %l %D') || stop "squeue failed"
+sq=$(squeue --all --me -h -o '%i %j %T %l %D') || stop "squeue failed"
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 qj=$(printf '%s\n' "$sq" | awk 'index($2, "ensdcm") == 1 || index($2, "enspilot") == 1') || stop "the queue filter failed"
 [ -z "$qj" ] || stop "an ensdcm* or enspilot* job is queued or running: $qj"
@@ -76,7 +76,7 @@ echo "wrapper porcelain=[$st] head=$h"
 cat > "$PW/bound.sha256" <<'SUMS'
 64ee77fcde32ed50f9986ab2f6f34ed396db49bba32bb81211dd83b041a6e66b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/check_input_roots_dc.py
 a1db4975cac09e7790a909992a6f36cd7cf4e91e6ef023250dfe2ab4cf0ccd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/ens_data_delta.py
-611869f233099e4624337f1bd4ab424f6a773cceb5dc69e1c2ddc86b45fba63d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/make_dc.py
+957e6abfb620224af7940a77d159ea8e470289275b4332b054cf086a3c73f113  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/make_dc.py
 ac7f568bad436bacfe79f73c463d6c05e70fa5d217f92954dbd41a966d013a06  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/sbatch_dc.sh
 edaae6cec67914277c8925705093843e2865e55e1ce9b6c355fd594116e47eb6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/tables/SHA256SUMS
 4129ccb8642bff5a9bd49f17e119408de43e573681da46fd868ef5a8995c47b4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/tables/code-delta.json
@@ -97,6 +97,7 @@ a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60  nd-unfolding/e
 c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/ensemble/ens_s5p_nullexp.py
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
+579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad  nd-unfolding/ensemble/fixval/ens_data_fix.py
 29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7  nd-unfolding/ensemble/fixval/ens_identity.py
 4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613  nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py
 f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py

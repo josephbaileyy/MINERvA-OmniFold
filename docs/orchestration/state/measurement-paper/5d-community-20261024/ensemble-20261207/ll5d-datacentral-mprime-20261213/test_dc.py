@@ -356,6 +356,120 @@ class Scripts(unittest.TestCase):
         self.assertIn('"$HERE/make_dc.py" --check', text)
 
 
+class ConnectGates(unittest.TestCase):
+    """cov2d's fence of this package (2026-12-13): the power gate is AC-only, and certleft is the director's Option A
+    form (eav139's connect_f0_stage.sh at 6427c175, the C10 exact-shape from-date): unpiped, so ssh-keygen's own rc gates; "Valid:" exactly once,
+    on its own line; only the seconds left leave the function."""
+
+    def setUp(self):
+        self.src = (HERE / "connect_dc.sh").read_text()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+        (self.d / "bin").mkdir()
+        # a stand-in for BSD `date -j -f FMT STR +%s`, so the gate runs the same on macOS and on the VM's GNU date
+        self.fake("date", '#!/bin/bash\nif [ "$1" = -j ]; then exec %s -I -c "import calendar, sys, time; '
+                          'print(calendar.timegm(time.strptime(sys.argv[1], sys.argv[2])))" "$4" "%%Y-%%m-%%dT%%H:%%M:%%S"; fi\n'
+                          'exec /bin/date "$@"\n' % sys.executable)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def fake(self, name, body):
+        f = self.d / "bin" / name
+        f.write_text(body)
+        f.chmod(0o700)
+
+    def certleft(self, keygen_out, keygen_rc=0):
+        self.fake("ssh-keygen", "#!/bin/bash\ncat <<'K'\n%sK\nexit %d\n" % (keygen_out, keygen_rc))
+        fn = re.search(r"^certleft\(\) \{.*?^\}\n", self.src, re.M | re.S)[0]
+        r = subprocess.run(["bash", "-c", fn + "certleft"], capture_output=True, text=True, timeout=30,
+                           env={"PATH": f"{self.d}/bin:/usr/bin:/bin", "CERT": str(self.d / "cert")})
+        return r.stdout, r.stderr
+
+    def test_certleft_is_the_option_a_form(self):
+        self.assertEqual(self.src.count(make_dc.CERT_NEW), 1)
+        self.assertNotIn(make_dc.CERT_OLD, self.src)
+        piped = re.search(r"ssh-keygen[^\n]*(?<!\|)\|(?!\|)", self.src)   # a lone |, not ||
+        self.assertIsNone(piped, piped and piped[0])
+        self.assertEqual(self.src.count("ssh-keygen -L"), 1)                  # one cert read, the function's
+
+    @staticmethod
+    def expiry(days=30):
+        """An expiry ~30 days out: its seconds-left fits the callers' 9-digit integer, so a mutant that wrongly
+        accepts a line yields an integer the fail-closed test sees (an expiry decades out would not)."""
+        import datetime
+        return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
+
+    def test_certleft_prints_only_the_seconds_left(self):
+        end = self.expiry()
+        out, err = self.certleft(f"cert.pub:\n        Type: x\n        Valid: from 2026-12-13T05:15:00 to {end}\n")
+        self.assertRegex(out, r"^[0-9]{1,9}\n$")
+        self.assertTrue(29 * 86400 < int(out) <= 30 * 86400, out)
+        self.assertEqual(err, "")
+        self.assertNotIn(end[:10], out)
+
+    def test_certleft_fails_closed(self):
+        end = self.expiry()
+        valid = f"        Valid: from 2026-12-13T05:15:00 to {end}\n"
+        out, _ = self.certleft(valid)
+        self.assertRegex(out, r"^[0-9]{1,9}\n$", "the positive control")
+        for name, text, rc in (("ssh-keygen fails", valid, 1),
+                               ("Valid twice", valid + valid, 0),
+                               ("Valid not on its own line", f"x Valid: from 2026-12-13T05:15:00 to {end}\n", 0),
+                               ("no Valid", "        Type: x\n", 0),
+                               ("a bad date", "        Valid: from 2026-12-13T05:15:00 to 2099-13-45T99:00:00\n", 0),
+                               ("a from field not a date (C10)", f"        Valid: from forever to {end}\n", 0)):
+            with self.subTest(name):
+                out, err = self.certleft(text, rc)
+                self.assertFalse(re.fullmatch(r"[0-9]{1,9}\n", out), (name, out))
+                self.assertNotIn(end[:10], out + err)
+
+    def test_the_power_gate_is_ac_only(self):
+        self.assertEqual(self.src.count(make_dc.POWER_NEW), 1)
+        self.assertNotIn("Battery Power", self.src)
+        line = make_dc.POWER_NEW + 'echo "power=$power"\n'
+        for batt, rc, want in (("Now drawing from 'AC Power'\n -InternalBattery-0 100%; charged;", 0, "power=AC"),
+                               ("Now drawing from 'Battery Power'\n -InternalBattery-0 92%; discharging;", 3,
+                                "REFUSED: not on AC power"),
+                               ("", 3, "REFUSED: not on AC power")):
+            with self.subTest(batt[:30]):
+                r = subprocess.run(["bash", "-c", line], capture_output=True, text=True, timeout=30,
+                                   env={"PATH": "/usr/bin:/bin", "batt": batt})
+                self.assertEqual(r.returncode, rc, r.stdout)
+                self.assertIn(want, r.stdout)
+
+
+class QueueRead(unittest.TestCase):
+    def test_the_queue_read_sees_every_partition(self):
+        """cov2d's fence (R4/R5, 2026-12-12): squeue without --all omits a hidden partition's job."""
+        src = (HERE / "login_dc.sh").read_text()
+        self.assertEqual(src.count(make_dc.SQ_NEW), 1)
+        self.assertNotIn(make_dc.SQ_OLD, src)
+        reads = [l for l in src.splitlines() if re.search(r"(^|[(\s])squeue ", l) and "--start" not in l]
+        self.assertEqual(reads, [make_dc.SQ_NEW.rstrip("\n")])
+
+    def test_a_job_in_a_hidden_partition_stops_the_login(self):
+        """The fake squeue lists the job only when --all is given (a hidden partition): the login's own queue lines,
+        as rendered, must STOP on it; without it the queue is empty and they pass."""
+        src = (HERE / "login_dc.sh").read_text()
+        gate = src[src.index("sq=$(squeue "):src.index("\n", src.index('[ -z "$qj" ] || stop')) + 1]
+        with tempfile.TemporaryDirectory() as tmp:
+            b = Path(tmp) / "bin"
+            b.mkdir()
+            (b / "squeue").write_text('#!/bin/bash\ncase " $* " in *" --all "*) echo "63100001 ensdcm_main PENDING 45:00 1" ;; esac\n'
+                                      '[ "${T_HIDDEN_ONLY:-}" = 0 ] && echo "63100002 other PENDING 1:00 1"\nexit 0\n')
+            (b / "squeue").chmod(0o700)
+            prog = 'stop() { echo "STOP $*"; exit 2; }\n' + gate + 'echo "queue clear"\n'
+            env = {"PATH": f"{b}:/usr/bin:/bin"}
+            r = subprocess.run(["bash", "-c", prog], capture_output=True, text=True, timeout=30, env=env)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("STOP an ensdcm* or enspilot* job is queued or running: 63100001 ensdcm_main", r.stdout)
+            r = subprocess.run(["bash", "-c", prog.replace(" --all ", " ")], capture_output=True, text=True, timeout=30,
+                               env=env)
+            self.assertEqual(r.returncode, 0, "the control: without --all the hidden job is unseen")
+            self.assertIn("queue clear", r.stdout)
+
+
 class Roots(unittest.TestCase):
     def run_check(self, doc, ref="/pscratch/sd/j/josephrb/ensemble-ll5d-datacentral-mprime-20261213/refs"):
         with tempfile.TemporaryDirectory() as tmp:
