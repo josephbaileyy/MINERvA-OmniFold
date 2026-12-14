@@ -13,7 +13,8 @@ The control (the unmutated clone) must pass every test of each target first.
 
 Targets: stage (eav139_order3_stage.sh; its tests need GNU tar/stat and O_NOATIME: run on the VM), build
 (eav139_order3_build.py), sbatch (eav139_order3.sbatch), both with test_eav139_order3_build.py (VM or laptop); connect
-(the two generated connects, test_connect_order3.py: macOS only, the laptop under an ops slot). For the connect target
+(the two generated connects, test_connect_order3.py: the laptop or a Linux fleet host listed in fleet-hosts.txt, under
+an ops slot; order3 portability, 2026-12-14). For the connect target
 only the named test's CLASS runs per mutant (the whole file is 90 s); its control runs the whole file.
 
     mutants_order3.py [--discover] [--only stage,build,sbatch|connect] [--names A,B] OUT.json
@@ -380,6 +381,20 @@ M = [
     ("jobc", "GRAMMAR_TASK_OK", '[[ "$x" =~ ^[0-9]+:[A-Za-z0-9_.-]+$ ]]', '[[ "$x" =~ ^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+$ ]]',
      "test_exempt_grammar_is_base_id_only"),
     ("jobc", "GRAMMAR_NAME_EMPTY", "^[0-9]+:[A-Za-z0-9_.-]+$", "^[0-9]+:[A-Za-z0-9_.-]*$", "test_exempt_grammar_is_base_id_only"),
+    # order3 portability (the director, 2026-12-14): the AWAKE span and umask 077 at entry (D01)
+    ("jobc", "AWAKE_LINUX_NO_PREDICATE", "[[ ${POWER-} =~ ^power:\\ fleet\\ [^[:space:]]+$ ]] || refuse 3",
+     "true || refuse 3", "test_linux_awake_needs_the_fleet_predicate_pass"),
+    ("jobc", "AWAKE_LINUX_LOOSE", "=~ ^power:\\ fleet\\ [^[:space:]]+$ ]]", "=~ ^power: ]]",
+     "test_linux_awake_needs_the_fleet_predicate_pass"),
+    ("jobc", "AWAKE_CAF_EMPTY", "CAF=$$\n", "CAF=\n", "test_linux_awake_needs_the_fleet_predicate_pass"),
+    ("jobc", "AWAKE_ANY_OS", """*) refuse 3 "awake: unsupported OS '$aw_os'" ;;""", "*) CAF=$$; c=any ;;",
+     "test_awake_dispatch_by_os_fails_closed"),
+    ("jobc", "AWAKE_UNAME_FAIL_OPEN", 'aw_os=$(/usr/bin/uname -s) || refuse 3 "awake: uname -s failed"',
+     "aw_os=$(/usr/bin/uname -s) || aw_os=Linux", "test_awake_dispatch_by_os_fails_closed"),
+    ("stagec", "AWAKE_STAGE_DRIFT", "[[ ${POWER-} =~ ^power:\\ fleet\\ [^[:space:]]+$ ]] || refuse 3",
+     "true || refuse 3", "test_awake_span_is_one_and_the_same_in_both_connects"),
+    ("jobc", "UMASK_OFF_JOB", "umask 077\nset -C", "set -C", "test_outputs_are_private_under_an_inherited_umask_0002"),
+    ("stagec", "UMASK_OFF_STAGE", "umask 077\nset -C", "set -C", "test_outputs_are_private_under_an_inherited_umask_0002"),
 ]
 
 

@@ -1096,6 +1096,7 @@ PINNED_BLOCKS = {
     JOB: ["#!/bin/bash", *COMMON_PINS,
           "# D2 (the director's read of 863fc6ab, choice (b))",                # KI 120: BASE:name grammar
           'echo "local gates passed: P job',
+          "# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions",   # order3 portability: AWAKE
           '    ssh_live "$HOST" "${RB[*]} \\"squeue -h -u josephrb -o',          # rev 6: the fence's squeue gets --all
           'ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}',          # KI 120: the fence matches BASE ids
           "  # pscratch inputs only: every CFS source is excluded here and opened by literal path on compute (AMENDMENT 1)",
@@ -1110,7 +1111,9 @@ PINNED_BLOCKS = {
             "LOG=${EAV139_LOG:?EAV139_LOG (the submission log) is required}",
             "# D2 (the director's read of 863fc6ab, choice (b))",
             '[ ! -L "$LOG" ] || refuse 3 "the submission log is a symlink"', 'echo "local gates passed: P job',
-            'NEED=1800; [ "$MODE" = submit ] && NEED=7200', 'case "$MODE" in'],
+            'NEED=1800; [ "$MODE" = submit ] && NEED=7200',
+            "# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions",   # order3 portability: AWAKE
+            'case "$MODE" in'],
 }
 
 # every replaced template span (1-based first and last line) and the sha256 of the template lines it replaces: a
@@ -1230,7 +1233,9 @@ class TestPortability(RigCase):
                 with self.subTest(power=power):
                     if ok:
                         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-                        caf, me = re.fullmatch(r"CAF=(\d+) SELF=(\d+)\n", p.stdout).groups()
+                        mm = re.fullmatch(r"CAF=(\d+) SELF=(\d+)\n", p.stdout)
+                        self.assertIsNotNone(mm, p.stdout)
+                        caf, me = mm.groups()
                         self.assertEqual(caf, me)
                         self.assertEqual((out / "awake.txt").read_text(),
                                          f"{power}\ncaffeinate pid {me}: none: Linux fleet host, no sleep assertion "
@@ -1264,6 +1269,54 @@ class TestPortability(RigCase):
                 self.assertRegex((r.out / "awake.txt").read_text().splitlines()[1],
                                  r"^caffeinate pid \d+: none: Linux fleet host, no sleep assertion \(fleet power predicate PASS\)$")
 
+    @unittest.skipUnless(LINUX, "the AWAKE dispatch through a fake uname, on a host with no /usr/bin/caffeinate")
+    def test_awake_dispatch_by_os_fails_closed(self):
+        blk = awake_block((HERE / JOB).read_text())
+        self.assertEqual(blk.count("/usr/bin/uname -s"), 1)
+        blk = blk.replace("/usr/bin/uname -s", '"$FAKE_UNAME"')
+        pre = 'refuse() { echo "REFUSED: $2"; exit "$1"; }\nOUT=$1\nPOWER="power: fleet omni-fleet"\n'
+        with tempfile.TemporaryDirectory(prefix="o3-awake-os-") as td:
+            for os_name, rc, msg in (("FreeBSD", 3, "REFUSED: awake: unsupported OS 'FreeBSD'"), ("", 3, "unsupported OS"),
+                                     ("FAIL", 3, "REFUSED: awake: uname -s failed"),
+                                     # the Darwin arm on a host without caffeinate refuses; it never passes silently
+                                     ("Darwin", 3, "REFUSED: caffeinate -dims did not start")):
+                u = Path(td) / f"uname-{os_name or 'empty'}"
+                u.write_text("#!/bin/bash\nexit 1\n" if os_name == "FAIL" else f"#!/bin/bash\necho '{os_name}'\n")
+                u.chmod(0o755)
+                out = Path(td) / f"out-{os_name or 'empty'}"
+                out.mkdir()
+                p = subprocess.run(["bash", "-c", "set -u; " + pre + blk, "x", str(out)], capture_output=True, text=True,
+                                   env={"PATH": "/usr/bin:/bin", "FAKE_UNAME": str(u)})
+                with self.subTest(os=os_name):
+                    self.assertEqual(p.returncode, rc, p.stdout + p.stderr)
+                    self.assertIn(msg, p.stdout)
+                    self.assertFalse((out / "awake.txt").exists())
+
+    def test_umask_077_comes_before_any_mkdir(self):
+        for name in (JOB, STAGE, CLEANUP):
+            lines = (HERE / name).read_text().split("\n")
+            u = [i for i, l in enumerate(lines) if l == "umask 077"]
+            m = [i for i, l in enumerate(lines) if "mkdir" in l and not l.lstrip().startswith("#")]
+            self.assertEqual(len(u), 1, name)
+            self.assertLess(u[0], min(m), name)
+
+    def test_outputs_are_private_under_an_inherited_umask_0002(self):
+        # the fleet's login umask is 0002: OUT and its files must still come out 0700/0600 (D01, the director 2026-12-14)
+        for connect, args in ((STAGE, ("stage",)), (JOB, ("submit",))):
+            with self.subTest(connect=connect):
+                r = self.make()
+                old = os.umask(0o002)
+                try:
+                    rc, out = r.run(connect, *args, str(r.out), r.m)
+                finally:
+                    os.umask(old)
+                self.assertEqual(rc, 0, out)
+                self.assertEqual(r.out.stat().st_mode & 0o777, 0o700)
+                files = [f for f in r.out.rglob("*") if f.is_file()]
+                self.assertGreater(len(files), 3)
+                for f in files:
+                    self.assertEqual(f.stat().st_mode & 0o077, 0, f)
+
     @unittest.skipUnless(DARWIN, "the Darwin keep-awake (macOS only)")
     def test_darwin_run_holds_caffeinate(self):
         r = self.make()
@@ -1287,7 +1340,8 @@ class TestDerivedDiffs(unittest.TestCase):
     def test_kept_lines_byte_for_byte_in_order(self):
         for name, blocks in self.gen.OUTPUTS.items():
             text, spans = self.gen.build_one(blocks())
-            self.assertEqual(text, (HERE / name).read_text(), name)
+            # the committed connect is the built text with the fleet power predicate rendered (#2167's render_power)
+            self.assertEqual(self.gen.render_power.apply(text), (HERE / name).read_text(), name)
             spans = sorted(spans)
             kept, prev = [], 0
             for i, j in spans:
@@ -1306,8 +1360,9 @@ class TestDerivedDiffs(unittest.TestCase):
             # the reviewed template lines kept, pinned exactly (r2: the stage's exemption block went, 105 -> 95; r5: the
             # job keeps the template's jobid line and its 13-line reg_row block, 266 -> 280; rev 6: the fence's squeue line
             # is replaced by its --all form, 280 -> 279; KI 120: the D2 grammar's 9 lines and the fence matcher's 7 are
-            # replaced, 279 -> 263)
-            self.assertEqual(nkept, {JOB: 263, STAGE: 95}[name], name)
+            # replaced, 279 -> 263; order3 portability: the 9 caffeinate lines (template 129-137) become AWAKE, job 263 -> 254,
+            # stage 95 -> 86)
+            self.assertEqual(nkept, {JOB: 254, STAGE: 86}[name], name)
 
     def test_blocks_are_the_pinned_list(self):
         for name, blocks in self.gen.OUTPUTS.items():
