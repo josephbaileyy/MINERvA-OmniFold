@@ -211,3 +211,41 @@ blob-less, sparse clone, and only `git ls-tree` is safe there (ens-build).
     controls pass identical and fail one ULP; toy, stat and control `setA_b1` refuse with or without it.
 - Mutants are in `mutants_cbind.py` here, run on the hub VM. Receipts: `vm-mutants-cbind-<head>.txt`; the last,
   at 0ea9aca1 (the control-items change), killed 95/95 with both controls surviving.
+
+## LANE 2's producer P'' (`producer_ki113.py`)
+
+The director's ruling (1) of 2026-12-12. LANE 2 validates #2116 in isolation on P'': abdc88c5, the producer that every
+repo-local C_stat set A reference records, plus #2116's four declared files at their M' (a4fde1d9) blobs and modes.
+
+- `producer_ki113.py build` makes P'' from git objects alone: abdc88c5's tree in a private index, four
+  `update-index --cacheinfo` entries, `write-tree`, and `commit-tree` with abdc88c5 as the only parent and a fixed
+  identity and date. The same objects give the same commit, `1a08792570e688c0ff428a5d0c57848559b49531`. It is pushed
+  as the new tag `producer-abdc88c5-ki113`, which is never forced or moved.
+- `producer_ki113.py check [--expect SHA]` fails closed unless:
+  - each M' blob's sha256 is `fix-files-ki113.json`'s digest;
+  - `git diff --raw abdc88c5 P''` names exactly the four declared paths, at their M' blob and mode, so every other
+    path's blob and mode are abdc88c5's;
+  - `git diff abdc88c5 P''` on s5c_pseudo.py, s5c_unfold.py and s5n_pseudo.py is byte for byte `git diff M'^1 M'` on
+    them, #2116's own hunks, because abdc88c5 holds each at its M'^1 blob.
+- **The one stated exception** (the director, 2026-12-12): `fd_xcov.py` is absent at abdc88c5. a293dc3de added it
+  later, and #2116 changed it by two lines. P'' adds it WHOLE at its M' blob 184231be, because the fix's code guard
+  (`fix_code_guard`) needs every declared file tracked once at its declared digest. The check asserts that this
+  exception is exactly `ADDED_WHOLE`, that its status is A, and that no tracked file at abdc88c5 names `fd_xcov`, so
+  nothing there can import it.
+- **Known limit.** LANE 2 validates #2116 in isolation. M''s other code delta, 3669be38's `s5p_truths`
+  (`s5p_numerics.py` 9d7c1232 → 7ad8ca0f at M'), is not on P''. For the data path it is covered by fs4-readout's
+  data-central check at M' (normalized identity), which is cross-referenced here and not re-tested.
+- **`producer_ki113.py` ignores replace refs.** Every git call runs with `--no-replace-objects`, and a grafts file
+  refuses (read 3, MINOR).
+- **Read 3** (`reads/read3-setA-lane2-*`, codex-school2 gpt-6.2-sol high, on 83bcda64) returned REVISE: 1 BLOCKER,
+  1 MAJOR, 1 MINOR. All three were confirmed and fixed (`read3-setA-lane2-dispositions.txt`):
+  - BLOCKER: the setA debug PW name failed `DEBUG_PW`, which now lists the class names;
+  - MAJOR: `check_table` now binds each referenced member's cmd to the fields it checked;
+  - MINOR: the replace-ref fix above.
+  The mutants that 83bcda64's setA gates had made INVALID are re-targeted, and setA-dropped mutants are added.
+- **Read 4** (`reads/read4-setA-lane2-delta-*`) was the review cap's one delta read. It returned REVISE with no
+  BLOCKER: read 3's BLOCKER is closed. It raised one MAJOR and two MINORs:
+  - MAJOR: an alternate pinned argv path. `--argv-json` must now be exactly the generator's attempt file.
+  - MINOR: the debug guard accepted another class's debug PW. It now requires this class's.
+  - MINOR: coverage. The `--x=v` forms are tested; the producer's git cases are recorded by demonstration.
+  No further read follows, per the review cap.

@@ -1,0 +1,32 @@
+LANE 2 read 4 (the review cap's ONE delta read after read 3's BLOCKER; at 5b864254; codex-school2 gpt-6.2-sol high).
+Verdict: REVISE, with no BLOCKER. Dispositions, tier3-design 2026-12-13. Under the review cap there is no further read.
+
+BLOCKER: none. The reader traced login and driver for the setA debug PW and found read 3's BLOCKER closed.
+
+MAJOR - an alternate argv path still passes. CONFIRMED and FIXED.
+  Read 3's fix checked only the suffix `<name>/argv.json` and the digest. A cmd could therefore point at
+  `{W}/alternate/<name>/argv.json` with that path's digest added to inputs_sha256.
+  Fix: --argv-json must be exactly `{W}/<PKG>/tables/<attempts>/<name>/argv.json`, the generator's path, pinned 64-hex
+  in inputs_sha256. <attempts> is "attempts" for every class except setA, whose spec gives "attempts-setA"; the
+  committed tables use exactly these paths (175 + 80 + 1).
+  Tests: test_the_cmd_runs_the_checked_reference_argv_and_producer gains the reader's alternate pinned path and the
+  --x=v form of every bound option. test_the_class_is_frozen carries the new key.
+  Mutants: L2-argv-suffix-only, L2-argv-unpinned and L2-argv-attempts-shared replace L2-argv-{any-name,unpinned,
+  not-in-W}.
+
+MINOR - the debug guard accepts a different class's debug PW. CONFIRMED and FIXED.
+  A direct `--class setA --pass debug` passed mode_guard in a marked ensemble-debug-arraysa-universes-<UTC>.
+  Login and production refused that pairing, but the guard did not.
+  Fix: mode_guard's debug branch now also requires the PW name to start with ensemble-debug-arraysa-<cls>-. The dash
+  keeps universes from matching universes139.
+  Test: test_the_debug_pass_runs_only_in_its_own_classs_pw.
+  Mutants: L2-debug-guard-any-class. M-debug-pw-not-checked is re-targeted to the new line.
+
+MINOR - regression coverage is incomplete.
+  - --x=v forms: FIXED (see above).
+  - L2-argv-not-in-W surviving the new assertions: the exact-path check replaces it.
+  - No test or mutant for producer_ki113.py's replace-ref and grafts handling: ACCEPTED, recorded by demonstration
+    rather than a test. producer_ki113.py has no unit suite. A test would need a clone with a replace ref. The
+    demonstration is in read3-setA-lane2-dispositions.txt: a shared clone in scratch, a replace ref altering
+    abdc88c5, `check --expect` still computing 1a087925 and passing, and a grafts file refusing. The tag is
+    ops-protected, and login checks the tag's commit on NERSC.
