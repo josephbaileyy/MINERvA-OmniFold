@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""Tests of the F0 launcher (connect_f0.sh) and fetch (fetch_f0.sh), built from arrays-a's Launcher and Fetch tests.
+
+The launcher runs RENDERED (power predicate + portability block, by fill_f0_launch_pins.py), with only its
+environment-bound constants rewritten for a sandbox; ssh, pmset, ssh-keygen and date are fakes. On the fleet VM the
+power predicate's Linux arm reads fleet-hosts.txt from a sandbox checkout (fleet_test_support.fleet_checkout); a host
+that is not listed skips these tests by design. The fetch runs with PS rewritten and fakes for find (GNU -printf),
+stat on macOS, sacct and hostname.
+    python3 -B tests/test_f0_connect.py
+"""
+import hashlib
+import importlib.util
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+PKG_DIR = Path(__file__).resolve().parent.parent
+REPO = PKG_DIR.parents[7]
+_fts = importlib.util.spec_from_file_location("fleet_test_support", REPO / "docs/orchestration/fleet-power/fleet_test_support.py")
+fts = importlib.util.module_from_spec(_fts)
+_fts.loader.exec_module(fts)
+sys.path.insert(0, str(PKG_DIR))
+import fill_f0_launch_pins as fill  # noqa: E402
+
+F0 = PKG_DIR.parent.relative_to(REPO).as_posix()        # .../f0-20261213
+M = "c" * 40
+TOK = "ACK-COV2D-T1"
+BANKV_PATH = f"{F0}/gates/README.md"
+BANKV = f"{BANKV_PATH}:{'5' * 64}"
+PWN = "eav139-f0-smoke-20261214T120000Z"
+
+
+def sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def fake_bin(d: Path, name: str, body: str) -> None:
+    (d / "bin").mkdir(exist_ok=True)
+    p = d / "bin" / name
+    p.write_text("#!/bin/bash\n" + body + "\n")
+    p.chmod(0o755)
+
+
+def bound_rows() -> list:
+    text = (PKG_DIR / "login_f0.sh").read_text()
+    return [l.split("  ", 1)[1] for l in text[text.index(fill.BEGIN) + len(fill.BEGIN):text.index(fill.END)].splitlines()]
+
+
+class Launcher(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(fts.mkdtemp("f0-conn-")).resolve()
+        fts.fleet_checkout(self.d)
+        self.pkg = self.d / "pkg"
+        self.pkg.mkdir()
+        for f in ("login_f0.sh", "fetch_f0.sh"):
+            shutil.copy(PKG_DIR / f, self.pkg / f)
+        src = (PKG_DIR / "connect_f0.sh").read_text()
+        b0, b1 = src.index("# --- environment-bound constants"), src.index("# --- end of the block")
+        blk = src[b0:b1]
+        for k, v in dict(SSH=f"{self.d}/bin/ssh", PMSET=f"{self.d}/bin/pmset", LOCK=f"{self.d}/window.lock",
+                         CERT=f"{self.d}/cert.pub", OUTROOT=f"{self.d}/out", CAFF='""',
+                         SNAPROOT=f"{self.d}/priv/snap", REPOROOT=f"{self.d}/repo").items():
+            blk, n = re.subn(rf"^{k}=.*$", lambda m: f"{k}={v}", blk, flags=re.M)
+            assert n == 1, k
+        (self.pkg / "connect_f0.sh").write_text(src[:b0] + blk + src[b1:])
+        (self.d / "priv").mkdir(mode=0o700)
+        self.rows = [r for r in bound_rows() if r.startswith(F0 + "/")]
+        for rel in self.rows:
+            (self.d / "repo" / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / rel, self.d / "repo" / rel)
+        (self.d / "window.lock").write_text(f"token={TOK}\n")
+        fake_bin(self.d, "pmset", "echo \"Now drawing from 'AC Power'\"")
+        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC /bin/date -v+${T_CERT:-20000}S +%Y-%m-%dT%H:%M:%S 2>/dev/null || TZ=UTC /bin/date -u -d @$(( $(/bin/date +%s) + ${T_CERT:-20000} )) +%Y-%m-%dT%H:%M:%S)"\n'
+                                       'exit ${T_KEYGEN_RC:-0}')
+        fake_bin(self.d, "date", f'''case " $* " in *" -j "*|*" -d "*) n=$(( $(cat {self.d}/date.n 2>/dev/null || echo 0) + 1 )); echo $n > {self.d}/date.n
+  [ "${{T_DATEFAIL_AT:-}}" = "$n" ] && exit 1 ;; esac
+exec /bin/date "$@"''')
+        fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin; exit ${{T_RC:-0}}')
+        self.sha = sha((self.pkg / "connect_f0.sh").read_bytes())
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def go(self, *args, **env):
+        e = {k: v for k, v in os.environ.items() if k not in ("EAV139_EXEMPT_JOBS", "ENS_DRY_RUN")}
+        e.update(PATH=f"{self.d}/bin:" + os.environ["PATH"], **env)
+        return subprocess.run(["bash", str(self.pkg / "connect_f0.sh"), *args], capture_output=True, text=True,
+                              env=e, timeout=60, stdin=subprocess.DEVNULL)
+
+    def test_gates(self):
+        self.assertEqual(self.go("0" * 64, TOK, "postfetch", M).returncode, 3)
+        self.assertEqual(self.go(self.sha, "nope", "postfetch", M).returncode, 2)
+        self.assertEqual(self.go(self.sha, "ACK-COV2D-T2", "postfetch", M).returncode, 3)
+        for bad in (("postfetch", "abc"), ("postfetch",), ("postfetch", M, "x"), ("smoke", M),
+                    ("smoke", "abc", BANKV), ("smoke", M, "/etc/passwd:" + "0" * 64),
+                    ("smoke", M, f"{F0}/../x:" + "0" * 64), ("smoke", M, BANKV + "; rm -rf ~"),
+                    ("smoke", M, BANKV[:-1]), ("fetch", "eav139-f0-postfetch-20261214T120000Z"),
+                    ("fetch", "eav139-f0-smoke-x"), ("fetch", "../etc"), ("submit", M), ("other",)):
+            with self.subTest(args=bad):
+                self.assertEqual(self.go(self.sha, TOK, *bad).returncode, 2)
+        self.assertEqual(self.go(self.sha, TOK, "postfetch", M, T_CERT="1000").returncode, 4)
+        for args in (("postfetch", M), ("smoke", M, BANKV), ("fetch", PWN)):
+            with self.subTest(ok=args):
+                r = self.go(self.sha, TOK, *args, "--check-only")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse((self.d / "ssh.log").exists())
+        with open(self.pkg / "login_f0.sh", "a") as fh:
+            fh.write("\n")
+        self.assertEqual(self.go(self.sha, TOK, "postfetch", M, "--check-only").returncode, 3)
+
+    def test_exempt_jobs_reach_only_the_smoke_and_are_checked(self):
+        for mode in (("postfetch", M), ("fetch", PWN)):
+            with self.subTest(mode=mode[0]):
+                r = self.go(self.sha, TOK, *mode, "--check-only", EAV139_EXEMPT_JOBS="123:other")
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("takes no exemptions", r.stdout)
+        for x, why in (("123:x  456:y", "single-space"), ("123:x,456:y", "single-space"), (" 123:x", "single-space"),
+                       ("123:x ", "single-space"), ("123", "single-space"), ("123:x\n456:y", "single-space"),
+                       ("123:other 456:eav139_b3p", "may not exempt our own job")):
+            with self.subTest(x=x):
+                r = self.go(self.sha, TOK, "smoke", M, BANKV, "--check-only", EAV139_EXEMPT_JOBS=x)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(why, r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+        for x, sent in (("", "-"), ("123:other_lane", "123:other_lane"), ("123:a 456_7:b", "123:a,456_7:b")):
+            with self.subTest(sent=sent):
+                r = self.go(self.sha, TOK, "smoke", M, BANKV, EAV139_EXEMPT_JOBS=x)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                line = (self.d / "ssh.log").read_text().splitlines()[-1]
+                self.assertTrue(line.endswith(f"saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s {M} smoke {BANKV} {sent}"), line)
+                time.sleep(1.1)
+
+    def test_an_inherited_dry_run_switch_refuses(self):
+        for v in ("1", "", "0"):
+            with self.subTest(v=v):
+                r = self.go(self.sha, TOK, "postfetch", M, "--check-only", ENS_DRY_RUN=v)
+                self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+
+    def test_the_cert_reads_fail_closed(self):
+        self.assertEqual(self.go(self.sha, TOK, "postfetch", M, "--check-only", T_KEYGEN_RC="1").returncode, 4)
+        self.assertEqual(self.go(self.sha, TOK, "postfetch", M, T_DATEFAIL_AT="2").returncode, 4)
+        self.assertFalse((self.d / "ssh.log").exists())
+
+    def test_blinding(self):
+        r = self.go(self.sha, TOK, "smoke", M, BANKV, "--check-only")
+        n = int(re.search(r"blinding: (\d+) bound package files", r.stdout).group(1))
+        self.assertEqual(n, len(self.rows))
+        self.assertGreaterEqual(n, 7)
+        f = self.d / "repo" / F0 / "gates/tables/f0-reads.tsv"
+        f.write_bytes(f.read_bytes() + b"\n")
+        r = self.go(self.sha, TOK, "smoke", M, BANKV, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout)
+        f.write_bytes((REPO / F0 / "gates/tables/f0-reads.tsv").read_bytes())
+        self.assertEqual(self.go(self.sha, TOK, "postfetch", M, "--check-only").returncode, 0)
+        r = self.go(self.sha, TOK, "fetch", PWN, "--check-only")          # fetch reads no bound file
+        self.assertNotIn("blinding:", r.stdout)
+
+    def test_a_tape_line_in_a_bound_file_at_its_bound_sha_refuses(self):
+        """past the sha check: the bound file carries a .tape path, the login copy binds THAT sha, and the launcher
+        pins that login, so only the scan can refuse (rc 6)"""
+        tab = self.d / "repo" / F0 / "gates/tables/f0-reads.tsv"
+        old = sha(tab.read_bytes())
+        tab.write_text(tab.read_text() + "/pscratch/x/.tape/y\n")
+        lg = self.pkg / "login_f0.sh"
+        text = lg.read_text()
+        self.assertEqual(text.count(old), 1)
+        lg.write_text(text.replace(old, sha(tab.read_bytes())))
+        c = self.pkg / "connect_f0.sh"
+        ct, n = re.subn(r"^SL_SHA=.*$", f"SL_SHA={sha(lg.read_bytes())}", c.read_text(), flags=re.M)
+        self.assertEqual(n, 1)
+        c.write_text(ct)
+        r = self.go(sha(c.read_bytes()), TOK, "smoke", M, BANKV, "--check-only")
+        self.assertEqual(r.returncode, 6, r.stdout + r.stderr)
+        self.assertIn("tables/f0-reads.tsv names a .tape path", r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+
+    def test_sends_the_pinned_scripts_with_the_pinned_commands(self):
+        for args, tail, script in (
+                (("postfetch", M), f"exec timeout -k 150 1500 nice -n 19 bash -s {M} postfetch", "login_f0.sh"),
+                (("smoke", M, BANKV), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} smoke {BANKV} -", "login_f0.sh"),
+                (("fetch", PWN), f"exec timeout -k 10 900 nice -n 19 bash -s fetch {PWN}", "fetch_f0.sh")):
+            with self.subTest(mode=args[0]):
+                r = self.go(self.sha, TOK, *args)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                line = (self.d / "ssh.log").read_text().splitlines()[-1]
+                self.assertTrue(line.startswith("-F /dev/null "), line)
+                self.assertTrue(line.endswith("saul.nersc.gov " + tail), line)
+                self.assertEqual((self.d / "stdin").read_bytes(), (PKG_DIR / script).read_bytes())
+                out = Path(re.search(r"^OUT=(.*)$", r.stdout, re.M).group(1))
+                self.assertEqual((out / "s-rc.txt").read_text(), "0\n")
+                self.assertEqual((out / "window.txt").read_text(), f"token {TOK}\n")
+                time.sleep(1.1)
+
+    def test_a_failed_ssh_is_the_launchers_exit(self):
+        r = self.go(self.sha, TOK, "postfetch", M, T_RC="255")
+        self.assertEqual(r.returncode, 255, r.stdout + r.stderr)
+        out = Path(re.search(r"^OUT=(.*)$", r.stdout, re.M).group(1))
+        self.assertEqual((out / "s-rc.txt").read_text(), "255\n")
+
+
+FIND_SHIM = r'''import os, re, sys
+# GNU find, only as fetch_f0.sh calls it: find PW -path PW/deploy -prune -o -type f -printf FORMAT, where FORMAT uses
+# only %P %s %n and the escapes \t \n \0
+a = sys.argv[1:]
+root, skip, fmt = a[0], a[2], a[a.index("-printf") + 1]
+assert a == [root, "-path", skip, "-prune", "-o", "-type", "f", "-printf", fmt], a
+assert set(re.findall(r"%.", fmt)) <= {"%P", "%s", "%n"} and set(re.findall(r"\\.", fmt)) <= {"\\t", "\\n", "\\0"}, fmt
+for d, dirs, files in os.walk(root):
+    if d == skip:
+        dirs[:] = []; continue
+    dirs[:] = [x for x in dirs if os.path.join(d, x) != skip]
+    for f in files:
+        p = os.path.join(d, f)
+        st = os.lstat(p)
+        if not __import__("stat").S_ISREG(st.st_mode):
+            continue
+        out = fmt.replace("%P", os.path.relpath(p, root)).replace("%s", str(st.st_size)).replace("%n", str(st.st_nlink))
+        sys.stdout.write(out.replace("\\t", "\t").replace("\\n", "\n").replace("\\0", "\0"))
+'''
+
+
+class Fetch(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="f0-fetch-")).resolve()
+        src = (PKG_DIR / "fetch_f0.sh").read_text()
+        old = "PS=/pscratch/sd/j/josephrb\n"
+        self.assertEqual(src.count(old), 1)
+        self.script = self.d / "fetch.sh"
+        self.script.write_text(src.replace(old, f"PS={self.d}/ps\n"))
+        (self.d / "find.py").write_text(FIND_SHIM)
+        fake_bin(self.d, "find", f'exec {sys.executable} {self.d}/find.py "$@"')
+        fake_bin(self.d, "stat", '/usr/bin/stat --version >/dev/null 2>&1 && exec /usr/bin/stat "$@"\n'
+                                 '[ "$1" = -c ] && [ "$2" = %s ] && exec /usr/bin/stat -f %z "$3"\n'
+                                 '[ "$1" = -c ] && [ "$2" = %h ] && exec /usr/bin/stat -f %l "$3"; exit 1')
+        fake_bin(self.d, "sacct", 'echo "sacct $*"')
+        fake_bin(self.d, "hostname", "echo login01")
+        self.pw = self.d / "ps" / PWN
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def go(self, *args):
+        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin")
+        return subprocess.run(["bash", str(self.script), *args], capture_output=True, text=True, env=e, timeout=60,
+                              stdin=subprocess.DEVNULL)
+
+    def smoke_pw(self):
+        pw = self.pw
+        (pw / "logs").mkdir(parents=True)
+        (pw / "deploy/wrapper").mkdir(parents=True)
+        (pw / "deploy/wrapper/secret.txt").write_text("deploy file")
+        (pw / "cpu.jobid").write_text("301\n")
+        (pw / "gpu.jobid").write_text("302\n")
+        (pw / "census.json").write_text('{"schema": "f0-census/1"}\n')
+        (pw / "census.sha256").write_text("ab" * 32 + "\n")
+        (pw / "logs/login.log").write_text("login log\n")
+        (pw / "logs/eav139_f0s_cpu_301.out").write_text("cpu job log\n")
+        (pw / "rerun-cpu-f4_x.json").write_text('{"verdict": "PASS"}\n')
+        (pw / "manifest-cpu-f4_x.tsv").write_text("row\n")
+        (pw / "out-cpu-f4_x").mkdir()
+        (pw / "out-cpu-f4_x/f4_x.npz").write_bytes(b"NPZBYTES")
+        return pw
+
+    def test_refusals(self):
+        for args in ((), ("fetch",), ("fetch", "../x"), ("fetch", "eav139-f0-postfetch-20261214T120000Z"),
+                     ("submit", PWN), ("fetch", PWN, "x"), ("fetch", PWN + "x"), ("fetch", PWN)):  # the last: no PW
+            with self.subTest(args=args):
+                self.assertEqual(self.go(*args).returncode, 2)
+
+    def test_a_smoke_pw(self):
+        self.smoke_pw()
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("sacct -j 301,302 -P", r.stdout)
+        for f in ("logs/login.log", "logs/eav139_f0s_cpu_301.out", "census.json", "census.sha256",
+                  "rerun-cpu-f4_x.json", "manifest-cpu-f4_x.tsv"):
+            self.assertIn(f"== FILE {f} sha256=", r.stdout)
+        self.assertIn("cpu job log", r.stdout)
+        self.assertIn(f"{sha(b'NPZBYTES')}\t8\tout-cpu-f4_x/f4_x.npz", r.stdout)
+        self.assertNotIn("NPZBYTES", r.stdout)
+        self.assertNotIn("secret.txt", r.stdout)
+        self.assertNotIn("deploy file", r.stdout)
+
+    def test_a_partial_submit_and_a_symlinked_log(self):
+        pw = self.smoke_pw()
+        (pw / "gpu.jobid").unlink()
+        (pw / "logs/evil.log").symlink_to(pw / "deploy/wrapper/secret.txt")
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("gpu job: none recorded", r.stdout)
+        self.assertIn("sacct -j 301 -P", r.stdout)
+        self.assertIn("== SKIPPED logs/evil.log", r.stdout)
+        self.assertNotIn("deploy file", r.stdout)
+
+    def test_an_npz_or_a_hard_linked_file_is_never_printed(self):
+        pw = self.smoke_pw()
+        (pw / "logs/odd.npz").write_bytes(b"LOGNPZ")
+        (pw / "logs/hard.log").write_text("hard linked\n")
+        os.link(pw / "logs/hard.log", self.d / "outside-link")
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== SKIPPED logs/odd.npz", r.stdout)
+        self.assertIn("== SKIPPED logs/hard.log", r.stdout)
+        self.assertNotIn("LOGNPZ", r.stdout)
+        self.assertNotIn("hard linked", r.stdout)
+        self.assertIn("hard-linked-not-read\t12\tlogs/hard.log", r.stdout)
+
+    def test_no_jobs_recorded(self):
+        pw = self.smoke_pw()
+        (pw / "cpu.jobid").unlink()
+        (pw / "gpu.jobid").unlink()
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("jobs: none recorded (partial submit)", r.stdout)
+        self.assertNotIn("sacct -j", r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

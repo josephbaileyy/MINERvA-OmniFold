@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the F0 launch login's BOUND block (and, once it exists, the launcher's script pins) from this checkout.
 
-    python3 -B fill_f0_launch_pins.py            rewrite login_f0.sh's BOUND heredoc (and connect_f0.sh's SL_SHA/SF_SHA)
+    python3 -B fill_f0_launch_pins.py            rewrite login_f0.sh's BOUND heredoc (and connect_f0.sh's SL_SHA/SF_SHA, then render_power.apply)
     python3 -B fill_f0_launch_pins.py --check    exit 1 (and change nothing) if a file is not what a fill would write
 
 Built from arrays-a's fill_arrays_a_pins.py. The chain: the bound files -> login_f0.sh's heredoc (the deploy's blobs,
@@ -13,6 +13,7 @@ writers and what they import), and ``setup_salloc_env.sh``. Every digest is comp
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -20,6 +21,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[7]
 F0 = HERE.parent.relative_to(REPO).as_posix()
+_rp_spec = importlib.util.spec_from_file_location("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 LOGIN, FETCH, CONNECT = HERE / "login_f0.sh", HERE / "fetch_f0.sh", HERE / "connect_f0.sh"
 BEGIN = "cat > \"$PW/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\n# --- end BOUND\n"
@@ -58,7 +62,7 @@ def filled_connect(text: str, login_sha: str, fetch_sha: str) -> str:
     out, n = re.subn(r"^SL_SHA=\S*\nSF_SHA=\S*\n", f"SL_SHA={login_sha}\nSF_SHA={fetch_sha}\n", text, flags=re.M)
     if n != 1:
         raise SystemExit("fill_f0_launch_pins: connect_f0.sh has no single SL_SHA/SF_SHA pair")
-    return out
+    return render_power.apply(out)      # the power predicate and (render_portable, via apply) the portability block
 
 
 def main(argv: list[str]) -> int:

@@ -1,4 +1,4 @@
-# F0 rows 1–4: launch driver (eav139, 2026-12-14; WORK IN PROGRESS)
+# F0 rows 1–4: launch driver (eav139, 2026-12-14)
 
 This is the login and connect for steps 2–3 of `../gates/README.md` "Order of work". It runs nothing by itself. Every
 use needs the director's GO for the launcher's sha256 and mode, inside a cov2d window. The eav139 window token must
@@ -6,10 +6,14 @@ list `EAV139_EXEMPT_JOBS`.
 
 | file | what it is |
 |---|---|
+| `connect_f0.sh` | the fleet's launcher, one attached connect to saul: `<GO sha> <token> postfetch <M>`, `smoke <M> <bank verdict>` or `fetch <PW name>`, each with `[--check-only]`. Its power predicate and portability block are rendered by `fill_f0_launch_pins.py` (through `fleet-power/render_power.py`), never hand-written. smoke hands `EAV139_EXEMPT_JOBS` to the login; postfetch and fetch refuse it |
+| `fetch_f0.sh` | the read-only fetch of a smoke PW: sacct, logs, census, records, and a manifest (npz by sha256 only) |
 | `login_f0.sh` | the login step, sent on stdin: `bash -s <M> postfetch`, or `bash -s <M> smoke <bank verdict REPOPATH:SHA> <EXEMPT>` |
-| `fill_f0_launch_pins.py` | writes the login's BOUND block (and, once it exists, the launcher's pins); `--check` fails on drift |
+| `fill_f0_launch_pins.py` | writes the login's BOUND block and the launcher's SL_SHA/SF_SHA, then renders the launcher's blocks; `--check` fails on drift |
 | `tests/test_f0_launch.py` | the login under fake git, Slurm, iris and lfs (41 tests); `python3 -B tests/test_f0_launch.py` |
 | `tests/mutants_f0_launch.py` | 38 mutants of the login, each run in a mirror against the tests; `--only __baseline_only__` runs the baseline alone |
+| `tests/test_f0_connect.py` | the launcher, rendered, under fake ssh, pmset, ssh-keygen and date, and the fetch under fake find, stat and sacct (13 tests). On Linux it needs a listed fleet host: it skips elsewhere by design |
+| `tests/mutants_f0_connect.py` | 26 mutants of the launcher and fetch, in a mirror that is a real git repository (the power predicate reads fleet-hosts.txt from HEAD); a skipped test fails the run |
 | `mutant-runs/<date>-<head>/` | each full mutant run: verbatim output, head, slot times, and the disposition of every survivor |
 
 ## Modes
@@ -40,8 +44,5 @@ config's `hist_pins` into one dict, so a later lane's pin silently overwrote an 
 
 ## Not in this revision
 
-- **connect_f0.sh and fetch_f0.sh.** The connect is built on the fleet-ported launcher form (power-predicate's
-  portability PR: certleft/CAFF/SNAPROOT/LOCK on Linux). Its power gate is rendered by `fleet-power/render_power.py`,
-  never hand-written.
 - **Step 4 (rows 1–4 production, 222 runs).** Its shape needs the pool the smoke decides (CPU or GPU) and the
   per-class producers that step 2 resolves.
