@@ -54,13 +54,11 @@ EXCLUDED = {
         "macOS-only by design: it refuses at import on any other OS ('the connects run on macOS only (caffeinate, "
         "pmset, ioreg)')", "limitation-resolver", "2026-12-21"),
     _E + "ll5d-launch-20261209/test_ll5d_scripts.py": (
-        "red on Linux at 2156ef87: 49 of 52 failures, the launcher/login family not yet ported", "power-predicate",
-        "2026-12-14"),
-    _E + "ll5d-launch-20261209/c6/test_c6_srun.py": (
-        "red on Linux at 2156ef87: 2 errors, KeyError 'plan' in Members", "power-predicate", "2026-12-14"),
+        "red on Linux: 9 of 52 at main 8dddd1e0; 1 of 52 with #2170's port (Login.test_a_TERM_after_SUBMITTED_leaves_"
+        "the_jobs_and_says_so, a login-script signal race)", "ens-build", "2026-12-16"),
     _E + "final-members-20261210/period-stage-20261210/test_stage_periods.py": (
-        "red on Linux at 2156ef87: 1 failure, Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so",
-        "power-predicate", "2026-12-14"),
+        "red on Linux: 8 of 28 in Driver (BSD date math, e.g. 'cert has -1797212284 s left'); the same at base",
+        "ens-build", "2026-12-17"),
     _E + "stage0fetch-20261212/test_tapestage.py": (
         "red on Linux at 2156ef87: 8 failures in Recv2Read3 and Driver (the receive dir's safe-dir check)",
         "power-predicate", "2026-12-14"),
