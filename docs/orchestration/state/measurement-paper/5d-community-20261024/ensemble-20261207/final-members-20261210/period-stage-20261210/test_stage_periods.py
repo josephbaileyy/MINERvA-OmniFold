@@ -48,6 +48,10 @@ def block(src, a, b):
 
 
 class Tree(unittest.TestCase):
+    def test_only_the_driver_class_is_skipped_off_macos(self):
+        """TEST-FIX-20261214: the module-level guard (run at import too, so it holds even if this class is skipped)"""
+        _skip_guard()
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("T_BASE"))
         self.d = os.path.realpath(self.tmp.name)
@@ -232,6 +236,9 @@ class Tree(unittest.TestCase):
         self.assertIn('D = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods"', t)
 
 
+@unittest.skipUnless(sys.platform == "darwin", "period_stage_connect.sh is an already-run one-shot macOS connect "
+                     "(run-20261210T223530Z; its sha is fenced history in SHA256SUMS.txt): BSD date -j and getconf "
+                     "DARWIN_USER_TEMP_DIR, not ported (TEST-FIX-20261214.txt)")
 class Driver(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("T_BASE")); self.d = os.path.realpath(self.tmp.name)
@@ -308,6 +315,25 @@ class Driver(unittest.TestCase):
         t = re.sub(r"SCRIPT_SHA=[0-9a-f]{64}", "SCRIPT_SHA=" + "0" * 64, t); open(self.drv, "w").write(t)
         self.fake_ssh(self.GOOD_S, self.GOOD_M); rc, so, _ = self.run_drv()
         self.assertEqual(rc, 3); self.assertIn("script sha", so)
+
+
+def _skip_guard():
+    """TEST-FIX-20261214: Driver (the already-run macOS connect) is the one skip, and only off macOS. Any other skip,
+    of a class or of a single test, raises; it runs at import, so a skip cannot grow silently under either runner."""
+    g = globals()
+    classes = {n for n, c in g.items() if isinstance(c, type) and issubclass(c, unittest.TestCase)}
+    if classes != {"Tree", "Driver"}:
+        raise AssertionError(f"TEST-FIX-20261214 skip guard: test classes are {sorted(classes)}, not Tree and Driver")
+    skipped = {n for n in classes if getattr(g[n], "__unittest_skip__", False)}
+    if skipped != (set() if sys.platform == "darwin" else {"Driver"}):
+        raise AssertionError(f"TEST-FIX-20261214 skip guard: skipped classes are {sorted(skipped)}")
+    for n in classes:
+        for t in (a for a in vars(g[n]) if a.startswith("test")):
+            if getattr(getattr(g[n], t), "__unittest_skip__", False):
+                raise AssertionError(f"TEST-FIX-20261214 skip guard: {n}.{t} is skipped")
+
+
+_skip_guard()
 
 
 if __name__ == "__main__":
