@@ -1,5 +1,6 @@
-"""Tests of the fleet portability family (the director's ruling, 2026-12-14): portable.sh, awake_linux.sh and
-render_portable.py, and their rendering into the 13 live launchers.
+"""Tests of the fleet portability family (the director's ruling, 2026-12-14): portable.sh, awake_linux.sh,
+ledger_linux.sh and render_portable.py; their rendering into the 11 live ensemble launchers (rows 1-11), and the
+eavail139 forms on the committed order3 scripts, which #2166 renders itself.
 
 The helpers run here under bash with /usr/bin/uname swapped for a fake (so either arm runs on any host) and
 /home/agent swapped for a temp dir, the same textual rewrite the package tests make of a launcher's constants. The
@@ -212,14 +213,32 @@ class Renderer(unittest.TestCase):
         return (REPO / rel).read_text()
 
     def test_live_launchers_are_rendered_idempotent_and_invert(self):
-        for rel in P_LAUNCHERS + E_LAUNCHERS + NONE_LAUNCHERS:
+        for rel in P_LAUNCHERS:
             with self.subTest(rel=rel):
                 t = self.read(rel)
                 self.assertEqual(rp.apply(t), t)
                 raw = rq.unrender(t)
                 self.assertEqual(rq.apply(raw), t)
-                if rel in NONE_LAUNCHERS:
-                    self.assertEqual(raw, t)
+                self.assertEqual(rp.unrender(t), rp.unrender_power(raw))
+
+    def test_eavail139_launchers_get_no_portability_from_render_power(self):
+        # the director (2026-12-14): #2166 ports these by calling render_portable.apply itself
+        for rel in E_LAUNCHERS + NONE_LAUNCHERS:
+            with self.subTest(rel=rel):
+                t = self.read(rel)
+                self.assertEqual(rp.apply(t), t)
+                self.assertNotIn("# >>> fleet keep-awake", t)
+                self.assertNotIn("# >>> fleet cov2d ledger", t)
+
+    def test_eavail139_forms_render_and_invert_on_the_committed_scripts(self):
+        for rel, end in ((E_LAUNCHERS[0], rq.A_END), (E_LAUNCHERS[1], rq.A_END), (NONE_LAUNCHERS[0], rq.L_END)):
+            with self.subTest(rel=rel):
+                t = self.read(rel)
+                r = rq.apply(t)
+                self.assertEqual(r.count(end), 1)
+                self.assertEqual(rq.apply(r), r)
+                self.assertEqual(rq.unrender(r), t)
+                self.assertEqual(subprocess.run(["bash", "-n"], input=r, text=True).returncode, 0)
 
     def test_ensemble_form_block_sits_after_the_constants_and_before_any_use(self):
         for rel in P_LAUNCHERS:
@@ -249,7 +268,7 @@ class Renderer(unittest.TestCase):
     def test_keep_awake_block_is_after_the_predicate_and_the_check_only_exit(self):
         for rel in E_LAUNCHERS:
             with self.subTest(rel=rel):
-                t = self.read(rel)
+                t = rq.apply(self.read(rel))
                 a0 = t.index(rq.A_PREFIX)
                 self.assertGreater(a0, t.index(rp.END))
                 self.assertGreater(a0, t.index('[ "$FLAG" = --check-only ]'))
@@ -271,9 +290,12 @@ class Renderer(unittest.TestCase):
                 self.assertEqual(t.count(old), 1)
                 with self.assertRaises(SystemExit):
                     rq.unrender(t.replace(old, new))
-        e = self.read(E_LAUNCHERS[0])
+        e = rq.apply(self.read(E_LAUNCHERS[0]))
         with self.assertRaises(SystemExit):
             rq.unrender(e.replace("CAF=$$\n", "CAF=1\n"))
+        l = rq.apply(self.read(NONE_LAUNCHERS[0]))
+        with self.assertRaises(SystemExit):
+            rq.unrender(l.replace("LEDGER=/home/agent/.cov2d/window-ledger.tsv\n", "LEDGER=/tmp/l\n"))
 
     def test_apply_refuses_a_left_over_macos_command(self):
         raw = self.raw_copy()
@@ -311,7 +333,7 @@ class Renderer(unittest.TestCase):
         self.assertEqual(rq.apply(stale), t)
 
     def test_rendered_launchers_parse(self):
-        for rel in P_LAUNCHERS + E_LAUNCHERS:
+        for rel in P_LAUNCHERS:
             with self.subTest(rel=rel):
                 r = subprocess.run(["bash", "-n", str(REPO / rel)], capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, r.stderr)

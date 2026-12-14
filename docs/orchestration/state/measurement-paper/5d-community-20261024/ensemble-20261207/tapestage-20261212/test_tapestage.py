@@ -779,7 +779,9 @@ class Generator(unittest.TestCase):
                 if f.is_file():
                     shutil.copy(f, pkg / f.name)
             shutil.copytree(HERE / "tables", pkg / "tables")
-            for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh", mk.MANIFEST, f"{mk.PRES}/INVENTORY.sha256", f"{mk.PRES}/preserve.log", mk.EAVAIL, mk.VFCHECK,
+            for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh",
+                        "docs/orchestration/fleet-power/render_portable.py", "docs/orchestration/fleet-power/portable.sh",
+                        "docs/orchestration/fleet-power/awake_linux.sh", "docs/orchestration/fleet-power/ledger_linux.sh", mk.MANIFEST, f"{mk.PRES}/INVENTORY.sha256", f"{mk.PRES}/preserve.log", mk.EAVAIL, mk.VFCHECK,
                         f"{mk.RET}/hsi-ls-after.txt", f"{mk.RET}/hashcreate-cstat.log.txt",
                         f"{mk.RET}/hashcreate-central.log.txt"):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)

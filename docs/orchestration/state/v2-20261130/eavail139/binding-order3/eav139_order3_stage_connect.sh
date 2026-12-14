@@ -160,10 +160,6 @@ echo "cert: ${left} s left"
 mkdir "$OUT" || refuse 3 "OUT $OUT exists or cannot be created"
 date -u +%FT%TZ > "$OUT/start_utc.txt"
 # D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid.
-# >>> fleet keep-awake: rendered from docs/orchestration/fleet-power/awake_linux.sh sha256 6356a3fd7bd14fecdfa47386401b4214a882059d8ad30b009fde7e7f6a846a56; do not hand-edit
-pf_os=$(/usr/bin/uname -s) || pf_os=
-case "$pf_os" in
-Darwin)
 /usr/bin/caffeinate -dims -w $$ < /dev/null > /dev/null 2>&1 &
 CAF=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -171,19 +167,6 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
   c=; sleep 0.2
 done
 [ -n "$c" ] || refuse 3 "caffeinate -dims did not start"
-;;
-Linux)
-# awake_linux.sh: the Linux arm of the eavail139 keep-awake step (the director's ruling, 2026-12-14, fleet portability).
-# Linux has no caffeinate, and the fleet VM does not sleep, so this arm is a literal no-op. CAF is this script's own
-# pid, so every later `kill -0 "$CAF"` re-check holds while the script runs. The arm is reached only after the
-# power predicate has PASSED: it sits below the predicate and below the check-only exit. render_portable.py pins this
-# file's sha256 and renders it in place of the caffeinate start; make_connect_order3.py --check catches drift.
-CAF=$$
-c="none: the fleet VM does not sleep ($POWER)"
-;;
-*) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
-esac
-# <<< fleet keep-awake
 { echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"
 # read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits
 # the subshell with 3, and that call site's own || refuse then stops the script)

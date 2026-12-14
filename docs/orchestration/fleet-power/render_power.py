@@ -2,8 +2,8 @@
 
 Each ACTIVE package's pin generator calls ``apply(text)`` on its connect script's text before it pins or checks it,
 so every launcher diff is mechanical and the generator's ``--check`` (hub/gen_check.sh) catches drift from the helper.
-Since the fleet portability ruling (the director, 2026-12-14), ``apply`` also renders render_portable.py's blocks
-after the predicate, and ``unrender`` undoes both. ``apply_power`` and ``unrender_power`` are the predicate alone.
+Since the fleet portability ruling (the director, 2026-12-14), ``apply`` also renders render_portable.py's block
+into an ensemble-form launcher after the predicate, and ``unrender`` undoes both. ``apply_power`` and ``unrender_power`` are the predicate alone.
 
 ``apply`` finds the launcher's power gate, which is either
 * the eavail139 form: ``PM=$(pmset -g batt) || refuse 3 ...`` and its parse (see E_FIRST), or
@@ -163,20 +163,23 @@ def apply_power(text):
 
 
 # The fleet portability family (the director's ruling, 2026-12-14) rides on the same generators: apply() renders the
-# power predicate, then render_portable's blocks; unrender() undoes both, portability first.
+# power predicate, then, for an ensemble-form launcher (one with an environment-bound constants block), render_portable's
+# block; unrender() undoes both, portability first. The eavail139 launchers are ported in their own PR (#2166, the
+# director 2026-12-14), which calls render_portable.apply() itself; here they get the predicate only.
 _rq_spec = importlib.util.spec_from_file_location("render_portable", Path(__file__).resolve().parent / "render_portable.py")
 render_portable = importlib.util.module_from_spec(_rq_spec)
 _rq_spec.loader.exec_module(render_portable)
 
 
 def apply(text):
-    """the power predicate (apply_power), then the fleet portability blocks (render_portable.apply)"""
-    return render_portable.apply(apply_power(text))
+    """the power predicate (apply_power), then for an ensemble-form launcher the portability block (render_portable)"""
+    t = apply_power(text)
+    return render_portable.apply(t) if render_portable.ANCHOR in t else t
 
 
 def unrender(text):
     """the exact inverse of apply(): render_portable.unrender, then unrender_power"""
-    return unrender_power(render_portable.unrender(text))
+    return unrender_power(render_portable.unrender(text) if render_portable.ANCHOR in text else text)
 
 
 if __name__ == "__main__":

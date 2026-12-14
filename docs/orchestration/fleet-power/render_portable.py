@@ -1,9 +1,11 @@
 """render_portable.py: render the fleet portability blocks into a launcher (the director's ruling, 2026-12-14).
 
-render_power.apply() calls ``apply(text)`` after it renders the power predicate, so every generator that already
-renders the predicate also renders these blocks, and its ``--check`` (hub/gen_check.sh) catches drift from them.
+render_power.apply() calls ``apply(text)`` on an ensemble-form launcher after it renders the power predicate, so every
+ensemble generator that renders the predicate also renders the portability block, and its ``--check``
+(hub/gen_check.sh) catches drift. The keep-awake and ledger forms below are for the eavail139 launchers, which their
+own PR ports (#2166, the director 2026-12-14) by calling ``apply`` itself; render_power does not apply them.
 
-Two forms:
+Three forms:
 
 * The ensemble form, a launcher with an environment-bound constants block ending ``# --- end of the block``. Right
   after that line goes::
@@ -33,7 +35,11 @@ Two forms:
       esac
       # <<< fleet keep-awake
 
-A launcher in neither form passes through unchanged. Every launcher must end with no macOS-only command left outside
+* A launcher with the line ``LEDGER=/Users/josephbailey/.cov2d/window-ledger.tsv`` (LEDGER_RAW; row 15, the order3
+  cleanup) gets the same OS dispatch around that line, with ledger_linux.sh as the Linux arm, between
+  ``# >>> fleet cov2d ledger`` and ``# <<< fleet cov2d ledger``.
+
+The keep-awake and ledger forms are WRAPS: (raw lines, helper, pinned sha, BEGIN prefix, END). A launcher in no form passes through unchanged. Every launcher must end with no macOS-only command left outside
 the Darwin arms, the power block, the constants block and comment lines (RESIDUAL); otherwise SystemExit.
 ``apply`` is idempotent: it re-renders an existing block from the pinned helper. ``unrender`` is its exact inverse
 and refuses a block that is not exactly what ``apply`` would render. Changing a helper means changing its pinned sha
@@ -47,11 +53,15 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parent
 REL = "docs/orchestration/fleet-power/"
 P_HELPER, P_SHA = "portable.sh", "c79eb4a6a0fc316a148ef44aec043144e1c515c51c24357ba881692b9ce149bf"
+L_HELPER, L_SHA = "ledger_linux.sh", "ad2cdbbbd09fc3d829f1e3c2f98f6ae4fc4d60828c5de225fcfaa62d40760a80"
 A_HELPER, A_SHA = "awake_linux.sh", "6356a3fd7bd14fecdfa47386401b4214a882059d8ad30b009fde7e7f6a846a56"
 P_PREFIX = "# >>> fleet portability: rendered from " + REL + P_HELPER + " sha256 "
 P_END = "# <<< fleet portability\n"
 A_PREFIX = "# >>> fleet keep-awake: rendered from " + REL + A_HELPER + " sha256 "
 A_END = "# <<< fleet keep-awake\n"
+L_PREFIX = "# >>> fleet cov2d ledger: rendered from " + REL + L_HELPER + " sha256 "
+L_END = "# <<< fleet cov2d ledger\n"
+LEDGER_RAW = "LEDGER=/Users/josephbailey/.cov2d/window-ledger.tsv\n"
 TAIL = "; do not hand-edit\n"
 ANCHOR = "\n# --- end of the block\n"
 CONSTS_START = "# --- environment-bound constants"
@@ -74,7 +84,7 @@ A_MID = ";;\nLinux)\n"
 A_TAIL = ';;\n*) echo "REFUSED: portability: unsupported OS"; exit 3 ;;\nesac\n'
 #: macOS-only commands that must not survive outside a Darwin arm (non-comment lines only)
 RESIDUAL = re.compile(r"date -j |stat -f |\bioreg\b|/usr/bin/caffeinate|DARWIN_USER_TEMP_DIR|/private/var/folders|"
-                      r"\bmd5 |sed -i ''|/usr/libexec/")
+                      r"\bmd5 |sed -i ''|/usr/libexec/|/Users/josephbailey/\.cov2d/")
 POWER_PREFIX = "# >>> fleet power predicate: rendered from "
 POWER_END = "# <<< fleet power predicate\n"
 
@@ -102,8 +112,17 @@ def p_block():
     return P_PREFIX + P_SHA + TAIL + _helper(P_HELPER, P_SHA) + P_END
 
 
+def wraps():
+    """(raw, helper name, pinned sha, BEGIN prefix, END), read at call time so a test can repin a sha"""
+    return ((AWAKE_RAW, A_HELPER, A_SHA, A_PREFIX, A_END), (LEDGER_RAW, L_HELPER, L_SHA, L_PREFIX, L_END))
+
+
+def w_block(raw, helper, pin, prefix, end):
+    return prefix + pin + TAIL + A_HEAD + raw + A_MID + _helper(helper, pin) + A_TAIL + end
+
+
 def a_block():
-    return (A_PREFIX + A_SHA + TAIL + A_HEAD + AWAKE_RAW + A_MID + _helper(A_HELPER, A_SHA) + A_TAIL + A_END)
+    return w_block(*wraps()[0])
 
 
 def _one_block(text, prefix, end):
@@ -129,16 +148,19 @@ def _consts(text):
 
 def _strip(text):
     """the launcher with any portability block removed and its call sites put back: (raw text, form or None)."""
-    p, a = _one_block(text, P_PREFIX, P_END), _one_block(text, A_PREFIX, A_END)
-    if p and a:
-        raise SystemExit("render_portable: both an ensemble and an eavail139 portability block")
-    if a:
+    p = _one_block(text, P_PREFIX, P_END)
+    for raw, _, _, prefix, end in wraps():
+        a = _one_block(text, prefix, end)
+        if not a:
+            continue
+        if p:
+            raise SystemExit("render_portable: both an ensemble block and a '%s' block" % end.strip())
         b0, b1 = a
         block = text[b0:b1]
         h = block.find("\n" + A_HEAD)
-        if h < 0 or not block[h + 1 + len(A_HEAD):].startswith(AWAKE_RAW):
-            raise SystemExit("render_portable: the keep-awake block does not wrap the caffeinate lines")
-        text = text[:b0] + AWAKE_RAW + text[b1:]
+        if h < 0 or not block[h + 1 + len(A_HEAD):].startswith(raw):
+            raise SystemExit("render_portable: the '%s' block does not wrap its Darwin lines" % end.strip())
+        text = text[:b0] + raw + text[b1:]
     if p:
         b0, b1 = p
         if not text[:b0].endswith(ANCHOR):
@@ -153,7 +175,7 @@ def _strip(text):
 
 def _residual(text):
     """refuse a macOS-only command on a non-comment line outside the Darwin arms, power block and constants block"""
-    for prefix, end in ((POWER_PREFIX, POWER_END), (A_PREFIX, A_END)):
+    for prefix, end in ((POWER_PREFIX, POWER_END),) + tuple((w[3], w[4]) for w in wraps()):
         b = _one_block(text, prefix, end)
         if b:
             text = text[:b[0]] + text[b[1]:]
@@ -187,14 +209,15 @@ def _render(raw):
             raw = raw.replace(r, new)
         i = raw.index(ANCHOR) + len(ANCHOR)
         raw = raw[:i] + p_block() + raw[i:]
-    n = raw.count(AWAKE_RAW)
-    if n > 1:
-        raise SystemExit(f"render_portable: the caffeinate start occurs {n} times, not once")
-    if n == 1:
-        i = raw.index(AWAKE_RAW)
-        if i and raw[i - 1] != "\n":
-            raise SystemExit("render_portable: the caffeinate start does not start a line")
-        raw = raw[:i] + a_block() + raw[i + len(AWAKE_RAW):]
+    for w in wraps():
+        n = raw.count(w[0])
+        if n > 1:
+            raise SystemExit(f"render_portable: `{w[0].splitlines()[0]}` occurs {n} times, not once")
+        if n == 1:
+            i = raw.index(w[0])
+            if i and raw[i - 1] != "\n":
+                raise SystemExit(f"render_portable: `{w[0].splitlines()[0]}` does not start a line")
+            raw = raw[:i] + w_block(*w) + raw[i + len(w[0]):]
     _residual(raw)
     return raw
 
@@ -215,5 +238,5 @@ def unrender(text):
 
 
 if __name__ == "__main__":
-    for name in (P_HELPER, A_HELPER):
+    for name in (P_HELPER, A_HELPER, L_HELPER):
         print(hashlib.sha256((DIR / name).read_bytes()).hexdigest(), name)
