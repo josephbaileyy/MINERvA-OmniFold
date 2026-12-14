@@ -1,0 +1,52 @@
+2026-12-14, power-predicate (fs4-readout, the owner, agreed a+b+c; director: no port, test-only). Measured on omni-fleet.
+
+THE RECORD, CORRECTED
+- On main (7c2aa2a1) mutants_stage_nullsF.py printed "SUMMARY: 15 mutants, 15 killed, 0 survived". That verdict is VACUOUS.
+  The runner had no baseline, and the unmutated suite already failed (3 Driver tests, below), so every mutant counted
+  as killed whether or not anything caught it.
+- It also contradicts the committed 12-10 receipt mutants-out.txt: "SUMMARY: 15 mutants, 13 killed, 2 survived", with
+  "SURVIVED namespace no realpath" (line 4) and "SURVIVED driver sends the original" (line 15).
+- "driver sends the original" is caught by cov2d's fence plant: plants-stage-nullsF-20a9f87a.txt line 10, "CAUGHT
+  driver sends the original".
+- "namespace no realpath": within this package the phrase appears only at mutants-out.txt:4 and
+  mutants_stage_nullsF.py:10 (git grep, main 7c2aa2a1). There is NO disposition on main. It is OPEN, owner fs4-readout.
+  This fix adds no test for it.
+
+WHY THE DRIVER TESTS FAILED (on every host, not only Linux)
+- They rewrote "SCRIPT=" + <this package's stage_nullsF_login.py> in a copy of the connect. The committed
+  fs4_stage_connect.sh (dc2ca91f..., fenced) names the login where it ran, under a cov2d scratch dir, so the rewrite
+  matched 0 times: test_fail_verdict_is_exit_6, test_gates_refuse_before_contact, test_pass_sends_the_hashed_bytes.
+- The connect also needs macOS (BSD date -j; /usr/bin/getconf DARWIN_USER_TEMP_DIR). It has already run
+  (run-20261210T210614Z) and is NOT ported.
+
+FIX, test_stage_nullsF.py and mutants_stage_nullsF.py only
+- (a) The Driver tests take the SCRIPT= line from the committed connect's bytes (_driver_script_line: exactly one,
+  non-empty, a stage_nullsF_login.py path, else AssertionError at import). New class DriverScriptLine runs on every OS.
+  It asserts the derived line is the committed one, and that this package's login hashes to the connect's SCRIPT_SHA.
+  - Driver is skipUnless(darwin). The reason names the 3 tests the skip hides off macOS.
+  - _skip_guard(), run at import, pins the classes to Tree, Driver and DriverScriptLine, and the skip set to exactly
+    Driver off macOS (none on macOS). No single test may be skipped.
+- (b) mutants_stage_nullsF.py: a BASELINE on an unmutated copy prepared like the mutants. It must pass AND the direct
+  run's "Ran N" must equal the loader's countTestCases(), the run_case check of stage0fetch mutants_tapestage.py at
+  cb1573f8. Either failure is BAD, exit 2, before any mutant. Off macOS the 5 driver mutants are NOT RUN, with that
+  reason. The runner no longer repoints the connect copy's SCRIPT= line; the test now does that itself.
+- Spot checks, scratch copies:
+  - plant a failing test: "BASELINE BAD: the unmutated suite fails (rc 1)", exit 2;
+  - plant a class after the main block: "BASELINE BAD: the direct run ran ['17'] tests, the loader finds '18'", exit 2;
+  - skip Tree, skip one DriverScriptLine test, or empty the connect copy's SCRIPT= line: each raises its
+    AssertionError at import.
+
+MEASURED ON omni-fleet (Linux, inherited umask 0002)
+- python3 -I test_stage_nullsF.py <repo> <commit>: Ran 17 tests, OK (skipped=3). Tree 13 + DriverScriptLine 1 run, the 3
+  Driver tests skip. On main it was Ran 16, FAILED (failures=3).
+- mutants_stage_nullsF.py: BASELINE PASS (Ran 17 = countTestCases 17); 15 mutants: 9 killed, 1 survived ("namespace no
+  realpath", as in the 12-10 receipt, open above), 5 not run off macOS ("driver sends the original" among them; the
+  fence plant catches it).
+
+FILES
+- test_stage_nullsF.py 3065f6be61caccd4bcadb503971da6340d8a2c4ffcb964ff09694aaa360062be -> 04918e512f8d7d00a76c19c94b1796e84336e8aa457a916b9d8d3773032c3bfb
+- mutants_stage_nullsF.py 5d2e07aa7ca093fb66eb091f6b2d3c0dbf8b7e21acd9d696a906a4200bd7b3ce -> eec8ad9b301afd76174ff8cc77e3efd0586eea9f7012a9c58510c79f88e98398
+- Both are listed in SHA256SUMS.txt and fence-out-stage-nullsF-20a9f87a.txt (the fence ran at 20a9f87a). Those record
+  files are NOT changed: they keep the old shas as history, as period-stage's TEST-FIX-20261212 did.
+- Untouched: fs4_stage_connect.sh, stage_nullsF_login.py, fence_stage_nullsF.py, plants_stage_nullsF.py, SHA256SUMS.txt,
+  fence-out/plants outputs, mutants-out.txt, test-out.txt, PLAN.txt and run-20261210T210614Z/.
