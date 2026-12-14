@@ -1028,10 +1028,10 @@ def main(argv: list[str]) -> int:
         out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s)" for f, b in bases.items()),
                *sorted(f"  {l}" for b in bases.values() for l in b)]
         for name, (old, new, fname) in {**CONTROLS, **ALL}.items():
-            sel_key = fname if fname in selections else None
-            base = bases[sel_key]
             if only and name not in only and name not in CONTROLS:
                 continue
+            sel_key = fname if fname in selections else None
+            base = bases[sel_key]
             f = pkg / fname
             orig = f.read_text()
             n = orig.count(old)
