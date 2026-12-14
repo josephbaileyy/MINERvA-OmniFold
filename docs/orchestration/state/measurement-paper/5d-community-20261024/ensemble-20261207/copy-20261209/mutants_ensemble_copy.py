@@ -637,7 +637,10 @@ MIRROR_GIT = "the worktree's .git file copied (a gitfile to its gitdir) or a sym
 
 def run(pkg, suites=SUITES, skips=None):
     """Each suite verbose, so every skip is counted BY REASON into ``skips`` (a Counter of (suite, reason))."""
-    env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    # FLEET_HOSTS_REPO: the real checkout fleet_test_support reads fleet-hosts.txt from in a mirror (#2187,
+    # DIR-RULING-POWER-SKIP-20261214: it then ERRORs, never skips); this mirror also carries the worktree's .git file
+    env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
+               FLEET_HOSTS_REPO=os.environ.get("FLEET_HOSTS_REPO", str(REPO)))
     fails, tails, ok = [], [], True
     for suite in suites:
         t = subprocess.run(["nice", "-n", "19", sys.executable, "-B", str(pkg / suite), "-v"], capture_output=True,
@@ -715,8 +718,9 @@ def main(argv=None):
         ok, info = run(mirror(tmp / "base"), a.suites, mirrored)
         bad = skip_gate(mirrored, live)
         lines.append("BASELINE %s  %s" % ("BAD (%s)" % bad if bad and ok else "PASS" if ok else "FAIL", info))
-        lines.append("BASELINE SKIPS by reason: mirror total %d %s; live tree total %d %s; mirror .git: %s" % (
-            sum(mirrored.values()), show_skips(mirrored), sum(live.values()), show_skips(live), MIRROR_GIT))
+        lines.append("BASELINE SKIPS by reason: mirror total %d %s; live tree total %d %s; mirror .git: %s; FLEET_HOSTS_REPO=%s" % (
+            sum(mirrored.values()), show_skips(mirrored), sum(live.values()), show_skips(live), MIRROR_GIT,
+            os.environ.get("FLEET_HOSTS_REPO", str(REPO))))
         print("\n".join(lines[-2:]), flush=True)
         if not ok or bad:
             a.out.write_text("\n".join(lines) + "\n")
