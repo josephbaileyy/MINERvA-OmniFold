@@ -1,0 +1,29 @@
+# The fleet EAV139_LOG seed (the director's ruling and approval, 2026-12-14)
+
+Installed at /home/agent/eav139-fleet/EAV139_LOG.txt (dir 0700, file 0600) on omni-fleet. Its sha256 is the sha256 of
+EAV139_LOG.draft.txt in this directory: 6f410c9c067d9c0753da66bbcf1209e297439da7b75f45128856f08ab3d931ab.
+
+Census: the committed sacct records of every eav139_ job in the fence's 14-day window.
+- docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/job-r7-20261213T193931Z/sacct.txt (17 eav139_
+  jobs, sacct -X -S now-14days at 2026-12-13T19:39Z, from the refused r7 submit)
+- docs/orchestration/state/cov2d-fleet-20261214/census-20261214T003603Z/census.txt (#2168; 2026-12-12 onward at
+  2026-12-14T00:36Z: 63062532, 63090886, 63095589, no other eav139_ job)
+Every seeded job is terminal in them, and every eav139_ job in them is seeded (check-out.txt).
+
+LITERAL lines (9): byte-identical to a committed log line (an EAV139_LOG.txt receipt, or the exact grep -x -F line of
+an eav139-log-line.txt receipt): 62433042 62487548 62727334 62948219 62962198 62979872 62991871 63009841 63020253.
+
+GAP lines (8): the JID is committed but no literal log line is. Each carries `SEED-GAP src=<path>:<line>@<commit>`;
+the named committed line states its time limit (an sbatch -t, the u1 filler's LIMIT, or a sacct Timelimit column).
+The records were read at main 3bcc2eb0c55bff41bf1c372f214e616c5362747e; 63095589's source is on branch receipts/order3-job-r6-20261213 at e524b546d7524cca19f3adc207da67c0fd1a4253 only.
+62880831 (u1c) has no submit receipt: its limit is the filler's LIMIT. 62897721 (asc): the package's sbatch.
+
+The fence: the job connect's fence (eav139_order3_connect.sh, the sacct fence) keys on the JID alone (the first
+token), so field 2 and the marker are records. The header's first token '#' matches no JID.
+
+Reconciliation: when laptop-final lands, diff the laptop log against this file and APPEND only; never rewrite.
+
+Files: check_eav139_seed.py (the install gate; fails closed), check-out.txt (its run on the draft before the install),
+plants-out.txt (12 planted defects, each refused, and the control).
+reconcile-laptop.txt: the laptop log (laptop-final 20261214T025038Z) equals this seed on all 17 (jid, limit_s, name);
+nothing was appended.
