@@ -112,14 +112,31 @@ class PilotPartGate(unittest.TestCase):
 
     def test_the_committed_plan_binds_rs5_only(self):
         """The re-pin binds what set validation (RS5) needs: its fields, ll5d_pilot_part (RS4's records) and
-        a3_binding. Production's fields and its other gates stay UNBOUND until RS5 has PASSED."""
+        a3_binding; the RS5 binding (2026-12-14) adds validation_pass, RS5's PASS. Production's fields and its other
+        gates stay UNBOUND."""
         plan = json.loads((HERE / "plan.json").read_text())
         self.assertEqual(set(plan["gates"]), rl.PLAN_GATES)
         self.assertTrue(all(v is not None for v in plan["sets"]["validation"].values()))
         for which in ("rerun", "new"):
             self.assertTrue(all(v is None for v in plan["sets"][which].values()), which)
-        self.assertEqual([k for k, v in plan["gates"].items() if v is None],
-                         ["a2_binding", "rerun_class_pass", "validation_pass"])
+        self.assertEqual([k for k, v in plan["gates"].items() if v is None], ["a2_binding", "rerun_class_pass"])
+
+    def test_the_committed_validation_pass_holds_on_the_committed_verdict(self):
+        """validation_gate on the committed plan's validation_pass, RS5's committed verdict and the table built at the
+        login's commits (its sha from tables/SHA256SUMS, as the login takes it): PASS, five products, and the plan's
+        own fix_validation (which set new's job reads from the plan) is exactly the verdict's, the one the gate
+        checks. No scratch: the purge gate is the submit's."""
+        import re as _re
+        login = (HERE / "ll5d_login.sh").read_text()
+        commit, producer = (_re.search(rf"^{k}=([0-9a-f]{{40}})", login, _re.M).group(1) for k in ("COMMIT", "PRODUCER"))
+        table, *_ = rl.mlt.build(REPO, commit, producer)
+        sums = dict(reversed(l.split()) for l in (HERE / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip())
+        gate = json.loads((HERE / "plan.json").read_text())["gates"]["validation_pass"]
+        out = rl.validation_gate(gate, REPO, table, {"sha256": sums["ll5d-launch.json"]})
+        self.assertIs(out["pass"], True)
+        self.assertFalse(out["purge_checked"])
+        self.assertEqual(len(out["products"]), 5)
+        self.assertEqual(out["fix_validation"], gate["fix_validation"])
 
     def test_the_committed_rs5_gates_hold_on_the_real_records(self):
         """check_plan for set validation, on the committed plan, the real RS4 records and A3 decision, and the table

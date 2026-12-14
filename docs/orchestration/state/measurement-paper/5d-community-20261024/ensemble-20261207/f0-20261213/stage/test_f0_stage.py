@@ -37,6 +37,13 @@ render_power = importlib.util.module_from_spec(_rp_spec)
 _rp_spec.loader.exec_module(render_power)
 REPO = os.environ.get("F0_REPO") or subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], check=True,
                                                    stdout=subprocess.PIPE, text=True).stdout.strip()
+from pathlib import Path  # noqa: E402
+import importlib.util as _fts_ilu  # noqa: E402  the fleet VM's launcher-test support (docs/orchestration/fleet-power)
+_fts_path = next(str(p / "docs/orchestration/fleet-power/fleet_test_support.py") for p in Path(os.path.abspath(__file__)).parents
+                 if (p / "docs/orchestration/fleet-power/fleet_test_support.py").is_file())
+_fts_spec = _fts_ilu.spec_from_file_location("fleet_test_support", _fts_path)
+fts = _fts_ilu.module_from_spec(_fts_spec)
+_fts_spec.loader.exec_module(fts)
 BASE = "acb34a82b38adb32594914d9f09914084a73e37d"      # origin/main when the package was built; the sources' commit
 ENS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
 ORIG_BANK = ENS + "/staging-20261208/stage_bank_dtn.py"
@@ -711,9 +718,9 @@ def sub_bash(src, **kv):
 class Launcher(unittest.TestCase):
     def setUp(self):
         # the launcher's safe_dir needs a parent chain with no group/other write: this user's own temp dir
-        base = os.path.realpath(subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], check=True,
-                                               stdout=subprocess.PIPE, text=True).stdout.strip())
+        base = fts.private_tmp_base()
         self.d = os.path.realpath(tempfile.mkdtemp(prefix="f0c-", dir=base))
+        fts.fleet_checkout(self.d)
         os.chmod(self.d, 0o700)
         for name in ("stage_bank_dtn.py", "put_table_login.py", "stage_tape_f0.py", "lstat_inplace_login.py"):
             shutil.copy(os.path.join(HERE, name), self.d)
@@ -790,6 +797,7 @@ class Launcher(unittest.TestCase):
         self.assertEqual(self.run_l(p, "0" * 64).returncode, 3)
         self.assertEqual(self.run_l(p, s, "NOT-A-TOKEN").returncode, 2)
         self.assertEqual(self.run_l(p, s, "ACK-COV2D-OTHER").returncode, 3)
+        fts.refuse_power(self.d, lambda: None)   # Linux: an allowlist without this host; Darwin: the POWER below
         self.assertEqual(self.run_l(p, s, env={"POWER": "Battery Power"}).returncode, 3)
         self.assertEqual(self.calls(), [])
 
@@ -898,7 +906,7 @@ class Launcher(unittest.TestCase):
         os.mkdir(fk)
         cnt = os.path.join(self.d, "date-j-count")
         with open(os.path.join(fk, "date"), "w") as fh:
-            fh.write('#!/bin/bash\ncase " $* " in *" -j "*) n=$(cat "%s" 2>/dev/null || echo 0); echo $((n+1)) > "%s"\n'
+            fh.write('#!/bin/bash\ncase " $* " in *" -j "*|*" -d "*) n=$(cat "%s" 2>/dev/null || echo 0); echo $((n+1)) > "%s"\n'
                      '  [ "$n" -ge 1 ] && { echo "4102444800 junk"; exit 0; } ;; esac\nexec /bin/date "$@"\n' % (cnt, cnt))
         os.chmod(os.path.join(fk, "date"), 0o755)
         p, s = self.launcher()
