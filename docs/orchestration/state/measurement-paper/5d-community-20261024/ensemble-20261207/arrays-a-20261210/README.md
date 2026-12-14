@@ -154,6 +154,71 @@ inside a cov2d window.
 - **Tests:** `test_make_arrays_a_tables.py` (CrespIdentity, CrespConstants, BuildCresp: receipt, roster, reference,
   fence and code-set refusals), `test_run_arrays_a.py` (CrespTable), `test_class_manifest_arrays_a.py` (CrespHook).
 
+## The class: cresp139 (C_resp's DEF 139 array, 2026-12-14; ibu-chi)
+
+- **What it is:** all 11 of C_resp's frozen-roster rows (`mp1s1_<variant>_b-_j-`). Each row is a DEF 139 reproduction
+  by C-BIND against its eav139 U-B 2e product (binding-u1 §4, job 63090886 COMPLETED 0:0). It is the array that
+  waits on cresp135's DEF 135 `VALIDATION PASS` (ENSEMBLE D:81-84), and its GO waits on that line too. Every member is
+  a central data unfold (`--construction data --pairs=-:-`), so KNOWN_ISSUES 113 does not reach it. The director
+  accepted the class's producer on 2026-12-14 (C_resp 139-mode).
+- **References and pins:** the references are U-B's products, in place at
+  `/pscratch/sd/j/josephrb/eav139-u1b/lane<N>/out/mp1s1_<variant>/`. Each one is retained until this class's verdict
+  is committed (DIR-RULING-EAV139-U1B-RETAIN-20261214). Every pin comes from the committed U-B fetch
+  (`v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/`, on main since #2171):
+  - `npz.manifest.txt` `f1032164…`;
+  - the 7 lanes' `out/lane<N>/out/steps.json` (`UB_STEPS_SHA`).
+
+  The generator first requires the fetch to be a PASS on every lane: rc 0, sacct COMPLETED 0:0, STOP-LINES empty, and
+  each lane EVIDENCE OK and SUMS OK (the verdict on main reads `VERDICT U-B fetch: PASS`, 8/8). It then requires each
+  member's reference and rebound background to be its lane's rc-0 output at the manifest's digest, and the MP-1 v2
+  dump to be its lane's verified input. Lanes and variants: 1 zero, proton_m1; 2 proton_p1, meson_m1; 3 meson_p1,
+  em_m1; 4 em_p1, other_m1; 5 other_p1; 6 xtalk_m1; 7 xtalk_p1.
+- **The roster:** `tables/rosters/cresp-139.tsv` (`ffb16b2f…`, generated) holds the 11 rows at their U-B digests with
+  location `pscratch:<reference>`. `check_table` (`cbind_roster_139`) requires its names to be exactly the frozen
+  roster's 11 C_resp rows. It also requires each member's reference to be its row, and each member's cmd to run
+  `--definition 139 --roster {W}/<it> --expect-roster-sha256 <it> --reference <row> --expect-reference-sha256 <row>`,
+  each option exactly once. The wrapper's C-ANCHOR form then binds the product to the row. No wrapper change: C_resp is
+  one of `s5p_numerics`' data classes, and C-PINS checks the argv pins against the reference's meta.
+- **Producer:** `c1cba7bf` (cresp135's). U-B executed `deploy-4e4b4f56`, and every file of that deploy's code record
+  is the producer's byte for byte except `nd-unfolding/s5p_truths.py` (`6c6dbc05…` here, `da60de3f…` in U-B). There,
+  commit 66cf3129 adds a `fine_ratio` truth kind that the MP-1 S1 line (truth nominal) never dispatches, and the file
+  is outside the product's recorded code set. The generator pins both digests (`UB_CODE_DIFF`): any other difference
+  refuses.
+- **Reads (a census class):** each member reads P rev 3's `eav139-b3-p3/mp1/out/mp1_<variant>_v2.npz` and the
+  rebound `eav139-u1b/lane<N>/out/bkg_<variant>/lat_<variant>_bkg.npz`, as `reads` {path: sha256}. They are
+  re-hashed by the census and are exactly the `--npz`/`--bkg` of the member's pinned argv file (cresp135's rules).
+- **One kinematics table per dump** (ENSEMBLE §403): the table has `tables` (one `{member, path, cmd}` per member,
+  `table/mp1_<variant>_v2.table.npz`) and no shared `table`. `check_table` (`per_member_tables`) requires each step to
+  be a DEF 139 `--make-table` on that member's argv file with that member's `--input-root` set. The first job builds
+  all 11 tables in turn (srun step `make-table` each, record `table_steps`). main and repeat re-hash each one against
+  the first job's record (`first_table`), as the hook does (`per_member_tables`). The debug smoke builds only its
+  member's table.
+- **Plan** (basis: U-B's own 2e steps, lane 5 `steps.json` `122febc3…`; 11 unfolds, 7 at once on one node took
+  812–1,033.5 s): 4 members per task, so 3 tasks of one wave each.
+  - Member budget: 1,033.5 s × 1.25 = **1,292 s** (`CLASSES["cresp139"]["member_budget_s"]`). This departs from the
+    999 s pilot-c rule and is the director's call at PR:head.
+  - Time limits: main and repeat 0:24; first 0:16 (11 table steps × 19.9 s, plus gates).
+  - Node-h: 2.667 held; reservation and cap 3.0. `array_max_concurrent` 3; `scratch_need_kib` 23,626,627.
+- **Jobs:** tag `c39` (`ensarradbg_c39`, `ensarra_{first,main,rep}_c39`). This is a NEW job-name family: every fence is
+  told before its GO. The debug member is `mp1s1_other_p1_b-_j-`, U-B's longest step.
+- **The verdict:** `class_manifest_arrays_a.py --class cresp139` CERTIFIES all 11, under cresp135's rules. The fixed
+  member set is `VALIDATION_MEMBERS["cresp139"]`, the 11 at their 139 roster digests. It prints
+  `CERTIFIED: cresp139, N of 11 C_resp rows…` and no verifier command. The release verifier's C-COMPLETE reads the
+  frozen 135 digests. The DEF 139 roster mode (`../class-verifier-20261209/class_verify_roster139.py`) is for
+  reference-free members: it refuses any roster row the release roster lists (its docstring, line 22), and all 11
+  rows are release-roster rows. The verify package (`verify-arrays-20261211`) does not name the class.
+  Search: `git grep -l -e '--roster' -- class-verifier-20261209` (6 files: README.md, class_verify_roster139.py, its
+  test, test_ensemble_class_verify.py and two read records; none in ensemble_class_verify.py) and
+  `git grep -l cresp139 -- verify-arrays-20261211` (only connect-vs-arrays-a.diff, the diff of arrays-a's launcher) @ 3eb43057ef8d9ea24b77aed92abe3787b65ba93c
+- **Known limits:** as cresp135, the debug census hashes the inputs on the compute node, so a missing input costs one
+  debug allocation. The table steps run one after another in the first job (about 220 s).
+- **Tests:** `test_make_arrays_a_tables.py` (Cresp139Identity, Cresp139Constants, BuildCresp139),
+  `test_run_arrays_a.py` (Cresp139Table, Cresp139Tables, Cresp139Debug), `test_class_manifest_arrays_a.py`
+  (Cresp139Hook), `test_check_packing_arrays_a.py` (Cresp139Smoke) and `test_arrays_a_scripts.py` (the producer
+  line, the class and tag).
+- **Mutants:** `tests/mutants_arrays_a.py` CR139 (86), plus the 34 older mutants this class's edits moved, each
+  retargeted with its intent unchanged.
+
 ## Files
 
 | file | what |
@@ -212,7 +277,7 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 | main | `ensarra_main_uni` | regular / 1:15, `--array=0-10%C`, afterok first | 16 members per element |
 | repeat | `ensarra_rep_uni` | regular / 0:30, `--array=0-10%C`, aftercorr main | C-REPEAT: main element K's FIRST member re-run on ANOTHER node |
 
-seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135 uses the tag `cre`.
+seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135 uses the tag `cre`; cresp139 uses `c39`, and its first job (0:16) builds the 11 per-dump tables.
 
 ## The debug smoke (the director's ruling, 2026-12-10)
 
@@ -348,6 +413,13 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
      (`6ca02c3d…`) and `lat_zero_bkg.npz` (`f09727d0…`); the census re-hashes both before any charge in production;
    - the committed MP-1 S1 reference `phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz` (`f1d5178a…`, in the deploy).
    Its jobs are `ensarradbg_cre` and `ensarra_{first,main,rep}_cre`.
+   **cresp139 reads none of the 12-08 stage either.** Its read set is:
+   - the producer worktree at `c1cba7bf`;
+   - P rev 3's `eav139-b3-p3/mp1/out` (exactly the 11 `mp1_<variant>_v2.npz`);
+   - U-B's `eav139-u1b/lane<N>/out/bkg_<variant>` (the rebound backgrounds) and `out/mp1s1_<variant>` (the
+     references), all 22 in the table's `input_roots`; the census re-hashes the 22 reads before any charge;
+   - the committed DEF 139 roster `tables/rosters/cresp-139.tsv` (in the deploy).
+   Its jobs are `ensarradbg_c39` and `ensarra_{first,main,rep}_c39`.
    Also tell cov2d about the new job family `ensarra*` and the PW prefixes `ensemble-debug-arraysa-` and
    `ensemble-arraysa-`.
 3. Debug smoke: `connect_arrays_a.sh <sha> <token> debug <M> <class>`. Commit the OUT unread.
@@ -366,6 +438,9 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    file re-hashed, every control passing with C-BIND among them, and the C-REPEAT witness the same way on another node.
    Anything else exits 2. That line, committed with the hook's TSVs, is the DEF 135 result C_resp's DEF 139 array
    waits on; no class verifier runs on the class (it would count 1 of 11 rows).
+   **cresp139: the hook CERTIFIES the 11** the same way, against the committed DEF 139 roster's digests, and prints
+   `CERTIFIED: cresp139, …`. That line, committed with the TSVs, is the class result; the hook prints no verifier
+   command (the class section says why).
 
 ## Regenerating
 
@@ -374,7 +449,9 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
   `0d4963ac…  members=175 files=450` (two runs byte-identical; re-checked after `--class`, 2026-12-11); seeds at
   C = `b7accade…` with `--producer a4fde1d9cae498d39161dd0478de95258db36c69` prints `601723da…  members=80 files=80`
   (the fix validations, 2026-12-12; two runs byte-identical; before the fix, `628df344…` printed `5a37ad59…`); universes139 at
-  C = `316dbc3c…` prints `dca59e51…  members=175 files=191` (two runs byte-identical). The generator refuses an out dir that already holds the
+  C = `316dbc3c…` prints `dca59e51…  members=175 files=191` (two runs byte-identical). cresp139 at C = `aba236ab…` (main
+  692d5ae8 with eav139's U-B fetch 2cccc522) with `--producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f` prints
+  `55e63b2a…  members=11 files=12` (two runs byte-identical, 2026-12-14). The generator refuses an out dir that already holds the
   table or `attempts/`.
 - **Pins:** `python3 -B fill_arrays_a_pins.py`, then `--check`.
 - **Diff:** for each pair (connect_ll5d.sh, connect_arrays_a.sh), (ll5d_login.sh, login_arrays_a.sh),
