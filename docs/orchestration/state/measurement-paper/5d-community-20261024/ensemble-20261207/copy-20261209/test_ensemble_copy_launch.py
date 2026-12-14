@@ -652,9 +652,10 @@ class Job(World):
     def test_the_copy_refuses_a_list_not_at_the_gos_sha(self):
         rc, out, pw = self.job("list")
         self.assertEqual(rc, 0, out)
-        rc, out, pw = self.job("copy", "0" * 64)
-        self.assertEqual(rc, 2, out)
-        self.assertIn("not the GO's " + "0" * 64, out)
+        rc, out, pw = self.job("copy", "0" * 64)       # ensemble_copy.py's --expect-list-sha256 refuses (s7.3: the
+        self.assertEqual(rc, 9, out)                       # shell no longer pre-hashes the list by path)
+        self.assertIn("ENS-COPY FAIL LIST: ", out)
+        self.assertIn(", not " + "0" * 64, out)
         self.assertEqual(list(self.cfs.iterdir()), [])
 
     def test_a_failed_copy_leaves_no_record_on_pscratch(self):
@@ -1323,7 +1324,9 @@ class Read1Job(World):
         names = block.replace("\\\n", " ").replace("$HERE", here).split()
         self.assertEqual(sorted(names), sorted(fp.BOUND))
 
-    def test_f7_a_symlinked_record_on_cfs_is_not_exported(self):
+    def test_f7_the_job_never_reads_the_records_back_from_cfs(self):
+        """s7.3 read 1, BLOCKER 4: ensemble_copy.py writes the records into PW itself (--record-dir). A CFS record swapped
+        for a symlink after the copy ends is never read: the job passes, and PW holds the bytes the copy wrote."""
         rc, out, pw = self.job("list")
         lsha = sha((pw / "list.tsv").read_bytes())
         wrap = self.d / "py-wrap"
@@ -1338,9 +1341,151 @@ class Read1Job(World):
         e = self.env(REAL_PY=sys.executable, T_SWAP=str(self.cfs / "ens-copy-laterals"), SLURM_JOB_ID="4242")
         p = subprocess.run(["bash", str(job), str(cpw), M, CLASS, "copy", lsha], capture_output=True, text=True, env=e,
                            timeout=300)
-        self.assertEqual(p.returncode, 2, p.stdout)
-        self.assertIn("COPY-RECORD.json is a symlink", p.stdout)
-        self.assertFalse((cpw / "COPY-RECORD.json").exists())
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertFalse((cpw / "COPY-RECORD.json").is_symlink())
+        self.assertEqual((cpw / "COPY-RECORD.json").read_bytes(),
+                         (self.cfs / "ens-copy-laterals" / "rec.real").read_bytes())
+
+    def test_f7_a_pw_record_swapped_for_a_link_after_the_copy_is_reported_by_pythons_digest(self):
+        """s7.3 read 2, MAJOR 1: the job no longer hashes the PW records by path (R21's pfile is gone). It echoes the
+        digests ensemble_copy.py printed on its DONE line, which Python took through the keyed --record-dir after its
+        writes. A record swapped, after Python exits, for a symlink to other bytes is never opened by the job: the
+        digest it reports is the record Python wrote."""
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        wrap = self.d / "py-wrap-pw"
+        wrap.write_text("#!/bin/bash\n\"$REAL_PY\" \"$@\"; rc=$?\n"
+                        "case \"$*\" in *ensemble_copy.py*) d=\"$T_SWAP\"; mv \"$d/COPY-RECORD.json\" \"$d/rec.real\"; "
+                        "cp \"$d/rec.real\" \"$d/rec.fake\"; printf x >> \"$d/rec.fake\"; "
+                        "ln -s rec.fake \"$d/COPY-RECORD.json\";; esac\nexit $rc\n")
+        wrap.chmod(0o755)
+        src = sub1((HERE / "sbatch_ensemble_copy.sh").read_text(), "PY", str(wrap))
+        job = self.d / "job-wrap-pw.sh"
+        job.write_text(sub1(src, "DEST_PARENT", self.cfs))
+        cpw = self.deploy("copy")
+        e = self.env(REAL_PY=sys.executable, T_SWAP=str(cpw), SLURM_JOB_ID="4242")
+        p = subprocess.run(["bash", str(job), str(cpw), M, CLASS, "copy", lsha], capture_output=True, text=True, env=e,
+                           timeout=300)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertTrue((cpw / "COPY-RECORD.json").is_symlink())        # the swap happened
+        real = sha((cpw / "rec.real").read_bytes())
+        self.assertNotEqual(real, sha((cpw / "rec.fake").read_bytes()))  # the link names other bytes
+        self.assertIn("%s  %s/COPY-RECORD.json\n" % (real, cpw), p.stdout)
+        done = [x for x in p.stdout.splitlines() if "ENS-COPY DONE " in x]      # "copy rc=0: ENS-COPY DONE ..."
+        self.assertEqual(len(done), 1, p.stdout)
+        self.assertIn(" record_sha256=%s " % real, done[0])
+
+    def list_job_with(self, after):
+        """The list phase with ensemble_copy_list.py wrapped: ``after`` (bash) runs once it exits, $T_PW the list PW;
+        the wrapper's stdout lands in the phase's .out, after the lister's own lines."""
+        wrap = self.d / "py-wrap-list"
+        wrap.write_text("#!/bin/bash\n\"$REAL_PY\" \"$@\"; rc=$?\n"
+                        "case \"$*\" in *ensemble_copy_list.py*) %s;; esac\nexit $rc\n" % after)
+        wrap.chmod(0o755)
+        job = self.d / "job-wrap-list.sh"
+        job.write_text(sub1(sub1((HERE / "sbatch_ensemble_copy.sh").read_text(), "PY", str(wrap)), "DEST_PARENT",
+                            self.cfs))
+        pw = self.deploy("list")
+        p = subprocess.run(["bash", str(job), str(pw), M, CLASS, "list"], capture_output=True, text=True,
+                           env=self.env(REAL_PY=sys.executable, T_PW=str(pw), SLURM_JOB_ID="4242"), timeout=300)
+        return p, pw
+
+    def test_read2_the_list_digest_is_the_listers_not_the_file_hashed_after(self):
+        """s7.3 read 2, MAJOR: the list phase reports the digest ensemble_copy_list.py printed for the bytes it wrote.
+        list.tsv changed after the lister exits is never re-hashed by path: the job reports the lister's digest."""
+        p, pw = self.list_job_with('cp "$T_PW/list.tsv" "$T_PW/l.orig"; printf x >> "$T_PW/list.tsv"')
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        orig = sha((pw / "l.orig").read_bytes())
+        self.assertNotEqual(orig, sha((pw / "list.tsv").read_bytes()))
+        self.assertIn("%s  %s/list.tsv\n" % (orig, pw), p.stdout)
+
+    def test_read2_a_list_phase_without_the_listers_closing_line_refuses(self):
+        """No ENS-COPY-LIST line naming $PW/list.tsv as the lister's last stdout line: the job stops, with no digest."""
+        p, pw = self.list_job_with('echo "ENS-COPY-LIST /elsewhere/list.tsv rows=1 sha256=%s"' % ("0" * 64))
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("list rc 0 without its ENS-COPY-LIST line for %s/list.tsv" % pw, p.stdout + p.stderr)
+        self.assertNotIn("  %s/list.tsv\n" % pw, p.stdout)
+
+    def copy_job_with(self, after, lsha):
+        """The copy phase with ensemble_copy.py wrapped: ``after`` (bash) runs once it exits, $T_PW the copy PW."""
+        wrap = self.d / "py-wrap-copy"
+        wrap.write_text("#!/bin/bash\n\"$REAL_PY\" \"$@\"; rc=$?\n"
+                        "case \"$*\" in *ensemble_copy.py*) %s;; esac\nexit $rc\n" % after)
+        wrap.chmod(0o755)
+        job = self.d / "job-wrap-copy.sh"
+        job.write_text(sub1(sub1((HERE / "sbatch_ensemble_copy.sh").read_text(), "PY", str(wrap)), "DEST_PARENT",
+                            self.cfs))
+        pw = self.deploy("copy")
+        p = subprocess.run(["bash", str(job), str(pw), M, CLASS, "copy", lsha], capture_output=True, text=True,
+                           env=self.env(REAL_PY=sys.executable, T_PW=str(pw), SLURM_JOB_ID="4242"), timeout=300)
+        return p, pw
+
+    CRAFT_DONE = "ENS-COPY DONE files=1 bytes=1 sums_sha256=%s record_sha256=%s atime_moved=0" % ("a" * 64, "b" * 64)
+
+    def test_read3_a_replaced_copy_log_with_a_crafted_done_line_stops(self):
+        """s7.3 read 3, BLOCKER: the copy's own stdout is genuine; its log replaced by one ending in a crafted DONE
+        line STOPS the job, and the crafted digests are never printed as PW's records."""
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        p, cpw = self.copy_job_with('mv "$T_PW/copy.out" "$T_PW/copy.out.real"; echo "%s" > "$T_PW/copy.out"'
+                                    % self.CRAFT_DONE, lsha)
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("the phase log %s/copy.out was replaced" % cpw, p.stdout + p.stderr)
+        self.assertNotIn("a" * 64, p.stdout.replace(self.CRAFT_DONE, ""))
+
+    def test_read3_an_appended_copy_log_with_a_crafted_done_line_stops(self):
+        """The same log (same inode) with a crafted DONE line appended after the copy exits: STOP."""
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        p, cpw = self.copy_job_with('sleep 1; echo "%s" >> "$T_PW/copy.out"' % self.CRAFT_DONE, lsha)
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("does not end in the line its phase printed", p.stdout + p.stderr)
+        self.assertNotIn("%s  %s/COPY.SHA256SUMS" % ("a" * 64, cpw), p.stdout)
+
+    def test_read3_a_done_line_with_trailing_junk_is_refused(self):
+        """The copy's own stdout ends in a DONE line with a trailing field: not the canonical line, STOP."""
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        wrap = self.d / "py-wrap-junk"
+        wrap.write_text("#!/bin/bash\ncase \"$*\" in *ensemble_copy.py*) \"$REAL_PY\" \"$@\" > \"$T_PW/o.tmp\"; rc=$?; "
+                        "sed '$ s/$/ junk=1/' \"$T_PW/o.tmp\"; exit $rc;; esac\nexec \"$REAL_PY\" \"$@\"\n")
+        wrap.chmod(0o755)
+        job = self.d / "job-wrap-junk.sh"
+        job.write_text(sub1(sub1((HERE / "sbatch_ensemble_copy.sh").read_text(), "PY", str(wrap)), "DEST_PARENT",
+                            self.cfs))
+        cpw = self.deploy("copy")
+        p = subprocess.run(["bash", str(job), str(cpw), M, CLASS, "copy", lsha], capture_output=True, text=True,
+                           env=self.env(REAL_PY=sys.executable, T_PW=str(cpw), SLURM_JOB_ID="4242"), timeout=300)
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("copy rc 0 without a canonical DONE line", p.stdout + p.stderr)
+        self.assertNotIn("  %s/COPY.SHA256SUMS" % cpw, p.stdout)
+
+    def test_read3_a_replaced_list_log_with_a_crafted_list_line_stops(self):
+        p, pw = self.list_job_with('mv "$T_PW/list.out" "$T_PW/list.out.real"; '
+                                   'echo "ENS-COPY-LIST $T_PW/list.tsv rows=1 sha256=%s" > "$T_PW/list.out"' % ("c" * 64))
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("the phase log %s/list.out was replaced" % pw, p.stdout + p.stderr)
+        self.assertNotIn("c" * 64 + "  ", p.stdout)
+
+    def test_read3_an_appended_list_log_with_a_crafted_list_line_stops(self):
+        p, pw = self.list_job_with('sleep 1; echo "ENS-COPY-LIST $T_PW/list.tsv rows=1 sha256=%s" >> "$T_PW/list.out"'
+                                   % ("c" * 64))
+        self.assertNotEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("does not end in the line its phase printed", p.stdout + p.stderr)
+        self.assertNotIn("c" * 64 + "  ", p.stdout)
+
+    def test_f7_a_planted_phase_log_in_pw_is_not_overwritten(self):
+        """noclobber: the job's own logs under PW are new files. A planted $PW/copy.out stops the copy before it runs
+        and keeps its bytes."""
+        rc, out, pw = self.job("list")
+        lsha = sha((pw / "list.tsv").read_bytes())
+        cpw = self.deploy("copy")
+        (cpw / "copy.out").write_text("planted\n")
+        rc, out, _ = self.job("copy", lsha, deploy=False)
+        self.assertEqual(rc, 2, out)                       # a STOP since read 3's child() (read 4: deliberate)
+        self.assertIn("STOP cannot create a new", out)
+        self.assertEqual((cpw / "copy.out").read_text(), "planted\n")
+        self.assertFalse((self.cfs / "ens-copy-laterals").exists())
 
     def test_f7_an_existing_record_file_in_pw_is_not_overwritten(self):
         rc, out, pw = self.job("list")
@@ -1348,9 +1493,10 @@ class Read1Job(World):
         cpw = self.deploy("copy")
         (cpw / "COPY.SHA256SUMS").write_text("planted\n")
         rc, out, _ = self.job("copy", lsha, deploy=False)
-        self.assertEqual(rc, 2, out)
-        self.assertIn("STOP copying the record files back to PW", out)
+        self.assertEqual(rc, 9, out)                       # ensemble_copy.py refuses before writing anything
+        self.assertIn("RECORD: ", out)
         self.assertEqual((cpw / "COPY.SHA256SUMS").read_text(), "planted\n")
+        self.assertFalse((self.cfs / "ens-copy-laterals").exists())
 
 
 class Read1Fetch(FetchWorld):
@@ -1474,6 +1620,58 @@ class Read2Fetch(FetchWorld):
         r = self.go("fetch", CLASS, "list")
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("laterals is a symlink)", r.stdout)
+
+
+class Read4Child(unittest.TestCase):
+    """s7.3 read 4 (NEW MAJOR): the phase-log check must compare the log's last line to the child's own last line as
+    BYTES, as tail -n 1 and $(...) see them, so a genuine line holding a non-UTF-8 path or U+2028 neither STOPs nor
+    loses the child's status. Runs the job's own child() text in a bash harness."""
+
+    CHILD = re.search(r"\nchild\(\) \{\n.*?\n\}\n", (HERE / "sbatch_ensemble_copy.sh").read_text(), re.S).group(0)
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="enscopy-child-"))
+        self.addCleanup(shutil.rmtree, self.d)
+
+    def child(self, data, code=0, planted=False):
+        if planted:
+            (self.d / "phase.out").write_bytes(b"planted\n")
+        h = self.d / "h.sh"
+        h.write_text("set -o noclobber\nstop() { echo \"STOP $*\"; exit 2; }\nPY=%s\nout=%s/phase\n%s"
+                     "child \"$PY\" -c 'import sys; sys.stdout.buffer.write(bytes.fromhex(sys.argv[1])); "
+                     "sys.exit(int(sys.argv[2]))' %s %d\nprintf 'rc=%%s\\n' \"$rc\"\nprintf '%%s' \"$last\" > %s/last.bin\n"
+                     % (sys.executable, self.d, self.CHILD, data.hex(), code, self.d))
+        t = subprocess.run(["bash", str(h)], capture_output=True, timeout=60)
+        last = (self.d / "last.bin").read_bytes() if (self.d / "last.bin").exists() else None
+        return t.returncode, t.stdout.decode("utf-8", "replace"), last
+
+    def test_read4_a_non_utf8_last_line_is_the_childs_own_and_passes(self):
+        line = b"ENS-COPY LIST /pw/list.tsv rows=1 sha256=" + b"a" * 64 + b" \xe9t\xe9"
+        rc, out, last = self.child(b"numpy 2\n" + line + b"\n")
+        self.assertEqual((rc, last), (0, line), out)
+        self.assertIn("rc=0", out)
+        self.assertNotIn("STOP", out)
+
+    def test_read4_a_u2028_line_keeps_the_childs_failing_status(self):
+        line = "ENS-COPY FAIL a\u2028b.npz".encode()
+        rc, out, last = self.child(b"x\n" + line + b"\n", code=3)
+        self.assertEqual((rc, last), (0, line), out)
+        self.assertIn("rc=3", out)
+        self.assertNotIn("STOP", out)
+
+    def test_read4_a_last_line_without_a_newline_and_an_empty_last_line_pass(self):
+        rc, out, last = self.child(b"a\nlast")
+        self.assertEqual((rc, last, "STOP" in out), (0, b"last", False), out)
+        os.unlink(self.d / "phase.out"), os.unlink(self.d / "phase.err"), os.unlink(self.d / "last.bin")
+        rc, out, last = self.child(b"a\n\n")
+        self.assertEqual((rc, last, "STOP" in out), (0, b"", False), out)
+
+    def test_read4_a_planted_log_stops_with_rc_2_before_the_phase_runs(self):
+        rc, out, last = self.child(b"ran\n", planted=True)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("STOP cannot create a new", out)
+        self.assertIsNone(last)
+        self.assertEqual((self.d / "phase.out").read_bytes(), b"planted\n")
 
 
 if __name__ == "__main__":
