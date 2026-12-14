@@ -33,7 +33,13 @@ MUTANTS = [
     ("Q2-cov2d", L, '[ -z "$cv" ] || stop', 'true || stop'),
     ("D1-wrapper-dirty", L, '[ -z "$st" ] && [ "$h" = "$M" ] || stop', 'true || stop'),
     ("D2-bound", L, '(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop', 'true || stop'),
-    ("D3-sums-once", L, '| wc -l)" -eq 1 ] || stop "tables/SHA256SUMS', '| wc -l)" -ge 1 ] || stop "tables/SHA256SUMS'),
+    # D3: the pre-fold code (d8b8705a) with its separate count line removed; the director's condition for the fold
+    ("D3-fold-reverted", L,
+     '[[ $TH =~ ^[0-9a-f]{64}$ ]] || stop "tables/SHA256SUMS does not name f0-members.json exactly once with a 64-hex sha"\n'
+     '[ "$(sha256sum "$T" | cut -d\' \' -f1)" = "$TH" ] || stop "the table is not tables/SHA256SUMS\' line"',
+     '[[ $TH =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$T" | cut -d\' \' -f1)" = "$TH" ] || stop "the table is not '
+     'tables/SHA256SUMS\' line"'),
+    ("D4-once-gate-off", L, '|| stop "tables/SHA256SUMS does not name f0-members.json exactly once', '|| true #'),
     ("P1-pf-failed-row", L, 'd["postfetch"] == "PASS" and d["failed"] == 0, d', 'd["postfetch"] == "PASS", d'),
     ("P2-pf-rc", L, '"$last" && [ "$prc" = 0 ] \\', '"$last" \\'),
     ("P3-pf-zero-rows", L, 'assert type(d["n"]) is int and d["n"] >= 1, d', 'assert True'),

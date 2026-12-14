@@ -155,9 +155,11 @@ SUMS
 (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
 T=$W/$GATES/tables/f0-members.json
 SUMSF=$W/$GATES/tables/SHA256SUMS
-[ "$(awk '$2 == "f0-members.json"' "$SUMSF" | wc -l)" -eq 1 ] || stop "tables/SHA256SUMS names f0-members.json not exactly once"
 TH=$(awk '$2 == "f0-members.json" {print $1}' "$SUMSF")
-[[ $TH =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$T" | cut -d' ' -f1)" = "$TH" ] || stop "the table is not tables/SHA256SUMS' line"
+# one gate for "exactly once": no line leaves TH empty, two lines join with a newline; [[ =~ ]] anchors ^ $ at the
+# string's ends only, so both fail this match
+[[ $TH =~ ^[0-9a-f]{64}$ ]] || stop "tables/SHA256SUMS does not name f0-members.json exactly once with a 64-hex sha"
+[ "$(sha256sum "$T" | cut -d' ' -f1)" = "$TH" ] || stop "the table is not tables/SHA256SUMS' line"
 echo "table $T:$TH"
 if [ "$MODE" = postfetch ]; then
   R=$W/$GATES/tables/delete-receipt-1123db85.tsv

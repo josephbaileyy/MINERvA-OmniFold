@@ -125,10 +125,12 @@ exit 0''')
     printf '%s\\n' '{{"schema": "f0-census/1"}}' > "$out"
     h=${{T_CENSUS_SHA:-$(sha256sum "$out" | cut -d' ' -f1)}}
     echo "{{\\"preflight\\": \\"OK\\", \\"files\\": 3, \\"census\\": \\"$out\\", \\"census_sha256\\": \\"$h\\"}}"; exit 0 ;;
+  *f0_gates.py\\ smoke*) if [ -n "${{T_SMOKE_SED:-}}" ]; then o=$({sys.executable} "$@") || exit $?
+    sed -e "$T_SMOKE_SED" <<< "$o"; exit 0; fi ;;
 esac
 exec {sys.executable} "$@"''')
 
-    def make_src(self, producers):
+    def make_src(self, producers, extra_sums=()):
         """The clone's snapshot: the BOUND files and the bank verdict, with the table's producer map patched, and the
         login rewritten for this sandbox with its BOUND block filled from the snapshot's bytes."""
         src = self.d / "src"
@@ -145,6 +147,7 @@ exec {sys.executable} "$@"''')
         (src / TABLE).write_text(json.dumps(t, indent=1, sort_keys=True) + "\n")
         sums = [l for l in (src / SUMS).read_text().splitlines() if not l.endswith("  f0-members.json")]
         sums.append(f"{sha((src / TABLE).read_bytes())}  f0-members.json")
+        sums += list(extra_sums)
         (src / SUMS).write_text("\n".join(sorted(sums, key=lambda l: l.split("  ")[1])) + "\n")
         block = "".join(f"{sha((src / f).read_bytes())}  {f}\n" for f in files[:-1])
         i, j = text.index(fill.BEGIN) + len(fill.BEGIN), text.index(fill.END)
@@ -197,6 +200,11 @@ exec {sys.executable} "$@"''')
     def test_postfetch_fail_rc_stops(self):
         r = self.go(M, "postfetch", T_PF_RC="3", T_PF_OUT='{"postfetch": "FAIL", "n": 222, "failed": 1}')
         self.assert_stop(r, "postfetch did not PASS")
+
+    def test_postfetch_pass_line_with_a_nonzero_rc_stops(self):
+        r = self.go(M, "postfetch", T_PF_RC="3")                 # the canned PASS lines, but f0_gates.py exits 3
+        self.assert_stop(r, "postfetch did not PASS")
+        self.assertNotIn("POSTFETCH PASS", r.stdout)
 
     def test_postfetch_rc0_with_a_failed_row_stops(self):
         r = self.go(M, "postfetch", T_PF_OUT='{"postfetch": "PASS", "n": 222, "failed": 1}')
@@ -280,6 +288,27 @@ exec {sys.executable} "$@"''')
         p.write_text(p.read_text() + "0" * 64 + "  f0-members.json\n")
         r = self.go(M, "smoke", self.bankv())
         self.assertEqual(r.returncode, 2)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_table_named_twice_in_bound_sums_stops_at_the_once_gate(self):
+        # SHA256SUMS bound WITH the duplicate (the BOUND block re-filled), so the bound check passes and the once-gate
+        # must name it; the pre-fold code without its count line stops later, under the table-line message (mutant D3)
+        sums = (self.d / "src" / SUMS).read_text()
+        line = next(l for l in sums.splitlines() if l.endswith("  f0-members.json"))
+        self.make_src({"f0r1": None, "f0r2": None, "f0r3": None, "f0r4": B}, extra_sums=(line,))
+        r = self.go(M, "smoke", self.bankv())
+        self.assert_stop(r, "tables/SHA256SUMS does not name f0-members.json exactly once")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_smoke_line_the_sbatch_gate_refuses_stops_before_any_sbatch(self):
+        r = self.go(M, "smoke", self.bankv(), T_SMOKE_SED='s/"m3246_g"/"m3246"/')   # gpu line: -C gpu with -A m3246
+        self.assert_stop(r, "the gpu line fails f0_gates.py sbatch")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_smoke_line_with_the_other_pools_name_stops_before_any_sbatch(self):
+        # the sbatch gate does not read -J; the cpu line carrying the gpu name passes it and NAME_RE, not the pool rule
+        r = self.go(M, "smoke", self.bankv(), T_SMOKE_SED='s/"eav139_f0s_cpu"/"eav139_f0s_gpu"/')
+        self.assert_stop(r, "the cpu line's job name [eav139_f0s_gpu] is not this package's")
         self.assertEqual(self.sbatches(), [])
 
     def test_an_eav139_f0_job_in_the_queue_stops(self):
