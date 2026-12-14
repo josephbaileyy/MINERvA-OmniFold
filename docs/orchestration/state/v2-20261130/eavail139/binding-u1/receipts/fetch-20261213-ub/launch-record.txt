@@ -1,0 +1,7 @@
+launch tree: ~/wt-eav139-p2 detached at M 805838413065e371c18283ea04e6ea75a4c8e34d (clean)
+connect: binding-u1/eavail139_u1_connect_ub.sh sha256 c8009b2982ca7f943b5af444e96fe606b930a3828b69e89ec8dc0f2f011c701f
+GO: DIR-GO-UB-FETCH-20261213; cov2d token: ACK-COV2D-UBFETCH-20261213T002942Z (FAMILIES -, launch_by 01:29:46Z); EAV139_EXEMPT_JOBS empty
+curl -sI https://github.com: 200 at 2026-12-13T00:30:02Z
+check-only: rc=0, 2026-12-13T00:30:03Z to 2026-12-13T00:30:05Z
+fetch: rc=0, 2026-12-13T00:30:15Z to 2026-12-13T00:40:41Z
+full OUT kept (npz + out.tar): /Users/josephbailey/eavail139-draft/u1b/connects/fetch-20261213

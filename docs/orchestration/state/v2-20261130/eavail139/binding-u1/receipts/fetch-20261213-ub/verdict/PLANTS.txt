@@ -1,0 +1,13 @@
+Planted cases for check_steps.py, run 2026-12-14 on omni-fleet on copies of out/, npz.manifest.txt and STOP-LINES.txt. Each line: case, rc, last line.
+baseline: unchanged copy. sha: lane3 verify sha256 zeroed. rc: lane5 first rerun rc=1. kind: lane1 extra step of another kind. missing: lane7 steps.json removed. unlisted: one lane2 output digest removed from npz.manifest. jsontamper: lane0 check_PA.json appended a byte. jsonmissing: lane0 check_PB.json removed. stop: STOP-LINES.txt non-empty. noverify: lane6 verify steps removed. emptysha: lane4 verify sha256 and expect both empty.
+baseline VERDICT U-B fetch: PASS
+sha VERDICT U-B fetch: FAIL
+rc VERDICT U-B fetch: FAIL
+kind VERDICT U-B fetch: FAIL
+missing VERDICT U-B fetch: FAIL
+unlisted VERDICT U-B fetch: FAIL
+jsontamper VERDICT U-B fetch: FAIL
+jsonmissing VERDICT U-B fetch: FAIL
+stop VERDICT U-B fetch: FAIL
+noverify VERDICT U-B fetch: FAIL
+emptysha VERDICT U-B fetch: FAIL

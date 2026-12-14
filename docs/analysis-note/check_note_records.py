@@ -1841,11 +1841,12 @@ def rmap_check(note: Path) -> list[str]:
     def num(lbl, d):
         return d.get(lbl, "?")
     # the note side: Sections first..last are all its numbered sections; its appendices are exactly the named ones,
-    # in order, and the paragraph \refs each (Q12, 2026-12-13: app:bkg-closure became the note's second appendix)
+    # in order, and the paragraph \refs each (Q12, 2026-12-13: app:bkg-closure became the note's second appendix;
+    # Q12b, 2026-12-13: withdrawn again, so the note has one appendix)
     first, last = num("sec:part-intro", nlab), num("sec:discussion-and-conclusions", nlab)
     if not numbered or [first, last] != [numbered[0], numbered[-1]]:
         bad.append(f"note Sections {first}--{last} are not its numbered sections {numbered}")
-    note_appx = ("app:reproducibility", "app:bkg-closure")
+    note_appx = ("app:reproducibility",)
     want_appx = [num(a, nlab) for a in note_appx]
     if appx != want_appx:
         bad.append(f"note appendices {appx} != {want_appx} (Appendices {', '.join(note_appx)}) the paragraph names")
@@ -1884,10 +1885,10 @@ def records_map_self_test(note: Path) -> int:
     base = {f: (note / f).read_text(errors="replace") for f in ("main_note.aux", "main_records.aux", "main_records.tex")}
     para = rmap_paragraph(base["main_records.tex"])
     mut = [
-        ("note gains Appendix C", "main_note.aux", None,
-         r"\@writefile{toc}{\contentsline {section}{\numberline {C}X}{1}{appendix.C}}" + "\n"),
-        ("paragraph drops App. bkg-closure", "main_records.tex",
-         " The note's Appendix~\\ref{app:bkg-closure} has no section of its own here.", ""),
+        ("note gains Appendix B", "main_note.aux", None,
+         r"\@writefile{toc}{\contentsline {section}{\numberline {B}X}{1}{appendix.B}}" + "\n"),
+        ("paragraph drops the note's appendix", "main_records.tex",
+         "for its Appendix~\\ref{app:reproducibility}.", "for its reproducibility appendix."),
         ("records loses Part III", "main_records.aux", "{part}{III\\hspace", "{part}{IIX\\hspace"),
         ("literal note numbers", "main_records.tex", "Sections~\\ref{sec:part-intro}--\\ref{sec:discussion-and-conclusions}",
          "Sections~1--6"),
