@@ -85,14 +85,15 @@ ACK=${EAV139_COV2D_ACK-}
 # B4 (the director, 2026-12-04): the director's GO id for THIS connect, recorded in code.txt beside the cov2d ack
 GO=${EAV139_DIRECTOR_GO-}
 [[ "$GO" =~ ^[^[:space:]]+$ ]] || refuse 3 "EAV139_DIRECTOR_GO (the director's GO id for this connect) is required"
-# D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may ignore, as exact id:name pairs
-# copied from cov2d's ack for THIS connect; empty or unset = none. No eav139_ job is ever exempt.
+# D2 (the director's read of 863fc6ab, choice (b); KI 120, 2026-12-13): foreign jobs the submit fence may ignore, as
+# BASE:name pairs copied from cov2d's ack for THIS connect (BASE = the job id, or an array's base id, which covers
+# every task row of that array); empty or unset = none. No eav139_ job is ever exempt.
 EXEMPT=${EAV139_EXEMPT_JOBS-}
 [[ "$EXEMPT" != *$'\n'* && "$EXEMPT" != *$'\t'* && "$EXEMPT" != *$'\r'* ]] \
     || refuse 3 "EAV139_EXEMPT_JOBS holds a newline or tab: single-space-separated id:name pairs only"
 read -r -a XS <<< "$EXEMPT"                  # no glob expansion of the entries
 for x in "${XS[@]}"; do
-  [[ "$x" =~ ^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+$ ]] || refuse 3 "EAV139_EXEMPT_JOBS entry '$x' is not id:name"
+  [[ "$x" =~ ^[0-9]+:[A-Za-z0-9_.-]+$ ]] || refuse 3 "EAV139_EXEMPT_JOBS entry '$x' is not BASE:name (a job or array base id)"
   [[ "${x#*:}" != eav139_* ]] || refuse 3 "EAV139_EXEMPT_JOBS may not exempt our own job '$x'"
 done
 [ ! -L "$LOG" ] || refuse 3 "the submission log is a symlink"
@@ -188,7 +189,12 @@ echo "cert: ${left} s left"
 
 mkdir "$OUT" || refuse 3 "OUT $OUT exists or cannot be created"
 date -u +%FT%TZ > "$OUT/start_utc.txt"
-# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid.
+# D1 (order3 portability, the director's ruling 2026-12-14): every connect below runs while the machine stays awake.
+# Darwin: /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid. Linux: a fleet host has no
+# sleep to prevent; only after the fleet power predicate PASSed, CAF is this script's own pid. Any other OS: refused.
+aw_os=$(/usr/bin/uname -s) || refuse 3 "awake: uname -s failed"
+case "$aw_os" in
+Darwin)
 /usr/bin/caffeinate -dims -w $$ < /dev/null > /dev/null 2>&1 &
 CAF=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -196,6 +202,14 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
   c=; sleep 0.2
 done
 [ -n "$c" ] || refuse 3 "caffeinate -dims did not start"
+;;
+Linux)
+[[ ${POWER-} =~ ^power:\ fleet\ [^[:space:]]+$ ]] || refuse 3 "awake: Linux without a fleet power predicate PASS (${POWER-})"
+CAF=$$
+c="none: Linux fleet host, no sleep assertion (fleet power predicate PASS)"
+;;
+*) refuse 3 "awake: unsupported OS '$aw_os'" ;;
+esac
 { echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"
 # read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits
 # the subshell with 3, and that call site's own || refuse then stops the script)
@@ -215,12 +229,17 @@ submit)
         2> "$OUT/squeue$1.err" || refuse 6 "squeue failed; see squeue$1.err"
     python3 -I -B -c '
 import sys
+import re
 ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}
 rows = [l for l in open(sys.argv[1]).read().splitlines() if l.strip()]
+def key(l):                  # KI 120: (BASE, name) for an id BASE, BASE_N or BASE_[...]; None for any other id form
+    f = l.split("|")
+    m = re.fullmatch(r"([0-9]+)(?:_[0-9]+|_\[[0-9,%-]+\])?", f[0])
+    return (m.group(1), f[1]) if m and len(f) >= 2 else None
 for l in rows:
-    if tuple(l.split("|")[:2]) in ex:
+    if key(l) in ex:
         print("exempt by the cov2d ack:", l, flush=True)   # before the refusal reason, which tail -1 reports
-left = [l for l in rows if tuple(l.split("|")[:2]) not in ex]
+left = [l for l in rows if key(l) not in ex]
 sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "$OUT/squeue$1.txt" "$EXEMPT" \
         > "$OUT/squeue-fence$1.txt" 2>&1 || refuse 5 "the fence: $(tail -1 "$OUT/squeue-fence$1.txt")"
   }

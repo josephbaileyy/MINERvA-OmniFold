@@ -1,0 +1,46 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "dcf1c8cdcce1085c51ba08e712087badff88299c",
+ "names": [
+  "FENCE_RECHECK_OFF"
+ ],
+ "harness_sha256": "c69517b47d4197e0249df0cf66329fe2fc6bd018ac6e3d787d5d7b1db3bbafc4",
+ "targets": [
+  "stagec",
+  "jobc"
+ ],
+ "files": {
+  "eav139_order3_stage_connect.sh": "c411030aab886bd530861c7ba6ae307dcec33be607e8919c61255162e829dcbe",
+  "test_connect_order3.py": "d0fdffeb6842202f95ca87de984118522c2654bfd5c01157792fcfef02c0a4ba",
+  "eav139_order3_connect.sh": "7afb77b66be0adc2bf26f936c9aff976b476f23c311bea60b2f84e2351ee7b2c"
+ },
+ "controls": {
+  "test_connect_order3.py": {
+   "rc": 0,
+   "tests": 79,
+   "not_ok": [],
+   "skipped_no_root": [
+    "test_darwin_run_holds_caffeinate"
+   ],
+   "tail": [
+    "Ran 81 tests in 327.470s",
+    "",
+    "OK (skipped=1)"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "jobc",
+   "name": "FENCE_RECHECK_OFF",
+   "test": "test_fence",
+   "verdict": "killed",
+   "why": "test_fence FAIL (+3 more)"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 1,
+  "killed": 1
+ }
+}
