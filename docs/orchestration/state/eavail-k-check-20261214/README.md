@@ -1,0 +1,63 @@
+# S18 check (2): the reco-E_avail scale 1.17 against our simulation (limitation-resolver, 2026-12-14)
+
+**What it is:** the script and self-test for check (2) of the S18 scoping (Ben's question about the 1.17 in reco
+E_avail). The director accepted the scoping on 2026-12-14 and asked for this script and its planted-k self-test now,
+with no NERSC action. **It authorizes no read.** The real read needs its own director GO, after the fix-study A/B/E/F
+work and LL5D, with the input's protected status checked with cov2d first. A login × CFS read is banned.
+
+## Why it is non-circular
+
+`CVUniverse::NewEavail()` returns `(tracker + ECAL recoil − muon fuzz) × 1.17`
+(`MINERvA101/MINERvA-101-Cross-Section/event/CVUniverse.h:185-193`). In the event loop it feeds only the stored reco
+columns. `sim_eavail` is that value for reco-passing signal rows and −9999 otherwise. The truth `MC_eavail`
+(`GetEAvailableTrue()`) is untouched (`docs/orchestration/PLAN-20260923-issue26-issue5-studies.md` §1.1). So
+`raw = sim_eavail / 1.17` is exact and carries no information about 1.17, and `k = MC_eavail / raw` is the
+calorimetric scale our simulation implies for our selection.
+
+A k near 1.17 shows that the factor is consistent with our MC for our selection. It does **not** show how 1.17 was
+derived. That history is a separate question, and asking Mehreen or Ben Messerly is Joseph's act.
+
+## The readout (declared here, before any real read)
+
+| quantity | definition |
+|---|---|
+| primary `k_sum` | Σ w·t / Σ w·r over the used rows: E[t] / E[r] |
+| profiles | per bin of TRUE E_avail and per bin of RAW (reco / 1.17), on the reporting edges [0, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 100] GeV: rows, Σw, `k_sum`, the through-origin fit Σ w·t·r / Σ w·r², and the weighted median and mean of t/r |
+| slope | a weighted least-squares line of the true-bin `k_sum` against the bins' weighted mean t, over bins with t < 1.5 GeV. This tests 2312.16631's "constant scale factor independent of visible energy" |
+| second weight | the global block repeated with the other weight (`w_reco` if the run used `w_truth`) |
+
+**It is descriptive.** No pass/fail band against 1.17 is declared. The report states `k_sum / 1.17 − 1`. True-bin
+profiles of t/r carry the resolution's regression bias, while the raw-bin `k_sum` is the calibration in the usual
+sense. Both are reported, and neither is chosen after the fact.
+
+**Used rows:** finite values; `sim_pass` true; `sim_eavail` > −9000; the weight in [0, 1e4); the truth (pT, p∥) box
+[0, 4.5] × [1.5, 60] GeV/c with θμ < 20° (the same box as `eavail-switch-pricing-20261031/step0/eavail_step0.py`
+`select()`); t ≥ 0 and raw > 0. Each excluded row is counted under the first rule it fails.
+
+**Caveats, stated up front:**
+- k is MC-derived by nature, as the factor is.
+- Truth excludes neutrons, but reco sees their deposits, so k depends on the generator's neutron fraction.
+- No data-side check is possible without truth. That is C_resp's domain.
+
+## The input (for the GO)
+
+- **File:** the 5D omnifile `runEventLoopOmniFold_5D_MEFHC.root`, sha256 `b6d2651c…`
+  (`eavail_step0.py` `OMNI_SHA` = `mp2_s1_dump.py` `OMNI5D_SHA`). One file, so the POT scale cancels in every
+  ratio.
+- **Branch premise (real evidence):** tree `mc_signal_reco` carries `MC`, `MC_pz`, `MC_eavail`, `sim_eavail`,
+  `sim_pass`, `w_truth` and `w_reco` in all 12 playlists' event-loop files
+  (`measurement-paper/5d-community-20261024/fd/runperiod-loc-20261110/ii-a-inventory/cluster/inventory.json`). The
+  script refuses with exit 3 if any of them is missing.
+- **Before the GO:** the file's presence (purge), its sha256, and its protected status with cov2d. The read is
+  O_NOATIME. A moved atime or mtime is a STOP (exit 4).
+
+## Files
+
+| file | what |
+|---|---|
+| `eavail_k_check.py` | the script. `run --omni FILE --omni-sha256 HEX --out NEWDIR [--weight w_truth\|w_reco]` writes `NEWDIR/k-check.json` (dir 0700). Exit codes: 0 OK; 2 OUT exists; 3 sha256, tree or branch; 4 atime or mtime moved |
+| `test_eavail_k_check.py` | 12 tests. Planted k = 1.30 recovered to ±0.005. **Non-circularity:** k ∈ {0.95, 1.17, 1.30, 1.60} planted under the stored 1.17, and each recovered as planted. Flat true-bin profiles and a ~0 slope for a constant k; a planted slope of 0.10 per GeV recovered; weights enter; every exclusion rule counts its rows, and poisoned rows (k = 50) never leak; the real read path on a ROOT file in the omnifile's layout (uproot): end to end, a wrong sha256, a missing branch, and an existing OUT |
+| `tests.txt` | the suite's output at the commit |
+
+**Cost of the real read:** about 7 columns × ~33M rows of one file. That is seconds to minutes on one dtn or
+compute step, below 0.05 CPU node-h. Lane time after the GO: about 3 h (run, receipt, read).
