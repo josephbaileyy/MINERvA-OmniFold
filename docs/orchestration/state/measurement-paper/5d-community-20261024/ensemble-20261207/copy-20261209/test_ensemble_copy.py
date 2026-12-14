@@ -1072,6 +1072,70 @@ def relayout(t):
     lock_tree(root, t.skip)
 
 
+class S73Read2(Base):
+    """s7.3 read 2 (codex-school2 at 0feb44aa): B1 (an existing --dest-parent keyed from its own descriptor), B2 and
+    MAJOR 1 (both records re-hashed through the keyed --record-dir after the writes; their digests on the DONE line)."""
+
+    def test_b1_an_existing_dest_parent_replaced_after_it_was_keyed_refuses(self):
+        out = self.make_list()
+        cfs = self.d / "cfs"
+        cfs.mkdir()
+
+        def hook(step, path):
+            if step == "after-dest-parent":
+                os.rename(cfs, str(cfs) + ".moved")
+                os.mkdir(cfs)
+        self.copy(out, 9, "changed while pass 1 ran (--dest-parent)", hook=hook, dest_parent=cfs)
+        self.assertEqual(list(cfs.iterdir()), [])
+        self.assertEqual(list((self.d / "cfs.moved").iterdir()), [])
+
+    def test_b1_an_absent_dest_parent_replaced_after_it_was_made_refuses(self):
+        out = self.make_list()
+        cfs = self.d / "cfs-new"
+
+        def hook(step, path):
+            if step == "after-dest-parent":
+                os.rename(cfs, str(cfs) + ".moved")
+                os.mkdir(cfs)
+        # rc 1, not 9: this run made the directory, so it has written (main maps 9 to 1 once WROTE is set)
+        self.copy(out, 1, "changed while pass 1 ran (--dest-parent)", hook=hook, dest_parent=cfs)
+        self.assertEqual(list(cfs.iterdir()), [])
+        self.assertEqual(list((self.d / "cfs-new.moved").iterdir()), [])
+
+    def test_b2_the_done_line_names_the_digests_of_both_records_in_the_record_dir(self):
+        out = self.make_list()
+        rd = self.d / "pw"
+        rd.mkdir()
+        _, text = self.copy(out, record_dir=rd)
+        last = text.strip().split("\n")[-1]
+        self.assertIn(" sums_sha256=%s record_sha256=%s " % (sha((rd / "COPY.SHA256SUMS").read_bytes()),
+                                                             sha((rd / "COPY-RECORD.json").read_bytes())), last)
+
+    def test_major1_a_record_replaced_after_the_writes_refuses(self):
+        out = self.make_list()
+        rd = self.d / "pw"
+        rd.mkdir()
+
+        def hook(step, path):
+            if step == "before-record-check":
+                (rd / "COPY-RECORD.json").unlink()
+                (rd / "COPY-RECORD.json").write_text("{}\n")
+        self.copy(out, 1, "COPY-RECORD.json is not the record this run wrote", hook=hook, record_dir=rd)
+
+    def test_major1_the_record_dir_replaced_after_the_writes_refuses_at_the_keyed_re_reach(self):
+        out = self.make_list()
+        rd = self.d / "pw"
+        rd.mkdir()
+
+        def hook(step, path):
+            if step == "before-record-check":
+                os.rename(rd, str(rd) + ".moved")
+                os.mkdir(rd)
+                for x in ("COPY.SHA256SUMS", "COPY-RECORD.json"):
+                    shutil.copy2(self.d / "pw.moved" / x, rd / x)
+        self.copy(out, 1, "changed between pass 1 and the open (--record-dir)", hook=hook, record_dir=rd)
+
+
 class ArraysA(Base):
     """The arrays-a layout (verify-arrays-20261211's PW): the class root IS the stage; the attempts sit at
     main|repeat/task-N/<stem>; the row PINS the skipped top-level names and every context file (path and sha256); the
