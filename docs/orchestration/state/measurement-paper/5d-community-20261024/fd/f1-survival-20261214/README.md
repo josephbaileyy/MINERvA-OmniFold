@@ -66,3 +66,18 @@ Read ssh's rc unpiped. The session output is committed here as `f1-survival-sess
 - a prep path, prep itself, a 10th path, a path outside the root and a `..` path → 2, with nothing stat()ed;
 - the staged copy is gone after each run;
 - no listing, copying or touching command, and no glob outside the case patterns.
+
+## Result (2026-12-14T06:08:21Z, login24, DIR-GO-F1-SURVIVAL-STAT-20261214; `f1-survival-session.txt`)
+
+**`F1-SURVIVAL :: ALL-FOUND :: listed=9`**, ssh rc 0, with the script's own sha256 632457b4… printed on the node.
+
+| path | bytes |
+|---|---:|
+| gen5d ar23 npz | 1,619,792 |
+| gen5d g18 npz | 1,620,024 |
+| gst ar23 | 603,130,246 |
+| gst g18 | 597,980,640 |
+
+Every access age is **46.7 days**. Under the 8-week (56-day) access-time purge, the files have about 9 days left, so
+untouched they go around **2026-12-23**. Above the director's ~40-day mark, so a copy before then needs its own GO. This
+check moved no access time.
