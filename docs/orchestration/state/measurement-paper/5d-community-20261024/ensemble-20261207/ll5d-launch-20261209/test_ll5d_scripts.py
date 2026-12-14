@@ -83,7 +83,7 @@ class Pins(unittest.TestCase):
         (rewritten by fill_ll5d_pins.py) read as <sha>."""
         import difflib
         a = (HERE.parent / "repilot-lr-20261209/connect_repilot.sh").read_text().splitlines()
-        b = (HERE / "connect_ll5d.sh").read_text().splitlines()
+        b = fill.render_power.unrender((HERE / "connect_ll5d.sh").read_text()).splitlines()   # power block: its own tests
         b = [re.sub(r"^(S[LF]_SHA=)[0-9a-f]{64}$", r"\1<sha>", l) for l in b]
         return "\n".join(difflib.unified_diff(a, b, "connect_repilot.sh", "connect_ll5d.sh", lineterm="", n=0)) + "\n"
 

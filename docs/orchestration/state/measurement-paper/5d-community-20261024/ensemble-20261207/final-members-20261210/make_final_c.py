@@ -125,6 +125,7 @@ def load(name, path):
 
 pilot_fill = load("pilot_fill_pins", PILOT / "fill_pins.py")
 pc_make = load("pilot_c_make", PC / "make_pilot_c.py")
+render_power = load("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
 
 
 def sha(path_or_bytes):
@@ -691,7 +692,7 @@ def launcher_src(login_sha, fetch_sha, tables_doc):
         src, n = re.subn(rf"^{key}=.*$", f"{key}={value}", src, count=1, flags=re.M)
         if n != 1:
             raise SystemExit(f"REFUSED: no {key}= line")
-    return src
+    return render_power.apply(src)
 
 
 def build():

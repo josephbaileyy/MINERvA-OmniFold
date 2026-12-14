@@ -1,0 +1,36 @@
+F0 gates binding delta (eav139, 2026-12-13T14:45:58Z): verify_hash_bindings.py RECEIPT_BINDING 477 -> 493.
+Tools: arrays-a's binding_delta.py and binding_power.py, run unchanged from docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210, at the gates package's first commit.
+
+$ python3 binding_delta.py <repo> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates
+without 477 ec238ee18cba14941b275c7bf1e643d6d80bfcae8d847e89a6fe60c76c791f4e
+with    493 b2fa852e9550d567a10e2428184e3f53fe4845c8f29aab2adfa29ce2dd32421c
+constant 477 ec238ee18cba14941b275c7bf1e643d6d80bfcae8d847e89a6fe60c76c791f4e
+added 16 removed 0 repointed 0
+  ADDED  docs/orchestration/state/2d-closeout/stageF/methods/methods-short-20261109/pscr-20261112/members/w_truth_meta.json  ff75d436  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/tables/f0-inplace.tsv  458964d5  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/tables/f0-read-set.tsv  dbb40aec  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/tables/f0-references.tsv  c1c2b3ec  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/retention-20261110/hpss-20261111/manifests/SHA256SUMS.f0b  07d248ef  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/receipts-A/eavail-ratio-gibuu-over-genie-fluxfix.json  c001dce8  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/tasks-0c.tsv  09b08c13  OK
+  ADDED  docs/orchestration/state/pscratch-listing-20261212/package/prot.txt  9de02274  OK
+  ADDED  docs/orchestration/state/s5e/cand-assess-tasks.tsv  3d65e628  OK
+  ADDED  docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json  ceea00e7  OK
+  ADDED  docs/orchestration/state/s5p/s3r-f4-tasks.tsv  d2e0381b  OK
+  ADDED  docs/orchestration/state/s5p/s3r-f4b-tasks.tsv  3db74083  OK
+  ADDED  docs/orchestration/state/s5p/s3v-f4-tasks.tsv  a0fa5b1a  OK
+  ADDED  nd-unfolding/pv-ladder/config.json  078df3b6  OK
+  ADDED  nd-unfolding/pv-ladder/prep-SHA256SUMS  29ac6b7c  OK
+  ADDED  nd-unfolding/pv-ladder/tasks.tsv  4cebbc99  OK
+mismatches 0
+
+$ python3 binding_power.py <repo> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates   (every 64-hex pin in the package's JSON flipped in memory; no file written)
+rc=1 pinned_tracked=23 mismatch_from_package=23 missed=0 extra=0 mismatch_from_elsewhere=0
+
+Merging main (2026-12-13T19:28:40Z, eav139): main moved the constant to 479 (a25709ca, ibu-chi's cresp135). At the merged tree:
+$ python3 binding_delta.py <repo> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates
+without 479 a25709ca01c44f284211b2d1ee79d71af37a9ee927f2b2b0e867ffdb43a3c197
+with    495 74dfe4ac665569131b8a8a3656ee76f2ecd94adb4a374ba124e3ef3a9afe6695
+constant 479 a25709ca01c44f284211b2d1ee79d71af37a9ee927f2b2b0e867ffdb43a3c197
+added 16 removed 0 repointed 0
+  (the same 16 ADDED rows as above, all OK)

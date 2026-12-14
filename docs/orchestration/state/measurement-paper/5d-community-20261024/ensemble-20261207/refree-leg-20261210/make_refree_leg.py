@@ -39,6 +39,7 @@ Written from this file's constants (each pin cites its receipt): ``tables/attemp
 import argparse
 import copy
 import hashlib
+import importlib.util
 import json
 import re
 import sys
@@ -48,6 +49,9 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 PC = HERE.parent / "pilot-c-20261209"
 REPO = HERE.parents[6]
+_rp_spec = importlib.util.spec_from_file_location("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 REL, PCREL = HERE.relative_to(REPO).as_posix(), PC.relative_to(REPO).as_posix()
 ENTRY = "{W}/nd-unfolding/ensemble/ensemble_data.py"
 WRITER = "s5p_numerics"
@@ -1068,7 +1072,7 @@ def launcher_src(login_sha, fetch_sha):
         src, n = re.subn(rf"^{key}=.*$", f"{key}={value}", src, count=1, flags=re.M)
         if n != 1:
             raise SystemExit(f"REFUSED: no {key}= line")
-    return src
+    return render_power.apply(src)
 
 
 def build():
