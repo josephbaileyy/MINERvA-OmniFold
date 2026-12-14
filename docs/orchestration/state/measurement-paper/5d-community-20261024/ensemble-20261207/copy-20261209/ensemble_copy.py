@@ -46,7 +46,8 @@ THE COPY, per file in list order:
 THE END: a last lstat of every source (key unchanged), reached the same way; every destination directory re-reached
 from "/" and still the one this run made; then DEST/COPY.SHA256SUMS (`<sha256>  <path>`, sorted, LF) and
 DEST/COPY-RECORD.json (`ensemble-copy-record/1`), both exclusive in DEST's descriptor. The last stdout line is `ENS-COPY DONE files=N
-bytes=B sums_sha256=S atime_moved=A`, or `ENS-COPY FAIL <reason>`.
+bytes=B sums_sha256=S record_sha256=R atime_moved=A` (S and R: the two records, re-hashed in --record-dir after the
+writes), or `ENS-COPY FAIL <reason>`.
 
 Exit 0 = done; 9 = stopped before writing anything (an uncaught OSError too); 1 = stopped after. There is no resume: a
 failed run leaves DEST, and a rerun needs a new --dest-name.
@@ -208,7 +209,12 @@ def read_regular(path, what, keys=None):
         end(9, "%s %s: %s (a symlink refuses)" % (what, path, e))
     finally:
         os.close(dfd)
-    with os.fdopen(fd, "rb") as fh:
+    try:
+        fh = os.fdopen(fd, "rb")
+    except BaseException:                         # read 2, MINOR: the descriptor never leaks
+        os.close(fd)
+        raise
+    with fh:
         if not stat.S_ISREG(os.fstat(fh.fileno()).st_mode):
             end(9, "%s %s is not a regular file" % (what, path))
         return fh.read()
@@ -380,12 +386,17 @@ def make_dest_parent(dest_parent, keys, hook=None):
     try:
         if hook:
             hook("before-dest-parent", dest_parent)
-        try:
-            os.stat(base, dir_fd=ufd, follow_symlinks=False)
+        try:                                 # an existing one is keyed from its own O_NOFOLLOW descriptor (read 2, B1)
+            fd = os.open(base, DIRFLAGS, dir_fd=ufd)
         except FileNotFoundError:            # made here: its key is bound from the descriptor that made it
             fd, k = open_new_dir(base, ufd, os.getuid(), "--dest-parent " + dest_parent)
-            os.close(fd)
-            keys[dest_parent] = k
+        except OSError as e:
+            end(9, "PASS 1: --dest-parent %s: %s (not a directory, or a symlink)" % (dest_parent, e))
+        else:
+            k = dkey(os.fstat(fd))
+        os.close(fd)
+        if keys.setdefault(dest_parent, k) != k:  # a re-observation must agree: never re-baseline
+            end(9, "PASS 1: --dest-parent %s changed while pass 1 ran" % dest_parent)
     finally:
         os.close(ufd)
 
@@ -575,12 +586,25 @@ def copy(a, protected=None, hook=None):
                 write_new("COPY-RECORD.json", record_text, rfd)
             finally:
                 os.close(rfd)
+            # read 2, MAJOR 1 and B2: re-reach --record-dir by its keys AFTER the writes and re-hash both records
+            # through that descriptor; the job prints these digests and never hashes PW's records by path
+            if hook:
+                hook("before-record-check", a.record_dir)
+            rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)
+            try:
+                for x, text in (("COPY.SHA256SUMS", sums_text), ("COPY-RECORD.json", record_text)):
+                    if hash_file(x, rfd, "%s/%s" % (a.record_dir, x)) != (
+                            hashlib.sha256(text.encode()).hexdigest(), len(text.encode())):
+                        end(1, "RECORD: %s/%s is not the record this run wrote" % (a.record_dir, x))
+            finally:
+                os.close(rfd)
     finally:
         for _, cfd in chain[1:]:
             os.close(cfd)
         for cfd in fds:
             os.close(cfd)
-    end(0, "files=%d bytes=%d sums_sha256=%s atime_moved=%d" % (len(rows), total, sums_sha, ATIME_MOVED[0]))
+    end(0, "files=%d bytes=%d sums_sha256=%s record_sha256=%s atime_moved=%d"
+        % (len(rows), total, sums_sha, hashlib.sha256(record_text.encode()).hexdigest(), ATIME_MOVED[0]))
 
 
 def parse(argv):

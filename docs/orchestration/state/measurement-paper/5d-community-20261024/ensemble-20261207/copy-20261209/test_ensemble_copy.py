@@ -1494,6 +1494,41 @@ class ArraysA(Base):
         self.make_aa_list(2, "the context file preflight/preflight.json was replaced while it was hashed",
                           during=self.while_hashing(swap, b"context preflight/preflight.json"))
 
+    def test_read2_a_context_file_replaced_in_its_own_directory_at_the_re_reach_refuses_at_the_leaf(self):
+        """s7.3 read 2 (B2s/A8c not masked): once the hash is done, as the re-reach opens preflight/ again, the file is
+        renamed away and a copy takes its name IN THE SAME directory. The directory is the lstat'd one (its key
+        holds), the hashed inode is untouched, so only the re-reached leaf's identity can refuse."""
+        root, what = self.f.root, "the context file preflight/preflight.json"
+        real, calls = ecl.ec.open_dirs, []
+
+        def wrapped(base, parts, w, keys=None):
+            if w == what:
+                calls.append(1)
+                if len(calls) == 2:                 # the second open of the file's directory is the re-reach
+                    d = root / "preflight"
+                    os.chmod(d, 0o755)
+                    os.rename(d / "preflight.json", d / "preflight.json.old")
+                    shutil.copy2(d / "preflight.json.old", d / "preflight.json")
+            return real(base, parts, w, keys)
+        self.make_aa_list(2, "the context file preflight/preflight.json was replaced while it was hashed",
+                          during=mock.patch.object(ecl.ec, "open_dirs", wrapped))
+        self.assertEqual(len(calls), 2)
+
+    def test_read2_a_context_directory_replaced_while_hashed_refuses_at_the_keyed_re_reach(self):
+        """s7.3 read 2 (B2t not masked): preflight/ replaced by an ordinary directory holding a same-bytes copy while
+        the file is hashed. The re-reach must refuse at the directory, held to the lstat's keys (the diagnostic names
+        open_dirs' key check), not only later at the leaf's identity."""
+        root = self.f.root
+
+        def swap():
+            os.chmod(root, 0o755)
+            os.rename(root / "preflight", root / "preflight.old")
+            (root / "preflight").mkdir()
+            shutil.copy2(root / "preflight.old" / "preflight.json", root / "preflight" / "preflight.json")
+            os.chmod(root, 0o555)
+        self.make_aa_list(2, "changed between pass 1 and the open (the context file preflight/preflight.json)",
+                          during=self.while_hashing(swap, b"context preflight/preflight.json"))
+
     def test_a_fifo_swapped_in_after_the_census_refuses_without_blocking(self):
         p = self.f.root / "logs" / "tee.rc"
 

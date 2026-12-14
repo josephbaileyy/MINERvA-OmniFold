@@ -80,7 +80,14 @@ case "$MODE" in
     "$PY" -I -B "$W/$HERE/ensemble_copy_list.py" --class "$C" --layout "$S_layout" --specs "$W/$HERE/copy-specs.json" --expect-specs-sha256 "$SPECS_SHA" --stage-root "${CR%/*}" --stage "$S_stage" --root "$S_root" \
       ${rec[@]+"${rec[@]}"} ${rep[@]+"${rep[@]}"} --out "$PW/list.tsv" > "$out.out" 2> "$out.err"
     rc=$?
-    [ -f "$PW/list.tsv" ] && sha256sum "$PW/list.tsv" ;;
+    # the list's digest is the one ensemble_copy_list.py printed for the bytes it wrote (read 2, MAJOR): never
+    # PW/list.tsv hashed by path
+    lastl=$(tail -n 1 "$out.out")
+    if [ "$rc" -eq 0 ]; then
+      [[ $lastl =~ ^ENS-COPY-LIST\ (.+)\ rows=[0-9]+\ sha256=([0-9a-f]{64})$ ]] && [ "${BASH_REMATCH[1]}" = "$PW/list.tsv" ] \
+        || stop "list rc 0 without its ENS-COPY-LIST line for $PW/list.tsv"
+      echo "${BASH_REMATCH[2]}  $PW/list.tsv"
+    fi ;;
   copy)
     L=$CR/$C/list/list.tsv
     pdir "$CR/$C/list"; pfile "$L"
@@ -98,13 +105,12 @@ case "$MODE" in
     last=$(tail -n 1 "$out.out")
     echo "copy rc=$rc: $last"
     if [ "$rc" -eq 0 ]; then
-      [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=([0-9a-f]{64})\  ]] || stop "copy rc 0 without a DONE line"
-      want=${BASH_REMATCH[1]}
-      # ensemble_copy.py wrote both records into PW itself (--record-dir): nothing is read back from CFS by path
-      for x in COPY.SHA256SUMS COPY-RECORD.json; do pfile "$PW/$x"; done
-      s=$(sha256sum < "$PW/COPY.SHA256SUMS") || stop "cannot hash PW/COPY.SHA256SUMS"
-      [ "${s%% *}" = "$want" ] || stop "PW/COPY.SHA256SUMS is ${s%% *}, not the DONE line's $want"
-      sha256sum "$PW/COPY.SHA256SUMS" "$PW/COPY-RECORD.json"
+      [[ $last =~ ^ENS-COPY\ DONE\ .*\ sums_sha256=([0-9a-f]{64})\ record_sha256=([0-9a-f]{64})\  ]] \
+        || stop "copy rc 0 without a DONE line"
+      # ensemble_copy.py wrote both records into PW (--record-dir) and re-hashed them there through its keyed
+      # descriptor (read 2, B2): the job prints those digests and reads neither record by path
+      echo "${BASH_REMATCH[1]}  $PW/COPY.SHA256SUMS"
+      echo "${BASH_REMATCH[2]}  $PW/COPY-RECORD.json"
     fi ;;
   hpss)
     L=$CR/$C/list/list.tsv
