@@ -783,7 +783,10 @@ class TestSubmit(RigCase):
         r, rc, out = self.fenced(self.RS5_ROWS, self.RS5_EXEMPT, squeue=self.RS5_ROWS)
         self.assertEqual(rc, 0, out)
         self.assertEqual(sum("sbatch --parsable" in x for x in r.calls()), 1)
-        fence = (r.out / "squeue-fence-2.txt").read_text()
+        # the second fence's record must exist: a missing one is a FAIL (the fence did not run), not an ERROR
+        f2 = r.out / "squeue-fence-2.txt"
+        self.assertTrue(f2.is_file(), "the second squeue fence wrote no record")
+        fence = f2.read_text()
         for row in self.RS5_ROWS.split():
             self.assertIn("exempt by the cov2d ack: " + row, fence)
 
