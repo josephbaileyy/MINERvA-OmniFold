@@ -49,7 +49,8 @@ show() {   # each command's status checked before the header is printed (read 2,
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json \
          "$PW"/debug/*.json "$PW"/preflight/*.json "$PW"/first/*.json \
          "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json \
-         "$PW"/debug/logs-table/make-table.* "$PW"/first/logs-table/make-table.*; do
+         "$PW"/debug/logs-table/make-table.* "$PW"/first/logs-table/make-table.* \
+         "$PW"/debug/logs-table/make-table-*.* "$PW"/first/logs-table/make-table-*.*; do   # a per-dump class's logs
   [ -e "$f" ] || [ -L "$f" ] || continue
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, deploy/ or npz)"; fi
 done

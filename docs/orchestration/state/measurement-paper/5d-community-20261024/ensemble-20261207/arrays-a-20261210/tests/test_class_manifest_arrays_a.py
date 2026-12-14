@@ -776,6 +776,7 @@ class Cresp139Hook(CrespHook):
         bad = {"a member's step missing": edit_first(table_steps={k: v for k, v in steps.items() if k != n0}),
                "an extra step": edit_first(table_steps={**steps, "x": {"rc": 0, "sha256": "0" * 64}}),
                "another digest": edit_first(table_steps={**steps, n0: {"rc": 0, "sha256": "0" * 64}}),
+               "a failed step": edit_first(table_steps={**steps, n0: {**steps[n0], "rc": 1}}),   # read-cresp139-1 MINOR 2
                "the shared form only": edit_first(table_steps=None, table_step={"rc": 0, "sha256": sha(b"KIN")}),
                "a table edited": lambda: (self.pw / "first" / f"table/{n0}.npz").write_bytes(b"edited"),
                "a table a symlink": lambda: ((self.pw / "first" / f"table/{n0}.npz").unlink(),
@@ -784,7 +785,7 @@ class Cresp139Hook(CrespHook):
             with self.subTest(what):
                 self.build()
                 corrupt()
-                self.refused("kinematics table" if what.startswith("a table") or what == "another digest"
+                self.refused("kinematics table" if what.startswith("a table") or what in ("another digest", "a failed step")
                              else "table step")
 
     def test_the_identity_is_the_pws_own_first_step(self):

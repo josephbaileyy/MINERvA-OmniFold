@@ -43,6 +43,11 @@ COPY_PATHS = [
     # the rendered power block the pins and scripts tests load since #2167 (fill_arrays_a_pins imports render_power);
     # without it every script baseline crashes (DIR-RULING-MIRROR-FLEETPOWER-20261214)
     "docs/orchestration/fleet-power",
+    # the packing check scripts-vs-ll5d.diff compares (Pins.test_the_diff_against_ll5d_is_the_committed_one); the
+    # ll5d .sh files come with every tracked shell script below
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/check_packing.py",
+    # cresp139's plan basis (lane 5's steps.json) and pins (the U-B fetch): debug_plan and the generator read them
+    "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub",
 ]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
          ["tests/test_universes139.py", "Driver"])          # (a list: a test file and the classes it runs)

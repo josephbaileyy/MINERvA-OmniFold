@@ -154,6 +154,19 @@ class Layout(Base):
         # seeds: one debug member per estimator seed (tasks-seed.tsv: 4 seeds x 2 lines)
         seeds = [re.fullmatch(r"S1seed(\d+)_b\d+_j\d+", n).group(1) for n in ra.DEBUG_MEMBERS["seeds"]]
         self.assertEqual(sorted(seeds), ["45", "48", "51", "54"])
+        # cresp139 debugs U-B's slowest 2e step, the member budget's basis (read-cresp139-1 MAJOR 3)
+        self.assertEqual(ra.DEBUG_MEMBERS["cresp139"], ("mp1s1_other_p1_b-_j-",))
+
+    def test_every_class_committed_plan_passes_plan_fields(self):
+        """read-cresp139-1 BLOCKER: time limits whose held node-h is not exact at 3 decimals refuse at every pass and in
+        the login's debug_plan, so each class's COMMITTED plan must pass plan_fields as the login runs it."""
+        plan = json.loads(PLAN_FILE.read_text())["classes"]
+        for cls, spec in ra.CLASSES.items():
+            with self.subTest(cls=cls):
+                got = ra.debug_plan(REPO, cls, spec["n_members"])
+                self.assertEqual(got["n_tasks"], math.ceil(spec["n_members"] / plan[cls]["members_per_task"]))
+                self.assertLessEqual(got["held_node_h"], plan[cls]["cap_node_h"])
+        self.assertEqual(ra.debug_plan(REPO, "cresp139", 11)["held_node_h"], 2.7)
 
     def test_seeds_job_names_end_see_and_differ_from_universes(self):
         see, uni = ra.job_names("seeds"), ra.job_names(CLS)
@@ -1974,11 +1987,26 @@ class Cresp139Table(Base):
                                ("another header", "x" + text, "header"),
                                ("another ensemble", text.replace("C_resp\t", "C_seed\t", 1), "malformed"),
                                ("a repeated row", text + lines[1], "malformed or repeated"),
-                               ("not pscratch", text.replace("pscratch:/", "repo:/", 1), "malformed")):
+                               ("not pscratch", text.replace("pscratch:/", "repo:/", 1), "malformed"),
+                               # read-cresp139-1 MINOR 3: LF framing, as roster_139 has it
+                               ("CRLF", text.replace("\n", "\r\n"), "LF-terminated"),
+                               ("no final LF", text[:-1], "LF-terminated")):
             with self.subTest(what):
                 self.table = c139_table()
                 w = self.w(new)
                 self.refuses(ra.check_table, self.table, C139, w, contains=msg)
+
+    def test_the_census_pins_the_in_place_references(self):
+        """read-cresp139-1 MAJOR 2: the 11 U-B references are in-place files the wrapper reads, so the census hashes
+        them (with the 22 reads) before any charge, and checks size and mtime_ns on every later pass."""
+        pins = ra.census_pins(self.table["members"], [])
+        want = {p: d for m in self.table["members"] for p, d in m["reads"].items()}
+        want.update({m["reference"]: m["reference_sha256"] for m in self.table["members"]})
+        self.assertEqual(pins, want)
+        self.assertEqual(len(pins), 33)
+        t = copy.deepcopy(self.table)
+        t["members"][0]["reference_sha256"] = "x"
+        self.refuses(ra.census_pins, t["members"], [])
 
     def test_a_repinned_139_roster_refuses(self):
         t = copy.deepcopy(self.table)
@@ -2116,7 +2144,7 @@ class Cresp139Tables(Base):
             p = self.a.pw / "first" / t["path"]
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(t["member"].encode())
-            out[t["member"]] = {"sha256": sha(t["member"].encode())}
+            out[t["member"]] = {"rc": 0, "sha256": sha(t["member"].encode())}
         return out
 
     def test_main_gets_every_members_table_re_hashed(self):
@@ -2139,6 +2167,8 @@ class Cresp139Tables(Base):
                           ("an extra step", {**steps, "x": {"sha256": "0" * 64}}),
                           ("another digest", {**steps, n0: {"sha256": "0" * 64}}),
                           ("no digest", {**steps, n0: {}}),
+                          ("a failed step", {**steps, n0: {**steps[n0], "rc": 1}}),   # read-cresp139-1 MINOR 2
+                          ("no rc", {**steps, n0: {"sha256": steps[n0]["sha256"]}}),
                           ("the shared form", {})):
             with self.subTest(what):
                 shutil.rmtree(self.a.pw)

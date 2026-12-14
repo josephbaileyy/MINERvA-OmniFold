@@ -338,7 +338,9 @@ def cbind_roster_139(table: dict, members: list[dict], wrapper: Path, roster135:
     the class; each member's reference is its row's pscratch location, and its cmd runs DEF 139 on that roster."""
     ref = table.get("roster")
     raw = committed(wrapper, ref, "the class's DEF 139 roster").decode()
-    lines = raw.splitlines()
+    if not raw.endswith("\n") or "\r" in raw:
+        raise Refused("the DEF 139 roster is not LF-terminated lines")
+    lines = raw.split("\n")[:-1]
     if not lines or lines[0] != "ensemble\tset\tcontent\tfile_name\tsha256\tlocation":
         raise Refused("the DEF 139 roster's header is not ensemble/set/content/file_name/sha256/location")
     rows = {}
@@ -806,6 +808,8 @@ def census_pins(members: list[dict], anchors: list[dict], validations: dict | No
     for m in members:
         for p, d in m["reads"].items():
             add(p, d, m["name"])
+        if str(m.get("reference", "")).startswith("/"):   # an in-place C-BIND reference (cresp139's U-B products):
+            add(m["reference"], m.get("reference_sha256"), m["name"])   # hashed before any charge (read-cresp139-1)
     for an in anchors:
         add(an.get("reference"), an.get("reference_sha256"), an["name"])
         for p, d in obj(an.get("read_pins")).items():
@@ -1390,7 +1394,8 @@ def first_table(a, g: dict, record: dict) -> Path:
         for t in specs:
             digest = obj(steps[t["member"]]).get("sha256")
             path = a.pw / "first" / t["path"]
-            if not HEX64.fullmatch(str(digest)) or rp.sha256_file(path) != digest:
+            if obj(steps[t["member"]]).get("rc") != 0 or not HEX64.fullmatch(str(digest)) \
+                    or rp.sha256_file(path) != digest:
                 raise Refused(f"{path} is not the table the first step recorded for {t['member']}")
             out[t["member"]], rec[t["member"]] = path, {"path": str(path), "sha256": digest}
         record["kinematics_table"] = rec

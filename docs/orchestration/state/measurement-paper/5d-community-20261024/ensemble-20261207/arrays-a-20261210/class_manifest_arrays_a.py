@@ -284,7 +284,7 @@ def per_member_tables(pw: Path, pre: dict, first: dict, pf: dict) -> dict:
     for t in specs:
         digest = obj(steps[t["member"]]).get("sha256")
         kpath = pw / "first" / t["path"]
-        if not HEX.fullmatch(str(digest)) or kpath.is_symlink() or not kpath.is_file() or sha256(kpath) != digest:
+        if obj(steps[t["member"]]).get("rc") != 0 or not HEX.fullmatch(str(digest)) or kpath.is_symlink() or not kpath.is_file() or sha256(kpath) != digest:
             raise Refused(f"{kpath} is not the kinematics table the first step recorded for {t['member']}")
         out[t["member"]] = {"path": str(kpath), "sha256": digest}
     return out

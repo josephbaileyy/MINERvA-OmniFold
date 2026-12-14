@@ -197,8 +197,9 @@ inside a cov2d window.
   812–1,033.5 s): 4 members per task, so 3 tasks of one wave each.
   - Member budget: 1,033.5 s × 1.25 = **1,292 s** (`CLASSES["cresp139"]["member_budget_s"]`). This departs from the
     999 s pilot-c rule and is the director's call at PR:head.
-  - Time limits: main and repeat 0:24; first 0:16 (11 table steps × 19.9 s, plus gates).
-  - Node-h: 2.667 held; reservation and cap 3.0. `array_max_concurrent` 3; `scratch_need_kib` 23,626,627.
+  - Time limits: main and repeat 0:24; first 0:18 (11 table steps × 19.9 s, plus gates; 0:16 held 8/3 node-h, which
+    `plan_fields` refuses as not exact at 3 decimals: read-cresp139-1's BLOCKER).
+  - Node-h: 2.7 held (9,720 s); reservation and cap 3.0. `array_max_concurrent` 3; `scratch_need_kib` 23,626,627.
 - **Jobs:** tag `c39` (`ensarradbg_c39`, `ensarra_{first,main,rep}_c39`). This is a NEW job-name family: every fence is
   told before its GO. The debug member is `mp1s1_other_p1_b-_j-`, U-B's longest step.
 - **The verdict:** `class_manifest_arrays_a.py --class cresp139` CERTIFIES all 11, under cresp135's rules. The fixed
@@ -277,7 +278,7 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 | main | `ensarra_main_uni` | regular / 1:15, `--array=0-10%C`, afterok first | 16 members per element |
 | repeat | `ensarra_rep_uni` | regular / 0:30, `--array=0-10%C`, aftercorr main | C-REPEAT: main element K's FIRST member re-run on ANOTHER node |
 
-seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135 uses the tag `cre`; cresp139 uses `c39`, and its first job (0:16) builds the 11 per-dump tables.
+seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135 uses the tag `cre`; cresp139 uses `c39`, and its first job (0:18) builds the 11 per-dump tables.
 
 ## The debug smoke (the director's ruling, 2026-12-10)
 

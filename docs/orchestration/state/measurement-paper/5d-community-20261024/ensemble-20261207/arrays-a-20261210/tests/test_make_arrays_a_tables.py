@@ -813,11 +813,30 @@ class BuildCresp139(unittest.TestCase):
 
         def repeated(st):
             return [*st, st[0]]
+
+        def verified_twice(st):              # read-cresp139-1 MAJOR 3: a second verify of the dump, under another name
+            v = next(s for s in st if s["kind"] == "verify" and s["path"].endswith("_v2.npz"))
+            return [*st, {**v, "step": v["step"] + "-again"}]
         for what, edit, msg in (("a verify not at its expected digest", bad_verify, "expected digest"),
                                 ("a failed 2e", rc1, "reference"), ("a failed rebind", bkg_rc1, "rebound"),
-                                ("a repeated step", repeated, "repeats a step")):
+                                ("a repeated step", repeated, "repeats a step"),
+                                ("the dump verified twice", verified_twice, "2 times")):
             with self.subTest(what), self.assertRaisesRegex(mt.Refused, msg):
                 self.steps_edit(7, edit)
+
+    def test_a_135_reference_not_at_the_frozen_roster_digest_refuses(self):
+        """read-cresp139-1 MAJOR 3: the code set comes from each member's committed 135 reference, read at the frozen
+        roster's digest, so other bytes at its path refuse."""
+        roster = mt.cresp_roster(REPO, self.commit)
+        path = roster["mp1s1_em_p1_b-_j-.npz"][1]
+        real = mpt.show
+
+        def fake(repo, commit, p, binary=False):
+            if p == path:
+                return b"not the reference" if binary else "not the reference"
+            return real(repo, commit, p, binary=binary)
+        with mock.patch.object(mpt, "show", fake), self.assertRaisesRegex(mt.Refused, "is not the roster's"):
+            self.build()
 
     def config_edit(self, lane, edit):
         return self.with_file(f"{mt.UB}config-ub-lane{lane}.json", lambda t: json.dumps(edit(json.loads(t)), indent=1))
