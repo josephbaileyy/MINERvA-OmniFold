@@ -94,11 +94,15 @@ job reads its host list with `scontrol show hostnames`, checks each node's step 
   - The old row 123 (the node shard's `S=` line, whole-line) is now row 158, a token change (`$SH-$NODES-$k` →
     `$SH-node-$k`) on #2011's rewritten line.
   - Two rows are new, 21 and 22: header comments that state the fix.
-- **No row removes a T0-fix line.** Of the 52 lines #2011 added or changed in the parent, 40 are in the T1 job
-  verbatim. The other 12 are all table rows of an allowed class:
+- **No row removes a T0-fix line.** Of the 52 lines #2011 added or changed in the parent (a positional difflib map), 38
+  are in the T1 job verbatim. The other 14 are all table rows of an allowed class (corrected from "40/12" after LR's
+  binding read, which caught rows 50 and 52):
   - 5: `qos-time-nodes`;
   - 12–14 and 21–22: `docs`;
-  - 41, 49, 51, 53 and 75: `prep-mode`/`shard`;
+  - 41, 49, 50–53 and 75: `prep-mode`/`shard`. Rows 50 and 52 delete #2011's re-indented per-node shard loop
+    (`for k in $(seq 0 $((NODES - 1))); do` … `done`), as the old rows 48 and 50 did. T1 covers that check with the
+    node count read from `$SH-node-*.tsv`, its equality with `SLURM_JOB_NUM_NODES`, and the 46 queue files pinned by
+    `fs4_t1_queue.sha256`;
   - 158: `shard` (the node shard's file name, `$SH-node-$k`).
 
   The fix's mechanism lines are all inherited byte for byte: `HOSTS=(…)`, the per-node host check, `STEP_PRE`'s

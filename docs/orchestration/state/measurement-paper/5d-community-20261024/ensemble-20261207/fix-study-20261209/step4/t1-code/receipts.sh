@@ -24,6 +24,7 @@ cd "$C" || exit 2
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 TMPDIR=$TT
 FILES="fs4_t1_entry.py fs4_t1_members.py fs4_t1_queue.py fs4_t1_queue.sha256 sbatch_fs4_t1.sh sbatch_fs4_t0.sh tests/fs4_t1_derived.py tests/test_fs4_t1_entry.py tests/fs4_t1_entry_mutation.py tests/test_fs4_t1_members.py tests/fs4_t1_members_mutation.py tests/test_fs4_t1_runner.py tests/fs4_t1_runner_mutation.py tests/s1_neither_inventory.tsv tests/test_uq_remediation.py"
 hdr() { echo "# HEAD $(git -C "$C" rev-parse HEAD)"; echo "# clean clone, $1, $(date -u +%FT%TZ)"
+  echo "# which python3: $(command -v python3)"  # the job's own env check calls bare python3 (LR's read, 2026-12-14)
   (cd "$C/nd-unfolding" && shasum -a 256 $FILES | sed 's/^/# /'); }
 ver() { "$1" -c 'import sys, numpy
 try:
