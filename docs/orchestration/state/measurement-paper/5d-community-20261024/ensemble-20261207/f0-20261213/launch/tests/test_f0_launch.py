@@ -141,6 +141,7 @@ exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit 0')
         fake_bin(self.d, "hostname", "echo login01")
         fake_bin(self.d, "date", '[ "$*" = "-u +%Y%m%dT%H%M%SZ" ] && [ -n "${T_DATELIE:-}" ] && { /bin/date "$@"; exit 1; }\n'
+                                  '[ "$*" = "-u +%Y%m%dT%H%M%SZ" ] && [ -n "${T_DATEJUNK:-}" ] && { echo junk; exit 0; }\n'
                                   '[ -n "${T_DATEFAIL:-}" ] && [ "$*" = "-u +%Y%m%dT%H%M%SZ" ] && exit 1; exec /bin/date "$@"')
         fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
                                '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/sbatch_f0_member.sh ]] && echo "# x" >> "${@: -1}"\n'
@@ -508,6 +509,13 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "smoke", self.bankv(), "-", T_DATELIE="1")          # a good-looking stamp, but date failed
         self.assert_stop(r, "date gave [")
         self.assertEqual(os.listdir(self.d / "ps"), [])
+
+    def test_a_date_that_succeeds_with_a_malformed_stamp_stops(self):
+        # the status check passes here, so only the stamp's own form can refuse (mutant A6)
+        r = self.go(M, "smoke", self.bankv(), "-", T_DATEJUNK="1")
+        self.assert_stop(r, "date gave [junk]")
+        self.assertEqual(os.listdir(self.d / "ps"), [])
+        self.assertEqual(self.calls(), "")
 
     def test_a_trailing_space_in_a_name_is_kept(self):
         r = self.go(M, "smoke", self.bankv(), "777:other_lane", T_QROWS="777 R 1:00 1 other_lane ")

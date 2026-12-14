@@ -145,6 +145,17 @@ exec /bin/date "$@"''')
                 self.assertEqual(r.returncode, 2, r.stdout)
         self.assertFalse((self.d / "ssh.log").exists())
 
+    def test_the_cert_gate_keeps_its_margin(self):
+        # the gate itself (WALL + 900), not step()'s later re-check (wall + 300), must refuse (mutant K5)
+        r = self.go(self.sha, TOK, "postfetch", M, "--check-only", T_CERT="1000")
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("REFUSED: the NERSC cert has", r.stdout)
+        r = self.go(self.sha, TOK, "postfetch", M, T_CERT="2500")      # 2500 < 1800 + 900, but >= 1800 + 300
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("REFUSED: the NERSC cert has", r.stdout)
+        self.assertFalse((self.d / "ssh.log").exists())
+        self.assertFalse((self.d / "out").exists())
+
     def test_the_cert_reads_fail_closed(self):
         self.assertEqual(self.go(self.sha, TOK, "postfetch", M, "--check-only", T_KEYGEN_RC="1").returncode, 4)
         self.assertEqual(self.go(self.sha, TOK, "postfetch", M, T_DATEFAIL_AT="2").returncode, 4)
@@ -259,6 +270,11 @@ for d, dirs, files in os.walk(root):
             continue
         out = fmt.replace("%P", os.path.relpath(p, root)).replace("%s", str(st.st_size)).replace("%n", str(st.st_nlink))
         sys.stdout.write(out.replace("\\t", "\t").replace("\\n", "\n").replace("\\0", "\0"))
+extra = os.environ.get("T_FINDEXTRA")     # a record find listed before its directory was replaced (a race, planted)
+if extra:
+    st = os.stat(os.path.join(root, extra))
+    sys.stdout.write(fmt.replace("%P", extra).replace("%s", str(st.st_size)).replace("%n", str(st.st_nlink))
+                     .replace("\\t", "\t").replace("\\n", "\n").replace("\\0", "\0"))
 '''
 
 
@@ -341,6 +357,7 @@ class Fetch(unittest.TestCase):
         self.assertIn("gpu job: none recorded", r.stdout)
         self.assertIn("sacct -j 301 -P", r.stdout)
         self.assertIn("== SKIPPED logs/evil.log", r.stdout)
+        self.assertIn("== SKIPPED logs/evil.log (not a plain file:", r.stdout)     # walk's own refusal, not same()'s
         self.assertNotIn("deploy file", r.stdout)
 
     def test_an_npz_or_a_hard_linked_file_is_never_printed(self):
@@ -421,6 +438,33 @@ class Fetch(unittest.TestCase):
         for b in ("login log", "cpu job log", '"schema"'):
             self.assertNotIn(b, r.stdout)
         self.assertIn("cpu job: SKIPPED (not a plain file)", r.stdout)
+
+    def test_a_directory_replaced_by_a_link_after_find_is_never_read(self):
+        # same() alone passes this (lstat follows the linked directory to the descriptor's file): only walk's
+        # per-component link check refuses it (mutant F2)
+        pw = self.smoke_pw()
+        (self.d / "outside-dir").mkdir()
+        (self.d / "outside-dir/secret.txt").write_bytes(b"OUTSIDEDIRBYTES")
+        (pw / "linkdir").symlink_to(self.d / "outside-dir")
+        r = self.go("fetch", PWN, T_FINDEXTRA="linkdir/secret.txt")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("FETCH-ERROR linkdir/secret.txt changed or is not plain under PW (not read)", r.stdout)
+        self.assertNotIn(sha(b"OUTSIDEDIRBYTES"), r.stdout)
+
+    def test_an_existing_pw_of_another_mode_is_refused_by_name(self):
+        (self.d / "ps/eav139-f0-postfetch-20261214T120000Z").mkdir(parents=True)     # it exists (mutant F4)
+        r = self.go("fetch", "eav139-f0-postfetch-20261214T120000Z")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("STOP not an F0 smoke PW name", r.stdout)
+
+    def test_a_linked_pw_stops_at_once(self):
+        pw = self.smoke_pw()
+        real = self.d / "real-pw"
+        pw.rename(real)
+        pw.symlink_to(real)                                       # a real smoke tree behind a link (mutant F6)
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn(f"STOP no {pw}", r.stdout)
 
     def test_no_jobs_recorded(self):
         pw = self.smoke_pw()
