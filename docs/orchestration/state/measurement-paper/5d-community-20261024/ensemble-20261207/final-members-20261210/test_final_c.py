@@ -920,7 +920,8 @@ class DerivedDiffs(unittest.TestCase):
     def test_only_allowlisted_lines_differ(self):
         for name, (parent, pats) in ALLOW.items():
             a = (PC / parent).read_text().splitlines()
-            b = (HERE / name).read_text().splitlines()
+            b = mf.render_power.unrender((HERE / name).read_text()).splitlines() if name == "connect_f.sh" \
+                else (HERE / name).read_text().splitlines()                    # power block: fleet-power's own tests
             changed = [ln[1:] for ln in difflib.unified_diff(a, b, lineterm="", n=0)
                        if ln[:1] in "+-" and not ln.startswith(("+++", "---"))]
             self.assertTrue(changed, name)
