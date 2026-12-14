@@ -644,3 +644,23 @@ This package gets the same token by the director's ruling (b), 2026-12-13.
 - `copy_login.sh`: `-C cron` on the xfer sbatch line; the connect's pins are regenerated (`fill_pins.py`).
 - `test_ensemble_copy_launch.py`: the fake sbatch refuses an xfer submit without `-C cron`, as NERSC does; the exact-argv tests name it.
 - `mutants_ensemble_copy.py`: G11c drops the token; G11 is re-anchored on the new text. It runs on the VM.
+
+## D01: a STOP sets this login's PW aside (2026-12-14)
+Found in stage0fetch on 2026-12-13: a submit refused before sbatch (no `-C cron`) left its TOP behind, and the retry
+STOPped on it. copy_login.sh reserves PW with an exclusive `mkdir` (step 4), so it had the same exposure. The director's
+rule (2026-12-13/14) is:
+- After a STOP (or a trapped signal), `stop()` runs `cancel_all` and then `setaside`. `setaside` renames PW to
+  `<PW>.stopped-<UTC>-<pid>`, only if PW is still the directory this login made (the inode recorded at the `mkdir`, not a
+  link, the target name free), and only when either:
+  - (i) the STOP came before the sbatch call; or
+  - (ii) sbatch ran and printed nothing, AND `cancel_all` came back clean: both of its looks read the queue, and the
+    second found no live job of this launch (armed id, or armed name with this PW as WorkDir).
+- Once sbatch printed anything (an id, a routed id, an error line), PW stays: a job may exist. A failed look or a
+  failed cancel also keeps PW. Nothing is ever deleted; the aside keeps the attempt's logs (login.log, cancel.log).
+- Known limit: the log tee writes `$PW/logs/tee.rc` by path when it exits. If PW was just renamed, that write fails, and
+  the aside lacks tee.rc. The login exits right after `setaside` and a retry needs a new connection, so a retry's fresh
+  PW cannot plausibly receive it.
+- Tests: `LoginD01` (6), plus `Login.test_a_changed_bound_blob_or_missing_row_refuses_before_sbatch`, which now asserts
+  the aside instead of removing PW by hand. Mutants D01–D06.
+- Runner fix: `mirror()` now copies `docs/orchestration/fleet-power/` whole. `fill_pins.py` has rendered from it since
+  #2167, and without it every mutant was NOT APPLIED and the baseline failed (DIR-RULING-MIRROR-FLEETPOWER-20261214).

@@ -22,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 REL = HERE.relative_to(REPO)
 CVREL = REL.parent / "class-verifier-20261209"
+FLEET_POWER = Path("docs/orchestration/fleet-power")   # the whole dir: its generators read more than one file
 VFETCH = REL.parent / "verify-arrays-run-20261211/fetch-20261211T074107Z/s.out"
 PFETCH = REL.parent / "arrays-a-run-20261211/fetch-20261211T051000Z/s.out"
 PROTECTED_SOURCE = REL.parent.parent / "fd/rpd-reco/d2s0e1-20261127/production-config.ready.json"
@@ -477,12 +478,20 @@ MUTANTS = [
      'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A}'),
     ("LR5 a latredump spec keeps no skip or context", S, 'if out["layout"] in ("arrays-a", "latredump"):',
      'if out["layout"] in ("arrays-a",):'),
+    # D01 (the director, 2026-12-13/14): a STOP before any printed job id sets this login's PW aside
+    ("D01 a STOP does not set PW aside", L,
+     '  setaside                                           # D01: acts only while PWINO is set (no sbatch output yet)\n', ''),
+    ("D02 the aside is not bound to PW's inode", L, '[ "$(ls -di -- "$PW" | awk \'NR == 1 {print $1}\')" = "$PWINO" ]', 'true'),
+    ("D03 sbatch output does not keep PW", L, '[ -z "$out" ] || PWINO=', '[ -z "$out" ] || true'),
+    ("D04 a silent sbatch needs no clean cancel", L, 'if [ -n "$SBRAN" ] && [ -z "$CANCEL_CLEAN" ]; then', 'if false; then'),
+    ("D05 a failed cancel counts as clean", L, '[ "$rc" -eq 0 ] && CANCEL_CLEAN=1', 'CANCEL_CLEAN=1'),
+    ("D06 sbatch is never marked as run", L, 'SBRAN=1 ', 'SBRAN= '),
 ]
 
 
 def mirror(root):
     dst = root / "repo"
-    for rel in (REL, CVREL):
+    for rel in (REL, CVREL, FLEET_POWER):   # FLEET_POWER: fill_pins.py renders from it (#2167; fs4, 2026-12-14)
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(REPO / rel, dst / rel, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "read-*"))
     steps = sorted(p.relative_to(REPO) for p in (REPO / UVERIFY).glob("fetch-u[ac]-*/out/lane*/out/steps.json"))
