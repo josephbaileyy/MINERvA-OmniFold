@@ -75,8 +75,9 @@ the merge. Each check is its own named step, and every step runs even when an ea
   `test_arrays_a_scripts.py` red): `docs/orchestration/launch_suites.py --self-test`, then `launch_suites.py`, which
   runs every tracked `test_*.py` under the directory of each `ACTIVE` row of `docs/orchestration/login-pins.txt`, plus
   the packages in its `EXTRA_PACKAGES` (F0, order3). It fails closed on an ACTIVE package with no tests, a stale
-  `EXCLUDED` entry, or any suite that is not OK, and prints per-suite test, skip and time counts. A suite that cannot
-  pass on a hosted Linux runner is listed in `EXCLUDED` with its reason, which every run prints;
+  `EXCLUDED` entry, an `EXCLUDED` entry without a reason, an owner and a date (rule D02), a discovered suite that is
+  neither run nor excluded, or any suite that is not OK, and prints per-suite test, skip and time counts. A suite
+  that cannot pass on a hosted Linux runner is listed in `EXCLUDED`, and every run prints its reason, owner and date;
 - a last step that fails if any check modified the checkout.
 
 **Why `--base`.** In CI nothing is staged and HEAD already contains the change, so the two checks that compare a

@@ -3,23 +3,26 @@
 
 WHY. #2167 merged with test_arrays_a_scripts.py red: hosted record-checks ran check_login_pins.py (the pins) but no
 package's own tests, so a launcher change that broke a package test was invisible until a lane ran it by hand. This
-runner makes the package tests part of record-checks.
+runner makes the package tests part of record-checks (two named steps).
 
 WHAT RUNS. For every ``ACTIVE <connect script>`` row of docs/orchestration/login-pins.txt, the package directory is the
-connect script's directory, and every tracked ``test_*.py`` under it (at any depth) is a suite. EXTRA_PACKAGES adds
-packages that launch but are not login-pins rows. Each suite is a standalone unittest script, run as
-``python3 -B <file>`` from the repo root, alone, with a fresh private TMPDIR.
+connect script's directory, and every tracked ``test_*.py`` under it (at any depth) is a discovered suite.
+EXTRA_PACKAGES adds packages that launch but are not login-pins rows. Each suite is a standalone unittest script, run
+as ``python3 -B <file>`` from the repo root, alone, with a fresh private TMPDIR.
 
-FAIL CLOSED. Exit 1 when: login-pins.txt has no ACTIVE row; an ACTIVE or extra package has no test file; a suite
-exits non-zero, times out, prints no "Ran N tests" line, ran 0 tests, or its last status line is not OK; an EXCLUDED
-entry is not a tracked test file of a covered package (a stale exclusion). A suite that cannot pass on Linux goes in
-EXCLUDED with its reason, which is printed on every run; it is never dropped silently. Skipped tests inside a suite
-are counted and printed per suite.
+FAIL CLOSED. Exit 1 when:
+- login-pins.txt has no ACTIVE row, or an ACTIVE or extra package has no test file;
+- an EXCLUDED row is not a tracked test file of a covered package (stale), or lacks a reason, an owner or a date
+  (YYYY-MM-DD: when the owner fixes or reviews it; rule D02);
+- a discovered suite is neither run nor EXCLUDED (the reconciliation after the run);
+- a suite exits non-zero, times out, prints no "Ran N tests" line, ran 0 tests, or its last status line is not OK.
+Every run prints each EXCLUDED row with its reason, owner and date, and each suite's test, skip and time counts.
 
     python3 docs/orchestration/launch_suites.py                # run all (what record-checks runs)
     python3 docs/orchestration/launch_suites.py --list         # the plan only
     python3 docs/orchestration/launch_suites.py --jobs 4       # suites in parallel (each suite stays serial)
-    python3 docs/orchestration/launch_suites.py --self-test    # planted cases for the planner and the parser
+    python3 docs/orchestration/launch_suites.py --self-test    # planted cases, including end-to-end planted repos
+    python3 docs/orchestration/launch_suites.py --root D --no-extras   # judge another checkout (the planted repos)
 """
 import argparse
 import os
@@ -31,7 +34,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[2]   # --root replaces it
 PINS = "docs/orchestration/login-pins.txt"
 
 # launch packages that are not login-pins rows (director 2026-12-14: F0 stage and order3, if they pass on Linux)
@@ -42,13 +45,31 @@ EXTRA_PACKAGES = {
         "order3 binding (eav139)",
 }
 
-# test file -> why it cannot pass on a hosted ubuntu runner (printed on every run; never silently skipped)
+# test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
+# Printed on every run; never silently skipped. Measured red on omni-fleet (Linux) at #2170's head 2156ef87,
+# 2026-12-14T01:36Z. Re-measured when #2170 merges: a suite that goes green leaves this table in the same PR.
+_E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
 EXCLUDED = {
+    "docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py": (
+        "macOS-only by design: it refuses at import on any other OS ('the connects run on macOS only (caffeinate, "
+        "pmset, ioreg)')", "limitation-resolver", "2026-12-21"),
+    _E + "ll5d-launch-20261209/test_ll5d_scripts.py": (
+        "red on Linux at 2156ef87: 49 of 52 failures, the launcher/login family not yet ported", "power-predicate",
+        "2026-12-14"),
+    _E + "ll5d-launch-20261209/c6/test_c6_srun.py": (
+        "red on Linux at 2156ef87: 2 errors, KeyError 'plan' in Members", "power-predicate", "2026-12-14"),
+    _E + "final-members-20261210/period-stage-20261210/test_stage_periods.py": (
+        "red on Linux at 2156ef87: 1 failure, Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so",
+        "power-predicate", "2026-12-14"),
+    _E + "stage0fetch-20261212/test_tapestage.py": (
+        "red on Linux at 2156ef87: 8 failures in Recv2Read3 and Driver (the receive dir's safe-dir check)",
+        "power-predicate", "2026-12-14"),
 }
 
 SUITE_TIMEOUT = 900
 RAN = re.compile(r"^Ran (\d+) tests? in [0-9.]+s$")
 STATUS = re.compile(r"^(OK|FAILED)(?: \((.*)\))?$")
+DATE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
 
 
 def git(*args):
@@ -65,8 +86,8 @@ def active_dirs(pins_text):
 
 
 def plan(actives, extras, tracked, excluded):
-    """-> (packages [(dir, label, [suites])], excluded rows [(file, reason)], fails)"""
-    fails, packages = [], []
+    """-> (packages [(dir, label, [suites to run])], discovered [all suites], excluded rows, fails)"""
+    fails, packages, discovered = [], [], []
     if not actives:
         fails.append(f"{PINS}: no ACTIVE row (refusing to pass on an empty plan)")
     seen = set()
@@ -78,16 +99,23 @@ def plan(actives, extras, tracked, excluded):
         tests = sorted(f for f in tracked if f.startswith(d + "/") and re.fullmatch(r"test_[^/]*\.py", f.rsplit("/", 1)[1]))
         if not tests:
             fails.append(f"{d}: {label} package has no tracked test_*.py")
+        discovered += tests
         packages.append((d, label, [t for t in tests if t not in excluded]))
     exrows = []
-    for f, why in sorted(excluded.items()):
-        if not any(f.startswith(d + "/") for d in seen) or f not in tracked:
+    for f, row in sorted(excluded.items()):
+        why, owner, date = (tuple(row) + ("", "", ""))[:3] if isinstance(row, (tuple, list)) else (row, "", "")
+        if f not in discovered:
             fails.append(f"EXCLUDED {f}: not a tracked test file of a covered package (stale exclusion)")
-        elif not why.strip():
-            fails.append(f"EXCLUDED {f}: no reason given")
+        elif not str(why).strip() or not str(owner).strip() or not DATE.match(str(date)):
+            fails.append(f"EXCLUDED {f}: needs a reason, an owner and a YYYY-MM-DD date (D02); got {row!r}")
         else:
-            exrows.append((f, why))
-    return packages, exrows, fails
+            exrows.append((f, why, owner, date))
+    return packages, discovered, exrows, fails
+
+
+def reconcile(discovered, ran, excluded):
+    """every discovered suite is run or EXCLUDED, never neither"""
+    return [f"{f}: discovered but neither run nor EXCLUDED" for f in discovered if f not in ran and f not in excluded]
 
 
 def parse(output, rc):
@@ -147,6 +175,27 @@ def run_suite(f, base):
     return (f, n, sk, ok, why, dt, out)
 
 
+def _plant(d, tests):
+    """a git repo with one ACTIVE login-pins row and test files {name: body of one test method}"""
+    root = Path(d)
+    (root / "docs/orchestration").mkdir(parents=True)
+    (root / PINS).write_text("ACTIVE pkg/connect.sh\n")
+    (root / "pkg").mkdir()
+    (root / "pkg/connect.sh").write_text("#!/bin/bash\n")
+    for name, body in tests.items():
+        (root / "pkg" / name).write_text("import unittest\n\n\nclass T(unittest.TestCase):\n    def test_it(self):\n"
+                                         f"        {body}\n\n\nunittest.main()\n")
+    subprocess.run(["git", "-C", d, "init", "-q"], check=True)
+    subprocess.run(["git", "-C", d, "add", "-A"], check=True)
+
+
+def _run_planted(tests):
+    with tempfile.TemporaryDirectory(prefix="lsp", dir=private_base()) as d:
+        _plant(d, tests)
+        return subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), "--root", d, "--no-extras"],
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL)
+
+
 def self_test():
     bad = []
 
@@ -156,17 +205,24 @@ def self_test():
 
     A, B = "p/a", "p/b"
     tr = {"p/a/test_x.py", "p/a/sub/test_y.py", "p/a/helper.py", "p/b/test_z.py", "p/a/mutants_x.py"}
-    pk, ex, f = plan([A], {B: "b"}, tr, {})
+    row = ("macOS only", "owner-lane", "2026-12-21")
+    pk, disc, ex, f = plan([A], {B: "b"}, tr, {})
     expect("plan-clean", not f and [t for _, _, ts in pk for t in ts] == ["p/a/sub/test_y.py", "p/a/test_x.py", "p/b/test_z.py"])
-    expect("plan-empty-actives", plan([], {}, tr, {})[2])
-    expect("plan-active-without-tests", plan(["p/c"], {}, tr, {})[2])
-    expect("plan-extra-without-tests", plan([A], {"p/c": "c"}, tr, {})[2])
-    expect("plan-stale-exclusion-untracked", plan([A], {}, tr, {"p/a/test_gone.py": "r"})[2])
-    expect("plan-stale-exclusion-uncovered", plan([A], {}, tr, {"p/b/test_z.py": "r"})[2])
-    expect("plan-exclusion-without-reason", plan([A], {}, tr, {"p/a/test_x.py": " "})[2])
-    pk, ex, f = plan([A], {}, tr, {"p/a/test_x.py": "macOS only"})
-    expect("plan-exclusion-ok", not f and ex == [("p/a/test_x.py", "macOS only")]
-           and "p/a/test_x.py" not in [t for _, _, ts in pk for t in ts])
+    expect("plan-empty-actives", plan([], {}, tr, {})[3])
+    expect("plan-active-without-tests", plan(["p/c"], {}, tr, {})[3])
+    expect("plan-extra-without-tests", plan([A], {"p/c": "c"}, tr, {})[3])
+    expect("plan-stale-exclusion-untracked", plan([A], {}, tr, {"p/a/test_gone.py": row})[3])
+    expect("plan-stale-exclusion-uncovered", plan([A], {}, tr, {"p/b/test_z.py": row})[3])
+    expect("plan-exclusion-without-reason", plan([A], {}, tr, {"p/a/test_x.py": (" ", "o", "2026-12-21")})[3])
+    expect("plan-exclusion-without-owner", plan([A], {}, tr, {"p/a/test_x.py": ("r", " ", "2026-12-21")})[3])
+    expect("plan-exclusion-without-date", plan([A], {}, tr, {"p/a/test_x.py": ("r", "o", "")})[3])
+    expect("plan-exclusion-bad-date", plan([A], {}, tr, {"p/a/test_x.py": ("r", "o", "next week")})[3])
+    expect("plan-exclusion-bare-string", plan([A], {}, tr, {"p/a/test_x.py": "macOS only"})[3])
+    pk, disc, ex, f = plan([A], {}, tr, {"p/a/test_x.py": row})
+    expect("plan-exclusion-ok", not f and ex == [("p/a/test_x.py",) + row]
+           and "p/a/test_x.py" not in [t for _, _, ts in pk for t in ts] and "p/a/test_x.py" in disc)
+    expect("reconcile-clean", reconcile(["a", "b", "c"], {"a", "b"}, {"c": row}) == [])
+    expect("reconcile-unlisted-suite-not-run", reconcile(["a", "b", "new"], {"a", "b"}, {}) != [])
     expect("pins-parse", active_dirs("# c\nACTIVE d/e/connect.sh\nFROZEN x y\nACTIVE  \n") == ["d/e"])
     ok = "....\n----------------------------------------------------------------------\nRan 4 tests in 0.1s\n\nOK\n"
     expect("parse-ok", parse(ok, 0) == (4, 0, True, ""))
@@ -177,32 +233,47 @@ def self_test():
     expect("parse-no-status", not parse("Ran 3 tests in 0.1s\n", 0)[2])
     expect("parse-zero", not parse(ok.replace("Ran 4", "Ran 0"), 0)[2])
     expect("parse-last-wins", not parse(ok + "Ran 2 tests in 0.1s\n\nFAILED (errors=1)\n", 0)[2])
+    # end to end: a planted checkout run by this file as a subprocess, the way record-checks runs it
+    r = _run_planted({"test_green.py": "self.assertTrue(True)", "test_red.py": "self.assertTrue(False)"})
+    expect("e2e-red-suite-turns-the-run-red", r.returncode == 1 and "FAIL pkg/test_red.py" in r.stdout
+           and re.search(r"(?m)^LAUNCH-SUITES :: FAIL :: ", r.stdout)
+           and re.search(r"(?m)^OK +1 tests +0 skipped .* pkg/test_green\.py$", r.stdout))
+    r = _run_planted({"test_green.py": "self.assertTrue(True)"})
+    expect("e2e-green-package-passes", r.returncode == 0 and re.search(r"(?m)^LAUNCH-SUITES :: OK :: ", r.stdout))
+    n = 25
     if bad:
-        print("LAUNCH-SUITES SELF-TEST :: FAIL ::", ", ".join(bad))
+        print(f"LAUNCH-SUITES SELF-TEST :: FAIL :: {len(bad)} of {n} :: " + ", ".join(bad))
         return 1
-    print("LAUNCH-SUITES SELF-TEST :: OK :: 17 planted cases")
+    print(f"LAUNCH-SUITES SELF-TEST :: OK :: {n} planted cases")
     return 0
 
 
 def main():
+    global REPO
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--root", help="judge this checkout instead of the one holding this file (planted repos)")
+    ap.add_argument("--no-extras", action="store_true", help="EXTRA_PACKAGES and EXCLUDED off (planted repos)")
     a = ap.parse_args()
     if a.self_test:
         return self_test()
+    if a.root:
+        REPO = Path(a.root).resolve()
+    extras, excluded = ({}, {}) if a.no_extras else (EXTRA_PACKAGES, EXCLUDED)
     tracked = set(git("ls-files", "-z").split("\0")) - {""}
-    pk, ex, fails = plan(active_dirs((REPO / PINS).read_text()), EXTRA_PACKAGES, tracked, EXCLUDED)
+    pk, discovered, ex, fails = plan(active_dirs((REPO / PINS).read_text()), extras, tracked, excluded)
     suites = [t for _, _, ts in pk for t in ts]
     for d, label, ts in pk:
         print(f"PACKAGE {d} [{label}] suites={len(ts)}")
-    for f, why in ex:
-        print(f"EXCLUDED {f} :: {why}")
+    for f, why, owner, date in ex:
+        print(f"EXCLUDED {f} :: owner {owner} :: by {date} :: {why}")
     if a.list:
         for s in suites:
             print(f"SUITE {s}")
-        print(f"PLAN :: packages={len(pk)} suites={len(suites)} excluded={len(ex)} fails={len(fails)}")
+        print(f"PLAN :: packages={len(pk)} discovered={len(discovered)} suites={len(suites)} excluded={len(ex)} "
+              f"fails={len(fails)}")
         for x in fails:
             print(f"FAIL {x}")
         return 1 if fails else 0
@@ -211,6 +282,7 @@ def main():
     with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
         results = list(pool.map(lambda f: run_suite(f, base), suites))
     wall = time.monotonic() - t0
+    fails += reconcile(discovered, {r[0] for r in results}, excluded)
     tests = skipped = 0
     for f, n, sk, ok, why, dt, out in results:
         tests += n
@@ -223,8 +295,8 @@ def main():
         print(f"FAIL {x}")
     cpu = sum(r[5] for r in results)
     verdict = "FAIL" if fails else "OK"
-    print(f"LAUNCH-SUITES :: {verdict} :: packages={len(pk)} suites={len(suites)} tests={tests} skipped={skipped} "
-          f"excluded={len(ex)} wall={wall:.0f}s suite-seconds={cpu:.0f} jobs={a.jobs}")
+    print(f"LAUNCH-SUITES :: {verdict} :: packages={len(pk)} discovered={len(discovered)} suites={len(suites)} "
+          f"tests={tests} skipped={skipped} excluded={len(ex)} wall={wall:.0f}s suite-seconds={cpu:.0f} jobs={a.jobs}")
     return 1 if fails else 0
 
 
