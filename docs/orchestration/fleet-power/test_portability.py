@@ -624,5 +624,77 @@ class FleetCheckout(unittest.TestCase):
         self.assertEqual(self.head_blob(self.d), self.blob)
 
 
+class RunnerCleanup(unittest.TestCase):
+    """mutants_portability.py removes its mirror's temp dir (mut-pf-*) on every exit (ops, 2026-12-14: six runs that
+    stopped at BASELINE left 10 GB in /tmp). The runner runs for real against a one-file git repo, so each case takes
+    a second; its temp dirs go to a private directory that must be empty afterwards."""
+
+    def setUp(self):
+        self.t = Path(fts.mkdtemp("pf-rc-"))
+        self.tmp = self.t / "tmp"
+        self.tmp.mkdir()
+        self.repo = self.t / "repo"
+        (self.repo / "docs/orchestration/fleet-power").mkdir(parents=True)
+        (self.repo / "docs/orchestration/fleet-power/a.txt").write_text("a\n")
+        g = ["git", "-c", "user.name=t", "-c", "user.email=t@invalid", "-C", str(self.repo)]
+        for a in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "one file"]):
+            subprocess.run(g + a, check=True, capture_output=True, env=fts.GIT_ENV)
+        s = importlib.util.spec_from_file_location("mutants_portability_copy", HERE / "mutants_portability.py")
+        self.mp = importlib.util.module_from_spec(s)
+        s.loader.exec_module(self.mp)
+        self.mp.REPO = self.repo
+        self._tempdir, self._argv = tempfile.tempdir, sys.argv
+        tempfile.tempdir, sys.argv = str(self.tmp), ["mutants_portability.py", "HEAD"]
+
+    def tearDown(self):
+        tempfile.tempdir, sys.argv = self._tempdir, self._argv
+        shutil.rmtree(self.t)
+
+    def main(self):
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            try:
+                rc = self.mp.main()
+            except BaseException as e:      # the exit path under test may be an exception
+                rc = e
+        return rc, out.getvalue()
+
+    def assert_clean(self):
+        self.assertEqual(sorted(p.name for p in self.tmp.iterdir()), [])
+
+    def test_a_first_baseline_failure_removes_the_mirror(self):
+        made = []
+        def tests(m, sel):
+            made.append(m.is_dir())
+            return 1, ["FAILED (planted)"]
+        self.mp.tests = tests
+        rc, out = self.main()
+        self.assertEqual((rc, made), (2, [True]), out)
+        self.assertIn("BASELINE FAIL: test_portability rc=1", out)
+        self.assert_clean()
+
+    def test_a_second_baseline_failure_removes_the_mirror(self):
+        self.mp.tests = lambda m, sel: (0, ["OK"])
+        rc, out = self.main()
+        self.assertEqual(rc, 2, out)
+        self.assertIn("BASELINE FAIL: test_portability.FleetCheckout", out)
+        self.assert_clean()
+
+    def test_an_exception_removes_the_mirror(self):
+        def tests(m, sel):
+            raise KeyboardInterrupt
+        self.mp.tests = tests
+        rc, out = self.main()
+        self.assertIsInstance(rc, KeyboardInterrupt, out)
+        self.assert_clean()
+
+    def test_a_finished_run_removes_the_mirror(self):
+        self.mp.run = lambda rev, base: 0
+        rc, out = self.main()
+        self.assertEqual(rc, 0, out)
+        self.assert_clean()
+
+
 if __name__ == "__main__":
     unittest.main()

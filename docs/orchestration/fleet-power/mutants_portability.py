@@ -12,10 +12,12 @@ with `git checkout`. portable.sh mutants run the Helpers class, which sources a 
 pin), so a kill there is behavioural, never a pin or drift refusal. render_portable.py mutants run the whole file.
 fleet_test_support.py mutants run the FleetCheckout class, after a second BASELINE: that class alone must pass with
 every loaded case run (Ran == countTestCases) and none skipped.
-Exit 0 = baseline passed and every mutant killed; 1 = a mutant survived; 2 = setup or baseline failure.
+Exit 0 = baseline passed and every mutant killed; 1 = a mutant survived; 2 = setup or baseline failure. Every exit
+(an exception included) removes the mirror's temp dir (mut-pf-*): six BASELINE-stopped plant runs left 10 GB in /tmp.
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -70,6 +72,9 @@ MUTANTS = [
     ("no-machine-id-listed", S, "        mid = MACHINE_ID.read_text().strip()\n    except OSError:\n        return False",
      "        mid = MACHINE_ID.read_text().strip()\n    except OSError:\n        return True", FC),
     ("repo-is-docs-again", S, ".resolve().parents[3]", ".resolve().parents[2]", FC),
+    # this runner's own cleanup (ops, 2026-12-14): the mirror's mutated copy of this file is what RunnerCleanup loads
+    ("mirror-not-removed", FP + "/mutants_portability.py", "        shutil.rmtree(base)\n", "        pass\n",
+     "test_portability.RunnerCleanup"),
 ]
 
 
@@ -88,6 +93,13 @@ def main():
     if len(rev) != 40:
         print("SETUP: cannot resolve the revision"); return 2
     base = Path(tempfile.mkdtemp(prefix="mut-pf-")).resolve()
+    try:                # ops (2026-12-14): every exit, a BASELINE stop or an exception included, removes the mirror
+        return run(rev, base)
+    finally:
+        shutil.rmtree(base)
+
+
+def run(rev, base):
     os.chmod(base, 0o700)
     m = base / "m"
     r = sh("git", "clone", "-q", "--shared", "--no-checkout", str(REPO), str(m))
@@ -135,7 +147,6 @@ def main():
         print(f"{'KILLED  ' if killed else 'SURVIVED'} {name:34} {f.rsplit('/', 1)[1]:18} {sel:26} rc={rc} :: {tail[0]}")
     k = len(MUTANTS) - survived
     print(f"RESULT: {k}/{len(MUTANTS)} killed at {rev}" + ("" if not survived else f"; {survived} SURVIVED"))
-    sh("rm", "-rf", "--", str(base))
     return 1 if survived else 0
 
 
