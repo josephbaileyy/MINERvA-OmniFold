@@ -37,3 +37,12 @@ mutants-portability.txt: fleet-power/mutants_portability.py at 8fcf9b4f2809b5a33
 is a git clone --shared at that revision (fleet-power/ whole, COPY-CHECK vs git ls-tree). BASELINE PASS first, then
 18 mutants of portable.sh and render_portable.py, each killed by test_portability.py. portable.sh mutants run only the
 Helpers class (it sources the helper directly, with no sha pin), so those kills are behavioural.
+
+mutants-fleet-test-support.txt: DIR-RULING-POWER-SKIP-20261214, fleet_test_support.py's FLEET_HOSTS_REPO fix, and the
+runner's cleanup (ops: every exit removes its mut-pf-* mirror), at e0be119a165765f7f1687d2a3ddf3a1196746757 on the fleet
+VM. mutants_portability.py: BASELINE PASS (test_portability, then FleetCheckout alone: Ran 11 of 11 loaded, last line
+exactly OK), 28/28 killed (the 18 above, 9 of fleet_test_support.py, and mirror-not-removed). Two plants, each in a
+clone, stop it at BASELINE (exit 2): one FleetCheckout case skipped, and the no-git branch put back to SkipTest; no
+mut-pf-* dir is left after them. End to end: tapestage's runner mirror (no .git) plus fleet-power/ whole, as #2163's
+runner builds it: at main 012d9cc6 test_tapestage.py says OK (skipped=4) with or without the variable; at the fix,
+FAILED (errors=4) without FLEET_HOSTS_REPO and OK (70 run, none skipped) with it.
