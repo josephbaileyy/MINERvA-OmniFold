@@ -1,4 +1,7 @@
-# Declaration and prereg: the matched W-ablation study (tier3-design, DRAFT 2026-12-14, for the director's binding)
+# Declaration and prereg: the matched W-ablation study (tier3-design, 2026-12-14)
+
+**BOUND by DIR-RULING-W-ABLATION-PREREG-20261214** (the director, on this file at `e0b8545e`). The binding fixed readout 4
+and the tolerances below before any code or run.
 
 Under DIR-RULING-W-ABLATION-STUDY-20261214. That ruling followed S19: v2 stays 5D and the LL5D GO is not blocked.
 
@@ -48,13 +51,13 @@ COVFIX content. None of its outputs goes to the COVFIX lane or any COVFIX input.
 - **C3, positive control** of the injected bump (readout 2): the injected truth-pass mean weight factor is ≥ 1.01, as
   OUTCOME-20261013.
 
-## 3. Readouts and prereg rules (written before any run; the thresholds are PROPOSED for binding)
+## 3. Readouts and prereg rules (written before any run; BOUND by DIR-RULING-W-ABLATION-PREREG-20261214)
 
 Notation: x̂ = unfolded, x_T = truth. b_c = x̂_c / x_T,c − 1 per cell. Summaries are over the 109 J cells unless named.
 
 1. **Nominal closure.** The noise-free, signal-only closure at r = 1, pv-ladder §3.2's closure floor, for each arm.
    - Reported: median, p90 and max |b_c| over the J cells and over the EW cells.
-   - Rule R1: the 4D arm's median and p90 |b| are each ≤ 1.10 × the 5D arm's, or ≤ the 5D arm's + 0.002 absolute,
+   - Rule R1 (BOUND as written): the 4D arm's median and p90 |b| are each ≤ 1.10 × the 5D arm's, or ≤ the 5D arm's + 0.002 absolute,
      whichever is larger.
 2. **Injected W bump.** OUTCOME-20261013's bump (+30 % Gaussian in truth W at 1.23 GeV, σ 0.15 GeV), applied as a
    per-event truth weight to the closure's simulated truth. Both arms then unfold with the nominal prior
@@ -63,27 +66,34 @@ Notation: x̂ = unfolded, x_T = truth. b_c = x̂_c / x_T,c − 1 per cell. Summa
      = |injected| above the injected RMS.
    - Reported: the ratio for each arm, and the joint (E_avail, W) residuals in the EW cells (descriptive, as OUTCOME's
      "not citable" list).
-   - Rule R2: both arms ≤ 0.20 (OUTCOME's threshold), AND 4D ≤ 5D + 0.02 (OUTCOME's own distance to its threshold).
+   - Rule R2 (BOUND as written): both arms ≤ 0.20 (OUTCOME's threshold), AND 4D ≤ 5D + 0.02 (OUTCOME's own distance to its threshold).
    - Note: neither arm is OUTCOME's estimator (production lgbm, 5 iterations), so OUTCOME's 0.180 is context, not a
      reference.
 3. **Prior variation, same reweights.** The SAME three vertex reweights (GENIE+MEC, NuWro, GiBUU, pv-ladder §2.2, with
    GiBUU's domain rule) are applied to both arms.
    - Per vertex: the shift s_k,c = x̂_k,c / x̂_nominal,c − 1.
    - Reported: |s| median, p90 and max per vertex, and h_c = max_k |s_k,c| (median, p90, max), as pv-ladder §4.
-   - Rule R3: the 4D arm's h median and p90 are each ≤ 1.10 × the 5D arm's.
+   - Rule R3 (BOUND with R1's absolute floor): the 4D arm's h median and p90 are each ≤ max(1.10 × the 5D arm's, the
+     5D arm's + 0.002). The readout is deterministic, but h can be small, and then a bare ratio would be decided by
+     differences of no practical size.
    - Note: a 4D arm that moves LESS under prior variation is not worse here, because prior dependence is the cost being
      measured.
-4. **Stability: PROPOSED CHANGE (director to rule).** The ruling's readout 4 is "seed stability, 10 seeds per arm".
+4. **Stability: rounding stability in place of seeds (ACCEPTED by the binding).** The study ruling's readout 4 was "seed
+   stability, 10 seeds per arm".
    - In this configuration the seed changes nothing. `config_params("deterministic")` sets `deterministic=True` and
      `force_row_wise` (`nd-unfolding/s5c_unfold.py:61-62`). The estimators set no bagging or feature fraction
-     (`omnifold_nn_core.py:145`), so `random_state` (:146-147) cannot change a tree. The note already says the seed term
-     is zero in this configuration (records_noteapp_statmethods.tex:62).
+     (`omnifold_nn_core.py:145`), so `random_state` (:146-147) cannot change a tree. The internal records already say the seed term
+     is zero in this configuration (the internal records document, section "Statistical methods and validation
+     protocols"; `records_noteapp_statmethods.tex:62`).
    - 10 seeds would therefore give zero spread by construction.
-   - **Proposal:** use the note's rounding-stability instrument instead (appD_reproducibility.tex:29). Make 10 replicas
+   - **Bound:** the note's rounding-stability instrument instead (App. A; `appD_reproducibility.tex:29`). Make 10 replicas
      per arm, each perturbing the stored data inputs by up to half a float32 ulp with fixed declared seeds 0–9. Report
      the per-cell spread (sd/σ_stat) median, p90 and max.
-   - Rule R4: the 4D arm's median and p90 are each ≤ 1.10 × the 5D arm's.
-   - **Default if not ruled:** this proposal.
+   - Rule R4 (BOUND, changed from the proposed 1.10×): the 4D arm's median and p90 of sd/σ_stat are each
+     ≤ max(1.5 × the 5D arm's, 0.10).
+   - Why 1.5 and 0.10: a per-cell sd from 10 replicas has a relative sampling error of about 1/√(2·9) ≈ 0.24. So a
+     ratio of two such sds scatters by about √2 × 0.24 ≈ ±0.33 at 1σ, and 1.10× would fail on noise alone. The
+     0.10 σ_stat floor means "negligible against the statistics" in both arms.
 
 **Verdict:**
 - **NOT WORSE:** C1–C3 pass and R1–R4 all hold.
@@ -92,9 +102,10 @@ Notation: x̂ = unfolded, x_T = truth. b_c = x̂_c / x_T,c − 1 per cell. Summa
 
 Each readout is also printed with its numbers, whatever the verdict.
 
-**Why 1.10:** it is a proposal. A tolerance is needed because "at least as good" with zero slack is decided by noise-free
-differences of no practical size. 10 % of the 5D arm's own figure is the smallest ratio I would call visible on a
-three-significant-figure readout. The director may bind a different number. It must be bound BEFORE any run.
+**Why 1.10 (R1–R3):** a tolerance is needed because "at least as good" with zero slack is decided by noise-free
+differences of no practical size. 10 % of the 5D arm's own figure is the smallest ratio visible on a
+three-significant-figure readout. R1 and R3 also have the 0.002 absolute floor. R2 keeps OUTCOME-20261013's 0.20 and
++0.02. R4 is 1.5× with a 0.10 floor, for the sampling reason above. All four were bound before any run.
 
 ## 4. Code and tests (no run before the binding)
 
