@@ -723,8 +723,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: tracked paths the package pins and on nothing else, rc 1 (f0-20261213/gates/binding-delta.txt).
 #: 479 -> 495, digest a25709ca -> 74dfe4ac (2026-12-13, eav139: merging main into the F0 gates branch): the merged
 #: inventory less the F0 gates' 16 rows above is exactly main's 479 (digest a25709ca); nothing removed or repointed.
-RECEIPT_BINDING_COUNT = 495
-RECEIPT_BINDING_SHA256 = "74dfe4ac665569131b8a8a3656ee76f2ecd94adb4a374ba124e3ef3a9afe6695"
+#: 495 -> 497, digest 74dfe4ac -> 62c91d56 (2026-12-14, ens-build: the RS5 binding; plan.json's validation_pass names
+#: RS5's class verdict ll5d-launch-run-20261213/class-verdict.json 646450be, and the verdict names its committed fetch
+#: fetch-20261213T203715Z/s.out 74acedc3). The inventory less those 2 rows is exactly main's 495 (digest 74dfe4ac);
+#: nothing removed or repointed. Power-tested: MISMATCH on each tracked path each dir pins (7 and 1) and on nothing else,
+#: rc 1 (ll5d-repin-fixed-20261212/binding-delta.txt, its seventh section).
+RECEIPT_BINDING_COUNT = 497
+RECEIPT_BINDING_SHA256 = "62c91d56ed29a49e2b18fe5474a6cd46282057d2ab7c1e1ce2066b249435d8a9"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

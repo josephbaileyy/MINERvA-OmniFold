@@ -1,0 +1,2 @@
+{"out": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PA/truth_PA.npz", "total_in_grid": 2.6883559078045193e-38}
+{"checked": "PA", "receipt": "/pscratch/sd/j/josephrb/eav139-u1b/lane0/out/check_PA/check_PA.json"}
