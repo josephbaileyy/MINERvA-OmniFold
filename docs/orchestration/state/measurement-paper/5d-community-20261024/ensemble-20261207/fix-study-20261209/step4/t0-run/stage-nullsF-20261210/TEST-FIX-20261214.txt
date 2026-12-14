@@ -47,6 +47,8 @@ FILES
 - test_stage_nullsF.py 3065f6be61caccd4bcadb503971da6340d8a2c4ffcb964ff09694aaa360062be -> 04918e512f8d7d00a76c19c94b1796e84336e8aa457a916b9d8d3773032c3bfb
 - mutants_stage_nullsF.py 5d2e07aa7ca093fb66eb091f6b2d3c0dbf8b7e21acd9d696a906a4200bd7b3ce -> eec8ad9b301afd76174ff8cc77e3efd0586eea9f7012a9c58510c79f88e98398
 - Both are listed in SHA256SUMS.txt and fence-out-stage-nullsF-20a9f87a.txt (the fence ran at 20a9f87a). Those record
-  files are NOT changed: they keep the old shas as history, as period-stage's TEST-FIX-20261212 did.
+  files are NOT changed: they keep the old shas as history, as period-stage's TEST-FIX-20261212 did. Their rows for these
+  two files are historical (2026-12-10) and NO LONGER MATCH HEAD: the shas at HEAD are the new ones above. fs4-readout
+  OK'd exactly these two files changing (2026-12-14).
 - Untouched: fs4_stage_connect.sh, stage_nullsF_login.py, fence_stage_nullsF.py, plants_stage_nullsF.py, SHA256SUMS.txt,
   fence-out/plants outputs, mutants-out.txt, test-out.txt, PLAN.txt and run-20261210T210614Z/.
