@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Mutant runner for the fleet portability guard: portable.sh (the rendered helper) and render_portable.py (its renderer).
+"""Mutant runner for the fleet portability guard: portable.sh (the rendered helper), render_portable.py (its renderer)
+and fleet_test_support.py (the launcher tests' fleet support).
 
 usage: mutants_portability.py [REV]          (REV defaults to HEAD of the checkout this file sits in)
 
@@ -9,9 +10,12 @@ read. BASELINE: the full test_portability.py must pass in the unmutated mirror, 
 mutant. Then each mutant edits one exact, once-occurring span in the mirror, runs its test selection, and is restored
 with `git checkout`. portable.sh mutants run the Helpers class, which sources a copy of portable.sh directly (no sha
 pin), so a kill there is behavioural, never a pin or drift refusal. render_portable.py mutants run the whole file.
+fleet_test_support.py mutants run the FleetCheckout class, after a second BASELINE: that class alone must pass with
+every loaded case run (Ran == countTestCases) and none skipped.
 Exit 0 = baseline passed and every mutant killed; 1 = a mutant survived; 2 = setup or baseline failure.
 """
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,8 +25,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 FP = "docs/orchestration/fleet-power"
 
-P, R = FP + "/portable.sh", FP + "/render_portable.py"
-H, ALL = "test_portability.Helpers", "test_portability"
+P, R, S = FP + "/portable.sh", FP + "/render_portable.py", FP + "/fleet_test_support.py"
+H, ALL, FC = "test_portability.Helpers", "test_portability", "test_portability.FleetCheckout"
 MUTANTS = [
     ("umask-077-removed", P, "\numask 077\n", "\n", H),
     ("uname-failure-reads-as-linux", P, "|| pf_os=\n", "|| pf_os=Linux\n", H),
@@ -52,6 +56,20 @@ MUTANTS = [
      "pass", ALL),
     ("constant-count-unchecked", R,
      'raise SystemExit(f"render_portable: the constants block defines {k} {n} times, not once")', "pass", ALL),
+    # fleet_test_support.py (DIR-RULING-POWER-SKIP-20261214): a copy mirror without git never skips
+    ("no-git-copy-skips", S, 'raise RuntimeError(f"fleet_test_support: {REPO} is not a git checkout',
+     'raise unittest.SkipTest(f"fleet_test_support: {REPO} is not a git checkout', FC),
+    ("env-var-relative-allowed", S, "if not os.path.isabs(env) or not _git_top(env):", "if not _git_top(env):", FC),
+    ("enclosing-checkout-counts", S, "real if top.returncode == 0 and os.path.realpath(top.stdout.strip()) == real else",
+     "real if top.returncode == 0 else", FC),
+    ("own-head-ignored", S, "    if _git_top(REPO):\n", "    if False:\n", FC),
+    ("empty-blob-accepted", S, "if r.returncode != 0 or not r.stdout:", "if r.returncode != 0:", FC),
+    ("darwin-arm-removed", S, '    if sys.platform == "darwin":\n        return\n    blob = hosts_blob()',
+     "    blob = hosts_blob()", FC),
+    ("battery-ignored", S, "and psu.is_dir() and not battery", "and psu.is_dir()", FC),
+    ("no-machine-id-listed", S, "        mid = MACHINE_ID.read_text().strip()\n    except OSError:\n        return False",
+     "        mid = MACHINE_ID.read_text().strip()\n    except OSError:\n        return True", FC),
+    ("repo-is-docs-again", S, ".resolve().parents[3]", ".resolve().parents[2]", FC),
 ]
 
 
@@ -87,6 +105,18 @@ def main():
     rc, tail = tests(m, ALL)
     print(f"BASELINE {'PASS' if rc == 0 else 'FAIL'}: {ALL} rc={rc} :: {tail[0]}")
     if rc != 0:
+        return 2
+    # the fleet_test_support mutants run FleetCheckout alone. In the unmutated mirror every one of its cases must RUN
+    # and pass: a skip counts as OK and would let a mutant survive unseen, the very defect the class guards.
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    n = sh(sys.executable, "-c", "import sys, unittest; sys.path.insert(0, '.'); "
+           f"print(unittest.defaultTestLoader.loadTestsFromName('{FC}').countTestCases())", cwd=m / FP, env=env).stdout.strip()
+    r = sh(sys.executable, "-m", "unittest", FC, cwd=m / FP, env=env, timeout=1200)
+    last = (r.stderr.strip().splitlines() or [""])[-1]
+    ran = re.findall(r"^Ran ([0-9]+) tests? in ", r.stderr, re.M)
+    ok = r.returncode == 0 and last == "OK" and n.isdigit() and int(n) > 0 and ran == [n]
+    print(f"BASELINE {'PASS' if ok else 'FAIL'}: {FC} rc={r.returncode} :: {last} :: ran {ran} of {n} loaded, no skip")
+    if not ok:
         return 2
     survived = 0
     for name, f, old, new, sel in MUTANTS:
