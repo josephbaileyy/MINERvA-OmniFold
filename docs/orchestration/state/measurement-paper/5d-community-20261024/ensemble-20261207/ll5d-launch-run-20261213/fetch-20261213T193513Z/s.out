@@ -1,0 +1,744 @@
+host=login36 start=2026-12-13T19:35:16Z PW=/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z
+debug job 63108012
+== sacct 63108012
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+63108012|ensll5ddbg_validation|COMPLETED|0:0|2026-12-13T01:28:10|2026-12-13T01:34:03|353|nid008525||billing=128,cpu=128,energy=129973,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63108012.batch|batch|COMPLETED|0:0|2026-12-13T01:28:10|2026-12-13T01:34:03|353|nid008525|1398536K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63108012.extern|extern|COMPLETED|0:0|2026-12-13T01:28:10|2026-12-13T01:34:07|357|nid008525||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63108012.0|ll5d_data_control_setA_b1|COMPLETED|0:0|2026-12-13T01:28:32|2026-12-13T01:29:02|30|nid008525|0|cpu=32,mem=56G,node=1
+63108012.1|ll5d_ar23_toy_all_4761060|COMPLETED|0:0|2026-12-13T01:28:32|2026-12-13T01:33:18|286|nid008525|26777800K|cpu=32,mem=56G,node=1
+63108012.2|ll5d_ar23_stat_1|COMPLETED|0:0|2026-12-13T01:28:32|2026-12-13T01:29:16|44|nid008525|11774624K|cpu=32,mem=56G,node=1
+63108012.3|ll5d_ar23_central_T|COMPLETED|0:0|2026-12-13T01:28:32|2026-12-13T01:29:11|39|nid008525|9150920K|cpu=32,mem=56G,node=1
+63108012.4|ll5d_ar23_clipmean_all|COMPLETED|0:0|2026-12-13T01:33:18|2026-12-13T01:34:03|45|nid008525|6548988K|cpu=32,mem=56G,node=1
+== FILE logs/ensll5ddbg_validation_63108012.out sha256=1a5e803a0084b3cfe00fea5586bf9c4812209ee1191dd75d8356ab9a455264de bytes=2592
+host=nid008525 node=nid008525 job=63108012 array= task= pass=debug set=validation start=2026-12-13T09:28:17Z
+wrapper head=0f3aa74f549c052a09f3aa911e121468e95ae063 porcelain=[]
+producer a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 porcelain=[]
+debug wave 1: ll5d_ar23_toy_all_4761060=PASS ll5d_data_control_setA_b1=PASS ll5d_ar23_stat_1=PASS ll5d_ar23_central_T=PASS
+debug wave 2: ll5d_ar23_clipmean_all=PASS
+ll5d debug: PASS
+run_ll5d_launch rc=0
+a08bab21c861d91aeb61778528efca806034a9f5a65c137527e35696d6bbc8fd  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/debug-run.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/logs/ll5d_ar23_central_T.err
+2a08301a98205b21cc98e7f33b7253ea3ba082b832576a699ca430b595274311  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/logs/ll5d_ar23_central_T.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/logs/ll5d_ar23_clipmean_all.err
+b748cb2b88f4a5360ccfbd870d029a3bc4b25731ce72f9e5e214dba3890d1819  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/logs/ll5d_ar23_clipmean_all.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/logs/ll5d_ar23_stat_1.err
+e5a697d8fc441dda8f202783b1e8b0bfda275a6d6f573fc02ad1e74ea2fa96bd  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/logs/ll5d_ar23_stat_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/logs/ll5d_ar23_toy_all_4761060.err
+6b0fba4b2c05bb3f4e39ad6639b18dcf9be0c21704dba4943e03fc58b06215ec  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/logs/ll5d_ar23_toy_all_4761060.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/logs/ll5d_data_control_setA_b1.err
+2ef3e85050281e0c707e6fc40cec08e288e7962a88aad2b536d3ab9b44d56b7c  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/logs/ll5d_data_control_setA_b1.out
+c06abf01210435d3f36b03582156db5ee280416399de7095ff75a82dfece84ce  /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/relocation-check.json
+end=2026-12-13T09:34:03Z
+
+== FILE logs/env-debug-63108012.log sha256=43f219a7c7d65f9b80a6cf85023d2f50387aa43a07b681f55b1c267bf8f756db bytes=524
+/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/setup_salloc_env.sh: line 18: /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/unbinned_unfolding/build/setup.sh: No such file or directory
+/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/setup_salloc_env.sh: line 21: /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/MINERvA101/opt/bin/setup.sh: No such file or directory
+
+== FILE logs/login.log sha256=2e974b3b5afd7221d477ef6660f786fafdae00af6787af92bb53325344666ebc bytes=4966
+host=login01 start=2026-12-13T09:25:53Z M=0f3aa74f549c052a09f3aa911e121468e95ae063 mode=debug set=validation pid=2116349
+wrapper porcelain=[] head=0f3aa74f549c052a09f3aa911e121468e95ae063
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-required.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-wrapper.txt: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-inputs.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-roster.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/fixval/ens_identity.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_fix.py: OK
+nd-unfolding/ensemble/fixval/fixval_core.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer a4fde1d9cae498d39161dd0478de95258db36c69 porcelain=[] head=a4fde1d9cae498d39161dd0478de95258db36c69
+{"tables": "PASS", "members": 5562, "rerun_rows": 1662, "new_rows": 3900, "validation": 5, "rerun": 1657, "new": 3900, "pins_old": "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248", "pins_new": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"}
+ll5d-launch.json: OK
+rerun-manifest.tsv: OK
+fix-files.json: OK
+new-inputs.json: OK
+new-roster.tsv: OK
+table /pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/tables/ll5d-launch.json:2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0
+== iris
+m3246_g             1353.9            90000.0    164535.1     180000.0
+balance_node_h=15464.9 this=0.5
+== lfs quota
+      /pscratch 19020060168  21474836480 32212254720       - 7872389  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+inodes: used=7872389 need=10000 quota=10000000
+references=5 tars=3
+hsi-get /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/extras.tar rc=0
+tar /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/extras.tar members=2 PASS
+hsi-get /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/null_roles.tar rc=0
+tar /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/null_roles.tar members=2 PASS
+hsi-get /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/toys.tar rc=0
+tar /home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/toys.tar members=1 PASS
+refs PASS 5
+63108012 records=1 JobName=ensll5ddbg_validation Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63108012 PENDING Priority N/A]
+JobId=63108012 JobName=ensll5ddbg_validation Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Priority TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+SUBMITTED debug=63108012 PW=/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z receipt=/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/debug-run.json
+end=2026-12-13T09:26:19Z
+
+== FILE ENS-DEBUG-PW.json sha256=5b9b14234605b8af59631f3f5de2b613e69a4d324a9eb92fb8245893c0d28cbf bytes=164
+{"schema": "ensemble-debug-pw/1", "package": "ll5d_b", "set": "validation", "M": "0f3aa74f549c052a09f3aa911e121468e95ae063", "created_utc": "2026-12-13T09:25:53Z"}
+
+== FILE refs.json sha256=be434b64b2e7ec9b1db2f9af14e7eea7961ef349dc4497e7e29c295836517af5 bytes=1348
+{
+ "n": 5,
+ "refs": {
+  "pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_central_T.npz": {
+   "bytes": 188619,
+   "hpss_tar": "/home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/null_roles.tar",
+   "sha256": "118202706ce81b5a49851a60f180445b40b116791b77224d49a6aefdb82def9a"
+  },
+  "pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_clipmean_all.npz": {
+   "bytes": 188724,
+   "hpss_tar": "/home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/extras.tar",
+   "sha256": "c0cbf6c54cf2b8ac1a715c6064373269936f2bd3f7385f918aa83221a4e46254"
+  },
+  "pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_stat_1.npz": {
+   "bytes": 94220,
+   "hpss_tar": "/home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/null_roles.tar",
+   "sha256": "1435357252f19777a8a35d49adb905d0fb8c585b4200e6e311a319df1155549b"
+  },
+  "pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_toy_all_4761060.npz": {
+   "bytes": 338408,
+   "hpss_tar": "/home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/toys.tar",
+   "sha256": "a6c926f94452e185b5539f4b42bb883405daf04524a1fe0873ff6e5bb23f9379"
+  },
+  "pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_data_control_setA_b1.npz": {
+   "bytes": 94117,
+   "hpss_tar": "/home/j/josephrb/mnv-ll5d-unfolds-r2-20261116/extras.tar",
+   "sha256": "36c9c8427a312f591a9589b67e60c8c68899ae725c5b34e29f988a4f53771a2b"
+  }
+ },
+ "schema": "ensemble-ll5d-refs/1",
+ "set": "validation"
+}
+== FILE debug/debug-run.json sha256=a08bab21c861d91aeb61778528efca806034a9f5a65c137527e35696d6bbc8fd bytes=22285
+{
+ "array_job": null,
+ "attempts": {
+  "ll5d_ar23_central_T": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_ar23_central_T",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "1",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_central_T.npz",
+    "--class",
+    "LL5D null roles",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "ar23",
+    "--role",
+    "central",
+    "--items",
+    "T",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/ll5d_ar23_central_T",
+    "--threads",
+    "32"
+   ],
+   "argv_sha256": "1a2c0d0786de7aef113fe2b7ae7143b83e8b37573d84071cc044a70863523cc9",
+   "cbind_ok": true,
+   "cbind_sha256": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+   "cbind_sha256_after": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+   "dry_run_lines": [
+    "DRY-RUN PASS reached-estimator writer=ll5d_b role=central product=ll5d_ar23_central_T.npz step=measured_side"
+   ],
+   "end_utc": "2026-12-13T09:33:18Z",
+   "member": "ll5d_ar23_central_T",
+   "nothing_written": true,
+   "out_files": [],
+   "rc": 0,
+   "reached_estimator": true,
+   "role": "central",
+   "seconds": 286.5,
+   "start_utc": "2026-12-13T09:28:32Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "ll5d_ar23_clipmean_all": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_ar23_clipmean_all",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "1",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py",
+    "run",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_clipmean_all.npz",
+    "--class",
+    "LL5D extras",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "ar23",
+    "--role",
+    "clipmean",
+    "--items",
+    "all",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/ll5d_ar23_clipmean_all",
+    "--threads",
+    "32",
+    "--clip-prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/clipprep/gate-ar23.clipprep.npz",
+    "--expect-clip-prep-sha256",
+    "c567183d94d9b0be9b1d7ec1513cdb58db14bcffa5ef6eb630c7b77d4c5ff6d1"
+   ],
+   "argv_sha256": "419ae0df8deee889314bf751dc9f8f0d62f4b22151c1170ef1a87f5a2f789b8e",
+   "cbind_ok": true,
+   "cbind_sha256": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+   "cbind_sha256_after": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+   "dry_run_lines": [
+    "DRY-RUN PASS reached-estimator writer=ll5d_b role=clipmean product=ll5d_ar23_clipmean_all.npz step=measured_side"
+   ],
+   "end_utc": "2026-12-13T09:34:03Z",
+   "member": "ll5d_ar23_clipmean_all",
+   "nothing_written": true,
+   "out_files": [],
+   "rc": 0,
+   "reached_estimator": true,
+   "role": "clipmean",
+   "seconds": 44.867,
+   "start_utc": "2026-12-13T09:33:18Z",
+   "verdict": "PASS",
+   "wave": 2
+  },
+  "ll5d_ar23_stat_1": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_ar23_stat_1",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "1",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/nd-unfolding/ensemble/fixval/ens_ll5d_fix.py",
+    "run",
+    "--fix-validation",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_stat_1.npz",
+    "--class",
+    "LL5D null roles",
+    "--fix-files",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json",
+    "--expect-fix-files-sha256",
+    "47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "ar23",
+    "--role",
+    "stat",
+    "--items",
+    "1",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/ll5d_ar23_stat_1",
+    "--threads",
+    "32"
+   ],
+   "argv_sha256": "d372634ff5e61408c4e0ec4fc682c9c6844545fc74c0012055d4e552fa78047c",
+   "dry_run_lines": [
+    "DRY-RUN PASS reached-estimator writer=ll5d_b role=stat product=ll5d_ar23_stat_1.npz step=measured_side"
+   ],
+   "end_utc": "2026-12-13T09:33:18Z",
+   "member": "ll5d_ar23_stat_1",
+   "nothing_written": true,
+   "out_files": [],
+   "rc": 0,
+   "reached_estimator": true,
+   "role": "stat",
+   "seconds": 286.507,
+   "start_utc": "2026-12-13T09:28:32Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "ll5d_ar23_toy_all_4761060": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_ar23_toy_all_4761060",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "1",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/nd-unfolding/ensemble/fixval/ens_ll5d_fix.py",
+    "run",
+    "--fix-validation",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_toy_all_4761060.npz",
+    "--class",
+    "LL5D toys",
+    "--fix-files",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json",
+    "--expect-fix-files-sha256",
+    "47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "ar23",
+    "--role",
+    "toy",
+    "--items",
+    "all_4761060",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/ll5d_ar23_toy_all_4761060",
+    "--threads",
+    "32"
+   ],
+   "argv_sha256": "8a8392bd5a55fecd0c1bde314b3889aa73e3edc3ce4c0c49919de263fb83d033",
+   "dry_run_lines": [
+    "DRY-RUN PASS reached-estimator writer=ll5d_b role=toy product=ll5d_ar23_toy_all_4761060.npz step=refine"
+   ],
+   "end_utc": "2026-12-13T09:33:18Z",
+   "member": "ll5d_ar23_toy_all_4761060",
+   "nothing_written": true,
+   "out_files": [],
+   "rc": 0,
+   "reached_estimator": true,
+   "role": "toy",
+   "seconds": 286.524,
+   "start_utc": "2026-12-13T09:28:32Z",
+   "verdict": "PASS",
+   "wave": 1
+  },
+  "ll5d_data_control_setA_b1": {
+   "argv": [
+    "srun",
+    "--exact",
+    "-n1",
+    "-c",
+    "32",
+    "--mem",
+    "56G",
+    "--gres=none",
+    "--job-name",
+    "ll5d_data_control_setA_b1",
+    "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+    "-B",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py",
+    "--producer",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+    "--cv",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz",
+    "--cv-sha256",
+    "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b",
+    "--dry-run",
+    "1",
+    "--",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/nd-unfolding/ensemble/fixval/ens_ll5d_fix.py",
+    "run",
+    "--fix-validation",
+    "--definition",
+    "135",
+    "--producer-repo",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/producer-a4fde1d9cae498d39161dd0478de95258db36c69",
+    "--code-reference",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_data_control_setA_b1.npz",
+    "--class",
+    "LL5D extras",
+    "--fix-files",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json",
+    "--expect-fix-files-sha256",
+    "47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98",
+    "--",
+    "unfold",
+    "--npz",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz",
+    "--bkg",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz",
+    "--bank",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank",
+    "--detector-dir",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank_detector",
+    "--pins",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json",
+    "--expect-pins-sha256",
+    "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+    "--flux-constraint",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/sorted_NuEConstraint_FHC_RHC_IMD.txt",
+    "--flux-table",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/flux_universes.npz",
+    "--expect-flux-table-sha256",
+    "cdc3da788c385da72826b2a74b1987320bbe399af212722826914df4d2fe15a5",
+    "--prep",
+    "/pscratch/sd/j/josephrb/ensemble-stage-20261208/prep",
+    "--manifest",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/inputs-sha256.txt",
+    "--expect-manifest-sha256",
+    "a9d08d4445218038d459299103109a77532bd4de2766480749e1f41c631e8de3",
+    "--truth",
+    "data",
+    "--role",
+    "control",
+    "--items",
+    "setA_b1",
+    "--out",
+    "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/debug/ll5d_data_control_setA_b1",
+    "--threads",
+    "32"
+   ],
+   "argv_sha256": "84f9d993ccaa72c3f4f9a11c0d63bd33796fdb4687b8dfba0f34a4522738a4d3",
+   "dry_run_lines": [
+    "DRY-RUN PASS reached-estimator writer=ll5d_b role=control product=ll5d_data_control_setA_b1.npz step=measured_side"
+   ],
+   "end_utc": "2026-12-13T09:33:18Z",
+   "member": "ll5d_data_control_setA_b1",
+   "nothing_written": true,
+   "out_files": [],
+   "rc": 0,
+   "reached_estimator": true,
+   "role": "control",
+   "seconds": 286.518,
+   "start_utc": "2026-12-13T09:28:32Z",
+   "verdict": "PASS",
+   "wave": 1
+  }
+ },
+ "cbind_sha256": "4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613",
+ "code": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py": "7cd175054f162b405ce1d2dd64bdeef5b96801e556f12bd5467a1b827b4950a4",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py": "88755da7efdef232e5e4c42208b9abb22cb08b1daad3f955aea3638da7c6355a",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py": "3f48d25789852a5d8b5ed275ef1008ed7401c4396d4e1b80cedd62586e530615",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py": "108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c",
+  "nd-unfolding/ensemble/ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+  "nd-unfolding/ensemble/ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f",
+  "nd-unfolding/ensemble/ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+  "nd-unfolding/ensemble/ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+  "nd-unfolding/ensemble/fixval/ens_identity.py": "29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7",
+  "nd-unfolding/ensemble/fixval/ens_ll5d_fix.py": "f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074",
+  "nd-unfolding/ensemble/fixval/fixval_core.py": "0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8"
+ },
+ "deploy_commit": "0f3aa74f549c052a09f3aa911e121468e95ae063",
+ "deploy_commit_after": "0f3aa74f549c052a09f3aa911e121468e95ae063",
+ "dry_run_env": "1",
+ "end_utc": "2026-12-13T09:34:03Z",
+ "hostname": "nid008525",
+ "members": [
+  "ll5d_ar23_toy_all_4761060",
+  "ll5d_data_control_setA_b1",
+  "ll5d_ar23_stat_1",
+  "ll5d_ar23_central_T",
+  "ll5d_ar23_clipmean_all"
+ ],
+ "node": "nid008525",
+ "pass": "debug",
+ "pass_all": true,
+ "plan": null,
+ "producer_commit": "a4fde1d9cae498d39161dd0478de95258db36c69",
+ "python": "3.11.14",
+ "relocation_verdict": "PASS",
+ "schema": "ensemble-ll5d-debug/1",
+ "set": "validation",
+ "slurm_job": "63108012",
+ "start_utc": "2026-12-13T09:28:32Z",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/tables/ll5d-launch.json",
+  "sha256": "2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0"
+ },
+ "task": null
+}
+
+== FILE debug/relocation-check.json sha256=c06abf01210435d3f36b03582156db5ee280416399de7095ff75a82dfece84ce bytes=1593
+{
+ "argv": [
+  "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3",
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/a3_relocation_check.py",
+  "verify-verdict",
+  "--verdict",
+  "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/run-20261209T031916Z/verdict.json",
+  "--verdict-sha256",
+  "97b65506a28897b9ba911278b1ae8c8be50e57c5ec2c7c5e6768af94981566e2",
+  "--old-pins-sha256",
+  "5adcd576eb46f443fe4133b05044cd315c0eeb0f281e21acee5f2318b4bab248",
+  "--new-pins-sha256",
+  "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a"
+ ],
+ "checker": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/a3_relocation_check.py",
+  "sha256": "88821d3e9573ef5b990920b9041dd7229c68562f71389b504380289f7a95dd46"
+ },
+ "rc": 0,
+ "schema": "ll5d-relocation-verify/1",
+ "stderr": "",
+ "stdout": "PASS\n",
+ "table": {
+  "path": "/pscratch/sd/j/josephrb/ensemble-debug-ll5d-validation-20261213T092552Z/tables/ll5d-launch.json",
+  "sha256": "2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0"
+ },
+ "verdict": "PASS",
+ "verdict_file": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/run-20261209T031916Z/verdict.json",
+  "sha256": "97b65506a28897b9ba911278b1ae8c8be50e57c5ec2c7c5e6768af94981566e2"
+ }
+}
+== TAIL debug/logs/ll5d_ar23_central_T.out
+{"ll5d_step": "cv", "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz", "sha256": "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b", "pass": true}
+DRY-RUN PASS reached-estimator writer=ll5d_b role=central product=ll5d_ar23_central_T.npz step=measured_side
+{"argv_sha256": "98da97c5babed5c4f90d1d07c885022d0385e365523e06773e47fa5cdbf872d5", "code_sha256": {"ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f", "ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f", "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70", "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6", "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da", "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"}, "dry_run": "PASS", "producer_head": "a4fde1d9cae498d39161dd0478de95258db36c69", "step": "measured_side"}
+== TAIL debug/logs/ll5d_ar23_central_T.err
+== TAIL debug/logs/ll5d_ar23_clipmean_all.out
+{"ll5d_step": "cv", "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz", "sha256": "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b", "pass": true}
+DRY-RUN PASS reached-estimator writer=ll5d_b role=clipmean product=ll5d_ar23_clipmean_all.npz step=measured_side
+{"argv_sha256": "b4ce4279a550c31b80b42eef2169440b6bf4df5882ed3f140b72940032dd6225", "code_sha256": {"ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f", "ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f", "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70", "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6", "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da", "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"}, "dry_run": "PASS", "producer_head": "a4fde1d9cae498d39161dd0478de95258db36c69", "step": "measured_side"}
+== TAIL debug/logs/ll5d_ar23_clipmean_all.err
+== TAIL debug/logs/ll5d_ar23_stat_1.out
+{"ll5d_step": "cv", "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz", "sha256": "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b", "pass": true}
+DRY-RUN PASS reached-estimator writer=ll5d_b role=stat product=ll5d_ar23_stat_1.npz step=measured_side
+{"argv_sha256": "0c828645c4578e5153fca53244d8b93730a806c4e4ddba4149be6cd77d5b8009", "code_sha256": {"ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f", "ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f", "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70", "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6", "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da", "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"}, "dry_run": "PASS", "producer_head": "a4fde1d9cae498d39161dd0478de95258db36c69", "step": "measured_side"}
+== TAIL debug/logs/ll5d_ar23_stat_1.err
+== TAIL debug/logs/ll5d_ar23_toy_all_4761060.out
+{"ll5d_step": "cv", "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz", "sha256": "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b", "pass": true}
+DRY-RUN PASS reached-estimator writer=ll5d_b role=toy product=ll5d_ar23_toy_all_4761060.npz step=refine
+{"argv_sha256": "a95d3406ffdeecd7a5676d37d65cfc8b7a4ca7c727e689fb27ad7533eeeb2f9d", "code_sha256": {"ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f", "ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f", "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70", "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6", "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da", "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"}, "dry_run": "PASS", "producer_head": "a4fde1d9cae498d39161dd0478de95258db36c69", "step": "refine"}
+== TAIL debug/logs/ll5d_ar23_toy_all_4761060.err
+== TAIL debug/logs/ll5d_data_control_setA_b1.out
+{"ll5d_step": "cv", "path": "/pscratch/sd/j/josephrb/ensemble-stage-20261208/bank/cv.npz", "sha256": "072643e1e86ed0f359fa2dc94b87eebe5c9437615c05df5fbeb65e7d89ce9e3b", "pass": true}
+DRY-RUN PASS reached-estimator writer=ll5d_b role=control product=ll5d_data_control_setA_b1.npz step=measured_side
+{"argv_sha256": "fdf7b077f5f1ce0a372f7da582d3fcd21e823f66fa0dd0ca5dc6c9379a2b5887", "code_sha256": {"ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f", "ens_ll5d_b.py": "5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f", "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70", "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6", "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da", "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990"}, "dry_run": "PASS", "producer_head": "a4fde1d9cae498d39161dd0478de95258db36c69", "step": "measured_side"}
+== TAIL debug/logs/ll5d_data_control_setA_b1.err
+== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above)
+64edc744a6d365ee37064625d60a471578291e2cfdb367b5204acc14dc1431bc	4664	bound.sha256
+a08bab21c861d91aeb61778528efca806034a9f5a65c137527e35696d6bbc8fd	22285	debug/debug-run.json
+36cbc300db5b87be9c78336950692ae63f5b07793ee7e2d904e68e192995ada4	9	debug.jobid
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	debug/logs/ll5d_ar23_central_T.err
+2a08301a98205b21cc98e7f33b7253ea3ba082b832576a699ca430b595274311	1013	debug/logs/ll5d_ar23_central_T.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	debug/logs/ll5d_ar23_clipmean_all.err
+b748cb2b88f4a5360ccfbd870d029a3bc4b25731ce72f9e5e214dba3890d1819	1017	debug/logs/ll5d_ar23_clipmean_all.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	debug/logs/ll5d_ar23_stat_1.err
+e5a697d8fc441dda8f202783b1e8b0bfda275a6d6f573fc02ad1e74ea2fa96bd	1007	debug/logs/ll5d_ar23_stat_1.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	debug/logs/ll5d_ar23_toy_all_4761060.err
+6b0fba4b2c05bb3f4e39ad6639b18dcf9be0c21704dba4943e03fc58b06215ec	1001	debug/logs/ll5d_ar23_toy_all_4761060.out
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	debug/logs/ll5d_data_control_setA_b1.err
+2ef3e85050281e0c707e6fc40cec08e288e7962a88aad2b536d3ab9b44d56b7c	1019	debug/logs/ll5d_data_control_setA_b1.out
+c06abf01210435d3f36b03582156db5ee280416399de7095ff75a82dfece84ce	1593	debug/relocation-check.json
+5b9b14234605b8af59631f3f5de2b613e69a4d324a9eb92fb8245893c0d28cbf	164	ENS-DEBUG-PW.json
+f368c7bbb10d90ce82d79767658513610a6351dd6c0649f2fd4bfd87aa40e722	7179	job/sbatch_ll5d.sh
+1a5e803a0084b3cfe00fea5586bf9c4812209ee1191dd75d8356ab9a455264de	2592	logs/ensll5ddbg_validation_63108012.out
+43f219a7c7d65f9b80a6cf85023d2f50387aa43a07b681f55b1c267bf8f756db	524	logs/env-debug-63108012.log
+2e974b3b5afd7221d477ef6660f786fafdae00af6787af92bb53325344666ebc	4966	logs/login.log
+be434b64b2e7ec9b1db2f9af14e7eea7961ef349dc4497e7e29c295836517af5	1348	refs.json
+118202706ce81b5a49851a60f180445b40b116791b77224d49a6aefdb82def9a	188619	refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_central_T.npz
+c0cbf6c54cf2b8ac1a715c6064373269936f2bd3f7385f918aa83221a4e46254	188724	refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_clipmean_all.npz
+1435357252f19777a8a35d49adb905d0fb8c585b4200e6e311a319df1155549b	94220	refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_stat_1.npz
+a6c926f94452e185b5539f4b42bb883405daf04524a1fe0873ff6e5bb23f9379	338408	refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_toy_all_4761060.npz
+36c9c8427a312f591a9589b67e60c8c68899ae725c5b34e29f988a4f53771a2b	94117	refs/pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_data_control_setA_b1.npz
+774f0690592e6e6d05d711cb27cb4ab842dfa338698449bfaad6ddaeef0f0b40	1145344	refs-tar/0.tar
+size-only	76614656	refs-tar/1.tar
+size-only	423021056	refs-tar/2.tar
+0d2f012bf3fa2aa690d063c3502763c036dc14b2377f5dbb235a8cace2620aec	12706	sparse-set.txt
+47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98	464	tables/fix-files.json
+2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0	1905319	tables/ll5d-launch.json
+7ff3de518ae3db9e736fa81434a8655ae5d2411c07b9c9b78d961de7f310a4c3	220077	tables/new-inputs.json
+892f754d2825b09608444e99063a5492ea6a3263ec7b6c885e5a5b034d49ca3c	432920	tables/new-roster.tsv
+04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392	157773	tables/rerun-manifest.tsv
+end=2026-12-13T19:35:17Z rc=0

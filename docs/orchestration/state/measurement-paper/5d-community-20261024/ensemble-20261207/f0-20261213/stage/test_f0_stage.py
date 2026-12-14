@@ -30,6 +30,11 @@ import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+import importlib.util
+_rp_spec = importlib.util.spec_from_file_location(
+    "render_power", os.path.join(HERE, *[".."] * 8, "docs/orchestration/fleet-power/render_power.py"))
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 REPO = os.environ.get("F0_REPO") or subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], check=True,
                                                    stdout=subprocess.PIPE, text=True).stdout.strip()
 BASE = "acb34a82b38adb32594914d9f09914084a73e37d"      # origin/main when the package was built; the sources' commit
@@ -234,7 +239,8 @@ class Static(unittest.TestCase):
     def test_carryover_diffs(self):
         for orig, mine, rec in ((ORIG_TAPE, "stage_tape_f0.py", "carryover-stage_tape.diff"),
                                 (ORIG_LAUNCHER, "connect_f0_stage.sh", "carryover-launcher.diff")):
-            d = udiff(show(orig).decode(), read(mine), orig, mine)
+            m = read(mine) if mine != "connect_f0_stage.sh" else render_power.unrender(read(mine))  # power: own tests
+            d = udiff(show(orig).decode(), m, orig, mine)
             self.assertEqual(d, read(rec), rec)
 
     def test_tape_clone_hunks_only(self):
