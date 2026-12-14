@@ -22,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 REL = HERE.relative_to(REPO)
 CVREL = REL.parent / "class-verifier-20261209"
+FLEET_POWER = Path("docs/orchestration/fleet-power")   # the whole dir: its generators read more than one file
 VFETCH = REL.parent / "verify-arrays-run-20261211/fetch-20261211T074107Z/s.out"
 PFETCH = REL.parent / "arrays-a-run-20261211/fetch-20261211T051000Z/s.out"
 PROTECTED_SOURCE = REL.parent.parent / "fd/rpd-reco/d2s0e1-20261127/production-config.ready.json"
@@ -575,7 +576,7 @@ MUTANTS = [
 
 def mirror(root):
     dst = root / "repo"
-    for rel in (REL, CVREL):
+    for rel in (REL, CVREL, FLEET_POWER):   # FLEET_POWER: fill_pins.py renders from it (#2167; fs4, 2026-12-14)
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(REPO / rel, dst / rel, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "read-*"))
     steps = sorted(p.relative_to(REPO) for p in (REPO / UVERIFY).glob("fetch-u[ac]-*/out/lane*/out/steps.json"))
