@@ -78,9 +78,11 @@ def read_meta(path, root):
     except OSError as x:
         return {"error": f"stat: {x.__class__.__name__}"}
     f = root.TFile.Open(path)
-    if not f or f.IsZombie():
+    if not f:
         return {"error": "open failed"}
     try:
+        if f.IsZombie():
+            return {"error": "open failed"}
         meta = f.Get("Meta")
         if not meta:
             return {"error": "no Meta tree"}

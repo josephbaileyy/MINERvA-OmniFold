@@ -164,7 +164,7 @@ cat > "$PW/bound.sha256" <<'SUMS'
 6bdd1239b921cb5f13ef11e2b0fcd8433a7c1ea81c75e6c05ea36a84981ef672  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/make_readset.py
 f53a86f6dec50965d1d45cb77bcfc904228ebd96ffa18eb9f87babeb53d1ba1d  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/flux4-20261126/production-config.ready.json
 5ad344bc7d9e6b9fdc4be81255e7ff7cad9b18d5b195f16b8fbb81329f7bd14c  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/expected-u.json
-18ccfe3434e165d66268c80f4739a102314a26bcd1c3a2326a8e727e22ccd733  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/pot_meta_sum.py
+07167a58b60f7595fc408e2f19c8b90b6b7f735ef4779ae4a80fecf836712f30  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/pot_meta_sum.py
 7cdc5cc6741bcded5889e78158336f90406e18fd57f54ca4fcd328d1b33d5001  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/readset-potread.tsv
 b924b2466775d00650a4243ab174ee8dcfb132e9468e01772305e04ac47ce928  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/sbatch_potread.sh
 ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
