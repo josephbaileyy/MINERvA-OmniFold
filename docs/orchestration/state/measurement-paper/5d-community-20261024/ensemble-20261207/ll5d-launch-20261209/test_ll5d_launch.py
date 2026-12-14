@@ -110,17 +110,18 @@ class PilotPartGate(unittest.TestCase):
             with self.subTest(gates=sorted(gates)), self.assertRaisesRegex(rl.Refused, "the plan's gates are"):
                 rl.check_plan({"sets": {"rerun": sset}, "gates": gates}, "rerun", {}, {"sha256": OLD}, self.w, None)
 
-    def test_the_committed_plan_binds_every_set_and_leaves_two_gates(self):
+    def test_the_committed_plan_binds_every_set_and_leaves_one_gate(self):
         """The re-pin binds what set validation (RS5) needs: its fields, ll5d_pilot_part (RS4's records) and
         a3_binding; the RS5 binding (2026-12-14) adds validation_pass, RS5's PASS; the plan-fields PR (2026-12-14)
-        binds sets rerun and new from RS5's measurements (each set's basis committed beside RS5's run record). The
-        gates a2_binding and rerun_class_pass stay UNBOUND."""
+        binds sets rerun and new from RS5's measurements (each set's basis committed beside RS5's run record) and
+        a2_binding (the director's A2 binding of 2026-12-10T22:13:51Z, in the same DECISION record as a3_binding).
+        rerun_class_pass stays UNBOUND until set rerun's class verdict."""
         plan = json.loads((HERE / "plan.json").read_text())
         self.assertEqual(set(plan["gates"]), rl.PLAN_GATES)
         for which in ("validation", "rerun", "new"):
             self.assertEqual(set(plan["sets"][which]), set(rl.SET_FIELDS), which)
             self.assertTrue(all(v is not None for v in plan["sets"][which].values()), which)
-        self.assertEqual([k for k, v in plan["gates"].items() if v is None], ["a2_binding", "rerun_class_pass"])
+        self.assertEqual([k for k, v in plan["gates"].items() if v is None], ["rerun_class_pass"])
 
     def test_the_committed_production_sets_clear_the_reservation_floor_and_name_their_basis(self):
         """check_plan's field checks on the committed rerun and new sets, at the table's member counts (RS5's table:

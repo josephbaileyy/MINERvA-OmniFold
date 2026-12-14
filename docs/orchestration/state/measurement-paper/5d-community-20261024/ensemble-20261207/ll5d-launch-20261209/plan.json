@@ -24,7 +24,7 @@
                       "c_repeat": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec", "sha256": "7b272f7db39c7d9a8f688f033afadecca99733d431030818767276f337b260a6"},
                       "attempts": ["ll5d_ar23_central_T", "ll5d_ar23_toy_all_4761060"]},
   "a3_binding": {"path": "docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md", "sha256": "0e200e0313a68237e44f2aa577343b275203e790d424c665e4654835b502009e"},
-  "a2_binding": null,
+  "a2_binding": {"path": "docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md", "sha256": "0e200e0313a68237e44f2aa577343b275203e790d424c665e4654835b502009e"},
   "rerun_class_pass": null,
   "validation_pass": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/class-verdict.json", "sha256": "646450bee75c33cc6dbaf1bc2e6c086a5c0b87b2646eac3746171b089cf08f12",
                       "fix_validation": {"done": {"path": "/pscratch/sd/j/josephrb/ensemble-ll5d-validation-20261213T194300Z/main/task-2/ll5d_ar23_stat_1/RUN-ar23-stat-63124389-1143768.done", "sha256": "65b991647b0987c605528d34840b2e9f40388c8b41d4ae2b951e3be06f5a2d11"},
