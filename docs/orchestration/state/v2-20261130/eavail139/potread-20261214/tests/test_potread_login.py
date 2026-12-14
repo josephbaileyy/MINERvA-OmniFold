@@ -24,6 +24,10 @@ sys.path.insert(0, str(PKGD))
 import fill_potread_pins as fill  # noqa: E402
 
 PKG = PKGD.relative_to(REPO).as_posix()
+# the A0-N fence reads committed objects and every tracked atime-named file, so it runs against a full checkout:
+# this one, or (in a mutant mirror, which holds only the package and its bound files) the live checkout the runner
+# names; job_fence_check.py and make_readset.py are never mutated
+FENCE_REPO = Path(os.environ.get("POTREAD_LIVE_REPO") or REPO)
 M = "c" * 40
 TS_RE = r"[0-9]{8}T[0-9]{6}Z"
 FENCE_OK = {"atime_agreed": [], "atime_files": 361, "atime_hits_remaining": [], "hits": 0, "protected_paths": 36,
@@ -80,8 +84,8 @@ class Pins(unittest.TestCase):
             self.assertEqual(h, sha((REPO / f).read_bytes()), f)
 
     def test_the_real_fence_passes_the_committed_readset(self):
-        r = subprocess.run([sys.executable, "-I", "-B", str(REPO / fill.A0N / "job_fence_check.py"), "--repo", str(REPO),
-                            "--readset", str(PKGD / "readset-potread.tsv")], capture_output=True, text=True, timeout=600)
+        r = subprocess.run([sys.executable, "-I", "-B", str(FENCE_REPO / fill.A0N / "job_fence_check.py"), "--repo",
+                            str(FENCE_REPO), "--readset", str(PKGD / "readset-potread.tsv")], capture_output=True, text=True, timeout=600)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         d = json.loads(r.stdout)
         self.assertEqual((d["hits"], d["rows"], d["protected_paths"], d["read_mode_mismatch"]), (0, 1818, 36, []))
@@ -89,11 +93,11 @@ class Pins(unittest.TestCase):
     def test_the_real_fence_refuses_a_protected_path(self):
         d = Path(tempfile.mkdtemp(prefix="pot-fence-")).resolve()
         try:
-            prot = json.loads((REPO / fill.PROT_CONFIG).read_text())["cov2d_protected_paths"][0].rstrip("/")
+            prot = json.loads((FENCE_REPO / fill.PROT_CONFIG).read_text())["cov2d_protected_paths"][0].rstrip("/")
             rs = d / "rs.tsv"
             rs.write_text("path\tread_mode\n" + f"{prot}/x.root\tplain\n")
-            r = subprocess.run([sys.executable, "-I", "-B", str(REPO / fill.A0N / "job_fence_check.py"), "--repo",
-                                str(REPO), "--readset", str(rs)], capture_output=True, text=True, timeout=600)
+            r = subprocess.run([sys.executable, "-I", "-B", str(FENCE_REPO / fill.A0N / "job_fence_check.py"), "--repo",
+                                str(FENCE_REPO), "--readset", str(rs)], capture_output=True, text=True, timeout=600)
             self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
             self.assertIn("refused", json.loads(r.stdout))
         finally:
