@@ -110,16 +110,35 @@ class PilotPartGate(unittest.TestCase):
             with self.subTest(gates=sorted(gates)), self.assertRaisesRegex(rl.Refused, "the plan's gates are"):
                 rl.check_plan({"sets": {"rerun": sset}, "gates": gates}, "rerun", {}, {"sha256": OLD}, self.w, None)
 
-    def test_the_committed_plan_binds_rs5_only(self):
+    def test_the_committed_plan_binds_every_set_and_leaves_one_gate(self):
         """The re-pin binds what set validation (RS5) needs: its fields, ll5d_pilot_part (RS4's records) and
-        a3_binding; the RS5 binding (2026-12-14) adds validation_pass, RS5's PASS. Production's fields and its other
-        gates stay UNBOUND."""
+        a3_binding; the RS5 binding (2026-12-14) adds validation_pass, RS5's PASS; the plan-fields PR (2026-12-14)
+        binds sets rerun and new from RS5's measurements (each set's basis committed beside RS5's run record) and
+        a2_binding (the director's A2 binding of 2026-12-10T22:13:51Z, in the same DECISION record as a3_binding).
+        rerun_class_pass stays UNBOUND until set rerun's class verdict."""
         plan = json.loads((HERE / "plan.json").read_text())
         self.assertEqual(set(plan["gates"]), rl.PLAN_GATES)
-        self.assertTrue(all(v is not None for v in plan["sets"]["validation"].values()))
-        for which in ("rerun", "new"):
-            self.assertTrue(all(v is None for v in plan["sets"][which].values()), which)
-        self.assertEqual([k for k, v in plan["gates"].items() if v is None], ["a2_binding", "rerun_class_pass"])
+        for which in ("validation", "rerun", "new"):
+            self.assertEqual(set(plan["sets"][which]), set(rl.SET_FIELDS), which)
+            self.assertTrue(all(v is not None for v in plan["sets"][which].values()), which)
+        self.assertEqual([k for k, v in plan["gates"].items() if v is None], ["rerun_class_pass"])
+
+    def test_the_committed_production_sets_clear_the_reservation_floor_and_name_their_basis(self):
+        """check_plan's field checks on the committed rerun and new sets, at the table's member counts (RS5's table:
+        1,657 rerun and 3,900 new members; the basis docs derive every field from those counts), and each basis is
+        the committed file its sha names."""
+        plan = json.loads((HERE / "plan.json").read_text())
+        root = HERE.parents[6]                        # the repo root
+        for which, n in (("rerun", 1657), ("new", 3900)):
+            s = plan["sets"][which]
+            tasks = -(-n // s["members_per_task"])
+            need = (tasks * (rl.tl_hours(s["time_limit"]) + rl.tl_hours(s["repeat_time_limit"]))
+                    + rl.tl_hours(s["first_time_limit"]))
+            self.assertGreaterEqual(s["reservation_node_h"] + 1e-9, need, which)
+            self.assertLessEqual(s["check_concurrency"], rl.rp.LANES, which)
+            b = root / s["basis"]["path"]
+            self.assertEqual(hashlib.sha256(b.read_bytes()).hexdigest(), s["basis"]["sha256"], which)
+            self.assertIn("reservation_node_h` | %s |" % s["reservation_node_h"], b.read_text(), which)
 
     def test_the_committed_validation_pass_holds_on_the_committed_verdict(self):
         """validation_gate on the committed plan's validation_pass, RS5's committed verdict and the table built at the
