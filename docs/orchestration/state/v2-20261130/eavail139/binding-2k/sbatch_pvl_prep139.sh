@@ -38,7 +38,7 @@ python "$D/nd-unfolding/mnv_guarded_run.py" --expect-root "$D" --inventory "$OUT
     || { echo "[pvl] refusing: C-DEF did not pass; nothing was prepared" >&2; exit 3; }
 rc=0
 for rung in "$@"; do
-    for step in cells ratios; do
+    for step in ratios; do   # ratios only (DIR-RULING-2K-RATIOS-ONLY-20261214): no 139 cells, see make_prep139.py E6
         if [ "$step" = cells ]; then args=(--config "$CFG" --rung "$rung" --out "$OUT/prep/cells/$rung.json")
         else args=(--config "$CFG" --rung "$rung" --out "$OUT/prep/ratios"); fi
         python "$D/nd-unfolding/mnv_guarded_run.py" --expect-root "$D" --inventory "$OUT/inventory/prep-$step-$rung.jsonl" \

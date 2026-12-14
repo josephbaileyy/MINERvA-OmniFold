@@ -180,6 +180,12 @@ class PrepDerivation(unittest.TestCase):
         for must in ('--config "$CFG"', "check_def139_inputs.py", "set -- L-5D-PV"):
             self.assertIn(must, "\n".join(child))
 
+    def test_ratios_only(self):
+        """E6 (DIR-RULING-2K-RATIOS-ONLY-20261214): the one step loop runs ratios and never cells."""
+        child = (HERE / "sbatch_pvl_prep139.sh").read_text().splitlines()
+        loops = [ln.split("#")[0].split() for ln in child if ln.strip().startswith("for step in")]
+        self.assertEqual(loops, [["for", "step", "in", "ratios;", "do"]])
+
 
 class LauncherRefusals(unittest.TestCase):
     """Refusals that fire before any deploy is read: failing inputs only, never passing ones."""

@@ -9,7 +9,10 @@ derivation refuses. What the table changes, and nothing else:
   E3 the package paths: the committed config-139.json in the deploy (clean at the pin, so its bytes are the commit's);
   E4 before any step: the config must exist, and C-DEF (check_def139_inputs.py, through the same import guard)
      must PASS, or the job exits 3 before pvl_cells/pvl_ratios read anything;
-  E5 each step reads the 139 config (--config).
+  E5 each step reads the 139 config (--config);
+  E6 the steps: ratios only (DIR-RULING-2K-RATIOS-ONLY-20261214). On the 5D npz pvl_cells.py refuses unless the
+     support rule gives s5p's 39 EW and s5c's 109 J cells, sets made at 135; no 139 record tests that, and the
+     (B) 139 table needs only the ratio pins. A 139 PV-ladder verdict (139 support sets) is KI D02.
 
   make_prep139.py --out sbatch_pvl_prep139.sh     write (refuses an existing file)
   make_prep139.py --check sbatch_pvl_prep139.sh   exit 1 on any drift
@@ -54,6 +57,9 @@ EDITS = [
     ("E5b",
      'else args=(--rung "$rung" --out "$OUT/prep/ratios"); fi\n',
      'else args=(--config "$CFG" --rung "$rung" --out "$OUT/prep/ratios"); fi\n'),
+    ("E6",
+     "    for step in cells ratios; do\n",
+     "    for step in ratios; do   # ratios only (DIR-RULING-2K-RATIOS-ONLY-20261214): no 139 cells, see make_prep139.py E6\n"),
 ]
 
 
