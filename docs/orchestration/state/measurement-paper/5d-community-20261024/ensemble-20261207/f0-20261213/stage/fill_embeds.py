@@ -11,6 +11,11 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+import importlib.util
+_rp_spec = importlib.util.spec_from_file_location(
+    "render_power", os.path.join(HERE, *[".."] * 8, "docs/orchestration/fleet-power/render_power.py"))
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 T = os.path.join(HERE, "tables")
 
 
@@ -59,7 +64,7 @@ def filled_launcher():
     new = "\n".join(out)
     for k, v in pins:
         assert new.count(f"\n{k}={v}\n") == 1, k
-    return src, new
+    return src, render_power.apply(new)       # the fleet power predicate (docs/orchestration/fleet-power/)
 
 
 def main(argv):
