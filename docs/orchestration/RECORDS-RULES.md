@@ -71,6 +71,12 @@ the merge. Each check is its own named step, and every step runs even when an ea
   because nothing ran them. One step installs `numpy==1.26.4`, `scipy==1.15.2` and `scikit-learn==1.6.1` for them;
 - `docs/orchestration/test_verify_receipt_artifacts.py` (since 2026-12-02): its pinned-exemption tests hold
   `EXEMPT_BARE` equal to the director's rulings, so a new pin needs its test row in the same change;
+- the launch packages' own test suites (since 2026-12-14, the director, after #2167 merged with arrays-a's
+  `test_arrays_a_scripts.py` red): `docs/orchestration/launch_suites.py --self-test`, then `launch_suites.py`, which
+  runs every tracked `test_*.py` under the directory of each `ACTIVE` row of `docs/orchestration/login-pins.txt`, plus
+  the packages in its `EXTRA_PACKAGES` (F0, order3). It fails closed on an ACTIVE package with no tests, a stale
+  `EXCLUDED` entry, or any suite that is not OK, and prints per-suite test, skip and time counts. A suite that cannot
+  pass on a hosted Linux runner is listed in `EXCLUDED` with its reason, which every run prints;
 - a last step that fails if any check modified the checkout.
 
 **Why `--base`.** In CI nothing is staged and HEAD already contains the change, so the two checks that compare a
