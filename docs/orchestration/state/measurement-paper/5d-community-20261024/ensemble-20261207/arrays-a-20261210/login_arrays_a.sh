@@ -41,6 +41,10 @@ PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 PRODUCER=4231b14de5ea693e92cb31b1358a816b5c2f6625    # the universes classes' producer code set (README, "Class")
 # the seeds: the KI-113 fix's merge (PR 2116), M' (fix-files-ki113.json); every seeds member is a fix validation
 if [ "$CLS" = seeds ]; then PRODUCER=a4fde1d9cae498d39161dd0478de95258db36c69; fi
+# setA (LANE 2, the director's ruling (1), 2026-12-12): P'' = abdc88c5 + the fix's declared files (producer_ki113.py),
+# reachable only through the protected tag producer-abdc88c5-ki113, which must name exactly this commit
+PTAG=
+if [ "$CLS" = setA ]; then PRODUCER=1a08792570e688c0ff428a5d0c57848559b49531; PTAG=producer-abdc88c5-ki113; fi
 # C_resp's 135 validation: the commit whose files hash to its references' recorded code set (the laterals' set)
 if [ "$CLS" = cresp135 ]; then PRODUCER=c1cba7bfb214a82abde5580c72c9ef3c4704e73f; fi
 # C_resp's DEF 139 array: the same producer (the director, 2026-12-14); U-B's executed code differs only in s5p_truths
@@ -48,7 +52,7 @@ if [ "$CLS" = cresp139 ]; then PRODUCER=c1cba7bfb214a82abde5580c72c9ef3c4704e73f
 DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # the director, 2026-12-10: the smoke is -q debug, TL 0:30
 DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the table step and four members' products
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
-NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|c39)$'   # this package's job names (run_arrays_a.job_names), and only those
+NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39)$'   # this package's job names (run_arrays_a.job_names), and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
   [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
   CANCELLED=1
@@ -94,7 +98,7 @@ case "$MODE" in
   *) echo "STOP mode must be debug or submit"; exit 2 ;;
 esac
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
-case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) echo "STOP class must be universes, seeds, universes139, cresp135 or cresp139"; exit 2 ;; esac
+case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class must be universes, seeds, universes139, cresp135, setA or cresp139"; exit 2 ;; esac
 case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; *) TAG=${CLS:0:3} ;; esac     # run_arrays_a.job_names' tag
 [[ $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the producer commit is not filled"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
@@ -156,14 +160,15 @@ echo "wrapper porcelain=[$st] head=$h"
 cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
-2554fb084eacc593f7638639b3f2fcdbfab5ed7df19316f55cef1e10472e67a7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
-8b9e947ebc377f8d4e123db5d89cbc5d439f85c082d8049dd2deebe429c186ef  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-efa5c46dc9c448658216b0c8c695ed2777612eecb78823e81375fbde26a43e14  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-16d80daadce82ee5925d8d82e9914246b4e284c2fb2481d3fee559f301143bf8  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
-97ea720dbc72871788b87c4b9fe6c752bce98664cc3bfa6f96f9939e4108f83c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
+bb5897172752182bd4fc6cb37b29401fb43809b20311b80a658273c5fe5e8c46  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
+cec045910ac89f1841376ebeea64543d3af3b0ac12a0e4aec68f6e726c8fb1a7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
+e6396108d4dda9bc4abc79afa0335b38d9e5b3cdc2df1d35a99417ff3a1270e8  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+251af6c762c11b85a6cbec91e23aff2cac187fa61cf2d946771ef96132177843  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
+fe13c82102b211961a3caaefffc93cd8d5cba1cf4862110ae6725bf8c63a3869  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json
 55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json
 601723daf962d7fe64f38cf0870d64df4b9a4d845b47da81e571071c0907401b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
+4405971ebe869f9eab4019abaca5ea6ddfe34c840029e8b4843212d7f802cb7b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA.json
 0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
 dca59e51b8fb07acc4649d97d2a9cf1c2b72b8af27a451007309fd7c8e11f9df  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes139.json
 7c1b94e542d08f12be435906165a06c4a33cf0aa6fb2aa3542b1609d5ddb4967  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py
@@ -190,6 +195,10 @@ SUMS
 [ -s "$PW/bound.sha256" ] || stop "the BOUND block is empty (fill_arrays_a_pins.py was not run)"
 (cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
 PROD=$DD/producer-$PRODUCER
+if [ -n "$PTAG" ]; then
+  tc=$(git -C "$W" rev-parse --verify --quiet "refs/tags/$PTAG^{commit}") || stop "the clone has no tag $PTAG"
+  [ "$tc" = "$PRODUCER" ] || stop "tag $PTAG is $tc, not $PRODUCER"
+fi
 git -C "$W" worktree add --quiet --detach "$PROD" "$PRODUCER" || stop "worktree $PRODUCER"
 st=$(git -C "$PROD" status --porcelain) || stop "git status $PRODUCER"; h=$(git -C "$PROD" rev-parse HEAD) || stop "git rev-parse $PRODUCER"
 echo "producer $PRODUCER porcelain=[$st] head=$h"

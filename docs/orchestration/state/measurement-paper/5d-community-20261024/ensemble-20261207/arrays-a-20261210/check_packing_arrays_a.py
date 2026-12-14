@@ -53,6 +53,7 @@ DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0"
                "see": {"S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"},
                "u39": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
                "cre": {"mp1s1_zero_b-_j-"},
+               "set": {"data_b1_j101"},
                "c39": {"mp1s1_other_p1_b-_j-"}}
 #: a job's leading make-table steps (run_arrays_a.table_step: one per table, before any member step) where not one:
 #: none today. cresp139's debug job builds its one debug member's table (one step); its first job builds all 11, but a
@@ -60,7 +61,7 @@ DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0"
 TABLE_STEPS: dict = {}
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 #: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
-CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "cresp139": "c39"}
+CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39"}
 ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
 
 

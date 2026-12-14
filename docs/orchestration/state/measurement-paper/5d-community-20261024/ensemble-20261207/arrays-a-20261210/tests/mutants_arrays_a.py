@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mutants of the §7 (A) array driver (run_arrays_a.py) and its cap gate (cap_arrays_a.py), run on a COPY, never the
-live tree. Run: python3 -B tests/mutants_arrays_a.py [--rev REV] [--clean-baseline] [NAME ...]
+live tree. Run: python3 -B tests/mutants_arrays_a.py [--rev REV] [--baseline-only [--plant-uncommitted-mirror] | NAME ...]
 
 The copy is ``git archive REV`` of the package, run_pilot's package, the frozen roster (RELEASE-MANIFEST.tsv), the
 pilot-c verdict and the s1 references, into a fresh temporary directory, in the repository's layout (the tests re-read
@@ -11,13 +11,13 @@ five subtests of findings F1-F3 fail by design). Each mutant is an exact one-occ
 if a test file prints a FAIL/ERROR line the baseline did not, or does not reach its "Ran N tests" line. A pattern that
 does not occur exactly once is INVALID (a mutant that cannot be applied is never scored killed).
 
-With NAMEs, only the baselines those mutants and the controls use are run. --clean-baseline refuses (exit) when any of
-them prints a FAIL/ERROR line: a kill is then never scored against a test that already fails.
-
-SKIPS (DIR-RULING-POWER-SKIP-20261214): the tests run with -v, and each BASELINE line carries its skips by reason. The
-copy is committed in its own .git with fleet-hosts.txt, so fleet_checkout's power predicate can PASS there on the fleet
-(without a HEAD every Launcher test SKIPped and the CN mutants went unexercised, 6 of 6 at 4415dc04); --clean-baseline
-also refuses any power-predicate skip. The live tree's total is compared by the slot ask (it is not run here).
+SKIP GATE (DIR-RULING-POWER-SKIP-20261214): every test runs with -v, and each baseline selection runs twice, on the
+copy and on the live tree (which must be a clean checkout at REV). Skips are counted BY REASON from the -v lines, in
+either quoting unittest uses, and cross-checked against the summary's "skipped=N". The gate is BAD, and no mutant
+runs (exit 3), if the copy has any skip naming the power predicate, if its skip total differs from the live tree's, or
+if a count does not parse. The copy is committed (in the copy only) so fleet_test_support finds fleet-hosts.txt at its
+HEAD: without a commit every Launcher test skipped on Linux. --plant-uncommitted-mirror (with --baseline-only) leaves
+the copy uncommitted, to show the gate going BAD.
 """
 import os
 import re
@@ -45,15 +45,12 @@ COPY_PATHS = [
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211",
     # the login's BOUND files outside the package (the script tests' fake clone copies them)
     "nd-unfolding/ensemble", "nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh",
-    # the rendered power block the pins and scripts tests load since #2167 (fill_arrays_a_pins imports render_power);
-    # without it every script baseline crashes (DIR-RULING-MIRROR-FLEETPOWER-20261214)
-    "docs/orchestration/fleet-power",
-    # the allowlist fleet_checkout commits from the copy's HEAD: without it (and the copy's commit below) every
-    # Launcher test SKIPs on Linux and the CN mutants go unexercised (DIR-RULING-POWER-SKIP-20261214)
-    "docs/orchestration/fleet-hosts.txt",
-    # the packing check scripts-vs-ll5d.diff compares (Pins.test_the_diff_against_ll5d_is_the_committed_one); the
-    # ll5d .sh files come with every tracked shell script below
+    # the one non-.sh file Pins.test_the_diff_against_ll5d_is_the_committed_one diffs (ll5d's .sh come with every .sh)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/check_packing.py",
+    # #2170 (fleet portability): the scripts tests import fleet_test_support.py, fill_arrays_a_pins imports
+    # render_power.py, and the connect's power predicate reads fleet-hosts.txt; the directory goes in WHOLE
+    # (DIR-RULING-MIRROR-FLEETPOWER-20261214), proven by --baseline-only on the fleet
+    "docs/orchestration/fleet-power", "docs/orchestration/fleet-hosts.txt",
     # cresp139's plan basis (lane 5's steps.json) and pins (the U-B fetch): debug_plan and the generator read them
     "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub",
 ]
@@ -220,7 +217,7 @@ MUTANTS = {
     "D2-submitline-not-sbatch": ('toks[:1] == ["sbatch"] and ', "", D),
     # --- the PW kinds and the dry-run switch
     "M-env-not-refused": ("    if DRY_ENV in os.environ:\n        raise", "    if False:\n        raise", D),
-    "M-debug-pw-not-checked": ("        if not is_debug_pw(a.pw):", "        if False:", D),
+    "M-debug-pw-not-checked": ("        if not (is_debug_pw(a.pw) and a.pw.name", "        if not (True and a.pw.name", D),
     "M-production-takes-debug-pw": ('    if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():', "    if False:", D),
     "M-production-name-only": (' or (a.pw / DEBUG_MARKER).exists():\n        raise Refused(f"{a.pw} is a debug PW', ':\n        raise Refused(f"{a.pw} is a debug PW', D),
     "M-production-marker-only": ('    if a.pw.name.startswith("ensemble-debug-") or (a.pw / DEBUG_MARKER).exists():',
@@ -380,7 +377,7 @@ MUTANTS = {
     "SD-table-name-fixed": ('return f"arrays-a-{cls}.json"', 'return "arrays-a-universes.json"', D),
     "SD-seeds-n": ('"seeds": {"n_members": 80,', '"seeds": {"n_members": 81,', D),
     "SD-seeds-writer": ('"n_members": 80, "writer": "s5p_numerics"', '"n_members": 80, "writer": "s5p_universe"', D),
-    "SD-seeds-ensemble": ('"manifest_ensemble": "C_seed"}', '"manifest_ensemble": "universes"}', D),
+    "SD-seeds-ensemble": ('"manifest_ensemble": "C_seed", "fixval": True}', '"manifest_ensemble": "universes", "fixval": True}', D),
     "SD-debug-seeds-member": ('"S1seed54_b20_j120"),', '"S1seed54_b21_j121"),', D),
     "SD-sums-class-fixed": ("if m[2] == table_name(cls)]", 'if m[2] == table_name("universes")]', D),
     "SD-gates-tn-fixed": ("    tn = table_name(a.cls)\n", '    tn = table_name("universes")\n', D),
@@ -396,7 +393,7 @@ MUTANTS = {
     "CK-plan-names-fixed": ("n, names = bound_names(fetched_class(files))", 'n, names = bound_names("universes")', CK),
     "CK-slice-names-fixed": ("names = bound_names(fetched_class(files))[1]", 'names = bound_names("universes")[1]', CK),
     # --- the class-manifest hook
-    "CM-seeds-choice-dropped": ('choices=("universes", "seeds", "universes139", "cresp135", "cresp139")', 'choices=("universes", "universes139", "cresp135", "cresp139")', CM),
+    "CM-seeds-choice-dropped": ('choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")', 'choices=("universes", "universes139", "cresp135", "setA", "cresp139")', CM),
     # --- the table generator (seeds)
     "MT-one-pair-multi-ok": ('if len(hits) != 1 or "--pairs" in argv:', 'if not hits or "--pairs" in argv:', MT),
     "MT-one-pair-bare-ok": ('if len(hits) != 1 or "--pairs" in argv:', "if len(hits) != 1:", MT),
@@ -417,15 +414,16 @@ MUTANTS = {
                                '        if False:', MT),
     "MT-seed-fence-off": ('mpt.option(argv, "--bkg"): bkg_pin}\n        for p in [*reads, *(t for t in argv if t.startswith("/"))]:\n            if mpt.fenced(p, roots):', 'mpt.option(argv, "--bkg"): bkg_pin}\n        for p in [*reads, *(t for t in argv if t.startswith("/"))]:\n            if False:', MT),
     "MT-seed-receipt-off": ('raise Refused(f"{name}: {p} is not a staging RECEIPT row with sha256 {digest}")\n'
-                            '        code = mpt.code_set(repo, commit, producer, meta)\n        base = f"{HERE}/tables/attempts/{name}"\n'
+                            '        code = mprime_code(repo, commit, producer, meta, fix)\n        base = f"{HERE}/tables/attempts/{name}"\n'
                             '        inputs = {f"{base}/argv.json": argv}',
-                            'pass\n        code = mpt.code_set(repo, commit, producer, meta)\n        base = f"{HERE}/tables/attempts/{name}"\n'
+                            'pass\n        code = mprime_code(repo, commit, producer, meta, fix)\n        base = f"{HERE}/tables/attempts/{name}"\n'
                             '        inputs = {f"{base}/argv.json": argv}', MT),
     "MT-seed-roster-set-off": ("""    if sorted(f"{m['name']}.npz" for m in members) != sorted(roster):\n        raise Refused("the task lines' members""",
                                """    if False:\n        raise Refused("the task lines' members""", MT),
     "MT-seed-lines": ("SEED_LINES = range(2, 10)", "SEED_LINES = range(2, 9)", MT),
     "MT-seed-ensemble": ('"ensemble": "C_seed"}', '"ensemble": "universes"}', MT),
-    "MT-builders-seeds": ('BUILDERS = {"universes": build, "seeds": build_seeds,', 'BUILDERS = {"universes": build, "seeds": build,', MT),
+    "MT-builders-seeds": ('BUILDERS = {"universes": build, "seeds": build_seeds, U139:',
+        'BUILDERS = {"universes": build, "seeds": build, U139:', MT),
     # --- read 1 of the seeds widening (98b6082f/ae67c15c)
     "SD-sums-shape-ok": ("if not lines or not all(sums) or len(", "if not lines or len(", D),
     "SD-sums-dup-ok": (" or len({m[2] for m in sums}) != len(sums):", ":", D),
@@ -438,10 +436,10 @@ MUTANTS = {
     "CK-class-unknown-ok": ("if len(classes) > 1 or not classes <= set(CLASS_TAGS):", "if len(classes) > 1:", CK),
     "CK-tags-many-ok": ("if len(tags) > 1 or (want and tags - want):", "if want and tags - want:", CK),
     "CK-tags-want-off": ("if len(tags) > 1 or (want and tags - want):", "if len(tags) > 1:", CK),
-    "CK-class-tag-wrong": ('CLASS_TAGS = {"universes": "uni", "seeds": "see",', 'CLASS_TAGS = {"universes": "uni", "seeds": "sed",', CK),
+    "CK-class-tag-wrong": ('CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39"}', 'CLASS_TAGS = {"universes": "uni", "seeds": "sed", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39"}', CK),
     "CK-anyjob-no-dbg": ('ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)', 'ANY_JOB = re.compile(r"ensarra(?:_(?:first|main|rep)_)', CK),
-    "MT-seed-opts-repeat-ok": ('if "--" in opts or len(opts) != len(set(opts)):', 'if "--" in opts:', MT),
-    "MT-seed-dashdash-ok": ('if "--" in opts or len(opts) != len(set(opts)):', "if len(opts) != len(set(opts)):", MT),
+    "MT-seed-opts-repeat-ok": ('        if "--" in opts or len(opts) != len(set(opts)):\n            raise', '        if "--" in opts:\n            raise', MT),
+    "MT-seed-dashdash-ok": ('        if "--" in opts or len(opts) != len(set(opts)):\n            raise', "        if len(opts) != len(set(opts)):\n            raise", MT),
     "MT-seed-opt-eq-kept": ('opts = [t.partition("=")[0] for t in argv if t.startswith("--")]', 'opts = [t for t in argv if t.startswith("--")]', MT),
     "MT-seed-tag-seed-off": ("""        if tag != f"S1seed{mpt.option(argv, '--estimator-seed')}":""", "        if False:", MT),
     "MT-seed-input-roots": ('SEED_INPUT_ROOTS = (f"{mpt.S}/inputs",)', "SEED_INPUT_ROOTS = INPUT_ROOTS", MT),
@@ -501,7 +499,7 @@ SCRIPT_MUTANTS = {
     "LG-held-state-only": ('[[ $fk == *" JobState=PENDING "* && $fk =~ \\ Reason=Job(Held|HeldUser)\\  ]]', '[[ $fk == *" JobState=PENDING "* ]]', LG),
     "LG-no-hold": ("first=$(sbatch --parsable --hold ", "first=$(sbatch --parsable ", LG),
     "LG-main-afterany": ('--dependency="afterok:$first"', '--dependency="afterany:$first"', LG),
-    "LG-name-re-wide": ("NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|c39)$'", "NAME_RE='^ensarra'", LG),
+    "LG-name-re-wide": ("NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39)$'", "NAME_RE='^ensarra'", LG),
     "LG-cancel-by-name-off": ('    timeout 20 scancel -u josephrb -n "$n" || rc=1\n', "", LG),
     # --- 97cc04d2 (read 2)
     "SB-pyvars-kept": ('  unset "$v"\n', "", SB),
@@ -554,20 +552,20 @@ SCRIPT_MUTANTS = {
     "FT-hash-form-ok": ('[[ $d =~ ^[0-9a-f]{64}$ ]] || {', 'true || {', FT),
     "FT-loop-rc-ignored": ('[ "${ps[2]}" = 0 ] || fail', 'true || fail', FT),
     # --- the seeds delta (976e58e0/e5b00ae7): the scripts
-    "SB-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) stop', 'case "$CLS" in universes|universes139|cresp135|cresp139) ;; *) stop', SB),
-    "LG-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) echo "STOP class', 'case "$CLS" in universes|universes139|cresp135|cresp139) ;; *) echo "STOP class', LG),
-    "LG-name-re-uni-only": ("_(uni|see|u39|cre|c39)$'", "_(uni|u39|cre|c39)$'", LG),
+    "SB-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop', 'case "$CLS" in universes|universes139|cresp135|setA|cresp139) ;; *) stop', SB),
+    "LG-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class', 'case "$CLS" in universes|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class', LG),
+    "LG-name-re-uni-only": ("_(uni|see|u39|cre|set|c39)$'", "_(uni|u39|cre|set|c39)$'", LG),
     "LG-sums-count-off": ("""[ "$(awk -v t="$TN" '$2 == t' "$SUMS" | wc -l)" -eq 1 ] || stop""", "true || stop", LG),
     "LG-sums-whole-file": ("""printf '%s  %s\\n' "$tsha" "$TN" | sha256sum -c -""", 'sha256sum -c "$W/$HERE/tables/SHA256SUMS"', LG),
     "LG-receipt-any-class": ("^$P/ensemble-debug-arraysa-$CLS-", "^$P/ensemble-debug-arraysa-[a-z]+-", LG),
-    "CN-debug-seeds-dropped": ('^(universes|seeds|cresp135|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135 or cresp139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', '^(universes|cresp135|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135 or cresp139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
-    "CN-submit-seeds-dropped": ('^(universes|seeds|cresp135|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135 or cresp139"; exit 2; }\n          [[ "$REC"', '^(universes|cresp135|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135 or cresp139"; exit 2; }\n          [[ "$REC"', CN),
-    "CN-fetch-seeds-dropped": ('arraysa-(universes|seeds|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+    "CN-debug-seeds-dropped": ('^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', '^(universes|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
+    "CN-submit-seeds-dropped": ('^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          [[ "$REC"', '^(universes|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          [[ "$REC"', CN),
+    "CN-fetch-seeds-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
     "CN-receipt-any-class": ("ensemble-debug-arraysa-$CLS-[0-9]{8}", "ensemble-debug-arraysa-[a-z]+-[0-9]{8}", CN),
     "LG-sums-shape-off": ("""[ -s "$SUMS" ] && ! grep -q -v -E -x '[0-9a-f]{64}  [A-Za-z0-9_.+-]+' "$SUMS" \\""", '[ -s "$SUMS" ] && true \\', LG),
     "LG-sums-dup-off": ("""&& [ -z "$(cut -c67- "$SUMS" | sort | uniq -d)" ] ||""", "&& true ||", LG),
     "LG-sums-unanchored": ("grep -q -v -E -x '[0-9a-f]{64}", "grep -q -v -E '[0-9a-f]{64}", LG),
-    "FT-seeds-dropped": ('arraysa-(universes|seeds|universes139|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|universes139|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "FT-seeds-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
 
 # equivalent mutants (VM run seeds-mut at fda47cdb, 2026-12-11): each survives because another check refuses the
@@ -577,9 +575,14 @@ EXPECTED_SURVIVORS = {
     "SD-sums-empty-ok": "equivalent: an empty SHA256SUMS has no line for the class, so the one-line want check refuses it",
     "CK-plan-class-fixed": "equivalent at the committed plan: universes and seeds both pack 16 members per task, the "
                            "one plan field bound_names reads",
+    "FV-route-refree-ok": "equivalent since LANE 2 read 3 (VM arraysa-l2-b067343a): check_table's cmd binding refuses "
+                          "--reference-free in every referenced member before fixval_route runs",
     "CR-hook-coverage-unchecked": "equivalent (VM cresp135-mut-8c78c9e2): a validation class refuses a missing main "
                                   "record and a record that is not its exact roster slice, so every table member is "
                                   "seen before the coverage check; it is a second guard, never the first refusal",
+    "CR-census-argv-outside-w-ok": "equivalent since the #2154 union (VM arraysa-l2-888a2c7c): check_table's LANE 2 "
+                                   "binding refuses every referenced member (cresp135 included) whose --argv-json, in "
+                                   "either spelling, is not exactly {W}/<its attempt argv>, before the census runs",
 }
 
 
@@ -739,9 +742,9 @@ U139_MUTANTS = {
     "CM-139-product-stem": ("""else f"{m['name']}.npz\"""", "else m['name']", CM),
     "CM-139-verifier-print": ('        if a.cls == "universes139":', "        if False:", CM),
     "LG-u39-tag-dropped": ('case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; *) TAG=${CLS:0:3} ;; esac', 'case "$CLS" in cresp139) TAG=c39 ;; *) TAG=${CLS:0:3} ;; esac', LG),
-    "LG-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) echo "STOP class', 'case "$CLS" in universes|seeds|cresp135|cresp139) ;; *) echo "STOP class', LG),
-    "SB-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) stop', 'case "$CLS" in universes|seeds|cresp135|cresp139) ;; *) stop', SB),
-    "FT-u39-dropped": ('arraysa-(universes|seeds|universes139|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "LG-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class must be', 'case "$CLS" in universes|seeds|cresp135|setA|cresp139) ;; *) echo "STOP class must be', LG),
+    "SB-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop', 'case "$CLS" in universes|seeds|cresp135|setA|cresp139) ;; *) stop', SB),
+    "FT-u39-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
 #: the KI-113 fix validation of the seeds (tier3-design 2026-12-12, the director's ruling (5))
 FV_MUTANTS = {
@@ -749,7 +752,7 @@ FV_MUTANTS = {
                            '    if False:\n        fixval_route(table, members)', D),
     "FV-route-prefix-unchecked": ("if cmd[:len(head)] != head or ", "if ", D),
     "FV-route-pin-unchecked": (' \\\n                or obj(m.get("inputs_sha256")).get(path) != sha:', ":", D),
-    "FV-route-refree-ok": (' or "--reference-free" in cmd', "", D),
+    "FV-route-refree-ok": (' or "--reference-free" in cmd \\\n', ' \\\n', D),
     "FV-route-second-dash-ok": (' or "--" in cmd[len(head):]', "", D),
     "FV-route-no-record-ok": ('    if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):\n'
                               '        raise Refused("a fix-validated class',
@@ -769,10 +772,54 @@ FV_MUTANTS = {
     "FV-bound-no-record": ('    own.append(f"{PKG}/fix-files-ki113.json")\n', "", FILL),
 }
 MUTANTS.update(FV_MUTANTS)
+#: LANE 2's read 1 (tier3-design 2026-12-13): the setA debug PW name, and the cmd bound to what check_table checked
+L2_MUTANTS = {
+    "L2-debug-pw-lowercase-only": (r'r"ensemble-debug-arraysa-(?:" + "|".join(map(re.escape, CLASSES)) + r")-\d{8}T\d{6}Z"',
+                                   r'r"ensemble-debug-arraysa-[a-z0-9]+-\d{8}T\d{6}Z"', D),
+    "L2-cmd-writer-unbound": ('want = {"--writer": spec["writer"], "--reference"', 'want = {"--reference"', D),
+    "L2-cmd-reference-unbound": ('"--reference": ref_want,\n                "--expect-reference-sha256"',
+                                 '"--expect-reference-sha256"', D),
+    # the merge with cresp139 (2026-12-14): a DEF 139 class wants its absolute roster location, every other {W}/<ref>
+    "L2-cmd-ref-absolute-always": ('ref_want = m["reference"] if spec.get("roster139") else f"{{W}}/{m[\'reference\']}"',
+                                   'ref_want = m["reference"]', D),
+    "CR139-cmd-ref-139-ignored": ('ref_want = m["reference"] if spec.get("roster139") else f"{{W}}/{m[\'reference\']}"',
+                                  'ref_want = f"{{W}}/{m[\'reference\']}"', D),
+    "L2-cmd-digest-unbound": ('"--expect-reference-sha256": m["reference_sha256"], "--producer-repo"', '"--producer-repo"', D),
+    "L2-cmd-producer-unbound": (', "--producer-repo": "{PROD}"}', "}", D),
+    "L2-cmd-refree-ok": (' != want or "--reference-free" in cmd:', " != want:", D),
+    "L2-argv-suffix-only": ('if producer_option(cmd, "--argv-json") != f"{{W}}/{argv_want}"',
+                            'if not (producer_option(cmd, "--argv-json") or "").endswith(f"/{m[\'name\']}/argv.json")', D),
+    "L2-argv-unpinned": (' \\\n                or not HEX64.fullmatch(str(obj(m.get("inputs_sha256")).get(argv_want))):', ":", D),
+    "L2-argv-attempts-shared": ("spec.get('attempts', 'attempts')", "'attempts'", D),
+    "L2-debug-guard-any-class": (' and a.pw.name.startswith(f"ensemble-debug-arraysa-{a.cls}-")', "", D),
+}
+MUTANTS.update(L2_MUTANTS)
+L2_MUTANTS_SETA = {           # the setA class (83bcda64) in each gate: dropping it must break a test
+    "L2-run-setA-roster-gate-off": ('"roster_members": ("data_b1_j101.npz",), "attempts": "attempts-setA"',
+        '"attempts": "attempts-setA"', D),
+    "L2-cm-setA-choice-dropped": ('choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")', 'choices=("universes", "seeds", "universes139", "cresp135", "cresp139")', CM),
+    "L2-mt-builders-setA": ('"setA": build_setA, CRESP139', '"setA": build_seeds, CRESP139', MT),
+    "L2-ck-setA-tag-wrong": ('"setA": "set", "cresp139": "c39"}', '"setA": "seta", "cresp139": "c39"}', CK),
+    "L2-fill-setA-table-unbound": ('CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")', 'CLASSES = ("universes", "seeds", "universes139", "cresp135", "cresp139")', FILL),
+}
+MUTANTS.update(L2_MUTANTS_SETA)
+L2_SCRIPT_MUTANTS = {
+    "L2-lg-setA-producer-dropped": ('if [ "$CLS" = setA ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
+    "L2-lg-setA-tag-unchecked": ('[ "$tc" = "$PRODUCER" ] || stop "tag $PTAG is $tc', 'true || stop "tag $PTAG is $tc', LG),
+    "L2-lg-setA-tag-skipped": ('if [ -n "$PTAG" ]; then', 'if false; then', LG),
+    "L2-lg-setA-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class', 'case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) echo "STOP class', LG),
+    "L2-lg-name-re-no-set": ("_(uni|see|u39|cre|set|c39)$'", "_(uni|see|u39|cre|c39)$'", LG),
+    "L2-sb-setA-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop', 'case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) stop', SB),
+    "L2-ft-setA-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|universes139|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "L2-cn-debug-setA-dropped": ('^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', '^(universes|seeds|cresp135|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
+    "L2-cn-submit-setA-dropped": ('^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          [[ "$REC"', '^(universes|seeds|cresp135|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          [[ "$REC"', CN),
+    "L2-cn-fetch-setA-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|seeds|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+}
 FV_SCRIPT_MUTANTS = {
     "FV-login-seeds-producer-dropped": ('if [ "$CLS" = seeds ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
 }
 SCRIPT_MUTANTS.update(FV_SCRIPT_MUTANTS)
+SCRIPT_MUTANTS.update(L2_SCRIPT_MUTANTS)
 SCRIPT_MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] in SCRIPT_CLASSES})
 MUTANTS.update({k: v for k, v in U139_MUTANTS.items() if v[2] not in SCRIPT_CLASSES})
 #: C_resp's DEF 135 validation, cresp135 (ibu-chi 2026-12-12)
@@ -866,18 +913,19 @@ CR_MUTANTS = {
     "CR-gen-meta-absent-ok": ("if k not in meta or type(meta[k]) is not type(v) or meta[k] != v)", "if type(meta.get(k)) is not type(v) or meta.get(k) != v)", MT),
     "CR-gen-meta-seed-dropped": ('"threads": 32, "estimator_seed": 42, "capacity": None,', '"threads": 32, "capacity": None,', MT),
     "CR-gen-receipt-row-shape-any": ("    if not isinstance(members, list) or not all(isinstance(r, dict) for r in members):", "    if not isinstance(members, list):", MT),
-    "CR-pack-tag-dropped": (', "cresp135": "cre", "cresp139"', ', "cresp139"', CK),
-    "CR-bound-no-table": ('"universes139", "cresp135", "cresp139")', '"universes139", "cresp139")', FILL),
+    "CR-pack-tag-dropped": ('"cresp135": "cre", "setA"',
+        '"setA"', CK),
+    "CR-bound-no-table": ('"universes139", "cresp135", "setA", "cresp139")', '"universes139", "setA", "cresp139")', FILL),
 }
 CR_SCRIPT_MUTANTS = {
     "CR-login-producer-dropped": ('if [ "$CLS" = cresp135 ]; then PRODUCER=', "if false; then PRODUCER=", LG),
-    "CR-login-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) echo "STOP class', 'case "$CLS" in universes|seeds|universes139|cresp139) ;; *) echo "STOP class', LG),
-    "CR-login-namere-dropped": ("_(uni|see|u39|cre|c39)$'", "_(uni|see|u39|c39)$'", LG),
-    "CR-sb-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) stop', 'case "$CLS" in universes|seeds|universes139|cresp139) ;; *) stop', SB),
-    "CR-ft-dropped": ('arraysa-(universes|seeds|universes139|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|universes139|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
-    "CR-cn-debug-dropped": ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|cresp139)', '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp139)', CN),
-    "CR-cn-submit-dropped": ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|cresp139)', '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp139)', CN),
-    "CR-cn-fetch-dropped": ('arraysa-(universes|seeds|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|seeds|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+    "CR-login-class-dropped": ('universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class must be', 'universes|seeds|universes139|setA|cresp139) ;; *) echo "STOP class must be', LG),
+    "CR-login-namere-dropped": ("_(uni|see|u39|cre|set|c39)$'", "_(uni|see|u39|set|c39)$'", LG),
+    "CR-sb-class-dropped": ('universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop', 'universes|seeds|universes139|setA|cresp139) ;; *) stop', SB),
+    "CR-ft-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-', 'arraysa-(universes|seeds|universes139|setA|cresp139)-', FT),
+    "CR-cn-debug-dropped": ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)$ ]]', '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|setA|cresp139)$ ]]', CN),
+    "CR-cn-submit-dropped": ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)$ ]]', '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|setA|cresp139)$ ]]', CN),
+    "CR-cn-fetch-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}', 'arraysa-(universes|seeds|setA|cresp139)-[0-9]{8}', CN),
 }
 MUTANTS.update(CR_MUTANTS)
 SCRIPT_MUTANTS.update(CR_SCRIPT_MUTANTS)
@@ -887,7 +935,7 @@ CR139_MUTANTS = {
     'CR139-roster139-flag-off': ('"roster139": True, "per_member_tables": True', '"roster139": False, "per_member_tables": True', D),
     'CR139-per-member-flag-off': ('"per_member_tables": True, "job_tag": "c39"', '"per_member_tables": False, "job_tag": "c39"', D),
     'CR139-budget-class-ignored': ('    return CLASSES[cls].get("member_budget_s", MEMBER_BUDGET_S)', '    return MEMBER_BUDGET_S', D),
-    'CR139-budget-widened': ('"job_tag": "c39", "member_budget_s": 1292}', '"job_tag": "c39", "member_budget_s": 1293}', D),
+    'CR139-budget-widened': ('"member_budget_s": 1292,', '"member_budget_s": 1293,', D),
     'CR139-debug-member-changed': ('"cresp139": ("mp1s1_other_p1_b-_j-",)}', '"cresp139": ("mp1s1_zero_b-_j-",)}', D),
     'CR139-roster-call-skipped': ('        roster = cbind_roster_139(table, members, wrapper, roster)', '        pass', D),
     'CR139-roster-header-any': ('    if not lines or lines[0] != "ensemble\\tset\\tcontent\\tfile_name\\tsha256\\tlocation":', '    if not lines:', D),
@@ -948,18 +996,18 @@ CR139_MUTANTS = {
     'CR139-gen-table-shared': ('"table": f"table/{Path(npz).stem}.table.npz",', '"table": "table/cresp139.table.npz",', MT),
     'CR139-gen-cmd-roster-sha-any': ('f"{{W}}/{CRESP139_ROSTER}", "--expect-roster-sha256", roster_sha,', 'f"{{W}}/{CRESP139_ROSTER}", "--expect-roster-sha256", MANIFEST_SHA,', MT),
     'CR139-gen-table-cmd-def-dropped': ('"{TABLE}", "--make-table", "--out-root", "{ROOT}", "--definition", "139",\n                               *in_roots', '"{TABLE}", "--make-table", "--out-root", "{ROOT}",\n                               *in_roots', MT),
-    'CR139-gen-builder-dropped': (',\n            CRESP139["class"]: build_cresp139}', '}', MT),
+    'CR139-gen-builder-dropped': (', CRESP139["class"]: build_cresp139}', '}', MT),
     'CR139-hook-validation-dropped': ('VALIDATION_CLASSES = ("cresp135", "cresp139")', 'VALIDATION_CLASSES = ("cresp135",)', CM),
     'CR139-hook-members-changed': ('"mp1s1_other_p1_b-_j-": "be57da2a', '"mp1s1_other_p1_b-_j-": "ae57da2a', CM),
     'CR139-hook-per-member-dropped': ('PER_MEMBER_TABLES = ("cresp139",)', 'PER_MEMBER_TABLES = ()', CM),
-    'CR139-hook-choice-dropped': ('choices=("universes", "seeds", "universes139", "cresp135", "cresp139")', 'choices=("universes", "seeds", "universes139", "cresp135")', CM),
+    'CR139-hook-choice-dropped': ('choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")', 'choices=("universes", "seeds", "universes139", "cresp135", "setA")', CM),
     'CR139-hook-first-pass-off': ('    if not (first.get("pass_all") is True and first.get("table") == pre["table"] and first.get("plan") == pre["plan"]\n            and first.get("preflight") == pf and isinstance(specs', '    if not (first.get("table") == pre["table"] and first.get("plan") == pre["plan"]\n            and first.get("preflight") == pf and isinstance(specs', CM),
     'CR139-hook-pm-step-set-any': (' and set(steps) == {t["member"] for t in specs} and len(steps) == len(specs)):', '):', CM),
     'CR139-hook-pm-digest-any': (' or not kpath.is_file() or sha256(kpath) != digest:\n            raise Refused(f"{kpath} is not the kinematics table the first step recorded for', ' or not kpath.is_file():\n            raise Refused(f"{kpath} is not the kinematics table the first step recorded for', CM),
     'CR139-hook-pm-symlink-ok': ('or not HEX.fullmatch(str(digest)) or kpath.is_symlink() or not kpath.is_file()', 'or not HEX.fullmatch(str(digest)) or not kpath.is_file()', CM),
     'CR139-pack-tag-dropped': (', "cresp139": "c39"}', '}', CK),
     'CR139-pack-debug-name-changed': ('"c39": {"mp1s1_other_p1_b-_j-"}', '"c39": {"mp1s1_zero_b-_j-"}', CK),
-    'CR139-bound-no-table': ('"cresp135", "cresp139")', '"cresp135")', FILL),
+    'CR139-bound-no-table': ('"setA", "cresp139")', '"setA")', FILL),
     'CR139-census-ref-dropped': ('        if str(m.get("reference", "")).startswith("/"):   # an in-place C-BIND reference', '        if False:   # an in-place C-BIND reference', D),
     'CR139-first-rc-any': ('            if obj(steps[t["member"]]).get("rc") != 0 or not HEX64.fullmatch(str(digest)) \\', '            if not HEX64.fullmatch(str(digest)) \\', D),
     'CR139-roster-lf-any': ('    if not raw.endswith("\\n") or "\\r" in raw:', '    if False:', D),
@@ -967,41 +1015,46 @@ CR139_MUTANTS = {
 }
 CR139_SCRIPT_MUTANTS = {
     'CR139-login-producer-dropped': ('if [ "$CLS" = cresp139 ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
-    'CR139-login-class-dropped': ('case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) echo "STOP class', 'case "$CLS" in universes|seeds|universes139|cresp135) ;; *) echo "STOP class', LG),
-    'CR139-login-namere-dropped': ("_(uni|see|u39|cre|c39)$'", "_(uni|see|u39|cre)$'", LG),
+    'CR139-login-class-dropped': ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class', 'case "$CLS" in universes|seeds|universes139|cresp135|setA) ;; *) echo "STOP class', LG),
+    'CR139-login-namere-dropped': ("_(uni|see|u39|cre|set|c39)$'", "_(uni|see|u39|cre|set)$'", LG),
     'CR139-login-tag-dropped': ('cresp139) TAG=c39 ;; ', '', LG),
-    'CR139-sb-class-dropped': ('case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) stop', 'case "$CLS" in universes|seeds|universes139|cresp135) ;; *) stop', SB),
-    'CR139-ft-dropped': ('arraysa-(universes|seeds|universes139|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|universes139|cresp135)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
-    'CR139-cn-debug-dropped': ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|cresp139)', '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135)', CN),
-    'CR139-cn-submit-dropped': ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|cresp139)', '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135)', CN),
-    'CR139-cn-fetch-dropped': ('arraysa-(universes|seeds|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|seeds|cresp135)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+    'CR139-sb-class-dropped': ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop', 'case "$CLS" in universes|seeds|universes139|cresp135|setA) ;; *) stop', SB),
+    'CR139-ft-dropped': ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|universes139|cresp135|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    'CR139-cn-debug-dropped': ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)', '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA)', CN),
+    'CR139-cn-submit-dropped': ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)', '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA)', CN),
+    'CR139-cn-fetch-dropped': ('arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|seeds|cresp135|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
     'CR139-ft-table-logs-dropped': ('         "$PW"/debug/logs-table/make-table-*.* "$PW"/first/logs-table/make-table-*.*; do', '         ; do', FT),
 }
 MUTANTS.update(CR139_MUTANTS)
 SCRIPT_MUTANTS.update(CR139_SCRIPT_MUTANTS)
 
+SKIP_LINE = re.compile(r"""(?: \.\.\. |^)skipped (?:'(.*)'|"(.*)")$""", re.M)
+SUMMARY = re.compile(r"^(?:OK|FAILED) \((.*)\)$", re.M)
+POWER = "power predicate"
+
+
+def skips(text: str) -> tuple[dict, int]:
+    """(reason -> count) from unittest's -v lines, and the summary lines' total "skipped=N"."""
+    out = {}
+    for a, b in SKIP_LINE.findall(text):
+        out[a or b] = out.get(a or b, 0) + 1
+    return out, sum(int(x) for g in SUMMARY.findall(text) for x in re.findall(r"skipped=(\d+)", g))
+
+
+def skip_census(text: str) -> tuple[dict, list]:
+    by, summ = skips(text)
+    bad = [] if sum(by.values()) == summ else [f"skip reasons parsed {sum(by.values())} != summary skipped={summ}"]
+    return by, bad
+
+
 def failures(text: str) -> set:
     return {TMP_RE.sub("<TMP>", l) for l in text.splitlines() if l.startswith(("FAIL:", "ERROR:"))}
-
-
-#: a verbose skip line; the reason is repr-quoted, so with an apostrophe in it the quote is "
-SKIP_RE = re.compile(r"\.\.\. skipped (['\"])(.*)\1$", re.M)
-POWER_SKIP = "power predicate"
-
-
-def skips(text: str) -> dict:
-    """skips by reason (DIR-RULING-POWER-SKIP-20261214): the power predicate's, and every other reason verbatim"""
-    out = {}
-    for _q, reason in SKIP_RE.findall(text):
-        k = "power-predicate" if POWER_SKIP in reason else reason
-        out[k] = out.get(k, 0) + 1
-    return out
 
 
 def run_tests(pkg: Path, tests=None) -> tuple[set, bool, str]:
     fails, ran, out = set(), True, ""
     for t in tests or [x if isinstance(x, list) else [x] for x in TESTS]:
-        r = subprocess.run([sys.executable, "-B", *t, "-v"], cwd=pkg, capture_output=True, text=True, timeout=900,
+        r = subprocess.run([sys.executable, "-B", t[0], "-v", *t[1:]], cwd=pkg, capture_output=True, text=True, timeout=900,
                            stdin=subprocess.DEVNULL)
         t = " ".join(t)
         text = r.stdout + r.stderr
@@ -1015,9 +1068,18 @@ def main(argv: list[str]) -> int:
     rev = "HEAD"
     if argv[:1] == ["--rev"]:
         rev, argv = argv[1], argv[2:]
-    clean = argv[:1] == ["--clean-baseline"]        # the slot gate: refuse unless every baseline used passes outright
-    if clean:
+    # --baseline-only (DIR-RULING-MIRROR-FLEETPOWER-20261214): build the mirror at REV and run every baseline
+    # selection on it, no mutant and no control. PASS = every selection reached its "Ran N tests" line with 0
+    # FAIL/ERROR lines; anything else is a non-zero exit, so a mirror missing a file the tests need cannot pass.
+    baseline_only = argv[:1] == ["--baseline-only"]
+    plant = False
+    if baseline_only:
         argv = argv[1:]
+        plant = argv == ["--plant-uncommitted-mirror"]
+        if plant:
+            argv = []
+        if argv:
+            sys.exit("--baseline-only takes no mutant names")
     only = set(argv)
     ALL = {**MUTANTS, **SCRIPT_MUTANTS}
     if only - set(ALL):
@@ -1041,34 +1103,54 @@ def main(argv: list[str]) -> int:
         # an index, so the scripts tests' `git ls-files` sees the copy (no commit: nothing is written to the real repo)
         subprocess.run(["git", "init", "-q", str(copy)], check=True)
         subprocess.run(["git", "-C", str(copy), "add", "-A"], check=True)
-        # and a commit, in the copy's own .git: fleet_checkout reads fleet-hosts.txt from the copy's HEAD, and with no
-        # HEAD every Launcher test SKIPs on Linux (DIR-RULING-POWER-SKIP-20261214); the real repo is not written
-        subprocess.run(["git", "-c", "user.name=mutant-copy", "-c", "user.email=mutant-copy@invalid", "-C", str(copy),
-                        "commit", "-q", "--no-gpg-sign", "-m", f"copy of {sha}"], check=True,
-                       env={"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM": "1"})
+        if not plant:   # a HEAD in the copy, for fleet_test_support's fleet-hosts.txt read (the SKIP GATE above)
+            subprocess.run(["git", "-c", "user.name=mutant-mirror", "-c", "user.email=mutant-mirror@invalid", "-C",
+                            str(copy), "commit", "-q", "--no-gpg-sign", "-m", "mutant mirror"], check=True)
         selections = {None: None, **{f: [[SCRIPTS, *cls]] for f, cls in SCRIPT_CLASSES.items()}, **FILE_TESTS}
-        # named mutants: only the baselines they and the controls use, so each one run is a baseline that must pass
-        # (the slot gate, DIR-RULING-MIRROR-FLEETPOWER-20261214); no names: every selection, as before
-        needed = {(v[2] if v[2] in selections else None) for k, v in {**CONTROLS, **ALL}.items()
-                  if not only or k in only or k in CONTROLS}
-        bases, base_skips = {}, {}
+        live_head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True,
+                                   check=True).stdout.strip()
+        dirty = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True,
+                               check=True).stdout.strip()
+        if live_head != sha or dirty:
+            sys.exit(f"SKIP-GATE :: BAD :: the live tree must be a clean checkout at {sha} (HEAD {live_head}, "
+                     f"{'dirty' if dirty else 'clean'}): its skips are the reference")
+        bases, census, gate = {}, [], []
         for f, sel in selections.items():
-            if f not in needed:
-                continue
             bases[f], ran, text = run_tests(pkg, sel)
-            base_skips[f] = skips(text)
             if not ran:
                 print(text[-3000:])
                 sys.exit(f"BASELINE {f or 'python'} did not run at {sha}: no mutant is meaningful")
-            if clean and base_skips[f].get("power-predicate"):
-                sys.exit(f"BASELINE {f or 'python'} has {base_skips[f]['power-predicate']} power-predicate skip(s) at "
-                         f"{sha} (--clean-baseline; DIR-RULING-POWER-SKIP-20261214): its mutants would go unexercised")
-            if clean and bases[f]:
-                print("\n".join(sorted(bases[f])))
-                sys.exit(f"BASELINE {f or 'python'} has {len(bases[f])} FAIL/ERROR line(s) at {sha} (--clean-baseline)")
-        out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s); skips by reason "
-                               f"{dict(sorted(base_skips[f].items()))}" for f, b in bases.items()),
+            _, live_ran, live_text = run_tests(repo / PKG, sel)
+            (cby, cbad), (lby, lbad) = skip_census(text), skip_census(live_text)
+            gate += [f"{f or 'python'} copy: {b}" for b in cbad] + [f"{f or 'python'} live: {b}" for b in lbad]
+            if not live_ran:
+                gate.append(f"{f or 'python'}: the live tree's run did not reach its Ran line")
+            power = sum(n for r, n in cby.items() if POWER in r)
+            if power:
+                gate.append(f"{f or 'python'}: {power} power-predicate skip(s) in the copy")
+            if sum(cby.values()) != sum(lby.values()):
+                gate.append(f"{f or 'python'}: copy skipped {sum(cby.values())}, live tree {sum(lby.values())}")
+            census.append(f"SKIPS {f or 'python'} :: copy {sum(cby.values())} :: live {sum(lby.values())}")
+            census += [f"  copy skip {n}x: {r[:160]}" for r, n in sorted(cby.items())]
+            census += [f"  live skip {n}x: {r[:160]}" for r, n in sorted(lby.items())]
+        copy_total = sum(int(l.split(" :: ")[1].split()[1]) for l in census if l.startswith("SKIPS "))
+        live_total = sum(int(l.split(" :: ")[2].split()[1]) for l in census if l.startswith("SKIPS "))
+        print("\n".join(census))
+        print(f"SKIP-GATE :: {'BAD' if gate else 'OK'} :: rev {sha} :: mirror {'uncommitted (PLANT)' if plant else 'committed'} "
+              f":: copy skips {copy_total} :: live skips {live_total}")
+        for g in gate:
+            print(f"  BAD: {g}")
+        if gate:
+            print("no mutant runs: the copy does not exercise what the live tree does")
+            return 3
+        out = [f"rev {sha}", *(f"BASELINE {f or 'python'} ran; {len(b)} baseline FAIL/ERROR line(s)" for f, b in bases.items()),
                *sorted(f"  {l}" for b in bases.values() for l in b)]
+        if baseline_only:
+            red = sum(len(b) for b in bases.values())
+            print("\n".join(out))
+            print(f"BASELINE-ONLY :: {'PASS' if red == 0 else 'RED'} :: rev {sha} :: selections {len(bases)} :: "
+                  f"FAIL/ERROR lines {red}")
+            return 0 if red == 0 else 1
         for name, (old, new, fname) in {**CONTROLS, **ALL}.items():
             if only and name not in only and name not in CONTROLS:
                 continue

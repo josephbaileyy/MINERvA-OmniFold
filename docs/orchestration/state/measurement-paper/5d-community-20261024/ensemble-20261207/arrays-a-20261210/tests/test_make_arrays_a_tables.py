@@ -104,6 +104,7 @@ class SeedsConstants(unittest.TestCase):
         self.assertEqual((mt.SEEDS["class"], mt.SEEDS["writer"], mt.SEEDS["n"], mt.SEEDS["ensemble"]),
                          ("seeds", spec["writer"], spec["n_members"], spec["manifest_ensemble"]))
         self.assertIs(mt.BUILDERS["seeds"], mt.build_seeds)
+        self.assertIs(mt.BUILDERS["setA"], mt.build_setA)
         self.assertIs(mt.BUILDERS["universes"], mt.build)
         self.assertEqual(set(mt.BUILDERS), set(ra.CLASSES))
 

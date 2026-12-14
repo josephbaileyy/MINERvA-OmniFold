@@ -1,6 +1,6 @@
 """ENSEMBLE §7 item 1 (A), one class's member table, generated from committed records only.
 
-    python3 -I make_arrays_a_tables.py --class <universes|seeds|universes139|cresp135> --repo <checkout> --commit <40-hex main commit> \
+    python3 -I make_arrays_a_tables.py --class <universes|seeds|universes139|cresp135|setA> --repo <checkout> --commit <40-hex main commit> \
         --producer <40-hex code set> --out tables
 
 `seeds` (C_seed, 80 members) is built by `build_seeds` (below); everything in this docstring up to "seeds" describes
@@ -347,6 +347,88 @@ def build_seeds(repo, commit, producer):
             "fix": {"path": FIX_FILES, "sha256": fix_sha, "pr": fix["pr"], "head": fix["head"], "files": fix["files"]},
             "table": {"path": "table/of_inputs_5d.table.npz", "cmd": make_table},
             "members": members}, files
+
+
+# ----------------------------------------------------------------- set A, DEF 135: the C-SAMECODE validation (LANE 2)
+#: LANE 2 (the director, 2026-12-12): set A's 135 C-SAMECODE validation at the fixed producer, ONE member. It is
+#: pilot-c's m1 (pilot-20261208/make_pilot_tables.MEMBERS[0]: s5p/s2-num-tasks.tsv:6 cut to --pairs=1:101), a
+#: C_stat set A product of the frozen release, run through fixval/ens_data_fix.py --fix-validation exactly as a seeds
+#: member: bound to its stored S1 reference by the completeness identity (rtol 1e-12, ens_identity.TOLERANCE).
+SETA = {"class": "setA", "writer": "s5p_numerics", "ensemble": "C_stat set A", "n_release": 50,
+        "name": "data_b1_j101", "tasks": mpt.NUM_TASKS, "line": 6, "pair": "1:101", "tag": "data"}
+SETA_DEFINITION = {"def": "135", "run": "set A's C-SAMECODE validation (the director, LANE 2, 2026-12-12): ONE fixed "
+                          "reproduction of pilot-c's m1, bound to its stored S1 reference by the completeness identity "
+                          "through fixval/ens_data_fix.py (not a v2 number)"}
+
+
+def build_setA(repo, commit, producer):
+    """The set-A validation table: one member, built by the seeds rules (`build_seeds`) from pilot-c m1's task line."""
+    rows = mpt.receipt(repo, commit)
+    roots = mpt.fence(repo, commit)
+    roster = manifest_roster(repo, commit, SETA["ensemble"], SETA["n_release"])
+    writer, name, pair = SETA["writer"], SETA["name"], SETA["pair"]
+    fix, fix_sha = fix_record(repo, commit)
+    line_argv = mpt.task_argv(repo, commit, SETA["tasks"], SETA["line"], writer)
+    opts = [t.partition("=")[0] for t in line_argv if t.startswith("--")]
+    if "--" in opts or len(opts) != len(set(opts)):
+        raise Refused(f"{SETA['tasks']}:{SETA['line']}: a repeated option or '--'")
+    if mpt.option(line_argv, "--tag") != SETA["tag"] or mpt.option(line_argv, "--construction") != "data":
+        raise Refused(f"{SETA['tasks']}:{SETA['line']}: not the data construction tagged {SETA['tag']!r}")
+    pairs = [t for t in line_argv if t.startswith("--pairs=")]
+    if len(pairs) != 1 or pair not in pairs[0][len("--pairs="):].split(","):
+        raise Refused(f"{SETA['tasks']}:{SETA['line']}: --pairs= does not list {pair}")
+    if name != f"{SETA['tag']}_b{pair.split(':')[0]}_j{pair.split(':')[1]}":
+        raise Refused(f"{name} is not the product name of pair {pair}")
+    ref_path = f"{mpt.REFS}/{name}.npz"
+    raw = mpt.show(repo, commit, ref_path, binary=True)
+    ref_sha = hashlib.sha256(raw).hexdigest()
+    if roster.get(f"{name}.npz") != ref_sha:
+        raise Refused(f"{name}: not a {SETA['ensemble']} row of the frozen roster with sha256 {ref_sha}")
+    meta = json.loads(str(np.load(io.BytesIO(raw), allow_pickle=False)["meta"]))
+    argv = mpt.restage(one_pair(line_argv, pair))
+    npz_pin, bkg_pin = mpt.option(argv, "--expect-npz-sha256"), mpt.option(argv, "--expect-bkg-sha256")
+    if (npz_pin, bkg_pin) != (meta["input_npz_sha256"], meta["bkg_dump_sha256"]):
+        raise Refused(f"{name}: the task's input pins are not the reference's")
+    reads = {mpt.option(argv, "--npz"): npz_pin, mpt.option(argv, "--bkg"): bkg_pin}
+    for p in [*reads, *(t for t in argv if t.startswith("/"))]:
+        if mpt.fenced(p, roots):
+            raise Refused(f"{name}: {p} lies under a cov2d protected path")
+    for p, digest in reads.items():
+        row = rows.get(p)
+        if row is None or row["sha256"] != digest:
+            raise Refused(f"{name}: {p} is not a staging RECEIPT row with sha256 {digest}")
+    code = mprime_code(repo, commit, producer, meta, fix)
+    base = f"{HERE}/tables/attempts-setA/{name}"
+    files = {f"{base}/argv.json": json.dumps(argv, indent=1, sort_keys=True) + "\n"}
+    cmd = [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{base}/argv.json",
+           "--reference", f"{{W}}/{ref_path}", "--expect-reference-sha256", ref_sha,
+           "--table", "{TABLE}", "--dtype", DTYPE, "--out", "{OUT}", "--out-root", "{ROOT}"]
+    for r in SEED_INPUT_ROOTS:
+        cmd += ["--input-root", r]
+    cmd = fixval_cmd(cmd + ["--producer-repo", "{PROD}"], fix_sha)
+    member = {
+        "name": name, "pair": pair, "task_line": f"{SETA['tasks']}:{SETA['line']}", "writer": writer, "dtype": DTYPE,
+        "producer_commit": producer, "producer_argv": argv, "reference": ref_path, "reference_sha256": ref_sha,
+        "relocation": {}, "read_pins": {}, "cmd": cmd,
+        "inputs_sha256": {f"{base}/argv.json": hashlib.sha256(files[f"{base}/argv.json"].encode()).hexdigest(),
+                          FIX_FILES: fix_sha},
+        "reads_receipted": {p: rows[p] for p in sorted(reads)}, "code_sha256": code,
+        "repeat": {"record": "run.json", "products": ["product/*.npz"],
+                   "bitwise": ["product/ensemble-columns/*.npz", "product/ensemble-union/*.npz"]}}
+    make_table = [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{base}/argv.json",
+                  "--table", "{TABLE}", "--make-table", "--out-root", "{ROOT}"]
+    for r in SEED_INPUT_ROOTS:
+        make_table += ["--input-root", r]
+    make_table += ["--producer-repo", "{PROD}"]
+    return {"schema": SCHEMA, "class": SETA["class"], "writer": writer, "dtype": DTYPE, "commit": commit,
+            "producer_commit": producer, "staging_root": mpt.S, "input_roots": list(SEED_INPUT_ROOTS),
+            "receipt": mpt.RECEIPT, "flux_receipt": None,
+            "manifest": {"path": MANIFEST, "sha256": MANIFEST_SHA},
+            "fence": {"path": mpt.FENCE, "sha256": mpt.FENCE_SHA},
+            "definition": SETA_DEFINITION,
+            "fix": {"path": FIX_FILES, "sha256": fix_sha, "pr": fix["pr"], "head": fix["head"], "files": fix["files"]},
+            "table": {"path": "table/of_inputs_5d.table.npz", "cmd": make_table},
+            "members": [member]}, files
 
 
 # ------------------------------------------------------------------------------------ universes, DEF 139 (production)
@@ -1080,7 +1162,7 @@ def roster_text_header(rows) -> str:
 
 
 BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139, CRESP["class"]: build_cresp135,
-            CRESP139["class"]: build_cresp139}
+            "setA": build_setA, CRESP139["class"]: build_cresp139}
 
 
 def main(argv=None):
@@ -1096,7 +1178,8 @@ def main(argv=None):
             raise SystemExit(f"REFUSED: {c} is not a 40-hex commit")
     target = a.out / f"arrays-a-{a.cls}.json"
     tops = {"universes": ("attempts",), "seeds": ("attempts",), U139: ("attempts-139", "rosters"),
-            CRESP["class"]: ("attempts-cresp",), CRESP139["class"]: ("attempts-cresp139", "rosters/cresp-139.tsv")}[a.cls]
+            CRESP["class"]: ("attempts-cresp",), "setA": ("attempts-setA",),
+            CRESP139["class"]: ("attempts-cresp139", "rosters/cresp-139.tsv")}[a.cls]
     if target.exists() or any((a.out / t).exists() for t in tops):
         raise SystemExit(f"REFUSED: {target} or one of {[str(a.out / t) for t in tops]} exists")
     try:
