@@ -9,13 +9,14 @@ window. The stage package (`../stage/`, merged at `ed6396d5`) puts the inputs an
 | file | what |
 |---|---|
 | `make_f0_tables.py` | builds `tables/f0-members.json` (222 members) and `tables/f0-reads.tsv` from committed records, by `git show`; `--check` regenerates and compares bytes |
-| `f0_gates.py` | the gates (standard library only; runs under `python3 -I -B -S` on login): `member`, `credit`, `sbatch`, `scan`, `postfetch`, `smoke`, `preflight`, `job` |
+| `f0_gates.py` | the gates (standard library only; runs under `python3 -I -B -S` on login): `member`, `credit`, `sbatch`, `scan`, `postfetch`, `smoke`, `packsmoke`, `production`, `preflight`, `job` |
 | `sbatch_f0_member.sh` | the job: ONE member on ONE pool (`cpu` or `gpu`), arrays-a's environment hardening, then `f0_gates.py job` |
+| `sbatch_f0_pack.sh` | the packed job: K members (cpu ≤ 4, gpu ≤ 2) of one class on ONE node, the same hardening, one `f0_gates.py job` per member in parallel (each `srun --exact -n1 -c 32 --mem 56G`), each member's rc and output digests printed; non-zero if any member fails |
 | `resolve_producers.py` | the producer commit per class, from the references' own `code_sha256` (laptop, after the postfetch) |
 | `tables/delete-receipt-1123db85.tsv` | ops' delete receipt, verbatim (sha256 `6cffc197…`; not on main, so the deploy carries this copy; a test compares it with `git show 1123db85:…` where that commit is present) |
 | `nersc-policy-excerpt.txt` | NERSC's "Queues and Charges" page, quoted (fetched 2026-12-13): charge factor 1 on CPU and GPU, separate pools that "cannot be exchanged", the debug QOS rows |
 | `binding-delta.txt` | the `verify_hash_bindings.py` inventory change this package makes (477 → 493, 16 ADDED, all OK; power test 23/23) |
-| `test_f0_gates.py` | 104 tests (about 12 s; `git show` is cached per process) |
+| `test_f0_gates.py` | 108 tests (about 12 s; `git show` is cached per process) |
 | `mutants_f0_gates.py` | 95 mutants, one anchored line each, on a copy at the same depth (prot.txt copied, sources read through `F0_REPO`); run on the hub VM; receipts in `mutant-runs/` (92/92 at the PR head f2086f2e: `20261213-f2086f2e/`; before it 88/92 at 09aa791e and the 4 survivors at 0c1ff18e; KI-128's T1-T3, 3/3 at 7702f7af: `20261215-7702f7af-targeted/`) |
 
 ## The members and their argv (`make_f0_tables.py`)
@@ -169,12 +170,14 @@ by `git rev-parse` in `job` itself as well as in the job script. Rule (director,
 1. The stage window (`../stage/`; behind RS5 and order3; AC, LIVE fence, ROOTPROBE ABSENT, director GO).
 2. `postfetch` on login (a GO); its OUT committed unread, then read. Then `resolve_producers.py` → commit
    `tables/f0-producers.json` → regenerate → new M.
-3. `preflight` (census) and the smoke pair, under a GO citing both balances.
-4. Rows 1–4 production (a table of all 222 runs on the pool the smoke decides).
+3. `preflight` (census) and the smoke, under a GO citing the pool's balance: the GPU leg first, the CPU leg (on a GPU
+   node) only if it fails (the director, 2026-12-15); `packsmoke` measures a full pack on one debug node.
+4. Rows 1–4 production: `f0_gates.py production --params <f0-step4-params/1> --expect-params-sha256 <sha>` prints
+   every line, packed K per node per class (the director, 2026-12-15: packing (B) accepted, K=1 the one-flag
+   fallback; GPU K=2 primary). PARAMS is committed from the smoke's measured receipts: its time limit must be at
+   least 1.5 × the measured wall.
 
-**Not in this package:** the launch driver (login + connect) for steps 2–4. It will carry arrays-a's
-`login_arrays_a.sh` cancel/trap/read-back logic with F0's own job names (a new family, which goes to every fence
-first), and the stage connect's window and cert gates. Rows 5–6 wait for the route or allocation (ruling (c)).
+The launch driver for steps 2–4 is `../launch/`. Rows 5–6 wait for the route or allocation (ruling (c)).
 
 ## Tests
 
