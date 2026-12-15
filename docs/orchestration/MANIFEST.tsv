@@ -42951,6 +42951,15 @@ docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/reads/read2-disposi
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/reads/read2-packet-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/reads/read2-prompt.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/reads/read2-record.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/copy-20261215T214140Z/copy.jsonl	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/copy-20261215T214140Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/copy-20261215T214140Z/preflight.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/copy-20261215T214140Z/remote-commands.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/copy-20261215T214140Z/s-rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/copy-20261215T214140Z/s.err.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/copy-20261215T214140Z/script-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/copy-20261215T214140Z/utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/copy-20261215T214140Z/window.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/mutants-7fa81988/baseline.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/mutants-7fa81988/baseline.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/receipts/mutants-7fa81988/census.py.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
