@@ -179,6 +179,26 @@ MUTANTS = [
     ("T1-tape-credited", FG, "    need(tape_free(path) and tape_free(os.path.realpath(path)),", "    need(True,"),
     ("T2-tape-given-only", FG, "    need(tape_free(path) and tape_free(os.path.realpath(path)),", "    need(tape_free(path),"),
     ("T3-tape-substring", FG, "    return TAPE_COMPONENT not in p.split(\"/\")", "    return TAPE_COMPONENT not in p"),
+    # step 4: params, production lines, the packed smoke
+    ("P1-pack-unbounded", FG, "type(k) is int and 1 <= k <= PACK_MAX[pool]", "type(k) is int and 1 <= k"),
+    ("P2-tl-margin-free", FG, '    need(tl_s(p["time_limit"]) >= TL_MARGIN * wall,', "    need(True,"),
+    ("P3-extra-fields-ok", FG, '    need(set(p) == {"schema", "pool",', '    need(set(p) >= {"schema", "pool",'),
+    ("P4-need-kib-any", FG, 'need(type(p["need_kib"]) is int and p["need_kib"] > 0,', "need(True,"),
+    ("P5-receipt-anywhere", FG, ' and\n         p["smoke_receipt"].startswith("docs/orchestration/"), ', ', '),
+    ("P6-producer-unresolved", FG, '        need(isinstance(pc, str) and re.fullmatch(r"[0-9a-f]{40}", pc) is not None,',
+     "        need(True,"),
+    ("P7-count-free", FG, '        need(len(names) == CLASSES[cls]["n"],', "        need(True,"),
+    ("P8-cover-free", FG, '    need(len(lines) <= 999 and sorted(covered) == sorted(m["name"] for m in table["members"]),',
+     "    need(True,"),
+    ("P9-k1-packed", FG, ' pool] if k == 1 else', ' pool] if k == 0 else'),
+    ("P10-qos-debug", FG, '"-q", "regular", "-t", tl,', '"-q", "debug", "-t", tl,'),
+    ("P11-packsmoke-not-smoke-first", FG, "    chunk = (names[i:] + names[:i])[:PACK_MAX[pool]]",
+     "    chunk = names[:PACK_MAX[pool]]"),
+    ("P12-node-h-halved", FG, '"node_h_max": round(len(lines) * tl_s(tl) / 3600, 4)',
+     '"node_h_max": round(len(lines) * tl_s(tl) / 7200, 4)'),
+    ("P13-chunk-overlap", FG, "            chunk = names[i:i + k]\n", "            chunk = names[i:i + k + 1]\n"),
+    ("P14-pack-script-pool", FG, '["{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", pc, pool, *chunk]',
+     '["{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", pc, *chunk]'),
 ]
 
 
