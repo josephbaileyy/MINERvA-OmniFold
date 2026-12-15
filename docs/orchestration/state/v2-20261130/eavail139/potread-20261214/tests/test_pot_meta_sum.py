@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Tests of pot_meta_sum.py with a fake PyROOT (no ROOT on the fleet or the laptop): planted Meta trees with known
-sums, every error class, the frozen rule's order (STOP before UNDETERMINED before SUPPORTED/REFUTED), its two
-boundaries (1e-12 relative, 5e17 absolute), the readset and expected-table refusals, main() end to end, and the
-committed generated files against their sources.
+"""Tests of pot_meta_sum.py with a fake PyROOT (no ROOT on the fleet or the laptop). Covered:
+- planted Meta trees with known sums;
+- the preflight (canonical path, regular file, one link) and the identity check after the read;
+- every per-file error class;
+- the frozen rule's order (STOP before UNDETERMINED before SUPPORTED/REFUTED) and its two boundaries, written as the
+  spec's literals (1e-12 relative, 5e17 absolute around 1.061e21), not read from the module;
+- the readset and expected-table refusals;
+- main() end to end, including the atomic output pair;
+- the committed generated files against their sources.
 Run: python3 -I -B tests/test_pot_meta_sum.py
 """
 import importlib.util
@@ -21,16 +26,32 @@ _spec = importlib.util.spec_from_file_location("pot_meta_sum", os.path.join(PKG,
 pms = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pms)
 REPO = os.path.abspath(os.path.join(PKG, *[".."] * 6))
-PL = pms.PLAYLISTS
+PL = ("1A", "1B", "1C", "1D", "1E", "1F", "1G", "1L", "1M", "1N", "1O", "1P")    # the spec's 12 playlists
+SPEC_PRINTED = 1.061e21          # the spec's printed exposure
+SPEC_HALF_UNIT = 5e17            # the spec's half-unit of the printed last digit
+SPEC_REL_TOL = 1e-12             # the spec's self-check tolerance
+
+
+class FakeBranch:
+    def __init__(self, tree, name):
+        self.tree, self.name = tree, name
+
+    def GetEntry(self, i):
+        return 0 if (self.name, i) in self.tree.short else 8
 
 
 class FakeTree:
-    def __init__(self, used, total, broken_at=None):
-        self._u, self._t, self._broken = used, total, broken_at
+    def __init__(self, used, total, broken_at=None, short=(), used_branch=True):
+        self._u, self._t, self._broken, self.short = used, total, broken_at, set(short)
+        self._has_used = used_branch
         self.POT_Used = self.POT_Total = None
 
     def GetBranch(self, name):
-        return {"POT_Used": True, "POT_Total": self._t is not None}.get(name, False)
+        if name == "POT_Used" and self._has_used:
+            return FakeBranch(self, name)
+        if name == "POT_Total" and self._t is not None:
+            return FakeBranch(self, name)
+        return None
 
     def GetEntries(self):
         return len(self._u)
@@ -55,9 +76,9 @@ class FakeFile:
         if name != "Meta" or self.spec in ("nometa", "zombie"):
             return None
         if self.spec == "noused":
-            t = FakeTree([1.0], [1.0])
-            t.GetBranch = lambda n: n == "POT_Total"
-            return t
+            return FakeTree([1.0], [1.0], used_branch=False)
+        if isinstance(self.spec, dict):
+            return FakeTree(**self.spec)
         return FakeTree(*self.spec)
 
     def Close(self):
@@ -67,12 +88,6 @@ class FakeFile:
 class FakeROOT:
     def __init__(self, specs):
         self.specs, self.opened = specs, []
-
-    class _TFile:
-        pass
-
-    @property
-    def TFile(self):
         outer = self
 
         class T:
@@ -81,10 +96,12 @@ class FakeROOT:
                 spec = outer.specs[path]
                 if spec == "null":
                     return None
+                if spec == "raise":
+                    raise OSError("planted")
                 f = FakeFile(spec)
                 outer.opened.append(f)
                 return f
-        return T
+        self.TFile = T
 
 
 def ok(used, total, n=1):
@@ -97,9 +114,9 @@ def rows_one_per_playlist():
 
 class ReadMeta(unittest.TestCase):
     def setUp(self):
-        self.d = tempfile.mkdtemp(prefix="pms-")
+        self.d = os.path.realpath(tempfile.mkdtemp(prefix="pms-"))
         self.paths = {}
-        for k in ("a", "b", "c", "d", "e", "f", "g"):
+        for k in "abcdefghijk":
             p = os.path.join(self.d, k + ".root")
             with open(p, "wb") as fh:
                 fh.write(b"x" * 7)
@@ -131,15 +148,50 @@ class ReadMeta(unittest.TestCase):
         self.assertEqual(r["used"], 5.0)
 
     def test_error_classes(self):
-        root = FakeROOT({self.paths["c"]: "null", self.paths["d"]: "zombie", self.paths["e"]: "nometa",
-                         self.paths["f"]: "noused", self.paths["g"]: ([1.0, 2.0], [1.0, 2.0], 1)})
-        self.assertEqual(pms.read_meta(self.paths["c"], root), {"error": "open failed"})
-        self.assertEqual(pms.read_meta(self.paths["d"], root), {"error": "open failed"})
-        self.assertEqual(pms.read_meta(self.paths["e"], root), {"error": "no Meta tree"})
-        self.assertEqual(pms.read_meta(self.paths["f"], root), {"error": "Meta has no POT_Used"})
-        self.assertEqual(pms.read_meta(self.paths["g"], root), {"error": "Meta entry 1 unreadable"})
+        P = self.paths
+        root = FakeROOT({P["c"]: "null", P["d"]: "zombie", P["e"]: "nometa", P["f"]: "noused",
+                         P["g"]: ([1.0, 2.0], [1.0, 2.0], 1),
+                         P["h"]: {"used": [1.0, 2.0], "total": [1.0, 2.0], "short": [("POT_Total", 1)]},
+                         P["i"]: {"used": [1.0, 2.0], "total": [1.0, 2.0], "short": [("POT_Used", 0)]},
+                         P["j"]: ([1.0, float("nan")], [1.0, 2.0]), P["k"]: "raise"})
+        want = {"c": "open failed", "d": "open failed", "e": "no Meta tree", "f": "Meta has no POT_Used",
+                "g": "Meta entry 1 unreadable", "h": "Meta entry 1: POT_Total unreadable",
+                "i": "Meta entry 0: POT_Used unreadable", "j": "Meta entry 1: POT_Used not finite",
+                "k": "exception OSError"}
+        for k, e in want.items():
+            self.assertEqual(pms.read_meta(P[k], root), {"error": e}, k)
         self.assertTrue(all(f.closed for f in root.opened))
-        self.assertEqual(pms.read_meta(os.path.join(self.d, "absent.root"), root)["error"], "stat: FileNotFoundError")
+        self.assertEqual(pms.read_meta(os.path.join(self.d, "absent.root"), root)["error"], "exception FileNotFoundError")
+
+    def test_a_nonfinite_pot_total_is_an_error(self):
+        p = self.paths["a"]
+        for bad in (float("nan"), float("inf")):
+            r = pms.read_meta(p, FakeROOT({p: ([1.0], [bad])}))
+            self.assertEqual(r, {"error": "Meta entry 0: POT_Total not finite"})
+
+    def test_preflight(self):
+        P = self.paths
+        self.assertEqual(set(pms.preflight(P["a"])), {"id"})
+        os.symlink(P["a"], os.path.join(self.d, "link.root"))
+        os.mkdir(os.path.join(self.d, "real"))
+        shutil.copy(P["b"], os.path.join(self.d, "real", "x.root"))
+        os.symlink(os.path.join(self.d, "real"), os.path.join(self.d, "ldir"))
+        os.link(P["c"], os.path.join(self.d, "hard.root"))
+        os.mkfifo(os.path.join(self.d, "fifo.root"))
+        for p, e in ((os.path.join(self.d, "link.root"), "preflight: not its own canonical path"),
+                     (os.path.join(self.d, "ldir", "x.root"), "preflight: not its own canonical path"),
+                     (P["c"], "preflight: 2 links"), (os.path.join(self.d, "fifo.root"), "preflight: not a regular file"),
+                     (os.path.join(self.d, "nope.root"), "preflight: FileNotFoundError")):
+            self.assertTrue(pms.preflight(p)["error"].startswith(e), (p, pms.preflight(p)))
+
+    def test_a_file_replaced_after_the_preflight_is_an_error(self):
+        p = self.paths["a"]
+        ident = pms.preflight(p)["id"]
+        root = FakeROOT({p: ([1.0], [1.0])})
+        self.assertNotIn("error", pms.read_meta(p, root, ident))
+        os.rename(p, p + ".old")
+        shutil.copy(p + ".old", p)                                    # same name, another inode
+        self.assertEqual(pms.read_meta(p, root, ident), {"error": "the file changed between the preflight and the read"})
 
 
 class Rule(unittest.TestCase):
@@ -149,41 +201,35 @@ class Rule(unittest.TestCase):
         self.U = math.fsum(self.exp.values())
 
     def results(self, ratio=1.0, **over):
-        out = []
-        for _, p in self.rows:
-            out.append(over.get(p, ok(self.exp[p], self.exp[p] * ratio)))
-        return out
+        return [over.get(p, ok(self.exp[p], self.exp[p] * ratio)) for _, p in self.rows]
 
     def test_supported_inside_half_unit(self):
-        r = pms.PRINTED / self.U                   # T lands on 1.061e21 exactly (to rounding)
-        s, tsv, rc = pms.summarize(self.rows, self.results(r), self.exp)
+        s, tsv, rc = pms.summarize(self.rows, self.results(SPEC_PRINTED / self.U), self.exp)
         self.assertEqual((s["verdict"], rc), ("SUPPORTED", 0))
-        self.assertLessEqual(abs(s["T_total"] - pms.PRINTED), pms.HALF_UNIT)
+        self.assertLessEqual(abs(s["T_total"] - SPEC_PRINTED), SPEC_HALF_UNIT)
         self.assertEqual(s["self_check"], "PASS")
         self.assertIn("T_over_U_per_playlist", s)
         self.assertNotEqual(tsv[0][6], "-")
 
     def test_refuted_outside_half_unit(self):
-        r = (pms.PRINTED + 6e17) / self.U
-        s, _, rc = pms.summarize(self.rows, self.results(r), self.exp)
+        s, _, rc = pms.summarize(self.rows, self.results((SPEC_PRINTED + 6e17) / self.U), self.exp)
         self.assertEqual((s["verdict"], rc), ("REFUTED", 0))
-        self.assertGreater(s["T_minus_printed"], pms.HALF_UNIT)
+        self.assertGreater(s["T_minus_printed"], SPEC_HALF_UNIT)
 
     def test_half_unit_boundary_both_sides(self):
-        base = {p: 0.0 for p in PL}
         exp = {p: 1.0 for p in PL}
-        for t_total, want in ((pms.PRINTED + pms.HALF_UNIT, "SUPPORTED"), (pms.PRINTED - pms.HALF_UNIT, "SUPPORTED"),
-                              (pms.PRINTED + 2 * pms.HALF_UNIT, "REFUTED")):
-            res = [ok(1.0, t_total if p == "1A" else base[p]) for _, p in self.rows]
+        for t_total, want in ((1.0615e21, "SUPPORTED"), (1.0605e21, "SUPPORTED"), (1.0616e21, "REFUTED"),
+                              (1.0604e21, "REFUTED")):
+            res = [ok(1.0, t_total if p == "1A" else 0.0) for _, p in self.rows]
             s, _, _ = pms.summarize(self.rows, res, exp)
             self.assertEqual(s["verdict"], want, t_total)
 
     def test_self_check_tolerance_edge(self):
         e = dict(self.exp)
-        e["1C"] = self.exp["1C"] * (1 + 0.9e-12)
+        e["1C"] = self.exp["1C"] * (1 + 0.9 * SPEC_REL_TOL)
         s, _, _ = pms.summarize(self.rows, self.results(), e)
         self.assertEqual(s["self_check"], "PASS")
-        e["1C"] = self.exp["1C"] * (1 + 1.1e-12)
+        e["1C"] = self.exp["1C"] * (1 + 1.1 * SPEC_REL_TOL)
         s, _, rc = pms.summarize(self.rows, self.results(), e)
         self.assertEqual((s["verdict"], rc, s["self_check_mismatch"]), ("STOP", 4, ["1C"]))
 
@@ -196,17 +242,30 @@ class Rule(unittest.TestCase):
         self.assertFalse({"T", "T_total", "T_over_U", "T_over_U_per_playlist", "T_minus_printed"} & set(s))
         self.assertTrue(all(r[6] == "-" for r in tsv))
 
-    def test_read_error_is_stop(self):
+    def test_read_error_is_stop_and_its_row_keeps_the_pot_total_column_dashed(self):
         s, tsv, rc = pms.summarize(self.rows, self.results(**{"1G": {"error": "no Meta tree"}}), self.exp)
         self.assertEqual((s["verdict"], rc), ("STOP", 4))
         self.assertEqual(s["read_errors"][0]["error"], "no Meta tree")
-        self.assertTrue(tsv[6][6].startswith("ERROR"))
+        self.assertEqual((tsv[6][6], tsv[6][7]), ("-", "no Meta tree"))
+
+    def test_an_unreadable_file_stops_even_when_every_u_matches(self):
+        # read 1, finding 16: an extra unreadable 1G file while the other 1G file carries all of 1G's U; the U check
+        # alone passes, so only the read-error clause can STOP (mutant R6)
+        rows = self.rows + [("/pscratch/sd/j/josephrb/minerva/minerva_large_files/Data/Playlist1G/x.root", "1G")]
+        res = self.results(SPEC_PRINTED / self.U) + [{"error": "Meta entry 0 unreadable"}]
+        s, tsv, rc = pms.summarize(rows, res, self.exp)
+        self.assertEqual(s["self_check_mismatch"], [])
+        self.assertEqual((s["verdict"], rc, s["self_check"]), ("STOP", 4, "FAIL"))
+        self.assertFalse({"T", "T_total", "T_over_U"} & set(s))
+        self.assertTrue(all(r[6] == "-" for r in tsv))
+        res[7] = ok(self.exp["1L"], None)                              # and a missing POT_Total beside it: still STOP
+        s, _, rc = pms.summarize(rows, res, self.exp)
+        self.assertEqual((s["verdict"], rc), ("STOP", 4))
 
     def test_undetermined_names_count_and_paths(self):
         s, tsv, rc = pms.summarize(self.rows, self.results(**{"1L": ok(self.exp["1L"], None)}), self.exp)
         self.assertEqual((s["verdict"], rc), ("UNDETERMINED", 3))
-        self.assertEqual(s["no_pot_total"]["count"], 1)
-        self.assertEqual(s["no_pot_total"]["paths"], [self.rows[7][0]])
+        self.assertEqual(s["no_pot_total"], {"count": 1, "paths": [self.rows[7][0]]})
         self.assertNotIn("T_total", s)
 
     def test_stop_takes_precedence_over_undetermined(self):
@@ -222,7 +281,7 @@ class Rule(unittest.TestCase):
 
 class Inputs(unittest.TestCase):
     def setUp(self):
-        self.d = tempfile.mkdtemp(prefix="pmsi-")
+        self.d = os.path.realpath(tempfile.mkdtemp(prefix="pmsi-"))
 
     def tearDown(self):
         shutil.rmtree(self.d)
@@ -245,15 +304,16 @@ class Inputs(unittest.TestCase):
 
     def test_readset_refusals(self):
         g = self.good_rows()
+        body = lambda paths, mode="plain", nl="\n": "".join(f"{p}\t{mode}{nl}" for p in paths)   # noqa: E731
         cases = {
-            "header": "path\tmode\n" + "".join(f"{p}\tplain\n" for p in g),
-            "mode": "path\tread_mode\n" + "".join(f"{p}\tnoatime\n" for p in g),
-            "dup": "path\tread_mode\n" + "".join(f"{p}\tplain\n" for p in g[:-1] + g[:1]),
-            "short": "path\tread_mode\n" + "".join(f"{p}\tplain\n" for p in g[:-1]),
-            "outside": "path\tread_mode\n" + "".join(f"{p}\tplain\n" for p in g[:-1] + ["/pscratch/sd/j/josephrb/other/x.root"]),
-            "mcdir": "path\tread_mode\n" + "".join(f"{p}\tplain\n" for p in g[:-1] + [g[0].replace("/Data/", "/MC/")]),
-            "crlf": "path\tread_mode\r\n" + "".join(f"{p}\tplain\r\n" for p in g),
-            "tape": "path\tread_mode\n" + "".join(f"{p}\tplain\n" for p in g[:-1] + [g[0].replace("Playlist1A/", "Playlist1A/.tape/")]),
+            "header": "path\tmode\n" + body(g), "mode": "path\tread_mode\n" + body(g, "noatime"),
+            "dup": "path\tread_mode\n" + body(g[:-1] + g[:1]), "short": "path\tread_mode\n" + body(g[:-1]),
+            "outside": "path\tread_mode\n" + body(g[:-1] + ["/pscratch/sd/j/josephrb/other/x.root"]),
+            "mcdir": "path\tread_mode\n" + body(g[:-1] + [g[0].replace("/Data/", "/MC/")]),
+            "crlf": "path\tread_mode\r\n" + body(g, nl="\r\n"),
+            "tape": "path\tread_mode\n" + body(g[:-1] + [g[0].replace("Playlist1A/", "Playlist1A/.tape/")]),
+            "1Z": "path\tread_mode\n" + body(g[:-1] + [g[0].replace("Playlist1A", "Playlist1H")]),
+            "fields": "path\tread_mode\n" + body(g[:-1]) + g[-1] + "\tplain\textra\n", "empty": "",
         }
         for k, text in cases.items():
             with self.assertRaises(pms.InputError, msg=k):
@@ -261,43 +321,80 @@ class Inputs(unittest.TestCase):
 
     def test_expected_refusals(self):
         good = {p: 1e19 for p in PL}
-        for k, d in {"missing": {p: 1e19 for p in PL[:-1]}, "int": {**good, "1A": 10},
+        for k, d in {"missing": {p: 1e19 for p in PL[:-1]}, "int": {**good, "1A": 10}, "zero": {**good, "1C": 0.0},
                      "neg": {**good, "1B": -1.0}, "extra": {**good, "1Z": 1.0}}.items():
             with self.assertRaises(pms.InputError, msg=k):
                 pms.load_expected(self.write(k + ".json", json.dumps(d)))
         with self.assertRaises((pms.InputError, ValueError)):
             pms.load_expected(self.write("nan.json", '{"1A": NaN' + "".join(f', "{p}": 1.0' for p in PL[1:]) + "}"))
+        dup = "{" + ", ".join(f'"{p}": 1.0' for p in PL) + ', "1A": 2.0}'
+        with self.assertRaises(pms.InputError, msg="dup"):
+            pms.load_expected(self.write("dup.json", dup))
+        with self.assertRaises(pms.InputError, msg="list"):
+            pms.load_expected(self.write("list.json", "[1.0]"))
 
     def test_main_end_to_end_and_refusals(self):
         rs = os.path.join(PKG, "readset-potread.tsv")
         ex = os.path.join(PKG, "expected-u.json")
-        e = pms.load_expected(ex)
-        rows = pms.load_readset(rs)
-        n = {p: sum(1 for _, q in rows if q == p) for p in PL}
+        e = json.load(open(ex))
+        n = {p: 0 for p in PL}
+        for ln in open(rs).read().splitlines()[1:]:
+            n[ln.split("/Data/Playlist")[1][:2]] += 1
+        seen = []
 
-        def reader(paths, workers):
-            self.assertEqual(workers, 3)
-            return [ok(e[pms.PATH_RE.match(p).group(1)] / n[pms.PATH_RE.match(p).group(1)], None) for p in paths]
+        def reader(jobs, workers):
+            seen.append(workers)
+            return [ok(e[p.split("/Data/Playlist")[1][:2]] / n[p.split("/Data/Playlist")[1][:2]], None)
+                    for p, ident in jobs]
+        pre = lambda p: {"id": (1, 1)}                          # noqa: E731  the /pscratch paths are not here
         out = os.path.join(self.d, "out")
-        rc = pms.main(["--readset", rs, "--expected", ex, "--out", out, "--workers", "3"], reader=reader)
-        self.assertEqual(rc, 3)                                       # U passes (to 1e-12), no POT_Total anywhere
+        rc = pms.main(["--readset", rs, "--expected", ex, "--out", out, "--workers", "3"], reader=reader, pre=pre)
+        self.assertEqual((rc, seen), (3, [3]))                  # U passes (to 1e-12), no POT_Total anywhere
         s = json.load(open(os.path.join(out, "potread-summary.json")))
         self.assertEqual((s["self_check"], s["verdict"], s["no_pot_total"]["count"]), ("PASS", "UNDETERMINED", 1818))
         with open(os.path.join(out, "potread.tsv")) as fh:
             lines = fh.read().splitlines()
-        self.assertEqual(lines[0], "playlist\tpath\tbytes\tmtime\tmeta_entries\tPOT_Used\tPOT_Total")
+        self.assertEqual(lines[0], "playlist\tpath\tbytes\tmtime\tmeta_entries\tPOT_Used\tPOT_Total\terror")
         self.assertEqual(len(lines), 1819)
-        self.assertEqual(pms.main(["--readset", rs, "--expected", ex, "--out", out], reader=reader), 2)  # out exists
-        self.assertEqual(pms.main(["--readset", rs, "--expected", ex, "--out", out + "2", "--workers", "0"],
-                                  reader=reader), 2)
-        self.assertFalse(os.path.exists(out + "2"))
+        self.assertEqual(sorted(os.listdir(self.d)), ["out"])     # no .partial left behind
+        for args in (["--out", out], ["--out", out + "2", "--workers", "0"], ["--out", out + "3", "--workers", "65"]):
+            self.assertEqual(pms.main(["--readset", rs, "--expected", ex, *args], reader=reader, pre=pre), 2)
+        os.mkdir(out + "4.partial")
+        self.assertEqual(pms.main(["--readset", rs, "--expected", ex, "--out", out + "4"], reader=reader, pre=pre), 2)
+        self.assertEqual(sorted(os.listdir(self.d)), ["out", "out4.partial"])
+        self.assertEqual(seen, [3])
+
+    def test_a_preflight_refusal_stops_before_any_read(self):
+        rs = os.path.join(PKG, "readset-potread.tsv")
+        ex = os.path.join(PKG, "expected-u.json")
+        first = open(rs).read().splitlines()[1].split("\t")[0]
+        pre = lambda p: {"error": "preflight: 2 links"} if p == first else {"id": (1, 1)}   # noqa: E731
+
+        def reader(jobs, workers):
+            raise AssertionError("no file may be opened after a preflight refusal")
+        out = os.path.join(self.d, "out")
+        self.assertEqual(pms.main(["--readset", rs, "--expected", ex, "--out", out], reader=reader, pre=pre), 4)
+        s = json.load(open(os.path.join(out, "potread-summary.json")))
+        self.assertEqual((s["verdict"], len(s["read_errors"])), ("STOP", 1818))
+        self.assertEqual(s["read_errors"][0], {"path": first, "error": "preflight: 2 links"})
+
+    def test_a_lost_worker_raises_instead_of_a_verdict(self):
+        rs = os.path.join(PKG, "readset-potread.tsv")
+        ex = os.path.join(PKG, "expected-u.json")
+
+        def reader(jobs, workers):
+            raise TimeoutError("planted")
+        out = os.path.join(self.d, "out")
+        with self.assertRaises(TimeoutError):
+            pms.main(["--readset", rs, "--expected", ex, "--out", out], reader=reader, pre=lambda p: {"id": (1, 1)})
+        self.assertFalse(os.path.lexists(out))
 
 
 class Generated(unittest.TestCase):
     def test_fill_check_ok(self):
         r = subprocess.run([sys.executable, "-I", "-B", os.path.join(PKG, "fill_potread_pins.py"), "--check"],
                            capture_output=True, text=True)
-        self.assertEqual((r.returncode, r.stdout.strip()), (0, "fill_potread_pins --check: OK"), r.stderr)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_expected_equals_potcheck(self):
         with open(os.path.join(REPO, "docs/orchestration/state/2d-closeout/playlist-spread-20261014/outputs/"
