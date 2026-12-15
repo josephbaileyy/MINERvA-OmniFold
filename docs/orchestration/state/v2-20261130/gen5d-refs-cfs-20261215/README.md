@@ -1,0 +1,138 @@
+# gen5d validation references → CFS (login route)
+
+**State (2026-12-15):** package built, NOT RUN. Next steps: a mutant run in an ops slot, then one HIGH read
+(codex-school), PR, and hosted record-checks. A launch needs the director's GO (the launcher's sha256) and a cov2d
+rev-13 window with `families=-`.
+
+## What and why
+
+`gen5d-build.json` (`docs/orchestration/state/s5p/gen5d/`) pins 8 `validation_references`, which are the generator
+cross-section files in `/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie/` (118,998 B in all). None of them
+has a CFS or HPSS copy. A grep of the whole tree for each pin's sha256 finds only the gen5d records. The four tracked
+`note-figfix-20261120/runs/eavailw/inputs/*_eavailW.root` files share names with four of them but have different
+bytes. pscratch is purged. On 2026-12-12, order 3's stage `refs.json`
+(`../eavail139/binding-order3/receipts/stage-20261212T075510Z/refs.json`) recorded `genie_cv_xsec3d.root` with an
+atime age of 66.94 days.
+
+This package copies the 8 files to a new directory,
+`/global/cfs/cdirs/m3246/josephrb/gen5d-validation-refs-20261215/`, verifies each copy against its pin, and records it.
+
+## Rulings it follows
+
+- The director's milestone "gen5d validation refs package" (2026-12-14) and route ruling (2026-12-15): port
+  cfs_fdct5b's LOGIN route (`../../2d-closeout/cov2d-purge-audit-20261206/cfs-fdct5b/`, which ran DONE twice on
+  2026-12-08 under DIRECTOR-GO-20261208-CFSB-36af8aa3). The ruling sets four conditions:
+  - the connect and the script never name, open or list any of cov2d's protected paths (the 36 plus the union at M,
+    as `fence_cfsb.py` does);
+  - the script opens no CFS path outside its fresh DEST, which must not exist before the run;
+  - the sources are the 8 pscratch refs only, read with O_NOATIME;
+  - certleft is carried in its current form.
+- **Scope of the ban:** login × CFS is banned for **protected** reads (the director's ruling of 2026-12-01, on rev 3's
+  REPRO UNSAFE, job 62363884; `../../2d-closeout/cov2d-noatime-probe-20261201/README.md`, "Re-classification (rev 3.1)
+  and the lift"). This copy reads no protected path. Its CFS reads are only of files it wrote itself, inside its own
+  new DEST.
+- The sources' atime: login × pscratch `read_noatime` under root_6_28's python 3.11.14 is SAFE at 2 GiB/39 days (the
+  rev 3.1 table, as lifted on 2026-12-01). The launcher runs that interpreter. The 8 sources are not protected, so an
+  atime move is recorded (step `atime-moved`, counted in the final line) and does not stop the run. A change of
+  ino, dev, size, mtime or ctime does stop it.
+- The probe's DTN realpath defect (`/global/pscratch`) does not apply: this runs on a login node, where `/pscratch/...`
+  is its own realpath. The script refuses with rc 9 if it is not.
+
+## Files
+
+| file | role |
+|---|---|
+| `gen5d_refs_copy.py` | the remote script, sent on stdin: `python3 -I -B -S - copy\|verify` |
+| `connect_gen5d_refs.sh` | the launcher, GENERATED: `make_gen5d_refs.py` fills `SCRIPT_SHA` and renders the fleet blocks |
+| `make_gen5d_refs.py` | the generator; `--check` exits 1 on drift, CR, or missing exec bits (for `hub/gen_check.sh`) |
+| `test_gen5d_refs.py` | the tests (no network, no NERSC) |
+| `mutants_gen5d_refs.py` | the mutant runner (named-target scoring, as `../eavail139/binding-2k/mutants_2k.py`) |
+
+## Modes and exits
+
+- `copy`: DEST must not exist. The script makes DEST, then for each file:
+  - copies it to its own `.partial.<host>.<pid>`;
+  - checks source sha256 == pin == the CFS re-read;
+  - writes `<name>.sha256` (the sha line plus the source key);
+  - links the partial to the final name (never a rename).
+
+  Last, it writes `SOURCE.SHA256SUMS`. There is no resume: after a partial copy, DEST exists and `copy` refuses.
+- `verify`: DEST must hold exactly the 18 names. Each final is re-hashed against its record and the pin, each source
+  key is re-checked, and the SUMS bytes are compared. It writes nothing.
+- Final line: `CFS-GEN5DREFS DONE mode=<m> files=8 bytes=118998 atime_moved=<n>`, or `CFS-GEN5DREFS FAIL <reason>`.
+  Exit 0 = done; 9 = stopped before writing anything; 1 = stopped after writing, or a verify mismatch; 2 = usage.
+
+The launcher's exits: 2 = usage, GO-sha form or token form; 3 = a gate (GO sha, snapshot pin, power, window); 4 = the
+cert; 6 = `.tape` in the snapshot; otherwise ssh's own rc (the remote `timeout 600`, the local perl alarm `WALL=900`).
+
+## Commands (run from this directory)
+
+```
+python3 -B make_gen5d_refs.py --check
+python3 -I -B test_gen5d_refs.py -v                 # the launcher tests run on the fleet VM or the laptop; elsewhere they skip
+python3 -I -B mutants_gen5d_refs.py OUT.json        # a fleet host, under an ops slot GO only
+./connect_gen5d_refs.sh <launcher sha256 from the GO> ACK-COV2D-GEN5DREFSCOPY-<YYYYMMDDTHHMMSSZ> copy --check-only
+./connect_gen5d_refs.sh <launcher sha256 from the GO> ACK-COV2D-GEN5DREFSCOPY-<...> copy
+./connect_gen5d_refs.sh <launcher sha256 from the GO> ACK-COV2D-GEN5DREFSVERIFY-<...> verify
+```
+
+Each launch writes `~/gen5d-refs-cfs/<mode>-<UTC>/`, containing `preflight.txt`, `remote-commands.txt`,
+`script-sha256.txt`, `launcher-sha256.txt`, `window.txt`, `utc.txt`, `copy.jsonl`, `s.err.txt` and `s-rc.txt`. Commit
+that OUT before reading it.
+
+## The siblings' fixes since cfs_fdct5b (2026-12-08), carried here
+
+Compared with `connect_cfs_fdct5b.sh` (SCRIPT_SHA e80c8332…):
+
+1. **Fleet portability block** (`fleet-power/render_portable.py`, via `render_power.apply`): `umask 077`;
+   `pf_epoch` and `pf_stat_mp` on Linux; LOCK and SNAPROOT mapped to the fleet's paths; CAFF becomes `/usr/bin/env`.
+2. **Fleet power predicate** (`fleet-power/render_power.py`): on Linux, the machine-id must be listed exactly once in
+   the committed `fleet-hosts.txt` and no battery may be present. On Darwin, the pmset check.
+3. **cov2d window rev 13** (2026-12-11): a 7-line block with `families=`, found exactly once by its token, with
+   `launch_by_utc` still ahead. This copy submits nothing, so `families` must be `-`. The token family is per mode:
+   `ACK-COV2D-GEN5DREFSCOPY-…` or `…VERIFY-…`. fdct5b only grepped for a `token=` line.
+4. **certleft, Option A** (the director, 2026-12-13, with C10):
+   - `ssh-keygen -L` runs unpiped, so its rc gates. fdct5b piped it through sed, which lost the rc.
+   - The expiry comes from one whole line of the exact form `Valid: from … to …`, and `Valid:` occurs exactly once.
+   - The gate is WALL+900 s, and the step re-checks wall+300 s before its one connect.
+5. **Snapshot:** the script goes to a fresh `mktemp -d` under a `safe_dir`-checked SNAPROOT (0700, root or ours,
+   no group/other write). It is hashed there, and that copy is what ssh reads. fdct5b used `${TMPDIR:-/tmp}`.
+6. **`.tape` blinding scan** of the snapshot (exit 6).
+7. **ssh hardening** as in connect_fs4_t0.sh: `-F /dev/null`, ProxyJump/ProxyCommand none, ForwardAgent no, explicit
+   User/IdentityFile/CertificateFile, IdentitiesOnly.
+8. **NERSC env:** `env -i PATH=/usr/bin:/bin` clears the login node's `PYTHONPATH=/opt/nersc/pymon` (the 12-11
+   finding). fdct5b already had `env -i`; it is kept. `python3 -I -B -S`.
+9. **Remote timeout 600 s** (118,998 B), down from fdct5b's 3600.
+
+None of the sbatch-side fixes (`--gres=none`, `--input-root`) apply, because this route submits no job.
+
+## Tests
+
+`test_gen5d_refs.py` has 52 tests, all OK on omni-fleet with 0 skips (2026-12-15):
+
+- **Records:** each FILES row equals `refs.json`'s copied row (name, size, mtime, sha) and gen5d-build.json's
+  `validation_references` (path, sha).
+- **Fence:** the union of `cov2d_protected_paths` over tracked JSON at HEAD has at least 36 real paths.
+  - No path read, listed or written (sources, the interpreter and its env, the login rc files, DEST, DEST_PARENT and
+    their ancestors) is equal to, under or above one of them.
+  - Neither file names one.
+  - The launcher names no `/global/cfs`, and the script names only DEST_PARENT.
+  - The script lists only DEST, and only the `src` open carries O_NOATIME.
+  - DEST_PARENT is only lstat'ed.
+  - The launcher makes exactly one connect, with the exact remote command.
+- **Copy script on fixtures:** copy then verify; every pass-1 refusal; the pin; a source grown, touched or changed at
+  each stage; a replaced partial; a final that appears early; the lock; the usage.
+  - Verify: a changed final, an extra name, missing or malformed records, a final and record that agree with each
+    other but not with the pin, the sums file, two links, and a source changed since the copy.
+- **Launcher:** usage, GO sha, token family, snapshot pin and power. With a fake ssh and ssh-keygen: check-only, the
+  exact argv and stdin of the copy, verify mode, ssh rc passthrough, each window refusal, each cert refusal, the
+  step's wall+300 re-check, and `.tape`.
+- **Generator:** `--check` passes on the committed launcher, and refuses drift, CR and a lost exec bit.
+
+The mutant runner lists 49 mutants, each anchor occurring exactly once. The `Not mutants, by design` comment lists
+the equivalents and the unreachable cases. Receipts go under `receipts/` when the slot run lands.
+
+## Open
+
+- The director adds `make_gen5d_refs.py` to `hub/gen_check.sh` GENS (the director owns that file).
+- A ledger row: copy done by 2026-12-16T12:00Z (accepted by the director).
