@@ -17,7 +17,7 @@ window. The stage package (`../stage/`, merged at `ed6396d5`) puts the inputs an
 | `nersc-policy-excerpt.txt` | NERSC's "Queues and Charges" page, quoted (fetched 2026-12-13): charge factor 1 on CPU and GPU, separate pools that "cannot be exchanged", the debug QOS rows |
 | `binding-delta.txt` | the `verify_hash_bindings.py` inventory change this package makes (477 → 493, 16 ADDED, all OK; power test 23/23) |
 | `test_f0_gates.py` | 108 tests (about 12 s; `git show` is cached per process) |
-| `mutants_f0_gates.py` | 95 mutants, one anchored line each, on a copy at the same depth (prot.txt copied, sources read through `F0_REPO`); run on the hub VM; receipts in `mutant-runs/` (92/92 at the PR head f2086f2e: `20261213-f2086f2e/`; before it 88/92 at 09aa791e and the 4 survivors at 0c1ff18e; KI-128's T1-T3, 3/3 at 7702f7af: `20261215-7702f7af-targeted/`) |
+| `mutants_f0_gates.py` | 109 mutants, one anchored line each, on a copy at the same depth (prot.txt copied, sources read through `F0_REPO`); run on the hub VM; receipts in `mutant-runs/` (92/92 at the PR head f2086f2e: `20261213-f2086f2e/`; before it 88/92 at 09aa791e and the 4 survivors at 0c1ff18e; KI-128's T1-T3, 3/3 at 7702f7af: `20261215-7702f7af-targeted/`) |
 
 ## The members and their argv (`make_f0_tables.py`)
 
