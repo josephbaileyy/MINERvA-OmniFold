@@ -552,7 +552,7 @@ class Launcher(unittest.TestCase):
         self.assertFalse(self.out.exists())
 
     # before the power gate: run on any host (test_power_refused needs the checkout on Linux)
-    def test_usage(self):
+    def test_launcher_usage(self):
         for a in ([], [self.gosha, TOKEN % "COPY"], [self.gosha, TOKEN % "COPY", "copy", "x"],
                   [self.gosha, TOKEN % "COPY", "resume"]):
             rc, out = self.run_l(*a)

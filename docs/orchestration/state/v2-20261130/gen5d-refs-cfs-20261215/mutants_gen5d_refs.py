@@ -13,6 +13,7 @@ A mutant counts as killed only if:
 - its NAMED test reports FAIL (an assertion), not merely some test;
 - no test reports ERROR and no line starts with a broken-class name.
 The BASELINE (the unmutated clone) must pass every test first, with no skip (the launcher tests skip off the fleet).
+Results are keyed by test method name, so the runner refuses a test file that repeats one (rc 2).
 
     mutants_gen5d_refs.py [--names A,B] OUT.json        (a fleet host; under an ops slot)
 exit 0 only if every baseline passes and every selected mutant is killed.
@@ -110,7 +111,7 @@ M = [
      "test_the_launcher_makes_one_connect_with_the_exact_command"),
     # --- connect: usage, GO sha, token family, snapshot pin (before the power gate)
     ("connect", "USAGE_LOOSE", '[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } ||', '[ "$#" -ge 3 ] ||',
-     "test_usage"),
+     "test_launcher_usage"),
     ("connect", "GO_SHA", '[ "${l%% *}" = "$GOSHA" ] ||', "true ||", "test_go_sha_and_token"),
     ("connect", "TOKEN_FAMILY", "^ACK-COV2D-GEN5DREFS${FAM}-[0-9]{8}", "^ACK-COV2D-GEN5DREFS[A-Z]+-[0-9]{8}",
      "test_go_sha_and_token"),
@@ -205,6 +206,11 @@ def main(argv=None):
     if len({m[1] for m in M}) != len(M):
         print("duplicate mutant names", file=sys.stderr)
         return 2
+    for tf in sorted({t[1] for t in TARGETS.values()}):      # results are keyed by method name: a repeat would merge
+        defs = re.findall(r"^    def (test_\w+)\(", (HERE / tf).read_text(), re.M)
+        if len(set(defs)) != len(defs):
+            print(f"{tf}: repeated test method names {sorted({d for d in defs if defs.count(d) > 1})}", file=sys.stderr)
+            return 2
     rec = {"schema": "gen5d-refs-mutation/1", "head": head, "names": names, "harness_sha256": sha(Path(__file__)),
            "files": {f: sha(HERE / f) for t in TARGETS.values() for f in t}, "baseline": {}, "mutants": []}
     with tempfile.TemporaryDirectory(prefix="g5r-mut-") as td:
