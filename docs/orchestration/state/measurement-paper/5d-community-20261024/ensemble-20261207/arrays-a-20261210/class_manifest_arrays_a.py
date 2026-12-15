@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py.
 
-    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA|cresp139> --out DIR
+    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA|cresp139|setA139> --out DIR
 
 Reads ONLY the driver's records and the members' done markers in the PW; it neither searches for products nor judges
 them (that is ensemble_class_verify.py's job, which hashes every file the manifest names):
@@ -33,6 +33,10 @@ CERTIFIES the validation itself (``certify``; read-cresp-1 BLOCKER), or refuses:
 passing main record (none is left out), and its main attempt and its C-REPEAT witness (on another node) are each a
 PASS done marker whose SHA256SUMS, run.json and published files re-hash to it, with run.json's verdict PASS, every
 control passing and C-BIND among them. The class's C-COMPLETE comes with its DEF 139 array.
+
+setA139 (set A's DEF 139 production; DIR-RULING-SETA139-SCOPE-20261215 (a)): the 50 C_stat bootstrap rows,
+reference-free through ens_data_fix.py --reference-free, roster-keyed exactly as universes139 (no anchors), and the
+hook likewise prints the roster the verifier's --roster mode would check instead of a verifier command.
 
 cresp139 (C_resp's DEF 139 array): all 11 rows, each a DEF 139 reproduction by C-BIND against its U-B 2e product. The
 verifier's C-COMPLETE reads the frozen 135 roster's digests, which these references are not, so the hook CERTIFIES the
@@ -403,7 +407,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True,
-                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139"))
+                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139"))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
@@ -420,7 +424,7 @@ def main(argv=None) -> int:
         ms, rs = sha256(man), sha256(rep)
         print(json.dumps({"members": len(rows), "witnesses": len(reps), "manifest": f"{man}:{ms}",
                           "repeats": f"{rep}:{rs}"}))
-        if a.cls == "universes139":
+        if a.cls in ("universes139", "setA139"):          # both reference-free, roster-keyed (DEF 139 production)
             pre = load(pw / "preflight" / "preflight.json")
             roster = obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("roster")
             print(f"VERIFIER: waits on ens-build's --roster mode (ensemble_class_verify.py has none); roster "
