@@ -52,14 +52,13 @@ EXTRA_PACKAGES = {
 # 2026-12-14T10:3xZ: stage0fetch went green and left; a suite that goes green leaves this table in the same PR.
 # 2026-12-15 (main 026685c4): period-stage test_stage_periods.py left: 29 tests OK on Linux, its 9 Driver tests skip
 # off macOS by design (#2180, TEST-FIX-20261214.txt: the already-run one-shot macOS connect is not ported).
+# 2026-12-15 (#2201): ll5d test_ll5d_scripts.py left: 52 tests OK on Linux, 0 skips (the TERM test accepts the
+# SIGPIPE stop on Linux only, KI 127 test side; the login script is unchanged).
 _E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
 EXCLUDED = {
     "docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py": (
         "macOS-only by design: it refuses at import on any other OS ('the connects run on macOS only (caffeinate, "
         "pmset, ioreg)')", "limitation-resolver", "2026-12-21"),
-    _E + "ll5d-launch-20261209/test_ll5d_scripts.py": (
-        "red on Linux: 1 of 52 after #2170 (Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so, a "
-        "login-script signal race)", "ens-build", "2026-12-16"),
 }
 
 SUITE_TIMEOUT = 900

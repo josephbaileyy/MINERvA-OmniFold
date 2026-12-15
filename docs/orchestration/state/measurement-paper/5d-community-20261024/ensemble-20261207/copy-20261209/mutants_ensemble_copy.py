@@ -482,6 +482,14 @@ MUTANTS = [
      'PW_LAYOUTS = {"arrays-a": ATTEMPT_ARRAYS_A}'),
     ("LR5 a latredump spec keeps no skip or context", S, 'if out["layout"] in ("arrays-a", "latredump"):',
      'if out["layout"] in ("arrays-a",):'),
+    # D01 (the director, 2026-12-13/14): a STOP before any printed job id sets this login's PW aside
+    ("D01 a STOP does not set PW aside", L,
+     '  setaside                                           # D01: acts only while PWINO is set (no sbatch output yet)\n', ''),
+    ("D02 the aside is not bound to PW's inode", L, '[ "$(ls -di -- "$PW" | awk \'NR == 1 {print $1}\')" = "$PWINO" ]', 'true'),
+    ("D03 sbatch output does not keep PW", L, '[ -z "$out" ] || PWINO=', '[ -z "$out" ] || true'),
+    ("D04 a silent sbatch needs no clean cancel", L, 'if [ -n "$SBRAN" ] && [ -z "$CANCEL_CLEAN" ]; then', 'if false; then'),
+    ("D05 a failed cancel counts as clean", L, '[ "$rc" -eq 0 ] && CANCEL_CLEAN=1', 'CANCEL_CLEAN=1'),
+    ("D06 sbatch is never marked as run", L, 'SBRAN=1 ', 'SBRAN= '),
     # CFS-copy read 1 BLOCKER 2: every open/mkdir/link/unlink relative to a directory descriptor (s7.3, 2026-12-13)
     ("B2a directories opened without O_NOFOLLOW", EC, "DIRFLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW",
      "DIRFLAGS = os.O_RDONLY | os.O_DIRECTORY"),
@@ -699,6 +707,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=HERE / "mutants-ensemble-copy.txt")
     ap.add_argument("--only", nargs="+", help="run only these mutants (their first token, e.g. C1)")
+    ap.add_argument("--baseline-only", action="store_true", help="stop after the baseline (exit 0 on PASS)")
     ap.add_argument("--suites", nargs="+", choices=SUITES, default=list(SUITES),
                     help="run only these suites (the VM runs copy+hpss: the launch suite's safe_dir needs BSD stat)")
     a = ap.parse_args(argv)
@@ -725,6 +734,9 @@ def main(argv=None):
         if not ok or bad:
             a.out.write_text("\n".join(lines) + "\n")
             return 2
+        if a.baseline_only:
+            a.out.write_text("\n".join(lines) + "\n")
+            return 0
         for i, m in enumerate(chosen):
             name, ok, info = one(tmp, i, m, a.suites)
             survived += ok is not False
