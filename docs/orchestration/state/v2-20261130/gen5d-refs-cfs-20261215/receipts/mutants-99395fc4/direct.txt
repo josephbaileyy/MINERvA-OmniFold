@@ -1,0 +1,232 @@
+test_a_corrupted_partial_fails_the_verify (__main__.Copy.test_a_corrupted_partial_fails_the_verify) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-iuslx610/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_dest_parent_component_swapped_to_a_link_refuses (__main__.Copy.test_a_dest_parent_component_swapped_to_a_link_refuses) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-vzduhjfj/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_final_present_before_its_copy (__main__.Copy.test_a_final_present_before_its_copy) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-p8z_msux/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_final_replaced_after_its_link (__main__.Copy.test_a_final_replaced_after_its_link) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-f2rguhwe/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_final_replaced_while_its_post_link_hash_reads (__main__.Copy.test_a_final_replaced_while_its_post_link_hash_reads) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-bpam6l0o/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_final_that_appears_before_the_link (__main__.Copy.test_a_final_that_appears_before_the_link) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-ye2w1pa1/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_partial_edited_in_place_after_its_hash (__main__.Copy.test_a_partial_edited_in_place_after_its_hash) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-rz1l3o5c/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_partial_name_taken_before_the_open (__main__.Copy.test_a_partial_name_taken_before_the_open) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-6guxd374/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_replaced_partial_takes_no_final (__main__.Copy.test_a_replaced_partial_takes_no_final) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-_toh681w/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_second_copy_refuses (__main__.Copy.test_a_second_copy_refuses) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-f2baccvl/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_source_changed_after_its_copy (__main__.Copy.test_a_source_changed_after_its_copy) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-pumtdbdm/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_source_changed_before_the_open (__main__.Copy.test_a_source_changed_before_the_open) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-ejgf03eu/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_source_grown_during_the_read (__main__.Copy.test_a_source_grown_during_the_read) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-foqqt2_z/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_source_touched_during_the_read (__main__.Copy.test_a_source_touched_during_the_read) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-rbr7bahu/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_verified_final_edited_after_its_link_is_withdrawn (__main__.Copy.test_a_verified_final_edited_after_its_link_is_withdrawn) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-8u6281s0/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_wrong_pin_takes_no_final (__main__.Copy.test_a_wrong_pin_takes_no_final) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-7vw2k8wj/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_another_instance_holds_the_lock (__main__.Copy.test_another_instance_holds_the_lock) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-1d19jt3z/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_copy_refuses_an_existing_dest (__main__.Copy.test_copy_refuses_an_existing_dest) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-r6zro550/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_copy_runs_the_closing_check (__main__.Copy.test_copy_runs_the_closing_check) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-5_8zngo7/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_copy_then_verify (__main__.Copy.test_copy_then_verify) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-ls9bd5os/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_dest_renamed_away_during_the_copy (__main__.Copy.test_dest_renamed_away_during_the_copy) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-1l653db7/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_dest_replaced_during_the_copy (__main__.Copy.test_dest_replaced_during_the_copy) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-9vqyxy60/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_pass1_a_linked_ancestor (__main__.Copy.test_pass1_a_linked_ancestor) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-fi6ybdq1/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_pass1_a_linked_source_dir (__main__.Copy.test_pass1_a_linked_source_dir) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-whslp3xa/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_pass1_link_missing_and_hardlink (__main__.Copy.test_pass1_link_missing_and_hardlink) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-p_8t25xf/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_pass1_mtime (__main__.Copy.test_pass1_mtime) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-dttfvvrt/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_pass1_size (__main__.Copy.test_pass1_size) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-lcdggaub/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_usage (__main__.Copy.test_usage) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-j_4mluzk/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_verify_refuses_without_dest (__main__.Copy.test_verify_refuses_without_dest) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-2bx2kufe/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_every_filesystem_call_goes_through_a_checked_descriptor (__main__.Fence.test_every_filesystem_call_goes_through_a_checked_descriptor)
+structural (ast, not regex): directories are reached only by walk() (each component O_NOFOLLOW through the ... ok
+test_neither_file_names_a_protected_path (__main__.Fence.test_neither_file_names_a_protected_path) ... ok
+test_no_read_listed_or_written_path_relates_to_a_protected_path (__main__.Fence.test_no_read_listed_or_written_path_relates_to_a_protected_path) ... ok
+test_the_36_and_the_union (__main__.Fence.test_the_36_and_the_union) ... ok
+test_the_launcher_makes_one_connect_with_the_exact_command (__main__.Fence.test_the_launcher_makes_one_connect_with_the_exact_command) ... ok
+test_the_launcher_names_no_cfs_path_and_the_script_one (__main__.Fence.test_the_launcher_names_no_cfs_path_and_the_script_one) ... ok
+test_the_structural_check_refuses_an_absolute_dir_fd_call (__main__.Fence.test_the_structural_check_refuses_an_absolute_dir_fd_call)
+read 2's MAJOR 9: the check itself refuses an added os.open(DEST_PARENT, ..., dir_fd=DFD[0]) ... ok
+test_check_passes_on_the_committed_launcher (__main__.Generator.test_check_passes_on_the_committed_launcher) ... ok
+test_check_refuses_drift_crlf_and_mode (__main__.Generator.test_check_refuses_drift_crlf_and_mode) ... ok
+test_script_sha_is_the_script (__main__.Generator.test_script_sha_is_the_script) ... ok
+test_a_battery_refuses_on_linux (__main__.Launcher.test_a_battery_refuses_on_linux) ... ok
+test_a_blank_receipt_time_refuses_before_the_connect (__main__.Launcher.test_a_blank_receipt_time_refuses_before_the_connect) ... ok
+test_a_changed_script_refuses (__main__.Launcher.test_a_changed_script_refuses) ... ok
+test_a_failed_end_receipt_is_not_exit_0 (__main__.Launcher.test_a_failed_end_receipt_is_not_exit_0) ... ok
+test_a_launcher_that_is_not_the_gos_refuses (__main__.Launcher.test_a_launcher_that_is_not_the_gos_refuses) ... ok
+test_a_snapshot_that_cannot_be_scanned_refuses (__main__.Launcher.test_a_snapshot_that_cannot_be_scanned_refuses) ... ok
+test_cert_refusals (__main__.Launcher.test_cert_refusals) ... ok
+test_check_only (__main__.Launcher.test_check_only) ... ok
+test_copy_sends_the_snapshot_and_the_exact_command (__main__.Launcher.test_copy_sends_the_snapshot_and_the_exact_command) ... ok
+test_go_sha_and_token (__main__.Launcher.test_go_sha_and_token) ... ok
+test_launcher_usage (__main__.Launcher.test_launcher_usage) ... ok
+test_power_refused (__main__.Launcher.test_power_refused) ... ok
+test_snaproot_must_be_a_private_plain_directory (__main__.Launcher.test_snaproot_must_be_a_private_plain_directory) ... ok
+test_ssh_rc_is_the_exit (__main__.Launcher.test_ssh_rc_is_the_exit) ... ok
+test_tape_in_the_script_refuses (__main__.Launcher.test_tape_in_the_script_refuses) ... ok
+test_the_step_rechecks_the_cert_before_its_connect (__main__.Launcher.test_the_step_rechecks_the_cert_before_its_connect) ... ok
+test_the_window_closing_before_the_connect_stops_it (__main__.Launcher.test_the_window_closing_before_the_connect_stops_it) ... ok
+test_verify_mode (__main__.Launcher.test_verify_mode) ... ok
+test_window_refusals (__main__.Launcher.test_window_refusals) ... ok
+test_files_equal_gen5d_build_validation_references (__main__.Records.test_files_equal_gen5d_build_validation_references) ... ok
+test_files_equal_refs_json (__main__.Records.test_files_equal_refs_json) ... ok
+test_live_constants (__main__.Records.test_live_constants) ... ok
+test_a_changed_final (__main__.Verify.test_a_changed_final) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-meo7r864/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_changed_sums_file (__main__.Verify.test_a_changed_sums_file) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-ppa7k59e/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_final_and_record_that_agree_off_the_pin (__main__.Verify.test_a_final_and_record_that_agree_off_the_pin) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-6nvy15y1/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_final_deleted_during_the_verify (__main__.Verify.test_a_final_deleted_during_the_verify) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-2404gg_v/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_final_replaced_while_it_is_hashed (__main__.Verify.test_a_final_replaced_while_it_is_hashed) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-ybcwu72w/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_final_rewritten_during_the_verify (__main__.Verify.test_a_final_rewritten_during_the_verify) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-owlzgd9m/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_final_with_two_links (__main__.Verify.test_a_final_with_two_links) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-01bn31sv/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_hard_linked_sums_file_is_refused_unread (__main__.Verify.test_a_hard_linked_sums_file_is_refused_unread) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-rtf9ez5v/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_malformed_record (__main__.Verify.test_a_malformed_record) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-zd_ue62h/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_missing_lock_is_not_recreated (__main__.Verify.test_a_missing_lock_is_not_recreated) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-qxqvrnsh/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_missing_record (__main__.Verify.test_a_missing_record) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-jp9lr3sx/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_record_replaced_after_its_read (__main__.Verify.test_a_record_replaced_after_its_read) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-nduptefo/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_record_replaced_while_its_final_is_hashed (__main__.Verify.test_a_record_replaced_while_its_final_is_hashed) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-b_l0blgj/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_record_with_a_third_line (__main__.Verify.test_a_record_with_a_third_line) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-acgew8sy/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_source_changed_during_the_closing_check (__main__.Verify.test_a_source_changed_during_the_closing_check) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-a377h066/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_source_changed_since_the_copy (__main__.Verify.test_a_source_changed_since_the_copy) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-2_vb74pw/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_an_extra_name (__main__.Verify.test_an_extra_name) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-q3b1v92e/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_dest_renamed_away_during_the_verify (__main__.Verify.test_dest_renamed_away_during_the_verify) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-_5xm0j4k/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_the_sums_file_replaced_after_its_read (__main__.Verify.test_the_sums_file_replaced_after_its_read) ... /home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/test_gen5d_refs.py:319: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/g5r-sd6xcama/copy.py' mode='r' encoding='UTF-8'>
+  r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + ([mode] if args is None else args),
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 80 tests in 12.361s
+
+OK
+rc=0

@@ -1,0 +1,33 @@
+You are the scoped, FINAL HIGH reader of a NERSC launch package. This is the second and last read: read 1 (its report
+is `read1-codex-school.txt`) gave FAIL, and the lane's response to each finding is `read1-dispositions.txt`.
+Read-only: change no file.
+
+Package files are from commit 1911fe684569ab00551d0bf62b56f9502cf79ee3: `gen5d_refs_copy.py`, `connect_gen5d_refs.sh`
+(generated), `make_gen5d_refs.py`, `test_gen5d_refs.py` (63 tests, all OK on the fleet VM), `mutants_gen5d_refs.py`
+(63 named-target mutants; a run is pending) and `README.md`. `ref/` holds the sibling for comparison.
+
+## Your scope (only this)
+
+1. For EACH read-1 finding, say whether its disposition holds in the code as committed: FIXED-OK,
+   FIXED-INCOMPLETE (with file:line and a concrete scenario), or DISCLOSED-ACCEPTABLE / DISCLOSED-NOT-ACCEPTABLE
+   (for the one finding not fixed here, the GO-hash form shared by every sibling launcher).
+2. Defects the fixes INTRODUCED. The fixes are:
+   - the directory-descriptor refactor of `gen5d_refs_copy.py` (open_dir, DFD/SFD, opened_regular, the post-link
+     re-read, verify's re-list and re-lstat, the lock opened without O_CREAT in verify);
+   - the launcher's window real-time parse and its re-check in step(), the new TAPE_RE, and the checked receipt writes;
+   - the new tests and mutants.
+
+   Look especially for:
+   - a path the script can now open outside SRC_DIR and DEST;
+   - a refusal that became unreachable, or a case where copy or verify can now report DONE wrongly;
+   - a CFS or protected read the refactor added;
+   - Python 3.11 portability of `os.link(..., src_dir_fd, dst_dir_fd, follow_symlinks=False)`, `os.listdir(fd)`,
+     `os.unlink(dir_fd=)` and `os.lstat(dir_fd=)` on Linux;
+   - a test or mutant that cannot fail for its stated reason.
+
+Out of scope: new hardening ideas beyond read 1's findings, unless they are a BLOCKER the fixes introduced.
+
+Severity: BLOCKER (wrong copy, a protected or out-of-DEST CFS access, a gate that fails open, DONE on a wrong
+result), MAJOR (a check weaker than claimed, a test or mutant that cannot detect what it says it does), MINOR.
+
+End with one line: `VERDICT: PASS`, `VERDICT: PASS WITH MINOR`, or `VERDICT: FAIL`.

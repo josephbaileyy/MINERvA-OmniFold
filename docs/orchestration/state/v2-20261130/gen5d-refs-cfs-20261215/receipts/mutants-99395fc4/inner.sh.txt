@@ -1,0 +1,35 @@
+#!/bin/bash
+H=99395fc4cfd57dcc59d416d9fb478d6157299809
+M=/tmp/claude-1000/s/775382910948/scratchpad/mut-run-99395fc4
+D=/home/agent/lr-wt/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215
+P=/Users/josephbailey/miniconda3/bin/python3
+LOG=$M/log.txt
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+cd "$D" || { echo "ABORT $(date -u +%FT%TZ) cannot cd" >> "$LOG"; exit 9; }
+check() {
+  got=$(git rev-parse HEAD) || { echo "ABORT $(date -u +%FT%TZ) rev-parse failed ($1)" >> "$LOG"; exit 9; }
+  st=$(git status --porcelain) || { echo "ABORT $(date -u +%FT%TZ) status failed ($1)" >> "$LOG"; exit 9; }
+  if [ "$got" != "$H" ] || [ -n "$st" ]; then echo "ABORT $(date -u +%FT%TZ) $1: head $got (want $H) dirty=[${st:0:200}]" >> "$LOG"; exit 9; fi
+}
+check pre
+rl=$(git ls-remote origin refs/heads/lane/gen5d-valrefs-cfs-20261215) || { echo "ABORT $(date -u +%FT%TZ) ls-remote failed" >> "$LOG"; exit 9; }
+[ "${rl%%[[:space:]]*}" = "$H" ] || { echo "STOP $(date -u +%FT%TZ) ls-remote [$rl] is not $H" >> "$LOG"; exit 3; }
+echo "GATE ls-remote: $rl" >> "$LOG"
+# baseline-only in the clone (the runner with M emptied), then the live tree
+"$P" -I -B -c "import sys; sys.path.insert(0, '$D'); import mutants_gen5d_refs as m; m.M[:] = []; sys.exit(m.main(['$M/baseline.json']))" > "$M/baseline.txt" 2>&1
+brc=$?
+sed 's/^/  /' "$M/baseline.txt" >> "$LOG"
+echo "GATE baseline-only rc=$brc" >> "$LOG"
+[ "$brc" -eq 0 ] || { echo "STOP $(date -u +%FT%TZ) baseline-only rc=$brc" >> "$LOG"; exit 3; }
+"$P" -I -B test_gen5d_refs.py -v > "$M/direct.txt" 2>&1; echo "rc=$?" >> "$M/direct.txt"
+check after-direct
+cen=$("$P" -I -B "$M/census.py" "$M/baseline.json" "$M/direct.txt" 2>&1); crc=$?
+echo "GATE $cen" >> "$LOG"
+[ "$crc" -eq 0 ] || { echo "STOP $(date -u +%FT%TZ) census rc=$crc" >> "$LOG"; exit 4; }
+echo "START $(date -u +%FT%TZ) head $H | $cen | ls-remote $rl" >> "$LOG"
+"$P" -I -B mutants_gen5d_refs.py "$M/mutants-99395fc4.json" > "$M/mutants.txt" 2>&1
+mrc=$?
+sed 's/^/  /' "$M/mutants.txt" >> "$LOG"
+check post
+echo "MUTANTS rc=$mrc" >> "$LOG"
+exit $mrc

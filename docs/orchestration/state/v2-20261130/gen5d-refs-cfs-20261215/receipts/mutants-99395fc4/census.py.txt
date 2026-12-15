@@ -1,0 +1,18 @@
+import json, re, sys
+# argv: baseline.json direct.txt ; prints one CENSUS line; exit 0 only if clone and live agree with 80 tests, 0 skips
+b = json.load(open(sys.argv[1]))["baseline"]["test_gen5d_refs.py"]
+txt = open(sys.argv[2]).read()
+rcm = re.findall(r"^rc=(\d+)$", txt, re.M)
+reasons = [a or c for a, c in re.findall(r"""\.\.\. skipped (?:'([^'\n]*)'|"([^"\n]*)")$""", txt, re.M)]
+m = re.search(r"^(OK|FAILED)(?: \((.*)\))?$", txt, re.M)
+n = int(re.search(r"skipped=(\d+)", m.group(2)).group(1)) if m and m.group(2) and "skipped=" in m.group(2) else 0
+ran = int(re.search(r"^Ran (\d+) tests?", txt, re.M).group(1))
+by = {}
+for r in reasons:
+    by[r] = by.get(r, 0) + 1
+power = sum(v for r, v in by.items() if re.search(r"power|fleet|predicate", r, re.I))
+good = (b["rc"] == 0 and b["not_ok"] == [] and rcm == ["0"] and m and m.group(1) == "OK" and len(reasons) == n == 0
+        and power == 0 and b["tests"] == ran == 80)
+print(f"CENSUS Ran clone={b['tests']} live={ran}; clone rc={b['rc']} not_ok={b['not_ok']}; live rc={rcm} "
+      f"skipped={n} by_reason={by} power={power} -> {'OK' if good else 'STOP'}")
+sys.exit(0 if good else 1)
