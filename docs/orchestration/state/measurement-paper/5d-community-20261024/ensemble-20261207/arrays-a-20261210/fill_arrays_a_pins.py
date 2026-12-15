@@ -34,13 +34,17 @@ PILOT = (HERE.parent / "pilot-20261208").relative_to(REPO).as_posix()
 LOGIN, FETCH, CONNECT = HERE / "login_arrays_a.sh", HERE / "fetch_arrays_a.sh", HERE / "connect_arrays_a.sh"
 BEGIN = "cat > \"$PW/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\n# --- end BOUND\n"
-CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")
+CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139")
+#: classes whose real table is not built yet, so not bound: the login then stops at "copy the class table" (setA139:
+#: its table waits on the COMMITTED fetch of the setA fix validation's PASS; the director, 2026-12-15). A PENDING
+#: class whose table exists refuses here, so it cannot be left out of the pins once its table lands
+PENDING = ("setA139",)
 
 
 def bound_files() -> list[str]:
     own = [f"{PKG}/{f}" for f in ("sbatch_arrays_a.sh", "run_arrays_a.py", "cap_arrays_a.py", "make_arrays_a_tables.py",
                                   "plan.json", "tables/SHA256SUMS")]
-    own += [f"{PKG}/tables/arrays-a-{c}.json" for c in CLASSES]
+    own += [f"{PKG}/tables/arrays-a-{c}.json" for c in CLASSES if c not in PENDING]
     pilot = [f"{PILOT}/run_pilot.py", f"{PILOT}/make_pilot_tables.py"]
     wrappers = sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble").glob("*.py")
                       if not p.name.startswith("test_"))
@@ -94,6 +98,10 @@ def main(argv: list[str]) -> int:
     check = argv == ["--check"]
     if argv and not check:
         raise SystemExit("usage: fill_arrays_a_pins.py [--check]")
+    landed = [c for c in PENDING if (REPO / PKG / "tables" / f"arrays-a-{c}.json").exists()]
+    if landed:
+        print(f"fill_arrays_a_pins: {landed} still PENDING but its table exists: take it out of PENDING to bind it")
+        return 1
     login_old = LOGIN.read_text()
     login_new = filled_login(login_old)
     login_sha = hashlib.sha256(login_new.encode()).hexdigest()

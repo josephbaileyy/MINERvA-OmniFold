@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, cresp135, setA, cresp139): the array job driver. One class table, run as Slurm arrays of members
+"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, cresp135, setA, cresp139, setA139): the array job driver. One class table, run as Slurm arrays of members
 under the bound plan, every gate checked in code. Built from ll5d-launch's driver (the passes, the plan, the debug
 receipt and its sacct gate, the witness rule) and pilot-c's runner (the data wrapper's members, their verdict rule,
 C-REPEAT), whose functions it imports (``run_pilot``, FROZEN) rather than copies.
@@ -113,7 +113,16 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
             # U-B's longest 2e step (1033.5 s, fetch-20261213-ub lane 5 steps.json) x 1.25, not pilot-c's
             "cresp139": {"n_members": 11, "writer": "s5p_numerics", "manifest_ensemble": "C_resp", "census": True,
                          "roster139": True, "per_member_tables": True, "job_tag": "c39", "member_budget_s": 1292,
-                         "attempts": "attempts-cresp139"}}
+                         "attempts": "attempts-cresp139"},
+            # set A's DEF 139 production (make_arrays_a_tables.py build_setA139; DIR-RULING-SETA139-SCOPE-20261215 (a)):
+            # the 50 C_stat bootstrap rows, reference-free through ens_data_fix.py --reference-free on P'' (fixval_free),
+            # C-SAMECODE against the ONE setA fix validation; no anchors (the U-A comparison is DECLARED, not a gate)
+            "setA139": {"n_members": 50, "writer": "s5p_numerics", "roster_class": "C_stat set A", "definition": "139",
+                        "job_tag": "a39", "validations": ("setA",), "fixval_free": True}}
+#: classes with no committed table yet (fill_arrays_a_pins.PENDING binds the same set; the login stops at "copy the
+#: class table"): setA139's table waits on the COMMITTED fetch of the setA fix validation's PASS (the director,
+#: 2026-12-15: no set A 139 table exists or is cited before then)
+PENDING_TABLES = ("setA139",)
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -126,7 +135,9 @@ DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEffic
                  # its one member: the smoke runs the real member once before the arrays
                  "setA": ("data_b1_j101",),
                  # U-B's slowest 2e unfold (lane 5, 1033.5 s): the smoke confirms the budget on the worst case
-                 "cresp139": ("mp1s1_other_p1_b-_j-",)}
+                 "cresp139": ("mp1s1_other_p1_b-_j-",),
+                 # the fix validation's own member, now at DEF 139 through the reference-free route
+                 "setA139": ("data_b1_j101",)}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
 # exactly the classes login names its debug PW after (setA has a capital: read 1 of LANE 2, BLOCKER)
 DEBUG_PW = re.compile(r"ensemble-debug-arraysa-(?:" + "|".join(map(re.escape, CLASSES)) + r")-\d{8}T\d{6}Z")
@@ -514,9 +525,12 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
     if not isinstance(members, list) or len(members) != spec["n_members"]:
         raise Refused(f"the table has {len(members) if isinstance(members, list) else members!r} members, not "
                       f"{spec['n_members']}")
-    anchors = obj(table.get("anchors")).get("members")
-    if not isinstance(anchors, list) or len(anchors) != spec["n_anchors"]:
-        raise Refused(f"the table's anchors are not {spec['n_anchors']}")
+    n_anchors = spec.get("n_anchors", 0)
+    if not n_anchors and "anchors" in table:          # setA139: C-ANCHOR vs U-A is a DECLARED difference, not a gate
+        raise Refused(f"the {cls} table names anchors; the class has none")
+    anchors = obj(table.get("anchors")).get("members") if n_anchors else []
+    if not isinstance(anchors, list) or len(anchors) != n_anchors:
+        raise Refused(f"the table's anchors are not {n_anchors}")
     names = [m.get("name") for m in [*members, *anchors]]
     if len(set(names[:len(members)])) != len(members) or len(set(names[len(members):])) != len(anchors) or \
             not all(isinstance(n, str) and re.fullmatch(r"[A-Za-z0-9_.+-]+", n) for n in names):
@@ -530,12 +544,14 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
     if {m["name"]: m.get("task_argv_sha256") for m in members} != rows:
         raise Refused(f"the table's {len(members)} members are not the frozen roster's {len(rows)} rows")
     vals = obj(table.get("validations"))
-    if set(vals) != set(SHAPES_139) or not all(
+    want_vals = spec.get("validations", SHAPES_139)
+    if set(vals) != set(want_vals) or not all(
             isinstance(obj(v).get("done"), str) and obj(v)["done"].startswith("/pscratch/")
             and obj(v)["done"].endswith("/ensemble_data.done") and HEX64.fullmatch(str(obj(v).get("sha256")))
             and isinstance(obj(v).get("executed"), dict) and obj(v)["executed"]
             and all(HEX64.fullmatch(str(d)) for d in obj(v)["executed"].values()) for v in vals.values()):
-        raise Refused(f"the table's validations are not exactly {SHAPES_139}, each a done marker, sha256 and code set")
+        raise Refused(f"the table's validations are not exactly {want_vals}, each a done marker, sha256 and code set")
+    head = fixval_free_head(table) if spec.get("fixval_free") else []
     roots = table.get("input_roots")
     if not (isinstance(roots, list) and roots and all(isinstance(r, str) and r.startswith("/pscratch/")
                                                        and not r.endswith("/") for r in roots)):
@@ -548,7 +564,14 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
         if option_once(m["cmd"], "--definition") != "139":
             raise Refused(f"{m['name']}: not a --definition 139 run")
     for m in members:
-        cmd, v = m["cmd"], obj(vals.get(m.get("validation")))
+        full, v = m["cmd"], obj(vals.get(m.get("validation")))
+        # a fixval_free class (setA139): ens_data_fix.py --reference-free on the table's fix record, then exactly
+        # ensemble_data's own arguments, which every check below reads (the head's own --reference-free is not one),
+        # starting with --writer as ensemble_data's argv does (no wrapper path left after the "--")
+        if head and (full[:len(head)] != head or "--" in full[len(head):] or full[len(head):len(head) + 1] != ["--writer"]
+                     or obj(m.get("inputs_sha256")).get(obj(table.get("fix")).get("path")) != obj(table.get("fix")).get("sha256")):
+            raise Refused(f"{m['name']}: its cmd is not ens_data_fix.py --reference-free on the table's fix record")
+        cmd = full[len(head):]
         argv_rel = option_once(cmd, "--argv-json") or ""
         want = {"--input-manifest": f"{{W}}/{inputs_ref.get('path')}",
                 "--expect-input-manifest-sha256": inputs_ref.get("sha256"),
@@ -570,8 +593,9 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
                                               f"{m['name']}'s argv.json"))
         except OSError as e:
             raise Refused(f"{m['name']}: its argv.json is unreadable: {e}") from None
-        if shape_139(argv) != m.get("validation"):
-            raise Refused(f"{m['name']}: its argv is a {shape_139(argv)} universe, not a {m.get('validation')!r} one")
+        shape = shape_139(argv) if "validations" not in spec else spec["validations"][0]
+        if shape != m.get("validation"):
+            raise Refused(f"{m['name']}: its argv is a {shape} member, not a {m.get('validation')!r} one")
         reads = m.get("reads")
         if not (isinstance(reads, dict) and reads and all(isinstance(p, str) and p.startswith("/")
                                                          and HEX64.fullmatch(str(d)) for p, d in reads.items())):
@@ -585,6 +609,29 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{m['name']}: a read is not a file under the table's input roots")
         if cmd_roots(cmd) != roots:
             raise Refused(f"{m['name']}: its --input-root values are not the table's input_roots")
+    if n_anchors:
+        check_anchors_139(table, spec, anchors, wrapper)
+    tcmd = obj(table.get("table")).get("cmd")
+    if not isinstance(tcmd, list) or cmd_roots(tcmd) != roots:
+        raise Refused("the table step's --input-root values are not the table's input_roots")
+    if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
+        raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
+    return members
+
+
+def fixval_free_head(table: dict) -> list[str]:
+    """The ens_data_fix.py --reference-free head every member of a fixval_free class runs (swap 6 binds it to a fix
+    validation of THIS fix): the table's committed fix record, by path and sha256."""
+    fix = obj(table.get("fix"))
+    path, sha = fix.get("path"), fix.get("sha256")
+    if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):
+        raise Refused("a fixval_free class table names no fix record (path, sha256)")
+    return [f"{{W}}/{FIXVAL}", "--reference-free", "--fix-files", f"{{W}}/{path}", "--expect-fix-files-sha256", sha, "--"]
+
+
+def check_anchors_139(table: dict, spec: dict, anchors: list[dict], wrapper: Path) -> None:
+    """universes139's C-ANCHOR reproductions: exactly the committed anchor roster's U-A products, each a DEF 139
+    C-BIND on that roster."""
     aroster = obj(obj(table.get("anchors")).get("roster"))
     raw = committed(wrapper, aroster, "the anchor roster").decode()
     lines = raw.splitlines()
@@ -608,12 +655,6 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
                 not (isinstance(a.get("reference"), str) and a["reference"].startswith("/pscratch/")
                      and Path(a["reference"]).name == f"{a['name']}.npz"):
             raise Refused(f"anchor {a['name']}: its cmd is not a DEF 139 C-BIND on its U-A product and the roster")
-    tcmd = obj(table.get("table")).get("cmd")
-    if not isinstance(tcmd, list) or cmd_roots(tcmd) != roots:
-        raise Refused("the table step's --input-root values are not the table's input_roots")
-    if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
-        raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
-    return members
 
 
 #: D3's argv shapes: the pilot-c validation each shape names (a Flux universe, a --weights-dir one, the rest)
@@ -672,7 +713,7 @@ def plain_committed(wrapper: Path, rel: str, digest: str, what: str) -> bytes:
 
 def table_anchors(table: dict, cls: str) -> list[dict]:
     """The class's C-ANCHOR reproductions (run by the first pass after the table step), or none."""
-    return obj(table.get("anchors")).get("members") if reference_free(cls) else []
+    return obj(table.get("anchors")).get("members") if reference_free(cls) and CLASSES[cls].get("n_anchors") else []
 
 
 def check_inputs(members: list[dict], wrapper: Path) -> None:

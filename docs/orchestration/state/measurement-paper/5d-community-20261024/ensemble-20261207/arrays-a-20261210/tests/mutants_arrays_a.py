@@ -55,7 +55,7 @@ COPY_PATHS = [
     "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub",
 ]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
-         ["tests/test_universes139.py", "Driver"])          # (a list: a test file and the classes it runs)
+         ["tests/test_universes139.py", "Driver"], "tests/test_setA139.py")          # (a list: a test file and the classes it runs)
 D, C = "run_arrays_a.py", "cap_arrays_a.py"
 SB, LG, CN, FT = "sbatch_arrays_a.sh", "login_arrays_a.sh", "connect_arrays_a.sh", "fetch_arrays_a.sh"
 SCRIPTS = "tests/test_arrays_a_scripts.py"
@@ -68,7 +68,7 @@ CK, CM = "check_packing_arrays_a.py", "class_manifest_arrays_a.py"
 MT = "make_arrays_a_tables.py"
 FILL = "fill_arrays_a_pins.py"
 FILE_TESTS = {CK: [["tests/test_check_packing_arrays_a.py"]], CM: [["tests/test_class_manifest_arrays_a.py"]],
-              MT: [["tests/test_make_arrays_a_tables.py"]], FILL: [[SCRIPTS, "Pins"]]}
+              MT: [["tests/test_make_arrays_a_tables.py"], ["tests/test_setA139.py", "Builder"]], FILL: [[SCRIPTS, "Pins"]]}
 
 MUTANTS = {
     # --- the cap gate (eav139's file)
@@ -393,7 +393,7 @@ MUTANTS = {
     "CK-plan-names-fixed": ("n, names = bound_names(fetched_class(files))", 'n, names = bound_names("universes")', CK),
     "CK-slice-names-fixed": ("names = bound_names(fetched_class(files))[1]", 'names = bound_names("universes")[1]', CK),
     # --- the class-manifest hook
-    "CM-seeds-choice-dropped": ('choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")', 'choices=("universes", "universes139", "cresp135", "setA", "cresp139")', CM),
+    "CM-seeds-choice-dropped": ('choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139")', 'choices=("universes", "universes139", "cresp135", "setA", "cresp139", "setA139")', CM),
     # --- the table generator (seeds)
     "MT-one-pair-multi-ok": ('if len(hits) != 1 or "--pairs" in argv:', 'if not hits or "--pairs" in argv:', MT),
     "MT-one-pair-bare-ok": ('if len(hits) != 1 or "--pairs" in argv:', "if len(hits) != 1:", MT),
@@ -436,10 +436,10 @@ MUTANTS = {
     "CK-class-unknown-ok": ("if len(classes) > 1 or not classes <= set(CLASS_TAGS):", "if len(classes) > 1:", CK),
     "CK-tags-many-ok": ("if len(tags) > 1 or (want and tags - want):", "if want and tags - want:", CK),
     "CK-tags-want-off": ("if len(tags) > 1 or (want and tags - want):", "if len(tags) > 1:", CK),
-    "CK-class-tag-wrong": ('CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39"}', 'CLASS_TAGS = {"universes": "uni", "seeds": "sed", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39"}', CK),
+    "CK-class-tag-wrong": ('CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39"}', 'CLASS_TAGS = {"universes": "uni", "seeds": "sed", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39"}', CK),
     "CK-anyjob-no-dbg": ('ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)', 'ANY_JOB = re.compile(r"ensarra(?:_(?:first|main|rep)_)', CK),
-    "MT-seed-opts-repeat-ok": ('        if "--" in opts or len(opts) != len(set(opts)):\n            raise', '        if "--" in opts:\n            raise', MT),
-    "MT-seed-dashdash-ok": ('        if "--" in opts or len(opts) != len(set(opts)):\n            raise', "        if len(opts) != len(set(opts)):\n            raise", MT),
+    "MT-seed-opts-repeat-ok": ('        if "--" in opts or len(opts) != len(set(opts)):\n            raise Refused(f"{SEED_TASKS}', '        if "--" in opts:\n            raise Refused(f"{SEED_TASKS}', MT),
+    "MT-seed-dashdash-ok": ('        if "--" in opts or len(opts) != len(set(opts)):\n            raise Refused(f"{SEED_TASKS}', '        if len(opts) != len(set(opts)):\n            raise Refused(f"{SEED_TASKS}', MT),
     "MT-seed-opt-eq-kept": ('opts = [t.partition("=")[0] for t in argv if t.startswith("--")]', 'opts = [t for t in argv if t.startswith("--")]', MT),
     "MT-seed-tag-seed-off": ("""        if tag != f"S1seed{mpt.option(argv, '--estimator-seed')}":""", "        if False:", MT),
     "MT-seed-input-roots": ('SEED_INPUT_ROOTS = (f"{mpt.S}/inputs",)', "SEED_INPUT_ROOTS = INPUT_ROOTS", MT),
@@ -499,7 +499,7 @@ SCRIPT_MUTANTS = {
     "LG-held-state-only": ('[[ $fk == *" JobState=PENDING "* && $fk =~ \\ Reason=Job(Held|HeldUser)\\  ]]', '[[ $fk == *" JobState=PENDING "* ]]', LG),
     "LG-no-hold": ("first=$(sbatch --parsable --hold ", "first=$(sbatch --parsable ", LG),
     "LG-main-afterany": ('--dependency="afterok:$first"', '--dependency="afterany:$first"', LG),
-    "LG-name-re-wide": ("NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39)$'", "NAME_RE='^ensarra'", LG),
+    "LG-name-re-wide": ("NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39|a39)$'", "NAME_RE='^ensarra'", LG),
     "LG-cancel-by-name-off": ('    timeout 20 scancel -u josephrb -n "$n" || rc=1\n', "", LG),
     # --- 97cc04d2 (read 2)
     "SB-pyvars-kept": ('  unset "$v"\n', "", SB),
@@ -552,20 +552,20 @@ SCRIPT_MUTANTS = {
     "FT-hash-form-ok": ('[[ $d =~ ^[0-9a-f]{64}$ ]] || {', 'true || {', FT),
     "FT-loop-rc-ignored": ('[ "${ps[2]}" = 0 ] || fail', 'true || fail', FT),
     # --- the seeds delta (976e58e0/e5b00ae7): the scripts
-    "SB-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop', 'case "$CLS" in universes|universes139|cresp135|setA|cresp139) ;; *) stop', SB),
-    "LG-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class', 'case "$CLS" in universes|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class', LG),
-    "LG-name-re-uni-only": ("_(uni|see|u39|cre|set|c39)$'", "_(uni|u39|cre|set|c39)$'", LG),
+    "SB-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139) ;; *) stop', 'case "$CLS" in universes|universes139|cresp135|setA|cresp139|setA139) ;; *) stop', SB),
+    "LG-seeds-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139) ;; *) echo "STOP class', 'case "$CLS" in universes|universes139|cresp135|setA|cresp139|setA139) ;; *) echo "STOP class', LG),
+    "LG-name-re-uni-only": ("_(uni|see|u39|cre|set|c39|a39)$'", "_(uni|u39|cre|set|c39|a39)$'", LG),
     "LG-sums-count-off": ("""[ "$(awk -v t="$TN" '$2 == t' "$SUMS" | wc -l)" -eq 1 ] || stop""", "true || stop", LG),
     "LG-sums-whole-file": ("""printf '%s  %s\\n' "$tsha" "$TN" | sha256sum -c -""", 'sha256sum -c "$W/$HERE/tables/SHA256SUMS"', LG),
     "LG-receipt-any-class": ("^$P/ensemble-debug-arraysa-$CLS-", "^$P/ensemble-debug-arraysa-[a-z]+-", LG),
-    "CN-debug-seeds-dropped": ('^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', '^(universes|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
-    "CN-submit-seeds-dropped": ('^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          [[ "$REC"', '^(universes|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          [[ "$REC"', CN),
-    "CN-fetch-seeds-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+    "CN-debug-seeds-dropped": ('^(universes|seeds|cresp135|setA|cresp139|setA139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA, cresp139 or setA139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', '^(universes|cresp135|setA|cresp139|setA139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA, cresp139 or setA139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
+    "CN-submit-seeds-dropped": ('^(universes|seeds|cresp135|setA|cresp139|setA139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA, cresp139 or setA139"; exit 2; }\n          [[ "$REC"', '^(universes|cresp135|setA|cresp139|setA139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA, cresp139 or setA139"; exit 2; }\n          [[ "$REC"', CN),
+    "CN-fetch-seeds-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
     "CN-receipt-any-class": ("ensemble-debug-arraysa-$CLS-[0-9]{8}", "ensemble-debug-arraysa-[a-z]+-[0-9]{8}", CN),
     "LG-sums-shape-off": ("""[ -s "$SUMS" ] && ! grep -q -v -E -x '[0-9a-f]{64}  [A-Za-z0-9_.+-]+' "$SUMS" \\""", '[ -s "$SUMS" ] && true \\', LG),
     "LG-sums-dup-off": ("""&& [ -z "$(cut -c67- "$SUMS" | sort | uniq -d)" ] ||""", "&& true ||", LG),
     "LG-sums-unanchored": ("grep -q -v -E -x '[0-9a-f]{64}", "grep -q -v -E '[0-9a-f]{64}", LG),
-    "FT-seeds-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "FT-seeds-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|universes139|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
 
 # equivalent mutants (VM run seeds-mut at fda47cdb, 2026-12-11): each survives because another check refuses the
@@ -601,7 +601,7 @@ U139_MUTANTS = {
     "U-argv-unchecked": ('obj(m.get("inputs_sha256")).get(argv_rel[4:]) != m["task_argv_sha256"]', "False", D),
     "U-reads-relative-ok": ('reads and all(isinstance(p, str) and p.startswith("/")', "reads and all(isinstance(p, str)", D),
     "U-definition-unchecked": ('        if option_once(m["cmd"], "--definition") != "139":', "        if False:", D),
-    "U-anchor-count-loose": ('len(anchors) != spec["n_anchors"]', "len(anchors) < 1", D),
+    "U-anchor-count-loose": ('not isinstance(anchors, list) or len(anchors) != n_anchors:', 'not isinstance(anchors, list) or (n_anchors and len(anchors) < 1):', D),
     "U-anchor-roster-unchecked": ("""{f"{a['name']}.npz": a.get("reference_sha256") for a in anchors} != arows""", "False", D),
     "U-anchor-pscratch-unchecked": ('a["reference"].startswith("/pscratch/")', "True", D),
     "U-anchor-reffree-ok": (' or "--reference-free" in a["cmd"] or', " or", D),
@@ -620,7 +620,7 @@ U139_MUTANTS = {
                                  '                run_members(g, a, root, g["anchors"], made, record)', D),
     "U-anchors-skipped": ('            if ok and g.get("anchors"):', "            if False:", D),
     # --- read 1 of universes139's refusals (ibu-chi 8ec41bf1), tier3's Read1Refusals and U139Anchors tests
-    "U-validations-set-unchecked": ("    if set(vals) != set(SHAPES_139) or not all(", "    if not all(", D),
+    "U-validations-set-unchecked": ('    if set(vals) != set(want_vals) or not all(', '    if not all(', D),
     "U-validation-done-pscratch-ok": ('and obj(v)["done"].startswith("/pscratch/")', "", D),
     "U-validation-done-marker-ok": ('and obj(v)["done"].endswith("/ensemble_data.done")', "", D),
     "U-validation-sha-unchecked": ('and HEX64.fullmatch(str(obj(v).get("sha256")))', "", D),
@@ -632,7 +632,7 @@ U139_MUTANTS = {
     "U-roots-pscratch-ok": ('r.startswith("/pscratch/")\n', "True\n", D),
     "U-roots-slash-ok": ('                                                       and not r.endswith("/") for r in roots)):',
                          "                                                       for r in roots)):", D),
-    "U-shape-unchecked": ('        if shape_139(argv) != m.get("validation"):', "        if False:", D),
+    "U-shape-unchecked": ('        if shape != m.get("validation"):', '        if False:', D),
     "U-shape-flux-prefix": ('"flux" if u.startswith("Flux:")', '"flux" if "Flux:" in u', D),
     "U-shape-detector-dropped": ('else "detector" if producer_option(argv, "--weights-dir") else "plain"', 'else "plain"', D),
     "U-shape-order-swapped": ('return "flux" if u.startswith("Flux:") else "detector" if producer_option(argv, "--weights-dir") else "plain"',
@@ -745,11 +745,11 @@ U139_MUTANTS = {
     "CK-first-want-empty": ('want = bound_anchors(files) if kind == "first" else', 'want = [] if kind == "first" else', CK),
     "CM-139-reference-sha": ('return m["reference_sha256"] if "reference" in m else "-"', 'return m.get("reference_sha256", "0" * 64)', CM),
     "CM-139-product-stem": ("""else f"{m['name']}.npz\"""", "else m['name']", CM),
-    "CM-139-verifier-print": ('        if a.cls == "universes139":', "        if False:", CM),
-    "LG-u39-tag-dropped": ('case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; *) TAG=${CLS:0:3} ;; esac', 'case "$CLS" in cresp139) TAG=c39 ;; *) TAG=${CLS:0:3} ;; esac', LG),
-    "LG-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class must be', 'case "$CLS" in universes|seeds|cresp135|setA|cresp139) ;; *) echo "STOP class must be', LG),
-    "SB-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop', 'case "$CLS" in universes|seeds|cresp135|setA|cresp139) ;; *) stop', SB),
-    "FT-u39-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "CM-139-verifier-print": ('        if a.cls in ("universes139", "setA139"):', '        if False:', CM),
+    "LG-u39-tag-dropped": ('case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; setA139) TAG=a39 ;; *) TAG=${CLS:0:3} ;; esac', 'case "$CLS" in cresp139) TAG=c39 ;; setA139) TAG=a39 ;; *) TAG=${CLS:0:3} ;; esac', LG),
+    "LG-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139) ;; *) echo "STOP class must be', 'case "$CLS" in universes|seeds|cresp135|setA|cresp139|setA139) ;; *) echo "STOP class must be', LG),
+    "SB-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139) ;; *) stop', 'case "$CLS" in universes|seeds|cresp135|setA|cresp139|setA139) ;; *) stop', SB),
+    "FT-u39-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
 }
 #: the KI-113 fix validation of the seeds (tier3-design 2026-12-12, the director's ruling (5))
 FV_MUTANTS = {
@@ -802,23 +802,23 @@ MUTANTS.update(L2_MUTANTS)
 L2_MUTANTS_SETA = {           # the setA class (83bcda64) in each gate: dropping it must break a test
     "L2-run-setA-roster-gate-off": ('"roster_members": ("data_b1_j101.npz",), "attempts": "attempts-setA"',
         '"attempts": "attempts-setA"', D),
-    "L2-cm-setA-choice-dropped": ('choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")', 'choices=("universes", "seeds", "universes139", "cresp135", "cresp139")', CM),
+    "L2-cm-setA-choice-dropped": ('choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139")', 'choices=("universes", "seeds", "universes139", "cresp135", "cresp139", "setA139")', CM),
     "L2-mt-builders-setA": ('"setA": build_setA, CRESP139', '"setA": build_seeds, CRESP139', MT),
-    "L2-ck-setA-tag-wrong": ('"setA": "set", "cresp139": "c39"}', '"setA": "seta", "cresp139": "c39"}', CK),
-    "L2-fill-setA-table-unbound": ('CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")', 'CLASSES = ("universes", "seeds", "universes139", "cresp135", "cresp139")', FILL),
+    "L2-ck-setA-tag-wrong": ('"setA": "set", "cresp139": "c39", "setA139": "a39"}', '"setA": "seta", "cresp139": "c39", "setA139": "a39"}', CK),
+    "L2-fill-setA-table-unbound": ('CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139")', 'CLASSES = ("universes", "seeds", "universes139", "cresp135", "cresp139", "setA139")', FILL),
 }
 MUTANTS.update(L2_MUTANTS_SETA)
 L2_SCRIPT_MUTANTS = {
     "L2-lg-setA-producer-dropped": ('if [ "$CLS" = setA ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
     "L2-lg-setA-tag-unchecked": ('[ "$tc" = "$PRODUCER" ] || stop "tag $PTAG is $tc', 'true || stop "tag $PTAG is $tc', LG),
     "L2-lg-setA-tag-skipped": ('if [ -n "$PTAG" ]; then', 'if false; then', LG),
-    "L2-lg-setA-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class', 'case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) echo "STOP class', LG),
-    "L2-lg-name-re-no-set": ("_(uni|see|u39|cre|set|c39)$'", "_(uni|see|u39|cre|c39)$'", LG),
-    "L2-sb-setA-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop', 'case "$CLS" in universes|seeds|universes139|cresp135|cresp139) ;; *) stop', SB),
-    "L2-ft-setA-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|universes139|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
-    "L2-cn-debug-setA-dropped": ('^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', '^(universes|seeds|cresp135|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
-    "L2-cn-submit-setA-dropped": ('^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          [[ "$REC"', '^(universes|seeds|cresp135|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }\n          [[ "$REC"', CN),
-    "L2-cn-fetch-setA-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|seeds|cresp135|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+    "L2-lg-setA-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139) ;; *) echo "STOP class', 'case "$CLS" in universes|seeds|universes139|cresp135|cresp139|setA139) ;; *) echo "STOP class', LG),
+    "L2-lg-name-re-no-set": ("_(uni|see|u39|cre|set|c39|a39)$'", "_(uni|see|u39|cre|c39|a39)$'", LG),
+    "L2-sb-setA-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139) ;; *) stop', 'case "$CLS" in universes|seeds|universes139|cresp135|cresp139|setA139) ;; *) stop', SB),
+    "L2-ft-setA-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|universes139|cresp135|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "L2-cn-debug-setA-dropped": ('^(universes|seeds|cresp135|setA|cresp139|setA139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA, cresp139 or setA139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', '^(universes|seeds|cresp135|cresp139|setA139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA, cresp139 or setA139"; exit 2; }\n          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug', CN),
+    "L2-cn-submit-setA-dropped": ('^(universes|seeds|cresp135|setA|cresp139|setA139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA, cresp139 or setA139"; exit 2; }\n          [[ "$REC"', '^(universes|seeds|cresp135|cresp139|setA139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA, cresp139 or setA139"; exit 2; }\n          [[ "$REC"', CN),
+    "L2-cn-fetch-setA-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|seeds|cresp135|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
 }
 FV_SCRIPT_MUTANTS = {
     "FV-login-seeds-producer-dropped": ('if [ "$CLS" = seeds ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
@@ -920,17 +920,17 @@ CR_MUTANTS = {
     "CR-gen-receipt-row-shape-any": ("    if not isinstance(members, list) or not all(isinstance(r, dict) for r in members):", "    if not isinstance(members, list):", MT),
     "CR-pack-tag-dropped": ('"cresp135": "cre", "setA"',
         '"setA"', CK),
-    "CR-bound-no-table": ('"universes139", "cresp135", "setA", "cresp139")', '"universes139", "setA", "cresp139")', FILL),
+    "CR-bound-no-table": ('"universes139", "cresp135", "setA", "cresp139", "setA139")', '"universes139", "setA", "cresp139", "setA139")', FILL),
 }
 CR_SCRIPT_MUTANTS = {
     "CR-login-producer-dropped": ('if [ "$CLS" = cresp135 ]; then PRODUCER=', "if false; then PRODUCER=", LG),
-    "CR-login-class-dropped": ('universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class must be', 'universes|seeds|universes139|setA|cresp139) ;; *) echo "STOP class must be', LG),
-    "CR-login-namere-dropped": ("_(uni|see|u39|cre|set|c39)$'", "_(uni|see|u39|set|c39)$'", LG),
-    "CR-sb-class-dropped": ('universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop', 'universes|seeds|universes139|setA|cresp139) ;; *) stop', SB),
-    "CR-ft-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-', 'arraysa-(universes|seeds|universes139|setA|cresp139)-', FT),
-    "CR-cn-debug-dropped": ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)$ ]]', '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|setA|cresp139)$ ]]', CN),
-    "CR-cn-submit-dropped": ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)$ ]]', '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|setA|cresp139)$ ]]', CN),
-    "CR-cn-fetch-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}', 'arraysa-(universes|seeds|setA|cresp139)-[0-9]{8}', CN),
+    "CR-login-class-dropped": ('universes|seeds|universes139|cresp135|setA|cresp139|setA139) ;; *) echo "STOP class must be', 'universes|seeds|universes139|setA|cresp139|setA139) ;; *) echo "STOP class must be', LG),
+    "CR-login-namere-dropped": ("_(uni|see|u39|cre|set|c39|a39)$'", "_(uni|see|u39|set|c39|a39)$'", LG),
+    "CR-sb-class-dropped": ('universes|seeds|universes139|cresp135|setA|cresp139|setA139) ;; *) stop', 'universes|seeds|universes139|setA|cresp139|setA139) ;; *) stop', SB),
+    "CR-ft-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139)-', 'arraysa-(universes|seeds|universes139|setA|cresp139|setA139)-', FT),
+    "CR-cn-debug-dropped": ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139|setA139)$ ]]', '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|setA|cresp139|setA139)$ ]]', CN),
+    "CR-cn-submit-dropped": ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139|setA139)$ ]]', '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|setA|cresp139|setA139)$ ]]', CN),
+    "CR-cn-fetch-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139|setA139)-[0-9]{8}', 'arraysa-(universes|seeds|setA|cresp139|setA139)-[0-9]{8}', CN),
 }
 MUTANTS.update(CR_MUTANTS)
 SCRIPT_MUTANTS.update(CR_SCRIPT_MUTANTS)
@@ -941,7 +941,7 @@ CR139_MUTANTS = {
     'CR139-per-member-flag-off': ('"per_member_tables": True, "job_tag": "c39"', '"per_member_tables": False, "job_tag": "c39"', D),
     'CR139-budget-class-ignored': ('    return CLASSES[cls].get("member_budget_s", MEMBER_BUDGET_S)', '    return MEMBER_BUDGET_S', D),
     'CR139-budget-widened': ('"member_budget_s": 1292,', '"member_budget_s": 1293,', D),
-    'CR139-debug-member-changed': ('"cresp139": ("mp1s1_other_p1_b-_j-",)}', '"cresp139": ("mp1s1_zero_b-_j-",)}', D),
+    "CR139-debug-member-changed": ('"cresp139": ("mp1s1_other_p1_b-_j-",),', '"cresp139": ("mp1s1_zero_b-_j-",),', D),
     'CR139-roster-call-skipped': ('        roster = cbind_roster_139(table, members, wrapper, roster)', '        pass', D),
     'CR139-roster-header-any': ('    if not lines or lines[0] != "ensemble\\tset\\tcontent\\tfile_name\\tsha256\\tlocation":', '    if not lines:', D),
     'CR139-roster-ensemble-any': ('if len(f) != 6 or f[0] != "C_resp" or f[2]', 'if len(f) != 6 or f[2]', D),
@@ -1001,18 +1001,18 @@ CR139_MUTANTS = {
     'CR139-gen-table-shared': ('"table": f"table/{Path(npz).stem}.table.npz",', '"table": "table/cresp139.table.npz",', MT),
     'CR139-gen-cmd-roster-sha-any': ('f"{{W}}/{CRESP139_ROSTER}", "--expect-roster-sha256", roster_sha,', 'f"{{W}}/{CRESP139_ROSTER}", "--expect-roster-sha256", MANIFEST_SHA,', MT),
     'CR139-gen-table-cmd-def-dropped': ('"{TABLE}", "--make-table", "--out-root", "{ROOT}", "--definition", "139",\n                               *in_roots', '"{TABLE}", "--make-table", "--out-root", "{ROOT}",\n                               *in_roots', MT),
-    'CR139-gen-builder-dropped': (', CRESP139["class"]: build_cresp139}', '}', MT),
+    "CR139-gen-builder-dropped": (', CRESP139["class"]: build_cresp139, SA139', ', SA139', MT),
     'CR139-hook-validation-dropped': ('VALIDATION_CLASSES = ("cresp135", "cresp139")', 'VALIDATION_CLASSES = ("cresp135",)', CM),
     'CR139-hook-members-changed': ('"mp1s1_other_p1_b-_j-": "be57da2a', '"mp1s1_other_p1_b-_j-": "ae57da2a', CM),
     'CR139-hook-per-member-dropped': ('PER_MEMBER_TABLES = ("cresp139",)', 'PER_MEMBER_TABLES = ()', CM),
-    'CR139-hook-choice-dropped': ('choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")', 'choices=("universes", "seeds", "universes139", "cresp135", "setA")', CM),
+    "CR139-hook-choice-dropped": ('choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139")', 'choices=("universes", "seeds", "universes139", "cresp135", "setA", "setA139")', CM),
     'CR139-hook-first-pass-off': ('    if not (first.get("pass_all") is True and first.get("table") == pre["table"] and first.get("plan") == pre["plan"]\n            and first.get("preflight") == pf and isinstance(specs', '    if not (first.get("table") == pre["table"] and first.get("plan") == pre["plan"]\n            and first.get("preflight") == pf and isinstance(specs', CM),
     'CR139-hook-pm-step-set-any': (' and set(steps) == {t["member"] for t in specs} and len(steps) == len(specs)):', '):', CM),
     'CR139-hook-pm-digest-any': (' or not kpath.is_file() or sha256(kpath) != digest:\n            raise Refused(f"{kpath} is not the kinematics table the first step recorded for', ' or not kpath.is_file():\n            raise Refused(f"{kpath} is not the kinematics table the first step recorded for', CM),
     'CR139-hook-pm-symlink-ok': ('or not HEX.fullmatch(str(digest)) or kpath.is_symlink() or not kpath.is_file()', 'or not HEX.fullmatch(str(digest)) or not kpath.is_file()', CM),
-    'CR139-pack-tag-dropped': (', "cresp139": "c39"}', '}', CK),
+    "CR139-pack-tag-dropped": (', "cresp139": "c39", "setA139": "a39"}', ', "setA139": "a39"}', CK),
     'CR139-pack-debug-name-changed': ('"c39": {"mp1s1_other_p1_b-_j-"}', '"c39": {"mp1s1_zero_b-_j-"}', CK),
-    'CR139-bound-no-table': ('"setA", "cresp139")', '"setA")', FILL),
+    "CR139-bound-no-table": ('"setA", "cresp139", "setA139")', '"setA", "setA139")', FILL),
     'CR139-census-ref-dropped': ('        if str(m.get("reference", "")).startswith("/"):   # an in-place C-BIND reference', '        if False:   # an in-place C-BIND reference', D),
     'CR139-first-rc-any': ('            if obj(steps[t["member"]]).get("rc") != 0 or not HEX64.fullmatch(str(digest)) \\', '            if not HEX64.fullmatch(str(digest)) \\', D),
     'CR139-roster-lf-any': ('    if not raw.endswith("\\n") or "\\r" in raw:', '    if False:', D),
@@ -1020,18 +1020,84 @@ CR139_MUTANTS = {
 }
 CR139_SCRIPT_MUTANTS = {
     'CR139-login-producer-dropped': ('if [ "$CLS" = cresp139 ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
-    'CR139-login-class-dropped': ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class', 'case "$CLS" in universes|seeds|universes139|cresp135|setA) ;; *) echo "STOP class', LG),
-    'CR139-login-namere-dropped': ("_(uni|see|u39|cre|set|c39)$'", "_(uni|see|u39|cre|set)$'", LG),
+    "CR139-login-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139) ;; *) echo "STOP class', 'case "$CLS" in universes|seeds|universes139|cresp135|setA|setA139) ;; *) echo "STOP class', LG),
+    "CR139-login-namere-dropped": ("_(uni|see|u39|cre|set|c39|a39)$'", "_(uni|see|u39|cre|set|a39)$'", LG),
     'CR139-login-tag-dropped': ('cresp139) TAG=c39 ;; ', '', LG),
-    'CR139-sb-class-dropped': ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop', 'case "$CLS" in universes|seeds|universes139|cresp135|setA) ;; *) stop', SB),
-    'CR139-ft-dropped': ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|universes139|cresp135|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
-    'CR139-cn-debug-dropped': ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)', '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA)', CN),
-    'CR139-cn-submit-dropped': ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)', '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA)', CN),
-    'CR139-cn-fetch-dropped': ('arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|seeds|cresp135|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+    "CR139-sb-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139) ;; *) stop', 'case "$CLS" in universes|seeds|universes139|cresp135|setA|setA139) ;; *) stop', SB),
+    "CR139-ft-dropped": ('arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', 'arraysa-(universes|seeds|universes139|cresp135|setA|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "CR139-cn-debug-dropped": ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139|setA139)', '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|setA139)', CN),
+    "CR139-cn-submit-dropped": ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139|setA139)', '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|setA139)', CN),
+    "CR139-cn-fetch-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|seeds|cresp135|setA|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
     'CR139-ft-table-logs-dropped': ('         "$PW"/debug/logs-table/make-table-*.* "$PW"/first/logs-table/make-table-*.*; do', '         ; do', FT),
 }
 MUTANTS.update(CR139_MUTANTS)
 SCRIPT_MUTANTS.update(CR139_SCRIPT_MUTANTS)
+# setA139 (set A's DEF 139 production; DIR-RULING-SETA139-SCOPE-20261215 (a)): the driver's fixval_free head and
+# no-anchor rule, the generator's validation checks and cmd, and the class in each script and hook
+SA139_MUTANTS = {
+    "SA139-anchors-allowed": ('    if not n_anchors and "anchors" in table:', '    if False and "anchors" in table:', D),
+    "SA139-head-prefix-any": ('        if head and (full[:len(head)] != head or ', '        if head and (', D),
+    "SA139-head-second-dashdash-ok": (' or "--" in full[len(head):] or full[len(head):len(head) + 1]', ' or full[len(head):len(head) + 1]', D),
+    "SA139-head-writer-first-any": (' or full[len(head):len(head) + 1] != ["--writer"]', '', D),
+    "SA139-head-fix-pin-any": ('\n                     or obj(m.get("inputs_sha256")).get(obj(table.get("fix")).get("path")) != obj(table.get("fix")).get("sha256")):', '):', D),
+    "SA139-head-not-sliced": ('        cmd = full[len(head):]', '        cmd = full', D),
+    "SA139-head-off": ('    head = fixval_free_head(table) if spec.get("fixval_free") else []', '    head = []', D),
+    "SA139-fix-record-any": ('    if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):\n        raise Refused("a fixval_free', '    if False:\n        raise Refused("a fixval_free', D),
+    "SA139-want-vals-default": ('    want_vals = spec.get("validations", SHAPES_139)', '    want_vals = SHAPES_139', D),
+    "SA139-table-anchors-any": ('if reference_free(cls) and CLASSES[cls].get("n_anchors") else []', 'if reference_free(cls) else []', D),
+    "SA139-tag-shared": ('"job_tag": "a39", "validations": ("setA",)', '"job_tag": "c39", "validations": ("setA",)', D),
+    "SA139-fixval-free-off": ('"validations": ("setA",), "fixval_free": True}', '"validations": ("setA",)}', D),
+    "SA139-pending-dropped": ('PENDING_TABLES = ("setA139",)', 'PENDING_TABLES = ()', D),
+    "SA139-debug-member-changed": ('"setA139": ("data_b1_j101",)}', '"setA139": ("data_b2_j102",)}', D),
+    "SA139-gen-fetch-optional": ('    if not validation_fetch:\n        raise Refused("setA139 needs', '    if False:\n        raise Refused("setA139 needs', MT),
+    "SA139-gen-val-count-any": ('    if len(dones) != 1:\n        raise Refused(f"{fetch}: {len(dones)} main', '    if not dones:\n        raise Refused(f"{fetch}: {len(dones)} main', MT),
+    "SA139-gen-val-main-any": ('\n             and "/main/" in p]', ']', MT),
+    "SA139-gen-chk-done": ('    checks = {"done": done.get("schema") == "ensemble-data/1" and done.get("verdict") == "PASS"\n              and obj(done.get("products")).get("run.json") == run_sha,', '    checks = {"done": True,', MT),
+    "SA139-gen-chk-done-run-any": ('\n              and obj(done.get("products")).get("run.json") == run_sha,', ',', MT),
+    "SA139-gen-chk-verdict": ('\n              "verdict": run.get("verdict") == "PASS", ', '\n              "verdict": True, ', MT),
+    "SA139-gen-chk-mode": ('"mode": run.get("mode") == "reproduction",\n              "C-BIND"', '"mode": True,\n              "C-BIND"', MT),
+    "SA139-gen-chk-cbind": ('\n              "C-BIND": bind.get("pass") is True, ', '\n              "C-BIND": True, ', MT),
+    "SA139-gen-chk-kind": ('"kind": bind.get("kind") == "fix-validation",', '"kind": True,', MT),
+    "SA139-gen-chk-fix": ('"fix": {k: fixrec.get(k) for k in want_fix} == want_fix,', '"fix": True,', MT),
+    "SA139-gen-chk-argv": ('"argv snapshot": cc.get("argv_sha256") is not None and cc.get("argv_sha256") == run.get("task_argv_sha256"),', '"argv snapshot": True,', MT),
+    "SA139-gen-chk-argv-none-ok": ('"argv snapshot": cc.get("argv_sha256") is not None and ', '"argv snapshot": ', MT),
+    "SA139-gen-chk-definition": ('"definition": run.get("definition") == "135", ', '"definition": True, ', MT),
+    "SA139-gen-chk-writer": ('"writer": run.get("writer") == SA139["writer"],', '"writer": True,', MT),
+    "SA139-gen-chk-class": ('"class": run.get("data_classes") == [SA139["ensemble"]],', '"class": SA139["ensemble"] in run.get("data_classes", []),', MT),
+    "SA139-gen-chk-wrapper": ('"wrapper": run.get("wrapper_code_sha256") == fixval_digests(repo, commit)}', '"wrapper": True}', MT),
+    "SA139-gen-fixval-digests-dropped": ('                for p in names})\n    return out', '                for p in []})\n    return out', MT),
+    "SA139-gen-executed-producer-any": ('        if hashlib.sha256(mpt.show(repo, producer, rel, binary=True)).hexdigest() != v:', '        if False:', MT),
+    "SA139-gen-executed-empty-ok": ('    if not executed:\n        raise Refused("the setA fix validation records no executed code")', '    if False:\n        raise Refused("the setA fix validation records no executed code")', MT),
+    "SA139-gen-cmd-fix-sha-other": ('"--expect-fix-files-sha256", fix_sha, "--", *ed[1:]]', '"--expect-fix-files-sha256", inputs_sha, "--", *ed[1:]]', MT),
+    "SA139-gen-cmd-dashdash-dropped": ('fix_sha, "--", *ed[1:]]', 'fix_sha, *ed[1:]]', MT),
+    "SA139-gen-cmd-wrapper-kept": ('"--", *ed[1:]]', '"--", *ed]', MT),
+    "SA139-gen-cmd-plain": ('        m["cmd"] = [f"{{W}}/{FIXVAL}", "--reference-free", "--fix-files", f"{{W}}/{FIX_FILES}",\n                    "--expect-fix-files-sha256", fix_sha, "--", *ed[1:]]', '        m["cmd"] = ed', MT),
+    "SA139-gen-inputs-fix-dropped": ('INPUTS139: inputs_sha,\n                              FIX_FILES: fix_sha}', 'INPUTS139: inputs_sha}', MT),
+    "SA139-gen-code-empty": ('                            "code_sha256": val["executed"],\n                            "repeat"', '                            "code_sha256": {},\n                            "repeat"', MT),
+    "SA139-gen-validation-other": ('"task_argv_sha256": argv_sha, "validation": "setA", "reads": reads,', '"task_argv_sha256": argv_sha, "validation": "flux", "reads": reads,', MT),
+    "SA139-gen-roster-def-135": ('rows.append(("139", SA139["ensemble"], writer, name, argv_sha))', 'rows.append(("135", SA139["ensemble"], writer, name, argv_sha))', MT),
+    "SA139-gen-builder-dropped": (', SA139["class"]: build_setA139}', '}', MT),
+    "SA139-gen-release-all-any": ('    if sorted(f"{m[\'name\']}.npz" for m in members) != sorted(release):', '    if False:', MT),
+    "SA139-hook-choice-dropped": ('"cresp139", "setA139"))', '"cresp139"))', CM),
+    "SA139-hook-verifier-print": ('if a.cls in ("universes139", "setA139"):', 'if a.cls in ("universes139",):', CM),
+    "SA139-pack-tag-dropped": (', "setA139": "a39"}', '}', CK),
+    "SA139-pack-debug-name-changed": ('"a39": {"data_b1_j101"}', '"a39": {"data_b2_j102"}', CK),
+    "SA139-fill-pending-dropped": ('PENDING = ("setA139",)', 'PENDING = ()', FILL),
+    "SA139-fill-landed-ok": ('    if landed:\n', '    if False:\n', FILL),
+}
+SA139_SCRIPT_MUTANTS = {
+    "SA139-login-producer-dropped": ('if [ "$CLS" = setA139 ]; then PRODUCER=', 'if false; then PRODUCER=', LG),
+    "SA139-login-class-dropped": ('|setA|cresp139|setA139) ;; *) echo "STOP class', '|setA|cresp139) ;; *) echo "STOP class', LG),
+    "SA139-login-namere-dropped": ("|c39|a39)$'", "|c39)$'", LG),
+    "SA139-login-tag-dropped": (' setA139) TAG=a39 ;;', '', LG),
+    "SA139-sb-class-dropped": ('|cresp139|setA139) ;; *) stop', '|cresp139) ;; *) stop', SB),
+    "SA139-ft-dropped": ('|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', '|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "SA139-cn-debug-dropped": ('          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139|setA139)', '          M=$4; CLS=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)', CN),
+    "SA139-cn-submit-dropped": ('          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139|setA139)', '          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }\n          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)', CN),
+    "SA139-cn-fetch-dropped": ('arraysa-(universes|seeds|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', 'arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"', CN),
+}
+MUTANTS.update(SA139_MUTANTS)
+SCRIPT_MUTANTS.update(SA139_SCRIPT_MUTANTS)
 
 SKIP_LINE = re.compile(r"""(?: \.\.\. |^)skipped (?:'(.*)'|"(.*)")$""", re.M)
 SUMMARY = re.compile(r"^(?:OK|FAILED) \((.*)\)$", re.M)
