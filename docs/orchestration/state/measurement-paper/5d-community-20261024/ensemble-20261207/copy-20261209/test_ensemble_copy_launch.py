@@ -856,7 +856,8 @@ class Login(LoginWorld):
         self.assertIn("STOP bound blobs differ", r.stdout)
         self.assertEqual(self.sbatch_lines(), [])
         shutil.copyfile(REPO / PKG / "copy_spec.py", self.repo / PKG / "copy_spec.py")
-        shutil.rmtree(self.cr / CLASS / "list")
+        self.assertFalse((self.cr / CLASS / "list").exists())                # D01: set aside, not left to block a retry
+        self.assertEqual(len(list((self.cr / CLASS).glob("list.stopped-*"))), 1)
         r = self.go(M, "universes", "list")
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("STOP the class row (copy_spec.py)", r.stdout)
@@ -1620,6 +1621,105 @@ class Read2Fetch(FetchWorld):
         r = self.go("fetch", CLASS, "list")
         self.assertEqual(r.returncode, 2, r.stdout)
         self.assertIn("laterals is a symlink)", r.stdout)
+
+
+class LoginD01(LoginWorld):
+    """D01 (the director, 2026-12-13/14): a STOP after the login reserved PW sets that PW aside (renamed, never deleted)
+    when (i) sbatch had not run, or (ii) sbatch printed nothing and the cancel came back clean; otherwise PW stays."""
+
+    ASIDE = re.compile(r"list\.stopped-[0-9]{8}T[0-9]{6}Z-[0-9]+")
+
+    def lines(self, prefix):
+        return [l for l in self.calls().splitlines() if l.startswith(prefix) and not l.startswith(prefix + "-env")]
+
+    def queue(self):
+        f = self.d / "queue"
+        return f.read_text() if f.exists() else ""
+
+    def pw(self):
+        return self.cr / CLASS / "list"
+
+    def asides(self):
+        return sorted(p.name for p in (self.cr / CLASS).glob("list.*")) if (self.cr / CLASS).is_dir() else []
+
+    def again(self):
+        shutil.rmtree(self.pw(), ignore_errors=True)
+        for a in self.asides():
+            shutil.rmtree(self.cr / CLASS / a)
+        self.log.unlink(missing_ok=True)
+        (self.d / "queue").unlink(missing_ok=True)
+        (self.d / "looks").unlink(missing_ok=True)
+
+    def test_a_stop_before_sbatch_sets_pw_aside_and_the_retry_passes(self):
+        git = (self.d / "bin/git").read_text()
+        fake_bin(self.d, "git", f'echo "git $*" >> {self.log}; exit 1')
+        r = self.go(M, CLASS, "list")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP clone", r.stdout)
+        self.assertIn("PW set aside (no job id): %s -> " % self.pw(), r.stdout)
+        self.assertFalse(self.pw().exists())
+        (aside,) = self.asides()
+        self.assertRegex(aside, self.ASIDE)
+        self.assertIn("STOP clone", (self.cr / CLASS / aside / "logs/login.log").read_text())   # the attempt's log kept
+        self.assertEqual(self.lines("scancel"), [])
+        self.assertEqual(self.sbatch_lines(), [])
+        (self.d / "bin/git").write_text(git)
+        r = self.go(M, CLASS, "list")                                        # the retry reserves PW again
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(self.pw().is_dir())
+        self.assertEqual(self.asides(), [aside])
+
+    def test_sbatch_printing_nothing_with_a_clean_cancel_sets_pw_aside(self):
+        for env in ({"T_SBFAIL": "1"}, {"T_SBOUT": "", "T_SBQ": "0", "T_SBRC": "1"},
+                    {"T_SBOUT": "", "T_SBRC": "124"}):                       # the last: queued, cancelled by workdir
+            with self.subTest(env=env):
+                self.again()
+                r = self.go(M, CLASS, "list", **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("PW set aside (no job id)", r.stdout)
+                self.assertNotIn("CANCEL FAILED", r.stdout)
+                self.assertFalse(self.pw().exists())
+                self.assertEqual(len(self.asides()), 1)
+                self.assertEqual(len(self.lines("squeue -u josephrb")), 2)     # both looks were read
+
+    def test_sbatch_printing_nothing_keeps_pw_unless_the_cancel_comes_back_clean(self):
+        for env in ({"T_LOOK_RC": "1"}, {"T_LOOK_RC_FROM": "2"}, {"T_SC_RC": "1"}):
+            with self.subTest(env=env):
+                self.again()
+                r = self.go(M, CLASS, "list", T_SBOUT="", T_SBRC="124", **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("CANCEL FAILED", r.stdout)
+                self.assertIn("PW NOT set aside: sbatch ran and printed nothing, and the cancel did not come back clean",
+                              r.stdout)
+                self.assertTrue(self.pw().is_dir())
+                self.assertEqual(self.asides(), [])
+
+    def test_once_sbatch_printed_anything_pw_stays(self):
+        for env in ({"T_REC_QOS": "debug"}, {"T_SBOUT": "sbatch: error: x"}, {"T_SBRC": "124", "T_SBQ": "0"}):
+            with self.subTest(env=env):
+                self.again()
+                r = self.go(M, CLASS, "list", **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertNotIn("set aside", r.stdout)
+                self.assertTrue(self.pw().is_dir())
+                self.assertEqual(self.asides(), [])
+
+    def test_a_pw_replaced_after_it_was_made_is_not_set_aside(self):
+        pw = self.pw()
+        fake_bin(self.d, "git", f'echo "git $*" >> {self.log}; mv {pw} {pw}.other && mkdir {pw} && '
+                                f'echo replacement > {pw}/mark; exit 1')
+        r = self.go(M, CLASS, "list")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("PW NOT set aside: %s is not the directory this login made" % pw, r.stdout)
+        self.assertEqual((pw / "mark").read_text(), "replacement\n")          # another's directory is left as it is
+        self.assertEqual(self.asides(), ["list.other"])
+
+    def test_a_good_submit_sets_nothing_aside(self):
+        r = self.go(M, CLASS, "list")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("set aside", r.stdout)
+        self.assertTrue(self.pw().is_dir())
+        self.assertEqual(self.asides(), [])
 
 
 class Read4Child(unittest.TestCase):
