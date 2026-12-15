@@ -7,6 +7,11 @@ the pinned compare checkout and from nowhere else (LR's condition), and their sh
 
     pre      --nd ND --pins PINS --deploy-t0 D0 --deploy-e1 D1 --record OUT.json
     compare  --nd ND --pins PINS --witness W --record OUT.json
+    argv     --pins PINS --row ID --witness W --shm S     (NUL-separated argv on stdout; no --nd, no record)
+
+``argv`` gives a row's committed argv with ONLY its output moved under the witness root: a T0 row's one ``--out``
+(which must sit under the T0 root) becomes ``W/<the same path below the root>``; E1's ``{W}`` and ``{SHM}`` placeholders
+are filled. Nothing else in the argv changes (``--tag`` included: it names the product and is in meta).
 
 ``pre`` checks, in LR's order, and stops at the first failure (exit 3, the record says which):
   1. each deploy is at its pin and clean (git, without refreshing the index), and the compare files are their pins;
@@ -191,16 +196,59 @@ def compare(a, pins: dict) -> dict:
     return out
 
 
+def row_argv(pins: dict, row: str, witness: str, shm: str) -> list[str]:
+    if not witness.startswith("/") or witness.rstrip("/") != witness or not shm.startswith("/dev/shm/"):
+        raise Stop("the witness root must be absolute (no trailing /) and the workdir under /dev/shm/")
+    if any(witness == r or witness.startswith(r + "/") or r.startswith(witness + "/") for r in ROOTS):
+        raise Stop(f"the witness root {witness} overlaps a reference root")
+    if row == "E1_-":
+        argv = list(pins["e1"]["argv"])
+        if argv.count("{SHM}") != 1 or sum(x.count("{W}") for x in argv) != 1 or argv[argv.index("--out") + 1] \
+                != "{W}/runs/E1":
+            raise Stop("E1's pinned argv does not hold exactly one {SHM} and one {W}, at --out")
+        if argv[0] != "nd-unfolding/fb_pilot_s.py":
+            raise Stop("E1's pinned argv does not start with nd-unfolding/fb_pilot_s.py")
+        return [x.replace("{W}", witness) if x.startswith("{W}") else (shm if x == "{SHM}" else x) for x in argv]
+    r = pins["t0"]["rows"].get(row)
+    if r is None:
+        raise Stop(f"unknown row {row!r}")
+    argv, root = list(r["argv"]), pins["t0"]["root"]
+    if argv.count("--out") != 1:
+        raise Stop(f"{row}: not exactly one --out")
+    i = argv.index("--out") + 1
+    if argv[i] != f"{root}/{r['out_dir_rel']}":
+        raise Stop(f"{row}: --out {argv[i]} is not {root}/{r['out_dir_rel']}")
+    argv[i] = f"{witness}/{r['out_dir_rel']}"
+    if any(root in x for j, x in enumerate(argv) if j != i):
+        raise Stop(f"{row}: the T0 root appears in the argv outside --out")
+    if "/" in argv[0]:
+        raise Stop(f"{row}: the queue's script column {argv[0]!r} is not a bare name")
+    return [f"nd-unfolding/{argv[0]}", *argv[1:]]  # the parent runs python3 "nd-unfolding/${cols[2]}" from the deploy
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
-    ap.add_argument("command", choices=("pre", "compare"))
-    ap.add_argument("--nd", required=True)
+    ap.add_argument("command", choices=("pre", "compare", "argv"))
+    ap.add_argument("--nd")
     ap.add_argument("--pins", required=True)
-    ap.add_argument("--record", required=True)
+    ap.add_argument("--record")
     ap.add_argument("--deploy-t0")
     ap.add_argument("--deploy-e1")
     ap.add_argument("--witness")
+    ap.add_argument("--row")
+    ap.add_argument("--shm")
     a = ap.parse_args(argv)
+    if a.command == "argv":
+        try:
+            out = row_argv(json.loads(Path(a.pins).read_text()), a.row or "", a.witness or "", a.shm or "")
+        except Stop as exc:
+            print(f"STOP: {exc}", file=sys.stderr)
+            return 3
+        sys.stdout.write("".join(x + "\0" for x in out))
+        return 0
+    if not a.nd or not a.record:
+        print("STOP: pre and compare need --nd and --record", file=sys.stderr)
+        return 3
     if Path(a.record).exists():
         print(f"STOP: {a.record} exists", file=sys.stderr)
         return 3
