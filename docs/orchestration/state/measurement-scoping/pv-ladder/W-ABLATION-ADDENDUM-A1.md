@@ -219,10 +219,13 @@ BOUND for A1 vs A2. The rules for the new comparisons below are **BOUND** by DIR
 - **E-4 (A4c ≡ A2):** the same with ≤ max(1e-3, 2·D_A2). LightGBM's histogram bins are quantiles, so they move slightly
   under W → W².
 - **CLIP (A4 vs A4c), two-sided:** "the clamp matters" if any of #2197's R1–R3 summaries (median/p90 of |b|, the I1–I4
-  bottom-line ratios, the prior-shift h) differ by more than max(10 %, 5·D + 0.002) in EITHER direction, with D the
-  larger of D_A4 and D_A4c. Otherwise "the clamp does not matter at this precision". The question is whether clipping
-  changes anything, not whether one side is better. The director binds this as the same form as R3 in
-  DIR-RULING-W-ABLATION-PREREG-20261214.
+  bottom-line ratios, the prior-shift h) differ by more than max(10 %, 0.002 absolute, 2·D) in EITHER direction, with
+  D the larger of D_A4 and D_A4c. Otherwise "the clamp does not matter at this precision". The question is whether
+  clipping changes anything, not whether one side is better. This is R3's shape in DIR-RULING-W-ABLATION-PREREG-20261214
+  (ratio slack 10 %, absolute floor 0.002), plus the 2·D rounding floor that E-3 and E-4 use, so no comparison reports
+  rounding noise as a finding (the director's corrected binding, 2026-12-15). Correction: the director's earlier
+  "max(10 %, 5·D + 0.002)" was a misreading of R3, whose "the 5D arm's + 0.002" (#2197's W-ABLATION-DECLARATION.md:76
+  at f60abebe) names the 5D arm, not 5·D.
 - **TRAIN (A1 vs A3):** #2197's R1–R4, with A3 in A2's place (BOUND as proposed).
 
 ## 6. Order
