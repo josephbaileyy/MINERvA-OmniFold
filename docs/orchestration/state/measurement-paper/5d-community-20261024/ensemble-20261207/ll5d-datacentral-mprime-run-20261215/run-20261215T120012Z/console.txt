@@ -1,0 +1,7 @@
+generator check: 7 login gates PASS on M's clean checkout; 32 bound files, the login, the fetch and this launcher are their pins here and at M
+blinding: 5 bound table files and the login snapshot name no .tape path
+pins: the 32 bound files are their blobs at M
+gates passed: launcher 30579b8f8c6ef2055e8e0441717404e3b946adcaf14407325dc7d19fcc613060, mode run, script dad40761af047ec361806afe960709cdf9eeffec1ad72622c979f11d88a43095, token ACK-COV2D-DCMPRIME-20261215T115933Z, fleet omni-fleet, cert 50191s
+OUT=/Users/josephbailey/ens-build-data/ll5d-datacentral-mprime/run-20261215T120012Z
+step s ssh_rc=0 (output not shown: commit OUT first)
+rc=0 end=2026-12-15T12:03:43Z
