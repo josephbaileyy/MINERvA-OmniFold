@@ -1,0 +1,63 @@
+host=login40 start=2026-12-15T12:00:14Z M=0d8b9e0329607a6309b104cb2b75d0fe34e95c58
+squeue: []
+== iris
+m3246_g             1356.7            90000.0    166778.2     180000.0
+balance_node_h=13221.8 this=1.5
+== lfs quota
+      /pscratch 19031553752  21474836480 32212254720       - 7935020  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+host=login40 start=2026-12-15T12:00:15Z M=0d8b9e0329607a6309b104cb2b75d0fe34e95c58 pid=1245576
+wrapper porcelain=[] head=0d8b9e0329607a6309b104cb2b75d0fe34e95c58
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/check_input_roots_dc.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/ens_data_delta.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/make_dc.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/sbatch_dc.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/tables/code-delta.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/check_input_roots_p.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/make_pilot_part.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/tables/central/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-run-20261211/fetch-smoke-20261212T054149Z/s.out: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/tables/attempts/m1-float32/argv.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/run_pilot_c.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/tables/pilot-members.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/fixval/ens_data_fix.py: OK
+nd-unfolding/ensemble/fixval/ens_identity.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_fix.py: OK
+nd-unfolding/ensemble/fixval/fixval_core.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+{"tables": "PASS", "dc-members.json": "4e9095e9921c4af4c99aff3cf0159679a5bfc8f8c6565f0e9f4027869aad1877"}
+dc-members.json: OK
+tables /pscratch/sd/j/josephrb/ensemble-ll5d-datacentral-mprime-20261213/tables/dc/dc-members.json:4e9095e9921c4af4c99aff3cf0159679a5bfc8f8c6565f0e9f4027869aad1877
+input roots: 2 ensemble_data entries carry the 4 stage roots (data-central also {REF} = /pscratch/sd/j/josephrb/ensemble-ll5d-datacentral-mprime-20261213/refs); 6 named paths inside
+producers: a4fde1d9cae498d39161dd0478de95258db36c69 abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+producer a4fde1d9cae498d39161dd0478de95258db36c69 porcelain=[] head=a4fde1d9cae498d39161dd0478de95258db36c69
+producer abdc88c52b909cfc1eb658ae97bd9defc8f640e7 porcelain=[] head=abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+preflight: 1 attempts, 0 deferred, 2 reads checked
+references=1
+hsi-get /home/j/josephrb/mnv-at-risk-20261111/central.tar rc=0
+ref pscratch/sd/j/josephrb/s5p-20260926/runs/s2/num/data/data_b-_j-.npz sha256=fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c bytes=95564
+main 63235168 (held)
+repeat 63235169 (after 63235168)
+63235168 TimeLimit=00:45:00
+63235169 TimeLimit=00:45:00
+JobId=63235168 JobName=ensdcm_main Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=None Dependency=(null) TimeLimit=00:45:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+JobId=63235169 JobName=ensdcm_repeat Account=m3246_g QOS=gpu_regular JobState=PENDING Reason=Dependency Dependency=afterany:63235168(unfulfilled) TimeLimit=00:45:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63235168 PENDING None N/A;63235169 PENDING Dependency N/A]
+SUBMITTED mode=run main=63235168 repeat=63235169
+end=2026-12-15T12:03:43Z
