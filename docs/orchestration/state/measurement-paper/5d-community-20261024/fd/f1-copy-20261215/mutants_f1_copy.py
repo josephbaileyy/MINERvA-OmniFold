@@ -85,6 +85,8 @@ M = [
      "os.O_NONBLOCK, dir_fd=SFD[SUBDIRS[(SUBDIRS.index(sub) + 1) % 3]])", "test_the_trace_stays_in_scope"),
     # --- read 1: every source against its pin before DEST exists
     ("copy", "PREHASH_PIN", "if got_n != size or got != pin:", "if False:", "test_a_wrong_pin_takes_no_final"),
+    ("copy", "PREHASH_PIN_SWAP", "if got_n != size or got != pin:", "if False:",        # director 12-15: the STOP
+     "test_a_retained_parent_swap_with_other_bytes_writes_nothing"),                      # for read 2's BLOCKER (2)
     ("copy", "PREHASH_ABSENT", '    if mode == "copy":\n        for sub, n, size, pin in FILES:   # pass 2',
      '    if False:\n        for sub, n, size, pin in FILES:   # pass 2',
      "test_a_source_with_the_pinned_size_but_other_bytes_writes_nothing"),

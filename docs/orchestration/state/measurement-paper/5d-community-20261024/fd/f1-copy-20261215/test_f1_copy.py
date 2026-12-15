@@ -547,6 +547,23 @@ class Copy(unittest.TestCase):
         self.assertEqual(rc, 9, out)                               # gst is looked up in the f1b3 opened first: gone
         self.assertFalse(self.c.dest.exists())
 
+    def test_a_retained_parent_swap_with_other_bytes_writes_nothing(self):
+        """read 2's BLOCKER (2), accepted as disclosed (director 2026-12-15) with this STOP test: f1b3 is renamed after
+        gen5d opens, and a same-name, same-size file with other bytes is planted in the gst the run reaches through
+        the f1b3 it opened. Pass 2 reads it and refuses against the pin: rc 9, DEST absent"""
+        i = next(k for k, f in enumerate(self.c.files) if f[0] == "f1b3/gst")
+        n, size = self.c.files[i][1:3]
+        r = str(self.c.src)
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-open-dir' and p.endswith('/f1b3/gst'):\n"
+                       "        r = %r; os.chmod(r, 0o700); os.chmod(r + '/f1b3', 0o700)\n"
+                       "        os.rename(r + '/f1b3', r + '/f1b3.old'); os.mkdir(r + '/f1b3')\n"
+                       "        q = r + '/f1b3.old/gst/%s'; open(q + '.x', 'wb').write(b'Z' * %d); os.rename(q + '.x', q)"
+                       % (r, n, size))
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 9, out)
+        self.assertIn("differs from the committed pin", last(out))
+        self.assertFalse(self.c.dest.exists())
+
     def test_a_source_parent_rebuilt_during_the_copy(self):
         r = str(self.c.src)
         self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"

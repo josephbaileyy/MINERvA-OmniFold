@@ -1049,7 +1049,7 @@
          q = self.c.d / "elsewhere"
          os.rename(p, q); os.symlink(q, p)
          self._pass1_refuses("symlink")
-@@ -417,17 +497,128 @@
+@@ -417,17 +497,145 @@
          os.symlink(real, link)
          self.c.src = link                                           # every file is regular; the path is not its realpath
          self._pass1_refuses("linked dir")
@@ -1104,6 +1104,23 @@
 +                       "        os.rename(r + '/f1b3.old/gst', r + '/f1b3/gst')" % r)
 +        rc, out = self.c.run("copy")
 +        self.assertEqual(rc, 9, out)                               # gst is looked up in the f1b3 opened first: gone
++        self.assertFalse(self.c.dest.exists())
++
++    def test_a_retained_parent_swap_with_other_bytes_writes_nothing(self):
++        """read 2's BLOCKER (2), accepted as disclosed (director 2026-12-15) with this STOP test: f1b3 is renamed after
++        gen5d opens, and a same-name, same-size file with other bytes is planted in the gst the run reaches through
++        the f1b3 it opened. Pass 2 reads it and refuses against the pin: rc 9, DEST absent"""
++        i = next(k for k, f in enumerate(self.c.files) if f[0] == "f1b3/gst")
++        n, size = self.c.files[i][1:3]
++        r = str(self.c.src)
++        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-open-dir' and p.endswith('/f1b3/gst'):\n"
++                       "        r = %r; os.chmod(r, 0o700); os.chmod(r + '/f1b3', 0o700)\n"
++                       "        os.rename(r + '/f1b3', r + '/f1b3.old'); os.mkdir(r + '/f1b3')\n"
++                       "        q = r + '/f1b3.old/gst/%s'; open(q + '.x', 'wb').write(b'Z' * %d); os.rename(q + '.x', q)"
++                       % (r, n, size))
++        rc, out = self.c.run("copy")
++        self.assertEqual(rc, 9, out)
++        self.assertIn("differs from the committed pin", last(out))
 +        self.assertFalse(self.c.dest.exists())
 +
 +    def test_a_source_parent_rebuilt_during_the_copy(self):
@@ -1182,7 +1199,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'after-open' and p.endswith('/%s'):\n"
                         "        open(p, 'ab').write(b'x')" % n)
          rc, out = self.c.run("copy")
-@@ -438,7 +629,7 @@
+@@ -438,7 +646,7 @@
          self.assertLessEqual(parts[0].stat().st_size, size)        # never written past the pin
  
      def test_a_source_touched_during_the_read(self):
@@ -1191,7 +1208,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'after-copy' and p.endswith('/%s'):\n"
                         "        s = os.stat(p); os.utime(p, ns=(s.st_atime_ns, s.st_mtime_ns + 10 ** 9))" % n)
          rc, out = self.c.run("copy")
-@@ -447,7 +638,7 @@
+@@ -447,7 +655,7 @@
          self.assertFalse((self.c.dest / (n + ".sha256")).exists())
  
      def test_a_source_changed_before_the_open(self):
@@ -1200,7 +1217,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-open' and p.endswith('/%s'):\n"
                         "        s = os.stat(p); os.utime(p, ns=(s.st_atime_ns, s.st_mtime_ns + 10 ** 9))" % n)
          rc, out = self.c.run("copy")
-@@ -455,7 +646,7 @@
+@@ -455,7 +663,7 @@
          self.assertEqual([x.name for x in self.c.dest.iterdir() if x.name.startswith(n)], [])   # not even a partial
  
      def test_a_final_present_before_its_copy(self):
@@ -1209,7 +1226,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '/%s.partial.' in p:\n"
                         "        open(%r, 'w').close()" % (prev, str(self.c.dest / n)))
          rc, out = self.c.run("copy")
-@@ -464,7 +655,7 @@
+@@ -464,7 +672,7 @@
          self.assertEqual((self.c.dest / n).stat().st_size, 0)
  
      def test_a_replaced_partial_takes_no_final(self):
@@ -1218,7 +1235,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '/%s.partial.' in p:\n"
                         "        b = open(p, 'rb').read(); open(p + '.x', 'wb').write(b); os.rename(p + '.x', p)" % n)
          rc, out = self.c.run("copy")
-@@ -472,16 +663,16 @@
+@@ -472,16 +680,16 @@
          self.assertFalse((self.c.dest / n).exists())
  
      def test_a_source_changed_after_its_copy(self):
@@ -1241,7 +1258,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '/%s.partial.' in p:\n"
                         "        open(p.split('.partial.')[0], 'w').close()" % n)
          rc, out = self.c.run("copy")
-@@ -491,7 +682,7 @@
+@@ -491,7 +699,7 @@
          self.assertIn("another instance finished this file", last(out))
  
      def test_a_corrupted_partial_fails_the_verify(self):
@@ -1250,7 +1267,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-verify' and '/%s.partial.' in p:\n"
                         "        f = open(p, 'r+b'); c = f.read(1); f.seek(0); f.write(bytes([c[0] ^ 1])); f.close()" % n)
          rc, out = self.c.run("copy")
-@@ -500,25 +691,25 @@
+@@ -500,25 +708,25 @@
          self.assertFalse((self.c.dest / n).exists())
  
      def test_a_partial_edited_in_place_after_its_hash(self):
@@ -1281,7 +1298,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-open' and p.endswith('/%s'):\n"
                         "        open(%r + '/%s.partial.' + TAG, 'w').close()" % (n, str(self.c.dest), n))
          rc, out = self.c.run("copy")
-@@ -530,12 +721,13 @@
+@@ -530,12 +738,13 @@
      def test_pass1_a_linked_ancestor(self):
          up = self.c.d / "up"
          os.symlink(self.c.d, up)
@@ -1297,7 +1314,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'after-link' and p.endswith('/%s'):\n"
                         "        os.chmod(p, 0o640); f = open(p, 'r+b'); c = f.read(1); f.seek(0); f.write(bytes([c[0] ^ 1])); "
                         "f.close()" % n)
-@@ -545,7 +737,7 @@
+@@ -545,7 +754,7 @@
          self.assertFalse((self.c.dest / n).exists())               # no wrong bytes left under the final name
  
      def test_a_final_replaced_while_its_post_link_hash_reads(self):
@@ -1306,7 +1323,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'in-hash' and p == %r:\n"
                         "        d = %r + '/'; b = open(d + p, 'rb').read(); open(d + 'x', 'wb').write(b); "
                         "os.rename(d + 'x', d + p)" % (n, str(self.c.dest)))
-@@ -580,11 +772,13 @@
+@@ -580,11 +789,13 @@
                         "        os.rename(p, p + '.real'); os.symlink(p + '.real', p)")
          rc, out = self.c.run("copy")
          self.assertEqual(rc, 9, out)                               # the walk refuses before anything is written
@@ -1322,7 +1339,7 @@
          try:
              fcntl.lockf(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
              rc, out = self.c.run("verify")
-@@ -599,7 +793,8 @@
+@@ -599,7 +810,8 @@
          self.c = Case()
          rc, out = self.c.run("copy")
          assert rc == 0, out
@@ -1332,7 +1349,7 @@
  
      def tearDown(self):
          self.c.close()
-@@ -607,11 +802,11 @@
+@@ -607,11 +819,11 @@
      def refuses(self, why):
          rc, out = self.c.run("verify")
          self.assertEqual(rc, 1, (why, out))
@@ -1346,7 +1363,7 @@
          before = self.c.listing()
          self.refuses("lock")
          self.assertEqual(self.c.listing(), before)                 # verify writes nothing
-@@ -662,7 +857,7 @@
+@@ -662,7 +874,7 @@
          self.assertIn("is gone", last(self.refuses("moved")))
  
      def test_a_source_changed_during_the_closing_check(self):
@@ -1355,7 +1372,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
                         "        q = %r; m = os.stat(q).st_mode; os.chmod(q, 0o600); os.chmod(q, m & 0o7777)" % str(p))
          self.assertIn("changed after the verify", last(self.refuses("source at the end")))
-@@ -679,7 +874,7 @@
+@@ -679,7 +891,7 @@
  
      def test_an_extra_name(self):
          (self.c.dest / "stray").write_text("x")
@@ -1364,7 +1381,7 @@
  
      def test_a_missing_record(self):
          os.unlink(self.c.dest / (self.n + ".sha256"))
-@@ -707,26 +902,26 @@
+@@ -707,26 +919,26 @@
          self.refuses("nlink")
  
      def test_a_source_changed_since_the_copy(self):
@@ -1395,7 +1412,7 @@
                                        + "[ -z \"${FAKE_SSH_LOCK_UTC:-}\" ] || chmod 400 " + str(self.out) + "/*/utc.txt\n"
                                        + "exit ${FAKE_SSH_RC:-0}\n")
          (self.bin / "date").write_text("#!/bin/bash\n[ \"${FAKE_DATE_FAIL:-}\" = \"$*\" ] && exit 1\nexec /usr/bin/date \"$@\"\n")
-@@ -748,9 +943,9 @@
+@@ -748,9 +960,9 @@
                                               "exit %d\n" % (t, extra, rc))
          os.chmod(self.bin / "ssh-keygen", 0o755)
  
@@ -1407,7 +1424,7 @@
               "launch_by_utc=" + lb, "reserve=0", "fence=CLEAR", "families=" + families][:lines]
          blk = "\n".join(b) + "\n"
          self.lock.write_text(blk + ("\n" + blk if twice else ""))
-@@ -785,30 +980,31 @@
+@@ -785,30 +997,31 @@
  
      # before the power gate: run on any host (test_power_refused needs the checkout on Linux)
      def test_launcher_usage(self):
@@ -1447,7 +1464,7 @@
          self.assertEqual(rc, 3, out); self.assertIn("not the pinned", out)
          self.no_connect()
  
-@@ -816,14 +1012,14 @@
+@@ -816,14 +1029,14 @@
          self.fleet()                                                # Linux: refuse_power commits into the checkout
          fts.refuse_power(self.d, lambda: (self.bin / "pmset").write_text(
              "#!/bin/bash\necho \"Now drawing from 'Battery Power'\"\necho ' -InternalBattery-0 (id=1)\t10%; discharging;'\n"))
@@ -1464,7 +1481,7 @@
          self.assertEqual(rc, 0, out)
          self.assertIn("gates passed: launcher %s, mode copy" % self.gosha, out)
          self.assertIn("check-only: no connect made", out)
-@@ -831,7 +1027,7 @@
+@@ -831,7 +1044,7 @@
  
      def test_copy_sends_the_snapshot_and_the_exact_command(self):
          self.fleet()
@@ -1473,7 +1490,7 @@
          self.assertEqual(rc, 0, out)
          self.assertEqual((self.d / "ssh-calls").read_text(), "CALL\n")    # one connect, not a second one first
          argv = (self.d / "ssh-argv").read_text().splitlines()
-@@ -843,7 +1039,7 @@
+@@ -843,7 +1056,7 @@
          self.assertEqual(len(o), 1); o = o[0]
          self.assertTrue(o.name.startswith("copy-"))
          self.assertEqual((o / "s-rc.txt").read_text(), "0\n")
@@ -1482,7 +1499,7 @@
          self.assertEqual((o / "remote-commands.txt").read_text(), "s saul.nersc.gov %scopy\n" % RCMD)
          for f in ("preflight.txt", "script-sha256.txt", "launcher-sha256.txt", "window.txt", "utc.txt"):
              self.assertTrue((o / f).is_file(), f)
-@@ -852,15 +1048,15 @@
+@@ -852,15 +1065,15 @@
  
      def test_verify_mode(self):
          self.fleet()
@@ -1501,7 +1518,7 @@
          self.assertEqual(rc, 5, out)
          o = next(self.out.iterdir())
          self.assertEqual((o / "s-rc.txt").read_text(), "5\n")
-@@ -868,25 +1064,25 @@
+@@ -868,25 +1081,25 @@
      def test_window_refusals(self):
          self.fleet()
          os.unlink(self.lock)
@@ -1533,7 +1550,7 @@
          self.assertEqual(rc, 3, ("symlink lock", out))
          self.no_connect()
  
-@@ -898,7 +1094,7 @@
+@@ -898,7 +1111,7 @@
          (self.bin / "ssh-keygen").write_text(               # the step's cert re-check takes 7 s: the window has closed
              "#!/bin/bash\necho x >> %s\n[ $(wc -l < %s) -eq 1 ] || sleep 7\n"
              "echo '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (c, c, hi))
@@ -1542,7 +1559,7 @@
          self.assertEqual(rc, 3, out)
          self.assertIn("STOP before step s", out)
          self.assertFalse((self.d / "ssh-calls").exists())
-@@ -908,9 +1104,9 @@
+@@ -908,9 +1121,9 @@
          self.fleet()
          real = self.d / "realsnap"; real.mkdir(mode=0o700)
          os.symlink(real, self.snap)
@@ -1554,7 +1571,7 @@
          self.no_connect()
  
      def test_a_battery_refuses_on_linux(self):
-@@ -919,19 +1115,19 @@
+@@ -919,19 +1132,19 @@
              self.skipTest("the Linux arm")
          psu = self.d / "psu"; (psu / "BAT0").mkdir(parents=True)
          self.launcher(edit=lambda t: t.replace("PP_PSU=/sys/class/power_supply\n", "PP_PSU=%s\n" % psu, 1))
@@ -1577,7 +1594,7 @@
          self.assertEqual(rc, 3, out)
          self.assertIn("REFUSED: date", out)
          self.assertFalse((self.d / "ssh-calls").exists())
-@@ -941,38 +1137,38 @@
+@@ -941,38 +1154,38 @@
          self.fleet()
          hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
          (self.bin / "ssh-keygen").write_text(               # removes the snapshot after its pin check: grep rc 2
@@ -1626,7 +1643,7 @@
          self.assertEqual(rc, 4, out)
          self.assertIn("STOP before step s", out)
          self.assertFalse((self.d / "ssh-argv").exists())
-@@ -985,7 +1181,7 @@
+@@ -985,7 +1198,7 @@
          for planted in (b"# /x/.tape/y\n", b"open('/x/.tape')\n", b'p = "/x/.tape"\n', b"x=/x/.tape;\n"):
              b = self.script_bytes + planted
              self.launcher(script=b, script_sha=sha(b))
@@ -1637,7 +1654,7 @@
  
 --- a/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/mutants_gen5d_refs.py
 +++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/mutants_f1_copy.py
-@@ -1,8 +1,9 @@
+@@ -1,8 +1,10 @@
  #!/usr/bin/env python3
 -"""Mutants of the gen5d validation-refs CFS copy package: one per refusal and fail-closed gate of gen5d_refs_copy.py, of
 -connect_gen5d_refs.sh's gates and of make_gen5d_refs.py --check, plus the fence's static rules (no listing outside DEST,
@@ -1647,11 +1664,12 @@
 +and of make_f1_copy.py --check, plus the fence's static rules (no listing outside DEST, O_NOATIME on every source open,
 +the exact remote command). LR's mutants_gen5d_refs.py (../../../v2-20261130/gen5d-refs-cfs-20261215/, PR #2211) with
 +the F1 names; PASS1_MTIME is gone with the mtime pin; SRC_LISTED, OPEN_DIR_NOFOLLOW and (read 1) SRC_LISTED_F1B3,
-+PAR_ONCE, STILL_SRC*, PREHASH_*, PREP_OPATH and READ_WRONG_DIR are new; PIN became PREHASH_PIN. The scoring is binding 3's (named-target), as mutants_2k.py's, whose runner this is.
++PAR_ONCE, STILL_SRC*, PREHASH_*, PREP_OPATH and READ_WRONG_DIR are new; PIN became PREHASH_PIN; read 2 added
++WALK_REALPATH and re-pointed PAR_ONCE, PASS1_SIZE, READ_WRONG_DIR and STILL_SRC_LEAF's tests. The scoring is binding 3's (named-target), as mutants_2k.py's, whose runner this is.
  
  Each run makes ONE `git clone --shared` of this checkout's HEAD into a temporary directory, sparse to the paths the
  tests read (the source tree is never written; the records and the protected-path union are read with `git show HEAD:`
-@@ -15,7 +16,7 @@
+@@ -15,7 +17,7 @@
  The BASELINE (the unmutated clone) must pass every test first, with no skip (the launcher tests skip off the fleet).
  Results are keyed by test method name, so the runner refuses a test file that repeats one (rc 2).
  
@@ -1660,7 +1678,7 @@
  exit 0 only if every baseline passes and every selected mutant is killed.
  """
  import hashlib
-@@ -27,13 +28,13 @@
+@@ -27,13 +29,13 @@
  from pathlib import Path
  
  HERE = Path(__file__).resolve().parent
@@ -1678,7 +1696,7 @@
  ALLOWED_SKIPS = set()
  WRAPPER = r"""
  import json, sys, unittest
-@@ -58,11 +59,39 @@
+@@ -58,11 +60,41 @@
  
  # (target, name, old, new, named test). Each `old` occurs exactly once in the target file.
  M = [
@@ -1711,6 +1729,8 @@
 +     "os.O_NONBLOCK, dir_fd=SFD[SUBDIRS[(SUBDIRS.index(sub) + 1) % 3]])", "test_the_trace_stays_in_scope"),
 +    # --- read 1: every source against its pin before DEST exists
 +    ("copy", "PREHASH_PIN", "if got_n != size or got != pin:", "if False:", "test_a_wrong_pin_takes_no_final"),
++    ("copy", "PREHASH_PIN_SWAP", "if got_n != size or got != pin:", "if False:",        # director 12-15: the STOP
++     "test_a_retained_parent_swap_with_other_bytes_writes_nothing"),                      # for read 2's BLOCKER (2)
 +    ("copy", "PREHASH_ABSENT", '    if mode == "copy":\n        for sub, n, size, pin in FILES:   # pass 2',
 +     '    if False:\n        for sub, n, size, pin in FILES:   # pass 2',
 +     "test_a_source_with_the_pinned_size_but_other_bytes_writes_nothing"),
@@ -1722,7 +1742,7 @@
      ("copy", "WALK_NOFOLLOW", "nfd = os.open(c, OPATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)",
       "nfd = os.open(c, OPATH | os.O_DIRECTORY, dir_fd=fd)", "test_a_dest_parent_component_swapped_to_a_link_refuses"),
      # --- copy: a fresh DEST only, one instance
-@@ -78,10 +107,9 @@
+@@ -78,10 +110,9 @@
       "test_a_final_present_before_its_copy"),
      ("copy", "PARTIAL_NOT_EXCL", "out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW",
       "out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW", "test_a_partial_name_taken_before_the_open"),
@@ -1735,7 +1755,7 @@
      ("copy", "CFS_REREAD", "if dst_sha != src_sha or dst_n != size or dkey[:2] != pkey:", "if False:",
       "test_a_corrupted_partial_fails_the_verify"),
      ("copy", "PARTIAL_ID", "if (q.st_ino, q.st_dev) != pkey or not stat.S_ISREG(q.st_mode):", "if False:",
-@@ -96,7 +124,7 @@
+@@ -96,7 +127,7 @@
      ("copy", "END_KEY", '        if key(s) != key(before[n]):\n            end(1, "%s changed after the',
       '        if False:\n            end(1, "%s changed after the', "test_a_source_changed_during_the_closing_check"),
      ("copy", "USAGE", 'if sys.argv[1:] not in (["copy"], ["verify"]):', "if not sys.argv[1:]:", "test_usage"),
@@ -1744,7 +1764,7 @@
      ("copy", "V_LISTDIR", "    if got != want:\n", "    if False:\n", "test_an_extra_name"),
      ("copy", "V_NLINK", "if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_uid != UID:",
       "if not stat.S_ISREG(s.st_mode) or s.st_uid != UID:", "test_a_final_with_two_links"),
-@@ -131,8 +159,9 @@
+@@ -131,8 +162,9 @@
      ("connect", "USAGE_LOOSE", '[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } ||', '[ "$#" -ge 3 ] ||',
       "test_launcher_usage"),
      ("connect", "GO_SHA", '[ "${l%% *}" = "$GOSHA" ] ||', "true ||", "test_a_launcher_that_is_not_the_gos_refuses"),
@@ -1755,7 +1775,7 @@
      ("connect", "SNAP_PIN", '[ "${s%% *}" = "$SCRIPT_SHA" ] ||', "true ||", "test_a_changed_script_refuses"),
      # --- connect: power (the Linux arm: the runner is a fleet host), window rev 13, cert, .tape
      ("connect", "POWER_ALLOWLIST", '[ "$pp_n" -eq 1 ] ||', "true ||", "test_power_refused"),
-@@ -202,10 +231,10 @@
+@@ -202,10 +234,10 @@
  ]
  # Not mutants, by design:
  # - equivalent (a second refusal of the same case precedes or follows, with the same exit and the same files):
@@ -1770,7 +1790,7 @@
  #   verify's "DEST does not exist" (open_dir's OSError is also rc 9 with nothing written); the window's 7-line shape
  #   (a block that fails it leaves lb empty, which the real-time check refuses; a reordered or extra field is tested);
  #   certleft's whole-line regex (a malformed single Valid: line leaves the expiry empty, which pf_epoch refuses: tested);
-@@ -218,6 +247,9 @@
+@@ -218,6 +250,9 @@
  #   COPY_NO_CLOSING, V_REVERIFY);
  #   the step's end-receipt guard and the final end-receipt guard (each backs the other: a failed utc.txt append trips
  #   both, so test_a_failed_end_receipt_is_not_exit_0 tests the pair, not one alone).
@@ -1780,7 +1800,7 @@
  # - unreachable in a test: the uid checks, safe_dir's owner check included (one uid on a test host, and root-owned
  #   directories are allowed); open_dir's "the one just checked" (a race between mkdir and open); still_dest()'s
  #   DEST_PARENT identity (the walk's O_NOFOLLOW refuses a swapped parent first); write_small's link EEXIST (its temp
-@@ -284,9 +316,9 @@
+@@ -284,9 +319,9 @@
          if len(set(defs)) != len(defs):
              print(f"{tf}: repeated test method names {sorted({d for d in defs if defs.count(d) > 1})}", file=sys.stderr)
              return 2

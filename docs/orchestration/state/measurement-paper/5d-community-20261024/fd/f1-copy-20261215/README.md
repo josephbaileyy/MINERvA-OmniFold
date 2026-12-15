@@ -63,7 +63,7 @@ I chose to port it rather than write an xfer job or adapt E's driver. **`port-vs
     read, the copy read, the CFS write, the partial's hash, the post-link hash and its internal verify (1.21 GB each);
     a standalone verify adds 1.21 GB. That is 2.4 MB/s averaged over 3000 s; there is no full-size timing measurement.
     The cert gate needs 4200 s left at preflight and 3600 s before the connect.
-- `test_f1_copy.py` (90 tests after read 2):
+- `test_f1_copy.py` (91 tests after read 2):
   - Records now check the 2 SUMS files and the survival receipt.
   - The fixture lays out the real three directories, plus a mode-000 stand-in for the protected sibling. SRC_ROOT and
     f1b3 are mode 0111 (search, no read) in the copy-then-verify, "never listed" and trace runs and in the linked-f1b3
@@ -74,7 +74,7 @@ I chose to port it rather than write an xfer job or adapt E's driver. **`port-vs
   - Read 1 added: one source tree as opened (swap between opens, parent rebuilt, directory replaced, linked f1b3), the
     pre-copy hash (wrong pin, same size other bytes), a runtime trace of every filesystem call, and decoys of each
     source in the next directory.
-- `mutants_f1_copy.py` (86 mutants after read 2; PIN became PREHASH_PIN):
+- `mutants_f1_copy.py` (87 mutants after read 2; PIN became PREHASH_PIN):
   - PASS1_MTIME removed.
   - SRC_LISTED (a listing of a source parent) and OPEN_DIR_NOFOLLOW (equivalent in #2211; here a linked subdirectory
     makes it the only refusal) added.
@@ -145,8 +145,9 @@ connect_f1_copy.sh <launcher sha256> <F1CFSVERIFY token> verify           # its 
 
 ## Still to do before the GO request
 
-1. Mutant run 2 at the PR head (86 mutants), FC1 light or under an ops slot GO. Run 1 at 48592fe4 gave 74/75, with
+1. Mutant run 2 at the PR head (87 mutants), FC1 light or under an ops slot GO. Run 1 at 48592fe4 gave 74/75, with
    SRC_LISTED INVALID as read 1 predicted.
-2. The director's call on read 2's two BLOCKERs, which are disclosed above, not fixed.
+2. Done: the director ACCEPTED read 2's two BLOCKERs AS DISCLOSED (2026-12-15), with the STOP test
+   test_a_retained_parent_swap_with_other_bytes_writes_nothing, the mutant PREHASH_PIN_SWAP and KNOWN_ISSUES KI-133.
 3. cov2d's fence: the families F1CFSCOPY and F1CFSVERIFY, plus the protection confirmation above.
 4. The GO request to the director, by 12-17 12:00Z.
