@@ -91,7 +91,12 @@ def run_doc(**over):
             "fix": {"sha256": fsha, "pr": fix["pr"], "head": fix["head"], "files": fix["files"]},
             "completeness_check": {"argv_sha256": "a" * 64}}
     bind.update(over.pop("bind", {}))
+    release = [l.split("\t") for l in show(RELEASE).decode().splitlines()]
+    col = {k: release[0].index(k) for k in ("file_name", "content", "sha256", "location")}
+    [ref] = [r for r in release[1:] if r[col["file_name"]] == "data_b1_j101.npz" and r[col["content"]] == "fine-grid unfold"]
     run = {"verdict": "PASS", "mode": "reproduction", "definition": "135", "writer": "s5p_numerics",
+           "reference": "/pscratch/sd/j/josephrb/x/stage/" + ref[col["file_name"]], "reference_sha256": ref[col["sha256"]],
+           "reference_code_sha256": {Path(k).name: v for k, v in code.items()},
            "data_classes": ["C_stat set A"], "task_argv_sha256": "a" * 64, "controls": {"C-BIND": bind},
            "wrapper_code_sha256": digests(), "code": code}
     run.update(over)
@@ -222,6 +227,12 @@ class Builder(unittest.TestCase):
             "executed not P2's": run_doc(code={**run_doc()["code"],
                                                next(iter(run_doc()["code"])): "0" * 64}),
             "no executed set": run_doc(code={}),
+            "another reference": run_doc(reference="/pscratch/x/data_b2_j102.npz"),
+            "the reference at another digest": run_doc(reference_sha256="0" * 64),
+            "no reference": run_doc(reference=None),
+            "no reference code set": run_doc(reference_code_sha256={}),
+            "a reference code digest not hex": run_doc(reference_code_sha256={"s5p_numerics.py": "x"}),
+            "reference code under paths only": run_doc(reference_code_sha256={"nd-unfolding/s5p_numerics.py": "0" * 64}),
         }
         for what, run in cases.items():
             with self.subTest(what=what):

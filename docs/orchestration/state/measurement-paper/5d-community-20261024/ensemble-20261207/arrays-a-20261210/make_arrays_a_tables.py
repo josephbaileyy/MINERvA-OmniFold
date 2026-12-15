@@ -1218,6 +1218,11 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
     cc = obj(bind.get("completeness_check"))
     fixrec = obj(bind.get("fix"))
     want_fix = {"sha256": fix_sha, "pr": fix["pr"], "head": fix["head"], "files": fix["files"]}
+    # swap 6's committed_reference and validation_code: the validation's reference is its member's ONE fine-grid row
+    # of the 135 release at the release's digest, and it records a producer code set (bare *.py names, each a digest)
+    release = manifest_roster(repo, commit, SA139["ensemble"], SA139["n_release"])
+    ref_code = run.get("reference_code_sha256")
+    ref_py = {k: v for k, v in ref_code.items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)} if isinstance(ref_code, dict) else {}
     checks = {"done": done.get("schema") == "ensemble-data/1" and done.get("verdict") == "PASS"
               and obj(done.get("products")).get("run.json") == run_sha,
               "verdict": run.get("verdict") == "PASS", "mode": run.get("mode") == "reproduction",
@@ -1226,6 +1231,9 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
               "argv snapshot": cc.get("argv_sha256") is not None and cc.get("argv_sha256") == run.get("task_argv_sha256"),
               "definition": run.get("definition") == "135", "writer": run.get("writer") == SA139["writer"],
               "class": run.get("data_classes") == [SA139["ensemble"]],
+              "reference": Path(str(run.get("reference") or "")).name == f"{SA139_VAL_MEMBER}.npz"
+              and run.get("reference_sha256") == release.get(f"{SA139_VAL_MEMBER}.npz"),
+              "reference code": bool(ref_py) and all(HEX64_RE.fullmatch(str(v)) for v in ref_py.values()),
               "wrapper": run.get("wrapper_code_sha256") == fixval_digests(repo, commit)}
     failed = [k for k, v in checks.items() if not v]
     if failed:

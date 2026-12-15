@@ -288,7 +288,8 @@ the pin filler refuses if a PENDING class's table exists (so it cannot stay unbo
   run must have verdict PASS, mode reproduction, C-BIND pass, kind `fix-validation`, the fix record
   {sha256, pr, head, files}, `completeness_check.argv_sha256` equal to `task_argv_sha256`, definition 135, writer
   `s5p_numerics`, classes exactly `["C_stat set A"]`, and wrapper digests equal to ens_data_fix's (ensemble_data,
-  ensemble_common and each `fixval/*.py`). These are the checks ensemble_data's `validation_code` and ens_data_fix's
+  ensemble_common and each `fixval/*.py`). Its `reference` must be `data_b1_j101.npz` at the 135 release's digest, and
+  its `reference_code_sha256` must be a non-empty map of `*.py` names to digests (swap 6's `committed_reference`). These are the checks ensemble_data's `validation_code` and ens_data_fix's
   swap 6 make at run time, so a fetch the run would refuse is refused here first.
 - **Driver checks** (`check_table_139` with `fixval_free`): each member's cmd must begin with the table's fix head,
   have no second `--`, start ensemble_data's arguments at `--writer`, and pin the fix record in `inputs_sha256`. The
