@@ -70,3 +70,36 @@ names them.
   Every path that becomes eligible on 12-19 (from 08:56Z) is one of the 27 that no F0 rows 1–4 step reads, so none
   needs keeping for F0. The earliest a needed path becomes eligible is 2027-01-12, so no CFS copy or refreshing read
   is proposed for F0. A later rerun past 2027-01-12 would need one, by its own GO.
+
+**The 27 in-place paths F0 rows 1–4 do not read** (requested by the director, 2026-12-15): purge-eligible from
+12-19 08:56Z, each at its own time below; not needed by F0 rows 1–4; other consumers not checked here.
+
+| eligible (atime + 56 d) | atime age at c | INPUTS class | path (under /pscratch/sd/j/josephrb/) |
+|---|---|---|---|
+| (absent at c) | - | pvl_unfold | pv-ladder-20261024/gates/F.ok |
+| 2026-12-19T08:56Z | 52.332 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-3D/nuwro_sq.json |
+| 2026-12-19T08:56Z | 52.332 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-4D/nuwro_sq.json |
+| 2026-12-19T08:56Z | 52.332 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-EW/nuwro_sq.json |
+| 2026-12-19T09:48Z | 52.296 d | pvl_unfold | pv-ladder-20261024/gates/J2.ok |
+| 2026-12-19T09:48Z | 52.296 d | pvl_unfold | pv-ladder-20261024/gates/J3.ok |
+| 2026-12-19T09:48Z | 52.296 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-3D/tune_v1.json |
+| 2026-12-19T09:49Z | 52.295 d | pvl_unfold | methods-paper/re1-20261022/out/3d/bkg_3d.npz |
+| 2026-12-19T09:49Z | 52.295 d | pvl_unfold | methods-paper/re1-20261022/out/4d/bkg_4d.npz |
+| 2026-12-19T09:49Z | 52.295 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-4D/tune_v1.json |
+| 2026-12-19T11:05Z | 52.242 d | pvl_unfold | pv-ladder-20261024/gates/J4.ok |
+| 2026-12-19T11:06Z | 52.242 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-EW/tune_v1.json |
+| 2026-12-19T11:19Z | 52.233 d | pvl_unfold | pv-ladder-20261024/gates/J5.ok |
+| 2026-12-19T12:14Z | 52.194 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-3D/gibuu.json |
+| 2026-12-19T12:14Z | 52.194 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-3D/nuwro.json |
+| 2026-12-19T12:14Z | 52.194 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-4D/genie_mec.json |
+| 2026-12-19T12:14Z | 52.194 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-4D/nuwro.json |
+| 2026-12-19T12:14Z | 52.195 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-3D/genie_mec.json |
+| 2026-12-19T12:15Z | 52.194 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-4D/gibuu.json |
+| 2026-12-19T18:14Z | 51.945 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro_sq.json |
+| 2026-12-22T08:18Z | 49.358 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-EW/genie_mec.json |
+| 2026-12-22T08:18Z | 49.358 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-EW/gibuu.json |
+| 2026-12-22T08:18Z | 49.358 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-EW/nuwro.json |
+| 2027-01-07T03:13Z | 33.570 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-5D-PV/gibuu.json |
+| 2027-01-31T03:16Z | 9.568 d | pvl_unfold | methods-paper/re1-20261022/out/3d/of_inputs_3d.npz |
+| 2027-01-31T03:16Z | 9.568 d | pvl_unfold | methods-paper/re1-20261022/out/4d/of_inputs_4d.npz |
+| 2027-02-05T09:25Z | 4.312 d | pvl_unfold | pv-ladder-20261024/prep/ratios/L-5D-PV/genie_mec.json |
