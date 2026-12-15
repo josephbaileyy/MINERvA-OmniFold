@@ -53,9 +53,6 @@ EXCLUDED = {
     "docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py": (
         "macOS-only by design: it refuses at import on any other OS ('the connects run on macOS only (caffeinate, "
         "pmset, ioreg)')", "limitation-resolver", "2026-12-21"),
-    _E + "ll5d-launch-20261209/test_ll5d_scripts.py": (
-        "red on Linux: 1 of 52 after #2170 (Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so, a "
-        "login-script signal race)", "ens-build", "2026-12-16"),
     _E + "final-members-20261210/period-stage-20261210/test_stage_periods.py": (
         "red on Linux: 8 of 28 in Driver (BSD date math, e.g. 'cert has -1797212284 s left'); the same at base",
         "ens-build", "2026-12-17"),
