@@ -108,7 +108,7 @@ None of the sbatch-side fixes (`--gres=none`, `--input-root`) apply, because thi
 
 ## Tests
 
-`test_gen5d_refs.py` has 52 tests, all OK on omni-fleet with 0 skips (2026-12-15):
+`test_gen5d_refs.py` has 53 tests, all OK on omni-fleet with 0 skips (2026-12-15):
 
 - **Records:** each FILES row equals `refs.json`'s copied row (name, size, mtime, sha) and gen5d-build.json's
   `validation_references` (path, sha).
@@ -124,7 +124,8 @@ None of the sbatch-side fixes (`--gres=none`, `--input-root`) apply, because thi
   each stage; a replaced partial; a final that appears early; the lock; the usage.
   - Verify: a changed final, an extra name, missing or malformed records, a final and record that agree with each
     other but not with the pin, the sums file, two links, and a source changed since the copy.
-- **Launcher:** usage, GO sha, token family, snapshot pin and power. With a fake ssh and ssh-keygen: check-only, the
+- **Launcher:** usage, the GO-sha and token forms. Behind the fleet checkout (so a missing refusal shows as a
+  connect): the GO sha, the snapshot pin and power. With a fake ssh and ssh-keygen: check-only, the
   exact argv and stdin of the copy, verify mode, ssh rc passthrough, each window refusal, each cert refusal, the
   step's wall+300 re-check, and `.tape`.
 - **Generator:** `--check` passes on the committed launcher, and refuses drift, CR and a lost exec bit.

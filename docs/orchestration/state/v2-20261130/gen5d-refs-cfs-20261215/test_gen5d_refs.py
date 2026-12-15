@@ -564,10 +564,17 @@ class Launcher(unittest.TestCase):
         rc, out = self.run_l(self.gosha, TOKEN % "VERIFY", "copy")
         self.assertEqual(rc, 2, out); self.assertIn("GEN5DREFSCOPY", out)
         self.assertEqual(self.run_l(self.gosha, "ACK-COV2D-GEN5DREFSCOPY-x", "copy")[0], 2)
-        self.assertEqual(self.run_l("0" * 64, TOKEN % "COPY", "copy")[0], 3)
+        self.no_connect()
+
+    # with the fleet checkout, so that every later gate passes and a missing refusal shows as a connect
+    def test_a_launcher_that_is_not_the_gos_refuses(self):
+        self.fleet()
+        rc, out = self.run_l("0" * 64, TOKEN % "COPY", "copy")
+        self.assertEqual(rc, 3, out)
         self.no_connect()
 
     def test_a_changed_script_refuses(self):
+        self.fleet()
         self.launcher(script=self.script_bytes + b"# x\n")
         rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
         self.assertEqual(rc, 3, out); self.assertIn("not the pinned", out)

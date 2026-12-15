@@ -112,7 +112,7 @@ M = [
     # --- connect: usage, GO sha, token family, snapshot pin (before the power gate)
     ("connect", "USAGE_LOOSE", '[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } ||', '[ "$#" -ge 3 ] ||',
      "test_launcher_usage"),
-    ("connect", "GO_SHA", '[ "${l%% *}" = "$GOSHA" ] ||', "true ||", "test_go_sha_and_token"),
+    ("connect", "GO_SHA", '[ "${l%% *}" = "$GOSHA" ] ||', "true ||", "test_a_launcher_that_is_not_the_gos_refuses"),
     ("connect", "TOKEN_FAMILY", "^ACK-COV2D-GEN5DREFS${FAM}-[0-9]{8}", "^ACK-COV2D-GEN5DREFS[A-Z]+-[0-9]{8}",
      "test_go_sha_and_token"),
     ("connect", "SNAP_PIN", '[ "${s%% *}" = "$SCRIPT_SHA" ] ||', "true ||", "test_a_changed_script_refuses"),
