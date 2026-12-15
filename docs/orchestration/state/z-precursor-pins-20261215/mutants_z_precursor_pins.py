@@ -27,7 +27,7 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[2]
+REPO = HERE.parents[3]
 TEST = "nd-unfolding/tests/test_z_precursor.py"
 
 MUTANTS = [
