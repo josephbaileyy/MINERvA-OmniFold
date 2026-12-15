@@ -68,11 +68,139 @@ growing source refuses; read 1, M2), and writes a NEW CFS directory, `$DEST_PARE
 local gates take `-` for the fetch: `bash gates_local.sh <M> inputs139 -`.
 
 **Accepted residuals for this one copy (the director, 2026-12-11).**
-- B2: a same-uid directory swap between the lstat walk and the open is not closed (pre-existing in
-  `ensemble_copy.py`). It is accepted for this 2.17 GB copy only, on eav139's written confirmation that nothing of
-  theirs writes under `eav139-b1-run2/out` (reconfirmed before the copy connect if the copy has not ended by
-  2026-12-13T00:00Z). The dirfd-relative rewrite plus a full mutant rerun is a post-v2 cleanup item, and it GATES the
-  next reuse of `ensemble_copy.py` for any new class.
+- B2: a same-uid directory swap between the lstat walk and the open was not closed when inputs139 was copied. It
+  was accepted for that 2.17 GB copy only, on eav139's written confirmation that nothing of theirs writes under
+  `eav139-b1-run2/out`. For every later copy, s7.3 (2026-12-13; HIGH read 1 at f51f7e30 VERDICT FAIL,
+  `reads/s73-read1-*.txt`, then the fixes below on the director's rulings of 13T16:2xZ) changes the following.
+  - **`ensemble_copy.py`** (see its "DIRECTORY DESCRIPTORS" section).
+    - Every source and destination directory is opened from `/` one component at a time with O_DIRECTORY |
+      O_NOFOLLOW, and must be the (ino, dev) pass 1 lstat'd or this run made.
+    - `lstat_dirs` refuses a re-observed directory whose key differs. It never re-baselines.
+    - The `--list` ancestry is keyed. A DEST_PARENT this run makes has its key bound from the descriptor that made
+      it.
+    - Every open, mkdir, link, unlink and stat after pass 1 goes through those descriptors. A directory swapped for a
+      link refuses instead of being followed, and one swapped for another directory refuses at that directory.
+  - **`ensemble_copy_list.py`.**
+    - The receipts, the specs and each context file are opened through their directory's descriptor, held to the
+      lstat's keys.
+    - After the read or hash, each is reached afresh from `/` and must still be the file that was read
+      (`still()`).
+    - `--out` is created through its directory's descriptor and re-reached the same way after the write. If its
+      directory moved, the run refuses.
+  - **`sbatch_ensemble_copy.sh`.**
+    - The job no longer mkdirs DEST_PARENT: `ensemble_copy.make_dest_parent` does (one mkdir, never -p, through its
+      parent's descriptor).
+    - The job no longer re-reads the list by path before the copy. `--expect-list-sha256` in `ensemble_copy.py` is
+      the check, shown to fail closed on a one-byte change (`test_b4_a_list_one_byte_off_*`, mutant C8).
+    - The job no longer reads `COPY.SHA256SUMS` or `COPY-RECORD.json` back from CFS. `ensemble_copy.py` writes both
+      into the job's PW through its descriptor (`--record-dir`, NEW files, refused up front if either exists).
+
+  **ACCEPTED residuals (the director, 2026-12-13T16:2xZ).**
+  - *An empty substitute directory* (read 1 BLOCKER 1). POSIX has no mkdir that returns a descriptor. Between this
+    run's mkdir and its O_NOFOLLOW open, a process of this uid can rename the new directory away and put another
+    directory of its own in its place. `open_new_dir` refuses any substitute that is not ours, not empty, or not
+    nlink 2 (`test_b1_*`, mutants B1a, B2n). An empty substitute of ours is indistinguishable: the copy then writes
+    into it, and the data still lands at this run's own destination path.
+  - *A held directory renamed INTO a protected tree* (read 1 BLOCKER 3). A descriptor pins the inode, not its place.
+    A checked directory moved under a protected tree on the same filesystem during the run would receive the later
+    relative opens there. No descriptor scheme in userspace prevents this. It rests on two invariants, enforced
+    where code can:
+    - (a) One enscopy_ job at a time. The copy login refuses while an enscopy_ job is queued (G4,
+      `test_the_single_writer_invariant_a_queued_enscopy_job_stops_the_login`). cov2d's window guard row
+      `R4-COPY-SINGLE-WRITER` (`^enscopy_` vs `^enscopy_`) is INSTALLED (DIR-GO-PAIRX-ENSCOPY-20261213,
+      2026-12-13T19:59:30Z): row 4 of cov2d's `rev11-installed/pair-exclusions.tsv`, table sha256
+      8eaf6874cff46c5671088d32844c1f4b8eec869717eaf099fb8eac02ad0bf719, guard `cov2d-window-guard.sh` sha256
+      97ef337fa16cf08baa70d62291f2777047366d5bc03a7a11d5abe07d994bd344 (cov2d harness `test_pair_excl_enscopy.sh`
+      303/0). An enscopy_ window is refused while another enscopy_ job is unended or another block declares an enscopy_
+      name; several enscopy_ members in one window are not a self-conflict. G4 stays the job-side half.
+    - (b) Only this lane writes these trees. This is cov2d's fence on the protected trees, as today.
+
+  **What stays path-based** (metadata, or outside the copy):
+  - The list's census walk: `listdir` and `lstat` by path after a separate fence (MAJOR 4 above).
+  - The realpath fences, which run before the keyed walks (the B1 copy half below).
+  - Pass 1's full-path `lstat`/`realpath` of each source leaf, held afterwards by its key.
+  - The verifier's own walk (`v.Root`, `v.load_hashed`), outside this package.
+  - Not the list or copy phase's own artifacts any more (s7.3 read 2, B2 and MAJOR): the job prints the digests
+    `ensemble_copy.py` and `ensemble_copy_list.py` print, which they take through their own descriptors (the lister
+    hashes the exact bytes it writes). Since read 3 the job takes those lines from the child's own stdout, not by
+    reopening its phase log, and checks the log by its descriptor's ino/dev.
+  - Still by path (s7.3 read 3, MAJOR README): the hpss phase checks the earlier phases' `list.tsv` and
+    `COPY.SHA256SUMS` by path (`pfile`, then `sha256sum <`, `sbatch_ensemble_copy.sh` hpss branch) against the GO's
+    shas; the hpss phase's own last line is shown by `tail` for display only.
+
+  Tests: `test_b1_*`, `test_b2_*`, `test_b4_*` in `test_ensemble_copy.py`. The first 7 fail against the pre-rewrite
+  code, and 4 of them copied through the swap with rc 0. The F7 tests in `test_ensemble_copy_launch.py` follow the
+  PW-written records. Mutants: B1a, B2a–B2y, B4a–B4d, and D5 (now the Python mkdir). Re-anchored on the new code:
+  C10/C16/C19/C20/C26/C27, A8c/A8e/A22/A24/A24b/A26, R1/R6/R32/R33, B2n/B2o. J3 is retired (the shell list
+  check is gone; C8 holds it), and R21 with read 2 (below).
+
+  **Read 2 (codex-school2 gpt-6.2-sol high at 0feb44aa, 2026-12-13T20:51-20:55Z, rc 0; VERDICT FAIL, 2 BLOCKER,
+  4 MAJOR, 2 MINOR; report sha256 d4c0b74d…, on the laptop, to land with laptop-final): dispositions.** All
+  FIXED on the fleet (lane/ens-copy-dirfd-20261213), on the plan the director took at 13T20:58Z; no design change.
+  - B1, an existing DEST_PARENT keyed by the caller's later walk: FIXED. `make_dest_parent` opens it O_NOFOLLOW
+    through its parent's descriptor and keys it from that descriptor; both branches setdefault-and-compare, never
+    re-baseline; a link refuses (rc 9). Tests `test_b1_an_existing_dest_parent_*`, `test_b1_an_absent_*`; mutants
+    B1b, B1c.
+  - B2, the job's `pfile` then `sha256sum` of the PW records (two path lookups, the last status unchecked): FIXED.
+    The job no longer reads them: the DONE line carries `sums_sha256=` and `record_sha256=`, and the job echoes those.
+    R21 (the job's `pfile` of the records) is retired. Tests `test_b2_the_done_line_*`, the rewritten
+    `test_f7_a_pw_record_swapped_for_a_link_after_the_copy_is_reported_by_pythons_digest` (the link names other
+    bytes); mutants M1c, J8.
+  - MAJOR, no keyed re-reach of `--record-dir` after the writes: FIXED. After the writes `ensemble_copy.py` re-reaches
+    it by its keys and re-hashes both records through that descriptor against the text it wrote (rc 1 otherwise).
+    Tests `test_major1_*`; mutants M1a, M1b.
+  - MAJOR, the list phase hashed `PW/list.tsv` by path: FIXED. The job takes the digest from the lister's closing
+    `ENS-COPY-LIST <path> rows=N sha256=<hex>` line, which must name `$PW/list.tsv`. Tests
+    `test_read2_the_list_digest_*`, `test_read2_a_list_phase_without_*`; mutants J9, J10.
+  - MAJOR, B2s/A8c vs B2t called equivalents: AGREED, a coverage gap. Two tests now separate them:
+    `test_read2_a_context_file_replaced_in_its_own_directory_*` (the leaf) and
+    `test_read2_a_context_directory_replaced_while_hashed_*` (the keyed directory).
+  - MAJOR and MINOR, README overstatement and R21/J3 wording: FIXED here (the path-based list above; R21 retired).
+  - MINOR, a `read_regular` descriptor leak when `fdopen` fails: FIXED. Test
+    `test_read2_minor_read_regular_closes_its_descriptor_when_fdopen_fails`; mutant C28.
+
+  **Read 3 (codex-school2 gpt-6.2-sol high at 0c695ef6, 2026-12-14T10:33:16-10:36:34Z, rc 0; VERDICT FAIL, 1 BLOCKER,
+  2 MAJOR, 1 MINOR, README PARTIAL; report `reads/s73-read3-codex-school2-report.txt`, sha256 e638acc6…, record
+  `reads/s73-read3-run.txt`): dispositions.** Read 2's B1, B2, both MAJOR fixes, the coverage gap and C28: FIXED per
+  the reader. Read 3's own findings, all FIXED (the director approved ONE narrow delta read of these fixes, read 4):
+  - BLOCKER, the job read its verdict line back from the phase log by path (`tail` after the child exits): FIXED.
+    `child()` runs each phase with its stdout teed to the log through an fd opened noclobber and takes the last line
+    from the pipe itself. A Python check then opens the log path O_NOFOLLOW|O_NONBLOCK, requires a regular file with
+    the fd's ino/dev, and requires its last line to be the line the phase printed; otherwise STOP. The copy DONE line
+    must match the whole canonical form (`^ENS-COPY DONE files= bytes= sums_sha256= record_sha256= atime_moved=$`).
+    Tests `test_read3_a_replaced_*_log_*`, `test_read3_an_appended_*_log_*` (list and copy),
+    `test_read3_a_done_line_with_trailing_junk_is_refused`; mutants J11 (back to the tail-by-path read, killed by the
+    appended-log tests), J12 (the log check ignored), J13 (trailing fields accepted).
+  - MAJOR, the record read-back could block on a FIFO or verify a detached file: FIXED. `hash_file` opens O_NONBLOCK
+    and checks the record against what `write_new` returned (ino/dev, uid, nlink 1, size); after the read-back the
+    record dir is re-reached by its keys and both names are lstat'd against the same identity. Tests
+    `test_major1_a_record_swapped_for_a_fifo_refuses_without_blocking`, `..._with_a_second_link_refuses`,
+    `..._grown_in_place_refuses`, `..._rewritten_in_place_same_size_refuses_at_the_hash`,
+    `..._moved_after_the_read_back_refuses`, `test_major1_the_record_dir_moved_after_the_read_back_refuses`; mutants
+    M1d, M1e, M1f. An O_NONBLOCK mutant is not made: it would hang to the runner's suite timeout; the FIFO test guards it.
+  - MAJOR, the list written in the locale encoding but hashed as UTF-8: FIXED. The lister encodes once
+    (`text.encode("utf-8")`) and parses, writes and hashes those bytes. Test
+    `test_major2_the_list_is_written_as_the_exact_bytes_given`; mutant M2a (a latin-1 write).
+  - MINOR, `make_dest_parent` leaked the leaf descriptor when `fstat` failed: FIXED (close in a `finally`). Test
+    `test_minor_make_dest_parent_closes_the_leaf_descriptor_when_fstat_fails` (the planted failure fires on the leaf's
+    own fstat only); mutant C29.
+  - README PARTIAL: FIXED here (the path-based list above, (v) scoped, R21/J3 history marked, the obsolete "no DONE
+    digest" residual removed); the `ensemble_copy.py` docstring now says what is re-read with and without
+    `--record-dir`. Re-anchored with read 3: D5, B2v (0 matches since read 2), and B4a–B4c, B1b, M1a on the new code.
+
+  **Read 4 (codex-school2 gpt-6.2-sol high at cd3ded53, 2026-12-14T11:10:12-11:12:27Z, rc 0; the director's ONE
+  narrow delta read of read 3's fix diff, no read 5; report `reads/s73-read4-codex-school2-report.txt`, sha256
+  8445b9c9…, record `reads/s73-read4-run.txt`): VERDICT FAIL, no new BLOCKER.** Read 3's BLOCKER and both MAJORs:
+  FIXED (J11 judged a faithful revert, killed by the appended-log tests; J12, J13, M2a killed). Its one NEW MAJOR:
+  - The log check compared decoded text (UTF-8 with replacement, Unicode `splitlines()`) to a `tail` line that is
+    bytes split at LF, so a genuine last line with a non-UTF-8 path or U+2028 turned success into STOP 2, or lost a
+    failing child's status: FIXED. The check takes the log's last LF line as bytes, as `tail -n 1` and `$(...)` give
+    it (NULs dropped), and compares it to `os.fsencode` of the line the job captured. Tests `Read4Child` (the job's
+    own `child()` text in a bash harness: a Latin-1 line passes with rc 0, a U+2028 line keeps rc 3, no trailing
+    newline and an empty last line pass); mutant J14 (the decoded compare), killed by the first two.
+  - A planted `$PW/<mode>.out` now STOPs (rc 2) where the old redirect failed with rc 1: deliberate. The job refuses
+    before the phase runs with the STOP code; `test_f7_a_planted_phase_log_in_pw_is_not_overwritten` and
+    `test_read4_a_planted_log_stops_with_rc_2_before_the_phase_runs` assert rc 2 and the STOP line.
 - B1 copy half (the copy resolves source and destination paths before its directory walk): covered by cov2d's fence
   for this copy, not by code here.
 - A failed copy leaves its NEW destination directory in place: files copied and verified before the failure keep
@@ -359,7 +487,8 @@ Each fetch's OUT gives the sha the next GO names:
     - copy: the same, plus the class's `list.tsv`;
     - hpss: the same, plus the copy's record members.
 - **(iv) Register the job ids** with `cov2d-window-release.sh --register` after each submit (Commands, above).
-- **(v) `..` and symlinked components are refused before anything opens.** Pass 1 lstats every component of the stage
+- **(v) `..` and symlinked components are refused before anything opens** (the Python phases; the shell guards below are
+  lstat-then-open checks, two lookups each, s7.3 read 3). Pass 1 lstats every component of the stage
   and of each path. A link is refused, and each file must be its own realpath. The opens are O_NOFOLLOW.
   - The receipts are lstat'd down from the root and opened O_NOFOLLOW; `--list` is opened O_NOFOLLOW; the HPSS
     `--dest` must be its own realpath before its sums are read.
@@ -506,10 +635,14 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
 
 ## Mutants
 
-`mutants_ensemble_copy.py` defines 244 mutants across the nine files; each one removes or weakens one check.
+`mutants_ensemble_copy.py` defines 321 mutants across the nine files; each one removes or weakens one check.
 - It runs on a mirror, with a baseline first.
 - After each mutation, `fill_pins.py` refills the mirror's pins, so the pins test alone cannot kill a mutant.
 - It runs all three suites.
+- The baseline counts every skip BY REASON, in the mirror and in the live tree (unmutated, read-only), and is BAD
+  (rc 2, no mutants run) on any power-predicate skip, a mirror total unequal to the live tree's, or a skip whose
+  reason it cannot parse (DIR-RULING-POWER-SKIP-20261214: a mirror without `.git` skips the Launcher tests on Linux
+  and still passes). The mirror carries the worktree's `.git` file. Plant receipt: `skipgate-plant-20261214.txt`.
 
 - **Run 1** at `6facaf16` (`mutants-ensemble-copy-run1.txt`): baseline PASS; 88 of 98 killed.
   - Eight survivors were test gaps. Tests for them landed at `a5f25ae4`: C19, C20, C23, L13, H3, H8, G7, K5.
@@ -563,6 +696,56 @@ Test: `test_nerscs_real_xfer_record_fields_pass`. Mutants W17–W20.
   a `JobId` value, and the CHECKED rule then requires exactly one `JobId` value. A second header therefore refuses
   with or without the count, and no input tells the two apart. The count stays as a guard of its own: it names the
   failure.
+- **Run 16** at `263cd67c`, s7.3's launch-suite change-only set (`mutants-ensemble-copy-run16-s73-launch19.txt`;
+  laptop, ops-director self-gated slot GO, 2026-12-13 20:02–20:32Z). It ran all 19 `sbatch_ensemble_copy.sh`
+  mutants with the three suites. `copy_login.sh`, `connect_ensemble_copy.sh` and `copy_fetch.sh` changed only in pin
+  lines in s7.3. BASELINE PASS (copy 125, hpss 37, launch 77); **17 of 19 killed**. R21 (`pfile` on the PW
+  records) and R22 (`noclobber`) survived. s7.3 moved the records into Python (`--record-dir`, O_EXCL in PW), so the
+  F7 tests that had killed them now stop in `ensemble_copy.py` first. Both guards then still protected the job. `pfile`
+  guarded the `sha256sum` reads of the PW records, which follow links (historical: s7.3 read 2 removed those reads
+  and retired R21). `noclobber` guards the job's own `$PW/<mode>.out`,
+  `.err` and the filled hpss launcher. Two tests were added for them:
+  `test_f7_a_pw_record_swapped_for_a_link_after_the_copy_refuses` and
+  `test_f7_a_planted_phase_log_in_pw_is_not_overwritten`.
+- **Run 17** at `263cd67c` plus those two tests, uncommitted (the header shows the porcelain), in the runner's temp
+  mirror (`mutants-ensemble-copy-run17-s73-r21r22.txt`, `--only R21 R22`, launch suite only): BASELINE PASS (launch
+  79); **R21 and R22 killed**, each by its new test.
+- **Run 18** at `cee1578d`, s7.3's FULL table after reads 3 and 4 (`mutants-ensemble-copy-run18-s73-full321.txt`;
+  omni-fleet, Linux, ops-director slot 1 GO, self-gated; 2026-12-14 16:21:21–18:51:19Z; 1 worker, nice 19). 321 rows:
+  (a) the 181 rows of `ensemble_copy.py`, `ensemble_copy_list.py`, `ensemble_hpss.py`, `ensemble_hpss.sh` on copy+hpss;
+  (b) the other 140 on launch+copy; (c) every survivor on all three suites. Each baseline PASS (copy 142, hpss 37,
+  launch 90) with 0 skips in the mirror and in the live tree (DIR-RULING-POWER-SKIP-20261214), mirror with the
+  worktree's `.git` file and `FLEET_HOSTS_REPO`. No NOT APPLIED. **(c) is the final verdict: 315 of 321 killed; six
+  survived (c)**, each already on record or now classified:
+  - **C13, C16**: the declared equivalents (Run 1).
+  - **A20**: the recorded reruns-only survivor, KEPT (read 4, R3 #3).
+  - **W11**: EQUIVALENT (Run 12's analysis above).
+  - **V13** (`assert kv["JobId"] == jid` → `pass`): EQUIVALENT since the login revision's B6 fix (`ec205676`). The
+    first line must be `JobId=<jid>` (`copy_login.sh` line 193), and `JobId` is token-parsed and CHECKED to occur
+    exactly once, so `kv["JobId"]` is `jid` whenever the assert is reached. Run 11 killed V13 at `a0db28ea`, before
+    B6; the later change-only runs did not select it. The assert stays as a guard that names the failure.
+  - **K4** (battery power accepted): NOT EXERCISABLE on Linux. Its line is in the Darwin (`pmset`) arm of the rendered
+    power predicate, which a Linux run never enters. Run 1 killed it on macOS (`test_gates`, fake pmset). The Linux
+    arm is the fleet-power render (`power_linux.sh`), outside this table.
+- **Past-run coverage gap: A14, A18 and J3** (found 2026-12-13 by ens-build during s7.3; owner ens-build, D02). Run
+  10 at `f06a70b2` killed all three. Three later commits then changed the code under their anchors, and the anchors
+  stopped matching:
+  - A18, from `6e1a2bcf3` (latredump: the attempt check became `PW_LAYOUTS[a.layout]`);
+  - J3, from `36aa41522` (read-1 M1: a files-row line was inserted after the list-sha check);
+  - A14, from `a9636bac3` (the merge that put `latredump` and `files` together in `LAYOUT`).
+
+  No later campaign selected them. Runs 11, 12, 13, 14-c27 and 15-croncfix and the LR run were all `--only`
+  subsets, so none printed NOT APPLIED, and the three silently left coverage. From those commits until s7.3, no
+  mutant checked the latredump/files `LAYOUT` regex, the per-layout attempt shape, or the copy job's list-sha check.
+  Any copy launched from this package in that interval relied on the tests alone for those three checks.
+  s7.3 re-anchors A14 and A18 on the current code, and its full-table campaign runs them. J3 was re-anchored too,
+  then retired with read 2 (the shell list check is gone; C8 holds it).
+- **A VM-only flake, fixed in s7.3.** `Files.test_a_pinned_file_edited_while_it_is_hashed_refuses` failed 3 of 8
+  full-suite runs on the hub VM at main `55b9cc33` (alone: 0 of 20). Its in-place edit lands on bytes already read,
+  so only mtime/ctime can show it. On ext4's coarse clock, an edit in the same tick as the file's creation moves
+  neither. The test now backdates the file's mtime first. The code's residual on a coarse-timestamp filesystem
+  stays: a same-tick in-place edit of a context file after its bytes were read is not seen by the list. The copy
+  phase still re-hashes every file that has a listed digest and checks it against that digest (C17).
 
 ## Read 1 and its triage (2026-12-09)
 
@@ -586,7 +769,7 @@ triage on 2026-12-09.
 
 | residual | why it is accepted | invariant | where the invariant is held |
 |---|---|---|---|
-| a concurrent writer swaps a source parent for a symlink after pass 1, or changes a partial before `link()` | only this lane writes these trees; dir-fd plumbing would be a redesign | the stage is frozen once the class verifier passes; the destination is a NEW directory the copy creates; one enscopy_ job at a time | the class verifier's report and manifest pins; `ensemble_copy.py` refuses an existing destination (C10); the login refuses while an enscopy_ job is queued (G4, `test_the_single_writer_invariant_a_queued_enscopy_job_stops_the_login`) |
+| a concurrent writer of this uid changes a partial's bytes, in place, between its re-read and `link()` (a source or destination directory swapped after pass 1 is no longer a residual: it refuses, B2 above) | only this lane writes these trees; the partial is a new O_EXCL file in a NEW directory this run holds open | the stage is frozen once the class verifier passes; the destination is a NEW directory the copy creates; one enscopy_ job at a time | the class verifier's report and manifest pins; `ensemble_copy.py` refuses an existing destination (C10); the login refuses while an enscopy_ job is queued (G4, `test_the_single_writer_invariant_a_queued_enscopy_job_stops_the_login`) |
 | `members.json` swapped between `check` and `stream` | it is written exclusively, in the job's own new lane directory, by the same job | one writer of `$LANE` | `ensemble_hpss.sh` refuses an existing `$LANE` (S3); one enscopy_ job at a time (G4) |
 | a second HPSS writer claims the part or final name, or replaces the part before `mv` | only enscopy_hpss writes `<hpss_dir>`, one job at a time | one enscopy_ job at a time; the names are absent when the job starts | G4 and its test; the before-listing refuses a held name (S5) |
 | the launcher's file replaced while bash reads it | the launcher runs from the lane's own checkout | the lane's checkout is not edited while a launch runs | the lane's rules (no edit during a run) |
@@ -616,7 +799,7 @@ Further residuals from read 2, for the director (added to the table above in sub
 | a protected path that is itself a symlink: naming its canonical target is not refused | the 36 are cov2d's list, taken as canonical | cov2d's `prot.txt` lists canonical paths |
 | the record's `stage` and `slurm_job` are not checked by the HPSS phase; a regular replica of the copy with matching sums passes | the sums and the list bind every archived byte; the record is archived and its pscratch copy is fetched and committed, so an edit is visible | `COPY-RECORD.json`'s pscratch copy is committed with the copy fetch |
 | `copy_login.sh`'s `sha256sum -c` follows a bound path that is a symlink in the clone | the clone is a fresh `git clone` at M | the bound blobs are mode 100644 at M (cov2d checks blob modes at M) |
-| a static link above an absent `DEST_PARENT`; `SLURM_JOB_ID` as job proof; a FIFO pre-placed in PW; the exported record has no DONE digest | fixed system paths and single-writer directories | `/global/cfs/cdirs/m3246/josephrb` is cov2d-validated; PW is new (exclusive mkdir); one enscopy_ job at a time |
+| a static link above an absent `DEST_PARENT`; `SLURM_JOB_ID` as job proof; a FIFO pre-placed in PW | fixed system paths and single-writer directories | `/global/cfs/cdirs/m3246/josephrb` is cov2d-validated; PW is new (exclusive mkdir); one enscopy_ job at a time |
 | a full replacement `bound.sha256` with matching digests for an edited, assume-unchanged helper | needs a writer inside the job's own clone | the clone is new and written only by the login |
 | two logins for different classes can both pass the `squeue` snapshot | launches are serialized | one cov2d rev-11 window at a time (`~/.cov2d/window.lock`) and one director GO per submit |
 | a file added under a scanned directory while the list phase runs is missed | the stage is frozen once the class verifier passes | the verifier's pins (as above) |
@@ -644,3 +827,23 @@ This package gets the same token by the director's ruling (b), 2026-12-13.
 - `copy_login.sh`: `-C cron` on the xfer sbatch line; the connect's pins are regenerated (`fill_pins.py`).
 - `test_ensemble_copy_launch.py`: the fake sbatch refuses an xfer submit without `-C cron`, as NERSC does; the exact-argv tests name it.
 - `mutants_ensemble_copy.py`: G11c drops the token; G11 is re-anchored on the new text. It runs on the VM.
+
+## D01: a STOP sets this login's PW aside (2026-12-14)
+Found in stage0fetch on 2026-12-13: a submit refused before sbatch (no `-C cron`) left its TOP behind, and the retry
+STOPped on it. copy_login.sh reserves PW with an exclusive `mkdir` (step 4), so it had the same exposure. The director's
+rule (2026-12-13/14) is:
+- After a STOP (or a trapped signal), `stop()` runs `cancel_all` and then `setaside`. `setaside` renames PW to
+  `<PW>.stopped-<UTC>-<pid>`, only if PW is still the directory this login made (the inode recorded at the `mkdir`, not a
+  link, the target name free), and only when either:
+  - (i) the STOP came before the sbatch call; or
+  - (ii) sbatch ran and printed nothing, AND `cancel_all` came back clean: both of its looks read the queue, and the
+    second found no live job of this launch (armed id, or armed name with this PW as WorkDir).
+- Once sbatch printed anything (an id, a routed id, an error line), PW stays: a job may exist. A failed look or a
+  failed cancel also keeps PW. Nothing is ever deleted; the aside keeps the attempt's logs (login.log, cancel.log).
+- Known limit: the log tee writes `$PW/logs/tee.rc` by path when it exits. If PW was just renamed, that write fails, and
+  the aside lacks tee.rc. The login exits right after `setaside` and a retry needs a new connection, so a retry's fresh
+  PW cannot plausibly receive it.
+- Tests: `LoginD01` (6), plus `Login.test_a_changed_bound_blob_or_missing_row_refuses_before_sbatch`, which now asserts
+  the aside instead of removing PW by hand. Mutants D01–D06.
+- Runner fix: `mirror()` now copies `docs/orchestration/fleet-power/` whole. `fill_pins.py` has rendered from it since
+  #2167, and without it every mutant was NOT APPLIED and the baseline failed (DIR-RULING-MIRROR-FLEETPOWER-20261214).

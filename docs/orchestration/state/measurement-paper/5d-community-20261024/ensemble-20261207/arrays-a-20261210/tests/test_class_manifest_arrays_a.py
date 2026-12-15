@@ -426,6 +426,23 @@ class SeedsHook(Hook):
                          ("seeds", "ensemble-arraysa-seeds-20261211T010000Z", "seeds"))
 
 
+class EveryClass(unittest.TestCase):
+    def test_the_hook_accepts_every_driver_class(self):
+        """--class takes each of run_arrays_a.CLASSES (setA, LANE 2, included): a missing PW then refuses inside the
+        hook (an int rc), never at argparse (SystemExit 2)"""
+        with tempfile.TemporaryDirectory() as t:
+            for cls in ra.CLASSES:
+                with self.subTest(cls=cls), contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(io.StringIO()) as err:
+                    try:
+                        rc = cm.main(["--pw", f"{t}/ensemble-arraysa-{cls}-20261211T010000Z", "--class", cls,
+                                      "--out", f"{t}/out-{cls}"])
+                    except SystemExit as e:
+                        self.fail(f"argparse refused --class {cls}: {e.code} {err.getvalue()[-200:]}")
+                    self.assertIsInstance(rc, int)
+                    self.assertNotEqual(rc, 0)
+
+
 class CrespHook(Hook):
     """Every Hook test again, on a cresp135 PW (C_resp's DEF 135 validation): no verifier command; the hook CERTIFIES
     the validation itself (read-cresp-1 BLOCKER): every member's main attempt and witness re-hashed, C-BIND passing,
@@ -610,17 +627,17 @@ class CrespHook(Hook):
         def no_members():
             self.table["members"] = []
             self.build(tasks=[])
-            cm.VALIDATION_MEMBERS = {"cresp135": {n: sha(n.encode()) for n in NAMES}}
+            cm.VALIDATION_MEMBERS = {CLS: {n: sha(n.encode()) for n in NAMES}}
 
         def other_reference_in_table():
             self.table["members"][0]["reference_sha256"] = sha(b"other")
             self.build()
-            cm.VALIDATION_MEMBERS = {"cresp135": {n: sha(n.encode()) for n in NAMES}}
+            cm.VALIDATION_MEMBERS = {CLS: {n: sha(n.encode()) for n in NAMES}}
 
         def duplicate_member():                         # the fixed set's map would hide a repeated row
             self.table["members"].append(dict(self.table["members"][0]))
             self.build()
-            cm.VALIDATION_MEMBERS = {"cresp135": {n: sha(n.encode()) for n in NAMES}}
+            cm.VALIDATION_MEMBERS = {CLS: {n: sha(n.encode()) for n in NAMES}}
 
         def unsorted_sums():
             sums = wit1() / "SHA256SUMS"
@@ -717,6 +734,135 @@ class CrespHook(Hook):
                                       "reference_sha256": sha(b"x")})
         self.build(tasks=self.tasks)
         self.refused("not the roster's slice")
+
+
+class Cresp139Hook(CrespHook):
+    """Every CrespHook test again, on a cresp139 PW (C_resp's DEF 139 array): certified like cresp135, with ONE
+    kinematics table per member (the first step's table_steps; every record's kinematics_table holds them all)."""
+
+    def setUp(self):
+        p = mock.patch.multiple(sys.modules[__name__], CLS="cresp139")
+        p.start()
+        self.addCleanup(p.stop)
+        Hook.setUp(self)
+
+    def tables_of(self):
+        return [{"member": m["name"], "path": f"table/{m['name']}.npz", "cmd": []} for m in self.table["members"]]
+
+    def kin(self):
+        return {t["member"]: {"path": str(self.pw / "first" / t["path"]), "sha256": sha(t["member"].encode())}
+                for t in self.tables_of()}
+
+    def validation_members(self):
+        return {"cresp139": {m["name"]: m["reference_sha256"] for m in self.table["members"]}}
+
+    def record(self, which, k, members, **over):
+        return super().record(which, k, members, **{"kinematics_table": self.kin(), **over})
+
+    def build(self, tasks=None):
+        self.table.pop("table", None)
+        self.table["tables"] = self.tables_of()
+        super().build(tasks)
+        for t in self.tables_of():
+            (self.pw / "first" / t["path"]).write_bytes(t["member"].encode())
+        self.first.pop("table_step", None)
+        self.first["table_steps"] = {t["member"]: {"rc": 0, "sha256": sha(t["member"].encode())}
+                                     for t in self.tables_of()}
+        self.write("first/arrays-run.json", self.first)
+
+    def test_a_complete_pw_gives_tsvs_the_verifier_reads(self):
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows, reps = self.parsed(out)
+        self.assertEqual(sorted(rows), sorted(f"{n}.npz" for n in NAMES))
+        self.assertEqual(len(reps), 3)
+        self.assertEqual(len(so.splitlines()), 2, so)
+        self.assertTrue(so.splitlines()[1].startswith(f"CERTIFIED: cresp139, {len(NAMES)} of 11 C_resp rows"), so)
+        self.assertIn(sha((out / "class-repeats.tsv").read_bytes()), so.splitlines()[1])
+        self.assertNotIn(cm.VERIFIER.name, so)
+
+    def test_the_per_member_tables_are_each_re_hashed(self):
+        n0 = NAMES[0]
+
+        def edit_first(**over):
+            def f():
+                self.first.update(over)
+                self.write("first/arrays-run.json", self.first)
+            return f
+        steps = self.first["table_steps"]
+
+        def symlink_same_bytes():
+            # the target holds the table's own bytes, so only the symlink check can refuse (read-cresp139-2 MINOR 1:
+            # a dangling target was refused by is_file() too, and CR139-hook-pm-symlink-ok survived)
+            p = self.pw / "first" / f"table/{n0}.npz"
+            (self.t / "x").write_bytes(p.read_bytes())
+            p.unlink()
+            p.symlink_to(self.t / "x")
+        bad = {"a member's step missing": edit_first(table_steps={k: v for k, v in steps.items() if k != n0}),
+               "an extra step": edit_first(table_steps={**steps, "x": {"rc": 0, "sha256": "0" * 64}}),
+               "another digest": edit_first(table_steps={**steps, n0: {"rc": 0, "sha256": "0" * 64}}),
+               "a failed step": edit_first(table_steps={**steps, n0: {**steps[n0], "rc": 1}}),   # read-cresp139-1 MINOR 2
+               "the shared form only": edit_first(table_steps=None, table_step={"rc": 0, "sha256": sha(b"KIN")}),
+               "a table edited": lambda: (self.pw / "first" / f"table/{n0}.npz").write_bytes(b"edited"),
+               "a table a symlink": symlink_same_bytes}
+        for what, corrupt in bad.items():
+            with self.subTest(what):
+                self.build()
+                corrupt()
+                self.refused("kinematics table" if what.startswith("a table") or what in ("another digest", "a failed step")
+                             else "table step")
+
+    def test_the_identity_is_the_pws_own_first_step(self):
+        """the base case on the per-dump identity: the preflight's passing debug job, then first/arrays-run.json a PASS
+        on the preflight's table, plan and job, with one table step per member (each table: the case above)"""
+        for over in ({"gates": {}}, {"gates": {"debug_run": {"job": {"pass": False, "job": "201"}}}}):
+            with self.subTest(pre=over):
+                self.write("preflight/preflight.json", {**self.pre, **over})
+                self.refused("debug sacct job")
+        self.write("preflight/preflight.json", self.pre)
+        for over in ({"pass_all": False}, {"table": {**self.pre["table"], "sha256": "f" * 64}},
+                     {"plan": None}, {"preflight": {"pass": True, "job": "202"}},
+                     {"preflight": {**self.pf, "sha256": "0" * 64}}, {"table_steps": None}, {"table_steps": {}}):
+            with self.subTest(first=over):
+                self.write("first/arrays-run.json", {**self.first, **over})
+                self.refused("first step")
+
+    def test_a_record_with_another_members_table_refuses(self):
+        kin = self.kin()
+        kin[NAMES[1]] = kin[NAMES[0]]
+        self.write("main/task-1/arrays-run.json", self.record("main", 1, self.tasks[1], kinematics_table=kin))
+        self.refused("differs from the PW's own")
+
+    def test_one_real_member_end_to_end(self):
+        """the real 11-member world (the class's members and U-B references, tasks of 4, each witness on another node)
+        passes against the hook's REAL fixed set; the same world with a witness's column changed refuses"""
+        real = REAL_VALIDATION_MEMBERS["cresp139"]
+        names = list(real)
+        self.table["members"] = [{"name": n, "reference": f"/pscratch/u1b/{n}.npz", "reference_sha256": real[n]}
+                                 for n in names]
+        self.plan["classes"]["cresp139"]["members_per_task"] = 4
+        self.validation_members = lambda: REAL_VALIDATION_MEMBERS
+        self.build(tasks=[names[i:i + 4] for i in range(0, 11, 4)])
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, se)
+        rows, reps = self.parsed(out)
+        self.assertEqual((sorted(rows), len(reps)), (sorted(f"{n}.npz" for n in names), 3))
+        self.assertTrue(so.splitlines()[1].startswith("CERTIFIED: cresp139, 11 of 11 C_resp rows"), so)
+        wit = self.pw / f"repeat/task-2/{names[8]}"
+        run = (wit / "run.json").read_bytes()
+        write_member(wit, {**member_files(names[8]), "product/ensemble-columns/c.npz": b"col2", "run.json": run},
+                     run_verdict=None)
+        self.refused("bit for bit")
+
+    def test_the_validation_members_are_the_drivers(self):
+        """the hook's fixed set is the committed table's 11 members at the committed DEF 139 roster's digests"""
+        want = REAL_VALIDATION_MEMBERS["cresp139"]
+        table = json.loads((PKG_DIR / "tables" / "arrays-a-cresp139.json").read_bytes())
+        self.assertEqual({m["name"]: m["reference_sha256"] for m in table["members"]}, want)
+        roster = (PKG_DIR / "tables" / "rosters" / "cresp-139.tsv").read_text().splitlines()[1:]
+        self.assertEqual({l.split("\t")[3][:-len(".npz")]: l.split("\t")[4] for l in roster}, want)
+        self.assertEqual(len(want), ra.CLASSES["cresp139"]["n_members"])
+        self.assertEqual(cm.PER_MEMBER_TABLES, tuple(c for c, v in ra.CLASSES.items() if v.get("per_member_tables")))
 
 
 class U139Hook(Hook):

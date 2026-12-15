@@ -52,10 +52,16 @@ TABLE_STEP = "make-table"                   # run_arrays_a.table_step's step nam
 DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
                "see": {"S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"},
                "u39": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
-               "cre": {"mp1s1_zero_b-_j-"}}
+               "cre": {"mp1s1_zero_b-_j-"},
+               "set": {"data_b1_j101"},
+               "c39": {"mp1s1_other_p1_b-_j-"}}
+#: a job's leading make-table steps (run_arrays_a.table_step: one per table, before any member step) where not one:
+#: none today. cresp139's debug job builds its one debug member's table (one step); its first job builds all 11, but a
+#: class without anchors has its first job skipped below (it runs no member)
+TABLE_STEPS: dict = {}
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 #: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
-CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre"}
+CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39"}
 ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
 
 
@@ -317,12 +323,15 @@ def check(text):
                 ok = False
                 lines.append(f"FAIL {name} {job} step {r['JobID']} ({r['JobName']}) holds GPUs: {r['AllocTRES']}")
         table_end = None
-        if kind in ("debug", "first") and steps and steps[0]["JobName"] == TABLE_STEP:
-            try:                                            # wave 1 starts only after the table step ended (#6)
-                table_end = datetime.fromisoformat(steps[0]["End"])
+        jtag = (m["dtag"] or m["tag"]) if m else None
+        n_tables = TABLE_STEPS.get(jtag, {}).get(kind, 1)
+        if kind in ("debug", "first") and len(steps) >= n_tables \
+                and all(r["JobName"] == TABLE_STEP for r in steps[:n_tables]):
+            try:                                            # wave 1 starts only after the (last) table step ended (#6)
+                table_end = max(datetime.fromisoformat(r["End"]) for r in steps[:n_tables])
             except ValueError:
                 table_end = "unknown"
-            steps = steps[1:]                               # the table step precedes the members' (anchors') waves
+            steps = steps[n_tables:]                        # the table step(s) precede the members' (anchors') waves
         elif kind in ("debug", "first") and state not in LIVE:
             ok = False
             lines.append(f"FAIL {name} {job}: ended {state} and its first step is not the table step {TABLE_STEP}")

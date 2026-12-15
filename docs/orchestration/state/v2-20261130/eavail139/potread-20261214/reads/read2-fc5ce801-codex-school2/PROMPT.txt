@@ -1,0 +1,43 @@
+You are the HIGH second reader of a DELTA: the POT_Total discriminating read's launch package (eav139), after read 1.
+Read 1 (at af90adec) gave NO SIGN-OFF with 18 findings. The package is now at commit
+fc5ce801a01b07ee0dbedd93e4de41f3adc933a3. Read only the files in this directory (a packet, not a repository). You
+run read-only: change nothing and run nothing that writes.
+
+WHAT IS HERE
+- docs/orchestration/state/v2-20261130/eavail139/potread-20261214/ is the package at fc5ce801. README.md describes it.
+- reads/read1-af90adec-codex-school2/report.txt (also READ1-report.txt at the top) is read 1, verbatim.
+  DISPOSITIONS.md beside it gives one row per finding: fixed, declined (with a reason), or operator/GO-bound.
+- DELTA-af90adec-fc5ce801.diff.txt is the package diff since read 1.
+- POT-TOTAL-SPEC.txt is the APPROVED spec (sha256 d8182039...). Its verdict rule is FROZEN.
+- Supporting files: job_fence_check.py and make_readset.py (the A0-N fence), and production-config.ready.json, which
+  make_readset reads (it was missing from read 1's packet). Also probe.py, potcheck.json, MEFHC_Data.txt,
+  login-pins.txt, and f0-originals-9bc2b0fe/ (the F0 scripts these were built from).
+- Since fc5ce801 only tests/mutants_potread.py changed (a Ran-count census on the baseline). It is not in scope.
+
+WHAT TO CHECK
+1. For EACH of read 1's 18 findings, check its disposition against the code at fc5ce801:
+   - FIXED: is it really fixed, and did the fix add a new defect?
+   - DECLINED or OPERATOR-BOUND: is the stated reason sound?
+   Answer per finding: RESOLVED, PARTLY (say what remains), or NOT RESOLVED.
+2. Read every changed hunk in the diff adversarially, as code that will run under the account's NERSC allocation. In
+   particular check:
+   - the reader's preflight and identity re-check (pot_meta_sum.py);
+   - the per-branch status checks, and the error paths that turn into STOP;
+   - the atomic out.partial-then-rename, and the pool timeout;
+   - the job's literal conda activation, BSHA, run.lock, restart refusal and --strict (sbatch_potread.sh);
+   - the login's new fence order, the sacct one-submit gate, the bare-id sbatch check, the JobId read-back, the quota
+     parse, the fence JSON type check, PW 0700 and the BOUND row count (login_potread.sh);
+   - the RCMD env -u (connect_potread.sh);
+   - the exact log names, the descriptor-checked id, sacct by name, and npz-not-read (fetch_potread.sh);
+   - the generator's validation (fill_potread_pins.py).
+3. The tests: is each new guard exercised by a test that fails without it? Does any new test compute its expected
+   value from the code under test?
+4. Anything the README or DISPOSITIONS.md claims that the code does not do.
+
+OUTPUT
+- First, the per-finding table (1-18): status, then one line.
+- Then each NEW finding: a severity (BLOCKER, MAJOR, MINOR or NIT); file:line; the concrete failure scenario (inputs
+  or state, then the wrong outcome); the smallest fix.
+- Then a brief list of what you checked and found sound.
+- End with exactly one last line, either `VERDICT: SIGN-OFF` or `VERDICT: NO SIGN-OFF`. NO SIGN-OFF is required if
+  any BLOCKER or MAJOR remains, old or new.

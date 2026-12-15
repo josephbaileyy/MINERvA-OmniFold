@@ -1,0 +1,7 @@
+# test_binding_2k.py at 6af915bbd07dc9b2e21212a2b94f8102ddaea79c (tree clean), 2026-12-14T21:02:05Z, omni-fleet Python 3.12.16, numpy 1.26.4
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 0.106s
+
+OK
+rc=0

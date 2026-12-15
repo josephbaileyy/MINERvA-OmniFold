@@ -1,0 +1,56 @@
+# receipt 01-copy: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.sh on omni-fleet (cec252af70444d91a2a52ec33b180a5b), 2026-12-14T01:16:38Z
+# tree: a shared clone of the lane branch at 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f; origin/main there = that head (local fixture)
+# uname -s: Linux; bash: 5.2.21(1)-release; umask: 0002
+## A. the committed launcher, unchanged: sha256 6b21def020b5f75ec5beda0b854a70c684c52509024a487f3113f4412359efc7
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.sh 6b21def020b5f75ec5beda0b854a70c684c52509024a487f3113f4412359efc7 ACK-COV2D-RECEIPT-20261214 submit 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f rcpt list --check-only
+REFUSED: no held cov2d window with token ACK-COV2D-RECEIPT-20261214
+rc=3
+## B. a receipt copy (sha256 3511f67f2cb61d2892661890e693bcd87a0cf337b1c3563d3891638932903278), differing from A only in these constants:
+22c22
+< SSH=/usr/bin/ssh
+---
+> SSH=$R/fx/bin/ssh
+24,26c24,26
+< LOCK=/Users/josephbailey/.cov2d/window.lock
+< CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+< KEY=/Users/josephbailey/.ssh/nersc
+---
+> LOCK=$R/fx/window.lock
+> CERT=$R/fx/k-cert.pub
+> KEY=$R/fx/k
+28c28
+< OUTROOT=/Users/josephbailey/ens-build-data/ensemble-copy
+---
+> OUTROOT=$R/fx/out-01-copy
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.receipt-copy.sh 3511f67f2cb61d2892661890e693bcd87a0cf337b1c3563d3891638932903278 ACK-COV2D-RECEIPT-20261214 submit 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f rcpt list
+gates passed: launcher 3511f67f2cb61d2892661890e693bcd87a0cf337b1c3563d3891638932903278, submit rcpt list, script ff7cb4d3f32b4f30452518680a94cb68a62e1c98566d6587a0325e22f15fb8e6, token ACK-COV2D-RECEIPT-20261214, AC, cert 170390s
+OUT=$R/fx/out-01-copy/rcpt-list-submit-20261214T011638Z
+step s ssh_rc=255 (output not shown: commit OUT first)
+rc=255
+## OUT modes (mode type path), the launcher run under umask 0002:
+700 d rcpt-list-submit-20261214T011638Z
+600 f rcpt-list-submit-20261214T011638Z/launcher-sha256.txt
+600 f rcpt-list-submit-20261214T011638Z/remote-commands.txt
+600 f rcpt-list-submit-20261214T011638Z/s-rc.txt
+600 f rcpt-list-submit-20261214T011638Z/s.err
+600 f rcpt-list-submit-20261214T011638Z/s.out
+600 f rcpt-list-submit-20261214T011638Z/script-sha256.txt
+600 f rcpt-list-submit-20261214T011638Z/utc.txt
+600 f rcpt-list-submit-20261214T011638Z/window.txt
+--- OUT rcpt-list-submit-20261214T011638Z/launcher-sha256.txt
+3511f67f2cb61d2892661890e693bcd87a0cf337b1c3563d3891638932903278  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.receipt-copy.sh
+--- OUT rcpt-list-submit-20261214T011638Z/remote-commands.txt
+s saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f rcpt list
+--- OUT rcpt-list-submit-20261214T011638Z/s-rc.txt
+255
+--- OUT rcpt-list-submit-20261214T011638Z/s.err
+RECEIPT-STUB: ssh refused, no network in a receipt: -F /dev/null -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default -o User=josephrb -o IdentityFile=$R/fx/k -o CertificateFile=$R/fx/k-cert.pub -o IdentitiesOnly=yes saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f rcpt list
+--- OUT rcpt-list-submit-20261214T011638Z/s.out
+--- OUT rcpt-list-submit-20261214T011638Z/script-sha256.txt
+ff7cb4d3f32b4f30452518680a94cb68a62e1c98566d6587a0325e22f15fb8e6  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_login.sh (sent as its verified snapshot)
+--- OUT rcpt-list-submit-20261214T011638Z/utc.txt
+start 2026-12-14T01:16:38Z
+s start 2026-12-14T01:16:38Z
+s end 2026-12-14T01:16:38Z rc=255
+--- OUT rcpt-list-submit-20261214T011638Z/window.txt
+token ACK-COV2D-RECEIPT-20261214

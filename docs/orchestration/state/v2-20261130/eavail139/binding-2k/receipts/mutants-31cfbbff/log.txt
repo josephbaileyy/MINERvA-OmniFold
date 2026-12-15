@@ -1,0 +1,14 @@
+START 2026-12-15T01:30:56Z head 31cfbbff3709f48a1c1281b97210fee146567a04
+  baseline test_binding_2k.py: rc=0 tests=21 not_ok=[]
+  baseline test_connect_2k.py: rc=0 tests=57 not_ok=[]
+  mutants: 0/0 killed; clone clean after: True
+BASELINE-ONLY rc=0
+CENSUS test_binding_2k.py: clone rc=0 tests=21 skips=[] | live rc=['0'] ran=21 skipped=0 by_reason={} power=0 -> OK
+CENSUS test_connect_2k.py: clone rc=0 tests=57 skips=['test_committed_connect_is_the_derivation'] | live rc=['0'] ran=57 skipped=1 by_reason={'config-139.json not committed yet: the fixture connect is generated in setUpModule': 1} power=0 -> OK
+  baseline test_binding_2k.py: rc=0 tests=21 not_ok=[]
+  baseline test_connect_2k.py: rc=0 tests=57 not_ok=[]
+  connect:LISTING_FILES_ONLY: killed (test_listing_refuses_a_link FAIL (+2 more))
+  connect:CONFIG_UNTRACKED_OK: killed (test_config_must_be_the_generator_output_on_a_tracked_receipt FAIL)
+  mutants: 2/2 killed; clone clean after: True
+MUTANTS rc=0
+END 2026-12-15T01:39:32Z rc=0 head 31cfbbff3709f48a1c1281b97210fee146567a04

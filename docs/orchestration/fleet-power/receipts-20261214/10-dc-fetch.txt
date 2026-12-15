@@ -1,0 +1,56 @@
+# receipt 10-dc-fetch: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/connect_dc.sh on omni-fleet (cec252af70444d91a2a52ec33b180a5b), 2026-12-14T01:16:46Z
+# tree: a shared clone of the lane branch at 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f; origin/main there = that head (local fixture)
+# uname -s: Linux; bash: 5.2.21(1)-release; umask: 0002
+## A. the committed launcher, unchanged: sha256 30579b8f8c6ef2055e8e0441717404e3b946adcaf14407325dc7d19fcc613060
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/connect_dc.sh 30579b8f8c6ef2055e8e0441717404e3b946adcaf14407325dc7d19fcc613060 ACK-COV2D-RECEIPT-20261214 fetch run --check-only
+REFUSED: no held cov2d window with token ACK-COV2D-RECEIPT-20261214
+rc=3
+## B. a receipt copy (sha256 a383242954a97aa994a61ed22d4a0b09c69e8dc6d2b37d3f99f860c256114a36), differing from A only in these constants:
+28c28
+< SSH=/usr/bin/ssh
+---
+> SSH=$R/fx/bin/ssh
+30,32c30,32
+< LOCK=/Users/josephbailey/.cov2d/window.lock
+< CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+< KEY=/Users/josephbailey/.ssh/nersc
+---
+> LOCK=$R/fx/window.lock
+> CERT=$R/fx/k-cert.pub
+> KEY=$R/fx/k
+34c34
+< OUTROOT=/Users/josephbailey/ens-build-data/ll5d-datacentral-mprime
+---
+> OUTROOT=$R/fx/out-10-dc-fetch
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/connect_dc.receipt-copy.sh a383242954a97aa994a61ed22d4a0b09c69e8dc6d2b37d3f99f860c256114a36 ACK-COV2D-RECEIPT-20261214 fetch run
+gates passed: launcher a383242954a97aa994a61ed22d4a0b09c69e8dc6d2b37d3f99f860c256114a36, mode fetch, script 4c60d172bd603fd6623ef776425313930255c22cdc3d3d67edc22565d7ba7b00, token ACK-COV2D-RECEIPT-20261214, fleet omni-fleet, cert 170381s
+OUT=$R/fx/out-10-dc-fetch/fetch-20261214T011647Z
+step s ssh_rc=255 (output not shown: commit OUT first)
+rc=255
+## OUT modes (mode type path), the launcher run under umask 0002:
+700 d fetch-20261214T011647Z
+600 f fetch-20261214T011647Z/launcher-sha256.txt
+600 f fetch-20261214T011647Z/remote-commands.txt
+600 f fetch-20261214T011647Z/s-rc.txt
+600 f fetch-20261214T011647Z/s.err
+600 f fetch-20261214T011647Z/s.out
+600 f fetch-20261214T011647Z/script-sha256.txt
+600 f fetch-20261214T011647Z/utc.txt
+600 f fetch-20261214T011647Z/window.txt
+--- OUT fetch-20261214T011647Z/launcher-sha256.txt
+a383242954a97aa994a61ed22d4a0b09c69e8dc6d2b37d3f99f860c256114a36  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/connect_dc.receipt-copy.sh
+--- OUT fetch-20261214T011647Z/remote-commands.txt
+s saul.nersc.gov exec timeout -k 10 900 nice -n 19 bash -s fetch run
+--- OUT fetch-20261214T011647Z/s-rc.txt
+255
+--- OUT fetch-20261214T011647Z/s.err
+RECEIPT-STUB: ssh refused, no network in a receipt: -F /dev/null -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default -o User=josephrb -o IdentityFile=$R/fx/k -o CertificateFile=$R/fx/k-cert.pub -o IdentitiesOnly=yes saul.nersc.gov exec timeout -k 10 900 nice -n 19 bash -s fetch run
+--- OUT fetch-20261214T011647Z/s.out
+--- OUT fetch-20261214T011647Z/script-sha256.txt
+4c60d172bd603fd6623ef776425313930255c22cdc3d3d67edc22565d7ba7b00  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/fetch_dc.sh (sent as its verified snapshot)
+--- OUT fetch-20261214T011647Z/utc.txt
+start 2026-12-14T01:16:47Z
+s start 2026-12-14T01:16:47Z
+s end 2026-12-14T01:16:47Z rc=255
+--- OUT fetch-20261214T011647Z/window.txt
+token ACK-COV2D-RECEIPT-20261214

@@ -1,0 +1,10 @@
+account: codex-school2 (CODEX_HOME=/srv/secrets/codex-school2, on the hub VM)
+model: gpt-6.2-sol (stderr header "model: gpt-6.2-sol")
+effort: high
+argv: /home/agent/reads/s73-dirfd-r1-school2/go.sh = cd $R; PATH=/home/agent/readers/bin:$PATH; CODEX_HOME=/srv/secrets/codex-school2 codex exec --skip-git-repo-check -C $R --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $R/last.md "$(cat prompt.txt)" < /dev/null > report.txt 2> codex.err
+workdir: /home/agent/reads/s73-dirfd-r1-school2 (packet: git archive of f51f7e30's copy-20261209/ as pkt/copy-20261209, pkt/DELTA.diff = git diff 55b9cc33..f51f7e30 -- the package)
+start: 2026-12-13T15:47:02Z  end: 2026-12-13T15:51:33Z  rc=0; last.md 13443 B; no limit error in the err tail
+report sha256: ddbb31225c1342fa7231de96fccff08c5d24ecbe6357ae82b7e1dca7cf6710f2
+head under review: f51f7e302b789ff1252eab9bc986363962d57c2d
+VERDICT: FAIL (4 BLOCKER, 4 MAJOR)
+earlier attempt: codex-school, same packet and argv with CODEX_HOME=/srv/secrets/codex-school, /home/agent/reads/s73-dirfd-r1, 2026-12-13T15:10:38Z-15:10:46Z, rc=1, empty output: "ERROR: Your workspace is out of credits" (a real limit; ops told before the school2 run, per critical_read_order).

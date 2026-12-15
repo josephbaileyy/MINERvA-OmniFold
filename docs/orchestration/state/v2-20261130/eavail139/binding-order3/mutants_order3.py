@@ -13,7 +13,8 @@ The control (the unmutated clone) must pass every test of each target first.
 
 Targets: stage (eav139_order3_stage.sh; its tests need GNU tar/stat and O_NOATIME: run on the VM), build
 (eav139_order3_build.py), sbatch (eav139_order3.sbatch), both with test_eav139_order3_build.py (VM or laptop); connect
-(the two generated connects, test_connect_order3.py: macOS only, the laptop under an ops slot). For the connect target
+(the two generated connects, test_connect_order3.py: the laptop or a Linux fleet host listed in fleet-hosts.txt, under
+an ops slot; order3 portability, 2026-12-14). For the connect target
 only the named test's CLASS runs per mutant (the whole file is 90 s); its control runs the whole file.
 
     mutants_order3.py [--discover] [--only stage,build,sbatch|connect] [--names A,B] OUT.json
@@ -34,7 +35,9 @@ E = "docs/orchestration/state/v2-20261130/eavail139"
 SPARSE = [f"{B}/", f"{E}/binding3/", f"{E}/scoping-order3/", f"{E}/binding-u1/", "3d-unfolding/genie/",
           "3d-unfolding/unfold_3d_omnifold_unbinned.py", "nd-unfolding/s5p_mc_truth_pred.py",
           "docs/orchestration/state/s5p/gen5d/", "reproduction/s5p/reports/",
-          "docs/orchestration/state/2d-closeout/preservation-20261014/outputs/showquota_hpss.txt"]
+          "docs/orchestration/state/2d-closeout/preservation-20261014/outputs/showquota_hpss.txt",
+          # rev 9: the generator imports fleet-power/render_power.py (#2167), and the Linux tests read the allowlist
+          "docs/orchestration/fleet-power/", "docs/orchestration/fleet-hosts.txt"]
 BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b",
                     re.M)
 TARGETS = {"stage": ("eav139_order3_stage.sh", "test_eav139_order3_stage.py"),
@@ -46,6 +49,9 @@ TARGETS = {"stage": ("eav139_order3_stage.sh", "test_eav139_order3_stage.py"),
 # rev 6: the one real-ROOT test skips where ROOT is absent (the VM). A control accepts that SKIP, and only that one,
 # only when this host has no `root`; it is recorded. No mutant names it, so no kill depends on it.
 ROOT_ONLY_TESTS = {"test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it", "test_real_root_runs_the_probe_macro"}
+# rev 9: the one Darwin-only connect test skips on a Linux fleet host. A control accepts that SKIP, and only that one,
+# only off Darwin; it is recorded. No mutant names it, so no kill depends on it.
+DARWIN_ONLY_TESTS = {"test_darwin_run_holds_caffeinate"}
 GROUPS = {"stage": ["stage"], "build": ["build", "label"], "sbatch": ["sbatch"], "connect": ["stagec", "jobc"]}
 WRAPPER = r"""
 import json, sys, unittest
@@ -369,6 +375,31 @@ M = [
     ("sbatch", "PROBE_SHARES_UPS_COPY", 'cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/probe/setup_nuwro.sh" || exit 2',
      'cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/nuwro/setup_nuwro.sh" || exit 2',
      "test_shim_and_probe_come_before_any_staging_work"),
+    # --- KI 120 (cov2d + the director, 2026-12-13): exemptions by job or array BASE id
+    ("jobc", "FENCE_EXACT_ONLY", 'left = [l for l in rows if key(l) not in ex]',
+     'left = [l for l in rows if tuple(l.split("|")[:2]) not in ex]', "test_fence_exempts_a_pending_array_by_its_base_id"),
+    ("jobc", "FENCE_NAME_IGNORED", "return (m.group(1), f[1]) if m and len(f) >= 2 else None",
+     "return (m.group(1), dict(ex).get(m.group(1))) if m and len(f) >= 2 else None", "test_fence_base_id_refusals"),
+    ("jobc", "FENCE_ANY_SUFFIX", r'm = re.fullmatch(r"([0-9]+)(?:_[0-9]+|_\[[0-9,%-]+\])?", f[0])',
+     r'm = re.match(r"([0-9]+)", f[0])', "test_fence_base_id_refusals"),
+    ("jobc", "FENCE_BRACKET_ANY", r"_\[[0-9,%-]+\]", r"_\[[^]]+\]", "test_fence_base_id_refusals"),
+    ("jobc", "GRAMMAR_TASK_OK", '[[ "$x" =~ ^[0-9]+:[A-Za-z0-9_.-]+$ ]]', '[[ "$x" =~ ^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+$ ]]',
+     "test_exempt_grammar_is_base_id_only"),
+    ("jobc", "GRAMMAR_NAME_EMPTY", "^[0-9]+:[A-Za-z0-9_.-]+$", "^[0-9]+:[A-Za-z0-9_.-]*$", "test_exempt_grammar_is_base_id_only"),
+    # order3 portability (the director, 2026-12-14): the AWAKE span and umask 077 at entry (D01)
+    ("jobc", "AWAKE_LINUX_NO_PREDICATE", "[[ ${POWER-} =~ ^power:\\ fleet\\ [^[:space:]]+$ ]] || refuse 3",
+     "true || refuse 3", "test_linux_awake_needs_the_fleet_predicate_pass"),
+    ("jobc", "AWAKE_LINUX_LOOSE", "=~ ^power:\\ fleet\\ [^[:space:]]+$ ]]", "=~ ^power: ]]",
+     "test_linux_awake_needs_the_fleet_predicate_pass"),
+    ("jobc", "AWAKE_CAF_EMPTY", "CAF=$$\n", "CAF=\n", "test_linux_awake_needs_the_fleet_predicate_pass"),
+    ("jobc", "AWAKE_ANY_OS", """*) refuse 3 "awake: unsupported OS '$aw_os'" ;;""", "*) CAF=$$; c=any ;;",
+     "test_awake_dispatch_by_os_fails_closed"),
+    ("jobc", "AWAKE_UNAME_FAIL_OPEN", 'aw_os=$(/usr/bin/uname -s) || refuse 3 "awake: uname -s failed"',
+     "aw_os=$(/usr/bin/uname -s) || aw_os=Linux", "test_awake_dispatch_by_os_fails_closed"),
+    ("stagec", "AWAKE_STAGE_DRIFT", "[[ ${POWER-} =~ ^power:\\ fleet\\ [^[:space:]]+$ ]] || refuse 3",
+     "true || refuse 3", "test_awake_span_is_one_and_the_same_in_both_connects"),
+    ("jobc", "UMASK_OFF_JOB", "umask 077\nset -C", "set -C", "test_outputs_are_private_under_an_inherited_umask_0002"),
+    ("stagec", "UMASK_OFF_STAGE", "umask 077\nset -C", "set -C", "test_outputs_are_private_under_an_inherited_umask_0002"),
 ]
 
 
@@ -444,7 +475,8 @@ def main(argv=None):
         for test in sorted({TARGETS[t][1] for t in only}):
             rc, output, res = run(cdir, test, RES)
             controls[test] = res
-            allowed = ROOT_ONLY_TESTS if shutil.which("root") is None else set()
+            allowed = (ROOT_ONLY_TESTS if shutil.which("root") is None else set()) | \
+                (DARWIN_ONLY_TESTS if sys.platform != "darwin" else set())
             skipped_ok = sorted(k for k, v in res.items() if v == "SKIP" and k in allowed)
             not_ok = sorted(k for k, v in res.items() if v != "ok" and k not in skipped_ok)
             rec["controls"][test] = {"rc": rc, "tests": len(res), "not_ok": not_ok, "skipped_no_root": skipped_ok,

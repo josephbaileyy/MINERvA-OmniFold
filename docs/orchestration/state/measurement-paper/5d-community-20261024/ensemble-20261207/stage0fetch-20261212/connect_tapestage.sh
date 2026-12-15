@@ -56,17 +56,82 @@ DEST_A3=/Users/josephbailey/ibu-chi-data/ki113-rebuild/a3
 DEST_RPD=/Users/josephbailey/ibu-chi-data/ki113-rebuild/rpd
 DEST_RB=/Users/josephbailey/ibu-chi-data/ki113-rebuild/rb
 # --- end of the block
+# >>> fleet portability: rendered from docs/orchestration/fleet-power/portable.sh sha256 acc58daa4a6b8a8bdd72200d3b33f0e9664e3573433e020921a0639c621977cb; do not hand-edit
+# portable.sh: the fleet portability block (the director's ruling, 2026-12-14, the "fleet portability" family).
+# render_portable.py renders it into a launcher right after its "# --- end of the block" line: after the
+# environment-bound constants, before their first use. The launcher's `date -j` and `stat -f` call sites become
+# pf_epoch and pf_stat_mp / pf_stat_lp.
+# Darwin: the constants stay as written, and each pf_ function runs the exact BSD command it replaced.
+# Linux (the fleet VM): the laptop's literal LOCK, CAFF and SNAPROOT become the fleet's, and the pf_ functions use
+# GNU date and stat with the same output. A constant that is not the laptop's literal (a test or receipt fixture
+# rewrote it) is left as it is. Any other OS: REFUSED, exit 3.
+# Edit only here: render_portable.py pins this file's sha256, and each package's generator --check catches drift.
+# umask 077 on every OS (the director, 2026-12-14, after fs4's measurement): an inherited umask such as the fleet's
+# 0002 must not make OUT dirs and files 0775/0664. This block runs before the launcher's first mkdir or file write.
+umask 077
+pf_os=$(/usr/bin/uname -s) || pf_os=
+case "$pf_os" in
+Darwin)
+pf_epoch() { TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$1" +%s; }
+pf_stat_mp() { "$STAT" -f '%u %Mp%Lp' "$1"; }
+pf_stat_lp() { "$STAT" -f '%u %Lp' "$1"; }
+;;
+Linux)
+# d. LOCK: where cov2d's guard keeps window.lock on the fleet (its D=$HOME/.cov2d). PROVISIONAL (the director,
+# 2026-12-14): cov2d confirms this path before any GO. A missing lock refuses at the launcher's own lock gate.
+[ "$LOCK" = /Users/josephbailey/.cov2d/window.lock ] && LOCK=/home/agent/.cov2d/window.lock
+# b. CAFF: Linux has no caffeinate, and the fleet VM does not sleep. /usr/bin/env runs the command it is given,
+# unchanged: a literal no-op wrapper. It is never ':' (that would skip the ssh and report success). The launcher
+# reaches CAFF only inside step(), which runs after the power predicate has PASSED.
+[ "$CAFF" = "/usr/bin/caffeinate -is" ] && CAFF=/usr/bin/env
+# c. SNAPROOT: a directory in the private 0700 directory /home/agent/.fleet-snap. Each is created 0700 if absent.
+# REFUSED unless each is a plain directory (not a link) owned by this user with mode exactly 700. The launcher's
+# own safe_dir walk then checks the path again.
+case "$SNAPROOT" in
+/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/*)
+  SNAPROOT=/home/agent/.fleet-snap/${SNAPROOT##*/}
+  pf_me=$(/usr/bin/id -u) || { echo "REFUSED: portability: id -u"; exit 3; }
+  for pf_d in /home/agent/.fleet-snap "$SNAPROOT"; do
+    [ -e "$pf_d" ] || [ -L "$pf_d" ] || /bin/mkdir -m 0700 "$pf_d" || { echo "REFUSED: portability: cannot create $pf_d"; exit 3; }
+    [ -d "$pf_d" ] && [ ! -L "$pf_d" ] || { echo "REFUSED: portability: $pf_d is not a plain directory"; exit 3; }
+    pf_st=$(/usr/bin/stat -c '%u %a' -- "$pf_d") || { echo "REFUSED: portability: cannot stat $pf_d"; exit 3; }
+    [ "$pf_st" = "$pf_me 700" ] || { echo "REFUSED: portability: $pf_d is owner and mode $pf_st, not $pf_me 700"; exit 3; }
+  done ;;
+esac
+# a. pf_epoch <YYYY-MM-DDTHH:MM:SS>, a UTC time: its epoch seconds by GNU date (looked up on PATH, like the Darwin arm
+# and certleft's own `date -u +%s`). On any other input, or if date fails or prints anything but an integer, it prints
+# nothing and returns 1. certleft's arithmetic then goes negative, or its integer test fails, so the launcher still exits 4.
+pf_epoch() {
+  local e
+  [[ $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || return 1
+  e=$(TZ=UTC date -u -d "${1%T*} ${1#*T} UTC" +%s) || return 1
+  [[ $e =~ ^[0-9]+$ ]] || return 1
+  echo "$e"
+}
+# e. stat: BSD `-f '%u %Mp%Lp'` is the owner and the octal mode, special bits included: GNU `-c '%u %a'`. BSD
+# `-f '%u %Lp'` is the owner and the permission bits only: the same, masked to 0777.
+pf_stat_mp() { "$STAT" -c '%u %a' -- "$1"; }
+pf_stat_lp() {
+  local s
+  s=$("$STAT" -c '%u %a' -- "$1") || return 1
+  [[ $s =~ ^([0-9]+)\ ([0-7]{3,4})$ ]] || return 1
+  printf '%s %o\n' "${BASH_REMATCH[1]}" $(( 8#${BASH_REMATCH[2]} & 8#777 ))
+}
+;;
+*) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
+esac
+# <<< fleet portability
 SL=$HERE/login_tapestage.sh
 SF=$HERE/fetch_tapestage.sh
 SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=b0ef0189e8286bf7dabd361f559f3b6b18bf4e1858da0a1f0271f4f29a5a4493
-SF_SHA=943b64d5555d638f84b67b1d4d3d4f7fe6c05740c9f1955a1e85da7e007b6e71
-SS_SHA=516b575c5c7541a79b86a63d29f2f9242e8bff8b64d3b8ff3cb9ad2114709884
+SL_SHA=ba597bb4228fcb1d9b134b99ddd5412c58819637d8ba2e9298419885a787f9a9
+SF_SHA=7c038cbeecc53f8284fe4b4098bf4dfcec788ebce65caca97df17e75a83ea4e6
+SS_SHA=5785e75ea5384977cdb24b91e122549399fcd6469634f75319d4e535c1e40053
 SR_SHA=86b530df0cb5c857bd6c0986c01a34d4582cca0bb865d0364ec77168c6eed58d
 TABLE_SPEC="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
-TABLE_SPEC2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304"
+TABLE_SPEC2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:d43b165c3b639e2345d5f719f4414a94f2594e1fcb044aaa8be9e4e03e1510df"
 # --- end PINS
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
@@ -108,7 +173,7 @@ safe_dir() {   # safe_dir <absolute path>: prints the first component that fails
     case "$part" in .|..) echo "$p"; return 1 ;; esac
     [ -n "$part" ] && cur=${cur%/}/$part
     [ -d "$cur" ] && [ ! -L "$cur" ] || { echo "$cur"; return 1; }
-    st=$("$STAT" -f '%u %Mp%Lp' "$cur") || { echo "$cur"; return 1; }
+    st=$(pf_stat_mp "$cur") || { echo "$cur"; return 1; }
     [[ "$st" =~ ^([0-9]+)\ ([0-7]{3,4})$ ]] || { echo "$cur"; return 1; }
     { [ "${BASH_REMATCH[1]}" = 0 ] || [ "${BASH_REMATCH[1]}" = "$ME" ]; } || { echo "$cur"; return 1; }
     [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "$cur"; return 1; }
@@ -186,7 +251,7 @@ certleft() {
   local end
   end=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null | sed -n 's/^ *Valid: from [^ ]* to \([0-9T:-]*\)$/\1/p')
   [[ "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || { echo -1; return; }
-  echo $(( $(TZ=UTC date -j -f %Y-%m-%dT%H:%M:%S "$end" +%s) - $(date -u +%s) ))
+  echo $(( $(pf_epoch "$end") - $(date -u +%s) ))
 }
 left=$(certleft)
 NEED=$(( WALL + 900 ))
@@ -247,7 +312,7 @@ if [ "$KIND" = fetch ]; then
     for c in "$d" "${d%/*}"; do
       [ -d "$c" ] && [ ! -L "$c" ] || { echo "REFUSED: $c is not a directory, or is a link"; exit 3; }
       [ "$(cd "$c" && pwd -P)" = "$c" ] || { echo "REFUSED: $c is not its own physical path (a link on it)"; exit 3; }
-      st=$("$STAT" -f '%u %Lp' "$c") || { echo "REFUSED: stat $c"; exit 3; }
+      st=$(pf_stat_lp "$c") || { echo "REFUSED: stat $c"; exit 3; }
       [[ "$st" =~ ^([0-9]+)\ ([0-7]{3,4})$ ]] && [ "${BASH_REMATCH[1]}" = "$ME" ] \
         && [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "REFUSED: $c is not ours without group/other write"; exit 3; }
     done
