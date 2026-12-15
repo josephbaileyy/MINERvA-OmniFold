@@ -2,8 +2,8 @@
 """Mutants of the F1 CFS copy package: one per refusal and fail-closed gate of f1_copy.py, of connect_f1_copy.sh's gates
 and of make_f1_copy.py --check, plus the fence's static rules (no listing outside DEST, O_NOATIME on every source open,
 the exact remote command). LR's mutants_gen5d_refs.py (../../../v2-20261130/gen5d-refs-cfs-20261215/, PR #2211) with
-the F1 names; PASS1_MTIME is gone with the mtime pin; SRC_LISTED and OPEN_DIR_NOFOLLOW are new (the 3 source
-directories). The scoring is binding 3's (named-target), as mutants_2k.py's, whose runner this is.
+the F1 names; PASS1_MTIME is gone with the mtime pin; SRC_LISTED, OPEN_DIR_NOFOLLOW and (read 1) SRC_LISTED_F1B3,
+PAR_ONCE, STILL_SRC*, PREHASH_*, PREP_OPATH and READ_WRONG_DIR are new; PIN became PREHASH_PIN. The scoring is binding 3's (named-target), as mutants_2k.py's, whose runner this is.
 
 Each run makes ONE `git clone --shared` of this checkout's HEAD into a temporary directory, sparse to the paths the
 tests read (the source tree is never written; the records and the protected-path union are read with `git show HEAD:`
@@ -62,9 +62,31 @@ M = [
     # --- copy, pass 1: every source is the pinned regular file, by size, one link and its own realpath
     ("copy", "PASS1_SIZE", "or s.st_nlink != 1 or s.st_size != size:", "or s.st_nlink != 1:", "test_pass1_size"),
     # --- copy: the 3 source directories, each opened through its parent's O_PATH descriptor, never listed
-    ("copy", "SRC_LISTED", "            sp = walk(path.rsplit(\"/\", 1)[0])\n",
-     "            sp = walk(path.rsplit(\"/\", 1)[0]); os.listdir(path.rsplit(\"/\", 1)[0])\n",
+    ("copy", "SRC_LISTED", "    RFD[0] = walk(SRC_ROOT)\n", "    RFD[0] = walk(SRC_ROOT); os.listdir(SRC_ROOT)\n",
      "test_the_source_root_and_f1b3_are_never_listed"),
+    ("copy", "SRC_LISTED_F1B3", "            PAR[par] = descend(RFD[0], par)\n",
+     "            PAR[par] = descend(RFD[0], par); os.listdir(SRC_ROOT + '/' + par)\n",
+     "test_the_source_root_and_f1b3_are_never_listed"),
+    # --- read 1: one source tree as opened, still named at the end; the protected sibling never touched
+    ("copy", "DESCEND_NOFOLLOW", "nxt = os.open(c, OPATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)",
+     "nxt = os.open(c, OPATH | os.O_DIRECTORY, dir_fd=fd)", "test_pass1_a_linked_f1b3"),
+    ("copy", "PAR_ONCE", "        if par not in PAR:\n", "        if True:\n",
+     "test_a_source_tree_swapped_between_directory_opens_refuses"),
+    ("copy", "STILL_SRC", "    still_src()\n", "", "test_a_source_parent_rebuilt_during_the_copy"),
+    ("copy", "STILL_SRC_PARENT", "if (a.st_ino, a.st_dev) != (b.st_ino, b.st_dev):", "if False:",
+     "test_a_source_parent_rebuilt_during_the_copy"),
+    ("copy", "STILL_SRC_LEAF", "if (s.st_ino, s.st_dev) != (o.st_ino, o.st_dev):", "if False:",
+     "test_a_source_directory_replaced_during_the_verify"),
+    ("copy", "PREP_OPATH", "            PAR[par] = descend(RFD[0], par)\n",
+     "            PAR[par] = descend(RFD[0], par); os.close(descend(RFD[0], par + '/pr' + 'ep'))\n",
+     "test_the_trace_stays_in_scope"),
+    ("copy", "READ_WRONG_DIR", "os.O_NONBLOCK, dir_fd=SFD[sub])",
+     "os.O_NONBLOCK, dir_fd=SFD[SUBDIRS[(SUBDIRS.index(sub) + 1) % 3]])", "test_the_trace_stays_in_scope"),
+    # --- read 1: every source against its pin before DEST exists
+    ("copy", "PREHASH_PIN", "if got_n != size or got != pin:", "if False:", "test_a_wrong_pin_takes_no_final"),
+    ("copy", "PREHASH_ABSENT", '    if mode == "copy":\n        for sub, n, size, pin in FILES:   # pass 2',
+     '    if False:\n        for sub, n, size, pin in FILES:   # pass 2',
+     "test_a_source_with_the_pinned_size_but_other_bytes_writes_nothing"),
     ("copy", "OPEN_DIR_NOFOLLOW", "fd = os.open(leaf, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=pfd)",
      "fd = os.open(leaf, os.O_RDONLY | os.O_DIRECTORY, dir_fd=pfd)", "test_pass1_a_linked_source_subdir"),
     ("copy", "PASS1_NLINK", "or s.st_nlink != 1 or s.st_size", "or s.st_size", "test_pass1_link_missing_and_hardlink"),
@@ -83,10 +105,9 @@ M = [
      "test_a_final_present_before_its_copy"),
     ("copy", "PARTIAL_NOT_EXCL", "out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW",
      "out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW", "test_a_partial_name_taken_before_the_open"),
-    ("copy", "OPEN_KEY", "if key(f) != key(before[n]):", "if False:", "test_a_source_changed_before_the_open"),
-    ("copy", "GROW", "if copied + len(b) > size:", "if False:", "test_a_source_grown_during_the_read"),
+    ("copy", "OPEN_KEY", "if key(os.fstat(fd)) != key(before[n]):", "if False:", "test_a_source_changed_before_the_open"),
+    ("copy", "GROW", "if got + len(b) > size:", "if False:", "test_a_source_grown_during_the_read"),
     ("copy", "READ_KEY", "    if key(after) != key(before[n]):\n", "    if False:\n", "test_a_source_touched_during_the_read"),
-    ("copy", "PIN", "if src_sha != pin:", "if False:", "test_a_wrong_pin_takes_no_final"),
     ("copy", "CFS_REREAD", "if dst_sha != src_sha or dst_n != size or dkey[:2] != pkey:", "if False:",
      "test_a_corrupted_partial_fails_the_verify"),
     ("copy", "PARTIAL_ID", "if (q.st_ino, q.st_dev) != pkey or not stat.S_ISREG(q.st_mode):", "if False:",
@@ -223,6 +244,9 @@ M = [
 #   COPY_NO_CLOSING, V_REVERIFY);
 #   the step's end-receipt guard and the final end-receipt guard (each backs the other: a failed utc.txt append trips
 #   both, so test_a_failed_end_receipt_is_not_exit_0 tests the pair, not one alone).
+# - backs another gate (read 1): copy_one's own pin check. The pre-copy hash read the same bytes under the same
+#   key moments before; a change between the two reads without a key change cannot be made in a test (ctime moves).
+#   PREHASH_PIN and PREHASH_ABSENT test the gate that fires first; CFS_REREAD tests the copy against what was read.
 # - unreachable in a test: the uid checks, safe_dir's owner check included (one uid on a test host, and root-owned
 #   directories are allowed); open_dir's "the one just checked" (a race between mkdir and open); still_dest()'s
 #   DEST_PARENT identity (the walk's O_NOFOLLOW refuses a swapped parent first); write_small's link EEXIST (its temp

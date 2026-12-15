@@ -4,7 +4,7 @@
     python3 -B make_f1_copy.py            write connect_f1_copy.sh: SCRIPT_SHA = f1_copy.py's sha256, then
                                              render the fleet power predicate + portability block (render_power.apply)
     python3 -B make_f1_copy.py --check    exit 1 (and change nothing) if the launcher is not what a fill would write
-    python3 -B make_f1_copy.py --diff     write port-vs-2211.diff: this package against LR's #2211 files at HEAD
+    python3 -B make_f1_copy.py --diff     write port-vs-2211.diff: this package against LR's #2211 files at LR_REV
                                           (test_f1_copy.py fails if the committed diff is not what this writes)
 
 The chain: f1_copy.py's bytes in this checkout -> SCRIPT_SHA in connect_f1_copy.sh -> render_power.apply ->
@@ -27,13 +27,14 @@ render_power = importlib.util.module_from_spec(_rp)
 _rp.loader.exec_module(render_power)
 SCRIPT, CONNECT = HERE / "f1_copy.py", HERE / "connect_f1_copy.sh"
 LR = "docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215"   # PR #2211, the package this one ports
+LR_REV = "86c36f17aef574ba25b32a5f48258b50e0d8193a"   # its last commit on main (read 1: a fixed reference, not HEAD)
 PORT = [("gen5d_refs_copy.py", "f1_copy.py"), ("connect_gen5d_refs.sh", "connect_f1_copy.sh"),
         ("make_gen5d_refs.py", "make_f1_copy.py"), ("test_gen5d_refs.py", "test_f1_copy.py"),
         ("mutants_gen5d_refs.py", "mutants_f1_copy.py")]
 DIFF = HERE / "port-vs-2211.diff"
 
 
-def port_diff(rev: str = "HEAD") -> str:
+def port_diff(rev: str = LR_REV) -> str:
     """the unified diff (difflib, 3 lines of context) of each LR file at `rev` against this package's working file"""
     here = HERE.relative_to(REPO).as_posix()
     out = []

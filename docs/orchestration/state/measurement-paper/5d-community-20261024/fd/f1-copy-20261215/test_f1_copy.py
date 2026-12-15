@@ -22,7 +22,7 @@ B0, B1 = "# --- environment-bound constants (the test rewrites only this block)\
 SRC_REAL = "/pscratch/sd/j/josephrb/fd-f1-20261027"
 DEST_NAME = "f1-genie-v3-copy-20261215"
 PYENV = "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"
-RCMD = ("exec timeout -k 10 1800 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 " + PYENV + " -I -B -S - ")
+RCMD = ("exec timeout -k 10 3000 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 " + PYENV + " -I -B -S - ")
 
 
 def git(*a):
@@ -175,7 +175,7 @@ class Fence(unittest.TestCase):
         calls = [(u(n.func), n) for n in ast.walk(ast.parse(PY.read_text())) if isinstance(n, ast.Call)]
         kw = lambda n, k: next((u(x.value) for x in n.keywords if x.arg == k), None)
         REL = {"n", "q", "name", "part", "t", "shaf", "LOCKNAME", "LEAF", "leaf", "c", "SUMSNAME", "n + '.sha256'"}
-        FDS = {"DFD[0]", "SFD[sub]", "PFD[0]", "fd", "pfd"}
+        FDS = {"DFD[0]", "SFD[sub]", "PFD[0]", "fd", "pfd", "fresh[par]"}
         bad = []
         for name, n in calls:
             a0 = u(n.args[0]) if n.args else None
@@ -213,15 +213,17 @@ class Fence(unittest.TestCase):
                 if a0 != "path":
                     bad.append(u(n))
             elif name == "walk":
-                if a0 not in ("DEST_PARENT", "path.rsplit('/', 1)[0]"):
+                if a0 not in ("DEST_PARENT", "SRC_ROOT"):
+                    bad.append(u(n))
+            elif name == "descend":             # a parent of a source directory: SUBDIRS' prefix, from the root
+                if (a0, u(n.args[1])) not in (("RFD[0]", "par"), ("fresh['']", "par")):
                     bad.append(u(n))
             elif name == "open_dir":
-                if (a0, u(n.args[1]), u(n.args[2])) not in (("sp", "path.rsplit('/', 1)[1]", "path"),
+                if (a0, u(n.args[1]), u(n.args[2])) not in (("PAR[par]", "leaf", "SRC_ROOT + '/' + sub"),
                                                             ("PFD[0]", "LEAF", "DEST")):
                     bad.append(u(n))
         self.assertEqual(bad, [])
-        self.assertEqual(sorted({u(n.args[0]) for name, n in calls if name == "walk"}),
-                         ["DEST_PARENT", "path.rsplit('/', 1)[0]"])
+        self.assertEqual(sorted({u(n.args[0]) for name, n in calls if name == "walk"}), ["DEST_PARENT", "SRC_ROOT"])
         self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") == "SFD[sub]"]), 1)
         self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") is None]), 1)
         self.assertEqual(len([1 for name, n in calls if name == "os.listdir"]), 2)   # DEST only: never a source dir
@@ -303,8 +305,10 @@ class Generator(unittest.TestCase):
 # ---------------------------------------------------------------- the copy script on fixtures
 class Case:
     """SRC_ROOT holds the real layout: f1b3/{gen5d,gst} and f1a, plus a sibling f1b3/prep (mode 000, a stand-in for the
-    protected one). SRC_ROOT and f1b3 are mode 0111 (search, no read) during a run: a listing of either fails, so a run
-    that passes listed neither"""
+    protected one). SRC_ROOT and f1b3 are mode 0111 (search, no read) during every run: a listing of either fails, so a
+    run that passes listed neither. Each source name also has a DECOY of the same size and other bytes in the next
+    source directory (read 1): a read in the wrong directory cannot pass the pin. trace=True records every os.open,
+    lstat, listdir, scandir, stat, mkdir, unlink and link of the run with its directory descriptor's path"""
     def __init__(self, hook="HOOK = None"):
         self.d = Path(os.path.realpath(tempfile.mkdtemp(prefix="f1c-")))
         self.src = self.d / "src"
@@ -318,7 +322,10 @@ class Case:
             data = os.urandom(1000 + 37 * i)
             (self.src / f[0] / f[1]).write_bytes(data)
             self.files.append((f[0], f[1], len(data), sha(data)))
+            nxt = SUBS[(SUBS.index(f[0]) + 1) % len(SUBS)]
+            (self.src / nxt / f[1]).write_bytes(os.urandom(len(data)))
         self.hook = hook
+        self.trace = None
         self.lock_tree()
 
     def lock_tree(self):
@@ -340,6 +347,8 @@ class Case:
         f = self.files if files is None else files
         block = ("SRC_ROOT = %r\nDEST_PARENT = %r\nNOATIME = getattr(os, 'O_NOATIME', 0)\n%s\nUID = os.getuid()\n"
                  "FILES = %r\nTOTAL = %d\n" % (str(self.src), str(self.parent), self.hook, f, sum(x[2] for x in f)))
+        if self.trace:
+            block += TRACER % str(self.trace)
         p = self.d / "copy.py"
         p.write_text(rewrite(PY.read_text(), block))
         return p
@@ -357,7 +366,32 @@ class Case:
 
     def close(self):
         self.unlock_tree()
+        for top, dirs, _ in os.walk(self.d):        # a hook may have moved a locked directory elsewhere
+            for x in dirs:
+                try:
+                    os.chmod(os.path.join(top, x), 0o700)
+                except OSError:
+                    pass
         shutil.rmtree(self.d, ignore_errors=True)
+
+
+SUBS = ["f1b3/gen5d", "f1b3/gst", "f1a"]
+# appended to the test copy's constants block only: every filesystem call is logged as <call>\t<dir path>\t<arg>
+TRACER = """
+_T = open(%r, "a")
+def _trace(name, f):
+    def g(*a, **k):
+        d = k.get("dir_fd", k.get("src_dir_fd"))
+        base = os.readlink("/proc/self/fd/%%d" %% d) if isinstance(d, int) else ""
+        arg = a[0] if a else ""
+        if isinstance(arg, int):
+            base, arg = os.readlink("/proc/self/fd/%%d" %% arg), ""
+        _T.write("%%s\\t%%s\\t%%s\\n" %% (name, base, arg)); _T.flush()
+        return f(*a, **k)
+    return g
+for _n in ("open", "lstat", "listdir", "scandir", "stat", "mkdir", "unlink", "link"):
+    setattr(os, _n, _trace(_n, getattr(os, _n)))
+"""
 
 
 def last(o):
@@ -432,8 +466,7 @@ class Copy(unittest.TestCase):
         self.assertEqual(rc, 9, out); self.assertFalse(self.c.dest.exists())
 
     def test_pass1_link_missing_and_hardlink(self):
-        self.c.unlock_tree()
-        p = self.c.srcp(0)
+        p = self.c.srcp(0)                                         # gen5d is writable: the tree stays locked
         q = self.c.d / "elsewhere"
         os.rename(p, q); os.symlink(q, p)
         self._pass1_refuses("symlink")
@@ -442,7 +475,6 @@ class Copy(unittest.TestCase):
         self._pass1_refuses("missing")
         os.rename(q, p)
         os.link(p, q)
-        self.c.lock_tree()
         self._pass1_refuses("nlink 2")
 
     def test_pass1_a_linked_source_dir(self):
@@ -460,6 +492,12 @@ class Copy(unittest.TestCase):
         self.c.lock_tree()
         self._pass1_refuses("linked gst")
 
+    def test_pass1_a_linked_f1b3(self):
+        self.c.unlock_tree()                                       # f1b3 itself a link to a same-uid directory
+        os.rename(self.c.src / "f1b3", self.c.d / "f1b3-real"); os.symlink(self.c.d / "f1b3-real", self.c.src / "f1b3")
+        os.chmod(self.c.src, 0o111)
+        self._pass1_refuses("linked f1b3")
+
     def test_the_source_root_and_f1b3_are_never_listed(self):
         """the fixture's SRC_ROOT and f1b3 are search-only (0111) and prep is 000: listing either, or opening prep,
         fails; the copy and the verify both pass, so neither lists nor opens them"""
@@ -473,10 +511,81 @@ class Copy(unittest.TestCase):
     def test_a_wrong_pin_takes_no_final(self):
         f = list(self.c.files); f[2] = f[2][:3] + ("0" * 64,)
         rc, out = self.c.run("copy", files=f)
-        self.assertEqual(rc, 1, out)
+        self.assertEqual(rc, 9, out)                               # the pre-copy hash: before DEST exists
         self.assertIn("differs from the committed pin", last(out))
-        self.assertFalse((self.c.dest / f[2][1]).exists())
-        self.assertFalse((self.c.dest / "SOURCE.SHA256SUMS").exists())
+        self.assertFalse(self.c.dest.exists())
+
+    def test_a_source_with_the_pinned_size_but_other_bytes_writes_nothing(self):
+        p = self.c.srcp(4)                                         # read 1: content edited, size kept
+        b = bytearray(p.read_bytes()); b[0] ^= 1; p.write_bytes(bytes(b))
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 9, out)
+        self.assertIn("nothing written", last(out))
+        self.assertFalse(self.c.dest.exists())
+
+    def test_a_source_tree_swapped_between_directory_opens_refuses(self):
+        r = str(self.c.src)                                        # read 1's BLOCKER: f1b3 rebuilt after gen5d opens
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-open-dir' and p.endswith('/f1b3/gst'):\n"
+                       "        r = %r; os.chmod(r, 0o700); os.chmod(r + '/f1b3', 0o700)\n"
+                       "        os.rename(r + '/f1b3', r + '/f1b3.old'); os.mkdir(r + '/f1b3')\n"
+                       "        os.rename(r + '/f1b3.old/gst', r + '/f1b3/gst')" % r)
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 9, out)                               # gst is looked up in the f1b3 opened first: gone
+        self.assertFalse(self.c.dest.exists())
+
+    def test_a_source_parent_rebuilt_during_the_copy(self):
+        r = str(self.c.src)
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
+                       "        r = %r; os.chmod(r, 0o700); os.chmod(r + '/f1b3', 0o700)\n"
+                       "        os.rename(r + '/f1b3', r + '/f1b3.old'); os.mkdir(r + '/f1b3')\n"
+                       "        os.rename(r + '/f1b3.old/gst', r + '/f1b3/gst'); os.rename(r + '/f1b3.old/gen5d', r + '/f1b3/gen5d')" % r)
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("f1b3 is no longer the directory this run opened", last(out))
+
+    def test_a_source_directory_replaced_during_the_verify(self):
+        self.assertEqual(self.c.run("copy")[0], 0)
+        r = str(self.c.src)                                        # the files keep their keys: only the directory moved
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
+                       "        r = %r; os.rename(r + '/f1a', r + '/f1a.old'); os.mkdir(r + '/f1a')\n"
+                       "        for n in os.listdir(r + '/f1a.old'): os.rename(r + '/f1a.old/' + n, r + '/f1a/' + n)" % r)
+        os.chmod(self.c.src, 0o711)                                # the hook renames in SRC_ROOT: write, still no read
+        rc, out = self.c.run("verify")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("f1a is no longer the directory this run read", last(out))
+
+    def test_the_trace_stays_in_scope(self):
+        """read 1: every filesystem call of a copy and a verify, traced in the test copy, names only the walk's
+        ancestors, SRC_ROOT and f1b3 (O_PATH), the 3 source directories, each source in its own directory, DEST_PARENT
+        (O_PATH; LEAF made in it) and DEST's members; only DEST is listed; nothing names prep"""
+        self.c.trace = self.c.d / "trace.tsv"
+        self.assertEqual(self.c.run("copy")[0], 0)
+        self.assertEqual(self.c.run("verify")[0], 0)
+        rows = [l.split("\t") for l in self.c.trace.read_text().splitlines()]
+        root, dest, parent = str(self.c.src), str(self.c.dest), str(self.c.parent)
+        anc = lambda p: {"/" + "/".join(p.strip("/").split("/")[:i]) for i in range(1, len(p.strip("/").split("/")) + 1)} | {"/"}
+        walked = anc(root + "/f1b3") | anc(parent)
+        dirs = {root + "/" + s for s in SUBS}
+        files = {root + "/" + f[0] + "/" + f[1] for f in self.c.files}
+        bad = []
+        for call, base, arg in rows:
+            full = arg if arg.startswith("/") or not arg else (base.rstrip("/") + "/" + arg)
+            full = full or base
+            if "prep" in full or "/f1b3.old" in full:
+                bad.append((call, full)); continue
+            if call in ("listdir", "scandir"):
+                ok = full == dest
+            elif call in ("open", "lstat", "stat"):
+                ok = full in walked or full in dirs or full in files or full == dest or full.startswith(dest + "/")
+            else:                                                  # mkdir, unlink, link: DEST and its members only
+                ok = full == dest or full.startswith(dest + "/")
+            if not ok:
+                bad.append((call, full))
+        self.assertEqual(bad, [])
+        opened = {full for call, base, arg in rows if call == "open"
+                  for full in [base.rstrip("/") + "/" + arg] if base.startswith(root)}
+        self.assertEqual(sorted(opened & files), sorted(files))   # every source opened, each in its own directory
+        self.assertEqual([r for r in rows if r[0] in ("listdir", "scandir") and r[1] != dest], [])
 
     def test_a_source_grown_during_the_read(self):
         n, size = self.c.files[1][1:3]
@@ -633,7 +742,9 @@ class Copy(unittest.TestCase):
                        "        os.rename(p, p + '.real'); os.symlink(p + '.real', p)")
         rc, out = self.c.run("copy")
         self.assertEqual(rc, 9, out)                               # the walk refuses before anything is written
-        self.assertEqual(list(Path(str(self.c.parent) + ".real").iterdir()), [])   # nothing made through the link
+        real = Path(str(self.c.parent) + ".real")
+        self.assertTrue(real.is_dir(), out)                        # the hook ran (read 1: else an ERROR, not a FAIL)
+        self.assertEqual(list(real.iterdir()), [])                 # nothing made through the link
 
     def test_another_instance_holds_the_lock(self):
         self.assertEqual(self.c.run("copy")[0], 0)
@@ -1003,7 +1114,7 @@ class Launcher(unittest.TestCase):
 
     def test_cert_refusals(self):
         self.fleet()
-        self.cert_left(2100 + 900 - 60)                             # under WALL + 900
+        self.cert_left(3300 + 900 - 60)                             # under WALL + 900
         self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
         self.cert_left(7200, rc=1)                                  # ssh-keygen fails
         self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
@@ -1022,7 +1133,7 @@ class Launcher(unittest.TestCase):
         self.fleet()
         c = self.d / "keygen-calls"
         hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
-        lo = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 2100 + 300 - 120))   # under wall + 300
+        lo = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 3300 + 300 - 120))   # under wall + 300
         (self.bin / "ssh-keygen").write_text(
             "#!/bin/bash\necho x >> %s\nif [ $(wc -l < %s) -eq 1 ]; then t=%s; else t=%s; fi\n"
             "echo \"        Valid: from 2026-01-01T00:00:00 to $t\"\n" % (c, c, hi, lo))

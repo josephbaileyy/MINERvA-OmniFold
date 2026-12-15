@@ -1,7 +1,7 @@
 #!/bin/bash
 # CFS copy of the 9 F1 GENIE v3 inputs (f1-copy-20261215; DIR-ACCEPT-F1-SURVIVAL-20261215 and the F1 copy design accepted
 # 2026-12-15). LR's connect_gen5d_refs.sh (../../../v2-20261130/gen5d-refs-cfs-20261215/, PR #2211) with new names, the
-# F1CFS token families and a 1800 s remote timeout (1.21 GB, not 119 kB). ONE attached connect to saul per call that
+# F1CFS token families and a 3000 s remote timeout (1.21 GB, not 119 kB). ONE attached connect to saul per call that
 # pipes f1_copy.py to root_6_28's python3 (`nice -n 19`, under `env -i`, `-I -B -S`).
 # GENERATED pins: make_f1_copy.py fills SCRIPT_SHA here, then renders the fleet power predicate and the portability
 # block (fleet-power/render_power.py); its --check catches drift.
@@ -102,7 +102,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SCRIPT=$HERE/f1_copy.py
-SCRIPT_SHA=4ce291273c9f37dcdc336d9fd1c64225d59f60aa2c655b8d6c56927e5991c179
+SCRIPT_SHA=c7aced86312e3acc7b2de30abdfd31241a83943abcb3cb1c7c81088b6589528c
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> copy|verify [--check-only]"; exit 2; }
 FLAG=${4:-}
@@ -111,8 +111,8 @@ case "$MODE" in
   verify) FAM=VERIFY ;;
   *) echo "REFUSED: usage: <sha> <token> copy|verify [--check-only]"; exit 2 ;;
 esac
-WALL=2100; X=s
-RCMD="exec timeout -k 10 1800 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S - $MODE"
+WALL=3300; X=s
+RCMD="exec timeout -k 10 3000 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S - $MODE"
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 # one token family per mode; a token of the other mode's family is refused here
 [[ "$TOKEN" =~ ^ACK-COV2D-F1CFS${FAM}-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: the token is not a cov2d ACK-COV2D-F1CFS${FAM}- token"; exit 2; }

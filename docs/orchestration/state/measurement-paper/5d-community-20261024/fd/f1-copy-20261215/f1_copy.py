@@ -7,9 +7,14 @@ basenames are distinct) to the NEW directory /global/cfs/cdirs/m3246/josephrb/f1
 It is LR's gen5d_refs_copy.py (../../../v2-20261130/gen5d-refs-cfs-20261215/, PR #2211) with: 3 source directories under
 one root instead of 1; no mtime pin (no committed record holds whole-second mtimes: the survival receipt has days); a
 1.5 GiB cap instead of 1 MB; new names. The diff is in README.md.
-SOURCE WALK: each source directory is reached by walk() to its parent (O_PATH, never read or listed) and opened once
-O_RDONLY through that descriptor; nothing lists fd-f1-20261027, f1b3 or any ancestor, and nothing names the cov2d-protected sibling of gen5d
-and gst (the test checks it is the only protected path under SRC_ROOT).
+SOURCE WALK (read 1): SRC_ROOT is walked ONCE; each parent of a source directory (f1b3) is descended ONCE from that
+descriptor (O_PATH, never read or listed), and each source directory is opened once O_RDONLY through its parent's, so
+the 3 directories belong to one tree as opened. The closing check walks SRC_ROOT again and requires every parent and
+source directory name to still be the directory this run opened (a tree renamed or rebuilt mid-run is rc 1). Nothing
+lists fd-f1-20261027, f1b3 or any ancestor, and nothing names the cov2d-protected sibling of gen5d and gst (the test
+checks it is the only protected path under SRC_ROOT, and traces every open, lstat and listing of a fixture run).
+PRE-COPY HASH (read 1, copy mode): after pass 1 and before DEST is made, every source is read once (O_NOATIME) and its
+sha256 must be the pin; a mismatch is rc 9 with nothing written. The copy then hashes each source again as it copies.
 Run on a Perlmutter login node by connect_f1_copy.sh: `python3 -I -B -S - <mode>` with this file on stdin.
 MODES (argv[1]):
 - copy: DEST must NOT exist (the director, 2026-12-15: a fresh DEST). It is made, every file is copied and verified, and
@@ -90,6 +95,8 @@ assert all(not f[1].endswith(".sha256") and ".partial" not in f[1] and ".tmp." n
 WROTE = [False]
 DFD = [None]    # DEST's directory descriptor: every DEST access after the mkdir goes through it
 SFD = {}        # each source directory's (by SUBDIRS entry): every source lstat and open goes through it
+RFD = [None]    # SRC_ROOT's (O_PATH), walked once
+PAR = {}        # each source directory's parent (O_PATH): "" is SRC_ROOT, "f1b3" is descended once from RFD
 PFD = [None]    # DEST_PARENT's (O_PATH): the mkdir, DEST's open and the closing check go through it
 ATIME_MOVED = [0]
 OPATH = getattr(os, "O_PATH", 0)   # Linux: a component that is searched, never read or listed
@@ -236,6 +243,57 @@ def walk(path):
     return fd
 
 
+def descend(base, rel):
+    """an O_PATH descriptor for <base>/<rel>, each component of `rel` opened O_NOFOLLOW|O_DIRECTORY through the
+    previous one's descriptor (as walk() does from "/"); `base` stays open. Nothing is read or listed (O_PATH)"""
+    fd = os.dup(base)
+    for c in rel.split("/"):
+        try:
+            nxt = os.open(c, OPATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+        finally:
+            os.close(fd)
+        fd = nxt
+    return fd
+
+
+def open_sources():
+    """SRC_ROOT walked once, each parent descended once from it, each source directory opened through its parent"""
+    RFD[0] = walk(SRC_ROOT)
+    PAR[""] = RFD[0]
+    for sub in SUBDIRS:
+        par, _, leaf = sub.rpartition("/")
+        if HOOK:
+            HOOK("before-open-dir", SRC_ROOT + "/" + sub)
+        if par not in PAR:
+            PAR[par] = descend(RFD[0], par)
+        SFD[sub] = open_dir(PAR[par], leaf, SRC_ROOT + "/" + sub)
+
+
+def still_src():
+    """closing: a fresh walk to SRC_ROOT, each parent descended again, must reach the directory PAR holds, and each
+    source directory's name in it must be the directory SFD holds (a tree renamed or rebuilt during the run is rc 1)"""
+    fresh = {}
+    try:
+        try:
+            fresh[""] = walk(SRC_ROOT)
+            for sub in SUBDIRS:
+                par, _, leaf = sub.rpartition("/")
+                if par not in fresh:
+                    fresh[par] = descend(fresh[""], par)
+                a, b = os.fstat(fresh[par]), os.fstat(PAR[par])
+                if (a.st_ino, a.st_dev) != (b.st_ino, b.st_dev):
+                    end(1, "%s is no longer the directory this run opened (a human looks)" % (SRC_ROOT + "/" + par).rstrip("/"))
+                s = os.lstat(leaf, dir_fd=fresh[par])
+                o = os.fstat(SFD[sub])
+                if (s.st_ino, s.st_dev) != (o.st_ino, o.st_dev):
+                    end(1, "%s/%s is no longer the directory this run read (a human looks)" % (SRC_ROOT, sub))
+        except OSError as e:
+            end(1, "%s: the source tree changed during the run: %s (a human looks)" % (SRC_ROOT, e))
+    finally:
+        for x in fresh.values():
+            os.close(x)
+
+
 def open_dir(pfd, leaf, path, want=None):
     """the directory `leaf` in the directory `pfd` (= `path`), opened through that descriptor: ours, and, for copy,
     the one just made"""
@@ -286,6 +344,49 @@ def lock(mode):
     return lk
 
 
+def read_source(sub, n, size, before, out_open=None, rc=1):
+    """one read of a source through its directory's descriptor (O_NOATIME, never followed): its key must be pass 1's at
+    the open and after the read, and it may not grow past the pin. out_open (copy): called after the open's checks,
+    returns the descriptor every byte is also written to (closed here after an fsync); None for the pre-copy hash.
+    Returns (sha256, bytes read)"""
+    src = SRC_ROOT + "/" + sub + "/" + n
+    if HOOK and out_open:
+        HOOK("before-open", src)
+    fd = os.open(n, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=SFD[sub])
+    try:
+        if key(os.fstat(fd)) != key(before[n]):
+            end(rc, "%s changed between pass 1 and the open" % src)
+        if HOOK and out_open:
+            HOOK("after-open", src)
+        h = hashlib.sha256(); got = 0
+        out = out_open() if out_open else None
+        try:
+            while True:
+                b = os.read(fd, CHUNK)
+                if not b:
+                    break
+                if got + len(b) > size:      # never write past the pin: the partial stays <= size
+                    end(rc, "%s grew during the read: more than the pinned %d bytes" % (src, size))
+                h.update(b); got += len(b)
+                if out is not None:
+                    write_all(out, b)
+            if out is not None:
+                os.fsync(out)
+        finally:
+            if out is not None:
+                os.close(out)
+    finally:
+        os.close(fd)
+    if HOOK and out_open:
+        HOOK("after-copy", src)
+    after = os.lstat(n, dir_fd=SFD[sub])
+    if key(after) != key(before[n]):
+        end(rc, "%s: the source changed during the read (before %s, after %s)" % (src, key(before[n]), key(after)))
+    atime_check(n, before[n], after, "after-read" if out_open else "after-prehash")
+    before[n] = after
+    return h.hexdigest(), got
+
+
 def copy_one(sub, n, size, pin, before):
     src, final = SRC_ROOT + "/" + sub + "/" + n, DEST + "/" + n
     part, shaf = n + ".partial." + TAG, n + ".sha256"
@@ -295,44 +396,19 @@ def copy_one(sub, n, size, pin, before):
             end(1, "%s/%s exists in a fresh DEST: another instance; a human looks" % (DEST, q))
         except FileNotFoundError:
             pass
-    if HOOK:
-        HOOK("before-open", src)
-    fd = os.open(n, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=SFD[sub])
-    try:
-        f = os.fstat(fd)
-        if key(f) != key(before[n]):
-            end(1, "%s changed between pass 1 and the open" % src)
-        if HOOK:
-            HOOK("after-open", src)
-        h = hashlib.sha256(); copied = 0
+    made = {}
+
+    def mkpart():
         out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640, dir_fd=DFD[0]); WROTE[0] = True
-        try:
-            ps = os.fstat(out); pkey = (ps.st_ino, ps.st_dev)   # the partial this process wrote
-            while True:
-                b = os.read(fd, CHUNK)
-                if not b:
-                    break
-                if copied + len(b) > size:      # never write past the pin: the partial stays <= size
-                    end(1, "%s grew during the read: more than the pinned %d bytes" % (src, size))
-                h.update(b); copied += len(b)
-                write_all(out, b)
-            os.fsync(out)
-        finally:
-            os.close(out)
-    finally:
-        os.close(fd)
-    if HOOK:
-        HOOK("after-copy", src)
-    after = os.lstat(n, dir_fd=SFD[sub])
-    if key(after) != key(before[n]):
-        end(1, "%s: the source changed during the read (before %s, after %s)" % (src, key(before[n]), key(after)))
-    atime_check(n, before[n], after, "after-read")
-    before[n] = after
-    src_sha = h.hexdigest()
+        ps = os.fstat(out); made["k"] = (ps.st_ino, ps.st_dev)   # the partial this process wrote
+        return out
+    src_sha, copied = read_source(sub, n, size, before, mkpart)
+    pkey = made["k"]
+    after = before[n]
     if copied != size:
         end(1, "%s: copied %d bytes, expected %d" % (src, copied, size))
-    if src_sha != pin:
-        end(1, "%s: sha256 %s differs from the committed pin %s" % (src, src_sha, pin))
+    if src_sha != pin:                  # backs the pre-copy hash: the same bytes, read again under the same key
+        end(1, "%s: sha256 %s differs from the committed pin %s at the copy" % (src, src_sha, pin))
     if HOOK:
         HOOK("before-verify", DEST + "/" + part)
     dst_sha, dst_n, dkey = hash_file(part)
@@ -386,16 +462,10 @@ def verify_one(sub, n, size, pin, before):
 
 def main(mode):
     say(step="start", mode=mode, host=os.uname()[1], pid=os.getpid(), src=SRC_ROOT, dest=DEST, files=len(FILES), bytes=TOTAL)
-    for sub in SUBDIRS:                   # each source directory: its parent walked O_PATH, the directory opened once
-        path = SRC_ROOT + "/" + sub
-        try:
-            sp = walk(path.rsplit("/", 1)[0])
-            try:
-                SFD[sub] = open_dir(sp, path.rsplit("/", 1)[1], path)
-            finally:
-                os.close(sp)
-        except OSError as e:
-            end(9, "%s: %s" % (path, e))
+    try:
+        open_sources()
+    except OSError as e:
+        end(9, "%s: %s" % (SRC_ROOT, e))
     before = {}
     for sub, n, size, pin in FILES:       # pass 1: no open, nothing written
         p = SRC_ROOT + "/" + sub + "/" + n
@@ -409,6 +479,13 @@ def main(mode):
         before[n] = s
         say(step="pass1", file=n, size=s.st_size, uid=s.st_uid, ino=s.st_ino, dev=s.st_dev, mtime_ns=s.st_mtime_ns,
             ctime_ns=s.st_ctime_ns, atime_ns=s.st_atime_ns)
+    if mode == "copy":
+        for sub, n, size, pin in FILES:   # pass 2: every source against its pin BEFORE DEST exists (rc 9, nothing written)
+            got, got_n = read_source(sub, n, size, before, rc=9)
+            if got_n != size or got != pin:
+                end(9, "%s/%s/%s: sha256 %s (%d bytes) differs from the committed pin %s (%d bytes); nothing written"
+                    % (SRC_ROOT, sub, n, got, got_n, pin, size))
+            say(step="prehash", file=n, sha256=got)
     try:
         PFD[0] = walk(DEST_PARENT)
     except OSError as e:
@@ -451,6 +528,7 @@ def main(mode):
             (key(os.lstat(n, dir_fd=DFD[0])), key(os.lstat(n + ".sha256", dir_fd=DFD[0]))) != seen[n] for n in seen):
         end(1, "%s changed while it was verified (a human looks)" % DEST)
     still_dest()
+    still_src()
     for sub, n, size, pin in FILES:       # the last lstat: every source unchanged (an atime move recorded)
         s = os.lstat(n, dir_fd=SFD[sub])
         if key(s) != key(before[n]):
