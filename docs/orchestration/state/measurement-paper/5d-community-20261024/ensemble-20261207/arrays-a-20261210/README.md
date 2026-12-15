@@ -494,6 +494,12 @@ The class has no anchors. Its members are compared with U-A in the readout, and 
     `-executed-exact-any`, `-stage1-dropped`). Each has an SA139R2 or check_packing replacement on the new code
     (`-r2` suffixes, `SA139-cp-*`, `-gen-fg-*`, `-gen-code-*`).
 
+  The fleet run of 250 at `e334dfea` (`tests/fleet-mutants-setA139-e334dfea.txt`) killed 242. Its 7 real survivors
+  each now have a test: pilot-c's pinned, byte-exact reader (`test_the_pilot_c_fetch_is_read_at_its_pin_byte_exactly`),
+  a fetch with tails but no manifest, C-REPEAT's member row not PASS, the frozen guard's fresh empty cwd outside the
+  repository, and the setA table's code against the guard's pins (`test_the_setA_tables_code_must_be_the_guards_pins`).
+  They are re-run in `tests/fleet-mutants-setA139-surv7-*.txt`.
+
 ## Files
 
 | file | what |

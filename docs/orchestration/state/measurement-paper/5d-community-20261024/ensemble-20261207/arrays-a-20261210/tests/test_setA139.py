@@ -428,6 +428,8 @@ class Builder(unittest.TestCase):
             "repeat attempt unnamed node": (records(repeat={**rep, "attempts": {"data_b1_j101": {**ratt, "node": None}}}),
                                             "repeat attempt is not"),
             "repeat C-REPEAT fail": (records(repeat={**rep, "c_repeat": {**rep["c_repeat"], "pass": False}}), "C-REPEAT PASS"),
+            "C-REPEAT's member row not PASS (the top-level pass kept)": (records(repeat={**rep, "c_repeat": {
+                "pass": True, "attempts": {"data_b1_j101": {**crep, "pass": False}}}}), "C-REPEAT PASS"),
             "C-REPEAT of other nodes": (records(repeat={**rep, "c_repeat": {"pass": True, "attempts": {"data_b1_j101": {
                 **crep, "nodes": ["nid005", NODES[1]]}}}}), "C-REPEAT PASS"),
             "both attempts on one node": (records(main={**main, "attempts": {"data_b1_j101": {**att, "node": NODES[1]}}},
@@ -468,6 +470,8 @@ class Builder(unittest.TestCase):
             "no rc=0 last line": (b"\n".join(lines[:-2]) + b"\n", "not a whole fetch"),
             "an rc=3 last line": (raw.replace(lines[-2], lines[-2].replace(b"rc=0", b"rc=3")), "not a whole fetch"),
             "text after the last line": (raw + b"x\n", "not a whole fetch"),
+            "no manifest (a tail, then the footer)": (raw[:man] + b"== TAIL main/task-0/logs/x.out\nlog\n" + lines[-2] + b"\n",
+                                                      "not a whole fetch"),
             "the real block moved into an unframed tail": (
                 raw[:man].replace(blk, b"") + b"== TAIL main/task-0/logs/data_b1_j101.out\n" + blk + raw[man:],
                 "dumps no main/task-0/data_b1_j101/run.json"),
@@ -534,14 +538,54 @@ class Builder(unittest.TestCase):
 
         def spy(cmd, *a, **k):
             if "-c" in cmd and mt._FROZEN_CHILD in cmd:
-                calls.append((cmd, k.get("cwd")))
+                cwd = Path(k.get("cwd")).resolve()
+                calls.append((cmd, cwd, cwd.is_dir() and not any(cwd.iterdir())))
             return real_run(cmd, *a, **k)
         with unittest.mock.patch.object(mt.subprocess, "run", spy):
             build(self.raw)
-        [(cmd, cwd)] = calls
+        [(cmd, cwd, empty)] = calls
         self.assertEqual(cmd[:5], ["/usr/bin/env", "-i", "PATH=/usr/bin:/bin", sys.executable, "-I"])
         self.assertIn("-B", cmd)
-        self.assertNotEqual(Path(cwd).resolve(), Path.cwd().resolve())
+        self.assertTrue(empty, cwd)                                         # a fresh empty dir, nothing to import
+        self.assertFalse(cwd.is_relative_to(Path(REPO).resolve()), cwd)
+        self.assertNotEqual(cwd, Path.cwd().resolve())
+
+    def test_the_setA_tables_code_must_be_the_guards_pins(self):
+        """M3: when the guard's pins hold a file the setA table's code set lacks (and run.json's code matches them), the
+        table check alone refuses"""
+        real = mt.frozen_guard
+        extra = "nd-unfolding/uq_math.py"
+        digest = sha(show(extra, P2))
+
+        def more(*a, **k):
+            g = real(*a, **k)
+            return {**g, "pins": {**g["pins"], extra: digest}}
+        code = {**run_doc()["code"], f"{PWABS}/deploy/producer-{P2}/{extra}": digest}
+        with unittest.mock.patch.object(mt, "frozen_guard", more):
+            self.refuses(fetched(records(run=run_doc(code=code))), "code set plus nd-unfolding/s5p_stage1_inspect.py is not")
+
+    def test_the_pilot_c_fetch_is_read_at_its_pin_byte_exactly(self):
+        """D01: pilot-c's committed fetch is read only at its pinned bytes, each block byte-exactly, a path once"""
+        raw = show(mt.PILOT_C_FETCH)
+        files = mt.fetch_files(raw)
+        self.assertTrue(files)
+        with self.assertRaises(mt.Refused) as cm:
+            mt.fetch_files(raw + b"\n")
+        self.assertIn("is not its pinned bytes", str(cm.exception))
+        head = next(l for l in raw.split(b"\n") if l.startswith(b"== FILE "))
+        i = raw.index(head + b"\n")
+        n = int(head.rsplit(b"bytes=", 1)[1])
+        blk = raw[i:i + len(head) + 1 + n + 1]
+        body = blk[len(head) + 1:-1]
+        flipped = bytes([body[0] ^ 1]) + body[1:]
+        for what, bad, why in (("a block printed twice", raw + blk, "printed twice"),
+                               ("a block not at its sha256", raw.replace(blk, blk[:len(head) + 1] + flipped + b"\n", 1),
+                                "is not its header's bytes, sha256 and newline")):
+            with self.subTest(what=what):
+                with unittest.mock.patch.object(mt, "PILOT_C_FETCH_SHA", sha(bad)):
+                    with self.assertRaises(mt.Refused) as cm:
+                        mt.fetch_files(bad)
+                self.assertIn(why, str(cm.exception))
 
     def test_the_frozen_guard_refuses_a_producer_the_runtime_refuses(self):
         """M3: a producer whose declared file is not at its declared digest, or not tracked, or tracked twice, refuses
@@ -777,6 +821,11 @@ class Driver(unittest.TestCase):
 
         def fetch_of_another_pw(t):                     # a committed fetch of another PW, and the table's marker kept
             t["validations"]["setA"].update(fetch=fake, fetch_sha256=sha(forged))
+        elsewhere = f"{REL}/s.out"                      # the fetch's own bytes, committed outside any production fetch dir
+        (self.w / elsewhere).write_bytes(self.raw)
+
+        def fetch_elsewhere(t):
+            t["validations"]["setA"].update(fetch=elsewhere)
 
         HEAD, VSET = "is not ens_data_fix.py --reference-free", "validations are not exactly"
         RF = "is not reference-free on the table's manifest, roster and validation"
@@ -802,6 +851,7 @@ class Driver(unittest.TestCase):
             "the fetch at another sha": (fetch_other_bytes, "the setA validation's fetch"),
             "a committed fetch of another PW, the marker kept": (fetch_of_another_pw, "is not the done marker"),
             "the fetch named nowhere": (lambda t: t["validations"]["setA"].pop("fetch"), "names no committed"),
+            "the fetch's bytes outside a production fetch dir": (fetch_elsewhere, "names no committed"),
             "another code set": (lambda t: m0(t).update(code_sha256={**m0(t)["code_sha256"], "nd-unfolding/x.py": "0" * 64}),
                                  "code set is not its validation's executed set"),
             "the code set shortened coherently": (code_short, "code set is not the setA table's"),
