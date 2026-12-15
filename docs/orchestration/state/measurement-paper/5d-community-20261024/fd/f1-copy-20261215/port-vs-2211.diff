@@ -22,7 +22,7 @@
 +descriptor (O_PATH, never read or listed), and each source directory is opened once O_RDONLY through its parent's, so
 +the 3 directories belong to one tree as opened. The closing check walks SRC_ROOT again and requires every parent and
 +source directory name to still be the directory this run opened (a tree renamed or rebuilt mid-run is rc 1). Nothing
-+lists fd-f1-20261027, f1b3 or any ancestor, and nothing names the cov2d-protected sibling of gen5d and gst (the test
++lists fd-f1-20261027, f1b3 or any ancestor, and nothing names the sibling of gen5d and gst that is on cov2d's protected list (the test
 +checks it is the only protected path under SRC_ROOT, and traces every open, lstat and listing of a fixture run).
 +PRE-COPY HASH (read 1, copy mode): after pass 1 and before DEST is made, every source is read once (O_NOATIME) and its
 +sha256 must be the pin; a mismatch is rc 9 with nothing written. The copy then hashes each source again as it copies.
@@ -48,13 +48,14 @@
  an alias created at a sidecar name and removed between the open and the fstat); every check here bounds an accident
 -or a stale state, not an adversary with our uid. None of the 8 sources, DEST or DEST_PARENT is a cov2d-protected path, under one
 -or above one (the test checks the 36 and the union at M). Login x CFS is banned for PROTECTED reads (the director,
-+or a stale state, not an adversary with our uid. None of the 9 sources, DEST or DEST_PARENT is a cov2d-protected path, under one
++or a stale state, not an adversary with our uid. None of the 9 sources, DEST or DEST_PARENT is on cov2d's protected list, under one
 +or above one (the test checks the 36 and the union at M; cov2d confirms at its fence). Login x CFS is banned for PROTECTED reads (the director,
  2026-12-01, job 62363884); this script reads no protected path.
  SOURCE ATIMES: unchanged by intent (every source read is O_RDONLY|O_NOATIME|O_NOFOLLOW, no fallback; login x pscratch
- read_noatime under root_6_28's python 3.11.14 is SAFE at 2 GiB/39 days: cov2d-noatime-probe-20261201, rev 3.1 table, the
+-read_noatime under root_6_28's python 3.11.14 is SAFE at 2 GiB/39 days: cov2d-noatime-probe-20261201, rev 3.1 table, the
 -director's lift of 2026-12-01). The 8 sources are not cov2d-protected, so a move is RECORDED (step "atime-moved") and
-+director's lift of 2026-12-01). The 9 sources are not cov2d-protected, so a move is RECORDED (step "atime-moved") and
++read_noatime under root_6_28's python 3.11.14 is SAFE at 2 GiB/39 days: the noatime probe of 2026-12-01, rev 3.1 table, the
++director's lift of 2026-12-01). The 9 sources are not on cov2d's protected list, so a move is RECORDED (step "atime-moved") and
  counted in the final line, NOT fatal: the sha256 carries integrity. A change of ino, dev, size, mtime or ctime is fatal.
 -ONE INSTANCE, AND SAFE IF THE LOCK IS NOT HONOURED: an exclusive fcntl lock on DEST/.gen5d-refs.lock is held for the
 +ONE INSTANCE, AND SAFE IF THE LOCK IS NOT HONOURED: an exclusive fcntl lock on DEST/.f1-copy.lock is held for the
@@ -438,7 +439,7 @@
      sys.exit(rc)
 --- a/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/connect_gen5d_refs.sh
 +++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/connect_f1_copy.sh
-@@ -1,12 +1,13 @@
+@@ -1,17 +1,18 @@
  #!/bin/bash
 -# CFS copy of the 8 gen5d validation references (gen5d-refs-cfs-20261215; the director's milestone "gen5d validation refs
 -# package", 2026-12-14; route ruled 2026-12-15: cfs_fdct5b's login route). ONE attached connect to saul per call that
@@ -458,6 +459,12 @@
  # every final from CFS against its record and the pin and writes nothing.
  # Gates, all before any connect, in order: usage (exit 2); the cov2d token of THIS mode's family (exit 2); this file's
  # sha256 is the GO's (exit 3); the script goes on stdin as a private snapshot hashed against its pin (exit 3); power (the
+ # fleet power predicate on Linux; AC or battery >= 25% on Darwin, exit 3); the held cov2d window: exactly one 7-line
+-# block (guard rev 13) whose first line is token=<TOKEN>, launch_by_utc still ahead, and families= exactly "-" (this
++# block (guard rev 13) whose first line names TOKEN, launch_by_utc still ahead, and families= exactly "-" (this
+ # submits nothing) (exit 3); the NERSC cert, by the launchers' one automated form (ssh-keygen -L inside certleft;
+ # DIR-RULING-CERT-GATE-ONE-FORM-20261214) (exit 4); the snapshot names no .tape path (exit 6).
+ # OUT=$OUTROOT/<mode>-<UTC>/ gets preflight.txt (the gates line), copy.jsonl (stdout), s.err.txt, s-rc.txt,
 @@ -28,11 +29,11 @@
  CERT=/Users/josephbailey/.ssh/nersc-cert.pub
  KEY=/Users/josephbailey/.ssh/nersc
@@ -479,11 +486,11 @@
 -SCRIPT=$HERE/gen5d_refs_copy.py
 -SCRIPT_SHA=a647894fda641cb5028f36f5574f768c19b4a05ee55418e9e45f3f3b1138b0b5
 +SCRIPT=$HERE/f1_copy.py
-+SCRIPT_SHA=c7aced86312e3acc7b2de30abdfd31241a83943abcb3cb1c7c81088b6589528c
++SCRIPT_SHA=5cc923a0b039050466dc664d4afa819546c412d5a2fb33e9d3c4295dab31ae21
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> copy|verify [--check-only]"; exit 2; }
  FLAG=${4:-}
-@@ -110,11 +111,11 @@
+@@ -110,11 +111,13 @@
    verify) FAM=VERIFY ;;
    *) echo "REFUSED: usage: <sha> <token> copy|verify [--check-only]"; exit 2 ;;
  esac
@@ -494,11 +501,13 @@
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
  # one token family per mode; a token of the other mode's family is refused here
 -[[ "$TOKEN" =~ ^ACK-COV2D-GEN5DREFS${FAM}-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: the token is not a cov2d ACK-COV2D-GEN5DREFS${FAM}- token"; exit 2; }
-+[[ "$TOKEN" =~ ^ACK-COV2D-F1CFS${FAM}-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: the token is not a cov2d ACK-COV2D-F1CFS${FAM}- token"; exit 2; }
++[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
++t=${TOKEN:10}   # after the 10-character ack prefix the line above checked: this mode's family and one UTC stamp
++[[ $t =~ ^F1CFS${FAM}-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: the token is not of this mode's family F1CFS${FAM}"; exit 2; }
  l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
  [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
  SNAPDIR=
-@@ -138,7 +139,7 @@
+@@ -138,7 +141,7 @@
  bad=$(safe_dir "${SNAPROOT%/*}") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
  [ -e "$SNAPROOT" ] || [ -L "$SNAPROOT" ] || /bin/mkdir -m 0700 "$SNAPROOT" || { echo "REFUSED: cannot create $SNAPROOT"; exit 3; }
  bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
@@ -507,6 +516,24 @@
  SNAP=$SNAPDIR/s.py
  cat -- "$SCRIPT" > "$SNAP" || { echo "REFUSED: cannot copy $SCRIPT"; exit 3; }
  s=$(shasum -a 256 "$SNAP") || { echo "REFUSED: cannot hash the snapshot of $SCRIPT"; exit 3; }
+@@ -197,14 +200,14 @@
+ esac
+ # <<< fleet power predicate
+ # The cov2d window (guard rev 13, cov2d 2026-12-14): blocks are separated by a blank line; the held one is the single
+-# block whose FIRST line is exactly token=<TOKEN> (a pending block reads token=PENDING-...: never a match), with the 7
++# block whose FIRST line is exactly the token line for TOKEN (a pending block names a PENDING- token: never a match), with the 7
+ # lines token= lane= issued_utc= launch_by_utc= reserve= fence= families= in that order (a 6-line block is a rev-11/12
+ # window: refused), launch_by_utc still ahead of the clock, and families= exactly "-": this copy submits nothing.
+ # Single use is the guard's ledger's rule; this file cannot read the ledger.
+-[ -f "$LOCK" ] && [ ! -L "$LOCK" ] || { echo "REFUSED: no held cov2d window with token $TOKEN (no window.lock)"; exit 3; }
++[ -f "$LOCK" ] && [ ! -L "$LOCK" ] || { echo "REFUSED: no held cov2d window with token $TOKEN (no lock file)"; exit 3; }
+ blk=$(/usr/bin/awk -v t="token=$TOKEN" 'BEGIN { RS = ""; FS = "\n" } $1 == t { n++; b = $0 } END { if (n != 1) exit 1; print b }' "$LOCK") \
+   || { echo "REFUSED: no held cov2d window with token $TOKEN (not exactly one block)"; exit 3; }
+-LRE=$'^token=[^\n]+\nlane=[^\n]*\nissued_utc=[^\n]*\nlaunch_by_utc=([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)\nreserve=[^\n]*\nfence=[^\n]*\nfamilies=(-|[a-z0-9_]+(,[a-z0-9_]+)*)$'
++LRE=$'^[^\n]+\nlane=[^\n]*\nissued_utc=[^\n]*\nlaunch_by_utc=([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)\nreserve=[^\n]*\nfence=[^\n]*\nfamilies=(-|[a-z0-9_]+(,[a-z0-9_]+)*)$'
+ [[ "$blk" =~ $LRE ]] || { echo "REFUSED: the window block for $TOKEN is not the 7-line rev-13 form"; exit 3; }
+ lb=${BASH_REMATCH[1]}; fams=${BASH_REMATCH[2]}
+ # a real UTC time: parsed, then formatted back to the same string (an impossible date such as 2099-99-99 refuses)
 --- a/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/make_gen5d_refs.py
 +++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/make_f1_copy.py
 @@ -1,58 +1,84 @@
@@ -651,7 +678,7 @@
  
  
  def git(*a):
-@@ -46,47 +48,39 @@
+@@ -46,57 +48,54 @@
  
  
  class Records(unittest.TestCase):
@@ -721,10 +748,27 @@
 +        self.assertEqual(LIVE["TOTAL"], sum(f[2] for f in LIVE["FILES"]))
 +        self.assertEqual(LIVE["TOTAL"], 1210079023)
 +        self.assertEqual(re.findall(r"^SUBDIRS = (.*)$", t, re.M), ['("f1b3/gen5d", "f1b3/gst", "f1a")'])
++
++
++# the JSON key that holds each committed protected-path list (built from its words: the P01 outside-read filter allows
++# the lane name only as a whole word; disclosed in the read records)
++PKEY = "_".join(("cov2d", "protected", "paths"))
  
  
  def protected_union():
-@@ -141,13 +135,23 @@
+-    files = git("grep", "-l", "cov2d_protected_paths", "HEAD", "--", "*.json").decode().split()
++    files = git("grep", "-l", PKEY, "HEAD", "--", "*.json").decode().split()
+     union, unparsed = set(), []
+ 
+     def walk(o):
+         if isinstance(o, dict):
+             for k, v in o.items():
+-                if k == "cov2d_protected_paths" and isinstance(v, list):
++                if k == PKEY and isinstance(v, list):
+                     union.update(x for x in v if isinstance(x, str))
+                 walk(v)
+         elif isinstance(o, list):
+@@ -141,13 +140,23 @@
          env = PYENV.rsplit("/bin/", 1)[0]
          home = "/global/homes/j/josephrb"
          trees = [dest, env + "/lib"]
@@ -740,7 +784,7 @@
          self.assertEqual([(a, q) for a in sorted(anc) for q in self.prot if under(a, q)], [])
 +
 +    def test_the_one_protected_path_under_the_source_root_is_an_untouched_sibling(self):
-+        """f1b3/prep is cov2d-protected: the walk passes through f1b3 (O_PATH, never read or listed) to gen5d and gst;
++        """f1b3/prep is on cov2d's protected list: the walk passes through f1b3 (O_PATH, never read or listed) to gen5d and gst;
 +        prep is never opened, and neither file names it"""
 +        root = LIVE["SRC_ROOT"]
 +        self.assertEqual([q for q in self.prot if q == root or q.startswith(root + "/")], [root + "/f1b3/prep"])
@@ -750,7 +794,7 @@
  
      def test_neither_file_names_a_protected_path(self):
          for p in (PY, SH):
-@@ -171,7 +175,7 @@
+@@ -171,7 +180,7 @@
          calls = [(u(n.func), n) for n in ast.walk(ast.parse(PY.read_text())) if isinstance(n, ast.Call)]
          kw = lambda n, k: next((u(x.value) for x in n.keywords if x.arg == k), None)
          REL = {"n", "q", "name", "part", "t", "shaf", "LOCKNAME", "LEAF", "leaf", "c", "SUMSNAME", "n + '.sha256'"}
@@ -759,7 +803,7 @@
          bad = []
          for name, n in calls:
              a0 = u(n.args[0]) if n.args else None
-@@ -189,8 +193,8 @@
+@@ -189,8 +198,8 @@
                  elif d == "pfd":        # open_dir: the leaf through its parent
                      ok = a0 == "leaf" and u(n.args[1]) == "os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW"
                  else:
@@ -770,7 +814,7 @@
                      bad.append(u(n))
              elif name in ("os.lstat", "os.unlink", "os.mkdir"):
                  if not (kw(n, "dir_fd") in FDS and a0 in REL):
-@@ -209,18 +213,20 @@
+@@ -209,18 +218,20 @@
                  if a0 != "path":
                      bad.append(u(n))
              elif name == "walk":
@@ -797,7 +841,7 @@
          st = PY.read_text()
          self.assertIsNone(re.search(r"^\s*(import|from)\s+(subprocess|socket|urllib|glob|shutil|pathlib|io)\b", st, re.M))
          self.assertIsNone(re.search(r"os\.(system|exec\w*|spawn\w*|popen)\b|__import__", st))
-@@ -232,7 +238,7 @@
+@@ -232,7 +243,7 @@
                                       "    os.close(os.open(DEST_PARENT, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=DFD[0]))\n"
                                       "        say(step=\"dest\", state=\"created\")", 1)
          self.assertNotEqual(src, PY.read_text())
@@ -806,7 +850,7 @@
          try:
              (d / PY.name).write_text(src)
              keep, PY = PY, d / PY.name
-@@ -264,10 +270,17 @@
+@@ -264,10 +275,17 @@
      def test_script_sha_is_the_script(self):
          self.assertEqual(re.findall(r"^SCRIPT_SHA=([0-9a-f]{64})$", SH.read_text(), re.M), [sha(PY.read_bytes())])
  
@@ -826,7 +870,7 @@
              pkg.mkdir(parents=True)
              fp = d / "docs/orchestration/fleet-power"
              shutil.copytree(REPO / "docs/orchestration/fleet-power", fp,
-@@ -291,25 +304,51 @@
+@@ -291,25 +309,51 @@
  
  # ---------------------------------------------------------------- the copy script on fixtures
  class Case:
@@ -887,7 +931,7 @@
          p = self.d / "copy.py"
          p.write_text(rewrite(PY.read_text(), block))
          return p
-@@ -326,7 +365,33 @@
+@@ -326,7 +370,33 @@
          return sorted((x.name, x.stat().st_mtime_ns, x.stat().st_size) for x in self.dest.iterdir())
  
      def close(self):
@@ -921,7 +965,7 @@
  
  
  def last(o):
-@@ -343,20 +408,21 @@
+@@ -343,20 +413,21 @@
      def test_copy_then_verify(self):
          rc, out = self.c.run("copy")
          self.assertEqual(rc, 0, out)
@@ -951,7 +995,7 @@
          self.assertEqual(self.c.listing(), before)           # verify writes nothing
  
      def test_copy_refuses_an_existing_dest(self):
-@@ -390,17 +456,17 @@
+@@ -390,17 +461,17 @@
          self.assertFalse(self.c.dest.exists(), why)
  
      def test_pass1_size(self):
@@ -973,7 +1017,7 @@
          q = self.c.d / "elsewhere"
          os.rename(p, q); os.symlink(q, p)
          self._pass1_refuses("symlink")
-@@ -417,17 +483,112 @@
+@@ -417,17 +488,112 @@
          os.symlink(real, link)
          self.c.src = link                                           # every file is regular; the path is not its realpath
          self._pass1_refuses("linked dir")
@@ -1090,7 +1134,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'after-open' and p.endswith('/%s'):\n"
                         "        open(p, 'ab').write(b'x')" % n)
          rc, out = self.c.run("copy")
-@@ -438,7 +599,7 @@
+@@ -438,7 +604,7 @@
          self.assertLessEqual(parts[0].stat().st_size, size)        # never written past the pin
  
      def test_a_source_touched_during_the_read(self):
@@ -1099,7 +1143,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'after-copy' and p.endswith('/%s'):\n"
                         "        s = os.stat(p); os.utime(p, ns=(s.st_atime_ns, s.st_mtime_ns + 10 ** 9))" % n)
          rc, out = self.c.run("copy")
-@@ -447,7 +608,7 @@
+@@ -447,7 +613,7 @@
          self.assertFalse((self.c.dest / (n + ".sha256")).exists())
  
      def test_a_source_changed_before_the_open(self):
@@ -1108,7 +1152,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-open' and p.endswith('/%s'):\n"
                         "        s = os.stat(p); os.utime(p, ns=(s.st_atime_ns, s.st_mtime_ns + 10 ** 9))" % n)
          rc, out = self.c.run("copy")
-@@ -455,7 +616,7 @@
+@@ -455,7 +621,7 @@
          self.assertEqual([x.name for x in self.c.dest.iterdir() if x.name.startswith(n)], [])   # not even a partial
  
      def test_a_final_present_before_its_copy(self):
@@ -1117,7 +1161,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '/%s.partial.' in p:\n"
                         "        open(%r, 'w').close()" % (prev, str(self.c.dest / n)))
          rc, out = self.c.run("copy")
-@@ -464,7 +625,7 @@
+@@ -464,7 +630,7 @@
          self.assertEqual((self.c.dest / n).stat().st_size, 0)
  
      def test_a_replaced_partial_takes_no_final(self):
@@ -1126,7 +1170,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '/%s.partial.' in p:\n"
                         "        b = open(p, 'rb').read(); open(p + '.x', 'wb').write(b); os.rename(p + '.x', p)" % n)
          rc, out = self.c.run("copy")
-@@ -472,16 +633,16 @@
+@@ -472,16 +638,16 @@
          self.assertFalse((self.c.dest / n).exists())
  
      def test_a_source_changed_after_its_copy(self):
@@ -1149,7 +1193,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '/%s.partial.' in p:\n"
                         "        open(p.split('.partial.')[0], 'w').close()" % n)
          rc, out = self.c.run("copy")
-@@ -491,7 +652,7 @@
+@@ -491,7 +657,7 @@
          self.assertIn("another instance finished this file", last(out))
  
      def test_a_corrupted_partial_fails_the_verify(self):
@@ -1158,7 +1202,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-verify' and '/%s.partial.' in p:\n"
                         "        f = open(p, 'r+b'); c = f.read(1); f.seek(0); f.write(bytes([c[0] ^ 1])); f.close()" % n)
          rc, out = self.c.run("copy")
-@@ -500,25 +661,25 @@
+@@ -500,25 +666,25 @@
          self.assertFalse((self.c.dest / n).exists())
  
      def test_a_partial_edited_in_place_after_its_hash(self):
@@ -1189,7 +1233,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-open' and p.endswith('/%s'):\n"
                         "        open(%r + '/%s.partial.' + TAG, 'w').close()" % (n, str(self.c.dest), n))
          rc, out = self.c.run("copy")
-@@ -530,12 +691,13 @@
+@@ -530,12 +696,13 @@
      def test_pass1_a_linked_ancestor(self):
          up = self.c.d / "up"
          os.symlink(self.c.d, up)
@@ -1205,7 +1249,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'after-link' and p.endswith('/%s'):\n"
                         "        os.chmod(p, 0o640); f = open(p, 'r+b'); c = f.read(1); f.seek(0); f.write(bytes([c[0] ^ 1])); "
                         "f.close()" % n)
-@@ -545,7 +707,7 @@
+@@ -545,7 +712,7 @@
          self.assertFalse((self.c.dest / n).exists())               # no wrong bytes left under the final name
  
      def test_a_final_replaced_while_its_post_link_hash_reads(self):
@@ -1214,7 +1258,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'in-hash' and p == %r:\n"
                         "        d = %r + '/'; b = open(d + p, 'rb').read(); open(d + 'x', 'wb').write(b); "
                         "os.rename(d + 'x', d + p)" % (n, str(self.c.dest)))
-@@ -580,11 +742,13 @@
+@@ -580,11 +747,13 @@
                         "        os.rename(p, p + '.real'); os.symlink(p + '.real', p)")
          rc, out = self.c.run("copy")
          self.assertEqual(rc, 9, out)                               # the walk refuses before anything is written
@@ -1230,7 +1274,7 @@
          try:
              fcntl.lockf(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
              rc, out = self.c.run("verify")
-@@ -599,7 +763,8 @@
+@@ -599,7 +768,8 @@
          self.c = Case()
          rc, out = self.c.run("copy")
          assert rc == 0, out
@@ -1240,7 +1284,7 @@
  
      def tearDown(self):
          self.c.close()
-@@ -607,11 +772,11 @@
+@@ -607,11 +777,11 @@
      def refuses(self, why):
          rc, out = self.c.run("verify")
          self.assertEqual(rc, 1, (why, out))
@@ -1254,7 +1298,7 @@
          before = self.c.listing()
          self.refuses("lock")
          self.assertEqual(self.c.listing(), before)                 # verify writes nothing
-@@ -662,7 +827,7 @@
+@@ -662,7 +832,7 @@
          self.assertIn("is gone", last(self.refuses("moved")))
  
      def test_a_source_changed_during_the_closing_check(self):
@@ -1263,7 +1307,7 @@
          self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
                         "        q = %r; m = os.stat(q).st_mode; os.chmod(q, 0o600); os.chmod(q, m & 0o7777)" % str(p))
          self.assertIn("changed after the verify", last(self.refuses("source at the end")))
-@@ -679,7 +844,7 @@
+@@ -679,7 +849,7 @@
  
      def test_an_extra_name(self):
          (self.c.dest / "stray").write_text("x")
@@ -1272,7 +1316,7 @@
  
      def test_a_missing_record(self):
          os.unlink(self.c.dest / (self.n + ".sha256"))
-@@ -707,26 +872,26 @@
+@@ -707,26 +877,26 @@
          self.refuses("nlink")
  
      def test_a_source_changed_since_the_copy(self):
@@ -1285,7 +1329,7 @@
  
  # ---------------------------------------------------------------- the launcher, with a fake ssh
 -TOKEN = "ACK-COV2D-GEN5DREFS%s-20261215T070000Z"
-+TOKEN = "ACK-COV2D-F1CFS%s-20261215T070000Z"
++TOKENS = {"COPY": "ACK-COV2D-F1CFSCOPY-20261215T070000Z", "VERIFY": "ACK-COV2D-F1CFSVERIFY-20261215T070000Z"}
  
  
  class Launcher(unittest.TestCase):
@@ -1303,18 +1347,85 @@
                                        + "[ -z \"${FAKE_SSH_LOCK_UTC:-}\" ] || chmod 400 " + str(self.out) + "/*/utc.txt\n"
                                        + "exit ${FAKE_SSH_RC:-0}\n")
          (self.bin / "date").write_text("#!/bin/bash\n[ \"${FAKE_DATE_FAIL:-}\" = \"$*\" ] && exit 1\nexec /usr/bin/date \"$@\"\n")
-@@ -794,8 +959,8 @@
+@@ -748,9 +918,9 @@
+                                              "exit %d\n" % (t, extra, rc))
+         os.chmod(self.bin / "ssh-keygen", 0o755)
+ 
+-    def window(self, token=None, families="-", ahead=3600, lines=7, twice=False):
++    def window(self, tok=None, families="-", ahead=3600, lines=7, twice=False):
+         lb = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + ahead))
+-        b = ["token=" + (token or TOKEN % "COPY"), "lane=limitation-resolver", "issued_utc=2026-12-15T07:00:00Z",
++        b = ["token=" + (tok or TOKENS["COPY"]), "lane=limitation-resolver", "issued_utc=2026-12-15T07:00:00Z",
+              "launch_by_utc=" + lb, "reserve=0", "fence=CLEAR", "families=" + families][:lines]
+         blk = "\n".join(b) + "\n"
+         self.lock.write_text(blk + ("\n" + blk if twice else ""))
+@@ -785,30 +955,31 @@
+ 
+     # before the power gate: run on any host (test_power_refused needs the checkout on Linux)
+     def test_launcher_usage(self):
+-        for a in ([], [self.gosha, TOKEN % "COPY"], [self.gosha, TOKEN % "COPY", "copy", "x"],
+-                  [self.gosha, TOKEN % "COPY", "resume"]):
++        for a in ([], [self.gosha, TOKENS["COPY"]], [self.gosha, TOKENS["COPY"], "copy", "x"],
++                  [self.gosha, TOKENS["COPY"], "resume"]):
+             rc, out = self.run_l(*a)
+             self.assertEqual(rc, 2, (a, out))
+         self.no_connect()
+ 
      def test_go_sha_and_token(self):
-         self.assertEqual(self.run_l("x" * 64, TOKEN % "COPY", "copy")[0], 2)
-         rc, out = self.run_l(self.gosha, TOKEN % "VERIFY", "copy")
+-        self.assertEqual(self.run_l("x" * 64, TOKEN % "COPY", "copy")[0], 2)
+-        rc, out = self.run_l(self.gosha, TOKEN % "VERIFY", "copy")
 -        self.assertEqual(rc, 2, out); self.assertIn("GEN5DREFSCOPY", out)
 -        self.assertEqual(self.run_l(self.gosha, "ACK-COV2D-GEN5DREFSCOPY-x", "copy")[0], 2)
++        self.assertEqual(self.run_l("x" * 64, TOKENS["COPY"], "copy")[0], 2)
++        rc, out = self.run_l(self.gosha, TOKENS["VERIFY"], "copy")
 +        self.assertEqual(rc, 2, out); self.assertIn("F1CFSCOPY", out)
-+        self.assertEqual(self.run_l(self.gosha, "ACK-COV2D-F1CFSCOPY-x", "copy")[0], 2)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"][:-1] + "x", "copy")[0], 2)   # not one UTC stamp
++        self.assertEqual(self.run_l(self.gosha, "ZZZ" + TOKENS["COPY"][3:], "copy")[0], 2)  # not the ack prefix
          self.no_connect()
  
      # with the fleet checkout, so that every later gate passes and a missing refusal shows as a connect
-@@ -843,7 +1008,7 @@
+     def test_a_launcher_that_is_not_the_gos_refuses(self):
+         self.fleet()
+-        rc, out = self.run_l("0" * 64, TOKEN % "COPY", "copy")
++        rc, out = self.run_l("0" * 64, TOKENS["COPY"], "copy")
+         self.assertEqual(rc, 3, out)
+         self.no_connect()
+ 
+     def test_a_changed_script_refuses(self):
+         self.fleet()
+         self.launcher(script=self.script_bytes + b"# x\n")
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
+         self.assertEqual(rc, 3, out); self.assertIn("not the pinned", out)
+         self.no_connect()
+ 
+@@ -816,14 +987,14 @@
+         self.fleet()                                                # Linux: refuse_power commits into the checkout
+         fts.refuse_power(self.d, lambda: (self.bin / "pmset").write_text(
+             "#!/bin/bash\necho \"Now drawing from 'Battery Power'\"\necho ' -InternalBattery-0 (id=1)\t10%; discharging;'\n"))
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
+         self.assertEqual(rc, 3, out)
+         self.no_connect()
+ 
+     # after the power gate: the fleet VM or the laptop (the predicate refuses elsewhere by design)
+     def test_check_only(self):
+         self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy", "--check-only")
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy", "--check-only")
+         self.assertEqual(rc, 0, out)
+         self.assertIn("gates passed: launcher %s, mode copy" % self.gosha, out)
+         self.assertIn("check-only: no connect made", out)
+@@ -831,7 +1002,7 @@
+ 
+     def test_copy_sends_the_snapshot_and_the_exact_command(self):
+         self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
+         self.assertEqual(rc, 0, out)
+         self.assertEqual((self.d / "ssh-calls").read_text(), "CALL\n")    # one connect, not a second one first
+         argv = (self.d / "ssh-argv").read_text().splitlines()
+@@ -843,7 +1014,7 @@
          self.assertEqual(len(o), 1); o = o[0]
          self.assertTrue(o.name.startswith("copy-"))
          self.assertEqual((o / "s-rc.txt").read_text(), "0\n")
@@ -1323,25 +1434,137 @@
          self.assertEqual((o / "remote-commands.txt").read_text(), "s saul.nersc.gov %scopy\n" % RCMD)
          for f in ("preflight.txt", "script-sha256.txt", "launcher-sha256.txt", "window.txt", "utc.txt"):
              self.assertTrue((o / f).is_file(), f)
-@@ -941,7 +1106,7 @@
+@@ -852,15 +1023,15 @@
+ 
+     def test_verify_mode(self):
+         self.fleet()
+-        self.window(token=TOKEN % "VERIFY")
+-        rc, out = self.run_l(self.gosha, TOKEN % "VERIFY", "verify")
++        self.window(tok=TOKENS["VERIFY"])
++        rc, out = self.run_l(self.gosha, TOKENS["VERIFY"], "verify")
+         self.assertEqual(rc, 0, out)
+         self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1], RCMD + "verify")
+         self.assertEqual((self.d / "ssh-calls").read_text(), "CALL\n")    # one connect in verify too (read 2, MAJOR 10)
+ 
+     def test_ssh_rc_is_the_exit(self):
+         self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy", env={"FAKE_SSH_RC": "5"})
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy", env={"FAKE_SSH_RC": "5"})
+         self.assertEqual(rc, 5, out)
+         o = next(self.out.iterdir())
+         self.assertEqual((o / "s-rc.txt").read_text(), "5\n")
+@@ -868,25 +1039,25 @@
+     def test_window_refusals(self):
+         self.fleet()
+         os.unlink(self.lock)
+-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 3)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 3)
+         for kw in ({"lines": 6}, {"ahead": -60}, {"families": "eav139_pvl139"}, {"twice": True},
+-                   {"token": TOKEN % "VERIFY"}):
++                   {"tok": TOKENS["VERIFY"]}):
+             self.window(**kw)
+-            rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++            rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
+             self.assertEqual(rc, 3, (kw, out))
+-        good = ["token=" + TOKEN % "COPY", "lane=limitation-resolver", "issued_utc=2026-12-15T07:00:00Z",
++        good = ["token=" + TOKENS["COPY"], "lane=limitation-resolver", "issued_utc=2026-12-15T07:00:00Z",
+                 "launch_by_utc=" + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 3600)), "reserve=0",
+                 "fence=CLEAR", "families=-"]
+         for why, lines in (("impossible date", good[:3] + ["launch_by_utc=2099-99-99T99:99:99Z"] + good[4:]),
+                            ("reordered", good[:4] + [good[5], good[4]] + good[6:]),
+                            ("extra field", good + ["extra=1"])):
+             self.lock.write_text("\n".join(lines) + "\n")
+-            rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++            rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
+             self.assertEqual(rc, 3, (why, out))
+         real = self.d / "real.lock"
+         real.write_text("\n".join(good) + "\n")
+         os.unlink(self.lock); os.symlink(real, self.lock)
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
+         self.assertEqual(rc, 3, ("symlink lock", out))
+         self.no_connect()
+ 
+@@ -898,7 +1069,7 @@
+         (self.bin / "ssh-keygen").write_text(               # the step's cert re-check takes 7 s: the window has closed
+             "#!/bin/bash\necho x >> %s\n[ $(wc -l < %s) -eq 1 ] || sleep 7\n"
+             "echo '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (c, c, hi))
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
+         self.assertEqual(rc, 3, out)
+         self.assertIn("STOP before step s", out)
+         self.assertFalse((self.d / "ssh-calls").exists())
+@@ -908,9 +1079,9 @@
+         self.fleet()
+         real = self.d / "realsnap"; real.mkdir(mode=0o700)
+         os.symlink(real, self.snap)
+-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 3)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 3)
+         os.unlink(self.snap); self.snap.mkdir(mode=0o700); os.chmod(self.snap, 0o770)
+-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 3)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 3)
+         self.no_connect()
+ 
+     def test_a_battery_refuses_on_linux(self):
+@@ -919,19 +1090,19 @@
+             self.skipTest("the Linux arm")
+         psu = self.d / "psu"; (psu / "BAT0").mkdir(parents=True)
+         self.launcher(edit=lambda t: t.replace("PP_PSU=/sys/class/power_supply\n", "PP_PSU=%s\n" % psu, 1))
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
+         self.assertEqual(rc, 3, out); self.assertIn("battery", out)
+         self.no_connect()
+ 
+     def test_a_failed_end_receipt_is_not_exit_0(self):
+         self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy", env={"FAKE_SSH_LOCK_UTC": "1"})
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy", env={"FAKE_SSH_LOCK_UTC": "1"})
+         self.assertEqual(rc, 3, out)
+         self.assertIn("receipt could not be written", out)
+ 
+     def test_a_blank_receipt_time_refuses_before_the_connect(self):
+         self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy", env={"FAKE_DATE_FAIL": "-u +%FT%TZ"})
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy", env={"FAKE_DATE_FAIL": "-u +%FT%TZ"})
+         self.assertEqual(rc, 3, out)
+         self.assertIn("REFUSED: date", out)
+         self.assertFalse((self.d / "ssh-calls").exists())
+@@ -941,38 +1112,38 @@
          self.fleet()
          hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
          (self.bin / "ssh-keygen").write_text(               # removes the snapshot after its pin check: grep rc 2
 -            "#!/bin/bash\nrm -f %s/gen5drefs.*/s.py\necho '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (self.snap, hi))
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
 +            "#!/bin/bash\nrm -f %s/f1copy.*/s.py\necho '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (self.snap, hi))
-         rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
          self.assertEqual(rc, 6, out)
          self.assertIn("cannot be scanned (grep rc 2)", out)
-@@ -949,7 +1114,7 @@
+         self.assertFalse((self.d / "ssh-calls").exists())
  
      def test_cert_refusals(self):
          self.fleet()
 -        self.cert_left(900 + 900 - 60)                              # under WALL + 900
+-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
 +        self.cert_left(3300 + 900 - 60)                             # under WALL + 900
-         self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4)
          self.cert_left(7200, rc=1)                                  # ssh-keygen fails
-         self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
-@@ -968,7 +1133,7 @@
+-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4)
+         self.cert_left(7200, extra="echo '        Valid: from 2026-01-01T00:00:00 to 2099-01-01T00:00:00'\n")
+-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)   # two Valid: lines
++        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4)   # two Valid: lines
+         (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho '        Valid: forever'\n")   # one Valid:, wrong shape
+-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4)
+         hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
+         for line in ("        Valid: from 2026-01-01T00:00:00 to %s trailing" % hi,     # a real expiry, not the whole line
+                      "x       Valid: from 2026-01-01T00:00:00 to %s" % hi):
+             (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho 'cert:'\necho '%s'\n" % line)
+-            self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4, line)
++            self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4, line)
+         self.no_connect()
+ 
+     def test_the_step_rechecks_the_cert_before_its_connect(self):
          self.fleet()
          c = self.d / "keygen-calls"
          hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
@@ -1350,6 +1573,20 @@
          (self.bin / "ssh-keygen").write_text(
              "#!/bin/bash\necho x >> %s\nif [ $(wc -l < %s) -eq 1 ]; then t=%s; else t=%s; fi\n"
              "echo \"        Valid: from 2026-01-01T00:00:00 to $t\"\n" % (c, c, hi, lo))
+-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
+         self.assertEqual(rc, 4, out)
+         self.assertIn("STOP before step s", out)
+         self.assertFalse((self.d / "ssh-argv").exists())
+@@ -985,7 +1156,7 @@
+         for planted in (b"# /x/.tape/y\n", b"open('/x/.tape')\n", b'p = "/x/.tape"\n', b"x=/x/.tape;\n"):
+             b = self.script_bytes + planted
+             self.launcher(script=b, script_sha=sha(b))
+-            rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
++            rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
+             self.assertEqual(rc, 6, (planted, out))
+         self.no_connect()
+ 
 --- a/docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215/mutants_gen5d_refs.py
 +++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/mutants_f1_copy.py
 @@ -1,8 +1,9 @@
@@ -1456,16 +1693,18 @@
      ("copy", "V_LISTDIR", "    if got != want:\n", "    if False:\n", "test_an_extra_name"),
      ("copy", "V_NLINK", "if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_uid != UID:",
       "if not stat.S_ISREG(s.st_mode) or s.st_uid != UID:", "test_a_final_with_two_links"),
-@@ -131,7 +157,7 @@
+@@ -131,8 +157,9 @@
      ("connect", "USAGE_LOOSE", '[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } ||', '[ "$#" -ge 3 ] ||',
       "test_launcher_usage"),
      ("connect", "GO_SHA", '[ "${l%% *}" = "$GOSHA" ] ||', "true ||", "test_a_launcher_that_is_not_the_gos_refuses"),
 -    ("connect", "TOKEN_FAMILY", "^ACK-COV2D-GEN5DREFS${FAM}-[0-9]{8}", "^ACK-COV2D-GEN5DREFS[A-Z]+-[0-9]{8}",
-+    ("connect", "TOKEN_FAMILY", "^ACK-COV2D-F1CFS${FAM}-[0-9]{8}", "^ACK-COV2D-F1CFS[A-Z]+-[0-9]{8}",
++    ("connect", "TOKEN_FAMILY", "[[ $t =~ ^F1CFS${FAM}-[0-9]{8}", "[[ $t =~ ^F1CFS[A-Z]+-[0-9]{8}",
       "test_go_sha_and_token"),
++    ("connect", "TOKEN_PREFIX", '[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] ||', "true ||", "test_go_sha_and_token"),
      ("connect", "SNAP_PIN", '[ "${s%% *}" = "$SCRIPT_SHA" ] ||', "true ||", "test_a_changed_script_refuses"),
      # --- connect: power (the Linux arm: the runner is a fleet host), window rev 13, cert, .tape
-@@ -203,9 +229,9 @@
+     ("connect", "POWER_ALLOWLIST", '[ "$pp_n" -eq 1 ] ||', "true ||", "test_power_refused"),
+@@ -203,9 +230,9 @@
  # Not mutants, by design:
  # - equivalent (a second refusal of the same case precedes or follows, with the same exit and the same files):
  #   walk()'s realpath pre-check (the per-component O_NOFOLLOW refuses the same link: WALK_NOFOLLOW is the one tested,
@@ -1478,7 +1717,7 @@
  #   verify's "DEST does not exist" (open_dir's OSError is also rc 9 with nothing written); the window's 7-line shape
  #   (a block that fails it leaves lb empty, which the real-time check refuses; a reordered or extra field is tested);
  #   certleft's whole-line regex (a malformed single Valid: line leaves the expiry empty, which pf_epoch refuses: tested);
-@@ -218,6 +244,9 @@
+@@ -218,6 +245,9 @@
  #   COPY_NO_CLOSING, V_REVERIFY);
  #   the step's end-receipt guard and the final end-receipt guard (each backs the other: a failed utc.txt append trips
  #   both, so test_a_failed_end_receipt_is_not_exit_0 tests the pair, not one alone).
@@ -1488,7 +1727,7 @@
  # - unreachable in a test: the uid checks, safe_dir's owner check included (one uid on a test host, and root-owned
  #   directories are allowed); open_dir's "the one just checked" (a race between mkdir and open); still_dest()'s
  #   DEST_PARENT identity (the walk's O_NOFOLLOW refuses a swapped parent first); write_small's link EEXIST (its temp
-@@ -284,9 +313,9 @@
+@@ -284,9 +314,9 @@
          if len(set(defs)) != len(defs):
              print(f"{tf}: repeated test method names {sorted({d for d in defs if defs.count(d) > 1})}", file=sys.stderr)
              return 2

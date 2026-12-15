@@ -1,0 +1,26 @@
+# P01 filter, run POST-HOC at 2026-12-15T21:27:16Z over the read-1 packet exactly as sent (re-hashed equal to read1-packet-sha256.txt).
+# Read 1 was sent 16:48:11Z, BEFORE ops' P01 rule (16:52Z); it did not go through outside_read.sh.
+# filter: ~/director-tools/hub/outside_packet_filter.py sha256 935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f (hashed at this run); rc 1; packet manifest sha256 2e36f455897468358050baa8425aeb33c873fa064c80ec4a467e1d40b92bed19
+# Every hit is a marker or form, not protected content: the lane name in hyphenated forms, the family-bound
+# ack-token regex, 'window.lock' in a launcher echo, 'token=' window-block lines; LR's #2211 files in ref/ trip the
+# same rules. The package was reworded/restructured after this (read1-dispositions.txt, P01).
+OUTSIDE-PACKET REFUSED
+  (1) protected: cov2d-protected marker in text of connect_f1_copy.sh
+  (1) protected: protected data path in text of connect_f1_copy.sh
+  (2) secret: a credential assignment in text of connect_f1_copy.sh
+  (1) protected: cov2d-protected marker in text of test_f1_copy.py
+  (2) secret: a credential assignment in text of test_f1_copy.py
+  (1) protected: cov2d-protected marker in text of mutants_f1_copy.py
+  (1) protected: cov2d-protected marker in text of README.md
+  (1) protected: cov2d-protected marker in text of port-vs-2211.diff
+  (1) protected: protected data path in text of port-vs-2211.diff
+  (2) secret: a credential assignment in text of port-vs-2211.diff
+  (1) protected: cov2d-protected marker in text of f1_copy.py
+  (1) protected: cov2d-protected marker in text of PROMPT.md
+  (1) protected: cov2d-protected marker in text of ref/test_gen5d_refs.py
+  (2) secret: a credential assignment in text of ref/test_gen5d_refs.py
+  (1) protected: cov2d-protected marker in text of ref/connect_gen5d_refs.sh
+  (1) protected: protected data path in text of ref/connect_gen5d_refs.sh
+  (2) secret: a credential assignment in text of ref/connect_gen5d_refs.sh
+  (1) protected: cov2d-protected marker in text of ref/gen5d_refs_copy.py
+  (1) protected: cov2d-protected marker in text of ref/mutants_gen5d_refs.py

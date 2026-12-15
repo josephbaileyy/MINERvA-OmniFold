@@ -11,7 +11,7 @@ SOURCE WALK (read 1): SRC_ROOT is walked ONCE; each parent of a source directory
 descriptor (O_PATH, never read or listed), and each source directory is opened once O_RDONLY through its parent's, so
 the 3 directories belong to one tree as opened. The closing check walks SRC_ROOT again and requires every parent and
 source directory name to still be the directory this run opened (a tree renamed or rebuilt mid-run is rc 1). Nothing
-lists fd-f1-20261027, f1b3 or any ancestor, and nothing names the cov2d-protected sibling of gen5d and gst (the test
+lists fd-f1-20261027, f1b3 or any ancestor, and nothing names the sibling of gen5d and gst that is on cov2d's protected list (the test
 checks it is the only protected path under SRC_ROOT, and traces every open, lstat and listing of a fixture run).
 PRE-COPY HASH (read 1, copy mode): after pass 1 and before DEST is made, every source is read once (O_NOATIME) and its
 sha256 must be the pin; a mismatch is rc 9 with nothing written. The copy then hashes each source again as it copies.
@@ -36,12 +36,12 @@ later lstat, open, listing, link and unlink goes through those descriptors. Ever
 descriptor (regular, ours, one link) before a byte is read, so a hard link at one of our names to another inode is
 refused unread. NOT COVERED (disclosed): a same-uid process racing this one inside its own fresh 0750 DEST (for example
 an alias created at a sidecar name and removed between the open and the fstat); every check here bounds an accident
-or a stale state, not an adversary with our uid. None of the 9 sources, DEST or DEST_PARENT is a cov2d-protected path, under one
+or a stale state, not an adversary with our uid. None of the 9 sources, DEST or DEST_PARENT is on cov2d's protected list, under one
 or above one (the test checks the 36 and the union at M; cov2d confirms at its fence). Login x CFS is banned for PROTECTED reads (the director,
 2026-12-01, job 62363884); this script reads no protected path.
 SOURCE ATIMES: unchanged by intent (every source read is O_RDONLY|O_NOATIME|O_NOFOLLOW, no fallback; login x pscratch
-read_noatime under root_6_28's python 3.11.14 is SAFE at 2 GiB/39 days: cov2d-noatime-probe-20261201, rev 3.1 table, the
-director's lift of 2026-12-01). The 9 sources are not cov2d-protected, so a move is RECORDED (step "atime-moved") and
+read_noatime under root_6_28's python 3.11.14 is SAFE at 2 GiB/39 days: the noatime probe of 2026-12-01, rev 3.1 table, the
+director's lift of 2026-12-01). The 9 sources are not on cov2d's protected list, so a move is RECORDED (step "atime-moved") and
 counted in the final line, NOT fatal: the sha256 carries integrity. A change of ino, dev, size, mtime or ctime is fatal.
 ONE INSTANCE, AND SAFE IF THE LOCK IS NOT HONOURED: an exclusive fcntl lock on DEST/.f1-copy.lock is held for the
 process lifetime. Each process writes its own `<name>.partial.<host>.<pid>` (O_CREAT|O_EXCL) and its own record temp

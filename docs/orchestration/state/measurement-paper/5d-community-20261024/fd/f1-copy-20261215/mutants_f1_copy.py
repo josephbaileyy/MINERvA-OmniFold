@@ -157,8 +157,9 @@ M = [
     ("connect", "USAGE_LOOSE", '[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } ||', '[ "$#" -ge 3 ] ||',
      "test_launcher_usage"),
     ("connect", "GO_SHA", '[ "${l%% *}" = "$GOSHA" ] ||', "true ||", "test_a_launcher_that_is_not_the_gos_refuses"),
-    ("connect", "TOKEN_FAMILY", "^ACK-COV2D-F1CFS${FAM}-[0-9]{8}", "^ACK-COV2D-F1CFS[A-Z]+-[0-9]{8}",
+    ("connect", "TOKEN_FAMILY", "[[ $t =~ ^F1CFS${FAM}-[0-9]{8}", "[[ $t =~ ^F1CFS[A-Z]+-[0-9]{8}",
      "test_go_sha_and_token"),
+    ("connect", "TOKEN_PREFIX", '[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] ||', "true ||", "test_go_sha_and_token"),
     ("connect", "SNAP_PIN", '[ "${s%% *}" = "$SCRIPT_SHA" ] ||', "true ||", "test_a_changed_script_refuses"),
     # --- connect: power (the Linux arm: the runner is a fleet host), window rev 13, cert, .tape
     ("connect", "POWER_ALLOWLIST", '[ "$pp_n" -eq 1 ] ||', "true ||", "test_power_refused"),

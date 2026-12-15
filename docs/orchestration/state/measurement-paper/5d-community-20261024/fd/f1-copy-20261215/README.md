@@ -1,6 +1,7 @@
 # F1 GENIE v3 inputs: CFS copy (f1-copy-20261215)
 
-Owner: tier3-design. Status: **package drafted, NOT run.** Nothing here has connected to NERSC.
+Owner: tier3-design. Status: **read 1 FAIL, all findings fixed (`reads/read1-dispositions.txt`); read 2 and mutant run 2
+pending. NOT run.** Nothing here has connected to NERSC.
 
 ## Why
 
@@ -55,33 +56,51 @@ I chose to port it rather than write an xfer job or adapt E's driver. **`port-vs
   - Extensions .root, .npz and .meta.json are allowed. Counts change from 8/18 to 9/20.
   - The verdict tag is `CFS-F1COPY` and the lock is `.f1-copy.lock`.
 - `connect_f1_copy.sh`:
-  - new names and new token families `ACK-COV2D-F1CFSCOPY-<UTC>` and `ACK-COV2D-F1CFSVERIFY-<UTC>`;
-  - remote `timeout 1800` (was 600) and WALL 2100 (was 900). Copy reads and writes 1.21 GB and re-reads it twice, then
-    verify re-reads it again; 119 kB fit in 600 s. The cert gate therefore needs ≥ 3000 s left.
-- `test_f1_copy.py` (84 tests):
+  - new names and new token families F1CFSCOPY and F1CFSVERIFY (a token reads like `ACK-COV2D-F1CFSCOPY-20261217T120000Z`; that stamp is an
+  example). The token check is now the generic ack-token line older CFS launchers use, then the family and one UTC
+  stamp on the rest of the token (P01: the outside-read filter allows only that line's form);
+  - remote `timeout 3000` (was 600) and WALL 3300 (was 900). Copy mode moves 7.26 GB logical: the pre-copy hash
+    read, the copy read, the CFS write, the partial's hash, the post-link hash and its internal verify (1.21 GB each);
+    a standalone verify adds 1.21 GB. That is 2.4 MB/s averaged over 3000 s; there is no full-size timing measurement.
+    The cert gate needs 4200 s left at preflight and 3600 s before the connect.
+- `test_f1_copy.py` (90 tests after read 1):
   - Records now check the 2 SUMS files and the survival receipt.
   - The fixture lays out the real three directories, plus a mode-000 stand-in for the protected sibling. During every
     run SRC_ROOT and f1b3 are mode 0111 (search, no read), so a listing of either would fail the run.
   - New tests: a linked source subdirectory, a source looked up in the wrong directory, "never listed", the one
     protected path under SRC_ROOT, and the diff is current. `test_pass1_mtime` is removed with the mtime pin.
-- `mutants_f1_copy.py` (75 mutants):
+  - Read 1 added: one source tree as opened (swap between opens, parent rebuilt, directory replaced, linked f1b3), the
+    pre-copy hash (wrong pin, same size other bytes), a runtime trace of every filesystem call, and decoys of each
+    source in the next directory.
+- `mutants_f1_copy.py` (85 mutants after read 1; PIN became PREHASH_PIN):
   - PASS1_MTIME removed.
   - SRC_LISTED (a listing of a source parent) and OPEN_DIR_NOFOLLOW (equivalent in #2211; here a linked subdirectory
     makes it the only refusal) added.
   - Anchors re-pointed.
 
+## Read 1 (FAIL) and its fixes
+
+The read-1 records are in `reads/`. Read 1 ran before ops' P01 outside-read rule, and the filter, run after the fact,
+refuses its packet. The dispositions file lists each fix and the P01 rework.
+- One source tree as opened: `open_sources()` walks SRC_ROOT once and descends f1b3 once; `still_src()` at the close
+  re-names every directory.
+- Pass 2 hashes every source against its pin before DEST exists (rc 9, nothing written).
+- The trace test and the decoys.
+- The token check is the generic ack-token line plus a family check on the rest of the token.
+
 ## Fence and COVFIX
 
 - **Protected paths.** The test checks every path read and every directory opened, with all their ancestors, against
   cov2d's 36 (`pscratch-listing-20261212/package/prot.txt`, sha-pinned) and against the union of
-  `cov2d_protected_paths` at HEAD.
+  protected-path lists committed at HEAD (the JSON key the test greps).
 - **The one protected path under SRC_ROOT** is a sibling of gen5d and gst under f1b3. The walk passes through f1b3
   with O_PATH only. That sibling is never opened, and neither script names it (tested).
 - **Login × CFS.** The ban covers PROTECTED reads only (the director, corrected 12-15). This script reads no protected
   path.
-- **cov2d confirmation.** At its fence, cov2d confirms that the new CFS directory needs no protection entry. If cov2d
-  says the samples are COVFIX-relevant, the copy stops and goes back to the director
-  (DIR-RULING-TIER3-COVFIX-EXPOSURE-20261214).
+- **cov2d confirmation.** cov2d's early answer (12-15): the new CFS directory needs NO protection entry. cov2d gave no
+  COVFIX verdict and pointed to the director's ruling (DIR-RULING-TIER3-COVFIX-EXPOSURE-20261214). The director had
+  said the 9 paths and the new directory are on neither the tune-generator list nor the 36. The formal fence answer
+  comes at the fence request. f1b3 may be only an O_PATH ancestor; a listing of f1b3 or of the root STOPs.
 
 ## Commands
 
@@ -93,14 +112,15 @@ python3 -B make_f1_copy.py --diff     # rewrite port-vs-2211.diff (after any cha
 python3 -B make_f1_copy.py --check
 python3 -I -B test_f1_copy.py
 python3 -B mutants_f1_copy.py OUT.json            # ops slot GO first (nice 19, BLAS=1)
-connect_f1_copy.sh <launcher sha256> ACK-COV2D-F1CFSCOPY-<UTC> copy --check-only   # under its GO and window
-connect_f1_copy.sh <launcher sha256> ACK-COV2D-F1CFSCOPY-<UTC> copy
-connect_f1_copy.sh <launcher sha256> ACK-COV2D-F1CFSVERIFY-<UTC> verify           # its own GO, after copy's OUT is committed
+connect_f1_copy.sh <launcher sha256> <F1CFSCOPY token> copy --check-only   # under its GO and window
+connect_f1_copy.sh <launcher sha256> <F1CFSCOPY token> copy
+connect_f1_copy.sh <launcher sha256> <F1CFSVERIFY token> verify           # its own GO, after copy's OUT is committed
 ```
 
 ## Still to do before the GO request
 
-1. A mutant run at the PR head, under an ops slot GO.
-2. One second read.
+1. Mutant run 2 at the PR head, under an ops slot GO. Run 1 at 48592fe4 gave 74/75, with SRC_LISTED INVALID as read 1
+   predicted.
+2. Read 2 (scoped, final) through `hub/outside_read.sh`.
 3. cov2d's fence: the families F1CFSCOPY and F1CFSVERIFY, plus the protection confirmation above.
 4. The GO request to the director, by 12-17 12:00Z.

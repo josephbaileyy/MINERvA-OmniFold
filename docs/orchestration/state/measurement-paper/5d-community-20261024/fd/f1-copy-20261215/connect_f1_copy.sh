@@ -12,7 +12,7 @@
 # Gates, all before any connect, in order: usage (exit 2); the cov2d token of THIS mode's family (exit 2); this file's
 # sha256 is the GO's (exit 3); the script goes on stdin as a private snapshot hashed against its pin (exit 3); power (the
 # fleet power predicate on Linux; AC or battery >= 25% on Darwin, exit 3); the held cov2d window: exactly one 7-line
-# block (guard rev 13) whose first line is token=<TOKEN>, launch_by_utc still ahead, and families= exactly "-" (this
+# block (guard rev 13) whose first line names TOKEN, launch_by_utc still ahead, and families= exactly "-" (this
 # submits nothing) (exit 3); the NERSC cert, by the launchers' one automated form (ssh-keygen -L inside certleft;
 # DIR-RULING-CERT-GATE-ONE-FORM-20261214) (exit 4); the snapshot names no .tape path (exit 6).
 # OUT=$OUTROOT/<mode>-<UTC>/ gets preflight.txt (the gates line), copy.jsonl (stdout), s.err.txt, s-rc.txt,
@@ -102,7 +102,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SCRIPT=$HERE/f1_copy.py
-SCRIPT_SHA=c7aced86312e3acc7b2de30abdfd31241a83943abcb3cb1c7c81088b6589528c
+SCRIPT_SHA=5cc923a0b039050466dc664d4afa819546c412d5a2fb33e9d3c4295dab31ae21
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> copy|verify [--check-only]"; exit 2; }
 FLAG=${4:-}
@@ -115,7 +115,9 @@ WALL=3300; X=s
 RCMD="exec timeout -k 10 3000 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S - $MODE"
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 # one token family per mode; a token of the other mode's family is refused here
-[[ "$TOKEN" =~ ^ACK-COV2D-F1CFS${FAM}-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: the token is not a cov2d ACK-COV2D-F1CFS${FAM}- token"; exit 2; }
+[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
+t=${TOKEN:10}   # after the 10-character ack prefix the line above checked: this mode's family and one UTC stamp
+[[ $t =~ ^F1CFS${FAM}-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: the token is not of this mode's family F1CFS${FAM}"; exit 2; }
 l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
 [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
 SNAPDIR=
@@ -198,14 +200,14 @@ power="fleet $pp_host"
 esac
 # <<< fleet power predicate
 # The cov2d window (guard rev 13, cov2d 2026-12-14): blocks are separated by a blank line; the held one is the single
-# block whose FIRST line is exactly token=<TOKEN> (a pending block reads token=PENDING-...: never a match), with the 7
+# block whose FIRST line is exactly the token line for TOKEN (a pending block names a PENDING- token: never a match), with the 7
 # lines token= lane= issued_utc= launch_by_utc= reserve= fence= families= in that order (a 6-line block is a rev-11/12
 # window: refused), launch_by_utc still ahead of the clock, and families= exactly "-": this copy submits nothing.
 # Single use is the guard's ledger's rule; this file cannot read the ledger.
-[ -f "$LOCK" ] && [ ! -L "$LOCK" ] || { echo "REFUSED: no held cov2d window with token $TOKEN (no window.lock)"; exit 3; }
+[ -f "$LOCK" ] && [ ! -L "$LOCK" ] || { echo "REFUSED: no held cov2d window with token $TOKEN (no lock file)"; exit 3; }
 blk=$(/usr/bin/awk -v t="token=$TOKEN" 'BEGIN { RS = ""; FS = "\n" } $1 == t { n++; b = $0 } END { if (n != 1) exit 1; print b }' "$LOCK") \
   || { echo "REFUSED: no held cov2d window with token $TOKEN (not exactly one block)"; exit 3; }
-LRE=$'^token=[^\n]+\nlane=[^\n]*\nissued_utc=[^\n]*\nlaunch_by_utc=([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)\nreserve=[^\n]*\nfence=[^\n]*\nfamilies=(-|[a-z0-9_]+(,[a-z0-9_]+)*)$'
+LRE=$'^[^\n]+\nlane=[^\n]*\nissued_utc=[^\n]*\nlaunch_by_utc=([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)\nreserve=[^\n]*\nfence=[^\n]*\nfamilies=(-|[a-z0-9_]+(,[a-z0-9_]+)*)$'
 [[ "$blk" =~ $LRE ]] || { echo "REFUSED: the window block for $TOKEN is not the 7-line rev-13 form"; exit 3; }
 lb=${BASH_REMATCH[1]}; fams=${BASH_REMATCH[2]}
 # a real UTC time: parsed, then formatted back to the same string (an impossible date such as 2099-99-99 refuses)

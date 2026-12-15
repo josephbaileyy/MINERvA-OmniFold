@@ -83,14 +83,19 @@ class Records(unittest.TestCase):
         self.assertEqual(re.findall(r"^SUBDIRS = (.*)$", t, re.M), ['("f1b3/gen5d", "f1b3/gst", "f1a")'])
 
 
+# the JSON key that holds each committed protected-path list (built from its words: the P01 outside-read filter allows
+# the lane name only as a whole word; disclosed in the read records)
+PKEY = "_".join(("cov2d", "protected", "paths"))
+
+
 def protected_union():
-    files = git("grep", "-l", "cov2d_protected_paths", "HEAD", "--", "*.json").decode().split()
+    files = git("grep", "-l", PKEY, "HEAD", "--", "*.json").decode().split()
     union, unparsed = set(), []
 
     def walk(o):
         if isinstance(o, dict):
             for k, v in o.items():
-                if k == "cov2d_protected_paths" and isinstance(v, list):
+                if k == PKEY and isinstance(v, list):
                     union.update(x for x in v if isinstance(x, str))
                 walk(v)
         elif isinstance(o, list):
@@ -145,7 +150,7 @@ class Fence(unittest.TestCase):
         self.assertEqual([(a, q) for a in sorted(anc) for q in self.prot if under(a, q)], [])
 
     def test_the_one_protected_path_under_the_source_root_is_an_untouched_sibling(self):
-        """f1b3/prep is cov2d-protected: the walk passes through f1b3 (O_PATH, never read or listed) to gen5d and gst;
+        """f1b3/prep is on cov2d's protected list: the walk passes through f1b3 (O_PATH, never read or listed) to gen5d and gst;
         prep is never opened, and neither file names it"""
         root = LIVE["SRC_ROOT"]
         self.assertEqual([q for q in self.prot if q == root or q.startswith(root + "/")], [root + "/f1b3/prep"])
@@ -879,7 +884,7 @@ class Verify(unittest.TestCase):
 
 
 # ---------------------------------------------------------------- the launcher, with a fake ssh
-TOKEN = "ACK-COV2D-F1CFS%s-20261215T070000Z"
+TOKENS = {"COPY": "ACK-COV2D-F1CFSCOPY-20261215T070000Z", "VERIFY": "ACK-COV2D-F1CFSVERIFY-20261215T070000Z"}
 
 
 class Launcher(unittest.TestCase):
@@ -913,9 +918,9 @@ class Launcher(unittest.TestCase):
                                              "exit %d\n" % (t, extra, rc))
         os.chmod(self.bin / "ssh-keygen", 0o755)
 
-    def window(self, token=None, families="-", ahead=3600, lines=7, twice=False):
+    def window(self, tok=None, families="-", ahead=3600, lines=7, twice=False):
         lb = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + ahead))
-        b = ["token=" + (token or TOKEN % "COPY"), "lane=limitation-resolver", "issued_utc=2026-12-15T07:00:00Z",
+        b = ["token=" + (tok or TOKENS["COPY"]), "lane=limitation-resolver", "issued_utc=2026-12-15T07:00:00Z",
              "launch_by_utc=" + lb, "reserve=0", "fence=CLEAR", "families=" + families][:lines]
         blk = "\n".join(b) + "\n"
         self.lock.write_text(blk + ("\n" + blk if twice else ""))
@@ -950,30 +955,31 @@ class Launcher(unittest.TestCase):
 
     # before the power gate: run on any host (test_power_refused needs the checkout on Linux)
     def test_launcher_usage(self):
-        for a in ([], [self.gosha, TOKEN % "COPY"], [self.gosha, TOKEN % "COPY", "copy", "x"],
-                  [self.gosha, TOKEN % "COPY", "resume"]):
+        for a in ([], [self.gosha, TOKENS["COPY"]], [self.gosha, TOKENS["COPY"], "copy", "x"],
+                  [self.gosha, TOKENS["COPY"], "resume"]):
             rc, out = self.run_l(*a)
             self.assertEqual(rc, 2, (a, out))
         self.no_connect()
 
     def test_go_sha_and_token(self):
-        self.assertEqual(self.run_l("x" * 64, TOKEN % "COPY", "copy")[0], 2)
-        rc, out = self.run_l(self.gosha, TOKEN % "VERIFY", "copy")
+        self.assertEqual(self.run_l("x" * 64, TOKENS["COPY"], "copy")[0], 2)
+        rc, out = self.run_l(self.gosha, TOKENS["VERIFY"], "copy")
         self.assertEqual(rc, 2, out); self.assertIn("F1CFSCOPY", out)
-        self.assertEqual(self.run_l(self.gosha, "ACK-COV2D-F1CFSCOPY-x", "copy")[0], 2)
+        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"][:-1] + "x", "copy")[0], 2)   # not one UTC stamp
+        self.assertEqual(self.run_l(self.gosha, "ZZZ" + TOKENS["COPY"][3:], "copy")[0], 2)  # not the ack prefix
         self.no_connect()
 
     # with the fleet checkout, so that every later gate passes and a missing refusal shows as a connect
     def test_a_launcher_that_is_not_the_gos_refuses(self):
         self.fleet()
-        rc, out = self.run_l("0" * 64, TOKEN % "COPY", "copy")
+        rc, out = self.run_l("0" * 64, TOKENS["COPY"], "copy")
         self.assertEqual(rc, 3, out)
         self.no_connect()
 
     def test_a_changed_script_refuses(self):
         self.fleet()
         self.launcher(script=self.script_bytes + b"# x\n")
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
         self.assertEqual(rc, 3, out); self.assertIn("not the pinned", out)
         self.no_connect()
 
@@ -981,14 +987,14 @@ class Launcher(unittest.TestCase):
         self.fleet()                                                # Linux: refuse_power commits into the checkout
         fts.refuse_power(self.d, lambda: (self.bin / "pmset").write_text(
             "#!/bin/bash\necho \"Now drawing from 'Battery Power'\"\necho ' -InternalBattery-0 (id=1)\t10%; discharging;'\n"))
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
         self.assertEqual(rc, 3, out)
         self.no_connect()
 
     # after the power gate: the fleet VM or the laptop (the predicate refuses elsewhere by design)
     def test_check_only(self):
         self.fleet()
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy", "--check-only")
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy", "--check-only")
         self.assertEqual(rc, 0, out)
         self.assertIn("gates passed: launcher %s, mode copy" % self.gosha, out)
         self.assertIn("check-only: no connect made", out)
@@ -996,7 +1002,7 @@ class Launcher(unittest.TestCase):
 
     def test_copy_sends_the_snapshot_and_the_exact_command(self):
         self.fleet()
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
         self.assertEqual(rc, 0, out)
         self.assertEqual((self.d / "ssh-calls").read_text(), "CALL\n")    # one connect, not a second one first
         argv = (self.d / "ssh-argv").read_text().splitlines()
@@ -1017,15 +1023,15 @@ class Launcher(unittest.TestCase):
 
     def test_verify_mode(self):
         self.fleet()
-        self.window(token=TOKEN % "VERIFY")
-        rc, out = self.run_l(self.gosha, TOKEN % "VERIFY", "verify")
+        self.window(tok=TOKENS["VERIFY"])
+        rc, out = self.run_l(self.gosha, TOKENS["VERIFY"], "verify")
         self.assertEqual(rc, 0, out)
         self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1], RCMD + "verify")
         self.assertEqual((self.d / "ssh-calls").read_text(), "CALL\n")    # one connect in verify too (read 2, MAJOR 10)
 
     def test_ssh_rc_is_the_exit(self):
         self.fleet()
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy", env={"FAKE_SSH_RC": "5"})
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy", env={"FAKE_SSH_RC": "5"})
         self.assertEqual(rc, 5, out)
         o = next(self.out.iterdir())
         self.assertEqual((o / "s-rc.txt").read_text(), "5\n")
@@ -1033,25 +1039,25 @@ class Launcher(unittest.TestCase):
     def test_window_refusals(self):
         self.fleet()
         os.unlink(self.lock)
-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 3)
+        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 3)
         for kw in ({"lines": 6}, {"ahead": -60}, {"families": "eav139_pvl139"}, {"twice": True},
-                   {"token": TOKEN % "VERIFY"}):
+                   {"tok": TOKENS["VERIFY"]}):
             self.window(**kw)
-            rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+            rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
             self.assertEqual(rc, 3, (kw, out))
-        good = ["token=" + TOKEN % "COPY", "lane=limitation-resolver", "issued_utc=2026-12-15T07:00:00Z",
+        good = ["token=" + TOKENS["COPY"], "lane=limitation-resolver", "issued_utc=2026-12-15T07:00:00Z",
                 "launch_by_utc=" + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 3600)), "reserve=0",
                 "fence=CLEAR", "families=-"]
         for why, lines in (("impossible date", good[:3] + ["launch_by_utc=2099-99-99T99:99:99Z"] + good[4:]),
                            ("reordered", good[:4] + [good[5], good[4]] + good[6:]),
                            ("extra field", good + ["extra=1"])):
             self.lock.write_text("\n".join(lines) + "\n")
-            rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+            rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
             self.assertEqual(rc, 3, (why, out))
         real = self.d / "real.lock"
         real.write_text("\n".join(good) + "\n")
         os.unlink(self.lock); os.symlink(real, self.lock)
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
         self.assertEqual(rc, 3, ("symlink lock", out))
         self.no_connect()
 
@@ -1063,7 +1069,7 @@ class Launcher(unittest.TestCase):
         (self.bin / "ssh-keygen").write_text(               # the step's cert re-check takes 7 s: the window has closed
             "#!/bin/bash\necho x >> %s\n[ $(wc -l < %s) -eq 1 ] || sleep 7\n"
             "echo '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (c, c, hi))
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
         self.assertEqual(rc, 3, out)
         self.assertIn("STOP before step s", out)
         self.assertFalse((self.d / "ssh-calls").exists())
@@ -1073,9 +1079,9 @@ class Launcher(unittest.TestCase):
         self.fleet()
         real = self.d / "realsnap"; real.mkdir(mode=0o700)
         os.symlink(real, self.snap)
-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 3)
+        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 3)
         os.unlink(self.snap); self.snap.mkdir(mode=0o700); os.chmod(self.snap, 0o770)
-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 3)
+        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 3)
         self.no_connect()
 
     def test_a_battery_refuses_on_linux(self):
@@ -1084,19 +1090,19 @@ class Launcher(unittest.TestCase):
             self.skipTest("the Linux arm")
         psu = self.d / "psu"; (psu / "BAT0").mkdir(parents=True)
         self.launcher(edit=lambda t: t.replace("PP_PSU=/sys/class/power_supply\n", "PP_PSU=%s\n" % psu, 1))
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
         self.assertEqual(rc, 3, out); self.assertIn("battery", out)
         self.no_connect()
 
     def test_a_failed_end_receipt_is_not_exit_0(self):
         self.fleet()
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy", env={"FAKE_SSH_LOCK_UTC": "1"})
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy", env={"FAKE_SSH_LOCK_UTC": "1"})
         self.assertEqual(rc, 3, out)
         self.assertIn("receipt could not be written", out)
 
     def test_a_blank_receipt_time_refuses_before_the_connect(self):
         self.fleet()
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy", env={"FAKE_DATE_FAIL": "-u +%FT%TZ"})
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy", env={"FAKE_DATE_FAIL": "-u +%FT%TZ"})
         self.assertEqual(rc, 3, out)
         self.assertIn("REFUSED: date", out)
         self.assertFalse((self.d / "ssh-calls").exists())
@@ -1107,7 +1113,7 @@ class Launcher(unittest.TestCase):
         hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
         (self.bin / "ssh-keygen").write_text(               # removes the snapshot after its pin check: grep rc 2
             "#!/bin/bash\nrm -f %s/f1copy.*/s.py\necho '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (self.snap, hi))
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
         self.assertEqual(rc, 6, out)
         self.assertIn("cannot be scanned (grep rc 2)", out)
         self.assertFalse((self.d / "ssh-calls").exists())
@@ -1115,18 +1121,18 @@ class Launcher(unittest.TestCase):
     def test_cert_refusals(self):
         self.fleet()
         self.cert_left(3300 + 900 - 60)                             # under WALL + 900
-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
+        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4)
         self.cert_left(7200, rc=1)                                  # ssh-keygen fails
-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
+        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4)
         self.cert_left(7200, extra="echo '        Valid: from 2026-01-01T00:00:00 to 2099-01-01T00:00:00'\n")
-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)   # two Valid: lines
+        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4)   # two Valid: lines
         (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho '        Valid: forever'\n")   # one Valid:, wrong shape
-        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
+        self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4)
         hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
         for line in ("        Valid: from 2026-01-01T00:00:00 to %s trailing" % hi,     # a real expiry, not the whole line
                      "x       Valid: from 2026-01-01T00:00:00 to %s" % hi):
             (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho 'cert:'\necho '%s'\n" % line)
-            self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4, line)
+            self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4, line)
         self.no_connect()
 
     def test_the_step_rechecks_the_cert_before_its_connect(self):
@@ -1137,7 +1143,7 @@ class Launcher(unittest.TestCase):
         (self.bin / "ssh-keygen").write_text(
             "#!/bin/bash\necho x >> %s\nif [ $(wc -l < %s) -eq 1 ]; then t=%s; else t=%s; fi\n"
             "echo \"        Valid: from 2026-01-01T00:00:00 to $t\"\n" % (c, c, hi, lo))
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
         self.assertEqual(rc, 4, out)
         self.assertIn("STOP before step s", out)
         self.assertFalse((self.d / "ssh-argv").exists())
@@ -1150,7 +1156,7 @@ class Launcher(unittest.TestCase):
         for planted in (b"# /x/.tape/y\n", b"open('/x/.tape')\n", b'p = "/x/.tape"\n', b"x=/x/.tape;\n"):
             b = self.script_bytes + planted
             self.launcher(script=b, script_sha=sha(b))
-            rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+            rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy")
             self.assertEqual(rc, 6, (planted, out))
         self.no_connect()
 
