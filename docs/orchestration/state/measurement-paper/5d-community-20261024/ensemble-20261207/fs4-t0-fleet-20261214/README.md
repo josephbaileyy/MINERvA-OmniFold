@@ -12,7 +12,7 @@ is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not cop
 | `login_t0.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M>` on a NERSC login node |
 | `fetch_t0.sh` | sent as the launcher's verified snapshot: `bash -s smoke\|full <job id>`. It writes a tar to stdout and nothing else |
 | `make_t0_fleet.py` | fills the login's SUMS block from the blobs at step-A's M (`STEP_A_M`), then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t0_fleet.py` | 56 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
+| `test_t0_fleet.py` | 59 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
 | `mutants_t0_fleet.py` | mutant runner (shared clone of a committed head; baseline + skip census; cleanup in a finally) |
 | `mutants-run*.txt` | mutant receipts |
 
@@ -30,6 +30,11 @@ from ops/director, because the hub file is not in this repo.
 | full | `full <M>` | `…FS4T0FULL-…` | names `fs4_t0_full` | `--qos=regular --nodes=8 --time=00:45:00`, CAP 4.0; needs a committed `full-go.txt` (below) |
 | fetch smoke | `fetch smoke <job>` | `…FS4T0FETCHSMOKE-…` | `-` | sacct (one record, name, ended), then tar of the fixed list |
 | fetch full | `fetch full <job>` | `…FS4T0FETCHFULL-…` | `-` | same, for the full run |
+
+In every login mode (deploy, queue, smoke, full), before it writes anything, `login_t0.sh` refuses (`STOP: a cov2d
+job is unended: …`, rc 3) while sacct shows one of our jobs from the last 14 days with a JobName starting `cov2d` in a
+non-terminal state. The three lines are byte-identical to `login_arrays_a.sh`'s and `login_f0.sh`'s (sibling parity,
+director 2026-12-15).
 
 Every mode accepts `--check-only` as its last argument. That runs every gate, prints `check-only: no connect made`,
 and exits 0. Tokens are single-use, which the guard's ledger enforces.
@@ -105,12 +110,11 @@ bash connect_fs4_t0.sh <launcher sha256> <ACK-COV2D-FS4T0<FAMILY>-…> <mode> <M
 
 - No fleet window opens before E08. cov2d has not yet installed `/home/agent/.cov2d/window.lock` on the fleet, so
   the first window's `--check-only` will be the first live exercise of the cert gate on the fleet.
-- Sibling parity (director 2026-12-15, non-blocking, due 12-20, owner power-predicate): the arrays-a and F0 logins
-  refuse while a cov2d job is unended (sacct over 14 days, JobName `^cov2d`, a non-terminal state). login_t0.sh checks
-  only `fs4_t0_` jobs. This is OPEN: either add the check (it re-pins SL_SHA, so it needs a new GO) or record here why the
-  window guard is enough. Until then, this login does not refuse an unended cov2d job.
-  <!-- absence-ok: a scoping statement about this login's checks, not a claim that a result does not exist -->
-- login_t0.sh's header says the SUMS block holds the bound files "at HEAD". The generator reads them at STEP_A_M; fix
-  the wording at the next re-pin (it changes SL_SHA).
+- CLOSED 2026-12-15, sibling parity (director 2026-12-15, was due 12-20): login_t0.sh now carries the arrays-a/F0
+  unended-cov2d check in every mode (above); tests `test_an_unended_cov2d_job_stops_every_mode_before_anything_is_written`,
+  `test_sacct_is_asked_for_14_days_of_our_jobs`, `test_cov2d_states_names_and_a_failed_sacct`; mutants `cv*`. In the
+  same re-pin the header now says the SUMS block holds the bound files' blobs at M. This changed SL_SHA, so the
+  launcher's sha changed and DIR-GO-FS4T0-20261215 (launcher b48cfed0) no longer applies: the new launcher needs a
+  fresh GO (director 2026-12-15: T0 waits on the m3246 top-up; nobody runs T0 at either sha until then).
 - Optional post-v2 KI (owner: power-predicate, 12-20): an explicit CERT/KEY/OUTROOT mapping. On the fleet,
   /Users/josephbailey is a bind mount of /home/agent, so no re-pin is needed now.
