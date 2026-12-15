@@ -60,6 +60,7 @@ import fs4_manifest as M  # noqa: E402
 R_E1, R_T0 = EW.ROOTS
 STAGE_IN = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"  # an input root: not a run root
 FAKE_GITCFG = "/tmp/ew-fake-setup-gitconfig"   # the fixture setup's own value: the e1 lane must export /dev/null after it
+# The fixture setup also unsets PYTHONNOUSERSITE, so only the e1 re-export after the setup restores it (lanes and node.txt)
 
 
 def sha(b: bytes) -> str:
@@ -143,7 +144,7 @@ class Fixture:
                 (d / "fakesite" / "README").write_text("no lightgbm here\n")
             (d / "setup_salloc_env.sh").write_text(
                 f'export PATH="{os.path.dirname(PY)}:$PATH"\nexport PYTHONPATH="{d}/fakesite"\n'
-                f'export EW_FAKE_SETUP="{d}"\nexport GIT_CONFIG_GLOBAL={FAKE_GITCFG}\n')
+                f'export EW_FAKE_SETUP="{d}"\nexport GIT_CONFIG_GLOBAL={FAKE_GITCFG}\nunset PYTHONNOUSERSITE\n')
         for s in ("fs4_t0_entry.py", "fb_pilot_s.py"):
             code[s] = sha(ROW_SCRIPT.encode())
         probe = sha(b"# probe\n")
