@@ -481,6 +481,73 @@ class Sbatch(unittest.TestCase):
             self.assertEqual(a[a.index("-N") + 1], "1")
         self.assertLessEqual(s["gpu_node_h_max"], 0.25)
 
+    # ---- production (step 4)
+    def prod_table(self):
+        t = g.load_table(TABLE, table_sha())
+        t["producer_commit"] = {c: f"{i + 1}" * 40 for i, c in enumerate(sorted(g.CLASSES))}
+        return t
+
+    PARAMS = {"schema": "f0-step4-params/1", "pool": "cpu", "pack": 4, "time_limit": "01:30:00", "wall_s_max": 3000,
+              "smoke_receipt": "docs/orchestration/state/x/smoke-fetch"}
+
+    def params_file(self, **kw):
+        d = tmpdir("f0p-")
+        self.addCleanup(shutil.rmtree, d, True)
+        p = os.path.join(d, "p.json")
+        raw = json.dumps({**self.PARAMS, **kw}).encode()
+        with open(p, "wb") as fh:
+            fh.write(raw)
+        return p, sha(raw)
+
+    def test_production_packs_every_member_once_per_class(self):
+        t = self.prod_table()
+        for pool, k, jobs in (("cpu", 4, 30 + 5 + 1 + 20), ("cpu", 1, 222), ("gpu", 2, 60 + 10 + 1 + 40)):
+            out = g.production_lines(t, g.load_params(*self.params_file(pool=pool, pack=k)))
+            self.assertEqual((out["jobs"], out["members"]), (jobs, 222), (pool, k))
+            seen = [n for ln in out["lines"] for n in ln["members"]]
+            self.assertEqual(sorted(seen), sorted(m["name"] for m in t["members"]))
+            for ln in out["lines"]:
+                a = ln["argv"]
+                self.assertEqual(g.sbatch_ok(a), pool)
+                self.assertTrue(g.PROD_NAME.fullmatch(ln["name"]))
+                self.assertEqual(a[a.index("-q") + 1], "regular")
+                self.assertEqual(a[a.index("-t") + 1], "01:30:00")
+                self.assertEqual(a[a.index("-A") + 1], g.POOLS[pool])
+                self.assertEqual("--gpus-per-node=4" in a, pool == "gpu")
+                self.assertLessEqual(len(ln["members"]), k)
+                self.assertEqual({m["class"] for m in t["members"] if m["name"] in ln["members"]}, {ln["class"]})
+                pc = t["producer_commit"][ln["class"]]
+                if k == 1:
+                    self.assertEqual(a[-6:], ["{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", pc, ln["members"][0], pool])
+                else:
+                    i = a.index("{PW}/job/sbatch_f0_pack.sh")
+                    self.assertEqual(a[i:i + 5], ["{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", pc, pool])
+                    self.assertEqual(a[i + 5:], ln["members"])
+            self.assertEqual(out["node_h_max"], round(jobs * 1.5, 4))
+
+    def test_production_refuses_an_unresolved_producer(self):
+        t = self.prod_table()
+        t["producer_commit"]["f0r3"] = None
+        with self.assertRaisesRegex(g.Refused, "f0r3: no producer commit"):
+            g.production_lines(t, g.load_params(*self.params_file()))
+
+    def test_production_params_refusals(self):
+        bad = {"pack": ({"pack": 5}, "pack 5"), "gpu pack": ({"pool": "gpu", "pack": 4}, "pack 4"),
+               "pack 0": ({"pack": 0}, "pack 0"), "pack bool": ({"pack": True}, "pack True"),
+               "pool": ({"pool": "knl"}, "pool"), "short tl": ({"time_limit": "01:14:59"}, "under 1.5"),
+               "tl form": ({"time_limit": "1:30:00"}, "HH:MM:SS"), "wall": ({"wall_s_max": 0}, "positive"),
+               "receipt": ({"smoke_receipt": "/abs/x"}, "plain repo path"),
+               "receipt dots": ({"smoke_receipt": "docs/orchestration/../x"}, "plain repo path")}
+        for why, (kw, msg) in bad.items():
+            with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
+                g.load_params(*self.params_file(**kw))
+        p, h = self.params_file(extra=1)
+        with self.assertRaisesRegex(g.Refused, "not exactly the schema"):
+            g.load_params(p, h)
+        with self.assertRaisesRegex(g.Refused, "is not"):
+            g.load_params(p, "0" * 64)
+        self.assertEqual(g.load_params(*self.params_file(time_limit="01:15:00"))["pool"], "cpu")   # exactly 1.5 x
+
     def test_policy_excerpt_states_separate_pools(self):
         with open(os.path.join(HERE, "nersc-policy-excerpt.txt"), encoding="utf-8") as fh:
             text = fh.read()

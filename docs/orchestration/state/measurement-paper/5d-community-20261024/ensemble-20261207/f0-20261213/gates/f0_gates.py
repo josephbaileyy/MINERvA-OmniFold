@@ -9,6 +9,7 @@ that cites the CPU and GPU balances read at that time, inside a cov2d window.
     f0_gates.py scan       FILE...                                                     (every sbatch line in a script)
     f0_gates.py postfetch  --table T --expect-table-sha256 H --root R --receipt D --expect-receipt-sha256 H
     f0_gates.py smoke      --table T --expect-table-sha256 H                           (the CPU + GPU pair, printed)
+    f0_gates.py production --table T --expect-table-sha256 H --params P --expect-params-sha256 H   (step 4's lines)
 
 THE GATES
 - CLASS. A class is one of f0r1-f0r4 (rows 1-4), with its writer and wrapper fixed here. Any other class, or a
@@ -485,6 +486,64 @@ def smoke_lines(table):
             "director first; GPU bit-identical: rows 1-4 also run on GPU nodes (F0-SCOPE, director 2026-12-12)"}
 
 
+# ---------------------------------------------------------------- PRODUCTION (step 4: all 222 on one pool)
+PARAMS_SCHEMA = "f0-step4-params/1"
+PACK_MAX = {"cpu": 4, "gpu": 2}         # 32-core members (SRUN -c 32) on a 128-core CPU node or a 64-core GPU node
+TL_MARGIN = 1.5                          # the time limit covers the smoke's measured member wall at least 1.5 times
+PROD_NAME = re.compile(r"eav139_f0p_(cpu|gpu)_[0-9]{3}")
+TL_RE = re.compile(r"([0-9]{2}):([0-5][0-9]):([0-5][0-9])")
+
+
+def tl_s(tl):
+    m = TL_RE.fullmatch(tl if isinstance(tl, str) else "")
+    need(m is not None, f"time limit {tl!r} is not HH:MM:SS")
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+
+
+def load_params(path, want):
+    p = json.loads(load_pinned(path, want))
+    need(isinstance(p, dict) and p.get("schema") == PARAMS_SCHEMA, f"{path}: not {PARAMS_SCHEMA}")
+    need(set(p) == {"schema", "pool", "pack", "time_limit", "wall_s_max", "smoke_receipt"},
+         f"{path}: fields {sorted(p)} are not exactly the schema's")
+    pool, k, wall = p["pool"], p["pack"], p["wall_s_max"]
+    need(pool in POOLS, f"pool {pool!r}")
+    need(type(k) is int and 1 <= k <= PACK_MAX[pool], f"pack {k!r} is not 1..{PACK_MAX[pool]} for {pool}")
+    need(type(wall) in (int, float) and wall > 0, f"wall_s_max {wall!r} is not a positive number")
+    need(tl_s(p["time_limit"]) >= TL_MARGIN * wall, f"time limit {p['time_limit']} is under {TL_MARGIN} x {wall} s")
+    need(isinstance(p["smoke_receipt"], str) and normal("/" + p["smoke_receipt"]) and
+         p["smoke_receipt"].startswith("docs/orchestration/"), "smoke_receipt is not a plain repo path")
+    return p
+
+
+def production_lines(table, params):
+    """One sbatch line per job: the class's members in name order, K per job (K=1: sbatch_f0_member.sh, the smoke's
+    script; K>1: sbatch_f0_pack.sh), every class's producer commit resolved, each line checked by sbatch_parse."""
+    pool, k, tl = params["pool"], params["pack"], params["time_limit"]
+    pcs = table.get("producer_commit") or {}
+    lines, covered = [], []
+    for cls in sorted(CLASSES):
+        pc = pcs.get(cls)
+        need(isinstance(pc, str) and re.fullmatch(r"[0-9a-f]{40}", pc) is not None,
+             f"{cls}: no producer commit in the table (resolve_producers.py after the postfetch)")
+        names = sorted(m["name"] for m in table["members"] if m["class"] == cls)
+        need(len(names) == CLASSES[cls]["n"], f"{cls} has {len(names)} members, not {CLASSES[cls]['n']}")
+        for i in range(0, len(names), k):
+            chunk = names[i:i + k]
+            j = f"eav139_f0p_{pool}_{len(lines):03d}"
+            script = (["{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", pc, chunk[0], pool] if k == 1 else
+                      ["{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", pc, pool, *chunk])
+            a = ["sbatch", "--parsable", "-A", POOLS[pool], "-C", pool, "-q", "regular", "-t", tl, "-N", "1",
+                 "--exclusive", "--no-requeue", *(["--gpus-per-node=4"] if pool == "gpu" else []), "-J", j,
+                 "-o", "{PW}/logs/%x_%j.out", *script]
+            need(sbatch_parse(a)[0] == pool and PROD_NAME.fullmatch(j), "production line pool or name")
+            lines.append({"name": j, "class": cls, "members": chunk, "argv": a})
+            covered += chunk
+    need(len(lines) <= 999 and sorted(covered) == sorted(m["name"] for m in table["members"]),
+         "the lines do not cover every member exactly once")
+    return {"pool": pool, "pack": k, "time_limit": tl, "jobs": len(lines), "members": len(covered),
+            "node_h_max": round(len(lines) * tl_s(tl) / 3600, 4), "lines": lines}
+
+
 # ---------------------------------------------------------------- PREFLIGHT (one census) and JOB (one member)
 SRUN = ["srun", "--exact", "-n1", "-c", "32", "--mem", "56G", "--gres=none"]   # run_pilot.SRUN + arrays-a's --gres=none
 
@@ -650,6 +709,8 @@ def main(argv=None):
     p = sub.add_parser("postfetch"); tbl(p); p.add_argument("--root", default=ROOT)
     p.add_argument("--receipt", required=True)
     p = sub.add_parser("smoke"); tbl(p)
+    p = sub.add_parser("production"); tbl(p)
+    p.add_argument("--params", required=True); p.add_argument("--expect-params-sha256", required=True)
     p = sub.add_parser("preflight"); tbl(p); p.add_argument("--root", default=ROOT)
     p.add_argument("--read-set", required=True); p.add_argument("--expect-read-set-sha256", required=True)
     p.add_argument("--bank-verdict", required=True); p.add_argument("--expect-bank-verdict-sha256", required=True)
@@ -690,6 +751,9 @@ def main(argv=None):
             return 0 if ok else 3
         elif a.cmd == "smoke":
             print(json.dumps(smoke_lines(t), indent=1, sort_keys=True))
+        elif a.cmd == "production":
+            print(json.dumps(production_lines(t, load_params(a.params, a.expect_params_sha256)), indent=1,
+                             sort_keys=True))
         elif a.cmd == "preflight":
             bv = load_pinned(a.bank_verdict, a.expect_bank_verdict_sha256).decode()
             doc = preflight(t, read_set_rows(a.read_set, a.expect_read_set_sha256), a.root, bv)
