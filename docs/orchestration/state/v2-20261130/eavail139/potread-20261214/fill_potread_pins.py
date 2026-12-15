@@ -13,8 +13,10 @@ Built from fill_f0_launch_pins.py (lane/eav139-f0-launch-20261214). Generated, n
 The chain: the bound files -> login_potread.sh's heredoc (checked by the login and again by the job) -> the login's
 and fetch_potread.sh's sha256 in connect_potread.sh -> the launcher's sha256 in the GO. BOUND: this package's reader,
 job script and the two generated files; their sources (the manifest, potcheck.json); job_fence_check.py and
-make_readset.py with the protected-path config make_readset reads (the A0-N fence); setup_salloc_env.sh. Every digest
-is computed here from the bytes. Scripts are read and written as raw bytes, so a CRLF copy is drift.
+make_readset.py with the protected-path config make_readset reads (the A0-N fence). No setup script (read 1, finding 5:
+the job activates PyROOT by literal paths). Every digest is computed here from the bytes. Scripts are read and written
+as raw bytes, so a CRLF copy is drift. Both generated files are validated by the reader's own loaders (load_readset,
+load_expected: path regex, playlists, row count, duplicate keys) before anything is written (read 1, finding 4).
 """
 from __future__ import annotations
 
@@ -23,6 +25,7 @@ import importlib.util
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -31,6 +34,9 @@ PKG = HERE.relative_to(REPO).as_posix()
 _rp_spec = importlib.util.spec_from_file_location("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
 render_power = importlib.util.module_from_spec(_rp_spec)
 _rp_spec.loader.exec_module(render_power)
+_pms_spec = importlib.util.spec_from_file_location("pot_meta_sum", HERE / "pot_meta_sum.py")
+pms = importlib.util.module_from_spec(_pms_spec)
+_pms_spec.loader.exec_module(pms)
 LOGIN, FETCH, CONNECT = HERE / "login_potread.sh", HERE / "fetch_potread.sh", HERE / "connect_potread.sh"
 READSET, EXPECTED = HERE / "readset-potread.tsv", HERE / "expected-u.json"
 MANIFEST = "2d-unfolding/playlist_manifests/MEFHC_Data.txt"
@@ -69,7 +75,10 @@ def readset_text() -> str:
 
 
 def expected_text() -> str:
-    d = json.loads(raw(REPO / POTCHECK))
+    try:
+        d = json.loads(raw(REPO / POTCHECK), object_pairs_hook=pms._no_dup)
+    except pms.InputError as x:
+        die(f"potcheck.json: {x}")
     out = {}
     for k, v in d.items():
         m = KEY_RE.fullmatch(k)
@@ -82,10 +91,22 @@ def expected_text() -> str:
     return "{\n" + ",\n".join(f' "{pl}": {out[pl]!r}' for pl in PLAYLISTS) + "\n}\n"
 
 
+def validate(rs: str, ex: str) -> None:
+    """Run the generated texts through the reader's own loaders, exactly as the job will."""
+    with tempfile.TemporaryDirectory(prefix="fillpot-") as d:
+        for name, text in (("rs.tsv", rs), ("ex.json", ex)):
+            Path(d, name).write_bytes(text.encode("utf-8"))
+        try:
+            pms.load_readset(str(Path(d, "rs.tsv")))
+            pms.load_expected(str(Path(d, "ex.json")))
+        except (pms.InputError, ValueError) as x:
+            die(f"a generated file fails the reader's loader: {x}")
+
+
 def bound_files() -> list[str]:
     files = sorted({f"{PKG}/pot_meta_sum.py", f"{PKG}/sbatch_potread.sh", f"{PKG}/readset-potread.tsv",
                     f"{PKG}/expected-u.json", MANIFEST, POTCHECK, f"{A0N}/job_fence_check.py",
-                    f"{A0N}/make_readset.py", PROT_CONFIG, "setup_salloc_env.sh"})
+                    f"{A0N}/make_readset.py", PROT_CONFIG})
     if not (REPO / ".git").exists():
         die(f"{REPO} is not the repository root (no .git)")
     generated = {f"{PKG}/readset-potread.tsv", f"{PKG}/expected-u.json"}     # written by this run; --check: drift
@@ -116,6 +137,7 @@ def main(argv: list[str]) -> int:
         die("usage: fill_potread_pins.py [--check]")
     pairs = []
     rs_new, ex_new = readset_text(), expected_text()
+    validate(rs_new, ex_new)
     for p, new in ((READSET, rs_new), (EXPECTED, ex_new)):
         pairs.append((p, p.read_bytes().decode("utf-8") if p.is_file() else None, new))
     gen = {f"{PKG}/readset-potread.tsv": rs_new, f"{PKG}/expected-u.json": ex_new}

@@ -390,6 +390,42 @@ class Inputs(unittest.TestCase):
         self.assertFalse(os.path.lexists(out))
 
 
+class Output(unittest.TestCase):
+    def setUp(self):
+        self.d = os.path.realpath(tempfile.mkdtemp(prefix="pmso-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def test_a_summary_that_cannot_be_written_leaves_no_out(self):
+        # read 1, finding 12: the outputs appear only whole (out.partial, then a rename); NaN is refused, never written
+        out = os.path.join(self.d, "out")
+        with self.assertRaises(ValueError):
+            pms.write_out(out, {"verdict": "STOP", "x": float("nan")}, [])
+        self.assertFalse(os.path.lexists(out))
+        self.assertTrue(os.path.isdir(out + ".partial"))
+
+    def test_a_hung_worker_raises_at_the_pool_timeout(self):
+        sys.modules.setdefault("pot_meta_sum", pms)
+        keep = (pms._one, pms.POOL_TIMEOUT_S)
+        pms._one, pms.POOL_TIMEOUT_S = _sleeper, 1
+        try:
+            import multiprocessing as mp
+            import time
+            t0 = time.monotonic()
+            with self.assertRaises(mp.TimeoutError):
+                pms.read_all([("/x", (0, 0)), ("/y", (0, 0))], 2)
+            self.assertLess(time.monotonic() - t0, 4)
+        finally:
+            pms._one, pms.POOL_TIMEOUT_S = keep
+
+
+def _sleeper(job):
+    import time
+    time.sleep(5)
+    return {"error": "slept"}
+
+
 class Generated(unittest.TestCase):
     def test_fill_check_ok(self):
         r = subprocess.run([sys.executable, "-I", "-B", os.path.join(PKG, "fill_potread_pins.py"), "--check"],

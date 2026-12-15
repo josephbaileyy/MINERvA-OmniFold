@@ -49,7 +49,7 @@ MUTANTS = [
      "        return s, tsv, 3\n    if not show_t:\n        s[\"verdict\"] = \"STOP\""),
     ("R6-errors-pass-self-check", R, '"self_check": "PASS" if not errors and not mismatch else "FAIL"',
      '"self_check": "PASS" if not mismatch else "FAIL"'),
-    ("R7-total-assumed", R, 'has_total = bool(meta.GetBranch("POT_Total"))', "has_total = True"),
+    ("R7-total-assumed", R, '"total": total if b_total else None}', '"total": total}'),
     ("R8-entry-unchecked", R, "            if meta.GetEntry(i) <= 0:", "            if meta.GetEntry(i) < -1:"),
     ("R9-row-count-unchecked", R, "if len(rows) != N_ROWS or len({r[0] for r in rows}) != N_ROWS:",
      "if not rows:"),
@@ -57,12 +57,29 @@ MUTANTS = [
     ("R11-read-mode-unchecked", R, 'if len(f) != 2 or f[1] != "plain":', "if len(f) != 2:"),
     ("R12-expected-int-ok", R, "if type(v) is not float or not math.isfinite(v) or v <= 0:",
      "if not math.isfinite(v) or v <= 0:"),
-    ("R13-out-reused", R, "        os.mkdir(a.out)", "        os.makedirs(a.out, exist_ok=True)"),
+    ("R13-out-reused", R, "            if os.path.lexists(d):\n                raise InputError",
+     "            if False:\n                raise InputError"),
     ("R14-workers-unbounded", R, "    if not 1 <= a.workers <= 64:", "    if False:"),
     ("R15-zombie-read", R, "        if f.IsZombie():\n            return {\"error\": \"open failed\"}\n", ""),
     ("R16-zombie-leaks", R, "    if not f:\n        return {\"error\": \"open failed\"}\n    try:\n        if f.IsZombie():",
      "    if not f or f.IsZombie():\n        return {\"error\": \"open failed\"}\n    try:\n        if False:"),
     ("R17-header-unchecked", R, 'if not lines or lines[0] != "path\\tread_mode":', "if not lines:"),
+    # read-1 guards (finding numbers in brackets)
+    ("R18-preflight-skipped", R, "    checks = [pre(p) for p, _ in rows]", "    checks = [{\"id\": None} for p, _ in rows]"),   # [1]
+    ("R19-preflight-link-ok", R, "        if os.path.realpath(path) != path:\n            return {\"error\": \"preflight: not its own",
+     "        if False:\n            return {\"error\": \"preflight: not its own"),                                         # [1]
+    ("R20-preflight-nlink-ok", R, "    if st.st_nlink != 1:", "    if st.st_nlink < 1:"),                                # [1]
+    ("R21-identity-unchecked", R, "if (st.st_dev, st.st_ino) != ident or", "if False or"),                              # [1]
+    ("R22-used-status-unchecked", R, "            if b_used.GetEntry(i) <= 0:", "            if b_used.GetEntry(i) < -1:"),  # [2]
+    ("R23-total-status-unchecked", R, "                if b_total.GetEntry(i) <= 0:",
+     "                if b_total.GetEntry(i) < -1:"),                                                                     # [2]
+    ("R24-used-nonfinite-ok", R, "            if not math.isfinite(u):", "            if False:"),                         # [2]
+    ("R25-total-nonfinite-ok", R, "                if not math.isfinite(t):", "                if False:"),                 # [2]
+    ("R26-exception-escapes", R, '        return {"error": f"exception {x.__class__.__name__}"}', "        raise"),          # [2]
+    ("R27-dup-keys-ok", R, "json.load(fh, object_pairs_hook=_no_dup)", "json.load(fh)"),                                # [4]
+    ("R28-not-atomic", R, '    part = out + ".partial"\n', "    part = out\n"),                                         # [12]
+    ("R29-nan-written", R, "allow_nan=False", "allow_nan=True"),                                                         # [2]
+    ("R30-pool-no-timeout", R, ".get(timeout=POOL_TIMEOUT_S)", ".get()"),                                                # [12]
     # ---- the login
     ("L1-fence-rc-ignored", LG, 'assert "refused" not in d and d["atime_hits_remaining"] == [], d\' "$fc" && [ "$frc" = 0 ] \\',
      'assert "refused" not in d and d["atime_hits_remaining"] == [], d\' "$fc" \\'),
@@ -83,28 +100,50 @@ MUTANTS = [
     ("L13-headroom-unchecked", LG, '[ "$head" -ge "$NEED_KIB" ] || stop', 'true || stop'),
     ("L14-job-copy-unchecked", LG, '[[ $want =~ ^[0-9a-f]{64}$ ]] && [ "${jh%% *}" = "$want" ] || stop "the job script copy',
      'true || stop "the job script copy'),
-    ("L15-bound-unchecked", LG, '(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"',
-     '(cd "$W" && sha256sum -c "$PW/bound.sha256") || true'),
+    ("L15-bound-unchecked", LG, '(cd "$W" && sha256sum -c --strict "$PW/bound.sha256") || stop "bound blobs differ"',
+     '(cd "$W" && sha256sum -c --strict "$PW/bound.sha256") || true'),
     ("L16-own-job-ignored", LG, '[ "$nq" = 0 ] || stop "an $J job is queued or running ($1)"', "true"),
     ("L17-exempt-own-job", LG, '[[ ${x#*:} != eav139_* ]] || { echo "STOP EXEMPT may not exempt our own job $x"; exit 2; }', "true"),
-    ("L18-sbatch-id-loose", LG, 'c=${c%%;*}; [[ $c =~ ^[0-9]+$ ]] || stop "sbatch printed [$c]"', "c=${c%%;*}; c=${c##* }"),
-    ("L19-cov2d-ignored", LG, '[ -z "$cv" ] || stop "a cov2d job is unended: $cv"', "true"),
+    ("L18-sbatch-id-loose", LG, '[[ $c =~ ^[0-9]+$ ]] || stop "sbatch printed [$c], not a bare job id"',
+     'c=${c%%;*}; [[ $c =~ ^[0-9]+$ ]] || stop "sbatch printed [$c], not a bare job id"'),                               # [7]
+    ("L19-cov2d-ignored", LG, '[ -z "$cv" ] || stop "a cov2d job is unended ($1)', 'true || stop "a cov2d job is unended ($1)'),
     ("L20-end-mark-ignored", LG, '[[ $name == *"|" ]] || stop "squeue printed a row without its end mark ($1): $id"', "true"),
     ("L21-date-form-unchecked", LG, 'TS=$(date -u +%Y%m%dT%H%M%SZ) && [[ $TS =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP date gave [$TS]"; exit 2; }',
      'TS=$(date -u +%Y%m%dT%H%M%SZ) || { echo "STOP date gave [$TS]"; exit 2; }'),
     ("L22-records-unchecked", LG, '  [ "$n" = 1 ] || stop "job $1 has $n records, not one"\n', ""),
     ("L23-array-unchecked", LG, '[[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"', "true"),
     ("L24-account-unchecked", LG, '[[ $kv == *" JobName=$J "* && $kv == *" Account=m3246 "* ]] || stop', '[[ $kv == *" JobName=$J "* ]] || stop'),
-    ("L25-slurm-env-allowed", LG, 'SBATCH_*|SALLOC_*|SRUN_*|SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*|SLURM_JOB_ID|SLURM_JOBID) bad=',
+    ("L25-slurm-env-allowed", LG, 'SBATCH_*|SALLOC_*|SRUN_*|SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*|SLURM_JOB_ID|SLURM_JOBID|SLURM_CLUSTERS|SLURM_CONF) bad=',
      'SLURM_JOB_ID|SLURM_JOBID) bad='),
     ("L26-qos-regular", LG, "-A m3246 -C cpu -q debug -t", "-A m3246 -C cpu -q regular -t"),
+    ("L27-prior-job-ok", LG, '[ -z "$pr" ] || stop "an $J job is in sacct', 'true || stop "an $J job is in sacct'),           # [8]
+    ("L28-bound-count-unchecked", LG, '[ "$nb" -eq "$N_BOUND" ] || stop', 'true || stop'),                                 # [5]
+    ("L29-bsha-not-sent", LG, '"$JOB" "$PW" "$M" "$BSHA")', '"$JOB" "$PW" "$M")'),                                        # [5]
+    ("L30-queue-fence-before-scan", LG, 'RS=$W/$PKG/readset-potread.tsv\nfc=$(cd "$PW" && "$PYL" -I -B "$W/$A0N/job_fence_check.py" --repo "$W" --readset "$RS"); frc=$?\necho "job_fence_check rc=$frc: $fc"\n"$PYL" -I -B -c \'import json, sys\ndef nodup(p):\n    k = [a for a, _ in p]\n    assert len(k) == len(set(k)), ("duplicate keys", k)\n    return dict(p)\nd = json.loads(sys.argv[1], object_pairs_hook=nodup)\nassert all(type(d[k]) is int for k in ("hits", "rows", "protected_paths")) and type(d["read_mode_mismatch"]) is list, d\nassert d["hits"] == 0 and d["rows"] == 1818 and d["read_mode_mismatch"] == [] and d["protected_paths"] == 36, d\nassert "refused" not in d and d["atime_hits_remaining"] == [], d\' "$fc" && [ "$frc" = 0 ] \\\n  || stop "job_fence_check did not pass on the bound readset (rc $frc)"\nfence "before sbatch"\n',
+     'fence "before sbatch"\nRS=$W/$PKG/readset-potread.tsv\nfc=$(cd "$PW" && "$PYL" -I -B "$W/$A0N/job_fence_check.py" --repo "$W" --readset "$RS"); frc=$?\necho "job_fence_check rc=$frc: $fc"\n"$PYL" -I -B -c \'import json, sys\ndef nodup(p):\n    k = [a for a, _ in p]\n    assert len(k) == len(set(k)), ("duplicate keys", k)\n    return dict(p)\nd = json.loads(sys.argv[1], object_pairs_hook=nodup)\nassert all(type(d[k]) is int for k in ("hits", "rows", "protected_paths")) and type(d["read_mode_mismatch"]) is list, d\nassert d["hits"] == 0 and d["rows"] == 1818 and d["read_mode_mismatch"] == [] and d["protected_paths"] == 36, d\nassert "refused" not in d and d["atime_hits_remaining"] == [], d\' "$fc" && [ "$frc" = 0 ] \\\n  || stop "job_fence_check did not pass on the bound readset (rc $frc)"\n'),  # [6]
+    ("L31-bash-env-allowed", LG, '[ -z "${BASH_ENV+x}${ENV+x}" ] || { echo "STOP BASH_ENV or ENV',
+     'true || { echo "STOP BASH_ENV or ENV'),                                                                             # [11]
+    ("L32-jobid-unchecked", LG, '  [[ $kv == *" JobId=$1 "* ]] || stop "job $1\'s record is not JobId=$1"\n', ""),       # [7]
+    ("L33-quota-any-fs", LG, 'NR==1 && NF>=4 && $1 == "/pscratch" {', 'NR==1 && NF>=4 {'),                                # [10]
+    ("L34-pw-default-mode", LG, 'mkdir -m 0700 "$PW"', 'mkdir "$PW"'),                                                   # [5]
+    ("L36-fence-types-loose", LG, 'assert all(type(d[k]) is int for k in ("hits", "rows", "protected_paths")) and type(d["read_mode_mismatch"]) is list, d\n', ""),
+    ("L37-fence-dup-keys-ok", LG, "d = json.loads(sys.argv[1], object_pairs_hook=nodup)", "d = json.loads(sys.argv[1])"),
+    ("L35-sacct-only-at-start", LG, '  local sa cv pr\n  sa=$(sacct', '  local sa cv pr\n  [ "$1" = start ] || return 0\n  sa=$(sacct'),  # [6]
     # ---- the job script
     ("J1-pw-unchecked", J, '[[ $PW =~ ^/pscratch/sd/j/josephrb/eav139-potread-[0-9]{8}T[0-9]{6}Z$ ]] || stop', "true || stop"),
-    ("J2-args-unchecked", J, '[ "$#" -eq 2 ] || stop "takes exactly <PW> <M>"', "true"),
+    ("J2-args-unchecked", J, '[ "$#" -eq 3 ] || stop "takes exactly <PW> <M> <BSHA>"', "true"),
     ("J3-m-unchecked", J, '[[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"', "true"),
+    ("J4-bsha-unchecked", J, '[ "${b%% *}" = "$BSHA" ] || stop', 'true || stop'),                                           # [5]
+    ("J5-run-lock-reused", J, 'mkdir "$PW/run.lock" || stop', 'mkdir -p "$PW/run.lock" || stop'),                         # [12]
+    ("J6-bound-count-unchecked", J, '[ "$n" -eq "$N_BOUND" ] || stop', 'true || stop'),                                   # [5]
+    ("J7-not-strict", J, "sha256sum -c --strict --quiet", "sha256sum -c --quiet"),                                         # [5]
+    ("J8-restart-ok", J, '[ "${SLURM_RESTART_COUNT:-0}" = 0 ] || stop', 'true || stop'),                                  # [12]
+    ("J9-bash-env-ok", J, '[ -z "${BASH_ENV+x}${ENV+x}" ] || stop', 'true || stop'),                                      # [11]
+    ("J10-bsha-format", J, '[[ $BSHA =~ ^[0-9a-f]{64}$ ]] || stop', 'true || stop'),                                      # [5]
     # ---- the launcher
-    ("C1-exempt-not-sent", C, 'RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M submit $EXA"',
-     'RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M submit -"'),
+    ("C1-exempt-not-sent", C, 'RCMD="exec env -u BASH_ENV -u ENV timeout -k 150 1500 nice -n 19 bash -s $M submit $EXA"',
+     'RCMD="exec env -u BASH_ENV -u ENV timeout -k 150 1500 nice -n 19 bash -s $M submit -"'),
+    ("C8-fetch-bash-env-kept", C, 'RCMD="exec env -u BASH_ENV -u ENV timeout -k 10 900', 'RCMD="exec timeout -k 10 900'),  # [11]
     ("C2-fetch-name-loose", C, '[[ "$PWN" =~ ^eav139-potread-[0-9]{8}T[0-9]{6}Z$ ]]', '[[ "$PWN" =~ ^eav139-[a-z0-9-]+$ ]]'),
     ("C3-blinding-rows-f0", C, 'on && index($2, "/eavail139/potread-20261214/")', 'on && index($2, "/f0-20261213/")'),
     ("C4-submit-wall-short", C, "M=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=1800", "M=$4; FLAG=${5:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=600"),
@@ -114,13 +153,19 @@ MUTANTS = [
     # ---- the fetch
     ("F1-sacct-any-name", F, 'sacct -j "$id" -P --name=eav139_potread -o', 'sacct -j "$id" -P -o'),
     ("F2-pw-name-loose", F, "[[ $2 =~ ^eav139-potread-[0-9]{8}T[0-9]{6}Z$ ]]", "[[ $2 =~ ^eav139-[a-z0-9-]+[0-9]{8}T[0-9]{6}Z$ ]]"),
-    ("F3-no-err-logs", F, '"$PW"/logs/*.out "$PW"/logs/*.err "$PW"/logs/*.log', '"$PW"/logs/*.out "$PW"/logs/*.log'),
+    ("F3-no-err-logs", F, 'logs+=("$PW/logs/job-$id.out" "$PW/logs/job-$id.err" "$PW/logs/env-$id.log")',
+     'logs+=("$PW/logs/job-$id.out" "$PW/logs/env-$id.log")'),
     ("F4-no-summary", F, '"$PW"/out/potread.tsv "$PW"/out/potread-summary.json; do', '"$PW"/out/potread.tsv; do'),
     ("F5-walk-links", F, '  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n',
      '  for part in "${parts[@]}"; do cur=$cur/$part; done\n'),
     ("F6-pw-identity", F, '[ -d "$PW" ] && [ ! -L "$PW" ] && [ "$(stat -c %d:%i "$PW")" = "$PWID" ] || return 1',
      '[ -d "$PW" ] && [ ! -L "$PW" ] || return 1'),
-    ("F7-job-id-loose", F, 'if [[ $id =~ ^[0-9]+$ ]]; then echo "job $id"; else', 'if [ -n "$id" ]; then echo "job $id"; else'),
+    ("F7-job-id-loose", F, "if [[ $id =~ ^[0-9]{1,20}$'\\n'?$ ]]; then", "if [[ $id =~ ^[0-9]+ ]]; then"),                 # [14]
+    ("F9-id-descriptor-unchecked", F, '    elif ! same "$PW/job.jobid" 6; then', "    elif false; then"),                  # [14]
+    ("F11-npz-hashed", F, '    elif [[ $rel == *.[nN][pP][zZ]* ]]; then\n      d=npz-not-read\n', ""),               # [14]
+    ("F12-no-sacct-by-name", F, '  sacct -X -P -S now-14days --name=eav139_potread', '  true'),                           # [8]
+    ("F10-log-glob", F, '  logs=("$PW/logs/login.log" "$PW/logs/cancel.txt" "$PW/logs/sbatch-line.txt" "$PW/logs/tee.rc")',
+     '  logs=("$PW"/logs/*.log "$PW"/logs/*.txt "$PW"/logs/*.out "$PW/logs/tee.rc")'),                                     # [14]
     ("F8-linked-pw", F, '[ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }', '[ -d "$PW" ] || { echo "STOP no $PW"; exit 2; }'),
 ]
 

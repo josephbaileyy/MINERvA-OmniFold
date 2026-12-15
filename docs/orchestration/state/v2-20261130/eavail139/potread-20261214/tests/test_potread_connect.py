@@ -130,7 +130,7 @@ exec /bin/date "$@"''')
                 r = self.go(self.sha, TOK, "submit", M, EAV139_EXEMPT_JOBS=x)
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 line = (self.d / "ssh.log").read_text().splitlines()[-1]
-                self.assertTrue(line.endswith(f"saul.nersc.gov exec timeout -k 150 1500 nice -n 19 bash -s {M} submit {sent}"), line)
+                self.assertTrue(line.endswith(f"saul.nersc.gov exec env -u BASH_ENV -u ENV timeout -k 150 1500 nice -n 19 bash -s {M} submit {sent}"), line)
                 time.sleep(1.1)
         r = self.go(self.sha, TOK, "submit", M)                  # unset: '-'
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -219,8 +219,8 @@ exec /bin/date "$@"''')
 
     def test_sends_the_pinned_scripts_with_the_pinned_commands(self):
         for args, tail, script in (
-                (("submit", M), f"exec timeout -k 150 1500 nice -n 19 bash -s {M} submit -", "login_potread.sh"),
-                (("fetch", PWN), f"exec timeout -k 10 900 nice -n 19 bash -s fetch {PWN}", "fetch_potread.sh")):
+                (("submit", M), f"exec env -u BASH_ENV -u ENV timeout -k 150 1500 nice -n 19 bash -s {M} submit -", "login_potread.sh"),
+                (("fetch", PWN), f"exec env -u BASH_ENV -u ENV timeout -k 10 900 nice -n 19 bash -s fetch {PWN}", "fetch_potread.sh")):
             with self.subTest(mode=args[0]):
                 r = self.go(self.sha, TOK, *args)
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -321,6 +321,9 @@ class Fetch(unittest.TestCase):
         (pw / "logs/job-401.out").write_text("job log\n")
         (pw / "logs/job-401.err").write_text("job err\n")
         (pw / "logs/sbatch-line.txt").write_text("sbatch line\n")
+        (pw / "logs/cancel.txt").write_text("cancel record\n")
+        (pw / "logs/tee.rc").write_text("0\n")
+        (pw / "logs/env-401.log").write_text("env log\n")
         (pw / "out").mkdir()
         (pw / "out/potread.tsv").write_text("playlist\tpath\n1A\t/x\n")
         (pw / "out/potread-summary.json").write_text('{"verdict": "REFUTED"}\n')
@@ -337,9 +340,9 @@ class Fetch(unittest.TestCase):
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("sacct -j 401 -P --name=eav139_potread -o ", r.stdout)
-        for f in ("logs/login.log", "logs/job-401.out", "logs/job-401.err", "logs/sbatch-line.txt", "bound.sha256",
-                  "out/potread.tsv", "out/potread-summary.json"):
-            self.assertIn(f"== FILE {f} sha256=", r.stdout)
+        files = ("logs/login.log", "logs/cancel.txt", "logs/sbatch-line.txt", "logs/tee.rc", "logs/job-401.out",
+                 "logs/job-401.err", "logs/env-401.log", "bound.sha256", "out/potread.tsv", "out/potread-summary.json")
+        self.assertEqual(re.findall(r"^== FILE (\S+) sha256=", r.stdout, re.M), list(files))   # exact names, in order
         self.assertIn('{"verdict": "REFUTED"}', r.stdout)
         self.assertIn("job err", r.stdout)
         self.assertNotIn("secret.txt", r.stdout)
@@ -348,12 +351,13 @@ class Fetch(unittest.TestCase):
 
     def test_a_symlinked_log_or_output_is_skipped(self):
         pw = self.smoke_pw()
-        (pw / "logs/evil.log").symlink_to(pw / "deploy/wrapper/secret.txt")
+        (pw / "logs/cancel.txt").unlink()
+        (pw / "logs/cancel.txt").symlink_to(pw / "deploy/wrapper/secret.txt")
         (pw / "out/potread-summary.json").unlink()
         (pw / "out/potread-summary.json").symlink_to(pw / "deploy/wrapper/secret.txt")
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("== SKIPPED logs/evil.log (not a plain file:", r.stdout)
+        self.assertIn("== SKIPPED logs/cancel.txt (not a plain file:", r.stdout)
         self.assertIn("== SKIPPED out/potread-summary.json (not a plain file:", r.stdout)
         self.assertNotIn("deploy file", r.stdout)
 
@@ -370,15 +374,17 @@ class Fetch(unittest.TestCase):
     def test_an_npz_or_a_hard_linked_file_is_never_printed(self):
         pw = self.smoke_pw()
         (pw / "logs/odd.npz.log").write_bytes(b"LOGNPZ")
-        (pw / "logs/hard.log").write_text("hard linked\n")
-        os.link(pw / "logs/hard.log", self.d / "outside-link")
+        (pw / "logs/cancel.txt").write_text("hard linked\n")
+        os.link(pw / "logs/cancel.txt", self.d / "outside-link")
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("== SKIPPED logs/odd.npz.log", r.stdout)
-        self.assertIn("== SKIPPED logs/hard.log", r.stdout)
+        self.assertNotIn("== FILE logs/odd.npz.log", r.stdout)
+        self.assertIn("== SKIPPED logs/cancel.txt", r.stdout)
         self.assertNotIn("LOGNPZ", r.stdout)
         self.assertNotIn("hard linked", r.stdout)
-        self.assertIn("hard-linked-not-read\t12\tlogs/hard.log", r.stdout)
+        self.assertIn("hard-linked-not-read\t12\tlogs/cancel.txt", r.stdout)
+        self.assertIn("npz-not-read\t6\tlogs/odd.npz.log", r.stdout)
+        self.assertNotIn(sha(b"LOGNPZ"), r.stdout)
 
     def test_a_newline_name_never_reaches_an_outside_file(self):
         pw = self.smoke_pw()
@@ -387,13 +393,12 @@ class Fetch(unittest.TestCase):
         (pw / "logs/report\nextra.out").symlink_to(self.d / "outside.npz")
         r = self.go("fetch", PWN)
         self.assertNotIn("OUTSIDEARRAY", r.stdout)
-        self.assertNotIn(sha(b"OUTSIDEARRAY"), r.stdout)
-        self.assertIn("== SKIPPED logs/report", r.stdout)
+        self.assertNotIn(sha(b"OUTSIDEARRAY"), r.stdout)              # a symlink: not a log name, not in find -type f
         (pw / "logs/report\nextra.out").unlink()
         os.link(self.d / "outside.npz", pw / "logs/report\nextra.out")
         r = self.go("fetch", PWN)
         self.assertNotIn("OUTSIDEARRAY", r.stdout)
-        self.assertIn("== SKIPPED logs/report", r.stdout)
+        self.assertIn("FETCH-ERROR a file name holds a newline (not read)", r.stdout)
 
     def test_a_linked_logs_directory_lists_nothing_under_it(self):
         pw = self.smoke_pw()
@@ -411,10 +416,13 @@ class Fetch(unittest.TestCase):
         pw = self.smoke_pw()
         (pw / "logs/notes.dat").write_text("DATBYTES\n")
         (pw / "out/other.json").write_text("OTHEROUT\n")
+        for n in ("job-402.out", "env-402.log", "extra.log", "extra.txt", "x.err"):    # read 1, finding 14: no glob
+            (pw / "logs" / n).write_text(f"EXTRA {n}\n")
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        for b in ("DATBYTES", "OTHEROUT"):
+        for b in ("DATBYTES", "OTHEROUT", "EXTRA "):
             self.assertNotIn(b, r.stdout)
+        self.assertIn("\tlogs/job-402.out", r.stdout)                                    # in the MANIFEST only
         self.assertIn(f"{sha(b'OTHEROUT' + bytes([10]))}\t9\tout/other.json", r.stdout)   # in the MANIFEST only
 
     def test_a_failed_sacct_or_an_unreadable_file_is_rc_3(self):
@@ -436,6 +444,8 @@ class Fetch(unittest.TestCase):
         self.assertIn("== SKIPPED logs/login.log (changed between the check and the read)", r.stdout)
         self.assertNotIn("login log", r.stdout)
         self.assertIn("FETCH-ERROR bound.sha256 changed or is not plain under PW (not read)", r.stdout)
+        self.assertIn("job: SKIPPED (changed between the check and the read)", r.stdout)     # the id file too
+        self.assertNotIn("sacct -j", r.stdout)
 
     def test_a_replaced_pw_is_never_read(self):
         self.smoke_pw()
@@ -475,12 +485,15 @@ class Fetch(unittest.TestCase):
         (pw / "job.jobid").unlink()
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("job: none recorded (no submit)", r.stdout)
+        self.assertIn("job: none recorded (no job.jobid: no submit, or its receipt was lost", r.stdout)
         self.assertNotIn("sacct -j", r.stdout)
-        (pw / "job.jobid").write_text("401; rm -rf x\n")
-        r = self.go("fetch", PWN)
-        self.assertIn("job: unreadable id file", r.stdout)
-        self.assertNotIn("sacct -j", r.stdout)
+        self.assertIn("sacct -X -P -S now-14days --name=eav139_potread -o ", r.stdout)   # read 1, finding 8
+        for bad in ("401; rm -rf x\n", "401\n402\n", "", "4" * 70 + "\n"):
+            (pw / "job.jobid").write_text(bad)
+            r = self.go("fetch", PWN)
+            self.assertIn("job: unreadable id file", r.stdout, repr(bad))
+            self.assertNotIn("sacct -j", r.stdout)
+            self.assertNotIn("== FILE logs/job-", r.stdout)                                  # no id: no job logs
 
 
 if __name__ == "__main__":

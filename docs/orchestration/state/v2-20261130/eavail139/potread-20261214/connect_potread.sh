@@ -106,8 +106,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_potread.sh
 SF=$HERE/fetch_potread.sh
-SL_SHA=9076cebbb3ea5573df12a3641fdcaff09f84fcb7abbd31dfef2085d37fc0d27f
-SF_SHA=929f035ebed6452999d8b2528f75cdb6f88af5eda52d6eb4f97f38f4aa24fd68
+SL_SHA=0bd29efdab63e4f53082a40597b97b43a79bd12540264b52e329274967d89734
+SF_SHA=69ad61aaa3534b3580729a85d42f6b09410cd997f895d573f75b44b6234194eb
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -124,12 +124,12 @@ case "$MODE" in
             done
             EXA=${EXEMPT// /,}
           fi
-          RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M submit $EXA" ;;
+          RCMD="exec env -u BASH_ENV -u ENV timeout -k 150 1500 nice -n 19 bash -s $M submit $EXA" ;;
   fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
           PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
           [[ "$PWN" =~ ^eav139-potread-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a potread PW name"; exit 2; }
           [ -z "${EAV139_EXEMPT_JOBS+x}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: fetch submits no job and takes no exemptions"; exit 2; }
-          RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
+          RCMD="exec env -u BASH_ENV -u ENV timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
   *) echo "REFUSED: usage: <sha> <token> submit <M> | fetch <PW name> [--check-only]"; exit 2 ;;
 esac
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }

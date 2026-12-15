@@ -19,7 +19,10 @@ Our data exposure is Σ POT_Used = 1.057394261158926e21 over the 12 ME FHC playl
 ## The verdict rule (as frozen in the spec)
 
 1. **Self-check, which must pass first.** Each playlist's U equals `expected-u.json` (copied from potcheck.json) to
-   ≤ 1e-12 relative, and every file opened with a Meta tree holding POT_Used.
+   ≤ 1e-12 relative, and every file was read without error: it passed the preflight (its own canonical path, a
+   regular file, one link), opened with a Meta tree holding POT_Used, every entry and branch read with status > 0 and
+   a finite value, and was still the same file (device, inode) after the read. A refused preflight stops the run
+   before any file is opened.
    - Else **STOP** ("file set or reader differs from production"): no T anywhere.
    - In that case the TSV's POT_Total column is `-` and the summary carries no T key.
 2. **UNDETERMINED** if any file's Meta lacks POT_Total. The count and the paths are reported.
@@ -32,42 +35,56 @@ and got 8.972756120489265e19, against production's 8.972756120489268e19: 3e-16 r
 
 | file | role |
 |---|---|
-| `pot_meta_sum.py` | the reader (in the job): Meta sums per file in readset order, the rule above, `potread.tsv` and `potread-summary.json`. Exit 0 SUPPORTED or REFUTED, 3 UNDETERMINED, 4 STOP, 2 input error |
-| `sbatch_potread.sh` | the job: clean clone at M plus the BOUND check again, environment hardening (sbatch_f0_member.sh's), PyROOT import check, 16 workers |
+| `pot_meta_sum.py` | the reader (in the job): preflight, Meta sums per file in readset order, the rule above, `potread.tsv` (8 columns, the last `error`) and `potread-summary.json`, written to `out.partial` and renamed whole. Exit 0 SUPPORTED or REFUTED, 3 UNDETERMINED, 4 STOP, 2 input error; a worker lost past 1500 s raises (no verdict) |
+| `sbatch_potread.sh` | the job, `<PW> <M> <BSHA>`: refuses BASH_ENV/ENV and a restart; takes `PW/run.lock`; clean clone at M; bound.sha256 is the file the login hashed (BSHA), 9 rows, `sha256sum -c --strict`; PyROOT by literal paths (the conda that built root_6_28, then `conda activate` of its prefix; no setup script); PyROOT import check; 16 workers |
 | `login_potread.sh` | login step (saul), `bash -s <M> submit <EXEMPT>` |
 | `connect_potread.sh` | the fleet's launcher: `submit <M>` or `fetch <PW name>`, each `[--check-only]`. Rendered power and portability blocks |
-| `fetch_potread.sh` | read-only fetch of the logs, the bound sums and the two outputs, plus a MANIFEST |
-| `fill_potread_pins.py` | generates `readset-potread.tsv` (from `2d-unfolding/playlist_manifests/MEFHC_Data.txt`) and `expected-u.json` (from potcheck.json); fills the BOUND block and the launcher pins; `--check` fails on any drift |
+| `fetch_potread.sh` | read-only fetch: the job id through a checked descriptor; the logs by exact name (login.log, cancel.txt, sbatch-line.txt, tee.rc, job-<id>.out/.err, env-<id>.log); the bound sums; the two outputs; a MANIFEST |
+| `fill_potread_pins.py` | generates `readset-potread.tsv` (from `2d-unfolding/playlist_manifests/MEFHC_Data.txt`) and `expected-u.json` (from potcheck.json, duplicate keys refused), validates both with the reader's own loaders; fills the BOUND block and the launcher pins; `--check` fails on any drift |
 | `fence-build.json` | job_fence_check at build (branch base origin/main 1a0b5963 plus this package): 0 hits over 1818 rows, 36 protected paths, 361 atime files |
-| `tests/` | `test_pot_meta_sum.py` (18), `test_potread_login.py` (40), `test_potread_connect.py` (28), `mutants_potread.py` (61) |
+| `tests/` | `test_pot_meta_sum.py` (26), `test_potread_login.py` (50, with the job script's own checks), `test_potread_connect.py` (28), `mutants_potread.py` (97) |
+| `reads/` | read 1 (codex-school2, high, at af90adec): the verbatim report, its prompt and run record, and `DISPOSITIONS.md` |
 
-Built from the F0 launch package (`lane/eav139-f0-launch-20261214`, PR #2196). Carried unchanged from there:
+Built from the F0 launch package (`lane/eav139-f0-launch-20261214`, PR #2196).
 
-- the login's cancel, trap, fence, read-back and publish logic;
-- the launcher's gates, snapshot, cert check, blinding scan and step;
-- the fetch's walk, plain, same, show and MANIFEST.
+- Carried unchanged: the login's cancel_all, stop, traps, publish and finish; the queue-fence loop and EXEMPT matching;
+  the launcher's gates, snapshot, cert check, blinding scan and step (two RCMD strings changed, below); the fetch's
+  walk, plain, same, show and MANIFEST loop.
+- Changed after read 1 (each row in `reads/read1-af90adec-codex-school2/DISPOSITIONS.md`):
+  - login: the sacct checks moved into fence(), which also refuses any eav139_potread job in sacct's 14 days; the
+    queue fence now runs after job_fence_check; sbatch must print a bare id; the read-back checks JobId and records
+    Requeue and OverSubscribe; BASH_ENV, ENV, SLURM_CLUSTERS and SLURM_CONF are refused; the quota row must be
+    /pscratch with numeric fields; PW is made 0700; the BOUND block must have 9 rows and is checked with --strict;
+    the job gets BSHA;
+  - launcher: both RCMDs start `exec env -u BASH_ENV -u ENV`;
+  - fetch: exact log names in place of globs; the job id is read through a checked descriptor (at most 20 digits);
+    with no id, sacct by name over 14 days; the MANIFEST lists npz names without opening them;
+  - the fence JSON: exact integer types and duplicate keys refused.
 
 ## The login, in order (each step refuses with STOP)
 
-1. **Arguments and environment.** ENS_DRY_RUN and the Slurm input variables are refused. PYTHONPATH and the other
-   PYTHON* variables are cleared before any python runs; the NERSC login sets PYTHONPATH=/opt/nersc/pymon.
+1. **Arguments and environment.** ENS_DRY_RUN, BASH_ENV, ENV and the Slurm input variables (SLURM_CLUSTERS and
+   SLURM_CONF included) are refused. PYTHONPATH and the other PYTHON* variables are cleared before any python runs;
+   the NERSC login sets PYTHONPATH=/opt/nersc/pymon.
 2. **Lock and fences.**
    - The submit lock `eav139-potread-submit.lock` is taken by an exclusive mkdir.
-   - The queue fence: no eav139_potread job, and no job of ours that EXEMPT does not name.
-   - No cov2d job is unended.
-3. **PW.** `eav139-potread-<UTC>`, reserved by an exclusive mkdir.
-4. **Deploy.** A fresh clone at M, clean, then the BOUND `sha256sum -c` over 10 files: the reader, the job script,
-   the two generated files, their two sources, job_fence_check.py, make_readset.py, the protected-path config
-   make_readset reads, and setup_salloc_env.sh.
+   - The fence: no eav139_potread job queued, and no job of ours that EXEMPT does not name (squeue); no cov2d job
+     unended, and no eav139_potread job at all in the last 14 days, whatever its state (sacct). This read is one
+     submit: a second needs a new GO and a person to look first.
+3. **PW.** `eav139-potread-<UTC>`, reserved by an exclusive `mkdir -m 0700`.
+4. **Deploy.** A fresh clone at M, clean, then the BOUND block: exactly 9 rows, `sha256sum -c --strict`, over the
+   reader, the job script, the two generated files, their two sources, job_fence_check.py, make_readset.py and the
+   protected-path config make_readset reads. BSHA, the sha256 of bound.sha256, goes to the job.
 5. **Budget.** iris: 0.5 node-h is at most half the m3246 balance. lfs: at least 1 GiB of headroom. The job script
    copy must match its bound digest.
 6. **Just before sbatch:**
-   - the queue fence again;
    - `job_fence_check.py --repo <clone> --readset <bound readset>`, which must give rc 0, 0 hits, 1818 rows, 36
      protected paths and no read-mode mismatch;
-   - then sbatch `-A m3246 -C cpu -q debug -t 00:30:00 -N 1 --exclusive --no-requeue -J eav139_potread`;
-   - then the read-back, which must find one record with that name, account, QOS, time limit and node count, and
-     not an array;
+   - then the fence of step 2 again, last, so no queue or sacct change hides behind the scan;
+   - then sbatch `-A m3246 -C cpu -q debug -t 00:30:00 -N 1 --exclusive --no-requeue -J eav139_potread`, whose output
+     must be the bare job id;
+   - then the read-back, which must find one record, JobId that id, with that name, account, QOS, time limit and
+     node count, and not an array (Features, Requeue and OverSubscribe are printed, not gated);
    - then SUBMITTED.
 
 The job fence check therefore runs twice: at build (`fence-build.json`, and a test that reruns it on this checkout)
@@ -79,10 +96,13 @@ and on the login just before sbatch.
   mean reading every byte. Each row records size and mtime instead.
 - **Run it on the fleet.** The real-fence tests and the launcher tests run against this checkout. On a host the power
   predicate does not list, the launcher tests skip by design, so the mutant runner's skip gate refuses there.
-- **Two job-script guards have no local test.** The tests stop it before setup because its PW must match
-  `/pscratch/sd/j/josephrb/eav139-potread-*`, so these two guards would only show up on a real run:
-  - "PW/out exists";
-  - the PyROOT import.
+- **The job script's environment steps have no local test.** `JobScriptInside` runs a copy whose PW pattern and
+  conda paths point at a temp dir, so every check up to the conda step is tested (BASH_ENV/ENV, restart, BSHA, row
+  count, --strict, run.lock, PW/out). Past that, only a real run shows:
+  - the conda hook and `conda activate` of the root_6_28 prefix;
+  - the PyROOT import, and the reader under real PyROOT (the reader's tests use a fake ROOT).
+- **The remote login shell.** `env -u BASH_ENV -u ENV` clears both for the login script and everything it starts,
+  but sshd's own `bash -c` that runs the RCMD starts before it. The login also refuses both, for a start without this RCMD.
 <!-- absence-ok: scoping statement about which job-script guards the local tests can reach -->
 
 ## Cost

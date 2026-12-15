@@ -3,13 +3,15 @@
 # same(), show() and MANIFEST loop carried unchanged), sent on stdin by connect_potread.sh as `bash -s fetch <PW name>`.
 # Read-only: it prints what a potread PW holds, for the fleet to commit UNREAD.
 #   PW name: eav139-potread-<UTC> under PS.
-# Printed: sacct of the job named in PW/job.jobid, and only under this package's job name; the logs, by name:
-# PW/logs/*.out and *.err (the job's stdout and stderr), *.log (the login's, the job's setup log), *.txt (the cancel
-# record, the sbatch line) and tee.rc; bound.sha256; out/potread.tsv and out/potread-summary.json (the result); then
-# a MANIFEST of every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). Not under
+# Printed: sacct of the job named in PW/job.jobid (read through a checked descriptor, as below), and only under this
+# package's job name; the logs, by exact name (read 1, finding 14; no glob): logs/login.log, cancel.txt,
+# sbatch-line.txt and tee.rc (the login's), and, when job.jobid gave an id, logs/job-<id>.out, job-<id>.err and
+# env-<id>.log (the job's); bound.sha256; out/potread.tsv and out/potread-summary.json (the result); then a MANIFEST of
+# every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). The MANIFEST's digests come
+# from their own open and second walk, made after the printing, not from the descriptors of the printed copies. Not under
 # set -u. Content is printed only from a PLAIN file: no newline in its path, every component below PW a real directory
 # or file (no symlink), one hard link, not under deploy/, no ".npz" anywhere in its name; anything else is listed as
-# SKIPPED, never read. The bytes printed and hashed are read from descriptors opened BEFORE a second walk of the path
+# SKIPPED, never read; the MANIFEST lists an npz name or a hard-linked file without opening it. The bytes printed and hashed are read from descriptors opened BEFORE a second walk of the path
 # that must find the same file (device, inode, links); each walk also checks that PW itself is the directory first
 # seen (device and inode). (A file or PW swapped away and back between the open and the second walk is not caught:
 # the PW is this account's own, written only by the login and the job, which has ended when the result is read.)
@@ -48,13 +50,24 @@ same() {   # same <path> <fd>...: each open fd is the file the path names now (d
 id=
 if [ -e "$PW/job.jobid" ] || [ -L "$PW/job.jobid" ]; then
   if plain "$PW/job.jobid"; then
-    id=$(cat "$PW/job.jobid" 2>/dev/null)
-    if [[ $id =~ ^[0-9]+$ ]]; then echo "job $id"; else echo "job: unreadable id file"; id=; fi
+    if ! exec 6< "$PW/job.jobid"; then
+      echo "job: unreadable id file"
+    elif ! same "$PW/job.jobid" 6; then
+      echo "job: SKIPPED (changed between the check and the read)"
+    else
+      id=$(head -c 65 <&6) || id=                  # at most 20 digits and a newline; anything longer is unreadable
+      if [[ $id =~ ^[0-9]{1,20}$'\n'?$ ]]; then id=${id%$'\n'}; echo "job $id"; else echo "job: unreadable id file"; id=; fi
+    fi
+    exec 6<&-
   else
     echo "job: SKIPPED (not a plain file)"
   fi
 else
-  echo "job: none recorded (no submit)"
+  echo "job: none recorded (no job.jobid: no submit, or its receipt was lost; sacct by name follows)"
+fi
+if [ -z "$id" ]; then
+  echo "== sacct by name (no id recorded)"
+  sacct -X -P -S now-14days --name=eav139_potread -o JobID,JobName,State,Submit,Start,End || fail "sacct rc $?"
 fi
 if [ -n "$id" ]; then
   echo "== sacct $id"
@@ -71,7 +84,8 @@ show() {   # show <plain path>: two descriptors, then the second walk; each comm
   exec 4<&- 5<&-
 }
 if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then
-  logs=("$PW"/logs/*.out "$PW"/logs/*.err "$PW"/logs/*.log "$PW"/logs/*.txt "$PW"/logs/tee.rc)
+  logs=("$PW/logs/login.log" "$PW/logs/cancel.txt" "$PW/logs/sbatch-line.txt" "$PW/logs/tee.rc")
+  [ -z "$id" ] || logs+=("$PW/logs/job-$id.out" "$PW/logs/job-$id.err" "$PW/logs/env-$id.log")
 else
   logs=(); { [ -e "$PW/logs" ] || [ -L "$PW/logs" ]; } && echo "== SKIPPED logs (not a plain directory; nothing under it listed)"
 fi
@@ -89,6 +103,8 @@ find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%s\t%n\t%P\0' | sort -z
     [ -f "$PW/$rel" ] && [ ! -L "$PW/$rel" ] || { echo "FETCH-ERROR $rel is no longer a regular file (not read)"; lrc=3; continue; }
     if [ "$links" != 1 ]; then
       d=hard-linked-not-read
+    elif [[ $rel == *.[nN][pP][zZ]* ]]; then
+      d=npz-not-read
     elif [ "$size" -lt 67108864 ]; then
       if ! exec 4< "$PW/$rel"; then
         echo "FETCH-ERROR open $rel"; d=error; lrc=3

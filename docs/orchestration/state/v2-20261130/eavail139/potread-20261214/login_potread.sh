@@ -10,18 +10,21 @@
 # differs: one mode, one CPU job (eav139_potread) whose sbatch line is written here (so this script's sha256 binds
 # it), the bound list, and job_fence_check (A0-N) over the bound readset, on the clone, just before sbatch.
 # In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
-#   1. the arguments; ENS_DRY_RUN and the Slurm input variables are not in this shell's environment;
+#   1. the arguments; ENS_DRY_RUN, BASH_ENV, ENV and the Slurm input variables are not in this shell's environment;
 #   2. the submit lock P/eav139-potread-submit.lock, taken by an exclusive mkdir (removed on every exit this script
 #      reaches; a stale one is a STOP: check the queue, then remove it by hand); no eav139_potread job is queued; no
 #      job of ours at all is pending or running unless EXEMPT names it (by id and exact name; squeue prints the name
-#      last, then an end mark '|'; a row without the mark is a STOP); no cov2d job is unended (sacct);
-#   3. the PW, new, named by the UTC second: eav139-potread-<UTC> under /pscratch, reserved by an exclusive mkdir;
-#   4. the deploy: a fresh clone at M, clean, the bound blobs (BOUND block);
+#      last, then an end mark '|'; a row without the mark is a STOP); no cov2d job is unended and no eav139_potread
+#      job ran in the last 14 days (sacct: this read is one submit, so any earlier one, ended or not, is a STOP);
+#   3. the PW, new, named by the UTC second: eav139-potread-<UTC> under /pscratch, reserved by an exclusive mkdir 0700;
+#   4. the deploy: a fresh clone at M, clean, the bound blobs (BOUND block, exactly N_BOUND rows, sha256sum --strict);
 #   5. iris: the job's held node-h (one node x 0:30) is at most half m3246's balance; lfs quota: headroom holds
 #      NEED_KIB; the job script copy is its bound digest;
-#   6. the fence of step 2 again; job_fence_check.py --repo <clone> --readset <bound readset>: rc 0, 0 hits, 1818
-#      rows, no read-mode mismatch; then sbatch, read back (ONE record: name, account, QOS, TimeLimit, one node, not
-#      an array), then SUBMITTED.
+#   6. job_fence_check.py --repo <clone> --readset <bound readset>: rc 0, 0 hits, 1818 rows, no read-mode mismatch;
+#      then the fence of step 2 again (last, so no queue change hides behind the scan); then sbatch (its output is the
+#      bare job id), read back (ONE record, JobId the id: name, account, QOS, TimeLimit, one node, not an array;
+#      Features, Requeue and OverSubscribe recorded), then SUBMITTED. The job gets <PW> <M> <BSHA>, BSHA the sha256 of
+#      bound.sha256, so the job refuses a bound list changed after this check.
 # CANCEL (login_f0.sh's): from the sbatch on, ANY way out but the final exit 0 cancels this run's job, by id AND by
 # name (the name joins the cancel list only just before its sbatch, under the submit lock), then reads the queue back
 # into PW/logs/cancel.txt. Writes only under PW, and the submit lock. Not under set -u.
@@ -32,6 +35,7 @@ PKG=docs/orchestration/state/v2-20261130/eavail139/potread-20261214
 A0N=docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 J=eav139_potread
+N_BOUND=9                                   # the BOUND block's rows (fill_potread_pins.py writes them)
 TL=00:30:00; NODE_H=0.5                     # the spec's budget: one CPU debug node, at most 0.5 node-h
 NEED_KIB=1048576                            # 1 GiB: the deploy and two text outputs
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; LOCKD=
@@ -87,7 +91,8 @@ case "$MODE" in
 esac
 [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
-bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
+[ -z "${BASH_ENV+x}${ENV+x}" ] || { echo "STOP BASH_ENV or ENV is set in the login environment (sbatch would export it)"; exit 2; }
+bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*|SLURM_JOB_ID|SLURM_JOBID|SLURM_CLUSTERS|SLURM_CONF) bad="$bad $v" ;; esac; done
 [ -z "$bad" ] || { echo "STOP Slurm input variables in the login environment:$bad"; exit 2; }
 for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
   [ -z "${!v+x}" ] || echo "login env: $v=[${!v}] (cleared for this script's python; the job unsets it too)"; done
@@ -123,13 +128,16 @@ fence() {   # fence <when>: no eav139_potread job queued; every live job of ours
     if [ -n "$ok" ]; then echo "exempt by the cov2d ack: $id $name"; else left="$left $id:$name"; fi
   done
   [ -z "$left" ] || stop "a job of ours is pending or running and not exempt ($1):$left"
+  local sa cv pr
+  sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed ($1)"
+  cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
+    || stop "could not read sacct's rows ($1)"
+  [ -z "$cv" ] || stop "a cov2d job is unended ($1): ${cv//$'\n'/;}"
+  pr=$(awk -F'|' -v j="$J" '$2 == j' <<< "$sa") || stop "could not read sacct's rows ($1)"
+  [ -z "$pr" ] || stop "an $J job is in sacct's last 14 days ($1): ${pr//$'\n'/;} (one submit only: a second needs a new GO)"
 }
 fence start
-sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "sacct failed"
-cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
-  || stop "could not read sacct's rows"
-[ -z "$cv" ] || stop "a cov2d job is unended: $cv"
-mkdir "$PW" || stop "could not reserve $PW (exists?)"
+mkdir -m 0700 "$PW" || stop "could not reserve $PW (exists?)"
 mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
 CLOG=$PW/logs/cancel.txt
 exec 3>&1                                       # the connection itself, for publish() below
@@ -166,12 +174,15 @@ f53a86f6dec50965d1d45cb77bcfc904228ebd96ffa18eb9f87babeb53d1ba1d  docs/orchestra
 5ad344bc7d9e6b9fdc4be81255e7ff7cad9b18d5b195f16b8fbb81329f7bd14c  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/expected-u.json
 8089afea8f18499adde39871dc3787856224cc8d439b045729ceed5aa08c2582  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/pot_meta_sum.py
 7cdc5cc6741bcded5889e78158336f90406e18fd57f54ca4fcd328d1b33d5001  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/readset-potread.tsv
-b924b2466775d00650a4243ab174ee8dcfb132e9468e01772305e04ac47ce928  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/sbatch_potread.sh
-ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
+dc6412c0b28e3dda7cdc2b7aaf2cf24a2f4064ccd27f77c28bc033adb6406cd6  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/sbatch_potread.sh
 SUMS
 # --- end BOUND
 [ -s "$PW/bound.sha256" ] || stop "the BOUND block is empty (fill_potread_pins.py was not run)"
-(cd "$W" && sha256sum -c "$PW/bound.sha256") || stop "bound blobs differ"
+nb=$(wc -l < "$PW/bound.sha256") || stop "count the BOUND rows"
+[ "$nb" -eq "$N_BOUND" ] || stop "the BOUND block has $nb rows, not $N_BOUND"
+(cd "$W" && sha256sum -c --strict "$PW/bound.sha256") || stop "bound blobs differ"
+BSHA=$(sha256sum < "$PW/bound.sha256") || stop "hash bound.sha256"; BSHA=${BSHA%% *}
+[[ $BSHA =~ ^[0-9a-f]{64}$ ]] || stop "hash bound.sha256 gave [$BSHA]"
 ir=$(iris 2>&1) || stop "iris failed"
 row=$(awk '$1 == "m3246" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris $row"
 bal=$("$PYL" -I -B -c 'import re, sys
@@ -187,44 +198,52 @@ echo "m3246 balance_node_h=$bal this=$NODE_H rc=$brc"
 [ "$brc" = 0 ] || stop "iris: the job's $NODE_H node-h is above half the m3246 balance [$bal], or iris is unreadable (rc $brc)"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
-head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
+head=$(awk 'NR==1 && NF>=4 && $1 == "/pscratch" {u=$2; gsub(/\*/,"",u); if ($3 ~ /^[0-9]+$/ && $3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
   || stop "could not read the pscratch quota"
 [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
 JOB=$PW/job/sbatch_potread.sh
 cp "$W/$PKG/sbatch_potread.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
-want=$(awk -v f="$PKG/sbatch_potread.sh" '$2 == f {print $1}' "$PW/bound.sha256")
+want=$(awk -v f="$PKG/sbatch_potread.sh" '$2 == f {print $1}' "$PW/bound.sha256") || stop "read the job script's bound digest"
 jh=$(sha256sum < "$JOB") || stop "hash the job script copy"
 [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "${jh%% *}" = "$want" ] || stop "the job script copy is not the bound one"
 ARGV=(--parsable -A m3246 -C cpu -q debug -t "$TL" -N 1 --exclusive --no-requeue -J "$J"   # f0_gates.smoke_lines' options
-      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$JOB" "$PW" "$M")
+      -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$JOB" "$PW" "$M" "$BSHA")
 printf '%s\n' "sbatch ${ARGV[*]}" >> "$PW/logs/sbatch-line.txt" || stop "sbatch-line.txt"
 jobcheck() {   # jobcheck <job id>: read back, ONE record
   local sj n kv
   sj=$(scontrol show job "$1") || stop "scontrol show $1"
   n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
-  kv=" $(tr '\n' ' ' <<< "$sj") "
-  echo "$1 records=$n$(grep -oE ' (JobName|Account|QOS|TimeLimit|Features|NumNodes|ArrayJobId|ArrayTaskId)=[^ ]*' <<< "$kv" | tr -d '\n')"
+  kv=$(tr '\n' ' ' <<< "$sj") || stop "could not flatten job $1's record"; kv=" $kv "
+  echo "$1 records=$n$(grep -oE ' (JobId|JobName|Account|QOS|TimeLimit|Features|NumNodes|Requeue|OverSubscribe|ArrayJobId|ArrayTaskId)=[^ ]*' <<< "$kv" | tr -d '\n')"
   [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  [[ $kv == *" JobId=$1 "* ]] || stop "job $1's record is not JobId=$1"
   [[ $kv == *" TimeLimit=$TL "* ]] || stop "job $1's time limit is not $TL"
   [[ $kv == *" QOS=debug "* ]] || stop "job $1's QOS is not debug"
   [[ $kv == *" JobName=$J "* && $kv == *" Account=m3246 "* ]] || stop "job $1 is not $J on m3246"
   [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
   [[ $kv =~ \ Features=([^ ]*)\  ]] && echo "$1 Features=[${BASH_REMATCH[1]}] (want cpu; recorded)"
+  [[ $kv =~ \ Requeue=([^ ]*)\  ]] && echo "$1 Requeue=[${BASH_REMATCH[1]}] (want 0; recorded; the job refuses a restart)"
+  [[ $kv =~ \ OverSubscribe=([^ ]*)\  ]] && echo "$1 OverSubscribe=[${BASH_REMATCH[1]}] (want NO; recorded)"
   [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
 }
-fence "before sbatch"
 RS=$W/$PKG/readset-potread.tsv
 fc=$(cd "$PW" && "$PYL" -I -B "$W/$A0N/job_fence_check.py" --repo "$W" --readset "$RS"); frc=$?
 echo "job_fence_check rc=$frc: $fc"
 "$PYL" -I -B -c 'import json, sys
-d = json.loads(sys.argv[1])
+def nodup(p):
+    k = [a for a, _ in p]
+    assert len(k) == len(set(k)), ("duplicate keys", k)
+    return dict(p)
+d = json.loads(sys.argv[1], object_pairs_hook=nodup)
+assert all(type(d[k]) is int for k in ("hits", "rows", "protected_paths")) and type(d["read_mode_mismatch"]) is list, d
 assert d["hits"] == 0 and d["rows"] == 1818 and d["read_mode_mismatch"] == [] and d["protected_paths"] == 36, d
 assert "refused" not in d and d["atime_hits_remaining"] == [], d' "$fc" && [ "$frc" = 0 ] \
   || stop "job_fence_check did not pass on the bound readset (rc $frc)"
+fence "before sbatch"
 NAMES+=("$J")
 c=$(sbatch "${ARGV[@]}") || stop "sbatch"
-c=${c%%;*}; [[ $c =~ ^[0-9]+$ ]] || stop "sbatch printed [$c]"
+[[ $c =~ ^[0-9]+$ ]] || stop "sbatch printed [$c], not a bare job id"
 JOBS+=("$c"); echo "$c" > "$PW/job.jobid" || stop "job.jobid"
 jobcheck "$c"
 sqs=$(squeue -j "$c" --start -o '%i %T %r %S' 2>&1); sqrc=$?

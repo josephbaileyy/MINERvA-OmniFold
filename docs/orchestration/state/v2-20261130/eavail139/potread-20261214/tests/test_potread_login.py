@@ -78,7 +78,10 @@ class Pins(unittest.TestCase):
         names = {r.split("  ", 1)[1] for r in rows}
         self.assertEqual(names, {f"{PKG}/pot_meta_sum.py", f"{PKG}/sbatch_potread.sh", f"{PKG}/readset-potread.tsv",
                                  f"{PKG}/expected-u.json", fill.MANIFEST, fill.POTCHECK, f"{fill.A0N}/job_fence_check.py",
-                                 f"{fill.A0N}/make_readset.py", fill.PROT_CONFIG, "setup_salloc_env.sh"})
+                                 f"{fill.A0N}/make_readset.py", fill.PROT_CONFIG})
+        self.assertEqual(len(rows), 9)
+        self.assertIn("N_BOUND=9 ", text)
+        self.assertIn("N_BOUND=9\n", (PKGD / "sbatch_potread.sh").read_text())
         for r in rows:
             h, f = r.split("  ", 1)
             self.assertEqual(h, sha((REPO / f).read_bytes()), f)
@@ -134,16 +137,17 @@ case "$*" in *--start*) echo "1 PENDING Priority 2026-12-15T00:00:00"; exit 0 ;;
 [ -n "${{T_QRAW:-}}" ] && printf '%b\\n' "$T_QRAW"
 if [ -n "${{T_QLATE:-}}" ]; then [ -f {self.d}/sq.seen ] && printf '%b\\n' "$T_QLATE" | sed 's/$/|/'; touch {self.d}/sq.seen; fi
 exit ${{T_SQ_RC:-0}}''')
-        fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
+        fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"\n'
+                                  f'[ -n "${{T_PRIOR:-}}" ] && echo "$T_PRIOR"; exit 0')
         fake_bin(self.d, "iris", 'echo "user x y z"; echo "m3246 x y ${T_CUSED:-100} ${T_CALLOC:-1000}"; '
                                  'echo "m3246_g x y 1 1"')
-        fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
+        fake_bin(self.d, "lfs", 'echo "${T_FS:-/pscratch} ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
         fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
 [ -n "${{T_SBFAIL:-}}" ] && exit 1
 name=; q=; tl=; nn=; acct=; feat=
 while [ $# -gt 0 ]; do case "$1" in -J) name=$2; shift ;; -q) q=$2; shift ;; -t) tl=$2; shift ;; -N) nn=$2; shift ;;
   -A) acct=$2; shift ;; -C) feat=$2; shift ;; esac; shift; done
-echo "JobId=401 JobName=$name Account=$acct QOS=$q JobState=PENDING Reason=Priority NumNodes=$nn TimeLimit=$tl Features=$feat" > {self.d}/job.401
+echo "JobId=401 JobName=$name Account=$acct QOS=$q JobState=PENDING Reason=Priority Requeue=0 NumNodes=$nn TimeLimit=$tl Features=$feat OverSubscribe=NO" > {self.d}/job.401
 echo ${{T_SBOUT:-401}}''')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 if [ "$1" = show ]; then rec=$(cat {self.d}/job.$3) || exit 1
@@ -183,7 +187,8 @@ exec {sys.executable} "$@"''')
     def go(self, *args, fence=None, **env):
         e = {k: v for k, v in os.environ.items() if k != "ENS_DRY_RUN" and not k.startswith(
             ("SBATCH_", "SLURM_", "SQUEUE_", "SACCT_", "SCANCEL_", "SCONTROL_", "PYTHON"))}
-        e.update(PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_FENCE_OUT=json.dumps(FENCE_OK if fence is None else fence))
+        fo = fence if isinstance(fence, str) else json.dumps(FENCE_OK if fence is None else fence)
+        e.update(PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_FENCE_OUT=fo)
         e.update(env)
         return subprocess.run(["bash", str(self.script), *args], capture_output=True, text=True, env=e, timeout=120,
                               stdin=subprocess.DEVNULL)
@@ -214,9 +219,13 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "submit", "-")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         pw = self.pw()
+        bsha = sha((pw / "bound.sha256").read_bytes())
         self.assertEqual(self.sbatches(), [
             f"sbatch --parsable -A m3246 -C cpu -q debug -t 00:30:00 -N 1 --exclusive --no-requeue -J eav139_potread "
-            f"-o {pw}/logs/job-%j.out -e {pw}/logs/job-%j.err {pw}/job/sbatch_potread.sh {pw} {M}"])
+            f"-o {pw}/logs/job-%j.out -e {pw}/logs/job-%j.err {pw}/job/sbatch_potread.sh {pw} {M} {bsha}"])
+        self.assertEqual(oct(pw.stat().st_mode & 0o777), "0o700")
+        self.assertIn("401 Requeue=[0] (want 0; recorded", r.stdout)
+        self.assertIn("401 OverSubscribe=[NO] (want NO; recorded)", r.stdout)
         self.assertEqual((pw / "job/sbatch_potread.sh").read_bytes(), (PKGD / "sbatch_potread.sh").read_bytes())
         self.assertEqual((pw / "job.jobid").read_text(), "401\n")
         self.assertEqual(r.stdout.rstrip().splitlines()[-2:], ["RELAYED tee_rc=0", f"SUBMITTED job=401 PW={pw}"])
@@ -227,22 +236,27 @@ exec {sys.executable} "$@"''')
                               f"--readset {pw}/deploy/wrapper/{PKG}/readset-potread.tsv"])
         self.assertEqual((pw / "logs/sbatch-line.txt").read_text().strip(), self.sbatches()[0])
 
-    def test_the_fence_check_runs_after_the_queue_fence_and_just_before_sbatch(self):
+    def test_the_queue_fence_runs_after_the_fence_check_and_just_before_sbatch(self):
+        # read 1, finding 6: the A0-N scan takes minutes, so the queue and sacct fence is the last thing before sbatch
         r = self.go(M, "submit", "-")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         lines = self.calls().splitlines()
         sq = [i for i, l in enumerate(lines) if l == "squeue --me -h -o %i %T %l %D %j|"]
+        sa = [i for i, l in enumerate(lines) if l.startswith("sacct ")]
         fc = [i for i, l in enumerate(lines) if l.startswith("fence ")]
         sb = [i for i, l in enumerate(lines) if l.startswith("sbatch ")]
-        self.assertEqual(len(sq), 2)
-        self.assertTrue(sq[1] < fc[0] < sb[0], (sq, fc, sb))
-        self.assertFalse(any(l.startswith(("scontrol", "iris", "cp ")) for l in lines[fc[0] + 1:sb[0]]))
+        self.assertEqual((len(sq), len(sa), len(fc), len(sb)), (2, 2, 1, 1))
+        self.assertTrue(sq[0] < sa[0] < fc[0] < sq[1] < sa[1] < sb[0], (sq, sa, fc, sb))
+        self.assertEqual([l.split()[0] for l in lines[sq[1] + 1:sb[0]]], ["sacct"])
 
     def test_a_failing_fence_check_stops_before_sbatch(self):
         for fence, rc in (({**FENCE_OK, "hits": 1}, "0"), ({**FENCE_OK, "rows": 1817}, "0"),
                           ({**FENCE_OK, "read_mode_mismatch": ["/x"]}, "0"), ({**FENCE_OK, "protected_paths": 35}, "0"),
                           ({**FENCE_OK, "atime_hits_remaining": [["/x", "f"]]}, "0"),
-                          ({"rows": 1818, "refused": "fence: protected hits (1)"}, "3"), (FENCE_OK, "3")):
+                          ({"rows": 1818, "refused": "fence: protected hits (1)"}, "3"), (FENCE_OK, "3"),
+                          ({**FENCE_OK, "hits": False}, "0"), ({**FENCE_OK, "rows": 1818.0}, "0"),
+                          ({**FENCE_OK, "refused": "x"}, "0"),
+                          (json.dumps(FENCE_OK)[:-1] + ', "hits": 0}', "0")):     # read 1: exact types, duplicate keys
             r = self.go(M, "submit", "-", fence=fence, T_FENCE_RC=rc)
             self.assert_stop(r, "job_fence_check did not pass on the bound readset")
             self.assertEqual(self.sbatches(), [])
@@ -290,7 +304,17 @@ exec {sys.executable} "$@"''')
 
     def test_an_unended_cov2d_job_stops(self):
         r = self.go(M, "submit", "-", T_COV="1")
-        self.assert_stop(r, "a cov2d job is unended")
+        self.assert_stop(r, "a cov2d job is unended (start)")
+
+    def test_any_earlier_potread_job_in_sacct_stops(self):
+        # read 1, finding 8: one submit only; an ended run (any state) is a STOP too, and a near name is not
+        for st in ("COMPLETED", "FAILED", "CANCELLED by 1", "PENDING"):
+            r = self.go(M, "submit", "-", T_PRIOR=f"5|eav139_potread|{st}")
+            self.assert_stop(r, f"an eav139_potread job is in sacct's last 14 days (start): 5|eav139_potread|{st}")
+            self.assertEqual(os.listdir(self.d / "ps"), [])
+            self.log.unlink()
+        r = self.go(M, "submit", "-", T_PRIOR="5|eav139_potread_x|COMPLETED")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_a_foreign_live_job_not_exempt_stops(self):
         r = self.go(M, "submit", "-", T_QROWS="777 R 1:00 1 other_lane")
@@ -333,7 +357,7 @@ exec {sys.executable} "$@"''')
         self.assert_stop(r, "a job of ours is pending or running and not exempt (before sbatch): 778:late_lane")
         self.assertEqual(self.sbatches(), [])
         self.assertNotIn("scancel", self.calls())
-        self.assertNotIn("fence ", self.calls())
+        self.assertIn("fence ", self.calls())                  # the scan ran first; the queue fence is last
 
     def test_an_eav139_potread_job_queued_after_the_start_stops_before_sbatch(self):
         r = self.go(M, "submit", "-", T_QLATE="779 PENDING 0:30 1 eav139_potread")
@@ -360,6 +384,25 @@ exec {sys.executable} "$@"''')
         self.assert_stop(r, "pscratch headroom")
         self.assertEqual(self.sbatches(), [])
 
+    def test_a_quota_row_of_another_filesystem_or_non_numeric_stops(self):
+        for env in ({"T_FS": "/global/homes"}, {"T_QUOTA": "20T"}, {"T_KB": "1k"}):
+            r = self.go(M, "submit", "-", **env)
+            self.assert_stop(r, "could not read the pscratch quota")
+            self.assertEqual(self.sbatches(), [])
+            self.clear()
+
+    def test_a_bound_block_with_a_row_too_many_or_too_few_stops(self):
+        text = self.script.read_text()
+        rows = text[text.index(fill.BEGIN) + len(fill.BEGIN):text.index(fill.END)]
+        first = rows.splitlines(keepends=True)[0]
+        for new in (rows + first, rows.replace(first, "", 1)):
+            self.script.write_text(text.replace(rows, new))
+            r = self.go(M, "submit", "-")
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertRegex(r.stdout, r"STOP the BOUND block has (8|10) rows, not 9")
+            self.assertEqual(self.sbatches(), [])
+            self.clear()
+
     def test_a_tampered_job_script_copy_stops(self):
         r = self.go(M, "submit", "-", T_CPTAMPER="1")
         self.assert_stop(r, "the job script copy is not the bound one")
@@ -373,9 +416,12 @@ exec {sys.executable} "$@"''')
         self.assertFalse((self.d / "ps/eav139-potread-submit.lock").exists())
 
     def test_an_sbatch_that_prints_no_id_stops_and_cancels(self):
-        r = self.go(M, "submit", "-", T_SBOUT="Submitted batch job 401")
-        self.assert_stop(r, "sbatch printed [Submitted batch job 401]")
-        self.assertIn("scancel -u josephrb -n eav139_potread\n", self.calls())
+        for out in ("Submitted batch job 401", "401;perlmutter", "401 402"):
+            r = self.go(M, "submit", "-", T_SBOUT=out)
+            self.assert_stop(r, f"sbatch printed [{out.strip()}], not a bare job id")
+            self.assertIn("scancel -u josephrb -n eav139_potread\n", self.calls())
+            self.clear()
+            self.log.unlink()
 
     def test_read_back_refusals_cancel_the_job(self):
         for edit, why in (("s/Account=m3246/Account=m3246_g/", "job 401 is not eav139_potread on m3246"),
@@ -383,7 +429,9 @@ exec {sys.executable} "$@"''')
                           ("s/NumNodes=1/NumNodes=2/", "job 401 does not ask for exactly one node"),
                           ("s/$/ ArrayTaskId=0/", "job 401 is an array"),
                           ("s/QOS=debug/QOS=regular/", "job 401's QOS is not debug"),
-                          ("s/JobName=eav139_potread/JobName=other/", "job 401 is not eav139_potread on m3246")):
+                          ("s/JobName=eav139_potread/JobName=other/", "job 401 is not eav139_potread on m3246"),
+                          ("s/JobId=401/JobId=4011/", "job 401's record is not JobId=401"),
+                          ("s/JobId=401 /JobId=401 ArrayJobId=401 /", "job 401 is an array")):
             (self.d / "edit.401").write_text(edit + "\n")
             r = self.go(M, "submit", "-")
             self.assert_stop(r, why)
@@ -433,7 +481,8 @@ exec {sys.executable} "$@"''')
     def test_dry_run_and_slurm_variables_stop_first(self):
         for env in ({"ENS_DRY_RUN": "1"}, {"SBATCH_ACCOUNT": "x"}, {"SLURM_JOB_ID": "1"}, {"SQUEUE_STATES": "RUNNING"},
                     {"SQUEUE_FORMAT": "%i"}, {"SACCT_FORMAT": "JobID"}, {"SCANCEL_STATE": "RUNNING"},
-                    {"SCONTROL_ALL": "1"}, {"SALLOC_ACCOUNT": "x"}, {"SRUN_CPUS_PER_TASK": "1"}):
+                    {"SCONTROL_ALL": "1"}, {"SALLOC_ACCOUNT": "x"}, {"SRUN_CPUS_PER_TASK": "1"},
+                    {"SLURM_CLUSTERS": "x"}, {"SLURM_CONF": "/x"}, {"BASH_ENV": "/x"}, {"ENV": "/x"}):
             r = self.go(M, "submit", "-", **env)
             self.assertEqual(r.returncode, 2)
             self.assertEqual(self.calls(), "")
@@ -448,20 +497,106 @@ class JobScript(unittest.TestCase):
                               timeout=60, stdin=subprocess.DEVNULL)
 
     def test_refusals(self):
-        for args, why in (((), "takes exactly <PW> <M>"), (("/x", M, "y"), "takes exactly <PW> <M>"),
-                          (("/pscratch/sd/j/josephrb/eav139-potread-20261215T000000Z", "c" * 39), "M is not 40 hex"),
-                          (("/pscratch/sd/j/josephrb/eav139-f0-smoke-20261215T000000Z", M),
+        B = "b" * 64
+        for args, why in (((), "takes exactly <PW> <M> <BSHA>"), (("/x", M), "takes exactly <PW> <M> <BSHA>"),
+                          (("/x", M, B, "y"), "takes exactly <PW> <M> <BSHA>"),
+                          (("/pscratch/sd/j/josephrb/eav139-potread-20261215T000000Z", "c" * 39, B), "M is not 40 hex"),
+                          (("/pscratch/sd/j/josephrb/eav139-potread-20261215T000000Z", M, "b" * 63), "BSHA is not 64 hex"),
+                          (("/pscratch/sd/j/josephrb/eav139-f0-smoke-20261215T000000Z", M, B),
                            "PW [/pscratch/sd/j/josephrb/eav139-f0-smoke-20261215T000000Z] is not this package's"),
-                          (("/pscratch/sd/j/josephrb/eav139-potread-20261215T000000Z/..", M),
+                          (("/pscratch/sd/j/josephrb/eav139-potread-20261215T000000Z/..", M, B),
                            "PW [/pscratch/sd/j/josephrb/eav139-potread-20261215T000000Z/..] is not this package's"),
-                          (("/pscratch/sd/j/josephrb/eav139-potread-20261215T000000Z", M), "PW is not a plain directory")):
+                          (("/pscratch/sd/j/josephrb/eav139-potread-20261215T000000Z", M, B), "PW is not a plain directory")):
             r = self.run_job(*args)
             self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
             self.assertIn(f"STOP {why}", r.stdout)
 
     def test_an_inherited_pythonpath_is_unset_and_reported(self):
-        r = self.run_job("/x", M, PYTHONPATH="/opt/nersc/pymon")
+        r = self.run_job("/x", M, "b" * 64, PYTHONPATH="/opt/nersc/pymon")
         self.assertIn("inherited PYTHONPATH=[/opt/nersc/pymon]: unset before the setup", r.stdout)
+
+    def test_bash_env_and_a_restart_stop_first(self):
+        for env, why in (({"BASH_ENV": "/dev/null"}, "BASH_ENV or ENV is set"), ({"ENV": "/x"}, "BASH_ENV or ENV is set"),
+                         ({"SLURM_RESTART_COUNT": "1"}, "SLURM_RESTART_COUNT=1 (a requeued run)")):
+            r = self.run_job("/x", M, "b" * 64, **env)
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn(f"STOP {why}", r.stdout)
+
+
+class JobScriptInside(unittest.TestCase):
+    """The job's checks past the PW regex, on a copy whose PW pattern and paths point at a temp dir (fake git; the
+    real sha256sum). The copy stops at the conda step: no NERSC conda here."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="pot-job-")).resolve()
+        self.pw = self.d / "eav139-potread-20261215T000000Z"
+        w = self.pw / "deploy/wrapper"
+        (w / "a").mkdir(parents=True)
+        (self.pw / "logs").mkdir()
+        rows = ""
+        for i in range(9):
+            (w / f"a/f{i}").write_text(f"{i}\n")
+            rows += f"{sha(f'{i}'.encode() + bytes([10]))}  a/f{i}\n"
+        (self.pw / "bound.sha256").write_text(rows)
+        self.bsha = sha(rows.encode())
+        fake_bin(self.d, "git", f'case "$3" in rev-parse) echo {M} ;; status) : ;; esac; exit 0')
+        text = (PKGD / "sbatch_potread.sh").read_text()
+        old = "[[ $PW =~ ^/pscratch/sd/j/josephrb/eav139-potread-[0-9]{8}T[0-9]{6}Z$ ]]"
+        self.assertEqual(text.count(old), 1)
+        text = text.replace(old, f"[[ $PW =~ ^{self.d}/eav139-potread-[0-9]{{8}}T[0-9]{{6}}Z$ ]]")
+        for old in ("ENVP=/global/homes/j/josephrb/.conda/envs/root_6_28\n",
+                    "CONDA_BIN=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda\n"):
+            self.assertEqual(text.count(old), 1)
+            text = text.replace(old, old.split("=")[0] + f"={self.d}/absent\n")
+        self.job = self.d / "job.sh"
+        self.job.write_text(text)
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def run_job(self, bsha=None, **env):
+        e = {"PATH": f"{self.d}/bin:/usr/bin:/bin", "SLURM_JOB_ID": "401", **env}
+        return subprocess.run(["bash", str(self.job), str(self.pw), M, bsha or self.bsha], capture_output=True,
+                              text=True, env=e, timeout=60, stdin=subprocess.DEVNULL)
+
+    def assert_stop(self, r, why):
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn(f"STOP {why}", r.stdout)
+
+    def test_a_good_bound_list_reaches_the_conda_step_and_takes_the_run_lock(self):
+        r = self.run_job()
+        self.assert_stop(r, "the conda binary or the env prefix is missing")
+        self.assertTrue((self.pw / "run.lock").is_dir())
+        r = self.run_job()
+        self.assert_stop(r, f"{self.pw}/run.lock exists or cannot be made")
+
+    def test_an_existing_out_stops(self):
+        (self.pw / "out").mkdir()
+        r = self.run_job()
+        self.assert_stop(r, f"{self.pw}/out exists (a second run of this job?)")
+
+    def test_a_bound_list_changed_after_the_login_stops(self):
+        r = self.run_job(bsha="0" * 64)
+        self.assert_stop(r, "bound.sha256 is not the file the login bound")
+
+    def test_a_bound_list_of_the_wrong_length_stops(self):
+        rows = (self.pw / "bound.sha256").read_text().splitlines(keepends=True)
+        (self.pw / "bound.sha256").write_text("".join(rows[:8]))
+        r = self.run_job(bsha=sha("".join(rows[:8]).encode()))
+        self.assert_stop(r, "bound.sha256 has 8 lines, not 9")
+
+    def test_a_drifted_bound_file_stops(self):
+        (self.pw / "deploy/wrapper/a/f3").write_text("x\n")
+        r = self.run_job()
+        self.assert_stop(r, "bound blobs differ")
+
+    def test_an_improperly_formatted_bound_row_stops(self):
+        rows = (self.pw / "bound.sha256").read_text().splitlines(keepends=True)
+        rows[0] = "junk line\n"
+        t = "".join(rows)
+        (self.pw / "bound.sha256").write_text(t)
+        r = self.run_job(bsha=sha(t.encode()))
+        self.assert_stop(r, "bound blobs differ")                # --strict: a malformed row is a failure
 
 
 if __name__ == "__main__":
