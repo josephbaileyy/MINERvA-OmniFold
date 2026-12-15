@@ -1,0 +1,13 @@
+read: 2 (the scoped, FINAL HIGH read under the read loop's rule: read 1 found defects; there is no read 3)
+package: gen5d-refs-cfs-20261215 @ 1911fe684569ab00551d0bf62b56f9502cf79ee3 (the read-1 fixes)
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: cd $R && CODEX_HOME=$HOME/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C $R/packet --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $R/last.md "$(cat $R/packet/PROMPT.md)" </dev/null > $R/out.txt 2> $R/err.txt
+argv-note: $R = the LR session scratchpad g5r-read2; the packet held the 6 package files at 1911fe68 (each checked equal to git show 1911fe68), read 1's report and dispositions, and ref/ (cfs_fdct5b_copy.py, fence_cfsb.py, fleet_test_support.py, refs.json); sha256 in read2-packet-sha256.txt; PROMPT.md is read2-prompt.txt
+header (err.txt): model: gpt-6.2-sol / reasoning effort: high
+start: 2026-12-15T07:38:51Z
+end: 2026-12-15T07:42:04Z
+rc=0
+report: read2-codex-school.txt (12557 bytes, last.md verbatim), VERDICT: FAIL
+limit errors in err.txt: 0

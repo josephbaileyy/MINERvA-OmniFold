@@ -697,6 +697,7 @@ class Login(unittest.TestCase):
         self.readback("fs4_t0_smoke", "debug", "2", "00:30:00")
         self.stub("bin/squeue", '[ -f "$D/squeue-out" ] && cat "$D/squeue-out"; exit 0')
         self.stub("bin/scancel", 'echo "$@" > "$D/scancel-argv"')
+        self.stub("bin/sacct", 'printf "%s\\n" "$@" > "$D/sacct-argv"; [ -f "$D/sacct-out" ] && cat "$D/sacct-out"; exit 0')
 
     def tearDown(self):
         shutil.rmtree(self.d)
@@ -725,10 +726,49 @@ class Login(unittest.TestCase):
         rc, out = self.run_l("queue")
         self.assertEqual(rc, 0, out)
 
+    # cov2d parity (login_arrays_a.sh, login_f0.sh)
+    def test_an_unended_cov2d_job_stops_every_mode_before_anything_is_written(self):
+        (self.d / "sacct-out").write_text("777|cov2d_r7_fetch|RUNNING\n")
+        for mode in ("deploy", "queue", "smoke", "full"):
+            with self.subTest(mode=mode):
+                rc, out = self.run_l(mode)
+                self.assertEqual(rc, 3, out)
+                self.assertIn("STOP: a cov2d job is unended: 777|cov2d_r7_fetch|RUNNING", out)
+                self.assertFalse(self.out.exists() or self.deploy.exists(), out)
+                self.assertEqual(sorted(x.name for x in self.d.iterdir() if x.name.startswith("fs4t0.")), [])
+                self.assertNotIn("bound:", out)
+
+    def test_sacct_is_asked_for_14_days_of_our_jobs(self):
+        self.out.mkdir()
+        rc, out = self.run_l("deploy")
+        self.assertEqual((self.d / "sacct-argv").read_text().split("\n")[:-1],
+                         ["-X", "-n", "-P", "-S", "now-14days", "-u", "josephrb", "-o", "JobID,JobName,State"])
+        self.assertIn("cov2d: no unended cov2d job in sacct's last 14 days", out)
+
+    def test_cov2d_states_names_and_a_failed_sacct(self):
+        ended = ["COMPLETED", "FAILED", "CANCELLED", "CANCELLED by 12345", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL",
+                 "PREEMPTED", "BOOT_FAIL", "DEADLINE"]
+        live = ["PENDING", "RUNNING", "REQUEUED", "SUSPENDED", "COMPLETING", "RESIZING", "REQUEUE_HOLD"]
+        rows = [(f"1|cov2d_a|{st}", False) for st in ended] + [(f"2|cov2d_a|{st}", True) for st in live]
+        rows += [("3|fs4_t0_smoke|RUNNING", False), ("4|xcov2d|RUNNING", False), ("cov2d_5|other|RUNNING", False),
+                 ("6|cov2d|PENDING", True)]
+        self.out.mkdir()                      # every pass then stops at the deploy's first refusal, nothing cloned
+        for row, stops in rows:
+            with self.subTest(row=row):
+                (self.d / "sacct-out").write_text("9|other_lane|COMPLETED\n" + row + "\n")
+                rc, out = self.run_l("deploy")
+                self.assertEqual(rc, 3, out)
+                self.assertEqual("a cov2d job is unended" in out, stops, out)
+                self.assertEqual(f"STOP: {self.out} exists" in out, not stops, out)
+        self.stub("bin/sacct", "echo boom >&2; exit 1")
+        rc, out = self.run_l("deploy")
+        self.assertEqual((rc, "STOP: sacct failed" in out, "exists" in out), (3, True, False), out)
+
     # deploy
     def test_deploy(self):
         rc, out = self.run_l("deploy")
         self.assertEqual(rc, 0, out)
+        self.assertIn("cov2d: no unended cov2d job in sacct's last 14 days", out)
         self.assertIn(f"bound: the 34 bound files in the deploy are their bytes at M", out)
         self.assertIn(f"DEPLOY-OK M={self.m}", out)
         self.assertEqual(git(self.deploy, "rev-parse", "HEAD").stdout.strip(), self.m)

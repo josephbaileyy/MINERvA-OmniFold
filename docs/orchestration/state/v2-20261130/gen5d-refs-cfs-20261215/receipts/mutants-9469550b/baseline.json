@@ -1,0 +1,31 @@
+{
+ "schema": "gen5d-refs-mutation/1",
+ "head": "9469550bf8e2f080c5b31d85cd0c6014e991e1f6",
+ "names": null,
+ "harness_sha256": "0be965bca471bcdccac84e1df4221e5da82fb5bdcf9f0c8f4ece659a5c925ef9",
+ "files": {
+  "gen5d_refs_copy.py": "a647894fda641cb5028f36f5574f768c19b4a05ee55418e9e45f3f3b1138b0b5",
+  "test_gen5d_refs.py": "476bfa829d5006c6a9f1dc4ff0682832f0f32edb8eb0394a71b52a8782186788",
+  "connect_gen5d_refs.sh": "46b29df9c0ae7960b49a97728f417273ff7aa5e1ed17b227b0a8252a315d4009",
+  "make_gen5d_refs.py": "eaf8ee7c79bfa1fe88c55cc1230ee1d706684445fdb38766d7d050368b11cadb"
+ },
+ "baseline": {
+  "test_gen5d_refs.py": {
+   "rc": 0,
+   "tests": 79,
+   "not_ok": [],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 79 tests in 20.680s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 0,
+  "killed": 0
+ }
+}
