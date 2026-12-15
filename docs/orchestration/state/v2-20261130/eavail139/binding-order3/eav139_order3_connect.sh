@@ -9,8 +9,8 @@
 #                  staged/ and A1 refused if any path component is a symlink; the PURGE-AGE listing (stat-only atimes
 #                  of A1 and of every staged copy; any within 7 days of the 56-day purge window refuses); sbatch
 #                  --test-only; the deploy clone at M in the existing job root; inputs.json copied in; every pinned file
-#                  checked by sha256 on the remote; the CPU gate; one debug job, logged in EAV139_LOG, and its squeue row.
-#   fetch JID OUT M  the job's sacct row (QOS debug) and its step rows; stdout and stderr; a tar of the job root's small
+#                  checked by sha256 on the remote; the m3246_g gate; one gpu debug job, logged in EAV139_LOG, and its squeue row.
+#   fetch JID OUT M  the job's sacct row (QOS gpu_debug, account m3246_g) and its step rows; stdout and stderr; a tar of the job root's small
 #                  files (no *.npz, *.root or *.tar payload; never staged/ or deploy/); every [STOP] line printed
 #                  verbatim; the evidence: each PASS line once, both verify records clean over every input, and every
 #                  planned product in the receipt with a digest, the phi_t copy at its recorded one.
@@ -45,7 +45,7 @@ PURGE_MARGIN_DAYS=7
 INPUTS=$B/inputs.json
 # every file this connect pins, with its sha256 (filled by make_connect_order3.py from the committed files)
 FILES_SHA="ab562922271df4ddc14a8b09c3a5b8d8ef4cf4f5ea5e8a66918bbd5a535af9e5 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py
-f3e86d0c440d21aa0bb38b9f71306e1c7e3e2bd5258bdd4e1b1149599fab79d3 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch
+c80fe46c16d08f4f00b60e392c6dbd12e5cc5888e3279d1eeaf4d9a48324a64f docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch
 da9485ec66c01dce6dea4a28f9692174f9bb568761de445a0f6b63629370fc00 docs/orchestration/state/v2-20261130/eavail139/binding-order3/inputs.json
 64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873 3d-unfolding/genie/gen_to_xsec5d.py
 89863318015d27f0e19513a8156cd04de26f593f00a89dd3c013045ad9106fc5 3d-unfolding/genie/gen5d_flux_reweight.py
@@ -357,9 +357,9 @@ sys.exit(0 if got == want else "remote digests differ: %s" % sorted(set(got.item
       "$FILES_SHA" "$OUT/remote-sha.txt" "$ROOT/$NAME.sbatch" "$SB_SHA" "$ROOT/inputs.json" "$IN_SHA") \
       > "$OUT/remote-sha-check.txt" 2>&1 || refuse 7 "$(tail -1 "$OUT/remote-sha-check.txt")"
   kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"
-  # the CPU-balance gate (the director, 2026-12-05): iris in this submit's own session, right before sbatch (the 11-24
-  # remote line, run as showquota is); the job's HELD node-h (LIMIT_S / 3600 x its #SBATCH -N) must fit within
-  # m3246's (Allocated - Charged) less a 20 node-h reserve. A missing, duplicated or unparseable row refuses.
+  # the m3246_g balance gate (the director, 2026-12-15; the pilot logins' rule): iris in this submit's own session, right
+  # before sbatch; the job script must bind -A m3246_g and -C gpu, and its HELD node-h (LIMIT_S / 3600 x its #SBATCH -N)
+  # must be at most HALF of m3246_g's (Allocated - Charged). A missing, duplicated or unparseable row refuses.
   ssh_live "$HOST" 'timeout 120 iris' < /dev/null > "$OUT/iris.txt" 2> "$OUT/iris.err" || refuse 6 "iris failed; see iris.err"
   python3 -I -B -c '
 import re, sys
@@ -367,21 +367,24 @@ lines = open(sys.argv[1]).read().splitlines()
 hdr = [l.split() for l in lines if l.split()[:1] == ["Project"]]
 if hdr != [["Project", "Charged(user)", "Allocated(user)", "Charged", "Allocated"]]:
     sys.exit("iris has no single header Project Charged(user) Allocated(user) Charged Allocated")
-rows = [l.split() for l in lines if l.split()[:1] == ["m3246"]]
+rows = [l.split() for l in lines if l.split()[:1] == ["m3246_g"]]
 num = r"\d+(\.\d+)?"
 if len(rows) != 1 or len(rows[0]) != 5 or not all(re.fullmatch(num, x) for x in rows[0][1:]):
-    sys.exit("iris has no single parseable m3246 row: %r" % rows)
+    sys.exit("iris has no single parseable m3246_g row: %r" % rows)
 charged, allocated = float(rows[0][3]), float(rows[0][4])
 sb = open(sys.argv[3]).read().splitlines()
+for want in ("#SBATCH -A m3246_g", "#SBATCH -C gpu"):
+    if sb.count(want) != 1 or any(l.startswith(want.rsplit(" ", 1)[0] + " ") and l != want for l in sb):
+        sys.exit("the job script does not bind exactly %r" % want)
 nodes = [l.split()[2] for l in sb if l.startswith("#SBATCH -N ") and len(l.split()) == 3]
 if len(nodes) != 1 or not nodes[0].isdigit():
     sys.exit("the job script has no single #SBATCH -N <n> line")
 held = int(sys.argv[2]) / 3600 * int(nodes[0])
 left = allocated - charged
-print("m3246 CPU: allocated %.1f, charged %.1f, remaining %.1f node-h; this job holds %.2f (limit x %s node(s)); reserve 20" % (allocated, charged, left, held, nodes[0]), flush=True)
-sys.exit(0 if held <= left - 20 else "the job holds %.2f node-h > remaining %.1f - 20: STOP and report, no override" % (held, left))' \
-      "$OUT/iris.txt" "$LIMIT_S" "$OUT/$NAME.sbatch" > "$OUT/cpu-balance.txt" 2>&1 || refuse 7 "cpu balance: $(tail -1 "$OUT/cpu-balance.txt")"
-  echo "$(cat "$OUT/cpu-balance.txt")"
+print("m3246_g GPU: allocated %.1f, charged %.1f, remaining %.1f node-h; this job holds %.2f (limit x %s node(s)); at most half" % (allocated, charged, left, held, nodes[0]), flush=True)
+sys.exit(0 if held <= left / 2 else "the job holds %.2f node-h > half the m3246_g balance %.1f: STOP and report, no override" % (held, left))' \
+      "$OUT/iris.txt" "$LIMIT_S" "$OUT/$NAME.sbatch" > "$OUT/gpu-balance.txt" 2>&1 || refuse 7 "gpu balance: $(tail -1 "$OUT/gpu-balance.txt")"
+  echo "$(cat "$OUT/gpu-balance.txt")"
   squeue_fence -2                       # read b3-p-r1: the fence again, immediately before the submission
   raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") \
       || refuse 6 "the submission failed; see submit.err"
@@ -460,8 +463,8 @@ with tarfile.open(sys.argv[1]) as t:
 import sys
 rows = [l.split("|") for l in open(sys.argv[1]).read().splitlines() if l.strip()]
 ok = len(rows) == 1 and len(rows[0]) == 9 and rows[0][0] == sys.argv[2] and rows[0][1] == sys.argv[3] \
-    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] == "debug" and rows[0][7] == "m3246"
-sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $JID is not one COMPLETED 0:0 debug m3246 $NAME row: $(head -3 "$OUT/sacct-job.txt")"
+    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] == "gpu_debug" and rows[0][7] == "m3246_g"
+sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $JID is not one COMPLETED 0:0 gpu_debug m3246_g $NAME row: $(head -3 "$OUT/sacct-job.txt")"
   # the evidence (read 1, made strict): each PASS line once and with its exact fields; both verify records row-for-row
   # equal to the LAPTOP's inputs.json (path and digest, got == want); the receipt's schema, tree and every planned .npz;
   # phi_t.npz's receipt row at its pin; the stage marker; then every receipt product and the phi_t.json copy

@@ -839,6 +839,77 @@ class TestSubmit(RigCase):
         self.assertEqual(rc, 7, out)
         self.assertFalse(any("git clone" in x for x in r.calls()))
 
+    # 12-15 (the director): the job runs on one m3246_g gpu debug node; the CPU-balance gate became the m3246_g gate
+    def test_gpu_gate_passes_and_prints_the_balance(self):
+        r = self.make()
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 0, out)
+        # IRIS_1205's m3246_g row: Charged 159803.2, Allocated 180000.0 -> 20196.8 left; the job holds 1800/3600 x 1
+        self.assertIn("m3246_g GPU: allocated 180000.0, charged 159803.2, remaining 20196.8 node-h; this job holds 0.50", out)
+        self.assertEqual((r.out / "gpu-balance.txt").read_text().splitlines()[0][:12], "m3246_g GPU:")
+        self.assertFalse((r.out / "cpu-balance.txt").exists())
+
+    def test_gpu_gate_refuses_before_sbatch(self):
+        row = [l for l in IRIS_1205.splitlines() if l.split()[:1] == ["m3246_g"]]
+        self.assertEqual(len(row), 1, row)
+        row = row[0]
+        f = row.split()
+        cases = {
+            "half": (IRIS_1205.replace(row, row.replace(f[3], "179999.2")), "> half the m3246_g balance"),  # 0.8 left
+            "edge": (IRIS_1205.replace(row, row.replace(f[3], "179999.1")), None),                          # 0.9 left: 0.5 <= 0.45? no
+            "missing": (IRIS_1205.replace(row + "\n", ""), "no single parseable m3246_g row"),
+            "doubled": (IRIS_1205.replace(row, row + "\n" + row), "no single parseable m3246_g row"),
+            "garbled": (IRIS_1205.replace(row, row.replace(f[4], "lots")), "no single parseable m3246_g row"),
+            "cpu-only": (IRIS_1205.replace(row + "\n", "").replace("m3246_g", "m3246_x"), "no single parseable m3246_g row"),
+        }
+        for k, (iris, msg) in cases.items():
+            with self.subTest(k=k):
+                r = self.make({"iris": iris})
+                rc, out = self.submit(r)
+                self.assertEqual(rc, 7, (k, out))
+                self.assertIn("gpu balance: ", out)
+                if msg:
+                    self.assertIn(msg, out)
+                self.assertFalse(any("sbatch --parsable" in x for x in r.calls()), k)
+
+    def test_gpu_gate_passes_at_exactly_half(self):
+        row = [l for l in IRIS_1205.splitlines() if l.split()[:1] == ["m3246_g"]][0]
+        r = self.make({"iris": IRIS_1205.replace(row, row.replace(row.split()[3], "179999.0"))})   # 1.0 left, holds 0.5
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(any("sbatch --parsable" in x for x in r.calls()))
+
+    def test_gpu_gate_checks_the_job_scripts_binding(self):
+        # the committed job script cannot be planted through the rig (it deploys the clean HEAD), so the gate's own
+        # program, cut from the connect, runs here on planted scripts
+        src = (HERE / JOB).read_text()
+        m = re.search(r"# the m3246_g balance gate.*?python3 -I -B -c '\n(.*?)' \\\n", src, re.S)
+        self.assertIsNotNone(m)
+        prog = m.group(1)
+        sb0 = (HERE / "eav139_order3.sbatch").read_text()
+        self.assertEqual(sb0.splitlines().count("#SBATCH -A m3246_g"), 1)
+        self.assertEqual(sb0.splitlines().count("#SBATCH -C gpu"), 1)
+        with tempfile.TemporaryDirectory() as d:
+            iris = Path(d, "iris.txt"); iris.write_text(IRIS_1205)
+            def gate(sb):
+                p = Path(d, "job.sbatch"); p.write_text(sb)
+                return subprocess.run([sys.executable, "-I", "-B", "-c", prog, str(iris), "1800", str(p)],
+                                      capture_output=True, text=True)
+            ok = gate(sb0)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            bad = {"cpu account": sb0.replace("#SBATCH -A m3246_g", "#SBATCH -A m3246"),
+                   "no account": sb0.replace("#SBATCH -A m3246_g\n", ""),
+                   "cpu node": sb0.replace("#SBATCH -C gpu", "#SBATCH -C cpu"),
+                   "no constraint": sb0.replace("#SBATCH -C gpu\n", ""),
+                   "second account": sb0.replace("#SBATCH -C gpu", "#SBATCH -C gpu\n#SBATCH -A m3246"),
+                   "two nodes held": sb0.replace("#SBATCH -N 1", "#SBATCH -N 1\n#SBATCH -N 2"),
+                   "no node count": sb0.replace("#SBATCH -N 1\n", "")}
+            for k, sb in bad.items():
+                with self.subTest(k=k):
+                    self.assertNotEqual(sb, sb0, k)
+                    res = gate(sb)
+                    self.assertNotEqual(res.returncode, 0, (k, res.stdout))
+
     def test_deploy_check_failure(self):
         r = self.make({"deploy_rc": 1})
         rc, out = self.submit(r)
@@ -908,7 +979,7 @@ def verify_record(drv, tag):
     return {"tag": tag, "n": len(rows), "bad": [], "rows": rows}
 
 
-def fetch_scenario(rig, qos="debug", job_out=None, drop_product=False, dirty=None, phi_bad=False, extra=None,
+def fetch_scenario(rig, qos="gpu_debug", account="m3246_g", job_out=None, drop_product=False, dirty=None, phi_bad=False, extra=None,
                    drop=None, state="COMPLETED", receipt=None, remote=None):
     drv = load_driver()
     want = sorted(o for _n, _k, _p, outs in drv.plan(DOC, ROOT, ROOT + "/deploy") for o in outs if o.endswith(".npz"))
@@ -932,7 +1003,7 @@ def fetch_scenario(rig, qos="debug", job_out=None, drop_product=False, dirty=Non
     sums = {p["path"]: p["sha256"] for p in prods}
     sums[ROOT + "/gen5d_fluxfix/phi_t.json"] = drv.entry(DOC, "phi_t record (copied)")["sha256"]
     sums.update(remote or {})
-    return {"job_row": f"12345|{NAME}|{state}|0:0|600|billing=256,cpu=256,mem=487802M,node=1|{qos}|m3246|10G\n",
+    return {"job_row": f"12345|{NAME}|{state}|0:0|600|billing=256,cpu=256,mem=487802M,node=1|{qos}|{account}|10G\n",
             "steps_rows": "12345.batch|10G|12G|600\n", "job_out": "\n".join(lines) + "\n", "tar": str(tar),
             "remote_sums": sums}, len(want)
 
@@ -974,10 +1045,13 @@ class TestFetch(RigCase):
         self.assertIn("C-ORIGINALS", (r.out / "STOP-LINES.txt").read_text())
 
     def test_wrong_qos_or_state(self):
-        for kw in ({"qos": "regular_1"}, {"state": "FAILED"}):
+        # 12-15: the CPU job's row (debug on m3246) no longer passes; only gpu_debug on m3246_g does
+        for kw in ({"qos": "regular_1"}, {"state": "FAILED"}, {"qos": "debug"}, {"account": "m3246"},
+                   {"qos": "debug", "account": "m3246"}, {"qos": "gpu_regular"}, {"account": "m3246_x"}):
             r = self.make()
             rc, out, _ = self.fetch(r, **kw)
             self.assertEqual(rc, 7, (kw, out))
+            self.assertIn("not one COMPLETED 0:0 gpu_debug m3246_g", out)
 
     def test_pass_lines_exactly_once(self):
         for i in range(len(PASS_LINES)):
@@ -1134,6 +1208,7 @@ PINNED_BLOCKS = {
           '  sed -e "s|__FILES_LIST_SHA__|$FL_SHA|g"', "  EPS=$(cd \"$R\" && python3 -I -B -c '",
           "  CODE=$(cd \"$R\" && python3 -I -B -c '", '  ssh_live "$HOST" "${RB[*]} \\"set -e; cd $ROOT/deploy; sha256sum',
           "  (cd \"$R\" && python3 -I -B -c '",
+          "  # the CPU-balance gate (the director, 2026-12-05)",                   # 12-15: the m3246_g gate (GPU node)
           "  # small files only: each family's out/ and stage/ regular files",
           '    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] in ("regular", "regular_1")',
           "  for c in $CONFIGS; do"],
@@ -1171,6 +1246,7 @@ PINNED_SPANS = {
         (265, 270, '21774197566f9c28b1e2c5ca8d3facf2dfaf04f43afe7283300c1d65d2c200b0'),
         (271, 271, '13be4359cd2dfa3a1ce8c3dd6cc477b7fe56edde1d1693c06c17db64106940c6'),
         (273, 283, '625de1317dae09409c970b307112a911d22a21d224d6e011f669389be82ff4d4'),
+        (285, 309, '46074ec726190bedaa835766988642428601d7841320d627978de85c7a75cf4c'),   # the CPU gate -> the m3246_g gate (12-15)
         (345, 383, '3a7a4dd91ddf12dee38b0370c6c4ef25b4522e2f5216c8b6c8b3613d8e6bd20e'),
         (392, 393, '54740e10799a5ebba939a5d92ece22e8485d76a1a3cd73977360ef1ec1ee5247'),
         (394, 490, 'e5048f90696860735c96f2489b02d17cc766281dba2a602c0abcaacc1b79f77c'),
@@ -1570,7 +1646,7 @@ class TestDerivedDiffs(unittest.TestCase):
             # is replaced by its --all form, 280 -> 279; KI 120: the D2 grammar's 9 lines and the fence matcher's 7 are
             # replaced, 279 -> 263; order3 portability: the 9 caffeinate lines (template 129-137) become AWAKE, job 263 -> 254,
             # stage 95 -> 86)
-            self.assertEqual(nkept, {JOB: 254, STAGE: 86}[name], name)
+            self.assertEqual(nkept, {JOB: 229, STAGE: 86}[name], name)
 
     def test_blocks_are_the_pinned_list(self):
         for name, blocks in self.gen.OUTPUTS.items():

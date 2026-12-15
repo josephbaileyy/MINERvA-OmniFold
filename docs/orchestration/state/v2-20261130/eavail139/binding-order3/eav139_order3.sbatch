@@ -1,8 +1,10 @@
 #!/bin/bash
-#SBATCH -A m3246
-#SBATCH -C cpu
+#SBATCH -A m3246_g
+#SBATCH -C gpu
 #SBATCH -q debug
 #SBATCH -N 1
+#SBATCH --gpus-per-node=4
+#SBATCH --exclusive
 #SBATCH -t 00:30:00
 #SBATCH -J eav139_order3
 #SBATCH -o __ROOT__/job-%j.out
@@ -10,6 +12,10 @@
 #SBATCH --licenses=scratch
 #SBATCH --no-requeue
 # EAVAIL139 order 3 (ORDER3-BINDING.md §3): ONE compute job, the declared deviation from "login, 0 node-h".
+# GPU NODE (the director, 2026-12-15: the critical-path jobs leave the m3246 CPU allocation): one gpu debug node on
+#   m3246_g, requested as every m3246_g job here is (-C gpu --gpus-per-node=4 -N 1 --exclusive; sacct shows QOS
+#   gpu_debug). The job uses no GPU: its steps are single-core macros and the conda driver (8 threads), which a
+#   64-core, 256 GB GPU node holds (the September builds took 15-140 s each, single-core).
 #   sbatch __ROOT__/eav139_order3.sbatch   (the launcher fills __ROOT__ by sed and refuses an unfilled placeholder;
 #   the job name starts eav139_, so the launcher's sacct fence sees every one of ours)
 # __ROOT__ is /pscratch/sd/j/josephrb/eav139-order3-<date>. The STAGE connect made it (refuse-if-exists) and filled staged/
