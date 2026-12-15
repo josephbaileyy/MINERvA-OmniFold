@@ -944,3 +944,38 @@ it now passes as a plain test.
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census
 change, a debug PW, an argv mismatch, and the script gates, as in arrays-a). They land as commits on this branch.
+
+## D01: the mutant runners' fleet-power mirror and baseline census (tier3-design, 2026-12-15)
+
+The director's D01 assigned this package's 7 runners to tier3-design, due 12-16. Their census rows are in
+`state/fleet-power-census-20261214/census.tsv`. Each runner built a `git archive` mirror without
+`docs/orchestration/fleet-power/` (DIR-RULING-MIRROR-FLEETPOWER-20261214), and none had a baseline-only mode. The fix
+follows the copy runner's (#2174) and lives in one helper, `tests/d01_census.py`, which the four harnesses call.
+The four harnesses are mutants_scripts_verify, mutants_scripts_second_reader (+ mutants_scripts_ll5d),
+mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_second_reader) and mutants_latredump.
+
+- **The mirror carries `fleet-power/` whole.** The archive adds that directory. `fleet_power_whole()` stops the run
+  (exit 2) unless the mirror holds exactly the files `git ls-tree` lists there at the rev.
+- **The baseline is censused** (DIR-RULING-POWER-SKIP-20261214). After the unmutated suite passes, each suite runs
+  directly (giving its "Ran N") and then under unittest's loader, in the mirror and in the live package dir. The run
+  stops BAD (exit 2) in three cases:
+  - "Ran N" is not the loader's count;
+  - a test skips on the fleet power predicate;
+  - the mirror's skips (test id, reason) differ from the live dir's.
+  A census line is printed per suite, with its skip reasons.
+- **`--baseline-only`** stops after the censused baseline (exit 0 on PASS). latredump censuses all three suites in
+  this mode.
+- **Six stale anchors were re-anchored.** They had not applied since the latredump mode (6e1a2bcf, 12-11) extended the
+  lines they target, so those two runners stopped before any baseline. Each mutant keeps its meaning:
+  - mutants_scripts_ll5d: login-ll5d-count-any, connect-fetch-ll5d-any, connect-fetch-ll5d-refused, fetch-ll5d-any
+    and fetch-ll5d-refused;
+  - mutants_verify_guard_second_reader: verify-mode-accepts-sr-args, now `a.mode in ("verify", "latredump")`.
+- `tests/test_d01_census.py`: 14 tests of the helper on planted repos and suites.
+- **`--check` at 93b0d63f:** latredump 83, scripts_ll5d 39, scripts_second_reader 20, scripts_verify 30,
+  verify_guard 103, verify_guard_ll5d 53, verify_guard_second_reader 65 apply.
+- **Receipts** (ops GO, slot 1, 13:05–13:10Z, at 947256da), in `tests/d01-run1-947256da/`:
+  - all 7 baseline-only runs PASS: latredump Ran 63/26/22, scripts_ll5d 26, scripts_second_reader 14, scripts_verify 20,
+    verify_guard 63, verify_guard_ll5d 30, verify_guard_second_reader 43, each equal to the loader count;
+  - power skips 0. The one skip is test_verify_guard's "no os.chflags on this platform" (Linux), the same in mirror
+    and live;
+  - the six re-anchored mutants: 6/6 killed by test failures.
