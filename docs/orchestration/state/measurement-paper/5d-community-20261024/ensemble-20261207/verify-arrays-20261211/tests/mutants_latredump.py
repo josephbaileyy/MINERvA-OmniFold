@@ -2,7 +2,8 @@
 """Mutation run for the laterals latredump verify mode and the copy's latredump layout (ibu-chi's
 lane/laterals-verify-20261212; the director's ruling 2026-12-11).
 
-Run:  python3 -B tests/mutants_latredump.py --rev <commit> [--check] [--only NAME ...] [--out results.tsv]
+Run:  python3 -B tests/mutants_latredump.py --rev <commit> [--check] [--baseline-only] [--only NAME ...]
+      [--out results.tsv]
 
 Each mutant names a TARGET file and the suite that must kill it:
   H-   class_manifest_latredump.py    tests/test_class_manifest_latredump.py
@@ -23,6 +24,9 @@ restored after.
 Fail closed:
 - each mutation must apply exactly as often as declared (default once), or the run stops before any suite runs;
 - every suite must pass unmutated first (the baselines), and again after the loop;
+- D01 (d01_census.py): the copy carries docs/orchestration/fleet-power/ whole, and each baseline is censused (BAD,
+  exit 2, if "Ran N" is not the loader's count, a test skips on the power predicate, or the copy's skips differ from
+  the live package's); --baseline-only stops after the baselines of all three suites (exit 0 on PASS);
 - a mutant is KILLED when its suite exits non-zero; a timeout counts as killed but is marked.
 EXPECTED_SURVIVORS names the mutants no test can kill, each with its reason. Any other survivor is a gap: exit 1.
 """
@@ -36,6 +40,8 @@ import tarfile
 import tempfile
 import time
 from pathlib import Path
+
+import d01_census
 
 ENS = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
 PKG = ENS + "/verify-arrays-20261211"
@@ -201,10 +207,14 @@ def sh(cmd, **kw):
     return subprocess.run(cmd, check=True, **kw)
 
 
+def suite_env():
+    return {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"),
+            "TMPDIR": os.environ.get("TMPDIR", "/tmp"), "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
+
+
 def run_suite(root: Path, suite: str):
     test, cwd, timeout = SUITES[suite]
-    env = {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"),
-           "TMPDIR": os.environ.get("TMPDIR", "/tmp"), "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
+    env = suite_env()
     t0 = time.time()
     try:
         r = subprocess.run([sys.executable, "-B", str(root / test), "-f"], capture_output=True, text=True,
@@ -220,6 +230,7 @@ def main() -> int:
     ap.add_argument("--rev", required=True)
     ap.add_argument("--check", action="store_true", help="only verify that every mutation applies")
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--baseline-only", action="store_true", help="stop after the censused baselines (exit 0 on PASS)")
     ap.add_argument("--out")
     a = ap.parse_args()
     repo = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
@@ -243,12 +254,12 @@ def main() -> int:
     if a.check:
         print(f"OK: {len(todo)} mutations apply at {rev}")
         return 0
-    suites = sorted({TARGETS[t][1] for _, t, _, _, _ in todo})
+    suites = sorted(SUITES) if a.baseline_only else sorted({TARGETS[t][1] for _, t, _, _, _ in todo})
     with tempfile.TemporaryDirectory(prefix="latmut-") as td:
         root = Path(td)
         arc = root / "a.tar"
         with open(arc, "wb") as fh:
-            sh(["git", "-C", str(repo), "archive", rev, *PATHS], stdout=fh)
+            sh(["git", "-C", str(repo), "archive", rev, *PATHS, d01_census.FLEET_POWER], stdout=fh)
         with tarfile.open(arc) as tf:
             tf.extractall(root, filter="tar")
         arc.unlink()
@@ -256,12 +267,30 @@ def main() -> int:
             if (root / f).read_text() != src[t]:
                 print(f"STOP: the archived {f} is not the file at rev", file=sys.stderr)
                 return 2
+        why = d01_census.fleet_power_whole(repo, rev, root)
+        if why:
+            print(f"STOP: {why}", file=sys.stderr)
+            return 2
         for s in suites:
             rc, secs, first = run_suite(root, s)
             print(f"baseline:{s}\trc={rc}\t{secs:.1f}s\t{first}", flush=True)
             if rc != 0:
                 print(f"STOP: the unmutated copy does not pass the {s} suite", file=sys.stderr)
                 return 2
+        for s in suites:
+            test, cwd, timeout = SUITES[s]
+            if cwd != PKG or not test.startswith(PKG + "/"):
+                print(f"STOP: the {s} suite is not under {PKG}", file=sys.stderr)
+                return 2
+            bad, lines = d01_census.gate(root / PKG, repo / PKG, [test[len(PKG) + 1:]], suite_env(), timeout)
+            for l in lines:
+                print(l, flush=True)
+            if bad:
+                print(f"STOP: BASELINE BAD: {bad}", file=sys.stderr)
+                return 2
+        print("BASELINE PASS", flush=True)
+        if a.baseline_only:
+            return 0
         rows, gaps, invalid = [], [], []
         for name, t, old, new, k in todo:
             f, suite = TARGETS[t]
