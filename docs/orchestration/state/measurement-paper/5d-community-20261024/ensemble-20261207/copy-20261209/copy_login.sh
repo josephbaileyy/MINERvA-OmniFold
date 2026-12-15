@@ -21,7 +21,12 @@
 #      release cancels it: by its armed id, and by this PW's working directory for the armed name (never another
 #      launch's job), then a second look after a pause; every Slurm client call runs under timeout -k 5; what is still
 #      queued is reported. SUBMITTED goes straight to the connection, after the log tee has drained (verify-arrays').
-# Writes only under PW. Not under set -u.
+# D01 (the director, 2026-12-13/14): a STOP after this login reserved PW renames that PW aside to
+# <PW>.stopped-<UTC>-<pid>, if it is still the directory this login made (the same inode, not a link), so a retry is
+# not blocked; nothing is deleted and the aside keeps the attempt's logs. Only when (i) the STOP came before sbatch
+# ran, or (ii) sbatch ran and printed nothing AND the cancel came back clean (both looks read, no live job left on the
+# second). Once sbatch printed anything, PW stays.
+# Writes only under PW (and the rename of PW itself, D01). Not under set -u.
 M=$1; C=$2; MODE=$3; LSHA=$4; SSHA=$5
 J=enscopy
 P=/pscratch/sd/j/josephrb
@@ -33,6 +38,7 @@ HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 NEED_KIB=4194304                   # 4 GiB on pscratch: the deploy clone, the list, the logs and the HPSS receipts
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; TRC=; ROUTED=
+PWINO=; SBRAN=; CANCEL_CLEAN=   # D01: PW's inode once THIS login made it; sbatch was invoked; the cancel came back clean
 NAME_RE='^enscopy_(list|copy|hpss)$'       # this package's job names, and only those
 TO="timeout -k 5"                          # every Slurm client call: TERM at the limit, KILL 5 s later (read r1 B5)
 PAUSE=5                                    # the cancel's second look, for a job the controller registers late (B3)
@@ -74,9 +80,24 @@ cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); not
   else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] routed=[$ROUTED] scancelled=[$ids] second look=[$left] rescancel rc=$r2 queue after=[$rows]: check squeue by hand"; fi
   [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"
   echo "$msg"
+  [ "$rc" -eq 0 ] && CANCEL_CLEAN=1                  # D01: both looks read, and the second found no live job
+}
+setaside() {   # D01: rename the PW this login made aside (never delete, never another's) while no job id was printed
+  [ -n "$PWINO" ] || return 0
+  if [ -n "$SBRAN" ] && [ -z "$CANCEL_CLEAN" ]; then
+    echo "PW NOT set aside: sbatch ran and printed nothing, and the cancel did not come back clean"; return 0
+  fi
+  local aside; aside="$PW.stopped-$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  if [ -d "$PW" ] && [ ! -L "$PW" ] && [ "$(ls -di -- "$PW" | awk 'NR == 1 {print $1}')" = "$PWINO" ] \
+     && [ ! -e "$aside" ] && [ ! -L "$aside" ] && mv -n -- "$PW" "$aside" && [ ! -e "$PW" ] && [ -d "$aside" ]; then
+    echo "PW set aside (no job id): $PW -> $aside"
+  else
+    echo "PW NOT set aside: $PW is not the directory this login made, or the rename failed"
+  fi
 }
 stop() {
   trap '' PIPE; cancel_all
+  setaside                                           # D01: acts only while PWINO is set (no sbatch output yet)
   echo "STOP $*"; echo "end=$(date -u +%FT%TZ)"; exit 2
 }
 trap 'stop "signal TERM"' TERM
@@ -140,6 +161,7 @@ head=$(echo "$q" | awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
 mkdir -p "$CR/$C" || stop "mkdir $CR/$C"
 mkdir "$PW" || stop "could not reserve $PW (exists?)"
+PWINO=$(ls -di -- "$PW" | awk 'NR == 1 {print $1}')    # D01: made by this login (a failed ls leaves it unset: kept)
 mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
 CLOG=$PW/logs/cancel.log
 [[ $PW =~ ^/[A-Za-z0-9_./-]+$ ]] || stop "PW [$PW] is not a plain absolute path (it is the job's --chdir)"
@@ -242,9 +264,11 @@ publish() {   # verify-arrays' publish: drain the tee, write SUBMITTED straight 
   DONE=1
   echo "$1" >> "$PW/logs/login.log" || echo "WARNING login.log append failed (this output is the receipt)"
 }
+SBRAN=1                                              # D01: sbatch may make a job and print nothing
 out=$($TO 60 sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t "$tl" -J "${J}_$MODE" \
      --chdir "$PW" -o "$PW/logs/%x_%j.out" "$JOB" "${args[@]}"); src=$?
 id=$out
+[ -z "$out" ] || PWINO=                             # D01: sbatch printed something: a job may exist, PW stays
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")              # armed before sbatch's rc is read (B3)
 [[ $id =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]] && ROUTED=$id # held on another cluster: cancelled there (B4)
 [ "$src" = 0 ] || stop "sbatch rc $src, printed [$id]"
