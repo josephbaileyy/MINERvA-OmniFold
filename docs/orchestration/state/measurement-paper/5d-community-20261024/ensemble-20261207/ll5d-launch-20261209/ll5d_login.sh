@@ -123,7 +123,10 @@ cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT
 mkdir "$PW" || stop "could not reserve $PW (exists?)"
 mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
 CLOG=$PW/logs/cancel.txt
-exec > >(tee -a "$PW/logs/login.log") 2>&1
+# KI 127: the tee ignores TERM. The remote `timeout` TERMs the whole process group; a tee that died with it made the
+# login's next write raise SIGPIPE, and on Linux the PIPE trap ran before the deferred TERM trap, so the STOP said
+# SIGPIPE. The tee still ends at EOF when the login exits, and still dies on a write to a gone connection (SIGPIPE).
+exec > >(trap '' TERM; exec tee -a "$PW/logs/login.log") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE set=$SET pid=$$"
 if [ "$MODE" = debug ]; then
   printf '{"schema": "ensemble-debug-pw/1", "package": "ll5d_b", "set": "%s", "M": "%s", "created_utc": "%s"}\n' \

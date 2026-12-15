@@ -573,8 +573,8 @@ exec {sys.executable} "$@"''')
     # --- #1916 read 1, BLOCKER 1 (the reader's reproductions, the director's ruling 1)
     def test_a_TERM_while_the_first_job_is_held_cancels_it(self):
         """The remote `timeout` TERMs the process group while sbatch of the main array is in flight (the first job is
-        held and recorded): every job ends cancelled, by id and by name, and nothing is released. The tee dies with
-        the group, so the record is PW/logs/cancel.txt."""
+        held and recorded): every job ends cancelled, by id and by name, and nothing is released. The record is
+        PW/logs/cancel.txt (written directly, whether or not the tee lives; since KI 127 the tee ignores TERM)."""
         import signal
         p = subprocess.Popen(["bash", str(self.script), M, "submit", "rerun", self.receipt()], stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, env=self.env(T_SLOW="102"), start_new_session=True)
@@ -622,12 +622,10 @@ exec {sys.executable} "$@"''')
         """#1916 delta read, BLOCKER 1: SUBMITTED is out before DONE; a TERM during the diagnostics after it cancels
         nothing, and the cleanup's log says the jobs stay queued.
 
-        KI 127 (test side only): the test TERMs the whole process group, and the login's console is
-        `exec > >(tee -a "$PW/logs/login.log")` (ll5d_login.sh), a process in that group, so the tee dies too. The login
-        records whichever of its PIPE and TERM traps runs first. On macOS that is TERM; on Linux (omni-fleet, hosted CI)
-        it is PIPE, and the cleanup log says "STOP SIGPIPE (the log tee or the connection is gone)". The state is the
-        same either way (rc 2, no scancel, the ids stay queued, the AFTER SUBMITTED line), so on Linux either STOP
-        reason is accepted; on macOS the TERM label is still required. The mislabel itself is KI 127 (ens-build)."""
+        KI 127: the test TERMs the whole process group, as the remote `timeout` does, and the login's console tee is a
+        process in that group. A tee that died with it made the login's next write raise SIGPIPE, and on Linux the PIPE
+        trap ran first, so the STOP said SIGPIPE (#2201 accepted that label on Linux only). The tee now ignores TERM:
+        on every platform the STOP is "signal TERM", and the tee, alive, records it in login.log too."""
         import signal
         p = subprocess.Popen(["bash", str(self.script), M, "submit", "rerun", self.receipt()], stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, env=self.env(T_SLOWDIAG="1"), start_new_session=True)
@@ -640,12 +638,12 @@ exec {sys.executable} "$@"''')
         p.stdout.close()
         self.assertNotIn("scancel", self.calls())
         [pw] = self.pws("ensemble-ll5d-rerun-")
-        after = "AFTER SUBMITTED: ids=[101 102 103] stay queued (the submit completed); STOP "
-        reasons = ["signal TERM"] + (["SIGPIPE (the log tee or the connection is gone)"]
-                                      if sys.platform.startswith("linux") else [])
-        cancel = (pw / "logs/cancel.txt").read_text()
-        self.assertTrue(any(after + r in cancel for r in reasons), (reasons, cancel))
-        self.assertIn("SUBMITTED first=101 main=102 repeat=103", (pw / "logs" / "login.log").read_text())
+        self.assertIn("AFTER SUBMITTED: ids=[101 102 103] stay queued (the submit completed); STOP signal TERM",
+                      (pw / "logs/cancel.txt").read_text())
+        log = (pw / "logs" / "login.log").read_text()
+        self.assertIn("SUBMITTED first=101 main=102 repeat=103", log)
+        self.assertIn("\nSTOP signal TERM\n", log)                  # KI 127: the tee outlived the group TERM
+        self.assertNotIn("SIGPIPE", log + (pw / "logs/cancel.txt").read_text())
 
     def test_a_dead_log_before_SUBMITTED_cancels_everything(self):
         """#1916 read 1 and delta read, BLOCKER 1: the console's reader goes away while first is held (the tee then
