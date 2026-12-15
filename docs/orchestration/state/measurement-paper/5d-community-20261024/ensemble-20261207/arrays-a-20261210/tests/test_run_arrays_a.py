@@ -138,7 +138,11 @@ class Layout(Base):
                                       "cresp139": {"n_members": 11, "writer": "s5p_numerics", "manifest_ensemble": "C_resp",
                                                    "census": True, "roster139": True, "per_member_tables": True,
                                                    "job_tag": "c39", "member_budget_s": 1292,
-                                                   "attempts": "attempts-cresp139"}})
+                                                   "attempts": "attempts-cresp139"},
+                                      "setA139": {"n_members": 50, "writer": "s5p_numerics",
+                                                  "roster_class": "C_stat set A", "definition": "139",
+                                                  "job_tag": "a39", "validations": ("setA",), "fixval_free": True}})
+        self.assertEqual(ra.PENDING_TABLES, ("setA139",))
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -147,6 +151,10 @@ class Layout(Base):
         for cls, spec in ra.CLASSES.items():
             with self.subTest(cls=cls):
                 self.assertEqual(ra.table_name(cls), f"arrays-a-{cls}.json")
+                if cls in ra.PENDING_TABLES:           # no table until its validation's fetch is committed
+                    self.assertFalse((PKG_DIR / "tables" / ra.table_name(cls)).exists())
+                    self.assertEqual(ra.DEBUG_MEMBERS[cls], ("data_b1_j101",))
+                    continue
                 table = json.loads((PKG_DIR / "tables" / ra.table_name(cls)).read_text())
                 names = [m["name"] for m in table["members"]]
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
@@ -195,8 +203,9 @@ class Layout(Base):
 class CommittedTable(Base):
     def test_each_class_table_is_its_one_line_of_SHA256SUMS(self):
         lines = [l.split() for l in (PKG_DIR / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip()]
-        self.assertEqual(sorted(n for _, n in lines), sorted(ra.table_name(c) for c in ra.CLASSES))
-        for cls in ra.CLASSES:
+        self.assertEqual(sorted(n for _, n in lines),
+                         sorted(ra.table_name(c) for c in ra.CLASSES if c not in ra.PENDING_TABLES))
+        for cls in [c for c in ra.CLASSES if c not in ra.PENDING_TABLES]:
             with self.subTest(cls=cls):
                 raw = (PKG_DIR / "tables" / ra.table_name(cls)).read_bytes()
                 ref = {"sha256": sha(raw)}
@@ -205,6 +214,15 @@ class CommittedTable(Base):
                 self.refuses(ra.committed_table, REPO, {"sha256": "0" * 64}, cls)
                 other = next(c for c in ra.CLASSES if c != cls)       # the other class's line never stands in
                 self.refuses(ra.committed_table, REPO, ref, other)
+
+    def test_a_class_with_no_line_refuses_even_a_missing_digest(self):
+        """read 2 of setA139: committed_table refuses a class SHA256SUMS does not name, whatever the digest given (a
+        missing entry once compared equal to {"sha256": None})"""
+        for ref in ({"sha256": None}, {"sha256": "0" * 64}):
+            with self.subTest(ref=ref):
+                with self.assertRaises(ra.Refused) as cm:
+                    ra.committed_table(REPO, ref, "setA139")
+                self.assertIn("tables/SHA256SUMS does not name arrays-a-setA139.json", str(cm.exception))
 
     def test_a_second_line_for_the_table_refuses(self):
         table, ref = real_table()

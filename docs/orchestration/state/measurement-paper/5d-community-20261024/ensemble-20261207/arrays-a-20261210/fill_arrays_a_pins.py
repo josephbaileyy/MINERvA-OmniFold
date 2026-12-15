@@ -11,7 +11,8 @@ and the login, and exit 1 before writing anything if a line would match.
 Built from ll5d-launch's fill_ll5d_pins.py. The chain, in order: the bound files -> login_arrays_a.sh's heredoc (the
 deploy's blobs, checked by the login and by the job script) -> login_arrays_a.sh's and fetch_arrays_a.sh's sha256 in
 connect_arrays_a.sh -> the launcher's sha256 in the GO.
-BOUND: the job script, the driver, its cap gate, the table generator, the plan, the COMMITTED class table and its
+BOUND: the job script, the driver, its cap gate, the table generator, the packing check (the driver and generator
+import its fetch reader), the plan, the COMMITTED class table and its
 SHA256SUMS (the table pins every attempt file it names), the KI-113 fix record, the two pilot modules the driver and
 generator import, every ``nd-unfolding/ensemble/*.py`` and ``nd-unfolding/ensemble/fixval/*.py`` but its tests, ``ess_capture.py`` and ``evw5d.py`` (as ll5d-launch binds them), and
 ``setup_salloc_env.sh``. Every digest is computed here from the bytes; none is typed.
@@ -34,13 +35,19 @@ PILOT = (HERE.parent / "pilot-20261208").relative_to(REPO).as_posix()
 LOGIN, FETCH, CONNECT = HERE / "login_arrays_a.sh", HERE / "fetch_arrays_a.sh", HERE / "connect_arrays_a.sh"
 BEGIN = "cat > \"$PW/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\n# --- end BOUND\n"
-CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")
+CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139")
+#: classes whose real table is not built yet, so not bound: the login then stops at "copy the class table" (setA139:
+#: its table waits on the COMMITTED fetch of the setA fix validation's PASS; the director, 2026-12-15). A PENDING
+#: class whose table exists refuses here, so it cannot be left out of the pins once its table lands
+PENDING = ("setA139",)
 
 
 def bound_files() -> list[str]:
+    # check_packing_arrays_a.py: the driver and the generator import its top-level fetch reader (fetch_sections; read 2
+    # of setA139, M2/M4), so the deploy runs it and it is bound like them
     own = [f"{PKG}/{f}" for f in ("sbatch_arrays_a.sh", "run_arrays_a.py", "cap_arrays_a.py", "make_arrays_a_tables.py",
-                                  "plan.json", "tables/SHA256SUMS")]
-    own += [f"{PKG}/tables/arrays-a-{c}.json" for c in CLASSES]
+                                  "check_packing_arrays_a.py", "plan.json", "tables/SHA256SUMS")]
+    own += [f"{PKG}/tables/arrays-a-{c}.json" for c in CLASSES if c not in PENDING]
     pilot = [f"{PILOT}/run_pilot.py", f"{PILOT}/make_pilot_tables.py"]
     wrappers = sorted(p.relative_to(REPO).as_posix() for p in (REPO / "nd-unfolding/ensemble").glob("*.py")
                       if not p.name.startswith("test_"))
@@ -94,6 +101,10 @@ def main(argv: list[str]) -> int:
     check = argv == ["--check"]
     if argv and not check:
         raise SystemExit("usage: fill_arrays_a_pins.py [--check]")
+    landed = [c for c in PENDING if (REPO / PKG / "tables" / f"arrays-a-{c}.json").exists()]
+    if landed:
+        print(f"fill_arrays_a_pins: {landed} still PENDING but its table exists: take it out of PENDING to bind it")
+        return 1
     login_old = LOGIN.read_text()
     login_new = filled_login(login_old)
     login_sha = hashlib.sha256(login_new.encode()).hexdigest()

@@ -1,0 +1,38 @@
+cmd: python3 -I -B verdict_dc.py <committed s.out>   (verdict_dc.py from the clean run tree at M 0d8b9e03, file sha256 e7aea6dc0487e97e247b7087fbc2555ccd004ff9b2c67a54136a919bbd49c3fe)
+OUT: a7a57bf7b24076ec305e79aa1c226f5374338448:docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-run-20261215/fetch-20261215T162557Z/s.out (file sha256 d86c70e49643efe988c1bd97e031f9af073ac99505bba9bcd71792255af88dcb)
+rc=0
+PASS  fetch complete: footer rc=0, no FETCH-ERROR, STOP, partial-submit or not-hashed line  [end=2026-12-15T16:26:08Z rc=0 []]
+PASS  main run.json verdict PASS  [PASS]
+PASS  main C-DELTA-VERDICT pass
+PASS  main (i) arrays identity equal  [3994e7eb8d5639b1790c079275679361ad67572b0d852e3a1e85e1b234e9180c vs 3994e7eb8d5639b1790c079275679361ad67572b0d852e3a1e85e1b234e9180c]
+PASS  main (ii) normalized identity is RS4's  [4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d vs 4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d]
+PASS  main (iii) raw identity is the record's and not RS4's  [89f822fc97ceac22075e0520b5bf4a803e2e3e378fed64bb374aab5b80de350c]
+PASS  main normalization pass on the table's five files, reference at the old sha, remade at M'
+PASS  main code_delta is this package's table at M'
+PASS  main ensemble_data.done verdict PASS, run.json and SHA256SUMS are the blocks
+PASS  main the products are the three npz, each the MANIFEST's and the job log's digest
+PASS  main the data central's directory holds exactly the three records and the three npz (fetch MANIFEST)  [SHA256SUMS ensemble_data.done product/data_b-_j-.npz product/ensemble-columns/data_b-_j-.w.npz product/ensemble-union/data_b-_j-.union.npz run.json]
+PASS  main one numeric job: the fetch's job line, the job log's name and the record's slurm_job  [['63235168'] ['63235168'] 63235168]
+PASS  main the record blocks are their MANIFEST rows and the job log's lines, and no other record is printed  [SHA256SUMS ensemble_data.done run.json]
+PASS  main C-BIND passed with the capture equal to the remade product, on RS4's reference and roster  [C-BIND True reference fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c]
+PASS  main sacct: the job's allocation COMPLETED with exit 0:0, and its log printed run_pilot_c rc=0 once  [[["63235168", "ensdcm_main", "COMPLETED", "0:0", "2026-12-15T04:07:16", "2026-12-15T04:23:00", "944", "nid001465", "", "billing=128,cpu=128,energy=359031,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1"]
+PASS  main the member printed one DELTA-VERDICT PASS for this record  [DELTA-VERDICT PASS record=PASS rc=0 normalized=4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d raw=89f822fc97ceac22075e0520b5bf4a803e2e3e378fed64bb374aab5b80de350c]
+PASS  repeat run.json verdict PASS  [PASS]
+PASS  repeat C-DELTA-VERDICT pass
+PASS  repeat (i) arrays identity equal  [3994e7eb8d5639b1790c079275679361ad67572b0d852e3a1e85e1b234e9180c vs 3994e7eb8d5639b1790c079275679361ad67572b0d852e3a1e85e1b234e9180c]
+PASS  repeat (ii) normalized identity is RS4's  [4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d vs 4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d]
+PASS  repeat (iii) raw identity is the record's and not RS4's  [89f822fc97ceac22075e0520b5bf4a803e2e3e378fed64bb374aab5b80de350c]
+PASS  repeat normalization pass on the table's five files, reference at the old sha, remade at M'
+PASS  repeat code_delta is this package's table at M'
+PASS  repeat ensemble_data.done verdict PASS, run.json and SHA256SUMS are the blocks
+PASS  repeat the products are the three npz, each the MANIFEST's and the job log's digest
+PASS  repeat the data central's directory holds exactly the three records and the three npz (fetch MANIFEST)  [SHA256SUMS ensemble_data.done product/data_b-_j-.npz product/ensemble-columns/data_b-_j-.w.npz product/ensemble-union/data_b-_j-.union.npz run.json]
+PASS  repeat one numeric job: the fetch's job line, the job log's name and the record's slurm_job  [['63235169'] ['63235169'] 63235169]
+PASS  repeat the record blocks are their MANIFEST rows and the job log's lines, and no other record is printed  [SHA256SUMS ensemble_data.done run.json]
+PASS  repeat C-BIND passed with the capture equal to the remade product, on RS4's reference and roster  [C-BIND True reference fb5cc6798b97b5902ad8f0fecbc49990271f7772f98d3063c1dc8596340e680c]
+PASS  repeat sacct: the job's allocation COMPLETED with exit 0:0, and its log printed run_pilot_c rc=0 once  [[["63235169", "ensdcm_repeat", "COMPLETED", "0:0", "2026-12-15T04:26:25", "2026-12-15T04:40:52", "867", "nid004068", "", "billing=128,cpu=128,energy=326334,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=]
+PASS  repeat the member printed one DELTA-VERDICT PASS for this record  [DELTA-VERDICT PASS record=PASS rc=0 normalized=4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d raw=89f822fc97ceac22075e0520b5bf4a803e2e3e378fed64bb374aab5b80de350c]
+PASS  c-repeat.json is its MANIFEST row and the repeat job log's line; its data-central steps PASS, the unfold product equal, the two columns bitwise equal at the members' published digests  [{"steps": [[0, "PASS"], [0, "PASS"]], "bitwise": {"product/ensemble-columns/data_b-_j-.w.npz": ["3a172d46e5b34025b6cf220e8f947d0a4894398076d6baafad501360983f13a5", "3a172d46e5b34025b6cf220e8f947d0a489]
+PASS  C-REPEAT pass, its data-central row on main's then repeat's job and node  [jobs ['63235168', '63235169'] vs ['63235168', '63235169'], nodes ['nid001465', 'nid004068'] vs ['nid001465', 'nid004068']]
+PASS  main and repeat identities equal (normalized, raw)  [{"main": ["4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d", "89f822fc97ceac22075e0520b5bf4a803e2e3e378fed64bb374aab5b80de350c"], "repeat": ["4c989589a5bb4e307f68bb2167163862b00969426d71da110459ee7c5d1db89d", "89f822fc97ceac22075e0520b5bf4a803e2e3e378fed64bb374aab5b80de350c"]}]
+DC-VERDICT PASS
