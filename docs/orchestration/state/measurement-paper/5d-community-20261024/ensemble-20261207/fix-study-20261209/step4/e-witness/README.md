@@ -1,0 +1,142 @@
+# E, the node-class witness (tier3-design, 2026-12-15)
+
+The job that [`STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`](../STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md) ("The node-class witness")
+requires before erratum 3 binds. It follows that section and the limitation-resolver's (LR's) rulings of 2026-12-15:
+the E1 edges are read in place, and the root-leaf check runs inside the job.
+
+**STATUS: package DRAFT. Not run.** It needs LR's owner read, cov2d's fence, and the compute-director's GO. No NERSC
+action happens without the director's GO. The connect, login and fetch scripts are not written yet (see "Not yet").
+
+**MEASURES:** whether one `gpu_debug` node, run at erratum 3's classes (P = 4 lanes × 32 threads, `--gres=none`,
+`--cpu-bind=none`), reproduces three CPU-node or step (iii) references bit for bit, with the code held fixed.
+**CANNOT AUTHORIZE:** a binding. The compute-director accepts or rejects the witness.
+
+## What it tests and what it does not
+
+- **Tests:** the node class only. Each row runs from ITS reference's deploy commit, so every file its reference
+  recorded in `code_sha256` is byte-identical:
+  - the C3 and closure rows from 62963719's deploy, at `ce85acbeb54ba9b50c19e9befcc021a39101cbaf`;
+  - E1 from step (iii)'s deploy, at `2741a8b0556c94ae7ce159655cc903d6acb58ae1`.
+- **Does not test the T0 fix** (#2011: placement, the barrier, the staging hook, the relocation map). The rows run at
+  the pre-fix pins on purpose. The erratum's section says why those changes are T0's, proven by the T0 rerun's smoke.
+- Both deploys' `setup_salloc_env.sh` have sha256 `ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48`
+  (`git show <pin>:setup_salloc_env.sh | sha256sum` at each pin), so the environment script is the same for all three
+  rows.
+
+## The rows
+
+| row | runs from | reference | its sha256 |
+|---|---|---|---|
+| `E1_-` (s5p_numerics, fixed edges) | step (iii)'s deploy | `pfbs-20261210/runs/E1/pfb_E1_b-_j-.npz` | `95f5a9b6…` (step (iii) SUMS `88e6c2bc…`) |
+| `fs4_T0B0_C3_s800008` (s5n_pseudo) | 62963719's deploy | `fs4-20261210/runs/T0B0/c3/nominal_a0_s800008.npz` | `824b1a94…` |
+| `fs4_T0B0_B_closure_nuwro` (s5p_nullexp) | 62963719's deploy | `fs4-20261210/runs/T0B0/closure/closure_nuwro/fs4_T0B0_closure_nuwro_s991000.npz` | `7fa64150…` |
+
+The full digests, argv and code maps are in `pins.json`.
+
+## Files
+
+| file | what it is |
+|---|---|
+| `make_e_witness.py` | Writes `pins.json` from committed records only (git blobs at named commits). `--check` exits 1 on any drift. |
+| `pins.json` | Pins, references, argv, code maps, edges digests and the compare files' digests (schema `e-witness-pins/1`). |
+| `e_witness.py` | The job's `pre`, `compare` and `argv` steps, run as `python3 -I`. |
+| `sbatch_e_witness.sh` | The job: 1 `gpu_debug` node, 0:30:00, one srun step with 3 lanes. It has a local test mode (`EW_LOCAL_TEST=1`). |
+| `test_e_witness.py` | 51 tests: unit tests, `pre` and `compare` end to end on a temp fixture, the job in local mode, and the generator. |
+| `mutants_e_witness.py` | 69 mutants on a sparse shared clone at a head, after a baseline with a skip census. |
+
+## How the pins are made (`make_e_witness.py`)
+
+- **T0 rows.**
+  - The pin `ce85acbe` is checked against 62963719's `.out` start line.
+  - The argv comes from `fs4_t0_queue.py`, regenerated at that pin from a `git archive` of its inputs. The generator
+    refuses unless the regenerated sums equal the committed `fs4_t0_queue.sha256` (117 rows).
+  - Each product needs its `.end` stamp and its line in `log-full/SHA256SUMS`.
+  - The deploy path comes from 62963719's `env.log`.
+- **E1.**
+  - The pin `2741a8b0` is checked against step (iii)'s `logs/DONE`.
+  - The SUMS file must have the spec's prefix `88e6c2bc`.
+  - The 13 edges digests must equal the committed copies.
+  - The runner sha is checked against the rerun plan, and the deploy against `r2-remote-sent.txt`.
+- **Run-branch dependency.** The T0 receipts live on `origin/run/fs4-t0-full-submit-20261210` at
+  `f02b1d758b28a8a8443858f93e133bbd758346fc`, which is not on main. That commit must stay reachable, or `--check`
+  refuses.
+- **Compare files.** `nd-unfolding/fs4_manifest.py` and `fs4t1_manifest.py` are pinned at
+  `62bc0b306b8e3635f8b6d96738ae7cf0461606d2`. If main changes either file, the job refuses at its pre-step (fail
+  closed), and the pins must be regenerated and re-read.
+
+## The job (`sbatch_e_witness.sh <M deploy> <M>`)
+
+Order (LR):
+1. Guards: one node, the job name, QOS `gpu_debug`, TimeLimit 00:30:00. The stage must exist and W must not. The M deploy
+   must be at M, clean, and hold this package.
+2. **pre** (`e_witness.py pre`). It stops at the first failure, and `pre.json` keeps the steps that passed:
+   1. both deploys at their pins and clean (git, without refreshing the index), and the compare files at their pins;
+   2. each reference's bytes against its SHA256SUMS line;
+   3. code identity: every digest in the reference's `code_sha256`, `fs4.code_sha256` and `stability_probe.code_sha256`
+      equals that file at the row's deploy. A key with no mapped file stops the job.
+   4. **the root-leaf check** (below);
+   5. the 13 edges files that E1 reads in place, against their pinned digests.
+3. The node record: `lscpu`, `nproc` (≥ 128), and per deploy `python3 -VV`, the lightgbm and numpy versions, and
+   `numpy.show_config()`.
+4. The three rows in ONE srun step. Each lane:
+   - unsets `SLURM_CPUS_PER_TASK`, as the parent's lanes do (`sbatch_fs4_t0.sh` at `ce85acbe`, :106);
+   - sources its deploy's `setup_salloc_env.sh`;
+   - runs `cd <deploy> && python3 <argv>` under `/usr/bin/time -v`.
+
+   The argv is the committed one with ONLY its output moved under W.
+5. **compare**: `fs4t1_manifest.compare_witness`, unchanged, on each (witness, reference) pair.
+6. `SHA256SUMS` over W, then `status.json`.
+
+Exit codes: 0 EQUAL (3 of 3), 2 a usage or guard failure, 3 a pre-step STOP, 4 a row failed, 5 DIFFERENT, 6 a compare
+STOP.
+
+The C3 row needs that unset: s5n_pseudo's `--threads` defaults to `SLURM_CPUS_PER_TASK` (else 32), and the C3 argv gives
+no `--threads`. Without the unset, the step's 128 would reach the row and its meta.
+
+## The root-leaf check (LR, 2026-12-15)
+
+The bound compare has no path rule. So a meta leaf that records a run root would differ between the witness and the
+reference, or (if the witness wrote into the reference root) be hidden. The check runs inside the job, on the references:
+- It flattens each reference's meta with `fs4_manifest._flatten` (from the pinned compare checkout) and drops EXCLUDED.
+- It lists every leaf whose value holds `/pscratch/sd/j/josephrb/pfbs-20261210` or
+  `/pscratch/sd/j/josephrb/fs4-20261210`. `_flatten` does not descend into lists, so an index-aware walk names each place
+  inside a leaf, such as `estimator_params[1].forcedbins_filename`.
+- **E1's places must be exactly the four forcedbins paths:** `estimator_params[0..2].forcedbins_filename` and
+  `refinement.classifier_params.forcedbins_filename`. They hold the edges path, which is why E1 reads the edges in place
+  (the same path in witness and reference).
+- **C3's and closure's places must be none.**
+- The leaf list goes into `pre.json` step 4, whether the check passes or fails.
+
+**The evidence behind those expectations:**
+- **E1.** Step (iii)'s witness compared E1 across two roots (pfbs-20261209 → pfbs-20261210):
+  `../step3/rerun/receipts/fetch-62950872/root/pfbs-witness-62950872.json`. The only meta leaves that differ are the four
+  forcedbins leaves, plus `refinement.seconds`, which is in EXCLUDED. So no other E1 leaf holds a run root.
+- **C3 and closure.** No committed compare across roots exists for them. Statically, s5p_nullexp records
+  `hypothesis.path` and `alternative.path`, which are its argv input paths and sit under no run root. The in-job check
+  confirms this on the real references before any row runs.
+- **A leaf that holds the witness root** (W) in a witness product is caught by `compare_witness` itself as a
+  `meta_differ` entry, because the reference holds its own root there. The tests plant one and see it reported
+  (`CompareEndToEnd.test_witness_root_leaf_is_meta_differ`).
+
+## Tests and mutants
+
+```
+cd <this dir>
+/home/agent/miniconda3/bin/python3 -B make_e_witness.py --check          # OK: pins.json
+/home/agent/miniconda3/bin/python3 -B test_e_witness.py                  # Ran 51 ... OK, 0 skipped
+/home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --validate    # 69 of 69 apply exactly once
+/home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --head <40-hex>   # under an ops slot only
+```
+
+LR's three planted-meta refusals and the mutants that each one kills:
+- an extra E1 root leaf: `roots-e1-any`;
+- a C3 root leaf: `roots-others-any`;
+- a missing forcedbins leaf: `roots-subset`.
+
+Each refusal runs as a unit test (`RootLeaves`) and end to end (`PreEndToEnd`). The equivalent mutants left out are
+listed, with the reason for each, at the top of `MUTANTS` in `mutants_e_witness.py`.
+
+## Not yet
+
+- The connect, login and fetch scripts, in the form of `fs4-t0-fleet-20261214`, with their own tests and mutants.
+- The W and stage directories on pscratch, and the M deploy. Creating them is a NERSC action, so it waits for the GO.

@@ -104,9 +104,14 @@ ROW_SCRIPT = '''import os, shutil, sys
 a = sys.argv
 out = a[a.index("--out") + 1]
 print("SLURM_CPUS_PER_TASK=" + os.environ.get("SLURM_CPUS_PER_TASK", "unset"))
+if os.path.realpath(os.environ.get("EW_FAKE_SETUP", "/nonesuch")) != os.path.realpath(os.getcwd()):
+    print("not run from its deploy after sourcing its setup")
+    sys.exit(7)
 name = os.path.basename(out)
 if os.path.exists(os.path.join(os.getcwd(), "FAIL_" + name)):
     sys.exit(1)
+if os.path.exists(os.path.join(os.getcwd(), "EMPTY_" + name)):
+    sys.exit(0)
 os.makedirs(out, exist_ok=True)
 src = os.path.join(os.getcwd(), "products", name)
 for f in os.listdir(src):
@@ -117,9 +122,11 @@ for f in os.listdir(src):
 class Fixture:
     """Deploys, references, edges, M checkout and pins in ``tmp``. ``plant(metas)`` edits metas before they are written;
     ``witness_xsec`` makes the deploys' products (what the rows write) differ from the references; ``fail`` is a row's
-    output-dir name whose script exits 1."""
+    output-dir name whose script exits 1, ``empty`` one whose script exits 0 having written nothing; ``no_lgbm`` leaves
+    lightgbm out of the deploys' environment. Each deploy's setup exports EW_FAKE_SETUP=<deploy>, and the row script
+    exits 7 unless it runs from that deploy with it set."""
 
-    def __init__(self, tmp: Path, plant=None, witness_xsec=None, fail=None):
+    def __init__(self, tmp: Path, plant=None, witness_xsec=None, fail=None, empty=None, no_lgbm=False):
         self.tmp = tmp
         self.d0, self.d1, self.m = tmp / "d0", tmp / "d1", tmp / "M"
         code = {}
@@ -129,9 +136,13 @@ class Fixture:
                 (d / "nd-unfolding" / s).write_text(ROW_SCRIPT)
             (d / "nd-unfolding" / "estimator_stability_probe.py").write_text("# probe\n")
             (d / "fakesite" / "lightgbm").mkdir(parents=True)
-            (d / "fakesite" / "lightgbm" / "__init__.py").write_text('__version__ = "0.0-test"\n')
+            if not no_lgbm:
+                (d / "fakesite" / "lightgbm" / "__init__.py").write_text('__version__ = "0.0-test"\n')
+            else:
+                (d / "fakesite" / "README").write_text("no lightgbm here\n")
             (d / "setup_salloc_env.sh").write_text(
-                f'export PATH="{os.path.dirname(PY)}:$PATH"\nexport PYTHONPATH="{d}/fakesite"\n')
+                f'export PATH="{os.path.dirname(PY)}:$PATH"\nexport PYTHONPATH="{d}/fakesite"\n'
+                f'export EW_FAKE_SETUP="{d}"\n')
         for s in ("fs4_t0_entry.py", "fb_pilot_s.py"):
             code[s] = sha(ROW_SCRIPT.encode())
         probe = sha(b"# probe\n")
@@ -156,6 +167,8 @@ class Fixture:
                 shutil.copyfile(p, prod)
         if fail:
             (self.d0 / f"FAIL_{fail}").write_text("")
+        if empty:
+            (self.d0 / f"EMPTY_{empty}").write_text("")
         self.edir = tmp / "edges"
         self.edir.mkdir()
         edges = {}
@@ -651,6 +664,21 @@ class JobLocal(TmpCase):
         self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
         self.assertIn(CL, self.status()["stop"])
         self.assertFalse((self.w / "compare.json").exists())
+
+    def test_compare_stop(self):
+        f = Fixture(self.tmp, empty="c3")
+        r = self.job(f)
+        self.assertEqual(r.returncode, 6, r.stdout + r.stderr)
+        self.assertEqual(self.status()["rc"], 6)
+        self.assertIs(json.loads((self.w / "compare.json").read_text())["ok"], False)
+        self.assertTrue((self.w / "SHA256SUMS").is_file())
+
+    def test_environment_record_needs_lightgbm(self):
+        f = Fixture(self.tmp, no_lgbm=True)
+        r = self.job(f)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("environment record", self.status()["stop"])
+        self.assertFalse((self.w / "logs" / f"{E1}.rc").exists())
 
     def test_guards(self):
         f = Fixture(self.tmp)
