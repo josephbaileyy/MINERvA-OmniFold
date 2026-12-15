@@ -1,0 +1,5 @@
+start 2026-12-15T06:28:12Z recorded pid 1526667
+end 2026-12-15T07:34:29Z (full-run.txt last write 07:34; END time from date -u at completion)
+ops slot-2 GO at ac58706748af2c3568ae20506037c863f8020462; START and END sent with the head
+command: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 nice -n 19 timeout -k 30 5400 python3 -I tests/mutants_potread.py
+pre-START (c) checks at the same head: baseline-only.txt (06:26Z) and plant.txt (06:27Z, --plant-no-git); their one-line START/END to ops was missed and reported to ops
