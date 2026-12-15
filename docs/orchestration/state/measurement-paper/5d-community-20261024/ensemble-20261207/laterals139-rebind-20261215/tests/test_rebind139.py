@@ -1,0 +1,575 @@
+#!/usr/bin/env python3
+"""laterals139 stage 1 (laterals139-rebind-20261215): the table generator, the driver, the scripts and the pins.
+
+    python3 -B -m unittest discover -s <this dir> -p 'test_*.py'
+
+- Table: the committed table regenerates byte for byte at its commit; every refusal of make_rebind_table fires on a
+  planted record (a receipt is overlaid on `git show`, never edited in the repo).
+- Driver: rebind_139.py runs U-B's REAL rebind tool on synthetic binding-2 outputs (ten endpoints): PASS writes the
+  ten rebound backgrounds, SHA256SUMS and run.json LAST; each refusal leaves no run.json. Two independent runs give
+  the same arrays and the same meta (the U-B form: only the zip member timestamps can differ), and the arrays are the
+  input background's, bit for bit.
+- Scripts: connect_rebind.sh differs from arrays-a's connect_arrays_a.sh exactly by the committed diff; the login
+  carries login_verify.sh's ranges verbatim and arrays-a's SB line verbatim; the job script accepts QOS debug and
+  gpu_debug and nothing else; the fetch prints the records and lists each npz by digest only.
+- Pins: fill_rebind_pins --check is OK; binding-u1's closed U-A/U-B/U-C files are byte-identical (u1-pins.sha256).
+"""
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+PKG = Path(__file__).resolve().parents[1]
+REPO = PKG.parents[6]
+ENS = PKG.parent
+#: the table tests read committed history (git show); a mutant copy has none, so its runner names the real checkout
+HIST = Path(os.environ.get("REBIND139_HISTORY_REPO", REPO))
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+mt = load("make_rebind_table", PKG / "make_rebind_table.py")
+rb = load("rebind_139", PKG / "rebind_139.py")
+TABLE = PKG / "tables" / "rebind139.json"
+T = json.loads(TABLE.read_text())
+COMMIT = T["commit"]
+
+
+def sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+class Overlay:
+    """make_rebind_table reads every record through mpt.show; an overlay replaces chosen paths' bytes."""
+
+    def __init__(self, **files):
+        self.files = files
+        self.real = mt.mpt.show
+
+    def __call__(self, repo, commit, path, binary=False):
+        if path in self.files:
+            b = self.files[path]
+            b = b if isinstance(b, bytes) else b.encode()
+            return b if binary else b.decode()
+        return self.real(repo, commit, path, binary=binary)
+
+
+def real(path, binary=False):
+    return mt.mpt.show(HIST, COMMIT, path, binary=binary)
+
+
+class Table(unittest.TestCase):
+    def test_the_table_regenerates_byte_for_byte_at_its_commit(self):
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()):
+            mt.main(["--repo", str(HIST), "--commit", COMMIT, "--out", d])
+            self.assertEqual((Path(d) / "rebind139.json").read_bytes(), TABLE.read_bytes())
+
+    def test_the_table_names_ten_endpoints_with_the_135_task_dumps_as_sources(self):
+        exp = mt.latunf_expect(HIST, COMMIT)
+        self.assertEqual([r["endpoint"] for r in T["endpoints"]], list(mt.ENDPOINTS))
+        for r in T["endpoints"]:
+            self.assertEqual(r["source_sha256"], exp[r["endpoint"]])
+        self.assertEqual(T["tool"]["sha256"], sha((REPO / mt.TOOL).read_bytes()))
+
+    def refuses(self, needle, **files):
+        with mock.patch.object(mt.mpt, "show", Overlay(**files)):
+            with self.assertRaises(mt.Refused) as cm:
+                mt.build(HIST, COMMIT)
+        self.assertIn(needle, str(cm.exception))
+
+    def steps_path(self, E):
+        return f"{mt.JOBS[E][0]}/out/{E}/out/steps.json"
+
+    def planted_steps(self, E, edit):
+        rows = json.loads(real(self.steps_path(E)))
+        edit({r["step"]: r for r in rows})
+        raw = json.dumps(rows).encode()
+        return raw, mock.patch.dict(mt.STEPS_SHA, {E: sha(raw)})
+
+    def test_a_changed_steps_record_refuses_by_its_pin(self):
+        raw = real(self.steps_path("BeamAngleY_0"), binary=True) + b" "
+        self.refuses("not the pinned", **{self.steps_path("BeamAngleY_0"): raw})
+
+    def test_a_consumed_copy_that_was_not_read_back_refuses(self):
+        raw, pin = self.planted_steps("BeamAngleY_1", lambda s: s["consume-bkg-BeamAngleY_1"].update(readback_sha256="0" * 64))
+        with pin:
+            self.refuses("consume-bkg is not a read-back copy", **{self.steps_path("BeamAngleY_1"): raw})
+
+    def test_a_consumed_dump_from_another_path_refuses(self):
+        raw, pin = self.planted_steps("MuonResolution_0", lambda s: s["consume-npz-MuonResolution_0"].update(
+            source="/pscratch/sd/j/josephrb/elsewhere/lat_MuonResolution_0.npz"))
+        with pin:
+            self.refuses("consume-npz is not a read-back copy", **{self.steps_path("MuonResolution_0"): raw})
+
+    def test_a_failed_cnull_refuses(self):
+        raw, pin = self.planted_steps("BeamAngleX_0", lambda s: s["cnull-BeamAngleX_0"].update(expect="1" * 64))
+        with pin:
+            self.refuses("C-NULL does not pass", **{self.steps_path("BeamAngleX_0"): raw})
+
+    def test_a_patch_that_did_not_exit_0_refuses(self):
+        raw, pin = self.planted_steps("Muon_Energy_MINERvA_0", lambda s: s["patch-Muon_Energy_MINERvA_0"].update(rc=1))
+        with pin:
+            self.refuses("patch step is not rc 0", **{self.steps_path("Muon_Energy_MINERvA_0"): raw})
+
+    def test_a_failed_cexact_on_a_non_minos_band_refuses(self):
+        raw, pin = self.planted_steps("Muon_Energy_MINERvA_1", lambda s: s["cexact-Muon_Energy_MINERvA_1"].update(rc=3))
+        with pin:
+            self.refuses("cexact-Muon_Energy_MINERvA_1 step is not rc 0", **{self.steps_path("Muon_Energy_MINERvA_1"): raw})
+
+    def test_a_minos_band_whose_cexact_is_not_the_recorded_differ_refuses(self):
+        raw, pin = self.planted_steps("Muon_Energy_MINOS_1", lambda s: s["cexact-Muon_Energy_MINOS_1"].update(rc=0))
+        with pin:
+            self.refuses("not the recorded DIFFER", **{self.steps_path("Muon_Energy_MINOS_1"): raw})
+
+    def test_a_135_task_line_with_another_dump_refuses(self):
+        s0 = T["endpoints"][0]["source_sha256"]
+        self.assertEqual(real(mt.LATUNF).count(s0), 1)
+        text = real(mt.LATUNF).replace(s0, "2" * 64)
+        self.refuses("is not the 135 task line's", **{mt.LATUNF: text})
+
+    def test_a_minos_band_withheld_again_refuses(self):
+        text = real(mt.LEDGER) + "Muon_Energy_MINOS_0  WITHHELD  " + "3" * 64 + "  planted\n"
+        self.refuses("not RELEASED", **{mt.LEDGER: text})
+
+    def test_a_release_pins_check_at_another_digest_refuses(self):
+        p = f"{mt.RELEASE}/out/Muon_Energy_MINOS_1/out/pins-check.json"
+        d = json.loads(real(p))
+        d = {k: "4" * 64 for k in d}
+        self.refuses("pins-check is not exactly", **{p: json.dumps(d)})
+
+    def test_a_release_pins_check_of_another_file_refuses(self):
+        p = f"{mt.RERUN}/out/Muon_Energy_MINOS_0/out/pins-check.json"
+        d = {k.replace("eav139-b2-prod", "eav139-b2-elsewhere"): v for k, v in json.loads(real(p)).items()}
+        self.refuses("pins-check is not exactly", **{p: json.dumps(d)})
+
+    def test_a_prod_band_without_its_result_ok_line_refuses(self):
+        p = f"{mt.PROD}/out/driver-config-prod-BeamAngleY_0.log"
+        text = "\n".join(l for l in real(p).splitlines() if not l.startswith("RESULT ok"))
+        self.refuses("no RESULT ok line", **{p: text})
+
+    def test_pilot_2_not_completed_refuses(self):
+        p = f"{mt.PILOT2}/sacct-job.txt"
+        self.refuses("pilot 2's job is not", **{p: real(p).replace("COMPLETED", "FAILED", 1)})
+
+    def test_a_sums_row_that_is_not_the_consumed_background_refuses(self):
+        p = f"{mt.PROD}/out/MuonResolution_1/out/SHA256SUMS"
+        rows = [("5" * 64 + l[64:]) if l.endswith("lat_MuonResolution_1_bkg.npz") else l for l in real(p).splitlines()]
+        self.refuses("does not hold the consumed dump and background", **{p: "\n".join(rows) + "\n"})
+
+    def test_a_different_rebind_tool_blob_refuses(self):
+        self.refuses("not U-B's", **{mt.TOOL: real(mt.TOOL) + "\n# planted\n"})
+
+    def test_a_ub_config_that_records_another_tool_digest_refuses(self):
+        cfg = mt.UB_CONFIGS[3]
+        self.refuses("does not name", **{cfg: real(cfg).replace(mt.TOOL_SHA, "6" * 64)})
+
+    def test_an_input_under_a_protected_path_refuses(self):
+        roots = mt.mpt.fence(HIST, COMMIT) + ["/pscratch/sd/j/josephrb/eav139-b2-pilot2"]
+        with mock.patch.object(mt.mpt, "fence", lambda repo, commit: roots):
+            with self.assertRaises(mt.Refused) as cm:
+                mt.build(HIST, COMMIT)
+        self.assertIn("protected path", str(cm.exception))
+
+    def test_main_refuses_an_existing_table_and_a_short_commit(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "rebind139.json").write_text("x")
+            with self.assertRaises(SystemExit) as cm:
+                mt.main(["--repo", str(HIST), "--commit", COMMIT, "--out", d])
+            self.assertIn("exists", str(cm.exception))
+            with self.assertRaises(SystemExit) as cm:
+                mt.main(["--repo", str(HIST), "--commit", COMMIT[:12], "--out", d])
+            self.assertIn("40-hex", str(cm.exception))
+
+
+# --------------------------------------------------------------------------------------------- the driver
+def savez(path: Path, **arrays):
+    with open(path, "wb") as f:
+        np.savez_compressed(f, **arrays)
+
+
+class Rig:
+    """A fake wrapper (the real tool and fence at their repo paths) and ten synthetic binding-2 outputs under a fake
+    pscratch prefix; a table for them, written beside."""
+
+    def __init__(self, base: Path):
+        self.base = base
+        self.ps = base / "ps" / "sd" / "j" / "josephrb"
+        self.wrapper = base / "wrapper"
+        for rel in (rb.TOOL, rb.FENCE):
+            (self.wrapper / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(REPO / rel, self.wrapper / rel)
+        rows, rng = [], np.random.default_rng(7)
+        for i, E in enumerate(rb.ENDPOINTS):
+            d = self.ps / "eav139-b2-prod" / E / "out"
+            d.mkdir(parents=True)
+            src = d / f"lat_{E}.npz"
+            savez(src, MCreco=rng.random((5, 3)).astype(np.float32))
+            s0 = sha(src.read_bytes())
+            v2 = d / f"lat_{E}_v2.npz"
+            savez(v2, MCreco=rng.random((5, 3)).astype(np.float32), eavail139_source_sha256=np.str_(s0))
+            bkg = d / f"lat_{E}_bkg.npz"
+            meta = {"npz_sha256": s0, "endpoint": E, "path": str(src)}
+            savez(bkg, bkg_reco=rng.random((4, 3)), bkg_w=rng.random(4), bkg_nd=np.zeros((2, 2, 2)),
+                  meta=np.str_(json.dumps(meta)))
+            rows.append({"endpoint": E, "receipt": "r", "steps_sha256": "0" * 64, "source_sha256": s0,
+                         "bkg": {"path": str(bkg), "sha256": sha(bkg.read_bytes())},
+                         "patched": {"path": str(v2), "sha256": sha(v2.read_bytes())},
+                         "out": f"{E}/lat_{E}_bkg.npz"})
+        self.table = {"schema": rb.SCHEMA, "commit": "c" * 40,
+                      "tool": {"path": rb.TOOL, "sha256": rb.TOOL_SHA, "ub_configs": []},
+                      "fence": {"path": rb.FENCE, "sha256": rb.FENCE_SHA}, "endpoints": rows}
+        self.write_table()
+
+    def write_table(self):
+        raw = (json.dumps(self.table, indent=1, sort_keys=True) + "\n").encode()
+        p = self.base / "rebind139.json"
+        p.write_bytes(raw)
+        self.spec = f"{p}:{sha(raw)}"
+
+    def main(self, mode, root):
+        out = io.StringIO()
+        with mock.patch.object(rb, "PS", str(self.ps) + "/"), redirect_stdout(out):
+            rc = rb.main(["--pass", mode, "--wrapper", str(self.wrapper), "--table", self.spec, "--root", str(root),
+                          "--head", "d" * 40])
+        return rc, out.getvalue()
+
+
+class Driver(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="rb139-")).resolve()
+        self.addCleanup(shutil.rmtree, self.d)
+        self.rig = Rig(self.d)
+        self.root = self.d / "pw" / "out"
+        (self.d / "pw").mkdir()
+
+    def test_preflight_passes_and_writes_nothing(self):
+        rc, out = self.rig.main("preflight", self.root)
+        self.assertEqual(rc, 0, out)
+        self.assertFalse(self.root.exists())
+
+    def test_run_rebinds_ten_backgrounds_with_the_arrays_unchanged_and_writes_run_json_last(self):
+        rc, out = self.rig.main("run", self.root)
+        self.assertEqual(rc, 0, out)
+        run = json.loads((self.root / "run.json").read_text())
+        self.assertEqual(run["verdict"], "PASS")
+        self.assertEqual(run["sums_sha256"], sha((self.root / "SHA256SUMS").read_bytes()))
+        sums = dict(reversed(l.split("  ")) for l in (self.root / "SHA256SUMS").read_text().splitlines())
+        self.assertEqual(sorted(sums), sorted(r["out"] for r in self.rig.table["endpoints"]))
+        for r in self.rig.table["endpoints"]:
+            out_p = self.root / r["out"]
+            self.assertEqual(sums[r["out"]], sha(out_p.read_bytes()))
+            with np.load(r["bkg"]["path"]) as a, np.load(out_p) as b:
+                for k in ("bkg_reco", "bkg_w", "bkg_nd"):
+                    self.assertEqual((a[k].dtype, a[k].shape, a[k].tobytes()), (b[k].dtype, b[k].shape, b[k].tobytes()))
+                m0, m1 = json.loads(str(a["meta"].item())), json.loads(str(b["meta"].item()))
+            self.assertEqual(m1, dict(m0, npz_sha256=r["patched"]["sha256"], eavail139_rebound_from=r["bkg"]["sha256"],
+                                      eavail139_rebind_code_sha256=rb.TOOL_SHA))
+
+    def test_two_runs_give_the_same_arrays_and_meta_only_the_zip_timestamps_may_differ(self):
+        """The U-B form: what U-B 2e's rebind wrote for an endpoint is reproduced up to the zip member timestamps,
+        which np.savez_compressed takes from the clock (so stage 2 pins the fetched digest, never a prediction)."""
+        r1, r2 = self.d / "pw" / "a", self.d / "pw" / "b"
+        self.assertEqual(self.rig.main("run", r1)[0], 0)
+        self.assertEqual(self.rig.main("run", r2)[0], 0)
+        for r in self.rig.table["endpoints"]:
+            z1, z2 = zipfile.ZipFile(r1 / r["out"]), zipfile.ZipFile(r2 / r["out"])
+            self.assertEqual([i.filename for i in z1.infolist()], [i.filename for i in z2.infolist()])
+            for i1, i2 in zip(z1.infolist(), z2.infolist()):
+                self.assertEqual(z1.read(i1), z2.read(i2), i1.filename)
+
+    def test_a_wrong_background_pin_stops_at_that_endpoint_with_no_run_json(self):
+        self.rig.table["endpoints"][3]["bkg"]["sha256"] = "7" * 64
+        self.rig.write_table()
+        rc, out = self.rig.main("run", self.root)
+        self.assertEqual(rc, 2)
+        self.assertIn("STOP " + rb.ENDPOINTS[3] + ": the rebind tool exited 2", out)
+        self.assertFalse((self.root / "run.json").exists())
+        self.assertFalse((self.root / rb.ENDPOINTS[4]).exists())
+
+    def test_a_patched_npz_that_names_another_source_stops(self):
+        self.rig.table["endpoints"][0]["source_sha256"] = "8" * 64
+        self.rig.write_table()
+        rc, out = self.rig.main("run", self.root)
+        self.assertEqual(rc, 2)
+        self.assertFalse((self.root / "run.json").exists())
+
+    def test_an_existing_root_refuses_both_passes(self):
+        self.root.mkdir()
+        self.assertEqual(self.rig.main("preflight", self.root)[0], 2)
+        self.assertEqual(self.rig.main("run", self.root)[0], 2)
+
+    def test_a_table_not_at_its_pinned_digest_refuses(self):
+        self.rig.spec = self.rig.spec[:-64] + "9" * 64
+        rc, out = self.rig.main("preflight", self.root)
+        self.assertEqual(rc, 2)
+        self.assertIn("not the pinned table", out)
+
+    def test_a_tool_that_is_not_ubs_blob_refuses(self):
+        with open(self.rig.wrapper / rb.TOOL, "a") as f:
+            f.write("# planted\n")
+        rc, out = self.rig.main("run", self.root)
+        self.assertEqual(rc, 2)
+        self.assertIn("not U-B's rebind blob", out)
+        self.assertFalse(self.root.exists())
+
+    def test_an_input_behind_a_symlink_or_with_two_links_refuses_preflight(self):
+        r = self.rig.table["endpoints"][5]
+        p = Path(r["patched"]["path"])
+        alias = p.parent.parent / "alias"
+        alias.symlink_to(p.parent)
+        r["patched"]["path"] = str(alias / p.name)
+        self.rig.write_table()
+        self.assertEqual(self.rig.main("preflight", self.root)[0], 2)
+        r["patched"]["path"] = str(p)
+        self.rig.write_table()
+        os.link(r["bkg"]["path"], self.d / "second-link")
+        rc, out = self.rig.main("preflight", self.root)
+        self.assertEqual(rc, 2)
+        self.assertIn("one link", out)
+
+    def test_an_input_under_a_protected_path_refuses(self):
+        prot = str(self.rig.ps / "eav139-b2-prod" / rb.ENDPOINTS[2])
+        with mock.patch.object(rb, "fence_roots", lambda w: [prot]):
+            rc, out = self.rig.main("preflight", self.root)
+        self.assertEqual(rc, 2)
+        self.assertIn("protected path", out)
+
+    def test_endpoints_out_of_order_refuse(self):
+        rows = self.rig.table["endpoints"]
+        rows[0], rows[1] = rows[1], rows[0]
+        self.rig.write_table()
+        rc, out = self.rig.main("preflight", self.root)
+        self.assertEqual(rc, 2)
+        self.assertIn("not the ten, in order", out)
+
+    def test_a_malformed_table_row_refuses(self):
+        self.rig.table["endpoints"][1]["out"] = "elsewhere/x.npz"
+        self.rig.write_table()
+        self.assertEqual(self.rig.main("preflight", self.root)[0], 2)
+
+    def test_check_output_refuses_a_record_or_meta_that_is_not_this_endpoints(self):
+        rc, _ = self.rig.main("run", self.root)
+        self.assertEqual(rc, 0)
+        r = self.rig.table["endpoints"][0]
+        out = self.root / r["out"]
+        body = json.loads((self.root / rb.ENDPOINTS[0] / "rebind.out").read_text())
+        self.assertEqual(rb.check_output(out, r, body, 0), body["out_sha256"])
+        with self.assertRaises(rb.Refused):
+            rb.check_output(out, r, dict(body, out_sha256="a" * 64), 0)
+        with self.assertRaises(rb.Refused):
+            rb.check_output(out, r, dict(body, patched_sha256="b" * 64), 0)
+        with self.assertRaises(rb.Refused):
+            rb.check_output(out, r, dict(body, extra=1), 0)
+        with self.assertRaises(rb.Refused):
+            rb.check_output(out, r, body, 1)
+        with np.load(out) as z:                      # a meta that does not pair the output with its patched npz
+            arrays = {k: z[k] for k in ("bkg_reco", "bkg_w", "bkg_nd")}
+            meta = json.loads(str(z["meta"].item()))
+        os.unlink(out)
+        savez(out, **arrays, meta=np.str_(json.dumps(dict(meta, npz_sha256="c" * 64))))
+        with self.assertRaises(rb.Refused):
+            rb.check_output(out, r, dict(body, out_sha256=sha(out.read_bytes())), 0)
+
+
+# --------------------------------------------------------------------------------------------- the scripts
+BASH = shutil.which("bash")                      # resolved once: a test may give the script an empty PATH
+
+
+def run_bash(script: Path, args, env_extra=None, cwd=None):
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": os.environ.get("HOME", "/tmp")}
+    env.update(env_extra or {})
+    return subprocess.run([BASH, str(script), *args], capture_output=True, text=True, env=env, cwd=cwd,
+                          stdin=subprocess.DEVNULL, timeout=120)
+
+
+class Scripts(unittest.TestCase):
+    def test_the_connect_differs_from_arrays_as_exactly_by_the_committed_diff(self):
+        p = subprocess.run(["diff", "-u", "--label", "connect_arrays_a.sh", "--label", "connect_rebind.sh",
+                            str(ENS / "arrays-a-20261210/connect_arrays_a.sh"), str(PKG / "connect_rebind.sh")],
+                           capture_output=True, text=True)
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(p.stdout, (PKG / "connect-vs-arrays-a.diff").read_text())
+
+    def test_the_login_carries_login_verifys_ranges_verbatim(self):
+        mk = (PKG / "mk_login.py").read_text()
+        v = (ENS / "verify-arrays-20261211/login_verify.sh").read_text().split("\n")
+        login = (PKG / "login_rebind.sh").read_text()
+        ranges = re.findall(r"^\w+ = rng\((\d+), (\d+)(, rename=True)?\)", mk, re.M)
+        self.assertEqual(len(ranges), 4)
+        for a, b, ren in ranges:
+            block = "\n".join(v[int(a) - 1:int(b)])
+            self.assertIn(block.replace("VDIR", "PW") if ren else block, login)
+
+    def test_the_sb_flags_are_arrays_as_line_verbatim(self):
+        a = [l for l in (ENS / "arrays-a-20261210/login_arrays_a.sh").read_text().splitlines() if l.startswith("SB=(")]
+        b = [l for l in (PKG / "login_rebind.sh").read_text().splitlines() if l.startswith("SB=(")]
+        self.assertEqual(len(a), 1)
+        self.assertEqual(b, a)
+        self.assertEqual(a[0], "SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)")
+
+    def test_the_login_asks_for_qos_debug_and_reads_back_debug_or_gpu_debug(self):
+        login = (PKG / "login_rebind.sh").read_text()
+        self.assertIn('vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "$JN"', login)
+        self.assertIn('jobcheck "$vj" debug "$TL" "$JN"', login)
+        self.assertIn('[[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]]', login)
+
+    def job_rig(self, qos):
+        d = Path(tempfile.mkdtemp(prefix="rbj-")).resolve()
+        self.addCleanup(shutil.rmtree, d)
+        P = d / "ps"
+        pw = P / "ensemble-rebind139-20261217T070000Z"
+        pw.mkdir(parents=True)
+        job = d / "sbatch_rebind.sh"
+        text = (PKG / "sbatch_rebind.sh").read_text()
+        self.assertEqual(text.count("P=/pscratch/sd/j/josephrb\n"), 1)
+        job.write_text(text.replace("P=/pscratch/sd/j/josephrb\n", f"P={P}\n"))
+        fake = d / "bin"
+        fake.mkdir()
+        (fake / "scontrol").write_text("#!/bin/bash\n[ \"$1 $2\" = 'show job' ] || exit 9\n"
+                                       f"echo 'JobId=$3 JobName=ensrbd_lat'\necho '   Account=m3246_g QOS={qos}'\n"
+                                       "echo '   NumNodes=1 NumCPUs=128'\necho '   TRES=cpu=128,mem=228G,node=1,gres/gpu=4'\n")
+        (fake / "scontrol").chmod(0o755)
+        return job, pw, fake
+
+    def test_the_job_script_accepts_qos_debug_and_gpu_debug_and_nothing_else(self):
+        for qos, ok in (("debug", True), ("gpu_debug", True), ("regular", False), ("gpu_regular", False),
+                        ("debug_preempt", False)):
+            job, pw, fake = self.job_rig(qos)
+            p = run_bash(job, [str(pw), "e" * 40, "/x/t.json:" + "f" * 64],
+                         {"PATH": f"{fake}:/usr/bin:/bin", "SLURM_JOB_ID": "123"})
+            self.assertEqual(p.returncode, 2, p.stdout)            # every case stops: there is no deploy here
+            stop = [l for l in p.stdout.splitlines() if l.startswith("STOP ")]
+            self.assertEqual(len(stop), 1, p.stdout)
+            self.assertEqual(stop[0] == "STOP this job's QOS is not debug or gpu_debug", not ok, (qos, p.stdout))
+
+    def test_the_job_script_refuses_a_pw_outside_the_rebind_names(self):
+        job, pw, fake = self.job_rig("debug")
+        bad = pw.parent / "ensemble-arraysa-seeds-20261217T070000Z"
+        bad.mkdir()
+        p = run_bash(job, [str(bad), "e" * 40, "/x/t.json:" + "f" * 64], {"PATH": f"{fake}:/usr/bin:/bin", "SLURM_JOB_ID": "1"})
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("is not a rebind139 PW directory", p.stdout)
+
+    def test_the_login_refuses_bad_arguments_before_any_command(self):
+        for args in ([], ["e" * 40], ["e" * 40, "submit"], ["e" * 39, "run"], ["e" * 40, "run", "x"]):
+            p = run_bash(PKG / "login_rebind.sh", args, {"PATH": "/nonexistent"})
+            self.assertEqual(p.returncode, 2, (args, p.stdout))
+            self.assertTrue(p.stdout.startswith("STOP "), p.stdout)
+
+    def test_the_login_refuses_an_unfilled_table_digest(self):
+        d = Path(tempfile.mkdtemp(prefix="rbl-")).resolve()
+        self.addCleanup(shutil.rmtree, d)
+        text = re.sub(r'(TSPEC="\$HERE/tables/rebind139\.json:)[0-9a-f]{64}"', r'\g<1>' + "0" * 64 + '"',
+                      (PKG / "login_rebind.sh").read_text())
+        (d / "l.sh").write_text(text)
+        p = run_bash(d / "l.sh", ["e" * 40, "run"], {"PATH": "/nonexistent"})
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("table digest is not filled", p.stdout)
+
+    def slurm_rig(self, squeue_out, sacct_out):
+        d = Path(tempfile.mkdtemp(prefix="rbs-")).resolve()
+        self.addCleanup(shutil.rmtree, d)
+        fake = d / "bin"
+        fake.mkdir()
+        for name, out in (("squeue", squeue_out), ("sacct", sacct_out)):
+            (fake / name).write_text("#!/bin/bash\ncat <<'EOF'\n" + out + "EOF\n")
+            (fake / name).chmod(0o755)
+        (fake / "mkdir").write_text("#!/bin/bash\necho MKDIR-CALLED; exit 1\n")
+        (fake / "mkdir").chmod(0o755)
+        return fake
+
+    def test_the_login_refuses_a_queued_ensrbd_job_or_an_unended_cov2d_job_before_the_pw(self):
+        for sq, sa, needle in (("77 ensrbd_lat PENDING 30:00 1\n", "", "an ensrbd job is queued"),
+                               ("", "88|cov2d_x|RUNNING\n", "a cov2d job is unended")):
+            fake = self.slurm_rig(sq, sa)
+            p = run_bash(PKG / "login_rebind.sh", ["e" * 40, "run"], {"PATH": f"{fake}:/usr/bin:/bin"})
+            self.assertEqual(p.returncode, 2, p.stdout)
+            self.assertIn(needle, p.stdout)
+            self.assertNotIn("MKDIR-CALLED", p.stdout)
+
+    def test_the_fetch_prints_the_records_and_lists_each_npz_by_digest_only(self):
+        d = Path(tempfile.mkdtemp(prefix="rbf-")).resolve()
+        self.addCleanup(shutil.rmtree, d)
+        ps = d / "ps"
+        pw = ps / "ensemble-rebind139-20261217T070000Z"
+        (pw / "out" / "records").mkdir(parents=True)
+        (pw / "deploy").mkdir()
+        (pw / "deploy" / "secret.txt").write_text("never printed\n")
+        (pw / "out" / "run.json").write_text('{"verdict": "PASS"}\n')
+        (pw / "out" / "SHA256SUMS").write_text("ab  X/lat_X_bkg.npz\n")
+        (pw / "out" / "X").mkdir()
+        (pw / "out" / "X" / "lat_X_bkg.npz").write_bytes(b"NPZBYTES-NOT-PRINTED")
+        (pw / "out" / "link.json").symlink_to(pw / "out" / "run.json")
+        f = d / "fetch.sh"
+        text = (PKG / "fetch_rebind.sh").read_text()
+        self.assertEqual(text.count("PS=/pscratch/sd/j/josephrb\n"), 1)
+        f.write_text(text.replace("PS=/pscratch/sd/j/josephrb\n", f"PS={ps}\n"))
+        p = run_bash(f, ["fetch", pw.name])
+        self.assertEqual(p.returncode, 0, p.stdout)
+        self.assertIn("== FILE out/run.json sha256=", p.stdout)
+        self.assertIn("== FILE out/SHA256SUMS sha256=", p.stdout)
+        self.assertNotIn("NPZBYTES-NOT-PRINTED", p.stdout)
+        self.assertNotIn("never printed", p.stdout)
+        self.assertNotIn("secret.txt", p.stdout)                 # deploy/ is never listed, not even as SKIPPED
+        self.assertIn(f"{sha(b'NPZBYTES-NOT-PRINTED')}\t20\tout/X/lat_X_bkg.npz", p.stdout)
+        self.assertIn("SKIPPED\t-\tout/link.json", p.stdout)
+        for bad in (["fetch"], ["fetch", "ensemble-arraysa-seeds-20261217T070000Z"], ["x", pw.name]):
+            self.assertEqual(run_bash(f, bad).returncode, 2)
+
+
+class Pins(unittest.TestCase):
+    def test_fill_rebind_pins_check_is_ok(self):
+        p = subprocess.run([sys.executable, "-B", str(PKG / "fill_rebind_pins.py"), "--check"], capture_output=True,
+                           text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("OK", p.stdout)
+
+    def test_the_login_binds_the_driver_job_table_tool_and_fence(self):
+        login = (PKG / "login_rebind.sh").read_text()
+        rows = re.findall(r"^([0-9a-f]{64})  (\S+)$", login, re.M)
+        self.assertEqual({f for _, f in rows}, {
+            str((PKG / "rebind_139.py").relative_to(REPO)), str((PKG / "sbatch_rebind.sh").relative_to(REPO)),
+            str(TABLE.relative_to(REPO)), rb.TOOL, rb.FENCE})
+        for digest, f in rows:
+            self.assertEqual(digest, sha((REPO / f).read_bytes()), f)
+
+
+class U1Untouched(unittest.TestCase):
+    """The director's condition (2026-12-15): binding-u1's closed U-A/U-B/U-C launch files stay byte-identical."""
+
+    def test_every_listed_binding_u1_file_is_byte_identical(self):
+        rows = [l.split("  ") for l in (PKG / "u1-pins.sha256").read_text().splitlines() if l and not l.startswith("#")]
+        self.assertGreater(len(rows), 50)
+        for digest, f in rows:
+            self.assertEqual(sha((REPO / f).read_bytes()), digest, f)
+
+    def test_the_list_is_every_top_level_binding_u1_file_but_its_prose(self):
+        rows = {l.split("  ")[1] for l in (PKG / "u1-pins.sha256").read_text().splitlines() if l and not l.startswith("#")}
+        u1 = REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-u1"
+        want = {str(p.relative_to(REPO)) for p in u1.iterdir() if p.is_file() and p.name != "EAVAIL139-BINDING-U1.md"}
+        self.assertEqual(want, rows)
+        self.assertIn(rb.TOOL, rows)
+
+
+if __name__ == "__main__":
+    unittest.main()
