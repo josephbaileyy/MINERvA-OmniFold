@@ -33,9 +33,9 @@ case "$MODE" in deploy|submit) ;; *) stop 2 "unknown mode [$MODE]" ;; esac
 T=$(mktemp -d "${TMPDIR:-/tmp}/ew.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
-eff3c69f8d32d0664d6aeb16e8760fb947cd030bb6aa2a74634c5ddfbd1db58e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/e_witness.py
+dc496377cac1b8a20503efc964bcbe71f1858b5d86b910bcf39e1d800da24330  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/e_witness.py
 dcd7771b1f489dfe14994e5340cb24b71b44cf22b344c33a065fcd5fc8b662b4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/pins.json
-44f182f2f89c5e90c4f89aaa74f7321d1863a67c0c9464281bb106e6f08fab6d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/sbatch_e_witness.sh
+3b9d0c71dd2395dfd6b45a256316e66501726025ae95358534172551d8f7313f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/sbatch_e_witness.sh
 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  nd-unfolding/fs4_manifest.py
 72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  nd-unfolding/fs4t1_manifest.py
 SUMS

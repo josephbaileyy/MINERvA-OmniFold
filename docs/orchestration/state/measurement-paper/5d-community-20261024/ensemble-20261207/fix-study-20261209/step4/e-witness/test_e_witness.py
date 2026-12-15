@@ -59,6 +59,7 @@ import fs4_manifest as M  # noqa: E402
 
 R_E1, R_T0 = EW.ROOTS
 STAGE_IN = "/pscratch/sd/j/josephrb/ensemble-stage-20261208"  # an input root: not a run root
+FAKE_GITCFG = "/tmp/ew-fake-setup-gitconfig"   # the fixture setup's own value: the e1 lane must export /dev/null after it
 
 
 def sha(b: bytes) -> str:
@@ -142,7 +143,7 @@ class Fixture:
                 (d / "fakesite" / "README").write_text("no lightgbm here\n")
             (d / "setup_salloc_env.sh").write_text(
                 f'export PATH="{os.path.dirname(PY)}:$PATH"\nexport PYTHONPATH="{d}/fakesite"\n'
-                f'export EW_FAKE_SETUP="{d}"\n')
+                f'export EW_FAKE_SETUP="{d}"\nexport GIT_CONFIG_GLOBAL={FAKE_GITCFG}\n')
         for s in ("fs4_t0_entry.py", "fb_pilot_s.py"):
             code[s] = sha(ROW_SCRIPT.encode())
         probe = sha(b"# probe\n")
@@ -282,6 +283,22 @@ class RootLeaves(unittest.TestCase):
         with self.assertRaisesRegex(EW.Stop, f"{C3}: the run root occurs"):
             EW.check_roots(found_for(m))
 
+    def test_a_root_is_matched_as_a_whole_path(self):
+        """LR MINOR 2: the T0 deploy path holds the T0 root as a prefix; it must not count as a root place"""
+        for v, want in ((f"{R_T0}/x", True), (R_T0, True), (f"--out={R_T0}", True), (f'["{R_T0}"]', True),
+                        (f"{R_T0}-deploy/x", False), (f"{R_T0}.bak", False), (f"{R_T0}_2/x", False), (f"{R_T0}x", False)):
+            with self.subTest(v=v):
+                self.assertIs(EW.names_root(v, R_T0), want)
+                self.assertEqual(EW.places({"a": [v]}, R_T0, "m"), ["m.a[0]"] if want else [])
+
+    def test_a_deploy_path_in_c3_is_not_a_root_place(self):
+        m = base_metas()
+        m[C3]["inputs"]["src"] = f"{R_T0}-deploy/nd-unfolding/fs4_t0_entry.py"
+        EW.check_roots(found_for(m))
+        m[C3]["inputs"]["src"] = f"{R_T0}/x"
+        with self.assertRaisesRegex(EW.Stop, f"{C3}: the run root occurs"):
+            EW.check_roots(found_for(m))
+
     def test_closure_root_leaf_refused(self):
         m = base_metas()
         m[CL]["hypothesis"]["path"] = f"{R_T0}/runs/h.npz"
@@ -385,6 +402,11 @@ class RowArgv(unittest.TestCase):
                 with self.subTest(w=w, s=s, row=row), self.assertRaises(EW.Stop):
                     EW.row_argv(self.pins, row, w, s)
 
+    def test_a_deploy_path_in_the_argv_is_not_the_root(self):
+        p = json.loads(json.dumps(self.pins))
+        p["t0"]["rows"][C3]["argv"].extend(["--code", f"{R_T0}-deploy/nd-unfolding"])
+        self.assertEqual(EW.row_argv(p, C3, self.W, self.S)[-1], f"{R_T0}-deploy/nd-unfolding")
+
     def test_t0_argv_refusals(self):
         def bad(edit):
             p = json.loads(json.dumps(self.pins))
@@ -459,12 +481,45 @@ class PreEndToEnd(TmpCase):
         r, rec = self.run_pre(Fixture(self.tmp))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue(rec["ok"])
-        self.assertEqual([s["step"] for s in rec["steps"]], [1, 2, 3, 4, 5])
+        self.assertEqual([s["step"] for s in rec["steps"]], [1, 2, 3, 4, 5, 6])
         self.assertEqual(sorted(x["place"] for x in rec["steps"][3]["root_places"][E1]), sorted(EW.E1_PLACES))
         self.assertEqual(rec["steps"][3]["root_places"][C3], [])
         self.assertEqual(set(rec["steps"][2]["code_identity"][CL]),
                          {"fs4_t0_entry.py", "fb_pilot_s.py", "stability_probe.code_sha256"})
         self.assertEqual(rec["steps"][4]["edges"], 2)
+
+    def test_inputs_are_recorded_never_a_stop(self):
+        """LR MINOR 3: step 6 records the inputs no pin covers; a missing one is recorded, not a stop"""
+        small = self.tmp / "alt.json"
+        small.write_text('{"a": 1}\n')
+        big = self.tmp / "bank.root"
+        with open(big, "wb") as fh:
+            fh.truncate(EW.INPUT_SHA_MAX + 1)   # sparse: no bytes written
+        dep = f"{R_T0}-deploy/nd-unfolding/x.py"   # names the deploy, not the root
+
+        def plant(m):
+            m[CL]["alternative"]["path"] = str(small)
+            m[C3]["fs4"]["opened"] = [str(big), dep, f"{STAGE_IN}/missing.npz", "/dev/shm/ew-x/tmp.npz"]
+        r, rec = self.run_pre(Fixture(self.tmp, plant=plant))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(rec["ok"])
+        self.assertEqual(rec["steps"][3]["root_places"][C3], [])
+        s6 = rec["steps"][5]
+        self.assertEqual((s6["step"], s6["ok"], s6["record_only"]), (6, True, True))
+        by = {tid: {x["path"]: x for x in xs} for tid, xs in s6["inputs"].items()}
+        self.assertEqual(set(by), {E1, C3, CL})
+        self.assertEqual(by[CL][str(small)]["sha256"], sha(small.read_bytes()))
+        self.assertEqual(by[CL][str(small)]["size"], small.stat().st_size)
+        self.assertEqual(by[C3][str(big)]["size"], EW.INPUT_SHA_MAX + 1)
+        self.assertIsNone(by[C3][str(big)]["sha256"])
+        self.assertIn("larger than", by[C3][str(big)]["sha256_skipped"])
+        self.assertIn("error", by[C3][dep])
+        self.assertIn("error", by[C3][f"{STAGE_IN}/missing.npz"])
+        self.assertIn(f"{STAGE_IN}/x.npz", by[C3])   # from the pinned argv
+        self.assertNotIn("/dev/shm/ew-x/tmp.npz", by[C3])
+        for xs in s6["inputs"].values():   # the T0 rows' --out sits under the root: never recorded
+            for x in xs:
+                self.assertFalse(any(EW.names_root(x["path"], root) for root in EW.ROOTS), x["path"])
 
     def assert_stop(self, f, step, text):
         r, rec = self.run_pre(f)
@@ -642,6 +697,39 @@ class JobLocal(TmpCase):
             self.assertIn("SLURM_CPUS_PER_TASK=unset", (self.w / "logs" / f"{tid}.log").read_text())
             self.assertTrue((self.w / "logs" / f"{tid}.time").is_file())
         self.assertFalse(any(p.name.startswith("ew-local") for p in Path("/dev/shm").iterdir()))
+
+    def test_each_lane_runs_under_its_references_environment(self):
+        """LR MAJOR 1: t0 lanes get HOME, PATH (SLURM_* on the cluster) and the setup; the e1 lane gets step (iii)'s
+        declared env -i set, and the four Python/git values again after the setup. node.txt likewise."""
+        f = Fixture(self.tmp)
+        r = self.job(f)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+        def env(name):
+            return dict(x.split("=", 1) for x in (self.w / "logs" / name).read_text().splitlines() if "=" in x)
+        bash_own = {"PWD", "SHLVL", "_", "OLDPWD"}
+        e1_set = {"PFBCLEAN": "1", "LC_ALL": "C", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1",
+                  "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}
+        for tid in (E1, C3, CL):
+            with self.subTest(tid):
+                want = e1_set if tid == E1 else {}
+                d = str(f.d1 if tid == E1 else f.d0)
+                pre = env(f"{tid}.lane-env-pre.txt")
+                self.assertEqual(set(pre) - bash_own, {"HOME", "PATH", *want})
+                self.assertEqual({k: pre[k] for k in want}, want)
+                post = env(f"{tid}.lane-env.txt")
+                self.assertEqual(post["EW_FAKE_SETUP"], d)
+                self.assertEqual(post["GIT_CONFIG_GLOBAL"], "/dev/null" if tid == E1 else FAKE_GITCFG)
+                self.assertEqual("PYTHONNOUSERSITE" in post, tid == E1)
+                site = (self.w / "logs" / f"{tid}.site.txt").read_text()
+                self.assertIn(f"user_site {tid != E1} ", site)
+                self.assertIn(f"lightgbm_file {d}/fakesite/lightgbm/__init__.py", site)
+        node = (self.w / "node.txt").read_text()
+        t0_part, e1_part = node.split(f"== {f.d1} (e1 lane environment)")
+        self.assertIn(f"== {f.d0} (t0 lane environment)", t0_part)
+        self.assertIn("user_site True ", t0_part)
+        self.assertIn("user_site False ", e1_part)
+        self.assertEqual(node.count("lightgbm 0.0-test"), 2)
 
     def test_different(self):
         f = Fixture(self.tmp, witness_xsec=np.arange(6, dtype=np.float64) * 2)

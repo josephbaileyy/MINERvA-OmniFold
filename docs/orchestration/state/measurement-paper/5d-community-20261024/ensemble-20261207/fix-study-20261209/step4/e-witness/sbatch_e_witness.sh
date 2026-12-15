@@ -93,14 +93,46 @@ PYC=(env -u PYTHONPATH -u PYTHONHOME -u PYTHONSTARTUP -u PYTHONUSERBASE "$PY" -I
 "${PYC[@]}" "$EW" pre --nd "$DM/nd-unfolding" --pins "$PINS" --deploy-t0 "$D0" --deploy-e1 "$D1" \
     --record "$W/pre.json" > "$W/logs/pre.log" 2>&1 || stop 3 "pre-step: $(tail -1 "$W/logs/pre.log")"
 
-# --- the node record (erratum 3: lscpu, nproc, lightgbm/numpy/BLAS), in the lane step's allocation ---
+# --- the lanes' environments (LR's owner read, 2026-12-15, MAJOR 1): each lane runs under ITS reference's ---
+# environment, not this job's (which adds LC_ALL, PYTHONDONTWRITEBYTECODE, PYTHONNOUSERSITE, GIT_CONFIG_NOSYSTEM,
+# GIT_CONFIG_GLOBAL and EW_*: PYTHONNOUSERSITE alone can change which numpy or lightgbm a lane imports).
+#   t0 (C3, closure): 62963719 was `env -i HOME=... PATH=/usr/bin:/bin sbatch` of sbatch_fs4_t0.sh at ce85acbe
+#      (#SBATCH --export=ALL,HOME=...; t0-run/receipts/f1-sbatch-20261210T164733Z/command.txt at f02b1d75): its lanes
+#      saw HOME, PATH, SLURM_* and the setup's additions. Here: this job's environment less those additions.
+#   e1: 62950872 was the same submit of sbatch_pfb_s_rerun.sh (sha256 81693010..., at 9ef36d63; step3/rerun/
+#      RERUN-PLAN.txt), #SBATCH --export=NIL, which re-executes under env -i with exactly the names below (:62-76) and
+#      exports the four Python/git values again after the setup (:108). Here: the same names and values.
+# Their parents' other exports (D T0 TIME_BIN P Q L CAP_LEFT; D L OUT SHM COMMON_STR) are read by no nd-unfolding
+# Python file at either pin (os.environ/getenv), so they are not reproduced. Each lane records its environment before
+# and after the setup (logs/<row>.lane-env-pre.txt, .lane-env.txt) and which site, numpy and lightgbm it imports
+# (logs/<row>.site.txt).
+mkdir "$W/env" || stop 2 "mkdir env"
+t0u=(env); for v in LC_ALL PYTHONDONTWRITEBYTECODE PYTHONNOUSERSITE GIT_CONFIG_NOSYSTEM GIT_CONFIG_GLOBAL $(compgen -e EW_); do t0u+=(-u "$v"); done
+e1i=(env -i PFBCLEAN=1 LC_ALL=C PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null)
+if [ -z "${SLURM_JOB_ID:-}" ] && [ "${EW_LOCAL_TEST:-}" = 1 ]; then
+    e1i+=("HOME=$HOME" "PATH=$PATH")   # the runner's own local-test branch keeps HOME and PATH (:69-71)
+else
+    e1i+=(HOME=/global/homes/j/josephrb USER=josephrb LOGNAME=josephrb PATH=/usr/bin:/bin SCRATCH=/pscratch/sd/j/josephrb)
+fi
+for v in SLURM_JOB_ID SLURM_JOB_NAME SLURM_JOB_NUM_NODES SLURM_EXPORT_ENV; do [ -n "${!v:-}" ] && e1i+=("$v=${!v}"); done
+printf '%s\0' "${t0u[@]}" > "$W/env/t0.args0" && printf '%s\0' "${e1i[@]}" > "$W/env/e1.args0" || stop 2 "the lane environments"
+# after the setup, under the e1 environment only: the runner's :108
+E1AFTER='export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null'
+SITE='import site, numpy, lightgbm; print("user_site", site.ENABLE_USER_SITE, site.getusersitepackages()); print("numpy_file", numpy.__file__); print("lightgbm_file", lightgbm.__file__)'
+
+# --- the node record (erratum 3: lscpu, nproc, lightgbm/numpy/BLAS), in the lane step's allocation; the Python ---
+# record of each deploy under that deploy's lane environment
 "${SRUN[@]}" bash -c 'lscpu | grep -E "^Model name"; echo "nproc=$(nproc)"' > "$W/node.txt" 2>&1 || stop 2 "node record"
 NCPU=$(sed -n 's/^nproc=//p' "$W/node.txt")
 [ "$NCPU" -ge "$((LANES_N * THREADS))" ] 2>/dev/null || [ "${EW_LOCAL_TEST:-}" = 1 ] || stop 2 "nproc $NCPU < $((LANES_N * THREADS))"
-for d in "$D0" "$D1"; do
-    ( source "$d/setup_salloc_env.sh" >/dev/null 2>&1; echo "== $d"; python3 -VV
-      python3 -c 'import lightgbm, numpy; print("lightgbm", lightgbm.__version__); print("numpy", numpy.__version__); numpy.show_config()' ) \
-      >> "$W/node.txt" 2>&1 || stop 2 "the environment record for $d"
+for k in t0 e1; do
+    d=$D0; [ "$k" = e1 ] && d=$D1
+    mapfile -d "" -t envp < "$W/env/$k.args0"
+    "${envp[@]}" /bin/bash --noprofile --norc -c 'd=$1; k=$2; source "$d/setup_salloc_env.sh" >/dev/null 2>&1
+      [ "$k" = e1 ] && eval "$3"
+      cd "$d" || exit 1; echo "== $d ($k lane environment)"; python3 -VV; python3 -c "$4"
+      python3 -c "import lightgbm, numpy; print(\"lightgbm\", lightgbm.__version__); print(\"numpy\", numpy.__version__); numpy.show_config()"' \
+      _ "$d" "$k" "$E1AFTER" "$SITE" >> "$W/node.txt" 2>&1 || stop 2 "the environment record for $d"
 done
 
 # --- the rows: argv from the pins (only the output moved under W), each from its own deploy ---
@@ -111,17 +143,22 @@ for r in "${rows[@]}"; do
 done
 # The parent's lanes unset SLURM_CPUS_PER_TASK (sbatch_fs4_t0.sh at ce85acbe, :106): s5n_pseudo's --threads defaults to
 # it, else 32, and the C3 row gives no --threads. Without the unset this step's 128 would reach the row and its meta.
-LANE='r=$1; d=$2; W=$3; unset SLURM_CPUS_PER_TASK
+LANE='r=$1; d=$2; W=$3; k=$5; unset SLURM_CPUS_PER_TASK
 mapfile -d "" -t argv < "$W/argv/$r.argv0"
-( source "$d/setup_salloc_env.sh" > "$W/logs/$r.env.log" 2>&1; mkdir -p "/dev/shm/ew-$4"
-  cd "$d" && /usr/bin/time -v -o "$W/logs/$r.time" python3 "${argv[@]}" ) > "$W/logs/$r.log" 2>&1
+env | LC_ALL=C sort > "$W/logs/$r.lane-env-pre.txt"
+( source "$d/setup_salloc_env.sh" > "$W/logs/$r.env.log" 2>&1
+  [ "$k" = e1 ] && eval "$6"
+  mkdir -p "/dev/shm/ew-$4"
+  cd "$d" && { env | LC_ALL=C sort > "$W/logs/$r.lane-env.txt"; python3 -c "$7" > "$W/logs/$r.site.txt" 2>&1
+  /usr/bin/time -v -o "$W/logs/$r.time" python3 "${argv[@]}"; } ) > "$W/logs/$r.log" 2>&1
 echo $? > "$W/logs/$r.rc"'
-ALL='W=$1; JOB=$2; D0=$3; D1=$4; L=$5
-bash -c "$L" _ E1_- "$D1" "$W" "$JOB" &
-bash -c "$L" _ fs4_T0B0_C3_s800008 "$D0" "$W" "$JOB" &
-bash -c "$L" _ fs4_T0B0_B_closure_nuwro "$D0" "$W" "$JOB" &
+ALL='W=$1; JOB=$2; D0=$3; D1=$4; L=$5; A=$6; S=$7
+mapfile -d "" -t t0 < "$W/env/t0.args0"; mapfile -d "" -t e1 < "$W/env/e1.args0"
+"${e1[@]}" /bin/bash --noprofile --norc -c "$L" _ E1_- "$D1" "$W" "$JOB" e1 "$A" "$S" &
+"${t0[@]}" /bin/bash --noprofile --norc -c "$L" _ fs4_T0B0_C3_s800008 "$D0" "$W" "$JOB" t0 "$A" "$S" &
+"${t0[@]}" /bin/bash --noprofile --norc -c "$L" _ fs4_T0B0_B_closure_nuwro "$D0" "$W" "$JOB" t0 "$A" "$S" &
 wait; rm -rf "/dev/shm/ew-$JOB"'
-"${SRUN[@]}" bash -c "$ALL" _ "$W" "$JOB" "$D0" "$D1" "$LANE" || stop 4 "the lane step exited non-zero"
+"${SRUN[@]}" bash -c "$ALL" _ "$W" "$JOB" "$D0" "$D1" "$LANE" "$E1AFTER" "$SITE" || stop 4 "the lane step exited non-zero"
 for r in "${rows[@]}"; do
     [ "$(cat "$W/logs/$r.rc" 2>/dev/null)" = 0 ] || stop 4 "row $r exited $(cat "$W/logs/$r.rc" 2>/dev/null || echo '?')"
 done

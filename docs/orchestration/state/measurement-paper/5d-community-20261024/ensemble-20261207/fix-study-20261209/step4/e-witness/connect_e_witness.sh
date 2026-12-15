@@ -114,7 +114,7 @@ esac
 # <<< fleet portability
 SL=$HERE/login_e_witness.sh
 SF=$HERE/fetch_e_witness.sh
-SL_SHA=03d2035963180542db3d8cde242c345603a2f4371f56c2f4a465313afb0c8b5b
+SL_SHA=9c85a878a8e48bf3e7e4d90040988a6430c2d196071b8fa78606706a5b80e9ce
 SF_SHA=01b57b5c3be6f15f8c4cb277268fc8ceba04caf8f1fbd1449818274dd1020437
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in

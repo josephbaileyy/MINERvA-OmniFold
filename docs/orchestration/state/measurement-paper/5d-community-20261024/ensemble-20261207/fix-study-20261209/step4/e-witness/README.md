@@ -4,7 +4,7 @@ The job that [`STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`](../STEP4-T1-INTERFACE-SPEC
 requires before erratum 3 binds. It follows that section and the limitation-resolver's (LR's) rulings of 2026-12-15:
 the E1 edges are read in place, and the root-leaf check runs inside the job.
 
-**STATUS: package DRAFT. Not run on NERSC.** Its tests pass and every mutant is killed (69/69 and 74/74, see "Tests and mutants"). It needs LR's owner read, cov2d's fence, and the compute-director's GO. No NERSC
+**STATUS: package DRAFT. Not run on NERSC.** LR's owner read (2026-12-15) passed it with one required fix (the lanes' environments), now made with LR's two minors. Its tests pass; the 24 new mutants await a run (see "Tests and mutants"). It needs LR's scoped re-read, cov2d's fence, and the compute-director's GO. No NERSC
 action happens without the director's GO. The driver (connect, login, fetch) is written and tested, not run.
 
 **MEASURES:** whether one `gpu_debug` node, run at erratum 3's classes (P = 4 lanes × 32 threads, `--gres=none`,
@@ -41,8 +41,8 @@ The full digests, argv and code maps are in `pins.json`.
 | `pins.json` | Pins, references, argv, code maps, edges digests and the compare files' digests (schema `e-witness-pins/1`). |
 | `e_witness.py` | The job's `pre`, `compare` and `argv` steps, run as `python3 -I`. |
 | `sbatch_e_witness.sh` | The job: 1 `gpu_debug` node, 0:30:00, one srun step with 3 lanes. It has a local test mode (`EW_LOCAL_TEST=1`). |
-| `test_e_witness.py` | 51 tests: unit tests, `pre` and `compare` end to end on a temp fixture, the job in local mode, and the generator. |
-| `mutants_e_witness.py` | 69 mutants on a sparse shared clone at a head, after a baseline with a skip census. |
+| `test_e_witness.py` | 56 tests: unit tests, `pre` and `compare` end to end on a temp fixture, the job in local mode, and the generator. |
+| `mutants_e_witness.py` | 93 mutants on a sparse shared clone at a head, after a baseline with a skip census. |
 | `connect_e_witness.sh` | The gated driver on the fleet: one attached connect per call (see "The driver"). |
 | `login_e_witness.sh` | Sent on stdin to a NERSC login node: `deploy <M>` or `submit <M>`. |
 | `fetch_e_witness.sh` | Sent on stdin: `<job id>`; read-only (sacct, a listing, a tar of a fixed list). |
@@ -81,12 +81,26 @@ Order (LR):
    3. code identity: every digest in the reference's `code_sha256`, `fs4.code_sha256` and `stability_probe.code_sha256`
       equals that file at the row's deploy. A key with no mapped file stops the job.
    4. **the root-leaf check** (below);
-   5. the 13 edges files that E1 reads in place, against their pinned digests.
-3. The node record: `lscpu`, `nproc` (≥ 128), and per deploy `python3 -VV`, the lightgbm and numpy versions, and
-   `numpy.show_config()`.
+   5. the 13 edges files that E1 reads in place, against their pinned digests;
+   6. RECORD ONLY, never a stop (LR, MINOR 3): every input file a row names that no pin covers. That means absolute
+      paths in its pinned argv, plus its reference's `fs4.opened`, `hypothesis.path` and `alternative.path` (the
+      closure's nuwro.json among them); none under a run root or `/dev/shm`. For each it records the stat identity
+      (size, mtime_ns, dev, ino) and, up to 64 MiB, the sha256.
+
+   A run root is matched as a whole path: followed by the end of the string or by a character that cannot continue a
+   name. So `…/fs4-20261210-deploy/x` does not name the root `…/fs4-20261210` (LR, MINOR 2). The argv check uses the
+   same match.
+3. The node record: `lscpu`, `nproc` (≥ 128), and per deploy, under that deploy's lane environment (below):
+   `python3 -VV`; the user-site flag and path and the files numpy and lightgbm import from; the lightgbm and numpy
+   versions; `numpy.show_config()`.
 4. The three rows in ONE srun step. Each lane:
+   - starts under ITS reference's environment (below);
    - unsets `SLURM_CPUS_PER_TASK`, as the parent's lanes do (`sbatch_fs4_t0.sh` at `ce85acbe`, :106);
-   - sources its deploy's `setup_salloc_env.sh`;
+   - writes `env | sort` to `logs/<row>.lane-env-pre.txt`;
+   - sources its deploy's `setup_salloc_env.sh` (the E1 lane then exports the four Python/git values again, as step
+     (iii)'s runner does);
+   - writes `logs/<row>.lane-env.txt`, and `logs/<row>.site.txt` (the user-site flag and path, and numpy's and
+     lightgbm's files);
    - runs `cd <deploy> && python3 <argv>` under `/usr/bin/time -v`.
 
    The argv is the committed one with ONLY its output moved under W.
@@ -95,6 +109,24 @@ Order (LR):
 
 Exit codes: 0 EQUAL (3 of 3), 2 a usage or guard failure, 3 a pre-step STOP, 4 a row failed, 5 DIFFERENT, 6 a compare
 STOP.
+
+**The lanes' environments (LR, MAJOR 1).** The job itself re-executes under `env -i` with LC_ALL,
+PYTHONDONTWRITEBYTECODE, PYTHONNOUSERSITE, GIT_CONFIG_NOSYSTEM, GIT_CONFIG_GLOBAL and EW_REEXEC. A lane must not inherit
+those: PYTHONNOUSERSITE alone can change which numpy or lightgbm a row imports, outside every code digest. Each lane
+gets its reference's environment instead.
+- **t0 lanes (C3, closure).** 62963719 was submitted as `env -i HOME=… PATH=/usr/bin:/bin sbatch` of
+  `sbatch_fs4_t0.sh` at `ce85acbe` (`#SBATCH --export=ALL,HOME=…`). The record is
+  `t0-run/receipts/f1-sbatch-20261210T164733Z/command.txt` on `origin/run/fs4-t0-full-submit-20261210` at `f02b1d75`.
+  Its lanes saw HOME, PATH, SLURM_* and the setup's additions. Here a t0 lane gets this job's environment with the
+  five names and every EW_* removed.
+- **E1 lane.** 62950872 was the same submit of `sbatch_pfb_s_rerun.sh` (sha256 `81693010…`, at `9ef36d63`; see
+  `step3/rerun/RERUN-PLAN.txt`), which is `#SBATCH --export=NIL`. It re-executes under `env -i` with exactly:
+  `PFBCLEAN=1 LC_ALL=C PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null`,
+  `HOME USER LOGNAME PATH=/usr/bin:/bin SCRATCH`, and `SLURM_JOB_ID SLURM_JOB_NAME SLURM_JOB_NUM_NODES SLURM_EXPORT_ENV`
+  (:62-76). It exports the four Python/git values again after the setup (:108). The E1 lane gets the same names and
+  values. So the five are right for E1 and wrong for the t0 rows; one blanket unset would have broken E1.
+- **Not reproduced:** the parents' other exports (`D T0 TIME_BIN P Q L CAP_LEFT`; `D L OUT SHM COMMON_STR`). No
+  nd-unfolding Python file at either pin reads them through `os.environ` or `getenv`.
 
 The C3 row needs that unset: s5n_pseudo's `--threads` defaults to `SLURM_CPUS_PER_TASK` (else 32), and the C3 argv gives
 no `--threads`. Without the unset, the step's 128 would reach the row and its meta.
@@ -165,8 +197,8 @@ The login checks the bound files against the deploy again in both modes. The pro
 ```
 cd <this dir>
 /home/agent/miniconda3/bin/python3 -B make_e_witness.py --check          # OK: pins.json
-/home/agent/miniconda3/bin/python3 -B test_e_witness.py                  # Ran 51 ... OK, 0 skipped
-/home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --validate    # 69 of 69 apply exactly once
+/home/agent/miniconda3/bin/python3 -B test_e_witness.py                  # Ran 56 ... OK, 0 skipped
+/home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --validate    # 93 of 93 apply exactly once
 /home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --head <40-hex>   # under an ops slot only
 /home/agent/miniconda3/bin/python3 -B make_ew_fleet.py --check            # OK (5 bound files)
 /home/agent/miniconda3/bin/python3 -B test_ew_fleet.py                    # Ran 48 ... OK, 0 skipped (Linux)
@@ -176,7 +208,7 @@ cd <this dir>
 
 Mutant receipts (fleet, serial, nice 19, under ops slots):
 
-Run 1 (ffbce7bd, 2026-12-15 03:02-03:21Z, ops GO-combined): `mutants-run1-e.txt` 67/69 killed, `mutants-run1-fleet.txt` 67/74 killed, `mutants-run1-arm.txt` the arm log. The 9 survivors were test gaps, fixed in the tests of the commit after ffbce7bd (job guards now assert their own message; the stdin test's stub was `cat` under `env -i PATH=$JPATH`, not found, so it read nothing). Run 2 (4e3f49e9, 06:33-06:35Z, ops GO, scoped `--only` to the 9): `mutants-run2-e.txt` 2/2 killed, `mutants-run2-fleet.txt` 7/7 killed, `mutants-run2-arm.txt`; each killed by the test written for it. Totals: 69/69 and 74/74.
+Run 1 (ffbce7bd, 2026-12-15 03:02-03:21Z, ops GO-combined): `mutants-run1-e.txt` 67/69 killed, `mutants-run1-fleet.txt` 67/74 killed, `mutants-run1-arm.txt` the arm log. The 9 survivors were test gaps, fixed in the tests of the commit after ffbce7bd (job guards now assert their own message; the stdin test's stub was `cat` under `env -i PATH=$JPATH`, not found, so it read nothing). Run 2 (4e3f49e9, 06:33-06:35Z, ops GO, scoped `--only` to the 9): `mutants-run2-e.txt` 2/2 killed, `mutants-run2-fleet.txt` 7/7 killed, `mutants-run2-arm.txt`; each killed by the test written for it. Totals: 69/69 and 74/74. LR's owner read (2026-12-15, at e43b64d9) asked for one MAJOR and two MINOR fixes, all taken in the commit after e43b64d9, with 24 new mutants (93 in all). They need a run under an ops slot.
 
 LR's three planted-meta refusals and the mutants that each one kills:
 - an extra E1 root leaf: `roots-e1-any`;

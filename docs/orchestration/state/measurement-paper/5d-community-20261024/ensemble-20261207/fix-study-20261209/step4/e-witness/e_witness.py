@@ -21,7 +21,12 @@ are filled. Nothing else in the argv changes (``--tag`` included: it names the p
   4. the root-leaf check: flatten each reference's meta with ``fs4_manifest._flatten``, drop EXCLUDED, and list every
      leaf whose value holds a run root; inside a leaf, an index-aware walk names each place the root occurs. E1's places
      must be exactly the four forcedbins paths; C3's and closure's must be none;
-  5. the 13 edges files E1 reads in place have their pinned sha256.
+  5. the 13 edges files E1 reads in place have their pinned sha256;
+  6. RECORD ONLY, never a stop (LR's owner read, MINOR 3): every input file a row names that no pin covers (absolute
+     paths in its pinned argv, its reference's ``fs4.opened``, ``hypothesis.path`` and ``alternative.path``; none under
+     a run root or /dev/shm), each with its stat identity and, up to INPUT_SHA_MAX bytes, its sha256.
+A run root is matched as a whole path (``names_root``): followed by the end of the string or by a character that cannot
+continue a path name, so ``.../fs4-20261210-deploy`` does not name the root ``.../fs4-20261210`` (LR, MINOR 2).
 ``compare`` runs ``fs4t1_manifest.compare_witness`` unchanged on each (witness product, reference) pair.
 
 MEASURES: identity and equality of bytes. CANNOT AUTHORIZE: a binding (the compute-director accepts the witness).
@@ -32,6 +37,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -103,13 +109,18 @@ def code_files(meta: dict) -> dict:
     return out
 
 
+def names_root(s: str, root: str) -> bool:
+    """``root`` occurs in ``s`` as a whole path: followed by the end, "/" or any character that cannot continue a name."""
+    return re.search(re.escape(root) + r"(?![A-Za-z0-9_.-])", s) is not None
+
+
 def places(value, root: str, prefix: str) -> list[str]:
-    """Every place inside one leaf's value whose string holds ``root``, named with list indices."""
+    """Every place inside one leaf's value whose string names ``root``, named with list indices."""
     if isinstance(value, dict):
         return [p for k, v in value.items() for p in places(v, root, f"{prefix}.{k}")]
     if isinstance(value, list):
         return [p for i, v in enumerate(value) for p in places(v, root, f"{prefix}[{i}]")]
-    return [prefix] if isinstance(value, str) and root in value else []
+    return [prefix] if isinstance(value, str) and names_root(value, root) else []
 
 
 def root_places(M, meta: dict) -> list[dict]:
@@ -136,6 +147,43 @@ def check_roots(found: dict) -> None:
 
 def sha_file(M, path: str) -> str:
     return hashlib.sha256(M.read_bytes(path)).hexdigest()
+
+
+INPUT_SHA_MAX = 64 << 20
+
+
+def input_paths(rows: dict, metas: dict) -> dict:
+    """Per row, the absolute input paths it names that no pin covers (step 6)."""
+    out = {}
+    for tid, r in rows.items():
+        m = metas[tid]
+        cand = [x for x in r["argv"] if isinstance(x, str)]
+        cand += [x for x in ((m.get("fs4") or {}).get("opened") or []) if isinstance(x, str)]
+        cand += [(m.get(k) or {}).get("path") for k in ("hypothesis", "alternative")]
+        out[tid] = sorted({x for x in cand if isinstance(x, str) and x.startswith("/") and not x.startswith("/dev/shm/")
+                           and not any(names_root(x, root) for root in ROOTS)})
+    return out
+
+
+def file_identity(M, path: str) -> dict:
+    """stat identity, and the sha256 of a regular file of at most INPUT_SHA_MAX bytes; an error is recorded, never raised."""
+    try:
+        st = os.stat(path)
+    except OSError as e:
+        return {"path": path, "error": e.strerror or str(e)}
+    rec = {"path": path, "size": st.st_size, "mtime_ns": st.st_mtime_ns, "dev": st.st_dev, "ino": st.st_ino,
+           "link": os.path.islink(path)}
+    if not os.path.isfile(path):
+        rec["kind"] = "not a regular file"
+    elif st.st_size > INPUT_SHA_MAX:
+        rec["sha256"] = None
+        rec["sha256_skipped"] = f"larger than {INPUT_SHA_MAX} bytes"
+    else:
+        try:
+            rec["sha256"] = sha_file(M, path)
+        except OSError as e:
+            rec["error"] = e.strerror or str(e)
+    return rec
 
 
 def pre(a, pins: dict, rec: dict) -> dict:
@@ -189,6 +237,9 @@ def pre(a, pins: dict, rec: dict) -> dict:
         if got != digest:
             raise Stop(f"edges/{name} is {got}, not its committed {digest}")
     rec["steps"].append({"step": 5, "ok": True, "edges": len(pins["e1"]["edges_sha256"])})
+    # 6. inputs no pin covers: recorded, never a stop
+    rec["steps"].append({"step": 6, "ok": True, "record_only": True,
+                         "inputs": {tid: [file_identity(M, x) for x in xs] for tid, xs in input_paths(rows, metas).items()}})
     rec["ok"] = True
     return rec
 
@@ -231,7 +282,7 @@ def row_argv(pins: dict, row: str, witness: str, shm: str) -> list[str]:
     if argv[i] != f"{root}/{r['out_dir_rel']}":
         raise Stop(f"{row}: --out {argv[i]} is not {root}/{r['out_dir_rel']}")
     argv[i] = f"{witness}/{r['out_dir_rel']}"
-    if any(root in x for j, x in enumerate(argv) if j != i):
+    if any(names_root(x, root) for j, x in enumerate(argv) if j != i):
         raise Stop(f"{row}: the T0 root appears in the argv outside --out")
     if "/" in argv[0]:
         raise Stop(f"{row}: the queue's script column {argv[0]!r} is not a bare name")
