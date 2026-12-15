@@ -11,7 +11,7 @@ file. A mutant SURVIVES if all three suites pass. Each line names the tests that
 nice 19.
 """
 import argparse
-import json
+import collections
 import os
 import re
 import shutil
@@ -51,8 +51,8 @@ MUTANTS = [
     ("C8 the list's sha256 not checked", EC, '    if got != a.expect_list_sha256:\n        end(9, "LIST:',
      '    if False:\n        end(9, "LIST:'),
     ("C9 the CFS cap not checked", EC, "    if total > a.cap_bytes:", "    if False:"),
-    ("C10 an existing destination accepted", EC, '    if os.path.lexists(dest):\n        end(9, "DEST:',
-     '    if False:\n        end(9, "DEST:'),
+    ("C10 an existing destination accepted", EC, 'end(9, "DEST: %s exists (the copy goes to a NEW directory)" % dest)',
+     "pass"),
     ("C11 pass 1: nlink not checked", EC, "s.st_uid != uid or s.st_nlink != 1 or s.st_size != size:\n            end(9,",
      "s.st_uid != uid or s.st_size != size:\n            end(9,"),
     ("C12 pass 1: size not checked", EC, "s.st_uid != uid or s.st_nlink != 1 or s.st_size != size:\n            end(9,",
@@ -61,13 +61,13 @@ MUTANTS = [
     ("C14 the key at the open not checked", EC, "            if key(os.fstat(fd)) != key(before[rel]):",
      "            if False:"),
     ("C15 the key after the read not checked", EC, "        if key(after) != key(before[rel]):", "        if False:"),
-    ("C16 the copied size not checked", EC, "        if n != size:\n            end(1,", "        if False:\n            end(1,"),
+    ("C16 the copied size not checked", EC, "            if n != size:\n                end(1,",
+     "            if False:\n                end(1,"),
     ("C17 the copied sha256 not checked", EC, '        if digest != "-" and sha != digest:', "        if False:"),
     ("C18 the CFS re-read not compared", EC, "        if (back, back_n) != (sha, n):", "        if False:"),
-    ("C19 the last lstat not checked", EC, '        if key(os.lstat(stage + "/" + rel)) != key(before[rel]):',
-     "        if False:"),
-    ("C20 the source opened without O_NOFOLLOW", EC, "os.open(src, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK)",
-     "os.open(src, os.O_RDONLY | NOATIME | os.O_NONBLOCK)"),
+    ("C19 the last lstat not checked", EC, "            if key(s) != key(before[rel]):", "            if False:"),
+    ("C20 the source opened without O_NOFOLLOW", EC, "os.open(fname, os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK,",
+     "os.open(fname, os.O_RDONLY | NOATIME | os.O_NONBLOCK,"),
     ("C21 an unsorted or repeated list accepted", EC,
      "    if not rows or paths != sorted(paths) or len(set(paths)) != len(paths):", "    if not rows:"),
     ("C22 '-' accepted for an evidence file", EC, 'if not (digest == "-" and kind == "rejected") and not',
@@ -117,10 +117,10 @@ MUTANTS = [
     ("A8b a context file's identity not re-checked after the hash", ECL,
      "        if ident(os.fstat(fd)) != ident(census_st) or n != census_st.st_size:", "        if False:"),
     ("A8c a context path not re-checked after the hash", ECL,
-     "    if ident(os.lstat(path)) != ident(census_st):", "    if False:"),
+     "    if ident(after) != ident(census_st):", "    if False:"),
     ("A8d a hard-linked context file read", ECL, '        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1:',
      '        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid():'),
-    ("A8e a FIFO context file opened blocking", ECL, '    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | ec.NOATIME)', '    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | ec.NOATIME)'),
+    ("A8e a FIFO context file opened blocking", ECL, "fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | ec.NOATIME, dir_fd=dfd)", "fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | ec.NOATIME, dir_fd=dfd)"),
     ("A9 an arrays-a root other than the stage accepted", ECL,
      '        if plain(a.root, "--root") != stage:', '        if False:'),
     ("A10 an unknown layout accepted by build()", ECL, "    if a.layout not in LAYOUTS:", "    if False:"),
@@ -130,7 +130,8 @@ MUTANTS = [
     ("A12 the PW lock not required under arrays-a", ECL, "skip, a.skipped, locked=arrays)", "skip, a.skipped)"),
     ("A13 the context kind not in the copy's kinds", EC,
      'KINDS = ("evidence", "rejected", "receipt", "context")', 'KINDS = ("evidence", "rejected", "receipt")'),
-    ("A14 any layout accepted by the row", S, 'LAYOUT = re.compile(r"^(reruns|arrays-a|files)$")', 'LAYOUT = re.compile(r"^.*$")'),
+    ("A14 any layout accepted by the row", S, 'LAYOUT = re.compile(r"^(reruns|arrays-a|latredump|files)$")',
+     'LAYOUT = re.compile(r"^.*$")'),
     ("A14b a row value matched with a trailing newline", S, "            if not isinstance(v, str) or not pat.fullmatch(v):",
      "            if not isinstance(v, str) or not pat.match(v):"),
     ("A14c a reruns row may pin skips or context", S, '    elif skip != [] or ctx != {}:', "    elif False:"),
@@ -142,19 +143,19 @@ MUTANTS = [
     ("A16 the row need not agree with the arguments", ECL,
      '    if (r["layout"], r["stage"], r["root"]) != (a.layout, a.stage, a.root):', "    if False:"),
     ("A17 --out inside the root accepted", ECL, '    if (a.out + "/").startswith(root_abs + "/"):', "    if False:"),
-    ("A18 an attempt of another shape accepted", ECL, "            if not ATTEMPT_ARRAYS_A.fullmatch(att):",
+    ("A18 an attempt of another shape accepted", ECL, "            if not PW_LAYOUTS[a.layout].fullmatch(att):",
      "            if False:"),
     ("A19 a rejected attempt accepted under arrays-a", ECL, "        if rej:\n", "        if False:\n"),
     ("A21 a context file of another uid read", ECL,
      "        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1:\n            raise Refused(\"the context",
      "        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:\n            raise Refused(\"the context"),
-    ("A22 a context leaf link followed", ECL, '    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | ec.NOATIME)', '    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | ec.NOATIME)'),
+    ("A22 a context leaf link followed", ECL, "fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | ec.NOATIME, dir_fd=dfd)", "fd = os.open(parts[-1], os.O_RDONLY | os.O_NONBLOCK | ec.NOATIME, dir_fd=dfd)"),
     ("A23 a receipt or the specs read through a hard link", ECL, '        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid != os.getuid():', '        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid():'),
     ("A23b a receipt or the specs of another uid read", ECL, '        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid != os.getuid():', '        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:'),
-    ("A24 a receipt opened blocking", ECL, '        fd = os.open(path, ec.NOATIME | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_RDONLY)', '        fd = os.open(path, ec.NOATIME | os.O_NOFOLLOW | os.O_RDONLY)'),
-    ("A24b a receipt's leaf link followed", ECL, '        fd = os.open(path, ec.NOATIME | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_RDONLY)', '        fd = os.open(path, ec.NOATIME | os.O_NONBLOCK | os.O_RDONLY)'),
+    ("A24 a receipt opened blocking", ECL, "fd = os.open(name, ec.NOATIME | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=dfd)", "fd = os.open(name, ec.NOATIME | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=dfd)"),
+    ("A24b a receipt's leaf link followed", ECL, "fd = os.open(name, ec.NOATIME | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=dfd)", "fd = os.open(name, ec.NOATIME | os.O_NONBLOCK | os.O_RDONLY, dir_fd=dfd)"),
     ("A25 the specs path not fenced", ECL, '    ec.fence(path, protected, "--specs", resolve=False)', "    pass"),
-    ("A26 the specs directories not lstat'd", ECL, '    ec.lstat_dirs("/" + parts[0], parts[1:], "--specs")', "    pass"),
+    ("A26 the specs directories not lstat'd", ECL, '    ec.lstat_dirs("/" + parts[0], parts[1:], "--specs", keys)', "    keys = None"),
     ("A27 the row's receipts not compared", ECL,
      '            raise Refused("the class row\'s %s is %r, not the %r given" % (k, recs[k], given[k]))', "            pass"),
     ("A27b the row's report sha256 not compared", ECL, "    for k in sorted(given):",
@@ -225,9 +226,8 @@ MUTANTS = [
     # sbatch_ensemble_copy.sh
     ("J1 the job's bound blobs not checked", J, '(cd "$W" && sha256sum -c --quiet "$PW/bound.sha256") || stop', "true || stop"),
     ("J2 the job's wrapper need not be clean", J, '[ "$h" = "$M" ] && [ -z "$st" ] || stop', "true || stop"),
-    ("J3 the copy job's list need not be at the GO's sha", J,
-     '    [ "${s%% *}" = "$LSHA" ] || stop "$L is ${s%% *}, not the GO\'s $LSHA"\n    # one mkdir',
-     '    true\n    # one mkdir'),
+    # J3 retired (s7.3 read 1, BLOCKER 4): the job no longer pre-hashes the list; C8 and
+    # test_b4_a_list_one_byte_off_its_sha256_refuses_before_anything_is_written hold the check in ensemble_copy.py
     ("J4 the hpss job's sums need not be at the GO's sha", J,
      '    [ "${s%% *}" = "$SSHA" ] || stop "the copy phase\'s COPY.SHA256SUMS', '    true || stop "the copy phase\'s COPY.SHA256SUMS'),
     ("J5 the job runs outside Slurm", J, '[ -n "$SLURM_JOB_ID" ] || stop "not inside a Slurm job"', "true"),
@@ -278,11 +278,12 @@ MUTANTS = [
     ("D3 the fetch's CR at the user's pscratch root", F, "CR=/pscratch/sd/j/josephrb/ensemble-copy-20261209\n",
      "CR=/pscratch/sd/j/josephrb\n"),
     ("D4 the class row's paths not fenced", S, "    fenced(out, ec.protected_paths() if protected is None else protected)\n", ""),
-    ("D5 DEST_PARENT never created", J,
-     '    if [ ! -e "$DEST_PARENT" ] && [ ! -L "$DEST_PARENT" ]; then mkdir "$DEST_PARENT" || stop "mkdir $DEST_PARENT"; fi\n', ""),
+    ("D5 DEST_PARENT never created", EC,      # re-anchored with read 3 (it matched 0 times after read 2's B1)
+     '            fd, k = open_new_dir(base, ufd, os.getuid(), "--dest-parent " + dest_parent)\n',
+     '            fd, k = None, None\n'),
     # read 1 (codex-school, abe194e3): one mutant per fix
     ("R1 F1 a receipt opened following symlinks", ECL,
-     '    ec.lstat_dirs(stage, rel.split("/")[:-1], what)\n    raw = read_own(stage + "/" + rel, what)',
+     '    keys = {}\n    ec.lstat_dirs(stage, rel.split("/")[:-1], what, keys)\n    raw = read_own(stage + "/" + rel, what, keys)',
      '    raw = open(stage + "/" + rel, "rb").read()'),
     ("R2 F1 a '..' spelling folded, not refused", ECL,
      '    if not p.startswith("/") or os.path.normpath(p) != p:\n        raise Refused("%s %r is not an absolute, normalized',
@@ -292,7 +293,7 @@ MUTANTS = [
      '        ec.fence(here, protected, "the census directory " + (rel or "."))\n', ""),
     ("R5 F3 realpath before the lexical fence", EC, "    check(path)                                   # as written",
      "    check(os.path.realpath(path))\n    check(path)                                   # as written"),
-    ("R6 F3 --list opened following a symlink", EC, '    raw = read_regular(a.list, "--list")',
+    ("R6 F3 --list opened following a symlink", EC, '    raw = read_regular(a.list, "--list", lkeys)',
      '    raw = open(a.list, "rb").read()'),
     ("R7 F4 a symlinked --dest accepted", EH, '    ec.lstat_dirs(dest, (), "--dest")', '    pass'),
     ("R8 F4 the record's dest not checked", EH, '\\\n            or record.get("dest") != dest or record.get("files") != len(rows):',
@@ -320,8 +321,8 @@ MUTANTS = [
      '    L=$CR/$C/list/list.tsv\n'),
     ("R20 F7 a shortened bound.sha256 accepted", J,
      '| LC_ALL=C sort | tr \'\\n\' \' \')" ] || stop "bound.sha256 does not list exactly', ' | LC_ALL=C sort | tr \'\\n\' \' \')" ] || true "bound.sha256 does not list exactly'),
-    ("R21 F7 a symlinked CFS record exported", J,
-     '      for x in COPY.SHA256SUMS COPY-RECORD.json; do pfile "$D/$x"; done\n', ""),
+    # R21 retired (s7.3 read 2, MAJOR 1): the job no longer hashes PW's records by path, so it has no pfile to drop;
+    # it echoes ensemble_copy.py's DONE-line digests (M1a-M1c, J8, J9 below)
     ("R22 F7 the job overwrites files in PW", J, "set -o noclobber                  # every file", ":                  # every file"),
     ("R23 F8 a launch slug not resolved", ECL, "    a.klass = resolve_class(a.klass)\n", ""),
     # read 2 (delta, codex-school): N1-N3
@@ -349,9 +350,10 @@ MUTANTS = [
      '  plain "$rel" || { fail "$rel: a symlinked component, or not a regular file: not hashed"; continue; }\n', ""),
     ("R31 N2 the .tape marker is a name a file can have", F, '  [ "$rel" = /TAPE ] && {', '  [ "${rel#/}" = TAPE ] && {'),
     ("R32 N3 --out's directory not lstat'd", ECL,
-     '        ec.lstat_dirs(os.path.dirname(a.out), (), "--out\'s directory")     # no link followed, no realpath()\n', ""),
+     '        ec.lstat_dirs(os.path.dirname(a.out), (), "--out\'s directory", okeys)    # no link followed, no realpath()\n',
+     "        okeys = None\n"),
     ("R33 N3 the copy's --list directory not lstat'd", EC,
-     '    lstat_dirs(os.path.dirname(a.list), (), "--list\'s directory")\n', ""),
+     '    lstat_dirs(os.path.dirname(a.list), (), "--list\'s directory", lkeys)\n', "    lkeys = None\n"),
     ("R34 N3 the hpss --list directory not lstat'd", EH,
      '    ec.lstat_dirs(os.path.dirname(a.list), (), "--list\'s directory")\n', ""),
     ("R35 N3 the hpss --dest realpath()ed before its lexical fence", EH,
@@ -465,9 +467,9 @@ MUTANTS = [
     ("X10 a files row has no canonical list sha", S, '        if out["layout"] == "files" else ""', '        if False else ""'),
     ("Z3 the copy takes any list the GO names", J, '    [ "$S_layout" != files ] || [ "$LSHA" = "$S_files_list_sha256" ]',
      '    true || [ "$LSHA" = "$S_files_list_sha256" ]'),
-    ("C26 the source open may block on a FIFO", EC, "| os.O_NOFOLLOW | os.O_NONBLOCK)   # a FIFO", "| os.O_NOFOLLOW)   # a FIFO"),
-    ("C27 a growing source streamed past its listed size", EC, "                    if n > size:                 # a growing",
-     "                    if False:                 # a growing"),
+    ("C26 the source open may block on a FIFO", EC, "| os.O_NOFOLLOW | os.O_NONBLOCK,   # a FIFO", "| os.O_NOFOLLOW,   # a FIFO"),
+    ("C27 a growing source streamed past its listed size", EC, "                            if n > size:         # a growing",
+     "                            if False:         # a growing"),
     # the latredump layout (ibu-chi's laterals branch; tier3 tests, 2026-12-12)
     ("LR1 a latredump attempt may nest", ECL, 'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/[A-Za-z0-9_+-]+")',
      'ATTEMPT_LATREDUMP = re.compile(r"(main|repeat)/.+")'),
@@ -488,6 +490,131 @@ MUTANTS = [
     ("D04 a silent sbatch needs no clean cancel", L, 'if [ -n "$SBRAN" ] && [ -z "$CANCEL_CLEAN" ]; then', 'if false; then'),
     ("D05 a failed cancel counts as clean", L, '[ "$rc" -eq 0 ] && CANCEL_CLEAN=1', 'CANCEL_CLEAN=1'),
     ("D06 sbatch is never marked as run", L, 'SBRAN=1 ', 'SBRAN= '),
+    # CFS-copy read 1 BLOCKER 2: every open/mkdir/link/unlink relative to a directory descriptor (s7.3, 2026-12-13)
+    ("B2a directories opened without O_NOFOLLOW", EC, "DIRFLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW",
+     "DIRFLAGS = os.O_RDONLY | os.O_DIRECTORY"),
+    ("B2b an opened directory need not be pass 1's", EC,
+     "            if keys is not None and dkey(os.fstat(fd)) != keys.get(path):", "            if False:"),
+    ("B2c the source opened by its full path", EC, "                fd = os.open(fname, os.O_RDONLY | NOATIME",
+     "                fd = os.open(src, os.O_RDONLY | NOATIME"),
+    ("B2d the source's directory reached without pass 1's keys", EC,
+     "            sfd = open_dirs(stage, parts[:-1], rel, keys)\n            try:\n                fd = os.open(",
+     "            sfd = open_dirs(stage, parts[:-1], rel)\n            try:\n                fd = os.open("),
+    ("B2e the after-read stat by the full path", EC, "                after = os.stat(fname, dir_fd=sfd, follow_symlinks=False)",
+     "                after = os.lstat(src)"),
+    ("B2f the partial created by its full path", EC,
+     "out = os.open(pname, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640, dir_fd=ofd)",
+     "out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)"),
+    ("B2g the partial re-read by its full path", EC, "back, back_n = hash_file(pname, ofd, part)",
+     "back, back_n = hash_file(part, None, part)"),
+    ("B2h the partial published by its full path", EC,
+     "os.link(pname, fname, src_dir_fd=ofd, dst_dir_fd=ofd, follow_symlinks=False)", "os.link(part, final)"),
+    ("B2i the partial removed by its full path", EC, "os.unlink(pname, dir_fd=ofd)", "os.unlink(part)"),
+    ("B2j the last lstat by the full path", EC, "                s = os.stat(parts[-1], dir_fd=sfd, follow_symlinks=False)",
+     '                s = os.lstat(stage + "/" + rel)'),
+    ("B2k the destination directories not re-reached at the end", EC,
+     '            os.close(open_dirs(dest, sub, "the destination", dkeys))', "            pass"),
+    ("B2l the list read by its full path", EC, "fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dfd)",
+     "fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)"),
+    ("B2m the destination's parent reached without pass 1's keys", EC,
+     'dpfd = open_dirs(a.dest_parent, (), "--dest-parent", keys)', 'dpfd = open_dirs(a.dest_parent, (), "--dest-parent")'),
+    ("B2n a directory this run made opened following a link", EC,
+     "    fd = os.open(name, DIRFLAGS, dir_fd=pfd)\n    try:\n        s = os.fstat(fd)",
+     "    fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY, dir_fd=pfd)\n    try:\n        s = os.fstat(fd)"),
+    ("B2o DEST_PARENT made by its full path", EC,
+     '            fd, k = open_new_dir(base, ufd, os.getuid(), "--dest-parent " + dest_parent)\n',
+     "            os.mkdir(dest_parent, 0o750)\n            fd = os.open(base, DIRFLAGS, dir_fd=ufd)\n"
+     "            k = dkey(os.fstat(fd))\n"),
+    ("B2p the list's receipts and specs read by their full path", ECL,
+     "fd = os.open(name, ec.NOATIME | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_RDONLY, dir_fd=dfd)",
+     "fd = os.open(path, ec.NOATIME | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_RDONLY)"),
+    ("B2q the list's context file opened by its full path", ECL,
+     "fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | ec.NOATIME, dir_fd=dfd)",
+     'fd = os.open(root_abs + "/" + rel, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | ec.NOATIME)'),
+    ("B2r the list written by its full path", ECL,
+     "fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666, dir_fd=dfd)",
+     "fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o666)"),
+    ("B2s the list's context file not re-reached after the hash", ECL,
+     "        after = os.stat(parts[-1], dir_fd=dfd, follow_symlinks=False)\n",
+     "        after = census_st\n"),
+    ("B2t the list's context directory re-reached without the lstat's keys", ECL,
+     "        dfd = ec.open_dirs(root_abs, parts[:-1], what, keys)\n    except ec.Stop as exc:",
+     "        dfd = ec.open_dirs(root_abs, parts[:-1], what)\n    except ec.Stop as exc:"),
+    # s7.3 read 1 (codex-school2 at f51f7e30; director rulings 13T16:2xZ): a mutant per BLOCKER fix and MAJOR test gap
+    ("B1a a substitute directory accepted after a mkdir", EC,
+     "        if s.st_uid != uid or s.st_nlink != 2 or os.listdir(fd):", "        if False:"),
+    ("B2u a re-observed directory re-baselined", EC, "            if keys.setdefault(path, dkey(s)) != dkey(s):",
+     "            keys[path] = dkey(s)\n            if False:"),
+    ("B2v the made DEST_PARENT's key not bound", EC,      # re-anchored with read 3 (0 matches after read 2's B1)
+     '            fd, k = open_new_dir(base, ufd, os.getuid(), "--dest-parent " + dest_parent)\n',
+     '            fd, k = open_new_dir(base, ufd, os.getuid(), "--dest-parent " + dest_parent)\n'
+     '            os.close(fd)\n            return\n'),
+    ("B2w the list's ancestry not keyed", EC, '    raw = read_regular(a.list, "--list", lkeys)',
+     '    raw = read_regular(a.list, "--list")'),
+    ("B2x a receipt not re-reached after its read", ECL,
+     '    still(head, name, st, what, path, keys, "was replaced while it was read")\n', ""),
+    ("B2y --out not re-reached after the write", ECL,
+     '    still(head, name, st, "--out", path, keys, "moved while the list was written")\n', ""),
+    ("B4a the records not written into --record-dir", EC,
+     '                wrote = {"COPY.SHA256SUMS": write_new("COPY.SHA256SUMS", sums_text, rfd),\n'
+     '                         "COPY-RECORD.json": write_new("COPY-RECORD.json", record_text, rfd)}',
+     '                wrote = {"COPY.SHA256SUMS": None,\n'
+     '                         "COPY-RECORD.json": None}'),
+    ("B4b --record-dir written by its path", EC, 'rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)\n            try:\n                wrote = {',
+     'rfd = os.open(a.record_dir, os.O_RDONLY | os.O_DIRECTORY)\n            try:\n                wrote = {'),
+    ("B4c the job passes no --record-dir", J, ' --cap-bytes "$S_cap_bytes" --record-dir "$PW"\n', ' --cap-bytes "$S_cap_bytes"\n'),
+    ("B4d an existing record in --record-dir accepted", EC,
+     '                    end(9, "RECORD: %s/%s exists (the records go to NEW files)" % (a.record_dir, x))', "                    pass"),
+    # s7.3 read 2 (codex-school2 at 0feb44aa): a mutant per BLOCKER/MAJOR fix and the MINOR fd fix
+    ("B1b an existing DEST_PARENT not keyed from its descriptor", EC,
+     "                k = dkey(os.fstat(fd))\n            finally:\n                os.close(fd)\n            fd = None\n"
+     "        if fd is not None:\n            os.close(fd)\n        if keys.setdefault(dest_parent, k) != k:",
+     "                k = None\n            finally:\n                os.close(fd)\n            fd = None\n"
+     "        if fd is not None:\n            os.close(fd)\n        if k is not None and keys.setdefault(dest_parent, k) != k:"),
+    ("B1c an existing DEST_PARENT opened following a link", EC, "            fd = os.open(base, DIRFLAGS, dir_fd=ufd)",
+     "            fd = os.open(base, os.O_RDONLY | os.O_DIRECTORY, dir_fd=ufd)"),
+    ("M1a the records not re-hashed after the writes", EC,
+     '                    if hash_file(x, rfd, "RECORD: %s/%s" % (a.record_dir, x), wrote[x]) != (',
+     '                    if False and hash_file(x, rfd, "RECORD: %s/%s" % (a.record_dir, x), wrote[x]) != ('),
+    ("M1b --record-dir re-reached without its keys after the writes", EC,
+     'rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)\n            try:\n                for x, text in',
+     'rfd = open_dirs(a.record_dir, (), "--record-dir")\n            try:\n                for x, text in'),
+    ("M1c the DONE line's record digest not the record's", EC,
+     "hashlib.sha256(record_text.encode()).hexdigest(), ATIME_MOVED[0]))", "sums_sha, ATIME_MOVED[0]))"),
+    ("J8 the job hashes PW's record by path", J, '      echo "${BASH_REMATCH[2]}  $PW/COPY-RECORD.json"',
+     '      sha256sum "$PW/COPY-RECORD.json"'),
+    ("J9 the job hashes PW's list by path", J, '      echo "${BASH_REMATCH[2]}  $PW/list.tsv"', '      sha256sum "$PW/list.tsv"'),
+    ("J10 the lister's closing line need not name PW's list", J,
+     ' && [ "${BASH_REMATCH[1]}" = "$PW/list.tsv" ] \\\n', ' \\\n'),
+    ("C28 read_regular leaks its descriptor when fdopen fails", EC,
+     "    except BaseException:                         # read 2, MINOR: the descriptor never leaks\n        os.close(fd)\n",
+     "    except BaseException:                         # read 2, MINOR: the descriptor never leaks\n"),
+    # s7.3 read 3 (codex-school2 at 0c695ef6): the BLOCKER (the job's verdict line) and both MAJORs
+    ("J11 the job reads its verdict line back from the log by path", J,
+     '  last=$(set -o pipefail; "$@" 2> "$out.err" | tee /dev/fd/3 | tail -n 1)\n  rc=$?\n',
+     '  "$@" 2> "$out.err" >&3\n  rc=$?\n  last=$(tail -n 1 "$out.out")\n'),
+    ("J12 the phase-log check ignored", J, '\' "$out.out" "$last" || stop "the phase log check failed (read 3, BLOCKER)"',
+     '\' "$out.out" "$last" || true'),
+    ("J13 a DONE line with trailing fields accepted", J, "atime_moved=[0-9]+$ ]]", "atime_moved=[0-9]+ ]]"),
+    ("M1d a record read back without its identity", EC,
+     "        if want is not None and (dkey(st), st.st_uid, st.st_nlink, st.st_size) != want:", "        if False:"),
+    ("M1e the record names not re-checked after the read-back", EC,
+     "                    if (dkey(s), s.st_uid, s.st_nlink, s.st_size) != wrote[x]:", "                    if False:"),
+    ("M1f --record-dir re-reached without its keys after the read-back", EC,
+     'rfd = open_dirs(a.record_dir, (), "--record-dir", rkeys)\n            try:\n                for x in ("COPY.SHA256SUMS", "COPY-RECORD.json"):\n                    try:',
+     'rfd = open_dirs(a.record_dir, (), "--record-dir")\n            try:\n                for x in ("COPY.SHA256SUMS", "COPY-RECORD.json"):\n                    try:'),
+    ("M2a the list written in another encoding than the one hashed", ECL, "        ec.write_all(fd, raw)\n",
+     '        ec.write_all(fd, raw.decode("utf-8").encode("latin-1"))\n'),
+    ("C29 make_dest_parent leaks the leaf descriptor when fstat fails", EC,
+     "            try:\n                k = dkey(os.fstat(fd))\n            finally:\n                os.close(fd)\n",
+     "            k = dkey(os.fstat(fd))\n            os.close(fd)\n"),
+    # s7.3 read 4 (NEW MAJOR): the phase-log check compares bytes, as tail and $(...) see them
+    ("J14 the phase-log check compares decoded text", J,
+     'body = data[:-1] if data.endswith(b"\\n") else data   # as tail -n 1 then $(...): LF lines, bytes, NULs dropped\n'
+     'if body.rsplit(b"\\n", 1)[-1].replace(b"\\0", b"") != os.fsencode(last):    # read 4: bytes, never decoded text\n',
+     'lines = data.decode("utf-8", "replace").splitlines()\nif (lines[-1] if lines else "") != last:\n'),
+    # not mutated: hash_file without O_NONBLOCK. Its kill is a hang on the FIFO test (the runner's 1800 s suite
+    # timeout), so the FIFO test is the guard: test_major1_a_record_swapped_for_a_fifo_refuses_without_blocking
 ]
 
 
@@ -507,74 +634,59 @@ def mirror(root):
     return dst / REL
 
 
-ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
-           FLEET_HOSTS_REPO=str(REPO))   # #2187: a mirror that is not a git checkout reads fleet-hosts.txt from here
-
-# DIR-RULING-POWER-SKIP-20261214 (fs4): a skipped test passes, so a baseline whose tests skip proves nothing (the
-# stage0fetch runner's no-git mirror skipped every launcher test on Linux). The baseline censuses each suite in the
-# mirror and in the live package dir: BAD if the direct run's "Ran N" is not the loader's count, if any skip is the
-# power predicate's, or if the mirror's skips (test id, reason) differ from the live dir's.
-POWER_SKIP = "power predicate refuses"
-CENSUS_CODE = """
-import json, os, sys, unittest
-sys.path.insert(0, sys.argv[1])
-t = __import__(sys.argv[2])
-def flat(x):
-    return [x] if isinstance(x, unittest.TestCase) else [c for y in x for c in flat(y)]
-suite = unittest.defaultTestLoader.loadTestsFromModule(t)
-n = len(flat(suite))
-with open(os.devnull, "w") as dn:
-    sys.stdout = dn
-    r = unittest.TextTestRunner(stream=dn, verbosity=0).run(suite)
-    sys.stdout = sys.__stdout__
-print(json.dumps({"loader": n, "skipped": sorted([c.id(), str(m)] for c, m in r.skipped), "ok": r.wasSuccessful()}))
-"""
+SKIPPED = re.compile(r" \.\.\. skipped (['\"])(.*)\1$")   # the reason's repr: double quotes when it holds a '
+SUMMARY_SKIPS = re.compile(r"^(?:OK|FAILED) \(.*\bskipped=(\d+)")
+UNPARSED = "UNPARSED: skips the summary counts but no reason line names"
+POWER_SKIP = "power predicate"      # fleet_test_support.fleet_checkout's SkipTest (DIR-RULING-POWER-SKIP-20261214)
 
 
-def census(pkg, suite):
-    """(loader count, {(test id, reason)}) for one suite in pkg, or None if its run failed."""
-    r = subprocess.run(["nice", "-n", "19", sys.executable, "-B", "-c", CENSUS_CODE, str(pkg), Path(suite).stem],
-                       capture_output=True, text=True, timeout=1800, env=ENV, cwd=pkg)
-    try:
-        d = json.loads(r.stdout.strip().splitlines()[-1])
-    except (IndexError, ValueError):
-        return None
-    return (d["loader"], {tuple(x) for x in d["skipped"]}) if r.returncode == 0 and d["ok"] else None
+MIRROR_GIT = "the worktree's .git file copied (a gitfile to its gitdir) or a symlink to the repo's .git dir"
 
 
-def baseline_gate(pkg, ran):
-    """None when every suite's baseline is a real one; else why it is BAD."""
-    for suite in SUITES:
-        copy, live = census(pkg, suite), census(HERE, suite)
-        if copy is None or live is None:
-            return "%s: the census failed (mirror %s, live %s)" % (suite, copy is not None, live is not None)
-        if ran.get(suite) != [str(copy[0])]:
-            return "%s: the direct run ran %s tests, the loader finds %d" % (suite, ran.get(suite), copy[0])
-        power = sorted(t for t, m in copy[1] | live[1] if POWER_SKIP in m)
-        if power:
-            return "%s: %d test(s) skip on the power predicate: %s" % (suite, len(power), power[:3])
-        if copy[1] != live[1]:
-            return "%s: the mirror's skips differ from the live dir's: extra %s, missing %s" % (
-                suite, sorted(copy[1] - live[1])[:3], sorted(live[1] - copy[1])[:3])
-        print("BASELINE CENSUS %s: Ran %d = loader, %d skip(s), mirror = live dir" % (suite, copy[0], len(copy[1])),
-              flush=True)
-    return None
-
-
-def run(pkg, ran=None):
+def run(pkg, suites=SUITES, skips=None):
+    """Each suite verbose, so every skip is counted BY REASON into ``skips`` (a Counter of (suite, reason))."""
+    # FLEET_HOSTS_REPO: the real checkout fleet_test_support reads fleet-hosts.txt from in a mirror (#2187,
+    # DIR-RULING-POWER-SKIP-20261214: it then ERRORs, never skips); this mirror also carries the worktree's .git file
+    env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
+               FLEET_HOSTS_REPO=os.environ.get("FLEET_HOSTS_REPO", str(REPO)))
     fails, tails, ok = [], [], True
-    for suite in SUITES:
-        t = subprocess.run(["nice", "-n", "19", sys.executable, "-B", str(pkg / suite)], capture_output=True, text=True,
-                           timeout=1800, env=ENV)
+    for suite in suites:
+        t = subprocess.run(["nice", "-n", "19", sys.executable, "-B", str(pkg / suite), "-v"], capture_output=True,
+                           text=True, timeout=1800, env=env)
         ok = ok and t.returncode == 0
-        if ran is not None:
-            ran[suite] = re.findall(r"(?m)^Ran (\d+) tests? in ", t.stderr)
         fails += [l.split(" (")[0] for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
         tails += ["%s %s" % (suite, " ".join(l for l in t.stderr.splitlines() if l.startswith(("Ran ", "OK", "FAILED"))))]
+        if skips is not None:
+            named = 0
+            for l in t.stderr.splitlines():
+                m = SKIPPED.search(l)
+                if m:
+                    skips[(suite, m.group(2))] += 1
+                    named += 1
+            total = sum(int(m.group(1)) for m in map(SUMMARY_SKIPS.match, t.stderr.splitlines()) if m)
+            if total != named:          # fail closed: a reason the parser misses is still counted, and is BAD
+                skips[(suite, UNPARSED)] += total - named
     return ok, "; ".join(fails + tails)
 
 
-def one(tmp, i, mutant):
+def skip_gate(mirror_skips, live_skips):
+    """The baseline's skips: none from the power predicate, and the same total as the live tree's (a mirror without
+    .git skips every launcher test on Linux and would still PASS: DIR-RULING-POWER-SKIP-20261214). '' when good."""
+    power = sum(n for (_, r), n in mirror_skips.items() if POWER_SKIP in r)
+    bad = ["%d skips without a parsed reason" % n for (_, r), n in mirror_skips.items() if r == UNPARSED]
+    bad += ["live tree: %d skips without a parsed reason" % n for (_, r), n in live_skips.items() if r == UNPARSED]
+    if power:
+        bad.append("%d power-predicate skips" % power)
+    if sum(mirror_skips.values()) != sum(live_skips.values()):
+        bad.append("mirror skips %d != live tree skips %d" % (sum(mirror_skips.values()), sum(live_skips.values())))
+    return "; ".join(bad)
+
+
+def show_skips(skips):
+    return "{%s}" % ", ".join("%s: %r x%d" % (s, r, n) for (s, r), n in sorted(skips.items()))
+
+
+def one(tmp, i, mutant, suites=SUITES):
     name, rel, old, new = mutant
     pkg = mirror(tmp / ("m%d" % i))
     try:
@@ -586,7 +698,7 @@ def one(tmp, i, mutant):
         p = subprocess.run([sys.executable, "-B", str(pkg / "fill_pins.py")], capture_output=True, text=True)
         if p.returncode != 0:
             return name, None, "NOT APPLIED (fill_pins rc %d: %s)" % (p.returncode, p.stderr.strip()[-200:])
-        return (name,) + run(pkg)
+        return (name,) + run(pkg, suites)
     finally:
         shutil.rmtree(tmp / ("m%d" % i))
 
@@ -596,6 +708,8 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, default=HERE / "mutants-ensemble-copy.txt")
     ap.add_argument("--only", nargs="+", help="run only these mutants (their first token, e.g. C1)")
     ap.add_argument("--baseline-only", action="store_true", help="stop after the baseline (exit 0 on PASS)")
+    ap.add_argument("--suites", nargs="+", choices=SUITES, default=list(SUITES),
+                    help="run only these suites (the VM runs copy+hpss: the launch suite's safe_dir needs BSD stat)")
     a = ap.parse_args(argv)
     chosen = [m for m in MUTANTS if not a.only or m[0].split()[0] in a.only]
     if a.only and len(chosen) != len(set(a.only)):
@@ -604,15 +718,19 @@ def main(argv=None):
     st = subprocess.run(["git", "-C", str(HERE), "status", "--porcelain", "--", "."], capture_output=True, text=True,
                         check=True)
     only = " only=%s" % " ".join(a.only) if a.only else ""
+    only += " suites=%s" % " ".join(a.suites) if a.suites != list(SUITES) else ""
     lines, survived = ["HEAD %s package porcelain=[%s]%s" % (head.stdout.strip(), st.stdout.strip(), only)], 0
     with tempfile.TemporaryDirectory(prefix="enscopy-mut-") as tmp:
         tmp = Path(tmp)
-        ran = {}
-        base = mirror(tmp / "base")
-        ok, info = run(base, ran)
-        bad = baseline_gate(base, ran) if ok else None
-        lines.append("BASELINE %s  %s" % ("PASS" if ok and not bad else "FAIL", info if not bad else "BAD: " + bad))
-        print(lines[-1], flush=True)
+        live, mirrored = collections.Counter(), collections.Counter()
+        run(HERE, a.suites, live)       # the live tree, unmutated, read-only: its skip count is the reference
+        ok, info = run(mirror(tmp / "base"), a.suites, mirrored)
+        bad = skip_gate(mirrored, live)
+        lines.append("BASELINE %s  %s" % ("BAD (%s)" % bad if bad and ok else "PASS" if ok else "FAIL", info))
+        lines.append("BASELINE SKIPS by reason: mirror total %d %s; live tree total %d %s; mirror .git: %s; FLEET_HOSTS_REPO=%s" % (
+            sum(mirrored.values()), show_skips(mirrored), sum(live.values()), show_skips(live), MIRROR_GIT,
+            os.environ.get("FLEET_HOSTS_REPO", str(REPO))))
+        print("\n".join(lines[-2:]), flush=True)
         if not ok or bad:
             a.out.write_text("\n".join(lines) + "\n")
             return 2
@@ -620,7 +738,7 @@ def main(argv=None):
             a.out.write_text("\n".join(lines) + "\n")
             return 0
         for i, m in enumerate(chosen):
-            name, ok, info = one(tmp, i, m)
+            name, ok, info = one(tmp, i, m, a.suites)
             survived += ok is not False
             lines.append("%s: %s  %s" % (name, "NOT APPLIED" if ok is None else "SURVIVED" if ok else "killed", info))
             print(lines[-1], flush=True)

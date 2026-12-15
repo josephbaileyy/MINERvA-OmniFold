@@ -64,7 +64,8 @@ class Helpers(unittest.TestCase):
         src = (HERE / "portable.sh").read_text()
         self.assertEqual(src.count("/usr/bin/uname"), 1)
         self.helper = self.d / "portable.sh"
-        self.helper.write_text(src.replace("/usr/bin/uname", str(self.uname)).replace("/home/agent", str(self.home)))
+        # /home/agent first: the fake uname's own path may contain /home/agent (TMPDIR under $HOME on the fleet)
+        self.helper.write_text(src.replace("/home/agent", str(self.home)).replace("/usr/bin/uname", str(self.uname)))
 
     def tearDown(self):
         shutil.rmtree(self.d)
@@ -236,6 +237,27 @@ class Helpers(unittest.TestCase):
         script = 'POWER="power: fleet h"\n. %s\n[ "$CAF" = "$$" ] && kill -0 "$CAF" && echo "OK $c"' % (HERE / "awake_linux.sh")
         r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=30)
         self.assertEqual(r.stdout.strip(), "OK none: the fleet VM does not sleep (power: fleet h)", r.stderr)
+
+
+class TempDirAnywhere(unittest.TestCase):
+    """the Helpers rewrite must not depend on where TMPDIR is: under $HOME (the fleet's /home/agent), or any path
+    that contains the literal /home/agent the helper's Linux arm uses"""
+
+    def test_helpers_pass_with_tmpdir_under_home_or_a_home_agent_path(self):
+        homes = Path(tempfile.mkdtemp(prefix=".pf-tmpdir-", dir=Path.home())).resolve()
+        lit = Path(tempfile.mkdtemp(prefix="pf-lit-")).resolve()
+        try:
+            (lit / "home" / "agent").mkdir(parents=True)
+            for t in (homes, lit / "home" / "agent"):
+                with self.subTest(tmpdir=str(t)):
+                    os.chmod(t, 0o700)
+                    r = subprocess.run([sys.executable, "-m", "unittest", "-q", "test_portability.Helpers"], cwd=HERE,
+                                       capture_output=True, text=True, timeout=600,
+                                       env=dict(os.environ, TMPDIR=str(t), PYTHONDONTWRITEBYTECODE="1"))
+                    self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        finally:
+            shutil.rmtree(homes)
+            shutil.rmtree(lit)
 
 
 class Renderer(unittest.TestCase):
@@ -435,6 +457,265 @@ class Renderer(unittest.TestCase):
             with self.subTest(rel=rel):
                 r = subprocess.run(["bash", "-n", str(REPO / rel)], capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class FleetCheckout(unittest.TestCase):
+    """fleet_test_support.fleet_checkout() in a copy mirror (DIR-RULING-POWER-SKIP-20261214): a tree that is not a git
+    checkout reads the hosts blob from $FLEET_HOSTS_REPO, and without it the test ERRORs, never skips. Each case runs a
+    fresh copy of the module with its machine-id and power-supply paths pointed at fixtures, and sys.platform
+    pinned, so every case runs (none skips) on any host. Outcomes are caught as BaseException: a regression back to
+    SkipTest would otherwise skip the case itself and count as OK."""
+
+    def setUp(self):
+        self.t = Path(fts.mkdtemp("pf-fc-"))
+        self.blob = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{fts.HOSTS}"], check=True,
+                                   capture_output=True).stdout
+        self.mid = self.t / "machine-id"
+        self.listed_mid()
+        self.psu = self.t / "power_supply"
+        self.psu.mkdir()
+        self.d = self.t / "d"
+        self.d.mkdir()
+        self._env = os.environ.pop(fts.HOSTS_REPO_ENV, None)
+
+    def tearDown(self):
+        if self._env is not None:
+            os.environ[fts.HOSTS_REPO_ENV] = self._env
+        else:
+            os.environ.pop(fts.HOSTS_REPO_ENV, None)
+        shutil.rmtree(self.t)
+
+    def copy(self, root, platform="linux"):
+        """fleet_test_support.py at root/docs/orchestration/fleet-power/, loaded fresh, on fixture paths"""
+        p = root / "docs/orchestration/fleet-power/fleet_test_support.py"
+        p.parent.mkdir(parents=True)
+        shutil.copy(HERE / "fleet_test_support.py", p)
+        s = importlib.util.spec_from_file_location("fts_copy", p)
+        m = importlib.util.module_from_spec(s)
+        s.loader.exec_module(m)
+        self.assertEqual(m.REPO, root.resolve())
+        m.MACHINE_ID, m.POWER_SUPPLY = self.mid, self.psu
+        m.sys = type("S", (), {"platform": platform})
+        return m
+
+    @staticmethod
+    def outcome(m, d):
+        try:
+            m.fleet_checkout(d)
+        except BaseException as e:      # SkipTest included, on purpose
+            return e
+        return None
+
+    def head_blob(self, d):
+        return subprocess.run(["git", "-C", str(d), "show", f"HEAD:{fts.HOSTS}"], check=True,
+                              capture_output=True).stdout
+
+    def git(self, d, *a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@invalid", "-C", str(d), *a], check=True,
+                       capture_output=True, env=fts.GIT_ENV)
+
+    def test_the_live_repo_is_the_module_repo(self):
+        self.assertEqual(fts.REPO, REPO)
+        self.assertEqual(fts.hosts_blob(), self.blob)
+
+    def test_a_non_git_copy_without_the_env_var_errors_never_skips(self):
+        e = self.outcome(self.copy(self.t / "m"), self.d)
+        self.assertIs(type(e), RuntimeError, repr(e))
+        self.assertIn("FLEET_HOSTS_REPO is unset", str(e))
+        self.assertFalse((self.d / ".git").exists())
+
+    def test_a_non_git_copy_with_the_env_var_commits_the_real_blob(self):
+        os.environ[fts.HOSTS_REPO_ENV] = str(REPO)
+        e = self.outcome(self.copy(self.t / "m"), self.d)
+        self.assertIsNone(e, repr(e))
+        self.assertEqual(self.head_blob(self.d), self.blob)
+
+    def test_the_env_var_must_be_an_absolute_checkout_top(self):
+        plain = self.t / "plain"
+        plain.mkdir()
+        m = self.copy(self.t / "m")
+        for v in (".", os.path.relpath(REPO), str(plain), str(REPO / "docs"), str(self.t / "missing")):
+            with self.subTest(v=v):
+                os.environ[fts.HOSTS_REPO_ENV] = v
+                e = self.outcome(m, self.d)
+                self.assertIs(type(e), RuntimeError, repr(e))
+                self.assertIn("is not an absolute path to the top of a git checkout", str(e))
+
+    def test_an_env_repo_whose_head_lacks_the_file_or_has_it_empty_errors(self):
+        r = self.t / "r"
+        r.mkdir()
+        self.git(r, "init", "-q")
+        self.git(r, "commit", "-q", "--allow-empty", "-m", "empty")
+        os.environ[fts.HOSTS_REPO_ENV] = str(r)
+        m = self.copy(self.t / "m")
+        e = self.outcome(m, self.d)
+        self.assertIs(type(e), RuntimeError, repr(e))
+        self.assertIn("has no docs/orchestration/fleet-hosts.txt", str(e))
+        (r / fts.HOSTS).parent.mkdir(parents=True)
+        (r / fts.HOSTS).write_bytes(b"")
+        self.git(r, "add", "-f", fts.HOSTS)
+        self.git(r, "commit", "-q", "-m", "an empty allowlist")
+        e = self.outcome(m, self.d)
+        self.assertIs(type(e), RuntimeError, "an empty fleet-hosts.txt: " + repr(e))
+        self.assertFalse((self.d / ".git").exists())
+
+    def test_a_copy_that_is_a_repo_with_no_commit_errors(self):
+        """tier3-design's arrays-a mirror: a git index with no commit (rev-parse finds the top, HEAD has nothing)"""
+        root = self.t / "m"
+        m = self.copy(root)
+        self.git(root, "init", "-q")
+        os.environ[fts.HOSTS_REPO_ENV] = str(REPO)
+        e = self.outcome(m, self.d)
+        self.assertIs(type(e), RuntimeError, repr(e))
+        self.assertIn("(this repo) has no docs/orchestration/fleet-hosts.txt", str(e))
+
+    def test_a_copy_inside_another_checkout_is_not_a_checkout(self):
+        outer = self.t / "outer"
+        outer.mkdir()
+        self.git(outer, "init", "-q")
+        (outer / fts.HOSTS).parent.mkdir(parents=True)
+        (outer / fts.HOSTS).write_bytes(self.blob)
+        self.git(outer, "add", "-f", fts.HOSTS)
+        self.git(outer, "commit", "-q", "-m", "hosts")
+        e = self.outcome(self.copy(outer / "sub"), self.d)
+        self.assertIs(type(e), RuntimeError, repr(e))
+        self.assertIn("FLEET_HOSTS_REPO is unset", str(e))
+
+    def test_a_git_copy_reads_its_own_head_before_the_env_var(self):
+        root = self.t / "m"
+        m = self.copy(root)
+        own = self.blob + b"# a row only this checkout's HEAD has\n"
+        (root / fts.HOSTS).write_bytes(own)
+        self.git(root, "init", "-q")
+        self.git(root, "add", "-f", fts.HOSTS)
+        self.git(root, "commit", "-q", "-m", "hosts")
+        os.environ[fts.HOSTS_REPO_ENV] = str(REPO)
+        e = self.outcome(m, self.d)
+        self.assertIsNone(e, repr(e))
+        self.assertEqual(self.head_blob(self.d), own)
+
+    def test_an_unlisted_host_or_a_battery_still_skips(self):
+        os.environ[fts.HOSTS_REPO_ENV] = str(REPO)
+        m = self.copy(self.t / "m")
+        self.mid.write_text("0" * 32 + "\n")
+        self.assertIsInstance(self.outcome(m, self.d), unittest.SkipTest, "unlisted machine-id")
+        self.mid.unlink()
+        self.assertIsInstance(self.outcome(m, self.d), unittest.SkipTest, "no machine-id")
+        self.listed_mid()
+        (self.psu / "BAT0").mkdir()
+        self.assertIsInstance(self.outcome(m, self.d), unittest.SkipTest, "a battery")
+        shutil.rmtree(self.psu)
+        self.assertIsInstance(self.outcome(m, self.d), unittest.SkipTest, "no power_supply class")
+        self.assertFalse((self.d / ".git").exists())
+
+    def listed_mid(self):
+        rows = [r for r in self.blob.decode().splitlines() if r and not r.startswith("#")]
+        self.assertTrue(rows, "fleet-hosts.txt lists no host")
+        self.mid.write_text(rows[0].split("\t")[0] + "\n")
+
+    def test_darwin_is_unchanged(self):
+        e = self.outcome(self.copy(self.t / "m", platform="darwin"), self.d)
+        self.assertIsNone(e, repr(e))
+        self.assertEqual(list(self.d.iterdir()), [])
+
+    def test_a_suite_in_a_non_git_copy_fails_without_the_env_var_and_passes_with_it(self):
+        """end to end, as a mutant runner sees it: unittest's own verdict on a test that calls fleet_checkout()"""
+        root = self.t / "m"
+        self.copy(root)
+        stub = root / "docs/orchestration/fleet-power/test_stub_fc.py"
+        stub.write_text(
+            "import importlib.util, os, unittest\nfrom pathlib import Path\n"
+            "s = importlib.util.spec_from_file_location('fts', Path(__file__).parent / 'fleet_test_support.py')\n"
+            "fts = importlib.util.module_from_spec(s); s.loader.exec_module(fts)\n"
+            "fts.MACHINE_ID, fts.POWER_SUPPLY = Path(os.environ['T_MID']), Path(os.environ['T_PSU'])\n"
+            "fts.sys = type('S', (), {'platform': 'linux'})\n"
+            "class T(unittest.TestCase):\n"
+            "    def test_checkout(self):\n"
+            "        fts.fleet_checkout(os.environ['T_D'])\n")
+        env = {k: v for k, v in os.environ.items() if k != fts.HOSTS_REPO_ENV}
+        env.update(T_MID=str(self.mid), T_PSU=str(self.psu), T_D=str(self.d), PYTHONDONTWRITEBYTECODE="1")
+        run = lambda e: subprocess.run([sys.executable, "-m", "unittest", "test_stub_fc"], cwd=stub.parent, env=e,
+                                       capture_output=True, text=True, timeout=120)
+        r = run(env)
+        self.assertNotEqual(r.returncode, 0, r.stderr)
+        self.assertIn("FAILED (errors=1)", r.stderr)
+        self.assertNotIn("skipped", r.stderr)
+        r = run(dict(env, **{fts.HOSTS_REPO_ENV: str(REPO)}))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertRegex(r.stderr, r"Ran 1 test in [0-9.]+s\n\nOK\n$")
+        self.assertEqual(self.head_blob(self.d), self.blob)
+
+
+class RunnerCleanup(unittest.TestCase):
+    """mutants_portability.py removes its mirror's temp dir (mut-pf-*) on every exit (ops, 2026-12-14: six runs that
+    stopped at BASELINE left 10 GB in /tmp). The runner runs for real against a one-file git repo, so each case takes
+    a second; its temp dirs go to a private directory that must be empty afterwards."""
+
+    def setUp(self):
+        self.t = Path(fts.mkdtemp("pf-rc-"))
+        self.tmp = self.t / "tmp"
+        self.tmp.mkdir()
+        self.repo = self.t / "repo"
+        (self.repo / "docs/orchestration/fleet-power").mkdir(parents=True)
+        (self.repo / "docs/orchestration/fleet-power/a.txt").write_text("a\n")
+        g = ["git", "-c", "user.name=t", "-c", "user.email=t@invalid", "-C", str(self.repo)]
+        for a in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "one file"]):
+            subprocess.run(g + a, check=True, capture_output=True, env=fts.GIT_ENV)
+        s = importlib.util.spec_from_file_location("mutants_portability_copy", HERE / "mutants_portability.py")
+        self.mp = importlib.util.module_from_spec(s)
+        s.loader.exec_module(self.mp)
+        self.mp.REPO = self.repo
+        self._tempdir, self._argv = tempfile.tempdir, sys.argv
+        tempfile.tempdir, sys.argv = str(self.tmp), ["mutants_portability.py", "HEAD"]
+
+    def tearDown(self):
+        tempfile.tempdir, sys.argv = self._tempdir, self._argv
+        shutil.rmtree(self.t)
+
+    def main(self):
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            try:
+                rc = self.mp.main()
+            except BaseException as e:      # the exit path under test may be an exception
+                rc = e
+        return rc, out.getvalue()
+
+    def assert_clean(self):
+        self.assertEqual(sorted(p.name for p in self.tmp.iterdir()), [])
+
+    def test_a_first_baseline_failure_removes_the_mirror(self):
+        made = []
+        def tests(m, sel):
+            made.append(m.is_dir())
+            return 1, ["FAILED (planted)"]
+        self.mp.tests = tests
+        rc, out = self.main()
+        self.assertEqual((rc, made), (2, [True]), out)
+        self.assertIn("BASELINE FAIL: test_portability rc=1", out)
+        self.assert_clean()
+
+    def test_a_second_baseline_failure_removes_the_mirror(self):
+        self.mp.tests = lambda m, sel: (0, ["OK"])
+        rc, out = self.main()
+        self.assertEqual(rc, 2, out)
+        self.assertIn("BASELINE FAIL: test_portability.FleetCheckout", out)
+        self.assert_clean()
+
+    def test_an_exception_removes_the_mirror(self):
+        def tests(m, sel):
+            raise KeyboardInterrupt
+        self.mp.tests = tests
+        rc, out = self.main()
+        self.assertIsInstance(rc, KeyboardInterrupt, out)
+        self.assert_clean()
+
+    def test_a_finished_run_removes_the_mirror(self):
+        self.mp.run = lambda rev, base: 0
+        rc, out = self.main()
+        self.assertEqual(rc, 0, out)
+        self.assert_clean()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+2026-12-14, power-predicate (ens-build agreed; director pull-forward after #2170): on omni-fleet (Linux), the Driver
+tests of test_stage_periods.py failed 8 of 9 under direct unittest, identically at base e0d791d7, e.g.
+"REFUSED: cert has -1797212284 s left". period_stage_connect.sh is cov2d's one-shot macOS connect. It has already
+run (run-20261210T223530Z), and its sha256 is fenced history in SHA256SUMS.txt. It uses BSD date -j (line 30) and
+/usr/bin/getconf DARWIN_USER_TEMP_DIR by absolute path (line 33), so it cannot run on Linux. It is NOT ported:
+an already-run, fenced artifact does not move so that a test can pass.
+
+Fix, in test_stage_periods.py only:
+- class Driver is skipUnless(sys.platform == "darwin"), with the reason in the decorator. On macOS nothing changes.
+- _skip_guard(), run at import (under unittest and pytest alike) and by Tree.test_only_the_driver_class_is_skipped_off_macos:
+  the test classes must be exactly Tree and Driver; off macOS the only skipped class is Driver (on macOS none); no
+  single test is skipped. Any other skip raises, so the skip cannot grow silently. Spot checks in scratch copies: a
+  skipped test added to Tree, and Tree skipped as a class, each raise the guard's AssertionError at import, under both
+  runners.
+  The guard sees DECORATOR skips only (__unittest_skip__): a runtime self.skipTest() or `raise SkipTest` in a Tree setUp
+  or test would pass it. None exists today; a runner's skip census (DIR-RULING-POWER-SKIP-20261214: skips by test id
+  and reason, the copy against the live tree) is what covers that case (ens-build's review, 2026-12-14).
+- Off macOS the 9 Driver tests skip, so a mutant of period_stage_connect.sh would SURVIVE on Linux. A connect mutant run
+  belongs on macOS, and the connect is fenced history, so none is expected. The skip reason does not name the power
+  predicate, so a power-skip gate does not count it; a Linux baseline's 9 skips equal the live tree's 9.
+
+test_stage_periods.py sha256: a4f0b1025a651277a21429b36d5ddf6840759dda96f292c72c8530eac1414948 -> 9a12085c66a3e198afa005a79014444a897b5214685392f1f4201491dff08408.
+Untouched: period_stage_connect.sh (d774d824e4dd5bffab77f96bc5a503a38c1ba1d623486b981bd52061ec53ef72, as in SHA256SUMS.txt), stage_periods_login.py, meta_ls.sh, fence_period.py,
+plants_period.py, SHA256SUMS.txt and the run record.
+
+Measured on omni-fleet (Linux), inherited umask 0002:
+- direct unittest: Ran 29 tests, OK (skipped=9). The 20 Tree tests run (19 before + the guard); the 9 Driver tests skip.
+- pytest: 20 passed, 9 skipped.

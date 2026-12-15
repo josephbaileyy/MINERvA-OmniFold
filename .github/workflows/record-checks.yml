@@ -352,6 +352,19 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 -m pytest -q -p no:cacheprovider docs/orchestration/test_verify_receipt_artifacts.py
 
+      # director 2026-12-14: #2167 merged with arrays-a's test_arrays_a_scripts.py red, because no step ran a launch
+      # package's own tests. launch_suites.py runs every tracked test_*.py of every ACTIVE login-pins package, plus F0
+      # and order3. It fails closed on an ACTIVE package with no tests, a stale exclusion, or any suite not OK, and it
+      # prints per-suite test, skip and time counts. Suites that cannot pass on Linux are EXCLUDED with a printed reason.
+      # Placed before the clean-checkout check, so a suite that writes into the checkout reddens there.
+      - name: "launch packages: runner self-test (launch_suites.py --self-test)"
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/launch_suites.py --self-test
+
+      - name: "launch packages: every ACTIVE package's test suites (launch_suites.py)"
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/launch_suites.py --jobs 4
+
       - name: The checks left the checkout clean
         if: ${{ !cancelled() }}
         run: |
