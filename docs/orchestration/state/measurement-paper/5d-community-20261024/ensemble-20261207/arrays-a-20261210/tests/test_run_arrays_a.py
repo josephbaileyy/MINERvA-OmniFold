@@ -215,6 +215,15 @@ class CommittedTable(Base):
                 other = next(c for c in ra.CLASSES if c != cls)       # the other class's line never stands in
                 self.refuses(ra.committed_table, REPO, ref, other)
 
+    def test_a_class_with_no_line_refuses_even_a_missing_digest(self):
+        """read 2 of setA139: committed_table refuses a class SHA256SUMS does not name, whatever the digest given (a
+        missing entry once compared equal to {"sha256": None})"""
+        for ref in ({"sha256": None}, {"sha256": "0" * 64}):
+            with self.subTest(ref=ref):
+                with self.assertRaises(ra.Refused) as cm:
+                    ra.committed_table(REPO, ref, "setA139")
+                self.assertIn("tables/SHA256SUMS does not name arrays-a-setA139.json", str(cm.exception))
+
     def test_a_second_line_for_the_table_refuses(self):
         table, ref = real_table()
         put(self.t, f"{ra.PKG}/tables/SHA256SUMS",

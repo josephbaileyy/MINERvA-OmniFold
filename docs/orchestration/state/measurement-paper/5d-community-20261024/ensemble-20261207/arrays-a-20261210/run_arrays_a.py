@@ -83,6 +83,7 @@ for _p in (HERE, PILOT):
         sys.path.insert(0, str(_p))
 import cap_arrays_a as cap  # noqa: E402
 import run_pilot as rp  # noqa: E402
+import check_packing_arrays_a as cp  # noqa: E402  (fetch_sections: the top-level fetch reader)
 
 PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210"
 PILOT_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py"
@@ -262,6 +263,8 @@ def committed_sums(wrapper: Path) -> dict:
 
 def committed_table(wrapper: Path, table_ref: dict, cls: str) -> None:
     want = committed_sums(wrapper).get(table_name(cls))
+    if want is None:                                    # read 2 of setA139: a missing entry refuses on its own
+        raise Refused(f"tables/SHA256SUMS does not name {table_name(cls)}")
     if table_ref["sha256"] != want:
         raise Refused(f"the table {table_ref['sha256']} is not the committed tables/SHA256SUMS' {table_name(cls)} {want}")
 
@@ -496,6 +499,20 @@ SA139_VALIDATION = re.compile(r"/pscratch/sd/j/josephrb/ensemble-arraysa-setA-[0
                               r"data_b1_j101/ensemble_data\.done")
 #: the stage-1 inspect pin ensemble_data.code_pins adds to every member's code set (ensemble_data.py:545-546)
 SA139_STAGE1 = ("nd-unfolding/s5p_stage1_inspect.py", "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71")
+#: read 2 of setA139, M4: every member's producer argv is ONE template with its own --pairs=b:100+b, the template the
+#: generator derives from s2-num-tasks.tsv lines 6-15 and the inputs-139 pins (json, compact, --pairs={PAIR}); a test
+#: binds this digest to make_arrays_a_tables' output
+SA139_ARGV_TEMPLATE = "1ced96c4f18aec363d1d75e73eab1623b741565e814795ab3fad01aa46d650c6"
+SA139_ATT = f"{PKG}/tables/attempts-setA139"
+#: the table step, exactly (the first member's argv; the generator's make_table)
+SA139_TABLE_STEP = {"path": "table/of_inputs_5d_v2.table.npz",
+                    "cmd": ["{W}/nd-unfolding/ensemble/ensemble_data.py", "--writer", "s5p_numerics", "--argv-json",
+                            f"{{W}}/{SA139_ATT}/data_b1_j101/argv.json", "--table", "{TABLE}", "--make-table",
+                            "--out-root", "{ROOT}", "--definition", "139",
+                            *[x for r in SA139_ROOTS for x in ("--input-root", r)], "--producer-repo", "{PROD}"]}
+#: the setA fix validation's committed fetch (a production fetch dir of arrays-a's runs), which the generator read
+SA139_FETCH = re.compile(r"docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
+                         r"arrays-a-run-[0-9]{8}[a-z0-9-]*/fetch-[0-9]{8}T[0-9]{6}Z/s\.out")
 
 
 FIXVAL = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
@@ -673,6 +690,20 @@ def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
     [v] = obj(table.get("validations")).values()
     if not SA139_VALIDATION.fullmatch(str(obj(v).get("done"))):
         raise Refused("the setA139 validation is not a setA production PW's task-0 data_b1_j101 done marker")
+    # M4: the validation's done marker and digest are the COMMITTED fetch's, read at its pinned bytes: its first line's
+    # PW, and the evidence block (before any log tail) of that member's marker
+    fetch = str(obj(v).get("fetch"))
+    if not SA139_FETCH.fullmatch(fetch) or not HEX64.fullmatch(str(obj(v).get("fetch_sha256"))):
+        raise Refused("the setA139 validation names no committed arrays-a production fetch at a sha256")
+    try:
+        pre, blocks, _ = cp.fetch_sections(plain_committed(wrapper, fetch, v["fetch_sha256"], "the setA validation's fetch"))
+    except cp.Unreadable as exc:
+        raise Refused(f"{fetch}: {exc}") from None
+    m = re.fullmatch(r"host=\S+ start=\S+ PW=(\S+)", pre[0].decode() if pre else "")
+    marker = blocks.get("main/task-0/data_b1_j101/ensemble_data.done")
+    if not m or v["done"] != f"{m[1]}/main/task-0/data_b1_j101/ensemble_data.done" or marker is None \
+            or hashlib.sha256(marker).hexdigest() != v.get("sha256"):
+        raise Refused(f"the setA139 validation is not the done marker {fetch} dumps for its PW")
     seta = json.loads(plain_committed(wrapper, f"{PKG}/tables/arrays-a-setA.json", sums_digest(wrapper, "arrays-a-setA.json"),
                                       "the committed setA table"))
     want_code = {**obj(obj((seta.get("members") or [{}])[0]).get("code_sha256")), SA139_STAGE1[0]: SA139_STAGE1[1]}
@@ -686,6 +717,10 @@ def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
                                           f"{m['name']}'s argv.json"))
         if [t for t in argv if str(t).startswith("--pairs")] != [f"--pairs={b}:{100 + b}"]:
             raise Refused(f"{m['name']}: its argv is not the one pair {b}:{100 + b}")
+        template = ["--pairs={PAIR}" if str(t).startswith("--pairs=") else t for t in argv]
+        if hashlib.sha256(json.dumps(template, separators=(",", ":")).encode()).hexdigest() != SA139_ARGV_TEMPLATE:
+            raise Refused(f"{m['name']}: its argv is not the class's frozen template (s2-num-tasks.tsv lines 6-15 at the "
+                          "inputs-139 pins) with its own pair")
         if sorted(m.get("reads", {})) != sorted(SA139_READS) or \
                 [producer_option(argv, "--npz"), producer_option(argv, "--bkg")] != list(SA139_READS):
             raise Refused(f"{m['name']}: its reads are not exactly the v2 npz and the designated lane4 dump")
@@ -695,6 +730,8 @@ def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
     if not isinstance(tcmd, list) or tcmd.count("--make-table") != 1 or option_once(tcmd, "--writer") != "s5p_numerics" \
             or option_once(tcmd, "--definition") != "139":
         raise Refused("the setA139 table step is not a DEF 139 s5p_numerics --make-table")
+    if table.get("table") != SA139_TABLE_STEP:
+        raise Refused("the setA139 table step is not the class's exact command (the first member's argv)")
 
 
 def check_anchors_139(table: dict, spec: dict, anchors: list[dict], wrapper: Path) -> None:

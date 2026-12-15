@@ -1752,6 +1752,31 @@ class Fetch(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
 
+    def test_only_a_setA_production_pw_dumps_its_member_records(self):
+        """read 2 of setA139 (MINOR: the SA139-ft-mrec mutants survived Fetch): a setA production PW dumps each main
+        member's done marker, SHA256SUMS and run.json (make_arrays_a_tables.setA_validation reads them); a setA139, a
+        seeds or a setA smoke PW holding the same files does not"""
+        recs = ("main/task-0/data_b1_j101/ensemble_data.done", "main/task-0/data_b1_j101/SHA256SUMS",
+                "main/task-0/data_b1_j101/run.json")
+        for name, dumps in (("ensemble-arraysa-setA-20261210T120000Z", True),
+                            ("ensemble-arraysa-setA139-20261210T120000Z", False),
+                            ("ensemble-arraysa-seeds-20261210T120000Z", False),
+                            ("ensemble-debug-arraysa-setA-20261210T120000Z", False)):
+            with self.subTest(name):
+                pw = self.d / "ps" / name
+                (pw / "main/task-0").mkdir(parents=True)
+                (pw / "main.jobid").write_text("102\n")
+                (pw / "main/task-0/arrays-run.json").write_text(json.dumps({"attempts": {"data_b1_j101": {"verdict": "PASS"}}}))
+                for rel in recs:
+                    (pw / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (pw / rel).write_text(f"BODY {rel}\n")
+                r = self.go("fetch", name)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn("== FILE main/task-0/arrays-run.json sha256=", r.stdout)
+                for rel in recs:
+                    self.assertEqual(f"== FILE {rel} sha256=" in r.stdout, dumps, rel)
+                    self.assertEqual(f"BODY {rel}" in r.stdout, dumps, rel)
+
     def test_a_cresp139_pw_fetches_its_per_dump_table_logs(self):
         """read-cresp139-1 MAJOR 1: a per-dump class's table steps log to logs-table/make-table-<member>.*"""
         pw = self.d / "ps/ensemble-debug-arraysa-cresp139-20261210T120000Z"

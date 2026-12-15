@@ -287,29 +287,59 @@ the pin filler refuses if a PENDING class's table exists (so it cannot stay unbo
   differs, any missing and any extra.
 - **The validation** (`make_arrays_a_tables.setA_validation`), from the COMMITTED `fetch_arrays_a.sh` output of ONE
   setA production PW. For a setA production PW (and only one), the fetch dumps each member attempt's
-  `ensemble_data.done`, `SHA256SUMS` and `run.json` beside the task records (read 1's BLOCKER: it dumped none). The
-  generator reads the fetch byte-exactly: each block is exactly its header's byte count and sha256, a path printed twice
-  refuses, and every JSON refuses repeated keys and NaN. It requires:
-  - **the PW:** the fetch's one `PW=` line, an `ensemble-arraysa-setA-<stamp>` production PW (not a smoke);
-  - **the task records:** exactly task 0's `main` and `repeat` `arrays-run.json` (the class has one member, so one
-    task), each a PASS (`pass_all`) of the committed `tables/arrays-a-setA.json` at its sha256, at the setA producer,
-    with the same plan. The main attempt is exactly `data_b1_j101` at rc 0, verdict PASS and checks PASS, and the
-    repeat's C-REPEAT passes;
-  - **the done chain**, as `ensemble_common.done_chain` checks it: the marker's schema `ensemble-data/1` and PASS,
+  `ensemble_data.done`, `SHA256SUMS` and `run.json` beside the task records (read 1's BLOCKER: it dumped none).
+  - **The fetch is read at its TOP level** (read 2 M2; `check_packing_arrays_a.fetch_sections`, shared with the
+    packing check and `check_setA139`). The PW is the FIRST line's (`host=… start=… PW=…`), a production
+    `ensemble-arraysa-setA-<stamp>` PW. The evidence is the `== FILE` blocks before the first top-level `== TAIL` or
+    `== MANIFEST` line. Each block is exactly its header's byte count, sha256 and the dump's newline, and a path printed
+    twice refuses. Any other line in that region (except `== SKIPPED` and `FETCH-ERROR`) refuses. After it, the fetch
+    prints UNFRAMED log tails, and nothing there is ever read as a block or a PW. The fetch must end with its manifest
+    and a last line `end=… rc=0`. Every JSON refuses repeated keys and NaN/Infinity.
+  - **The task records, bound to the attempt** (read 2 M1): exactly task 0's `main` and `repeat` `arrays-run.json`
+    (one member, one task). Each must be a `pass_all` PASS of the committed `tables/arrays-a-setA.json` at its sha256
+    (path `PW/tables/…`) at the setA producer. Both must name ONE 40-hex `deploy_commit` and the plan
+    `PW/deploy/wrapper/<package>/plan.json` at the sha256 of `plan.json` at that commit, and share main's PASSing
+    preflight and its kinematics table (`PW/first/<the setA table's table path>`). Each pass has exactly one attempt
+    row, `data_b1_j101`, at rc 0, verdict PASS, checks PASS, on a named node. The repeat's C-REPEAT passes for that
+    member on `[main node, repeat node]`, two DIFFERENT nodes, and compared at least one product bitwise. Every
+    compared digest must be listed in the member's `SHA256SUMS`.
+  - **The done chain**, as `ensemble_common.done_chain` checks it: the marker's schema `ensemble-data/1` and PASS,
     `SHA256SUMS` at the marker's `sha256sums_sha256` and listing exactly its `products`, and `run.json` at its listed
-    digest;
+    digest.
   - **run.json**, field by field as ensemble_data's `validation_code` and ens_data_fix's swap 6 check it: verdict PASS,
     mode reproduction, C-BIND pass, kind `fix-validation`, the fix record {sha256, pr, head, files}, and
     `completeness_check.argv_sha256` and `task_argv_sha256` both equal to the committed setA table's argv digest.
-    Also: definition 135, writer `s5p_numerics`, classes exactly `["C_stat set A"]`, and wrapper digests equal to
-    ens_data_fix's (ensemble_data, ensemble_common and each `fixval/*.py` but `test_*.py`). Its `reference` must be
-    the setA table's (`data_b1_j101.npz` at the 135 release's digest, which the committed npz re-hashes to). Its
-    `reference_code_sha256` (`*.py` keys) must equal that committed npz's recorded `code_sha256` (swap 6's
-    `committed_reference`);
-  - **the executed set:** the 11 files above, each at P''.
+    Its `task_argv` must be the committed `argv.json` itself, its `node` main's attempt node, and its `table` the
+    kinematics table above. Also: definition 135, writer `s5p_numerics`, classes exactly `["C_stat set A"]`, and wrapper
+    digests equal to ens_data_fix's (ensemble_data, ensemble_common and each `fixval/*.py` but `test_*.py`). Its
+    `reference` must be `PW/deploy/wrapper/<the setA table's reference>` at the 135 release's digest, which the
+    committed npz re-hashes to.
+  - **The code, as swap 6 derives it** (read 2 M3; `frozen_guard`): the FROZEN `fixval_core.fix_code_guard` runs on the
+    committed reference npz, the KI-113 record and P'''s tracked tree. Then the frozen `ensemble_data.code_pins` runs
+    on the guard's M' set. Both run from THIS commit's bytes (`git archive` of `nd-unfolding/ensemble`,
+    `evw5d/evw5d.py` and `ess_e/ess_capture.py`) in a child process: `env -i PATH=/usr/bin:/bin python -I -B`, with
+    its cwd a fresh temp dir. The child first checks that the materialized tree is exactly the commit's files and
+    that each one re-hashes to its git blob id, and refuses otherwise. The guard's `_tracked_by_basename` is the
+    producer's `git ls-tree`, so every declared file must be tracked once at its declared digest. The run's
+    `reference_code_sha256` (`*.py` keys) must be the guard's reference files. Its `code` must be exactly the code pins
+    under `PW/deploy/producer-<P''>/`. The setA table's code set plus the stage-1 pin must be those pins too. They
+    are the 11 files above.
 
-  A fetch that the run's checks would refuse is refused here first. Each refusal is tested on a fixture made by running
-  the REAL `fetch_arrays_a.sh` on a temporary PW.
+  A fetch that the run's checks would refuse is refused here first. Each refusal is tested FOR ITS OWN REASON (the
+  test names a fragment of the refusal) on a fixture made by running the REAL `fetch_arrays_a.sh` on a temporary PW.
+- **D01, log text never selects evidence** (the director's sweep for read 2 M2, every parser in the package that reads
+  fetch text):
+  - `make_arrays_a_tables.setA_fetch` / `setA_validation`: the top-level reader above;
+  - `make_arrays_a_tables.fetch_files` / `dumped` (pilot-c's committed fetch, whose log tails interleave its blocks):
+    the fetch is pinned at its sha256 (`PILOT_C_FETCH_SHA`), each block is read byte-exactly, and a path printed twice
+    refuses. The universes139 validations are unchanged under it (done, sha256 and executed equal to the committed
+    table's);
+  - `check_packing_arrays_a.fetched_files` / `sacct_rows`: `fetch_sections`. The sacct rows come from the preamble
+    only, never from a dumped log or a tail;
+  - `run_arrays_a.check_setA139`: the validation's fetch through `fetch_sections` (below);
+  - searched, no fetch text parsed: `class_manifest_arrays_a.py` (it reads the PW itself),
+    `verify-arrays-*/class_manifest_latredump.py` (constants generated offline from a PW), `fill_arrays_a_pins.py`,
+    `login_arrays_a.sh`, `connect_arrays_a.sh`, the rest of `run_arrays_a.py`.
 - **Driver checks** (`check_table_139` with `fixval_free`): each member's cmd must begin with the table's fix head,
   have no second `--`, start ensemble_data's arguments at `--writer`, and pin the fix record in `inputs_sha256`. The
   table must name no anchors and exactly one validation (`setA`). `table_anchors` is empty. `check_setA139` then
@@ -322,7 +352,15 @@ the pin filler refuses if a PENDING class's table exists (so it cannot stay unbo
     exactly `b:100+b`, and exactly the two reads (the v2 npz and the lane-4 dump), named by `--npz` and `--bkg`;
   - each member's code set = the committed setA table's code set (read at its `tables/SHA256SUMS` digest) plus the
     stage-1 pin;
-  - the table step has `--make-table` once, writer `s5p_numerics` and definition 139.
+  - the table step has `--make-table` once, writer `s5p_numerics` and definition 139, and is EXACTLY
+    `SA139_TABLE_STEP` (the first member's argv file; read 2 M4);
+  - every member's argv is ONE frozen template with its own `--pairs=b:100+b` (`SA139_ARGV_TEMPLATE`, the sha256 of
+    the compact JSON with the pair replaced by `{PAIR}`; a test binds it to the generator's output; read 2 M4: a
+    coherent `--iters 5 → 1` edit of every argv and pin passed);
+  - the validation names its committed fetch (`SA139_FETCH`, an `arrays-a-run-*/fetch-*/s.out`) at a sha256. The
+    driver reads those bytes (`plain_committed`) at their top level: the done marker must be under the fetch's
+    first-line PW, and its digest must be that of the marker block the fetch dumps (read 2 M4: a validation of
+    another setA PW, substituted coherently, passed).
 - **The roster:** `tables/rosters/setA-139.tsv` (generated), one ensemble-roster/1 row per member:
   (139, C_stat set A, s5p_numerics, name, sha256 of its argv file).
 - **Plan** (basis: pilot-c's real submit, as seeds): 16 members per task, so 4 tasks (16, 16, 16, 2), throttle 4
@@ -410,28 +448,51 @@ The class has no anchors. Its members are compared with U-A in the readout, and 
 - **Tests:** `tests/test_setA139.py`:
   - Builder, against a validation fetch made by the REAL `fetch_arrays_a.sh` on a temporary PW, and the real
     repository history: members (with the validation label and a task line missing a pair), roster, cmd, the exact
-    executed set, the fetch's member-record selection, each run-field refusal, each record, chain and PW refusal
-    (plus raw-byte cases: a wrong byte count, a repeated block, a repeated JSON key, NaN), a forged header inside a
-    dumped log, the committed universes fetch parsed byte-exactly, and the CLI rule;
-  - Driver: `check_table` on the built table, and its refusals, including each coherent substitution of a
-    `check_setA139` value and a malformed fix record with a matching head; and the plan: 4 tasks (16, 16, 16, 2) at
-    throttle 4, which the login renders as `--array=0-3%4`, holding 7.25 node-h.
+    executed set, the fetch's member-record selection, each run-field refusal, and each record, chain and PW refusal.
+    Every refusal case names its reason. They include raw-byte cases (a wrong byte count, a repeated block, a stray
+    line, a repeated JSON key and NaN in a writer-shaped run.json) and log text that never selects evidence (a second
+    PW line and a forged block in a framed log, a forged block in an unframed tail, the real block moved into a tail).
+    Also: the committed universes fetch parsed at its top level, the wrapper digests leaving out a planted
+    `fixval/test_*.py`, the frozen guard (a flipped byte and an added file refuse; the child runs under `env -i`,
+    `-I -B` and a temp cwd), the guard refusing a declared file that is changed, untracked or tracked twice, and the
+    CLI rule;
+  - Driver: `check_table` on the built table, and its refusals (each case on a fresh copy, each with its reason).
+    These include each coherent substitution of a `check_setA139` value, read 2's reproductions (`--iters 5 → 1`
+    everywhere, one member's pair repinned, the table step on another member's argv, a validation of another setA PW,
+    a fetch at other bytes), a malformed fix record with a matching head, the argv template bound to the generator,
+    and the plan: 4 tasks (16, 16, 16, 2) at throttle 4, which the login renders as `--array=0-3%4`, holding
+    7.25 node-h.
 
-  **At table landing** (read 1 MINOR, not this PR): both PENDING lists drop `setA139`, the table and its
-  `tables/SHA256SUMS` line are added, the pins are regenerated, and the landing tests in `test_run_arrays_a.py` and
-  `test_arrays_a_scripts.py` exercise the bound class with its one debug member.
+  `test_check_packing_arrays_a.py` TopLevel covers `fetch_sections` (a tail-forged block and a tail sacct are not read;
+  a repeated block, a stray line, a wrong sha256 and a short byte count refuse; a sacct only inside a block body is
+  no sacct). `test_arrays_a_scripts.py` Fetch has `test_only_a_setA_production_pw_dumps_its_member_records` (read 2
+  MINOR: the SA139-ft-mrec mutants survived Fetch).
+
+  **At table landing** (read 1 MINOR, not this PR), on its own PR: commit the setA fix validation's fetch (an
+  `arrays-a-run-<date>/fetch-<stamp>/s.out`), run the generator with `--validation-fetch` on it, drop `setA139` from
+  both PENDING lists, add the table and its `tables/SHA256SUMS` line, regenerate the pins (`fill_arrays_a_pins.py`),
+  and run the landing tests in `test_run_arrays_a.py` and `test_arrays_a_scripts.py` with the bound class and its one
+  debug member. Before the GO, the login's dry submit must show `--array=0-3%4` (read 2 MINOR: the throttle is asserted
+  at landing, on the rendered submit).
 
   The other test files have setA139 cases too: `test_run_arrays_a.py` (the class is frozen; PENDING has no table) and
   `test_class_manifest_arrays_a.py` (A139Hook, every universes139 hook test on a setA139 PW). `test_arrays_a_scripts.py`
   has the producer line, a JobScript pass case, Login (stops at the PENDING table, then `ensarradbg_a39` given one),
   Launcher, Fetch and Pins (`test_a_pending_class_is_unbound_until_its_table_lands`).
-- **Mutants:** `tests/mutants_arrays_a.py` adds 99: SA139 (50 Python and 9 script) and SA139R1 (37 Python and 3
-  script; read 1's fetch binding, done chain, exact code set, `check_setA139`, the fetch's member records and the
-  plan's throttle). It
-  also retargets 53 older mutants that this class's edits moved, each with its intent unchanged. Three
-  (`U-validations-set-unchecked`, `U-shape-unchecked`, `CM-139-verifier-print`) are scoped to universes139 (read 1
-  NIT). Three SA139 generator mutants of the replaced validation code were retired, because SA139R1 covers their
-  intent (`SA139-gen-pw-count-any`, `-tasks-any`, `-executed-exact-any`).
+- **Mutants:** `tests/mutants_arrays_a.py` adds SA139 (Python and 9 script), SA139R1 (read 1's fetch binding, done
+  chain, `check_setA139`, the fetch's member records and the plan's throttle) and SA139R2 (53, read 2: `fetch_sections`,
+  pilot-c's pinned reader, the setA fetch's PW, footer and manifest, the task records bound to the attempt, the
+  frozen guard's child and isolation, NaN, and `check_setA139`'s fetch, template and table-step pins). check_packing
+  mutants run its own tests and test_setA139 Builder. It also retargets older mutants that this class's edits moved,
+  each with its intent unchanged. Three (`U-validations-set-unchecked`, `U-shape-unchecked`, `CM-139-verifier-print`)
+  are scoped to universes139 (read 1 NIT). `T-sums-first-line` is renamed `T-sums-missing-ok`, for what it now does
+  (read 2 NIT). **Retired** (their code is gone):
+  - in read 1, `SA139-gen-val-count-any`, `-val-main-any` and `-executed-empty-ok` (read 2 NIT corrected this list);
+  - in read 2, 16 mutants of the code it replaced (`SA139-gen-chk-reference-any`, `-chk-refcode-any`,
+    `-chk-refcode-hex-any`, `-executed-producer-any`, `-pw-any`, `-pw-count-any`, `-block-twice-ok`, `-block-sha-any`,
+    `-block-len-any`, `-rec-passall-any`, `-rec-plan-any`, `-attempt-checks-any`, `-repeat-any`, `-refcode-meta-any`,
+    `-executed-exact-any`, `-stage1-dropped`). Each has an SA139R2 or check_packing replacement on the new code
+    (`-r2` suffixes, `SA139-cp-*`, `-gen-fg-*`, `-gen-code-*`).
 
 ## Files
 

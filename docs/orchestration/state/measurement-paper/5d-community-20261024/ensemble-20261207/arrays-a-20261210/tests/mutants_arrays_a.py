@@ -67,7 +67,7 @@ CK, CM = "check_packing_arrays_a.py", "class_manifest_arrays_a.py"
 #: the class-table generator: its tests read the REAL repository's history (git show), named by ARRAYSA_TABLES_REPO
 MT = "make_arrays_a_tables.py"
 FILL = "fill_arrays_a_pins.py"
-FILE_TESTS = {CK: [["tests/test_check_packing_arrays_a.py"]], CM: [["tests/test_class_manifest_arrays_a.py"]],
+FILE_TESTS = {CK: [["tests/test_check_packing_arrays_a.py"], ["tests/test_setA139.py", "Builder"]], CM: [["tests/test_class_manifest_arrays_a.py"]],
               MT: [["tests/test_make_arrays_a_tables.py"], ["tests/test_setA139.py", "Builder"]], FILL: [[SCRIPTS, "Pins"]]}
 
 MUTANTS = {
@@ -93,7 +93,8 @@ MUTANTS = {
     "C-positive-bool-ok": ("if isinstance(x, bool) or not isinstance(x, (int, float))", "if not isinstance(x, (int, float))", C),
     # --- the committed table and its roster
     "T-sums-unchecked": ('    if table_ref["sha256"] != want:', "    if False:", D),
-    "T-sums-first-line": ('if table_ref["sha256"] != want:', 'if want is not None and table_ref["sha256"] != want:', D),
+    # read 2 of #2202 NIT: named for what it now does (it let a missing SHA256SUMS entry through; once "-first-line")
+    "T-sums-missing-ok": ('    if want is None:                                    # read 2 of setA139', '    if False:                                    # read 2 of setA139', D),
     "T-load-unhashed": ('    if hashlib.sha256(raw).hexdigest() != digest:\n        raise Refused(f"{path} is not {digest}")',
                         '    if False:\n        raise Refused(f"{path} is not {digest}")', D),
     "T-load-schema-any": ('    if doc.get("schema") != schema:', "    if False:", D),
@@ -1062,13 +1063,9 @@ SA139_MUTANTS = {
     "SA139-gen-chk-definition": ('"definition": run.get("definition") == "135", ', '"definition": True, ', MT),
     "SA139-gen-chk-writer": ('"writer": run.get("writer") == SA139["writer"],', '"writer": True,', MT),
     "SA139-gen-chk-class": ('"class": run.get("data_classes") == [SA139["ensemble"]],', '"class": SA139["ensemble"] in run.get("data_classes", []),', MT),
-    "SA139-gen-chk-reference-any": ('"reference": Path(str(run.get("reference") or "")).name == f"{SA139_VAL_MEMBER}.npz"\n              and run.get("reference_sha256") == ref_sha,', '"reference": True,', MT),
     "SA139-gen-chk-reference-digest-any": ('\n              and run.get("reference_sha256") == ref_sha,', ',', MT),
-    "SA139-gen-chk-refcode-any": ('"reference code": bool(ref_py) and ref_py == py(meta.get("code_sha256")),', '"reference code": True,', MT),
-    "SA139-gen-chk-refcode-hex-any": ('"reference code": bool(ref_py) and ', '"reference code": ', MT),
     "SA139-gen-chk-wrapper": ('"wrapper": run.get("wrapper_code_sha256") == fixval_digests(repo, commit)}', '"wrapper": True}', MT),
     "SA139-gen-fixval-digests-dropped": ('                for p in names})\n    return out', '                for p in []})\n    return out', MT),
-    "SA139-gen-executed-producer-any": ('        if hashlib.sha256(mpt.show(repo, producer, rel, binary=True)).hexdigest() != v:', '        if False:', MT),
     "SA139-gen-cmd-fix-sha-other": ('"--expect-fix-files-sha256", fix_sha, "--", *ed[1:]]', '"--expect-fix-files-sha256", inputs_sha, "--", *ed[1:]]', MT),
     "SA139-gen-cmd-dashdash-dropped": ('fix_sha, "--", *ed[1:]]', 'fix_sha, *ed[1:]]', MT),
     "SA139-gen-cmd-wrapper-kept": ('"--", *ed[1:]]', '"--", *ed]', MT),
@@ -1102,29 +1099,17 @@ SCRIPT_MUTANTS.update(SA139_SCRIPT_MUTANTS)
 # read 1 of #2202: the generator's fetch binding, done chain and exact code set; check_setA139's class values; the
 # setA fetch's member records
 SA139R1_MUTANTS = {
-    "SA139-gen-pw-any": ('    if len(pws) != 1 or not SETA_PW_RE.fullmatch(pws[0].decode()):', '    if not pws:', MT),
-    "SA139-gen-pw-count-any": ('    if len(pws) != 1 or not SETA_PW_RE.fullmatch(pws[0].decode()):', '    if not SETA_PW_RE.fullmatch(pws[0].decode()):', MT),
-    "SA139-gen-block-twice-ok": ('        if path in out:\n            raise Refused(f"{what}: {path} is printed twice")', '        if False:\n            raise Refused(f"{what}: {path} is printed twice")', MT),
-    "SA139-gen-block-sha-any": ('        if hashlib.sha256(body).hexdigest() != sha:\n            raise Refused(f"{what}: the block', '        if False:\n            raise Refused(f"{what}: the block', MT),
-    "SA139-gen-block-len-any": ('        if len(body) != n or raw[end:end + 1] != b"\\n":', '        if raw[end:end + 1] != b"\\n" and False:', MT),
     "SA139-gen-json-dup-ok": ('        if len(keys) != len(set(keys)):\n            raise Refused(f"{what}: a repeated JSON key")', '        if False:\n            raise Refused(f"{what}: a repeated JSON key")', MT),
     "SA139-gen-tasks-any": ('    if tasks != ["main/task-0/arrays-run.json", "repeat/task-0/arrays-run.json"]:', '    if "main/task-0/arrays-run.json" not in tasks or "repeat/task-0/arrays-run.json" not in tasks:', MT),
     "SA139-gen-rec-table-any": (' and rec.get("table") == want_table and', ' and', MT),
     "SA139-gen-rec-producer-any": (' and rec.get("producer_commit") == producer\n', '\n', MT),
-    "SA139-gen-rec-passall-any": ('                and rec.get("pass_all") is True and recs["main"].get("plan") == rec.get("plan")):', '                and recs["main"].get("plan") == rec.get("plan")):', MT),
-    "SA139-gen-rec-plan-any": (' and recs["main"].get("plan") == rec.get("plan")):', '):', MT),
     "SA139-gen-rec-class-any": (' and rec.get("class") == "setA"\n', '\n', MT),
     "SA139-gen-attempt-rc-any": ('row.get("rc") != 0 \\\n', 'False \\\n', MT),
-    "SA139-gen-attempt-checks-any": (' or obj(row.get("checks")).get("pass") is not True:', ':', MT),
     "SA139-gen-attempt-only-any": ('    if list(att or {}) != [SA139_VAL_MEMBER] or not isinstance(row, dict)', '    if not isinstance(row, dict)', MT),
-    "SA139-gen-repeat-any": ('    if obj(recs["repeat"].get("c_repeat")).get("pass") is not True:', '    if False:', MT),
     "SA139-gen-chain-sums-sha-any": ('             and done.get("sha256sums_sha256") == hashlib.sha256(sums_raw).hexdigest()\n', '\n', MT),
     "SA139-gen-chain-products-any": ('             and isinstance(done.get("products"), dict) and done["products"] == listed\n', '             and isinstance(done.get("products"), dict)\n', MT),
     "SA139-gen-chain-sums-name-any": ('             and done.get("sha256sums", "SHA256SUMS") == "SHA256SUMS"\n', '\n', MT),
     "SA139-gen-argv-table-any": ('"argv snapshot": cc.get("argv_sha256") == argv_sha and run.get("task_argv_sha256") == argv_sha,', '"argv snapshot": cc.get("argv_sha256") is not None and cc.get("argv_sha256") == run.get("task_argv_sha256"),', MT),
-    "SA139-gen-refcode-meta-any": ('"reference code": bool(ref_py) and ref_py == py(meta.get("code_sha256")),', '"reference code": bool(ref_py),', MT),
-    "SA139-gen-executed-exact-any": ('    if executed != want:\n', '    if not executed:\n', MT),
-    "SA139-gen-stage1-dropped": ('    want = {**member.get("code_sha256", {}),\n            SA139_STAGE1: hashlib.sha256(mpt.show(repo, producer, SA139_STAGE1, binary=True)).hexdigest()}', '    want = {**member.get("code_sha256", {})}', MT),
     "SA139-gen-digests-tests-in": (' and not Path(p).name.startswith("test_"))', ')', MT),
     "SA139-chk-off": ('    if cls == "setA139":\n        check_setA139(table, members, wrapper)', '    if False:\n        check_setA139(table, members, wrapper)', D),
     "SA139-chk-fix-any": ('    if (fix.get("path"), fix.get("sha256")) != SA139_FIX:', '    if False:', D),
@@ -1147,6 +1132,74 @@ SA139R1_SCRIPT_MUTANTS = {
 SA139R1_MUTANTS["SA139-plan-throttle-5"] = ('"setA139": {\n   "array_max_concurrent": 4,', '"setA139": {\n   "array_max_concurrent": 5,', "plan.json")
 MUTANTS.update(SA139R1_MUTANTS)
 SCRIPT_MUTANTS.update(SA139R1_SCRIPT_MUTANTS)
+# read 2 of #2202 (M1-M4, the director's D01 and M3 conditions): the top-level fetch reader (check_packing's
+# fetch_sections, shared by the generator and check_setA139), pilot-c's pinned byte-exact reader, the task records bound
+# to the attempt, the frozen guard's hermetic child, and check_setA139's fetch, template and table-step pins. Retired
+# by this round (their code is gone; each replacement is named in the README): SA139-gen-chk-reference-any,
+# -chk-refcode-any, -chk-refcode-hex-any, -executed-producer-any, -pw-any, -pw-count-any, -block-twice-ok, -block-sha-any,
+# -block-len-any, -rec-passall-any, -rec-plan-any, -attempt-checks-any, -repeat-any, -refcode-meta-any,
+# -executed-exact-any, -stage1-dropped
+SA139R2_MUTANTS = {
+    # check_packing_arrays_a.fetch_sections (CK: its own tests and test_setA139 Builder)
+    "SA139-cp-len-any": ('            if len(body) != n or raw[nxt + n:nxt + n + 1] != b"\\n":\n                raise Unreadable', '            if False:\n                raise Unreadable', CK),
+    "SA139-cp-sha-any": ('            if hashlib.sha256(body).hexdigest() != m[2].decode():', '            if False:', CK),
+    "SA139-cp-dup-ok": ('            if path in blocks:\n                raise Unreadable', '            if False:\n                raise Unreadable', CK),
+    "SA139-cp-region-unended": ('        if line.startswith((b"== TAIL ", b"== MANIFEST")):\n            return pre, blocks, i', '        if False:\n            return pre, blocks, i', CK),
+    "SA139-cp-stray-ok": ('        if region and not line.startswith((b"== SKIPPED ", b"FETCH-ERROR ")):', '        if False:', CK),
+    "SA139-cp-sacct-whole-text": ('"\\n".join(l.decode() for l in pre) + "\\n",', 'text,', CK),
+    "SA139-cp-files-whole-text": ('    for rel, body in fetch_sections(text.encode())[1].items():', '    for rel, body in ((m[1], m[2].encode()) for m in re.finditer(r"^== FILE (\\S+) sha256=[0-9a-f]{64} bytes=\\d+\\n(.*?)(?=^== |\\Z)", text, re.S | re.M)):', CK),
+    # the generator: pilot-c's reader and the setA fetch
+    "SA139-gen-pilotc-pin-any": ('    if hashlib.sha256(raw).hexdigest() != PILOT_C_FETCH_SHA:', '    if False:', MT),
+    "SA139-gen-pilotc-dup-ok": ('        if path in out:\n            raise Refused(f"{PILOT_C_FETCH}: {path} is printed twice")', '        if False:\n            raise Refused(f"{PILOT_C_FETCH}: {path} is printed twice")', MT),
+    "SA139-gen-pilotc-sha-any": (' or hashlib.sha256(body).hexdigest() != sha:\n            raise Refused(f"{PILOT_C_FETCH}', ':\n            raise Refused(f"{PILOT_C_FETCH}', MT),
+    "SA139-gen-pw-prod-any": ('    if not m or not SETA_PW_RE.fullmatch(m[1].decode()):', '    if not m:', MT),
+    "SA139-gen-pw-any-line": ('    m = _PW_LINE.fullmatch(pre[0]) if pre else None', '    m = next(filter(None, (_PW_LINE.fullmatch(l) for l in raw.split(b"\\n")[::-1])), None)', MT),
+    "SA139-gen-footer-any": ('\n            and _FOOTER.fullmatch(lines[-2])):', '):', MT),
+    "SA139-gen-manifest-any": (' and b"== MANIFEST" in raw[end:]\n', '\n', MT),
+    "SA139-gen-reader-whole-text": ('        pre, blocks, end = cp.fetch_sections(raw)', '        pre, blocks, end = cp.fetch_sections(raw)\n        blocks = {**blocks, **{m[1].decode(): raw[m.end() + 1:m.end() + 1 + int(m[3])] for m in cp.FILE_HEAD.finditer(raw)}}', MT),
+    # M1: the task records bound to the attempt
+    "SA139-gen-rec-passall-any-r2": (' and rec.get("pass_all") is True and rec.get("deploy_commit") == deploy', ' and rec.get("deploy_commit") == deploy', MT),
+    "SA139-gen-rec-deploy-any": (' and rec.get("deploy_commit") == deploy and rec.get("plan")', ' and rec.get("plan")', MT),
+    "SA139-gen-rec-plan-any-r2": (' and rec.get("plan") == want_plan\n', '\n', MT),
+    "SA139-gen-pre-pass-any": ('                and pre.get("pass") is True and isinstance', '                and isinstance', MT),
+    "SA139-gen-pre-shared-any": (' and pre == obj(main.get("preflight"))\n', '\n', MT),
+    "SA139-gen-kin-path-any": (' and kin.get("path") == want_kin["path"]\n', '\n', MT),
+    "SA139-gen-kin-shared-any": (' and kin == obj(main.get("kinematics_table"))):', '):', MT),
+    "SA139-gen-attempt-checks-any-r2": (' or obj(row.get("checks")).get("pass") is not True or not row.get("node"):', ' or not row.get("node"):', MT),
+    "SA139-gen-attempt-node-any": (' is not True or not row.get("node"):', ' is not True:', MT),
+    "SA139-gen-repeat-top-any": ('    if obj(rep.get("c_repeat")).get("pass") is not True or crep.get("pass") is not True', '    if crep.get("pass") is not True', MT),
+    "SA139-gen-repeat-row-any": (' or crep.get("pass") is not True \\\n', ' \\\n', MT),
+    "SA139-gen-repeat-nodes-any": ('            or crep.get("nodes") != [rows["main"]["node"], rows["repeat"]["node"]] \\\n', '', MT),
+    "SA139-gen-repeat-same-node-ok": (' \\\n            or rows["main"]["node"] == rows["repeat"]["node"]:', ':', MT),
+    "SA139-gen-bitwise-empty-ok": ('    if not bitwise or not all(', '    if not all(', MT),
+    "SA139-gen-bitwise-listed-any": (' and listed.get(r) == v[0]\n', '\n', MT),
+    "SA139-gen-chk-task-argv": ('"task argv": task_argv is not None and run.get("task_argv") == task_argv,', '"task argv": True,', MT),
+    "SA139-gen-chk-reference-path-any": ('"reference": run.get("reference") == f"{pw}/deploy/wrapper/{member[\'reference\']}"\n              and ', '"reference": ', MT),
+    "SA139-gen-chk-node": ('"node": run.get("node") == rows["main"]["node"],', '"node": True,', MT),
+    "SA139-gen-chk-table": ('"table": run.get("table") == want_kin["path"],', '"table": True,', MT),
+    "SA139-gen-json-nan-ok": ('        raise Refused(f"{what}: the JSON constant {c}")', '        return float(c)', MT),
+    # M3: the frozen guard (its child, its isolation and its comparisons)
+    "SA139-gen-fg-blob-any": ('    if hashlib.sha1(b"blob %d\\0" % len(data) + data).hexdigest() != blob:', '    if False:', MT),
+    "SA139-gen-fg-fileset-any": ('if have != sorted(cfg["blobs"]):', 'if False:', MT),
+    "SA139-gen-fg-env-kept": ('["/usr/bin/env", "-i", "PATH=/usr/bin:/bin", sys.executable, "-I", "-B",', '[sys.executable, "-I", "-B",', MT),
+    "SA139-gen-fg-isolated-off": ('sys.executable, "-I", "-B", "-c", _FROZEN_CHILD,', 'sys.executable, "-B", "-c", _FROZEN_CHILD,', MT),
+    "SA139-gen-fg-cwd-repo": ('cwd=t / "cwd", capture_output=True', 'cwd=str(repo), capture_output=True', MT),
+    "SA139-gen-fg-refused-any": ('    if r.returncode != 0 or "refused" in out:', '    if False:', MT),
+    "SA139-gen-fg-declared-dropped": ('        for base in {*fix["files"], *recorded}:', '        for base in recorded:', MT),
+    "SA139-gen-refcode-any-r2": ('    if py(run.get("reference_code_sha256")) != py(g["reference_files"]) or not py(g["reference_files"]):', '    if False:', MT),
+    "SA139-gen-code-any": ('    if code != want_run:', '    if False:', MT),
+    "SA139-gen-code-root-any": ('    if code != want_run:', '    if {Path(k).name: v for k, v in code.items()} != {Path(k).name: v for k, v in want_run.items()}:', MT),
+    "SA139-gen-table-code-any": ('    if want_table_code != g["pins"]:', '    if False:', MT),
+    "SA139-gen-stage1-dropped-r2": ('    want_table_code = {**member.get("code_sha256", {}), SA139_STAGE1: g["pins"].get(SA139_STAGE1)}', '    want_table_code = {**member.get("code_sha256", {})}', MT),
+    "SA139-gen-executed-table": ('"executed": dict(sorted(g["pins"].items())), "fetch": fetch,', '"executed": dict(sorted(member.get("code_sha256", {}).items())), "fetch": fetch,', MT),
+    # M4: check_setA139's fetch binding, argv template and table step
+    "SA139-chk-fetch-path-any": ('    if not SA139_FETCH.fullmatch(fetch) or not HEX64.fullmatch(', '    if not HEX64.fullmatch(', D),
+    "SA139-chk-fetch-pw-any": (' v["done"] != f"{m[1]}/main/task-0/data_b1_j101/ensemble_data.done" or', ' False or', D),
+    "SA139-chk-fetch-marker-any": (' \\\n            or hashlib.sha256(marker).hexdigest() != v.get("sha256"):', ':', D),
+    "SA139-chk-template-any": ('        if hashlib.sha256(json.dumps(template, separators=(",", ":")).encode()).hexdigest() != SA139_ARGV_TEMPLATE:', '        if False:', D),
+    "SA139-chk-table-step-any": ('    if table.get("table") != SA139_TABLE_STEP:', '    if False:', D),
+}
+MUTANTS.update(SA139R2_MUTANTS)
 
 SKIP_LINE = re.compile(r"""(?: \.\.\. |^)skipped (?:'(.*)'|"(.*)")$""", re.M)
 SUMMARY = re.compile(r"^(?:OK|FAILED) \((.*)\)$", re.M)
