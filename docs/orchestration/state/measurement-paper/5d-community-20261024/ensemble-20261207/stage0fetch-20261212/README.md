@@ -407,8 +407,13 @@ Wiring:
 Run 3 changes the login and connect shas. Run 2's submit and fetch stay bound to their own M.
 
 Tests: Stager3, Stager3H, Recv3, Send3, Login3, Job3, Fetch3, Launcher3 and Generator3 (the pins equal the records;
-the director's line refs; drift caught, including the A9 cross-check).
+the director's line refs; drift caught, including the A9 cross-check). Until the merge of main (2026-12-15) these 32
+tests sat AFTER the `__main__` block, so a direct run never ran them (KI 124's class of defect; MainBlockIsLast now
+refuses it). The merge moved them before ModuleFixtures/MainBlockIsLast, gave Stager3, Stager3H and Recv3 the scrub
+cleanup (the suite's private temp dir must be empty at teardown), and gave Generator3's record copy the fleet-power
+files the generator renders from. On omni-fleet the merged suite runs 241 tests (= the loader's count), OK, 0 skips.
 
 Mutants: U01–U26 are new. S02, S03, S04, S30, S54, S55, R06, R13, G38, R30 and R37 are re-anchored to the edited
-lines, with the same mutations. C31–C34 resolve again. The laptop run is pending an ops slot (VM-exempt: the connect
-tests use BSD `stat -f`).
+lines, with the same mutations. C31–C34 resolve again. NONE of these 41 has run before (the tests that should kill
+them never ran: see above). Their first run is on omni-fleet under an ops slot, with the runner's baseline census;
+the connect tests run there since the fleet portability work (#2167, #2187).
