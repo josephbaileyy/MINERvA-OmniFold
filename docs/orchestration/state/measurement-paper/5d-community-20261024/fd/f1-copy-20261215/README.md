@@ -1,6 +1,6 @@
 # F1 GENIE v3 inputs: CFS copy (f1-copy-20261215)
 
-Owner: tier3-design. Status: **read 1 FAIL, fixed (`reads/read1/`); read 2 FAIL (`reads/read2/`), fixes in progress; mutant run 2
+Owner: tier3-design. Status: **read 1 FAIL, fixed (`reads/read1/`); read 2 FAIL, fixed or disclosed (`reads/read2/`); mutant run 2
 pending. NOT run.** Nothing here has connected to NERSC.
 
 ## Why
@@ -63,16 +63,18 @@ I chose to port it rather than write an xfer job or adapt E's driver. **`port-vs
     read, the copy read, the CFS write, the partial's hash, the post-link hash and its internal verify (1.21 GB each);
     a standalone verify adds 1.21 GB. That is 2.4 MB/s averaged over 3000 s; there is no full-size timing measurement.
     The cert gate needs 4200 s left at preflight and 3600 s before the connect.
-- `test_f1_copy.py` (90 tests after read 1):
+- `test_f1_copy.py` (90 tests after read 2):
   - Records now check the 2 SUMS files and the survival receipt.
-  - The fixture lays out the real three directories, plus a mode-000 stand-in for the protected sibling. During every
-    run SRC_ROOT and f1b3 are mode 0111 (search, no read), so a listing of either would fail the run.
+  - The fixture lays out the real three directories, plus a mode-000 stand-in for the protected sibling. SRC_ROOT and
+    f1b3 are mode 0111 (search, no read) in the copy-then-verify, "never listed" and trace runs and in the linked-f1b3
+    case (its target too). The swap tests open them up for their own renames, so the permission bits are a backstop
+    there; the primary check is the trace, which records every filesystem call of a full copy and verify.
   - New tests: a linked source subdirectory, a source looked up in the wrong directory, "never listed", the one
     protected path under SRC_ROOT, and the diff is current. `test_pass1_mtime` is removed with the mtime pin.
   - Read 1 added: one source tree as opened (swap between opens, parent rebuilt, directory replaced, linked f1b3), the
     pre-copy hash (wrong pin, same size other bytes), a runtime trace of every filesystem call, and decoys of each
     source in the next directory.
-- `mutants_f1_copy.py` (85 mutants after read 1; PIN became PREHASH_PIN):
+- `mutants_f1_copy.py` (86 mutants after read 2; PIN became PREHASH_PIN):
   - PASS1_MTIME removed.
   - SRC_LISTED (a listing of a source parent) and OPEN_DIR_NOFOLLOW (equivalent in #2211; here a linked subdirectory
     makes it the only refusal) added.
@@ -80,13 +82,37 @@ I chose to port it rather than write an xfer job or adapt E's driver. **`port-vs
 
 ## Read 1 (FAIL) and its fixes
 
-The read-1 records are in `reads/`. Read 1 ran before ops' P01 outside-read rule, and the filter, run after the fact,
-refuses its packet. The dispositions file lists each fix and the P01 rework.
+The read-1 records are in `reads/read1/`. Read 1 ran before ops' P01 outside-read rule. The gate, run over the same
+packet afterwards with no reader, refuses it; the director waived that read (DIR-WAIVER-P01-PREGATE-20261215,
+`reads/read1/p01-waiver.txt`). The dispositions file lists each fix and the P01 rework.
 - One source tree as opened: `open_sources()` walks SRC_ROOT once and descends f1b3 once; `still_src()` at the close
   re-names every directory.
 - Pass 2 hashes every source against its pin before DEST exists (rc 9, nothing written).
 - The trace test and the decoys.
 - The token check is the generic ack-token line plus a family check on the rest of the token.
+
+## Read 2 (FAIL) and its fixes
+
+Records: `reads/read2/` (through the P01 gate; attempt 1 in `reads/read2-attempt1/` got no report because of a provider
+content flag). Dispositions: `reads/read2/dispositions.txt`.
+- Fixed:
+  - walk() checks its path lexically, without realpath(), which stat()ed a link's target before refusing it.
+  - The trace records open flags (ancestors must be O_PATH) and both names of every link. It rejects `.`/`..`
+    components and wraps rename, replace, rmdir, chmod, utime, readlink and access too.
+  - PASS1_SIZE, PAR_ONCE, READ_WRONG_DIR and STILL_SRC_LEAF now fail their named tests for the stated reason.
+  - WALK_REALPATH is added. The linked-f1b3 target is search-only too.
+- Disclosed (scope of a path check, not a defect): a concurrent rename of the source tree by the same user.
+  - What holds:
+    - Both modes certify DEST's bytes against the committed sha256 pins, never against the source path.
+    - The source tree is opened once, by identity. still_src() checks at the close that every name still reaches
+      the directory the run used.
+  - What no path check can exclude:
+    - a rename after that last check;
+    - a rename between the opens that makes pass 2 read a same-name file in a directory the run opened. That
+      file must then match its pin or the run ends rc 9 with nothing written.
+  - Neither path lists the root or f1b3, and neither names the protected sibling.
+  - The real precondition: during the window nothing renames fd-f1-20261027. It is josephrb's scratch tree, it has
+    no scheduled writer, and cov2d's fence for F1CFSCOPY/F1CFSVERIFY (still to come) is to hold the window.
 
 ## Fence and COVFIX
 
@@ -119,8 +145,8 @@ connect_f1_copy.sh <launcher sha256> <F1CFSVERIFY token> verify           # its 
 
 ## Still to do before the GO request
 
-1. Mutant run 2 at the PR head, under an ops slot GO. Run 1 at 48592fe4 gave 74/75, with SRC_LISTED INVALID as read 1
-   predicted.
-2. Read 2 (scoped, final) through `hub/outside_read.sh`.
+1. Mutant run 2 at the PR head (86 mutants), FC1 light or under an ops slot GO. Run 1 at 48592fe4 gave 74/75, with
+   SRC_LISTED INVALID as read 1 predicted.
+2. The director's call on read 2's two BLOCKERs, which are disclosed above, not fixed.
 3. cov2d's fence: the families F1CFSCOPY and F1CFSVERIFY, plus the protection confirmation above.
 4. The GO request to the director, by 12-17 12:00Z.

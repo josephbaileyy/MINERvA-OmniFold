@@ -102,7 +102,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SCRIPT=$HERE/f1_copy.py
-SCRIPT_SHA=5cc923a0b039050466dc664d4afa819546c412d5a2fb33e9d3c4295dab31ae21
+SCRIPT_SHA=e1066e283a8e760b0da357472b5662a46730fc2beefccd700bae5725220918c8
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> copy|verify [--check-only]"; exit 2; }
 FLAG=${4:-}

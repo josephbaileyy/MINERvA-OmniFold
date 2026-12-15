@@ -227,10 +227,11 @@ def dparent(when):
 def walk(path):
     """an O_PATH descriptor for the directory `path`, opened one component at a time from "/" with O_NOFOLLOW through
     the previous component's descriptor: a symlink at any component, or one swapped in mid-walk, refuses (ELOOP or
-    ENOTDIR) instead of redirecting. Nothing is read or listed (O_PATH)"""
+    ENOTDIR) instead of redirecting. Nothing is read or listed (O_PATH). The path is checked lexically only (read 2:
+    no realpath(), which would stat a link's target before the walk refuses it)"""
     parts = path.strip("/").split("/")
-    if os.path.realpath(path) != path or any(c in ("", ".", "..") for c in parts):
-        end(9, "%s is not its own realpath" % path)
+    if not path.startswith("/") or path.endswith("/") or any(c in ("", ".", "..") for c in parts):
+        end(9, "%s is not a plain absolute path" % path)
     if HOOK:
         HOOK("before-walk", path)
     fd = os.open("/", OPATH | os.O_DIRECTORY)

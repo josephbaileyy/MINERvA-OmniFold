@@ -214,9 +214,8 @@ class Fence(unittest.TestCase):
                 if not (kw(n, "src_dir_fd") == kw(n, "dst_dir_fd") == "DFD[0]" and kw(n, "follow_symlinks") == "False"
                         and a0 in REL and u(n.args[1]) in REL):
                     bad.append(u(n))
-            elif name == "os.path.realpath":
-                if a0 != "path":
-                    bad.append(u(n))
+            elif name == "os.path.realpath":    # read 2: walk() checks its path lexically; realpath() stats targets
+                bad.append(u(n))
             elif name == "walk":
                 if a0 not in ("DEST_PARENT", "SRC_ROOT"):
                     bad.append(u(n))
@@ -276,7 +275,7 @@ class Generator(unittest.TestCase):
         self.assertEqual(re.findall(r"^SCRIPT_SHA=([0-9a-f]{64})$", SH.read_text(), re.M), [sha(PY.read_bytes())])
 
     def test_the_port_diff_is_current(self):
-        """port-vs-2211.diff is what make_f1_copy.py --diff writes from LR's files at HEAD and this package's"""
+        """port-vs-2211.diff is what make_f1_copy.py --diff writes from LR's files at LR_REV and this package's"""
         import importlib.util
         spec = importlib.util.spec_from_file_location("make_f1_copy", MK)
         mk = importlib.util.module_from_spec(spec); spec.loader.exec_module(mk)
@@ -381,20 +380,29 @@ class Case:
 
 
 SUBS = ["f1b3/gen5d", "f1b3/gst", "f1a"]
-# appended to the test copy's constants block only: every filesystem call is logged as <call>\t<dir path>\t<arg>
+# appended to the test copy's constants block only: every filesystem call is logged as
+# <call>\t<dir path>\t<arg>\t<extra>; extra is open()'s flags, or link()'s destination as <dir path>/<name> (read 2)
 TRACER = """
 _T = open(%r, "a")
+_RL = os.readlink                     # bound before the wrapping below: the tracer's own lookups are not traced
+def _fdpath(d):
+    return _RL("/proc/self/fd/%%d" %% d) if isinstance(d, int) else ""
 def _trace(name, f):
     def g(*a, **k):
-        d = k.get("dir_fd", k.get("src_dir_fd"))
-        base = os.readlink("/proc/self/fd/%%d" %% d) if isinstance(d, int) else ""
+        base = _fdpath(k.get("dir_fd", k.get("src_dir_fd")))
         arg = a[0] if a else ""
         if isinstance(arg, int):
-            base, arg = os.readlink("/proc/self/fd/%%d" %% arg), ""
-        _T.write("%%s\\t%%s\\t%%s\\n" %% (name, base, arg)); _T.flush()
+            base, arg = _fdpath(arg), ""
+        extra = ""
+        if name == "open":
+            extra = "%%d" %% (a[1] if len(a) > 1 else k.get("flags", 0))
+        elif name == "link":
+            extra = _fdpath(k.get("dst_dir_fd")).rstrip("/") + "/" + str(a[1] if len(a) > 1 else k.get("dst", ""))
+        _T.write("%%s\\t%%s\\t%%s\\t%%s\\n" %% (name, base, arg, extra)); _T.flush()
         return f(*a, **k)
     return g
-for _n in ("open", "lstat", "listdir", "scandir", "stat", "mkdir", "unlink", "link"):
+for _n in ("open", "lstat", "listdir", "scandir", "stat", "mkdir", "unlink", "link", "rename", "replace", "rmdir",
+           "chmod", "utime", "readlink", "access"):
     setattr(os, _n, _trace(_n, getattr(os, _n)))
 """
 
@@ -464,6 +472,7 @@ class Copy(unittest.TestCase):
         f = list(self.c.files); f[3] = f[3][:2] + (f[3][2] + 1, f[3][3])
         rc, out = self.c.run("copy", files=f)
         self.assertEqual(rc, 9, out); self.assertFalse(self.c.dest.exists())
+        self.assertIn("expected regular, uid", last(out))         # read 2: pass 1's refusal, not the pre-copy hash's
 
     def test_a_source_in_the_wrong_directory(self):
         f = list(self.c.files); f[6] = ("f1b3/gen5d",) + f[6][1:]                 # f1a's flux file looked for in gen5d
@@ -500,7 +509,7 @@ class Copy(unittest.TestCase):
     def test_pass1_a_linked_f1b3(self):
         self.c.unlock_tree()                                       # f1b3 itself a link to a same-uid directory
         os.rename(self.c.src / "f1b3", self.c.d / "f1b3-real"); os.symlink(self.c.d / "f1b3-real", self.c.src / "f1b3")
-        os.chmod(self.c.src, 0o111)
+        os.chmod(self.c.d / "f1b3-real", 0o111); os.chmod(self.c.src, 0o111)   # read 2: the target search-only too
         self._pass1_refuses("linked f1b3")
 
     def test_the_source_root_and_f1b3_are_never_listed(self):
@@ -550,10 +559,11 @@ class Copy(unittest.TestCase):
 
     def test_a_source_directory_replaced_during_the_verify(self):
         self.assertEqual(self.c.run("copy")[0], 0)
-        r = str(self.c.src)                                        # the files keep their keys: only the directory moved
+        # read 2: f1a moves aside WITH its members, so the run's descriptor still reaches every one and every key holds;
+        # a new empty f1a takes the name. Only the closing name check (still_src's leaf) can see it.
+        r = str(self.c.src)
         self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
-                       "        r = %r; os.rename(r + '/f1a', r + '/f1a.old'); os.mkdir(r + '/f1a')\n"
-                       "        for n in os.listdir(r + '/f1a.old'): os.rename(r + '/f1a.old/' + n, r + '/f1a/' + n)" % r)
+                       "        r = %r; os.rename(r + '/f1a', r + '/f1a.old'); os.mkdir(r + '/f1a')" % r)
         os.chmod(self.c.src, 0o711)                                # the hook renames in SRC_ROOT: write, still no read
         rc, out = self.c.run("verify")
         self.assertEqual(rc, 1, out)
@@ -564,33 +574,48 @@ class Copy(unittest.TestCase):
         ancestors, SRC_ROOT and f1b3 (O_PATH), the 3 source directories, each source in its own directory, DEST_PARENT
         (O_PATH; LEAF made in it) and DEST's members; only DEST is listed; nothing names prep"""
         self.c.trace = self.c.d / "trace.tsv"
-        self.assertEqual(self.c.run("copy")[0], 0)
-        self.assertEqual(self.c.run("verify")[0], 0)
+        rcs = [self.c.run("copy")[0], self.c.run("verify")[0]]   # read 2: the exit codes are judged after the trace
         rows = [l.split("\t") for l in self.c.trace.read_text().splitlines()]
+        self.assertTrue(rows and all(len(r) == 4 for r in rows), rows[:3])
         root, dest, parent = str(self.c.src), str(self.c.dest), str(self.c.parent)
         anc = lambda p: {"/" + "/".join(p.strip("/").split("/")[:i]) for i in range(1, len(p.strip("/").split("/")) + 1)} | {"/"}
         walked = anc(root + "/f1b3") | anc(parent)
         dirs = {root + "/" + s for s in SUBS}
         files = {root + "/" + f[0] + "/" + f[1] for f in self.c.files}
+        indest = lambda x: x == dest or (x.startswith(dest + "/") and "/" not in x[len(dest) + 1:])
         bad = []
-        for call, base, arg in rows:
+        for call, base, arg, extra in rows:
             full = arg if arg.startswith("/") or not arg else (base.rstrip("/") + "/" + arg)
             full = full or base
+            if any(c in (".", "..", "") for c in full.strip("/").split("/")) and full != "/":
+                bad.append((call, full, "not a plain path")); continue     # read 2: no DEST/../x passes a prefix test
             if "prep" in full or "/f1b3.old" in full:
                 bad.append((call, full)); continue
             if call in ("listdir", "scandir"):
                 ok = full == dest
-            elif call in ("open", "lstat", "stat"):
-                ok = full in walked or full in dirs or full in files or full == dest or full.startswith(dest + "/")
-            else:                                                  # mkdir, unlink, link: DEST and its members only
-                ok = full == dest or full.startswith(dest + "/")
+            elif call == "open":
+                fl = int(extra)                                    # read 2: an ancestor is only ever an O_PATH open
+                if full in walked:
+                    ok = bool(fl & os.O_PATH) and bool(fl & os.O_DIRECTORY)
+                else:
+                    ok = full in dirs or full in files or indest(full)
+            elif call == "lstat":
+                ok = full in dirs or full in files or indest(full)
+            elif call == "link":                                   # read 2: both names in DEST, one level
+                ok = indest(full) and indest(extra) and full != dest and extra != dest
+            elif call in ("mkdir", "unlink"):
+                ok = indest(full)
+            else:                                                  # stat, rename, replace, rmdir, chmod, utime, ...
+                ok = False
             if not ok:
-                bad.append((call, full))
+                bad.append((call, full, extra))
         self.assertEqual(bad, [])
-        opened = {full for call, base, arg in rows if call == "open"
+        opened = {full for call, base, arg, extra in rows if call == "open"
                   for full in [base.rstrip("/") + "/" + arg] if base.startswith(root)}
         self.assertEqual(sorted(opened & files), sorted(files))   # every source opened, each in its own directory
         self.assertEqual([r for r in rows if r[0] in ("listdir", "scandir") and r[1] != dest], [])
+        self.assertTrue(any(r[0] == "link" for r in rows))         # the link rows were traced (copy publishes by link)
+        self.assertEqual(rcs, [0, 0])                              # so a call out of scope fails on the trace first
 
     def test_a_source_grown_during_the_read(self):
         n, size = self.c.files[1][1:3]

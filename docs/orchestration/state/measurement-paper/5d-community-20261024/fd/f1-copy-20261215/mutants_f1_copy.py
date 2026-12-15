@@ -3,7 +3,8 @@
 and of make_f1_copy.py --check, plus the fence's static rules (no listing outside DEST, O_NOATIME on every source open,
 the exact remote command). LR's mutants_gen5d_refs.py (../../../v2-20261130/gen5d-refs-cfs-20261215/, PR #2211) with
 the F1 names; PASS1_MTIME is gone with the mtime pin; SRC_LISTED, OPEN_DIR_NOFOLLOW and (read 1) SRC_LISTED_F1B3,
-PAR_ONCE, STILL_SRC*, PREHASH_*, PREP_OPATH and READ_WRONG_DIR are new; PIN became PREHASH_PIN. The scoring is binding 3's (named-target), as mutants_2k.py's, whose runner this is.
+PAR_ONCE, STILL_SRC*, PREHASH_*, PREP_OPATH and READ_WRONG_DIR are new; PIN became PREHASH_PIN; read 2 added
+WALK_REALPATH and re-pointed PAR_ONCE, PASS1_SIZE, READ_WRONG_DIR and STILL_SRC_LEAF's tests. The scoring is binding 3's (named-target), as mutants_2k.py's, whose runner this is.
 
 Each run makes ONE `git clone --shared` of this checkout's HEAD into a temporary directory, sparse to the paths the
 tests read (the source tree is never written; the records and the protected-path union are read with `git show HEAD:`
@@ -70,7 +71,7 @@ M = [
     # --- read 1: one source tree as opened, still named at the end; the protected sibling never touched
     ("copy", "DESCEND_NOFOLLOW", "nxt = os.open(c, OPATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)",
      "nxt = os.open(c, OPATH | os.O_DIRECTORY, dir_fd=fd)", "test_pass1_a_linked_f1b3"),
-    ("copy", "PAR_ONCE", "        if par not in PAR:\n", "        if True:\n",
+    ("copy", "PAR_ONCE", "        if par not in PAR:\n", "        if par:\n",       # read 2: f1b3 re-descended for gst
      "test_a_source_tree_swapped_between_directory_opens_refuses"),
     ("copy", "STILL_SRC", "    still_src()\n", "", "test_a_source_parent_rebuilt_during_the_copy"),
     ("copy", "STILL_SRC_PARENT", "if (a.st_ino, a.st_dev) != (b.st_ino, b.st_dev):", "if False:",
@@ -90,6 +91,8 @@ M = [
     ("copy", "OPEN_DIR_NOFOLLOW", "fd = os.open(leaf, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=pfd)",
      "fd = os.open(leaf, os.O_RDONLY | os.O_DIRECTORY, dir_fd=pfd)", "test_pass1_a_linked_source_subdir"),
     ("copy", "PASS1_NLINK", "or s.st_nlink != 1 or s.st_size", "or s.st_size", "test_pass1_link_missing_and_hardlink"),
+    ("copy", "WALK_REALPATH", "    parts = path.strip(\"/\").split(\"/\")\n",
+     "    parts = path.strip(\"/\").split(\"/\"); os.path.realpath(path)\n", "test_the_trace_stays_in_scope"),
     ("copy", "WALK_NOFOLLOW", "nfd = os.open(c, OPATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)",
      "nfd = os.open(c, OPATH | os.O_DIRECTORY, dir_fd=fd)", "test_a_dest_parent_component_swapped_to_a_link_refuses"),
     # --- copy: a fresh DEST only, one instance
@@ -229,8 +232,8 @@ M = [
 ]
 # Not mutants, by design:
 # - equivalent (a second refusal of the same case precedes or follows, with the same exit and the same files):
-#   walk()'s realpath pre-check (the per-component O_NOFOLLOW refuses the same link: WALK_NOFOLLOW is the one tested,
-#   with a swap after the pre-check); pass 1's S_ISREG (an lstat through a source directory's descriptor of a symlink
+#   walk()'s lexical path check (the per-component O_NOFOLLOW refuses a link: WALK_NOFOLLOW; read 2 removed the
+#   realpath() pre-check, and WALK_REALPATH puts it back for the trace to catch); pass 1's S_ISREG (an lstat through a source directory's descriptor of a symlink
 #   is not the pinned size, and copy_one's open has O_NOFOLLOW). (open_dir's O_NOFOLLOW on the leaf was equivalent in
 #   #2211; here a linked source subdirectory makes it the only refusal: OPEN_DIR_NOFOLLOW);
 #   verify's "DEST does not exist" (open_dir's OSError is also rc 9 with nothing written); the window's 7-line shape
