@@ -123,12 +123,24 @@ def root_places(M, meta: dict) -> list[dict]:
     return out
 
 
+def check_roots(found: dict) -> None:
+    """LR: E1's root places are exactly the four forcedbins paths; every other row's are none."""
+    if set(found) != {"E1_-", "fs4_T0B0_C3_s800008", "fs4_T0B0_B_closure_nuwro"}:
+        raise Stop(f"the root-leaf check saw rows {sorted(found)}, not the three")
+    for tid, lst in found.items():
+        got = sorted(x["place"] for x in lst)
+        want = sorted(E1_PLACES) if tid == "E1_-" else []
+        if got != want:
+            raise Stop(f"{tid}: the run root occurs at {got}, not exactly at {want}")
+
+
 def sha_file(M, path: str) -> str:
     return hashlib.sha256(M.read_bytes(path)).hexdigest()
 
 
-def pre(a, pins: dict) -> dict:
-    rec = {"schema": "e-witness-pre/1", "steps": []}
+def pre(a, pins: dict, rec: dict) -> dict:
+    """Fills ``rec`` step by step, so a stop keeps the steps that passed (and step 4's places when it fails)."""
+    rec["steps"] = []
     M, _ = load_compare(a.nd, pins)
     rows = {**{tid: {**r, "deploy": a.deploy_t0} for tid, r in pins["t0"]["rows"].items()},
             "E1_-": {**pins["e1"], "deploy": a.deploy_e1, "deploy_pin": pins["e1"]["pin"]}}
@@ -165,12 +177,11 @@ def pre(a, pins: dict) -> dict:
     rec["steps"].append({"step": 3, "ok": True, "code_identity": ident})
     # 4. root leaves
     found = {tid: root_places(M, metas[tid]) for tid in rows}
-    for tid, lst in found.items():
-        got = sorted(x["place"] for x in lst)
-        want = sorted(E1_PLACES) if tid == "E1_-" else []
-        if got != want:
-            rec["steps"].append({"step": 4, "ok": False, "root_places": found})
-            raise Stop(f"{tid}: the run root occurs at {got}, not exactly at {want}")
+    try:
+        check_roots(found)
+    except Stop:
+        rec["steps"].append({"step": 4, "ok": False, "root_places": found})
+        raise
     rec["steps"].append({"step": 4, "ok": True, "root_places": found})
     # 5. edges in place
     for name, digest in pins["e1"]["edges_sha256"].items():
@@ -182,9 +193,10 @@ def pre(a, pins: dict) -> dict:
     return rec
 
 
-def compare(a, pins: dict) -> dict:
+def compare(a, pins: dict, out: dict) -> dict:
+    """Fills ``out`` row by row, so a stop keeps the rows already compared."""
+    out["rows"] = {}
     M, T = load_compare(a.nd, pins)
-    out = {"schema": "e-witness-compare/1", "rows": {}}
     pairs = {tid: (f"{a.witness}/{r['out_rel']}", r["reference"]) for tid, r in pins["t0"]["rows"].items()}
     pairs["E1_-"] = (f"{a.witness}/{pins['e1']['out_rel']}", pins["e1"]["reference"])
     for tid, (new, old) in pairs.items():
@@ -253,19 +265,20 @@ def main(argv=None) -> int:
         print(f"STOP: {a.record} exists", file=sys.stderr)
         return 3
     pins = json.loads(Path(a.pins).read_text())
+    rec = {"schema": f"e-witness-{a.command}/1"}
     try:
         if a.command == "pre":
             if not (a.deploy_t0 and a.deploy_e1):
                 raise Stop("pre needs --deploy-t0 and --deploy-e1")
-            rec = pre(a, pins)
+            pre(a, pins, rec)
         else:
             if not a.witness:
                 raise Stop("compare needs --witness")
-            rec = compare(a, pins)
+            compare(a, pins, rec)
     except Stop as exc:
-        rec = {"schema": f"e-witness-{a.command}/1", "ok": False, "stop": str(exc)}
+        rec.update(ok=False, stop=str(exc))
     except Exception as exc:  # any other failure is a stop too, recorded
-        rec = {"schema": f"e-witness-{a.command}/1", "ok": False, "stop": f"{type(exc).__name__}: {exc}"}
+        rec.update(ok=False, stop=f"{type(exc).__name__}: {exc}")
     fd = os.open(a.record, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
     with os.fdopen(fd, "w") as fh:
         fh.write(json.dumps(rec, indent=1, sort_keys=True, default=str) + "\n")

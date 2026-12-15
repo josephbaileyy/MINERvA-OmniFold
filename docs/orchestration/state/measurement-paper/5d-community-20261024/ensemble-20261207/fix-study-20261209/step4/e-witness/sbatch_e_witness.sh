@@ -65,6 +65,8 @@ else
     JOB=local$$; W=${EW_T_W:?}; STAGE=${EW_T_STAGE:?}; PY=${EW_T_PY:?}
     case "$W$STAGE" in */pscratch/*|*/global/*) echo "[ew] STOP: a local test names a cluster path" >&2; exit 2 ;; esac
     SRUN=(env)
+    # a srun step exports SLURM_CPUS_PER_TASK; a local test sets it here so the lane's unset is tested
+    [ -n "${EW_T_CPT:-}" ] && export SLURM_CPUS_PER_TASK=$EW_T_CPT
 fi
 [ -d "$STAGE" ] && [ ! -L "$STAGE" ] || { echo "[ew] STOP: no stage $STAGE" >&2; exit 2; }
 [ ! -e "$W" ] || { echo "[ew] STOP: $W exists (a fresh root only)" >&2; exit 2; }
