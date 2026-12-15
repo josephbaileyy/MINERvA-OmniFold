@@ -175,6 +175,10 @@ MUTANTS = [
      "                    need(True, f\"{cls} {name}: {r['path']} {field} opens"),
     ("R10-counts-free", RP, "    need(count == expected, f\"the rows per class are {count}, not {expected}\")", "    pass"),
     ("R11-duplicates-ok", RP, "        need(row.get(\"name\") not in names, f\"{row.get('name')} appears twice\")", "        pass"),
+    # KI-128: the tape-component predicate at use
+    ("T1-tape-credited", FG, "    need(tape_free(path) and tape_free(os.path.realpath(path)),", "    need(True,"),
+    ("T2-tape-given-only", FG, "    need(tape_free(path) and tape_free(os.path.realpath(path)),", "    need(tape_free(path),"),
+    ("T3-tape-substring", FG, "    return TAPE_COMPONENT not in p.split(\"/\")", "    return TAPE_COMPONENT not in p"),
 ]
 
 
