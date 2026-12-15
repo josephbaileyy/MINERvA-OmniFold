@@ -11,4 +11,4 @@ end: 2026-12-15T16:50:49Z
 rc=0
 report: read1-codex-school.txt (9395 bytes, last.md verbatim), VERDICT: FAIL
 limit errors in err.txt: 0
-P01: sent BEFORE ops' P01 rule (16:52Z), not through outside_read.sh. The filter, run post-hoc over the same packet, REFUSES it: read1-p01-filter-posthoc.txt.
+P01: sent BEFORE ops' P01 rule (16:52Z), not through outside_read.sh. The P01 gate (outside_read.sh, no reader), run at 21:37:50Z over the same packet, REFUSES it: gate-refused-p01-filter.txt + packet-manifest.txt; waiver p01-waiver.txt (DIR-WAIVER-P01-PREGATE-20261215).

@@ -71,7 +71,7 @@ Tests: 90 OK on omni-fleet. Mutants: 85 defined, every anchor resolves; mutant r
     refuses the existing DEST.
 
 P01 (ops' outside-read rule, 16:52Z, after read 1 was sent at 16:48Z): the filter REFUSES the read-1 packet
-(read1-p01-filter-posthoc.txt). The package now scans clean.
+(gate-refused-p01-filter.txt; waiver DIR-WAIVER-P01-PREGATE-20261215 in p01-waiver.txt). The package now scans clean.
 - Wording: the hyphenated lane-name adjective became "on cov2d's protected list"; the probe is cited by date; the
   launcher's echo says "no lock file"; the window-block comments no longer spell out the token line.
 - The token check is the generic ack-token line that older CFS launchers use. The family and one UTC stamp are then

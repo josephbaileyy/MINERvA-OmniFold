@@ -1,6 +1,6 @@
 # F1 GENIE v3 inputs: CFS copy (f1-copy-20261215)
 
-Owner: tier3-design. Status: **read 1 FAIL, all findings fixed (`reads/read1-dispositions.txt`); read 2 and mutant run 2
+Owner: tier3-design. Status: **read 1 FAIL, fixed (`reads/read1/`); read 2 FAIL (`reads/read2/`), fixes in progress; mutant run 2
 pending. NOT run.** Nothing here has connected to NERSC.
 
 ## Why
