@@ -1186,11 +1186,11 @@ SA139_VAL_MEMBER = "data_b1_j101"         # the setA fix validation's one member
 
 def fixval_digests(repo, commit) -> dict:
     """ens_data_fix's wrapper_code_digests (swap 3) at --commit: ensemble_data's and ensemble_common's, plus each
-    fixval/*.py as fixval/<name>."""
+    fixval/*.py but test_*.py as fixval/<name> (fixval_core.fixval_code_digests)."""
     out = {Path(p).name: hashlib.sha256(mpt.show(repo, commit, p, binary=True)).hexdigest() for p in (mpt.WRAPPER, COMMON)}
     fdir = str(Path(FIXVAL).parent)
     names = sorted(p for p in mpt.git(repo, "ls-tree", "-r", "--name-only", commit, fdir + "/").split()
-                   if p.endswith(".py") and "/" not in p[len(fdir) + 1:])
+                   if p.endswith(".py") and "/" not in p[len(fdir) + 1:] and not Path(p).name.startswith("test_"))
     if not names:
         raise Refused(f"{fdir}: no fixval module at {commit}")
     out.update({f"fixval/{Path(p).name}": hashlib.sha256(mpt.show(repo, commit, p, binary=True)).hexdigest()
@@ -1198,46 +1198,148 @@ def fixval_digests(repo, commit) -> dict:
     return out
 
 
+SETA_PW_RE = re.compile(r"/pscratch/sd/j/josephrb/ensemble-arraysa-setA-[0-9]{8}T[0-9]{6}Z")
+SETA_TABLE = f"{HERE}/tables/arrays-a-setA.json"
+SETA_RUN_SCHEMA = "ensemble-arrays-a-run/1"            # run_arrays_a.RUN_SCHEMA
+#: the pin ensemble_data.code_pins adds to every member's code set beside the reference's (ensemble_data.py:545-546)
+SA139_STAGE1 = "nd-unfolding/s5p_stage1_inspect.py"
+_FILE_HEAD = re.compile(rb"(?m)^== FILE (\S+) sha256=([0-9a-f]{64}) bytes=([0-9]+)\n")
+_PW_LINE = re.compile(rb"(?m)^host=\S+ start=\S+ PW=(\S+)$")
+
+
+def fetch_blocks(raw: bytes, what: str) -> dict:
+    """{PW-relative path: bytes} of a committed fetch_arrays_a.sh output, read byte-exactly: each ``== FILE <path>
+    sha256=<hex> bytes=<n>`` header is followed by exactly n bytes that hash to it and the dump's one newline. A path
+    printed twice refuses, so a later block (a forged header in a log tail, say) can never replace an earlier one."""
+    out, i = {}, 0
+    while (m := _FILE_HEAD.search(raw, i)) is not None:
+        path, sha, n = m.group(1).decode(), m.group(2).decode(), int(m.group(3))
+        body, end = raw[m.end():m.end() + n], m.end() + n
+        if len(body) != n or raw[end:end + 1] != b"\n":
+            raise Refused(f"{what}: the block {path} is not {n} bytes and the dump's newline")
+        if hashlib.sha256(body).hexdigest() != sha:
+            raise Refused(f"{what}: the block {path} does not hash to its header's {sha}")
+        if path in out:
+            raise Refused(f"{what}: {path} is printed twice")
+        out[path] = body
+        i = end + 1
+    return out
+
+
+def strict_json(raw: bytes, what: str):
+    """JSON with no repeated key and no NaN/Infinity (the wrapper's own reader refuses both)."""
+    def pairs(items):
+        keys = [k for k, _ in items]
+        if len(keys) != len(set(keys)):
+            raise Refused(f"{what}: a repeated JSON key")
+        return dict(items)
+
+    def constant(c):
+        raise Refused(f"{what}: the JSON constant {c}")
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_constant=constant)
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise Refused(f"{what}: not JSON ({exc})") from None
+
+
 def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha: str) -> dict:
-    """The setA fix validation's PASS, from its COMMITTED fetch: exactly one <dir>/data_b1_j101/ensemble_data.done and
-    its run.json, each re-hashing to the fetch's sha256, checked as ensemble_data.validation_code and ens_data_fix's
-    swap 6 will check them; the executed set is returned with repo-relative paths, each hashing equal at --producer."""
-    files = fetch_files(mpt.show(repo, commit, fetch))
-    dones = [p for p in files if p.startswith("/pscratch/") and p.endswith(f"/{SA139_VAL_MEMBER}/ensemble_data.done")
-             and "/main/" in p]
-    if len(dones) != 1:
-        raise Refused(f"{fetch}: {len(dones)} main {SA139_VAL_MEMBER} done markers, not one")
-    done_path = dones[0]
-    run_path = done_path[:-len("ensemble_data.done")] + "run.json"
-    for p in (done_path, run_path):
-        if p not in files:
-            raise Refused(f"{fetch} dumps no {p}")
-    done_sha, done = dumped({**files}, done_path)
-    run_sha, run = dumped({**files}, run_path)
+    """The setA fix validation's PASS, from its COMMITTED fetch (fetch_arrays_a.sh of ONE setA production PW):
+
+    * the PW: the fetch's one ``PW=`` line, a production setA PW (not a smoke);
+    * task 0's main record (the class has one member, so one task): a PASS of the committed setA table at its sha,
+      at --producer, whose one attempt is data_b1_j101 at rc 0, verdict PASS, checks PASS; and task 0's repeat record
+      a PASS with C-REPEAT PASS (the class's verdict);
+    * the member's three records the fetch dumps for a setA PW (main/task-0/data_b1_j101/): the done chain as
+      ensemble_common.done_chain checks it (marker schema and PASS, SHA256SUMS at the marker's digest listing exactly
+      its products, run.json at its listed digest);
+    * run.json, field by field as ensemble_data.validation_code and ens_data_fix's swap 6 check it: verdict, mode,
+      C-BIND pass and kind, the fix record, the argv snapshot equal to the committed setA argv digest, definition 135,
+      writer, class, wrapper digests; the reference = the setA table's (the release's data_b1_j101 at its digest) with
+      reference_code_sha256 = that committed npz's recorded code set (swap 6's committed_reference guard);
+    * the executed set EQUAL to the setA table's code set plus the stage-1 inspect pin code_pins adds
+      (ensemble_data.py:545-546), each re-hashed at --producer.
+
+    Returns the done marker's absolute path and sha256, the executed set (repo-relative paths) and the fetch."""
+    raw = mpt.show(repo, commit, fetch, binary=True)
+    pws = _PW_LINE.findall(raw)
+    if len(pws) != 1 or not SETA_PW_RE.fullmatch(pws[0].decode()):
+        raise Refused(f"{fetch}: not the fetch of ONE setA production PW (PW lines {[p.decode() for p in pws]})")
+    pw = pws[0].decode()
+    blocks = fetch_blocks(raw, fetch)
+    traw = mpt.show(repo, commit, SETA_TABLE, binary=True)
+    tsha = hashlib.sha256(traw).hexdigest()
+    table = strict_json(traw, SETA_TABLE)
+    if [m.get("name") for m in table.get("members", [])] != [SA139_VAL_MEMBER] or table.get("producer_commit") != producer:
+        raise Refused(f"{SETA_TABLE}: not the one-member setA table at {producer}")
+    member = table["members"][0]
+    argv_keys = [k for k in member.get("inputs_sha256", {}) if k.endswith(f"/attempts-setA/{SA139_VAL_MEMBER}/argv.json")]
+    if len(argv_keys) != 1:
+        raise Refused(f"{SETA_TABLE}: its member pins no one argv.json")
+    argv_sha = member["inputs_sha256"][argv_keys[0]]
+    tasks = sorted(p for p in blocks if re.fullmatch(r"(main|repeat)/task-[0-9]+/arrays-run\.json", p))
+    if tasks != ["main/task-0/arrays-run.json", "repeat/task-0/arrays-run.json"]:
+        raise Refused(f"{fetch}: the task records are {tasks}, not task 0's main and repeat")
+    want_table = {"path": f"{pw}/tables/arrays-a-setA.json", "sha256": tsha}
+    recs = {k: strict_json(blocks[f"{k}/task-0/arrays-run.json"], f"{k}/task-0/arrays-run.json") for k in ("main", "repeat")}
+    for k, rec in recs.items():
+        if not (rec.get("schema") == SETA_RUN_SCHEMA and rec.get("pass") == k and rec.get("class") == "setA"
+                and rec.get("task") == 0 and rec.get("table") == want_table and rec.get("producer_commit") == producer
+                and rec.get("pass_all") is True and recs["main"].get("plan") == rec.get("plan")):
+            raise Refused(f"{fetch}: {k}/task-0/arrays-run.json is not a PASS of the committed setA table {tsha}")
+    att = recs["main"].get("attempts")
+    row = att.get(SA139_VAL_MEMBER) if isinstance(att, dict) else None
+    if list(att or {}) != [SA139_VAL_MEMBER] or not isinstance(row, dict) or row.get("rc") != 0 \
+            or row.get("verdict") != "PASS" or obj(row.get("checks")).get("pass") is not True:
+        raise Refused(f"{fetch}: task 0's main attempt is not {SA139_VAL_MEMBER} at rc 0, PASS, checks PASS")
+    if obj(recs["repeat"].get("c_repeat")).get("pass") is not True:
+        raise Refused(f"{fetch}: task 0's repeat is not a C-REPEAT PASS")
+    base = f"main/task-0/{SA139_VAL_MEMBER}"
+    for name in ("ensemble_data.done", "run.json", "SHA256SUMS"):
+        if f"{base}/{name}" not in blocks:
+            raise Refused(f"{fetch} dumps no {base}/{name}")
+    done_raw, run_raw, sums_raw = (blocks[f"{base}/{n}"] for n in ("ensemble_data.done", "run.json", "SHA256SUMS"))
+    done, run = strict_json(done_raw, f"{base}/ensemble_data.done"), strict_json(run_raw, f"{base}/run.json")
+    ec = load_common(repo, commit)
+    try:
+        listed = ec.parse_sums(sums_raw)
+    except (ec.Refused, UnicodeDecodeError) as exc:
+        raise Refused(f"{base}/SHA256SUMS: {exc}") from None
+    chain = (isinstance(done, dict) and done.get("schema") == "ensemble-data/1" and done.get("verdict") == "PASS"
+             and done.get("sha256sums", "SHA256SUMS") == "SHA256SUMS"
+             and done.get("sha256sums_sha256") == hashlib.sha256(sums_raw).hexdigest()
+             and isinstance(done.get("products"), dict) and done["products"] == listed
+             and done["products"].get("run.json") == hashlib.sha256(run_raw).hexdigest())
+    if not isinstance(run, dict):
+        raise Refused(f"{base}/run.json is not a JSON object")
     bind = obj(obj(run.get("controls")).get("C-BIND"))
     cc = obj(bind.get("completeness_check"))
     fixrec = obj(bind.get("fix"))
     want_fix = {"sha256": fix_sha, "pr": fix["pr"], "head": fix["head"], "files": fix["files"]}
     # swap 6's committed_reference and validation_code: the validation's reference is its member's ONE fine-grid row
-    # of the 135 release at the release's digest, and it records a producer code set (bare *.py names, each a digest)
+    # of the 135 release at the release's digest (the setA table's), and its reference_code_sha256 is that committed
+    # npz's recorded code set (bare *.py names)
     release = manifest_roster(repo, commit, SA139["ensemble"], SA139["n_release"])
-    ref_code = run.get("reference_code_sha256")
-    ref_py = {k: v for k, v in ref_code.items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)} if isinstance(ref_code, dict) else {}
-    checks = {"done": done.get("schema") == "ensemble-data/1" and done.get("verdict") == "PASS"
-              and obj(done.get("products")).get("run.json") == run_sha,
+    ref_sha = release.get(f"{SA139_VAL_MEMBER}.npz")
+    nraw = mpt.show(repo, commit, member.get("reference", ""), binary=True) if member.get("reference") else b""
+    if not ref_sha or member.get("reference_sha256") != ref_sha or hashlib.sha256(nraw).hexdigest() != ref_sha:
+        raise Refused(f"{SETA_TABLE}: its reference is not the release's {SA139_VAL_MEMBER}.npz at its digest")
+    meta = json.loads(str(np.load(io.BytesIO(nraw), allow_pickle=False)["meta"]))
+    py = lambda d: {k: v for k, v in d.items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)} if isinstance(d, dict) else {}  # noqa: E731
+    ref_py = py(run.get("reference_code_sha256"))
+    checks = {"done": chain,
               "verdict": run.get("verdict") == "PASS", "mode": run.get("mode") == "reproduction",
               "C-BIND": bind.get("pass") is True, "kind": bind.get("kind") == "fix-validation",
               "fix": {k: fixrec.get(k) for k in want_fix} == want_fix,
-              "argv snapshot": cc.get("argv_sha256") is not None and cc.get("argv_sha256") == run.get("task_argv_sha256"),
+              "argv snapshot": cc.get("argv_sha256") == argv_sha and run.get("task_argv_sha256") == argv_sha,
               "definition": run.get("definition") == "135", "writer": run.get("writer") == SA139["writer"],
               "class": run.get("data_classes") == [SA139["ensemble"]],
               "reference": Path(str(run.get("reference") or "")).name == f"{SA139_VAL_MEMBER}.npz"
-              and run.get("reference_sha256") == release.get(f"{SA139_VAL_MEMBER}.npz"),
-              "reference code": bool(ref_py) and all(HEX64_RE.fullmatch(str(v)) for v in ref_py.values()),
+              and run.get("reference_sha256") == ref_sha,
+              "reference code": bool(ref_py) and ref_py == py(meta.get("code_sha256")),
               "wrapper": run.get("wrapper_code_sha256") == fixval_digests(repo, commit)}
     failed = [k for k, v in checks.items() if not v]
     if failed:
-        raise Refused(f"the setA fix validation {done_path}: {failed}")
+        raise Refused(f"the setA fix validation {pw}/{base}: {failed}")
     executed = {}
     for k, v in sorted(obj(run.get("code")).items()):
         name = Path(k).name
@@ -1247,9 +1349,13 @@ def setA_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha:
         if hashlib.sha256(mpt.show(repo, producer, rel, binary=True)).hexdigest() != v:
             raise Refused(f"the setA fix validation executed {rel} at {v}, not {producer}'s")
         executed[rel] = v
-    if not executed:
-        raise Refused("the setA fix validation records no executed code")
-    return {"done": done_path, "sha256": done_sha, "executed": executed, "fetch": fetch}
+    want = {**member.get("code_sha256", {}),
+            SA139_STAGE1: hashlib.sha256(mpt.show(repo, producer, SA139_STAGE1, binary=True)).hexdigest()}
+    if executed != want:
+        raise Refused(f"the setA fix validation's executed set is not the setA table's code set plus {SA139_STAGE1} "
+                      f"(ensemble_data.code_pins): {sorted(set(executed) ^ set(want))}")
+    return {"done": f"{pw}/{base}/ensemble_data.done", "sha256": hashlib.sha256(done_raw).hexdigest(),
+            "executed": dict(sorted(executed.items())), "fetch": fetch}
 
 
 HEX64_RE = re.compile(r"[0-9a-f]{64}")

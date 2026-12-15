@@ -55,8 +55,8 @@
 -SF_SHA=d5a3f62b74c701a01627dd3b4bbef9a80bd87b1ba0b81c6db04d05763c9194a6
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=184da6eec90ca6094fef2b9481f06c169fe89b1062a86725dc4358ec0db11add
-+SF_SHA=e479e6e4081eb6288be72cab2972a4781cb1bbdcbef897ebee61518a726391a4
++SL_SHA=63e9fbae5bbbd8e7a6687531471fda3d45b4d347db392cfe4ce40b41084614d5
++SF_SHA=77603d527eee20fdbbe33c1c30c6d80ead80daeb6ec3ef76a4a89b70134b0279
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
  case "$MODE" in
@@ -356,9 +356,9 @@
 -c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
 +cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 +47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
-+e6bae156e29476d4a19c4a309378585cc3b348d4836308aa7dfb9c963422b3b6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
-+9eac92cc6a7dc45e040f0846e6fbaffc306ceec8a7c6b0f70b204e96c772cf40  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+ad1fe3ee550aef73a8d1c8c5620e7e6297f09ca19699b1a92a6cf5a491289711  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++e80fc767b6f72313ec849d9e17372303db4cfa7d77ee0f674f80498d668a2bca  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
++83df77018fe0cdb774c34e1305a47a0611b2a9101ea39f951a67ac3c6152a879  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
++cd58fd24c1c70c2ea5a7a75c0b825e9aa57c036e0e11be3930fe90da86677191  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 +ee82b30b0fe051967eba3c5a60f9dfb9a8b33bcc210d48f28acab972fae77c00  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 +fe13c82102b211961a3caaefffc93cd8d5cba1cf4862110ae6725bf8c63a3869  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json
@@ -593,7 +593,7 @@
 +finish
 --- ll5d-launch-20261209/ll5d_fetch.sh
 +++ arrays-a-20261210/fetch_arrays_a.sh
-@@ -1,10 +1,10 @@
+@@ -1,10 +1,11 @@
  #!/bin/bash
 -# The ll5d_b launch package's fetch (saul), sent on stdin by connect_ll5d.sh as `bash -s fetch <PW name>`. Read-only:
 +# The §7 (A) array package's fetch (saul), built from ll5d-launch's ll5d_fetch.sh, sent on stdin by connect_arrays_a.sh as `bash -s fetch <PW name>`. Read-only:
@@ -604,11 +604,12 @@
 -# ENS-DEBUG-PW.json, refs.json, and every pass's JSON record (debug/, preflight/, first/, main/task-*/, repeat/task-*/;
 -# relocation-check.json, debug-run.json, launch-run.json, preflight.json, rerun/*.json); the tail of each member's
 +# ENS-DEBUG-PW.json and every pass's JSON record (debug/, preflight/, first/, main/task-*/, repeat/task-*/:
-+# debug-run.json, preflight.json, arrays-run.json) and the table step's logs (debug/, first/ logs-table/); the tail of each member's
++# debug-run.json, preflight.json, arrays-run.json; for a setA production PW also each main member's ensemble_data.done,
++# SHA256SUMS and run.json) and the table step's logs (debug/, first/ logs-table/); the tail of each member's
  # stdout and stderr in a debug PW, and in a production PW only for members whose record row is not PASS; then a
  # MANIFEST of every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). Not under set -u.
  # Content is printed only from a PLAIN file (#1916 read 1, MAJOR 7): every component below PW a real directory or
-@@ -13,15 +13,25 @@
+@@ -13,15 +14,25 @@
  PS=/pscratch/sd/j/josephrb
  PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
  [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
@@ -636,7 +637,7 @@
    id=$(cat "$PW/$k.jobid" 2>/dev/null)
    if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: unreadable id file"; fi
  done
-@@ -30,37 +40,46 @@
+@@ -30,37 +41,50 @@
    echo "== sacct $ids"
    sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
  fi
@@ -656,10 +657,14 @@
  }
 -show() { echo "== FILE ${1#$PW/} sha256=$(sha256sum "$1" | cut -d' ' -f1) bytes=$(stat -c %s "$1")"; cat "$1" || fail "cat $1"; echo; }
 -for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json "$PW"/refs.json \
++# a setA production PW (the fix validation that setA139 cites; DIR-RULING-SETA139-SCOPE-20261215): its member's done
++# marker, SHA256SUMS and run.json too, which make_arrays_a_tables.setA_validation reads from the committed fetch
++mrec=()
++[[ $2 =~ ^ensemble-arraysa-setA-[0-9]{8}T[0-9]{6}Z$ ]] && mrec=("$PW"/main/task-*/*/ensemble_data.done "$PW"/main/task-*/*/SHA256SUMS "$PW"/main/task-*/*/run.json)
 +for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json \
           "$PW"/debug/*.json "$PW"/preflight/*.json "$PW"/first/*.json \
 -         "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json "$PW"/main/task-*/rerun/*.json "$PW"/repeat/task-*/rerun/*.json; do
-+         "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json \
++         "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json "${mrec[@]}" \
 +         "$PW"/debug/logs-table/make-table.* "$PW"/first/logs-table/make-table.* \
 +         "$PW"/debug/logs-table/make-table-*.* "$PW"/first/logs-table/make-table-*.*; do   # a per-dump class's logs
    [ -e "$f" ] || [ -L "$f" ] || continue
@@ -701,7 +706,7 @@
          print(f"{root}\t*")' "$PW") || fail "list the member logs (rc $?)"
  while IFS=$'\t' read -r root name; do
    [ -n "$root" ] || continue
-@@ -71,16 +90,34 @@
+@@ -71,16 +95,34 @@
      if plain "$f"; then echo "== TAIL ${f#$PW/}"; tail -n 60 "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file)"; fi
    done
  done <<< "$tails"

@@ -251,14 +251,26 @@ def committed(wrapper: Path, ref, what: str) -> bytes:
 SUMS_LINE = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.+-]+)")
 
 
-def committed_table(wrapper: Path, table_ref: dict, cls: str) -> None:
+def committed_sums(wrapper: Path) -> dict:
+    """tables/SHA256SUMS as {name: sha256}: one '<sha256>  <name>' line per table, each name once."""
     lines = (wrapper / PKG / "tables" / "SHA256SUMS").read_text().splitlines()
     sums = [SUMS_LINE.fullmatch(l) for l in lines]
     if not lines or not all(sums) or len({m[2] for m in sums}) != len(sums):
         raise Refused("tables/SHA256SUMS is not one '<sha256>  <name>' line per table, each name once")
-    want = [m[1] for m in sums if m[2] == table_name(cls)]
-    if len(want) != 1 or table_ref["sha256"] != want[0]:
+    return {m[2]: m[1] for m in sums}
+
+
+def committed_table(wrapper: Path, table_ref: dict, cls: str) -> None:
+    want = committed_sums(wrapper).get(table_name(cls))
+    if table_ref["sha256"] != want:
         raise Refused(f"the table {table_ref['sha256']} is not the committed tables/SHA256SUMS' {table_name(cls)} {want}")
+
+
+def sums_digest(wrapper: Path, name: str) -> str:
+    """The committed tables/SHA256SUMS digest of the table ``name``."""
+    if name not in (sums := committed_sums(wrapper)):
+        raise Refused(f"tables/SHA256SUMS does not name {name}")
+    return sums[name]
 
 
 def deploy_head(wrapper: Path) -> str:
@@ -471,6 +483,21 @@ def census_reads_are_the_argv(table: dict, members: list[dict], wrapper: Path, p
         raise Refused("the table step does not read a member's argv file with exactly the members' --input-root set")
 
 
+# setA139's class-defining values (read 1 of #2202, MAJOR 4): check_table_139's internal-agreement checks hold a coherently
+# replaced fix, validation, roster, manifest, read set or code set; these pin each to the class
+SA139_FIX = (f"{PKG}/fix-files-ki113.json", "47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98")
+SA139_ROSTER = f"{PKG}/tables/rosters/setA-139.tsv"
+SA139_INPUTS = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/"
+                "inputs-139.json")
+SA139_ROOTS = ["/pscratch/sd/j/josephrb/eav139-b1-run2/out", "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg"]
+SA139_READS = ("/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+               "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz")
+SA139_VALIDATION = re.compile(r"/pscratch/sd/j/josephrb/ensemble-arraysa-setA-[0-9]{8}T[0-9]{6}Z/main/task-0/"
+                              r"data_b1_j101/ensemble_data\.done")
+#: the stage-1 inspect pin ensemble_data.code_pins adds to every member's code set (ensemble_data.py:545-546)
+SA139_STAGE1 = ("nd-unfolding/s5p_stage1_inspect.py", "26569afc0da46f21167e0908014712cd800c1e14ac63a4b245a0b493c76d3d71")
+
+
 FIXVAL = "nd-unfolding/ensemble/fixval/ens_data_fix.py"
 
 
@@ -611,6 +638,8 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{m['name']}: its --input-root values are not the table's input_roots")
     if n_anchors:
         check_anchors_139(table, spec, anchors, wrapper)
+    if cls == "setA139":
+        check_setA139(table, members, wrapper)
     tcmd = obj(table.get("table")).get("cmd")
     if not isinstance(tcmd, list) or cmd_roots(tcmd) != roots:
         raise Refused("the table step's --input-root values are not the table's input_roots")
@@ -627,6 +656,45 @@ def fixval_free_head(table: dict) -> list[str]:
     if not (isinstance(path, str) and path.endswith(".json") and HEX64.fullmatch(str(sha))):
         raise Refused("a fixval_free class table names no fix record (path, sha256)")
     return [f"{{W}}/{FIXVAL}", "--reference-free", "--fix-files", f"{{W}}/{path}", "--expect-fix-files-sha256", sha, "--"]
+
+
+def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
+    """setA139's class-defining values, beyond check_table_139's agreement checks: the committed fix record and roster,
+    the DEF 139 manifest; the 50 stems data_b{b}_j{100+b}, each argv ONE pair b:100+b; exactly the two reads under
+    exactly the two roots; the writer and the table step's --make-table; the validation a setA production PW's task-0
+    data_b1_j101; and the code set the committed setA table's plus the stage-1 inspect pin."""
+    fix = obj(table.get("fix"))
+    if (fix.get("path"), fix.get("sha256")) != SA139_FIX:
+        raise Refused(f"the setA139 table's fix record is not {SA139_FIX[0]} at {SA139_FIX[1]}")
+    if obj(table.get("roster")).get("path") != SA139_ROSTER or obj(table.get("input_manifest")).get("path") != SA139_INPUTS:
+        raise Refused("the setA139 table's roster or input manifest is not the class's")
+    if table.get("input_roots") != SA139_ROOTS:
+        raise Refused(f"the setA139 table's input_roots are not {SA139_ROOTS}")
+    [v] = obj(table.get("validations")).values()
+    if not SA139_VALIDATION.fullmatch(str(obj(v).get("done"))):
+        raise Refused("the setA139 validation is not a setA production PW's task-0 data_b1_j101 done marker")
+    seta = json.loads(plain_committed(wrapper, f"{PKG}/tables/arrays-a-setA.json", sums_digest(wrapper, "arrays-a-setA.json"),
+                                      "the committed setA table"))
+    want_code = {**obj(obj((seta.get("members") or [{}])[0]).get("code_sha256")), SA139_STAGE1[0]: SA139_STAGE1[1]}
+    if [m.get("name") for m in members] != [f"data_b{b}_j{100 + b}" for b in range(1, 51)]:
+        raise Refused("the setA139 members are not data_b{b}_j{100+b}, b = 1..50, in order")
+    for b, m in enumerate(members, start=1):
+        cmd = m["cmd"]
+        if option_once(cmd, "--writer") != "s5p_numerics":
+            raise Refused(f"{m['name']}: its cmd's --writer is not s5p_numerics")
+        argv = json.loads(plain_committed(wrapper, option_once(cmd, "--argv-json")[4:], m["task_argv_sha256"],
+                                          f"{m['name']}'s argv.json"))
+        if [t for t in argv if str(t).startswith("--pairs")] != [f"--pairs={b}:{100 + b}"]:
+            raise Refused(f"{m['name']}: its argv is not the one pair {b}:{100 + b}")
+        if sorted(m.get("reads", {})) != sorted(SA139_READS) or \
+                [producer_option(argv, "--npz"), producer_option(argv, "--bkg")] != list(SA139_READS):
+            raise Refused(f"{m['name']}: its reads are not exactly the v2 npz and the designated lane4 dump")
+        if m.get("code_sha256") != want_code:
+            raise Refused(f"{m['name']}: its code set is not the setA table's plus {SA139_STAGE1[0]}")
+    tcmd = obj(table.get("table")).get("cmd")
+    if not isinstance(tcmd, list) or tcmd.count("--make-table") != 1 or option_once(tcmd, "--writer") != "s5p_numerics" \
+            or option_once(tcmd, "--definition") != "139":
+        raise Refused("the setA139 table step is not a DEF 139 s5p_numerics --make-table")
 
 
 def check_anchors_139(table: dict, spec: dict, anchors: list[dict], wrapper: Path) -> None:
