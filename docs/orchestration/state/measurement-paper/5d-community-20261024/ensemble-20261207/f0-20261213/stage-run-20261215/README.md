@@ -46,3 +46,27 @@ b2's three tape streams (inputs, f0b, bank_detector) each print rc=0 and trailer
 | b1.out | da19d7137cdabd3ef1404483f25d8843189b1b1233823e8d0c43239fef2928ff |
 | b2.out | 675c09cac36e339b537c494dbf56921eaff678e552381300c147db5d7c4e9fd0 |
 | c.out | 888ecdafd7e1ac1711afac37f0770aecc05f753507e324df2ca308670cffffe1 |
+
+## Disposition (after DIR-ACCEPT-F0-STAGE-20261215)
+
+The basis is the member read set at M b166d8ee: `../gates/tables/f0-members.json` (each member's argv reads, plus
+the paths its repo JSONs name) and `../gates/tables/f0-reads.tsv`. Of the 33 in-place paths, it names 6. The other
+27 come from INPUTS.tsv, the writer classes' recorded direct inputs, but no F0 rows 1–4 member's argv or JSON closure
+names them.
+
+- **F.ok: not credited, and not needed by steps 2–4 (rows 1–4).** No member's read set names
+  `pv-ladder-20261024/gates/F.ok`, so no restore is requested. Rows 5–6 are outside this package (ruling (c)).
+- **Purge.** The 6 named paths, with their purge-eligible times (c.out atime_ns + 56 d, cov2d's horizon):
+
+  | class | path (under /pscratch/sd/j/josephrb/) | atime age at c | eligible |
+  |---|---|---|---|
+  | f0r3 | pv-ladder-20261024/prep/ratios/L-5D-PV/tune_v1.json | 27.965 d | 2027-01-12T17:45Z |
+  | f0r3 | pv-ladder-20261024/prep/ratios/L-5D-PV/nuwro.json | 4.312 d | 2027-02-05T09:25Z |
+  | f0r4 | s5p-20260926/ratios/nullsF/rho-genie_cv-F.npz | 4.321 d | 2027-02-05T09:12Z |
+  | f0r4 | s5p-20260926/ratios/nullsF/rho-genie_mec-F.npz | 8.452 d | 2027-02-01T06:04Z |
+  | f0r4 | s5p-20260926/ratios/nullsF/rho-gibuu_cv-F.npz | 8.452 d | 2027-02-01T06:04Z |
+  | f0r4 | s5p-20260926/ratios/nullsF/rho-nuwro_cv-F.npz | 8.451 d | 2027-02-01T06:04Z |
+
+  Every path that becomes eligible on 12-19 (from 08:56Z) is one of the 27 that no F0 rows 1–4 step reads, so none
+  needs keeping for F0. The earliest a needed path becomes eligible is 2027-01-12, so no CFS copy or refreshing read
+  is proposed for F0. A later rerun past 2027-01-12 would need one, by its own GO.
