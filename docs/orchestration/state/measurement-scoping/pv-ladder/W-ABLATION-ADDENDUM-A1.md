@@ -1,8 +1,9 @@
 # Addendum A1 to the W-ablation declaration: the expanded matched W study (tier3-design, 2026-12-15)
 
-**DESIGN AND ESTIMATES ONLY. DRAFT, NOT BOUND.** This addendum extends
+**DESIGN AND ESTIMATES ONLY.** The design was accepted, and §5's rules were BOUND, by DIR-RULING-W-ADDENDUM-A1-20261215 (the director, on this
+file at `a3c8697a`). This addendum extends
 [`W-ABLATION-DECLARATION.md`](W-ABLATION-DECLARATION.md) (#2197, BOUND by DIR-RULING-W-ABLATION-PREREG-20261214).
-Every rule marked PROPOSED below waits for a director binding before any code runs on real inputs.
+Nothing here runs without a director GO and a cov2d window (§6). Coverage tier 2 also needs Joseph's explicit word (§7).
 
 **Source.** Joseph's request through codex-school2, written to director-note.REPLY.md on omnifold-hub at
 2026-12-14 22:35Z (lines 641–655, which the director fetched and relayed to this lane verbatim on 2026-12-15). The
@@ -32,7 +33,7 @@ this lane.
 | F6 | The pv-ladder arm e is configuration (e), s5e candidate R: deterministic LightGBM 100/8 with the Stay-Positive refinement 400/31, five iterations. It is the note's estimator for the sixteen-region result (the \EstMultiD row of Table tab:estimators-matrix). | `pvl_unfold.py:8-12`; note `sec_method.tex:102`, matrix row \EstMultiD |
 | F7 | The sixteen regions R00–R15 are `h2_definition.py`'s reporting cells over the npz's fine cells. Fine-map sha256 (int32 LE) `930326a3a7c0852d4047b5468d8ea3b63d046b896e4a4de1557e29f95102e18c`, 16 reporting cells. | `nd-unfolding/pv-ladder/readouts/h2_definition.json`; note `sec2_datasets.tex:108` |
 | F8 | In `of_inputs_5d.npz` the 1,474 undefined-truth-W rows (and 1,327 undefined-q3 rows) are pass_truth rows stored as the finite sentinel −9999. `fine_index < 0` keeps them out of every cell, but **they enter step 2's training as truth features at −9999**. | `state/sentinel-trace-20261210/README.md` §§2–4; `COSTING-v2-undefined-truth.md` §3 |
-| F9 | The 1,474 W-group rows are ν_μ CC nucleus events: `mc_intType` QE 1,092, then codes 2 (190), 3 (133) and 8 (59). Experimenters' W² < 0. Unfolded-weight share 5.55e-5. They move no published bin by more than about 0.07 %. | `COSTING-v2-undefined-truth.md` §0 (MEASURED, `imd-query/run-20261210/VERDICT.md`) |
+| F9 | The 1,474 W-group rows are ν_μ CC nucleus events: `mc_intType` QE 1,092, then codes 2 (190), 3 (133) and 8 (59). Experimenters' W² < 0. They are shares of two different weights: **5.55e-5 of the unfolded weight** (the OmniFold result), and **4.9e-5 of the simulated (prior) signal weight** (the CV `mc_truth_denom` tree after the `und:333-358` gate; this is the note's negative-radicand exclusion). They move no published bin by more than about 0.07 %. | unfolded: `COSTING-v2-undefined-truth.md` §0 and `sentinel-trace-20261210/README.md` §5 (MEASURED, `imd-query/run-20261210/VERDICT.md`); simulated: `2d-closeout/stageF/methods/M4-W-RECORD.md` Q2 (1,474 rows, "a 4.9e-5 weight fraction") and `docs/analysis-note/sec2_datasets.tex:91` |
 | F10 | v2 treats them by option (a): exclude from the cells and disclose. That is the director's ruling of 2026-12-10 (no 5D signal-definition change, no catch bin). | sentinel-trace README "Director's ruling"; COSTING §4 |
 | F11 | The generators' predictions use fixed M_n and **W = 0 when W² ≤ 0**; the analysis gives NaN (excluded). Under the analysis convention 29 (GENIE CV) and 37 (NuWro) events are NaN. The convention moves J-cell predictions by 0.13 % / 0.087 % median. | M4-W-RECORD.md Q3 |
 | F12 | Configuration (e) is deterministic: `deterministic=True` + `force_row_wise`, no bagging or feature fraction, so the seed cannot change a tree. | #2197 readout 4 (`s5c_unfold.py:61-62`; `omnifold_nn_core.py:145-147`) |
@@ -100,7 +101,7 @@ how well the simulation models the clamped population, not information content.
 | A2-R vs A2 | 1,474 rows' truth W −9999 → 0 | §4.2's retention scenario | ≤ the F9 share |
 
 **A confound to disclose (F8).** A2, A3r, A4c and A4 train step 2 on the 1,474 W-group rows at W = −9999. A1 does not
-see W, and A3 sees W_der in its place. So A1 vs A2 and A3 vs A2 also differ in how step 2 sees those rows. Their weight
+see W, and A3 sees W_der in its place. So A1 vs A2 and A3 vs A2 also differ in how step 2 sees those rows. Their unfolded-weight
 share is 5.55e-5 (F9). A2-R measures the size of that difference directly, so the confound is measured rather than
 assumed small.
 
@@ -156,7 +157,7 @@ What this study adds, without changing v2:
 ## 5. Readouts per arm
 
 All readouts are reported on the 16 regions first, then the 109 J and 39 EW cells. #2197's readouts 1–4 and R1–R4 stay
-BOUND for A1 vs A2. The rules below are **PROPOSED** for the new comparisons.
+BOUND for A1 vs A2. The rules for the new comparisons below are **BOUND** by DIR-RULING-W-ADDENDUM-A1-20261215.
 
 1. **Closure.**
    - Nominal: the noise-free, signal-only closure at r = 1 (#2197 readout 1), and the NuWro closure (pv-ladder's
@@ -176,14 +177,30 @@ BOUND for A1 vs A2. The rules below are **PROPOSED** for the new comparisons.
    - The spread itself is measured with #2197 readout 4's rounding instrument (10 replicas, half-ulp float32
      perturbations, seeds 0–9; R4's bound for A1 vs A2).
 4. **Convergence.** omnifold_loop keeps no per-iteration history, and the study does not edit it. So: nested
-   deterministic runs at K = 1, 2, 3, 5, 8 (19 iteration-units ≈ 3.8 unfolds). Reported: d_K = max over regions
+   deterministic runs at K = 1, 2, 3, 5, 8 (19 iteration-units ≈ 3.8 unfolds per input; on two inputs, 7.6 per arm). Reported: d_K = max over regions
    |x̂_K / x̂_K' − 1| between successive K, on the nominal closure and on data.
 5. **Coverage (in-lane only).**
    - **Tier 1:** 100 Poisson pseudo-data per truth (tune v1 and NuWro closures), arms A1, A2 and A4 (plus A3 if E-3 or
      the A1/A3 readout shows a difference). Reported: per-region bias/σ_toy and the bias χ² over the 16 regions against
      the toy covariance.
-   - **Tier 2 (conditional on tier 1 separating the arms):** 50 bootstrap unfolds per toy for 100 toys, tune v1 truth,
-     the same three arms. Reported: per-region empirical coverage of the 68 % interval.
+   - **Tier 2 (only under the trigger below, and only with Joseph's explicit word, §7):** 50 bootstrap unfolds per toy
+     for 100 toys, tune v1 truth, the same three arms. Reported: per-region empirical coverage of the 68 % interval.
+   - **Tier-2 trigger (declared here, before any tier-1 toy exists).** Tier 2 runs only if tier 1 shows, for some pair
+     of the tier-1 arms (A1, A2, A4, and A3 if included) on either truth, (a) or (b):
+     - (a) some region with |bias_A − bias_B| / σ_toy > 0.5. Here bias is the mean over the 100 toys of x̂ − truth, and
+       σ_toy is the larger of the two arms' toy standard deviations in that region.
+     - (b) a bias χ² over the 16 regions (each arm against its own toy covariance, as reported above) that differs
+       between the two arms by more than 4.
+     - If neither fires, tier 2 does not run, and that is reported.
+   - **Basis of the trigger** (computed by `w_addendum_a1_cost.py`):
+     - One arm's 100-toy mean bias has standard deviation 0.1 σ_toy. A difference of two has at most 0.141 σ_toy (the
+       value for independent toys; shared pseudo-data only lowers it). So 0.5 σ_toy is z = 3.54.
+     - Toy noise alone gives 96 comparisons × 4.1e-04 = 0.04 expected triggers (16 regions × 3 pairs × 2 truths).
+     - A 0.5 σ_toy bias moves a 68 % interval's coverage from 68.3 % to 62.5 %: 5.8 points. Tier 2's per-region
+       binomial standard error on 100 toys is 4.7 points, so a smaller bias difference would sit below what tier 2
+       resolves region by region.
+     - (b) is the same 0.5 σ_toy scale spread over all 16 regions in the whitened basis (16 × 0.5² = 4). It catches a
+       coherent shift that no single region shows.
    - Numbers only. No grade words in any summary that leaves this lane.
 6. **v2-estimator test.** F6 already makes the readouts' estimator configuration (e). A further test runs A1, A2 and A4
    (nominal closure and data) through v2's own entry code at its deploy pin, on v2's inputs.
@@ -191,26 +208,33 @@ BOUND for A1 vs A2. The rules below are **PROPOSED** for the new comparisons.
    - Its C1 analogue: the A2 wrapper product must equal v2's own product bitwise.
    - Feasible. It needs the fs4 code owner's read and fs4's fence, and it runs only after v2 production's fetches.
 
-**PROPOSED rules for the new comparisons (the director binds them or changes them before any run):**
-- **E-3 (A3r ≡ A2):** max over the 16 regions and 109 J cells of |x̂_A3r / x̂_A2 − 1| ≤ 1e-4 on nominal closure and data.
-  If it fails, it is reported as a finding ("the derived feature is not equivalent at reco"), not a verdict.
-- **E-4 (A4c ≡ A2):** the same with ≤ 1e-3. LightGBM's histogram bins are quantiles, so they move slightly under W → W².
+**BOUND rules for the new comparisons (DIR-RULING-W-ADDENDUM-A1-20261215):**
+- **D (the rounding floor).** D_X is arm X's rounding-replica p95 spread, with #2197 readout 4's instrument: the 95th
+  percentile, over the 16 regions and 109 J cells, of the standard deviation of x̂ over X's 10 replicas divided by x̂.
+  The director: "A bare 1e-4 can fail on float32 noise alone", and the rules should not report a finding that is really
+  the rounding floor.
+- **E-3 (A3r ≡ A2):** max over the 16 regions and 109 J cells of |x̂_A3r / x̂_A2 − 1| ≤ max(1e-4, 2·D_A2), on nominal
+  closure and data. If it fails, it is reported as a finding ("the derived feature is not equivalent at reco"), not a
+  verdict.
+- **E-4 (A4c ≡ A2):** the same with ≤ max(1e-3, 2·D_A2). LightGBM's histogram bins are quantiles, so they move slightly
+  under W → W².
 - **CLIP (A4 vs A4c), two-sided:** "the clamp matters" if any of #2197's R1–R3 summaries (median/p90 of |b|, the I1–I4
-  bottom-line ratios, the prior-shift h) differ by more than max(10 %, 0.002 absolute) in EITHER direction. Otherwise
-  "the clamp does not matter at this precision". The question is whether clipping changes anything, not whether one
-  side is better.
-- **TRAIN (A1 vs A3):** #2197's R1–R4, with A3 in A2's place.
+  bottom-line ratios, the prior-shift h) differ by more than max(10 %, 5·D + 0.002) in EITHER direction, with D the
+  larger of D_A4 and D_A4c. Otherwise "the clamp does not matter at this precision". The question is whether clipping
+  changes anything, not whether one side is better. The director binds this as the same form as R3 in
+  DIR-RULING-W-ABLATION-PREREG-20261214.
+- **TRAIN (A1 vs A3):** #2197's R1–R4, with A3 in A2's place (BOUND as proposed).
 
 ## 6. Order
 
 1. **Code PR, then tests and mutants.** Fleet, under an ops slot; baseline with a skip census first. Then LR's owner
-   read and the director's binding of §5's PROPOSED rules.
+   read. (§5's rules are already bound.)
 2. **§4 diagnostics.** Reads only.
 3. **Clipping isolation FIRST** (the request): A2, A4c and A4 on data, both closures and I1–I4. Then CLIP and E-4 are
    read before anything else runs.
 4. **The rest of the core set:** A1, A3, A3r and A2-R, plus every arm's priors, seed check, rounding replicas and
    convergence.
-5. **Coverage tier 1**, then tier 2 only if tier 1 separates the arms.
+5. **Coverage tier 1**, then tier 2 only if §5.5's trigger fires and Joseph gives his explicit word (§7).
 6. **The v2-estimator test,** after v2 production's fetches.
 
 Every NERSC step reads the cov2d-protected `of_inputs_5d.npz`. So it needs a cov2d window with this lane's job families,
@@ -226,24 +250,28 @@ behind set-A, C-SAMECODE, S3 and the CN/FT campaign.
   job 60206336): **0.0451 CPU node-h per unfold**. S1's denser packing measured 0.0228.
 
 **Unfold counts:**
-- Per arm, the core set is 24.8: data 1 + 2 closures + 4 injections + 3 priors + 10 rounding + 1 seed check + 3.8
-  convergence.
-- 6 arms (A1, A2, A3, A3r, A4c, A4) = 148.8, plus A2-R (2) and C1 (1): **152.**
+- All figures below are computed by `w_addendum_a1_cost.py` from these counts; its `--check` fails if this section
+  disagrees.
+- Per arm, the core set is 28.6: data 1 + 2 closures + 4 injections + 3 priors + 10 rounding + 1 seed check + 7.6
+  convergence (3.8 on each of the nominal closure and data, §5.4).
+- 6 arms (A1, A2, A3, A3r, A4c, A4) = 171.6, plus A2-R (2) and C1 (1): **174.6.**
 
 | block | unfolds | GPU node-h | machine wall | lane-hours (gates) | waiting |
 |---|---:|---:|---|---|---|
 | Code, tests, mutants | — | — | mutants ≈ 1.5 h on the fleet | 12–16 code + tests; LR read 2–3 | ops slot; LR queue; director binding |
 | §4 diagnostics | 0 | 0 (≈ 0.1 CPU, one debug job, as pv-ladder prep's 0.0883) | ≈ 10 min | 3 | window + GO |
 | Step 3, clipping isolation | 21 | 0.77 | 6 batches × 528 s ≈ 53 min on 1 node | 2 | window + GO; queue (UNMEASURED) |
-| Step 4, rest of the core set | 131 | 4.81 | 33 batches ≈ 4.8 h on 1 node, 1.3 h on 4 | 4 | as above |
+| Step 4, rest of the core set | 153.6 | 5.64 | 39 batches ≈ 5.7 h on 1 node, 1.5 h on 4 | 4 | as above |
 | Coverage tier 1 | 600 | 22.0 | 150 batches ≈ 5.6 h on 4 nodes, 1.5 h on 16 | 3 | as above |
-| Coverage tier 2 (conditional) | 15,000 | 550.5 | 3,750 batches ≈ 17 h on 32 nodes | 4 | allocation; GO |
+| Coverage tier 2 (only under §5.5's trigger) | 15,000 | 550.5 | 3,750 batches ≈ 17 h on 32 nodes | 4 | trigger; **Joseph's explicit word**; allocation; GO |
 | v2-estimator test | 6 | 0.22 | 2 batches ≈ 18 min | 4 (wrapper + identity check) | fs4 fence; after v2 fetches |
-| **Total without tier 2** | **758** | **27.8** | | **≈ 30–35** | |
-| **Total with tier 2** | **15,758** | **578.3** | | **≈ 35–40** | |
+| **Total without tier 2** | **780.6** | **28.6** | | **≈ 30–35** | |
+| **Total with tier 2** | **15,780.6** | **579.1** | | **≈ 35–40** | |
 <!-- absence-ok: UNMEASURED labels the queue-wait cost term, for which this addendum uses no figure; it claims no result is missing -->
 
-- **CPU alternative** for the core set: 152 × 0.0451 = **6.9 CPU node-h**. Coverage tier 1 on CPU: 27.1.
+- **CPU alternative** for the core set: 174.6 × 0.0451 = 7.9 CPU node-h. Coverage tier 1 on CPU: 27.1.
+- **Coverage tier 2 needs Joseph's explicit word before it runs**, even if §5.5's trigger fires: his request reserved
+  spend ("This is NOT authorization for spend"). Every other block runs under the usual director GO and a cov2d window.
 - **Waiting is the dominant term.** This addendum uses no queue-wait figure for these qos, so it claims none. The order
   in §6 puts every NERSC step behind four other items.
   <!-- absence-ok: a scoping statement about this estimate's own inputs, not a claim that a measurement does not exist -->
@@ -254,4 +282,4 @@ behind set-A, C-SAMECODE, S3 and the CN/FT campaign.
 - It changes no v2 code set, input, pin or launch package, and no note text.
 - It does not reopen the 1,474-row choice (F10). §4.2 only describes what retention would mean.
 - It claims no verdict. The verdict wording stays #2197's (NOT WORSE / WORSE on <list> / INCONCLUSIVE) for A1 vs A2.
-  The new comparisons get the PROPOSED rules above once the director binds them.
+  The new comparisons use the rules §5 binds.
