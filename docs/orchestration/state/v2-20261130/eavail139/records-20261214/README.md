@@ -15,3 +15,7 @@ implement R2. The package is a separate PR, targeted for PR:head 2026-12-16T12:0
 cov2d window before anything runs.
 
 The spec is kept as `.txt`, not `.md`, so that it stays a verbatim record. Its sha256 matches the approved d8182039….
+
+Correction 2026-12-15 (the director's nit on #2198): the S5 file's preamble named the spec as `POT-TOTAL-SPEC.md`.
+It now names `POT-TOTAL-SPEC.txt`, the file's real name. Only that preamble line changed. The verbatim answer below it
+and the spec bytes (d8182039…) are unchanged, and SHA256SUMS.txt carries the new S5 sha256.
