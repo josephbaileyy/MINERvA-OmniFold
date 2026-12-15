@@ -155,3 +155,15 @@ KILLED   D07 a held job seen after a silent sbatch failure does not keep TOP  FA
 KILLED   D08 a failed squeue after a silent sbatch failure is read as an empty queue  FAIL: test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top)
 mutants: 115 run of 115 defined, 0 not killed
 end=2026-12-14T22:12:50Z secs=1059 rc=0
+#
+# Baseline re-run after merging main (cd5dca8f changed fleet-power/test_portability.py, a file the runner copies;
+# ops light-probe GO 2026-12-15). Verbatim. The package snapshot equals the run's above.
+baseline re-run after the main merge: start=2026-12-15T01:28:23Z host=omni-fleet head=78439caf55a1bcfbe29ef0bdf2cdf7e97dd5f922
+D01 DIRECT: summary='OK' Ran=80 loader=80 rc=0
+cmd: nice -n 19 /Users/josephbailey/miniconda3/bin/python3 -I -B mutants_tapestage.py --jobs 1 --only ZZ-NO-MATCH
+snapshot README.md=caa89d9af2c7 connect_tapestage.sh=9dec032814a7 fetch_tapestage.sh=7f81daef9ce2 login_tapestage.sh=b3eeb7fb19fd make_tapestage.py=bac5d37853de mutants_tapestage.py=3df8e3d0fde6 sbatch_tapestage.sh=4f0dcaa54a45 stage_tape.py=bb05287988c3 test_tapestage.py=3f56131dfa02
+live tree skips: []
+BASELINE PASS
+mutants: 0 run of 115 defined, 0 not killed
+end=2026-12-15T01:29:04Z rc=0
+tree clean after
