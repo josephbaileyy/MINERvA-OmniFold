@@ -18,6 +18,7 @@ ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/tapestage-20261212/connect_tapestage.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/connect_tapestage.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/connect_dc.sh
+ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/connect_f0.sh
 
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/ the LL5D pilot part, re-smoke 4 PASS (main 63050572, repeat 63050573) at producer a08982da, the pre-KI-113-fix code set (the director 2026-12-12, ruling C); the LL5D re-pin re-activates it, or a successor, at the fix merge
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/ §8 lateral redump, run 3 PASS at M 153429a9 (62963094/62963095/62963096, the director 2026-12-10): history
