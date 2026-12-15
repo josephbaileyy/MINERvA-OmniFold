@@ -218,8 +218,12 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
       and replaced by `CONFIG_UNTRACKED_OK` (drops cat-file; an untracked receipt is cat-file's own case).
     - `LISTING_FILES_ONLY` INVALID: its named test FAILs, but `test_good_fetch` ERRORed (a bare `next()` raised
       StopIteration). That line is now an assertion.
-  - **Scoped re-run** of those two at the fix head (`--names CONFIG_UNTRACKED_OK,LISTING_FILES_ONLY`, BASELINE first):
-    its receipt goes in `receipts/` when it is taken.
+  - **Scoped re-run at `31cfbbff`** (`receipts/mutants-31cfbbff/`; ops conditional GO, one script `inner.sh.txt` under
+    `timeout -k 30 1200`): HEAD/clean check; a BASELINE-ONLY pass (binding 21 OK, connect 57 OK); the skip census
+    (clone vs live direct runs, both quote forms: binding 0 skips; connect 1, `config-139.json not committed yet`;
+    0 power-predicate skips); then `--names CONFIG_UNTRACKED_OK,LISTING_FILES_ONLY`: **2/2 killed**, clone clean
+    after. START 2026-12-15T01:30:56Z, END 01:39:32Z, rc 0. So all 81 mutants now in the list are killed (79 at
+    `3184767c`, these 2 at `31cfbbff`), and `CONFIG_STAGED_OK` is listed as equivalent.
   - The run is taken in the FIXTURE state, before config-139.json is committed: only then does the harness generate the connect
   from the (mutated) generator. Once the real config and connect are committed, `test_committed_connect_is_the_derivation`
   ties the committed connect to the unmutated generator byte for byte, and `test_no_config_refuses` skips, so the
