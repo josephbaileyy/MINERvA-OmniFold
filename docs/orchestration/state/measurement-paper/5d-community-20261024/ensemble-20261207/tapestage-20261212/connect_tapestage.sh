@@ -106,7 +106,7 @@ esac
 SL=$HERE/login_tapestage.sh
 SF=$HERE/fetch_tapestage.sh
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
-SL_SHA=99aa60f184991c151c9de0fadb609bcf9eda65ff9ce480514d2e89ea1920373f
+SL_SHA=b3eeb7fb19fdf3d784b50fa4a29c6e1ce729aac7ecb0a2239b92d984abd1d633
 SF_SHA=7f81daef9ce23ae1e0d1dc77b91ed8d3393fc43c3ae8dc32a23b575a9c64c0ef
 # --- end PINS
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
