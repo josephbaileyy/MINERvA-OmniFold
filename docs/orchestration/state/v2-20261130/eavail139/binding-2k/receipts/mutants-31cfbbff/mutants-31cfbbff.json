@@ -1,0 +1,64 @@
+{
+ "schema": "eav139-2k-mutation/1",
+ "head": "31cfbbff3709f48a1c1281b97210fee146567a04",
+ "names": [
+  "CONFIG_UNTRACKED_OK",
+  "LISTING_FILES_ONLY"
+ ],
+ "harness_sha256": "5d36a7476e7fe60aa0c19acf3a2d32d9390e84775b57f6390e37dbd0285e1012",
+ "files": {
+  "make_connect_2k.py": "8fd7feba1b0b91fa4a85b0af28cbf0e9dfa02bd4f5befd5d998c01f11b311257",
+  "test_connect_2k.py": "bb5f13278e32c41c9dda51d77028370ecb60498969b5b00376628dddb31dad72",
+  "make_prep139.py": "963e24dc310675fd2fe9177985bb8b0843522532a0b4908b19fdb099c1425ead",
+  "test_binding_2k.py": "9300ff43771724845930848f2c9ce8fbbd16bd68bc4279a0065ff31aceb0afd0",
+  "sbatch_pvl_prep139.sh": "fee63ffe1a0a06963aa732f0532329be036d759a25ebd38eaeeb469569a5cc06",
+  "make_pvl_config139.py": "744a40322f43b210ade8d5bfffbb17d96ea1d4904468ecb3afee8909d2110068"
+ },
+ "baseline": {
+  "test_binding_2k.py": {
+   "rc": 0,
+   "tests": 21,
+   "not_ok": [],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 21 tests in 0.122s",
+    "",
+    "OK"
+   ]
+  },
+  "test_connect_2k.py": {
+   "rc": 0,
+   "tests": 57,
+   "not_ok": [],
+   "skipped_allowed": [
+    "test_committed_connect_is_the_derivation"
+   ],
+   "tail": [
+    "Ran 57 tests in 129.596s",
+    "",
+    "OK (skipped=1)"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "connect",
+   "name": "LISTING_FILES_ONLY",
+   "test": "test_listing_refuses_a_link",
+   "verdict": "killed",
+   "why": "test_listing_refuses_a_link FAIL (+2 more)"
+  },
+  {
+   "target": "connect",
+   "name": "CONFIG_UNTRACKED_OK",
+   "test": "test_config_must_be_the_generator_output_on_a_tracked_receipt",
+   "verdict": "killed",
+   "why": "test_config_must_be_the_generator_output_on_a_tracked_receipt FAIL"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 2,
+  "killed": 2
+ }
+}
