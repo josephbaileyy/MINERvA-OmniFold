@@ -417,3 +417,20 @@ Mutants: U01–U26 are new. S02, S03, S04, S30, S54, S55, R06, R13, G38, R30 and
 lines, with the same mutations. C31–C34 resolve again. NONE of these 41 has run before (the tests that should kill
 them never ran: see above). Their first run is on omni-fleet under an ops slot, with the runner's baseline census;
 the connect tests run there since the fleet portability work (#2167, #2187).
+
+Run 3 mutant receipt (2026-12-15, omni-fleet, ops slot 1, head ded2ef89):
+
+- `mutants-run5-run3-baseline-probe.txt` is the baseline-only light probe at ded2ef89 (12:25:47–12:28:56Z), run
+  with `--jobs 1 --only ZZ-NO-MATCH`. BASELINE PASS; "mutants: 0 run of 330 defined". Live tree skips: none. The
+  copy tree's only skip is the director-ruled COPY_ONLY_SKIPS entry (no git checkout), whose cover test ran and
+  passed. Power-predicate skips: 0. A separate count at the same head gives live direct Ran 241, live loader 241,
+  and copy loader 241 (the copy built with the runner's own `build_tree`).
+- `mutants-run5-run3.txt` is the mutant run at ded2ef89 (12:30:27–13:05:35Z, 2108 s, rc 0). Command:
+  `--jobs 1 --only "run 3:"`, plus one `--only "<name> "` for each re-anchored name, plus `--only "D0"`. The wrapper
+  pre-checked the selection with the runner's own filter: "50 330". A watcher stopped the run if the baseline or
+  census lines differed from the probe's; they matched (12:32:41Z). Result: "mutants: 50 run of 330 defined, 0 not
+  killed". All 50 were killed by a named test FAIL or ERROR: none generator-refused, none timed out. That covers
+  the 41 first-run mutants (U01–U26, the 11 re-anchored S/R/G names, C31–C34), plus D01–D09 re-checked after the
+  merge.
+- The run-3 mutant claims made before this run do not stand: the tests that should kill them never ran (see above).
+  This receipt replaces them.
