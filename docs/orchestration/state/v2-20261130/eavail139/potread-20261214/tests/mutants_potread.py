@@ -11,6 +11,8 @@ live tree's suites run first and set the bar; the baseline is BAD (rc 2, nothing
 skips other than the live tree's (reason by reason), or a suite with no unittest summary; a mutant run that fails any
 of those is a survivor (SKIPS-CHANGED), never a kill. --plant-no-git builds the baseline mirror with no repository and
 must end BAD or failed (rc 2); a pass there is rc 1.
+CENSUS (ops, 2026-12-15): each suite's `Ran N` is recorded for the live tree and the mirror; the baseline is BAD unless
+the three counts match pair by pair (mirror total = live total). Each count is printed with the LIVE and BASELINE lines.
 The mirror is a temp base laid out like the checkout: this package at its repo-relative path, every file the login's
 BOUND block names, docs/orchestration/fleet-power/ WHOLE, and a REAL git repository whose HEAD commits
 docs/orchestration/fleet-hosts.txt as this checkout's HEAD has it (fleet_test_support reads that blob; without it the
@@ -237,22 +239,25 @@ def skip_gate(by, live):
 
 
 def run_tests(d):
-    """all three suites; rc is the first nonzero suite rc (0 if all pass); skips keyed '<suite>: <reason>'"""
+    """all three suites; rc is the first nonzero suite rc (0 if all pass); skips keyed '<suite>: <reason>'; ran maps
+    each suite to its `Ran N` (None when the suite printed none)"""
     env = dict(os.environ, POTREAD_LIVE_REPO=REPO)
     env = {k: v for k, v in env.items() if not k.startswith("PYTHON") or k == "PYTHONDONTWRITEBYTECODE"}
     env["POTREAD_LIVE_REPO"] = REPO
     tmp = tempfile.mkdtemp(prefix="potmt-", dir=os.environ.get("TMPDIR"))
     env["TMPDIR"] = tmp
-    rc, tails, by = 0, [], {}
+    rc, tails, by, ran = 0, [], {}, {}
     try:
         for s in SUITES:
             r = subprocess.run([sys.executable, "-B", os.path.join(d, "tests", s), "-v"], cwd=d,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, timeout=900)
             tails.append(f"{s}: {(r.stdout.strip().splitlines() or [''])[-1]}")
+            m = re.findall(r"^Ran (\d+) tests? in ", r.stdout, re.M)
+            ran[s] = int(m[-1]) if len(m) == 1 else None
             for k, v in skips_of(r.stdout).items():
                 by[f"{s}: {k}"] = v
             rc = rc or r.returncode
-        return rc, tails, by
+        return rc, tails, by, ran
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -265,18 +270,24 @@ def main(argv):
     if len(set(names)) != len(names) or (only is not None and not only <= set(names) and only != {"__baseline_only__"}):
         print("--only names unknown mutants, or two mutants share a name")
         return 2
-    lrc, ltail, live = run_tests(PKGD)            # the live tree's own run: its skips are the bar
-    print(f"LIVE rc={lrc} {ltail} skips={sum(live.values())} by reason {live}", flush=True)
+    lrc, ltail, live, lran = run_tests(PKGD)      # the live tree's own run: its skips and counts are the bar
+    print(f"LIVE rc={lrc} {ltail} ran={lran} skips={sum(live.values())} by reason {live}", flush=True)
+    if None in lran.values():
+        print(f"MUTANTS a live suite printed no single Ran line {lran}; nothing run")
+        return 2
     if lrc != 0 or skip_gate(live, live):
         print(f"MUTANTS the live tree's suites are not clean ({skip_gate(live, live) or 'rc ' + str(lrc)}); nothing run")
         return 2
     base, d = copy_dir(git="--plant-no-git" not in argv)
     try:
-        rc, tail, by = run_tests(d)
+        rc, tail, by, bran = run_tests(d)
     finally:
         shutil.rmtree(base, ignore_errors=True)
     bad = skip_gate(by, live)
-    print(f"BASELINE rc={rc} {tail} skips={sum(by.values())} by reason {by}" + (f" BAD: {bad}" if bad else ""), flush=True)
+    if bran != lran:
+        bad = "; ".join(x for x in (bad, f"Ran counts {bran} are not the live tree's {lran}") if x)
+    print(f"BASELINE rc={rc} {tail} ran={bran} skips={sum(by.values())} by reason {by}" + (f" BAD: {bad}" if bad else ""),
+          flush=True)
     if rc != 0 or bad:
         print("MUTANTS baseline failed; nothing run")
         return 2
@@ -305,7 +316,7 @@ def main(argv):
                     print(f"{name} REFILL-FAILED {fr.stdout.strip()[-200:]}", flush=True)
                     surv.append(name)
                     continue
-            rc, tail, by = run_tests(d)
+            rc, tail, by, _ = run_tests(d)
             if skip_gate(by, live):                 # a mutant run that skips is never counted as a kill
                 print(f"{name} SKIPS-CHANGED rc={rc} {tail} skips={sum(by.values())} by reason {by}", flush=True)
                 surv.append(name)
