@@ -1,16 +1,22 @@
 """Mutation run for the tape-stage package: every mutant must be killed by test_tapestage.py.
 
-    python3 -I -B mutants_tapestage.py [--only NAME_SUBSTRING] [--jobs N (3)]
+    python3 -I -B mutants_tapestage.py [--only NAME_SUBSTRING ...] [--jobs N (1)]
 
 Each mutant is applied to a COPY of the package, inside a temporary tree that mirrors the repo paths the tests and
 the generator read (the package and its committed records). After the edit, make_tapestage.py regenerates the pins
 in the copy, so the pin tests cannot kill a mutant: only a behavioural test can. A BASELINE (no edit) must pass first.
 Each mutation's old text must occur exactly once. Prints one line per mutant; exit 0 only if the baseline passes and
-every mutant is killed.
+every mutant is killed. --only may repeat: a mutant runs when its name contains ANY of the given substrings (before
+2026-12-14 a second --only silently replaced the first). The BASELINE also refuses when the direct run of
+test_tapestage.py runs fewer tests than unittest's loader finds in it (a TestCase after the __main__ block).
+It also refuses when the copy tree skips a test on the power predicate, or skips differently from the live tree
+(DIR-RULING-POWER-SKIP-20261214: a copy tree with no git checkout skipped every launcher test on Linux). --jobs
+defaults to 1.
 """
 import argparse
 import concurrent.futures
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -172,18 +178,81 @@ MUTANTS = [
     ("G06 the vf sha is not compared", G, 'if (r[col["pinned_sha256"]], r[col["found_sha256"]], r[col["status"]]) != (sha, sha, "EXISTS"):',
      "if False:"),
     ("G05 central members land in cstat", G, '"dest": f"{tar}/{r[col[\'file_name\']]}"', '"dest": f"cstat/{r[col[\'file_name\']]}"'),
+    # D01 (the director, 2026-12-13): a STOP before sbatch printed anything sets the TOP this login made aside
+    ("D01 no STOP sets TOP aside", L, 'setaside; echo "end=', 'echo "end='),
+    ("D02 the aside is not bound to TOP's inode", L, ' && [ "$(ls -di -- "$TOP" | awk \'NR == 1 {print $1}\')" = "$TOPINO" ] \\', ' \\'),
+    ("D03 sbatch output does not keep TOP", L, '[ -z "$id" ] || TOPINO=', 'true'),
+    ("D04 a STOP before TOP was made still sets one aside", L, '  [ -n "$TOPINO" ] || return 0\n', ''),
+    ("D05 the aside deletes instead of renaming", L, 'mv -n -- "$TOP" "$aside"', 'rm -rf -- "$TOP" && mkdir "$aside"'),
+    ("D06 sbatch having run is not recorded (a silent failure skips the squeue look)", L, 'SBRAN=1\nid=$(sbatch', 'id=$(sbatch'),
+    ("D07 a held job seen after a silent sbatch failure does not keep TOP", L, '    [ -z "$live" ] || {', '    [ -z "$live" ] || true || {'),
+    ("D08 a failed squeue after a silent sbatch failure is read as an empty queue", L,
+     '    sq=$(sqtape) || { echo "TOP NOT set aside', '    sq=$(sqtape) || true || { echo "TOP NOT set aside'),
 ]
 
 
 def build_tree(root):
     """The package and every committed record the tests and the generator read, at their repo paths."""
     shutil.copytree(SNAP or HERE, root / REL, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "reads"))
+    fp = Path("docs/orchestration/fleet-power")   # the generator renders from it (#2167): the whole dir (fs4, 2026-12-14)
+    shutil.copytree(REPO / fp, root / fp, ignore=shutil.ignore_patterns("__pycache__"))
     recs = [mk.MANIFEST, f"{mk.PRES}/INVENTORY.sha256", f"{mk.PRES}/preserve.log", mk.EAVAIL, mk.VFCHECK,
             f"{mk.RET}/hsi-ls-after.txt", f"{mk.RET}/hashcreate-cstat.log.txt", f"{mk.RET}/hashcreate-central.log.txt"]
     recs += sorted(set(re.findall(r"\t(docs/\S+/manifests/SHA256SUMS\.\w+):\d+\t", (REPO / mk.MANIFEST).read_text())))
     for rel in recs:
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / rel, root / rel)
+
+
+# DIR-RULING-POWER-SKIP-20261214 (fs4): a skipped test passes, so a baseline whose launcher tests skip is no
+# baseline. On Linux, fleet_test_support.fleet_checkout() raises SkipTest when the copy tree has no git checkout of
+# fleet-hosts.txt: every connect mutant then "survived" (stage0fetch #2163 run at cb1573f8, C31-C35; this runner is its clone). The baseline reads the copy
+# tree's skips by test id AND reason. It is BAD unless (a) no skip is the power predicate's, and (b) the skips equal
+# the live tree's (COPY_ONLY_SKIPS is empty here).
+POWER_SKIP = "power predicate refuses"
+COPY_ONLY_SKIPS = {}   # (test id, reason) -> its covering test; the tapestage suite has no copy-only skip
+SKIPS_CODE = """
+import json, os, sys, unittest
+sys.path.insert(0, sys.argv[1])
+import test_tapestage as t
+def flat(x):
+    return [x] if isinstance(x, unittest.TestCase) else [c for y in x for c in flat(y)]
+suite = unittest.defaultTestLoader.loadTestsFromModule(t)
+ids = sorted(c.id() for c in flat(suite))
+r = unittest.TextTestRunner(stream=open(os.devnull, "w"), verbosity=0).run(suite)
+print(json.dumps({"skipped": sorted([c.id(), str(m)] for c, m in r.skipped), "ids": ids,
+                  "bad": sorted(c.id() for c, _ in r.failures + r.errors), "ran": r.testsRun}))
+sys.exit(0 if r.wasSuccessful() else 1)
+"""
+LIVE_SKIPS = None
+
+
+def skips(pkg, env):
+    """{"skipped": {(test id, reason)}, "passed": {test id}} for the suite in pkg, or None if the run failed."""
+    c = subprocess.run([sys.executable, "-I", "-B", "-c", SKIPS_CODE, str(pkg)], capture_output=True, text=True,
+                       env=env, cwd=pkg, timeout=900)
+    if c.returncode != 0:
+        return None
+    d = json.loads(c.stdout.strip().splitlines()[-1])
+    sk = {tuple(x) for x in d["skipped"]}
+    return {"skipped": sk, "passed": set(d["ids"]) - {t for t, _ in sk} - set(d["bad"])}
+
+
+def skip_gate(copy, live):
+    """None when the copy tree's skips are acceptable; else the reason the baseline is BAD."""
+    if copy is None or live is None:
+        return f"the skip census failed (copy {copy is not None}, live {live is not None})"
+    copy_passed, copy, live = copy["passed"], copy["skipped"], live["skipped"]
+    for exempt, cover in COPY_ONLY_SKIPS.items():
+        if exempt in copy and cover not in copy_passed:
+            return f"{exempt[0]} is exempt only while {cover} runs and passes in the copy tree; it did not"
+    power = sorted(t for t, m in copy | live if POWER_SKIP in m)
+    if power:
+        return f"{len(power)} test(s) skip on the power predicate: {power[:3]}"
+    extra, missing = sorted(copy - live - set(COPY_ONLY_SKIPS)), sorted(live - copy)
+    if extra or missing:
+        return f"the copy tree's skips differ from the live tree's: extra {extra[:3]}, missing {missing[:3]}"
+    return None
 
 
 def run_case(name, fname, old, new, tmpbase):
@@ -197,7 +266,7 @@ def run_case(name, fname, old, new, tmpbase):
             if src.count(old) != 1:
                 return "BAD", f"the old text occurs {src.count(old)} times"
             p.write_text(src.replace(old, new))
-        env = dict(os.environ, TMPDIR=str(tmpbase))
+        env = dict(os.environ, TMPDIR=str(tmpbase), FLEET_HOSTS_REPO=str(REPO))   # #2187: a no-git mirror reads the hosts blob here
         env.pop("PYTHONPATH", None)
         g = subprocess.run([sys.executable, "-I", "-B", str(pkg / G)], capture_output=True, text=True, env=env,
                            timeout=300)
@@ -206,6 +275,18 @@ def run_case(name, fname, old, new, tmpbase):
         t = subprocess.run([sys.executable, "-I", "-B", str(pkg / "test_tapestage.py")], capture_output=True,
                            text=True, env=env, timeout=900)
         tail = [l for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
+        if t.returncode == 0 and not fname:            # the baseline: the direct run must run every test the loader sees
+            ran = re.findall(r"(?m)^Ran (\d+) tests? in ", t.stderr)
+            code = ("import sys, unittest; sys.path.insert(0, sys.argv[1]); import test_tapestage as t; "
+                    "print(unittest.defaultTestLoader.loadTestsFromModule(t).countTestCases())")
+            c = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(pkg)], capture_output=True, text=True,
+                               env=env, cwd=pkg, timeout=300)
+            seen = c.stdout.strip()
+            if c.returncode != 0 or not seen.isdigit() or len(ran) != 1 or ran[0] != seen:
+                return "BAD", f"the direct run ran {ran} tests, the loader finds {seen!r} (rc {c.returncode})"
+            bad = skip_gate(skips(pkg, env), LIVE_SKIPS)
+            if bad:
+                return "BAD", bad
         if t.returncode == 0:
             return "SURVIVED", ""
         return "KILLED", (tail[0] if tail else t.stderr.strip().splitlines()[-1])[:160]
@@ -218,8 +299,8 @@ def run_case(name, fname, old, new, tmpbase):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(allow_abbrev=False)
-    ap.add_argument("--only")
-    ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--only", action="append")
+    ap.add_argument("--jobs", type=int, default=1)   # serial unless asked (fleet slots are serial; fs4 2026-12-14)
     a = ap.parse_args(argv)
     global SNAP
     tmpbase = Path(os.environ.get("TMPDIR", tempfile.gettempdir()))
@@ -228,11 +309,17 @@ def main(argv=None):
     shutil.copytree(HERE, SNAP, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt", "reads"))
     print("snapshot " + " ".join(f"{p.name}={hashlib.sha256(p.read_bytes()).hexdigest()[:12]}"
                                  for p in sorted(SNAP.glob("*")) if p.is_file()), flush=True)
+    global LIVE_SKIPS
+    env = dict(os.environ, TMPDIR=str(tmpbase), FLEET_HOSTS_REPO=str(REPO))
+    env.pop("PYTHONPATH", None)
+    LIVE_SKIPS = skips(HERE, env)
+    print(f"live tree skips: {sorted(LIVE_SKIPS['skipped']) if LIVE_SKIPS is not None else 'the live suite FAILED'}",
+          flush=True)
     verdict, why = run_case("BASELINE", None, None, None, tmpbase)
     print(f"BASELINE {'PASS' if verdict == 'SURVIVED' else 'FAIL ' + why}", flush=True)
     if verdict != "SURVIVED":
         return 1
-    todo = [m for m in MUTANTS if not a.only or a.only in m[0]]
+    todo = [m for m in MUTANTS if not a.only or any(o in m[0] for o in a.only)]
     bad = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as pool:
         futs = [pool.submit(run_case, *m, tmpbase) for m in todo]

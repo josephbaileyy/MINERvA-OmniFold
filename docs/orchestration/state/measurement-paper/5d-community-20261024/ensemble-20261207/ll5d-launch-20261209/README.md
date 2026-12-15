@@ -27,7 +27,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
 | `test_ll5d_launch.py` | the driver's gates on its run path, the --gres=none launcher, the packing check, and the re-pin's routes, sparse refusal and validation/purge gates (86 tests) |
-| `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins (51 tests) |
+| `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins (52 tests) |
 | `test_ll5d_sparse.py` | a REAL sparse checkout of HEAD and of the PRODUCER, made the login's way: every BOUND file, every `sparse-required.txt` file and every `nd-unfolding/*.py` is in it, and it stays sparse (5 tests) |
 | `verify_ll5d_class.py` | the class verdict (`ensemble-ll5d-class/1`) of a production PW of set `validation` or `rerun`, read from its committed fetch: the gates `validation_pass` and `rerun_class_pass` bind it |
 | `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256 (7 tests) |
@@ -258,18 +258,16 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
     python3 -B a3-comparator/test_a3_comparator.py       # needs commit af09d830a's objects: FAILS without them
     (cd a3-comparator && python3 -B mutants_a3.py <the root of a clone of the commit> > mutants-a3.txt)
 
-**Linux parity of `test_ll5d_scripts.py` (ens-build, 2026-12-12).** The suite is macOS-only. On the hub VM (Linux) it
-fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` (`vm_campaign.sh dry` labels `ll5d-repin-dry1` and
-`ll5d-scripts-main-dry`). None of the 9 is a defect of a script that runs at NERSC:
-- `Launcher` (6: `test_blinding` (the 1 error), `test_gates`, `test_the_cert_reads_fail_closed`, and
-  `test_sends_the_pinned_scripts_with_the_pinned_commands` in its 3 modes): `connect_ll5d.sh` is the laptop launcher.
-  On the VM it exits 3 at once, "REFUSED: / is not a plain directory of root or ours without group/other write",
-  before the line or rc each test reads (`blinding: N bound package files`, rc 4).
-- `Fetch` (2): `ll5d_fetch.sh` calls GNU `stat -c %h` and `stat -c %s`, as NERSC's coreutils need. The test's shim maps
-  them to BSD `/usr/bin/stat -f %l|%z`, and on Linux `stat -f` is filesystem status, so every file reads "not plain".
-- `Login` TERM after SUBMITTED (1): the test TERMs the process group, which kills the log tee too. On Linux the trap's
-  first write then raises SIGPIPE, so the cleanup log says `STOP SIGPIPE` instead of `STOP signal TERM`. The state is
-  the same: no scancel, rc 2, "AFTER SUBMITTED: ids=[...] stay queued". Before SUBMITTED both paths cancel every job.
+**Linux parity of `test_ll5d_scripts.py` (power-predicate, 2026-12-15; replaces ens-build's 2026-12-12 paragraph).**
+On omni-fleet (Linux) the suite is 52 of 52 OK with 0 skipped, at the head of the PR that carries this paragraph (based
+on main `1a31b3f5`), and `fill_ll5d_pins.py --check` is OK. `Launcher` and `Fetch` have been green on Linux since #2170.
+The last red, `Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so`, is a platform race in the test, and the
+test now splits by platform. It TERMs the whole process group, and the login's console is `exec > >(tee -a
+"$PW/logs/login.log")`, a process in that group, so the tee dies too. The login records whichever of its PIPE and TERM
+traps runs first: TERM on macOS, PIPE on Linux, where the cleanup log says `STOP SIGPIPE (the log tee or the connection
+is gone)`. The state is the same either way: rc 2, no scancel, `AFTER SUBMITTED: ids=[...] stay queued`. So on Linux
+the test accepts either STOP reason, and on macOS it still requires `STOP signal TERM`. The mislabel in the login is KI
+127 (owner ens-build); this change is its test side only. Before SUBMITTED, both paths cancel every job.
 
 ## Still owed
 

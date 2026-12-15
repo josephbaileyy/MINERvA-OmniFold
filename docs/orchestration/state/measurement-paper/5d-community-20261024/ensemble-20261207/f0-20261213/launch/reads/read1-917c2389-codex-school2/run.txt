@@ -1,0 +1,11 @@
+HIGH second read 1 of the F0 launch package at 917c238951a8cfa6ecc2957b0cf4df70bfcb97ae (first read of this v2 NERSC launch package; HIGH floor).
+Packet: /home/agent/lr-runs/read1-f0launch-20261214/pkt = `git archive 917c238951a8cfa6ecc2957b0cf4df70bfcb97ae` of the 20 tracked files in SHA256SUMS-packet.txt (no other content; no repo copy).
+Prompt: PROMPT.txt (sha256 b3725b8c10c8c17d7bb3853d01f5a13e8fcb05da7eb55664cfc5decf3ae705b8), on stdin.
+
+attempt 1: start=2026-12-14T10:39:18Z account=codex-school (CODEX_HOME=/home/agent/.codex-school, codex-cli 0.177.3, host omni-fleet) model=gpt-6.2-sol effort=high argv: codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only -C /home/agent/lr-runs/read1-f0launch-20261214/pkt --skip-git-repo-check -o /home/agent/lr-runs/read1-f0launch-20261214/last.md - < PROMPT.md
+  rc=1 end=2026-12-14T10:39:21Z; last.md 0 bytes; NOT A READ. codex.err tail: "ERROR: Your workspace is out of credits. Ask your workspace owner to refill in order to continue." (also: the account's enterprise requirements forced approval_policy to OnRequest). codex.err sha256 763c3d603299c6ee151c900f8390f4206ddc355484a28ede7c78b3d25b3a1e68 (not committed: it echoes the prompt).
+  ops told before the school2 run (critical-read order: codex-school -> codex-school2).
+
+attempt 2 (THE READ): start=2026-12-14T10:39:36Z account=codex-school2 (CODEX_HOME=/home/agent/.codex-school2, codex-cli 0.177.3, host omni-fleet) model=gpt-6.2-sol effort=high argv: codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only -C /home/agent/lr-runs/read1-f0launch-20261214/pkt --skip-git-repo-check -o /home/agent/lr-runs/read1-f0launch-20261214/last.md - < PROMPT.md
+  rc=0 end=2026-12-14T10:44:16Z; report: report.txt (last.md verbatim), 15645 bytes, sha256 7f1d75bb127de86b629e1fa4fe937c3df51a998aa664479c4525745b6751a8bd; codex.err header: model gpt-6.2-sol, approval never, sandbox read-only, reasoning effort high, session id 01a27422-ef15-7d72-9122-903e79244866; no limit error in its last 2000 bytes; tokens used 99,151. codex.err sha256 4d1078c0e369eed5c1be159881b54b78a60cdbc428d978b81f02da318b8387d4 (not committed: it carries the reader's tool output).
+VERDICT (report's last line): NO SIGN-OFF. Dispositions: DISPOSITIONS.md.
