@@ -209,8 +209,18 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
 - `config-139.json` (after order 3's FETCH): `make_pvl_config139.py --receipt <the committed receipt> --out`, then
   `make_connect_2k.py --out eav139_2k_prep_connect.sh`, both committed, the harness re-run (its committed-connect
   check then runs instead of skipping).
-- The mutant run (`mutants_2k.py`: 81 named-target mutants, BASELINE first) in an ops slot, and its receipt. It is
-  taken in the FIXTURE state, before config-139.json is committed: only then does the harness generate the connect
+- The mutant run (`mutants_2k.py`: 81 named-target mutants, BASELINE first) in an ops slot, and its receipt.
+  - **Full run at `3184767c`** (`receipts/mutants-3184767c/`; driver `run.sh.txt`, sha256 `5e3b76e8…`): START
+    2026-12-14T22:43:19Z, END 2026-12-15T00:04:25Z, rc 1; baselines binding 21 OK and connect 57 OK; **79/81 killed**,
+    clone clean after. The two that were not:
+    - `CONFIG_STAGED_OK` SURVIVED. It is **equivalent**: cat-file → ls-files differs only on a staged, uncommitted
+      receipt, and `git diff --quiet HEAD` is rc 1 on that state. It is listed with the equivalents in `mutants_2k.py`
+      and replaced by `CONFIG_UNTRACKED_OK` (drops cat-file; an untracked receipt is cat-file's own case).
+    - `LISTING_FILES_ONLY` INVALID: its named test FAILs, but `test_good_fetch` ERRORed (a bare `next()` raised
+      StopIteration). That line is now an assertion.
+  - **Scoped re-run** of those two at the fix head (`--names CONFIG_UNTRACKED_OK,LISTING_FILES_ONLY`, BASELINE first):
+    its receipt goes in `receipts/` when it is taken.
+  - The run is taken in the FIXTURE state, before config-139.json is committed: only then does the harness generate the connect
   from the (mutated) generator. Once the real config and connect are committed, `test_committed_connect_is_the_derivation`
   ties the committed connect to the unmutated generator byte for byte, and `test_no_config_refuses` skips, so the
   runner's BASELINE refuses that state by design (read 2).
