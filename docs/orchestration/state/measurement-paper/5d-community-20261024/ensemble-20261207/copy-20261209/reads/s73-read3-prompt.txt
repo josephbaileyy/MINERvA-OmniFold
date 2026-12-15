@@ -1,0 +1,13 @@
+You are an independent second reader (s7.3 DELTA READ 3, the closure read of read 2) of a Python/bash tool that copies verified files on a shared HPC filesystem (NERSC CFS) without following symlinks: ensemble_copy.py, ensemble_copy_list.py and the Slurm job sbatch_ensemble_copy.sh. Work ONLY from the files in this directory. Do not run anything that writes outside it.
+
+Inputs:
+- read2-findings-and-plan.txt: read 2's VERDICT FAIL findings (2 BLOCKER, 4 MAJOR, 2 MINOR) at commit 0feb44aa and the fix plan.
+- delta-0feb44aa-9b74a59f.diff: every change made for those findings (code, tests, mutant table, README).
+- files/: the full current files at 0c695ef6 (= 9b74a59f merged with main; main's merge touched only connect_ensemble_copy.sh, not in scope, and 11 lines of test_ensemble_copy_launch.py). FILES.sha256 lists them.
+- baseline-0c695ef6.txt: the mutant runner's baseline at that head (copy 134, hpss 37, launch 81 tests OK).
+
+Questions:
+1. For EACH read-2 finding: FIXED, PARTIAL or NOT FIXED. Cite file:line in files/. For each, would the named test fail against the pre-fix code, and is the named mutant one that test kills?
+2. Did the fixes introduce new defects? In particular: (a) make_dest_parent's three branches (existing / absent / other OSError) and key setdefault-and-compare; (b) the record re-hash through a re-reached --record-dir after the writes, and the DONE line's two digests; (c) the job's regexes that take those digests and the list digest (sbatch_ensemble_copy.sh), including whether a crafted stdout line from the Python could make the job print a digest for a different path; (d) read_regular's fd handling.
+3. Is anything the README now claims not true of the code?
+Report: a line VERDICT: PASS | PASS WITH MINORS | FAIL, then findings numbered, each with severity BLOCKER / MAJOR / MINOR, file:line, a concrete failure scenario, and a suggested fix. Be concrete and brief; do not restate the code.
