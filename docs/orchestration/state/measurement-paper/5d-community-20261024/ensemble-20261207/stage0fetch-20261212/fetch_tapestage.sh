@@ -28,6 +28,18 @@ case "$1" in
 esac
 WK=$TOP/work
 [ -d "$TOP" ] && [ ! -L "$TOP" ] || { echo "STOP no $TOP"; exit 2; }
+# read 7 (MAJOR 1): no link inside TOP on a path read below. work/, work/logs/ and logs-stage/ must each be absent or a
+# real directory at its own physical path under TOP, and work/job.jobid absent or a regular file: a TOP whose work/ links
+# to another run's work/ would otherwise print that run's job, sacct and logs.
+PTOP=$(cd "$TOP" && pwd -P) || { echo "STOP cannot resolve $TOP"; exit 2; }
+for c in "$WK" "$WK/logs" "$TOP/logs-stage"; do
+  [ -e "$c" ] || [ -L "$c" ] || continue
+  [ -d "$c" ] && [ ! -L "$c" ] && [ "$(cd "$c" && pwd -P)" = "$PTOP/${c#"$TOP"/}" ] \
+    || { echo "STOP $c is a link, or not a directory at its own path under TOP"; exit 2; }
+done
+if [ -e "$WK/job.jobid" ] || [ -L "$WK/job.jobid" ]; then
+  [ -f "$WK/job.jobid" ] && [ ! -L "$WK/job.jobid" ] || { echo "STOP $WK/job.jobid is a link or not a regular file"; exit 2; }
+fi
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 echo "cleared:${cleared:- none}"
 RC=0

@@ -134,9 +134,9 @@ SS=$HERE/send_stage0.sh
 SR=$HERE/recv_stage0.py
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
 SL_SHA=402c4f36e2163a61737bed97297deabb0905e0374a175283ed6247fc578b7e0e
-SF_SHA=9061f7c2829ac3af58109a9b592505491b800ef8e83787ec7bd504f52882df29
-SS_SHA=5b3af52175fb3e345fa0420754fda2ac1d192da39a87df15029080318b1dc9ee
-SR_SHA=4f9473793e8a96489b3e41766143a885c4364366175589a24a5e5d35cade21bc
+SF_SHA=280298d4c6cfe905bb0f024b211e33d3d52e956c0c081a30d737fc4e1ea3f776
+SS_SHA=98603d4d074a3145efa3e4c12abfb7b09b964db4a99059aafb353e1b966e6f83
+SR_SHA=eee370cb1a5a6280723e13d0eed1e210a061efae22457e301698578ffea1f4d0
 TABLE_SPEC="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
 TABLE_SPEC2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:d43b165c3b639e2345d5f719f4414a94f2594e1fcb044aaa8be9e4e03e1510df"
 TABLE_SPEC3="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json:f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f"
@@ -328,6 +328,7 @@ if [ "$KIND" = fetch ]; then
         && [ $(( 8#${BASH_REMATCH[2]} & 8#022 )) -eq 0 ] || { echo "REFUSED: $c is not ours without group/other write"; exit 3; }
     done
     [ $(( 8#${BASH_REMATCH[2]} & 8#077 )) -eq 0 ] || { echo "REFUSED: ${d%/*} has group/other access (not owner-only)"; exit 3; }
+    [ $(( 8#${BASH_REMATCH[2]} )) -eq $(( 8#700 )) ] || { echo "REFUSED: ${d%/*} is not mode exactly 0700 (read 7)"; exit 3; }
     lst=$(/bin/ls -A "$d") || { echo "REFUSED: cannot list $d"; exit 3; }
     [ -z "$lst" ] || { echo "REFUSED: $d is not empty"; exit 3; }
   done

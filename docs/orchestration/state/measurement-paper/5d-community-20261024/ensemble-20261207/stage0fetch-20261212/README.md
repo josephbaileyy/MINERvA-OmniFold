@@ -443,3 +443,27 @@ Run 3 mutant receipt (2026-12-15, omni-fleet, ops slot 1, head ded2ef89):
   (`first[0] ^ 0xFF`). tapestage-20261212's copy of this test has the same write; it is a follow-up there.
   Mutant effect: a flake can only make a mutant look KILLED, never SURVIVED. In run 5 this test killed only S55, and
   S55 deletes the very re-read the test checks.
+
+## Read 7 and its fixes (2026-12-15)
+
+Read 7 (`read-7/`: codex-school gpt-6.2-sol high, through `hub/outside_read.sh`, packet `git archive` at 2d743258,
+P01 filter PASS) said NOT-READY: 1 BLOCKER, 4 MAJOR, 3 MINOR. The director accepted the plan (21:31Z): fix the
+BLOCKER, MAJOR 1, 3, 4 and MINOR 1-3; keep MAJOR 2 procedural (KNOWN_ISSUES 132); one scoped read 8, the LAST read;
+then change-only mutants under an ops slot. Each item, its test and its mutant are in `read-7/DISPOSITIONS.txt`.
+
+- **The run-3 senders are bound to their tables.** `send_stage0.sh` holds PINS3/PINS3H, written by the generator from
+  `tables/stage3.json` and `stage3h.json`. send3/send3h send nothing unless every SHA256SUMS row is one of that run's
+  pins, none twice, and `sha256sum -c` re-hashes every staged file to it. send3h also needs a PASS receipt and all
+  five pins. send3 may send a pinned subset (a g5 PARTIAL).
+- **fetch follows no link inside TOP.** work/, work/logs/ and logs-stage/ must be real directories at their own
+  physical paths under TOP, and work/job.jobid a regular file, before any of them is read.
+- **The receiver checks the receipt is this run's** (table digest, dest_top, groups, member dests), **reads the stream
+  to its end** (only NUL after the tar's end marker), and **holds run-3 files** as `<name>.verified` until the whole
+  stream has passed. Then they reach their final names together; on a STOP they stay held and the record lists them.
+- **The destination parent must be mode exactly 0700** (connect and receiver), and the receiver opens the path one
+  component at a time with O_NOFOLLOW.
+- New tests: Chain3/Chain3H (the real stager, sender and receiver in sequence, both groups), EndToEnd3, Recv3Read7,
+  the rewritten Send3, Fetch3's link test, Login3's held lock across run modes, and the .verified table dest.
+  Fail-before: on HEAD 964efd10's five sources, every new refusal test fails (21 failures, 1 error, all on behaviour).
+- New mutants V01-V24. Under ops rule FC3 (read before mutants) they first run after read 8; none is claimed yet.
+- These change the sender, receiver, fetch and connect shas (connect pins all four).

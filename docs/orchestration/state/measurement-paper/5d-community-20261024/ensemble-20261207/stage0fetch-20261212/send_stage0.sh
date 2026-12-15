@@ -8,7 +8,7 @@
 # BASH_ENV, TAR_OPTIONS or exported function reaches it); TAR_OPTIONS is also unset here, and a failed unset (a
 # readonly variable) STOPs. SHA256SUMS is read ONCE: the rows checked are the rows sent. `send2` sends RUN 2's TOP,
 # whose groups are rpd and rb; `send3` RUN 3's TOP (ONE group, g5) and `send3h` its fallback's (ONE group, g5h): for a
-# one-group run G2 is G1. Not under set -u.
+# one-group run G2 is G1. Run 3's two senders are also bound to their tables' pins (read 7). Not under set -u.
 [ "$#" -eq 1 ] || { echo "STOP usage: send | send2 | send3 | send3h" >&2; exit 2; }
 clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm client environment, the same text in each script
   cleared=
@@ -22,6 +22,19 @@ TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
 TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213
 TOP3=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213
 TOP3H=/pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213
+# read 7 (BLOCKER): run 3's two tables' pinned rows, "<sha256>  <dest>", one per member, for send3 and send3h.
+# --- PINS (written by make_tapestage.py; its --check fails on any drift)
+PINS3='8ff4e5e6824f3ba76d292d4bd56eeffd41f0007b83a5e6d777d76a4e0a4f0257  g5/gen5d/genie_cv_xsec5d.npz
+12ae97d529adc4736f02ec881f5d957f675af0b2e208f54f65a86a103cb77aec  g5/gen5d/genie_mec_xsec5d.npz
+b183fccaf620b798cf068a2e039578332fbcdc945399678f72e974420dca96fc  g5/gen5d/gibuu_cv_xsec5d.npz
+3f4c7c6f575fb73d19cdff7586c37ccddd81264f65fadd07fa134f9a91e6953a  g5/gen5d/nuwro_cv_xsec5d.npz
+cfa42210dfe9cadc8e9460333316a639bd719c9ae52ab1144be900372a9adcc2  g5/gen5d_fluxfix/genie_cv_xsec5d_full.npz'
+PINS3H='8ff4e5e6824f3ba76d292d4bd56eeffd41f0007b83a5e6d777d76a4e0a4f0257  g5h/gen5d/genie_cv_xsec5d.npz
+12ae97d529adc4736f02ec881f5d957f675af0b2e208f54f65a86a103cb77aec  g5h/gen5d/genie_mec_xsec5d.npz
+b183fccaf620b798cf068a2e039578332fbcdc945399678f72e974420dca96fc  g5h/gen5d/gibuu_cv_xsec5d.npz
+3f4c7c6f575fb73d19cdff7586c37ccddd81264f65fadd07fa134f9a91e6953a  g5h/gen5d/nuwro_cv_xsec5d.npz
+cfa42210dfe9cadc8e9460333316a639bd719c9ae52ab1144be900372a9adcc2  g5h/gen5d_fluxfix/genie_cv_xsec5d_full.npz'
+# --- end PINS
 case "$1" in
   send) G1=s0; G2=a3 ;;
   send2) TOP=$TOP2; G1=rpd; G2=rb ;;
@@ -58,6 +71,27 @@ else
     [ "$(cd "${f%/*}" && pwd -P)" = "$PTOP/${f%/*}" ] || { echo "STOP a link on the path of $f" >&2; exit 2; }
     files+=("$f")
   done <<< "$list"
+fi
+if [ "$1" = send3 ] || [ "$1" = send3h ]; then
+  # read 7 (BLOCKER): run 3's senders are bound to their own table. Every SHA256SUMS row must be one of that table's
+  # pinned rows (sha256 and dest), no row twice. g5h, a stream group whose every member must arrive, also needs a PASS
+  # receipt and ALL of its pinned rows. Then every listed file is re-hashed here, before anything is sent (the
+  # receiver still checks every byte it gets).
+  case "$1" in send3) pins=$PINS3 ;; *) pins=$PINS3H ;; esac
+  [ -n "$pins" ] || { echo "STOP no table pins for $1" >&2; exit 2; }
+  if [ -n "$sums" ]; then
+    printf '%s\n' "$sums" | grep -q -v -x -F -e "$pins"; rc=$?
+    [ "$rc" -eq 1 ] || { echo "STOP SHA256SUMS has a row that is not one of the $1 table's pins (grep rc $rc)" >&2; exit 2; }
+    [ -z "$(printf '%s\n' "$sums" | sort | uniq -d)" ] || { echo "STOP SHA256SUMS lists a row twice" >&2; exit 2; }
+  fi
+  if [ "$1" = send3h ]; then
+    grep -q -x -E ' "verdict": "PASS",?' RECEIPT.json || { echo "STOP send3h needs a PASS receipt (every g5h member must arrive)" >&2; exit 2; }
+    [ "$(printf '%s\n' "$sums" | sort)" = "$(printf '%s\n' "$pins" | sort)" ] || { echo "STOP send3h: SHA256SUMS is not exactly the table's pinned members" >&2; exit 2; }
+  fi
+  if [ -n "$sums" ]; then
+    command -v sha256sum > /dev/null || { echo "STOP no sha256sum" >&2; exit 2; }
+    printf '%s\n' "$sums" | sha256sum -c --strict --quiet - >&2 || { echo "STOP a staged file is not its pinned sha256 (sha256sum -c)" >&2; exit 2; }
+  fi
 fi
 echo "host=$(hostname) send start=$(date -u +%FT%TZ) files=${#files[@]}" >&2
 tar -cf - --format=pax RECEIPT.json SHA256SUMS "${files[@]}"

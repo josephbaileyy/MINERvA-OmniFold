@@ -42,6 +42,14 @@ RUN 3 (a stage0fetch-run3/1 table, ONE group g5, --dest-g5; or its fallback stag
 --dest-g5h): each file is pinned by sha256 with NO recorded size (bytes null in the table); it is checked against its
 sha256 and its received size is recorded. g5 is like a3 (PASS, or PARTIAL on exactly the stager's unstaged list); g5h,
 a stream group, is like s0 (every file must arrive).
+
+READ 7 (2026-12-15). Every run: the stream is read to its end, and anything but zero padding after the tar's end
+marker (an appended second archive) refuses; each destination and its parent are opened one component at a time from
+/ (O_NOFOLLOW at every step, so a link anywhere on the path refuses), and the parent must be mode exactly 0700. Run 3
+only: the stager's RECEIPT.json must be THIS run's (its table digest this table's, its dest_top this table's, its groups
+exactly this table's, every member and unstaged dest one of this table's dests of that group); and a verified file is
+held as <name>.verified (0444) until the whole stream has passed, then every one is linked to its final name together.
+On a STOP the verified files stay under .verified, never under their final names, and the record lists them.
 """
 import argparse
 import hashlib
@@ -79,13 +87,18 @@ def safe_rel(name):
     return not name.startswith("/") and all(COMPONENT.fullmatch(c) and c not in (".", "..") for c in parts)
 
 
-def load_table(spec):
+def table_json(spec):
     path, _, digest = spec.rpartition(":")
     with open(path, "rb") as fh:
         raw = fh.read()
     if not HEX64.fullmatch(digest) or hashlib.sha256(raw).hexdigest() != digest:
         raise Refused(f"{path} is not {digest}")
-    table = json.loads(raw)
+    return json.loads(raw)
+
+
+def load_table(spec):
+    path = spec.rpartition(":")[0]
+    table = table_json(spec)
     groups = RUNS.get(table.get("schema"))
     if groups is None or set(table.get("groups", {})) != set(groups):
         raise Refused(f"{path}: not a table of one of the schemas and groups "
@@ -100,7 +113,7 @@ def load_table(spec):
             if not (safe_rel(d) and d.split("/")[0] == g and len(d.split("/")) >= 2
                     and (unpinned or (isinstance(m["sha256"], str) and HEX64.fullmatch(m["sha256"]) and sized))) \
                     or d in pins \
-                    or d.endswith((".partial", ".REFUSED")):
+                    or d.endswith((".partial", ".REFUSED", ".verified")):
                 raise Refused(f"{path}: a malformed or repeated dest {d!r}")
             pins[d] = (g, m["sha256"], m["bytes"])
     return groups, pins
@@ -114,13 +127,27 @@ def check_dest(d):
     directory on the path renamed or replaced by a link after this check cannot redirect a write (read 2, B1)."""
     if not os.path.isabs(d) or os.path.realpath(d) != d:
         raise Refused(f"{d} is not its own physical path (a link on the path, or not absolute)")
-    pst = os.lstat(os.path.dirname(d))
-    if not stat.S_ISDIR(pst.st_mode) or pst.st_uid != os.getuid() or pst.st_mode & 0o077:
-        raise Refused(f"the parent of {d} is not a directory of ours without group/other access")
+    parts = [x for x in d.split("/") if x]
+    if not parts:
+        raise Refused(f"{d} is the root")
+    pfd = os.open("/", DIRFLAGS)                    # read 7: one component at a time, O_NOFOLLOW at each step
     try:
-        fd = os.open(d, DIRFLAGS)
-    except OSError as exc:
-        raise Refused(f"{d} is not a directory, or is a link: {exc}") from None
+        for part in parts[:-1]:
+            try:
+                nxt = os.open(part, DIRFLAGS, dir_fd=pfd)
+            except OSError as exc:
+                raise Refused(f"{d}: {part} on its path is not a directory, or is a link: {exc}") from None
+            os.close(pfd)
+            pfd = nxt
+        pst = os.fstat(pfd)
+        if not stat.S_ISDIR(pst.st_mode) or pst.st_uid != os.getuid() or stat.S_IMODE(pst.st_mode) != 0o700:
+            raise Refused(f"the parent of {d} is not a directory of ours of mode exactly 0700")
+        try:
+            fd = os.open(parts[-1], DIRFLAGS, dir_fd=pfd)
+        except OSError as exc:
+            raise Refused(f"{d} is not a directory, or is a link: {exc}") from None
+    finally:
+        os.close(pfd)
     st_ = os.fstat(fd)
     if not stat.S_ISDIR(st_.st_mode) or st_.st_uid != os.getuid() or st_.st_mode & 0o022:
         raise Refused(f"{d} is not a directory of ours without group/other write, or is a link")
@@ -189,6 +216,51 @@ def stager_record(remote, cache):
     return cache["rec"]
 
 
+def check_provenance(r, spec, groups, pins):
+    """Read 7 (MAJOR 3), run 3: the stager's RECEIPT.json must be THIS run's. Its table digest is this table's, its
+    dest_top this table's, its groups exactly this table's, and every member and unstaged dest it lists is one of this
+    table's dests of that group. A run-2 receipt beside run-3 files and sums shares no name with them, so the digest
+    comparison alone (stager_record) could not see it."""
+    table = table_json(spec)
+    got = r.get("table")
+    if not isinstance(got, str) or got.rpartition(":")[2] != spec.rpartition(":")[2]:
+        raise Refused(f"the stager's receipt names table {str(got)[-70:]!r}, not this run's {spec.rpartition(':')[2]}")
+    if r.get("dest_top") != table["dest_top"]:
+        raise Refused(f"the stager's receipt is for {r.get('dest_top')!r}, not this run's {table['dest_top']}")
+    if not isinstance(r.get("groups"), dict) or set(r["groups"]) != set(groups):
+        raise Refused(f"the stager's receipt holds groups {sorted(r.get('groups') or [])}, not this run's {list(groups)}")
+    for g, grp in r["groups"].items():
+        for x in list(grp.get("members", [])) + list(grp.get("unstaged", [])):
+            if pins.get(x.get("dest"), (None,))[0] != g:
+                raise Refused(f"the stager's receipt lists {x.get('dest')!r}, not a {g} dest of this table")
+
+
+def drain_to_eof(tf, stream):
+    """Read 7 (MAJOR 3): after the tar's end marker only zero padding may follow, to the end of the stream; an appended
+    second archive would otherwise go unchecked."""
+    rest = getattr(tf.fileobj, "buf", b"")
+    if not isinstance(rest, bytes):
+        rest = b""
+    if rest.strip(b"\0"):
+        raise Refused("data after the tar's end marker (an appended archive?)")
+    for block in iter(lambda: stream.read(BLOCK), b""):
+        if block.strip(b"\0"):
+            raise Refused("data after the tar's end marker (an appended archive?)")
+
+
+def publish(held, fds, got):
+    """Read 7 (MAJOR 4): run 3's verified files go to their final names only once the whole stream has passed."""
+    for g, reldir, base, name in held:
+        dfd = make_dirs(fds[g], reldir)
+        try:
+            os.link(base + ".verified", base, src_dir_fd=dfd, dst_dir_fd=dfd, follow_symlinks=False)
+            os.unlink(base + ".verified", dir_fd=dfd)
+        finally:
+            if dfd != fds[g]:
+                os.close(dfd)
+        got[name]["path"] = got[name]["path"][:-len(".verified")]
+
+
 def receive(stream, pins, dests, fds, out, got, bad, remote, state, groups=("s0", "a3")):
     """Fills got, bad and remote as files arrive, so a STOP part-way keeps the record of what was written. dests are
     the destination paths (for the record); fds their directory fds (for every write)."""
@@ -240,10 +312,14 @@ def receive(stream, pins, dests, fds, out, got, bad, remote, state, groups=("s0"
                     if ok:
                         os.fchmod(fh.fileno(), 0o444)
                 if ok:
-                    os.link(base + ".partial", base, src_dir_fd=dfd, dst_dir_fd=dfd, follow_symlinks=False)
+                    held = g in SIZELESS_GROUPS                   # read 7: run 3 holds it until the stream passes
+                    os.link(base + ".partial", base + (".verified" if held else ""), src_dir_fd=dfd, dst_dir_fd=dfd,
+                            follow_symlinks=False)
                     os.unlink(base + ".partial", dir_fd=dfd)
                     state.pop("incomplete")
-                    got[name] = {"dest": name, "path": final, "sha256": want, "bytes": n}
+                    got[name] = {"dest": name, "path": final + (".verified" if held else ""), "sha256": want, "bytes": n}
+                    if held:
+                        state.setdefault("held", []).append((g, os.path.dirname(rel), base, name))
                     if not pinned:
                         got[name]["pinned"] = False
                 else:
@@ -257,6 +333,7 @@ def receive(stream, pins, dests, fds, out, got, bad, remote, state, groups=("s0"
             finally:
                 if dfd != fds[g]:
                     os.close(dfd)
+        drain_to_eof(tf, stream)
 
 
 def check_sums(raw, got):
@@ -299,6 +376,8 @@ def main(argv=None):
         if any(g in UNPINNED_GROUPS + SIZELESS_GROUPS for g in groups):
             stager_record(remote, {})                         # read 4: the receipt/sums digest check runs for every
         r = json.loads(remote["RECEIPT.json"])                # run-2 and run-3 stream, even one with no unpinned file
+        if any(g in SIZELESS_GROUPS for g in groups):
+            check_provenance(r, a.table, groups, pins)        # read 7: run 3's receipt must be this run's
         loose = [g for g in groups if g not in STRICT]
         unstaged = {g: sorted(u["dest"] for u in r["groups"][g]["unstaged"]) for g in loose}
         flat = sorted(d for g in loose for d in unstaged[g])
@@ -315,12 +394,16 @@ def main(argv=None):
         if r.get("verdict") != ("PARTIAL" if flat else "PASS"):
             raise Refused(f"the stager's verdict {r.get('verdict')!r} is not {'PARTIAL' if flat else 'PASS'}: the files "
                           f"missing here are not the stager's unstaged {flat[:3]}... under that verdict")
+        publish(state.get("held", []), fds, got)              # read 7: run 3's files reach their names together
+        state["held"] = []
         rec["verdict"] = "PARTIAL" if flat else "PASS"
     except (Refused, OSError, KeyError, TypeError, ValueError, tarfile.TarError) as exc:
         rec.update(verdict="STOP", reason=str(exc))
         rec["bad"] = bad
     if state.get("incomplete"):
         rec["incomplete"] = state["incomplete"]
+    if state.get("held"):
+        rec["held_unpublished"] = sorted(got[x[3]]["path"] for x in state["held"])
     rec.update(received=sorted(got.values(), key=lambda x: x["dest"]), files=len(got),
                bytes=sum(x["bytes"] for x in got.values()), end=utc())
     try:

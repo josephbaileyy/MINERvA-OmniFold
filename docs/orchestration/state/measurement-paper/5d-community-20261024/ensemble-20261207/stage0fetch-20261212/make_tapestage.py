@@ -358,9 +358,14 @@ def generate():
     login = fill(HERE / "login_tapestage.sh", "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
                  "# --- end PINS", body)
     out["login_tapestage.sh"] = login
+    def pin_rows(t):   # read 7: "<sha256>  <dest>" per member of the run-3 table's one group
+        return "".join(f"{m['sha256']}  {m['dest']}\n" for g in t["groups"].values() for m in g["members"]).rstrip("\n")
+    send = fill(HERE / "send_stage0.sh", "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
+                "# --- end PINS", f"PINS3='{pin_rows(table3)}'\nPINS3H='{pin_rows(table3h)}'\n")
+    out["send_stage0.sh"] = send
     pins = (f"SL_SHA={sha(login.encode())}\n"
             f"SF_SHA={sha((HERE / 'fetch_tapestage.sh').read_bytes())}\n"
-            f"SS_SHA={sha((HERE / 'send_stage0.sh').read_bytes())}\n"
+            f"SS_SHA={sha(send.encode())}\n"
             f"SR_SHA={sha((HERE / 'recv_stage0.py').read_bytes())}\n"
             f'TABLE_SPEC="{PKG}/tables/stage.json:{sha(tb)}"\n'
             f'TABLE_SPEC2="{PKG}/tables/stage2.json:{sha(tb2)}"\n'
