@@ -14,7 +14,9 @@ Writes ``pins.json`` beside this file. ``--check`` rebuilds it in memory and exi
 * the E1 base (step (iii)'s rerun, job 62950872): its pin from ``logs/DONE``, its reference sha256 and the 13 edges
   files' sha256 from ``logs/SHA256SUMS`` (whose own sha256 must start with the spec's ``88e6c2bc``), and its argv from
   the rerun runner ``nd-unfolding/sbatch_pfb_s_rerun.sh`` (sha256 = the rerun plan's), whose COMMON block and task line
-  must appear verbatim; the ratio path from the pin's ``estimator_stability_probe.py`` (AST, not an import);
+  must appear verbatim; the ratio path from the pin's ``estimator_stability_probe.py`` (AST, not an import). The
+  witness reads the reference job's edges in place (``--edges <E1_ROOT>/edges``), checked file by file against these
+  13 digests; it never runs the prep step (LR, 2026-12-15);
 * the compare: ``fs4t1_manifest.py`` and ``fs4_manifest.py`` at COMPARE_COMMIT, by sha256.
 
 MEASURES: nothing. CANNOT AUTHORIZE: a run (the compute-director GOs it; cov2d fences it).
@@ -68,8 +70,6 @@ RUNNER_LINES = (
     '        --threads 32 --construction pseudo --truth eavail_shape --amplitude 1.0 --eavail-ratio "$RATIO" --pseudo-seed 990000)',
     '             printf \'%s\\n\' nd-unfolding/fb_pilot_s.py run --set "$s" --edges "$OUT/edges" --workdir "$SHM" -- "${COMMON[@]}" \\',
     '                 "--pairs=-:$j" --tag "pfb_$s" --out "$OUT/runs/$s" ;;',
-    '( cd "$D" && python3 nd-unfolding/fb_pilot_s.py prep --edges-out "$OUT/edges" -- "${COMMON[@]}" --pairs=-:- \\',
-    '    --tag pfb_prep --out "$OUT/prep-unused" ) > "$L/prep.log" 2>&1',
 )
 NPZ = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz"
 BKG = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz"
@@ -213,9 +213,10 @@ def e1_part(repo: Path, head: str) -> dict:
     return {"job": E1_JOB, "pin": PIN_E1, "root": E1_ROOT, "deploy": E1_DEPLOY,
             "sums_sha256": sha(raw), "edges_sha256": dict(sorted(edges.items())),
             "reference": f"{E1_ROOT}/{E1_PRODUCT}", "reference_sha256": s[E1_PRODUCT],
-            "prep_argv": ["nd-unfolding/fb_pilot_s.py", "prep", "--edges-out", "{W}/edges", "--", *common,
-                          "--pairs=-:-", "--tag", "pfb_prep", "--out", "{W}/prep-unused"],
-            "argv": ["nd-unfolding/fb_pilot_s.py", "run", "--set", "E1", "--edges", "{W}/edges", "--workdir", "{SHM}",
+            # LR's ruling (2026-12-15): the edges are read IN PLACE, read-only, at the reference job's root, never
+            # rebuilt or copied; the bound compare has no path rule, and forcedbins_filename records this path.
+            "edges_dir": f"{E1_ROOT}/edges",
+            "argv": ["nd-unfolding/fb_pilot_s.py", "run", "--set", "E1", "--edges", f"{E1_ROOT}/edges", "--workdir", "{SHM}",
                      "--", *common, "--pairs=-:-", "--tag", "pfb_E1", "--out", "{W}/runs/E1"],
             "out_rel": E1_PRODUCT}
 
