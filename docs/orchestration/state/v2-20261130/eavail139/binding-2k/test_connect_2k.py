@@ -727,9 +727,10 @@ class TestSubmit(RigCase):
                 r = self.make({"iris": iris})
                 rc, out = self.submit(r)
                 self.assertEqual(rc, want, out)
-                self.assertIn("this job holds 0.33", out)
-                if want:
-                    self.assertIn("the job holds 0.33 node-h > half the m3246_g balance", out)
+                if want:   # a refusal prints the gate's last line only
+                    self.assertIn("the job holds 0.33 node-h > half the m3246_g balance 0.5", out)
+                else:
+                    self.assertIn("remaining 0.7 node-h; this job holds 0.33", out)
                 self.assertEqual(any("sbatch --parsable" in c for c in r.calls()), not want)
 
     def test_out_exists_refuses(self):
