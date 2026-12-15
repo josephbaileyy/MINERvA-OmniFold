@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""E, the node-class witness: the job's pre-step and compare (STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md; LR 2026-12-15).
+
+Run as ``python3 -I e_witness.py <command> --nd <M checkout>/nd-unfolding ...``. Isolated mode puts neither this file's
+directory nor any deploy on sys.path; ``--nd`` is inserted alone, so ``fs4_manifest`` and ``fs4t1_manifest`` come from
+the pinned compare checkout and from nowhere else (LR's condition), and their sha256 must equal the pins.
+
+    pre      --nd ND --pins PINS --deploy-t0 D0 --deploy-e1 D1 --record OUT.json
+    compare  --nd ND --pins PINS --witness W --record OUT.json
+
+``pre`` checks, in LR's order, and stops at the first failure (exit 3, the record says which):
+  1. each deploy is at its pin and clean (git, without refreshing the index), and the compare files are their pins;
+  2. each reference's bytes have the pinned sha256 (its run's SHA256SUMS line);
+  3. erratum 3's code identity: every digest in the reference's ``code_sha256``, ``fs4.code_sha256`` and
+     ``stability_probe.code_sha256`` equals that file's bytes at the row's deploy (a key with no declared file stops);
+  4. the root-leaf check: flatten each reference's meta with ``fs4_manifest._flatten``, drop EXCLUDED, and list every
+     leaf whose value holds a run root; inside a leaf, an index-aware walk names each place the root occurs. E1's places
+     must be exactly the four forcedbins paths; C3's and closure's must be none;
+  5. the 13 edges files E1 reads in place have their pinned sha256.
+``compare`` runs ``fs4t1_manifest.compare_witness`` unchanged on each (witness product, reference) pair.
+
+MEASURES: identity and equality of bytes. CANNOT AUTHORIZE: a binding (the compute-director accepts the witness).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOTS = ("/pscratch/sd/j/josephrb/pfbs-20261210", "/pscratch/sd/j/josephrb/fs4-20261210")
+E1_PLACES = ("estimator_params[0].forcedbins_filename", "estimator_params[1].forcedbins_filename",
+             "estimator_params[2].forcedbins_filename", "refinement.classifier_params.forcedbins_filename")
+FACTOR_KEYS = ("candidate", "candidate_refine_override")  # cell factors stored in code_sha256, not digests
+_HEX64 = frozenset("0123456789abcdef")
+
+
+class Stop(Exception):
+    pass
+
+
+def load_compare(nd: str, pins: dict):
+    nd_path = Path(nd).resolve()
+    for rel, want in pins["compare"]["sha256"].items():
+        got = hashlib.sha256((nd_path.parent / rel).read_bytes()).hexdigest()
+        if got != want:
+            raise Stop(f"compare file {rel} is {got}, not its pin {want}")
+    sys.path.insert(0, str(nd_path))
+    import fs4_manifest as M  # noqa: E402
+    import fs4t1_manifest as T  # noqa: E402
+    for mod in (M, T):
+        if Path(mod.__file__).resolve().parent != nd_path:
+            raise Stop(f"{mod.__name__} was imported from {mod.__file__}, not from {nd_path}")
+    return M, T
+
+
+def git_state(d: str) -> tuple[str, str]:
+    def run(*a):
+        r = subprocess.run(["git", "-C", d, "-c", "core.fsmonitor=false", *a], capture_output=True, text=True,
+                           check=False)
+        if r.returncode != 0:
+            raise Stop(f"git {' '.join(a)} in {d}: rc {r.returncode}")
+        return r.stdout
+    return run("rev-parse", "HEAD").strip(), run("--no-optional-locks", "status", "--porcelain")
+
+
+def is_digest(v) -> bool:
+    return isinstance(v, str) and len(v) == 64 and set(v) <= _HEX64
+
+
+def code_files(meta: dict) -> dict:
+    """{key: digest} of every code digest a reference records; anything else in those blocks stops."""
+    out = {}
+    for where, block in (("code_sha256", meta.get("code_sha256")), ("fs4.code_sha256", (meta.get("fs4") or {}).get(
+            "code_sha256"))):
+        if block is None:
+            continue
+        if not isinstance(block, dict) or not block:
+            raise Stop(f"meta.{where} is not a non-empty object")
+        for k, v in block.items():
+            if where == "code_sha256" and k in FACTOR_KEYS:
+                continue
+            if not is_digest(v):
+                raise Stop(f"meta.{where}.{k} is not a sha256: {v!r}")
+            if k in out and out[k] != v:
+                raise Stop(f"{k} has two different digests in one reference")
+            out[k] = v
+    sp = (meta.get("stability_probe") or {}).get("code_sha256")
+    if sp is not None:
+        if not is_digest(sp):
+            raise Stop(f"meta.stability_probe.code_sha256 is not a sha256: {sp!r}")
+        out["stability_probe.code_sha256"] = sp
+    if not out:
+        raise Stop("the reference records no code digest")
+    return out
+
+
+def places(value, root: str, prefix: str) -> list[str]:
+    """Every place inside one leaf's value whose string holds ``root``, named with list indices."""
+    if isinstance(value, dict):
+        return [p for k, v in value.items() for p in places(v, root, f"{prefix}.{k}")]
+    if isinstance(value, list):
+        return [p for i, v in enumerate(value) for p in places(v, root, f"{prefix}[{i}]")]
+    return [prefix] if isinstance(value, str) and root in value else []
+
+
+def root_places(M, meta: dict) -> list[dict]:
+    out = []
+    for path, value in M._flatten(meta).items():
+        if M._excluded(path):
+            continue
+        for root in ROOTS:
+            if root in json.dumps(value):
+                out += [{"leaf": ".".join(path), "place": p, "root": root} for p in places(value, root, ".".join(path))]
+    return out
+
+
+def sha_file(M, path: str) -> str:
+    return hashlib.sha256(M.read_bytes(path)).hexdigest()
+
+
+def pre(a, pins: dict) -> dict:
+    rec = {"schema": "e-witness-pre/1", "steps": []}
+    M, _ = load_compare(a.nd, pins)
+    rows = {**{tid: {**r, "deploy": a.deploy_t0} for tid, r in pins["t0"]["rows"].items()},
+            "E1_-": {**pins["e1"], "deploy": a.deploy_e1, "deploy_pin": pins["e1"]["pin"]}}
+    # 1. deploys
+    for d, pin in ((a.deploy_t0, pins["t0"]["pin"]), (a.deploy_e1, pins["e1"]["pin"])):
+        if os.path.islink(d) or not os.path.isdir(d):
+            raise Stop(f"deploy {d} is not a directory (or is a link)")
+        head, st = git_state(d)
+        if head != pin or st:
+            raise Stop(f"deploy {d} is at {head} (pin {pin}), status {st[:300]!r}")
+    rec["steps"].append({"step": 1, "ok": True, "deploys": {a.deploy_t0: pins["t0"]["pin"], a.deploy_e1: pins["e1"]["pin"]}})
+    # 2. references
+    metas = {}
+    for tid, r in rows.items():
+        got = sha_file(M, r["reference"])
+        if got != r["reference_sha256"]:
+            raise Stop(f"{tid}: reference {r['reference']} is {got}, not its SHA256SUMS line {r['reference_sha256']}")
+        metas[tid] = M.read_product(r["reference"])["meta"]
+    rec["steps"].append({"step": 2, "ok": True, "references": {t: r["reference_sha256"] for t, r in rows.items()}})
+    # 3. code identity
+    ident = {}
+    for tid, r in rows.items():
+        files = r["code_files"]
+        matched = {}
+        for key, digest in code_files(metas[tid]).items():
+            rel = files.get(key)
+            if rel is None:
+                raise Stop(f"{tid}: the reference records {key}, which the pins map to no file")
+            got = hashlib.sha256((Path(r["deploy"]) / rel).read_bytes()).hexdigest()
+            if got != digest:
+                raise Stop(f"{tid}: {rel} at {r['deploy']} is {got}, the reference recorded {digest}")
+            matched[key] = {"file": rel, "sha256": digest}
+        ident[tid] = matched
+    rec["steps"].append({"step": 3, "ok": True, "code_identity": ident})
+    # 4. root leaves
+    found = {tid: root_places(M, metas[tid]) for tid in rows}
+    for tid, lst in found.items():
+        got = sorted(x["place"] for x in lst)
+        want = sorted(E1_PLACES) if tid == "E1_-" else []
+        if got != want:
+            rec["steps"].append({"step": 4, "ok": False, "root_places": found})
+            raise Stop(f"{tid}: the run root occurs at {got}, not exactly at {want}")
+    rec["steps"].append({"step": 4, "ok": True, "root_places": found})
+    # 5. edges in place
+    for name, digest in pins["e1"]["edges_sha256"].items():
+        got = sha_file(M, f"{pins['e1']['edges_dir']}/{name}")
+        if got != digest:
+            raise Stop(f"edges/{name} is {got}, not its committed {digest}")
+    rec["steps"].append({"step": 5, "ok": True, "edges": len(pins["e1"]["edges_sha256"])})
+    rec["ok"] = True
+    return rec
+
+
+def compare(a, pins: dict) -> dict:
+    M, T = load_compare(a.nd, pins)
+    out = {"schema": "e-witness-compare/1", "rows": {}}
+    pairs = {tid: (f"{a.witness}/{r['out_rel']}", r["reference"]) for tid, r in pins["t0"]["rows"].items()}
+    pairs["E1_-"] = (f"{a.witness}/{pins['e1']['out_rel']}", pins["e1"]["reference"])
+    for tid, (new, old) in pairs.items():
+        n, o = M.read_product(new), M.read_product(old)
+        res = T.compare_witness(n, o)
+        out["rows"][tid] = {"witness": new, "witness_sha256": n["sha256"], "reference": old,
+                            "reference_sha256": o["sha256"], **res}
+    out["equal"] = all(r["equal"] for r in out["rows"].values())
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], allow_abbrev=False)
+    ap.add_argument("command", choices=("pre", "compare"))
+    ap.add_argument("--nd", required=True)
+    ap.add_argument("--pins", required=True)
+    ap.add_argument("--record", required=True)
+    ap.add_argument("--deploy-t0")
+    ap.add_argument("--deploy-e1")
+    ap.add_argument("--witness")
+    a = ap.parse_args(argv)
+    if Path(a.record).exists():
+        print(f"STOP: {a.record} exists", file=sys.stderr)
+        return 3
+    pins = json.loads(Path(a.pins).read_text())
+    try:
+        if a.command == "pre":
+            if not (a.deploy_t0 and a.deploy_e1):
+                raise Stop("pre needs --deploy-t0 and --deploy-e1")
+            rec = pre(a, pins)
+        else:
+            if not a.witness:
+                raise Stop("compare needs --witness")
+            rec = compare(a, pins)
+    except Stop as exc:
+        rec = {"schema": f"e-witness-{a.command}/1", "ok": False, "stop": str(exc)}
+    except Exception as exc:  # any other failure is a stop too, recorded
+        rec = {"schema": f"e-witness-{a.command}/1", "ok": False, "stop": f"{type(exc).__name__}: {exc}"}
+    fd = os.open(a.record, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(json.dumps(rec, indent=1, sort_keys=True, default=str) + "\n")
+    if rec.get("ok") is False:
+        print(f"STOP: {rec['stop']}", file=sys.stderr)
+        return 3
+    if a.command == "compare" and not rec["equal"]:
+        print("DIFFERENT: at least one row is not bit-equal", file=sys.stderr)
+        return 4
+    print(f"OK: {a.command}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

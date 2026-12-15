@@ -84,6 +84,10 @@ QUEUE_RECORDS = (
     "docs/orchestration/state/s5e/cand-assess-tasks.tsv",
     "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256",
 )
+T0_ENV = f"{T0_RECEIPTS}/log-full/env.log"                # names 62963719's deploy (its setup's path)
+E1_REMOTE = f"{FS}/step3/rerun/receipts/fetch-62950872/r2-remote-sent.txt"  # names the rerun's D=
+RELOCATION = f"{PKG}/ensemble-20261207/ll5d-package/newpins-20261208/relocation.json"  # fs4.code_sha256's key
+CODE_DIRS = ("nd-unfolding", "2d-unfolding")
 _HEX40 = re.compile(r"^[0-9a-f]{40}$")
 _SUM = re.compile(r"^([0-9a-f]{64})  (\S.*)$")
 
@@ -152,8 +156,31 @@ def t0_part(repo: Path) -> dict:
             raise Refusal(f"{tid}: its product {rel} is not under its --out {out_dir}")
         refs[tid] = {"deploy_pin": PIN_T0, "reference": f"{T0_ROOT}/{rel}", "reference_sha256": run_sums[rel],
                      "argv": argv, "out_rel": rel, "out_dir_rel": out_dir[len(T0_ROOT):].lstrip("/")}
-    return {"job": T0_JOB, "pin": PIN_T0, "root": T0_ROOT, "queue_sha256": sums(queue_sums, "fs4_t0_queue.sha256"),
-            "rows": refs}
+    env = blob(repo, RUN_COMMIT, T0_ENV).decode()
+    deps = set(re.findall(r"(/pscratch/sd/j/josephrb/[A-Za-z0-9_.-]+-deploy)/setup_salloc_env\.sh", env))
+    if len(deps) != 1:
+        raise Refusal(f"62963719's env.log names {sorted(deps)} as its deploy, not exactly one")
+    files = code_map(repo, PIN_T0, {"relocation.json": RELOCATION})
+    for r in refs.values():
+        r["code_files"] = files
+    return {"job": T0_JOB, "pin": PIN_T0, "root": T0_ROOT, "deploy": deps.pop(),
+            "queue_sha256": sums(queue_sums, "fs4_t0_queue.sha256"), "rows": refs}
+
+
+def code_map(repo: Path, commit: str, extra: dict) -> dict:
+    """{basename: repo path} for every top-level file of CODE_DIRS at ``commit`` whose basename is unique there, plus
+    ``extra`` and the probe's own digest. A reference key missing from this map stops the job (fail closed)."""
+    seen: dict = {}
+    for d in CODE_DIRS:
+        for name in git(repo, "ls-tree", "--name-only", f"{commit}:{d}").split():
+            seen.setdefault(name, []).append(f"{d}/{name}")
+    out = {k: v[0] for k, v in seen.items() if len(v) == 1}
+    for k, v in extra.items():
+        if not exists(repo, commit, v):
+            raise Refusal(f"{v} does not exist at {commit}")
+        out[k] = v
+    out["stability_probe.code_sha256"] = "nd-unfolding/estimator_stability_probe.py"
+    return dict(sorted(out.items()))
 
 
 def regenerate_t0_queue(repo: Path, committed: str) -> dict:
@@ -206,6 +233,9 @@ def e1_part(repo: Path, head: str) -> dict:
     for want in RUNNER_LINES:
         if want not in lines:
             raise Refusal(f"{RUNNER} lacks the line {want!r}")
+    remote = blob(repo, head, E1_REMOTE).decode()
+    if f"D={E1_DEPLOY};" not in remote or f"M={PIN_E1};" not in remote:
+        raise Refusal(f"{E1_REMOTE} does not name D={E1_DEPLOY} and M={PIN_E1}")
     ratio = stability_ratio(blob(repo, PIN_E1, "nd-unfolding/estimator_stability_probe.py").decode())
     common = ["--npz", NPZ, "--bkg", BKG, "--expect-npz-sha256", NPZ_SHA, "--expect-bkg-sha256", BKG_SHA,
               "--config", "R", "--iters", "5", "--threads", "32", "--construction", "pseudo", "--truth",
@@ -218,7 +248,7 @@ def e1_part(repo: Path, head: str) -> dict:
             "edges_dir": f"{E1_ROOT}/edges",
             "argv": ["nd-unfolding/fb_pilot_s.py", "run", "--set", "E1", "--edges", f"{E1_ROOT}/edges", "--workdir", "{SHM}",
                      "--", *common, "--pairs=-:-", "--tag", "pfb_E1", "--out", "{W}/runs/E1"],
-            "out_rel": E1_PRODUCT}
+            "out_rel": E1_PRODUCT, "code_files": code_map(repo, PIN_E1, {})}
 
 
 def stability_ratio(src: str) -> str:
