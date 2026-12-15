@@ -1,7 +1,8 @@
 # gen5d validation references → CFS (login route)
 
-**State (2026-12-15):** package built, NOT RUN. Mutants 49/49 at 7fa81988. Next steps: one HIGH read (codex-school),
-PR, and hosted record-checks. A launch needs the director's GO (the launcher's sha256) and a cov2d
+**State (2026-12-15):** package built, NOT RUN. The HIGH read (codex-school, read 1) gave FAIL. Its findings are fixed
+or disclosed (`reads/read1-dispositions.txt`). Next steps: the mutant re-run (63) under an ops slot, the ONE scoped
+final HIGH read, PR, and hosted record-checks. A launch needs the director's GO (the launcher's sha256) and a cov2d
 rev-13 window with `families=-`.
 
 ## What and why
@@ -50,20 +51,31 @@ This package copies the 8 files to a new directory,
 
 ## Modes and exits
 
+- **Descriptors:** SRC_DIR and DEST are each opened once as directories (O_DIRECTORY|O_NOFOLLOW). Each is refused
+  unless it is its own realpath and the descriptor is the directory its path names after the open. Every later
+  lstat, open, listing, link and unlink goes through those two descriptors. Every DEST file is checked on its own
+  descriptor (regular, ours, one link) before a byte is read.
 - `copy`: DEST must not exist. The script makes DEST, then for each file:
-  - copies it to its own `.partial.<host>.<pid>`;
+  - copies it to its own `.partial.<host>.<pid>` (O_EXCL);
   - checks source sha256 == pin == the CFS re-read;
   - writes `<name>.sha256` (the sha line plus the source key);
-  - links the partial to the final name (never a rename).
+  - links the partial to the final name (never a rename);
+  - re-reads the final, which must be the pin, the size and the verified inode.
 
   Last, it writes `SOURCE.SHA256SUMS`. There is no resume: after a partial copy, DEST exists and `copy` refuses.
-- `verify`: DEST must hold exactly the 18 names. Each final is re-hashed against its record and the pin, each source
-  key is re-checked, and the SUMS bytes are compared. It writes nothing.
+- `verify`: DEST must hold exactly the 18 names, and the lock must already exist (verify creates nothing). Each final is
+  re-hashed against its record and the pin, each source key is re-checked, and the SUMS bytes are compared. At the end
+  DEST is listed again, and every final and record must still have the key it had when read. It writes nothing.
 - Final line: `CFS-GEN5DREFS DONE mode=<m> files=8 bytes=118998 atime_moved=<n>`, or `CFS-GEN5DREFS FAIL <reason>`.
   Exit 0 = done; 9 = stopped before writing anything; 1 = stopped after writing, or a verify mismatch; 2 = usage.
 
-The launcher's exits: 2 = usage, GO-sha form or token form; 3 = a gate (GO sha, snapshot pin, power, window); 4 = the
-cert; 6 = `.tape` in the snapshot; otherwise ssh's own rc (the remote `timeout 600`, the local perl alarm `WALL=900`).
+The launcher's exits: 2 = usage, GO-sha form or token form; 3 = a gate (GO sha, snapshot pin, power, window, a receipt
+that cannot be written, or the window closing before the connect); 4 = the cert; 6 = `.tape` in the snapshot;
+otherwise ssh's own rc (the remote `timeout 600`, the local perl alarm `WALL=900`).
+
+**Disclosed, not fixed here:** the GO sha is taken of the launcher's path while bash reads its open file. A rename of
+the launcher during a run is therefore not detected. Every sibling launcher has this form, so it is raised to the
+director as a template item (`reads/read1-dispositions.txt`).
 
 ## Commands (run from this directory)
 
@@ -108,31 +120,44 @@ None of the sbatch-side fixes (`--gres=none`, `--input-root`) apply, because thi
 
 ## Tests
 
-`test_gen5d_refs.py` has 53 tests, all OK on omni-fleet with 0 skips (2026-12-15):
+`test_gen5d_refs.py` has 63 tests, all OK on omni-fleet with 0 skips (2026-12-15):
 
 - **Records:** each FILES row equals `refs.json`'s copied row (name, size, mtime, sha) and gen5d-build.json's
   `validation_references` (path, sha).
-- **Fence:** the union of `cov2d_protected_paths` over tracked JSON at HEAD has at least 36 real paths.
-  - No path read, listed or written (sources, the interpreter and its env, the login rc files, DEST, DEST_PARENT and
-    their ancestors) is equal to, under or above one of them.
-  - Neither file names one.
-  - The launcher names no `/global/cfs`, and the script names only DEST_PARENT.
-  - The script lists only DEST, and only the `src` open carries O_NOATIME.
-  - DEST_PARENT is only lstat'ed.
-  - The launcher makes exactly one connect, with the exact remote command.
-- **Copy script on fixtures:** copy then verify; every pass-1 refusal; the pin; a source grown, touched or changed at
-  each stage; a replaced partial; a final that appears early; the lock; the usage.
-  - Verify: a changed final, an extra name, missing or malformed records, a final and record that agree with each
-    other but not with the pin, the sums file, two links, and a source changed since the copy.
-- **Launcher:** usage, the GO-sha and token forms. Behind the fleet checkout (so a missing refusal shows as a
-  connect): the GO sha, the snapshot pin and power. With a fake ssh and ssh-keygen: check-only, the
-  exact argv and stdin of the copy, verify mode, ssh rc passthrough, each window refusal, each cert refusal, the
-  step's wall+300 re-check, and `.tape`.
+- **Fence:**
+  - The list: cov2d's 36, from the tracked `pscratch-listing-20261212/package/prot.txt` pinned by sha256
+    (9de02274…), must be 36 unique absolute paths, all present in the union of `cov2d_protected_paths` over
+    tracked JSON at HEAD.
+  - No path read, listed or written is equal to, under or above any path in the 36 or the union. That covers the
+    sources, SRC_DIR, the interpreter and its env, the login rc files, DEST, DEST_PARENT and their ancestors.
+  - Neither file names one. The launcher names no `/global/cfs`, and the script names only DEST_PARENT.
+  - **Structural (ast):** every open, lstat, listing, link and unlink in the script goes through the SRC_DIR or DEST
+    descriptor. The only path opens are those two directories. NOATIME is on the one source open, and DEST_PARENT is
+    only lstat'ed and realpath'ed. No subprocess, socket or other filesystem call.
+  - The launcher makes exactly one connect, with the exact remote command. The fake ssh counts its calls.
+- **Copy script on fixtures:**
+  - Copy: copy then verify; every pass-1 refusal, including a linked SRC_DIR and a linked ancestor; the pin; a source
+    grown, touched or changed at each stage; a replaced partial; a partial edited in place after its hash; a
+    partial's name taken before the open; a final that appears early; a final replaced after its link; the lock; the
+    usage.
+  - Verify: a changed final; an extra name; missing or malformed records; a final and record that agree with each
+    other but not with the pin; the sums file, and a hard-linked one with the exact bytes; two links; a source changed
+    since the copy; a missing lock (not recreated); a final deleted or rewritten while verify runs.
+- **Launcher:** usage, the GO-sha and token forms.
+  - Behind the fleet checkout, so a missing refusal shows as a connect: the GO sha, the snapshot pin, power, and a
+    battery on Linux.
+  - With a fake ssh and ssh-keygen: check-only; the exact argv and stdin of the copy, and one call; verify mode; ssh
+    rc passthrough.
+  - Each window refusal: missing, short, past, an impossible date, reordered or extra fields, wrong families, two
+    blocks, the other mode's token, and a symlinked lock. Also the window closing before the connect.
+  - Each cert refusal (a short validity, a failing ssh-keygen, two `Valid:` lines, one malformed `Valid:` line) and
+    the step's wall+300 re-check.
+  - SNAPROOT as a symlink or group-writable, and `.tape` in four forms.
 - **Generator:** `--check` passes on the committed launcher, and refuses drift, CR and a lost exec bit.
 
 ## Mutants (fleet slot runs under ops GOs, 2026-12-15)
 
-The runner lists 49 mutants, each anchor occurring exactly once. Its `Not mutants, by design` comment lists the
+The runner lists 63 mutants after read 1 (49 before), each anchor occurring exactly once. Its `Not mutants, by design` comment lists the
 equivalent and unreachable cases. Each run's gates were: ls-remote equal to the head, baseline-only in the clone and
 in the live tree, and a census (Ran equal in both, 0 skips, 0 power skips).
 

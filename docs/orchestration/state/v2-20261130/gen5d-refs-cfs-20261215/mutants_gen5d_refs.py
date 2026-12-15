@@ -63,8 +63,8 @@ M = [
     ("copy", "PASS1_MTIME", "or s.st_size != size \\\n                or s.st_mtime_ns // 10 ** 9 != mtime:",
      "or s.st_size != size:", "test_pass1_mtime"),
     ("copy", "PASS1_NLINK", "or s.st_nlink != 1 or s.st_size", "or s.st_size", "test_pass1_link_missing_and_hardlink"),
-    ("copy", "PASS1_REALPATH", "        if os.path.realpath(p) != p:\n", "        if False:\n",
-     "test_pass1_a_linked_source_dir"),
+    ("copy", "DIR_REALPATH", "    if os.path.realpath(path) != path or (s.st_dev", "    if (s.st_dev",
+     "test_pass1_a_linked_ancestor"),
     # --- copy: a fresh DEST only, one instance
     ("copy", "DEST_RESUMABLE",
      '        if os.path.lexists(DEST):\n            end(9, "%s exists: copy needs a fresh DEST (there is no resume; a human '
@@ -73,18 +73,25 @@ M = [
     ("copy", "NO_LOCK", "        fcntl.lockf(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)\n", "        pass\n",
      "test_another_instance_holds_the_lock"),
     # --- copy_one: the source unchanged at the open, during and after the read; never past the pin; pin == CFS
-    ("copy", "FRESH_FINAL_OK", '        if os.path.lexists(q):\n            end(1, "%s exists in a fresh DEST',
-     '        if False:\n            end(1, "%s exists in a fresh DEST', "test_a_final_present_before_its_copy"),
+    ("copy", "FRESH_FINAL_OK", "    for q in (n, shaf):\n        try:", "    for q in ():\n        try:",
+     "test_a_final_present_before_its_copy"),
+    ("copy", "PARTIAL_NOT_EXCL", "out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW",
+     "out = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW", "test_a_partial_name_taken_before_the_open"),
     ("copy", "OPEN_KEY", "if key(f) != key(before[n]):", "if False:", "test_a_source_changed_before_the_open"),
     ("copy", "GROW", "if copied + len(b) > size:", "if False:", "test_a_source_grown_during_the_read"),
     ("copy", "READ_KEY", "    if key(after) != key(before[n]):\n", "    if False:\n", "test_a_source_touched_during_the_read"),
     ("copy", "PIN", "if src_sha != pin:", "if False:", "test_a_wrong_pin_takes_no_final"),
-    ("copy", "CFS_REREAD", "if dst_sha != src_sha or dst_n != size:", "if False:",
+    ("copy", "CFS_REREAD", "if dst_sha != src_sha or dst_n != size or dkey != pkey:", "if False:",
      "test_a_corrupted_partial_fails_the_verify"),
     ("copy", "PARTIAL_ID", "if (q.st_dev, q.st_ino) != pkey or not stat.S_ISREG(q.st_mode):", "if False:",
      "test_a_replaced_partial_takes_no_final"),
-    ("copy", "RENAME", "os.link(part, final)", "os.rename(part, final)", "test_a_final_that_appears_before_the_link"),
-    ("copy", "NO_SUMS", '        write_small(DEST + "/" + SUMSNAME, sums_text())\n', "", "test_copy_then_verify"),
+    ("copy", "RENAME", "os.link(part, n, src_dir_fd=DFD[0], dst_dir_fd=DFD[0], follow_symlinks=False)",
+     "os.rename(part, n, src_dir_fd=DFD[0], dst_dir_fd=DFD[0])", "test_a_final_that_appears_before_the_link"),
+    ("copy", "POSTLINK", "if got != pin or got_n != size or gkey != pkey:", "if False:",
+     "test_a_partial_edited_in_place_after_its_hash"),
+    ("copy", "POSTLINK_ID", "if got != pin or got_n != size or gkey != pkey:", "if got != pin or got_n != size:",
+     "test_a_final_replaced_after_its_link"),
+    ("copy", "NO_SUMS", "        write_small(SUMSNAME, sums_text())\n", "", "test_copy_then_verify"),
     ("copy", "END_KEY", '        if key(s) != key(before[n]):\n            end(1, "%s changed after the',
      '        if False:\n            end(1, "%s changed after the', "test_a_source_changed_after_its_copy"),
     ("copy", "USAGE", 'if sys.argv[1:] not in (["copy"], ["verify"]):', "if not sys.argv[1:]:", "test_usage"),
@@ -92,8 +99,15 @@ M = [
     ("copy", "V_LISTDIR", "        if got != want:\n", "        if False:\n", "test_an_extra_name"),
     ("copy", "V_NLINK", "if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_uid != UID:",
      "if not stat.S_ISREG(s.st_mode) or s.st_uid != UID:", "test_a_final_with_two_links"),
-    ("copy", "V_RECORD", '    if not ok:\n        end(1, "%s is empty or malformed',
-     '    if False:\n        end(1, "%s is empty or malformed', "test_a_malformed_record"),
+    ("copy", "V_HARDLINK_READ", "if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_uid != UID:",
+     "if not stat.S_ISREG(s.st_mode) or s.st_uid != UID:", "test_a_hard_linked_sums_file_is_refused_unread"),
+    ("copy", "V_LOCK_CREATED", "lk = os.open(LOCKNAME, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=DFD[0])",
+     "lk = os.open(LOCKNAME, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o640, dir_fd=DFD[0])",
+     "test_a_missing_lock_is_not_recreated"),
+    ("copy", "V_REVERIFY", '            end(1, "%s changed while it was verified (a human looks)" % DEST)', "            pass",
+     "test_a_final_deleted_during_the_verify"),
+    ("copy", "V_RECORD", '    if not ok:\n        end(1, "%s/%s is empty or malformed',
+     '    if False:\n        end(1, "%s/%s is empty or malformed', "test_a_malformed_record"),
     ("copy", "V_PIN", "if want != pin:", "if False:", "test_a_final_and_record_that_agree_off_the_pin"),
     ("copy", "V_KEY", "if rec_key != key(before[n]):", "if False:", "test_a_source_changed_since_the_copy"),
     ("copy", "V_HASH", "if got != want or got_n != size:", "if False:", "test_a_changed_final"),
@@ -101,10 +115,13 @@ M = [
      "test_a_changed_sums_file"),
     # --- the fence's static rules
     ("copy", "NO_NOATIME", "os.O_RDONLY | NOATIME | os.O_NOFOLLOW", "os.O_RDONLY | os.O_NOFOLLOW",
-     "test_sources_open_only_with_noatime_and_dest_parent_is_only_lstated"),
+     "test_every_filesystem_call_goes_through_a_checked_descriptor"),
     ("copy", "LIST_PARENT", "    d = os.lstat(DEST_PARENT)   # recorded",
      "    d = os.lstat(DEST_PARENT); os.listdir(DEST_PARENT)   # recorded",
-     "test_the_script_lists_only_dest_and_runs_nothing"),
+     "test_every_filesystem_call_goes_through_a_checked_descriptor"),
+    ("copy", "PATH_OPEN", "    h = hashlib.sha256(); n = 0\n    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=DFD[0])",
+     "    h = hashlib.sha256(); n = 0\n    fd = os.open(DEST + '/' + name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)",
+     "test_every_filesystem_call_goes_through_a_checked_descriptor"),
     ("connect", "RCMD_NO_NICE", "LC_ALL=C nice -n 19 /global", "LC_ALL=C /global",
      "test_the_launcher_makes_one_connect_with_the_exact_command"),
     ("connect", "OTHER_HOST", "HOST_L=saul.nersc.gov\n", "HOST_L=dtn01.nersc.gov\n",
@@ -120,7 +137,15 @@ M = [
     ("connect", "POWER_ALLOWLIST", '[ "$pp_n" -eq 1 ] ||', "true ||", "test_power_refused"),
     ("connect", "WINDOW_ONE_BLOCK", "END { if (n != 1) exit 1; print b }", "END { if (n < 1) exit 1; print b }",
      "test_window_refusals"),
-    ("connect", "WINDOW_LAUNCH_BY", '-gt "${now//[!0-9]/}" ]', "-gt 0 ]", "test_window_refusals"),
+    ("connect", "WINDOW_LAUNCH_BY", '[ "$LBE" -gt "$now" ] ||', "true ||", "test_window_refusals"),
+    ("connect", "WINDOW_NOT_A_TIME",
+     'LBE=$(pf_epoch "${lb%Z}" 2>/dev/null) && [[ $LBE =~ ^[0-9]+$ ]] || { echo "REFUSED: the window\'s launch_by_utc $lb is not a real UTC time"; exit 3; }\n'
+     'back=$(date -u -d "@$LBE" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$LBE" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || back=\n'
+     '[ "$back" = "$lb" ] || { echo "REFUSED: the window\'s launch_by_utc $lb is not a real UTC time"; exit 3; }\n',
+     "LBE=4102444800\n", "test_window_refusals"),
+    ("connect", "WINDOW_LOCK_SYMLINK", '[ -f "$LOCK" ] && [ ! -L "$LOCK" ] ||', '[ -f "$LOCK" ] ||', "test_window_refusals"),
+    ("connect", "WINDOW_STEP_RECHECK", '[ "$nw" -lt "$LBE" ]; }; then', '[ "$nw" -lt 9999999999 ]; }; then',
+     "test_the_window_closing_before_the_connect_stops_it"),
     ("connect", "WINDOW_FAMILIES", '[ "$fams" = - ] ||', "true ||", "test_window_refusals"),
     ("connect", "CERT_GATE", '[ "$left" -ge $(( WALL + 900 )) ] ||', '[ "$left" -ge 0 ] ||', "test_cert_refusals"),
     ("connect", "CERT_RC", 'out=$(TZ=UTC ssh-keygen -L -f "$CERT" 2>/dev/null) || { echo -1; return; }',
@@ -130,6 +155,15 @@ M = [
      "test_the_step_rechecks_the_cert_before_its_connect"),
     ("connect", "TAPE", '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding', 'true || { echo "REFUSED: blinding',
      "test_tape_in_the_script_refuses"),
+    ("connect", "TAPE_OLD_BOUNDS", "TAPE_RE='(^|[^A-Za-z0-9_.-])[.]tape([^A-Za-z0-9_.-]|$)'",
+     "TAPE_RE='(^|[/\"[:space:]=])[.]tape([/\"[:space:]]|$)'", "test_tape_in_the_script_refuses"),
+    ("connect", "SNAPROOT_UNSAFE", 'bad=$(safe_dir "$SNAPROOT") ||', "bad=$(true) ||",
+     "test_snaproot_must_be_a_private_plain_directory"),
+    ("connect", "BATTERY_IGNORED", '[ -z "$pp_b" ] || { echo "REFUSED: power: battery', 'true || { echo "REFUSED: power: battery',
+     "test_a_battery_refuses_on_linux"),
+    ("connect", "SECOND_CONNECT", 'step "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"; rc=$?',
+     '"$SSH" -F /dev/null -T "$HOST_L" true < /dev/null > /dev/null 2>&1\nstep "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"; rc=$?',
+     "test_copy_sends_the_snapshot_and_the_exact_command"),
     # --- connect: --check-only, the connect itself, its exit, the snapshot's removal, umask
     ("connect", "CHECK_ONLY", '[ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }\n', "",
      "test_check_only"),
@@ -145,14 +179,19 @@ M = [
     ("make", "G_NO_FILL", "    new = filled(old, script_sha)\n", "    new = old\n", "test_check_refuses_drift_crlf_and_mode"),
 ]
 # Not mutants, by design:
-# - equivalent (a second refusal of the same case precedes or follows with the same exit and the same files):
-#   pass 1's S_ISREG (a symlink is also not its own realpath; a missing file fails the lstat); copy_one's link
-#   EEXIST vs write_small's lexists (os.link never replaces); verify_one's lexists (the exact 18-name listing precedes);
-#   verify's "DEST does not exist" (the lstat's OSError is also rc 9 with nothing written); the window's 7-line regex
-#   (a block without families= also fails the families == '-' rule) and its window.lock -f test (awk fails on a missing
-#   file); read_small's and hash_file's fstat S_ISREG (an lstat precedes each open).
-# - unreachable in a test: the uid checks (one uid on a test host); the partial's O_EXCL (each name carries host.pid);
-#   the final's identity re-check after the link (needs a race between link and lstat).
+# - equivalent (a second refusal of the same case precedes or follows, with the same exit and the same files):
+#   open_dir's O_NOFOLLOW (a linked SRC_DIR or DEST is also not its own realpath); pass 1's S_ISREG (an lstat through
+#   SRC_DIR's descriptor of a symlink is not the pinned size and mtime, and copy_one's open has O_NOFOLLOW);
+#   verify's "DEST does not exist" (open_dir's OSError is also rc 9 with nothing written); the window's 7-line shape
+#   (a block that fails it leaves lb empty, which the real-time check refuses; a reordered or extra field is tested);
+#   certleft's whole-line regex (a malformed single Valid: line leaves the expiry empty, which pf_epoch refuses: tested);
+#   on GNU date, the round-trip of launch_by_utc (date -d already refuses 2099-99-99; the round-trip is for BSD date,
+#   so WINDOW_NOT_A_TIME removes both together); the re-verify's listing half (a deleted final also fails its lstat).
+# - unreachable in a test: the uid checks (one uid on a test host); open_dir's "the one just checked" (a race between
+#   mkdir and open); a receipt write that fails (a fresh OUT made by this process); write_small's link EEXIST (its temp
+#   name carries host.pid and the final name is checked fresh); certleft's arithmetic-error path.
+# - not fixed here, a class across every launcher (disclosed in README.md): the GO sha is taken of the launcher's path
+#   while bash reads its open file, so a rename of the launcher during a run is not detected.
 
 def sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()

@@ -110,17 +110,30 @@ def protected_union():
     return sorted(x for x in union if x.startswith("/")), unparsed
 
 
+# cov2d's 36, independent of the union: the tracked copy that the F0 login (login_f0.sh) and the pscratch listing
+# package pin by this sha256 (cfs-fdct5b/protected-sets.txt: the 36 are exactly the union's real paths at 96071ad3)
+PROT36 = "docs/orchestration/state/pscratch-listing-20261212/package/prot.txt"
+PROT36_SHA = "9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847"
+
+
 class Fence(unittest.TestCase):
     """the ban protects cov2d's protected paths (login x CFS for PROTECTED reads, the director 2026-12-01): no path the
-    copy reads, lists or writes is one, under one or above one; neither file names one"""
+    copy reads, lists or writes is one, under one or above one; neither file names one. Checked against the 36 AND the
+    union at HEAD, as fence_cfsb.py does"""
 
     @classmethod
     def setUpClass(cls):
-        cls.prot, cls.unparsed = protected_union()
+        cls.union, cls.unparsed = protected_union()
+        cls.blob36 = git("show", "HEAD:" + PROT36)
+        cls.p36 = [l.strip() for l in cls.blob36.decode().splitlines() if l.strip()]
+        cls.prot = sorted(set(cls.union) | set(cls.p36))
 
-    def test_union_parses_and_has_the_36(self):
+    def test_the_36_and_the_union(self):
         self.assertEqual(self.unparsed, [])
-        self.assertGreaterEqual(len(self.prot), 36)
+        self.assertEqual(sha(self.blob36), PROT36_SHA)
+        self.assertEqual((len(self.p36), len(set(self.p36))), (36, 36))
+        self.assertTrue(all(q.startswith("/") for q in self.p36))
+        self.assertEqual(sorted(set(self.p36) - set(self.union)), [])    # the union at HEAD still holds every one
 
     def test_no_read_listed_or_written_path_relates_to_a_protected_path(self):
         under = lambda a, b: a == b or a.startswith(b.rstrip("/") + "/")
@@ -145,32 +158,69 @@ class Fence(unittest.TestCase):
         code = lambda t: "\n".join(l for l in t.splitlines() if not l.lstrip().startswith("#"))
         self.assertNotIn("/global/cfs", code(SH.read_text()))
         st = code(PY.read_text())
-        self.assertEqual(re.findall(r'"(/global/[^"]*)"', st), ["/global/cfs/cdirs/m3246/josephrb"])
+        self.assertEqual(re.findall(r"""["'](/global/[^"']*)["']""", st), ["/global/cfs/cdirs/m3246/josephrb"])
 
-    def test_the_script_lists_only_dest_and_runs_nothing(self):
+    def test_every_filesystem_call_goes_through_a_checked_descriptor(self):
+        """structural (ast, not regex): after the two open_dir() calls (SRC_DIR, DEST), every open, lstat, listing,
+        link and unlink names a member of one of those directories through its descriptor; NOATIME is on the source
+        open only; DEST_PARENT is only lstat'ed and realpath'ed; nothing else touches the filesystem"""
+        import ast
+        u = ast.unparse
+        calls = [(u(n.func), n) for n in ast.walk(ast.parse(PY.read_text())) if isinstance(n, ast.Call)]
+        kw = lambda n, k: next((u(x.value) for x in n.keywords if x.arg == k), None)
+        bad = []
+        for name, n in calls:
+            a0 = u(n.args[0]) if n.args else None
+            if name in ("open", "io.open", "os.fdopen", "os.scandir", "os.walk", "os.rename", "os.replace", "os.rmdir",
+                        "os.remove", "os.chmod", "os.chown", "os.utime", "os.makedirs", "os.symlink", "os.truncate",
+                        "os.chdir", "os.stat", "os.path.exists", "os.path.isdir", "os.path.isfile", "os.access"):
+                bad.append(u(n))
+            elif name == "os.open":
+                d = kw(n, "dir_fd")
+                ok = d in ("DFD[0]", "SFD[0]") or (
+                    a0 == "path" and u(n.args[1]) == "os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW")
+                if not ok or ("NOATIME" in u(n.args[1])) != (d == "SFD[0]"):
+                    bad.append(u(n))
+            elif name == "os.lstat":
+                if not (kw(n, "dir_fd") in ("DFD[0]", "SFD[0]") or a0 in ("DEST_PARENT", "DEST", "path")):
+                    bad.append(u(n))
+            elif name == "os.listdir":
+                if a0 != "DFD[0]":
+                    bad.append(u(n))
+            elif name == "os.link":
+                if not (kw(n, "src_dir_fd") == kw(n, "dst_dir_fd") == "DFD[0]" and kw(n, "follow_symlinks") == "False"):
+                    bad.append(u(n))
+            elif name == "os.unlink":
+                if kw(n, "dir_fd") != "DFD[0]":
+                    bad.append(u(n))
+            elif name == "os.mkdir":
+                if a0 != "DEST":
+                    bad.append(u(n))
+            elif name == "os.path.realpath":
+                if a0 not in ("path", "DEST_PARENT"):
+                    bad.append(u(n))
+            elif name == "os.path.lexists":
+                if a0 != "DEST":
+                    bad.append(u(n))
+            elif name == "open_dir":
+                if a0 not in ("SRC_DIR", "DEST"):
+                    bad.append(u(n))
+        self.assertEqual(bad, [])
+        self.assertEqual(sorted({u(n.args[0]) for name, n in calls if name == "open_dir"}), ["DEST", "SRC_DIR"])
+        self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") == "SFD[0]"]), 1)
+        self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") is None]), 1)
         st = PY.read_text()
-        self.assertEqual(re.findall(r"os\.(?:listdir|scandir|walk)\(([^)]*)\)", st), ["DEST"])
-        self.assertIsNone(re.search(r"\bglob\b|fnmatch|subprocess|socket|urllib|os\.system|os\.exec|os\.spawn", st))
-
-    def test_sources_open_only_with_noatime_and_dest_parent_is_only_lstated(self):
-        st = PY.read_text()
-        opens = re.findall(r"os\.open\((\w+), ([^)]*)\)", st)
-        self.assertEqual([f for p, f in opens if p == "src"], ["os.O_RDONLY | NOATIME | os.O_NOFOLLOW | os.O_NONBLOCK"])
-        self.assertEqual([p for p, f in opens if "NOATIME" in f], ["src"])
-        self.assertEqual(len(re.findall(r"\bsrc, final\b[^\n]*= SRC_DIR \+ \"/\" \+ n", st)), 2)
-        code = [l for l in st.splitlines() if "DEST_PARENT" in l and not l.lstrip().startswith("#")
-                and not l.startswith(("DEST_PARENT = ", "DEST = DEST_PARENT + "))]
-        for l in code:
-            self.assertIsNone(re.search(r"os\.(open|listdir|scandir|walk|mkdir|makedirs|chmod|unlink|rename|link)\(DEST_PARENT",
-                                        l), l)
-            self.assertNotRegex(l, r"open\(DEST_PARENT")
-        self.assertEqual(len(re.findall(r"os\.lstat\(DEST_PARENT\)", st)), 2)
+        self.assertIsNone(re.search(r"^\s*(import|from)\s+(subprocess|socket|urllib|glob|shutil|pathlib|io)\b", st, re.M))
+        self.assertIsNone(re.search(r"os\.(system|exec\w*|spawn\w*|popen)\b|__import__", st))
 
     def test_the_launcher_makes_one_connect_with_the_exact_command(self):
         t = SH.read_text()
         code = [l for l in t.splitlines() if not l.lstrip().startswith("#")]
         self.assertEqual(re.findall(r'^RCMD="([^"]*)"$', t, re.M), [RCMD + "$MODE"])
         self.assertEqual(len([l for l in code if '"$SSH" -F /dev/null' in l]), 1)
+        self.assertEqual(sum(l.count('"$SSH"') + l.count("$SSH ") for l in code), 2)   # the -x check and the one connect
+        self.assertEqual(len([l for l in code if re.search(r"(^|[^A-Za-z_])ssh( |$)", l) and "ssh-keygen" not in l
+                              and l != "SSH=/usr/bin/ssh"]), 0)
         self.assertIsNone(re.search(r"\b(scp|sftp|rsync)\b", "\n".join(code)))
         self.assertEqual(re.findall(r"^HOST_L=(.*)$", t, re.M), ["saul.nersc.gov"])
 
@@ -404,18 +454,51 @@ class Copy(unittest.TestCase):
         self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '/%s.partial.' in p:\n"
                        "        open(p.split('.partial.')[0], 'w').close()" % n)
         rc, out = self.c.run("copy")
+        self.assertEqual((self.c.dest / n).stat().st_size, 0)       # the intruder's final is not replaced
         self.assertEqual(rc, 1, out)
         self.assertIn("another instance finished this file", last(out))
-        self.assertEqual((self.c.dest / n).stat().st_size, 0)       # the intruder's final is not replaced
 
     def test_a_corrupted_partial_fails_the_verify(self):
         n = self.c.files[6][0]
         self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-verify' and '/%s.partial.' in p:\n"
-                       "        open(p, 'r+b').write(b'Z')" % n)
+                       "        f = open(p, 'r+b'); c = f.read(1); f.seek(0); f.write(bytes([c[0] ^ 1])); f.close()" % n)
         rc, out = self.c.run("copy")
         self.assertEqual(rc, 1, out)
         self.assertIn("differs from the source", last(out))
         self.assertFalse((self.c.dest / n).exists())
+
+    def test_a_partial_edited_in_place_after_its_hash(self):
+        n = self.c.files[6][0]                                     # same inode: the identity checks alone pass
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '/%s.partial.' in p:\n"
+                       "        f = open(p, 'r+b'); c = f.read(1); f.seek(0); f.write(bytes([c[0] ^ 1])); f.close()" % n)
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 1, out)
+        self.assertNotIn("CFS-GEN5DREFS DONE", out)
+        self.assertFalse((self.c.dest / "SOURCE.SHA256SUMS").exists())
+
+    def test_a_final_replaced_after_its_link(self):
+        n = self.c.files[2][0]
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'after-link' and p.endswith('/%s'):\n"
+                       "        b = open(p, 'rb').read(); open(p + '.x', 'wb').write(b); os.rename(p + '.x', p)" % n)
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 1, out)
+        self.assertNotIn("CFS-GEN5DREFS DONE", out)
+
+    def test_a_partial_name_taken_before_the_open(self):
+        n = self.c.files[1][0]                                     # O_EXCL: the process's own partial name
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-open' and p.endswith('/%s'):\n"
+                       "        open(%r + '/%s.partial.' + TAG, 'w').close()" % (n, str(self.c.dest), n))
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 1, out)
+        parts = [x for x in self.c.dest.iterdir() if x.name.startswith(n + ".partial.")]
+        self.assertEqual([x.stat().st_size for x in parts], [0])    # the planted partial is not written
+        self.assertFalse((self.c.dest / n).exists())
+
+    def test_pass1_a_linked_ancestor(self):
+        up = self.c.d / "up"
+        os.symlink(self.c.d, up)
+        self.c.src = up / "src"                                    # SRC_DIR's last part is real, an ancestor is a link
+        self._pass1_refuses("linked ancestor")
 
     def test_another_instance_holds_the_lock(self):
         self.assertEqual(self.c.run("copy")[0], 0)
@@ -444,6 +527,28 @@ class Verify(unittest.TestCase):
         self.assertEqual(rc, 1, (why, out))
         self.assertTrue(last(out).startswith("CFS-GEN5DREFS FAIL "), out)
         return out
+
+    def test_a_missing_lock_is_not_recreated(self):
+        os.unlink(self.c.dest / ".gen5d-refs.lock")
+        before = self.c.listing()
+        self.refuses("lock")
+        self.assertEqual(self.c.listing(), before)                 # verify writes nothing
+
+    def test_a_hard_linked_sums_file_is_refused_unread(self):
+        s = self.c.dest / "SOURCE.SHA256SUMS"
+        outside = self.c.d / "outside"
+        outside.write_bytes(s.read_bytes())                        # even the exact expected bytes
+        os.chmod(s, 0o640); os.unlink(s); os.link(outside, s)
+        self.refuses("hard link")
+
+    def test_a_final_deleted_during_the_verify(self):
+        self.c.hook = "def HOOK(stage, p):\n    if stage == 'before-reverify':\n        os.unlink(p + '/%s')" % self.n
+        self.assertIn("changed while it was verified", last(self.refuses("deleted")))
+
+    def test_a_final_rewritten_during_the_verify(self):
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n        q = p + '/%s'; os.chmod(q, 0o640); "
+                       "b = open(q, 'rb').read(); open(q, 'r+b').write(b)" % self.n)
+        self.assertIn("changed while it was verified", last(self.refuses("rewritten")))
 
     def test_a_changed_final(self):
         p = self.c.dest / self.n
@@ -498,7 +603,7 @@ class Launcher(unittest.TestCase):
         self.out = self.d / "out"
         self.snap = self.d / "snap"
         self.lock = self.d / "window.lock"
-        (self.bin / "ssh").write_text("#!/bin/bash\nprintf '%s\\n' \"$@\" > " + str(self.d / "ssh-argv") + "\ncat > "
+        (self.bin / "ssh").write_text("#!/bin/bash\necho CALL >> " + str(self.d / "ssh-calls") + "\nprintf '%s\\n' \"$@\" > " + str(self.d / "ssh-argv") + "\ncat > "
                                       + str(self.d / "ssh-stdin") + "\necho 'CFS-GEN5DREFS DONE fake'\nexit ${FAKE_SSH_RC:-0}\n")
         (self.bin / "pmset").write_text("#!/bin/bash\necho \"Now drawing from 'AC Power'\"\n")
         self.cert_left(7200)
@@ -524,8 +629,8 @@ class Launcher(unittest.TestCase):
         blk = "\n".join(b) + "\n"
         self.lock.write_text(blk + ("\n" + blk if twice else ""))
 
-    def launcher(self, script=None, script_sha=None):
-        t = SH.read_text()
+    def launcher(self, script=None, script_sha=None, edit=None):
+        t = SH.read_text() if edit is None else edit(SH.read_text())
         block = ("SSH=%s/ssh\nPMSET=%s/pmset\nLOCK=%s\nCERT=%s/cert.pub\nKEY=%s/key\nNUSER=zz\nOUTROOT=%s\n"
                  'CAFF="/usr/bin/env"\nPERL=/usr/bin/perl\nSTAT=/usr/bin/stat\nSNAPROOT=%s\nHOST_L=saul.nersc.gov\n'
                  % (self.bin, self.bin, self.lock, self.d, self.d, self.out, self.snap))
@@ -548,6 +653,7 @@ class Launcher(unittest.TestCase):
         return r.returncode, r.stdout + r.stderr
 
     def no_connect(self):
+        self.assertFalse((self.d / "ssh-calls").exists())
         self.assertFalse((self.d / "ssh-argv").exists())
         self.assertFalse(self.out.exists())
 
@@ -601,6 +707,7 @@ class Launcher(unittest.TestCase):
         self.fleet()
         rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
         self.assertEqual(rc, 0, out)
+        self.assertEqual((self.d / "ssh-calls").read_text(), "CALL\n")    # one connect, not a second one first
         argv = (self.d / "ssh-argv").read_text().splitlines()
         self.assertEqual(argv[-2:], ["saul.nersc.gov", RCMD + "copy"])
         self.assertIn("CertificateFile=%s/cert.pub" % self.d, argv)
@@ -640,6 +747,53 @@ class Launcher(unittest.TestCase):
             self.window(**kw)
             rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
             self.assertEqual(rc, 3, (kw, out))
+        good = ["token=" + TOKEN % "COPY", "lane=limitation-resolver", "issued_utc=2026-12-15T07:00:00Z",
+                "launch_by_utc=" + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 3600)), "reserve=0",
+                "fence=CLEAR", "families=-"]
+        for why, lines in (("impossible date", good[:3] + ["launch_by_utc=2099-99-99T99:99:99Z"] + good[4:]),
+                           ("reordered", good[:4] + [good[5], good[4]] + good[6:]),
+                           ("extra field", good + ["extra=1"])):
+            self.lock.write_text("\n".join(lines) + "\n")
+            rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+            self.assertEqual(rc, 3, (why, out))
+        real = self.d / "real.lock"
+        real.write_text("\n".join(good) + "\n")
+        os.unlink(self.lock); os.symlink(real, self.lock)
+        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        self.assertEqual(rc, 3, ("symlink lock", out))
+        self.no_connect()
+
+    def test_the_window_closing_before_the_connect_stops_it(self):
+        self.fleet()
+        self.window(ahead=5)
+        c = self.d / "keygen-calls"
+        hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
+        (self.bin / "ssh-keygen").write_text(               # the step's cert re-check takes 7 s: the window has closed
+            "#!/bin/bash\necho x >> %s\n[ $(wc -l < %s) -eq 1 ] || sleep 7\n"
+            "echo '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (c, c, hi))
+        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("STOP before step s", out)
+        self.assertFalse((self.d / "ssh-calls").exists())
+        self.assertEqual((next(self.out.iterdir()) / "s-rc.txt").read_text(), "3\n")
+
+    def test_snaproot_must_be_a_private_plain_directory(self):
+        self.fleet()
+        real = self.d / "realsnap"; real.mkdir(mode=0o700)
+        os.symlink(real, self.snap)
+        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 3)
+        os.unlink(self.snap); self.snap.mkdir(mode=0o700); os.chmod(self.snap, 0o770)
+        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 3)
+        self.no_connect()
+
+    def test_a_battery_refuses_on_linux(self):
+        self.fleet()
+        if sys.platform == "darwin":
+            self.skipTest("the Linux arm")
+        psu = self.d / "psu"; (psu / "BAT0").mkdir(parents=True)
+        self.launcher(edit=lambda t: t.replace("PP_PSU=/sys/class/power_supply\n", "PP_PSU=%s\n" % psu, 1))
+        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        self.assertEqual(rc, 3, out); self.assertIn("battery", out)
         self.no_connect()
 
     def test_cert_refusals(self):
@@ -650,6 +804,8 @@ class Launcher(unittest.TestCase):
         self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
         self.cert_left(7200, extra="echo '        Valid: from 2026-01-01T00:00:00 to 2099-01-01T00:00:00'\n")
         self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)   # two Valid: lines
+        (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho '        Valid: forever'\n")   # one Valid:, wrong shape
+        self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
         self.no_connect()
 
     def test_the_step_rechecks_the_cert_before_its_connect(self):
@@ -670,10 +826,11 @@ class Launcher(unittest.TestCase):
 
     def test_tape_in_the_script_refuses(self):
         self.fleet()
-        b = self.script_bytes + b"# /x/.tape/y\n"
-        self.launcher(script=b, script_sha=sha(b))
-        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
-        self.assertEqual(rc, 6, out)
+        for planted in (b"# /x/.tape/y\n", b"open('/x/.tape')\n", b'p = "/x/.tape"\n', b"x=/x/.tape;\n"):
+            b = self.script_bytes + planted
+            self.launcher(script=b, script_sha=sha(b))
+            rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+            self.assertEqual(rc, 6, (planted, out))
         self.no_connect()
 
 
