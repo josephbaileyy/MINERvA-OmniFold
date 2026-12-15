@@ -42,7 +42,8 @@ HALF_UNIT = 5e17
 REL_TOL = 1e-12
 PATH_RE = re.compile(r"^/pscratch/sd/j/josephrb/minerva/minerva_large_files/Data/Playlist(1[A-P])/[^/\t\n]+\.root$")
 N_ROWS = 1818
-POOL_TIMEOUT_S = 1500           # under the job's 30-minute limit: a lost worker fails the run instead of hanging it
+POOL_TIMEOUT_S = 1200           # 20 of the job's 30 minutes: setup and preflight take the first minutes, and a lost
+                                # worker must fail the run with time left to tear the pool down and log (read 2)
 
 
 class InputError(Exception):
@@ -65,6 +66,8 @@ def load_readset(p):
         raise InputError("readset header is not 'path<TAB>read_mode'")
     rows = []
     for i, ln in enumerate(lines[1:], 2):
+        if "\x00" in ln:
+            raise InputError(f"readset line {i}: holds a NUL byte")
         f = ln.split("\t")
         if len(f) != 2 or f[1] != "plain":
             raise InputError(f"readset line {i}: not '<path><TAB>plain'")
@@ -137,6 +140,9 @@ def _read_meta(path, root):
             return {"error": "Meta has no POT_Used"}
         b_total = meta.GetBranch("POT_Total")
         n = int(meta.GetEntries())
+        for name, b in (("POT_Used", b_used), ("POT_Total", b_total)):
+            if b and int(b.GetEntries()) != n:
+                return {"error": f"Meta branch {name} has {int(b.GetEntries())} entries, the tree {n}"}
         used = 0.0
         total = 0.0
         for i in range(n):
@@ -163,6 +169,18 @@ def _read_meta(path, root):
         f.Close()
 
 
+def _fsum(xs):
+    try:
+        return math.fsum(xs)
+    except OverflowError:       # an intermediate overflow: the sum is not a number we can classify
+        return math.inf
+
+
+def _j(x):
+    """JSON-safe: a non-finite float is written as its repr string (the summary is dumped with allow_nan=False)"""
+    return x if math.isfinite(x) else repr(x)
+
+
 def summarize(rows, results, expected):
     """rows: [(path, playlist)]; results: the read_meta dicts in the same order. Returns (summary, tsv_rows, rc)."""
     if len(results) != len(rows):
@@ -181,12 +199,16 @@ def summarize(rows, results, expected):
             T[pl] += r["total"]
     rel = {pl: abs(U[pl] - expected[pl]) / expected[pl] for pl in PLAYLISTS}
     mismatch = sorted(pl for pl in PLAYLISTS if not rel[pl] <= REL_TOL)
-    u_sum = math.fsum(U[pl] for pl in PLAYLISTS)
-    s = {"rows": len(rows), "files_per_playlist": n, "U": U, "U_total": u_sum,
-         "expected_U": expected, "U_rel_diff": rel, "rel_tol": REL_TOL,
+    u_sum = _fsum(U[pl] for pl in PLAYLISTS)
+    t_sum = _fsum(T[pl] for pl in PLAYLISTS)
+    nonfinite = sorted([f"U[{pl}]" for pl in PLAYLISTS if not math.isfinite(U[pl])]
+                       + [f"T[{pl}]" for pl in PLAYLISTS if not math.isfinite(T[pl])]
+                       + [k for k, v in (("U_total", u_sum), ("T_total", t_sum)) if not math.isfinite(v)])
+    s = {"rows": len(rows), "files_per_playlist": n, "U": {pl: _j(U[pl]) for pl in PLAYLISTS}, "U_total": _j(u_sum),
+         "expected_U": expected, "U_rel_diff": {pl: _j(rel[pl]) for pl in PLAYLISTS}, "rel_tol": REL_TOL,
          "read_errors": [{"path": p, "error": e} for p, e in errors],
-         "self_check": "PASS" if not errors and not mismatch else "FAIL",
-         "self_check_mismatch": mismatch, "printed": PRINTED, "half_unit": HALF_UNIT}
+         "self_check": "PASS" if not errors and not mismatch and not nonfinite else "FAIL",
+         "self_check_mismatch": mismatch, "nonfinite_sums": nonfinite, "printed": PRINTED, "half_unit": HALF_UNIT}
     show_t = s["self_check"] == "PASS"
     tsv = []
     for (p, pl), r in zip(rows, results):
@@ -203,7 +225,6 @@ def summarize(rows, results, expected):
         s["verdict"] = "UNDETERMINED"
         s["no_pot_total"] = {"count": len(no_total), "paths": no_total}
         return s, tsv, 3
-    t_sum = math.fsum(T[pl] for pl in PLAYLISTS)
     s.update(T=T, T_total=t_sum, T_over_U=t_sum / u_sum,
              T_over_U_per_playlist={pl: T[pl] / U[pl] for pl in PLAYLISTS},
              T_minus_printed=t_sum - PRINTED)

@@ -55,8 +55,14 @@ if [ -e "$PW/job.jobid" ] || [ -L "$PW/job.jobid" ]; then
     elif ! same "$PW/job.jobid" 6; then
       echo "job: SKIPPED (changed between the check and the read)"
     else
-      id=$(head -c 65 <&6) || id=                  # at most 20 digits and a newline; anything longer is unreadable
-      if [[ $id =~ ^[0-9]{1,20}$'\n'?$ ]]; then id=${id%$'\n'}; echo "job $id"; else echo "job: unreadable id file"; id=; fi
+      sz=$(stat -L -c %s /dev/fd/6) || sz=
+      id=$(head -c 22 <&6) || id=                  # read 2: 1-20 digits and at most one newline, checked against
+      if [[ $sz =~ ^[0-9]+$ && $id =~ ^[0-9]{1,20}$ ]] \
+         && { [ "$sz" -eq "${#id}" ] || [ "$sz" -eq $((${#id} + 1)) ]; }; then   # the byte size (a NUL or a newline run fails)
+        echo "job $id"
+      else
+        echo "job: unreadable id file"; id=
+      fi
     fi
     exec 6<&-
   else
@@ -89,12 +95,17 @@ if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then
 else
   logs=(); { [ -e "$PW/logs" ] || [ -L "$PW/logs" ]; } && echo "== SKIPPED logs (not a plain directory; nothing under it listed)"
 fi
+nout=0                                      # read 2: the reader publishes both results by one rename
+for f in "$PW/out/potread.tsv" "$PW/out/potread-summary.json"; do { [ -e "$f" ] || [ -L "$f" ]; } && nout=$((nout + 1)); done
+[ "$nout" != 1 ] || fail "only one of the two results is present (a fetch during the rename, or a damaged out)"
+{ [ -e "$PW/out.partial" ] || [ -L "$PW/out.partial" ]; } \
+  && fail "out.partial is present: the reader had not finished, or died, when this fetch ran (not listed)"
 for f in "${logs[@]}" "$PW"/bound.sha256 "$PW"/out/potread.tsv "$PW"/out/potread-summary.json; do
   [ -e "$f" ] || [ -L "$f" ] || continue
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, a newline, deploy/ or npz)"; fi
 done
-echo "== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above; hard-linked: listed, not read)"
-find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%s\t%n\t%P\0' | sort -z | (
+echo "== MANIFEST (every file under PW except the deploy and out.partial; sha256 under 64 MiB, size only above; hard-linked: listed, not read)"
+find "$PW" \( -path "$PW/deploy" -o -path "$PW/out.partial" \) -prune -o -type f -printf '%s\t%n\t%P\0' | sort -z | (
   lrc=0
   while IFS= read -r -d '' rec; do
     size=${rec%%$'\t'*}; rest=${rec#*$'\t'}; links=${rest%%$'\t'*}; rel=${rest#*$'\t'}

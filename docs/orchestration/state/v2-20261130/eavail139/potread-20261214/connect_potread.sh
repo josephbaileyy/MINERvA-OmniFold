@@ -106,8 +106,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_potread.sh
 SF=$HERE/fetch_potread.sh
-SL_SHA=0bd29efdab63e4f53082a40597b97b43a79bd12540264b52e329274967d89734
-SF_SHA=69ad61aaa3534b3580729a85d42f6b09410cd997f895d573f75b44b6234194eb
+SL_SHA=5bfbd822742c11601b518d73f5bd3cfe656fe10ef76d89de52702bb225c86122
+SF_SHA=ae4758645dffdad575fe294b844c39aa7cbf844f618646afcaa660bbd21a815d
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in

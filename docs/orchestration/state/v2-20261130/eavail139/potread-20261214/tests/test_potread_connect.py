@@ -253,13 +253,15 @@ FIND_SHIM = r'''import os, re, sys
 # GNU find, only as fetch_potread.sh calls it: find PW -path PW/deploy -prune -o -type f -printf FORMAT, where FORMAT uses
 # only %P %s %n and the escapes \t \n \0
 a = sys.argv[1:]
-root, skip, fmt = a[0], a[2], a[a.index("-printf") + 1]
-assert a == [root, "-path", skip, "-prune", "-o", "-type", "f", "-printf", fmt], a
+root, fmt = a[0], a[a.index("-printf") + 1]
+skips = {a[3], a[6]}
+assert a == [root, "(", "-path", a[3], "-o", "-path", a[6], ")", "-prune", "-o", "-type", "f", "-printf", fmt], a
+assert skips == {root + "/deploy", root + "/out.partial"}, skips
 assert set(re.findall(r"%.", fmt)) <= {"%P", "%s", "%n"} and set(re.findall(r"\\.", fmt)) <= {"\\t", "\\n", "\\0"}, fmt
 for d, dirs, files in os.walk(root):
-    if d == skip:
+    if d in skips:
         dirs[:] = []; continue
-    dirs[:] = [x for x in dirs if os.path.join(d, x) != skip]
+    dirs[:] = [x for x in dirs if os.path.join(d, x) not in skips]
     for f in files:
         p = os.path.join(d, f)
         st = os.lstat(p)
@@ -425,6 +427,21 @@ class Fetch(unittest.TestCase):
         self.assertIn("\tlogs/job-402.out", r.stdout)                                    # in the MANIFEST only
         self.assertIn(f"{sha(b'OTHEROUT' + bytes([10]))}\t9\tout/other.json", r.stdout)   # in the MANIFEST only
 
+    def test_a_partial_or_half_published_result_is_rc_3(self):
+        # read 2, new 5: out.partial present, or only one of the two results
+        pw = self.smoke_pw()
+        (pw / "out.partial").mkdir()
+        (pw / "out.partial/potread.tsv").write_text("PARTIALROWS\n")
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("FETCH-ERROR out.partial is present", r.stdout)
+        self.assertNotIn("out.partial/potread.tsv", r.stdout)                         # pruned from the MANIFEST
+        shutil.rmtree(pw / "out.partial")
+        (pw / "out/potread.tsv").unlink()
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("FETCH-ERROR only one of the two results is present", r.stdout)
+
     def test_a_failed_sacct_or_an_unreadable_file_is_rc_3(self):
         pw = self.smoke_pw()
         r = self.go("fetch", PWN, T_SACCT_RC="1")
@@ -488,8 +505,9 @@ class Fetch(unittest.TestCase):
         self.assertIn("job: none recorded (no job.jobid: no submit, or its receipt was lost", r.stdout)
         self.assertNotIn("sacct -j", r.stdout)
         self.assertIn("sacct -X -P -S now-14days --name=eav139_potread -o ", r.stdout)   # read 1, finding 8
-        for bad in ("401; rm -rf x\n", "401\n402\n", "", "4" * 70 + "\n"):
-            (pw / "job.jobid").write_text(bad)
+        for bad in ("401; rm -rf x\n", "401\n402\n", "", "4" * 70 + "\n", "401\n" + "\n" * 62 + "402\n",
+                    "4\x0001\n", "401\n\n"):
+            (pw / "job.jobid").write_bytes(bad.encode())
             r = self.go("fetch", PWN)
             self.assertIn("job: unreadable id file", r.stdout, repr(bad))
             self.assertNotIn("sacct -j", r.stdout)

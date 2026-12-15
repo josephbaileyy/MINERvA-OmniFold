@@ -21,7 +21,8 @@ Our data exposure is Σ POT_Used = 1.057394261158926e21 over the 12 ME FHC playl
 1. **Self-check, which must pass first.** Each playlist's U equals `expected-u.json` (copied from potcheck.json) to
    ≤ 1e-12 relative, and every file was read without error: it passed the preflight (its own canonical path, a
    regular file, one link), opened with a Meta tree holding POT_Used, every entry and branch read with status > 0 and
-   a finite value, and was still the same file (device, inode) after the read. A refused preflight stops the run
+   a finite value, each branch's entry count equal to the tree's, and was still the same file (device, inode)
+   after the read; and every U and T sum is finite. A refused preflight stops the run
    before any file is opened.
    - Else **STOP** ("file set or reader differs from production"): no T anywhere.
    - In that case the TSV's POT_Total column is `-` and the summary carries no T key.
@@ -42,14 +43,16 @@ and got 8.972756120489265e19, against production's 8.972756120489268e19: 3e-16 r
 | `fetch_potread.sh` | read-only fetch: the job id through a checked descriptor; the logs by exact name (login.log, cancel.txt, sbatch-line.txt, tee.rc, job-<id>.out/.err, env-<id>.log); the bound sums; the two outputs; a MANIFEST |
 | `fill_potread_pins.py` | generates `readset-potread.tsv` (from `2d-unfolding/playlist_manifests/MEFHC_Data.txt`) and `expected-u.json` (from potcheck.json, duplicate keys refused), validates both with the reader's own loaders; fills the BOUND block and the launcher pins; `--check` fails on any drift |
 | `fence-build.json` | job_fence_check at build (branch base origin/main 1a0b5963 plus this package): 0 hits over 1818 rows, 36 protected paths, 361 atime files |
-| `tests/` | `test_pot_meta_sum.py` (26), `test_potread_login.py` (50, with the job script's own checks), `test_potread_connect.py` (28), `mutants_potread.py` (97) |
-| `reads/` | read 1 (codex-school2, high, at af90adec): the verbatim report, its prompt and run record, and `DISPOSITIONS.md` |
+| `tests/` | `test_pot_meta_sum.py` (27), `test_potread_login.py` (52, with the job script's own checks), `test_potread_connect.py` (29), `mutants_potread.py` (108) |
+| `reads/` | read 1 (codex-school2, high, at af90adec) and read 2 (the same, at fc5ce801): each verbatim report, its prompt and run record, and a `DISPOSITIONS.md` |
+| `mutant-runs/` | mutant receipts: the full run at cc926328 (97/97) and the targeted run for the read-2 mutants |
 
 Built from the F0 launch package (`lane/eav139-f0-launch-20261214`, PR #2196).
 
-- Carried unchanged: the login's cancel_all, stop, traps, publish and finish; the queue-fence loop and EXEMPT matching;
+- Carried unchanged: the login's cancel_all, stop, traps and publish body; the queue-fence loop and EXEMPT matching;
   the launcher's gates, snapshot, cert check, blinding scan and step (two RCMD strings changed, below); the fetch's
-  walk, plain, same, show and MANIFEST loop.
+  walk, plain, same and show. Reduced to this package's one mode: the login's finish. Extended: the fetch's MANIFEST
+  loop (npz-not-read, out.partial pruned).
 - Changed after read 1 (each row in `reads/read1-af90adec-codex-school2/DISPOSITIONS.md`):
   - login: the sacct checks moved into fence(), which also refuses any eav139_potread job in sacct's 14 days; the
     queue fence now runs after job_fence_check; sbatch must print a bare id; the read-back checks JobId and records
@@ -60,6 +63,14 @@ Built from the F0 launch package (`lane/eav139-f0-launch-20261214`, PR #2196).
   - fetch: exact log names in place of globs; the job id is read through a checked descriptor (at most 20 digits);
     with no id, sacct by name over 14 days; the MANIFEST lists npz names without opening them;
   - the fence JSON: exact integer types and duplicate keys refused.
+- Changed after read 2 (`reads/read2-fc5ce801-codex-school2/DISPOSITIONS.md`):
+  - reader: an overflowing U or T sum is a STOP, with the summary still valid JSON; a NUL in a readset path is
+    refused; each branch's entry count must equal the tree's; the pool wait is 1200 s;
+  - job: the bound list is copied once into run.lock, and the hash, the count and the check all read that copy;
+    activate.d is recorded;
+  - login: the read-back record must begin `JobId=<id>`; the quota's used field must be digits with an optional `*`;
+  - fetch: the id file's byte size must match its digits (and at most one newline); `out.partial` present, or only one
+    of the two results, is an error, and out.partial is pruned from the MANIFEST.
 
 ## The login, in order (each step refuses with STOP)
 
@@ -96,11 +107,13 @@ and on the login just before sbatch.
   mean reading every byte. Each row records size and mtime instead.
 - **Run it on the fleet.** The real-fence tests and the launcher tests run against this checkout. On a host the power
   predicate does not list, the launcher tests skip by design, so the mutant runner's skip gate refuses there.
-- **The job script's environment steps have no local test.** `JobScriptInside` runs a copy whose PW pattern and
-  conda paths point at a temp dir, so every check up to the conda step is tested (BASH_ENV/ENV, restart, BSHA, row
-  count, --strict, run.lock, PW/out). Past that, only a real run shows:
-  - the conda hook and `conda activate` of the root_6_28 prefix;
-  - the PyROOT import, and the reader under real PyROOT (the reader's tests use a fake ROOT).
+- **What the job script's local tests reach.** `JobScriptInside` runs a copy whose PW pattern and conda paths point
+  at a temp dir, with a fake git. Tested there: BASH_ENV/ENV, restart, BSHA (value and format), row count, --strict,
+  run.lock, an existing PW/out, a drifted bound file, and a missing conda binary or prefix. Not tested locally: a
+  failed git rev-parse or status, the conda hook, `conda activate`, the readlink checks, the PyROOT import, and the
+  reader under real PyROOT (the reader's tests use a fake ROOT). Only a real run shows those.
+- **Activation scripts.** `conda activate` runs root_6_28's own `etc/conda/activate.d` scripts. The job records their
+  sha256 in its output before activating and does not gate on them: the env is the account's production PyROOT env.
 - **The remote login shell.** `env -u BASH_ENV -u ENV` clears both for the login script and everything it starts,
   but sshd's own `bash -c` that runs the RCMD starts before it. The login also refuses both, for a start without this RCMD.
 <!-- absence-ok: scoping statement about which job-script guards the local tests can reach -->

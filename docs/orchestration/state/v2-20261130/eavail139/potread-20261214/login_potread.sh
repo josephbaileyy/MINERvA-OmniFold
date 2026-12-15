@@ -6,8 +6,8 @@
 # that array's tasks; an entry 'id_N:name' covers that task only.
 # M is the commit that merges this package (named in the director's GO). Spec: POT-TOTAL-SPEC.txt (d8182039,
 # approved); route R2, a direct ROOT open on compute (DIR-RULING-POTREAD-ROUTE-20261214). Built from login_f0.sh
-# (lane/eav139-f0-launch-20261214): its cancel, trap, fence, read-back and publish logic are carried unchanged; what
-# differs: one mode, one CPU job (eav139_potread) whose sbatch line is written here (so this script's sha256 binds
+# (lane/eav139-f0-launch-20261214): its cancel, trap and publish logic are carried unchanged; the fence and the
+# read-back are extended (README, "Changed after read 1"); also different: one mode, one CPU job (eav139_potread) whose sbatch line is written here (so this script's sha256 binds
 # it), the bound list, and job_fence_check (A0-N) over the bound readset, on the clone, just before sbatch.
 # In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
 #   1. the arguments; ENS_DRY_RUN, BASH_ENV, ENV and the Slurm input variables are not in this shell's environment;
@@ -172,9 +172,9 @@ cat > "$PW/bound.sha256" <<'SUMS'
 6bdd1239b921cb5f13ef11e2b0fcd8433a7c1ea81c75e6c05ea36a84981ef672  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/make_readset.py
 f53a86f6dec50965d1d45cb77bcfc904228ebd96ffa18eb9f87babeb53d1ba1d  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/flux4-20261126/production-config.ready.json
 5ad344bc7d9e6b9fdc4be81255e7ff7cad9b18d5b195f16b8fbb81329f7bd14c  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/expected-u.json
-8089afea8f18499adde39871dc3787856224cc8d439b045729ceed5aa08c2582  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/pot_meta_sum.py
+961ebc9bf1aa56e59d9cc2b67accd93e5d59c26731f7473a122d6d7a73227400  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/pot_meta_sum.py
 7cdc5cc6741bcded5889e78158336f90406e18fd57f54ca4fcd328d1b33d5001  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/readset-potread.tsv
-dc6412c0b28e3dda7cdc2b7aaf2cf24a2f4064ccd27f77c28bc033adb6406cd6  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/sbatch_potread.sh
+4c08a2fc6fcdf1002e3fea93b5c5b317c4d5b16b57d283b6bbc7ce83ac43a44f  docs/orchestration/state/v2-20261130/eavail139/potread-20261214/sbatch_potread.sh
 SUMS
 # --- end BOUND
 [ -s "$PW/bound.sha256" ] || stop "the BOUND block is empty (fill_potread_pins.py was not run)"
@@ -198,7 +198,7 @@ echo "m3246 balance_node_h=$bal this=$NODE_H rc=$brc"
 [ "$brc" = 0 ] || stop "iris: the job's $NODE_H node-h is above half the m3246 balance [$bal], or iris is unreadable (rc $brc)"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
-head=$(awk 'NR==1 && NF>=4 && $1 == "/pscratch" {u=$2; gsub(/\*/,"",u); if ($3 ~ /^[0-9]+$/ && $3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
+head=$(awk 'NR==1 && NF>=4 && $1 == "/pscratch" && $2 ~ /^[0-9]+[*]?$/ {u=$2; sub(/[*]$/,"",u); if ($3 ~ /^[0-9]+$/ && $3 > 0) print $3-u}' <<< "$q") \
   || stop "could not read the pscratch quota"
 [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
@@ -217,7 +217,7 @@ jobcheck() {   # jobcheck <job id>: read back, ONE record
   kv=$(tr '\n' ' ' <<< "$sj") || stop "could not flatten job $1's record"; kv=" $kv "
   echo "$1 records=$n$(grep -oE ' (JobId|JobName|Account|QOS|TimeLimit|Features|NumNodes|Requeue|OverSubscribe|ArrayJobId|ArrayTaskId)=[^ ]*' <<< "$kv" | tr -d '\n')"
   [ "$n" = 1 ] || stop "job $1 has $n records, not one"
-  [[ $kv == *" JobId=$1 "* ]] || stop "job $1's record is not JobId=$1"
+  [[ $sj == "JobId=$1 "* ]] || stop "job $1's record does not begin JobId=$1"
   [[ $kv == *" TimeLimit=$TL "* ]] || stop "job $1's time limit is not $TL"
   [[ $kv == *" QOS=debug "* ]] || stop "job $1's QOS is not debug"
   [[ $kv == *" JobName=$J "* && $kv == *" Account=m3246 "* ]] || stop "job $1 is not $J on m3246"

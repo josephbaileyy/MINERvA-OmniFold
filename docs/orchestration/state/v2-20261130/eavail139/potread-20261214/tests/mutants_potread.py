@@ -49,8 +49,8 @@ MUTANTS = [
     ("R5-undetermined-before-stop", R, "    if not show_t:\n        s[\"verdict\"] = \"STOP\"",
      "    if no_total:\n        s[\"verdict\"] = \"UNDETERMINED\"\n        s[\"no_pot_total\"] = {\"count\": len(no_total), \"paths\": no_total}\n"
      "        return s, tsv, 3\n    if not show_t:\n        s[\"verdict\"] = \"STOP\""),
-    ("R6-errors-pass-self-check", R, '"self_check": "PASS" if not errors and not mismatch else "FAIL"',
-     '"self_check": "PASS" if not mismatch else "FAIL"'),
+    ("R6-errors-pass-self-check", R, '"self_check": "PASS" if not errors and not mismatch and not nonfinite else "FAIL"',
+     '"self_check": "PASS" if not mismatch and not nonfinite else "FAIL"'),
     ("R7-total-assumed", R, '"total": total if b_total else None}', '"total": total}'),
     ("R8-entry-unchecked", R, "            if meta.GetEntry(i) <= 0:", "            if meta.GetEntry(i) < -1:"),
     ("R9-row-count-unchecked", R, "if len(rows) != N_ROWS or len({r[0] for r in rows}) != N_ROWS:",
@@ -80,8 +80,13 @@ MUTANTS = [
     ("R26-exception-escapes", R, '        return {"error": f"exception {x.__class__.__name__}"}', "        raise"),          # [2]
     ("R27-dup-keys-ok", R, "json.load(fh, object_pairs_hook=_no_dup)", "json.load(fh)"),                                # [4]
     ("R28-not-atomic", R, '    part = out + ".partial"\n', "    part = out\n"),                                         # [12]
-    ("R29-nan-written", R, "allow_nan=False", "allow_nan=True"),                                                         # [2]
+    ("R29-nan-written", R, "sort_keys=True, allow_nan=False)", "sort_keys=True, allow_nan=True)"),                                                         # [2]
     ("R30-pool-no-timeout", R, ".get(timeout=POOL_TIMEOUT_S)", ".get()"),                                                # [12]
+    ("R31-nonfinite-passes", R, 'if not errors and not mismatch and not nonfinite else', 'if not errors and not mismatch else'),  # read 2
+    ("R32-ident-dropped", R, 'results = reader([(p, c["id"]) for', 'results = reader([(p, None) for'),                  # read 2
+    ("R33-nul-ok", R, '        if "\\x00" in ln:\n', '        if False:\n'),                                            # read 2
+    ("R34-branch-entries-unchecked", R, '            if b and int(b.GetEntries()) != n:', '            if False:'),     # read 2
+    ("G1-fill-validate-skipped", "fill_potread_pins.py", "    validate(rs_new, ex_new)\n", ""),                         # [4]
     # ---- the login
     ("L1-fence-rc-ignored", LG, 'assert "refused" not in d and d["atime_hits_remaining"] == [], d\' "$fc" && [ "$frc" = 0 ] \\',
      'assert "refused" not in d and d["atime_hits_remaining"] == [], d\' "$fc" \\'),
@@ -125,8 +130,11 @@ MUTANTS = [
      'fence "before sbatch"\nRS=$W/$PKG/readset-potread.tsv\nfc=$(cd "$PW" && "$PYL" -I -B "$W/$A0N/job_fence_check.py" --repo "$W" --readset "$RS"); frc=$?\necho "job_fence_check rc=$frc: $fc"\n"$PYL" -I -B -c \'import json, sys\ndef nodup(p):\n    k = [a for a, _ in p]\n    assert len(k) == len(set(k)), ("duplicate keys", k)\n    return dict(p)\nd = json.loads(sys.argv[1], object_pairs_hook=nodup)\nassert all(type(d[k]) is int for k in ("hits", "rows", "protected_paths")) and type(d["read_mode_mismatch"]) is list, d\nassert d["hits"] == 0 and d["rows"] == 1818 and d["read_mode_mismatch"] == [] and d["protected_paths"] == 36, d\nassert "refused" not in d and d["atime_hits_remaining"] == [], d\' "$fc" && [ "$frc" = 0 ] \\\n  || stop "job_fence_check did not pass on the bound readset (rc $frc)"\n'),  # [6]
     ("L31-bash-env-allowed", LG, '[ -z "${BASH_ENV+x}${ENV+x}" ] || { echo "STOP BASH_ENV or ENV',
      'true || { echo "STOP BASH_ENV or ENV'),                                                                             # [11]
-    ("L32-jobid-unchecked", LG, '  [[ $kv == *" JobId=$1 "* ]] || stop "job $1\'s record is not JobId=$1"\n', ""),       # [7]
-    ("L33-quota-any-fs", LG, 'NR==1 && NF>=4 && $1 == "/pscratch" {', 'NR==1 && NF>=4 {'),                                # [10]
+    ("L32-jobid-unchecked", LG, '  [[ $sj == "JobId=$1 "* ]] || stop "job $1\'s record does not begin JobId=$1"\n', ""),
+    ("L38-jobid-anywhere", LG, '[[ $sj == "JobId=$1 "* ]]', '[[ $kv == *" JobId=$1 "* ]]'),                       # read 2       # [7]
+    ("L33-quota-any-fs", LG, 'NR==1 && NF>=4 && $1 == "/pscratch" &&', 'NR==1 && NF>=4 &&'),
+    ("L39-quota-used-loose", LG, '$2 ~ /^[0-9]+[*]?$/ {u=$2; sub(/[*]$/,"",u);', '$2 != "" {u=$2; gsub(/[*]/,"",u);'),  # read 2
+    ("L40-not-strict", LG, 'sha256sum -c --strict "$PW/bound.sha256"', 'sha256sum -c "$PW/bound.sha256"'),     # read 2                                # [10]
     ("L34-pw-default-mode", LG, 'mkdir -m 0700 "$PW"', 'mkdir "$PW"'),                                                   # [5]
     ("L36-fence-types-loose", LG, 'assert all(type(d[k]) is int for k in ("hits", "rows", "protected_paths")) and type(d["read_mode_mismatch"]) is list, d\n', ""),
     ("L37-fence-dup-keys-ok", LG, "d = json.loads(sys.argv[1], object_pairs_hook=nodup)", "d = json.loads(sys.argv[1])"),
@@ -162,7 +170,10 @@ MUTANTS = [
      '  for part in "${parts[@]}"; do cur=$cur/$part; done\n'),
     ("F6-pw-identity", F, '[ -d "$PW" ] && [ ! -L "$PW" ] && [ "$(stat -c %d:%i "$PW")" = "$PWID" ] || return 1',
      '[ -d "$PW" ] && [ ! -L "$PW" ] || return 1'),
-    ("F7-job-id-loose", F, "if [[ $id =~ ^[0-9]{1,20}$'\\n'?$ ]]; then", "if [[ $id =~ ^[0-9]+ ]]; then"),                 # [14]
+    ("F7-job-id-size-unchecked", F, '&& { [ "$sz" -eq "${#id}" ] || [ "$sz" -eq $((${#id} + 1)) ]; }; then', "; then"),  # read 2
+    ("F13-job-id-loose", F, "$id =~ ^[0-9]{1,20}$ ]]", "$id =~ ^[0-9]+ ]]"),                                              # [14]
+    ("F14-partial-ignored", F, '  && fail "out.partial is present:', '  && true "out.partial is present:'),             # read 2
+    ("F15-half-result-ok", F, '[ "$nout" != 1 ] || fail', 'true || fail'),                                               # read 2
     ("F9-id-descriptor-unchecked", F, '    elif ! same "$PW/job.jobid" 6; then', "    elif false; then"),                  # [14]
     ("F11-npz-hashed", F, '    elif [[ $rel == *.[nN][pP][zZ]* ]]; then\n      d=npz-not-read\n', ""),               # [14]
     ("F12-no-sacct-by-name", F, '  sacct -X -P -S now-14days --name=eav139_potread', '  true'),                           # [8]

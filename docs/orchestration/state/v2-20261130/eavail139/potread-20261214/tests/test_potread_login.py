@@ -106,6 +106,17 @@ class Pins(unittest.TestCase):
         finally:
             shutil.rmtree(d)
 
+    def test_the_fill_validates_generated_files_with_the_readers_loaders(self):
+        # read 2, new 8: an out-of-scope manifest row must stop the fill, not only the job
+        keep = fill.readset_text
+        fill.readset_text = lambda: keep().replace("/Data/Playlist1A/", "/MC/Playlist1A/", 1)
+        try:
+            with self.assertRaises(SystemExit) as cm:
+                fill.main(["--check"])
+            self.assertIn("fails the reader's loader", str(cm.exception))
+        finally:
+            fill.readset_text = keep
+
     def test_the_login_names_only_its_own_job(self):
         t = (PKGD / "login_potread.sh").read_text()
         self.assertIn("NAME_RE='^eav139_potread$'", t)
@@ -191,7 +202,7 @@ exec {sys.executable} "$@"''')
         e.update(PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", T_FENCE_OUT=fo)
         e.update(env)
         return subprocess.run(["bash", str(self.script), *args], capture_output=True, text=True, env=e, timeout=120,
-                              stdin=subprocess.DEVNULL)
+                              stdin=subprocess.DEVNULL, preexec_fn=lambda: os.umask(0o022))   # so 0700 is the script's
 
     def calls(self):
         return self.log.read_text() if self.log.exists() else ""
@@ -385,11 +396,21 @@ exec {sys.executable} "$@"''')
         self.assertEqual(self.sbatches(), [])
 
     def test_a_quota_row_of_another_filesystem_or_non_numeric_stops(self):
-        for env in ({"T_FS": "/global/homes"}, {"T_QUOTA": "20T"}, {"T_KB": "1k"}):
+        for env in ({"T_FS": "/global/homes"}, {"T_QUOTA": "20T"}, {"T_KB": "1k"}, {"T_KB": "1*0"}):
             r = self.go(M, "submit", "-", **env)
             self.assert_stop(r, "could not read the pscratch quota")
             self.assertEqual(self.sbatches(), [])
             self.clear()
+
+    def test_a_malformed_bound_row_stops_even_at_nine_rows(self):
+        # read 2, new 8: without --strict, 8 good rows and one malformed one pass sha256sum -c
+        text = self.script.read_text()
+        rows = text[text.index(fill.BEGIN) + len(fill.BEGIN):text.index(fill.END)]
+        first = rows.splitlines(keepends=True)[0]
+        self.script.write_text(text.replace(rows, rows.replace(first, "junk line\n", 1)))
+        r = self.go(M, "submit", "-")
+        self.assert_stop(r, "bound blobs differ")
+        self.assertEqual(self.sbatches(), [])
 
     def test_a_bound_block_with_a_row_too_many_or_too_few_stops(self):
         text = self.script.read_text()
@@ -430,7 +451,8 @@ exec {sys.executable} "$@"''')
                           ("s/$/ ArrayTaskId=0/", "job 401 is an array"),
                           ("s/QOS=debug/QOS=regular/", "job 401's QOS is not debug"),
                           ("s/JobName=eav139_potread/JobName=other/", "job 401 is not eav139_potread on m3246"),
-                          ("s/JobId=401/JobId=4011/", "job 401's record is not JobId=401"),
+                          ("s/JobId=401/JobId=4011/", "job 401's record does not begin JobId=401"),
+                          ("s/JobId=401/JobId=4011/; s/$/ Comment=restore JobId=401 /", "job 401's record does not begin JobId=401"),
                           ("s/JobId=401 /JobId=401 ArrayJobId=401 /", "job 401 is an array")):
             (self.d / "edit.401").write_text(edit + "\n")
             r = self.go(M, "submit", "-")

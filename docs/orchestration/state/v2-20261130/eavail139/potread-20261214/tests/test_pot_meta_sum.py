@@ -39,10 +39,14 @@ class FakeBranch:
     def GetEntry(self, i):
         return 0 if (self.name, i) in self.tree.short else 8
 
+    def GetEntries(self):
+        return self.tree.branch_entries.get(self.name, len(self.tree._u))
+
 
 class FakeTree:
-    def __init__(self, used, total, broken_at=None, short=(), used_branch=True):
+    def __init__(self, used, total, broken_at=None, short=(), used_branch=True, branch_entries=None):
         self._u, self._t, self._broken, self.short = used, total, broken_at, set(short)
+        self.branch_entries = branch_entries or {}
         self._has_used = used_branch
         self.POT_Used = self.POT_Total = None
 
@@ -153,11 +157,12 @@ class ReadMeta(unittest.TestCase):
                          P["g"]: ([1.0, 2.0], [1.0, 2.0], 1),
                          P["h"]: {"used": [1.0, 2.0], "total": [1.0, 2.0], "short": [("POT_Total", 1)]},
                          P["i"]: {"used": [1.0, 2.0], "total": [1.0, 2.0], "short": [("POT_Used", 0)]},
-                         P["j"]: ([1.0, float("nan")], [1.0, 2.0]), P["k"]: "raise"})
+                         P["j"]: ([1.0, float("nan")], [1.0, 2.0]), P["k"]: "raise",
+                         P["b"]: {"used": [1.0, 2.0], "total": [1.0, 2.0], "branch_entries": {"POT_Total": 1}}})
         want = {"c": "open failed", "d": "open failed", "e": "no Meta tree", "f": "Meta has no POT_Used",
                 "g": "Meta entry 1 unreadable", "h": "Meta entry 1: POT_Total unreadable",
                 "i": "Meta entry 0: POT_Used unreadable", "j": "Meta entry 1: POT_Used not finite",
-                "k": "exception OSError"}
+                "k": "exception OSError", "b": "Meta branch POT_Total has 1 entries, the tree 2"}
         for k, e in want.items():
             self.assertEqual(pms.read_meta(P[k], root), {"error": e}, k)
         self.assertTrue(all(f.closed for f in root.opened))
@@ -262,6 +267,28 @@ class Rule(unittest.TestCase):
         s, _, rc = pms.summarize(rows, res, self.exp)
         self.assertEqual((s["verdict"], rc), ("STOP", 4))
 
+    def test_overflowing_sums_stop_and_the_summary_stays_writable(self):
+        # read 2, new 1: finite per-file values whose playlist sum overflows; U still matches for T, and U itself
+        rows = self.rows + [(self.rows[0][0].replace('f1A', 'g1A'), '1A')]
+        for over in ({'T': 1e308}, {'U': 1e308}):
+            res = self.results(SPEC_PRINTED / self.U) + [ok(0.0, 0.0)]
+            if 'T' in over:
+                res[0] = ok(self.exp['1A'], 1e308)
+                res[-1] = ok(0.0, 1e308)
+            else:
+                res[0] = ok(1e308, 1.0)
+                res[-1] = ok(1e308, 1.0)
+            s, tsv, rc = pms.summarize(rows, res, self.exp)
+            self.assertEqual((s['verdict'], rc, s['self_check']), ('STOP', 4, 'FAIL'), over)
+            self.assertIn('T[1A]' if 'T' in over else 'U[1A]', s['nonfinite_sums'])
+            self.assertFalse({'T', 'T_total', 'T_over_U'} & set(s))
+            d = tempfile.mkdtemp(prefix='pmsov-')
+            try:
+                pms.write_out(os.path.join(d, 'out'), s, tsv)          # allow_nan=False must not raise
+                self.assertTrue(os.path.isfile(os.path.join(d, 'out', 'potread-summary.json')))
+            finally:
+                shutil.rmtree(d)
+
     def test_undetermined_names_count_and_paths(self):
         s, tsv, rc = pms.summarize(self.rows, self.results(**{"1L": ok(self.exp["1L"], None)}), self.exp)
         self.assertEqual((s["verdict"], rc), ("UNDETERMINED", 3))
@@ -314,6 +341,7 @@ class Inputs(unittest.TestCase):
             "tape": "path\tread_mode\n" + body(g[:-1] + [g[0].replace("Playlist1A/", "Playlist1A/.tape/")]),
             "1Z": "path\tread_mode\n" + body(g[:-1] + [g[0].replace("Playlist1A", "Playlist1H")]),
             "fields": "path\tread_mode\n" + body(g[:-1]) + g[-1] + "\tplain\textra\n", "empty": "",
+            "nul": "path\tread_mode\n" + body(g[:-1] + [g[-1].replace("r1817", "r18\x0017")]),
         }
         for k, text in cases.items():
             with self.assertRaises(pms.InputError, msg=k):
@@ -344,6 +372,7 @@ class Inputs(unittest.TestCase):
 
         def reader(jobs, workers):
             seen.append(workers)
+            self.assertTrue(all(ident == (1, 1) for _, ident in jobs))      # the preflight's identity reaches the read
             return [ok(e[p.split("/Data/Playlist")[1][:2]] / n[p.split("/Data/Playlist")[1][:2]], None)
                     for p, ident in jobs]
         pre = lambda p: {"id": (1, 1)}                          # noqa: E731  the /pscratch paths are not here

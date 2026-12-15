@@ -34,15 +34,19 @@ mkdir "$PW/run.lock" || stop "$PW/run.lock exists or cannot be made (a second st
 [ ! -e "$PW/out" ] || stop "$PW/out exists (a second run of this job?)"
 h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; s=$(git -C "$W" status --porcelain) || stop "git status"
 [ "$h" = "$M" ] && [ -z "$s" ] || stop "the wrapper is not clean at M (head $h)"
-b=$(sha256sum < "$PW/bound.sha256") || stop "cannot hash bound.sha256"
+BL=$PW/run.lock/bound.sha256                # read 2: one copy, so the hash, the count and the check see the same bytes
+cp -- "$PW/bound.sha256" "$BL" && chmod 0400 "$BL" || stop "cannot copy bound.sha256 into run.lock"
+b=$(sha256sum < "$BL") || stop "cannot hash bound.sha256"
 [ "${b%% *}" = "$BSHA" ] || stop "bound.sha256 is not the file the login bound (sha ${b%% *})"
-n=$(wc -l < "$PW/bound.sha256") || stop "cannot count bound.sha256"
+n=$(wc -l < "$BL") || stop "cannot count bound.sha256"
 [ "$n" -eq "$N_BOUND" ] || stop "bound.sha256 has $n lines, not $N_BOUND"
-(cd "$W" && sha256sum -c --strict --quiet "$PW/bound.sha256") || stop "bound blobs differ"
+(cd "$W" && sha256sum -c --strict --quiet "$BL") || stop "bound blobs differ"
 SLOG=$PW/logs/env-${SLURM_JOB_ID:-x}.log
 unset MINERVA_PREFIX CONDA_PREFIX ROOT628_PREFIX ROOT628_CONDA
 : > "$SLOG" || stop "cannot write the setup log $SLOG"
 [ -x "$CONDA_BIN" ] && [ -d "$ENVP" ] || stop "the conda binary or the env prefix is missing"
+ad=$(cd "$ENVP/etc/conda/activate.d" 2>/dev/null && sha256sum -- * 2>&1) || ad="(none or unreadable)"
+echo "activate.d [${ad//$'\n'/; }] (recorded, not gated: the env is root_6_28 itself)"
 hook=$("$CONDA_BIN" shell.bash hook 2>>"$SLOG") || stop "conda shell.bash hook failed"
 eval "$hook" >>"$SLOG" 2>&1 || stop "the conda hook did not evaluate"
 conda activate "$ENVP" >>"$SLOG" 2>&1 || stop "conda activate $ENVP failed"
