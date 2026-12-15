@@ -5,7 +5,7 @@ requires before erratum 3 binds. It follows that section and the limitation-reso
 the E1 edges are read in place, and the root-leaf check runs inside the job.
 
 **STATUS: package DRAFT. Not run.** It needs LR's owner read, cov2d's fence, and the compute-director's GO. No NERSC
-action happens without the director's GO. The connect, login and fetch scripts are not written yet (see "Not yet").
+action happens without the director's GO. The driver (connect, login, fetch) is written and tested, not run.
 
 **MEASURES:** whether one `gpu_debug` node, run at erratum 3's classes (P = 4 lanes × 32 threads, `--gres=none`,
 `--cpu-bind=none`), reproduces three CPU-node or step (iii) references bit for bit, with the code held fixed.
@@ -43,6 +43,12 @@ The full digests, argv and code maps are in `pins.json`.
 | `sbatch_e_witness.sh` | The job: 1 `gpu_debug` node, 0:30:00, one srun step with 3 lanes. It has a local test mode (`EW_LOCAL_TEST=1`). |
 | `test_e_witness.py` | 51 tests: unit tests, `pre` and `compare` end to end on a temp fixture, the job in local mode, and the generator. |
 | `mutants_e_witness.py` | 69 mutants on a sparse shared clone at a head, after a baseline with a skip census. |
+| `connect_e_witness.sh` | The gated driver on the fleet: one attached connect per call (see "The driver"). |
+| `login_e_witness.sh` | Sent on stdin to a NERSC login node: `deploy <M>` or `submit <M>`. |
+| `fetch_e_witness.sh` | Sent on stdin: `<job id>`; read-only (sacct, a listing, a tar of a fixed list). |
+| `make_ew_fleet.py` | Fills the login's SUMS block and the connect's SL_SHA/SF_SHA; renders the power and portability blocks. `--check`. |
+| `test_ew_fleet.py` | 46 tests: generator, launcher gates, a real step, the fetch pass check, login deploy/submit, fetch. |
+| `mutants_ew_fleet.py` | 74 mutants of the driver's four files; the generator runs after each mutation (UNDONE verdict). |
 
 ## How the pins are made (`make_e_witness.py`)
 
@@ -118,6 +124,42 @@ reference, or (if the witness wrote into the reference root) be hidden. The chec
   `meta_differ` entry, because the reference holds its own root there. The tests plant one and see it reported
   (`CompareEndToEnd.test_witness_root_leaf_is_meta_differ`).
 
+## The driver (`connect_e_witness.sh`)
+
+It is `fs4-t0-fleet-20261214/connect_fs4_t0.sh` (power-predicate's T0 driver) with exact replacements: the gates, the
+step and the fetch pass check are that file's code. The modes, the names and the fetch's fixed list are E's; T0's
+full-go gate is dropped (E has no smoke/full pair). `diff` against the T0 file shows only those rows.
+
+```
+connect_e_witness.sh <sha256 of the connect, named in the GO> <cov2d token> deploy <M> [--check-only]
+connect_e_witness.sh <sha256 of the connect, named in the GO> <cov2d token> submit <M> [--check-only]
+connect_e_witness.sh <sha256 of the connect, named in the GO> <cov2d token> fetch <job id> [--check-only]
+```
+
+Three modes. Each needs its own director GO naming the connect's sha256 and the mode, and its own cov2d window.
+Nothing chains.
+
+| mode | cov2d token family (proposed) | window families= | on the login node |
+|---|---|---|---|
+| deploy | `ACK-COV2D-EWDEPLOY-` | `-` | clone the M deploy (`/pscratch/sd/j/josephrb/e-witness-20261215-deploy`) at M; M on origin/main; the 5 bound files; `mkdir` the stage |
+| submit | `ACK-COV2D-EWSUBMIT-` | `ew_witness` | the deploy at M and clean; the stage present; W (`…/e-witness-20261215`) absent; both reference deploys at their pins and clean; no `ew_witness` queued; one sbatch; Slurm's readback `ew_witness` / `gpu_debug` / 1 node / 00:30:00, `scancel` on a mismatch |
+| fetch | `ACK-COV2D-EWFETCH-` | `-` | sacct (one record, `ew_witness`, ended); a tar of W's `status.json`, `pre.json`, `compare.json`, `node.txt`, `SHA256SUMS`, `logs/*`, `argv/*` and the stage's `slurm-<job>.out/.err` |
+
+The gates, all before any connect, in order:
+1. usage;
+2. the token of this mode's family;
+3. the connect's sha256 is the GO's;
+4. the script snapshot hashed against its pin;
+5. power (the fleet power predicate);
+6. the held cov2d window (guard rev 13, one 7-line block, `launch_by_utc` ahead, families as above);
+7. the NERSC cert, by the ENS launchers' one automated form (`ssh-keygen -L` inside `certleft`);
+8. no `.tape` path in the snapshot;
+9. M is a commit and every bound row is M's blob in this checkout (not fetch).
+
+The login checks the bound files against the deploy again in both modes. The products themselves are not fetched:
+`compare.json` holds their digests. `docs/orchestration/login-pins.txt` lists the connect as ACTIVE, so
+`check_login_pins.py` checks the SUMS rows against the blobs at each commit.
+
 ## Tests and mutants
 
 ```
@@ -126,6 +168,10 @@ cd <this dir>
 /home/agent/miniconda3/bin/python3 -B test_e_witness.py                  # Ran 51 ... OK, 0 skipped
 /home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --validate    # 69 of 69 apply exactly once
 /home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --head <40-hex>   # under an ops slot only
+/home/agent/miniconda3/bin/python3 -B make_ew_fleet.py --check            # OK (5 bound files)
+/home/agent/miniconda3/bin/python3 -B test_ew_fleet.py                    # Ran 46 ... OK, 0 skipped (Linux)
+/home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --validate      # 74 of 74 apply exactly once
+/home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --head <40-hex>   # under an ops slot only
 ```
 
 LR's three planted-meta refusals and the mutants that each one kills:
@@ -138,5 +184,6 @@ listed, with the reason for each, at the top of `MUTANTS` in `mutants_e_witness.
 
 ## Not yet
 
-- The connect, login and fetch scripts, in the form of `fs4-t0-fleet-20261214`, with their own tests and mutants.
+- The driver's mutant receipt (`mutants_ew_fleet.py` at a committed head, under an ops slot).
+- cov2d's acceptance of the three token families and of `ew_witness` as a job family.
 - The W and stage directories on pscratch, and the M deploy. Creating them is a NERSC action, so it waits for the GO.
