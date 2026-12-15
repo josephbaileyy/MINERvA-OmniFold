@@ -85,7 +85,11 @@ Order (LR):
    6. RECORD ONLY, never a stop (LR, MINOR 3): every input file a row names that no pin covers. That means absolute
       paths in its pinned argv, plus its reference's `fs4.opened`, `hypothesis.path` and `alternative.path` (the
       closure's nuwro.json among them); none under a run root or `/dev/shm`. For each it records the stat identity
-      (size, mtime_ns, dev, ino) and, up to 64 MiB, the sha256.
+      (size, mtime_ns, dev, ino) and, up to 64 MiB, the sha256. Directories (the t0 rows' `--bank` and `--detector-dir`
+      argv values, `…/ensemble-stage-20261208/bank` and `bank_detector`) get their stat only ("not a regular file"), so
+      the bank has no content digest unless its files appear one by one in `fs4.opened` (LR's re-read, 2026-12-15). A
+      relative argv path (e.g. `--hypothesis docs/…/null-mnvtune_v1-J.json`) is a file in the deploy, which step 1
+      holds at its pin and clean, so step 6 skips it.
 
    A run root is matched as a whole path: followed by the end of the string or by a character that cannot continue a
    name. So `…/fs4-20261210-deploy/x` does not name the root `…/fs4-20261210` (LR, MINOR 2). The argv check uses the
@@ -117,8 +121,11 @@ gets its reference's environment instead.
 - **t0 lanes (C3, closure).** 62963719 was submitted as `env -i HOME=… PATH=/usr/bin:/bin sbatch` of
   `sbatch_fs4_t0.sh` at `ce85acbe` (`#SBATCH --export=ALL,HOME=…`). The record is
   `t0-run/receipts/f1-sbatch-20261210T164733Z/command.txt` on `origin/run/fs4-t0-full-submit-20261210` at `f02b1d75`.
-  Its lanes saw HOME, PATH, SLURM_* and the setup's additions. Here a t0 lane gets this job's environment with the
-  five names and every EW_* removed.
+  Its lanes saw HOME, PATH, SLURM_*, the setup's additions, and whatever else Slurm or NERSC set in the batch
+  environment (ENVIRONMENT, SLURMD_NODENAME, TMPDIR if the site sets it). Here a t0 lane gets this job's environment
+  with the five names and every EW_* removed. This job's re-exec keeps only SLURM_*, so a t0 lane LACKS those
+  non-SLURM_ batch variables (LR's re-read, 2026-12-15). The rows read TMPDIR (tempfile, ref_g1); no byte effect is
+  expected, and `logs/<row>.lane-env-pre.txt` shows exactly what each lane had.
 - **E1 lane.** 62950872 was the same submit of `sbatch_pfb_s_rerun.sh` (sha256 `81693010…`, at `9ef36d63`; see
   `step3/rerun/RERUN-PLAN.txt`), which is `#SBATCH --export=NIL`. It re-executes under `env -i` with exactly:
   `PFBCLEAN=1 LC_ALL=C PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null`,

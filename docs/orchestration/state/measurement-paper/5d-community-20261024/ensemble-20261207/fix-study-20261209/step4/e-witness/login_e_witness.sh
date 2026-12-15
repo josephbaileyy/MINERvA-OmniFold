@@ -35,7 +35,7 @@ trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
 dc496377cac1b8a20503efc964bcbe71f1858b5d86b910bcf39e1d800da24330  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/e_witness.py
 dcd7771b1f489dfe14994e5340cb24b71b44cf22b344c33a065fcd5fc8b662b4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/pins.json
-3b9d0c71dd2395dfd6b45a256316e66501726025ae95358534172551d8f7313f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/sbatch_e_witness.sh
+f2e9c41de36c93314efdd15c98c21e00a7773161f52b7626bf0a18b544667d69  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/sbatch_e_witness.sh
 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  nd-unfolding/fs4_manifest.py
 72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  nd-unfolding/fs4t1_manifest.py
 SUMS

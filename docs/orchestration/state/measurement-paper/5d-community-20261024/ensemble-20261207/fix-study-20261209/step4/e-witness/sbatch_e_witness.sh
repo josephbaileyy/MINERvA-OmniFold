@@ -98,7 +98,10 @@ PYC=(env -u PYTHONPATH -u PYTHONHOME -u PYTHONSTARTUP -u PYTHONUSERBASE "$PY" -I
 # GIT_CONFIG_GLOBAL and EW_*: PYTHONNOUSERSITE alone can change which numpy or lightgbm a lane imports).
 #   t0 (C3, closure): 62963719 was `env -i HOME=... PATH=/usr/bin:/bin sbatch` of sbatch_fs4_t0.sh at ce85acbe
 #      (#SBATCH --export=ALL,HOME=...; t0-run/receipts/f1-sbatch-20261210T164733Z/command.txt at f02b1d75): its lanes
-#      saw HOME, PATH, SLURM_* and the setup's additions. Here: this job's environment less those additions.
+#      saw HOME, PATH, SLURM_*, the setup's additions and whatever else Slurm/NERSC set in the batch environment
+#      (ENVIRONMENT, SLURMD_NODENAME, TMPDIR if set). Here: this job's environment less those additions; its re-exec
+#      keeps only SLURM_*, so a t0 lane lacks those non-SLURM_ batch variables (lane-env-pre.txt shows which; the rows
+#      read TMPDIR through tempfile, no byte effect expected; LR's re-read, 2026-12-15).
 #   e1: 62950872 was the same submit of sbatch_pfb_s_rerun.sh (sha256 81693010..., at 9ef36d63; step3/rerun/
 #      RERUN-PLAN.txt), #SBATCH --export=NIL, which re-executes under env -i with exactly the names below (:62-76) and
 #      exports the four Python/git values again after the setup (:108). Here: the same names and values.
