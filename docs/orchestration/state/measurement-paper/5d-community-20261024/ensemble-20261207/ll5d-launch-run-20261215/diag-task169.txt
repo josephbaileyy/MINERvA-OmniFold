@@ -45,3 +45,19 @@ Member names below are by position (member 1..4 in step order of task 169's wave
   What is NOT known: the job's current ArrayTaskThrottle (needs scontrol show job; not fenced; director GO).
 
 No cancel, no resubmit, no requeue was made.
+
+CORRECTION (ens-build, 2026-12-15T22:2xZ): item (4) above is WRONG where it says the member's .err content "is not in
+this fetch". ll5d_fetch.sh already prints a 60-line tail of the .out and .err of every production member whose verdict
+is not PASS, and this fetch holds them: s.out lines 387621-387685 ("== TAIL main/task-169/logs/<member 2>.out|.err").
+What they show:
+  .out tail: the cv step pass true; the unfold wrote the member npz (seconds_unfold 918.08); then
+    {"ens_ll5d_b": "PASS", "writer_rc": 0, "atime_moved": false, "complete": "1/1", "refused": null}
+  .err tail: the bottom of a native (gdb-style) backtrace of the python 3.11.14 main thread, frames #25-#65:
+    _start -> Py_RunMain -> ... handle_system_exit -> Py_Exit(sts=0) -> Py_FinalizeEx -> _PyAtExit_Call ->
+    atexit_callfuncs -> a bound method -> PyObject_GetAttr on a module (slot_tp_getattr_hook / module_getattro ->
+    property_descr_get) -> ...; then a "====" banner and
+    "srun: error: nid002520: task 0: Exited with exit code 129" / "srun: Terminating StepId=63265806.1".
+  So the member finished its work and wrote its products, then exited normally with status 0 and crashed inside an
+  atexit callback during interpreter shutdown; the process's exit code became 129. The tail starts mid-backtrace:
+  what raised the fault (signal, the handler that printed the trace, the atexit callback's owner) is in the first
+  ~150 KB of the .err, which no fetch carries.
