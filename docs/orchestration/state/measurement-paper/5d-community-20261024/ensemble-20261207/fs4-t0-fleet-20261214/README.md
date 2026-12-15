@@ -105,5 +105,12 @@ bash connect_fs4_t0.sh <launcher sha256> <ACK-COV2D-FS4T0<FAMILY>-…> <mode> <M
 
 - No fleet window opens before E08. cov2d has not yet installed `/home/agent/.cov2d/window.lock` on the fleet, so
   the first window's `--check-only` will be the first live exercise of the cert gate on the fleet.
+- Sibling parity (director 2026-12-15, non-blocking, due 12-20, owner power-predicate): the arrays-a and F0 logins
+  refuse while a cov2d job is unended (sacct over 14 days, JobName `^cov2d`, a non-terminal state). login_t0.sh checks
+  only `fs4_t0_` jobs. This is OPEN: either add the check (it re-pins SL_SHA, so it needs a new GO) or record here why the
+  window guard is enough. Until then, this login does not refuse an unended cov2d job.
+  <!-- absence-ok: a scoping statement about this login's checks, not a claim that a result does not exist -->
+- login_t0.sh's header says the SUMS block holds the bound files "at HEAD". The generator reads them at STEP_A_M; fix
+  the wording at the next re-pin (it changes SL_SHA).
 - Optional post-v2 KI (owner: power-predicate, 12-20): an explicit CERT/KEY/OUTROOT mapping. On the fleet,
   /Users/josephbailey is a bind mount of /home/agent, so no re-pin is needed now.
