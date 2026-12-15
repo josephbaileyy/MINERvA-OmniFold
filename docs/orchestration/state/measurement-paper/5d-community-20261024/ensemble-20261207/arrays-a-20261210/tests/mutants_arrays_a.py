@@ -583,6 +583,11 @@ EXPECTED_SURVIVORS = {
     "CR-census-argv-outside-w-ok": "equivalent since the #2154 union (VM arraysa-l2-888a2c7c): check_table's LANE 2 "
                                    "binding refuses every referenced member (cresp135 included) whose --argv-json, in "
                                    "either spelling, is not exactly {W}/<its attempt argv>, before the census runs",
+    "CR139-roster-ref-unchecked": "equivalent since the merge with #2153 (fleet cresp139 at 6908a5c9; KILLED at 4415dc04): "
+                                  "check_table's cmd binding wants --reference == m['reference'] for a roster139 class "
+                                  "(producer_option: once, either spelling, else None or Refused), and cbind_roster_139 "
+                                  "has already bound m['reference'] to its row's location, so every member is refused "
+                                  "for the same cmds; it is a second guard, never the first refusal",
 }
 
 
