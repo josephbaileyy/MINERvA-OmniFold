@@ -191,7 +191,7 @@ M = [
     ("connect", "RENDER_NO_CONFIG_CHECK", "    config_is_derived(repo)\n", "", "test_render_checks_the_config"),
     ("connect", "CONFIG_NOT_AT_HEAD_OK", "    if tr.returncode != 0 or td.returncode != 0:", "    if False:",
      "test_config_must_be_the_generator_output_on_a_tracked_receipt"),
-    ("connect", "CONFIG_STAGED_OK", '"cat-file", "-e", f"HEAD:{rp}"', '"ls-files", "--error-unmatch", "--", rp',
+    ("connect", "CONFIG_UNTRACKED_OK", "    if tr.returncode != 0 or td.returncode != 0:", "    if td.returncode != 0:",
      "test_config_must_be_the_generator_output_on_a_tracked_receipt"),
     ("connect", "CONFIG_CHANGED_OK", "    if tr.returncode != 0 or td.returncode != 0:", "    if tr.returncode != 0:",
      "test_config_must_be_the_generator_output_on_a_tracked_receipt"),
@@ -228,7 +228,10 @@ M = [
 # Not mutants, by design:
 # - equivalent: the extract's top-level refusal (`"/" not in n`) is subsumed by its DIRS check (a top-level name's first
 #   component is never prep/inventory/logs); the evidence's plain-name check is subsumed by the exact-set check (the
-#   set's names come from config-139.json's vertices, which the generator requires to be plain).
+#   set's names come from config-139.json's vertices, which the generator requires to be plain). Also equivalent:
+#   config_is_derived's `cat-file -e HEAD:rp` → `ls-files --error-unmatch` (CONFIG_STAGED_OK, which SURVIVED the run at
+#   3184767c): the two differ only on a staged, uncommitted receipt, and `git diff --quiet HEAD -- rp` is rc 1 on that
+#   state. cat-file's own case is an UNTRACKED receipt (diff --quiet HEAD is rc 0 there), so CONFIG_UNTRACKED_OK drops it.
 # - unreachable off NERSC: the launcher's conda_on checks after activation (E7) and its `unset PYTHONPATH` need the
 #   NERSC conda 24.10.0 hook, which no fleet host has (the activation refuses first, test_a_failed_activation_is_refused);
 #   their evidence is order 3's 12-12 compute-node job (README, premises); likewise E7's `export HOME` (read 2).

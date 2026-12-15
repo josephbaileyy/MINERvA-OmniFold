@@ -865,7 +865,8 @@ class TestFetch(RigCase):
         rh = next(c for c in r.calls() if "sha256sum -- /pscratch/" in c)
         self.assertEqual(sorted(rh.split("sha256sum -- ", 1)[1].rstrip('"').split()), inputs_read())
         listing = (r.out / "out-listing.txt").read_text().splitlines()
-        self.assertIn("d|", next(l for l in listing if l.endswith("|prep/cells"))[:2])
+        cells = [l[:2] for l in listing if l.endswith("|prep/cells")]   # a directory line, as an assertion (mutant run)
+        self.assertEqual(cells, ["d|"], "the listing names prep/cells once, as a directory")
 
     def test_unlogged_job_makes_no_call(self):
         r = self.make()
