@@ -36478,6 +36478,7 @@ docs/orchestration/state/measurement-scoping/pv-ladder/LEDGER.tsv	tracked	MACHIN
 docs/orchestration/state/measurement-scoping/pv-ladder/REPORT.md	tracked	LIVE	state-artifact	measurement-scoping		open		route-only	no
 docs/orchestration/state/measurement-scoping/pv-ladder/RUN.md	tracked	LIVE	state-artifact	measurement-scoping		open		route-only	no
 docs/orchestration/state/measurement-scoping/pv-ladder/S2-H2-CMODEL-SCOPE.md	tracked	LIVE	state-artifact	measurement-scoping		open		route-only	no
+docs/orchestration/state/measurement-scoping/pv-ladder/W-ABLATION-DECLARATION.md	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/figures/joint_ew_5d.pdf	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/figures/proj1d_5d.pdf	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/pv-ladder/figures/proj1d_ew_direct.pdf	tracked	MACHINE	state-artifact	measurement-scoping		generated		exact-path-only	yes
