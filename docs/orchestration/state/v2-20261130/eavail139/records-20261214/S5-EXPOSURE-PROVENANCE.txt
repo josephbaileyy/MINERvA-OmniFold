@@ -1,7 +1,7 @@
 # S5: exposure provenance (eav139, sent to the director 2026-12-14T05:26:12Z; ACCEPTED)
 
 Records only, read at origin/main 3bcc2eb0. Verbatim below is the answer as sent. The POT_Total discriminating read it
-proposes is specified in POT-TOTAL-SPEC.md (approved d8182039; route R2, DIR-RULING-POTREAD-ROUTE-20261214).
+proposes is specified in POT-TOTAL-SPEC.txt (approved d8182039; route R2, DIR-RULING-POTREAD-ROUTE-20261214).
 
 eav139 S5 ANSWER (exposure provenance; records only, at origin/main 3bcc2eb0). Short version: director-note's read is CONFIRMED and goes further. No record ties our files to 2106.16210's. The one recorded production difference (1A) is measured and does NOT explain the 0.34%; it moves our POT the wrong way, by 1/100 of the gap.
 (1) "Earlier production" = the files 2106.16210 analysed? NO RECORD establishes that.

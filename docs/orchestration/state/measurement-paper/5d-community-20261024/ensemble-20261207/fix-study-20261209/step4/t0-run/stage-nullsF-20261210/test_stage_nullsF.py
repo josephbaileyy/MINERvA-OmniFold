@@ -87,11 +87,11 @@ class Tree(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def prog(self, S=None, py=None, rows=None, hook=None):
+    def prog(self, S=None, py=None, rows=None, hook=None, roots=None):
         t = SRC_TEXT
         blk = block(t, "# --- environment-bound constants", "# --- end of the block")
         new = blk
-        for k, v in (("S", repr(S or self.S)), ("ROOTS", repr((self.root,))), ("SRC", repr(self.src)),
+        for k, v in (("S", repr(S or self.S)), ("ROOTS", repr((roots or self.root,))), ("SRC", repr(self.src)),
                      ("PY_WANT", repr(py or tuple(sys.version_info[:3]))), ("HOOK", hook or "None")):
             new, k_n = re.subn(r"(?m)^%s = .*$" % k, lambda m: "%s = %s" % (k, v), new, count=1)
             self.assertEqual(k_n, 1, k)
@@ -179,6 +179,17 @@ class Tree(unittest.TestCase):
             rc, out, err = self.run_it(S=S)
             self.assertEqual(rc, 9, (S, out[-1]))
             self.assertFalse(os.path.lexists(S))
+
+    def test_symlinked_root_refuses(self):
+        # fs4-readout 2026-12-15, the 12-10 survivor "namespace no realpath" (mutants-out.txt:4): ROOTS[0] is a symlink
+        # to the real root, so $S passes the name and prefix tests while its realpath lies under the link's target.
+        # The realpath clause must stop it before anything is written there (rc 9).
+        link = self.d + "/rootlink"
+        os.symlink(self.root, link)
+        rc, out, err = self.run_it(S=link + "/fs4-stage-20261210", roots=link)
+        self.assertEqual(rc, 9, out[-1:] + [err[-300:]])
+        self.assertIn("namespace", out[-1])
+        self.assertFalse(os.path.lexists(self.S))      # realpath($S): nothing was created at the link's target
 
     def test_symlinked_stage_dir_refuses(self):
         os.makedirs(self.root + "/s5p-20260926/x")

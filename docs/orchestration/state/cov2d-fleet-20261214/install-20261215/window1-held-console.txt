@@ -1,0 +1,26 @@
+lock block written 2026-12-15T11:25:31Z: /home/agent/.cov2d/window.lock
+  token=PENDING-ACK-COV2D-LL5DDBGRERUN-20261215T112531Z-3060322
+  lane=ens-build
+  issued_utc=2026-12-15T11:25:31Z
+  launch_by_utc=2026-12-15T12:25:31Z
+  reserve=cpu=0 gpu=0.5 pscratch=20 cfs=0
+  fence=842be62813aed4b342df89a240419d3b36e7223d5a1fe8c82a286ca3a21a0f08
+  families=ensll5ddbg_rerun
+busy marker: absent
+registry pairs: none
+local start 2026-12-15T11:25:31Z
+guard host=login15 utc=2026-12-15T11:25:37Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=none
+sacct -X -n -P -u josephrb -S 2026-12-01T03:25:37 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 117
+sacct exempt rows: 0
+sacct rows from the -j query only: 0
+resource cpu=3.3 gpu=13240.6 pscratch_gib=2334.7 cfs_gib=8151.0 cfs_quota_gib=102400.0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-15T11:25:38Z
+family-pair exclusions: no conflict for ensll5ddbg_rerun
+sum cpu=0.00 gpu=0.50 pscratch=20.00 cfs=0.00 (held 0, registry 0) vs balance cpu=3.3 gpu=13240.6 pscratch=2334.7 cfs=8151.0
+cpu: floor skipped (reserve 0)
+gpu: floor checked
+pscratch: floor checked
+cfs: floor skipped (reserve 0)
+WINDOW HELD: token ACK-COV2D-LL5DDBGRERUN-20261215T112531Z lane ens-build launch_by 2026-12-15T12:25:31Z reserve 'cpu=0 gpu=0.5 pscratch=20 cfs=0' fence 842be62813aed4b342df89a240419d3b36e7223d5a1fe8c82a286ca3a21a0f08; release at END: cov2d-window-release.sh ACK-COV2D-LL5DDBGRERUN-20261215T112531Z

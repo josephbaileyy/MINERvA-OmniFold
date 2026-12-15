@@ -1,0 +1,81 @@
+Read 1 (codex-school, gpt-6.2-sol, high; VERDICT: FAIL), dispositions by the limitation-resolver lane, 2026-12-15.
+Each finding is quoted by its first words. FIXED means changed code plus a test that fails without the change, plus a
+named mutant where the change is a gate. The read loop's rule: the next read is ONE scoped HIGH read, and it is the last.
+
+BLOCKER "Copy can publish bytes it never verified" — FIXED. After the link and the unlink of the partial, the final is
+  re-read through DEST's descriptor and must be the pin, the size and the verified inode (rc 1 otherwise; the final is
+  left for a human). Tests: test_a_partial_edited_in_place_after_its_hash, test_a_final_replaced_after_its_link.
+  Mutants: POSTLINK, POSTLINK_ID. The pre-link identity check stays.
+
+BLOCKER "Verify can report DONE on a wrong or incomplete directory" — FIXED, both halves. (a) At the end, verify lists
+  DEST again and re-lstats every final and record; each must keep the key it had when it was read. Tests:
+  test_a_final_deleted_during_the_verify, test_a_final_rewritten_during_the_verify; mutant V_REVERIFY. (b) verify opens
+  the lock without O_CREAT: a missing lock is rc 1 and nothing is created. Test: test_a_missing_lock_is_not_recreated;
+  mutant V_LOCK_CREATED.
+
+BLOCKER "The script checks directory paths and then resolves them again by name" — FIXED. SRC_DIR and DEST are each
+  opened once with O_DIRECTORY|O_NOFOLLOW, then refused unless the path is its own realpath and the descriptor is the
+  directory the path names after the open. Every later lstat, open, listing, link and unlink goes through those
+  descriptors. Test: test_every_filesystem_call_goes_through_a_checked_descriptor (ast: every such call names DFD[0] or
+  SFD[0]; NOATIME on the one source open), test_pass1_a_linked_ancestor, test_pass1_a_linked_source_dir. Mutants:
+  DIR_REALPATH, PATH_OPEN. A swap BEFORE the open_dir check is refused by the realpath and identity comparison.
+
+BLOCKER "Verify can read a protected inode through a hard link at SOURCE.SHA256SUMS" — FIXED. Every DEST file is checked
+  on its descriptor (regular, ours, one link) before any read. Test: test_a_hard_linked_sums_file_is_refused_unread
+  (an outside file with the exact expected bytes, hard-linked in); mutant V_HARDLINK_READ.
+
+BLOCKER "The window gate accepts 2099-99-99T99:99:99Z" — FIXED, both halves. launch_by_utc is parsed by pf_epoch and
+  formatted back to the same string (GNU and BSD date), then compared as epochs; the step re-checks the window just
+  before its one connect (rc 3, the OUT records it). Tests: test_window_refusals (impossible date, reordered and extra
+  fields, a symlinked lock), test_the_window_closing_before_the_connect_stops_it. Mutants: WINDOW_NOT_A_TIME,
+  WINDOW_LAUNCH_BY, WINDOW_LOCK_SYMLINK, WINDOW_STEP_RECHECK. The same flaw is in the shared launcher template;
+  reported to the director for the siblings.
+
+BLOCKER "The blinding gate accepts ... open('/x/.tape')" — FIXED. TAPE_RE now bounds the component by any non-name
+  character. Test: test_tape_in_the_script_refuses (four forms, quotes included); mutant TAPE_OLD_BOUNDS. Shared
+  template: reported to the director.
+
+BLOCKER "The GO hash can authenticate a different launcher" — NOT FIXED HERE, DISCLOSED. The GO sha is taken of the
+  launcher's path while bash reads its open file. Every sibling launcher (cfs_fdct5b, fs4 T0, order 3, 2k) has the same
+  form. The launcher runs from a lane checkout that only the lane writes, during a window it holds, so a concurrent
+  rename of the launcher is outside the operating assumptions every GO has used. A fix (hash /proc/$$/fd/255 on Linux,
+  or re-exec a verified snapshot) belongs in the shared template and is raised to the director as a class item.
+  README.md says so.
+
+MAJOR "The fence treats a count of at least 36" — FIXED. The fence loads cov2d's 36 from the tracked
+  pscratch-listing-20261212/package/prot.txt, pinned by sha256 9de02274… (the pin the F0 login uses), requires 36
+  unique absolute paths all present in the union at HEAD, and checks every relation against the 36 AND the union.
+  Test: test_the_36_and_the_union.
+
+MAJOR "The fence compares path relationships only for its enumerated paths" — FIXED in substance. The access check is
+  now structural (ast over every call, so split strings and variables cannot hide a call). Every access goes through
+  the descriptors of SRC_DIR and DEST, whose relations to the 36 and the union are tested. The CFS literal check now
+  reads both quote kinds.
+
+MAJOR "The one-connect tests can miss a second SSH call" — FIXED. The fake ssh appends one line per call and the copy
+  test asserts exactly one. The static count covers every "$SSH" use and any bare ssh. Mutant: SECOND_CONNECT.
+
+MAJOR "The launcher fixtures leave several refusal paths untested" — FIXED for SNAPROOT (a symlink, group-writable),
+  the Linux battery arm, a symlinked lock, the impossible date, and a malformed single Valid: line. Tests:
+  test_snaproot_must_be_a_private_plain_directory, test_a_battery_refuses_on_linux, test_window_refusals,
+  test_cert_refusals. Mutants: SNAPROOT_UNSAFE, BATTERY_IGNORED, WINDOW_LOCK_SYMLINK. Left untested and listed in the
+  runner's exclusions: a grep I/O error on the snapshot, and a receipt write that fails.
+
+MAJOR "Two named mutant kills can score without reaching the intended assertion" — RENAME: FIXED. The test asserts
+  the intruder's final is unchanged before any wording. V_RECORD: KEPT. Without the check, the script dies by an
+  uncaught IndexError and prints no CFS-GEN5DREFS line, and the test's first assertion is that protocol line. That is
+  a behaviour difference, which the operator relies on.
+
+MAJOR "The mutation exclusions omit distinguishable cases" — FIXED. A reordered or extra window field and a symlinked
+  lock are tested. The partial's O_EXCL is tested (a hook takes the process's own partial name; mutant
+  PARTIAL_NOT_EXCL). The post-link identity is tested (after-link stage; mutant POSTLINK_ID). The exclusions comment is
+  rewritten.
+
+MAJOR "The partial corruption test is flaky" — FIXED. The tests flip a bit of the first byte instead of writing 'Z'.
+
+MAJOR "Receipt writes can fail while the launcher proceeds" — FIXED. All six receipts are written in one && chain
+  before the connect, or the launch refuses (rc 3). The step's utc and rc writes are checked; a failed rc write after a
+  0 makes the exit 3. Not testable without failing a write in a fresh OUT, so no mutant (listed in the exclusions).
+
+MINOR "The supplied launcher has mode 0664" — NO CHANGE. The packet copy came from git show. The committed file is 755,
+  and make_gen5d_refs.py --check and test_check_refuses_drift_crlf_and_mode test the exec bits.

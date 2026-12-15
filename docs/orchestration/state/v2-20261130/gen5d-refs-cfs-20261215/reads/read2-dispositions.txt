@@ -1,0 +1,93 @@
+Read 2 (codex-school, gpt-6.2-sol, high; the scoped FINAL read; VERDICT: FAIL), dispositions by the limitation-resolver
+lane, 2026-12-15. The read loop's rule makes read 2 the LAST read: there is no read 3, and every item below is either
+FIXED (changed code, a test that fails without the change, and a named mutant where the change is a gate) or DECLARED
+(with its reason; the director, 2026-12-15: declared items go in the PR body). Numbers follow the report's.
+
+1 BLOCKER "copy can publish unverified bytes" (FIXED-INCOMPLETE in read 2) — FIXED. If the post-link re-read fails and the
+  final name still holds the inode this process verified (an in-place edit), that final is WITHDRAWN (unlinked) before
+  rc 1; a different inode at the name is not ours and is left (rc 1). Tests: test_a_verified_final_edited_after_its_link_
+  is_withdrawn, test_a_partial_edited_in_place_after_its_hash (now asserts the final is gone). Mutants: WITHDRAW, POSTLINK.
+
+2 BLOCKER "verify can report DONE on a wrong directory" — FIXED. Every read (hash_file, read_small: finals, records, the
+  sums file) takes its baseline from the DESCRIPTOR it read (fstat at the open), checks after the read that the
+  descriptor is unchanged AND the name still holds it (still()), and the closing check compares each name's lstat with
+  those descriptor keys, the sums file included. Tests: test_a_final_replaced_while_it_is_hashed (verify),
+  test_a_record_replaced_while_its_final_is_hashed, test_a_record_replaced_after_its_read, test_the_sums_file_replaced_
+  after_its_read. Mutants: RECORD_KEY_FROM_NAME, CLOSE_SUMS_KEY, V_REVERIFY (still() itself is equivalent to the
+  closing check: mutant run 5 at 9469550b showed STILL_RELSTAT survive; see the mutants' "equivalent" list).
+
+3 BLOCKER "directory replacement" (a parent swapped to a symlink between its check and the open) — FIXED. Every directory
+  is reached by walk(): from "/", each component opened with O_NOFOLLOW|O_DIRECTORY through the previous component's
+  descriptor (intermediates O_PATH: searched, never read or listed). DEST is made with mkdir(LEAF, dir_fd=PFD) and opened
+  through PFD; SRC_DIR through its parent's descriptor. A swap at any component is ELOOP/ENOTDIR (rc 9, nothing
+  written). Test: test_a_dest_parent_component_swapped_to_a_link_refuses (the swap happens after the realpath pre-check;
+  nothing is made through the link). Mutant: WALK_NOFOLLOW.
+
+4 BLOCKER "protected hard-link read" (an alias opened at SOURCE.SHA256SUMS, then unlinked before the fstat so nlink is 1)
+  — DECLARED, not fixed. It needs a process with our uid racing inside the fresh 0750 DEST this run created, between one
+  open and the next fstat. The checks bound accidents and stale state, not an adversary with our uid (who could read the
+  protected path directly). The DEST is new, ours, 0750, and nothing else writes it. The docstring says so (NOT COVERED).
+
+5 BLOCKER "window expiry" (a date and a receipt append after the last window sample) — FIXED. In step() the utc.txt line
+  is written FIRST ("<x> gates <time>", its date checked), then the cert re-check, then the window re-check, which is now
+  the last command before the connect. Tests: test_the_window_closing_before_the_connect_stops_it. Mutant:
+  WINDOW_STEP_RECHECK.
+
+6 quoted .tape — FIXED-OK in read 2. No change.
+
+7 shared GO-hash form — DISCLOSED-ACCEPTABLE in read 2. DECLARED in the PR body: shasum reads the launcher by path while
+  bash executes its open file; a rename of the launcher during a run is not detected. A class shared by every launcher;
+  routed by the director per launcher after the merge.
+
+8 canonical 36 — FIXED-OK in read 2. No change.
+
+9 MAJOR "structural fence" (an absolute first argument makes Python ignore dir_fd) — FIXED. The ast check now requires
+  every open/lstat/unlink/mkdir/link to name a RELATIVE member name (an allowlist) through one of the run's descriptors;
+  walk() and open_dir() are pinned to their exact flags and callers; os.listdir is called exactly twice, on DFD[0] only
+  (never SRC_DIR). Test: test_the_structural_check_refuses_an_absolute_dir_fd_call (plants os.open(DEST_PARENT, ...,
+  dir_fd=DFD[0]) and requires the check to fail). Mutant: LIST_PARENT (re-anchored). The relation test's SRC_DIR point:
+  SRC_DIR is opened (never listed); only the 8 named members are opened, and the ast check now pins that no listing of
+  SRC_DIR exists.
+
+10 MAJOR "one-connect coverage" (verify) — FIXED. test_verify_mode asserts exactly one CALL in ssh-calls.
+
+11 MAJOR "launcher refusal fixtures" — FIXED in part, DECLARED in part. Malformed cert: two new single-Valid: lines with a
+  real future expiry (trailing text; a leading non-space) must refuse (rc 4); mutant CERT_TRAILING. grep I/O failure:
+  test_a_snapshot_that_cannot_be_scanned_refuses (the fake ssh-keygen removes the snapshot after its pin check; rc 6);
+  mutant GREP_RC. SNAPROOT owner check: DECLARED untestable on a one-uid host (a refusal needs a directory owned by a
+  third, non-root uid); listed under the mutants' "unreachable in a test".
+
+12 MAJOR "RENAME and V_RECORD" — FIXED. V_RECORD is now named against test_a_record_with_a_third_line (two valid lines and
+  one more: the mutant reaches DONE, an assertion, not an IndexError).
+
+13 MAJOR "mutation exclusions" — FIXED. The second listing is a mutant (SECOND_LIST, killed by test_copy_runs_the_closing_
+  check: a stray created after the first listing). The preflight receipt-write exclusion is reworded: reachable in
+  principle by a fake mkdir planting a file in the fresh OUT; not a mutant (the && chain is one refusal).
+
+14 flaky partial corruption — FIXED-OK in read 2. No change.
+
+15 MAJOR "receipt writes" — FIXED. Every receipt timestamp is taken into a variable and checked non-empty first (TS, the
+  start line, the step's gates and end lines, the final end line); a failed end receipt makes an ssh rc of 0 into rc 3.
+  Tests: test_a_blank_receipt_time_refuses_before_the_connect (no utc.txt with a blank time; no connect),
+  test_a_failed_end_receipt_is_not_exit_0. Mutant: BLANK_RECEIPT_TIME. The two end-receipt guards back each other (a
+  failed append trips both), so the test covers the pair; recorded under "equivalent".
+
+16 executable bit — FIXED-OK on the fleet result. No change.
+
+Introduced by the read-1 fixes:
+A BLOCKER "the pinned directory can move away from DEST" — FIXED. still_dest(), at the end of BOTH modes: a fresh walk to
+  DEST_PARENT must reach the directory PFD holds, and DEST in it must be the directory DFD holds; a DEST renamed away or
+  replaced is rc 1, never DONE. Tests: test_dest_renamed_away_during_the_copy, test_dest_replaced_during_the_copy,
+  test_dest_renamed_away_during_the_verify. Mutants: STILL_DEST, STILL_DEST_V, STILL_DEST_ID.
+B BLOCKER "the post-link reread checks the opened inode" — FIXED by still() (item 2) and by copy now running the whole
+  verify pass and closing check on what it wrote. Tests: test_a_final_replaced_while_its_post_link_hash_reads,
+  test_copy_runs_the_closing_check. Mutant: COPY_NO_CLOSING (STILL_RELSTAT_COPY survived in run 5: still() and the
+  closing check refuse the same replacement, so it is listed as equivalent).
+C MAJOR "WINDOW_NOT_A_TIME is killed by the earlier past-deadline case" — FIXED. The mutant now maps only a parse failure
+  to 2100 and drops the round trip; a valid past date still parses and refuses, so the impossible date is what kills it.
+
+After these: mutant run 5 at 9469550b gave 72/76 (receipts/mutants-9469550b/). STILL_RELSTAT and STILL_RELSTAT_COPY
+survived: equivalent, removed and listed. END_KEY survived because copy's verify pass now checks each source first; it
+is re-targeted at a new test that changes a source during the closing check. RENAME was INVALID (an ERROR, not an
+assertion); its test now asserts the rc and the final's existence before its size. The result: 80 tests, 74 mutants,
+and run 6 at the next head.

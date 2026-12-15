@@ -43,6 +43,8 @@ EXTRA_PACKAGES = {
         "F0 stage + gates (eav139)",
     "docs/orchestration/state/v2-20261130/eavail139/binding-order3":
         "order3 binding (eav139)",
+    "docs/orchestration/state/v2-20261130/gen5d-refs-cfs-20261215":
+        "gen5d validation refs CFS copy (login route)",
 }
 
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).

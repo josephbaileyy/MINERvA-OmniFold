@@ -1,0 +1,12 @@
+copy-check: 16 package files = git ls-tree 4e3f49e9d6fa0e482174cb4f49e4ec4f98ad96ab
+baseline head=4e3f49e9d6fa0e482174cb4f49e4ec4f98ad96ab rc=0 failed=[] seconds=8.2
+baseline census: clone (48, []), live (48, [])
+BASELINE PASS
+fmrewit	KILLED	rc=1 by=test_fetch_member_refusals seconds=8.2	connect_e_witness.sh: a witness file off the fixed list unpacked
+refcount	KILLED	rc=1 by=test_submit_refuses_a_pins_json_that_names_other_than_two_absolute_deploys seconds=8.2	login_e_witness.sh: pins.json naming other than two deploys accepted
+refabs	KILLED	rc=1 by=test_submit_refuses_a_pins_json_that_names_other_than_two_absolute_deploys seconds=8.5	login_e_witness.sh: a relative reference deploy path accepted
+sqos	KILLED	rc=1 by=test_submit_readback_mismatches_cancel seconds=8.3	login_e_witness.sh: the submit's QOS readback widened to regular
+nobrace	KILLED	rc=1 by=test_a_child_that_reads_stdin_cannot_eat_the_script seconds=8.4	login_e_witness.sh: the body not one { ...; exit; } group: a child that reads stdin eats the script
+grender	KILLED	rc=1 by=test_drift_is_refused seconds=8.2	make_ew_fleet.py: the launcher left unrendered
+gcrlf	KILLED	rc=1 by=test_a_carriage_return_refuses_and_writes_nothing seconds=8.1	make_ew_fleet.py: a carriage return in a pinned file accepted
+mutants: 7 killed, 0 survived, 0 invalid, 0 undone, 0 timeout, of 7

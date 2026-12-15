@@ -1,0 +1,20 @@
+# F1 survival stat, run under DIR-GO-F1-SURVIVAL-STAT-20261214 by tier3-design from omni-fleet (route A, ControlMaster)
+# package head c88734ed4cac288dd05a86cf6b846b7a17122290; local staged copy = git show of that head, sha256 632457b466f04373e41048e461debde090dddb92175f35a19cc2fcc778f3cfc9
+# cov2d fence CLEAR (fence tool 3222967375440727adeadb674b350572db2c7f7d45968b7eb5e8c105a9eb622d, output 62c0c9006a3c12cd1e0a4967f2781fc7c392276270a3c1fdba0c6b7cfc024a5e)
+# local start 2026-12-14T06:08:18Z
+# ssh rc=0 (read unpiped; stdout and stderr redirected to files); stderr empty
+session node login24 2026-12-14T06:08:21Z
+staged sha256 632457b466f04373e41048e461debde090dddb92175f35a19cc2fcc778f3cfc9
+node login24 2026-12-14T06:08:21Z
+script sha256 632457b466f04373e41048e461debde090dddb92175f35a19cc2fcc778f3cfc9
+state             bytes   atime_d   mtime_d  path
+FOUND           1619792      46.7      46.7  /pscratch/sd/j/josephrb/fd-f1-20261027/f1b3/gen5d/genie_v3_ar23_xsec5d.npz
+FOUND             10597      46.7      46.7  /pscratch/sd/j/josephrb/fd-f1-20261027/f1b3/gen5d/genie_v3_ar23_xsec5d.meta.json
+FOUND           1620024      46.7      46.7  /pscratch/sd/j/josephrb/fd-f1-20261027/f1b3/gen5d/genie_v3_g18_xsec5d.npz
+FOUND             10655      46.7      46.7  /pscratch/sd/j/josephrb/fd-f1-20261027/f1b3/gen5d/genie_v3_g18_xsec5d.meta.json
+FOUND         603130246      46.7      46.7  /pscratch/sd/j/josephrb/fd-f1-20261027/f1b3/gst/genie_v3_ar23_ALL.gst.root
+FOUND         597980640      46.7      46.7  /pscratch/sd/j/josephrb/fd-f1-20261027/f1b3/gst/genie_v3_g18_ALL.gst.root
+FOUND           2851022      46.7      47.2  /pscratch/sd/j/josephrb/fd-f1-20261027/f1a/graphs_AR23_20i_00_000.root
+FOUND           2850594      46.7      47.2  /pscratch/sd/j/josephrb/fd-f1-20261027/f1a/graphs_G18_10a_02_11b.root
+FOUND              5453      46.7      47.2  /pscratch/sd/j/josephrb/fd-f1-20261027/f1a/flux_phi_t_0_100.root
+F1-SURVIVAL :: ALL-FOUND :: listed=9
