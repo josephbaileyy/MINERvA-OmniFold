@@ -130,7 +130,11 @@ class Layout(Base):
                                                        "roster_class": "universes", "definition": "139",
                                                        "job_tag": "u39", "n_anchors": 7},
                                       "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp",
-                                                   "census": True, "roster_members": ("mp1s1_zero_b-_j-.npz",)}})
+                                                   "census": True, "roster_members": ("mp1s1_zero_b-_j-.npz",),
+                                                   "attempts": "attempts-cresp"},
+                                      "setA": {"n_members": 1, "writer": "s5p_numerics",
+                                               "manifest_ensemble": "C_stat set A", "fixval": True,
+                                               "roster_members": ("data_b1_j101.npz",), "attempts": "attempts-setA"}})
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -143,10 +147,12 @@ class Layout(Base):
                 names = [m["name"] for m in table["members"]]
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
                 dbg = ra.DEBUG_MEMBERS[cls]
-                want = 1 if cls == "cresp135" else 4    # a validation class debugs its whole (one-member) table
+                want = 1 if cls in ("cresp135", "setA") else 4    # a validation class debugs its whole (one-member) table
                 self.assertEqual(len(dbg), want)
                 self.assertEqual(len(set(dbg)), want)
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
+                if "roster_members" in spec:
+                    self.assertEqual(sorted(f"{n}.npz" for n in names), sorted(spec["roster_members"]))
         # seeds: one debug member per estimator seed (tasks-seed.tsv: 4 seeds x 2 lines)
         seeds = [re.fullmatch(r"S1seed(\d+)_b\d+_j\d+", n).group(1) for n in ra.DEBUG_MEMBERS["seeds"]]
         self.assertEqual(sorted(seeds), ["45", "48", "51", "54"])
@@ -249,6 +255,83 @@ class CommittedTable(Base):
         self.refuses(ra.check_inputs, bad["members"][:1], REPO, contains="is not")
         with mock.patch.dict(ra.CLASSES["seeds"], fixval=False):
             self.assertEqual(len(ra.check_table(plain, "seeds", REPO)), 80)      # the gate is the class's flag
+
+    def test_the_setA_table_is_its_roster_members_only(self):
+        """setA (LANE 2): ONE fix-validated member, exactly CLASSES["setA"]["roster_members"] of the C_stat set A rows
+        (not all 50), at the frozen roster's sha256, at P''; another set A row, a second member, a changed reference
+        digest or a plain ensemble_data cmd refuses"""
+        setA = json.loads((PKG_DIR / "tables" / "arrays-a-setA.json").read_bytes())
+        members = ra.check_table(setA, "setA", REPO)
+        self.assertEqual([m["name"] for m in members], ["data_b1_j101"])
+        self.assertEqual(setA["producer_commit"], "1a08792570e688c0ff428a5d0c57848559b49531")
+        ra.check_inputs(members, REPO)
+        other = copy.deepcopy(setA)                                   # another set A row of the roster
+        m = other["members"][0]
+        m["name"], m["reference"] = "data_b2_j102", m["reference"].replace("data_b1_j101", "data_b2_j102")
+        self.refuses(ra.check_table, other, "setA", REPO, contains="frozen roster")
+        two = copy.deepcopy(setA)
+        two["members"].append(copy.deepcopy(two["members"][0]))
+        self.refuses(ra.check_table, two, "setA", REPO, contains="members, not 1")
+        digest = copy.deepcopy(setA)
+        digest["members"][0]["reference_sha256"] = "0" * 64
+        self.refuses(ra.check_table, digest, "setA", REPO, contains="frozen roster")
+        plain = copy.deepcopy(setA)
+        plain["members"][0]["cmd"] = [f"{{W}}/nd-unfolding/ensemble/ensemble_data.py", *plain["members"][0]["cmd"][7:]]
+        self.refuses(ra.check_table, plain, "setA", REPO, contains="ens_data_fix.py --fix-validation")
+        with mock.patch.dict(ra.CLASSES["setA"], roster_members=("not_a_row.npz",)):
+            self.refuses(ra.check_table, setA, "setA", REPO, contains="are not 1 rows of the roster")
+        with mock.patch.dict(ra.CLASSES["setA"], roster_members=("data_b1_j101.npz", "data_b1_j101.npz")):
+            self.refuses(ra.check_table, setA, "setA", REPO, contains="are not 1 rows of the roster")
+
+    def test_the_cmd_runs_the_checked_reference_argv_and_producer(self):
+        """check_table binds each referenced member's cmd to what it checked (LANE 2 read 1, MAJOR): another
+        --reference, --expect-reference-sha256, --writer, --argv-json or --producer-repo, a second copy of one, or
+        --reference-free refuses, in every referenced class's committed table"""
+        for cls in ("universes", "seeds", "setA"):
+            table = json.loads((PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_bytes())
+            self.assertEqual(len(ra.check_table(table, cls, REPO)), ra.CLASSES[cls]["n_members"])
+            cmd = table["members"][0]["cmd"]
+            argv = cmd[cmd.index("--argv-json") + 1]
+            moved = argv.replace("/argv.json", "/../argv.json")
+            subs = {"--reference": cmd[cmd.index("--reference") + 1].replace("s1_assembly/", "s1_assembly/x/"),
+                    "--expect-reference-sha256": "0" * 64, "--writer": "s5p_other", "--producer-repo": "/elsewhere",
+                    "--argv-json": moved}
+            for flag, value in subs.items():
+                bad = copy.deepcopy(table)
+                c = bad["members"][0]["cmd"]
+                c[c.index(flag) + 1] = value
+                self.refuses(ra.check_table, bad, cls, REPO, contains="cmd" if flag != "--argv-json" else "argv")
+                twice = copy.deepcopy(table)
+                twice["members"][0]["cmd"] += [flag, value]
+                self.refuses(ra.check_table, twice, cls, REPO, contains="times")
+            alternate = copy.deepcopy(table)                     # another path to a same-named argv, pinned too
+            a = alternate["members"][0]
+            alt = f"alternate/{a['name']}/argv.json"
+            a["cmd"][a["cmd"].index("--argv-json") + 1] = f"{{W}}/{alt}"
+            a["inputs_sha256"][alt] = a["inputs_sha256"][argv[4:]]
+            self.refuses(ra.check_table, alternate, cls, REPO, contains="argv")
+            for flag, value in subs.items():     # the --x=v form: one option, as its parser reads it (read-cresp-2)
+                eq = copy.deepcopy(table)
+                c = eq["members"][0]["cmd"]
+                i = c.index(flag)
+                c[i:i + 2] = [f"{flag}={c[i + 1]}"]
+                self.assertEqual(len(ra.check_table(eq, cls, REPO)), ra.CLASSES[cls]["n_members"], flag)
+                c[i] = f"{flag}={value}"                         # bound in that spelling too
+                self.refuses(ra.check_table, eq, cls, REPO, contains="cmd" if flag != "--argv-json" else "argv")
+                both = copy.deepcopy(table)                      # the two spellings are counted together
+                both["members"][0]["cmd"] += [f"{flag}={both['members'][0]['cmd'][i + 1]}"]
+                self.refuses(ra.check_table, both, cls, REPO, contains="times")
+            unpinned = copy.deepcopy(table)                              # the argv is not in the member's inputs
+            del unpinned["members"][0]["inputs_sha256"][argv[4:]]
+            self.refuses(ra.check_table, unpinned, cls, REPO, contains="argv")
+            other = copy.deepcopy(table)                                 # another member's pinned argv
+            o = other["members"][0]
+            o["cmd"][o["cmd"].index("--argv-json") + 1] = argv.replace(f"/{o['name']}/", "/other/")
+            o["inputs_sha256"][argv[4:].replace(f"/{o['name']}/", "/other/")] = "0" * 64
+            self.refuses(ra.check_table, other, cls, REPO, contains="argv")
+            free = copy.deepcopy(table)
+            free["members"][0]["cmd"].append("--reference-free")
+            self.refuses(ra.check_table, free, cls, REPO, contains="cmd")
 
     def test_the_fix_validations_code_is_the_drivers_code(self):
         """code_files (the run record's code, and the deploy check) holds every fixval/*.py the seeds run, the module
@@ -694,11 +777,11 @@ class DebugPwIsolation(Base):
                 (d / ra.DEBUG_MARKER).write_text(json.dumps({"schema": schema}))
         return d
 
-    def guard(self, which, pw, env=None):
+    def guard(self, which, pw, env=None, cls="universes"):
         with mock.patch.dict(os.environ, env or {}):
             if env is None:
                 os.environ.pop(ra.DRY_ENV, None)
-            ra.mode_guard(SimpleNamespace(which=which, pw=pw))
+            ra.mode_guard(SimpleNamespace(which=which, pw=pw, cls=cls))
 
     def test_the_committed_table_names_no_debug_pw(self):
         table, _ = real_table()
@@ -715,9 +798,11 @@ class DebugPwIsolation(Base):
         self.assertEqual([s for s in json_strings(plan) if "ensemble-debug" in s or ra.DEBUG_PW.search(s)], [])
 
     def test_the_debug_pw_pattern(self):
-        ok = f"ensemble-debug-arraysa-universes-{self.STAMP}"
-        self.assertTrue(ra.DEBUG_PW.fullmatch(ok))
+        for cls in ra.CLASSES:                       # each class's login name, setA's capital included (LANE 2 read 1)
+            self.assertTrue(ra.DEBUG_PW.fullmatch(f"ensemble-debug-arraysa-{cls}-{self.STAMP}"), cls)
+        self.assertTrue(ra.DEBUG_PW.fullmatch(f"ensemble-debug-arraysa-setA-{self.STAMP}"))
         for bad in ("ensemble-debug-arraysa-universes-20261210T1200Z", "ensemble-debug-arraysa-Universes-" + self.STAMP,
+                    "ensemble-debug-arraysa-seta-" + self.STAMP, "ensemble-debug-arraysa-x-" + self.STAMP,
                     "ensemble-debug-ll5d-rerun-" + self.STAMP, "ensemble-arraysa-universes-" + self.STAMP):
             self.assertFalse(ra.DEBUG_PW.fullmatch(bad), bad)
 
@@ -745,6 +830,15 @@ class DebugPwIsolation(Base):
                   self.pw("ensemble-debug-arraysa-universes-20261210T120004Z", link=True)):
             with self.subTest(pw=d.name):
                 self.refuses(self.guard, "debug", d)
+
+    def test_the_debug_pass_runs_only_in_its_own_classs_pw(self):
+        """a marked debug PW of another class refuses a direct --class X --pass debug (delta read of LANE 2, MINOR)"""
+        seta = self.pw(f"ensemble-debug-arraysa-setA-{self.STAMP}")
+        self.guard("debug", seta, cls="setA")
+        self.refuses(self.guard, "debug", seta, cls="universes", contains="ensemble-debug-arraysa-universes-<UTC>")
+        uni = self.pw(f"ensemble-debug-arraysa-universes-{self.STAMP[:-2]}9Z")
+        self.refuses(self.guard, "debug", uni, cls="setA", contains="ensemble-debug-arraysa-setA-<UTC>")
+        self.refuses(self.guard, "debug", uni, cls="universes139")      # a class whose name extends another's
 
     def test_an_inherited_dry_run_switch_refuses_every_pass(self):
         dbg = self.pw(f"ensemble-debug-arraysa-universes-{self.STAMP}")

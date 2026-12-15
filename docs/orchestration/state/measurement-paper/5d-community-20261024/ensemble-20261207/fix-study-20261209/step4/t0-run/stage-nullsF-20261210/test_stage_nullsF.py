@@ -13,6 +13,18 @@ REPO, COMMIT = sys.argv[1], sys.argv[2]
 del sys.argv[1:3]
 SCRIPT = os.path.join(HERE, "stage_nullsF_login.py")
 DRIVER = os.path.join(HERE, "fs4_stage_connect.sh")
+# TEST-FIX-20261214: the committed connect names the login where it ran (a cov2d scratch dir), not this package dir. The
+# Driver tests take that path from the committed bytes; _driver_script_line() refuses an empty or ambiguous match.
+
+
+def _driver_script_line():
+    lines = [ln for ln in open(DRIVER).read().splitlines() if ln.startswith("SCRIPT=")]
+    if len(lines) != 1 or len(lines[0]) <= len("SCRIPT=") or not lines[0].endswith("/stage_nullsF_login.py"):
+        raise AssertionError("TEST-FIX-20261214: the connect's SCRIPT= line is %r, not one non-empty login path" % lines)
+    return lines[0]
+
+
+DRIVER_SCRIPT_LINE = _driver_script_line()
 ENS = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/staging-20261208/"
        "stage_bank_dtn.py")
 JSONS = "docs/orchestration/state/s5p/ratios/nullsF/null-%s-F.json"
@@ -223,6 +235,10 @@ class Tree(unittest.TestCase):
         self.assertEqual(SRC_TEXT.count("os.open("), 3)
 
 
+@unittest.skipUnless(sys.platform == "darwin", "fs4_stage_connect.sh is an already-run one-shot macOS connect "
+                     "(run-20261210T210614Z; its sha is fenced in SHA256SUMS.txt): BSD date -j and getconf "
+                     "DARWIN_USER_TEMP_DIR. Off macOS this skip hides test_fail_verdict_is_exit_6, "
+                     "test_gates_refuse_before_contact and test_pass_sends_the_hashed_bytes (TEST-FIX-20261214.txt)")
 class Driver(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("T_BASE"))
@@ -244,7 +260,7 @@ class Driver(unittest.TestCase):
         t = open(DRIVER).read()
         for a, b in (("LOCK=/Users/josephbailey/.cov2d/window.lock", "LOCK=" + self.lock),
                      ('/usr/bin/ssh -o ControlPath=none -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov "$RCMD"', self.d + '/ssh -o ControlPath=none -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 saul.nersc.gov "$RCMD"'),
-                     ("SCRIPT=" + SCRIPT, "SCRIPT=" + script)):
+                     (DRIVER_SCRIPT_LINE, "SCRIPT=" + script)):
             self.assertEqual(t.count(a), 1, a)
             t = t.replace(a, b)
         p = self.d + "/drv.sh"
@@ -290,6 +306,38 @@ class Driver(unittest.TestCase):
             f.write("token=%s\nlaunch_by_utc=2000-01-01T00:00:00Z\n" % self.tok)
         rc, out = self.go()
         self.assertEqual(rc, 3, out)
+
+
+class DriverScriptLine(unittest.TestCase):
+    """TEST-FIX-20261214, runs on every OS: the value the Driver tests derive is the committed connect's one SCRIPT=
+    line, a non-empty login path whose bytes are this package's login (the connect's SCRIPT_SHA)."""
+
+    def test_the_derived_script_line_is_the_committed_one(self):
+        t = open(DRIVER).read()
+        self.assertTrue(DRIVER_SCRIPT_LINE.startswith("SCRIPT=/"))
+        self.assertGreater(len(DRIVER_SCRIPT_LINE), len("SCRIPT=/stage_nullsF_login.py"))
+        self.assertEqual(t.count("\n" + DRIVER_SCRIPT_LINE + "\n"), 1)
+        sha = re.search(r"(?m)^SCRIPT_SHA=([0-9a-f]{64})$", t).group(1)
+        self.assertEqual(hashlib.sha256(open(SCRIPT, "rb").read()).hexdigest(), sha)
+
+
+def _skip_guard():
+    """TEST-FIX-20261214: Driver is the one skip, and only off macOS. Any other skipped class or test raises. Run at
+    import, so it holds under unittest and pytest even if a class holding a test of it were skipped."""
+    g = globals()
+    classes = {n for n, c in g.items() if isinstance(c, type) and issubclass(c, unittest.TestCase)}
+    if classes != {"Tree", "Driver", "DriverScriptLine"}:
+        raise AssertionError("TEST-FIX-20261214 skip guard: test classes are %s" % sorted(classes))
+    skipped = {n for n in classes if getattr(g[n], "__unittest_skip__", False)}
+    if skipped != (set() if sys.platform == "darwin" else {"Driver"}):
+        raise AssertionError("TEST-FIX-20261214 skip guard: skipped classes are %s" % sorted(skipped))
+    for n in classes:
+        for a in vars(g[n]):
+            if a.startswith("test") and getattr(getattr(g[n], a), "__unittest_skip__", False):
+                raise AssertionError("TEST-FIX-20261214 skip guard: %s.%s is skipped" % (n, a))
+
+
+_skip_guard()
 
 
 if __name__ == "__main__":

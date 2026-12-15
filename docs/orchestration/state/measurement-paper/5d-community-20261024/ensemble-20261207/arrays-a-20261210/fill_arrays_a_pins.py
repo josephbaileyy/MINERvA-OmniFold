@@ -34,7 +34,7 @@ PILOT = (HERE.parent / "pilot-20261208").relative_to(REPO).as_posix()
 LOGIN, FETCH, CONNECT = HERE / "login_arrays_a.sh", HERE / "fetch_arrays_a.sh", HERE / "connect_arrays_a.sh"
 BEGIN = "cat > \"$PW/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\n# --- end BOUND\n"
-CLASSES = ("universes", "seeds", "universes139", "cresp135")
+CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA")
 
 
 def bound_files() -> list[str]:
