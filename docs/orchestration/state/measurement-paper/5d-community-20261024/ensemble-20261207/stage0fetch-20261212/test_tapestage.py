@@ -25,8 +25,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+import importlib.util as _fts_ilu  # noqa: E402  the fleet VM's launcher-test support (docs/orchestration/fleet-power)
+_fts_path = next(str(p / "docs/orchestration/fleet-power/fleet_test_support.py") for p in Path(os.path.abspath(__file__)).parents
+                 if (p / "docs/orchestration/fleet-power/fleet_test_support.py").is_file())
+_fts_spec = _fts_ilu.spec_from_file_location("fleet_test_support", _fts_path)
+fts = _fts_ilu.module_from_spec(_fts_spec)
+_fts_spec.loader.exec_module(fts)
 REL = HERE.relative_to(REPO).as_posix()
 sys.path.insert(0, str(HERE))
+
+
 import make_tapestage as mk  # noqa: E402
 import stage_tape as st  # noqa: E402
 
@@ -77,10 +85,47 @@ DEFAULT_SIGNALS = [sys.executable, "-I", "-c",
                    "os.execvp(sys.argv[1], sys.argv[1:])\n"]
 
 
+_UMASK0 = None
+
+
+def setUpModule():          # the fixtures model the laptop's own dirs, made under its umask 022; the fleet's is 0002,
+    global _UMASK0, _TMP    # which made them group-writable, so the launcher's ownership gates refused them (and the
+    _UMASK0 = os.umask(0o022)  # result depended on which earlier in-process test had left umask 077 behind)
+    # The director (2026-12-14): the suite left ~41 stage0fetch-recv-* dirs in TMPDIR per run (a test that calls
+    # self.setUp() again replaced self.d, and tearDown removed only the last one). Every in-process temp dir now goes
+    # under one private dir per run, and tearDownModule fails the run if anything is left in it. (fs4: this file had
+    # two setUpModule/tearDownModule pairs after a merge, and the later one silently replaced the earlier;
+    # ModuleFixtures below now refuses a second definition.)
+    _TMP = tempfile.mkdtemp(prefix="s0f-suite-")
+    tempfile.tempdir = _TMP
+
+
+def tearDownModule():
+    os.umask(_UMASK0)
+    tempfile.tempdir = None
+    left = sorted(os.listdir(_TMP))
+    if left:
+        raise AssertionError(f"the suite left {len(left)} temp entries in {_TMP}: {left[:5]}")
+    os.rmdir(_TMP)
+
+
 def unlock(d):
     for root, dirs, _ in os.walk(d):
         for x in dirs:
             os.chmod(os.path.join(root, x), 0o755)
+
+
+def scrub(d):
+    """remove a fixture dir as the tearDowns do (dirs 0755, files 0644, links untouched); a dir already gone is fine.
+    Each setUp registers it for its own self.d, so a test that calls self.setUp() again leaves nothing behind."""
+    if not os.path.lexists(d):
+        return
+    unlock(d)
+    for root, _, fs in os.walk(d):
+        for f in fs:
+            if not os.path.islink(os.path.join(root, f)):
+                os.chmod(os.path.join(root, f), 0o644)
+    shutil.rmtree(d)
 
 
 class Stager(unittest.TestCase):
@@ -1009,7 +1054,9 @@ class Generator(unittest.TestCase):
                 if f.is_file():
                     shutil.copy(f, pkg / f.name)
             shutil.copytree(HERE / "tables", pkg / "tables")
-            for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh", mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
+            for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh",
+                        "docs/orchestration/fleet-power/render_portable.py", "docs/orchestration/fleet-power/portable.sh",
+                        "docs/orchestration/fleet-power/awake_linux.sh", "docs/orchestration/fleet-power/ledger_linux.sh", mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(REPO / rel, d / rel)
             run = lambda: subprocess.run([sys.executable, "-I", "-B", str(pkg / "make_tapestage.py"), "--check"],
@@ -1062,6 +1109,7 @@ class Login(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="tapestage-login-")).resolve()
+        self.addCleanup(scrub, self.d)
         src = (HERE / "login_tapestage.sh").read_text()
         self.top = self.d / "ps/ensemble-stage0fetch-20261212"
         src = src.replace(f"TOP={TOP_REAL}\n", f"TOP={self.top}\n", 1)
@@ -1208,7 +1256,7 @@ esac''')
         r = self.go("submit", T_DIRTY="1")
         self.assertEqual(r.returncode, 2)
         self.assertIn("STOP the wrapper is not clean at M", r.stdout)
-        shutil.rmtree(self.top)
+        self.assertFalse(self.top.exists(), "D01: the login set its TOP aside")
         (self.clone_src / REL / "stage_tape.py").write_text("# another revision\n")
         r = self.go("submit")
         self.assertEqual(r.returncode, 2, r.stdout)
@@ -1331,7 +1379,7 @@ esac''')
                 self.assertEqual(r.returncode, 2, r.stdout)
                 self.assertIn(msg, r.stdout)
                 self.assertNotIn("sbatch ", self.calls())
-                shutil.rmtree(self.top)
+                self.assertFalse(self.top.exists(), "D01: the login set its TOP aside")
         (self.d / "bin/cp").unlink()
 
     def test_inherited_slurm_variables_are_cleared(self):
@@ -1476,7 +1524,8 @@ class Launcher(unittest.TestCase):
     M = "d" * 40
 
     def setUp(self):
-        self.d = Path(tempfile.mkdtemp(prefix="tapestage-conn-")).resolve()
+        self.d = Path(fts.mkdtemp("tapestage-conn-")).resolve()
+        fts.fleet_checkout(self.d)
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         for f in ("login_tapestage.sh", "fetch_tapestage.sh", "send_stage0.sh", "recv_stage0.py"):
@@ -1513,7 +1562,10 @@ echo "        Valid: from 2026-01-01T00:00:00 to $end"''')
   exec {sys.executable} -c "import calendar,sys,time; print(calendar.timegm(time.strptime(sys.argv[1], '%Y-%m-%dT%H:%M:%S')))" "$4"
 fi
 exec {real_date} "$@"''')
-        fake_bin(self.d, "stat", f'''[ "$1" = -f ] || exit 9
+        fake_bin(self.d, "stat", f'''if [ "$1 $2 $3" = "-c %u %a --" ]; then   # GNU, as pf_stat_* call it on Linux
+  exec {sys.executable} -c "import os, sys; st = os.stat(sys.argv[1]); print(st.st_uid, format(st.st_mode & 0o7777, 'o'))" "$4"
+fi
+[ "$1" = -f ] || exit 9
 exec {sys.executable} -c "
 import os, sys
 st = os.stat(sys.argv[2])
@@ -1774,6 +1826,7 @@ for root, ds, fs in os.walk(top):
 class Fetch(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="tapestage-fetch-")).resolve()
+        self.addCleanup(os.umask, os.umask(0o022))     # the laptop's umask: the listing pins -rw-r--r-- (the fleet's is 0002)
         self.top = self.d / "top"
         (self.top / "work/logs").mkdir(parents=True)
         (self.top / "work/deploy/wrapper").mkdir(parents=True)
@@ -1862,6 +1915,7 @@ class Recv(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="stage0fetch-recv-")).resolve()
+        self.addCleanup(scrub, self.d)
         self.table, self.files = syn_table(self.d / "a3src")
         raw = (json.dumps(self.table, indent=1, sort_keys=True) + "\n").encode()
         (self.d / "t.json").write_bytes(raw)
@@ -2280,7 +2334,7 @@ class Send(unittest.TestCase):
 
 # ---------------------------------------------------------------------------------------------------------------------
 # RUN 2 (groups rpd and rb; the director, 2026-12-12)
-TOP2_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
+TOP2_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213"
 
 
 class Stager2(unittest.TestCase):
@@ -2288,6 +2342,7 @@ class Stager2(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="stage0fetch2-")).resolve()
+        self.addCleanup(scrub, self.d)
         self.top = self.d / "top"
         self.top.mkdir()
         self.rpd = self.d / "fd-rpd-20261103"
@@ -2622,7 +2677,9 @@ class Generator2(unittest.TestCase):
                 if f.is_file():
                     shutil.copy(f, pkg / f.name)
             shutil.copytree(HERE / "tables", pkg / "tables")
-            for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh", mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS,
+            for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh",
+                        "docs/orchestration/fleet-power/render_portable.py", "docs/orchestration/fleet-power/portable.sh",
+                        "docs/orchestration/fleet-power/awake_linux.sh", "docs/orchestration/fleet-power/ledger_linux.sh", mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS,
                         mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(REPO / rel, d / rel)
@@ -2700,6 +2757,7 @@ class Recv2(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="stage0fetch-recv2-")).resolve()
+        self.addCleanup(scrub, self.d)
         self.table, self.files = syn_table2(self.d / "src")
         raw = (json.dumps(self.table, indent=1, sort_keys=True) + "\n").encode()
         (self.d / "t.json").write_bytes(raw)
@@ -2900,7 +2958,7 @@ class Login2(unittest.TestCase):
     def setUp(self):
         Login.setUp(self)
         src = self.script.read_text()
-        self.top2 = self.d / "ps/ensemble-stage0fetch2-20261212"
+        self.top2 = self.d / "ps/ensemble-stage0fetch2r-20261213"
         self.assertEqual(src.count(f"TOP2={TOP2_REAL}\n"), 1)
         self.script.write_text(src.replace(f"TOP2={TOP2_REAL}\n", f"TOP2={self.top2}\n", 1))
         block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n", src, re.S | re.M)[1]
@@ -2966,7 +3024,7 @@ class Job2(unittest.TestCase):
             if not r.endswith("/sbatch_tapestage.sh"):
                 shutil.copy(REPO / r, self.w / r)
         src = self.job.read_text()
-        top2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
+        top2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213"
         self.assertEqual(src.count(f'[ "$TOP" = {top2} ]'), 1)
         src = src.replace(f'[ "$TOP" = {top2} ]', f'[ "$TOP" = {self.top} ]', 1)
         src = src.replace(f'[ "$TOP" = {self.top} ] || stop "TOP is not this package\'s" ;;',
@@ -3862,6 +3920,146 @@ class SlurmEnvRead6(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(HERE)], capture_output=True, text=True, env=e,
                            timeout=60)
         self.assertEqual(r.stdout.splitlines(), ["['SACCT_FORMAT', 'SCONTROL_Z', 'SLURM_CONF']", "[]"], r.stderr)
+
+
+
+class LoginD01(unittest.TestCase):
+    """D01 (the director, 2026-12-13): a STOP after the login made TOP and before sbatch printed anything sets that TOP
+    aside (renamed, never deleted), so a retry is not blocked; once sbatch printed anything, TOP stays."""
+    M = Login.M
+    setUp, tearDown, go, calls = Login.setUp, Login.tearDown, Login.go, Login.calls
+
+    def asides(self):
+        return sorted(p for p in self.top.parent.iterdir() if p.name.startswith(self.top.name + ".stopped-"))
+
+    def test_a_failed_sbatch_that_printed_nothing_sets_top_aside_and_the_retry_passes(self):
+        sb = (self.d / "bin/sbatch").read_text()
+        self.assertEqual(sb.count('echo "${T_ID:-101}"'), 1)
+        (self.d / "bin/sbatch").write_text(sb.replace('echo "${T_ID:-101}"', 'printf %s "${T_ID-101}"', 1))
+        r = self.go("submit", T_ID="", T_SB_RC="1")              # as the 05:17Z refusal: rc 1, nothing on stdout
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP sbatch rc 1, printed []", r.stdout)
+        self.assertFalse(self.top.exists() or self.top.is_symlink())
+        a = self.asides()
+        self.assertEqual(len(a), 1)
+        self.assertRegex(a[0].name, r"\.stopped-\d{8}T\d{6}Z-\d+$")
+        self.assertIn(f"TOP set aside (no job id): {self.top} -> {a[0]}", r.stdout)
+        self.assertIn("STOP sbatch rc 1", (a[0] / "work/logs/login.log").read_text())   # the evidence is kept
+        self.assertTrue((a[0] / "work/deploy/wrapper").is_dir())
+        self.assertFalse(self.lock.exists(), "no job: the lock is dropped")
+        self.assertNotIn("scancel", self.calls())
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)          # the retry is not blocked
+        self.assertIn("SUBMITTED mode=submit job=101", r.stdout)
+        self.assertEqual(self.asides(), a)
+
+    def silent_sbatch(self, after_sbatch):   # sbatch rc 1 with nothing on stdout; squeue runs `after_sbatch` once it ran
+        sb = (self.d / "bin/sbatch").read_text()
+        self.assertEqual(sb.count('echo "${T_ID:-101}"'), 1)
+        (self.d / "bin/sbatch").write_text(sb.replace('echo "${T_ID:-101}"', 'printf %s "${T_ID-101}"', 1))
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; grep -q "^sbatch " {self.log} || exit 0; {after_sbatch}')
+        return self.go("submit", T_ID="", T_SB_RC="1")
+
+    def test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_top_and_the_lock(self):
+        # the director (2026-12-13): sbatch exits non-zero, prints nothing, yet squeue shows a held job by the name
+        r = self.silent_sbatch('echo "102 PENDING enss0_fetch"; exit 0')
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP sbatch rc 1, printed []", r.stdout)
+        self.assertIn("TOP NOT set aside, lock kept: sbatch ran and printed nothing, and squeue shows: 102 PENDING "
+                      "enss0_fetch", r.stdout)
+        self.assertTrue(self.top.is_dir() and not self.top.is_symlink())       # the held job's chdir is left in place
+        self.assertTrue((self.top / "work/logs").is_dir())
+        self.assertEqual(self.asides(), [])
+        self.assertTrue(self.lock.is_dir(), "a held job may remain: the lock stays")
+        self.assertNotIn("scancel", self.calls())                             # no id: nothing is cancelled by guess
+        sq = [l for l in self.calls().splitlines() if l.startswith("squeue ")]
+        self.assertEqual(len(sq), 2, sq)                                        # read again after sbatch
+
+    def test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top_and_the_lock(self):
+        r = self.silent_sbatch("exit 1")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("TOP NOT set aside, lock kept: sbatch ran and printed nothing, and squeue failed", r.stdout)
+        self.assertTrue(self.top.is_dir())
+        self.assertEqual(self.asides(), [])
+        self.assertTrue(self.lock.is_dir())
+
+    def test_a_silent_sbatch_failure_whose_named_job_ended_or_is_another_sets_top_aside(self):
+        for row in ("102 CANCELLED enss0_fetch", "103 PENDING other_job"):
+            with self.subTest(row=row):
+                self.setUp()
+                r = self.silent_sbatch(f'echo "{row}"; exit 0')
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("TOP set aside (no job id)", r.stdout)
+                self.assertFalse(self.top.exists())
+                self.assertEqual(len(self.asides()), 1)
+                self.assertFalse(self.lock.exists())
+                self.tearDown()
+        self.setUp()
+
+    def test_a_stop_before_sbatch_sets_top_aside(self):
+        r = self.go("submit", T_DIRTY="1")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("the wrapper is not clean at M", r.stdout)
+        self.assertFalse(self.top.exists())
+        self.assertEqual(len(self.asides()), 1)
+
+    def test_once_sbatch_printed_anything_top_stays(self):
+        for env, msg in (({"T_SB_RC": "1"}, "sbatch rc 1, printed [101]"),           # a job id: cancelled
+                         ({"T_ID": "garbled"}, "sbatch printed [garbled], not a job id"),
+                         ({"T_ID": "101;perlmutter"}, "a cluster-routed job")):
+            with self.subTest(msg=msg):
+                self.setUp()
+                r = self.go("submit", **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(msg, r.stdout)
+                self.assertTrue(self.top.is_dir())
+                self.assertEqual(self.asides(), [])
+                self.assertNotIn("set aside", r.stdout)
+                self.tearDown()
+        self.setUp()
+
+    def test_a_stop_before_top_was_made_touches_no_top(self):
+        self.top.parent.mkdir(parents=True, exist_ok=True)
+        r = self.go("submit", T_LFS="/pscratch 21474000000 21474836480 32212254720 - 1 10000000 11000000 -")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("pscratch headroom 836480 KiB is under", r.stdout)
+        self.assertNotIn("set aside", r.stdout)
+        self.assertEqual(self.asides(), [])
+
+    def test_a_top_replaced_after_it_was_made_is_not_set_aside(self):
+        g = (self.d / "bin/git").read_text()
+        self.assertEqual(g.count('  status) [ -n "${T_DIRTY:-}" ] && echo " M x"; exit 0 ;;'), 1)
+        (self.d / "bin/git").write_text(g.replace(
+            '  status) [ -n "${T_DIRTY:-}" ] && echo " M x"; exit 0 ;;',
+            f'  status) mv {self.top} {self.top}.moved && mkdir {self.top} && echo replacement > {self.top}/mark; '
+            'echo " M x"; exit 0 ;;', 1))
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("TOP NOT set aside", r.stdout)
+        self.assertEqual((self.top / "mark").read_text(), "replacement\n")   # another's directory is left as it is
+        self.assertEqual(self.asides(), [])
+
+
+class ModuleFixtures(unittest.TestCase):
+    def test_each_module_fixture_is_defined_once(self):
+        import ast
+        body = ast.parse(Path(__file__).read_text()).body
+        for name in ("setUpModule", "tearDownModule"):
+            n = sum(1 for x in body if isinstance(x, ast.FunctionDef) and x.name == name)
+            self.assertEqual(n, 1, f"{name} is defined {n} times: a later definition silently replaces an earlier one")
+
+
+class MainBlockIsLast(unittest.TestCase):
+    """A TestCase defined after the __main__ block never runs when this file is executed directly, as the mutant runner
+    does (mutants_tapestage.py): LoginD01's 8 tests sat after it and no D0 mutant met them (fs4, 2026-12-14)."""
+
+    def test_the_main_block_is_the_files_last_statement(self):
+        import ast
+        body = ast.parse(Path(__file__).read_text()).body
+        mains = [n for n in body if isinstance(n, ast.If) and "__name__" in ast.unparse(n.test)]
+        self.assertEqual(len(mains), 1, "exactly one __main__ block")
+        self.assertIs(body[-1], mains[0], "the __main__ block must be the file's last statement")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

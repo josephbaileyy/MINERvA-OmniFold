@@ -13,7 +13,7 @@
 PS=/pscratch/sd/j/josephrb
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
-[[ $2 =~ ^ensemble-(debug-)?arraysa-(universes|seeds|universes139|cresp135)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name: $2"; exit 2; }
+[[ $2 =~ ^ensemble-(debug-)?arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name: $2"; exit 2; }
 PW=$PS/$2
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
@@ -49,7 +49,8 @@ show() {   # each command's status checked before the header is printed (read 2,
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json \
          "$PW"/debug/*.json "$PW"/preflight/*.json "$PW"/first/*.json \
          "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json \
-         "$PW"/debug/logs-table/make-table.* "$PW"/first/logs-table/make-table.*; do
+         "$PW"/debug/logs-table/make-table.* "$PW"/first/logs-table/make-table.* \
+         "$PW"/debug/logs-table/make-table-*.* "$PW"/first/logs-table/make-table-*.*; do   # a per-dump class's logs
   [ -e "$f" ] || [ -L "$f" ] || continue
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, deploy/ or npz)"; fi
 done

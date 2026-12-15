@@ -1,0 +1,52 @@
+You are a second reader. This is ONE HIGH read of a launch-package change on the critical path ("LANE 2"). Work
+read-only from the files in this directory and write nothing.
+
+Context. The KNOWN_ISSUES 113 fix (PR #2116, merged at M' a4fde1d9) changes how pseudo-experiment replicas divide by
+the completeness. LANE 2 validates that fix IN ISOLATION on set A's C_stat references:
+- ONE member, data_b1_j101, is re-run through the fix-validation wrapper (ens_data_fix.py --fix-validation).
+- It runs on a synthetic producer P'' = abdc88c5 (the producer every set A reference records) plus #2116's four
+  declared files at their M' blobs.
+- The member is bound to its stored S1 reference by the completeness identity.
+The director ruled that P'' is built by a committed script from git objects and checked by a diff proof. The one
+stated exception: fd_xcov.py is absent at abdc88c5 and is added whole. The tag producer-abdc88c5-ki113 is pushed and
+protected.
+
+Files (src/, a git archive at head 83bcda64 plus diffs):
+- src/setA-lane2.diff: the whole change against the arrays-a base 7d226338 (pins and generated diffs excluded).
+- .../fixval-20261212/producer_ki113.py: the P'' builder and diff check. src/producer-check-output.txt is its
+  `check --expect` output. src/tag-ls-remote.txt is the pushed tag.
+- .../arrays-a-20261210/:
+  - make_arrays_a_tables.py (build_setA, mprime_code);
+  - run_arrays_a.py (CLASSES["setA"], roster_members, check_table, fixval_route);
+  - login_arrays_a.sh (the setA PRODUCER, the tag gate, the worktree);
+  - sbatch_arrays_a.sh, check_packing_arrays_a.py, plan.json (classes.setA);
+  - tables/arrays-a-setA.json and its attempt argv.json;
+  - fix-files-ki113.json.
+- nd-unfolding/ensemble/fixval/ens_data_fix.py and fixval_core.py: the wrapper and its checks (context; they were
+  reviewed separately). Note fix_code_guard, power and fixval_compare.
+
+Questions:
+1. Does producer_ki113.py prove what it claims? Specifically:
+   - P'' is deterministic, with abdc88c5 as its only parent.
+   - Exactly the 4 declared paths differ, at M' blobs and modes.
+   - 3 of them carry #2116's hunks byte for byte.
+   - fd_xcov.py is the only file added whole, and nothing at abdc88c5 references it.
+   Can the check pass on a P'' that differs in any other way, or fail open?
+2. Can a setA run use any producer other than P''? Trace the login (PRODUCER, PTAG, the clone, worktree add), the
+   table's producer_commit, the driver's --producer name check and the code-set re-hash.
+3. Can the setA table smuggle a member, reference or class past check_table (roster_members, n_members,
+   fixval_route, check_inputs)?
+4. Will the fix validation on P'' be meaningful, neither vacuous nor failing for the wrong reason? Consider:
+   - the reference's recorded code set (s5p_numerics 9d7c1232 at abdc88c5) against P'';
+   - fix_code_guard's rules (each declared file tracked once at its declared digest; every undeclared recorded file
+     equal to the reference; at least one real delta);
+   - the identity (rtol 1e-12) and the power check;
+   - C-REPEAT bit for bit.
+5. Plan and node-h: are 1 task, first 0:15, main 0:30 (basis: this member took 770 of 796 s in pilot-c), repeat
+   0:30, 1.25 node-h held with cap 1.5, and the scratch formula consistent with the driver's and login's gates? Is any
+   class gate (login, connect, sbatch, fetch, check_packing, class_manifest) missing setA?
+6. Anything that would make the real launch at NERSC fail closed for a reason the package could have caught: the tag
+   in a fresh `git clone`, the attempt file, the input roots, the job names?
+
+Report: a verdict line (PASS / PASS WITH NITS / REVISE). Then findings ranked BLOCKER / MAJOR / MINOR, each with
+file:line and a concrete failure scenario, and "none" where a severity has none. Be brief.

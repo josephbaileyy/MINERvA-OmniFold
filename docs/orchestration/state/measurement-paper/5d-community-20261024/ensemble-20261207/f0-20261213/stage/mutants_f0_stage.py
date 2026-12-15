@@ -136,9 +136,14 @@ def run_suites(d):
 
 
 def copy_dir():
+    """A mirror at the checkout's depth: this directory at its repo-relative path, and docs/orchestration/fleet-power/
+    copied WHOLE (fill_embeds.py and test_f0_stage.py load render_power.py eight levels above themselves; the
+    director's baseline gate DIR-RULING-MIRROR-FLEETPOWER-20261214)."""
     base = tempfile.mkdtemp(prefix="f0mc-", dir=os.environ.get("TMPDIR"))
-    d = os.path.join(base, "stage")
+    d = os.path.join(base, os.path.relpath(HERE, REPO))
     shutil.copytree(HERE, d, ignore=shutil.ignore_patterns("__pycache__"))
+    fp = os.path.join("docs", "orchestration", "fleet-power")
+    shutil.copytree(os.path.join(REPO, fp), os.path.join(base, fp), ignore=shutil.ignore_patterns("__pycache__"))
     return base, d
 
 

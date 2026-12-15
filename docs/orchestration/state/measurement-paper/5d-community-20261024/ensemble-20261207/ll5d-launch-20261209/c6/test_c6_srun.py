@@ -80,7 +80,14 @@ class Members(unittest.TestCase):
                 (t / "prod").mkdir()
                 (t / "refs").mkdir()
                 a = types.SimpleNamespace(producer=t / "prod", refs=t / "refs", srun=list(srun), python=sys.executable)
-                g = {"table": STATE["table"], "wrapper": REPO, "relocation_verdict": "PASS"}
+                # the driver's g since ens-build's 12-12 re-pin: a plan (its check_concurrency bounds the wave's
+                # checks; the bound plan binds 1) and, for set new, the reference-free members' census and RS5
+                # validation, here the same stand-ins the driver's own check_reads uses (only argv is under test)
+                g = {"table": STATE["table"], "wrapper": REPO, "relocation_verdict": "PASS",
+                     "plan": {"check_concurrency": 1}}
+                if which == "new":
+                    stand_in = {"path": "/ROOT/stand-in", "sha256": "0" * 64}
+                    g["free"] = {"census": stand_in, "validation": {"done": stand_in, "fixval": stand_in}}
                 (t / "root").mkdir()
                 record = {"attempts": {}}
                 rll.run_members(g, a, t / "root", members, record)

@@ -1,0 +1,17 @@
+# eav139 records, 2026-12-14: S2, S5 and the POT_Total read spec
+
+Text only. Nothing here runs, spends or contacts anyone. The three files are copied byte for byte from what was sent
+to the director and accepted. SHA256SUMS.txt pins them.
+
+| file | what it is | director's status |
+|---|---|---|
+| `S2-NEUT-ESTIMATE.md` | NEUT as a fifth generator: what exists publicly and what it would cost | ACCEPTED: no action before v2; a v2.1 pilot only under its own GO; publication terms are Joseph's |
+| `S5-EXPOSURE-PROVENANCE.txt` | exposure provenance: Σ POT_Used 1.057394e21 vs the printed 1.061e21 | ACCEPTED (sent 2026-12-14T05:26:12Z) |
+| `POT-TOTAL-SPEC.txt` | the POT_Total discriminating read, spec only | APPROVED at sha256 d8182039…; the rule is frozen |
+
+The POT spec's text recommends route R1 (rolling stage). The director later ruled **route R2**, a direct ROOT open on
+compute (DIR-RULING-POTREAD-ROUTE-20261214). The approved bytes stay unchanged here, and the launch package will
+implement R2. The package is a separate PR, targeted for PR:head 2026-12-16T12:00Z, and it needs a director GO and a
+cov2d window before anything runs.
+
+The spec is kept as `.txt`, not `.md`, so that it stays a verbatim record. Its sha256 matches the approved d8182039….

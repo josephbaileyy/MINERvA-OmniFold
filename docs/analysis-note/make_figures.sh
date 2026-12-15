@@ -779,9 +779,10 @@ install_current_fig q3_excess_projection.pdf                 f487bd52811b8cad600
 # deterministic purity control, as two heatmaps; the joint-cell strip moves to the appendix figure bkg-residual-cells
 # with three arms (purity 9, low-capacity refinement 60, final 40). Every capital at least 2 mm at 6.5 and 7.0 in.
 # Record: note-q12-fig2-20261212/README.md (tools/run.sh, tools/make_fig2_final.py, tools/checks_q12.py, runs/CHECKS.txt).
+# 2026-12-13 (Q12b): the appendix and its figure bkg-residual-cells are withdrawn (one-appendix structure); the record
+# keeps the figure and its producer.
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q12-fig2-20261212/figs"
 install_current_fig paper_fig_bkg_residual.pdf               588a9eb2ee2a56429e767888b220042a7a23f2c1f7cf0ff815bbfba2763ca222
-install_current_fig paper_fig_bkg_residual_cells.pdf         b104a01ec335a143d0ddd87faa154dbab1399fb66a35b978365dac1770d517a9
 
 echo
 echo "== paper-only vector crops =="
