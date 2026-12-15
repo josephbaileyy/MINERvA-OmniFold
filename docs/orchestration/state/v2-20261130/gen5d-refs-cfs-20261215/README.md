@@ -1,7 +1,7 @@
 # gen5d validation references → CFS (login route)
 
-**State (2026-12-15):** package built, NOT RUN. Next steps: a mutant run in an ops slot, then one HIGH read
-(codex-school), PR, and hosted record-checks. A launch needs the director's GO (the launcher's sha256) and a cov2d
+**State (2026-12-15):** package built, NOT RUN. Mutants 49/49 at 7fa81988. Next steps: one HIGH read (codex-school),
+PR, and hosted record-checks. A launch needs the director's GO (the launcher's sha256) and a cov2d
 rev-13 window with `families=-`.
 
 ## What and why
@@ -130,8 +130,17 @@ None of the sbatch-side fixes (`--gres=none`, `--input-root`) apply, because thi
   step's wall+300 re-check, and `.tape`.
 - **Generator:** `--check` passes on the committed launcher, and refuses drift, CR and a lost exec bit.
 
-The mutant runner lists 49 mutants, each anchor occurring exactly once. The `Not mutants, by design` comment lists
-the equivalents and the unreachable cases. Receipts go under `receipts/` when the slot run lands.
+## Mutants (fleet slot runs under ops GOs, 2026-12-15)
+
+The runner lists 49 mutants, each anchor occurring exactly once. Its `Not mutants, by design` comment lists the
+equivalent and unreachable cases. Each run's gates were: ls-remote equal to the head, baseline-only in the clone and
+in the live tree, and a census (Ran equal in both, 0 skips, 0 power skips).
+
+| run | head | result | receipts |
+|---|---|---|---|
+| 1 | d21eb014 | STOP at the census before START: clone 51, live 52. Copy and Launcher both had `test_usage`, and results are keyed by method name. Fixed in c7af886e; the runner now refuses a repeated name. | `receipts/mutants-d21eb014/` |
+| 2 | c7af886e | 48/49. GO_SHA SURVIVED: off the fleet checkout, the power gate refused next with the same rc 3. SNAP_PIN was killed only by its wording. Both cases moved behind the fleet checkout in 7fa81988. | `receipts/mutants-c7af886e/` |
+| 3 | 7fa81988 | **49/49 killed**, census Ran 53=53, 0 skips, clone clean after. START 07:17:53Z, END 07:18:39Z rc 0. | `receipts/mutants-7fa81988/` |
 
 ## Open
 
