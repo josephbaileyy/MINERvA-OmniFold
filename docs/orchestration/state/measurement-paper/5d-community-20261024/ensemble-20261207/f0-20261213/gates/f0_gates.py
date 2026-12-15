@@ -9,6 +9,7 @@ that cites the CPU and GPU balances read at that time, inside a cov2d window.
     f0_gates.py scan       FILE...                                                     (every sbatch line in a script)
     f0_gates.py postfetch  --table T --expect-table-sha256 H --root R --receipt D --expect-receipt-sha256 H
     f0_gates.py smoke      --table T --expect-table-sha256 H                           (the CPU + GPU pair, printed)
+    f0_gates.py packsmoke  --table T --expect-table-sha256 H --pool P                  (one packed debug node)
     f0_gates.py production --table T --expect-table-sha256 H --params P --expect-params-sha256 H   (step 4's lines)
 
 THE GATES
@@ -503,16 +504,35 @@ def tl_s(tl):
 def load_params(path, want):
     p = json.loads(load_pinned(path, want))
     need(isinstance(p, dict) and p.get("schema") == PARAMS_SCHEMA, f"{path}: not {PARAMS_SCHEMA}")
-    need(set(p) == {"schema", "pool", "pack", "time_limit", "wall_s_max", "smoke_receipt"},
+    need(set(p) == {"schema", "pool", "pack", "time_limit", "wall_s_max", "need_kib", "smoke_receipt"},
          f"{path}: fields {sorted(p)} are not exactly the schema's")
     pool, k, wall = p["pool"], p["pack"], p["wall_s_max"]
     need(pool in POOLS, f"pool {pool!r}")
     need(type(k) is int and 1 <= k <= PACK_MAX[pool], f"pack {k!r} is not 1..{PACK_MAX[pool]} for {pool}")
     need(type(wall) in (int, float) and wall > 0, f"wall_s_max {wall!r} is not a positive number")
+    need(type(p["need_kib"]) is int and p["need_kib"] > 0, f"need_kib {p['need_kib']!r} is not a positive int")
     need(tl_s(p["time_limit"]) >= TL_MARGIN * wall, f"time limit {p['time_limit']} is under {TL_MARGIN} x {wall} s")
     need(isinstance(p["smoke_receipt"], str) and normal("/" + p["smoke_receipt"]) and
          p["smoke_receipt"].startswith("docs/orchestration/"), "smoke_receipt is not a plain repo path")
     return p
+
+
+def packsmoke_lines(table, pool):
+    """The packed smoke (the director, 2026-12-15): ONE debug node of POOL running PACK_MAX[pool] f0r4 members at once
+    through sbatch_f0_pack.sh: the smoke member and the next ones by name. At most 0.25 node-h (1 node x 0:15)."""
+    need(pool in POOLS, f"pool {pool!r}")
+    names = sorted(m["name"] for m in table["members"] if m["class"] == "f0r4")
+    need(SMOKE_MEMBER in names, "the smoke member is not an f0r4 member")
+    i = names.index(SMOKE_MEMBER)
+    chunk = (names[i:] + names[:i])[:PACK_MAX[pool]]
+    need(len(chunk) == PACK_MAX[pool] and len(set(chunk)) == len(chunk), "not enough f0r4 members for a full pack")
+    j = f"eav139_f0k_{pool}"
+    a = ["sbatch", "--parsable", "-A", POOLS[pool], "-C", pool, "-q", "debug", "-t", SMOKE_TL, "-N", "1",
+         "--exclusive", "--no-requeue", *(["--gpus-per-node=4"] if pool == "gpu" else []), "-J", j,
+         "-o", "{PW}/logs/%x_%j.out", "{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", "{PRODUCER_COMMIT}", pool, *chunk]
+    need(sbatch_parse(a)[0] == pool, "packed smoke line pool")
+    need(tl_s(SMOKE_TL) / 3600 <= SMOKE_GPU_NODE_H, "the packed smoke can charge more than 0.25 node-h")
+    return {"pool": pool, "members": chunk, "name": j, "line": a, "node_h_max": SMOKE_GPU_NODE_H}
 
 
 def production_lines(table, params):
@@ -541,6 +561,7 @@ def production_lines(table, params):
     need(len(lines) <= 999 and sorted(covered) == sorted(m["name"] for m in table["members"]),
          "the lines do not cover every member exactly once")
     return {"pool": pool, "pack": k, "time_limit": tl, "jobs": len(lines), "members": len(covered),
+            "need_kib": params["need_kib"],
             "node_h_max": round(len(lines) * tl_s(tl) / 3600, 4), "lines": lines}
 
 
@@ -709,6 +730,7 @@ def main(argv=None):
     p = sub.add_parser("postfetch"); tbl(p); p.add_argument("--root", default=ROOT)
     p.add_argument("--receipt", required=True)
     p = sub.add_parser("smoke"); tbl(p)
+    p = sub.add_parser("packsmoke"); tbl(p); p.add_argument("--pool", required=True)
     p = sub.add_parser("production"); tbl(p)
     p.add_argument("--params", required=True); p.add_argument("--expect-params-sha256", required=True)
     p = sub.add_parser("preflight"); tbl(p); p.add_argument("--root", default=ROOT)
@@ -751,6 +773,8 @@ def main(argv=None):
             return 0 if ok else 3
         elif a.cmd == "smoke":
             print(json.dumps(smoke_lines(t), indent=1, sort_keys=True))
+        elif a.cmd == "packsmoke":
+            print(json.dumps(packsmoke_lines(t, a.pool), indent=1, sort_keys=True))
         elif a.cmd == "production":
             print(json.dumps(production_lines(t, load_params(a.params, a.expect_params_sha256)), indent=1,
                              sort_keys=True))

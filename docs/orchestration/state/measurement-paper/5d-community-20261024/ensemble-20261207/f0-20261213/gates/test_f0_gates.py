@@ -466,7 +466,7 @@ class Sbatch(unittest.TestCase):
             if f.endswith(".sh"):
                 with open(os.path.join(HERE, f), encoding="utf-8") as fh:
                     n[f] = g.scan(fh.read(), f)
-        self.assertEqual(n, {"sbatch_f0_member.sh": 0})        # the job submits nothing; the launcher is not here yet
+        self.assertEqual(n, {"sbatch_f0_member.sh": 0, "sbatch_f0_pack.sh": 0})   # the jobs submit nothing
         two = "sbatch -A m3246 -C cpu -q debug -t 1 j.sh\nid=$(sbatch -A m3246_g -C gpu -q debug -t 1 j.sh)\n"
         self.assertEqual(g.scan(two, "control"), 2)              # the same scan counts real calls
 
@@ -488,7 +488,7 @@ class Sbatch(unittest.TestCase):
         return t
 
     PARAMS = {"schema": "f0-step4-params/1", "pool": "cpu", "pack": 4, "time_limit": "01:30:00", "wall_s_max": 3000,
-              "smoke_receipt": "docs/orchestration/state/x/smoke-fetch"}
+              "need_kib": 104857600, "smoke_receipt": "docs/orchestration/state/x/smoke-fetch"}
 
     def params_file(self, **kw):
         d = tmpdir("f0p-")
@@ -525,6 +525,21 @@ class Sbatch(unittest.TestCase):
                     self.assertEqual(a[i + 5:], ln["members"])
             self.assertEqual(out["node_h_max"], round(jobs * 1.5, 4))
 
+    def test_packsmoke_one_node_full_pack(self):
+        t = g.load_table(TABLE, table_sha())
+        for pool, k in (("gpu", 2), ("cpu", 4)):
+            s = g.packsmoke_lines(t, pool)
+            a = s["line"]
+            self.assertEqual(g.sbatch_ok(a), pool)
+            self.assertEqual((len(s["members"]), s["members"][0], s["name"]), (k, g.SMOKE_MEMBER, f"eav139_f0k_{pool}"))
+            self.assertEqual({m["class"] for m in t["members"] if m["name"] in s["members"]}, {"f0r4"})
+            self.assertEqual((a[a.index("-q") + 1], a[a.index("-t") + 1], a[a.index("-N") + 1]), ("debug", "00:15:00", "1"))
+            i = a.index("{PW}/job/sbatch_f0_pack.sh")
+            self.assertEqual(a[i + 1:i + 5] + a[i + 5:], ["{PW}", "{M}", "{PRODUCER_COMMIT}", pool, *s["members"]])
+            self.assertLessEqual(s["node_h_max"], 0.25)
+        with self.assertRaisesRegex(g.Refused, "pool"):
+            g.packsmoke_lines(t, "knl")
+
     def test_production_refuses_an_unresolved_producer(self):
         t = self.prod_table()
         t["producer_commit"]["f0r3"] = None
@@ -534,7 +549,8 @@ class Sbatch(unittest.TestCase):
     def test_production_params_refusals(self):
         bad = {"pack": ({"pack": 5}, "pack 5"), "gpu pack": ({"pool": "gpu", "pack": 4}, "pack 4"),
                "pack 0": ({"pack": 0}, "pack 0"), "pack bool": ({"pack": True}, "pack True"),
-               "pool": ({"pool": "knl"}, "pool"), "short tl": ({"time_limit": "01:14:59"}, "under 1.5"),
+               "pool": ({"pool": "knl"}, "pool"), "kib": ({"need_kib": 0}, "need_kib"),
+               "kib float": ({"need_kib": 1.5}, "need_kib"), "short tl": ({"time_limit": "01:14:59"}, "under 1.5"),
                "tl form": ({"time_limit": "1:30:00"}, "HH:MM:SS"), "wall": ({"wall_s_max": 0}, "positive"),
                "receipt": ({"smoke_receipt": "/abs/x"}, "plain repo path"),
                "receipt dots": ({"smoke_receipt": "docs/orchestration/../x"}, "plain repo path")}

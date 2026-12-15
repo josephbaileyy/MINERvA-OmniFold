@@ -107,7 +107,7 @@ esac
 # <<< fleet portability
 SL=$HERE/login_f0.sh
 SF=$HERE/fetch_f0.sh
-SL_SHA=a4a387db10da0576ca306f60c740b3fe20980ebd732f80166cbccca6165db1c0
+SL_SHA=b195308b0a70fd8fc20790eca93f8765f872b5bbdc612f92333e0a0debc7999e
 SF_SHA=e3d5dc5abf95eafce8e5cb60f26a213b78dddb27e557806af5fd8b34d53dd651
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
