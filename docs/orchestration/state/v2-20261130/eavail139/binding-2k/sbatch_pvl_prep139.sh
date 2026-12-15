@@ -1,7 +1,9 @@
 #!/bin/bash
-#SBATCH --account=m3246
-#SBATCH --constraint=cpu
+#SBATCH --account=m3246_g
+#SBATCH --constraint=gpu
 #SBATCH --nodes=1
+#SBATCH --gpus-per-node=4
+#SBATCH --exclusive
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
 #SBATCH --no-requeue
