@@ -1,0 +1,35 @@
+#!/bin/bash
+H=31cfbbff3709f48a1c1281b97210fee146567a04
+M=/tmp/claude-1000/s/775382910948/scratchpad/mut-run-31cfbbff
+D=/home/agent/lr-wt/docs/orchestration/state/v2-20261130/eavail139/binding-2k
+P=/Users/josephbailey/miniconda3/bin/python3
+LOG=$M/log.txt
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+cd "$D" || { echo "ABORT $(date -u +%FT%TZ) cannot cd" >> "$LOG"; exit 9; }
+check() {
+  got=$(git rev-parse HEAD) || { echo "ABORT $(date -u +%FT%TZ) rev-parse failed ($1)" >> "$LOG"; exit 9; }
+  st=$(git status --porcelain) || { echo "ABORT $(date -u +%FT%TZ) status failed ($1)" >> "$LOG"; exit 9; }
+  if [ "$got" != "$H" ] || [ -n "$st" ]; then echo "ABORT $(date -u +%FT%TZ) $1: head $got (want $H) dirty=[${st:0:200}]" >> "$LOG"; exit 9; fi
+}
+check pre
+echo "START $(date -u +%FT%TZ) head $H" >> "$LOG"
+# 2. BASELINE-ONLY pass: the runner with M emptied (clone, sparse checkout, both suites, no mutant)
+"$P" -B -c "import sys; sys.path.insert(0, '$D'); import mutants_2k as m; m.M[:] = []; sys.exit(m.main(['$M/baseline.json']))" > "$M/baseline.txt" 2>&1
+brc=$?
+sed 's/^/  /' "$M/baseline.txt" >> "$LOG"
+echo "BASELINE-ONLY rc=$brc" >> "$LOG"
+[ "$brc" -eq 0 ] || { echo "STOP $(date -u +%FT%TZ) baseline-only rc=$brc" >> "$LOG"; exit 3; }
+for t in binding connect; do
+  "$P" -B -m unittest -v "test_${t}_2k" > "$M/direct-$t.txt" 2>&1; echo "rc=$?" >> "$M/direct-$t.txt"
+done
+check after-direct
+"$P" -B "$M/census.py" "$M/baseline.json" "$M/direct-binding.txt" "$M/direct-connect.txt" >> "$LOG" 2>&1
+crc=$?
+[ "$crc" -eq 0 ] || { echo "STOP $(date -u +%FT%TZ) census rc=$crc" >> "$LOG"; exit 4; }
+# 3. the 2 mutants
+"$P" -B mutants_2k.py --names CONFIG_UNTRACKED_OK,LISTING_FILES_ONLY "$M/mutants-31cfbbff.json" > "$M/mutants.txt" 2>&1
+mrc=$?
+sed 's/^/  /' "$M/mutants.txt" >> "$LOG"
+check post
+echo "MUTANTS rc=$mrc" >> "$LOG"
+exit $mrc

@@ -1,0 +1,24 @@
+import json, re, sys
+# argv: baseline.json direct-binding.txt direct-connect.txt ; exit 0 only if every condition holds
+b = json.load(open(sys.argv[1]))
+want = {"test_binding_2k.py": (21, 0), "test_connect_2k.py": (57, 1)}
+ok = True
+for i, (test, path) in enumerate([("test_binding_2k.py", sys.argv[2]), ("test_connect_2k.py", sys.argv[3])]):
+    rec = b["baseline"][test]
+    clone_skips = sorted(rec.get("skipped_allowed", []))
+    txt = open(path).read()
+    rcm = re.findall(r"^rc=(\d+)$", txt, re.M)
+    reasons = re.findall(r"""\.\.\. skipped (?:'([^'\n]*)'|"([^"\n]*)")$""", txt, re.M)
+    reasons = [a or c for a, c in reasons]
+    m = re.search(r"^(OK|FAILED)(?: \((.*)\))?$", txt, re.M)
+    n = int(re.search(r"skipped=(\d+)", m.group(2) or "").group(1)) if m and "skipped=" in (m.group(2) or "") else 0
+    ran = int(re.search(r"^Ran (\d+) tests?", txt, re.M).group(1))
+    power = [r for r in reasons if re.search(r"power|fleet_test_support|predicate", r, re.I)]
+    by = {}
+    for r in reasons: by[r] = by.get(r, 0) + 1
+    good = (rec["rc"] == 0 and not rec["not_ok"] and rcm == ["0"] and m and m.group(1) == "OK" and not power
+            and sum(by.values()) == n and len(clone_skips) == n and rec["tests"] == ran and (ran, n) == want[test])
+    print(f"CENSUS {test}: clone rc={rec['rc']} tests={rec['tests']} skips={clone_skips} | live rc={rcm} ran={ran} "
+          f"skipped={n} by_reason={by} power={len(power)} -> {'OK' if good else 'STOP'}")
+    ok = ok and bool(good)
+sys.exit(0 if ok else 1)

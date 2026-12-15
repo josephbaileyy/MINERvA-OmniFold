@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, setA): the array job driver. One class table, run as Slurm arrays of members
+"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, cresp135, setA, cresp139): the array job driver. One class table, run as Slurm arrays of members
 under the bound plan, every gate checked in code. Built from ll5d-launch's driver (the passes, the plan, the debug
 receipt and its sacct gate, the witness rule) and pilot-c's runner (the data wrapper's members, their verdict rule,
 C-REPEAT), whose functions it imports (``run_pilot``, FROZEN) rather than copies.
@@ -106,7 +106,14 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
             # (pilot-c's m1) on P'' (abdc88c5 + the fix's declared files, tag producer-abdc88c5-ki113); its roster is
             # exactly ``roster_members`` of the C_stat set A rows, not all of them
             "setA": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_stat set A", "fixval": True,
-                     "roster_members": ("data_b1_j101.npz",), "attempts": "attempts-setA"}}
+                     "roster_members": ("data_b1_j101.npz",), "attempts": "attempts-setA"},
+            # C_resp's DEF 139 array (make_arrays_a_tables.py build_cresp139): all 11 rows, each a DEF 139
+            # reproduction by C-BIND against its U-B 2e product (the committed 139 roster, never the 135 digests), one
+            # kinematics table per member's dump (ENSEMBLE §403); a census class like cresp135. Its member budget is
+            # U-B's longest 2e step (1033.5 s, fetch-20261213-ub lane 5 steps.json) x 1.25, not pilot-c's
+            "cresp139": {"n_members": 11, "writer": "s5p_numerics", "manifest_ensemble": "C_resp", "census": True,
+                         "roster139": True, "per_member_tables": True, "job_tag": "c39", "member_budget_s": 1292,
+                         "attempts": "attempts-cresp139"}}
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -117,7 +124,9 @@ DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEffic
                  "universes139": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"),
                  "cresp135": ("mp1s1_zero_b-_j-",),
                  # its one member: the smoke runs the real member once before the arrays
-                 "setA": ("data_b1_j101",)}
+                 "setA": ("data_b1_j101",),
+                 # U-B's slowest 2e unfold (lane 5, 1033.5 s): the smoke confirms the budget on the worst case
+                 "cresp139": ("mp1s1_other_p1_b-_j-",)}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
 # exactly the classes login names its debug PW after (setA has a capital: read 1 of LANE 2, BLOCKER)
 DEBUG_PW = re.compile(r"ensemble-debug-arraysa-(?:" + "|".join(map(re.escape, CLASSES)) + r")-\d{8}T\d{6}Z")
@@ -158,6 +167,19 @@ def job_names(cls: str) -> dict:
     tag = CLASSES[cls].get("job_tag", cls[:3])
     return {"debug": f"ensarradbg_{tag}", "first": f"ensarra_first_{tag}", "main": f"ensarra_main_{tag}",
             "repeat": f"ensarra_rep_{tag}"}
+
+
+def member_budget_s(cls: str) -> float:
+    """The smoke's per-member time confirmation: MEMBER_BUDGET_S, or the class's own measured budget."""
+    return CLASSES[cls].get("member_budget_s", MEMBER_BUDGET_S)
+
+
+def table_specs(table: dict, cls: str) -> list[dict]:
+    """The class's kinematics-table steps, each {path, cmd, member}: the ONE shared table (member None), or one per
+    member for a per-dump class (``tables``; check_table has checked them)."""
+    if CLASSES[cls].get("per_member_tables"):
+        return list(table["tables"])
+    return [{**obj(table.get("table")), "member": None}]
 
 
 def reference_free(cls: str) -> bool:
@@ -287,6 +309,10 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
             raise Refused(f"{cls}: its roster members {list(subset)} are not {spec['n_members']} rows of the roster")
         roster = {k: roster[k] for k in subset}
     got = {Path(m["reference"]).name: m["reference_sha256"] for m in members}
+    if spec.get("roster139"):
+        # DEF 139 C-BIND: the members are the frozen roster's rows BY NAME; their references are the committed 139
+        # roster's rows (location pscratch:<reference>), and every member's cmd names that roster at DEF 139
+        roster = cbind_roster_139(table, members, wrapper, roster)
     if got != roster:
         raise Refused(f"the table's {len(got)} members are not the frozen roster's {len(roster)} {cls} rows")
     if not rp.HEX40.fullmatch(str(table.get("producer_commit"))):
@@ -301,8 +327,10 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
         # the cmd runs what was checked: its writer, reference, digest, producer and its own pinned argv (read 1 of
         # LANE 2, MAJOR: a table could keep these fields and point the cmd elsewhere). Each option is read in either
         # spelling its parser accepts, counted together (read-cresp-2: --argv-json=<path> is one option)
+        # (a DEF 139 class's reference is its roster row's absolute pscratch location, checked by cbind_roster_139)
         cmd = m["cmd"]
-        want = {"--writer": spec["writer"], "--reference": f"{{W}}/{m['reference']}",
+        ref_want = m["reference"] if spec.get("roster139") else f"{{W}}/{m['reference']}"
+        want = {"--writer": spec["writer"], "--reference": ref_want,
                 "--expect-reference-sha256": m["reference_sha256"], "--producer-repo": "{PROD}"}
         if {k: producer_option(cmd, k) for k in want} != want or "--reference-free" in cmd:
             raise Refused(f"{m['name']}: its cmd does not run the table's writer, reference, digest and producer")
@@ -319,12 +347,69 @@ def check_table(table: dict, cls: str, wrapper: Path) -> list[dict]:
                 raise Refused(f"{m['name']}: a census class member needs reads {{absolute path: sha256}} and no "
                               f"reads_receipted")
     if spec.get("census") is True:
-        census_reads_are_the_argv(table, members, wrapper)
+        census_reads_are_the_argv(table, members, wrapper, per_member=spec.get("per_member_tables") is True)
     if spec.get("fixval"):
         fixval_route(table, members)
-    if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
+    if spec.get("per_member_tables"):
+        per_member_tables(table, members)
+    elif not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
         raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
     return members
+
+
+def cbind_roster_139(table: dict, members: list[dict], wrapper: Path, roster135: dict) -> dict:
+    """{file name: sha256} of the class's committed DEF 139 roster, whose names are EXACTLY the frozen roster's rows of
+    the class; each member's reference is its row's pscratch location, and its cmd runs DEF 139 on that roster."""
+    ref = table.get("roster")
+    raw = committed(wrapper, ref, "the class's DEF 139 roster").decode()
+    if not raw.endswith("\n") or "\r" in raw:
+        raise Refused("the DEF 139 roster is not LF-terminated lines")
+    lines = raw.split("\n")[:-1]
+    if not lines or lines[0] != "ensemble\tset\tcontent\tfile_name\tsha256\tlocation":
+        raise Refused("the DEF 139 roster's header is not ensemble/set/content/file_name/sha256/location")
+    rows = {}
+    for line in lines[1:]:
+        f = line.split("\t")
+        if len(f) != 6 or f[0] != "C_resp" or f[2] != "fine-grid unfold" or not HEX64.fullmatch(f[4]) \
+                or not f[5].startswith("pscratch:/") or f[3] in rows:
+            raise Refused(f"the DEF 139 roster: a malformed or repeated row {line!r}")
+        rows[f[3]] = (f[4], f[5][len("pscratch:"):])
+    if set(rows) != set(roster135):
+        raise Refused(f"the DEF 139 roster's rows {sorted(rows)} are not the frozen roster's {sorted(roster135)}")
+    for m in members:
+        row = rows.get(Path(str(m.get("reference"))).name)
+        if row is None or (m.get("reference_sha256"), m.get("reference")) != row:
+            raise Refused(f"{m.get('name')}: its reference is not its DEF 139 roster row")
+        cmd = m["cmd"]
+        if (one_option(cmd, "--definition", m["name"]), one_option(cmd, "--roster", m["name"]),
+                one_option(cmd, "--expect-roster-sha256", m["name"]), one_option(cmd, "--reference", m["name"]),
+                one_option(cmd, "--expect-reference-sha256", m["name"])) != \
+                ("139", "{W}/" + ref["path"], ref["sha256"], row[1], row[0]):
+            raise Refused(f"{m['name']}: its cmd does not run DEF 139 C-BIND on the committed roster and its row")
+    return {k: v[0] for k, v in rows.items()}
+
+
+def per_member_tables(table: dict, members: list[dict]) -> None:
+    """A per-dump class (ENSEMBLE §403): ``tables`` holds ONE step per member, in member order, each at a distinct
+    table/<file> path, its cmd a DEF 139 --make-table on THAT member's argv file with that member's --input-root set;
+    no shared ``table``."""
+    specs = table.get("tables")
+    if "table" in table or not isinstance(specs, list) or len(specs) != len(members) \
+            or not all(isinstance(t, dict) and set(t) == {"member", "path", "cmd"} for t in specs):
+        raise Refused("a per-dump class needs tables: one {member, path, cmd} per member, and no shared table")
+    paths = [t["path"] for t in specs]
+    if len(set(map(str, paths))) != len(paths) or not all(TABLE_REL.fullmatch(str(p)) for p in paths):
+        raise Refused(f"the table steps' paths {paths} are not distinct table/<file name>")
+    for t, m in zip(specs, members):
+        cmd = t["cmd"]
+        if t["member"] != m["name"] or m.get("table") != t["path"]:
+            raise Refused(f"table step {t['member']!r}: not member {m['name']}'s, at its table path")
+        if not (isinstance(cmd, list) and all(isinstance(x, str) for x in cmd)) or cmd.count("--make-table") != 1:
+            raise Refused(f"{m['name']}: its table step's cmd is not a --make-table list of strings")
+        if (one_option(cmd, "--argv-json", m["name"]), one_option(cmd, "--definition", m["name"])) != \
+                (one_option(m["cmd"], "--argv-json", m["name"]), "139") \
+                or sorted(cmd_roots(cmd)) != sorted(cmd_roots(m["cmd"])):
+            raise Refused(f"{m['name']}: its table step does not read its argv file at DEF 139 with its --input-root set")
 
 
 #: a census member's producer argv may hold only the MP-1 S1 unfold line's options (mp1_s1_tables.py:51-58), so no
@@ -342,7 +427,7 @@ def one_option(cmd: list, name: str, who: str) -> str:
     return value
 
 
-def census_reads_are_the_argv(table: dict, members: list[dict], wrapper: Path) -> None:
+def census_reads_are_the_argv(table: dict, members: list[dict], wrapper: Path, per_member: bool = False) -> None:
     """A census class (read-cresp-1/-2, MAJOR): each member's ``reads`` is EXACTLY the --npz and --bkg its pinned argv
     file names, at that file's --expect-*-sha256, so no input the producer opens escapes the census; the argv file is
     opened only as a plain committed file under W at the pin its inputs_sha256 gives, holds only the MP-1 S1 line's
@@ -365,6 +450,8 @@ def census_reads_are_the_argv(table: dict, members: list[dict], wrapper: Path) -
         if None in want or None in want.values() or len(want) != 2 or want != m["reads"]:
             raise Refused(f"{m['name']}: its reads are not exactly the --npz and --bkg its argv reads, at their pins")
         files.add(rel)
+    if per_member:                                 # a per-dump class: per_member_tables checks each step
+        return
     tcmd = obj(table.get("table")).get("cmd")
     if not (isinstance(tcmd, list) and all(isinstance(x, str) for x in tcmd)):
         raise Refused("the table step's cmd is not a list of strings")
@@ -674,18 +761,19 @@ def json_named(cmd: list[str], wrapper: Path) -> list[str]:
     return out
 
 
-def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path) -> int:
+def check_reads(table: dict, members: list[dict], wrapper: Path, producer: Path, cls: str) -> int:
     roots = rp.fence_roots(wrapper, table["fence"])
     values = {**rp.BLIND_DUMMIES, "W": wrapper, "PROD": producer}
     n = 0
-    tcmd = rp.fill(table["table"]["cmd"], values)
-    tjson = json_named(tcmd, wrapper)            # paths checked BEFORE the frozen blinding check opens a byte (read 3)
-    rp.check_blinding("table", tcmd, [], wrapper)
-    for p in [*tcmd, *tjson]:                                     # the table step is a read too (read 2, #1)
-        if rp.names_tape(p):                     # every decoded string, whatever file it came from (read 4, #1)
-            raise Refused(f"the table step: {p} names a blinded staged path (the blinding rule)")
-        if fence_hit(p, roots):
-            raise Refused(f"the table step: {p} names a cov2d protected path")
+    for spec in table_specs(table, cls):                                   # each table step is a read too
+        tcmd = rp.fill(spec["cmd"], values)
+        tjson = json_named(tcmd, wrapper)        # paths checked BEFORE the frozen blinding check opens a byte (read 3)
+        rp.check_blinding("table", tcmd, [], wrapper)
+        for p in [*tcmd, *tjson]:                                 # the table step is a read too (read 2, #1)
+            if rp.names_tape(p):                 # every decoded string, whatever file it came from (read 4, #1)
+                raise Refused(f"the table step: {p} names a blinded staged path (the blinding rule)")
+            if fence_hit(p, roots):
+                raise Refused(f"the table step: {p} names a cov2d protected path")
     for m in members:
         reads = m.get("reads_receipted") or {}
         plain = m.get("reads") or {}                     # DEF 139: {path: sha256}, re-hashed by the census
@@ -744,6 +832,8 @@ def census_pins(members: list[dict], anchors: list[dict], validations: dict | No
     for m in members:
         for p, d in m["reads"].items():
             add(p, d, m["name"])
+        if str(m.get("reference", "")).startswith("/"):   # an in-place C-BIND reference (cresp139's U-B products):
+            add(m["reference"], m.get("reference_sha256"), m["name"])   # hashed before any charge (read-cresp139-1)
     for an in anchors:
         add(an.get("reference"), an.get("reference_sha256"), an["name"])
         for p, d in obj(an.get("read_pins")).items():
@@ -1085,14 +1175,17 @@ def debug_gate(spec, wrapper: Path, cls: str, members: list[dict], table: dict, 
               "producer": d.get("producer_commit") == table["producer_commit"],
               "code": d.get("code") == code_digests(wrapper),
               "deploy": d.get("deploy_commit") == deploy_head(wrapper),
-              "table_step": obj(d.get("table_step")).get("rc") == 0,
+              "table_step": (set(obj(d.get("table_steps"))) == want
+                             and all(obj(s).get("rc") == 0 and HEX64.fullmatch(str(obj(s).get("sha256")))
+                                     for s in obj(d.get("table_steps")).values()))
+                            if CLASSES[cls].get("per_member_tables") else obj(d.get("table_step")).get("rc") == 0,
               "members": set(rows) == want and all(r.get("rc") == 0 and r.get("verdict") == "PASS"
                                                    for r in rows.values()),
               # the plan's confirmation (the director, 2026-12-10): every member step under MEMBER_BUDGET_S. A row's
               # seconds can only OVERSTATE its step (run_members waits in launch order), so this never passes late.
               "member_time": bool(rows) and all(isinstance(r.get("seconds"), (int, float))
                                                 and not isinstance(r.get("seconds"), bool)
-                                                and 0 < r["seconds"] < MEMBER_BUDGET_S for r in rows.values()),
+                                                and 0 < r["seconds"] < member_budget_s(cls) for r in rows.values()),
               "plan": plan_sha256 is None or obj(d.get("committed_plan")).get("sha256") == plan_sha256}
     failed = [k for k, v in checks.items() if not v]
     if failed:
@@ -1126,7 +1219,10 @@ def task_members(members: list[dict], n: int, k: int) -> list[dict]:
     return members[k * n:(k + 1) * n]
 
 
-def step_cmd(member: dict, wrapper: Path, producer: Path, table_path: Path, out: Path, root: Path) -> list[str]:
+def step_cmd(member: dict, wrapper: Path, producer: Path, table_path, out: Path, root: Path) -> list[str]:
+    """The member's cmd filled; ``table_path`` is the shared table's path, or {member: path} for a per-dump class."""
+    if isinstance(table_path, dict):
+        table_path = table_path[member["name"]]
     return rp.fill(member["cmd"], {"W": wrapper, "PROD": producer, "TABLE": table_path, "OUT": out, "ROOT": root})
 
 
@@ -1211,7 +1307,7 @@ def launch(cmd, log, srun, python, name):
     return rp.launch(cmd, log, srun, python, name)
 
 
-def run_members(g: dict, a, root: Path, members: list[dict], table_path: Path, record: dict) -> bool:
+def run_members(g: dict, a, root: Path, members: list[dict], table_path, record: dict) -> bool:
     logs = root / "logs"
     logs.mkdir()
     ok = True
@@ -1254,20 +1350,36 @@ def run_members(g: dict, a, root: Path, members: list[dict], table_path: Path, r
     return ok
 
 
-def table_step(g: dict, a, root: Path, record: dict) -> Path | None:
-    """The shared kinematics table, built once under ``root`` by the table's ``table.cmd``."""
-    t = g["table"]["table"]
+def make_one_table(g: dict, a, root: Path, t: dict, log: str) -> dict:
+    """One kinematics-table step under ``root`` by ``t["cmd"]``, its record."""
     path = root / t["path"]
     cmd = rp.fill(t["cmd"], {"W": g["wrapper"], "PROD": a.producer, "TABLE": path, "ROOT": root})
-    (root / "logs-table").mkdir()
     started = time.monotonic()
-    proc, argv, files = launch(cmd, root / "logs-table" / "make-table", a.srun, a.python, "make-table")
+    proc, argv, files = launch(cmd, root / "logs-table" / log, a.srun, a.python, "make-table")   # the step name
     rc = proc.wait()
     for fh in files:
         fh.close()
-    record["table_step"] = {"path": str(path), "argv": argv, "rc": rc, "seconds": round(time.monotonic() - started, 3),
-                            "sha256": rp.sha256_file(path) if rc == 0 and path.is_file() else None}
-    return path if record["table_step"]["sha256"] else None
+    return {"path": str(path), "argv": argv, "rc": rc, "seconds": round(time.monotonic() - started, 3),
+            "sha256": rp.sha256_file(path) if rc == 0 and path.is_file() else None}
+
+
+def table_step(g: dict, a, root: Path, record: dict, members: list[dict] | None = None):
+    """The kinematics table(s) under ``root``: the shared one (its Path, record ``table_step``), or for a per-dump
+    class the tables of ``members`` (all members if None), one after another ({member: Path}, record ``table_steps``).
+    None if any step failed: no member then starts."""
+    (root / "logs-table").mkdir()
+    cls = g["table"]["class"]                    # check_table: the table's class is --class
+    if not CLASSES[cls].get("per_member_tables"):
+        record["table_step"] = make_one_table(g, a, root, g["table"]["table"], "make-table")
+        return root / g["table"]["table"]["path"] if record["table_step"]["sha256"] else None
+    want = None if members is None else {m["name"] for m in members}
+    record["table_steps"] = {}
+    for t in table_specs(g["table"], cls):
+        if want is None or t["member"] in want:
+            record["table_steps"][t["member"]] = make_one_table(g, a, root, t, f"make-table-{t['member']}")
+            if not record["table_steps"][t["member"]]["sha256"]:
+                return None
+    return {k: Path(v["path"]) for k, v in record["table_steps"].items()}
 
 
 def witness_gate(main_rec: dict, record: dict, task) -> None:
@@ -1293,9 +1405,28 @@ def first_table(a, g: dict, record: dict) -> Path:
     if a.which == "first":
         return Path()
     first = json.loads((a.pw / "first" / "arrays-run.json").read_text())
-    ts = first.get("table_step") or {}
     if not (first.get("pass_all") is True and first.get("table") == g["table_ref"] and first.get("plan") == g["plan_ref"]
-            and first.get("preflight") == record["preflight"] and HEX64.fullmatch(str(ts.get("sha256")))):
+            and first.get("preflight") == record["preflight"]):
+        raise Refused("the first step's record is not a PASS on this table, plan and preflight")
+    cls = g["table"]["class"]                    # check_table: the table's class is --class
+    if CLASSES[cls].get("per_member_tables"):
+        # every member's table, each re-hashed against the first step's record of it (and only those)
+        steps = obj(first.get("table_steps"))
+        specs = table_specs(g["table"], cls)
+        if set(steps) != {t["member"] for t in specs}:
+            raise Refused("the first step did not record exactly one table step per member")
+        out, rec = {}, {}
+        for t in specs:
+            digest = obj(steps[t["member"]]).get("sha256")
+            path = a.pw / "first" / t["path"]
+            if obj(steps[t["member"]]).get("rc") != 0 or not HEX64.fullmatch(str(digest)) \
+                    or rp.sha256_file(path) != digest:
+                raise Refused(f"{path} is not the table the first step recorded for {t['member']}")
+            out[t["member"]], rec[t["member"]] = path, {"path": str(path), "sha256": digest}
+        record["kinematics_table"] = rec
+        return out
+    ts = first.get("table_step") or {}
+    if not HEX64.fullmatch(str(ts.get("sha256"))):
         raise Refused("the first step's record is not a PASS on this table, plan and preflight")
     path = a.pw / "first" / g["table"]["table"]["path"]
     if rp.sha256_file(path) != ts["sha256"]:
@@ -1333,7 +1464,7 @@ def gates(a) -> dict:
     anchors = table_anchors(table, a.cls)
     check_inputs([*members, *anchors], wrapper)
     check_producer([*members, *anchors], a.producer)
-    n_reads = check_reads(table, [*members, *anchors], wrapper, a.producer)
+    n_reads = check_reads(table, [*members, *anchors], wrapper, a.producer, a.cls)
     census = census_139(a, members, anchors, table.get("validations")) if census_class(a.cls) else None
     if census is not None:
         n_reads += len(census)
@@ -1417,7 +1548,7 @@ def main(argv=None) -> int:
             record["members"] = [m["name"] for m in mine]
             if g.get("census") is not None:
                 record["input_census"] = g["census"]
-            table_path = table_step(g, a, root, record)
+            table_path = table_step(g, a, root, record, mine)
             record["pass_all"] = bool(table_path) and run_members(g, a, root, mine, table_path, record)
             record["end_utc"] = now()
             write_json_x(root / "debug-run.json", record)
