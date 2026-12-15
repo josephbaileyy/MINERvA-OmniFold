@@ -21,8 +21,36 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+import importlib.util as _fts_ilu  # noqa: E402  the fleet VM's launcher-test support (docs/orchestration/fleet-power)
+_fts_path = next(str(p / "docs/orchestration/fleet-power/fleet_test_support.py") for p in Path(os.path.abspath(__file__)).parents
+                 if (p / "docs/orchestration/fleet-power/fleet_test_support.py").is_file())
+_fts_spec = _fts_ilu.spec_from_file_location("fleet_test_support", _fts_path)
+fts = _fts_ilu.module_from_spec(_fts_spec)
+_fts_spec.loader.exec_module(fts)
 REL = HERE.relative_to(REPO).as_posix()
 sys.path.insert(0, str(HERE))
+
+
+def setUpModule():
+    # The fixtures assume the laptop's umask 022; omni-fleet's default is 0002 (group-writable fixture dirs, which the
+    # gates correctly refuse). Pinned here so the suite means the same on every host (director, 2026-12-14). The
+    # launchers' own umask is not this: login/stager pin 077 themselves, connect's comes from the portability sweep.
+    global _UMASK, _TMP
+    _UMASK = os.umask(0o022)
+    # The director (2026-12-14), found in stage0fetch: a test that calls self.setUp() again replaced self.d, and
+    # tearDown removed only the last one, so dirs were left in TMPDIR. Every in-process temp dir now goes under one
+    # private dir per run, and tearDownModule fails the run if anything is left in it.
+    _TMP = tempfile.mkdtemp(prefix="tps-suite-")
+    tempfile.tempdir = _TMP
+
+
+def tearDownModule():
+    os.umask(_UMASK)
+    tempfile.tempdir = None
+    left = sorted(os.listdir(_TMP))
+    if left:
+        raise AssertionError(f"the suite left {len(left)} temp entries in {_TMP}: {left[:5]}")
+    os.rmdir(_TMP)
 import make_tapestage as mk  # noqa: E402
 import stage_tape as st  # noqa: E402
 
@@ -63,6 +91,19 @@ def unlock(d):
     for root, dirs, _ in os.walk(d):
         for x in dirs:
             os.chmod(os.path.join(root, x), 0o755)
+
+
+def scrub(d):
+    """remove a fixture dir as the tearDowns do (dirs 0755, files 0644, links untouched); a dir already gone is fine.
+    Login.setUp registers it for its own self.d, so a test that calls self.setUp() again leaves nothing behind."""
+    if not os.path.lexists(d):
+        return
+    unlock(d)
+    for root, _, fs in os.walk(d):
+        for f in fs:
+            if not os.path.islink(os.path.join(root, f)):
+                os.chmod(os.path.join(root, f), 0o644)
+    shutil.rmtree(d)
 
 
 class Stager(unittest.TestCase):
@@ -285,6 +326,7 @@ exit ${{T_HSI_RC:-0}}''')
         def swapped(path):
             if str(path).endswith("lat_em_m1.npz.partial"):
                 data = Path(path).read_bytes()
+                os.link(path, str(path) + ".keep")            # the old inode stays alive, so the new one differs (ext4 reuses)
                 os.unlink(path)
                 Path(path).write_bytes(data)                  # the same bytes, a new inode
             return real(path)
@@ -302,6 +344,7 @@ exit ${{T_HSI_RC:-0}}''')
             if group == "cresp":
                 p = self.top / "cresp/lateral/lat_em_m1.npz.partial"
                 data = p.read_bytes()
+                os.link(p, str(p) + ".keep")                  # the old inode stays alive, so the new one differs (ext4 reuses)
                 p.unlink()
                 p.write_bytes(data)                           # the verified bytes, a new inode
             return out
@@ -779,7 +822,9 @@ class Generator(unittest.TestCase):
                 if f.is_file():
                     shutil.copy(f, pkg / f.name)
             shutil.copytree(HERE / "tables", pkg / "tables")
-            for rel in (mk.MANIFEST, f"{mk.PRES}/INVENTORY.sha256", f"{mk.PRES}/preserve.log", mk.EAVAIL, mk.VFCHECK,
+            for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh",
+                        "docs/orchestration/fleet-power/render_portable.py", "docs/orchestration/fleet-power/portable.sh",
+                        "docs/orchestration/fleet-power/awake_linux.sh", "docs/orchestration/fleet-power/ledger_linux.sh", mk.MANIFEST, f"{mk.PRES}/INVENTORY.sha256", f"{mk.PRES}/preserve.log", mk.EAVAIL, mk.VFCHECK,
                         f"{mk.RET}/hsi-ls-after.txt", f"{mk.RET}/hashcreate-cstat.log.txt",
                         f"{mk.RET}/hashcreate-central.log.txt"):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -831,6 +876,7 @@ class Login(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="tapestage-login-")).resolve()
+        self.addCleanup(scrub, self.d)
         src = (HERE / "login_tapestage.sh").read_text()
         self.top = self.d / "ps/ensemble-tapestage-20261212"
         src = src.replace(f"TOP={TOP_REAL}\n", f"TOP={self.top}\n", 1)
@@ -967,7 +1013,7 @@ esac''')
         r = self.go("submit", T_DIRTY="1")
         self.assertEqual(r.returncode, 2)
         self.assertIn("STOP the wrapper is not clean at M", r.stdout)
-        shutil.rmtree(self.top)
+        self.assertFalse(self.top.exists(), "D01: the login set its TOP aside")
         (self.clone_src / REL / "stage_tape.py").write_text("# another revision\n")
         r = self.go("submit")
         self.assertEqual(r.returncode, 2, r.stdout)
@@ -1063,7 +1109,7 @@ esac''')
                 self.assertEqual(r.returncode, 2, r.stdout)
                 self.assertIn(msg, r.stdout)
                 self.assertNotIn("sbatch ", self.calls())
-                shutil.rmtree(self.top)
+                self.assertFalse(self.top.exists(), "D01: the login set its TOP aside")
         (self.d / "bin/cp").unlink()
 
     def test_inherited_slurm_variables_are_cleared(self):
@@ -1206,7 +1252,8 @@ class Launcher(unittest.TestCase):
     M = "d" * 40
 
     def setUp(self):
-        self.d = Path(tempfile.mkdtemp(prefix="tapestage-conn-")).resolve()
+        self.d = Path(fts.mkdtemp("tapestage-conn-")).resolve()
+        fts.fleet_checkout(self.d)
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         for f in ("login_tapestage.sh", "fetch_tapestage.sh"):
@@ -1226,7 +1273,7 @@ class Launcher(unittest.TestCase):
         shutil.copytree(HERE / "tables", self.d / "repo" / REL / "tables")
         (self.d / "window.lock").write_text("token=ACK-COV2D-T1\n")
         fake_bin(self.d, "pmset", "echo \"Now drawing from '${T_POWER:-AC Power}'\"")
-        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+${T_CERT_S:-20000}S +%Y-%m-%dT%H:%M:%S)"')
+        fake_bin(self.d, "ssh-keygen", 'echo "        Valid: from 2026-01-01T00:00:00 to $(TZ=UTC date -v+${T_CERT_S:-20000}S +%Y-%m-%dT%H:%M:%S 2>/dev/null || TZ=UTC /bin/date -u -d @$(( $(/bin/date +%s) + ${T_CERT_S:-20000} )) +%Y-%m-%dT%H:%M:%S)"')
         fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin; exit 0')
         fake_bin(self.d, "git", f'''[ "$1" = -C ] && shift 2
 case "$1 $2" in
@@ -1336,6 +1383,7 @@ for root, ds, fs in os.walk(top):
 class Fetch(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="tapestage-fetch-")).resolve()
+        self.addCleanup(os.umask, os.umask(0o022))     # the laptop's umask: the listing pins -rw-r--r-- (the fleet's is 0002)
         self.top = self.d / "top"
         (self.top / "work/logs").mkdir(parents=True)
         (self.top / "work/deploy/wrapper").mkdir(parents=True)
@@ -1375,6 +1423,136 @@ class Fetch(unittest.TestCase):
     def test_usage(self):
         r = subprocess.run(["bash", str(self.script), "fetch", "x"], capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 2)
+
+
+
+
+class LoginD01(unittest.TestCase):
+    """D01 (the director, 2026-12-13; found in stage0fetch, cloned from this login): a STOP after the login made TOP
+    and before sbatch printed anything sets that TOP aside (renamed, never deleted); once sbatch printed anything, TOP
+    stays."""
+    M = Login.M
+    setUp, tearDown, go, calls = Login.setUp, Login.tearDown, Login.go, Login.calls
+
+    def asides(self):
+        return sorted(p for p in self.top.parent.iterdir() if p.name.startswith(self.top.name + ".stopped-"))
+
+    def test_a_failed_sbatch_that_printed_nothing_sets_top_aside_and_the_retry_passes(self):
+        sb = (self.d / "bin/sbatch").read_text()
+        self.assertEqual(sb.count('echo "${T_ID:-101}"'), 1)
+        (self.d / "bin/sbatch").write_text(sb.replace('echo "${T_ID:-101}"', 'printf %s "${T_ID-101}"', 1))
+        r = self.go("submit", T_ID="", T_SB_RC="1")              # rc 1 and nothing on stdout, as a refused submit
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP sbatch rc 1, printed []", r.stdout)
+        self.assertFalse(self.top.exists() or self.top.is_symlink())
+        a = self.asides()
+        self.assertEqual(len(a), 1)
+        self.assertRegex(a[0].name, r"\.stopped-\d{8}T\d{6}Z-\d+$")
+        self.assertIn(f"TOP set aside (no job id): {self.top} -> {a[0]}", r.stdout)
+        self.assertIn("STOP sbatch rc 1", (a[0] / "work/logs/login.log").read_text())   # the evidence is kept
+        self.assertNotIn("scancel", self.calls())
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)          # the retry is not blocked
+        self.assertEqual(self.asides(), a)
+
+    def silent_sbatch(self, after_sbatch):   # sbatch rc 1 with nothing on stdout; squeue runs `after_sbatch` once it ran
+        sb = (self.d / "bin/sbatch").read_text()
+        self.assertEqual(sb.count('echo "${T_ID:-101}"'), 1)
+        (self.d / "bin/sbatch").write_text(sb.replace('echo "${T_ID:-101}"', 'printf %s "${T_ID-101}"', 1))
+        fake_bin(self.d, "squeue", f'echo "squeue $*" >> {self.log}; grep -q "^sbatch " {self.log} || exit 0; {after_sbatch}')
+        return self.go("submit", T_ID="", T_SB_RC="1")
+
+    def test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_top(self):
+        # the director (2026-12-13, on stage0fetch's D01): sbatch exits non-zero, prints nothing, yet a held job exists
+        r = self.silent_sbatch('echo "102 PENDING enstape_stage"; exit 0')
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("STOP sbatch rc 1, printed []", r.stdout)
+        self.assertIn("TOP NOT set aside: sbatch ran and printed nothing, and squeue shows: 102 PENDING enstape_stage",
+                      r.stdout)
+        self.assertTrue(self.top.is_dir() and not self.top.is_symlink())
+        self.assertEqual(self.asides(), [])
+        self.assertNotIn("scancel", self.calls())
+        self.assertEqual(len([l for l in self.calls().splitlines() if l.startswith("squeue ")]), 2)
+
+    def test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top(self):
+        r = self.silent_sbatch("exit 1")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("TOP NOT set aside: sbatch ran and printed nothing, and squeue failed", r.stdout)
+        self.assertTrue(self.top.is_dir())
+        self.assertEqual(self.asides(), [])
+
+    def test_a_silent_sbatch_failure_whose_named_job_ended_or_is_another_sets_top_aside(self):
+        for row in ("102 CANCELLED enstape_stage", "103 PENDING other_job"):
+            with self.subTest(row=row):
+                self.setUp()
+                r = self.silent_sbatch(f'echo "{row}"; exit 0')
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("TOP set aside (no job id)", r.stdout)
+                self.assertFalse(self.top.exists())
+                self.assertEqual(len(self.asides()), 1)
+                self.tearDown()
+        self.setUp()
+
+    def test_a_stop_before_sbatch_sets_top_aside(self):
+        r = self.go("submit", T_DIRTY="1")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertFalse(self.top.exists())
+        self.assertEqual(len(self.asides()), 1)
+
+    def test_once_sbatch_printed_anything_top_stays(self):
+        for env, msg in (({"T_SB_RC": "1"}, "sbatch rc 1, printed [101]"),
+                         ({"T_ID": "garbled"}, "not a job id"),
+                         ({"T_ID": "101;perlmutter"}, "a cluster-routed job")):
+            with self.subTest(msg=msg):
+                self.setUp()
+                r = self.go("submit", **env)
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(msg, r.stdout)
+                self.assertTrue(self.top.is_dir())
+                self.assertEqual(self.asides(), [])
+                self.assertNotIn("set aside", r.stdout)
+                self.tearDown()
+        self.setUp()
+
+    def test_a_stop_before_top_was_made_touches_no_top(self):
+        r = self.go("submit", T_LFS="/pscratch 21474000000 21474836480 32212254720 - 1 10000000 11000000 -")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertNotIn("set aside", r.stdout)
+        self.assertEqual(self.asides(), [])
+
+    def test_a_top_replaced_after_it_was_made_is_not_set_aside(self):
+        g = (self.d / "bin/git").read_text()
+        old = '  status) [ -n "${T_DIRTY:-}" ] && echo " M x"; exit 0 ;;'
+        self.assertEqual(g.count(old), 1)
+        (self.d / "bin/git").write_text(g.replace(
+            old, f'  status) mv {self.top} {self.top}.moved && mkdir {self.top} && echo replacement > {self.top}/mark; '
+                 'echo " M x"; exit 0 ;;', 1))
+        r = self.go("submit")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("TOP NOT set aside", r.stdout)
+        self.assertEqual((self.top / "mark").read_text(), "replacement\n")
+        self.assertEqual(self.asides(), [])
+
+
+class ModuleFixtures(unittest.TestCase):
+    def test_each_module_fixture_is_defined_once(self):
+        import ast
+        body = ast.parse(Path(__file__).read_text()).body
+        for name in ("setUpModule", "tearDownModule"):
+            n = sum(1 for x in body if isinstance(x, ast.FunctionDef) and x.name == name)
+            self.assertEqual(n, 1, f"{name} is defined {n} times: a later definition silently replaces an earlier one")
+
+
+class MainBlockIsLast(unittest.TestCase):
+    """A TestCase defined after the __main__ block never runs when this file is executed directly, as the mutant runner
+    does (mutants_tapestage.py): LoginD01's 8 tests sat after it and no D0 mutant met them (fs4, 2026-12-14)."""
+
+    def test_the_main_block_is_the_files_last_statement(self):
+        import ast
+        body = ast.parse(Path(__file__).read_text()).body
+        mains = [n for n in body if isinstance(n, ast.If) and "__name__" in ast.unparse(n.test)]
+        self.assertEqual(len(mains), 1, "exactly one __main__ block")
+        self.assertIs(body[-1], mains[0], "the __main__ block must be the file's last statement")
 
 
 if __name__ == "__main__":

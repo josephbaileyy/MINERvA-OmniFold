@@ -19,18 +19,22 @@ generator import, every ``nd-unfolding/ensemble/*.py`` and ``nd-unfolding/ensemb
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+_rp_spec = importlib.util.spec_from_file_location("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 PKG = HERE.relative_to(REPO).as_posix()
 PILOT = (HERE.parent / "pilot-20261208").relative_to(REPO).as_posix()
 LOGIN, FETCH, CONNECT = HERE / "login_arrays_a.sh", HERE / "fetch_arrays_a.sh", HERE / "connect_arrays_a.sh"
 BEGIN = "cat > \"$PW/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\n# --- end BOUND\n"
-CLASSES = ("universes", "seeds", "universes139", "cresp135")
+CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139")
 
 
 def bound_files() -> list[str]:
@@ -83,7 +87,7 @@ def filled_connect(text: str, login_sha: str, fetch_sha: str) -> str:
     out, n = re.subn(r"^SL_SHA=\S*\nSF_SHA=\S*\n", f"SL_SHA={login_sha}\nSF_SHA={fetch_sha}\n", text, flags=re.M)
     if n != 1:
         raise SystemExit("fill_arrays_a_pins: connect_arrays_a.sh has no single SL_SHA/SF_SHA pair")
-    return out
+    return render_power.apply(out)
 
 
 def main(argv: list[str]) -> int:

@@ -22,6 +22,7 @@ Writes (or, with --check, compares):
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import math
 import re
@@ -30,6 +31,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+_rp_spec = importlib.util.spec_from_file_location("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 PKG = HERE.relative_to(REPO).as_posix()
 B = "docs/orchestration/state/measurement-paper/5d-community-20261024"
 MANIFEST = f"{B}/release-finegrid-20261207/RELEASE-MANIFEST.tsv"
@@ -172,9 +176,10 @@ def generate():
     out["login_tapestage.sh"] = login
     pins = (f"SL_SHA={sha(login.encode())}\n"
             f"SF_SHA={sha((HERE / 'fetch_tapestage.sh').read_bytes())}\n")
-    out["connect_tapestage.sh"] = fill(HERE / "connect_tapestage.sh",
-                                       "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
-                                       "# --- end PINS", pins)
+    out["connect_tapestage.sh"] = render_power.apply(fill(
+        HERE / "connect_tapestage.sh",
+        "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
+        "# --- end PINS", pins))
     return out
 
 

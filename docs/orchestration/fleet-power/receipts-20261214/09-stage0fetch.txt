@@ -1,0 +1,58 @@
+# receipt 09-stage0fetch: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/connect_tapestage.sh on omni-fleet (cec252af70444d91a2a52ec33b180a5b), 2026-12-14T01:16:44Z
+# tree: a shared clone of the lane branch at 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f; origin/main there = that head (local fixture)
+# uname -s: Linux; bash: 5.2.21(1)-release; umask: 0002
+## A. the committed launcher, unchanged: sha256 51a0e1dc73fbe522d030c99f220a7871d8f107c21f8d3b74f89add62d8bfeaef
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/connect_tapestage.sh 51a0e1dc73fbe522d030c99f220a7871d8f107c21f8d3b74f89add62d8bfeaef ACK-COV2D-RECEIPT-20261214 submit 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f --check-only
+REFUSED: no held cov2d window with token ACK-COV2D-RECEIPT-20261214
+rc=3
+## B. a receipt copy (sha256 b3e7381fc081945d91cdbb135d154493e7d2e4fb2447bd61fcfbff50e6c51516), differing from A only in these constants:
+39c39
+< SSH=/usr/bin/ssh
+---
+> SSH=$R/fx/bin/ssh
+41,43c41,43
+< LOCK=/Users/josephbailey/.cov2d/window.lock
+< CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+< KEY=/Users/josephbailey/.ssh/nersc
+---
+> LOCK=$R/fx/window.lock
+> CERT=$R/fx/k-cert.pub
+> KEY=$R/fx/k
+45c45
+< OUTROOT=/Users/josephbailey/fs4-readout-data/ensemble-stage0fetch
+---
+> OUTROOT=$R/fx/out-09-stage0fetch
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/connect_tapestage.receipt-copy.sh b3e7381fc081945d91cdbb135d154493e7d2e4fb2447bd61fcfbff50e6c51516 ACK-COV2D-RECEIPT-20261214 submit 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f
+blinding: 2 bound table files and the login snapshot name no .tape path
+pins: the 4 bound files are their blobs at M
+gates passed: launcher b3e7381fc081945d91cdbb135d154493e7d2e4fb2447bd61fcfbff50e6c51516, mode submit, script b0ef0189e8286bf7dabd361f559f3b6b18bf4e1858da0a1f0271f4f29a5a4493, token ACK-COV2D-RECEIPT-20261214, fleet omni-fleet, cert 170384s
+OUT=$R/fx/out-09-stage0fetch/submit-20261214T011644Z
+step s ssh_rc=255 (output not shown: commit OUT first)
+rc=255
+## OUT modes (mode type path), the launcher run under umask 0002:
+700 d submit-20261214T011644Z
+600 f submit-20261214T011644Z/launcher-sha256.txt
+600 f submit-20261214T011644Z/remote-commands.txt
+600 f submit-20261214T011644Z/s-rc.txt
+600 f submit-20261214T011644Z/s.err
+600 f submit-20261214T011644Z/s.out
+600 f submit-20261214T011644Z/script-sha256.txt
+600 f submit-20261214T011644Z/utc.txt
+600 f submit-20261214T011644Z/window.txt
+--- OUT submit-20261214T011644Z/launcher-sha256.txt
+b3e7381fc081945d91cdbb135d154493e7d2e4fb2447bd61fcfbff50e6c51516  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/connect_tapestage.receipt-copy.sh
+--- OUT submit-20261214T011644Z/remote-commands.txt
+s saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f submit
+--- OUT submit-20261214T011644Z/s-rc.txt
+255
+--- OUT submit-20261214T011644Z/s.err
+RECEIPT-STUB: ssh refused, no network in a receipt: -F /dev/null -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default -o User=josephrb -o IdentityFile=$R/fx/k -o CertificateFile=$R/fx/k-cert.pub -o IdentitiesOnly=yes saul.nersc.gov exec timeout -k 10 1500 nice -n 19 bash -s 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f submit
+--- OUT submit-20261214T011644Z/s.out
+--- OUT submit-20261214T011644Z/script-sha256.txt
+b0ef0189e8286bf7dabd361f559f3b6b18bf4e1858da0a1f0271f4f29a5a4493  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/login_tapestage.sh (sent as its verified snapshot)
+--- OUT submit-20261214T011644Z/utc.txt
+start 2026-12-14T01:16:44Z
+s start 2026-12-14T01:16:44Z
+s end 2026-12-14T01:16:44Z rc=255
+--- OUT submit-20261214T011644Z/window.txt
+token ACK-COV2D-RECEIPT-20261214

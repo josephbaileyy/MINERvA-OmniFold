@@ -85,14 +85,15 @@ ACK=${EAV139_COV2D_ACK-}
 # B4 (the director, 2026-12-04): the director's GO id for THIS connect, recorded in code.txt beside the cov2d ack
 GO=${EAV139_DIRECTOR_GO-}
 [[ "$GO" =~ ^[^[:space:]]+$ ]] || refuse 3 "EAV139_DIRECTOR_GO (the director's GO id for this connect) is required"
-# D2 (the director's read of 863fc6ab, choice (b)): foreign jobs the submit fence may ignore, as exact id:name pairs
-# copied from cov2d's ack for THIS connect; empty or unset = none. No eav139_ job is ever exempt.
+# D2 (the director's read of 863fc6ab, choice (b); KI 120, 2026-12-13): foreign jobs the submit fence may ignore, as
+# BASE:name pairs copied from cov2d's ack for THIS connect (BASE = the job id, or an array's base id, which covers
+# every task row of that array); empty or unset = none. No eav139_ job is ever exempt.
 EXEMPT=${EAV139_EXEMPT_JOBS-}
 [[ "$EXEMPT" != *$'\n'* && "$EXEMPT" != *$'\t'* && "$EXEMPT" != *$'\r'* ]] \
     || refuse 3 "EAV139_EXEMPT_JOBS holds a newline or tab: single-space-separated id:name pairs only"
 read -r -a XS <<< "$EXEMPT"                  # no glob expansion of the entries
 for x in "${XS[@]}"; do
-  [[ "$x" =~ ^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+$ ]] || refuse 3 "EAV139_EXEMPT_JOBS entry '$x' is not id:name"
+  [[ "$x" =~ ^[0-9]+:[A-Za-z0-9_.-]+$ ]] || refuse 3 "EAV139_EXEMPT_JOBS entry '$x' is not BASE:name (a job or array base id)"
   [[ "${x#*:}" != eav139_* ]] || refuse 3 "EAV139_EXEMPT_JOBS may not exempt our own job '$x'"
 done
 [ ! -L "$LOG" ] || refuse 3 "the submission log is a symlink"
@@ -105,6 +106,10 @@ echo "local gates passed: order 3 job, $(printf '%s\n' "$FILES_SHA" | grep -c .)
 
 # --- power (D1; the director's rule for new connects, 2026-12-03): AC power, OR battery >= 40% with the lid open
 # (ioreg AppleClamshellState = No); anything else, or any text this cannot read, is a local-gate refusal.
+# >>> fleet power predicate: rendered from docs/orchestration/fleet-power/power_linux.sh sha256 80966cfabac077300511384c3e11ea66407fcdbf87aab46c83560d7337c3c1e4; do not hand-edit
+pp_os=$(/usr/bin/uname -s) || pp_os=
+case "$pp_os" in
+Darwin)
 PM=$(pmset -g batt) || refuse 3 "pmset -g batt failed"
 IO=$(ioreg -r -k AppleClamshellState -d 1) || refuse 3 "ioreg failed"
 POWER=$(python3 -I -B -c '
@@ -127,6 +132,47 @@ if int(pct[0]) < 40 or lid[0] != "No":
     sys.exit("on battery at %s%% with AppleClamshellState = %s: needs AC, or >= 40%% with the lid open" % (pct[0], lid[0]))
 print("power: battery %s%%, lid open" % pct[0])' "$PM" "$IO" 2>&1) || refuse 3 "power: $POWER"
 echo "$POWER"
+;;
+Linux)
+PP_REPO=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || PP_REPO=
+# power_linux.sh: the Linux arm of the fleet power predicate (the director's ruling, 2026-12-13).
+# PASS only if /etc/machine-id holds one machine-id that is listed exactly once in the COMMITTED allowlist
+# docs/orchestration/fleet-hosts.txt (read from HEAD's blob, never the working file) AND /sys/class/power_supply
+# is a readable directory with no BAT* entry. Anything else, including an unreadable, missing or empty file: REFUSED, exit 3.
+# Sourced or rendered at the top level of a launcher that has `set -u`; the caller sets PP_REPO (a directory inside
+# the checkout whose HEAD holds the allowlist; git runs with an empty environment, so an inherited GIT_DIR cannot
+# redirect it). Shell options (noglob, nullglob, failglob) cannot hide a battery: find lists it. On PASS it sets power="fleet <host>". Edit only here; render_power.py
+# pins this file's sha256 and renders it into every launcher, and each package's generator --check catches drift.
+PP_MID=/etc/machine-id
+PP_PSU=/sys/class/power_supply
+PP_GIT=/usr/bin/git
+PP_FIND=/usr/bin/find
+PP_HOSTS=docs/orchestration/fleet-hosts.txt
+[ -n "${PP_REPO:-}" ] && [ -d "$PP_REPO" ] || { echo "REFUSED: power: no checkout to read $PP_HOSTS from"; exit 3; }
+[ -f "$PP_MID" ] && [ -r "$PP_MID" ] && [ -s "$PP_MID" ] || { echo "REFUSED: power: $PP_MID is missing, unreadable or empty"; exit 3; }
+pp_mid=$(< "$PP_MID") || { echo "REFUSED: power: cannot read $PP_MID"; exit 3; }
+[[ $pp_mid =~ ^[0-9a-f]{32}$ ]] || { echo "REFUSED: power: $PP_MID is not one 32-hex machine-id"; exit 3; }
+pp_list=$(/usr/bin/env -i PATH=/usr/bin:/bin "$PP_GIT" --no-replace-objects -C "$PP_REPO" show "HEAD:$PP_HOSTS" 2>/dev/null) || { echo "REFUSED: power: no committed $PP_HOSTS at HEAD"; exit 3; }
+[ -n "$pp_list" ] || { echo "REFUSED: power: $PP_HOSTS is empty"; exit 3; }
+pp_re=$'^[0-9a-f]{32}\t([^\t]+)\t([^\t]+)\t([^\t]+)$'
+pp_n=0; pp_host=
+while IFS= read -r pp_row; do
+  case "$pp_row" in ''|'#'*) continue ;; esac
+  [ "${pp_row%%$'\t'*}" = "$pp_mid" ] || continue
+  [[ $pp_row =~ $pp_re ]] || { echo "REFUSED: power: $PP_HOSTS row for this machine is not 4 tab-separated columns"; exit 3; }
+  pp_n=$((pp_n + 1)); pp_host=${BASH_REMATCH[1]}
+done <<< "$pp_list"
+[ "$pp_n" -eq 1 ] || { echo "REFUSED: power: machine-id $pp_mid is listed $pp_n times in $PP_HOSTS, not once"; exit 3; }
+[ -d "$PP_PSU" ] && [ -r "$PP_PSU" ] && [ -x "$PP_PSU" ] || { echo "REFUSED: power: $PP_PSU is missing or unreadable"; exit 3; }
+pp_b=$("$PP_FIND" "$PP_PSU" -mindepth 1 -maxdepth 1 -name 'BAT*' -print -quit 2>/dev/null) || { echo "REFUSED: power: cannot list $PP_PSU"; exit 3; }
+[ -z "$pp_b" ] || { echo "REFUSED: power: battery $pp_b present"; exit 3; }
+power="fleet $pp_host"
+POWER="power: $power"
+echo "$POWER"
+;;
+*) echo "REFUSED: power: unsupported OS"; exit 3 ;;
+esac
+# <<< fleet power predicate
 
 left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c '
 import re, sys, calendar, time
@@ -143,7 +189,12 @@ echo "cert: ${left} s left"
 
 mkdir "$OUT" || refuse 3 "OUT $OUT exists or cannot be created"
 date -u +%FT%TZ > "$OUT/start_utc.txt"
-# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid.
+# D1 (order3 portability, the director's ruling 2026-12-14): every connect below runs while the machine stays awake.
+# Darwin: /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid. Linux: a fleet host has no
+# sleep to prevent; only after the fleet power predicate PASSed, CAF is this script's own pid. Any other OS: refused.
+aw_os=$(/usr/bin/uname -s) || refuse 3 "awake: uname -s failed"
+case "$aw_os" in
+Darwin)
 /usr/bin/caffeinate -dims -w $$ < /dev/null > /dev/null 2>&1 &
 CAF=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -151,6 +202,14 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
   c=; sleep 0.2
 done
 [ -n "$c" ] || refuse 3 "caffeinate -dims did not start"
+;;
+Linux)
+[[ ${POWER-} =~ ^power:\ fleet\ [^[:space:]]+$ ]] || refuse 3 "awake: Linux without a fleet power predicate PASS (${POWER-})"
+CAF=$$
+c="none: Linux fleet host, no sleep assertion (fleet power predicate PASS)"
+;;
+*) refuse 3 "awake: unsupported OS '$aw_os'" ;;
+esac
 { echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"
 # read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits
 # the subshell with 3, and that call site's own || refuse then stops the script)
@@ -170,12 +229,17 @@ submit)
         2> "$OUT/squeue$1.err" || refuse 6 "squeue failed; see squeue$1.err"
     python3 -I -B -c '
 import sys
+import re
 ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}
 rows = [l for l in open(sys.argv[1]).read().splitlines() if l.strip()]
+def key(l):                  # KI 120: (BASE, name) for an id BASE, BASE_N or BASE_[...]; None for any other id form
+    f = l.split("|")
+    m = re.fullmatch(r"([0-9]+)(?:_[0-9]+|_\[[0-9,%-]+\])?", f[0])
+    return (m.group(1), f[1]) if m and len(f) >= 2 else None
 for l in rows:
-    if tuple(l.split("|")[:2]) in ex:
+    if key(l) in ex:
         print("exempt by the cov2d ack:", l, flush=True)   # before the refusal reason, which tail -1 reports
-left = [l for l in rows if tuple(l.split("|")[:2]) not in ex]
+left = [l for l in rows if key(l) not in ex]
 sys.exit("a job of ours is pending or running: %s" % left[:3] if left else 0)' "$OUT/squeue$1.txt" "$EXEMPT" \
         > "$OUT/squeue-fence$1.txt" 2>&1 || refuse 5 "the fence: $(tail -1 "$OUT/squeue-fence$1.txt")"
   }

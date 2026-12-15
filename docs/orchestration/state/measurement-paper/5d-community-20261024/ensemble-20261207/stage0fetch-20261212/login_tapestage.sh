@@ -26,9 +26,16 @@
 # NEED_KIB_SUBMIT3; its fallback (`submit3h`, only after the 12-18 purge): TOP3H, TABLE3H (group g5h, the same five
 # files from the A9 HPSS tar) and NEED_KIB_SUBMIT3H. Each is the pinned sized bytes plus the stager's budget (which
 # bounds the files of no recorded size), x1.5. The ONE bound block holds all four tables; the job gets its run's rows.
+# D01 (the director, 2026-12-13): a STOP after this login made TOP and before sbatch printed anything renames that TOP
+# aside to <TOP>.stopped-<UTC>-<pid>, if it is still the directory this login made (the same inode, not a link); nothing
+# is deleted, and the aside keeps the attempt's logs. Once sbatch printed anything, TOP stays. If sbatch ran and printed
+# nothing, a job it made may still exist with no id to cancel (its --chdir is TOP's work/): squeue is read again, and
+# unless it succeeds and shows no unended enss0_* job, TOP stays and so does the lock.
+# Before this, the 05:17Z submit2 (refused: no -C cron) left run 2's TOP behind and the 19:49Z retry STOPped on it.
 M=$1; MODE=$2
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
-TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212
+# D01 (2026-12-13): run 2's TOP renamed; the 05:17Z TOP ensemble-stage0fetch2-20261212 stays as evidence
+TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213
 TOP3=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213
 TOP3H=/pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213
 LOCK=/pscratch/sd/j/josephrb/ensemble-stage0fetch-submit.lock   # read 4: ONE submit (either mode) at a time
@@ -38,7 +45,7 @@ HC=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202
 J=enss0_fetch; TL=01:00:00
 # --- PINS (written by make_tapestage.py; its --check fails on any drift)
 TABLE="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json:70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f"
-TABLE2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304"
+TABLE2="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json:d43b165c3b639e2345d5f719f4414a94f2594e1fcb044aaa8be9e4e03e1510df"
 TABLE3="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json:f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f"
 TABLE3H="docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3h.json:be3251750f72accc46ccd15f938f3bcc4d389d6f3d3141d072f6bafd135c08a7"
 NEED_KIB_SUBMIT=4857249
@@ -48,9 +55,9 @@ NEED_KIB_SUBMIT3H=3145728
 write_bound() {
 cat > "$1" <<'SUMS'
 3620e6c4e48f47ac4ad269aeddb17ef9b287c7fb6fe4b65bcffac96504802777  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py
-9f8ce029ec2da8ab9c42dddfb00853ea45ee1fa43d597fcd6ab6797d52b8e4de  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
+ea806cac1d40a080f102b13243a3508f0240101c9606df18af685b064b11070f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh
 70764a1cf085004dab9fbf352bfcfa939e50075ba413ae91158ffdb0bd9efd5f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json
-a415b7cc89afc3fb9e745230c429f81030939051b7f8fa53a5b7d7e1d361b304  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
+d43b165c3b639e2345d5f719f4414a94f2594e1fcb044aaa8be9e4e03e1510df  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json
 f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json
 be3251750f72accc46ccd15f938f3bcc4d389d6f3d3141d072f6bafd135c08a7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3h.json
 SUMS
@@ -64,12 +71,31 @@ clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm cl
 }
 clear_slurm_env
 JOBS=()
+TOPINO=                                                 # D01: TOP's inode once THIS login made it; cleared once sbatch printed
+SBRAN=                                                  # D01: set once sbatch was invoked (it may make a job and print nothing)
+setaside() {   # D01: rename the TOP this login made aside (never delete, never another's); only before any job id
+  [ -n "$TOPINO" ] || return 0
+  if [ -n "$SBRAN" ]; then   # D01: sbatch ran and printed nothing; a held job it made would have TOP's work/ as its chdir
+    local sq live
+    sq=$(sqall) || { trap - EXIT; echo "TOP NOT set aside, lock kept: sbatch ran and printed nothing, and squeue failed"; return 0; }
+    live=$(unended "$sq" -)
+    [ -z "$live" ] || { trap - EXIT; echo "TOP NOT set aside, lock kept: sbatch ran and printed nothing, and squeue shows: $live"; return 0; }
+  fi
+  local aside; aside="$TOP.stopped-$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  if [ -d "$TOP" ] && [ ! -L "$TOP" ] && [ "$(ls -di -- "$TOP" | awk 'NR == 1 {print $1}')" = "$TOPINO" ] \
+     && [ ! -e "$aside" ] && [ ! -L "$aside" ] && mv -n -- "$TOP" "$aside" && [ ! -e "$TOP" ] && [ -d "$aside" ]; then
+    echo "TOP set aside (no job id): $TOP -> $aside"
+  else
+    echo "TOP NOT set aside: $TOP is not the directory this login made, or the rename failed"
+  fi
+}
 stop() {   # read 6: a failed scancel keeps the lock (the held job may remain)
   echo "STOP $*"
   if [ "${#JOBS[@]}" -gt 0 ]; then
     scancel "${JOBS[@]}"; local c=$?; echo "scancel ${JOBS[*]} rc=$c"
     [ "$c" = 0 ] || { trap - EXIT; echo "lock kept: scancel failed, the held job may remain"; }
   fi
+  setaside                                              # D01: acts only while TOPINO is set (no sbatch output yet)
   echo "end=$(date -u +%FT%TZ)"; exit 2
 }
 sqall() { squeue --all --me -h -t all -o '%i %T %j'; }   # --all: hidden partitions too (read 4); the name last
@@ -191,6 +217,7 @@ echo "headroom_kib=$head need_kib=$NEED_KIB files_headroom=$fhead"
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB (1.5 x the staged bound)"
 [ "$fhead" -ge 1000 ] || stop "pscratch file headroom $fhead is under 1000"
 mkdir -m 0700 "$TOP" || stop "could not create $TOP (exists?)"
+TOPINO=$(ls -di -- "$TOP" | awk 'NR == 1 {print $1}')  # D01: made by this login (a failed ls leaves it unset: kept)
 mkdir "$WK" "$WK/logs" "$DD" || stop "mkdir under $WK"
 exec > >(tee -a "$WK/logs/login.log") 2>&1
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE pid=$$"
@@ -227,8 +254,10 @@ JSHA=$(private sbatch_tapestage.sh 0500) || stop "the job script copy is not the
 SSHA=$(private stage_tape.py 0400) || stop "the stager copy is not the bound one"
 SIG=
 trap 'SIG=1' TERM HUP INT                             # read 6: a signal while sbatch runs waits until its job is registered
+SBRAN=1
 id=$(sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t "$TL" -J "$J" --chdir "$WK" \
      -o "$WK/logs/%x_%j.out" -e "$WK/logs/%x_%j.err" "$JOB" "$TOP" "$M" "$MODE" "$TBL" "$SSHA" "$JSHA"); src=$?
+[ -z "$id" ] || TOPINO=                               # D01: sbatch printed something: a job may exist, TOP stays
 [[ $id =~ ^[0-9]+$ ]] && JOBS+=("$id")                # in memory first: a STOP cancels it even if the record fails
 trap 'stop "signal before the handoff"' TERM HUP INT
 [ -z "$SIG" ] || stop "signal while sbatch ran"

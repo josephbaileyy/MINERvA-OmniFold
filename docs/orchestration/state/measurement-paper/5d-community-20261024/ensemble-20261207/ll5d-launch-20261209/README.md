@@ -27,7 +27,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
 | `test_ll5d_launch.py` | the driver's gates on its run path, the --gres=none launcher, the packing check, and the re-pin's routes, sparse refusal and validation/purge gates (86 tests) |
-| `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins (51 tests) |
+| `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins (52 tests) |
 | `test_ll5d_sparse.py` | a REAL sparse checkout of HEAD and of the PRODUCER, made the login's way: every BOUND file, every `sparse-required.txt` file and every `nd-unfolding/*.py` is in it, and it stays sparse (5 tests) |
 | `verify_ll5d_class.py` | the class verdict (`ensemble-ll5d-class/1`) of a production PW of set `validation` or `rerun`, read from its committed fetch: the gates `validation_pass` and `rerun_class_pass` bind it |
 | `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256 (7 tests) |
@@ -258,18 +258,16 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
     python3 -B a3-comparator/test_a3_comparator.py       # needs commit af09d830a's objects: FAILS without them
     (cd a3-comparator && python3 -B mutants_a3.py <the root of a clone of the commit> > mutants-a3.txt)
 
-**Linux parity of `test_ll5d_scripts.py` (ens-build, 2026-12-12).** The suite is macOS-only. On the hub VM (Linux) it
-fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` (`vm_campaign.sh dry` labels `ll5d-repin-dry1` and
-`ll5d-scripts-main-dry`). None of the 9 is a defect of a script that runs at NERSC:
-- `Launcher` (6: `test_blinding` (the 1 error), `test_gates`, `test_the_cert_reads_fail_closed`, and
-  `test_sends_the_pinned_scripts_with_the_pinned_commands` in its 3 modes): `connect_ll5d.sh` is the laptop launcher.
-  On the VM it exits 3 at once, "REFUSED: / is not a plain directory of root or ours without group/other write",
-  before the line or rc each test reads (`blinding: N bound package files`, rc 4).
-- `Fetch` (2): `ll5d_fetch.sh` calls GNU `stat -c %h` and `stat -c %s`, as NERSC's coreutils need. The test's shim maps
-  them to BSD `/usr/bin/stat -f %l|%z`, and on Linux `stat -f` is filesystem status, so every file reads "not plain".
-- `Login` TERM after SUBMITTED (1): the test TERMs the process group, which kills the log tee too. On Linux the trap's
-  first write then raises SIGPIPE, so the cleanup log says `STOP SIGPIPE` instead of `STOP signal TERM`. The state is
-  the same: no scancel, rc 2, "AFTER SUBMITTED: ids=[...] stay queued". Before SUBMITTED both paths cancel every job.
+**Linux parity of `test_ll5d_scripts.py` (power-predicate, 2026-12-15; replaces ens-build's 2026-12-12 paragraph).**
+On omni-fleet (Linux) the suite is 52 of 52 OK with 0 skipped, at the head of the PR that carries this paragraph (based
+on main `1a31b3f5`), and `fill_ll5d_pins.py --check` is OK. `Launcher` and `Fetch` have been green on Linux since #2170.
+The last red, `Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so`, is a platform race in the test, and the
+test now splits by platform. It TERMs the whole process group, and the login's console is `exec > >(tee -a
+"$PW/logs/login.log")`, a process in that group, so the tee dies too. The login records whichever of its PIPE and TERM
+traps runs first: TERM on macOS, PIPE on Linux, where the cleanup log says `STOP SIGPIPE (the log tee or the connection
+is gone)`. The state is the same either way: rc 2, no scancel, `AFTER SUBMITTED: ids=[...] stay queued`. So on Linux
+the test accepts either STOP reason, and on macOS it still requires `STOP signal TERM`. The mislabel in the login is KI
+127 (owner ens-build); this change is its test side only. Before SUBMITTED, both paths cancel every job.
 
 ## Still owed
 
@@ -278,12 +276,30 @@ fails 9 (8 failures, 1 error) at this branch and identically at main `9ec7aafd` 
   `SACCT_FIELDS`) and the submit's `scontrol show job` readback, and paste that sacct row into the GO request.
 - **The plan's fields:** set after the pilot (ENSEMBLE §4), `scratch_need_kib` included (the pscratch the arrays
   write, from the pilot's measured sizes).
+- **Sets `rerun` and `new` BOUND (ens-build, 2026-12-14; the plan-fields PR).** Both at 4 members per node (one wave
+  of `LANES`; 415 and 975 tasks), 64 tasks at once, `check_concurrency` 4, every field derived from RS5's sacct in
+  `ll5d-launch-run-20261213/plan-basis-rerun.md` and `plan-basis-new.md` (each bound by sha in its set's `basis`). Each
+  basis also gives the 1/node fallback (two fields: `members_per_task` 1 and its reservation, one commit named in the
+  GO, no new basis), the node-h against the committed balance, and the route-A key line for the GO (fetch connects
+  after 2026-12-14T19:30Z need Joseph's renewal). The 4/node wall and g18 members are UNMEASURED; the limits leave
+  room (3.4x RS5's slowest step).
+  <!-- absence-ok: scoping of which walls RS5 measured, not a claim that a result does not exist -->
 - **The plan's gates:**
   - `ll5d_pilot_part`, which needs the LL5D pilot part (members 8–9) to PASS;
   - `a3_binding` and `a2_binding`.
 - **The receipt:** the smoke's, at M (`--debug-receipt`, named in the submit GO).
 - **`rerun_class_pass`** (set `new`) and **`validation_pass`** (sets `rerun`, `new`): both stay UNBOUND, and refuse,
   until a verdict exists. The verifier is written: after RS5's fetch is committed (unread),
+- **`validation_pass` BOUND (ens-build, 2026-12-14; RS5 PASSED).** `verify_ll5d_class.py` on RS5's committed fetch
+  (`ll5d-launch-run-20261213/fetch-20261213T203715Z/s.out`, 74acedc3), the table regenerated at the login's COMMIT
+  `e77865b4` and PRODUCER `a4fde1d9` (2d2492da, = `tables/SHA256SUMS`; at M itself it is NOT the run's table) and the plan
+  the run used (a7090100): `{"verdict": "PASS", "failed": 0}`. The verdict is
+  `ll5d-launch-run-20261213/class-verdict.json` (646450be); `plan.json`'s `validation_pass` names it and carries its
+  `fix_validation` (stat-1's done marker 65b99164 and fixval-check record c8d28f56, in RS5's PW), copied by script:
+  set new's main and repeat passes read the plan's copy (KNOWN_ISSUES 121). Commands, env and shas:
+  `ll5d-launch-run-20261213/table-regen-receipt.txt`. `make_sparse_required.py` drops only that `fix_validation`
+  subtree from the wrapper walk (scratch files, re-hashed by the purge gate; the director's sha GO 4cbcef21).
+  `rerun_class_pass` stays UNBOUND.
 
       python3 -I -B verify_ll5d_class.py --set validation --fetch <fetch>/s.out:<sha256> \
           --table <the generated ll5d-launch.json>:<its tables/SHA256SUMS sha256> \

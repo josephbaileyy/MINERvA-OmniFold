@@ -1,15 +1,21 @@
 """Mutants of the LL5D data-central M' check, on a COPY: one shared clone (``git clone --shared``) at a committed head,
 never the live tree (the pilot part's runner, mutants_pilot_part.py, with two target files).
 
-    python3 -I -B mutants_dc.py --clone DIR --head SHA [--only ID,...]
+    python3 -I -B mutants_dc.py --clone DIR --head SHA [--only ID,...] [--baseline-only]
 
 Each mutant edits ens_data_delta.py, make_dc.py or verdict_dc.py in the clone, regenerates the package there (``make_dc.py --write``,
 so a changed entrypoint's sha256 reaches the tables and the scripts, and only behaviour can kill it) and runs
 test_dc.py. The baseline (no mutant) must pass first. A mutant is KILLED when the tests fail, INVALID when its text
 does not occur exactly once or the generator refuses, and SURVIVED when the tests pass. Exit 0 only if every mutant is
 killed.
+
+The baseline also refuses (DIR-RULING-POWER-SKIP-20261214, fs4 2026-12-14) when the direct run of test_dc.py runs a
+different number of tests than unittest's loader finds, or when the clone's skips (test id and reason) differ from the
+live tree's, or when any test skips on the fleet power predicate: a skipped test passes, so such a baseline proves
+nothing. --baseline-only stops after the baseline (exit 0 on PASS), so a baseline can be shown without a mutant.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -267,10 +273,57 @@ def failed_tests(out):
     return sorted(set(re.findall(r"^(?:FAIL|ERROR): (test_\w+)", out, re.M)))
 
 
-def run_tests(pkg, env):
+def run_tests(pkg, env, out=None):
     t = time.monotonic()
     r = sh(["nice", "-n", "19", sys.executable, "-B", "test_dc.py"], pkg, env=env)
+    if out is not None:
+        out.append(r.stdout + r.stderr)
     return r.returncode, failed_tests(r.stdout + r.stderr), round(time.monotonic() - t, 1)
+
+
+POWER_SKIP = "power predicate refuses"
+CENSUS_CODE = """
+import json, os, sys, unittest
+sys.path.insert(0, sys.argv[1])
+import test_dc as t
+def flat(x):
+    return [x] if isinstance(x, unittest.TestCase) else [c for y in x for c in flat(y)]
+suite = unittest.defaultTestLoader.loadTestsFromModule(t)
+n = len(flat(suite))
+with open(os.devnull, "w") as dn:
+    sys.stdout = dn
+    r = unittest.TextTestRunner(stream=dn, verbosity=0).run(suite)
+    sys.stdout = sys.__stdout__
+print(json.dumps({"loader": n, "skipped": sorted([c.id(), str(m)] for c, m in r.skipped), "ok": r.wasSuccessful()}))
+"""
+
+
+def census(pkg, env):
+    """{"loader": N, "skipped": {(test id, reason)}} for test_dc.py in pkg, or None if it failed."""
+    r = sh(["nice", "-n", "19", sys.executable, "-I", "-B", "-c", CENSUS_CODE, str(pkg)], pkg, env=env)
+    try:
+        d = json.loads(r.stdout.strip().splitlines()[-1])
+    except (IndexError, ValueError):
+        return None
+    if r.returncode or not d["ok"]:
+        return None
+    return {"loader": d["loader"], "skipped": {tuple(x) for x in d["skipped"]}}
+
+
+def baseline_gate(direct_out, copy, live):
+    """None when the baseline is a real one; else why it is BAD."""
+    if copy is None or live is None:
+        return f"the census failed (clone {copy is not None}, live {live is not None})"
+    ran = re.findall(r"(?m)^Ran (\d+) tests? in ", direct_out)
+    if len(ran) != 1 or int(ran[0]) != copy["loader"]:
+        return f"the direct run ran {ran} tests, the loader finds {copy['loader']}"
+    power = sorted(t for t, m in copy["skipped"] | live["skipped"] if POWER_SKIP in m)
+    if power:
+        return f"{len(power)} test(s) skip on the power predicate: {power[:3]}"
+    if copy["skipped"] != live["skipped"]:
+        return (f"the clone's skips differ from the live tree's: extra {sorted(copy['skipped'] - live['skipped'])[:3]}, "
+                f"missing {sorted(live['skipped'] - copy['skipped'])[:3]}")
+    return None
 
 
 def reset(clone, head):
@@ -289,6 +342,7 @@ def main(argv=None):
     ap.add_argument("--clone", type=Path, required=True)
     ap.add_argument("--head", required=True)
     ap.add_argument("--only", default="")
+    ap.add_argument("--baseline-only", action="store_true")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"[0-9a-f]{40}", a.head):
         raise SystemExit("REFUSED: --head is not a 40-hex commit")
@@ -307,11 +361,23 @@ def main(argv=None):
     if unknown:
         raise SystemExit(f"REFUSED: unknown mutant ids {sorted(unknown)}")
     reset(clone, a.head)
-    rc, failed, secs = run_tests(pkg, env)
+    out = []
+    rc, failed, secs = run_tests(pkg, env, out)
     print(f"baseline head={a.head} rc={rc} failed={failed} seconds={secs}", flush=True)
     if rc != 0:
         print("BASELINE FAILED: no mutant is run")
         return 2
+    live, copy = census(HERE, env), census(pkg, env)
+    print(f"baseline census: clone {None if copy is None else (copy['loader'], sorted(copy['skipped']))}, "
+          f"live {None if live is None else (live['loader'], sorted(live['skipped']))}", flush=True)
+    bad = baseline_gate(out[0], copy, live)
+    if bad:
+        print(f"BASELINE BAD: {bad}: no mutant is run")
+        return 2
+    print("BASELINE PASS", flush=True)
+    if a.baseline_only:
+        reset(clone, a.head)
+        return 0
     killed = survived = invalid = 0
     for mid, target, what, old, new in MUTANTS:
         if only and mid not in only:

@@ -1,0 +1,13 @@
+account: codex-school2
+model: gpt-6.2-sol
+effort: high
+argv: CODEX_HOME=$HOME/.codex-school2 /Users/josephbailey/.local/bin/codex exec --skip-git-repo-check -C /Users/josephbailey/second-reads/setA-lane2-delta-20261213 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /Users/josephbailey/second-reads/setA-lane2-delta-20261213/last.md "$(cat /Users/josephbailey/second-reads/setA-lane2-delta-20261213/PROMPT.txt)" </dev/null > codex.out 2> codex.err
+head: 5b864254e1dd7c7ba999e2ec426370e8882f9afa
+kind: LANE 2 setA delta read (review cap: ONE delta read after read 3's BLOCKER)
+started: 2026-12-13T10:08:03Z
+ended: 2026-12-13T10:11:48Z
+rc=0
+report bytes: 1887
+codex.err header: model: gpt-6.2-sol / reasoning effort: high
+tokens used: 77,640
+limit error in codex.err tail: 0

@@ -1,0 +1,57 @@
+# receipt 04-arrays: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/connect_arrays_a.sh on omni-fleet (cec252af70444d91a2a52ec33b180a5b), 2026-12-14T01:16:40Z
+# tree: a shared clone of the lane branch at 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f; origin/main there = that head (local fixture)
+# uname -s: Linux; bash: 5.2.21(1)-release; umask: 0002
+## A. the committed launcher, unchanged: sha256 e7ddbc99144995bed8fabc323b120250a95de7e0e7a5dfde8ce4f7d346cb2cd1
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/connect_arrays_a.sh e7ddbc99144995bed8fabc323b120250a95de7e0e7a5dfde8ce4f7d346cb2cd1 ACK-COV2D-RECEIPT-20261214 debug 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f universes --check-only
+REFUSED: no held cov2d window with token ACK-COV2D-RECEIPT-20261214
+rc=3
+## B. a receipt copy (sha256 b7f9e3e870223ff2feb9dfef69b1988f83aacd9e052b748d626d5643e9185fa3), differing from A only in these constants:
+28c28
+< SSH=/usr/bin/ssh
+---
+> SSH=$R/fx/bin/ssh
+30,32c30,32
+< LOCK=/Users/josephbailey/.cov2d/window.lock
+< CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+< KEY=/Users/josephbailey/.ssh/nersc
+---
+> LOCK=$R/fx/window.lock
+> CERT=$R/fx/k-cert.pub
+> KEY=$R/fx/k
+34c34
+< OUTROOT=/Users/josephbailey/ibu-chi-data/ensemble-arrays-a
+---
+> OUTROOT=$R/fx/out-04-arrays
+$ bash docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/connect_arrays_a.receipt-copy.sh b7f9e3e870223ff2feb9dfef69b1988f83aacd9e052b748d626d5643e9185fa3 ACK-COV2D-RECEIPT-20261214 debug 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f universes
+blinding: 11 bound package files and the login snapshot name no .tape path
+gates passed: launcher b7f9e3e870223ff2feb9dfef69b1988f83aacd9e052b748d626d5643e9185fa3, mode debug, script a2e95a6541d4361a99ceb0666dc3dc8812572b22c2812721e28ccdc1edb1f7c7, token ACK-COV2D-RECEIPT-20261214, AC, cert 170388s
+OUT=$R/fx/out-04-arrays/debug-20261214T011640Z
+step s ssh_rc=255 (output not shown: commit OUT first)
+rc=255
+## OUT modes (mode type path), the launcher run under umask 0002:
+700 d debug-20261214T011640Z
+600 f debug-20261214T011640Z/launcher-sha256.txt
+600 f debug-20261214T011640Z/remote-commands.txt
+600 f debug-20261214T011640Z/s-rc.txt
+600 f debug-20261214T011640Z/s.err
+600 f debug-20261214T011640Z/s.out
+600 f debug-20261214T011640Z/script-sha256.txt
+600 f debug-20261214T011640Z/utc.txt
+600 f debug-20261214T011640Z/window.txt
+--- OUT debug-20261214T011640Z/launcher-sha256.txt
+b7f9e3e870223ff2feb9dfef69b1988f83aacd9e052b748d626d5643e9185fa3  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/connect_arrays_a.receipt-copy.sh
+--- OUT debug-20261214T011640Z/remote-commands.txt
+s saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f debug universes
+--- OUT debug-20261214T011640Z/s-rc.txt
+255
+--- OUT debug-20261214T011640Z/s.err
+RECEIPT-STUB: ssh refused, no network in a receipt: -F /dev/null -T -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default -o User=josephrb -o IdentityFile=$R/fx/k -o CertificateFile=$R/fx/k-cert.pub -o IdentitiesOnly=yes saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s 328ed260f2e7fa8f03fcff8bcdb7df1ace17536f debug universes
+--- OUT debug-20261214T011640Z/s.out
+--- OUT debug-20261214T011640Z/script-sha256.txt
+a2e95a6541d4361a99ceb0666dc3dc8812572b22c2812721e28ccdc1edb1f7c7  $R/tree/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/login_arrays_a.sh (sent as its verified snapshot)
+--- OUT debug-20261214T011640Z/utc.txt
+start 2026-12-14T01:16:40Z
+s start 2026-12-14T01:16:40Z
+s end 2026-12-14T01:16:41Z rc=255
+--- OUT debug-20261214T011640Z/window.txt
+token ACK-COV2D-RECEIPT-20261214

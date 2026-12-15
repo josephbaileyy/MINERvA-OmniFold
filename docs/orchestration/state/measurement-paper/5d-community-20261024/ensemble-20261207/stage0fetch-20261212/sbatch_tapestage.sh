@@ -34,7 +34,7 @@ case "$MODE" in
   submit) GROUPS_ARG=s0,a3; TN=stage
           [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212 ] || stop "TOP is not this package's" ;;
   submit2) GROUPS_ARG=rb,rpd; TN=stage2
-           [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212 ] || stop "TOP is not this package's run-2 TOP" ;;
+           [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213 ] || stop "TOP is not this package's run-2 TOP" ;;
   submit3) GROUPS_ARG=g5; TN=stage3
            [ "$TOP" = /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213 ] || stop "TOP is not this package's run-3 TOP" ;;
   submit3h) GROUPS_ARG=g5h; TN=stage3h

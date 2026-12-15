@@ -48,6 +48,7 @@ Cloned from tapestage-20261212/make_tapestage.py. Writes (or, with --check, comp
 import argparse
 import ast
 import hashlib
+import importlib.util
 import json
 import math
 import re
@@ -56,6 +57,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+_rp_spec = importlib.util.spec_from_file_location("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
+render_power = importlib.util.module_from_spec(_rp_spec)
+_rp_spec.loader.exec_module(render_power)
 PKG = HERE.relative_to(REPO).as_posix()
 B = "docs/orchestration/state/measurement-paper/5d-community-20261024"
 INV = "docs/orchestration/state/measurement-paper/5d-design-20261023/stage0/INVENTORY.sha256"
@@ -84,7 +88,7 @@ RB_SUMS = "docs/orchestration/state/oi160-reproduction-20261029/stored.sha256"
 RB_DECL = "docs/orchestration/state/oi160-reproduction-20261029/DECLARATION.md"
 RPD_DIR = "/pscratch/sd/j/josephrb/fd-rpd-20261103/"
 RB_DIR = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/"
-DEST_TOP2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
+DEST_TOP2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213"   # D01 (2026-12-13): renamed from ...2-20261212
 G5_BUILD = "docs/orchestration/state/s5p/gen5d/gen5d-build.json"
 G5_SUMS = "docs/orchestration/state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt"
 G5_GENS = ("genie_cv", "genie_mec", "gibuu_cv", "nuwro_cv")
@@ -362,9 +366,10 @@ def generate():
             f'TABLE_SPEC2="{PKG}/tables/stage2.json:{sha(tb2)}"\n'
             f'TABLE_SPEC3="{PKG}/tables/stage3.json:{sha(tb3)}"\n'
             f'TABLE_SPEC3H="{PKG}/tables/stage3h.json:{sha(tb3h)}"\n')
-    out["connect_tapestage.sh"] = fill(HERE / "connect_tapestage.sh",
-                                       "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
-                                       "# --- end PINS", pins)
+    out["connect_tapestage.sh"] = render_power.apply(fill(
+        HERE / "connect_tapestage.sh",
+        "# --- PINS (written by make_tapestage.py; its --check fails on any drift)",
+        "# --- end PINS", pins))
     return out
 
 

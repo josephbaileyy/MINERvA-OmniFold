@@ -1,0 +1,51 @@
+cresp139 read 1 (agy gemini-4-hydrogen-xhigh, at dcf39b1c): dispositions. Fixes land in 74be7783b (part 1) and
+4415dc045cee1f10a97b6d2b98ee6f00e23ee62e (part 2); the merge of main 7c2aa2a1 (#2170) sits between them as 823bde799.
+
+BLOCKER 1, plan 8/3 node-h is not exact at 3 decimals: FIXED. plan.json classes.cresp139 first_time_limit 00:16:00 ->
+  00:18:00, so 1080 + 3x1440 + 3x1440 = 9720 s = 2.7 node-h exactly (cap and reservation 3.0); README plan note
+  updated; Layout.test_every_class_committed_plan_passes_plan_fields runs plan_fields on every class's committed plan
+  (it refused cresp139 before the fix); Login.test_the_cresp139_class_debug_then_submit runs debug_plan through the
+  login (held 2.7, --array=0-2%3).
+MAJOR 1, fetch misses logs-table/make-table-<member>.*: FIXED. fetch_arrays_a.sh adds
+  "$PW"/debug/logs-table/make-table-*.* and "$PW"/first/logs-table/make-table-*.*; Fetch test
+  test_a_cresp139_pw_fetches_its_per_dump_table_logs; mutant CR139-ft-table-logs-dropped.
+MAJOR 2, in-place references not in the census: FIXED. census_pins adds each member's absolute reference at its
+  reference_sha256; test_the_census_pins_the_in_place_references (33 pins: 22 reads + 11 references); mutant
+  CR139-census-ref-dropped.
+MAJOR 3, surviving CR139 mutants: FIXED, to be confirmed by the 125-mutant run at 4415dc04.
+  - script mutants (7): JobScript test_the_cresp139_class_runs_every_pass; Login test_the_cresp139_class_debug_then_submit
+    (PRODUCER == cresp135's c1cba7bf, tag c39, 3 tasks, a cresp135 receipt refused); Launcher check-only cresp139 lines
+    for debug, submit and fetch; Fetch as above. PLAN_READS carries every class's basis.
+  - CR139-debug-member-changed: Layout asserts DEBUG_MEMBERS["cresp139"] == ("mp1s1_other_p1_b-_j-",).
+  - CR139-gen-verify-count-any: BuildCresp139 "the dump verified twice" (a second, distinctly named verify step).
+  - CR139-gen-ref135-digest-any: test_a_135_reference_not_at_the_frozen_roster_digest_refuses.
+  - new mutants for the new checks: CR139-first-rc-any, CR139-hook-pm-rc-any, CR139-roster-lf-any (plus the two above);
+    CR139-first-digest-any and CR139-hook-pm-symlink-ok retargeted to the lines the rc checks changed.
+MINOR 1, check_packing skips ensarra_first_c39 / TABLE_STEPS dead: RECORDED, not fixed. README Known limits says so;
+  the first job's 11 table steps are checked by first_table (each digest at its spec, rc 0) and the hook, and the
+  packing check's purpose (member waves, no gres/gpu on a member step) has no member wave in a first job. A
+  Cresp139Production packing test is not added: the production fetch is the place the check runs, after the GO.
+MINOR 2, rc / symlink / path-shape asymmetry:
+  - rc == 0 in first_table and the hook's per_member_tables: FIXED (Cresp139Tables rc cases; Cresp139Hook "a failed step").
+  - first_table hashing without regular(): DEFERRED. The path is the committed spec's TABLE_REL under the driver's own
+    PW; ensemble_data.load_table re-verifies the table against the member's dump and definition 139 before any unfold,
+    and committed_table binds the committed table.
+  - the hook's leaf-only is_symlink, no REL.fullmatch on t["path"], no specs-vs-table["members"] order check: DEFERRED.
+    The specs come from the committed table (per_member_tables over the bound table), and the hook checks each digest
+    against the PW's first record; the reader rated it mitigated by load_table.
+MINOR 3:
+  - per_member_tables leaves --table/--out-root/--writer unchecked: DEFERRED (committed_table binds the table; the
+    wrapper refuses a mismatched dump at runtime; the reader noted both).
+  - cbind_roster_139 LF/CR framing: FIXED (raw must end in LF and hold no CR; split on LF); Cresp139Table CRLF and
+    no-final-LF cases; mutant CR139-roster-lf-any.
+NITs:
+  - README title and run_arrays_a docstring class lists: FIXED (all five classes).
+  - README "tests the producer line, the class and tag" overclaim: FIXED by the Login/JobScript/Launcher/Fetch tests;
+    the tests line names them.
+  - README Files table counts (175, 80; 21 files): NOT CHANGED in this PR (they describe universes/seeds; the
+    per-class figures are in each class section).
+  - binding-delta.txt has no cresp135/cresp139 entry: the binding count at the merge is re-measured in
+    verify_hash_bindings.py (497 on main + 9 rows = 506, 3afcd09b...), ALL BINDINGS INTACT at 4415dc04.
+  - connect omits universes139: pre-existing, outside this class.
+  - ub_fetch_pass skips lane0: by design (cresp139 takes no pin from lane0, the 2f chain); lane0's evidence and sums
+    are PASS in the receipt.

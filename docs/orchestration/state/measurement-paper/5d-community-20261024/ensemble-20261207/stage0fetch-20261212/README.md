@@ -287,6 +287,82 @@ At start+10 (cov2d) and start+60, a job still PENDING with a StartTime after the
 id only, through the package's stop path), with the reason and StartTime reported, and no retry without the director.
 A StartTime before the cap waits.
 
+## D01: a STOP before sbatch no longer leaves TOP behind; run 2's TOP renamed (2026-12-13)
+
+The retry of submit2 (DIR-GO-STAGE0FETCH2-RETRY-20261213, M 21216041, cov2d window ACK-COV2D-S0F2RETRY-20261213T194835Z,
+LIVE fence CLEAR) STOPped at the login's first gate at 19:49:27Z:
+`STOP /pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212 exists` (OUT `receipts/submit2-20261213T194927Z/`,
+committed unread at a7dca3ef). That gate comes before the lock, squeue and sbatch, so no lock and no job were made. The
+TOP was left by the 05:17Z submit2: the login made it (with work/, the deploy clone and login.log) before sbatch refused
+the submit (the `-C cron` fix above), and nothing removed it.
+
+The director's ruling (2026-12-13), in the same PR:
+
+- Root cause (D01): a submit that STOPs after `mkdir TOP` and before a job id exists leaves TOP behind and blocks every
+  retry. Now the login records TOP's inode right after it makes TOP (`TOPINO`). Any STOP while TOPINO is set renames
+  that TOP aside to `<TOP>.stopped-<UTC>-<pid>`, if it is still a directory (not a link) with that inode and the aside
+  name is free. Nothing is deleted, so the attempt's login.log and deploy stay as evidence. A TOP that is not the one
+  this login made is left as it is ("TOP NOT set aside"). TOPINO is cleared as soon as sbatch prints anything (a job
+  id, a cluster-routed id or anything else): from then on a job may exist and TOP stays, as before. A STOP before TOP
+  was made touches nothing. Moving the mkdir after sbatch is not possible: `--chdir`, `-o`/`-e` and the job's deploy
+  all need TOP/work at submit time.
+- The director's addition (2026-12-13, on accepting the design): sbatch may exit non-zero with EMPTY output and still
+  have registered a held job, which then has no id to cancel and whose `--chdir` would vanish. So once sbatch has
+  been invoked (`SBRAN`), the aside first reads squeue again. If squeue fails, or shows any unended `enss0_*` job (the
+  lock's first squeue showed none), TOP is NOT set aside and the lock is kept (as after a failed scancel). Nothing is
+  cancelled by guess. Only the unlock mode, under a director GO, clears the lock.
+- Run 2's TOP is renamed to `/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213` in the login, the job script,
+  fetch, send and the generator's `DEST_TOP2` (tables/stage2.json regenerated: its dest_top changed, nothing else).
+- The 05:17Z TOP `/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212` stays UNTOUCHED as evidence. It is
+  registered in the hub's pscratch inventory (`pscratch-registered-roots.tsv`): owner fs4-readout, purge-eligible
+  after KI-113 run 2 is complete, removal only under its own GO. Its contents listing is to be added in a later status
+  window. Aside directories (`<TOP>.stopped-*`) made by a future STOP get the same treatment: register, never remove
+  without a GO.
+
+Tests: `LoginD01` covers eight cases:
+- a failed sbatch that printed nothing (as at 05:17Z): TOP set aside with its login.log, lock dropped, and the retry
+  submits;
+- the same, while squeue shows a held `enss0_fetch` job: TOP and the lock stay, no scancel, squeue read twice;
+- the same with squeue failing after sbatch: TOP and the lock stay;
+- the same while squeue shows only an ended `enss0_fetch` job or another name: set aside, lock dropped;
+- a STOP before sbatch (dirty wrapper): set aside;
+- sbatch that printed an id, garbage or a cluster-routed id: TOP stays;
+- a STOP before TOP was made: no aside;
+- a TOP replaced after it was made: not set aside.
+
+Two Login tests that removed TOP by hand after a pre-sbatch STOP now assert that it was set aside. Mutants D01–D05
+(no aside, no inode guard, sbatch output does not keep TOP, the guard dropped before TOP exists, delete instead of
+rename) and D06–D09 (sbatch having run is not recorded; a held job seen still drops the lock; it does not keep TOP; a
+failed squeue is read as empty).
+
+Same pattern in the shared login lineage (the director's item 3):
+- tapestage-20261212/login_tapestage.sh has the same exposure: `mkdir -m 0700 "$TOP"` at :68, sbatch at :97, and a
+  `stop()` that removes nothing.
+- copy-20261209/copy_login.sh has the same exposure under another name: `PW=$CR/<class>/<mode>` is reserved by an
+  exclusive `mkdir "$PW"` at :142, sbatch is at :245, and `stop()` (:78) cancels jobs but removes nothing. A STOP
+  between them blocks a retry of that class and mode with "could not reserve $PW (exists?)".
+
+Each gets its own PR, not this one.
+
+Mutant C36 ("the bound rows are read from every block") is retired (2026-12-14). It removed the `f &&` guard in
+connect's `bound_rows`. That guard matters only when the login snapshot holds more than one SUMS heredoc, and since the
+one-block login (0f6fff39, 2026-12-12) it holds exactly one, so the mutant is equivalent. The one-block runs did not
+re-run C36. The laptop gate mutgate-2163 at 3d2a7ff4 (20:32:54Z-21:00:36Z, 48 run, history only) recorded it as the
+one survivor. A second block is refused by C38's test `test_the_login_has_one_sums_block_and_no_path_pinned_twice`.
+
+Two runner and test fixes (2026-12-14):
+- The mutant runner's baseline censuses skips by (test id, reason) in the copy mirror and the live tree
+  (DIR-RULING-POWER-SKIP-20261214). On Linux the no-git mirror had skipped every launcher test, so connect mutants
+  C31-C35 "survived" at cb1573f8; they are UNSCORED there, not survivors. The one copy-only skip,
+  `test_check_login_pins_passes_at_head` ("no git checkout"), is exempt only while its covering test
+  `test_the_login_has_one_sums_block_and_no_path_pinned_twice` runs and passes. The mirror gets FLEET_HOSTS_REPO
+  (#2187), and `--jobs` defaults to 1.
+- test_tapestage.py no longer leaves fixture dirs in TMPDIR. Tests that call `self.setUp()` again replaced `self.d`,
+  and tearDown removed only the last one (~41 dirs per run). Each setUp now registers `scrub(self.d)` as a cleanup.
+  In-process temp dirs go under one private dir per run, and tearDownModule fails the run if anything is left there.
+  A merge had left two setUpModule/tearDownModule pairs, the later silently replacing the earlier; `ModuleFixtures`
+  now refuses a second definition. Plants: a dropped cleanup, a leaked file and a duplicate fixture each fail the run.
+
 ## Run 3: the gen5d group g5 and its A9-tar fallback g5h (modes submit3 / fetch3, submit3h / fetch3h)
 
 The director (2026-12-13; due 12-17) added a third run: the five gen5d prediction npz. Two tables, each ONE group, each
