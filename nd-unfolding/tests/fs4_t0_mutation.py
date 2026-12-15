@@ -9,7 +9,9 @@ mirrored. Exit 0 only if the unmutated suite passes in the mirror with the expec
 test is named by a mutation or listed in EXEMPT with its reason, and every mutation is killed by its named test. Each
 mutant runs only its named test (unittest -k); an ``--only`` that matches no mutation fails.
 
-    nice -n 19 python3 -B nd-unfolding/tests/fs4_t0_mutation.py [--only LABEL] [--jobs 1]
+    nice -n 19 python3 -B nd-unfolding/tests/fs4_t0_mutation.py [--only LABEL ...] [--jobs 1]
+
+``--only`` may be given more than once; every one must match a mutation label (substring).
 """
 from __future__ import annotations
 
@@ -26,7 +28,7 @@ HERE = Path(__file__).resolve().parent
 ND = HERE.parent
 REPO = ND.parent
 T = "test_fs4_t0"
-EXPECTED_TESTS = 78
+EXPECTED_TESTS = 83  # 78 + the GPU re-bind's 5 (DIR-ORDER-T0-GPU-REBIND-20261215)
 EN, QU, JOB, PARENT, DER = "fs4_t0_entry.py", "fs4_t0_queue.py", "sbatch_fs4_t0.sh", "sbatch_fd_stab.sh", \
     "tests/fs4_t0_derived.py"
 # Tests with no mutant here, and why
@@ -163,14 +165,28 @@ MUTATIONS = [
     ("the time directive reverted", JOB, "#SBATCH --time=00:30:00\n", "#SBATCH --time=01:00:00\n",
      "test_the_header_is_the_smokes_debug_2_nodes_30_minutes"),
     ("the per-node cap is not divided by n", JOB, "'BEGIN { print c / n }'", "'BEGIN { print c }'", "test_smoke_then_full"),
-    ("the smoke takes any QOS", JOB, 'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*|gpu_"$QOS_WANT") ;;', 'case "$QOS" in *) ;;',
+    ("the smoke takes any QOS", JOB, 'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*|${QOS_GPU:-"$QOS_WANT"}) ;;', 'case "$QOS" in *) ;;',
      "test_the_smoke_refuses_a_qos_other_than_debug"),
-    ("a GPU QOS of another stem is accepted", JOB, '|gpu_"$QOS_WANT") ;;', '|gpu_*) ;;',
+    ("a GPU QOS of another stem is accepted", JOB, '|${QOS_GPU:-"$QOS_WANT"}) ;;', '|gpu_*) ;;',
+     "test_the_smoke_accepts_gpu_debug_and_no_other_gpu_form"),
+    ("the full run also takes gpu_<the GO's QOS>", JOB, 'RESERVE_S=600; QOS_GPU=\n', 'RESERVE_S=600; QOS_GPU=gpu_"$6"\n',
+     "test_the_smoke_accepts_gpu_debug_and_no_other_gpu_form"),
+    ("the lanes run at a fixed 8", JOB, 'xargs -P "$P" -I{}', 'xargs -P 8 -I{}',
+     "test_T0_LANES_is_an_integer_from_1_to_8_and_unset_is_8"),
+    ("the queue is read before T0_LANES is checked", JOB,
+     '[[ $P =~ ^[1-8]$ ]] || { echo "[stab] refusing: T0_LANES [$P] is not an integer from 1 to 8" >&2; exit 2; }\n'
+     '[ -s "$Q" ] || { echo "[stab] refusing: no queue $Q" >&2; exit 2; }\n',
+     '[ -s "$Q" ] || { echo "[stab] refusing: no queue $Q" >&2; exit 2; }\n'
+     '[[ $P =~ ^[1-8]$ ]] || { echo "[stab] refusing: T0_LANES [$P] is not an integer from 1 to 8" >&2; exit 2; }\n',
      "test_the_smoke_accepts_gpu_debug_and_no_other_gpu_form"),
     ("T0_LANES is not validated", JOB, '[[ $P =~ ^[1-8]$ ]] ||', 'true ||',
      "test_T0_LANES_is_an_integer_from_1_to_8_and_unset_is_8"),
     ("an empty T0_LANES reads as unset", JOB, 'P=${T0_LANES-8}; NODES=2;', 'P=${T0_LANES:-8}; NODES=2;',
      "test_T0_LANES_is_an_integer_from_1_to_8_and_unset_is_8"),
+    ("an empty T0_LANES reads as unset in the full run", JOB, 'P=${T0_LANES-8}; NODES="$SLURM_JOB_NUM_NODES"; QOS_WANT="$6";',
+     'P=${T0_LANES:-8}; NODES="$SLURM_JOB_NUM_NODES"; QOS_WANT="$6";', "test_the_full_run_refuses_an_empty_T0_LANES"),
+    ("MemTotal: the fallback is always written", JOB, 'grep MemTotal /proc/meminfo >> "$L/env.log" 2>&1 || echo',
+     'false || echo', "test_unset_T0_LANES_is_8_and_env_log_has_MemTotal"),
     ("MemTotal is not recorded", JOB, 'grep MemTotal /proc/meminfo >> "$L/env.log" 2>&1 || echo "MemTotal: unreadable"',
      'true || echo "MemTotal: unreadable"', "test_unset_T0_LANES_is_8_and_env_log_has_MemTotal"),
     ("the lane step inherits the GPUs", JOB, '    srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --gres=none',
@@ -308,12 +324,13 @@ def failing(out: str) -> set:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default=None)
+    ap.add_argument("--only", action="append", default=[])
     ap.add_argument("--jobs", type=int, default=1)
     a = ap.parse_args(argv)
-    todo = [m for m in MUTATIONS if not a.only or a.only in m[0]]
-    if not todo:
-        print(f"MUTATION CHECK :: FAIL (no mutation matches --only {a.only!r})")
+    todo = [m for m in MUTATIONS if not a.only or any(o in m[0] for o in a.only)]
+    unmatched = [o for o in a.only if not any(o in m[0] for m in MUTATIONS)]
+    if not todo or unmatched:
+        print(f"MUTATION CHECK :: FAIL (no mutation matches --only {unmatched or a.only!r})")
         return 1
     with tempfile.TemporaryDirectory() as d:
         rc, out = run_suite(mirror(Path(d)))

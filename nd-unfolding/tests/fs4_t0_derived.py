@@ -78,9 +78,9 @@ SBATCH_T0 = {
         'dirty=$(printf \'%s\' "$st" | grep -c .)',
     ]),
     30: ("tokens", [("dry)  Q=\"$OUT/dry.tsv\"; P=8",
-                     "smoke) Q=\"$OUT/smoke.tsv\"; P=${T0_LANES-8}; NODES=2; QOS_WANT=debug; TL_WANT=00:30:00; RESERVE_S=300")]),
+                     "smoke) Q=\"$OUT/smoke.tsv\"; P=${T0_LANES-8}; NODES=2; QOS_WANT=debug; TL_WANT=00:30:00; RESERVE_S=300; QOS_GPU=gpu_debug")]),
     31: ("tokens", [("the dry run needs", "the smoke needs")]),
-    32: ("lines", ['    full)  Q="$OUT/queue.tsv"; P=${T0_LANES-8}; NODES="$SLURM_JOB_NUM_NODES"; QOS_WANT="$6"; TL_WANT="$7"; RESERVE_S=600',
+    32: ("lines", ['    full)  Q="$OUT/queue.tsv"; P=${T0_LANES-8}; NODES="$SLURM_JOB_NUM_NODES"; QOS_WANT="$6"; TL_WANT="$7"; RESERVE_S=600; QOS_GPU=',
                    '           [ "$NODES" = 8 ] || [ "$NODES" = 1 ] || { echo "[stab] refusing: the full run is 8 nodes '
                    'or the 1-node fallback, not ${NODES:-none}" >&2; exit 2; } ;;']),
     35: ("lines", [
@@ -103,7 +103,7 @@ SBATCH_T0 = {
         'job ${SLURM_JOB_ID:-none}" >&2; exit 2; }',
         'QOS=$(printf \'%s\\n\' "$JOBINFO" | tr \' \' \'\\n\' | sed -n \'s/^QOS=//p\')',
         'TL=$(printf \'%s\\n\' "$JOBINFO" | tr \' \' \'\\n\' | sed -n \'s/^TimeLimit=//p\')',
-        'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*|gpu_"$QOS_WANT") ;; *) echo "[stab] refusing: QOS ${QOS:-none}, not '
+        'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*|${QOS_GPU:-"$QOS_WANT"}) ;; *) echo "[stab] refusing: QOS ${QOS:-none}, not '
         '$QOS_WANT" >&2; exit 2 ;; esac',
         '[ "$TL" = "$TL_WANT" ] || { echo "[stab] refusing: TimeLimit ${TL:-none}, not $TL_WANT" >&2; exit 2; }',
         'TL_S=$(awk -v t="$TL" \'BEGIN { d = 0; i = index(t, "-"); if (i) { d = substr(t, 1, i - 1); t = substr(t, i + 1) }; '

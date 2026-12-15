@@ -1217,13 +1217,16 @@ class T8Job(unittest.TestCase):
 
     def test_the_smoke_accepts_gpu_debug_and_no_other_gpu_form(self):
         """DIR-ORDER-T0-GPU-REBIND-20261215 (1): a GPU smoke reads back QOS=gpu_debug (arrays-a-run-20261211/
-        debug-20261211T022918Z/s.out:38). Exactly gpu_<QOS_WANT> is added; no broader glob."""
+        debug-20261211T022918Z/s.out:38). Exactly gpu_debug is added, for the SMOKE only; the full run's GO names the
+        readback form itself (gpu_regular), so a GO of "regular" still refuses gpu_regular (outside read, 2026-12-15)."""
         for q in ("gpu_debugx", "regular", "gpu_regular"):
             with self.subTest(qos=q):
                 self.refused_before_any_log(self.job("smoke", 2, qos=q))
         self.assertEqual(self.job("smoke", 2, qos="gpu_debug").returncode, 0, "gpu_debug is the GPU debug QOS")
         self.refused_before_any_log(self.job("full", 8, qos="gpu_debug"), "full")
-        self.assertEqual(self.job("full", 8, qos="gpu_regular").returncode, 0, "gpu_regular is the GPU regular QOS")
+        self.refused_before_any_log(self.job("full", 8, qos="gpu_regular"), "full")  # the GO says regular
+        self.assertEqual(self.job("full", 8, qos="gpu_regular", want=["gpu_regular", "00:45:00"]).returncode, 0,
+                         "a GO of gpu_regular runs on a gpu_regular readback")
 
     def test_T0_LANES_is_an_integer_from_1_to_8_and_unset_is_8(self):
         """DIR-ORDER-T0-GPU-REBIND-20261215 (2): 0, 9, 4x and empty-but-set refuse before any log; 4 runs 4 lanes;
@@ -1235,10 +1238,40 @@ class T8Job(unittest.TestCase):
                 self.refused_before_any_log(p)
                 self.assertIn(f"T0_LANES [{v}] is not an integer from 1 to 8", p.stderr)
         self.env["T0_LANES"] = "4"
+        # the lanes' xargs gets P (outside read, 2026-12-15): a stand-in xargs records its argv, then runs the real one
+        xlog = self.r / "xargs.log"
+        (self.r / "bin" / "xargs").write_text(f'#!/bin/bash\nprintf "%s " "$@" >> {str(xlog)!r}; echo >> {str(xlog)!r}\n'
+                                              f'exec {shutil.which("xargs")!r} "$@"\n')
+        (self.r / "bin" / "xargs").chmod(0o755)
         p = self.job("smoke", 2)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn(" lanes=4 ", p.stdout + p.stderr)
         self.assertIn("lanes: P=4 (T0_LANES 4)\n", (self.OUT / "log-smoke" / "env.log").read_text())
+        lanes = [l for l in xlog.read_text().splitlines() if "-I{}" in l]
+        self.assertEqual(len(lanes), 2, "one lane xargs per node")
+        self.assertTrue(all(l.startswith("-P 4 -I{} ") for l in lanes), lanes)
+        # the refusal comes before the queue is read: no queue and T0_LANES=0 names T0_LANES
+        shutil.rmtree(self.OUT / "log-smoke")
+        (self.OUT / "smoke.tsv").unlink()
+        self.env["T0_LANES"] = "0"
+        p = self.job("smoke", 2)
+        self.refused_before_any_log(p)
+        self.assertIn("T0_LANES [0] is not an integer from 1 to 8", p.stderr)
+        self.assertNotIn("no queue", p.stderr)
+
+    def test_the_full_run_refuses_an_empty_T0_LANES(self):
+        """tier3's MINOR (a), 2026-12-15: the full line's ${T0_LANES-8} is its own byte; empty-but-set refuses there too,
+        after a smoke that passed, and the same full run with T0_LANES unset runs."""
+        self.env.pop("T0_LANES", None)
+        self.assertEqual(self.job("smoke", 2).returncode, 0)
+        self.env["T0_LANES"] = ""
+        p = self.job("full", 8)
+        self.refused_before_any_log(p, "full")
+        self.assertIn("T0_LANES [] is not an integer from 1 to 8", p.stderr)
+        self.env.pop("T0_LANES")
+        p = self.job("full", 8)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("lanes: P=8 (T0_LANES unset)\n", (self.OUT / "log-full" / "env.log").read_text())
 
     def test_unset_T0_LANES_is_8_and_env_log_has_MemTotal(self):
         """DIR-ORDER-T0-GPU-REBIND-20261215 (2)+(4): the default, and the node memory the full run's fit is sized on."""
@@ -1248,7 +1281,17 @@ class T8Job(unittest.TestCase):
         self.assertIn(" lanes=8 ", p.stdout + p.stderr)
         log = (self.OUT / "log-smoke" / "env.log").read_text()
         self.assertIn("lanes: P=8 (T0_LANES unset)\n", log)
-        self.assertRegex(log, r"(?m)^(MemTotal:\s+\d+ kB|MemTotal: unreadable)$")
+        # tier3's MINOR (b): where /proc/meminfo is readable (Linux: fleet, Perlmutter) the kB line is required and the
+        # fallback refused; where it is not (macOS) the fallback is required, so neither form passes for the other.
+        try:
+            readable = bool(re.search(r"(?m)^MemTotal:\s+\d+ kB$", Path("/proc/meminfo").read_text()))
+        except OSError:
+            readable = False
+        if readable:
+            self.assertRegex(log, r"(?m)^MemTotal:\s+\d+ kB$")
+            self.assertNotIn("MemTotal: unreadable", log)
+        else:
+            self.assertRegex(log, r"(?m)^MemTotal: unreadable$")
 
     def test_every_srun_step_has_gres_none(self):
         """DIR-ORDER-T0-GPU-REBIND-20261215 (3): the bind asks --gpus-per-node=4, so a step without --gres=none would
