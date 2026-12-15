@@ -63,12 +63,13 @@ M = [
     ("copy", "PASS1_MTIME", "or s.st_size != size \\\n                or s.st_mtime_ns // 10 ** 9 != mtime:",
      "or s.st_size != size:", "test_pass1_mtime"),
     ("copy", "PASS1_NLINK", "or s.st_nlink != 1 or s.st_size", "or s.st_size", "test_pass1_link_missing_and_hardlink"),
-    ("copy", "DIR_REALPATH", "    if os.path.realpath(path) != path or (s.st_dev", "    if (s.st_dev",
-     "test_pass1_a_linked_ancestor"),
+    ("copy", "WALK_NOFOLLOW", "nfd = os.open(c, OPATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)",
+     "nfd = os.open(c, OPATH | os.O_DIRECTORY, dir_fd=fd)", "test_a_dest_parent_component_swapped_to_a_link_refuses"),
     # --- copy: a fresh DEST only, one instance
     ("copy", "DEST_RESUMABLE",
-     '        if os.path.lexists(DEST):\n            end(9, "%s exists: copy needs a fresh DEST (there is no resume; a human '
-     'looks)" % DEST)\n        os.mkdir(DEST, 0o750)', "        os.makedirs(DEST, 0o750, exist_ok=True)",
+     '        if there:\n            end(9, "%s exists: copy needs a fresh DEST (there is no resume; a human '
+     'looks)" % DEST)\n        os.mkdir(LEAF, 0o750, dir_fd=PFD[0])',
+     "        if not there:\n            os.mkdir(LEAF, 0o750, dir_fd=PFD[0])",
      "test_copy_refuses_an_existing_dest"),
     ("copy", "NO_LOCK", "        fcntl.lockf(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)\n", "        pass\n",
      "test_another_instance_holds_the_lock"),
@@ -81,22 +82,22 @@ M = [
     ("copy", "GROW", "if copied + len(b) > size:", "if False:", "test_a_source_grown_during_the_read"),
     ("copy", "READ_KEY", "    if key(after) != key(before[n]):\n", "    if False:\n", "test_a_source_touched_during_the_read"),
     ("copy", "PIN", "if src_sha != pin:", "if False:", "test_a_wrong_pin_takes_no_final"),
-    ("copy", "CFS_REREAD", "if dst_sha != src_sha or dst_n != size or dkey != pkey:", "if False:",
+    ("copy", "CFS_REREAD", "if dst_sha != src_sha or dst_n != size or dkey[:2] != pkey:", "if False:",
      "test_a_corrupted_partial_fails_the_verify"),
-    ("copy", "PARTIAL_ID", "if (q.st_dev, q.st_ino) != pkey or not stat.S_ISREG(q.st_mode):", "if False:",
+    ("copy", "PARTIAL_ID", "if (q.st_ino, q.st_dev) != pkey or not stat.S_ISREG(q.st_mode):", "if False:",
      "test_a_replaced_partial_takes_no_final"),
     ("copy", "RENAME", "os.link(part, n, src_dir_fd=DFD[0], dst_dir_fd=DFD[0], follow_symlinks=False)",
      "os.rename(part, n, src_dir_fd=DFD[0], dst_dir_fd=DFD[0])", "test_a_final_that_appears_before_the_link"),
-    ("copy", "POSTLINK", "if got != pin or got_n != size or gkey != pkey:", "if False:",
+    ("copy", "POSTLINK", "ok = got == pin and got_n == size and gkey[:2] == pkey", "ok = True",
      "test_a_partial_edited_in_place_after_its_hash"),
-    ("copy", "POSTLINK_ID", "if got != pin or got_n != size or gkey != pkey:", "if got != pin or got_n != size:",
+    ("copy", "POSTLINK_ID", "ok = got == pin and got_n == size and gkey[:2] == pkey", "ok = got == pin and got_n == size",
      "test_a_final_replaced_after_its_link"),
     ("copy", "NO_SUMS", "        write_small(SUMSNAME, sums_text())\n", "", "test_copy_then_verify"),
     ("copy", "END_KEY", '        if key(s) != key(before[n]):\n            end(1, "%s changed after the',
      '        if False:\n            end(1, "%s changed after the', "test_a_source_changed_after_its_copy"),
     ("copy", "USAGE", 'if sys.argv[1:] not in (["copy"], ["verify"]):', "if not sys.argv[1:]:", "test_usage"),
     # --- verify: exactly the 18 names; each final == its record == the pin; the source key; the sums file
-    ("copy", "V_LISTDIR", "        if got != want:\n", "        if False:\n", "test_an_extra_name"),
+    ("copy", "V_LISTDIR", "    if got != want:\n", "    if False:\n", "test_an_extra_name"),
     ("copy", "V_NLINK", "if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_uid != UID:",
      "if not stat.S_ISREG(s.st_mode) or s.st_uid != UID:", "test_a_final_with_two_links"),
     ("copy", "V_HARDLINK_READ", "if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_uid != UID:",
@@ -104,20 +105,20 @@ M = [
     ("copy", "V_LOCK_CREATED", "lk = os.open(LOCKNAME, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=DFD[0])",
      "lk = os.open(LOCKNAME, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o640, dir_fd=DFD[0])",
      "test_a_missing_lock_is_not_recreated"),
-    ("copy", "V_REVERIFY", '            end(1, "%s changed while it was verified (a human looks)" % DEST)', "            pass",
+    ("copy", "V_REVERIFY", '        end(1, "%s changed while it was verified (a human looks)" % DEST)', "        pass",
      "test_a_final_deleted_during_the_verify"),
     ("copy", "V_RECORD", '    if not ok:\n        end(1, "%s/%s is empty or malformed',
-     '    if False:\n        end(1, "%s/%s is empty or malformed', "test_a_malformed_record"),
+     '    if False:\n        end(1, "%s/%s is empty or malformed', "test_a_record_with_a_third_line"),
     ("copy", "V_PIN", "if want != pin:", "if False:", "test_a_final_and_record_that_agree_off_the_pin"),
     ("copy", "V_KEY", "if rec_key != key(before[n]):", "if False:", "test_a_source_changed_since_the_copy"),
     ("copy", "V_HASH", "if got != want or got_n != size:", "if False:", "test_a_changed_final"),
-    ("copy", "V_SUMS", '!= sums_text():\n            end(1, "%s/%s', '!= sums_text() and False:\n            end(1, "%s/%s',
+    ("copy", "V_SUMS", '!= sums_text():\n        end(1, "%s/%s', '!= sums_text() and False:\n        end(1, "%s/%s',
      "test_a_changed_sums_file"),
     # --- the fence's static rules
     ("copy", "NO_NOATIME", "os.O_RDONLY | NOATIME | os.O_NOFOLLOW", "os.O_RDONLY | os.O_NOFOLLOW",
      "test_every_filesystem_call_goes_through_a_checked_descriptor"),
-    ("copy", "LIST_PARENT", "    d = os.lstat(DEST_PARENT)   # recorded",
-     "    d = os.lstat(DEST_PARENT); os.listdir(DEST_PARENT)   # recorded",
+    ("copy", "LIST_PARENT", "    d = os.fstat(PFD[0])   # recorded",
+     "    d = os.fstat(PFD[0]); os.listdir(DEST_PARENT)   # recorded",
      "test_every_filesystem_call_goes_through_a_checked_descriptor"),
     ("copy", "PATH_OPEN", "    h = hashlib.sha256(); n = 0\n    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=DFD[0])",
      "    h = hashlib.sha256(); n = 0\n    fd = os.open(DEST + '/' + name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)",
@@ -142,7 +143,7 @@ M = [
      'LBE=$(pf_epoch "${lb%Z}" 2>/dev/null) && [[ $LBE =~ ^[0-9]+$ ]] || { echo "REFUSED: the window\'s launch_by_utc $lb is not a real UTC time"; exit 3; }\n'
      'back=$(date -u -d "@$LBE" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$LBE" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || back=\n'
      '[ "$back" = "$lb" ] || { echo "REFUSED: the window\'s launch_by_utc $lb is not a real UTC time"; exit 3; }\n',
-     "LBE=4102444800\n", "test_window_refusals"),
+     'LBE=$(pf_epoch "${lb%Z}" 2>/dev/null) || LBE=4102444800\n', "test_window_refusals"),   # a valid past date still parses
     ("connect", "WINDOW_LOCK_SYMLINK", '[ -f "$LOCK" ] && [ ! -L "$LOCK" ] ||', '[ -f "$LOCK" ] ||', "test_window_refusals"),
     ("connect", "WINDOW_STEP_RECHECK", '[ "$nw" -lt "$LBE" ]; }; then', '[ "$nw" -lt 9999999999 ]; }; then',
      "test_the_window_closing_before_the_connect_stops_it"),
@@ -176,20 +177,52 @@ M = [
     # --- make --check
     ("make", "G_CRLF", "    if crlf:\n", "    if False:\n", "test_check_refuses_drift_crlf_and_mode"),
     ("make", "G_MODE", " and CONNECT.stat().st_mode & 0o111 == 0o111", "", "test_check_refuses_drift_crlf_and_mode"),
+    # --- read 2 (2026-12-15): each fix and the case read 2 named
+    ("copy", "STILL_RELSTAT", "if key(os.fstat(fd)) != k or key(os.lstat(name, dir_fd=DFD[0])) != k:",
+     "if key(os.fstat(fd)) != k:", "test_a_final_replaced_while_it_is_hashed"),
+    ("copy", "STILL_RELSTAT_COPY", "if key(os.fstat(fd)) != k or key(os.lstat(name, dir_fd=DFD[0])) != k:",
+     "if key(os.fstat(fd)) != k:", "test_a_final_replaced_while_its_post_link_hash_reads"),
+    ("copy", "WITHDRAW", "            os.unlink(n, dir_fd=DFD[0])\n            end(1, \"%s changed after its link: withdrawn",
+     "            end(1, \"%s changed after its link: withdrawn", "test_a_verified_final_edited_after_its_link_is_withdrawn"),
+    ("copy", "STILL_DEST", "    still_dest()\n", "", "test_dest_renamed_away_during_the_copy"),
+    ("copy", "STILL_DEST_V", "    still_dest()\n", "", "test_dest_renamed_away_during_the_verify"),
+    ("copy", "STILL_DEST_ID", "if (t.st_ino, t.st_dev) != (d.st_ino, d.st_dev):", "if False:",
+     "test_dest_replaced_during_the_copy"),
+    ("copy", "COPY_NO_CLOSING", "        write_small(SUMSNAME, sums_text())\n",
+     "        write_small(SUMSNAME, sums_text()); os.close(lk); end(0, 'skipped')\n", "test_copy_runs_the_closing_check"),
+    ("copy", "SECOND_LIST", "    if sorted(os.listdir(DFD[0])) != want or key(", "    if key(",
+     "test_copy_runs_the_closing_check"),
+    ("copy", "CLOSE_SUMS_KEY", "key(os.lstat(SUMSNAME, dir_fd=DFD[0])) != ks or ", "",
+     "test_the_sums_file_replaced_after_its_read"),
+    ("copy", "RECORD_KEY_FROM_NAME", "    return kf, kr ", "    return kf, key(os.lstat(n + '.sha256', dir_fd=DFD[0])) ",
+     "test_a_record_replaced_while_its_final_is_hashed"),
+    ("connect", "BLANK_RECEIPT_TIME", 'st=$(date -u +%FT%TZ) && [ -n "$st" ] || { echo "REFUSED: date"; exit 3; }',
+     'st=$(date -u +%FT%TZ)', "test_a_blank_receipt_time_refuses_before_the_connect"),
+    ("connect", "GREP_RC", '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding', '[ "$rc" -ne 0 ] || { echo "REFUSED: blinding',
+     "test_a_snapshot_that_cannot_be_scanned_refuses"),
+    ("connect", "CERT_TRAILING", "[0-9]{2}:[0-9]{2}:[0-9]{2})'$'\\n'\n", "[0-9]{2}:[0-9]{2}:[0-9]{2})'\n",
+     "test_cert_refusals"),
     ("make", "G_NO_FILL", "    new = filled(old, script_sha)\n", "    new = old\n", "test_check_refuses_drift_crlf_and_mode"),
 ]
 # Not mutants, by design:
 # - equivalent (a second refusal of the same case precedes or follows, with the same exit and the same files):
-#   open_dir's O_NOFOLLOW (a linked SRC_DIR or DEST is also not its own realpath); pass 1's S_ISREG (an lstat through
+#   walk()'s realpath pre-check (the per-component O_NOFOLLOW refuses the same link: WALK_NOFOLLOW is the one tested,
+#   with a swap after the pre-check); open_dir's O_NOFOLLOW on the leaf (walk() reached the parent without a link, and
+#   a linked leaf is refused by O_DIRECTORY|O_NOFOLLOW's ELOOP and by the uid check alike); pass 1's S_ISREG (an lstat through
 #   SRC_DIR's descriptor of a symlink is not the pinned size and mtime, and copy_one's open has O_NOFOLLOW);
 #   verify's "DEST does not exist" (open_dir's OSError is also rc 9 with nothing written); the window's 7-line shape
 #   (a block that fails it leaves lb empty, which the real-time check refuses; a reordered or extra field is tested);
 #   certleft's whole-line regex (a malformed single Valid: line leaves the expiry empty, which pf_epoch refuses: tested);
 #   on GNU date, the round-trip of launch_by_utc (date -d already refuses 2099-99-99; the round-trip is for BSD date,
-#   so WINDOW_NOT_A_TIME removes both together); the re-verify's listing half (a deleted final also fails its lstat).
-# - unreachable in a test: the uid checks (one uid on a test host); open_dir's "the one just checked" (a race between
-#   mkdir and open); a receipt write that fails (a fresh OUT made by this process); write_small's link EEXIST (its temp
-#   name carries host.pid and the final name is checked fresh); certleft's arithmetic-error path.
+#   so WINDOW_NOT_A_TIME removes both and maps a parse failure to 2100: a valid past date still parses and refuses);
+#   the step's end-receipt guard and the final end-receipt guard (each backs the other: a failed utc.txt append trips
+#   both, so test_a_failed_end_receipt_is_not_exit_0 tests the pair, not one alone).
+# - unreachable in a test: the uid checks, safe_dir's owner check included (one uid on a test host, and root-owned
+#   directories are allowed); open_dir's "the one just checked" (a race between mkdir and open); still_dest()'s
+#   DEST_PARENT identity (the walk's O_NOFOLLOW refuses a swapped parent first); write_small's link EEXIST (its temp
+#   name carries host.pid and the final name is checked fresh); certleft's arithmetic-error path; the six preflight
+#   receipt writes (reachable only by a fake mkdir that plants a file in the fresh OUT: read 2 is right that it is
+#   reachable in principle; the && chain is one refusal, tested by inspection, not a mutant).
 # - not fixed here, a class across every launcher (disclosed in README.md): the GO sha is taken of the launcher's path
 #   while bash reads its open file, so a rename of the launcher during a run is not detected.
 

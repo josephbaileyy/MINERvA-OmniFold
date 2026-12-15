@@ -101,7 +101,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SCRIPT=$HERE/gen5d_refs_copy.py
-SCRIPT_SHA=852d3af458d786b396944cec315013a3ccb513b1037a935c3f1cff42dae33f9b
+SCRIPT_SHA=a647894fda641cb5028f36f5574f768c19b4a05ee55418e9e45f3f3b1138b0b5
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> copy|verify [--check-only]"; exit 2; }
 FLAG=${4:-}
@@ -240,38 +240,40 @@ hit=$(/usr/bin/grep -nE "$TAPE_RE" "$SNAP"); rc=$?
 GATES="gates passed: launcher $GOSHA, mode $MODE, script $SCRIPT_SHA, token $TOKEN, window to $lb, $power, cert ${left}s"
 echo "$GATES"
 [ "$FLAG" = --check-only ] && { echo "check-only: no connect made"; exit 0; }
-TS=$(date -u +%Y%m%dT%H%M%SZ); OUT=$OUTROOT/$MODE-$TS
+TS=$(date -u +%Y%m%dT%H%M%SZ) && [[ $TS =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: date"; exit 3; }
+OUT=$OUTROOT/$MODE-$TS
 mkdir -p "$OUTROOT" && mkdir "$OUT" || { echo "REFUSED: could not create $OUT"; exit 3; }
 echo "OUT=$OUT"
-# every receipt is written before the connect, or the launch refuses
+# every receipt is written before the connect, or the launch refuses (a blank timestamp too)
+st=$(date -u +%FT%TZ) && [ -n "$st" ] || { echo "REFUSED: date"; exit 3; }
 { printf '%s\n' "$GATES" > "$OUT/preflight.txt" \
   && printf '%s %s %s\n' "$X" "$HOST_L" "$RCMD" > "$OUT/remote-commands.txt" \
   && printf '%s  %s (sent as its verified snapshot)\n' "$SCRIPT_SHA" "$SCRIPT" > "$OUT/script-sha256.txt" \
   && printf '%s\n' "$l" > "$OUT/launcher-sha256.txt" \
   && echo "token $TOKEN launch_by_utc $lb families $fams" > "$OUT/window.txt" \
-  && echo "start $(date -u +%FT%TZ)" > "$OUT/utc.txt"; } || { echo "REFUSED: could not write the receipts in $OUT"; exit 3; }
+  && echo "start $st" > "$OUT/utc.txt"; } || { echo "REFUSED: could not write the receipts in $OUT"; exit 3; }
 step() {   # step <x> <host> <remote command> <script> <local wall s>
-  local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft
+  local x=$1 host=$2 rcmd=$3 script=$4 wall=$5 rc lft t te
+  t=$(date -u +%FT%TZ) && [ -n "$t" ] && echo "$x gates $t" >> "$OUT/utc.txt" || { echo "STOP before step $x: cannot write $OUT/utc.txt"; return 3; }
   lft=$(certleft)
   if ! { [[ $lft =~ ^[0-9]{1,9}$ ]] && [ "$lft" -ge $(( wall + 300 )) ]; }; then
     echo 4 > "$OUT/$x-rc.txt"; echo "cert $lft s < $(( wall + 300 ))" > "$OUT/$x-stop.txt"; echo "STOP before step $x: cert ${lft}s"; return 4
   fi
   nw=$(date -u +%s) || nw=
-  if ! { [[ $nw =~ ^[0-9]+$ ]] && [ "$nw" -lt "$LBE" ]; }; then   # the window, again, just before the one connect
+  if ! { [[ $nw =~ ^[0-9]+$ ]] && [ "$nw" -lt "$LBE" ]; }; then   # the window, again: the last command before the connect
     echo 3 > "$OUT/$x-rc.txt"; echo "launch_by_utc $lb passed" > "$OUT/$x-stop.txt"; echo "STOP before step $x: the window's launch_by_utc $lb passed"; return 3
   fi
-  echo "$x start $(date -u +%FT%TZ)" >> "$OUT/utc.txt" || { echo "STOP before step $x: cannot write $OUT/utc.txt"; return 3; }
   $CAFF "$PERL" -e 'alarm shift; exec @ARGV or exit 127' "$wall" "$SSH" -F /dev/null -T -o ControlPath=none -o BatchMode=yes \
     -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR \
     -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \
     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
     < "$script" > "$OUT/copy.jsonl" 2> "$OUT/$x.err.txt"
   rc=$?
-  { echo "$rc" > "$OUT/$x-rc.txt" && echo "$x end $(date -u +%FT%TZ) rc=$rc" >> "$OUT/utc.txt"; } \
+  { te=$(date -u +%FT%TZ) && [ -n "$te" ] && echo "$rc" > "$OUT/$x-rc.txt" && echo "$x end $te rc=$rc" >> "$OUT/utc.txt"; } \
     || { echo "step $x ssh_rc=$rc, but its receipt could not be written"; [ "$rc" -ne 0 ] || rc=3; }
   echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
   return "$rc"
 }
 step "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"; rc=$?
-echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
+{ te=$(date -u +%FT%TZ) && [ -n "$te" ] && echo "end $te" >> "$OUT/utc.txt"; } || { echo "the end receipt could not be written"; [ "$rc" -ne 0 ] || rc=3; }
 exit "$rc"

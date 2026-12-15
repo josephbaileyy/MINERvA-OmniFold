@@ -1,9 +1,10 @@
 # gen5d validation references → CFS (login route)
 
-**State (2026-12-15):** package built, NOT RUN. The HIGH read (codex-school, read 1) gave FAIL. Its findings are fixed
-or disclosed (`reads/read1-dispositions.txt`). Next steps: the mutant re-run (63) under an ops slot, the ONE scoped
-final HIGH read, PR, and hosted record-checks. A launch needs the director's GO (the launcher's sha256) and a cov2d
-rev-13 window with `families=-`.
+**State (2026-12-15):** package built, NOT RUN. Read 1 (codex-school HIGH) gave FAIL. Read 2, the scoped final read,
+also gave FAIL, on races in read 1's fixes. Both reads' findings are FIXED or DECLARED (`reads/read1-dispositions.txt`,
+`reads/read2-dispositions.txt`). Under the read loop's rule read 2 was the LAST read: there is no read 3. Next steps:
+the 76-mutant run under an ops slot, PR, and hosted record-checks. A launch needs the director's GO (the launcher's
+sha256) and a cov2d rev-13 window with `families=-`.
 
 ## What and why
 
@@ -51,31 +52,48 @@ This package copies the 8 files to a new directory,
 
 ## Modes and exits
 
-- **Descriptors:** SRC_DIR and DEST are each opened once as directories (O_DIRECTORY|O_NOFOLLOW). Each is refused
-  unless it is its own realpath and the descriptor is the directory its path names after the open. Every later
-  lstat, open, listing, link and unlink goes through those two descriptors. Every DEST file is checked on its own
-  descriptor (regular, ours, one link) before a byte is read.
+- **Descriptors:** every directory is reached by a walk from `/`. Each component is opened with O_NOFOLLOW|O_DIRECTORY
+  through the previous component's descriptor. Intermediates are opened O_PATH, so they are searched, never read or
+  listed. A symlink at, or a swap of, any component therefore refuses (rc 9) instead of redirecting.
+  - DEST is made with `mkdir` through DEST_PARENT's descriptor and opened through it. SRC_DIR is opened through its
+    parent's descriptor.
+  - Every later lstat, open, listing, link and unlink goes through those descriptors, with a relative name.
+  - Every DEST file is checked on its own descriptor (regular, ours, one link) before a byte is read.
+  - Every read re-checks, after reading, that the descriptor is unchanged and that the name still holds it.
 - `copy`: DEST must not exist. The script makes DEST, then for each file:
   - copies it to its own `.partial.<host>.<pid>` (O_EXCL);
   - checks source sha256 == pin == the CFS re-read;
   - writes `<name>.sha256` (the sha line plus the source key);
   - links the partial to the final name (never a rename);
-  - re-reads the final, which must be the pin, the size and the verified inode.
+  - re-reads the final, which must be the pin, the size and the verified inode. If that fails and the name still holds
+    the inode this run verified, the final is withdrawn (unlinked) before rc 1.
 
-  Last, it writes `SOURCE.SHA256SUMS`. There is no resume: after a partial copy, DEST exists and `copy` refuses.
+  Then it writes `SOURCE.SHA256SUMS` and runs the whole verify pass, closing check included, on what it wrote. There is
+  no resume: after a partial copy, DEST exists and `copy` refuses.
 - `verify`: DEST must hold exactly the 18 names, and the lock must already exist (verify creates nothing). Each final is
-  re-hashed against its record and the pin, each source key is re-checked, and the SUMS bytes are compared. At the end
-  DEST is listed again, and every final and record must still have the key it had when read. It writes nothing.
+  re-hashed against its record and the pin, each source key is re-checked, and the SUMS bytes are compared. It writes
+  nothing.
+- **Closing check (both modes):**
+  - DEST is listed again.
+  - Every final, every record and the sums file must still have the key of the DESCRIPTOR that was read.
+  - A fresh walk must reach the same DEST_PARENT, with DEST in it the directory the run used. A DEST renamed away or
+    replaced mid-run is rc 1, never DONE.
 - Final line: `CFS-GEN5DREFS DONE mode=<m> files=8 bytes=118998 atime_moved=<n>`, or `CFS-GEN5DREFS FAIL <reason>`.
   Exit 0 = done; 9 = stopped before writing anything; 1 = stopped after writing, or a verify mismatch; 2 = usage.
 
 The launcher's exits: 2 = usage, GO-sha form or token form; 3 = a gate (GO sha, snapshot pin, power, window, a receipt
-that cannot be written, or the window closing before the connect); 4 = the cert; 6 = `.tape` in the snapshot;
-otherwise ssh's own rc (the remote `timeout 600`, the local perl alarm `WALL=900`).
+that cannot be written or has a blank time, or the window closing before the connect); 4 = the cert; 6 = `.tape` in the
+snapshot, or a snapshot grep cannot scan; otherwise ssh's own rc (the remote `timeout 600`, the local perl alarm
+`WALL=900`). A failed end receipt turns an ssh rc of 0 into 3. In the step, the window re-check is the last command
+before the connect.
 
-**Disclosed, not fixed here:** the GO sha is taken of the launcher's path while bash reads its open file. A rename of
-the launcher during a run is therefore not detected. Every sibling launcher has this form, so it is raised to the
-director as a template item (`reads/read1-dispositions.txt`).
+**DECLARED, not fixed here (the PR body carries both, with their reasons):**
+- The GO sha is taken of the launcher's path while bash reads its open file, so a rename of the launcher during a run
+  is not detected. Every sibling launcher has this form, so it goes to the director as a template item (read 1, item 7
+  in read 2).
+- A process with our uid racing inside the fresh 0750 DEST this run created is not covered. For example, it could make
+  an alias at a sidecar name and unlink it between our open and our fstat (read 2, item 4). The checks bound accidents
+  and stale state, not an adversary with our uid, who could read any protected path directly.
 
 ## Commands (run from this directory)
 
@@ -120,7 +138,7 @@ None of the sbatch-side fixes (`--gres=none`, `--input-root`) apply, because thi
 
 ## Tests
 
-`test_gen5d_refs.py` has 63 tests, all OK on omni-fleet with 0 skips (2026-12-15):
+`test_gen5d_refs.py` has 79 tests, all OK on omni-fleet with 0 skips (2026-12-15, after read 2's fixes):
 
 - **Records:** each FILES row equals `refs.json`'s copied row (name, size, mtime, sha) and gen5d-build.json's
   `validation_references` (path, sha).
@@ -131,33 +149,42 @@ None of the sbatch-side fixes (`--gres=none`, `--input-root`) apply, because thi
   - No path read, listed or written is equal to, under or above any path in the 36 or the union. That covers the
     sources, SRC_DIR, the interpreter and its env, the login rc files, DEST, DEST_PARENT and their ancestors.
   - Neither file names one. The launcher names no `/global/cfs`, and the script names only DEST_PARENT.
-  - **Structural (ast):** every open, lstat, listing, link and unlink in the script goes through the SRC_DIR or DEST
-    descriptor. The only path opens are those two directories. NOATIME is on the one source open, and DEST_PARENT is
-    only lstat'ed and realpath'ed. No subprocess, socket or other filesystem call.
+  - **Structural (ast):**
+    - Directories are reached only by `walk()` and `open_dir()`, whose flags and callers are pinned.
+    - Every other open, lstat, unlink, mkdir and link names a RELATIVE member name through one of the run's
+      descriptors. An absolute first argument would make Python ignore `dir_fd`, and a planted one makes the check
+      fail.
+    - `os.listdir` is called twice, on DEST only. NOATIME is on the one source open.
+    - No subprocess, socket or other filesystem call.
   - The launcher makes exactly one connect, with the exact remote command. The fake ssh counts its calls.
 - **Copy script on fixtures:**
   - Copy: copy then verify; every pass-1 refusal, including a linked SRC_DIR and a linked ancestor; the pin; a source
     grown, touched or changed at each stage; a replaced partial; a partial edited in place after its hash; a
-    partial's name taken before the open; a final that appears early; a final replaced after its link; the lock; the
-    usage.
+    partial's name taken before the open; a final that appears early; a final replaced after its link or while its
+    post-link hash reads; a verified final edited after its link (withdrawn); DEST renamed away or replaced; a stray
+    name after the first listing (copy runs the closing check); a DEST_PARENT component swapped to a link after the
+    realpath pre-check; the lock; the usage.
   - Verify: a changed final; an extra name; missing or malformed records; a final and record that agree with each
     other but not with the pin; the sums file, and a hard-linked one with the exact bytes; two links; a source changed
-    since the copy; a missing lock (not recreated); a final deleted or rewritten while verify runs.
+    since the copy; a missing lock (not recreated); a final deleted or rewritten while verify runs; a final replaced
+    while it is hashed; a record replaced during its final's hash or after its read; the sums file replaced after its
+    read; DEST renamed away; a record with a third line.
 - **Launcher:** usage, the GO-sha and token forms.
   - Behind the fleet checkout, so a missing refusal shows as a connect: the GO sha, the snapshot pin, power, and a
     battery on Linux.
-  - With a fake ssh and ssh-keygen: check-only; the exact argv and stdin of the copy, and one call; verify mode; ssh
-    rc passthrough.
+  - With a fake ssh, ssh-keygen and date: check-only; the exact argv and stdin of the copy, and one call; verify mode,
+    and one call; ssh rc passthrough; a failed end receipt (rc 3, not 0); a blank receipt time (refused, no connect); a
+    snapshot that cannot be scanned (rc 6).
   - Each window refusal: missing, short, past, an impossible date, reordered or extra fields, wrong families, two
     blocks, the other mode's token, and a symlinked lock. Also the window closing before the connect.
-  - Each cert refusal (a short validity, a failing ssh-keygen, two `Valid:` lines, one malformed `Valid:` line) and
-    the step's wall+300 re-check.
+  - Each cert refusal (a short validity, a failing ssh-keygen, two `Valid:` lines, one malformed `Valid:` line, and
+    a real future expiry on a line that is not the whole form, at either end) and the step's wall+300 re-check.
   - SNAPROOT as a symlink or group-writable, and `.tape` in four forms.
 - **Generator:** `--check` passes on the committed launcher, and refuses drift, CR and a lost exec bit.
 
 ## Mutants (fleet slot runs under ops GOs, 2026-12-15)
 
-The runner lists 63 mutants after read 1 (49 before), each anchor occurring exactly once. Its `Not mutants, by design` comment lists the
+The runner lists 76 mutants after read 2 (63 after read 1, 49 before), each anchor occurring exactly once. Its `Not mutants, by design` comment lists the
 equivalent and unreachable cases. Each run's gates were: ls-remote equal to the head, baseline-only in the clone and
 in the live tree, and a census (Ran equal in both, 0 skips, 0 power skips).
 
@@ -166,6 +193,7 @@ in the live tree, and a census (Ran equal in both, 0 skips, 0 power skips).
 | 1 | d21eb014 | STOP at the census before START: clone 51, live 52. Copy and Launcher both had `test_usage`, and results are keyed by method name. Fixed in c7af886e; the runner now refuses a repeated name. | `receipts/mutants-d21eb014/` |
 | 2 | c7af886e | 48/49. GO_SHA SURVIVED: off the fleet checkout, the power gate refused next with the same rc 3. SNAP_PIN was killed only by its wording. Both cases moved behind the fleet checkout in 7fa81988. | `receipts/mutants-c7af886e/` |
 | 3 | 7fa81988 | **49/49 killed**, census Ran 53=53, 0 skips, clone clean after. START 07:17:53Z, END 07:18:39Z rc 0. | `receipts/mutants-7fa81988/` |
+| 4 | 1911fe68 | NOT RUN. The self-gated slot opened at 08:41:14Z, and the pre-check refused (rc 9) because the live tree was dirty with read 2's fixes in progress. Nothing ran. | none (the log line is in the ops relay) |
 
 ## Open
 

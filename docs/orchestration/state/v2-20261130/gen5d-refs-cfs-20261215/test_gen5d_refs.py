@@ -161,57 +161,88 @@ class Fence(unittest.TestCase):
         self.assertEqual(re.findall(r"""["'](/global/[^"']*)["']""", st), ["/global/cfs/cdirs/m3246/josephrb"])
 
     def test_every_filesystem_call_goes_through_a_checked_descriptor(self):
-        """structural (ast, not regex): after the two open_dir() calls (SRC_DIR, DEST), every open, lstat, listing,
-        link and unlink names a member of one of those directories through its descriptor; NOATIME is on the source
-        open only; DEST_PARENT is only lstat'ed and realpath'ed; nothing else touches the filesystem"""
+        """structural (ast, not regex): directories are reached only by walk() (each component O_NOFOLLOW through the
+        previous descriptor, intermediates O_PATH) and open_dir() through a parent descriptor; every open, lstat,
+        listing, link, unlink and mkdir names a RELATIVE member name through one of the run's descriptors (an absolute
+        first argument would make Python ignore dir_fd, read 2's MAJOR 9); NOATIME is on the source open only; nothing
+        else touches the filesystem"""
         import ast
         u = ast.unparse
         calls = [(u(n.func), n) for n in ast.walk(ast.parse(PY.read_text())) if isinstance(n, ast.Call)]
         kw = lambda n, k: next((u(x.value) for x in n.keywords if x.arg == k), None)
+        REL = {"n", "q", "name", "part", "t", "shaf", "LOCKNAME", "LEAF", "leaf", "c", "SUMSNAME", "n + '.sha256'"}
+        FDS = {"DFD[0]", "SFD[0]", "PFD[0]", "fd", "pfd"}
         bad = []
         for name, n in calls:
             a0 = u(n.args[0]) if n.args else None
             if name in ("open", "io.open", "os.fdopen", "os.scandir", "os.walk", "os.rename", "os.replace", "os.rmdir",
                         "os.remove", "os.chmod", "os.chown", "os.utime", "os.makedirs", "os.symlink", "os.truncate",
-                        "os.chdir", "os.stat", "os.path.exists", "os.path.isdir", "os.path.isfile", "os.access"):
+                        "os.chdir", "os.stat", "os.path.exists", "os.path.isdir", "os.path.isfile", "os.access",
+                        "os.path.lexists"):
                 bad.append(u(n))
             elif name == "os.open":
                 d = kw(n, "dir_fd")
-                ok = d in ("DFD[0]", "SFD[0]") or (
-                    a0 == "path" and u(n.args[1]) == "os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW")
+                if d is None:
+                    ok = a0 == "'/'" and u(n.args[1]) == "OPATH | os.O_DIRECTORY"
+                elif d == "fd":         # the walk: one component, O_PATH, never followed
+                    ok = a0 == "c" and u(n.args[1]) == "OPATH | os.O_DIRECTORY | os.O_NOFOLLOW"
+                elif d == "pfd":        # open_dir: the leaf through its parent
+                    ok = a0 == "leaf" and u(n.args[1]) == "os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW"
+                else:
+                    ok = d in ("DFD[0]", "SFD[0]") and a0 in REL and "os.O_NOFOLLOW" in u(n.args[1])
                 if not ok or ("NOATIME" in u(n.args[1])) != (d == "SFD[0]"):
                     bad.append(u(n))
-            elif name == "os.lstat":
-                if not (kw(n, "dir_fd") in ("DFD[0]", "SFD[0]") or a0 in ("DEST_PARENT", "DEST", "path")):
+            elif name in ("os.lstat", "os.unlink", "os.mkdir"):
+                if not (kw(n, "dir_fd") in FDS and a0 in REL):
+                    bad.append(u(n))
+                if name in ("os.unlink", "os.mkdir") and kw(n, "dir_fd") not in (("DFD[0]",) if name == "os.unlink"
+                                                                                  else ("PFD[0]",)):
                     bad.append(u(n))
             elif name == "os.listdir":
                 if a0 != "DFD[0]":
                     bad.append(u(n))
             elif name == "os.link":
-                if not (kw(n, "src_dir_fd") == kw(n, "dst_dir_fd") == "DFD[0]" and kw(n, "follow_symlinks") == "False"):
-                    bad.append(u(n))
-            elif name == "os.unlink":
-                if kw(n, "dir_fd") != "DFD[0]":
-                    bad.append(u(n))
-            elif name == "os.mkdir":
-                if a0 != "DEST":
+                if not (kw(n, "src_dir_fd") == kw(n, "dst_dir_fd") == "DFD[0]" and kw(n, "follow_symlinks") == "False"
+                        and a0 in REL and u(n.args[1]) in REL):
                     bad.append(u(n))
             elif name == "os.path.realpath":
-                if a0 not in ("path", "DEST_PARENT"):
+                if a0 != "path":
                     bad.append(u(n))
-            elif name == "os.path.lexists":
-                if a0 != "DEST":
+            elif name == "walk":
+                if a0 not in ("DEST_PARENT", "SRC_DIR.rsplit('/', 1)[0]"):
                     bad.append(u(n))
             elif name == "open_dir":
-                if a0 not in ("SRC_DIR", "DEST"):
+                if (a0, u(n.args[1]), u(n.args[2])) not in (("sp", "SRC_DIR.rsplit('/', 1)[1]", "SRC_DIR"),
+                                                            ("PFD[0]", "LEAF", "DEST")):
                     bad.append(u(n))
         self.assertEqual(bad, [])
-        self.assertEqual(sorted({u(n.args[0]) for name, n in calls if name == "open_dir"}), ["DEST", "SRC_DIR"])
+        self.assertEqual(sorted({u(n.args[0]) for name, n in calls if name == "walk"}),
+                         ["DEST_PARENT", "SRC_DIR.rsplit('/', 1)[0]"])
         self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") == "SFD[0]"]), 1)
         self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") is None]), 1)
+        self.assertEqual(len([1 for name, n in calls if name == "os.listdir"]), 2)   # DEST only: never SRC_DIR
         st = PY.read_text()
         self.assertIsNone(re.search(r"^\s*(import|from)\s+(subprocess|socket|urllib|glob|shutil|pathlib|io)\b", st, re.M))
         self.assertIsNone(re.search(r"os\.(system|exec\w*|spawn\w*|popen)\b|__import__", st))
+
+    def test_the_structural_check_refuses_an_absolute_dir_fd_call(self):
+        """read 2's MAJOR 9: the check itself refuses an added os.open(DEST_PARENT, ..., dir_fd=DFD[0])"""
+        global PY
+        src = PY.read_text().replace("    say(step=\"dest\", state=\"created\")",
+                                     "    os.close(os.open(DEST_PARENT, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=DFD[0]))\n"
+                                     "        say(step=\"dest\", state=\"created\")", 1)
+        self.assertNotEqual(src, PY.read_text())
+        d = Path(tempfile.mkdtemp(prefix="g5r-ast-"))
+        try:
+            (d / PY.name).write_text(src)
+            keep, PY = PY, d / PY.name
+            try:
+                with self.assertRaises(AssertionError):
+                    self.test_every_filesystem_call_goes_through_a_checked_descriptor()
+            finally:
+                PY = keep
+        finally:
+            shutil.rmtree(d)
 
     def test_the_launcher_makes_one_connect_with_the_exact_command(self):
         t = SH.read_text()
@@ -475,6 +506,7 @@ class Copy(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertNotIn("CFS-GEN5DREFS DONE", out)
         self.assertFalse((self.c.dest / "SOURCE.SHA256SUMS").exists())
+        self.assertFalse((self.c.dest / n).exists())               # the edited inode is withdrawn from its final name
 
     def test_a_final_replaced_after_its_link(self):
         n = self.c.files[2][0]
@@ -499,6 +531,55 @@ class Copy(unittest.TestCase):
         os.symlink(self.c.d, up)
         self.c.src = up / "src"                                    # SRC_DIR's last part is real, an ancestor is a link
         self._pass1_refuses("linked ancestor")
+
+    # read 2 (2026-12-15): each fix, with the case that read 2 named
+    def test_a_verified_final_edited_after_its_link_is_withdrawn(self):
+        n = self.c.files[3][0]                                     # same inode, edited in place after the link
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'after-link' and p.endswith('/%s'):\n"
+                       "        os.chmod(p, 0o640); f = open(p, 'r+b'); c = f.read(1); f.seek(0); f.write(bytes([c[0] ^ 1])); "
+                       "f.close()" % n)
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("withdrawn", last(out))
+        self.assertFalse((self.c.dest / n).exists())               # no wrong bytes left under the final name
+
+    def test_a_final_replaced_while_its_post_link_hash_reads(self):
+        n = self.c.files[4][0]                                     # after hash_file's open: the descriptor reads the old
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'in-hash' and p == %r:\n"
+                       "        d = %r + '/'; b = open(d + p, 'rb').read(); open(d + 'x', 'wb').write(b); "
+                       "os.rename(d + 'x', d + p)" % (n, str(self.c.dest)))
+        rc, out = self.c.run("copy")                               # without the re-lstat: DONE on the old descriptor
+        self.assertEqual(rc, 1, out)
+        self.assertIn("is not the verified copy after its link", last(out))
+        self.assertTrue((self.c.dest / n).exists())                # a different inode: not ours to withdraw
+
+    def test_dest_renamed_away_during_the_copy(self):
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
+                       "        os.rename(p, p + '.moved')")
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("is gone", last(out))
+
+    def test_dest_replaced_during_the_copy(self):
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
+                       "        os.rename(p, p + '.moved'); os.mkdir(p, 0o750)")
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("no longer the directory this run read and wrote", last(out))
+
+    def test_copy_runs_the_closing_check(self):
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
+                       "        open(p + '/stray', 'w').close()")      # after the first listing: only the second sees it
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("changed while it was verified", last(out))
+
+    def test_a_dest_parent_component_swapped_to_a_link_refuses(self):
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-walk' and p == DEST_PARENT:\n"
+                       "        os.rename(p, p + '.real'); os.symlink(p + '.real', p)")
+        rc, out = self.c.run("copy")
+        self.assertEqual(rc, 9, out)                               # the walk refuses before anything is written
+        self.assertEqual(list(Path(str(self.c.parent) + ".real").iterdir()), [])   # nothing made through the link
 
     def test_another_instance_holds_the_lock(self):
         self.assertEqual(self.c.run("copy")[0], 0)
@@ -549,6 +630,40 @@ class Verify(unittest.TestCase):
         self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n        q = p + '/%s'; os.chmod(q, 0o640); "
                        "b = open(q, 'rb').read(); open(q, 'r+b').write(b)" % self.n)
         self.assertIn("changed while it was verified", last(self.refuses("rewritten")))
+
+    def test_a_final_replaced_while_it_is_hashed(self):
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'in-hash' and p == %r:\n"
+                       "        d = %r + '/'; os.chmod(d + p, 0o640); b = open(d + p, 'rb').read(); open(d + 'x', 'wb').write(b); "
+                       "os.rename(d + 'x', d + p)" % (self.n, str(self.c.dest)))
+        self.assertIn("replaced or changed while it was read", last(self.refuses("in-hash")))
+
+    def test_a_record_replaced_after_its_read(self):
+        q = self.c.dest / (self.n + ".sha256")                    # identical bytes, a new inode: only the key shows it
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
+                       "        q = %r; b = open(q, 'rb').read(); open(q + '.x', 'wb').write(b); os.rename(q + '.x', q)" % str(q))
+        self.assertIn("changed while it was verified", last(self.refuses("record")))
+
+    def test_the_sums_file_replaced_after_its_read(self):
+        q = self.c.dest / "SOURCE.SHA256SUMS"
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
+                       "        q = %r; b = open(q, 'rb').read(); open(q + '.x', 'wb').write(b); os.rename(q + '.x', q)" % str(q))
+        self.assertIn("changed while it was verified", last(self.refuses("sums")))
+
+    def test_a_record_replaced_while_its_final_is_hashed(self):
+        q = self.c.dest / (self.n + ".sha256")                    # after read_record: the baseline is its descriptor
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'in-hash' and p == %r:\n"
+                       "        q = %r; b = open(q, 'rb').read(); open(q + '.x', 'wb').write(b); os.rename(q + '.x', q)"
+                       % (self.n, str(q)))
+        self.assertIn("changed while it was verified", last(self.refuses("record during the hash")))
+
+    def test_dest_renamed_away_during_the_verify(self):
+        self.c.hook = "def HOOK(stage, p):\n    if stage == 'before-reverify':\n        os.rename(p, p + '.moved')"
+        self.assertIn("is gone", last(self.refuses("moved")))
+
+    def test_a_record_with_a_third_line(self):
+        p = self.c.dest / (self.n + ".sha256")                    # two valid lines and one more: refused, not a crash
+        os.chmod(p, 0o640); p.write_text(p.read_text() + "extra\n")
+        self.assertIn("malformed", last(self.refuses("third line")))
 
     def test_a_changed_final(self):
         p = self.c.dest / self.n
@@ -604,7 +719,11 @@ class Launcher(unittest.TestCase):
         self.snap = self.d / "snap"
         self.lock = self.d / "window.lock"
         (self.bin / "ssh").write_text("#!/bin/bash\necho CALL >> " + str(self.d / "ssh-calls") + "\nprintf '%s\\n' \"$@\" > " + str(self.d / "ssh-argv") + "\ncat > "
-                                      + str(self.d / "ssh-stdin") + "\necho 'CFS-GEN5DREFS DONE fake'\nexit ${FAKE_SSH_RC:-0}\n")
+                                      + str(self.d / "ssh-stdin") + "\necho 'CFS-GEN5DREFS DONE fake'\n"
+                                      + "[ -z \"${FAKE_SSH_LOCK_UTC:-}\" ] || chmod 400 " + str(self.out) + "/*/utc.txt\n"
+                                      + "exit ${FAKE_SSH_RC:-0}\n")
+        (self.bin / "date").write_text("#!/bin/bash\n[ \"${FAKE_DATE_FAIL:-}\" = \"$*\" ] && exit 1\nexec /usr/bin/date \"$@\"\n")
+        os.chmod(self.bin / "date", 0o755)
         (self.bin / "pmset").write_text("#!/bin/bash\necho \"Now drawing from 'AC Power'\"\n")
         self.cert_left(7200)
         for f in ("ssh", "pmset", "ssh-keygen"):
@@ -730,6 +849,7 @@ class Launcher(unittest.TestCase):
         rc, out = self.run_l(self.gosha, TOKEN % "VERIFY", "verify")
         self.assertEqual(rc, 0, out)
         self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1], RCMD + "verify")
+        self.assertEqual((self.d / "ssh-calls").read_text(), "CALL\n")    # one connect in verify too (read 2, MAJOR 10)
 
     def test_ssh_rc_is_the_exit(self):
         self.fleet()
@@ -796,6 +916,30 @@ class Launcher(unittest.TestCase):
         self.assertEqual(rc, 3, out); self.assertIn("battery", out)
         self.no_connect()
 
+    def test_a_failed_end_receipt_is_not_exit_0(self):
+        self.fleet()
+        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy", env={"FAKE_SSH_LOCK_UTC": "1"})
+        self.assertEqual(rc, 3, out)
+        self.assertIn("receipt could not be written", out)
+
+    def test_a_blank_receipt_time_refuses_before_the_connect(self):
+        self.fleet()
+        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy", env={"FAKE_DATE_FAIL": "-u +%FT%TZ"})
+        self.assertEqual(rc, 3, out)
+        self.assertIn("REFUSED: date", out)
+        self.assertFalse((self.d / "ssh-calls").exists())
+        self.assertFalse((next(self.out.iterdir()) / "utc.txt").exists())   # no receipt with a blank time
+
+    def test_a_snapshot_that_cannot_be_scanned_refuses(self):
+        self.fleet()
+        hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
+        (self.bin / "ssh-keygen").write_text(               # removes the snapshot after its pin check: grep rc 2
+            "#!/bin/bash\nrm -f %s/gen5drefs.*/s.py\necho '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (self.snap, hi))
+        rc, out = self.run_l(self.gosha, TOKEN % "COPY", "copy")
+        self.assertEqual(rc, 6, out)
+        self.assertIn("cannot be scanned (grep rc 2)", out)
+        self.assertFalse((self.d / "ssh-calls").exists())
+
     def test_cert_refusals(self):
         self.fleet()
         self.cert_left(900 + 900 - 60)                              # under WALL + 900
@@ -806,6 +950,11 @@ class Launcher(unittest.TestCase):
         self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)   # two Valid: lines
         (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho '        Valid: forever'\n")   # one Valid:, wrong shape
         self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4)
+        hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
+        for line in ("        Valid: from 2026-01-01T00:00:00 to %s trailing" % hi,     # a real expiry, not the whole line
+                     "x       Valid: from 2026-01-01T00:00:00 to %s" % hi):
+            (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho 'cert:'\necho '%s'\n" % line)
+            self.assertEqual(self.run_l(self.gosha, TOKEN % "COPY", "copy")[0], 4, line)
         self.no_connect()
 
     def test_the_step_rechecks_the_cert_before_its_connect(self):
