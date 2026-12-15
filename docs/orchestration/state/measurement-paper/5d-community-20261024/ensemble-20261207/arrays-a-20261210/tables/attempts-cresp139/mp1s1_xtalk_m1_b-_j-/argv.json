@@ -1,0 +1,23 @@
+[
+ "--npz",
+ "/pscratch/sd/j/josephrb/eav139-b3-p3/mp1/out/mp1_xtalk_m1_v2.npz",
+ "--bkg",
+ "/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/bkg_xtalk_m1/lat_xtalk_m1_bkg.npz",
+ "--expect-npz-sha256",
+ "1118340caa3ed045736ac3c776f4b3e1b40d016bfd292b32fff719a321b8c3d7",
+ "--expect-bkg-sha256",
+ "1dd1ecd35c8b89e8e945e9ee7574dd1f69f9840072170e2bfc03fe086fac5e78",
+ "--config",
+ "R",
+ "--iters",
+ "5",
+ "--construction",
+ "data",
+ "--pairs=-:-",
+ "--tag",
+ "mp1s1_xtalk_m1",
+ "--threads",
+ "32",
+ "--out",
+ "$OUT/product"
+]

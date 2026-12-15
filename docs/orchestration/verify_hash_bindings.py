@@ -733,8 +733,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: 675afa35). The inventory less those 2 rows is exactly main's 497 (digest 62c91d56); nothing removed or repointed.
 #: Power-tested: MISMATCH on each of the 9 tracked paths the package pins and on nothing else, rc 1
 #: (ll5d-repin-fixed-20261212/binding-delta.txt, its eighth section).
-RECEIPT_BINDING_COUNT = 499
-RECEIPT_BINDING_SHA256 = "6503cd435b2142e046dea39a55fb16a4829c765c80803c72a03688aa4781481b"
+#: 499 -> 508, digest 6503cd43 -> bcbc77ec (2026-12-14, ibu-chi: arrays-a class cresp139, C_resp's DEF 139 array;
+#: re-measured at the merge of main b5fe55b1). Against main's 499, 9 ADDED, all OK, nothing removed or repointed, each
+#: bound by tables/arrays-a-cresp139.json (lane 5's also by plan.json, the class's TL basis): the class's DEF 139 roster
+#: tables/rosters/cresp-139.tsv, the U-B fetch's npz.manifest.txt and its 7 lanes' out/lane<N>/out/steps.json.
+RECEIPT_BINDING_COUNT = 508
+RECEIPT_BINDING_SHA256 = "bcbc77ec99f5042dbd8ee1b546615bea6afc25a87dcf118fb541bbf3d0c9a162"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
