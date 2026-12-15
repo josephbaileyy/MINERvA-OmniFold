@@ -1,0 +1,24 @@
+lock block written 2026-12-15T06:37:16Z: /home/agent/.cov2d/window.lock
+  token=PENDING-ACK-COV2D-LL5DDBGRERUN-20261215T063716Z-2147060
+  lane=ens-build
+  issued_utc=2026-12-15T06:37:16Z
+  launch_by_utc=2026-12-15T07:37:16Z
+  reserve=cpu=0 gpu=0.5 pscratch=20 cfs=0
+  fence=1ca3b0e0e5cdbbadbdf1546acce45ddf8553310cb8d4b33d3304b41938904b05
+  families=ensll5ddbg_rerun
+busy marker: absent
+registry pairs: none
+local start 2026-12-15T06:37:16Z
+guard host=login30 utc=2026-12-15T06:37:21Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=none
+sacct -X -n -P -u josephrb -S 2026-11-30T22:37:21 -E now -o JobID,JobName,State 2>&1
+sacct matching rows: 119
+sacct exempt rows: 0
+sacct rows from the -j query only: 0
+resource cpu=4.6 gpu=13506.7 pscratch_gib=2334.7 cfs_gib=8151.0 cfs_quota_gib=102400.0
+GUARD CLEAR
+ssh rc 0; local end 2026-12-15T06:37:23Z
+family-pair exclusions: no conflict for ensll5ddbg_rerun
+sum cpu=0.00 gpu=0.50 pscratch=20.00 cfs=0.00 (held 0, registry 0) vs balance cpu=4.6 gpu=13506.7 pscratch=2334.7 cfs=8151.0
+short: cpu 4.60 < floor 20
+WINDOW GUARD: reservations do not fit (rc 1); no ack
+lock block removed (PENDING-ACK-COV2D-LL5DDBGRERUN-20261215T063716Z-2147060)

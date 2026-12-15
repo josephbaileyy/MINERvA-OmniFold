@@ -5,7 +5,7 @@
 # deploy, the queue's 15 sums, the three input pins; smoke = the job script's header (debug, 2 nodes, 00:30:00) with
 # CAP_LEFT 0.60 and the F0b product; full = regular, 8 nodes, 00:45:00, CAP_LEFT 4.0. Each mode is its own GO and
 # window; nothing chains. Any failed check prints "STOP: <why>" and exits nonzero; a pass ends "<MODE>-OK ...".
-# The SUMS block below is GENERATED (make_t0_fleet.py): the deploy's bound files at HEAD, checked against M by the
+# The SUMS block below is GENERATED (make_t0_fleet.py): the deploy's bound files' blobs at M, checked against M by the
 # launcher before it connects and against the clone here, in every mode.
 # The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
 # reads stdin cannot eat the rest of the script (bash -s), and every child's stdin is /dev/null.
@@ -35,6 +35,13 @@ echo "fs4-t0 login: mode=$MODE M=$M host=$(hostname) start=$(date -u +%FT%TZ)"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop 2 "M is not 40 hex"
 case "$MODE" in deploy|queue|smoke|full) ;; *) stop 2 "unknown mode [$MODE]" ;; esac
 [ -z "${SLURM_JOB_ID-}" ] || stop 3 "inside a job"
+# cov2d parity with login_arrays_a.sh and login_f0.sh (director 2026-12-15): in every mode, before anything is written,
+# refuse while a cov2d job of ours from the last 14 days is in a non-terminal state. The three lines are theirs.
+sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop 3 "sacct failed"
+cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
+  || stop 3 "could not read sacct's rows"
+[ -z "$cv" ] || stop 3 "a cov2d job is unended: $cv"
+echo "cov2d: no unended cov2d job in sacct's last 14 days"
 T=$(mktemp -d "${TMPDIR:-/tmp}/fs4t0.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'

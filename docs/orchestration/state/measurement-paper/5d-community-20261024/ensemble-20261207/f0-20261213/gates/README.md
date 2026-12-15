@@ -15,8 +15,8 @@ window. The stage package (`../stage/`, merged at `ed6396d5`) puts the inputs an
 | `tables/delete-receipt-1123db85.tsv` | ops' delete receipt, verbatim (sha256 `6cffc197…`; not on main, so the deploy carries this copy; a test compares it with `git show 1123db85:…` where that commit is present) |
 | `nersc-policy-excerpt.txt` | NERSC's "Queues and Charges" page, quoted (fetched 2026-12-13): charge factor 1 on CPU and GPU, separate pools that "cannot be exchanged", the debug QOS rows |
 | `binding-delta.txt` | the `verify_hash_bindings.py` inventory change this package makes (477 → 493, 16 ADDED, all OK; power test 23/23) |
-| `test_f0_gates.py` | 101 tests (about 12 s; `git show` is cached per process) |
-| `mutants_f0_gates.py` | 92 mutants, one anchored line each, on a copy at the same depth (prot.txt copied, sources read through `F0_REPO`); run on the hub VM; receipts in `mutant-runs/` (92/92 at the PR head f2086f2e: `20261213-f2086f2e/`; before it 88/92 at 09aa791e and the 4 survivors at 0c1ff18e) |
+| `test_f0_gates.py` | 104 tests (about 12 s; `git show` is cached per process) |
+| `mutants_f0_gates.py` | 95 mutants, one anchored line each, on a copy at the same depth (prot.txt copied, sources read through `F0_REPO`); run on the hub VM; receipts in `mutant-runs/` (92/92 at the PR head f2086f2e: `20261213-f2086f2e/`; before it 88/92 at 09aa791e and the 4 survivors at 0c1ff18e; KI-128's T1-T3, 3/3 at 7702f7af: `20261215-7702f7af-targeted/`) |
 
 ## The members and their argv (`make_f0_tables.py`)
 
@@ -87,7 +87,9 @@ DONE files=701 bytes=71581937610 copied=<c> resume_skips=<s>` with c + s = 701 (
 line of the committed a.out (given to `preflight` and to `credit` by path and sha256, never unpinned); every other
 group needs ROOT/RECEIPT.json (lstat regular, 0444), `tapestage-receipt/1`, verdict PASS, `dest_top` ROOT, listing the
 file's dest at the same sha256. A 0600 final, a STOP receipt, a missing or open receipt, or an unlisted file is
-never credited. `f0_gates.py credit` takes the read set (`--read-set`, pinned) and credits every file of the member's
+never credited. Nor is a path with a `.tape` component, given or after realpath (a ROOT that resolves into a `.tape`
+tree included), whatever its receipt lists (KI-128, 2026-12-15; `tape_free`, spelled without the literal so the
+launcher's blinding scan of this bound file stays clean). `f0_gates.py credit` takes the read set (`--read-set`, pinned) and credits every file of the member's
 staged directories as well, after checking each directory lists exactly the read set's names.
 
 **Census.** `preflight` (login, before any charge) credits all 727 staged inputs and the 222 references, hashes the
@@ -176,7 +178,7 @@ first), and the stage connect's window and cert gates. Rows 5–6 wait for the r
 
 ## Tests
 
-`F0_REPO=<checkout> python3 -I test_f0_gates.py` (101; `F0_REPO` defaults to this checkout): the generator
+`F0_REPO=<checkout> python3 -I test_f0_gates.py` (104; `F0_REPO` defaults to this checkout): the generator
 (byte-identical regeneration, `--check` on bytes (a CRLF copy fails), counts, fence and its plant forms, `.`/`..`
 forms, the four opened rho reads and their digests, threads, NuWro precedence and its limit to `--detector-dir`, two
 lines refused, row 2's committed ratio and its pin, an unlisted read, a protected or non-normal path in a JSON read, a pinned
