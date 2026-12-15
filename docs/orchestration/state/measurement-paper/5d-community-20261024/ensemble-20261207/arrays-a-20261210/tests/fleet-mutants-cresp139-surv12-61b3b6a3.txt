@@ -1,0 +1,41 @@
+start=2026-12-14T15:34:00Z end=2026-12-14T15:37:39Z rc=0 host=omni-fleet sha=61b3b6a3226f88dd3a260b2d2b5aeeebfc20005d workers=1 (serial subprocess.run)
+argv: nice -n 19 ~/miniconda3/bin/python3 -B tests/mutants_arrays_a.py --rev 61b3b6a3226f88dd3a260b2d2b5aeeebfc20005d --clean-baseline CR139-pm-paths-distinct-any CR139-pm-member-any CR139-hook-pm-symlink-ok CN-debug-seeds-dropped CN-submit-seeds-dropped CN-fetch-seeds-dropped CR-cn-debug-dropped CR-cn-submit-dropped CR-cn-fetch-dropped CR139-cn-debug-dropped CR139-cn-submit-dropped CR139-cn-fetch-dropped; OMP/OPENBLAS/MKL_NUM_THREADS=1; python Python 3.12.16; ops GO slot 2, START/END sent
+the 12 survivors of fleet-mutants-cresp139-4415dc04.txt (113/125 killed there): together 125/125 killed.
+mirror: git archive + git init + add + COMMIT in the copy's own .git (with docs/orchestration/fleet-hosts.txt), so fleet_checkout finds HEAD; skips by reason {} in every baseline below (power-predicate 0). Live tree, same selections at this head: Launcher, Login, test_class_manifest_arrays_a, test_run_arrays_a each 'OK' with no skipped= (0).
+package-code diff 4415dc04..61b3b6a3 (git diff --stat over the package):
+   .../ensemble-20261207/arrays-a-20261210/README.md  |   2 +-
+   .../arrays-a-20261210/read-cresp139-1/prompt.txt   |  56 +++++++++
+   .../arrays-a-20261210/read-cresp139-1/report.txt   | 125 +++++++++++++++++++++
+   .../arrays-a-20261210/read-cresp139-1/response.txt |  51 +++++++++
+   .../read-cresp139-1/run-record.txt                 |  13 +++
+   .../arrays-a-20261210/read-cresp139-2/prompt.txt   |  35 ++++++
+   .../arrays-a-20261210/read-cresp139-2/report.txt   |  89 +++++++++++++++
+   .../arrays-a-20261210/read-cresp139-2/response.txt |  10 ++
+   .../read-cresp139-2/run-record.txt                 |  10 ++
+   .../arrays-a-20261210/tests/mutants_arrays_a.py    |  38 ++++++-
+   .../tests/test_class_manifest_arrays_a.py          |  11 +-
+   .../arrays-a-20261210/tests/test_run_arrays_a.py   |   7 ++
+   12 files changed, 441 insertions(+), 6 deletions(-)
+  => no driver, generator, hook, script, plan or table file changed: only README (the mutant count), the read records, two test files and this runner. The 113 kills at 4415dc04 stand on the same package code.
+--- runner output ---
+rev 61b3b6a3226f88dd3a260b2d2b5aeeebfc20005d
+BASELINE python ran; 0 baseline FAIL/ERROR line(s); skips by reason {}
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s); skips by reason {}
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s); skips by reason {}
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s); skips by reason {}
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED CR139-pm-paths-distinct-any [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_per_member_tables_refuse_each_corruption (__main__.Cresp139Table.test_the_per_member_tables_refuse_each_corruption) [a repeated path, the member's table there too]
+KILLED CR139-pm-member-any [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_the_per_member_tables_refuse_each_corruption (__main__.Cresp139Table.test_the_per_member_tables_refuse_each_corruption) [another member's name at the right path]
+KILLED CR139-hook-pm-symlink-ok [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_per_member_tables_are_each_re_hashed (__main__.Cresp139Hook.test_the_per_member_tables_are_each_re_hashed) [a table a symlink]
+KILLED CN-debug-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-submit-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-fetch-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR-cn-debug-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR-cn-submit-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR139-cn-debug-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR139-cn-submit-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR139-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+controls survived 3 of 3; killed 12 of 12; expected survivors 0

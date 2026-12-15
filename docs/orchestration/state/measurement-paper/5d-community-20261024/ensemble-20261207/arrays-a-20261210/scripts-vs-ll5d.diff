@@ -55,8 +55,8 @@
 -SF_SHA=d5a3f62b74c701a01627dd3b4bbef9a80bd87b1ba0b81c6db04d05763c9194a6
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=191d253d6ad4b9c656661eb83ccf3dc4ffd12a7f6d46e60e61d45db9f9a139dd
-+SF_SHA=abf824228dd9ded75c7e245450208648ef10c23a1fb091ce8f954422a88cdf23
++SL_SHA=4f979900ac838b74756ff44ae89794d1e28ad9bb32a2ef81d4001bcbd32b882d
++SF_SHA=b567822d235f8901a45e11f05b68bff2616300e0069322b3fb56683ddabd09a8
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
  case "$MODE" in
@@ -69,7 +69,7 @@
 -          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $SET" ;;
 -  submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <set> <receipt> [--check-only]"; exit 2; }
 -          M=$4; SET=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
-+          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135 or setA"; exit 2; }
++          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }
 +          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $CLS" ;;
 +  submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <class> <receipt> [--check-only]"; exit 2; }
 +          M=$4; CLS=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
@@ -78,14 +78,14 @@
 -          [[ "$REC" =~ ^$PS/ensemble-debug-ll5d-$SET-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
 -            || { echo "REFUSED: the receipt is not <a debug PW of set $SET>/debug/debug-run.json:<sha256>"; exit 2; }
 -          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $SET $REC" ;;
-+          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135 or setA"; exit 2; }
++          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }
 +          [[ "$REC" =~ ^$PS/ensemble-debug-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
 +            || { echo "REFUSED: the receipt is not <a debug PW of class $CLS>/debug/debug-run.json:<sha256>"; exit 2; }
 +          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $CLS $REC" ;;
    fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
            PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
 -          [[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new|validation)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an ll5d PW name"; exit 2; }
-+          [[ "$PWN" =~ ^ensemble-(debug-)?arraysa-(universes|seeds|cresp135|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"; exit 2; }
++          [[ "$PWN" =~ ^ensemble-(debug-)?arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"; exit 2; }
            RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
 -  *) echo "REFUSED: usage: <sha> <token> debug <M> <set> | submit <M> <set> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
 +  *) echo "REFUSED: usage: <sha> <token> debug <M> <class> | submit <M> <class> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
@@ -105,7 +105,7 @@
    while read -r want rel; do
 --- ll5d-launch-20261209/ll5d_login.sh
 +++ arrays-a-20261210/login_arrays_a.sh
-@@ -1,54 +1,56 @@
+@@ -1,54 +1,58 @@
  #!/bin/bash
 -# The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
 -#   bash -s <M> debug  <rerun|new|validation>                        the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
@@ -193,15 +193,17 @@
 +if [ "$CLS" = setA ]; then PRODUCER=1a08792570e688c0ff428a5d0c57848559b49531; PTAG=producer-abdc88c5-ki113; fi
 +# C_resp's 135 validation: the commit whose files hash to its references' recorded code set (the laterals' set)
 +if [ "$CLS" = cresp135 ]; then PRODUCER=c1cba7bfb214a82abde5580c72c9ef3c4704e73f; fi
++# C_resp's DEF 139 array: the same producer (the director, 2026-12-14); U-B's executed code differs only in s5p_truths
++if [ "$CLS" = cresp139 ]; then PRODUCER=c1cba7bfb214a82abde5580c72c9ef3c4704e73f; fi
 +DEBUG_TL=00:30:00; DEBUG_NODE_H=0.5         # the director, 2026-12-10: the smoke is -q debug, TL 0:30
 +DEBUG_NEED_KIB=20971520                     # 20 GiB: the deploy, the table step and four members' products
  JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=
 -NAME_RE='^ensll5d(dbg_(rerun|new|validation)|_(rerun|new|validation)_(first|main|repeat))$'   # this package's job names, and only those
-+NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set)$'   # this package's job names (run_arrays_a.job_names), and only those
++NAME_RE='^ensarra(dbg|_(first|main|rep))_(uni|see|u39|cre|set|c39)$'   # this package's job names (run_arrays_a.job_names), and only those
  cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
    [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
    CANCELLED=1
-@@ -56,16 +58,14 @@
+@@ -56,16 +60,14 @@
    [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
    local rc=0 n left msg
    local q=
@@ -220,7 +222,7 @@
      left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
      [ -z "$left" ] || rc=1
    fi
-@@ -77,7 +77,7 @@
+@@ -77,7 +79,7 @@
  }
  stop() {   # after SUBMITTED (DONE) the submit is complete: the jobs stay queued, and the STOP says so
    trap '' PIPE; cancel_all
@@ -229,7 +231,7 @@
      msg="AFTER SUBMITTED: ids=[${JOBS[*]}] stay queued (the submit completed); STOP $*"
      [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"; echo "$msg"
    fi
-@@ -85,34 +85,34 @@
+@@ -85,34 +87,34 @@
  trap 'stop "signal TERM"' TERM
  trap 'stop "signal INT"' INT
  trap 'stop "signal HUP"' HUP
@@ -253,8 +255,8 @@
  [[ $M =~ ^[0-9a-f]{40}$ ]] || { echo "STOP M is not 40 hex"; exit 2; }
 -case "$SET" in rerun|new|validation) ;; *) echo "STOP set must be rerun, new or validation"; exit 2 ;; esac
 -[[ $COMMIT =~ ^[0-9a-f]{40}$ && $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the table commits are not filled"; exit 2; }
-+case "$CLS" in universes|seeds|universes139|cresp135|setA) ;; *) echo "STOP class must be universes, seeds, universes139, cresp135 or setA"; exit 2 ;; esac
-+case "$CLS" in universes139) TAG=u39 ;; *) TAG=${CLS:0:3} ;; esac     # run_arrays_a.job_names' tag
++case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) echo "STOP class must be universes, seeds, universes139, cresp135, setA or cresp139"; exit 2 ;; esac
++case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; *) TAG=${CLS:0:3} ;; esac     # run_arrays_a.job_names' tag
 +[[ $PRODUCER =~ ^[0-9a-f]{40}$ ]] || { echo "STOP the producer commit is not filled"; exit 2; }
  [ -z "${ENS_DRY_RUN+x}" ] || { echo "STOP ENS_DRY_RUN is set in the login environment (sbatch would export it)"; exit 2; }
  bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB_ID|SLURM_JOBID) bad="$bad $v" ;; esac; done
@@ -277,7 +279,7 @@
  echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
  nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || stop "could not count the queued jobs"
  [ "$nq" = 0 ] || stop "an $J job is queued or running"
-@@ -121,46 +121,54 @@
+@@ -121,46 +123,55 @@
    || stop "could not read sacct's rows"
  [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
  mkdir "$PW" || stop "could not reserve $PW (exists?)"
@@ -351,12 +353,13 @@
 -c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
 +cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 +47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
-+e784d7dbc5d0a6617119be52b2a115f2a3ad8fb7e44850df38e7dfc145b23433  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
-+5275e6084f61586ab29ec8afa482543ead94da7ec2888b96bf391cf25705c04e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+a658c5dd701210745c0cb58624c442e378d850b0abb293a203d4f08dc94edcf0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
-+81676c771ec7c2e8357b0e16b3e844ab8418199f5fb1e6898ae89db34ee31652  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
-+ca65d1ad7323e68b1da27920220e9582564b3fa334616871e4e906d4e11f3cbf  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
++bb5897172752182bd4fc6cb37b29401fb43809b20311b80a658273c5fe5e8c46  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
++cec045910ac89f1841376ebeea64543d3af3b0ac12a0e4aec68f6e726c8fb1a7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
++e6396108d4dda9bc4abc79afa0335b38d9e5b3cdc2df1d35a99417ff3a1270e8  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++251af6c762c11b85a6cbec91e23aff2cac187fa61cf2d946771ef96132177843  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
++fe13c82102b211961a3caaefffc93cd8d5cba1cf4862110ae6725bf8c63a3869  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json
++55e63b2ac493075ec8cc070c88a5b3b1ce69882bc3ddc559e9faff499d9738f7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json
 +601723daf962d7fe64f38cf0870d64df4b9a4d845b47da81e571071c0907401b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json
 +4405971ebe869f9eab4019abaca5ea6ddfe34c840029e8b4843212d7f802cb7b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA.json
 +0d4963ac5dfc20dc6a9a053ad8cacd11305c4c459e56146bce802298ba2f72da  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json
@@ -365,7 +368,7 @@
  108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
  5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f  nd-unfolding/ensemble/ens_capture.py
  5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
-@@ -181,72 +189,85 @@
+@@ -181,72 +192,85 @@
  ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
  SUMS
  # --- end BOUND
@@ -490,7 +493,7 @@
  [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
  SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
  jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
-@@ -259,6 +280,7 @@
+@@ -259,6 +283,7 @@
    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
@@ -498,7 +501,7 @@
    if [ "$#" -eq 4 ]; then
      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
      return 0
-@@ -268,55 +290,66 @@
+@@ -268,55 +293,66 @@
    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
    [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"
@@ -607,7 +610,7 @@
  PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
  [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
 -[[ $2 =~ ^ensemble-(debug-)?ll5d-(rerun|new|validation)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an ll5d PW name: $2"; exit 2; }
-+[[ $2 =~ ^ensemble-(debug-)?arraysa-(universes|seeds|universes139|cresp135|setA)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name: $2"; exit 2; }
++[[ $2 =~ ^ensemble-(debug-)?arraysa-(universes|seeds|universes139|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name: $2"; exit 2; }
  PW=$PS/$2
  [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
  echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
@@ -630,7 +633,7 @@
    id=$(cat "$PW/$k.jobid" 2>/dev/null)
    if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: unreadable id file"; fi
  done
-@@ -30,37 +40,45 @@
+@@ -30,37 +40,46 @@
    echo "== sacct $ids"
    sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
  fi
@@ -654,7 +657,8 @@
           "$PW"/debug/*.json "$PW"/preflight/*.json "$PW"/first/*.json \
 -         "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json "$PW"/main/task-*/rerun/*.json "$PW"/repeat/task-*/rerun/*.json; do
 +         "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json \
-+         "$PW"/debug/logs-table/make-table.* "$PW"/first/logs-table/make-table.*; do
++         "$PW"/debug/logs-table/make-table.* "$PW"/first/logs-table/make-table.* \
++         "$PW"/debug/logs-table/make-table-*.* "$PW"/first/logs-table/make-table-*.*; do   # a per-dump class's logs
    [ -e "$f" ] || [ -L "$f" ] || continue
    if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, deploy/ or npz)"; fi
  done
@@ -694,7 +698,7 @@
          print(f"{root}\t*")' "$PW") || fail "list the member logs (rc $?)"
  while IFS=$'\t' read -r root name; do
    [ -n "$root" ] || continue
-@@ -71,16 +89,34 @@
+@@ -71,16 +90,34 @@
      if plain "$f"; then echo "== TAIL ${f#$PW/}"; tail -n 60 "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file)"; fi
    done
  done <<< "$tails"
@@ -798,7 +802,7 @@
 +done
  [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M is not 40 hex"
 -case "$SET" in rerun|new|validation) ;; *) stop "set must be rerun, new or validation" ;; esac
-+case "$CLS" in universes|seeds|universes139|cresp135|setA) ;; *) stop "class must be universes, seeds, universes139, cresp135 or setA" ;; esac
++case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139) ;; *) stop "class must be universes, seeds, universes139, cresp135, setA or cresp139" ;; esac
  case "$PASS" in
 -  debug) [ "$#" -eq 5 ] || stop "the debug pass takes exactly <PW> <M> <set> debug <table>" ;;
 -  first|main|repeat) [ "$#" -eq 7 ] || stop "the $PASS pass takes exactly <PW> <M> <set> $PASS <table> <plan> <receipt>" ;;
@@ -938,7 +942,7 @@
  import json
  import re
  import sys
-@@ -35,8 +45,19 @@
+@@ -35,8 +45,24 @@
  
  TOL_S = 5
  LANES = 4                                   # run_pilot.LANES (the test binds the two)
@@ -951,15 +955,20 @@
 +               "see": {"S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"},
 +               "u39": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
 +               "cre": {"mp1s1_zero_b-_j-"},
-+               "set": {"data_b1_j101"}}
++               "set": {"data_b1_j101"},
++               "c39": {"mp1s1_other_p1_b-_j-"}}
++#: a job's leading make-table steps (run_arrays_a.table_step: one per table, before any member step) where not one:
++#: none today. cresp139's debug job builds its one debug member's table (one step); its first job builds all 11, but a
++#: class without anchors has its first job skipped below (it runs no member)
++TABLE_STEPS: dict = {}
  LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 +#: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
-+CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set"}
++CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39"}
 +ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
  
  
  class Unreadable(Exception):
-@@ -48,7 +69,7 @@
+@@ -48,7 +74,7 @@
      if not m:
          raise Unreadable("no '== sacct' block with a JobID| header")
      head = m[1].split("|")
@@ -968,7 +977,7 @@
          if col not in head:
              raise Unreadable(f"the sacct header has no {col} column")
      rows = []
-@@ -83,53 +104,212 @@
+@@ -83,53 +109,212 @@
          return False
  
  
@@ -1194,18 +1203,21 @@
          steps = sorted(((int(r["JobID"].rsplit(".", 1)[1]), r) for r in rows
                          if re.fullmatch(rf"{re.escape(job)}\.\d+", r["JobID"])), key=lambda t: t[0])
          steps = [r for _, r in steps]
-@@ -137,7 +317,22 @@
+@@ -137,7 +322,25 @@
              if "gres/gpu" in r["AllocTRES"]:
                  ok = False
                  lines.append(f"FAIL {name} {job} step {r['JobID']} ({r['JobName']}) holds GPUs: {r['AllocTRES']}")
 -        names, count, rec = expected(job, kind, files)
 +        table_end = None
-+        if kind in ("debug", "first") and steps and steps[0]["JobName"] == TABLE_STEP:
-+            try:                                            # wave 1 starts only after the table step ended (#6)
-+                table_end = datetime.fromisoformat(steps[0]["End"])
++        jtag = (m["dtag"] or m["tag"]) if m else None
++        n_tables = TABLE_STEPS.get(jtag, {}).get(kind, 1)
++        if kind in ("debug", "first") and len(steps) >= n_tables \
++                and all(r["JobName"] == TABLE_STEP for r in steps[:n_tables]):
++            try:                                            # wave 1 starts only after the (last) table step ended (#6)
++                table_end = max(datetime.fromisoformat(r["End"]) for r in steps[:n_tables])
 +            except ValueError:
 +                table_end = "unknown"
-+            steps = steps[1:]                               # the table step precedes the members' (anchors') waves
++            steps = steps[n_tables:]                        # the table step(s) precede the members' (anchors') waves
 +        elif kind in ("debug", "first") and state not in LIVE:
 +            ok = False
 +            lines.append(f"FAIL {name} {job}: ended {state} and its first step is not the table step {TABLE_STEP}")
@@ -1218,7 +1230,7 @@
          live = state in LIVE
          if not live and rec is None:
              ok = False
-@@ -146,6 +341,7 @@
+@@ -146,6 +349,7 @@
              ok = False
              lines.append(f"FAIL {name} {job}: {len(steps)} steps, {count} members")
          n_waves = -(-count // LANES) if count is not None else -(-len(steps) // LANES)
@@ -1226,7 +1238,7 @@
          for w in range(n_waves):
              group = steps[w * LANES:(w + 1) * LANES]
              size = min(LANES, count - w * LANES) if count is not None else None
-@@ -160,18 +356,39 @@
+@@ -160,18 +364,39 @@
              if not group:
                  if live:
                      lines.append(f"--   {label}: not reached ({state})")
@@ -1266,7 +1278,7 @@
                      continue
                  ok = False
                  lines.append(f"FAIL {label}: only {len(group)} of {size} steps started: "
-@@ -185,6 +402,10 @@
+@@ -185,6 +410,10 @@
                  continue
              spread = (max(starts) - min(starts)).total_seconds()
              good = spread <= TOL_S

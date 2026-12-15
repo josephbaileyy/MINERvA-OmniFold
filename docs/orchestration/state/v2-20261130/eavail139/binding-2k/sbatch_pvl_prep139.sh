@@ -16,8 +16,12 @@ D="${1:?deploy}"; PIN="${2:?pin}"; OUT="${3:?out}"; shift 3
 [ "$#" -eq 0 ] || { echo "[pvl] the 139 prep takes no rung list: its rung is L-5D-PV" >&2; exit 2; }
 set -- L-5D-PV
 head_sha=$(git -C "$D" rev-parse HEAD 2>/dev/null)
-dirty=$(( $(git -C "$D" status --porcelain --untracked-files=no 2>/dev/null | wc -l) + \
-         $(git -C "$D" status --porcelain --untracked-files=all -- nd-unfolding 3d-unfolding/genie 2d-unfolding/pv2d 2>/dev/null | wc -l) ))
+if st=$(git -C "$D" status --porcelain --untracked-files=no) && \
+   su=$(git -C "$D" status --porcelain --untracked-files=all -- nd-unfolding 3d-unfolding/genie 2d-unfolding/pv2d); then
+    dirty=0; [ -z "$st$su" ] || dirty=1
+else
+    echo "[pvl] git status failed in the deploy (E8: counted as dirty)" >&2; dirty=1
+fi
 if [ "$head_sha" != "$PIN" ] || [ "$dirty" -ne 0 ]; then
     echo "[pvl] refusing: deploy HEAD=$head_sha (pinned $PIN), $dirty changed or untracked files" >&2
     exit 2
@@ -25,7 +29,20 @@ fi
 V="$D/nd-unfolding/pv-ladder"
 K="$D/docs/orchestration/state/v2-20261130/eavail139/binding-2k"; CFG="$K/config-139.json"
 mkdir -p "$OUT/logs" "$OUT/prep/cells" "$OUT/inventory"
-source /pscratch/sd/j/josephrb/MINERvA-OmniFold/setup_salloc_env.sh > "$OUT/logs/env-prep-${SLURM_JOB_ID}.log" 2>&1
+mkdir -m 700 "$OUT/tmp" || { echo "[pvl] refusing: cannot make $OUT/tmp" >&2; exit 2; }
+export TMPDIR="$OUT/tmp"; cd "$OUT" || { echo "[pvl] refusing: cannot enter $OUT" >&2; exit 2; }
+# E7 (make_prep139.py): root_6_28 by full prefix through the conda 24.10.0 hook, each status checked (U-A's
+# activation, binding-u1 eav139_u1a.sbatch:18-19); not setup_salloc_env.sh, whose nested sources are unchecked
+export HOME=/global/homes/j/josephrb   # read 2: as order 3 (eav139_order3.sbatch:29-37), not the submit's HOME
+CONDA_HOOK=/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda
+ENV_PREFIX=/global/homes/j/josephrb/.conda/envs/root_6_28
+{ hook=$("$CONDA_HOOK" shell.bash hook) && eval "$hook" && conda activate "$ENV_PREFIX"; } \
+    > "$OUT/logs/env-prep-${SLURM_JOB_ID}.log" 2>&1 || { echo "[pvl] refusing: conda activation of $ENV_PREFIX failed" >&2; exit 2; }
+unset PYTHONPATH
+# order 3's conda_on checks (eav139_order3.sbatch:121-125), which passed on a compute node in its 12-12 job
+[ "${CONDA_PREFIX:-}" = "$ENV_PREFIX" ] && [ "$(command -v python)" = "$ENV_PREFIX/bin/python" ] && [ -z "${PYTHONHOME:-}" ] \
+    && [ "$(python -I -c 'import sys; print(sys.prefix)' 2>&1)" = "$ENV_PREFIX" ] \
+    || { echo "[pvl] refusing: the running python is not the one in $ENV_PREFIX" >&2; exit 2; }
 case "$(python -V 2>&1)" in
     *3.11*) ;;
     *) echo "[pvl] refusing: environment did not activate ($(python -V 2>&1))" >&2; exit 2 ;;
@@ -38,7 +55,7 @@ python "$D/nd-unfolding/mnv_guarded_run.py" --expect-root "$D" --inventory "$OUT
     || { echo "[pvl] refusing: C-DEF did not pass; nothing was prepared" >&2; exit 3; }
 rc=0
 for rung in "$@"; do
-    for step in cells ratios; do
+    for step in ratios; do   # ratios only (DIR-RULING-2K-RATIOS-ONLY-20261214): no 139 cells, see make_prep139.py E6
         if [ "$step" = cells ]; then args=(--config "$CFG" --rung "$rung" --out "$OUT/prep/cells/$rung.json")
         else args=(--config "$CFG" --rung "$rung" --out "$OUT/prep/ratios"); fi
         python "$D/nd-unfolding/mnv_guarded_run.py" --expect-root "$D" --inventory "$OUT/inventory/prep-$step-$rung.jsonl" \

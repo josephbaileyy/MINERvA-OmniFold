@@ -1,0 +1,3 @@
+LIVE rc=0 ['OK'] skips=0 by reason {}
+BASELINE rc=99 ['OK (skipped=11)', '(a test SKIPPED: the mirror cannot run the launcher here)'] skips=11 by reason {"the launcher's power predicate refuses on this Linux host (not a listed fleet host, or a battery): run it on the fleet VM or the laptop": 11} BAD: 11 power-predicate skips; 11 skips, the live tree has 0
+MUTANTS baseline failed; nothing run

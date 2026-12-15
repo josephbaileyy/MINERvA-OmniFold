@@ -75,7 +75,7 @@ RB_SUMS = "docs/orchestration/state/oi160-reproduction-20261029/stored.sha256"
 RB_DECL = "docs/orchestration/state/oi160-reproduction-20261029/DECLARATION.md"
 RPD_DIR = "/pscratch/sd/j/josephrb/fd-rpd-20261103/"
 RB_DIR = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/nd-unfolding/boot_nd_5d/"
-DEST_TOP2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212"
+DEST_TOP2 = "/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213"   # D01 (2026-12-13): renamed from ...2-20261212
 
 
 def text(rel):
