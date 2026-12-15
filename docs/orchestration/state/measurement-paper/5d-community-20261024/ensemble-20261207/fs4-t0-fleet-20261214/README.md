@@ -112,7 +112,8 @@ bash connect_fs4_t0.sh <launcher sha256> <ACK-COV2D-FS4T0<FAMILY>-…> <mode> <M
   the first window's `--check-only` will be the first live exercise of the cert gate on the fleet.
 - CLOSED 2026-12-15, sibling parity (director 2026-12-15, was due 12-20): login_t0.sh now carries the arrays-a/F0
   unended-cov2d check in every mode (above); tests `test_an_unended_cov2d_job_stops_every_mode_before_anything_is_written`,
-  `test_sacct_is_asked_for_14_days_of_our_jobs`, `test_cov2d_states_names_and_a_failed_sacct`; mutants `cv*`. In the
+  `test_sacct_is_asked_for_14_days_of_our_jobs`, `test_cov2d_states_names_and_a_failed_sacct`; mutants `cv*` (run 4 at
+  125da2f2, `mutants-run4.txt`: 84 of 84 killed). In the
   same re-pin the header now says the SUMS block holds the bound files' blobs at M. This changed SL_SHA, so the
   launcher's sha changed and DIR-GO-FS4T0-20261215 (launcher b48cfed0) no longer applies: the new launcher needs a
   fresh GO (director 2026-12-15: T0 waits on the m3246 top-up; nobody runs T0 at either sha until then).
