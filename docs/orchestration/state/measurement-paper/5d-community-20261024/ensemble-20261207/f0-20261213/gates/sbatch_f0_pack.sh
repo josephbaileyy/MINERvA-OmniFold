@@ -2,8 +2,13 @@
 # F0 rows 1-4, step 4 packed: K members of ONE class on ONE node (eav139, 2026-12-15). f0_gates.py production prints
 # one line per job when the params' pack K > 1 (K <= 4 on cpu, <= 2 on gpu: each member is one 32-core srun --exact
 # step, f0_gates.SRUN). Built from sbatch_f0_member.sh: the same arguments' checks, environment hardening, deploy and
-# producer checks, run once; then f0_gates.py job for each member IN PARALLEL (each its own log), waited for one by
-# one; exit 0 only if every member's job exits 0. It authorizes nothing: a submit needs a director GO, in a cov2d window.
+# producer checks, run once; then `f0_gates.py packcheck` (read 3 finding 6: the whole pack against the pinned table:
+# one class, that class's producer commit, distinct names) before any child starts; then each member's WHOLE
+# `f0_gates.py job --in-step` inside its own srun step (f0_gates.SRUN: --exact -n1 -c 32 --mem 56G --gres=none; finding
+# 8) IN PARALLEL, each with its own log. Each member writes its rc to status/member-<pool>-<name>.rc the moment it
+# exits (finding 7), so a later member's failure is on disk even if the batch is killed waiting for an earlier one;
+# the pack's status is read from those files (no file: failed or interrupted). Exit 0 only if every member's file says
+# rc=0. It authorizes nothing: a submit needs a director GO, in a cov2d window.
 #   sbatch ... sbatch_f0_pack.sh <PW> <M> <producer commit> <cpu|gpu> <member> [<member> ...]
 PW=$1; M=$2; PC=$3; POOL=$4; shift 4; MEMBERS=("$@")
 DD=$PW/deploy; W=$DD/wrapper; PROD=$DD/producer-$PC
@@ -52,18 +57,28 @@ T=$W/$PKG/tables/f0-members.json
 TH=$(awk '$2 == "f0-members.json" {print $1}' "$W/$PKG/tables/SHA256SUMS")
 CH=$(cat "$PW/census.sha256") || stop "no census.sha256"
 [[ $TH =~ ^[0-9a-f]{64}$ && $CH =~ ^[0-9a-f]{64}$ ]] || stop "the table or census digest is not 64 hex"
+python3 -I -B "$W/$PKG/f0_gates.py" packcheck --table "$T" --expect-table-sha256 "$TH" --pool "$POOL" \
+  --producer-commit "$PC" "${MEMBERS[@]}" || stop "packcheck: the members are not one class at its producer commit"
+ST=$PW/status
+mkdir -p "$ST" || stop "mkdir $ST"
+for NAME in "${MEMBERS[@]}"; do
+  [ ! -e "$ST/member-$POOL-$NAME.rc" ] || stop "$ST/member-$POOL-$NAME.rc exists before the run"
+done
 pids=()
 for NAME in "${MEMBERS[@]}"; do
-  python3 -I -B "$W/$PKG/f0_gates.py" job --table "$T" --expect-table-sha256 "$TH" --census "$PW/census.json" \
-    --expect-census-sha256 "$CH" --name "$NAME" --pool "$POOL" --pw "$PW" --wrapper-root "$W" --producer "$PROD" \
-    > "$PW/logs/member-$POOL-$NAME.log" 2>&1 &
+  ( srun --exact -n1 -c 32 --mem 56G --gres=none python3 -I -B "$W/$PKG/f0_gates.py" job --table "$T" \
+      --expect-table-sha256 "$TH" --census "$PW/census.json" --expect-census-sha256 "$CH" --name "$NAME" \
+      --pool "$POOL" --pw "$PW" --wrapper-root "$W" --producer "$PROD" --in-step > "$PW/logs/member-$POOL-$NAME.log" 2>&1
+    r=$?
+    echo "rc=$r end=$(date -u +%FT%TZ)" > "$ST/member-$POOL-$NAME.rc"
+    echo "f0_gates job member=$NAME rc=$r end=$(date -u +%FT%TZ)" ) &
   pids+=($!)
 done
-rc=0; i=0
+for p in "${pids[@]}"; do wait "$p"; done
+rc=0
 for NAME in "${MEMBERS[@]}"; do
-  wait "${pids[$i]}"; r=$?; i=$((i + 1))
-  echo "f0_gates job member=$NAME rc=$r"
-  [ "$r" -eq 0 ] || rc=1
+  st=$(cat "$ST/member-$POOL-$NAME.rc" 2>/dev/null)
+  [[ $st == "rc=0 end="* ]] || { rc=1; echo "member=$NAME status=[${st:-none: failed or interrupted}]"; }
   for f in "$PW/out-$POOL-$NAME"/* "$PW/rerun-$POOL-$NAME.json" "$PW/manifest-$POOL-$NAME.tsv"; do
     [ -f "$f" ] && sha256sum "$f"
   done
