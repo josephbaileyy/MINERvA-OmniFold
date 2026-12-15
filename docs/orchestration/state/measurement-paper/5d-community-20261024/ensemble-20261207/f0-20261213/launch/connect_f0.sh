@@ -4,19 +4,24 @@
 # carried unchanged; what differs is the modes, the scripts sent and their pins, the PW names, the OUT root, the
 # blinding scan's rows, and the EAV139_EXEMPT_JOBS hand-off.
 #   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> postfetch <M> [--check-only]
-#   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> smoke <M> <bank verdict REPOPATH:SHA> [--check-only]
+#   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> smoke <M> <bank verdict REPOPATH:SHA> <cpu|gpu> [--check-only]
+#   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> packsmoke <M> <bank verdict REPOPATH:SHA> <cpu|gpu> [--check-only]
+#   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <bank verdict REPOPATH:SHA> <PARAMS REPOPATH:SHA> [--check-only]
 #   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> [--check-only]
 # postfetch sends login_f0.sh as `bash -s <M> postfetch`. It submits nothing; its OUT is the result.
-# smoke sends login_f0.sh as `bash -s <M> smoke <bank verdict> <EXEMPT>`. EXEMPT is EAV139_EXEMPT_JOBS from this
+# smoke, packsmoke and submit send login_f0.sh as `bash -s <M> <mode> <bank verdict> <EXEMPT> <POOL | PARAMS>` (smoke:
+# one leg, the member on one pool; packsmoke: one debug node running a full pack; submit: step 4, the production
+# lines of the committed f0-step4-params/1 file PARAMS). EXEMPT is EAV139_EXEMPT_JOBS from this
 # shell, copied from cov2d's ack for THIS window ("id:name id:name", single spaces; empty or unset means none), sent
 # with commas for the spaces, or '-' when empty. No eav139_ job is ever exempt; the login refuses the same. postfetch
 # and fetch refuse the variable if it is set at all, even empty.
-# fetch sends fetch_f0.sh as `bash -s fetch <PW name>` (read-only: sacct, logs, records, a manifest; no npz).
+# fetch sends fetch_f0.sh as `bash -s fetch <PW name>` for a smoke, packsmoke or submit PW (read-only: sacct, logs,
+# records, a manifest; no npz).
 # Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent.
 # ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode (and
-# its M and bank verdict), inside cov2d's held window.
+# its M, bank verdict and pool or params), inside cov2d's held window.
 # BLINDING (the director's binding rule, 2026-12-08): no job may read anything under the staged root's .tape. Before
-# a postfetch or smoke connects, every file the login snapshot binds under this package (bound.sha256 rows under
+# a postfetch, smoke, packsmoke or submit connects, every file the login snapshot binds under this package (bound.sha256 rows under
 # f0-20261213/) is hashed against its bound digest in this checkout and scanned, with the snapshot itself, for a
 # ".tape" path component; a hit, a digest mismatch, no bound package rows, or a scan that cannot run refuses (exit 6).
 # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
@@ -108,7 +113,7 @@ esac
 SL=$HERE/login_f0.sh
 SF=$HERE/fetch_f0.sh
 SL_SHA=b195308b0a70fd8fc20790eca93f8765f872b5bbdc612f92333e0a0debc7999e
-SF_SHA=e3d5dc5abf95eafce8e5cb60f26a213b78dddb27e557806af5fd8b34d53dd651
+SF_SHA=d39fc7a3ee034c0505aa1beb9ee1cbf63f639ec324c27fbddc1d4803f07476cb
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -117,11 +122,19 @@ case "$MODE" in
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           [ -z "${EAV139_EXEMPT_JOBS+x}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: postfetch submits no job and takes no exemptions"; exit 2; }
           RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M postfetch" ;;
-  smoke)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> smoke <M> <bank verdict> [--check-only]"; exit 2; }
-          M=$4; BANKV=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+  smoke|packsmoke|submit)
+          [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } \
+            || { echo "REFUSED: usage: <sha> <token> $MODE <M> <bank verdict> <POOL | PARAMS> [--check-only]"; exit 2; }
+          M=$4; BANKV=$5; ARG5=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           [[ "$BANKV" =~ ^docs/orchestration/state/[A-Za-z0-9_./+-]+:[0-9a-f]{64}$ ]] && [[ "$BANKV" != *..* ]] \
             || { echo "REFUSED: the bank verdict is not <a committed docs/orchestration/state path>:<sha256>"; exit 2; }
+          if [ "$MODE" = submit ]; then
+            [[ "$ARG5" =~ ^docs/orchestration/state/[A-Za-z0-9_./+-]+:[0-9a-f]{64}$ ]] && [[ "$ARG5" != *..* ]] \
+              || { echo "REFUSED: the params are not <a committed docs/orchestration/state path>:<sha256>"; exit 2; }
+          else
+            [[ "$ARG5" =~ ^(cpu|gpu)$ ]] || { echo "REFUSED: the $MODE pool must be cpu or gpu"; exit 2; }
+          fi
           EXEMPT=${EAV139_EXEMPT_JOBS-}
           XRE='^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+( [0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+)*$'
           if [ -z "$EXEMPT" ]; then EXA=-
@@ -132,13 +145,13 @@ case "$MODE" in
             done
             EXA=${EXEMPT// /,}
           fi
-          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M smoke $BANKV $EXA" ;;
+          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M $MODE $BANKV $EXA $ARG5" ;;
   fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
           PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
-          [[ "$PWN" =~ ^eav139-f0-smoke-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an F0 smoke PW name"; exit 2; }
+          [[ "$PWN" =~ ^eav139-f0-(smoke|packsmoke|submit)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an F0 smoke, packsmoke or submit PW name"; exit 2; }
           [ -z "${EAV139_EXEMPT_JOBS+x}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: fetch submits no job and takes no exemptions"; exit 2; }
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
-  *) echo "REFUSED: usage: <sha> <token> postfetch <M> | smoke <M> <bank verdict> | fetch <PW name> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> postfetch <M> | smoke|packsmoke <M> <bank verdict> <cpu|gpu> | submit <M> <bank verdict> <PARAMS> | fetch <PW name> [--check-only]"; exit 2 ;;
 esac
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }

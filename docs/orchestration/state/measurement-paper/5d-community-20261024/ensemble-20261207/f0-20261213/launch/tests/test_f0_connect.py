@@ -34,6 +34,7 @@ TOK = "ACK-COV2D-T1"
 BANKV_PATH = f"{F0}/gates/README.md"
 BANKV = f"{BANKV_PATH}:{'5' * 64}"
 PWN = "eav139-f0-smoke-20261214T120000Z"
+PARAMS = f"docs/orchestration/state/x/step4-params.json:{'6' * 64}"
 
 
 def sha(b: bytes) -> str:
@@ -98,15 +99,22 @@ exec /bin/date "$@"''')
         self.assertEqual(self.go("0" * 64, TOK, "postfetch", M).returncode, 3)
         self.assertEqual(self.go(self.sha, "nope", "postfetch", M).returncode, 2)
         self.assertEqual(self.go(self.sha, "ACK-COV2D-T2", "postfetch", M).returncode, 3)
-        for bad in (("postfetch", "abc"), ("postfetch",), ("postfetch", M, "x"), ("smoke", M),
-                    ("smoke", "abc", BANKV), ("smoke", M, "/etc/passwd:" + "0" * 64),
-                    ("smoke", M, f"{F0}/../x:" + "0" * 64), ("smoke", M, BANKV + "; rm -rf ~"),
-                    ("smoke", M, BANKV[:-1]), ("fetch", "eav139-f0-postfetch-20261214T120000Z"),
-                    ("fetch", "eav139-f0-smoke-x"), ("fetch", "../etc"), ("submit", M), ("other",)):
+        for bad in (("postfetch", "abc"), ("postfetch",), ("postfetch", M, "x"), ("smoke", M), ("smoke", M, BANKV),
+                    ("smoke", "abc", BANKV, "gpu"), ("smoke", M, "/etc/passwd:" + "0" * 64, "gpu"),
+                    ("smoke", M, f"{F0}/../x:" + "0" * 64, "gpu"), ("smoke", M, BANKV + "; rm -rf ~", "gpu"),
+                    ("smoke", M, BANKV[:-1], "gpu"), ("smoke", M, BANKV, "knl"), ("smoke", M, BANKV, "gpu ; x"),
+                    ("packsmoke", M, BANKV, "GPU"), ("packsmoke", M, BANKV), ("smoke", M, BANKV, PARAMS),
+                    ("submit", M, BANKV, "cpu"), ("submit", M, BANKV, f"{F0}/../x:" + "0" * 64),
+                    ("submit", M, BANKV, "/etc/x:" + "0" * 64), ("submit", M, BANKV, PARAMS[:-1]),
+                    ("submit", M, BANKV), ("smoke", M, BANKV, "gpu", "x"),
+                    ("fetch", "eav139-f0-postfetch-20261214T120000Z"), ("fetch", "eav139-f0-smoke-x"),
+                    ("fetch", "eav139-f0-other-20261214T120000Z"), ("fetch", "../etc"), ("submit", M), ("other",)):
             with self.subTest(args=bad):
                 self.assertEqual(self.go(self.sha, TOK, *bad).returncode, 2)
         self.assertEqual(self.go(self.sha, TOK, "postfetch", M, T_CERT="1000").returncode, 4)
-        for args in (("postfetch", M), ("smoke", M, BANKV), ("fetch", PWN)):
+        for args in (("postfetch", M), ("smoke", M, BANKV, "gpu"), ("packsmoke", M, BANKV, "cpu"),
+                     ("submit", M, BANKV, PARAMS), ("fetch", PWN), ("fetch", "eav139-f0-submit-20261214T120000Z"),
+                     ("fetch", "eav139-f0-packsmoke-20261214T120000Z")):
             with self.subTest(ok=args):
                 r = self.go(self.sha, TOK, *args, "--check-only")
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -126,16 +134,16 @@ exec /bin/date "$@"''')
                        ("123:x ", "single-space"), ("123", "single-space"), ("123:x\n456:y", "single-space"),
                        ("123:other 456:eav139_b3p", "may not exempt our own job")):
             with self.subTest(x=x):
-                r = self.go(self.sha, TOK, "smoke", M, BANKV, "--check-only", EAV139_EXEMPT_JOBS=x)
+                r = self.go(self.sha, TOK, "smoke", M, BANKV, "gpu", "--check-only", EAV139_EXEMPT_JOBS=x)
                 self.assertEqual(r.returncode, 2, r.stdout)
                 self.assertIn(why, r.stdout)
         self.assertFalse((self.d / "ssh.log").exists())
         for x, sent in (("", "-"), ("123:other_lane", "123:other_lane"), ("123:a 456_7:b", "123:a,456_7:b")):
             with self.subTest(sent=sent):
-                r = self.go(self.sha, TOK, "smoke", M, BANKV, EAV139_EXEMPT_JOBS=x)
+                r = self.go(self.sha, TOK, "smoke", M, BANKV, "gpu", EAV139_EXEMPT_JOBS=x)
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 line = (self.d / "ssh.log").read_text().splitlines()[-1]
-                self.assertTrue(line.endswith(f"saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s {M} smoke {BANKV} {sent}"), line)
+                self.assertTrue(line.endswith(f"saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s {M} smoke {BANKV} {sent} gpu"), line)
                 time.sleep(1.1)
 
     def test_an_inherited_dry_run_switch_refuses(self):
@@ -162,13 +170,13 @@ exec /bin/date "$@"''')
         self.assertFalse((self.d / "ssh.log").exists())
 
     def test_blinding(self):
-        r = self.go(self.sha, TOK, "smoke", M, BANKV, "--check-only")
+        r = self.go(self.sha, TOK, "smoke", M, BANKV, "gpu", "--check-only")
         n = int(re.search(r"blinding: (\d+) bound package files", r.stdout).group(1))
         self.assertEqual(n, len(self.rows))
         self.assertGreaterEqual(n, 7)
         f = self.d / "repo" / F0 / "gates/tables/f0-reads.tsv"
         f.write_bytes(f.read_bytes() + b"\n")
-        r = self.go(self.sha, TOK, "smoke", M, BANKV, "--check-only")
+        r = self.go(self.sha, TOK, "smoke", M, BANKV, "gpu", "--check-only")
         self.assertEqual(r.returncode, 6, r.stdout)
         f.write_bytes((REPO / F0 / "gates/tables/f0-reads.tsv").read_bytes())
         self.assertEqual(self.go(self.sha, TOK, "postfetch", M, "--check-only").returncode, 0)
@@ -195,7 +203,7 @@ exec /bin/date "$@"''')
         ct, n = re.subn(r"^SL_SHA=.*$", f"SL_SHA={sha(lg.read_bytes())}", c.read_text(), flags=re.M)
         self.assertEqual(n, 1)
         c.write_text(ct)
-        r = self.go(sha(c.read_bytes()), TOK, "smoke", M, BANKV, "--check-only")
+        r = self.go(sha(c.read_bytes()), TOK, "smoke", M, BANKV, "gpu", "--check-only")
         self.assertEqual(r.returncode, 6, r.stdout + r.stderr)
         self.assertIn("tables/f0-reads.tsv names a .tape path", r.stdout)
         self.assertFalse((self.d / "ssh.log").exists())
@@ -205,7 +213,7 @@ exec /bin/date "$@"''')
         moved = self.d / "elsewhere-tables"
         tables.rename(moved)
         tables.symlink_to(moved)                                  # the same bytes, reached through a link
-        r = self.go(self.sha, TOK, "smoke", M, BANKV, "--check-only")
+        r = self.go(self.sha, TOK, "smoke", M, BANKV, "gpu", "--check-only")
         self.assertEqual(r.returncode, 6, r.stdout + r.stderr)
         self.assertIn("is not a regular file at its own path", r.stdout)
 
@@ -222,7 +230,11 @@ exec /bin/date "$@"''')
     def test_sends_the_pinned_scripts_with_the_pinned_commands(self):
         for args, tail, script in (
                 (("postfetch", M), f"exec timeout -k 150 1500 nice -n 19 bash -s {M} postfetch", "login_f0.sh"),
-                (("smoke", M, BANKV), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} smoke {BANKV} -", "login_f0.sh"),
+                (("smoke", M, BANKV, "gpu"), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} smoke {BANKV} - gpu", "login_f0.sh"),
+                (("packsmoke", M, BANKV, "cpu"), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} packsmoke {BANKV} - cpu",
+                 "login_f0.sh"),
+                (("submit", M, BANKV, PARAMS), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} submit {BANKV} - {PARAMS}",
+                 "login_f0.sh"),
                 (("fetch", PWN), f"exec timeout -k 10 900 nice -n 19 bash -s fetch {PWN}", "fetch_f0.sh")):
             with self.subTest(mode=args[0]):
                 r = self.go(self.sha, TOK, *args)
@@ -316,8 +328,7 @@ class Fetch(unittest.TestCase):
         (pw / "logs").mkdir(parents=True)
         (pw / "deploy/wrapper").mkdir(parents=True)
         (pw / "deploy/wrapper/secret.txt").write_text("deploy file")
-        (pw / "cpu.jobid").write_text("301\n")
-        (pw / "gpu.jobid").write_text("302\n")
+        (pw / "jobids.txt").write_text("301 eav139_f0s_gpu\n")
         (pw / "census.json").write_text('{"schema": "f0-census/1"}\n')
         (pw / "census.sha256").write_text("ab" * 32 + "\n")
         (pw / "logs/login.log").write_text("login log\n")
@@ -338,8 +349,8 @@ class Fetch(unittest.TestCase):
         self.smoke_pw()
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("sacct -j 301,302 -P --name=eav139_f0s_cpu,eav139_f0s_gpu -o ", r.stdout)
-        for f in ("logs/login.log", "logs/eav139_f0s_cpu_301.out", "census.json", "census.sha256",
+        self.assertIn("sacct -j 301 -P --name=eav139_f0s_gpu -o ", r.stdout)
+        for f in ("jobids.txt", "logs/login.log", "logs/eav139_f0s_cpu_301.out", "census.json", "census.sha256",
                   "rerun-cpu-f4_genie_cv_half_s970000.json", "manifest-cpu-f4_genie_cv_half_s970000.tsv"):
             self.assertIn(f"== FILE {f} sha256=", r.stdout)
         self.assertIn("cpu job log", r.stdout)
@@ -350,12 +361,12 @@ class Fetch(unittest.TestCase):
 
     def test_a_partial_submit_and_a_symlinked_log(self):
         pw = self.smoke_pw()
-        (pw / "gpu.jobid").unlink()
+        (pw / "jobids.txt").unlink()
         (pw / "logs/evil.log").symlink_to(pw / "deploy/wrapper/secret.txt")
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("gpu job: none recorded", r.stdout)
-        self.assertIn("sacct -j 301 -P", r.stdout)
+        self.assertIn("jobs: none recorded (partial submit)", r.stdout)
+        self.assertNotIn("sacct -j", r.stdout)
         self.assertIn("== SKIPPED logs/evil.log", r.stdout)
         self.assertIn("== SKIPPED logs/evil.log (not a plain file:", r.stdout)     # walk's own refusal, not same()'s
         self.assertNotIn("deploy file", r.stdout)
@@ -400,15 +411,21 @@ class Fetch(unittest.TestCase):
         self.assertNotIn("secret-name", r.stdout)
         self.assertNotIn("OUTSIDE LOG", r.stdout)
 
-    def test_only_the_smoke_logs_and_the_smoke_members_records_are_printed(self):
+    def test_only_the_logs_and_the_members_records_are_printed(self):
         pw = self.smoke_pw()
         (pw / "logs/product.npz.bak").write_bytes(b"BAKBYTES")
         (pw / "logs/notes.dat").write_text("DATBYTES\n")
-        (pw / "rerun-cpu-other_member.json").write_text("OTHERREC\n")
+        (pw / "rerun_cpu.json").write_text("OTHERREC\n")                    # not rerun-<pool>-<member>.json
+        (pw / "rerun-gpu-f4_other.json").write_text("GPUREC\n")              # any member's record is printed
+        (pw / "job").mkdir()
+        (pw / "job/jobs.tsv").write_text("000\teav139_f0s_gpu\tf0r4\n")
+        (pw / "job/000.argv.json").write_text("ARGVBYTES\n")
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        for b in ("BAKBYTES", "DATBYTES", "OTHERREC"):
+        for b in ("BAKBYTES", "DATBYTES", "OTHERREC", "ARGVBYTES"):
             self.assertNotIn(b, r.stdout)
+        self.assertIn("GPUREC", r.stdout)
+        self.assertIn("== FILE job/jobs.tsv sha256=", r.stdout)
         self.assertIn(f"{sha(b'BAKBYTES')}\t8\tlogs/product.npz.bak", r.stdout)   # listed in the MANIFEST only
 
     def test_a_failed_sacct_or_an_unreadable_file_is_rc_3(self):
@@ -437,7 +454,8 @@ class Fetch(unittest.TestCase):
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
         for b in ("login log", "cpu job log", '"schema"'):
             self.assertNotIn(b, r.stdout)
-        self.assertIn("cpu job: SKIPPED (not a plain file)", r.stdout)
+        self.assertIn("FETCH-ERROR jobids.txt is not a plain file (not read; sacct not asked)", r.stdout)
+        self.assertNotIn("sacct -j", r.stdout)
 
     def test_a_directory_replaced_by_a_link_after_find_is_never_read(self):
         # same() alone passes this (lstat follows the linked directory to the descriptor's file): only walk's
@@ -455,7 +473,7 @@ class Fetch(unittest.TestCase):
         (self.d / "ps/eav139-f0-postfetch-20261214T120000Z").mkdir(parents=True)     # it exists (mutant F4)
         r = self.go("fetch", "eav139-f0-postfetch-20261214T120000Z")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
-        self.assertIn("STOP not an F0 smoke PW name", r.stdout)
+        self.assertIn("STOP not an F0 smoke, packsmoke or submit PW name", r.stdout)
 
     def test_a_linked_pw_stops_at_once(self):
         pw = self.smoke_pw()
@@ -468,12 +486,30 @@ class Fetch(unittest.TestCase):
 
     def test_no_jobs_recorded(self):
         pw = self.smoke_pw()
-        (pw / "cpu.jobid").unlink()
-        (pw / "gpu.jobid").unlink()
+        (pw / "jobids.txt").unlink()
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("jobs: none recorded (partial submit)", r.stdout)
         self.assertNotIn("sacct -j", r.stdout)
+
+    def test_a_submit_pw_reads_every_job_named_for_its_mode(self):
+        pw = self.d / "ps" / "eav139-f0-submit-20261214T120000Z"
+        (pw / "logs").mkdir(parents=True)
+        (pw / "jobids.txt").write_text("401 eav139_f0p_gpu_000\n402 eav139_f0p_gpu_001\n")
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("sacct -j 401,402 -P --name=eav139_f0p_gpu_000,eav139_f0p_gpu_001 -o ", r.stdout)
+
+    def test_a_job_line_of_another_form_asks_sacct_nothing(self):
+        pw = self.smoke_pw()
+        for bad in ("301 eav139_f0p_gpu_000", "301 eav139_f0s_gpu\n302 eav139_f0k_gpu", "301", "x eav139_f0s_gpu",
+                    "301 eav139_f0s_gpu extra", "301  eav139_f0s_gpu", "", "301 other_lane"):
+            with self.subTest(bad=bad):
+                (pw / "jobids.txt").write_text(bad + "\n")
+                r = self.go("fetch", PWN)
+                self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+                self.assertIn("FETCH-ERROR jobids.txt holds a line of another form (sacct not asked)", r.stdout)
+                self.assertNotIn("sacct -j", r.stdout)
 
 
 if __name__ == "__main__":

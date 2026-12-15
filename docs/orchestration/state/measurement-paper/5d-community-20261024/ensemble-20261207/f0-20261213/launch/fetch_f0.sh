@@ -1,27 +1,32 @@
 #!/bin/bash
-# F0 rows 1-4 smoke fetch (saul), built from arrays-a's fetch_arrays_a.sh (its plain(), show() and MANIFEST loop carried
-# unchanged), sent on stdin by connect_f0.sh as `bash -s fetch <PW name>`. Read-only: it prints what a smoke PW holds,
-# for the fleet to commit UNREAD. No npz is printed; each npz's sha256 is in the MANIFEST (the smoke verdict compares
-# them with the reference digests).
-#   PW name: eav139-f0-smoke-<UTC> under PS. A postfetch PW is never fetched: its OUT is the connect's own stdout.
-# Printed: sacct of the jobs named in PW/cpu.jobid and PW/gpu.jobid, and only if they carry this package's job names
-# (a partial submit is reported as such); the logs the smoke writes, by name: PW/logs/*.out (each job's stdout),
-# *.log (the login's, each job's setup log), *.txt (the cancel record, the sbatch lines) and tee.rc; census.json and
-# census.sha256; rerun-<pool>-<member>.json and manifest-<pool>-<member>.tsv of the smoke member, each pool; then a
-# MANIFEST of every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). Not under set -u.
+# F0 rows 1-4 fetch (saul), built from arrays-a's fetch_arrays_a.sh (its plain(), show() and MANIFEST loop carried
+# unchanged), sent on stdin by connect_f0.sh as `bash -s fetch <PW name>`. Read-only: it prints what a smoke, packsmoke
+# or submit PW holds, for the fleet to commit UNREAD. No npz is printed; each npz's sha256 is in the MANIFEST (the
+# verdict compares them with the reference digests).
+#   PW name: eav139-f0-<smoke|packsmoke|submit>-<UTC> under PS. A postfetch PW is never fetched: its OUT is the
+#   connect's own stdout.
+# Printed: the job list PW/jobids.txt ("<id> <name>" per line, as the login wrote it on each sbatch); sacct of its ids
+# restricted to its names, and only if every line is an id and a name of this PW's mode (smoke eav139_f0s_<pool>,
+# packsmoke eav139_f0k_<pool>, submit eav139_f0p_<pool>_<NNN>), else nothing is asked of sacct and the fetch is rc 3
+# (no file: a partial submit, reported as such); the logs the jobs write, by name: PW/logs/*.out (each job's stdout),
+# *.log (the login's, each member's log), *.txt (the cancel record, the sbatch lines) and tee.rc; census.json and
+# census.sha256; job/jobs.tsv; every rerun-<pool>-<member>.json and manifest-<pool>-<member>.tsv; then a MANIFEST of
+# every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). Not under set -u.
 # Content is printed only from a PLAIN file: no newline in its path, every component below PW a real directory or file
 # (no symlink), one hard link, not under deploy/, no ".npz" anywhere in its name; anything else is listed as SKIPPED,
 # never read. The bytes printed and hashed are read from descriptors opened BEFORE a second walk of the path that must
 # find the same file (device, inode, links): a path changed between the checks and the read is SKIPPED or an error,
 # never followed; each walk also checks that PW itself is the directory first seen (device and inode). (A file or PW
 # swapped away and back between the open and the second walk is not caught: the PW is this
-# account's own, written only by the smoke's jobs, which have ended when the verdict reads a fetch.)
+# account's own, written only by its own jobs, which have ended when the verdict reads a fetch.)
 set +o posix                                # an inherited POSIXLY_CORRECT would make a failed exec redirection fatal
 PS=/pscratch/sd/j/josephrb
 [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
-[[ $2 =~ ^eav139-f0-smoke-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an F0 smoke PW name: $2"; exit 2; }
+[[ $2 =~ ^eav139-f0-(smoke|packsmoke|submit)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an F0 smoke, packsmoke or submit PW name: $2"; exit 2; }
 PW=$PS/$2
-MEMBER=f4_genie_cv_half_s970000             # the smoke member (login_f0.sh, f0_gates.py smoke)
+case "${BASH_REMATCH[1]}" in                # the job names this PW's mode submits (login_f0.sh NAME_RE, per mode)
+  smoke) NRE='^eav139_f0s_(cpu|gpu)$' ;; packsmoke) NRE='^eav139_f0k_(cpu|gpu)$' ;; submit) NRE='^eav139_f0p_(cpu|gpu)_[0-9]{3}$' ;;
+esac
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
 PWID=$(stat -c %d:%i "$PW") && [[ $PWID =~ ^[0-9]+:[0-9]+$ ]] || { echo "STOP cannot stat $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
@@ -49,17 +54,26 @@ same() {   # same <path> <fd>...: each open fd is the file the path names now (d
   want=$(stat -c '%d:%i:%h' "$p") || return 1
   for fd in "$@"; do got=$(stat -L -c '%d:%i:%h' "/dev/fd/$fd") && [ "$got" = "$want" ] || return 1; done
 }
-ids=
-for k in cpu gpu; do
-  [ -e "$PW/$k.jobid" ] || [ -L "$PW/$k.jobid" ] || { echo "$k job: none recorded"; continue; }
-  plain "$PW/$k.jobid" || { echo "$k job: SKIPPED (not a plain file)"; continue; }
-  id=$(cat "$PW/$k.jobid" 2>/dev/null)
-  if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: unreadable id file"; fi
-done
-[ -n "$ids" ] || echo "jobs: none recorded (partial submit)"
+ids=; names=
+if [ ! -e "$PW/jobids.txt" ] && [ ! -L "$PW/jobids.txt" ]; then
+  echo "jobs: none recorded (partial submit)"
+elif ! plain "$PW/jobids.txt"; then
+  fail "jobids.txt is not a plain file (not read; sacct not asked)"
+elif ! jl=$(cat "$PW/jobids.txt"); then
+  fail "jobids.txt unreadable (sacct not asked)"
+else
+  n=0; bad=
+  while IFS= read -r line; do
+    n=$((n + 1)); id=${line%% *}; name=${line#* }
+    if [[ $id =~ ^[0-9]+$ && $name =~ $NRE ]]; then ids=${ids:+$ids,}$id; names=${names:+$names,}$name; echo "job $id $name"
+    else bad=1; echo "jobids.txt line $n is not an id and a name of this PW's mode"; fi
+  done <<< "$jl"
+  if [ -n "$bad" ]; then fail "jobids.txt holds a line of another form (sacct not asked)"; ids=
+  elif [ -z "$ids" ]; then echo "jobs: none recorded (partial submit)"; fi
+fi
 if [ -n "$ids" ]; then
   echo "== sacct $ids"
-  sacct -j "$ids" -P --name=eav139_f0s_cpu,eav139_f0s_gpu -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES \
+  sacct -j "$ids" -P --name="$names" -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES \
     || fail "sacct rc $?"
 fi
 show() {   # show <plain path>: two descriptors, then the second walk; each command's status checked before the header
@@ -76,7 +90,7 @@ if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then
 else
   logs=(); { [ -e "$PW/logs" ] || [ -L "$PW/logs" ]; } && echo "== SKIPPED logs (not a plain directory; nothing under it listed)"
 fi
-for f in "${logs[@]}" "$PW"/census.json "$PW"/census.sha256 "$PW"/rerun-{cpu,gpu}-"$MEMBER".json "$PW"/manifest-{cpu,gpu}-"$MEMBER".tsv; do
+for f in "$PW"/jobids.txt "${logs[@]}" "$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv "$PW"/rerun-*-*.json "$PW"/manifest-*-*.tsv; do
   [ -e "$f" ] || [ -L "$f" ] || continue
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, a newline, deploy/ or npz)"; fi
 done
