@@ -36,7 +36,8 @@ repeats the parent line; [] deletes it).
 """
 PARENT = "sbatch_fd_stab.sh"
 DERIVED = "sbatch_fs4_t0.sh"
-SRUN = ('srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --nodelist="${HOSTS[$k]}"')
+SRUN = ('srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --gres=none '
+        '--nodelist="${HOSTS[$k]}"')
 
 SBATCH_T0 = {
     4: ("tokens", [("--qos=regular", "--qos=debug")]),
@@ -77,12 +78,13 @@ SBATCH_T0 = {
         'dirty=$(printf \'%s\' "$st" | grep -c .)',
     ]),
     30: ("tokens", [("dry)  Q=\"$OUT/dry.tsv\"; P=8",
-                     "smoke) Q=\"$OUT/smoke.tsv\"; P=8; NODES=2; QOS_WANT=debug; TL_WANT=00:30:00; RESERVE_S=300")]),
+                     "smoke) Q=\"$OUT/smoke.tsv\"; P=${T0_LANES-8}; NODES=2; QOS_WANT=debug; TL_WANT=00:30:00; RESERVE_S=300")]),
     31: ("tokens", [("the dry run needs", "the smoke needs")]),
-    32: ("lines", ['    full)  Q="$OUT/queue.tsv"; P=8; NODES="$SLURM_JOB_NUM_NODES"; QOS_WANT="$6"; TL_WANT="$7"; RESERVE_S=600',
+    32: ("lines", ['    full)  Q="$OUT/queue.tsv"; P=${T0_LANES-8}; NODES="$SLURM_JOB_NUM_NODES"; QOS_WANT="$6"; TL_WANT="$7"; RESERVE_S=600',
                    '           [ "$NODES" = 8 ] || [ "$NODES" = 1 ] || { echo "[stab] refusing: the full run is 8 nodes '
                    'or the 1-node fallback, not ${NODES:-none}" >&2; exit 2; } ;;']),
     35: ("lines", [
+        '[[ $P =~ ^[1-8]$ ]] || { echo "[stab] refusing: T0_LANES [$P] is not an integer from 1 to 8" >&2; exit 2; }',
         '[ -s "$Q" ] || { echo "[stab] refusing: no queue $Q" >&2; exit 2; }',
         '[ "$SLURM_JOB_NUM_NODES" = "$NODES" ] || { echo "[stab] refusing: $MODE runs on $NODES nodes, the job has '
         '${SLURM_JOB_NUM_NODES:-none}" >&2; exit 2; }',
@@ -101,7 +103,8 @@ SBATCH_T0 = {
         'job ${SLURM_JOB_ID:-none}" >&2; exit 2; }',
         'QOS=$(printf \'%s\\n\' "$JOBINFO" | tr \' \' \'\\n\' | sed -n \'s/^QOS=//p\')',
         'TL=$(printf \'%s\\n\' "$JOBINFO" | tr \' \' \'\\n\' | sed -n \'s/^TimeLimit=//p\')',
-        'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*) ;; *) echo "[stab] refusing: QOS ${QOS:-none}, not $QOS_WANT" >&2; exit 2 ;; esac',
+        'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*|gpu_"$QOS_WANT") ;; *) echo "[stab] refusing: QOS ${QOS:-none}, not '
+        '$QOS_WANT" >&2; exit 2 ;; esac',
         '[ "$TL" = "$TL_WANT" ] || { echo "[stab] refusing: TimeLimit ${TL:-none}, not $TL_WANT" >&2; exit 2; }',
         'TL_S=$(awk -v t="$TL" \'BEGIN { d = 0; i = index(t, "-"); if (i) { d = substr(t, 1, i - 1); t = substr(t, i + 1) }; '
         'if (split(t, a, ":") != 3) exit 1; print d * 86400 + a[1] * 3600 + a[2] * 60 + a[3] }\') || { echo "[stab] '
@@ -125,6 +128,11 @@ SBATCH_T0 = {
     45: ("lines", []),
     46: ("lines", []),
     47: ("lines", []),
+    48: ("lines", [
+        'source "$D/setup_salloc_env.sh" > "$L/env.log" 2>&1',
+        'echo "lanes: P=$P (T0_LANES ${T0_LANES-unset})" >> "$L/env.log"',
+        'grep MemTotal /proc/meminfo >> "$L/env.log" 2>&1 || echo "MemTotal: unreadable" >> "$L/env.log"',
+    ]),
     49: ("tokens", [("the dry run's to establish (§11)", "the smoke's to establish (FD-STAB §11)")]),
     50: ("lines", [
         'python3 -c "import lightgbm, scipy, numpy" >> "$L/env.log" 2>&1 || { echo "[stab] refusing: the environment '
