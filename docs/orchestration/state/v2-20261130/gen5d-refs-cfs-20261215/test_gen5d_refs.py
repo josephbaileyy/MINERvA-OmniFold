@@ -485,8 +485,9 @@ class Copy(unittest.TestCase):
         self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-link' and '/%s.partial.' in p:\n"
                        "        open(p.split('.partial.')[0], 'w').close()" % n)
         rc, out = self.c.run("copy")
-        self.assertEqual((self.c.dest / n).stat().st_size, 0)       # the intruder's final is not replaced
         self.assertEqual(rc, 1, out)
+        self.assertTrue((self.c.dest / n).exists(), out)
+        self.assertEqual((self.c.dest / n).stat().st_size, 0)       # the intruder's final is not replaced
         self.assertIn("another instance finished this file", last(out))
 
     def test_a_corrupted_partial_fails_the_verify(self):
@@ -659,6 +660,12 @@ class Verify(unittest.TestCase):
     def test_dest_renamed_away_during_the_verify(self):
         self.c.hook = "def HOOK(stage, p):\n    if stage == 'before-reverify':\n        os.rename(p, p + '.moved')"
         self.assertIn("is gone", last(self.refuses("moved")))
+
+    def test_a_source_changed_during_the_closing_check(self):
+        p = self.c.src / self.n                                    # after every verify_one: only the last lstat sees it
+        self.c.hook = ("def HOOK(stage, p):\n    if stage == 'before-reverify':\n"
+                       "        q = %r; m = os.stat(q).st_mode; os.chmod(q, 0o600); os.chmod(q, m & 0o7777)" % str(p))
+        self.assertIn("changed after the verify", last(self.refuses("source at the end")))
 
     def test_a_record_with_a_third_line(self):
         p = self.c.dest / (self.n + ".sha256")                    # two valid lines and one more: refused, not a crash

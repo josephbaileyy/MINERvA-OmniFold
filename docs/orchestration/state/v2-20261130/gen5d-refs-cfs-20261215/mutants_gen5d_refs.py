@@ -94,7 +94,7 @@ M = [
      "test_a_final_replaced_after_its_link"),
     ("copy", "NO_SUMS", "        write_small(SUMSNAME, sums_text())\n", "", "test_copy_then_verify"),
     ("copy", "END_KEY", '        if key(s) != key(before[n]):\n            end(1, "%s changed after the',
-     '        if False:\n            end(1, "%s changed after the', "test_a_source_changed_after_its_copy"),
+     '        if False:\n            end(1, "%s changed after the', "test_a_source_changed_during_the_closing_check"),
     ("copy", "USAGE", 'if sys.argv[1:] not in (["copy"], ["verify"]):', "if not sys.argv[1:]:", "test_usage"),
     # --- verify: exactly the 18 names; each final == its record == the pin; the source key; the sums file
     ("copy", "V_LISTDIR", "    if got != want:\n", "    if False:\n", "test_an_extra_name"),
@@ -178,10 +178,6 @@ M = [
     ("make", "G_CRLF", "    if crlf:\n", "    if False:\n", "test_check_refuses_drift_crlf_and_mode"),
     ("make", "G_MODE", " and CONNECT.stat().st_mode & 0o111 == 0o111", "", "test_check_refuses_drift_crlf_and_mode"),
     # --- read 2 (2026-12-15): each fix and the case read 2 named
-    ("copy", "STILL_RELSTAT", "if key(os.fstat(fd)) != k or key(os.lstat(name, dir_fd=DFD[0])) != k:",
-     "if key(os.fstat(fd)) != k:", "test_a_final_replaced_while_it_is_hashed"),
-    ("copy", "STILL_RELSTAT_COPY", "if key(os.fstat(fd)) != k or key(os.lstat(name, dir_fd=DFD[0])) != k:",
-     "if key(os.fstat(fd)) != k:", "test_a_final_replaced_while_its_post_link_hash_reads"),
     ("copy", "WITHDRAW", "            os.unlink(n, dir_fd=DFD[0])\n            end(1, \"%s changed after its link: withdrawn",
      "            end(1, \"%s changed after its link: withdrawn", "test_a_verified_final_edited_after_its_link_is_withdrawn"),
     ("copy", "STILL_DEST", "    still_dest()\n", "", "test_dest_renamed_away_during_the_copy"),
@@ -215,6 +211,11 @@ M = [
 #   certleft's whole-line regex (a malformed single Valid: line leaves the expiry empty, which pf_epoch refuses: tested);
 #   on GNU date, the round-trip of launch_by_utc (date -d already refuses 2099-99-99; the round-trip is for BSD date,
 #   so WINDOW_NOT_A_TIME removes both and maps a parse failure to 2100: a valid past date still parses and refuses);
+#   still() after each read (run 5 at 9469550b: STILL_RELSTAT and STILL_RELSTAT_COPY survived). Its two halves back
+#   each other: on Linux a rename over, or a link to, the inode being read moves that inode's ctime, so the fstat half
+#   sees what the name half sees, and the closing check compares every name with the descriptor keys anyway. still()
+#   refuses earlier with a sharper message; the closing check is the tested gate (CLOSE_SUMS_KEY, RECORD_KEY_FROM_NAME,
+#   COPY_NO_CLOSING, V_REVERIFY);
 #   the step's end-receipt guard and the final end-receipt guard (each backs the other: a failed utc.txt append trips
 #   both, so test_a_failed_end_receipt_is_not_exit_0 tests the pair, not one alone).
 # - unreachable in a test: the uid checks, safe_dir's owner check included (one uid on a test host, and root-owned

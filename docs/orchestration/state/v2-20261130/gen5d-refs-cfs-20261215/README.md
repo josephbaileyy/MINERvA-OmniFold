@@ -3,7 +3,7 @@
 **State (2026-12-15):** package built, NOT RUN. Read 1 (codex-school HIGH) gave FAIL. Read 2, the scoped final read,
 also gave FAIL, on races in read 1's fixes. Both reads' findings are FIXED or DECLARED (`reads/read1-dispositions.txt`,
 `reads/read2-dispositions.txt`). Under the read loop's rule read 2 was the LAST read: there is no read 3. Next steps:
-the 76-mutant run under an ops slot, PR, and hosted record-checks. A launch needs the director's GO (the launcher's
+the 74-mutant run under an ops slot (run 6), PR, and hosted record-checks. A launch needs the director's GO (the launcher's
 sha256) and a cov2d rev-13 window with `families=-`.
 
 ## What and why
@@ -138,7 +138,7 @@ None of the sbatch-side fixes (`--gres=none`, `--input-root`) apply, because thi
 
 ## Tests
 
-`test_gen5d_refs.py` has 79 tests, all OK on omni-fleet with 0 skips (2026-12-15, after read 2's fixes):
+`test_gen5d_refs.py` has 80 tests, all OK on omni-fleet with 0 skips (2026-12-15, after read 2's fixes):
 
 - **Records:** each FILES row equals `refs.json`'s copied row (name, size, mtime, sha) and gen5d-build.json's
   `validation_references` (path, sha).
@@ -168,7 +168,7 @@ None of the sbatch-side fixes (`--gres=none`, `--input-root`) apply, because thi
     other but not with the pin; the sums file, and a hard-linked one with the exact bytes; two links; a source changed
     since the copy; a missing lock (not recreated); a final deleted or rewritten while verify runs; a final replaced
     while it is hashed; a record replaced during its final's hash or after its read; the sums file replaced after its
-    read; DEST renamed away; a record with a third line.
+    read; DEST renamed away; a source changed during the closing check; a record with a third line.
 - **Launcher:** usage, the GO-sha and token forms.
   - Behind the fleet checkout, so a missing refusal shows as a connect: the GO sha, the snapshot pin, power, and a
     battery on Linux.
@@ -184,7 +184,7 @@ None of the sbatch-side fixes (`--gres=none`, `--input-root`) apply, because thi
 
 ## Mutants (fleet slot runs under ops GOs, 2026-12-15)
 
-The runner lists 76 mutants after read 2 (63 after read 1, 49 before), each anchor occurring exactly once. Its `Not mutants, by design` comment lists the
+The runner lists 74 mutants after read 2 and run 5 (63 after read 1, 49 before), each anchor occurring exactly once. Its `Not mutants, by design` comment lists the
 equivalent and unreachable cases. Each run's gates were: ls-remote equal to the head, baseline-only in the clone and
 in the live tree, and a census (Ran equal in both, 0 skips, 0 power skips).
 
@@ -194,6 +194,7 @@ in the live tree, and a census (Ran equal in both, 0 skips, 0 power skips).
 | 2 | c7af886e | 48/49. GO_SHA SURVIVED: off the fleet checkout, the power gate refused next with the same rc 3. SNAP_PIN was killed only by its wording. Both cases moved behind the fleet checkout in 7fa81988. | `receipts/mutants-c7af886e/` |
 | 3 | 7fa81988 | **49/49 killed**, census Ran 53=53, 0 skips, clone clean after. START 07:17:53Z, END 07:18:39Z rc 0. | `receipts/mutants-7fa81988/` |
 | 4 | 1911fe68 | NOT RUN. The self-gated slot opened at 08:41:14Z, and the pre-check refused (rc 9) because the live tree was dirty with read 2's fixes in progress. Nothing ran. | none (the log line is in the ops relay) |
+| 5 | 9469550b | 72/76. Census Ran 79=79, 0 skips. START 11:33:23Z, END 11:39:17Z rc 1. STILL_RELSTAT and STILL_RELSTAT_COPY SURVIVED: equivalent to the closing check, removed and listed. END_KEY SURVIVED: copy's verify pass checks each source first; it was re-targeted at a new test. RENAME INVALID (ERROR); its test asserts the rc first. | `receipts/mutants-9469550b/` |
 
 ## Open
 

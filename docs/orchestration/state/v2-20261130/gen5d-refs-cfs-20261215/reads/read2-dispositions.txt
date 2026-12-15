@@ -13,7 +13,8 @@ FIXED (changed code, a test that fails without the change, and a named mutant wh
   descriptor is unchanged AND the name still holds it (still()), and the closing check compares each name's lstat with
   those descriptor keys, the sums file included. Tests: test_a_final_replaced_while_it_is_hashed (verify),
   test_a_record_replaced_while_its_final_is_hashed, test_a_record_replaced_after_its_read, test_the_sums_file_replaced_
-  after_its_read. Mutants: STILL_RELSTAT, RECORD_KEY_FROM_NAME, CLOSE_SUMS_KEY, V_REVERIFY.
+  after_its_read. Mutants: RECORD_KEY_FROM_NAME, CLOSE_SUMS_KEY, V_REVERIFY (still() itself is equivalent to the
+  closing check: mutant run 5 at 9469550b showed STILL_RELSTAT survive; see the mutants' "equivalent" list).
 
 3 BLOCKER "directory replacement" (a parent swapped to a symlink between its check and the open) — FIXED. Every directory
   is reached by walk(): from "/", each component opened with O_NOFOLLOW|O_DIRECTORY through the previous component's
@@ -80,9 +81,13 @@ A BLOCKER "the pinned directory can move away from DEST" — FIXED. still_dest()
   test_dest_renamed_away_during_the_verify. Mutants: STILL_DEST, STILL_DEST_V, STILL_DEST_ID.
 B BLOCKER "the post-link reread checks the opened inode" — FIXED by still() (item 2) and by copy now running the whole
   verify pass and closing check on what it wrote. Tests: test_a_final_replaced_while_its_post_link_hash_reads,
-  test_copy_runs_the_closing_check. Mutants: STILL_RELSTAT_COPY, COPY_NO_CLOSING.
+  test_copy_runs_the_closing_check. Mutant: COPY_NO_CLOSING (STILL_RELSTAT_COPY survived in run 5: still() and the
+  closing check refuse the same replacement, so it is listed as equivalent).
 C MAJOR "WINDOW_NOT_A_TIME is killed by the earlier past-deadline case" — FIXED. The mutant now maps only a parse failure
   to 2100 and drops the round trip; a valid past date still parses and refuses, so the impossible date is what kills it.
 
-After these: 79 tests OK on omni-fleet (0 skips); 76 mutants, every anchor exactly once; the full mutant run is in an
-ops slot at the commit that carries this file (receipts/mutants-<head>/).
+After these: mutant run 5 at 9469550b gave 72/76 (receipts/mutants-9469550b/). STILL_RELSTAT and STILL_RELSTAT_COPY
+survived: equivalent, removed and listed. END_KEY survived because copy's verify pass now checks each source first; it
+is re-targeted at a new test that changes a source during the closing check. RENAME was INVALID (an ERROR, not an
+assertion); its test now asserts the rc and the final's existence before its size. The result: 80 tests, 74 mutants,
+and run 6 at the next head.
