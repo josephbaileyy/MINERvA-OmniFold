@@ -48,6 +48,8 @@ EXTRA_PACKAGES = {
 # test file -> (why it cannot pass on a hosted ubuntu runner, owner, YYYY-MM-DD the owner fixes or reviews it).
 # Printed on every run; never silently skipped. Re-measured on omni-fleet (Linux) after #2170 merged (main 41db1e34),
 # 2026-12-14T10:3xZ: stage0fetch went green and left; a suite that goes green leaves this table in the same PR.
+# 2026-12-15 (main 026685c4): period-stage test_stage_periods.py left: 29 tests OK on Linux, its 9 Driver tests skip
+# off macOS by design (#2180, TEST-FIX-20261214.txt: the already-run one-shot macOS connect is not ported).
 _E = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/"
 EXCLUDED = {
     "docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py": (
@@ -56,9 +58,6 @@ EXCLUDED = {
     _E + "ll5d-launch-20261209/test_ll5d_scripts.py": (
         "red on Linux: 1 of 52 after #2170 (Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so, a "
         "login-script signal race)", "ens-build", "2026-12-16"),
-    _E + "final-members-20261210/period-stage-20261210/test_stage_periods.py": (
-        "red on Linux: 8 of 28 in Driver (BSD date math, e.g. 'cert has -1797212284 s left'); the same at base",
-        "ens-build", "2026-12-17"),
 }
 
 SUITE_TIMEOUT = 900
