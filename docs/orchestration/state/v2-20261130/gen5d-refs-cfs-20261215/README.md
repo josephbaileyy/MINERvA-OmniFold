@@ -3,7 +3,7 @@
 **State (2026-12-15):** package built, NOT RUN. Read 1 (codex-school HIGH) gave FAIL. Read 2, the scoped final read,
 also gave FAIL, on races in read 1's fixes. Both reads' findings are FIXED or DECLARED (`reads/read1-dispositions.txt`,
 `reads/read2-dispositions.txt`). Under the read loop's rule read 2 was the LAST read: there is no read 3. Next steps:
-the 74-mutant run under an ops slot (run 6), PR, and hosted record-checks. A launch needs the director's GO (the launcher's
+PR and hosted record-checks. Mutant run 6 at 99395fc4 killed 74/74. A launch needs the director's GO (the launcher's
 sha256) and a cov2d rev-13 window with `families=-`.
 
 ## What and why
@@ -195,6 +195,7 @@ in the live tree, and a census (Ran equal in both, 0 skips, 0 power skips).
 | 3 | 7fa81988 | **49/49 killed**, census Ran 53=53, 0 skips, clone clean after. START 07:17:53Z, END 07:18:39Z rc 0. | `receipts/mutants-7fa81988/` |
 | 4 | 1911fe68 | NOT RUN. The self-gated slot opened at 08:41:14Z, and the pre-check refused (rc 9) because the live tree was dirty with read 2's fixes in progress. Nothing ran. | none (the log line is in the ops relay) |
 | 5 | 9469550b | 72/76. Census Ran 79=79, 0 skips. START 11:33:23Z, END 11:39:17Z rc 1. STILL_RELSTAT and STILL_RELSTAT_COPY SURVIVED: equivalent to the closing check, removed and listed. END_KEY SURVIVED: copy's verify pass checks each source first; it was re-targeted at a new test. RENAME INVALID (ERROR); its test asserts the rc first. | `receipts/mutants-9469550b/` |
+| 6 | 99395fc4 | **74/74 killed**, census Ran 80=80, 0 skips, clone clean after. START 11:43:36Z, END 11:49:04Z rc 0. Why 76 became 74 is in the receipt's README.txt. | `receipts/mutants-99395fc4/` |
 
 ## Open
 
