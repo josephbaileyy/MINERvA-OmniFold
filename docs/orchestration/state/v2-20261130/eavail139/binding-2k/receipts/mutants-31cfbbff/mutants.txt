@@ -1,0 +1,5 @@
+baseline test_binding_2k.py: rc=0 tests=21 not_ok=[]
+baseline test_connect_2k.py: rc=0 tests=57 not_ok=[]
+connect:LISTING_FILES_ONLY: killed (test_listing_refuses_a_link FAIL (+2 more))
+connect:CONFIG_UNTRACKED_OK: killed (test_config_must_be_the_generator_output_on_a_tracked_receipt FAIL)
+mutants: 2/2 killed; clone clean after: True
