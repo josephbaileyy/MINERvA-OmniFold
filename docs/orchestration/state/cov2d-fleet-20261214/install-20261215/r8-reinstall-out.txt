@@ -1,0 +1,4 @@
+REINSTALLED 2026-12-15T11:24:06Z: /home/agent/cov2d-ops/rev11-installed/cov2d-window-guard.sh ae5789badc2585f643d58809ff4c2282ca01ac9f2d5501897bdcb1e836851c3c -> 37d82c5d776f18e7880f802bc8f2af891d0d489a14649c7053e17306e822513d (head b6d3c1f034f766ae0caa64399511fd13bb6bcff9)
+archive: 400 ae5789badc2585f643d58809ff4c2282ca01ac9f2d5501897bdcb1e836851c3c /home/agent/cov2d-ops/laptop-final-cov2d/r8-replaced/cov2d-window-guard.sh.ae5789badc2585f643d58809ff4c2282ca01ac9f2d5501897bdcb1e836851c3c
+revert: bash '/home/agent/cov2d-ops/reinstall-revert-20261215T112406Z.sh'
+rc=0
