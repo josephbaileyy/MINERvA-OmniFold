@@ -4,7 +4,7 @@ The job that [`STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`](../STEP4-T1-INTERFACE-SPEC
 requires before erratum 3 binds. It follows that section and the limitation-resolver's (LR's) rulings of 2026-12-15:
 the E1 edges are read in place, and the root-leaf check runs inside the job.
 
-**STATUS: package DRAFT. Not run.** It needs LR's owner read, cov2d's fence, and the compute-director's GO. No NERSC
+**STATUS: package DRAFT. Not run on NERSC.** Its tests pass and every mutant is killed (69/69 and 74/74, see "Tests and mutants"). It needs LR's owner read, cov2d's fence, and the compute-director's GO. No NERSC
 action happens without the director's GO. The driver (connect, login, fetch) is written and tested, not run.
 
 **MEASURES:** whether one `gpu_debug` node, run at erratum 3's classes (P = 4 lanes × 32 threads, `--gres=none`,
@@ -174,6 +174,10 @@ cd <this dir>
 /home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --head <40-hex>   # under an ops slot only
 ```
 
+Mutant receipts (fleet, serial, nice 19, under ops slots):
+
+Run 1 (ffbce7bd, 2026-12-15 03:02-03:21Z, ops GO-combined): `mutants-run1-e.txt` 67/69 killed, `mutants-run1-fleet.txt` 67/74 killed, `mutants-run1-arm.txt` the arm log. The 9 survivors were test gaps, fixed in the tests of the commit after ffbce7bd (job guards now assert their own message; the stdin test's stub was `cat` under `env -i PATH=$JPATH`, not found, so it read nothing). Run 2 (4e3f49e9, 06:33-06:35Z, ops GO, scoped `--only` to the 9): `mutants-run2-e.txt` 2/2 killed, `mutants-run2-fleet.txt` 7/7 killed, `mutants-run2-arm.txt`; each killed by the test written for it. Totals: 69/69 and 74/74.
+
 LR's three planted-meta refusals and the mutants that each one kills:
 - an extra E1 root leaf: `roots-e1-any`;
 - a C3 root leaf: `roots-others-any`;
@@ -184,6 +188,5 @@ listed, with the reason for each, at the top of `MUTANTS` in `mutants_e_witness.
 
 ## Not yet
 
-- Run 1 (ffbce7bd, 2026-12-15 03:02-03:21Z, ops GO-combined): `mutants-run1-e.txt` 67/69 killed, `mutants-run1-fleet.txt` 67/74 killed, `mutants-run1-arm.txt` the arm log. The 9 survivors were test gaps, fixed in the tests of the commit after ffbce7bd (job guards now assert their own message; the stdin test's stub was `cat` under `env -i PATH=$JPATH`, not found, so it read nothing). A scoped re-run of the 9 is pending an ops slot.
 - cov2d's acceptance of the three token families and of `ew_witness` as a job family.
 - The W and stage directories on pscratch, and the M deploy. Creating them is a NERSC action, so it waits for the GO.
