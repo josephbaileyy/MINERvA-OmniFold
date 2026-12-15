@@ -2,12 +2,16 @@
 """Mutation run for the second-reader shell code (login_verify.sh, sbatch_verify.sh, connect_verify.sh) against
 tests/test_scripts_second_reader.py.
 
-Run:  python3 -B tests/mutants_scripts_second_reader.py --rev <commit> [--check] [--only NAME ...] [--out results.tsv]
+Run:  python3 -B tests/mutants_scripts_second_reader.py --rev <commit> [--check] [--baseline-only] [--only NAME ...]
+      [--out results.tsv]
 
 mutants_scripts_verify.py's fail-closed rules, for three files (that runner is fixed to login and fetch):
 - every case runs in ONE `git archive <rev>` copy of this package, never in the live tree;
 - each mutation must apply exactly as declared, or the run stops before any suite runs;
 - the unmutated copy must pass before and after the loop;
+- D01 (d01_census.py): the copy carries docs/orchestration/fleet-power/ whole, and the baseline is censused (BAD, exit 2,
+  if "Ran N" is not the loader's count, a test skips on the power predicate, or the copy's skips differ from the live
+  package's); --baseline-only stops after the baseline (exit 0 on PASS);
 - a mutant is KILLED when the suite exits non-zero (a timeout counts as killed, marked). Any survivor is a gap (exit 1).
 """
 from __future__ import annotations
@@ -19,6 +23,8 @@ import tarfile
 import tempfile
 import time
 from pathlib import Path
+
+import d01_census
 
 PKG_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211"
 TEST_REL = PKG_REL + "/tests/test_scripts_second_reader.py"
@@ -88,6 +94,7 @@ def main() -> int:
     ap.add_argument("--rev", required=True)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--baseline-only", action="store_true", help="stop after the censused baseline (exit 0 on PASS)")
     ap.add_argument("--out")
     ap.add_argument("--timeout", type=int, default=120)
     a = ap.parse_args()
@@ -116,7 +123,8 @@ def main() -> int:
         root = Path(td)
         arc = root / "a.tar"
         with open(arc, "wb") as fh:
-            subprocess.run(["git", "-C", str(repo), "archive", rev, *ARCHIVE], stdout=fh, check=True)
+            subprocess.run(["git", "-C", str(repo), "archive", rev, *ARCHIVE, d01_census.FLEET_POWER], stdout=fh,
+                           check=True)
         with tarfile.open(arc) as tf:
             tf.extractall(root, filter="tar")
         arc.unlink()
@@ -124,11 +132,24 @@ def main() -> int:
             if (root / PKG_REL / f).read_text() != src[f]:
                 print(f"STOP: the archived {f} is not the one at rev", file=sys.stderr)
                 return 2
+        why = d01_census.fleet_power_whole(repo, rev, root)
+        if why:
+            print(f"STOP: {why}", file=sys.stderr)
+            return 2
         rc, secs, first = run_suite(root, a.timeout)
         print(f"baseline\trc={rc}\t{secs:.1f}s\t{first}", flush=True)
         if rc != 0:
             print("STOP: the unmutated copy does not pass", file=sys.stderr)
             return 2
+        bad, lines = d01_census.gate(root / PKG_REL, repo / PKG_REL, [TEST_REL[len(PKG_REL) + 1:]], None, a.timeout)
+        for l in lines:
+            print(l, flush=True)
+        if bad:
+            print(f"STOP: BASELINE BAD: {bad}", file=sys.stderr)
+            return 2
+        print("BASELINE PASS", flush=True)
+        if a.baseline_only:
+            return 0
         rows, gaps = [], []
         for name, f, old, new, _ in todo:
             p = root / PKG_REL / f
