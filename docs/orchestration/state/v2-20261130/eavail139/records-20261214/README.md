@@ -19,3 +19,9 @@ The spec is kept as `.txt`, not `.md`, so that it stays a verbatim record. Its s
 Correction 2026-12-15 (the director's nit on #2198): the S5 file's preamble named the spec as `POT-TOTAL-SPEC.md`.
 It now names `POT-TOTAL-SPEC.txt`, the file's real name. Only that preamble line changed. The verbatim answer below it
 and the spec bytes (d8182039…) are unchanged, and SHA256SUMS.txt carries the new S5 sha256.
+
+Correction 2026-12-15 (the director's ruling on read-1 finding 9, PR #2204): the spec's Job section says "The eav139
+window token must list it in `EAV139_EXEMPT_JOBS`". That line is superseded. The family `eav139_potread` goes in the
+cov2d window's FAMILIES argument (guard rev 13). `EAV139_EXEMPT_JOBS` lists only other lanes' live id:name pairs, and
+it is written out explicitly even when the list is empty, as cov2d's ack gives it. Both launch scripts already refuse
+an `eav139_*` pair in that list. The pinned spec bytes (d8182039…) stay as approved, so this note is the correction.
