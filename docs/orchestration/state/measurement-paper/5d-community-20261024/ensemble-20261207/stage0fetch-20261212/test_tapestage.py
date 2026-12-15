@@ -473,7 +473,9 @@ exit ${{T_HSI_RC:-0}}''')
                 def changed_in_place(path, real=real, target=target):     # same inode, other bytes
                     if str(path).endswith(target):
                         with open(path, "r+b") as f:
-                            f.write(b"X")
+                            first = f.read(1)
+                            f.seek(0)
+                            f.write(bytes([first[0] ^ 0xFF]))     # always other bytes (a fixed b"X" was a no-op 1 in 256)
                     return real(path)
                 with unittest.mock.patch.object(st, "open_nofollow", changed_in_place):
                     rc = st.main(self.argv())

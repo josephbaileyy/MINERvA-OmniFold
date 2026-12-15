@@ -434,3 +434,12 @@ Run 3 mutant receipt (2026-12-15, omni-fleet, ops slot 1, head ded2ef89):
   merge.
 - The run-3 mutant claims made before this run do not stand: the tests that should kill them never ran (see above).
   This receipt replaces them.
+- The flake named in run 2 has its cause found and fixed (2026-12-15). After the main merge, one live suite run
+  failed `Stager.test_the_member_is_re_read_from_disk_after_it_is_written` (target of_inputs_5d.npz.partial). The
+  next 3 full runs and 45 isolated runs passed. The fixture bytes are `os.urandom`, and the test's "changed in place"
+  write was a fixed `b"X"` at offset 0. That write changes nothing when the random first byte is already 0x58, so
+  it fails 1 in 256 per subtest, about 1 in 128 per suite run. A plant in a built copy (first byte forced to `X`)
+  makes the old test FAIL on both targets and the fixed test PASS. The test now flips the first byte
+  (`first[0] ^ 0xFF`). tapestage-20261212's copy of this test has the same write; it is a follow-up there.
+  Mutant effect: a flake can only make a mutant look KILLED, never SURVIVED. In run 5 this test killed only S55, and
+  S55 deletes the very re-read the test checks.
