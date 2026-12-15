@@ -1,0 +1,19 @@
+# post-reinstall check 2026-12-15T11:24:14Z (read-only)
+OK 500 37d82c5d776f18e7880f802bc8f2af891d0d489a14649c7053e17306e822513d cov2d-window-guard.sh
+OK 500 805003e2bb59caae450f5a0b3f4bee27af5d1b87ebb19ceb433f9362bea8ff47 cov2d-window-release.sh
+OK 400 cdb6859899c8617195b191f26eab19d55823f94093b50f099d3fafddf3cb3acb cov2d_overlap_set.py
+OK 400 8f72df2c0ca3f5547ff7775ba66d2721691dd6faaf5e1ae31846c2cf90ca6c4f cov2d_ssh_gate.py
+OK 600 ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b guard-main.sh
+OK 600 ff39c2675f7c0cb8b27b01839c46493cf056dcbba564a0a404085d4678c7ee4b cov2d_condb_guard.sh
+OK 400 8eaf6874cff46c5671088d32844c1f4b8eec869717eaf099fb8eac02ad0bf719 pair-exclusions.tsv
+OK 500 eb301a8da3adc127e0dc7572923adc33a551c9e8d76d229920cb053548359afb status/cov2d_status.sh
+OK 500 9e7ce2dea9846a120c9c25f3bae7c327a6a6d4437bcea28bb6f6a17d4df61185 status/cov2d_scancel_one.sh
+files mismatched: 0
+absent /home/agent/.cov2d/window.lock
+absent /home/agent/.cov2d/window.mutex
+ledger d93b538cd0330b84e56e5f7d29765928a3deefc23f6511e7f85b101257e57add rows 6
+overlap_set: overlap 2000-01-01T00:00:00Z..2099-01-01T00:00:00Z: 2 item(s)
+window ACK-COV2D-CPUTRACE-20261215T064458Z 2026-12-15T06:44:58Z..2026-12-15T06:45:29Z
+window ACK-COV2D-LL5DDBGRERUN-20261215T063716Z 2026-12-15T06:37:16Z..2026-12-15T06:37:23Z rc=0
+revert e0619fea9fb427a1e9908892bf7821947ec6c0387d49fdad46f725b0bf141835 mode 500
+restore status[] head b6d3c1f034f766ae0caa64399511fd13bb6bcff9
