@@ -899,6 +899,14 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
             "no hash": 'find runs -name \'*.npz\' | sort > "$L/SHA256SUMS"',
             "a second command": 'find runs -name \'*.npz\' | xargs sha256sum > "$L/SHA256SUMS"; python3 x.py',
             "a glob consumer": 'python3 combine.py --in \'runs/*.npz\' | sha256sum > "$L/SHA256SUMS"',
+            # Mutant run 1 (2026-12-15): the lines above each fail more than one check, so the
+            # substitution check and the find-first check could be removed with all of them still
+            # refused. Each line below fails ONLY the check its key names.
+            "a substitution inside find": 'find "$(python3 pick.py)" -name \'*.npz\' | sort | xargs sha256sum > "$L/SHA256SUMS"',
+            "a backtick inside find": 'find `cat dirs.lst` -name \'*.npz\' | sort | xargs sha256sum > "$L/SHA256SUMS"',
+            "a ; inside the first stage": 'find runs -name \'*.npz\'; python3 use.py | sort | xargs sha256sum > "$L/SHA256SUMS"',
+            "an && inside the first stage": 'find runs -name \'*.npz\' && python3 use.py | sort | xargs sha256sum > "$L/SHA256SUMS"',
+            "a first stage that is not a find": 'python3 pick.py -name \'*.npz\' | sort | xargs sha256sum > "$L/SHA256SUMS"',
         }
         for line in ok:
             with self.subTest(ok=line):
