@@ -1281,17 +1281,10 @@ class T8Job(unittest.TestCase):
         self.assertIn(" lanes=8 ", p.stdout + p.stderr)
         log = (self.OUT / "log-smoke" / "env.log").read_text()
         self.assertIn("lanes: P=8 (T0_LANES unset)\n", log)
-        # tier3's MINOR (b): where /proc/meminfo is readable (Linux: fleet, Perlmutter) the kB line is required and the
-        # fallback refused; where it is not (macOS) the fallback is required, so neither form passes for the other.
-        try:
-            readable = bool(re.search(r"(?m)^MemTotal:\s+\d+ kB$", Path("/proc/meminfo").read_text()))
-        except OSError:
-            readable = False
-        if readable:
-            self.assertRegex(log, r"(?m)^MemTotal:\s+\d+ kB$")
-            self.assertNotIn("MemTotal: unreadable", log)
-        else:
-            self.assertRegex(log, r"(?m)^MemTotal: unreadable$")
+        # The director's ruling (2026-12-15): a STOP test. The kB line is required and the fallback rejected; it needs a
+        # host with /proc/meminfo (Linux: CI's ubuntu runner, fleet, Perlmutter), so on macOS this test fails.
+        self.assertRegex(log, r"(?m)^MemTotal:\s+\d+ kB$")
+        self.assertNotIn("MemTotal: unreadable", log)
 
     def test_every_srun_step_has_gres_none(self):
         """DIR-ORDER-T0-GPU-REBIND-20261215 (3): the bind asks --gpus-per-node=4, so a step without --gres=none would
