@@ -683,24 +683,31 @@ class JobLocal(TmpCase):
     def test_guards(self):
         f = Fixture(self.tmp)
         other = Fixture(Path(tempfile.mkdtemp(prefix="ewt-o-", dir=self.tmp)))
+        # each guard stops with ITS message (a later check refusing for another reason does not count)
         cases = {
-            "no local flag": dict(env={"EW_LOCAL_TEST": None}),
-            "cluster W": dict(w="/tmp/pscratch/x"),
-            "global W": dict(w=f"{self.tmp}/global/x"),
-            "usage": dict(args=(str(f.m),)),
-            "M not hex": dict(args=(str(f.m), "abc")),
-            "M off head": dict(args=(str(f.m), other.m_head)),
-            "no stage": dict(env={"EW_T_STAGE": str(self.tmp / "nostage")}),
+            "no local flag": (dict(env={"EW_LOCAL_TEST": None}), "outside Slurm without EW_LOCAL_TEST"),
+            "cluster W": (dict(w=f"{self.tmp}/pscratch/x"), "a local test names a cluster path"),
+            "global W": (dict(w=f"{self.tmp}/global/x"), "a local test names a cluster path"),
+            "usage": (dict(args=(str(f.m),)), "usage: sbatch_e_witness.sh"),
+            "M not hex": (dict(args=(str(f.m), "abc")), "usage: sbatch_e_witness.sh"),
+            "M off head": (dict(args=(str(f.m), other.m_head)), "not M"),
+            "no stage": (dict(env={"EW_T_STAGE": str(self.tmp / "nostage")}), "no stage"),
         }
-        for name, kw in cases.items():
+        for name, (kw, msg) in cases.items():
             with self.subTest(name):
                 r = self.job(f, *kw.get("args", ()), env=kw.get("env"), w=kw.get("w"))
                 self.assertEqual(r.returncode, 2, name + ": " + r.stdout + r.stderr)
+                self.assertIn(msg, r.stderr, name)
                 self.assertFalse(self.w.exists())
+                if kw.get("w"):
+                    self.assertFalse(Path(kw["w"]).exists(), name)
+                    self.assertFalse(Path(kw["w"]).parent.exists(), name)
+        # an existing W is refused up front: nothing is written into it
         self.w.mkdir()
         r = self.job(f)
         self.assertEqual(r.returncode, 2)
-        self.assertIn("exists", r.stderr)
+        self.assertIn(f"STOP: {self.w} exists (a fresh root only)", r.stderr)
+        self.assertEqual(list(self.w.iterdir()), [])
 
     def test_m_deploy_dirty(self):
         f = Fixture(self.tmp)

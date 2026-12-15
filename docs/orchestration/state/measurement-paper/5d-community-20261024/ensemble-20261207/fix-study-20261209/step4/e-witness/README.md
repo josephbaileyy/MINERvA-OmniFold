@@ -47,7 +47,7 @@ The full digests, argv and code maps are in `pins.json`.
 | `login_e_witness.sh` | Sent on stdin to a NERSC login node: `deploy <M>` or `submit <M>`. |
 | `fetch_e_witness.sh` | Sent on stdin: `<job id>`; read-only (sacct, a listing, a tar of a fixed list). |
 | `make_ew_fleet.py` | Fills the login's SUMS block and the connect's SL_SHA/SF_SHA; renders the power and portability blocks. `--check`. |
-| `test_ew_fleet.py` | 46 tests: generator, launcher gates, a real step, the fetch pass check, login deploy/submit, fetch. |
+| `test_ew_fleet.py` | 48 tests: generator, launcher gates, a real step, the fetch pass check, login deploy/submit, fetch. |
 | `mutants_ew_fleet.py` | 74 mutants of the driver's four files; the generator runs after each mutation (UNDONE verdict). |
 
 ## How the pins are made (`make_e_witness.py`)
@@ -169,7 +169,7 @@ cd <this dir>
 /home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --validate    # 69 of 69 apply exactly once
 /home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --head <40-hex>   # under an ops slot only
 /home/agent/miniconda3/bin/python3 -B make_ew_fleet.py --check            # OK (5 bound files)
-/home/agent/miniconda3/bin/python3 -B test_ew_fleet.py                    # Ran 46 ... OK, 0 skipped (Linux)
+/home/agent/miniconda3/bin/python3 -B test_ew_fleet.py                    # Ran 48 ... OK, 0 skipped (Linux)
 /home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --validate      # 74 of 74 apply exactly once
 /home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --head <40-hex>   # under an ops slot only
 ```
@@ -184,6 +184,6 @@ listed, with the reason for each, at the top of `MUTANTS` in `mutants_e_witness.
 
 ## Not yet
 
-- The driver's mutant receipt (`mutants_ew_fleet.py` at a committed head, under an ops slot).
+- Run 1 (ffbce7bd, 2026-12-15 03:02-03:21Z, ops GO-combined): `mutants-run1-e.txt` 67/69 killed, `mutants-run1-fleet.txt` 67/74 killed, `mutants-run1-arm.txt` the arm log. The 9 survivors were test gaps, fixed in the tests of the commit after ffbce7bd (job guards now assert their own message; the stdin test's stub was `cat` under `env -i PATH=$JPATH`, not found, so it read nothing). A scoped re-run of the 9 is pending an ops slot.
 - cov2d's acceptance of the three token families and of `ew_witness` as a job family.
 - The W and stage directories on pscratch, and the M deploy. Creating them is a NERSC action, so it waits for the GO.

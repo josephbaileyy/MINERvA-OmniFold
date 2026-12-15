@@ -111,10 +111,31 @@ class Generator(unittest.TestCase):
         rows = (REPO / "docs/orchestration/login-pins.txt").read_text().splitlines()
         self.assertIn(f"ACTIVE {PKG}/connect_e_witness.sh", rows)
 
+    def test_a_carriage_return_refuses_and_writes_nothing(self):
+        d = Path(fts.mkdtemp("ewg-")).resolve()
+        try:
+            lp, cp, fp = d / "login.sh", d / "connect.sh", d / "fetch.sh"
+            shutil.copy(LOGIN, lp)
+            shutil.copy(CONNECT, cp)
+            shutil.copy(FETCH, fp)
+            lp.write_bytes(lp.read_bytes() + b"# a comment\r\n")
+            before = {p: p.read_bytes() for p in (lp, cp, fp)}
+            old = (mk.LOGIN, mk.CONNECT, mk.FETCH)
+            mk.LOGIN, mk.CONNECT, mk.FETCH = lp, cp, fp
+            try:
+                for argv in (["--check"], []):
+                    with self.subTest(argv=argv):
+                        self.assertEqual(mk.main(argv), 1)
+                        self.assertEqual({p: p.read_bytes() for p in (lp, cp, fp)}, before)
+            finally:
+                mk.LOGIN, mk.CONNECT, mk.FETCH = old
+        finally:
+            shutil.rmtree(d)
+
     def test_drift_is_refused(self):
         d = Path(fts.mkdtemp("ewg-")).resolve()
         try:
-            for name in ("login", "connect"):
+            for name in ("login", "connect", "unrendered"):
                 with self.subTest(changed=name):
                     lp, cp = d / "login.sh", d / "connect.sh"
                     shutil.copy(LOGIN, lp)
@@ -123,8 +144,12 @@ class Generator(unittest.TestCase):
                         t = lp.read_text()
                         row = next(r for r in t.splitlines() if r.endswith("  nd-unfolding/fs4t1_manifest.py"))
                         lp.write_text(t.replace(row, "0" * 64 + "  nd-unfolding/fs4t1_manifest.py"))
-                    else:
+                    elif name == "connect":
                         cp.write_text(re.sub(r"^SF_SHA=.*$", "SF_SHA=" + "0" * 64, cp.read_text(), flags=re.M))
+                    else:
+                        un = mk.render_power.unrender(cp.read_text())
+                        self.assertNotEqual(un, cp.read_text())
+                        cp.write_text(un)
                     old = (mk.LOGIN, mk.CONNECT)
                     mk.LOGIN, mk.CONNECT = lp, cp
                     try:
@@ -510,6 +535,7 @@ class Launcher(unittest.TestCase):
     def test_fetch_member_refusals(self):
         for name, members, link in (("outside the list", self.GOOD + ["etc/x"], None),
                                     ("a product", self.GOOD + [f"{WN}/runs/E1/pfb_E1_b-_j-.npz"], None),
+                                    ("a witness-root file off the list", self.GOOD + [f"{WN}/other.json"], None),
                                     ("another job's slurm out", self.GOOD + [f"{SN}/slurm-1.out"], None),
                                     ("a nested log", self.GOOD + [f"{WN}/logs/a/b"], None),
                                     ("dot-dot", self.GOOD + [f"{WN}/logs/../../x"], None),
@@ -542,13 +568,15 @@ def ref_deploy(d, name):
     return r, git(r, "rev-parse", "HEAD").stdout.strip()
 
 
-def bound_repo(d):
+def bound_repo(d, edit=None):
     """a git repo on branch main holding the bound files at their repo paths; its pins.json names two local reference
-    deploys (git repos) in place of the pscratch ones"""
+    deploys (git repos) in place of the pscratch ones; edit(pins, refs) may change them further"""
     refs = {k: ref_deploy(d, f"ref-{k}") for k in ("t0", "e1")}
     pins = json.loads((HERE / "pins.json").read_text())
     for k, (path, pin) in refs.items():
         pins[k]["deploy"], pins[k]["pin"] = str(path), pin
+    if edit:
+        edit(pins, refs)
     r = d / "src"
     r.mkdir()
     git(r, "init", "-q", "-b", "main")
@@ -569,10 +597,13 @@ class Login(unittest.TestCase):
     """login_e_witness.sh run locally: its constants rewritten to fixtures, fake Slurm commands"""
 
     def setUp(self):
+        self.fixture()
+
+    def fixture(self, edit=None):
         d = self.d = Path(fts.mkdtemp("ewl-")).resolve()
         for x in ("bin", "jbin"):
             (d / x).mkdir()
-        self.src, self.m, files, self.refs = bound_repo(d)
+        self.src, self.m, files, self.refs = bound_repo(d, edit)
         self.deploy, self.stage, self.w = d / "deploy", d / "stage", d / "W"
         self.login = d / "login.sh"
         self.login.write_text(rewrite_block(mk.filled_login(LOGIN.read_text(), files), dict(
@@ -671,16 +702,22 @@ class Login(unittest.TestCase):
 
     def test_a_child_that_reads_stdin_cannot_eat_the_script(self):
         self.deployed()
-        self.stub("jbin/sbatch", 'cat > "$D/sbatch-stdin"; echo "Submitted batch job 4242"')
+        # sbatch runs under env -i PATH=$JPATH: the stub names /bin/cat (a bare cat is not found there, and its
+        # redirect alone would leave the empty file this test reads, whatever stdin held)
+        self.stub("jbin/sbatch", '/bin/cat > "$D/sbatch-stdin"; echo "Submitted batch job 4242"')
         rc, out = self.run_l("submit")
         self.assertEqual(rc, 0, out)
         self.assertIn("SUBMIT-OK", out)
+        self.assertNotIn("command not found", out)
         self.assertEqual((self.d / "sbatch-stdin").read_bytes(), b"")
+        self.assertRegex(out, r"(?m)^end=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")   # the script ran to its own end
 
     def test_submit_readback_mismatches_cancel(self):
         self.deployed()
         for jn, qos, nn, tl in (("ew_witnessx", "gpu_debug", "1", "00:30:00"), ("ew_witness", "debug", "1", "00:30:00"),
-                                ("ew_witness", "gpu_regular", "1", "00:30:00"), ("ew_witness", "gpu_debug", "2", "00:30:00"),
+                                ("ew_witness", "gpu_regular", "1", "00:30:00"), ("ew_witness", "regular", "1", "00:30:00"),
+                                ("ew_witness", "premium", "1", "00:30:00"), ("ew_witness", "shared", "1", "00:30:00"),
+                                ("ew_witness", "gpu_debugx", "1", "00:30:00"), ("ew_witness", "gpu_debug", "2", "00:30:00"),
                                 ("ew_witness", "gpu_debug", "1", "00:45:00")):
             with self.subTest(readback=(jn, qos, nn, tl)):
                 (self.d / "scancel-argv").unlink(missing_ok=True)
@@ -738,6 +775,25 @@ class Login(unittest.TestCase):
         git(path, "reset", "-q", "--hard", pin)
         rc, out = self.run_l("submit")
         self.assertEqual((rc, "no reference deploy" in out), (4, True), out)
+
+    def test_submit_refuses_a_pins_json_that_names_other_than_two_absolute_deploys(self):
+        def extra_row(pins, refs):   # a newline in a deploy path makes a third, well-formed row
+            (p0, _), (p1, pin1) = refs["t0"], refs["e1"]
+            pins["t0"]["deploy"] = f"{p1} {pin1}\n{p0}"
+
+        def relative(pins, refs):    # a relative path that resolves from the login's cwd
+            pins["t0"]["deploy"] = os.path.relpath(refs["t0"][0], os.getcwd())
+
+        for name, edit, want in (("three rows", extra_row, "pins.json names 3 reference deploys, not 2"),
+                                 ("relative", relative, "is malformed")):
+            with self.subTest(name):
+                shutil.rmtree(self.d)
+                self.fixture(edit)
+                self.deployed()
+                rc, out = self.run_l("submit")
+                self.assertEqual(rc, 4, out)
+                self.assertIn(want, out)
+                self.assertFalse((self.d / "sbatch-argv").exists())
 
     def test_a_dirty_or_moved_deploy_is_refused_at_submit(self):
         self.deployed()
