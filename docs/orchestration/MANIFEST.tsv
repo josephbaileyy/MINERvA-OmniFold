@@ -42529,6 +42529,11 @@ docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fence-build.json
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fetch_potread.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fill_potread_pins.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/login_potread.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261215-ac587067-full/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261215-ac587067-full/baseline-only.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261215-ac587067-full/full-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261215-ac587067-full/plant.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261215-ac587067-full/slot-log.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261215-cc926328-full/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261215-cc926328-full/baseline-only.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261215-cc926328-full/full-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
