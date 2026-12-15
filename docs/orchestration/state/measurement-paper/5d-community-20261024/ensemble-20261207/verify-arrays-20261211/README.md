@@ -973,4 +973,9 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
 - `tests/test_d01_census.py`: 14 tests of the helper on planted repos and suites.
 - **`--check` at 93b0d63f:** latredump 83, scripts_ll5d 39, scripts_second_reader 20, scripts_verify 30,
   verify_guard 103, verify_guard_ll5d 53, verify_guard_second_reader 65 apply.
-- The baseline-only receipts (one per runner) and a scoped run of the six re-anchored mutants follow under an ops slot.
+- **Receipts** (ops GO, slot 1, 13:05–13:10Z, at 947256da), in `tests/d01-run1-947256da/`:
+  - all 7 baseline-only runs PASS: latredump Ran 63/26/22, scripts_ll5d 26, scripts_second_reader 14, scripts_verify 20,
+    verify_guard 63, verify_guard_ll5d 30, verify_guard_second_reader 43, each equal to the loader count;
+  - power skips 0. The one skip is test_verify_guard's "no os.chflags on this platform" (Linux), the same in mirror
+    and live;
+  - the six re-anchored mutants: 6/6 killed by test failures.

@@ -1,0 +1,23 @@
+2026-12-15T12:46:29Z ARMED pid=703463 head=947256dac03966448373121473670e8ea214906d gate=1 deadline=2026-12-15T18:00:00Z
+2026-12-15T13:05:45Z GATE OPEN
+2026-12-15T13:05:46Z START head=947256dac03966448373121473670e8ea214906d workers=1 (serial, one runner at a time) nice 19 BLAS=1 timeout -k 30 1200 each; (1) --baseline-only x7: latredump scripts_ll5d scripts_second_reader scripts_verify verify_guard verify_guard_ll5d verify_guard_second_reader; (2) if all PASS: 6 re-anchored mutants
+2026-12-15T13:05:46Z RUNNER pid=1465700 run=base-latredump
+2026-12-15T13:06:55Z END-BASE latredump rc=0 3 census line(s); BASELINE PASS
+2026-12-15T13:06:55Z RUNNER pid=1484842 run=base-scripts_ll5d
+2026-12-15T13:07:00Z END-BASE scripts_ll5d rc=0 1 census line(s); BASELINE PASS
+2026-12-15T13:07:00Z RUNNER pid=1487127 run=base-scripts_second_reader
+2026-12-15T13:07:01Z END-BASE scripts_second_reader rc=0 1 census line(s); BASELINE PASS
+2026-12-15T13:07:01Z RUNNER pid=1487572 run=base-scripts_verify
+2026-12-15T13:07:05Z END-BASE scripts_verify rc=0 1 census line(s); BASELINE PASS
+2026-12-15T13:07:05Z RUNNER pid=1490360 run=base-verify_guard
+2026-12-15T13:08:07Z END-BASE verify_guard rc=0 1 census line(s); BASELINE PASS
+2026-12-15T13:08:07Z RUNNER pid=1506411 run=base-verify_guard_ll5d
+2026-12-15T13:08:31Z END-BASE verify_guard_ll5d rc=0 1 census line(s); BASELINE PASS
+2026-12-15T13:08:31Z RUNNER pid=1514622 run=base-verify_guard_second_reader
+2026-12-15T13:09:18Z END-BASE verify_guard_second_reader rc=0 1 census line(s); BASELINE PASS
+2026-12-15T13:09:18Z RUNNER pid=1527560 run=mut-scripts_ll5d
+2026-12-15T13:09:25Z END-MUT scripts_ll5d rc=0 # rev 947256dac03966448373121473670e8ea214906d; 5 mutants; killed 5; gaps 0 []
+2026-12-15T13:09:25Z RUNNER pid=1531959 run=mut-verify_guard_second_reader
+2026-12-15T13:10:36Z END-MUT verify_guard_second_reader rc=0 # rev 947256dac03966448373121473670e8ea214906d; 1 mutants; killed 1; expected survivors 0; gaps 0 []
+2026-12-15T13:10:37Z run worktree removed
+2026-12-15T13:10:37Z END fail_base=0 rc_mut=0/0
