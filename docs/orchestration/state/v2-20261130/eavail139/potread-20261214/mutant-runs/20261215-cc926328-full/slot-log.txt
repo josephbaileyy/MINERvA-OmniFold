@@ -1,0 +1,4 @@
+start 2026-12-15T01:50:25Z recorded pid 2396462
+end 2026-12-15T02:45:28Z
+ops slot-1 GO at cc926328 (after the census condition); START and END sent with the head
+command: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 nice -n 19 timeout -k 30 5400 python3 -I tests/mutants_potread.py

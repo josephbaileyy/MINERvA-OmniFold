@@ -620,7 +620,14 @@ exec {sys.executable} "$@"''')
 
     def test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so(self):
         """#1916 delta read, BLOCKER 1: SUBMITTED is out before DONE; a TERM during the diagnostics after it cancels
-        nothing, and the cleanup's log says the jobs stay queued."""
+        nothing, and the cleanup's log says the jobs stay queued.
+
+        KI 127 (test side only): the test TERMs the whole process group, and the login's console is
+        `exec > >(tee -a "$PW/logs/login.log")` (ll5d_login.sh), a process in that group, so the tee dies too. The login
+        records whichever of its PIPE and TERM traps runs first. On macOS that is TERM; on Linux (omni-fleet, hosted CI)
+        it is PIPE, and the cleanup log says "STOP SIGPIPE (the log tee or the connection is gone)". The state is the
+        same either way (rc 2, no scancel, the ids stay queued, the AFTER SUBMITTED line), so on Linux either STOP
+        reason is accepted; on macOS the TERM label is still required. The mislabel itself is KI 127 (ens-build)."""
         import signal
         p = subprocess.Popen(["bash", str(self.script), M, "submit", "rerun", self.receipt()], stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, env=self.env(T_SLOWDIAG="1"), start_new_session=True)
@@ -633,8 +640,11 @@ exec {sys.executable} "$@"''')
         p.stdout.close()
         self.assertNotIn("scancel", self.calls())
         [pw] = self.pws("ensemble-ll5d-rerun-")
-        self.assertIn("AFTER SUBMITTED: ids=[101 102 103] stay queued (the submit completed); STOP signal TERM",
-                      (pw / "logs/cancel.txt").read_text())
+        after = "AFTER SUBMITTED: ids=[101 102 103] stay queued (the submit completed); STOP "
+        reasons = ["signal TERM"] + (["SIGPIPE (the log tee or the connection is gone)"]
+                                      if sys.platform.startswith("linux") else [])
+        cancel = (pw / "logs/cancel.txt").read_text()
+        self.assertTrue(any(after + r in cancel for r in reasons), (reasons, cancel))
         self.assertIn("SUBMITTED first=101 main=102 repeat=103", (pw / "logs" / "login.log").read_text())
 
     def test_a_dead_log_before_SUBMITTED_cancels_everything(self):
