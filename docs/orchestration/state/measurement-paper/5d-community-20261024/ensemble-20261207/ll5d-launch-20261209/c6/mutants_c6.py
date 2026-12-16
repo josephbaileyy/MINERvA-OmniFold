@@ -16,7 +16,7 @@ P = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2
 FETCH, DRIVER = f"{P}/ll5d_fetch.sh", f"{P}/run_ll5d_launch.py"
 NORECORD = ('for root in sorted([*pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):\n'
             '    if not (root / ("debug-run.json" if root.name == "debug" else "launch-run.json")).exists():\n'
-            '        print(f"{root}\\t*")')
+            '        print(f"{root}\\t*\\t1")')
 MUTATIONS = [
     # test_c6_fetch.py (M4)
     ("GUARD: the fetch changes without a re-pin", [(FETCH, "PS=/pscratch/sd/j/josephrb\n",
@@ -30,7 +30,7 @@ MUTATIONS = [
     ("a symlinked component counts as plain", [(FETCH, 'for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done',
                                                 'for part in "${parts[@]}"; do cur=$cur/$part; done')], True,
      "test_c6_fetch.py", "Fetch.test_production_plants"),
-    ("production tails PASS members too", [(FETCH, '        if debug or row.get("verdict") != "PASS":',
+    ("production tails PASS members too", [(FETCH, '        if debug or bad:',
                                             "        if True:")], True,
      "test_c6_fetch.py", "Fetch.test_production_plants"),
     ("the fetch writes under PW", [(FETCH, 'echo "end=$(date -u +%FT%TZ) rc=$RC"',
