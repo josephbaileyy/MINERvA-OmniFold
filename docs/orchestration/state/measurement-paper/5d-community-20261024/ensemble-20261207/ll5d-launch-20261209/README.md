@@ -27,10 +27,10 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
 | `test_ll5d_launch.py` | the driver's gates on its run path, the --gres=none launcher, the packing check, and the re-pin's routes, sparse refusal and validation/purge gates (86 tests) |
-| `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins (52 tests) |
+| `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins |
 | `test_ll5d_sparse.py` | a REAL sparse checkout of HEAD and of the PRODUCER, made the login's way: every BOUND file, every `sparse-required.txt` file and every `nd-unfolding/*.py` is in it, and it stays sparse (5 tests) |
 | `verify_ll5d_class.py` | the class verdict (`ensemble-ll5d-class/1`) of a production PW of set `validation` or `rerun`, read from its committed fetch: the gates `validation_pass` and `rerun_class_pass` bind it |
-| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256 (7 tests) |
+| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256; each `--supplement` arm (21 tests) |
 | `mutants_verify.py`, `mutants-verify.txt` | mutants of the verifier, run on a copy |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
@@ -276,6 +276,34 @@ every member whose row is not PASS and of every member of a task with no record.
 members keep their tails). Test `Fetch.test_a_non_pass_member_gets_the_head_of_its_stderr`; mutants `F-no-err-head` and
 `F-err-head-on-pass`. The fetch pin and the launcher's sha moved (`fill_ll5d_pins.py`), so a fetch with this launcher
 needs its own GO; the rerun's END fetch uses the bound 4a9dcb66.
+
+**A subset rerun of a set's failed tasks (the director's ruling (A), 2026-12-16; ens-build, PR draft on
+`lane/ll5d-subset-rerun-20261216`).** The rerun set's END fetch (`ll5d-launch-run-20261215/end-acceptance.txt`)
+verified FAIL on tasks 169 and 224 only (KNOWN_ISSUES 132). They are rerun in a FRESH PW, not resubmitted into the
+old one:
+- **The login** takes an optional fifth submit argument `tasks=K[,K...]`: 1 to 8 task numbers, strictly increasing,
+  each below the preflight's `n_tasks` (a STOP otherwise, before any sbatch). The main and repeat arrays get exactly
+  `--array=<list>%<the plan's throttle>`; the read-back expects exactly that list, in scontrol's form (a consecutive
+  run as `a-b`); the first job still runs; the reservation gate still charges the WHOLE plan (the director: the
+  m3246_g balance, about 12,800 node-h, is far above the 1,600 at which a subset-aware gate would be needed). The
+  driver needs no change: a main or repeat task runs the members of its `SLURM_ARRAY_TASK_ID`.
+- **The launcher** passes `tasks=` through (`submit <M> <set> <receipt> [tasks=K,...] [--check-only]`) and refuses
+  any other form before it connects.
+- **The class verdict** takes `--supplement S2.OUT:SHA --supplement-tasks K[,K...]` (sets rerun and new, never
+  validation). The listed tasks must EQUAL the main fetch's failed tasks; the supplement must be another production
+  PW of the set, hold no file of an unlisted task, and pass its own end rc, sacct, preflight (same plan and sizes) and
+  first checks. Each listed task is then checked from the supplement by the same per-task code and replaces the main
+  fetch's task whole; every set-wide check (each member once, ONE code digest map across both fetches) runs on the
+  result. The verdict records `supplement` (PW, fetch, tasks, the main fetch's replaced failures); the launcher's
+  `rerun_class_pass` reads only the fields it read before.
+- **Order (the director):** a debug smoke at the merge commit M' first (the smoke and the submit of a set run at the
+  same M), its fetch, then the `tasks=169,224` submit, then one fetch, then `verify_ll5d_class.py --set rerun` on the
+  END fetch with the subset fetch as its supplement. If 169 or 224 fails the same way again, it becomes a fix item
+  before any third attempt.
+- Tests: `test_verify_ll5d_class.py` (12 supplement tests), `test_ll5d_scripts.Login` (5 `tasks=` tests),
+  `Launcher.test_gates` and `test_sends_the_pinned_scripts_with_the_pinned_commands`. Mutants: `V-sup-*` (25) in
+  `mutants_verify.py`, `L-tasks-*` (10) and `C-tasks-*` (3) in `mutants_scripts.py` (and `F-tails-unplain`
+  retargeted: PR #2223 had split the line it matched).
 
 ## Still owed
 

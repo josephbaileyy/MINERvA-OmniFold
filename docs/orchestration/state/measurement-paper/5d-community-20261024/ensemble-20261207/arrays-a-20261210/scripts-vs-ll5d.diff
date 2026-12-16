@@ -1,17 +1,19 @@
 --- ll5d-launch-20261209/connect_ll5d.sh
 +++ arrays-a-20261210/connect_arrays_a.sh
-@@ -1,22 +1,22 @@
+@@ -1,24 +1,22 @@
  #!/bin/bash
 -# The ll5d_b launch package's laptop launcher: ONE attached connect to saul per call. Derived from
 -# repilot-lr-20261209/connect_repilot.sh (whose gates, snapshot and step it carries unchanged): only the modes, the
 -# scripts sent and their pins, the OUT root, the blinding scan's rows and the cert reads differ (test_ll5d_scripts.Pins
 -# checks the whole file against the committed launcher-vs-repilot.diff).
 -#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> debug  <M> <rerun|new|validation> [--check-only]
--#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <rerun|new|validation> <receipt> [--check-only]
+-#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <rerun|new|validation> <receipt> [tasks=K,...] [--check-only]
 -#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> fetch  <PW name> [--check-only]
 -# debug sends ll5d_login.sh as `bash -s <M> debug <set>` (the debug-QOS smoke in a fresh debug PW); submit sends it as
 -# `bash -s <M> submit <set> <receipt>` (receipt = <debug PW>/debug/debug-run.json:<sha256>, the smoke's, named in the
--# submit GO after its OUT is committed on main); fetch sends ll5d_fetch.sh as `bash -s fetch <PW name>` (read-only:
+-# submit GO after its OUT is committed on main), with tasks=K,... appended when given (1 to 8 task numbers; the login
+-# STOPs unless they are strictly increasing and below the plan's n_tasks: the director's ruling (A), 2026-12-16);
+-# fetch sends ll5d_fetch.sh as `bash -s fetch <PW name>` (read-only:
 +# The §7 (A) array package's laptop launcher: ONE attached connect to saul per call. Derived from ll5d-launch's
 +# connect_ll5d.sh (whose gates, snapshot and step it carries unchanged): only the modes' class argument, the scripts
 +# sent and their pins, the PW names, the OUT root and the blinding scan's rows differ (the committed
@@ -36,7 +38,7 @@
  # and read.
  # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
  # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
-@@ -31,7 +31,7 @@
+@@ -33,7 +31,7 @@
  CERT=/Users/josephbailey/.ssh/nersc-cert.pub
  KEY=/Users/josephbailey/.ssh/nersc
  NUSER=josephrb
@@ -45,13 +47,13 @@
  CAFF="/usr/bin/caffeinate -is"
  PERL=/usr/bin/perl
  STAT=/usr/bin/stat
-@@ -104,31 +104,32 @@
+@@ -106,38 +104,32 @@
  *) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
  esac
  # <<< fleet portability
 -SL=$HERE/ll5d_login.sh
 -SF=$HERE/ll5d_fetch.sh
--SL_SHA=7d7a732b7d1b2365c1e6824bc4c49f7f6893dcff8a45be2e2cd2f0b88c7c91fe
+-SL_SHA=35a06728b6842d2cd7b08b89dae6e34db49230ae830f3b6596a43fc35d0eee66
 -SF_SHA=7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
@@ -67,8 +69,15 @@
            [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
 -          [[ "$SET" =~ ^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }
 -          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $SET" ;;
--  submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <set> <receipt> [--check-only]"; exit 2; }
--          M=$4; SET=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+-  submit) TASKS=; FLAG=
+-          if [ "$#" -eq 6 ]; then :
+-          elif [ "$#" -eq 7 ] && [ "$7" = --check-only ]; then FLAG=$7
+-          elif [ "$#" -eq 7 ] && [[ "$7" == tasks=* ]]; then TASKS=$7
+-          elif [ "$#" -eq 8 ] && [[ "$7" == tasks=* ]] && [ "$8" = --check-only ]; then TASKS=$7; FLAG=$8
+-          else echo "REFUSED: usage: <sha> <token> submit <M> <set> <receipt> [tasks=K,...] [--check-only]"; exit 2; fi
+-          [ -z "$TASKS" ] || [[ "$TASKS" =~ ^tasks=(0|[1-9][0-9]{0,3})(,(0|[1-9][0-9]{0,3})){0,7}$ ]] \
+-            || { echo "REFUSED: $TASKS is not tasks= with 1 to 8 comma-separated task numbers"; exit 2; }
+-          M=$4; SET=$5; REC=$6; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
 +          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }
 +          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $CLS" ;;
 +  submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <class> <receipt> [--check-only]"; exit 2; }
@@ -77,7 +86,7 @@
 -          [[ "$SET" =~ ^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }
 -          [[ "$REC" =~ ^$PS/ensemble-debug-ll5d-$SET-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
 -            || { echo "REFUSED: the receipt is not <a debug PW of set $SET>/debug/debug-run.json:<sha256>"; exit 2; }
--          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $SET $REC" ;;
+-          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $SET $REC${TASKS:+ $TASKS}" ;;
 +          [[ "$CLS" =~ ^(universes|seeds|cresp135|setA|cresp139)$ ]] || { echo "REFUSED: class must be universes, seeds, cresp135, setA or cresp139"; exit 2; }
 +          [[ "$REC" =~ ^$PS/ensemble-debug-arraysa-$CLS-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
 +            || { echo "REFUSED: the receipt is not <a debug PW of class $CLS>/debug/debug-run.json:<sha256>"; exit 2; }
@@ -87,14 +96,14 @@
 -          [[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new|validation)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an ll5d PW name"; exit 2; }
 +          [[ "$PWN" =~ ^ensemble-(debug-)?arraysa-(universes|seeds|cresp135|setA|cresp139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an arrays-a PW name"; exit 2; }
            RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
--  *) echo "REFUSED: usage: <sha> <token> debug <M> <set> | submit <M> <set> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
+-  *) echo "REFUSED: usage: <sha> <token> debug <M> <set> | submit <M> <set> <receipt> [tasks=K,...] | fetch <PW name> [--check-only]"; exit 2 ;;
 +  *) echo "REFUSED: usage: <sha> <token> debug <M> <class> | submit <M> <class> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
  esac
 +[ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
  [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
  l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
-@@ -227,7 +228,7 @@
+@@ -236,7 +228,7 @@
  if [ "$MODE" != fetch ]; then
    ROOT=$(cd "$REPOROOT" && pwd -P) || { echo "REFUSED: blinding: no repo root $REPOROOT"; exit 6; }
    rows=$(/usr/bin/awk '/^cat > .*bound[.]sha256.* <<.SUMS.$/ {on=1; next} /^SUMS$/ {on=0}
@@ -105,11 +114,16 @@
    while read -r want rel; do
 --- ll5d-launch-20261209/ll5d_login.sh
 +++ arrays-a-20261210/login_arrays_a.sh
-@@ -1,54 +1,58 @@
+@@ -1,59 +1,58 @@
  #!/bin/bash
 -# The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
 -#   bash -s <M> debug  <rerun|new|validation>                        the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
 -#   bash -s <M> submit <rerun|new|validation>   <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
+-#   bash -s <M> submit <rerun|new|validation>   <receipt PATH:SHA> tasks=K[,K...]   the same, for ONLY those tasks
+-# tasks= (the director's ruling (A), 2026-12-16: rerun a set's failed tasks in a fresh PW, verified as the class
+-# verdict's --supplement): 1 to 8 task numbers, strictly increasing, each below the plan's n_tasks; anything else is
+-# a STOP. Both arrays get exactly that index list at the plan's throttle and the read-back expects exactly it; the
+-# first job still runs; the reservation gate still charges the WHOLE set's plan (the director, 2026-12-16).
 -# M is the commit that merges this package (named in the director's GO); the smoke and the submit of a set run at the
 -# same M, and the submit GO names the smoke's receipt only after its OUT is committed on main (the director,
 -# 2026-12-09). In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
@@ -154,7 +168,8 @@
 +#   8. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one. debug: ONE job, QOS debug, TL at
  #      most 30 min, pass debug. submit: the first job HELD, the main array after it (afterok), the repeat array after
  #      the main array element by element (aftercorr), every id written at once, every job read back (ONE record each:
- #      its name, account, QOS, TimeLimit; the arrays' ArrayTaskId is exactly 0-(tasks-1) at the plan's throttle; the
+-#      its name, account, QOS, TimeLimit; the arrays' ArrayTaskId is exactly 0-(tasks-1), or the tasks= list, at the plan's throttle; the
++#      its name, account, QOS, TimeLimit; the arrays' ArrayTaskId is exactly 0-(tasks-1) at the plan's throttle; the
  #      smoke and the first job are no array), then the first job released. Then squeue --start into the OUT (a failure
  #      is reported, not a STOP: the jobs exist), then the read-backs for the record.
 -# CANCEL (#1916 read 1, BLOCKER 1): from the first sbatch on, ANY way out but the final exit 0 cancels this run's jobs:
@@ -165,7 +180,7 @@
 -# if a scancel failed or a job is still queued.
 -# Writes only under PW. Reads, besides the deploy: the staged inputs (6: lstat, through the driver's gates) and the
 -# reference tars on HPSS (8). Not under set -u.
--M=$1; MODE=$2; SET=$3; RECEIPT=${4:-}
+-M=$1; MODE=$2; SET=$3; RECEIPT=${4:-}; TASKS=${5:-}
 -J=ensll5d
 +# CANCEL (ll5d_login.sh's, #1916 read 1, BLOCKER 1): from the first sbatch on, ANY way out but the final exit 0 cancels
 +# this run's jobs, by id (JOBS) AND by this mode's job names, each checked to be this package's (ensarra*), then reads
@@ -203,7 +218,7 @@
  cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
    [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
    CANCELLED=1
-@@ -56,16 +60,14 @@
+@@ -61,16 +60,14 @@
    [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
    local rc=0 n left msg
    local q=
@@ -222,7 +237,7 @@
      left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
      [ -z "$left" ] || rc=1
    fi
-@@ -77,7 +79,7 @@
+@@ -82,7 +79,7 @@
  }
  stop() {   # after SUBMITTED (DONE) the submit is complete: the jobs stay queued, and the STOP says so
    trap '' PIPE; cancel_all
@@ -231,7 +246,7 @@
      msg="AFTER SUBMITTED: ids=[${JOBS[*]}] stay queued (the submit completed); STOP $*"
      [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"; echo "$msg"
    fi
-@@ -85,34 +87,34 @@
+@@ -90,44 +87,34 @@
  trap 'stop "signal TERM"' TERM
  trap 'stop "signal INT"' INT
  trap 'stop "signal HUP"' HUP
@@ -243,7 +258,17 @@
  trap '[ -n "$DONE" ] || cancel_all' EXIT
  case "$MODE" in
 -  debug)  [ "$#" -eq 3 ] || { echo "STOP usage: <M> debug <set>"; exit 2; } ;;
--  submit) [ "$#" -eq 4 ] || { echo "STOP usage: <M> submit <set> <receipt PATH:SHA>"; exit 2; }
+-  submit) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [[ $TASKS == tasks=* ]]; } \
+-            || { echo "STOP usage: <M> submit <set> <receipt PATH:SHA> [tasks=K,...]"; exit 2; }
+-          if [ "$#" -eq 5 ]; then
+-            [[ $TASKS =~ ^tasks=(0|[1-9][0-9]{0,3})(,(0|[1-9][0-9]{0,3})){0,7}$ ]] \
+-              || { echo "STOP $TASKS is not tasks= with 1 to 8 comma-separated task numbers"; exit 2; }
+-            TASKS=${TASKS#tasks=}; prev=-1
+-            for k in ${TASKS//,/ }; do
+-              [ "$k" -gt "$prev" ] || { echo "STOP tasks=$TASKS is not strictly increasing"; exit 2; }
+-              prev=$k
+-            done
+-          fi
 -          [[ $RECEIPT =~ ^$P/ensemble-debug-ll5d-$SET-[0-9]{8}T[0-9]{6}Z/debug/debug-run\.json:[0-9a-f]{64}$ ]] \
 -            || { echo "STOP the receipt is not <a debug PW of set $SET>/debug/debug-run.json:<sha256>"; exit 2; } ;;
 +  debug)  [ "$#" -eq 3 ] || { echo "STOP usage: <M> debug <class>"; exit 2; } ;;
@@ -279,7 +304,7 @@
  echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
  nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || stop "could not count the queued jobs"
  [ "$nq" = 0 ] || stop "an $J job is queued or running"
-@@ -121,49 +123,55 @@
+@@ -136,49 +123,55 @@
    || stop "could not read sacct's rows"
  [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
  mkdir "$PW" || stop "could not reserve $PW (exists?)"
@@ -371,7 +396,7 @@
  108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
  5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f  nd-unfolding/ensemble/ens_capture.py
  5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
-@@ -184,72 +192,85 @@
+@@ -199,76 +192,85 @@
  ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
  SUMS
  # --- end BOUND
@@ -438,6 +463,10 @@
      || stop "could not read the preflight's plan values"
 -  read -r NT TL FTL RTL CONC THIS NEED_KIB NEED_INODES <<< "$vals"
 -  echo "plan: tasks=$NT tl=$TL first_tl=$FTL repeat_tl=$RTL concurrent=$CONC reserved_node_h=$THIS scratch_need_kib=$NEED_KIB scratch_need_inodes=$NEED_INODES"
+-  if [ -n "$TASKS" ]; then
+-    for k in ${TASKS//,/ }; do [ "$k" -lt "$NT" ] || stop "tasks=$TASKS: task $k is not below the plan's $NT tasks"; done
+-    echo "subset: tasks=$TASKS of the plan's $NT (the reservation gate charges the whole plan, $THIS node-h)"
+-  fi
 +  read -r NT TL RTL FTL CONC THIS NEED_KIB <<< "$vals"
 +  echo "plan: tasks=$NT tl=$TL repeat_tl=$RTL first_tl=$FTL concurrent=$CONC held_node_h=$THIS scratch_need_kib=$NEED_KIB"
  else
@@ -496,7 +525,7 @@
  [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
  SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
  jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
-@@ -262,6 +283,7 @@
+@@ -281,6 +283,7 @@
    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
@@ -504,7 +533,7 @@
    if [ "$#" -eq 4 ]; then
      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
      return 0
-@@ -271,55 +293,66 @@
+@@ -290,61 +293,66 @@
    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
    [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"
@@ -534,9 +563,11 @@
 +  publish "SUBMITTED debug=$dbg PW=$PW receipt=$PW/debug/debug-run.json"
 +  finish
  fi
- ARR=0-$((NT - 1))%$CONC
+-if [ -n "$TASKS" ]; then IDX=$TASKS; else IDX=0-$((NT - 1)); fi
+-ARR=$IDX%$CONC
 -first=$(sbatch --parsable --hold "${SB[@]}" -q regular -t "$FTL" -J "${J}_${SET}_first" -o "$PW/logs/%x_%j.out" \
 -        "$JOB" "$PW" "$M" "$SET" first "$TABLE" "$PLAN" "$RECEIPT") || stop "sbatch first"
++ARR=0-$((NT - 1))%$CONC
 +first=$(sbatch --parsable --hold "${SB[@]}" -q regular -t "$FTL" -J "${J}_first_$TAG" -o "$PW/logs/%x_%j.out" \
 +        "$JOB" "$PW" "$M" "$CLS" first "$TABLE" "$PLAN" "$RECEIPT") || stop "sbatch first"
  first=${first%%;*}; [[ $first =~ ^[0-9]+$ ]] || stop "sbatch first printed [$first]"
@@ -554,10 +585,16 @@
  rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
  JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
  echo "repeat $rep array $ARR (aftercorr $main)"
- if [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
+-if [ -n "$TASKS" ]; then   # scontrol prints a pending array's index list with each consecutive run as a-b
+-  RANGE=$(awk -v l="$TASKS" 'BEGIN{n=split(l, a, ","); o=""; i=1
+-    while (i <= n) { j=i; while (j < n && a[j+1] == a[j] + 1) j++
+-      o=o (o == "" ? "" : ",") (j > i ? a[i] "-" a[j] : a[i]); i=j+1 }
+-    print o}') || stop "could not form the expected index list of tasks=$TASKS"
+-elif [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
 -jobcheck "$first" regular "$FTL" "${J}_${SET}_first"
 -jobcheck "$main" regular "$TL" "${J}_${SET}_main" "$RANGE" "$CONC"
 -jobcheck "$rep" regular "$RTL" "${J}_${SET}_repeat" "$RANGE" "$CONC"
++if [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
 +jobcheck "$first" regular "$FTL" "${J}_first_$TAG"
 +jobcheck "$main" regular "$TL" "${J}_main_$TAG" "$RANGE" "$CONC"
 +jobcheck "$rep" regular "$RTL" "${J}_rep_$TAG" "$RANGE" "$CONC"

@@ -8,6 +8,16 @@ one), committed unread. ``--table``: the launch table the run used (``tables/ll5
 plan the run used (its sha256 must be the preflight record's plan). All three re-hash to their SHA. Writes ``--out`` once (``x``) and exits 0 on PASS, 1 on FAIL (the verdict lists every failed check);
 2 when the inputs themselves refuse (nothing written).
 
+``--supplement S2.OUT:SHA --supplement-tasks K[,K...]`` (sets rerun and new only; the director's ruling (A),
+2026-12-16): a second committed fetch, of a FRESH production PW of the same set that the login's ``tasks=`` submit
+ran for exactly the tasks that FAIL in ``--fetch``. The listed tasks must EQUAL the main fetch's failed tasks (a
+listed task that passes refuses; a failed task left out refuses), the supplement's PW must not be the main fetch's,
+and it must hold no ``main/`` or ``repeat/`` file of an unlisted task. Its own end rc, sacct, preflight (the same
+plan, n_tasks, members_per_task and n_members) and first record are checked, then each listed task is checked from
+the supplement with the same per-task checks (failures prefixed ``supplement:``) and replaces the main fetch's task
+whole; the set-wide checks (every member once, ONE code digest map across both fetches) run over the result. The
+verdict names the supplement (``supplement``: its PW, fetch, tasks and the main fetch's replaced failures).
+
 PASS needs every one of these, each read from a ``== FILE`` block of the fetch:
 - the fetch ended ``rc=0``; ``preflight/preflight.json`` and ``first/launch-run.json`` are PASS records of this set;
 - every main and repeat record (``main/task-K``, ``repeat/task-K``) is ``ensemble-ll5d-run/1`` of this set and
@@ -102,7 +112,7 @@ def parse_fetch(raw: bytes) -> tuple[str, dict, dict, int | None]:
 
 
 def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sha: str, plan_doc: dict | None = None,
-            plan_sha: str | None = None) -> dict:
+            plan_sha: str | None = None, supplement: tuple[bytes, dict, list[int]] | None = None) -> dict:
     pw, files, manifest, end_rc = parse_fetch(fetch_raw)
     fails: list[str] = []
 
@@ -154,8 +164,18 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
     need(bound(first, "first") and first.get("plan") == plan,
          "first/launch-run.json is not a PASS first record of this set and table on the preflight's plan")
 
-    codes, seen, records, products, cbinds = [], {}, [], {}, set()
-    for k in range(n_tasks):
+    def task_checks(k, S):
+        """Every check of task k's main and repeat records, read from the fetch S. It returns the task's failures and
+        what the task adds to the set-wide checks (code maps, members seen, cbind digests, validation's records and
+        products), so that a --supplement can replace a task whole (the director, 2026-12-16, the task-subset rerun)."""
+        tf, ct = [], {"codes": [], "seen": [], "records": [], "products": {}, "cbinds": set()}
+
+        def need(cond, msg):
+            if not cond:
+                tf.append(msg)
+            return bool(cond)
+
+        doc, acct, manifest, pw = S["files"].get, S["acct"], S["manifest"], S["pw"]
         want = [m["name"] for m in members[k * per:(k + 1) * per]]
         jobs = {}
         for role in ("main", "repeat"):
@@ -168,7 +188,7 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                   and (rec.get("table") or {}).get("sha256") == table_sha and rec.get("plan") == plan
                   and rec.get("producer_commit") == table.get("producer_commit") and isinstance(rec.get("code"), dict))
             need(ok, f"{rel}: not a PASS {role} record of this set, task, table, plan and producer")
-            codes.append(rec.get("code"))
+            ct["codes"].append(rec.get("code"))
             jobs[role] = (rec.get("slurm_job"), rec.get("node"))
             sa = acct.get(f"{rec.get('array_job')}_{k}") or {}
             need(sa.get("State", "").split()[:1] == ["COMPLETED"] and sa.get("ExitCode") == "0:0",
@@ -183,19 +203,19 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                     need(row.get("cbind_sha256") in allow and chk.get("cbind_sha256") is True,
                          f"{rel}: {n} ran ens_ll5d_cbind.py {row.get('cbind_sha256')}, not a plan cbind_allow digest "
                          "with its check passed")
-                    cbinds.add(row.get("cbind_sha256"))
+                    ct["cbinds"].add(row.get("cbind_sha256"))
                 if which == "new":          # no saved product: the pins check instead of the reference check
                     need(row.get("rc") == 0 and row.get("verdict") == "PASS" and chk.get("pass") is True
                          and chk.get("pins_sha256") is True and "rerun" not in chk,
                          f"{rel}: {n} is not rc 0, PASS, with its pins check PASS")
                     if role == "main":
-                        seen[n] = seen.get(n, 0) + 1
+                        ct["seen"].append(n)
                     continue
                 need(row.get("rc") == 0 and row.get("verdict") == "PASS" and chk.get("pass") is True
                      and (chk.get("rerun") or {}).get("pass") is True and (chk.get("rerun") or {}).get("n_checked") == 1,
                      f"{rel}: {n} is not rc 0, PASS, with its reference check PASS (n_checked 1)")
                 if role == "main":
-                    seen[n] = seen.get(n, 0) + 1
+                    ct["seen"].append(n)
                 # the checker's own output: a verified PASS of ONE row, this member's product, whose remade_sha256 is
                 # the product the fetch's MANIFEST hashes at its path (ll5d-repin-r1: bind the adopted bytes)
                 crel, prel = f"{role}/task-{k}/rerun/{n}.json", f"{role}/task-{k}/{n}/{by_name[n]['product']}"
@@ -218,13 +238,72 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                      f"{rel}: C-REPEAT of {want[:1]} did not pass on two distinct jobs and nodes")
             for n in (want if role == "main" else want[:1]):
                 if which == "validation":
-                    records.append({"member": n, "role": role, "path": f"{pw}/{rel}", "sha256": manifest[rel]})
+                    ct["records"].append({"member": n, "role": role, "path": f"{pw}/{rel}", "sha256": manifest[rel]})
             if which == "validation" and role == "main":
                 for n in want:
                     prel = f"main/task-{k}/{n}/{by_name[n]['product']}"
                     d = manifest.get(prel)
                     if need(d is not None, f"{prel}: not in the fetch's MANIFEST with a sha256"):
-                        products[n] = {"path": f"{pw}/{prel}", "sha256": d}
+                        ct["products"][n] = {"path": f"{pw}/{prel}", "sha256": d}
+        return tf, ct
+
+    per_task = [task_checks(k, {"pw": pw, "files": files, "manifest": manifest, "acct": acct}) for k in range(n_tasks)]
+    failed = [k for k, (tf, _) in enumerate(per_task) if tf]
+    sup = None
+    if supplement is not None:
+        sraw, sref, listed = supplement
+        if which == "validation":
+            raise Refused("--supplement is not for set validation (its records and products feed the purge gate)")
+        if not listed or listed != sorted(set(listed)) or len(listed) > 8 or not all(isinstance(k, int) for k in listed):
+            raise Refused(f"--supplement-tasks {listed}: not 1 to 8 sorted, unique task numbers")
+        out_of = [k for k in listed if not 0 <= k < n_tasks]
+        if out_of:
+            raise Refused(f"--supplement-tasks {out_of}: not tasks of this set (0..{n_tasks - 1})")
+        passed = [k for k in listed if k not in failed]
+        if passed:
+            raise Refused(f"--supplement lists task(s) {passed} that PASS in the main fetch; only failed tasks may be replaced")
+        unlisted = [k for k in failed if k not in listed]
+        if unlisted:
+            raise Refused(f"task(s) {unlisted} FAIL in the main fetch but are not in --supplement-tasks {listed}")
+        spw, sfiles, smanifest, send = parse_fetch(sraw)
+        if not re.fullmatch(rf"ensemble-ll5d-{which}-\d{{8}}T\d{{6}}Z", spw.rsplit("/", 1)[-1]):
+            raise Refused(f"supplement PW {spw} is not a production PW of set {which} (ensemble-ll5d-{which}-<UTC>)")
+        if spw == pw:
+            raise Refused(f"the supplement's PW is the main fetch's own {pw}; it must be a fresh PW")
+        extra = sorted({int(m[1]) for rel in [*sfiles, *smanifest]
+                        if (m := re.match(r"(?:main|repeat)/task-(\d+)/", rel)) and int(m[1]) not in listed})
+        if extra:
+            raise Refused(f"the supplement holds files of unlisted task(s) {extra}")
+        try:
+            sacct = {r["JobID"]: r for r in check_packing.sacct_rows(sraw.decode(errors="replace"))}
+        except (check_packing.Unreadable, KeyError):
+            sacct = {}
+        need(send == 0, f"supplement: the fetch did not end rc=0 (end rc {send})")
+        need(sacct, "supplement: the fetch has no readable sacct block")
+        spre = sfiles.get("preflight/preflight.json") or {}
+        ssum = spre.get("plan_summary") or {}
+        need(bound(spre, "preflight") and spre.get("plan") == plan and ssum.get("n_tasks") == n_tasks
+             and ssum.get("members_per_task") == per and ssum.get("n_members") == len(members),
+             "supplement: preflight/preflight.json is not a PASS preflight of this set, table and plan "
+             "(the same n_tasks, members_per_task and n_members)")
+        sfirst = sfiles.get("first/launch-run.json") or {}
+        need(bound(sfirst, "first") and sfirst.get("plan") == plan,
+             "supplement: first/launch-run.json is not a PASS first record of this set and table on the preflight's plan")
+        S2 = {"pw": spw, "files": sfiles, "manifest": smanifest, "acct": sacct}
+        main_failed = [f for k in listed for f in per_task[k][0]]
+        for k in listed:
+            tf, ct = task_checks(k, S2)
+            per_task[k] = ([f"supplement: {f}" for f in tf], ct)
+        sup = {"pw": spw, "fetch": sref, "tasks": listed, "main_failed": main_failed}
+    codes, seen, records, products, cbinds = [], {}, [], {}, set()
+    for tf, ct in per_task:
+        fails.extend(tf)
+        codes += ct["codes"]
+        for n in ct["seen"]:
+            seen[n] = seen.get(n, 0) + 1
+        records += ct["records"]
+        products.update(ct["products"])
+        cbinds |= ct["cbinds"]
     need(sorted(seen) == sorted(by_name) and all(v == 1 for v in seen.values()),
          "the main records do not hold every member of the set exactly once")
     code = codes[0] if codes else None
@@ -234,6 +313,8 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
            "pw": pw, "fetch": fetch_ref, "table_sha256": table_sha, "producer_commit": table.get("producer_commit"),
            "plan": plan, "code": code, "cbind_sha256": sorted(c for c in cbinds if isinstance(c, str)),
            "n_members": len(members), "n_tasks": n_tasks}
+    if sup is not None:
+        out["supplement"] = sup
     if which == "validation":
         out.update(products=products, records=records, fix_validation=fixv)
     return out
@@ -266,8 +347,18 @@ def main(argv=None) -> int:
     ap.add_argument("--table", required=True)
     ap.add_argument("--plan", required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--supplement", help="S.OUT:SHA, the fetch of a fresh PW that reran exactly the failed tasks")
+    ap.add_argument("--supplement-tasks", help="K[,K...]: the failed tasks the supplement replaces (sorted, unique, <= 8)")
     a = ap.parse_args(argv)
     try:
+        sup = None
+        if (a.supplement is None) != (a.supplement_tasks is None):
+            raise Refused("--supplement and --supplement-tasks go together")
+        if a.supplement is not None:
+            if not re.fullmatch(r"(0|[1-9][0-9]{0,3})(,(0|[1-9][0-9]{0,3})){0,7}", a.supplement_tasks):
+                raise Refused(f"--supplement-tasks {a.supplement_tasks!r}: not 1 to 8 comma-separated task numbers")
+            spath, sraw, ssha = read_spec(a.supplement, "supplement")
+            sup = (sraw, {"path": str(spath), "sha256": ssha}, [int(x) for x in a.supplement_tasks.split(",")])
         fpath, fraw, fsha = read_spec(a.fetch, "fetch")
         _, traw, tsha = read_spec(a.table, "table")
         table = json.loads(traw)
@@ -277,7 +368,7 @@ def main(argv=None) -> int:
         plan_doc = json.loads(praw)
         if plan_doc.get("schema") != "ensemble-ll5d-plan/1":
             raise Refused(f"--plan: schema {plan_doc.get('schema')!r}")
-        v = verdict(a.set, fraw, {"path": str(fpath), "sha256": fsha}, table, tsha, plan_doc, psha)
+        v = verdict(a.set, fraw, {"path": str(fpath), "sha256": fsha}, table, tsha, plan_doc, psha, sup)
     except (Refused, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2
