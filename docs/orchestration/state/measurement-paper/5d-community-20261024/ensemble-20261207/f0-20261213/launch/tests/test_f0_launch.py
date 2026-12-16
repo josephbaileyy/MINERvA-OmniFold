@@ -8,6 +8,7 @@ producer patches the snapshot's table and SHA256SUMS and re-fills the login's BO
 the login's own `sha256sum -c` still binds what it runs. Each test asserts the exit code, the STOP that fired (its text
 names the gate), the calls the fakes record and the files written.
 """
+import datetime
 import hashlib
 import json
 import os
@@ -32,6 +33,9 @@ M = "c" * 40
 A, B, D, E = "a" * 40, "b" * 40, "d" * 40, "e" * 40
 PARAMS_PATH = f"{GATES}/tables/zz-step4-params.json"   # a committed params file in the clone snapshot
 VERDICT_PATH = f"{GATES}/tables/zz-packsmoke-verdict.json"   # the packed smoke's committed verdict it pins
+FETCH_PATH = f"{GATES}/tables/zz-packsmoke-fetch.out"         # the packed smoke's committed fetch the verdict names
+FETCHC = "9" * 40                                              # the commit the verdict names for it
+TO_FAST = "TO_K=1; TO_Q=10; TO_SB=10"                          # the deadlines in the sandbox (a hung-call test: shorter)
 BANKV_PATH = f"{GATES}/README.md"           # any committed state file stands in for the stage's a.out
 TS_RE = r"[0-9]{8}T[0-9]{6}Z"
 
@@ -45,6 +49,32 @@ def fake_bin(d: Path, name: str, body: str) -> None:
     p = d / "bin" / name
     p.write_text("#!/bin/bash\n" + body + "\n")
     p.chmod(0o755)
+
+
+# ---------------------------------------------------------------- the packed smoke's fetch (read 4 finding 1)
+def fetch_text(pool, members, walls, jid="5001", state="COMPLETED", rcs=None, pack_rc=0, fetch_rc=0, error=False,
+               pw="eav139-f0-packsmoke-20261217T070000Z", start_members=None):
+    """fetch_f0.sh's output for a packed-smoke PW (its section form: header, exactly `bytes` bytes, a newline); the
+    gates tests' builder (gates/test_f0_gates.py), copied so the mutant mirror needs no gates test module."""
+    t0 = datetime.datetime(2026, 12, 17, 7, 0, 0)
+    name = f"eav139_f0k_{pool}"
+
+    def sec(rel, body):
+        return f"== FILE {rel} sha256={'0' * 64} bytes={len(body.encode())}\n{body}\n"
+    out = [f"host=login01 start=2026-12-17T08:00:00Z PW=/pscratch/sd/j/josephrb/{pw}\n",
+           f"== FILE jobids.txt sha256={'1' * 64} lines=1\n{jid} {name}\n\n", f"job {jid} {name} bound to this PW\n",
+           f"== sacct {jid}\nJobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES\n"
+           f"{jid}|{name}|{state}|0:0|x|y|1|nid1||cpu=1\n"]
+    sm = " ".join(start_members if start_members is not None else members)
+    out.append(sec(f"logs/{name}_{jid}.out", f"host=nid1 node=nid1 job={jid} members={sm} pool={pool} "
+                                            f"start={t0:%Y-%m-%dT%H:%M:%SZ}\nmember lines\npack rc={pack_rc} end=x\n"))
+    for m in members:
+        end = t0 + datetime.timedelta(seconds=walls[m])
+        out.append(sec(f"status/member-{pool}-{m}.rc", f"rc={(rcs or {}).get(m, 0)} end={end:%Y-%m-%dT%H:%M:%SZ}\n"))
+    if error:
+        out.append("FETCH-ERROR job 9 x is not bound to this PW\n")
+    out.append(f"end=2026-12-17T08:01:00Z rc={fetch_rc}\n")
+    return "".join(out).encode()
 
 
 class Pins(unittest.TestCase):
@@ -120,6 +150,7 @@ case "$1" in
   rev-parse) if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
   status) [ -n "${{T_DIRTY:-}}" ] && [[ "$dir" == *"$T_DIRTY"* ]] && echo " M x" ;;
   worktree) mkdir -p "$5"; echo "worktree $5 $6" >> {log} ;;
+  merge-base) [ -n "${{T_NOTANC:-}}" ] && exit 1 ;;
   ls-tree) p=${{@: -1}}; [ "$p" = "${{T_UNCOMMITTED:-}}" ] && exit 0
     cur={self.d}/src; IFS=/ read -r -a parts <<< "$p"
     for ((i = 0; i < ${{#parts[@]}}; i++)); do cur=$cur/${{parts[$i]}}
@@ -158,8 +189,11 @@ n=$(cat {self.d}/sb.n 2>/dev/null || echo 300); id=$((n + 1)); echo "$id" > {sel
 name=; q=; tl=; nn=; acct=; feat=; why=Priority
 while [ $# -gt 0 ]; do case "$1" in -J) name=$2; shift ;; -q) q=$2; shift ;; -t) tl=$2; shift ;; -N) nn=$2; shift ;;
   -A) acct=$2; shift ;; -C) feat=$2; shift ;; --hold) why=JobHeldUser ;; *.sh) break ;; esac; shift; done
+case "$feat:$q" in cpu:regular) q=regular_1 ;; gpu:*) q=gpu_$q ;; esac   # the receipts' read-back forms
 echo "JobId=$id JobName=$name Account=$acct QOS=$q JobState=PENDING Reason=$why NumNodes=$nn TimeLimit=$tl Features=$feat" > {self.d}/job.$id
 echo "$id|$name|PENDING|" > {self.d}/q.$id
+[ -n "${{T_SBHANG:-}}" ] && [ "$id" = "$T_SBHANG" ] && {{ echo $$ > {self.d}/hung.pid; trap '' TERM; exec sleep 60; }}
+[ -n "${{T_SBWRONG:-}}" ] && [ "$id" = "${{T_SBWRONG%%:*}}" ] && {{ echo "${{T_SBWRONG#*:}}"; exit 0; }}   # another job's id
 [ -n "${{T_SBLOST:-}}" ] && [ "$id" = "$T_SBLOST" ] && exit 1     # accepted by Slurm, the reply lost
 echo $id''')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
@@ -175,6 +209,8 @@ exit 0''')
                                   '[ -n "${T_DATEFAIL:-}" ] && [ "$*" = "-u +%Y%m%dT%H%M%SZ" ] && exit 1; exec /bin/date "$@"')
         fake_bin(self.d, "cp", '/bin/cp "$@" || exit $?\n'
                                '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/$T_CPTAMPER ]] && echo "# x" >> "${@: -1}"\n'
+                               '[ -n "${T_PLANSED:-}" ] && [[ "${@: -1}" == */job/sbatch_f0_pack.sh ]] && '
+                               '{ f=${@: -1}; f=${f%/*}/plan.json; chmod u+w "$f"; sed -i "$T_PLANSED" "$f"; }\n'
                                'exit 0')
         fake_bin(self.d, "fakepy", f'''case "$*" in
   *f0_gates.py\\ postfetch*) echo "postfetch $*" >> {log}; printf '%b\\n' "$T_PF_OUT"; exit ${{T_PF_RC:-0}} ;;
@@ -189,7 +225,9 @@ exit 0''')
 esac
 exec {sys.executable} "$@"''')
 
-    def make_src(self, producers, extra_sums=(), params=None, verdict=None):
+    TO = TO_FAST
+
+    def make_src(self, producers, extra_sums=(), params=None, verdict=None, fetch=None):
         """The clone's snapshot: the BOUND files and the bank verdict, with the table's producer map patched, and the
         login rewritten for this sandbox with its BOUND block filled from the snapshot's bytes."""
         src = self.d / "src"
@@ -205,6 +243,8 @@ exec {sys.executable} "$@"''')
             (src / PARAMS_PATH).write_text(json.dumps(params))
         if verdict is not None:
             (src / VERDICT_PATH).write_text(json.dumps(verdict))
+        if fetch is not None:
+            (src / FETCH_PATH).write_bytes(fetch)
         t = json.loads((src / TABLE).read_text())
         t["producer_commit"] = producers
         (src / TABLE).write_text(json.dumps(t, indent=1, sort_keys=True) + "\n")
@@ -216,7 +256,8 @@ exec {sys.executable} "$@"''')
         i, j = text.index(fill.BEGIN) + len(fill.BEGIN), text.index(fill.END)
         text = text[:i] + block + text[j:]
         for old, new in (("P=/pscratch/sd/j/josephrb\n", f"P={self.d}/ps\n"),
-                         ("PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PYL={self.d}/bin/fakepy")):
+                         ("PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3", f"PYL={self.d}/bin/fakepy"),
+                         ("TO_K=5; TO_Q=20; TO_SB=60", self.TO)):
             self.assertEqual(text.count(old), 1)
             text = text.replace(old, new)
         self.script = self.d / "login.sh"
@@ -231,19 +272,30 @@ exec {sys.executable} "$@"''')
     PARAMS = {"schema": "f0-step4-params/2", "pool": "cpu", "pack": 4, "time_limit": "01:30:00", "need_kib": 1048576,
               "smoke_verdict": VERDICT_PATH}
 
-    def verdict(self, pool="cpu"):
+    WALL = 600
+
+    def members(self, pool="cpu"):
         sys.path.insert(0, str(REPO / GATES))
         import f0_gates as g
-        ms = g.packsmoke_lines(json.loads((REPO / TABLE).read_text()), pool)["members"]
-        return {"schema": "f0-packsmoke-verdict/1", "verdict": "PASS", "pool": pool, "pack": len(ms), "members": ms,
-                "walls_s": {m: 3000 for m in ms}, "fetch": "f" * 40 + ":docs/orchestration/state/x/fetch"}
+        return g.packsmoke_lines(json.loads((REPO / TABLE).read_text()), pool)["members"]
 
-    def submit_src(self, verdict=None, **kw):
-        """All four classes resolved (distinct commits), a committed packed-smoke verdict and the params pinning it;
-        returns the params' REPOPATH:SHA."""
+    def verdict(self, pool="cpu", wall=None):
+        ms = self.members(pool)
+        return {"schema": "f0-packsmoke-verdict/1", "verdict": "PASS", "pool": pool, "pack": len(ms), "members": ms,
+                "walls_s": {m: wall or self.WALL for m in ms}, "fetch": f"{FETCHC}:{FETCH_PATH}"}
+
+    def fetch(self, pool="cpu", wall=None, **kw):
+        """fetch_f0.sh's output for the packed smoke (the gates tests' builder): every member rc 0 after `wall` s."""
+        ms = self.members(pool)
+        return fetch_text(pool, ms, {m: wall or self.WALL for m in ms}, **kw)
+
+    def submit_src(self, verdict=None, fetch=None, **kw):
+        """All four classes resolved (distinct commits), a committed packed-smoke verdict, the fetch it names and the
+        params pinning it; returns the params' REPOPATH:SHA."""
         v = json.dumps(verdict or self.verdict()).encode()
         p = {**self.PARAMS, "smoke_verdict_sha256": sha(v), **kw}
-        self.make_src({"f0r1": A, "f0r2": D, "f0r3": E, "f0r4": B}, params=p, verdict=json.loads(v))
+        self.make_src({"f0r1": A, "f0r2": D, "f0r3": E, "f0r4": B}, params=p, verdict=json.loads(v),
+                      fetch=self.fetch() if fetch is None else fetch)
         return f"{PARAMS_PATH}:{sha((self.d / 'src' / PARAMS_PATH).read_bytes())}"
 
     def reset(self):
@@ -403,7 +455,8 @@ exec {sys.executable} "$@"''')
     def test_a_smoke_line_with_the_other_pools_name_stops_before_any_sbatch(self):
         # the sbatch gate does not read -J; the gpu line carrying the cpu name passes it and NAME_RE, not the name rule
         r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_SMOKE_SED='s/"eav139_f0s_gpu"/"eav139_f0s_cpu"/')
-        self.assert_stop(r, "line 000's -J [eav139_f0s_cpu] is not its name [eav139_f0s_gpu]")
+        self.assert_stop(r, "normalise the smoke lines")
+        self.assertIn("eav139_f0s_gpu: the job script is not right after -J and -o", r.stdout)
         self.assertEqual(self.sbatches(), [])
 
     def test_an_eav139_f0_job_in_the_queue_stops(self):
@@ -444,7 +497,7 @@ exec {sys.executable} "$@"''')
 
     def test_squeue_failure_stops(self):
         r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_SQ_RC="1")
-        self.assert_stop(r, "squeue failed (start)")
+        self.assert_stop(r, "squeue failed or timed out (start)")
 
     def test_only_the_legs_own_pool_balance_is_gated(self):
         for pool, env, acct in (("cpu", {"T_CUSED": "999.6"}, "m3246"), ("gpu", {"T_GUSED": "999.6"}, "m3246_g")):
@@ -478,11 +531,26 @@ exec {sys.executable} "$@"''')
                     "      /pscratch 1000  30000000 32212254720 - 1 0 0",           # eight fields
                     "      /pscratch 1000  30000000 32212254720 - 1 0 0 -\\n      /pscratch 1 30000000 3 - 1 0 0 -",
                     "      /home 1000  30000000 32212254720 - 1 0 0 -",
-                    "      /pscratch 10x0  30000000 32212254720 - 1 0 0 -"):
+                    "      /pscratch 10x0  30000000 32212254720 - 1 0 0 -",
+                    # read 4 finding 10: every field read, in the receipt's shape
+                    "      /pscratch 1000  21474836480 3221225472x - 1  10000000 11000000       -",   # hard limit
+                    "      /pscratch 1000  21474836480 32212254720 - 1  1e7 11000000       -",        # file quota
+                    "      /pscratch 1000  21474836480 32212254720 - 1x  10000000 11000000       -",  # files
+                    "      /pscratch 1000  21474836480 32212254720 - 1  10000000 11000000       ?",   # grace
+                    "      /pscratch 1000  21474836480 32212254720 ? 1  10000000 11000000       -"):  # grace
             r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_LFSRAW=raw)
             self.assert_stop(r, "could not read the pscratch quota")
             self.assertEqual(self.sbatches(), [])
             self.reset()
+        for raw in ("      /pscratch 1000  21474836480 21474836479 - 1  10000000 11000000       -",
+                    "      /pscratch 1000  21474836480 32212254720 - 1  10000000 9999999       -"):
+            r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_LFSRAW=raw)
+            self.assert_stop(r, "the pscratch quota row's hard limits")
+            self.reset()
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu",
+                    T_LFSRAW="      /pscratch 1000*  21474836480 32212254720 6d23h 5*  10000000 11000000       2d")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.reset()
         r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_LFSRAW="      /pscratch 1000*  30000000 32212254720 - 1 0 0 -")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)    # the '*' Lustre marks an over-quota usage with
 
@@ -561,7 +629,7 @@ exec {sys.executable} "$@"''')
         self.assertEqual(self.sbatches(), [])
         self.reset()
         v = self.verdict()
-        self.make_src({"f0r1": A, "f0r2": D, "f0r4": B}, verdict=v,        # f0r3 has no producer commit
+        self.make_src({"f0r1": A, "f0r2": D, "f0r4": B}, verdict=v, fetch=self.fetch(),   # f0r3: no producer commit
                       params={**self.PARAMS, "smoke_verdict_sha256": sha(json.dumps(v).encode())})
         pv = f"{PARAMS_PATH}:{sha((self.d / 'src' / PARAMS_PATH).read_bytes())}"
         r = self.go(M, "submit", self.bankv(), "-", pv)
@@ -599,7 +667,10 @@ exec {sys.executable} "$@"''')
         self.assertIn("squeue -u josephrb -h -o %i|%j|%T| -n eav139_f0p_cpu_000,eav139_f0p_cpu_001\n", c)
         self.assertEqual([l for l in c.splitlines() if l.startswith("scancel")], ["scancel 301"])   # ONE scancel
         self.assertNotIn("scontrol release", c)
-        self.assertIn("cancelled ids=[301]", (self.pw("submit") / "logs/cancel.txt").read_text())
+        # a failed sbatch is ambiguous (read 4 finding 4): the cancel ran, and the lock stays UNRESOLVED
+        self.assertIn("CANCEL FAILED ids=[301] names=[eav139_f0p_cpu_000 eav139_f0p_cpu_001] still queued=[] ambiguous=[1]",
+                      (self.pw("submit") / "logs/cancel.txt").read_text())
+        self.assertTrue(self.unresolved().is_file())
 
     def test_a_job_whose_sbatch_reply_was_lost_is_found_by_name_and_cancelled(self):
         pv = self.submit_src()                                   # read 3 finding 4: 302 is queued, its id never printed
@@ -608,7 +679,8 @@ exec {sys.executable} "$@"''')
         c = self.calls()
         self.assertEqual([l for l in c.splitlines() if l.startswith("scancel")], ["scancel 301 302"])
         self.assertEqual(len([l for l in c.splitlines() if l.startswith(("squeue -u", "scancel"))]), 3)   # bounded
-        self.assertIn("cancelled ids=[301 302]", (self.pw("submit") / "logs/cancel.txt").read_text())
+        self.assertIn("ids=[301 302]", (self.pw("submit") / "logs/cancel.txt").read_text())
+        self.assertIn("ambiguous=[1]", self.unresolved().read_text())    # read 4 finding 4: a late arrival is possible
         self.assertIn("intent eav139_f0p_cpu_001", (self.pw("submit") / "logs/submit-journal.txt").read_text())
         self.assertEqual((self.pw("submit") / "jobids.txt").read_text(), "301 eav139_f0p_cpu_000\n")
 
@@ -642,12 +714,19 @@ exec {sys.executable} "$@"''')
         self.assert_stop(r, "scontrol release of the 1 held jobs")
         self.assertIn("scancel 301\n", self.calls())
 
-    def test_a_failed_name_lookup_still_cancels_the_recorded_ids(self):
+    def unresolved(self):
+        return self.d / "ps/eav139-f0-submit.lock/UNRESOLVED"
+
+    def test_a_failed_name_lookup_cancels_nothing_and_leaves_the_unresolved_lock(self):
+        # read 4 finding 3 (the director, 2026-12-16: an id not under this run's names is never cancelled): with no
+        # lookup, no id is shown under this run's names, so none is sent to scancel; the lock stays UNRESOLVED
         pv = self.submit_src()
         r = self.go(M, "submit", self.bankv(), "-", pv, T_SBFAIL="302", T_SQN_RC="1")
         self.assert_stop(r, "sbatch eav139_f0p_cpu_001")
-        self.assertEqual([l for l in self.calls().splitlines() if l.startswith("scancel")], ["scancel 301"])
-        self.assertIn("CANCEL FAILED ids=[301]", r.stdout)
+        self.assertEqual([l for l in self.calls().splitlines() if l.startswith("scancel")], [])
+        self.assertIn("CANCEL FAILED ids=[]", r.stdout)
+        self.assertIn("queue after=[(squeue failed)]", r.stdout)
+        self.assertIn("CANCEL FAILED", self.unresolved().read_text())
 
     def test_a_committed_link_is_not_a_regular_file(self):
         pv = self.submit_src()                                   # git ls-tree prints a link as mode 120000
@@ -705,7 +784,7 @@ exec {sys.executable} "$@"''')
         for edit, why in (("s/TimeLimit=00:15:00/TimeLimit=00:30:00/", "time limit is not 00:15:00"),
                           ("s/NumNodes=1/NumNodes=2/", "does not ask for exactly one node"),
                           ("s/$/ ArrayTaskId=0/", "is an array"),
-                          ("s/QOS=debug/QOS=regular/", "QOS is not debug")):
+                          ("s/QOS=gpu_debug/QOS=gpu_regular/", "QOS is not debug")):
             self.reset()
             (self.d / "edit.301").write_text(edit + "\n")
             r = self.go(M, "smoke", self.bankv(), "-", "gpu")
@@ -752,9 +831,11 @@ exec {sys.executable} "$@"''')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertFalse((self.d / "ps/eav139-f0-submit.lock").exists())
         self.reset()
-        pv = self.submit_src()
-        r = self.go(M, "submit", self.bankv(), "-", pv, T_SBFAIL="302")
-        self.assert_stop(r, "sbatch eav139_f0p_cpu_001")
+        pv = self.submit_src()                       # a STOP after the sbatches whose cancel is clean
+        (self.d / "edit.302").write_text("s/Account=m3246/Account=m9999/\n")
+        r = self.go(M, "submit", self.bankv(), "-", pv)
+        self.assert_stop(r, "job 302 is not eav139_f0p_cpu_001 on m3246")
+        self.assertIn("cancelled ids=[", r.stdout)
         self.assertFalse((self.d / "ps/eav139-f0-submit.lock").exists())
 
     def test_a_job_still_queued_after_the_cancel_is_reported_as_cancel_failed(self):
@@ -765,7 +846,7 @@ exec {sys.executable} "$@"''')
         self.assertIn("still queued=[301|eav139_f0p_cpu_000|PENDING|]", (self.pw("submit") / "logs/cancel.txt").read_text())
 
     def test_a_fill_failure_stops_before_any_sbatch(self):
-        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_SMOKE_SED="s/{PW}/{PWX}/")
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_SMOKE_SED='s/"--exclusive"/"--exclusive{X}"/')
         self.assert_stop(r, "fill line 000")
         self.assertEqual(self.sbatches(), [])
 
@@ -807,6 +888,7 @@ exec {sys.executable} "$@"''')
 
     def test_a_malformed_queue_id_or_row_stops(self):
         for row in ("888_x|PENDING|arr_lane", "888_[0-4]x|PENDING|arr_lane", " 777|RUNNING|other_lane",
+                    "888_[,%-]|PENDING|arr_lane", "888_[1-]|PENDING|arr_lane", "888_[1,,2]|PENDING|arr_lane",   # read 4 f. 9
                     "777|running|other_lane", "777|other_lane"):
             r = self.go(M, "smoke", self.bankv(), "888:arr_lane,777:other_lane", "gpu", T_QROWS=row)
             self.assert_stop(r, "squeue printed a row that is not <id>|<state>|<name>| (start)")
@@ -817,6 +899,147 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_QRAW="777|RUNNING|other_lane")
         self.assert_stop(r, "squeue printed a row without its end mark (start): 777")
         self.assertEqual(self.sbatches(), [])
+
+    # ---------------------------------------------------------------- read 4
+    def test_a_well_formed_array_suffix_inherits_its_base_exemption(self):
+        for row in ("888_[1-3,5%2]|PENDING|arr_lane", "888_[0]|PENDING|arr_lane", "888_7|RUNNING|arr_lane"):
+            r = self.go(M, "smoke", self.bankv(), "888:arr_lane", "gpu", T_QROWS=row)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.reset()
+
+    def test_production_refuses_a_packed_smoke_fetch_that_did_not_complete_or_pass(self):
+        # read 4 finding 1 (B1): the walls come from the committed fetch the verdict names, and only from a pass
+        ms = self.members()
+        for kw, why in (({"state": "FAILED"}, "sacct"), ({"state": "TIMEOUT"}, "sacct"),
+                        ({"rcs": {ms[1]: 3}}, f"member {ms[1]}'s status"), ({"pack_rc": 1}, "pack"),
+                        ({"fetch_rc": 3}, "rc=0"), ({"error": True}, "FETCH-ERROR")):
+            self.reset()
+            pv = self.submit_src(fetch=self.fetch(**kw))
+            r = self.go(M, "submit", self.bankv(), "-", pv)
+            self.assert_stop(r, "f0_gates.py production")
+            self.assertIn("REFUSED", r.stdout)
+            self.assertIn(why, r.stdout)
+            self.assertEqual(self.sbatches(), [])
+        self.reset()                                   # the verdict declares walls its fetch does not measure
+        pv = self.submit_src(fetch=self.fetch(wall=599))
+        r = self.go(M, "submit", self.bankv(), "-", pv)
+        self.assert_stop(r, "f0_gates.py production")
+        self.assertIn("are not the ones its fetch measures", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_production_reads_the_fetch_as_a_blob_of_an_ancestor_of_m(self):
+        pv = self.submit_src()
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_UNCOMMITTED=FETCH_PATH)
+        self.assert_stop(r, f"the smoke verdict's fetch {FETCH_PATH} is not a regular file committed at {FETCHC}")
+        self.assertEqual(self.sbatches(), [])
+        self.reset()
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_NOTANC="1")
+        self.assert_stop(r, f"the smoke verdict's fetch commit {FETCHC} is not an ancestor of M")
+        self.assertEqual(self.sbatches(), [])
+        self.reset()
+        r = self.go(M, "submit", self.bankv(), "-", pv)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"git -C {self.pw('submit')}/deploy/wrapper cat-file blob {FETCHC}:{FETCH_PATH}", self.calls())
+        self.assertEqual((self.pw("submit") / "job/smoke-fetch.out").read_bytes(), self.fetch())
+
+    def test_a_plan_line_without_its_hold_refuses_before_any_sbatch(self):
+        # read 4 finding 2 (B2): f0_gates.py sbatch allows --hold, it does not require it; the plan check does
+        for mode, arg in (("smoke", "gpu"), ("packsmoke", "cpu")):
+            r = self.go(M, mode, self.bankv(), "-", arg, T_SMOKE_SED='s/"--hold",//')
+            self.assert_stop(r, f"normalise the {mode} lines")
+            self.assertIn("not a held sbatch", r.stdout)
+            self.assertEqual(self.sbatches(), [])
+            self.reset()
+        pv = self.submit_src()
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_SMOKE_SED='s/"--hold",//')
+        self.assert_stop(r, "normalise the submit lines")
+        self.assertIn("eav139_f0p_cpu_000: not a held sbatch", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_member_not_in_the_plan_refuses_before_any_sbatch(self):
+        # read 4 finding 2 (B2): a same-class swap (job 000's first member replaced by job 001's first), before the
+        # plan's hash (the coverage check) and after it (the in-memory sha256)
+        t = json.loads((REPO / TABLE).read_text())
+        f1 = sorted(m["name"] for m in t["members"] if m["class"] == "f0r1")
+        swap = f's/"{f1[0]}"/"{f1[4]}"/'
+        pv = self.submit_src()
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_SMOKE_SED=swap)
+        self.assert_stop(r, "normalise the submit lines")
+        self.assertIn("the plan does not run every table member exactly once", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+        self.reset()
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_PLANSED=swap)
+        self.assert_stop(r, "fill line 000")
+        self.assertIn("the plan is not the bytes f0_gates.py printed", r.stdout)
+        self.assertEqual(self.sbatches(), [])
+
+    def test_an_id_not_under_this_runs_names_is_never_cancelled(self):
+        # read 4 finding 3 (B3): sbatch replies another lane's id 777 (its job queued under its own name); 301, ours,
+        # is cancelled by name; 777 never reaches scancel, and the lock stays UNRESOLVED
+        (self.d / "q.777").write_text("777|cov2d_other|PENDING|\n")
+        (self.d / "job.777").write_text("JobId=777 JobName=cov2d_other Account=m3246 QOS=regular_1 JobState=PENDING "
+                                        "Reason=Priority NumNodes=1 TimeLimit=02:00:00 Features=cpu\n")
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_SBWRONG="301:777")
+        self.assert_stop(r, "job 777")
+        sc = [l for l in self.calls().splitlines() if l.startswith("scancel")]
+        self.assertEqual(sc, ["scancel 301"])
+        self.assertIn("recorded id 777 is not queued under this run's names: never cancelled", r.stdout)
+        self.assertTrue((self.d / "q.777").exists())
+        self.assertTrue(self.unresolved().is_file())
+
+    def test_a_hung_sbatch_is_killed_and_leaves_the_unresolved_lock(self):
+        # read 4 finding 4 (B4): the reply never comes and the call ignores TERM; -k kills it, the cancel runs, and
+        # the lock stays with UNRESOLVED in it, so the next run STOPs on it
+        import time
+        self.TO = "TO_K=1; TO_Q=2; TO_SB=2"
+        self.make_src({"f0r1": None, "f0r2": None, "f0r3": None, "f0r4": B})
+        t0 = time.monotonic()
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_SBHANG="301")
+        self.assertLess(time.monotonic() - t0, 30)
+        self.assert_stop(r, "sbatch eav139_f0s_gpu failed or timed out (its job may exist)")
+        pid = int((self.d / "hung.pid").read_text())
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
+        self.assertEqual([l for l in self.calls().splitlines() if l.startswith("scancel")], ["scancel 301"])
+        self.assertIn("ambiguous=[1]", self.unresolved().read_text())
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu")
+        self.assert_stop(r, f"the submit lock {self.d}/ps/eav139-f0-submit.lock exists")
+        self.assertIn("if it holds UNRESOLVED", r.stdout)
+
+    def test_a_read_back_with_a_field_twice_stops(self):
+        # read 4 finding 5: one value per gated field (a contradictory record, or the field's text inside another)
+        for edit, f in (("s/TimeLimit=00:15:00/TimeLimit=09:00:00/; s/$/ TimeLimit=00:15:00/", "TimeLimit"),
+                        ("s/$/ Comment=x QOS=gpu_debug/", "QOS"), ("s/$/ Reason=JobHeldUser/", "Reason"),
+                        ("s/$/ Account=m3246_g/", "Account")):
+            self.reset()
+            (self.d / "edit.301").write_text(edit + "\n")
+            r = self.go(M, "smoke", self.bankv(), "-", "gpu")
+            self.assert_stop(r, f"job 301's record has 2 {f}= fields, not one")
+            self.assertNotIn("scontrol release", self.calls())
+
+    def test_the_cpu_regular_qos_reads_back_with_a_digit_suffix_only(self):
+        # the director, 2026-12-16: CPU regular reads back as regular_1 (the receipts); regular_x is refused
+        pv = self.submit_src()
+        r = self.go(M, "submit", self.bankv(), "-", pv)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("QOS=regular_1", r.stdout)
+        for bad in ("regular_x", "regular_", "gpu_regular", "regular_1x"):
+            self.reset()
+            (self.d / "edit.301").write_text(f"s/QOS=regular_1/QOS={bad}/\n")
+            r = self.go(M, "submit", self.bankv(), "-", pv)
+            self.assert_stop(r, "job 301's QOS is not regular for the cpu pool")
+            self.assertNotIn("scontrol release", self.calls())
+
+    def test_the_production_balance_boundary_is_exact(self):
+        # read 4 finding 12: 56 jobs x 0:16 = 53760/3600 = 14.9333.. node-h; balance 29.8666 halves to 14.9333 < it
+        pv = self.submit_src(time_limit="00:16:00")
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_CUSED="0", T_CALLOC="29.8666")
+        self.assert_stop(r, "iris: this submit's 53760/3600 node-h is above half the m3246 balance [29.8666 - 0]")
+        self.assertEqual(self.sbatches(), [])
+        self.reset()
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_CUSED="0", T_CALLOC="29.8667")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(self.sbatches()), 56)
 
     def test_postfetch_publishes_after_the_tee_ends(self):
         r = self.go(M, "postfetch")

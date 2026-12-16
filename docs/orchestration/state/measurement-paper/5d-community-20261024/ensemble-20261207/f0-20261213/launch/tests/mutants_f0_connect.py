@@ -76,12 +76,22 @@ MUTANTS = [
     ("F7-newline-walk", F, '  case "$rel" in *$\'\\n\'*) return 1 ;; esac\n  case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac\n  IFS=/ read -r -a parts <<< "$rel"\n  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n  [ "$cur" = "$1" ] && ',
      '  case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac\n  IFS=/ read -r -a parts <<< "$rel"\n  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n  '),
     ("F8-logs-dir-link", F, 'if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then', 'if [ -d "$PW/logs" ]; then'),
-    ("F9-log-glob", F, '  logs+=("$PW"/logs/member-*.log "$PW"/logs/login.log', '  logs+=("$PW"/logs/*.out "$PW"/logs/*.log "$PW"/logs/login.log'),
-    ("F10-member-glob", F, '"$PW"/rerun-*-*.json', '"$PW"/rerun*.json'),
+    # read 4 finding 6: member artifacts from the bound SubmitLines only (a glob back in), the rows filtered, the
+    # script at its position
+    ("F9-log-glob", F, '  for m in "${BMEMS[@]}"; do logs+=("$PW/logs/member-${m%%:*}-${m#*:}.log"); done', '  logs+=("$PW"/logs/member-*.log)'),
+    ("F10-member-glob", F, '"$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv; do', '"$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv "$PW"/rerun-*-*.json; do'),
+    ("F20-status-glob", F, '  for m in "${BMEMS[@]}"; do logs+=("$PW/status/member-${m%%:*}-${m#*:}.rc"); done', '  logs+=("$PW"/status/member-*.rc)'),
+    ("F21-sacct-rows-unfiltered", F, ' && " ${BIDS[*]} " == *" $base "* ]]; then echo "$row"', ' || true ]]; then echo "$row"'),
+    ("F22-script-anywhere", F, '  [[ $sl == *" -J $name -o $PW/logs/%x_%j.out $PW/job/sbatch_f0_"* ]] || return 1\n  read -r -a w <<< "${sl#*" -J $name -o $PW/logs/%x_%j.out $PW/job/sbatch_f0_"}"',
+     '  [[ $sl == *" $PW/job/sbatch_f0_"* ]] || return 1\n  read -r -a w <<< "${sl#*" $PW/job/sbatch_f0_"}"'),
+    ("F23-member-pool-free", F, '    member.sh) [ "${#w[@]}" = 6 ] && [ "${w[5]}" = "$pool" ] || return 1', '    member.sh) [ "${#w[@]}" -ge 6 ] || return 1'),
+    ("F24-script-pw-free", F, '  [ "${w[1]}" = "$PW" ] && [[', '  [['),
+    # read 4 finding 7: the ledger's byte count
+    ("F25-ledger-bytes-unchecked", F, '  if [ -z "$js" ] || [ "$jb" != "$js" ]; then', '  if false; then'),
     ("F11-show-same", F, '  if ! same "$1" 4 5; then', '  if false; then'),
     ("F12-manifest-same", F, '      elif ! same "$PW/$rel" 4; then', '      elif false; then'),
-    ("F13-pair-name-unchecked", F, '        [ "${rest%%|*}" = "$name" ] && [[', '        [['),
-    ("F17-pair-pw-unchecked", F, ' && [[ "${rest#*|} " == *" $PW/job/sbatch_f0_"* ]] && ok=1', ' && ok=1'),
+    ("F13-pair-name-unchecked", F, '        [ "${rest%%|*}" = "$name" ] && mems=', '        mems='),
+    ("F17-pair-pw-unchecked", F, ' && mems=$(bindline "$name" "${rest#*|}") && ok=1', ' && ok=1'),
     ("F18-pair-two-rows-ok", F, '      if [ "$hit" = 1 ] && [ "$ok" = 1 ]; then', '      if [ "$ok" = 1 ]; then'),
     ("F19-ledger-descriptors-unchecked", F, 'elif ! same "$J" 6 7; then', 'elif false; then'),
     ("F14-jobline-form-free", F, 'if [[ $id =~ ^[0-9]+$ && $name =~ $NRE ]]; then', 'if [[ $id =~ ^[0-9]+$ ]]; then'),
@@ -90,7 +100,7 @@ MUTANTS = [
     ("F2-symlink", F, '[ ! -L "$cur" ] || return 1; done', 'true; done'),
     ("F3-hardlink", F, '[ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]', '[ -f "$cur" ]'),
     ("F4-pw-re", F, '[[ $2 =~ ^eav139-f0-(smoke|packsmoke|submit)-', '[[ $2 =~ ^eav139-f0-([a-z]+)-'),
-    ("F5-sacct-ids", F, '  sacct -j "$(IFS=,; echo "${BIDS[*]}")" -P', '  sacct -j "${BIDS[0]}" -P'),
+    ("F5-sacct-ids", F, '  sa=$(sacct -j "$(IFS=,; echo "${BIDS[*]}")" -P', '  sa=$(sacct -j "${BIDS[0]}" -P'),
     ("F6-no-pw-dir", F, '[ -d "$PW" ] && [ ! -L "$PW" ] || {', 'true || {'),
 ]
 

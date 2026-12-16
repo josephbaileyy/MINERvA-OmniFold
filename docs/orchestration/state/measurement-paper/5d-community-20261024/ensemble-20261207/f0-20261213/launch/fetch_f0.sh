@@ -8,13 +8,17 @@
 # Printed: the job list PW/jobids.txt ("<id> <name>" per line, as the login wrote it on each sbatch), read ONCE through
 # descriptors checked against the path (read 3 finding 11), printed only if every line is an id and a name of this PW's
 # mode (smoke eav139_f0s_<pool>, packsmoke eav139_f0k_<pool>, submit eav139_f0p_<pool>_<NNN>), else a diagnostic only,
-# nothing is asked of sacct and the fetch is rc 3 (no file: a partial submit, reported as such). Each pair is then BOUND
-# to this PW (read 3 finding 10): one sacct -X of the ids must give, for each id, one row with exactly its name and a
-# SubmitLine running this PW's own job script (<PW>/job/sbatch_f0_*); sacct (job and steps) is printed for the bound
-# ids only, and a pair that does not bind is a FETCH-ERROR. The logs, by name: each bound job's stdout
-# logs/<name>_<id>.out and environment log logs/env-<pool>-<id>.log; the members' logs/member-*.log and
-# status/member-*.rc; the login's own logs/login.log, cancel.txt, sbatch-lines.txt, submit-journal.txt and tee.rc;
-# census.json and census.sha256; job/jobs.tsv; every rerun-<pool>-<member>.json and manifest-<pool>-<member>.tsv; then a
+# nothing is asked of sacct and the fetch is rc 3 (no file: a partial submit, reported as such). Its byte count is
+# checked against the bytes read (a NUL, a lost trailing newline or a line appended during the read: read 4 finding 7).
+# Each pair is then BOUND to this PW (read 3 finding 10, read 4 finding 6): one sacct -X of the ids must give, for each
+# id, one row with exactly its name and a SubmitLine whose words are, at their positions, `-J <name> -o
+# <PW>/logs/%x_%j.out <PW>/job/sbatch_f0_<member|pack>.sh <PW> <M> <producer>` then the member and its pool, or the
+# pool and the pack's members; sacct (job and steps) is asked for the bound ids only, and every row it prints is
+# checked to be a bound id's (a row of another job is a FETCH-ERROR, not printed); a pair that does not bind is a
+# FETCH-ERROR. The logs, by name: each bound job's stdout logs/<name>_<id>.out and environment log
+# logs/env-<pool>-<id>.log; for each member a BOUND SubmitLine names (never a glob): logs/member-<pool>-<m>.log,
+# status/member-<pool>-<m>.rc, rerun-<pool>-<m>.json and manifest-<pool>-<m>.tsv; the login's own logs/login.log,
+# cancel.txt, sbatch-lines.txt, submit-journal.txt and tee.rc; census.json and census.sha256; job/jobs.tsv; then a
 # MANIFEST of every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). Not under set -u.
 # Content is printed only from a PLAIN file: no newline in its path, every component below PW a real directory or file
 # (no symlink), one hard link, not under deploy/, no ".npz" anywhere in its name; anything else is listed as SKIPPED,
@@ -69,9 +73,14 @@ elif ! exec 6< "$J" 7< "$J"; then
 elif ! same "$J" 6 7; then
   exec 6<&- 7<&-; fail "jobids.txt changed between the check and the read (not read; sacct not asked)"
 else
+  js=$(stat -L -c %s /dev/fd/7) && [[ $js =~ ^[0-9]+$ ]] || js=
   jh=$(sha256sum <&6) && jh=${jh%% *} && [[ $jh =~ ^[0-9a-f]{64}$ ]] || { jh=; fail "sha256sum jobids.txt"; }
   jl=$(cat <&7) || { jl=; fail "jobids.txt unreadable (sacct not asked)"; }
   exec 6<&- 7<&-
+  jb=$(printf '%s\n' "$jl" | wc -c) && jb=${jb//[^0-9]/} || jb=
+  if [ -z "$js" ] || [ "$jb" != "$js" ]; then   # read 4 finding 7: the bytes read are the file's, one newline each
+    jh=; fail "jobids.txt is $js bytes, its lines $jb (a NUL, no trailing newline, or written during the read)"
+  fi
   n=0; bad=; ids=(); nms=()
   while IFS= read -r line; do
     n=$((n + 1)); id=${line%% *}; name=${line#* }
@@ -85,29 +94,55 @@ else
     echo "== FILE jobids.txt sha256=$jh lines=${#PIDS[@]}"; printf '%s\n' "$jl"; echo
   fi
 fi
-BIDS=(); BNAMES=()
+BIDS=(); BNAMES=(); BMEMS=()
+bindline() {   # bindline <name> <SubmitLine>: prints the members (pool:member ...) if the line runs this PW's job script
+  # with this name at its positions (read 4 finding 6), else nothing and rc 1
+  local name=$1 sl=" $2 " pool w=() m out=()
+  pool=${name#eav139_f0?_}; pool=${pool%%_*}
+  [[ $sl == *" -J $name -o $PW/logs/%x_%j.out $PW/job/sbatch_f0_"* ]] || return 1
+  read -r -a w <<< "${sl#*" -J $name -o $PW/logs/%x_%j.out $PW/job/sbatch_f0_"}"
+  [ "${w[1]}" = "$PW" ] && [[ ${w[2]} =~ ^[0-9a-f]{40}$ && ${w[3]} =~ ^[0-9a-f]{40}$ ]] || return 1
+  case "${w[0]}" in
+    member.sh) [ "${#w[@]}" = 6 ] && [ "${w[5]}" = "$pool" ] || return 1; out=("$pool:${w[4]}") ;;
+    pack.sh)   [ "${#w[@]}" -ge 6 ] && [ "${w[4]}" = "$pool" ] || return 1
+               for m in "${w[@]:5}"; do out+=("$pool:$m"); done ;;
+    *) return 1 ;;
+  esac
+  for m in "${out[@]}"; do [[ ${m#*:} =~ ^[A-Za-z0-9_.-]+$ ]] || return 1; done
+  echo "${out[*]}"
+}
 if [ "${#PIDS[@]}" -gt 0 ]; then
-  # one sacct row per id: exactly its name, and a SubmitLine that runs THIS PW's job script (a PW name is unique)
+  # one sacct row per id: exactly its name, and a SubmitLine that runs THIS PW's own job script (a PW name is unique)
   sb=$(sacct -X -n -P -j "$(IFS=,; echo "${PIDS[*]}")" -o JobID,JobName,SubmitLine); src=$?
   if [ "$src" != 0 ]; then
     fail "sacct (the pairs) rc $src"
   else
     for ((x = 0; x < ${#PIDS[@]}; x++)); do
-      id=${PIDS[$x]}; name=${PNAMES[$x]}; hit=0; ok=0
+      id=${PIDS[$x]}; name=${PNAMES[$x]}; hit=0; ok=0; mems=
       while IFS= read -r row; do
         [ "${row%%|*}" = "$id" ] || continue
         hit=$((hit + 1)); rest=${row#*|}
-        [ "${rest%%|*}" = "$name" ] && [[ "${rest#*|} " == *" $PW/job/sbatch_f0_"* ]] && ok=1
+        [ "${rest%%|*}" = "$name" ] && mems=$(bindline "$name" "${rest#*|}") && ok=1
       done <<< "$sb"
-      if [ "$hit" = 1 ] && [ "$ok" = 1 ]; then BIDS+=("$id"); BNAMES+=("$name"); echo "job $id $name bound to this PW"
-      else fail "job $id $name is not bound to this PW (sacct rows $hit; name and this PW's job script: $ok)"; fi
+      if [ "$hit" = 1 ] && [ "$ok" = 1 ]; then
+        BIDS+=("$id"); BNAMES+=("$name"); read -r -a mm <<< "$mems"; BMEMS+=("${mm[@]}")
+        echo "job $id $name bound to this PW (members ${mems})"
+      else fail "job $id $name is not bound to this PW (sacct rows $hit; name and this PW's job script at its position: $ok)"; fi
     done
   fi
 fi
 if [ "${#BIDS[@]}" -gt 0 ]; then
   echo "== sacct ${BIDS[*]}"
-  sacct -j "$(IFS=,; echo "${BIDS[*]}")" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES \
-    || fail "sacct rc $?"
+  sa=$(sacct -j "$(IFS=,; echo "${BIDS[*]}")" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES)
+  src=$?
+  [ "$src" = 0 ] || fail "sacct rc $src"
+  while IFS= read -r row; do                     # read 4 finding 6: only the bound ids' rows (job and steps)
+    [ -n "$row" ] || continue
+    id=${row%%|*}; base=${id%%.*}
+    if [ "$row" = "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES" ]; then echo "$row"
+    elif [[ $id =~ ^[0-9]+(\.[A-Za-z0-9_+-]+)?$ && " ${BIDS[*]} " == *" $base "* ]]; then echo "$row"
+    else fail "sacct printed a row of a job not bound to this PW: [${row%%|*}] (not printed)"; fi
+  done <<< "$sa"
 fi
 show() {   # show <plain path>: two descriptors, then the second walk; each command's status checked before the header
   local h s
@@ -124,17 +159,18 @@ if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then
     pool=${BNAMES[$x]#eav139_f0?_}; pool=${pool%%_*}
     logs+=("$PW/logs/${BNAMES[$x]}_${BIDS[$x]}.out" "$PW/logs/env-$pool-${BIDS[$x]}.log")
   done
-  logs+=("$PW"/logs/member-*.log "$PW"/logs/login.log "$PW"/logs/cancel.txt "$PW"/logs/sbatch-lines.txt
-         "$PW"/logs/submit-journal.txt "$PW"/logs/tee.rc)
+  for m in "${BMEMS[@]}"; do logs+=("$PW/logs/member-${m%%:*}-${m#*:}.log"); done   # bound members only (read 4 f. 6)
+  logs+=("$PW"/logs/login.log "$PW"/logs/cancel.txt "$PW"/logs/sbatch-lines.txt "$PW"/logs/submit-journal.txt "$PW"/logs/tee.rc)
 else
   logs=(); { [ -e "$PW/logs" ] || [ -L "$PW/logs" ]; } && echo "== SKIPPED logs (not a plain directory; nothing under it listed)"
 fi
 if [ -d "$PW/status" ] && [ ! -L "$PW/status" ]; then
-  logs+=("$PW"/status/member-*.rc)
+  for m in "${BMEMS[@]}"; do logs+=("$PW/status/member-${m%%:*}-${m#*:}.rc"); done
 elif [ -e "$PW/status" ] || [ -L "$PW/status" ]; then
   echo "== SKIPPED status (not a plain directory; nothing under it listed)"
 fi
-for f in "${logs[@]}" "$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv "$PW"/rerun-*-*.json "$PW"/manifest-*-*.tsv; do
+for m in "${BMEMS[@]}"; do logs+=("$PW/rerun-${m%%:*}-${m#*:}.json" "$PW/manifest-${m%%:*}-${m#*:}.tsv"); done
+for f in "${logs[@]}" "$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv; do
   [ -e "$f" ] || [ -L "$f" ] || continue
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, a newline, deploy/ or npz)"; fi
 done
