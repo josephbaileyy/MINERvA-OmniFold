@@ -43,7 +43,7 @@ and got 8.972756120489265e19, against production's 8.972756120489268e19: 3e-16 r
 | `fetch_potread.sh` | read-only fetch: the job id through a checked descriptor; the logs by exact name (login.log, cancel.txt, sbatch-line.txt, tee.rc, job-<id>.out/.err, env-<id>.log); the bound sums; the two outputs; a MANIFEST |
 | `fill_potread_pins.py` | generates `readset-potread.tsv` (from `2d-unfolding/playlist_manifests/MEFHC_Data.txt`) and `expected-u.json` (from potcheck.json, duplicate keys refused), validates both with the reader's own loaders; fills the BOUND block and the launcher pins; `--check` fails on any drift |
 | `fence-build.json` | job_fence_check at build (branch base origin/main 1a0b5963 plus this package): 0 hits over 1818 rows, 36 protected paths, 361 atime files |
-| `tests/` | `test_pot_meta_sum.py` (27), `test_potread_login.py` (52, with the job script's own checks), `test_potread_connect.py` (29), `mutants_potread.py` (108) |
+| `tests/` | `test_pot_meta_sum.py` (27), `test_potread_login.py` (53, with the job script's own checks), `test_potread_connect.py` (29), `mutants_potread.py` (117) |
 | `reads/` | read 1 (codex-school2, high, at af90adec) and read 2 (the same, at fc5ce801): each verbatim report, its prompt and run record, and a `DISPOSITIONS.md` |
 | `mutant-runs/` | mutant receipts: the full run at cc926328 (97/97), and the full run at the PR head ac587067 (108/108), which covers the read-2 mutants |
 
@@ -71,6 +71,16 @@ Built from the F0 launch package (`lane/eav139-f0-launch-20261214`, PR #2196).
   - login: the read-back record must begin `JobId=<id>`; the quota's used field must be digits with an optional `*`;
   - fetch: the id file's byte size must match its digits (and at most one newline); `out.partial` present, or only one
     of the two results, is an error, and out.partial is pruned from the MANIFEST.
+- GPU re-bind (the director's GPU-only rule of 2026-12-15, "no new m3246 CPU"; plan accepted 2026-12-16, no new read;
+  the job script is byte-identical):
+  - login: iris reads the `m3246_g` row; sbatch takes login_t0.sh's SB flags, `-A m3246_g -C gpu --gpus-per-node=4`,
+    with `-q debug`; the read-back requires `Account=m3246_g`, exactly `QOS=gpu_debug`, `Features=gpu` and
+    `TresPerNode=gres/gpu:4` (gated, no longer only printed);
+  - tests: the fake sbatch reads back Slurm's GPU forms (QOS `gpu_<q>`: `arrays-a-run-20261211/debug-20261216T072503Z/s.out:50`;
+    `TresPerNode=gres/gpu:4`: `final-members-run-20261211/smoke-20261211T064149Z/s.out:69`); a planted test refuses
+    `Account=m3246` and a missing, `cpu`, empty or compound Features; mutants G1-G9;
+  - limit: no committed Perlmutter receipt shows a GPU job's Features field. The gate assumes Slurm echoes the `-C`
+    value (`Features=gpu`), as login_t0.sh does; any other form STOPs and cancels the job before it runs.
 
 ## The login, in order (each step refuses with STOP)
 
@@ -86,16 +96,17 @@ Built from the F0 launch package (`lane/eav139-f0-launch-20261214`, PR #2196).
 4. **Deploy.** A fresh clone at M, clean, then the BOUND block: exactly 9 rows, `sha256sum -c --strict`, over the
    reader, the job script, the two generated files, their two sources, job_fence_check.py, make_readset.py and the
    protected-path config make_readset reads. BSHA, the sha256 of bound.sha256, goes to the job.
-5. **Budget.** iris: 0.5 node-h is at most half the m3246 balance. lfs: at least 1 GiB of headroom. The job script
+5. **Budget.** iris: 0.5 GPU node-h is at most half the m3246_g balance. lfs: at least 1 GiB of headroom. The job script
    copy must match its bound digest.
 6. **Just before sbatch:**
    - `job_fence_check.py --repo <clone> --readset <bound readset>`, which must give rc 0, 0 hits, 1818 rows, 36
      protected paths and no read-mode mismatch;
    - then the fence of step 2 again, last, so no queue or sacct change hides behind the scan;
-   - then sbatch `-A m3246 -C cpu -q debug -t 00:30:00 -N 1 --exclusive --no-requeue -J eav139_potread`, whose output
+   - then sbatch `-A m3246_g -C gpu --gpus-per-node=4 -q debug -t 00:30:00 -N 1 --exclusive --no-requeue -J eav139_potread`, whose output
      must be the bare job id;
-   - then the read-back, which must find one record, JobId that id, with that name, account, QOS, time limit and
-     node count, and not an array (Features, Requeue and OverSubscribe are printed, not gated);
+   - then the read-back, which must find one record, JobId that id, with that name, `Account=m3246_g`,
+     `QOS=gpu_debug`, the time limit, one node, `Features=gpu` and `TresPerNode=gres/gpu:4`, and not an array
+     (Requeue and OverSubscribe are printed, not gated);
    - then SUBMITTED.
 
 The job fence check therefore runs twice: at build (`fence-build.json`, and a test that reruns it on this checkout)
@@ -105,6 +116,9 @@ and on the login just before sbatch.
 
 - **Route R2, as ruled, so the TSV has no per-file staged sha256.** There is no staged copy, and hashing 0.9 TiB would
   mean reading every byte. Each row records size and mtime instead.
+- **GPU node, not the spec's CPU node.** `POT-TOTAL-SPEC.txt:90,93,95` gives one CPU debug node on pool m3246. The
+  director's GPU-only rule (2026-12-15) moves it to one GPU debug node on m3246_g, at the same 0:30 and 0.5 node-h.
+  The job itself is unchanged.
 - **Run it on the fleet.** The real-fence tests and the launcher tests run against this checkout. On a host the power
   predicate does not list, the launcher tests skip by design, so the mutant runner's skip gate refuses there.
 - **What the job script's local tests reach.** `JobScriptInside` runs a copy whose PW pattern and conda paths point
@@ -120,6 +134,7 @@ and on the login just before sbatch.
 
 ## Cost
 
-- Budget: 1 CPU debug node, time limit 0:30, at most 0.5 node-h (the spec's figure, about 0.3 expected).
+- Budget: 1 GPU debug node (m3246_g), time limit 0:30, at most 0.5 GPU node-h (the spec's figure, about 0.3 expected; the
+  job is serial with no srun, so the node's GPUs sit idle).
 - The read touches only the Meta tree of 1818 files, with 16 workers.
 - Lane effort is in the spec.
