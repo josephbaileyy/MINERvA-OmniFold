@@ -143,6 +143,7 @@ MUTANTS = {
  "Q-sparse-wrapper-unchecked": ("for listed, root in ((SPARSE_REQUIRED, producer), (SPARSE_WRAPPER, wrapper)):",
                                  "for listed, root in ((SPARSE_REQUIRED, producer),):"),
  "Q-sparse-wrapper-in-producer": ("(SPARSE_WRAPPER, wrapper)):", "(SPARSE_WRAPPER, producer)):"),
+ 'G-validation-plan-copy-unchecked': ('        raise Refused("validation_pass: the plan\'s fix_validation is not the verdict\'s (set new\'s passes read the plan\'s copy)")', '        pass'),   # KNOWN_ISSUES 121
  'G-validation-not-canonical': ('raise Refused("validation_pass: a product or record is not at its canonical path in the verdict\'s PW")', 'pass'),
  'G-validation-any-pw': ('raise Refused(f"validation_pass: the verdict\'s PW {pw!r} is not an ensemble-ll5d-validation-<UTC> path")', 'pass'),
  'P-validation-dup-row': ('                                  or len(out) != len(mlt.VALIDATION_SET)):', '                                  or False):'),

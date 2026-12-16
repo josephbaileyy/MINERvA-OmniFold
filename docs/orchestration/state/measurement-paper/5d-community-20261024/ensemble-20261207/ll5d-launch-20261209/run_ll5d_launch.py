@@ -402,6 +402,12 @@ def validation_gate(ref, wrapper: Path, table: dict, table_ref: dict, *, scratch
             and DONE_MARKER.fullmatch(str(done["path"])[len(f"{base}/{val_m['name']}/"):])
             and fixval.get("path") == f"{base}/rerun/{val_m['name']}.json"):
         raise Refused("validation_pass: the stat-1 done marker or fixval-check record is not at its canonical path")
+    fix_validation = {"done": {"path": done["path"], "sha256": done["sha256"]},
+                      "fixval": {"path": fixval["path"], "sha256": fixval["sha256"]}}
+    # KNOWN_ISSUES 121: set new's main and repeat passes read the PLAN's copy (g["plan"]["gates"]["validation_pass"]
+    # ["fix_validation"]), not this return; a plan whose copy is not the verdict's would hand them other references
+    if ref.get("fix_validation") != fix_validation:
+        raise Refused("validation_pass: the plan's fix_validation is not the verdict's (set new's passes read the plan's copy)")
     files += [done, fixval]
     if scratch is not None:
         base = Path(scratch).resolve()
@@ -418,9 +424,7 @@ def validation_gate(ref, wrapper: Path, table: dict, table_ref: dict, *, scratch
             if not regular or rp.sha256_file(path) != f["sha256"]:
                 raise Refused(f"purge gate: {path} is gone or not its recorded sha256 (an RS5 product was purged?)")
     return {"pass": True, "products": {k: p["sha256"] for k, p in sorted(products.items())},
-            "fix_validation": {"done": {"path": done["path"], "sha256": done["sha256"]},
-                               "fixval": {"path": fixval["path"], "sha256": fixval["sha256"]}},
-            "purge_checked": scratch is not None}
+            "fix_validation": fix_validation, "purge_checked": scratch is not None}
 
 
 def debug_receipt_bytes(spec, which: str | None = None, scratch: Path | None = None) -> tuple[bytes, dict]:
