@@ -226,6 +226,17 @@ class PrepDerivation(unittest.TestCase):
                 with self.subTest(case=bad.name):
                     self.assertEqual(run(MP.main, ["--check", str(bad)])[0], 1)
 
+    def test_the_job_is_one_m3246_g_gpu_node(self):
+        """E9 (the director, 2026-12-15): one m3246_g gpu node, requested as every m3246_g job here is."""
+        child = (HERE / "sbatch_pvl_prep139.sh").read_text().splitlines()
+        sb = [ln for ln in child if ln.startswith("#SBATCH")]
+        for must in ("#SBATCH --account=m3246_g", "#SBATCH --constraint=gpu", "#SBATCH --nodes=1",
+                     "#SBATCH --gpus-per-node=4", "#SBATCH --exclusive"):
+            self.assertEqual(sb.count(must), 1, must)
+        self.assertEqual([ln for ln in sb if ln.startswith(("#SBATCH --account", "#SBATCH -A", "#SBATCH --constraint",
+                                                            "#SBATCH -C", "#SBATCH --nodes", "#SBATCH -N"))],
+                         ["#SBATCH --account=m3246_g", "#SBATCH --constraint=gpu", "#SBATCH --nodes=1"])
+
     def test_ratios_only(self):
         """E6 (DIR-RULING-2K-RATIOS-ONLY-20261214): the one step loop runs ratios and never cells."""
         child = (HERE / "sbatch_pvl_prep139.sh").read_text().splitlines()
