@@ -1,0 +1,16 @@
+2026-12-16T02:29:34Z START head=bd859262adc91db275e4d8bc98864b7c86ac7fec (ops GO slot 1)
+unmutated suite: 83 tests OK, none skipped, in the mirrored tree
+KILLED    the smoke takes any QOS                          by test_the_smoke_refuses_a_qos_other_than_debug
+KILLED    a GPU QOS of another stem is accepted            by test_the_smoke_accepts_gpu_debug_and_no_other_gpu_form
+KILLED    the full run also takes gpu_<the GO's QOS>       by test_the_smoke_accepts_gpu_debug_and_no_other_gpu_form
+KILLED    the lanes run at a fixed 8                       by test_T0_LANES_is_an_integer_from_1_to_8_and_unset_is_8
+KILLED    the queue is read before T0_LANES is checked     by test_T0_LANES_is_an_integer_from_1_to_8_and_unset_is_8
+KILLED    the smoke takes any gpu_debug_* QOS              by test_the_smoke_accepts_gpu_debug_and_no_other_gpu_form
+KILLED    T0_LANES is not validated                        by test_T0_LANES_is_an_integer_from_1_to_8_and_unset_is_8
+KILLED    an empty T0_LANES reads as unset                 by test_T0_LANES_is_an_integer_from_1_to_8_and_unset_is_8
+KILLED    an empty T0_LANES reads as unset in the full run by test_the_full_run_refuses_an_empty_T0_LANES
+KILLED    MemTotal: the fallback is always written         by test_unset_T0_LANES_is_8_and_env_log_has_MemTotal
+KILLED    MemTotal is not recorded                         by test_unset_T0_LANES_is_8_and_env_log_has_MemTotal
+KILLED    the lane step inherits the GPUs                  by test_every_srun_step_has_gres_none
+MUTATION CHECK :: PASS (12 mutations)
+2026-12-16T02:32:00Z END rc=0 wall=146s leftover=0

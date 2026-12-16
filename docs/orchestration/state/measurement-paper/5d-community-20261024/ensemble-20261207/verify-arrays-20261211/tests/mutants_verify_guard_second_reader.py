@@ -123,7 +123,7 @@ mut("exit-report-not-required", "               0 if report else 2, 0 if written
 mut("final-exit-uses-verify-code", "    if sr is not None:\n        code = exit_code_sr(",
     "    if sr is None:\n        code = exit_code_sr(")
 mut("mode-args-check-dropped", '    if (a.mode == "second-reader") != all(', '    if False and (a.mode == "second-reader") != all(')
-mut("verify-mode-accepts-sr-args", '            (a.mode == "verify" and any(x is not None for x in sr_args)):',
+mut("verify-mode-accepts-sr-args", '            (a.mode in ("verify", "latredump") and any(x is not None for x in sr_args)):',
     "            False:")
 mut("sr-load-window-never-closes", "        del LOADING[:]", "        pass")
 mut("sr-exit-not-recomputed", '        code = exit_code_sr(rc_m, rec["second_reader_json"], same, written)',

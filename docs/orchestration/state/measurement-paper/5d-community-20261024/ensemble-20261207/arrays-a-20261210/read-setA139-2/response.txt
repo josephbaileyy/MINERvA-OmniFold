@@ -1,0 +1,98 @@
+Response to read 2 (setA139; codex-school gpt-6.2-sol, high; NOT GO-READY: 0 BLOCKER, 4 MAJOR, 3 MINOR, 1 NIT).
+ibu-chi, 2026-12-15. The director ruled no third read (E06). Instead, each fix has a test, a mutant and a refusal-reason
+check, and the director added two conditions (D01 and the M3 sandbox). Before fixing, I reproduced every finding
+against the source. Each refusal test names the fragment of the refusal it expects, so a case that fails for another
+reason fails the test. Package paths are relative to arrays-a-20261210/.
+
+MAJOR 1 (the task records do not bind the member evidence to the same attempt). FIXED in
+make_arrays_a_tables.setA_validation:
+  - Both records must name one 40-hex deploy_commit and the plan {PW/deploy/wrapper/<package>/plan.json, sha256 of
+    plan.json at that commit}, so an absent plan no longer compares equal.
+  - Both must share main's PASSing preflight and its kinematics table {PW/first/<setA table path>, sha256}.
+  - Each pass must have exactly one attempt row, data_b1_j101, at rc 0, PASS, checks PASS, on a named node.
+  - C-REPEAT must pass for that member on [main node, repeat node], two different nodes, and compare at least one
+    product bitwise. Each compared digest must be listed in the member's SHA256SUMS.
+  - run.json's task_argv must equal the committed argv.json, which is verified at the setA table's digest. Its node
+    must be main's attempt node, its table the kinematics table, and its reference PW/deploy/wrapper/<reference>.
+  - Its code must be exactly the pins under PW/deploy/producer-<P''>/.
+  Tests: test_setA139 Builder test_each_wrong_run_field_refuses (task argv, node, table, the reference under another
+  PW, the code under another PW's producer) and test_the_chain_records_and_pw_refuse (plan absent in both, plan under
+  another PW, deploy commit missing or not in the repository, preflight, kinematics table, repeat attempt row, rc,
+  unnamed node, C-REPEAT of other nodes, one node, no bitwise product, a bitwise digest not the member's). Mutants
+  SA139-gen-rec-*, -pre-*, -kin-*, -attempt-*, -repeat-*, -bitwise-*, -chk-task-argv, -chk-node, -chk-table,
+  -chk-reference-path-any and -code-root-any.
+
+MAJOR 2 (log text affects evidence selection). FIXED at the top level, and swept per the director's D01:
+  - check_packing_arrays_a.fetch_sections reads the fetch at its top level. The PW is the first line's. The evidence is
+    the FILE blocks before the first top-level TAIL or MANIFEST, each exactly its header's byte count, sha256 and
+    newline. A repeated path refuses, and so does any other line in that region. Nothing in the unframed tails is read.
+  - setA_fetch also requires the manifest and a last line end=... rc=0.
+  - The fetch script itself is unchanged: framing the tails would change a launch-bound script for a reader that
+    never reads them.
+  D01, the places searched (README "D01, log text never selects evidence"):
+  - setA_fetch / setA_validation (the reader above);
+  - fetch_files / dumped (pilot-c, whose tails interleave its blocks): pinned at its sha256, read byte-exactly, a
+    repeated path refuses. The universes139 validations are unchanged (done, sha256 and executed equal to the
+    committed table's);
+  - check_packing fetched_files / sacct_rows: fetch_sections, with sacct from the preamble only;
+  - check_setA139: its validation's fetch, through fetch_sections;
+  - no fetch text parsed: class_manifest_arrays_a.py, verify-arrays class_manifest_latredump.py, fill_arrays_a_pins.py,
+    login, connect and the rest of run_arrays_a.py.
+  Tests: test_setA139 test_the_fetch_is_read_at_its_top_level, test_log_text_never_selects_evidence (a second PW line
+  and a forged block in a framed log, and a forged block in an unframed tail, all build the clean table) and
+  test_the_real_universes_fetch_parses_at_its_top_level; test_check_packing TopLevel (3 tests). Mutants SA139-cp-*
+  (7), SA139-gen-pw-*, -footer-any, -manifest-any, -reader-whole-text and -pilotc-*.
+
+MAJOR 3 (the runtime guard is not reproduced). FIXED with frozen_guard:
+  - The frozen fixval_core.fix_code_guard runs on the committed release npz, the KI-113 record and P''s tracked tree.
+    Then the frozen ensemble_data.code_pins runs on its M' set.
+  - Both run from --commit's bytes (git archive) in a child under env -i PATH=/usr/bin:/bin python -I -B, with a temp
+    cwd. The child refuses unless the materialized tree is exactly --commit's files, each at its git blob id.
+  - _tracked_by_basename is the producer's ls-tree, so the guard's own rules apply: every declared file tracked once
+    at its declared digest, present in the reference or not.
+  - The run's reference_code_sha256 must be the guard's reference files, and its code the pins.
+  - The setA table's code set plus the stage-1 pin must equal the pins, so the stage-1 pin comes from the frozen
+    code_pins, not a blob hash.
+  On real data the pins equal the setA table's 10 files plus stage-1 (11), in 0.56 s.
+  Tests: test_the_frozen_guard_runs_the_commit_bytes_hermetically (a flipped byte gives "is not --commit's blob"; an
+  added sitecustomize.py gives "not exactly --commit's files"; a spy asserts env -i, the PATH, -I, -B and a temp
+  cwd) and test_the_frozen_guard_refuses_a_producer_the_runtime_refuses (a declared file changed, not tracked,
+  tracked twice). Mutants SA139-gen-fg-* (7), -refcode-any-r2, -code-any, -table-code-any, -stage1-dropped-r2 and
+  -executed-table.
+
+MAJOR 4 (a coherent table change passes check_table). FIXED in run_arrays_a.check_setA139:
+  - Each member's argv is one frozen template with its own pair (SA139_ARGV_TEMPLATE; a test binds it to the
+    generator's output).
+  - The table step is exactly SA139_TABLE_STEP.
+  - The validation names its committed fetch (SA139_FETCH) at a sha256. The driver reads those bytes at their top
+    level: the done marker must be under the fetch's first-line PW, and its digest that of the dumped marker block.
+  Tests: test_setA139 Driver test_check_table_refuses, which has your three reproductions (--iters 5 -> 1 everywhere
+  and repinned, the table step on another member's argv, a validation of another setA PW substituted coherently),
+  plus one pair repinned, a fetch at other bytes and coherent roots; and test_the_argv_template_pin_is_the_generators.
+  Mutants SA139-chk-fetch-*, -template-any and -table-step-any.
+
+MINOR 1 (the ft-mrec mutants miss Fetch). FIXED: test_arrays_a_scripts Fetch
+test_only_a_setA_production_pw_dumps_its_member_records. A setA production PW dumps the three records; a setA139, a
+seeds and a setA smoke PW holding the same files do not. On a copy, all three SA139-ft-mrec mutants are killed.
+
+MINOR 2 (refusal cases pass for the wrong reason). FIXED: every Builder and Driver case names its reason.
+  - The repeated-key and NaN cases are writer-shaped run.json bytes.
+  - The truncation cuts inside the body.
+  - The products case keeps the sums digest.
+  - The roots and pair cases are coherent.
+  - A NaN case was added, and so was a test that plants fixval/test_*.py (test_the_wrapper_digests_leave_out_fixval_
+    tests_as_the_runtime_does).
+  The 14 survivors of the 152-mutant run at c83de7bd:
+  - 7 are killed by the round's tests;
+  - 4 are killed by new cases (run.json not the bytes its sums name; no task argv digest; the planted test file; the
+    Fetch test kills the three ft-mrec mutants);
+  - 3 are retired because their code is gone (README list).
+  Also: committed_table now refuses a missing SHA256SUMS entry explicitly (your "Checks completed" note).
+
+MINOR 3 (the throttle stops short of submission). DEFERRED to landing, as you suggest. The README's landing steps now
+require the login's dry submit to show --array=0-3%4 before the GO.
+
+NIT (the retirement list and a retarget's name). FIXED:
+  - The README lists the actual retirements of read 1 (SA139-gen-val-count-any, -val-main-any, -executed-empty-ok)
+    and the 16 retired in this round, each with its replacement.
+  - T-sums-first-line is renamed T-sums-missing-ok.
