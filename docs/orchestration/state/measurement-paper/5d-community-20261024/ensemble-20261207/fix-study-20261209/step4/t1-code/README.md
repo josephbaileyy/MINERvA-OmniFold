@@ -406,3 +406,11 @@ re-checks both after each runner. The other receipts below are named with the sc
   `tests_t0_paths`, `queue` and `syntax`, by `receipts.sh` with `T1C_NO_MUTATION=1`.
   - Pre-commit, the live tree gave entry 28 (1 skip), members 19, runner 43, prep_probe 22, test_uq_remediation 237 (2
     skips), T0Paths 11, and the queue at ROOT equal to `fs4_t1_queue.sha256`. These are not receipts.
+
+## Receipts after erratum 5 (`receipts-e5-914eeee7/`, head `914eeee7`, omni-fleet)
+
+147 mutants (entry 24, members 23, prep_probe 31, runner 69): 145 killed, 2 exempt (the pre-existing ones), 0 survived,
+0 not applied, 0 timeout-only kills; wall 15 min 27 s under an ops slot-2 GO. Suites at the head: T1 92 OK (1 skipped,
+the real-LightGBM class), S1 237 OK, T0 paths 11 OK. The LightGBM 4.6.0 class was not re-run. The modules it tests are
+byte-identical to `receipts-e4-84aecbf0/tests_lightgbm.txt`'s. The reads are in `reads-e5/` (read 1 binding, read 2
+delta), each with its dispositions. Details: `receipts-e5-914eeee7/README.txt`.
