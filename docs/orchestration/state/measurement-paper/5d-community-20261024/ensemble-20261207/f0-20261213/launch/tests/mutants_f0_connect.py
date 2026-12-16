@@ -54,7 +54,11 @@ MUTANTS = [
     ("K14-exempt-commas", C, 'EXA=${EXEMPT// /,}', 'EXA=$EXEMPT'),
     ("K15-bankv-dotdot", C, ' && [[ "$BANKV" != *..* ]] \\', ' \\'),
     ("K16-postfetch-M", C, 'WALL=1800\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] ||', 'WALL=1800\n          true ||'),
-    ("K17-fetch-pw-re", C, '[[ "$PWN" =~ ^eav139-f0-smoke-', '[[ "$PWN" =~ ^eav139-f0-[a-z]+-'),
+    ("K17-fetch-pw-re", C, '[[ "$PWN" =~ ^eav139-f0-(smoke|packsmoke|submit)-', '[[ "$PWN" =~ ^eav139-f0-[a-z]+-'),
+    ("K18-pool-free", C, '[[ "$ARG5" =~ ^(cpu|gpu)$ ]] || {', 'true || {'),
+    ("K19-params-free", C, '[[ "$ARG5" =~ ^docs/orchestration/state/[A-Za-z0-9_./+-]+:[0-9a-f]{64}$ ]] && [[ "$ARG5" != *..* ]] \\',
+     'true \\'),
+    ("K20-arg5-dropped", C, 'bash -s $M $MODE $BANKV $EXA $ARG5"', 'bash -s $M $MODE $BANKV $EXA"'),
     ("K18-postfetch-wall", C, 'exec timeout -k 150 1500 nice', 'exec timeout -k 150 15000 nice'),
     ("K19-ssh-config", C, '"$SSH" -F /dev/null -T', '"$SSH" -T'),
     ("K20-ssh-rc", C, '  return "$rc"\n}', '  return 0\n}'),
@@ -69,18 +73,35 @@ MUTANTS = [
     ("F14-pw-replaced", F, '  [ -d "$PW" ] && [ ! -L "$PW" ] && [ "$(stat -c %d:%i "$PW")" = "$PWID" ] || return 1', '  true'),
     ("K25-step-record", C, '|| { echo "STEP RECORD FAILED: could not write $x-rc.txt', '|| true || { echo "STEP RECORD FAILED: could not write $x-rc.txt'),
     # F7: the read-1 finding (both guards off): a path is walked as the parts before its first newline
-    ("F7-newline-walk", F, '  case "$rel" in *$\'\\n\'*) return 1 ;; esac\n  case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac\n  IFS=/ read -r -a parts <<< "$rel"\n  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n  [ "$cur" = "$1" ] && ',
-     '  case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac\n  IFS=/ read -r -a parts <<< "$rel"\n  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n  '),
+    # F7-newline-walk (walk's newline refusal removed) is dropped as EQUIVALENT (read-4 run at d0ed0b84): since read 4
+    # every path walk is given is built from validated words (the NRE names, digit ids, members [A-Za-z0-9_.-]+, the
+    # pool, fixed names), so none can hold a newline; the MANIFEST loop refuses newline names itself. The check stays.
     ("F8-logs-dir-link", F, 'if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then', 'if [ -d "$PW/logs" ]; then'),
-    ("F9-log-glob", F, 'logs=("$PW"/logs/*.out "$PW"/logs/*.log "$PW"/logs/*.txt "$PW"/logs/tee.rc)', 'logs=("$PW"/logs/*)'),
-    ("F10-member-glob", F, '"$PW"/rerun-{cpu,gpu}-"$MEMBER".json', '"$PW"/rerun-*.json'),
+    # read 4 finding 6: member artifacts from the bound SubmitLines only (a glob back in), the rows filtered, the
+    # script at its position
+    ("F9-log-glob", F, '  for m in "${BMEMS[@]}"; do logs+=("$PW/logs/member-${m%%:*}-${m#*:}.log"); done', '  logs+=("$PW"/logs/member-*.log)'),
+    ("F10-member-glob", F, '"$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv; do', '"$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv "$PW"/rerun-*-*.json; do'),
+    ("F20-status-glob", F, '  for m in "${BMEMS[@]}"; do logs+=("$PW/status/member-${m%%:*}-${m#*:}.rc"); done', '  logs+=("$PW"/status/member-*.rc)'),
+    ("F21-sacct-rows-unfiltered", F, ' && " ${BIDS[*]} " == *" $base "* ]]; then echo "$row"', ' || true ]]; then echo "$row"'),
+    ("F22-script-anywhere", F, '  [[ $sl == *" -J $name -o $PW/logs/%x_%j.out $PW/job/sbatch_f0_"* ]] || return 1\n  read -r -a w <<< "${sl#*" -J $name -o $PW/logs/%x_%j.out $PW/job/sbatch_f0_"}"',
+     '  [[ $sl == *" $PW/job/sbatch_f0_"* ]] || return 1\n  read -r -a w <<< "${sl#*" $PW/job/sbatch_f0_"}"'),
+    ("F23-member-pool-free", F, '    member.sh) [ "${#w[@]}" = 6 ] && [ "${w[5]}" = "$pool" ] || return 1', '    member.sh) [ "${#w[@]}" -ge 6 ] || return 1'),
+    ("F24-script-pw-free", F, '  [ "${w[1]}" = "$PW" ] && [[', '  [['),
+    # read 4 finding 7: the ledger's byte count
+    ("F25-ledger-bytes-unchecked", F, '  if [ -z "$js" ] || [ "$jb" != "$js" ]; then', '  if false; then'),
     ("F11-show-same", F, '  if ! same "$1" 4 5; then', '  if false; then'),
     ("F12-manifest-same", F, '      elif ! same "$PW/$rel" 4; then', '      elif false; then'),
-    ("F13-sacct-name", F, ' --name=eav139_f0s_cpu,eav139_f0s_gpu -o ', ' -o '),
+    ("F13-pair-name-unchecked", F, '        [ "${rest%%|*}" = "$name" ] && mems=', '        mems='),
+    ("F17-pair-pw-unchecked", F, ' && mems=$(bindline "$name" "${rest#*|}") && ok=1', ' && ok=1'),
+    ("F18-pair-two-rows-ok", F, '      if [ "$hit" = 1 ] && [ "$ok" = 1 ]; then', '      if [ "$ok" = 1 ]; then'),
+    ("F19-ledger-descriptors-unchecked", F, 'elif ! same "$J" 6 7; then', 'elif false; then'),
+    ("F14-jobline-form-free", F, 'if [[ $id =~ ^[0-9]+$ && $name =~ $NRE ]]; then', 'if [[ $id =~ ^[0-9]+$ ]]; then'),
+    ("F15-bad-line-still-asks", F, '  if [ -n "$bad" ] || [ -z "$jh" ]; then fail', '  if false; then fail'),
+    ("F16-jobids-not-plain", F, 'elif ! plain "$J"; then', 'elif false; then'),
     ("F2-symlink", F, '[ ! -L "$cur" ] || return 1; done', 'true; done'),
     ("F3-hardlink", F, '[ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]', '[ -f "$cur" ]'),
-    ("F4-pw-re", F, '[[ $2 =~ ^eav139-f0-smoke-', '[[ $2 =~ ^eav139-f0-[a-z]+-'),
-    ("F5-sacct-ids", F, 'ids=${ids:+$ids,}$id', 'ids=$id'),
+    ("F4-pw-re", F, '[[ $2 =~ ^eav139-f0-(smoke|packsmoke|submit)-', '[[ $2 =~ ^eav139-f0-([a-z]+)-'),
+    ("F5-sacct-ids", F, '  sa=$(sacct -j "$(IFS=,; echo "${BIDS[*]}")" -P', '  sa=$(sacct -j "${BIDS[0]}" -P'),
     ("F6-no-pw-dir", F, '[ -d "$PW" ] && [ ! -L "$PW" ] || {', 'true || {'),
 ]
 

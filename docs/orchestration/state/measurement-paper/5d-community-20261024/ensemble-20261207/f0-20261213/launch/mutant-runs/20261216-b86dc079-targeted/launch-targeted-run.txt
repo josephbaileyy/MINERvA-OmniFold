@@ -1,0 +1,5 @@
+LIVE rc=0 ['OK'] skips=0 by reason {}
+BASELINE rc=0 ['OK'] skips=0 by reason {}
+S9-mode-name KILLED rc=1 ['FAILED (failures=1)']
+U1-quota-nine-fields KILLED rc=1 ['FAILED (failures=1)']
+MUTANTS killed=2/2 survivors=-

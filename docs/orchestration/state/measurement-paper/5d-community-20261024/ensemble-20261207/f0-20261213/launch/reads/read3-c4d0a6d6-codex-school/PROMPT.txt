@@ -1,0 +1,53 @@
+# HIGH second read: F0 step 4 (production lines, packed jobs, the submit/packsmoke/one-leg-smoke login)
+
+You are a second reader of a launch package for NERSC Perlmutter. Read-only: do not run anything that writes, do not
+connect anywhere. Everything you need is in this directory (a `git archive` of the lane head
+c4d0a6d66e7e1560510d8919fdefb665614a18b7, plus `step4-diff-b166d8ee-to-c4d0a6d6.diff`, the change against the last
+reviewed and merged base b166d8ee). Focus on the diff; read the surrounding files as needed.
+
+## What the package does
+
+F0 rows 1–4 are 222 reproduction members (classes f0r1 120, f0r2 20, f0r3 2, f0r4 80; table
+`gates/tables/f0-members.json`). Step 4 runs all of them on Perlmutter. The director's rulings (2026-12-15):
+packed jobs accepted: K members of ONE class on ONE node (GPU pool K=2 primary, CPU K=4 fallback; K=1 is the
+one-flag fallback using the single-member job script); a packed smoke (`packsmoke`) on one debug node first; the
+ordinary smoke runs ONE leg per call (`smoke <pool>`), GPU first. Production time limit, pack and pool come from a
+committed `f0-step4-params/1` file whose sha256 is passed in; its time limit must be at least 1.5 × the smoke's
+measured wall. Nothing may charge more than half the pool's balance. All jobs are `--exclusive`, one node, no
+requeue, never arrays. Each member runs `f0_gates.py job` under `srun --exact -n1 -c 32 --mem 56G --gres=none`.
+
+Files: `gates/f0_gates.py` (`load_params`, `packsmoke_lines`, `production_lines`, CLI `packsmoke` and `production`),
+`gates/sbatch_f0_pack.sh` (new packed job script), `launch/login_f0.sh` (the login step: modes postfetch, smoke,
+packsmoke, submit), `launch/connect_f0.sh` (the fleet launcher, its mode parsing), `launch/fetch_f0.sh` (read-only
+fetch of a PW, now from `jobids.txt`), `launch/fill_f0_launch_pins.py` (binds files), the tests and the mutant
+runners.
+
+## What to look for (severity: BLOCKER / MAJOR / MINOR / NIT)
+
+1. Any way a submit can put a member on the wrong producer commit, run a member twice or not at all, run two classes
+   in one job, or submit a job whose name, account, QOS, time limit or node count differs from what was checked.
+2. Any way the packed job script can report success when a member failed, lose a member's rc, let members collide
+   on outputs or logs, or run outside the checked deploy/producer checkout.
+3. Fail-open paths in login_f0.sh: a check that passes on empty input, an unquoted expansion, a `|| stop` that
+   cannot fire, a pipe hiding a status, a parse that accepts a malformed line, a cancel path that misses a job it
+   submitted (partial submits included), the lock or fence skipped in a mode.
+4. Budget: whether node-h is computed and gated correctly per mode and pool (other pool not read), and whether the
+   quota gate uses the right need.
+5. connect_f0.sh and fetch_f0.sh: argument validation per mode; whether the fetch can be made to ask sacct about, or
+   print, anything outside its PW and its mode's job names.
+6. Tests and mutants: an important behaviour with no test, a test that would pass against a broken implementation,
+   a mutant anchor that does not test what its name says.
+
+Report each finding with file:line, a concrete failure scenario, and a fix. Do not report style. End with exactly one
+line: `VERDICT: SIGN-OFF` or `VERDICT: NO SIGN-OFF`.
+
+## Omitted lines
+
+Under the lab's data-handling rule for outside reviewers, 13 lines that name a protected peer project's data paths,
+job-name prefix or test tokens were each replaced by ONE line `[line omitted: <kind>]`. The original indentation
+(and, in the .diff, the one-character diff marker) is kept. Nothing else was changed. Kinds are
+"protected path fixture" and "token fixture" for test fixtures and plants, and, for logic lines, a neutral
+description of what the line does. The one logic line in the package is in launch/login_f0.sh, right after
+`fence start` and the sacct read: it sets `cv` to that lane's unended jobs, and the next line STOPs if `cv` is
+non-empty. Review the behaviour as described. If a finding depends on an omitted line's exact text, say so and
+name the file and line; do not guess its text.
