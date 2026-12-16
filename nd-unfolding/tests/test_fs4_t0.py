@@ -1219,7 +1219,7 @@ class T8Job(unittest.TestCase):
         """DIR-ORDER-T0-GPU-REBIND-20261215 (1): a GPU smoke reads back QOS=gpu_debug (arrays-a-run-20261211/
         debug-20261211T022918Z/s.out:38). Exactly gpu_debug is added, for the SMOKE only; the full run's GO names the
         readback form itself (gpu_regular), so a GO of "regular" still refuses gpu_regular (outside read, 2026-12-15)."""
-        for q in ("gpu_debugx", "regular", "gpu_regular"):
+        for q in ("gpu_debugx", "gpu_debug_preempt", "regular", "gpu_regular"):
             with self.subTest(qos=q):
                 self.refused_before_any_log(self.job("smoke", 2, qos=q))
         self.assertEqual(self.job("smoke", 2, qos="gpu_debug").returncode, 0, "gpu_debug is the GPU debug QOS")
@@ -1239,17 +1239,21 @@ class T8Job(unittest.TestCase):
                 self.assertIn(f"T0_LANES [{v}] is not an integer from 1 to 8", p.stderr)
         self.env["T0_LANES"] = "4"
         # the lanes' xargs gets P (outside read, 2026-12-15): a stand-in xargs records its argv, then runs the real one
-        xlog = self.r / "xargs.log"
-        (self.r / "bin" / "xargs").write_text(f'#!/bin/bash\nprintf "%s " "$@" >> {str(xlog)!r}; echo >> {str(xlog)!r}\n'
+        # one file per call, written by ONE printf (the delta read: two appends could interleave across the 2 nodes)
+        xdir = self.r / "xargs"
+        xdir.mkdir()
+        (self.r / "bin" / "xargs").write_text(f'#!/bin/bash\nf=$(mktemp {str(xdir)!r}/call.XXXXXX) || exit 99\n'
+                                              'printf "%s\\037" "$@" > "$f"\n'
                                               f'exec {shutil.which("xargs")!r} "$@"\n')
         (self.r / "bin" / "xargs").chmod(0o755)
         p = self.job("smoke", 2)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn(" lanes=4 ", p.stdout + p.stderr)
         self.assertIn("lanes: P=4 (T0_LANES 4)\n", (self.OUT / "log-smoke" / "env.log").read_text())
-        lanes = [l for l in xlog.read_text().splitlines() if "-I{}" in l]
+        calls = [f.read_text().split("\x1f")[:-1] for f in sorted(xdir.iterdir())]
+        lanes = [c for c in calls if "-I{}" in c]
         self.assertEqual(len(lanes), 2, "one lane xargs per node")
-        self.assertTrue(all(l.startswith("-P 4 -I{} ") for l in lanes), lanes)
+        self.assertTrue(all(c[:3] == ["-P", "4", "-I{}"] for c in lanes), [c[:3] for c in lanes])
         # the refusal comes before the queue is read: no queue and T0_LANES=0 names T0_LANES
         shutil.rmtree(self.OUT / "log-smoke")
         (self.OUT / "smoke.tsv").unlink()

@@ -178,6 +178,8 @@ MUTATIONS = [
      '[ -s "$Q" ] || { echo "[stab] refusing: no queue $Q" >&2; exit 2; }\n',
      '[ -s "$Q" ] || { echo "[stab] refusing: no queue $Q" >&2; exit 2; }\n'
      '[[ $P =~ ^[1-8]$ ]] || { echo "[stab] refusing: T0_LANES [$P] is not an integer from 1 to 8" >&2; exit 2; }\n',
+     "test_T0_LANES_is_an_integer_from_1_to_8_and_unset_is_8"),
+    ("the smoke takes any gpu_debug_* QOS", JOB, '|${QOS_GPU:-"$QOS_WANT"}) ;;', '|${QOS_GPU:-"$QOS_WANT"}|gpu_debug_*) ;;',
      "test_the_smoke_accepts_gpu_debug_and_no_other_gpu_form"),
     ("T0_LANES is not validated", JOB, '[[ $P =~ ^[1-8]$ ]] ||', 'true ||',
      "test_T0_LANES_is_an_integer_from_1_to_8_and_unset_is_8"),
