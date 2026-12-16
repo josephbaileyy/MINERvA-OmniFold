@@ -5,6 +5,13 @@
 these answers on 2026-12-14 (M=012d9cc6, pins from `git show M:`) and never chains the smoke into the full run.
 **Study owner:** the limitation-resolver lane.
 
+**Re-pinned 2026-12-16 at M = `c235a9d139955c2219603e7d44bb41c2f09b901a`** (the merge of #2225, the T0 GPU re-bind,
+DIR-ORDER-T0-GPU-REBIND-20261215). Of the 15 pinned files, only `nd-unfolding/sbatch_fs4_t0.sh` changed against
+012d9cc6: `7d31a1f9…` became `b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e`. The other 14 are byte-equal
+(`receipts-c235a9d1/byte-compare-vs-012d9cc6.txt`, `receipts-c235a9d1/pins-at-M.txt`). The 012d9cc6 text below stays
+as the record of the first pin. Where it says M, read c235a9d1, except in the byte compare against 12e811f2. §8 at the
+new M is in §8b.
+
 This file runs nothing and authorizes nothing. Every NERSC step still needs its own director GO, a cov2d window and
 cov2d's fence at M. Every sha below was computed by a command at M; the receipts are in `receipts-012d9cc6/`.
 
@@ -160,6 +167,27 @@ C2.
 
 - **Fleet note:** the job-script tests call bare `python3`. With `/usr/bin/python3` first on PATH they refuse with rc 7
   ("lacks lightgbm/scipy"), as in VM-PARITY-20261209.
+
+## 8b. Checks at the re-pin M = c235a9d1 (receipts-c235a9d1/)
+
+- **Pins:** `receipts-c235a9d1/pins-at-M.txt` lists 15 rows from a git archive of M. Against 012d9cc6, only
+  `sbatch_fs4_t0.sh` differs (`receipts-c235a9d1/byte-compare-vs-012d9cc6.txt`).
+- **Queue:** `fs4_t0_queue.py` and `fs4_t0_queue.sha256` are byte-equal to 012d9cc6, so §8's queue (117 rows, smoke
+  [8, 8]) and its 15/15 sha256s carry over unchanged.
+- **Suites:** M's tree `e493c7dd…` is the tree of the director's trial merge a92d1a5c. There: test_fs4_t0 83 OK,
+  test_check_login_pins 27 OK, check_login_pins OK (fs4-t0-fleet-20261214 FROZEN at login-pins.txt:22), gen_check OK
+  (director, 2026-12-16). Hosted record-checks passed at the PR head db1b7c85 (run 49703046823). test_fs4_readout,
+  test_estimator_stability_probe and test_fs4_t0_queue_opens, and the files they test, are byte-equal to 012d9cc6
+  (git diff empty), so §8's results carry over.
+- **Job script, new behaviour** (#2225):
+  - the smoke accepts QOS `gpu_debug` (full mode's GO names `gpu_regular`);
+  - `T0_LANES` is 1 to 8 (unset means 8, empty refuses);
+  - `--gres=none` on both srun lines;
+  - env.log records the lanes and MemTotal.
+  The GPU submit override (`-A m3246_g -C gpu --gpus-per-node=4`) is login side: power-predicate's refill of
+  fs4-t0-fleet-20261214 at this M. The smoke GO waits on its shas and runs after 17T06:00Z.
+- **Disclosed:** the host check ignores srun's exit status when stdout matches, a pre-existing behaviour: KNOWN_ISSUES
+  KI-136 (owner tier3-design, due 2026-12-20).
 
 ## 9. Open for the director (defaults apply unless ruled otherwise)
 
