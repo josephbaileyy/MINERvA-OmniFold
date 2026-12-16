@@ -785,6 +785,7 @@ docs/orchestration/cert_output_lint-mutation-20261210.txt	tracked	ARCHIVAL	artif
 docs/orchestration/cert_output_lint.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/cert_output_lint_mutation.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/check_login_pins.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/check_main_guard_last.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/check_outside_reads.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/compare_m1_m6.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/contracts/CONTRACT-20260908-pm-root-inspection.json	tracked	MACHINE	machine-data		20260908	generated		exact-path-only	no

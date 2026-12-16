@@ -75,10 +75,6 @@ class WhyItExists(unittest.TestCase):
         self.assertEqual(len(keys), 1)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Reuse(unittest.TestCase):
     """A matching cache is 13 minutes of shard reads nobody needs."""
 
@@ -91,3 +87,7 @@ class Reuse(unittest.TestCase):
         """A cache for another stage sits at the same path."""
         source = Path(pre.__file__).read_text()
         self.assertIn("load(args.out, expected_key=want)", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

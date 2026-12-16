@@ -77,10 +77,6 @@ class Requirements(unittest.TestCase):
         self.assertGreater(len(blob), 1000)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class HisKeyLists(unittest.TestCase):
     """What he builds from, and where our tuples cannot supply it."""
 
@@ -101,3 +97,7 @@ class HisKeyLists(unittest.TestCase):
     def test_his_blob_keys_are_all_in_our_manifest(self):
         for key in r4.HIS_BLOB_KEYS:
             self.assertIn(key, r4.TYPED_OBJECT_BRANCHES)
+
+
+if __name__ == "__main__":
+    unittest.main()

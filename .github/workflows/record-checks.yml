@@ -217,6 +217,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 nd-unfolding/tests/test_oi136_rooted_insert_ratchet.py
 
+      # KNOWN_ISSUES 124. A TestCase class after `if __name__ == "__main__": unittest.main()` is never collected when
+      # the file is run directly, as CI and the mutant runners do, and the run still prints OK. Repo-wide; the
+      # declared exemptions carry the sha256 of the file they exempt.
+      - name: "KI-124: no test class after the __main__ guard (check_main_guard_last.py)"
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_main_guard_last.py
+
+      - name: "KI-124: main-guard check self-test"
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_main_guard_last.py --self-test
+
       # Over the pre-commit hook's time budget (declined there), not over CI's.
       - name: Registry fixture tests (test_registry.py)
         if: ${{ !cancelled() }}

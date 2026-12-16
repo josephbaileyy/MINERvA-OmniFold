@@ -269,10 +269,6 @@ class Transfer(unittest.TestCase):
         self.assertEqual(result["input_interface_broken_keys"], [])
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=1)
-
-
 class Accumulation(unittest.TestCase):
     """Accumulation must be a repair, not a recipe change, and that is measurable.
 
@@ -469,3 +465,7 @@ class AccumulationSchedule(unittest.TestCase):
             tr.derive_schedule(512, grad_accum_steps=4,
                                examples=2048 * 100)["examples_per_update"],
             tr.HIS_REFERENCE_RUN["batch_size"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
