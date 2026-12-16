@@ -1,0 +1,5 @@
+control test_eav139_order3_build.py: rc=0 tests=73 not_ok=[]
+sbatch:ACCOUNT_CPU: killed (test_the_job_is_one_debug_node_for_30_min FAIL)
+sbatch:CONSTRAINT_CPU: killed (test_the_job_is_one_debug_node_for_30_min FAIL)
+sbatch:NO_EXCLUSIVE: killed (test_the_job_is_one_debug_node_for_30_min FAIL)
+mutants: 3/3 killed; clone clean after: True

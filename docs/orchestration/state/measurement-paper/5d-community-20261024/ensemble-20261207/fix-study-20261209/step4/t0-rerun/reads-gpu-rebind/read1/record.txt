@@ -1,0 +1,7 @@
+T0 GPU re-bind (DIR-ORDER-T0-GPU-REBIND-20261215, option A), READ 1 of power-predicate's diff cb00ea0b5be0a3c57d1aba0a3866a34173fbf4c9 (on main 4c9c0d0b5edc5cef2a38b329ab52b22e84bb13a9).
+reader: codex-school (CODEX_HOME=$HOME/.codex-school), model gpt-6.2-sol (run header), reasoning effort high, sandbox read-only; requested by tier3-design
+via: ~/director-tools/hub/outside_read.sh (P01 gate); p01-filter.txt + packet-manifest.txt are the gate's own output
+argv: bash ~/director-tools/hub/outside_read.sh <packet> <rec> -- env CODEX_HOME=$HOME/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <rec>/last.md "$(cat <packet>/PROMPT.md)" </dev/null
+packet (git archive of cb00ea0b, flattened): sbatch_fs4_t0.sh, fs4_t0_derived.py, change.diff (= git diff 4c9c0d0b cb00ea0b), sbatch_fs4_t0.at-main.sh (git show 4c9c0d0b:), test_fs4_t0.excerpt.py (lines 1-179 + 883-1330), fs4_t0_mutation.excerpt.py (lines 1-30 + 51-end); excerpts because one existing test name trips the P01 filter (no allow entry asked: director 12-15). PROMPT.md = prompt.txt
+start 2026-12-15T21:47:07Z, end 2026-12-15T21:49:22Z, wrapper rc 0; last.md 3912 B (= codex-school-report.txt, verbatim); no limit or flag line in the err log
+VERDICT: FAIL. Fix list sent to power-predicate right after the read (one fix commit on lane/t0-gpu-rebind-20261215); a delta read follows.

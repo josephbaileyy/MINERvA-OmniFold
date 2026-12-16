@@ -54,14 +54,14 @@ DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0"
                "u39": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
                "cre": {"mp1s1_zero_b-_j-"},
                "set": {"data_b1_j101"},
-               "c39": {"mp1s1_other_p1_b-_j-"}}
+               "c39": {"mp1s1_other_p1_b-_j-"}, "a39": {"data_b1_j101"}}
 #: a job's leading make-table steps (run_arrays_a.table_step: one per table, before any member step) where not one:
 #: none today. cresp139's debug job builds its one debug member's table (one step); its first job builds all 11, but a
 #: class without anchors has its first job skipped below (it runs no member)
 TABLE_STEPS: dict = {}
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 #: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
-CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39"}
+CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39"}
 ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
 
 
@@ -69,8 +69,49 @@ class Unreadable(Exception):
     pass
 
 
+#: a fetch's top-level lines (read 2 of setA139, M2, and the director's D01): an ``== FILE`` header is followed by
+#: exactly its byte count and the dump's newline; the evidence region (the FILE blocks, with ``== SKIPPED`` and
+#: ``FETCH-ERROR`` lines between them) ends at the first top-level ``== TAIL`` or ``== MANIFEST`` line, after which
+#: the fetch prints UNFRAMED log tails: nothing there is ever read as a block
+FILE_HEAD = re.compile(rb"== FILE (\S+) sha256=([0-9a-f]{64}) bytes=([0-9]+)")
+
+
+def fetch_sections(raw):
+    """(the preamble's lines, {path: bytes} of the evidence region's blocks, the offset where the region ended) of a
+    fetch_arrays_a.sh output, read at the top level only. Refuses a block that is not its header's byte count, sha256
+    and newline, a path printed twice, and any other line inside the evidence region."""
+    pre, blocks, i, region = [], {}, 0, False
+    while i < len(raw):
+        j = raw.find(b"\n", i)
+        nxt = len(raw) if j < 0 else j + 1
+        line = raw[i:nxt].rstrip(b"\n")
+        m = FILE_HEAD.fullmatch(line)
+        if m:
+            region, path, n = True, m[1].decode(), int(m[3])
+            body = raw[nxt:nxt + n]
+            if len(body) != n or raw[nxt + n:nxt + n + 1] != b"\n":
+                raise Unreadable(f"the block {path} is not {n} bytes and the dump's newline")
+            if hashlib.sha256(body).hexdigest() != m[2].decode():
+                raise Unreadable(f"the block {path} does not hash to its header's sha256")
+            if path in blocks:
+                raise Unreadable(f"{path} is printed twice")
+            blocks[path] = body
+            i = nxt + n + 1
+            continue
+        if line.startswith((b"== TAIL ", b"== MANIFEST")):
+            return pre, blocks, i
+        if region and not line.startswith((b"== SKIPPED ", b"FETCH-ERROR ")):
+            raise Unreadable(f"a line outside any block in the fetch's evidence region: {line[:80]!r}")
+        if not region:
+            pre.append(line)
+        i = nxt
+    return pre, blocks, i
+
+
 def sacct_rows(text):
-    m = re.search(r"^== sacct [^\n]*\n(JobID\|[^\n]*)\n(.*?)(?=^== |\Z)", text, re.S | re.M)
+    pre, _, _ = fetch_sections(text.encode())
+    m = re.search(r"^== sacct [^\n]*\n(JobID\|[^\n]*)\n(.*?)(?=^== |\Z)", "\n".join(l.decode() for l in pre) + "\n",
+                  re.S | re.M)
     if not m:
         raise Unreadable("no '== sacct' block with a JobID| header")
     head = m[1].split("|")
@@ -91,14 +132,14 @@ def sacct_rows(text):
 
 
 def fetched_files(text):
-    """{relative path: parsed JSON} of every '== FILE <rel> sha256=... bytes=...' block that holds a .json file."""
+    """{relative path: parsed JSON} of every .json block in the fetch's evidence region (fetch_sections)."""
     out = {}
-    for m in re.finditer(r"^== FILE (\S+) sha256=[0-9a-f]{64} bytes=\d+\n(.*?)(?=^== |\Z)", text, re.S | re.M):
-        if m[1].endswith(".json"):
+    for rel, body in fetch_sections(text.encode())[1].items():
+        if rel.endswith(".json"):
             try:
-                out[m[1]] = json.loads(m[2])
+                out[rel] = json.loads(body)
             except ValueError as exc:
-                raise Unreadable(f"{m[1]} in the fetch is not JSON: {exc}") from None
+                raise Unreadable(f"{rel} in the fetch is not JSON: {exc}") from None
     return out
 
 

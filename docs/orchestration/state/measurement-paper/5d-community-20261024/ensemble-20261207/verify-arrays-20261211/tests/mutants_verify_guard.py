@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Mutation run for verify_guard.py against tests/test_verify_guard.py.
 
-Run:  python3 -B tests/mutants_verify_guard.py --rev <commit> [--check] [--only NAME ...] [--out results.tsv]
+Run:  python3 -B tests/mutants_verify_guard.py --rev <commit> [--check] [--baseline-only] [--only NAME ...]
+      [--out results.tsv]
 
 Every case runs in ONE `git archive <rev>` copy of the paths the suite needs, never in the live tree. The copy holds
 the ensemble package, the release roster and nd-unfolding/ensemble. For each mutant the copy's verify_guard.py is
@@ -10,6 +11,9 @@ replaced by the mutated text and the whole suite runs with -f (fail fast); the o
 Fail closed:
 - each mutation must apply exactly as often as declared (default once), or the run stops before any suite runs;
 - the unmutated copy must pass first (the baseline);
+- D01 (d01_census.py): the copy carries docs/orchestration/fleet-power/ whole, and the baseline is censused (BAD, exit 2,
+  if "Ran N" is not the loader's count, a test skips on the power predicate, or the copy's skips differ from the live
+  package's); --baseline-only stops after the baseline (exit 0 on PASS);
 - a mutant is KILLED when the suite exits non-zero, and a timeout counts as killed but is marked.
 EXPECTED_SURVIVORS names the mutants that this platform cannot kill, each with its reason. Any other survivor is a
 gap, and the exit is 1.
@@ -24,6 +28,8 @@ import tarfile
 import tempfile
 import time
 from pathlib import Path
+
+import d01_census
 
 PKG_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211"
 PATHS = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207",
@@ -179,9 +185,13 @@ def sh(cmd, **kw):
     return subprocess.run(cmd, check=True, **kw)
 
 
+def suite_env():
+    return {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"),
+            "TMPDIR": os.environ.get("TMPDIR", "/tmp"), "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
+
+
 def run_suite(root: Path, timeout: int):
-    env = {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"),
-           "TMPDIR": os.environ.get("TMPDIR", "/tmp"), "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
+    env = suite_env()
     t0 = time.time()
     try:
         r = subprocess.run([sys.executable, "-B", str(root / TEST_REL), "-f"], capture_output=True, text=True,
@@ -197,6 +207,7 @@ def main() -> int:
     ap.add_argument("--rev", required=True)
     ap.add_argument("--check", action="store_true", help="only verify that every mutation applies")
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--baseline-only", action="store_true", help="stop after the censused baseline (exit 0 on PASS)")
     ap.add_argument("--out")
     ap.add_argument("--timeout", type=int, default=300)
     a = ap.parse_args()
@@ -225,7 +236,7 @@ def main() -> int:
         root = Path(td)
         arc = root / "a.tar"
         with open(arc, "wb") as fh:
-            sh(["git", "-C", str(repo), "archive", rev, *PATHS], stdout=fh)
+            sh(["git", "-C", str(repo), "archive", rev, *PATHS, d01_census.FLEET_POWER], stdout=fh)
         with tarfile.open(arc) as tf:
             tf.extractall(root, filter="tar")
         arc.unlink()
@@ -234,11 +245,24 @@ def main() -> int:
         if orig.decode() != src:
             print("STOP: the archived guard is not the guard at rev", file=sys.stderr)
             return 2
+        why = d01_census.fleet_power_whole(repo, rev, root)
+        if why:
+            print(f"STOP: {why}", file=sys.stderr)
+            return 2
         rc, secs, first = run_suite(root, a.timeout)
         print(f"baseline\trc={rc}\t{secs:.1f}s\t{first}", flush=True)
         if rc != 0:
             print("STOP: the unmutated copy does not pass", file=sys.stderr)
             return 2
+        bad, lines = d01_census.gate(root / PKG_REL, repo / PKG_REL, [TEST_REL[len(PKG_REL) + 1:]], suite_env(), a.timeout)
+        for l in lines:
+            print(l, flush=True)
+        if bad:
+            print(f"STOP: BASELINE BAD: {bad}", file=sys.stderr)
+            return 2
+        print("BASELINE PASS", flush=True)
+        if a.baseline_only:
+            return 0
         rows, gaps = [], []
         for name, old, new, k in todo:
             guard.write_text(src.replace(old, new))
