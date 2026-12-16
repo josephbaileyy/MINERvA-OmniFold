@@ -6,6 +6,8 @@ test_tapestage.py.
 Each mutant is applied to a COPY of the package, inside a temporary tree that mirrors the repo paths the tests and
 the generator read (the package and its committed records). After the edit, make_tapestage.py regenerates the pins
 in the copy, so the pin tests cannot kill a mutant: only a behavioural test can. A BASELINE (no edit) must pass first.
+Only a failing suite KILLS: a mutant the generator refuses, or one whose suite does not end in 900 s, is BAD
+(KNOWN_ISSUES 125, the director 2026-12-16).
 Each mutation's old text must occur exactly once. Prints one line per mutant; exit 0 only if the baseline passes and
 every mutant is killed. --only may repeat: a mutant runs when its name contains ANY of the given substrings (before
 2026-12-14 a second --only silently replaced the first). The BASELINE also refuses when the direct run of
@@ -524,13 +526,14 @@ def run_case(name, fname, old, new, tmpbase):
         env.pop("PYTHONPATH", None)
         g = subprocess.run([sys.executable, "-I", "-B", str(pkg / G)], capture_output=True, text=True, env=env,
                            timeout=300)
-        if g.returncode != 0:
-            return ("KILLED", "the generator refused") if fname else ("BAD", g.stdout + g.stderr)
+        if g.returncode != 0:                      # KI-125 (director, 2026-12-16): a refusal is not a kill
+            last = (g.stderr.strip() or g.stdout.strip() or "(no output)").splitlines()[-1][:160]
+            return "BAD", ("the generator refused: " if fname else "baseline: the generator refused: ") + last
         try:
             t = subprocess.run([sys.executable, "-I", "-B", str(pkg / "test_tapestage.py")], capture_output=True,
                                text=True, env=env, timeout=900)
         except subprocess.TimeoutExpired:          # s0f2-mut-1 (2026-12-12): S63's blocking fifo hung the suite and
-            return ("KILLED", "TIMEOUT: the suite did not end in 900 s") if fname else ("BAD", "baseline TIMEOUT")
+            return "BAD", "TIMEOUT: the suite did not end in 900 s" + ("" if fname else " (baseline)")   # KI-125: not a kill
         tail = [l for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
         if t.returncode == 0 and not fname:            # the baseline: the direct run must run every test the loader sees
             ran = re.findall(r"(?m)^Ran (\d+) tests? in ", t.stderr)

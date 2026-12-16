@@ -7,6 +7,7 @@ and the fetch's send and receive steps.
 import contextlib
 import errno
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -5579,6 +5580,54 @@ class MainBlockIsLast(unittest.TestCase):
         mains = [n for n in body if isinstance(n, ast.If) and "__name__" in ast.unparse(n.test)]
         self.assertEqual(len(mains), 1, "exactly one __main__ block")
         self.assertIs(body[-1], mains[0], "the __main__ block must be the file's last statement")
+
+class RunnerVerdicts(unittest.TestCase):
+    """KI-125 (the director, 2026-12-16): only a failing suite KILLS a mutant. A generator refusal and a suite timeout
+    are BAD, for a mutant and for the baseline. Planted: run_case with the tree build and both subprocesses faked."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("mutants_tapestage_under_test", HERE / "mutants_tapestage.py")
+        cls.m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.m)
+
+    def case(self, fname, gen_rc=0, gen_err="", suite="ok"):
+        m = self.m
+
+        def build(root):
+            (root / m.REL).mkdir(parents=True)
+            (root / m.REL / "x.py").write_text("A\n")
+
+        def run(argv, **kw):
+            if str(argv[-1]).endswith(m.G):
+                return subprocess.CompletedProcess(argv, gen_rc, "", gen_err)
+            if suite == "timeout":
+                raise subprocess.TimeoutExpired(argv, 900)
+            if suite == "fail":
+                return subprocess.CompletedProcess(argv, 1, "", "FAIL: test_x (T.test_x)\nRan 1 test\n\nFAILED\n")
+            return subprocess.CompletedProcess(argv, 0, "", "Ran 1 test in 0.1s\n\nOK\n")
+
+        with tempfile.TemporaryDirectory() as tb, unittest.mock.patch.object(m, "build_tree", build), \
+                unittest.mock.patch.object(m.subprocess, "run", run):
+            return m.run_case("T", fname, "A" if fname else None, "B" if fname else None, Path(tb))
+
+    def test_a_generator_refusal_is_bad_not_killed(self):
+        v, why = self.case("x.py", gen_rc=1, gen_err="Traceback\nSystemExit: make_tapestage: it refused\n")
+        self.assertEqual((v, why), ("BAD", "the generator refused: SystemExit: make_tapestage: it refused"))
+
+    def test_a_baseline_generator_refusal_is_bad(self):
+        self.assertEqual(self.case(None, gen_rc=1, gen_err="boom\n"), ("BAD", "baseline: the generator refused: boom"))
+
+    def test_a_suite_timeout_is_bad_not_killed(self):
+        self.assertEqual(self.case("x.py", suite="timeout"), ("BAD", "TIMEOUT: the suite did not end in 900 s"))
+
+    def test_a_baseline_timeout_is_bad(self):
+        self.assertEqual(self.case(None, suite="timeout"), ("BAD", "TIMEOUT: the suite did not end in 900 s (baseline)"))
+
+    def test_only_a_failing_suite_kills_and_a_passing_one_survives(self):
+        self.assertEqual(self.case("x.py", suite="fail"), ("KILLED", "FAIL: test_x (T.test_x)"))
+        self.assertEqual(self.case("x.py", suite="ok"), ("SURVIVED", ""))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
