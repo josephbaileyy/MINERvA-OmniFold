@@ -1,0 +1,12 @@
+read: subset-rerun r1 (ens-build; the director's ruling (A) 2026-12-16: the HIGH-floor launch read of the task-subset rerun)
+packet: git archive of 4e3022f9efe9b09eccc11535928870d17c539cb6 (12 package files) + DELTA.diff (7e55886b..023314e2, the package dir) + HEAD.txt + CONTEXT.txt (here); listing packet-manifest.txt
+filter: hub/outside_read.sh (P01). attempt 1 07:55:16Z REFUSED by the filter (3 files carried a protected-lane marker; nothing sent; attempt1-refused/p01-filter-REFUSED.txt; renamed 12-16 so OUTSIDE-READS judges only the PASS record of the read that was sent).
+        attempt 2: the 5 filter-tripping lines (1 in ll5d_login.sh, 1 in mutants_scripts.py, 3 in test_ll5d_scripts.py; none in the change) replaced by "[line N ELIDED ...]"; CONTEXT.txt says so; P01-FILTER: PASS (p01-filter.txt)
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: outside_read.sh <pkt> <rec> -- env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <pkt> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <dir>/last.md "$(cat prompt.txt)"   (stdin /dev/null, cwd <pkt>)
+start 2026-12-16T07:56:03Z
+rc=0 end 2026-12-16T08:01:17Z
+rc: 0; last.md 9374 bytes, copied here as report.txt; codex.err tail: VERDICT line + "tokens used 125,166" (no limit error)
+verdict: REVISE (5 items); dispositions DISPOSITIONS.txt

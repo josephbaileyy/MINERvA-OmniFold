@@ -2,6 +2,11 @@
 # The ll5d_b launch package's login step (saul), sent on stdin by connect_ll5d.sh as one of
 #   bash -s <M> debug  <rerun|new|validation>                        the debug-QOS smoke (declaration rev 4.6 §6), in a fresh debug PW
 #   bash -s <M> submit <rerun|new|validation>   <receipt PATH:SHA> the production arrays; the receipt is the smoke's, at the SAME M
+#   bash -s <M> submit <rerun|new|validation>   <receipt PATH:SHA> tasks=K[,K...]   the same, for ONLY those tasks
+# tasks= (the director's ruling (A), 2026-12-16: rerun a set's failed tasks in a fresh PW, verified as the class
+# verdict's --supplement): 1 to 8 task numbers, strictly increasing, each below the plan's n_tasks; anything else is
+# a STOP. Both arrays get exactly that index list at the plan's throttle and the read-back expects exactly it; the
+# first job still runs; the reservation gate still charges the WHOLE set's plan (the director, 2026-12-16).
 # M is the commit that merges this package (named in the director's GO); the smoke and the submit of a set run at the
 # same M, and the submit GO names the smoke's receipt only after its OUT is committed on main (the director,
 # 2026-12-09). In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
@@ -25,7 +30,7 @@
 #   9. sbatch of a PRIVATE copy of the job script whose sha256 is the bound one. debug: ONE job, QOS debug, TL at
 #      most 30 min, pass debug. submit: the first job HELD, the main array after it (afterok), the repeat array after
 #      the main array element by element (aftercorr), every id written at once, every job read back (ONE record each:
-#      its name, account, QOS, TimeLimit; the arrays' ArrayTaskId is exactly 0-(tasks-1) at the plan's throttle; the
+#      its name, account, QOS, TimeLimit; the arrays' ArrayTaskId is exactly 0-(tasks-1), or the tasks= list, at the plan's throttle; the
 #      smoke and the first job are no array), then the first job released. Then squeue --start into the OUT (a failure
 #      is reported, not a STOP: the jobs exist), then the read-backs for the record.
 # CANCEL (#1916 read 1, BLOCKER 1): from the first sbatch on, ANY way out but the final exit 0 cancels this run's jobs:
@@ -36,7 +41,7 @@
 # if a scancel failed or a job is still queued.
 # Writes only under PW. Reads, besides the deploy: the staged inputs (6: lstat, through the driver's gates) and the
 # reference tars on HPSS (8). Not under set -u.
-M=$1; MODE=$2; SET=$3; RECEIPT=${4:-}
+M=$1; MODE=$2; SET=$3; RECEIPT=${4:-}; TASKS=${5:-}
 J=ensll5d
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
@@ -93,7 +98,17 @@ trap 'trap "" PIPE; exec >> "${CLOG:-/dev/null}" 2>&1; echo "SIGPIPE: the consol
 trap '[ -n "$DONE" ] || cancel_all' EXIT
 case "$MODE" in
   debug)  [ "$#" -eq 3 ] || { echo "STOP usage: <M> debug <set>"; exit 2; } ;;
-  submit) [ "$#" -eq 4 ] || { echo "STOP usage: <M> submit <set> <receipt PATH:SHA>"; exit 2; }
+  submit) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [[ $TASKS == tasks=* ]]; } \
+            || { echo "STOP usage: <M> submit <set> <receipt PATH:SHA> [tasks=K,...]"; exit 2; }
+          if [ "$#" -eq 5 ]; then
+            [[ $TASKS =~ ^tasks=(0|[1-9][0-9]{0,3})(,(0|[1-9][0-9]{0,3})){0,7}$ ]] \
+              || { echo "STOP $TASKS is not tasks= with 1 to 8 comma-separated task numbers"; exit 2; }
+            TASKS=${TASKS#tasks=}; prev=-1
+            for k in ${TASKS//,/ }; do
+              [ "$k" -gt "$prev" ] || { echo "STOP tasks=$TASKS is not strictly increasing"; exit 2; }
+              prev=$k
+            done
+          fi
           [[ $RECEIPT =~ ^$P/ensemble-debug-ll5d-$SET-[0-9]{8}T[0-9]{6}Z/debug/debug-run\.json:[0-9a-f]{64}$ ]] \
             || { echo "STOP the receipt is not <a debug PW of set $SET>/debug/debug-run.json:<sha256>"; exit 2; } ;;
   *) echo "STOP mode must be debug or submit"; exit 2 ;;
@@ -222,6 +237,10 @@ print(d["n_tasks"], d["time_limit"], d["first_time_limit"], d["repeat_time_limit
     || stop "could not read the preflight's plan values"
   read -r NT TL FTL RTL CONC THIS NEED_KIB NEED_INODES <<< "$vals"
   echo "plan: tasks=$NT tl=$TL first_tl=$FTL repeat_tl=$RTL concurrent=$CONC reserved_node_h=$THIS scratch_need_kib=$NEED_KIB scratch_need_inodes=$NEED_INODES"
+  if [ -n "$TASKS" ]; then
+    for k in ${TASKS//,/ }; do [ "$k" -lt "$NT" ] || stop "tasks=$TASKS: task $k is not below the plan's $NT tasks"; done
+    echo "subset: tasks=$TASKS of the plan's $NT (the reservation gate charges the whole plan, $THIS node-h)"
+  fi
 else
   TL=$DEBUG_TL; THIS=$DEBUG_NODE_H; NEED_KIB=$DEBUG_NEED_KIB; NEED_INODES=$DEBUG_NEED_INODES
 fi
@@ -291,7 +310,8 @@ if [ "$MODE" = debug ]; then
   DONE=1
   exit 0
 fi
-ARR=0-$((NT - 1))%$CONC
+if [ -n "$TASKS" ]; then IDX=$TASKS; else IDX=0-$((NT - 1)); fi
+ARR=$IDX%$CONC
 first=$(sbatch --parsable --hold "${SB[@]}" -q regular -t "$FTL" -J "${J}_${SET}_first" -o "$PW/logs/%x_%j.out" \
         "$JOB" "$PW" "$M" "$SET" first "$TABLE" "$PLAN" "$RECEIPT") || stop "sbatch first"
 first=${first%%;*}; [[ $first =~ ^[0-9]+$ ]] || stop "sbatch first printed [$first]"
@@ -307,7 +327,12 @@ rep=$(sbatch --parsable "${SB[@]}" -q regular -t "$RTL" --array="$ARR" --depende
 rep=${rep%%;*}; [[ $rep =~ ^[0-9]+$ ]] || stop "sbatch repeat printed [$rep]"
 JOBS+=("$rep"); echo "$rep" > "$PW/repeat.jobid" || stop "repeat.jobid"
 echo "repeat $rep array $ARR (aftercorr $main)"
-if [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
+if [ -n "$TASKS" ]; then   # scontrol prints a pending array's index list with each consecutive run as a-b
+  RANGE=$(awk -v l="$TASKS" 'BEGIN{n=split(l, a, ","); o=""; i=1
+    while (i <= n) { j=i; while (j < n && a[j+1] == a[j] + 1) j++
+      o=o (o == "" ? "" : ",") (j > i ? a[i] "-" a[j] : a[i]); i=j+1 }
+    print o}') || stop "could not form the expected index list of tasks=$TASKS"
+elif [ "$NT" -eq 1 ]; then RANGE=0; else RANGE=0-$((NT - 1)); fi
 jobcheck "$first" regular "$FTL" "${J}_${SET}_first"
 jobcheck "$main" regular "$TL" "${J}_${SET}_main" "$RANGE" "$CONC"
 jobcheck "$rep" regular "$RTL" "${J}_${SET}_repeat" "$RANGE" "$CONC"
