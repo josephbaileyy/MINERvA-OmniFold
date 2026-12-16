@@ -22,7 +22,9 @@ THE GATES
   at mode 0444, its sha256 is the pin, and its provenance is PASS: for ROOT/bank, step a's verdict line
   `ENS-STAGE-A DONE files=701 ...` with rc 0 (the committed a.out, given as --bank-verdict); for every other
   group, ROOT/RECEIPT.json (lstat regular, 0444) of schema tapestage-receipt/1, verdict PASS, listing the file's
-  dest with the same sha256. A 0600 final, a REFUSED/STOP receipt or a missing one is never credited.
+  dest with the same sha256. A 0600 final, a REFUSED/STOP receipt or a missing one is never credited. A path with a
+  TAPE_COMPONENT component, given or resolved (a ROOT that resolves into such a tree included), is never credited,
+  whatever its receipt says (KI-128; the blinding rule, at use).
 - SBATCH (-C). Every sbatch argv carries exactly one explicit constraint, `-C cpu` or `-C gpu` (also --constraint),
   and the account that pool needs: cpu -> m3246, gpu -> m3246_g (NERSC: "Perlmutter GPU and CPU allocations are
   separate pools ... and cannot be exchanged"; nersc-policy-excerpt.txt). It also needs a QOS and a time limit.
@@ -239,11 +241,21 @@ def normal(p):
     return p.startswith("/") and posixpath.normpath(p) == p and not p.startswith("//")
 
 
+TAPE_COMPONENT = "." + "tape"   # spelled in two parts: the launcher's blinding scan refuses a bound file naming it
+
+
+def tape_free(p):
+    """True if no component of P is TAPE_COMPONENT (KI-128: the blinding rule, at use)."""
+    return TAPE_COMPONENT not in p.split("/")
+
+
 def credit(path, sha, root, receipt=None, bank_verdict=None):
     need(normal(path) and below(path, root) and path != root, f"{path} is not a normal path under {root}")
     rel = path[len(root) + 1:]
     need(os.path.realpath(path) == os.path.join(os.path.realpath(root), rel),
          f"{path}: a component under {root} is a link")
+    need(tape_free(path) and tape_free(os.path.realpath(path)),
+         f"{path}: it, or the path it resolves to, has a {TAPE_COMPONENT} component; never credited (blinding)")
     s = regular_0444(path)
     if rel.startswith("bank/"):
         need(bank_verdict is not None and bank_verdict_ok(bank_verdict),

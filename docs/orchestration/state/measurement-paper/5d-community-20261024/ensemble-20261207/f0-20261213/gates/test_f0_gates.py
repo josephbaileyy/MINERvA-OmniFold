@@ -640,6 +640,29 @@ class Fixture(unittest.TestCase):
             with self.assertRaisesRegex(g.Refused, "step a's verdict", msg=repr(v)):
                 g.credit(p, s, self.root, bank_verdict=v)
 
+    def test_credit_refuses_a_tape_path_listed_with_its_digest(self):
+        os.makedirs(self.path("inputs/.tape"))
+        self.put("inputs/.tape/t.npz", b"t")
+        self.write_receipt("PASS")
+        with self.assertRaisesRegex(g.Refused, "never credited"):
+            g.credit(self.path("inputs/.tape/t.npz"), self.files["inputs/.tape/t.npz"], self.root)
+        self.assertTrue(g.credit(self.path("inputs/of.npz"), self.files["inputs/of.npz"], self.root))
+
+    def test_credit_refuses_a_root_that_resolves_into_a_tape_tree(self):
+        real = os.path.join(self.d, "hpss", ".tape", "stage")
+        os.makedirs(os.path.dirname(real))
+        os.rename(self.root, real)
+        os.symlink(real, self.root)       # the ROOT name has no .tape; the tree it resolves to does
+        self.write_receipt("PASS")
+        with self.assertRaisesRegex(g.Refused, "never credited"):
+            g.credit(self.path("inputs/of.npz"), self.files["inputs/of.npz"], self.root)
+
+    def test_tape_free_is_a_whole_component_match(self):
+        for p in ("/a/.tape/b", "/a/.tape", ".tape"):
+            self.assertFalse(g.tape_free(p), p)
+        for p in ("/a/x.tape/b", "/a/.tapes/b", "/a/tape/b", "/a/.tape.x"):
+            self.assertTrue(g.tape_free(p), p)
+
     def test_credit_outside_root(self):
         with self.assertRaisesRegex(g.Refused, "under"):
             g.credit(self.d, "0" * 64, self.root)

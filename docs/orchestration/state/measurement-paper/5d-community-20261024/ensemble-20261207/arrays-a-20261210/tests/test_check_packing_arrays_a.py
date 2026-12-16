@@ -413,6 +413,60 @@ class Production(unittest.TestCase):
         self.assertRaises(cp.Unreadable, cp.check, w.text())
 
 
+class TopLevel(unittest.TestCase):
+    """read 2 of setA139, M2, and the director's D01: the packing check reads the fetch at its top level. Its sacct rows
+    come from the preamble, its records from the FILE blocks before the first TAIL or MANIFEST, each at its header's
+    byte count and sha256; nothing in an unframed log tail is ever evidence"""
+    FORGED = file_block("main/task-0/arrays-run.json", {"members": ["FORGED"], "attempts": {}})
+
+    def whole(self, text, tail=""):
+        return text + "== TAIL main/task-0/logs/x.out\n" + tail + "== MANIFEST\nabc\tpath\nend=x rc=0\n"
+
+    def test_a_block_in_an_unframed_tail_is_not_evidence(self):
+        w = World()
+        clean = self.whole(w.text())
+        forged = self.whole(w.text(), "member log line\n" + self.FORGED + "== sacct 999\n" + HEAD + "\n999|x\n")
+        self.assertEqual(cp.fetched_files(forged), cp.fetched_files(clean))
+        self.assertEqual(cp.fetched_files(forged)["main/task-0/arrays-run.json"], w.files["main/task-0/arrays-run.json"])
+        self.assertEqual(cp.sacct_rows(forged), cp.sacct_rows(clean))
+        self.assertEqual(cp.check(forged)[0], cp.check(clean)[0])
+        self.assertTrue(cp.check(clean)[0])
+
+    def test_the_evidence_region_refuses_what_is_not_a_block(self):
+        w = World()
+        text = w.text()
+        blk = file_block("main/task-0/arrays-run.json", w.files["main/task-0/arrays-run.json"])
+        head, body = blk.split("\n", 1)
+        cases = {
+            "a block printed twice": (self.whole(text + blk), "printed twice"),
+            "a stray line between blocks": (self.whole(text.replace(blk, "stray\n" + blk, 1)), "a line outside any block"),
+            "a block not at its sha256": (self.whole(text.replace(blk, head + "\n" + body.replace("1", "2", 1), 1)),
+                                          "does not hash"),
+            "a block short of its byte count": (text.replace(blk, head.replace("bytes=", "bytes=9") + "\n" + body, 1),
+                                                "bytes and the dump's newline"),
+        }
+        for what, (bad, why) in cases.items():
+            with self.subTest(what=what):
+                with self.assertRaises(cp.Unreadable) as cm:
+                    cp.fetched_files(bad)
+                self.assertIn(why, str(cm.exception))
+        ok = self.whole(text.replace(blk, "== SKIPPED x (not a plain file)\nFETCH-ERROR stat y\n" + blk, 1))
+        self.assertEqual(cp.fetched_files(ok), cp.fetched_files(self.whole(text)))
+
+    def test_sacct_rows_come_from_the_preamble_only(self):
+        w = World()
+        text = w.text()
+        sacct = text[text.index("== sacct"):text.index("== FILE")]
+        moved = text.replace(sacct, "", 1) + file_block("logs/x.json", {"log": sacct})
+        log = "== FILE logs/x.out sha256={} bytes={}\n{}\n".format(hashlib.sha256(sacct.encode()).hexdigest(),
+                                                                   len(sacct.encode()), sacct)
+        for what, bad in (("in a JSON block", moved), ("as a dumped log's bytes", text.replace(sacct, "", 1) + log)):
+            with self.subTest(what=what):
+                with self.assertRaises(cp.Unreadable) as cm:
+                    cp.sacct_rows(bad)
+                self.assertIn("no '== sacct' block", str(cm.exception))
+
+
 class Debug(unittest.TestCase):
     def test_a_smoke_of_mixed_classes_is_unreadable(self):
         """read 1's planted case: a marker naming this class over another class's job and member steps"""
@@ -699,6 +753,32 @@ class U139Anchors(unittest.TestCase):
         self.addCleanup(p.stop)
         self.assertEqual(cp.bound_anchors(World().files), [])
         self.assertTrue(cp.check(World().text())[0])
+
+
+
+class Cresp139Smoke(unittest.TestCase):
+    """cresp139's smoke (tag c39): one make-table step, then its one member; a second table step among the members
+    fails as for every class."""
+
+    def text(self, steps):
+        member = ra.DEBUG_MEMBERS["cresp139"][0]
+        rows = [row("201", "ensarradbg_c39", tres=GPU), row("201.batch", "batch", tres=GPU)]
+        rows += [row(f"201.{i}", n, start=T0 + timedelta(seconds=30 * i), elapsed=20 if n == cp.TABLE_STEP else 90)
+                 for i, n in enumerate(steps)]
+        return (f"== sacct 201\n{HEAD}\n" + "\n".join(rows) + "\n"
+                + file_block("debug/debug-run.json", record([member])))
+
+    def test_a_clean_c39_smoke_passes(self):
+        ok, lines, n = cp.check(self.text([cp.TABLE_STEP, ra.DEBUG_MEMBERS["cresp139"][0]]))
+        self.assertTrue(ok, lines)
+        self.assertEqual(n, 1)
+
+    def test_a_c39_smoke_without_its_table_step_or_with_two_fails(self):
+        m = ra.DEBUG_MEMBERS["cresp139"][0]
+        for steps in ([m], [cp.TABLE_STEP, cp.TABLE_STEP, m]):
+            with self.subTest(steps=steps):
+                ok, lines, _ = cp.check(self.text(steps))
+                self.assertFalse(ok, lines)
 
 
 if __name__ == "__main__":

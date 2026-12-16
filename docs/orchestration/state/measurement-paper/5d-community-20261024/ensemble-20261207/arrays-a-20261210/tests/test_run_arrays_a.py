@@ -130,7 +130,19 @@ class Layout(Base):
                                                        "roster_class": "universes", "definition": "139",
                                                        "job_tag": "u39", "n_anchors": 7},
                                       "cresp135": {"n_members": 1, "writer": "s5p_numerics", "manifest_ensemble": "C_resp",
-                                                   "census": True, "roster_members": ("mp1s1_zero_b-_j-.npz",)}})
+                                                   "census": True, "roster_members": ("mp1s1_zero_b-_j-.npz",),
+                                                   "attempts": "attempts-cresp"},
+                                      "setA": {"n_members": 1, "writer": "s5p_numerics",
+                                               "manifest_ensemble": "C_stat set A", "fixval": True,
+                                               "roster_members": ("data_b1_j101.npz",), "attempts": "attempts-setA"},
+                                      "cresp139": {"n_members": 11, "writer": "s5p_numerics", "manifest_ensemble": "C_resp",
+                                                   "census": True, "roster139": True, "per_member_tables": True,
+                                                   "job_tag": "c39", "member_budget_s": 1292,
+                                                   "attempts": "attempts-cresp139"},
+                                      "setA139": {"n_members": 50, "writer": "s5p_numerics",
+                                                  "roster_class": "C_stat set A", "definition": "139",
+                                                  "job_tag": "a39", "validations": ("setA",), "fixval_free": True}})
+        self.assertEqual(ra.PENDING_TABLES, ("setA139",))
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -139,17 +151,37 @@ class Layout(Base):
         for cls, spec in ra.CLASSES.items():
             with self.subTest(cls=cls):
                 self.assertEqual(ra.table_name(cls), f"arrays-a-{cls}.json")
+                if cls in ra.PENDING_TABLES:           # no table until its validation's fetch is committed
+                    self.assertFalse((PKG_DIR / "tables" / ra.table_name(cls)).exists())
+                    self.assertEqual(ra.DEBUG_MEMBERS[cls], ("data_b1_j101",))
+                    continue
                 table = json.loads((PKG_DIR / "tables" / ra.table_name(cls)).read_text())
                 names = [m["name"] for m in table["members"]]
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
                 dbg = ra.DEBUG_MEMBERS[cls]
-                want = 1 if cls == "cresp135" else 4    # a validation class debugs its whole (one-member) table
+                # a validation class debugs its whole (one-member) table; cresp139 its slowest U-B member (the budget's basis)
+                want = 1 if cls in ("cresp135", "setA", "cresp139") else 4
                 self.assertEqual(len(dbg), want)
                 self.assertEqual(len(set(dbg)), want)
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
+                if "roster_members" in spec:
+                    self.assertEqual(sorted(f"{n}.npz" for n in names), sorted(spec["roster_members"]))
         # seeds: one debug member per estimator seed (tasks-seed.tsv: 4 seeds x 2 lines)
         seeds = [re.fullmatch(r"S1seed(\d+)_b\d+_j\d+", n).group(1) for n in ra.DEBUG_MEMBERS["seeds"]]
         self.assertEqual(sorted(seeds), ["45", "48", "51", "54"])
+        # cresp139 debugs U-B's slowest 2e step, the member budget's basis (read-cresp139-1 MAJOR 3)
+        self.assertEqual(ra.DEBUG_MEMBERS["cresp139"], ("mp1s1_other_p1_b-_j-",))
+
+    def test_every_class_committed_plan_passes_plan_fields(self):
+        """read-cresp139-1 BLOCKER: time limits whose held node-h is not exact at 3 decimals refuse at every pass and in
+        the login's debug_plan, so each class's COMMITTED plan must pass plan_fields as the login runs it."""
+        plan = json.loads(PLAN_FILE.read_text())["classes"]
+        for cls, spec in ra.CLASSES.items():
+            with self.subTest(cls=cls):
+                got = ra.debug_plan(REPO, cls, spec["n_members"])
+                self.assertEqual(got["n_tasks"], math.ceil(spec["n_members"] / plan[cls]["members_per_task"]))
+                self.assertLessEqual(got["held_node_h"], plan[cls]["cap_node_h"])
+        self.assertEqual(ra.debug_plan(REPO, "cresp139", 11)["held_node_h"], 2.7)
 
     def test_seeds_job_names_end_see_and_differ_from_universes(self):
         see, uni = ra.job_names("seeds"), ra.job_names(CLS)
@@ -171,8 +203,9 @@ class Layout(Base):
 class CommittedTable(Base):
     def test_each_class_table_is_its_one_line_of_SHA256SUMS(self):
         lines = [l.split() for l in (PKG_DIR / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip()]
-        self.assertEqual(sorted(n for _, n in lines), sorted(ra.table_name(c) for c in ra.CLASSES))
-        for cls in ra.CLASSES:
+        self.assertEqual(sorted(n for _, n in lines),
+                         sorted(ra.table_name(c) for c in ra.CLASSES if c not in ra.PENDING_TABLES))
+        for cls in [c for c in ra.CLASSES if c not in ra.PENDING_TABLES]:
             with self.subTest(cls=cls):
                 raw = (PKG_DIR / "tables" / ra.table_name(cls)).read_bytes()
                 ref = {"sha256": sha(raw)}
@@ -181,6 +214,15 @@ class CommittedTable(Base):
                 self.refuses(ra.committed_table, REPO, {"sha256": "0" * 64}, cls)
                 other = next(c for c in ra.CLASSES if c != cls)       # the other class's line never stands in
                 self.refuses(ra.committed_table, REPO, ref, other)
+
+    def test_a_class_with_no_line_refuses_even_a_missing_digest(self):
+        """read 2 of setA139: committed_table refuses a class SHA256SUMS does not name, whatever the digest given (a
+        missing entry once compared equal to {"sha256": None})"""
+        for ref in ({"sha256": None}, {"sha256": "0" * 64}):
+            with self.subTest(ref=ref):
+                with self.assertRaises(ra.Refused) as cm:
+                    ra.committed_table(REPO, ref, "setA139")
+                self.assertIn("tables/SHA256SUMS does not name arrays-a-setA139.json", str(cm.exception))
 
     def test_a_second_line_for_the_table_refuses(self):
         table, ref = real_table()
@@ -249,6 +291,83 @@ class CommittedTable(Base):
         self.refuses(ra.check_inputs, bad["members"][:1], REPO, contains="is not")
         with mock.patch.dict(ra.CLASSES["seeds"], fixval=False):
             self.assertEqual(len(ra.check_table(plain, "seeds", REPO)), 80)      # the gate is the class's flag
+
+    def test_the_setA_table_is_its_roster_members_only(self):
+        """setA (LANE 2): ONE fix-validated member, exactly CLASSES["setA"]["roster_members"] of the C_stat set A rows
+        (not all 50), at the frozen roster's sha256, at P''; another set A row, a second member, a changed reference
+        digest or a plain ensemble_data cmd refuses"""
+        setA = json.loads((PKG_DIR / "tables" / "arrays-a-setA.json").read_bytes())
+        members = ra.check_table(setA, "setA", REPO)
+        self.assertEqual([m["name"] for m in members], ["data_b1_j101"])
+        self.assertEqual(setA["producer_commit"], "1a08792570e688c0ff428a5d0c57848559b49531")
+        ra.check_inputs(members, REPO)
+        other = copy.deepcopy(setA)                                   # another set A row of the roster
+        m = other["members"][0]
+        m["name"], m["reference"] = "data_b2_j102", m["reference"].replace("data_b1_j101", "data_b2_j102")
+        self.refuses(ra.check_table, other, "setA", REPO, contains="frozen roster")
+        two = copy.deepcopy(setA)
+        two["members"].append(copy.deepcopy(two["members"][0]))
+        self.refuses(ra.check_table, two, "setA", REPO, contains="members, not 1")
+        digest = copy.deepcopy(setA)
+        digest["members"][0]["reference_sha256"] = "0" * 64
+        self.refuses(ra.check_table, digest, "setA", REPO, contains="frozen roster")
+        plain = copy.deepcopy(setA)
+        plain["members"][0]["cmd"] = [f"{{W}}/nd-unfolding/ensemble/ensemble_data.py", *plain["members"][0]["cmd"][7:]]
+        self.refuses(ra.check_table, plain, "setA", REPO, contains="ens_data_fix.py --fix-validation")
+        with mock.patch.dict(ra.CLASSES["setA"], roster_members=("not_a_row.npz",)):
+            self.refuses(ra.check_table, setA, "setA", REPO, contains="are not 1 rows of the roster")
+        with mock.patch.dict(ra.CLASSES["setA"], roster_members=("data_b1_j101.npz", "data_b1_j101.npz")):
+            self.refuses(ra.check_table, setA, "setA", REPO, contains="are not 1 rows of the roster")
+
+    def test_the_cmd_runs_the_checked_reference_argv_and_producer(self):
+        """check_table binds each referenced member's cmd to what it checked (LANE 2 read 1, MAJOR): another
+        --reference, --expect-reference-sha256, --writer, --argv-json or --producer-repo, a second copy of one, or
+        --reference-free refuses, in every referenced class's committed table"""
+        for cls in ("universes", "seeds", "setA"):
+            table = json.loads((PKG_DIR / "tables" / f"arrays-a-{cls}.json").read_bytes())
+            self.assertEqual(len(ra.check_table(table, cls, REPO)), ra.CLASSES[cls]["n_members"])
+            cmd = table["members"][0]["cmd"]
+            argv = cmd[cmd.index("--argv-json") + 1]
+            moved = argv.replace("/argv.json", "/../argv.json")
+            subs = {"--reference": cmd[cmd.index("--reference") + 1].replace("s1_assembly/", "s1_assembly/x/"),
+                    "--expect-reference-sha256": "0" * 64, "--writer": "s5p_other", "--producer-repo": "/elsewhere",
+                    "--argv-json": moved}
+            for flag, value in subs.items():
+                bad = copy.deepcopy(table)
+                c = bad["members"][0]["cmd"]
+                c[c.index(flag) + 1] = value
+                self.refuses(ra.check_table, bad, cls, REPO, contains="cmd" if flag != "--argv-json" else "argv")
+                twice = copy.deepcopy(table)
+                twice["members"][0]["cmd"] += [flag, value]
+                self.refuses(ra.check_table, twice, cls, REPO, contains="times")
+            alternate = copy.deepcopy(table)                     # another path to a same-named argv, pinned too
+            a = alternate["members"][0]
+            alt = f"alternate/{a['name']}/argv.json"
+            a["cmd"][a["cmd"].index("--argv-json") + 1] = f"{{W}}/{alt}"
+            a["inputs_sha256"][alt] = a["inputs_sha256"][argv[4:]]
+            self.refuses(ra.check_table, alternate, cls, REPO, contains="argv")
+            for flag, value in subs.items():     # the --x=v form: one option, as its parser reads it (read-cresp-2)
+                eq = copy.deepcopy(table)
+                c = eq["members"][0]["cmd"]
+                i = c.index(flag)
+                c[i:i + 2] = [f"{flag}={c[i + 1]}"]
+                self.assertEqual(len(ra.check_table(eq, cls, REPO)), ra.CLASSES[cls]["n_members"], flag)
+                c[i] = f"{flag}={value}"                         # bound in that spelling too
+                self.refuses(ra.check_table, eq, cls, REPO, contains="cmd" if flag != "--argv-json" else "argv")
+                both = copy.deepcopy(table)                      # the two spellings are counted together
+                both["members"][0]["cmd"] += [f"{flag}={both['members'][0]['cmd'][i + 1]}"]
+                self.refuses(ra.check_table, both, cls, REPO, contains="times")
+            unpinned = copy.deepcopy(table)                              # the argv is not in the member's inputs
+            del unpinned["members"][0]["inputs_sha256"][argv[4:]]
+            self.refuses(ra.check_table, unpinned, cls, REPO, contains="argv")
+            other = copy.deepcopy(table)                                 # another member's pinned argv
+            o = other["members"][0]
+            o["cmd"][o["cmd"].index("--argv-json") + 1] = argv.replace(f"/{o['name']}/", "/other/")
+            o["inputs_sha256"][argv[4:].replace(f"/{o['name']}/", "/other/")] = "0" * 64
+            self.refuses(ra.check_table, other, cls, REPO, contains="argv")
+            free = copy.deepcopy(table)
+            free["members"][0]["cmd"].append("--reference-free")
+            self.refuses(ra.check_table, free, cls, REPO, contains="cmd")
 
     def test_the_fix_validations_code_is_the_drivers_code(self):
         """code_files (the run record's code, and the deploy check) holds every fixval/*.py the seeds run, the module
@@ -694,11 +813,11 @@ class DebugPwIsolation(Base):
                 (d / ra.DEBUG_MARKER).write_text(json.dumps({"schema": schema}))
         return d
 
-    def guard(self, which, pw, env=None):
+    def guard(self, which, pw, env=None, cls="universes"):
         with mock.patch.dict(os.environ, env or {}):
             if env is None:
                 os.environ.pop(ra.DRY_ENV, None)
-            ra.mode_guard(SimpleNamespace(which=which, pw=pw))
+            ra.mode_guard(SimpleNamespace(which=which, pw=pw, cls=cls))
 
     def test_the_committed_table_names_no_debug_pw(self):
         table, _ = real_table()
@@ -715,9 +834,11 @@ class DebugPwIsolation(Base):
         self.assertEqual([s for s in json_strings(plan) if "ensemble-debug" in s or ra.DEBUG_PW.search(s)], [])
 
     def test_the_debug_pw_pattern(self):
-        ok = f"ensemble-debug-arraysa-universes-{self.STAMP}"
-        self.assertTrue(ra.DEBUG_PW.fullmatch(ok))
+        for cls in ra.CLASSES:                       # each class's login name, setA's capital included (LANE 2 read 1)
+            self.assertTrue(ra.DEBUG_PW.fullmatch(f"ensemble-debug-arraysa-{cls}-{self.STAMP}"), cls)
+        self.assertTrue(ra.DEBUG_PW.fullmatch(f"ensemble-debug-arraysa-setA-{self.STAMP}"))
         for bad in ("ensemble-debug-arraysa-universes-20261210T1200Z", "ensemble-debug-arraysa-Universes-" + self.STAMP,
+                    "ensemble-debug-arraysa-seta-" + self.STAMP, "ensemble-debug-arraysa-x-" + self.STAMP,
                     "ensemble-debug-ll5d-rerun-" + self.STAMP, "ensemble-arraysa-universes-" + self.STAMP):
             self.assertFalse(ra.DEBUG_PW.fullmatch(bad), bad)
 
@@ -745,6 +866,15 @@ class DebugPwIsolation(Base):
                   self.pw("ensemble-debug-arraysa-universes-20261210T120004Z", link=True)):
             with self.subTest(pw=d.name):
                 self.refuses(self.guard, "debug", d)
+
+    def test_the_debug_pass_runs_only_in_its_own_classs_pw(self):
+        """a marked debug PW of another class refuses a direct --class X --pass debug (delta read of LANE 2, MINOR)"""
+        seta = self.pw(f"ensemble-debug-arraysa-setA-{self.STAMP}")
+        self.guard("debug", seta, cls="setA")
+        self.refuses(self.guard, "debug", seta, cls="universes", contains="ensemble-debug-arraysa-universes-<UTC>")
+        uni = self.pw(f"ensemble-debug-arraysa-universes-{self.STAMP[:-2]}9Z")
+        self.refuses(self.guard, "debug", uni, cls="setA", contains="ensemble-debug-arraysa-setA-<UTC>")
+        self.refuses(self.guard, "debug", uni, cls="universes139")      # a class whose name extends another's
 
     def test_an_inherited_dry_run_switch_refuses_every_pass(self):
         dbg = self.pw(f"ensemble-debug-arraysa-universes-{self.STAMP}")
@@ -1260,7 +1390,7 @@ class Reads(Base):
 
     def check(self, *members):
         with mock.patch.object(ra.rp, "fence_roots", lambda w, f: self.roots):
-            return ra.check_reads(self.table, list(members), self.t, self.t)
+            return ra.check_reads(self.table, list(members), self.t, self.t, CLS)
 
     def test_a_clean_member_passes_and_counts_its_reads(self):
         self.assertEqual(self.check(self.member(), self.member(name="n")), 2)
@@ -1834,7 +1964,7 @@ class Chain(Base):
     def first_table(self, which):
         a = SimpleNamespace(pw=self.pw, which=which)
         g = {"table_ref": self.TABLE_REF, "plan_ref": self.PLAN_REF, "plan": {"gates": {"debug_run": self.DEBUG}},
-             "table": {"table": {"path": "table/k.npz"}}}
+             "table": {"class": CLS, "table": {"path": "table/k.npz"}}}
         record = {}
         return ra.first_table(a, g, record), record
 
@@ -1890,6 +2020,331 @@ class Chain(Base):
                            ({"node": "a"}, {"node": None}), ({}, {"node": "b"}), ({"node": ""}, {"node": ""})):
             with self.subTest(main=main, mine=mine):
                 self.refuses(ra.witness_gate, main, mine, 0)
+
+
+
+# ---------------------------------------------------------------------------------------------------- cresp139
+C139 = "cresp139"
+
+
+def c139_table() -> dict:
+    return json.loads((PKG_DIR / "tables" / "arrays-a-cresp139.json").read_bytes())
+
+
+class Cresp139Table(Base):
+    """cresp139: the 11 C_resp rows by DEF 139 C-BIND, references the committed 139 roster's, one table per member."""
+
+    def setUp(self):
+        super().setUp()
+        self.table = c139_table()
+
+    def w(self, roster_text=None):
+        """A W holding the committed files check_table reads (the frozen roster, the 139 roster, the argv files);
+        the 139 roster replaced by ``roster_text`` if given (and the table's pin moved to it)."""
+        t = self.table
+        rels = [t["manifest"]["path"], t["roster"]["path"],
+                *(m["cmd"][m["cmd"].index("--argv-json") + 1][len("{W}/"):] for m in t["members"])]
+        for rel in rels:
+            put(self.t, rel, (REPO / rel).read_bytes())
+        if roster_text is not None:
+            ref = put(self.t, t["roster"]["path"], roster_text.encode())
+            t["roster"]["sha256"] = ref["sha256"]
+            for m in t["members"]:
+                m["cmd"][m["cmd"].index("--expect-roster-sha256") + 1] = ref["sha256"]
+        return self.t
+
+    def test_the_real_table_is_the_roster_by_name_and_the_139_roster_by_digest(self):
+        members = ra.check_table(self.table, C139, REPO)
+        ra.check_inputs(members, REPO)
+        # computed here apart from check_table: the frozen roster's 11 C_resp names, the 139 roster's digests
+        rows = (REPO / self.table["manifest"]["path"]).read_text().splitlines()
+        head = rows[0].split("\t")
+        names = {f[head.index("file_name")] for f in (r.split("\t") for r in rows[1:])
+                 if f[head.index("ensemble")] == "C_resp" and f[head.index("content")] == "fine-grid unfold"}
+        r139 = [l.split("\t") for l in (REPO / self.table["roster"]["path"]).read_text().splitlines()[1:]]
+        self.assertEqual({f"{m['name']}.npz" for m in members}, names)
+        self.assertEqual({f"{m['name']}.npz": (m["reference_sha256"], "pscratch:" + m["reference"]) for m in members},
+                         {f[3]: (f[4], f[5]) for f in r139})
+        self.assertEqual(len(members), 11)
+
+    def test_a_member_whose_reference_is_not_its_139_row_refuses(self):
+        for what, edit in (("another digest", lambda m: m.update(reference_sha256="0" * 64)),
+                           ("another path", lambda m: m.update(reference=m["reference"].replace("/out/", "/out2/")))):
+            with self.subTest(what):
+                t = copy.deepcopy(self.table)
+                edit(t["members"][0])
+                self.refuses(ra.check_table, t, C139, REPO, contains="DEF 139 roster row")
+
+    def test_a_cmd_that_is_not_def_139_c_bind_on_the_roster_refuses(self):
+        def opt(name, value):
+            def f(m):
+                m["cmd"][m["cmd"].index(name) + 1] = value
+            return f
+
+        def twice(m):
+            m["cmd"] += ["--definition", "139"]
+        for what, edit in (("DEF 135", opt("--definition", "135")), ("another roster", opt("--roster", "{W}/r.tsv")),
+                           ("another roster pin", opt("--expect-roster-sha256", "0" * 64)),
+                           ("another reference", opt("--reference", "/pscratch/x.npz")),
+                           ("another reference pin", opt("--expect-reference-sha256", "0" * 64)),
+                           ("the definition twice", twice)):
+            with self.subTest(what):
+                t = copy.deepcopy(self.table)
+                edit(t["members"][3])
+                self.refuses(ra.check_table, t, C139, REPO)
+
+    def test_a_139_roster_that_is_not_the_frozen_rows_refuses(self):
+        text = (REPO / self.table["roster"]["path"]).read_text()
+        lines = text.splitlines(keepends=True)
+        for what, new, msg in (("a row dropped", "".join(lines[:-1]), "frozen roster"),
+                               ("another header", "x" + text, "header"),
+                               ("another ensemble", text.replace("C_resp\t", "C_seed\t", 1), "malformed"),
+                               ("a repeated row", text + lines[1], "malformed or repeated"),
+                               ("not pscratch", text.replace("pscratch:/", "repo:/", 1), "malformed"),
+                               # read-cresp139-1 MINOR 3: LF framing, as roster_139 has it
+                               ("CRLF", text.replace("\n", "\r\n"), "LF-terminated"),
+                               ("no final LF", text[:-1], "LF-terminated")):
+            with self.subTest(what):
+                self.table = c139_table()
+                w = self.w(new)
+                self.refuses(ra.check_table, self.table, C139, w, contains=msg)
+
+    def test_the_census_pins_the_in_place_references(self):
+        """read-cresp139-1 MAJOR 2: the 11 U-B references are in-place files the wrapper reads, so the census hashes
+        them (with the 22 reads) before any charge, and checks size and mtime_ns on every later pass."""
+        pins = ra.census_pins(self.table["members"], [])
+        want = {p: d for m in self.table["members"] for p, d in m["reads"].items()}
+        want.update({m["reference"]: m["reference_sha256"] for m in self.table["members"]})
+        self.assertEqual(pins, want)
+        self.assertEqual(len(pins), 33)
+        t = copy.deepcopy(self.table)
+        t["members"][0]["reference_sha256"] = "x"
+        self.refuses(ra.census_pins, t["members"], [])
+
+    def test_a_repinned_139_roster_refuses(self):
+        t = copy.deepcopy(self.table)
+        t["roster"]["sha256"] = "0" * 64
+        self.refuses(ra.check_table, t, C139, REPO, contains="139 roster")
+
+    def test_the_per_member_tables_refuse_each_corruption(self):
+        def opt(name, value):
+            def f(t):
+                c = t["tables"][2]["cmd"]
+                c[c.index(name) + 1] = value
+            return f
+
+        def drop_root(t):
+            c = t["tables"][2]["cmd"]
+            i = c.index("--input-root")
+            del c[i:i + 2]
+
+        def swap(t):
+            t["tables"][0], t["tables"][1] = t["tables"][1], t["tables"][0]
+        bad = {"no tables": lambda t: t.pop("tables"),
+               "a shared table as well": lambda t: t.update(table=t["tables"][0]),
+               "one table short": lambda t: t["tables"].pop(),
+               "a repeated path": lambda t: t["tables"][1].update(path=t["tables"][0]["path"]),
+               # only the distinct-paths check can refuse this one: the member's own table path moves with its step
+               # (CR139-pm-paths-distinct-any survived "a repeated path", which the member-path check also refuses)
+               "a repeated path, the member's table there too": lambda t: (
+                   t["tables"][1].update(path=t["tables"][0]["path"]), t["members"][1].update(table=t["tables"][0]["path"])),
+               # only the member-name check: the step keeps its member's path but names another member
+               # (CR139-pm-member-any survived "out of member order", whose swapped paths also refuse)
+               "another member's name at the right path": lambda t: t["tables"][1].update(member=t["tables"][0]["member"]),
+               "a path outside table/": lambda t: t["tables"][1].update(path="../x.npz"),
+               "an extra key": lambda t: t["tables"][1].update(extra=1),
+               "out of member order": swap,
+               "another member's argv": opt("--argv-json", "{W}/x/argv.json"),
+               "DEF 135": opt("--definition", "135"),
+               "an --input-root fewer": drop_root,
+               "no --make-table": lambda t: t["tables"][2]["cmd"].remove("--make-table"),
+               "a member's table path elsewhere": lambda t: t["members"][2].update(table="table/x.npz")}
+        for what, edit in bad.items():
+            with self.subTest(what):
+                t = copy.deepcopy(self.table)
+                edit(t)
+                self.refuses(ra.check_table, t, C139, REPO)
+
+    def test_the_read_check_covers_every_table_step(self):
+        roots = ["/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/mp1s1_xtalk_m1"]
+        members = ra.check_table(self.table, C139, REPO)
+        with mock.patch.object(ra.rp, "fence_roots", lambda w, f: []):
+            self.assertEqual(ra.check_reads(self.table, members, REPO, REPO, C139), 0)
+        t = copy.deepcopy(self.table)
+        t["tables"][9]["cmd"].append("/pscratch/sd/j/josephrb/eav139-u1b/lane6/out/mp1s1_xtalk_m1/y")
+        with mock.patch.object(ra.rp, "fence_roots", lambda w, f: roots):
+            self.refuses(ra.check_reads, t, members, REPO, REPO, C139, contains="table step")
+
+
+class FakeProc:
+    def __init__(self, rc):
+        self.rc = rc
+
+    def wait(self):
+        return self.rc
+
+    def poll(self):
+        return self.rc
+
+
+class Cresp139Tables(Base):
+    """table_step and first_table on a per-dump class: one step per member's table, each re-hashed."""
+
+    def setUp(self):
+        super().setUp()
+        self.table = c139_table()
+        self.names = [m["name"] for m in self.table["members"]]
+        self.a = SimpleNamespace(cls=C139, producer=self.t / "prod", srun=[], python="python3", pw=self.t / "pw")
+        self.g = {"table": self.table, "wrapper": self.t / "w"}
+
+    def fake_launch(self, fail=()):
+        calls = []
+
+        def launch(cmd, log, srun, python, name):
+            path = Path(cmd[cmd.index("--table") + 1])
+            calls.append((name, path))
+            rc = 1 if any(path.name.startswith(f"mp1_{f}_v2") for f in fail) else 0
+            if rc == 0:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(path.name.encode())
+            Path(str(log) + ".out").write_text("")
+            return FakeProc(rc), list(cmd), ()
+        return launch, calls
+
+    def test_a_debug_pass_builds_only_its_members_tables_and_first_builds_all(self):
+        launch, calls = self.fake_launch()
+        root = self.t / "debug"
+        root.mkdir()
+        record = {}
+        with mock.patch.object(ra, "launch", launch):
+            got = ra.table_step(self.g, self.a, root, record, [{"name": "mp1s1_other_p1_b-_j-"}])
+        self.assertEqual(set(got), {"mp1s1_other_p1_b-_j-"})
+        self.assertEqual(got["mp1s1_other_p1_b-_j-"], root / "table" / "mp1_other_p1_v2.table.npz")
+        self.assertEqual([c[0] for c in calls], ["make-table"])          # the sacct step name packing expects
+        self.assertEqual(set(record["table_steps"]), {"mp1s1_other_p1_b-_j-"})
+        self.assertNotIn("table_step", record)
+        launch, calls = self.fake_launch()
+        root = self.t / "first"
+        root.mkdir()
+        record = {}
+        with mock.patch.object(ra, "launch", launch):
+            got = ra.table_step(self.g, self.a, root, record)
+        self.assertEqual(list(got), self.names)
+        self.assertEqual(len(calls), 11)
+        self.assertEqual({v["sha256"] for v in record["table_steps"].values()} - {None}, {sha(p.name.encode())
+                                                                                          for p in got.values()})
+
+    def test_a_failed_table_step_stops_the_pass(self):
+        launch, calls = self.fake_launch(fail=("em_p1",))
+        root = self.t / "first"
+        root.mkdir()
+        record = {}
+        with mock.patch.object(ra, "launch", launch):
+            self.assertIsNone(ra.table_step(self.g, self.a, root, record))
+        self.assertEqual(len(calls), 2)                     # em_m1 built, em_p1 failed, nothing after it
+        self.assertIsNone(record["table_steps"]["mp1s1_em_p1_b-_j-"]["sha256"])
+
+    def write_chain(self, steps):
+        pw = self.a.pw
+        (pw / "preflight").mkdir(parents=True)
+        dbg = {"pass": True, "path": "/r", "sha256": "r" * 64}
+        tref, pref = {"path": "/t.json", "sha256": "t" * 64}, {"path": "/p.json", "sha256": "p" * 64}
+        raw = json.dumps({"pass": "preflight", "pass_all": True, "table": tref, "plan": pref,
+                          "gates": {"debug_run": {**dbg, "job": {"pass": True, "job": "201"}}}}).encode()
+        (pw / "preflight" / "preflight.json").write_bytes(raw)
+        (pw / "first").mkdir(exist_ok=True)
+        (pw / "first" / "arrays-run.json").write_text(json.dumps(
+            {"pass_all": True, "table": tref, "plan": pref, "preflight": {"pass": True, "job": "201", "sha256": sha(raw)},
+             "table_steps": steps}))
+        self.g.update(table_ref=tref, plan_ref=pref, plan={"gates": {"debug_run": dbg}})
+
+    def tables(self):
+        out = {}
+        for t in self.table["tables"]:
+            p = self.a.pw / "first" / t["path"]
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(t["member"].encode())
+            out[t["member"]] = {"rc": 0, "sha256": sha(t["member"].encode())}
+        return out
+
+    def test_main_gets_every_members_table_re_hashed(self):
+        steps = self.tables()
+        self.write_chain(steps)
+        self.a.which = "main"
+        record = {}
+        got = ra.first_table(self.a, self.g, record)
+        self.assertEqual(list(got), self.names)
+        self.assertEqual(record["kinematics_table"], {n: {"path": str(got[n]), "sha256": steps[n]["sha256"]}
+                                                      for n in self.names})
+        cmd = ra.step_cmd(self.table["members"][4], self.t, self.t, got, self.t / "o", self.t)
+        self.assertEqual(cmd[cmd.index("--table") + 1], str(got[self.names[4]]))
+
+    def test_a_first_record_that_is_not_one_step_per_member_refuses(self):
+        self.a.which = "main"
+        steps = self.tables()
+        n0 = self.names[0]
+        for what, bad in (("a member missing", {k: v for k, v in steps.items() if k != n0}),
+                          ("an extra step", {**steps, "x": {"sha256": "0" * 64}}),
+                          ("another digest", {**steps, n0: {"sha256": "0" * 64}}),
+                          ("no digest", {**steps, n0: {}}),
+                          ("a failed step", {**steps, n0: {**steps[n0], "rc": 1}}),   # read-cresp139-1 MINOR 2
+                          ("no rc", {**steps, n0: {"sha256": steps[n0]["sha256"]}}),
+                          ("the shared form", {})):
+            with self.subTest(what):
+                shutil.rmtree(self.a.pw)
+                self.tables()
+                self.write_chain(bad)
+                self.refuses(ra.first_table, self.a, self.g, {})
+        shutil.rmtree(self.a.pw)
+        self.write_chain(self.tables())
+        (self.a.pw / "first" / self.table["tables"][5]["path"]).write_bytes(b"edited")
+        self.refuses(ra.first_table, self.a, self.g, {}, contains="recorded")
+
+
+class Cresp139Debug(Base):
+    """The cresp139 smoke: its member's table step, and U-B's measured budget (1,292 s) instead of pilot-c's 999 s.
+    DebugReceipt's fixture, with this module's CLS patched to cresp139 (its paths and the gate read CLS at call time)."""
+
+    STAMP, CODE, TABLE, ROW = DebugReceipt.STAMP, DebugReceipt.CODE, DebugReceipt.TABLE, DebugReceipt.ROW
+    MEMBERS = [{"name": n} for n in ra.DEBUG_MEMBERS[C139]]
+    gate, submit_line, failed_check = DebugReceipt.gate, DebugReceipt.submit_line, DebugReceipt.failed_check
+
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.object(sys.modules[__name__], "CLS", C139)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def receipt(self, n=0, **over):
+        steps = {m["name"]: {"rc": 0, "sha256": "a" * 64} for m in self.MEMBERS}
+        return DebugReceipt.receipt(self, n=n, **{"table_steps": steps, "table_step": None, **over})
+
+    def test_a_pass_at_this_class_table_producer_code_and_deploy(self):
+        self.assertTrue(self.gate(self.receipt())["pass"])
+
+    def test_every_other_receipt_refuses_naming_its_check(self):
+        name = self.MEMBERS[0]["name"]
+        for i, steps in enumerate(({}, {name: {"rc": 1, "sha256": "a" * 64}}, {name: {"rc": 0, "sha256": None}},
+                                   {name: {"rc": 0, "sha256": "a" * 64}, "x": {"rc": 0, "sha256": "a" * 64}}), start=1):
+            with self.subTest(steps=steps):
+                self.failed_check(self.receipt(n=i, table_steps=steps), "table_step")
+        self.failed_check(self.receipt(n=9, table_steps=None, table_step={"rc": 0}), "table_step")
+
+    def test_every_member_step_is_under_the_budget(self):
+        self.assertEqual(ra.member_budget_s(C139), 1292)
+        name = self.MEMBERS[0]["name"]
+        for i, secs in enumerate((999.5, 1291.9), start=1):
+            with self.subTest(seconds=secs):
+                self.assertTrue(self.gate(self.receipt(n=i, attempts={name: {"rc": 0, "verdict": "PASS",
+                                                                              "seconds": secs}}))["pass"])
+        for i, secs in enumerate((1292, 1500, 0), start=5):
+            with self.subTest(seconds=secs):
+                self.failed_check(self.receipt(n=i, attempts={name: {"rc": 0, "verdict": "PASS", "seconds": secs}}),
+                                  "member_time")
+
+    def test_the_receipt_names_the_plan_the_submit_binds(self):
+        ref = self.receipt()
+        self.assertTrue(self.gate(ref, plan_sha256="c" * 64)["pass"])
 
 
 if __name__ == "__main__":

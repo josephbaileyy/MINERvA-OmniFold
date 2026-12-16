@@ -1,0 +1,10 @@
+account: codex-school2 (CODEX_HOME=/home/agent/.codex-school2, on omni-fleet; ops told before the run, codex-school out of credits)
+model: gpt-6.2-sol (stderr header "model: gpt-6.2-sol")
+effort: high (stderr header "reasoning effort: high")
+argv: cd $R; CODEX_HOME=/home/agent/.codex-school2 command codex exec --skip-git-repo-check -C <read4> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message last.md "$(cat PROMPT.txt)" </dev/null > codex.out 2> codex.err
+workdir: /tmp/claude-1000/s/361158405982/scratchpad/read4 (packet: fix.diff = git diff 0c695ef6..cd3ded53 of the three code files, the two test files and the mutant table; files/ = git archive of cd3ded53's three code files; read3-report.txt; spot-mutants.txt; no repo copy)
+scope: the director's ONE narrow delta read (the cap's single delta read; no read 5): the fix diff for read 3's BLOCKER and both MAJORs
+start: 2026-12-14T11:10:12Z  end: 2026-12-14T11:12:27Z  rc=0; last.md 3388 B; tokens used 48,618; no limit error in the err tail
+report sha256: 8445b9c99ef440a96ed37e8fd7735703a0c8173a36cec8cb93c3762e88d7214d
+head under review: cd3ded53ad420ee05d65bd261c94c1246f0da115
+VERDICT: FAIL (no new BLOCKER; read 3's BLOCKER and both MAJORs FIXED, J11 faithful and killed; one NEW MAJOR, the log check's decoded-text compare). Disposition: README.md, "Read 4 (s7.3)".

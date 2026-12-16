@@ -1,0 +1,6 @@
+copy-check: 22 package files = git ls-tree 1fb56840e2afa1a5726a27b47d47a9e8883ba337
+baseline head=1fb56840e2afa1a5726a27b47d47a9e8883ba337 rc=0 failed=[] seconds=12.7
+baseline census: clone (56, []), live (56, [])
+BASELINE PASS
+node-e1-after	KILLED	rc=1 by=test_each_lane_runs_under_its_references_environment seconds=10.7	sbatch_e_witness.sh: node.txt's e1 record without the values after the setup
+mutants: 1 killed, 0 survived, 0 invalid, 0 timeout, of 1

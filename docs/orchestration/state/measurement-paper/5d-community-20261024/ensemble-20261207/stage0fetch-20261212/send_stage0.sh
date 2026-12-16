@@ -17,7 +17,8 @@ clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm cl
 }
 clear_slurm_env
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
-TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2-20261212
+# D01 (2026-12-13): run 2's TOP renamed; the 05:17Z TOP ensemble-stage0fetch2-20261212 stays as evidence
+TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213
 case "$1" in
   send) G1=s0; G2=a3 ;;
   send2) TOP=$TOP2; G1=rpd; G2=rb ;;

@@ -1,0 +1,3 @@
+LIVE rc=0 ['OK'] skips=0 by reason {}
+BASELINE rc=1 ['FAILED (failures=2)'] skips=0 by reason {}
+MUTANTS baseline failed; nothing run
