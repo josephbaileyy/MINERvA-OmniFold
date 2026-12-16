@@ -36,6 +36,7 @@ class Reprice(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="rpt-"))
         os.chmod(cls.tmp, 0o700)
+        (cls.tmp / "regen").mkdir()
         cls.nd, cls.q = rp.regenerate_queue(REPO, cls.tmp / "regen")
         cls.smoke = {k: [l.split("\t")[0] for l in (cls.q / f"smoke-2-{k}.tsv").read_text().splitlines()
                          if l and not l.startswith("#")] for k in range(2)}
