@@ -74,10 +74,6 @@ class Census(unittest.TestCase):
         self.assertEqual(int(_pairs(x, coords=(1, 3))[0]), 1)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class BoundaryStraddling(unittest.TestCase):
     """A tie matters only when it decides WHO is in the neighbour set."""
 
@@ -121,3 +117,7 @@ class EquidistantWithoutCoordinateTie(unittest.TestCase):
         self.assertEqual(int(_pairs(x)[0]), 0)
         # ...yet the k-th boundary is ambiguous, because +4 and -4 tie in DISTANCE.
         self.assertEqual(ties._boundary_ties(coords, real, 3), (1, 1))
+
+
+if __name__ == "__main__":
+    unittest.main()
