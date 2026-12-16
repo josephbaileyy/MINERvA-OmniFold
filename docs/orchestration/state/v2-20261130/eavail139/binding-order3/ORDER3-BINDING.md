@@ -835,3 +835,7 @@ before any mutant run, then suites, targeted mutants, CI and a GO.
   gate's own program on planted job scripts (CPU account, no account, CPU node, no constraint, a second account, two
   `-N`, none); the fetch refuses the CPU row (`debug`, `m3246`). Mutants: QOS_ANY re-anchored; ACCOUNT_ANY,
   GPU_HALF_OFF, GPU_ROW_CPU, GPU_BINDS_OFF, GPU_GATE_RC (jobc); ACCOUNT_CPU, CONSTRAINT_CPU, NO_EXCLUSIVE (sbatch).
+- **The targeted run** at `2d3f1262` (ops slot 2, the director's authorization 12-15): r1 stopped at its census
+  (a census defect: the runner counts unique method names, and two names are defined twice since before rev 10); r2,
+  with the census fixed, killed 15/15: order 3 connect 6/6, job script 3/3, 2k 6/6.
+  `receipts/mutants-gpu-2d3f1262/` (README.txt, r1/, r2/).

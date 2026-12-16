@@ -73,7 +73,8 @@ the parent must be at its pin.
   `bin/python` (not order 3's `python3`) is the name the parent launcher runs, and job 60201984 ran it from this env.
 - **E9 (the director, 2026-12-15): one m3246_g gpu node.** `--account=m3246_g --constraint=gpu --nodes=1
   --gpus-per-node=4 --exclusive` (ORDER3-BINDING.md §18; with the connect's `--qos=debug` sacct shows `gpu_debug`); the
-  job uses no GPU. The CPU fallback is `git revert` of the 12-15 commits.
+  job uses no GPU. The CPU fallback is `git revert` of the 12-15 commits. Mutants: the targeted run at `2d3f1262`
+  killed the six 2k rows 6/6 (E9_* and GATE_*), with order 3's nine (`../binding-order3/receipts/mutants-gpu-2d3f1262/`).
 - **E8: a failed `git status` counts as dirty** (read 1). The parent counted lines from `git status | wc -l`, so a
   failing `git status` counted as clean.
 

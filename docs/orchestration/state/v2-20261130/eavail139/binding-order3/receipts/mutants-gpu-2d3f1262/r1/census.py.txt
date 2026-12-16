@@ -1,0 +1,24 @@
+import json, re, sys
+# argv: one or more  name=CLONE_JSON:KEY:TESTFILE:LIVE_TXT:RAN:SKIPS ; prints one CENSUS line per entry; exit 0 only if all OK
+ok = True
+for spec in sys.argv[1:]:
+    name, rest = spec.split("=", 1)
+    cj, key, tf, live, want_ran, want_sk = rest.split(":")
+    b = json.load(open(cj))[key][tf]
+    txt = open(live).read()
+    rcm = re.findall(r"^rc=(\d+)$", txt, re.M)
+    reasons = [a or c for a, c in re.findall(r"""\.\.\. skipped (?:'([^'\n]*)'|"([^"\n]*)")$""", txt, re.M)]
+    m = re.search(r"^(OK|FAILED)(?: \((.*)\))?$", txt, re.M)
+    n = int(re.search(r"skipped=(\d+)", m.group(2)).group(1)) if m and m.group(2) and "skipped=" in m.group(2) else 0
+    rm = re.search(r"^Ran (\d+) tests?", txt, re.M)
+    ran = int(rm.group(1)) if rm else -1
+    by = {}
+    for r in reasons:
+        by[r] = by.get(r, 0) + 1
+    power = sum(v for r, v in by.items() if re.search(r"power|fleet|predicate", r, re.I))
+    good = bool(b["rc"] == 0 and b["not_ok"] == [] and rcm == ["0"] and m and m.group(1) == "OK"
+                and len(reasons) == n == int(want_sk) and power == 0 and b["tests"] == ran == int(want_ran))
+    print(f"CENSUS {name}: Ran clone={b['tests']} live={ran}; clone rc={b['rc']} not_ok={b['not_ok']}; live rc={rcm} "
+          f"skipped={n} by_reason={by} power={power} -> {'OK' if good else 'STOP'}")
+    ok &= good
+sys.exit(0 if ok else 1)

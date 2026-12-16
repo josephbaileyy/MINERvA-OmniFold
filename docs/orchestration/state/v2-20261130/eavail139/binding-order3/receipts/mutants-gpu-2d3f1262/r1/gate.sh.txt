@@ -1,0 +1,20 @@
+#!/bin/bash
+# self-gated GO (ops 21:4xZ, fleet slot 2): wait while pid 95250 is alive with lstart "Tue Dec 15 21:26:39 2026";
+# gone = open; alive with another lstart = exit 2. START deadline 16T03:00Z (the gate gives up at 02:40Z: the
+# baseline + census before START take ~15 min).
+N=/tmp/claude-1000/s/775382910948/scratchpad/mut-gpu-2d3f1262
+LOG=$N/log.txt
+G=95250; GL="Tue Dec 15 21:26:39 2026"
+DEADLINE=$(date -u -d '2026-12-16T02:40:00Z' +%s) || { echo "ABORT $(date -u +%FT%TZ) deadline parse" >> "$LOG"; exit 9; }
+echo "ARMED $(date -u +%FT%TZ) gate pid $$ waits on $G [$GL]; gate deadline 2026-12-16T02:40:00Z" >> "$LOG"
+while :; do
+  if c=$(ps -o lstart= -p "$G" 2>/dev/null); then
+    c=$(echo $c)
+    if [ "$c" != "$GL" ]; then echo "EXIT2 $(date -u +%FT%TZ) pid $G alive with lstart [$c], not [$GL]" >> "$LOG"; exit 2; fi
+  else
+    echo "GATE $(date -u +%FT%TZ) pid $G gone" >> "$LOG"; break
+  fi
+  [ "$(date -u +%s)" -lt "$DEADLINE" ] || { echo "ABORT $(date -u +%FT%TZ) gate deadline reached, pid $G still running" >> "$LOG"; exit 8; }
+  sleep 5
+done
+exec bash "$N/run.sh"
