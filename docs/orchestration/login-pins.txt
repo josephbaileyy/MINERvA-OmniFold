@@ -19,7 +19,7 @@ ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/connect_tapestage.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-datacentral-mprime-20261213/connect_dc.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch/connect_f0.sh
-ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/connect_fs4_t0.sh
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/ the fs4 T0 fleet package, its GO DIR-GO-FS4T0-20261215 VOID; frozen while the GPU re-bind moves sbatch_fs4_t0.sh (DIR-ORDER-T0-GPU-REBIND-20261215, tier3 + power-predicate 2026-12-15); the login SUMS refill on tier3's new STEP_A_M re-activates it
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/connect_e_witness.sh
 ACTIVE docs/orchestration/state/v2-20261130/eavail139/potread-20261214/connect_potread.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/connect_rebind.sh
