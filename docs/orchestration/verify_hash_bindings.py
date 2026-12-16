@@ -741,8 +741,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: nothing removed or repointed: laterals139-rebind-20261215/tables/rebind139.json binds binding-u1's
 #: eavail139_bkg_rebind.py at 2398410e (the blob U-B executed). The inventory less the rows that table sources is
 #: exactly main's 508 (digest bcbc77ec); its other tracked pair (the fence f92d034d) was already a row.
-RECEIPT_BINDING_COUNT = 509
-RECEIPT_BINDING_SHA256 = "931fde3b78a86cddd4730b217a808045443b5303a5818109a9478b70e1900de0"
+#: 509 -> 510, digest 931fde3b -> e2a430d0 (2026-12-16, ibu-chi: the laterals139/periods139 classes). Against main's
+#: 509, 1 ADDED, OK, nothing removed or repointed: arrays-a-20261210/plan.json's laterals139 basis binds §8 run 3's
+#: committed fetch lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out at daa66887 (its main-run.json holds the
+#: 10 lateral step times the class's time limits come from). periods139's basis is pilot-c's verdict, already a row.
+RECEIPT_BINDING_COUNT = 510
+RECEIPT_BINDING_SHA256 = "e2a430d069fb176fc0a1f29fbdd26ad20a0b0eb3abf410077cf320b8a1665e6e"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
