@@ -63,6 +63,7 @@ class Reprice(unittest.TestCase):
         if out:
             (root / f"fs4_t0_smoke_{JOB}.out.txt").write_text("x\n")
         if stop:
+            (root / stop).parent.mkdir(parents=True, exist_ok=True)
             (root / stop).write_text('{"reason": "planted"}\n')
         for k, ids in self.smoke.items():
             for t in ids:
@@ -111,10 +112,18 @@ class Reprice(unittest.TestCase):
         blob = run(["git", "hash-object", str(out / "full-go.txt")]).stdout.strip()
         self.assertEqual(rec["full_go_blob"], blob)
         self.assertEqual(self.tool(repo, out, "--check").returncode, 0)
-        (out / "full-go.txt").write_text(go.replace("total_nodeh=", "total_nodeh=0"))
-        r = self.tool(repo, out, "--check")
-        self.assertEqual(r.returncode, 1, r.stderr)
-        self.assertIn("CHECK FAIL", r.stderr)
+        record = (out / f"reprice-{JOB}.txt").read_bytes()
+        for name, data in (("full-go.txt", go.replace("total_nodeh=", "total_nodeh=0").encode()),
+                           ("full-go.txt", go.replace("\n", "\r\n").encode()),
+                           (f"reprice-{JOB}.txt", record.replace(b'"schema"', b'"schema" ')),
+                           (f"reprice-{JOB}.txt", record.replace(b"\n", b"\r\n"))):
+            with self.subTest(name=name, data=data[:30]):
+                (out / "full-go.txt").write_text(go)
+                (out / f"reprice-{JOB}.txt").write_bytes(record)
+                (out / name).write_bytes(data)
+                r = self.tool(repo, out, "--check")
+                self.assertEqual(r.returncode, 1, r.stderr)
+                self.assertIn("CHECK FAIL", r.stderr)
 
     def test_full_go_is_the_form_the_launchers_full_gate_accepts(self):
         repo, out = self.receipt(rate=450.0)
@@ -183,10 +192,11 @@ class Reprice(unittest.TestCase):
 
     def test_total_and_max_are_rounded_up_after_summing(self):
         rec = json.loads(self.tool(*self.receipt(rate=451.3)).stdout)
-        raw = [v for v in rec["node_node_h"].values()]
-        self.assertGreaterEqual(rec["total_nodeh"], sum(raw) - 1e-6)
-        self.assertLess(rec["total_nodeh"], sum(raw) + 0.0001 + 1e-6)   # one rounding of the sum, not eight
-        self.assertLess(rec["max_node_nodeh"], max(raw) + 0.0001 + 1e-6)
+        raw = list(rec["node_node_h"].values())
+        self.assertAlmostEqual(rec["total_node_h_raw"], sum(raw), places=12)
+        self.assertEqual(rec["total_nodeh"], rp.ceil4(rec["total_node_h_raw"]))   # one rounding of the sum, not eight
+        self.assertEqual(rec["max_node_nodeh"], rp.ceil4(max(raw)))
+        self.assertTrue(any(rp.ceil4(v) != v for v in raw))   # the fixture's node values are not already on the grid
 
     def test_the_reserve_is_clamped_at_the_timelimits_6_0(self):
         rec = json.loads(self.tool(*self.receipt(rate=880.0)).stdout)
@@ -235,13 +245,17 @@ class Reprice(unittest.TestCase):
         self.assertRefused(self.tool(*self.receipt(stop="log-smoke/node-1/STOP")), "STOP")
         self.assertRefused(self.tool(*self.receipt(stop="log-smoke/FAILED")), "FAILED")
 
+    def test_a_stop_deeper_under_a_node_refuses(self):
+        self.assertRefused(self.tool(*self.receipt(stop="log-smoke/node-0/archive/STOP")), "STOP or FAILED")
+
     def test_no_job_out_refuses(self):
         self.assertRefused(self.tool(*self.receipt(out=False)), ".out.txt")
 
     def test_a_smoke_row_without_an_end_has_no_rate_exit_8_and_nothing_written(self):
         """R1 at the CLI: with neither C3 smoke row finished there is no C3 rate: exit 8, --write writes nothing."""
         c3 = tuple(t for ids in self.smoke.values() for t in ids if rp.family(t) == "C3")
-        for drop in (c3, (self.smoke[1][3],)):
+        every = tuple(t for ids in self.smoke.values() for t in ids)
+        for drop in (c3, (self.smoke[1][3],), every):
             with self.subTest(drop=drop):
                 repo, out = self.receipt(drop=drop)
                 r = self.tool(repo, out, "--write")

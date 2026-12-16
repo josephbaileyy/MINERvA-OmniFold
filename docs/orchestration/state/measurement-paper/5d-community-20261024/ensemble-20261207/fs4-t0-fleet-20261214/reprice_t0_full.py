@@ -45,6 +45,7 @@ import argparse
 import hashlib
 import importlib.util
 import io
+import os
 import json
 import math
 import re
@@ -166,10 +167,17 @@ def check_receipt(repo: Path, rel: str) -> tuple[str, dict[int, dict[str, str]]]
         raise Refused(f"the smoke's DONE is not 16 of 16 tasks ended, rc 0: [{done[:120]}]")
     job = dm.group(1)
     names = git(repo, "ls-tree", "-r", "--name-only", "HEAD", "--", f"{rel}/root/").splitlines()
-    for bad in ("STOP", "FAILED"):
-        if any(n == f"{rel}/root/log-smoke/{bad}" or re.fullmatch(rf"{re.escape(rel)}/root/log-smoke/node-[^/]+/{bad}", n)
-               for n in names):
-            raise Refused(f"the smoke left a {bad}")
+    # The launcher's rules, path for path: no STOP or FAILED anywhere under log-smoke/, and nothing named node-* there
+    # but node-0/ and node-1/.
+    lsp = f"{rel}/root/log-smoke/"
+    for n in names:
+        if not n.startswith(lsp):
+            continue
+        r = n[len(lsp):]
+        if re.search(r"(^|/)(STOP|FAILED)$", r):
+            raise Refused(f"the smoke left a STOP or FAILED: log-smoke/{r}")
+        if r.startswith("node-") and not re.match(rf"node-[0-{SMOKE_NODES - 1}]/", r):
+            raise Refused(f"the receipt has a smoke node directory {r.split('/')[0]}, not node-0..node-{SMOKE_NODES - 1}")
     if f"{rel}/root/fs4_t0_smoke_{job}.out.txt" not in names:
         raise Refused(f"the receipt has no fs4_t0_smoke_{job}.out.txt")
     stamps: dict[int, dict[str, str]] = {}
@@ -178,8 +186,6 @@ def check_receipt(repo: Path, rel: str) -> tuple[str, dict[int, dict[str, str]]]
         sm = node_dir.fullmatch(n)
         if not sm:
             continue
-        if sm.group(1) not in {f"node-{k}" for k in range(SMOKE_NODES)}:
-            raise Refused(f"the receipt has a smoke node directory {sm.group(1)}, not node-0..node-{SMOKE_NODES - 1}")
         if not re.fullmatch(r"[^/]+\.(start|end)", sm.group(2)):
             continue
         text = head_file(repo, n) or ""
@@ -197,7 +203,7 @@ def price(nd: Path, q: Path, stamps: dict[int, dict[str, str]]) -> dict:
         sys.path.pop(0)
     smoke = {k: p.read_queue(q / f"smoke-{SMOKE_NODES}-{k}.tsv") for k in range(SMOKE_NODES)}
     if sorted(stamps) != list(range(SMOKE_NODES)):
-        raise Refused(f"the receipt's smoke logs are nodes {sorted(stamps)}, not 0..{SMOKE_NODES - 1}")
+        raise NoRate(f"the receipt's smoke stamps are on nodes {sorted(stamps)}, not 0..{SMOKE_NODES - 1}, so no measured rate")
     m_queue, m_rec, rates = [], {}, []
     for k, rows in smoke.items():
         with tempfile.TemporaryDirectory() as td:
@@ -269,7 +275,8 @@ def price(nd: Path, q: Path, stamps: dict[int, dict[str, str]]) -> dict:
         "unmeasured_priced_at": {f"{c}/{k}": {"rate_s": v["rate_s"], "row": v["row"], "family": v["family"]}
                                  for (c, k), v in sorted(proxies.items())},
         "node_wall_node_h": {str(k): round(v, 6) for k, v in wall.items()},
-        "node_node_h": {str(k): round(v, 6) for k, v in node.items()},
+        "node_node_h": {str(k): v for k, v in node.items()},   # unrounded; total and max round once
+        "total_node_h_raw": sum(node.values()),
         "total_nodeh": total, "max_node_nodeh": max_node,
         "gate": {"1.4_x_total": round(FACTOR * total, 6), "pass": FACTOR * total <= GATE_TOTAL and max_node <= GATE_NODE},
         "charge_node_h": round(charge, 4), "reserve_gpu_node_h": reserve,
@@ -311,9 +318,18 @@ def main(argv=None) -> int:
               f"{GATE_NODE} do not both hold: the full run returns to the director", file=sys.stderr)
         return 8
     if a.check:
-        got = [(a.out_dir / n).read_text() if (a.out_dir / n).is_file() else None
-               for n in ("full-go.txt", f"reprice-{job}.txt")]
-        if got != [go, text]:
+        # Bytes, and from HEAD when --out-dir is in a git checkout (what the launcher reads), with no uncommitted change.
+        names = ("full-go.txt", f"reprice-{job}.txt")
+        top = subprocess.run(["git", "-C", str(a.out_dir), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+        if top.returncode == 0:
+            rel_dir = os.path.relpath(a.out_dir.resolve(), top.stdout.strip())
+            dirty = subprocess.run(["git", "-C", top.stdout.strip(), "status", "--porcelain", "--", *(f"{rel_dir}/{n}" for n in names)],
+                                   capture_output=True, text=True).stdout
+            got = [None if dirty else subprocess.run(["git", "-C", top.stdout.strip(), "show", f"HEAD:{rel_dir}/{n}"],
+                                                     capture_output=True).stdout or None for n in names]
+        else:
+            got = [(a.out_dir / n).read_bytes() if (a.out_dir / n).is_file() else None for n in names]
+        if got != [go.encode(), text.encode()]:
             print(f"CHECK FAIL: {a.out_dir}/full-go.txt or reprice-{job}.txt is not what this receipt prices to",
                   file=sys.stderr)
             return 1

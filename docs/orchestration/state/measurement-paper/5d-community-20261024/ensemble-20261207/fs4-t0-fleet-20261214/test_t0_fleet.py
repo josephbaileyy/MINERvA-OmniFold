@@ -441,7 +441,7 @@ class Launcher(unittest.TestCase):
 
     # --- full-go
     def write_full_go(self, m=None, job="4242", total="2.5", mx="0.40", readout="0", done=None, extra=(), commit=True,
-                      text=None, pass_check=None, record="ok"):
+                      text=None, pass_check=None, record="ok", stamps=8):
         rr = "docs/orchestration/rcpt/fetch-smoke"
         r = self.d / rr
         (r / "root/log-smoke").mkdir(parents=True, exist_ok=True)
@@ -449,6 +449,11 @@ class Launcher(unittest.TestCase):
         (r / "root/log-smoke/READOUT").write_text(readout + "\n")
         (r / "root/log-smoke/DONE").write_text((done or f'{{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "{job}"}}') + "\n")
         (r / f"root/fs4_t0_smoke_{job}.out.txt").write_text("x\n")
+        for k in range(2):                       # the smoke's 16 rows: a .start and an .end each, 8 per node
+            for i in range(stamps):
+                (r / f"root/log-smoke/node-{k}").mkdir(parents=True, exist_ok=True)
+                (r / f"root/log-smoke/node-{k}/row{i}.start").write_text("1765900000.0\n")
+                (r / f"root/log-smoke/node-{k}/row{i}.end").write_text("1765900450.0\n")
         for e in extra:
             (r / "root/log-smoke" / e).parent.mkdir(parents=True, exist_ok=True)
             (r / "root/log-smoke" / e).write_text("x\n")
@@ -463,7 +468,8 @@ class Launcher(unittest.TestCase):
             ok = "false" if record == "failed" else "true"
             (self.pkg / f"reprice-{job}.txt").write_text(
                 f'{{\n "full_go_blob": "{blob}",\n "gate": {{\n  "1.4_x_total": 1.0,\n  "pass": {ok}\n }},\n'
-                f' "schema": "fs4-t0-reprice/1",\n "smoke_job": "{job}"\n}}\n')
+                f' "receipt": "{rr}",\n "schema": "fs4-t0-reprice/1",\n "smoke_job": "{job}",\n'
+                f' "total_nodeh": {total}\n}}\n')
         if commit:
             if record is not None:
                 git(self.d, "add", "-f", f"pkg/reprice-{job}.txt")
@@ -483,9 +489,13 @@ class Launcher(unittest.TestCase):
             ("DONE of another job", dict(done='{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "1"}'), "DONE is not"),
             ("a STOP", dict(extra=("STOP",)), "left log-smoke/STOP"),
             ("a FAILED", dict(extra=("FAILED",)), "left log-smoke/FAILED"),
-            ("a node's STOP", dict(extra=("node-1/STOP",)), "a node's STOP or FAILED"),
-            ("a node's FAILED", dict(extra=("node-0/FAILED",)), "a node's STOP or FAILED"),
+            ("a node's STOP", dict(extra=("node-1/STOP",)), "the smoke left a STOP"),
+            ("a node's FAILED", dict(extra=("node-0/FAILED",)), "the smoke left a STOP"),
             ("no reprice record", dict(record=None), "no committed reprice-4242.txt"),
+            ("no timing stamps (read3 BLOCKER)", dict(stamps=0), "not 16 16"),
+            ("7 stamps per node", dict(stamps=7), "not 16 16"),
+            ("a node-00 directory", dict(extra=("node-00/a.end",)), "node directory other than node-0/node-1"),
+            ("a STOP deeper under a node", dict(extra=("node-0/archive/STOP",)), "the smoke left a STOP"),
             ("a record of another full-go.txt", dict(record="wrong blob"), "is not the passing record"),
             ("a failing record", dict(record="failed"), "is not the passing record"),
             ("pass-check failed", dict(pass_check="pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=40 tar_members=39\n"), "pass-check did not pass"),
