@@ -1,0 +1,24 @@
+# command (cwd = git archive of M): python3 -B nd-unfolding/fs4_t0_queue.py --root /pscratch/sd/j/josephrb/fs4-20261210b --out <q>
+{"files": ["products.tsv", "queue.tsv", "shard-1-0.tsv", "shard-8-0.tsv", "shard-8-1.tsv", "shard-8-2.tsv", "shard-8-3.tsv", "shard-8-4.tsv", "shard-8-5.tsv", "shard-8-6.tsv", "shard-8-7.tsv", "smoke-2-0.tsv", "smoke-2-1.tsv", "smoke.tsv", "truth-control.tsv"], "rows": 117, "smoke": 16, "smoke_shards": [8, 8], "shards": {"8": [13, 13, 13, 13, 12, 12, 12, 13], "1": [101]}, "products": 117, "out": "<q>"}
+# exit 0
+# sha256sum -c nd-unfolding/fs4_t0_queue.sha256 (in <q>):
+products.tsv: OK
+queue.tsv: OK
+shard-1-0.tsv: OK
+shard-8-0.tsv: OK
+shard-8-1.tsv: OK
+shard-8-2.tsv: OK
+shard-8-3.tsv: OK
+shard-8-4.tsv: OK
+shard-8-5.tsv: OK
+shard-8-6.tsv: OK
+shard-8-7.tsv: OK
+smoke-2-0.tsv: OK
+smoke-2-1.tsv: OK
+smoke.tsv: OK
+truth-control.tsv: OK
+# --pairs= values in queue.tsv (bootstrap:jitter; '-' = none), count by bootstrap field:
+     54 -
+# rows naming --bootstrap-seeds: 0
+# rows with --expect-npz-sha256 07fccc1a...: 117 of 117
+# rows with --expect-bkg-sha256 2addac8f...: 117
