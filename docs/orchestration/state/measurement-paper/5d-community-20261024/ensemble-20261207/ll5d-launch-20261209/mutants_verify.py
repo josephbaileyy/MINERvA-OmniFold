@@ -101,7 +101,9 @@ MUTANTS = {
     "V-sup-env-logs-unchecked": ("        if stray:", "        if False:"),
     "V-sup-sacct-whole-fetch": ("check_packing.sacct_rows(region)}", "check_packing.sacct_rows(stext)}"),
     "V-sup-first-id-unbound": (' and sfirst_id == [fid]\n', '\n'),
-    "V-sup-first-step-ok": ('need(re.fullmatch(r"[0-9]+", fid) is not None and sfirst_id', 'need(True and sfirst_id'),
+    # V-sup-first-step-ok RETIRED 12-16 (VM campaign ensbuild-sub-mut: SURVIVED): EQUIVALENT. sfirst_id holds only
+    # "^first job ([0-9]+)$" matches, so sfirst_id == [fid] already refuses a non-digit fid (a step id 251.0); the
+    # digits clause is a second guard that no input can reach alone. V-sup-first-id-unbound kills the binding.
     "V-sup-main-code-unbound": ('need(first.get("code") == mcode and all(c == mcode for _, ct in per_task for c in ct["codes"]),', "need(True,"),
     "V-sup-main-code-absent-ok": ('need(isinstance(mcode, dict) and mcode, "supplement:', 'need(True, "supplement:'),
     "V-nondict-preflight-crashes": ('    pre = pre if isinstance(pre, dict) else {}', '    pre = pre if pre is not None else {}'),

@@ -319,9 +319,17 @@ old one:
   before any third attempt.
 - Tests: `test_verify_ll5d_class.py` (20 supplement tests and 2 main-path tests: job names, non-object records),
   `test_ll5d_scripts.Login` (5 `tasks=` tests), `Launcher.test_gates` and
-  `test_sends_the_pinned_scripts_with_the_pinned_commands`. Mutants: `V-sup-*` (46), `V-jobname-unchecked` and `V-nondict-preflight-crashes` in
+  `test_sends_the_pinned_scripts_with_the_pinned_commands`. Mutants: `V-sup-*` (45), `V-jobname-unchecked` and `V-nondict-preflight-crashes` in
   `mutants_verify.py`, `L-tasks-*` (10) and `C-tasks-*` (3) in `mutants_scripts.py` (and `F-tails-unplain`
   retargeted: PR #2223 had split the line it matched).
+- **Mutant campaign at ea7f8055 (ops GO, split; receipt `mutants-subset-ea7f8055.txt`).** The VM cannot run Launcher
+  tests (the power predicate skips them off the one `fleet-hosts.txt` host), so the 3 `C-tasks-*` mutants and the 10
+  power-skipped suite tests ran on omni-fleet: all killed, 0 skips. On the VM: c6 11/11, scripts 11/11, verify 48/50.
+  The 2 survivors: `V-sup-first-step-ok` is EQUIVALENT (`sfirst_id` holds only `[0-9]+` matches, so the id binding
+  already refuses a step id) and is retired; `V-sup-skipped-unscanned` survived because the shared find shim
+  (`test_ll5d_scripts.FIND_SHIM`) listed symlinks, which GNU `find -type f` never does, so the fixture's MANIFEST named
+  the symlinked record the real fetch prints only as SKIPPED. The shim now skips symlinks, and the mutant is killed
+  (checked on a copy); its rerun at the new head is in the next receipt.
 
 ## Still owed
 

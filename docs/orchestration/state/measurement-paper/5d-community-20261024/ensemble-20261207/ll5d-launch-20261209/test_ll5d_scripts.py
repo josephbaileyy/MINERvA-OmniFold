@@ -1050,6 +1050,8 @@ for d, dirs, files in os.walk(root):
     dirs[:] = [x for x in dirs if os.path.join(d, x) != skip]
     for f in files:
         p = os.path.join(d, f)
+        if os.path.islink(p) or not os.path.isfile(p):     # -type f: a symlink is type l (12-16: the shim listed it)
+            continue
         print(f"{os.path.relpath(p, root)}\t{os.path.getsize(p)}")
 '''
 
