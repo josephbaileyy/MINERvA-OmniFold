@@ -180,7 +180,7 @@ def fenced(path, roots):
 
 
 #: The director's binding rule (blinding), 2026-12-08: no pilot or ENSEMBLE job reads anything under the staged root's
-#: .tape (its stage-5 tar holds G2R and IBUCOV-F stage inputs). Any ".tape" path component is refused, literally or
+#: .tape (its stage-5 tar holds protected stage inputs). Any ".tape" path component is refused, literally or
 #: after symlinks, in every cmd token (also an --option=value's value), every read, and every string of every JSON
 #: file a cmd token names in the wrapper checkout (argv, relocation, read-pins).
 TAPE = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape"

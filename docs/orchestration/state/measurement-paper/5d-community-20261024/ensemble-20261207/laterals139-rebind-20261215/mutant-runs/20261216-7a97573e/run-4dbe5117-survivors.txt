@@ -1,0 +1,10 @@
+copy of 4dbe511760300dc7cb4ea9e898b2be78961f29c4 in /tmp/claude-1000/s/917147689057/scratchpad/s1/mr3/rb139m-a7wq44gv
+BASELINE Driver: rc=0 ran=17 ok=True fail_lines=0 skipped=0 summary_skipped=0 reasons={}
+BASELINE Table: rc=0 ran=24 ok=True fail_lines=0 skipped=0 summary_skipped=0 reasons={}
+BASELINE Scripts: rc=0 ran=13 ok=True fail_lines=0 skipped=0 summary_skipped=0 reasons={}
+BASELINE Pins: rc=0 ran=5 ok=True fail_lines=0 skipped=0 summary_skipped=0 reasons={}
+GATE OK
+KILLED RB-array-dtype (rebind_139.py, Driver) [FAIL]: FAIL: test_check_output_refuses_a_record_or_meta_that_is_not_this_endpoints (test_rebind139.Driver.test_check_output_refuses_a_record_or_meta_that_is_not_this_endpoints)
+KILLED RB-compute-plain (rebind_139.py, Driver) [FAIL]: FAIL: test_run_stops_on_a_patched_input_reached_through_a_link_even_with_a_plain_background (test_rebind139.Driver.test_run_stops_on_a_patched_input_reached_through_a_link_even_with_a_plain_background)
+KILLED MT-result-ok (make_rebind_table.py, Table) [FAIL]: FAIL: test_a_prod_log_whose_one_result_line_is_not_ok_refuses (test_rebind139.Table.test_a_prod_log_whose_one_result_line_is_not_ok_refuses)
+RESULT 3/3 killed (0 by ERROR lines only, each listed above to be read); survived=0 invalid=0 rev=4dbe511760300dc7cb4ea9e898b2be78961f29c4

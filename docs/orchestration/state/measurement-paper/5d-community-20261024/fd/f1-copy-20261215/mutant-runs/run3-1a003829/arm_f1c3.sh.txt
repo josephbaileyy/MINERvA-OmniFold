@@ -1,0 +1,70 @@
+#!/bin/bash
+# tier3-design: F1 copy package mutants at H (PR #2218), per ops GO. usage: arm_f1c.sh <deadline UTC> [<pid>|<lstart>]...
+# Gate: every pid|lstart given is gone (a changed lstart counts as gone; alive at arm with a different lstart: exit 2).
+# Past the deadline: exit 3, nothing run. Then origin's branch head == H, the run worktree at H and clean (exit 4).
+# (1) live census: test_f1_copy.py -v in the run worktree: Ran, skips by reason (both quote forms), power skips;
+# (2) mutants_f1_copy.py (its own shared clone of HEAD; baseline must pass with 0 skips first), serial, nice 19, BLAS=1,
+# timeout -k 30 2400; (3) the runner's baseline test count must equal the live Ran, power skips 0.
+# The run worktree is removed after END.
+set -u
+H=1a0038290c6b48b5d375fb909685f6c6d87993de
+BR=refs/heads/lane/f1-copy-20261215
+DEV=/home/agent/t3-fleet-wt
+RW=/home/agent/t3-run-f1c
+REL=docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215
+SCR=/tmp/claude-1000/s/865803049729/scratchpad/f1copy/run3
+LOG=$SCR/arm.log
+PY=/home/agent/miniconda3/bin/python3
+[ "$#" -ge 1 ] || { echo "usage: arm_f1c.sh <deadline UTC> [pid|lstart]..."; exit 2; }
+DL=$1; shift
+GATE=("$@")
+alive() { local cur; cur=$(ps -o lstart= -p "$1" 2>/dev/null | sed 's/^ *//;s/ *$//'); [ -n "$cur" ] && [ "$cur" = "$2" ]; }
+[[ $DL =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "bad deadline"; exit 2; }
+DEADLINE=$(date -u -d "$DL" +%s) || exit 2
+[[ $DEADLINE =~ ^[0-9]+$ ]] || exit 2
+for g in ${GATE[@]+"${GATE[@]}"}; do [[ $g =~ ^[0-9]+\|.+$ ]] || { echo "bad gate $g"; exit 2; }; done
+log() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
+log "ARMED pid=$$ head=$H gate=${#GATE[@]} deadline=$DL"
+for g in ${GATE[@]+"${GATE[@]}"}; do
+  cur=$(ps -o lstart= -p "${g%%|*}" 2>/dev/null | sed 's/^ *//;s/ *$//')
+  [ -z "$cur" ] || [ "$cur" = "${g#*|}" ] || { log "REFUSED: gate pid ${g%%|*} alive with lstart '$cur', not '${g#*|}'"; exit 2; }
+done
+o=$(git -C "$DEV" ls-remote origin "$BR" 2>/dev/null | awk '{print $1}')
+[ "$o" = "$H" ] || { log "REFUSED at arm: origin $BR is ${o:-?}, not $H"; exit 4; }
+while :; do
+  n=0
+  for g in ${GATE[@]+"${GATE[@]}"}; do alive "${g%%|*}" "${g#*|}" && n=$((n + 1)); done
+  [ "$n" -eq 0 ] && break
+  [ "$(date -u +%s)" -lt "$DEADLINE" ] || { log "DEADLINE: $n gate pid(s) alive; nothing run"; exit 3; }
+  sleep 15
+done
+[ "$(date -u +%s)" -lt "$DEADLINE" ] || { log "DEADLINE passed; nothing run"; exit 3; }
+log "GATE OPEN"
+o=$(git -C "$DEV" ls-remote origin "$BR" 2>/dev/null | awk '{print $1}')
+[ "$o" = "$H" ] || { log "REFUSED: origin $BR is ${o:-?}, not $H"; exit 4; }
+h=$(git -C "$RW" rev-parse HEAD 2>/dev/null)
+[ "$h" = "$H" ] || { log "REFUSED: run worktree at ${h:-?}"; exit 4; }
+[ -z "$(git -C "$RW" status --porcelain 2>/dev/null)" ] || { log "REFUSED: run worktree not clean"; exit 4; }
+cd "$RW/$REL" || { log "REFUSED: no package dir"; exit 4; }
+export PATH=/home/agent/miniconda3/bin:/usr/bin:/bin PYTHONPATH= TMPDIR=/tmp/claude-1000/s/865803049729/scratchpad/tmpc6 \
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+log "START head=$H workers=1 (serial) nice 19 BLAS=1; (1) live census test_f1_copy.py; (2) mutants_f1_copy.py 87, timeout -k 30 2400"
+nice -n 19 timeout -k 30 600 "$PY" -I -B -W ignore::ResourceWarning test_f1_copy.py -v > "$SCR/live-census.txt" 2>&1
+lrc=$?
+ran=$(sed -n 's/^Ran \([0-9]*\) tests\{0,1\} in .*/\1/p' "$SCR/live-census.txt")
+skips=$(grep -c -E "skipped ['\"]" "$SCR/live-census.txt")
+power=$(grep -c -E "skipped ['\"].*power predicate refuses" "$SCR/live-census.txt")
+log "LIVE rc=$lrc Ran=${ran:-?} skips=$skips power=$power $(tail -n 1 "$SCR/live-census.txt")"
+[ -n "$(grep -E "skipped ['\"]" "$SCR/live-census.txt")" ] && grep -E "skipped ['\"]" "$SCR/live-census.txt" | sed 's/^/  SKIP /' >> "$LOG"
+if [ "$lrc" = 0 ] && [ -n "$ran" ] && [ "$power" = 0 ]; then
+  nice -n 19 timeout -k 30 2400 "$PY" -B mutants_f1_copy.py "$SCR/mutants-run3.json" > "$SCR/mutants-run3.txt" 2>&1 &
+  child=$!; log "RUNNER pid=$child"
+  wait "$child"; mrc=$?
+  log "END-MUT rc=$mrc $(tail -n 1 "$SCR/mutants-run3.txt")"
+  c=$("$PY" -I -c 'import json,sys; r=json.load(open(sys.argv[1])); b=r["baseline"]["test_f1_copy.py"]; print(b["tests"], len(b["not_ok"]), len(b["skipped_allowed"]))' "$SCR/mutants-run3.json" 2>/dev/null)
+  log "CENSUS runner baseline tests/not_ok/skips=${c:-?} vs live Ran=$ran: $([ "${c%% *}" = "$ran" ] && echo MATCH || echo DIFF)"
+else
+  log "SKIPPED (2): the live census did not pass (rc=$lrc Ran=${ran:-?} power=$power)"; mrc=-
+fi
+cd / && git -C "$DEV" worktree remove --force "$RW" && log "run worktree removed" || log "run worktree NOT removed"
+log "END live_rc=$lrc mut_rc=$mrc"

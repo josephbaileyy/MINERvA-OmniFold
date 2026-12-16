@@ -4,6 +4,7 @@ and the fetch's send and receive steps.
 
     python3 -I -B test_tapestage.py
 """
+import contextlib
 import errno
 import hashlib
 import io
@@ -113,6 +114,13 @@ def unlock(d):
     for root, dirs, _ in os.walk(d):
         for x in dirs:
             os.chmod(os.path.join(root, x), 0o755)
+
+
+def remove_conn_dir(d):
+    """A Launcher setUp's cleanup: runs even when setUp raises (tearDown does not), and opens 0500 dirs first."""
+    if os.path.lexists(d):
+        unlock(d)
+        shutil.rmtree(d)
 
 
 def scrub(d):
@@ -473,7 +481,9 @@ exit ${{T_HSI_RC:-0}}''')
                 def changed_in_place(path, real=real, target=target):     # same inode, other bytes
                     if str(path).endswith(target):
                         with open(path, "r+b") as f:
-                            f.write(b"X")
+                            first = f.read(1)
+                            f.seek(0)
+                            f.write(bytes([first[0] ^ 0xFF]))     # always other bytes (a fixed b"X" was a no-op 1 in 256)
                     return real(path)
                 with unittest.mock.patch.object(st, "open_nofollow", changed_in_place):
                     rc = st.main(self.argv())
@@ -1056,7 +1066,7 @@ class Generator(unittest.TestCase):
             shutil.copytree(HERE / "tables", pkg / "tables")
             for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh",
                         "docs/orchestration/fleet-power/render_portable.py", "docs/orchestration/fleet-power/portable.sh",
-                        "docs/orchestration/fleet-power/awake_linux.sh", "docs/orchestration/fleet-power/ledger_linux.sh", mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
+                        "docs/orchestration/fleet-power/awake_linux.sh", "docs/orchestration/fleet-power/ledger_linux.sh", mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS, mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL, mk.G5_BUILD, mk.G5_SUMS, mk.A9_OUT):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(REPO / rel, d / rel)
             run = lambda: subprocess.run([sys.executable, "-I", "-B", str(pkg / "make_tapestage.py"), "--check"],
@@ -1430,7 +1440,7 @@ class Job(unittest.TestCase):
         self.jsha = sha(src.encode())                     # the test's copy is what Slurm runs, and the bound blob
         (self.w / REL / "sbatch_tapestage.sh").write_text(src)
         rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows
-                if not b.endswith("/tables/stage2.json")]          # the login leaves run 1's 3 rows for the job
+                if "/tables/" not in b or b.endswith("/tables/stage.json")]   # the login leaves run 1's 3 rows
         (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
         self.log = self.d / "calls.log"
         fake_bin(self.d, "git", f'''dir=$2; shift 2
@@ -1525,7 +1535,8 @@ class Launcher(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(fts.mkdtemp("tapestage-conn-")).resolve()
-        fts.fleet_checkout(self.d)
+        self.addCleanup(remove_conn_dir, self.d)    # before anything that can raise: a failed setUp skips tearDown, and 1097
+        fts.fleet_checkout(self.d)       # empty tapestage-conn-* dirs were left in /run/user (12-14..16)
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         for f in ("login_tapestage.sh", "fetch_tapestage.sh", "send_stage0.sh", "recv_stage0.py"):
@@ -1583,8 +1594,8 @@ case "$1 $2" in
   *) exit 2 ;;
 esac''')
 
-    def tearDown(self):
-        shutil.rmtree(self.d)
+    def tearDown(self):                          # the setUp-registered cleanup removes self.d
+        pass
 
     def go(self, *args, sha_=None, token="ACK-COV2D-T1", **env):
         e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"], **env)
@@ -1594,8 +1605,8 @@ esac''')
     def test_modes_pins_and_blinding(self):
         r = self.go("submit", self.M, "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("blinding: 2 bound table files", r.stdout)
-        self.assertIn("pins: the 4 bound files are their blobs at M", r.stdout)
+        self.assertIn("blinding: 4 bound table files", r.stdout)
+        self.assertIn("pins: the 6 bound files are their blobs at M", r.stdout)
         r = self.go("fetch", "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn("pins:", r.stdout)
@@ -1705,6 +1716,14 @@ esac''')
         r = self.go("fetch", "--check-only")
         self.assertEqual(r.returncode, 3, r.stdout)
         self.assertIn("has group/other access (not owner-only)", r.stdout)
+        os.chmod(self.d / "dest", 0o500)                       # read 7 MINOR 1: owner-only but not 0700
+        r = self.go("fetch", "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("is not mode exactly 0700", r.stdout)
+        os.chmod(self.d / "dest", 0o1700)                      # read 8: a special bit is not 0700 either
+        r = self.go("fetch", "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("is not mode exactly 0700", r.stdout)
         os.chmod(self.d / "dest", 0o700)
         os.chmod(self.d / "dest/stage0", 0o775)
         r = self.go("fetch", "--check-only")
@@ -1805,9 +1824,19 @@ esac''')
         self.assertIn("tables/stage.json names a .tape path", r.stdout)
 
 
-FIND_PY = r'''import os, stat, sys
+FIND_PY = r'''import fnmatch, os, stat, sys
 # GNU find, for exactly: find TOP -path PRUNE -prune -o (! -type d | -type d) -printf FMT
+# and (read 8) find TOP ( -name A -o -name B ) -print -quit
 a = sys.argv[1:]
+if a[1:3] == ["(", "-name"]:
+    assert a[4:6] == ["-o", "-name"] and a[7:] == [")", "-print", "-quit"], a
+    for root, ds, fs in os.walk(a[0]):
+        ds.sort()
+        for n in sorted(ds) + sorted(fs):
+            if fnmatch.fnmatchcase(n, a[3]) or fnmatch.fnmatchcase(n, a[6]):
+                print(os.path.join(root, n))
+                sys.exit(0)
+    sys.exit(0)
 top, prune = a[0], a[2]
 assert a[1] == "-path" and a[3:5] == ["-prune", "-o"], a
 dirs = a[5:7] == ["-type", "d"]
@@ -1844,7 +1873,10 @@ class Fetch(unittest.TestCase):
         fake_bin(self.d, "hostname", "echo login01")
         if subprocess.run(["stat", "-c", "%s", "/"], capture_output=True).returncode != 0:
             # macOS has BSD stat and find: stand-ins for exactly the GNU calls the fetch makes (the login has GNU)
-            fake_bin(self.d, "stat", f'[ "$1 $2" = "-c %s" ] || exit 9; exec {sys.executable} -c "import os,sys; print(os.stat(sys.argv[1]).st_size)" "$3"')
+            fake_bin(self.d, "stat", f'''if [ "$1 $2 $3" = "-c %h --" ]; then   # read 8: the link count
+  exec {sys.executable} -c "import os,sys; print(os.stat(sys.argv[1]).st_nlink)" "$4"
+fi
+[ "$1 $2" = "-c %s" ] || exit 9; exec {sys.executable} -c "import os,sys; print(os.stat(sys.argv[1]).st_size)" "$3"''')
             (self.d / "bin/find.py").write_text(FIND_PY)
             fake_bin(self.d, "find", f'exec {sys.executable} {self.d}/bin/find.py "$@"')
 
@@ -2180,7 +2212,7 @@ class Recv(unittest.TestCase):
                 self.assertIn(msg, rec["reason"])
 
     def test_a_table_dest_named_like_a_work_file_is_refused(self):
-        for suffix in (".partial", ".REFUSED"):
+        for suffix in (".partial", ".REFUSED", ".verified"):          # .verified: run 3's held name (read 7)
             with self.subTest(suffix=suffix):
                 self.table["groups"]["s0"]["members"][0]["dest"] = "s0/data_b1_j101.npz" + suffix
                 raw = json.dumps(self.table).encode()
@@ -2643,7 +2675,7 @@ class Generator2(unittest.TestCase):
         block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n\}$", login, re.S | re.M)[1]
         self.assertEqual([l.split("  ")[1] for l in block.splitlines()],
                          [f"{REL}/stage_tape.py", f"{REL}/sbatch_tapestage.sh", f"{REL}/tables/stage.json",
-                          f"{REL}/tables/stage2.json"])
+                          f"{REL}/tables/stage2.json", f"{REL}/tables/stage3.json", f"{REL}/tables/stage3h.json"])
         conn = (HERE / "connect_tapestage.sh").read_text()
         self.assertIn(f'TABLE_SPEC2="{spec}"\n', conn)
 
@@ -2680,7 +2712,7 @@ class Generator2(unittest.TestCase):
             for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh",
                         "docs/orchestration/fleet-power/render_portable.py", "docs/orchestration/fleet-power/portable.sh",
                         "docs/orchestration/fleet-power/awake_linux.sh", "docs/orchestration/fleet-power/ledger_linux.sh", mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS,
-                        mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL):
+                        mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL, mk.G5_BUILD, mk.G5_SUMS, mk.A9_OUT):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(REPO / rel, d / rel)
             run = lambda: subprocess.run([sys.executable, "-I", "-B", str(pkg / "make_tapestage.py"), "--check"],
@@ -2946,7 +2978,7 @@ class Send2(unittest.TestCase):
         shutil.rmtree(self.top / "rb")
         r = self.run_send("send2")
         self.assertIn(b"rb is missing or a link", r.stderr)
-        for args in (("send3",), ("send2", "x"), ()):
+        for args in (("send4",), ("send2", "x"), ()):
             self.assertEqual(self.run_send(*args).returncode, 2)
 
 
@@ -3034,7 +3066,7 @@ class Job2(unittest.TestCase):
         (self.w / REL / "sbatch_tapestage.sh").write_text(src)
         self.spec2 = re.search(r'^TABLE2="([^"]+)"$', login, re.M)[1]
         rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in rows
-                if not b.endswith("/tables/stage.json")]           # the login leaves run 2's 3 rows for the job
+                if "/tables/" not in b or b.endswith("/tables/stage2.json")]  # the login leaves run 2's 3 rows
         (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
 
     def test_submit2_runs_the_stager_on_run2s_groups(self):
@@ -3075,7 +3107,7 @@ class Fetch2(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn('{"verdict": "RUN2"}', r.stdout)
         self.assertNotIn("data_b21_j121", r.stdout)
-        r = subprocess.run(["bash", str(self.script), "fetch3"], capture_output=True, text=True, env=e, timeout=60)
+        r = subprocess.run(["bash", str(self.script), "fetch4"], capture_output=True, text=True, env=e, timeout=60)
         self.assertEqual(r.returncode, 2)
 
 
@@ -3087,8 +3119,8 @@ class Launcher2(unittest.TestCase):
     def test_both_runs_check_the_one_bound_block(self):
         r = self.go("submit2", self.M, "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("blinding: 2 bound table files", r.stdout)
-        self.assertIn("pins: the 4 bound files are their blobs at M", r.stdout)
+        self.assertIn("blinding: 4 bound table files", r.stdout)
+        self.assertIn("pins: the 6 bound files are their blobs at M", r.stdout)
         r = self.go("submit2", self.M, T_CHANGED=f"{REL}/tables/stage2.json")
         self.assertEqual(r.returncode, 7, r.stdout)                 # stage2.json at M is run 2's bound blob
         self.assertIn(f"pins: {REL}/tables/stage2.json at M is ", r.stdout)
@@ -4040,6 +4072,1494 @@ class LoginD01(unittest.TestCase):
         self.assertEqual(self.asides(), [])
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# RUN 3 (the director, 2026-12-13): the gen5d group g5 (pscratch, pinned by sha256 with no recorded size) and its
+# fallback g5h (the same files from the A9 HPSS tar).
+TOP3_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213"
+TOP3H_REAL = "/pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213"
+G5_RELS = ("gen5d/genie_cv_xsec5d.npz", "gen5d/genie_mec_xsec5d.npz", "gen5d/gibuu_cv_xsec5d.npz",
+           "gen5d/nuwro_cv_xsec5d.npz", "gen5d_fluxfix/genie_cv_xsec5d_full.npz")
+
+
+class Stager3(unittest.TestCase):
+    """stage_tape.py on a stage0fetch-run3/1 table: five synthetic gen5d files under a synthetic s5p-20260926/."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="stage0fetch3-")).resolve()
+        self.addCleanup(scrub, self.d)
+        self.top = self.d / "top"
+        self.top.mkdir()
+        self.s5p = self.d / "s5p-20260926"
+        (self.d / "other.npz").write_bytes(b"a sibling outside the group")
+        for k, v in (("A3_ROOT", f"{self.d}/"), ("A3_ROOT_REAL", (str(self.d),)), ("PS_DIRS", {"g5": f"{self.s5p}/"})):
+            patcher = unittest.mock.patch.object(st, k, v)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.files = {f"g5/{rel}": os.urandom(600 + 10 * i) for i, rel in enumerate(G5_RELS)}
+        for dest, data in self.files.items():
+            self.src(dest).parent.mkdir(parents=True, exist_ok=True)
+            self.src(dest).write_bytes(data)
+        self.build()
+
+    def src(self, dest):
+        return self.s5p / dest.split("/", 1)[1]
+
+    def build(self, mutate=None):
+        members = [{"member": str(self.src(d)), "dest": d, "sha256": sha(b), "bytes": None, "pin": "rec"}
+                   for d, b in self.files.items()]
+        self.table = {"schema": "stage0fetch-run3/1", "dest_top": str(self.top), "quota_factor": 1.5,
+                      "unpinned_budget": st.UNPINNED_BUDGET,
+                      "groups": {"g5": {"source": {"kind": "pscratch-files"}, "members": members}}}
+        if mutate:
+            mutate(self.table)
+        raw = (json.dumps(self.table, indent=1, sort_keys=True) + "\n").encode()
+        (self.d / "stage3.json").write_bytes(raw)
+        self.spec = f"{self.d}/stage3.json:{sha(raw)}"
+
+    def tearDown(self):
+        unlock(self.d)
+        shutil.rmtree(self.d)
+
+    def argv(self, groups="g5"):
+        return ["--table", self.spec, "--groups", groups, "--dest-top", str(self.top)]
+
+    def receipt(self):
+        return json.loads((self.top / "RECEIPT.json").read_text())
+
+    def test_pass_stages_every_file_at_its_pin_and_records_its_size(self):
+        with unittest.mock.patch.object(os, "listdir", side_effect=AssertionError("listdir")), \
+                unittest.mock.patch.object(os, "scandir", side_effect=AssertionError("scandir")):
+            self.assertEqual(st.main(self.argv()), 0)         # cov2d: no directory is ever listed
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["files"], rec["unstaged"]), ("PASS", 5, 0))
+        self.assertEqual(rec["unpinned_bytes"], sum(len(b) for b in self.files.values()))   # charged to the budget
+        members = {m["dest"]: m for m in rec["groups"]["g5"]["members"]}
+        for dest, data in self.files.items():
+            self.assertEqual((self.top / dest).read_bytes(), data)
+            self.assertEqual(stat.S_IMODE((self.top / dest).stat().st_mode), 0o444)
+            self.assertEqual((members[dest]["sha256"], members[dest]["bytes"], members[dest]["bytes_pinned"],
+                              members[dest]["pinned"]), (sha(data), len(data), None, True))
+        self.assertEqual((self.top / "SHA256SUMS").read_text(),
+                         "".join(f"{sha(b)}  {d}\n" for d, b in sorted(self.files.items())))
+
+    def test_an_off_pin_missing_or_linked_file_is_unstaged_and_the_run_is_partial(self):
+        dest = "g5/gen5d/gibuu_cv_xsec5d.npz"
+        cases = (("off its pin, same size", lambda p: p.write_bytes(os.urandom(len(self.files[dest]))), "not the pin"),
+                 ("missing", lambda p: p.unlink(), "MISSING"),
+                 ("a link", lambda p: (p.unlink(), p.symlink_to(self.d / "other.npz")), "BAD"),
+                 ("a fifo", lambda p: (p.unlink(), os.mkfifo(p)), "no recorded size, and not a regular file"))
+        for name, change, reason in cases:
+            with self.subTest(name=name):
+                self.setUp()
+                change(self.src(dest))
+                self.assertEqual(st.main(self.argv()), 0)
+                rec = self.receipt()
+                self.assertEqual([u["dest"] for u in rec["groups"]["g5"]["unstaged"]], [dest])
+                self.assertIn(reason, rec["groups"]["g5"]["unstaged"][0]["reason"])
+                self.assertEqual((rec["verdict"], rec["files"]), ("PARTIAL", 4))
+                self.assertFalse((self.top / dest).exists())
+                self.tearDown()
+        self.setUp()
+
+    def test_a_file_over_the_file_cap_or_the_budget_is_unstaged(self):
+        big = "g5/gen5d_fluxfix/genie_cv_xsec5d_full.npz"            # the largest synthetic file (640 bytes)
+        with unittest.mock.patch.object(st, "MAX_UNPINNED_FILE", 639):
+            self.assertEqual(st.main(self.argv()), 0)
+        u = self.receipt()["groups"]["g5"]["unstaged"]
+        self.assertEqual([x["dest"] for x in u], [big])
+        self.assertIn("no recorded size, and not a regular file of at most 639 bytes (size 640)", u[0]["reason"])
+        self.tearDown()
+        self.setUp()
+        order = sorted(self.files)                                   # the stager's order is the table's (sorted)
+        first4 = sum(len(self.files[d]) for d in order[:4])
+        with unittest.mock.patch.object(st, "UNPINNED_BUDGET", first4 + len(self.files[order[4]]) - 1):
+            self.assertEqual(st.main(self.argv()), 0)
+        u = self.receipt()["groups"]["g5"]["unstaged"]
+        self.assertEqual([x["dest"] for x in u], [order[4]])
+        self.assertIn("exceed the", u[0]["reason"])
+
+    def test_a_pinned_file_of_another_size_is_checked_by_its_sha256_only(self):
+        dest = "g5/gen5d/genie_cv_xsec5d.npz"
+        self.files[dest] += b"more bytes"                            # its pin follows: bytes null, the sha is the gate
+        self.src(dest).write_bytes(self.files[dest])
+        self.build()
+        self.assertEqual(st.main(self.argv()), 0)
+        self.assertEqual(self.receipt()["verdict"], "PASS")
+
+    def test_table_validation(self):
+        def m(t, dest):
+            return [x for x in t["groups"]["g5"]["members"] if x["dest"] == dest][0]
+        cases = (
+            (lambda t: m(t, "g5/gen5d/genie_cv_xsec5d.npz").update(sha256=None), "bytes must be a positive integer"),
+            (lambda t: m(t, "g5/gen5d/genie_cv_xsec5d.npz").update(sha256=None, bytes=5), "no sha256 pin"),
+            (lambda t: m(t, "g5/gen5d/genie_cv_xsec5d.npz").update(member=f"{self.s5p}/gen5d/mnvtune_v1_xsec5d.npz"),
+             "exact names"),
+            (lambda t: m(t, "g5/gen5d/genie_cv_xsec5d.npz").update(member=f"{self.d}/other.npz"), "must lie under"),
+            (lambda t: m(t, "g5/gen5d/genie_cv_xsec5d.npz").update(bytes=0), "positive integer"),
+            (lambda t: m(t, "g5/gen5d/genie_cv_xsec5d.npz").update(dest="a3/gen5d/genie_cv_xsec5d.npz"),
+             "must lie under g5/"),
+            (lambda t: t.update(schema="stage0fetch-run2/1"), "not a stage0fetch/1 table"),
+            (lambda t: t.update(schema="stage0fetch-run3h/1"), "not a stage0fetch/1 table"),
+            (lambda t: t["groups"].update(g5h=t["groups"]["g5"]), "not a stage0fetch/1 table"),
+        )
+        for mutate, msg in cases:
+            with self.subTest(msg=msg):
+                self.build(mutate)
+                with self.assertRaisesRegex(st.Refused, msg):
+                    st.load_table(self.spec)
+        self.build()
+        for groups in ("g5,g5h", "g5h", "rb,rpd", ""):
+            with self.subTest(groups=groups):
+                self.assertEqual(st.main(self.argv(groups)), 2)
+                self.assertFalse((self.top / "logs-stage").exists())
+
+    def test_a_sizeless_pin_is_run_3s_alone(self):
+        """bytes null with a sha256 is accepted only in g5 and g5h: a pinned rb member without a size refuses."""
+        rb = self.d / "rb"
+        rb.mkdir()
+        (rb / "res_boot_1.npz").write_bytes(b"rb")
+        t = {"schema": "stage0fetch-run2/1", "dest_top": str(self.top), "quota_factor": 1.5,
+             "unpinned_budget": st.UNPINNED_BUDGET, "groups": {
+                 "rb": {"source": {"kind": "pscratch-files"}, "members": [
+                     {"member": f"{rb}/res_boot_1.npz", "dest": "rb/res_boot_1.npz", "sha256": sha(b"rb"),
+                      "bytes": None}]},
+                 "rpd": {"source": {"kind": "pscratch-files"}, "members": [
+                     {"member": f"{rb}/x", "dest": "rpd/x", "sha256": None, "bytes": None}]}}}
+        raw = (json.dumps(t) + "\n").encode()
+        (self.d / "t2.json").write_bytes(raw)
+        with unittest.mock.patch.object(st, "PS_DIRS", {"rb": f"{rb}/", "rpd": f"{rb}/"}), \
+                unittest.mock.patch.object(st, "NAMES", {}):
+            with self.assertRaisesRegex(st.Refused, "bytes must be a positive integer"):
+                st.load_table(f"{self.d}/t2.json:{sha(raw)}")
+
+
+class Stager3H(unittest.TestCase):
+    """stage_tape.py on a stage0fetch-run3h/1 table: the five files as members of a synthetic A9 tar (fake hsi)."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="stage0fetch3h-")).resolve()
+        self.addCleanup(scrub, self.d)
+        self.top = self.d / "top"
+        self.top.mkdir()
+        self.hpss = self.d / "hpss"
+        fake_bin(self.d, "hsi", f'''[ "$1" = -q ] || exit 7
+case "$2" in "get - : "/*) p=${{2#get - : }} ;; *) exit 8 ;; esac
+cat "{self.hpss}$p" || exit 9
+exit ${{T_HSI_RC:-0}}''')
+        self.files = {f"s5p-20260926/{rel}": os.urandom(700 + 10 * i) for i, rel in enumerate(G5_RELS)}
+        self.unlisted = {"s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz": os.urandom(800),
+                         "s5p-20260926/gen5d/genie_cv_xsec5d.log": b"log"}
+        self.build()
+
+    def build(self, mutate=None, files=None):
+        tar = self.hpss / "home/a9.tar"
+        tar.parent.mkdir(parents=True, exist_ok=True)
+        raw = make_tar(tar, {**self.unlisted, **(files if files is not None else self.files)})
+        self.raw = raw
+        members = [{"member": n, "dest": "g5h/" + n.split("/", 1)[1], "sha256": sha(b), "bytes": None, "pin": "rec"}
+                   for n, b in self.files.items()]
+        self.table = {"schema": "stage0fetch-run3h/1", "dest_top": str(self.top), "quota_factor": 1.5,
+                      "unpinned_budget": st.UNPINNED_BUDGET,
+                      "groups": {"g5h": {"source": {"hpss": "/home/a9.tar", "bytes": len(raw), "md5": None,
+                                                    "sha256": sha(raw), "pscratch_copy": None},
+                                         "members": members}}}
+        if mutate:
+            mutate(self.table)
+        raw_t = (json.dumps(self.table, indent=1, sort_keys=True) + "\n").encode()
+        (self.d / "stage3h.json").write_bytes(raw_t)
+        self.spec = f"{self.d}/stage3h.json:{sha(raw_t)}"
+
+    def tearDown(self):
+        unlock(self.d)
+        shutil.rmtree(self.d)
+
+    def argv(self, groups="g5h"):
+        return ["--table", self.spec, "--groups", groups, "--dest-top", str(self.top), "--hsi", str(self.d / "bin/hsi")]
+
+    def receipt(self):
+        return json.loads((self.top / "RECEIPT.json").read_text())
+
+    def stopped(self, reason):
+        self.assertEqual(st.main(self.argv()), 2)
+        rec = self.receipt()
+        self.assertEqual(rec["verdict"], "STOP")
+        self.assertIn(reason, rec["reason"])
+        self.assertFalse((self.top / "SHA256SUMS").exists())
+        self.assertFalse(any(p.suffix == ".npz" for p in self.top.rglob("*.npz")))
+
+    def test_pass_streams_the_tar_and_stages_the_five_files(self):
+        self.assertEqual(st.main(self.argv()), 0)
+        rec = self.receipt()
+        self.assertEqual((rec["verdict"], rec["files"]), ("PASS", 5))
+        src = rec["groups"]["g5h"]["source"]
+        self.assertEqual((src["bytes"], src["sha256"], src["md5"]), (len(self.raw), sha(self.raw),
+                                                                     hashlib.md5(self.raw).hexdigest()))
+        self.assertEqual(rec["unpinned_bytes"], sum(len(b) for b in self.files.values()))
+        for n, data in self.files.items():
+            self.assertEqual((self.top / "g5h" / n.split("/", 1)[1]).read_bytes(), data)
+        self.assertFalse((self.top / "g5h/gen5d/mnvtune_v1_xsec5d.npz").exists())
+
+    def test_the_stream_is_checked_on_bytes_and_sha256(self):
+        self.build(lambda t: t["groups"]["g5h"]["source"].update(sha256="0" * 64))
+        self.stopped("g5h: the stream is")
+        self.tearDown()
+        self.setUp()
+        self.build(lambda t: t["groups"]["g5h"]["source"].update(bytes=t["groups"]["g5h"]["source"]["bytes"] + 1))
+        self.stopped("g5h: the stream is")
+
+    def test_a_recorded_md5_is_still_checked(self):
+        self.build(lambda t: t["groups"]["g5h"]["source"].update(md5="0" * 32))
+        self.stopped("g5h: the stream is")
+
+    def test_an_off_pin_or_absent_member_stops_the_run(self):
+        n = "s5p-20260926/gen5d/nuwro_cv_xsec5d.npz"
+        self.build(files={**self.files, n: os.urandom(len(self.files[n]))})
+        self.stopped("hashes to")
+        self.tearDown()
+        self.setUp()
+        self.build(files={k: v for k, v in self.files.items() if k != n})
+        self.stopped("1 listed members not in the tar")
+
+    def test_a_member_over_the_file_cap_or_the_budget_stops_the_run(self):
+        with unittest.mock.patch.object(st, "MAX_UNPINNED_FILE", 739):           # the largest member is 740 bytes
+            self.stopped("has no recorded size, and its 740 bytes exceed 739")
+        self.tearDown()
+        self.setUp()
+        with unittest.mock.patch.object(st, "UNPINNED_BUDGET", sum(len(b) for b in self.files.values()) - 1):
+            self.stopped("left of the run's budget")
+
+    def test_md5_null_and_exact_names_hold_for_g5h_alone(self):
+        for mutate, msg in (
+                (lambda t: t["groups"]["g5h"]["source"].update(md5="zz"), "bytes, md5 and sha256"),
+                (lambda t: t["groups"]["g5h"]["members"][0].update(member="s5p-20260926/gen5d/mnvtune_v1_xsec5d.npz"),
+                 "exact names"),
+                (lambda t: t["groups"]["g5h"]["source"].update(pscratch_copy="/x"), "HPSS only"),
+                (lambda t: t["groups"]["g5h"]["members"][0].update(sha256=None), "no sha256 pin")):
+            with self.subTest(msg=msg):
+                self.build(mutate)
+                with self.assertRaisesRegex(st.Refused, msg):
+                    st.load_table(self.spec)
+        # run 1's s0 must still carry an md5
+        t = {"schema": "stage0fetch/1", "dest_top": "/x", "quota_factor": 1.5, "groups": {
+            "s0": {"source": {"hpss": "/home/s0.tar", "bytes": 1, "md5": None, "sha256": "0" * 64,
+                              "pscratch_copy": None},
+                   "members": [{"member": "a/b.npz", "dest": "s0/b.npz", "sha256": "1" * 64, "bytes": 1}]},
+            "a3": {"source": {"kind": "pscratch-files"},
+                   "members": [{"member": st.A3_DIR + "x.npz", "dest": "a3/x.npz", "sha256": "2" * 64, "bytes": 1}]}}}
+        raw = (json.dumps(t) + "\n").encode()
+        (self.d / "t1.json").write_bytes(raw)
+        with self.assertRaisesRegex(st.Refused, "s0: the source needs an hpss path"):
+            st.load_table(f"{self.d}/t1.json:{sha(raw)}")
+        # and an s0 member of no recorded size is NOT capped (run 1's rule is unchanged)
+        self.assertNotIn("s0", st.SIZELESS_GROUPS)
+
+
+def make_stream3(path, group, files, unstaged=(), verdict=None, sizes=None, spec=None, dest_top="/x", append=None,
+                 unstaged_key=False):
+    """A one-group run-3 send stream: RECEIPT.json, SHA256SUMS, then each file. spec: the table the stager ran on
+    (its receipt's "table", the remote path:sha256), dest_top its TOP; append: bytes added after the tar's end."""
+    sizes = sizes or {}
+    rec = {"verdict": verdict or ("PARTIAL" if unstaged else "PASS"), "table": f"/remote/{spec}", "dest_top": dest_top,
+           "groups": {group: {"members": [{"dest": d, "bytes": sizes.get(d, len(b)), "sha256": sha(b)}
+                                          for d, b in files.items()],
+                              **({"unstaged": [{"dest": d, "reason": "MISSING"} for d in unstaged]}
+                                 if group == "g5" or unstaged_key else {})}}}
+    small = {"RECEIPT.json": (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode(),
+             "SHA256SUMS": "".join(f"{sha(b)}  {d}\n" for d, b in sorted(files.items())).encode()}
+    with tarfile.open(path, "w", format=tarfile.PAX_FORMAT) as tf:
+        for name, data in [*small.items(), *files.items()]:
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+    if append is not None:
+        with open(path, "ab") as fh:
+            fh.write(append)
+
+
+class Recv3(unittest.TestCase):
+    """recv_stage0.py on run-3 streams: one group, each file pinned by sha256 with no recorded size."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="stage0fetch-recv3-")).resolve()
+        self.addCleanup(scrub, self.d)
+        (self.d / "dest").mkdir(mode=0o700)
+        (self.d / "dest/g5").mkdir()
+        (self.d / "dest/g5h").mkdir()
+        (self.d / "out").mkdir()
+        self.stream = self.d / "stream.tar"
+        self.use("g5")
+
+    def use(self, group):
+        self.group = group
+        self.files = {f"{group}/{rel}": os.urandom(500 + i) for i, rel in enumerate(G5_RELS)}
+        members = [{"member": f"/src/{d}", "dest": d, "sha256": sha(b), "bytes": None, "pin": "x"}
+                   for d, b in self.files.items()]
+        t = {"schema": "stage0fetch-run3/1" if group == "g5" else "stage0fetch-run3h/1", "dest_top": "/x",
+             "quota_factor": 1.5, "unpinned_budget": 1 << 30, "groups": {group: {"source": {}, "members": members}}}
+        raw = (json.dumps(t, indent=1, sort_keys=True) + "\n").encode()
+        (self.d / "t.json").write_bytes(raw)
+        self.spec = f"{self.d}/t.json:{sha(raw)}"
+
+    def tearDown(self):
+        unlock(self.d)
+        for root, _, fs in os.walk(self.d):
+            for f in fs:
+                os.chmod(os.path.join(root, f), 0o644)
+        shutil.rmtree(self.d)
+
+    def stream3(self, *args, **kw):
+        make_stream3(self.stream, *args, **dict(dict(spec=self.spec), **kw))
+
+    def recv(self, dests=None):
+        dests = dests or [f"--dest-{self.group}", str(self.d / "dest" / self.group)]
+        with open(self.stream, "rb") as fh:
+            r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "recv_stage0.py"), "--table", self.spec, *dests,
+                                "--out", str(self.d / "out")], stdin=fh, capture_output=True, text=True, timeout=60)
+        rec = json.loads((self.d / "out/recv.json").read_text()) if (self.d / "out/recv.json").exists() else None
+        return r, rec
+
+    def test_pass_for_each_one_group_run(self):
+        for group in ("g5", "g5h"):
+            with self.subTest(group=group):
+                self.use(group)
+                self.stream3(group, self.files)
+                r, rec = self.recv()
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertEqual((rec["verdict"], rec["files"]), ("PASS", 5))
+                for d, b in self.files.items():
+                    self.assertEqual((self.d / "dest" / d).read_bytes(), b)
+                got = {x["dest"]: x for x in rec["received"]}
+                self.assertEqual({d: (x["sha256"], x["bytes"]) for d, x in got.items()},
+                                 {d: (sha(b), len(b)) for d, b in self.files.items()})
+                self.assertNotIn("pinned", json.dumps(rec["received"]))
+                self.tearDown()
+                self.setUp()
+
+    def test_a_file_off_its_sha256_is_bad(self):
+        d = f"g5/{G5_RELS[2]}"
+        good = dict(self.files)
+        self.files[d] = os.urandom(len(good[d]))
+        self.stream3("g5", self.files)
+        r, rec = self.recv()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertEqual([(b["dest"], b["pin"], b["bytes_pinned"]) for b in rec["bad"]], [(d, sha(good[d]), None)])
+        self.assertTrue((self.d / "dest" / (d + ".REFUSED")).exists())
+
+    def test_g5_may_be_partial_on_the_stagers_unstaged_list_and_g5h_may_not(self):
+        d = f"g5/{G5_RELS[0]}"
+        self.stream3("g5", {k: v for k, v in self.files.items() if k != d}, unstaged=[d])
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (0, "PARTIAL"), r.stdout)
+        self.tearDown()
+        self.setUp()
+        self.use("g5h")
+        d = f"g5h/{G5_RELS[0]}"
+        self.stream3("g5h", {k: v for k, v in self.files.items() if k != d}, verdict="PARTIAL")
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertIn("1 g5h files missing", rec["reason"])
+
+    def test_the_destination_options_are_exactly_the_runs(self):
+        self.stream3("g5", self.files)
+        for dests in ([], ["--dest-g5h", str(self.d / "dest/g5h")],
+                      ["--dest-g5", str(self.d / "dest/g5"), "--dest-g5h", str(self.d / "dest/g5h")]):
+            with self.subTest(dests=dests):
+                r, rec = self.recv(dests or ["--dest-rb", str(self.d / "dest/g5h")])
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn("needs exactly --dest-g5", rec["reason"])
+
+    def test_a_sizeless_pin_is_run_3s_alone(self):
+        t = {"schema": "stage0fetch-run2/1", "dest_top": "/x", "quota_factor": 1.5, "unpinned_budget": 1, "groups": {
+            "rpd": {"source": {}, "members": [{"member": "/s/a", "dest": "rpd/a", "sha256": None, "bytes": None}]},
+            "rb": {"source": {}, "members": [{"member": "/s/b", "dest": "rb/b", "sha256": "1" * 64, "bytes": None}]}}}
+        raw = (json.dumps(t) + "\n").encode()
+        (self.d / "t2.json").write_bytes(raw)
+        import recv_stage0 as rv
+        with self.assertRaisesRegex(rv.Refused, "a malformed or repeated dest 'rb/b'"):
+            rv.load_table(f"{self.d}/t2.json:{sha(raw)}")
+
+    def test_the_receipt_and_sums_must_agree_on_a_run3_stream(self):
+        self.stream3("g5", self.files)
+        with tarfile.open(self.stream) as tf:
+            parts = {i.name: tf.extractfile(i).read() for i in tf}
+        rec = json.loads(parts["RECEIPT.json"])
+        rec["groups"]["g5"]["members"][0]["sha256"] = "0" * 64
+        parts["RECEIPT.json"] = (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode()
+        with tarfile.open(self.stream, "w", format=tarfile.PAX_FORMAT) as tf:
+            for name, data in parts.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tf.addfile(info, io.BytesIO(data))
+        r, out = self.recv()
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("RECEIPT.json records sha256", out["reason"])
+
+
+class Recv3Read7(unittest.TestCase):
+    """Read 7 (2026-12-15): the receiver's provenance, end-of-stream, publish-together and path checks."""
+    setUp, tearDown, use, stream3, recv = Recv3.setUp, Recv3.tearDown, Recv3.use, Recv3.stream3, Recv3.recv
+
+    def receipt_variant(self, **change):
+        self.stream3("g5", self.files)
+        with tarfile.open(self.stream) as tf:
+            parts = {i.name: tf.extractfile(i).read() for i in tf}
+        rec = json.loads(parts["RECEIPT.json"])
+        for k, v in change.items():
+            rec[k] = v(rec) if callable(v) else v
+        parts["RECEIPT.json"] = (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode()
+        with tarfile.open(self.stream, "w", format=tarfile.PAX_FORMAT) as tf:
+            for name, data in parts.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tf.addfile(info, io.BytesIO(data))
+
+    def test_another_runs_receipt_stops(self):
+        # MAJOR 3: a receipt for another table, TOP or group set, or listing another group's dest
+        cases = {"table": dict(table="/remote/t2.json:" + "1" * 64),
+                 "dest_top": dict(dest_top="/pscratch/other"),
+                 "groups": dict(groups=lambda r: {"rpd": {"members": [], "unstaged": []}}),
+                 # read 8: the group-set gate itself, with this run's g5 intact beside an extra empty group (V17)
+                 "groups+": dict(groups=lambda r: dict(r["groups"], rpd={"members": [], "unstaged": []})),
+                 "no table": dict(table=None),
+                 "member": dict(groups=lambda r: {"g5": {"members": r["groups"]["g5"]["members"]
+                                                          + [{"dest": "rpd/x", "bytes": 1, "sha256": "2" * 64}],
+                                                          "unstaged": []}})}
+        for name, change in cases.items():
+            with self.subTest(case=name):
+                self.tearDown()
+                self.setUp()
+                self.receipt_variant(**change)
+                r, rec = self.recv()
+                self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+                self.assertIn("the stager's receipt", rec["reason"])
+                if name == "groups+":
+                    self.assertIn("holds groups", rec["reason"])
+                self.assertFalse(list((self.d / "dest/g5").rglob("*.npz")), "nothing under a final name")
+
+    def test_an_appended_archive_stops(self):
+        # MAJOR 3: a second tar after the first one's end marker
+        extra = io.BytesIO()
+        with tarfile.open(fileobj=extra, mode="w", format=tarfile.PAX_FORMAT) as tf:
+            info = tarfile.TarInfo("g5/extra.npz")
+            info.size = 3
+            tf.addfile(info, io.BytesIO(b"abc"))
+        self.stream3("g5", self.files, append=extra.getvalue())
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertIn("not the tar's end marker", rec["reason"])
+        self.assertFalse(list((self.d / "dest/g5").rglob("*.npz")))
+        # the same archive right after the end marker, inside the record tarfile has already buffered
+        self.tearDown()
+        self.setUp()
+        self.stream3("g5", self.files)
+        raw = self.stream.read_bytes()
+        body = raw.rstrip(b"\0")
+        body += bytes(-len(body) % 512) + bytes(1024)               # the members, then the two-block end marker
+        self.assertNotEqual(len(body) % 10240, 0, "the extra archive's header must start inside a record")
+        self.stream.write_bytes(body + extra.getvalue())
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertIn("not the tar's end marker", rec["reason"])
+        self.tearDown()
+        self.setUp()
+        self.stream3("g5", self.files, append=bytes(4096))       # zero padding alone is fine
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (0, "PASS"), r.stdout)
+
+    def test_a_failed_g5h_fetch_leaves_nothing_under_a_final_name(self):
+        # MAJOR 4: four good members, the fifth off its pin: STOP, and the four stay as .verified
+        self.use("g5h")
+        files = dict(self.files)
+        bad = sorted(files)[4]
+        files[bad] = os.urandom(len(files[bad]))
+        self.stream3("g5h", files)
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        dest = self.d / "dest/g5h"
+        self.assertEqual(sorted(p.name for p in dest.rglob("*") if p.is_file() and p.suffix == ".npz"), [])
+        self.assertEqual(len(list(dest.rglob("*.verified"))), 4)
+        self.assertEqual(len(rec["held_unpublished"]), 4)
+        self.assertTrue(all(x.endswith(".verified") for x in rec["held_unpublished"]))
+
+    def test_a_pass_publishes_every_file_and_holds_none(self):
+        for group in ("g5", "g5h"):
+            with self.subTest(group=group):
+                self.tearDown()
+                self.setUp()
+                self.use(group)
+                self.stream3(group, self.files)
+                r, rec = self.recv()
+                self.assertEqual((r.returncode, rec["verdict"]), (0, "PASS"), r.stdout)
+                self.assertEqual(list((self.d / "dest" / group).rglob("*.verified")), [])
+                self.assertNotIn("held_unpublished", rec)
+                self.assertTrue(all(Path(x["path"]).exists() and not x["path"].endswith(".verified")
+                                    for x in rec["received"]))
+
+    def test_a_coherent_g5h_partial_stops(self):
+        # MINOR 3: a g5h receipt that is PARTIAL with the missing member on its unstaged list, everything else coherent:
+        # g5h is a stream group, so every member must arrive (U13, g5h dropped from STRICT, must die on THIS)
+        self.use("g5h")
+        d = sorted(self.files)[0]
+        self.stream3("g5h", {k: v for k, v in self.files.items() if k != d}, unstaged=[d], unstaged_key=True)
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertIn("1 g5h files missing", rec["reason"])
+
+    def test_the_parent_must_be_exactly_0700(self):
+        # MINOR 1: an owner-only 0500 parent passed the old check
+        self.stream3("g5", self.files)
+        os.chmod(self.d / "dest", 0o500)
+        try:
+            r, rec = self.recv()
+        finally:
+            os.chmod(self.d / "dest", 0o700)
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertIn("mode exactly 0700", rec["reason"])
+
+    def test_a_link_on_the_path_refuses_even_past_the_realpath_check(self):
+        # MINOR 1: the walk from / opens each component O_NOFOLLOW, so a link swapped in after realpath() refuses
+        import recv_stage0 as rv
+        (self.d / "real").mkdir(mode=0o700)
+        (self.d / "real/g5").mkdir()
+        os.symlink(self.d / "real", self.d / "via")
+        target = str(self.d / "via/g5")
+        with unittest.mock.patch.object(rv.os.path, "realpath", lambda p: p):
+            with self.assertRaisesRegex(rv.Refused, "via on its path is not a directory, or is a link"):
+                rv.check_dest(target)
+
+
+class Recv3Read8(unittest.TestCase):
+    """Read 8 (2026-12-16): the receipt accounts for exactly the files received; the tar end marker sits where tar's
+    next header would; publishing is all or nothing (k of n links made, then a failure: 0 final names)."""
+    setUp, tearDown, use, stream3, recv = Recv3.setUp, Recv3.tearDown, Recv3.use, Recv3.stream3, Recv3.recv
+    receipt_variant = Recv3Read7.receipt_variant
+
+    def finals(self, group):
+        return sorted(p.name for p in (self.d / "dest" / group).rglob("*.npz"))
+
+    def test_a_receipt_that_accounts_for_other_files_stops(self):
+        first = sorted(self.files)[0]
+        cases = {"no members": lambda r: {"g5": {"members": [], "unstaged": []}},
+                 "a size off": lambda r: {"g5": {"members": [dict(x, bytes=x["bytes"] + 1) if x["dest"] == first else x
+                                                             for x in r["groups"]["g5"]["members"]], "unstaged": []}},
+                 "one fewer": lambda r: {"g5": {"members": [x for x in r["groups"]["g5"]["members"]
+                                                            if x["dest"] != first], "unstaged": []}}}
+        for name, change in cases.items():
+            with self.subTest(case=name):
+                self.tearDown()
+                self.setUp()
+                self.receipt_variant(groups=change)
+                r, rec = self.recv()
+                self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+                self.assertIn("the stager's receipt lists", rec["reason"])
+                self.assertEqual(self.finals("g5"), [])
+
+    def test_an_empty_g5h_receipt_beside_all_five_stops(self):
+        # read 8's own case: the right table and TOP, PASS, members [], all five files and their sums
+        self.use("g5h")
+        self.stream3("g5h", self.files)
+        with tarfile.open(self.stream) as tf:
+            parts = {i.name: tf.extractfile(i).read() for i in tf}
+        rec = json.loads(parts["RECEIPT.json"])
+        rec["groups"] = {"g5h": {"members": []}}
+        parts["RECEIPT.json"] = (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode()
+        with tarfile.open(self.stream, "w", format=tarfile.PAX_FORMAT) as tf:
+            for name, data in parts.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tf.addfile(info, io.BytesIO(data))
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertIn("lists 0 g5h members, not exactly the 5 received", rec["reason"])
+        self.assertEqual(self.finals("g5h"), [])
+
+    def test_a_g5h_receipt_listing_an_unstaged_file_stops(self):
+        self.use("g5h")
+        self.stream3("g5h", self.files, unstaged=[sorted(self.files)[0]], unstaged_key=True, verdict="PASS")
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertIn("lists unstaged g5h files", rec["reason"])
+        self.assertEqual(self.finals("g5h"), [])
+
+    def marker_offset(self):
+        with tarfile.open(self.stream, "r|") as tf:
+            for _ in tf:
+                pass
+            return tf.offset
+
+    def test_the_end_marker_must_sit_at_the_next_header(self):
+        self.stream3("g5", self.files)
+        raw = self.stream.read_bytes()
+        off = self.marker_offset()
+        self.assertEqual(raw[off:], bytes(len(raw) - off), "the fixture's tail is the marker and padding")
+        cases = {"a junk block for the marker": (raw[:off] + b"X" * 512, 2),
+                 "a junk block, then zeros": (raw[:off] + b"X" * 512 + bytes(9216), 2),
+                 "cut right before the marker": (raw[:off], 2),
+                 "one zero block only": (raw[:off] + bytes(512), 2),
+                 "the marker alone": (raw[:off] + bytes(1024), 0),
+                 "the marker and padding": (raw, 0)}
+        for name, (data, rc) in cases.items():
+            with self.subTest(case=name):
+                for sub in ("dest/g5", "out"):                    # the same table and files: reset dest and out only
+                    scrub(self.d / sub)
+                    (self.d / sub).mkdir()
+                self.stream.write_bytes(data)
+                r, rec = self.recv()
+                self.assertEqual(r.returncode, rc, r.stdout)
+                if rc:
+                    self.assertEqual(rec["verdict"], "STOP")
+                    self.assertTrue("end marker" in rec["reason"] or "unexpected end" in rec["reason"], rec["reason"])
+                    self.assertEqual(self.finals("g5"), [])
+                else:
+                    self.assertEqual(rec["verdict"], "PASS")
+                    self.assertEqual(len(self.finals("g5")), 5)
+
+    def recv_in_process(self, link=None, write_new=None):
+        import recv_stage0 as rv
+        data = self.stream.read_bytes()
+        argv = ["--table", self.spec, f"--dest-{self.group}", str(self.d / "dest" / self.group),
+                "--out", str(self.d / "out")]
+        stdin = io.TextIOWrapper(io.BytesIO(data))
+        with unittest.mock.patch.object(sys, "stdin", stdin), \
+                unittest.mock.patch.object(rv.os, "link", link or os.link), \
+                unittest.mock.patch.object(rv, "write_new", write_new or rv.write_new), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            rc = rv.main(argv)
+        out = self.d / "out/recv.json"
+        return rc, (json.loads(out.read_text()) if out.exists() else None), err.getvalue()
+
+    def test_a_publish_failing_after_k_of_n_links_leaves_no_final_name(self):
+        real = os.link
+        for group in ("g5", "g5h"):
+            for k in range(5):
+                with self.subTest(group=group, k=k):
+                    self.tearDown()
+                    self.setUp()
+                    self.use(group)
+                    self.stream3(group, self.files)
+                    n = [0]
+
+                    def link(src, dst, *a, **kw):
+                        if str(src).endswith(".verified"):        # a final name
+                            n[0] += 1
+                            if n[0] == k + 1:
+                                raise OSError(28, "planted: no space")
+                        return real(src, dst, *a, **kw)
+                    rc, rec, _ = self.recv_in_process(link=link)
+                    self.assertEqual((rc, rec["verdict"]), (2, "STOP"))
+                    self.assertIn("planted", rec["reason"])
+                    self.assertEqual(n[0], k + 1, "k final names were made before the failure")
+                    self.assertEqual(self.finals(group), [], "the k final names were taken back")
+                    self.assertEqual(len(list((self.d / "dest" / group).rglob("*.verified"))), 5)
+                    self.assertEqual(len(rec["held_unpublished"]), 5)
+
+    def test_a_record_that_cannot_be_written_leaves_no_final_name(self):
+        import recv_stage0 as rv
+        real = rv.write_new
+
+        def write_new(path, data):
+            if str(path).endswith("recv.json"):
+                raise OSError(28, "planted: no space")
+            return real(path, data)
+        for group in ("g5", "g5h"):
+            with self.subTest(group=group):
+                self.tearDown()
+                self.setUp()
+                self.use(group)
+                self.stream3(group, self.files)
+                rc, rec, err = self.recv_in_process(write_new=write_new)
+                self.assertEqual((rc, rec), (2, None))
+                self.assertIn("recv.json not written", err)
+                self.assertEqual(self.finals(group), [])
+                self.assertEqual(len(list((self.d / "dest" / group).rglob("*.verified"))), 5)
+
+    def test_the_dest_opens_relative_to_its_checked_parent(self):
+        # read 8 (MINOR): the parent is swapped for a link to another directory right after the walk checked it; the
+        # destination must still be the one under the checked parent (opened through its fd), not the link's
+        import recv_stage0 as rv
+        parent = self.d / "dest"
+        want = os.stat(parent / "g5")
+        other = self.d / "elsewhere"
+        (other / "g5").mkdir(parents=True)
+        os.chmod(other, 0o700)
+        real, done = os.fstat, []
+
+        def fstat(fd):
+            if not done:
+                done.append(1)
+                os.rename(parent, self.d / "dest.away")
+                os.symlink(other, parent)
+            return real(fd)
+        with unittest.mock.patch.object(rv.os, "fstat", fstat):
+            fd = rv.check_dest(str(parent / "g5"))
+        try:
+            self.assertTrue(done, "the swap happened")
+            self.assertTrue(os.path.samestat(os.fstat(fd), want), "the checked parent's g5, not the link's")
+        finally:
+            os.close(fd)
+            os.unlink(parent)
+            os.rename(self.d / "dest.away", parent)
+
+    def test_a_pass_keeps_no_held_name(self):
+        rc, rec, _ = (self.stream3("g5", self.files), *self.recv_in_process())[1:]
+        self.assertEqual((rc, rec["verdict"]), (0, "PASS"))
+        self.assertEqual(len(self.finals("g5")), 5)
+        self.assertEqual(list((self.d / "dest/g5").rglob("*.verified")), [])
+        self.assertTrue(all(not x["path"].endswith(".verified") for x in rec["received"]))
+
+
+class Send3(unittest.TestCase):
+    """send_stage0.sh send3 / send3h: run 3's TOPs, one group each, each sender bound to its table's pins (read 7)."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="stage0fetch-send3-")).resolve()
+        src = (HERE / "send_stage0.sh").read_text()
+        self.tops, self.files, pins = {}, {}, {}
+        for mode, var, real, g in (("send3", "TOP3", TOP3_REAL, "g5"), ("send3h", "TOP3H", TOP3H_REAL, "g5h")):
+            top = self.tops[mode] = self.d / mode
+            self.files[mode] = {f"{g}/{rel}": f"{g}:{rel}".encode() for rel in G5_RELS}
+            for dst, b in self.files[mode].items():
+                (top / dst).parent.mkdir(parents=True, exist_ok=True)
+                (top / dst).write_bytes(b)
+            self.write_sums(mode, self.files[mode])
+            (top / "RECEIPT.json").write_text(json.dumps({"verdict": "PASS"}, indent=1) + "\n")
+            pins[mode] = "\n".join(f"{sha(b)}  {dst}" for dst, b in self.files[mode].items())
+            self.assertEqual(src.count(f"{var}={real}\n"), 1)
+            src = src.replace(f"{var}={real}\n", f"{var}={top}\n", 1)
+        block = re.compile(r"(?ms)^PINS3='.*?'\nPINS3H='.*?'\n")
+        self.assertEqual(len(block.findall(src)), 1)
+        src = block.sub(lambda _: f"PINS3='{pins['send3']}'\nPINS3H='{pins['send3h']}'\n", src)
+        self.script = self.d / "send.sh"
+        self.script.write_text(src)
+
+    def write_sums(self, mode, files):
+        (self.tops[mode] / "SHA256SUMS").write_text("".join(f"{sha(b)}  {d}\n" for d, b in sorted(files.items())))
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def run_send(self, *args):
+        return subprocess.run(["bash", str(self.script), *args], capture_output=True, timeout=60,
+                              env=dict(os.environ, COPYFILE_DISABLE="1"))
+
+    def refused(self, mode, why):
+        r = self.run_send(mode)
+        self.assertEqual((r.returncode, r.stdout), (2, b""), r.stderr)
+        self.assertIn(why, r.stderr)
+
+    def test_send3_and_send3h_send_their_own_tree(self):
+        for mode in ("send3", "send3h"):
+            r = self.run_send(mode)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            with tarfile.open(fileobj=io.BytesIO(r.stdout), mode="r|") as tf:
+                self.assertEqual([i.name for i in tf], ["RECEIPT.json", "SHA256SUMS", *sorted(self.files[mode])])
+
+    def test_the_shipped_pins_are_the_tables(self):
+        src = (HERE / "send_stage0.sh").read_text()
+        for var, table in (("PINS3", "stage3.json"), ("PINS3H", "stage3h.json")):
+            t = json.loads((HERE / "tables" / table).read_text())
+            rows = "\n".join(f"{m['sha256']}  {m['dest']}" for g in t["groups"].values() for m in g["members"])
+            self.assertEqual(src.count(f"\n{var}='{rows}'\n"), 1, var)
+
+    def test_send3_refuses_another_groups_row_and_a_missing_group(self):
+        top = self.tops["send3"]
+        (top / "g5h/gen5d").mkdir(parents=True)
+        (top / "g5h/gen5d/genie_cv_xsec5d.npz").write_bytes(b"g5h")
+        with open(top / "SHA256SUMS", "a") as fh:
+            fh.write(f"{sha(b'g5h')}  g5h/gen5d/genie_cv_xsec5d.npz\n")
+        self.refused("send3", b"malformed row")
+        shutil.rmtree(self.tops["send3h"] / "g5h")
+        self.refused("send3h", b"g5h is missing or a link")
+        for args in (("send4",), ("send3", "x")):
+            self.assertEqual(self.run_send(*args).returncode, 2)
+
+    def test_a_row_off_the_table_or_a_partial_is_not_sent(self):
+        # read 7 BLOCKER: a SHA256SUMS row whose file is real but not the table's pin, or an added .partial row
+        top, d = self.tops["send3"], f"g5/{G5_RELS[1]}"
+        files = dict(self.files["send3"], **{d: b"other bytes"})
+        (top / d).write_bytes(files[d])
+        self.write_sums("send3", files)
+        self.refused("send3", b"not one of the send3 table's pins")
+        self.write_sums("send3", self.files["send3"])
+        (top / (d + ".partial")).write_bytes(b"half")
+        with open(top / "SHA256SUMS", "a") as fh:
+            fh.write(f"{sha(b'half')}  {d}.partial\n")
+        self.refused("send3", b"not one of the send3 table's pins")
+
+    def test_a_row_twice_is_not_sent(self):
+        d = f"g5/{G5_RELS[0]}"
+        with open(self.tops["send3"] / "SHA256SUMS", "a") as fh:
+            fh.write(f"{sha(self.files['send3'][d])}  {d}\n")
+        self.refused("send3", b"lists a row twice")
+
+    def test_a_staged_file_whose_bytes_changed_is_not_sent(self):
+        # the row is the pin, the file on disk is not: the sender's own re-hash stops it
+        for mode in ("send3", "send3h"):
+            d = sorted(self.files[mode])[2]
+            (self.tops[mode] / d).write_bytes(b"changed after staging")
+            self.refused(mode, b"not its pinned sha256")
+
+    def test_send3h_needs_a_pass_receipt_and_all_five(self):
+        top = self.tops["send3h"]
+        (top / "RECEIPT.json").write_text(json.dumps({"verdict": "PARTIAL"}, indent=1) + "\n")
+        self.refused("send3h", b"send3h needs a PASS receipt")
+        (top / "RECEIPT.json").write_text(json.dumps({"verdict": "PASS"}, indent=1) + "\n")
+        self.write_sums("send3h", dict(sorted(self.files["send3h"].items())[:4]))
+        self.refused("send3h", b"not exactly the table's pinned members")
+
+    def test_read8_a_fifo_receipt_or_sums_refuses_and_does_not_hang(self):
+        # read 8 (BLOCKER a, V26): RECEIPT.json and SHA256SUMS must be regular files. A FIFO would block the sender's
+        # grep or cat with nothing sent (the later reads refuse a directory by themselves, not a FIFO).
+        for name in ("RECEIPT.json", "SHA256SUMS"):
+            with self.subTest(name=name):
+                f = self.tops["send3"] / name
+                keep = f.read_bytes()
+                f.unlink()
+                os.mkfifo(f)
+                try:
+                    r = subprocess.run(["bash", str(self.script), "send3"], capture_output=True, timeout=20,
+                                       env=dict(os.environ, COPYFILE_DISABLE="1"))
+                except subprocess.TimeoutExpired:
+                    self.fail(f"the sender blocked on a FIFO {name}")
+                finally:
+                    f.unlink()
+                    f.write_bytes(keep)
+                self.assertEqual((r.returncode, r.stdout), (2, b""), r.stderr)
+                self.assertIn(b"is not a regular file", r.stderr)
+
+    def test_send3_may_send_a_partial_subset(self):
+        top = self.tops["send3"]
+        (top / "RECEIPT.json").write_text(json.dumps({"verdict": "PARTIAL"}, indent=1) + "\n")
+        part = dict(sorted(self.files["send3"].items())[:3])
+        self.write_sums("send3", part)
+        r = self.run_send("send3")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with tarfile.open(fileobj=io.BytesIO(r.stdout), mode="r|") as tf:
+            self.assertEqual([i.name for i in tf], ["RECEIPT.json", "SHA256SUMS", *sorted(part)])
+
+
+class EndToEnd3(unittest.TestCase):
+    """Read 7 MINOR 2: the real sender's stream into the real receiver, for g5 and g5h."""
+    setUp, write_sums, run_send = Send3.setUp, Send3.write_sums, Send3.run_send
+
+    def tearDown(self):
+        unlock(self.d)
+        for root, _, fs in os.walk(self.d):
+            for f in fs:
+                os.chmod(os.path.join(root, f), 0o644)
+        shutil.rmtree(self.d)
+
+    def prepare(self, mode, files, verdict="PASS", unstaged=(), receipt_files=None):
+        group = "g5" if mode == "send3" else "g5h"
+        top = self.tops[mode]
+        members = [{"member": f"/src/{d}", "dest": d, "sha256": sha(b), "bytes": None, "pin": "x"}
+                   for d, b in sorted(self.files[mode].items())]
+        t = {"schema": "stage0fetch-run3/1" if group == "g5" else "stage0fetch-run3h/1", "dest_top": str(top),
+             "quota_factor": 1.5, "unpinned_budget": 1 << 30, "groups": {group: {"source": {}, "members": members}}}
+        raw = (json.dumps(t, indent=1, sort_keys=True) + "\n").encode()
+        (self.d / f"t-{mode}.json").write_bytes(raw)
+        rf = files if receipt_files is None else receipt_files
+        rec = {"verdict": verdict, "table": f"/remote/stage3.json:{sha(raw)}", "dest_top": str(top),
+               "groups": {group: {"members": [{"dest": d, "bytes": len(b), "sha256": sha(b)} for d, b in rf.items()],
+                                  **({"unstaged": [{"dest": d, "reason": "MISSING"} for d in unstaged]}
+                                     if group == "g5" else {})}}}
+        (top / "RECEIPT.json").write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n")
+        self.write_sums(mode, files)
+        dest = self.d / "dest" / group
+        dest.mkdir(parents=True)
+        os.chmod(self.d / "dest", 0o700)
+        (self.d / "out").mkdir(exist_ok=True)
+        return f"{self.d}/t-{mode}.json:{sha(raw)}", group, dest
+
+    def receive(self, spec, group, dest, data):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "recv_stage0.py"), "--table", spec,
+                            f"--dest-{group}", str(dest), "--out", str(self.d / "out")], input=data,
+                           capture_output=True, timeout=60)
+        return r, json.loads((self.d / "out/recv.json").read_text())
+
+    def test_a_full_run_passes_end_to_end(self):
+        for mode in ("send3", "send3h"):
+            with self.subTest(mode=mode):
+                if mode == "send3h":
+                    self.tearDown()
+                    self.setUp()
+                spec, group, dest = self.prepare(mode, self.files[mode])
+                s = self.run_send(mode)
+                self.assertEqual(s.returncode, 0, s.stderr)
+                r, rec = self.receive(spec, group, dest, s.stdout)
+                self.assertEqual((r.returncode, rec["verdict"], rec["files"]), (0, "PASS", 5), r.stdout)
+                for d, b in self.files[mode].items():
+                    self.assertEqual((self.d / "dest" / d).read_bytes(), b)
+
+    def test_a_g5_partial_passes_end_to_end_as_partial(self):
+        part = dict(sorted(self.files["send3"].items())[:3])
+        spec, group, dest = self.prepare("send3", part, verdict="PARTIAL",
+                                         unstaged=sorted(set(self.files["send3"]) - set(part)))
+        s = self.run_send("send3")
+        self.assertEqual(s.returncode, 0, s.stderr)
+        r, rec = self.receive(spec, group, dest, s.stdout)
+        self.assertEqual((r.returncode, rec["verdict"], rec["files"]), (0, "PARTIAL", 3), r.stdout)
+
+    def test_a_truncated_g5h_transfer_stops_and_publishes_nothing(self):
+        spec, group, dest = self.prepare("send3h", self.files["send3h"])
+        s = self.run_send("send3h")
+        self.assertEqual(s.returncode, 0, s.stderr)
+        cut = len(s.stdout.rstrip(b"\0")) // 2      # inside the members' data, not the tar's zero padding
+        r, rec = self.receive(spec, group, dest, s.stdout[:cut])
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertEqual([p for p in dest.rglob("*.npz")], [])
+
+    def test_a_same_group_extra_file_or_a_wrong_g5h_hash_is_never_sent(self):
+        files = dict(self.files["send3"], **{"g5/gen5d/extra.npz": b"extra"})
+        (self.tops["send3"] / "g5/gen5d/extra.npz").write_bytes(b"extra")
+        self.prepare("send3", files)
+        s = self.run_send("send3")
+        self.assertEqual((s.returncode, s.stdout), (2, b""), s.stderr)
+        self.assertIn(b"not one of the send3 table's pins", s.stderr)
+        files = dict(self.files["send3h"])
+        d = sorted(files)[1]
+        files[d] = b"other g5h bytes"
+        (self.tops["send3h"] / d).write_bytes(files[d])
+        shutil.rmtree(self.d / "dest")
+        self.prepare("send3h", files)                       # the receipt and sums both carry the wrong hash
+        s = self.run_send("send3h")
+        self.assertEqual((s.returncode, s.stdout), (2, b""), s.stderr)
+        self.assertIn(b"not one of the send3h table's pins", s.stderr)
+
+
+class _Chain3:
+    """Read 7 MINOR 2: the real stager (stage_tape.py), then the real sender (send_stage0.sh), then the real receiver
+    (recv_stage0.py), on one table. The sender is bound to that table's pins; the receiver reads the stager's own
+    RECEIPT.json and SHA256SUMS out of the stream."""
+    MODE = GROUP = VAR = REAL = None
+
+    def tearDown(self):
+        scrub(self.d)
+
+    def sender(self, path=None):
+        src = (HERE / "send_stage0.sh").read_text()
+        self.assertEqual(src.count(f"{self.VAR}={self.REAL}\n"), 1)
+        src = src.replace(f"{self.VAR}={self.REAL}\n", f"{self.VAR}={self.top}\n", 1)
+        pins = "\n".join(f"{m['sha256']}  {m['dest']}" for m in self.table["groups"][self.GROUP]["members"])
+        block = re.compile(r"(?ms)^PINS3='.*?'\nPINS3H='.*?'\n")
+        self.assertEqual(len(block.findall(src)), 1)
+        mine = "PINS3" if self.VAR == "TOP3" else "PINS3H"           # the other run's pins stay empty here
+        src = block.sub(lambda _: "".join(f"{v}='{pins if v == mine else ''}'\n" for v in ("PINS3", "PINS3H")), src)
+        p = self.d / "send.sh"
+        p.write_text(src)
+        return subprocess.run(["bash", str(p), self.MODE], capture_output=True, timeout=60,
+                              env=dict(os.environ, COPYFILE_DISABLE="1", **({"PATH": path} if path else {})))
+
+    def receive(self, data):
+        dest = self.d / "laptop" / self.GROUP
+        dest.mkdir(parents=True)
+        os.chmod(self.d / "laptop", 0o700)
+        (self.d / "out").mkdir()
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "recv_stage0.py"), "--table", self.spec,
+                            f"--dest-{self.GROUP}", str(dest), "--out", str(self.d / "out")], input=data,
+                           capture_output=True, timeout=60)
+        return r, json.loads((self.d / "out/recv.json").read_text()), dest
+
+    def test_staged_sent_and_received_whole(self):
+        self.assertEqual(st.main(self.argv()), 0)
+        s = self.sender()
+        self.assertEqual(s.returncode, 0, s.stderr)
+        r, rec, dest = self.receive(s.stdout)
+        self.assertEqual((r.returncode, rec["verdict"], rec["files"]), (0, "PASS", 5), r.stdout)
+        for m in self.table["groups"][self.GROUP]["members"]:
+            self.assertEqual(sha((self.d / "laptop" / m["dest"]).read_bytes()), m["sha256"])
+        self.assertEqual(list(dest.rglob("*.verified")), [])
+
+    def test_a_truncated_transfer_stops_and_publishes_nothing(self):
+        self.assertEqual(st.main(self.argv()), 0)
+        s = self.sender()
+        self.assertEqual(s.returncode, 0, s.stderr)
+        r, rec, dest = self.receive(s.stdout[:len(s.stdout.rstrip(b"\0")) // 2])
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertEqual(list(dest.rglob("*.npz")), [])
+
+    def blocker(self, s):
+        """read 8 BLOCKER: the sender refuses, and whatever it wrote reaches the receiver, which publishes nothing."""
+        self.assertEqual((s.returncode, s.stdout), (2, b""), s.stderr)
+        r, rec, dest = self.receive(s.stdout)
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertEqual(list(dest.rglob("*.npz")), [])
+
+    def test_read8_a_sums_swapped_for_a_directory_after_the_checks_is_not_recursed(self):
+        # (a) a sha256sum that, after checking, swaps SHA256SUMS for a directory holding an extra file (a same-owner race)
+        self.assertEqual(st.main(self.argv()), 0)
+        real = shutil.which("sha256sum")
+        fake_bin(self.d, "sha256sum", f'''"{real}" "$@"; rc=$?
+if [ "$1" = -c ] && [ -f "{self.top}/SHA256SUMS" ]; then
+  chmod u+w "{self.top}" && mv "{self.top}/SHA256SUMS" "{self.d}/sums.away" && mkdir "{self.top}/SHA256SUMS" \\
+    && printf 'EXTRA-UNPINNED-PAYLOAD' > "{self.top}/SHA256SUMS/extra.npz"
+fi
+exit $rc''')
+        s = self.sender(path=f"{self.d}/bin:" + os.environ["PATH"])
+        self.assertNotIn(b"EXTRA-UNPINNED-PAYLOAD", s.stdout, "tar recursed into the swapped-in directory")
+        self.assertTrue((self.top / "SHA256SUMS/extra.npz").exists(), "the swap happened")
+        r, rec, dest = self.receive(s.stdout)
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertEqual(list(dest.rglob("*.npz")), [])
+
+    def test_read8_a_trailing_blank_row_in_sums_is_not_sent(self):
+        # (b) the shell's $(cat) drops trailing newlines; tar would send the file as it is
+        self.assertEqual(st.main(self.argv()), 0)
+        os.chmod(self.top / "SHA256SUMS", 0o644)
+        with open(self.top / "SHA256SUMS", "a") as fh:
+            fh.write("\n\n")
+        s = self.sender()
+        self.assertIn(b"not exactly its checked rows", s.stderr)
+        self.blocker(s)
+
+    def test_read8_a_nested_verdict_is_not_the_receipts(self):
+        # (c) {"nested": {"verdict": "PASS"}} at one-space indent, and no top-level verdict
+        self.assertEqual(st.main(self.argv()), 0)
+        r = json.loads((self.top / "RECEIPT.json").read_text())
+        r.pop("verdict")
+        body = json.dumps(r, indent=1, sort_keys=True)
+        os.chmod(self.top, 0o755)
+        os.chmod(self.top / "RECEIPT.json", 0o644)
+        (self.top / "RECEIPT.json").write_text('{"nested": {\n "verdict": "PASS"\n},\n' + body[2:] + "\n")
+        s = self.sender()
+        self.assertIn(b"top-level verdict is not PASS or PARTIAL", s.stderr)
+        self.blocker(s)
+
+    def test_a_same_group_file_off_the_table_is_never_sent(self):
+        self.assertEqual(st.main(self.argv()), 0)
+        extra = self.top / self.GROUP / "gen5d/extra.npz"
+        os.chmod(extra.parent, 0o755)
+        extra.write_bytes(b"extra")
+        os.chmod(self.top, 0o755)
+        os.chmod(self.top / "SHA256SUMS", 0o644)
+        with open(self.top / "SHA256SUMS", "a") as fh:
+            fh.write(f"{sha(b'extra')}  {self.GROUP}/gen5d/extra.npz\n")
+        s = self.sender()
+        self.assertEqual((s.returncode, s.stdout), (2, b""), s.stderr)
+        self.assertIn(f"not one of the {self.MODE} table's pins".encode(), s.stderr)
+
+
+class Chain3(_Chain3, unittest.TestCase):
+    MODE, GROUP, VAR, REAL = "send3", "g5", "TOP3", TOP3_REAL
+    setUp, src, build, argv = Stager3.setUp, Stager3.src, Stager3.build, Stager3.argv
+
+    def test_a_g5_partial_is_staged_sent_and_received_as_partial(self):
+        gone = sorted(self.files)[2]
+        self.src(gone).unlink()
+        self.assertEqual(st.main(self.argv()), 0)
+        self.assertEqual(json.loads((self.top / "RECEIPT.json").read_text())["verdict"], "PARTIAL")
+        s = self.sender()
+        self.assertEqual(s.returncode, 0, s.stderr)
+        r, rec, dest = self.receive(s.stdout)
+        self.assertEqual((r.returncode, rec["verdict"], rec["files"]), (0, "PARTIAL", 4), r.stdout)
+        self.assertFalse((self.d / "laptop" / gone).exists())
+
+
+class Chain3H(_Chain3, unittest.TestCase):
+    MODE, GROUP, VAR, REAL = "send3h", "g5h", "TOP3H", TOP3H_REAL
+    setUp, build, argv = Stager3H.setUp, Stager3H.build, Stager3H.argv
+
+
+class Login3(unittest.TestCase):
+    """login_tapestage.sh submit3 / submit3h: run 3's TOPs, tables, bound rows and quota gate."""
+    M = Login.M
+    tearDown, calls, sbatch_line = Login.tearDown, Login.calls, Login.sbatch_line
+
+    def setUp(self):
+        Login.setUp(self)
+        src = self.script.read_text()
+        self.tops = {"submit3": self.d / "ps/ensemble-stage0fetch3-20261213",
+                     "submit3h": self.d / "ps/ensemble-stage0fetch3h-20261213"}
+        for var, real, mode in (("TOP3", TOP3_REAL, "submit3"), ("TOP3H", TOP3H_REAL, "submit3h")):
+            self.assertEqual(src.count(f"{var}={real}\n"), 1)
+            src = src.replace(f"{var}={real}\n", f"{var}={self.tops[mode]}\n", 1)
+        self.script.write_text(src)
+        block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n", src, re.S | re.M)[1]
+        for line in block.splitlines():
+            r = line.split("  ", 1)[1]
+            (self.clone_src / r).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / r, self.clone_src / r)
+
+    def go3(self, mode, **env):
+        e = dict(os.environ, PATH=f"{self.d}/bin:/usr/bin:/bin:/sbin", GIT_DIR="/nonexistent-inherited",
+                 T_WK=str(self.tops[mode] / "work"), **env)
+        return subprocess.run(["bash", str(self.script), self.M, mode], capture_output=True, text=True, env=e,
+                              timeout=120)
+
+    def test_submit3_and_submit3h(self):
+        src = self.script.read_text()
+        for mode, var, need_var, tn in (("submit3", "TABLE3", "NEED_KIB_SUBMIT3", "stage3"),
+                                        ("submit3h", "TABLE3H", "NEED_KIB_SUBMIT3H", "stage3h")):
+            with self.subTest(mode=mode):
+                if mode == "submit3h":
+                    self.tearDown()
+                    self.setUp()
+                    src = self.script.read_text()
+                r = self.go3(mode)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn(f"SUBMITTED mode={mode} job=101", r.stdout)
+                need = int(re.search(rf"^{need_var}=(\d+)$", src, re.M)[1])
+                self.assertEqual(need, math.ceil(1.5 * st.UNPINNED_BUDGET / 1024))
+                self.assertIn(f"need_kib={need} ", r.stdout)
+                self.assertFalse(self.top.exists(), "run 1's TOP is untouched")
+                top = self.tops[mode]
+                wk = top / "work"
+                spec = re.search(rf'^{var}="([^"]+)"$', src, re.M)[1]
+                self.assertEqual(spec, f"{REL}/tables/{tn}.json:{sha((HERE / 'tables' / (tn + '.json')).read_bytes())}")
+                self.assertEqual(self.sbatch_line(),
+                                 f"sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue "
+                                 f"-t 01:00:00 -J enss0_fetch --chdir {wk} -o {wk}/logs/%x_%j.out "
+                                 f"-e {wk}/logs/%x_%j.err {wk}/sbatch_tapestage.sh {top} {self.M} {mode} {spec} "
+                                 f"{sha((HERE / 'stage_tape.py').read_bytes())} "
+                                 f"{sha((HERE / 'sbatch_tapestage.sh').read_bytes())}")
+                bound = (wk / "bound.sha256").read_text()
+                self.assertEqual([l.split("  ")[1] for l in bound.splitlines()],
+                                 [f"{REL}/stage_tape.py", f"{REL}/sbatch_tapestage.sh", f"{REL}/tables/{tn}.json"])
+
+    def test_submit3_quota_gate_uses_the_run3_need(self):
+        need = int(re.search(r"^NEED_KIB_SUBMIT3=(\d+)$", self.script.read_text(), re.M)[1])
+        lim = 21474836480
+        r = self.go3("submit3", T_LFS=f"/pscratch {lim - need + 1} {lim} 32212254720 - 8011188 10000000 11000000 -")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn(f"is under {need}", r.stdout)
+        r = self.go3("submit3", T_LFS=f"/pscratch {lim - need} {lim} 32212254720 - 8011188 10000000 11000000 -")
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_a_held_lock_refuses_every_run3_mode(self):
+        # read 7 MINOR 2: the ONE submit lock spans the runs: run 1 or 2's held lock refuses submit3 and submit3h
+        self.lock.mkdir()
+        for mode in ("submit3", "submit3h"):
+            with self.subTest(mode=mode):
+                r = self.go3(mode)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(f"STOP {self.lock} exists: another submit", r.stdout)
+                self.assertNotIn("sbatch", self.calls())
+                self.assertFalse(self.tops[mode].exists())
+                self.assertTrue(self.lock.is_dir(), "a refusal never removes another submit's lock")
+
+    def test_submit3_refuses_when_its_top_exists(self):
+        self.tops["submit3"].mkdir(parents=True)
+        r = self.go3("submit3")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn(f"STOP {self.tops['submit3']} exists", r.stdout)
+
+
+class Job3(unittest.TestCase):
+    """sbatch_tapestage.sh submit3 / submit3h: run 3's TOPs, tables and groups."""
+    M = Job.M
+    tearDown, go, py_calls = Job.tearDown, Job.go, Job.py_calls
+
+    def setUp(self):
+        Job.setUp(self)
+        login = (HERE / "login_tapestage.sh").read_text()
+        block = re.search(r"^write_bound\(\) \{\ncat > \"\$1\" <<'SUMS'\n(.*?)\nSUMS\n", login, re.S | re.M)[1]
+        self.rows = [l.split("  ", 1) for l in block.splitlines()]
+        for _, r in self.rows:
+            (self.w / r).parent.mkdir(parents=True, exist_ok=True)
+            if not r.endswith("/sbatch_tapestage.sh"):
+                shutil.copy(REPO / r, self.w / r)
+        self.base = self.job.read_text()
+        self.specs = {"submit3": re.search(r'^TABLE3="([^"]+)"$', login, re.M)[1],
+                      "submit3h": re.search(r'^TABLE3H="([^"]+)"$', login, re.M)[1]}
+
+    def use(self, mode):
+        real = TOP3_REAL if mode == "submit3" else TOP3H_REAL
+        src = self.base
+        self.assertEqual(src.count(f'[ "$TOP" = {real} ]'), 1)
+        src = src.replace(f'[ "$TOP" = {real} ]', f'[ "$TOP" = {self.top} ]', 1)
+        src = src.replace(f'[ "$TOP" = {self.top} ] || stop "TOP is not this package\'s" ;;',
+                          f'[ "$TOP" = /nowhere ] || stop "TOP is not this package\'s" ;;', 1)
+        self.job.write_text(src)
+        self.jsha = sha(src.encode())
+        (self.w / REL / "sbatch_tapestage.sh").write_text(src)
+        tn = self.specs[mode].split(":")[0]
+        rows = [(self.jsha if b.endswith("/sbatch_tapestage.sh") else a, b) for a, b in self.rows
+                if "/tables/" not in b or b == tn]
+        (self.top / "work/bound.sha256").write_text("".join(f"{a}  {b}\n" for a, b in rows))
+
+    def test_submit3_and_submit3h_run_the_stager_on_their_one_group(self):
+        for mode, g in (("submit3", "g5"), ("submit3h", "g5h")):
+            with self.subTest(mode=mode):
+                self.use(mode)
+                (self.d / "calls.log").unlink(missing_ok=True)
+                r = self.go(str(self.top), self.M, mode, self.specs[mode], self.ssha, self.jsha)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertEqual(self.py_calls(), [f"py -I -B -u {self.top}/work/stage_tape.py --table "
+                                                   f"{self.w}/{self.specs[mode]} --groups {g} --dest-top {self.top} "
+                                                   f"--hsi {self.d}/bin/hsi"])
+
+    def test_submit3_refuses_another_top_and_another_runs_table(self):
+        self.use("submit3")
+        r = self.go(str(self.d / "elsewhere"), self.M, "submit3", self.specs["submit3"], self.ssha, self.jsha)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("TOP is not this package's run-3 TOP", r.stdout)
+        r = self.go(str(self.top), self.M, "submit3", self.specs["submit3h"], self.ssha, self.jsha)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("tables/stage3.json:<sha256>", r.stdout)
+        self.use("submit3h")
+        r = self.go(str(self.d / "elsewhere"), self.M, "submit3h", self.specs["submit3h"], self.ssha, self.jsha)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("TOP is not this package's run-3h TOP", r.stdout)
+        self.assertEqual(self.py_calls(), [])
+
+
+class Fetch3(unittest.TestCase):
+    """fetch_tapestage.sh fetch3 / fetch3h: run 3's TOPs."""
+    setUp, tearDown = Fetch.setUp, Fetch.tearDown
+
+    def test_fetch3_and_fetch3h_read_their_own_top_only(self):
+        src = self.script.read_text()
+        for mode, var, real in (("fetch3", "TOP3", TOP3_REAL), ("fetch3h", "TOP3H", TOP3H_REAL)):
+            top = self.d / mode
+            (top / "work").mkdir(parents=True)
+            (top / "RECEIPT.json").write_text(f'{{"verdict": "{mode.upper()}"}}\n')
+            self.assertEqual(src.count(f"{var}={real}\n"), 1)
+            src = src.replace(f"{var}={real}\n", f"{var}={top}\n", 1)
+        self.script.write_text(src)
+        e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"])
+        for mode, other in (("fetch3", "FETCH3H"), ("fetch3h", "FETCH3\"")):
+            r = subprocess.run(["bash", str(self.script), mode], capture_output=True, text=True, env=e, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn(f'{{"verdict": "{mode.upper()}"}}', r.stdout)
+            self.assertNotIn(other, r.stdout)
+            self.assertNotIn("data_b21_j121", r.stdout)
+        r = subprocess.run(["bash", str(self.script), "fetch4"], capture_output=True, text=True, env=e, timeout=60)
+        self.assertEqual(r.returncode, 2)
+
+    def test_a_link_inside_top_is_not_followed(self):
+        # read 7 MAJOR 1: TOP3 real, but its work/ (or work/logs/, logs-stage/, job.jobid) links into run 2's TOP
+        src = self.script.read_text()
+        other = self.d / "run2"
+        (other / "work/logs").mkdir(parents=True)
+        (other / "work/job.jobid").write_text("424242\n")
+        (other / "work/logs/s.out").write_text("RUN2-LOG\n")
+        (other / "logs-stage").mkdir()
+        top = self.d / "fetch3"
+        self.assertEqual(src.count(f"TOP3={TOP3_REAL}\n"), 1)
+        self.script.write_text(src.replace(f"TOP3={TOP3_REAL}\n", f"TOP3={top}\n", 1))
+        e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"])
+        bare = self.d / "run2bare"                        # read 8 (V07): a work/ with job.jobid and NO logs/
+        (bare / "work").mkdir(parents=True)
+        (bare / "work/job.jobid").write_text("424242\n")
+        cases = {"work": lambda: os.symlink(other / "work", top / "work"),
+                 "work (no logs/)": lambda: os.symlink(bare / "work", top / "work"),
+                 "work/logs": lambda: ((top / "work").mkdir(), os.symlink(other / "work/logs", top / "work/logs")),
+                 "logs-stage": lambda: os.symlink(other / "logs-stage", top / "logs-stage"),
+                 "work/job.jobid": lambda: ((top / "work").mkdir(), os.symlink(other / "work/job.jobid",
+                                                                              top / "work/job.jobid"))}
+        for name, plant in cases.items():
+            with self.subTest(link=name):
+                shutil.rmtree(top, ignore_errors=True)
+                top.mkdir()
+                plant()
+                r = subprocess.run(["bash", str(self.script), "fetch3"], capture_output=True, text=True, env=e,
+                                   timeout=60)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("STOP", r.stdout)
+                self.assertNotIn("424242", r.stdout)
+                self.assertNotIn("RUN2-LOG", r.stdout)
+                self.assertNotIn("sacct", r.stdout)
+
+    def test_read8_a_hard_link_or_a_newline_name_stops(self):
+        src = self.script.read_text()
+        other = self.d / "run2"
+        (other / "work/logs").mkdir(parents=True)
+        (other / "work/job.jobid").write_text("424242\n")
+        (other / "work/logs/s.out").write_text("RUN2-LOG\n")
+        top = self.d / "fetch3"
+        self.script.write_text(src.replace(f"TOP3={TOP3_REAL}\n", f"TOP3={top}\n", 1))
+        e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"])
+
+        def forged():           # a DIRECTORY name whose newline and tabs, with the path below it, forge a MANIFEST row
+            f = top / "x\n-rw-r--r--\t1\t.." / "run2/work/logs/s.out"   # its row's 2nd line: ../run2/work/logs/s.out
+            f.parent.mkdir(parents=True)
+            f.write_text("x")
+        cases = {"job.jobid hard link": lambda: ((top / "work").mkdir(), os.link(other / "work/job.jobid",
+                                                                                top / "work/job.jobid")),
+                 "log hard link": lambda: ((top / "work/logs").mkdir(parents=True),
+                                           os.link(other / "work/logs/s.out", top / "work/logs/s.out")),
+                 "newline name": forged,
+                 "tab name": lambda: (top / "a\tb").write_text("x")}
+        for name, plant in cases.items():
+            with self.subTest(case=name):
+                shutil.rmtree(top, ignore_errors=True)
+                top.mkdir()
+                plant()
+                r = subprocess.run(["bash", str(self.script), "fetch3"], capture_output=True, text=True, env=e,
+                                   timeout=60)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("STOP", r.stdout)
+                self.assertNotIn("424242", r.stdout)
+                self.assertNotIn("RUN2-LOG", r.stdout)
+                self.assertNotIn("../run2", r.stdout)
+
+
+class Launcher3(unittest.TestCase):
+    """connect_tapestage.sh submit3 / fetch3 / submit3h / fetch3h."""
+    M = Launcher.M
+    tearDown, go = Launcher.tearDown, Launcher.go
+
+    def setUp(self):
+        Launcher.setUp(self)
+        c = (self.pkg / "connect_tapestage.sh").read_text()
+        for k, g in (("DEST_G5", "g5"), ("DEST_G5H", "g5h")):
+            c, n = re.subn(rf"^{k}=.*$", lambda _: f"{k}={self.d}/dest/{g}", c, flags=re.M)
+            self.assertEqual(n, 1, k)
+            (self.d / "dest" / g).mkdir()
+        (self.pkg / "connect_tapestage.sh").write_text(c)
+        self.sha = sha(c.encode())
+        s = (self.d / "bin/ssh").read_text()
+        self.assertEqual(s.count('*" -s send"|*" -s send2")'), 1)
+        (self.d / "bin/ssh").write_text(s.replace('*" -s send"|*" -s send2")',
+                                                  '*" -s send"|*" -s send2"|*" -s send3"|*" -s send3h")', 1))
+
+    def test_submit3_and_submit3h_check_the_one_bound_block(self):
+        for mode in ("submit3", "submit3h"):
+            with self.subTest(mode=mode):
+                r = self.go(mode, self.M, "--check-only")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn("blinding: 4 bound table files", r.stdout)
+                self.assertIn("pins: the 6 bound files are their blobs at M", r.stdout)
+                r = self.go(mode, self.M, T_CHANGED=f"{REL}/tables/{'stage3' if mode == 'submit3' else 'stage3h'}.json")
+                self.assertEqual(r.returncode, 7, r.stdout)
+                r = self.go(mode, self.M)
+                self.assertEqual(r.returncode, 0, r.stdout)
+                self.assertTrue((self.d / "ssh.log").read_text().splitlines()[-1].endswith(f"bash -s {self.M} {mode}"))
+        r = self.go("submit", self.M, T_CHANGED=f"{REL}/tables/stage3h.json")
+        self.assertEqual(r.returncode, 7, r.stdout)                 # ONE block: run 1 checks run 3's tables too
+
+    def use_synthetic_table3(self, group):
+        files = {f"{group}/{rel}": os.urandom(400 + i) for i, rel in enumerate(G5_RELS)}
+        members = [{"member": f"/src/{d}", "dest": d, "sha256": sha(b), "bytes": None, "pin": "x"}
+                   for d, b in files.items()]
+        t = {"schema": "stage0fetch-run3/1" if group == "g5" else "stage0fetch-run3h/1", "dest_top": "/x",
+             "quota_factor": 1.5, "unpinned_budget": 1 << 30, "groups": {group: {"source": {}, "members": members}}}
+        raw = (json.dumps(t, indent=1, sort_keys=True) + "\n").encode()
+        rel = f"{REL}/tables/syn3.json"
+        (self.d / "repo" / rel).write_bytes(raw)
+        var = "TABLE_SPEC3" if group == "g5" else "TABLE_SPEC3H"
+        c = (self.pkg / "connect_tapestage.sh").read_text()
+        c, n = re.subn(rf'^{var}=".*"$', lambda _: f'{var}="{rel}:{sha(raw)}"', c, flags=re.M)
+        self.assertEqual(n, 1)
+        (self.pkg / "connect_tapestage.sh").write_text(c)
+        self.sha = sha(c.encode())
+        self.syn3_spec = f"{rel}:{sha(raw)}"
+        return files
+
+    def test_fetch3_and_fetch3h_send_into_their_one_destination(self):
+        for mode, send, group in (("fetch3", "send3", "g5"), ("fetch3h", "send3h", "g5h")):
+            with self.subTest(mode=mode):
+                files = self.use_synthetic_table3(group)
+                stream = self.d / f"stream-{group}.tar"
+                make_stream3(stream, group, files, spec=self.syn3_spec)
+                (self.d / "dest/rb/keep").write_text("run 2's destination is not run 3's")
+                r = self.go(mode, T_SEND=str(stream))
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                calls = (self.d / "ssh.log").read_text().splitlines()
+                self.assertTrue(calls[-2].endswith(f"bash -s {mode}"), calls[-2])
+                self.assertTrue(calls[-1].endswith(f"/bin/bash --noprofile --norc -s {send}"), calls[-1])
+                out = [p for p in sorted((self.d / "out").iterdir()) if p.name.startswith(f"{mode}-")][-1]
+                rec = json.loads((out / "recv.json").read_text())
+                self.assertEqual((rec["verdict"], rec["files"]), ("PASS", 5))
+                for dest, data in files.items():
+                    self.assertEqual((self.d / "dest" / dest).read_bytes(), data)
+
+    def test_fetch3_refuses_a_nonempty_run3_destination_only(self):
+        self.use_synthetic_table3("g5")
+        (self.d / "dest/g5/x").write_text("x")
+        r = self.go("fetch3", "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("dest/g5 is not empty", r.stdout)
+        (self.d / "dest/g5/x").unlink()
+        (self.d / "dest/g5h/x").write_text("the fallback's destination is not run 3's")
+        r = self.go("fetch3", "--check-only")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        r = self.go("fetch3h", "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        for args in (("fetch3", "x"), ("submit3",), ("submit4", self.M)):
+            self.assertEqual(self.go(*args).returncode, 2)
+
+
+class Generator3(unittest.TestCase):
+    """make_tapestage.py's run-3 tables: every pin from a committed record, and drift caught."""
+
+    def test_the_tables_are_the_generated_ones(self):
+        self.assertEqual((HERE / "tables/stage3.json").read_bytes(), mk.table3_bytes())
+        self.assertEqual((HERE / "tables/stage3h.json").read_bytes(), mk.table3_bytes(fallback=True))
+
+    def test_the_pins_are_the_records(self):
+        gens = json.loads((REPO / mk.G5_BUILD).read_text())["generators"]
+        sums = {p: s for s, p in re.findall(r"^([0-9a-f]{64})  (\S+)$", (REPO / mk.G5_SUMS).read_text(), re.M)}
+        want = {f"gen5d/{g}_xsec5d.npz": gens[g]["npz_sha256"] for g in ("genie_cv", "genie_mec", "gibuu_cv",
+                                                                         "nuwro_cv")}
+        want[mk.G5_FLUX] = sums[mk.G5_FLUX]
+        t3 = json.loads((HERE / "tables/stage3.json").read_text())
+        t3h = json.loads((HERE / "tables/stage3h.json").read_text())
+        self.assertEqual({m["member"][len(mk.S5P_DIR):]: m["sha256"] for m in t3["groups"]["g5"]["members"]}, want)
+        self.assertEqual({m["member"][len("s5p-20260926/"):]: m["sha256"] for m in t3h["groups"]["g5h"]["members"]},
+                         want)
+        for t in (t3, t3h):
+            self.assertEqual({m["bytes"] for g in t["groups"].values() for m in g["members"]}, {None})
+        a9 = (REPO / mk.A9_OUT).read_text().splitlines()
+        lines = sorted(int(m["pin"].split(";")[0].rsplit(":", 1)[1]) for m in t3h["groups"]["g5h"]["members"])
+        self.assertEqual(lines, [315, 318, 321, 325, 357])          # the director's line refs, 2026-12-13
+        for m in t3h["groups"]["g5h"]["members"]:
+            n = int(m["pin"].split(";")[0].rsplit(":", 1)[1])
+            self.assertEqual(a9[n - 1], f"{m['sha256']}  {m['member']}")
+        src = t3h["groups"]["g5h"]["source"]
+        self.assertEqual((src["hpss"], src["md5"], src["pscratch_copy"]), (mk.A9_TAR, None, None))
+        self.assertIn(f"stream equals the put stream: {src['sha256']}", a9[9])
+        self.assertIn(f" {src['bytes']} ", a9[83])
+
+    def test_a_drifted_record_is_caught(self):
+        with tempfile.TemporaryDirectory(prefix="make3-") as tmp:
+            d = Path(tmp)
+            pkg = d / REL
+            shutil.copytree(HERE, pkg, ignore=shutil.ignore_patterns("__pycache__"))
+            for rel in ("docs/orchestration/fleet-power/render_power.py", "docs/orchestration/fleet-power/power_linux.sh",
+                        "docs/orchestration/fleet-power/render_portable.py", "docs/orchestration/fleet-power/portable.sh",
+                        "docs/orchestration/fleet-power/awake_linux.sh", "docs/orchestration/fleet-power/ledger_linux.sh",
+                        mk.INV, mk.PLOG, mk.MANIFEST, mk.PSCR, mk.A3, mk.HTARLOG, mk.HSUMS, mk.RPD_TSV, mk.RPD_SUMS,
+                        mk.RPD_HTARLOG, mk.RB_SUMS, mk.RB_DECL, mk.G5_BUILD, mk.G5_SUMS, mk.A9_OUT):
+                (d / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(REPO / rel, d / rel)
+
+            def run():
+                return subprocess.run([sys.executable, "-I", "-B", str(pkg / "make_tapestage.py"), "--check"],
+                                      capture_output=True, text=True, timeout=120)
+            self.assertEqual(run().returncode, 0)                    # the copy is complete
+            g = json.loads((REPO / mk.G5_BUILD).read_text())["generators"]
+            cases = ((mk.G5_BUILD, g["gibuu_cv"]["npz_sha256"], "f" * 64, "not its run-3 pin"),   # the A9 cross-check
+                     (mk.G5_SUMS, "  " + mk.G5_FLUX + "\n", "  " + mk.G5_FLUX + "x\n", "in "),
+                     (mk.A9_OUT, f"{g['nuwro_cv']['npz_sha256']}  s5p-20260926/gen5d/nuwro_cv_xsec5d.npz",
+                      f"{'e' * 64}  s5p-20260926/gen5d/nuwro_cv_xsec5d.npz", "not its run-3 pin"),
+                     (mk.A9_OUT, " 7463485440 Dec", " 7463485441 Dec", "DRIFT"),
+                     (mk.A9_OUT, "===== back.sha256\n3352e242", "===== back.sha256\n4352e242", "is not the (a) line"))
+            for rel, old, new, msg in cases:
+                with self.subTest(rel=rel, msg=msg):
+                    text = (REPO / rel).read_text()
+                    self.assertGreaterEqual(text.count(old), 1, old)
+                    (d / rel).write_text(text.replace(old, new))
+                    try:
+                        r = run()
+                        self.assertNotEqual(r.returncode, 0)
+                        self.assertIn(msg, r.stdout + r.stderr)
+                    finally:
+                        shutil.copy(REPO / rel, d / rel)
+            self.assertEqual(run().returncode, 0)
+            # the A9 cross-check alone: drop it and a drifted gen5d-build pin is a table DRIFT
+            text = (REPO / mk.G5_BUILD).read_text()
+            (d / mk.G5_BUILD).write_text(text.replace(g["gibuu_cv"]["npz_sha256"], "f" * 64))
+            mk_src = (pkg / "make_tapestage.py").read_text()
+            hook = '    tb, tb2, tb3, tb3h = table_bytes(), table2_bytes(), table3_bytes(), table3_bytes(fallback=True)\n'
+            self.assertEqual(mk_src.count(hook), 1)
+            (pkg / "make_tapestage.py").write_text(mk_src.replace(
+                hook, hook.replace("table3_bytes(fallback=True)", "(HERE / 'tables/stage3h.json').read_bytes()")))
+            r = run()
+            self.assertIn("DRIFT", r.stdout)
+            self.assertIn("tables/stage3.json", r.stdout)
+
+
 class ModuleFixtures(unittest.TestCase):
     def test_each_module_fixture_is_defined_once(self):
         import ast
@@ -4059,7 +5579,6 @@ class MainBlockIsLast(unittest.TestCase):
         mains = [n for n in body if isinstance(n, ast.If) and "__name__" in ast.unparse(n.test)]
         self.assertEqual(len(mains), 1, "exactly one __main__ block")
         self.assertIs(body[-1], mains[0], "the __main__ block must be the file's last statement")
-
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

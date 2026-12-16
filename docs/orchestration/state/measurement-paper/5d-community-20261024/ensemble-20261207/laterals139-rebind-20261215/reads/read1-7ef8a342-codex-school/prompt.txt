@@ -1,0 +1,60 @@
+READ-ONLY: never create, edit or delete any file anywhere. You may run read-only commands (cat, grep, sed, diff,
+sha256sum, python3 -B on packet files that only read) inside this directory only. Write your whole report as your
+final message.
+
+You are the adversarial second reader (round 1, HIGH) of a NEW Perlmutter launch package: laterals139 stage 1,
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/
+(head 7ef8a342). Its README.md states the purpose and design. Read it first.
+
+Summary: ONE GPU debug job (m3246_g, 30 min) runs binding-u1's U-B rebind tool
+(docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py, blob 2398410e) on binding 2's ten
+lateral endpoints. It re-pairs each 135 background dump to its 139.57-patched npz, with the arrays byte-identical. The
+inputs table (tables/rebind139.json) is generated from committed receipts only (make_rebind_table.py). Stage 2 (not
+in this package) will pin the rebound backgrounds from this stage's FETCH, because np.savez_compressed timestamps make
+the output digests unpredictable.
+
+In this directory, all at head 7ef8a342 (git archive):
+- the package;
+- the files it derives from or reads: arrays-a's connect_arrays_a.sh, login_arrays_a.sh and sbatch_arrays_a.sh;
+  verify-arrays' login_verify.sh, fetch_verify.sh and fill_verify_pins.py; pilot-20261208/make_pilot_tables.py;
+- from binding 2's receipts, exactly the files make_rebind_table.py reads: each endpoint's steps.json, the eight
+  non-MINOS SHA256SUMS, the prod driver logs, pilot 2's sacct-job.txt, the two MINOS pins-check.json, and
+  release-ledger.txt;
+- state/s5p/s3-latunfold-tasks.tsv;
+- the rebind tool and EAVAIL139-BINDING-U1.md.
+
+NOT in the packet (a read-ban filter keeps them out): the fence file (production-config.ready.json), the U-B
+config-ub-lane*.json, EAVAIL139-BINDING-2.md, and the rest of the receipt directories. Review the logic that reads
+them. You cannot check their data; say so where it matters. Also, 9 lines were replaced by
+`[line omitted: <neutral description>]`. OMISSIONS.txt lists file:line, the description, and the sha256 of each
+original line. If a finding depends on an omitted line, say so and do not guess its exact text.
+
+Find defects that would make the run wrong, unsafe, or not fail-closed, or that would let stage 2 pin something
+unproven. Give file:line evidence for each:
+1. make_rebind_table.py: does every table field trace to the right committed evidence? Is any admission weaker than
+   claimed? Look especially at the two MINOS bands (C-EXACT DIFFER, released by the erratum: ledger + pins-check), at
+   BeamAngleX_1 (pilot 2, sacct), at the 135 task-line cross-check, and at the consume read-back checks. Verify the
+   committed table against the receipts yourself for at least two endpoints.
+2. rebind_139.py: is it fail-closed at every step, and is run.json really written only when all ten pass? Check
+   check_output against what the tool actually prints and writes, plain_path, the table validation, the subprocess
+   environment, and the tool's own refusals. Is there any path where a wrong output gets a record?
+3. sbatch_rebind.sh: the self-check (scontrol parsing, QOS exactly debug or gpu_debug, Account, one node, the GPU
+   TRES), the clone/bound checks, and the interpreter checks. Will it run correctly on a Perlmutter GPU node with
+   `-C gpu --gpus-per-node=4 --exclusive -q debug`?
+4. login_rebind.sh: the glue around the VERBATIM login_verify.sh ranges (mk_login.py names them). Does the glue define
+   everything those ranges use (PW, CLOG, RELOCK, NAMES/JOBS, NEED_KIB, THIS, TL)? Does every way out before
+   SUBMITTED cancel the job? Is the iris/quota arithmetic right for one GPU node for 30 min? Is the PW exclusive?
+   Is the SB line arrays-a's verbatim (login_arrays_a.sh:279), and is the read-back QOS right?
+5. connect_rebind.sh vs connect_arrays_a.sh (connect-vs-arrays-a.diff): did the mode rewrite drop or weaken any
+   gate? Are the timeouts and walls consistent?
+6. fetch_rebind.sh: is it read-only? Does it capture everything stage 2 needs to pin each output (SHA256SUMS,
+   run.json, records, per-endpoint tool output), and does it never print npz bytes or anything under deploy/?
+7. tests/test_rebind139.py and tests/mutants_rebind139.py: does each refusal test actually reach the branch it
+   names? Is anything important tested only on fixtures that cannot match the real inputs? Is the reproducibility
+   claim (README, "U-B's bytes") correct? Do the u1-pins and their test really hold binding-u1's closed files
+   byte-identical?
+8. Design: is two-stage sound? Could a rebound output differ from U-B's form in anything but zip timestamps? Is
+   anything in the DECLARED reference-free statement wrong?
+
+Report format: one line per finding, `SEVERITY file:line: defect; failure scenario; fix`, with SEVERITY one of
+BLOCKER / MAJOR / MINOR / NIT. Then end with a verdict line: `VERDICT: GO-READY` or `VERDICT: NOT GO-READY (counts)`.

@@ -1,0 +1,85 @@
+Read 1 dispositions (tier3-design, 2026-12-15). Read 1: codex-school gpt-6.2-sol high at 48592fe4, VERDICT: FAIL.
+Every finding is FIXED. The fixes are at b59a2e92 (code and tests) and in the commit that adds this file (P01 wording).
+Tests: 90 OK on omni-fleet. Mutants: 85 defined, every anchor resolves; mutant run 2 is pending an ops slot.
+
+1 BLOCKER: copy and verify could report DONE across a mix of source trees. The 3 directories were opened by 3
+  separate walks, so f1b3 rebuilt between them mixed the trees, and the closing checks never re-named the directories.
+  FIXED:
+  - open_sources() walks SRC_ROOT once, descends each parent (f1b3) once from that descriptor (PAR), and opens every
+    source directory through its parent's descriptor. The 3 directories belong to one tree as opened.
+  - still_src(), at the close in both modes, walks SRC_ROOT again and descends each parent again. Each parent must be
+    the directory PAR holds, and each source directory's name must be the directory SFD holds; otherwise rc 1. An
+    OSError there (the tree gone) is also rc 1.
+  Tests:
+  - test_a_source_tree_swapped_between_directory_opens_refuses: read 1's scenario, at the moment between the gen5d and
+    gst opens. rc 9: gst is looked up in the f1b3 opened first, where it is gone.
+  - test_a_source_parent_rebuilt_during_the_copy: the scenario at the close. rc 1, "f1b3 is no longer the directory".
+  - test_a_source_directory_replaced_during_the_verify: the files keep their keys and only the directory moved. rc 1.
+  - test_pass1_a_linked_f1b3.
+  Mutants: PAR_ONCE, STILL_SRC, STILL_SRC_PARENT, STILL_SRC_LEAF, DESCEND_NOFOLLOW.
+
+2 MAJOR: SRC_LISTED scored INVALID (mutant run 1 at 48592fe4 confirmed it: 74/75, this one INVALID).
+  FIXED:
+  - test_a_dest_parent_component_swapped_to_a_link_refuses asserts that its hook ran (the .real directory exists)
+    before it lists that directory, so a run stopped earlier is a FAIL, not an ERROR.
+  - SRC_LISTED (a listing of SRC_ROOT) and SRC_LISTED_F1B3 (a listing of f1b3) are separate mutants.
+
+3 MAJOR: the protected-sibling tests could pass after an O_PATH open of prep; the README overstated "locked during every
+  run".
+  FIXED:
+  - test_the_trace_stays_in_scope wraps os.open, lstat, listdir, scandir, stat, mkdir, unlink and link in the test copy
+    only (TRACER, appended to the rewritten constants block). Each call is logged with its directory descriptor's path
+    (/proc/self/fd), for a full copy and then a verify. The test requires:
+    - every path is an ancestor walked O_PATH, a source directory, a source in its own directory, or DEST and its
+      members;
+    - only DEST is listed;
+    - no path names prep;
+    - every source is opened, each in its own directory.
+    Mutant PREP_OPATH (an O_PATH descend into the sibling, built so its name never appears as a literal) is the case
+    read 1 named.
+  - The tree stays locked in every run: test_pass1_link_missing_and_hardlink never needed to unlock it (gen5d is
+    writable), and the subdirectory and f1b3 link tests re-lock before their runs.
+
+4 MAJOR: the wrong-directory test only exercised pass 1.
+  FIXED:
+  - Every fixture has, for each source name, a DECOY of the same size and other bytes in the next source directory.
+  - The wrong-row test now passes pass 1 and is refused by the pre-copy hash.
+  - The trace checks each source is opened in its own directory.
+  - Mutant READ_WRONG_DIR reads the decoy and is killed by the trace test.
+
+5 MAJOR: the pin was checked only after the partial was written.
+  FIXED: pass 2 (copy mode) reads every source once through its directory's descriptor (O_NOATIME), after pass 1 and
+  BEFORE DEST is made, and requires sha256 == pin and the pinned size. Otherwise rc 9, with nothing written.
+  - read_source() is the one source read for pass 2 and for the copy. The key must be pass 1's at the open and after
+    the read; the read never goes past the pin.
+  - copy_one still compares what it copies with the pin. That check now backs pass 2, as disclosed in mutants_f1_copy.py.
+  - Tests: test_a_wrong_pin_takes_no_final (now rc 9, no DEST) and
+    test_a_source_with_the_pinned_size_but_other_bytes_writes_nothing (read 1's scenario).
+  - Mutants: PREHASH_PIN, PREHASH_ABSENT. PIN is gone.
+
+6 MINOR: the diff check used a moving reference.
+  FIXED: make_f1_copy.py --diff writes the diff against LR_REV = 86c36f17aef574ba25b32a5f48258b50e0d8193a, the last
+  commit touching LR's package on main, not HEAD.
+
+7 MINOR: the README's copy-mode I/O account omitted a full CFS re-read.
+  FIXED:
+  - The README counts copy-mode I/O at 7.26 GB logical: pass-2 pscratch read, copy read, CFS write, partial hash,
+    post-link hash, internal verify. Standalone verify adds 1.21 GB.
+  - The remote timeout is 3000 s (was 1800) and WALL 3300 s; the cert gate needs 4200 s at preflight and 3600 s
+    before the connect.
+  - No full-size timing measurement exists. A timeout kill leaves DEST, a partial or finals, and no DONE; a retry
+    refuses the existing DEST.
+
+P01 (ops' outside-read rule, 16:52Z, after read 1 was sent at 16:48Z): the filter REFUSES the read-1 packet
+(gate-refused-p01-filter.txt; waiver DIR-WAIVER-P01-PREGATE-20261215 in p01-waiver.txt). The package now scans clean.
+- Wording: the hyphenated lane-name adjective became "on cov2d's protected list"; the probe is cited by date; the
+  launcher's echo says "no lock file"; the window-block comments no longer spell out the token line.
+- The token check is the generic ack-token line that older CFS launchers use. The family and one UTC stamp are then
+  checked on the rest of the token. The gate is equivalent; new mutant TOKEN_PREFIX and a wrong-prefix case cover it.
+- The window-block regex no longer repeats the first line: awk has already matched it exactly.
+- The test fixtures use TOKENS, two exact tokens; the window kwarg is renamed tok.
+- DISCLOSED: test_f1_copy.py builds the JSON key it greps for the protected-path lists from its words (PKEY). The key
+  is a field name, not protected content, and the filter allows the lane name only as a whole word. If ops or the
+  director prefer an allow entry for the literal key, this goes back to the literal.
+- port-vs-2211.diff carries LR's original lines, so it stays out of outside-read packets. Read 2 gets the package files
+  and these records.

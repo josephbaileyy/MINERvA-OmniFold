@@ -93,6 +93,13 @@ def unlock(d):
             os.chmod(os.path.join(root, x), 0o755)
 
 
+def remove_conn_dir(d):
+    """A Launcher setUp's cleanup: runs even when setUp raises (tearDown does not), and opens 0500 dirs first."""
+    if os.path.lexists(d):
+        unlock(d)
+        shutil.rmtree(d)
+
+
 def scrub(d):
     """remove a fixture dir as the tearDowns do (dirs 0755, files 0644, links untouched); a dir already gone is fine.
     Login.setUp registers it for its own self.d, so a test that calls self.setUp() again leaves nothing behind."""
@@ -308,7 +315,10 @@ exit ${{T_HSI_RC:-0}}''')
         def changed_in_place(path):                        # same inode, other bytes
             if str(path).endswith("lat_em_m1.npz.partial"):
                 with open(path, "r+b") as f:
-                    f.write(b"X")
+                    first = f.read(1)
+                    assert first, "the member is empty"
+                    f.seek(0)
+                    f.write(bytes([first[0] ^ 0xFF]))      # always another byte (b"X" was a no-op 1 time in 256)
             return real(path)
         argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
                 str(self.d / "bin/hsi")]
@@ -1253,7 +1263,8 @@ class Launcher(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(fts.mkdtemp("tapestage-conn-")).resolve()
-        fts.fleet_checkout(self.d)
+        self.addCleanup(remove_conn_dir, self.d)    # before anything that can raise: a failed setUp skips tearDown, and 1097
+        fts.fleet_checkout(self.d)       # empty tapestage-conn-* dirs were left in /run/user (12-14..16)
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         for f in ("login_tapestage.sh", "fetch_tapestage.sh"):
@@ -1283,8 +1294,8 @@ case "$1 $2" in
   *) exit 2 ;;
 esac''')
 
-    def tearDown(self):
-        shutil.rmtree(self.d)
+    def tearDown(self):                          # the setUp-registered cleanup removes self.d
+        pass
 
     def go(self, *args, sha_=None, token="ACK-COV2D-T1", **env):
         e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"], **env)
