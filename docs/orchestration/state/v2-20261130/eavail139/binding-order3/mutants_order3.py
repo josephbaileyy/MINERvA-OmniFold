@@ -144,6 +144,9 @@ M = [
      "test_the_receipt_omits_staged_npz"),
     # --- the job script
     ("sbatch", "QOS_REGULAR", "#SBATCH -q debug", "#SBATCH -q regular", "test_the_job_is_one_debug_node_for_30_min"),
+    ("sbatch", "ACCOUNT_CPU", "#SBATCH -A m3246_g\n", "#SBATCH -A m3246\n", "test_the_job_is_one_debug_node_for_30_min"),
+    ("sbatch", "CONSTRAINT_CPU", "#SBATCH -C gpu\n", "#SBATCH -C cpu\n", "test_the_job_is_one_debug_node_for_30_min"),
+    ("sbatch", "NO_EXCLUSIVE", "#SBATCH --exclusive\n", "", "test_the_job_is_one_debug_node_for_30_min"),
     ("sbatch", "GS_ORIGINAL", "GS=$NEW/staged/MINERvA-OmniFold/3d-unfolding/genie",
      "GS=/pscratch/sd/j/josephrb/MINERvA-OmniFold/3d-unfolding/genie",
      "test_c_originals_the_job_names_no_original_root"),
@@ -195,7 +198,15 @@ M = [
     # --- the job connect (r2: the strict evidence, the remote re-hash, the verified SUBMITTED row)
     ("jobc", "STAGE_PASS_UNCHECKED", "printf 'STAGE PASS\\\\\\\\n' | cmp -s - $ROOT/STAGE-PASS.txt || exit 9;", "true;",
      "test_deploy_fragment_refuses_for_real"),
-    ("jobc", "QOS_ANY", 'and rows[0][6] == "debug" and', "and", "test_wrong_qos_or_state"),
+    ("jobc", "QOS_ANY", 'and rows[0][6] == "gpu_debug" and', "and", "test_wrong_qos_or_state"),     # 12-15: gpu_debug
+    # 12-15 (the director): one m3246_g gpu debug node; the CPU-balance gate became the m3246_g half-balance gate
+    ("jobc", "ACCOUNT_ANY", ' and rows[0][7] == "m3246_g"', "", "test_wrong_qos_or_state"),
+    ("jobc", "GPU_HALF_OFF", "held <= left / 2 else", "held <= left else", "test_gpu_gate_refuses_before_sbatch"),
+    ("jobc", "GPU_ROW_CPU", 'if l.split()[:1] == ["m3246_g"]]', 'if l.split()[:1] == ["m3246"]]',
+     "test_gpu_gate_passes_and_prints_the_balance"),
+    ("jobc", "GPU_BINDS_OFF", '        sys.exit("the job script does not bind exactly %r" % want)', "        pass",
+     "test_gpu_gate_checks_the_job_scripts_binding"),
+    ("jobc", "GPU_GATE_RC", '|| refuse 7 "gpu balance:', '|| true "gpu balance:', "test_gpu_gate_refuses_before_sbatch"),
     # PASS_LINES_ANY dropped at r5 as EQUIVALENT: since r3 each PASS line also passes an exact one() check in the
     # evidence, so the shell count is redundant (mutant run at 03f080a5: survived, every test passed)
     ("jobc", "VERIFY_ROWS_VACUOUS", 'or [(r.get("at"), r.get("want")) for r in rows if isinstance(r, dict)] != exp \\', "\\",

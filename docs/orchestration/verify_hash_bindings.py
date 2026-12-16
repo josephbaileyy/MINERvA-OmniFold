@@ -737,8 +737,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: re-measured at the merge of main b5fe55b1). Against main's 499, 9 ADDED, all OK, nothing removed or repointed, each
 #: bound by tables/arrays-a-cresp139.json (lane 5's also by plan.json, the class's TL basis): the class's DEF 139 roster
 #: tables/rosters/cresp-139.tsv, the U-B fetch's npz.manifest.txt and its 7 lanes' out/lane<N>/out/steps.json.
-RECEIPT_BINDING_COUNT = 508
-RECEIPT_BINDING_SHA256 = "bcbc77ec99f5042dbd8ee1b546615bea6afc25a87dcf118fb541bbf3d0c9a162"
+#: 508 -> 509, digest bcbc77ec -> 931fde3b (2026-12-15, ibu-chi: laterals139 stage 1). Against main's 508, 1 ADDED, OK,
+#: nothing removed or repointed: laterals139-rebind-20261215/tables/rebind139.json binds binding-u1's
+#: eavail139_bkg_rebind.py at 2398410e (the blob U-B executed). The inventory less the rows that table sources is
+#: exactly main's 508 (digest bcbc77ec); its other tracked pair (the fence f92d034d) was already a row.
+RECEIPT_BINDING_COUNT = 509
+RECEIPT_BINDING_SHA256 = "931fde3b78a86cddd4730b217a808045443b5303a5818109a9478b70e1900de0"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

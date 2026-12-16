@@ -1,0 +1,48 @@
+READ-ONLY: never create, edit or delete any file anywhere. You may run read-only commands (cat, grep, sed, diff,
+sha256sum, python3 -B on packet files that only read) inside this directory only. Write your whole report as your
+final message.
+
+You are the adversarial second reader (round 2, TARGETED, HIGH) of a Perlmutter launch package that one earlier read
+already covered: laterals139 stage 1,
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/
+(head d64169ba). ONE GPU debug job runs binding-u1's rebind tool (eavail139_bkg_rebind.py, blob 2398410e) to re-pair
+135 background dumps with their 139.57-patched npz, arrays byte-identical. Read README.md first.
+
+THIS read covers ONLY the delta DELTA-8970a8b8-to-d64169ba.diff (the director's option A, 2026-12-16): the three run
+periods PA, PB and PC are added as endpoints 11-13 after the ten laterals. U-B lane 0 re-paired and unfolded only
+ALL; PA/PB/PC have P rev 3's patched b5_<P>_v2.npz but their backgrounds still name the 135 dumps. The period rows
+pin from U-B lane 0's committed job record. Everything outside the delta was read in round 1 and fixed; do not
+re-review it unless the delta breaks it.
+
+In this directory, all at d64169ba (git archive): the package (without its reads/ and mutant-runs/), make_pilot_tables.py,
+the rebind tool, EAVAIL139-BINDING-U1.md, U-B's fetch files that make_rebind_table.py reads
+(receipts/fetch-20261213-ub/: rc.txt, sacct-job.txt, STOP-LINES.txt, evidence-lane0.txt, sums-check-lane0.txt,
+out/lane0/out/steps.json), the 135 period receipts fd/receipts-ct/5b/run/inputs/check_{PA,PB,PC}.json, and
+config-ub-lane0.EXCERPT.json: an EXCERPT of config-ub-lane0.json (the full file is kept out by a read-ban filter):
+its four steps rerun-check_PA/PB/PC and rerun-bkg_ALL plus the tool's code-record entry, with the line numbers of
+those steps in config-ub-lane0.EXCERPT-lines.txt. Some lines may be replaced by `[line omitted: <description>]`
+(OMISSIONS.txt: file:line, description, sha256 of the original); if a finding depends on one, say so.
+
+Find defects that would make the run wrong, unsafe or not fail-closed, or that would let stage 2 pin something
+unproven. File:line evidence for each:
+1. make_rebind_table.py period_row / ub_steps0 / ub_verified / ub_fetch_pass: does every period-row field trace to
+   the right committed evidence? Is any check fail-open (e.g. a missing key, a list vs tuple, an empty argv)? Verify
+   the committed table's PA, PB and PC rows (tables/rebind139.json, endpoints 11-13) against steps.json, the excerpt
+   and check_<P>.json yourself.
+2. Is the admission of b5_<P>_v2.npz adequate: U-B's verify row (sha256 = expect) plus U-B's rc-0 check_v2 given
+   exactly those inputs? Compare with how U-B itself re-paired ALL (rerun-bkg_ALL in the excerpt) and with the laterals'
+   admission (binding 2's C-EXACT etc.). Is anything weaker than the README claims?
+3. Will the REAL tool accept a period triple (read eavail139_bkg_rebind.py: what does it check of the patched npz,
+   the background's meta and --source-sha256)? Would a period output pass rebind_139.py's check_output?
+4. rebind_139.py: ENDPOINTS (13, order), patched_name, the table validation. Can a period row with a wrong name, path
+   or digest get past the driver? Does anything still assume ten (docstrings aside)?
+5. tests/test_rebind139.py (class Periods, the README citation test, the driver additions) and
+   tests/mutants_rebind139.py (the 22 RB-P-*/MT-P-* mutants; SEL Table now includes Periods): does each new test reach
+   the branch it names? Which new branch has no test that would fail if it were removed?
+6. README "The run periods": is the admission statement (5b_ALL a C-BIND reproduction against 1065176a, 1 of 34; the
+   other 33 reference-free) and each file:line citation right?
+7. Capacity: 13 endpoints in one 00:30:00 debug job (round 1 basis: U-B's rebind of one background took 10.7 s), the
+   5 GiB scratch check, the login's NEED_KIB.
+
+Report format: one line per finding, `SEVERITY file:line: defect; failure scenario; fix`, with SEVERITY one of
+BLOCKER / MAJOR / MINOR / NIT. Then end with a verdict line: `VERDICT: GO-READY` or `VERDICT: NOT GO-READY (counts)`.
