@@ -308,7 +308,10 @@ exit ${{T_HSI_RC:-0}}''')
         def changed_in_place(path):                        # same inode, other bytes
             if str(path).endswith("lat_em_m1.npz.partial"):
                 with open(path, "r+b") as f:
-                    f.write(b"X")
+                    first = f.read(1)
+                    assert first, "the member is empty"
+                    f.seek(0)
+                    f.write(bytes([first[0] ^ 0xFF]))      # always another byte (b"X" was a no-op 1 time in 256)
             return real(path)
         argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
                 str(self.d / "bin/hsi")]
