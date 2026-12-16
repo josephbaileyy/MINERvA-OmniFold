@@ -4,8 +4,9 @@
 # job left under TOP, for the laptop to commit UNREAD. No npz is printed: each staged file appears as a mode, size and
 # sha256 line only (re-hashed here, independently of the stager). Printed: sacct of the job in work/job.jobid, the job
 # log, login.log, RECEIPT.json, SHA256SUMS, the stager's hsi stderr, then the MANIFEST of every file under TOP except
-# the deploy. `bash -s fetch2` does the same for RUN 2's TOP. Not under set -u.
-[ "$#" -eq 1 ] || { echo "STOP usage: fetch | fetch2"; exit 2; }
+# the deploy. `bash -s fetch2` does the same for RUN 2's TOP; `fetch3` and `fetch3h` for RUN 3's and its fallback's.
+# Not under set -u.
+[ "$#" -eq 1 ] || { echo "STOP usage: fetch | fetch2 | fetch3 | fetch3h"; exit 2; }
 clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm client environment, the same text in each script
   cleared=
   for v in $(compgen -e SBATCH_) $(compgen -e SLURM_) $(compgen -e SQUEUE_) $(compgen -e SACCT_) $(compgen -e SCANCEL_) $(compgen -e SCONTROL_); do
@@ -16,13 +17,39 @@ clear_slurm_env
 TOP=/pscratch/sd/j/josephrb/ensemble-stage0fetch-20261212
 # D01 (2026-12-13): run 2's TOP renamed; the 05:17Z TOP ensemble-stage0fetch2-20261212 stays as evidence
 TOP2=/pscratch/sd/j/josephrb/ensemble-stage0fetch2r-20261213
+TOP3=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213
+TOP3H=/pscratch/sd/j/josephrb/ensemble-stage0fetch3h-20261213
 case "$1" in
   fetch) ;;
   fetch2) TOP=$TOP2 ;;
-  *) echo "STOP usage: fetch | fetch2"; exit 2 ;;
+  fetch3) TOP=$TOP3 ;;
+  fetch3h) TOP=$TOP3H ;;
+  *) echo "STOP usage: fetch | fetch2 | fetch3 | fetch3h"; exit 2 ;;
 esac
 WK=$TOP/work
 [ -d "$TOP" ] && [ ! -L "$TOP" ] || { echo "STOP no $TOP"; exit 2; }
+# read 7 (MAJOR 1): no link inside TOP on a path read below. work/, work/logs/ and logs-stage/ must each be absent or a
+# real directory at its own physical path under TOP, and work/job.jobid absent or a regular file: a TOP whose work/ links
+# to another run's work/ would otherwise print that run's job, sacct and logs.
+PTOP=$(cd "$TOP" && pwd -P) || { echo "STOP cannot resolve $TOP"; exit 2; }
+for c in "$WK" "$WK/logs" "$TOP/logs-stage"; do
+  [ -e "$c" ] || [ -L "$c" ] || continue
+  [ -d "$c" ] && [ ! -L "$c" ] && [ "$(cd "$c" && pwd -P)" = "$PTOP/${c#"$TOP"/}" ] \
+    || { echo "STOP $c is a link, or not a directory at its own path under TOP"; exit 2; }
+done
+if [ -e "$WK/job.jobid" ] || [ -L "$WK/job.jobid" ]; then
+  [ -f "$WK/job.jobid" ] && [ ! -L "$WK/job.jobid" ] || { echo "STOP $WK/job.jobid is a link or not a regular file"; exit 2; }
+fi
+# read 8 (MAJOR 1): no name under TOP may hold a newline or a tab (the MANIFEST below is tab- and newline-delimited, so
+# such a name could forge a row naming a file outside TOP); the name itself is not printed. And no file whose bytes
+# are printed may have a second hard link (it could be another run's job id or log).
+bad=$(find "$TOP" \( -name $'*\n*' -o -name $'*\t*' \) -print -quit) || { echo "STOP find rc $? under $TOP"; exit 2; }
+[ -z "$bad" ] || { echo "STOP a name under $TOP holds a newline or a tab"; exit 2; }
+for f in "$WK/job.jobid" "$WK"/logs/*.out "$WK"/logs/*.err "$WK"/logs/*.log "$TOP"/RECEIPT.json "$TOP"/SHA256SUMS "$TOP"/logs-stage/*.err; do
+  [ -f "$f" ] && [ ! -L "$f" ] || continue
+  nl=$(stat -c %h -- "$f") || { echo "STOP stat ${f#"$TOP"/}"; exit 2; }
+  [ "$nl" = 1 ] || { echo "STOP ${f#"$TOP"/} has $nl hard links (another file's bytes?)"; exit 2; }
+done
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 echo "cleared:${cleared:- none}"
 RC=0
