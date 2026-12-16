@@ -333,6 +333,10 @@ old one:
   (checked on a copy). Rerun `mutants-subset-rerun-e35744c1.txt`: it and the 9 `F-*` Fetch mutants (the shim's users)
   killed on the VM, suites OK; `test_ll5d_scripts.py -v` on omni-fleet 58 OK, 0 skips.
 
+- **Test items (ens-build, 2026-12-16, PR #2247).** `Login.setUpClass` fails fast, naming the cause, on a python without numpy.
+  On Linux, `Login.test_a_dead_log_before_SUBMITTED_cancels_everything` asserts that `logs/cancel.txt` holds the SIGPIPE line, so
+  `L2-pipe-no-redirect` and `L2-pipe-no-flush` (which survived on Linux) are KILLED (`mutants-test-items-d4f60fff.txt`).
+
 ## Still owed
 
 - **Before the submit GO (the director, 2026-12-09, residual R8):** re-check the preflight's `SubmitLine` form and
