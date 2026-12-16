@@ -1,0 +1,76 @@
+Response to read 1 (setA139; codex-school2 gpt-6.2-sol, high; NOT GO-READY: 1 BLOCKER, 4 MAJOR, 3 MINOR, 1 NIT).
+ibu-chi, 2026-12-15. The director accepted this plan and the PR:head re-date to 2026-12-15T18:00Z. Every finding was
+re-checked against the source before it was fixed. Each fix has a test, and a mutant where the code changed. The
+fixes are in the commit after d9e28774. The scoped HIGH re-read (read 2, the last under E06) reads them.
+
+1 BLOCKER (the real setA fetch cannot supply the evidence). CONFIRMED: fetch_arrays_a.sh dumped no member attempt
+  records, and its headers are PW-relative. FIXED:
+  - fetch_arrays_a.sh: for a setA production PW (ensemble-arraysa-setA-<stamp>, and only one), the fetch also dumps
+    each member attempt's ensemble_data.done, SHA256SUMS and run.json.
+  - make_arrays_a_tables.setA_validation is rewritten to read that format. It parses the fetch byte-exactly
+    (fetch_blocks), finds the fetch's one PW= line (a setA production PW), and binds the member records to: task 0's
+    main and repeat arrays-run.json (a PASS of the committed setA table at its sha256, at the setA producer, same plan,
+    the one attempt data_b1_j101 at rc 0, PASS, checks PASS; C-REPEAT PASS); and the committed setA table's argv
+    digest.
+  - Tests: every fixture is made by running the REAL fetch_arrays_a.sh on a temporary PW
+    (test_setA139.Builder.fetched); test_the_fetch_dumps_the_member_records_only_for_a_setA_production_pw; the
+    committed universes production fetch parses byte-exactly. Mutants: SA139-gen-pw-*, -tasks-any, -rec-*, -attempt-*,
+    -repeat-any, SA139-ft-mrec-*.
+
+2 MAJOR (the generator accepted evidence the run refuses). CONFIRMED, including the 11th pin: ensemble_data.code_pins
+  adds nd-unfolding/s5p_stage1_inspect.py (ensemble_data.py:545-546). FIXED:
+  - The done chain is checked as ensemble_common.done_chain does: marker schema and PASS, SHA256SUMS at the marker's
+    sha256sums_sha256, products == the parsed SHA256SUMS exactly, and run.json at its listed digest.
+  - reference_code_sha256 (*.py keys) must equal the committed release npz's recorded code_sha256. The npz is
+    re-hashed to the release digest first.
+  - The executed set must EQUAL the setA table's 10-file code set plus the stage-1 pin (11 files), each at P''. A
+    subset, a superset, or a set missing the stage-1 pin is refused.
+  - The README cites ensemble_data.py:545-546.
+  - fixval_digests now leaves out test_*.py, mirroring fixval_core.fixval_code_digests (the reader's "Checks
+    completed" note).
+  - Tests: test_the_executed_set_is_the_setA_tables_plus_the_stage1_pin; test_each_wrong_run_field_refuses;
+    test_the_chain_records_and_pw_refuse. Mutants: SA139-gen-chain-*, -refcode-meta-any, -executed-exact-any,
+    -stage1-dropped, -digests-tests-in, plus the chk-* mutants retargeted.
+
+3 MAJOR (the record could belong to the wrong attempt). CONFIRMED. FIXED as for 1: the PW, task-0 record, committed
+  table sha and argv-digest binding. Also: one block per path (a path printed twice refuses), exact byte counts and the
+  dump's newline, and strict JSON (no repeated key, no NaN/Infinity). A forged header inside a dumped log is that
+  log's bytes, not a block (test_a_forged_header_inside_a_dumped_file_is_its_bytes_not_a_block). Mutants:
+  SA139-gen-block-*, -json-dup-ok, -argv-table-any.
+
+4 MAJOR (check_table_139 left the class-defining values open). CONFIRMED (all eight reproductions). FIXED: a new
+  run_arrays_a.check_setA139, called from check_table_139 for setA139 only, fixes:
+  - the fix record (path and sha256), the roster and input-manifest paths, and the two input roots;
+  - the validation done marker under a setA production PW;
+  - the 50 stems in order;
+  - per member: --writer s5p_numerics, --pairs exactly b:100+b, exactly the two reads named by --npz and --bkg, and
+    the code set = the committed setA table's (read at its tables/SHA256SUMS digest) plus the stage-1 pin;
+  - the table step's --make-table once, writer and definition 139.
+  The universes139 checks are unchanged. Tests: Driver.test_check_table_refuses (each coherent substitution) and
+  test_a_malformed_fix_record_refuses_at_the_head. Mutants: SA139-chk-*.
+
+5 MAJOR (the DECLARED row misstated the executed path). CONFIRMED. Every cited line was re-checked at P'' and M', and
+  the 24 changed 2D names (main included) were re-measured by AST. FIXED in README.md "DECLARED CODE-SET DIFFERENCE":
+  - the live calls: s5p_truths.install at M' :159, which does not affect build_data; build_data byte-identical; and
+    the two 2D names refine_stay_positive and _make_bkg_classifier on the refinement path (s5p_numerics.py:111-115 →
+    s5e_trace.py:424-435 → s5n_pseudo.py:243-274);
+  - the 17 names, now described as the wider static closure;
+  - EXTRA_AXES reached only from the projection CLI (:321), with s5e_trace.main's coverage import (:507) outside the
+    member path;
+  - "24 changed names, main included";
+  - the provenance metadata, which hashes the differing files (s5n_pseudo.py:344-347; s5p_numerics.py:208-209 at P'').
+  The conclusion is kept, and the proof is still static, as stated.
+
+MINOR (landing tests assume pending): ACCEPTED for the landing change. The README now states the landing steps: drop
+  setA139 from both PENDING lists, add the table and its SHA256SUMS line, regenerate the pins, and update
+  test_run_arrays_a / test_arrays_a_scripts to exercise the bound class with its one debug member. Not done here,
+  because the table does not exist.
+MINOR (throttle 5 for 4 tasks): FIXED. plan.json setA139 array_max_concurrent = 4 (seeds stays 5). The director agreed.
+  Test: Driver.test_the_plan_renders_four_tasks_at_throttle_four (4 tasks of 16/16/16/2, the login's
+  ARR=0-$((NT - 1))%$CONC rendering 0-3%4, held 7.25). Mutant: SA139-plan-throttle-5 (spot-checked killed on a copy).
+MINOR (mutants without a targeted kill): FIXED. A malformed fix record with a matching head now refuses at the head
+  (Driver), the members test asserts each member's validation label, and a task line with a dropped pair refuses
+  (Builder). The real-fetch integration is the BLOCKER fixture above.
+NIT (mutant count and scope): FIXED. The README states the counts (99 new: SA139 50+9, SA139R1 37+3; 53 older
+  retargeted). U-validations-set-unchecked, U-shape-unchecked and CM-139-verifier-print now affect universes139 only.
+  Three SA139 generator mutants of the replaced code were retired in favour of SA139R1's.

@@ -66,8 +66,8 @@ for _a in AXES:
     NC *= len(FINE[_a]) - 1
 
 # the pinned block list (a new replacement needs this file edited)
-BLOCKS = ["header", "constants", "gates-echo", "paths", "jobscript", "deploy", "remote-sha", "cpu-nodes", "cpu-msg",
-          "cpu-arg", "submit", "fetch-tar", "evidence", "stat-comment", "rehash-msg", "final-echo"]
+BLOCKS = ["header", "constants", "gates-echo", "paths", "jobscript", "deploy", "remote-sha", "gate-comment", "gate-binds", "nodes",
+          "nodes-msg", "gate-arg", "submit", "fetch-tar", "evidence", "stat-comment", "rehash-msg", "final-echo"]
 
 STUB = textwrap.dedent(r'''
     #!/usr/bin/env python3
@@ -334,9 +334,42 @@ class TestDerivation(unittest.TestCase):
                 MC.PARENT_SHA256 = hashlib.sha256(bad).hexdigest()
                 with self.assertRaises(MC.Stop) as cm:
                     MC.derive(bad, "x", 1, GRID)
-                self.assertIn("cpu-nodes", str(cm.exception))
+                self.assertIn("nodes:", str(cm.exception))
             finally:
                 MC.PARENT_SHA256 = orig
+
+    def test_gate_binds_checks_the_launchers_long_forms(self):
+        # 12-15: the m3246_g gate's own program, cut from the derived connect, run on planted launchers (the rig
+        # deploys the committed launcher only)
+        text, _ = MC.derive(self.parent(), "a" * 64 + " x", 1, GRID)
+        m = re.search(r"# the m3246_g balance gate.*?python3 -I -B -c '\n(.*?)' \\\n", text, re.S)
+        self.assertIsNotNone(m)
+        prog = m.group(1)
+        self.assertIn('"#SBATCH --account=m3246_g"', prog)
+        self.assertNotIn('"#SBATCH -A m3246_g"', prog)
+        sb0 = (WT / LAUNCHER).read_text()
+        with tempfile.TemporaryDirectory() as d:
+            iris = Path(d, "iris.txt"); iris.write_text(O3.IRIS_1205)
+            def gate(sb):
+                p = Path(d, "l.sh"); p.write_text(sb)
+                return subprocess.run([sys.executable, "-I", "-B", "-c", prog, str(iris), "1200", str(p)],
+                                      capture_output=True, text=True)
+            ok = gate(sb0)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertIn("m3246_g GPU:", ok.stdout)
+            self.assertIn("this job holds 0.33", ok.stdout)
+            bad = {"cpu account": sb0.replace("#SBATCH --account=m3246_g", "#SBATCH --account=m3246"),
+                   "no account": sb0.replace("#SBATCH --account=m3246_g\n", ""),
+                   "cpu node": sb0.replace("#SBATCH --constraint=gpu", "#SBATCH --constraint=cpu"),
+                   "no constraint": sb0.replace("#SBATCH --constraint=gpu\n", ""),
+                   "short account after": sb0.replace("#SBATCH --nodes=1", "#SBATCH --nodes=1\n#SBATCH -A m3246"),
+                   "short constraint after": sb0.replace("#SBATCH --nodes=1", "#SBATCH --nodes=1\n#SBATCH -C cpu"),
+                   "doubled account": sb0.replace("#SBATCH --account=m3246_g", "#SBATCH --account=m3246_g\n#SBATCH --account=m3246_g"),
+                   "two node lines": sb0.replace("#SBATCH --nodes=1", "#SBATCH --nodes=1\n#SBATCH --nodes=2")}
+            for k, sb in bad.items():
+                with self.subTest(k=k):
+                    self.assertNotEqual(sb, sb0, k)
+                    self.assertNotEqual(gate(sb).returncode, 0, k)
 
     def test_no_config_refuses(self):
         if (WT / MC.CONFIG).is_file():
@@ -544,8 +577,10 @@ class TestSubmit(RigCase):
         self.assertEqual(len(to), 1)
         self.assertIn(f"sbatch --test-only {opts}", to[0])
         self.assertEqual((r.put / "TEST-ONLY-STDIN").read_bytes(), (SHARED["clone"] / LAUNCHER).read_bytes())
-        self.assertIn("m3246 CPU", out)
+        self.assertIn("m3246_g GPU: allocated 180000.0, charged 159803.2, remaining 20196.8 node-h", out)
         self.assertIn("this job holds 0.33", out)
+        self.assertTrue((r.out / "gpu-balance.txt").is_file())
+        self.assertFalse((r.out / "cpu-balance.txt").exists())
 
     def test_call_order(self):
         r = self.make()
@@ -683,13 +718,20 @@ class TestSubmit(RigCase):
         self.assertFalse(any("sbatch --parsable" in c for c in r2.calls()))
 
     def test_cpu_gate_reads_the_launcher_nodes(self):
-        iris = re.sub(r"^(m3246\s+\S+\s+\S+\s+)(\S+)(\s+)(\S+)", lambda m: f"{m[1]}100.0{m[3]}120.0",
-                      O3.IRIS_1205, count=1, flags=re.M)
-        r = self.make({"iris": iris})
-        rc, out = self.submit(r)
-        self.assertEqual(rc, 7, out)
-        self.assertIn("the job holds 0.33 node-h", out)
-        self.assertFalse(any("sbatch --parsable" in c for c in r.calls()))
+        # 12-15: the m3246_g gate (half the balance): 0.5 left -> half 0.25 < 0.33 refuses; 0.7 left -> 0.35 passes
+        for left, want in (("119.5", 7), ("119.3", 0)):
+            with self.subTest(left=left):
+                iris = re.sub(r"^(m3246_g\s+\S+\s+\S+\s+)(\S+)(\s+)(\S+)", lambda m: f"{m[1]}{left}{m[3]}120.0",
+                              O3.IRIS_1205, count=1, flags=re.M)
+                self.assertNotEqual(iris, O3.IRIS_1205)
+                r = self.make({"iris": iris})
+                rc, out = self.submit(r)
+                self.assertEqual(rc, want, out)
+                if want:   # a refusal prints the gate's last line only
+                    self.assertIn("the job holds 0.33 node-h > half the m3246_g balance 0.5", out)
+                else:
+                    self.assertIn("remaining 0.7 node-h; this job holds 0.33", out)
+                self.assertEqual(any("sbatch --parsable" in c for c in r.calls()), not want)
 
     def test_out_exists_refuses(self):
         r = self.make()
@@ -803,7 +845,7 @@ def inv_files(**over):
     return d
 
 
-def fetch_scenario(rig, files=None, job_out=None, job_err="", state="COMPLETED", qos="debug", listing=None,
+def fetch_scenario(rig, files=None, job_out=None, job_err="", state="COMPLETED", qos="gpu_debug", listing=None, account="m3246_g",
                    members=None, inv=None, mirror_extra=None):
     """The job root as the remote holds it, in the mirror: <ROOT>/out/{prep,inventory,logs,tmp}. The listing and the
     tar run for real on it unless `members` is given (a canned tar of the fetchable files plus those members)."""
@@ -830,7 +872,7 @@ def fetch_scenario(rig, files=None, job_out=None, job_err="", state="COMPLETED",
     lines = job_out if job_out is not None else (
         [f"[pvl] config-139 sha256 {SHARED['cfg_sha']}"] + [f"[pvl] {RUNG} {n}: tiers {{}}" for n in cfg["vertices"]]
         + lst + ["[pvl] prep rc=0 end=2026-12-15T01:02:03Z"])
-    return sc | {"job_row": f"12345|{NAME}|{state}|0:0|318|billing=256,cpu=256,mem=487802M,node=1|{qos}|m3246|10G\n",
+    return sc | {"job_row": f"12345|{NAME}|{state}|0:0|318|billing=256,cpu=256,mem=487802M,node=1|{qos}|{account}|10G\n",
                  "steps_rows": "12345.batch|10G|12G|318\n", "job_out": "\n".join(lines) + "\n", "job_err": job_err}
 
 
@@ -875,8 +917,10 @@ class TestFetch(RigCase):
         self.assertEqual(r.calls(), [])
 
     def test_wrong_qos_or_state(self):
-        for kw in ({"qos": "regular"}, {"state": "FAILED"}):
-            self.refused("is not one COMPLETED 0:0 debug m3246", **kw)
+        # 12-15: the CPU job's row (debug on m3246) no longer passes
+        for kw in ({"qos": "regular"}, {"state": "FAILED"}, {"qos": "debug"}, {"account": "m3246"},
+                   {"qos": "debug", "account": "m3246"}, {"qos": "gpu_regular"}):
+            self.refused("is not one COMPLETED 0:0 gpu_debug m3246_g", **kw)
 
     def test_missing_vertex_file(self):
         name = sorted(SHARED["cfg"]["vertices"])[0]

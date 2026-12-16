@@ -1,0 +1,58 @@
+READ-ONLY: never create, edit or delete any file anywhere; you may run read-only commands (cat, grep, sed, python3 -B on
+packet files that only read) inside this directory only. Write your whole report as your final message.
+
+You are the adversarial second reader, round 1, of a NEW class `setA139` in the (A) arrays launch package
+(docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/, PR #2202,
+head d9e28774). It is set A's DEF 139 production: the 50 C_stat set A bootstrap rows data_b{b}_j{100+b}. Each runs on
+NERSC through nd-unfolding/ensemble/fixval/ens_data_fix.py --reference-free (on the KI-113 fix record
+fix-files-ki113.json) and then the frozen wrapper ensemble_data.py at --definition 139 --reference-free. The producer
+is P'' 1a087925 (tag producer-abdc88c5-ki113), and C-SAMECODE runs against the ONE setA fix validation (class `setA`,
+member data_b1_j101, DEF 135). That validation has NOT run yet. The class's real table is therefore NOT built: the
+generator needs `--validation-fetch` (its committed fetch), and the class is PENDING (unbound). The tests use a
+SYNTHETIC fetch. This is the first read of a launch package's class: HIGH effort.
+
+In this directory:
+- delta.diff: everything the branch adds over main 026685c4 (without the two regenerated script diffs or MANIFEST).
+- The full package at d9e28774 under docs/.../arrays-a-20261210/. Read README.md, section "The class: setA139", and
+  its DECLARED rows. Then make_arrays_a_tables.py (SA139*, fixval_digests, setA_validation, build_setA139, main's
+  --validation-fetch), run_arrays_a.py (CLASSES["setA139"], PENDING_TABLES, check_table_139 with fixval_free,
+  fixval_free_head, check_anchors_139, table_anchors), the scripts, fill_arrays_a_pins.py (PENDING),
+  class_manifest_arrays_a.py, check_packing_arrays_a.py and plan.json classes.setA139. Then tests/test_setA139.py
+  and the setA139 cases in the other tests, and tests/mutants_arrays_a.py (SA139_MUTANTS, SA139_SCRIPT_MUTANTS, and
+  the retargeted older ones).
+- The frozen wrapper nd-unfolding/ensemble/ensemble_data.py, ensemble_common.py and fixval/ (ens_data_fix.py: swap 6
+  validation_code, committed_reference, split; fixval_core.py).
+- s2-num-tasks.tsv (lines 6-15 are set A's task lines), RELEASE-MANIFEST.tsv (the frozen roster), inputs-139.json,
+  the pilot generator and driver (pilot-20261208/), and ENSEMBLE-DECLARATION.md if present.
+- codeset-P2/ and codeset-MP/: s5p_numerics' import closure at P'' (1a087925) and at seeds139's M' (a4fde1d9), for the
+  DECLARED CODE-SET DIFFERENCE row. closure.py, defdiff.py and reach.py are the author's static-analysis scripts. They
+  read `git show`, which is not available here, so read them, or redo the analysis on the codeset-* files.
+
+Check, with file:line evidence:
+1. Route validity: will each generated member cmd parse in ens_data_fix (head, then "--", then ensemble_data's argv)
+   and pass swap 6 and ensemble_data's reference-free path (prepare_reference_free, validation_code, C-SAMECODE,
+   code_pins, C-INPUT on inputs-139, the roster, the --input-root/derived roots)? Is a member's table code_sha256 (the
+   validation's executed set, repo-relative) what the run will hold it to?
+2. setA_validation vs the run: field by field, does it check everything validation_code and swap 6 check, under the
+   SAME key names and shapes that ens_data_fix/ensemble_data actually WRITE in a fix validation's run.json and done
+   marker? Is the synthetic fetch in tests/test_setA139.py realistic, or do the tests pass on a shape the real
+   writer never produces? Name any key the generator reads that the writer does not write, or the reverse.
+3. Members and inputs: the 50 rows, the pairs from lines 6-15, the argv_139 restaging (the one v2 npz and the
+   designated lane4 dump at their inputs-139 pins), the input roots, the fence. Is anything missing that the
+   universes139 or seeds generators check?
+4. Driver: can a tampered setA139 table pass check_table (cmd head, fix pin, validation set, code set, anchors,
+   reads, roots)? Did the check_table_139 refactor weaken universes139 in any way (anchors, shapes, validations)?
+5. The DECLARED CODE-SET DIFFERENCE row: are the three traced entry points (s5n_pseudo.build_data; the 17 names that
+   s5n_pseudo.py:260 imports from the 2D driver; und.EXTRA_AXES in project_cov_nd.py:60-63) the complete set by which
+   a --construction data member reaches the P''..M' differences? Are the row's claims and line citations right?
+6. PENDING: can the class be launched, or its table generated or bound, without the committed validation fetch? When
+   the table lands, can it stay unbound?
+7. Gates: the class and the tag a39 through login (PRODUCER/PTAG line, NAME_RE, TAG), connect, sbatch, fetch, fill,
+   check_packing and class_manifest. The plan: 4 tasks, 7.25 node-h held, cap 7.5. Is a39 disjoint from every other
+   family?
+8. Tests and mutants: does each SA139 mutant name a behaviour that a test really kills? Is an important gate left
+   without one? Were the 50 retargeted older mutants retargeted faithfully, with the same intent?
+9. Anything else that would let a wrong result pass or a correct run fail.
+
+Report BLOCKER / MAJOR / MINOR / NIT, each with file:line, scenario and fix. You may run tests only if the sandbox
+allows (temp-file creation may fail read-only; say so rather than guess). End with GO-READY or NOT GO-READY.

@@ -182,8 +182,8 @@ JOB_HEADER = r"""#!/bin/bash
 #                  staged/ and A1 refused if any path component is a symlink; the PURGE-AGE listing (stat-only atimes
 #                  of A1 and of every staged copy; any within 7 days of the 56-day purge window refuses); sbatch
 #                  --test-only; the deploy clone at M in the existing job root; inputs.json copied in; every pinned file
-#                  checked by sha256 on the remote; the CPU gate; one debug job, logged in EAV139_LOG, and its squeue row.
-#   fetch JID OUT M  the job's sacct row (QOS debug) and its step rows; stdout and stderr; a tar of the job root's small
+#                  checked by sha256 on the remote; the m3246_g gate; one gpu debug job, logged in EAV139_LOG, and its squeue row.
+#   fetch JID OUT M  the job's sacct row (QOS gpu_debug, account m3246_g) and its step rows; stdout and stderr; a tar of the job root's small
 #                  files (no *.npz, *.root or *.tar payload; never staged/ or deploy/); every [STOP] line printed
 #                  verbatim; the evidence: each PASS line once, both verify records clean over every input, and every
 #                  planned product in the receipt with a digest, the phi_t copy at its recorded one.
@@ -305,8 +305,8 @@ with tarfile.open(sys.argv[1]) as t:
                 f.write(b)' "$OUT/out.tar" "$OUT/out" > "$OUT/extract.txt" 2>&1 || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")"
 """[:-1]
 
-JOB_QOS = r"""    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] == "debug" and rows[0][7] == "m3246"
-sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $JID is not one COMPLETED 0:0 debug m3246 $NAME row: $(head -3 "$OUT/sacct-job.txt")"
+JOB_QOS = r"""    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] == "gpu_debug" and rows[0][7] == "m3246_g"
+sys.exit(0 if ok else 1)' "$OUT/sacct-job.txt" "$JID" "$NAME" || refuse 7 "job $JID is not one COMPLETED 0:0 gpu_debug m3246_g $NAME row: $(head -3 "$OUT/sacct-job.txt")"
 """[:-1]
 
 JOB_EVIDENCE = r"""  # the evidence (read 1, made strict): each PASS line once and with its exact fields; both verify records row-for-row
@@ -447,6 +447,42 @@ left = [l for l in rows if key(l) not in ex]
 
 
 
+# the director, 2026-12-15 (Joseph asked why the CPU-blocked items cannot run on GPU nodes): the job moves to one m3246_g
+# gpu debug node, and binding 3's CPU-balance gate becomes the m3246_g gate every pilot login carries (login_refree.sh:
+# "this submit's reservation ... is at most half the m3246_g balance"). The job script must carry the GPU binding.
+GATE_OLD_FIRST = "  # the CPU-balance gate (the director, 2026-12-05): iris in this submit's own session, right before sbatch (the 11-24"
+GATE_OLD_LAST = '  echo "$(cat "$OUT/cpu-balance.txt")"'
+GPU_GATE = r"""  # the m3246_g balance gate (the director, 2026-12-15; the pilot logins' rule): iris in this submit's own session, right
+  # before sbatch; the job script must bind -A m3246_g and -C gpu, and its HELD node-h (LIMIT_S / 3600 x its #SBATCH -N)
+  # must be at most HALF of m3246_g's (Allocated - Charged). A missing, duplicated or unparseable row refuses.
+  ssh_live "$HOST" 'timeout 120 iris' < /dev/null > "$OUT/iris.txt" 2> "$OUT/iris.err" || refuse 6 "iris failed; see iris.err"
+  python3 -I -B -c '
+import re, sys
+lines = open(sys.argv[1]).read().splitlines()
+hdr = [l.split() for l in lines if l.split()[:1] == ["Project"]]
+if hdr != [["Project", "Charged(user)", "Allocated(user)", "Charged", "Allocated"]]:
+    sys.exit("iris has no single header Project Charged(user) Allocated(user) Charged Allocated")
+rows = [l.split() for l in lines if l.split()[:1] == ["m3246_g"]]
+num = r"\d+(\.\d+)?"
+if len(rows) != 1 or len(rows[0]) != 5 or not all(re.fullmatch(num, x) for x in rows[0][1:]):
+    sys.exit("iris has no single parseable m3246_g row: %r" % rows)
+charged, allocated = float(rows[0][3]), float(rows[0][4])
+sb = open(sys.argv[3]).read().splitlines()
+for want in ("#SBATCH -A m3246_g", "#SBATCH -C gpu"):
+    if sb.count(want) != 1 or any(l.startswith(want.rsplit(" ", 1)[0] + " ") and l != want for l in sb):
+        sys.exit("the job script does not bind exactly %r" % want)
+nodes = [l.split()[2] for l in sb if l.startswith("#SBATCH -N ") and len(l.split()) == 3]
+if len(nodes) != 1 or not nodes[0].isdigit():
+    sys.exit("the job script has no single #SBATCH -N <n> line")
+held = int(sys.argv[2]) / 3600 * int(nodes[0])
+left = allocated - charged
+print("m3246_g GPU: allocated %.1f, charged %.1f, remaining %.1f node-h; this job holds %.2f (limit x %s node(s)); at most half" % (allocated, charged, left, held, nodes[0]), flush=True)
+sys.exit(0 if held <= left / 2 else "the job holds %.2f node-h > half the m3246_g balance %.1f: STOP and report, no override" % (held, left))' \
+      "$OUT/iris.txt" "$LIMIT_S" "$OUT/$NAME.sbatch" > "$OUT/gpu-balance.txt" 2>&1 || refuse 7 "gpu balance: $(tail -1 "$OUT/gpu-balance.txt")"
+  echo "$(cat "$OUT/gpu-balance.txt")"
+"""[:-1]
+
+
 def job_blocks():
     files = JOB_FILES + [f for f in gen_to_xsec5d_imports() if f not in JOB_FILES]
     return [
@@ -493,6 +529,7 @@ def job_blocks():
 """[:-1],
          JOB_QOS),
         ("  for c in $CONFIGS; do", "  done", JOB_EVIDENCE),
+        (GATE_OLD_FIRST, GATE_OLD_LAST, GPU_GATE),
     ]
 
 
@@ -737,6 +774,7 @@ SPAN_PINS = {
         (265, 270, '21774197566f9c28b1e2c5ca8d3facf2dfaf04f43afe7283300c1d65d2c200b0'),
         (271, 271, '13be4359cd2dfa3a1ce8c3dd6cc477b7fe56edde1d1693c06c17db64106940c6'),
         (273, 283, '625de1317dae09409c970b307112a911d22a21d224d6e011f669389be82ff4d4'),
+        (285, 309, '46074ec726190bedaa835766988642428601d7841320d627978de85c7a75cf4c'),   # the CPU gate -> the m3246_g gate (12-15)
         (345, 383, '3a7a4dd91ddf12dee38b0370c6c4ef25b4522e2f5216c8b6c8b3613d8e6bd20e'),
         (392, 393, '54740e10799a5ebba939a5d92ece22e8485d76a1a3cd73977360ef1ec1ee5247'),
         (394, 490, 'e5048f90696860735c96f2489b02d17cc766281dba2a602c0abcaacc1b79f77c'),
