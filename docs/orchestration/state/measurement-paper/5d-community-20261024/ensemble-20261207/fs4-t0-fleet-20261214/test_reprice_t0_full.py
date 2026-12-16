@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Tests of reprice_t0_full.py: the T0 full run's repricing from a committed smoke fetch receipt.
+
+Each case commits a fixture receipt into a private temp git repo and runs the tool with --repo there and --m-src the
+real checkout (it archives step-A's M from it and regenerates the real queue; the test's python must import numpy).
+The smoke stamps are synthetic: every smoke row of the real smoke-2-k.tsv gets a .start and an .end at a chosen rate.
+--write goes to a temp --out-dir, never this package.
+"""
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+TOOL = HERE / "reprice_t0_full.py"
+_rp = importlib.util.spec_from_file_location("reprice_t0_full", TOOL)
+rp = importlib.util.module_from_spec(_rp)
+_rp.loader.exec_module(rp)
+REL = "docs/orchestration/state/x/smoke-fetch"
+JOB = "987654"
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+class Reprice(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="rpt-"))
+        os.chmod(cls.tmp, 0o700)
+        q = cls.tmp / "q"
+        nd, cls.q = rp.regenerate_queue(REPO, cls.tmp / "regen")
+        cls.smoke = {k: [l.split("\t")[0] for l in (cls.q / f"smoke-2-{k}.tsv").read_text().splitlines()
+                         if l and not l.startswith("#")] for k in range(2)}
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def receipt(self, rate=450.0, rates=None, drop=(), extra=(), readout="0", done=None, passcheck=None, stop=None,
+                out=True):
+        """A fixture repo with one committed smoke receipt; returns (repo, out_dir)."""
+        d = Path(tempfile.mkdtemp(prefix="r-", dir=self.tmp))
+        repo = d / "repo"
+        root = repo / REL / "root"
+        for k in range(2):
+            (root / f"log-smoke/node-{k}").mkdir(parents=True)
+        (repo / REL / "pass-check.txt").write_text(
+            passcheck or "pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=40 tar_members=40\n")
+        (root / "log-smoke/READOUT").write_text(readout + "\n")
+        (root / "log-smoke/DONE").write_text(
+            done or f'{{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "{JOB}"}}\n')
+        if out:
+            (root / f"fs4_t0_smoke_{JOB}.out.txt").write_text("x\n")
+        if stop:
+            (root / stop).write_text('{"reason": "planted"}\n')
+        for k, ids in self.smoke.items():
+            for t in ids:
+                if t in drop:
+                    continue
+                r = (rates or {}).get(t, rate)
+                (root / f"log-smoke/node-{k}/{t}.start").write_text("1000.0\n")
+                (root / f"log-smoke/node-{k}/{t}.end").write_text(f"{1000.0 + r}\n")
+        for k, t in extra:
+            (root / f"log-smoke/node-{k}/{t}.start").write_text("1000.0\n")
+            (root / f"log-smoke/node-{k}/{t}.end").write_text("1400.0\n")
+        run(["git", "-C", str(repo), "init", "-q"])
+        run(["git", "-C", str(repo), "add", "-A"])
+        c = run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-qm", "fx"])
+        self.assertEqual(c.returncode, 0, c.stderr)
+        o = d / "out"
+        o.mkdir()
+        return repo, o
+
+    def tool(self, repo, out, *extra, receipt=REL):
+        return run([sys.executable, "-B", str(TOOL), "--receipt", receipt, "--repo", str(repo), "--m-src", str(REPO),
+                    "--out-dir", str(out), *extra])
+
+    # ---------------------------------------------------------------------------------------------- passing and gate
+    def test_a_passing_smoke_prices_and_writes_only_with_write(self):
+        repo, out = self.receipt(rate=450.0)
+        r = self.tool(repo, out)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(list(out.iterdir()), [])
+        rec = json.loads(r.stdout)
+        self.assertTrue(rec["gate"]["pass"])
+        self.assertEqual(rec["smoke_job"], JOB)
+        self.assertEqual(rec["full_unfolds_per_candidate_kind"],
+                         {"B0/closure": 40, "control/closure": 10, "control/stability": 51})
+        r = self.tool(repo, out, "--write")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(sorted(p.name for p in out.iterdir()), ["full-go.txt", f"reprice-{JOB}.txt"])
+        go = (out / "full-go.txt").read_text()
+        self.assertEqual(go, f"M={rp.M}\nsmoke_job={JOB}\nreceipt={REL}\ntotal_nodeh={rec['total_nodeh']:.4f}\n"
+                             f"max_node_nodeh={rec['max_node_nodeh']:.4f}\n")
+        self.assertEqual(json.loads((out / f"reprice-{JOB}.txt").read_text()), rec)
+
+    def test_full_go_is_the_form_the_launchers_full_gate_accepts(self):
+        repo, out = self.receipt(rate=450.0)
+        self.assertEqual(self.tool(repo, out, "--write").returncode, 0)
+        src = (HERE / "connect_fs4_t0.sh").read_text()
+        gre = next(l for l in src.splitlines() if l.strip().startswith("GRE=$'"))
+        awk = re.search(r"/usr/bin/awk -v t=\"\$gt\" -v x=\"\$gx\" '([^']+)'", src).group(1)
+        go = (out / "full-go.txt").read_text().rstrip("\n")
+        script = (f"{gre.strip()}\ngo=$(cat \"$1\")\n[[ \"$go\" =~ $GRE ]] || exit 3\n"
+                  f"awk -v t=\"${{BASH_REMATCH[4]}}\" -v x=\"${{BASH_REMATCH[6]}}\" '{awk}' || exit 4\n")
+        r = run(["bash", "-c", script, "_", str(out / "full-go.txt")])
+        self.assertEqual(r.returncode, 0, (go, r.stderr))
+
+    def test_a_slow_smoke_fails_the_gate_and_writes_nothing(self):
+        repo, out = self.receipt(rate=700.0)
+        r = self.tool(repo, out, "--write")
+        self.assertEqual(r.returncode, 8, r.stderr)
+        self.assertIn("GATE FAIL", r.stderr)
+        self.assertEqual(list(out.iterdir()), [])
+        self.assertFalse(json.loads(r.stdout)["gate"]["pass"])
+
+    def test_the_gate_edge_is_1_4_x_total_against_4_0(self):
+        lo, hi = self.receipt(rate=600.0), self.receipt(rate=660.0)
+        a, b = json.loads(self.tool(*lo).stdout), json.loads(self.tool(*hi).stdout)
+        self.assertLessEqual(1.4 * a["total_nodeh"], 4.0)
+        self.assertTrue(a["gate"]["pass"])
+        self.assertGreater(1.4 * b["total_nodeh"], 4.0)
+        self.assertFalse(b["gate"]["pass"])
+        self.assertLessEqual(b["max_node_nodeh"], 0.5)  # 4.0 binds before the per-node 0.5
+
+    def test_b0_closure_is_priced_at_the_slowest_smoke_c3_rate(self):
+        c3 = [t for ids in self.smoke.values() for t in ids if rp.family(t) == "C3"]
+        self.assertEqual(len(c3), 2)
+        repo, out = self.receipt(rate=450.0, rates={c3[0]: 500.0, c3[1]: 610.0})
+        rec = json.loads(self.tool(repo, out).stdout)
+        self.assertEqual(rec["unmeasured_priced_at"]["B0/closure"]["rate_s"], 610.0)
+        self.assertIn("family C3", rec["unmeasured_priced_at"]["B0/closure"]["basis"])
+        slow = json.loads(self.tool(*self.receipt(rate=450.0, rates={c3[0]: 900.0, c3[1]: 900.0})).stdout)
+        self.assertGreater(slow["total_nodeh"], rec["total_nodeh"])
+
+    def test_the_family_of_a_row(self):
+        self.assertEqual(rp.family("fs4_T0R_w_C3_s800000"), "C3")
+        self.assertEqual(rp.family("fs4_T0B0_C3_s800008"), "C3")
+        self.assertEqual(rp.family("fs4_T0B0_B_A7_genie_cv"), "B_A7_genie_cv")
+        self.assertEqual(rp.family("fs4_T0B0_stability_j01"), "stability_j01")
+
+    def test_the_reserve_formula(self):
+        rec = json.loads(self.tool(*self.receipt(rate=450.0)).stdout)
+        wmax = max(rec["node_wall_node_h"].values()) * 3600
+        charge = 8 * min(2700, 300 + wmax + 600) / 3600
+        self.assertAlmostEqual(rec["charge_node_h"], round(charge, 4), places=4)
+        self.assertEqual(rec["reserve_gpu_node_h"], min(6.0, -(-round(1.4 * charge * 10, 6) // 1) / 10))
+        self.assertLessEqual(rec["reserve_gpu_node_h"], 6.0)
+
+    def test_constants_match_the_login_and_the_job_script_at_m(self):
+        login = (HERE / "login_t0.sh").read_text()
+        self.assertIn(f"OUT={rp.OUT_ROOT}\n", login)
+        self.assertIn(f"LANES={rp.LANES}\n", login)
+        self.assertRegex(login, r'submit fs4_t0_full gpu_regular 8 00:45:00 "\$\{SB\[@\]\}" -N 8 -q regular --time=00:45:00')
+        self.assertRegex(login, r'submit fs4_t0_smoke gpu_debug 2 00:30:00 "\$\{SB\[@\]\}" -N 2 ')
+        job = run(["git", "-C", str(REPO), "show", f"{rp.M}:nd-unfolding/sbatch_fs4_t0.sh"]).stdout
+        self.assertRegex(job, r"full\)\s+Q=\"\$OUT/queue.tsv\";.*RESERVE_S=600;")
+        self.assertEqual(rp.RESERVE_S, 600)
+        self.assertEqual(rp.TL_S, 2700)
+        self.assertEqual(rp.PRE_T0_S, 2700 - 1800 - 600)  # fits(): cap 0.5 node-h x 3600 <= TL - SECONDS - reserve
+
+    # ---------------------------------------------------------------------------------------------- refusals
+    def assertRefused(self, res, words):
+        self.assertEqual(res.returncode, 3, (res.stdout[-300:], res.stderr))
+        self.assertIn(words, res.stderr)
+        self.assertEqual(res.stdout, "")
+
+    def test_a_failed_pass_check_refuses(self):
+        self.assertRefused(self.tool(*self.receipt(passcheck="pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=40 tar_members=39\n")), "pass-check")
+        self.assertRefused(self.tool(*self.receipt(passcheck="pass-check: ssh_rc=255 tar_rc_lines=1 tar_rc0=1 fetch_said=40 tar_members=40\n")), "pass-check")
+
+    def test_a_readout_other_than_0_refuses(self):
+        self.assertRefused(self.tool(*self.receipt(readout="1")), "READOUT")
+
+    def test_a_done_not_16_of_16_refuses(self):
+        self.assertRefused(self.tool(*self.receipt(done=f'{{"mode": "smoke", "tasks": 16, "ended": 15, "rc": 0, "job": "{JOB}"}}\n')), "DONE")
+        self.assertRefused(self.tool(*self.receipt(done=f'{{"mode": "full", "tasks": 16, "ended": 16, "rc": 0, "job": "{JOB}"}}\n')), "DONE")
+
+    def test_a_stop_or_failed_refuses(self):
+        self.assertRefused(self.tool(*self.receipt(stop="log-smoke/STOP")), "STOP")
+        self.assertRefused(self.tool(*self.receipt(stop="log-smoke/node-1/STOP")), "STOP")
+        self.assertRefused(self.tool(*self.receipt(stop="log-smoke/FAILED")), "FAILED")
+
+    def test_no_job_out_refuses(self):
+        self.assertRefused(self.tool(*self.receipt(out=False)), ".out.txt")
+
+    def test_a_smoke_row_without_an_end_refuses(self):
+        self.assertRefused(self.tool(*self.receipt(drop=(self.smoke[1][3],))), "no finished")
+
+    def test_a_task_outside_the_nodes_smoke_shard_refuses(self):
+        self.assertRefused(self.tool(*self.receipt(extra=((0, self.smoke[1][0]),))), "outside smoke-2-0")
+
+    def test_an_uncommitted_receipt_is_not_read(self):
+        repo, out = self.receipt(readout="1")
+        (repo / REL / "root/log-smoke/READOUT").write_text("0\n")  # the working tree says 0; HEAD says 1
+        self.assertRefused(self.tool(repo, out), "READOUT")
+
+    def test_a_receipt_path_that_is_not_plain_refuses(self):
+        repo, out = self.receipt()
+        self.assertRefused(self.tool(repo, out, receipt="docs/orchestration/state/x/../x/smoke-fetch"), "plain repo path")
+        self.assertRefused(self.tool(repo, out, receipt="notdocs/smoke-fetch"), "plain repo path")
+
+
+if __name__ == "__main__":
+    unittest.main()
