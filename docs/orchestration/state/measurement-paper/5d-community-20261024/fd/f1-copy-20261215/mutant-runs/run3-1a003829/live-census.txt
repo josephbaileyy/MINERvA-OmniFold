@@ -1,0 +1,103 @@
+test_a_corrupted_partial_fails_the_verify (__main__.Copy.test_a_corrupted_partial_fails_the_verify) ... ok
+test_a_dest_parent_component_swapped_to_a_link_refuses (__main__.Copy.test_a_dest_parent_component_swapped_to_a_link_refuses) ... ok
+test_a_final_present_before_its_copy (__main__.Copy.test_a_final_present_before_its_copy) ... ok
+test_a_final_replaced_after_its_link (__main__.Copy.test_a_final_replaced_after_its_link) ... ok
+test_a_final_replaced_while_its_post_link_hash_reads (__main__.Copy.test_a_final_replaced_while_its_post_link_hash_reads) ... ok
+test_a_final_that_appears_before_the_link (__main__.Copy.test_a_final_that_appears_before_the_link) ... ok
+test_a_partial_edited_in_place_after_its_hash (__main__.Copy.test_a_partial_edited_in_place_after_its_hash) ... ok
+test_a_partial_name_taken_before_the_open (__main__.Copy.test_a_partial_name_taken_before_the_open) ... ok
+test_a_replaced_partial_takes_no_final (__main__.Copy.test_a_replaced_partial_takes_no_final) ... ok
+test_a_retained_parent_swap_with_other_bytes_writes_nothing (__main__.Copy.test_a_retained_parent_swap_with_other_bytes_writes_nothing)
+read 2's BLOCKER (2), accepted as disclosed (director 2026-12-15) with this STOP test: f1b3 is renamed after ... ok
+test_a_second_copy_refuses (__main__.Copy.test_a_second_copy_refuses) ... ok
+test_a_source_changed_after_its_copy (__main__.Copy.test_a_source_changed_after_its_copy) ... ok
+test_a_source_changed_before_the_open (__main__.Copy.test_a_source_changed_before_the_open) ... ok
+test_a_source_directory_replaced_during_the_verify (__main__.Copy.test_a_source_directory_replaced_during_the_verify) ... ok
+test_a_source_grown_during_the_read (__main__.Copy.test_a_source_grown_during_the_read) ... ok
+test_a_source_in_the_wrong_directory (__main__.Copy.test_a_source_in_the_wrong_directory) ... ok
+test_a_source_parent_rebuilt_during_the_copy (__main__.Copy.test_a_source_parent_rebuilt_during_the_copy) ... ok
+test_a_source_touched_during_the_read (__main__.Copy.test_a_source_touched_during_the_read) ... ok
+test_a_source_tree_swapped_between_directory_opens_refuses (__main__.Copy.test_a_source_tree_swapped_between_directory_opens_refuses) ... ok
+test_a_source_with_the_pinned_size_but_other_bytes_writes_nothing (__main__.Copy.test_a_source_with_the_pinned_size_but_other_bytes_writes_nothing) ... ok
+test_a_verified_final_edited_after_its_link_is_withdrawn (__main__.Copy.test_a_verified_final_edited_after_its_link_is_withdrawn) ... ok
+test_a_wrong_pin_takes_no_final (__main__.Copy.test_a_wrong_pin_takes_no_final) ... ok
+test_another_instance_holds_the_lock (__main__.Copy.test_another_instance_holds_the_lock) ... ok
+test_copy_refuses_an_existing_dest (__main__.Copy.test_copy_refuses_an_existing_dest) ... ok
+test_copy_runs_the_closing_check (__main__.Copy.test_copy_runs_the_closing_check) ... ok
+test_copy_then_verify (__main__.Copy.test_copy_then_verify) ... ok
+test_dest_renamed_away_during_the_copy (__main__.Copy.test_dest_renamed_away_during_the_copy) ... ok
+test_dest_replaced_during_the_copy (__main__.Copy.test_dest_replaced_during_the_copy) ... ok
+test_pass1_a_linked_ancestor (__main__.Copy.test_pass1_a_linked_ancestor) ... ok
+test_pass1_a_linked_f1b3 (__main__.Copy.test_pass1_a_linked_f1b3) ... ok
+test_pass1_a_linked_source_dir (__main__.Copy.test_pass1_a_linked_source_dir) ... ok
+test_pass1_a_linked_source_subdir (__main__.Copy.test_pass1_a_linked_source_subdir) ... ok
+test_pass1_link_missing_and_hardlink (__main__.Copy.test_pass1_link_missing_and_hardlink) ... ok
+test_pass1_size (__main__.Copy.test_pass1_size) ... ok
+test_the_source_root_and_f1b3_are_never_listed (__main__.Copy.test_the_source_root_and_f1b3_are_never_listed)
+the fixture's SRC_ROOT and f1b3 are search-only (0111) and prep is 000: listing either, or opening prep, ... ok
+test_the_trace_stays_in_scope (__main__.Copy.test_the_trace_stays_in_scope)
+read 1: every filesystem call of a copy and a verify, traced in the test copy, names only the walk's ... ok
+test_usage (__main__.Copy.test_usage) ... ok
+test_verify_refuses_without_dest (__main__.Copy.test_verify_refuses_without_dest) ... ok
+test_every_filesystem_call_goes_through_a_checked_descriptor (__main__.Fence.test_every_filesystem_call_goes_through_a_checked_descriptor)
+structural (ast, not regex): directories are reached only by walk() (each component O_NOFOLLOW through the ... ok
+test_neither_file_names_a_protected_path (__main__.Fence.test_neither_file_names_a_protected_path) ... ok
+test_no_read_listed_or_written_path_relates_to_a_protected_path (__main__.Fence.test_no_read_listed_or_written_path_relates_to_a_protected_path) ... ok
+test_the_36_and_the_union (__main__.Fence.test_the_36_and_the_union) ... ok
+test_the_launcher_makes_one_connect_with_the_exact_command (__main__.Fence.test_the_launcher_makes_one_connect_with_the_exact_command) ... ok
+test_the_launcher_names_no_cfs_path_and_the_script_one (__main__.Fence.test_the_launcher_names_no_cfs_path_and_the_script_one) ... ok
+test_the_one_protected_path_under_the_source_root_is_an_untouched_sibling (__main__.Fence.test_the_one_protected_path_under_the_source_root_is_an_untouched_sibling)
+f1b3/prep is on cov2d's protected list: the walk passes through f1b3 (O_PATH, never read or listed) to gen5d and gst; ... ok
+test_the_structural_check_refuses_an_absolute_dir_fd_call (__main__.Fence.test_the_structural_check_refuses_an_absolute_dir_fd_call)
+read 2's MAJOR 9: the check itself refuses an added os.open(DEST_PARENT, ..., dir_fd=DFD[0]) ... ok
+test_check_passes_on_the_committed_launcher (__main__.Generator.test_check_passes_on_the_committed_launcher) ... ok
+test_check_refuses_drift_crlf_and_mode (__main__.Generator.test_check_refuses_drift_crlf_and_mode) ... ok
+test_script_sha_is_the_script (__main__.Generator.test_script_sha_is_the_script) ... ok
+test_the_port_diff_is_current (__main__.Generator.test_the_port_diff_is_current)
+port-vs-2211.diff is what make_f1_copy.py --diff writes from LR's files at LR_REV and this package's ... ok
+test_a_battery_refuses_on_linux (__main__.Launcher.test_a_battery_refuses_on_linux) ... ok
+test_a_blank_receipt_time_refuses_before_the_connect (__main__.Launcher.test_a_blank_receipt_time_refuses_before_the_connect) ... ok
+test_a_changed_script_refuses (__main__.Launcher.test_a_changed_script_refuses) ... ok
+test_a_failed_end_receipt_is_not_exit_0 (__main__.Launcher.test_a_failed_end_receipt_is_not_exit_0) ... ok
+test_a_launcher_that_is_not_the_gos_refuses (__main__.Launcher.test_a_launcher_that_is_not_the_gos_refuses) ... ok
+test_a_snapshot_that_cannot_be_scanned_refuses (__main__.Launcher.test_a_snapshot_that_cannot_be_scanned_refuses) ... ok
+test_cert_refusals (__main__.Launcher.test_cert_refusals) ... ok
+test_check_only (__main__.Launcher.test_check_only) ... ok
+test_copy_sends_the_snapshot_and_the_exact_command (__main__.Launcher.test_copy_sends_the_snapshot_and_the_exact_command) ... ok
+test_go_sha_and_token (__main__.Launcher.test_go_sha_and_token) ... ok
+test_launcher_usage (__main__.Launcher.test_launcher_usage) ... ok
+test_power_refused (__main__.Launcher.test_power_refused) ... ok
+test_snaproot_must_be_a_private_plain_directory (__main__.Launcher.test_snaproot_must_be_a_private_plain_directory) ... ok
+test_ssh_rc_is_the_exit (__main__.Launcher.test_ssh_rc_is_the_exit) ... ok
+test_tape_in_the_script_refuses (__main__.Launcher.test_tape_in_the_script_refuses) ... ok
+test_the_step_rechecks_the_cert_before_its_connect (__main__.Launcher.test_the_step_rechecks_the_cert_before_its_connect) ... ok
+test_the_window_closing_before_the_connect_stops_it (__main__.Launcher.test_the_window_closing_before_the_connect_stops_it) ... ok
+test_verify_mode (__main__.Launcher.test_verify_mode) ... ok
+test_window_refusals (__main__.Launcher.test_window_refusals) ... ok
+test_files_equal_the_committed_sums (__main__.Records.test_files_equal_the_committed_sums) ... ok
+test_files_equal_the_survival_receipt (__main__.Records.test_files_equal_the_survival_receipt) ... ok
+test_live_constants (__main__.Records.test_live_constants) ... ok
+test_a_changed_final (__main__.Verify.test_a_changed_final) ... ok
+test_a_changed_sums_file (__main__.Verify.test_a_changed_sums_file) ... ok
+test_a_final_and_record_that_agree_off_the_pin (__main__.Verify.test_a_final_and_record_that_agree_off_the_pin) ... ok
+test_a_final_deleted_during_the_verify (__main__.Verify.test_a_final_deleted_during_the_verify) ... ok
+test_a_final_replaced_while_it_is_hashed (__main__.Verify.test_a_final_replaced_while_it_is_hashed) ... ok
+test_a_final_rewritten_during_the_verify (__main__.Verify.test_a_final_rewritten_during_the_verify) ... ok
+test_a_final_with_two_links (__main__.Verify.test_a_final_with_two_links) ... ok
+test_a_hard_linked_sums_file_is_refused_unread (__main__.Verify.test_a_hard_linked_sums_file_is_refused_unread) ... ok
+test_a_malformed_record (__main__.Verify.test_a_malformed_record) ... ok
+test_a_missing_lock_is_not_recreated (__main__.Verify.test_a_missing_lock_is_not_recreated) ... ok
+test_a_missing_record (__main__.Verify.test_a_missing_record) ... ok
+test_a_record_replaced_after_its_read (__main__.Verify.test_a_record_replaced_after_its_read) ... ok
+test_a_record_replaced_while_its_final_is_hashed (__main__.Verify.test_a_record_replaced_while_its_final_is_hashed) ... ok
+test_a_record_with_a_third_line (__main__.Verify.test_a_record_with_a_third_line) ... ok
+test_a_source_changed_during_the_closing_check (__main__.Verify.test_a_source_changed_during_the_closing_check) ... ok
+test_a_source_changed_since_the_copy (__main__.Verify.test_a_source_changed_since_the_copy) ... ok
+test_an_extra_name (__main__.Verify.test_an_extra_name) ... ok
+test_dest_renamed_away_during_the_verify (__main__.Verify.test_dest_renamed_away_during_the_verify) ... ok
+test_the_sums_file_replaced_after_its_read (__main__.Verify.test_the_sums_file_replaced_after_its_read) ... ok
+
+----------------------------------------------------------------------
+Ran 91 tests in 18.734s
+
+OK

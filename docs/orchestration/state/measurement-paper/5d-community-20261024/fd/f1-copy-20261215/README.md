@@ -1,6 +1,6 @@
 # F1 GENIE v3 inputs: CFS copy (f1-copy-20261215)
 
-Owner: tier3-design. Status: **read 1 FAIL, fixed (`reads/read1/`); read 2 FAIL, fixed or disclosed (`reads/read2/`); mutant run 2
+Owner: tier3-design. Status: **read 1 FAIL, fixed (`reads/read1/`); read 2 FAIL, fixed or disclosed and ACCEPTED (`reads/read2/`); mutants 87/87 killed (`mutant-runs/run3-1a003829/`); cov2d fence
 pending. NOT run.** Nothing here has connected to NERSC.
 
 ## Why
@@ -145,8 +145,7 @@ connect_f1_copy.sh <launcher sha256> <F1CFSVERIFY token> verify           # its 
 
 ## Still to do before the GO request
 
-1. Mutant run 2 at the PR head (87 mutants), FC1 light or under an ops slot GO. Run 1 at 48592fe4 gave 74/75, with
-   SRC_LISTED INVALID as read 1 predicted.
+1. Done: mutant run 3 at 1a003829, 87/87 killed, census MATCH (`mutant-runs/run3-1a003829/`).
 2. Done: the director ACCEPTED read 2's two BLOCKERs AS DISCLOSED (2026-12-15), with the STOP test
    test_a_retained_parent_swap_with_other_bytes_writes_nothing, the mutant PREHASH_PIN_SWAP and KNOWN_ISSUES KI-133.
 3. cov2d's fence: the families F1CFSCOPY and F1CFSVERIFY, plus the protection confirmation above.
