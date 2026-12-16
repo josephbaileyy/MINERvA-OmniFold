@@ -258,16 +258,15 @@ fails, the driver refuses a witness on the main element's node (a STOP, never a 
     python3 -B a3-comparator/test_a3_comparator.py       # needs commit af09d830a's objects: FAILS without them
     (cd a3-comparator && python3 -B mutants_a3.py <the root of a clone of the commit> > mutants-a3.txt)
 
-**Linux parity of `test_ll5d_scripts.py` (power-predicate, 2026-12-15; replaces ens-build's 2026-12-12 paragraph).**
-On omni-fleet (Linux) the suite is 52 of 52 OK with 0 skipped, at the head of the PR that carries this paragraph (based
-on main `1a31b3f5`), and `fill_ll5d_pins.py --check` is OK. `Launcher` and `Fetch` have been green on Linux since #2170.
-The last red, `Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so`, is a platform race in the test, and the
-test now splits by platform. It TERMs the whole process group, and the login's console is `exec > >(tee -a
-"$PW/logs/login.log")`, a process in that group, so the tee dies too. The login records whichever of its PIPE and TERM
-traps runs first: TERM on macOS, PIPE on Linux, where the cleanup log says `STOP SIGPIPE (the log tee or the connection
-is gone)`. The state is the same either way: rc 2, no scancel, `AFTER SUBMITTED: ids=[...] stay queued`. So on Linux
-the test accepts either STOP reason, and on macOS it still requires `STOP signal TERM`. The mislabel in the login is KI
-127 (owner ens-build); this change is its test side only. Before SUBMITTED, both paths cancel every job.
+**Linux parity of `test_ll5d_scripts.py` (power-predicate, 2026-12-15; KI 127 fix by ens-build, PR #2210).**
+On omni-fleet (Linux) the suite is 52 of 52 OK with 0 skipped, and `fill_ll5d_pins.py --check` is OK. `Launcher` and
+`Fetch` have been green on Linux since #2170. `Login.test_a_TERM_after_SUBMITTED_leaves_the_jobs_and_says_so` TERMs the
+whole process group, as the remote `timeout` does. Before KI 127's fix the login's console tee died with the group, the
+login's next write raised SIGPIPE, and on Linux the PIPE trap ran first, so the STOP said `SIGPIPE (the log tee or the
+connection is gone)` (#2201 accepted that label on Linux only). The tee now ignores TERM (`>(trap '' TERM; exec tee -a
+...)`): on every platform the STOP is `signal TERM`, and the living tee records it in `login.log`; the test requires
+both. Mutant `L-tee-dies-on-TERM` restores the old tee line (`mutants-ki127-20261215.txt`: killed). The state never
+differed: rc 2, no scancel, `AFTER SUBMITTED: ids=[...] stay queued`; before SUBMITTED, every path cancels every job.
 
 ## Still owed
 
