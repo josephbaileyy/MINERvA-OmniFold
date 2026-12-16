@@ -268,7 +268,7 @@ connection is gone)` (#2201 accepted that label on Linux only). The tee now igno
 both. Mutant `L-tee-dies-on-TERM` restores the old tee line (`mutants-ki127-20261215.txt`: killed). The state never
 differed: rc 2, no scancel, `AFTER SUBMITTED: ids=[...] stay queued`; before SUBMITTED, every path cancels every job.
 
-**The fetch prints the head of a failed member's stderr (the director, 2026-12-16; ens-build, PR <this PR>).** The rerun's main
+**The fetch prints the head of a failed member's stderr (the director, 2026-12-16; ens-build, PR #2223).** The rerun's main
 task 169 failed on one member's exit code 129 although every check passed. The fetch's 60-line tail of its .err held only
 the bottom of a native backtrace (an atexit callback during Python shutdown); the fault itself is at the top of the
 156 KB file. `ll5d_fetch.sh` now also prints `== HEAD <path> (the first 8000 of N bytes)` before the tail, for the .err of
