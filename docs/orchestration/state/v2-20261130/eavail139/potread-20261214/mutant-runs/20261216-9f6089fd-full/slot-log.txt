@@ -1,0 +1,6 @@
+CHAIN start 2026-12-16T18:43:42Z pid=2747354 gate=2359504
+GATE open 2026-12-16T19:16:23Z
+START head=9f6089fdd581e922308ee245c3fe4b8dd08c11a7 2026-12-16T19:16:24Z runner_pid=3957918 lstart=[Wed Dec 16 19:16:23 2026] nice=19 BLAS=1 stop=5400s
+END head=9f6089fdd581e922308ee245c3fe4b8dd08c11a7 2026-12-16T20:27:43Z rc=0 peak_procs=8 tmp_left=[] last=[MUTANTS killed=117/117 survivors=-]
+TREE clean at 9f6089fdd581e922308ee245c3fe4b8dd08c11a7 after the run
+CHAIN done 2026-12-16T20:27:43Z
