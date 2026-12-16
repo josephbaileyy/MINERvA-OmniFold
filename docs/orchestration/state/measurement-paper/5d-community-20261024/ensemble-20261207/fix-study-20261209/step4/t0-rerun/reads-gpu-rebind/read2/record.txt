@@ -1,0 +1,9 @@
+T0 GPU re-bind, READ 2 (delta, the LAST read: director cap 2026-12-15) of power-predicate's fix cb00ea0b..7b8e3099cbabb1568f25aa1c8ade4308608355fc.
+reader: codex-school (CODEX_HOME=$HOME/.codex-school), model gpt-6.2-sol (run header), reasoning effort high, sandbox read-only; requested by tier3-design
+via: ~/director-tools/hub/outside_read.sh (P01 gate); p01-filter.txt + packet-manifest.txt are the gate's own output
+argv: as ../read1/record.txt
+packet (git archive of 7b8e3099, flattened): sbatch_fs4_t0.sh, fs4_t0_derived.py, delta.diff (git diff cb00ea0b 7b8e3099), job-script-vs-main.diff (git diff 4c9c0d0b 7b8e3099 -- the job script), read1-report.txt (read 1 verbatim), test_fs4_t0.excerpt.py (lines 1-179 + 883-end), fs4_t0_mutation.excerpt.py (lines 1-32 + 53-end); PROMPT.md = prompt.txt
+start 2026-12-15T22:00:50Z, end 2026-12-15T22:02:30Z, wrapper rc 0; last.md 3557 B (= codex-school-report.txt, verbatim); no limit or flag line in the err log
+VERDICT: FAIL. RESOLVED: QOS, --gres=none, MemTotal, EXPECTED_TESTS. Findings: xargs stand-in record interleave (test flake);
+--only made repeatable + unmatched refuses (runner, outside the order); queue-order mutant named the wrong test; gpu_debug_*
+not covered. Fix list sent to power-predicate 2026-12-16 (one commit; no read 3; its targeted mutants confirm the fixes).

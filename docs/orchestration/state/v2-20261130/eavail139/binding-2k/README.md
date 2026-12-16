@@ -71,6 +71,10 @@ the parent must be at its pin.
   python`, an empty `PYTHONHOME`, and `sys.prefix`. Read 2 added `export HOME=/global/homes/j/josephrb` before
   activation, as order 3 sets it (`eav139_order3.sbatch:36`), so the submit's `HOME=/tmp` never reaches the job body.
   `bin/python` (not order 3's `python3`) is the name the parent launcher runs, and job 60201984 ran it from this env.
+- **E9 (the director, 2026-12-15): one m3246_g gpu node.** `--account=m3246_g --constraint=gpu --nodes=1
+  --gpus-per-node=4 --exclusive` (ORDER3-BINDING.md §18; with the connect's `--qos=debug` sacct shows `gpu_debug`); the
+  job uses no GPU. The CPU fallback is `git revert` of the 12-15 commits. Mutants: the targeted run at `2d3f1262`
+  killed the six 2k rows 6/6 (E9_* and GATE_*), with order 3's nine (`../binding-order3/receipts/mutants-gpu-2d3f1262/`).
 - **E8: a failed `git status` counts as dirty** (read 1). The parent counted lines from `git status | wc -l`, so a
   failing `git status` counted as clean.
 
@@ -105,11 +109,12 @@ The 135 config and the PV ladder's code are untouched.
 ## Stage 2: the prep job's connect, derived (`make_connect_2k.py`)
 
 `eav139_2k_prep_connect.sh` is ORDER 3's generated job connect (`../binding-order3/eav139_order3_connect.sh`, sha256
-`7afb77b6…`, the bytes of DIR-RULING-O3R7F-DRIVERS-20261214's run tree at main `012d9cc6`) changed by the named
+`521422ec…` since 12-15: the rev 10 m3246_g job, ORDER3-BINDING.md §18; before it `7afb77b6…`, the bytes of
+DIR-RULING-O3R7F-DRIVERS-20261214's run tree at main `012d9cc6`) changed by the named
 `BLOCKS` and nothing else. Each block's first and last lines match exactly once, the blocks come in parent order, and
 every other line is kept byte for byte (the test checks this). The parent's local gates, fleet power predicate, cert,
 awake block, EAV139_LOG, squeue fence with its cov2d exemptions, sacct fence, showquota rule, purge-age listing,
-CPU-balance gate, sacct registration and remote stat + re-hash of the products are therefore order 3's reviewed code.
+m3246_g balance gate (was the CPU-balance gate), sacct registration and remote stat + re-hash of the products are therefore order 3's reviewed code.
 
 **It is generated only once `config-139.json` is committed.** Its FILES_SHA pins that file, so `--out` refuses before
 order 3's FETCH. `render()` also requires the config to be `make_pvl_config139.py`'s output (`--check`) on the order 3
@@ -126,7 +131,7 @@ generator writes from it, and the connect `render()` gives, all in its own clone
 | jobscript | no job script is written: `sbatch --test-only $SBOPTS` reads the committed launcher from stdin |
 | deploy | the job root must NOT exist: `umask 077; mkdir` (never `-p`) in its existing, link-free parent, then the deploy clone at M; `binding-files.sha256` in |
 | remote-sha | every pinned file re-hashed in the deploy |
-| cpu-nodes / cpu-msg / cpu-arg | the CPU gate reads the launcher's `#SBATCH --nodes=1` (held 0.33 node-h) |
+| gate-comment / gate-binds / nodes / nodes-msg / gate-arg | (12-15, were cpu-*) the m3246_g gate reads the launcher: exactly one `#SBATCH --account=m3246_g` and one `#SBATCH --constraint=gpu`, no `-A`/`-C` or other `--account`/`--constraint` line, and its `#SBATCH --nodes=1` (held 0.33 node-h, at most half the m3246_g balance) |
 | submit | `sbatch --parsable $SBOPTS <ROOT>/deploy/<launcher> <ROOT>/deploy <M> <ROOT>/out` |
 | fetch-tar | first a listing of every entry of `<ROOT>/out` (`find -printf '%y|%s|%P'`: type, size, path), then a tar of its small files only (`prep/*.json`, `inventory/*.jsonl`, `logs/*.log`, each under 64 MiB); the extractor refuses any member that is not a plain regular file under those three directories, or is 64 MiB or more |
 | evidence | over stdout AND stderr (the launcher's refusals go to stderr): exactly ONE `[pvl] config-139 sha256` line, at the COMMITTED config's sha256, and exactly ONE `[pvl] prep rc=` line, which must be `rc=0 end=<UTC>`; no `[pvl] refusing`, failed-step or `[STOP]` line. Both inventories (`prep-cdef`, `prep-ratios-L-5D-PV`) non-empty. The listing: top level only the directories prep, inventory, logs and tmp; outside tmp only files and directories; its files equal to the fetched files, size for size. The ratio files are exactly `tune_v1`, each config vertex, its `_sq` fallback, and `ratios.json` (no cells file), each at the sha256 the job listed. Each one is a usable `pvl-ratio/1` file: its vertex name; the rung's axes and FINE edges, read from `pvl_lib.py` by `ast` and passed as JSON; one finite positive number per cell (65856, `pvl_lib.row_weight`'s terms). `tune_v1` is the identity, with every r = 1. A vertex file carries `source`/`reference` at the config's pins and k > 0. A `_sq` file carries `fallback_of`, k > 0 and `base_ratio_sha256` = its vertex file. `ratios.json`: schema, rung, axes, `n_cells`, inputs at the config's pins, `code` at this connect's pins of `pvl_ratios.py`/`pvl_lib.py`, and every row and fallback at its fetched file |
@@ -232,7 +237,7 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
   2026-12-14) said NOT GO-READY. Read 2 (the same account, model and effort; scoped; the LAST read) said NOT GO-READY.
   Both sets of dispositions are below. Both read records are under `reads/`.
 - **The cost basis for the GO:** prep job 60201984 at 135 took 318 s and 0.0883 node-h (all rungs). One rung on
-  debug for 0:20 is held at ≤ 0.34 node-h by its TimeLimit; the CPU gate holds 0.33.
+  debug for 0:20 is held at ≤ 0.34 node-h by its TimeLimit; the CPU gate holds 0.33 (since 12-15 the m3246_g gate, the same 0.33).
 - cov2d FAMILIES: `eav139_pvl139` (it matches none of the pair rules R1–R4).
 
 ### Read 1 of stages 1+2: dispositions
