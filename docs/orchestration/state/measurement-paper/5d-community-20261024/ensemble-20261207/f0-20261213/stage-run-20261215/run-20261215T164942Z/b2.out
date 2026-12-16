@@ -1,0 +1,7 @@
+inputs: source hsi /home/j/josephrb/mnv-at-risk-20261111/shared_inputs.tar
+inputs: stream bytes=1564460032 md5=678b4c4300169eefa5940e368d1f23dc sha256=3d3648a70c407230eb77263be7e668129dba7971f5bd42ad8651c7ea308d879c rc=0 end_of_archive=1564459008 trailer_bytes=1024 trailer_zero=True
+f0b: source hsi /home/j/josephrb/mnv-at-risk-20261111/f0b.tar
+f0b: stream bytes=1590736896 md5=c95d3c2b87639ca09009b628ed396056 sha256=cd942d15d7a6e8753df194003e4d13ad20c8da199f502223ce5b3ee401054a0a rc=0 end_of_archive=1590735872 trailer_bytes=1024 trailer_zero=True
+bank_detector: source hsi /home/j/josephrb/cov2d-protected-stream-20261206/cov2d-protected-stream-20261206.tar
+bank_detector: stream bytes=4785049600 md5=2aed32e8c881d0ab97f8bf07b4e8ca52 sha256=65baa6a1ca09991f0dde14243cafebbd086bf9905dbd79b008da7c42609e61d2 rc=0 end_of_archive=4785046528 trailer_bytes=3072 trailer_zero=True
+PASS staged 248 files, 3727556401 bytes, under /pscratch/sd/j/josephrb/eav139-f0-stage-20261213
