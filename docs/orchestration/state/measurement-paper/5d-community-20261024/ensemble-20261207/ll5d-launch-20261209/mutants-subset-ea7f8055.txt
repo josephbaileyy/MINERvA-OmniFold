@@ -108,3 +108,15 @@ killed 3 of 3
 mutant worktree clean at end
 worktree removed
 END 2026-12-16T08:49:10Z head=ea7f80553481491c9431057262ef5702e70211b4 rc=0
+
+#################### DISPOSITIONS (appended 2026-12-16 after the run; the run output above is unchanged)
+# V-sup-skipped-unscanned: FIXTURE bug (test_ll5d_scripts.FIND_SHIM listed symlinks; GNU find -type f does not). Shim
+#   fixed at e35744c1; KILLED in the rerun, mutants-subset-rerun-e35744c1.txt.
+# V-sup-first-step-ok: EQUIVALENT, ACCEPTED by the director 2026-12-16 ~13:1xZ; retired from mutants_verify.py.
+#   Mutant at verify_ll5d_class.py:340: 'need(re.fullmatch(r"[0-9]+", fid) is not None and sfirst_id' -> 'need(True and sfirst_id'.
+#   :291 sfirst_id = re.findall(r"^first job ([0-9]+)$", region, re.M)   :338 fid = str(sfirst.get("slurm_job"))
+#   :340-343 need(D and B and R, ...) with D = re.fullmatch(r"[0-9]+", fid) is not None, B = sfirst_id == [fid],
+#   R = the State/ExitCode/JobName clauses. Every element of sfirst_id is a non-empty ASCII [0-9]+ capture with no
+#   newline ($ under re.M stops before it; [0-9] is the literal ASCII range in both patterns), so B implies D, and
+#   D and B and R == B and R for every input; no side effects (fullmatch is pure). No STOP test can tell them apart.
+#   V-sup-first-id-unbound (removes B) is KILLED (via D) by the step-id test.

@@ -326,7 +326,8 @@ old one:
   tests (the power predicate skips them off the one `fleet-hosts.txt` host), so the 3 `C-tasks-*` mutants and the 10
   power-skipped suite tests ran on omni-fleet: all killed, 0 skips. On the VM: c6 11/11, scripts 11/11, verify 48/50.
   The 2 survivors: `V-sup-first-step-ok` is EQUIVALENT (`sfirst_id` holds only `[0-9]+` matches, so the id binding
-  already refuses a step id) and is retired; `V-sup-skipped-unscanned` survived because the shared find shim
+  already refuses a step id: B `sfirst_id == [fid]` implies D, `verify_ll5d_class.py` :291, :338, :340-343; ACCEPTED by
+  the director 12-16) and is retired; `V-sup-skipped-unscanned` survived because the shared find shim
   (`test_ll5d_scripts.FIND_SHIM`) listed symlinks, which GNU `find -type f` never does, so the fixture's MANIFEST named
   the symlinked record the real fetch prints only as SKIPPED. The shim now skips symlinks, and the mutant is killed
   (checked on a copy). Rerun `mutants-subset-rerun-e35744c1.txt`: it and the 9 `F-*` Fetch mutants (the shim's users)
