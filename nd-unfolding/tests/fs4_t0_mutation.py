@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().parent
 ND = HERE.parent
 REPO = ND.parent
 T = "test_fs4_t0"
-EXPECTED_TESTS = 83  # 78 + the GPU re-bind's 5 (DIR-ORDER-T0-GPU-REBIND-20261215)
+EXPECTED_TESTS = 84  # 78 + the GPU re-bind's 5 (DIR-ORDER-T0-GPU-REBIND-20261215) + KI-136's 1
 EN, QU, JOB, PARENT, DER = "fs4_t0_entry.py", "fs4_t0_queue.py", "sbatch_fs4_t0.sh", "sbatch_fd_stab.sh", \
     "tests/fs4_t0_derived.py"
 # Tests with no mutant here, and why
@@ -242,6 +242,9 @@ MUTATIONS = [
     ("the smoke's build loses its --queue", JOB, 'QARG=(--queue "$OUT/smoke.tsv"); else', "QARG=(); else",
      "test_smoke_then_full"),
     # 9. the T0 fix (2026-12-10): job 62963719's placement and its unstaged fine ratios
+    ("a check step's srun rc is not tested (KI-136)", JOB,
+     ' || { echo "[stab] refusing: node $k\'s check step exited $? in srun" >&2; exit 7; }', "",
+     "test_a_check_step_that_srun_fails_after_its_host_line_refuses"),
     ("a check step's host is not compared", JOB, '    [ "$hn" = "${HOSTS[$k]} $NCPU" ] ||', '    [ "${hn#* }" = "$NCPU" ] ||',
      "test_a_check_step_on_the_wrong_host_refuses"),
     ("the host list's length is not checked", JOB, '[ "${#HOSTS[@]}" = "$NODES" ] ||', 'true ||',

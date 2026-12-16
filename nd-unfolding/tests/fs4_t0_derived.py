@@ -146,7 +146,8 @@ SBATCH_T0 = {
         '[ "${#HOSTS[@]}" = "$NODES" ] || { echo "[stab] refusing: the job\'s host list has ${#HOSTS[@]} hosts, not $NODES" >&2; '
         'exit 7; }',
         'for k in $(seq 0 $((NODES - 1))); do',
-        f'    hn=$({SRUN} bash -c \'echo "$(hostname) $(nproc)"\' 2>> "$L/env.log")',
+        f'    hn=$({SRUN} bash -c \'echo "$(hostname) $(nproc)"\' 2>> "$L/env.log") || '
+        '{ echo "[stab] refusing: node $k\'s check step exited $? in srun" >&2; exit 7; }',
         '    echo "node $k: host=${HOSTS[$k]} step=\'$hn\' of $NCPU CPUs" >> "$L/env.log"',
         '    [ "$hn" = "${HOSTS[$k]} $NCPU" ] || { echo "[stab] refusing: node $k\'s step is \'$hn\', not \'${HOSTS[$k]} $NCPU\'" '
         '>&2; exit 7; }',
