@@ -749,7 +749,9 @@ class SBatch(unittest.TestCase):
         self.assertLess(self.SRC.index("C-NULL PASS"), self.SRC.index("for i in 1 2 3 4 5 6 7 8"))
 
     def test_the_job_is_one_debug_node_for_30_min(self):
-        for line in ("#SBATCH -q debug", "#SBATCH -N 1", "#SBATCH -t 00:30:00", "#SBATCH -A m3246"):
+        # 12-15: one m3246_g gpu debug node (the director: the critical-path jobs leave the m3246 CPU allocation)
+        for line in ("#SBATCH -q debug", "#SBATCH -N 1", "#SBATCH -t 00:30:00", "#SBATCH -A m3246_g", "#SBATCH -C gpu",
+                     "#SBATCH --gpus-per-node=4", "#SBATCH --exclusive"):
             self.assertIn(line + "\n", self.SRC)
 
     def test_the_driver_runs_verify_before_build_verify_after(self):
