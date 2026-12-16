@@ -74,7 +74,7 @@ class Reprice(unittest.TestCase):
             (root / f"log-smoke/node-{k}/{t}.end").write_text("1400.0\n")
         run(["git", "-C", str(repo), "init", "-q"])
         run(["git", "-C", str(repo), "add", "-A"])
-        c = run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-qm", "fx"])
+        c = run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=fixture", "commit", "-qm", "fx"])
         self.assertEqual(c.returncode, 0, c.stderr)
         o = d / "out"
         o.mkdir()
