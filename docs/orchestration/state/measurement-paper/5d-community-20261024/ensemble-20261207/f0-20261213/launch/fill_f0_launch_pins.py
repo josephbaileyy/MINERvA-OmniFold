@@ -33,7 +33,7 @@ PROT = "docs/orchestration/state/pscratch-listing-20261212/package/prot.txt"
 
 
 def bound_files() -> list[str]:
-    gates = [f"{F0}/gates/{f}" for f in ("f0_gates.py", "sbatch_f0_member.sh", "tables/SHA256SUMS",
+    gates = [f"{F0}/gates/{f}" for f in ("f0_gates.py", "sbatch_f0_member.sh", "sbatch_f0_pack.sh", "tables/SHA256SUMS",
                                          "tables/f0-members.json", "tables/f0-reads.tsv",
                                          "tables/delete-receipt-1123db85.tsv")]
     stage = [f"{F0}/stage/tables/f0-read-set.tsv"]

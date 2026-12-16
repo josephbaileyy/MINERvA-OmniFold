@@ -1,13 +1,24 @@
 #!/bin/bash
-# F0 rows 1-4 smoke fetch (saul), built from arrays-a's fetch_arrays_a.sh (its plain(), show() and MANIFEST loop carried
-# unchanged), sent on stdin by connect_f0.sh as `bash -s fetch <PW name>`. Read-only: it prints what a smoke PW holds,
-# for the fleet to commit UNREAD. No npz is printed; each npz's sha256 is in the MANIFEST (the smoke verdict compares
-# them with the reference digests).
-#   PW name: eav139-f0-smoke-<UTC> under PS. A postfetch PW is never fetched: its OUT is the connect's own stdout.
-# Printed: sacct of the jobs named in PW/cpu.jobid and PW/gpu.jobid, and only if they carry this package's job names
-# (a partial submit is reported as such); the logs the smoke writes, by name: PW/logs/*.out (each job's stdout),
-# *.log (the login's, each job's setup log), *.txt (the cancel record, the sbatch lines) and tee.rc; census.json and
-# census.sha256; rerun-<pool>-<member>.json and manifest-<pool>-<member>.tsv of the smoke member, each pool; then a
+# F0 rows 1-4 fetch (saul), built from arrays-a's fetch_arrays_a.sh (its plain(), show() and MANIFEST loop carried
+# unchanged), sent on stdin by connect_f0.sh as `bash -s fetch <PW name>`. Read-only: it prints what a smoke, packsmoke
+# or submit PW holds, for the fleet to commit UNREAD. No npz is printed; each npz's sha256 is in the MANIFEST (the
+# verdict compares them with the reference digests).
+#   PW name: eav139-f0-<smoke|packsmoke|submit>-<UTC> under PS. A postfetch PW is never fetched: its OUT is the
+#   connect's own stdout.
+# Printed: the job list PW/jobids.txt ("<id> <name>" per line, as the login wrote it on each sbatch), read ONCE through
+# descriptors checked against the path (read 3 finding 11), printed only if every line is an id and a name of this PW's
+# mode (smoke eav139_f0s_<pool>, packsmoke eav139_f0k_<pool>, submit eav139_f0p_<pool>_<NNN>), else a diagnostic only,
+# nothing is asked of sacct and the fetch is rc 3 (no file: a partial submit, reported as such). Its byte count is
+# checked against the bytes read (a NUL, a lost trailing newline or a line appended during the read: read 4 finding 7).
+# Each pair is then BOUND to this PW (read 3 finding 10, read 4 finding 6): one sacct -X of the ids must give, for each
+# id, one row with exactly its name and a SubmitLine whose words are, at their positions, `-J <name> -o
+# <PW>/logs/%x_%j.out <PW>/job/sbatch_f0_<member|pack>.sh <PW> <M> <producer>` then the member and its pool, or the
+# pool and the pack's members; sacct (job and steps) is asked for the bound ids only, and every row it prints is
+# checked to be a bound id's (a row of another job is a FETCH-ERROR, not printed); a pair that does not bind is a
+# FETCH-ERROR. The logs, by name: each bound job's stdout logs/<name>_<id>.out and environment log
+# logs/env-<pool>-<id>.log; for each member a BOUND SubmitLine names (never a glob): logs/member-<pool>-<m>.log,
+# status/member-<pool>-<m>.rc, rerun-<pool>-<m>.json and manifest-<pool>-<m>.tsv; the login's own logs/login.log,
+# cancel.txt, sbatch-lines.txt, submit-journal.txt and tee.rc; census.json and census.sha256; job/jobs.tsv; then a
 # MANIFEST of every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). Not under set -u.
 # Content is printed only from a PLAIN file: no newline in its path, every component below PW a real directory or file
 # (no symlink), one hard link, not under deploy/, no ".npz" anywhere in its name; anything else is listed as SKIPPED,
@@ -15,13 +26,15 @@
 # find the same file (device, inode, links): a path changed between the checks and the read is SKIPPED or an error,
 # never followed; each walk also checks that PW itself is the directory first seen (device and inode). (A file or PW
 # swapped away and back between the open and the second walk is not caught: the PW is this
-# account's own, written only by the smoke's jobs, which have ended when the verdict reads a fetch.)
+# account's own, written only by its own jobs, which have ended when the verdict reads a fetch.)
 set +o posix                                # an inherited POSIXLY_CORRECT would make a failed exec redirection fatal
 PS=/pscratch/sd/j/josephrb
 [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
-[[ $2 =~ ^eav139-f0-smoke-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an F0 smoke PW name: $2"; exit 2; }
+[[ $2 =~ ^eav139-f0-(smoke|packsmoke|submit)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an F0 smoke, packsmoke or submit PW name: $2"; exit 2; }
 PW=$PS/$2
-MEMBER=f4_genie_cv_half_s970000             # the smoke member (login_f0.sh, f0_gates.py smoke)
+case "${BASH_REMATCH[1]}" in                # the job names this PW's mode submits (login_f0.sh NAME_RE, per mode)
+  smoke) NRE='^eav139_f0s_(cpu|gpu)$' ;; packsmoke) NRE='^eav139_f0k_(cpu|gpu)$' ;; submit) NRE='^eav139_f0p_(cpu|gpu)_[0-9]{3}$' ;;
+esac
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
 PWID=$(stat -c %d:%i "$PW") && [[ $PWID =~ ^[0-9]+:[0-9]+$ ]] || { echo "STOP cannot stat $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
@@ -49,18 +62,87 @@ same() {   # same <path> <fd>...: each open fd is the file the path names now (d
   want=$(stat -c '%d:%i:%h' "$p") || return 1
   for fd in "$@"; do got=$(stat -L -c '%d:%i:%h' "/dev/fd/$fd") && [ "$got" = "$want" ] || return 1; done
 }
-ids=
-for k in cpu gpu; do
-  [ -e "$PW/$k.jobid" ] || [ -L "$PW/$k.jobid" ] || { echo "$k job: none recorded"; continue; }
-  plain "$PW/$k.jobid" || { echo "$k job: SKIPPED (not a plain file)"; continue; }
-  id=$(cat "$PW/$k.jobid" 2>/dev/null)
-  if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: unreadable id file"; fi
-done
-[ -n "$ids" ] || echo "jobs: none recorded (partial submit)"
-if [ -n "$ids" ]; then
-  echo "== sacct $ids"
-  sacct -j "$ids" -P --name=eav139_f0s_cpu,eav139_f0s_gpu -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES \
-    || fail "sacct rc $?"
+PIDS=(); PNAMES=()
+J=$PW/jobids.txt
+if [ ! -e "$J" ] && [ ! -L "$J" ]; then
+  echo "jobs: none recorded (partial submit)"
+elif ! plain "$J"; then
+  fail "jobids.txt is not a plain file (not read; sacct not asked)"
+elif ! exec 6< "$J" 7< "$J"; then
+  exec 6<&- 7<&-; fail "jobids.txt unreadable (sacct not asked)"
+elif ! same "$J" 6 7; then
+  exec 6<&- 7<&-; fail "jobids.txt changed between the check and the read (not read; sacct not asked)"
+else
+  js=$(stat -L -c %s /dev/fd/7) && [[ $js =~ ^[0-9]+$ ]] || js=
+  jh=$(sha256sum <&6) && jh=${jh%% *} && [[ $jh =~ ^[0-9a-f]{64}$ ]] || { jh=; fail "sha256sum jobids.txt"; }
+  jl=$(cat <&7) || { jl=; fail "jobids.txt unreadable (sacct not asked)"; }
+  exec 6<&- 7<&-
+  jb=$(printf '%s\n' "$jl" | wc -c) && jb=${jb//[^0-9]/} || jb=
+  if [ -z "$js" ] || [ "$jb" != "$js" ]; then   # read 4 finding 7: the bytes read are the file's, one newline each
+    jh=; fail "jobids.txt is $js bytes, its lines $jb (a NUL, no trailing newline, or written during the read)"
+  fi
+  n=0; bad=; ids=(); nms=()
+  while IFS= read -r line; do
+    n=$((n + 1)); id=${line%% *}; name=${line#* }
+    if [[ $id =~ ^[0-9]+$ && $name =~ $NRE ]]; then ids+=("$id"); nms+=("$name")
+    else bad=1; echo "jobids.txt line $n is not an id and a name of this PW's mode (the file is not printed)"; fi
+  done <<< "$jl"
+  if [ -n "$bad" ] || [ -z "$jh" ]; then fail "jobids.txt holds a line of another form (sacct not asked)"
+  elif [ "${#ids[@]}" = 0 ]; then echo "jobs: none recorded (partial submit)"
+  else
+    PIDS=("${ids[@]}"); PNAMES=("${nms[@]}")
+    echo "== FILE jobids.txt sha256=$jh lines=${#PIDS[@]}"; printf '%s\n' "$jl"; echo
+  fi
+fi
+BIDS=(); BNAMES=(); BMEMS=()
+bindline() {   # bindline <name> <SubmitLine>: prints the members (pool:member ...) if the line runs this PW's job script
+  # with this name at its positions (read 4 finding 6), else nothing and rc 1
+  local name=$1 sl=" $2 " pool w=() m out=()
+  pool=${name#eav139_f0?_}; pool=${pool%%_*}
+  [[ $sl == *" -J $name -o $PW/logs/%x_%j.out $PW/job/sbatch_f0_"* ]] || return 1
+  read -r -a w <<< "${sl#*" -J $name -o $PW/logs/%x_%j.out $PW/job/sbatch_f0_"}"
+  [ "${w[1]}" = "$PW" ] && [[ ${w[2]} =~ ^[0-9a-f]{40}$ && ${w[3]} =~ ^[0-9a-f]{40}$ ]] || return 1
+  case "${w[0]}" in
+    member.sh) [ "${#w[@]}" = 6 ] && [ "${w[5]}" = "$pool" ] || return 1; out=("$pool:${w[4]}") ;;
+    pack.sh)   [ "${#w[@]}" -ge 6 ] && [ "${w[4]}" = "$pool" ] || return 1
+               for m in "${w[@]:5}"; do out+=("$pool:$m"); done ;;
+    *) return 1 ;;
+  esac
+  for m in "${out[@]}"; do [[ ${m#*:} =~ ^[A-Za-z0-9_.-]+$ ]] || return 1; done
+  echo "${out[*]}"
+}
+if [ "${#PIDS[@]}" -gt 0 ]; then
+  # one sacct row per id: exactly its name, and a SubmitLine that runs THIS PW's own job script (a PW name is unique)
+  sb=$(sacct -X -n -P -j "$(IFS=,; echo "${PIDS[*]}")" -o JobID,JobName,SubmitLine); src=$?
+  if [ "$src" != 0 ]; then
+    fail "sacct (the pairs) rc $src"
+  else
+    for ((x = 0; x < ${#PIDS[@]}; x++)); do
+      id=${PIDS[$x]}; name=${PNAMES[$x]}; hit=0; ok=0; mems=
+      while IFS= read -r row; do
+        [ "${row%%|*}" = "$id" ] || continue
+        hit=$((hit + 1)); rest=${row#*|}
+        [ "${rest%%|*}" = "$name" ] && mems=$(bindline "$name" "${rest#*|}") && ok=1
+      done <<< "$sb"
+      if [ "$hit" = 1 ] && [ "$ok" = 1 ]; then
+        BIDS+=("$id"); BNAMES+=("$name"); read -r -a mm <<< "$mems"; BMEMS+=("${mm[@]}")
+        echo "job $id $name bound to this PW (members ${mems})"
+      else fail "job $id $name is not bound to this PW (sacct rows $hit; name and this PW's job script at its position: $ok)"; fi
+    done
+  fi
+fi
+if [ "${#BIDS[@]}" -gt 0 ]; then
+  echo "== sacct ${BIDS[*]}"
+  sa=$(sacct -j "$(IFS=,; echo "${BIDS[*]}")" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES)
+  src=$?
+  [ "$src" = 0 ] || fail "sacct rc $src"
+  while IFS= read -r row; do                     # read 4 finding 6: only the bound ids' rows (job and steps)
+    [ -n "$row" ] || continue
+    id=${row%%|*}; base=${id%%.*}
+    if [ "$row" = "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES" ]; then echo "$row"
+    elif [[ $id =~ ^[0-9]+(\.[A-Za-z0-9_+-]+)?$ && " ${BIDS[*]} " == *" $base "* ]]; then echo "$row"
+    else fail "sacct printed a row of a job not bound to this PW: [${row%%|*}] (not printed)"; fi
+  done <<< "$sa"
 fi
 show() {   # show <plain path>: two descriptors, then the second walk; each command's status checked before the header
   local h s
@@ -72,11 +154,23 @@ show() {   # show <plain path>: two descriptors, then the second walk; each comm
   exec 4<&- 5<&-
 }
 if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then
-  logs=("$PW"/logs/*.out "$PW"/logs/*.log "$PW"/logs/*.txt "$PW"/logs/tee.rc)
+  logs=()
+  for ((x = 0; x < ${#BIDS[@]}; x++)); do
+    pool=${BNAMES[$x]#eav139_f0?_}; pool=${pool%%_*}
+    logs+=("$PW/logs/${BNAMES[$x]}_${BIDS[$x]}.out" "$PW/logs/env-$pool-${BIDS[$x]}.log")
+  done
+  for m in "${BMEMS[@]}"; do logs+=("$PW/logs/member-${m%%:*}-${m#*:}.log"); done   # bound members only (read 4 f. 6)
+  logs+=("$PW"/logs/login.log "$PW"/logs/cancel.txt "$PW"/logs/sbatch-lines.txt "$PW"/logs/submit-journal.txt "$PW"/logs/tee.rc)
 else
   logs=(); { [ -e "$PW/logs" ] || [ -L "$PW/logs" ]; } && echo "== SKIPPED logs (not a plain directory; nothing under it listed)"
 fi
-for f in "${logs[@]}" "$PW"/census.json "$PW"/census.sha256 "$PW"/rerun-{cpu,gpu}-"$MEMBER".json "$PW"/manifest-{cpu,gpu}-"$MEMBER".tsv; do
+if [ -d "$PW/status" ] && [ ! -L "$PW/status" ]; then
+  for m in "${BMEMS[@]}"; do logs+=("$PW/status/member-${m%%:*}-${m#*:}.rc"); done
+elif [ -e "$PW/status" ] || [ -L "$PW/status" ]; then
+  echo "== SKIPPED status (not a plain directory; nothing under it listed)"
+fi
+for m in "${BMEMS[@]}"; do logs+=("$PW/rerun-${m%%:*}-${m#*:}.json" "$PW/manifest-${m%%:*}-${m#*:}.tsv"); done
+for f in "${logs[@]}" "$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv; do
   [ -e "$f" ] || [ -L "$f" ] || continue
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, a newline, deploy/ or npz)"; fi
 done
