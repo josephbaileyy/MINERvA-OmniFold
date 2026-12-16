@@ -55,7 +55,7 @@
 -SF_SHA=d5a3f62b74c701a01627dd3b4bbef9a80bd87b1ba0b81c6db04d05763c9194a6
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
-+SL_SHA=e73264d9617e5e11cb6bdc7601ce7fe8ffaf8672efb05676cac729f5196faf25
++SL_SHA=c3a4112a76fcb6e252b0a1fbe66e95c24414365e32572d83fad385cf1d4d03b8
 +SF_SHA=df44aff8d3d0196ec1b6f15cfd64bf2456b2f8a93942bc522d60d37c90cc0f16
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
@@ -359,11 +359,11 @@
 -04cd289e66c4a465b923f37e6ecee140546f818b31618df9158af19a09972392  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/rerun-manifest.tsv
 -c3a9d969ac3e24e048409f64be5af031873dca636689807d69420bf5b277c5f3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/pilot_refs.py
 +cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
-+9466b5ea00fe0ba9b9753235d759acad4685451bd7b21235dc368517b9cf7b62  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
++2f4937d9dfbb7bfeeff219482f5fb282ea5b68b7ec91ef02b729f89a9f159173  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
 +47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
-+5b8d3400a8b527407089d12c25d156eda51811971061521710058dabdaa9d8ec  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
++4af51121d666eaa8d6d2f011de31f1e451d8cfd426df3fa56f6294900021b4fb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 +35134f702210c60aa1cbda698a21f9819b644ebd2e94f7d2a321e31b1059c547  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-+35ca10e898ecae1b5d0e5b29e18630054cbd682a715988b81fd002af898ab465  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
++a15b17010365fd69e11689cf6296e528074d4bfd3f66341235495a3b729da187  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 +c88e2baa6204ce08e261e737f5e5936b6874ce8df79496415dd684540f15b3e0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 +fe13c82102b211961a3caaefffc93cd8d5cba1cf4862110ae6725bf8c63a3869  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 +dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json
@@ -955,7 +955,7 @@
  import json
  import re
  import sys
-@@ -35,20 +45,80 @@
+@@ -35,20 +45,125 @@
  
  TOL_S = 5
  LANES = 4                                   # run_pilot.LANES (the test binds the two)
@@ -978,8 +978,7 @@
 +TABLE_STEPS: dict = {}
  LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 +#: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
-+CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39",
-+              "laterals139": "l39", "periods139": "p39"}
++CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39", "laterals139": "l39", "periods139": "p39"}
 +ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
  
  
@@ -1026,6 +1025,52 @@
 +    return pre, blocks, i
 +
 +
++def evidence_block(raw: bytes, path: str, pw: str) -> bytes:
++    """The ONE evidence block ``== FILE <path>`` of a fetch whose FILE blocks and log tails interleave (lateral-redump's
++    fetcher, which does not escape its tails, and final-members' fetch_f.sh, which does), read three ways that must
++    agree (read 1 of the rebind classes, MAJOR B):
++    - top level: walking the fetch from its first byte, each ``== FILE`` header's body skipped by its byte count, the
++      path has exactly ONE header, its body that header's byte count, sha256 and newline;
++    - line-anchored: ``== FILE <path> `` begins exactly one line anywhere in the bytes, so a header forged in an
++      unescaped tail, or a forged header whose byte count swallows the real one, refuses (fetch_f's ``|== FILE``
++      escape is not counted);
++    - listed: the fetch's LAST ``== MANIFEST`` section (find's every file under ``pw``) lists the path, relative to
++      ``pw``, at that sha256 and size, so a block for a file the PW does not hold refuses."""
++    key = re.escape(f"== FILE {path} ".encode())
++    if len(re.findall(rb"(?m)^" + key, raw)) != 1:
++        raise Unreadable(f"{path}: not exactly one line begins its == FILE header")
++    top, i = [], 0
++    while i < len(raw):
++        j = raw.find(b"\n", i)
++        nxt = len(raw) if j < 0 else j + 1
++        m = FILE_HEAD.fullmatch(raw[i:nxt].rstrip(b"\n"))
++        if not m:
++            i = nxt
++            continue
++        n = int(m[3])
++        body = raw[nxt:nxt + n]
++        if m[1].decode() == path:
++            if len(body) != n or raw[nxt + n:nxt + n + 1] != b"\n" or hashlib.sha256(body).hexdigest() != m[2].decode():
++                raise Unreadable(f"the block {path} is not its header's bytes, sha256 and newline")
++            top.append(body)
++        i = nxt + n + 1
++    if len(top) != 1:
++        raise Unreadable(f"{path}: {len(top)} top-level blocks, not one")
++    heads = [m.end() for m in re.finditer(rb"(?m)^== MANIFEST[^\n]*\n", raw)]
++    if not heads or not path.startswith(pw + "/"):
++        raise Unreadable(f"{path}: no == MANIFEST section, or the path is not under {pw}")
++    rel, rows = path[len(pw) + 1:], []
++    for line in raw[heads[-1]:].split(b"\n"):
++        if line.startswith(b"end=") or not line:
++            break
++        f = line.split(b"\t")
++        if len(f) == 3 and f[2].decode(errors="replace") == rel:
++            rows.append((f[0].decode(errors="replace"), f[1].decode(errors="replace")))
++    if rows != [(hashlib.sha256(top[0]).hexdigest(), str(len(top[0])))]:
++        raise Unreadable(f"{path}: the MANIFEST does not list {rel} once at the block's sha256 and size")
++    return top[0]
++
++
  def sacct_rows(text):
 -    m = re.search(r"^== sacct [^\n]*\n(JobID\|[^\n]*)\n(.*?)(?=^== |\Z)", text, re.S | re.M)
 +    pre, _, _ = fetch_sections(text.encode())
@@ -1039,7 +1084,7 @@
          if col not in head:
              raise Unreadable(f"the sacct header has no {col} column")
      rows = []
-@@ -65,14 +135,14 @@
+@@ -65,14 +180,14 @@
  
  
  def fetched_files(text):
@@ -1059,7 +1104,7 @@
      return out
  
  
-@@ -83,53 +153,212 @@
+@@ -83,53 +198,212 @@
          return False
  
  
@@ -1285,7 +1330,7 @@
          steps = sorted(((int(r["JobID"].rsplit(".", 1)[1]), r) for r in rows
                          if re.fullmatch(rf"{re.escape(job)}\.\d+", r["JobID"])), key=lambda t: t[0])
          steps = [r for _, r in steps]
-@@ -137,7 +366,25 @@
+@@ -137,7 +411,25 @@
              if "gres/gpu" in r["AllocTRES"]:
                  ok = False
                  lines.append(f"FAIL {name} {job} step {r['JobID']} ({r['JobName']}) holds GPUs: {r['AllocTRES']}")
@@ -1312,7 +1357,7 @@
          live = state in LIVE
          if not live and rec is None:
              ok = False
-@@ -146,6 +393,7 @@
+@@ -146,6 +438,7 @@
              ok = False
              lines.append(f"FAIL {name} {job}: {len(steps)} steps, {count} members")
          n_waves = -(-count // LANES) if count is not None else -(-len(steps) // LANES)
@@ -1320,7 +1365,7 @@
          for w in range(n_waves):
              group = steps[w * LANES:(w + 1) * LANES]
              size = min(LANES, count - w * LANES) if count is not None else None
-@@ -160,18 +408,39 @@
+@@ -160,18 +453,39 @@
              if not group:
                  if live:
                      lines.append(f"--   {label}: not reached ({state})")
@@ -1360,7 +1405,7 @@
                      continue
                  ok = False
                  lines.append(f"FAIL {label}: only {len(group)} of {size} steps started: "
-@@ -185,6 +454,10 @@
+@@ -185,6 +499,10 @@
                  continue
              spread = (max(starts) - min(starts)).total_seconds()
              good = spread <= TOL_S

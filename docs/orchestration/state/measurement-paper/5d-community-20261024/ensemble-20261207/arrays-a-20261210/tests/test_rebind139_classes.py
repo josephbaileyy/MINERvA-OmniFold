@@ -22,8 +22,15 @@ under test:
 * periods139: the 33 members are the C_PL,5D fine-grid rows except 5b_ALL (PA, PB and PC, each the period plus 10
   bootstraps), in one table group per period. The one anchor is 5b_ALL on U-B lane 0's dump and background, C-BIND
   against U-B's 1065176a. The validation is P's mP marker, and one wrong run.json field refuses.
-* Driver: check_table passes both tables. check_rebind139 refuses each class-defining value replaced, and
-  fetch_block_once refuses a header printed twice, a forged header that swallows the real one, and a bad body.
+* Driver: check_table passes both tables, naming the independently listed members. check_rebind139 refuses each
+  class-defining value replaced: the validation's fetch, done marker, run.json fields, executed and reference code;
+  the rebind manifest (26 entries, ONE PW, stage 1's pins, receipts, inputs-139.json unchanged); each member's
+  re-pointed pair, reads, --out, template (every other argv token, pinned by a digest this file recomputes from the
+  task lines and from final-members' mP argv), cmd, code set and input_roots; periods139's anchor. dump_tables_139
+  and check_anchors_139 refuse their forgeries on these classes' tables.
+* EvidenceBlock: check_packing's evidence_block reads both real fetches and refuses a header printed twice, a forged
+  header for another path that swallows the real one, a mid-line header, a bad body, a header forged in an unescaped
+  tail for a file the PW lacks, and a MANIFEST row that is absent, repeated or at another digest.
 """
 import copy
 import hashlib
@@ -128,7 +135,9 @@ def p_run(**over):
     doc = {"verdict": "PASS", "mode": "reproduction", "controls": {"C-BIND": {"pass": True}}, "definition": "135",
            "writer": "s5p_numerics", "data_classes": ["C_PL,5D"], "wrapper_code_sha256": wrap,
            "code": {f"{PS}{PW_P}/deploy/producer-{PRODUCERS[1]}/{k}": v for k, v in p_code().items()},
-           "reference_code_sha256": {}}
+           # as a real record holds it (run 3's): the reference code by .py basename, plus non-code candidate keys
+           "reference_code_sha256": {"candidate": "R", **{Path(k).name: v for k, v in p_code().items()
+                                                           if k.endswith(".py")}}}
     doc.update(over)
     return doc
 
@@ -364,15 +373,18 @@ class Periods(unittest.TestCase):
                  "writer": p_run(writer="s5p_universe"), "class": p_run(data_classes=["laterals"]),
                  "wrapper": p_run(wrapper_code_sha256={"ensemble_data.py": "0" * 64, "ensemble_common.py": "0" * 64})}
         code = dict(p_run()["code"])
-        code[next(iter(code))] = "0" * 64
-        cases["executed"] = p_run(code=code)
+        k = next(iter(code))
+        code[k] = "0" * 64                  # the record agrees with itself; the producer's file is not that digest
+        cases["executed"] = p_run(code=code, reference_code_sha256={**p_run()["reference_code_sha256"],
+                                                                    Path(k).name: "0" * 64})
         for why, run in cases.items():
-            with self.subTest(why=why), self.assertRaises(mt.Refused) as cm:
+            with self.subTest(why=why), self.assertRaisesRegex(mt.Refused, "is not the executed" if why == "executed"
+                                                               else f"'{why}'"):
                 build_per(p_fetched(p_files(run=run)))
-            if why != "executed":
-                self.assertIn(why, str(cm.exception))
-        with self.assertRaises(mt.Refused):                     # a done marker that does not bind its run.json
+        with self.assertRaisesRegex(mt.Refused, "'done'"):      # a done marker that does not bind its run.json
             build_per(p_fetched(p_files(done={"schema": "ensemble-data/1", "verdict": "PASS", "products": {}})))
+        with self.assertRaisesRegex(mt.Refused, "reference_code_sha256"):   # read 1 MINOR: the runtime's code pins
+            build_per(p_fetched(p_files(run=p_run(reference_code_sha256={"candidate": "R"}))))
 
     def test_a_fetch_that_failed_or_prints_a_header_twice_refuses(self):
         end = self.raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]
@@ -388,8 +400,9 @@ class Periods(unittest.TestCase):
         inner = self.raw[i:j - 1]
         fake = f"== FILE {VAL_P}/notes.txt sha256={sha(inner)} bytes={len(inner)}\n".encode()
         swallowed = self.raw[:i] + fake + self.raw[i:j] + self.raw[i:j] + self.raw[j:]
-        for why, raw in (("rc", failed), ("error", error), ("twice", twice), ("swallowed", swallowed)):
-            with self.subTest(why=why), self.assertRaises(mt.Refused):
+        for why, raw in (("rc=0", failed), ("FETCH-ERROR", error), ("not exactly one line", twice),
+                         ("not exactly one line", swallowed)):
+            with self.subTest(why=why), self.assertRaisesRegex(mt.Refused, why):
                 build_per(raw)
 
     def test_the_tail_escapes_a_forged_header(self):
@@ -399,10 +412,43 @@ class Periods(unittest.TestCase):
         for vf in (None, f"{PFETCH}", f"{FM}/smoke-p-run/fetch-20261217T100000Z/s.out:{'0' * 64}"):
             with self.subTest(vf=vf), injected({}), self.assertRaisesRegex(mt.Refused, "--validation-fetch"):
                 mt.build_periods139(str(REPO), BASE, PRODUCERS[1], vf)
-        with self.assertRaises(mt.Refused):                     # the fetch's bytes are not the named sha256
+        with self.assertRaisesRegex(mt.Refused, "is not 0{64}"):   # the fetch's bytes are not the named sha256
             build_per(self.raw, fetch_sha="0" * 64)
         with injected({}), self.assertRaisesRegex(mt.Refused, "producer"):
             mt.build_periods139(str(REPO), BASE, PRODUCERS[0], f"{PFETCH}:{sha(self.raw)}")
+
+
+#: run 3's validation blocks, measured once from its committed fetch (daa66887) and pinned here
+LAT_DONE_SHA = "95bb2a43e794c8c201ab56cb45dac22ed3c4e010c1fd096282d7397a7adf2d17"
+LAT_RUN_SHA = "685dc45f9a804313ef29677aa539f89fe3f2f68d69e70561488ad2e78d9324e7"
+
+
+def independent_template_sha(argvs):
+    """The test's own templating of the four re-pointed values (as ra.argv_templates is specified)."""
+    out = {}
+    for name, argv in argvs.items():
+        a = list(argv)
+        for k in ("--npz", "--expect-npz-sha256", "--bkg", "--expect-bkg-sha256"):
+            a[a.index(k) + 1] = "{" + k + "}"
+        out[name] = a
+    return sha(json.dumps(out, sort_keys=True, separators=(",", ":")))
+
+
+def period_argv(name, npz, bkg):
+    """A periods139 argv computed from final-members' committed mP argv (5b_ALL's own 135 argv): its --tag the
+    period's, its --pairs the bootstrap's, its four input values the given pair."""
+    P, b = re.fullmatch(r"5b_(P[ABC]|ALL)_b(-|[0-9]+)_j-", name).groups()
+    argv = list(json.loads(show(f"{FM}/tables/period-members.json"))["attempts"][0]["producer_argv"])
+    for k, val in (("--npz", npz[0]), ("--expect-npz-sha256", npz[1]), ("--bkg", bkg[0]),
+                   ("--expect-bkg-sha256", bkg[1]), ("--tag", f"5b_{P}")):
+        argv[argv.index(k) + 1] = val
+    [i] = [i for i, t in enumerate(argv) if t.startswith("--pairs=")]
+    argv[i] = "--pairs=-:-" if b == "-" else f"--pairs={b}:-"
+    return argv
+
+
+def obj_anchors(t):
+    return t.get("anchors", {}).get("members", [])
 
 
 class Driver(unittest.TestCase):
@@ -417,19 +463,39 @@ class Driver(unittest.TestCase):
         need_history(self)
         self.tmp = tempfile.TemporaryDirectory()
         self.w = Path(self.tmp.name)
-        for rel, data in [*self.lat_files.items(), *self.per_files.items(), (mt.RB_INPUTS, MANIFEST),
-                          (ti.FETCH, STAGE1_RAW), (PFETCH, self.praw), (mt.LAT_VAL_FETCH, show(mt.LAT_VAL_FETCH))]:
+        receipts = {e["receipt"] for e in ENTRIES.values()} - {ti.FETCH}
+        files = [*self.lat_files.items(), *self.per_files.items(), (mt.RB_INPUTS, MANIFEST), (ti.FETCH, STAGE1_RAW),
+                 (PFETCH, self.praw), (mt.LAT_VAL_FETCH, show(mt.LAT_VAL_FETCH)),
+                 *((p, show(p)) for p in (mt.mpt.WRAPPER, mt.COMMON, mt.RB_TABLE, ra.REBIND139_INPUTS139["path"],
+                                          *receipts))]
+        for rel, data in files:
             (self.w / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.w / rel).write_bytes(data if isinstance(data, bytes) else data.encode())
 
     def tearDown(self):
         self.tmp.cleanup()
 
+    def refuses(self, t, cls, why):
+        with self.assertRaisesRegex(ra.Refused, why):
+            ra.check_rebind139(t, cls, self.w)
+
     def test_check_table_passes_both_tables(self):
         self.assertEqual([m["name"] for m in ra.check_table(copy.deepcopy(self.lat), "laterals139", self.w)],
                          [m["name"] for m in self.lat["members"]])
         self.assertEqual(sorted(m["name"] for m in ra.check_table(copy.deepcopy(self.per), "periods139", self.w)),
                          sorted(PERIOD_NAMES))
+
+    def test_check_table_names_the_independent_member_lists(self):
+        lines = show(mt.LAT_TASKS).decode().splitlines()[1:11]
+        tags = [l.split("\t")[l.split("\t").index("--tag") + 1] for l in lines]
+        self.assertEqual([m["name"] for m in ra.check_table(copy.deepcopy(self.lat), "laterals139", self.w)],
+                         [f"{t}_b-_j-" for t in tags])
+
+    def test_the_debug_job_builds_the_steps_its_members_read_keyed_by_dump(self):
+        """read 1 BLOCKER 1: debug_gate compares the receipt's table_steps with these keys, never member names"""
+        self.assertEqual(ra.debug_table_steps(self.lat, "laterals139"),
+                         {"lat_Muon_Energy_MINOS_1_v2", "lat_BeamAngleX_1_v2"})
+        self.assertEqual(ra.debug_table_steps(self.per, "periods139"), {"b5_PA_v2", "b5_PB_v2", "b5_PC_v2"})
 
     def test_check_table_runs_the_class_check(self):
         for cls, t in (("laterals139", self.lat), ("periods139", self.per)):
@@ -438,28 +504,238 @@ class Driver(unittest.TestCase):
                 with self.assertRaisesRegex(ra.Refused, "sentinel"):
                     ra.check_table(copy.deepcopy(t), cls, self.w)
 
+    def test_the_template_pins_are_the_135_argv_computed_independently(self):
+        """laterals: the task lines' argv; periods: final-members' mP argv with each row's --tag and --pairs, plus the
+        anchor at U-B lane 0's values (read 1 MAJOR tests: computed here, not from the code under test)"""
+        lat = {}
+        for line in show(mt.LAT_TASKS).decode().splitlines()[1:11]:
+            argv = line.split("\t")[2:]
+            argv[argv.index("--out") + 1] = "$OUT/product"
+            lat[f"{argv[argv.index('--tag') + 1]}_b-_j-"] = argv
+        self.assertEqual(independent_template_sha(lat), ra.REBIND139["laterals139"]["argv_template_sha256"])
+        dummy = (("/n", "0" * 64), ("/b", "1" * 64))
+        per = {n: period_argv(n, *dummy) for n in PERIOD_NAMES}
+        per["anchor:5b_ALL_b-_j-"] = period_argv("5b_ALL_b-_j-", UB_NPZ, UB_BKG)
+        self.assertEqual(independent_template_sha(per), ra.REBIND139["periods139"]["argv_template_sha256"])
+
+    def test_the_periods_argv_are_the_mP_argv_re_pointed(self):
+        for m in self.per["members"]:
+            P = m["name"].split("_")[1]
+            npz, bkg = entry(f"/b5_{P}_v2.npz"), entry(f"/out/{P}/lat_{P}_bkg.npz")
+            self.assertEqual(m["producer_argv"], period_argv(m["name"], npz, bkg), m["name"])
+        [a] = self.per["anchors"]["members"]
+        self.assertEqual(a["producer_argv"], period_argv(a["name"], UB_NPZ, UB_BKG))
+
+    def test_the_periods_rosters(self):
+        rows = self.per_files[mt.ROSTER_PER139].splitlines()
+        self.assertEqual(rows[:2], ["# ensemble-roster/1", "definition\tclass\twriter\tstem\ttask_argv_sha256"])
+        self.assertEqual(sorted(tuple(r.split("\t")) for r in rows[2:]),
+                         sorted(("139", "C_PL,5D", "s5p_numerics", n,
+                                 sha(self.per_files[f"{mt.ATT_PER139}/{n}/argv.json"])) for n in PERIOD_NAMES))
+        arows = self.per_files[mt.ANCHOR_PER139].splitlines()
+        self.assertEqual(len(arows), 2)
+        self.assertEqual(dict(zip(arows[0].split("\t"), arows[1].split("\t")))["sha256"], UB_REF[1])
+
     def test_check_rebind139_refuses_each_class_value(self):
         def v(t):
             return next(iter(t["validations"].values()))
         cases = {
             "producer": lambda t: t.update(producer_commit="0" * 40),
-            "roster": lambda t: t["roster"].update(path=t["roster"]["path"].replace("-139", "-135")),
-            "manifest": lambda t: t["input_manifest"].update(path=ra.SA139_INPUTS),
-            "done path": lambda t: v(t).update(done=v(t)["done"].replace("/main/", "/repeat/")),
-            "done sha": lambda t: v(t).update(sha256="0" * 64),
-            "fetch path": lambda t: v(t).update(fetch=v(t)["fetch"].replace("fetch-", "fetch-x")),
-            "fetch sha": lambda t: v(t).update(fetch_sha256="0" * 64),
+            "roster or input manifest": lambda t: t["roster"].update(path=t["roster"]["path"].replace("-139", "-135")),
+            "roster or input manifest ": lambda t: t["input_manifest"].update(path=ra.SA139_INPUTS),
+            "is not the done marker": lambda t: v(t).update(done=v(t)["done"].replace("/main/", "/repeat/")),
+            "is not the done marker ": lambda t: v(t).update(sha256="0" * 64),
+            "names no committed fetch": lambda t: v(t).update(fetch=v(t)["fetch"].replace("fetch-", "fetch-x")),
+            "fetch": lambda t: v(t).update(fetch_sha256="0" * 64),
+            "validations are not exactly": lambda t: t.update(validations={"other": v(t)}),
+            "executed code": lambda t: v(t).update(executed={**v(t)["executed"], "x.py": "0" * 64}),
         }
         for cls, base in (("laterals139", self.lat), ("periods139", self.per)):
             ra.check_rebind139(copy.deepcopy(base), cls, self.w)
             for why, edit in cases.items():
                 t = copy.deepcopy(base)
                 edit(t)
-                with self.subTest(cls=cls, why=why), self.assertRaises(ra.Refused):
-                    ra.check_rebind139(t, cls, self.w)
-        # the classes' values are not interchangeable
-        with self.assertRaises(ra.Refused):
+                with self.subTest(cls=cls, why=why):
+                    self.refuses(t, cls, why.strip())
+        with self.assertRaisesRegex(ra.Refused, "producer"):        # the classes' values are not interchangeable
             ra.check_rebind139(copy.deepcopy(self.lat), "periods139", self.w)
+
+    def with_fetch(self, raw):
+        """self.per bound to the p-only fetch ``raw`` at PFETCH (its pin and its done block's digest)."""
+        (self.w / PFETCH).write_bytes(raw)
+        t = copy.deepcopy(self.per)
+        v = next(iter(t["validations"].values()))
+        v["fetch_sha256"] = sha(raw)
+        v["sha256"] = sha(header_block(raw, f"{VAL_P}/ensemble_data.done"))
+        return t
+
+    def test_each_wrong_validation_record_field_refuses(self):
+        """read 1 BLOCKER 3: the driver reads done and run.json itself (rebind_validation)"""
+        cases = {"verdict": p_run(verdict="FAIL"), "mode": p_run(mode="production"),
+                 "C-BIND": p_run(controls={"C-BIND": {"pass": False}}), "definition": p_run(definition="139"),
+                 "writer": p_run(writer="s5p_universe"), "class": p_run(data_classes=["laterals"]),
+                 "wrapper": p_run(wrapper_code_sha256={"ensemble_data.py": "0" * 64, "ensemble_common.py": "0" * 64})}
+        for why, run in cases.items():
+            with self.subTest(why=why):
+                self.refuses(self.with_fetch(p_fetched(p_files(run=run))), "periods139", f"'{why}'")
+        unbound = {"schema": "ensemble-data/1", "verdict": "PASS", "products": {}}
+        self.refuses(self.with_fetch(p_fetched(p_files(done=unbound))), "periods139", "'done'")
+        for why, run in (("empty", p_run(reference_code_sha256={"candidate": "R"})),
+                         ("other digest", p_run(reference_code_sha256={"s5p_numerics.py": "0" * 64}))):
+            with self.subTest(why=why):
+                self.refuses(self.with_fetch(p_fetched(p_files(run=run))), "periods139", "reference_code_sha256")
+        code = dict(p_run()["code"])
+        code[next(iter(code))] = "0" * 64                       # run.json's code is not the table's executed set
+        self.refuses(self.with_fetch(p_fetched(p_files(run=p_run(code=code)))), "periods139", "executed code")
+        self.assertEqual(len(self.with_fetch(self.praw)["members"]), 33)
+        ra.check_rebind139(self.with_fetch(self.praw), "periods139", self.w)
+
+    def test_the_rebind_manifest_and_its_pins(self):
+        """read 1 MAJOR rule 2: the driver parses the manifest against stage 1's table, its receipts and inputs-139"""
+        pw, pairs = ra.rebind_pairs(self.w)
+        self.assertEqual((pw, len(pairs)), (ti.PW, 13))
+        self.assertEqual(pairs["PA"]["npz"], entry("/b5_PA_v2.npz"))
+        doc = json.loads(MANIFEST)
+
+        def put(rel, data):
+            (self.w / rel).write_bytes(data)
+        cases = [
+            ("inputs-139.json", lambda: put(ra.REBIND139_INPUTS139["path"], show(ra.REBIND139_INPUTS139["path"]) + b" ")),
+            ("stage 1's table", lambda: put(mt.RB_TABLE, show(mt.RB_TABLE) + b"\n")),
+            ("26 ensemble-inputs", lambda: put(mt.RB_INPUTS, json.dumps({**doc, "inputs": doc["inputs"][1:]}).encode())),
+            ("26 ensemble-inputs", lambda: put(mt.RB_INPUTS, json.dumps({**doc, "definition": "135"}).encode())),
+            ("ONE stage-1 PW", lambda: put(mt.RB_INPUTS, json.dumps({**doc, "inputs": [
+                {**e, "name": e["name"].replace(ti.PW, "ensemble-rebind139-20261218T000000Z")} if i == 0
+                and e["name"].startswith(ti.PW) else e for i, e in enumerate(sorted(
+                    doc["inputs"], key=lambda e: not e["name"].startswith(ti.PW)))]}).encode())),
+            ("at stage 1's pin", lambda: put(mt.RB_INPUTS, json.dumps({**doc, "inputs": [
+                {**e, "sha256": "1" * 64} if e["name"].endswith("b5_PA_v2.npz") else e for e in doc["inputs"]]}).encode())),
+            ("does not hold", lambda: put(mt.RB_INPUTS, json.dumps({**doc, "inputs": [
+                {**e, "receipt": mt.RB_TABLE} if e["name"].startswith(ti.PW) else e for e in doc["inputs"]]}).encode())),
+        ]
+        for why, edit in cases:
+            with self.subTest(why=why):
+                self.tearDown()                         # a fresh W per case
+                self.setUp()
+                edit()
+                with self.assertRaisesRegex(ra.Refused, why):
+                    ra.rebind_pairs(self.w)
+
+    def edit_argv(self, t, cls, name, fn):
+        """Rewrite member ``name``'s committed argv file by ``fn`` and re-pin it in the table, as a regenerated table
+        would: only the class checks can refuse it."""
+        m = next(m for m in t["members"] if m["name"] == name)
+        rel = f"{ra.REBIND139[cls]['attempts']}/{name}/argv.json"
+        argv = json.loads((self.w / rel).read_bytes())
+        fn(argv)
+        raw = mt.dump(argv).encode()
+        (self.w / rel).write_bytes(raw)
+        m["task_argv_sha256"] = sha(raw)
+        return argv
+
+    def test_each_member_is_its_endpoints_pair_and_the_template(self):
+        """read 1 BLOCKER 2: argv re-pointed values, reads, --out, every other token, the name, cmd, code, roots"""
+        name = "lat_BeamAngleX_1_b-_j-"
+        other = entry("/lat_BeamAngleY_0_v2.npz")
+
+        def opt(k, val):
+            return lambda a: a.__setitem__(a.index(k) + 1, val)
+        argv_cases = {"manifest pair": [opt("--npz", other[0]), opt("--expect-npz-sha256", other[1]),
+                                        opt("--expect-bkg-sha256", "2" * 64), opt("--out", "$OUT/x")],
+                      "argv are not the class's": [opt("--iters", "6")]}
+        for why, edits in argv_cases.items():
+            for fn in edits:
+                with self.subTest(why=why):
+                    self.tearDown()                     # a fresh W per case
+                    self.setUp()
+                    t = copy.deepcopy(self.lat)
+                    self.edit_argv(t, "laterals139", name, fn)
+                    self.refuses(t, "laterals139", why)
+        self.tearDown()
+        self.setUp()
+
+        def mem(t, n=name):
+            return next(m for m in t["members"] if m["name"] == n)
+        cases = {
+            "manifest pair": lambda t: mem(t).update(reads={**mem(t)["reads"], "/pscratch/x": "0" * 64}),
+            "exact reference-free cmd": lambda t: mem(t)["cmd"].__setitem__(mem(t)["cmd"].index("float32"), "float64"),
+            "exact reference-free cmd ": lambda t: mem(t).update(code_sha256={**mem(t)["code_sha256"], "y.py": "0" * 64}),
+            "input_roots": lambda t: t.update(input_roots=sorted(t["input_roots"] + [PS + "extra"])),
+            "not a laterals139 member": lambda t: mem(t).update(name="lat_Nowhere_b-_j-"),
+        }
+        for why, edit in cases.items():
+            t = copy.deepcopy(self.lat)
+            edit(t)
+            with self.subTest(why=why):
+                self.refuses(t, "laterals139", why.strip())
+        t = copy.deepcopy(self.per)
+        self.edit_argv(t, "periods139", "5b_PB_b2003_j-", lambda a: a.__setitem__(a.index("--tag") + 1, "5b_PC"))
+        self.refuses(t, "periods139", "argv are not the class's")
+
+    def test_the_periods_anchor(self):
+        """read 1 MAJOR rule 5: 5b_ALL's name, roster, argv inputs, reference, code and exact cmd"""
+        def a(t):
+            return t["anchors"]["members"][0]
+        cases = {
+            "exactly 5b_ALL": lambda t: a(t).update(name="5b_ALL_b1_j-"),
+            "exactly 5b_ALL ": lambda t: t["anchors"]["roster"].update(path=ra.REBIND139["periods139"]["roster"]),
+            "U-B lane 0": lambda t: a(t).update(reference_sha256="0" * 64),
+            "U-B lane 0 ": lambda t: a(t).update(code_sha256={}),
+            "exact C-BIND cmd": lambda t: a(t)["cmd"].__setitem__(a(t)["cmd"].index("--producer-repo") - 1,
+                                                                  PS + "eav139-u1b/lane0/out/bkg_PA"),
+        }
+        for why, edit in cases.items():
+            t = copy.deepcopy(self.per)
+            edit(t)
+            with self.subTest(why=why):
+                self.refuses(t, "periods139", why.strip())
+        t = copy.deepcopy(self.per)
+        rel = f"{mt.ATT_PER139}/anchor-5b_ALL_b-_j-/argv.json"
+        argv = json.loads((self.w / rel).read_bytes())
+        argv[argv.index("--expect-bkg-sha256") + 1] = "3" * 64
+        (self.w / rel).write_bytes(mt.dump(argv).encode())
+        a(t)["inputs_sha256"][rel] = sha(mt.dump(argv))
+        self.refuses(t, "periods139", "U-B lane 0")
+
+    def test_the_per_dump_table_steps_refuse(self):
+        """read 1 MAJOR tests: dump_tables_139 on these classes' steps"""
+        def steps(t):
+            return t["tables"]
+        cases = {
+            "exactly once": lambda t: steps(t).pop(),
+            "exactly once ": lambda t: steps(t)[1]["members"].append(steps(t)[0]["members"][0]),
+            "is not the DEF 139 --make-table": lambda t: steps(t)[0]["cmd"].__setitem__(-1, "{W}"),
+            "distinct table": lambda t: steps(t)[1].update(path=steps(t)[0]["path"]),
+            "no shared table": lambda t: t.update(table=steps(t)[0]),
+        }
+        for cls, base in (("laterals139", self.lat), ("periods139", self.per)):
+            for why, edit in cases.items():
+                t = copy.deepcopy(base)
+                edit(t)
+                with self.subTest(cls=cls, why=why), self.assertRaisesRegex(ra.Refused, why.strip()):
+                    ra.dump_tables_139(t, ra.CLASSES[cls], t["members"], obj_anchors(t), self.w)
+        t = copy.deepcopy(self.per)                   # a member moved to another period's step: not ONE dump
+        a, b = steps(t)[0], steps(t)[1]
+        b["members"].append(a["members"].pop())
+        next(m for m in t["members"] if m["name"] == b["members"][-1])["table"] = b["path"]
+        with self.assertRaisesRegex(ra.Refused, "ONE pinned dump"):
+            ra.dump_tables_139(t, ra.CLASSES["periods139"], t["members"], obj_anchors(t), self.w)
+
+    def test_the_anchor_roster_check_refuses(self):
+        """read 1 MAJOR tests: check_anchors_139 on periods139's anchor"""
+        def a(t):
+            return t["anchors"]["members"][0]
+        cases = {
+            "anchor roster's U-A products": lambda t: a(t).update(reference_sha256="0" * 64),
+            "C-BIND": lambda t: a(t)["cmd"].append("--reference-free"),
+            "inputs_sha256": lambda t: a(t)["inputs_sha256"].update(extra="0" * 64),
+            "committed files of W": lambda t: a(t)["cmd"].extend(["--read-pins", "{W}/x.json"]),
+        }
+        for why, edit in cases.items():
+            t = copy.deepcopy(self.per)
+            edit(t)
+            with self.subTest(why=why), self.assertRaisesRegex(ra.Refused, why):
+                ra.check_anchors_139(t, ra.CLASSES["periods139"], t["anchors"]["members"], self.w)
 
     def test_another_fetch_holding_the_same_marker_refuses(self):
         """the pin (laterals: run 3's fetch at daa66887) and the path (periods: P's p-only fetch dir) are each the
@@ -470,55 +746,77 @@ class Driver(unittest.TestCase):
         (self.w / mt.LAT_VAL_FETCH).write_bytes(other)
         t = copy.deepcopy(self.lat)
         next(iter(t["validations"].values()))["fetch_sha256"] = sha(other)
-        with self.assertRaisesRegex(ra.Refused, "names no committed fetch"):
-            ra.check_rebind139(t, "laterals139", self.w)
+        self.refuses(t, "laterals139", "names no committed fetch")
         elsewhere = f"{FM}/smoke-p-run/fetch-20261217T100000Z/s.out"
         (self.w / elsewhere).parent.mkdir(parents=True, exist_ok=True)
         (self.w / elsewhere).write_bytes(self.praw)
         t = copy.deepcopy(self.per)
         next(iter(t["validations"].values()))["fetch"] = elsewhere
-        with self.assertRaisesRegex(ra.Refused, "names no committed fetch"):
-            ra.check_rebind139(t, "periods139", self.w)
+        self.refuses(t, "periods139", "names no committed fetch")
 
     def test_a_fetch_error_line_in_the_committed_validation_fetch_refuses(self):
         raw = self.praw.replace(b"== MANIFEST", b"FETCH-ERROR stat x\n== MANIFEST", 1)
         self.assertNotEqual(raw, self.praw)
-        (self.w / PFETCH).write_bytes(raw)
-        t = copy.deepcopy(self.per)
-        next(iter(t["validations"].values()))["fetch_sha256"] = sha(raw)
-        with self.assertRaisesRegex(ra.Refused, "FETCH-ERROR"):
-            ra.check_rebind139(t, "periods139", self.w)
+        self.refuses(self.with_fetch(raw), "periods139", "FETCH-ERROR")
 
     def test_a_failed_committed_validation_fetch_refuses(self):
         raw = self.praw.replace(b" rc=0\n", b" rc=3\n")
         self.assertNotEqual(raw, self.praw)
-        (self.w / PFETCH).write_bytes(raw)
-        t = copy.deepcopy(self.per)
-        next(iter(t["validations"].values()))["fetch_sha256"] = sha(raw)
-        with self.assertRaisesRegex(ra.Refused, "rc=0"):
-            ra.check_rebind139(t, "periods139", self.w)
+        self.refuses(self.with_fetch(raw), "periods139", "rc=0")
 
-    def test_fetch_block_once(self):
-        raw = show(mt.LAT_VAL_FETCH)
-        [v] = self.lat["validations"].values()
-        self.assertEqual(sha(ra.fetch_block_once(raw, LAT_DONE, "f")), v["sha256"])
+
+class EvidenceBlock(unittest.TestCase):
+    """check_packing's evidence_block, which both the generator and the driver read the validation through (read 1
+    MAJOR B): top-level walk, line-anchored header, and the fetch's MANIFEST row must agree."""
+    PW = "/p"
+
+    @staticmethod
+    def block(path, body):
+        return f"== FILE {path} sha256={sha(body)} bytes={len(body)}\n".encode() + body + b"\n"
+
+    def fetch(self, *parts, rows=None):
         body = b'{"x": 1}'
-        good = b"pre\n" + f"== FILE /p/a sha256={sha(body)} bytes={len(body)}\n".encode() + body + b"\nend\n"
-        self.assertEqual(ra.fetch_block_once(good, "/p/a", "f"), body)
-        rest = good[4:]
-        swallow = rest + b"tail\n"                     # a forged header whose byte count covers the real block
+        rows = [(sha(body), len(body), "a")] if rows is None else rows
+        man = b"== MANIFEST (every file under PW except the deploy)\n" + b"".join(
+            f"{s}\t{n}\t{r}\n".encode() for s, n, r in rows)
+        return b"host=h start=s\n" + b"".join(parts) + man + b"end=e rc=0\n"
+
+    def test_the_real_fetches_read(self):
+        need_history(self)
+        raw = show(mt.LAT_VAL_FETCH)
+        pw = f"{PS}ensemble-latredump-20261210b"
+        self.assertEqual(sha(ra.cp.evidence_block(raw, LAT_DONE, pw)), LAT_DONE_SHA)
+        self.assertEqual(sha(ra.cp.evidence_block(raw, LAT_DONE.replace("ensemble_data.done", "run.json"), pw)),
+                         LAT_RUN_SHA)
+        praw = p_fetched()                                  # fetch_f's escaped tail (|== FILE) is not counted
+        self.assertIn(b"\n|== FILE a forged header in a log tail", praw)
+        ra.cp.evidence_block(praw, f"{VAL_P}/ensemble_data.done", f"{PS}{PW_P}")
+
+    def test_each_forgery_refuses(self):
+        body = b'{"x": 1}'
+        real = self.block("/p/a", body)
+        self.assertEqual(ra.cp.evidence_block(self.fetch(real), "/p/a", self.PW), body)
+        inner = real + b"tail\n"
         cases = {
-            "twice": good + rest,
-            "swallowed": b"pre\n" + f"== FILE /p/a sha256={sha(swallow)} bytes={len(swallow)}\n".encode() + swallow
-                         + b"\nend\n",
-            "mid-line": b"pre " + rest,
-            "bad body": good.replace(b'"x": 1', b'"x": 3'),
-            "short": good[:good.index(body) + 3],
-            "absent": b"pre\nend\n",
+            "not exactly one line": self.fetch(real, real),
+            # a block for ANOTHER path whose byte count swallows the real header: one line begins it, no top-level block
+            "top-level blocks": self.fetch(self.block("/p/notes.txt", inner[:-1])),
+            "not exactly one line ": self.fetch(b"pre " + real),
+            "bytes, sha256 and newline": self.fetch(real.replace(b'"x": 1', b'"x": 3')),
+            # a header forged in an unescaped tail, the real file absent from the PW: MANIFEST does not list it
+            "MANIFEST does not list": self.fetch(b"== TAIL log\n" + real, rows=[]),
+            "MANIFEST does not list ": self.fetch(real, rows=[("0" * 64, len(body), "a")]),
+            "MANIFEST does not list  ": self.fetch(real, rows=[(sha(body), len(body), "a")] * 2),
+            "not exactly one line  ": self.fetch(b"nothing\n"),
+            # a MANIFEST section forged in an unescaped tail, listing the forged block; the real (last) one does not
+            "MANIFEST does not list   ": self.fetch(b"== TAIL log\n== MANIFEST forged\n" + f"{sha(body)}\t{len(body)}\ta\n"
+                                                    .encode() + b"\n" + real, rows=[]),
         }
-        for why, raw_ in cases.items():
-            with self.subTest(why=why), self.assertRaises(ra.Refused):
-                ra.fetch_block_once(raw_, "/p/a", "f")
+        for why, raw in cases.items():
+            with self.subTest(why=why), self.assertRaisesRegex(ra.cp.Unreadable, why.strip()):
+                ra.cp.evidence_block(raw, "/p/a", self.PW)
+        with self.assertRaisesRegex(ra.cp.Unreadable, "not under"):
+            ra.cp.evidence_block(self.fetch(real), "/p/a", "/q")
 
 
 if __name__ == "__main__":

@@ -412,8 +412,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True,
-                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139",
-                             "laterals139", "periods139"))
+                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "laterals139", "periods139"))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:

@@ -2317,8 +2317,12 @@ class Cresp139Debug(Base):
     """The cresp139 smoke: its member's table step, and U-B's measured budget (1,292 s) instead of pilot-c's 999 s.
     DebugReceipt's fixture, with this module's CLS patched to cresp139 (its paths and the gate read CLS at call time)."""
 
-    STAMP, CODE, TABLE, ROW = DebugReceipt.STAMP, DebugReceipt.CODE, DebugReceipt.TABLE, DebugReceipt.ROW
+    STAMP, CODE, ROW = DebugReceipt.STAMP, DebugReceipt.CODE, DebugReceipt.ROW
     MEMBERS = [{"name": n} for n in ra.DEBUG_MEMBERS[C139]]
+    # the table's per-dump steps (cresp139: one per member, keyed by the member's name); a non-debug member's step is
+    # not built by the debug job, so the receipt names only the debug member's
+    TABLE = {**DebugReceipt.TABLE, "tables": [*({"member": n, "path": f"table/{n}.table.npz"} for n in ra.DEBUG_MEMBERS[C139]),
+                                              {"member": "mp1s1_zero_b-_j-", "path": "table/mp1s1_zero_b-_j-.table.npz"}]}
     gate, submit_line, failed_check = DebugReceipt.gate, DebugReceipt.submit_line, DebugReceipt.failed_check
 
     def setUp(self):

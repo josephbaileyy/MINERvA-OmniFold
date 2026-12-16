@@ -73,12 +73,15 @@ as a revision. So nothing below is wired to either definition.
   139 tables never mix. C-ROW refuses a column whose `definition`, `input_npz_sha256` or `table_sha256` is not that of
   the table it is read against, even when the entries are equal (second read 3, finding 4; the data wrapper at
   `a3626e38`).
-  - **The rebind manifest** (DIR-RULING-INPUTS-139-REBIND-20261216, revision 4.8). The laterals139 and periods139
-    classes read `inputs-139-rebind-20261216/inputs-139-rebind.json`, built by command
-    (`make_inputs_139_rebind.py`) from committed receipts only. It holds the ten laterals' and three run periods'
+  - **The rebind manifest** (DIR-RULING-INPUTS-139-REBIND-20261216, revision 4.8). The 10 laterals139 members and
+    the 33 periods139 members read `inputs-139-rebind-20261216/inputs-139-rebind.json`, built by command
+    (`make_inputs_139_rebind.py`) from committed receipts only; periods139's one C-ANCHOR, `5b_ALL`, is a C-BIND on
+    U-B lane 0's own inputs and reads no input manifest. The manifest holds the ten laterals' and three run periods'
     patched v2 npz, each paired with its background rebound by the laterals139 stage-1 job. `inputs-139.json` stays
-    byte-identical, and a test fails if it changes. Each class pins its own manifest sha256, and every entry names a
-    committed receipt holding its digest; a test fails if one does not.
+    byte-identical, and a test fails if it changes. Each class table pins the manifest's sha256, and every entry names
+    a committed receipt holding its digest. The array driver re-checks both before any job: the manifest's entries
+    against the stage-1 table and their receipts, and each member's inputs against its entry pair (a test fails if
+    either check is missing).
 - **The validation runs on `DEF=135`.** That covers the pilot (§6), the writer validation and every C-BIND / C-RERUN.
   Only there does a saved reference exist to reproduce exactly.
 - **Production runs on BOTH definitions** (Joseph, relayed by the director on 2026-12-07). Version 2 PUBLISHES on

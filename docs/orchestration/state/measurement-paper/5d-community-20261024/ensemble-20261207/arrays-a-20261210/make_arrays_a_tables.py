@@ -1715,12 +1715,13 @@ def class_validation(repo, commit, producer, fetch, fetch_sha, vdir, klass) -> d
     if not re.fullmatch(rb"end=\S+ rc=0", raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]) or \
             re.search(rb"(?m)^FETCH-ERROR", raw):
         raise Refused(f"{fetch} does not end [end=... rc=0], or prints a FETCH-ERROR")
-    files = fetch_blocks(raw, fetch)
-    done_b, run_b = files.get(f"{vdir}/ensemble_data.done"), files.get(f"{vdir}/run.json")
-    if done_b is None or run_b is None or any(raw.count(f"== FILE {vdir}/{n} ".encode()) != 1
-                                              for n in ("ensemble_data.done", "run.json")):
-        raise Refused(f"{fetch} dumps no done marker and run.json for {vdir}, each exactly once (the driver's "
-                      "fetch_block_once: a header forged in a log tail refuses)")
+    # each block through check_packing's evidence_block (as the driver's check_rebind139 reads it): one top-level block,
+    # one line beginning its header, and the MANIFEST's row for it (read 1 of the rebind classes, MAJOR B)
+    pw = vdir.rsplit("/main/", 1)[0]
+    try:
+        done_b, run_b = (cp.evidence_block(raw, f"{vdir}/{n}", pw) for n in ("ensemble_data.done", "run.json"))
+    except cp.Unreadable as exc:
+        raise Refused(f"{fetch}: {exc}") from None
     done, run = json.loads(done_b), json.loads(run_b)
     wrapper = {Path(p).name: hashlib.sha256(mpt.show(repo, commit, p, binary=True)).hexdigest()
                for p in (mpt.WRAPPER, COMMON)}
@@ -1735,12 +1736,18 @@ def class_validation(repo, commit, producer, fetch, fetch_sha, vdir, klass) -> d
     if failed:
         raise Refused(f"the {klass} validation {vdir}: {failed}")
     executed = deploy_code(run.get("code"), vdir)
+    # the runtime's C-SAMECODE (ensemble_data.validation_code, code_pins): the record's reference_code_sha256 .py
+    # basenames, each the executed file of that basename at its digest (read 1 MINOR: a record without it STOPs every job)
+    ref_code = {k: v for k, v in obj(run.get("reference_code_sha256")).items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)}
+    by_name = {Path(p).name: d for p, d in executed.items()}
+    if not ref_code or any(by_name.get(k) != v for k, v in ref_code.items()):
+        raise Refused(f"the {klass} validation {vdir}: its reference_code_sha256 is empty or not its executed files")
     for path, digest in executed.items():
         if hashlib.sha256(mpt.show(repo, producer, path, binary=True)).hexdigest() != digest:
             raise Refused(f"the {klass} validation: {path} at {producer} is not the executed {digest}")
     return {"done": f"{vdir}/ensemble_data.done", "sha256": hashlib.sha256(done_b).hexdigest(), "fetch": fetch,
             "fetch_sha256": fetch_sha, "executed": executed,
-            "reference_code": {k: v for k, v in obj(run.get("reference_code_sha256")).items() if k.endswith(".py")}}
+            "reference_code": ref_code}
 
 
 def pairs_of(argv: list[str], who: str) -> str:

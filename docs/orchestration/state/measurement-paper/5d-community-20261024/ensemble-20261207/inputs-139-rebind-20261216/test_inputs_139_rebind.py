@@ -26,6 +26,9 @@ import ensemble_common as common  # noqa: E402
 PW = "ensemble-rebind139-20261217T061000Z"
 FETCH = f"{mk.STAGE1}/fetch-20261217T070000Z/s.out"
 JOB = "63400001"
+#: the rebind tool's blob digest, as stage 1's driver pins it at its M (read 1 of the rebind classes: a literal here, not
+#: the module under test's own reading)
+TOOL_SHA = "2398410e6d29c8b282540e1694f581fea63de8fc8da2155b450ba6001c861207"
 
 
 def table():
@@ -47,7 +50,7 @@ def make_fetch(t, *, pw=PW, run_edit=None, sums_edit=None, rec_edit=None, tout_e
     if sums_edit:
         sums = sums_edit(sums)
     run = {"schema": mk.RUN_SCHEMA, "pass": "run", "verdict": "PASS", "table_sha256": mk.REBIND_TABLE_SHA,
-           "tool_sha256": mk.tool_sha("HEAD"), "wrapper_head": mk.STAGE1_M, "slurm_job": JOB,
+           "tool_sha256": TOOL_SHA, "wrapper_head": mk.STAGE1_M, "slurm_job": JOB,
            "versions": {"python": "3.11.9", "numpy": "1.26.4", "zlib": "1.2.13"},
            "sums_sha256": hashlib.sha256(sums.encode()).hexdigest(), "endpoints": eps}
     if run_edit:
@@ -112,7 +115,7 @@ class Admission(unittest.TestCase):
         self.t = table()
 
     def admit(self, raw):
-        return mk.admit(raw, self.t, mk.REBIND_TABLE_SHA, mk.tool_sha("HEAD"))
+        return mk.admit(raw, self.t, mk.REBIND_TABLE_SHA, TOOL_SHA)
 
     def refuses(self, raw, word):
         with self.assertRaises(mk.Refused) as cm:
@@ -197,6 +200,9 @@ class Admission(unittest.TestCase):
 class Build(unittest.TestCase):
     def setUp(self):
         self.raw = make_fetch(table())
+
+    def test_the_tool_digest_is_the_one_stage_1s_driver_pins_at_its_m(self):
+        self.assertEqual(mk.tool_sha(mk.STAGE1_M), TOOL_SHA)
 
     def test_the_manifest_has_26_entries_each_receipt_holding_its_sha(self):
         doc = build_with(self.raw)

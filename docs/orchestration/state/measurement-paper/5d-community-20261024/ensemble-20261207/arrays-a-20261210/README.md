@@ -524,20 +524,34 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
   5b_ALL on U-B lane 0's own dump and rebound background, C-BIND against U-B's product `1065176a…` (no read pins).
   Validation: final-members' P (`mP`), a p-only DEF 135 reproduction of 5b_ALL (data class `C_PL,5D`), read from
   its COMMITTED fetch `final-members-20261210/p-only-run/fetch-<UTC>/s.out`.
-- **Driver checks** (`check_table_139`, plus `check_rebind139`): the class's producer, roster and manifest path. The
-  validation's done marker and sha256 must be exactly the block its committed fetch dumps at that path. The fetch is
-  read at its pinned bytes, ends `rc=0` and prints no FETCH-ERROR. `fetch_block_once` reads the interleaved
-  evidence/log-tail fetchers (lateral-redump's tails are not escaped): a header printed more than once anywhere in
-  the fetch refuses, so one forged in a log tail cannot select evidence. The generator's `class_validation` applies
-  the same rule. `dump_tables_139` checks every table group's exact make-table command.
+- **Driver checks** (`check_table_139`, plus `check_rebind139`; read 1's fixes, `read-rb139-1/DISPOSITIONS.txt`):
+  - the class's producer, roster and manifest path, and its ONE validation;
+  - the validation's committed fetch, read at its pinned bytes, ending `rc=0` with no FETCH-ERROR. Its done marker
+    and run.json are read through `check_packing_arrays_a.evidence_block`: ONE line begins the header, ONE top-level
+    block (bodies skipped by byte count) matches it, and the fetch's last MANIFEST lists it at that sha256 and size.
+    So a header forged in a log tail cannot select evidence, and fetch_f's escaped `|== FILE` tails are not counted;
+  - every field the runtime's validation_code reads (`rebind_validation`). The executed set must be run.json's code
+    record and every member's code set, and the .py basenames in `reference_code_sha256` must be that code's;
+  - the rebind manifest (`rebind_pairs`): 26 entries with ONE stage-1 PW, each of stage 1's 13 endpoints at the
+    stage-1 table's pin (`e5b6dce5`), each receipt holding its sha256, and `inputs-139.json` unchanged;
+  - each member: the re-pointed four values exactly its endpoint's manifest pair, `--out $OUT/product`, its reads
+    that pair, and its cmd exactly `rebind_member_cmd`. Every other argv token is pinned by the class digest
+    `argv_template_sha256`, which the tests recompute from the 135 task lines and final-members' mP argv;
+  - `input_roots`: exactly the members' dump directories plus stage 1's PW/out;
+  - periods139's anchor (`check_rebind_anchor`): 5b_ALL on U-B lane 0's npz, background and reference, with its exact
+    C-BIND cmd.
+  The generator's `class_validation` reads its validation through the same `evidence_block`. `dump_tables_139`
+  checks every table group's exact make-table command.
 - **The plan:** laterals139 runs 3 tasks of 4 members (TL 0:21, first 0:09; basis: run 3's member steps, 790.9–839.4 s
   with 4 at once), so 2.25 node-h are held under a 2.5 cap. periods139 runs 3 tasks of 11 members (TL 0:52, first
   0:21), so 3.9 node-h are held under a 4.0 cap.
-- **Tests:** `tests/test_rebind139_classes.py` (18) builds both tables on a SYNTHETIC rebind manifest. That manifest
+- **Tests:** `tests/test_rebind139_classes.py` (36) builds both tables on a SYNTHETIC rebind manifest. That manifest
   comes from the REAL `make_inputs_139_rebind.py` over the synthetic stage-1 fetch of
   `test_inputs_139_rebind.py`. For periods, the P fetch is the REAL `fetch_f.sh` run on a synthetic p-only PW. The
-  expected values come from committed records. `check_table` passes both tables, and each class value replaced
-  refuses.
+  expected values come from committed records. `check_table` passes both tables. Every class value, validation
+  field, manifest pin, member pair, template token, cmd and anchor value, when replaced, refuses with its own
+  message. `EvidenceBlock` covers the fetch reader. The mutants are `RB139_MUTANTS` (64) in
+  `tests/mutants_arrays_a.py`.
 - **Landing the tables:**
   1. Commit the stage-1 fetch.
   2. Run `make_inputs_139_rebind.py --fetch <it> --fetch-sha256 <sha> --write`.

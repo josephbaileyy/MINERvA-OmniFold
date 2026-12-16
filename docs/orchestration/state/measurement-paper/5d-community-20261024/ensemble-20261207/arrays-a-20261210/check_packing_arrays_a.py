@@ -63,8 +63,7 @@ DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0"
 TABLE_STEPS: dict = {}
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 #: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
-CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39",
-              "laterals139": "l39", "periods139": "p39"}
+CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39", "laterals139": "l39", "periods139": "p39"}
 ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
 
 
@@ -109,6 +108,52 @@ def fetch_sections(raw):
             pre.append(line)
         i = nxt
     return pre, blocks, i
+
+
+def evidence_block(raw: bytes, path: str, pw: str) -> bytes:
+    """The ONE evidence block ``== FILE <path>`` of a fetch whose FILE blocks and log tails interleave (lateral-redump's
+    fetcher, which does not escape its tails, and final-members' fetch_f.sh, which does), read three ways that must
+    agree (read 1 of the rebind classes, MAJOR B):
+    - top level: walking the fetch from its first byte, each ``== FILE`` header's body skipped by its byte count, the
+      path has exactly ONE header, its body that header's byte count, sha256 and newline;
+    - line-anchored: ``== FILE <path> `` begins exactly one line anywhere in the bytes, so a header forged in an
+      unescaped tail, or a forged header whose byte count swallows the real one, refuses (fetch_f's ``|== FILE``
+      escape is not counted);
+    - listed: the fetch's LAST ``== MANIFEST`` section (find's every file under ``pw``) lists the path, relative to
+      ``pw``, at that sha256 and size, so a block for a file the PW does not hold refuses."""
+    key = re.escape(f"== FILE {path} ".encode())
+    if len(re.findall(rb"(?m)^" + key, raw)) != 1:
+        raise Unreadable(f"{path}: not exactly one line begins its == FILE header")
+    top, i = [], 0
+    while i < len(raw):
+        j = raw.find(b"\n", i)
+        nxt = len(raw) if j < 0 else j + 1
+        m = FILE_HEAD.fullmatch(raw[i:nxt].rstrip(b"\n"))
+        if not m:
+            i = nxt
+            continue
+        n = int(m[3])
+        body = raw[nxt:nxt + n]
+        if m[1].decode() == path:
+            if len(body) != n or raw[nxt + n:nxt + n + 1] != b"\n" or hashlib.sha256(body).hexdigest() != m[2].decode():
+                raise Unreadable(f"the block {path} is not its header's bytes, sha256 and newline")
+            top.append(body)
+        i = nxt + n + 1
+    if len(top) != 1:
+        raise Unreadable(f"{path}: {len(top)} top-level blocks, not one")
+    heads = [m.end() for m in re.finditer(rb"(?m)^== MANIFEST[^\n]*\n", raw)]
+    if not heads or not path.startswith(pw + "/"):
+        raise Unreadable(f"{path}: no == MANIFEST section, or the path is not under {pw}")
+    rel, rows = path[len(pw) + 1:], []
+    for line in raw[heads[-1]:].split(b"\n"):
+        if line.startswith(b"end=") or not line:
+            break
+        f = line.split(b"\t")
+        if len(f) == 3 and f[2].decode(errors="replace") == rel:
+            rows.append((f[0].decode(errors="replace"), f[1].decode(errors="replace")))
+    if rows != [(hashlib.sha256(top[0]).hexdigest(), str(len(top[0])))]:
+        raise Unreadable(f"{path}: the MANIFEST does not list {rel} once at the block's sha256 and size")
+    return top[0]
 
 
 def sacct_rows(text):

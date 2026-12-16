@@ -7,15 +7,16 @@ this package again would need a fresh GO.
 
 ## Re-pin 2026-12-16: ENSEMBLE-DECLARATION.md revision 4.8 (ibu-chi; the director's ruling on §0.1)
 
-DIR-RULING-INPUTS-139-REBIND-20261216 adds a line beside ENSEMBLE-DECLARATION §0.1, which makes revision 4.8.
+DIR-RULING-INPUTS-139-REBIND-20261216 adds a bullet under ENSEMBLE-DECLARATION §0.1 (and updates its title and STATUS lines), which makes revision 4.8.
 `login_part.sh`'s BOUND block pinned the declaration, so the director ruled: fix now and re-pin with a record, never
 defer to protect a pin.
 
 - `login_part.sh`: the ONE BOUND row `ENSEMBLE-DECLARATION.md` is changed from `d931bfd7991861e432d6ff02ea638e5ff25f7907fa9773cfc6054ec5c5900db2`
-  to `8eaa04c5de1e73f61c962294ac7ed5b77f3cfa5de081283deb2922619ca931e9`. The file's sha256 goes from `4379b7be…` to
-  `08b6c63e2e647260ca39e8ac9e5cf5474199e3b56ed78678f610ec740c271f84`.
+  to `f6b5137e2da9f0faa073bb1df77194ab6b71976c5bfe91f69e7e24dacbdb9fab`. The file's sha256 goes from `4379b7be…` to
+  `9b54a4086102c1b72294fe090dc5e18ab127d9d71f5c0c1942084df8d25a0b75`. (A first draft of the bullet, `8eaa04c5…`, was
+  re-pinned the same way before merge after read 1 of the rebind classes corrected its wording. It never reached main.)
 - `connect_part.sh`: `SL_SHA` is changed to that login sha256. The file's sha256 goes from `4a9b9cd0…` to
-  `7c3ecdaadbb0cc2453fdc7d53365066903f6c3bae7a7deaadbdf387042360b74`.
+  `e9df739c70933af59ac9bc1ab246c766f294a63bf60bca4f191dab4c23cd9188`.
   The old values stay in the committed run records of `ll5d-pilot-part-run-20261211/`, which record what ran.
 - Both rows were changed by hand, not by `make_pilot_part.py --write`, because the generator cannot run at main:
   - `make_pilot_part.py --check`/`--write` stop with `ValueError: too many values to unpack (expected 2)` at
