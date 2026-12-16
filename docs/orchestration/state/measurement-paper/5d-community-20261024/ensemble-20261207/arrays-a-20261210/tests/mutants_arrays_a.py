@@ -56,6 +56,10 @@ COPY_PATHS = [
     # the rebind classes: test_rebind139_classes imports the manifest builder's tests (their blobs are read from the
     # REAL repository, ARRAYSA_TABLES_REPO, like the generator's)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-rebind-20261216",
+    # laterals139's committed plan basis: debug_plan reads it and the login's fake clone tars every plan basis; without
+    # it the copy's baseline had 9 FAIL/ERROR lines the live tree lacks (fleet run at 2da6ba94, 2026-12-16)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/"
+    "run3-fetch-20261210T204139Z/s.out",
 ]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
          ["tests/test_universes139.py", "Driver"], "tests/test_setA139.py", "tests/test_rebind139_classes.py")          # (a list: a test file and the classes it runs)
