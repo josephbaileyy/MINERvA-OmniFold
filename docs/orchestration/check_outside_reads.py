@@ -45,7 +45,8 @@ WAIVER = re.compile(r"^DIR-[A-Z0-9][A-Z0-9-]+$")
 # Waiver ids the director put in force 2026-12-15 21:4xZ, each with what its waiver must also carry:
 CLAUDE_READER = "DIR-RULING-P01-CLAUDE-READER-20261215"   # a Claude reader is internal: the waiver names the account
 PREGATE = "DIR-WAIVER-P01-PREGATE-20261215"               # sent before the gate: carries the after-the-fact verdict line
-CLAUDE_ACCOUNT = re.compile(r"(?i)\b(claude[-_ ]?)?(school2?|bailey|personal)\b")
+CLAUDE_ACCOUNT = re.compile(r"(?i)\bclaude[-_ ]?(school2?|bailey|personal)\b")   # the prefix is required (director 12-16)
+OUTSIDE_NAMED = re.compile(r"(?i)" + READERS)   # a CLAUDE-READER waiver naming an outside reader fails (director 12-16)
 VERDICT = re.compile(r"^P01-FILTER: (PASS|REFUSED)\b")
 
 
@@ -104,6 +105,8 @@ def judge(added, read):
                 fails.append(f"{p}: p01-waiver.txt names no director ruling (a line DIR-<ID>)")
             elif CLAUDE_READER in ids and not any(CLAUDE_ACCOUNT.search(l) for l in wl if l != CLAUDE_READER):
                 fails.append(f"{p}: p01-waiver.txt cites {CLAUDE_READER} but names no Claude account")
+            elif CLAUDE_READER in ids and any(OUTSIDE_NAMED.search(l) for l in wl if not WAIVER.match(l)):
+                fails.append(f"{p}: p01-waiver.txt cites {CLAUDE_READER} but names an outside reader")
             elif PREGATE in ids and not any(VERDICT.match(l) for l in wl):
                 fails.append(f"{p}: p01-waiver.txt cites {PREGATE} but carries no after-the-fact verdict line")
             continue
@@ -175,6 +178,14 @@ def self_test():
         "read1-codex-school.txt with no record": ({"docs/orchestration/s/t/reads/read1-codex-school.txt": b"r"}, None, True),
         "CLAUDE-READER waiver naming the account passes": ({"docs/orchestration/s/x/read-3/report.md": b"r",
             "docs/orchestration/s/x/read-3/p01-waiver.txt": b"DIR-RULING-P01-CLAUDE-READER-20261215\naccount: claude-school2\n"}, None, False),
+        "CLAUDE-READER waiver naming codex-school": ({"docs/orchestration/s/x/read-3/report.md": b"r",
+            "docs/orchestration/s/x/read-3/p01-waiver.txt": b"DIR-RULING-P01-CLAUDE-READER-20261215\naccount: codex-school\n"}, None, True),
+        "CLAUDE-READER waiver naming codex-school2": ({"docs/orchestration/s/x/read-3/report.md": b"r",
+            "docs/orchestration/s/x/read-3/p01-waiver.txt": b"DIR-RULING-P01-CLAUDE-READER-20261215\naccount: codex-school2\n"}, None, True),
+        "CLAUDE-READER waiver with a bare school2 (no claude prefix)": ({"docs/orchestration/s/x/read-3/report.md": b"r",
+            "docs/orchestration/s/x/read-3/p01-waiver.txt": b"DIR-RULING-P01-CLAUDE-READER-20261215\naccount: school2\n"}, None, True),
+        "CLAUDE-READER waiver with a Claude account AND an outside reader": ({"docs/orchestration/s/x/read-3/report.md": b"r",
+            "docs/orchestration/s/x/read-3/p01-waiver.txt": b"DIR-RULING-P01-CLAUDE-READER-20261215\naccount: claude-school\nreader: copilot\n"}, None, True),
         "CLAUDE-READER waiver with no account": ({"docs/orchestration/s/x/read-3/report.md": b"r",
             "docs/orchestration/s/x/read-3/p01-waiver.txt": b"DIR-RULING-P01-CLAUDE-READER-20261215\nnote: internal read\n"}, None, True),
         "PREGATE waiver with its verdict line passes": ({"docs/orchestration/s/t/read1/report.md": b"r",
@@ -194,7 +205,7 @@ def self_test():
         print(("OK   " if ok else "WRONG"), name, "|", (got[0] if got else "no failure")[:110])
     # mutants: weaken one judgement at a time; the cases above must catch each
     real_shas, real_jf = globals()["FILTER_SHAS"], globals()["judge_filter"]
-    real_verdict, real_acct = globals()["VERDICT"], globals()["CLAUDE_ACCOUNT"]
+    real_verdict, real_acct, real_out = globals()["VERDICT"], globals()["CLAUDE_ACCOUNT"], globals()["OUTSIDE_NAMED"]
     real_isr = globals()["is_report"]
     mutants = {
         "drop the read-dir rule (R2 read*)": lambda: globals().update(is_report=lambda p: real_isr(p) and not (
@@ -205,6 +216,9 @@ def self_test():
             and not re.search(r"(?i)" + READERS + r".*?" + REPORT_NAME + r"$", os.path.basename(p)))),
         "accept a PREGATE waiver without its verdict": lambda: globals().update(VERDICT=re.compile(r"")),
         "accept a CLAUDE-READER waiver without an account": lambda: globals().update(CLAUDE_ACCOUNT=re.compile(r"")),
+        "make the claude prefix optional": lambda: globals().update(
+            CLAUDE_ACCOUNT=re.compile(r"(?i)\b(claude[-_ ]?)?(school2?|bailey|personal)\b")),
+        "allow an outside reader in a CLAUDE-READER waiver": lambda: globals().update(OUTSIDE_NAMED=re.compile(r"(?!x)x")),
         "accept any filter sha": lambda: globals().update(FILTER_SHAS=real_shas | {stale}),
         "skip the manifest hash": lambda: globals().update(judge_filter=lambda t, l: [x for x in real_jf(t, l) if "hash to" not in x and "missing" not in x]),
         "ignore REFUSED lines": lambda: globals().update(judge_filter=lambda t, l: real_jf("\n".join(x for x in t.splitlines() if "REFUSED" not in x), l)),
@@ -217,7 +231,7 @@ def self_test():
                          for fs, a, w in cases.values())
         finally:
             globals().update(FILTER_SHAS=real_shas, judge_filter=real_jf, is_report=real_isr,
-                             VERDICT=real_verdict, CLAUDE_ACCOUNT=real_acct)
+                             VERDICT=real_verdict, CLAUDE_ACCOUNT=real_acct, OUTSIDE_NAMED=real_out)
         survived += caught == 0
         print(("KILLED  " if caught else "SURVIVED"), mname, f"({caught} case(s))")
     print("OUTSIDE-READS SELF-TEST:", "ALL OK, mutants ALL KILLED" if not bad and not survived
