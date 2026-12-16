@@ -8,6 +8,16 @@ one), committed unread. ``--table``: the launch table the run used (``tables/ll5
 plan the run used (its sha256 must be the preflight record's plan). All three re-hash to their SHA. Writes ``--out`` once (``x``) and exits 0 on PASS, 1 on FAIL (the verdict lists every failed check);
 2 when the inputs themselves refuse (nothing written).
 
+``--supplement S2.OUT:SHA --supplement-tasks K[,K...]`` (sets rerun and new only; the director's ruling (A),
+2026-12-16): a second committed fetch, of a FRESH production PW of the same set that the login's ``tasks=`` submit
+ran for exactly the tasks that FAIL in ``--fetch``. The listed tasks must EQUAL the main fetch's failed tasks (a
+listed task that passes refuses; a failed task left out refuses), the supplement's PW must not be the main fetch's,
+and it must hold no ``main/`` or ``repeat/`` file of an unlisted task. Its own end rc, sacct, preflight (the same
+plan, n_tasks, members_per_task and n_members) and first record are checked, then each listed task is checked from
+the supplement with the same per-task checks (failures prefixed ``supplement:``) and replaces the main fetch's task
+whole; the set-wide checks (every member once, ONE code digest map across both fetches) run over the result. The
+verdict names the supplement (``supplement``: its PW, fetch, tasks and the main fetch's replaced failures).
+
 PASS needs every one of these, each read from a ``== FILE`` block of the fetch:
 - the fetch ended ``rc=0``; ``preflight/preflight.json`` and ``first/launch-run.json`` are PASS records of this set;
 - every main and repeat record (``main/task-K``, ``repeat/task-K``) is ``ensemble-ll5d-run/1`` of this set and
@@ -47,6 +57,12 @@ FILE = re.compile(rb"^== FILE (\S+) sha256=([0-9a-f]{64}) bytes=(\d+)\n", re.M)
 HEAD = re.compile(r"host=\S+ start=\S+ PW=(/\S+)")
 END = re.compile(rb"\nend=\S+ rc=(\d+)\n?\Z")
 MANIFEST = b"\n== MANIFEST "
+# --supplement's task scan (subset-rerun read r1, blocker 2): every path a fetch header names, a task's directory,
+# and a main or repeat array log (logs/<job name>_<array id>_<task>.out|.err, sbatch -o %x_%A_%a.out)
+ENV_LOG = re.compile(r"(?:^|/)logs/env-[^/]*\.log$")
+HEADER_PATH = re.compile(r"^== (?:FILE|SKIPPED|TAIL|HEAD) ([^\s:]+)", re.M)
+TASK_PATH = re.compile(r"(?:^|/)(?:main|repeat)/task-(\d+)(?:/|$)")
+ARRAY_LOG = re.compile(r"(?:^|/)ensll5d_[a-z]+_(?:main|repeat)_\d+_(\d+)\.(?:out|err)$")
 
 
 class Refused(Exception):
@@ -102,7 +118,7 @@ def parse_fetch(raw: bytes) -> tuple[str, dict, dict, int | None]:
 
 
 def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sha: str, plan_doc: dict | None = None,
-            plan_sha: str | None = None) -> dict:
+            plan_sha: str | None = None, supplement: tuple[bytes, dict, list[int]] | None = None) -> dict:
     pw, files, manifest, end_rc = parse_fetch(fetch_raw)
     fails: list[str] = []
 
@@ -135,7 +151,8 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
         acct = {}
     need(acct, "the fetch has no readable sacct block")
 
-    pre = doc("preflight/preflight.json") or {}
+    pre = doc("preflight/preflight.json")
+    pre = pre if isinstance(pre, dict) else {}         # a verified block may hold any JSON value (read r2, item 6)
     summary = pre.get("plan_summary") or {}
     need(bound(pre, "preflight"), "preflight/preflight.json is not a PASS preflight record of this set and table")
     n_tasks, per = summary.get("n_tasks"), summary.get("members_per_task")
@@ -150,12 +167,23 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
          f"the preflight's plan {(plan or {}).get('sha256') if isinstance(plan, dict) else plan} is not --plan {plan_sha}")
     allow = {r.get("sha256") for r in (plan_doc or {}).get("cbind_allow") or [] if isinstance(r, dict)}
     allow.discard(None)
-    first = doc("first/launch-run.json") or {}
+    first = doc("first/launch-run.json")
+    first = first if isinstance(first, dict) else {}
     need(bound(first, "first") and first.get("plan") == plan,
          "first/launch-run.json is not a PASS first record of this set and table on the preflight's plan")
 
-    codes, seen, records, products, cbinds = [], {}, [], {}, set()
-    for k in range(n_tasks):
+    def task_checks(k, S):
+        """Every check of task k's main and repeat records, read from the fetch S. It returns the task's failures and
+        what the task adds to the set-wide checks (code maps, members seen, cbind digests, validation's records and
+        products), so that a --supplement can replace a task whole (the director, 2026-12-16, the task-subset rerun)."""
+        tf, ct = [], {"codes": [], "seen": [], "records": [], "products": {}, "cbinds": set()}
+
+        def need(cond, msg):
+            if not cond:
+                tf.append(msg)
+            return bool(cond)
+
+        doc, acct, manifest, pw, plan = S["files"].get, S["acct"], S["manifest"], S["pw"], S["plan"]
         want = [m["name"] for m in members[k * per:(k + 1) * per]]
         jobs = {}
         for role in ("main", "repeat"):
@@ -168,11 +196,14 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                   and (rec.get("table") or {}).get("sha256") == table_sha and rec.get("plan") == plan
                   and rec.get("producer_commit") == table.get("producer_commit") and isinstance(rec.get("code"), dict))
             need(ok, f"{rel}: not a PASS {role} record of this set, task, table, plan and producer")
-            codes.append(rec.get("code"))
+            ct["codes"].append(rec.get("code"))
             jobs[role] = (rec.get("slurm_job"), rec.get("node"))
             sa = acct.get(f"{rec.get('array_job')}_{k}") or {}
             need(sa.get("State", "").split()[:1] == ["COMPLETED"] and sa.get("ExitCode") == "0:0",
                  f"{rel}: its Slurm task {rec.get('array_job')}_{k} is not COMPLETED 0:0 in the fetch's sacct")
+            # the row is THIS role's array (subset-rerun read r1, blocker 4: a main record naming the repeat array)
+            need(not sa or sa.get("JobName") == f"ensll5d_{which}_{role}",
+                 f"{rel}: its Slurm task {rec.get('array_job')}_{k} is job {sa.get('JobName')!r}, not ensll5d_{which}_{role}")
             got = rec.get("members")
             need(got == (want if role == "main" else want[:1]), f"{rel}: members {got}, not {want if role == 'main' else want[:1]}")
             atts = rec.get("attempts") or {}
@@ -183,19 +214,19 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                     need(row.get("cbind_sha256") in allow and chk.get("cbind_sha256") is True,
                          f"{rel}: {n} ran ens_ll5d_cbind.py {row.get('cbind_sha256')}, not a plan cbind_allow digest "
                          "with its check passed")
-                    cbinds.add(row.get("cbind_sha256"))
+                    ct["cbinds"].add(row.get("cbind_sha256"))
                 if which == "new":          # no saved product: the pins check instead of the reference check
                     need(row.get("rc") == 0 and row.get("verdict") == "PASS" and chk.get("pass") is True
                          and chk.get("pins_sha256") is True and "rerun" not in chk,
                          f"{rel}: {n} is not rc 0, PASS, with its pins check PASS")
                     if role == "main":
-                        seen[n] = seen.get(n, 0) + 1
+                        ct["seen"].append(n)
                     continue
                 need(row.get("rc") == 0 and row.get("verdict") == "PASS" and chk.get("pass") is True
                      and (chk.get("rerun") or {}).get("pass") is True and (chk.get("rerun") or {}).get("n_checked") == 1,
                      f"{rel}: {n} is not rc 0, PASS, with its reference check PASS (n_checked 1)")
                 if role == "main":
-                    seen[n] = seen.get(n, 0) + 1
+                    ct["seen"].append(n)
                 # the checker's own output: a verified PASS of ONE row, this member's product, whose remade_sha256 is
                 # the product the fetch's MANIFEST hashes at its path (ll5d-repin-r1: bind the adopted bytes)
                 crel, prel = f"{role}/task-{k}/rerun/{n}.json", f"{role}/task-{k}/{n}/{by_name[n]['product']}"
@@ -218,13 +249,123 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                      f"{rel}: C-REPEAT of {want[:1]} did not pass on two distinct jobs and nodes")
             for n in (want if role == "main" else want[:1]):
                 if which == "validation":
-                    records.append({"member": n, "role": role, "path": f"{pw}/{rel}", "sha256": manifest[rel]})
+                    ct["records"].append({"member": n, "role": role, "path": f"{pw}/{rel}", "sha256": manifest[rel]})
             if which == "validation" and role == "main":
                 for n in want:
                     prel = f"main/task-{k}/{n}/{by_name[n]['product']}"
                     d = manifest.get(prel)
                     if need(d is not None, f"{prel}: not in the fetch's MANIFEST with a sha256"):
-                        products[n] = {"path": f"{pw}/{prel}", "sha256": d}
+                        ct["products"][n] = {"path": f"{pw}/{prel}", "sha256": d}
+        return tf, ct
+
+    per_task = [task_checks(k, {"pw": pw, "files": files, "manifest": manifest, "acct": acct, "plan": plan})
+                for k in range(n_tasks)]
+    failed = [k for k, (tf, _) in enumerate(per_task) if tf]
+    sup = None
+    if supplement is not None:
+        sraw, sref, listed = supplement
+        if which == "validation":
+            raise Refused("--supplement is not for set validation (its records and products feed the purge gate)")
+        if not listed or listed != sorted(set(listed)) or len(listed) > 8 or not all(isinstance(k, int) for k in listed):
+            raise Refused(f"--supplement-tasks {listed}: not 1 to 8 sorted, unique task numbers")
+        out_of = [k for k in listed if not 0 <= k < n_tasks]
+        if out_of:
+            raise Refused(f"--supplement-tasks {out_of}: not tasks of this set (0..{n_tasks - 1})")
+        passed = [k for k in listed if k not in failed]
+        if passed:
+            raise Refused(f"--supplement lists task(s) {passed} that PASS in the main fetch; only failed tasks may be replaced")
+        unlisted = [k for k in failed if k not in listed]
+        if unlisted:
+            raise Refused(f"task(s) {unlisted} FAIL in the main fetch but are not in --supplement-tasks {listed}")
+        spw, sfiles, smanifest, send = parse_fetch(sraw)
+        if not re.fullmatch(rf"ensemble-ll5d-{which}-\d{{8}}T\d{{6}}Z", spw.rsplit("/", 1)[-1]):
+            raise Refused(f"supplement PW {spw} is not a production PW of set {which} (ensemble-ll5d-{which}-<UTC>)")
+        if spw == pw or spw.rsplit("/", 1)[-1] == name:
+            raise Refused(f"the supplement's PW is the main fetch's own {pw}; it must be a fresh PW")
+        stext = sraw.decode(errors="replace")
+        region = stext.split("\n== FILE ", 1)[0]     # the fetch prints job ids and sacct before any file (read r2, 4)
+        try:
+            sacct = {r["JobID"]: r for r in check_packing.sacct_rows(region)}
+        except (check_packing.Unreadable, KeyError):
+            sacct = {}
+        sfirst_id = re.findall(r"^first job ([0-9]+)$", region, re.M)
+        # subset-rerun read r1, blocker 2: a task's files are not only under main|repeat/task-K/ (the array logs
+        # logs/<job name>_<array>_<K>.out, a symlink the fetch prints only as SKIPPED); every path the fetch names, and
+        # every Slurm array task it accounts for, must be a listed task's
+        named = {*sfiles, *smanifest, *(m[1] for m in HEADER_PATH.finditer(stext))}
+        tasks_seen = {int(m[1]) for rel in named if (m := TASK_PATH.search(rel))}
+        tasks_seen |= {int(m[1]) for rel in named if (m := ARRAY_LOG.search(rel))}
+        tasks_seen |= {int(m[1]) for j in sacct if (m := re.fullmatch(r"\d+_(\d+)(?:\..*)?", j))}
+        for j in sacct:                                   # a pending range: 202_[0,2-4%8] (read r2, item 2)
+            if m := re.fullmatch(r"\d+_\[([^\]]*)\](?:\..*)?", j):
+                for part in m[1].split("%")[0].split(","):
+                    a, _, b = part.split(":")[0].partition("-")
+                    if not (a.isdigit() and (b == "" or b.isdigit())):
+                        raise Refused(f"the supplement's sacct row {j}: an index list this verifier cannot read")
+                    tasks_seen |= set(range(int(a), int(b or a) + 1))
+        extra = sorted(tasks_seen - set(listed))
+        if extra:
+            raise Refused(f"the supplement holds files or Slurm tasks of unlisted task(s) {extra}")
+        # each job's setup log (logs/env-<pass>-<SLURM_JOB_ID>.log) carries no task index: it must be the log of a
+        # listed task's main or repeat job, or of the first job, by the job id its record holds (read r2, item 2)
+        def rec_of(rel):
+            d = sfiles.get(rel)
+            return d if isinstance(d, dict) else {}
+        own = {f"logs/env-{role}-{rec_of(f'{role}/task-{k}/launch-run.json').get('slurm_job')}.log"
+               for role in ("main", "repeat") for k in listed}
+        own.add(f"logs/env-first-{rec_of('first/launch-run.json').get('slurm_job')}.log")
+        stray = sorted(rel for rel in named if ENV_LOG.search(rel) and rel not in own)
+        if stray:
+            raise Refused(f"the supplement holds setup logs of no listed task's job: {stray}")
+        need(send == 0, f"supplement: the fetch did not end rc=0 (end rc {send})")
+        need(sacct, "supplement: the fetch has no readable sacct block")
+        spre = rec_of("preflight/preflight.json")
+        ssum = spre.get("plan_summary") or {}
+        # the plan reference names the PW's own deploy copy (subset-rerun read r1, blocker 1): the same sha256, its
+        # own path; the supplement's records are checked against ITS preflight's reference
+        splan = spre.get("plan")
+        need(bound(spre, "preflight"), "supplement: preflight/preflight.json is not a PASS preflight record of this set and table")
+        need(isinstance(splan, dict) and plan_sha is not None and splan.get("sha256") == plan_sha,
+             f"supplement: preflight/preflight.json's plan is not --plan {plan_sha}")
+        need(ssum.get("n_tasks") == n_tasks, f"supplement: the preflight's plan has n_tasks {ssum.get('n_tasks')}, not {n_tasks}")
+        need(ssum.get("members_per_task") == per,
+             f"supplement: the preflight's plan has members_per_task {ssum.get('members_per_task')}, not {per}")
+        need(ssum.get("n_members") == len(members),
+             f"supplement: the preflight's plan has n_members {ssum.get('n_members')}, not {len(members)}")
+        sfirst = rec_of("first/launch-run.json")
+        need(bound(sfirst, "first") and sfirst.get("plan") == splan,
+             "supplement: first/launch-run.json is not a PASS first record of this set and table on its preflight's plan")
+        fid = str(sfirst.get("slurm_job"))
+        fa = sacct.get(fid) or {}
+        need(re.fullmatch(r"[0-9]+", fid) is not None and sfirst_id == [fid]
+             and fa.get("State", "").split()[:1] == ["COMPLETED"] and fa.get("ExitCode") == "0:0"
+             and fa.get("JobName") == f"ensll5d_{which}_first",
+             f"supplement: its first job {sfirst.get('slurm_job')} is not a COMPLETED 0:0 ensll5d_{which}_first in its sacct")
+        # ONE code map across both fetches even when every main task is replaced (read r1, blocker 3): the main
+        # fetch's preflight names the map; the supplement's preflight, first and records must carry it
+        mcode = pre.get("code")
+        need(isinstance(mcode, dict) and mcode, "supplement: the main fetch's preflight names no code digest map")
+        need(first.get("code") == mcode and all(c == mcode for _, ct in per_task for c in ct["codes"]),
+             "supplement: the main fetch's preflight code map is not its first record's and every main record's")
+        for what, rec in (("preflight/preflight.json", spre), ("first/launch-run.json", sfirst)):
+            need(rec.get("code") == mcode and rec.get("producer_commit") == table.get("producer_commit"),
+                 f"supplement: {what} is not on the main fetch's code digest map and the table's producer")
+        S2 = {"pw": spw, "files": sfiles, "manifest": smanifest, "acct": sacct, "plan": splan}
+        main_failed = [f for k in listed for f in per_task[k][0]]
+        for k in listed:
+            tf, ct = task_checks(k, S2)
+            need(all(c == mcode for c in ct["codes"]), f"supplement: task {k}'s records are not on the main fetch's code digest map")
+            per_task[k] = ([f"supplement: {f}" for f in tf], ct)
+        sup = {"pw": spw, "fetch": sref, "tasks": listed, "main_failed": main_failed}
+    codes, seen, records, products, cbinds = [], {}, [], {}, set()
+    for tf, ct in per_task:
+        fails.extend(tf)
+        codes += ct["codes"]
+        for n in ct["seen"]:
+            seen[n] = seen.get(n, 0) + 1
+        records += ct["records"]
+        products.update(ct["products"])
+        cbinds |= ct["cbinds"]
     need(sorted(seen) == sorted(by_name) and all(v == 1 for v in seen.values()),
          "the main records do not hold every member of the set exactly once")
     code = codes[0] if codes else None
@@ -234,6 +375,8 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
            "pw": pw, "fetch": fetch_ref, "table_sha256": table_sha, "producer_commit": table.get("producer_commit"),
            "plan": plan, "code": code, "cbind_sha256": sorted(c for c in cbinds if isinstance(c, str)),
            "n_members": len(members), "n_tasks": n_tasks}
+    if sup is not None:
+        out["supplement"] = sup
     if which == "validation":
         out.update(products=products, records=records, fix_validation=fixv)
     return out
@@ -266,8 +409,18 @@ def main(argv=None) -> int:
     ap.add_argument("--table", required=True)
     ap.add_argument("--plan", required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--supplement", help="S.OUT:SHA, the fetch of a fresh PW that reran exactly the failed tasks")
+    ap.add_argument("--supplement-tasks", help="K[,K...]: the failed tasks the supplement replaces (sorted, unique, <= 8)")
     a = ap.parse_args(argv)
     try:
+        sup = None
+        if (a.supplement is None) != (a.supplement_tasks is None):
+            raise Refused("--supplement and --supplement-tasks go together")
+        if a.supplement is not None:
+            if not re.fullmatch(r"(0|[1-9][0-9]{0,3})(,(0|[1-9][0-9]{0,3})){0,7}", a.supplement_tasks):
+                raise Refused(f"--supplement-tasks {a.supplement_tasks!r}: not 1 to 8 comma-separated task numbers")
+            spath, sraw, ssha = read_spec(a.supplement, "supplement")
+            sup = (sraw, {"path": str(spath), "sha256": ssha}, [int(x) for x in a.supplement_tasks.split(",")])
         fpath, fraw, fsha = read_spec(a.fetch, "fetch")
         _, traw, tsha = read_spec(a.table, "table")
         table = json.loads(traw)
@@ -277,7 +430,7 @@ def main(argv=None) -> int:
         plan_doc = json.loads(praw)
         if plan_doc.get("schema") != "ensemble-ll5d-plan/1":
             raise Refused(f"--plan: schema {plan_doc.get('schema')!r}")
-        v = verdict(a.set, fraw, {"path": str(fpath), "sha256": fsha}, table, tsha, plan_doc, psha)
+        v = verdict(a.set, fraw, {"path": str(fpath), "sha256": fsha}, table, tsha, plan_doc, psha, sup)
     except (Refused, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2

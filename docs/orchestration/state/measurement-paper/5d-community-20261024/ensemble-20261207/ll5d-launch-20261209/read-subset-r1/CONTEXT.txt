@@ -1,0 +1,30 @@
+CONTEXT for the read (written by the ens-build lane; the conditions are the director's ruling (A), 2026-12-16, as relayed to the lane)
+
+The LL5D "rerun" set (415 tasks x 4 members, 1,657 members) ran on NERSC Perlmutter. Its END fetch verified FAIL on
+tasks 169 and 224 only: in each, one member finished every check and then exited 129 in a Python atexit callback at
+shutdown; the Slurm task is FAILED and its repeat never ran. The director approved option (A): rerun ONLY those tasks
+in a FRESH production PW (a new pscratch working directory) and verify the set from the original END fetch plus the
+new PW's fetch.
+
+The director's conditions:
+1. The verifier accepts --supplement only for tasks FAILED in the main fetch. The listed set must EQUAL the
+   main-failed set (a listed task that passed refuses; a failed task not listed refuses). The supplement must be a
+   fresh PW (never the original PW's task dirs) and a PASS for the same set, table, plan, producer and code digests.
+   It must contain no records for unlisted tasks, or it refuses.
+2. Login tasks= is a strict parse: sorted, unique, integers in 0..NT-1, at most 8 entries; anything else refuses.
+   jobcheck expects exactly that array spec. The full-set reserve check stays (the m3246_g balance is about 12,800
+   node-h; the whole plan reserves 726.75; the gate requires reserve <= balance/2).
+3. Each new arm has a STOP test that fails before the code, and a mutant. At minimum: listed-but-passed, unlisted
+   failed, supplement from the same PW, extra-task record in the supplement, malformed tasks=, digest mismatch.
+4. Account m3246_g (GPU), QOS regular.
+5. The same job-name families (ensll5d_rerun_first/main/repeat).
+Also: the smoke and the submit of a set run at the SAME merge commit, so the subset submit at the new merge commit M'
+is preceded by a fresh debug smoke at M'. The launcher's set-new gate (run_ll5d_launch.py, rerun_class_pass /
+class_gate) reads the rerun verdict's schema, set, verdict, table_sha256, producer_commit and code.
+
+Files: everything under docs/... is at HEAD.txt. DELTA.diff is this change (7e55886b -> 023314e2, the package dir
+only); the commits between are merges of main that touched no file in this packet except generated diffs.
+
+ELISIONS: five lines (one in ll5d_login.sh, one in mutants_scripts.py, three in test_ll5d_scripts.py) are replaced by
+"[line N ELIDED ...]" because they name a protected-lane job pattern (the login's pre-submit check that no such job is
+unended, its test fixture and mutant). None is in DELTA.diff. Treat them as unchanged, pre-existing gates.

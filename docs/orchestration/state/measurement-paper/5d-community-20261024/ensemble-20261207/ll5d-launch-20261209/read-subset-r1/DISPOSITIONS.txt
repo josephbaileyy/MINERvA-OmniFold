@@ -1,0 +1,34 @@
+subset-rerun r1 dispositions (ens-build, 2026-12-16). All five REVISE items accepted and fixed; each fix has a STOP test that
+fails on the r0 verifier (4e3022f9) and a mutant.
+
+1. Fresh-PW plan comparison (BLOCKER, confirmed on real data): every record's plan reference is {path of the PW's own
+   deploy copy, sha256} (the real END fetch: /pscratch/.../ensemble-ll5d-rerun-20261215T162854Z/deploy/wrapper/.../plan.json),
+   so r0 failed every genuine supplement. FIX: task_checks reads the fetch's own plan reference (S["plan"]); the
+   supplement's preflight plan must be a dict whose sha256 is --plan's; its first record and its task records must equal
+   ITS preflight's reference. The fixture now gives each PW a PW-local path.
+   Tests: test_the_supplements_records_name_their_own_pws_plan_copy, the pass test (both FAIL on r0); "a plan",
+   "its preflight's plan". Mutants: V-sup-records-on-main-plan, V-sup-preflight-any-plan, V-sup-first-unchecked.
+2. Unlisted-task files (array logs logs/ensll5d_<set>_<role>_<array>_<K>.out|.err, SKIPPED symlinks): FIX: every path a
+   fetch header (FILE, SKIPPED, TAIL, HEAD) or MANIFEST row names, every array log name, and every Slurm array row
+   (<array>_<K>[.step]) of the supplement must be a listed task's, or it refuses. logs/env-<pass>-<jobid>.log carries no
+   task index: a file of an unlisted task's job could exist only if that job ran, which the sacct rule refuses.
+   Tests: test_a_supplement_naming_an_unlisted_task_anywhere_refuses (array log, Slurm row, symlink; all FAIL on r0).
+   Mutants: V-sup-task-dirs-unscanned, V-sup-array-logs-unscanned, V-sup-sacct-unscanned, V-sup-skipped-unscanned,
+   V-sup-extra-task-ok.
+   The /./ alias (iii): the official fetch emits neither alias, but the check now also refuses the main PW's basename and
+   a normpath-equal PW (test_a_supplement_pw_spelled_as_an_alias_of_the_main_pw_refuses; V-sup-pw-alias-ok).
+3. Cross-fetch code binding: FIX: the main fetch's preflight code map is the reference (the real END fetch's preflight
+   and first carry the same map as its tasks); the supplement's preflight and first must carry it with the table's
+   producer, and each replaced task's records must carry it. Test: test_replacing_every_task_on_another_code_map_fails
+   (all three tasks replaced on map B; FAIL on r0); prelude cases. Mutants: V-sup-task-code-unbound,
+   V-sup-prelude-code-any, V-sup-prelude-producer-any.
+4. Slurm and prelude provenance: FIX: each record's sacct row must be its own role's array (JobName ensll5d_<set>_<role>),
+   in the main path too. The rerun END fetch re-verified with this code: the verdict is byte-identical to the committed
+   one apart from its fetch path (same 8 failures, tasks 169 and 224). The supplement's first job must be a COMPLETED 0:0
+   ensll5d_<set>_first in its sacct. Tests: test_a_record_naming_another_roles_array_fails (main path), "a main record
+   naming the repeat array", "its first job failed". Mutants: V-jobname-unchecked, V-sup-first-job-unchecked.
+5. STOP and mutant coverage: the sacct-absent case is now asserted by name (test_a_supplement_with_no_sacct_fails_by_name);
+   the preflight's PASS, set and table binding (3 cases), members_per_task and n_members each have a case and a mutant
+   (V-sup-preflight-unbound, -any-per, -any-nmembers); V-sup-not-replaced now keeps the main task's result.
+Q4 (Slurm's sparse-array rendering): unverified on Perlmutter, as the reader says; a mismatch fails closed after sbatch
+and before the held first job is released, and cancels. Stated as a risk in the GO request.
