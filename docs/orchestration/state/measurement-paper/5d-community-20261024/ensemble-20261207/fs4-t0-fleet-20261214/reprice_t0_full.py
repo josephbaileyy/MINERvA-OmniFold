@@ -2,11 +2,13 @@
 """The T0 full run's repricing (ruling C), computed from the smoke's committed fetch receipt.
 
     python3 -B reprice_t0_full.py --receipt <repo path of the committed smoke fetch OUT> [--repo DIR] [--m-src DIR]
-                                  [--write [--out-dir DIR]]
+                                  [--write | --check] [--out-dir DIR]
 
 It prints a record and exits 0 when the gate passes, or 8 when it fails. With --write and a passing gate, it also
 writes full-go.txt (the six lines connect_fs4_t0.sh's full gate reads) and reprice-<job>.txt (the record) beside
-this file. Commit both, as their own commit, before the full run's GO request. On a failing gate it writes nothing,
+this file. Commit both, as their own commit, before the full run's GO request. --check exits 1 unless the files
+there are what --write would write now (the director's re-derivation; the launcher also refuses a full-go.txt whose
+committed record does not name its blob). On a failing gate it writes nothing,
 and the full run goes back to the director.
 
 Every price comes from the bound estimator_stability_probe at step-A's M (make_t0_fleet.STEP_A_M), imported from a
@@ -86,6 +88,7 @@ QUEUE_INPUTS = (
     "docs/orchestration/state/s5p/ratios/nullsJ/null-mnvtune_v1-J.json",
 )
 FAMILY_RE = re.compile(r"^fs4_T0[A-Za-z0-9]+_(?:w_)?(.*?)(?:_s[0-9]+)?$")
+STAMP_RE = re.compile(r"[0-9]{9,11}(\.[0-9]{1,9})?\n?")   # what the job writes: python3 -c print(time.time())
 PASS_RE = re.compile(r"^pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=([0-9]+) tar_members=([0-9]+)$")
 
 
@@ -107,6 +110,11 @@ def git(repo: Path, *args: str, binary: bool = False):
 def head_file(repo: Path, rel: str) -> str | None:
     r = subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{rel}"], capture_output=True)
     return r.stdout.decode() if r.returncode == 0 else None
+
+
+def blob_id(data: bytes) -> str:
+    """git's blob id of these bytes (what `git rev-parse HEAD:<path>` prints for the committed file)."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 def family(tid: str) -> str:
@@ -149,26 +157,35 @@ def check_receipt(repo: Path, rel: str) -> tuple[str, dict[int, dict[str, str]]]
     m = PASS_RE.match((pc or "").rstrip("\n"))
     if not m or m.group(1) != m.group(2):
         raise Refused("the receipt's committed pass-check.txt did not pass")
-    if (head_file(repo, f"{rel}/root/log-smoke/READOUT") or "").strip() != "0":
+    # The launcher reads these through $(...), which drops trailing newlines only; so does this (rstrip("\n")).
+    if (head_file(repo, f"{rel}/root/log-smoke/READOUT") or "").rstrip("\n") != "0":
         raise Refused("the smoke's READOUT is not 0")
-    done = (head_file(repo, f"{rel}/root/log-smoke/DONE") or "").strip()
+    done = (head_file(repo, f"{rel}/root/log-smoke/DONE") or "").rstrip("\n")
     dm = re.fullmatch(r'\{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "([1-9][0-9]{0,11})"\}', done)
     if not dm:
         raise Refused(f"the smoke's DONE is not 16 of 16 tasks ended, rc 0: [{done[:120]}]")
     job = dm.group(1)
     names = git(repo, "ls-tree", "-r", "--name-only", "HEAD", "--", f"{rel}/root/").splitlines()
     for bad in ("STOP", "FAILED"):
-        if any(n == f"{rel}/root/log-smoke/{bad}" or re.fullmatch(rf"{re.escape(rel)}/root/log-smoke/node-\d+/{bad}", n)
+        if any(n == f"{rel}/root/log-smoke/{bad}" or re.fullmatch(rf"{re.escape(rel)}/root/log-smoke/node-[^/]+/{bad}", n)
                for n in names):
             raise Refused(f"the smoke left a {bad}")
     if f"{rel}/root/fs4_t0_smoke_{job}.out.txt" not in names:
         raise Refused(f"the receipt has no fs4_t0_smoke_{job}.out.txt")
     stamps: dict[int, dict[str, str]] = {}
-    pat = re.compile(rf"{re.escape(rel)}/root/log-smoke/node-(\d+)/([^/]+\.(?:start|end))")
+    node_dir = re.compile(rf"{re.escape(rel)}/root/log-smoke/(node-[^/]+)/(.+)")
     for n in names:
-        sm = pat.fullmatch(n)
-        if sm:
-            stamps.setdefault(int(sm.group(1)), {})[sm.group(2)] = head_file(repo, n) or ""
+        sm = node_dir.fullmatch(n)
+        if not sm:
+            continue
+        if sm.group(1) not in {f"node-{k}" for k in range(SMOKE_NODES)}:
+            raise Refused(f"the receipt has a smoke node directory {sm.group(1)}, not node-0..node-{SMOKE_NODES - 1}")
+        if not re.fullmatch(r"[^/]+\.(start|end)", sm.group(2)):
+            continue
+        text = head_file(repo, n) or ""
+        if not STAMP_RE.fullmatch(text):
+            raise Refused(f"the stamp {sm.group(1)}/{sm.group(2)} is not one epoch number: [{text[:40]!r}]")
+        stamps.setdefault(int(sm.group(1)[5:]), {})[sm.group(2)] = text
     return job, stamps
 
 
@@ -192,8 +209,9 @@ def price(nd: Path, q: Path, stamps: dict[int, dict[str, str]]) -> dict:
             raise Refused(f"node-{k}'s log has tasks outside smoke-{SMOKE_NODES}-{k}: {sorted(set(rec) - ids)[:3]}")
         for t, c, n in rows:
             r = rec.get(t, {})
-            if "start" not in r or "end" not in r or r["end"] < r["start"]:
-                raise Refused(f"smoke task {t} has no finished .start/.end pair on node-{k}")
+            if not ("start" in r and "end" in r and math.isfinite(r["start"]) and math.isfinite(r["end"])
+                    and r["end"] > r["start"]):
+                raise NoRate(f"smoke task {t} has no finished .start/.end pair on node-{k}, so no measured rate")
             m_queue.append((MEAS + t, c, n))
             m_rec[MEAS + t] = {"start": r["start"], "end": r["end"]}
             rates.append(((r["end"] - r["start"]) / n, c, p.task_kind(t), t))
@@ -230,8 +248,8 @@ def price(nd: Path, q: Path, stamps: dict[int, dict[str, str]]) -> dict:
     for k, rows in shards.items():
         pr = p.project(0.0, 0.0, m_queue + rows, m_rec, lanes=LANES)
         wall[k] = pr["projected_node_h"]
-    node = {k: ceil4(w + GATE_PRE_T0_S / 3600) for k, w in wall.items()}
-    total, max_node = ceil4(sum(node.values())), max(node.values())
+    node = {k: w + GATE_PRE_T0_S / 3600 for k, w in wall.items()}
+    total, max_node = ceil4(sum(node.values())), ceil4(max(node.values()))   # sum (and max) first, then round up
     w_max_s = max(wall.values()) * 3600
     charge = NODES * min(TL_S, PRE_T0_S + w_max_s + RESERVE_S) / 3600
     reserve = min(NODES * TL_S / 3600, math.ceil(FACTOR * charge * 10 - 1e-9) / 10)
@@ -251,7 +269,7 @@ def price(nd: Path, q: Path, stamps: dict[int, dict[str, str]]) -> dict:
         "unmeasured_priced_at": {f"{c}/{k}": {"rate_s": v["rate_s"], "row": v["row"], "family": v["family"]}
                                  for (c, k), v in sorted(proxies.items())},
         "node_wall_node_h": {str(k): round(v, 6) for k, v in wall.items()},
-        "node_node_h": {str(k): v for k, v in node.items()},
+        "node_node_h": {str(k): round(v, 6) for k, v in node.items()},
         "total_nodeh": total, "max_node_nodeh": max_node,
         "gate": {"1.4_x_total": round(FACTOR * total, 6), "pass": FACTOR * total <= GATE_TOTAL and max_node <= GATE_NODE},
         "charge_node_h": round(charge, 4), "reserve_gpu_node_h": reserve,
@@ -263,7 +281,10 @@ def main(argv=None) -> int:
     ap.add_argument("--receipt", required=True)
     ap.add_argument("--repo", type=Path, default=None, help="the checkout the receipt is committed in (default: this file's)")
     ap.add_argument("--m-src", type=Path, default=None, help="the repo to archive M from (default: --repo)")
-    ap.add_argument("--write", action="store_true")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true")
+    mode.add_argument("--check", action="store_true", help="exit 1 unless --out-dir's full-go.txt and reprice-<job>.txt "
+                                                           "are what --write would write now")
     ap.add_argument("--out-dir", type=Path, default=HERE, help="where --write writes (default: this package; tests only)")
     a = ap.parse_args(argv)
     repo = (a.repo or HERE).resolve()
@@ -279,15 +300,25 @@ def main(argv=None) -> int:
     except NoRate as e:
         print(f"GATE FAIL: {e}: the full run returns to the director", file=sys.stderr)
         return 8
-    rec = {"schema": "fs4-t0-reprice/1", "receipt": a.receipt.rstrip("/"), "smoke_job": job, **rec}
+    go = (f"M={M}\nsmoke_job={job}\nreceipt={a.receipt.rstrip('/')}\n"
+          f"total_nodeh={rec['total_nodeh']:.4f}\nmax_node_nodeh={rec['max_node_nodeh']:.4f}\n{GATE_LINE}\n")
+    rec = {"schema": "fs4-t0-reprice/1", "receipt": a.receipt.rstrip("/"), "smoke_job": job, **rec,
+           "full_go_blob": blob_id(go.encode())}   # the launcher ties full-go.txt to this record by its git blob id
     text = json.dumps(rec, indent=1, sort_keys=True) + "\n"
     sys.stdout.write(text)
     if not rec["gate"]["pass"]:
         print(f"GATE FAIL: 1.4 x {rec['total_nodeh']} <= {GATE_TOTAL} and max node {rec['max_node_nodeh']} <= "
               f"{GATE_NODE} do not both hold: the full run returns to the director", file=sys.stderr)
         return 8
-    go = (f"M={M}\nsmoke_job={job}\nreceipt={rec['receipt']}\n"
-          f"total_nodeh={rec['total_nodeh']:.4f}\nmax_node_nodeh={rec['max_node_nodeh']:.4f}\n{GATE_LINE}\n")
+    if a.check:
+        got = [(a.out_dir / n).read_text() if (a.out_dir / n).is_file() else None
+               for n in ("full-go.txt", f"reprice-{job}.txt")]
+        if got != [go, text]:
+            print(f"CHECK FAIL: {a.out_dir}/full-go.txt or reprice-{job}.txt is not what this receipt prices to",
+                  file=sys.stderr)
+            return 1
+        print("CHECK OK: full-go.txt and its record are this receipt's repricing", file=sys.stderr)
+        return 0
     if a.write:
         (a.out_dir / "full-go.txt").write_text(go)
         (a.out_dir / f"reprice-{job}.txt").write_text(text)

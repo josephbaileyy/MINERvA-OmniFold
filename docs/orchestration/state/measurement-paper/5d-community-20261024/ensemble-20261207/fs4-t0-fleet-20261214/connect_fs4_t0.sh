@@ -309,6 +309,16 @@ if [ "$MODE" = full ]; then
   for s in STOP FAILED; do
     ! "$GIT" -C "$top" cat-file -e "HEAD:$gr/root/log-smoke/$s" 2> /dev/null || { echo "REFUSED: full-go: the smoke left log-smoke/$s"; exit 8; }
   done
+  ls=$("$GIT" -C "$top" ls-tree -r --name-only HEAD -- "$gr/root/log-smoke/") || { echo "REFUSED: full-go: git ls-tree of the receipt"; exit 8; }
+  ns=$(printf '%s\n' "$ls" | /usr/bin/awk '/\/root\/log-smoke\/node-[^\/]+\/(STOP|FAILED)$/') || { echo "REFUSED: full-go: awk"; exit 8; }
+  [ -z "$ns" ] || { echo "REFUSED: full-go: the smoke left a node's STOP or FAILED: ${ns:0:200}"; exit 8; }
+  # The prices come from reprice_t0_full.py: its committed record reprice-<job>.txt (beside full-go.txt) passed the
+  # gate and names full-go.txt's blob, so a full-go.txt the tool did not write for this job is refused.
+  rrel="${gorel%full-go.txt}reprice-$gj.txt"
+  rec=$("$GIT" -C "$top" show "HEAD:$rrel" 2> /dev/null) || { echo "REFUSED: full-go: no committed reprice-$gj.txt beside full-go.txt"; exit 8; }
+  gb=$("$GIT" -C "$top" rev-parse "HEAD:$gorel") || { echo "REFUSED: full-go: git rev-parse of full-go.txt"; exit 8; }
+  [[ "$rec" == *$'\n "full_go_blob": "'"$gb"$'",\n'* && "$rec" == *$'\n  "pass": true\n'* && "$rec" == *$'\n "schema": "fs4-t0-reprice/1",\n'* ]] \
+    || { echo "REFUSED: full-go: reprice-$gj.txt is not the passing record of this full-go.txt (blob $gb)"; exit 8; }
   "$GIT" -C "$top" cat-file -e "HEAD:$gr/root/fs4_t0_smoke_$gj.out.txt" 2> /dev/null || { echo "REFUSED: full-go: the receipt has no fs4_t0_smoke_$gj.out.txt"; exit 8; }
   echo "full-go: M, smoke job $gj (readout 0, 16 of 16 ended), repricing 1.4 x $gt <= 5.5 and per node $gx <= 0.5"
 fi

@@ -25,6 +25,8 @@ rp = importlib.util.module_from_spec(_rp)
 _rp.loader.exec_module(rp)
 REL = "docs/orchestration/state/x/smoke-fetch"
 JOB = "987654"
+EDGE_RATE = 875.0   # s/unfold: 1.4 x total = 5.4445, inside (5.4, 5.5] (computed with the bound project() at M)
+T0 = 1765900000.0   # an epoch like the job's python3 time.time() stamps
 
 
 def run(cmd, **kw):
@@ -46,7 +48,7 @@ class Reprice(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def receipt(self, rate=450.0, rates=None, drop=(), extra=(), readout="0", done=None, passcheck=None, stop=None,
-                out=True):
+                out=True, raw=None):
         """A fixture repo with one committed smoke receipt; returns (repo, out_dir)."""
         d = Path(tempfile.mkdtemp(prefix="r-", dir=self.tmp))
         repo = d / "repo"
@@ -67,11 +69,14 @@ class Reprice(unittest.TestCase):
                 if t in drop:
                     continue
                 r = (rates or {}).get(t, rate)
-                (root / f"log-smoke/node-{k}/{t}.start").write_text("1000.0\n")
-                (root / f"log-smoke/node-{k}/{t}.end").write_text(f"{1000.0 + r}\n")
+                (root / f"log-smoke/node-{k}/{t}.start").write_text(f"{T0}\n")
+                (root / f"log-smoke/node-{k}/{t}.end").write_text(f"{T0 + r}\n")
         for k, t in extra:
-            (root / f"log-smoke/node-{k}/{t}.start").write_text("1000.0\n")
-            (root / f"log-smoke/node-{k}/{t}.end").write_text("1400.0\n")
+            (root / f"log-smoke/node-{k}/{t}.start").write_text(f"{T0}\n")
+            (root / f"log-smoke/node-{k}/{t}.end").write_text(f"{T0 + 400}\n")
+        for rel, text in (raw or {}).items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(text)
         run(["git", "-C", str(repo), "init", "-q"])
         run(["git", "-C", str(repo), "add", "-A"])
         c = run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=fixture", "commit", "-qm", "fx"])
@@ -103,6 +108,13 @@ class Reprice(unittest.TestCase):
                              f"max_node_nodeh={rec['max_node_nodeh']:.4f}\n"
                              f"gate=lanes_only_excludes_pre_t0_300s_and_readout_600s\n")
         self.assertEqual(json.loads((out / f"reprice-{JOB}.txt").read_text()), rec)
+        blob = run(["git", "hash-object", str(out / "full-go.txt")]).stdout.strip()
+        self.assertEqual(rec["full_go_blob"], blob)
+        self.assertEqual(self.tool(repo, out, "--check").returncode, 0)
+        (out / "full-go.txt").write_text(go.replace("total_nodeh=", "total_nodeh=0"))
+        r = self.tool(repo, out, "--check")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn("CHECK FAIL", r.stderr)
 
     def test_full_go_is_the_form_the_launchers_full_gate_accepts(self):
         repo, out = self.receipt(rate=450.0)
@@ -126,10 +138,11 @@ class Reprice(unittest.TestCase):
 
     def test_the_gate_edge_is_1_4_x_total_against_5_5(self):
         """DIR-RULING-T0-FULL-PRICING-20261216: 5.5 (was 4.0). 660 s/unfold failed under 4.0 and passes now."""
-        lo, mid, hi = self.receipt(rate=660.0), self.receipt(rate=860.0), self.receipt(rate=900.0)
+        lo, mid, hi = self.receipt(rate=660.0), self.receipt(rate=EDGE_RATE), self.receipt(rate=900.0)
         a, m, b = (json.loads(self.tool(*x).stdout) for x in (lo, mid, hi))
         self.assertGreater(1.4 * a["total_nodeh"], 4.0)
         self.assertTrue(a["gate"]["pass"])
+        self.assertGreater(1.4 * m["total_nodeh"], 5.4)   # a 5.4 bound would refuse this one
         self.assertLessEqual(1.4 * m["total_nodeh"], 5.5)
         self.assertTrue(m["gate"]["pass"])
         self.assertGreater(1.4 * b["total_nodeh"], 5.5)
@@ -154,8 +167,8 @@ class Reprice(unittest.TestCase):
         for k, ids in self.smoke.items():
             for t in ids:
                 t2 = t.replace("_w_C3_s", "_w_X3_s")
-                stamps[k][f"{t2}.start"] = "1000.0\n"
-                stamps[k][f"{t2}.end"] = "1450.0\n"
+                stamps[k][f"{t2}.start"] = f"{T0}\n"
+                stamps[k][f"{t2}.end"] = f"{T0 + 450}\n"
         with self.assertRaises(rp.NoRate) as cm:
             rp.price(self.nd, q2, stamps)
         self.assertIn("family C3", str(cm.exception))
@@ -167,6 +180,18 @@ class Reprice(unittest.TestCase):
         self.assertEqual(rp.family("fs4_T0B0_C3_s800008"), "C3")
         self.assertEqual(rp.family("fs4_T0B0_B_A7_genie_cv"), "B_A7_genie_cv")
         self.assertEqual(rp.family("fs4_T0B0_stability_j01"), "stability_j01")
+
+    def test_total_and_max_are_rounded_up_after_summing(self):
+        rec = json.loads(self.tool(*self.receipt(rate=451.3)).stdout)
+        raw = [v for v in rec["node_node_h"].values()]
+        self.assertGreaterEqual(rec["total_nodeh"], sum(raw) - 1e-6)
+        self.assertLess(rec["total_nodeh"], sum(raw) + 0.0001 + 1e-6)   # one rounding of the sum, not eight
+        self.assertLess(rec["max_node_nodeh"], max(raw) + 0.0001 + 1e-6)
+
+    def test_the_reserve_is_clamped_at_the_timelimits_6_0(self):
+        rec = json.loads(self.tool(*self.receipt(rate=880.0)).stdout)
+        self.assertGreater(1.4 * rec["charge_node_h"], 6.0)
+        self.assertEqual(rec["reserve_gpu_node_h"], 6.0)
 
     def test_the_reserve_formula(self):
         rec = json.loads(self.tool(*self.receipt(rate=450.0)).stdout)
@@ -213,8 +238,34 @@ class Reprice(unittest.TestCase):
     def test_no_job_out_refuses(self):
         self.assertRefused(self.tool(*self.receipt(out=False)), ".out.txt")
 
-    def test_a_smoke_row_without_an_end_refuses(self):
-        self.assertRefused(self.tool(*self.receipt(drop=(self.smoke[1][3],))), "no finished")
+    def test_a_smoke_row_without_an_end_has_no_rate_exit_8_and_nothing_written(self):
+        """R1 at the CLI: with neither C3 smoke row finished there is no C3 rate: exit 8, --write writes nothing."""
+        c3 = tuple(t for ids in self.smoke.values() for t in ids if rp.family(t) == "C3")
+        for drop in (c3, (self.smoke[1][3],)):
+            with self.subTest(drop=drop):
+                repo, out = self.receipt(drop=drop)
+                r = self.tool(repo, out, "--write")
+                self.assertEqual(r.returncode, 8, r.stderr)
+                self.assertIn("no measured rate", r.stderr)
+                self.assertEqual(list(out.iterdir()), [])
+
+    def test_a_stamp_that_is_not_one_epoch_number_refuses(self):
+        t = self.smoke[0][0]
+        for bad in ("nan\n", "inf\n", "1000.0\n", f"{T0} {T0}\n", ""):
+            with self.subTest(bad=bad):
+                self.assertRefused(self.tool(*self.receipt(raw={f"log-smoke/node-0/{t}.end": bad})), "not one epoch number")
+
+    def test_a_node_directory_alias_refuses(self):
+        t = self.smoke[0][0]
+        self.assertRefused(self.tool(*self.receipt(raw={f"log-smoke/node-00/{t}.end": f"{T0 + 1}\n"})),
+                           "smoke node directory node-00")
+        self.assertRefused(self.tool(*self.receipt(raw={"log-smoke/node-2/x.start": f"{T0}\n"})),
+                           "smoke node directory node-2")
+
+    def test_readout_and_done_are_read_as_the_launcher_reads_them(self):
+        self.assertRefused(self.tool(*self.receipt(readout=" 0 ")), "READOUT")
+        self.assertRefused(self.tool(*self.receipt(done=f' {{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "{JOB}"}}\n')), "DONE")
+        self.assertEqual(self.tool(*self.receipt(readout="0\n")).returncode, 0)
 
     def test_a_task_outside_the_nodes_smoke_shard_refuses(self):
         self.assertRefused(self.tool(*self.receipt(extra=((0, self.smoke[1][0]),))), "outside smoke-2-0")

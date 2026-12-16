@@ -441,7 +441,7 @@ class Launcher(unittest.TestCase):
 
     # --- full-go
     def write_full_go(self, m=None, job="4242", total="2.5", mx="0.40", readout="0", done=None, extra=(), commit=True,
-                      text=None, pass_check=None):
+                      text=None, pass_check=None, record="ok"):
         rr = "docs/orchestration/rcpt/fetch-smoke"
         r = self.d / rr
         (r / "root/log-smoke").mkdir(parents=True, exist_ok=True)
@@ -450,11 +450,23 @@ class Launcher(unittest.TestCase):
         (r / "root/log-smoke/DONE").write_text((done or f'{{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "{job}"}}') + "\n")
         (r / f"root/fs4_t0_smoke_{job}.out.txt").write_text("x\n")
         for e in extra:
+            (r / "root/log-smoke" / e).parent.mkdir(parents=True, exist_ok=True)
             (r / "root/log-smoke" / e).write_text("x\n")
         g = self.pkg / "full-go.txt"
         g.write_text(text if text is not None else
                      f"M={m or self.m}\nsmoke_job={job}\nreceipt={rr}\ntotal_nodeh={total}\nmax_node_nodeh={mx}\n{GATE_LINE}\n")
+        # reprice_t0_full.py's record (json.dumps indent=1, sort_keys): the launcher needs its blob, pass and schema lines
+        data = g.read_bytes()
+        blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+        if record is not None:
+            blob = "0" * 40 if record == "wrong blob" else blob
+            ok = "false" if record == "failed" else "true"
+            (self.pkg / f"reprice-{job}.txt").write_text(
+                f'{{\n "full_go_blob": "{blob}",\n "gate": {{\n  "1.4_x_total": 1.0,\n  "pass": {ok}\n }},\n'
+                f' "schema": "fs4-t0-reprice/1",\n "smoke_job": "{job}"\n}}\n')
         if commit:
+            if record is not None:
+                git(self.d, "add", "-f", f"pkg/reprice-{job}.txt")
             git(self.d, "add", "-f", "pkg/full-go.txt", rr)
             git(self.d, "commit", "-q", "-m", "full-go")
 
@@ -471,6 +483,11 @@ class Launcher(unittest.TestCase):
             ("DONE of another job", dict(done='{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "1"}'), "DONE is not"),
             ("a STOP", dict(extra=("STOP",)), "left log-smoke/STOP"),
             ("a FAILED", dict(extra=("FAILED",)), "left log-smoke/FAILED"),
+            ("a node's STOP", dict(extra=("node-1/STOP",)), "a node's STOP or FAILED"),
+            ("a node's FAILED", dict(extra=("node-0/FAILED",)), "a node's STOP or FAILED"),
+            ("no reprice record", dict(record=None), "no committed reprice-4242.txt"),
+            ("a record of another full-go.txt", dict(record="wrong blob"), "is not the passing record"),
+            ("a failing record", dict(record="failed"), "is not the passing record"),
             ("pass-check failed", dict(pass_check="pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=40 tar_members=39\n"), "pass-check did not pass"),
             ("five lines (no gate line)", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\n"), "not the six-line form"),
             ("seven lines", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\n{GATE_LINE}\nx=1\n"), "not the six-line form"),
@@ -480,10 +497,12 @@ class Launcher(unittest.TestCase):
         ]
         for name, kw, want in cases:
             with self.subTest(case=name):
-                git(self.d, "rm", "-rq", "--cached", "--ignore-unmatch", "pkg/full-go.txt", "docs/orchestration/rcpt")
+                git(self.d, "rm", "-rq", "--cached", "--ignore-unmatch", "pkg/full-go.txt", "pkg/reprice-4242.txt",
+                    "docs/orchestration/rcpt")
                 git(self.d, "commit", "-q", "--allow-empty", "-m", "reset")
                 shutil.rmtree(self.d / "docs/orchestration/rcpt", ignore_errors=True)
                 (self.pkg / "full-go.txt").unlink(missing_ok=True)
+                (self.pkg / "reprice-4242.txt").unlink(missing_ok=True)
                 if kw is not None:
                     self.write_full_go(**kw)
                 self.refuses(8, self.mode_args("full"), want)
@@ -513,7 +532,8 @@ class Launcher(unittest.TestCase):
         for total, want_rc in (("4.0", 8), ("3.8571", 0), ("2.86", 0)):
             with self.subTest(total=total):
                 self.lock(token("full"))
-                git(self.d, "rm", "-rq", "--cached", "--ignore-unmatch", "pkg/full-go.txt", "docs/orchestration/rcpt")
+                git(self.d, "rm", "-rq", "--cached", "--ignore-unmatch", "pkg/full-go.txt", "pkg/reprice-4242.txt",
+                    "docs/orchestration/rcpt")
                 git(self.d, "commit", "-q", "--allow-empty", "-m", "reset")
                 shutil.rmtree(self.d / "docs/orchestration/rcpt", ignore_errors=True)
                 self.write_full_go(total=total, mx="0.45")
