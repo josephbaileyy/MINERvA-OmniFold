@@ -114,7 +114,30 @@ class Generator(unittest.TestCase):
         src = (PC / "run_pilot_c.py").read_text()
         head = src[:src.index("The ENSEMBLE pilot's job driver: runs every")]
         back = revert((HERE / "run_refree.py").read_text(), mrl.run_pairs(), "run_refree.py")
-        self.assertEqual(head + back[3:], src)
+        # the one other change: the stage-5 blinding comment says "protected" (P01, 2026-12-15)
+        self.assertEqual(head + back[3:], mrl.reword_stage5(src, "run_pilot_c.py"))
+
+    def test_the_stage5_comment_names_no_protected_category(self):
+        # P01 (2026-12-15): the comment pilot-c's connect_c.sh and run_pilot_c.py carry names two protected input
+        # categories; both generated files say "protected" instead, once each
+        for name in ("connect_refree.sh", "run_refree.py"):
+            with self.subTest(name):
+                text = (HERE / name).read_text()
+                self.assertEqual(text.count("stage-5 tar holds protected stage inputs)"), 1)
+                self.assertEqual(re.findall(r"stage-5 tar holds [^ \n]+ and [^ \n]+ stage inputs\)", text), [])
+        for name in ("connect_c.sh", "run_pilot_c.py"):   # the FROZEN sources keep their bytes; the shape is there
+            with self.subTest(name):
+                self.assertEqual(len(re.findall(r"stage-5 tar holds [^ \n]+ and [^ \n]+ stage inputs\)",
+                                                (PC / name).read_text())), 1)
+
+    def test_the_stage5_reword_refuses_unless_the_comment_occurs_once(self):
+        one = "x\n#: .tape (its stage-5 tar holds AA and BB stage inputs). y\n"
+        self.assertEqual(mrl.reword_stage5(one, "t"), "x\n#: .tape (its stage-5 tar holds protected stage inputs). y\n")
+        for bad in ("no such comment\n", one + one, "stage-5 tar holds AA stage inputs)\n"):
+            with self.subTest(bad=bad[:30]):
+                with self.assertRaises(SystemExit) as cm:
+                    mrl.reword_stage5(bad, "t")
+                self.assertIn("REFUSED: t: the stage-5 tar comment occurs", str(cm.exception))
 
     def test_the_other_derived_files_are_their_sources_but_for_the_allowlist(self):
         for ours, theirs, pairs in (("sbatch_refree.sh", "sbatch_c.sh", mrl.SBATCH_PAIRS),
