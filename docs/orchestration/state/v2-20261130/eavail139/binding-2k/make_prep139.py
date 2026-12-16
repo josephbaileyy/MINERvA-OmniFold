@@ -17,7 +17,10 @@ derivation refuses. What the table changes, and nothing else:
      every status checked, then order 3's conda_on checks (CONDA_PREFIX, python's path, no PYTHONHOME, sys.prefix), a
      private TMPDIR and the working directory under <OUT>; not setup_salloc_env.sh, whose nested sources are unchecked
      and which sets TMPDIR from an unset $SCRATCH under the connect's env -i;
-  E8 the deploy check fails closed: a failing git status counts as dirty (the parent counted stdout lines only).
+  E8 the deploy check fails closed: a failing git status counts as dirty (the parent counted stdout lines only);
+  E9 the node (the director, 2026-12-15: the critical-path jobs leave the m3246 CPU allocation): one m3246_g gpu node,
+     requested as every m3246_g job here is (--constraint=gpu --gpus-per-node=4 --exclusive; with the connect's
+     --qos=debug, sacct shows QOS gpu_debug); the job uses no GPU (one python process); --ntasks/--cpus-per-task kept.
 Each anchor occurs exactly once in the ORIGINAL parent and once in the text it edits. --check compares bytes and the
 executable bit.
 
@@ -92,6 +95,15 @@ EDITS = [
      'else\n'
      '    echo "[pvl] git status failed in the deploy (E8: counted as dirty)" >&2; dirty=1\n'
      'fi\n'),
+    ("E9",
+     "#SBATCH --account=m3246\n"
+     "#SBATCH --constraint=cpu\n"
+     "#SBATCH --nodes=1\n",
+     "#SBATCH --account=m3246_g\n"
+     "#SBATCH --constraint=gpu\n"
+     "#SBATCH --nodes=1\n"
+     "#SBATCH --gpus-per-node=4\n"
+     "#SBATCH --exclusive\n"),
 ]
 
 
