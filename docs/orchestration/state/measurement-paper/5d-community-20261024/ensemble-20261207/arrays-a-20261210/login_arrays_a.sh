@@ -166,11 +166,11 @@ echo "wrapper porcelain=[$st] head=$h"
 # --- BOUND (written by fill_arrays_a_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
-2f4937d9dfbb7bfeeff219482f5fb282ea5b68b7ec91ef02b729f89a9f159173  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
+047dd146592c18551a6a9b5e1a68c43b4415e6443e1bb69127696c8ca368233a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
-4af51121d666eaa8d6d2f011de31f1e451d8cfd426df3fa56f6294900021b4fb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
+f5ef26dafa5eac25bb9b042dcb8092d35ef8ce8ffc16cd950649a30783a276ca  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 35134f702210c60aa1cbda698a21f9819b644ebd2e94f7d2a321e31b1059c547  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json
-a15b17010365fd69e11689cf6296e528074d4bfd3f66341235495a3b729da187  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
+b727da48525311be28fadddee3ddddcda8712e17da63fef297da0039885a13b3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py
 c88e2baa6204ce08e261e737f5e5936b6874ce8df79496415dd684540f15b3e0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh
 fe13c82102b211961a3caaefffc93cd8d5cba1cf4862110ae6725bf8c63a3869  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS
 dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json

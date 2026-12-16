@@ -143,7 +143,7 @@ def p_run(**over):
 
 
 def p_files(run=None, done=None):
-    run_b = json.dumps(p_run() if run is None else run, indent=1).encode()
+    run_b = run if isinstance(run, bytes) else json.dumps(p_run() if run is None else run, indent=1).encode()
     done_doc = {"schema": "ensemble-data/1", "verdict": "PASS", "products": {"run.json": sha(run_b)}}
     done_b = json.dumps(done_doc if done is None else done).encode()
     return {"main/mP/run.json": run_b, "main/mP/ensemble_data.done": done_b,
@@ -385,6 +385,11 @@ class Periods(unittest.TestCase):
             build_per(p_fetched(p_files(done={"schema": "ensemble-data/1", "verdict": "PASS", "products": {}})))
         with self.assertRaisesRegex(mt.Refused, "reference_code_sha256"):   # read 1 MINOR: the runtime's code pins
             build_per(p_fetched(p_files(run=p_run(reference_code_sha256={"candidate": "R"}))))
+        partial = {k: v for k, v in p_run()["reference_code_sha256"].items() if k != "s5e_trace.py"}
+        with self.assertRaisesRegex(mt.Refused, "code_pins module"):        # read 2: every module code_pins requires
+            build_per(p_fetched(p_files(run=p_run(reference_code_sha256=partial))))
+        with self.assertRaisesRegex(mt.Refused, "Expecting|JSON|decode"):   # read 2: a malformed record refuses
+            build_per(p_fetched(p_files(run=b"{not json")))
 
     def test_a_fetch_that_failed_or_prints_a_header_twice_refuses(self):
         end = self.raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]
@@ -399,9 +404,9 @@ class Periods(unittest.TestCase):
         j = self.raw.index(b"\n", i) + 1 + len(done) + 1                # the real block, its trailing newline included
         inner = self.raw[i:j - 1]
         fake = f"== FILE {VAL_P}/notes.txt sha256={sha(inner)} bytes={len(inner)}\n".encode()
-        swallowed = self.raw[:i] + fake + self.raw[i:j] + self.raw[i:j] + self.raw[j:]
+        swallowed = self.raw[:i] + fake + self.raw[i:j] + self.raw[j:]      # read 2: ONE copy, so the walk refuses
         for why, raw in (("rc=0", failed), ("FETCH-ERROR", error), ("not exactly one line", twice),
-                         ("not exactly one line", swallowed)):
+                         ("top-level blocks", swallowed)):
             with self.subTest(why=why), self.assertRaisesRegex(mt.Refused, why):
                 build_per(raw)
 
@@ -580,8 +585,11 @@ class Driver(unittest.TestCase):
                 self.refuses(self.with_fetch(p_fetched(p_files(run=run))), "periods139", f"'{why}'")
         unbound = {"schema": "ensemble-data/1", "verdict": "PASS", "products": {}}
         self.refuses(self.with_fetch(p_fetched(p_files(done=unbound))), "periods139", "'done'")
+        partial = {k: v for k, v in p_run()["reference_code_sha256"].items() if k != "xsec_nd.py"}
         for why, run in (("empty", p_run(reference_code_sha256={"candidate": "R"})),
-                         ("other digest", p_run(reference_code_sha256={"s5p_numerics.py": "0" * 64}))):
+                         ("other digest", p_run(reference_code_sha256={**p_run()["reference_code_sha256"],
+                                                                       "s5p_numerics.py": "0" * 64})),
+                         ("a code_pins module missing (read 2)", p_run(reference_code_sha256=partial))):
             with self.subTest(why=why):
                 self.refuses(self.with_fetch(p_fetched(p_files(run=run))), "periods139", "reference_code_sha256")
         code = dict(p_run()["code"])
@@ -612,6 +620,18 @@ class Driver(unittest.TestCase):
                 {**e, "sha256": "1" * 64} if e["name"].endswith("b5_PA_v2.npz") else e for e in doc["inputs"]]}).encode())),
             ("does not hold", lambda: put(mt.RB_INPUTS, json.dumps({**doc, "inputs": [
                 {**e, "receipt": mt.RB_TABLE} if e["name"].startswith(ti.PW) else e for e in doc["inputs"]]}).encode())),
+            # read 2 MINOR: a missing, symlinked or directory receipt, or a repeated key, refuses (never a crash)
+            ("unreadable.*not a regular file", lambda: put(mt.RB_INPUTS, json.dumps({**doc, "inputs": [
+                {**e, "receipt": "no/such/receipt.txt"} if i == 0 else e for i, e in enumerate(doc["inputs"])]}).encode())),
+            ("unreadable.*not a regular file", lambda: put(mt.RB_INPUTS, json.dumps({**doc, "inputs": [
+                {**e, "receipt": ra.PKG} if i == 0 else e for i, e in enumerate(doc["inputs"])]}).encode())),
+            ("unreadable.*symlink", lambda: (os.symlink(self.w / mt.RB_TABLE, self.w / "link.json"),
+                                             put(mt.RB_INPUTS, json.dumps({**doc, "inputs": [
+                                                 {**e, "receipt": "link.json"} if i == 0 else e
+                                                 for i, e in enumerate(doc["inputs"])]}).encode()))),
+            ("unreadable.*repeated JSON keys", lambda: put(mt.RB_INPUTS, MANIFEST.rstrip()[:-1].rstrip()
+                                                          + b', "schema": "ensemble-inputs/1"}\n')),
+            ("unreadable", lambda: put(mt.RB_INPUTS, b"{not json")),
         ]
         for why, edit in cases:
             with self.subTest(why=why):
@@ -631,6 +651,7 @@ class Driver(unittest.TestCase):
         raw = mt.dump(argv).encode()
         (self.w / rel).write_bytes(raw)
         m["task_argv_sha256"] = sha(raw)
+        m["producer_argv"] = argv                       # the table carries the same argv (read 2 MAJOR)
         return argv
 
     def test_each_member_is_its_endpoints_pair_and_the_template(self):
@@ -662,6 +683,11 @@ class Driver(unittest.TestCase):
             "exact reference-free cmd ": lambda t: mem(t).update(code_sha256={**mem(t)["code_sha256"], "y.py": "0" * 64}),
             "input_roots": lambda t: t.update(input_roots=sorted(t["input_roots"] + [PS + "extra"])),
             "not a laterals139 member": lambda t: mem(t).update(name="lat_Nowhere_b-_j-"),
+            # read 2 MAJOR: the census and the runs read producer_argv and read_pins from the table itself
+            "producer_argv is not its committed argv.json": lambda t: mem(t)["producer_argv"].__setitem__(
+                mem(t)["producer_argv"].index("--iters") + 1, "6"),
+            "producer_argv is not its committed argv.json ": lambda t: mem(t).pop("producer_argv"),
+            "producer_argv is not its committed argv.json  ": lambda t: mem(t).update(read_pins={"/pscratch/x": "0" * 64}),
         }
         for why, edit in cases.items():
             t = copy.deepcopy(self.lat)
@@ -683,6 +709,9 @@ class Driver(unittest.TestCase):
             "U-B lane 0 ": lambda t: a(t).update(code_sha256={}),
             "exact C-BIND cmd": lambda t: a(t)["cmd"].__setitem__(a(t)["cmd"].index("--producer-repo") - 1,
                                                                   PS + "eav139-u1b/lane0/out/bkg_PA"),
+            "producer_argv is not its committed argv.json": lambda t: a(t)["producer_argv"].__setitem__(
+                a(t)["producer_argv"].index("--npz") + 1, PS + "other/x.npz"),
+            "producer_argv is not its committed argv.json ": lambda t: a(t).update(read_pins={PS + "other/y.npz": "0" * 64}),
         }
         for why, edit in cases.items():
             t = copy.deepcopy(self.per)

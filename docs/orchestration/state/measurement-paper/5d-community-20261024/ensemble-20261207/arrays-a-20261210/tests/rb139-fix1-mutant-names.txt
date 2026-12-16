@@ -61,6 +61,17 @@ RB139-gen-per-vf-path-any
 RB139-gen-lat-tag-any
 RB139-cm-per-member-tables-dropped
 RB139-ck-p39-debug-dropped
+RB139-mem-producer-argv-any
+RB139-mem-read-pins-ok
+RB139-anchor-producer-argv-any
+RB139-anchor-read-pins-ok
+RB139-regular-symlink-ok
+RB139-regular-file-ok
+RB139-pairs-unique-keys-off
+RB139-pairs-errors-escape
+RB139-ck-table-steps-l39-dropped
+RB139-ck-table-steps-p39-first-dropped
+RB139-gen-cv-valueerror-escapes
 RB139-plan-lat-throttle-4
 CM-seeds-choice-dropped
 CK-class-tag-wrong

@@ -875,6 +875,10 @@ REBIND139_ANCHOR = {"name": "5b_ALL_b-_j-", "roster": f"{PKG}/tables/rosters/per
                                   "1065176a8241d47d76551157d79d9847c4e8889770770b69901dc22453a27e58"),
                     "roots": sorted({_PS + "eav139-b3-p3/b5/out", _PS + "eav139-u1b/lane0/out/bkg_ALL",
                                      _PS + "eav139-u1b/lane0/out/unf_ALL"})}
+#: the producer modules the runtime's code_pins requires in a reference's code digests (ensemble_data.code_pins, writer
+#: s5p_numerics): a validation record without each of them STOPs every job at C-PINS (read 2 of the rebind classes)
+REF_CODE_REQUIRED = frozenset({"s5p_numerics.py", "s5c_unfold.py", "s5e_trace.py", "omnifold_nn_core.py", "xsec_nd.py",
+                               "unfold_2d_omnifold_unbinned.py"})
 #: the four values re-pointing changes (make_arrays_a_tables.repoint); --out is pinned as $OUT/product in the template
 REPOINTED = ("--npz", "--expect-npz-sha256", "--bkg", "--expect-bkg-sha256")
 
@@ -899,10 +903,17 @@ def rebind_pairs(wrapper: Path) -> tuple[str, dict]:
     """(stage 1's PW name, {endpoint: {"npz": (path, sha), "bkg": (path, sha)}}): the rebind manifest is EXACTLY the
     stage-1 table's 13 patched dumps at their pins and ONE PW's 13 rebound backgrounds (26 ensemble-inputs/1 entries),
     every entry's receipt a file of W holding its sha256, and inputs-139.json still its own bytes."""
+    try:
+        return _rebind_pairs(wrapper)
+    except (OSError, ValueError) as exc:          # a missing, unreadable or malformed file refuses, never crashes
+        raise Refused(f"the rebind manifest or a file it names is unreadable: {exc}") from None
+
+
+def _rebind_pairs(wrapper: Path) -> tuple[str, dict]:
     committed(wrapper, REBIND139_INPUTS139, "inputs-139.json (unchanged by the rebind manifest)")
     stage1 = json.loads(committed(wrapper, REBIND139_STAGE1, "laterals139 stage 1's table"))
-    raw = (wrapper / REBIND139_INPUTS).read_bytes()
-    doc = json.loads(raw)
+    raw = regular_bytes(wrapper, REBIND139_INPUTS)
+    doc = json.loads(raw, object_pairs_hook=unique_pairs)
     entries = obj(doc).get("inputs")
     if set(obj(doc)) != {"schema", "definition", "inputs"} or doc.get("schema") != "ensemble-inputs/1" or \
             doc.get("definition") != "139" or not isinstance(entries, list) or len(entries) != 26 or not all(
@@ -923,10 +934,32 @@ def rebind_pairs(wrapper: Path) -> tuple[str, dict]:
     if len(out) != 13 or len(by_name) != 26:
         raise Refused("the rebind manifest is not the 26 entries of stage 1's 13 endpoints")
     for e in entries:
-        rp_ = Path(e["receipt"])
-        if rp_.is_absolute() or ".." in rp_.parts or e["sha256"].encode() not in (wrapper / rp_).read_bytes():
+        if e["sha256"].encode() not in regular_bytes(wrapper, e["receipt"]):
             raise Refused(f"the rebind manifest: the receipt {e['receipt']} does not hold {e['name']}'s sha256")
     return pw, out
+
+
+def unique_pairs(pairs):
+    """json object_pairs_hook: a repeated key refuses (the last would silently win)."""
+    keys = [k for k, _ in pairs]
+    if len(set(keys)) != len(keys):
+        raise ValueError(f"repeated JSON keys {sorted(k for k in set(keys) if keys.count(k) > 1)}")
+    return dict(pairs)
+
+
+def regular_bytes(wrapper: Path, rel: str) -> bytes:
+    """A repository-relative file of W: no absolute path, no "..", no symlink on its path under W, a regular file."""
+    p = Path(rel)
+    if not rel or p.is_absolute() or ".." in p.parts or not p.parts:
+        raise ValueError(f"{rel!r} is not a repository-relative path")
+    cur = wrapper
+    for part in p.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            raise ValueError(f"{rel} has a symlink on its path")
+    if not cur.is_file():
+        raise ValueError(f"{rel} is not a regular file")
+    return cur.read_bytes()
 
 
 def rebind_validation(raw: bytes, cls: str, wrapper: Path) -> tuple[bytes, dict]:
@@ -1012,7 +1045,8 @@ def check_rebind139(table: dict, cls: str, wrapper: Path) -> None:
     # the runtime's code_pins: the record's .py basenames (its other keys, candidate settings, are not code)
     ref_code = {k: d for k, d in obj(run.get("reference_code_sha256")).items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)}
     by_base = {Path(p).name: d for p, d in executed.items()}
-    if v.get("executed") != executed or not ref_code or any(by_base.get(k) != d for k, d in ref_code.items()):
+    if v.get("executed") != executed or not REF_CODE_REQUIRED <= set(ref_code) or \
+            any(by_base.get(k) != d for k, d in ref_code.items()):
         raise Refused(f"the {cls} validation's executed code is not its run.json's code record, or its "
                       "reference_code_sha256 is empty or not that code's")
     pw, pairs = rebind_pairs(wrapper)
@@ -1028,6 +1062,9 @@ def check_rebind139(table: dict, cls: str, wrapper: Path) -> None:
         got = tuple(producer_option(argv, k) for k in (*REPOINTED, "--out"))
         if got != (npz[0], npz[1], bkg[0], bkg[1], "$OUT/product") or m.get("reads") != dict(sorted((npz, bkg))):
             raise Refused(f"{m['name']}: its argv and reads are not endpoint {e[1]}'s manifest pair and $OUT/product")
+        # the census and the runs read the table's producer_argv and read_pins, not the argv file (read 2 MAJOR)
+        if m.get("producer_argv") != argv or m.get("read_pins"):
+            raise Refused(f"{m['name']}: its producer_argv is not its committed argv.json, or it names read pins")
         argvs[m["name"]] = argv
     roots = sorted({str(Path(p["npz"][0]).parent) for e, p in pairs.items()
                     if any(want["endpoint"].fullmatch(m["name"])[1] == e for m in members)} | {f"{_PS}{pw}/out"})
@@ -1059,6 +1096,8 @@ def check_rebind_anchor(table: dict, executed: dict, wrapper: Path) -> dict:
     if got != (*a_spec["npz"], *a_spec["bkg"], "$OUT/product") or \
             (a.get("reference"), a.get("reference_sha256")) != a_spec["reference"] or a.get("code_sha256") != executed:
         raise Refused(f"anchor {a['name']}: its argv, reference or code set is not U-B lane 0's 5b_ALL")
+    if a.get("producer_argv") != argv or a.get("read_pins"):
+        raise Refused(f"anchor {a['name']}: its producer_argv is not its committed argv.json, or it names read pins")
     want_cmd = [f"{{W}}/{DATA_WRAPPER}", "--writer", "s5p_numerics", "--argv-json", f"{{W}}/{rel}",
                 "--reference", a_spec["reference"][0], "--expect-reference-sha256", a_spec["reference"][1],
                 "--table", "{TABLE}", "--dtype", "float32", "--out", "{OUT}", "--out-root", "{ROOT}",

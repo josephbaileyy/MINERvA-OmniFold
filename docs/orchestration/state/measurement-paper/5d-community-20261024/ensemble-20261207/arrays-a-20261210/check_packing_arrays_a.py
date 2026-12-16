@@ -57,10 +57,13 @@ DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0"
                "c39": {"mp1s1_other_p1_b-_j-"}, "a39": {"data_b1_j101"},
                "l39": {"lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"},
                "p39": {"5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-"}}
-#: a job's leading make-table steps (run_arrays_a.table_step: one per table, before any member step) where not one:
-#: none today. cresp139's debug job builds its one debug member's table (one step); its first job builds all 11, but a
-#: class without anchors has its first job skipped below (it runs no member)
-TABLE_STEPS: dict = {}
+#: a job's leading make-table steps (run_arrays_a.table_step: one per table, before any member step) where not one.
+#: cresp139's debug job builds its one debug member's table (one step); its first job builds all 11, but a class
+#: without anchors has its first job skipped below (it runs no member), as laterals139's is. The rebind classes (read 2
+#: of the rebind classes, MAJOR): laterals139's smoke builds its 2 debug members' tables; periods139's smoke builds its
+#: 3 (one per period, run_arrays_a.debug_table_steps) and its first job all 4 per-dump tables (PA, PB, PC, ALL) before
+#: the 5b_ALL anchor
+TABLE_STEPS: dict = {"l39": {"debug": 2}, "p39": {"debug": 3, "first": 4}}
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 #: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
 CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39", "laterals139": "l39", "periods139": "p39"}

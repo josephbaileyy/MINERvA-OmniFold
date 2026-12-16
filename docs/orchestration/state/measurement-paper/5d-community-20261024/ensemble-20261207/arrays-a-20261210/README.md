@@ -550,7 +550,7 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
   `test_inputs_139_rebind.py`. For periods, the P fetch is the REAL `fetch_f.sh` run on a synthetic p-only PW. The
   expected values come from committed records. `check_table` passes both tables. Every class value, validation
   field, manifest pin, member pair, template token, cmd and anchor value, when replaced, refuses with its own
-  message. `EvidenceBlock` covers the fetch reader. The mutants are `RB139_MUTANTS` (64) in
+  message. `EvidenceBlock` covers the fetch reader. The mutants are `RB139_MUTANTS` (75) in
   `tests/mutants_arrays_a.py`.
 - **Landing the tables:**
   1. Commit the stage-1 fetch.

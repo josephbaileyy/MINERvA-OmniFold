@@ -1704,6 +1704,12 @@ def deploy_code(code: dict, what: str) -> dict:
     return dict(sorted(out.items()))
 
 
+#: the producer modules ensemble_data.code_pins requires in a reference's code digests (writer s5p_numerics); a validation
+#: record without one STOPs every job at C-PINS (read 2 of the rebind classes; run_arrays_a.REF_CODE_REQUIRED)
+REF_CODE_REQUIRED = frozenset({"s5p_numerics.py", "s5c_unfold.py", "s5e_trace.py", "omnifold_nn_core.py", "xsec_nd.py",
+                               "unfold_2d_omnifold_unbinned.py"})
+
+
 def class_validation(repo, commit, producer, fetch, fetch_sha, vdir, klass) -> dict:
     """The class's C-SAMECODE validation, read from its COMMITTED fetch: the done marker and run.json the fetch dumps
     for ``vdir``, every field ensemble_data.validation_code checks (verdict PASS, mode reproduction, C-BIND pass,
@@ -1720,9 +1726,9 @@ def class_validation(repo, commit, producer, fetch, fetch_sha, vdir, klass) -> d
     pw = vdir.rsplit("/main/", 1)[0]
     try:
         done_b, run_b = (cp.evidence_block(raw, f"{vdir}/{n}", pw) for n in ("ensemble_data.done", "run.json"))
-    except cp.Unreadable as exc:
+        done, run = json.loads(done_b), json.loads(run_b)
+    except (cp.Unreadable, ValueError) as exc:       # read 2: a non-UTF-8 header or a malformed record refuses too
         raise Refused(f"{fetch}: {exc}") from None
-    done, run = json.loads(done_b), json.loads(run_b)
     wrapper = {Path(p).name: hashlib.sha256(mpt.show(repo, commit, p, binary=True)).hexdigest()
                for p in (mpt.WRAPPER, COMMON)}
     bind = obj(obj(run.get("controls")).get("C-BIND"))
@@ -1740,8 +1746,8 @@ def class_validation(repo, commit, producer, fetch, fetch_sha, vdir, klass) -> d
     # basenames, each the executed file of that basename at its digest (read 1 MINOR: a record without it STOPs every job)
     ref_code = {k: v for k, v in obj(run.get("reference_code_sha256")).items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)}
     by_name = {Path(p).name: d for p, d in executed.items()}
-    if not ref_code or any(by_name.get(k) != v for k, v in ref_code.items()):
-        raise Refused(f"the {klass} validation {vdir}: its reference_code_sha256 is empty or not its executed files")
+    if not REF_CODE_REQUIRED <= set(ref_code) or any(by_name.get(k) != v for k, v in ref_code.items()):
+        raise Refused(f"the {klass} validation {vdir}: its reference_code_sha256 lacks a code_pins module or is not its executed files")
     for path, digest in executed.items():
         if hashlib.sha256(mpt.show(repo, producer, path, binary=True)).hexdigest() != digest:
             raise Refused(f"the {klass} validation: {path} at {producer} is not the executed {digest}")
