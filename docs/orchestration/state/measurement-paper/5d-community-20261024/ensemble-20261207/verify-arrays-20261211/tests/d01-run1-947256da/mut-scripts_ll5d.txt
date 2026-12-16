@@ -1,0 +1,10 @@
+baseline	rc=0	1.2s	
+BASELINE CENSUS test_scripts_ll5d.py: Ran 26 = loader, 0 skip(s), mirror = live dir
+BASELINE PASS
+login-ll5d-count-any	KILLED	1	0.9	FAIL: test_wrong_counts_stop_with_usage (__main__.LoginArgs.test_wrong_counts_stop_with_usage) (n=4)
+connect-fetch-ll5d-any	KILLED	1	0.1	FAIL: test_fetch_takes_an_ll5d_rerun_pw_and_no_other_ll5d_name (__main__.ConnectMode.test_fetch_takes_an_ll5d_rerun_pw_and_no_other_ll5d_name)
+connect-fetch-ll5d-refused	KILLED	1	0.1	FAIL: test_fetch_takes_an_ll5d_rerun_pw_and_no_other_ll5d_name (__main__.ConnectMode.test_fetch_takes_an_ll5d_rerun_pw_and_no_other_ll5d_name)
+fetch-ll5d-any	KILLED	1	0.1	FAIL: test_fetch_accepts_ll5d_rerun_and_arrays_a_names_only (__main__.FetchName.test_fetch_accepts_ll5d_rerun_and_arrays_a_names_only) (pwn='ensemble-ll5d-new-20261211T150000Z')
+fetch-ll5d-refused	KILLED	1	0.1	FAIL: test_fetch_accepts_ll5d_rerun_and_arrays_a_names_only (__main__.FetchName.test_fetch_accepts_ll5d_rerun_and_arrays_a_names_only) (pwn='ensemble-ll5d-rerun-20261211T150000Z')
+baseline-after	rc=0	1.3s	
+# rev 947256dac03966448373121473670e8ea214906d; 5 mutants; killed 5; gaps 0 []

@@ -1,0 +1,13 @@
+# suites at M on omni-fleet (miniconda python3 3.12 first on PATH, nice 19, BLAS=1)
+## test_fs4_t0 (git archive of M: nd-unfolding 2d-unfolding docs/orchestration/state setup_salloc_env.sh)
+Ran 78 tests in 84.459s
+OK
+## test_fs4_readout (git archive of M: nd-unfolding 2d-unfolding docs/orchestration/state setup_salloc_env.sh)
+Ran 121 tests in 21.325s
+OK
+## test_estimator_stability_probe (git archive of M: nd-unfolding 2d-unfolding docs/orchestration/state setup_salloc_env.sh)
+Ran 118 tests in 51.157s
+OK
+## test_fs4_t0_queue_opens (worktree checkout at main b5fe55b1; nd-unfolding byte-identical to M)
+Ran 11 tests in 0.926s
+OK

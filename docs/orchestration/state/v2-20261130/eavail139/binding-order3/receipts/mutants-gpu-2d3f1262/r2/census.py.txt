@@ -1,0 +1,35 @@
+import json, re, sys
+# argv: one or more  name=CLONE_JSON:KEY:TESTFILE:LIVE_TXT:RAN:SKIPS ; one CENSUS line per entry; exit 0 only if all OK.
+# r2: the runners key results by METHOD NAME, so a name defined in two classes counts once in the clone's `tests`
+# (test_connect_order3.py has two such names at M 616bca83: TestStage/TestSubmit test_usage_refusals_make_no_call and
+# test_check_only_makes_no_call). The clone is checked on both counts: its unittest "Ran N" (from its tail) against the
+# live Ran, and its unique-name count against the live -v unique names.
+ok = True
+for spec in sys.argv[1:]:
+    name, rest = spec.split("=", 1)
+    cj, key, tf, live, want_ran, want_sk = rest.split(":")
+    b = json.load(open(cj))[key][tf]
+    txt = open(live).read()
+    rcm = re.findall(r"^rc=(\d+)$", txt, re.M)
+    reasons = [a or c for a, c in re.findall(r"""\.\.\. skipped (?:'([^'\n]*)'|"([^"\n]*)")$""", txt, re.M)]
+    m = re.search(r"^(OK|FAILED)(?: \((.*)\))?$", txt, re.M)
+    n = int(re.search(r"skipped=(\d+)", m.group(2)).group(1)) if m and m.group(2) and "skipped=" in m.group(2) else 0
+    rm = re.search(r"^Ran (\d+) tests?", txt, re.M)
+    ran = int(rm.group(1)) if rm else -1
+    cm = [re.match(r"Ran (\d+) tests?", l) for l in b.get("tail", [])]
+    cran = [int(x.group(1)) for x in cm if x]
+    cran = cran[0] if len(cran) == 1 else -1
+    names = re.findall(r"^(test_\w+) \(", txt, re.M)
+    uniq = len(set(names))
+    dups = sorted({x for x in names if names.count(x) > 1})
+    by = {}
+    for r in reasons:
+        by[r] = by.get(r, 0) + 1
+    power = sum(v for r, v in by.items() if re.search(r"power|fleet|predicate", r, re.I))
+    good = bool(b["rc"] == 0 and b["not_ok"] == [] and rcm == ["0"] and m and m.group(1) == "OK"
+                and len(reasons) == n == int(want_sk) and power == 0 and cran == ran == int(want_ran) == len(names)
+                and b["tests"] == uniq)
+    print(f"CENSUS {name}: Ran clone={cran} live={ran}; unique names clone={b['tests']} live={uniq} dup={dups}; "
+          f"clone rc={b['rc']} not_ok={b['not_ok']}; live rc={rcm} skipped={n} by_reason={by} power={power} -> {'OK' if good else 'STOP'}")
+    ok &= good
+sys.exit(0 if ok else 1)

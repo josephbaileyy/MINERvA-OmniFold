@@ -1,0 +1,47 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f packet_manifest_sha256=24abeea71e95c246f9ac8fbe66f826cf254f66f61e09ade0081ecb63e78c316e utc=2026-12-15T22:00:51Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet (manifest 24abeea71e95c246f9ac8fbe66f826cf254f66f61e09ade0081ecb63e78c316e) via: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C /tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/packet --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /tmp/claude-1000/s/865803049729/scratchpad/t0gpu/read2/rec/last.md You are the HIGH reviewer of the FIX to a small change to a Slurm batch script for a physics analysis job on
+Perlmutter (NERSC). This is the second and last review. Read-only: change no file. Work only from the files in this
+directory.
+
+## The files
+
+- `read1-report.txt`: the first review, which gave FAIL, of commit cb00ea0b.
+- `delta.diff`: the fix, cb00ea0b..7b8e3099, in two commits.
+- `job-script-vs-main.diff`: the job script's whole change from main 4c9c0d0b to 7b8e3099.
+- `sbatch_fs4_t0.sh` and `fs4_t0_derived.py`: as of 7b8e3099. The job script is generated from a parent script plus
+  the SBATCH_T0 table of line edits.
+- `test_fs4_t0.excerpt.py` and `fs4_t0_mutation.excerpt.py`: excerpts of the test suite and the mutation-testing
+  list as of 7b8e3099. Their headers name the omitted ranges, which the change does not touch.
+
+## The order, as ruled after read 1
+
+1. QOS: the smoke mode accepts its existing forms plus exactly `gpu_debug`. Full mode is unchanged from main: its GO
+   names the readback QOS explicitly, e.g. `gpu_regular`. Full + GO `regular` + readback `gpu_regular` must REFUSE.
+2. Lanes: `P=${T0_LANES-8}`, an integer from 1 to 8, in both modes. Unset means 8; empty or anything else refuses
+   with exit 2, before any queue read or task. The validated P must be what `xargs -P` uses.
+3. `--gres=none` on both srun lines.
+4. env.log records the lane count and `MemTotal: <n> kB`. The test must reject the "MemTotal: unreadable" fallback.
+5. The mutation runner's expected test count must equal the suite's real count.
+
+Disclosed and accepted, NOT findings:
+- The GPU-node CPU count and the -C gpu / --gpus-per-node override at submit. These are established by the smoke and
+  by a later login-side change.
+- The host check ignoring srun's exit status when its stdout matches. This is pre-existing.
+
+## What to report
+
+1. For EACH read-1 finding: RESOLVED, or NOT RESOLVED with file:line and a concrete scenario.
+2. Problems the fix introduced, in the job script, the derivation table, the tests or the mutation cases. Does any
+   new test or mutation case fail to detect what it claims? Do all anchors still occur exactly once? Is
+   EXPECTED_TESTS right? Count the test methods in the excerpt's T8 classes and compare with the change's additions.
+3. Confirm that nothing else in the job script changed beyond the five points.
+
+## Severity and verdict
+
+- BLOCKER: a run that should refuse proceeds, or a correct run refuses; a change beyond the order.
+- MAJOR: a check weaker than stated; a test or mutation case that cannot detect what it claims.
+- MINOR: anything else.
+
+Give file:line for each finding and keep the report short. End with one line: `VERDICT: PASS`,
+`VERDICT: PASS WITH MINOR`, or `VERDICT: FAIL`.
