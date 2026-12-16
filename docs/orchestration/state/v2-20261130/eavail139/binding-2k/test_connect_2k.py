@@ -607,19 +607,26 @@ class TestSubmit(RigCase):
     def test_input_rows_refuse_two_pins_for_one_path(self):
         # read 1 #15: a path listed twice with different pins refuses (a dict would keep one pin and pass the other's
         # bytes); the same pin twice is one row. The program is MC.INPUT_ROWS, used before and after the job.
-        text = (SHARED["clone"] / K / CONNECT).read_text()
-        self.assertEqual(text.count(MC.INPUT_ROWS), 2)
+        lines = (SHARED["clone"] / K / CONNECT).read_text().split("\n")
+        progs = []      # each `python3 -I -B -c '` program of the generated connect that builds the input rows
+        for i, l in enumerate(lines):
+            if l.endswith("python3 -I -B -c '"):
+                j = next(k for k in range(i + 1, len(lines)) if lines[k].endswith("' \\"))
+                body = "\n".join(lines[i + 1:j + 1])[:-3]
+                if "pairs = [" in body:
+                    progs.append(body)
+        self.assertEqual(len(progs), 2, "the pre-job and post-job input-row programs")
         def cfg(vpin):
             return {"rungs": {MC.RUNG: {"npz": {"path": "/pscratch/a.npz", "sha256": "a" * 64},
                                         "nc": {"e": {"path": "/pscratch/e.nc", "sha256": "b" * 64}}}},
                     "reference": {"path": "/pscratch/ref.npz", "sha256": "c" * 64},
                     "vertices": {"v1": {"path": "/pscratch/a.npz", "sha256": vpin}}}
         with tempfile.TemporaryDirectory() as t:
-            for vpin, ok in (("d" * 64, False), ("a" * 64, True)):
+            for (vpin, ok), prog in [(c, q) for c in (("d" * 64, False), ("a" * 64, True)) for q in progs]:
                 f = Path(t) / "c.json"
                 f.write_text(json.dumps(cfg(vpin)))
-                p = subprocess.run([sys.executable, "-I", "-B", "-c", MC.INPUT_ROWS, str(f), MC.RUNG], capture_output=True, text=True)
-                with self.subTest(vpin=vpin[:1]):
+                p = subprocess.run([sys.executable, "-I", "-B", "-c", prog, str(f), MC.RUNG], capture_output=True, text=True)
+                with self.subTest(vpin=vpin[:1], prog=progs.index(prog)):
                     if ok:
                         self.assertEqual(p.returncode, 0, p.stderr)
                         self.assertEqual(p.stdout.count("/pscratch/a.npz"), 1)

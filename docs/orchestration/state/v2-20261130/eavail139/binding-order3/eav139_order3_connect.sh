@@ -192,14 +192,18 @@ mkdir "$OUT" || refuse 3 "OUT $OUT exists or cannot be created"
 # write both succeeded; otherwise rec returns 1 and FILE does not exist (fail closed). FILE must not exist yet. A
 # record of several lines is one function whose commands are chained with &&, so a middle failure is not lost.
 # The temp is made by mktemp (exclusive, unique; read 1): rec removes only its own temp. ln never replaces a file, and
-# the -ef check refuses a link that landed inside a directory that appeared at FILE.
+# the -ef check refuses a link that landed inside a directory that appeared at FILE; that link (its name is the temp's
+# own unique name) is removed again (delta read).
 rec() {
   local f=${1-} t rc; shift
   [ -n "$f" ] && [ "$#" -gt 0 ] || { echo "rec: usage: rec FILE CMD..." >&2; return 1; }
   [ ! -e "$f" ] && [ ! -L "$f" ] || { echo "rec: $f exists" >&2; return 1; }
   t=$(mktemp "$f.rec-XXXXXX") || { echo "rec: no temp for $f" >&2; return 1; }
   ( "$@" ) >| "$t"; rc=$?
-  if [ "$rc" -eq 0 ] && ln -- "$t" "$f" && [ "$t" -ef "$f" ]; then rm -f -- "$t"; return 0; fi
+  if [ "$rc" -eq 0 ] && ln -- "$t" "$f"; then
+    [ "$t" -ef "$f" ] && { rm -f -- "$t"; return 0; }
+    rm -f -- "$f/${t##*/}"
+  fi
   rm -f -- "$t"; echo "rec: $f not written (rc $rc)" >&2; return 1
 }
 rec "$OUT/start_utc.txt" date -u +%FT%TZ || refuse 3 "start_utc.txt"
@@ -236,8 +240,8 @@ exec 7>&1                     # the script's own stdout: a call site's redirecti
 # call refuses (3), whatever the call returned. Killing the local ssh does not recall a remote command it had already
 # started (an sbatch): the fence and the census containment still cover that.
 # alive PID: kill -0 also succeeds on a zombie (exited, not yet reaped; read 1), so ps must show the pid in a state
-# other than Z. A pid ps cannot show is gone. The watcher sends TERM, then CONT (a stopped ssh keeps TERM pending),
-# and KILL after 2 s if the child is still there.
+# other than Z. A pid ps cannot show is gone. The watcher sends TERM, then CONT (a stopped ssh keeps TERM pending and
+# takes it on resuming); no KILL follows (delta read: a KILL after a grace could reach a recycled pid).
 alive() {
   local s
   kill -0 "$1" 2>/dev/null && s=$(ps -o stat= -p "$1" 2>/dev/null) || return 1
@@ -250,7 +254,7 @@ ssh_live() {
   sp=$!
   ( trap 'exit 0' TERM
     while kill -0 "$sp" 2>/dev/null; do
-      { alive "$CAF" && alive "$me"; } || { kill -TERM "$sp"; kill -CONT "$sp"; sleep 2; ! kill -0 "$sp" || kill -KILL "$sp"; exit 0; } 2>/dev/null
+      { alive "$CAF" && alive "$me"; } || { kill -TERM "$sp"; kill -CONT "$sp"; exit 0; } 2>/dev/null
       sleep 0.5
     done ) < /dev/null > /dev/null 2>&1 &
   wp=$!
@@ -429,10 +433,11 @@ sys.exit(0 if held <= left / 2 else "the job holds %.2f node-h > half the m3246_
       "$OUT/iris.txt" "$LIMIT_S" "$OUT/$NAME.sbatch" > "$OUT/gpu-balance.txt" 2>&1 || refuse 7 "gpu balance: $(tail -1 "$OUT/gpu-balance.txt")"
   echo "$(cat "$OUT/gpu-balance.txt")"
   squeue_fence -2                       # read b3-p-r1: the fence again, immediately before the submission
-  raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err"); s=$?
+  raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err") && s=0 || s=$?
   if [ "$s" -ne 0 ]; then
     # KI 122 (read 1): a call that failed after sbatch printed an id (a caffeinate lost mid-call refuses 3 inside the
-    # substitution) still submitted that job: it is logged before the refusal, so the next fence counts it
+    # substitution) still submitted that job: it is logged before the refusal, so the next fence counts it. The status
+    # is taken with && || (delta read: under an inherited errexit, `x=$(...); s=$?` exits at the assignment)
     [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "the submission failed; see submit.err"
     echo "${BASH_REMATCH[1]} $LIMIT_S $NAME" >> "$LOG" \
         || refuse 7 "sbatch printed job ${BASH_REMATCH[1]} but the call failed (rc $s) and the log append failed: log it before any connect"
@@ -470,7 +475,7 @@ fetch)
   # KI 123/129 (read 1): the STOP decision is the scan, not its receipt. grep -a reads a log with binary bytes as text (a
   # NUL must not hide a [STOP] line); grep 1 = no [STOP] line; grep 2 (a log not readable) cannot rule a STOP out and
   # counts as one. A STOP-LINES.txt that cannot be written is named in RECFAIL; the STOP still stands.
-  STOPS=$(grep -a -h '^\[STOP\]' "$OUT/job.out" "$OUT/job.err"); sgrc=$?
+  STOPS=$(grep -a -h '^\[STOP\]' "$OUT/job.out" "$OUT/job.err") && sgrc=0 || sgrc=$?   # && || : safe under errexit
   [ "$sgrc" -le 1 ] || STOPS="${STOPS:+$STOPS
 }[STOP-UNKNOWN] grep rc $sgrc: job.out or job.err could not be scanned for [STOP] lines"
   stop_rec() { [ -z "$STOPS" ] || printf '%s\n' "$STOPS"; }

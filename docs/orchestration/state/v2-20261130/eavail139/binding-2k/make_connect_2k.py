@@ -54,7 +54,7 @@ REPO = HERE.parents[5]
 K = "docs/orchestration/state/v2-20261130/eavail139/binding-2k"
 F0 = "docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios"
 PARENT = "docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh"
-PARENT_SHA256 = "8a4ec7f9b3d297b1ec39d94c6e969e55f445004b682d0792385e729d2f9de6ba"   # 12-16: KI 122/123/129 + their read 1 (ssh_live supervision, rec records, [STOP] scan); was 521422ec (12-15, the m3246_g node)
+PARENT_SHA256 = "d73632b02cc21fdc79be8f873931ed8f2340e681692f0a08b3925292dbbbf4c7"   # 12-16: KI 122/123/129 + their reads 1-2 (ssh_live supervision, rec records, [STOP] scan); was 521422ec (12-15, the m3246_g node)
 OUT_NAME = "eav139_2k_prep_connect.sh"
 CONFIG = f"{K}/config-139.json"
 LAUNCHER = f"{K}/sbatch_pvl_prep139.sh"
@@ -252,7 +252,7 @@ CPU_MSG = r"""    sys.exit("the launcher has no single #SBATCH --nodes=<n> line"
 """
 CPU_ARG = r"""      "$OUT/iris.txt" "$LIMIT_S" "$R/$SBT" > "$OUT/gpu-balance.txt" 2>&1 || refuse 7 "gpu balance: $(tail -1 "$OUT/gpu-balance.txt")"
 """
-SUBMIT = r"""  raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $SBOPTS $ROOT/deploy/$SBT $ROOT/deploy $M $ROOT/out\"" < /dev/null 2> "$OUT/submit.err"); s=$?
+SUBMIT = r"""  raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $SBOPTS $ROOT/deploy/$SBT $ROOT/deploy $M $ROOT/out\"" < /dev/null 2> "$OUT/submit.err") && s=0 || s=$?
 """
 
 FETCH_TAR = r"""  # every entry of <ROOT>/out, of every type and size (read 1 of stages 1+2): the evidence compares it with the fetch
@@ -512,7 +512,7 @@ def blocks(fs: str, need: int, grid):
         ("nodes-msg", '    sys.exit("the job script has no single #SBATCH -N <n> line")', None, CPU_MSG),
         ("gate-arg", """      "$OUT/iris.txt" "$LIMIT_S" "$OUT/$NAME.sbatch" > "$OUT/gpu-balance.txt" 2>&1 || refuse 7 "gpu balance: $(tail -1 "$OUT/gpu-balance.txt")\"""",
          None, CPU_ARG),
-        ("submit", """  raw=$(ssh_live "$HOST" "${RB[*]} \\"sbatch --parsable $ROOT/$NAME.sbatch\\"" < /dev/null 2> "$OUT/submit.err"); s=$?""",
+        ("submit", """  raw=$(ssh_live "$HOST" "${RB[*]} \\"sbatch --parsable $ROOT/$NAME.sbatch\\"" < /dev/null 2> "$OUT/submit.err") && s=0 || s=$?""",
          None, SUBMIT),
         ("fetch-tar", "  # small files only, from the job root: the verify and receipt records, the stage marker, and the regular files of",
          """                f.write(b)' "$OUT/out.tar" "$OUT/out" > "$OUT/extract.txt" 2>&1 || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")\"""", FETCH_TAR),
