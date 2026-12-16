@@ -448,7 +448,7 @@ Run 3 mutant receipt (2026-12-15, omni-fleet, ops slot 1, head ded2ef89):
 
 Read 7 (`read-7/`: codex-school gpt-6.2-sol high, through `hub/outside_read.sh`, packet `git archive` at 2d743258,
 P01 filter PASS) said NOT-READY: 1 BLOCKER, 4 MAJOR, 3 MINOR. The director accepted the plan (21:31Z): fix the
-BLOCKER, MAJOR 1, 3, 4 and MINOR 1-3; keep MAJOR 2 procedural (KNOWN_ISSUES 132); one scoped read 8, the LAST read;
+BLOCKER, MAJOR 1, 3, 4 and MINOR 1-3; keep MAJOR 2 procedural (KNOWN_ISSUES 134); one scoped read 8, the LAST read;
 then change-only mutants under an ops slot. Each item, its test and its mutant are in `read-7/DISPOSITIONS.txt`.
 
 - **The run-3 senders are bound to their tables.** `send_stage0.sh` holds PINS3/PINS3H, written by the generator from
@@ -467,3 +467,31 @@ then change-only mutants under an ops slot. Each item, its test and its mutant a
   Fail-before: on HEAD 964efd10's five sources, every new refusal test fails (21 failures, 1 error, all on behaviour).
 - New mutants V01-V24. Under ops rule FC3 (read before mutants) they first run after read 8; none is claimed yet.
 - These change the sender, receiver, fetch and connect shas (connect pins all four).
+
+## Read 8, the last read, and its fixes (2026-12-16)
+
+Read 8 (`read-8/`: the scoped delta read of the read-7 fixes, codex-school gpt-6.2-sol high, through
+`hub/outside_read.sh`, packet `git archive` at ee69a0a0) said NOT-READY: 1 BLOCKER, 4 MAJOR, 2 MINOR. The director
+accepted fs4's targeted plan over a private-archive sender redesign. In the ruling's words: "The receiver re-hashing
+every member against the table pin, plus all-or-nothing publish, is the real guarantee. What's left is a same-owner
+race on its own read-only tree. No read 9." Each item, its tests and mutants are in `read-8/DISPOSITIONS.txt`.
+
+- **Sender:** tar never recurses; RECEIPT.json and SHA256SUMS must be regular files; SHA256SUMS's bytes must be
+  exactly the rows checked; the verdict is the top-level one (an awk bracket-depth scan), in every send mode.
+- **Fetch:** STOP on any name under TOP holding a newline or a tab, and on a second hard link to job.jobid or to any
+  file whose bytes it prints.
+- **Receiver:** run 3's receipt must account for exactly the files received (dest, sha256, bytes), and a strict group's
+  for none unstaged. From tar's next-header offset to EOF only NUL may follow, at least the two zero blocks of the end
+  marker. Publishing is all or nothing: a failure after k of n final links, or a record that cannot be written, takes
+  back every final name this run made, and the .verified names go only after the record is written.
+- **Launcher:** the destination parent's exact-0700 check now sees the special bits (01700 refuses).
+- **The residual race (KNOWN_ISSUES 135, owner fs4-readout, the director's ruling above):** between the sender's checks
+  and tar's reads, the account that owns TOP could change its own read-only tree. That cannot reach a final name: the
+  receiver re-hashes every member against the same table pin, refuses anything off the table, and publishes all or
+  nothing.
+- New tests: Recv3Read8, the three Chain3/Chain3H BLOCKER cases (stager -> sender -> receiver), Fetch3's hard-link and
+  newline-name cases, the 01700 launcher case, and the V07/V17 fixtures. Fail-before on HEAD c7642605's sources: 30
+  subtests fail, all on behaviour.
+- Mutants: V25-V40 are new. X01, X06, X10, F02, V03, V11, V19, V20 and V23 are re-anchored to the edited lines with
+  the same intent. X02 and X24 are retired as equivalent. None has run yet: the change-only run is under an ops GO.
+- Any run-3 connect GO lands after 17T06:00Z (Perlmutter maintenance), whatever the date.

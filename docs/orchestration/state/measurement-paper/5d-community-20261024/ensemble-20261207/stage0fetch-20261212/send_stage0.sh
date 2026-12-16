@@ -8,7 +8,11 @@
 # BASH_ENV, TAR_OPTIONS or exported function reaches it); TAR_OPTIONS is also unset here, and a failed unset (a
 # readonly variable) STOPs. SHA256SUMS is read ONCE: the rows checked are the rows sent. `send2` sends RUN 2's TOP,
 # whose groups are rpd and rb; `send3` RUN 3's TOP (ONE group, g5) and `send3h` its fallback's (ONE group, g5h): for a
-# one-group run G2 is G1. Run 3's two senders are also bound to their tables' pins (read 7). Not under set -u.
+# one-group run G2 is G1. Run 3's two senders are also bound to their tables' pins (read 7). Read 8: the verdict is
+# the top-level one, found by a bracket-depth scan (a nested "verdict" key does not count); RECEIPT.json and SHA256SUMS
+# must be regular files; SHA256SUMS's bytes must be exactly the rows checked (no blank row the shell would strip); and
+# tar never recurses (a directory swapped in after the checks is sent as an empty entry, which the receiver refuses).
+# Not under set -u.
 [ "$#" -eq 1 ] || { echo "STOP usage: send | send2 | send3 | send3h" >&2; exit 2; }
 clear_slurm_env() {   # read 6 (D01): the package's ONE clearing of the Slurm client environment, the same text in each script
   cleared=
@@ -47,11 +51,22 @@ unset TAR_OPTIONS 2>/dev/null || { echo "STOP TAR_OPTIONS cannot be unset (reado
 for f in RECEIPT.json SHA256SUMS "$G1" "$G2"; do
   [ -e "$TOP/$f" ] && [ ! -L "$TOP/$f" ] || { echo "STOP $TOP/$f is missing or a link" >&2; exit 2; }
 done
+for f in RECEIPT.json SHA256SUMS; do   # read 8 (BLOCKER a)
+  [ -f "$TOP/$f" ] || { echo "STOP $TOP/$f is not a regular file" >&2; exit 2; }
+done
 nv=$(grep -c -F '"verdict"' "$TOP/RECEIPT.json"); rc=$?
 [ "$rc" -eq 0 ] && [ "$nv" = 1 ] || { echo "STOP the receipt has $nv \"verdict\" lines, not 1 (grep rc $rc)" >&2; exit 2; }
-grep -q -x -E ' "verdict": "(PASS|PARTIAL)",?' "$TOP/RECEIPT.json" || { echo "STOP the receipt is not PASS or PARTIAL" >&2; exit 2; }
 grep -q -F '\u' "$TOP/RECEIPT.json"; rc=$?
 [ "$rc" -eq 1 ] || { echo "STOP the receipt holds a \\u escape (grep rc $rc)" >&2; exit 2; }
+# read 8 (BLOCKER c): the verdict key at bracket depth 1 (directly in the top-level object), outside any string. The
+# scan tracks strings and their backslash escapes; the line must also be the stager's own form of it (indent 1).
+verdict=$(awk 'BEGIN { d = 0; s = 0; e = 0; n = 0; v = "" }
+  { if (!s && d == 1 && match($0, /^ "verdict": "(PASS|PARTIAL)",?$/)) { n++; v = $0; sub(/^ "verdict": "/, "", v); sub(/",?$/, "", v) }
+    for (i = 1; i <= length($0); i++) { c = substr($0, i, 1)
+      if (s) { if (e) e = 0; else if (c == "\\") e = 1; else if (c == "\"") s = 0 }
+      else if (c == "\"") s = 1; else if (c == "{" || c == "[") d++; else if (c == "}" || c == "]") d-- } }
+  END { if (n == 1 && d == 0 && !s) print v }' "$TOP/RECEIPT.json")
+[ "$verdict" = PASS ] || [ "$verdict" = PARTIAL ] || { echo "STOP the receipt's top-level verdict is not PASS or PARTIAL" >&2; exit 2; }
 cd "$TOP" || { echo "STOP cd $TOP" >&2; exit 2; }
 PTOP=$(pwd -P) || { echo "STOP pwd" >&2; exit 2; }
 sums=$(cat SHA256SUMS) || { echo "STOP cannot read SHA256SUMS" >&2; exit 2; }
@@ -61,10 +76,12 @@ if [ -z "$sums" ]; then
   # receipt and the empty sums are sent, so the receiver records the PARTIAL. Under any other verdict, or with blank
   # lines in it, an empty SHA256SUMS refuses.
   [ ! -s SHA256SUMS ] || { echo "STOP SHA256SUMS holds only blank lines" >&2; exit 2; }
-  grep -q -x -E ' "verdict": "PARTIAL",?' RECEIPT.json || { echo "STOP SHA256SUMS is empty and the receipt is not PARTIAL" >&2; exit 2; }
+  [ "$verdict" = PARTIAL ] || { echo "STOP SHA256SUMS is empty and the receipt is not PARTIAL" >&2; exit 2; }
 else
   printf '%s\n' "$sums" | grep -q -v -x -E "[0-9a-f]{64}  ($G1|$G2)/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*(/[A-Za-z0-9_+-][A-Za-z0-9_.+-]*)*"; rc=$?
   [ "$rc" -eq 1 ] || { echo "STOP SHA256SUMS has a malformed row (grep rc $rc)" >&2; exit 2; }
+  # read 8 (BLOCKER b): the shell strips trailing newlines from $(cat); tar sends the file. Its bytes must be the rows.
+  printf '%s\n' "$sums" | cmp -s - SHA256SUMS || { echo "STOP SHA256SUMS is not exactly its checked rows (a blank row?)" >&2; exit 2; }
   list=$(printf '%s\n' "$sums" | cut -c67-) || { echo "STOP cut" >&2; exit 2; }
   while IFS= read -r f; do
     [ -f "$f" ] && [ ! -L "$f" ] || { echo "STOP $f is not a regular file, or is a link" >&2; exit 2; }
@@ -85,7 +102,7 @@ if [ "$1" = send3 ] || [ "$1" = send3h ]; then
     [ -z "$(printf '%s\n' "$sums" | sort | uniq -d)" ] || { echo "STOP SHA256SUMS lists a row twice" >&2; exit 2; }
   fi
   if [ "$1" = send3h ]; then
-    grep -q -x -E ' "verdict": "PASS",?' RECEIPT.json || { echo "STOP send3h needs a PASS receipt (every g5h member must arrive)" >&2; exit 2; }
+    [ "$verdict" = PASS ] || { echo "STOP send3h needs a PASS receipt (every g5h member must arrive)" >&2; exit 2; }
     [ "$(printf '%s\n' "$sums" | sort)" = "$(printf '%s\n' "$pins" | sort)" ] || { echo "STOP send3h: SHA256SUMS is not exactly the table's pinned members" >&2; exit 2; }
   fi
   if [ -n "$sums" ]; then
@@ -94,7 +111,7 @@ if [ "$1" = send3 ] || [ "$1" = send3h ]; then
   fi
 fi
 echo "host=$(hostname) send start=$(date -u +%FT%TZ) files=${#files[@]}" >&2
-tar -cf - --format=pax RECEIPT.json SHA256SUMS "${files[@]}"
+tar -cf - --format=pax --no-recursion RECEIPT.json SHA256SUMS "${files[@]}"
 rc=$?
 echo "send end=$(date -u +%FT%TZ) tar rc=$rc" >&2
 exit $rc

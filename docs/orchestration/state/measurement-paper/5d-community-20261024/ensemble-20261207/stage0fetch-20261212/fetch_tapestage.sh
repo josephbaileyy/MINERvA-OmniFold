@@ -40,6 +40,16 @@ done
 if [ -e "$WK/job.jobid" ] || [ -L "$WK/job.jobid" ]; then
   [ -f "$WK/job.jobid" ] && [ ! -L "$WK/job.jobid" ] || { echo "STOP $WK/job.jobid is a link or not a regular file"; exit 2; }
 fi
+# read 8 (MAJOR 1): no name under TOP may hold a newline or a tab (the MANIFEST below is tab- and newline-delimited, so
+# such a name could forge a row naming a file outside TOP); the name itself is not printed. And no file whose bytes
+# are printed may have a second hard link (it could be another run's job id or log).
+bad=$(find "$TOP" \( -name $'*\n*' -o -name $'*\t*' \) -print -quit) || { echo "STOP find rc $? under $TOP"; exit 2; }
+[ -z "$bad" ] || { echo "STOP a name under $TOP holds a newline or a tab"; exit 2; }
+for f in "$WK/job.jobid" "$WK"/logs/*.out "$WK"/logs/*.err "$WK"/logs/*.log "$TOP"/RECEIPT.json "$TOP"/SHA256SUMS "$TOP"/logs-stage/*.err; do
+  [ -f "$f" ] && [ ! -L "$f" ] || continue
+  nl=$(stat -c %h -- "$f") || { echo "STOP stat ${f#"$TOP"/}"; exit 2; }
+  [ "$nl" = 1 ] || { echo "STOP ${f#"$TOP"/} has $nl hard links (another file's bytes?)"; exit 2; }
+done
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 echo "cleared:${cleared:- none}"
 RC=0

@@ -42,7 +42,7 @@ MAJOR 1 (fetch follows an intermediate link into another run's TOP). FIXED.
   Test: Fetch3.test_a_link_inside_top_is_not_followed (4 subtests). Mutants: V07-V10.
 
 MAJOR 2 (the post-purge restriction on g5h is procedural). KEPT PROCEDURAL by the director's ruling (a), above.
-  KNOWN_ISSUES row 132, owner fs4-readout.
+  KNOWN_ISSUES row 134, owner fs4-readout (first numbered 132; renumbered 2026-12-16, 132 and 133 are taken on other lanes).
 
 MAJOR 3 (the receiver can PASS with another run's receipt; the stream is not read to EOF). FIXED.
   recv_stage0.py check_provenance (run-3 tables): the receipt's table digest must be this table's, its dest_top this

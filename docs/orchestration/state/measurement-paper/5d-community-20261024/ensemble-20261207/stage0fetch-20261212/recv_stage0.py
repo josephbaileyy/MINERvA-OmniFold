@@ -235,37 +235,102 @@ def check_provenance(r, spec, groups, pins):
                 raise Refused(f"the stager's receipt lists {x.get('dest')!r}, not a {g} dest of this table")
 
 
-def drain_to_eof(tf, stream):
-    """Read 7 (MAJOR 3): after the tar's end marker only zero padding may follow, to the end of the stream; an appended
-    second archive would otherwise go unchecked."""
-    rest = getattr(tf.fileobj, "buf", b"")
-    if not isinstance(rest, bytes):
-        rest = b""
+class Tap:
+    """Read 8 (MAJOR 3): the raw stream as tarfile reads it, counting bytes and keeping the last TAP_KEEP of them, so
+    the bytes from tar's next-header offset onward can be checked after tarfile stops."""
+    def __init__(self, raw):
+        self.raw, self.total, self.tail = raw, 0, b""
+
+    def read(self, n=-1):
+        data = self.raw.read(n)
+        self.total += len(data)
+        self.tail = (self.tail + data)[-TAP_KEEP:]
+        return data
+
+
+TAP_KEEP = 1 << 18
+
+
+def drain_to_eof(tf, tap):
+    """Read 7 (MAJOR 3), tightened by read 8: from tar's next-header offset (where tarfile stopped) to the end of the
+    stream there must be only NUL bytes, at least the two 512-byte zero blocks of the end-of-archive marker. tarfile
+    ends silently on a junk header or a stream cut before the marker; an appended archive would also go unchecked."""
+    seen = tap.total - tf.offset
+    if seen < 0 or seen > len(tap.tail):
+        raise Refused(f"cannot place the tar's end marker (offset {tf.offset}, {tap.total} bytes read)")
+    rest = tap.tail[len(tap.tail) - seen:] if seen else b""
+    n = len(rest)
     if rest.strip(b"\0"):
-        raise Refused("data after the tar's end marker (an appended archive?)")
-    for block in iter(lambda: stream.read(BLOCK), b""):
+        raise Refused("data after the last member is not the tar's end marker (a junk header, or an appended archive?)")
+    for block in iter(lambda: tap.read(BLOCK), b""):
+        n += len(block)
         if block.strip(b"\0"):
-            raise Refused("data after the tar's end marker (an appended archive?)")
+            raise Refused("data after the last member is not the tar's end marker (a junk header, or an appended archive?)")
+    if n < 1024:
+        raise Refused(f"the stream ends {n} bytes after the last member: no tar end marker (two 512-byte zero blocks)")
 
 
-def publish(held, fds, got):
-    """Read 7 (MAJOR 4): run 3's verified files go to their final names only once the whole stream has passed."""
-    for g, reldir, base, name in held:
-        dfd = make_dirs(fds[g], reldir)
+def in_dir(fds, g, reldir, fn):
+    dfd = make_dirs(fds[g], reldir)
+    try:
+        return fn(dfd)
+    finally:
+        if dfd != fds[g]:
+            os.close(dfd)
+
+
+def publish(held, fds):
+    """Read 7 (MAJOR 4): run 3's verified files go to their final names only once the whole stream has passed. Read 8:
+    all or nothing. Each final name is linked (its .verified name kept); on any failure the final names THIS call made
+    are unlinked again and the error raised, so a STOP leaves no final name. Returns the names made."""
+    made = []
+    try:
+        for g, reldir, base, name in held:
+            in_dir(fds, g, reldir, lambda dfd: os.link(base + ".verified", base, src_dir_fd=dfd, dst_dir_fd=dfd,
+                                                       follow_symlinks=False))
+            made.append((g, reldir, base, name))
+    except OSError:
+        unlink_all(made, fds, "")
+        raise
+    return made
+
+
+def unlink_all(made, fds, suffix):
+    """Unlink base+suffix for each made name; returns the failures (never raises)."""
+    failed = []
+    for g, reldir, base, name in made:
         try:
-            os.link(base + ".verified", base, src_dir_fd=dfd, dst_dir_fd=dfd, follow_symlinks=False)
-            os.unlink(base + ".verified", dir_fd=dfd)
-        finally:
-            if dfd != fds[g]:
-                os.close(dfd)
-        got[name]["path"] = got[name]["path"][:-len(".verified")]
+            in_dir(fds, g, reldir, lambda dfd: os.unlink(base + suffix, dir_fd=dfd))
+        except OSError as exc:
+            failed.append(f"{name}{suffix}: {exc}")
+    return failed
+
+
+def check_members(r, got, groups):
+    """Read 8 (MAJOR 3), run 3: the stager's receipt must account for exactly the files received, each with the same
+    sha256 and size, and a strict group's receipt may list nothing unstaged. (check_provenance only tests the names the
+    receipt lists; an empty members list named none.)"""
+    for g in groups:
+        grp = r["groups"][g]
+        listed = {}
+        for x in grp.get("members", []):
+            if not isinstance(x, dict) or x.get("dest") in listed:
+                raise Refused(f"the stager's receipt lists a {g} member twice or malformed")
+            listed[x.get("dest")] = (x.get("sha256"), x.get("bytes"))
+        here = {d: (x["sha256"], x["bytes"]) for d, x in got.items() if d.split("/")[0] == g}
+        if listed != here:
+            raise Refused(f"the stager's receipt lists {len(listed)} {g} members, not exactly the {len(here)} received "
+                          f"(dest, sha256 and bytes)")
+        if g in STRICT and grp.get("unstaged"):
+            raise Refused(f"the stager's receipt lists unstaged {g} files: every {g} member must arrive")
 
 
 def receive(stream, pins, dests, fds, out, got, bad, remote, state, groups=("s0", "a3")):
     """Fills got, bad and remote as files arrive, so a STOP part-way keeps the record of what was written. dests are
     the destination paths (for the record); fds their directory fds (for every write)."""
     cache = {}
-    with tarfile.open(fileobj=stream, mode="r|") as tf:
+    tap = Tap(stream)
+    with tarfile.open(fileobj=tap, mode="r|") as tf:
         for info in tf:
             name = info.name.rstrip("/")
             if info.isdir():
@@ -333,7 +398,7 @@ def receive(stream, pins, dests, fds, out, got, bad, remote, state, groups=("s0"
             finally:
                 if dfd != fds[g]:
                     os.close(dfd)
-        drain_to_eof(tf, stream)
+        drain_to_eof(tf, tap)
 
 
 def check_sums(raw, got):
@@ -357,14 +422,15 @@ def main(argv=None):
     a = ap.parse_args(argv)
     os.umask(0o077)
     rec = {"schema": "stage0fetch-recv/1", "start": utc(), "table": a.table}
-    got, bad, remote, state = {}, [], {}, {}
+    got, bad, remote, state, fds = {}, [], {}, {}, {}
     try:
         groups, pins = load_table(a.table)
         given = {g: getattr(a, f"dest_{g}") for g in DEST_GROUPS}
         if sorted(g for g, d in given.items() if d is not None) != sorted(groups):
             raise Refused(f"this table needs exactly --dest-{' and --dest-'.join(groups)}")
         dests = {g: given[g] for g in groups}
-        fds = {g: check_dest(dests[g]) for g in groups}
+        for g in groups:
+            fds[g] = check_dest(dests[g])
         if len(groups) == 2 and os.path.samestat(os.fstat(fds[groups[0]]), os.fstat(fds[groups[1]])):
             raise Refused("the two destinations are one directory")
         rec["dests"] = dests
@@ -391,26 +457,35 @@ def main(argv=None):
             if miss[g] != unstaged[g]:
                 raise Refused(f"the {g} files missing here {miss[g][:3]}... are not the stager's unstaged "
                               f"{unstaged[g][:3]}...")
+        if any(g in SIZELESS_GROUPS for g in groups):
+            check_members(r, got, groups)                     # read 8: the receipt accounts for exactly these files
         if r.get("verdict") != ("PARTIAL" if flat else "PASS"):
             raise Refused(f"the stager's verdict {r.get('verdict')!r} is not {'PARTIAL' if flat else 'PASS'}: the files "
                           f"missing here are not the stager's unstaged {flat[:3]}... under that verdict")
-        publish(state.get("held", []), fds, got)              # read 7: run 3's files reach their names together
-        state["held"] = []
+        state["published"] = publish(state.get("held", []), fds)   # read 7/8: all final names, or none
         rec["verdict"] = "PARTIAL" if flat else "PASS"
     except (Refused, OSError, KeyError, TypeError, ValueError, tarfile.TarError) as exc:
         rec.update(verdict="STOP", reason=str(exc))
         rec["bad"] = bad
     if state.get("incomplete"):
         rec["incomplete"] = state["incomplete"]
-    if state.get("held"):
+    made = state.get("published") or []
+    if state.get("held") and not made:
         rec["held_unpublished"] = sorted(got[x[3]]["path"] for x in state["held"])
-    rec.update(received=sorted(got.values(), key=lambda x: x["dest"]), files=len(got),
+    final = {x[3] for x in made}
+    received = [dict(x, path=x["path"][:-len(".verified")]) if x["dest"] in final else x for x in got.values()]
+    rec.update(received=sorted(received, key=lambda x: x["dest"]), files=len(got),
                bytes=sum(x["bytes"] for x in got.values()), end=utc())
     try:
         write_new(os.path.join(a.out, "recv.json"), (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode())
     except OSError as exc:
         print(f"note: recv.json not written: {exc}", file=sys.stderr)
         rec["verdict"] = "STOP"
+        for f in unlink_all(made, fds, ""):                   # read 8: no record, so no final name either
+            print(f"note: a final name could not be taken back: {f}", file=sys.stderr)
+    else:
+        for f in unlink_all(made, fds, ".verified"):          # the record is written: drop the held names
+            print(f"note: a held name could not be removed: {f}", file=sys.stderr)
     print(f"{rec['verdict']} received {len(got)} files, {rec['bytes']} bytes"
           + (f": {rec['reason']}" if rec.get("reason") else ""), flush=True)
     return 0 if rec["verdict"] in ("PASS", "PARTIAL") else 2

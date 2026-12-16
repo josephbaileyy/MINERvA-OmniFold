@@ -4,6 +4,7 @@ and the fetch's send and receive steps.
 
     python3 -I -B test_tapestage.py
 """
+import contextlib
 import errno
 import hashlib
 import io
@@ -1711,6 +1712,10 @@ esac''')
         r = self.go("fetch", "--check-only")
         self.assertEqual(r.returncode, 3, r.stdout)
         self.assertIn("is not mode exactly 0700", r.stdout)
+        os.chmod(self.d / "dest", 0o1700)                      # read 8: a special bit is not 0700 either
+        r = self.go("fetch", "--check-only")
+        self.assertEqual(r.returncode, 3, r.stdout)
+        self.assertIn("is not mode exactly 0700", r.stdout)
         os.chmod(self.d / "dest", 0o700)
         os.chmod(self.d / "dest/stage0", 0o775)
         r = self.go("fetch", "--check-only")
@@ -1811,9 +1816,19 @@ esac''')
         self.assertIn("tables/stage.json names a .tape path", r.stdout)
 
 
-FIND_PY = r'''import os, stat, sys
+FIND_PY = r'''import fnmatch, os, stat, sys
 # GNU find, for exactly: find TOP -path PRUNE -prune -o (! -type d | -type d) -printf FMT
+# and (read 8) find TOP ( -name A -o -name B ) -print -quit
 a = sys.argv[1:]
+if a[1:3] == ["(", "-name"]:
+    assert a[4:6] == ["-o", "-name"] and a[7:] == [")", "-print", "-quit"], a
+    for root, ds, fs in os.walk(a[0]):
+        ds.sort()
+        for n in sorted(ds) + sorted(fs):
+            if fnmatch.fnmatchcase(n, a[3]) or fnmatch.fnmatchcase(n, a[6]):
+                print(os.path.join(root, n))
+                sys.exit(0)
+    sys.exit(0)
 top, prune = a[0], a[2]
 assert a[1] == "-path" and a[3:5] == ["-prune", "-o"], a
 dirs = a[5:7] == ["-type", "d"]
@@ -1850,7 +1865,10 @@ class Fetch(unittest.TestCase):
         fake_bin(self.d, "hostname", "echo login01")
         if subprocess.run(["stat", "-c", "%s", "/"], capture_output=True).returncode != 0:
             # macOS has BSD stat and find: stand-ins for exactly the GNU calls the fetch makes (the login has GNU)
-            fake_bin(self.d, "stat", f'[ "$1 $2" = "-c %s" ] || exit 9; exec {sys.executable} -c "import os,sys; print(os.stat(sys.argv[1]).st_size)" "$3"')
+            fake_bin(self.d, "stat", f'''if [ "$1 $2 $3" = "-c %h --" ]; then   # read 8: the link count
+  exec {sys.executable} -c "import os,sys; print(os.stat(sys.argv[1]).st_nlink)" "$4"
+fi
+[ "$1 $2" = "-c %s" ] || exit 9; exec {sys.executable} -c "import os,sys; print(os.stat(sys.argv[1]).st_size)" "$3"''')
             (self.d / "bin/find.py").write_text(FIND_PY)
             fake_bin(self.d, "find", f'exec {sys.executable} {self.d}/bin/find.py "$@"')
 
@@ -4492,6 +4510,8 @@ class Recv3Read7(unittest.TestCase):
         cases = {"table": dict(table="/remote/t2.json:" + "1" * 64),
                  "dest_top": dict(dest_top="/pscratch/other"),
                  "groups": dict(groups=lambda r: {"rpd": {"members": [], "unstaged": []}}),
+                 # read 8: the group-set gate itself, with this run's g5 intact beside an extra empty group (V17)
+                 "groups+": dict(groups=lambda r: dict(r["groups"], rpd={"members": [], "unstaged": []})),
                  "no table": dict(table=None),
                  "member": dict(groups=lambda r: {"g5": {"members": r["groups"]["g5"]["members"]
                                                           + [{"dest": "rpd/x", "bytes": 1, "sha256": "2" * 64}],
@@ -4504,6 +4524,8 @@ class Recv3Read7(unittest.TestCase):
                 r, rec = self.recv()
                 self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
                 self.assertIn("the stager's receipt", rec["reason"])
+                if name == "groups+":
+                    self.assertIn("holds groups", rec["reason"])
                 self.assertFalse(list((self.d / "dest/g5").rglob("*.npz")), "nothing under a final name")
 
     def test_an_appended_archive_stops(self):
@@ -4516,7 +4538,7 @@ class Recv3Read7(unittest.TestCase):
         self.stream3("g5", self.files, append=extra.getvalue())
         r, rec = self.recv()
         self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
-        self.assertIn("after the tar's end marker", rec["reason"])
+        self.assertIn("not the tar's end marker", rec["reason"])
         self.assertFalse(list((self.d / "dest/g5").rglob("*.npz")))
         # the same archive right after the end marker, inside the record tarfile has already buffered
         self.tearDown()
@@ -4529,7 +4551,7 @@ class Recv3Read7(unittest.TestCase):
         self.stream.write_bytes(body + extra.getvalue())
         r, rec = self.recv()
         self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
-        self.assertIn("after the tar's end marker", rec["reason"])
+        self.assertIn("not the tar's end marker", rec["reason"])
         self.tearDown()
         self.setUp()
         self.stream3("g5", self.files, append=bytes(4096))       # zero padding alone is fine
@@ -4596,6 +4618,186 @@ class Recv3Read7(unittest.TestCase):
         with unittest.mock.patch.object(rv.os.path, "realpath", lambda p: p):
             with self.assertRaisesRegex(rv.Refused, "via on its path is not a directory, or is a link"):
                 rv.check_dest(target)
+
+
+class Recv3Read8(unittest.TestCase):
+    """Read 8 (2026-12-16): the receipt accounts for exactly the files received; the tar end marker sits where tar's
+    next header would; publishing is all or nothing (k of n links made, then a failure: 0 final names)."""
+    setUp, tearDown, use, stream3, recv = Recv3.setUp, Recv3.tearDown, Recv3.use, Recv3.stream3, Recv3.recv
+    receipt_variant = Recv3Read7.receipt_variant
+
+    def finals(self, group):
+        return sorted(p.name for p in (self.d / "dest" / group).rglob("*.npz"))
+
+    def test_a_receipt_that_accounts_for_other_files_stops(self):
+        first = sorted(self.files)[0]
+        cases = {"no members": lambda r: {"g5": {"members": [], "unstaged": []}},
+                 "a size off": lambda r: {"g5": {"members": [dict(x, bytes=x["bytes"] + 1) if x["dest"] == first else x
+                                                             for x in r["groups"]["g5"]["members"]], "unstaged": []}},
+                 "one fewer": lambda r: {"g5": {"members": [x for x in r["groups"]["g5"]["members"]
+                                                            if x["dest"] != first], "unstaged": []}}}
+        for name, change in cases.items():
+            with self.subTest(case=name):
+                self.tearDown()
+                self.setUp()
+                self.receipt_variant(groups=change)
+                r, rec = self.recv()
+                self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+                self.assertIn("the stager's receipt lists", rec["reason"])
+                self.assertEqual(self.finals("g5"), [])
+
+    def test_an_empty_g5h_receipt_beside_all_five_stops(self):
+        # read 8's own case: the right table and TOP, PASS, members [], all five files and their sums
+        self.use("g5h")
+        self.stream3("g5h", self.files)
+        with tarfile.open(self.stream) as tf:
+            parts = {i.name: tf.extractfile(i).read() for i in tf}
+        rec = json.loads(parts["RECEIPT.json"])
+        rec["groups"] = {"g5h": {"members": []}}
+        parts["RECEIPT.json"] = (json.dumps(rec, indent=1, sort_keys=True) + "\n").encode()
+        with tarfile.open(self.stream, "w", format=tarfile.PAX_FORMAT) as tf:
+            for name, data in parts.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tf.addfile(info, io.BytesIO(data))
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertIn("lists 0 g5h members, not exactly the 5 received", rec["reason"])
+        self.assertEqual(self.finals("g5h"), [])
+
+    def test_a_g5h_receipt_listing_an_unstaged_file_stops(self):
+        self.use("g5h")
+        self.stream3("g5h", self.files, unstaged=[sorted(self.files)[0]], unstaged_key=True, verdict="PASS")
+        r, rec = self.recv()
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertIn("lists unstaged g5h files", rec["reason"])
+        self.assertEqual(self.finals("g5h"), [])
+
+    def marker_offset(self):
+        with tarfile.open(self.stream, "r|") as tf:
+            for _ in tf:
+                pass
+            return tf.offset
+
+    def test_the_end_marker_must_sit_at_the_next_header(self):
+        self.stream3("g5", self.files)
+        raw = self.stream.read_bytes()
+        off = self.marker_offset()
+        self.assertEqual(raw[off:], bytes(len(raw) - off), "the fixture's tail is the marker and padding")
+        cases = {"a junk block for the marker": (raw[:off] + b"X" * 512, 2),
+                 "a junk block, then zeros": (raw[:off] + b"X" * 512 + bytes(9216), 2),
+                 "cut right before the marker": (raw[:off], 2),
+                 "one zero block only": (raw[:off] + bytes(512), 2),
+                 "the marker alone": (raw[:off] + bytes(1024), 0),
+                 "the marker and padding": (raw, 0)}
+        for name, (data, rc) in cases.items():
+            with self.subTest(case=name):
+                for sub in ("dest/g5", "out"):                    # the same table and files: reset dest and out only
+                    scrub(self.d / sub)
+                    (self.d / sub).mkdir()
+                self.stream.write_bytes(data)
+                r, rec = self.recv()
+                self.assertEqual(r.returncode, rc, r.stdout)
+                if rc:
+                    self.assertEqual(rec["verdict"], "STOP")
+                    self.assertTrue("end marker" in rec["reason"] or "unexpected end" in rec["reason"], rec["reason"])
+                    self.assertEqual(self.finals("g5"), [])
+                else:
+                    self.assertEqual(rec["verdict"], "PASS")
+                    self.assertEqual(len(self.finals("g5")), 5)
+
+    def recv_in_process(self, link=None, write_new=None):
+        import recv_stage0 as rv
+        data = self.stream.read_bytes()
+        argv = ["--table", self.spec, f"--dest-{self.group}", str(self.d / "dest" / self.group),
+                "--out", str(self.d / "out")]
+        stdin = io.TextIOWrapper(io.BytesIO(data))
+        with unittest.mock.patch.object(sys, "stdin", stdin), \
+                unittest.mock.patch.object(rv.os, "link", link or os.link), \
+                unittest.mock.patch.object(rv, "write_new", write_new or rv.write_new), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            rc = rv.main(argv)
+        out = self.d / "out/recv.json"
+        return rc, (json.loads(out.read_text()) if out.exists() else None), err.getvalue()
+
+    def test_a_publish_failing_after_k_of_n_links_leaves_no_final_name(self):
+        real = os.link
+        for group in ("g5", "g5h"):
+            for k in range(5):
+                with self.subTest(group=group, k=k):
+                    self.tearDown()
+                    self.setUp()
+                    self.use(group)
+                    self.stream3(group, self.files)
+                    n = [0]
+
+                    def link(src, dst, *a, **kw):
+                        if str(src).endswith(".verified"):        # a final name
+                            n[0] += 1
+                            if n[0] == k + 1:
+                                raise OSError(28, "planted: no space")
+                        return real(src, dst, *a, **kw)
+                    rc, rec, _ = self.recv_in_process(link=link)
+                    self.assertEqual((rc, rec["verdict"]), (2, "STOP"))
+                    self.assertIn("planted", rec["reason"])
+                    self.assertEqual(n[0], k + 1, "k final names were made before the failure")
+                    self.assertEqual(self.finals(group), [], "the k final names were taken back")
+                    self.assertEqual(len(list((self.d / "dest" / group).rglob("*.verified"))), 5)
+                    self.assertEqual(len(rec["held_unpublished"]), 5)
+
+    def test_a_record_that_cannot_be_written_leaves_no_final_name(self):
+        import recv_stage0 as rv
+        real = rv.write_new
+
+        def write_new(path, data):
+            if str(path).endswith("recv.json"):
+                raise OSError(28, "planted: no space")
+            return real(path, data)
+        for group in ("g5", "g5h"):
+            with self.subTest(group=group):
+                self.tearDown()
+                self.setUp()
+                self.use(group)
+                self.stream3(group, self.files)
+                rc, rec, err = self.recv_in_process(write_new=write_new)
+                self.assertEqual((rc, rec), (2, None))
+                self.assertIn("recv.json not written", err)
+                self.assertEqual(self.finals(group), [])
+                self.assertEqual(len(list((self.d / "dest" / group).rglob("*.verified"))), 5)
+
+    def test_the_dest_opens_relative_to_its_checked_parent(self):
+        # read 8 (MINOR): the parent is swapped for a link to another directory right after the walk checked it; the
+        # destination must still be the one under the checked parent (opened through its fd), not the link's
+        import recv_stage0 as rv
+        parent = self.d / "dest"
+        want = os.stat(parent / "g5")
+        other = self.d / "elsewhere"
+        (other / "g5").mkdir(parents=True)
+        os.chmod(other, 0o700)
+        real, done = os.fstat, []
+
+        def fstat(fd):
+            if not done:
+                done.append(1)
+                os.rename(parent, self.d / "dest.away")
+                os.symlink(other, parent)
+            return real(fd)
+        with unittest.mock.patch.object(rv.os, "fstat", fstat):
+            fd = rv.check_dest(str(parent / "g5"))
+        try:
+            self.assertTrue(done, "the swap happened")
+            self.assertTrue(os.path.samestat(os.fstat(fd), want), "the checked parent's g5, not the link's")
+        finally:
+            os.close(fd)
+            os.unlink(parent)
+            os.rename(self.d / "dest.away", parent)
+
+    def test_a_pass_keeps_no_held_name(self):
+        rc, rec, _ = (self.stream3("g5", self.files), *self.recv_in_process())[1:]
+        self.assertEqual((rc, rec["verdict"]), (0, "PASS"))
+        self.assertEqual(len(self.finals("g5")), 5)
+        self.assertEqual(list((self.d / "dest/g5").rglob("*.verified")), [])
+        self.assertTrue(all(not x["path"].endswith(".verified") for x in rec["received"]))
 
 
 class Send3(unittest.TestCase):
@@ -4806,7 +5008,7 @@ class _Chain3:
     def tearDown(self):
         scrub(self.d)
 
-    def sender(self):
+    def sender(self, path=None):
         src = (HERE / "send_stage0.sh").read_text()
         self.assertEqual(src.count(f"{self.VAR}={self.REAL}\n"), 1)
         src = src.replace(f"{self.VAR}={self.REAL}\n", f"{self.VAR}={self.top}\n", 1)
@@ -4818,7 +5020,7 @@ class _Chain3:
         p = self.d / "send.sh"
         p.write_text(src)
         return subprocess.run(["bash", str(p), self.MODE], capture_output=True, timeout=60,
-                              env=dict(os.environ, COPYFILE_DISABLE="1"))
+                              env=dict(os.environ, COPYFILE_DISABLE="1", **({"PATH": path} if path else {})))
 
     def receive(self, data):
         dest = self.d / "laptop" / self.GROUP
@@ -4847,6 +5049,53 @@ class _Chain3:
         r, rec, dest = self.receive(s.stdout[:len(s.stdout.rstrip(b"\0")) // 2])
         self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
         self.assertEqual(list(dest.rglob("*.npz")), [])
+
+    def blocker(self, s):
+        """read 8 BLOCKER: the sender refuses, and whatever it wrote reaches the receiver, which publishes nothing."""
+        self.assertEqual((s.returncode, s.stdout), (2, b""), s.stderr)
+        r, rec, dest = self.receive(s.stdout)
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertEqual(list(dest.rglob("*.npz")), [])
+
+    def test_read8_a_sums_swapped_for_a_directory_after_the_checks_is_not_recursed(self):
+        # (a) a sha256sum that, after checking, swaps SHA256SUMS for a directory holding an extra file (a same-owner race)
+        self.assertEqual(st.main(self.argv()), 0)
+        real = shutil.which("sha256sum")
+        fake_bin(self.d, "sha256sum", f'''"{real}" "$@"; rc=$?
+if [ "$1" = -c ] && [ -f "{self.top}/SHA256SUMS" ]; then
+  chmod u+w "{self.top}" && mv "{self.top}/SHA256SUMS" "{self.d}/sums.away" && mkdir "{self.top}/SHA256SUMS" \\
+    && printf 'EXTRA-UNPINNED-PAYLOAD' > "{self.top}/SHA256SUMS/extra.npz"
+fi
+exit $rc''')
+        s = self.sender(path=f"{self.d}/bin:" + os.environ["PATH"])
+        self.assertNotIn(b"EXTRA-UNPINNED-PAYLOAD", s.stdout, "tar recursed into the swapped-in directory")
+        self.assertTrue((self.top / "SHA256SUMS/extra.npz").exists(), "the swap happened")
+        r, rec, dest = self.receive(s.stdout)
+        self.assertEqual((r.returncode, rec["verdict"]), (2, "STOP"), r.stdout)
+        self.assertEqual(list(dest.rglob("*.npz")), [])
+
+    def test_read8_a_trailing_blank_row_in_sums_is_not_sent(self):
+        # (b) the shell's $(cat) drops trailing newlines; tar would send the file as it is
+        self.assertEqual(st.main(self.argv()), 0)
+        os.chmod(self.top / "SHA256SUMS", 0o644)
+        with open(self.top / "SHA256SUMS", "a") as fh:
+            fh.write("\n\n")
+        s = self.sender()
+        self.assertIn(b"not exactly its checked rows", s.stderr)
+        self.blocker(s)
+
+    def test_read8_a_nested_verdict_is_not_the_receipts(self):
+        # (c) {"nested": {"verdict": "PASS"}} at one-space indent, and no top-level verdict
+        self.assertEqual(st.main(self.argv()), 0)
+        r = json.loads((self.top / "RECEIPT.json").read_text())
+        r.pop("verdict")
+        body = json.dumps(r, indent=1, sort_keys=True)
+        os.chmod(self.top, 0o755)
+        os.chmod(self.top / "RECEIPT.json", 0o644)
+        (self.top / "RECEIPT.json").write_text('{"nested": {\n "verdict": "PASS"\n},\n' + body[2:] + "\n")
+        s = self.sender()
+        self.assertIn(b"top-level verdict is not PASS or PARTIAL", s.stderr)
+        self.blocker(s)
 
     def test_a_same_group_file_off_the_table_is_never_sent(self):
         self.assertEqual(st.main(self.argv()), 0)
@@ -5061,7 +5310,11 @@ class Fetch3(unittest.TestCase):
         self.assertEqual(src.count(f"TOP3={TOP3_REAL}\n"), 1)
         self.script.write_text(src.replace(f"TOP3={TOP3_REAL}\n", f"TOP3={top}\n", 1))
         e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"])
+        bare = self.d / "run2bare"                        # read 8 (V07): a work/ with job.jobid and NO logs/
+        (bare / "work").mkdir(parents=True)
+        (bare / "work/job.jobid").write_text("424242\n")
         cases = {"work": lambda: os.symlink(other / "work", top / "work"),
+                 "work (no logs/)": lambda: os.symlink(bare / "work", top / "work"),
                  "work/logs": lambda: ((top / "work").mkdir(), os.symlink(other / "work/logs", top / "work/logs")),
                  "logs-stage": lambda: os.symlink(other / "logs-stage", top / "logs-stage"),
                  "work/job.jobid": lambda: ((top / "work").mkdir(), os.symlink(other / "work/job.jobid",
@@ -5077,6 +5330,40 @@ class Fetch3(unittest.TestCase):
                 self.assertIn("STOP", r.stdout)
                 self.assertNotIn("424242", r.stdout)
                 self.assertNotIn("RUN2-LOG", r.stdout)
+                self.assertNotIn("sacct", r.stdout)
+
+    def test_read8_a_hard_link_or_a_newline_name_stops(self):
+        src = self.script.read_text()
+        other = self.d / "run2"
+        (other / "work/logs").mkdir(parents=True)
+        (other / "work/job.jobid").write_text("424242\n")
+        (other / "work/logs/s.out").write_text("RUN2-LOG\n")
+        top = self.d / "fetch3"
+        self.script.write_text(src.replace(f"TOP3={TOP3_REAL}\n", f"TOP3={top}\n", 1))
+        e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"])
+
+        def forged():           # a DIRECTORY name whose newline and tabs, with the path below it, forge a MANIFEST row
+            f = top / "x\n-rw-r--r--\t1\t.." / "run2/work/logs/s.out"   # its row's 2nd line: ../run2/work/logs/s.out
+            f.parent.mkdir(parents=True)
+            f.write_text("x")
+        cases = {"job.jobid hard link": lambda: ((top / "work").mkdir(), os.link(other / "work/job.jobid",
+                                                                                top / "work/job.jobid")),
+                 "log hard link": lambda: ((top / "work/logs").mkdir(parents=True),
+                                           os.link(other / "work/logs/s.out", top / "work/logs/s.out")),
+                 "newline name": forged,
+                 "tab name": lambda: (top / "a\tb").write_text("x")}
+        for name, plant in cases.items():
+            with self.subTest(case=name):
+                shutil.rmtree(top, ignore_errors=True)
+                top.mkdir()
+                plant()
+                r = subprocess.run(["bash", str(self.script), "fetch3"], capture_output=True, text=True, env=e,
+                                   timeout=60)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn("STOP", r.stdout)
+                self.assertNotIn("424242", r.stdout)
+                self.assertNotIn("RUN2-LOG", r.stdout)
+                self.assertNotIn("../run2", r.stdout)
 
 
 class Launcher3(unittest.TestCase):
