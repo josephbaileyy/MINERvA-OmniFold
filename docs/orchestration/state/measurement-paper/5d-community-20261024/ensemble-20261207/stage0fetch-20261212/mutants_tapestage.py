@@ -410,7 +410,9 @@ MUTANTS = [
     ('V16 recv: the receipt\'s dest_top is not compared', R, 'if r.get("dest_top") != table["dest_top"]:', 'if False:'),
     ('V17 recv: the receipt\'s groups are not compared', R,
      'if not isinstance(r.get("groups"), dict) or set(r["groups"]) != set(groups):', 'if not isinstance(r.get("groups"), dict):'),
-    ('V18 recv: the receipt\'s member dests are not this table\'s', R, 'if pins.get(x.get("dest"), (None,))[0] != g:', 'if False:'),
+    # V18 RETIRED (read 8 change-only run, 2026-12-16: SURVIVED): check_members (read 8) refuses every receipt this
+    # check refused, later in the same receive: a member dest off the table cannot equal a received file, and the
+    # unstaged lists are compared to the missing set (g5) or must be empty (g5h). Equivalent in outcome.
     ('V19 recv: the stream is not read to its end', R, '        drain_to_eof(tf, tap)', '        pass'),
     ('V20 recv: the bytes tarfile read past the last member are dropped', R, '    rest = tap.tail[len(tap.tail) - seen:] if seen else b""', '    rest = b""'),
     ('V21 recv: the unbuffered tail is not checked', R, '        if block.strip(b"\\0"):\n            raise', '        if False:\n            raise'),

@@ -4899,6 +4899,26 @@ class Send3(unittest.TestCase):
         self.write_sums("send3h", dict(sorted(self.files["send3h"].items())[:4]))
         self.refused("send3h", b"not exactly the table's pinned members")
 
+    def test_read8_a_fifo_receipt_or_sums_refuses_and_does_not_hang(self):
+        # read 8 (BLOCKER a, V26): RECEIPT.json and SHA256SUMS must be regular files. A FIFO would block the sender's
+        # grep or cat with nothing sent (the later reads refuse a directory by themselves, not a FIFO).
+        for name in ("RECEIPT.json", "SHA256SUMS"):
+            with self.subTest(name=name):
+                f = self.tops["send3"] / name
+                keep = f.read_bytes()
+                f.unlink()
+                os.mkfifo(f)
+                try:
+                    r = subprocess.run(["bash", str(self.script), "send3"], capture_output=True, timeout=20,
+                                       env=dict(os.environ, COPYFILE_DISABLE="1"))
+                except subprocess.TimeoutExpired:
+                    self.fail(f"the sender blocked on a FIFO {name}")
+                finally:
+                    f.unlink()
+                    f.write_bytes(keep)
+                self.assertEqual((r.returncode, r.stdout), (2, b""), r.stderr)
+                self.assertIn(b"is not a regular file", r.stderr)
+
     def test_send3_may_send_a_partial_subset(self):
         top = self.tops["send3"]
         (top / "RECEIPT.json").write_text(json.dumps({"verdict": "PARTIAL"}, indent=1) + "\n")
