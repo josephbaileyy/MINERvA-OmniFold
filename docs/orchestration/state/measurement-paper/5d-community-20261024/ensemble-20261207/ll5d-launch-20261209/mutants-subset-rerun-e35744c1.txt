@@ -1,0 +1,43 @@
+# PR #2232 fixture-fix rerun (ops GO 12:2xZ, FC2 inside the original GO).
+# (A2) VM omnifold-hub, hub/vm_campaign_fleet.sh run, label ensbuild-sub-mut2, at e35744c11f72c519cf60885a68267371f760a171
+#      (= 9634c2e27dce5ce1f66ca1518ae24e0062413749 minus a merge of main that changes nothing in ll5d-launch-20261209/ or arrays-a-20261210/).
+#      cmd sha256 5d8671448d7ee2c5d8c5ee6c5eccc83556f5fc2c45df05278b2218ee36bbc585. START 12:30:15Z, END 12:36:40Z, rc=0.
+#      The 4 scripts skips are the power predicate (Launcher, off the fleet-hosts.txt host); (B2) ran them.
+# (B2) omni-fleet dev check (ops: no slot), test_ll5d_scripts.py -v at 9634c2e2, nice 19, BLAS=1:
+#      B2 END 2026-12-16T12:31:18Z head=9634c2e27dce5ce1f66ca1518ae24e0062413749 rc=0 skips=0 :: Ran 58 tests in 27.650s OK
+
+#################### (A2) VM out.txt (verbatim)
+start=2026-12-16T12:30:38Z host=omnifold-hub sha=e35744c11f72c519cf60885a68267371f760a171
+----------------------------------------------------------------------
+Ran 31 tests in 96.309s
+
+OK
+----------------------------------------------------------------------
+Ran 58 tests in 38.705s
+
+OK (skipped=4)
+test_blinding (__main__.Launcher.test_blinding) ... skipped "the launcher's power predicate refuses on this Linux host (not a listed fleet host, or a battery): run it on the fleet VM or the laptop"
+test_gates (__main__.Launcher.test_gates) ... skipped "the launcher's power predicate refuses on this Linux host (not a listed fleet host, or a battery): run it on the fleet VM or the laptop"
+test_sends_the_pinned_scripts_with_the_pinned_commands (__main__.Launcher.test_sends_the_pinned_scripts_with_the_pinned_commands) ... skipped "the launcher's power predicate refuses on this Linux host (not a listed fleet host, or a battery): run it on the fleet VM or the laptop"
+#1916 read 1, MAJOR 4: an ssh-keygen that fails refuses even if it printed a valid line; a cert read that ... skipped "the launcher's power predicate refuses on this Linux host (not a listed fleet host, or a battery): run it on the fleet VM or the laptop"
+Ran 4 tests in 0.337s
+
+OK (skipped=1)
+BASELINE PASS
+KILLED V-sup-skipped-unscanned: FAIL: test_a_supplement_naming_an_unlisted_task_anywhere_refuses (__main__.Verify.test_a_supplement_naming_an_unlisted_task_anywhere_refuses) [a symlink]
+killed 1 of 1
+BASELINE PASS
+KILLED F-deploy-listed [ll5d_fetch.sh, Fetch]: FAIL: test_a_smoke_pw (__main__.Fetch.test_a_smoke_pw)
+KILLED F-any-name [ll5d_fetch.sh, Fetch]: FAIL: test_a_validation_pw_is_an_ll5d_pw (__main__.Fetch.test_a_validation_pw_is_an_ll5d_pw) (name='ensemble-ll5d-validationx-20261212T120000Z')
+KILLED F-symlink-read [ll5d_fetch.sh, Fetch]: FAIL: test_only_plain_files_are_read (__main__.Fetch.test_only_plain_files_are_read)
+KILLED F-hardlink-read [ll5d_fetch.sh, Fetch]: FAIL: test_only_plain_files_are_read (__main__.Fetch.test_only_plain_files_are_read)
+KILLED F-name-unchecked [ll5d_fetch.sh, Fetch]: FAIL: test_only_plain_files_are_read (__main__.Fetch.test_only_plain_files_are_read)
+KILLED F-tails-unplain [ll5d_fetch.sh, Fetch]: FAIL: test_only_plain_files_are_read (__main__.Fetch.test_only_plain_files_are_read)
+KILLED F-validation-name-refused [ll5d_fetch.sh, Fetch]: FAIL: test_a_validation_pw_is_an_ll5d_pw (__main__.Fetch.test_a_validation_pw_is_an_ll5d_pw) (name='ensemble-ll5d-validation-20261212T120000Z')
+KILLED F-no-err-head [ll5d_fetch.sh, Fetch]: FAIL: test_a_non_pass_member_gets_the_head_of_its_stderr (__main__.Fetch.test_a_non_pass_member_gets_the_head_of_its_stderr)
+KILLED F-err-head-on-pass [ll5d_fetch.sh, Fetch]: FAIL: test_a_non_pass_member_gets_the_head_of_its_stderr (__main__.Fetch.test_a_non_pass_member_gets_the_head_of_its_stderr)
+killed 9 of 9
+end=2026-12-16T12:36:40Z secs=362 rc=0
+
+# rc file:
+rc=0

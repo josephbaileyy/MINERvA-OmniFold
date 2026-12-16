@@ -329,7 +329,8 @@ old one:
   already refuses a step id) and is retired; `V-sup-skipped-unscanned` survived because the shared find shim
   (`test_ll5d_scripts.FIND_SHIM`) listed symlinks, which GNU `find -type f` never does, so the fixture's MANIFEST named
   the symlinked record the real fetch prints only as SKIPPED. The shim now skips symlinks, and the mutant is killed
-  (checked on a copy); its rerun at the new head is in the next receipt.
+  (checked on a copy). Rerun `mutants-subset-rerun-e35744c1.txt`: it and the 9 `F-*` Fetch mutants (the shim's users)
+  killed on the VM, suites OK; `test_ll5d_scripts.py -v` on omni-fleet 58 OK, 0 skips.
 
 ## Still owed
 
