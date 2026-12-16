@@ -1,0 +1,55 @@
+login env: PYTHONPATH=[/opt/nersc/pymon] (the job unsets it before its setup)
+host=login34 start=2026-12-16T07:25:06Z M=4f5e7267caa2aaef68fda991a94832ee77c5d12d mode=debug class=cresp135 PW=/pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp135-20261216T072506Z
+squeue: []
+host=login34 start=2026-12-16T07:25:06Z M=4f5e7267caa2aaef68fda991a94832ee77c5d12d mode=debug class=cresp135 pid=1426673
+wrapper porcelain=[] head=4f5e7267caa2aaef68fda991a94832ee77c5d12d
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/sbatch_arrays_a.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/SHA256SUMS: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp135.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-cresp139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-seeds.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-setA.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/arrays-a-universes139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/make_pilot_tables.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py: OK
+nd-unfolding/ensemble/ens_capture.py: OK
+nd-unfolding/ensemble/ens_ll5d_b.py: OK
+nd-unfolding/ensemble/ens_ll5d_lat.py: OK
+nd-unfolding/ensemble/ens_pvl_unfold.py: OK
+nd-unfolding/ensemble/ens_s5n_pseudo.py: OK
+nd-unfolding/ensemble/ens_s5p_nullexp.py: OK
+nd-unfolding/ensemble/ensemble_common.py: OK
+nd-unfolding/ensemble/ensemble_data.py: OK
+nd-unfolding/ensemble/fixval/ens_data_fix.py: OK
+nd-unfolding/ensemble/fixval/ens_identity.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py: OK
+nd-unfolding/ensemble/fixval/ens_ll5d_fix.py: OK
+nd-unfolding/ensemble/fixval/fixval_core.py: OK
+nd-unfolding/ensemble/overlay_check.py: OK
+nd-unfolding/ess_e/ess_capture.py: OK
+nd-unfolding/evw5d/evw5d.py: OK
+setup_salloc_env.sh: OK
+producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[] head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f
+arrays-a-cresp135.json: OK
+table /pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp135-20261216T072506Z/tables/arrays-a-cresp135.json:dd13a0f237e983bcd9e848c029a14236d3b6f157c7dc112153c6f5bccc3b4829
+committed plan: {"path": "/pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp135-20261216T072506Z/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json", "sha256": "83df77018fe0cdb774c34e1305a47a0611b2a9101ea39f951a67ac3c6152a879", "n_tasks": 1, "held_node_h": 0.9}
+== iris
+m3246_g             1647.2            90000.0    167708.1     180000.0
+balance_node_h=180000.0 - 167708.1 this=0.5 rc=0
+== lfs quota
+      /pscratch 19119759260  21474836480 32212254720       - 8207627  10000000 11000000       -
+uid 112498 is using default block quota setting
+uid 112498 is using default file quota setting
+63318068 records=1 JobName=ensarradbg_cre Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63318068 PENDING Priority N/A]
+JobId=63318068 JobName=ensarradbg_cre Account=m3246_g QOS=gpu_debug JobState=PENDING Reason=Priority TimeLimit=00:30:00 Partition=gpu_ss11 NumNodes=1-1 OverSubscribe=NO TresPerNode=gres/gpu:4 
+end=2026-12-16T07:26:44Z
+RELAYED tee_rc=0
+SUBMITTED debug=63318068 PW=/pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp135-20261216T072506Z receipt=/pscratch/sd/j/josephrb/ensemble-debug-arraysa-cresp135-20261216T072506Z/debug/debug-run.json

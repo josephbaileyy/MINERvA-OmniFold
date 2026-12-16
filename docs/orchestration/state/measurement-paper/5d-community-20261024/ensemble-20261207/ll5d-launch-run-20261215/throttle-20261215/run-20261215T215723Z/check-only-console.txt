@@ -1,0 +1,2 @@
+gates passed: launcher 0f497b7556d40a24545dc1c7dd11b29d09d7a7a57115e918918b5d3572365814, mode throttle, script d20e7f174e77fe769fd911643252399be9d6179f1ae44269051c8b4396f0fc71, token ACK-COV2D-LL5DTHROTTLE-20261215T215610Z, AC, cert 68138s
+check-only: no connect made
