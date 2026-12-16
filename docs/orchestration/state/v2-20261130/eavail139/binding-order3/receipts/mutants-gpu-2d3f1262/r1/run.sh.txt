@@ -1,0 +1,6 @@
+#!/bin/bash
+# GPU re-bind targeted mutants at 2d3f1262 (director OK 12-15 21:3xZ; ops slot GO required before running)
+M=/tmp/claude-1000/s/775382910948/scratchpad/mut-gpu-2d3f1262
+timeout -k 30 4500 nice -n 19 bash "$M/inner.sh"
+rc=$?
+echo "END $(date -u +%FT%TZ) rc=$rc head 2d3f1262a8b24ffe9915e9ba809a9d0f7c02883c" >> "$M/log.txt"

@@ -1,0 +1,9 @@
+CHAIN armed 2026-12-14T15:47:07Z pid=3064524 gate=2805736
+GATE cleared 2026-12-14T15:47:07Z
+START launch head=caea7a9a46d7ab2dfe5b4cbb4c2cb9ec1afe04ad 2026-12-14T15:47:07Z workers=1 (serial runner: one mirror and one unittest subprocess at a time; no parallel option) nice=19 OMP/OPENBLAS/MKL_NUM_THREADS=1 stop=1800s
+PGREP launch 2026-12-14T15:47:27Z: timeout pid 3064550 -> runner [3064552 ] -> its children [3064554 ]
+END launch head=caea7a9a46d7ab2dfe5b4cbb4c2cb9ec1afe04ad 2026-12-14T16:09:07Z rc=1 last=[MUTANTS killed=52/53 survivors=A6-date-unchecked]
+START connect head=caea7a9a46d7ab2dfe5b4cbb4c2cb9ec1afe04ad 2026-12-14T16:09:07Z workers=1 (serial runner: one mirror and one unittest subprocess at a time; no parallel option) nice=19 OMP/OPENBLAS/MKL_NUM_THREADS=1 stop=960s
+PGREP connect 2026-12-14T16:09:27Z: timeout pid 3829611 -> runner [3829613 ] -> its children [3829630 ]
+END connect head=caea7a9a46d7ab2dfe5b4cbb4c2cb9ec1afe04ad 2026-12-14T16:21:11Z rc=1 last=[MUTANTS killed=35/39 survivors=K5-cert-margin,F2-symlink,F4-pw-re,F6-no-pw-dir]
+CHAIN done 2026-12-14T16:21:11Z

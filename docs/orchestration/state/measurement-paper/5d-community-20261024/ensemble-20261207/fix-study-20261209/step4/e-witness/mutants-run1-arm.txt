@@ -1,0 +1,9 @@
+2026-12-15T02:36:58Z ARMED pid=3938178 head=ffbce7bd6fcda47cc0042aceeefc413854b3041b gate=3 pids deadline=2026-12-15T06:00:00Z
+2026-12-15T03:02:16Z GATE OPEN
+2026-12-15T03:02:16Z START head=ffbce7bd6fcda47cc0042aceeefc413854b3041b workers=1 (serial: one test process per mutant, subprocess.run; no worker flag) nice 19 BLAS=1 timeout -k 30 1800 each; runs: mutants_e_witness.py (69) then mutants_ew_fleet.py (74)
+2026-12-15T03:02:16Z RUNNER pid=822489 run=e
+2026-12-15T03:11:34Z END-E rc=3 mutants: 67 killed, 2 survived, 0 invalid, 0 timeout, of 69
+2026-12-15T03:11:34Z RUNNER pid=910731 run=fleet
+2026-12-15T03:21:20Z END-FLEET rc=3 mutants: 67 killed, 7 survived, 0 invalid, 0 undone, 0 timeout, of 74
+2026-12-15T03:21:21Z run worktree removed
+2026-12-15T03:21:21Z END rc_e=3 rc_fleet=3

@@ -156,7 +156,7 @@ wrapper of the other calls would hide it).
 **The JOB connect** (`eav139_order3_connect.sh submit OUT M` / `fetch JID OUT M`). It submits ONE `debug` job
 (`eav139_order3`, 1 node, 00:30:00). Binding 3's submit gates are kept: the squeue/sacct fence (twice), showquota,
 symlink-component and existence checks, the PURGE-AGE stat-only listing, `sbatch --test-only`, the remote sha256 of
-every pinned file, the CPU-balance gate, the log append, and the template's registration row (cov2d's P rev 3 for
+every pinned file, the CPU-balance gate (since rev 10 the m3246_g gate, §18), the log append, and the template's registration row (cov2d's P rev 3 for
 guard rev 13, kept verbatim since r5): one `sacct -X -n -P -j <jid> -o JobID,JobName,State` row naming the job id and
 name, read once more after 10 s if missing. It must be exactly one non-empty line matching `<jid>|eav139_order3|<STATE>`,
 else refuse 6 with "IS submitted and logged". What order 3 changes:
@@ -240,7 +240,7 @@ gen5d gen5d_fluxfix cnull` are each refused if they exist, then made (never `-p`
   refuse-if-exists; extraction confined to `staged/` (no absolute names, `..` or links). No CFS path is touched.
 
 **Fetch evidence** (the job connect refuses 7 otherwise; r2 made it strict): one `sacct` row COMPLETED 0:0 `debug`
-m3246; each of the six PASS lines exactly once, with `VERIFY before/after OK n=123`, the `C-NULL PASS` line naming the
+m3246 (since rev 10: `gpu_debug` m3246_g, §18); each of the six PASS lines exactly once, with `VERIFY before/after OK n=123`, the `C-NULL PASS` line naming the
 two `inputs.json` reference digests, and `BUILD OK products=<the receipt's count>`; both verify records tagged, with
 `bad` empty and their rows equal, in order, to `inputs.json`'s (at, want), every got = want; the receipt's schema
 `eav139-order3-receipt/2` and tree `NEW/deploy`, every row a unique `.npz` under `NEW/gen5d*` with a sha256 and bytes >
@@ -810,3 +810,32 @@ those records seeded; 12 plants refused. It is installed at `/home/agent/eav139-
 sha256. The laptop log, reconciled later, is equal on all 17 (`reconcile-laptop.txt`).
 
 **KNOWN_ISSUES 122 and 123** record read items 3 and 7 (pre-existing, accepted by the director for this launch).
+
+## 18. Rev 10: the job on one m3246_g gpu node (the director, 2026-12-15)
+
+The director (2026-12-15, answering Joseph's question why the CPU-blocked items cannot run on GPU nodes): the order 3 r7
+JOB and the 2k prep job leave the m3246 CPU allocation. A DRAFT, not run; it goes to the director as shas and diffs
+before any mutant run, then suites, targeted mutants, CI and a GO.
+
+- **The job script** binds `-A m3246_g -C gpu -q debug -N 1 --gpus-per-node=4 --exclusive`: the form every m3246_g job
+  in this repo uses (the LL5D and refree logins; the refree smoke's sacct shows QOS `gpu_debug`, partition `gpu_ss11`,
+  `gres/gpu:4`). The job uses no GPU: its steps are single-core macros and the conda driver (8 threads), which one
+  64-core, 256 GB gpu node holds. The director named `--gpus=0/--gres=none` (the E witness and LL5D precedent);
+  `--gres=none` is the LL5D logins' `srun` step flag, and an sbatch with no GPU request on `-C gpu` (the E witness) has
+  no sacct record here, so the proven request is used. This job has no `srun` step.
+- **The gate**: binding 3's CPU-balance gate (template lines 285-309, pinned in SPAN_PINS) becomes the pilot logins'
+  m3246_g rule (`login_refree.sh:64-66`): iris's single parseable `m3246_g` row; the job script must bind exactly
+  `#SBATCH -A m3246_g` and `#SBATCH -C gpu`; the HELD node-h (LIMIT_S / 3600 × `#SBATCH -N`, 0.50) must be at most half
+  of (Allocated − Charged). It writes `gpu-balance.txt` and refuses 7 `gpu balance: …`.
+- **The fetch** wants one sacct row COMPLETED 0:0 `gpu_debug` `m3246_g`.
+- **The fallback**: the CPU path is this package before rev 10 (`git revert` of the rev 10 commits). A runtime flag would
+  need a second job script and a second gate under the same pins, which is not cheap; the 2k package follows the same
+  way (its PARENT_SHA256 pins this connect).
+- Tests: GPU-gate pass, refusal (half, missing, doubled, garbled, no m3246_g row) and edge cases through the rig; the
+  gate's own program on planted job scripts (CPU account, no account, CPU node, no constraint, a second account, two
+  `-N`, none); the fetch refuses the CPU row (`debug`, `m3246`). Mutants: QOS_ANY re-anchored; ACCOUNT_ANY,
+  GPU_HALF_OFF, GPU_ROW_CPU, GPU_BINDS_OFF, GPU_GATE_RC (jobc); ACCOUNT_CPU, CONSTRAINT_CPU, NO_EXCLUSIVE (sbatch).
+- **The targeted run** at `2d3f1262` (ops slot 2, the director's authorization 12-15): r1 stopped at its census
+  (a census defect: the runner counts unique method names, and two names are defined twice since before rev 10); r2,
+  with the census fixed, killed 15/15: order 3 connect 6/6, job script 3/3, 2k 6/6.
+  `receipts/mutants-gpu-2d3f1262/` (README.txt, r1/, r2/).

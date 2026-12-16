@@ -1,0 +1,93 @@
+# stage0fetch D01 (#2163) mutant run 4, on omni-fleet under ops slot-1 GO (2026-12-14 ~20:26Z), at the head below.
+# Selection: --only D0 --only "run 2:" = the 9 D01 mutants (D01-D09) + 47 run-2 mutants = 56 of 304 defined. Serial
+# (--jobs 1, explicit; the runner's default is now 1), nice 19, OMP/OPENBLAS/MKL=1, umask 0002, TMPDIR a private 0700
+# dir, timeout -k 30 3600. The wrapper refused unless the dev tree's HEAD == the sha and the tree was clean.
+#
+# Baseline (DIR-RULING-POWER-SKIP-20261214): the direct run's "Ran N" equals the loader's count. The copy mirror's
+# skips (test id, reason) equal the live tree's, apart from the director-approved copy-only skip
+# test_check_login_pins_passes_at_head ("no git checkout"), which holds only while its cover
+# test_the_login_has_one_sums_block_and_no_path_pinned_twice runs and passes. There are no power-predicate skips.
+# The direct run's skipped=N equals the census count. The mirror gets FLEET_HOSTS_REPO (#2187). A BASELINE FAIL aborts the run.
+#
+# Scoring: the lines below are verbatim. KILLED splits as test-killed (FAIL:/ERROR: names a test) / generator-refused /
+# timeout. This runner prints "the generator refused" without its message, so any generator-refused kill is listed
+# separately and is NOT counted as killed unless a named test also kills it (KI 125). NOT APPLIED / BAD are never
+# counted as killed.
+#
+# History this run supersedes (not counted):
+# - cb1573f8 (2026-12-14 10:42:22-10:50:43Z, omni-fleet): 51 test-killed. C31-C35 were UNSCORED there, not survivors:
+#   the no-git mirror skipped every launcher test on Linux (fleet_test_support's power predicate, fixed by #2187 and the
+#   baseline census). That run used 3 workers (--jobs defaulted to 3) under a serial slot, which was disclosed to ops.
+# - mutgate-2163 at 3d2a7ff4 (laptop, 2026-12-13): history only (VOID). 48 run (the --only override bug), 1 SURVIVED (C36).
+# C36 ("run 2: the bound rows are read from every block") is RETIRED (director ACCEPTED 2026-12-14). It removed `f &&`
+# in connect's bound_rows. Since the one-block login (0f6fff39) the snapshot has exactly one SUMS heredoc
+# (login_tapestage.sh:46), so the mutant is equivalent. A second block is refused by C38's test
+# test_the_login_has_one_sums_block_and_no_path_pinned_twice.
+#
+# Score (split2163.py over the lines below): 56 test-killed / 0 generator-refused / 0 timeout / 0 survived / 0 BAD /
+# 0 not applied = 56/56. Each kill names a failing test.
+#
+start=2026-12-14T20:26:30Z host=omni-fleet sha=93b934242b4b3eb554a6a7ff65585aeab53b65c5
+cmd: nice -n 19 /Users/josephbailey/miniconda3/bin/python3 -I -B mutants_tapestage.py --jobs 1 --only D0 --only 'run 2:'
+snapshot README.md=d1dac8a218d1 connect_tapestage.sh=b4a7feca41ae fetch_tapestage.sh=7c038cbeecc5 login_tapestage.sh=ba597bb4228f make_tapestage.py=6f3ec28c363f mutants_tapestage.py=3f0cc8a4d223 recv_stage0.py=86b530df0cb5 sbatch_tapestage.sh=a9083d933e09 send_stage0.sh=5785e75ea538 stage_tape.py=18b525b29216 test_tapestage.py=b3da5eb7029f
+live tree skips: []
+copy tree skips: [('test_tapestage.Generator.test_check_login_pins_passes_at_head', 'no git checkout')] (direct run skipped=1)
+BASELINE PASS
+KILLED   T01 run 2: the exact-name check is skipped  FAIL: test_table_validation (__main__.Stager2.test_table_validation) [exact names]
+KILLED   T02 run 2: the playlist list is widened  FAIL: test_table_validation (__main__.Stager2.test_table_validation) [exact names]
+KILLED   T03 run 2: any res_boot number passes  FAIL: test_table_validation (__main__.Stager2.test_table_validation) [exact names]
+KILLED   T04 run 2: an unfold may name another playlist  FAIL: test_table_validation (__main__.Stager2.test_table_validation) [exact names]
+KILLED   T05 run 2: unpinned a3 members pass  FAIL: test_an_unpinned_a3_member_is_refused (__main__.Stager.test_an_unpinned_a3_member_is_refused)
+KILLED   T06 run 2: a null sha256 with a size passes  FAIL: test_table_validation (__main__.Stager2.test_table_validation) [no sha256 pin]
+KILLED   T07 run 2: the unpinned file cap is ignored  FAIL: test_an_unpinned_file_over_the_file_cap_is_unstaged (__main__.Stager2.test_an_unpinned_file_over_the_file_cap_is_unstaged)
+KILLED   T08 run 2: the unpinned budget is ignored  FAIL: test_the_unpinned_budget_is_shared_by_both_groups (__main__.Stager2.test_the_unpinned_budget_is_shared_by_both_groups)
+KILLED   T09 run 2: the budget is not spent  FAIL: test_pass_stages_every_file_and_records_the_unpinned_digests (__main__.Stager2.test_pass_stages_every_file_and_records_the_unpinned_digests)
+KILLED   T10 run 2: each group gets its own budget  FAIL: test_pass_stages_every_file_and_records_the_unpinned_digests (__main__.Stager2.test_pass_stages_every_file_and_records_the_unpinned_digests)
+KILLED   T11 run 2: growth past fstat is copied  FAIL: test_a_file_that_grows_while_copied_is_unstaged (__main__.Stager2.test_a_file_that_grows_while_copied_is_unstaged)
+KILLED   T12 run 2: the unpinned re-read is not compared  FAIL: test_an_unpinned_file_whose_reread_differs_is_unstaged (__main__.Stager2.test_an_unpinned_file_whose_reread_differs_is_unstaged)
+KILLED   T13 run 2: an unpinned special file passes  FAIL: test_a_missing_or_off_pin_file_is_unstaged_and_the_run_is_partial (__main__.Stager2.test_a_missing_or_off_pin_file_is_unstaged_and_the_run_is_partial) (na
+KILLED   T14 run 2: unstaged rpd/rb files leave the verdict PASS  FAIL: test_a_missing_or_off_pin_file_is_unstaged_and_the_run_is_partial (__main__.Stager2.test_a_missing_or_off_pin_file_is_unstaged_and_the_run_is_partial) (na
+KILLED   T15 run 2: the unpinned bytes are not recorded  FAIL: test_pass_stages_every_file_and_records_the_unpinned_digests (__main__.Stager2.test_pass_stages_every_file_and_records_the_unpinned_digests)
+KILLED   T16 run 2: the table digest is recorded, not the hashed one  FAIL: test_an_empty_unpinned_file_is_staged (__main__.Stager2.test_an_empty_unpinned_file_is_staged)
+KILLED   T17 run 2: every file is marked pinned  FAIL: test_pass_stages_every_file_and_records_the_unpinned_digests (__main__.Stager2.test_pass_stages_every_file_and_records_the_unpinned_digests)
+KILLED   T18 run 2: the groups need not be the run's  FAIL: test_groups_argument (__main__.Stager.test_groups_argument)
+KILLED   G30 run 2: the TSV digest is not checked  FAIL: test_a_drifted_rpd_record_is_caught (__main__.Generator2.test_a_drifted_rpd_record_is_caught) (rel='docs/orchestration/state/measurement-paper/5d-communit
+KILLED   G31 run 2: a lat pin need not be the HPSS row  FAIL: test_a_drifted_rpd_record_is_caught (__main__.Generator2.test_a_drifted_rpd_record_is_caught) (rel='docs/orchestration/state/measurement-paper/5d-communit
+KILLED   G32 run 2: the rpd row counts are not checked  FAIL: test_the_rpd_row_counts_are_checked (__main__.Generator2.test_the_rpd_row_counts_are_checked) (name='an unfold row dropped')
+KILLED   G33 run 2: res_boot_1 need not be the declaration's  FAIL: test_a_drifted_rpd_record_is_caught (__main__.Generator2.test_a_drifted_rpd_record_is_caught) (rel='docs/orchestration/state/oi160-reproduction-20261029/s
+KILLED   G34 run 2: every res_boot is pinned  FAIL: test_groups_counts_and_pins (__main__.Generator2.test_groups_counts_and_pins)
+KILLED   G35 run 2: the need omits the unpinned budget  FAIL: test_the_run2_quota_need (__main__.Generator2.test_the_run2_quota_need)
+KILLED   G37 run 2: the lat sizes are not the htar log's  FAIL: test_groups_counts_and_pins (__main__.Generator2.test_groups_counts_and_pins)
+KILLED   R30 run 2: an unpinned size is not checked  FAIL: test_an_unpinned_file_off_the_stagers_record_is_bad (__main__.Recv2.test_an_unpinned_file_off_the_stagers_record_is_bad) (name='another size in the receip
+KILLED   R31 run 2: an unpinned file may precede the record  FAIL: test_an_unpinned_file_before_the_record_stops (__main__.Recv2.test_an_unpinned_file_before_the_record_stops)
+KILLED   R32 run 2: an unpinned file outside the record passes  FAIL: test_an_unpinned_file_absent_from_the_record_stops (__main__.Recv2.test_an_unpinned_file_absent_from_the_record_stops)
+KILLED   R33 run 2: the receipt size's type is not checked  FAIL: test_the_receipts_size_must_be_a_non_negative_integer (__main__.Recv2.test_the_receipts_size_must_be_a_non_negative_integer) (size=True)
+KILLED   R34 run 2: unpinned files are not marked  FAIL: test_pass_checks_pinned_files_and_records_unpinned_ones (__main__.Recv2.test_pass_checks_pinned_files_and_records_unpinned_ones)
+KILLED   R35 run 2: missing rpd/rb files need not be the stager's  FAIL: test_missing_files_pass_as_partial_only_when_the_stager_listed_them (__main__.Recv2.test_missing_files_pass_as_partial_only_when_the_stager_listed_them) (
+KILLED   R36 run 2: the destinations need not be the run's  FAIL: test_a_run1_stream_with_run2_destinations_stops (__main__.Recv2.test_a_run1_stream_with_run2_destinations_stops)
+KILLED   R37 run 2: rpd/rb files are all required  FAIL: test_missing_files_pass_as_partial_only_when_the_stager_listed_them (__main__.Recv2.test_missing_files_pass_as_partial_only_when_the_stager_listed_them) (
+KILLED   X20 run 2: send2 sends run 1's groups  FAIL: test_send2_refuses_a_run1_row_and_a_missing_group (__main__.Send2.test_send2_refuses_a_run1_row_and_a_missing_group)
+KILLED   X21 run 2: send2 sends run 1's TOP  FAIL: test_send2_refuses_a_run1_row_and_a_missing_group (__main__.Send2.test_send2_refuses_a_run1_row_and_a_missing_group)
+KILLED   F20 run 2: fetch2 reads run 1's TOP  FAIL: test_fetch2_reads_run2s_top_only (__main__.Fetch2.test_fetch2_reads_run2s_top_only)
+KILLED   L40 run 2: submit2 uses run 1's table  FAIL: test_submit2 (__main__.Login2.test_submit2)
+KILLED   L41 run 2: submit2 uses run 1's need  FAIL: test_submit2 (__main__.Login2.test_submit2)
+KILLED   L42 run 2: submit2 writes under run 1's TOP  FAIL: test_submit2 (__main__.Login2.test_submit2)
+KILLED   J20 run 2: submit2 stages run 1's groups  FAIL: test_submit2_runs_the_stager_on_run2s_groups (__main__.Job2.test_submit2_runs_the_stager_on_run2s_groups)
+KILLED   J21 run 2: submit2 takes run 1's table  FAIL: test_submit2_refuses_run1s_table_and_run1s_top (__main__.Job2.test_submit2_refuses_run1s_table_and_run1s_top)
+KILLED   J22 run 2: submit2 takes any TOP  FAIL: test_submit2_refuses_another_top (__main__.Job2.test_submit2_refuses_another_top)
+KILLED   C31 run 2: fetch2 runs send, not send2  FAIL: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   C32 run 2: fetch2 checks run 1's destinations  FAIL: test_fetch2_refuses_a_nonempty_run2_destination (__main__.Launcher2.test_fetch2_refuses_a_nonempty_run2_destination)
+KILLED   C33 run 2: fetch2 pins run 1's table  FAIL: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   C34 run 2: the run-2 destinations are swapped  ERROR: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   C35 run 2: fetch2 sends the run-1 fetch  FAIL: test_fetch2_sends_fetch2_then_send2_into_run2s_destinations (__main__.Launcher2.test_fetch2_sends_fetch2_then_send2_into_run2s_destinations)
+KILLED   D01 no STOP sets TOP aside  FAIL: test_a_private_copy_that_is_not_the_bound_file_stops (__main__.Login.test_a_private_copy_that_is_not_the_bound_file_stops) (name='stage_tape.py')
+KILLED   D02 the aside is not bound to TOP's inode  FAIL: test_a_top_replaced_after_it_was_made_is_not_set_aside (__main__.LoginD01.test_a_top_replaced_after_it_was_made_is_not_set_aside)
+KILLED   D03 sbatch output does not keep TOP  ERROR: test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock (__main__.LockRead5.test_a_failed_job_id_write_or_release_cancels_and_keeps_the_lock)
+KILLED   D04 a STOP before TOP was made still sets one aside  FAIL: test_a_stop_before_top_was_made_touches_no_top (__main__.LoginD01.test_a_stop_before_top_was_made_touches_no_top)
+KILLED   D05 the aside deletes instead of renaming  ERROR: test_a_failed_sbatch_that_printed_nothing_sets_top_aside_and_the_retry_passes (__main__.LoginD01.test_a_failed_sbatch_that_printed_nothing_sets_top_aside
+KILLED   D06 sbatch having run is not recorded (a silent failure skips the squeue look)  FAIL: test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top_and_the_lock (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top_an
+KILLED   D07 a held job seen after a silent sbatch failure still drops the lock  FAIL: test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_top_and_the_lock (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_
+KILLED   D08 a held job seen after a silent sbatch failure does not keep TOP  FAIL: test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_top_and_the_lock (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_held_job_by_name_keeps_
+KILLED   D09 a failed squeue after a silent sbatch failure is read as an empty queue  FAIL: test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top_and_the_lock (__main__.LoginD01.test_a_silent_sbatch_failure_with_a_failed_squeue_keeps_top_an
+mutants: 56 run of 304 defined, 0 not killed
+end=2026-12-14T21:08:49Z secs=2539 rc=0

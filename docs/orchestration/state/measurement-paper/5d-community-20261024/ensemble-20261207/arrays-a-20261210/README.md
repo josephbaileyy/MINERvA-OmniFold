@@ -1,4 +1,4 @@
-# ENSEMBLE §7 item 1 (A), the array package: classes `universes`, `seeds` and `universes139` (ibu-chi, 2026-12-10; seeds and universes139 2026-12-11)
+# ENSEMBLE §7 item 1 (A), the array package: classes `universes`, `seeds`, `universes139`, `cresp135`, `setA`, `cresp139` and `setA139` (ibu-chi, 2026-12-10; seeds and universes139 2026-12-11; cresp135 2026-12-12; setA tier3-design 2026-12-14; cresp139 2026-12-14; setA139 2026-12-15, table PENDING)
 
 ENSEMBLE-DECLARATION.md §7 item 1: "**The arrays:** (A) by class, then (B) by class, after the pilot's PASS, with
 rates re-derived from it." The director assigned this package on 2026-12-10. It covers the non-LL5D reproduction
@@ -186,6 +186,320 @@ inside a cov2d window.
 - **Tests:** `test_make_arrays_a_tables.py` (CrespIdentity, CrespConstants, BuildCresp: receipt, roster, reference,
   fence and code-set refusals), `test_run_arrays_a.py` (CrespTable), `test_class_manifest_arrays_a.py` (CrespHook).
 
+## The class: cresp139 (C_resp's DEF 139 array, 2026-12-14; ibu-chi)
+
+- **What it is:** all 11 of C_resp's frozen-roster rows (`mp1s1_<variant>_b-_j-`). Each row is a DEF 139 reproduction
+  by C-BIND against its eav139 U-B 2e product (binding-u1 §4, job 63090886 COMPLETED 0:0). It is the array that
+  waits on cresp135's DEF 135 `VALIDATION PASS` (ENSEMBLE D:81-84), and its GO waits on that line too. Every member is
+  a central data unfold (`--construction data --pairs=-:-`), so KNOWN_ISSUES 113 does not reach it. The director
+  accepted the class's producer on 2026-12-14 (C_resp 139-mode).
+- **References and pins:** the references are U-B's products, in place at
+  `/pscratch/sd/j/josephrb/eav139-u1b/lane<N>/out/mp1s1_<variant>/`. Each one is retained until this class's verdict
+  is committed (DIR-RULING-EAV139-U1B-RETAIN-20261214). Every pin comes from the committed U-B fetch
+  (`v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/`, on main since #2171):
+  - `npz.manifest.txt` `f1032164…`;
+  - the 7 lanes' `out/lane<N>/out/steps.json` (`UB_STEPS_SHA`).
+
+  The generator first requires the fetch to be a PASS on every lane: rc 0, sacct COMPLETED 0:0, STOP-LINES empty, and
+  each lane EVIDENCE OK and SUMS OK (the verdict on main reads `VERDICT U-B fetch: PASS`, 8/8). It then requires each
+  member's reference and rebound background to be its lane's rc-0 output at the manifest's digest, and the MP-1 v2
+  dump to be its lane's verified input. Lanes and variants: 1 zero, proton_m1; 2 proton_p1, meson_m1; 3 meson_p1,
+  em_m1; 4 em_p1, other_m1; 5 other_p1; 6 xtalk_m1; 7 xtalk_p1.
+- **The roster:** `tables/rosters/cresp-139.tsv` (`ffb16b2f…`, generated) holds the 11 rows at their U-B digests with
+  location `pscratch:<reference>`. `check_table` (`cbind_roster_139`) requires its names to be exactly the frozen
+  roster's 11 C_resp rows. It also requires each member's reference to be its row, and each member's cmd to run
+  `--definition 139 --roster {W}/<it> --expect-roster-sha256 <it> --reference <row> --expect-reference-sha256 <row>`,
+  each option exactly once. The wrapper's C-ANCHOR form then binds the product to the row. No wrapper change: C_resp is
+  one of `s5p_numerics`' data classes, and C-PINS checks the argv pins against the reference's meta.
+- **Producer:** `c1cba7bf` (cresp135's). U-B executed `deploy-4e4b4f56`, and every file of that deploy's code record
+  is the producer's byte for byte except `nd-unfolding/s5p_truths.py` (`6c6dbc05…` here, `da60de3f…` in U-B). There,
+  commit 66cf3129 adds a `fine_ratio` truth kind that the MP-1 S1 line (truth nominal) never dispatches, and the file
+  is outside the product's recorded code set. The generator pins both digests (`UB_CODE_DIFF`): any other difference
+  refuses.
+- **Reads (a census class):** each member reads P rev 3's `eav139-b3-p3/mp1/out/mp1_<variant>_v2.npz` and the
+  rebound `eav139-u1b/lane<N>/out/bkg_<variant>/lat_<variant>_bkg.npz`, as `reads` {path: sha256}. They are
+  re-hashed by the census and are exactly the `--npz`/`--bkg` of the member's pinned argv file (cresp135's rules).
+- **One kinematics table per dump** (ENSEMBLE §403): the table has `tables` (one `{member, path, cmd}` per member,
+  `table/mp1_<variant>_v2.table.npz`) and no shared `table`. `check_table` (`per_member_tables`) requires each step to
+  be a DEF 139 `--make-table` on that member's argv file with that member's `--input-root` set. The first job builds
+  all 11 tables in turn (srun step `make-table` each, record `table_steps`). main and repeat re-hash each one against
+  the first job's record (`first_table`), as the hook does (`per_member_tables`). The debug smoke builds only its
+  member's table.
+- **Plan** (basis: U-B's own 2e steps, lane 5 `steps.json` `122febc3…`; 11 unfolds, 7 at once on one node took
+  812–1,033.5 s): 4 members per task, so 3 tasks of one wave each.
+  - Member budget: 1,033.5 s × 1.25 = **1,292 s** (`CLASSES["cresp139"]["member_budget_s"]`). This departs from the
+    999 s pilot-c rule and is the director's call at PR:head.
+  - Time limits: main and repeat 0:24; first 0:18 (11 table steps × 19.9 s, plus gates; 0:16 held 8/3 node-h, which
+    `plan_fields` refuses as not exact at 3 decimals: read-cresp139-1's BLOCKER).
+  - Node-h: 2.7 held (9,720 s); reservation and cap 3.0. `array_max_concurrent` 3; `scratch_need_kib` 23,626,627.
+- **Jobs:** tag `c39` (`ensarradbg_c39`, `ensarra_{first,main,rep}_c39`). This is a NEW job-name family: every fence is
+  told before its GO. The debug member is `mp1s1_other_p1_b-_j-`, U-B's longest step.
+- **The verdict:** `class_manifest_arrays_a.py --class cresp139` CERTIFIES all 11, under cresp135's rules. The fixed
+  member set is `VALIDATION_MEMBERS["cresp139"]`, the 11 at their 139 roster digests. It prints
+  `CERTIFIED: cresp139, N of 11 C_resp rows…` and no verifier command. The release verifier's C-COMPLETE reads the
+  frozen 135 digests. The DEF 139 roster mode (`../class-verifier-20261209/class_verify_roster139.py`) is for
+  reference-free members: it refuses any roster row the release roster lists (its docstring, line 22), and all 11
+  rows are release-roster rows. The verify package (`verify-arrays-20261211`) does not name the class.
+  Search: `git grep -l -e '--roster' -- class-verifier-20261209` (6 files: README.md, class_verify_roster139.py, its
+  test, test_ensemble_class_verify.py and two read records; none in ensemble_class_verify.py) and
+  `git grep -l cresp139 -- verify-arrays-20261211` (only connect-vs-arrays-a.diff, the diff of arrays-a's launcher) @ 3eb43057ef8d9ea24b77aed92abe3787b65ba93c
+- **Known limits:** as cresp135, the debug census hashes the inputs on the compute node, so a missing input costs one
+  debug allocation. The table steps run one after another in the first job (about 220 s). The fetch's packing check
+  (`check_packing_arrays_a.py`) skips the first job of a class without anchors, so cresp139's `ensarra_first_c39` and
+  its 11 table steps are not packing-checked (read-cresp139-1 MINOR 1, recorded): the job holds no member, and the
+  driver's own record (`table_steps`, each rc 0 and re-hashed by main, repeat and the hook) carries its result.
+- **The census includes the references:** each member's in-place U-B reference is a census pin with its reads (33
+  files), so the preflight hashes them before any charge and every later pass checks size and `mtime_ns`
+  (read-cresp139-1 MAJOR 2).
+- **Tests:** `test_make_arrays_a_tables.py` (Cresp139Identity, Cresp139Constants, BuildCresp139),
+  `test_run_arrays_a.py` (Cresp139Table, Cresp139Tables, Cresp139Debug), `test_class_manifest_arrays_a.py`
+  (Cresp139Hook), `test_check_packing_arrays_a.py` (Cresp139Smoke) and `test_arrays_a_scripts.py` (the producer
+  line; JobScript, Login, Launcher and Fetch cases for the class). `test_run_arrays_a.Layout` runs every class's
+  committed plan through `debug_plan` as the login does (read-cresp139-1 BLOCKER).
+- **Mutants:** `tests/mutants_arrays_a.py` CR139 (91), plus the 34 older mutants this class's edits moved, each
+  retargeted with its intent unchanged.
+
+## The class: setA139 (set A's DEF 139 production, 2026-12-15; ibu-chi; DIR-RULING-SETA139-SCOPE-20261215 (a))
+
+**Status: PENDING. The real table is NOT built.** It is built only from the COMMITTED fetch of the setA fix
+validation's PASS marker (the `setA` class above, run on NERSC after Joseph's renewal). Until that fetch is committed,
+no set A 139 table exists here, and **no set A 139 table may be cited.** This PR carries the class, its generator and
+its tests, checked against a SYNTHETIC validation fetch (`tests/test_setA139.py`). `run_arrays_a.PENDING_TABLES` and
+`fill_arrays_a_pins.PENDING` name the class: its table is not bound, the login stops at "copy the class table", and
+the pin filler refuses if a PENDING class's table exists (so it cannot stay unbound once it lands).
+
+- **What it is:** the 50 C_stat bootstrap rows of the frozen roster, `data_b{b}_j{100+b}` for b = 1..50. The central
+  `data_b-_j-` is NOT a member (see "The central" below). Each member comes from `s5p/s2-num-tasks.tsv` line
+  6 + (b - 1) // 5 (five pairs per line, `--tag data --construction data`), with `--pairs` cut to `b:100+b`.
+- **Inputs:** every member reads the ONE DEF 139 v2 npz (`eav139-b1-run2/out/of_inputs_5d_v2.npz`, `3fcf34c2…`) and
+  the ONE designated dump (`eav139-u1a/lane4/out/bkg/bkg_dump.npz`, `d1ea28f5…`, ENSEMBLE D:163), each pinned at its
+  `inputs-139-20261211/inputs-139.json` entry. Input roots: `eav139-b1-run2/out` and `eav139-u1a/lane4/out/bkg`.
+- **The route (reference-free, fixed):** each cmd is `fixval/ens_data_fix.py --reference-free --fix-files
+  {W}/fix-files-ki113.json --expect-fix-files-sha256 <it> --`, then ensemble_data's own arguments starting at
+  `--writer`: `--definition 139 --reference-free`, the input manifest, the roster and the validation's done marker,
+  each at its sha256. ens_data_fix's swap 6 then requires the validation to be a fix validation of THIS fix
+  (C-BIND kind `fix-validation`, the same fix record, its argv snapshot) and each member to be ONE bootstrap pair.
+- **Producer and code set:** P'' `1a08792570e688c0ff428a5d0c57848559b49531` through the protected tag
+  `producer-abdc88c5-ki113`, the setA fix validation's exact code set (C-SAMECODE, ENSEMBLE-DECLARATION:144). Every
+  member's `code_sha256` is the validation's executed set, which must EQUAL the setA table's 10-file code set plus
+  `nd-unfolding/s5p_stage1_inspect.py`, the pin `ensemble_data.code_pins` adds to every member (ensemble_data.py:545-546 at
+  this head; `26569afc…`, equal at P'', abdc88c5 and this head): 11 files. The generator re-hashes each entry at P'' and refuses any that
+  differs, any missing and any extra.
+- **The validation** (`make_arrays_a_tables.setA_validation`), from the COMMITTED `fetch_arrays_a.sh` output of ONE
+  setA production PW. For a setA production PW (and only one), the fetch dumps each member attempt's
+  `ensemble_data.done`, `SHA256SUMS` and `run.json` beside the task records (read 1's BLOCKER: it dumped none).
+  - **The fetch is read at its TOP level** (read 2 M2; `check_packing_arrays_a.fetch_sections`, shared with the
+    packing check and `check_setA139`). The PW is the FIRST line's (`host=… start=… PW=…`), a production
+    `ensemble-arraysa-setA-<stamp>` PW. The evidence is the `== FILE` blocks before the first top-level `== TAIL` or
+    `== MANIFEST` line. Each block is exactly its header's byte count, sha256 and the dump's newline, and a path printed
+    twice refuses. Any other line in that region (except `== SKIPPED` and `FETCH-ERROR`) refuses. After it, the fetch
+    prints UNFRAMED log tails, and nothing there is ever read as a block or a PW. The fetch must end with its manifest
+    and a last line `end=… rc=0`. Every JSON refuses repeated keys and NaN/Infinity.
+  - **The task records, bound to the attempt** (read 2 M1): exactly task 0's `main` and `repeat` `arrays-run.json`
+    (one member, one task). Each must be a `pass_all` PASS of the committed `tables/arrays-a-setA.json` at its sha256
+    (path `PW/tables/…`) at the setA producer. Both must name ONE 40-hex `deploy_commit` and the plan
+    `PW/deploy/wrapper/<package>/plan.json` at the sha256 of `plan.json` at that commit, and share main's PASSing
+    preflight and its kinematics table (`PW/first/<the setA table's table path>`). Each pass has exactly one attempt
+    row, `data_b1_j101`, at rc 0, verdict PASS, checks PASS, on a named node. The repeat's C-REPEAT passes for that
+    member on `[main node, repeat node]`, two DIFFERENT nodes, and compared at least one product bitwise. Every
+    compared digest must be listed in the member's `SHA256SUMS`.
+  - **The done chain**, as `ensemble_common.done_chain` checks it: the marker's schema `ensemble-data/1` and PASS,
+    `SHA256SUMS` at the marker's `sha256sums_sha256` and listing exactly its `products`, and `run.json` at its listed
+    digest.
+  - **run.json**, field by field as ensemble_data's `validation_code` and ens_data_fix's swap 6 check it: verdict PASS,
+    mode reproduction, C-BIND pass, kind `fix-validation`, the fix record {sha256, pr, head, files}, and
+    `completeness_check.argv_sha256` and `task_argv_sha256` both equal to the committed setA table's argv digest.
+    Its `task_argv` must be the committed `argv.json` itself, its `node` main's attempt node, and its `table` the
+    kinematics table above. Also: definition 135, writer `s5p_numerics`, classes exactly `["C_stat set A"]`, and wrapper
+    digests equal to ens_data_fix's (ensemble_data, ensemble_common and each `fixval/*.py` but `test_*.py`). Its
+    `reference` must be `PW/deploy/wrapper/<the setA table's reference>` at the 135 release's digest, which the
+    committed npz re-hashes to.
+  - **The code, as swap 6 derives it** (read 2 M3; `frozen_guard`): the FROZEN `fixval_core.fix_code_guard` runs on the
+    committed reference npz, the KI-113 record and P'''s tracked tree. Then the frozen `ensemble_data.code_pins` runs
+    on the guard's M' set. Both run from THIS commit's bytes (`git archive` of `nd-unfolding/ensemble`,
+    `evw5d/evw5d.py` and `ess_e/ess_capture.py`) in a child process: `env -i PATH=/usr/bin:/bin python -I -B`, with
+    its cwd a fresh temp dir. The child first checks that the materialized tree is exactly the commit's files and
+    that each one re-hashes to its git blob id, and refuses otherwise. The guard's `_tracked_by_basename` is the
+    producer's `git ls-tree`, so every declared file must be tracked once at its declared digest. The run's
+    `reference_code_sha256` (`*.py` keys) must be the guard's reference files. Its `code` must be exactly the code pins
+    under `PW/deploy/producer-<P''>/`. The setA table's code set plus the stage-1 pin must be those pins too. They
+    are the 11 files above.
+
+  A fetch that the run's checks would refuse is refused here first. Each refusal is tested FOR ITS OWN REASON (the
+  test names a fragment of the refusal) on a fixture made by running the REAL `fetch_arrays_a.sh` on a temporary PW.
+- **D01, log text never selects evidence** (the director's sweep for read 2 M2, every parser in the package that reads
+  fetch text):
+  - `make_arrays_a_tables.setA_fetch` / `setA_validation`: the top-level reader above;
+  - `make_arrays_a_tables.fetch_files` / `dumped` (pilot-c's committed fetch, whose log tails interleave its blocks):
+    the fetch is pinned at its sha256 (`PILOT_C_FETCH_SHA`), each block is read byte-exactly, and a path printed twice
+    refuses. The universes139 validations are unchanged under it (done, sha256 and executed equal to the committed
+    table's);
+  - `check_packing_arrays_a.fetched_files` / `sacct_rows`: `fetch_sections`. The sacct rows come from the preamble
+    only, never from a dumped log or a tail;
+  - `run_arrays_a.check_setA139`: the validation's fetch through `fetch_sections` (below);
+  - searched, no fetch text parsed: `class_manifest_arrays_a.py` (it reads the PW itself),
+    `verify-arrays-*/class_manifest_latredump.py` (constants generated offline from a PW), `fill_arrays_a_pins.py`,
+    `login_arrays_a.sh`, `connect_arrays_a.sh`, the rest of `run_arrays_a.py`.
+- **Driver checks** (`check_table_139` with `fixval_free`): each member's cmd must begin with the table's fix head,
+  have no second `--`, start ensemble_data's arguments at `--writer`, and pin the fix record in `inputs_sha256`. The
+  table must name no anchors and exactly one validation (`setA`). `table_anchors` is empty. `check_setA139` then
+  fixes the class's own values (read 1 MAJOR 4), so a coherent substitution of all of them still refuses:
+  - the fix record `fix-files-ki113.json` at `47e312ba…`;
+  - the roster `tables/rosters/setA-139.tsv` and the manifest `inputs-139.json`;
+  - the two input roots;
+  - the validation's done marker under a setA production PW;
+  - the members exactly `data_b{b}_j{100+b}` for b = 1..50, in order, each with `--writer s5p_numerics`, `--pairs`
+    exactly `b:100+b`, and exactly the two reads (the v2 npz and the lane-4 dump), named by `--npz` and `--bkg`;
+  - each member's code set = the committed setA table's code set (read at its `tables/SHA256SUMS` digest) plus the
+    stage-1 pin;
+  - the table step has `--make-table` once, writer `s5p_numerics` and definition 139, and is EXACTLY
+    `SA139_TABLE_STEP` (the first member's argv file; read 2 M4);
+  - every member's argv is ONE frozen template with its own `--pairs=b:100+b` (`SA139_ARGV_TEMPLATE`, the sha256 of
+    the compact JSON with the pair replaced by `{PAIR}`; a test binds it to the generator's output; read 2 M4: a
+    coherent `--iters 5 → 1` edit of every argv and pin passed);
+  - the validation names its committed fetch (`SA139_FETCH`, an `arrays-a-run-*/fetch-*/s.out`) at a sha256. The
+    driver reads those bytes (`plain_committed`) at their top level: the done marker must be under the fetch's
+    first-line PW, and its digest must be that of the marker block the fetch dumps (read 2 M4: a validation of
+    another setA PW, substituted coherently, passed).
+- **The roster:** `tables/rosters/setA-139.tsv` (generated), one ensemble-roster/1 row per member:
+  (139, C_stat set A, s5p_numerics, name, sha256 of its argv file).
+- **Plan** (basis: pilot-c's real submit, as seeds): 16 members per task, so 4 tasks (16, 16, 16, 2), throttle 4
+  (`array_max_concurrent`; read 1 MINOR: it was 5, one above the task count). Time limits are first 0:15,
+  main 1:15, repeat 0:30. Held node-h is 0.25 + 4 × (1.25 + 0.5) = **7.25**; reservation and cap 7.5.
+  `scratch_need_kib` is seeds' (80 members), an overstatement for 50.
+- **Jobs:** tag `a39` (`ensarradbg_a39`, `ensarra_{first,main,rep}_a39`). This is a NEW job-name family, separate from
+  cresp139's `c39`: every fence (cov2d) is told before its GO. The debug member is `data_b1_j101`, the fix
+  validation's own member.
+- **The verdict:** `class_manifest_arrays_a.py --class setA139` writes roster-keyed rows with no reference digest, as
+  for universes139. It prints the roster the verifier's `--roster` mode would check, not a verifier command.
+- **The GO** waits on the setA fix validation's PASS on NERSC (after Joseph's renewal), then on the committed fetch,
+  the generated table on its own PR, and the director's GO. Account: school.
+
+### DECLARED CODE-SET DIFFERENCE: set A 139 (P'' `1a087925`) vs seeds139 (M' `a4fde1d9`)
+
+This is a DECLARED difference, not a gate. The second reader checks this row.
+
+**The traced entry points** (corrected per read 1 MAJOR 5). A `--construction data` member reaches the changed code
+in these ways:
+1. **`s5p_truths.install(s5n_pseudo)`** executes at M' s5p_numerics.py:159 before dispatch (absent at P''). It is
+   live changed code, but it does not affect `build_data` (see (i) below).
+2. **`s5n_pseudo.build_data`** itself: the data branch is s5p_numerics.py:191-192 at P'' and :193-194 at M'.
+   `build_data` (s5n_pseudo.py:189) is byte-identical at both.
+3. **Two names of the 2D driver, on the live refinement path:** `refine_stay_positive` and `_make_bkg_classifier`.
+   The path is `unfold_one` (s5p_numerics.py:111-115 at P'', :112-116 at M') → `s5e_trace.measured_side`
+   (s5e_trace.py:424-435) → `s5n_pseudo.refine` → `load_u2d` / `recorded_classifier` (s5n_pseudo.py:243-274). These
+   are the only 2D names a data member calls.
+
+The wider STATIC closure is the 17 names that `s5n_pseudo.py:260`'s import (`import unfold_2d_omnifold_unbinned as
+u2d`) makes reachable: the 2 above plus `make_flux_hist`, `PT_EDGES`, `PZ_EDGES`, `MAX_MUON_THETA_RAD`,
+`TRACKER_FIDUCIAL_N_NUCLEONS`, `get_pot_scales`, `in_truth_phase_space`, `load_flux_bins`, `make_th1d`, `make_th2d`,
+`_sanitize_band_for_branch`, and the four `_universe_{bkg,kine,reco,truth}_branch(es)`. The proof below covers all 17.
+
+`und.EXTRA_AXES` (`project_cov_nd.py:60-63`, the module's only use of `unfold_nd_omnifold_unbinned`) is reached only
+from the projection CLI (`_verify_canonical_edges`, project_cov_nd.py:321), and `s5e_trace.main`'s coverage import
+(s5e_trace.py:507) is outside the member path. Neither is on a data member's path. The literal (P'' line 97, M' line 98)
+is byte-equal at both revisions anyway.
+
+**Provenance differs, by design.** The member's metadata hashes the differing source files
+(`s5n_pseudo.code_digests`, s5n_pseudo.py:344-347, which includes the 2D driver; and s5p_numerics.py:208-209 at P'',
+:210-211 at M'). So a set A 139 product's recorded `code_sha256` differs from a seeds139 product's, even where the
+numerics agree.
+
+**Measured** (ibu-chi, 2026-12-14, re-checked 2026-12-15; a static AST read of `git show <rev>:<file>`):
+- **The 10-file code set:** 2 files differ. `nd-unfolding/s5p_numerics.py` goes 9d7c1232 → 7ad8ca0f, and
+  `2d-unfolding/unfold_2d_omnifold_unbinned.py` goes 8ebe0277 → 74a4ed69. The other 8 are equal.
+- **s5p_numerics' import closure:** 17 files at P'' and 19 at M', which adds `s5p_truths.py` and
+  `eavail_pion_mass.py`. Of the 17 shared files, 14 are byte-equal. The 3 that differ are s5p_numerics, the 2D driver
+  and `unfold_nd_omnifold_unbinned.py` (+82/−5).
+- **(i) `s5p_truths.install(s5n_pseudo)`** (M' s5p_numerics.py:159; absent at P''). It wraps `truth_weight` for three
+  new truth names, and appends them to `TRUTHS` (M' s5p_truths.py:271-296). `truth_weight` is called only in
+  `build_pseudo` (s5n_pseudo.py:132). `TRUTHS` is read only by s5n_pseudo's own CLI (:369). `build_data` reads
+  neither.
+- **(ii) The 2D driver:** 24 top-level names differ, `main` included (re-measured 2026-12-15: an AST compare of the
+  top-level defs and assignments). They are the branch-selection and provenance code
+  (`apply_branch_selection`, `call_loader`, `derive_loader_branches`, `discover_loader_branches`, `run_provenance`,
+  `file_sha256`, `_SelectedTree`, …), and KI-84 and the uncprep-A hashing are inside `main`. The transitive
+  intra-module closure of the 17 names above is those 17 names, and none of them is changed. Module-level statements
+  differ only by three stdlib imports.
+- **(iii) `unfold_nd_omnifold_unbinned.py`:** the changed names are `collect_signal_nd`, `collect_truth_denom_nd` (a
+  new keyword defaulting to None, which leaves their arrays unchanged), three new helpers, `main`, and an import of
+  `eavail_pion_mass` (imports and constants only). The closure uses only `EXTRA_AXES`, which is unchanged.
+- **Limits:** the proof is static. It follows named imports and searched for `importlib`, `runpy`, `exec` and
+  `__import__`. The only `importlib` in the closure is a self-test (xsec_nd.py:130-134). It does not cover `getattr`
+  with a computed string. The empirical check would be one data member run on both producers and compared bit for
+  bit. That costs NERSC time and is not proposed.
+- **Verdict:** neither difference can change a data member's numerics. The live changed call (`s5p_truths.install`)
+  has no effect on `build_data`, and the 2 live 2D names (and all 17 in the closure) are unchanged. The proof is still
+  static.
+
+### The central `data_b-_j-` is a separate item (DIR-RULING-SETA139-SCOPE-20261215 (b))
+
+It is not part of this class. It runs plain `ensemble_data --reference-free` on the unfixed code set (`abdc88c5`).
+It is validated against RS4's PASSING 135 data-central, and both of the director's conditions for it are met.
+Condition 1: every KI-113 fix path depends on `b` (P'' s5p_numerics.py:197-198), and the central has none. Condition
+2: RS4's code set equals `abdc88c5` file by file. Its package must check at run time that its pinned npz has no
+`w_truth_comp` key. **Any readout that combines the central with set A cites the central's DECLARED row**, which
+lands with that package, not here.
+
+### The comparison with U-A is DECLARED, not a gate
+
+The class has no anchors. Its members are compared with U-A in the readout, and that comparison does not gate the run.
+
+- **Tests:** `tests/test_setA139.py`:
+  - Builder, against a validation fetch made by the REAL `fetch_arrays_a.sh` on a temporary PW, and the real
+    repository history: members (with the validation label and a task line missing a pair), roster, cmd, the exact
+    executed set, the fetch's member-record selection, each run-field refusal, and each record, chain and PW refusal.
+    Every refusal case names its reason. They include raw-byte cases (a wrong byte count, a repeated block, a stray
+    line, a repeated JSON key and NaN in a writer-shaped run.json) and log text that never selects evidence (a second
+    PW line and a forged block in a framed log, a forged block in an unframed tail, the real block moved into a tail).
+    Also: the committed universes fetch parsed at its top level, the wrapper digests leaving out a planted
+    `fixval/test_*.py`, the frozen guard (a flipped byte and an added file refuse; the child runs under `env -i`,
+    `-I -B` and a temp cwd), the guard refusing a declared file that is changed, untracked or tracked twice, and the
+    CLI rule;
+  - Driver: `check_table` on the built table, and its refusals (each case on a fresh copy, each with its reason).
+    These include each coherent substitution of a `check_setA139` value, read 2's reproductions (`--iters 5 → 1`
+    everywhere, one member's pair repinned, the table step on another member's argv, a validation of another setA PW,
+    a fetch at other bytes), a malformed fix record with a matching head, the argv template bound to the generator,
+    and the plan: 4 tasks (16, 16, 16, 2) at throttle 4, which the login renders as `--array=0-3%4`, holding
+    7.25 node-h.
+
+  `test_check_packing_arrays_a.py` TopLevel covers `fetch_sections` (a tail-forged block and a tail sacct are not read;
+  a repeated block, a stray line, a wrong sha256 and a short byte count refuse; a sacct only inside a block body is
+  no sacct). `test_arrays_a_scripts.py` Fetch has `test_only_a_setA_production_pw_dumps_its_member_records` (read 2
+  MINOR: the SA139-ft-mrec mutants survived Fetch).
+
+  **At table landing** (read 1 MINOR, not this PR), on its own PR: commit the setA fix validation's fetch (an
+  `arrays-a-run-<date>/fetch-<stamp>/s.out`), run the generator with `--validation-fetch` on it, drop `setA139` from
+  both PENDING lists, add the table and its `tables/SHA256SUMS` line, regenerate the pins (`fill_arrays_a_pins.py`),
+  and run the landing tests in `test_run_arrays_a.py` and `test_arrays_a_scripts.py` with the bound class and its one
+  debug member. Before the GO, the login's dry submit must show `--array=0-3%4` (read 2 MINOR: the throttle is asserted
+  at landing, on the rendered submit).
+
+  The other test files have setA139 cases too: `test_run_arrays_a.py` (the class is frozen; PENDING has no table) and
+  `test_class_manifest_arrays_a.py` (A139Hook, every universes139 hook test on a setA139 PW). `test_arrays_a_scripts.py`
+  has the producer line, a JobScript pass case, Login (stops at the PENDING table, then `ensarradbg_a39` given one),
+  Launcher, Fetch and Pins (`test_a_pending_class_is_unbound_until_its_table_lands`).
+- **Mutants:** `tests/mutants_arrays_a.py` adds SA139 (Python and 9 script), SA139R1 (read 1's fetch binding, done
+  chain, `check_setA139`, the fetch's member records and the plan's throttle) and SA139R2 (53, read 2: `fetch_sections`,
+  pilot-c's pinned reader, the setA fetch's PW, footer and manifest, the task records bound to the attempt, the
+  frozen guard's child and isolation, NaN, and `check_setA139`'s fetch, template and table-step pins). check_packing
+  mutants run its own tests and test_setA139 Builder. It also retargets older mutants that this class's edits moved,
+  each with its intent unchanged. Three (`U-validations-set-unchecked`, `U-shape-unchecked`, `CM-139-verifier-print`)
+  are scoped to universes139 (read 1 NIT). `T-sums-first-line` is renamed `T-sums-missing-ok`, for what it now does
+  (read 2 NIT). **Retired** (their code is gone):
+  - in read 1, `SA139-gen-val-count-any`, `-val-main-any` and `-executed-empty-ok` (read 2 NIT corrected this list);
+  - in read 2, 16 mutants of the code it replaced (`SA139-gen-chk-reference-any`, `-chk-refcode-any`,
+    `-chk-refcode-hex-any`, `-executed-producer-any`, `-pw-any`, `-pw-count-any`, `-block-twice-ok`, `-block-sha-any`,
+    `-block-len-any`, `-rec-passall-any`, `-rec-plan-any`, `-attempt-checks-any`, `-repeat-any`, `-refcode-meta-any`,
+    `-executed-exact-any`, `-stage1-dropped`). Each has an SA139R2 or check_packing replacement on the new code
+    (`-r2` suffixes, `SA139-cp-*`, `-gen-fg-*`, `-gen-code-*`).
+
+  The fleet run of 250 at `e334dfea` (`tests/fleet-mutants-setA139-e334dfea.txt`) killed 242. Its 7 real survivors
+  each now have a test: pilot-c's pinned, byte-exact reader (`test_the_pilot_c_fetch_is_read_at_its_pin_byte_exactly`),
+  a fetch with tails but no manifest, C-REPEAT's member row not PASS, the frozen guard's fresh empty cwd outside the
+  repository, and the setA table's code against the guard's pins (`test_the_setA_tables_code_must_be_the_guards_pins`).
+  They are re-run in `tests/fleet-mutants-setA139-surv7-*.txt`.
+
 ## Files
 
 | file | what |
@@ -197,7 +511,7 @@ inside a cov2d window.
 | `plan.json` | the bound plan. Every null is UNBOUND, and the driver refuses while one is null |
 | `sbatch_arrays_a.sh` | the job script, ONE for every pass. It refuses `ENS_DRY_RUN`, a debug PW outside `debug` and a production PW inside it |
 | `login_arrays_a.sh` | the login step: `<M> debug <class>` (the smoke) or `<M> submit <class> <receipt>` (the arrays) |
-| `fetch_arrays_a.sh` | read-only fetch of a PW's records, logs, sacct and manifest (no npz) |
+| `fetch_arrays_a.sh` | read-only fetch of a PW's records, logs, sacct and manifest (no npz); for a setA production PW also each member attempt's `ensemble_data.done`, `SHA256SUMS` and `run.json` (setA139's validation evidence) |
 | `connect_arrays_a.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_arrays_a_pins.py` | writes the login's BOUND block (21 files) and the launcher's script pins; `--check` fails on drift |
 | `check_packing_arrays_a.py` | the fetch's packing check (ll5d's, adapted): no member step holds `gres/gpu`, and a wave's steps start within 5 s. The debug job's `make-table` step is set aside |
@@ -245,7 +559,8 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 | repeat | `ensarra_rep_uni` | regular / 0:30, `--array=0-10%C`, aftercorr main | C-REPEAT: main element K's FIRST member re-run on ANOTHER node |
 
 seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135
-uses the tag `cre`. setA uses the tag `set` (main 0:30, one element).
+uses the tag `cre`. setA uses the tag `set` (main 0:30, one element). cresp139 uses `c39`, and its first job (0:18) builds
+the 11 per-dump tables. setA139 uses `a39` (4 elements; its table is PENDING).
 
 ## The debug smoke (the director's ruling, 2026-12-10)
 
@@ -381,6 +696,13 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
      (`6ca02c3d…`) and `lat_zero_bkg.npz` (`f09727d0…`); the census re-hashes both before any charge in production;
    - the committed MP-1 S1 reference `phase1/mp1/s1-receipts/verify/mp1s1_zero_b-_j-.npz` (`f1d5178a…`, in the deploy).
    Its jobs are `ensarradbg_cre` and `ensarra_{first,main,rep}_cre`.
+   **cresp139 reads none of the 12-08 stage either.** Its read set is:
+   - the producer worktree at `c1cba7bf`;
+   - P rev 3's `eav139-b3-p3/mp1/out` (exactly the 11 `mp1_<variant>_v2.npz`);
+   - U-B's `eav139-u1b/lane<N>/out/bkg_<variant>` (the rebound backgrounds) and `out/mp1s1_<variant>` (the
+     references), all 22 in the table's `input_roots`; the census re-hashes the 22 reads before any charge;
+   - the committed DEF 139 roster `tables/rosters/cresp-139.tsv` (in the deploy).
+   Its jobs are `ensarradbg_c39` and `ensarra_{first,main,rep}_c39`.
    Also tell cov2d about the new job family `ensarra*` and the PW prefixes `ensemble-debug-arraysa-` and
    `ensemble-arraysa-`.
 3. Debug smoke: `connect_arrays_a.sh <sha> <token> debug <M> <class>`. Commit the OUT unread.
@@ -399,6 +721,9 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
    file re-hashed, every control passing with C-BIND among them, and the C-REPEAT witness the same way on another node.
    Anything else exits 2. That line, committed with the hook's TSVs, is the DEF 135 result C_resp's DEF 139 array
    waits on; no class verifier runs on the class (it would count 1 of 11 rows).
+   **cresp139: the hook CERTIFIES the 11** the same way, against the committed DEF 139 roster's digests, and prints
+   `CERTIFIED: cresp139, …`. That line, committed with the TSVs, is the class result; the hook prints no verifier
+   command (the class section says why).
 
 ## Regenerating
 
@@ -407,8 +732,12 @@ These three RECORDED items were accepted as they are; none is a gate of this pac
   `0d4963ac…  members=175 files=450` (two runs byte-identical; re-checked after `--class`, 2026-12-11); seeds at
   C = `b7accade…` with `--producer a4fde1d9cae498d39161dd0478de95258db36c69` prints `601723da…  members=80 files=80`
   (the fix validations, 2026-12-12; two runs byte-identical; before the fix, `628df344…` printed `5a37ad59…`); universes139 at
-  C = `316dbc3c…` prints `dca59e51…  members=175 files=191` (two runs byte-identical). The generator refuses an out dir that already holds the
-  table or `attempts/`.
+  C = `316dbc3c…` prints `dca59e51…  members=175 files=191` (two runs byte-identical). cresp139 at C = `aba236ab…` (main
+  692d5ae8 with eav139's U-B fetch 2cccc522) with `--producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f` prints
+  `55e63b2a…  members=11 files=12` (two runs byte-identical, 2026-12-14). setA139, once the setA fix validation's fetch is committed: C = the commit
+  holding that fetch, with `--producer 1a08792570e688c0ff428a5d0c57848559b49531 --validation-fetch <its repo path>`
+  (`--validation-fetch` is required for, and only for, setA139). The generator refuses an out dir that already holds
+  the table or `attempts/`.
 - **Pins:** `python3 -B fill_arrays_a_pins.py`, then `--check`.
 - **Diff:** for each pair (connect_ll5d.sh, connect_arrays_a.sh), (ll5d_login.sh, login_arrays_a.sh),
   (ll5d_fetch.sh, fetch_arrays_a.sh), (sbatch_ll5d.sh, sbatch_arrays_a.sh), (check_packing.py,

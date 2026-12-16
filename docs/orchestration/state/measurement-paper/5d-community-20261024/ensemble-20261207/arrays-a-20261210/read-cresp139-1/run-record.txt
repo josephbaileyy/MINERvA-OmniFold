@@ -1,0 +1,13 @@
+read: 1 (cresp139, the first read of the class; HIGH floor for a critical-path launch read)
+account: agy (Antigravity CLI 1.5.30)
+model: gemini-4-hydrogen-xhigh
+effort: xhigh (the model id)
+argv: cd <packet> && ~/.local/bin/agy -p "$(cat ../prompt-agy.txt)" --model gemini-4-hydrogen-xhigh --add-dir <packet> --dangerously-skip-permissions --output-format text > ../agy.out 2> ../agy.err </dev/null
+start=2026-12-14T05:52:15Z rc=0 end=2026-12-14T06:08:54Z ; report 32327 bytes; agy.err empty
+fallback: codex-school first: rc 1 at 05:50:44-05:50:48Z, "Your workspace is out of credits"; codex-school2 second: rc 0 at
+  05:51:06-05:51:19Z but an EMPTY read (the sandbox failed to start on omni-fleet, AppArmor user namespaces; its report says it
+  could not read PROMPT.md). Not a read; agy run instead. Ops later fixed the fleet sandbox (AppArmor profile).
+packet: git archive dcf39b1c of the package and its inputs (U-B fetch receipts and configs, RELEASE-MANIFEST.tsv, the frozen
+  wrapper, the pilot, class_verify_roster139.py), delta.diff over main 8dddd1e0, ref135-metas.json, the s5p_truths diff. Not
+  committed (copies of tracked files).
+outcome: NOT GO-READY (1 BLOCKER, 3 MAJOR, 3 MINOR, NITs); dispositions in response.txt; fixes 74be7783b + 4415dc04.

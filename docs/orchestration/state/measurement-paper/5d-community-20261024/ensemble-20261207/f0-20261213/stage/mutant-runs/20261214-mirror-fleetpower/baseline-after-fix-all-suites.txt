@@ -1,0 +1,2 @@
+BASELINE rc=1 ['FAILED (errors=10)']
+MUTANTS baseline failed; nothing run

@@ -25,7 +25,7 @@ mut = base.mut
 L, S, C = base.LOGIN, base.SBATCH, base.CONNECT
 
 # login: the arguments and the PW name
-mut("login-ll5d-count-any", L, '  || { [ "$MODE" = ll5d-rerun ] && [ "$#" -eq 5 ]; } \\', '  || { [ "$MODE" = ll5d-rerun ] && [ "$#" -ge 4 ]; } \\')
+mut("login-ll5d-count-any", L, '  || { [ "$MODE" = ll5d-rerun ] && [ "$#" -eq 5 ]; } ||', '  || { [ "$MODE" = ll5d-rerun ] && [ "$#" -ge 4 ]; } ||')
 mut("login-plan-hex-dropped", L, '  [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || { echo "STOP the plan sha256', '  true || { echo "STOP the plan sha256')
 mut("login-plan-from-wrong-arg", L, "  PSHA=$MV; MV=\n", "  PSHA=$MSHA; MV=\n")
 mut("login-mv-kept", L, "  PSHA=$MV; MV=\n", "  PSHA=$MV\n")
@@ -72,15 +72,15 @@ mut("connect-pw-any", C, '          [[ "$PWN" =~ ^ensemble-ll5d-rerun-[0-9]{8}T[
     '          true || { echo "REFUSED: not a production LL5D')
 mut("connect-plan-hex-dropped", C, '          [[ "$PSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the plan sha256', '          true || { echo "REFUSED: the plan sha256')
 mut("connect-rcmd-set", C, "bash -s $M ll5d-rerun rerun $PWN $PSHA\"", "bash -s $M ll5d-rerun $PWN $PSHA\"")
-mut("connect-fetch-ll5d-any", C, '^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a or',
-    '^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-[a-z]+)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a or')
-mut("connect-fetch-ll5d-refused", C, '^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a or',
-    '^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not a production arrays-a or')
+mut("connect-fetch-ll5d-any", C, '"$PWN" =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ||',
+    '"$PWN" =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-[a-z]+)-[0-9]{8}T[0-9]{6}Z$ ||')
+mut("connect-fetch-ll5d-refused", C, '"$PWN" =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ||',
+    '"$PWN" =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*)-[0-9]{8}T[0-9]{6}Z$ ||')
 # fetch
-mut("fetch-ll5d-any", FETCH, '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ]]',
-    '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-[a-z-]+)-[0-9]{8}T[0-9]{6}Z$ ]]')
-mut("fetch-ll5d-refused", FETCH, '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ]]',
-    '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*)-[0-9]{8}T[0-9]{6}Z$ ]]')
+mut("fetch-ll5d-any", FETCH, '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ||',
+    '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-[a-z-]+)-[0-9]{8}T[0-9]{6}Z$ ||')
+mut("fetch-ll5d-refused", FETCH, '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ||',
+    '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*)-[0-9]{8}T[0-9]{6}Z$ ||')
 mut("fetch-class-json-dropped", FETCH, ' "$VDIR"/out/ll5d/ll5d-class.json \\', " \\")
 mut("fetch-class-files-dropped", FETCH, '         "$VDIR"/out/ll5d/{toys,null-roles,extras}/{class-verify.json,class-manifest.tsv,class-repeats.tsv}; do',
     "         ; do")

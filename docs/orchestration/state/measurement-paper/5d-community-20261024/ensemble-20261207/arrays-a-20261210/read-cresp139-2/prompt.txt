@@ -1,0 +1,35 @@
+READ-ONLY: never create, edit or delete any file anywhere; you may run read-only commands (cat, grep, sed, python3 -B
+on the packet files) inside this directory only. Write your whole report to stdout.
+
+You are the second reader, round 2 (the scoped re-read, and the LAST read), of the class `cresp139` in the (A) arrays
+launch package docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/
+(C_resp's DEF 139 array: 11 frozen-roster members re-run at producer c1cba7bf and C-BIND-checked against eavail139
+U-B 2e products in place, through the committed roster tables/rosters/cresp-139.tsv). Round 1 (read1-report.txt, at
+dcf39b1c) returned NOT GO-READY with 1 BLOCKER, 3 MAJOR, 3 MINOR and NITs. The lane answered in
+dispositions-read1.txt.
+
+In this directory:
+- the full package at head 4415dc045cee1f10a97b6d2b98ee6f00e23ee62e (git archive), plus the same inputs round 1 had
+  (U-B fetch receipts and configs, RELEASE-MANIFEST.tsv, the frozen wrapper nd-unfolding/ensemble/, the pilot,
+  class_verify_roster139.py, ref135-metas.json); none of those inputs changed between the two heads;
+- fixes-part1.diff (dcf39b1c -> 74be7783b) and fixes-part2.diff (823bde799 -> 4415dc04): the package changes made for
+  round 1; merge-2170-package.diff: what the merge of main (#2170, fleet portability of the test fakes) changed in the
+  package between them.
+
+SCOPE (keep to it):
+A. For each round-1 finding, is the disposition right? FIXED: does the change at 4415dc04 close it, with file:line,
+   and does a test fail without it? DEFERRED / RECORDED: is the stated mitigation true in the code (cite the line),
+   and is leaving it acceptable before a NERSC launch whose result is C-BIND bit-for-bit?
+B. Did any fix introduce a defect? In particular: plan.json cresp139 (first_time_limit 00:18:00; held 2.7 node-h
+   exact; cap/reservation 3.0; does every other plan field and the README plan note still agree?); census_pins adding
+   absolute references (could it double-count, pin a reference of another class, or break cresp135/universes139?);
+   cbind_roster_139's LF framing (does `raw.split("\n")[:-1]` accept anything the old splitlines refused, e.g. an
+   empty roster, a blank line?); rc == 0 in first_table and the hook (a missing rc key?); the fetch glob (does it
+   now print anything it must not, e.g. an npz?).
+C. Mutants: the 5 new CR139 mutants and the 2 retargets in tests/mutants_arrays_a.py: does each name the behaviour
+   the new check adds, and does a test in its runner selection really kill it?
+Do not re-open round-1 items the lane FIXED unless the fix is wrong, and do not raise new findings outside A-C unless
+they would let a wrong result pass.
+
+Report BLOCKER / MAJOR / MINOR / NIT with file:line, scenario, fix. Say which tests you ran, if any (temp-file
+creation may fail read-only; say so rather than guess). End with GO-READY or NOT GO-READY.
