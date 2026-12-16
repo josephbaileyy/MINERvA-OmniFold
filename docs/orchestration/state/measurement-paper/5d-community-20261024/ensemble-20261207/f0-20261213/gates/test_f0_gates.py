@@ -686,6 +686,7 @@ class PackScript(unittest.TestCase):
             f'*) echo {self.M} ;; esac ;; esac\nexit 0\n')
         put(os.path.join(b, "srun"), '#!/bin/bash\n'
             '[ "$1 $2 $3 $4 $5 $6 $7" = "--exact -n1 -c 32 --mem 56G --gres=none" ] || { echo "srun $*" >&2; exit 8; }\n'
+            'case "$*" in *_gone_*) kill -9 $PPID; exit 0 ;; esac\n'   # the member's subshell dies: no rc file
             'shift 7; exec "$@"\n')
         put(os.path.join(b, "scontrol"), "#!/bin/bash\nexit 0\n")
         self.pw = os.path.join(d, "pw")
@@ -748,6 +749,13 @@ class PackScript(unittest.TestCase):
         r = self.go("f1_ok_s1", "f1_ok_s2")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertEqual((self.rc_of("f1_ok_s1"), self.rc_of("f1_ok_s2")), ("rc=1", "rc=0"))
+
+    def test_a_member_with_no_status_file_fails_the_pack(self):
+        r = self.go("f1_ok_s1", "f1_gone_s2")                                  # its subshell killed before the rc file
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual((self.rc_of("f1_ok_s1"), self.rc_of("f1_gone_s2")), ("rc=0", None))
+        self.assertIn("member=f1_gone_s2 status=[none: failed or interrupted]", r.stdout)
+        self.assertIn("pack rc=1", r.stdout)
 
     def test_a_refused_packcheck_starts_no_member(self):
         r = self.go("f1_ok_s1", "f1_ok_s2", T_PACKRC="2")

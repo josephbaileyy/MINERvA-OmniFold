@@ -122,13 +122,15 @@ case "$1" in
   worktree) mkdir -p "$5"; echo "worktree $5 $6" >> {log} ;;
   ls-tree) p=${{@: -1}}; [ "$p" = "${{T_UNCOMMITTED:-}}" ] && exit 0
     cur={self.d}/src; IFS=/ read -r -a parts <<< "$p"
-    for part in "${{parts[@]}}"; do cur=$cur/$part; [ -L "$cur" ] && exit 0; done
+    for ((i = 0; i < ${{#parts[@]}}; i++)); do cur=$cur/${{parts[$i]}}
+      [ -L "$cur" ] && {{ [ "$i" = $((${{#parts[@]}} - 1)) ] && printf '120000 blob %s\t%s\n' "$(printf x | sha1sum | cut -c1-40)" "$p"; exit 0; }}; done
     [ -f "$cur" ] && printf '100644 blob %s\t%s\n' "$(sha1sum < "$cur" | cut -c1-40)" "$p" ;;
   cat-file) spec=${{@: -1}}; cat "{self.d}/src/${{spec#*:}}" ;;
 esac
 exit 0''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
 case "$*" in *" -n "*) [ "$1 $2 $3 $4 $5" = "-u josephrb -h -o %i|%j|%T|" ] || {{ echo "unexpected squeue $*" >&2; exit 9; }}
+  [ -n "${{T_SQN_RC:-}}" ] && exit $T_SQN_RC
   IFS=, read -r -a want <<< "${{@: -1}}"
   for f in {self.d}/q.*; do [ -f "$f" ] || continue; r=$(cat "$f"); n=${{r#*|}}; n=${{n%%|*}}
     for w in "${{want[@]}}"; do [ "$w" = "$n" ] && echo "$r"; done; done; exit 0 ;; esac
@@ -639,6 +641,23 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_RELRC="1")
         self.assert_stop(r, "scontrol release of the 1 held jobs")
         self.assertIn("scancel 301\n", self.calls())
+
+    def test_a_failed_name_lookup_still_cancels_the_recorded_ids(self):
+        pv = self.submit_src()
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_SBFAIL="302", T_SQN_RC="1")
+        self.assert_stop(r, "sbatch eav139_f0p_cpu_001")
+        self.assertEqual([l for l in self.calls().splitlines() if l.startswith("scancel")], ["scancel 301"])
+        self.assertIn("CANCEL FAILED ids=[301]", r.stdout)
+
+    def test_a_committed_link_is_not_a_regular_file(self):
+        pv = self.submit_src()                                   # git ls-tree prints a link as mode 120000
+        src = self.d / "src" / PARAMS_PATH
+        real = src.with_name("zz-real-params.json")
+        src.rename(real)
+        src.symlink_to(real.name)
+        r = self.go(M, "submit", self.bankv(), "-", pv)
+        self.assert_stop(r, f"the params {PARAMS_PATH} are not a regular file committed at M")
+        self.assertEqual(self.sbatches(), [])
 
     def test_a_second_step_4_is_refused(self):
         pv = self.submit_src()
