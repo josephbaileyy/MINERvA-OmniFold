@@ -4,6 +4,7 @@
 They read the committed sources through git at HEAD (the generator) and build fixture roots in a private temp dir
 (credit, census, postfetch, job). Nothing touches NERSC. numpy is used only to WRITE fixture npz files; the gates
 read them without it."""
+import datetime
 import hashlib
 import io
 import json
@@ -51,6 +52,30 @@ def sha(b):
 def table_sha():
     with open(TABLE, "rb") as fh:
         return sha(fh.read())
+
+
+def fetch_text(pool, members, walls, jid="5001", state="COMPLETED", rcs=None, pack_rc=0, fetch_rc=0, error=False,
+               pw="eav139-f0-packsmoke-20261217T070000Z", start_members=None):
+    """fetch_f0.sh's output for a packed-smoke PW (its section form: header, exactly `bytes` bytes, a newline)."""
+    t0 = datetime.datetime(2026, 12, 17, 7, 0, 0)
+    name = f"eav139_f0k_{pool}"
+
+    def sec(rel, body):
+        return f"== FILE {rel} sha256={'0' * 64} bytes={len(body.encode())}\n{body}\n"
+    out = [f"host=login01 start=2026-12-17T08:00:00Z PW=/pscratch/sd/j/josephrb/{pw}\n",
+           f"== FILE jobids.txt sha256={'1' * 64} lines=1\n{jid} {name}\n\n", f"job {jid} {name} bound to this PW\n",
+           f"== sacct {jid}\nJobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES\n"
+           f"{jid}|{name}|{state}|0:0|x|y|1|nid1||cpu=1\n"]
+    sm = " ".join(start_members if start_members is not None else members)
+    out.append(sec(f"logs/{name}_{jid}.out", f"host=nid1 node=nid1 job={jid} members={sm} pool={pool} "
+                                            f"start={t0:%Y-%m-%dT%H:%M:%SZ}\nmember lines\npack rc={pack_rc} end=x\n"))
+    for m in members:
+        end = t0 + datetime.timedelta(seconds=walls[m])
+        out.append(sec(f"status/member-{pool}-{m}.rc", f"rc={(rcs or {}).get(m, 0)} end={end:%Y-%m-%dT%H:%M:%SZ}\n"))
+    if error:
+        out.append("FETCH-ERROR job 9 x is not bound to this PW\n")
+    out.append(f"end=2026-12-17T08:01:00Z rc={fetch_rc}\n")
+    return "".join(out).encode()
 
 
 def tmpdir(prefix):
@@ -490,9 +515,10 @@ class Sbatch(unittest.TestCase):
     PARAMS = {"schema": "f0-step4-params/2", "pool": "cpu", "pack": 4, "time_limit": "01:30:00",
               "need_kib": 104857600, "smoke_verdict": "docs/orchestration/state/x/packsmoke-verdict.json"}
 
-    def params_file(self, t=None, v=None, **kw):
-        """(params path, its sha256, verdict path, table): a packed-smoke verdict for the params' pool (PASS, the full
-        pack by name, 3000 s per member) unless V overrides its fields."""
+    def params_file(self, t=None, v=None, f=None, **kw):
+        """(params path, its sha256, verdict path, table, fetch path): a packed-smoke verdict for the params' pool (PASS,
+        the full pack by name, 3000 s per member) unless V overrides its fields, and its fetch measuring the verdict's
+        walls (F: fetch_text overrides)."""
         t = t if t is not None else self.prod_table()
         d = tmpdir("f0p-")
         self.addCleanup(shutil.rmtree, d, True)
@@ -510,7 +536,12 @@ class Sbatch(unittest.TestCase):
         pp = os.path.join(d, "p.json")
         with open(pp, "wb") as fh:
             fh.write(raw)
-        return pp, sha(raw), vp, t
+        fp = os.path.join(d, "fetch.out")
+        ok = isinstance(vd.get("walls_s"), dict) and all(type(x) is int and x > 0 for x in vd["walls_s"].values()) \
+            and sorted(vd["walls_s"]) == sorted(mem)
+        with open(fp, "wb") as fh:
+            fh.write(fetch_text(pool, mem, vd["walls_s"] if ok else {m: 3000 for m in mem}, **(f or {})) if mem else b"")
+        return pp, sha(raw), vp, t, fp
 
     def test_production_packs_every_member_once_per_class(self):
         t = self.prod_table()
@@ -601,12 +632,12 @@ class Sbatch(unittest.TestCase):
         for why, (kw, msg) in bad.items():
             with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
                 g.load_params(*self.params_file(**kw))
-        pp, h, vp, t = self.params_file(extra=1)
+        pp, h, vp, t, fp = self.params_file(extra=1)
         with self.assertRaisesRegex(g.Refused, "not exactly the schema"):
-            g.load_params(pp, h, vp, t)
-        pp, h, vp, t = self.params_file()
+            g.load_params(pp, h, vp, t, fp)
+        pp, h, vp, t, fp = self.params_file()
         with self.assertRaisesRegex(g.Refused, "is not"):
-            g.load_params(pp, "0" * 64, vp, t)
+            g.load_params(pp, "0" * 64, vp, t, fp)
         self.assertEqual(g.load_params(*self.params_file(time_limit="01:15:00"))["wall_s_max"], 3000)   # exactly 1.5 x
 
     def test_the_wall_comes_from_the_packed_smoke_verdict(self):
@@ -632,6 +663,33 @@ class Sbatch(unittest.TestCase):
         for why, (v, msg) in bad.items():
             with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
                 g.load_params(*self.params_file(t, v=v))
+
+    def test_production_re_derives_the_walls_from_the_packed_smoke_fetch(self):
+        # read 4 finding 1 (BLOCKER): the verdict's walls must be the ones its committed fetch measures
+        t = self.prod_table()
+        mem = g.packsmoke_lines(t, "cpu")["members"]
+        self.assertEqual(g.load_params(*self.params_file(t))["wall_s_max"], 3000)
+        bad = {"not completed": ({"state": "FAILED"}, "not COMPLETED 0:0"),
+               "timeout": ({"state": "TIMEOUT"}, "not COMPLETED 0:0"),
+               "member rc": ({"rcs": {mem[1]: 3}}, f"member {mem[1]}'s status in the fetch is not rc=0"),
+               "pack rc": ({"pack_rc": 1}, "did not end pack rc=0"),
+               "fetch rc": ({"fetch_rc": 3}, "did not end rc=0"),
+               "fetch error": ({"error": True}, "FETCH-ERROR"),
+               "other pw": ({"pw": "eav139-f0-smoke-20261217T070000Z"}, "not of a packsmoke PW"),
+               "other members": ({"start_members": mem[::-1]}, "start line does not name exactly")}
+        for why, (kw, msg) in bad.items():
+            with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
+                g.load_params(*self.params_file(t, f=kw))
+        with self.assertRaisesRegex(g.Refused, "are not the ones its fetch measures"):   # walls declared, not measured
+            pp, h, vp, tt, fp = self.params_file(t)
+            with open(fp, "wb") as fh:
+                fh.write(fetch_text("cpu", mem, {m: 1000 for m in mem}))
+            g.load_params(pp, h, vp, tt, fp)
+        pp, h, vp, tt, fp = self.params_file(t)
+        with open(fp, "wb") as fh:
+            fh.write(fetch_text("cpu", mem, {m: 3000 for m in mem})[:-40])      # a cut fetch
+        with self.assertRaises(g.Refused):
+            g.load_params(pp, h, vp, tt, fp)
 
     def test_pack_check(self):
         t = self.prod_table()
@@ -681,13 +739,15 @@ class PackScript(unittest.TestCase):
             'case "$*" in *packcheck*) exit ${T_PACKRC:-0} ;; esac\n'
             'n=; p=; for a in "$@"; do [ "$p" = --name ] && n=$a; p=$a; done\n'
             'case "$*" in *--in-step*) ;; *) echo "no --in-step" >&2; exit 9 ;; esac\n'
+            '[ "${T_IN_SRUN:-}" = 1 ] || { echo "not inside an srun step" >&2; exit 7; }\n'
             'case "$n" in *slow*) sleep ${T_SLOW:-2}; exit 0 ;; *fail*) exit 3 ;; *) exit 0 ;; esac\n')
         put(os.path.join(b, "git"), f'#!/bin/bash\ncase "$*" in *rev-parse*) case "$2" in *producer-*) echo {self.PC} ;; '
             f'*) echo {self.M} ;; esac ;; esac\nexit 0\n')
         put(os.path.join(b, "srun"), '#!/bin/bash\n'
             '[ "$1 $2 $3 $4 $5 $6 $7" = "--exact -n1 -c 32 --mem 56G --gres=none" ] || { echo "srun $*" >&2; exit 8; }\n'
             'case "$*" in *_gone_*) kill -9 $PPID; exit 0 ;; esac\n'   # the member's subshell dies: no rc file
-            'shift 7; exec "$@"\n')
+            'shift 7; export T_IN_SRUN=1; exec "$@"\n')
+        put(os.path.join(b, "date"), '#!/bin/bash\n[ -n "${T_DATEEMPTY:-}" ] && exit 1\nexec /bin/date "$@"\n')
         put(os.path.join(b, "scontrol"), "#!/bin/bash\nexit 0\n")
         self.pw = os.path.join(d, "pw")
         w = os.path.join(self.pw, "deploy/wrapper")
@@ -756,6 +816,20 @@ class PackScript(unittest.TestCase):
         self.assertEqual((self.rc_of("f1_ok_s1"), self.rc_of("f1_gone_s2")), ("rc=0", None))
         self.assertIn("member=f1_gone_s2 status=[none: failed or interrupted]", r.stdout)
         self.assertIn("pack rc=1", r.stdout)
+
+    def test_a_truncated_or_unwritten_status_is_a_failure(self):
+        r = self.go("f1_ok_s1", "f1_ok_s2", T_DATEEMPTY="1")                  # read 4 finding 11: `rc=0 end=` is not a record
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("member=f1_ok_s1 status=[rc=0 end=]", r.stdout)
+        if os.geteuid() != 0:
+            for f in os.listdir(os.path.join(self.pw, "status")):
+                os.unlink(os.path.join(self.pw, "status", f))
+            os.chmod(os.path.join(self.pw, "status"), 0o500)                   # the status write fails
+            self.addCleanup(os.chmod, os.path.join(self.pw, "status"), 0o700)
+            r = self.go("f1_ok_s3", "f1_ok_s4")
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("member=f1_ok_s3: its status write failed", r.stdout)
+            self.assertIn("member=f1_ok_s3 status=[none: failed or interrupted]", r.stdout)
 
     def test_a_refused_packcheck_starts_no_member(self):
         r = self.go("f1_ok_s1", "f1_ok_s2", T_PACKRC="2")

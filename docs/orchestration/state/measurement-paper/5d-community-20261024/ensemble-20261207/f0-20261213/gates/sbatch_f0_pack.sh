@@ -70,15 +70,17 @@ for NAME in "${MEMBERS[@]}"; do
       --expect-table-sha256 "$TH" --census "$PW/census.json" --expect-census-sha256 "$CH" --name "$NAME" \
       --pool "$POOL" --pw "$PW" --wrapper-root "$W" --producer "$PROD" --in-step > "$PW/logs/member-$POOL-$NAME.log" 2>&1
     r=$?
-    echo "rc=$r end=$(date -u +%FT%TZ)" > "$ST/member-$POOL-$NAME.rc"
+    printf 'rc=%s end=%s\n' "$r" "$(date -u +%FT%TZ)" > "$ST/.member-$POOL-$NAME.rc.tmp" \
+      && mv -- "$ST/.member-$POOL-$NAME.rc.tmp" "$ST/member-$POOL-$NAME.rc" \
+      || echo "member=$NAME: its status write failed"     # read 4 finding 11: whole, or not at all
     echo "f0_gates job member=$NAME rc=$r end=$(date -u +%FT%TZ)" ) &
   pids+=($!)
 done
 for p in "${pids[@]}"; do wait "$p"; done
 rc=0
 for NAME in "${MEMBERS[@]}"; do
-  st=$(cat "$ST/member-$POOL-$NAME.rc" 2>/dev/null)
-  [[ $st == "rc=0 end="* ]] || { rc=1; echo "member=$NAME status=[${st:-none: failed or interrupted}]"; }
+  st=$(cat "$ST/member-$POOL-$NAME.rc" 2>/dev/null) && [[ $st =~ ^rc=0\ end=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] \
+    || { rc=1; echo "member=$NAME status=[${st:-none: failed or interrupted}]"; }
   for f in "$PW/out-$POOL-$NAME"/* "$PW/rerun-$POOL-$NAME.json" "$PW/manifest-$POOL-$NAME.tsv"; do
     [ -f "$f" ] && sha256sum "$f"
   done

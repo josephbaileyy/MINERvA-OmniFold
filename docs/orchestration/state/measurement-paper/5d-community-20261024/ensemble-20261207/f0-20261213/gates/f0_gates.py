@@ -45,6 +45,7 @@ THE GATES
   threads, once on a CPU node and once on a GPU node; the GPU job is at most 0.25 GPU node-h (1 node x 0:15).
 """
 import argparse
+import datetime
 import hashlib
 import json
 import math
@@ -506,7 +507,64 @@ def tl_s(tl):
     return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
 
 
-def load_params(path, want, verdict_path, table):
+FETCH_HEAD = re.compile(rb"== FILE (\S+) sha256=[0-9a-f]{64} bytes=([0-9]+)")
+TS = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def smoke_fetch_walls(raw, pool, members):
+    """The packed smoke's measured member walls, re-derived from its committed fetch (read 4 finding 1): fetch_f0.sh's
+    output for an eav139-f0-packsmoke PW, ended rc=0 with no FETCH-ERROR; exactly one job bound to that PW, named
+    eav139_f0k_<pool>; its sacct row COMPLETED 0:0; its stdout (the pack script) started for exactly MEMBERS on POOL
+    and ended `pack rc=0`; each member's status file `rc=0 end=<UTC>`. A member's wall is its end minus the pack's
+    start (setup included: an upper bound). A file section is its header, then exactly `bytes` bytes, then a newline."""
+    files, lines, pos = {}, [], 0
+    while pos < len(raw):
+        nl = raw.find(b"\n", pos)
+        nl = len(raw) if nl < 0 else nl
+        line = raw[pos:nl]
+        m = FETCH_HEAD.fullmatch(line)
+        if m:
+            n = int(m.group(2))
+            body = raw[nl + 1:nl + 1 + n]
+            need(len(body) == n and raw[nl + 1 + n:nl + 2 + n] == b"\n", f"the fetch's section {m.group(1)!r} is cut")
+            need(m.group(1) not in files, f"the fetch prints {m.group(1)!r} twice")
+            files[m.group(1)] = body
+            pos = nl + 2 + n
+        else:
+            lines.append(line)
+            pos = nl + 1
+    text = [x for x in lines if x.strip()]
+    need(text and re.fullmatch(rb"host=\S+ start=\S+ PW=\S*/eav139-f0-packsmoke-[0-9]{8}T[0-9]{6}Z", text[0]),
+         "the fetch is not of a packsmoke PW")
+    need(re.fullmatch(rb"end=\S+ rc=0", text[-1]) is not None, "the fetch did not end rc=0")
+    need(not any(x.startswith(b"FETCH-ERROR") for x in text), "the fetch reports a FETCH-ERROR")
+    name = f"eav139_f0k_{pool}".encode()
+    bound = [re.fullmatch(rb"job ([0-9]+) (\S+) bound to this PW", x) for x in text]
+    bound = [b for b in bound if b]
+    need(len(bound) == 1 and bound[0].group(2) == name, "the fetch does not bind exactly one packed-smoke job of this pool")
+    jid = bound[0].group(1)
+    need(any(x.startswith(jid + b"|" + name + b"|COMPLETED|0:0|") for x in text), "the packed smoke's sacct row is not COMPLETED 0:0")
+    out = files.get(b"logs/" + name + b"_" + jid + b".out")
+    need(out is not None, "the fetch holds no stdout of the packed-smoke job")
+    olines = out.split(b"\n")
+    st = [re.fullmatch(rb"host=\S+ node=\S+ job=" + jid + rb" members=" + re.escape(" ".join(members).encode()) +
+                       rb" pool=" + pool.encode() + rb" start=(\S+)", x) for x in olines]
+    st = [s for s in st if s]
+    need(len(st) == 1, "the packed-smoke job's start line does not name exactly this pool's pack")
+    need(any(re.fullmatch(rb"pack rc=0 end=\S+", x) for x in olines), "the packed-smoke job did not end pack rc=0")
+    t0 = datetime.datetime.strptime(st[0].group(1).decode(), TS)
+    walls = {}
+    for mem in members:
+        body = files.get(f"status/member-{pool}-{mem}.rc".encode())
+        m = re.fullmatch(rb"rc=0 end=([0-9TZ:-]+)\n", body or b"")
+        need(m is not None, f"member {mem}'s status in the fetch is not rc=0")
+        w = int((datetime.datetime.strptime(m.group(1).decode(), TS) - t0).total_seconds())
+        need(w > 0, f"member {mem} ended before the pack started")
+        walls[mem] = w
+    return walls
+
+
+def load_params(path, want, verdict_path, table, fetch_path):
     """Step 4's params (read 3 finding 1): pool, pack, time limit and need_kib are declared; the wall is NOT. It is
     derived from the packed smoke's verdict (f0-packsmoke-verdict/1, pinned by sha256 in the params): PASS, this pool,
     the full pack of packsmoke_lines(table, pool) by name, a positive finite measured wall per member. The time limit
@@ -540,6 +598,9 @@ def load_params(path, want, verdict_path, table):
          "walls_s is not one positive finite wall per packed-smoke member")
     need(isinstance(v["fetch"], str) and FETCH_REF.fullmatch(v["fetch"]) is not None,
          "the verdict's fetch is not <commit>:<docs/orchestration/state path>")
+    with open(fetch_path, "rb") as fh:
+        got = smoke_fetch_walls(fh.read(), pool, ps["members"])
+    need(w == got, f"the verdict's walls {w} are not the ones its fetch measures {got}")
     wall = max(w.values())
     need(tls >= TL_MARGIN * wall, f"time limit {p['time_limit']} is under {TL_MARGIN} x the measured {wall} s")
     return dict(p, wall_s_max=wall)
@@ -779,7 +840,7 @@ def main(argv=None):
     p = sub.add_parser("packsmoke"); tbl(p); p.add_argument("--pool", required=True)
     p = sub.add_parser("production"); tbl(p)
     p.add_argument("--params", required=True); p.add_argument("--expect-params-sha256", required=True)
-    p.add_argument("--smoke-verdict", required=True)
+    p.add_argument("--smoke-verdict", required=True); p.add_argument("--smoke-fetch", required=True)
     p = sub.add_parser("packcheck"); tbl(p); p.add_argument("--pool", required=True)
     p.add_argument("--producer-commit", required=True); p.add_argument("names", nargs="+")
     p = sub.add_parser("preflight"); tbl(p); p.add_argument("--root", default=ROOT)
@@ -826,7 +887,7 @@ def main(argv=None):
         elif a.cmd == "packsmoke":
             print(json.dumps(packsmoke_lines(t, a.pool), indent=1, sort_keys=True))
         elif a.cmd == "production":
-            prm = load_params(a.params, a.expect_params_sha256, a.smoke_verdict, t)
+            prm = load_params(a.params, a.expect_params_sha256, a.smoke_verdict, t, a.smoke_fetch)
             print(json.dumps(production_lines(t, prm), indent=1, sort_keys=True))
         elif a.cmd == "packcheck":
             print(json.dumps(pack_check(t, a.pool, a.producer_commit, a.names), sort_keys=True))
