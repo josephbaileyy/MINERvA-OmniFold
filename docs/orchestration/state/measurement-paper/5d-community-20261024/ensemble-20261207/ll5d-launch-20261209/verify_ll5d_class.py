@@ -44,7 +44,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
 import sys
 from pathlib import Path
@@ -60,6 +59,7 @@ END = re.compile(rb"\nend=\S+ rc=(\d+)\n?\Z")
 MANIFEST = b"\n== MANIFEST "
 # --supplement's task scan (subset-rerun read r1, blocker 2): every path a fetch header names, a task's directory,
 # and a main or repeat array log (logs/<job name>_<array id>_<task>.out|.err, sbatch -o %x_%A_%a.out)
+ENV_LOG = re.compile(r"(?:^|/)logs/env-[^/]*\.log$")
 HEADER_PATH = re.compile(r"^== (?:FILE|SKIPPED|TAIL|HEAD) ([^\s:]+)", re.M)
 TASK_PATH = re.compile(r"(?:^|/)(?:main|repeat)/task-(\d+)(?:/|$)")
 ARRAY_LOG = re.compile(r"(?:^|/)ensll5d_[a-z]+_(?:main|repeat)_\d+_(\d+)\.(?:out|err)$")
@@ -151,7 +151,8 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
         acct = {}
     need(acct, "the fetch has no readable sacct block")
 
-    pre = doc("preflight/preflight.json") or {}
+    pre = doc("preflight/preflight.json")
+    pre = pre if isinstance(pre, dict) else {}         # a verified block may hold any JSON value (read r2, item 6)
     summary = pre.get("plan_summary") or {}
     need(bound(pre, "preflight"), "preflight/preflight.json is not a PASS preflight record of this set and table")
     n_tasks, per = summary.get("n_tasks"), summary.get("members_per_task")
@@ -166,7 +167,8 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
          f"the preflight's plan {(plan or {}).get('sha256') if isinstance(plan, dict) else plan} is not --plan {plan_sha}")
     allow = {r.get("sha256") for r in (plan_doc or {}).get("cbind_allow") or [] if isinstance(r, dict)}
     allow.discard(None)
-    first = doc("first/launch-run.json") or {}
+    first = doc("first/launch-run.json")
+    first = first if isinstance(first, dict) else {}
     need(bound(first, "first") and first.get("plan") == plan,
          "first/launch-run.json is not a PASS first record of this set and table on the preflight's plan")
 
@@ -278,25 +280,46 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
         spw, sfiles, smanifest, send = parse_fetch(sraw)
         if not re.fullmatch(rf"ensemble-ll5d-{which}-\d{{8}}T\d{{6}}Z", spw.rsplit("/", 1)[-1]):
             raise Refused(f"supplement PW {spw} is not a production PW of set {which} (ensemble-ll5d-{which}-<UTC>)")
-        if spw == pw or spw.rsplit("/", 1)[-1] == name or os.path.normpath(spw) == os.path.normpath(pw):
+        if spw == pw or spw.rsplit("/", 1)[-1] == name:
             raise Refused(f"the supplement's PW is the main fetch's own {pw}; it must be a fresh PW")
+        stext = sraw.decode(errors="replace")
+        region = stext.split("\n== FILE ", 1)[0]     # the fetch prints job ids and sacct before any file (read r2, 4)
         try:
-            sacct = {r["JobID"]: r for r in check_packing.sacct_rows(sraw.decode(errors="replace"))}
+            sacct = {r["JobID"]: r for r in check_packing.sacct_rows(region)}
         except (check_packing.Unreadable, KeyError):
             sacct = {}
+        sfirst_id = re.findall(r"^first job ([0-9]+)$", region, re.M)
         # subset-rerun read r1, blocker 2: a task's files are not only under main|repeat/task-K/ (the array logs
         # logs/<job name>_<array>_<K>.out, a symlink the fetch prints only as SKIPPED); every path the fetch names, and
         # every Slurm array task it accounts for, must be a listed task's
-        named = {*sfiles, *smanifest, *(m[1] for m in HEADER_PATH.finditer(sraw.decode(errors="replace")))}
+        named = {*sfiles, *smanifest, *(m[1] for m in HEADER_PATH.finditer(stext))}
         tasks_seen = {int(m[1]) for rel in named if (m := TASK_PATH.search(rel))}
         tasks_seen |= {int(m[1]) for rel in named if (m := ARRAY_LOG.search(rel))}
         tasks_seen |= {int(m[1]) for j in sacct if (m := re.fullmatch(r"\d+_(\d+)(?:\..*)?", j))}
+        for j in sacct:                                   # a pending range: 202_[0,2-4%8] (read r2, item 2)
+            if m := re.fullmatch(r"\d+_\[([^\]]*)\](?:\..*)?", j):
+                for part in m[1].split("%")[0].split(","):
+                    a, _, b = part.split(":")[0].partition("-")
+                    if not (a.isdigit() and (b == "" or b.isdigit())):
+                        raise Refused(f"the supplement's sacct row {j}: an index list this verifier cannot read")
+                    tasks_seen |= set(range(int(a), int(b or a) + 1))
         extra = sorted(tasks_seen - set(listed))
         if extra:
             raise Refused(f"the supplement holds files or Slurm tasks of unlisted task(s) {extra}")
+        # each job's setup log (logs/env-<pass>-<SLURM_JOB_ID>.log) carries no task index: it must be the log of a
+        # listed task's main or repeat job, or of the first job, by the job id its record holds (read r2, item 2)
+        def rec_of(rel):
+            d = sfiles.get(rel)
+            return d if isinstance(d, dict) else {}
+        own = {f"logs/env-{role}-{rec_of(f'{role}/task-{k}/launch-run.json').get('slurm_job')}.log"
+               for role in ("main", "repeat") for k in listed}
+        own.add(f"logs/env-first-{rec_of('first/launch-run.json').get('slurm_job')}.log")
+        stray = sorted(rel for rel in named if ENV_LOG.search(rel) and rel not in own)
+        if stray:
+            raise Refused(f"the supplement holds setup logs of no listed task's job: {stray}")
         need(send == 0, f"supplement: the fetch did not end rc=0 (end rc {send})")
         need(sacct, "supplement: the fetch has no readable sacct block")
-        spre = sfiles.get("preflight/preflight.json") or {}
+        spre = rec_of("preflight/preflight.json")
         ssum = spre.get("plan_summary") or {}
         # the plan reference names the PW's own deploy copy (subset-rerun read r1, blocker 1): the same sha256, its
         # own path; the supplement's records are checked against ITS preflight's reference
@@ -309,17 +332,21 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
              f"supplement: the preflight's plan has members_per_task {ssum.get('members_per_task')}, not {per}")
         need(ssum.get("n_members") == len(members),
              f"supplement: the preflight's plan has n_members {ssum.get('n_members')}, not {len(members)}")
-        sfirst = sfiles.get("first/launch-run.json") or {}
+        sfirst = rec_of("first/launch-run.json")
         need(bound(sfirst, "first") and sfirst.get("plan") == splan,
              "supplement: first/launch-run.json is not a PASS first record of this set and table on its preflight's plan")
-        fa = sacct.get(str(sfirst.get("slurm_job"))) or {}
-        need(fa.get("State", "").split()[:1] == ["COMPLETED"] and fa.get("ExitCode") == "0:0"
+        fid = str(sfirst.get("slurm_job"))
+        fa = sacct.get(fid) or {}
+        need(re.fullmatch(r"[0-9]+", fid) is not None and sfirst_id == [fid]
+             and fa.get("State", "").split()[:1] == ["COMPLETED"] and fa.get("ExitCode") == "0:0"
              and fa.get("JobName") == f"ensll5d_{which}_first",
              f"supplement: its first job {sfirst.get('slurm_job')} is not a COMPLETED 0:0 ensll5d_{which}_first in its sacct")
         # ONE code map across both fetches even when every main task is replaced (read r1, blocker 3): the main
         # fetch's preflight names the map; the supplement's preflight, first and records must carry it
         mcode = pre.get("code")
         need(isinstance(mcode, dict) and mcode, "supplement: the main fetch's preflight names no code digest map")
+        need(first.get("code") == mcode and all(c == mcode for _, ct in per_task for c in ct["codes"]),
+             "supplement: the main fetch's preflight code map is not its first record's and every main record's")
         for what, rec in (("preflight/preflight.json", spre), ("first/launch-run.json", sfirst)):
             need(rec.get("code") == mcode and rec.get("producer_commit") == table.get("producer_commit"),
                  f"supplement: {what} is not on the main fetch's code digest map and the table's producer")

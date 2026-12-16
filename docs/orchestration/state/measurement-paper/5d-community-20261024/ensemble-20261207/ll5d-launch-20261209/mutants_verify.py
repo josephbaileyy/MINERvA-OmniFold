@@ -66,8 +66,8 @@ MUTANTS = {
     "V-sup-listed-passed-ok": ("        if passed:", "        if False:"),
     "V-sup-unlisted-ok": ("        if unlisted:", "        if False:"),
     "V-sup-pw-any-set": ('        if not re.fullmatch(rf"ensemble-ll5d-{which}-\\d{{8}}T\\d{{6}}Z", spw.rsplit', '        if False and re.fullmatch(rf"ensemble-ll5d-{which}-\\d{{8}}T\\d{{6}}Z", spw.rsplit'),
-    "V-sup-same-pw-ok": ('        if spw == pw or spw.rsplit("/", 1)[-1] == name or os.path.normpath(spw) == os.path.normpath(pw):', "        if False:"),
-    "V-sup-pw-alias-ok": (' or os.path.normpath(spw) == os.path.normpath(pw):', ":"),
+    "V-sup-same-pw-ok": ('        if spw == pw or spw.rsplit("/", 1)[-1] == name:', "        if False:"),
+    "V-sup-pw-basename-ok": (' or spw.rsplit("/", 1)[-1] == name:', ":"),
     "V-sup-extra-task-ok": ("        if extra:", "        if False:"),
     "V-sup-task-dirs-unscanned": ("        tasks_seen = {int(m[1]) for rel in named if (m := TASK_PATH.search(rel))}", "        tasks_seen = set()"),
     "V-sup-array-logs-unscanned": ("        tasks_seen |= {int(m[1]) for rel in named if (m := ARRAY_LOG.search(rel))}", "        pass"),
@@ -81,7 +81,7 @@ MUTANTS = {
     "V-sup-preflight-any-per": ('need(ssum.get("members_per_task") == per,', "need(True,"),
     "V-sup-preflight-any-nmembers": ('need(ssum.get("n_members") == len(members),\n             f"supplement:', 'need(True,\n             f"supplement:'),
     "V-sup-first-unchecked": ('need(bound(sfirst, "first") and sfirst.get("plan") == splan,', "need(True,"),
-    "V-sup-first-job-unchecked": ('need(fa.get("State", "").split()[:1] == ["COMPLETED"] and fa.get("ExitCode") == "0:0"\n             and fa.get("JobName")', 'need(True\n             or fa.get("JobName")'),
+    "V-sup-first-job-unchecked": ('             and fa.get("State", "").split()[:1] == ["COMPLETED"] and fa.get("ExitCode") == "0:0"\n', '\n'),
     "V-sup-prelude-code-any": ('need(rec.get("code") == mcode and rec.get("producer_commit")', 'need(True and rec.get("producer_commit")'),
     "V-sup-prelude-producer-any": ('and rec.get("producer_commit") == table.get("producer_commit"),\n                 f"supplement: {what}', ',\n                 f"supplement: {what}'),
     "V-sup-task-code-unbound": ('need(all(c == mcode for c in ct["codes"]),', "need(True,"),
@@ -95,6 +95,17 @@ MUTANTS = {
     "V-sup-tasks-alone-ok": ("        if (a.supplement is None) != (a.supplement_tasks is None):", "        if False:"),
     "V-sup-not-rehashed": ('            spath, sraw, ssha = read_spec(a.supplement, "supplement")', '            spath = Path(a.supplement.rpartition(":")[0]); sraw = spath.read_bytes(); ssha = a.supplement.rpartition(":")[2]'),
     # read r1, blocker 4: the main path too: each record's Slurm row is its own role's array
+    # the delta read r2 (2026-12-16)
+    "V-sup-pending-range-unscanned": ('            if m := re.fullmatch(r"\\d+_\\[([^\\]]*)\\](?:\\..*)?", j):', '            if m := None:'),
+    "V-sup-range-unreadable-ok": ('                    if not (a.isdigit() and (b == "" or b.isdigit())):', '                    if False:'),
+    "V-sup-env-logs-unchecked": ("        if stray:", "        if False:"),
+    "V-sup-sacct-whole-fetch": ("check_packing.sacct_rows(region)}", "check_packing.sacct_rows(stext)}"),
+    "V-sup-first-id-unbound": (' and sfirst_id == [fid]\n', '\n'),
+    "V-sup-first-step-ok": ('need(re.fullmatch(r"[0-9]+", fid) is not None and sfirst_id', 'need(True and sfirst_id'),
+    "V-sup-main-code-unbound": ('need(first.get("code") == mcode and all(c == mcode for _, ct in per_task for c in ct["codes"]),', "need(True,"),
+    "V-sup-main-code-absent-ok": ('need(isinstance(mcode, dict) and mcode, "supplement:', 'need(True, "supplement:'),
+    "V-nondict-preflight-crashes": ('    pre = pre if isinstance(pre, dict) else {}', '    pre = pre if pre is not None else {}'),
+    "V-sup-nondict-first-crashes": ('            return d if isinstance(d, dict) else {}', '            return d if d is not None else {}'),
     "V-jobname-unchecked": ('            need(not sa or sa.get("JobName") == f"ensll5d_{which}_{role}",', '            need(True,'),
 }
 
