@@ -30,7 +30,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins |
 | `test_ll5d_sparse.py` | a REAL sparse checkout of HEAD and of the PRODUCER, made the login's way: every BOUND file, every `sparse-required.txt` file and every `nd-unfolding/*.py` is in it, and it stays sparse (5 tests) |
 | `verify_ll5d_class.py` | the class verdict (`ensemble-ll5d-class/1`) of a production PW of set `validation` or `rerun`, read from its committed fetch: the gates `validation_pass` and `rerun_class_pass` bind it |
-| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256; each `--supplement` arm (21 tests) |
+| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256; each `--supplement` arm (27 tests) |
 | `mutants_verify.py`, `mutants-verify.txt` | mutants of the verifier, run on a copy |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
@@ -296,12 +296,23 @@ old one:
   fetch's task whole; every set-wide check (each member once, ONE code digest map across both fetches) runs on the
   result. The verdict records `supplement` (PW, fetch, tasks, the main fetch's replaced failures); the launcher's
   `rerun_class_pass` reads only the fields it read before.
+- **The HIGH launch read (codex-school gpt-6.2-sol high, `read-subset-r1/`) found five items, all fixed:** (1) each PW's
+  records name ITS deploy's plan copy, so the supplement is checked against its own preflight's plan reference, whose
+  sha256 must be `--plan`'s (the r0 code failed every genuine supplement); (2) a task's files are also its array logs
+  and SKIPPED symlinks: every path a fetch header or MANIFEST row names, every array log and every Slurm array row of
+  the supplement must be a listed task's; (3) the supplement's preflight, first and records must carry the MAIN
+  fetch's preflight code map and the table's producer, even when every task is replaced; (4) each record's Slurm row
+  must be its own role's array (`JobName` `ensll5d_<set>_<role>`; main path too: the real END fetch's verdict is
+  byte-identical apart from its fetch path), and the supplement's first job must be a COMPLETED 0:0
+  `ensll5d_<set>_first`; (5) STOP cases and mutants for the supplement's sacct, preflight binding and sizes. The PW
+  check also refuses the main PW's basename and a normalized alias.
 - **Order (the director):** a debug smoke at the merge commit M' first (the smoke and the submit of a set run at the
   same M), its fetch, then the `tasks=169,224` submit, then one fetch, then `verify_ll5d_class.py --set rerun` on the
   END fetch with the subset fetch as its supplement. If 169 or 224 fails the same way again, it becomes a fix item
   before any third attempt.
-- Tests: `test_verify_ll5d_class.py` (12 supplement tests), `test_ll5d_scripts.Login` (5 `tasks=` tests),
-  `Launcher.test_gates` and `test_sends_the_pinned_scripts_with_the_pinned_commands`. Mutants: `V-sup-*` (25) in
+- Tests: `test_verify_ll5d_class.py` (17 supplement tests and the main path's job-name test),
+  `test_ll5d_scripts.Login` (5 `tasks=` tests), `Launcher.test_gates` and
+  `test_sends_the_pinned_scripts_with_the_pinned_commands`. Mutants: `V-sup-*` (37) and `V-jobname-unchecked` in
   `mutants_verify.py`, `L-tasks-*` (10) and `C-tasks-*` (3) in `mutants_scripts.py` (and `F-tails-unplain`
   retargeted: PR #2223 had split the line it matched).
 

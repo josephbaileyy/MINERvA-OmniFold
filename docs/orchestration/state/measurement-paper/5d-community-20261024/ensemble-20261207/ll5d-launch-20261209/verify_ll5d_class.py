@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -57,6 +58,11 @@ FILE = re.compile(rb"^== FILE (\S+) sha256=([0-9a-f]{64}) bytes=(\d+)\n", re.M)
 HEAD = re.compile(r"host=\S+ start=\S+ PW=(/\S+)")
 END = re.compile(rb"\nend=\S+ rc=(\d+)\n?\Z")
 MANIFEST = b"\n== MANIFEST "
+# --supplement's task scan (subset-rerun read r1, blocker 2): every path a fetch header names, a task's directory,
+# and a main or repeat array log (logs/<job name>_<array id>_<task>.out|.err, sbatch -o %x_%A_%a.out)
+HEADER_PATH = re.compile(r"^== (?:FILE|SKIPPED|TAIL|HEAD) ([^\s:]+)", re.M)
+TASK_PATH = re.compile(r"(?:^|/)(?:main|repeat)/task-(\d+)(?:/|$)")
+ARRAY_LOG = re.compile(r"(?:^|/)ensll5d_[a-z]+_(?:main|repeat)_\d+_(\d+)\.(?:out|err)$")
 
 
 class Refused(Exception):
@@ -175,7 +181,7 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                 tf.append(msg)
             return bool(cond)
 
-        doc, acct, manifest, pw = S["files"].get, S["acct"], S["manifest"], S["pw"]
+        doc, acct, manifest, pw, plan = S["files"].get, S["acct"], S["manifest"], S["pw"], S["plan"]
         want = [m["name"] for m in members[k * per:(k + 1) * per]]
         jobs = {}
         for role in ("main", "repeat"):
@@ -193,6 +199,9 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
             sa = acct.get(f"{rec.get('array_job')}_{k}") or {}
             need(sa.get("State", "").split()[:1] == ["COMPLETED"] and sa.get("ExitCode") == "0:0",
                  f"{rel}: its Slurm task {rec.get('array_job')}_{k} is not COMPLETED 0:0 in the fetch's sacct")
+            # the row is THIS role's array (subset-rerun read r1, blocker 4: a main record naming the repeat array)
+            need(not sa or sa.get("JobName") == f"ensll5d_{which}_{role}",
+                 f"{rel}: its Slurm task {rec.get('array_job')}_{k} is job {sa.get('JobName')!r}, not ensll5d_{which}_{role}")
             got = rec.get("members")
             need(got == (want if role == "main" else want[:1]), f"{rel}: members {got}, not {want if role == 'main' else want[:1]}")
             atts = rec.get("attempts") or {}
@@ -247,7 +256,8 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                         ct["products"][n] = {"path": f"{pw}/{prel}", "sha256": d}
         return tf, ct
 
-    per_task = [task_checks(k, {"pw": pw, "files": files, "manifest": manifest, "acct": acct}) for k in range(n_tasks)]
+    per_task = [task_checks(k, {"pw": pw, "files": files, "manifest": manifest, "acct": acct, "plan": plan})
+                for k in range(n_tasks)]
     failed = [k for k, (tf, _) in enumerate(per_task) if tf]
     sup = None
     if supplement is not None:
@@ -268,31 +278,56 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
         spw, sfiles, smanifest, send = parse_fetch(sraw)
         if not re.fullmatch(rf"ensemble-ll5d-{which}-\d{{8}}T\d{{6}}Z", spw.rsplit("/", 1)[-1]):
             raise Refused(f"supplement PW {spw} is not a production PW of set {which} (ensemble-ll5d-{which}-<UTC>)")
-        if spw == pw:
+        if spw == pw or spw.rsplit("/", 1)[-1] == name or os.path.normpath(spw) == os.path.normpath(pw):
             raise Refused(f"the supplement's PW is the main fetch's own {pw}; it must be a fresh PW")
-        extra = sorted({int(m[1]) for rel in [*sfiles, *smanifest]
-                        if (m := re.match(r"(?:main|repeat)/task-(\d+)/", rel)) and int(m[1]) not in listed})
-        if extra:
-            raise Refused(f"the supplement holds files of unlisted task(s) {extra}")
         try:
             sacct = {r["JobID"]: r for r in check_packing.sacct_rows(sraw.decode(errors="replace"))}
         except (check_packing.Unreadable, KeyError):
             sacct = {}
+        # subset-rerun read r1, blocker 2: a task's files are not only under main|repeat/task-K/ (the array logs
+        # logs/<job name>_<array>_<K>.out, a symlink the fetch prints only as SKIPPED); every path the fetch names, and
+        # every Slurm array task it accounts for, must be a listed task's
+        named = {*sfiles, *smanifest, *(m[1] for m in HEADER_PATH.finditer(sraw.decode(errors="replace")))}
+        tasks_seen = {int(m[1]) for rel in named if (m := TASK_PATH.search(rel))}
+        tasks_seen |= {int(m[1]) for rel in named if (m := ARRAY_LOG.search(rel))}
+        tasks_seen |= {int(m[1]) for j in sacct if (m := re.fullmatch(r"\d+_(\d+)(?:\..*)?", j))}
+        extra = sorted(tasks_seen - set(listed))
+        if extra:
+            raise Refused(f"the supplement holds files or Slurm tasks of unlisted task(s) {extra}")
         need(send == 0, f"supplement: the fetch did not end rc=0 (end rc {send})")
         need(sacct, "supplement: the fetch has no readable sacct block")
         spre = sfiles.get("preflight/preflight.json") or {}
         ssum = spre.get("plan_summary") or {}
-        need(bound(spre, "preflight") and spre.get("plan") == plan and ssum.get("n_tasks") == n_tasks
-             and ssum.get("members_per_task") == per and ssum.get("n_members") == len(members),
-             "supplement: preflight/preflight.json is not a PASS preflight of this set, table and plan "
-             "(the same n_tasks, members_per_task and n_members)")
+        # the plan reference names the PW's own deploy copy (subset-rerun read r1, blocker 1): the same sha256, its
+        # own path; the supplement's records are checked against ITS preflight's reference
+        splan = spre.get("plan")
+        need(bound(spre, "preflight"), "supplement: preflight/preflight.json is not a PASS preflight record of this set and table")
+        need(isinstance(splan, dict) and plan_sha is not None and splan.get("sha256") == plan_sha,
+             f"supplement: preflight/preflight.json's plan is not --plan {plan_sha}")
+        need(ssum.get("n_tasks") == n_tasks, f"supplement: the preflight's plan has n_tasks {ssum.get('n_tasks')}, not {n_tasks}")
+        need(ssum.get("members_per_task") == per,
+             f"supplement: the preflight's plan has members_per_task {ssum.get('members_per_task')}, not {per}")
+        need(ssum.get("n_members") == len(members),
+             f"supplement: the preflight's plan has n_members {ssum.get('n_members')}, not {len(members)}")
         sfirst = sfiles.get("first/launch-run.json") or {}
-        need(bound(sfirst, "first") and sfirst.get("plan") == plan,
-             "supplement: first/launch-run.json is not a PASS first record of this set and table on the preflight's plan")
-        S2 = {"pw": spw, "files": sfiles, "manifest": smanifest, "acct": sacct}
+        need(bound(sfirst, "first") and sfirst.get("plan") == splan,
+             "supplement: first/launch-run.json is not a PASS first record of this set and table on its preflight's plan")
+        fa = sacct.get(str(sfirst.get("slurm_job"))) or {}
+        need(fa.get("State", "").split()[:1] == ["COMPLETED"] and fa.get("ExitCode") == "0:0"
+             and fa.get("JobName") == f"ensll5d_{which}_first",
+             f"supplement: its first job {sfirst.get('slurm_job')} is not a COMPLETED 0:0 ensll5d_{which}_first in its sacct")
+        # ONE code map across both fetches even when every main task is replaced (read r1, blocker 3): the main
+        # fetch's preflight names the map; the supplement's preflight, first and records must carry it
+        mcode = pre.get("code")
+        need(isinstance(mcode, dict) and mcode, "supplement: the main fetch's preflight names no code digest map")
+        for what, rec in (("preflight/preflight.json", spre), ("first/launch-run.json", sfirst)):
+            need(rec.get("code") == mcode and rec.get("producer_commit") == table.get("producer_commit"),
+                 f"supplement: {what} is not on the main fetch's code digest map and the table's producer")
+        S2 = {"pw": spw, "files": sfiles, "manifest": smanifest, "acct": sacct, "plan": splan}
         main_failed = [f for k in listed for f in per_task[k][0]]
         for k in listed:
             tf, ct = task_checks(k, S2)
+            need(all(c == mcode for c in ct["codes"]), f"supplement: task {k}'s records are not on the main fetch's code digest map")
             per_task[k] = ([f"supplement: {f}" for f in tf], ct)
         sup = {"pw": spw, "fetch": sref, "tasks": listed, "main_failed": main_failed}
     codes, seen, records, products, cbinds = [], {}, [], {}, set()

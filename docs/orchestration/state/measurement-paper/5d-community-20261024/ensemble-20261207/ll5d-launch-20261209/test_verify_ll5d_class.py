@@ -108,14 +108,17 @@ class Verify(unittest.TestCase):
         tref = {"path": "tables/ll5d-launch.json", "sha256": sha(self.traw)}
         members = [m for m in self.table["members"] if m["set"] == self.which]
         ran = range(len(members)) if tasks is None else tasks
+        first_id = self.array.get("first", "101")
         files = {"preflight/preflight.json": {"schema": "ensemble-ll5d-run/1", "pass": "preflight", "set": self.which,
-                                              "plan": self.PLAN, "pass_all": True, "table": tref,
+                                              "plan": self.PLAN, "pass_all": True, "table": tref, "code": CODE,
+                                              "producer_commit": "p" * 40,
                                               "plan_summary": {"n_tasks": len(members), "members_per_task": 1,
                                                                "n_members": len(members)}},
                  "first/launch-run.json": {"schema": "ensemble-ll5d-run/1", "pass": "first", "set": self.which,
-                                           "plan": self.PLAN, "pass_all": True, "table": tref},
+                                           "plan": self.PLAN, "pass_all": True, "table": tref, "code": CODE,
+                                           "producer_commit": "p" * 40, "slurm_job": first_id},
                  "main.jobid": f"{self.array['main']}\n".encode(), "repeat.jobid": f"{self.array['repeat']}\n".encode(),
-                 "first.jobid": b"101\n"}
+                 "first.jobid": f"{first_id}\n".encode()}
         for k, m in enumerate(members):
             if k not in ran:
                 continue
@@ -132,12 +135,14 @@ class Verify(unittest.TestCase):
                     "rows": [{"product": m["product"], "pass": True, "remade_sha256": sha(product),
                               "saved_sha256": "5" * 64}]}
         self.sacct = {f"{self.array[r]}_{k}": ("COMPLETED", "0:0") for r in ("main", "repeat") for k in ran}
+        self.sacct[first_id] = ("COMPLETED", "0:0")
+        roles = {self.array["main"]: "main", self.array["repeat"]: "repeat", first_id: "first"}
         if edit:
             edit(files)
         (self.t / "sacct.txt").write_text(
             "JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES\n"
-            + "".join(f"{j}|ensll5d_validation|{st}|{ec}|2026-12-13T00:00:00|2026-12-13T00:10:00|600|nid1||node=1\n"
-                      for j, (st, ec) in self.sacct.items()))
+            + "".join(f"{j}|ensll5d_{self.which}_{roles.get(j.split('_')[0], 'x')}|{st}|{ec}|2026-12-13T00:00:00|"
+                      "2026-12-13T00:10:00|600|nid1||node=1\n" for j, (st, ec) in self.sacct.items()))
         for rel, doc in files.items():
             if doc is None:
                 continue
@@ -385,10 +390,11 @@ class Verify(unittest.TestCase):
                 f[rel] = None
         return edit
 
-    def pair(self, failed=(1,), sup_tasks=(1,), sup_edit=None, sup_name=None):
+    def pair(self, failed=(1,), sup_tasks=(1,), sup_edit=None, sup_name=None, sup_after=None):
         """A set-rerun main fetch whose ``failed`` tasks crashed, and the fetch of a fresh PW that ran ``sup_tasks``."""
         self.which = "rerun"
         self.pw = self.scratch / self.MAIN_PW
+        self.PLAN = {"path": f"{self.pw}/deploy/wrapper/plan.json", "sha256": sha(self.praw)}
 
         def main_edit(f):
             for k in failed:
@@ -399,8 +405,11 @@ class Verify(unittest.TestCase):
         main = self.t / "main.out"
         main.write_bytes(self.fetch().read_bytes())
         self.pw = self.scratch / (sup_name or self.SUP_PW)
-        self.array = {"main": "202", "repeat": "203"}
+        self.PLAN = {"path": f"{self.pw}/deploy/wrapper/plan.json", "sha256": sha(self.praw)}
+        self.array = {"main": "202", "repeat": "203", "first": "201"}
         self.write_pw(sup_edit, tasks=sup_tasks)
+        if sup_after:
+            sup_after(self.pw)
         sup = self.t / "sup.out"
         sup.write_bytes(self.fetch().read_bytes())
         self.array = ARRAY
@@ -479,7 +488,7 @@ class Verify(unittest.TestCase):
                 main, sup = self.pair(sup_tasks=(0, 1) if edit is None else (1,), sup_edit=edit)
                 rc, v, msg = self.sverify(main, sup, "1")
                 self.assertEqual((rc, v), (2, None), msg)
-                self.assertIn("holds files of unlisted task(s)", msg)
+                self.assertIn("holds files or Slurm tasks of unlisted task(s)", msg)
 
     def test_a_supplement_pw_of_another_set_or_a_debug_pw_refuses(self):
         for name in ("ensemble-ll5d-new-20261217T070000Z", "ensemble-debug-ll5d-rerun-20261217T070000Z"):
@@ -503,6 +512,80 @@ class Verify(unittest.TestCase):
             with self.subTest(argv=argv):
                 rc, v, msg = self.verify(main, which="rerun", extra=argv)
                 self.assertEqual((rc, v), (2, None), msg)
+
+    def test_a_record_naming_another_roles_array_fails(self):
+        """Each record's Slurm row must be its OWN role's array (subset-rerun read r1, blocker 4): a main record that
+        names the repeat array, whose row is COMPLETED, still fails."""
+        self.write_pw(lambda f: f["main/task-0/launch-run.json"].update(array_job=ARRAY["repeat"]))
+        rc, v, out = self.verify()
+        self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+        self.assertIn("main/task-0/launch-run.json: its Slurm task 103_0 is job 'ensll5d_validation_repeat', "
+                      "not ensll5d_validation_main", v["failed"])
+
+    def test_the_supplements_records_name_their_own_pws_plan_copy(self):
+        """Read r1, blocker 1: the plan reference is {the PW's own deploy copy, sha256}, so the two fetches' records
+        differ in path and agree in sha256; the pair passes, and a supplement on another plan sha256 fails."""
+        main, sup = self.pair()
+        mp = json.loads(main.read_bytes().split(b"== FILE main/task-0/launch-run.json ", 1)[1].split(b"\n", 1)[1]
+                        .split(b"\n== ", 1)[0])["plan"]
+        sp = json.loads(sup.read_bytes().split(b"== FILE main/task-1/launch-run.json ", 1)[1].split(b"\n", 1)[1]
+                        .split(b"\n== ", 1)[0])["plan"]
+        self.assertNotEqual(mp["path"], sp["path"])
+        self.assertEqual(mp["sha256"], sp["sha256"])
+        rc, v, out = self.sverify(main, sup, "1")
+        self.assertEqual((rc, v["verdict"]), (0, "PASS"), out)
+        self.assertEqual(v["plan"], mp)                          # the verdict names the MAIN fetch's plan reference
+
+    def test_replacing_every_task_on_another_code_map_fails(self):
+        """Read r1, blocker 3: with all three tasks failed and replaced, the supplement's records still answer to the
+        main fetch's code map (its preflight's), not only to one another."""
+        other = {"nd-unfolding/x.py": "9" * 64}
+
+        def recode(f):
+            for rel, d in f.items():
+                if isinstance(d, dict) and "code" in d:
+                    d["code"] = other
+        main, sup = self.pair(failed=(0, 1, 2), sup_tasks=(0, 1, 2), sup_edit=recode)
+        rc, v, out = self.sverify(main, sup, "0,1,2")
+        self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+        for want in ("supplement: preflight/preflight.json is not on the main fetch's code digest map",
+                     "supplement: first/launch-run.json is not on the main fetch's code digest map",
+                     "supplement: task 0's records are not on the main fetch's code digest map"):
+            self.assertTrue(any(f.startswith(want) for f in v["failed"]), (want, v["failed"]))
+
+    def test_a_supplement_naming_an_unlisted_task_anywhere_refuses(self):
+        """Read r1, blocker 2: an array log of an unlisted task, a Slurm row of one, or a symlink the fetch prints only
+        as SKIPPED, each refuses."""
+        def symlink(pw):
+            (pw / "main/task-0").mkdir(parents=True)
+            os.symlink(pw / "first/launch-run.json", pw / "main/task-0/launch-run.json")
+        cases = {"an array log": dict(sup_edit=lambda f: f.update({"logs/ensll5d_rerun_main_202_0.out": b"x\n"})),
+                 "a Slurm row": dict(sup_edit=lambda f: self.sacct.update({"202_0": ("COMPLETED", "0:0")})),
+                 "a symlink": dict(sup_after=symlink)}
+        for what, kw in cases.items():
+            with self.subTest(what):
+                shutil.rmtree(self.scratch, ignore_errors=True)
+                main, sup = self.pair(**kw)
+                if what == "a symlink":
+                    self.assertIn(b"== SKIPPED main/task-0/launch-run.json", sup.read_bytes())
+                rc, v, msg = self.sverify(main, sup, "1")
+                self.assertEqual((rc, v), (2, None), msg)
+                self.assertIn("files or Slurm tasks of unlisted task(s) [0]", msg)
+
+    def test_a_supplement_pw_spelled_as_an_alias_of_the_main_pw_refuses(self):
+        main, sup = self.pair()
+        raw = sup.read_bytes()
+        alias = f"{self.scratch}/./{self.MAIN_PW}"
+        sup.write_bytes(raw.replace(f"PW={self.scratch / self.SUP_PW}".encode(), f"PW={alias}".encode(), 1))
+        rc, v, msg = self.sverify(main, sup, "1")
+        self.assertEqual((rc, v), (2, None), msg)
+        self.assertIn("it must be a fresh PW", msg)
+
+    def test_a_supplement_with_no_sacct_fails_by_name(self):
+        main, sup = self.pair(sup_after=lambda pw: (self.t / "sacct.txt").write_text(""))
+        rc, v, out = self.sverify(main, sup, "1")
+        self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+        self.assertIn("supplement: the fetch has no readable sacct block", v["failed"])
 
     def test_verdict_refuses_a_bad_task_list_given_directly(self):
         """verdict() re-checks the list the CLI parsed (a caller that is not main() gets the same refusals)."""
@@ -539,7 +622,27 @@ class Verify(unittest.TestCase):
             "its preflight's plan": (lambda f: f["preflight/preflight.json"].update(plan={"path": "p", "sha256": "7" * 64}),
                                      "supplement: preflight/preflight.json"),
             "its preflight's n_tasks": (lambda f: f["preflight/preflight.json"]["plan_summary"].update(n_tasks=1),
-                                        "supplement: preflight/preflight.json"),
+                                        "supplement: the preflight's plan has n_tasks 1"),
+            "its preflight's members_per_task": (lambda f: f["preflight/preflight.json"]["plan_summary"].update(
+                members_per_task=2), "supplement: the preflight's plan has members_per_task 2"),
+            "its preflight's n_members": (lambda f: f["preflight/preflight.json"]["plan_summary"].update(n_members=9),
+                                          "supplement: the preflight's plan has n_members 9"),
+            "its preflight not PASS": (lambda f: f["preflight/preflight.json"].update(pass_all=False),
+                                       "supplement: preflight/preflight.json is not a PASS preflight"),
+            "its preflight of another set": (lambda f: f["preflight/preflight.json"].update(set="new"),
+                                             "supplement: preflight/preflight.json is not a PASS preflight"),
+            "its preflight on another table": (lambda f: f["preflight/preflight.json"].update(table=other_tref),
+                                               "supplement: preflight/preflight.json is not a PASS preflight"),
+            "its first job failed": (lambda f: self.sacct.update({"201": ("FAILED", "129:0")}),
+                                     "supplement: its first job 201 is not a COMPLETED 0:0"),
+            "its preflight's code map": (lambda f: f["preflight/preflight.json"].update(code={"nd-unfolding/x.py": "9" * 64}),
+                                         "supplement: preflight/preflight.json is not on the main fetch's code digest map"),
+            "its first record's producer": (lambda f: f["first/launch-run.json"].update(producer_commit="q" * 40),
+                                            "supplement: first/launch-run.json is not on the main fetch's code digest map"),
+            "a main record naming the repeat array": (
+                lambda f: (f["main/task-1/launch-run.json"].update(array_job="203"),
+                           self.sacct.update({"202_1": ("FAILED", "129:0")})),
+                "supplement: main/task-1/launch-run.json: its Slurm task 203_1 is job 'ensll5d_rerun_repeat'"),
             "its first record": (lambda f: f["first/launch-run.json"].update(pass_all=False),
                                  "supplement: first/launch-run.json"),
             "its Slurm task": (lambda f: self.sacct.update({"202_1": ("FAILED", "129:0")}),
