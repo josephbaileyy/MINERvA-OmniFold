@@ -119,6 +119,11 @@ bash connect_fs4_t0.sh <launcher sha256> <ACK-COV2D-FS4T0<FAMILY>-…> <mode> <M
 - **Window token.** The cov2d window token for smoke or full should reserve GPU node-hours. The launcher only reads
   the `reserve=` line; it does not check it.
 
+- **Checks for the refill.** `test_t0_fleet.py`: 60 OK, 0 skips. Change-only mutants: run 5 at 52cfdb86,
+  `mutants-run5.txt`, 16 of 16 killed. The outside read (codex-school gpt-6.2-sol high, excerpt packet: the whole
+  package trips P01) is in `reads/refill-read1-20261216/`. Its dispositions are in that folder's `run.txt`, and the
+  refused first packet is in `reads/refill-read1-refused-20261216/`.
+
 ## Open
 
 - No fleet window opens before E08. cov2d has not yet installed `/home/agent/.cov2d/window.lock` on the fleet, so
