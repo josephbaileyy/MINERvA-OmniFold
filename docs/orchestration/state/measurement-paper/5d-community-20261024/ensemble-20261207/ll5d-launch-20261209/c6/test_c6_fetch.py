@@ -85,10 +85,12 @@ class Fetch(unittest.TestCase):
             r = self.run_fetch(ps, name)
             self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
             out = r.stdout
-            self.assertEqual(out.count("PLANT-NORECORD-ERR"), 1, out)
+            # a task with no record: its .err gets its HEAD and its tail (PR #2223), its .out the tail only
+            self.assertEqual(out.count("PLANT-NORECORD-ERR"), 2, out)
+            self.assertIn("== HEAD main/task-0/logs/ll5d_a.err (the first 8000 of 19 bytes)\nPLANT-NORECORD-ERR\n", out)
             self.assertEqual(out.count("PLANT-NORECORD-OUT"), 1, out)
             self.assertIn("== TAIL main/task-0/logs/ll5d_a.err\nPLANT-NORECORD-ERR\n", out)
-            self.assertEqual(out.count("PLANT-STOP-NODIR-ERR"), 1, out)
+            self.assertEqual(out.count("PLANT-STOP-NODIR-ERR"), 2, out)          # a STOP member: HEAD and tail
             self.assertIn("== TAIL main/task-1/logs/ll5d_b.err\nPLANT-STOP-NODIR-ERR\n", out)
             self.assertNotIn("PLANT-PASS-ERR", out)
             self.assertNotIn("PLANT-OUTSIDE-PW", out)
@@ -117,7 +119,7 @@ class Negatives(unittest.TestCase):
         src = FETCH.read_text()
         cut = ('for root in sorted([*pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):\n'
                '    if not (root / ("debug-run.json" if root.name == "debug" else "launch-run.json")).exists():\n'
-               '        print(f"{root}\\t*")')
+               '        print(f"{root}\\t*\\t1")')
         self.assertEqual(src.count(cut), 1)
         mutated = src.replace(cut, "pass").replace(PS_LINE, "PS=@PS@\n").replace(PYL_LINE, f"PYL={sys.executable}\n")
         name = "ensemble-ll5d-rerun-20261211T000000Z"

@@ -116,6 +116,8 @@ MUTANTS = {
  'L-cancel-readback-no-all': ('ll5d_login.sh', 'q=$(timeout 20 squeue --all -u josephrb', 'q=$(timeout 20 squeue -u josephrb', 'Login'),
  # KI 127: the tee dies with the group TERM again (Linux: STOP SIGPIPE; macOS: no STOP line reaches login.log)
  'L-tee-dies-on-TERM': ('ll5d_login.sh', "exec > >(trap '' TERM; exec tee -a", 'exec > >(exec tee -a', 'Login'),
+ 'F-no-err-head': ('ll5d_fetch.sh', 'if [ "$head" = 1 ] && [[ $f == *.err ]]; then', 'if false; then', 'Fetch'),
+ 'F-err-head-on-pass': ('ll5d_fetch.sh', '{name}\\t{int(bad)}', '{name}\\t1', 'Fetch'),
 }
 
 
