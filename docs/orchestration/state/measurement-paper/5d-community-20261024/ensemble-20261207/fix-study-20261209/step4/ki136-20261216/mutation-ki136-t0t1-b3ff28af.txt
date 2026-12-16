@@ -1,0 +1,45 @@
+KI-136 #2230 slot-2 run (ops GO FLEET slot 2, 2026-12-16T18:1xZ), START/END sent to ops.
+head b3ff28afd01dae9487c9e006218fa5267b9802a8 (= ls-remote lane/ki136-srun-rc-20261216 at arm); wrapper pid 2133635, lstart Wed Dec 16 18:15:37 2026; run-only detached worktree /home/agent/t3-run-ki136b removed after END; peak processes in the run's session 132 (2 s samples).
+wrapper sha256 88e38e1afbfba539a7f5b6e97a08cd015f2f12c60d0453cba2320f76d2c1db3c
+
+FC3: DIR-WAIVER-FC3-KI136-T1-20261216 (director, GRANTED): the no-read ruling for the T0 clause extends to T1 inheriting it.
+Director's basis, checked at b3ff28af against main: the launch-byte diff in sbatch_fs4_t1.sh is the hn= line only, gaining
+T0's clause byte-for-byte; derived mechanically by LR's fs4_t1_derived.py --write (E5 table); carries 1 new runner test
+(rc 7, stderr line, jid in ledger, two check steps) + 1 mutant covering the STOP side; other .py changes are tests,
+derive tables and LR's D03 test.
+
+--- log
+START 2026-12-16T18:15:38Z head=b3ff28afd01dae9487c9e006218fa5267b9802a8 pid=2133635
+== (1) fs4_t0_mutation --only KI-136
+unmutated suite: 84 tests OK, none skipped, in the mirrored tree
+KILLED    a check step's srun rc is not tested (KI-136)    by test_a_check_step_that_srun_fails_after_its_host_line_refuses
+MUTATION CHECK :: PASS (1 mutations)
+rc1=0
+== (2) fs4_t1_runner_mutation --only KI-136
+unmutated suite: 46 tests OK, none skipped, in the mirrored tree
+KILLED    a check step's srun rc is not tested (KI-136)    by test_ki136_a_check_step_that_srun_fails_after_its_host_line_refuses
+MUTATION CHECK :: PASS (1 mutations)
+rc2=0
+== (3) test_fs4_t1_override_invariant
+----------------------------------------------------------------------
+Ran 11 tests in 0.733s
+
+OK
+rc3=0
+EXIT rc=0 end=2026-12-16T18:19:04Z wall=206s clean=yes tmp_left=0
+--- wrapper
+#!/bin/bash
+# #2230 KI-136 slot-2 run (ops GO 16T18:1xZ): (1) T0 mutant --only KI-136, (2) T1 runner mutant --only KI-136, (3) D03 test.
+# Serial, one process at a time; run-only detached worktree; timeout -k 30 1500 overall.
+W=/home/agent/t3-run-ki136b; H=b3ff28afd01dae9487c9e006218fa5267b9802a8; O=/tmp/claude-1000/s/865803049729/scratchpad/ki136run2
+[ "$(git -C "$W" rev-parse HEAD)" = "$H" ] || { echo "EXIT rc=4 head mismatch"; exit 4; }
+[ -z "$(git -C "$W" status --porcelain)" ] || { echo "EXIT rc=4 tree dirty"; exit 4; }
+export PATH=/home/agent/miniconda3/bin:$PATH PYTHONPATH= TMPDIR=$O/tmp OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+t0=$(date +%s); echo "START $(date -u +%FT%TZ) head=$H pid=$$"
+( cd "$W" && nice -n 19 timeout -k 30 1500 bash -c '
+  echo "== (1) fs4_t0_mutation --only KI-136"; python3 -B nd-unfolding/tests/fs4_t0_mutation.py --only "KI-136" --jobs 1; r1=$?; echo "rc1=$r1"
+  echo "== (2) fs4_t1_runner_mutation --only KI-136"; python3 -B nd-unfolding/tests/fs4_t1_runner_mutation.py --only "KI-136"; r2=$?; echo "rc2=$r2"
+  echo "== (3) test_fs4_t1_override_invariant"; ( cd nd-unfolding/tests && python3 -B -m unittest -v test_fs4_t1_override_invariant ) > "$TMPDIR/../d03.out" 2>&1; r3=$?; tail -4 "$TMPDIR/../d03.out"; echo "rc3=$r3"
+  [ $r1 -eq 0 ] && [ $r2 -eq 0 ] && [ $r3 -eq 0 ]' )
+rc=$?; echo "EXIT rc=$rc end=$(date -u +%FT%TZ) wall=$(( $(date +%s) - t0 ))s clean=$([ -z "$(git -C "$W" status --porcelain)" ] && echo yes || echo no) tmp_left=$(ls -A $O/tmp | wc -l)"
+exit $rc
