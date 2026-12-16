@@ -36690,6 +36690,7 @@ docs/orchestration/state/measurement-paper/phase1/mp5/prep/mp5_schema_probe.py	t
 docs/orchestration/state/measurement-paper/phase1/mp5/prep/prep_tests.out	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/phase1/mp5/prep/prep_tests.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/phase1/receipts/null-products-vs-archive.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	tracked	MACHINE	state-artifact	measurement-paper	20261216	generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/SCOPING.md	tracked	LIVE	state-artifact	measurement-scoping		open		route-only	no
 docs/orchestration/state/measurement-scoping/assigned-uncertainties/C-RESP-BINDING.md	tracked	LIVE	state-artifact	measurement-scoping		open		route-only	no
 docs/orchestration/state/measurement-scoping/assigned-uncertainties/C-RESP-SPEC.md	tracked	LIVE	state-artifact	measurement-scoping		open		route-only	no
