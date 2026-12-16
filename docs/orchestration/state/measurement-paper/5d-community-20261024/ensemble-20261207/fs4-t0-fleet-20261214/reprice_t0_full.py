@@ -5,7 +5,7 @@
                                   [--write [--out-dir DIR]]
 
 It prints a record and exits 0 when the gate passes, or 8 when it fails. With --write and a passing gate, it also
-writes full-go.txt (the five lines connect_fs4_t0.sh's full gate reads) and reprice-<job>.txt (the record) beside
+writes full-go.txt (the six lines connect_fs4_t0.sh's full gate reads) and reprice-<job>.txt (the record) beside
 this file. Commit both, as their own commit, before the full run's GO request. On a failing gate it writes nothing,
 and the full run goes back to the director.
 
@@ -23,14 +23,16 @@ git archive of M; nothing here re-derives a rate or a lane schedule. The method 
    UNIT_S x ASSUMED_FACTOR, which is a CPU-node figure. The full queue has one: B0/closure, the 40 C3 rows
    (fs4_T0B0_C3_s*). The smoke ran the same C3 workload under candidate R (fs4_T0R_w_C3_s*). So an unmeasured
    (candidate, kind) is priced at the slowest measured smoke rate of the same row family (the id without its
-   fs4_T0<tag>_[w_] prefix and _s<seed> suffix), else at max(the prior, the slowest smoke rate). It is entered into
-   project() as one proxy row and listed in the record.
+   fs4_T0<tag>_[w_] prefix and _s<seed> suffix), entered into project() as one proxy row; the record names the smoke
+   row and its rate. With no same-family smoke row there is no measured rate, and the tool exits 8 (no fallback to
+   the prior). DIR-RULING-T0-FULL-PRICING-20261216 R1.
 4. Price. Per node k, project(0, 0, measured rows + shard-8-k, measured log, lanes=LANES) gives the node's lane wall
    W_k in node-h. node_k = W_k + GATE_PRE_T0_S/3600. total = sum of node_k; max_node = max of node_k (both rounded UP
    to 4 decimals). GATE_PRE_T0_S = 0 follows fs4-readout's cap inputs (b) and the t0-fix README's reference figures
    (2.015, 1.4x = 2.821), which price the lanes only; the job's own fits() bounds the time to T0 (300 s) and the
-   readout reserve (600 s) against the TimeLimit, and both enter the reserve below.
-5. Gate (ruling C, the launcher's exit 8): 1.4 x total <= 4.0 and max_node <= 0.5.
+   readout reserve (600 s) against the TimeLimit, and both enter the reserve below (R2; full-go.txt's sixth line).
+5. Gate (ruling C as amended by DIR-RULING-T0-FULL-PRICING-20261216, the launcher's exit 8): 1.4 x total <= 5.5 and
+   max_node <= 0.5.
 6. Reserve for the cov2d window (GPU node-h): charge = NODES x min(TL_S, PRE_T0_S + max W_k + RESERVE_S) / 3600 (the
    exclusive nodes are charged until the last node and the readout finish; RESERVE_S is the job's own readout
    reserve), reserve = min(NODES x TL_S / 3600, ceil to 0.1 of 1.4 x charge).
@@ -62,7 +64,8 @@ TL_S = 45 * 60                                           # full --time=00:45:00
 PRE_T0_S = 300                                           # sbatch_fs4_t0.sh full: fits() at T0 with RESERVE_S 600, TL 2700, cap 1800
 GATE_PRE_T0_S = 0                                        # see step 4: the gate prices lanes only (precedent: capgate (b))
 RESERVE_S = 600                                          # sbatch_fs4_t0.sh full: the readout reserve
-FACTOR, GATE_TOTAL, GATE_NODE = 1.4, 4.0, 0.5            # ruling C; connect_fs4_t0.sh full gate
+FACTOR, GATE_TOTAL, GATE_NODE = 1.4, 5.5, 0.5            # ruling C (4.0 -> 5.5, DIR-RULING-T0-FULL-PRICING-20261216); connect_fs4_t0.sh
+GATE_LINE = "gate=lanes_only_excludes_pre_t0_300s_and_readout_600s"  # full-go.txt's sixth line (connect_fs4_t0.sh GRE)
 SMOKE_TASKS = 16
 PROXY = "proxy:"
 MEAS = "measured:"
@@ -88,6 +91,10 @@ PASS_RE = re.compile(r"^pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said
 
 class Refused(Exception):
     pass
+
+
+class NoRate(Exception):
+    """A full row's (candidate, kind) has no measured smoke rate, not even from its row family: exit 8."""
 
 
 def git(repo: Path, *args: str, binary: bool = False):
@@ -195,11 +202,11 @@ def price(nd: Path, q: Path, stamps: dict[int, dict[str, str]]) -> dict:
     shards = {k: p.read_queue(q / f"shard-{NODES}-{k}.tsv") for k in range(NODES)}
     measured_ck = {(c, k) for _, c, k, _ in rates}
     measured_c = {c for _, c, _, _ in rates}
-    slowest = max(r for r, _, _, _ in rates)
-    fam_rate: dict[str, float] = {}
-    for r, _, _, t in rates:
+    fam_rate: dict[str, tuple[float, str]] = {}   # family -> (slowest rate, its smoke row)
+    for r, _, _, t in sorted(rates, key=lambda x: x[3]):
         f = family(t)
-        fam_rate[f] = max(fam_rate.get(f, 0.0), r)
+        if f not in fam_rate or r > fam_rate[f][0]:
+            fam_rate[f] = (r, t)
     proxies = {}
     for rows in shards.values():
         for t, c, n in rows:
@@ -208,14 +215,15 @@ def price(nd: Path, q: Path, stamps: dict[int, dict[str, str]]) -> dict:
                 continue
             fams = sorted({family(x) for x, cc, _ in (r for q in shards.values() for r in q)
                            if (cc, p.task_kind(x)) == ck})
-            hit = [fam_rate[f] for f in fams if f in fam_rate]
-            if hit:
-                rate, basis = max(hit), f"slowest smoke rate of family {'/'.join(f for f in fams if f in fam_rate)}"
-            else:
-                rate, basis = max(p.UNIT_S * p.ASSUMED_FACTOR.get(c, 1.0), slowest), "max(prior, slowest smoke rate)"
+            missing = [f for f in fams if f not in fam_rate]
+            if missing:
+                raise NoRate(f"{c}/{ck[1]}: no measured smoke row of family {'/'.join(missing)}; there is no "
+                             f"fallback to the prior (R1)")
+            hit = sorted((fam_rate[f] for f in fams), key=lambda x: (-x[0], x[1]))
+            rate, row = hit[0]
             if ck not in proxies:
                 pid = f"{PROXY}{c}_{ck[1]}" + ("_stability_" if ck[1] == "stability" else "")
-                proxies[ck] = {"id": pid, "rate_s": rate, "basis": basis}
+                proxies[ck] = {"id": pid, "rate_s": rate, "row": row, "family": family(row)}
                 m_queue.append((pid, c, 1))
                 m_rec[pid] = {"start": 0.0, "end": rate}
     wall = {}
@@ -240,7 +248,8 @@ def price(nd: Path, q: Path, stamps: dict[int, dict[str, str]]) -> dict:
         "smoke_per_unfold_s": {key: {"n": len(v), "mean": sum(v) / len(v), "min": min(v), "max": max(v)}
                                for key, v in sorted(by_ck.items())},
         "full_unfolds_per_candidate_kind": dict(sorted(rows_ck.items())),
-        "unmeasured_priced_at": {f"{c}/{k}": {"rate_s": v["rate_s"], "basis": v["basis"]} for (c, k), v in sorted(proxies.items())},
+        "unmeasured_priced_at": {f"{c}/{k}": {"rate_s": v["rate_s"], "row": v["row"], "family": v["family"]}
+                                 for (c, k), v in sorted(proxies.items())},
         "node_wall_node_h": {str(k): round(v, 6) for k, v in wall.items()},
         "node_node_h": {str(k): v for k, v in node.items()},
         "total_nodeh": total, "max_node_nodeh": max_node,
@@ -267,6 +276,9 @@ def main(argv=None) -> int:
     except Refused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 3
+    except NoRate as e:
+        print(f"GATE FAIL: {e}: the full run returns to the director", file=sys.stderr)
+        return 8
     rec = {"schema": "fs4-t0-reprice/1", "receipt": a.receipt.rstrip("/"), "smoke_job": job, **rec}
     text = json.dumps(rec, indent=1, sort_keys=True) + "\n"
     sys.stdout.write(text)
@@ -275,7 +287,7 @@ def main(argv=None) -> int:
               f"{GATE_NODE} do not both hold: the full run returns to the director", file=sys.stderr)
         return 8
     go = (f"M={M}\nsmoke_job={job}\nreceipt={rec['receipt']}\n"
-          f"total_nodeh={rec['total_nodeh']:.4f}\nmax_node_nodeh={rec['max_node_nodeh']:.4f}\n")
+          f"total_nodeh={rec['total_nodeh']:.4f}\nmax_node_nodeh={rec['max_node_nodeh']:.4f}\n{GATE_LINE}\n")
     if a.write:
         (a.out_dir / "full-go.txt").write_text(go)
         (a.out_dir / f"reprice-{job}.txt").write_text(text)

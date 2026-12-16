@@ -36,8 +36,7 @@ class Reprice(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="rpt-"))
         os.chmod(cls.tmp, 0o700)
-        q = cls.tmp / "q"
-        nd, cls.q = rp.regenerate_queue(REPO, cls.tmp / "regen")
+        cls.nd, cls.q = rp.regenerate_queue(REPO, cls.tmp / "regen")
         cls.smoke = {k: [l.split("\t")[0] for l in (cls.q / f"smoke-2-{k}.tsv").read_text().splitlines()
                          if l and not l.startswith("#")] for k in range(2)}
 
@@ -100,7 +99,8 @@ class Reprice(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in out.iterdir()), ["full-go.txt", f"reprice-{JOB}.txt"])
         go = (out / "full-go.txt").read_text()
         self.assertEqual(go, f"M={rp.M}\nsmoke_job={JOB}\nreceipt={REL}\ntotal_nodeh={rec['total_nodeh']:.4f}\n"
-                             f"max_node_nodeh={rec['max_node_nodeh']:.4f}\n")
+                             f"max_node_nodeh={rec['max_node_nodeh']:.4f}\n"
+                             f"gate=lanes_only_excludes_pre_t0_300s_and_readout_600s\n")
         self.assertEqual(json.loads((out / f"reprice-{JOB}.txt").read_text()), rec)
 
     def test_full_go_is_the_form_the_launchers_full_gate_accepts(self):
@@ -116,31 +116,50 @@ class Reprice(unittest.TestCase):
         self.assertEqual(r.returncode, 0, (go, r.stderr))
 
     def test_a_slow_smoke_fails_the_gate_and_writes_nothing(self):
-        repo, out = self.receipt(rate=700.0)
+        repo, out = self.receipt(rate=900.0)
         r = self.tool(repo, out, "--write")
         self.assertEqual(r.returncode, 8, r.stderr)
         self.assertIn("GATE FAIL", r.stderr)
         self.assertEqual(list(out.iterdir()), [])
         self.assertFalse(json.loads(r.stdout)["gate"]["pass"])
 
-    def test_the_gate_edge_is_1_4_x_total_against_4_0(self):
-        lo, hi = self.receipt(rate=600.0), self.receipt(rate=660.0)
-        a, b = json.loads(self.tool(*lo).stdout), json.loads(self.tool(*hi).stdout)
-        self.assertLessEqual(1.4 * a["total_nodeh"], 4.0)
+    def test_the_gate_edge_is_1_4_x_total_against_5_5(self):
+        """DIR-RULING-T0-FULL-PRICING-20261216: 5.5 (was 4.0). 660 s/unfold failed under 4.0 and passes now."""
+        lo, mid, hi = self.receipt(rate=660.0), self.receipt(rate=860.0), self.receipt(rate=900.0)
+        a, m, b = (json.loads(self.tool(*x).stdout) for x in (lo, mid, hi))
+        self.assertGreater(1.4 * a["total_nodeh"], 4.0)
         self.assertTrue(a["gate"]["pass"])
-        self.assertGreater(1.4 * b["total_nodeh"], 4.0)
+        self.assertLessEqual(1.4 * m["total_nodeh"], 5.5)
+        self.assertTrue(m["gate"]["pass"])
+        self.assertGreater(1.4 * b["total_nodeh"], 5.5)
         self.assertFalse(b["gate"]["pass"])
-        self.assertLessEqual(b["max_node_nodeh"], 0.5)  # 4.0 binds before the per-node 0.5
 
     def test_b0_closure_is_priced_at_the_slowest_smoke_c3_rate(self):
         c3 = [t for ids in self.smoke.values() for t in ids if rp.family(t) == "C3"]
         self.assertEqual(len(c3), 2)
         repo, out = self.receipt(rate=450.0, rates={c3[0]: 500.0, c3[1]: 610.0})
         rec = json.loads(self.tool(repo, out).stdout)
-        self.assertEqual(rec["unmeasured_priced_at"]["B0/closure"]["rate_s"], 610.0)
-        self.assertIn("family C3", rec["unmeasured_priced_at"]["B0/closure"]["basis"])
+        self.assertEqual(rec["unmeasured_priced_at"]["B0/closure"],
+                         {"rate_s": 610.0, "row": c3[1], "family": "C3"})
         slow = json.loads(self.tool(*self.receipt(rate=450.0, rates={c3[0]: 900.0, c3[1]: 900.0})).stdout)
         self.assertGreater(slow["total_nodeh"], rec["total_nodeh"])
+
+    def test_no_same_family_smoke_row_fails_the_gate_without_the_prior(self):
+        """R1: with no measured C3 smoke row, B0/closure has no rate: NoRate (exit 8), never UNIT_S."""
+        q2 = Path(tempfile.mkdtemp(prefix="q2-", dir=self.tmp))
+        for f in self.q.iterdir():
+            q2.joinpath(f.name).write_text(f.read_text().replace("_w_C3_s", "_w_X3_s"))
+        stamps = {k: {} for k in range(2)}
+        for k, ids in self.smoke.items():
+            for t in ids:
+                t2 = t.replace("_w_C3_s", "_w_X3_s")
+                stamps[k][f"{t2}.start"] = "1000.0\n"
+                stamps[k][f"{t2}.end"] = "1450.0\n"
+        with self.assertRaises(rp.NoRate) as cm:
+            rp.price(self.nd, q2, stamps)
+        self.assertIn("family C3", str(cm.exception))
+        self.assertEqual(rp.price(self.nd, self.q, {k: {n.replace("_w_X3_s", "_w_C3_s"): v for n, v in s.items()}
+                                                    for k, s in stamps.items()})["unmeasured_priced_at"]["B0/closure"]["rate_s"], 450.0)
 
     def test_the_family_of_a_row(self):
         self.assertEqual(rp.family("fs4_T0R_w_C3_s800000"), "C3")

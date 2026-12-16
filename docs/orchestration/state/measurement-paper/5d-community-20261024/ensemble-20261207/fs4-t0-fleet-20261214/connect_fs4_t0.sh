@@ -18,7 +18,8 @@
 # (ssh-keygen -L inside certleft; DIR-RULING-CERT-GATE-ONE-FORM-20261214) (exit 4); the snapshots name no .tape path
 # (exit 6); M is a commit and every bound row of the login snapshot is M's blob in this checkout (exit 7; not fetch);
 # full only: the committed full-go.txt names M, the smoke's committed fetch receipt (readout 0, its DONE, no STOP) and a
-# repricing within the gate 1.4 x total <= 4.0 node-h, every node <= 0.5 (exit 8).
+# repricing within the gate 1.4 x total <= 5.5 node-h (DIR-RULING-T0-FULL-PRICING-20261216; was 4.0), every node <= 0.5,
+# its sixth line recording that the gate prices lanes only (exit 8).
 # OUT=$OUTROOT/<mode>-<UTC>/ gets preflight.txt (the gates line), s.out.txt (stdout), s.err.txt, s-rc.txt,
 # script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt; a fetch's stdout is fetch.out (the
 # tar: .gitignore's *.out keeps it out of every commit), its stderr fetch.err.txt, then pass-check.txt, tar-list.txt,
@@ -283,19 +284,21 @@ if [ "$MODE" != fetch ]; then
 fi
 if [ "$MODE" = full ]; then
   # The repricing gate (ruling C): a commit between the smoke's GO and this one. full-go.txt, committed and clean here,
-  # is exactly five lines; its receipt= is the smoke fetch's committed OUT (this driver's fetch smoke, root/ unpacked).
+  # is exactly six lines (reprice_t0_full.py writes it); its receipt= is the smoke fetch's committed OUT (this driver's
+  # fetch smoke, root/ unpacked). The sixth line is fixed: the gate total prices lanes only, and the time to T0 (300 s)
+  # and the readout reserve (600 s) are in the window's reserve, not the gate (DIR-RULING-T0-FULL-PRICING-20261216 R2).
   top=$("$GIT" -C "$HERE" rev-parse --show-toplevel) || { echo "REFUSED: full-go: git toplevel"; exit 8; }
   "$GIT" -C "$HERE" ls-files --error-unmatch full-go.txt > /dev/null 2>&1 || { echo "REFUSED: full-go: no committed full-go.txt"; exit 8; }
   dirty=$("$GIT" -C "$HERE" status --porcelain -- full-go.txt) || { echo "REFUSED: full-go: git status"; exit 8; }
   [ -z "$dirty" ] || { echo "REFUSED: full-go: full-go.txt has an uncommitted change"; exit 8; }
   gorel=$("$GIT" -C "$HERE" ls-files --full-name -- full-go.txt) || { echo "REFUSED: full-go: path"; exit 8; }
   go=$("$GIT" -C "$top" show "HEAD:$gorel") || { echo "REFUSED: full-go: git show"; exit 8; }
-  GRE=$'^M=([0-9a-f]{40})\nsmoke_job=([1-9][0-9]{0,11})\nreceipt=(docs/orchestration/[A-Za-z0-9._/-]+)\ntotal_nodeh=([0-9]{1,2}(\\.[0-9]{1,4})?)\nmax_node_nodeh=([0-9](\\.[0-9]{1,4})?)$'
-  [[ "$go" =~ $GRE ]] || { echo "REFUSED: full-go: full-go.txt is not the five-line form"; exit 8; }
+  GRE=$'^M=([0-9a-f]{40})\nsmoke_job=([1-9][0-9]{0,11})\nreceipt=(docs/orchestration/[A-Za-z0-9._/-]+)\ntotal_nodeh=([0-9]{1,2}(\\.[0-9]{1,4})?)\nmax_node_nodeh=([0-9](\\.[0-9]{1,4})?)\ngate=lanes_only_excludes_pre_t0_300s_and_readout_600s$'
+  [[ "$go" =~ $GRE ]] || { echo "REFUSED: full-go: full-go.txt is not the six-line form"; exit 8; }
   gm=${BASH_REMATCH[1]}; gj=${BASH_REMATCH[2]}; gr=${BASH_REMATCH[3]}; gt=${BASH_REMATCH[4]}; gx=${BASH_REMATCH[6]}
   [ "$gm" = "$M" ] || { echo "REFUSED: full-go: it names M=$gm, not $M"; exit 8; }
   case "/$gr/" in */../*|*/./*|*//*) echo "REFUSED: full-go: receipt= is not a plain repo path"; exit 8 ;; esac
-  /usr/bin/awk -v t="$gt" -v x="$gx" 'BEGIN { exit !(1.4 * t <= 4.0 && x <= 0.5) }' || { echo "REFUSED: full-go: the repricing fails the gate (1.4 x $gt <= 4.0, per node $gx <= 0.5)"; exit 8; }
+  /usr/bin/awk -v t="$gt" -v x="$gx" 'BEGIN { exit !(1.4 * t <= 5.5 && x <= 0.5) }' || { echo "REFUSED: full-go: the repricing fails the gate (1.4 x $gt <= 5.5, per node $gx <= 0.5)"; exit 8; }
   pc=$("$GIT" -C "$top" show "HEAD:$gr/pass-check.txt" 2>/dev/null) || { echo "REFUSED: full-go: the receipt has no committed pass-check.txt"; exit 8; }
   [[ "$pc" =~ ^pass-check:\ ssh_rc=0\ tar_rc_lines=1\ tar_rc0=1\ fetch_said=([0-9]+)\ tar_members=([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] \
     || { echo "REFUSED: full-go: the smoke fetch's pass-check did not pass"; exit 8; }
@@ -307,7 +310,7 @@ if [ "$MODE" = full ]; then
     ! "$GIT" -C "$top" cat-file -e "HEAD:$gr/root/log-smoke/$s" 2> /dev/null || { echo "REFUSED: full-go: the smoke left log-smoke/$s"; exit 8; }
   done
   "$GIT" -C "$top" cat-file -e "HEAD:$gr/root/fs4_t0_smoke_$gj.out.txt" 2> /dev/null || { echo "REFUSED: full-go: the receipt has no fs4_t0_smoke_$gj.out.txt"; exit 8; }
-  echo "full-go: M, smoke job $gj (readout 0, 16 of 16 ended), repricing 1.4 x $gt <= 4.0 and per node $gx <= 0.5"
+  echo "full-go: M, smoke job $gj (readout 0, 16 of 16 ended), repricing 1.4 x $gt <= 5.5 and per node $gx <= 0.5"
 fi
 GATES="gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, window to $lb, $power, cert ${left}s"
 echo "$GATES"
