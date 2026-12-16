@@ -682,6 +682,8 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
         check_anchors_139(table, spec, anchors, wrapper)
     if cls == "setA139":
         check_setA139(table, members, wrapper)
+    if cls in REBIND139:
+        check_rebind139(table, cls, wrapper)
     if spec.get("per_member_tables"):
         dump_tables_139(table, spec, members, anchors, wrapper)
         return members
@@ -816,6 +818,68 @@ def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
         raise Refused("the setA139 table step is not a DEF 139 s5p_numerics --make-table")
     if table.get("table") != SA139_TABLE_STEP:
         raise Refused("the setA139 table step is not the class's exact command (the first member's argv)")
+
+
+#: the rebind classes' class-defining values (DIR-RULING-INPUTS-139-REBIND-20261216; make_arrays_a_tables.py's
+#: build_laterals139 / build_periods139): the producer each member runs at, the frozen roster, the DEF 139 manifest,
+#: and the ONE validation, read from its COMMITTED fetch (a fixed path and sha256 for laterals' section-8 run 3; the
+#: final-members p-only fetch for periods, whose fetch dir is named when it lands)
+_ENS = PKG.rsplit("/", 1)[0]
+REBIND139 = {
+    "laterals139": {"producer": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+                    "roster": f"{PKG}/tables/rosters/laterals-139.tsv",
+                    "fetch": re.compile(re.escape(f"{_ENS}/lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out")),
+                    "fetch_sha256": "daa668879b02ea9785b41ed28bd2b646dbe8f1f7ae2fe05ed99e79a347174015",
+                    "done": "/pscratch/sd/j/josephrb/ensemble-latredump-20261210b/main/BeamAngleX_0/ensemble_data.done"},
+    "periods139": {"producer": "2c96065956d59b29a1ec0e7c611d52536f92a785",
+                   "roster": f"{PKG}/tables/rosters/periods-139.tsv",
+                   "fetch": re.compile(re.escape(f"{_ENS}/final-members-20261210/p-only-run/fetch-") +
+                                       r"[0-9]{8}T[0-9]{6}Z/s\.out"),
+                   "fetch_sha256": None,
+                   "done": "/pscratch/sd/j/josephrb/ensemble-final-ponly-20261211/main/mP/ensemble_data.done"}}
+REBIND139_INPUTS = f"{_ENS}/inputs-139-rebind-20261216/inputs-139-rebind.json"
+
+
+def check_rebind139(table: dict, cls: str, wrapper: Path) -> None:
+    """laterals139's / periods139's class-defining values, beyond check_table_139's agreement checks: the producer,
+    the roster and the rebind manifest by path, and the validation's done marker and digest exactly the block its
+    COMMITTED fetch dumps at that path, the fetch read at its pinned bytes (M4 of setA139, for these classes)."""
+    want = REBIND139[cls]
+    if table.get("producer_commit") != want["producer"]:
+        raise Refused(f"the {cls} table's producer is not {want['producer']}")
+    if obj(table.get("roster")).get("path") != want["roster"] or \
+            obj(table.get("input_manifest")).get("path") != REBIND139_INPUTS:
+        raise Refused(f"the {cls} table's roster or input manifest is not the class's")
+    [v] = obj(table.get("validations")).values()
+    fetch, fsha = str(obj(v).get("fetch")), str(obj(v).get("fetch_sha256"))
+    if not want["fetch"].fullmatch(fetch) or not HEX64.fullmatch(fsha) or \
+            (want["fetch_sha256"] is not None and fsha != want["fetch_sha256"]):
+        raise Refused(f"the {cls} validation names no committed fetch of the class's validation at its sha256")
+    if obj(v).get("done") != want["done"]:
+        raise Refused(f"the {cls} validation is not the done marker {want['done']}")
+    marker = fetch_block_once(plain_committed(wrapper, fetch, fsha, f"the {cls} validation's fetch"), want["done"], fetch)
+    if hashlib.sha256(marker).hexdigest() != v.get("sha256"):
+        raise Refused(f"the {cls} validation is not the done marker {fetch} dumps at {want['done']}")
+
+
+def fetch_block_once(raw: bytes, path: str, what: str) -> bytes:
+    """The ONE ``== FILE <path>`` block of a fetch whose evidence blocks and log tails interleave (lateral-redump's and
+    final-members' fetchers): its header must be the only occurrence of ``== FILE <path> `` anywhere in the bytes, so a
+    header forged in a log tail -- before the real one, or one whose byte count swallows it -- refuses; the body is its
+    header's byte count, sha256 and newline."""
+    key = f"== FILE {path} ".encode()
+    if raw.count(key) != 1:
+        raise Refused(f"{what}: {path} is not printed exactly once ({raw.count(key)} headers)")
+    i = raw.index(key)
+    j = raw.find(b"\n", i)
+    m = cp.FILE_HEAD.fullmatch(raw[i:j if j >= 0 else len(raw)])
+    if (i and raw[i - 1:i] != b"\n") or j < 0 or not m or m[1].decode() != path:
+        raise Refused(f"{what}: the {path} header is not a whole == FILE line")
+    n = int(m[3])
+    body = raw[j + 1:j + 1 + n]
+    if len(body) != n or raw[j + 1 + n:j + 2 + n] != b"\n" or hashlib.sha256(body).hexdigest() != m[2].decode():
+        raise Refused(f"{what}: the block {path} is not its header's bytes, sha256 and newline")
+    return body
 
 
 def check_anchors_139(table: dict, spec: dict, anchors: list[dict], wrapper: Path) -> None:

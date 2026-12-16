@@ -68,7 +68,7 @@ class Refused(Exception):
 
 
 def git(*args, binary=False):
-    r = subprocess.run(["git", *args], capture_output=True)
+    r = subprocess.run(["git", "-C", str(HERE), *args], capture_output=True)      # this checkout, whatever the cwd
     if r.returncode != 0:
         raise Refused(f"git {' '.join(args)}: rc {r.returncode}: {r.stderr.decode(errors='replace').strip()}")
     return r.stdout if binary else r.stdout.decode()
