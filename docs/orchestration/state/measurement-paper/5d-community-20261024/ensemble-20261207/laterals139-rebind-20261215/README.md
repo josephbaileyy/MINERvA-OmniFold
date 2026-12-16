@@ -118,3 +118,7 @@ to compare them to. They are admitted on:
 ## Read 1
 
 `reads/read1-7ef8a342-codex-school/`: NOT GO-READY (1 BLOCKER, 7 MAJOR, 12 MINOR); dispositions in `response.txt`.
+
+## Mutant runs
+
+`mutant-runs/20261216-7a97573e/`: the full set at 7a97573e killed 69 of 72. The two kills by ERROR lines only were read; both are real. The three survivors were test gaps. Commit 4dbe5117 adds one test for each, and a run of those three alone killed 3 of 3, for a total of 72 of 72. The details are in that directory's README.txt.
