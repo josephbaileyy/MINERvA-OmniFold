@@ -116,7 +116,9 @@ def latunf_expect(repo, commit) -> dict[str, str]:
         m = re.fullmatch(r"latunf_([A-Za-z_]+_[01])", toks[0])
         if m is None or m.group(1) in out or toks[1] != "s5p_numerics.py":
             raise Refused(f"{LATUNF}:{n} is not one lateral s5p_numerics line")
-        out[m.group(1)] = mpt.option(toks[2:], "--expect-npz-sha256")
+        if any(x.startswith("--expect-npz-sha256=") for x in toks):          # read 1: the other spelling refuses
+            raise Refused(f"{LATUNF}:{n} spells --expect-npz-sha256 with '='")
+        out[m.group(1)] = mpt.option(toks[2:], "--expect-npz-sha256")       # exactly once (mpt.option)
     if set(out) != set(ENDPOINTS):
         raise Refused(f"{LATUNF}:2-11 name {sorted(out)}, not the ten endpoints")
     return out
@@ -162,11 +164,13 @@ def kept_v2(repo, commit, E, st, v2_path) -> str:
             raise Refused(f"{E}: its {k} step is not rc 0")
     if JOBS[E][0] == PROD:
         log = mpt.show(repo, commit, f"{PROD}/out/driver-config-prod-{E}.log").splitlines()
-        if not any(l.startswith(f"RESULT ok verify-{E} ") for l in log):
-            raise Refused(f"{E}: the prod driver log has no RESULT ok line")
+        res = [l for l in log if l.startswith("RESULT ")]               # read 1: ONE unambiguous result
+        if len(res) != 1 or not res[0].startswith(f"RESULT ok verify-{E} "):
+            raise Refused(f"{E}: the prod driver log has no RESULT ok line (or more than one RESULT line)")
     else:
-        job = mpt.show(repo, commit, f"{PILOT2}/sacct-job.txt").strip().split("|")
-        if job[1:4] != ["eav139_b2pil", "COMPLETED", "0:0"]:
+        rows = mpt.show(repo, commit, f"{PILOT2}/sacct-job.txt").strip().splitlines()
+        job = rows[0].split("|") if len(rows) == 1 else []              # read 1: ONE well-formed record
+        if len(job) < 4 or not job[0].isdigit() or job[1:4] != ["eav139_b2pil", "COMPLETED", "0:0"]:
             raise Refused(f"{E}: pilot 2's job is not eav139_b2pil COMPLETED 0:0: {job[:4]}")
     return sums(repo, commit, E)[f"lat_{E}_v2.npz"]
 

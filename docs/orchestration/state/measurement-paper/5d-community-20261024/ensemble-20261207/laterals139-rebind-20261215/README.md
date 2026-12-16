@@ -36,6 +36,11 @@ The inputs (`tables/rebind139.json`, built by `make_rebind_table.py` from commit
 | 8 bands (BeamAngleX_0, BeamAngleY_0/1, MuonResolution_0/1, MINERvA_0/1: binding-2 prod; BeamAngleX_1: pilot 2) | the job's C-EXACT and check at rc 0, plus its SHA256SUMS row | the job's consume-bkg read-back = SHA256SUMS row |
 | MINOS_0, MINOS_1 | C-EXACT DIFFER (rc 3), released by ERRATUM §10.11: the ledger's last row is RELEASED, and the release-phase pins-check (MINOS_1 release, MINOS_0 rerun) verified that file at that digest | consume-bkg read-back |
 
+The MINOS release ledger is the approval authority for those two bands (ERRATUM §10.11). The table binds the ledger's
+last row and the pins-check, not the ratio evidence the row cites. A consume record binds the source path and its
+read-back digest; it carries no destination path. Each background's path is the binding-2 output dir, and the job
+reads it at its pin (the driver's own pinned read, then the tool's), so a wrong file at that path refuses.
+
 Each source dump must be the laterals' 135 task line's `--expect-npz-sha256` (`state/s5p/s3-latunfold-tasks.tsv`
 lines 2–11), which makes it the dump the 135 class unfolded. No path read or written lies under the fence's 36 cov2d
 protected paths.
@@ -49,7 +54,7 @@ caffeinate), so it is not used.
 |---|---|
 | `connect_rebind.sh` | `connect_arrays_a.sh` with only the modes, scripts, pins, PW names, OUT root and blinding rows changed. `connect-vs-arrays-a.diff` is the whole difference (a test regenerates it). Generator: `mk_connect.py`. |
 | `login_rebind.sh` | glue plus `verify-arrays-20261211/login_verify.sh` lines 56–100, 257–275 (VDIR→PW), 301–319 and 325–376, all VERBATIM (generator `mk_login.py`; a test compares them). Its `SB=(…)` line is `login_arrays_a.sh:279` verbatim; it asks for `-q debug` and reads back `debug` or `gpu_debug`. |
-| `sbatch_rebind.sh` | the job: its own scontrol record must show Account m3246_g, QOS **exactly** debug or gpu_debug, one node and a GPU TRES; the clone must be clean at M; the bound blobs must match; the interpreter must be 3.11 and import numpy under an empty environment |
+| `sbatch_rebind.sh` | the job: its own scontrol record (exactly one, each checked key exactly once) must show JobId this job, Account m3246_g, QOS **exactly** debug or gpu_debug, NumNodes 1 or 1-1, TresPerNode gres/gpu:4 and AllocTRES with exactly one gres/gpu=4. These fields come from real records: arrays-a's debug job 62989600 (`arrays-a-run-20261211/fetch-20261211T024754Z/s.out` lines 5 and 101). The clone must be clean at M; the bound blobs must match; the interpreter must be 3.11 and import numpy under an empty environment |
 | `rebind_139.py` | the driver: preflight (login) and run (job) |
 | `fetch_rebind.sh` | read-only: sacct, the logs, run.json, SHA256SUMS, records and per-endpoint tool output; each npz is listed by digest only |
 | `fill_rebind_pins.py` | fills the login's BOUND block (driver, job script, table, tool, fence) and TSPEC, plus the connect's SL/SF pins; `--check` fails on drift |
@@ -81,15 +86,35 @@ The tests cover:
 - the login's early refusals and the fetch;
 - the pins.
 
+## Stage 2's admission of this stage's outputs
+
+The fetch only reports. It exits 0 even when the job is pending or failed, and it never decides. Stage 2's table
+generator must refuse unless the committed fetch shows all of the following:
+- the job in `rebind.jobid` at sacct `COMPLETED 0:0`;
+- `out/run.json` with verdict PASS, `wrapper_head` = M, `tool_sha256` = 2398410e and `table_sha256` = this table;
+- for each of the ten endpoints, the same path, size and digest in `run.json`, `SHA256SUMS`, `records/<E>.json`,
+  the tool's `rebind.out` and the fetch's MANIFEST rows.
+
+Only then are the ten digests pinned. The patched inputs keep their binding-2 admission (above, including the MINOS
+erratum).
+
 ## U-B's bytes, and what is DECLARED
 
-The director asked for a test that the rebind reproduces U-B 2e's rebind bytes on one endpoint. That is not possible
-byte for byte: the zip timestamps differ on every run. What *is* reproducible is tested
-(`Driver.test_two_runs_give_the_same_arrays_and_meta_only_the_zip_timestamps_may_differ`): two independent runs give
-the same zip members with the same decompressed bytes. The arrays are the input's, bit for bit, and the meta is the
-input's with the three rebind fields set. Because the tool records its own blob digest, a run from a clone at M
-writes U-B's meta form exactly.
+The director asked for a test that the rebind reproduces U-B 2e's rebind bytes on one endpoint. No U-B artifact
+exists for these inputs: U-B rebound C_resp backgrounds, not laterals. File bytes are not a stable target anyway:
+np.savez_compressed writes zip member timestamps from the clock, and the deflate stream can depend on the zlib
+build. So the job checks the *content* in place. The output's three arrays must equal the pinned background's (dtype,
+shape and bytes). Its meta must be exactly the background's meta with `npz_sha256`, `eavail139_rebound_from` and
+`eavail139_rebind_code_sha256` set, which is U-B's form, since the tool records its own blob digest. run.json records
+the Python, numpy and zlib versions. A test (`Driver.test_two_runs_give_the_same_arrays_and_meta_only_the_zip_timestamps_may_differ`)
+shows that two independent runs give identical zip members and decompressed bytes.
 
-DECLARED (stage 2): the laterals139 members are **reference-free**. No 139 lateral reference exists to compare them
-to. Their admission rests on C-SAMECODE with §8 run 3 (wrapper code shas equal) and on C-INPUT pins from the stage-1
-fetch.
+DECLARED (stage 2): the laterals139 members are **reference-free**. No matched 139 lateral *unfold* reference exists
+to compare them to. They are admitted on:
+- C-SAMECODE with §8 run 3 (wrapper code shas equal);
+- C-INPUT pins from two sources: the rebound backgrounds from this stage's fetch (above), and the patched inputs
+  from binding 2's admission evidence, including the MINOS erratum.
+
+## Read 1
+
+`reads/read1-7ef8a342-codex-school/`: NOT GO-READY (1 BLOCKER, 7 MAJOR, 12 MINOR); dispositions in `response.txt`.

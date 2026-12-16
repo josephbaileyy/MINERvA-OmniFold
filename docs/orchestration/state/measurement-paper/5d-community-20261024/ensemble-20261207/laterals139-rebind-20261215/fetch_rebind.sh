@@ -3,7 +3,7 @@
 # Read-only: it prints what one rebind PW holds, for the laptop to commit UNREAD. verify-arrays' fetch_verify.sh with
 # the PW in place of a VDIR and this package's files (the plain-file rule, show and the manifest are carried VERBATIM).
 # Printed: sacct of PW/rebind.jobid; then FILE sections (sha256, bytes, content) for the job log, login.log,
-# cancel.txt, bound.sha256 and out/{run.json, SHA256SUMS, records/<E>.json, <E>/rebind.out, <E>/rebind.err}; then a
+# cancel.txt, bound.sha256, rebind.jobid-cluster (a cluster-routed submit only) and out/{run.json, SHA256SUMS, records/<E>.json, <E>/rebind.out, <E>/rebind.err}; then a
 # MANIFEST of every non-directory entry under PW except deploy/ (sha256 and size, so each rebound npz is listed by its
 # digest, never printed; SKIPPED for a symlink, a hard link, a special file or a name with a newline, %q-quoted).
 # Content is printed only from a PLAIN file: every component below PW a real directory or file, no symlink, one hard
@@ -54,7 +54,7 @@ if [ -n "$id" ]; then
   echo "== sacct $id"
   sacct -j "$id" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
 fi
-for f in "$PW"/job-*.out "$PW"/login.log "$PW"/cancel.txt "$PW"/bound.sha256 \
+for f in "$PW"/job-*.out "$PW"/login.log "$PW"/cancel.txt "$PW"/bound.sha256 "$PW"/rebind.jobid-cluster \
          "$PW"/out/run.json "$PW"/out/SHA256SUMS "$PW"/out/records/*.json "$PW"/out/*/rebind.out "$PW"/out/*/rebind.err; do
   plain "$f"; prc=$?
   if [ "$prc" = 0 ]; then show "$f"

@@ -22,16 +22,19 @@ head = r'''#!/bin/bash
 # is carried over VERBATIM (generator mk_login.py; a test compares the ranges), with a NEW PW in place of a VDIR
 # inside an existing one. In order, each refusing with STOP before any sbatch:
 #   1. the arguments; ENS_DRY_RUN and Slurm input variables are not in the environment;
-#   2. no ensrbd job is queued and no cov2d job is unended;
-#   3. PW = $P/ensemble-rebind139-<UTC>, made NEW (exclusive mkdir, 0700): the only place anything is written;
-#   4. a fresh clone at M into PW/deploy/wrapper, clean, and the bound blobs (the BOUND block), the table's digest;
-#   5. the PREFLIGHT (rebind_139.py --pass preflight): the table, the tool blob, the fence, every input lstat'd (no
+#   2. no ensrbd job is queued (all partitions, hidden ones too) and no job of the protected lane is unended;
+#   3. iris: this job's node-h within half the m3246_g balance (exact); pscratch headroom for the clone AND the
+#      outputs, checked BEFORE anything is written (read 1);
+#   4. PW = $P/ensemble-rebind139-<UTC>, made NEW (exclusive mkdir, 0700): the only place anything is written;
+#   5. a fresh clone at M into PW/deploy/wrapper, clean, and the bound blobs (the BOUND block), the table's digest;
+#   6. the PREFLIGHT (rebind_139.py --pass preflight): the table, the tool blob, the fence, every input lstat'd (no
 #      input is opened on the login; no CFS path is named);
-#   6. iris: this job's node-h within half the m3246_g balance (exact); pscratch headroom;
 #   7. sbatch --hold of a PRIVATE copy of the bound job script with arrays-a's flags VERBATIM
 #      (login_arrays_a.sh:279 `SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)`), QOS debug,
 #      TL 00:30:00, read back (ONE record, name, account, QOS debug or gpu_debug, time limit, one node, not an array,
-#      gres/gpu:4, held), then released.
+#      gres/gpu:4, held); just before the release, no OTHER ensrbd job may be queued (read 1: two concurrent logins
+#      both stop, and both jobs are cancelled); then released. A cluster-routed sbatch answer (<id>;<cluster>) is
+#      cancelled at once with scancel -M and the queue read back (read 1).
 # SUBMITTED is published LAST (arrays-a's publish). Any way out before DONE cancels the job. Not under set -u.
 M=$1; MODE=$2
 J=ensrbd
@@ -57,7 +60,7 @@ bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB
 for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
   [ -z "${!v+x}" ] || { echo "login env: $v=[${!v}] (unset)"; unset "$v"; }; done
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE pid=$$"
-sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+sq=$(squeue --me -a -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the queued jobs"; exit 2; }
 [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
@@ -65,6 +68,8 @@ sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo 
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
   || { echo "STOP could not read sacct's rows"; exit 2; }
 [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+'''
+mid1b = r'''
 JN=${J}_lat
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 PW=$P/ensemble-rebind139-$TS
@@ -106,13 +111,24 @@ NAMES=("$JN")
 vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "$JN" --chdir "$PW" -o "$PW/job-%j.out" \
      "$JOB" "$PW" "$M" "$W/$TSPEC") || stop "sbatch rebind"
 if [[ ! $vj =~ ^[0-9]+$ ]]; then
-  if [[ $vj =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]]; then
-    NAMES=(); stop "sbatch rebind printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"
+  if [[ $vj =~ ^([0-9]+)\;([A-Za-z0-9_-]+)$ ]]; then
+    cid=${BASH_REMATCH[1]}; cl=${BASH_REMATCH[2]}; NAMES=()
+    echo "$vj" > "$PW/rebind.jobid-cluster"
+    timeout 20 scancel -M "$cl" "$cid"; crc=$?
+    cq=$(timeout 20 squeue -M "$cl" -h -j "$cid" -o '%T' 2>&1); cqrc=$?
+    left=$(awk '!/^CLUSTER:/ && NF && $1 != "CANCELLED" && $1 != "COMPLETING"' <<< "$cq")
+    if [ "$crc" = 0 ] && [ "$cqrc" = 0 ] && [ -z "$left" ]; then
+      stop "sbatch rebind printed [$vj]: a cluster-routed job, cancelled (scancel -M $cl $cid; queue after [${cq//$'\n'/;}])"
+    fi
+    stop "sbatch rebind printed [$vj]: a cluster-routed job stays HELD; the cancel was not confirmed (scancel rc $crc, squeue rc $cqrc [${cq//$'\n'/;}]): cancel it by hand with scancel -M $cl $cid"
   fi
   stop "sbatch rebind printed [$vj], not a job id (the name-based cancel runs)"
 fi
 JOBS+=("$vj"); echo "$vj" > "$PW/rebind.jobid" || stop "rebind.jobid"
 jobcheck "$vj" debug "$TL" "$JN"
+sq2=$(squeue --me -a -h -o '%i %j') || stop "squeue (the re-check before release) failed"
+others=$(awk -v j="$J" -v me="$vj" 'index($2, j) == 1 && $1 != me' <<< "$sq2") || stop "could not read the re-check"
+[ -z "$others" ] || stop "another $J job is queued beside $vj: [${others//$'\n'/;}]"
 scontrol release "$vj" || stop "release $vj"
 sqs=$(squeue -j "$vj" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
@@ -120,7 +136,7 @@ echo "end=$(date -u +%FT%TZ)"
 publish "SUBMITTED rebind=$vj PW=$PW"
 finish
 '''
-text = head + CANCEL + mid1 + PUBLISH + mid2 + IRIS + mid3 + JOBCHECK + tail
+text = head + CANCEL + mid1 + IRIS + mid1b + PUBLISH + mid2 + mid3 + JOBCHECK + tail
 out = E / "laterals139-rebind-20261215/login_rebind.sh"
 out.write_text(text)
 out.chmod(0o755)

@@ -12,18 +12,24 @@ below / not a symlink) and requires ROOT to be absent. run makes ROOT (exclusive
   --out ROOT/<E>/lat_<E>_bkg.npz` (the tool reads each input once through an O_NOFOLLOW fd at its pin and re-reads
   its output's arrays bit for bit; see its docstring), stdout and stderr to ROOT/<E>/rebind.{out,err};
 - requires rc 0 and the tool's one JSON line to name exactly this endpoint's inputs and output;
-- re-hashes the output itself (it must be the tool's out_sha256) and re-opens it: the meta must pair it with the
-  patched npz (npz_sha256), name the original background (eavail139_rebound_from) and the tool blob
-  (eavail139_rebind_code_sha256), and hold exactly bkg_reco, bkg_w, bkg_nd and meta;
+- before the tool runs, re-checks at compute what preflight checked on the login (read 1): every input and the
+  output's directory chain is plain (no symlink component, inputs one-link regular files), and the background it
+  reads is read ONCE by the driver at its pin;
+- reads the output ONCE and judges those bytes only: their sha256 must be the tool's out_sha256; they must hold
+  exactly bkg_reco, bkg_w, bkg_nd and meta; the three arrays must equal the pinned background's (dtype, shape, bytes);
+  and the meta must be EXACTLY the background's meta with npz_sha256 = the patched npz, eavail139_rebound_from = the
+  background and eavail139_rebind_code_sha256 = the tool blob;
 - writes ROOT/records/<E>.json.
 The first failure stops the pass (later endpoints are not run). On success ROOT/SHA256SUMS lists the ten outputs
-(paths relative to ROOT) and ROOT/run.json is written LAST with verdict PASS. Stage 2 pins each output from the
+(paths relative to ROOT) and ROOT/run.json is written LAST with verdict PASS (written to run.json.partial and
+published by link, so a reader never sees a partial run.json), with the interpreter, numpy and zlib versions. Stage 2 pins each output from the
 fetched SHA256SUMS and run.json, never from a prediction (np.savez_compressed writes zip timestamps).
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -31,6 +37,7 @@ import stat
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
 
 SCHEMA = "ensemble-rebind139/1"
@@ -57,6 +64,46 @@ def sha_file(p: Path) -> str:
         for b in iter(lambda: f.read(1 << 22), b""):
             h.update(b)
     return h.hexdigest()
+
+
+def plain_dir(p: str) -> None:
+    """every component of an absolute directory path below / is a real directory (no symlink)"""
+    if not p.startswith("/") or "//" in p or any(c in (".", "..") for c in p.split("/")):
+        raise Refused(f"{p} is not a plain absolute path")
+    cur = ""
+    for part in p.split("/")[1:]:
+        cur += "/" + part
+        try:
+            st = os.lstat(cur)
+        except OSError as e:
+            raise Refused(f"{cur}: {e}") from None
+        if not stat.S_ISDIR(st.st_mode):
+            raise Refused(f"{cur} is not a directory (a link?)")
+
+
+def read_pinned(p: str, want: str) -> bytes:
+    """one O_NOFOLLOW read of a plain one-link regular file at its pin (the tool reads its inputs the same way)"""
+    plain_path(p)
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError as e:
+        raise Refused(f"{p}: {e}") from None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+            raise Refused(f"{p} is not a regular file with one link")
+        chunks = []
+        while True:
+            b = os.read(fd, 1 << 22)
+            if not b:
+                break
+            chunks.append(b)
+    finally:
+        os.close(fd)
+    data = b"".join(chunks)
+    if hashlib.sha256(data).hexdigest() != want:
+        raise Refused(f"{p} is {hashlib.sha256(data).hexdigest()}, not its pinned {want}")
+    return data
 
 
 def plain_path(p: str) -> None:
@@ -97,12 +144,24 @@ def load_table(spec: str) -> tuple[dict, str]:
     path, _, want = spec.rpartition(":")
     if not path or not HEX64.fullmatch(want):
         raise Refused("--table is not <path>:<sha256>")
-    raw = Path(path).read_bytes()
+    try:
+        raw = Path(path).read_bytes()
+    except OSError as e:
+        raise Refused(f"{path}: {e}") from None
     if hashlib.sha256(raw).hexdigest() != want:
         raise Refused(f"{path} is not the pinned table {want}")
-    t = json.loads(raw)
+    try:
+        t = json.loads(raw)
+    except ValueError:
+        raise Refused(f"{path} is not JSON") from None
     if not isinstance(t, dict) or t.get("schema") != SCHEMA:
         raise Refused(f"{path} is not an {SCHEMA} table")
+    if not (isinstance(t.get("commit"), str) and re.fullmatch(r"[0-9a-f]{40}", t["commit"])):
+        raise Refused("the table names no 40-hex commit")
+    if t.get("fence") != {"path": FENCE, "sha256": FENCE_SHA}:
+        raise Refused("the table's fence is not the wrapper's pinned fence")
+    if not isinstance(t.get("tool"), dict):
+        raise Refused("the table names no tool")
     if t.get("tool") != {"path": TOOL, "sha256": TOOL_SHA, "ub_configs": t.get("tool", {}).get("ub_configs")}:
         raise Refused("the table's tool is not U-B's rebind blob")
     rows = t.get("endpoints")
@@ -110,6 +169,8 @@ def load_table(spec: str) -> tuple[dict, str]:
         raise Refused("the table's endpoints are not the ten, in order")
     for r in rows:
         E = r["endpoint"]
+        if set(r) != {"endpoint", "receipt", "steps_sha256", "source_sha256", "bkg", "patched", "out"}:
+            raise Refused(f"{E}: a table row with fields {sorted(r)}")
         b, v = r.get("bkg"), r.get("patched")
         ok = (isinstance(b, dict) and isinstance(v, dict) and set(b) == {"path", "sha256"} and set(v) == {"path", "sha256"}
               and all(HEX64.fullmatch(str(x)) for x in (b["sha256"], v["sha256"], r.get("source_sha256")))
@@ -144,7 +205,7 @@ def preflight(a) -> dict:
     return {"pass": "preflight", "verdict": "PASS", "table_sha256": tsha, "endpoints": len(t["endpoints"])}
 
 
-def check_output(out: Path, r: dict, body: dict, rc: int) -> str:
+def check_output(out: Path, r: dict, body: dict, rc: int, bkg_bytes: bytes) -> str:
     E = r["endpoint"]
     if rc != 0:
         raise Refused(f"{E}: the rebind tool exited {rc}")
@@ -155,24 +216,31 @@ def check_output(out: Path, r: dict, body: dict, rc: int) -> str:
     got = {k: body.get(k) for k in want}
     if got != want or set(body) != set(want) | {"out_sha256"}:
         raise Refused(f"{E}: the tool's record is not this endpoint's: {body}")
-    plain_path(str(out))
-    digest = sha_file(out)
-    if digest != body.get("out_sha256"):
-        raise Refused(f"{E}: {out} is {digest}, not the tool's {body.get('out_sha256')}")
+    data = read_pinned(str(out), str(body.get("out_sha256")))          # ONE read; every check below is on these bytes
     import numpy as np                                           # the job's analysis environment; not at preflight
-    with np.load(out, allow_pickle=False) as z:
-        if sorted(z.files) != sorted(KEYS):
-            raise Refused(f"{E}: {out} holds {sorted(z.files)}")
-        meta = json.loads(str(z["meta"].item()))
-    if not (isinstance(meta, dict) and meta.get("npz_sha256") == r["patched"]["sha256"]
-            and meta.get("eavail139_rebound_from") == r["bkg"]["sha256"]
-            and meta.get("eavail139_rebind_code_sha256") == TOOL_SHA):
-        raise Refused(f"{E}: the rebound meta does not pair {out} with its patched npz, background and tool")
-    return digest
+    try:
+        with np.load(io.BytesIO(data), allow_pickle=False) as z, \
+                np.load(io.BytesIO(bkg_bytes), allow_pickle=False) as b:
+            if sorted(z.files) != sorted(KEYS):
+                raise Refused(f"{E}: {out} holds {sorted(z.files)}")
+            for k in ("bkg_reco", "bkg_w", "bkg_nd"):
+                x, y = z[k], b[k]
+                if x.dtype != y.dtype or x.shape != y.shape or x.tobytes() != y.tobytes():
+                    raise Refused(f"{E}: {out}'s {k} is not the pinned background's")
+            meta = json.loads(str(z["meta"].item()))
+            meta0 = json.loads(str(b["meta"].item()))
+    except (ValueError, KeyError, OSError) as e:
+        raise Refused(f"{E}: {out} cannot be read as the rebound background: {e}") from None
+    if not isinstance(meta0, dict) or meta != dict(meta0, npz_sha256=r["patched"]["sha256"],
+                                                   eavail139_rebound_from=r["bkg"]["sha256"],
+                                                   eavail139_rebind_code_sha256=TOOL_SHA):
+        raise Refused(f"{E}: the rebound meta is not the background's with the three rebind fields")
+    return hashlib.sha256(data).hexdigest()
 
 
 def run(a) -> dict:
     t, tsha, _ = check_common(a)
+    plain_dir(str(a.root.parent))                                # read 1: the output chain is plain at compute too
     try:
         a.root.mkdir(mode=0o700)                                 # exclusive: an existing ROOT refuses here
     except OSError as e:
@@ -184,6 +252,8 @@ def run(a) -> dict:
         d = a.root / E
         d.mkdir(mode=0o700)
         out = a.root / r["out"]
+        plain_path(r["patched"]["path"])                         # read 1: re-checked at compute, not only at preflight
+        bkg_bytes = read_pinned(r["bkg"]["path"], r["bkg"]["sha256"])
         argv = [sys.executable, "-I", "-B", str(a.wrapper / TOOL), "--bkg", r["bkg"]["path"],
                 "--bkg-sha256", r["bkg"]["sha256"], "--patched", r["patched"]["path"],
                 "--patched-sha256", r["patched"]["sha256"], "--source-sha256", r["source_sha256"], "--out", str(out)]
@@ -200,7 +270,7 @@ def run(a) -> dict:
             body = json.loads(lines[0]) if rc == 0 and len(lines) == 1 else {}
         except ValueError:
             body = {}
-        digest = check_output(out, r, body if isinstance(body, dict) else {}, rc)
+        digest = check_output(out, r, body if isinstance(body, dict) else {}, rc, bkg_bytes)
         rec = {"endpoint": E, "argv": argv[1:], "rc": rc, "seconds": secs, "out": r["out"], "out_sha256": digest,
                "bytes": out.stat().st_size, "tool": body}
         with open(a.root / "records" / f"{E}.json", "x") as f:
@@ -209,12 +279,19 @@ def run(a) -> dict:
         print(f"{E}: rc 0, {secs} s, {digest}", flush=True)
     with open(a.root / "SHA256SUMS", "x") as f:
         f.write("".join(f"{x['out_sha256']}  {x['out']}\n" for x in done))
+    import numpy as np
     result = {"schema": RUN_SCHEMA, "pass": "run", "verdict": "PASS", "table_sha256": tsha, "tool_sha256": TOOL_SHA,
               "wrapper_head": a.head, "slurm_job": os.environ.get("SLURM_JOB_ID", ""),
+              "versions": {"python": sys.version.split()[0], "numpy": np.__version__, "zlib": zlib.ZLIB_RUNTIME_VERSION},
               "sums_sha256": sha_file(a.root / "SHA256SUMS"),
               "endpoints": [{k: x[k] for k in ("endpoint", "out", "out_sha256", "bytes", "seconds")} for x in done]}
-    with open(a.root / "run.json", "x") as f:                    # LAST: its presence means every endpoint passed
+    part = a.root / "run.json.partial"
+    with open(part, "x") as f:                                   # LAST: run.json's presence means every endpoint passed
         f.write(json.dumps(result, indent=1, sort_keys=True) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.link(part, a.root / "run.json")                           # read 1: published whole, never partially visible
+    os.unlink(part)
     return result
 
 

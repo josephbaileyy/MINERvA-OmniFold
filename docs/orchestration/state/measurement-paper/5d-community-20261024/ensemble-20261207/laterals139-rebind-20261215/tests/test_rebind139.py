@@ -167,6 +167,19 @@ class Table(unittest.TestCase):
         text = "\n".join(l for l in real(p).splitlines() if not l.startswith("RESULT ok"))
         self.refuses("no RESULT ok line", **{p: text})
 
+    def test_a_prod_log_with_a_second_result_line_refuses(self):
+        p = f"{mt.PROD}/out/driver-config-prod-MuonResolution_0.log"
+        self.refuses("more than one RESULT line", **{p: real(p) + "RESULT fail verify-MuonResolution_0 planted\n"})
+
+    def test_a_135_task_line_with_the_equals_spelling_refuses(self):
+        lines = real(mt.LATUNF).split("\n")
+        lines[3] = lines[3] + " --expect-npz-sha256=" + "9" * 64
+        self.refuses("spells --expect-npz-sha256 with '='", **{mt.LATUNF: "\n".join(lines)})
+
+    def test_pilot_2_accounting_with_a_second_row_refuses(self):
+        p = f"{mt.PILOT2}/sacct-job.txt"
+        self.refuses("pilot 2's job is not", **{p: real(p).strip() + "\n" + real(p).strip() + "\n"})
+
     def test_pilot_2_not_completed_refuses(self):
         p = f"{mt.PILOT2}/sacct-job.txt"
         self.refuses("pilot 2's job is not", **{p: real(p).replace("COMPLETED", "FAILED", 1)})
@@ -272,6 +285,9 @@ class Driver(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         run = json.loads((self.root / "run.json").read_text())
         self.assertEqual(run["verdict"], "PASS")
+        self.assertFalse((self.root / "run.json.partial").exists())          # published by link, the partial gone
+        self.assertEqual(set(run["versions"]), {"python", "numpy", "zlib"})
+        self.assertEqual(run["versions"]["numpy"], np.__version__)
         self.assertEqual(run["sums_sha256"], sha((self.root / "SHA256SUMS").read_bytes()))
         sums = dict(reversed(l.split("  ")) for l in (self.root / "SHA256SUMS").read_text().splitlines())
         self.assertEqual(sorted(sums), sorted(r["out"] for r in self.rig.table["endpoints"]))
@@ -302,7 +318,8 @@ class Driver(unittest.TestCase):
         self.rig.write_table()
         rc, out = self.rig.main("run", self.root)
         self.assertEqual(rc, 2)
-        self.assertIn("STOP " + rb.ENDPOINTS[3] + ": the rebind tool exited 2", out)
+        self.assertIn("not its pinned " + "7" * 64, out)                  # the driver's own pinned read, before the tool
+        self.assertFalse((self.root / rb.ENDPOINTS[3] / "rebind.out").exists())
         self.assertFalse((self.root / "run.json").exists())
         self.assertFalse((self.root / rb.ENDPOINTS[4]).exists())
 
@@ -311,6 +328,7 @@ class Driver(unittest.TestCase):
         self.rig.write_table()
         rc, out = self.rig.main("run", self.root)
         self.assertEqual(rc, 2)
+        self.assertIn("STOP " + rb.ENDPOINTS[0] + ": the rebind tool exited 2", out)    # the TOOL's own refusal
         self.assertFalse((self.root / "run.json").exists())
 
     def test_an_existing_root_refuses_both_passes(self):
@@ -372,23 +390,74 @@ class Driver(unittest.TestCase):
         self.assertEqual(rc, 0)
         r = self.rig.table["endpoints"][0]
         out = self.root / r["out"]
+        bkg = Path(r["bkg"]["path"]).read_bytes()
         body = json.loads((self.root / rb.ENDPOINTS[0] / "rebind.out").read_text())
-        self.assertEqual(rb.check_output(out, r, body, 0), body["out_sha256"])
-        with self.assertRaises(rb.Refused):
-            rb.check_output(out, r, dict(body, out_sha256="a" * 64), 0)
-        with self.assertRaises(rb.Refused):
-            rb.check_output(out, r, dict(body, patched_sha256="b" * 64), 0)
-        with self.assertRaises(rb.Refused):
-            rb.check_output(out, r, dict(body, extra=1), 0)
-        with self.assertRaises(rb.Refused):
-            rb.check_output(out, r, body, 1)
-        with np.load(out) as z:                      # a meta that does not pair the output with its patched npz
+        self.assertEqual(rb.check_output(out, r, body, 0, bkg), body["out_sha256"])
+        for bad, rcode, needle in ((dict(body, out_sha256="a" * 64), 0, "not its pinned"),
+                                   (dict(body, patched_sha256="b" * 64), 0, "not this endpoint's"),
+                                   (dict(body, extra=1), 0, "not this endpoint's"),
+                                   (body, 1, "exited 1")):
+            with self.assertRaises(rb.Refused) as cm:
+                rb.check_output(out, r, bad, rcode, bkg)
+            self.assertIn(needle, str(cm.exception))
+        with np.load(out) as z:
             arrays = {k: z[k] for k in ("bkg_reco", "bkg_w", "bkg_nd")}
             meta = json.loads(str(z["meta"].item()))
-        os.unlink(out)
-        savez(out, **arrays, meta=np.str_(json.dumps(dict(meta, npz_sha256="c" * 64))))
-        with self.assertRaises(rb.Refused):
-            rb.check_output(out, r, dict(body, out_sha256=sha(out.read_bytes())), 0)
+
+        def planted(needle, arr=None, **meta_edit):
+            os.unlink(out)
+            savez(out, **dict(arrays, **(arr or {})), meta=np.str_(json.dumps(dict(meta, **meta_edit))))
+            with self.assertRaises(rb.Refused) as cm:
+                rb.check_output(out, r, dict(body, out_sha256=sha(out.read_bytes())), 0, bkg)
+            self.assertIn(needle, str(cm.exception))
+
+        planted("three rebind fields", npz_sha256="c" * 64)                   # not paired with its patched npz
+        planted("three rebind fields", eavail139_rebound_from="d" * 64)       # names another background
+        planted("three rebind fields", eavail139_rebind_code_sha256="e" * 64) # names another tool
+        planted("three rebind fields", extra="x")                             # any other meta change
+        w = arrays["bkg_w"].copy()
+        w[0] += 1
+        planted("bkg_w is not the pinned background's", arr={"bkg_w": w})     # an array that is not the input's
+        planted("bkg_reco is not the pinned background's", arr={"bkg_reco": arrays["bkg_reco"].astype(np.float32)})
+
+    def test_run_rechecks_inputs_at_compute_and_stops_on_a_symlinked_directory(self):
+        """preflight passes; a directory swapped for a link before the job is caught by the run pass itself"""
+        self.assertEqual(self.rig.main("preflight", self.root)[0], 0)
+        r = self.rig.table["endpoints"][4]
+        d = Path(r["patched"]["path"]).parent
+        moved = d.parent / "moved"
+        d.rename(moved)
+        d.symlink_to(moved)
+        rc, out = self.rig.main("run", self.root)
+        self.assertEqual(rc, 2)
+        self.assertIn("is not a directory (a link?)", out)
+        self.assertTrue((self.root / "records" / f"{rb.ENDPOINTS[3]}.json").exists())
+        self.assertFalse((self.root / "records" / f"{rb.ENDPOINTS[4]}.json").exists())
+        self.assertFalse((self.root / "run.json").exists())
+
+    def test_an_input_outside_the_pscratch_prefix_is_a_malformed_row(self):
+        r = self.rig.table["endpoints"][2]
+        r["bkg"]["path"] = "/elsewhere/" + Path(r["bkg"]["path"]).name
+        self.rig.write_table()
+        rc, out = self.rig.main("preflight", self.root)
+        self.assertEqual(rc, 2)
+        self.assertIn("a malformed table row", out)
+
+    def test_table_fields_beyond_the_rows_are_checked(self):
+        for edit, needle in ((lambda t: t.update(fence={"path": rb.FENCE, "sha256": "f" * 64}), "pinned fence"),
+                             (lambda t: t.update(commit="c" * 12), "40-hex commit"),
+                             (lambda t: t["endpoints"][6].update(extra=1), "a table row with fields")):
+            rig = Rig(Path(tempfile.mkdtemp(prefix="rbt-", dir=self.d)))
+            edit(rig.table)
+            rig.write_table()
+            rc, out = rig.main("preflight", self.d / "none" / "out")
+            self.assertEqual(rc, 2, out)
+            self.assertIn(needle, out)
+        p = self.d / "notjson.json"
+        p.write_bytes(b"{")
+        self.rig.spec = f"{p}:{sha(b'{')}"
+        rc, out = self.rig.main("preflight", self.root)
+        self.assertEqual((rc, "is not JSON" in out), (2, True), out)
 
 
 # --------------------------------------------------------------------------------------------- the scripts
@@ -433,7 +502,22 @@ class Scripts(unittest.TestCase):
         self.assertIn('jobcheck "$vj" debug "$TL" "$JN"', login)
         self.assertIn('[[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]]', login)
 
-    def job_rig(self, qos):
+    #: a RUNNING GPU debug job's record in Perlmutter's shape: the held record of arrays-a's 62989600
+    #: (arrays-a-run-20261211/fetch-20261211T024754Z/s.out:101: QOS=gpu_debug, NumNodes=1-1, TresPerNode=gres/gpu:4)
+    #: and its sacct AllocTRES (same file :5: gres/gpu=4); ReqTRES/AllocTRES, no bare TRES (read 1's BLOCKER)
+    RECORD = ("JobId=123 JobName=ensrbd_lat\n"
+              "   UserId=josephrb(112498) GroupId=josephrb(112498) MCS_label=N/A\n"
+              "   Priority=1 Nice=0 Account=m3246_g QOS=gpu_debug\n"
+              "   JobState=RUNNING Reason=None Dependency=(null)\n"
+              "   RunTime=00:00:05 TimeLimit=00:30:00 TimeMin=N/A\n"
+              "   Partition=gpu_ss11 AllocNode:Sid=login31:1234\n"
+              "   NumNodes=1 NumCPUs=128 NumTasks=1 CPUs/Task=128 ReqB:S:C:T=0:0:*:*\n"
+              "   ReqTRES=cpu=1,mem=1G,node=1,billing=1,gres/gpu=4\n"
+              "   AllocTRES=cpu=128,mem=229802M,node=1,billing=128,gres/gpu=4\n"
+              "   OverSubscribe=NO Contiguous=0 Licenses=(null) Network=(null)\n"
+              "   TresPerNode=gres/gpu:4\n")
+
+    def job_rig(self, record):
         d = Path(tempfile.mkdtemp(prefix="rbj-")).resolve()
         self.addCleanup(shutil.rmtree, d)
         P = d / "ps"
@@ -445,30 +529,73 @@ class Scripts(unittest.TestCase):
         job.write_text(text.replace("P=/pscratch/sd/j/josephrb\n", f"P={P}\n"))
         fake = d / "bin"
         fake.mkdir()
-        (fake / "scontrol").write_text("#!/bin/bash\n[ \"$1 $2\" = 'show job' ] || exit 9\n"
-                                       f"echo 'JobId=$3 JobName=ensrbd_lat'\necho '   Account=m3246_g QOS={qos}'\n"
-                                       "echo '   NumNodes=1 NumCPUs=128'\necho '   TRES=cpu=128,mem=228G,node=1,gres/gpu=4'\n")
+        (d / "record.txt").write_text(record)
+        (fake / "scontrol").write_text(f"#!/bin/bash\n[ \"$1 $2 $3\" = 'show job 123' ] || exit 9\ncat {d}/record.txt\n")
         (fake / "scontrol").chmod(0o755)
         return job, pw, fake
 
-    def test_the_job_script_accepts_qos_debug_and_gpu_debug_and_nothing_else(self):
-        for qos, ok in (("debug", True), ("gpu_debug", True), ("regular", False), ("gpu_regular", False),
-                        ("debug_preempt", False)):
-            job, pw, fake = self.job_rig(qos)
-            p = run_bash(job, [str(pw), "e" * 40, "/x/t.json:" + "f" * 64],
-                         {"PATH": f"{fake}:/usr/bin:/bin", "SLURM_JOB_ID": "123"})
-            self.assertEqual(p.returncode, 2, p.stdout)            # every case stops: there is no deploy here
-            stop = [l for l in p.stdout.splitlines() if l.startswith("STOP ")]
-            self.assertEqual(len(stop), 1, p.stdout)
-            self.assertEqual(stop[0] == "STOP this job's QOS is not debug or gpu_debug", not ok, (qos, p.stdout))
+    def self_check(self, record):
+        """the job's one STOP line on this record; the self-check passed if it is the next gate's (no clone here)"""
+        job, pw, fake = self.job_rig(record)
+        p = run_bash(job, [str(pw), "e" * 40, "/x/t.json:" + "f" * 64],
+                     {"PATH": f"{fake}:/usr/bin:/bin", "SLURM_JOB_ID": "123"})
+        self.assertEqual(p.returncode, 2, p.stdout)
+        stop = [l for l in p.stdout.splitlines() if l.startswith("STOP ")]
+        self.assertEqual(len(stop), 1, p.stdout)
+        return stop[0]
+
+    def test_the_job_script_passes_a_real_shaped_record_with_qos_debug_or_gpu_debug(self):
+        for qos in ("debug", "gpu_debug"):
+            self.assertEqual(self.self_check(self.RECORD.replace("QOS=gpu_debug", f"QOS={qos}")), "STOP git rev-parse")
+        self.assertEqual(self.self_check(self.RECORD.replace("NumNodes=1 ", "NumNodes=1-1 ")), "STOP git rev-parse")
+
+    def test_the_job_script_refuses_any_other_qos(self):
+        for qos in ("regular", "gpu_regular", "debug_preempt", "gpu_debug_x", ""):
+            self.assertEqual(self.self_check(self.RECORD.replace("QOS=gpu_debug", f"QOS={qos}")),
+                             "STOP this job's QOS is not debug or gpu_debug", qos)
+
+    def test_the_job_script_refuses_each_planted_record_fault(self):
+        R = self.RECORD
+        for rec, want in (
+                (R.replace("Account=m3246_g", "Account=m3246"), "STOP this job is not on m3246_g"),
+                (R.replace("JobId=123", "JobId=999"), "STOP the record is job 999, not 123"),
+                (R.replace("NumNodes=1 ", "NumNodes=2 "), "STOP this job is not one node"),
+                (R.replace("TresPerNode=gres/gpu:4", "TresPerNode=gres/gpu:0"),
+                 "STOP this job does not ask for gres/gpu:4 per node"),
+                (R.replace("billing=128,gres/gpu=4", "billing=128,gres/gpu=0"),
+                 "STOP this job's AllocTRES is not exactly one gres/gpu=4"),
+                (R.replace("billing=128,gres/gpu=4", "billing=128"),
+                 "STOP this job's AllocTRES is not exactly one gres/gpu=4"),
+                (R.replace("billing=128,gres/gpu=4", "billing=128,gres/gpu=4,gres/gpu=4"),
+                 "STOP this job's AllocTRES is not exactly one gres/gpu=4"),
+                (R.replace("   AllocTRES=cpu=128,mem=229802M,node=1,billing=128,gres/gpu=4\n", ""),
+                 "STOP this job's record does not hold exactly one AllocTRES"),
+                (R + "   Account=m3246_g\n", "STOP this job's record does not hold exactly one Account"),
+                (R.replace("   TresPerNode=gres/gpu:4\n", ""),
+                 "STOP this job's record does not hold exactly one TresPerNode"),
+                (R + "JobId=124 JobName=ensrbd_lat\n", "STOP scontrol printed not exactly one job record"),
+                (R.replace("   ReqTRES", "   TRES=cpu=1,gres/gpu=4\n   ReqTRES"), "STOP git rev-parse")):
+            self.assertEqual(self.self_check(rec), want)
 
     def test_the_job_script_refuses_a_pw_outside_the_rebind_names(self):
-        job, pw, fake = self.job_rig("debug")
+        job, pw, fake = self.job_rig(self.RECORD)
         bad = pw.parent / "ensemble-arraysa-seeds-20261217T070000Z"
         bad.mkdir()
-        p = run_bash(job, [str(bad), "e" * 40, "/x/t.json:" + "f" * 64], {"PATH": f"{fake}:/usr/bin:/bin", "SLURM_JOB_ID": "1"})
+        p = run_bash(job, [str(bad), "e" * 40, "/x/t.json:" + "f" * 64], {"PATH": f"{fake}:/usr/bin:/bin", "SLURM_JOB_ID": "123"})
         self.assertEqual(p.returncode, 2)
         self.assertIn("is not a rebind139 PW directory", p.stdout)
+
+    def test_the_login_checks_iris_and_quota_before_the_pw_and_rechecks_the_queue_before_release(self):
+        login = (PKG / "login_rebind.sh").read_text()
+        at = lambda s: (login.count(s), login.index(s))
+        self.assertEqual(at('ir=$(iris 2>&1)')[0], 1)
+        self.assertLess(at('[ "$head" -ge "$NEED_KIB" ]')[1], at('mkdir -m 0700 "$PW"')[1])
+        self.assertLess(at('ir=$(iris 2>&1)')[1], at('mkdir -m 0700 "$PW"')[1])
+        self.assertLess(at('jobcheck "$vj" debug "$TL" "$JN"')[1], at("sq2=$(squeue --me -a -h -o '%i %j')")[1])
+        self.assertLess(at("sq2=$(squeue --me -a -h -o '%i %j')")[1], at('scontrol release "$vj"')[1])
+        self.assertIn('[ -z "$others" ] || stop "another $J job is queued beside $vj', login)
+        self.assertIn("sq=$(squeue --me -a -h -o '%i %j %T %l %D')", login)
+        self.assertIn('timeout 20 scancel -M "$cl" "$cid"', login)
 
     def test_the_login_refuses_bad_arguments_before_any_command(self):
         for args in ([], ["e" * 40], ["e" * 40, "submit"], ["e" * 39, "run"], ["e" * 40, "run", "x"]):
@@ -533,8 +660,13 @@ class Scripts(unittest.TestCase):
         self.assertNotIn("secret.txt", p.stdout)                 # deploy/ is never listed, not even as SKIPPED
         self.assertIn(f"{sha(b'NPZBYTES-NOT-PRINTED')}\t20\tout/X/lat_X_bkg.npz", p.stdout)
         self.assertIn("SKIPPED\t-\tout/link.json", p.stdout)
-        for bad in (["fetch"], ["fetch", "ensemble-arraysa-seeds-20261217T070000Z"], ["x", pw.name]):
-            self.assertEqual(run_bash(f, bad).returncode, 2)
+        other = ps / "ensemble-arraysa-seeds-20261217T070000Z"          # a real PW of another name: the NAME refuses
+        other.mkdir()
+        for bad, needle in ((["fetch"], "STOP usage"), (["fetch", other.name], "STOP not a rebind139 PW name"),
+                            (["x", pw.name], "STOP usage"), (["fetch", pw.name, "x"], "STOP usage")):
+            q = run_bash(f, bad)
+            self.assertEqual(q.returncode, 2, bad)
+            self.assertTrue(q.stdout.startswith(needle), (bad, q.stdout))
 
 
 class Pins(unittest.TestCase):
@@ -562,6 +694,18 @@ class U1Untouched(unittest.TestCase):
         self.assertGreater(len(rows), 50)
         for digest, f in rows:
             self.assertEqual(sha((REPO / f).read_bytes()), digest, f)
+
+    def test_every_row_is_the_blob_at_the_baseline_commit_its_header_names(self):
+        """read 1: editing a closed file AND its pin together must still fail: rows are judged against history"""
+        text = (PKG / "u1-pins.sha256").read_text()
+        base = re.search(r"written by command at ([0-9a-f]{40})", text).group(1)
+        rows = [l.split("  ") for l in text.splitlines() if l and not l.startswith("#")]
+        names = set(mt.mpt.git(HIST, "ls-tree", "--name-only", base,
+                               "docs/orchestration/state/v2-20261130/eavail139/binding-u1/").split("\n")) - {""}
+        tops = {n for n in names if mt.mpt.git(HIST, "cat-file", "-t", f"{base}:{n}").strip() == "blob"}
+        self.assertEqual({f for _, f in rows}, tops - {"docs/orchestration/state/v2-20261130/eavail139/binding-u1/EAVAIL139-BINDING-U1.md"})
+        for digest, f in rows:
+            self.assertEqual(sha(mt.mpt.show(HIST, base, f, binary=True)), digest, f)
 
     def test_the_list_is_every_top_level_binding_u1_file_but_its_prose(self):
         rows = {l.split("  ")[1] for l in (PKG / "u1-pins.sha256").read_text().splitlines() if l and not l.startswith("#")}

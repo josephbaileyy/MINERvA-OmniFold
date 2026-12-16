@@ -15,7 +15,8 @@ BASELINE: each test selection runs once, with -v, on the unmutated copy. It must
 against the summary's skipped=N). Otherwise the gate is BAD and no mutant runs (exit 3). Each mutant is an exact
 one-occurrence substitution in one file, scored on the selection that drives that file only (a changed pinned script
 fails Pins for no behavioural reason). It is KILLED only if the selection prints a FAIL/ERROR line or does not reach
-"OK". A pattern that does not occur exactly once is INVALID, never scored killed. Exit 0 only if every mutant is
+"OK"; each kill prints its kind, and a kill by ERROR lines only is counted on the RESULT line and read (read 1: it
+may be a harness error). A pattern that does not occur exactly once is INVALID, never scored killed. Exit 0 only if every mutant is
 KILLED.
 """
 from __future__ import annotations
@@ -58,14 +59,24 @@ MUTANTS = {
     "RB-tool-blob": ("if sha_file(tool) != TOOL_SHA:", "if False:", RB),
     "RB-fence": ("            if fenced(p, roots):", "            if False:", RB),
     "RB-root-exists": ("if os.path.lexists(a.root):", "if False:", RB),
-    "RB-symlink-dir": ("if not stat.S_ISDIR(st.st_mode):", "if False:", RB),
+    "RB-symlink-dir": ("        if i < len(parts) - 1:\n            if not stat.S_ISDIR(st.st_mode):", "        if i < len(parts) - 1:\n            if False:", RB),
     "RB-nlink": ("elif not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:", "elif not stat.S_ISREG(st.st_mode):", RB),
     "RB-rc": ("    if rc != 0:\n", "    if False:\n", RB),
     "RB-record-extra": ('if got != want or set(body) != set(want) | {"out_sha256"}:', "if got != want:", RB),
     "RB-record-fields": ('if got != want or set(body)', 'if set(body)', RB),
-    "RB-out-digest": ('if digest != body.get("out_sha256"):', "if False:", RB),
-    "RB-meta-npz": ('meta.get("npz_sha256") == r["patched"]["sha256"]', "True", RB),
-    "RB-meta-from": ('meta.get("eavail139_rebound_from") == r["bkg"]["sha256"]', "True", RB),
+    "RB-meta-npz": ('meta != dict(meta0, npz_sha256=r["patched"]["sha256"],', 'meta != dict(meta0, npz_sha256=meta.get("npz_sha256"),', RB),
+    "RB-meta-from": ("eavail139_rebound_from=r[\"bkg\"][\"sha256\"],\n", "eavail139_rebound_from=meta.get(\"eavail139_rebound_from\"),\n", RB),
+    "RB-meta-exact": ('if not isinstance(meta0, dict) or meta != dict(', 'if not isinstance(meta0, dict) or {k: meta.get(k) for k in meta0} != dict(', RB),
+    "RB-array-compare": ("x.tobytes() != y.tobytes():", "False:", RB),
+    "RB-array-dtype": ("if x.dtype != y.dtype or ", "if ", RB),
+    "RB-out-one-read": ('data = read_pinned(str(out), str(body.get("out_sha256")))', 'data = out.read_bytes()', RB),
+    "RB-compute-plain": ('        plain_path(r["patched"]["path"])                         # read 1', '        pass  # read 1', RB),
+    "RB-compute-bkg": ('bkg_bytes = read_pinned(r["bkg"]["path"], r["bkg"]["sha256"])', 'bkg_bytes = Path(r["bkg"]["path"]).read_bytes()', RB),
+    "RB-runjson-partial-left": ("    os.unlink(part)\n    return result", "    return result", RB),
+    "RB-table-fence": ('if t.get("fence") != {"path": FENCE, "sha256": FENCE_SHA}:', "if False:", RB),
+    "RB-table-commit": ('if not (isinstance(t.get("commit"), str) and re.fullmatch(r"[0-9a-f]{40}", t["commit"])):', "if False:", RB),
+    "RB-table-row-fields": ('if set(r) != {"endpoint", "receipt", "steps_sha256", "source_sha256", "bkg", "patched", "out"}:', "if False:", RB),
+    "RB-table-json": ("        t = json.loads(raw)\n    except ValueError:", "        t = json.loads(raw)\n    except KeyError:", RB),
     "RB-root-not-exclusive": ("a.root.mkdir(mode=0o700)", "a.root.mkdir(mode=0o700, exist_ok=True)", RB),
     "RB-sums-first-only": ("for x in done))", "for x in done[:1]))", RB),
     # --- the table generator
@@ -80,18 +91,28 @@ MUTANTS = {
     "MT-pins-path": ("if pins != {v2_path: state[1]}:", "if set(pins.values()) != {state[1]}:", MT),
     "MT-pins-digest": ("if pins != {v2_path: state[1]}:", "if set(pins) != {v2_path}:", MT),
     "MT-cexact-rc": ('st[k].get("rc") == 0)', "True)", MT),
-    "MT-result-ok": ('if not any(l.startswith(f"RESULT ok verify-{E} ") for l in log):', "if False:", MT),
-    "MT-pilot2": ('if job[1:4] != ["eav139_b2pil", "COMPLETED", "0:0"]:', "if False:", MT),
+    "MT-result-ok": ('or not res[0].startswith(f"RESULT ok verify-{E} "):', ":", MT),
+    "MT-result-one": ("if len(res) != 1 or not", "if len(res) < 1 or not", MT),
+    "MT-eq-spelling": ('if any(x.startswith("--expect-npz-sha256=") for x in toks):', "if False:", MT),
+    "MT-pilot2": ('job[1:4] != ["eav139_b2pil", "COMPLETED", "0:0"]:', 'False:', MT),
+    "MT-pilot2-one-row": ('job = rows[0].split("|") if len(rows) == 1 else []', 'job = rows[0].split("|") if rows else []', MT),
     "MT-sums": ('if (s.get(f"lat_{E}.npz"), s.get(f"lat_{E}_bkg.npz")) != (src, bkg):', "if False:", MT),
     "MT-tool": ("    if sha(raw) != TOOL_SHA:", "    if False:", MT),
     "MT-ub-config": ("code.get(UB_DEPLOY_TOOL) != TOOL_SHA", "False", MT),
     "MT-fence": ("            if mpt.fenced(p, roots):", "            if False:", MT),
     "MT-exists": ("    if target.exists():", "    if False:", MT),
     # --- the job script
-    "SB-qos-regular": ('[[ $kv == *" QOS=debug "* || $kv == *" QOS=gpu_debug "* ]]',
-                       '[[ $kv == *" QOS=debug "* || $kv == *" QOS=gpu_debug "* || $kv == *" QOS=regular "* ]]', SB),
-    "SB-qos-prefix": ('$kv == *" QOS=debug "*', '$kv == *" QOS=debug"*', SB),
-    "SB-qos-gpu-prefix": ('$kv == *" QOS=gpu_debug "*', '$kv == *" QOS=gpu_"*', SB),
+    "SB-qos-regular": ('[ "$F" = debug ] || [ "$F" = gpu_debug ] ||', '[ "$F" = debug ] || [ "$F" = gpu_debug ] || [ "$F" = regular ] ||', SB),
+    "SB-qos-prefix": ('field QOS; [ "$F" = debug ] ||', 'field QOS; [[ $F == debug* ]] ||', SB),
+    "SB-qos-gpu-prefix": ('|| [ "$F" = gpu_debug ] ||', '|| [[ $F == gpu_* ]] ||', SB),
+    "SB-jobid": ('field JobId; [ "$F" = "$SLURM_JOB_ID" ] ||', 'field JobId; true ||', SB),
+    "SB-account": ('field Account; [ "$F" = m3246_g ] ||', 'field Account; true ||', SB),
+    "SB-nodes": ('field NumNodes; [ "$F" = 1 ] || [ "$F" = 1-1 ] ||', 'field NumNodes; true ||', SB),
+    "SB-tres-per-node": ('field TresPerNode; [ "$F" = gres/gpu:4 ] ||', 'field TresPerNode; true ||', SB),
+    "SB-alloc-any": ('[ "$g" = gres/gpu=4 ] ||', '[ -n "$g" ] ||', SB),
+    "SB-alloc-off": ('[ "$g" = gres/gpu=4 ] ||', 'true ||', SB),
+    "SB-field-once": ('[ "$(grep -c . <<< "$m")" = 1 ] ||', '[ -n "$m" ] ||', SB),
+    "SB-one-record": ("[ \"$(grep -c '^ *JobId=' <<< \"$js\")\" = 1 ] ||", "true ||", SB),
     "SB-pw-name": ("^$P/ensemble-rebind139-[0-9]{8}", "^$P/ensemble-[a-z0-9-]+-[0-9]{8}", SB),
     # --- the login
     "LG-tspec-zero": ("[ \"${TSPEC##*:}\" != \"$(printf '0%.0s' {1..64})\" ]", "true", LG),
@@ -100,6 +121,9 @@ MUTANTS = {
     "LG-qos-regular": ('"${SB[@]}" -q debug -t', '"${SB[@]}" -q regular -t', LG),
     "LG-jobcheck-regular": ('jobcheck "$vj" debug "$TL"', 'jobcheck "$vj" regular "$TL"', LG),
     "LG-usage": ('{ [ "$MODE" = run ] && [ "$#" -eq 2 ]; }', '{ [ "$#" -ge 0 ]; }', LG),
+    "LG-recheck": ('[ -z "$others" ] || stop "another $J job', 'true || stop "another $J job', LG),
+    "LG-squeue-all": ("sq=$(squeue --me -a -h -o", "sq=$(squeue --me -h -o", LG),
+    "LG-cluster-cancel": ('timeout 20 scancel -M "$cl" "$cid"; crc=$?', 'crc=0', LG),
     # --- the fetch
     "FT-deploy": ("find . -path ./deploy -prune -o ! -type d", "find . ! -type d", FT),
     "FT-npz-content": ('"$PW"/out/*/rebind.err; do', '"$PW"/out/*/rebind.err "$PW"/out/*/*.npz; do', FT),
@@ -201,12 +225,16 @@ def main(argv=None):
             finally:
                 path.write_text(text)
             ran, _, _, ok = census(out)
-            killed = bool(FAILLINE.search(out)) or not ok or ran is None
+            kinds = sorted(set(FAILLINE.findall(out)))
+            killed = bool(kinds) or not ok or ran is None
             v = "KILLED" if killed else "SURVIVED"
+            if killed and kinds == ["ERROR"]:
+                tally["ERROR-only"] = tally.get("ERROR-only", 0) + 1
             tally[v] += 1
             first = (FAILLINE.search(out) and out[FAILLINE.search(out).start():].splitlines()[0]) or f"rc={rc} ok={ok}"
-            print(f"{v} {n} ({f}, {DRIVES[f]}): {first}", flush=True)
-        print(f"RESULT {tally['KILLED']}/{len(names)} killed; survived={tally['SURVIVED']} invalid={tally['INVALID']} "
+            print(f"{v} {n} ({f}, {DRIVES[f]}) [{'+'.join(kinds) or '-'}]: {first}", flush=True)
+        print(f"RESULT {tally['KILLED']}/{len(names)} killed ({tally.get('ERROR-only', 0)} by ERROR lines only, each "
+              f"listed above to be read); survived={tally['SURVIVED']} invalid={tally['INVALID']} "
               f"rev={rev}")
         return 0 if tally["KILLED"] == len(names) else 1
 

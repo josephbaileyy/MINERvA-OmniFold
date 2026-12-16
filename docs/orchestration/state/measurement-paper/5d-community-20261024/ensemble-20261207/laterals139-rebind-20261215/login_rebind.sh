@@ -5,16 +5,19 @@
 # is carried over VERBATIM (generator mk_login.py; a test compares the ranges), with a NEW PW in place of a VDIR
 # inside an existing one. In order, each refusing with STOP before any sbatch:
 #   1. the arguments; ENS_DRY_RUN and Slurm input variables are not in the environment;
-#   2. no ensrbd job is queued and no cov2d job is unended;
-#   3. PW = $P/ensemble-rebind139-<UTC>, made NEW (exclusive mkdir, 0700): the only place anything is written;
-#   4. a fresh clone at M into PW/deploy/wrapper, clean, and the bound blobs (the BOUND block), the table's digest;
-#   5. the PREFLIGHT (rebind_139.py --pass preflight): the table, the tool blob, the fence, every input lstat'd (no
+#   2. no ensrbd job is queued (all partitions, hidden ones too) and no job of the protected lane is unended;
+#   3. iris: this job's node-h within half the m3246_g balance (exact); pscratch headroom for the clone AND the
+#      outputs, checked BEFORE anything is written (read 1);
+#   4. PW = $P/ensemble-rebind139-<UTC>, made NEW (exclusive mkdir, 0700): the only place anything is written;
+#   5. a fresh clone at M into PW/deploy/wrapper, clean, and the bound blobs (the BOUND block), the table's digest;
+#   6. the PREFLIGHT (rebind_139.py --pass preflight): the table, the tool blob, the fence, every input lstat'd (no
 #      input is opened on the login; no CFS path is named);
-#   6. iris: this job's node-h within half the m3246_g balance (exact); pscratch headroom;
 #   7. sbatch --hold of a PRIVATE copy of the bound job script with arrays-a's flags VERBATIM
 #      (login_arrays_a.sh:279 `SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)`), QOS debug,
 #      TL 00:30:00, read back (ONE record, name, account, QOS debug or gpu_debug, time limit, one node, not an array,
-#      gres/gpu:4, held), then released.
+#      gres/gpu:4, held); just before the release, no OTHER ensrbd job may be queued (read 1: two concurrent logins
+#      both stop, and both jobs are cancelled); then released. A cluster-routed sbatch answer (<id>;<cluster>) is
+#      cancelled at once with scancel -M and the queue read back (read 1).
 # SUBMITTED is published LAST (arrays-a's publish). Any way out before DONE cancels the job. Not under set -u.
 M=$1; MODE=$2
 J=ensrbd
@@ -83,7 +86,7 @@ bad=; for v in $(compgen -e); do case "$v" in SBATCH_*|SALLOC_*|SRUN_*|SLURM_JOB
 for v in PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT PYTHONEXECUTABLE; do
   [ -z "${!v+x}" ] || { echo "login env: $v=[${!v}] (unset)"; unset "$v"; }; done
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE pid=$$"
-sq=$(squeue --me -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
+sq=$(squeue --me -a -h -o '%i %j %T %l %D') || { echo "STOP squeue failed"; exit 2; }
 echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
 nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || { echo "STOP could not count the queued jobs"; exit 2; }
 [ "$nq" = 0 ] || { echo "STOP an $J job is queued or running"; exit 2; }
@@ -91,6 +94,25 @@ sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || { echo 
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
   || { echo "STOP could not read sacct's rows"; exit 2; }
 [ -z "$cv" ] || { echo "STOP a cov2d job is unended: $cv"; exit 2; }
+ir=$(iris 2>&1) || stop "iris failed"
+row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; echo "$row"
+bal=$("$PYL" -I -B -c 'import re, sys
+from fractions import Fraction
+rows = [l.split() for l in sys.stdin.read().splitlines() if l.split()[:1] == ["m3246_g"]]
+dec = re.compile(r"\d+(\.\d+)?")
+assert len(rows) == 1 and len(rows[0]) >= 5 and dec.fullmatch(rows[0][3]) and dec.fullmatch(rows[0][4]), rows
+assert dec.fullmatch(sys.argv[1]), sys.argv[1]
+b = Fraction(rows[0][4]) - Fraction(rows[0][3])
+print(f"{rows[0][4]} - {rows[0][3]}")
+sys.exit(0 if Fraction(sys.argv[1]) <= b / 2 else 3)' "$THIS" <<< "$ir"); brc=$?
+echo "balance_node_h=$bal this=$THIS rc=$brc"
+[ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unreadable (rc $brc)"
+q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
+echo "== lfs quota"; echo "$q"
+head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
+  || stop "could not read the pscratch quota"
+[[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
+[ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
 JN=${J}_lat
 TS=$(date -u +%Y%m%dT%H%M%SZ)
 PW=$P/ensemble-rebind139-$TS
@@ -128,8 +150,8 @@ echo "clone porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M"
 # --- BOUND (written by fill_rebind_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
-5851cc323d142b0cfbe9e99a031be015fa940b42802049583332235a90432ae4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/rebind_139.py
-ddb00c30b20b0dcb3604d2e505ffdb5a48d73eead6318204d220aa331d88f609  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/sbatch_rebind.sh
+39129a169221ac9bbe7bf0d62e821ea1fb7b40fee38d3ec0ddfd51b7d216e928  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/rebind_139.py
+efc38d4715674c31af77f2af66cdc99fe3c24b0a0303aa144592986866f54340  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/sbatch_rebind.sh
 51fca33c28303aa5e7b44803f1358a7fad38156570a83cf1d4a01a9bfbb36b24  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tables/rebind139.json
 f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json
 2398410e6d29c8b282540e1694f581fea63de8fc8da2155b450ba6001c861207  docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py
@@ -140,25 +162,7 @@ SUMS
 [ "$(cd "$W" && sha256sum "${TSPEC%:*}" | cut -d' ' -f1)" = "${TSPEC##*:}" ] || stop "${TSPEC%:*} is not ${TSPEC##*:}"
 (cd "$PW" && /usr/bin/env -i PATH=/usr/bin:/bin "$PYL" -I -B "$W/$HERE/rebind_139.py" --pass preflight --wrapper "$W" \
   --table "$W/$TSPEC" --root "$PW/out") || stop "the preflight"
-ir=$(iris 2>&1) || stop "iris failed"
-row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris"; echo "$row"
-bal=$("$PYL" -I -B -c 'import re, sys
-from fractions import Fraction
-rows = [l.split() for l in sys.stdin.read().splitlines() if l.split()[:1] == ["m3246_g"]]
-dec = re.compile(r"\d+(\.\d+)?")
-assert len(rows) == 1 and len(rows[0]) >= 5 and dec.fullmatch(rows[0][3]) and dec.fullmatch(rows[0][4]), rows
-assert dec.fullmatch(sys.argv[1]), sys.argv[1]
-b = Fraction(rows[0][4]) - Fraction(rows[0][3])
-print(f"{rows[0][4]} - {rows[0][3]}")
-sys.exit(0 if Fraction(sys.argv[1]) <= b / 2 else 3)' "$THIS" <<< "$ir"); brc=$?
-echo "balance_node_h=$bal this=$THIS rc=$brc"
-[ "$brc" = 0 ] || stop "iris: this job's $THIS node-h is above half the m3246_g balance [$bal], or iris is unreadable (rc $brc)"
-q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
-echo "== lfs quota"; echo "$q"
-head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
-  || stop "could not read the pscratch quota"
-[[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
-[ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
+
 JOB=$PW/job/sbatch_rebind.sh
 cp "$W/$HERE/sbatch_rebind.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job script"
 want=$(awk -v f="$HERE/sbatch_rebind.sh" '$2 == f {print $1}' "$PW/bound.sha256")
@@ -221,13 +225,24 @@ NAMES=("$JN")
 vj=$(sbatch --parsable --hold "${SB[@]}" -q debug -t "$TL" -J "$JN" --chdir "$PW" -o "$PW/job-%j.out" \
      "$JOB" "$PW" "$M" "$W/$TSPEC") || stop "sbatch rebind"
 if [[ ! $vj =~ ^[0-9]+$ ]]; then
-  if [[ $vj =~ ^[0-9]+\;[A-Za-z0-9_-]+$ ]]; then
-    NAMES=(); stop "sbatch rebind printed [$vj]: a cluster-routed job stays HELD (never released); cancel it by hand with scancel -M <cluster> <id>"
+  if [[ $vj =~ ^([0-9]+)\;([A-Za-z0-9_-]+)$ ]]; then
+    cid=${BASH_REMATCH[1]}; cl=${BASH_REMATCH[2]}; NAMES=()
+    echo "$vj" > "$PW/rebind.jobid-cluster"
+    timeout 20 scancel -M "$cl" "$cid"; crc=$?
+    cq=$(timeout 20 squeue -M "$cl" -h -j "$cid" -o '%T' 2>&1); cqrc=$?
+    left=$(awk '!/^CLUSTER:/ && NF && $1 != "CANCELLED" && $1 != "COMPLETING"' <<< "$cq")
+    if [ "$crc" = 0 ] && [ "$cqrc" = 0 ] && [ -z "$left" ]; then
+      stop "sbatch rebind printed [$vj]: a cluster-routed job, cancelled (scancel -M $cl $cid; queue after [${cq//$'\n'/;}])"
+    fi
+    stop "sbatch rebind printed [$vj]: a cluster-routed job stays HELD; the cancel was not confirmed (scancel rc $crc, squeue rc $cqrc [${cq//$'\n'/;}]): cancel it by hand with scancel -M $cl $cid"
   fi
   stop "sbatch rebind printed [$vj], not a job id (the name-based cancel runs)"
 fi
 JOBS+=("$vj"); echo "$vj" > "$PW/rebind.jobid" || stop "rebind.jobid"
 jobcheck "$vj" debug "$TL" "$JN"
+sq2=$(squeue --me -a -h -o '%i %j') || stop "squeue (the re-check before release) failed"
+others=$(awk -v j="$J" -v me="$vj" 'index($2, j) == 1 && $1 != me' <<< "$sq2") || stop "could not read the re-check"
+[ -z "$others" ] || stop "another $J job is queued beside $vj: [${others//$'\n'/;}]"
 scontrol release "$vj" || stop "release $vj"
 sqs=$(squeue -j "$vj" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"

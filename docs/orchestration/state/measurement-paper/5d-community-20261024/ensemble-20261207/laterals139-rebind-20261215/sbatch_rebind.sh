@@ -3,9 +3,13 @@
 #   sbatch ... sbatch_rebind.sh <PW> <M> <table PATH:SHA>
 # In order, each refusing with STOP (exit 2) before the driver runs:
 #   1. the arguments: exactly three, M 40 hex, the table spec PATH:<64 hex>; the PW is $P/ensemble-rebind139-<UTC>;
-#   2. this job's own record (scontrol show job $SLURM_JOB_ID, read once, its status checked): Account m3246_g, QOS
-#      EXACTLY debug or gpu_debug (Perlmutter reports a GPU job's debug QOS as gpu_debug; T0's guard refused it, so
-#      both spellings are accepted and nothing else), one node, a GPU TRES;
+#   2. this job's own record (scontrol show job $SLURM_JOB_ID, read once, its status checked, exactly one record),
+#      each checked key present EXACTLY once: JobId this job, Account m3246_g, QOS EXACTLY debug or gpu_debug
+#      (Perlmutter reports a GPU job's debug QOS as gpu_debug, e.g. arrays-a's 62989600 in
+#      arrays-a-run-20261211/fetch-20261211T024754Z/s.out:101; T0's guard refused it, so both spellings are accepted
+#      and nothing else), NumNodes 1 or 1-1, TresPerNode gres/gpu:4 (the same record line), and AllocTRES holding
+#      exactly one gres/gpu item, gres/gpu=4 (sacct's AllocTRES of 62989600, same file :5; read 1's BLOCKER: a real
+#      record has ReqTRES/AllocTRES, no bare TRES);
 #   3. the deploy: the wrapper clone clean at M and the bound blobs (PW/bound.sha256);
 #   4. the interpreter is the login's (PY, Python 3.11), run with -I -B and an empty environment but PATH.
 # Then rebind_139.py --pass run; it re-checks the table, the tool blob and the fence. Writes only under PW.
@@ -23,12 +27,22 @@ echo "host=$(hostname) node=$SLURMD_NODENAME job=$SLURM_JOB_ID start=$(date -u +
 [[ $PW =~ ^$P/ensemble-rebind139-[0-9]{8}T[0-9]{6}Z$ ]] && [ -d "$PW" ] && [ ! -L "$PW" ] || stop "$PW is not a rebind139 PW directory"
 [[ $SLURM_JOB_ID =~ ^[0-9]+$ ]] || stop "no Slurm job id"
 js=$(scontrol show job "$SLURM_JOB_ID") || stop "scontrol show job $SLURM_JOB_ID failed"
+[ "$(grep -c '^ *JobId=' <<< "$js")" = 1 ] || stop "scontrol printed not exactly one job record"
 kv=" $(tr '\n' ' ' <<< "$js") "
-echo "self:$(grep -oE ' (JobName|Account|QOS|NumNodes|TresPerNode|TRES)=[^ ]*' <<< "$kv" | tr -d '\n')"
-[[ $kv == *" Account=m3246_g "* ]] || stop "this job is not on m3246_g"
-[[ $kv == *" QOS=debug "* || $kv == *" QOS=gpu_debug "* ]] || stop "this job's QOS is not debug or gpu_debug"
-[[ $kv == *" NumNodes=1 "* ]] || stop "this job is not one node"
-[[ $kv =~ \ TRES=[^\ ]*gres/gpu= ]] || stop "this job holds no GPU TRES"
+echo "self:$(grep -oE ' (JobId|JobName|Account|QOS|NumNodes|TresPerNode|AllocTRES)=[^ ]*' <<< "$kv" | tr -d '\n')"
+F=
+field() {   # field <Key>: F = the value of the ONE " Key=" in the record; a missing or repeated key stops
+  local m; m=$(grep -oE " $1=[^ ]*" <<< "$kv")
+  [ "$(grep -c . <<< "$m")" = 1 ] || stop "this job's record does not hold exactly one $1"
+  F=${m#" $1="}
+}
+field JobId; [ "$F" = "$SLURM_JOB_ID" ] || stop "the record is job $F, not $SLURM_JOB_ID"
+field Account; [ "$F" = m3246_g ] || stop "this job is not on m3246_g"
+field QOS; [ "$F" = debug ] || [ "$F" = gpu_debug ] || stop "this job's QOS is not debug or gpu_debug"
+field NumNodes; [ "$F" = 1 ] || [ "$F" = 1-1 ] || stop "this job is not one node"
+field TresPerNode; [ "$F" = gres/gpu:4 ] || stop "this job does not ask for gres/gpu:4 per node"
+field AllocTRES; g=$(tr ',' '\n' <<< "$F" | grep -E '^gres/gpu=')
+[ "$g" = gres/gpu=4 ] || stop "this job's AllocTRES is not exactly one gres/gpu=4"
 h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"; st=$(git -C "$W" status --porcelain) || stop "git status"
 echo "wrapper head=$h porcelain=[$st]"
 [ "$h" = "$M" ] && [ -z "$st" ] || stop "the wrapper is not clean at M"
