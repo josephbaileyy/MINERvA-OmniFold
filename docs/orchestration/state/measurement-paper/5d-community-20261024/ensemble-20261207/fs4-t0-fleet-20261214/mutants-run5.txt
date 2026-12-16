@@ -1,0 +1,28 @@
+# mutants_t0_fleet.py run 5 (CHANGE-ONLY, 16 IDs, #2039 small-fix rule) at 52cfdb8614cfce3f6d77e28e5bece39b2cfe0a05 (omni-fleet; ops slot 2 GO 2026-12-16): the refill at step A's M c235a9d1 with the GPU bind.
+# arm.sh sha256 e82a690b7036130131af5b2178e72aa6c4b830f8b05ca4e4e59d594b5bbda1c7; arm log:
+#   2026-12-16T03:23:19Z armed pid=2285078 head=52cfdb8614cfce3f6d77e28e5bece39b2cfe0a05
+#   2026-12-16T03:23:20Z origin = 52cfdb8614cfce3f6d77e28e5bece39b2cfe0a05 (arm)
+#   2026-12-16T03:23:20Z origin = 52cfdb8614cfce3f6d77e28e5bece39b2cfe0a05 (start)
+#   2026-12-16T03:23:20Z START head=52cfdb8614cfce3f6d77e28e5bece39b2cfe0a05 (16 change-only mutants; runner baseline + census first)
+#   2026-12-16T03:23:35Z +15s timeout pid 2285286; pgrep -P 2285286: [2285288 ]
+#   2026-12-16T03:31:56Z END rc=0 head=52cfdb8614cfce3f6d77e28e5bece39b2cfe0a05 wall=516s (leftover tmp dirs: 0)
+baseline head=52cfdb8614cfce3f6d77e28e5bece39b2cfe0a05 rc=0 failed=[] seconds=26.1
+baseline census: clone (60, []), live (60, [])
+BASELINE PASS
+rbacct	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=26.8	login_t0.sh: a readback on another account kept
+smokeqos	KILLED	rc=1 by=test_a_failed_scancel_is_not_reported_as_cancelled,test_smoke_readback_mismatches_cancel seconds=28.1	login_t0.sh: the smoke also reads back debug and gpu_debug_<letters>
+fullqos	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes seconds=27.3	login_t0.sh: the full run reads back regular too
+sbcpu	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes,test_smoke_submits_the_header_job_and_reads_it_back seconds=26.0	login_t0.sh: the bind asks for CPU nodes
+sbacct	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes,test_smoke_submits_the_header_job_and_reads_it_back seconds=26.1	login_t0.sh: the bind charges the CPU account
+sbgpus	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes,test_smoke_submits_the_header_job_and_reads_it_back seconds=25.9	login_t0.sh: the bind asks for no GPUs
+smokesb	KILLED	rc=1 by=test_smoke_submits_the_header_job_and_reads_it_back seconds=26.1	login_t0.sh: the smoke is submitted without the bind
+fullsb	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes seconds=26.1	login_t0.sh: the full run is submitted without the bind
+lanesenv	KILLED	rc=1 by=test_smoke_submits_the_header_job_and_reads_it_back seconds=26.9	login_t0.sh: T0_LANES not passed through env -i
+fullwant	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes seconds=26.8	login_t0.sh: the full job told the GO is regular
+scancel	KILLED	rc=1 by=test_a_failed_scancel_is_not_reported_as_cancelled,test_full_submits_gpu_regular_8_nodes,test_smoke_readback_mismatches_cancel seconds=27.1	login_t0.sh: a mismatched job not cancelled
+scancelrc	KILLED	rc=1 by=test_a_failed_scancel_is_not_reported_as_cancelled seconds=27.0	login_t0.sh: a failed scancel reported as cancelled
+rbfeat	KILLED	rc=1 by=test_smoke_readback_mismatches_cancel seconds=26.9	login_t0.sh: a readback without Features=gpu kept
+fullnodes	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes seconds=26.6	login_t0.sh: the full run's sbatch asks for 9 nodes
+fullcap	KILLED	rc=1 by=test_full_submits_gpu_regular_8_nodes seconds=26.1	login_t0.sh: the full run's CAP moved
+gfromhead	KILLED	rc=1 by=test_the_generator_reads_m_not_head seconds=26.0	make_t0_fleet.py: the pins taken from HEAD, not step-A's M
+mutants: 16 killed, 0 survived, 0 invalid, 0 undone, of 16

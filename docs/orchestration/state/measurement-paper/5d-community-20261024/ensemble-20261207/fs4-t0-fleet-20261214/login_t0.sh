@@ -2,8 +2,10 @@
 # The fs4 T0 rerun's login script (fs4-t0-fleet-20261214): connect_fs4_t0.sh sends it as its verified snapshot on stdin,
 # `bash -s <mode> <M>` on a NERSC login node. The 12-10 CHAIN-PLAN bodies (C1 deploy, C2 queue, C3 smoke, F1 full) made
 # into gates, at ruling C's terms (step4/t0-fix/README.md) and STEP-A-PLAN.md's: the NEW root fs4-20261210b and its
-# deploy, the queue's 15 sums, the three input pins; smoke = the job script's header (debug, 2 nodes, 00:30:00) with
-# CAP_LEFT 0.60 and the F0b product; full = regular, 8 nodes, 00:45:00, CAP_LEFT 4.0. Each mode is its own GO and
+# deploy, the queue's 15 sums, the three input pins; smoke = GPU debug, 2 nodes, 00:30:00 with CAP_LEFT 0.60 and the F0b
+# product; full = GPU regular, 8 nodes, 00:45:00, CAP_LEFT 4.0 (DIR-ORDER-T0-GPU-REBIND-20261215: SB with each mode's
+# -N and -q overrides the job script's CPU header; Slurm reads back gpu_debug / gpu_regular, Features=gpu on m3246_g).
+# Each mode is its own GO and
 # window; nothing chains. Any failed check prints "STOP: <why>" and exits nonzero; a pass ends "<MODE>-OK ...".
 # The SUMS block below is GENERATED (make_t0_fleet.py): the deploy's bound files' blobs at M, checked against M by the
 # launcher before it connects and against the clone here, in every mode.
@@ -30,6 +32,11 @@ F0B_SHA=fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182
 D=$OUT-deploy
 QN=15                     # fs4_t0_queue.sha256's files at the root (STEP-A-PLAN.md: 15 OK, not the 12-10 13)
 SMOKE_TASKS=16            # smoke.tsv's rows (STEP-A-PLAN.md: smoke 16 [8, 8])
+# The GPU bind, verbatim from arrays-a-20261210/login_arrays_a.sh:279 (at c235a9d1) but for -N, which each mode gives
+# (2 smoke, 8 full); with each mode's -q, on the command line it overrides sbatch_fs4_t0.sh's #SBATCH --account=m3246
+# --constraint=cpu --qos.
+SB=(-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue)
+LANES=8                   # the job's T0_LANES (1-8; DIR-ORDER-T0-GPU-REBIND-20261215 (2)): a cap is a commit here
 stop() { local rc=$1; shift; echo "STOP: $*"; exit "$rc"; }
 echo "fs4-t0 login: mode=$MODE M=$M host=$(hostname) start=$(date -u +%FT%TZ)"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop 2 "M is not 40 hex"
@@ -46,7 +53,7 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/fs4t0.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
 ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
-7d31a1f9d53dfcf246cc96a54fc87cc9e9c9e25131488a847633d20a0e4b4af9  nd-unfolding/sbatch_fs4_t0.sh
+b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e  nd-unfolding/sbatch_fs4_t0.sh
 3e2d33e3bd07d6bca62af48ddd7000c883fd15f83a5d43f2ba9a0d5e889fd601  nd-unfolding/fs4_t0_entry.py
 a1b4c60bf7c790deeaabbf859ab37273858bacf7c6944bbbb82661c28d684a6a  nd-unfolding/fs4_t0_queue.py
 7654d48485ad9c22cd373827a5ed8cec5bec2446d89d6990624385cb4c644b28  nd-unfolding/fs4_t0_queue.sha256
@@ -118,26 +125,28 @@ for p, w in zip(a[::2], a[1::2]):
   echo "pins: $(( $# / 2 )) input files ok"
 }
 submit() {   # submit <job name> <QOS ERE> <nodes> <TimeLimit> <sbatch args...>: one sbatch, Slurm's readback, scancel on a mismatch
-  local jn=$1 qre=$2 nn=$3 tl=$4 out rc id rb q n t j i
+  local jn=$1 qre=$2 nn=$3 tl=$4 out rc id rb q n t j i a f
   shift 4
   trap '' INT TERM HUP      # the sbatch and its readback are not split by a signal; timeout's -k 10 still ends us
-  out=$(/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" sbatch "$@" 2>&1); rc=$?
+  out=$(/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" T0_LANES="$LANES" sbatch "$@" 2>&1); rc=$?
   echo "$out"; echo "sbatch_rc=$rc"
   id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p')
   [ -n "$id" ] || stop 5 "no job id from sbatch (rc $rc)"
   [ "$(printf '%s\n' "$id" | awk 'END { print NR }')" = 1 ] || stop 5 "sbatch printed more than one job id"
-  rb=$(scontrol show job "$id" | tr ' ' '\n' | grep -E '^(JobId|JobName|QOS|NumNodes|TimeLimit)=')
+  rb=$(scontrol show job "$id" | tr ' ' '\n' | grep -E '^(JobId|JobName|Account|QOS|NumNodes|TimeLimit|Features)=')
   echo "$rb"
   squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D'
   i=$(printf '%s\n' "$rb" | sed -n 's/^JobId=//p'); j=$(printf '%s\n' "$rb" | sed -n 's/^JobName=//p')
   q=$(printf '%s\n' "$rb" | sed -n 's/^QOS=//p'); n=$(printf '%s\n' "$rb" | sed -n 's/^NumNodes=//p')
-  t=$(printf '%s\n' "$rb" | sed -n 's/^TimeLimit=//p')
-  if [ "$rc" = 0 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
-    echo "SUBMITTED JobId=$id JobName=$jn QOS=$q NumNodes=$n TimeLimit=$t"
+  t=$(printf '%s\n' "$rb" | sed -n 's/^TimeLimit=//p'); a=$(printf '%s\n' "$rb" | sed -n 's/^Account=//p')
+  f=$(printf '%s\n' "$rb" | sed -n 's/^Features=//p')
+  if [ "$rc" = 0 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [ "$f" = gpu ] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
+    echo "SUBMITTED JobId=$id JobName=$jn Account=$a QOS=$q NumNodes=$n TimeLimit=$t Features=$f"
     return 0
   fi
-  scancel "$id"; echo "scancel_rc=$?"
-  stop 5 "Slurm's readback of $id is not $jn / $qre / $nn nodes / $tl (rc $rc): cancelled"
+  scancel "$id"; sc=$?; echo "scancel_rc=$sc"
+  [ "$sc" = 0 ] || stop 5 "Slurm's readback of $id is not $jn / m3246_g / gpu / $qre / $nn nodes / $tl (rc $rc), and scancel exited $sc: the job may still be queued"
+  stop 5 "Slurm's readback of $id is not $jn / m3246_g / gpu / $qre / $nn nodes / $tl (rc $rc): cancelled"
 }
 none_queued() {   # no fs4_t0_ job of ours is pending or running
   local q
@@ -172,7 +181,7 @@ smoke)
   for p in log-smoke log-full; do [ ! -e "$OUT/$p" ] || stop 3 "$OUT/$p exists"; done
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA" "$F0B" "$F0B_SHA"
   none_queued
-  submit fs4_t0_smoke 'debug|debug_[a-z0-9]+' 2 00:30:00 --job-name=fs4_t0_smoke --output="$OUT/%x_%j.out" \
+  submit fs4_t0_smoke gpu_debug 2 00:30:00 "${SB[@]}" -N 2 -q debug --time=00:30:00 --job-name=fs4_t0_smoke --output="$OUT/%x_%j.out" \
     "$D/nd-unfolding/sbatch_fs4_t0.sh" smoke "$D" "$M" "$OUT" 0.60 "$F0B"
   echo "SMOKE-OK M=$M" ;;
 full)
@@ -185,8 +194,8 @@ full)
   grep -q "\"tasks\": $SMOKE_TASKS, \"ended\": $SMOKE_TASKS, \"rc\": 0" "$OUT/log-smoke/DONE" 2> /dev/null || stop 4 "the smoke's DONE is not $SMOKE_TASKS of $SMOKE_TASKS ended, rc 0"
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA"
   none_queued
-  submit fs4_t0_full 'regular|regular_[a-z0-9]+' 8 00:45:00 --qos=regular --nodes=8 --time=00:45:00 --job-name=fs4_t0_full \
-    --output="$OUT/%x_%j.out" "$D/nd-unfolding/sbatch_fs4_t0.sh" full "$D" "$M" "$OUT" 4.0 regular 00:45:00
+  submit fs4_t0_full gpu_regular 8 00:45:00 "${SB[@]}" -N 8 -q regular --time=00:45:00 --job-name=fs4_t0_full \
+    --output="$OUT/%x_%j.out" "$D/nd-unfolding/sbatch_fs4_t0.sh" full "$D" "$M" "$OUT" 4.0 gpu_regular 00:45:00
   echo "FULL-OK M=$M" ;;
 esac
 echo "end=$(date -u +%FT%TZ)"
