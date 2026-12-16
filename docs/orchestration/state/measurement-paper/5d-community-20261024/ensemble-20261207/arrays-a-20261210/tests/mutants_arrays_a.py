@@ -53,9 +53,12 @@ COPY_PATHS = [
     "docs/orchestration/fleet-power", "docs/orchestration/fleet-hosts.txt",
     # cresp139's plan basis (lane 5's steps.json) and pins (the U-B fetch): debug_plan and the generator read them
     "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub",
+    # the rebind classes: test_rebind139_classes imports the manifest builder's tests (their blobs are read from the
+    # REAL repository, ARRAYSA_TABLES_REPO, like the generator's)
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-rebind-20261216",
 ]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
-         ["tests/test_universes139.py", "Driver"], "tests/test_setA139.py")          # (a list: a test file and the classes it runs)
+         ["tests/test_universes139.py", "Driver"], "tests/test_setA139.py", "tests/test_rebind139_classes.py")          # (a list: a test file and the classes it runs)
 D, C = "run_arrays_a.py", "cap_arrays_a.py"
 SB, LG, CN, FT = "sbatch_arrays_a.sh", "login_arrays_a.sh", "connect_arrays_a.sh", "fetch_arrays_a.sh"
 SCRIPTS = "tests/test_arrays_a_scripts.py"
@@ -68,7 +71,8 @@ CK, CM = "check_packing_arrays_a.py", "class_manifest_arrays_a.py"
 MT = "make_arrays_a_tables.py"
 FILL = "fill_arrays_a_pins.py"
 FILE_TESTS = {CK: [["tests/test_check_packing_arrays_a.py"], ["tests/test_setA139.py", "Builder"]], CM: [["tests/test_class_manifest_arrays_a.py"]],
-              MT: [["tests/test_make_arrays_a_tables.py"], ["tests/test_setA139.py", "Builder"]], FILL: [[SCRIPTS, "Pins"]]}
+              MT: [["tests/test_make_arrays_a_tables.py"], ["tests/test_setA139.py", "Builder"],
+                   ["tests/test_rebind139_classes.py"]], FILL: [[SCRIPTS, "Pins"]]}
 
 MUTANTS = {
     # --- the cap gate (eav139's file)
@@ -1200,6 +1204,51 @@ SA139R2_MUTANTS = {
     "SA139-chk-table-step-any": ('    if table.get("table") != SA139_TABLE_STEP:', '    if False:', D),
 }
 MUTANTS.update(SA139R2_MUTANTS)
+# the rebind classes (laterals139, periods139; DIR-RULING-INPUTS-139-REBIND-20261216): check_rebind139 and
+# fetch_block_once, the specs, the generator's validation, re-point, manifest and builder checks, the hook and checker
+# entries and the plan. Left out as equivalent: fetch_block_once's length test (a short body also fails its newline test)
+# and its path test (the key is the path), U-B lane 0's verify and output tests (steps.json is pinned by sha256), and the
+# 135 child's pin test (run_unfold builds the child from that same receipt)
+RB139_MUTANTS = {
+    "RB139-chk-off": ('    if cls in REBIND139:\n        check_rebind139(table, cls, wrapper)', '    if False:\n        check_rebind139(table, cls, wrapper)', D),
+    "RB139-chk-producer-any": ('    if table.get("producer_commit") != want["producer"]:', '    if False:', D),
+    "RB139-chk-roster-any": ('    if obj(table.get("roster")).get("path") != want["roster"] or \\\n', '    if False or \\\n', D),
+    "RB139-chk-manifest-any": ('            obj(table.get("input_manifest")).get("path") != REBIND139_INPUTS:', '            False:', D),
+    "RB139-chk-fetch-path-any": ('    if not want["fetch"].fullmatch(fetch) or not HEX64.fullmatch(fsha) or \\\n', '    if not HEX64.fullmatch(fsha) or \\\n', D),
+    "RB139-chk-fetch-pin-any": ('            (want["fetch_sha256"] is not None and fsha != want["fetch_sha256"]):', '            False:', D),
+    "RB139-chk-done-path-any": ('    if obj(v).get("done") != want["done"]:', '    if False:', D),
+    "RB139-chk-done-sha-any": ('    if hashlib.sha256(marker).hexdigest() != v.get("sha256"):\n        raise Refused(f"the {cls} validation is not the done marker', '    if False:\n        raise Refused(f"the {cls} validation is not the done marker', D),
+    "RB139-chk-rc-any": ('        raise Refused(f"the {cls} validation\'s fetch {fetch} does not end', '        pass  # raise Refused(f"the {cls} validation\'s fetch {fetch} does not end', D),
+    "RB139-chk-fetcherror-any": ('            re.search(rb"(?m)^FETCH-ERROR", raw):\n        raise Refused(f"the {cls} validation', '            False:\n        raise Refused(f"the {cls} validation', D),
+    "RB139-fbo-count-ge1": ('    if raw.count(key) != 1:', '    if raw.count(key) < 1:', D),
+    "RB139-fbo-midline-ok": ('    if (i and raw[i - 1:i] != b"\\n") or j < 0', '    if j < 0', D),
+    "RB139-fbo-sha-any": ('    if len(body) != n or raw[j + 1 + n:j + 2 + n] != b"\\n" or hashlib.sha256(body).hexdigest() != m[2].decode():', '    if len(body) != n or raw[j + 1 + n:j + 2 + n] != b"\\n":', D),
+    "RB139-spec-anchor-pins-required": ('"n_anchors": 1, "anchor_read_pins": False,', '"n_anchors": 1, "anchor_read_pins": True,', D),
+    "RB139-spec-lat-validation-shape": ('"job_tag": "l39", "validations": ("laterals",),', '"job_tag": "l39", "validations": ("periodP",),', D),
+    # the generator
+    "RB139-gen-cv-fetch-sha-any": ('    if hashlib.sha256(raw).hexdigest() != fetch_sha:\n        raise Refused(f"{fetch} is not {fetch_sha}")', '    if False:\n        raise Refused(f"{fetch} is not {fetch_sha}")', MT),
+    "RB139-gen-cv-rc-any": ('        raise Refused(f"{fetch} does not end [end=... rc=0], or prints a FETCH-ERROR")', '        pass', MT),
+    "RB139-gen-cv-once-any": ('    if done_b is None or run_b is None or any(raw.count(f"== FILE {vdir}/{n} ".encode()) != 1', '    if done_b is None or run_b is None or any(raw.count(f"== FILE {vdir}/{n} ".encode()) < 1', MT),
+    "RB139-gen-cv-done-binds-any": ('              and obj(obj(done).get("products")).get("run.json") == hashlib.sha256(run_b).hexdigest(),', ',', MT),
+    "RB139-gen-cv-class-any": ('"class": run.get("data_classes") == [klass],', '"class": True,', MT),
+    "RB139-gen-cv-wrapper-any": ('              "wrapper": run.get("wrapper_code_sha256") == wrapper}', '              "wrapper": True}', MT),
+    "RB139-gen-cv-definition-any": ('"definition": run.get("definition") == "135",\n              "writer": run.get("writer") == "s5p_numerics", "class"', '"definition": True,\n              "writer": run.get("writer") == "s5p_numerics", "class"', MT),
+    "RB139-gen-cv-executed-any": ('        if hashlib.sha256(mpt.show(repo, producer, path, binary=True)).hexdigest() != digest:\n            raise Refused(f"the {klass} validation', '        if False:\n            raise Refused(f"the {klass} validation', MT),
+    "RB139-gen-repoint-extra-ok": ('    if not changed <= keep or len(out) != len(argv):', '    if len(out) != len(argv):', MT),
+    "RB139-gen-repoint-out-kept": ('                        ("--expect-bkg-sha256", bkg[1]), ("--out", "$OUT/product")):', '                        ("--expect-bkg-sha256", bkg[1])):', MT),
+    "RB139-gen-rb-pin-any": ('        if obj(by_name.get(npz)).get("sha256") != ep["patched"]["sha256"] or bkg not in by_name:', '        if npz not in by_name or bkg not in by_name:', MT),
+    "RB139-gen-rb-receipt-any": ('        if e["sha256"].encode() not in mpt.show(repo, commit, e["receipt"], binary=True):\n            raise Refused(f"{RB_INPUTS}: the receipt', '        if False:\n            raise Refused(f"{RB_INPUTS}: the receipt', MT),
+    "RB139-gen-rb-table-pin-any": ('    if hashlib.sha256(table_raw).hexdigest() != RB_TABLE_SHA:\n        raise Refused(f"{RB_TABLE}', '    if False:\n        raise Refused(f"{RB_TABLE}', MT),
+    "RB139-gen-lat-producer-any": ('    if producer != LAT139_PRODUCER:', '    if False:', MT),
+    "RB139-gen-per-producer-any": ('    if producer != PER139_PRODUCER:', '    if False:', MT),
+    "RB139-gen-per-vf-path-any": ('    if vf is None or not PER_VAL_FETCH.fullmatch(vf[1]):', '    if vf is None:', MT),
+    "RB139-gen-lat-tag-any": (' or mpt.option(argv, "--tag") != f"lat_{E}" or pairs_of(argv, name) != "-:-":', ' or pairs_of(argv, name) != "-:-":', MT),
+    # the hook and the checker
+    "RB139-cm-per-member-tables-dropped": ('PER_MEMBER_TABLES = ("cresp139", "laterals139", "periods139")', 'PER_MEMBER_TABLES = ("cresp139", "laterals139")', CM),
+    "RB139-ck-p39-debug-dropped": ('               "p39": {"5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-"}}', '               "p39": {"5b_PA_b-_j-", "5b_PB_b2001_j-"}}', CK),
+    "RB139-plan-lat-throttle-4": ('"laterals139": {\n   "array_max_concurrent": 3,', '"laterals139": {\n   "array_max_concurrent": 4,', "plan.json"),
+}
+MUTANTS.update(RB139_MUTANTS)
 
 SKIP_LINE = re.compile(r"""(?: \.\.\. |^)skipped (?:'(.*)'|"(.*)")$""", re.M)
 SUMMARY = re.compile(r"^(?:OK|FAILED) \((.*)\)$", re.M)

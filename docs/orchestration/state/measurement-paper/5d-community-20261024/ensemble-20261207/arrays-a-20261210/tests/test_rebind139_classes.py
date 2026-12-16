@@ -53,6 +53,9 @@ _ENV = os.environ.get("ARRAYSA_TABLES_REPO")
 REPO = Path(_ENV) if _ENV else Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=PKG_DIR,
                                                    capture_output=True, text=True).stdout.strip() or ".")
 PS = "/pscratch/sd/j/josephrb/"
+# the manifest builder reads committed blobs with `git -C <its dir>`: point it at the REAL repository's copy of its dir,
+# as the generator's reads are, so a mutant copy (one commit, no binding-2 receipts) builds the same manifest
+ti.mk.HERE = REPO / f"{mt.ENS}/inputs-139-rebind-20261216"
 FM = f"{mt.ENS}/final-members-20261210"
 PFETCH = f"{FM}/p-only-run/fetch-20261217T100000Z/s.out"   # a SYNTHETIC fetch at P's p-only fetch path
 PW_P = "ensemble-final-ponly-20261211"
@@ -249,8 +252,63 @@ class Laterals(unittest.TestCase):
         self.assertEqual(len({g["path"] for g in groups}), 10)
 
     def test_the_builder_refuses_another_producer(self):
-        with injected({}), self.assertRaises(mt.Refused):
+        with injected({}), self.assertRaisesRegex(mt.Refused, "producer"):
             mt.build_laterals139(str(REPO), BASE, PRODUCERS[1])
+
+    def test_a_task_line_whose_tag_is_not_its_endpoints_refuses(self):
+        lines = show(mt.LAT_TASKS).decode().split("\n")
+        assert "\t--tag\tlat_BeamAngleX_0\t" in lines[1]
+        lines[1] = lines[1].replace("\t--tag\tlat_BeamAngleX_0\t", "\t--tag\tlat_BeamAngleX_9\t")
+        with injected({mt.LAT_TASKS: "\n".join(lines).encode()}), \
+                self.assertRaisesRegex(mt.Refused, "central unfold"):
+            mt.build_laterals139(str(REPO), BASE, PRODUCERS[0])
+
+    def test_the_manifest_must_hold_the_stage1_tables_pins_and_receipts(self):
+        doc = json.loads(MANIFEST)
+        patched = next(e for e in doc["inputs"] if not e["name"].startswith(ti.PW + "/"))
+        rebound = next(e for e in doc["inputs"] if e["name"].startswith(ti.PW + "/"))
+
+        def edited(entry, **over):
+            d = copy.deepcopy(doc)
+            next(e for e in d["inputs"] if e["name"] == entry["name"]).update(over)
+            return ti.mk.dump(d).encode()
+        cases = {   # an entry off the stage-1 table's pin, with a receipt that holds the off-pin digest
+                 "at the table's pin": ({mt.RB_INPUTS: edited(patched, sha256="1" * 64, receipt="fake/r1.txt"),
+                                          "fake/r1.txt": b"1" * 64 + b"\n"}),
+                 # an entry whose receipt does not hold its digest
+                 "does not hold": ({mt.RB_INPUTS: edited(rebound, receipt="fake/r2.txt"), "fake/r2.txt": b"nothing\n"}),
+                 # the stage-1 table at other bytes
+                 "is not the stage-1 table": ({mt.RB_TABLE: show(mt.RB_TABLE) + b"\n"})}
+        for why, extra in cases.items():
+            with self.subTest(why=why), injected(extra), self.assertRaisesRegex(mt.Refused, why):
+                mt.build_laterals139(str(REPO), BASE, PRODUCERS[0])
+
+    def test_repoint_changes_only_the_five_options(self):
+        argv = ["--tag", "t", "--npz", "a", "--expect-npz-sha256", "b", "--bkg", "c", "--expect-bkg-sha256", "d",
+                "--out", "e", "--iters", "5"]
+        self.assertEqual(mt.repoint(argv, ("A", "B"), ("C", "D"), "w"),
+                         ["--tag", "t", "--npz", "A", "--expect-npz-sha256", "B", "--bkg", "C", "--expect-bkg-sha256",
+                          "D", "--out", "$OUT/product", "--iters", "5"])
+        real = mt.set_option
+
+        def also_tag(a, name, value):                   # a re-point that also touches another option's value
+            real(a, name, value)
+            a[1] = "t2"
+        with unittest.mock.patch.object(mt, "set_option", also_tag), self.assertRaisesRegex(mt.Refused, "--tag"):
+            mt.repoint(argv, ("A", "B"), ("C", "D"), "w")
+
+    def test_the_plans_hold_under_their_caps(self):
+        plan = json.loads((PKG_DIR / "plan.json").read_text())["classes"]
+        for cls, n, per, conc, held, cap_h in (("laterals139", 10, 4, 3, 2.25, 2.5), ("periods139", 33, 11, 3, 3.9, 4.0)):
+            p = plan[cls]
+            n_tasks = -(-ra.CLASSES[cls]["n_members"] // p["members_per_task"])
+            self.assertEqual((ra.CLASSES[cls]["n_members"], p["members_per_task"], n_tasks, p["array_max_concurrent"]),
+                             (n, per, 3, conc))
+            got = ra.cap.cap_gate(n_tasks, p["time_limit"], p["repeat_time_limit"], p["first_time_limit"],
+                                  p["reservation_node_h"], p["cap_node_h"])
+            self.assertAlmostEqual(got, held)
+            self.assertEqual((p["cap_node_h"], p["reservation_node_h"]), (cap_h, cap_h))
+        self.assertEqual(plan["laterals139"]["basis"], {"path": mt.LAT_VAL_FETCH, "sha256": sha(show(mt.LAT_VAL_FETCH))})
 
 
 class Periods(unittest.TestCase):
@@ -323,7 +381,14 @@ class Periods(unittest.TestCase):
         done = header_block(self.raw, f"{VAL_P}/ensemble_data.done")
         twice = self.raw.replace(b"== MANIFEST", f"== FILE {VAL_P}/ensemble_data.done sha256={sha(done)} bytes="
                                  f"{len(done)}\n".encode() + done + b"\n== MANIFEST", 1)
-        for why, raw in (("rc", failed), ("error", error), ("twice", twice)):
+        # a header for another path whose byte count swallows the real marker, then a second marker after it
+        head = f"== FILE {VAL_P}/ensemble_data.done sha256=".encode()
+        i = self.raw.index(head)
+        j = self.raw.index(b"\n", i) + 1 + len(done) + 1                # the real block, its trailing newline included
+        inner = self.raw[i:j - 1]
+        fake = f"== FILE {VAL_P}/notes.txt sha256={sha(inner)} bytes={len(inner)}\n".encode()
+        swallowed = self.raw[:i] + fake + self.raw[i:j] + self.raw[i:j] + self.raw[j:]
+        for why, raw in (("rc", failed), ("error", error), ("twice", twice), ("swallowed", swallowed)):
             with self.subTest(why=why), self.assertRaises(mt.Refused):
                 build_per(raw)
 
@@ -332,11 +397,11 @@ class Periods(unittest.TestCase):
 
     def test_the_validation_fetch_must_be_ps_committed_p_only_fetch(self):
         for vf in (None, f"{PFETCH}", f"{FM}/smoke-p-run/fetch-20261217T100000Z/s.out:{'0' * 64}"):
-            with self.subTest(vf=vf), injected({}), self.assertRaises(mt.Refused):
+            with self.subTest(vf=vf), injected({}), self.assertRaisesRegex(mt.Refused, "--validation-fetch"):
                 mt.build_periods139(str(REPO), BASE, PRODUCERS[1], vf)
         with self.assertRaises(mt.Refused):                     # the fetch's bytes are not the named sha256
             build_per(self.raw, fetch_sha="0" * 64)
-        with injected({}), self.assertRaises(mt.Refused):
+        with injected({}), self.assertRaisesRegex(mt.Refused, "producer"):
             mt.build_periods139(str(REPO), BASE, PRODUCERS[0], f"{PFETCH}:{sha(self.raw)}")
 
 
@@ -395,6 +460,34 @@ class Driver(unittest.TestCase):
         # the classes' values are not interchangeable
         with self.assertRaises(ra.Refused):
             ra.check_rebind139(copy.deepcopy(self.lat), "periods139", self.w)
+
+    def test_another_fetch_holding_the_same_marker_refuses(self):
+        """the pin (laterals: run 3's fetch at daa66887) and the path (periods: P's p-only fetch dir) are each the
+        class's: the same done block in other bytes, or the same bytes elsewhere, refuses"""
+        raw = show(mt.LAT_VAL_FETCH)
+        other = raw.replace(b"== MANIFEST", b"== TAIL x\nhello\n== MANIFEST", 1)
+        self.assertNotEqual(other, raw)
+        (self.w / mt.LAT_VAL_FETCH).write_bytes(other)
+        t = copy.deepcopy(self.lat)
+        next(iter(t["validations"].values()))["fetch_sha256"] = sha(other)
+        with self.assertRaisesRegex(ra.Refused, "names no committed fetch"):
+            ra.check_rebind139(t, "laterals139", self.w)
+        elsewhere = f"{FM}/smoke-p-run/fetch-20261217T100000Z/s.out"
+        (self.w / elsewhere).parent.mkdir(parents=True, exist_ok=True)
+        (self.w / elsewhere).write_bytes(self.praw)
+        t = copy.deepcopy(self.per)
+        next(iter(t["validations"].values()))["fetch"] = elsewhere
+        with self.assertRaisesRegex(ra.Refused, "names no committed fetch"):
+            ra.check_rebind139(t, "periods139", self.w)
+
+    def test_a_fetch_error_line_in_the_committed_validation_fetch_refuses(self):
+        raw = self.praw.replace(b"== MANIFEST", b"FETCH-ERROR stat x\n== MANIFEST", 1)
+        self.assertNotEqual(raw, self.praw)
+        (self.w / PFETCH).write_bytes(raw)
+        t = copy.deepcopy(self.per)
+        next(iter(t["validations"].values()))["fetch_sha256"] = sha(raw)
+        with self.assertRaisesRegex(ra.Refused, "FETCH-ERROR"):
+            ra.check_rebind139(t, "periods139", self.w)
 
     def test_a_failed_committed_validation_fetch_refuses(self):
         raw = self.praw.replace(b" rc=0\n", b" rc=3\n")
