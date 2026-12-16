@@ -73,8 +73,9 @@ MUTANTS = [
     ("F14-pw-replaced", F, '  [ -d "$PW" ] && [ ! -L "$PW" ] && [ "$(stat -c %d:%i "$PW")" = "$PWID" ] || return 1', '  true'),
     ("K25-step-record", C, '|| { echo "STEP RECORD FAILED: could not write $x-rc.txt', '|| true || { echo "STEP RECORD FAILED: could not write $x-rc.txt'),
     # F7: the read-1 finding (both guards off): a path is walked as the parts before its first newline
-    ("F7-newline-walk", F, '  case "$rel" in *$\'\\n\'*) return 1 ;; esac\n  case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac\n  IFS=/ read -r -a parts <<< "$rel"\n  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n  [ "$cur" = "$1" ] && ',
-     '  case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac\n  IFS=/ read -r -a parts <<< "$rel"\n  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n  '),
+    # F7-newline-walk (walk's newline refusal removed) is dropped as EQUIVALENT (read-4 run at d0ed0b84): since read 4
+    # every path walk is given is built from validated words (the NRE names, digit ids, members [A-Za-z0-9_.-]+, the
+    # pool, fixed names), so none can hold a newline; the MANIFEST loop refuses newline names itself. The check stays.
     ("F8-logs-dir-link", F, 'if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then', 'if [ -d "$PW/logs" ]; then'),
     # read 4 finding 6: member artifacts from the bound SubmitLines only (a glob back in), the rows filtered, the
     # script at its position

@@ -616,7 +616,8 @@ class Sbatch(unittest.TestCase):
                     g.production_lines(tt, prm)
 
     def test_production_params_refusals(self):
-        bad = {"pack": ({"pack": 5}, "pack 5"), "gpu pack": ({"pool": "gpu", "pack": 4}, "pack 4"),
+        # the first gate's own message (P1): the later k <= the verdict's pack refuses the same packs
+        bad = {"pack": ({"pack": 5}, "pack 5 is not 1..4 for cpu"), "gpu pack": ({"pool": "gpu", "pack": 4}, "pack 4 is not 1..2 for gpu"),
                "pack 0": ({"pack": 0}, "pack 0"), "pack bool": ({"pack": True}, "pack True"),
                "pool": ({"pool": "knl"}, "pool"), "kib": ({"need_kib": 0}, "need_kib"),
                "kib float": ({"need_kib": 1.5}, "need_kib"), "short tl": ({"time_limit": "01:14:00"}, "under 1.5"),

@@ -537,7 +537,8 @@ exec {sys.executable} "$@"''')
                     "      /pscratch 1000  21474836480 32212254720 - 1  1e7 11000000       -",        # file quota
                     "      /pscratch 1000  21474836480 32212254720 - 1x  10000000 11000000       -",  # files
                     "      /pscratch 1000  21474836480 32212254720 - 1  10000000 11000000       ?",   # grace
-                    "      /pscratch 1000  21474836480 32212254720 ? 1  10000000 11000000       -"):  # grace
+                    "      /pscratch 1000  21474836480 32212254720 ? 1  10000000 11000000       -",   # grace
+                    "      /pscratch 1000  21474836480 32212254720 - 1  10000000 11000000 - -"):  # ten fields
             r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_LFSRAW=raw)
             self.assert_stop(r, "could not read the pscratch quota")
             self.assertEqual(self.sbatches(), [])
@@ -901,6 +902,17 @@ exec {sys.executable} "$@"''')
         self.assertEqual(self.sbatches(), [])
 
     # ---------------------------------------------------------------- read 4
+    def test_a_plan_job_named_for_another_pool_stops_before_any_sbatch(self):
+        # the name rule per mode: a plan whose name and -J agree, but name the other pool, STOPs (S9)
+        r = self.go(M, "packsmoke", self.bankv(), "-", "cpu", T_SMOKE_SED="s/eav139_f0k_cpu/eav139_f0k_gpu/g")
+        self.assert_stop(r, "job 000's name [eav139_f0k_gpu] is not this mode's")
+        self.assertEqual(self.sbatches(), [])
+        self.reset()
+        pv = self.submit_src()
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_SMOKE_SED="s/eav139_f0p_cpu_/eav139_f0p_gpu_/g")
+        self.assert_stop(r, "job 000's name [eav139_f0p_gpu_000] is not this mode's")
+        self.assertEqual(self.sbatches(), [])
+
     def test_a_well_formed_array_suffix_inherits_its_base_exemption(self):
         for row in ("888_[1-3,5%2]|PENDING|arr_lane", "888_[0]|PENDING|arr_lane", "888_7|RUNNING|arr_lane"):
             r = self.go(M, "smoke", self.bankv(), "888:arr_lane", "gpu", T_QROWS=row)

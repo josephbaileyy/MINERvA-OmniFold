@@ -12,8 +12,8 @@ login's submit mode, the fetch).
 - **The director's plan ruling (2026-12-16):** plan ACCEPTED. There is no read 5, because the package is at the review
   cap. Each blocker gets a STOP test that fails before the fix, and a mutant that the one mutant run must KILL. The
   dispositions of M7 and M8 and their receipts are accepted. The CPU QOS form is `^$QW(_[0-9]+)?$`.
-- **Tests:** every fix has a test. The counts are now 120 gates tests, 82 login tests and 37 launcher and fetch tests.
-- **Mutants:** every new gate has a mutant. The counts are now 135 gates mutants, 90 login mutants and 54 launcher and
+- **Tests:** every fix has a test. The counts are now 120 gates tests, 83 login tests and 37 launcher and fetch tests.
+- **Mutants:** every new gate has a mutant. The counts are now 135 gates mutants, 90 login mutants and 53 launcher and
   fetch mutants. Every anchor matches exactly once. The one mutant run follows under an ops GO (FC3).
 
 Disposition kinds:
