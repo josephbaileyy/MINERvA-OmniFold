@@ -12,7 +12,7 @@ is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not cop
 | `login_t0.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M>` on a NERSC login node |
 | `fetch_t0.sh` | sent as the launcher's verified snapshot: `bash -s smoke\|full <job id>`. It writes a tar to stdout and nothing else |
 | `make_t0_fleet.py` | fills the login's SUMS block from the blobs at step-A's M (`STEP_A_M`), then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t0_fleet.py` | 62 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
+| `test_t0_fleet.py` | 61 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
 | `mutants_t0_fleet.py` | mutant runner (shared clone of a committed head; baseline + skip census; cleanup in a finally) |
 | `reprice_t0_full.py` | the full run's repricing from the committed smoke fetch receipt: writes `full-go.txt` and `reprice-<job>.txt` only if the gate passes (see "Full run") |
 | `test_reprice_t0_full.py` | its tests (fixture receipts in a private temp repo; the real queue regenerated at M) |
@@ -164,6 +164,10 @@ Sequence: smoke fetch → commit the receipt → `reprice_t0_full.py --receipt <
   its three rows (`E1_-`, `fs4_T0B0_C3_s800008`, `fs4_T0B0_B_closure_nuwro`) bit-identical to their CPU references, and
   the director's acceptance. The full GO cites that receipt and verdict.
 - **Fetch.** `fetch full <job>`, family `FS4T0FETCHFULL`, WALL 1200 s; the cert gate needs WALL+900 s left.
+- **Checks.** Reads: `reads/read2-codex-school-fullgo-20261216` (FAIL, fixed) and the scoped
+  `reads/read3-codex-school-fullgo-fixes-20261216` (FAIL, fixed; one residual disclosed there: the launcher does not
+  re-price, so `--check` at the repricing commit is the price check). Receipt run at 33e12851: test_reprice_t0_full 24
+  OK, test_t0_fleet 61 OK, mutants run 7 11 of 11 killed (`mutants-run7.txt`).
 - **Copies of the old 4.0 elsewhere** (the sweep): tier3's `t0-fix/README.md` (ruling C, step 4) and
   `t0-rerun/STEP-A-PLAN.md` §5 still state 4.0; DIR-RULING-T0-FULL-PRICING-20261216 supersedes both, and tier3 owns
   their text. No other package (e-witness included) carries this gate.
