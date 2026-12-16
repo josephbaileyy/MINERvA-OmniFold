@@ -143,17 +143,30 @@ is requested by this file; each phase below needs its own declaration and GO.
 Split into (a) machine, (b) lane gate-hours and (c) waiting on Joseph, per the 12-07 rule. **Every lane-hour figure
 is my estimate, not measured.** A measured comparable is named where one exists.
 
+**Target (follow-up, 2026-12-16).** Joseph ruled on 2026-12-15 "gpu or delta only": no m3246 CPU (the director's
+relay to this lane on 2026-12-16; not yet in a DECISION file on main). So every machine row names its target, either
+GPU nodes on m3246_g or Delta. infra-247 sets Delta up from 12-19.
+- Phases 0, 1 and 1b read the MasterAnaDev AnaTuples on Perlmutter's pscratch. One MC file in the survey is
+  21,456,672,032 bytes (`branches_fhc_mc_1B.json`). They are therefore costed on **GPU nodes on m3246_g**. Delta would
+  first need those AnaTuples copied, which is not scoped here.
+- Their measured basis is CPU node-h. On a GPU node they are **CPU-shaped and not measured**. The GPU figures below
+  take 2× the CPU node-h, because a Perlmutter GPU node has half a CPU node's cores. That factor is my estimate.
+- Running the event loop away from CPU nodes needs a reproduction test before bulk use: the same bytes on both, or a
+  stated tolerance (`DECISION-20261130b-joseph-v2-start-and-compute.md:23`). That is row 1r.
+- Phase 2 reads only the dumped columns. It is **CPU-shaped → Delta**, with no Delta basis measured.
+
 <!-- absence-ok: 'unmeasured' quotes ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md:173, which carries its own scoped search; 'not measured' scopes the cost basis named in this table -->
 | phase | (a) machine | (b) lane gate-hours | (c) Joseph | basis |
 |---|---|---|---|---|
-| 0. Branch fill check: 1 playlist, MC + data, selected events | ~0.03 CPU node-h, 1 connect (1–6 min) | 3 (script, tests, read, GO) | 0 | 0.030 node-h per playlist pass, MP-1 (`ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md:620`) |
-| 1. Event-loop change + 12-playlist CV re-dump | 12 × 0.030 = 0.36 CPU node-h; re-dump of `of_inputs_5d.npz` **unmeasured** (analogue 7:12 wall, `…pricing.md:173`) | 8 (C++ change, unit tests, the login-pin re-pin, 2 reads, PR) | 0 | same basis |
-| 1b. Universe event loops, if the detector bands need the column per universe | 3.913 CPU node-h for 132 passes (`…pricing.md:620`); the 5D universe loops have aged out (`CATALOG.md:254`) | 2 | 0 | measured analogue |
-| 2. Data/MC multiplicity check | < 0.5 CPU node-h (histograms) | 5 (declaration, tool, read) | 0 | my estimate |
-| 3. Detector systematics: 7 shifted columns + threshold pair + efficiency band, 1 unfold each, ~10 unfolds | 10 × 0.028559 ≈ 0.29 GPU node-h | 6 | 0 | 0.028559 GPU node-h per config (e) unfold (`state/gpu-timing-20261023/REPORT.md:9,22,70`) |
-| 4. D4c test: 2 arms × (2 D4c + 1 D4d + 1 nominal) × 6 replicates, k = 3 and K* from the same runs | 48 unfolds ≈ 1.37 GPU node-h | 10 (declaration, Holm rule, runner, 2 reads, mutants, report) | 0 | same unfold basis; the PET path's cost per unfold is **not measured** on this basis |
+| 0. Branch fill check: 1 playlist, MC + data, selected events | GPU m3246_g: ~0.06 GPU node-h (CPU-shaped; 2 × 0.03), 1 connect (1–6 min) | 3 (script, tests, read, GO) | 0 | 0.030 CPU node-h per playlist pass, MP-1 (`ASSESSMENT-20261031-eavail-charged-pion-mass-switch-pricing.md:620`); ×2 my estimate |
+| 1. Event-loop change + 12-playlist CV re-dump | GPU m3246_g: ~0.72 GPU node-h (2 × 12 × 0.030); re-dump of `of_inputs_5d.npz` **unmeasured** (analogue 7:12 wall, `…pricing.md:173`) | 8 (C++ change, unit tests, the login-pin re-pin, 2 reads, PR) | 0 | same basis |
+| 1r. Reproduction test: one playlist pass on a GPU node against a CPU-node product of the same loop, bytes compared | GPU m3246_g: ~0.06 GPU node-h | 2 | 0 | `DECISION-20261130b…:23`; same basis |
+| 1b. Universe event loops, if the detector bands need the column per universe | GPU m3246_g: ~7.8 GPU node-h (2 × 3.913, for 132 passes, `…pricing.md:620`); the 5D universe loops have aged out (`CATALOG.md:254`) | 2 | 0 | measured CPU analogue; ×2 my estimate |
+| 2. Data/MC multiplicity check | Delta (CPU-shaped): < 0.5 node-h (histograms) | 5 (declaration, tool, read) | 0 | my estimate; no Delta basis measured |
+| 3. Detector systematics: 7 shifted columns + threshold pair + efficiency band, 1 unfold each, ~10 unfolds | GPU m3246_g: 10 × 0.028559 ≈ 0.29 GPU node-h | 6 | 0 | 0.028559 GPU node-h per config (e) unfold (`state/gpu-timing-20261023/REPORT.md:9,22,70`) |
+| 4. D4c test: 2 arms × (2 D4c + 1 D4d + 1 nominal) × 6 replicates, k = 3 and K* from the same runs | GPU m3246_g: 48 unfolds ≈ 1.37 GPU node-h | 10 (declaration, Holm rule, runner, 2 reads, mutants, report) | 0 | same unfold basis; the PET path's cost per unfold is **not measured** on this basis |
 | GEANT_Proton follow-up (§4b) | not scoped here | not scoped here | Joseph decides whether it is opened | `DECISION-20261112…` addendum |
-| **Total, excluding the GEANT follow-up** | **~0.9 CPU + ~1.7 GPU node-h, plus 1b's 3.9 CPU if needed** | **~34 lane-h** | **0** | |
+| **Total, excluding the GEANT follow-up** | **~2.5 GPU node-h on m3246_g + < 0.5 Delta node-h, plus 1b's ~7.8 GPU if needed; 0 m3246 CPU** | **~36 lane-h** | **0** | |
 
 Waiting time is set by NERSC windows and reader turnaround, not by this lane. The next maintenance is
 2027-01-11→01-15.
