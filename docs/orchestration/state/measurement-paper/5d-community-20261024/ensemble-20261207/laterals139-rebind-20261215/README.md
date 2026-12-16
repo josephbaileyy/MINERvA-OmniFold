@@ -158,3 +158,6 @@ to compare them to. They are admitted on:
 ## Mutant runs
 
 `mutant-runs/20261216-7a97573e/`: the full set at 7a97573e killed 69 of 72. The two kills by ERROR lines only were read; both are real. The three survivors were test gaps. Commit 4dbe5117 adds one test for each, and a run of those three alone killed 3 of 3, for a total of 72 of 72. The details are in that directory's README.txt.
+
+`mutant-runs/20261216-d1749ce7/`: after read 2, the 59 change-only mutants for the run periods and the read-2 fixes at
+d1749ce7 killed 59 of 59 (two kills by ERROR lines only, read: both real). The 72 lateral mutants carry over.
