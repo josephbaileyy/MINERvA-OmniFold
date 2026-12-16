@@ -1,0 +1,9 @@
+read: 8 (the LAST read: a scoped HIGH delta read of the read-7 fixes; director, 2026-12-15 21:31Z)
+started=2026-12-15T21:50:02Z  ended=2026-12-15T21:53:52Z  rc=0; report non-empty (7957 B); no limit error in the err tail; tokens used 133,103
+header: model: gpt-6.2-sol; reasoning effort: high; sandbox: read-only
+packet: git archive at ee69a0a0feb26b1125ff2899fa8baaf1e6c0c861 of stage0fetch-20261212/ (as pkg/), minus read-1..6/, read-7's prompt/run/p01-filter, and the mutant OUTs of runs 1-4 and the r3b probe; read7fix.diff = git diff 964efd10..617f08a6 of the package (the merge and MANIFEST after it do not touch the package); HEAD.txt; PROMPT.md. 54 files. Sent ONLY through hub/outside_read.sh (P01): p01-filter.txt here is its record, verbatim (filter 935b50e9, PASS, packet manifest e51345cd).
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: bash ~/director-tools/hub/outside_read.sh $D/pkt $D/rec -- env CODEX_HOME=/home/agent/.codex-school codex exec --skip-git-repo-check -C $D/pkt --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $D/rec/last.md "$(cat $D/pkt/PROMPT.md)" > $D/codex.out 2> $D/codex.err < /dev/null
+($D = /home/agent/.tf4/read8 on omni-fleet; prompt.txt is PROMPT.md, report.txt is last.md, both verbatim)

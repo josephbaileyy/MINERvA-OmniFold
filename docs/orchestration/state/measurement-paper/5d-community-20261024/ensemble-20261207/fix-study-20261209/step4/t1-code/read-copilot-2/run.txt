@@ -1,0 +1,11 @@
+# GitHub Copilot CLI, headless, read-only packet ~/second-reads/fs4-t1-guard-20261210/in (sbatch_fs4_t1.sh, test_fs4_t1_runner.py, fs4_t1_runner_mutation.py at 02f8676c + guard.diff = git diff 02f8676c~1 02f8676c -- nd-unfolding docs), cwd = the packet
+# command: copilot -p "$(cat prompt.txt)" --model auto --usage-output-file ../usage.json </dev/null > ../report.txt 2> ../copilot.err
+# start 2026-12-10T16:06:40Z end 2026-12-10T16:09:22Z rc 0
+# model (usage.json modelMetrics): gpt-6-luna ; totalNanoAiu 1874245000 ; premium requests 1
+# report.txt here = the report from its first finding line on (the tool-call log above it is dropped)
+# packet files sha256:
+#   275a11ebb2ced8c0ceb0dd532b3c1468f7eca38395757e4e0169e1905dcd92d8  fs4_t1_runner_mutation.py
+#   39ca6af3a0ba2cf6d9131d6fbe5e22d5abfee2e952d2a6597dfb93410c84f10c  guard.diff
+#   6d1f117d1f798834277e9a64c6d6f7449514e4b1c3d03d393dc33b395e93cc0e  prompt.txt
+#   487608dc17183e6cc7e362a67e40f10a59416cb61dea06ed9dda02b35ad2ee33  sbatch_fs4_t1.sh
+#   c85f5c1e9a81510ec897ca7691dabd9c31a1e838d519207bab483a2a432a8525  test_fs4_t1_runner.py

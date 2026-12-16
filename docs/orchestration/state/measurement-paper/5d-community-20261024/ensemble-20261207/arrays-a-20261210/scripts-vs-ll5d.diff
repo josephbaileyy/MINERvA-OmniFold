@@ -51,8 +51,8 @@
  # <<< fleet portability
 -SL=$HERE/ll5d_login.sh
 -SF=$HERE/ll5d_fetch.sh
--SL_SHA=48283d8110a2ee0d717498f9df475bde72349e21eb6bcc7675257a90f236b0d2
--SF_SHA=d5a3f62b74c701a01627dd3b4bbef9a80bd87b1ba0b81c6db04d05763c9194a6
+-SL_SHA=7d7a732b7d1b2365c1e6824bc4c49f7f6893dcff8a45be2e2cd2f0b88c7c91fe
+-SF_SHA=7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
 +SL_SHA=2b7f053d4b0eca286ca270ccabc70cd80c90a9f6fb427818a7c8c97933ad9ab4
@@ -282,14 +282,17 @@
  echo "squeue: [$(printf '%s' "$sq" | tr '\n' ';')]"
  nq=$(awk -v j="$J" 'index($2, j) == 1 {n++} END {print n + 0}' <<< "$sq") || stop "could not count the queued jobs"
  [ "$nq" = 0 ] || stop "an $J job is queued or running"
-@@ -121,46 +126,56 @@
+@@ -121,49 +126,56 @@
    || stop "could not read sacct's rows"
  [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
  mkdir "$PW" || stop "could not reserve $PW (exists?)"
 -mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
 +mkdir "$PW/logs" "$PW/job" "$PW/tables" || stop "mkdir under $PW"
  CLOG=$PW/logs/cancel.txt
--exec > >(tee -a "$PW/logs/login.log") 2>&1
+-# KI 127: the tee ignores TERM. The remote `timeout` TERMs the whole process group; a tee that died with it made the
+-# login's next write raise SIGPIPE, and on Linux the PIPE trap ran before the deferred TERM trap, so the STOP said
+-# SIGPIPE. The tee still ends at EOF when the login exits, and still dies on a write to a gone connection (SIGPIPE).
+-exec > >(trap '' TERM; exec tee -a "$PW/logs/login.log") 2>&1
 -echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE set=$SET pid=$$"
 +exec 3>&1                                       # the connection itself, for relayed() below
 +exec > >(tee -a "$PW/logs/login.log"; echo "$?" > "$PW/logs/tee.rc") 2>&1
@@ -372,7 +375,7 @@
  108246335f7cbba7cd16bba16d99b41011710e7760daa52b37c208cd5222812c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/run_pilot.py
  5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f  nd-unfolding/ensemble/ens_capture.py
  5c21d1c03e3528212ee06b434733d8b167399e257b4663b693b7507eec6e051f  nd-unfolding/ensemble/ens_ll5d_b.py
-@@ -181,72 +196,85 @@
+@@ -184,72 +196,85 @@
  ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
  SUMS
  # --- end BOUND
@@ -497,7 +500,7 @@
  [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
  SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
  jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
-@@ -259,6 +287,7 @@
+@@ -262,6 +287,7 @@
    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
@@ -505,7 +508,7 @@
    if [ "$#" -eq 4 ]; then
      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
      return 0
-@@ -268,55 +297,66 @@
+@@ -271,55 +297,66 @@
    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
    [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"
@@ -594,7 +597,7 @@
 +finish
 --- ll5d-launch-20261209/ll5d_fetch.sh
 +++ arrays-a-20261210/fetch_arrays_a.sh
-@@ -1,10 +1,11 @@
+@@ -1,13 +1,12 @@
  #!/bin/bash
 -# The ll5d_b launch package's fetch (saul), sent on stdin by connect_ll5d.sh as `bash -s fetch <PW name>`. Read-only:
 +# The §7 (A) array package's fetch (saul), built from ll5d-launch's ll5d_fetch.sh, sent on stdin by connect_arrays_a.sh as `bash -s fetch <PW name>`. Read-only:
@@ -604,13 +607,17 @@
  # Printed: sacct of the jobs named in PW/*.jobid (a partial submit is reported as such); the job and login logs;
 -# ENS-DEBUG-PW.json, refs.json, and every pass's JSON record (debug/, preflight/, first/, main/task-*/, repeat/task-*/;
 -# relocation-check.json, debug-run.json, launch-run.json, preflight.json, rerun/*.json); the tail of each member's
+-# stdout and stderr in a debug PW, and in a production PW only for members whose record row is not PASS; for every
+-# member whose row is not PASS (or whose task has no record), also the first 8000 bytes of its stderr, where a crash
+-# names its fault before the backtrace that fills the tail (the director, 2026-12-16, after the rerun's task 169); then a
 +# ENS-DEBUG-PW.json and every pass's JSON record (debug/, preflight/, first/, main/task-*/, repeat/task-*/:
 +# debug-run.json, preflight.json, arrays-run.json; for a setA production PW also each main member's ensemble_data.done,
 +# SHA256SUMS and run.json) and the table step's logs (debug/, first/ logs-table/); the tail of each member's
- # stdout and stderr in a debug PW, and in a production PW only for members whose record row is not PASS; then a
++# stdout and stderr in a debug PW, and in a production PW only for members whose record row is not PASS; then a
  # MANIFEST of every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). Not under set -u.
  # Content is printed only from a PLAIN file (#1916 read 1, MAJOR 7): every component below PW a real directory or
-@@ -13,15 +14,25 @@
+ # file (no symlink), one hard link, not under deploy/, not an .npz; anything else is listed as SKIPPED, never read.
+@@ -15,15 +14,25 @@
  PS=/pscratch/sd/j/josephrb
  PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
  [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
@@ -638,7 +645,7 @@
    id=$(cat "$PW/$k.jobid" 2>/dev/null)
    if [[ $id =~ ^[0-9]+$ ]]; then ids=${ids:+$ids,}$id; echo "$k job $id"; else echo "$k job: unreadable id file"; fi
  done
-@@ -30,37 +41,50 @@
+@@ -32,63 +41,88 @@
    echo "== sacct $ids"
    sacct -j "$ids" -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NodeList,MaxRSS,AllocTRES || fail "sacct rc $?"
  fi
@@ -692,23 +699,38 @@
 +            print(f"{rec.parent}\t!"); continue
          rows = json.loads(rec.read_text()).get("attempts") or {}
 -    except ValueError:
+-        print(f"{rec.parent}\t*\t1"); continue
 +    except (OSError, ValueError, AttributeError):
-         print(f"{rec.parent}\t*"); continue
++        print(f"{rec.parent}\t*"); continue
      for name, row in sorted(rows.items()):
          if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):
-             print(f"{rec.parent}\t!"); continue
--        if debug or row.get("verdict") != "PASS":
-+        if debug or row.get("verdict") != "PASS" or row.get("rc") != 0:
-             print(f"{rec.parent}\t{name}")
+-            print(f"{rec.parent}\t!\t0"); continue
+-        bad = row.get("verdict") != "PASS"
+-        if debug or bad:
+-            print(f"{rec.parent}\t{name}\t{int(bad)}")
 -for root in sorted([*pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):
 -    if not (root / ("debug-run.json" if root.name == "debug" else "launch-run.json")).exists():
+-        print(f"{root}\t*\t1")' "$PW") || fail "list the member logs (rc $?)"
+-while IFS=$'\t' read -r root name head; do
++            print(f"{rec.parent}\t!"); continue
++        if debug or row.get("verdict") != "PASS" or row.get("rc") != 0:
++            print(f"{rec.parent}\t{name}")
 +for root in sorted([*pw.glob("first"), *pw.glob("main/task-*"), *pw.glob("repeat/task-*"), *pw.glob("debug")]):
 +    if not (root / ("debug-run.json" if root.name == "debug" else "arrays-run.json")).exists():
-         print(f"{root}\t*")' "$PW") || fail "list the member logs (rc $?)"
- while IFS=$'\t' read -r root name; do
++        print(f"{root}\t*")' "$PW") || fail "list the member logs (rc $?)"
++while IFS=$'\t' read -r root name; do
    [ -n "$root" ] || continue
-@@ -71,16 +95,34 @@
-     if plain "$f"; then echo "== TAIL ${f#$PW/}"; tail -n 60 "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file)"; fi
+   [ "$name" = "!" ] && { echo "== TAIL ${root#$PW/}: a member name that is not a plain name (not read)"; continue; }
+   if [ "$name" = "*" ]; then fs=("$root"/logs/*.out "$root"/logs/*.err); else fs=("$root/logs/$name.out" "$root/logs/$name.err"); fi
+   for f in "${fs[@]}"; do
+     [ -e "$f" ] || [ -L "$f" ] || continue
+-    if plain "$f"; then
+-      if [ "$head" = 1 ] && [[ $f == *.err ]]; then
+-        echo "== HEAD ${f#$PW/} (the first 8000 of $(stat -c %s "$f") bytes)"; head -c 8000 "$f"; echo
+-      fi
+-      echo "== TAIL ${f#$PW/}"; tail -n 60 "$f"
+-    else echo "== SKIPPED ${f#$PW/} (not a plain file)"; fi
++    if plain "$f"; then echo "== TAIL ${f#$PW/}"; tail -n 60 "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file)"; fi
    done
  done <<< "$tails"
 -echo "== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above)"

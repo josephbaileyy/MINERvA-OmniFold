@@ -1,0 +1,32 @@
+You are a read-only second reader of a NERSC staging launch package. This is READ 7 of the package, and the FIRST
+read of its "run 3" extension. Work only from the files in this directory. Do not edit files, run anything on a
+cluster, or contact a network service. You may run the unit tests locally if you can
+(`python3 -I -B pkg/test_tapestage.py Stager3 Stager3H Recv3 Send3 Login3 Job3 Fetch3 Launcher3 Generator3`).
+Many tests need repository records that are NOT in this packet, so a setUp error from a missing record is expected
+and is not a finding.
+
+Files:
+- `pkg/`: the package at the head named in `HEAD.txt` (git archive). The earlier read records and old mutant
+  outputs are left out.
+- `run3.diff`: the package's changes against the current main (run 3, plus the main merge's re-anchoring).
+- `pkg/README.md`, section "Run 3: the gen5d group g5 and its A9-tar fallback g5h": what run 3 is meant to do.
+- `pkg/mutants-run5-run3.txt` and `pkg/mutants-run6-flakefix.txt`: the mutant runs at this package's run-3 heads.
+
+Run 3 adds four modes: submit3/fetch3 for group g5 (gen5d), and submit3h/fetch3h for its fallback g5h (from the A9
+tar). It reuses run 1 and run 2's machinery: the login's one bound block, the submit lock, the stager, send/recv,
+and the launcher's gates. Run 2's submit and fetch stay bound to their own commit.
+
+Questions. Answer each with file:line evidence:
+1. Fail-open paths. Can submit3, submit3h, fetch3 or fetch3h stage, send, or accept bytes that are not exactly the
+   pinned g5 or g5h members (wrong group, wrong table, run 1 or run 2 destinations, a partial or unpinned file)?
+   Pay attention to the receiver's sizeless pin for g5h (sha256 only, with the size recorded), and to whether a
+   missing or extra member refuses.
+2. Cross-run isolation. Can a run-3 mode read or write run 1 or run 2's TOP, table, destinations or lock state, or
+   the reverse? Check DEST_G5/DEST_G5H (parent 0700, empty before a fetch) and the TOP3/TOP3H names.
+3. The g5h fallback. Is it used only when it should be, and held to the same or stricter standard as g5?
+4. Tests. Do the run-3 test classes really exercise the new code paths? Name any run-3 branch that no test reaches,
+   or that a test reaches only through a mock that hides the behaviour.
+5. Mutants. Given the two mutant runs (all killed), name any run-3 behaviour that no mutant covers, if it matters.
+
+Report format: a verdict line (READY / NOT-READY), then findings as BLOCKER / MAJOR / MINOR, each with file:line,
+a concrete failure scenario, and a suggested fix. Say so plainly if you find nothing at a level.

@@ -1,0 +1,11 @@
+You are a second reader of a DELTA to a Slurm batch job (bash) and its tests. Read-only: change no file and run nothing on any cluster.
+Files in this directory: sbatch_fs4_t1.sh (the job, after the change), guard.diff (the full change: job, its line table, tests, mutants, README), test_fs4_t1_runner.py (tests), fs4_t1_runner_mutation.py (mutants).
+
+The change adds a serial "charge guard". The ruling it implements: each job in a chain (prep, run 0..3, readout) is submitted --dependency=afterok on the previous one. afterok stops only on failure, so each job must also refuse at its start unless the measured charge so far (earlier jobs, sacct-derived) plus its own nodes x TimeLimit fits within STEP_LEFT, the node-hours left. A projection over the cap must be a refusal (STOP), never a trimmed run.
+
+Look for, and report with file:line and a concrete failure scenario:
+(a) any way the guard fails OPEN: a job starts although the earlier charge plus its own bound exceeds STEP_LEFT. Consider sacct output forms (multiple rows, header, empty, RUNNING/PENDING/REQUEUED, "CANCELLED by N", ElapsedRaw 0), job ids, the glob over log-*, awk number formatting/precision, bash regex pitfalls, pipefail, a job refused at start leaving no log, a rerun of the same job, the order of the guard versus the "log exists" refusal and mkdir.
+(b) any charge the guard misses or double counts (e.g. the current job, the readout job, the fallback job).
+(c) a test that passes for the wrong reason (a stand-in that masks the behavior), or a mutant that could not fail its named test.
+(d) any README statement about the guard that the code does not do.
+Classify each finding as BLOCKER, MAJOR or MINOR. If nothing is found in a category, say so in one line. Be concise.

@@ -573,8 +573,8 @@ exec {sys.executable} "$@"''')
     # --- #1916 read 1, BLOCKER 1 (the reader's reproductions, the director's ruling 1)
     def test_a_TERM_while_the_first_job_is_held_cancels_it(self):
         """The remote `timeout` TERMs the process group while sbatch of the main array is in flight (the first job is
-        held and recorded): every job ends cancelled, by id and by name, and nothing is released. The tee dies with
-        the group, so the record is PW/logs/cancel.txt."""
+        held and recorded): every job ends cancelled, by id and by name, and nothing is released. The record is
+        PW/logs/cancel.txt (written directly, whether or not the tee lives; since KI 127 the tee ignores TERM)."""
         import signal
         p = subprocess.Popen(["bash", str(self.script), M, "submit", "rerun", self.receipt()], stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, env=self.env(T_SLOW="102"), start_new_session=True)
@@ -622,12 +622,10 @@ exec {sys.executable} "$@"''')
         """#1916 delta read, BLOCKER 1: SUBMITTED is out before DONE; a TERM during the diagnostics after it cancels
         nothing, and the cleanup's log says the jobs stay queued.
 
-        KI 127 (test side only): the test TERMs the whole process group, and the login's console is
-        `exec > >(tee -a "$PW/logs/login.log")` (ll5d_login.sh), a process in that group, so the tee dies too. The login
-        records whichever of its PIPE and TERM traps runs first. On macOS that is TERM; on Linux (omni-fleet, hosted CI)
-        it is PIPE, and the cleanup log says "STOP SIGPIPE (the log tee or the connection is gone)". The state is the
-        same either way (rc 2, no scancel, the ids stay queued, the AFTER SUBMITTED line), so on Linux either STOP
-        reason is accepted; on macOS the TERM label is still required. The mislabel itself is KI 127 (ens-build)."""
+        KI 127: the test TERMs the whole process group, as the remote `timeout` does, and the login's console tee is a
+        process in that group. A tee that died with it made the login's next write raise SIGPIPE, and on Linux the PIPE
+        trap ran first, so the STOP said SIGPIPE (#2201 accepted that label on Linux only). The tee now ignores TERM:
+        on every platform the STOP is "signal TERM", and the tee, alive, records it in login.log too."""
         import signal
         p = subprocess.Popen(["bash", str(self.script), M, "submit", "rerun", self.receipt()], stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, env=self.env(T_SLOWDIAG="1"), start_new_session=True)
@@ -640,12 +638,12 @@ exec {sys.executable} "$@"''')
         p.stdout.close()
         self.assertNotIn("scancel", self.calls())
         [pw] = self.pws("ensemble-ll5d-rerun-")
-        after = "AFTER SUBMITTED: ids=[101 102 103] stay queued (the submit completed); STOP "
-        reasons = ["signal TERM"] + (["SIGPIPE (the log tee or the connection is gone)"]
-                                      if sys.platform.startswith("linux") else [])
-        cancel = (pw / "logs/cancel.txt").read_text()
-        self.assertTrue(any(after + r in cancel for r in reasons), (reasons, cancel))
-        self.assertIn("SUBMITTED first=101 main=102 repeat=103", (pw / "logs" / "login.log").read_text())
+        self.assertIn("AFTER SUBMITTED: ids=[101 102 103] stay queued (the submit completed); STOP signal TERM",
+                      (pw / "logs/cancel.txt").read_text())
+        log = (pw / "logs" / "login.log").read_text()
+        self.assertIn("SUBMITTED first=101 main=102 repeat=103", log)
+        self.assertIn("\nSTOP signal TERM\n", log)                  # KI 127: the tee outlived the group TERM
+        self.assertNotIn("SIGPIPE", log + (pw / "logs/cancel.txt").read_text())
 
     def test_a_dead_log_before_SUBMITTED_cancels_everything(self):
         """#1916 read 1 and delta read, BLOCKER 1: the console's reader goes away while first is held (the tee then
@@ -1044,6 +1042,40 @@ class Fetch(unittest.TestCase):
             self.assertIn(f"== SKIPPED {rel} (not a plain file", r.stdout)
         self.assertIn("== TAIL debug: a member name that is not a plain name (not read)", r.stdout)
         self.assertIn("== FILE debug/debug-run.json", r.stdout)
+
+    def test_a_non_pass_member_gets_the_head_of_its_stderr(self):
+        """The director, 2026-12-16 (rerun task 169: a member wrote its products, then crashed at interpreter exit; the
+        60-line tail held only the bottom of the backtrace): every member whose row is not PASS, and every member of a
+        task with no record, also gets the first 8000 bytes of its .err. A PASS member gets none, in a production PW
+        (no tails at all) or a smoke (tails, no head); an .out never gets a head."""
+        pw = self.d / "ps/ensemble-ll5d-rerun-20261209T120000Z"
+        for d in ("main/task-0/logs", "main/task-1/logs"):
+            (pw / d).mkdir(parents=True)
+        (pw / "main/task-0/launch-run.json").write_text(json.dumps(
+            {"attempts": {"m1": {"verdict": "PASS"}, "m2": {"verdict": "STOP"}}}))
+        err = b"FAULT-HEAD Fatal Python error\n" + b"x" * (8000 - 30) + b"BEYOND-8000\n" + b"y\n" * 200 + b"TAIL-END\n"
+        (pw / "main/task-0/logs/m2.err").write_bytes(err)
+        (pw / "main/task-0/logs/m2.out").write_text("M2-OUT\n")
+        (pw / "main/task-0/logs/m1.err").write_text("M1-ERR-PASS\n")
+        (pw / "main/task-1/logs/m3.err").write_text("NO-RECORD-ERR\n")     # task-1 has no launch-run.json
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"== HEAD main/task-0/logs/m2.err (the first 8000 of {len(err)} bytes)\nFAULT-HEAD", r.stdout)
+        head = r.stdout.split("== HEAD main/task-0/logs/m2.err")[1].split("== TAIL main/task-0/logs/m2.err")[0]
+        self.assertNotIn("BEYOND-8000", head)
+        self.assertIn("== TAIL main/task-0/logs/m2.err", r.stdout)
+        self.assertIn("TAIL-END", r.stdout)
+        self.assertNotIn("== HEAD main/task-0/logs/m2.out", r.stdout)
+        self.assertNotIn("M1-ERR-PASS", r.stdout)
+        self.assertIn("== HEAD main/task-1/logs/m3.err (the first 8000 of 14 bytes)\nNO-RECORD-ERR", r.stdout)
+        smoke = self.d / "ps/ensemble-debug-ll5d-rerun-20261209T120000Z"
+        (smoke / "debug/logs").mkdir(parents=True)
+        (smoke / "debug/debug-run.json").write_text(json.dumps({"attempts": {"m1": {"verdict": "PASS"}}}))
+        (smoke / "debug/logs/m1.err").write_text("SMOKE-ERR\n")
+        r = self.go("fetch", smoke.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== TAIL debug/logs/m1.err\nSMOKE-ERR", r.stdout)
+        self.assertNotIn("== HEAD", r.stdout)
 
 
 # ---------------------------------------------------------------------------------------- the reference fetcher
