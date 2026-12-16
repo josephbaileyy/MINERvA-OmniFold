@@ -1,0 +1,5 @@
+2026-12-15T21:23:01Z BASELINE-ONLY START head=5cf12f8657f5a519f147fb342f164ed6f7334928
+baseline head=5cf12f8657f5a519f147fb342f164ed6f7334928 rc=0 tests=125 failed=[]
+baseline census: clone (125, []), live (125, [])
+BASELINE PASS
+2026-12-15T21:24:32Z BASELINE-ONLY END rc=0

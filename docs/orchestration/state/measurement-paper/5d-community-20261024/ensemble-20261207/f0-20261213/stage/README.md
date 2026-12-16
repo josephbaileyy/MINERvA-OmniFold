@@ -1,8 +1,11 @@
 # F0 stage package (eav139, 2026-12-13): the protected F0 inputs, to a separate root
 
-Status: **built, not run.** It runs only on the director's GO for `connect_f0_stage.sh`'s sha256, inside a cov2d
-window with FAMILIES `-` (nothing is submitted), after cov2d's fence and plants at the package's M. The cert window
-ENDs 13T16:00Z. A stage that cannot END by then waits for the renewal. The package submits no job (no sbatch, srun or
+Status: **RUN 2026-12-15, all four steps rc 0** (DIR-GO-F0-STAGE-20261215; `connect_f0_stage.sh` 9944bf57 at M
+b166d8ee, cov2d window ACK-COV2D-F0STAGE-20261215T164513Z, ROOTPROBE ABSENT 16:48:29Z, one connect
+16:49:42Z–16:55:21Z per utc.txt). The OUT, committed unread, and its readout are in `../stage-run-20261215/`. One path is
+STOPped under the readout rule for c (`pv-ladder-20261024/gates/F.ok`, absent). A rerun needs a new GO, inside a
+cov2d window with FAMILIES `-` (nothing is submitted), after cov2d's fence and plants at its M, with the cert gate
+the launcher checks at each step. The package submits no job (no sbatch, srun or
 salloc anywhere; a static test checks), so NERSC's 12-13 no-architecture submit filter cannot touch it.
 
     ROOT = /pscratch/sd/j/josephrb/eav139-f0-stage-20261213
