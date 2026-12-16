@@ -167,6 +167,13 @@ class Table(unittest.TestCase):
         text = "\n".join(l for l in real(p).splitlines() if not l.startswith("RESULT ok"))
         self.refuses("no RESULT ok line", **{p: text})
 
+    def test_a_prod_log_whose_one_result_line_is_not_ok_refuses(self):
+        """one RESULT line that is not `RESULT ok verify-<E>` (mutant MT-result-ok): only the prefix check refuses"""
+        p = f"{mt.PROD}/out/driver-config-prod-BeamAngleY_0.log"
+        text = real(p).replace("RESULT ok verify-BeamAngleY_0 ", "RESULT fail verify-BeamAngleY_0 ")
+        self.assertNotEqual(text, real(p))
+        self.refuses("no RESULT ok line", **{p: text})
+
     def test_a_prod_log_with_a_second_result_line_refuses(self):
         p = f"{mt.PROD}/out/driver-config-prod-MuonResolution_0.log"
         self.refuses("more than one RESULT line", **{p: real(p) + "RESULT fail verify-MuonResolution_0 planted\n"})
@@ -419,6 +426,8 @@ class Driver(unittest.TestCase):
         w[0] += 1
         planted("bkg_w is not the pinned background's", arr={"bkg_w": w})     # an array that is not the input's
         planted("bkg_reco is not the pinned background's", arr={"bkg_reco": arrays["bkg_reco"].astype(np.float32)})
+        # same bytes and shape, another dtype: only the dtype comparison can refuse it (mutant RB-array-dtype)
+        planted("bkg_w is not the pinned background's", arr={"bkg_w": arrays["bkg_w"].view(np.int64)})
 
     def test_run_rechecks_inputs_at_compute_and_stops_on_a_symlinked_directory(self):
         """preflight passes; a directory swapped for a link before the job is caught by the run pass itself"""
@@ -433,6 +442,21 @@ class Driver(unittest.TestCase):
         self.assertIn("is not a directory (a link?)", out)
         self.assertTrue((self.root / "records" / f"{rb.ENDPOINTS[3]}.json").exists())
         self.assertFalse((self.root / "records" / f"{rb.ENDPOINTS[4]}.json").exists())
+        self.assertFalse((self.root / "run.json").exists())
+
+    def test_run_stops_on_a_patched_input_reached_through_a_link_even_with_a_plain_background(self):
+        """the compute-time check of the PATCHED path itself (mutant RB-compute-plain): the tool's O_NOFOLLOW guards
+        only the last component, and the background here is plain, so only the driver's plain_path can refuse"""
+        r = self.rig.table["endpoints"][7]
+        v2 = Path(r["patched"]["path"])
+        alias = self.rig.ps / "alias-dir"
+        alias.symlink_to(v2.parent)
+        r["patched"]["path"] = str(alias / v2.name)
+        self.rig.write_table()
+        rc, out = self.rig.main("run", self.root)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("is not a directory (a link?)", out)
+        self.assertFalse((self.root / rb.ENDPOINTS[7] / "rebind.out").exists())
         self.assertFalse((self.root / "run.json").exists())
 
     def test_an_input_outside_the_pscratch_prefix_is_a_malformed_row(self):
