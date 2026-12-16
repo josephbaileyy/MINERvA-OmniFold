@@ -1,0 +1,50 @@
+F1 copy package: dispositions of READ 2 (codex-school gpt-6.2-sol high, VERDICT FAIL; report codex-school-report.txt).
+Fixes are in the commit after 4769215d. Tests: 90 OK on the fleet. Mutants: 86 (run 2 pending).
+
+Read-1 findings, as judged by read 2
+1. NOT RESOLVED, BLOCKER (closing swap after still_src) -> DISCLOSED, not fixed. Any path check has a last instant;
+   a rename after it cannot be excluded by the script. What the run certifies does not depend on it: copy and verify
+   both hash DEST's bytes against the committed pins, so DONE never certifies wrong bytes, and still_src() states
+   only that no rename happened up to the close. Precondition (README "Read 2"): nothing renames fd-f1-20261027
+   during the window (josephrb's scratch tree, no scheduled writer, cov2d's fence holds the window). For the director.
+2. RESOLVED (SRC_LISTED split + .real assertion).
+3. NOT RESOLVED, MAJOR (permission fixture overstated) -> FIXED: README says where the 0111/000 bits hold and that
+   the trace is the primary check; the linked-f1b3 target is 0111 too.
+4. RESOLVED (decoys). 5. RESOLVED (pre-copy hash). 6. RESOLVED; the test docstring now says LR_REV, not HEAD.
+7. RESOLVED (I/O accounting).
+
+Regressions in the fixes
+R1 BLOCKER (a) retained parent: f1b3 renamed after gen5d opens, so gst comes from the directory the run opened
+   (now f1b3.old) and pass 2 reads a same-name file planted there -> DISCLOSED, as 1. The read goes through a
+   directory the run opened by identity, never by a new path. It lists nothing and names no protected entry. The
+   file must match its pin, or the run ends rc 9 with nothing written; still_src() refuses at the close (rc 1) if
+   the names moved. Same precondition. For the director.
+   (b) realpath() in walk() stat()s a link's target at the close -> FIXED: walk() checks the path lexically
+   (absolute, no "", ".", ".." component, no trailing /). The per-component O_NOFOLLOW still refuses a link
+   (WALK_NOFOLLOW). The structural test refuses any os.path.realpath. New mutant WALK_REALPATH re-adds it, and the
+   trace test catches it: a plant made that test fail; the restored file passes.
+R2 MAJOR trace gaps -> FIXED. The tracer logs open flags and link's destination (dst_dir_fd path + name). It wraps
+   rename, replace, rmdir, chmod, utime, readlink and access as well; its own fd lookups use a readlink bound before
+   the wrapping. The test rejects any ".", ".." or empty component before the prefix test, so DEST/../x fails. DEST
+   members must be one level deep. Every walk-ancestor open must carry O_PATH|O_DIRECTORY. Both link names must be in
+   DEST. Any other call fails. Exit codes are asserted after the trace.
+R3 MAJOR four mutants
+   - PAR_ONCE -> FIXED: the mutant is now `if par:`, so f1b3 is re-descended for gst while f1a still uses RFD[0]
+     (no descend("")). The swap test then sees the replacement f1b3's gst.
+   - PASS1_SIZE -> FIXED: test_pass1_size asserts pass 1's message ("expected regular, uid"); without the size check,
+     pass 2's pin message shows and the test fails.
+   - READ_WRONG_DIR -> FIXED: test_the_trace_stays_in_scope judges the trace before the exit codes, so a source opened
+     in the wrong directory fails the trace assertion.
+   - STILL_SRC_LEAF -> FIXED: the fixture moves f1a aside WITH its members and makes a new empty f1a. The run's
+     descriptor still reaches every member with its key, so only still_src()'s leaf check refuses.
+Read 2 found no issue with the launcher token and window checks or with PKEY.
+
+Director 2026-12-15 (after this file's first commit): both race BLOCKERs (1 and R1a) ACCEPTED AS DISCLOSED, no read 3,
+because the pins make DONE unable to certify wrong bytes. Per the BLOCKER rule, the STOP test and the mutant:
+- STOP test: test_f1_copy.py test_a_retained_parent_swap_with_other_bytes_writes_nothing. f1b3 is renamed after gen5d
+  opens. A same-name, same-size file with other bytes is planted in the gst the run reaches through its retained f1b3.
+  Pass 2 reads it: rc 9, "differs from the committed pin", DEST absent.
+- Mutant: PREHASH_PIN_SWAP skips the pin check before DEST exists (`if False:`), named test above; must be KILLED.
+  PREHASH_PIN (named test test_a_wrong_pin_takes_no_final) and PREHASH_ABSENT (the whole pre-copy pass) mutate the
+  same check. Result: the mutant run at this commit's head.
+- KNOWN_ISSUES row KI-133 (owner tier3-design): the precondition "nothing renames fd-f1-20261027 during the window".
