@@ -1,0 +1,20 @@
+**(a) Fail-open**
+
+- **MAJOR** — `sbatch_fs4_t1.sh:115-116`: The guard accepts the first matching row but never checks the `sacct` pipeline’s exit status. If `sacct` emits `COMPLETED|0|8` and then exits nonzero, the valid-looking row passes and its charge is treated as zero. If multiple allocation rows are returned, `head -1` also discards later rows. Near the budget limit, either case can let a job start over budget. `-n` avoids a header; empty, RUNNING, PENDING, and REQUEUED rows refuse; `CANCELLED by N` matches; `ElapsedRaw=0` is accepted.
+- **MAJOR** — `sbatch_fs4_t1.sh:81,115,120-121`: A start refusal leaves no log or `JOB`, so a resubmission with the same `STEP_LEFT` cannot count the refusal attempt’s Slurm charge. With only that much headroom left, the retry can start over budget. The README requires a new GO with a remeasured `STEP_LEFT`, but the script does not enforce that; the test retries with the same value (`test_fs4_t1_runner.py:506-520`).
+- **MINOR** — `sbatch_fs4_t1.sh:117`: AWK’s default numeric print format rounds `CHARGED` to six significant digits on every accumulation. For a prior 600-second, 8-node job, it prints `1.33333` instead of `1.333333…`; with `STEP_LEFT=5.333332`, the next 8-node job’s 4.0-hour bound passes (`5.33333 <= 5.333332`) despite the exact sum exceeding the limit.
+
+**(b) Missed or double-counted charge**
+
+- **MAJOR** — `sbatch_fs4_t1.sh:111-119`; `guard.diff:94-95`: The fallback GO is documented as remeasuring `STEP_LEFT` after the main line, but the guard also sums all earlier `log-*` charges, including prep, main runs, and main readout. Those charges are therefore counted twice against the fresh remainder; a fallback that fits the remaining budget can be refused. Within a single chain, the current job is correctly absent from the log scan and is covered by its own bound.
+
+**(c) Test/mutant gaps**
+
+- **MINOR** — `test_fs4_t1_runner.py:281-282`: The `sacct` stand-in checks only that argument 1 is `-j`, then always returns one clean row. It masks wrong/missing output flags, multiple rows, and valid-looking partial output followed by a nonzero exit; the “sacct fails” case tests only empty output. The refusal-retry test also does not account for the unlogged attempt’s charge.
+
+**(d) README/code mismatch**
+
+- **MAJOR** — `guard.diff:32-35`: The README says every row is summed and `sacct` failures fail closed. The code uses only `head -1` and ignores the pipeline status, so neither claim holds for multiple rows or a valid-looking partial result followed by failure. The fallback remeasurement statement at `guard.diff:94-95` also conflicts with the code’s summing of prior logs.
+
+Read-only review; no files changed and nothing was run on a cluster.
+
