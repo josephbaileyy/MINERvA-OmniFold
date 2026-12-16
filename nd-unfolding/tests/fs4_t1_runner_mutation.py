@@ -103,6 +103,8 @@ MUTATIONS = [
     # E5: #2225's re-bind, inherited in kind (the GPU debug readback, the lane count, --gres=none, env.log)
     ("gpu_debug is refused", JOB, "QOS_GPU=gpu_debug\n", "QOS_GPU=\n", "test_e5_gpu_debug_is_the_only_gpu_qos"),
     ("any GPU QOS runs", JOB, "QOS_GPU=gpu_debug\n", "QOS_GPU=gpu_*\n", "test_e5_gpu_debug_is_the_only_gpu_qos"),
+    ("gpu_debug_* runs", JOB, '|${QOS_GPU:-"$QOS_WANT"}) ;;', '|${QOS_GPU:-"$QOS_WANT"}|"$QOS_GPU"_*) ;;',
+     "test_e5_gpu_debug_is_the_only_gpu_qos"),
     ("the lane count is not checked", JOB, '[[ $P =~ ^[1-8]$ ]] ||', 'true ||', "test_e5_t0_lanes_is_an_integer_from_1_to_8"),
     ("T0_LANES is ignored", JOB, 'P=${T0_LANES-8};', 'P=8;', "test_e5_t0_lanes_is_an_integer_from_1_to_8"),
     ("env.log loses the lanes", JOB, 'echo "lanes: P=$P (T0_LANES ${T0_LANES-unset})" >> "$L/env.log"\n', ':\n',

@@ -158,6 +158,26 @@ lines (a positional difflib map; the diffstat's 13 counts both sides): the smoke
   - TensorFlow appears only inside `omnifold_nn_core`'s `kind == "nn"` branch (lazy imports :41, :75, :94). The
     import closure of the T1/T0 entries (35 local modules) has no torch, cupy, jax or CUDA_VISIBLE_DEVICES.
   - The job's env check imports lightgbm, scipy and numpy only.
+  - **The full reachable closure (binding read 1's MAJOR 2).** `gpu-scan-e5/gpu_scan.py` (output `gpu-scan.txt`)
+    walks the imports from every Python entry the job calls. That covers the queue rows' runners, the members
+    compose, the env check's `s5c_coverage` and `s1_assemble`, and the readout's `fs4_t1_queue`, `fs4t1_manifest` and
+    `fs4t1_readout`: 46 modules under nd-unfolding/ and 2d-unfolding/. It lists every line naming a GPU or device API
+    and every `device`/`device_type` key in a dict literal, a call keyword or a subscript. Results:
+    - No dict literal anywhere has a `device` or `device_type` key.
+    - The only call keywords are `device="cpu"` (`s5n_pseudo.py:273`, `s5e_trace.py:417`) and `device=args.device`
+      inside the CLI `main()` of `unfold_nd_omnifold_unbinned.py` (:674, default "cpu" at :707) and of
+      `unfold_2d_omnifold_unbinned.py` (:1352). The T1 job calls neither main.
+    - The parameter maps that reach an estimator are literal: the probe's `CANDIDATES`
+      (`estimator_stability_probe.py:73-78`: `crossfit_k`, `min_child_samples`), `s5n_pseudo.refine_params` (:235-237:
+      `random_state` plus `config_params`), and fb_pilot's forced params (`fb_pilot_probe.py:213`: only
+      `forcedbins_filename` and `max_bin`, merged at :262 and :267).
+    So no override can put a GPU device on any estimator.
+- **The charge rule comes first (binding read 1's MAJOR 1, by design).** As in E4, the job writes `charge/<jobid>`
+  before any refusal: the compute-director's serial charge ruling counts a job refused at start against the next.
+  The lane-count refusal therefore comes after that one empty marker, like every other start refusal (QOS,
+  TimeLimit, family). `test_e5_t0_lanes_is_an_integer_from_1_to_8` now asserts that the refused job is in the
+  ledger and that its mode log is absent.
+  <!-- absence-ok: a test assertion about a file the job must not write, not a claim that a result does not exist -->
 - **Test changes.**
   - `test_fs4_t1_runner`: every srun call carries `--gres=none` at argv 5, so the host-check and lane-step assertions
     read `--nodelist` at 6 (the readout's one check too).
@@ -167,10 +187,19 @@ lines (a positional difflib map; the diffstat's 13 counts both sides): the smoke
     `lanes=8` with T0_LANES unset.
   - `fs4_t1_runner_mutation.py`: 45 tests; the "any QOS runs" anchor moves to the new case line. 8 new mutants: gpu_debug refused, any GPU QOS,
     the lane check removed, T0_LANES ignored, env.log's lanes and MemTotal, and `--gres=none` dropped from each srun line.
+    After binding read 1, a 9th: `gpu_debug_*` accepted, which the QOS test's `gpu_debug_extra` refusal kills.
+  - `mutation-fleet.sh` requires `MUT_TMPDIR`, an existing private mode-0700 directory. Before E5 it had another
+    session's scratch path hard-coded. The E5 run: `MUT_TMPDIR=<0700 dir> bash mutation-fleet.sh <head> <worktree> <out>`.
   - Running the job's tests needs a `python3` with numpy first on PATH: the job's env check calls bare `python3`, and
     the test stubs only lightgbm and scipy. omni-fleet's `/usr/bin/python3` has no numpy, so 23 tests fail there with
     "the environment lacks lightgbm/scipy" unless miniconda's bin comes first, as the mutation runner's PATH and
     `mutation-fleet.sh` already put it.
+- **One unreproduced test failure (disclosed).** On omni-fleet at load ~30, while slot 1 was running, one full-suite
+  run of `test_e5_t0_lanes_is_an_integer_from_1_to_8` STOPped its T0_LANES=4 prep with "node 0: another node
+  stopped before every step started". That means some node's lanes failed first, but the temp dirs were removed, so
+  that node's reason is lost. In about 17 runs of that test since (6 full suites and 11 targeted runs, load 13–35),
+  it never failed again. The assertion now prints every node's STOP reason, so a recurrence names its cause. The
+  mutation receipts at the final head are the larger sample.
 - **Binding order.** As E4: T1's runner bytes are bound only after the T0 rerun's smoke PASSes on these parent bytes.
 
 ## The gate's per-unfold basis for T1 rows (LR's E2 term 3)

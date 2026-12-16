@@ -607,6 +607,7 @@ class T3Job(unittest.TestCase):
         and no other GPU QOS."""
         self.refused(self.job("prep", 8, qos="gpu_regular"), "log-prep")
         self.refused(self.job("prep", 8, qos="gpu_debugx"), "log-prep")
+        self.refused(self.job("prep", 8, qos="gpu_debug_extra"), "log-prep")  # binding read 1: no gpu_debug_* suffix
         self.assertEqual(self.job("prep", 8, qos="gpu_debug").returncode, 0, "gpu_debug is the GPU debug readback")
 
     def test_e5_t0_lanes_is_an_integer_from_1_to_8(self):
@@ -618,9 +619,13 @@ class T3Job(unittest.TestCase):
                 p = self.job("prep", 8)
                 self.refused(p, "log-prep")
                 self.assertIn("T0_LANES", p.stderr)
+                # binding read 1: the charge rule (E4, the compute-director) records the job before ANY refusal, so a
+                # job refused for its lane count is in the ledger, charged to the next; nothing else is written
+                self.assertEqual(sorted(f.name for f in (self.OUT / "charge").iterdir() if f.name == p.jid), [p.jid])
         self.env["T0_LANES"] = "4"
         p = self.job("prep", 8)
-        self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+        self.assertEqual(p.returncode, 0, p.stderr[-2000:] + "".join(
+            f"\n{f.relative_to(self.OUT)}: {f.read_text()}" for f in sorted((self.OUT / "log-prep").glob("**/STOP"))))
         self.assertIn("lanes=4", p.stdout)
         log = (self.OUT / "log-prep" / "env.log").read_text()
         self.assertIn("lanes: P=4 (T0_LANES 4)", log)

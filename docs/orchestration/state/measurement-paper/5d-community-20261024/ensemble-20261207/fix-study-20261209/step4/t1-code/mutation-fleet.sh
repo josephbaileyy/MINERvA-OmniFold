@@ -2,6 +2,7 @@
 # fs4 T1 mutation receipts at a pinned head, from the clean dev worktree (ops slot 2 GO, 2026-12-14).
 #   mut-driver.sh <40-hex head> <worktree> <out dir>
 # Refuses unless HEAD is exactly <head>, the tree is clean (tracked and untracked), and <out dir> does not exist.
+# MUT_TMPDIR (required, E5): an existing private mode-0700 temp base. The runners' temp files go under it, never /tmp.
 set -u
 WANT=${1:?head}; WT=${2:?worktree}; O=${3:?out dir}
 [[ "$WANT" =~ ^[0-9a-f]{40}$ ]] || { echo "refusing: head '$WANT' is not 40-hex" >&2; exit 2; }
