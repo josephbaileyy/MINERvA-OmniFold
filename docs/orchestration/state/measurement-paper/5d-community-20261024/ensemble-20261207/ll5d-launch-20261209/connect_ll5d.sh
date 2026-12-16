@@ -106,7 +106,7 @@ esac
 # <<< fleet portability
 SL=$HERE/ll5d_login.sh
 SF=$HERE/ll5d_fetch.sh
-SL_SHA=48283d8110a2ee0d717498f9df475bde72349e21eb6bcc7675257a90f236b0d2
+SL_SHA=7d7a732b7d1b2365c1e6824bc4c49f7f6893dcff8a45be2e2cd2f0b88c7c91fe
 SF_SHA=d5a3f62b74c701a01627dd3b4bbef9a80bd87b1ba0b81c6db04d05763c9194a6
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
