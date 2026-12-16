@@ -218,13 +218,13 @@ MUTANTS = [
     ("K2-pack-wrong-producer", FG, '    need((table.get("producer_commit") or {}).get(cls) == pc,', "    need(True,"),
     ("K3-pack-dups", FG, "    need(1 <= len(names) <= PACK_MAX[pool] and len(set(names)) == len(names),",
      "    need(1 <= len(names) <= PACK_MAX[pool],"),
-    ("J1-in-step-still-srun", FG, "    rc = run([*([] if in_step else SRUN),", "    rc = run([*SRUN,"),
-    ("S1-pack-no-packcheck", PK, 'python3 -I -B "$W/$PKG/f0_gates.py" packcheck', ': python3 -I -B "$W/$PKG/f0_gates.py" packcheck'),
-    ("S2-pack-no-rc-file", PK, '    echo "rc=$r end=$(date -u +%FT%TZ)" > "$ST/member-$POOL-$NAME.rc"', "    :"),
-    ("S3-pack-missing-status-ok", PK, '  [[ $st == "rc=0 end="* ]] || { rc=1;', '  [[ -z $st || $st == "rc=0 end="* ]] || { rc=1;'),
-    ("S4-pack-member-not-in-step", PK, '      --pool "$POOL" --pw "$PW" --wrapper-root "$W" --producer "$PROD" --in-step > "$PW/logs/member-$POOL-$NAME.log" 2>&1',
+    ("J18-in-step-still-srun", FG, "    rc = run([*([] if in_step else SRUN),", "    rc = run([*SRUN,"),
+    ("K4-pack-no-packcheck", PK, 'python3 -I -B "$W/$PKG/f0_gates.py" packcheck', ': python3 -I -B "$W/$PKG/f0_gates.py" packcheck'),
+    ("K5-pack-no-rc-file", PK, '    echo "rc=$r end=$(date -u +%FT%TZ)" > "$ST/member-$POOL-$NAME.rc"', "    :"),
+    ("K6-pack-missing-status-ok", PK, '  [[ $st == "rc=0 end="* ]] || { rc=1;', '  [[ -z $st || $st == "rc=0 end="* ]] || { rc=1;'),
+    ("K7-pack-member-not-in-step", PK, '      --pool "$POOL" --pw "$PW" --wrapper-root "$W" --producer "$PROD" --in-step > "$PW/logs/member-$POOL-$NAME.log" 2>&1',
      '      --pool "$POOL" --pw "$PW" --wrapper-root "$W" --producer "$PROD" > "$PW/logs/member-$POOL-$NAME.log" 2>&1'),
-    ("S5-pack-old-status-ok", PK, '  [ ! -e "$ST/member-$POOL-$NAME.rc" ] || stop', '  true || stop'),
+    ("K8-pack-old-status-ok", PK, '  [ ! -e "$ST/member-$POOL-$NAME.rc" ] || stop', '  true || stop'),
 ]
 
 

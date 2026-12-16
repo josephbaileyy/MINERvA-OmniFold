@@ -62,7 +62,7 @@ MUTANTS = [
     ("S1-census-digest", L, 'd.get("preflight") == "OK" and d.get("census_sha256") == sys.argv[2], d', 'd.get("preflight") == "OK", d'),
     ("S2-census-mode", L, '&& chmod 0444 "$PW/census.json" "$PW/census.sha256" ||', '||'),
     ("S3-pool-account", L, 'case $POOL in cpu) ACCT=m3246; QRE=', 'case $POOL in cpu) ACCT=m3246_g; QRE='),
-    ("R6-cpu-takes-gpu-qos", L, 'cpu) ACCT=m3246; QRE="^$QW\\$" ;;', 'cpu) ACCT=m3246; QRE="^(gpu_)?$QW\\$" ;;'),
+    ("R7-cpu-takes-gpu-qos", L, 'cpu) ACCT=m3246; QRE="^$QW\\$" ;;', 'cpu) ACCT=m3246; QRE="^(gpu_)?$QW\\$" ;;'),
     ("S4-whole-balance", L, "<= b / 2 else 3)", "<= b else 3)"),
     ("S5-headroom", L, '[ "$head" -ge "$NEED_KIB" ] || stop', '[ "$head" -ge 0 ] || stop'),
     ("S6-job-copy", L, '= "$want" ] || stop "the job script copy $js is not the bound one"', '= "$want" ] || true'),
@@ -112,17 +112,17 @@ MUTANTS = [
      '    meta = {"pool": pool, "tl": lj["time_limit"], "need_kib": unit * 2}'),
     # read 3 of c4d0a6d6 (findings 2, 3, 4, 5, 12, 13)
     ("V1-verdict-not-blob", L, 'blob "$sv" "$PW/job/smoke-verdict.json" || stop', 'cp "$W/$sv" "$PW/job/smoke-verdict.json" || stop'),
-    ("Q1-quota-loose", L, 'if (NF == 9 && u ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $3 + 0 > 0)', 'if ($3 + 0 > 0)'),
-    ("Q2-quota-two-rows", L, 'END {if (n == 1 && !bad)', 'END {if (n >= 1 && !bad)'),
-    ("Q3-packsmoke-need-two", L, '"need_kib": unit * (1 + len(lj["members"]))}', '"need_kib": unit * 2}'),
+    ("U1-quota-loose", L, 'if (NF == 9 && u ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $3 + 0 > 0)', 'if ($3 + 0 > 0)'),
+    ("U2-quota-two-rows", L, 'END {if (n == 1 && !bad)', 'END {if (n >= 1 && !bad)'),
+    ("U3-packsmoke-need-two", L, '"need_kib": unit * (1 + len(lj["members"]))}', '"need_kib": unit * 2}'),
     ("H1-no-release", L, 'timeout 60 scontrol release "$(IFS=,; echo "${IDS[*]}")" || stop', 'true || stop'),
     ("H2-not-held-ok", L, '  [[ $kv == *" JobState=PENDING "* ]] && [[ $kv == *" Reason=JobHeldUser "* || $kv == *" Reason=JobHeld "* ]] \\',
      '  true \\'),
     ("H3-jobid-unchecked", L, '  [[ $sj =~ ^JobId=([0-9]+)\\  ]] && [ "${BASH_REMATCH[1]}" = "$1" ] || stop', '  true || stop'),
     ("M1-argv-from-file", L, '  eval "ARGV=(${LINES[$x]})" || stop', '  mapfile -d \'\' -t ARGV < "$PW/job/${KS[$x]}.argv" || stop'),
     ("M2-umask", L, "umask 077  ", "umask 022  "),
-    ("D1-second-submit-pw", L, '  [ -z "$prev" ] || stop "an earlier step-4 PW exists', '  true || stop "an earlier step-4 PW exists'),
-    ("D2-second-submit-sacct", L, '  [ -z "$pj" ] || stop "sacct shows', '  true || stop "sacct shows'),
+    ("E1-second-submit-pw", L, '  [ -z "$prev" ] || stop "an earlier step-4 PW exists', '  true || stop "an earlier step-4 PW exists'),
+    ("E2-second-submit-sacct", L, '  [ -z "$pj" ] || stop "sacct shows', '  true || stop "sacct shows'),
 ]
 
 
