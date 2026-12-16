@@ -178,10 +178,10 @@ class Reprice(unittest.TestCase):
 
     def test_constants_match_the_login_and_the_job_script_at_m(self):
         login = (HERE / "login_t0.sh").read_text()
-        self.assertIn(f"OUT={rp.OUT_ROOT}\n", login)
-        self.assertIn(f"LANES={rp.LANES}\n", login)
-        self.assertRegex(login, r'submit fs4_t0_full gpu_regular 8 00:45:00 "\$\{SB\[@\]\}" -N 8 -q regular --time=00:45:00')
-        self.assertRegex(login, r'submit fs4_t0_smoke gpu_debug 2 00:30:00 "\$\{SB\[@\]\}" -N 2 ')
+        for pat in (rf"(?m)^OUT={re.escape(rp.OUT_ROOT)}$", rf"(?m)^LANES={rp.LANES}(\s|$)",
+                    r'submit fs4_t0_full gpu_regular 8 00:45:00 "\$\{SB\[@\]\}" -N 8 -q regular --time=00:45:00',
+                    r'submit fs4_t0_smoke gpu_debug 2 00:30:00 "\$\{SB\[@\]\}" -N 2 '):
+            self.assertTrue(re.search(pat, login), f"login_t0.sh has no line matching {pat}")
         job = run(["git", "-C", str(REPO), "show", f"{rp.M}:nd-unfolding/sbatch_fs4_t0.sh"]).stdout
         self.assertRegex(job, r"full\)\s+Q=\"\$OUT/queue.tsv\";.*RESERVE_S=600;")
         self.assertEqual(rp.RESERVE_S, 600)
