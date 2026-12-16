@@ -1,0 +1,35 @@
+{
+ "schema": "eav139-order3-mutation/1",
+ "head": "2d3f1262a8b24ffe9915e9ba809a9d0f7c02883c",
+ "names": null,
+ "harness_sha256": "052d2d4fe0b9908017c1006898de30ed23a96bac8b06e0df99cdd83c59acc323",
+ "targets": [
+  "sbatch"
+ ],
+ "files": {
+  "eav139_order3.sbatch": "c80fe46c16d08f4f00b60e392c6dbd12e5cc5888e3279d1eeaf4d9a48324a64f",
+  "test_eav139_order3_build.py": "49891e579974eec0c4e64d7c4054433a621827793f2e84e05b9d278f9b33c3cc"
+ },
+ "controls": {
+  "test_eav139_order3_build.py": {
+   "rc": 0,
+   "tests": 73,
+   "not_ok": [],
+   "skipped_no_root": [
+    "test_real_root_only_loads_a_renamed_macro_and_flat_refuses_it",
+    "test_real_root_runs_the_probe_macro"
+   ],
+   "tail": [
+    "Ran 73 tests in 2.371s",
+    "",
+    "OK (skipped=2)"
+   ]
+  }
+ },
+ "mutants": [],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 0,
+  "killed": 0
+ }
+}
