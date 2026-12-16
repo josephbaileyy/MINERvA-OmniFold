@@ -54,14 +54,17 @@ DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0"
                "u39": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
                "cre": {"mp1s1_zero_b-_j-"},
                "set": {"data_b1_j101"},
-               "c39": {"mp1s1_other_p1_b-_j-"}, "a39": {"data_b1_j101"}}
+               "c39": {"mp1s1_other_p1_b-_j-"}, "a39": {"data_b1_j101"},
+               "l39": {"lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"},
+               "p39": {"5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-"}}
 #: a job's leading make-table steps (run_arrays_a.table_step: one per table, before any member step) where not one:
 #: none today. cresp139's debug job builds its one debug member's table (one step); its first job builds all 11, but a
 #: class without anchors has its first job skipped below (it runs no member)
 TABLE_STEPS: dict = {}
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 #: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
-CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39"}
+CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39",
+              "laterals139": "l39", "periods139": "p39"}
 ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
 
 

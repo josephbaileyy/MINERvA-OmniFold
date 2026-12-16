@@ -1712,6 +1712,9 @@ def class_validation(repo, commit, producer, fetch, fetch_sha, vdir, klass) -> d
     raw = mpt.show(repo, commit, fetch, binary=True)
     if hashlib.sha256(raw).hexdigest() != fetch_sha:
         raise Refused(f"{fetch} is not {fetch_sha}")
+    if not re.fullmatch(rb"end=\S+ rc=0", raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]) or \
+            re.search(rb"(?m)^FETCH-ERROR", raw):
+        raise Refused(f"{fetch} does not end [end=... rc=0], or prints a FETCH-ERROR")
     files = fetch_blocks(raw, fetch)
     done_b, run_b = files.get(f"{vdir}/ensemble_data.done"), files.get(f"{vdir}/run.json")
     if done_b is None or run_b is None or any(raw.count(f"== FILE {vdir}/{n} ".encode()) != 1

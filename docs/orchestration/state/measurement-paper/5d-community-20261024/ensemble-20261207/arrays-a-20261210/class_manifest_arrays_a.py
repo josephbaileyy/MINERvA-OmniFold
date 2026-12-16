@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py.
 
-    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA|cresp139|setA139> --out DIR
+    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139> --out DIR
 
 Reads ONLY the driver's records and the members' done markers in the PW; it neither searches for products nor judges
 them (that is ensemble_class_verify.py's job, which hashes every file the manifest names):
@@ -43,6 +43,11 @@ verifier's C-COMPLETE reads the frozen 135 roster's digests, which these referen
 class the same way as cresp135 (``VALIDATION_MEMBERS``: the 11 rows at their DEF 139 roster digests) and prints
 ``CERTIFIED``. Each member has its own kinematics table (one per dump, ENSEMBLE §403): the identity every record
 carries holds all 11, each re-hashed against the first step's record (``per_member_tables``).
+
+laterals139 and periods139 (the rebind classes; DIR-RULING-INPUTS-139-REBIND-20261216): reference-free and
+roster-keyed exactly as setA139, and periods139's one C-ANCHOR (5b_ALL) is a gate in the first pass, never a row, as
+universes139's are. Each table step's kinematics table is in the identity (``per_member_tables``): laterals139 has
+one per member, periods139 one per period group (PA, PB, PC) and the anchor's, keyed by the step's ``member``.
 """
 from __future__ import annotations
 
@@ -141,7 +146,7 @@ VALIDATION_MEMBERS = {"cresp135": {"mp1s1_zero_b-_j-": "f1d5178a86c1aa417d477d20
                              "mp1s1_xtalk_p1_b-_j-": "725db84a4db16d9c0b4bbc0041203edb816b9341dfc4f6a3d8c971696758cf15",
                              "mp1s1_zero_b-_j-": "c894183386ed3f2aab17297a5665b1e230a9854232a7834190e2b6819dc42771"}}
 #: classes with ONE kinematics table per member (run_arrays_a.CLASSES[cls]["per_member_tables"]; ENSEMBLE §403)
-PER_MEMBER_TABLES = ("cresp139",)
+PER_MEMBER_TABLES = ("cresp139", "laterals139", "periods139")
 REL = re.compile(r"[A-Za-z0-9_.+-]+(?:/[A-Za-z0-9_.+-]+)*")
 
 
@@ -407,7 +412,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True,
-                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139"))
+                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139",
+                             "laterals139", "periods139"))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
@@ -424,7 +430,7 @@ def main(argv=None) -> int:
         ms, rs = sha256(man), sha256(rep)
         print(json.dumps({"members": len(rows), "witnesses": len(reps), "manifest": f"{man}:{ms}",
                           "repeats": f"{rep}:{rs}"}))
-        if a.cls in ("universes139", "setA139"):          # both reference-free, roster-keyed (DEF 139 production)
+        if a.cls in ("universes139", "setA139", "laterals139", "periods139"):   # reference-free, roster-keyed
             pre = load(pw / "preflight" / "preflight.json")
             roster = obj(json.loads(Path(pre["table"]["path"]).read_bytes())).get("roster")
             print(f"VERIFIER: waits on ens-build's --roster mode (ensemble_class_verify.py has none); roster "

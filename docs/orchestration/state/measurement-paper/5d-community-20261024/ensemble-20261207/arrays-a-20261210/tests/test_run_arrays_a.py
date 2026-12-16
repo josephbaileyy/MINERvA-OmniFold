@@ -141,8 +141,17 @@ class Layout(Base):
                                                    "attempts": "attempts-cresp139"},
                                       "setA139": {"n_members": 50, "writer": "s5p_numerics",
                                                   "roster_class": "C_stat set A", "definition": "139",
-                                                  "job_tag": "a39", "validations": ("setA",), "fixval_free": True}})
-        self.assertEqual(ra.PENDING_TABLES, ("setA139",))
+                                                  "job_tag": "a39", "validations": ("setA",), "fixval_free": True},
+                                      # DIR-RULING-INPUTS-139-REBIND-20261216 / DIR-RULING-PERIODS-P-VALIDATION-20261216
+                                      "laterals139": {"n_members": 10, "writer": "s5p_numerics",
+                                                      "roster_class": "laterals", "definition": "139",
+                                                      "job_tag": "l39", "validations": ("laterals",),
+                                                      "per_member_tables": True, "member_budget_s": 1050},
+                                      "periods139": {"n_members": 33, "writer": "s5p_numerics",
+                                                     "roster_class": "C_PL,5D", "definition": "139", "job_tag": "p39",
+                                                     "n_anchors": 1, "anchor_read_pins": False,
+                                                     "validations": ("periodP",), "per_member_tables": True}})
+        self.assertEqual(ra.PENDING_TABLES, ("setA139", "laterals139", "periods139"))
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -153,7 +162,10 @@ class Layout(Base):
                 self.assertEqual(ra.table_name(cls), f"arrays-a-{cls}.json")
                 if cls in ra.PENDING_TABLES:           # no table until its validation's fetch is committed
                     self.assertFalse((PKG_DIR / "tables" / ra.table_name(cls)).exists())
-                    self.assertEqual(ra.DEBUG_MEMBERS[cls], ("data_b1_j101",))
+                    self.assertEqual(ra.DEBUG_MEMBERS[cls], {     # each a member of its class (the builders' tests)
+                        "setA139": ("data_b1_j101",),
+                        "laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),
+                        "periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-")}[cls])
                     continue
                 table = json.loads((PKG_DIR / "tables" / ra.table_name(cls)).read_text())
                 names = [m["name"] for m in table["members"]]

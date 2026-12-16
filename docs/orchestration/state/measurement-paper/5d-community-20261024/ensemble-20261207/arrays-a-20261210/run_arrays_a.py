@@ -857,7 +857,11 @@ def check_rebind139(table: dict, cls: str, wrapper: Path) -> None:
         raise Refused(f"the {cls} validation names no committed fetch of the class's validation at its sha256")
     if obj(v).get("done") != want["done"]:
         raise Refused(f"the {cls} validation is not the done marker {want['done']}")
-    marker = fetch_block_once(plain_committed(wrapper, fetch, fsha, f"the {cls} validation's fetch"), want["done"], fetch)
+    raw = plain_committed(wrapper, fetch, fsha, f"the {cls} validation's fetch")
+    if not re.fullmatch(rb"end=\S+ rc=0", raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]) or \
+            re.search(rb"(?m)^FETCH-ERROR", raw):
+        raise Refused(f"the {cls} validation's fetch {fetch} does not end [end=... rc=0], or prints a FETCH-ERROR")
+    marker = fetch_block_once(raw, want["done"], fetch)
     if hashlib.sha256(marker).hexdigest() != v.get("sha256"):
         raise Refused(f"the {cls} validation is not the done marker {fetch} dumps at {want['done']}")
 
