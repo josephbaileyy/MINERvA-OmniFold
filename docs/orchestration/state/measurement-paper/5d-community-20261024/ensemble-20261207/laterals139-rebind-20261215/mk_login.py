@@ -45,8 +45,8 @@ PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 # --- TABLE (written by fill_rebind_pins.py from the committed table; its --check fails on any drift)
 TSPEC="$HERE/tables/rebind139.json:0000000000000000000000000000000000000000000000000000000000000000"
 # --- end TABLE
-TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account")
-NEED_KIB=5242880                            # 5 GiB: the clone (4 GiB, verify-arrays' bound) and thirteen outputs of at most ~29 MB
+TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account"); estimate 13 x 10.7 s (U-B rerun-bkg_ALL) = 139 s
+NEED_KIB=5242880                            # 5 GiB: the clone (4 GiB, verify-arrays' bound) and thirteen outputs, ~29 MB each (estimate: sources' bkg sizes)
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; RELOCK=
 NAME_RE='^ensrbd_[a-z0-9_]{1,3}$'           # this package's job names, and only those
 '''

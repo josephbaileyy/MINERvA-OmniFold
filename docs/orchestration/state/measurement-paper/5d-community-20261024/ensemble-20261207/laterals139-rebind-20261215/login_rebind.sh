@@ -28,8 +28,8 @@ PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 # --- TABLE (written by fill_rebind_pins.py from the committed table; its --check fails on any drift)
 TSPEC="$HERE/tables/rebind139.json:e5b6dce58ebd77d10e007de1b656ed054fae1ed41567a0fdc44633d68bf80488"
 # --- end TABLE
-TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account")
-NEED_KIB=5242880                            # 5 GiB: the clone (4 GiB, verify-arrays' bound) and thirteen outputs of at most ~29 MB
+TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account"); estimate 13 x 10.7 s (U-B rerun-bkg_ALL) = 139 s
+NEED_KIB=5242880                            # 5 GiB: the clone (4 GiB, verify-arrays' bound) and thirteen outputs, ~29 MB each (estimate: sources' bkg sizes)
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; RELOCK=
 NAME_RE='^ensrbd_[a-z0-9_]{1,3}$'           # this package's job names, and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
@@ -150,7 +150,7 @@ echo "clone porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M"
 # --- BOUND (written by fill_rebind_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
-2d125ec00750c5c3772bd6a9ce499f4dc6233d279af9fe528da75b2a16065db3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/rebind_139.py
+82ac1e62935c7b7d6e83019cba79227a14a10f0613d25fa1b047bf5fedf1af0e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/rebind_139.py
 efc38d4715674c31af77f2af66cdc99fe3c24b0a0303aa144592986866f54340  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/sbatch_rebind.sh
 e5b6dce58ebd77d10e007de1b656ed054fae1ed41567a0fdc44633d68bf80488  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tables/rebind139.json
 f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json

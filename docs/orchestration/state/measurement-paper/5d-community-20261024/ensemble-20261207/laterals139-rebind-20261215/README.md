@@ -50,8 +50,8 @@ protected paths.
 
 The frozen roster has 34 C_PL,5D rows (ENSEMBLE-DECLARATION §1: `5b-inputs-steps.tsv:6`, 5b_ALL, and
 `5b-periods-steps.tsv:2-34`, PA/PB/PC × 11). U-B lane 0 re-paired and unfolded ALL only (`rerun-bkg_ALL`,
-`rerun-unfold_ALL` → `5b_ALL_b-_j-.npz` `1065176a…`). PA, PB and PC have P rev 3's patched `b5_<P>_v2.npz` and U-B's
-rc-0 check_v2, but their backgrounds still name the 135 dumps (binding-u1 §2, :96-97), so the 33 period members cannot
+`rerun-unfold_ALL` → `5b_ALL_b-_j-.npz` `1065176a…`, steps.json:469–474). PA, PB and PC have P rev 3's patched `b5_<P>_v2.npz` and U-B's
+rc-0 check_v2, but their backgrounds still name the 135 dumps (`EAVAIL139-BINDING-U1.md` §4, lines 96–97), so the 33 period members cannot
 run until this stage re-pairs them. **Admission of the run-periods class (stage 2):** 5b_ALL is a C-BIND reproduction
 against U-B's `1065176a` (1 of 34); the other 33 are **reference-free** (C-SAMECODE, C-INPUT).
 
@@ -62,12 +62,20 @@ Each period row pins only from committed records at the table's commit 4c9c0d0b:
 | patched `b5_PA/PB/PC_v2.npz` | U-B lane 0 `fetch-20261213-ub/out/lane0/out/steps.json` (sha256 `a2122326…`) verify rows, path lines 28, 50, 72 (sha256 = expect) |
 | 135 dump `lat_PA/PB/PC.npz` (source) | the same steps.json, lines 138, 160, 182 |
 | background `lat_PA/PB/PC_bkg.npz` | the same steps.json, lines 149, 171, 193 |
-| U-B's check_v2 ran on exactly these | steps.json `rerun-check_PA/PB/PC` rc 0 (lines 410, 422, 434); `config-ub-lane0.json` steps at lines 479, 574, 669 (`--patched`, `--source`, `--lat-bkg`, `--source-sha256`, `--lat-bkg-sha256`) |
+| P rev 3's patch receipt `b5_PA/PB/PC_v2.npz.eavail139.json` | the same steps.json, verify rows at path lines 39, 61, 83; its bytes are committed at `binding3/receipts/fetch-20261212-p3/out/b5/out/` (`out`, `out_sha256`, `source`, `source_sha256`, `attempts` all C-NULL pass) |
+| U-B's check_v2 ran on exactly these | steps.json `rerun-check_PA/PB/PC` rc 0 (lines 410, 422, 434), logging `check_P?.json` at lines 415, 427, 439; `config-ub-lane0.json` (sha256 `9dd7d5ca…`, the submitted bytes: U-B's `receipts/submit-20261212-ub/remote-sha.txt:6`, and `u1-pins.sha256:10`) steps at lines 479, 574, 669, tool `binding3/fd_ct_check_v2.py` (lines 493, 588, 683): `--period`, `--patched`, `--source`, `--lat-bkg`, `--out`, `--source-sha256`, `--lat-bkg-sha256`, `--patch-receipt-sha256` as complete unique pairs |
+| U-B's check_v2 output | the committed `fetch-20261213-ub/out/lane0/out/check_P?/check_P?.json`, at the logged digest: `period`, `eavail139.patch_receipt`, `eavail139.source`, `attempts` all C-NULL pass, `files.lat_npz` = `b5_P?_v2`, `files.lat_bkg` |
 | the 135 class's own dump and background | `fd/receipts-ct/5b/run/inputs/check_PA.json:26,30`, `check_PB.json:23,27`, `check_PC.json:23,27` (`lat_npz`, `lat_bkg`) |
-| U-B's fetch is a PASS | `fetch-20261213-ub/`: `rc.txt` 0, `sacct-job.txt` 63090886 COMPLETED 0:0, empty `STOP-LINES.txt`, `evidence-lane0.txt` EVIDENCE OK, `sums-check-lane0.txt` SUMS OK |
+| U-B's fetch is a PASS | `fetch-20261213-ub/`: `rc.txt` 0, `sacct-job.txt` 63090886 COMPLETED 0:0, empty `STOP-LINES.txt`, `evidence-lane0.txt` EVIDENCE OK, `sums-check-lane0.txt` SUMS OK (14 verified, all of lane 0's SHA256SUMS rows) |
 
 The period outputs are `PA/lat_PA_bkg.npz`, `PB/lat_PB_bkg.npz` and `PC/lat_PC_bkg.npz`. The test
-`Periods.test_the_readme_cites_the_period_pins_at_their_lines` checks the line numbers above.
+`Periods.test_the_readme_cites_the_period_pins_at_their_lines` checks the line numbers above. The driver
+`rebind_139.py` holds the three period rows exactly (`PERIOD_ROWS`), so a repinned table with a coherently wrong period
+row still refuses.
+
+What this admission does NOT establish: U-B's check_v2 and P rev 3's receipt carry the C-NULL pass and the digests, and
+the rebind tool and `check_output` check the produced backgrounds. There is no C-EXACT-style comparison for the periods
+as the laterals had, and the packet a reader gets holds no production npz.
 
 ## The launch package
 
@@ -140,9 +148,12 @@ to compare them to. They are admitted on:
 - C-INPUT pins from two sources: the rebound backgrounds from this stage's fetch (above), and the patched inputs
   from binding 2's admission evidence, including the MINOS erratum.
 
-## Read 1
+## Reads
 
 `reads/read1-7ef8a342-codex-school/`: NOT GO-READY (1 BLOCKER, 7 MAJOR, 12 MINOR); dispositions in `response.txt`.
+
+`reads/read2-d64169ba-codex-school/` (round 2, targeted at the option-A delta): NOT GO-READY (2 MAJOR, 7 MINOR,
+1 NIT); every finding fixed, dispositions in `response.txt`.
 
 ## Mutant runs
 

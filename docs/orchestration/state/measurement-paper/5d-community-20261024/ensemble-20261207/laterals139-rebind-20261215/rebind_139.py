@@ -58,6 +58,35 @@ def patched_name(E: str) -> str:
 PS = "/pscratch/sd/j/josephrb/"
 KEYS = ["bkg_reco", "bkg_nd", "bkg_w", "meta"]
 HEX64 = re.compile(r"[0-9a-f]{64}")
+#: the period rows, exactly as make_rebind_table admits them from U-B lane 0's pinned steps.json (README, "The run
+#: periods"); the table's pin alone would let a coherently wrong, repinned period row through
+_UB0 = "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json"
+PERIOD_ROWS = {
+    "PA": {"endpoint": "PA", "receipt": _UB0,
+           "steps_sha256": "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5",
+           "source_sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3",
+           "bkg": {"path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz",
+                   "sha256": "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8"},
+           "patched": {"path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+                       "sha256": "481518587f4e29c8a07af6245452f8f92560b14e12b65a6a42415076e3114263"},
+           "out": "PA/lat_PA_bkg.npz"},
+    "PB": {"endpoint": "PB", "receipt": _UB0,
+           "steps_sha256": "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5",
+           "source_sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f",
+           "bkg": {"path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz",
+                   "sha256": "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca"},
+           "patched": {"path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz",
+                       "sha256": "30577b0c42cc862406f53806c9428642fb9767070e93edadbf2899fb10f622b9"},
+           "out": "PB/lat_PB_bkg.npz"},
+    "PC": {"endpoint": "PC", "receipt": _UB0,
+           "steps_sha256": "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5",
+           "source_sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2",
+           "bkg": {"path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz",
+                   "sha256": "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5"},
+           "patched": {"path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz",
+                       "sha256": "69764378107e187db7821f3087ffe7274a4fc157ad317b8499353cea550a5736"},
+           "out": "PC/lat_PC_bkg.npz"},
+}
 TOOL_WALL_S = 600
 
 
@@ -186,6 +215,8 @@ def load_table(spec: str) -> tuple[dict, str]:
               and r.get("out") == f"{E}/lat_{E}_bkg.npz")
         if not ok:
             raise Refused(f"{E}: a malformed table row")
+        if E in PERIODS and r != PERIOD_ROWS[E]:
+            raise Refused(f"{E}: the table's period row is not the admitted one (U-B lane 0's steps.json)")
     return t, want
 
 

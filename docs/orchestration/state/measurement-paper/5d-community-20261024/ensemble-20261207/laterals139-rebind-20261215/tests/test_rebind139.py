@@ -286,6 +286,26 @@ class Periods(unittest.TestCase):
                     "lines 479, 574, 669", "`a2122326"):
             self.assertIn(row, readme)
         self.assertTrue(mt.UB_STEPS0_SHA.startswith("a2122326"))
+        for n, P in ((39, "PA"), (61, "PB"), (83, "PC")):
+            self.assertIn(f'/b5_{P}_v2.npz.eavail139.json"', steps[n - 1])
+        for n, P in ((415, "PA"), (427, "PB"), (439, "PC")):
+            self.assertIn(f'/check_{P}/check_{P}.json": "', steps[n - 1])
+        for n in (493, 588, 683):
+            self.assertIn(f'"tool": "{mt.UB_CHECK_TOOL}"', cfg[n - 1])
+        self.assertIn('"rerun-unfold_ALL"', steps[469 - 1])
+        self.assertIn('/5b_ALL_b-_j-.npz": "1065176a', steps[474 - 1])
+        u1 = (PKG / "u1-pins.sha256").read_text().splitlines()
+        self.assertEqual(u1[10 - 1], f"{mt.UB_CONFIG0_SHA}  {mt.UB_CONFIG0}")
+        remote = real(f"{mt.UB}/receipts/submit-20261212-ub/remote-sha.txt").splitlines()
+        self.assertEqual(remote[6 - 1], f"{mt.UB_CONFIG0_SHA}  {mt.UB_CONFIG0}")
+        self.assertEqual(sha(real(mt.UB_CONFIG0, binary=True)), mt.UB_CONFIG0_SHA)
+        md = real("docs/orchestration/state/v2-20261130/eavail139/binding-u1/EAVAIL139-BINDING-U1.md").splitlines()
+        self.assertEqual(md[94 - 1], "## 4. U-B (built after P's fetch)")
+        self.assertIn("re-paired", md[96 - 1])
+        self.assertIn("names the ORIGINAL dump", md[97 - 1])
+        for row in ("path lines 39, 61, 83", "lines 415, 427, 439", "lines 493, 588, 683", "`u1-pins.sha256:10`", "remote-sha.txt:6`",
+                    "steps.json:469–474", "§4, lines 96–97", "14 verified"):
+            self.assertIn(row, readme)
 
     def test_a_changed_lane_0_steps_record_refuses_by_its_pin(self):
         self.refuses("not the pinned", **{mt.UB_STEPS0: real(mt.UB_STEPS0, binary=True) + b" "})
@@ -326,7 +346,8 @@ class Periods(unittest.TestCase):
                 st = [s for s in cfg["steps"] if s.get("name") == f"rerun-check_{P}"][0]
                 i = st["argv"].index(flag)
                 st["argv"][i + 1] = "/pscratch/sd/j/josephrb/elsewhere/x.npz" if flag == "--patched" else "8" * 64
-                self.refuses(f"rerun-check_{P} argv was not given these three inputs", **{mt.UB_CONFIG0: json.dumps(cfg)})
+                self.refuses(f"rerun-check_{P} was not given period {P}, these inputs", {"UB_CONFIG0_SHA": sha(json.dumps(cfg).encode())},
+                             **{mt.UB_CONFIG0: json.dumps(cfg)})
 
     def test_each_periods_135_receipt_with_another_background_refuses(self):
         for P in mt.PERIODS:
@@ -359,9 +380,169 @@ class Periods(unittest.TestCase):
                 ("COMPLETED 0:0", {f"{F}/sacct-job.txt": job + job}),
                 ("STOP-LINES.txt is not empty", {f"{F}/STOP-LINES.txt": "STOP x\n"}),
                 ("evidence is not exactly EVIDENCE OK", {f"{F}/evidence-lane0.txt": "EVIDENCE FAIL\n"}),
-                ("SHA256SUMS check is not OK", {f"{F}/sums-check-lane0.txt": "SUMS FAIL\n"})):
+                ("SHA256SUMS check is not OK", {f"{F}/sums-check-lane0.txt": "SUMS FAIL\n"}),
+                ("SHA256SUMS check is not OK on all 14", {f"{F}/sums-check-lane0.txt": "SUMS OK (0 verified)\n"}),
+                ("SHA256SUMS check is not OK on all 14", {f"{F}/sums-check-lane0.txt": "SUMS OK (13 verified)\n"})):
             with self.subTest(needle=needle):
                 self.refuses(needle, **files)
+
+
+    # ----- read 2 (d64169ba): the whole check_v2 chain, the patch receipt, strict shapes
+    def plant(self, P, steps_edit=None, cfg_edit=None, prc_edit=None, chk_edit=None, ct_edit=None):
+        """A self-consistent re-serialisation of P's records (P rev 3 receipt -> U-B verify row, config and check_P.json
+        -> steps.json's logged digest), with one edit applied; pins follow. With no edit it builds (test below)."""
+        prc_path = f"{mt.B5_OUT}/b5_{P}_v2.npz.eavail139.json"
+        out_json = f"{mt.UB_OUT0}/check_{P}/check_{P}.json"
+        p3 = f"{mt.P3_OUT}/b5_{P}_v2.npz.eavail139.json"
+        chk_p = f"{mt.UB_FETCH}/out/lane0/out/check_{P}/check_{P}.json"
+        ct_p = f"{mt.CT5B_INPUTS}/check_{P}.json"
+        rec = json.loads(real(p3))
+        (prc_edit or (lambda d: None))(rec)
+        rec_raw = json.dumps(rec).encode()
+        chk = json.loads(real(chk_p))
+        chk["eavail139"]["patch_receipt"][1] = sha(rec_raw)
+        (chk_edit or (lambda d: None))(chk)
+        chk_raw = json.dumps(chk).encode()
+        rows = json.loads(real(mt.UB_STEPS0))
+        self.verify_row(rows, prc_path).update(sha256=sha(rec_raw), expect=sha(rec_raw))
+        [r for r in rows if r["step"] == f"rerun-check_{P}"][0]["outputs"][out_json] = sha(chk_raw)
+        (steps_edit or (lambda d: None))(rows)
+        steps_raw = json.dumps(rows).encode()
+        cfg = json.loads(real(mt.UB_CONFIG0))
+        st = [s for s in cfg["steps"] if s.get("name") == f"rerun-check_{P}"][0]
+        st["argv"][st["argv"].index("--patch-receipt-sha256") + 1] = sha(rec_raw)
+        (cfg_edit or (lambda d: None))(st)
+        cfg_raw = json.dumps(cfg).encode()
+        ct = json.loads(real(ct_p))
+        (ct_edit or (lambda d: None))(ct)
+        files = {p3: rec_raw, chk_p: chk_raw, mt.UB_STEPS0: steps_raw, mt.UB_CONFIG0: cfg_raw, ct_p: json.dumps(ct)}
+        return files, {"UB_STEPS0_SHA": sha(steps_raw), "UB_CONFIG0_SHA": sha(cfg_raw)}
+
+    def test_the_consistent_plant_builds_so_each_refusal_below_is_its_edits(self):
+        for P in mt.PERIODS:
+            files, pins = self.plant(P)
+            with mock.patch.object(mt.mpt, "show", Overlay(**files)), mock.patch.multiple(mt, **pins):
+                t = mt.build(HIST, COMMIT)
+            self.assertEqual(t["endpoints"][:10], T["endpoints"][:10])
+            for got, want in zip(t["endpoints"][10:], T["endpoints"][10:]):
+                self.assertEqual(dict(got, steps_sha256=pins["UB_STEPS0_SHA"]), dict(want, steps_sha256=pins["UB_STEPS0_SHA"]))
+
+    def test_a_config_that_is_not_the_submitted_bytes_refuses(self):
+        self.refuses("not the submitted", **{mt.UB_CONFIG0: real(mt.UB_CONFIG0, binary=True) + b" "})
+
+    def test_a_check_step_running_another_tool_or_not_a_rerun_refuses(self):
+        for k, v in (("tool", mt.UB_CHECK_TOOL.replace("fd_ct_check_v2", "fd_ct_check_v1")), ("kind", "verify")):
+            with self.subTest(k=k):
+                files, pins = self.plant("PB", cfg_edit=lambda st: st.update({k: v}))
+                self.refuses("has no one rerun-check_PB step running", pins, **files)
+
+    def test_a_check_step_given_another_period_out_or_receipt_refuses(self):
+        def setarg(flag, val):
+            def f(st):
+                st["argv"][st["argv"].index(flag) + 1] = val
+            return f
+        cases = [("--period", "PB"), ("--out", "/pscratch/sd/j/josephrb/elsewhere/check_PA.json"),
+                 ("--source", "/pscratch/sd/j/josephrb/elsewhere/lat_PA.npz"),
+                 ("--lat-bkg", "/pscratch/sd/j/josephrb/elsewhere/lat_PA_bkg.npz"), ("--patch-receipt-sha256", "7" * 64)]
+        for flag, val in cases:
+            with self.subTest(flag=flag):
+                files, pins = self.plant("PA", cfg_edit=setarg(flag, val))
+                self.refuses("rerun-check_PA was not given period PA", pins, **files)
+        for name, edit in (("sha_flags", lambda st: st["sha_flags"].update({"--patch-receipt-sha256": "--patched"})),
+                           ("input_files", lambda st: st["input_files"].pop(0))):
+            with self.subTest(name=name):
+                files, pins = self.plant("PA", cfg_edit=edit)
+                self.refuses("rerun-check_PA was not given period PA", pins, **files)
+
+    def test_a_check_argv_that_is_not_complete_unique_pairs_refuses(self):
+        for name, extra, needle in (("bare", ["--bare"], "not a list of --flag value pairs"),
+                                    ("eq", ["--period=PA", "x"], "malformed or repeated flag at '--period=PA'"),
+                                    ("dup", ["--patched", "/pscratch/sd/j/josephrb/x.npz"], "malformed or repeated flag at '--patched'"),
+                                    ("flagval", ["--a", "--b"], "malformed or repeated flag at '--a'"),
+                                    ("noflag", ["period", "PA"], "malformed or repeated flag at 'period'")):
+            with self.subTest(name=name):
+                files, pins = self.plant("PC", cfg_edit=lambda st: st["argv"].extend(extra))
+                self.refuses(needle, pins, **files)
+        files, pins = self.plant("PC", cfg_edit=lambda st: st.update(argv=["--period", 7]))
+        self.refuses("not a list of --flag value pairs", pins, **files)
+
+    def test_a_patch_receipt_off_its_verified_bytes_refuses(self):
+        p3 = f"{mt.P3_OUT}/b5_PA_v2.npz.eavail139.json"
+        self.refuses("patch receipt is not the verified", **{p3: real(p3, binary=True) + b" "})
+
+    def test_a_patch_receipt_for_another_output_or_source_or_failing_c_null_refuses(self):
+        for name, edit in (("out", lambda d: d.update(out=d["out"].replace("b5_PB", "b5_PC"))),
+                           ("out_sha256", lambda d: d.update(out_sha256="4" * 64)),
+                           ("source", lambda d: d.update(source=d["source"] + ".x")),
+                           ("source_sha256", lambda d: d.update(source_sha256="4" * 64)),
+                           ("c_null", lambda d: d["attempts"].append({"c_null": "fail"})),
+                           ("empty", lambda d: d.update(attempts=[])),
+                           ("notlist", lambda d: d.update(attempts={"c_null": "pass"}))):
+            with self.subTest(name=name):
+                files, pins = self.plant("PB", prc_edit=edit)
+                self.refuses("PB: P rev 3's patch receipt is not the verified", pins, **files)
+
+    def test_a_check_step_not_logging_its_output_or_with_a_false_rc_refuses(self):
+        out_json = f"{mt.UB_OUT0}/check_PA/check_PA.json"
+        step = lambda rows: [r for r in rows if r["step"] == "rerun-check_PA"][0]
+        for name, edit in (("missing", lambda rows: step(rows)["outputs"].pop(out_json)),
+                           ("notdict", lambda rows: step(rows).update(outputs=[])),
+                           ("rcfalse", lambda rows: step(rows).update(rc=False)),
+                           ("notrerun", lambda rows: step(rows).update(kind="verify"))):
+            with self.subTest(name=name):
+                files, pins = self.plant("PA", steps_edit=edit)
+                self.refuses("rerun-check_PA is not one rc-0 rerun", pins, **files)
+
+    def test_a_check_output_off_its_logged_digest_refuses(self):
+        files, pins = self.plant("PC")
+        chk_p = f"{mt.UB_FETCH}/out/lane0/out/check_PC/check_PC.json"
+        files[chk_p] = files[chk_p] + b" "
+        self.refuses("check_PC.json is not the logged C-NULL pass", pins, **files)
+
+    def test_a_check_output_that_is_not_the_c_null_pass_on_these_inputs_refuses(self):
+        def ev(k, v):
+            return lambda d: d["eavail139"].update({k: v})
+        def fl(k, i, v):
+            return lambda d: d["files"][k].__setitem__(i, v)
+        for name, edit in (("period", lambda d: d.update(period="PA")),
+                           ("receipt", ev("patch_receipt", ["/pscratch/sd/j/josephrb/x.json", "3" * 64])),
+                           ("source", ev("source", ["/pscratch/sd/j/josephrb/x.npz", "3" * 64])),
+                           ("c_null", lambda d: d["eavail139"]["attempts"].append({"c_null": "fail"})),
+                           ("empty", ev("attempts", [])),
+                           ("notlist", ev("attempts", None)),
+                           ("lat_npz", fl("lat_npz", 1, "3" * 64)),
+                           ("lat_bkg", fl("lat_bkg", 1, "3" * 64)),
+                           ("files", lambda d: d.update(files=[])),
+                           ("eav", lambda d: d.update(eavail139=[]))):
+            with self.subTest(name=name):
+                files, pins = self.plant("PB", chk_edit=edit)
+                self.refuses("check_PB.json is not the logged C-NULL pass", pins, **files)
+
+    def test_a_135_receipt_with_another_dump_only_refuses(self):
+        files, pins = self.plant("PC", ct_edit=lambda d: d["files"]["lat_npz"].__setitem__(1, "2" * 64))
+        self.refuses("check_PC.json does not hold lat_PC.npz", pins, **files)
+
+    def test_a_135_receipt_or_check_output_that_is_not_a_json_object_refuses(self):
+        p = f"{mt.CT5B_INPUTS}/check_PA.json"
+        self.refuses("the 135 receipt check_PA.json is not a JSON object", **{p: "[1]"})
+        self.refuses("the 135 receipt check_PA.json is not JSON", **{p: "{"})
+        files, pins = self.plant("PA")
+        files[f"{mt.P3_OUT}/b5_PA_v2.npz.eavail139.json"] = b"[]"
+        self.refuses("patch receipt is not a JSON object", pins, **files)
+
+    def test_a_verify_digest_that_is_not_a_hex_string_refuses(self):
+        n = int("1" * 64)
+        files, pins = self.planted_steps0(lambda rows: self.verify_row(rows, f"{mt.CT5B_DUMPS}/lat_PA.npz").update(
+            sha256=n, expect=n))
+        self.refuses("lat_PA.npz 1 time(s), or not at its expectation", pins, **files)
+
+    def test_a_repeated_step_name_refuses_even_with_distinct_paths(self):
+        def dup(rows):
+            v = dict(self.verify_row(rows, f"{mt.CT5B_DUMPS}/lat_PB.npz"))
+            v["path"] = f"{mt.CT5B_DUMPS}/lat_PB_other.npz"
+            rows.append(v)
+        files, pins = self.planted_steps0(dup)
+        self.refuses("repeats a step", pins, **files)
 
 
 class Rig:
@@ -395,6 +576,8 @@ class Rig:
         self.table = {"schema": rb.SCHEMA, "commit": "c" * 40,
                       "tool": {"path": rb.TOOL, "sha256": rb.TOOL_SHA, "ub_configs": []},
                       "fence": {"path": rb.FENCE, "sha256": rb.FENCE_SHA}, "endpoints": rows}
+        # the driver holds the admitted period rows exactly; the rig's synthetic ones stand in for them
+        self.period_rows = {r["endpoint"]: json.loads(json.dumps(r)) for r in rows if r["endpoint"] in rb.PERIODS}
         self.write_table()
 
     def write_table(self):
@@ -405,7 +588,8 @@ class Rig:
 
     def main(self, mode, root):
         out = io.StringIO()
-        with mock.patch.object(rb, "PS", str(self.ps) + "/"), redirect_stdout(out):
+        with mock.patch.object(rb, "PS", str(self.ps) + "/"), mock.patch.object(rb, "PERIOD_ROWS", self.period_rows), \
+                redirect_stdout(out):
             rc = rb.main(["--pass", mode, "--wrapper", str(self.wrapper), "--table", self.spec, "--root", str(root),
                           "--head", "d" * 40])
         return rc, out.getvalue()
@@ -534,6 +718,24 @@ class Driver(unittest.TestCase):
         rc, out = self.rig.main("preflight", self.root)
         self.assertEqual(rc, 2)
         self.assertIn("PB: a malformed table row", out)
+
+    def test_a_repinned_table_with_a_coherently_wrong_period_row_refuses(self):
+        """Read 2: a table whose period row is well formed and repinned, but not the admitted one, refuses."""
+        for name, edit in (("dir", lambda r: r["patched"].update(path=r["patched"]["path"].replace("eav139-b2-prod", "elsewhere"))),
+                           ("digest", lambda r: r["bkg"].update(sha256="e" * 64)),
+                           ("receipt", lambda r: r.update(receipt=None)),
+                           ("steps", lambda r: r.update(steps_sha256=None))):
+            with self.subTest(name=name):
+                rig = Rig(self.d / name)
+                edit(rig.table["endpoints"][12])
+                rig.write_table()
+                rc, out = rig.main("preflight", self.d / name / "pw-out")
+                self.assertEqual(rc, 2)
+                self.assertIn("PC: the table's period row is not the admitted one", out)
+
+    def test_the_drivers_period_rows_are_the_committed_tables(self):
+        self.assertEqual([rb.PERIOD_ROWS[P] for P in rb.PERIODS], T["endpoints"][10:])
+        self.assertEqual(rb._UB0, mt.UB_STEPS0)
 
     def test_a_malformed_table_row_refuses(self):
         self.rig.table["endpoints"][1]["out"] = "elsewhere/x.npz"

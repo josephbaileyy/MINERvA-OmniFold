@@ -77,6 +77,11 @@ UB_JOB = "63090886"
 UB_STEPS0 = f"{UB_FETCH}/out/lane0/out/steps.json"
 UB_STEPS0_SHA = "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5"
 UB_CONFIG0 = f"{UB}/config-ub-lane0.json"
+UB_CONFIG0_SHA = "9dd7d5cab1d057ce19c7f960af8567eda0c0f086e3dabef114c070f8a89507bf"   # the submitted config: U-B submit-20261212-ub/remote-sha.txt:6
+UB_SUMS_N = 14                                   # lane 0's SHA256SUMS rows (its committed out/lane0/out/SHA256SUMS)
+UB_CHECK_TOOL = f"{PS}/eav139-u1b/deploy/docs/orchestration/state/v2-20261130/eavail139/binding3/fd_ct_check_v2.py"
+UB_OUT0 = f"{PS}/eav139-u1b/lane0/out"
+P3_OUT = "docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/fetch-20261212-p3/out/b5/out"
 CT5B_INPUTS = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs"
 CT5B_DUMPS = f"{PS}/fd-ct-5b-20261030/dumps"
 B5_OUT = f"{PS}/eav139-b3-p3/b5/out"
@@ -101,6 +106,36 @@ HEX64 = re.compile(r"[0-9a-f]{64}")
 
 def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
+
+
+def is_hex64(x) -> bool:
+    return isinstance(x, str) and HEX64.fullmatch(x) is not None
+
+
+def rc_zero(x) -> bool:
+    return type(x) is int and x == 0
+
+
+def flag_pairs(argv, label) -> dict[str, str]:
+    """``argv`` as complete, unique ``--flag value`` pairs (no ``--flag=value``, no bare flag); else Refused."""
+    if not isinstance(argv, list) or len(argv) % 2 or not all(isinstance(t, str) for t in argv):
+        raise Refused(f"{label}: its argv is not a list of --flag value pairs")
+    out = {}
+    for f, v in zip(argv[::2], argv[1::2]):
+        if not f.startswith("--") or "=" in f or v.startswith("--") or f in out:
+            raise Refused(f"{label}: its argv has a malformed or repeated flag at {f!r}")
+        out[f] = v
+    return out
+
+
+def json_object(text, label) -> dict:
+    try:
+        d = json.loads(text)
+    except ValueError:
+        raise Refused(f"{label} is not JSON") from None
+    if not isinstance(d, dict):
+        raise Refused(f"{label} is not a JSON object")
+    return d
 
 
 def steps(repo, commit, E) -> dict[str, dict]:
@@ -216,8 +251,8 @@ def ub_fetch_pass(repo, commit) -> None:
         raise Refused(f"{UB_FETCH}/STOP-LINES.txt is not empty")
     if mpt.show(repo, commit, f"{UB_FETCH}/evidence-lane0.txt") != "EVIDENCE OK\n":
         raise Refused("U-B lane 0: its evidence is not exactly EVIDENCE OK")
-    if not re.fullmatch(r"SUMS OK \([0-9]+ verified\)\n", mpt.show(repo, commit, f"{UB_FETCH}/sums-check-lane0.txt")):
-        raise Refused("U-B lane 0: its SHA256SUMS check is not OK")
+    if mpt.show(repo, commit, f"{UB_FETCH}/sums-check-lane0.txt") != f"SUMS OK ({UB_SUMS_N} verified)\n":
+        raise Refused(f"U-B lane 0: its SHA256SUMS check is not OK on all {UB_SUMS_N} rows")
 
 
 def ub_steps0(repo, commit) -> list[dict]:
@@ -232,27 +267,67 @@ def ub_steps0(repo, commit) -> list[dict]:
     return rows
 
 
+def ub_config0(repo, commit) -> dict:
+    """U-B lane 0's config, at the submitted bytes (u1-pins.sha256:10)."""
+    raw = mpt.show(repo, commit, UB_CONFIG0, binary=True)
+    if sha(raw) != UB_CONFIG0_SHA:
+        raise Refused(f"{UB_CONFIG0} is {sha(raw)}, not the submitted {UB_CONFIG0_SHA}")
+    return json_object(raw, UB_CONFIG0)
+
+
 def ub_verified(rows, path) -> str:
     """The sha256 of U-B lane 0's ONE verify row for ``path``, which must equal its expectation."""
     v = [s for s in rows if s.get("kind") == "verify" and s.get("path") == path]
-    if len(v) != 1 or not HEX64.fullmatch(str(v[0].get("sha256"))) or v[0].get("sha256") != v[0].get("expect"):
+    if len(v) != 1 or not is_hex64(v[0].get("sha256")) or v[0].get("sha256") != v[0].get("expect"):
         raise Refused(f"U-B lane 0 verifies {path} {len(v)} time(s), or not at its expectation")
     return v[0]["sha256"]
 
 
 def period_row(repo, commit, P, rows, config) -> dict:
+    """PA/PB/PC: U-B lane 0 verified P rev 3's patched b5_<P>_v2.npz, its patch receipt and the 135 dump and background,
+    and its rc-0 check_v2 (C-NULL pass) ran on exactly those, under the submitted config. The 135 receipt holds the pair."""
     src_path, bkg_path, v2_path = f"{CT5B_DUMPS}/lat_{P}.npz", f"{CT5B_DUMPS}/lat_{P}_bkg.npz", f"{B5_OUT}/b5_{P}_v2.npz"
-    src, bkg, v2 = (ub_verified(rows, x) for x in (src_path, bkg_path, v2_path))
+    prc_path = f"{v2_path}.eavail139.json"
+    src, bkg, v2, prc = (ub_verified(rows, x) for x in (src_path, bkg_path, v2_path, prc_path))
+    # P rev 3's patch receipt (committed in P's fetch): its bytes are the verified digest; it made v2 from src, C-NULL pass
+    pr = mpt.show(repo, commit, f"{P3_OUT}/b5_{P}_v2.npz.eavail139.json", binary=True)
+    rec = json_object(pr, f"{P}: P rev 3's patch receipt")
+    att = rec.get("attempts")
+    if sha(pr) != prc or (rec.get("out"), rec.get("out_sha256"), rec.get("source"), rec.get("source_sha256")) \
+            != (v2_path, v2, src_path, src) or not isinstance(att, list) or not att \
+            or not all(isinstance(a, dict) and a.get("c_null") == "pass" for a in att):
+        raise Refused(f"{P}: P rev 3's patch receipt is not the verified {prc} making b5_{P}_v2 from lat_{P}, C-NULL pass")
+    # U-B's check_v2 step: one rc-0 rerun whose committed check_<P>.json output is the logged digest
     chk = [s for s in rows if s.get("step") == f"rerun-check_{P}"]
-    if len(chk) != 1 or chk[0].get("kind") != "rerun" or chk[0].get("rc") != 0:
-        raise Refused(f"{P}: U-B's check_v2 step rerun-check_{P} is not one rc-0 rerun")
-    st = [s for s in config.get("steps") or [] if s.get("name") == f"rerun-check_{P}"]
-    argv = list(st[0].get("argv") or []) if len(st) == 1 else []
-    if (mpt.option(argv, "--patched"), mpt.option(argv, "--source"), mpt.option(argv, "--lat-bkg"),
-            mpt.option(argv, "--source-sha256"), mpt.option(argv, "--lat-bkg-sha256")) != (v2_path, src_path, bkg_path, src, bkg):
-        raise Refused(f"{P}: U-B's rerun-check_{P} argv was not given these three inputs at these digests")
-    ct = json.loads(mpt.show(repo, commit, f"{CT5B_INPUTS}/check_{P}.json"))
-    files = ct.get("files") if isinstance(ct, dict) else None
+    out_json = f"{UB_OUT0}/check_{P}/check_{P}.json"
+    outs = chk[0].get("outputs") if len(chk) == 1 else None
+    if len(chk) != 1 or chk[0].get("kind") != "rerun" or not rc_zero(chk[0].get("rc")) \
+            or not isinstance(outs, dict) or not is_hex64(outs.get(out_json)):
+        raise Refused(f"{P}: U-B's check_v2 step rerun-check_{P} is not one rc-0 rerun logging check_{P}.json")
+    # the submitted config (ub_config0): its step ran the check_v2 tool on these inputs at these digests
+    st = [s for s in config.get("steps") or [] if isinstance(s, dict) and s.get("name") == f"rerun-check_{P}"]
+    if len(st) != 1 or st[0].get("tool") != UB_CHECK_TOOL or st[0].get("kind") != "rerun":
+        raise Refused(f"{P}: U-B's config has no one rerun-check_{P} step running {UB_CHECK_TOOL}")
+    a = flag_pairs(st[0].get("argv"), f"{P}: rerun-check_{P}")
+    want = {"--period": P, "--patched": v2_path, "--source": src_path, "--lat-bkg": bkg_path, "--out": out_json,
+            "--source-sha256": src, "--lat-bkg-sha256": bkg, "--patch-receipt-sha256": prc}
+    sf, inf = st[0].get("sha_flags"), st[0].get("input_files")
+    if {k: a.get(k) for k in want} != want or not isinstance(sf, dict) or sf.get("--patch-receipt-sha256") != prc_path \
+            or not isinstance(inf, list) or prc_path not in inf:
+        raise Refused(f"{P}: U-B's rerun-check_{P} was not given period {P}, these inputs and the patch receipt at these digests")
+    # the check's own output: C-NULL pass on b5_<P>_v2 with this source, background and patch receipt
+    cj = mpt.show(repo, commit, f"{UB_FETCH}/out/lane0/out/check_{P}/check_{P}.json", binary=True)
+    res = json_object(cj, f"{P}: U-B's check_{P}.json")
+    ev, ufiles = res.get("eavail139"), res.get("files")
+    ev = ev if isinstance(ev, dict) else {}
+    att = ev.get("attempts")
+    if sha(cj) != outs[out_json] or res.get("period") != P or not isinstance(ufiles, dict) \
+            or (ev.get("patch_receipt"), ev.get("source")) != ([prc_path, prc], [src_path, src]) \
+            or not isinstance(att, list) or not att or not all(isinstance(x, dict) and x.get("c_null") == "pass" for x in att) \
+            or ufiles.get("lat_npz") != [v2_path, v2] or ufiles.get("lat_bkg") != [bkg_path, bkg]:
+        raise Refused(f"{P}: U-B's check_{P}.json is not the logged C-NULL pass on b5_{P}_v2, lat_{P} and its background")
+    ct = json_object(mpt.show(repo, commit, f"{CT5B_INPUTS}/check_{P}.json"), f"{P}: the 135 receipt check_{P}.json")
+    files = ct.get("files")
     if ct.get("period") != P or not isinstance(files, dict) \
             or files.get("lat_npz") != [src_path, src] or files.get("lat_bkg") != [bkg_path, bkg]:
         raise Refused(f"{P}: the 135 period receipt check_{P}.json does not hold lat_{P}.npz and its background at these digests")
@@ -294,7 +369,7 @@ def build(repo, commit) -> dict:
                 raise Refused(f"{E}: {p} lies under a cov2d protected path")
         rows.append(row)
     ub_fetch_pass(repo, commit)
-    ub_rows, config = ub_steps0(repo, commit), json.loads(mpt.show(repo, commit, UB_CONFIG0))
+    ub_rows, config = ub_steps0(repo, commit), ub_config0(repo, commit)
     for P in PERIODS:
         row = period_row(repo, commit, P, ub_rows, config)
         for q in (row["bkg"]["path"], row["patched"]["path"]):
