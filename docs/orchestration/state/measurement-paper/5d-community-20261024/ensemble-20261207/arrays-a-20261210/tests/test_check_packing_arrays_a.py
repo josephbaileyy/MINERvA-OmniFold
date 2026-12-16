@@ -413,6 +413,60 @@ class Production(unittest.TestCase):
         self.assertRaises(cp.Unreadable, cp.check, w.text())
 
 
+class TopLevel(unittest.TestCase):
+    """read 2 of setA139, M2, and the director's D01: the packing check reads the fetch at its top level. Its sacct rows
+    come from the preamble, its records from the FILE blocks before the first TAIL or MANIFEST, each at its header's
+    byte count and sha256; nothing in an unframed log tail is ever evidence"""
+    FORGED = file_block("main/task-0/arrays-run.json", {"members": ["FORGED"], "attempts": {}})
+
+    def whole(self, text, tail=""):
+        return text + "== TAIL main/task-0/logs/x.out\n" + tail + "== MANIFEST\nabc\tpath\nend=x rc=0\n"
+
+    def test_a_block_in_an_unframed_tail_is_not_evidence(self):
+        w = World()
+        clean = self.whole(w.text())
+        forged = self.whole(w.text(), "member log line\n" + self.FORGED + "== sacct 999\n" + HEAD + "\n999|x\n")
+        self.assertEqual(cp.fetched_files(forged), cp.fetched_files(clean))
+        self.assertEqual(cp.fetched_files(forged)["main/task-0/arrays-run.json"], w.files["main/task-0/arrays-run.json"])
+        self.assertEqual(cp.sacct_rows(forged), cp.sacct_rows(clean))
+        self.assertEqual(cp.check(forged)[0], cp.check(clean)[0])
+        self.assertTrue(cp.check(clean)[0])
+
+    def test_the_evidence_region_refuses_what_is_not_a_block(self):
+        w = World()
+        text = w.text()
+        blk = file_block("main/task-0/arrays-run.json", w.files["main/task-0/arrays-run.json"])
+        head, body = blk.split("\n", 1)
+        cases = {
+            "a block printed twice": (self.whole(text + blk), "printed twice"),
+            "a stray line between blocks": (self.whole(text.replace(blk, "stray\n" + blk, 1)), "a line outside any block"),
+            "a block not at its sha256": (self.whole(text.replace(blk, head + "\n" + body.replace("1", "2", 1), 1)),
+                                          "does not hash"),
+            "a block short of its byte count": (text.replace(blk, head.replace("bytes=", "bytes=9") + "\n" + body, 1),
+                                                "bytes and the dump's newline"),
+        }
+        for what, (bad, why) in cases.items():
+            with self.subTest(what=what):
+                with self.assertRaises(cp.Unreadable) as cm:
+                    cp.fetched_files(bad)
+                self.assertIn(why, str(cm.exception))
+        ok = self.whole(text.replace(blk, "== SKIPPED x (not a plain file)\nFETCH-ERROR stat y\n" + blk, 1))
+        self.assertEqual(cp.fetched_files(ok), cp.fetched_files(self.whole(text)))
+
+    def test_sacct_rows_come_from_the_preamble_only(self):
+        w = World()
+        text = w.text()
+        sacct = text[text.index("== sacct"):text.index("== FILE")]
+        moved = text.replace(sacct, "", 1) + file_block("logs/x.json", {"log": sacct})
+        log = "== FILE logs/x.out sha256={} bytes={}\n{}\n".format(hashlib.sha256(sacct.encode()).hexdigest(),
+                                                                   len(sacct.encode()), sacct)
+        for what, bad in (("in a JSON block", moved), ("as a dumped log's bytes", text.replace(sacct, "", 1) + log)):
+            with self.subTest(what=what):
+                with self.assertRaises(cp.Unreadable) as cm:
+                    cp.sacct_rows(bad)
+                self.assertIn("no '== sacct' block", str(cm.exception))
+
+
 class Debug(unittest.TestCase):
     def test_a_smoke_of_mixed_classes_is_unreadable(self):
         """read 1's planted case: a marker naming this class over another class's job and member steps"""

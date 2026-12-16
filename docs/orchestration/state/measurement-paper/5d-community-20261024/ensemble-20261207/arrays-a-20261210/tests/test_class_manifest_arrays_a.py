@@ -867,8 +867,10 @@ class Cresp139Hook(CrespHook):
 
 class U139Hook(Hook):
     """Every Hook test again, on a universes139 PW (DEF 139: reference-free members, roster-keyed rows)."""
+    CLS139, ROSTER139 = "universes139", "tables/rosters/universes-139.tsv"
+
     def setUp(self):
-        p = mock.patch.multiple(sys.modules[__name__], CLS="universes139")
+        p = mock.patch.multiple(sys.modules[__name__], CLS=self.CLS139)
         p.start()
         self.addCleanup(p.stop)
         super().setUp()
@@ -876,7 +878,7 @@ class U139Hook(Hook):
             m.pop("reference")
             m.pop("reference_sha256")
             m["reads"] = {f"/pscratch/in/{m['name']}.npy": sha(m["name"].encode())}
-        self.table["roster"] = {"path": "tables/rosters/universes-139.tsv", "sha256": "r" * 64}
+        self.table["roster"] = {"path": self.ROSTER139, "sha256": "r" * 64}
         self.build()
 
     def parsed(self, out):
@@ -935,7 +937,7 @@ class U139Hook(Hook):
         head, body = rows[0], rows[1:]
         self.assertEqual(sorted(r[head.index("member")] for r in body), sorted(f"{n}.npz" for n in NAMES))
         self.assertEqual({r[head.index("reference_sha256")] for r in body}, {"-"})
-        self.assertIn(f"roster tables/rosters/universes-139.tsv:{'r' * 64}", so)
+        self.assertIn(f"roster {self.ROSTER139}:{'r' * 64}", so)
         self.assertNotIn("ensemble_class_verify.py --class", so)
 
     def test_a_member_with_a_reference_is_not_reference_free(self):
@@ -948,6 +950,12 @@ class U139Hook(Hook):
         self.assertEqual(rc, 0, se)
         man = (out / "class-manifest.tsv").read_text()
         self.assertIn(sha(NAMES[0].encode()), man)
+
+
+class A139Hook(U139Hook):
+    """Every universes139 Hook test again, on a setA139 PW (set A's DEF 139 production, DIR-RULING-SETA139-SCOPE-20261215
+    (a)): reference-free and roster-keyed the same way, so the hook prints its roster, not a verifier command."""
+    CLS139, ROSTER139 = "setA139", "tables/rosters/setA-139.tsv"
 
 
 if __name__ == "__main__":
