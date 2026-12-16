@@ -124,6 +124,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 tools/registry/absence_claims.py --self-test
 
+      # P01 (Joseph 2026-12-11; director 2026-12-15 item (a)): an outside-read report the PR adds needs its gate record
+      # (p01-filter.txt PASS line + packet-manifest.txt from ~/director-tools/hub/outside_read.sh) beside it.
+      - name: Outside-read reports the PR adds carry their P01 PASS record (check_outside_reads.py --base)
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_outside_reads.py --base "${BASE:?the base was not resolved}"
+
+      - name: Outside-read check self-test
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_outside_reads.py --self-test
+
       # --- The other pre-commit checks (.githooks/pre-commit run lines; all stdlib Python, repository-local) ---
       - name: "pre-commit: findings long-form pointers"
         if: ${{ !cancelled() }}
