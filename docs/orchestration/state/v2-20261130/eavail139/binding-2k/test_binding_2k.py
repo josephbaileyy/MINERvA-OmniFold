@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -247,10 +248,10 @@ class PrepDerivation(unittest.TestCase):
 class LauncherRefusals(unittest.TestCase):
     """Refusals that fire before any deploy is read: failing inputs only, never passing ones."""
 
-    def sh(self, *args):
+    def sh(self, *args, env=None):
         with tempfile.TemporaryDirectory() as t:
             p = subprocess.run(["bash", str(HERE / "sbatch_pvl_prep139.sh"), *args], capture_output=True, text=True,
-                               cwd=t, env={"PATH": "/usr/bin:/bin", "HOME": t}, timeout=60)
+                               cwd=t, env={"PATH": "/usr/bin:/bin", "HOME": t, **(env or {})}, timeout=60)
             made = sorted(os.listdir(t))
         return p.returncode, p.stdout + p.stderr, made
 
@@ -324,12 +325,46 @@ class LauncherRefusals(unittest.TestCase):
                 self.assertEqual(made, [])
 
     def test_a_clean_deploy_passes_e8(self):
-        """The control for E8: a clean deploy at its pin is not refused by the deploy check (it stops later, at E7)."""
+        """The control for E8: a clean deploy at its pin is not refused by the deploy check; it reaches E7 (read 1 #16:
+        the control must show the later step, not only an absent diagnostic)."""
+        if Path("/global/common/software/nersc/pe/conda/24.10.0/Miniforge3-24.7.1-0/bin/conda").exists():
+            self.skipTest("this host has the NERSC conda hook")
         with tempfile.TemporaryDirectory() as t:
             d, pin = self.deploy(t)
             rc, text, _ = self.sh(str(d), pin, str(Path(t) / "zz-out"))
         self.assertNotIn("refusing: deploy HEAD", text)
         self.assertNotIn("assume-unchanged", text)
+        self.assertIn("refusing: conda activation of", text)
+
+    def test_nocasematch_does_not_hide_an_assume_unchanged_entry(self):
+        """E8 (read 1 #14): an inherited nocasematch (here from BASH_ENV) would read the tag h as H; the check unsets it."""
+        with tempfile.TemporaryDirectory() as t:
+            d, pin = self.deploy(t)
+            env = {"PATH": "/usr/bin:/bin", "HOME": t, "GIT_CONFIG_NOSYSTEM": "1"}
+            subprocess.run(["git", "-C", str(d), "update-index", "--assume-unchanged", "f.txt"], check=True, env=env)
+            (d / "f.txt").write_text("edited\n")
+            be = Path(t) / "bash_env"
+            be.write_text("shopt -s nocasematch\n")
+            rc, text, made = self.sh(str(d), pin, "zz-out", env={"BASH_ENV": str(be)})
+        self.assertEqual(rc, 2, text)
+        self.assertIn("assume-unchanged or skip-worktree entries", text)
+        self.assertEqual(made, [])
+
+    def test_a_failed_ls_files_counts_as_dirty(self):
+        """E8: a git whose ls-files fails (status still works) is refused as dirty, not counted clean."""
+        real = shutil.which("git", path="/usr/bin:/bin")
+        self.assertIsNotNone(real)
+        with tempfile.TemporaryDirectory() as t:
+            d, pin = self.deploy(t)
+            sd = Path(t) / "stub"
+            sd.mkdir()
+            (sd / "git").write_text(f'#!/bin/bash\nfor a; do [ "$a" = ls-files ] && exit 128; done\nexec {real} "$@"\n')
+            (sd / "git").chmod(0o755)
+            rc, text, made = self.sh(str(d), pin, "zz-out", env={"PATH": f"{sd}:/usr/bin:/bin"})
+        self.assertEqual(rc, 2, text)
+        self.assertIn("git status failed in the deploy", text)
+        self.assertIn("refusing: deploy HEAD", text)
+        self.assertEqual(made, [])
 
 
 class EnvChecks(unittest.TestCase):

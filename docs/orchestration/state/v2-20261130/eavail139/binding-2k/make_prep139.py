@@ -95,7 +95,9 @@ EDITS = [
      '   su=$(git -C "$D" status --porcelain --untracked-files=all -- nd-unfolding 3d-unfolding/genie 2d-unfolding/pv2d) && \\\n'
      '   lv=$(git -C "$D" ls-files -v); then\n'
      '    dirty=0; [ -z "$st$su" ] || dirty=1\n'
-     "    # KI 129: an index entry marked assume-unchanged (a lowercase tag) or skip-worktree (S) hides an edit from status\n"
+     "    # KI 129: an index entry marked assume-unchanged (a lowercase tag) or skip-worktree (S) hides an edit from status;\n"
+     "    # the tags are matched case-sensitively whatever the startup options (read 1: nocasematch reads h as H)\n"
+     "    shopt -u nocasematch\n"
      '    [[ $\'\\n\'$lv =~ $\'\\n\'[^H] ]] && { echo "[pvl] the deploy has assume-unchanged or skip-worktree entries (E8: counted as dirty)" >&2; dirty=1; }\n'
      'else\n'
      '    echo "[pvl] git status failed in the deploy (E8: counted as dirty)" >&2; dirty=1\n'

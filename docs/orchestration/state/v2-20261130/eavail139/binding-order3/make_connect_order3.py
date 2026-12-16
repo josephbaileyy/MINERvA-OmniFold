@@ -155,7 +155,8 @@ c="none: Linux fleet host, no sleep assertion (fleet power predicate PASS)"
 ;;
 *) refuse 3 "awake: unsupported OS '$aw_os'" ;;
 esac
-""" + AWAKE_LAST
+aw_rec() { echo "$POWER" && echo "caffeinate pid $CAF: $c"; }    # KI 123 (read 1): both lines or no record
+rec "$OUT/awake.txt" aw_rec || refuse 3 "awake.txt""" + '"'
 
 # KI 123 (OPEN 2026-12-14, owner LR, director 2026-12-16): every record write goes through rec (a self-contained
 # function, for the launcher lib's Phase 2). Before any remote work a failed record refuses at once (3). After remote
@@ -165,14 +166,16 @@ START_LINE = 'date -u +%FT%TZ > "$OUT/start_utc.txt"'
 START = r"""# KI 123: rec FILE CMD...: CMD's stdout goes to a temp beside FILE, which is linked into place only when CMD and the
 # write both succeeded; otherwise rec returns 1 and FILE does not exist (fail closed). FILE must not exist yet. A
 # record of several lines is one function whose commands are chained with &&, so a middle failure is not lost.
+# The temp is made by mktemp (exclusive, unique; read 1): rec removes only its own temp. ln never replaces a file, and
+# the -ef check refuses a link that landed inside a directory that appeared at FILE.
 rec() {
-  local f=$1 t rc; shift
+  local f=${1-} t rc; shift
   [ -n "$f" ] && [ "$#" -gt 0 ] || { echo "rec: usage: rec FILE CMD..." >&2; return 1; }
   [ ! -e "$f" ] && [ ! -L "$f" ] || { echo "rec: $f exists" >&2; return 1; }
-  t=$f.rec-$$
-  ( "$@" ) > "$t"; rc=$?
-  [ "$rc" -eq 0 ] && ln -- "$t" "$f" || { rm -f -- "$t"; echo "rec: $f not written (rc $rc)" >&2; return 1; }
-  rm -f -- "$t"
+  t=$(mktemp "$f.rec-XXXXXX") || { echo "rec: no temp for $f" >&2; return 1; }
+  ( "$@" ) >| "$t"; rc=$?
+  if [ "$rc" -eq 0 ] && ln -- "$t" "$f" && [ "$t" -ef "$f" ]; then rm -f -- "$t"; return 0; fi
+  rm -f -- "$t"; echo "rec: $f not written (rc $rc)" >&2; return 1
 }
 rec "$OUT/start_utc.txt" date -u +%FT%TZ || refuse 3 "start_utc.txt"
 RECFAIL=                      # KI 123: the records that failed after remote work began (exit 7 at the end)"""
@@ -184,11 +187,37 @@ JOBID = r"""  rec "$OUT/jobid.txt" echo "$jid" \
       || { RECFAIL="$RECFAIL jobid.txt"; echo "RECORD FAILED: jobid.txt (job $jid is submitted and logged; its registration still runs)"; }"""
 # KI 129 (2k read 2): a [STOP] line on the job's stderr is a STOP too (exit 8, saved and printed), not a later exit 7
 STOPGREP_LINE = r"""  grep '^\[STOP\]' "$OUT/job.out" > "$OUT/STOP-LINES.txt""" + '"'
-STOPGREP = r"""  stop_lines() { grep -h '^\[STOP\]' "$OUT/job.out" "$OUT/job.err" || [ $? -eq 1 ]; }   # grep 1 = no [STOP] line
-  rec "$OUT/STOP-LINES.txt" stop_lines \
-      || refuse 7 "STOP-LINES.txt not written: read job.out and job.err for [STOP] lines and send them to cov2d and the director now""" + '"'
+STOPGREP_LAST = "  fi"
+STOPGREP = r"""  # KI 123/129 (read 1): the STOP decision is the scan, not its receipt. grep -a reads a log with binary bytes as text (a
+  # NUL must not hide a [STOP] line); grep 1 = no [STOP] line; grep 2 (a log not readable) cannot rule a STOP out and
+  # counts as one. A STOP-LINES.txt that cannot be written is named in RECFAIL; the STOP still stands.
+  STOPS=$(grep -a -h '^\[STOP\]' "$OUT/job.out" "$OUT/job.err"); sgrc=$?
+  [ "$sgrc" -le 1 ] || STOPS="${STOPS:+$STOPS
+}[STOP-UNKNOWN] grep rc $sgrc: job.out or job.err could not be scanned for [STOP] lines"
+  stop_rec() { [ -z "$STOPS" ] || printf '%s\n' "$STOPS"; }
+  rec "$OUT/STOP-LINES.txt" stop_rec || { RECFAIL="$RECFAIL STOP-LINES.txt"; echo "RECORD FAILED: STOP-LINES.txt"; }
+  if [ -n "$STOPS" ]; then
+    echo "=== [STOP] lines for cov2d and the director, verbatim ==="; printf '%s\n' "$STOPS"
+    # a STOP outranks every later refusal of this fetch (read 1): each still prints its reason, and the run exits 8
+    refuse() { echo "REFUSED: $2"; [ "$1" = 8 ] || echo "REFUSED: exit 8, not $1: the job STOPped (its [STOP] lines are above)"; exit 8; }
+  fi"""
 ENDSTOP_LINE = '    date -u +%FT%TZ > "$OUT/end_utc.txt"'
-ENDSTOP = r"""    rec "$OUT/end_utc.txt" date -u +%FT%TZ || echo "RECORD FAILED: end_utc.txt""" + '"'
+ENDSTOP_LAST = "  fi"
+ENDSTOP = r"""  if [ -n "$STOPS" ]; then
+    rec "$OUT/end_utc.txt" date -u +%FT%TZ || RECFAIL="$RECFAIL end_utc.txt"
+    refuse 8 "the job STOPped; send the [STOP] lines printed above (OUT/STOP-LINES.txt) and any STOP-COV2D.txt or NS-LISTING.json to cov2d and the director now, verbatim, and touch nothing on NERSC${RECFAIL:+. Records not written:$RECFAIL}"
+  fi"""
+SUBMIT_FIRST = """  raw=$(ssh_live "$HOST" "${RB[*]} \\"sbatch --parsable $ROOT/$NAME.sbatch\\"" < /dev/null 2> "$OUT/submit.err") \\"""
+SUBMIT_LAST = '      || refuse 6 "the submission failed; see submit.err"'
+SUBMIT = r"""  raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $ROOT/$NAME.sbatch\"" < /dev/null 2> "$OUT/submit.err"); s=$?
+  if [ "$s" -ne 0 ]; then
+    # KI 122 (read 1): a call that failed after sbatch printed an id (a caffeinate lost mid-call refuses 3 inside the
+    # substitution) still submitted that job: it is logged before the refusal, so the next fence counts it
+    [[ "$raw" =~ ^([0-9]+)(;[A-Za-z0-9_-]+)?$ ]] || refuse 6 "the submission failed; see submit.err"
+    echo "${BASH_REMATCH[1]} $LIMIT_S $NAME" >> "$LOG" \
+        || refuse 7 "sbatch printed job ${BASH_REMATCH[1]} but the call failed (rc $s) and the log append failed: log it before any connect"
+    refuse 6 "sbatch printed job ${BASH_REMATCH[1]} but the call failed (rc $s): the job IS submitted and logged, NOT registered: report it to cov2d and the director now"
+  fi"""
 # KI 122 (OPEN 2026-12-14, owner LR, director 2026-12-16): ssh_live SUPERVISES its ssh child instead of starting it
 # after a one-time check.
 SSH_LIVE_FIRST = 'ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }'
@@ -198,22 +227,36 @@ SSH_LIVE = r"""# KI 122: the ssh child is supervised. A watcher polls every 0.5 
 # mid-call leaves no ssh that completes later. After the child ends CAF is checked again: a CAF that died during the
 # call refuses (3), whatever the call returned. Killing the local ssh does not recall a remote command it had already
 # started (an sbatch): the fence and the census containment still cover that.
+# alive PID: kill -0 also succeeds on a zombie (exited, not yet reaped; read 1), so ps must show the pid in a state
+# other than Z. A pid ps cannot show is gone. The watcher sends TERM, then CONT (a stopped ssh keeps TERM pending),
+# and KILL after 2 s if the child is still there.
+alive() {
+  local s
+  kill -0 "$1" 2>/dev/null && s=$(ps -o stat= -p "$1" 2>/dev/null) || return 1
+  case $s in *Z*|"") return 1 ;; esac
+}
 ssh_live() {
-  kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
+  alive "$CAF" || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
   local sp wp rc me=$$
   { "${SSH[@]}" "$@" <&8 8<&- & } 8<&0      # an async child's stdin is /dev/null without job control: pass the call's
   sp=$!
   ( trap 'exit 0' TERM
     while kill -0 "$sp" 2>/dev/null; do
-      { kill -0 "$CAF" && kill -0 "$me"; } 2>/dev/null || { kill -TERM "$sp" 2>/dev/null; exit 0; }
+      { alive "$CAF" && alive "$me"; } || { kill -TERM "$sp"; kill -CONT "$sp"; sleep 2; ! kill -0 "$sp" || kill -KILL "$sp"; exit 0; } 2>/dev/null
       sleep 0.5
     done ) < /dev/null > /dev/null 2>&1 &
   wp=$!
   wait "$sp"; rc=$?
   kill -TERM "$wp" 2>/dev/null; wait "$wp" 2>/dev/null
-  kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) stopped during an ssh call (rc $rc)" >&7; exit 3; }
+  alive "$CAF" || { echo "REFUSED: caffeinate (pid $CAF) stopped during an ssh call (rc $rc)" >&7; exit 3; }
   return "$rc"
 }"""
+# KI 123 (read 1): code.txt through rec, its lines chained so a middle failure is not lost
+CODE_FIRST = 'W=$(shasum -a 256 "$0") || refuse 3 "the wrapper\'s sha256"'
+CODE_LAST = '    > "$OUT/code.txt" || refuse 3 "code.txt"'
+CODE_REC = CODE_FIRST + r"""
+code_rec() { printf '%s\n' "$FILES_SHA" && echo "M $M" && echo "wrapper ${W%% *}" && echo "cov2d-ack $ACK" && echo "director-go $GO" && echo "exempt $EXEMPT"; }
+rec "$OUT/code.txt" code_rec || refuse 3 "code.txt""" + '"'
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -229,6 +272,7 @@ COMMON = [
     (START_LINE, START_LINE, START),                      # KI 123
     (AWAKE_FIRST, AWAKE_LAST, AWAKE),
     (SSH_LIVE_FIRST, SSH_LIVE_LAST, SSH_LIVE),            # KI 122
+    (CODE_FIRST, CODE_LAST, CODE_REC),                    # KI 123 (read 1)
     (END_LINE, END_LINE, END),                            # KI 123
 ]
 
@@ -592,8 +636,9 @@ def job_blocks():
         ("  for c in $CONFIGS; do", "  done", JOB_EVIDENCE),
         (GATE_OLD_FIRST, GATE_OLD_LAST, GPU_GATE),
         (JOBID_LINE, JOBID_LINE, JOBID),                  # KI 123
-        (STOPGREP_LINE, STOPGREP_LINE, STOPGREP),         # KI 123 + KI 129 (stderr [STOP])
-        (ENDSTOP_LINE, ENDSTOP_LINE, ENDSTOP),            # KI 123
+        (SUBMIT_FIRST, SUBMIT_LAST, SUBMIT),              # KI 122 (read 1): an id printed by a failed call is logged
+        (STOPGREP_LINE, STOPGREP_LAST, STOPGREP),         # KI 123 + KI 129 (stderr [STOP]; read 1: binary, grep 2)
+        ((ENDSTOP_LINE, -1), ENDSTOP_LAST, ENDSTOP),      # KI 123 (the STOP refusal: $STOPS, RECFAIL named)
     ]
 
 
@@ -686,22 +731,29 @@ echo "stage start $(date -u +%T)Z"
 ssh_live "$HOST" "env -u BASH_ENV -u ENV bash -s -- $ROOT $MEM_SHA $SUMS_SHA $SCR_SHA $TAR_SHA $HTAR" < "$STAGE" > "$OUT/stage.out" 2> "$OUT/stage.err"
 src=$?
 echo "stage rc=$src $(date -u +%T)Z"
-stop_lines() { grep '^\[STOP\]' "$OUT/stage.out" || [ $? -eq 1 ]; }   # grep 1 = no [STOP] line
-rec "$OUT/STOP-LINES.txt" stop_lines \
-    || refuse 7 "STOP-LINES.txt not written: read stage.out for [STOP] lines and send them to cov2d and the director now"
+# KI 123 (read 1): the STOP decision is the scan, not its receipt (grep -a: binary bytes read as text; grep 2 counts
+# as a STOP); a receipt that cannot be written is named in RECFAIL. Each download's status is kept in GRC, so a
+# failed .rc receipt does not stop the PASS checks.
+STOPS=$(grep -a '^\[STOP\]' "$OUT/stage.out"); sgrc=$?
+[ "$sgrc" -le 1 ] || STOPS="${STOPS:+$STOPS
+}[STOP-UNKNOWN] grep rc $sgrc: stage.out could not be scanned for [STOP] lines"
+stop_rec() { [ -z "$STOPS" ] || printf '%s\n' "$STOPS"; }
+rec "$OUT/STOP-LINES.txt" stop_rec || { RECFAIL="$RECFAIL STOP-LINES.txt"; echo "RECORD FAILED: STOP-LINES.txt"; }
+GRC=
 for f in refs.json stage.log; do
   ssh_live "$HOST" "${RB[*]} \"test -f $ROOT/stage/$f && test ! -L $ROOT/stage/$f || exit 1; cat $ROOT/stage/$f\"" \
       < /dev/null > "$OUT/$f" 2> "$OUT/get-$f.err"
-  grc=$?; rec "$OUT/get-$f.rc" echo "$grc" || RECFAIL="$RECFAIL get-$f.rc"
+  grc=$?; GRC="$GRC $f:$grc"
+  rec "$OUT/get-$f.rc" echo "$grc" || { RECFAIL="$RECFAIL get-$f.rc"; echo "RECORD FAILED: get-$f.rc"; }
 done
-if [ -s "$OUT/STOP-LINES.txt" ] || [ "$src" != 0 ]; then
-  echo "=== [STOP] lines for cov2d and the director, verbatim ==="; cat "$OUT/STOP-LINES.txt"
-  rec "$OUT/end_utc.txt" date -u +%FT%TZ || echo "RECORD FAILED: end_utc.txt"
-  refuse 8 "the stage STOPped (rc $src); send OUT/STOP-LINES.txt to cov2d and the director now, verbatim, and touch nothing on NERSC"
+if [ -n "$STOPS" ] || [ "$src" != 0 ]; then
+  echo "=== [STOP] lines for cov2d and the director, verbatim ==="; [ -z "$STOPS" ] || printf '%s\n' "$STOPS"
+  rec "$OUT/end_utc.txt" date -u +%FT%TZ || RECFAIL="$RECFAIL end_utc.txt"
+  refuse 8 "the stage STOPped (rc $src); send the [STOP] lines printed above (OUT/STOP-LINES.txt) to cov2d and the director now, verbatim, and touch nothing on NERSC${RECFAIL:+. Records not written:$RECFAIL}"
 fi
 # a PASS needs both records (read 1): a missing refs.json or stage.log refuses
 for f in refs.json stage.log; do
-  [ "$(cat "$OUT/get-$f.rc")" = 0 ] && [ -s "$OUT/$f" ] || refuse 7 "the stage passed but $ROOT/stage/$f could not be read (get-$f.err)"
+  case "$GRC " in *" $f:0 "*) ;; *) false ;; esac && [ -s "$OUT/$f" ] || refuse 7 "the stage passed but $ROOT/stage/$f could not be read (get-$f.err)"
 done
 PASSL=$(grep '^STAGE PASS ' "$OUT/stage.out")
 [[ "$PASSL" =~ ^STAGE\ PASS\ 20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z\ members=111\ refs=8\ tar=$TAR_SHA$ ]] \
@@ -833,6 +885,7 @@ SPAN_PINS = {
         (128, 128, '2544a5e6f8abc90fbe2a236471b2c4d756a30ac2258cf4787e9ae052e83983a1'),   # KI 122/123 (2026-12-16)
         (129, 137, '6118459de54d82a757dc7c06dde7e8b66cfea1e4af2fd6e890d6fc24704808b7'),
         (141, 142, '16959e39f467838749fe757c289b246a2be7987a0ed8484e5bebe4ec64ec59bc'),   # KI 122/123 (2026-12-16)
+        (143, 145, '727f2ad2a90934cd6e4551e94ec217ccd55b99f05e5e51b9849b97929c733724'),   # KI 122/123 read 1 (2026-12-16)
         (152, 152, '5accf95e9beb58c54cfdae3c3a7bc7adbe2ecb62f4f526331e3639d693e274d9'),
         (156, 162, 'daac179290877fd921b65a0a0cc2ec5ec8c6d5bf015bf9e23d45cb6c58b648aa'),
         (202, 212, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
@@ -843,10 +896,11 @@ SPAN_PINS = {
         (271, 271, '13be4359cd2dfa3a1ce8c3dd6cc477b7fe56edde1d1693c06c17db64106940c6'),
         (273, 283, '625de1317dae09409c970b307112a911d22a21d224d6e011f669389be82ff4d4'),
         (285, 309, '46074ec726190bedaa835766988642428601d7841320d627978de85c7a75cf4c'),   # the CPU gate -> the m3246_g gate (12-15)
+        (311, 312, '7a69f33975048876ead80d8a02798be74a4f60695c25c58a21658a8b64587a67'),   # KI 122/123 read 1 (2026-12-16)
         (317, 317, '6d9800957fa4be534e97ebfe6da480a735d712cf60b44db52a525ffed2d9e75a'),   # KI 122/123 (2026-12-16)
-        (341, 341, '8d588465a099d9d107c8879dfafaa83204c3643c1685e7c25e48e0be3b5c1017'),   # KI 122/123 (2026-12-16)
+        (341, 344, 'c4c87e113be64c3e0931f4ce5cf275207c154371b5235d9e8575b38b88c7c58f'),   # KI 122/123 read 1 (2026-12-16)
         (345, 383, '3a7a4dd91ddf12dee38b0370c6c4ef25b4522e2f5216c8b6c8b3613d8e6bd20e'),
-        (385, 385, 'd334dda147f2fb59a29fd6de2bff49a38e8157ed9ed81f9f5d9fccb3f17d34bd'),   # KI 122/123 (2026-12-16)
+        (384, 387, 'f7382a758665c23e7305764e832e05e981a93c46a9ec7b59c36db28c92ed6e85'),   # KI 122/123 read 1 (2026-12-16)
         (392, 393, '54740e10799a5ebba939a5d92ece22e8485d76a1a3cd73977360ef1ec1ee5247'),
         (394, 490, 'e5048f90696860735c96f2489b02d17cc766281dba2a602c0abcaacc1b79f77c'),
         (493, 493, '1e2ec7e076cd9d84010c5019c9cceafa761bcd17787fb248ad4f6900bf93cb34'),   # KI 122/123 (2026-12-16)
@@ -869,6 +923,7 @@ SPAN_PINS = {
         (128, 128, '2544a5e6f8abc90fbe2a236471b2c4d756a30ac2258cf4787e9ae052e83983a1'),   # KI 122/123 (2026-12-16)
         (129, 137, '6118459de54d82a757dc7c06dde7e8b66cfea1e4af2fd6e890d6fc24704808b7'),
         (141, 142, '16959e39f467838749fe757c289b246a2be7987a0ed8484e5bebe4ec64ec59bc'),   # KI 122/123 (2026-12-16)
+        (143, 145, '727f2ad2a90934cd6e4551e94ec217ccd55b99f05e5e51b9849b97929c733724'),   # KI 122/123 read 1 (2026-12-16)
         (147, 492, 'e449bb254a40aa645ca5c47a50ad60c7231b638d1ac8c3d05bbebf5b70a96fe7'),
         (493, 493, '1e2ec7e076cd9d84010c5019c9cceafa761bcd17787fb248ad4f6900bf93cb34'),   # KI 122/123 (2026-12-16)
     ],

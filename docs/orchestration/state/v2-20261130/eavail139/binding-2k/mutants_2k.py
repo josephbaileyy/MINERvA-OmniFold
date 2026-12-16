@@ -229,7 +229,14 @@ M = [
      "test_assume_unchanged_or_skip_worktree_counts_as_dirty"),
     ("connect", "PRE_HASH_OFF", 'cmp -s "$OUT/inputs-pre.sha256" "$OUT/inputs-pre-remote.sha256" || refuse 7',
      'true || refuse 7', "test_input_rehash_before_the_job"),
-    ("prep_sh", "E8_FAILED_STATUS_CLEAN", "(E8: counted as dirty)\" >&2; dirty=1", "(E8: counted as dirty)\" >&2; dirty=0",
+    # --- read 1 of the KI 122/123/129 draft (2026-12-16)
+    ("prep_sh", "E8_NOCASE", "    shopt -u nocasematch\n", "", "test_nocasematch_does_not_hide_an_assume_unchanged_entry"),
+    ("prep_sh", "E8_LS_FILES_FAIL_CLEAN", '   lv=$(git -C "$D" ls-files -v); then', '   { lv=$(git -C "$D" ls-files -v); true; }; then',
+     "test_a_failed_ls_files_counts_as_dirty"),
+    ("connect", "INPUT_ROWS_TWO_PINS_OK", 'two and sys.exit("an input path has two different pins: %r" % two[:1])', "two = []",
+     "test_input_rows_refuse_two_pins_for_one_path"),
+    ("prep_sh", "E8_FAILED_STATUS_CLEAN", "git status failed in the deploy (E8: counted as dirty)\" >&2; dirty=1",   # read 1: unique anchor
+     "git status failed in the deploy (E8: counted as dirty)\" >&2; dirty=0",
      "test_a_failed_git_status_counts_as_dirty"),
     # --- 12-15: E9, one m3246_g gpu node, and the connect's m3246_g gate on the launcher's long forms
     ("prep", "E9_CPU_ACCOUNT_IN_THE_DERIVATION", '     "#SBATCH --account=m3246_g\\n"', '     "#SBATCH --account=m3246\\n"',

@@ -425,9 +425,10 @@ class TestDerivation(unittest.TestCase):
         kept = ['left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c \'',
                 '[ "$left" -gt "$NEED" ] 2>/dev/null || refuse 4 "the NERSC cert has under $NEED s left ($left)"',
                 '  reg_row() {',
-                # KI 122/123/129 (12-16): the supervised ssh_live, the rec helper, and [STOP] lines from stdout AND stderr
-                'ssh_live() {', 'rec() {',
-                '  stop_lines() { grep -h \'^\\[STOP\\]\' "$OUT/job.out" "$OUT/job.err" || [ $? -eq 1 ]; }   # grep 1 = no [STOP] line',
+                # KI 122/123/129 (12-16) + read 1: the supervised ssh_live and its alive(), the rec helper, and the [STOP]
+                # scan of stdout AND stderr (binary-safe)
+                'alive() {', 'ssh_live() {', 'rec() {',
+                '  STOPS=$(grep -a -h \'^\\[STOP\\]\' "$OUT/job.out" "$OUT/job.err"); sgrc=$?',
                 '  ssh_live "$HOST" "${RB[*]} \\"cd $ROOT && stat -c \'%F|%h|%s|%n\' -- $(awk \'{ printf "%s ", $2 }\' "$OUT/products.sha256")\\"" \\']
         for ln in kept:
             with self.subTest(line=ln[:50]):
@@ -602,6 +603,29 @@ class TestSubmit(RigCase):
         self.assertEqual(len(pre), 1, pre)
         self.assertEqual(sorted(pre[0].split("sha256sum -- ", 1)[1].rstrip('"').split()), inputs_read())
         self.assertEqual((r.out / "inputs-pre.sha256").read_text(), (r.out / "inputs-pre-remote.sha256").read_text())
+
+    def test_input_rows_refuse_two_pins_for_one_path(self):
+        # read 1 #15: a path listed twice with different pins refuses (a dict would keep one pin and pass the other's
+        # bytes); the same pin twice is one row. The program is MC.INPUT_ROWS, used before and after the job.
+        text = (SHARED["clone"] / K / CONNECT).read_text()
+        self.assertEqual(text.count(MC.INPUT_ROWS), 2)
+        def cfg(vpin):
+            return {"rungs": {MC.RUNG: {"npz": {"path": "/pscratch/a.npz", "sha256": "a" * 64},
+                                        "nc": {"e": {"path": "/pscratch/e.nc", "sha256": "b" * 64}}}},
+                    "reference": {"path": "/pscratch/ref.npz", "sha256": "c" * 64},
+                    "vertices": {"v1": {"path": "/pscratch/a.npz", "sha256": vpin}}}
+        with tempfile.TemporaryDirectory() as t:
+            for vpin, ok in (("d" * 64, False), ("a" * 64, True)):
+                f = Path(t) / "c.json"
+                f.write_text(json.dumps(cfg(vpin)))
+                p = subprocess.run([sys.executable, "-I", "-B", "-c", MC.INPUT_ROWS, str(f), MC.RUNG], capture_output=True, text=True)
+                with self.subTest(vpin=vpin[:1]):
+                    if ok:
+                        self.assertEqual(p.returncode, 0, p.stderr)
+                        self.assertEqual(p.stdout.count("/pscratch/a.npz"), 1)
+                    else:
+                        self.assertNotEqual(p.returncode, 0)
+                        self.assertIn("an input path has two different pins: ['/pscratch/a.npz']", p.stderr)
 
     def test_call_order(self):
         r = self.make()

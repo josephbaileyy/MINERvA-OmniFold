@@ -161,14 +161,16 @@ mkdir "$OUT" || refuse 3 "OUT $OUT exists or cannot be created"
 # KI 123: rec FILE CMD...: CMD's stdout goes to a temp beside FILE, which is linked into place only when CMD and the
 # write both succeeded; otherwise rec returns 1 and FILE does not exist (fail closed). FILE must not exist yet. A
 # record of several lines is one function whose commands are chained with &&, so a middle failure is not lost.
+# The temp is made by mktemp (exclusive, unique; read 1): rec removes only its own temp. ln never replaces a file, and
+# the -ef check refuses a link that landed inside a directory that appeared at FILE.
 rec() {
-  local f=$1 t rc; shift
+  local f=${1-} t rc; shift
   [ -n "$f" ] && [ "$#" -gt 0 ] || { echo "rec: usage: rec FILE CMD..." >&2; return 1; }
   [ ! -e "$f" ] && [ ! -L "$f" ] || { echo "rec: $f exists" >&2; return 1; }
-  t=$f.rec-$$
-  ( "$@" ) > "$t"; rc=$?
-  [ "$rc" -eq 0 ] && ln -- "$t" "$f" || { rm -f -- "$t"; echo "rec: $f not written (rc $rc)" >&2; return 1; }
-  rm -f -- "$t"
+  t=$(mktemp "$f.rec-XXXXXX") || { echo "rec: no temp for $f" >&2; return 1; }
+  ( "$@" ) >| "$t"; rc=$?
+  if [ "$rc" -eq 0 ] && ln -- "$t" "$f" && [ "$t" -ef "$f" ]; then rm -f -- "$t"; return 0; fi
+  rm -f -- "$t"; echo "rec: $f not written (rc $rc)" >&2; return 1
 }
 rec "$OUT/start_utc.txt" date -u +%FT%TZ || refuse 3 "start_utc.txt"
 RECFAIL=                      # KI 123: the records that failed after remote work began (exit 7 at the end)
@@ -193,7 +195,8 @@ c="none: Linux fleet host, no sleep assertion (fleet power predicate PASS)"
 ;;
 *) refuse 3 "awake: unsupported OS '$aw_os'" ;;
 esac
-{ echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"
+aw_rec() { echo "$POWER" && echo "caffeinate pid $CAF: $c"; }    # KI 123 (read 1): both lines or no record
+rec "$OUT/awake.txt" aw_rec || refuse 3 "awake.txt"
 # read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits
 # the subshell with 3, and that call site's own || refuse then stops the script)
 exec 7>&1                     # the script's own stdout: a call site's redirection must not swallow this refusal
@@ -202,25 +205,33 @@ exec 7>&1                     # the script's own stdout: a call site's redirecti
 # mid-call leaves no ssh that completes later. After the child ends CAF is checked again: a CAF that died during the
 # call refuses (3), whatever the call returned. Killing the local ssh does not recall a remote command it had already
 # started (an sbatch): the fence and the census containment still cover that.
+# alive PID: kill -0 also succeeds on a zombie (exited, not yet reaped; read 1), so ps must show the pid in a state
+# other than Z. A pid ps cannot show is gone. The watcher sends TERM, then CONT (a stopped ssh keeps TERM pending),
+# and KILL after 2 s if the child is still there.
+alive() {
+  local s
+  kill -0 "$1" 2>/dev/null && s=$(ps -o stat= -p "$1" 2>/dev/null) || return 1
+  case $s in *Z*|"") return 1 ;; esac
+}
 ssh_live() {
-  kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
+  alive "$CAF" || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
   local sp wp rc me=$$
   { "${SSH[@]}" "$@" <&8 8<&- & } 8<&0      # an async child's stdin is /dev/null without job control: pass the call's
   sp=$!
   ( trap 'exit 0' TERM
     while kill -0 "$sp" 2>/dev/null; do
-      { kill -0 "$CAF" && kill -0 "$me"; } 2>/dev/null || { kill -TERM "$sp" 2>/dev/null; exit 0; }
+      { alive "$CAF" && alive "$me"; } || { kill -TERM "$sp"; kill -CONT "$sp"; sleep 2; ! kill -0 "$sp" || kill -KILL "$sp"; exit 0; } 2>/dev/null
       sleep 0.5
     done ) < /dev/null > /dev/null 2>&1 &
   wp=$!
   wait "$sp"; rc=$?
   kill -TERM "$wp" 2>/dev/null; wait "$wp" 2>/dev/null
-  kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) stopped during an ssh call (rc $rc)" >&7; exit 3; }
+  alive "$CAF" || { echo "REFUSED: caffeinate (pid $CAF) stopped during an ssh call (rc $rc)" >&7; exit 3; }
   return "$rc"
 }
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
-{ printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; } \
-    > "$OUT/code.txt" || refuse 3 "code.txt"
+code_rec() { printf '%s\n' "$FILES_SHA" && echo "M $M" && echo "wrapper ${W%% *}" && echo "cov2d-ack $ACK" && echo "director-go $GO" && echo "exempt $EXEMPT"; }
+rec "$OUT/code.txt" code_rec || refuse 3 "code.txt"
 
 # --- the stage: the tar record from inputs.json; the preflight (writes nothing); showquota; the new job root and its three
 # lists; the stage script by bash -s in the login environment; its STAGE PASS line and records
@@ -324,22 +335,29 @@ echo "stage start $(date -u +%T)Z"
 ssh_live "$HOST" "env -u BASH_ENV -u ENV bash -s -- $ROOT $MEM_SHA $SUMS_SHA $SCR_SHA $TAR_SHA $HTAR" < "$STAGE" > "$OUT/stage.out" 2> "$OUT/stage.err"
 src=$?
 echo "stage rc=$src $(date -u +%T)Z"
-stop_lines() { grep '^\[STOP\]' "$OUT/stage.out" || [ $? -eq 1 ]; }   # grep 1 = no [STOP] line
-rec "$OUT/STOP-LINES.txt" stop_lines \
-    || refuse 7 "STOP-LINES.txt not written: read stage.out for [STOP] lines and send them to cov2d and the director now"
+# KI 123 (read 1): the STOP decision is the scan, not its receipt (grep -a: binary bytes read as text; grep 2 counts
+# as a STOP); a receipt that cannot be written is named in RECFAIL. Each download's status is kept in GRC, so a
+# failed .rc receipt does not stop the PASS checks.
+STOPS=$(grep -a '^\[STOP\]' "$OUT/stage.out"); sgrc=$?
+[ "$sgrc" -le 1 ] || STOPS="${STOPS:+$STOPS
+}[STOP-UNKNOWN] grep rc $sgrc: stage.out could not be scanned for [STOP] lines"
+stop_rec() { [ -z "$STOPS" ] || printf '%s\n' "$STOPS"; }
+rec "$OUT/STOP-LINES.txt" stop_rec || { RECFAIL="$RECFAIL STOP-LINES.txt"; echo "RECORD FAILED: STOP-LINES.txt"; }
+GRC=
 for f in refs.json stage.log; do
   ssh_live "$HOST" "${RB[*]} \"test -f $ROOT/stage/$f && test ! -L $ROOT/stage/$f || exit 1; cat $ROOT/stage/$f\"" \
       < /dev/null > "$OUT/$f" 2> "$OUT/get-$f.err"
-  grc=$?; rec "$OUT/get-$f.rc" echo "$grc" || RECFAIL="$RECFAIL get-$f.rc"
+  grc=$?; GRC="$GRC $f:$grc"
+  rec "$OUT/get-$f.rc" echo "$grc" || { RECFAIL="$RECFAIL get-$f.rc"; echo "RECORD FAILED: get-$f.rc"; }
 done
-if [ -s "$OUT/STOP-LINES.txt" ] || [ "$src" != 0 ]; then
-  echo "=== [STOP] lines for cov2d and the director, verbatim ==="; cat "$OUT/STOP-LINES.txt"
-  rec "$OUT/end_utc.txt" date -u +%FT%TZ || echo "RECORD FAILED: end_utc.txt"
-  refuse 8 "the stage STOPped (rc $src); send OUT/STOP-LINES.txt to cov2d and the director now, verbatim, and touch nothing on NERSC"
+if [ -n "$STOPS" ] || [ "$src" != 0 ]; then
+  echo "=== [STOP] lines for cov2d and the director, verbatim ==="; [ -z "$STOPS" ] || printf '%s\n' "$STOPS"
+  rec "$OUT/end_utc.txt" date -u +%FT%TZ || RECFAIL="$RECFAIL end_utc.txt"
+  refuse 8 "the stage STOPped (rc $src); send the [STOP] lines printed above (OUT/STOP-LINES.txt) to cov2d and the director now, verbatim, and touch nothing on NERSC${RECFAIL:+. Records not written:$RECFAIL}"
 fi
 # a PASS needs both records (read 1): a missing refs.json or stage.log refuses
 for f in refs.json stage.log; do
-  [ "$(cat "$OUT/get-$f.rc")" = 0 ] && [ -s "$OUT/$f" ] || refuse 7 "the stage passed but $ROOT/stage/$f could not be read (get-$f.err)"
+  case "$GRC " in *" $f:0 "*) ;; *) false ;; esac && [ -s "$OUT/$f" ] || refuse 7 "the stage passed but $ROOT/stage/$f could not be read (get-$f.err)"
 done
 PASSL=$(grep '^STAGE PASS ' "$OUT/stage.out")
 [[ "$PASSL" =~ ^STAGE\ PASS\ 20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z\ members=111\ refs=8\ tar=$TAR_SHA$ ]] \
