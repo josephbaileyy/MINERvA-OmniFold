@@ -277,11 +277,15 @@ class T3Job(unittest.TestCase):
                         'fi\n[ "$1 $2" = "show job" ] || exit 1\n'
                         'echo "JobId=$3 JobName=$SLURM_JOB_NAME QOS=${FS4_QOS:-debug} TimeLimit=${FS4_TL:-00:30:00}"\n',
             # records its argv; exports SLURM_CPUS_PER_TASK as srun -c does and the --nodelist host as the step's
-            # hostname (T0's node-step placement check, #2011); runs the step here
+            # hostname (T0's node-step placement check, #2011); runs the step here. FS4_SRUN_RC_AFTER_AT (KI-136): a
+            # call whose argv contains it runs its step, then srun exits 3
             "srun": '#!/bin/bash\nf=$(mktemp "$FS4_SRUN_LOG/call.XXXXXX")\nprintf "%s\\037" "$@" > "$f"\nc=""; h=""\n'
+                    'line="$*"\n'
                     'while [ "${1#--}" != "$1" ]; do\n'
                     '  case "$1" in --cpus-per-task=*) c="${1#*=}";; --nodelist=*) h="${1#*=}";; esac; shift\ndone\n'
-                    'export SLURM_CPUS_PER_TASK="$c" FS4_STEP_HOST="$h"\nexec "$@"\n',
+                    'export SLURM_CPUS_PER_TASK="$c" FS4_STEP_HOST="$h"\n'
+                    'if [ -n "$FS4_SRUN_RC_AFTER_AT" ] && [ "${line#*"$FS4_SRUN_RC_AFTER_AT"}" != "$line" ]; then\n'
+                    '  "$@"; exit 3\nfi\nexec "$@"\n',
             "hostname": '#!/bin/bash\necho "${FS4_STEP_HOST:-laptop}"\n',
             "nproc": '#!/bin/bash\necho 16\n',
             # the accounting readback: exactly `-j <id> -X -n -P -o State,ElapsedRaw,NNodes`, else rc 1; prints the
@@ -633,6 +637,17 @@ class T3Job(unittest.TestCase):
         self.assertIn("lanes: P=4 (T0_LANES 4)", log)
         self.assertRegex(log, r"(?m)^MemTotal:\s+\d+ kB$")
         self.assertNotIn("MemTotal: unreadable", log)
+
+    def test_ki136_a_check_step_that_srun_fails_after_its_host_line_refuses(self):
+        """KI-136 (#2230), inherited from T0: node 1's check step prints its expected host line, then srun exits 3. The
+        job refuses on the rc (exit 7), is in the charge ledger (E4's rule), and starts no step after that check."""
+        self.env["FS4_SRUN_RC_AFTER_AT"] = "--nodelist=nid1 bash -c echo"
+        p = self.job("prep", 8)
+        self.assertEqual(p.returncode, 7, p.stdout + p.stderr)
+        self.assertIn("node 1's check step exited 3 in srun", p.stderr)
+        self.assertIn(p.jid, [f.name for f in (self.OUT / "charge").iterdir()])
+        self.assertEqual(len(p.srun), 2, "node 0's check, node 1's failed check, and nothing after")
+        self.assertTrue(all('echo "$(hostname) $(nproc)"' in c for c in p.srun), p.srun)
 
     def test_a_cap_that_does_not_fit_the_mode_reserve_refuses(self):
         self.refused(self.job("prep", 8, cap=3.4), "log-prep")  # 1530 s per node > 1800 - 300
