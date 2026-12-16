@@ -307,6 +307,87 @@ class LauncherRefusals(unittest.TestCase):
         self.assertNotIn("[pvl] config-139 sha256", p.stdout + p.stderr)
         self.assertEqual(inv, [])
 
+    def test_assume_unchanged_or_skip_worktree_counts_as_dirty(self):
+        """E8 (KI 129): an edit hidden behind assume-unchanged or skip-worktree is refused, though git status is empty."""
+        for flag in ("--assume-unchanged", "--skip-worktree"):
+            with self.subTest(flag=flag), tempfile.TemporaryDirectory() as t:
+                d, pin = self.deploy(t)
+                env = {"PATH": "/usr/bin:/bin", "HOME": t, "GIT_CONFIG_NOSYSTEM": "1"}
+                subprocess.run(["git", "-C", str(d), "update-index", flag, "f.txt"], check=True, env=env)
+                (d / "f.txt").write_text("edited\n")
+                st = subprocess.run(["git", "-C", str(d), "status", "--porcelain"], capture_output=True, text=True, env=env)
+                self.assertEqual(st.stdout, "", "the edit must be invisible to git status for this case to mean anything")
+                rc, text, made = self.sh(str(d), pin, "zz-out")
+                self.assertEqual(rc, 2, text)
+                self.assertIn("assume-unchanged or skip-worktree entries", text)
+                self.assertIn("refusing: deploy HEAD", text)
+                self.assertEqual(made, [])
+
+    def test_a_clean_deploy_passes_e8(self):
+        """The control for E8: a clean deploy at its pin is not refused by the deploy check (it stops later, at E7)."""
+        with tempfile.TemporaryDirectory() as t:
+            d, pin = self.deploy(t)
+            rc, text, _ = self.sh(str(d), pin, str(Path(t) / "zz-out"))
+        self.assertNotIn("refusing: deploy HEAD", text)
+        self.assertNotIn("assume-unchanged", text)
+
+
+class EnvChecks(unittest.TestCase):
+    """E7 + E10 (KI 129): the launcher's own python checks, taken from the committed launcher and run with a stand-in
+    python first on PATH (the conda hook itself is NERSC-only). Failing stand-ins only refuse; one good one passes."""
+
+    def block(self):
+        lines = (HERE / "sbatch_pvl_prep139.sh").read_text().split("\n")
+        i = [k for k, l in enumerate(lines) if l.startswith("# order 3's conda_on checks")]
+        j = [k for k, l in enumerate(lines) if l.startswith('    || { echo "[pvl] refusing: environment did not activate')]
+        self.assertEqual((len(i), len(j)), (1, 1))
+        return "\n".join(lines[i[0]:j[0] + 1])
+
+    def run_checks(self, prefix_out, prefix_rc=0, version="Python 3.11.9", version_rc=0, prefix_ok=True):
+        with tempfile.TemporaryDirectory() as t:
+            env_prefix = Path(t) / "env"
+            (env_prefix / "bin").mkdir(parents=True)
+            py = env_prefix / "bin" / "python"
+            out = str(env_prefix) if prefix_out is None else prefix_out
+            py.write_text(f"""#!/bin/bash
+case "$1 $2" in
+  "-I -c") echo '{out}'; exit {prefix_rc} ;;
+  "-V ") echo '{version}'; exit {version_rc} ;;
+esac
+exit 9
+""")
+            py.chmod(0o755)
+            script = Path(t) / "c.sh"
+            script.write_text(f"#!/bin/bash\nENV_PREFIX={env_prefix}\nexport CONDA_PREFIX={env_prefix if prefix_ok else '/zz'}\n"
+                              f"{self.block()}\necho CHECKS-PASSED\n")
+            p = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=30,
+                               env={"PATH": f"{env_prefix}/bin:/usr/bin:/bin", "HOME": t})
+        return p.returncode, p.stdout + p.stderr
+
+    def test_the_good_environment_passes(self):
+        rc, out = self.run_checks(None)
+        self.assertEqual((rc, out.strip()), (0, "CHECKS-PASSED"))
+
+    def test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused(self):
+        rc, out = self.run_checks(None, prefix_rc=1)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("the running python is not the one in", out)
+        self.assertNotIn("CHECKS-PASSED", out)
+
+    def test_a_wrong_prefix_is_refused(self):
+        rc, out = self.run_checks("/zz/other")
+        self.assertEqual(rc, 2, out)
+        self.assertIn("the running python is not the one in", out)
+
+    def test_the_version_must_be_exactly_3_11(self):
+        for version, vrc in (("Python 3.11.9", 1), ("Python 3.12.1 (built against 3.11)", 0), ("Python 3.110.0", 0),
+                             ("Python 3.11", 0), ("python 3.11.9", 0), ("Python 3.11.9 extra", 0)):
+            with self.subTest(version=version, rc=vrc):
+                rc, out = self.run_checks(None, version=version, version_rc=vrc)
+                self.assertEqual(rc, 2, out)
+                self.assertIn("environment did not activate (python -V:", out)
+                self.assertNotIn("CHECKS-PASSED", out)
+
 
 class CDef(unittest.TestCase):
     EDGES = [np.array([0.0, 0.2, 0.5]), np.array([1.5, 4.0]), np.array([0.0, 0.1, 0.25]), np.array([0.0, 0.4]),

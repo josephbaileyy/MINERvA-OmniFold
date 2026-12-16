@@ -18,6 +18,8 @@ derivation refuses. What the table changes, and nothing else:
      private TMPDIR and the working directory under <OUT>; not setup_salloc_env.sh, whose nested sources are unchecked
      and which sets TMPDIR from an unset $SCRATCH under the connect's env -i;
   E8 the deploy check fails closed: a failing git status counts as dirty (the parent counted stdout lines only);
+  E10 (KI 129, 2026-12-16) python -V must succeed and print exactly ``Python 3.11.<n>``; with E7's prefix probe now
+     status-checked and E8's assume-unchanged/skip-worktree check, read 2's residuals in the launcher are closed;
   E9 the node (the director, 2026-12-15: the critical-path jobs leave the m3246 CPU allocation): one m3246_g gpu node,
      requested as every m3246_g job here is (--constraint=gpu --gpus-per-node=4 --exclusive; with the connect's
      --qos=debug, sacct shows QOS gpu_debug); the job uses no GPU (one python process); --ntasks/--cpus-per-task kept.
@@ -84,17 +86,28 @@ EDITS = [
      "unset PYTHONPATH\n"
      "# order 3's conda_on checks (eav139_order3.sbatch:121-125), which passed on a compute node in its 12-12 job\n"
      '[ "${CONDA_PREFIX:-}" = "$ENV_PREFIX" ] && [ "$(command -v python)" = "$ENV_PREFIX/bin/python" ] && [ -z "${PYTHONHOME:-}" ] \\\n'
-     '    && [ "$(python -I -c \'import sys; print(sys.prefix)\' 2>&1)" = "$ENV_PREFIX" ] \\\n'
+     '    && pfx=$(python -I -c \'import sys; print(sys.prefix)\' 2>&1) && [ "$pfx" = "$ENV_PREFIX" ] \\\n'
      '    || { echo "[pvl] refusing: the running python is not the one in $ENV_PREFIX" >&2; exit 2; }\n'),
     ("E8",
      'dirty=$(( $(git -C "$D" status --porcelain --untracked-files=no 2>/dev/null | wc -l) + \\\n'
      '         $(git -C "$D" status --porcelain --untracked-files=all -- nd-unfolding 3d-unfolding/genie 2d-unfolding/pv2d 2>/dev/null | wc -l) ))\n',
      'if st=$(git -C "$D" status --porcelain --untracked-files=no) && \\\n'
-     '   su=$(git -C "$D" status --porcelain --untracked-files=all -- nd-unfolding 3d-unfolding/genie 2d-unfolding/pv2d); then\n'
+     '   su=$(git -C "$D" status --porcelain --untracked-files=all -- nd-unfolding 3d-unfolding/genie 2d-unfolding/pv2d) && \\\n'
+     '   lv=$(git -C "$D" ls-files -v); then\n'
      '    dirty=0; [ -z "$st$su" ] || dirty=1\n'
+     "    # KI 129: an index entry marked assume-unchanged (a lowercase tag) or skip-worktree (S) hides an edit from status\n"
+     '    [[ $\'\\n\'$lv =~ $\'\\n\'[^H] ]] && { echo "[pvl] the deploy has assume-unchanged or skip-worktree entries (E8: counted as dirty)" >&2; dirty=1; }\n'
      'else\n'
      '    echo "[pvl] git status failed in the deploy (E8: counted as dirty)" >&2; dirty=1\n'
      'fi\n'),
+    ("E10",
+     'case "$(python -V 2>&1)" in\n'
+     '    *3.11*) ;;\n'
+     '    *) echo "[pvl] refusing: environment did not activate ($(python -V 2>&1))" >&2; exit 2 ;;\n'
+     'esac\n',
+     "# E10 (KI 129): python -V must succeed and print exactly Python 3.11.<n> (the parent matched any *3.11* substring)\n"
+     'pyv=$(python -V 2>&1) && [[ $pyv =~ ^Python\\ 3\\.11\\.[0-9]+$ ]] \\\n'
+     '    || { echo "[pvl] refusing: environment did not activate (python -V: $pyv)" >&2; exit 2; }\n'),
     ("E9",
      "#SBATCH --account=m3246\n"
      "#SBATCH --constraint=cpu\n"

@@ -157,6 +157,64 @@ c="none: Linux fleet host, no sleep assertion (fleet power predicate PASS)"
 esac
 """ + AWAKE_LAST
 
+# KI 123 (OPEN 2026-12-14, owner LR, director 2026-12-16): every record write goes through rec (a self-contained
+# function, for the launcher lib's Phase 2). Before any remote work a failed record refuses at once (3). After remote
+# work began, a failed record is named in RECFAIL and printed, the steps the run still owes (the job's registration)
+# run, and the run ends in exit 7 instead of OK.
+START_LINE = 'date -u +%FT%TZ > "$OUT/start_utc.txt"'
+START = r"""# KI 123: rec FILE CMD...: CMD's stdout goes to a temp beside FILE, which is linked into place only when CMD and the
+# write both succeeded; otherwise rec returns 1 and FILE does not exist (fail closed). FILE must not exist yet. A
+# record of several lines is one function whose commands are chained with &&, so a middle failure is not lost.
+rec() {
+  local f=$1 t rc; shift
+  [ -n "$f" ] && [ "$#" -gt 0 ] || { echo "rec: usage: rec FILE CMD..." >&2; return 1; }
+  [ ! -e "$f" ] && [ ! -L "$f" ] || { echo "rec: $f exists" >&2; return 1; }
+  t=$f.rec-$$
+  ( "$@" ) > "$t"; rc=$?
+  [ "$rc" -eq 0 ] && ln -- "$t" "$f" || { rm -f -- "$t"; echo "rec: $f not written (rc $rc)" >&2; return 1; }
+  rm -f -- "$t"
+}
+rec "$OUT/start_utc.txt" date -u +%FT%TZ || refuse 3 "start_utc.txt"
+RECFAIL=                      # KI 123: the records that failed after remote work began (exit 7 at the end)"""
+END_LINE = 'date -u +%FT%TZ > "$OUT/end_utc.txt"'
+END = r"""rec "$OUT/end_utc.txt" date -u +%FT%TZ || RECFAIL="$RECFAIL end_utc.txt"
+[ -z "$RECFAIL" ] || refuse 7 "record(s) not written:$RECFAIL. The remote work above is done: report this, do not re-run""" + '"'
+JOBID_LINE = '  echo "$jid" > "$OUT/jobid.txt"'
+JOBID = r"""  rec "$OUT/jobid.txt" echo "$jid" \
+      || { RECFAIL="$RECFAIL jobid.txt"; echo "RECORD FAILED: jobid.txt (job $jid is submitted and logged; its registration still runs)"; }"""
+# KI 129 (2k read 2): a [STOP] line on the job's stderr is a STOP too (exit 8, saved and printed), not a later exit 7
+STOPGREP_LINE = r"""  grep '^\[STOP\]' "$OUT/job.out" > "$OUT/STOP-LINES.txt""" + '"'
+STOPGREP = r"""  stop_lines() { grep -h '^\[STOP\]' "$OUT/job.out" "$OUT/job.err" || [ $? -eq 1 ]; }   # grep 1 = no [STOP] line
+  rec "$OUT/STOP-LINES.txt" stop_lines \
+      || refuse 7 "STOP-LINES.txt not written: read job.out and job.err for [STOP] lines and send them to cov2d and the director now""" + '"'
+ENDSTOP_LINE = '    date -u +%FT%TZ > "$OUT/end_utc.txt"'
+ENDSTOP = r"""    rec "$OUT/end_utc.txt" date -u +%FT%TZ || echo "RECORD FAILED: end_utc.txt""" + '"'
+# KI 122 (OPEN 2026-12-14, owner LR, director 2026-12-16): ssh_live SUPERVISES its ssh child instead of starting it
+# after a one-time check.
+SSH_LIVE_FIRST = 'ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }'
+SSH_LIVE_LAST = '             "${SSH[@]}" "$@"; }'
+SSH_LIVE = r"""# KI 122: the ssh child is supervised. A watcher polls every 0.5 s while the child runs and TERMs it as soon as the
+# checked process (CAF; on Linux this launcher itself) or this launcher is gone, so a launcher or caffeinate that dies
+# mid-call leaves no ssh that completes later. After the child ends CAF is checked again: a CAF that died during the
+# call refuses (3), whatever the call returned. Killing the local ssh does not recall a remote command it had already
+# started (an sbatch): the fence and the census containment still cover that.
+ssh_live() {
+  kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
+  local sp wp rc me=$$
+  { "${SSH[@]}" "$@" <&8 8<&- & } 8<&0      # an async child's stdin is /dev/null without job control: pass the call's
+  sp=$!
+  ( trap 'exit 0' TERM
+    while kill -0 "$sp" 2>/dev/null; do
+      { kill -0 "$CAF" && kill -0 "$me"; } 2>/dev/null || { kill -TERM "$sp" 2>/dev/null; exit 0; }
+      sleep 0.5
+    done ) < /dev/null > /dev/null 2>&1 &
+  wp=$!
+  wait "$sp"; rc=$?
+  kill -TERM "$wp" 2>/dev/null; wait "$wp" 2>/dev/null
+  kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) stopped during an ssh call (rc $rc)" >&7; exit 3; }
+  return "$rc"
+}"""
+
 
 # ---------------------------------------------------------------------------------------------------------------
 # the blocks both connects replace in the same way
@@ -168,7 +226,10 @@ COMMON = [
     ("# every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)",
      "# every binding file the job reads, with its sha256 (filled by fill_connect_b2.py from the committed files)",
      "# every file this connect pins, with its sha256 (filled by make_connect_order3.py from the committed files)"),
+    (START_LINE, START_LINE, START),                      # KI 123
     (AWAKE_FIRST, AWAKE_LAST, AWAKE),
+    (SSH_LIVE_FIRST, SSH_LIVE_LAST, SSH_LIVE),            # KI 122
+    (END_LINE, END_LINE, END),                            # KI 123
 ]
 
 JOB_HEADER = r"""#!/bin/bash
@@ -530,6 +591,9 @@ def job_blocks():
          JOB_QOS),
         ("  for c in $CONFIGS; do", "  done", JOB_EVIDENCE),
         (GATE_OLD_FIRST, GATE_OLD_LAST, GPU_GATE),
+        (JOBID_LINE, JOBID_LINE, JOBID),                  # KI 123
+        (STOPGREP_LINE, STOPGREP_LINE, STOPGREP),         # KI 123 + KI 129 (stderr [STOP])
+        (ENDSTOP_LINE, ENDSTOP_LINE, ENDSTOP),            # KI 123
     ]
 
 
@@ -622,15 +686,17 @@ echo "stage start $(date -u +%T)Z"
 ssh_live "$HOST" "env -u BASH_ENV -u ENV bash -s -- $ROOT $MEM_SHA $SUMS_SHA $SCR_SHA $TAR_SHA $HTAR" < "$STAGE" > "$OUT/stage.out" 2> "$OUT/stage.err"
 src=$?
 echo "stage rc=$src $(date -u +%T)Z"
-grep '^\[STOP\]' "$OUT/stage.out" > "$OUT/STOP-LINES.txt"
+stop_lines() { grep '^\[STOP\]' "$OUT/stage.out" || [ $? -eq 1 ]; }   # grep 1 = no [STOP] line
+rec "$OUT/STOP-LINES.txt" stop_lines \
+    || refuse 7 "STOP-LINES.txt not written: read stage.out for [STOP] lines and send them to cov2d and the director now"
 for f in refs.json stage.log; do
   ssh_live "$HOST" "${RB[*]} \"test -f $ROOT/stage/$f && test ! -L $ROOT/stage/$f || exit 1; cat $ROOT/stage/$f\"" \
       < /dev/null > "$OUT/$f" 2> "$OUT/get-$f.err"
-  echo "$?" > "$OUT/get-$f.rc"
+  grc=$?; rec "$OUT/get-$f.rc" echo "$grc" || RECFAIL="$RECFAIL get-$f.rc"
 done
 if [ -s "$OUT/STOP-LINES.txt" ] || [ "$src" != 0 ]; then
   echo "=== [STOP] lines for cov2d and the director, verbatim ==="; cat "$OUT/STOP-LINES.txt"
-  date -u +%FT%TZ > "$OUT/end_utc.txt"
+  rec "$OUT/end_utc.txt" date -u +%FT%TZ || echo "RECORD FAILED: end_utc.txt"
   refuse 8 "the stage STOPped (rc $src); send OUT/STOP-LINES.txt to cov2d and the director now, verbatim, and touch nothing on NERSC"
 fi
 # a PASS needs both records (read 1): a missing refs.json or stage.log refuses
@@ -764,7 +830,9 @@ SPAN_PINS = {
         (51, 51, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
         (71, 79, 'be0794dd8c67796ff025d1cb39108aeb92e96780e818ca59839e8c708e62a7d3'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
+        (128, 128, '2544a5e6f8abc90fbe2a236471b2c4d756a30ac2258cf4787e9ae052e83983a1'),   # KI 122/123 (2026-12-16)
         (129, 137, '6118459de54d82a757dc7c06dde7e8b66cfea1e4af2fd6e890d6fc24704808b7'),
+        (141, 142, '16959e39f467838749fe757c289b246a2be7987a0ed8484e5bebe4ec64ec59bc'),   # KI 122/123 (2026-12-16)
         (152, 152, '5accf95e9beb58c54cfdae3c3a7bc7adbe2ecb62f4f526331e3639d693e274d9'),
         (156, 162, 'daac179290877fd921b65a0a0cc2ec5ec8c6d5bf015bf9e23d45cb6c58b648aa'),
         (202, 212, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
@@ -775,9 +843,13 @@ SPAN_PINS = {
         (271, 271, '13be4359cd2dfa3a1ce8c3dd6cc477b7fe56edde1d1693c06c17db64106940c6'),
         (273, 283, '625de1317dae09409c970b307112a911d22a21d224d6e011f669389be82ff4d4'),
         (285, 309, '46074ec726190bedaa835766988642428601d7841320d627978de85c7a75cf4c'),   # the CPU gate -> the m3246_g gate (12-15)
+        (317, 317, '6d9800957fa4be534e97ebfe6da480a735d712cf60b44db52a525ffed2d9e75a'),   # KI 122/123 (2026-12-16)
+        (341, 341, '8d588465a099d9d107c8879dfafaa83204c3643c1685e7c25e48e0be3b5c1017'),   # KI 122/123 (2026-12-16)
         (345, 383, '3a7a4dd91ddf12dee38b0370c6c4ef25b4522e2f5216c8b6c8b3613d8e6bd20e'),
+        (385, 385, 'd334dda147f2fb59a29fd6de2bff49a38e8157ed9ed81f9f5d9fccb3f17d34bd'),   # KI 122/123 (2026-12-16)
         (392, 393, '54740e10799a5ebba939a5d92ece22e8485d76a1a3cd73977360ef1ec1ee5247'),
         (394, 490, 'e5048f90696860735c96f2489b02d17cc766281dba2a602c0abcaacc1b79f77c'),
+        (493, 493, '1e2ec7e076cd9d84010c5019c9cceafa761bcd17787fb248ad4f6900bf93cb34'),   # KI 122/123 (2026-12-16)
     ],
     "eav139_order3_stage_connect.sh": [
         (1, 17, '5cad79efce146b52c53509216a486bde4793a3fe09ac719afff627855ece4c8e'),
@@ -794,8 +866,11 @@ SPAN_PINS = {
         (81, 86, 'cc9106d2ac13a3e07cda12c766a42761a0817df937744ffe2daf78ef1cc9696c'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
         (122, 122, 'c2c8b9f988079ad390f9ef2b9fbabd83a4e41ae200e92251244ab0579ca10f9d'),
+        (128, 128, '2544a5e6f8abc90fbe2a236471b2c4d756a30ac2258cf4787e9ae052e83983a1'),   # KI 122/123 (2026-12-16)
         (129, 137, '6118459de54d82a757dc7c06dde7e8b66cfea1e4af2fd6e890d6fc24704808b7'),
+        (141, 142, '16959e39f467838749fe757c289b246a2be7987a0ed8484e5bebe4ec64ec59bc'),   # KI 122/123 (2026-12-16)
         (147, 492, 'e449bb254a40aa645ca5c47a50ad60c7231b638d1ac8c3d05bbebf5b70a96fe7'),
+        (493, 493, '1e2ec7e076cd9d84010c5019c9cceafa761bcd17787fb248ad4f6900bf93cb34'),   # KI 122/123 (2026-12-16)
     ],
 }
 

@@ -425,7 +425,9 @@ class TestDerivation(unittest.TestCase):
         kept = ['left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c \'',
                 '[ "$left" -gt "$NEED" ] 2>/dev/null || refuse 4 "the NERSC cert has under $NEED s left ($left)"',
                 '  reg_row() {',
-                '  grep \'^\\[STOP\\]\' "$OUT/job.out" > "$OUT/STOP-LINES.txt"',
+                # KI 122/123/129 (12-16): the supervised ssh_live, the rec helper, and [STOP] lines from stdout AND stderr
+                'ssh_live() {', 'rec() {',
+                '  stop_lines() { grep -h \'^\\[STOP\\]\' "$OUT/job.out" "$OUT/job.err" || [ $? -eq 1 ]; }   # grep 1 = no [STOP] line',
                 '  ssh_live "$HOST" "${RB[*]} \\"cd $ROOT && stat -c \'%F|%h|%s|%n\' -- $(awk \'{ printf "%s ", $2 }\' "$OUT/products.sha256")\\"" \\']
         for ln in kept:
             with self.subTest(line=ln[:50]):
@@ -582,12 +584,31 @@ class TestSubmit(RigCase):
         self.assertTrue((r.out / "gpu-balance.txt").is_file())
         self.assertFalse((r.out / "cpu-balance.txt").exists())
 
+    def test_input_rehash_before_the_job(self):
+        # KI 129 (read 2's SUBMIT residual): a wrong-bytes input refuses before --test-only, the deploy and sbatch
+        r = self.make()
+        r.set(input_bad=inputs_read()[0])
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("an input is not at its config-139.json pin before the job", out)
+        for k in ("sbatch --test-only", "git clone", "sbatch --parsable"):
+            self.assertFalse(any(k in c for c in r.calls()), k)
+
+    def test_input_rehash_before_the_job_covers_exactly_the_inputs_read(self):
+        r = self.make()
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 0, out)
+        pre = [c for c in r.calls() if "sha256sum -- /pscratch/" in c]
+        self.assertEqual(len(pre), 1, pre)
+        self.assertEqual(sorted(pre[0].split("sha256sum -- ", 1)[1].rstrip('"').split()), inputs_read())
+        self.assertEqual((r.out / "inputs-pre.sha256").read_text(), (r.out / "inputs-pre-remote.sha256").read_text())
+
     def test_call_order(self):
         r = self.make()
         rc, out = self.submit(r)
         self.assertEqual(rc, 0, out)
         keys = ["squeue --all", "sacct -X -n -P -u josephrb", "showquota", "SYMLINK-COMPONENT", "stat -c '%X %s %n'",
-                "sbatch --test-only", "git clone", "cat > " + ROOT + "/binding-files.sha256", "deploy; sha256sum",
+                "sha256sum -- /pscratch/", "sbatch --test-only", "git clone", "cat > " + ROOT + "/binding-files.sha256", "deploy; sha256sum",
                 "timeout 120 iris", "squeue --all", "sbatch --parsable", "sacct -X -n -P -j 12345"]
         idx, pos = [], 0
         calls = r.calls()
@@ -985,7 +1006,6 @@ class TestFetch(RigCase):
                         (dict(job_out=[cfg_line, "[pvl] ratios L-5D-PV failed"] + lst + [end]), bad),
                         (dict(job_err="[pvl] ratios L-5D-PV failed\n"), bad),
                         (dict(job_err="[pvl] refusing: zz\n"), bad),
-                        (dict(job_err="[STOP] zz in stderr\n"), bad),
                         (dict(job_err=f"[pvl] config-139 sha256 {'2' * 64}\n"), one_cfg),
                         (dict(job_err=end + "\n"), one_rc)):
             with self.subTest(why=why, kw=str(kw)[:80]):
@@ -1205,6 +1225,12 @@ class TestFetch(RigCase):
         cfg_line = f"[pvl] config-139 sha256 {SHARED['cfg_sha']}"
         r, out = self.refused("[STOP] something", rc_want=8, job_out=[cfg_line, "[STOP] something"])
         self.assertTrue((r.out / "STOP-LINES.txt").read_text().startswith("[STOP] something"))
+
+    def test_stop_line_on_stderr_is_a_stop(self):
+        # KI 129 (read 2's MINOR): a [STOP] on the job's stderr is a STOP (exit 8, saved and printed), no longer exit 7
+        cfg_line = f"[pvl] config-139 sha256 {SHARED['cfg_sha']}"
+        r, out = self.refused("the job STOPped", rc_want=8, job_out=[cfg_line], job_err="[STOP] zz in stderr\n")
+        self.assertEqual((r.out / "STOP-LINES.txt").read_text(), "[STOP] zz in stderr\n")
 
 
 if __name__ == "__main__":

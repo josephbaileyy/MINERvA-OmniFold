@@ -158,7 +158,20 @@ echo "cert: ${left} s left"
 [ "$FLAG" = --check-only ] && { echo "check-only: every local gate passed; no connect made"; exit 0; }
 
 mkdir "$OUT" || refuse 3 "OUT $OUT exists or cannot be created"
-date -u +%FT%TZ > "$OUT/start_utc.txt"
+# KI 123: rec FILE CMD...: CMD's stdout goes to a temp beside FILE, which is linked into place only when CMD and the
+# write both succeeded; otherwise rec returns 1 and FILE does not exist (fail closed). FILE must not exist yet. A
+# record of several lines is one function whose commands are chained with &&, so a middle failure is not lost.
+rec() {
+  local f=$1 t rc; shift
+  [ -n "$f" ] && [ "$#" -gt 0 ] || { echo "rec: usage: rec FILE CMD..." >&2; return 1; }
+  [ ! -e "$f" ] && [ ! -L "$f" ] || { echo "rec: $f exists" >&2; return 1; }
+  t=$f.rec-$$
+  ( "$@" ) > "$t"; rc=$?
+  [ "$rc" -eq 0 ] && ln -- "$t" "$f" || { rm -f -- "$t"; echo "rec: $f not written (rc $rc)" >&2; return 1; }
+  rm -f -- "$t"
+}
+rec "$OUT/start_utc.txt" date -u +%FT%TZ || refuse 3 "start_utc.txt"
+RECFAIL=                      # KI 123: the records that failed after remote work began (exit 7 at the end)
 # D1 (order3 portability, the director's ruling 2026-12-14): every connect below runs while the machine stays awake.
 # Darwin: /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid. Linux: a fleet host has no
 # sleep to prevent; only after the fleet power predicate PASSed, CAF is this script's own pid. Any other OS: refused.
@@ -184,8 +197,27 @@ esac
 # read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits
 # the subshell with 3, and that call site's own || refuse then stops the script)
 exec 7>&1                     # the script's own stdout: a call site's redirection must not swallow this refusal
-ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
-             "${SSH[@]}" "$@"; }
+# KI 122: the ssh child is supervised. A watcher polls every 0.5 s while the child runs and TERMs it as soon as the
+# checked process (CAF; on Linux this launcher itself) or this launcher is gone, so a launcher or caffeinate that dies
+# mid-call leaves no ssh that completes later. After the child ends CAF is checked again: a CAF that died during the
+# call refuses (3), whatever the call returned. Killing the local ssh does not recall a remote command it had already
+# started (an sbatch): the fence and the census containment still cover that.
+ssh_live() {
+  kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
+  local sp wp rc me=$$
+  { "${SSH[@]}" "$@" <&8 8<&- & } 8<&0      # an async child's stdin is /dev/null without job control: pass the call's
+  sp=$!
+  ( trap 'exit 0' TERM
+    while kill -0 "$sp" 2>/dev/null; do
+      { kill -0 "$CAF" && kill -0 "$me"; } 2>/dev/null || { kill -TERM "$sp" 2>/dev/null; exit 0; }
+      sleep 0.5
+    done ) < /dev/null > /dev/null 2>&1 &
+  wp=$!
+  wait "$sp"; rc=$?
+  kill -TERM "$wp" 2>/dev/null; wait "$wp" 2>/dev/null
+  kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) stopped during an ssh call (rc $rc)" >&7; exit 3; }
+  return "$rc"
+}
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
 { printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; } \
     > "$OUT/code.txt" || refuse 3 "code.txt"
@@ -292,15 +324,17 @@ echo "stage start $(date -u +%T)Z"
 ssh_live "$HOST" "env -u BASH_ENV -u ENV bash -s -- $ROOT $MEM_SHA $SUMS_SHA $SCR_SHA $TAR_SHA $HTAR" < "$STAGE" > "$OUT/stage.out" 2> "$OUT/stage.err"
 src=$?
 echo "stage rc=$src $(date -u +%T)Z"
-grep '^\[STOP\]' "$OUT/stage.out" > "$OUT/STOP-LINES.txt"
+stop_lines() { grep '^\[STOP\]' "$OUT/stage.out" || [ $? -eq 1 ]; }   # grep 1 = no [STOP] line
+rec "$OUT/STOP-LINES.txt" stop_lines \
+    || refuse 7 "STOP-LINES.txt not written: read stage.out for [STOP] lines and send them to cov2d and the director now"
 for f in refs.json stage.log; do
   ssh_live "$HOST" "${RB[*]} \"test -f $ROOT/stage/$f && test ! -L $ROOT/stage/$f || exit 1; cat $ROOT/stage/$f\"" \
       < /dev/null > "$OUT/$f" 2> "$OUT/get-$f.err"
-  echo "$?" > "$OUT/get-$f.rc"
+  grc=$?; rec "$OUT/get-$f.rc" echo "$grc" || RECFAIL="$RECFAIL get-$f.rc"
 done
 if [ -s "$OUT/STOP-LINES.txt" ] || [ "$src" != 0 ]; then
   echo "=== [STOP] lines for cov2d and the director, verbatim ==="; cat "$OUT/STOP-LINES.txt"
-  date -u +%FT%TZ > "$OUT/end_utc.txt"
+  rec "$OUT/end_utc.txt" date -u +%FT%TZ || echo "RECORD FAILED: end_utc.txt"
   refuse 8 "the stage STOPped (rc $src); send OUT/STOP-LINES.txt to cov2d and the director now, verbatim, and touch nothing on NERSC"
 fi
 # a PASS needs both records (read 1): a missing refs.json or stage.log refuses
@@ -334,6 +368,7 @@ sys.exit("refs.json: not one copy at the committed sha256 from a listed source: 
     "$OUT/refs.json" "$R/$B/stage-scratch.tsv" > "$OUT/refs-check.txt" 2>&1 || refuse 7 "refs: $(tail -1 "$OUT/refs-check.txt")"
 cat "$OUT/refs-check.txt"
 echo "$PASSL"
-date -u +%FT%TZ > "$OUT/end_utc.txt"
+rec "$OUT/end_utc.txt" date -u +%FT%TZ || RECFAIL="$RECFAIL end_utc.txt"
+[ -z "$RECFAIL" ] || refuse 7 "record(s) not written:$RECFAIL. The remote work above is done: report this, do not re-run"
 echo "$NAME $MODE OK: $(cat "$OUT/start_utc.txt") to $(cat "$OUT/end_utc.txt")"
 exit 0

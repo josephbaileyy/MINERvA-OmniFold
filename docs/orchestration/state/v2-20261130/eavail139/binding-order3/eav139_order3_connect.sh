@@ -188,7 +188,20 @@ echo "cert: ${left} s left"
 [ "$FLAG" = --check-only ] && { echo "check-only: every local gate passed; no connect made"; exit 0; }
 
 mkdir "$OUT" || refuse 3 "OUT $OUT exists or cannot be created"
-date -u +%FT%TZ > "$OUT/start_utc.txt"
+# KI 123: rec FILE CMD...: CMD's stdout goes to a temp beside FILE, which is linked into place only when CMD and the
+# write both succeeded; otherwise rec returns 1 and FILE does not exist (fail closed). FILE must not exist yet. A
+# record of several lines is one function whose commands are chained with &&, so a middle failure is not lost.
+rec() {
+  local f=$1 t rc; shift
+  [ -n "$f" ] && [ "$#" -gt 0 ] || { echo "rec: usage: rec FILE CMD..." >&2; return 1; }
+  [ ! -e "$f" ] && [ ! -L "$f" ] || { echo "rec: $f exists" >&2; return 1; }
+  t=$f.rec-$$
+  ( "$@" ) > "$t"; rc=$?
+  [ "$rc" -eq 0 ] && ln -- "$t" "$f" || { rm -f -- "$t"; echo "rec: $f not written (rc $rc)" >&2; return 1; }
+  rm -f -- "$t"
+}
+rec "$OUT/start_utc.txt" date -u +%FT%TZ || refuse 3 "start_utc.txt"
+RECFAIL=                      # KI 123: the records that failed after remote work began (exit 7 at the end)
 # D1 (order3 portability, the director's ruling 2026-12-14): every connect below runs while the machine stays awake.
 # Darwin: /usr/bin/caffeinate -dims holds its assertions; -w ties it to this script's pid. Linux: a fleet host has no
 # sleep to prevent; only after the fleet power predicate PASSed, CAF is this script's own pid. Any other OS: refused.
@@ -214,8 +227,27 @@ esac
 # read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits
 # the subshell with 3, and that call site's own || refuse then stops the script)
 exec 7>&1                     # the script's own stdout: a call site's redirection must not swallow this refusal
-ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
-             "${SSH[@]}" "$@"; }
+# KI 122: the ssh child is supervised. A watcher polls every 0.5 s while the child runs and TERMs it as soon as the
+# checked process (CAF; on Linux this launcher itself) or this launcher is gone, so a launcher or caffeinate that dies
+# mid-call leaves no ssh that completes later. After the child ends CAF is checked again: a CAF that died during the
+# call refuses (3), whatever the call returned. Killing the local ssh does not recall a remote command it had already
+# started (an sbatch): the fence and the census containment still cover that.
+ssh_live() {
+  kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }
+  local sp wp rc me=$$
+  { "${SSH[@]}" "$@" <&8 8<&- & } 8<&0      # an async child's stdin is /dev/null without job control: pass the call's
+  sp=$!
+  ( trap 'exit 0' TERM
+    while kill -0 "$sp" 2>/dev/null; do
+      { kill -0 "$CAF" && kill -0 "$me"; } 2>/dev/null || { kill -TERM "$sp" 2>/dev/null; exit 0; }
+      sleep 0.5
+    done ) < /dev/null > /dev/null 2>&1 &
+  wp=$!
+  wait "$sp"; rc=$?
+  kill -TERM "$wp" 2>/dev/null; wait "$wp" 2>/dev/null
+  kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) stopped during an ssh call (rc $rc)" >&7; exit 3; }
+  return "$rc"
+}
 W=$(shasum -a 256 "$0") || refuse 3 "the wrapper's sha256"
 { printf '%s\n' "$FILES_SHA"; echo "M $M"; echo "wrapper ${W%% *}"; echo "cov2d-ack $ACK"; echo "director-go $GO"; echo "exempt $EXEMPT"; } \
     > "$OUT/code.txt" || refuse 3 "code.txt"
@@ -392,7 +424,8 @@ sys.exit(0 if held <= left / 2 else "the job holds %.2f node-h > half the m3246_
   jid=${BASH_REMATCH[1]}
   echo "submitted job $jid"
   echo "$jid $LIMIT_S $NAME" >> "$LOG" || refuse 7 "job $jid is submitted but the log append failed: log it before any connect"
-  echo "$jid" > "$OUT/jobid.txt"
+  rec "$OUT/jobid.txt" echo "$jid" \
+      || { RECFAIL="$RECFAIL jobid.txt"; echo "RECORD FAILED: jobid.txt (job $jid is submitted and logged; its registration still runs)"; }
   # cov2d's release (guard rev 13, 2026-12-11) registers a job only from a NERSC line naming BOTH its id and its name;
   # sbatch --parsable prints the id alone. One sacct row read, a second after 10 s if the first has no such row. A miss
   # is reported, never retried further: the job is already submitted and logged.
@@ -416,7 +449,9 @@ fetch)
     ssh_live "$HOST" "${RB[*]} \"test -d $ROOT && test ! -L $ROOT || exit 1; test -f $ROOT/job-$JID.$x && test ! -L $ROOT/job-$JID.$x || exit 1; cat $ROOT/job-$JID.$x\"" \
         < /dev/null > "$OUT/job.$x" 2> "$OUT/job-$x.err" || refuse 6 "the job's std$x could not be read; see job-$x.err"
   done
-  grep '^\[STOP\]' "$OUT/job.out" > "$OUT/STOP-LINES.txt"
+  stop_lines() { grep -h '^\[STOP\]' "$OUT/job.out" "$OUT/job.err" || [ $? -eq 1 ]; }   # grep 1 = no [STOP] line
+  rec "$OUT/STOP-LINES.txt" stop_lines \
+      || refuse 7 "STOP-LINES.txt not written: read job.out and job.err for [STOP] lines and send them to cov2d and the director now"
   if [ -s "$OUT/STOP-LINES.txt" ]; then
     echo "=== [STOP] lines for cov2d and the director, verbatim ==="; cat "$OUT/STOP-LINES.txt"
   fi
@@ -456,7 +491,7 @@ with tarfile.open(sys.argv[1]) as t:
                     break
                 f.write(b)' "$OUT/out.tar" "$OUT/out" > "$OUT/extract.txt" 2>&1 || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")"
   if [ -s "$OUT/STOP-LINES.txt" ]; then
-    date -u +%FT%TZ > "$OUT/end_utc.txt"
+    rec "$OUT/end_utc.txt" date -u +%FT%TZ || echo "RECORD FAILED: end_utc.txt"
     refuse 8 "the job STOPped; send OUT/STOP-LINES.txt (and any STOP-COV2D.txt or NS-LISTING.json) to cov2d and the director now, verbatim, and touch nothing on NERSC"
   fi
   python3 -I -B -c '
@@ -564,6 +599,7 @@ sys.exit(0 if ok else "a remote product is not a regular single-link file of the
   echo "$(cat "$OUT/evidence.txt"); remote re-hash of $(grep -c . "$OUT/products.sha256") files (products + phi_t.json) OK"
   ;;
 esac
-date -u +%FT%TZ > "$OUT/end_utc.txt"
+rec "$OUT/end_utc.txt" date -u +%FT%TZ || RECFAIL="$RECFAIL end_utc.txt"
+[ -z "$RECFAIL" ] || refuse 7 "record(s) not written:$RECFAIL. The remote work above is done: report this, do not re-run"
 echo "$NAME $MODE OK: $(cat "$OUT/start_utc.txt") to $(cat "$OUT/end_utc.txt")"
 exit 0
