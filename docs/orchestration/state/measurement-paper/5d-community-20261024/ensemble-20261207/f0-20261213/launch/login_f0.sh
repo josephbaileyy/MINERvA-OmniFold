@@ -12,7 +12,8 @@
 # smoke runs its GPU leg first and the CPU leg only if the GPU leg fails; step 4 is packed (f0_gates.py production:
 # K members of one class per node, K <= 4 cpu, <= 2 gpu, sbatch_f0_pack.sh; K = 1 is the smoke's own job script,
 # the fallback), after a packed smoke on one debug node. The pool, pack, time limit and pscratch need of step 4 come
-# from a committed f0-step4-params/1 file (PARAMS) made from the smoke's measured receipts at a post-smoke M.
+# from a committed f0-step4-params/2 file (PARAMS) at a post-smoke M; its wall bound comes from the committed packed-smoke
+# verdict it pins by sha256 (f0-packsmoke-verdict/1, checked by f0_gates.py production; read 3 finding 1).
 # Built from arrays-a's login_arrays_a.sh: its cancel, trap, read-back and publish logic are carried unchanged; what
 # differs: the modes, the job names (eav139_f0s_cpu / eav139_f0s_gpu, fixed by f0_gates.py smoke at #2160), the PW
 # names, the bound list, the census, both balances (m3246 AND m3246_g), and the producer binding below.
@@ -30,7 +31,9 @@
 #      a trailing space is never cut, and a row without the mark is a STOP); no cov2d job
 #      is unended (sacct); the SQUEUE_/SACCT_/SCANCEL_/SCONTROL_ variables, which could filter what those print, are
 #      not in this shell's environment;
-#   3. the PW, new, named by the UTC second: eav139-f0-<mode>-<UTC> under /pscratch, reserved by an exclusive mkdir;
+#   3. the PW, new, named by the UTC second: eav139-f0-<mode>-<UTC> under /pscratch, reserved by an exclusive mkdir,
+#      owner-private (umask 077); submit: no earlier eav139-f0-submit-<UTC> PW exists and sacct shows no eav139_f0p_ job
+#      in 14 days (a second step 4 would rerun finished members; an earlier run is reconciled under a director ruling);
 #   4. the deploy: a fresh clone at M, clean, the bound blobs (BOUND block);
 #   5. postfetch: f0_gates.py postfetch (the receipt is the clone's committed delete receipt, pinned in f0_gates.py);
 #      its JSON lines are the OUT; rc 0 only if it PASSes. Nothing is submitted.
@@ -39,16 +42,23 @@
 #      record per job in PW/job/jobs.tsv; the producer worktree for EACH class a line names, at the table's commit for
 #      that class, clean at it (the producer binding above); f0_gates.py preflight (the census, written to
 #      PW/census.json, its sha256 to PW/census.sha256); iris: the mode's node-h ceiling (jobs x time limit) is at most
-#      half the pool's balance; lfs quota: headroom holds the mode's need (SMOKE_NEED_KIB, or PARAMS' need_kib); both
+#      half the pool's balance, compared exactly (integer job-seconds / 3600); lfs quota: exactly one /pscratch row with
+#      numeric fields, its headroom holds the mode's need (smoke: SMOKE_UNIT_KIB x (1 + the line's members); PARAMS'
+#      need_kib); PARAMS, its smoke verdict and the bank verdict are read as blobs of M (git ls-tree: a regular file in
+#      M's tree), never as files the checkout left; both
 #      job script copies checked against their bound digests; each line filled ({PW} {M} {PRODUCER_COMMIT} = its
 #      class's commit), checked by f0_gates.py sbatch, its -J this mode's name; the fence of step 2 again, just before
-#      the first sbatch; then each sbatch in order, then each job read back (ONE record: name, account, QOS, TimeLimit,
-#      one node, not an array, the constraint recorded), then SUBMITTED.
-# CANCEL (login_arrays_a.sh's): from the first sbatch on, ANY way out but the final exit 0 cancels this run's jobs, by
-# id AND by name (each checked to be this package's; a name joins the cancel list only just before its own sbatch,
-# under the submit lock), then reads the queue back into PW/logs/cancel.txt.
+#      the first sbatch; then each sbatch HELD (--hold, from the argv checked above, kept in memory), in order; then each
+#      job read back (ONE record, its JobId exactly the id: PENDING and held, name, account, the pool's QOS, TimeLimit, one
+#      node, not an array, the constraint recorded); then ONE scontrol release of them all; then SUBMITTED.
+# CANCEL: from the first sbatch on, ANY way out but the final exit 0 cancels this run's jobs: ONE squeue of this run's
+# names (each checked to be this package's; a name joins the list only just before its own sbatch, under the submit
+# lock, so a job whose sbatch reply was lost is found by name), ONE scancel of those ids and the recorded ones, ONE
+# squeue read-back into PW/logs/cancel.txt: three calls of at most 20 s, inside connect_f0.sh's 150 s (read 3 finding 4).
+# Until the release every job is held, so none of them can have started.
 # Writes only under PW, and the submit lock. Not under set -u.
 M=$1; MODE=$2; BANKV=${3:-}; EXEMPT=${4:-}; ARG5=${5:-}
+umask 077                                   # the PW and everything the login writes: owner-only (read 3 finding 5)
 P=/pscratch/sd/j/josephrb
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/launch
@@ -56,31 +66,42 @@ GATES=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-
 STAGE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 J=eav139_f0
-SMOKE_TL=00:15:00; SMOKE_NODE_H=0.25        # f0_gates.SMOKE_TL / SMOKE_GPU_NODE_H: one node x 0:15, each pool
-SMOKE_NEED_KIB=20971520                     # 20 GiB: the deploy, the census and two members' products
+SMOKE_TL=00:15:00                           # f0_gates.SMOKE_TL: one node x 0:15 = 900/3600 node-h, each pool
+SMOKE_UNIT_KIB=10485760                     # 10 GiB: the deploy and census, plus 10 GiB per member the smoke line runs
+                                            # (the smoke 1: 20 GiB, as before; CPU packsmoke 4: 50 GiB; read 3 finding 12)
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; LOCKD=
 NAME_RE='^eav139_f0(s_(cpu|gpu)|k_(cpu|gpu)|p_(cpu|gpu)_[0-9]{3})$'   # this package's job names (f0_gates smoke,
                                             # packsmoke, production), and only those
-cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
+inlist() { local x=$1 y; shift; for y; do [ "$x" = "$y" ] && return 0; done; return 1; }
+cancel_all() {   # idempotent and bounded (see CANCEL); never stops on its own output (PIPE ignored); nothing once DONE
   [ -n "$CANCELLED" ] || [ -n "$DONE" ] && return 0
   CANCELLED=1
   trap '' PIPE TERM INT HUP
   [ "${#JOBS[@]}" -gt 0 ] || [ "${#NAMES[@]}" -gt 0 ] || return 0
-  local rc=0 n left msg
-  local q=
-  if [ "${#JOBS[@]}" -gt 0 ]; then timeout 20 scancel "${JOBS[@]}" || rc=1; fi
+  local rc=0 n left= msg q= row id rest nm safe=() all=() ids=() x
+  local -A seen=()
   for n in "${NAMES[@]}"; do
-    [[ $n =~ $NAME_RE ]] || { rc=1; continue; }          # never a name that could reach another lane's job
-    timeout 20 scancel -u josephrb -n "$n" || rc=1
+    if [[ $n =~ $NAME_RE ]]; then safe+=("$n"); else rc=1; fi   # never a name that could reach another lane's job
   done
-  if [ "${#NAMES[@]}" -gt 0 ]; then
-    q=$(timeout 20 squeue -u josephrb -h -o '%i %j %T' -n "$(IFS=,; echo "${NAMES[*]}")") || { rc=1; q="(squeue failed)"; }
-    left=$(awk '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
+  if [ "${#safe[@]}" -gt 0 ]; then
+    q=$(timeout 20 squeue -u josephrb -h -o '%i|%j|%T|' -n "$(IFS=,; echo "${safe[*]}")") || { rc=1; q="(squeue failed)"; }
+  fi
+  ids=("${JOBS[@]}")
+  while IFS= read -r row; do                       # a queued job of one of this run's names: recorded or not (a lost reply)
+    [ -n "$row" ] || continue
+    id=${row%%|*}; rest=${row#*|}; nm=${rest%%|*}
+    [[ $id =~ ^[0-9]+$ ]] && inlist "$nm" "${safe[@]}" && ids+=("$id")
+  done <<< "$q"
+  for x in "${ids[@]}"; do [ -n "${seen[$x]}" ] || { seen[$x]=1; all+=("$x"); }; done
+  if [ "${#all[@]}" -gt 0 ]; then timeout 20 scancel "${all[@]}" || rc=1; fi
+  if [ "${#safe[@]}" -gt 0 ]; then
+    q=$(timeout 20 squeue -u josephrb -h -o '%i|%j|%T|' -n "$(IFS=,; echo "${safe[*]}")") || { rc=1; q="(squeue failed)"; }
+    left=$(awk -F'|' '$3 != "CANCELLED" && $3 != "COMPLETING" && NF' <<< "$q") || { rc=1; left="(awk failed)"; }
     [ -z "$left" ] || rc=1
   fi
   q=${q//$'\n'/;}; left=${left//$'\n'/;}
-  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${JOBS[*]}] names=[${NAMES[*]}] queue after=[$q]"
-  else msg="CANCEL FAILED ids=[${JOBS[*]}] names=[${NAMES[*]}] still queued=[$left] queue after=[$q]"; fi
+  if [ "$rc" -eq 0 ]; then msg="cancelled ids=[${all[*]}] names=[${NAMES[*]}] queue after=[$q]"
+  else msg="CANCEL FAILED ids=[${all[*]}] names=[${NAMES[*]}] still queued=[$left] queue after=[$q]"; fi
   [ -n "$CLOG" ] && echo "$(date -u +%FT%TZ) $msg" >> "$CLOG"
   echo "$msg"
 }
@@ -137,13 +158,19 @@ if [ "$MODE" != postfetch ]; then
   LOCKD=$P/eav139-f0-submit.lock
 fi
 fence() {   # fence <when>: no eav139_f0 job queued; smoke: every live job of ours, less the cov2d ack's pairs
-  local sq nq id st tl nd name ok x xi xn i left= ids=() names=()
-  sq=$(squeue --me -h -o '%i %T %l %D %j|') || stop "squeue failed ($1)"
+  # squeue prints '<id>|<state>|<name>|': the id and the state end at the first two '|', the name is everything between
+  # them and the end mark, leading and trailing spaces kept (read 3 finding 9); the id is a job id, an array task id_N
+  # or a pending array id_[...], the state capitals, or the row is a STOP
+  local sq nq row rest id st name ok x xi xn i left= ids=() names=()
+  sq=$(squeue --me -h -o '%i|%T|%j|') || stop "squeue failed ($1)"
   echo "squeue ($1): [${sq//$'\n'/;}]"
-  while read -r id st tl nd name; do                # read keeps the rest of the line: the name, then the end mark
-    [ -n "$id" ] || continue
-    [[ $name == *"|" ]] || stop "squeue printed a row without its end mark ($1): $id"
-    ids+=("$id"); names+=("${name%|}")
+  while IFS= read -r row; do
+    [ -n "$row" ] || continue
+    [[ $row == *"|" ]] || stop "squeue printed a row without its end mark ($1): ${row%%|*}"
+    id=${row%%|*}; rest=${row#*|}; st=${rest%%|*}; name=${rest#*|}; name=${name%|}
+    [[ $id =~ ^[0-9]+(_[0-9]+|_\[[0-9,%-]+\])?$ && $st =~ ^[A-Z_]+$ && $rest == *"|"*"|" ]] \
+      || stop "squeue printed a row that is not <id>|<state>|<name>| ($1): [$row]"
+    ids+=("$id"); names+=("$name")
   done <<< "$sq"
   nq=0
   for name in "${names[@]}"; do [[ $name == "$J"* ]] && nq=$((nq + 1)); done
@@ -166,6 +193,13 @@ sa=$(sacct -X -n -P -S now-14days -u josephrb -o JobID,JobName,State) || stop "s
 cv=$(awk -F'|' '$2 ~ /^cov2d/ && $3 !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)/' <<< "$sa") \
   || stop "could not read sacct's rows"
 [ -z "$cv" ] || stop "a cov2d job is unended: $cv"
+if [ "$MODE" = submit ]; then                   # read 3 finding 4: never a second step 4 beside an unreconciled one
+  prev=$(find "$P" -maxdepth 1 -regextype posix-extended -regex "$P/eav139-f0-submit-[0-9]{8}T[0-9]{6}Z" -printf '%f ') \
+    || stop "could not list earlier submit PWs"
+  [ -z "$prev" ] || stop "an earlier step-4 PW exists: $prev(reconcile it under a director ruling first)"
+  pj=$(awk -F'|' '$2 ~ /^eav139_f0p_/' <<< "$sa") || stop "could not read sacct's rows"
+  [ -z "$pj" ] || stop "sacct shows an eav139_f0p_ job in 14 days: ${pj//$'\n'/;}"
+fi
 mkdir "$PW" || stop "could not reserve $PW (exists?)"
 mkdir "$PW/logs" "$PW/job" || stop "mkdir under $PW"
 CLOG=$PW/logs/cancel.txt
@@ -189,6 +223,13 @@ finish() {   # after DONE: rc 0, or rc 4 if the tee did not end cleanly
   else echo "AFTER POSTFETCH PASS: the login.log tee ended [${TRC:-none}], so login.log may be short (nothing was submitted)"; fi
   exit 4
 }
+blob() {   # blob <repo path> <out>: the bytes of a regular file in M's own tree (git ls-tree names it once, mode 100644
+           # or 100755; no link on the way), from git, never a file the checkout left (read 3 finding 13)
+  local t re=$'^100(644|755) blob [0-9a-f]{40}\t(.*)$'
+  t=$(git -C "$W" ls-tree "$M" -- "$1") || return 1
+  [[ $t =~ $re ]] && [ "${BASH_REMATCH[2]}" = "$1" ] || return 1
+  git -C "$W" cat-file blob "$M:$1" > "$2"
+}
 echo "host=$(hostname) start=$(date -u +%FT%TZ) M=$M mode=$MODE pid=$$"
 git clone --quiet "$URL" "$W" && git -C "$W" checkout --quiet --detach "$M" || stop clone
 st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-parse HEAD) || stop "git rev-parse"
@@ -196,9 +237,9 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 # --- BOUND (written by fill_f0_launch_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
-dd31f82b9cf6c858dfec7cfebc6fec91c40fd6ad48bb655cab8174a95f480719  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/f0_gates.py
+890170952510d12a6aeaf6c7d3051e4daab4cad508f8432d3237cbdecbe9641b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/f0_gates.py
 20b0a84ef92ee78af4b5b84c389a0da04a55eeaa9b521856d7414b52f85048cb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/sbatch_f0_member.sh
-c6090c37e80f8acbb5643bbdf0cccb93aa4508f57669ea1b499cf3674bd30ea6  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/sbatch_f0_pack.sh
+1b33ad837a9ffa35aa813cf83d4bdbf3a44c736d0711897411f0908f24c77ec5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/sbatch_f0_pack.sh
 2338d9454a3e00adbec31d306f94f4e9d25e818c26add34819feee5ab6142f39  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/SHA256SUMS
 6cffc197a7e784d1a7e44f33fd14fcb4b5e149141e3eef694532e0b9e81ebf53  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/delete-receipt-1123db85.tsv
 cc7cfd8ea8bb5e26457ed4d6b41bc0995cd24d7bc9eb5407db5f2defb93da54d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/f0-members.json
@@ -249,36 +290,50 @@ fi
 # f0_gates.py production for the committed params (pool, pack, time limit, need_kib), all 222 members.
 case "$MODE" in
   smoke)     lj=$("$PYL" -I -B "$W/$GATES/f0_gates.py" smoke --table "$T" --expect-table-sha256 "$TH") || stop "f0_gates.py smoke"
-             POOL=$ARG5; TLW=$SMOKE_TL; QW=debug; NEED_KIB=$SMOKE_NEED_KIB ;;
+             POOL=$ARG5; TLW=$SMOKE_TL; QW=debug ;;
   packsmoke) lj=$("$PYL" -I -B "$W/$GATES/f0_gates.py" packsmoke --table "$T" --expect-table-sha256 "$TH" --pool "$ARG5") \
                || stop "f0_gates.py packsmoke"
-             POOL=$ARG5; TLW=$SMOKE_TL; QW=debug; NEED_KIB=$SMOKE_NEED_KIB ;;
+             POOL=$ARG5; TLW=$SMOKE_TL; QW=debug ;;
   submit)    PF=${ARG5%%:*}; PFH=${ARG5##*:}
-             [ -f "$W/$PF" ] && [ ! -L "$W/$PF" ] || stop "the params $PF are not a committed regular file at M"
-             pfr=$(realpath -e -- "$W/$PF") && wr=$(realpath -e -- "$W") && [ "$pfr" = "$wr/$PF" ] \
-               || stop "the params $PF are not at their own path in the clone"
+             blob "$PF" "$PW/job/params.json" || stop "the params $PF are not a regular file committed at M"
+             sv=$("$PYL" -I -B -c 'import hashlib, json, re, sys
+b = open(sys.argv[1], "rb").read()
+assert hashlib.sha256(b).hexdigest() == sys.argv[2], "the params are not their sha256"
+v = json.loads(b)["smoke_verdict"]
+assert isinstance(v, str) and re.fullmatch(r"docs/orchestration/state/[A-Za-z0-9_./+-]+", v) and ".." not in v, v
+print(v)' "$PW/job/params.json" "$PFH") || stop "the params' smoke verdict path: $sv"
+             blob "$sv" "$PW/job/smoke-verdict.json" || stop "the smoke verdict $sv is not a regular file committed at M"
              lj=$("$PYL" -I -B "$W/$GATES/f0_gates.py" production --table "$T" --expect-table-sha256 "$TH" \
-                  --params "$W/$PF" --expect-params-sha256 "$PFH") || stop "f0_gates.py production: $lj"
+                  --params "$PW/job/params.json" --expect-params-sha256 "$PFH" \
+                  --smoke-verdict "$PW/job/smoke-verdict.json") || stop "f0_gates.py production: $lj"
              QW=regular ;;
 esac
-# normalise to one record per job: name, class, node-h, argv (NUL-joined in a file per job); production carries
-# its own pool, time limit and need_kib (from the params f0_gates.py checked)
+# normalise to one record per job: name, class, argv (NUL-joined in a file per job); the node-h ceiling exactly, as
+# integer job-seconds/3600 (read 3 finding 3); the smoke modes' pscratch need from the members their line runs;
+# production carries its own pool, time limit and need_kib (from the params f0_gates.py checked)
 norm=$("$PYL" -I -B -c 'import json, re, sys
-mode, pw, lj = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
+mode, pw, lj, unit = sys.argv[1], sys.argv[2], json.loads(sys.argv[3]), int(sys.argv[5])
 if mode == "smoke":
     pool = sys.argv[4]
     jobs = [{"name": "eav139_f0s_" + pool, "class": "f0r4", "argv": lj["lines"][pool]}]
-    meta = {"pool": pool, "tl": "00:15:00", "node_h": 0.25}
+    meta = {"pool": pool, "tl": "00:15:00", "need_kib": unit * 2}
 elif mode == "packsmoke":
     pool = lj["pool"]
     assert pool == sys.argv[4], (pool, sys.argv[4])
     jobs = [{"name": lj["name"], "class": "f0r4", "argv": lj["line"]}]
-    meta = {"pool": pool, "tl": "00:15:00", "node_h": lj["node_h_max"]}
+    meta = {"pool": pool, "tl": "00:15:00", "need_kib": unit * (1 + len(lj["members"]))}
 else:
     pool = lj["pool"]
     jobs = [{"name": x["name"], "class": x["class"], "argv": x["argv"]} for x in lj["lines"]]
-    meta = {"pool": pool, "tl": lj["time_limit"], "node_h": lj["node_h_max"], "need_kib": lj["need_kib"]}
+    meta = {"pool": pool, "tl": lj["time_limit"], "need_kib": lj["need_kib"]}
 assert pool in ("cpu", "gpu") and jobs and len({j["name"] for j in jobs}) == len(jobs), (pool, len(jobs))
+m = re.fullmatch(r"([0-9]{2}):([0-5][0-9]):00", meta["tl"])
+assert m, ("not whole minutes", meta["tl"])
+secs = len(jobs) * (int(m.group(1)) * 3600 + int(m.group(2)) * 60)
+assert secs > 0
+if mode == "submit":
+    assert lj["node_h_exact"] == f"{secs}/3600", (lj["node_h_exact"], secs)
+meta["node_h"] = f"{secs}/3600"
 with open(pw + "/job/jobs.tsv", "x") as fh:
     for k, j in enumerate(jobs):
         assert j["argv"][0] == "sbatch" and j["class"] in ("f0r1", "f0r2", "f0r3", "f0r4"), j
@@ -287,13 +342,13 @@ with open(pw + "/job/jobs.tsv", "x") as fh:
             json.dump(j["argv"], a)
         name, cls = j["name"], j["class"]
         fh.write(f"{k:03d}\t{name}\t{cls}\n")
-print(meta["pool"], meta["tl"], meta["node_h"], meta.get("need_kib", 0), len(jobs))' \
-  "$MODE" "$PW" "$lj" "${POOL:-}") || stop "normalise the $MODE lines: $norm"
-read -r POOL TLR NODE_H PKIB NJOBS <<< "$norm"
-[ "$MODE" = submit ] && { TLW=$TLR; NEED_KIB=$PKIB; }
-[[ $POOL =~ ^(cpu|gpu)$ && $TLR == "$TLW" && $NJOBS =~ ^[0-9]+$ && $NEED_KIB =~ ^[0-9]+$ ]] \
+print(meta["pool"], meta["tl"], meta["node_h"], meta["need_kib"], len(jobs))' \
+  "$MODE" "$PW" "$lj" "${POOL:-}" "$SMOKE_UNIT_KIB") || stop "normalise the $MODE lines: $norm"
+read -r POOL TLR NODE_H NEED_KIB NJOBS <<< "$norm"
+[ "$MODE" = submit ] && TLW=$TLR
+[[ $POOL =~ ^(cpu|gpu)$ && $TLR == "$TLW" && $NJOBS =~ ^[0-9]+$ && $NEED_KIB =~ ^[1-9][0-9]*$ && $NODE_H =~ ^[1-9][0-9]*/3600$ ]] \
   || stop "the $MODE lines' pool, time limit or count [$norm] is not what this mode expects"
-case $POOL in cpu) ACCT=m3246 ;; gpu) ACCT=m3246_g ;; esac
+case $POOL in cpu) ACCT=m3246; QRE="^$QW\$" ;; gpu) ACCT=m3246_g; QRE="^(gpu_)?$QW\$" ;; esac   # the pool's QOS forms
 echo "$MODE: pool=$POOL jobs=$NJOBS time_limit=$TLW node_h_max=$NODE_H need_kib=$NEED_KIB"
 # the producer binding: one commit per class, read once from the table; each class a line names must be resolved,
 # and it runs ONLY in the worktree named by its own commit (the HISTS= fix)
@@ -318,14 +373,12 @@ while read -r cls pc; do
   [ -z "$st" ] && [ "$h" = "$pc" ] || stop "producer $pc is not clean at its commit"
 done <<< "$pmap"
 BV=${BANKV%%:*}; BVH=${BANKV##*:}
-[ -f "$W/$BV" ] && [ ! -L "$W/$BV" ] || stop "the bank verdict $BV is not a committed regular file at M"
-bvr=$(realpath -e -- "$W/$BV") && wr=$(realpath -e -- "$W") && [ "$bvr" = "$wr/$BV" ] \
-  || stop "the bank verdict $BV is not at its own path in the clone (a link or a ./ component on the way)"
+blob "$BV" "$PW/job/bank-verdict.txt" || stop "the bank verdict $BV is not a regular file committed at M"
 RS=$W/$STAGE/tables/f0-read-set.tsv
 RSH=$(awk -v f="$STAGE/tables/f0-read-set.tsv" '$2 == f {print $1}' "$PW/bound.sha256")
 [[ $RSH =~ ^[0-9a-f]{64}$ ]] || stop "the read set is not in the BOUND block"
 pf=$(cd "$PW" && "$PYL" -I -B "$W/$GATES/f0_gates.py" preflight --table "$T" --expect-table-sha256 "$TH" \
-     --read-set "$RS" --expect-read-set-sha256 "$RSH" --bank-verdict "$W/$BV" --expect-bank-verdict-sha256 "$BVH" \
+     --read-set "$RS" --expect-read-set-sha256 "$RSH" --bank-verdict "$PW/job/bank-verdict.txt" --expect-bank-verdict-sha256 "$BVH" \
      --out "$PW/census.json") || { echo "$pf"; stop "the preflight (census)"; }
 echo "$pf"
 CH=$(sha256sum < "$PW/census.json") || stop "hash the census"
@@ -342,7 +395,7 @@ from fractions import Fraction
 rows = [l.split() for l in sys.stdin.read().splitlines() if l.split()[:1] == [sys.argv[2]]]
 dec = re.compile(r"\d+(\.\d+)?")
 assert len(rows) == 1 and len(rows[0]) >= 5 and dec.fullmatch(rows[0][3]) and dec.fullmatch(rows[0][4]), rows
-assert dec.fullmatch(sys.argv[1]), sys.argv[1]
+assert re.fullmatch(r"[1-9][0-9]*/3600", sys.argv[1]), sys.argv[1]
 b = Fraction(rows[0][4]) - Fraction(rows[0][3])
 print(f"{rows[0][4]} - {rows[0][3]}")
 sys.exit(0 if Fraction(sys.argv[1]) <= b / 2 else 3)' "$NODE_H" "$ACCT" <<< "$ir"); brc=$?
@@ -350,7 +403,10 @@ echo "$ACCT balance_node_h=$bal this=$NODE_H rc=$brc"
 [ "$brc" = 0 ] || stop "iris: this $MODE's $NODE_H node-h is above half the $ACCT balance [$bal], or iris is unreadable (rc $brc)"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
-head=$(awk 'NR==1 && NF>=4 {u=$2; gsub(/\*/,"",u); if ($3 > 0 && u ~ /^[0-9]+$/) print $3-u}' <<< "$q") \
+# exactly one /pscratch row of nine fields, used (a '*' when over) and quota plain integers (read 3 finding 12)
+head=$(awk '$1 == "/pscratch" {n++; u=$2; sub(/\*$/, "", u)
+              if (NF == 9 && u ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $3 + 0 > 0) h = $3 - u; else bad = 1}
+            END {if (n == 1 && !bad) printf "%d\n", h}' <<< "$q") \
   || stop "could not read the pscratch quota"
 [[ $head =~ ^-?[0-9]+$ ]] || stop "could not read the pscratch quota"
 [ "$head" -ge "$NEED_KIB" ] || stop "pscratch headroom $head KiB is under $NEED_KIB"
@@ -374,7 +430,7 @@ for w in a[1:]:
     out.append(w)
 sys.stdout.write("\0".join(out))' "$PW/job/$1.argv.json" "$PW" "$M" "$2"
 }
-KS=(); JN=()
+KS=(); JN=(); LINES=()
 while IFS=$'\t' read -r k name cls; do
   [[ $k =~ ^[0-9]{3}$ && $name =~ $NAME_RE && $cls =~ ^f0r[1-4]$ ]] || stop "jobs.tsv row [$k $name $cls]"
   case "$MODE" in
@@ -391,7 +447,7 @@ while IFS=$'\t' read -r k name cls; do
     [ "${ARGV[$((i + 3))]}" = "${PCOF[$cls]}" ] || stop "line $k's producer commit is not class $cls's"
   fi
   printf '%s\n' "${ARGV[*]}" >> "$PW/logs/sbatch-lines.txt" || stop "sbatch-lines.txt"
-  KS+=("$k"); JN+=("$name")
+  KS+=("$k"); JN+=("$name"); LINES+=("$(printf '%q ' "${ARGV[@]}")")   # the argv checked here is the argv submitted
 done < "$PW/job/jobs.tsv"
 [ "${#KS[@]}" = "$NJOBS" ] || stop "read ${#KS[@]} lines, not $NJOBS"
 jobcheck() {   # jobcheck <job id> <job name> <account> <feature>: read back, ONE record
@@ -399,10 +455,13 @@ jobcheck() {   # jobcheck <job id> <job name> <account> <feature>: read back, ON
   sj=$(scontrol show job "$1") || stop "scontrol show $1"
   n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
   kv=" $(tr '\n' ' ' <<< "$sj") "
-  echo "$1 records=$n$(grep -oE ' (JobName|Account|QOS|TimeLimit|Features|NumNodes|ArrayJobId|ArrayTaskId)=[^ ]*' <<< "$kv" | tr -d '\n')"
+  echo "$1 records=$n$(grep -oE ' (JobId|JobName|JobState|Reason|Account|QOS|TimeLimit|Features|NumNodes|ArrayJobId|ArrayTaskId)=[^ ]*' <<< "$kv" | tr -d '\n')"
   [ "$n" = 1 ] || stop "job $1 has $n records, not one"
+  [[ $sj =~ ^JobId=([0-9]+)\  ]] && [ "${BASH_REMATCH[1]}" = "$1" ] || stop "job $1's record is not JobId=$1"
+  [[ $kv == *" JobState=PENDING "* ]] && [[ $kv == *" Reason=JobHeldUser "* || $kv == *" Reason=JobHeld "* ]] \
+    || stop "job $1 is not pending and held"
   [[ $kv == *" TimeLimit=$TLW "* ]] || stop "job $1's time limit is not $TLW"
-  [[ $kv == *" QOS=$QW "* || $kv == *" QOS=gpu_$QW "* ]] || stop "job $1's QOS is not $QW"
+  [[ $kv =~ \ QOS=([^ ]*)\  ]] && [[ ${BASH_REMATCH[1]} =~ $QRE ]] || stop "job $1's QOS is not $QW for the $POOL pool"
   [[ $kv == *" JobName=$2 "* && $kv == *" Account=$3 "* ]] || stop "job $1 is not $2 on $3"
   [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
   # Features is recorded, not gated: no committed receipt shows its form (sbatch_f0_member.sh; verify-arrays README
@@ -413,14 +472,19 @@ jobcheck() {   # jobcheck <job id> <job name> <account> <feature>: read back, ON
 fence "before sbatch"
 IDS=()
 for ((x = 0; x < ${#KS[@]}; x++)); do
-  k=${KS[$x]}; name=${JN[$x]}
-  mapfile -d '' -t ARGV < "$PW/job/$k.argv" || stop "read line $k again"
+  name=${JN[$x]}
+  eval "ARGV=(${LINES[$x]})" || stop "line ${KS[$x]} from memory"
   NAMES+=("$name")
+  echo "$(date -u +%FT%TZ) intent $name" >> "$PW/logs/submit-journal.txt" || stop "submit-journal.txt"
   c=$(sbatch "${ARGV[@]}") || stop "sbatch $name"
   c=${c%%;*}; [[ $c =~ ^[0-9]+$ ]] || stop "sbatch $name printed [$c]"
   JOBS+=("$c"); IDS+=("$c"); echo "$c $name" >> "$PW/jobids.txt" || stop "jobids.txt"
+  echo "$(date -u +%FT%TZ) held $c $name" >> "$PW/logs/submit-journal.txt" || stop "submit-journal.txt"
 done
 for ((x = 0; x < ${#IDS[@]}; x++)); do jobcheck "${IDS[$x]}" "${JN[$x]}" "$ACCT" "$POOL"; done
+timeout 60 scontrol release "$(IFS=,; echo "${IDS[*]}")" || stop "scontrol release of the ${#IDS[@]} held jobs"
+echo "$(date -u +%FT%TZ) released ${#IDS[@]}" >> "$PW/logs/submit-journal.txt" || stop "submit-journal.txt"
+echo "released ${#IDS[@]} jobs"
 sqs=$(squeue -j "$(IFS=,; echo "${IDS[*]}")" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
 echo "end=$(date -u +%FT%TZ)"

@@ -311,7 +311,10 @@ class Fetch(unittest.TestCase):
                                  '[ "$1" = -c ] && [ "$2" = %d:%i:%h ] && exec /usr/bin/stat -f %d:%i:%l "$3"\n'
                                  '[ "$1" = -L ] && [ "$2" = -c ] && [ "$3" = %d:%i:%h ] && exec /usr/bin/stat -L -f %d:%i:%l "$4"\n'
                                  '[ "$1" = -L ] && [ "$2" = -c ] && [ "$3" = %s ] && exec /usr/bin/stat -L -f %z "$4"; exit 1')
-        fake_bin(self.d, "sacct", 'echo "sacct $*"; exit ${T_SACCT_RC:-0}')
+        # the pairs query (-X ... SubmitLine) answers from pairs.txt and is logged to sacct.log; the full query echoes
+        fake_bin(self.d, "sacct", f'if [ "$1" = -X ]; then echo "sacct $*" >> {self.d}/sacct.log; '
+                                  f'[ -f {self.d}/pairs.txt ] && cat {self.d}/pairs.txt; exit ${{T_SACCT_RC:-0}}; fi\n'
+                                  'echo "sacct $*"; exit ${T_SACCT_FULLRC:-0}')
         fake_bin(self.d, "hostname", "echo login01")
         self.pw = self.d / "ps" / PWN
 
@@ -332,12 +335,21 @@ class Fetch(unittest.TestCase):
         (pw / "census.json").write_text('{"schema": "f0-census/1"}\n')
         (pw / "census.sha256").write_text("ab" * 32 + "\n")
         (pw / "logs/login.log").write_text("login log\n")
-        (pw / "logs/eav139_f0s_cpu_301.out").write_text("cpu job log\n")
+        (pw / "logs/eav139_f0s_gpu_301.out").write_text("gpu job log\n")    # read 3 finding 10: the recorded job's own
+        (pw / "logs/env-gpu-301.log").write_text("env log\n")
+        (pw / "logs/eav139_f0s_cpu_301.out").write_text("stray cpu log\n")  # no recorded job of this name: not printed
+        self.pairs(("301", "eav139_f0s_gpu", pw))
         (pw / "rerun-cpu-f4_genie_cv_half_s970000.json").write_text('{"verdict": "PASS"}\n')
         (pw / "manifest-cpu-f4_genie_cv_half_s970000.tsv").write_text("row\n")
         (pw / "out-cpu-f4_x").mkdir()
         (pw / "out-cpu-f4_x/f4_x.npz").write_bytes(b"NPZBYTES")
         return pw
+
+    def pairs(self, *rows):
+        """sacct's answer to the pairs query: id|name|SubmitLine (running <pw>/job/sbatch_f0_member.sh)."""
+        (self.d / "pairs.txt").write_text("".join(
+            f"{i}|{n}|sbatch --parsable --hold -J {n} -o {pw}/logs/%x_%j.out {pw}/job/sbatch_f0_member.sh {pw} c\n"
+            for i, n, pw in rows))
 
     def test_refusals(self):
         for args in ((), ("fetch",), ("fetch", "../x"), ("fetch", "eav139-f0-postfetch-20261214T120000Z"),
@@ -349,11 +361,15 @@ class Fetch(unittest.TestCase):
         self.smoke_pw()
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("sacct -j 301 -P --name=eav139_f0s_gpu -o ", r.stdout)
-        for f in ("jobids.txt", "logs/login.log", "logs/eav139_f0s_cpu_301.out", "census.json", "census.sha256",
-                  "rerun-cpu-f4_genie_cv_half_s970000.json", "manifest-cpu-f4_genie_cv_half_s970000.tsv"):
-            self.assertIn(f"== FILE {f} sha256=", r.stdout)
-        self.assertIn("cpu job log", r.stdout)
+        self.assertIn("sacct -j 301 -P -o ", r.stdout)
+        self.assertIn("sacct -X -n -P -j 301 -o JobID,JobName,SubmitLine", (self.d / "sacct.log").read_text())
+        self.assertIn("job 301 eav139_f0s_gpu bound to this PW", r.stdout)
+        for f in ("jobids.txt", "logs/login.log", "logs/eav139_f0s_gpu_301.out", "logs/env-gpu-301.log", "census.json",
+                  "census.sha256", "rerun-cpu-f4_genie_cv_half_s970000.json", "manifest-cpu-f4_genie_cv_half_s970000.tsv"):
+            self.assertIn(f"== FILE {f} ", r.stdout)
+        self.assertIn("gpu job log", r.stdout)
+        self.assertNotIn("stray cpu log", r.stdout)
+        self.assertNotIn("== FILE logs/eav139_f0s_cpu_301.out", r.stdout)
         self.assertIn(f"{sha(b'NPZBYTES')}\t8\tout-cpu-f4_x/f4_x.npz", r.stdout)
         self.assertNotIn("NPZBYTES", r.stdout)
         self.assertNotIn("secret.txt", r.stdout)
@@ -362,42 +378,44 @@ class Fetch(unittest.TestCase):
     def test_a_partial_submit_and_a_symlinked_log(self):
         pw = self.smoke_pw()
         (pw / "jobids.txt").unlink()
-        (pw / "logs/evil.log").symlink_to(pw / "deploy/wrapper/secret.txt")
+        (pw / "logs/login.log").unlink()
+        (pw / "logs/login.log").symlink_to(pw / "deploy/wrapper/secret.txt")
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("jobs: none recorded (partial submit)", r.stdout)
         self.assertNotIn("sacct -j", r.stdout)
-        self.assertIn("== SKIPPED logs/evil.log", r.stdout)
-        self.assertIn("== SKIPPED logs/evil.log (not a plain file:", r.stdout)     # walk's own refusal, not same()'s
+        self.assertFalse((self.d / "sacct.log").exists())
+        self.assertIn("== SKIPPED logs/login.log", r.stdout)
+        self.assertIn("== SKIPPED logs/login.log (not a plain file:", r.stdout)     # walk's own refusal, not same()'s
         self.assertNotIn("deploy file", r.stdout)
 
     def test_an_npz_or_a_hard_linked_file_is_never_printed(self):
         pw = self.smoke_pw()
-        (pw / "logs/odd.npz.log").write_bytes(b"LOGNPZ")
-        (pw / "logs/hard.log").write_text("hard linked\n")
-        os.link(pw / "logs/hard.log", self.d / "outside-link")
+        (pw / "logs/member-odd.npz.log").write_bytes(b"LOGNPZ")
+        (pw / "logs/member-hard.log").write_text("hard linked\n")
+        os.link(pw / "logs/member-hard.log", self.d / "outside-link")
         r = self.go("fetch", PWN)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("== SKIPPED logs/odd.npz.log", r.stdout)
-        self.assertIn("== SKIPPED logs/hard.log", r.stdout)
+        self.assertIn("== SKIPPED logs/member-odd.npz.log", r.stdout)
+        self.assertIn("== SKIPPED logs/member-hard.log", r.stdout)
         self.assertNotIn("LOGNPZ", r.stdout)
         self.assertNotIn("hard linked", r.stdout)
-        self.assertIn("hard-linked-not-read\t12\tlogs/hard.log", r.stdout)
+        self.assertIn("hard-linked-not-read\t12\tlogs/member-hard.log", r.stdout)
 
     def test_a_newline_name_never_reaches_an_outside_file(self):
         pw = self.smoke_pw()
         (self.d / "outside.npz").write_bytes(b"OUTSIDEARRAY")
-        (pw / "logs/report").write_text("decoy\n")               # the first line of the name: a plain file
-        (pw / "logs/report\nextra.out").symlink_to(self.d / "outside.npz")
+        (pw / "logs/member-report").write_text("decoy\n")        # the first line of the name: a plain file
+        (pw / "logs/member-report\nextra.log").symlink_to(self.d / "outside.npz")
         r = self.go("fetch", PWN)
         self.assertNotIn("OUTSIDEARRAY", r.stdout)
         self.assertNotIn(sha(b"OUTSIDEARRAY"), r.stdout)
-        self.assertIn("== SKIPPED logs/report", r.stdout)
-        (pw / "logs/report\nextra.out").unlink()                 # a hard link: the descriptor check alone passes it
-        os.link(self.d / "outside.npz", pw / "logs/report\nextra.out")
+        self.assertIn("== SKIPPED logs/member-report", r.stdout)
+        (pw / "logs/member-report\nextra.log").unlink()          # a hard link: the descriptor check alone passes it
+        os.link(self.d / "outside.npz", pw / "logs/member-report\nextra.log")
         r = self.go("fetch", PWN)
         self.assertNotIn("OUTSIDEARRAY", r.stdout)
-        self.assertIn("== SKIPPED logs/report", r.stdout)
+        self.assertIn("== SKIPPED logs/member-report", r.stdout)
 
     def test_a_linked_logs_directory_lists_nothing_under_it(self):
         pw = self.smoke_pw()
@@ -431,6 +449,11 @@ class Fetch(unittest.TestCase):
     def test_a_failed_sacct_or_an_unreadable_file_is_rc_3(self):
         pw = self.smoke_pw()
         r = self.go("fetch", PWN, T_SACCT_RC="1")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("FETCH-ERROR sacct (the pairs) rc 1", r.stdout)
+        self.assertNotIn("sacct -j", r.stdout)                   # nothing bound: no accounting printed
+        self.assertNotIn("gpu job log", r.stdout)
+        r = self.go("fetch", PWN, T_SACCT_FULLRC="1")
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
         self.assertIn("FETCH-ERROR sacct rc 1", r.stdout)
         if os.geteuid() != 0:
@@ -496,9 +519,53 @@ class Fetch(unittest.TestCase):
         pw = self.d / "ps" / "eav139-f0-submit-20261214T120000Z"
         (pw / "logs").mkdir(parents=True)
         (pw / "jobids.txt").write_text("401 eav139_f0p_gpu_000\n402 eav139_f0p_gpu_001\n")
+        (pw / "status").mkdir()
+        (pw / "status/member-gpu-f1_a.rc").write_text("rc=0 end=x\n")
+        (pw / "logs/member-gpu-f1_a.log").write_text("member log\n")
+        (pw / "logs/eav139_f0p_gpu_001_402.out").write_text("job 402 out\n")
+        self.pairs(("401", "eav139_f0p_gpu_000", pw), ("402", "eav139_f0p_gpu_001", pw))
         r = self.go("fetch", pw.name)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("sacct -j 401,402 -P --name=eav139_f0p_gpu_000,eav139_f0p_gpu_001 -o ", r.stdout)
+        self.assertIn("sacct -j 401,402 -P -o ", r.stdout)
+        for f in ("status/member-gpu-f1_a.rc", "logs/member-gpu-f1_a.log", "logs/eav139_f0p_gpu_001_402.out"):
+            self.assertIn(f"== FILE {f} ", r.stdout)
+
+    def test_a_pair_not_bound_to_this_pw_is_an_error_and_never_printed(self):
+        pw = self.d / "ps" / "eav139-f0-submit-20261214T120000Z"          # read 3 finding 10
+        (pw / "logs").mkdir(parents=True)
+        (pw / "jobids.txt").write_text("401 eav139_f0p_gpu_000\n402 eav139_f0p_gpu_001\n")
+        (pw / "logs/eav139_f0p_gpu_001_402.out").write_text("OLDER RUN OUT\n")
+        older = self.d / "ps" / "eav139-f0-submit-20261213T120000Z"
+        for rows, why in ((((401, "eav139_f0p_gpu_000", pw), (402, "eav139_f0p_gpu_001", older)), "sacct rows 1"),
+                          (((401, "eav139_f0p_gpu_000", pw), (402, "eav139_f0p_gpu_009", pw)), "sacct rows 1"),
+                          (((401, "eav139_f0p_gpu_000", pw), (402, "eav139_f0p_gpu_001", pw),
+                            (402, "eav139_f0p_gpu_001", pw)), "sacct rows 2"),
+                          (((401, "eav139_f0p_gpu_000", pw),), "sacct rows 0")):
+            with self.subTest(rows=rows):
+                self.pairs(*rows)
+                r = self.go("fetch", pw.name)
+                self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+                self.assertIn(f"FETCH-ERROR job 402 eav139_f0p_gpu_001 is not bound to this PW ({why};", r.stdout)
+                self.assertIn("sacct -j 401 -P -o ", r.stdout)          # the bound pair only
+                self.assertNotIn("OLDER RUN OUT", r.stdout)
+
+    def test_an_invalid_ledger_is_never_printed(self):
+        pw = self.smoke_pw()                                      # read 3 finding 11: a diagnostic, not the bytes
+        (pw / "jobids.txt").write_text("301 eav139_f0s_gpu\n999 LEDGERSECRET\n")
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertNotIn("LEDGERSECRET", r.stdout)
+        self.assertNotIn("== FILE jobids.txt", r.stdout)
+        self.assertIn("jobids.txt line 2 is not an id and a name of this PW's mode (the file is not printed)", r.stdout)
+
+    def test_the_ledger_is_read_once_through_checked_descriptors(self):
+        self.smoke_pw()                                           # the descriptors are not the walked file
+        r = self.go("fetch", PWN, T_FDLIE="1")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("FETCH-ERROR jobids.txt changed between the check and the read (not read; sacct not asked)",
+                      r.stdout)
+        self.assertNotIn("301 eav139_f0s_gpu", r.stdout)
+        self.assertFalse((self.d / "sacct.log").exists())
 
     def test_a_job_line_of_another_form_asks_sacct_nothing(self):
         pw = self.smoke_pw()

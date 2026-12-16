@@ -31,6 +31,7 @@ SUMS = f"{GATES}/tables/SHA256SUMS"
 M = "c" * 40
 A, B, D, E = "a" * 40, "b" * 40, "d" * 40, "e" * 40
 PARAMS_PATH = f"{GATES}/tables/zz-step4-params.json"   # a committed params file in the clone snapshot
+VERDICT_PATH = f"{GATES}/tables/zz-packsmoke-verdict.json"   # the packed smoke's committed verdict it pins
 BANKV_PATH = f"{GATES}/README.md"           # any committed state file stands in for the stage's a.out
 TS_RE = r"[0-9]{8}T[0-9]{6}Z"
 
@@ -119,34 +120,53 @@ case "$1" in
   rev-parse) if [ -f "$dir/.head" ]; then cat "$dir/.head"; else basename "$dir" | sed s/producer-//; fi ;;
   status) [ -n "${{T_DIRTY:-}}" ] && [[ "$dir" == *"$T_DIRTY"* ]] && echo " M x" ;;
   worktree) mkdir -p "$5"; echo "worktree $5 $6" >> {log} ;;
+  ls-tree) p=${{@: -1}}; [ "$p" = "${{T_UNCOMMITTED:-}}" ] && exit 0
+    cur={self.d}/src; IFS=/ read -r -a parts <<< "$p"
+    for part in "${{parts[@]}}"; do cur=$cur/$part; [ -L "$cur" ] && exit 0; done
+    [ -f "$cur" ] && printf '100644 blob %s\t%s\n' "$(sha1sum < "$cur" | cut -c1-40)" "$p" ;;
+  cat-file) spec=${{@: -1}}; cat "{self.d}/src/${{spec#*:}}" ;;
 esac
 exit 0''')
         fake_bin(self.d, "squeue", f'''echo "squeue $*" >> {log}
-case "$*" in *" -n "*) [ -n "${{T_STILLQ:-}}" ] && echo "301 $T_STILLQ PENDING"; exit 0 ;; esac
+case "$*" in *" -n "*) [ "$1 $2 $3 $4 $5" = "-u josephrb -h -o %i|%j|%T|" ] || {{ echo "unexpected squeue $*" >&2; exit 9; }}
+  IFS=, read -r -a want <<< "${{@: -1}}"
+  for f in {self.d}/q.*; do [ -f "$f" ] || continue; r=$(cat "$f"); n=${{r#*|}}; n=${{n%%|*}}
+    for w in "${{want[@]}}"; do [ "$w" = "$n" ] && echo "$r"; done; done; exit 0 ;; esac
 case "$*" in *--start*) echo "1 PENDING Priority 2026-12-15T00:00:00"; exit 0 ;; esac
-[ "$*" = "--me -h -o %i %T %l %D %j|" ] || {{ echo "unexpected squeue $*" >&2; exit 9; }}
-[ -n "${{T_QUEUED:-}}" ] && echo "1 R 1:00 1 $T_QUEUED|"
+[ "$*" = "--me -h -o %i|%T|%j|" ] || {{ echo "unexpected squeue $*" >&2; exit 9; }}
+if [ -n "${{T_ARGVTAMPER:-}}" ] && [ -f {self.d}/sq.one ]; then
+  for a in {self.d}/ps/eav139-f0-*/job/000.argv; do sed -i 's/eav139_f0s_gpu/eav139_f0s_cpu/' "$a"; done; fi
+touch {self.d}/sq.one
+[ -n "${{T_QUEUED:-}}" ] && echo "1|RUNNING|$T_QUEUED|"
 [ -n "${{T_QROWS:-}}" ] && printf '%b\\n' "$T_QROWS" | sed 's/$/|/'
 [ -n "${{T_QRAW:-}}" ] && printf '%b\\n' "$T_QRAW"
 if [ -n "${{T_QLATE:-}}" ]; then [ -f {self.d}/sq.seen ] && printf '%b\\n' "$T_QLATE" | sed 's/$/|/'; touch {self.d}/sq.seen; fi
 exit ${{T_SQ_RC:-0}}''')
-        fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; exit 0')
+        fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"; '
+                                  f'[ -n "${{T_F0P:-}}" ] && echo "8|eav139_f0p_cpu_000|COMPLETED"; exit 0')
         fake_bin(self.d, "iris", 'echo "user x y z"; echo "m3246 x y ${T_CUSED:-100} ${T_CALLOC:-1000}"; '
                                  'echo "m3246_g x y ${T_GUSED:-100} ${T_GALLOC:-1000}"')
-        fake_bin(self.d, "lfs", 'echo "/pscratch ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
+        # the receipts' form (lateral-redump-20261209 run s.out:9): a padded /pscratch row of nine fields, then notes
+        fake_bin(self.d, "lfs", '[ -n "${T_LFSRAW:-}" ] && { printf \'%b\\n\' "$T_LFSRAW"; exit 0; }\n'
+                                'echo "      /pscratch ${T_KB:-1000}  ${T_QUOTA:-21474836480} 32212254720       - 1  10000000 11000000       -"\n'
+                                'echo "uid 112498 is using default block quota setting"')
         fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
 n=$(cat {self.d}/sb.n 2>/dev/null || echo 300); id=$((n + 1)); echo "$id" > {self.d}/sb.n
 [ -n "${{T_SBFAIL:-}}" ] && [ "$id" = "$T_SBFAIL" ] && exit 1
-name=; q=; tl=; nn=; acct=; feat=
+name=; q=; tl=; nn=; acct=; feat=; why=Priority
 while [ $# -gt 0 ]; do case "$1" in -J) name=$2; shift ;; -q) q=$2; shift ;; -t) tl=$2; shift ;; -N) nn=$2; shift ;;
-  -A) acct=$2; shift ;; -C) feat=$2; shift ;; esac; shift; done
-echo "JobId=$id JobName=$name Account=$acct QOS=$q JobState=PENDING Reason=Priority NumNodes=$nn TimeLimit=$tl Features=$feat" > {self.d}/job.$id
+  -A) acct=$2; shift ;; -C) feat=$2; shift ;; --hold) why=JobHeldUser ;; *.sh) break ;; esac; shift; done
+echo "JobId=$id JobName=$name Account=$acct QOS=$q JobState=PENDING Reason=$why NumNodes=$nn TimeLimit=$tl Features=$feat" > {self.d}/job.$id
+echo "$id|$name|PENDING|" > {self.d}/q.$id
+[ -n "${{T_SBLOST:-}}" ] && [ "$id" = "$T_SBLOST" ] && exit 1     # accepted by Slurm, the reply lost
 echo $id''')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
+[ "$1" = release ] && exit ${{T_RELRC:-0}}
 if [ "$1" = show ]; then rec=$(cat {self.d}/job.$3) || exit 1
   [ -f {self.d}/edit.$3 ] && rec=$(sed -f {self.d}/edit.$3 <<< "$rec"); echo "$rec"; [ "${{T_SPLIT:-}}" = "$3" ] && echo "$rec"; fi
 exit 0''')
-        fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit 0')
+        fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; [ -n "${{T_STILLQ:-}}" ] && exit 0; '
+                                    f'for i in "$@"; do rm -f {self.d}/q.$i; done; exit 0')
         fake_bin(self.d, "hostname", "echo login01")
         fake_bin(self.d, "date", '[ "$*" = "-u +%Y%m%dT%H%M%SZ" ] && [ -n "${T_DATELIE:-}" ] && { /bin/date "$@"; exit 1; }\n'
                                   '[ "$*" = "-u +%Y%m%dT%H%M%SZ" ] && [ -n "${T_DATEJUNK:-}" ] && { echo junk; exit 0; }\n'
@@ -167,7 +187,7 @@ exit 0''')
 esac
 exec {sys.executable} "$@"''')
 
-    def make_src(self, producers, extra_sums=(), params=None):
+    def make_src(self, producers, extra_sums=(), params=None, verdict=None):
         """The clone's snapshot: the BOUND files and the bank verdict, with the table's producer map patched, and the
         login rewritten for this sandbox with its BOUND block filled from the snapshot's bytes."""
         src = self.d / "src"
@@ -181,6 +201,8 @@ exec {sys.executable} "$@"''')
             shutil.copyfile(REPO / f, src / f)
         if params is not None:
             (src / PARAMS_PATH).write_text(json.dumps(params))
+        if verdict is not None:
+            (src / VERDICT_PATH).write_text(json.dumps(verdict))
         t = json.loads((src / TABLE).read_text())
         t["producer_commit"] = producers
         (src / TABLE).write_text(json.dumps(t, indent=1, sort_keys=True) + "\n")
@@ -204,19 +226,29 @@ exec {sys.executable} "$@"''')
     def bankv(self):
         return f"{BANKV_PATH}:{sha((REPO / BANKV_PATH).read_bytes())}"
 
-    PARAMS = {"schema": "f0-step4-params/1", "pool": "cpu", "pack": 4, "time_limit": "01:30:00", "wall_s_max": 3000,
-              "need_kib": 1048576, "smoke_receipt": "docs/orchestration/state/x/smoke-fetch"}
+    PARAMS = {"schema": "f0-step4-params/2", "pool": "cpu", "pack": 4, "time_limit": "01:30:00", "need_kib": 1048576,
+              "smoke_verdict": VERDICT_PATH}
 
-    def submit_src(self, **kw):
-        """All four classes resolved (distinct commits) and a committed params file; returns its REPOPATH:SHA."""
-        p = {**self.PARAMS, **kw}
-        self.make_src({"f0r1": A, "f0r2": D, "f0r3": E, "f0r4": B}, params=p)
+    def verdict(self, pool="cpu"):
+        sys.path.insert(0, str(REPO / GATES))
+        import f0_gates as g
+        ms = g.packsmoke_lines(json.loads((REPO / TABLE).read_text()), pool)["members"]
+        return {"schema": "f0-packsmoke-verdict/1", "verdict": "PASS", "pool": pool, "pack": len(ms), "members": ms,
+                "walls_s": {m: 3000 for m in ms}, "fetch": "f" * 40 + ":docs/orchestration/state/x/fetch"}
+
+    def submit_src(self, verdict=None, **kw):
+        """All four classes resolved (distinct commits), a committed packed-smoke verdict and the params pinning it;
+        returns the params' REPOPATH:SHA."""
+        v = json.dumps(verdict or self.verdict()).encode()
+        p = {**self.PARAMS, "smoke_verdict_sha256": sha(v), **kw}
+        self.make_src({"f0r1": A, "f0r2": D, "f0r3": E, "f0r4": B}, params=p, verdict=json.loads(v))
         return f"{PARAMS_PATH}:{sha((self.d / 'src' / PARAMS_PATH).read_bytes())}"
 
     def reset(self):
         for p in (self.d / "ps").iterdir():
             shutil.rmtree(p)
-        for f in [self.log, self.d / "sb.n", *self.d.glob("job.*"), *self.d.glob("edit.*")]:
+        for f in [self.log, self.d / "sb.n", self.d / "sq.one", *self.d.glob("job.*"), *self.d.glob("edit.*"),
+                  *self.d.glob("q.*")]:
             if f.exists():
                 f.unlink()
 
@@ -281,7 +313,7 @@ exec {sys.executable} "$@"''')
             pw = self.pw("smoke")
             (sb,) = self.sbatches()
             job = f"{pw}/job/sbatch_f0_member.sh {pw} {M} {B} f4_genie_cv_half_s970000"
-            self.assertEqual(sb, f"sbatch --parsable -A {acct} -C {pool} -q debug -t 00:15:00 -N 1 --exclusive "
+            self.assertEqual(sb, f"sbatch --parsable --hold -A {acct} -C {pool} -q debug -t 00:15:00 -N 1 --exclusive "
                                  f"--no-requeue {extra}-J eav139_f0s_{pool} -o {pw}/logs/%x_%j.out {job} {pool}")
             self.assertIn(f"worktree {pw}/deploy/producer-{B} {B}", self.calls())
             census = (pw / "census.json").read_bytes()
@@ -295,8 +327,12 @@ exec {sys.executable} "$@"''')
                                                         f"PW={pw} census={sha(census)}"])
             self.assertIn(f"{acct} balance_node_h=", r.stdout)
             self.assertNotIn("scancel", self.calls())
+            self.assertIn("scontrol release 301\n", self.calls())
+            self.assertEqual(oct(pw.stat().st_mode & 0o777), "0o700")          # umask 077 (read 3 finding 5)
+            self.assertEqual((pw / "logs/submit-journal.txt").read_text().split("\n")[0].split()[1:],
+                             ["intent", f"eav139_f0s_{pool}"])
             pf = [l for l in self.calls().splitlines() if l.startswith("preflight")][0]
-            self.assertIn(f"--bank-verdict {pw}/deploy/wrapper/{BANKV_PATH} --expect-bank-verdict-sha256 "
+            self.assertIn(f"--bank-verdict {pw}/job/bank-verdict.txt --expect-bank-verdict-sha256 "
                           f"{self.bankv().split(':')[1]}", pf)
             self.reset()
 
@@ -378,12 +414,12 @@ exec {sys.executable} "$@"''')
         self.assert_stop(r, "a cov2d job is unended")
 
     def test_a_foreign_live_job_not_exempt_stops_the_smoke(self):
-        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_QROWS="777 R 1:00 1 other_lane")
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_QROWS="777|RUNNING|other_lane")
         self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 777:other_lane")
         self.assertEqual(list((self.d / "ps").iterdir()), [])
 
     def test_exempt_pairs_pass_the_fence_by_id_and_name(self):
-        rows = "777 R 1:00 1 other_lane\\n888_[0-4%5] PENDING 1:00 1 arr_lane\\n999_3 R 1:00 1 one_task"
+        rows = "777|RUNNING|other_lane\\n888_[0-4%5]|PENDING|arr_lane\\n999_3|RUNNING|one_task"
         r = self.go(M, "smoke", self.bankv(), "777:other_lane,888:arr_lane,999_3:one_task", "gpu", T_QROWS=rows)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         for x in ("777 other_lane", "888_[0-4%5] arr_lane", "999_3 one_task"):
@@ -391,17 +427,17 @@ exec {sys.executable} "$@"''')
         self.assertEqual(len(self.sbatches()), 1)
 
     def test_an_exempt_id_with_another_name_does_not_pass(self):
-        r = self.go(M, "smoke", self.bankv(), "777:other_lane", "gpu", T_QROWS="777 R 1:00 1 renamed")
+        r = self.go(M, "smoke", self.bankv(), "777:other_lane", "gpu", T_QROWS="777|RUNNING|renamed")
         self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 777:renamed")
         self.assertEqual(self.sbatches(), [])
 
     def test_a_task_entry_covers_that_task_only(self):
-        r = self.go(M, "smoke", self.bankv(), "999_3:one_task", "gpu", T_QROWS="999_4 R 1:00 1 one_task")
+        r = self.go(M, "smoke", self.bankv(), "999_3:one_task", "gpu", T_QROWS="999_4|RUNNING|one_task")
         self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 999_4:one_task")
         self.assertEqual(self.sbatches(), [])
 
     def test_postfetch_takes_no_exempt_and_runs_beside_foreign_jobs(self):
-        r = self.go(M, "postfetch", T_QROWS="777 R 1:00 1 other_lane")
+        r = self.go(M, "postfetch", T_QROWS="777|RUNNING|other_lane")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)    # it submits nothing: only an F0 job of ours stops it
 
     def test_squeue_failure_stops(self):
@@ -411,7 +447,7 @@ exec {sys.executable} "$@"''')
     def test_only_the_legs_own_pool_balance_is_gated(self):
         for pool, env, acct in (("cpu", {"T_CUSED": "999.6"}, "m3246"), ("gpu", {"T_GUSED": "999.6"}, "m3246_g")):
             r = self.go(M, "smoke", self.bankv(), "-", pool, **env)
-            self.assert_stop(r, f"iris: this smoke's 0.25 node-h is above half the {acct} balance")
+            self.assert_stop(r, f"iris: this smoke's 900/3600 node-h is above half the {acct} balance")
             self.assertEqual(self.sbatches(), [])
             self.reset()
         r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_CUSED="999.6")   # the other pool's balance: not read
@@ -425,6 +461,28 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_QUOTA="20000000")
         self.assert_stop(r, "pscratch headroom")
         self.assertEqual(self.sbatches(), [])
+
+    def test_the_cpu_packsmoke_need_covers_its_four_members(self):
+        need = 10485760 * 5                                    # read 3 finding 12: the deploy + 4 members, 10 GiB each
+        r = self.go(M, "packsmoke", self.bankv(), "-", "cpu", T_QUOTA=str(1000 + need - 1))
+        self.assert_stop(r, f"pscratch headroom {need - 1} KiB is under {need}")
+        self.assertEqual(self.sbatches(), [])
+        self.reset()
+        r = self.go(M, "packsmoke", self.bankv(), "-", "cpu", T_QUOTA=str(1000 + need))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_a_malformed_quota_row_stops(self):
+        for raw in ("      /pscratch 1000  30000000junk 32212254720 - 1 0 0 -",     # read 3: awk coerced the junk
+                    "      /pscratch 1000  30000000 32212254720 - 1 0 0",           # eight fields
+                    "      /pscratch 1000  30000000 32212254720 - 1 0 0 -\\n      /pscratch 1 30000000 3 - 1 0 0 -",
+                    "      /home 1000  30000000 32212254720 - 1 0 0 -",
+                    "      /pscratch 10x0  30000000 32212254720 - 1 0 0 -"):
+            r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_LFSRAW=raw)
+            self.assert_stop(r, "could not read the pscratch quota")
+            self.assertEqual(self.sbatches(), [])
+            self.reset()
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_LFSRAW="      /pscratch 1000*  30000000 32212254720 - 1 0 0 -")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)    # the '*' Lustre marks an over-quota usage with
 
     def test_a_tampered_job_script_copy_stops(self):
         for js in ("sbatch_f0_member.sh", "sbatch_f0_pack.sh"):
@@ -473,26 +531,36 @@ exec {sys.executable} "$@"''')
         ids = (pw / "jobids.txt").read_text().splitlines()
         self.assertEqual(ids, [f"{301 + i} eav139_f0p_cpu_{i:03d}" for i in range(56)])
         self.assertIn("SUBMITTED mode=submit pool=cpu jobs=56 first=301 last=356 ", r.stdout)
-        self.assertIn("m3246 balance_node_h=1000 - 100 this=84.0", r.stdout)
+        self.assertIn("m3246 balance_node_h=1000 - 100 this=302400/3600", r.stdout)    # 56 x 5400 s, exactly
+        self.assertIn("scontrol release " + ",".join(str(301 + i) for i in range(56)) + "\n", self.calls())
+        c = self.calls().splitlines()
+        self.assertGreater(c.index("scontrol release " + ",".join(str(301 + i) for i in range(56))),
+                           max(i for i, l in enumerate(c) if l.startswith("scontrol show")))   # after every read-back
+        self.assertTrue(all(" --hold " in s for s in sbs))
+        self.assertEqual((pw / "job/params.json").read_bytes(), (self.d / "src" / PARAMS_PATH).read_bytes())
+        self.assertEqual((pw / "job/smoke-verdict.json").read_bytes(), (self.d / "src" / VERDICT_PATH).read_bytes())
 
     def test_submit_refuses_params_by_wrong_sha_unresolved_class_or_over_budget(self):
         pv = self.submit_src()
         r = self.go(M, "submit", self.bankv(), "-", pv.split(":")[0] + ":" + "0" * 64)
-        self.assert_stop(r, "f0_gates.py production")
+        self.assert_stop(r, "the params' smoke verdict path")
+        self.assertIn("the params are not their sha256", r.stdout)
         self.assertEqual(self.sbatches(), [])
         self.reset()
         r = self.go(M, "submit", self.bankv(), "-", f"{GATES}/tables/nope.json:" + "0" * 64)
-        self.assert_stop(r, f"the params {GATES}/tables/nope.json are not a committed regular file at M")
+        self.assert_stop(r, f"the params {GATES}/tables/nope.json are not a regular file committed at M")
         self.reset()
         r = self.go(M, "submit", self.bankv(), "-", pv, T_CUSED="900")   # balance 100: 84 node-h is above half
-        self.assert_stop(r, "iris: this submit's 84.0 node-h is above half the m3246 balance")
+        self.assert_stop(r, "iris: this submit's 302400/3600 node-h is above half the m3246 balance")
         self.assertEqual(self.sbatches(), [])
         self.reset()
         r = self.go(M, "submit", self.bankv(), "-", pv, T_QUOTA=str(1000 + 1048575))   # headroom 1 KiB short
         self.assert_stop(r, "pscratch headroom 1048575 KiB is under 1048576")
         self.assertEqual(self.sbatches(), [])
         self.reset()
-        self.make_src({"f0r1": A, "f0r2": D, "f0r4": B}, params=self.PARAMS)   # f0r3 has no producer commit
+        v = self.verdict()
+        self.make_src({"f0r1": A, "f0r2": D, "f0r4": B}, verdict=v,        # f0r3 has no producer commit
+                      params={**self.PARAMS, "smoke_verdict_sha256": sha(json.dumps(v).encode())})
         pv = f"{PARAMS_PATH}:{sha((self.d / 'src' / PARAMS_PATH).read_bytes())}"
         r = self.go(M, "submit", self.bankv(), "-", pv)
         self.assert_stop(r, "f0_gates.py production")
@@ -526,11 +594,21 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "submit", self.bankv(), "-", pv, T_SBFAIL="302")
         self.assert_stop(r, "sbatch eav139_f0p_cpu_001")
         c = self.calls()
-        self.assertIn("scancel 301\n", c)
-        self.assertIn("scancel -u josephrb -n eav139_f0p_cpu_000\n", c)
-        self.assertIn("scancel -u josephrb -n eav139_f0p_cpu_001\n", c)
-        self.assertNotIn("eav139_f0p_cpu_002", "\n".join(l for l in c.splitlines() if l.startswith("scancel")))
+        self.assertIn("squeue -u josephrb -h -o %i|%j|%T| -n eav139_f0p_cpu_000,eav139_f0p_cpu_001\n", c)
+        self.assertEqual([l for l in c.splitlines() if l.startswith("scancel")], ["scancel 301"])   # ONE scancel
+        self.assertNotIn("scontrol release", c)
         self.assertIn("cancelled ids=[301]", (self.pw("submit") / "logs/cancel.txt").read_text())
+
+    def test_a_job_whose_sbatch_reply_was_lost_is_found_by_name_and_cancelled(self):
+        pv = self.submit_src()                                   # read 3 finding 4: 302 is queued, its id never printed
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_SBLOST="302")
+        self.assert_stop(r, "sbatch eav139_f0p_cpu_001")
+        c = self.calls()
+        self.assertEqual([l for l in c.splitlines() if l.startswith("scancel")], ["scancel 301 302"])
+        self.assertEqual(len([l for l in c.splitlines() if l.startswith(("squeue -u", "scancel"))]), 3)   # bounded
+        self.assertIn("cancelled ids=[301 302]", (self.pw("submit") / "logs/cancel.txt").read_text())
+        self.assertIn("intent eav139_f0p_cpu_001", (self.pw("submit") / "logs/submit-journal.txt").read_text())
+        self.assertEqual((self.pw("submit") / "jobids.txt").read_text(), "301 eav139_f0p_cpu_000\n")
 
     def test_a_read_back_on_the_wrong_account_stops_and_cancels_every_job(self):
         pv = self.submit_src()
@@ -538,6 +616,71 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "submit", self.bankv(), "-", pv)
         self.assert_stop(r, "job 302 is not eav139_f0p_cpu_001 on m3246")
         self.assertIn("scancel " + " ".join(str(301 + i) for i in range(56)) + "\n", self.calls())
+        self.assertNotIn("scontrol release", self.calls())      # held until every read-back passes (read 3 finding 2)
+
+    def test_a_read_back_not_held_or_of_another_id_or_a_gpu_qos_on_cpu_stops_before_the_release(self):
+        pv = self.submit_src()
+        for edit, why in (("s/Reason=JobHeldUser/Reason=Priority/", "job 303 is not pending and held"),
+                          ("s/JobState=PENDING/JobState=RUNNING/", "job 303 is not pending and held"),
+                          ("s/^JobId=303 /JobId=3031 /", "job 303's record is not JobId=303"),
+                          ("s/QOS=regular/QOS=gpu_regular/", "job 303's QOS is not regular for the cpu pool")):
+            self.reset()
+            (self.d / "edit.303").write_text(edit + "\n")
+            r = self.go(M, "submit", self.bankv(), "-", pv)
+            self.assert_stop(r, why)
+            self.assertNotIn("scontrol release", self.calls())
+            self.assertIn("scancel " + " ".join(str(301 + i) for i in range(56)) + "\n", self.calls())
+        self.reset()
+        (self.d / "edit.301").write_text("s/QOS=debug/QOS=gpu_debug/\n")
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu")        # the gpu pool's own QOS form passes
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_a_failed_release_stops_and_cancels(self):
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_RELRC="1")
+        self.assert_stop(r, "scontrol release of the 1 held jobs")
+        self.assertIn("scancel 301\n", self.calls())
+
+    def test_a_second_step_4_is_refused(self):
+        pv = self.submit_src()
+        (self.d / "ps/eav139-f0-submit-20261201T000000Z").mkdir()
+        r = self.go(M, "submit", self.bankv(), "-", pv)
+        self.assert_stop(r, "an earlier step-4 PW exists: eav139-f0-submit-20261201T000000Z")
+        self.assertEqual(self.sbatches(), [])
+        self.reset()
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_F0P="1")
+        self.assert_stop(r, "sacct shows an eav139_f0p_ job in 14 days: 8|eav139_f0p_cpu_000|COMPLETED")
+        self.assertEqual(self.sbatches(), [])
+        self.reset()
+        (self.d / "ps/eav139-f0-smoke-20261201T000000Z").mkdir()             # a smoke PW is not a step 4
+        r = self.go(M, "submit", self.bankv(), "-", pv)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_the_params_and_verdict_are_blobs_of_m_not_files_the_checkout_left(self):
+        pv = self.submit_src()                                   # read 3 finding 13: present, right sha, not in M
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_UNCOMMITTED=PARAMS_PATH)
+        self.assert_stop(r, f"the params {PARAMS_PATH} are not a regular file committed at M")
+        self.reset()
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_UNCOMMITTED=VERDICT_PATH)
+        self.assert_stop(r, f"the smoke verdict {VERDICT_PATH} is not a regular file committed at M")
+        self.reset()
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_UNCOMMITTED=BANKV_PATH)
+        self.assert_stop(r, f"the bank verdict {BANKV_PATH} is not a regular file committed at M")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_production_without_a_passing_verdict_stops(self):
+        v = self.verdict()
+        for bad in ({**v, "verdict": "FAIL"}, {**v, "walls_s": {m: 4000 for m in v["members"]}}):   # 1.5 x 4000 > 5400
+            pv = self.submit_src(verdict=bad)
+            r = self.go(M, "submit", self.bankv(), "-", pv)
+            self.assert_stop(r, "f0_gates.py production")
+            self.assertEqual(self.sbatches(), [])
+            self.reset()
+
+    def test_the_argv_submitted_is_the_argv_checked(self):
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_ARGVTAMPER="1")   # 000.argv rewritten after its check
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        (sb,) = self.sbatches()
+        self.assertIn(" -J eav139_f0s_gpu ", sb)                 # read 3 finding 5: from memory, not the file
 
     def test_a_read_back_with_an_array_a_long_limit_two_nodes_or_another_qos_stops(self):
         for edit, why in (("s/TimeLimit=00:15:00/TimeLimit=00:30:00/", "time limit is not 00:15:00"),
@@ -555,22 +698,23 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "submit", self.bankv(), "-", pv, T_SPLIT="302")
         self.assert_stop(r, "job 302 has 2 records, not one")
         self.assertIn("scancel 301 302 303", self.calls())
+        self.assertNotIn("scontrol release", self.calls())
 
     # ---------------------------------------------------------------- the fence, the lock and cancel (read 1 of 917c2389)
     def test_a_name_with_spaces_is_never_cut_to_an_exempt_name(self):
-        r = self.go(M, "smoke", self.bankv(), "777:other_lane", "gpu", T_QROWS="777 R 1:00 1 other_lane extra")
+        r = self.go(M, "smoke", self.bankv(), "777:other_lane", "gpu", T_QROWS="777|RUNNING|other_lane extra")
         self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 777:other_lane extra")
         self.assertEqual(self.sbatches(), [])
 
     def test_the_fence_runs_again_just_before_the_first_sbatch(self):
-        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_QLATE="778 PENDING 1:00 1 late_lane")
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_QLATE="778|PENDING|late_lane")
         self.assert_stop(r, "a job of ours is pending or running and not exempt (before sbatch): 778:late_lane")
         self.assertEqual(self.sbatches(), [])
         self.assertNotIn("scancel", self.calls())               # no name joins the cancel list before its sbatch
         self.assertFalse((self.d / "ps/eav139-f0-submit.lock").exists())
 
     def test_an_eav139_f0_job_queued_after_the_start_stops_before_any_sbatch(self):
-        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_QLATE="779 PENDING 0:15 1 eav139_f0s_gpu")
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_QLATE="779|PENDING|eav139_f0s_gpu")
         self.assert_stop(r, "an eav139_f0 job is queued or running (before sbatch)")
         self.assertEqual(self.sbatches(), [])
         self.assertNotIn("scancel", self.calls())
@@ -596,10 +740,10 @@ exec {sys.executable} "$@"''')
 
     def test_a_job_still_queued_after_the_cancel_is_reported_as_cancel_failed(self):
         pv = self.submit_src()
-        r = self.go(M, "submit", self.bankv(), "-", pv, T_SBFAIL="302", T_STILLQ="eav139_f0p_cpu_000")
+        r = self.go(M, "submit", self.bankv(), "-", pv, T_SBFAIL="302", T_STILLQ="1")
         self.assert_stop(r, "sbatch eav139_f0p_cpu_001")
         self.assertIn("CANCEL FAILED ids=[301]", r.stdout)
-        self.assertIn("still queued=[301 eav139_f0p_cpu_000 PENDING]", (self.pw("submit") / "logs/cancel.txt").read_text())
+        self.assertIn("still queued=[301|eav139_f0p_cpu_000|PENDING|]", (self.pw("submit") / "logs/cancel.txt").read_text())
 
     def test_a_fill_failure_stops_before_any_sbatch(self):
         r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_SMOKE_SED="s/{PW}/{PWX}/")
@@ -613,7 +757,7 @@ exec {sys.executable} "$@"''')
         link.symlink_to(os.path.relpath(bv.parent, link.parent))
         rel = f"docs/orchestration/state/zz-link/{bv.name}"
         r = self.go(M, "smoke", f"{rel}:{sha(bv.read_bytes())}", "-", "gpu")
-        self.assert_stop(r, f"the bank verdict {rel} is not at its own path in the clone")
+        self.assert_stop(r, f"the bank verdict {rel} is not a regular file committed at M")
         self.assertEqual(self.sbatches(), [])
 
     def test_a_failed_date_stops_before_any_write(self):
@@ -633,12 +777,25 @@ exec {sys.executable} "$@"''')
         self.assertEqual(self.calls(), "")
 
     def test_a_trailing_space_in_a_name_is_kept(self):
-        r = self.go(M, "smoke", self.bankv(), "777:other_lane", "gpu", T_QROWS="777 R 1:00 1 other_lane ")
+        r = self.go(M, "smoke", self.bankv(), "777:other_lane", "gpu", T_QROWS="777|RUNNING|other_lane ")
         self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 777:other_lane ")
         self.assertEqual(self.sbatches(), [])
 
+    def test_a_leading_space_in_a_name_is_kept(self):
+        r = self.go(M, "smoke", self.bankv(), "777:other_lane", "gpu", T_QROWS="777|RUNNING| other_lane")   # read 3 finding 9
+        self.assert_stop(r, "a job of ours is pending or running and not exempt (start): 777: other_lane")
+        self.assertEqual(self.sbatches(), [])
+
+    def test_a_malformed_queue_id_or_row_stops(self):
+        for row in ("888_x|PENDING|arr_lane", "888_[0-4]x|PENDING|arr_lane", " 777|RUNNING|other_lane",
+                    "777|running|other_lane", "777|other_lane"):
+            r = self.go(M, "smoke", self.bankv(), "888:arr_lane,777:other_lane", "gpu", T_QROWS=row)
+            self.assert_stop(r, "squeue printed a row that is not <id>|<state>|<name>| (start)")
+            self.assertEqual(self.sbatches(), [])
+            self.reset()
+
     def test_a_queue_row_without_its_end_mark_stops(self):
-        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_QRAW="777 R 1:00 1 other_lane")
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_QRAW="777|RUNNING|other_lane")
         self.assert_stop(r, "squeue printed a row without its end mark (start): 777")
         self.assertEqual(self.sbatches(), [])
 
@@ -677,7 +834,7 @@ exec {sys.executable} "$@"''')
 
     def test_a_missing_bank_verdict_file_stops(self):
         r = self.go(M, "smoke", f"docs/orchestration/state/nope.txt:{'0' * 64}", "-", "gpu")
-        self.assert_stop(r, "the bank verdict docs/orchestration/state/nope.txt is not a committed regular file at M")
+        self.assert_stop(r, "the bank verdict docs/orchestration/state/nope.txt is not a regular file committed at M")
 
     def test_dry_run_and_slurm_variables_stop_first(self):
         for env in ({"ENS_DRY_RUN": "1"}, {"SBATCH_ACCOUNT": "x"}, {"SLURM_JOB_ID": "1"}, {"SQUEUE_STATES": "RUNNING"},
