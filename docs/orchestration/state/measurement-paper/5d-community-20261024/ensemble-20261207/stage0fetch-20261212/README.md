@@ -493,5 +493,9 @@ race on its own read-only tree. No read 9." Each item, its tests and mutants are
   newline-name cases, the 01700 launcher case, and the V07/V17 fixtures. Fail-before on HEAD c7642605's sources: 30
   subtests fail, all on behaviour.
 - Mutants: V25-V40 are new. X01, X06, X10, F02, V03, V11, V19, V20 and V23 are re-anchored to the edited lines with
-  the same intent. X02 and X24 are retired as equivalent. None has run yet: the change-only run is under an ops GO.
+  the same intent. X02 and X24 are retired as equivalent.
+- Mutant receipts: `mutants-run7-read8.txt` is the change-only run at 2b6d49f9 under an ops GO: 72 run, 70 killed, 0
+  by timeout. It had two survivors. V26 got a FIFO test. V18 is retired, subsumed by check_members (367 defined).
+  `mutants-run8-v26-u13.txt` (FC1 light run at 9480dff8): V26 killed, and U13 killed by the coherent four-file g5h
+  PARTIAL test alone (control passes).
 - Any run-3 connect GO lands after 17T06:00Z (Perlmutter maintenance), whatever the date.
