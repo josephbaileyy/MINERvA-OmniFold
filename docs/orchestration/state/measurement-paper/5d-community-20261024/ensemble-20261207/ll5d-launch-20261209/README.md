@@ -23,7 +23,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `sbatch_ll5d.sh` | the job script, ONE for every pass (`debug`, `first`, `main`, `repeat`); refuses `ENS_DRY_RUN` in its environment |
 | `ll5d_login.sh` | the login step: `<M> debug <set>` (the smoke) or `<M> submit <set> <receipt>` (the arrays) |
 | `ll5d_refs.py` | the set's tape references (`hsi get` + Python tarfile), each by size and sha256 |
-| `ll5d_fetch.sh` | read-only fetch of a PW's records, logs and manifest (no npz) |
+| `ll5d_fetch.sh` | read-only fetch of a PW's records, logs and manifest (no npz); for a member that is not PASS, also the first 8000 bytes of its .err |
 | `connect_ll5d.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_ll5d_pins.py` | writes the login's BOUND block and the launcher's script pins; `--check` fails on drift |
 | `test_ll5d_launch.py` | the driver's gates on its run path, the --gres=none launcher, the packing check, and the re-pin's routes, sparse refusal and validation/purge gates (86 tests) |
@@ -267,6 +267,15 @@ connection is gone)` (#2201 accepted that label on Linux only). The tee now igno
 ...)`): on every platform the STOP is `signal TERM`, and the living tee records it in `login.log`; the test requires
 both. Mutant `L-tee-dies-on-TERM` restores the old tee line (`mutants-ki127-20261215.txt`: killed). The state never
 differed: rc 2, no scancel, `AFTER SUBMITTED: ids=[...] stay queued`; before SUBMITTED, every path cancels every job.
+
+**The fetch prints the head of a failed member's stderr (the director, 2026-12-16; ens-build, PR <this PR>).** The rerun's main
+task 169 failed on one member's exit code 129 although every check passed. The fetch's 60-line tail of its .err held only
+the bottom of a native backtrace (an atexit callback during Python shutdown); the fault itself is at the top of the
+156 KB file. `ll5d_fetch.sh` now also prints `== HEAD <path> (the first 8000 of N bytes)` before the tail, for the .err of
+every member whose row is not PASS and of every member of a task with no record. A PASS member gets none (a smoke's
+members keep their tails). Test `Fetch.test_a_non_pass_member_gets_the_head_of_its_stderr`; mutants `F-no-err-head` and
+`F-err-head-on-pass`. The fetch pin and the launcher's sha moved (`fill_ll5d_pins.py`), so a fetch with this launcher
+needs its own GO; the rerun's END fetch uses the bound 4a9dcb66.
 
 ## Still owed
 

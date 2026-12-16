@@ -1043,6 +1043,40 @@ class Fetch(unittest.TestCase):
         self.assertIn("== TAIL debug: a member name that is not a plain name (not read)", r.stdout)
         self.assertIn("== FILE debug/debug-run.json", r.stdout)
 
+    def test_a_non_pass_member_gets_the_head_of_its_stderr(self):
+        """The director, 2026-12-16 (rerun task 169: a member wrote its products, then crashed at interpreter exit; the
+        60-line tail held only the bottom of the backtrace): every member whose row is not PASS, and every member of a
+        task with no record, also gets the first 8000 bytes of its .err. A PASS member gets none, in a production PW
+        (no tails at all) or a smoke (tails, no head); an .out never gets a head."""
+        pw = self.d / "ps/ensemble-ll5d-rerun-20261209T120000Z"
+        for d in ("main/task-0/logs", "main/task-1/logs"):
+            (pw / d).mkdir(parents=True)
+        (pw / "main/task-0/launch-run.json").write_text(json.dumps(
+            {"attempts": {"m1": {"verdict": "PASS"}, "m2": {"verdict": "STOP"}}}))
+        err = b"FAULT-HEAD Fatal Python error\n" + b"x" * (8000 - 30) + b"BEYOND-8000\n" + b"y\n" * 200 + b"TAIL-END\n"
+        (pw / "main/task-0/logs/m2.err").write_bytes(err)
+        (pw / "main/task-0/logs/m2.out").write_text("M2-OUT\n")
+        (pw / "main/task-0/logs/m1.err").write_text("M1-ERR-PASS\n")
+        (pw / "main/task-1/logs/m3.err").write_text("NO-RECORD-ERR\n")     # task-1 has no launch-run.json
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"== HEAD main/task-0/logs/m2.err (the first 8000 of {len(err)} bytes)\nFAULT-HEAD", r.stdout)
+        head = r.stdout.split("== HEAD main/task-0/logs/m2.err")[1].split("== TAIL main/task-0/logs/m2.err")[0]
+        self.assertNotIn("BEYOND-8000", head)
+        self.assertIn("== TAIL main/task-0/logs/m2.err", r.stdout)
+        self.assertIn("TAIL-END", r.stdout)
+        self.assertNotIn("== HEAD main/task-0/logs/m2.out", r.stdout)
+        self.assertNotIn("M1-ERR-PASS", r.stdout)
+        self.assertIn("== HEAD main/task-1/logs/m3.err (the first 8000 of 14 bytes)\nNO-RECORD-ERR", r.stdout)
+        smoke = self.d / "ps/ensemble-debug-ll5d-rerun-20261209T120000Z"
+        (smoke / "debug/logs").mkdir(parents=True)
+        (smoke / "debug/debug-run.json").write_text(json.dumps({"attempts": {"m1": {"verdict": "PASS"}}}))
+        (smoke / "debug/logs/m1.err").write_text("SMOKE-ERR\n")
+        r = self.go("fetch", smoke.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== TAIL debug/logs/m1.err\nSMOKE-ERR", r.stdout)
+        self.assertNotIn("== HEAD", r.stdout)
+
 
 # ---------------------------------------------------------------------------------------- the reference fetcher
 
