@@ -294,7 +294,9 @@ class T3Job(unittest.TestCase):
                      'if [ -n "$FS4_SACCT_LAG" ]; then c="$FS4_SACCT_LAG_DIR/$2"; k=$(cat "$c" 2>/dev/null || echo 0)\n'
                      '  echo $((k + 1)) > "$c"; [ "$k" -ge "$FS4_SACCT_LAG" ] || s=RUNNING; fi\n'
                      'echo "$s|${r#*|}"\n[ -z "$FS4_SACCT_TWICE" ] || echo "$s|${r#*|}"\n[ -z "$FS4_SACCT_RC1" ] || exit 1\n',
-            "sleep": '#!/bin/bash\nexit 0\n',  # the guard's re-reads of sacct, without the wait
+            # the guard's re-reads of sacct (sleep 10) skip the wait; every other sleep is real, so the node barrier
+            # polls once a second as on Slurm (E5 read 2: a no-op sleep let an early step spend its 120 polls at once)
+            "sleep": '#!/bin/bash\n[ "$*" = 10 ] && exit 0\nexec /bin/sleep "$@"\n',
         }
         for name, text in stubs.items():
             (b / name).write_text(text)

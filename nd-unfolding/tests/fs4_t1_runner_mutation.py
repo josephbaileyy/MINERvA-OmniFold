@@ -12,6 +12,7 @@ named test. Each mutant runs only its named test (unittest -k).
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -190,6 +191,8 @@ MUTATIONS = [
 def run_suite(nd: Path, test: str | None = None) -> tuple:
     env = {"PYTHONDONTWRITEBYTECODE": "1", "PATH": f"{Path(sys.executable).parent}:/usr/bin:/bin",
            "HOME": str(nd.parent)}
+    if os.environ.get("TMPDIR"):  # E5 read 2: the child suite's temp dirs stay under the driver's private base
+        env["TMPDIR"] = os.environ["TMPDIR"]
     cmd = [sys.executable, "-B", "-W", "ignore", "-m", "unittest", f"nd-unfolding/tests/{T}.py"]
     p = subprocess.run(cmd + (["-k", test] if test else []),
                        cwd=nd.parent, capture_output=True, text=True, timeout=1800, env=env)

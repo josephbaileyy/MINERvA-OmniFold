@@ -164,16 +164,26 @@ lines (a positional difflib map; the diffstat's 13 counts both sides): the smoke
     `fs4t1_readout`: 46 modules under nd-unfolding/ and 2d-unfolding/. It lists every line naming a GPU or device API
     and every `device`/`device_type` key in a dict literal, a call keyword or a subscript. Results:
     - No dict literal anywhere has a `device` or `device_type` key.
-    - The only call keywords are `device="cpu"` (`s5n_pseudo.py:273`, `s5e_trace.py:417`) and `device=args.device`
+    - The only call keywords are `device="cpu"` (`s5n_pseudo.py:273`, `s5e_trace.py:417`); `device=device` in
+      `unfold_2d_omnifold_unbinned.py:400` (`_make_bkg_classifier`'s XGBoost branch), which takes its caller's value:
+      the T1 path calls it only with `estimator="lgbm"` and `device="cpu"`; and `device=args.device`
       inside the CLI `main()` of `unfold_nd_omnifold_unbinned.py` (:674, default "cpu" at :707) and of
       `unfold_2d_omnifold_unbinned.py` (:1352). The T1 job calls neither main.
     - The parameter maps that reach an estimator are literal: the probe's `CANDIDATES`
       (`estimator_stability_probe.py:73-78`: `crossfit_k`, `min_child_samples`), `s5n_pseudo.refine_params` (:235-237:
       `random_state` plus `config_params`), and fb_pilot's forced params (`fb_pilot_probe.py:213`: only
       `forcedbins_filename` and `max_bin`, merged at :262 and :267).
-    So no override can put a GPU device on any estimator.
+    - The caller-supplied map in `s5e_trace.refine_variant` (:413, read 2) comes only from `s5e_trace.main` (:526):
+      `{"n_estimators", "num_leaves"}` from `--refine-cap`. `refine_variant` is reached only through
+      `measured_side`'s `refine_override`. Every call of `measured_side` in the closure passes `None`:
+      `s5p_numerics.py:113` (the runner T1's rows use) and `rounding_mechanism_probe.py:326`, whose wrapper at :306
+      forwards its caller's value, i.e. `s5p_numerics`'s `None`. `s5p_universe` names it only in its docstring (:20).
+    So no override can put a GPU device on any estimator. The scan is static: it does not trace computed keys or maps
+    read from files, argv or the environment. The maps that reach an estimator are the literal ones listed here.
 - **The charge rule comes first (binding read 1's MAJOR 1, by design).** As in E4, the job writes `charge/<jobid>`
-  before any refusal: the compute-director's serial charge ruling counts a job refused at start against the next.
+  before every start refusal except the three that make recording impossible or meaningless: a missing argument,
+  a malformed STEP_LEFT and a non-numeric job id (lines 41–46, before the ledger at 48). The compute-director's serial
+  charge ruling counts a job refused at start against the next.
   The lane-count refusal therefore comes after that one empty marker, like every other start refusal (QOS,
   TimeLimit, family). `test_e5_t0_lanes_is_an_integer_from_1_to_8` now asserts that the refused job is in the
   ledger and that its mode log is absent.
@@ -198,8 +208,11 @@ lines (a positional difflib map; the diffstat's 13 counts both sides): the smoke
   run of `test_e5_t0_lanes_is_an_integer_from_1_to_8` STOPped its T0_LANES=4 prep with "node 0: another node
   stopped before every step started". That means some node's lanes failed first, but the temp dirs were removed, so
   that node's reason is lost. In about 17 runs of that test since (6 full suites and 11 targeted runs, load 13–35),
-  it never failed again. The assertion now prints every node's STOP reason, so a recurrence names its cause. The
-  mutation receipts at the final head are the larger sample.
+  it never failed again. Read 2 named the likely cause: the test's stand-in `sleep` was a no-op, so an early node
+  step could spend its 120 barrier polls in moments, while a peer step was still starting under load. It then
+  STOPped "a step was not created", and the other nodes report "another node stopped". The stand-in now skips
+  only the sacct guard's `sleep 10`, and every other sleep (the barrier's) is real. The assertion also prints every
+  node's STOP reason.
 - **Binding order.** As E4: T1's runner bytes are bound only after the T0 rerun's smoke PASSes on these parent bytes.
 
 ## The gate's per-unfold basis for T1 rows (LR's E2 term 3)

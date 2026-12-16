@@ -2,11 +2,18 @@
 # fs4 T1 mutation receipts at a pinned head, from the clean dev worktree (ops slot 2 GO, 2026-12-14).
 #   mut-driver.sh <40-hex head> <worktree> <out dir>
 # Refuses unless HEAD is exactly <head>, the tree is clean (tracked and untracked), and <out dir> does not exist.
-# MUT_TMPDIR (required, E5): an existing private mode-0700 temp base. The runners' temp files go under it, never /tmp.
+# MUT_TMPDIR (required, E5): an existing private mode-0700 temp base, exported as TMPDIR. The runners and their child
+# suites make their temp dirs under it (the runner harness passes TMPDIR to its child, read 2).
 set -u
 WANT=${1:?head}; WT=${2:?worktree}; O=${3:?out dir}
 [[ "$WANT" =~ ^[0-9a-f]{40}$ ]] || { echo "refusing: head '$WANT' is not 40-hex" >&2; exit 2; }
 [ ! -e "$O" ] || { echo "refusing: $O exists" >&2; exit 2; }
+# MUT_TMPDIR is checked before anything is created (read 2): it must already exist, be a real directory (not a
+# symlink) at mode 0700, be absolute, and lie outside <out dir>.
+MT="${MUT_TMPDIR:-}"
+[[ "$MT" == /* ]] && [ -d "$MT" ] && [ ! -L "$MT" ] && [ "$(stat -c %a "$MT")" = 700 ] \
+  || { echo "refusing: MUT_TMPDIR '${MT}' is not an existing absolute 0700 directory" >&2; exit 2; }
+case "$MT/" in "${O%/}/"*) echo "refusing: MUT_TMPDIR is inside <out dir>" >&2; exit 2 ;; esac
 cd "$WT" || exit 2
 HEADNOW=$(git rev-parse HEAD) || exit 2
 [ "$HEADNOW" = "$WANT" ] || { echo "refusing: HEAD $HEADNOW != $WANT" >&2; exit 2; }
@@ -15,8 +22,7 @@ PY=/home/agent/miniconda3/bin/python3
 [ -x "$PY" ] || { echo "refusing: $PY missing" >&2; exit 2; }
 mkdir -p "$O" || exit 2
 export PATH=/home/agent/miniconda3/bin:$PATH PYTHONPATH= OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-  PYTHONDONTWRITEBYTECODE=1 TMPDIR="${MUT_TMPDIR:?a private 0700 temp base}"
-[ -d "$TMPDIR" ] && [ "$(stat -c %a "$TMPDIR")" = 700 ] || { echo "refusing: TMPDIR $TMPDIR is not a 0700 dir" >&2; exit 2; }
+  PYTHONDONTWRITEBYTECODE=1 TMPDIR="$MT"
 FILES="fs4_t1_entry.py fs4_t1_members.py fs4_t1_queue.py fs4_t1_queue.sha256 fs4_t1_prep_probe.py sbatch_fs4_t1.sh sbatch_fs4_t0.sh tests/fs4_t1_derived.py tests/test_fs4_t1_entry.py tests/fs4_t1_entry_mutation.py tests/test_fs4_t1_members.py tests/fs4_t1_members_mutation.py tests/test_fs4_t1_runner.py tests/fs4_t1_runner_mutation.py tests/test_fs4_t1_prep_probe.py tests/fs4_t1_prep_probe_mutation.py"
 ver=$("$PY" -c 'import sys, numpy
 try:
