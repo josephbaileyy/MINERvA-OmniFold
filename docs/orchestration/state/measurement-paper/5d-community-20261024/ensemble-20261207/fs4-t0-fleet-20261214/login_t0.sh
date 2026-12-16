@@ -3,8 +3,9 @@
 # `bash -s <mode> <M>` on a NERSC login node. The 12-10 CHAIN-PLAN bodies (C1 deploy, C2 queue, C3 smoke, F1 full) made
 # into gates, at ruling C's terms (step4/t0-fix/README.md) and STEP-A-PLAN.md's: the NEW root fs4-20261210b and its
 # deploy, the queue's 15 sums, the three input pins; smoke = GPU debug, 2 nodes, 00:30:00 with CAP_LEFT 0.60 and the F0b
-# product; full = GPU regular, 8 nodes, 00:45:00, CAP_LEFT 4.0 (DIR-ORDER-T0-GPU-REBIND-20261215: the sbatch flags SB
-# override the job script's CPU header; Slurm reads back gpu_debug / gpu_regular on m3246_g). Each mode is its own GO and
+# product; full = GPU regular, 8 nodes, 00:45:00, CAP_LEFT 4.0 (DIR-ORDER-T0-GPU-REBIND-20261215: SB with each mode's
+# -N and -q overrides the job script's CPU header; Slurm reads back gpu_debug / gpu_regular, Features=gpu on m3246_g).
+# Each mode is its own GO and
 # window; nothing chains. Any failed check prints "STOP: <why>" and exits nonzero; a pass ends "<MODE>-OK ...".
 # The SUMS block below is GENERATED (make_t0_fleet.py): the deploy's bound files' blobs at M, checked against M by the
 # launcher before it connects and against the clone here, in every mode.
@@ -31,8 +32,9 @@ F0B_SHA=fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182
 D=$OUT-deploy
 QN=15                     # fs4_t0_queue.sha256's files at the root (STEP-A-PLAN.md: 15 OK, not the 12-10 13)
 SMOKE_TASKS=16            # smoke.tsv's rows (STEP-A-PLAN.md: smoke 16 [8, 8])
-# The GPU bind, verbatim from login_arrays_a.sh:275 but for -N, which each mode gives (2 smoke, 8 full); on the command
-# line it overrides sbatch_fs4_t0.sh's #SBATCH --account=m3246 --constraint=cpu --qos.
+# The GPU bind, verbatim from arrays-a-20261210/login_arrays_a.sh:279 (at c235a9d1) but for -N, which each mode gives
+# (2 smoke, 8 full); with each mode's -q, on the command line it overrides sbatch_fs4_t0.sh's #SBATCH --account=m3246
+# --constraint=cpu --qos.
 SB=(-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue)
 LANES=8                   # the job's T0_LANES (1-8; DIR-ORDER-T0-GPU-REBIND-20261215 (2)): a cap is a commit here
 stop() { local rc=$1; shift; echo "STOP: $*"; exit "$rc"; }
@@ -138,12 +140,13 @@ submit() {   # submit <job name> <QOS ERE> <nodes> <TimeLimit> <sbatch args...>:
   q=$(printf '%s\n' "$rb" | sed -n 's/^QOS=//p'); n=$(printf '%s\n' "$rb" | sed -n 's/^NumNodes=//p')
   t=$(printf '%s\n' "$rb" | sed -n 's/^TimeLimit=//p'); a=$(printf '%s\n' "$rb" | sed -n 's/^Account=//p')
   f=$(printf '%s\n' "$rb" | sed -n 's/^Features=//p')
-  if [ "$rc" = 0 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
+  if [ "$rc" = 0 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [ "$f" = gpu ] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
     echo "SUBMITTED JobId=$id JobName=$jn Account=$a QOS=$q NumNodes=$n TimeLimit=$t Features=$f"
     return 0
   fi
-  scancel "$id"; echo "scancel_rc=$?"
-  stop 5 "Slurm's readback of $id is not $jn / m3246_g / $qre / $nn nodes / $tl (rc $rc): cancelled"
+  scancel "$id"; sc=$?; echo "scancel_rc=$sc"
+  [ "$sc" = 0 ] || stop 5 "Slurm's readback of $id is not $jn / m3246_g / gpu / $qre / $nn nodes / $tl (rc $rc), and scancel exited $sc: the job may still be queued"
+  stop 5 "Slurm's readback of $id is not $jn / m3246_g / gpu / $qre / $nn nodes / $tl (rc $rc): cancelled"
 }
 none_queued() {   # no fs4_t0_ job of ours is pending or running
   local q

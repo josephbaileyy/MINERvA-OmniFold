@@ -110,10 +110,10 @@ bash connect_fs4_t0.sh <launcher sha256> <ACK-COV2D-FS4T0<FAMILY>-…> <mode> <M
 ## GPU bind (DIR-ORDER-T0-GPU-REBIND-20261215, refill 2026-12-16)
 
 - **Submit flags.** `SB=(-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue)` is copied verbatim from
-  `arrays-a-20261210/login_arrays_a.sh:275`, except `-N`, which each mode sets. On the sbatch command line these flags
+  `arrays-a-20261210/login_arrays_a.sh:279` (at c235a9d1), except `-N`, which each mode sets. On the sbatch command line these flags
   override the job script's `#SBATCH --account=m3246 --constraint=cpu --qos`.
 - **Readback.** The readback requires `Account=m3246_g` and exactly `gpu_debug` (smoke) or `gpu_regular` (full), and
-  prints `Features`. The full job is told `gpu_regular`, which the job script's QOS check matches exactly.
+  requires `Features=gpu` (the `-C gpu` override took). A failed scancel after a mismatch says so instead of "cancelled". The full job is told `gpu_regular`, which the job script's QOS check matches exactly.
 - **Lanes.** `LANES=8` in the login reaches the job as `T0_LANES` through `env -i`. A lane cap is a commit to that
   line, so it gets a new login sha and a new GO.
 - **Window token.** The cov2d window token for smoke or full should reserve GPU node-hours. The launcher only reads
