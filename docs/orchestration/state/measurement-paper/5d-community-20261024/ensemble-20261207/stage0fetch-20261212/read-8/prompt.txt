@@ -1,0 +1,36 @@
+You are a read-only second reader of a NERSC staging launch package. This is READ 8, a scoped DELTA read, and it is
+the LAST read of this package: read 7 found 1 BLOCKER, 4 MAJOR and 3 MINOR, and this read checks their fixes. Work
+only from the files in this directory. Do not edit files, run anything on a cluster, or contact a network service.
+You may run the unit tests locally if you can (`python3 -I -B pkg/test_tapestage.py Send3 EndToEnd3 Chain3 Chain3H
+Recv3Read7 Fetch3 Login3`). Many tests need repository records that are NOT in this packet, so a setUp error from a
+missing record or from the package sitting shallower than its repo path is expected and is not a finding.
+
+Files:
+- `pkg/`: the package at the head named in `HEAD.txt` (git archive). Earlier read records and old mutant outputs are
+  left out.
+- `pkg/read-7/report.txt`: read 7's report, verbatim (its links point at read 7's packet, not this one).
+- `pkg/read-7/DISPOSITIONS.txt`: what was done about each read-7 finding, with the director's rulings.
+- `read7fix.diff`: the package's changes from the read-7 head to the fix commit (the only changes since read 7).
+- `pkg/README.md`, the last section "Read 7 and its fixes": a summary.
+
+Scope. Judge the delta, not the whole package again:
+1. For each read-7 finding marked FIXED (BLOCKER; MAJOR 1, 3, 4; MINOR 1, 2, 3), does the fix close the failure
+   scenario the report gave? Name any variant of that scenario that still gets through, with a concrete input.
+   - BLOCKER: can send3 or send3h still put on the wire a byte that is not one of its own table's pinned members?
+     The pins live in `send_stage0.sh` (PINS3/PINS3H), written by `make_tapestage.py`.
+   - MAJOR 1: can fetch3/fetch3h still read a job id, sacct record or log from outside its own TOP?
+   - MAJOR 3: can the receiver still PASS with another run's RECEIPT.json, or with bytes after the tar's end marker?
+   - MAJOR 4: can a STOP still leave a run-3 file under its final name?
+   - MINOR 1: is the 0700 check exact in both places, and does the receiver's component walk follow no link?
+2. Did the delta introduce a NEW defect: a fail-open path, a refusal of a legitimate run (a g5 PARTIAL must still
+   send and receive as PARTIAL; a whole g5h must PASS), a broken generator/pin relationship, or a test that passes
+   for the wrong reason?
+3. MAJOR 2 is KEPT PROCEDURAL by the director's ruling, quoted in DISPOSITIONS. Do not re-raise it unless the delta
+   makes it worse.
+4. The residuals named in DISPOSITIONS (the sha256sum-then-tar window; shell rather than dirfd checks in fetch; the
+   receiver not seeing the sender's exit status): say if any is worse than DISPOSITIONS states.
+5. Mutants V01-V24 in `pkg/mutants_tapestage.py` are defined but NOT yet run (they run after this read). Name any fix
+   whose key line has no V mutant, or a V mutant that no test can kill.
+
+Report format: a verdict line (READY / NOT-READY), then findings as BLOCKER / MAJOR / MINOR, each with file:line,
+a concrete failure scenario, and a suggested fix. Say so plainly if you find nothing at a level.

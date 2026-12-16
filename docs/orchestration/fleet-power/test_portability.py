@@ -36,7 +36,7 @@ P_LAUNCHERS = [E + p for p in (
     "refree-leg-20261210/connect_refree.sh", "verify-arrays-20261211/connect_verify.sh",
     "model-spread-b-20261211/connect_ms.sh", "tapestage-20261212/connect_tapestage.sh",
     "stage0fetch-20261212/connect_tapestage.sh", "ll5d-datacentral-mprime-20261213/connect_dc.sh",
-    "f0-20261213/stage/connect_f0_stage.sh")]
+    "f0-20261213/stage/connect_f0_stage.sh", "laterals139-rebind-20261215/connect_rebind.sh")]
 E_LAUNCHERS = [V + "eav139_order3_connect.sh", V + "eav139_order3_stage_connect.sh"]
 NONE_LAUNCHERS = [V + "cleanup-r7/o3r7-cleanup.sh"]
 
