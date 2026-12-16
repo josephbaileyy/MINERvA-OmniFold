@@ -1,7 +1,7 @@
 # fs4 T0 rerun: the gated fleet driver (power-predicate lane)
 
 This package launches the fs4 T0 rerun from the omni-fleet host. It covers tier3-design's step-A plan (PR #2189,
-`STEP-A-PLAN.md` and `receipts-012d9cc6/pins-at-M.txt`) and fs4-readout's fetch spec. Every digest in the scripts
+`STEP-A-PLAN.md` and `receipts-c235a9d1/pins-at-M.txt`) and fs4-readout's fetch spec. Every digest in the scripts
 is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not copy them from here.
 
 ## Files
@@ -26,8 +26,8 @@ from ops/director, because the hub file is not in this repo.
 |---|---|---|---|---|
 | deploy | `deploy <M>` | `ACK-COV2D-FS4T0DEPLOY-…` | `-` | clone into `$OUT-deploy`, check out M, M on origin/main, bound files at M |
 | queue | `queue <M>` | `…FS4T0QUEUE-…` | `-` | `fs4_t0_queue.py` into `$OUT`, 15 queue files against the deploy's sums, 3 input pins |
-| smoke | `smoke <M>` | `…FS4T0SMOKE-…` | names `fs4_t0_smoke` | debug, 2 nodes, 00:30:00, CAP 0.60, F0b; Slurm readback, scancel on mismatch |
-| full | `full <M>` | `…FS4T0FULL-…` | names `fs4_t0_full` | `--qos=regular --nodes=8 --time=00:45:00`, CAP 4.0; needs a committed `full-go.txt` (below) |
+| smoke | `smoke <M>` | `…FS4T0SMOKE-…` | names `fs4_t0_smoke` | GPU bind `SB` + `-N 2 -q debug --time=00:30:00`, CAP 0.60, F0b; readback Account=m3246_g, QOS=gpu_debug exactly, scancel on mismatch |
+| full | `full <M>` | `…FS4T0FULL-…` | names `fs4_t0_full` | GPU bind `SB` + `-N 8 -q regular --time=00:45:00`, job told `gpu_regular`, CAP 4.0; readback QOS=gpu_regular exactly; needs a committed `full-go.txt` (below) |
 | fetch smoke | `fetch smoke <job>` | `…FS4T0FETCHSMOKE-…` | `-` | sacct (one record, name, ended), then tar of the fixed list |
 | fetch full | `fetch full <job>` | `…FS4T0FETCHFULL-…` | `-` | same, for the full run |
 
@@ -87,7 +87,8 @@ stdin cannot consume the rest of a `bash -s` script.
 
 ## Step-A inputs (tier3-design, #2189)
 
-M = `012d9cc6554d6af69a49a1ec621746a7c1932c31`. OUT = `/pscratch/sd/j/josephrb/fs4-20261210b`, D = `$OUT-deploy`;
+M = `c235a9d139955c2219603e7d44bb41c2f09b901a` (re-pinned 2026-12-16 after the GPU re-bind of sbatch_fs4_t0.sh, #2225;
+was 012d9cc6; only sbatch_fs4_t0.sh moved). OUT = `/pscratch/sd/j/josephrb/fs4-20261210b`, D = `$OUT-deploy`;
 both must be new. The bound list is tier3's 15 files in tier3's order, plus the T0 path's 19-module nd-unfolding
 import closure: 34 files (`make_t0_fleet.py` TIER3 + CLOSURE; `test_t0_fleet.Bound` recomputes the closure). The
 input pins (npz, bkg, F0b) are in the login's constants block. The generator reads every bound file at `STEP_A_M`
@@ -105,6 +106,23 @@ python3 -B make_t0_fleet.py [--check]
 # a launch (after the director's GO by launcher sha and cov2d's window with this mode's token)
 bash connect_fs4_t0.sh <launcher sha256> <ACK-COV2D-FS4T0<FAMILY>-…> <mode> <M | kind job> [--check-only]
 ```
+
+## GPU bind (DIR-ORDER-T0-GPU-REBIND-20261215, refill 2026-12-16)
+
+- **Submit flags.** `SB=(-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue)` is copied verbatim from
+  `arrays-a-20261210/login_arrays_a.sh:279` (at c235a9d1), except `-N`, which each mode sets. On the sbatch command line these flags
+  override the job script's `#SBATCH --account=m3246 --constraint=cpu --qos`.
+- **Readback.** The readback requires `Account=m3246_g` and exactly `gpu_debug` (smoke) or `gpu_regular` (full), and
+  requires `Features=gpu` (the `-C gpu` override took). A failed scancel after a mismatch says so instead of "cancelled". The full job is told `gpu_regular`, which the job script's QOS check matches exactly.
+- **Lanes.** `LANES=8` in the login reaches the job as `T0_LANES` through `env -i`. A lane cap is a commit to that
+  line, so it gets a new login sha and a new GO.
+- **Window token.** The cov2d window token for smoke or full should reserve GPU node-hours. The launcher only reads
+  the `reserve=` line; it does not check it.
+
+- **Checks for the refill.** `test_t0_fleet.py`: 60 OK, 0 skips. Change-only mutants: run 5 at 52cfdb86,
+  `mutants-run5.txt`, 16 of 16 killed. The outside read (codex-school gpt-6.2-sol high, excerpt packet: the whole
+  package trips P01) is in `reads/read1-codex-school-refill-20261216/`. Its dispositions are in that folder's `run.txt`, which also
+  notes the first packet the P01 filter refused. Nothing was sent for that packet.
 
 ## Open
 

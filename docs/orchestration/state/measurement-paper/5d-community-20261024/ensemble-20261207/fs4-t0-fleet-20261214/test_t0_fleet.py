@@ -694,7 +694,7 @@ class Login(unittest.TestCase):
             NPZ_SHA=self.inputs["NPZ"][1], BKG_SHA=self.inputs["BKG"][1], F0B_SHA=self.inputs["F0B"][1])))
         self.stub("bin/qbash", f'cp {self.queue}/* "$7"/ 2>/dev/null || {{ mkdir -p "$7" && cp {self.queue}/* "$7"/; }}')
         self.stub("jbin/sbatch", 'printf "%s\\n" "$@" > "$D/sbatch-argv"; /usr/bin/env > "$D/sbatch-env"; echo "Submitted batch job 4242"')
-        self.readback("fs4_t0_smoke", "debug", "2", "00:30:00")
+        self.readback("fs4_t0_smoke", "gpu_debug", "2", "00:30:00")
         self.stub("bin/squeue", '[ -f "$D/squeue-out" ] && cat "$D/squeue-out"; exit 0')
         self.stub("bin/scancel", 'echo "$@" > "$D/scancel-argv"')
         self.stub("bin/sacct", 'printf "%s\\n" "$@" > "$D/sacct-argv"; [ -f "$D/sacct-out" ] && cat "$D/sacct-out"; exit 0')
@@ -707,8 +707,9 @@ class Login(unittest.TestCase):
         p.write_text(f"#!/bin/bash\nD={self.d}\n{body}\n")
         p.chmod(0o755)
 
-    def readback(self, jn, qos, nn, tl, jid="4242"):
-        self.stub("bin/scontrol", f'echo "JobId={jid} JobName={jn} UserId=x QOS={qos} NumNodes={nn} TimeLimit={tl} Other=1"')
+    def readback(self, jn, qos, nn, tl, jid="4242", acct="m3246_g", feat="Features=gpu "):
+        self.stub("bin/scontrol", f'echo "JobId={jid} JobName={jn} UserId=x Account={acct} QOS={qos} NumNodes={nn} '
+                                  f'TimeLimit={tl} {feat}Other=1"')
 
     def run_l(self, mode, m=None):
         env = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
@@ -889,30 +890,53 @@ class Login(unittest.TestCase):
         self.queued()
         rc, out = self.run_l("smoke")
         self.assertEqual(rc, 0, out)
-        self.assertIn("SUBMITTED JobId=4242 JobName=fs4_t0_smoke QOS=debug NumNodes=2 TimeLimit=00:30:00", out)
+        self.assertIn("SUBMITTED JobId=4242 JobName=fs4_t0_smoke Account=m3246_g QOS=gpu_debug NumNodes=2 TimeLimit=00:30:00 "
+                      "Features=gpu", out)
         self.assertEqual((self.d / "sbatch-argv").read_text().splitlines(), [
-            "--job-name=fs4_t0_smoke", f"--output={self.out}/%x_%j.out", f"{self.deploy}/nd-unfolding/sbatch_fs4_t0.sh",
+            "-A", "m3246_g", "-C", "gpu", "--gpus-per-node=4", "--exclusive", "--no-requeue", "-N", "2", "-q", "debug", "--time=00:30:00", "--job-name=fs4_t0_smoke", f"--output={self.out}/%x_%j.out", f"{self.deploy}/nd-unfolding/sbatch_fs4_t0.sh",
             "smoke", str(self.deploy), self.m, str(self.out), "0.60", str(self.inputs["F0B"][0])])
         env = dict(l.split("=", 1) for l in (self.d / "sbatch-env").read_text().splitlines() if "=" in l)
         self.assertEqual(env.get("HOME"), str(self.d))
+        self.assertEqual(env.get("T0_LANES"), "8", "the job's lanes are the login's LANES, through env -i")
+        # env -i: nothing else reaches sbatch (the outside read: SBATCH_* would steer it); bash adds only PWD/SHLVL/_
+        self.assertEqual(set(env) - {"PWD", "SHLVL", "_", "OLDPWD"}, {"HOME", "PATH", "T0_LANES"}, sorted(env))
         self.assertFalse(any(k.startswith("SLURM") for k in env))
         self.assertFalse((self.d / "scancel-argv").exists())
 
     def test_smoke_readback_mismatches_cancel(self):
         self.queued()
-        for jn, qos, nn, tl in (("fs4_t0_smokex", "debug", "2", "00:30:00"), ("fs4_t0_smoke", "regular", "2", "00:30:00"),
-                                ("fs4_t0_smoke", "debug", "1", "00:30:00"), ("fs4_t0_smoke", "debug", "2", "00:45:00")):
-            with self.subTest(readback=(jn, qos, nn, tl)):
+        G = "Features=gpu "
+        for jn, qos, nn, tl, acct, feat in (("fs4_t0_smokex", "gpu_debug", "2", "00:30:00", "m3246_g", G),
+                                            ("fs4_t0_smoke", "gpu_regular", "2", "00:30:00", "m3246_g", G),
+                                            ("fs4_t0_smoke", "debug", "2", "00:30:00", "m3246_g", G),
+                                            ("fs4_t0_smoke", "gpu_debug_preempt", "2", "00:30:00", "m3246_g", G),
+                                            ("fs4_t0_smoke", "gpu_debug", "2", "00:30:00", "m3246", G),
+                                            ("fs4_t0_smoke", "gpu_debug", "2", "00:30:00", "m3246_g", "Features=cpu "),
+                                            ("fs4_t0_smoke", "gpu_debug", "2", "00:30:00", "m3246_g", ""),
+                                            ("fs4_t0_smoke", "gpu_debug", "1", "00:30:00", "m3246_g", G),
+                                            ("fs4_t0_smoke", "gpu_debug", "2", "00:45:00", "m3246_g", G)):
+            with self.subTest(readback=(jn, qos, nn, tl, acct, feat)):
                 (self.d / "scancel-argv").unlink(missing_ok=True)
-                self.readback(jn, qos, nn, tl)
+                self.readback(jn, qos, nn, tl, acct=acct, feat=feat)
                 rc, out = self.run_l("smoke")
                 self.assertEqual(rc, 5, out)
                 self.assertIn("cancelled", out)
                 self.assertEqual((self.d / "scancel-argv").read_text().split(), ["4242"])
 
-    def test_smoke_accepts_a_debug_variant_and_a_node_range(self):
+    def test_a_failed_scancel_is_not_reported_as_cancelled(self):
+        """The outside read (2026-12-16): scancel exiting nonzero after a mismatch must not print "cancelled"."""
         self.queued()
-        self.readback("fs4_t0_smoke", "debug_preempt", "2-2", "00:30:00")
+        self.readback("fs4_t0_smoke", "debug", "2", "00:30:00")
+        self.stub("bin/scancel", 'echo "$@" > "$D/scancel-argv"; exit 1')
+        rc, out = self.run_l("smoke")
+        self.assertEqual(rc, 5, out)
+        self.assertIn("scancel exited 1: the job may still be queued", out)
+        self.assertNotIn("cancelled", out)
+        self.assertEqual((self.d / "scancel-argv").read_text().split(), ["4242"])
+
+    def test_smoke_accepts_a_node_range(self):
+        self.queued()
+        self.readback("fs4_t0_smoke", "gpu_debug", "2-2", "00:30:00")
         rc, out = self.run_l("smoke")
         self.assertEqual(rc, 0, out)
 
@@ -944,22 +968,32 @@ class Login(unittest.TestCase):
         for e in extra:
             (ls / e).write_text("x\n")
 
-    def test_full_submits_regular_8_nodes(self):
+    def test_full_submits_gpu_regular_8_nodes(self):
         self.queued()
         self.smoke_receipt()
-        self.readback("fs4_t0_full", "regular_1", "8", "00:45:00")
+        self.readback("fs4_t0_full", "gpu_regular", "8", "00:45:00")
         rc, out = self.run_l("full")
         self.assertEqual(rc, 0, out)
-        self.assertIn("SUBMITTED JobId=4242 JobName=fs4_t0_full", out)
+        self.assertIn("SUBMITTED JobId=4242 JobName=fs4_t0_full Account=m3246_g QOS=gpu_regular NumNodes=8 TimeLimit=00:45:00 "
+                      "Features=gpu", out)
         self.assertEqual((self.d / "sbatch-argv").read_text().splitlines(), [
-            "--qos=regular", "--nodes=8", "--time=00:45:00", "--job-name=fs4_t0_full", f"--output={self.out}/%x_%j.out",
+            "-A", "m3246_g", "-C", "gpu", "--gpus-per-node=4", "--exclusive", "--no-requeue", "-N", "8", "-q", "regular", "--time=00:45:00", "--job-name=fs4_t0_full",
+            f"--output={self.out}/%x_%j.out",
             f"{self.deploy}/nd-unfolding/sbatch_fs4_t0.sh", "full", str(self.deploy), self.m, str(self.out), "4.0",
-            "regular", "00:45:00"])
+            "gpu_regular", "00:45:00"])
+        for q in ("regular", "regular_1", "gpu_regular_1"):  # the GO names gpu_regular: no other form is read back
+            with self.subTest(qos=q):
+                (self.d / "sbatch-argv").unlink()
+                (self.d / "scancel-argv").unlink(missing_ok=True)
+                self.readback("fs4_t0_full", q, "8", "00:45:00")
+                rc, out = self.run_l("full")
+                self.assertEqual((rc, "cancelled" in out), (5, True), out)
+                self.assertEqual((self.d / "scancel-argv").read_text().split(), ["4242"])
         self.assertIn("pins: 2 input files ok", out)
 
     def test_full_refusals(self):
         self.queued()
-        self.readback("fs4_t0_full", "regular", "8", "00:45:00")
+        self.readback("fs4_t0_full", "gpu_regular", "8", "00:45:00")
         rc, out = self.run_l("full")
         self.assertEqual((rc, "READOUT is not 0" in out), (4, True), out)
         for kw, want in ((dict(readout="1"), "READOUT is not 0"), (dict(ended=15), "DONE is not 16"),
@@ -977,7 +1011,7 @@ class Login(unittest.TestCase):
         rc, out = self.run_l("full")
         self.assertEqual((rc, "log-full exists" in out), (3, True), out)
         (self.out / "log-full").rmdir()
-        self.readback("fs4_t0_full", "regular", "4", "00:45:00")
+        self.readback("fs4_t0_full", "gpu_regular", "4", "00:45:00")
         rc, out = self.run_l("full")
         self.assertEqual((rc, "cancelled" in out), (5, True), out)
 
