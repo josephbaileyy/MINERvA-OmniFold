@@ -13,7 +13,7 @@
 # (-F /dev/null), as connect_ensemble_stage.sh (whose gates, snapshot and step this file carries unchanged). Runs only
 # on the director's GO for THIS file's sha and that mode (and, for submit, M), inside cov2d's held window.
 # BLINDING (the director's binding rule, 2026-12-08): no pilot job may read anything under the staged root's .tape
-# (/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape: the stage-5 tar holds G2R and IBUCOV-F stage inputs). Before
+# (/pscratch/sd/j/josephrb/ensemble-stage-20261208/.tape: the stage-5 tar holds protected stage inputs). Before
 # a submit connects, every table file the login snapshot binds (bound.sha256 rows under tables/ and lr/) is hashed
 # against its bound digest in this checkout and scanned, with the snapshot itself, for a ".tape" path component; a
 # hit, a digest mismatch, no bound table rows, or a scan that cannot run refuses (exit 6). run_pilot.py refuses the
@@ -107,7 +107,7 @@ esac
 # <<< fleet portability
 SL=$HERE/login_refree.sh
 SF=$HERE/fetch_refree.sh
-SL_SHA=6dcc6d0e4e4c06868811b9d5c5c2dfb59dd0df3cf1dd190b2b90ae906d530410
+SL_SHA=7ae396b91d9d2a4cae62d9e7da61b0c76037872f5a8436080ec193e19064e86c
 SF_SHA=026d6d7a86eb42ed07790a6ebcc05b1d7b2e1793aab361707a2aac54f99fcf03
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
