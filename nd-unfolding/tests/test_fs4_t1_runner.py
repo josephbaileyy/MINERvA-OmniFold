@@ -44,7 +44,7 @@ def opt(cols, name):
 class T1Derived(unittest.TestCase):
     def test_the_job_is_its_bound_parent_with_only_the_tables_lines_changed(self):
         parent = (ND / DV.PARENT).read_bytes()
-        self.assertEqual(esp.sha256_path(ND / DV.PARENT), DV.PARENT_SHA256, "the parent is #2011's bound job")
+        self.assertEqual(esp.sha256_path(ND / DV.PARENT), DV.PARENT_SHA256, "the parent is #2225's bound job (E5)")
         self.assertEqual((ND / DV.DERIVED).read_text(), DV.derive(parent.decode(), DV.SBATCH_T1))
 
     def test_every_changed_line_is_in_an_allowlisted_class(self):
@@ -393,10 +393,13 @@ class T3Job(unittest.TestCase):
         calls = self.chain["prep"].srun
         steps = [c for c in calls if "bash" in c and len(c) > c.index("bash") + 3]  # lane steps carry args after -c <script>
         checks = [c for c in calls if c not in steps]  # each node's host check first: bash -c 'echo $(hostname) ...'
-        self.assertEqual(sorted(c[5] for c in checks), [f"--nodelist=nid{k}" for k in range(8)], "one check per node")
+        # E5: #2225's --gres=none on both srun lines (T1 steps are CPU-shaped: LightGBM on CPU, no GPU device)
+        self.assertTrue(calls and all(c[5] == "--gres=none" for c in calls), calls)
+        self.assertEqual(sorted(c[6] for c in checks), [f"--nodelist=nid{k}" for k in range(8)], "one check per node")
         # each step: srun ... --nodelist=<host> bash -c <step> _ <shard> <log> <cap> <k> <host> (T0's placement, #2011)
-        self.assertEqual(sorted(c[5] for c in steps), [f"--nodelist=nid{k}" for k in range(8)], "one lane step per node")
-        self.assertTrue(all(c[5] == f"--nodelist={c[-1]}" and c[-1] == f"nid{c[-2]}" for c in steps), steps)
+        self.assertEqual(sorted(c[6] for c in steps), [f"--nodelist=nid{k}" for k in range(8)], "one lane step per node")
+        self.assertTrue(all(c[6] == f"--nodelist={c[-1]}" and c[-1] == f"nid{c[-2]}" for c in steps), steps)
+        self.assertIn("lanes=8", self.chain["prep"].stdout, "T0_LANES unset is 8 lanes")
         self.assertEqual({c[-3] for c in steps}, {"0.3"}, "each node's gate cap is CAP_LEFT/8")
         self.assertIn("cap_node=0.3", self.chain["prep"].stdout)
         prep_sums = (P / "SHA256SUMS").read_text()
@@ -420,7 +423,7 @@ class T3Job(unittest.TestCase):
         self.assertEqual((R / "READOUT").read_text().strip(), "0")
         self.assertEqual([c for c in p.srun if "bash" in c and len(c) > c.index("bash") + 3], [],
                          "the readout job runs no lanes (only its one node's host check)")
-        self.assertEqual([c[5] for c in p.srun], ["--nodelist=nid0"])
+        self.assertEqual([c[5:7] for c in p.srun], [["--gres=none", "--nodelist=nid0"]])  # E5: --gres=none
         lst = (self.OUT / "read" / "products-main.tsv").read_text().splitlines()
         self.assertEqual(len(lst), 202)
         man = (self.OUT / "read" / "fs4t1-manifest-main.json").read_text().split(" ")
@@ -598,6 +601,31 @@ class T3Job(unittest.TestCase):
         self.refused(self.job("prep", 8, qos="regular_1"), "log-prep")
         self.refused(self.job("prep", 8, tl="01:00:00"), "log-prep")
         self.assertEqual(self.job("prep", 8, qos="debug_preempt").returncode, 0, "debug_* is debug")
+
+    def test_e5_gpu_debug_is_the_only_gpu_qos(self):
+        """E5 (#2225 in kind): every T1 mode is debug 0:30, as T0's smoke, so it accepts the smoke's gpu_debug readback
+        and no other GPU QOS."""
+        self.refused(self.job("prep", 8, qos="gpu_regular"), "log-prep")
+        self.refused(self.job("prep", 8, qos="gpu_debugx"), "log-prep")
+        self.assertEqual(self.job("prep", 8, qos="gpu_debug").returncode, 0, "gpu_debug is the GPU debug readback")
+
+    def test_e5_t0_lanes_is_an_integer_from_1_to_8(self):
+        """E5 (#2225 in kind): P=${T0_LANES-8}, checked by the parent's own line before any queue read; env.log records
+        the lanes and MemTotal (a STOP test, as T0's: no 'unreadable' fallback)."""
+        for bad in ("", "9", "4x"):
+            with self.subTest(T0_LANES=bad):
+                self.env["T0_LANES"] = bad
+                p = self.job("prep", 8)
+                self.refused(p, "log-prep")
+                self.assertIn("T0_LANES", p.stderr)
+        self.env["T0_LANES"] = "4"
+        p = self.job("prep", 8)
+        self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+        self.assertIn("lanes=4", p.stdout)
+        log = (self.OUT / "log-prep" / "env.log").read_text()
+        self.assertIn("lanes: P=4 (T0_LANES 4)", log)
+        self.assertRegex(log, r"(?m)^MemTotal:\s+\d+ kB$")
+        self.assertNotIn("MemTotal: unreadable", log)
 
     def test_a_cap_that_does_not_fit_the_mode_reserve_refuses(self):
         self.refused(self.job("prep", 8, cap=3.4), "log-prep")  # 1530 s per node > 1800 - 300

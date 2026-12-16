@@ -61,7 +61,8 @@ case "$MODE" in
              SH=""; L="$OUT/log-readout-$ARG"; RESERVE_S=600 ;;
     *)    echo "[stab] refusing: mode $MODE" >&2; exit 2 ;;
 esac
-P=8; QOS_WANT=debug; TL_WANT=00:30:00
+P=${T0_LANES-8}; QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug
+[[ $P =~ ^[1-8]$ ]] || { echo "[stab] refusing: T0_LANES [$P] is not an integer from 1 to 8" >&2; exit 2; }
 case "$SLURM_JOB_NAME" in fs4t1_*) ;; *) echo "[stab] refusing: the job name ${SLURM_JOB_NAME:-none} is not in the fs4t1_ family" >&2; exit 2 ;; esac
 if [ "$MODE" = readout ]; then
     Q="$OUT/run.tsv"; NODES=1
@@ -78,7 +79,7 @@ SUMS="$D/nd-unfolding/fs4_t1_queue.sha256"
 JOBINFO=$(scontrol show job "$SLURM_JOB_ID" 2>/dev/null) || { echo "[stab] refusing: no scontrol readback of job ${SLURM_JOB_ID:-none}" >&2; exit 2; }
 QOS=$(printf '%s\n' "$JOBINFO" | tr ' ' '\n' | sed -n 's/^QOS=//p')
 TL=$(printf '%s\n' "$JOBINFO" | tr ' ' '\n' | sed -n 's/^TimeLimit=//p')
-case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*) ;; *) echo "[stab] refusing: QOS ${QOS:-none}, not $QOS_WANT" >&2; exit 2 ;; esac
+case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*|${QOS_GPU:-"$QOS_WANT"}) ;; *) echo "[stab] refusing: QOS ${QOS:-none}, not $QOS_WANT" >&2; exit 2 ;; esac
 [ "$TL" = "$TL_WANT" ] || { echo "[stab] refusing: TimeLimit ${TL:-none}, not $TL_WANT" >&2; exit 2; }
 TL_S=$(awk -v t="$TL" 'BEGIN { d = 0; i = index(t, "-"); if (i) { d = substr(t, 1, i - 1); t = substr(t, i + 1) }; if (split(t, a, ":") != 3) exit 1; print d * 86400 + a[1] * 3600 + a[2] * 60 + a[3] }') || { echo "[stab] refusing: TimeLimit $TL is not [D-]HH:MM:SS" >&2; exit 2; }
 fits() { awk -v c="$CAP_NODE" -v tl="$TL_S" -v e="$SECONDS" -v r="$RESERVE_S" 'BEGIN { exit !(c * 3600 <= tl - e - r) }'; }
@@ -132,6 +133,8 @@ done
 awk -v c="$CHARGED_S" -v n="$NODES" -v t="$TL_S" -v s="$STEP_LEFT" 'BEGIN { exit !(c + n * t <= s * 3600) }' || { echo "[stab] refusing: STOP to the compute-director: $CHARGED_S node-s charged + $NODES x $TL is more than the $STEP_LEFT node-h step (iv) had left" >&2; exit 2; }
 mkdir -p "$L/tasks"
 source "$D/setup_salloc_env.sh" > "$L/env.log" 2>&1
+echo "lanes: P=$P (T0_LANES ${T0_LANES-unset})" >> "$L/env.log"
+grep MemTotal /proc/meminfo >> "$L/env.log" 2>&1 || echo "MemTotal: unreadable" >> "$L/env.log"
 # The environment is prep's to establish, as the T0 smoke's (FD-STAB §11): it must import what the production unfold imports.
 python3 -c "import lightgbm, scipy, numpy" >> "$L/env.log" 2>&1 || { echo "[stab] refusing: the environment lacks lightgbm/scipy" >&2; exit 7; }
 python3 -VV >> "$L/env.log" 2>&1
@@ -141,7 +144,7 @@ NCPU=$(nproc)
 HOSTS=($(scontrol show hostnames "$SLURM_JOB_NODELIST" 2>> "$L/env.log"))
 [ "${#HOSTS[@]}" = "$NODES" ] || { echo "[stab] refusing: the job's host list has ${#HOSTS[@]} hosts, not $NODES" >&2; exit 7; }
 for k in $(seq 0 $((NODES - 1))); do
-    hn=$(srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --nodelist="${HOSTS[$k]}" bash -c 'echo "$(hostname) $(nproc)"' 2>> "$L/env.log")
+    hn=$(srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --gres=none --nodelist="${HOSTS[$k]}" bash -c 'echo "$(hostname) $(nproc)"' 2>> "$L/env.log")
     echo "node $k: host=${HOSTS[$k]} step='$hn' of $NCPU CPUs" >> "$L/env.log"
     [ "$hn" = "${HOSTS[$k]} $NCPU" ] || { echo "[stab] refusing: node $k's step is '$hn', not '${HOSTS[$k]} $NCPU'" >&2; exit 7; }
 done
@@ -216,7 +219,7 @@ pids=()
 for k in $(seq 0 $((NODES - 1))); do
     S="$OUT/$SH-node-$k.tsv"
     mkdir -p "$L/node-$k/tasks"
-    srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE$LANES$STEP_POST" _ "$S" "$L/node-$k" "$CAP_NODE" "$k" "${HOSTS[$k]}" &
+    srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --gres=none --nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE$LANES$STEP_POST" _ "$S" "$L/node-$k" "$CAP_NODE" "$k" "${HOSTS[$k]}" &
     pids+=($!)
 done
 rc=0; for p in "${pids[@]}"; do wait "$p"; r=$?; [ "$r" -eq 0 ] || rc=$r; done

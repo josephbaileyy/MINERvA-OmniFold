@@ -7,6 +7,11 @@ the test. E4 re-derivation (2026-12-14): every row of the #1975-parent table is 
 renumbered to the #2011 parent; the T0 fix's lines are inherited, and the rows on lines the fix added (the smoke's
 header and mode lines, its shard checks, its .end glob and the smoke-<n>-<k> shard name) carry the classes of the
 rows they replace. 70 rows, against 68.
+E5 re-derivation (2026-12-16): the parent moves to #2225's GPU re-bind (sha256 b5db39b9...). Every E4 row is kept with
+its change and classes, re-keyed (+1 from line 47, +3 from line 80); one row is new, 47 (qos-time-nodes): T1's P,
+QOS_WANT and TL_WANT line, now P=${T0_LANES-8} and QOS_GPU=gpu_debug, set before the parent's own lane-count check,
+which it keeps verbatim. #2225's other lines (the QOS case, env.log's lanes and MemTotal, --gres=none on both srun
+lines) are inherited byte for byte. 71 rows.
 
 An entry is {parent line number (1-based): (classes, kind, change)}. A change is ("tokens", [(old, new), ...]): every
 old token occurs in that line and is replaced; or ("lines", [line, ...]): the parent line is replaced by these lines
@@ -15,7 +20,7 @@ old token occurs in that line and is replaced; or ("lines", [line, ...]): the pa
 import fs4_t0_derived as DV
 
 PARENT = "sbatch_fs4_t0.sh"
-PARENT_SHA256 = "7d31a1f9d53dfcf246cc96a54fc87cc9e9c9e25131488a847633d20a0e4b4af9"  # #2011's T0 fix (T1 erratum E4)
+PARENT_SHA256 = "b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e"  # #2225's GPU re-bind (T1 erratum E5); was #2011's 7d31a1f9 (E4)
 DERIVED = "sbatch_fs4_t1.sh"
 
 # E2's five classes, the compute-director's readout job, and the comments that describe them.
@@ -45,24 +50,25 @@ CLS = {
     32: ("shard", "readout-job", "charge-guard"),
     41: ("prep-mode", "shard", "readout-job"),
     **{i: ("prep-mode",) for i in range(42, 45)},
-    47: ("qos-time-nodes", "root-family", "shard", "readout-job"),
-    48: ("shard",),
+    47: ("qos-time-nodes",),
+    48: ("qos-time-nodes", "root-family", "shard", "readout-job"),
     49: ("shard",),
-    **{i: ("shard", "prep-mode") for i in range(50, 56)},
-    57: ("names",),
+    50: ("shard",),
+    **{i: ("shard", "prep-mode") for i in range(51, 57)},
     58: ("names",),
-    67: ("prep-mode", "shard", "readout-job"),
-    69: ("prep-mode", "readout-job"),
-    **{i: ("prep-mode",) for i in range(70, 78)},
-    78: ("charge-guard",),
-    80: ("docs",),
-    **{i: ("prep-mode",) for i in range(93, 104)},
-    106: ("readout-job", "names"),
-    158: ("shard",),
-    166: ("prep-mode", "shard"),
-    174: ("prep-mode",),
-    177: ("prep-mode", "readout-job"),
-    **{i: ("readout-job",) for i in range(178, 188)},
+    59: ("names",),
+    68: ("prep-mode", "shard", "readout-job"),
+    70: ("prep-mode", "readout-job"),
+    **{i: ("prep-mode",) for i in range(71, 79)},
+    79: ("charge-guard",),
+    83: ("docs",),
+    **{i: ("prep-mode",) for i in range(96, 107)},
+    109: ("readout-job", "names"),
+    161: ("shard",),
+    169: ("prep-mode", "shard"),
+    177: ("prep-mode",),
+    180: ("prep-mode", "readout-job"),
+    **{i: ("readout-job",) for i in range(181, 191)},
 }
 
 SBATCH_T1 = {
@@ -129,8 +135,13 @@ SBATCH_T1 = {
     42: (CLS[42], "lines", []),
     43: (CLS[43], "lines", []),
     44: (CLS[44], "lines", []),
+    # E5: #2225's lane count and GPU QOS, in kind. T1 sets P where T0's modes did, before the parent's own check (kept
+    # verbatim); every T1 mode is debug 0:30, as T0's smoke, so it accepts the smoke's gpu_debug readback too.
     47: (CLS[47], "lines", [
-        'P=8; QOS_WANT=debug; TL_WANT=00:30:00',
+        'P=${T0_LANES-8}; QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug',
+        '[[ $P =~ ^[1-8]$ ]] || { echo "[stab] refusing: T0_LANES [$P] is not an integer from 1 to 8" >&2; exit 2; }',
+    ]),
+    48: (CLS[48], "lines", [
         'case "$SLURM_JOB_NAME" in fs4t1_*) ;; *) echo "[stab] refusing: the job name ${SLURM_JOB_NAME:-none} is not in the fs4t1_ family" >&2; exit 2 ;; esac',
         'if [ "$MODE" = readout ]; then',
         '    Q="$OUT/run.tsv"; NODES=1',
@@ -140,20 +151,20 @@ SBATCH_T1 = {
         'fi',
         '[ -s "$Q" ] || { echo "[stab] refusing: no queue $Q" >&2; exit 2; }',
     ]),
-    48: (CLS[48], "tokens", [('$MODE runs on $NODES nodes', '$MODE $ARG runs on $NODES nodes')]),
-    49: (CLS[49], "lines", [
+    49: (CLS[49], "tokens", [('$MODE runs on $NODES nodes', '$MODE $ARG runs on $NODES nodes')]),
+    50: (CLS[50], "lines", [
         '[ "$MODE" != run ] || [ "$(grep -vc \'^#\' "$Q")" -le 64 ] || { echo "[stab] refusing: a run job holds at most 64 rows" >&2; exit 2; }',
     ]),
-    50: (CLS[50], "lines", []),
     51: (CLS[51], "lines", []),
     52: (CLS[52], "lines", []),
     53: (CLS[53], "lines", []),
     54: (CLS[54], "lines", []),
     55: (CLS[55], "lines", []),
-    57: (CLS[57], "tokens", [('fs4_t0_queue.sha256', 'fs4_t1_queue.sha256')]),
+    56: (CLS[56], "lines", []),
     58: (CLS[58], "tokens", [('fs4_t0_queue.sha256', 'fs4_t1_queue.sha256')]),
-    67: (CLS[67], "lines", []),
-    69: (CLS[69], "lines", [
+    59: (CLS[59], "tokens", [('fs4_t0_queue.sha256', 'fs4_t1_queue.sha256')]),
+    68: (CLS[68], "lines", []),
+    70: (CLS[70], "lines", [
         'if [ "$MODE" != prep ]; then  # checked before anything is written, so a refusal leaves no trace',
         '    [ -s "$OUT/log-prep/DONE" ] && [ ! -e "$OUT/log-prep/STOP" ] && [ ! -e "$OUT/log-prep/FAILED" ] || { echo "[stab] refusing: no DONE receipt from prep" >&2; exit 2; }',
         '    n_s=$(grep -vc \'^#\' "$OUT/prep.tsv")',
@@ -181,7 +192,6 @@ SBATCH_T1 = {
         '    done',
         'fi',
     ]),
-    70: (CLS[70], "lines", []),
     71: (CLS[71], "lines", []),
     72: (CLS[72], "lines", []),
     73: (CLS[73], "lines", []),
@@ -189,7 +199,8 @@ SBATCH_T1 = {
     75: (CLS[75], "lines", []),
     76: (CLS[76], "lines", []),
     77: (CLS[77], "lines", []),
-    78: (CLS[78], "lines", [
+    78: (CLS[78], "lines", []),
+    79: (CLS[79], "lines", [
         "# Serial charge: sacct's measured ElapsedRaw x NNodes for every other job in the ledger, ended jobs only, read until",
         '# accounting shows it ended (12 reads, 10 s apart). Fails closed: a sacct failure, or no single ended row, refuses.',
         "ENDED='^(COMPLETED|FAILED|TIMEOUT|CANCELLED[^|]*|NODE_FAIL|OUT_OF_MEMORY|PREEMPTED|BOOT_FAIL|DEADLINE)[|][0-9]+[|][0-9]+$'",
@@ -212,10 +223,7 @@ SBATCH_T1 = {
         'awk -v c="$CHARGED_S" -v n="$NODES" -v t="$TL_S" -v s="$STEP_LEFT" \'BEGIN { exit !(c + n * t <= s * 3600) }\' || { echo "[stab] refusing: STOP to the compute-director: $CHARGED_S node-s charged + $NODES x $TL is more than the $STEP_LEFT node-h step (iv) had left" >&2; exit 2; }',
         'mkdir -p "$L/tasks"',
     ]),
-    80: (CLS[80], "tokens", [("the smoke's to establish (FD-STAB §11)", "prep's to establish, as the T0 smoke's (FD-STAB §11)")]),
-    93: (CLS[93], "lines", []),
-    94: (CLS[94], "lines", []),
-    95: (CLS[95], "lines", []),
+    83: (CLS[83], "tokens", [("the smoke's to establish (FD-STAB §11)", "prep's to establish, as the T0 smoke's (FD-STAB §11)")]),
     96: (CLS[96], "lines", []),
     97: (CLS[97], "lines", []),
     98: (CLS[98], "lines", []),
@@ -224,7 +232,10 @@ SBATCH_T1 = {
     101: (CLS[101], "lines", []),
     102: (CLS[102], "lines", []),
     103: (CLS[103], "lines", []),
-    106: (CLS[106], "lines", [
+    104: (CLS[104], "lines", []),
+    105: (CLS[105], "lines", []),
+    106: (CLS[106], "lines", []),
+    109: (CLS[109], "lines", [
         'echo "[stab] mode=$MODE job=$SLURM_JOB_ID host=$(hostname) pin=$PIN nodes=$NODES lanes=$P cap_left=$CAP_LEFT cap_node=$CAP_NODE start=$(date -u +%FT%TZ)"',
         'if [ "$MODE" = readout ]; then',
         "    # E2 (the compute-director's ruling): fs4-readout's T1 manifest and readout (W-T1e) on the set's products, in this",
@@ -242,8 +253,8 @@ SBATCH_T1 = {
         '    exit 0',
         'fi',
     ]),
-    158: (CLS[158], "tokens", [('$SH-$NODES-$k', '$SH-node-$k')]),
-    166: (CLS[166], "lines", [
+    161: (CLS[161], "tokens", [('$SH-$NODES-$k', '$SH-node-$k')]),
+    169: (CLS[169], "lines", [
         'sums_rc=0',
         'if [ "$MODE" = prep ]; then',
         '    ( cd "$OUT" && find sets prep -type f -print0 | sort -z | xargs -0 sha256sum ) > "$L/SHA256SUMS" || sums_rc=$?',
@@ -252,8 +263,8 @@ SBATCH_T1 = {
         '    [ "$(grep -c . "$L/SHA256SUMS")" -eq "$(grep -vc \'^#\' "$Q")" ] || [ "$sums_rc" -ne 0 ] || sums_rc=1',
         'fi',
     ]),
-    174: (CLS[174], "tokens", [(' "$OUT"/log-smoke/node-*/"$id.end"', '')]),
-    177: (CLS[177], "lines", [
+    177: (CLS[177], "tokens", [(' "$OUT"/log-smoke/node-*/"$id.end"', '')]),
+    180: (CLS[180], "lines", [
         'if [ "$MODE" = prep ]; then  # E2 term 1: the serial members compose, from every prep receipt and rows.json',
         '    ( cd "$D" && python3 nd-unfolding/fs4_t1_entry.py members --root "$OUT" --rows "$OUT/rows.json" ) > "$L/members.log" 2>&1',
         '    m=$?',
@@ -263,18 +274,18 @@ SBATCH_T1 = {
         'SUMS_SHA=$(sha256sum "$L/SHA256SUMS" | cut -d \' \' -f1)',
         'echo "{\\"mode\\": \\"$MODE\\", \\"tasks\\": $n_q, \\"ended\\": $n_end, \\"rc\\": 0, \\"job\\": \\"$SLURM_JOB_ID\\", \\"run\\": \\"$ARG\\", \\"members_sha256\\": \\"$MEMBERS_SHA\\", \\"sums_sha256\\": \\"$SUMS_SHA\\"}" > "$L/DONE"',
     ]),
-    178: (CLS[178], "lines", [
+    181: (CLS[181], "lines", [
         'echo "[stab] done; $(cat "$L/DONE")"',
     ]),
-    179: (CLS[179], "lines", []),
-    180: (CLS[180], "lines", []),
-    181: (CLS[181], "lines", []),
     182: (CLS[182], "lines", []),
     183: (CLS[183], "lines", []),
     184: (CLS[184], "lines", []),
     185: (CLS[185], "lines", []),
     186: (CLS[186], "lines", []),
     187: (CLS[187], "lines", []),
+    188: (CLS[188], "lines", []),
+    189: (CLS[189], "lines", []),
+    190: (CLS[190], "lines", []),
 }
 
 

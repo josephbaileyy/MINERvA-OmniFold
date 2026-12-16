@@ -13,7 +13,7 @@ W-T1e, is fs4-readout's (#1987). This package authorizes no compute; the compute
 | `nd-unfolding/fs4_t1_queue.py` | W-T1d. The queue files at the GO's root (below), and `list`, the readout job's nine-column list. |
 | `nd-unfolding/fs4_t1_queue.sha256` | The queue files' sha256 at `ROOT = /pscratch/sd/j/josephrb/fs4-t1-20261210`. Every mode of the job refuses unless the files at its root are these. |
 | `nd-unfolding/sbatch_fs4_t1.sh` | W-T1d. T0's bound job with only the rows of `tests/fs4_t1_derived.py` changed (E2). |
-| `nd-unfolding/tests/fs4_t1_derived.py` | The derivation table: the parent at sha256 `7d31a1f9…` (#2011's, T1 erratum 4; was `71be2c4f…`, #1975's), each changed line with its E2 classes. |
+| `nd-unfolding/tests/fs4_t1_derived.py` | The derivation table: the parent at sha256 `b5db39b9…` (#2225's, T1 erratum 5; was `7d31a1f9…`, #2011's, E4; and `71be2c4f…`, #1975's), each changed line with its E2 classes. |
 | `nd-unfolding/tests/test_fs4_t1_entry.py`, `fs4_t1_entry_mutation.py` | W-T1a/b/c's tests and mutants. |
 | `nd-unfolding/tests/test_fs4_t1_members.py`, `fs4_t1_members_mutation.py` | W-T1b's tests and mutants. |
 | `nd-unfolding/tests/test_fs4_t1_runner.py`, `fs4_t1_runner_mutation.py` | W-T1d's tests and mutants. |
@@ -119,6 +119,59 @@ job reads its host list with `scontrol show hostnames`, checks each node's step 
   - `test_fs4_t1_entry`: the expected `code_sha256` keys add `ratio-relocation.json`.
 - **Binding order (erratum 4 item 3).** T1's runner bytes are bound only after the T0 rerun's smoke (fix-study step B)
   PASSes on these parent bytes.
+
+## Erratum 5: the re-derivation on T0's GPU re-bind (#2225)
+
+T1 erratum 5 (limitation-resolver, 2026-12-16, the director's pull-forward order) moves the parent from #2011's
+`sbatch_fs4_t0.sh` (sha256 `7d31a1f9…`) to #2225's GPU re-bind (sha256
+`b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e`, at step-A M `c235a9d1`). #2225 changed or added 8 parent
+lines (a positional difflib map; the diffstat's 13 counts both sides): the smoke's `gpu_debug` QOS (`QOS_GPU`), the lane count `P=${T0_LANES-8}` and its 1–8 check, two env.log lines
+(lanes, MemTotal), and `--gres=none` on both srun lines.
+
+- **How.** E4's method: `git merge-file` with base = the old parent, ours = the old T1 job, theirs = the new parent.
+  The QOS case line and both `--gres=none` lines merged cleanly. Two regions conflicted:
+  - T1's mode lines (prep/run/readout) against #2225's smoke/full lines: resolved to T1's side, with #2225 inherited in
+    kind (below);
+  - T1's env comment against #2225's two env.log lines: both kept, #2225's lines verbatim above T1's comment row.
+- **Rows: 70 → 71.** Every E4 row is kept with its change and classes, re-keyed to the new line numbers (+1 from parent
+  line 47, +3 from line 80). One row is new: 47 (`qos-time-nodes`). It puts T1's
+  `P=${T0_LANES-8}; QOS_WANT=debug; TL_WANT=00:30:00; QOS_GPU=gpu_debug` before the parent's own lane-count check,
+  which it repeats verbatim. Row 48 no longer carries T1's old `P=8; QOS_WANT=debug; TL_WANT=00:30:00`.
+- **In kind.** Every T1 mode is debug 0:30, as T0's smoke, so each accepts the smoke's GPU readback `gpu_debug` and no
+  other GPU QOS. `T0_LANES` keeps its name: the parent's check and env.log line name it. fs4-readout prices T1 at P=4.
+- **Not bound here: the GPU-node submit.** As in #2225, which node type a job lands on is set at submit, not in the
+  job script. The header stays `--constraint=cpu`, as T0's does. A GPU run needs the chain plan's sbatch lines
+  (the table below) to carry T0's override, `-A m3246_g -C gpu --gpus-per-node=4`, and a QOS readback of
+  `gpu_debug`, plus `T0_LANES` if P is not 8. That belongs to the login side and its GO.
+- **No row removes a #2225 line.** Of its 8 lines, 6 are in the T1 job verbatim: the lane-count check (47), the QOS
+  case (63), the two env.log lines (81, 82) and both srun lines (92, 163). The other 2 are the smoke and full mode
+  lines (41, 43), which E4's rows 41 and 43 already replace; their `T0_LANES` and `QOS_GPU` reach T1 through row 47.
+- **CPU-shaped on GPU nodes: `--gres=none` hides nothing T1 uses.** No T1 step touches a GPU device (static scan at
+  `b56d6aca`):
+  - The only estimator construction on the path is `s5c_unfold.py:244` `omnifold_loop(..., kind="lgbm")`
+    (hard-coded). That reaches `omnifold_nn_core.make_estimators` :143-148: LightGBM with no device key, and
+    LightGBM's default device_type is cpu. The probe's wrapper `estimator_stability_probe.py:273-277` passes the kind
+    through, and `s5c_unfold.config_params` :55-61 adds only bin_construct_sample_cnt, deterministic, force_row_wise
+    and num_threads.
+  - The background refine: `s5n_pseudo.py:273` and `s5e_trace.py:417` pass `device="cpu"` literally. In
+    `2d-unfolding/unfold_2d_omnifold_unbinned.py`, :405-406 set a GPU device only when device != "cpu".
+  - TensorFlow appears only inside `omnifold_nn_core`'s `kind == "nn"` branch (lazy imports :41, :75, :94). The
+    import closure of the T1/T0 entries (35 local modules) has no torch, cupy, jax or CUDA_VISIBLE_DEVICES.
+  - The job's env check imports lightgbm, scipy and numpy only.
+- **Test changes.**
+  - `test_fs4_t1_runner`: every srun call carries `--gres=none` at argv 5, so the host-check and lane-step assertions
+    read `--nodelist` at 6 (the readout's one check too).
+  - Two new tests: `test_e5_gpu_debug_is_the_only_gpu_qos` (gpu_regular and gpu_debugx refuse, gpu_debug runs) and
+    `test_e5_t0_lanes_is_an_integer_from_1_to_8` ("", 9 and 4x refuse before any log; 4 runs `lanes=4`; env.log
+    records `lanes: P=4 (T0_LANES 4)` and a real `MemTotal: <n> kB`, as T0's STOP test). The full chain asserts
+    `lanes=8` with T0_LANES unset.
+  - `fs4_t1_runner_mutation.py`: 45 tests; the "any QOS runs" anchor moves to the new case line. 8 new mutants: gpu_debug refused, any GPU QOS,
+    the lane check removed, T0_LANES ignored, env.log's lanes and MemTotal, and `--gres=none` dropped from each srun line.
+  - Running the job's tests needs a `python3` with numpy first on PATH: the job's env check calls bare `python3`, and
+    the test stubs only lightgbm and scipy. omni-fleet's `/usr/bin/python3` has no numpy, so 23 tests fail there with
+    "the environment lacks lightgbm/scipy" unless miniconda's bin comes first, as the mutation runner's PATH and
+    `mutation-fleet.sh` already put it.
+- **Binding order.** As E4: T1's runner bytes are bound only after the T0 rerun's smoke PASSes on these parent bytes.
 
 ## The gate's per-unfold basis for T1 rows (LR's E2 term 3)
 

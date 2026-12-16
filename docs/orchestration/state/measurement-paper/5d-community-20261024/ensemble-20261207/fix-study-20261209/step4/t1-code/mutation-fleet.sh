@@ -14,7 +14,8 @@ PY=/home/agent/miniconda3/bin/python3
 [ -x "$PY" ] || { echo "refusing: $PY missing" >&2; exit 2; }
 mkdir -p "$O" || exit 2
 export PATH=/home/agent/miniconda3/bin:$PATH PYTHONPATH= OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-  PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/claude-1000/s/865803049729/scratchpad/tmpc6
+  PYTHONDONTWRITEBYTECODE=1 TMPDIR="${MUT_TMPDIR:?a private 0700 temp base}"
+[ -d "$TMPDIR" ] && [ "$(stat -c %a "$TMPDIR")" = 700 ] || { echo "refusing: TMPDIR $TMPDIR is not a 0700 dir" >&2; exit 2; }
 FILES="fs4_t1_entry.py fs4_t1_members.py fs4_t1_queue.py fs4_t1_queue.sha256 fs4_t1_prep_probe.py sbatch_fs4_t1.sh sbatch_fs4_t0.sh tests/fs4_t1_derived.py tests/test_fs4_t1_entry.py tests/fs4_t1_entry_mutation.py tests/test_fs4_t1_members.py tests/fs4_t1_members_mutation.py tests/test_fs4_t1_runner.py tests/fs4_t1_runner_mutation.py tests/test_fs4_t1_prep_probe.py tests/fs4_t1_prep_probe_mutation.py"
 ver=$("$PY" -c 'import sys, numpy
 try:

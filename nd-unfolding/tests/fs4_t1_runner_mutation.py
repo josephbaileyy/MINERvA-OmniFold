@@ -25,7 +25,7 @@ import fs4_t0_mutation as M0  # noqa: E402
 
 ND = HERE.parent
 T = "test_fs4_t1_runner"
-EXPECTED_TESTS = 43
+EXPECTED_TESTS = 45
 JOB, PARENT, DER, QU = "sbatch_fs4_t1.sh", "sbatch_fs4_t0.sh", "tests/fs4_t1_derived.py", "fs4_t1_queue.py"
 EXEMPT: dict[str, str] = {}
 MUTATIONS = [
@@ -98,8 +98,21 @@ MUTATIONS = [
      "test_the_run_and_readout_arguments"),
     ("any job name runs", JOB, 'case "$SLURM_JOB_NAME" in fs4t1_*) ;;', 'case "$SLURM_JOB_NAME" in *) ;;',
      "test_the_job_must_be_in_the_fs4t1_family"),
-    ("any QOS runs", JOB, 'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*) ;;', 'case "$QOS" in *) ;;',
+    ("any QOS runs", JOB, 'case "$QOS" in "$QOS_WANT"|"$QOS_WANT"_*|${QOS_GPU:-"$QOS_WANT"}) ;;', 'case "$QOS" in *) ;;',
      "test_qos_and_timelimit_are_debug_and_0_30"),
+    # E5: #2225's re-bind, inherited in kind (the GPU debug readback, the lane count, --gres=none, env.log)
+    ("gpu_debug is refused", JOB, "QOS_GPU=gpu_debug\n", "QOS_GPU=\n", "test_e5_gpu_debug_is_the_only_gpu_qos"),
+    ("any GPU QOS runs", JOB, "QOS_GPU=gpu_debug\n", "QOS_GPU=gpu_*\n", "test_e5_gpu_debug_is_the_only_gpu_qos"),
+    ("the lane count is not checked", JOB, '[[ $P =~ ^[1-8]$ ]] ||', 'true ||', "test_e5_t0_lanes_is_an_integer_from_1_to_8"),
+    ("T0_LANES is ignored", JOB, 'P=${T0_LANES-8};', 'P=8;', "test_e5_t0_lanes_is_an_integer_from_1_to_8"),
+    ("env.log loses the lanes", JOB, 'echo "lanes: P=$P (T0_LANES ${T0_LANES-unset})" >> "$L/env.log"\n', ':\n',
+     "test_e5_t0_lanes_is_an_integer_from_1_to_8"),
+    ("env.log's MemTotal falls back", JOB, 'grep MemTotal /proc/meminfo >> "$L/env.log" 2>&1 ||', 'false ||',
+     "test_e5_t0_lanes_is_an_integer_from_1_to_8"),
+    ("the host check inherits the GPUs", JOB, '--gres=none --nodelist="${HOSTS[$k]}" bash -c \'echo',
+     '--nodelist="${HOSTS[$k]}" bash -c \'echo', "test_prep_then_every_run_job_then_the_readout"),
+    ("the lane steps inherit the GPUs", JOB, '--gres=none --nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE',
+     '--nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE', "test_prep_then_every_run_job_then_the_readout"),
     ("the TimeLimit is not compared", JOB, '[ "$TL" = "$TL_WANT" ] ||', '[ -n "$TL" ] ||',
      "test_qos_and_timelimit_are_debug_and_0_30"),
     ("a cap that outruns the TimeLimit starts", JOB, 'fits || { echo "[stab] refusing: the per-node cap',
