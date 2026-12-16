@@ -10,7 +10,7 @@ step-A inputs come from commits, and tier3's STEP-A-PLAN.md takes the pins from 
 heredoc (checked by the launcher against M before it connects, and against the deploy by the login in every mode) -> login_t0.sh's and fetch_t0.sh's sha256 in connect_fs4_t0.sh -> render_power.apply
 (the power predicate, then render_portable's block) -> the launcher's sha256 in each GO. hub/gen_check.sh runs --check.
 
-BOUND is tier3-design's pin table (STEP-A-PLAN.md receipts-012d9cc6/pins-at-M.txt, 15 files) plus every nd-unfolding
+BOUND is tier3-design's pin table (STEP-A-PLAN.md receipts-c235a9d1/pins-at-M.txt, re-pin #2225, 15 files) plus every nd-unfolding
 module the T0 path imports (test_t0_fleet.Bound recomputes the import closure and requires it to be covered). Every digest is computed here from bytes; none is typed. A carriage return refuses.
 """
 from __future__ import annotations
@@ -30,8 +30,8 @@ _rp.loader.exec_module(render_power)
 LOGIN, FETCH, CONNECT = HERE / "login_t0.sh", HERE / "fetch_t0.sh", HERE / "connect_fs4_t0.sh"
 BEGIN = "cat > \"$T/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\nNB="
-#: tier3-design's M (STEP-A-PLAN.md section 1, receipts-012d9cc6/pins-at-M.txt): the deploy commit; every pin is its blob
-STEP_A_M = "012d9cc6554d6af69a49a1ec621746a7c1932c31"
+#: tier3-design's M (STEP-A-PLAN.md section 1, receipts-c235a9d1/pins-at-M.txt, re-pin #2225): the deploy commit; every pin is its blob
+STEP_A_M = "c235a9d139955c2219603e7d44bb41c2f09b901a"
 STEP4 = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4"
 #: tier3-design's 15 (pins-at-M.txt), in its order
 TIER3 = ["setup_salloc_env.sh", "nd-unfolding/sbatch_fs4_t0.sh", "nd-unfolding/fs4_t0_entry.py",
