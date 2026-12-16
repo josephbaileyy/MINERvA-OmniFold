@@ -1,6 +1,6 @@
 #!/bin/bash
 # laterals139 stage 1: the login script (laterals139-rebind-20261215), sent by connect_rebind.sh as its verified
-# snapshot:   bash -s <M> run      ONE job: rebind_139.py on the ten binding-2 lateral backgrounds, in a NEW PW
+# snapshot:   bash -s <M> run      ONE job: rebind_139.py on the ten binding-2 lateral and three run-period backgrounds, in a NEW PW
 # Built from verify-arrays' login_verify.sh: its cancel, stop, traps, publish, finish, iris, quota and jobcheck code
 # is carried over VERBATIM (generator mk_login.py; a test compares the ranges), with a NEW PW in place of a VDIR
 # inside an existing one. In order, each refusing with STOP before any sbatch:
@@ -26,10 +26,10 @@ URL=https://github.com/josephbaileyy/MINERvA-OmniFold
 HERE=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 # --- TABLE (written by fill_rebind_pins.py from the committed table; its --check fails on any drift)
-TSPEC="$HERE/tables/rebind139.json:51fca33c28303aa5e7b44803f1358a7fad38156570a83cf1d4a01a9bfbb36b24"
+TSPEC="$HERE/tables/rebind139.json:e5b6dce58ebd77d10e007de1b656ed054fae1ed41567a0fdc44633d68bf80488"
 # --- end TABLE
 TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account")
-NEED_KIB=5242880                            # 5 GiB: the clone (4 GiB, verify-arrays' bound) and ten ~29 MB outputs
+NEED_KIB=5242880                            # 5 GiB: the clone (4 GiB, verify-arrays' bound) and thirteen outputs of at most ~29 MB
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; RELOCK=
 NAME_RE='^ensrbd_[a-z0-9_]{1,3}$'           # this package's job names, and only those
 cancel_all() {   # idempotent; never stops on its own output (PIPE ignored); nothing once the run is DONE
@@ -150,9 +150,9 @@ echo "clone porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M"
 # --- BOUND (written by fill_rebind_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
-39129a169221ac9bbe7bf0d62e821ea1fb7b40fee38d3ec0ddfd51b7d216e928  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/rebind_139.py
+2d125ec00750c5c3772bd6a9ce499f4dc6233d279af9fe528da75b2a16065db3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/rebind_139.py
 efc38d4715674c31af77f2af66cdc99fe3c24b0a0303aa144592986866f54340  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/sbatch_rebind.sh
-51fca33c28303aa5e7b44803f1358a7fad38156570a83cf1d4a01a9bfbb36b24  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tables/rebind139.json
+e5b6dce58ebd77d10e007de1b656ed054fae1ed41567a0fdc44633d68bf80488  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tables/rebind139.json
 f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json
 2398410e6d29c8b282540e1694f581fea63de8fc8da2155b450ba6001c861207  docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py
 SUMS

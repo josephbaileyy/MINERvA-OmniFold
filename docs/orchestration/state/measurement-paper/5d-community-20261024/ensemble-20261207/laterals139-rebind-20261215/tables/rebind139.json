@@ -150,6 +150,51 @@
    "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/Muon_Energy_MINOS_1/out/steps.json",
    "source_sha256": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
    "steps_sha256": "dda7bce8732d6954c8e6c683efac3475f45c15465432006c23cd9578d5fdeee2"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz",
+    "sha256": "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8"
+   },
+   "endpoint": "PA",
+   "out": "PA/lat_PA_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+    "sha256": "481518587f4e29c8a07af6245452f8f92560b14e12b65a6a42415076e3114263"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json",
+   "source_sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3",
+   "steps_sha256": "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz",
+    "sha256": "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca"
+   },
+   "endpoint": "PB",
+   "out": "PB/lat_PB_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz",
+    "sha256": "30577b0c42cc862406f53806c9428642fb9767070e93edadbf2899fb10f622b9"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json",
+   "source_sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f",
+   "steps_sha256": "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz",
+    "sha256": "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5"
+   },
+   "endpoint": "PC",
+   "out": "PC/lat_PC_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz",
+    "sha256": "69764378107e187db7821f3087ffe7274a4fc157ad317b8499353cea550a5736"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json",
+   "source_sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2",
+   "steps_sha256": "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5"
   }
  ],
  "fence": {
@@ -162,6 +207,11 @@
    11
   ],
   "path": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv"
+ },
+ "periods": {
+  "ct5b_inputs": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs",
+  "ub_config": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ub-lane0.json",
+  "ub_steps": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json"
  },
  "schema": "ensemble-rebind139/1",
  "tool": {

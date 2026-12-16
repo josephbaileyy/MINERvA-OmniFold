@@ -15,7 +15,7 @@ header = '''#!/bin/bash
 #   connect_rebind.sh <sha256 of this file named in the GO> <cov2d window token> run   <M> [--check-only]
 #   connect_rebind.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> [--check-only]
 # run sends login_rebind.sh as `bash -s <M> run` (ONE gpu_debug job of m3246_g that re-pairs the ten binding-2 lateral
-# backgrounds to their 139.57 npz in a NEW PW $PS/ensemble-rebind139-<UTC>); fetch sends fetch_rebind.sh as
+# backgrounds and the three run periods' (PA, PB, PC) to their 139.57 npz in a NEW PW $PS/ensemble-rebind139-<UTC>); fetch sends fetch_rebind.sh as
 # `bash -s fetch <PW name>` (read-only: records, logs, sacct, SHA256SUMS; no npz). Each script goes on stdin as the
 # private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh runs with NO config file
 # (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode (and its M), inside cov2d's held

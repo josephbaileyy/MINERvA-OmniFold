@@ -1,7 +1,8 @@
-# laterals139 stage 1: re-pair the ten lateral backgrounds to their 139.57 npz
+# laterals139 stage 1: re-pair the ten lateral and three run-period backgrounds to their 139.57 npz
 
 Lane ibu-chi. Plan approved by the director on 2026-12-15 (two stages; the arrays-a wrapper stays untouched, because
-C-SAMECODE identity with §8 run 3 is the reason for this route).
+C-SAMECODE identity with §8 run 3 is the reason for this route). The director's option A (2026-12-16) adds the run
+periods PA, PB and PC as three more endpoints in the same job (section "The run periods" below).
 
 ## Why a stage 1
 
@@ -18,7 +19,7 @@ SHA256SUMS and run.json, never from a prediction**.
 ## What runs
 
 ONE job, `ensrbd_lat`. It uses one GPU node of `m3246_g` at QOS debug with a 00:30:00 limit (at most 0.5 node-h). It
-runs `rebind_139.py --pass run` over the table's ten endpoints, in order. Each endpoint gets a subprocess
+runs `rebind_139.py --pass run` over the table's thirteen endpoints (ten laterals, then PA, PB, PC), in order. Each endpoint gets a subprocess
 `python3 -I -B <clone>/eavail139_bkg_rebind.py …`, and the driver then checks the result:
 - the tool exited 0, and its one JSON line names exactly this endpoint's inputs and output;
 - the output, re-hashed by the driver, equals the tool's `out_sha256`;
@@ -41,9 +42,32 @@ last row and the pins-check, not the ratio evidence the row cites. A consume rec
 read-back digest; it carries no destination path. Each background's path is the binding-2 output dir, and the job
 reads it at its pin (the driver's own pinned read, then the tool's), so a wrong file at that path refuses.
 
-Each source dump must be the laterals' 135 task line's `--expect-npz-sha256` (`state/s5p/s3-latunfold-tasks.tsv`
+Each lateral source dump must be the laterals' 135 task line's `--expect-npz-sha256` (`state/s5p/s3-latunfold-tasks.tsv`
 lines 2–11), which makes it the dump the 135 class unfolded. No path read or written lies under the fence's 36 cov2d
 protected paths.
+
+## The run periods (the director's option A, 2026-12-16)
+
+The frozen roster has 34 C_PL,5D rows (ENSEMBLE-DECLARATION §1: `5b-inputs-steps.tsv:6`, 5b_ALL, and
+`5b-periods-steps.tsv:2-34`, PA/PB/PC × 11). U-B lane 0 re-paired and unfolded ALL only (`rerun-bkg_ALL`,
+`rerun-unfold_ALL` → `5b_ALL_b-_j-.npz` `1065176a…`). PA, PB and PC have P rev 3's patched `b5_<P>_v2.npz` and U-B's
+rc-0 check_v2, but their backgrounds still name the 135 dumps (binding-u1 §2, :96-97), so the 33 period members cannot
+run until this stage re-pairs them. **Admission of the run-periods class (stage 2):** 5b_ALL is a C-BIND reproduction
+against U-B's `1065176a` (1 of 34); the other 33 are **reference-free** (C-SAMECODE, C-INPUT).
+
+Each period row pins only from committed records at the table's commit 4c9c0d0b:
+
+| pin | record (file:line) |
+|---|---|
+| patched `b5_PA/PB/PC_v2.npz` | U-B lane 0 `fetch-20261213-ub/out/lane0/out/steps.json` (sha256 `a2122326…`) verify rows, path lines 28, 50, 72 (sha256 = expect) |
+| 135 dump `lat_PA/PB/PC.npz` (source) | the same steps.json, lines 138, 160, 182 |
+| background `lat_PA/PB/PC_bkg.npz` | the same steps.json, lines 149, 171, 193 |
+| U-B's check_v2 ran on exactly these | steps.json `rerun-check_PA/PB/PC` rc 0 (lines 410, 422, 434); `config-ub-lane0.json` steps at lines 479, 574, 669 (`--patched`, `--source`, `--lat-bkg`, `--source-sha256`, `--lat-bkg-sha256`) |
+| the 135 class's own dump and background | `fd/receipts-ct/5b/run/inputs/check_PA.json:26,30`, `check_PB.json:23,27`, `check_PC.json:23,27` (`lat_npz`, `lat_bkg`) |
+| U-B's fetch is a PASS | `fetch-20261213-ub/`: `rc.txt` 0, `sacct-job.txt` 63090886 COMPLETED 0:0, empty `STOP-LINES.txt`, `evidence-lane0.txt` EVIDENCE OK, `sums-check-lane0.txt` SUMS OK |
+
+The period outputs are `PA/lat_PA_bkg.npz`, `PB/lat_PB_bkg.npz` and `PC/lat_PC_bkg.npz`. The test
+`Periods.test_the_readme_cites_the_period_pins_at_their_lines` checks the line numbers above.
 
 ## The launch package
 
@@ -79,7 +103,8 @@ therefore runs after 17T06:00Z and the key renewal. The stage-2 PR:head is then 
 
 The tests cover:
 - the table regenerates byte for byte at its commit, and each refusal fires on a planted record;
-- the driver runs U-B's real tool on ten synthetic endpoints;
+- the driver runs U-B's real tool on thirteen synthetic endpoints (the periods' patched files named `b5_<P>_v2.npz`);
+- each period pin refuses on a planted record (`Periods`);
 - each refusal leaves no `run.json`;
 - the scripts: the diff, the verbatim ranges, the SB line, and the QOS self-check (debug and gpu_debug pass; regular,
   gpu_regular and debug_preempt stop);
@@ -92,11 +117,11 @@ The fetch only reports. It exits 0 even when the job is pending or failed, and i
 generator must refuse unless the committed fetch shows all of the following:
 - the job in `rebind.jobid` at sacct `COMPLETED 0:0`;
 - `out/run.json` with verdict PASS, `wrapper_head` = M, `tool_sha256` = 2398410e and `table_sha256` = this table;
-- for each of the ten endpoints, the same path, size and digest in `run.json`, `SHA256SUMS`, `records/<E>.json`,
+- for each of the thirteen endpoints, the same path, size and digest in `run.json`, `SHA256SUMS`, `records/<E>.json`,
   the tool's `rebind.out` and the fetch's MANIFEST rows.
 
-Only then are the ten digests pinned. The patched inputs keep their binding-2 admission (above, including the MINOS
-erratum).
+Only then are the thirteen digests pinned. The patched inputs keep their admission (above: binding 2's for the laterals,
+including the MINOS erratum; U-B lane 0's for the periods).
 
 ## U-B's bytes, and what is DECLARED
 

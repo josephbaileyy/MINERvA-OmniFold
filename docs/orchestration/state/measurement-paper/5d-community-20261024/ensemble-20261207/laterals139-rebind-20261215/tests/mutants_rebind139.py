@@ -45,12 +45,36 @@ COPY_PATHS = [
     "docs/orchestration/fleet-hosts.txt",
 ]                                                   # plus every top-level blob of binding-u1 (u1_blobs)
 T = "test_rebind139"
-SEL = {"Driver": [f"{T}.Driver"], "Table": [f"{T}.Table"], "Scripts": [f"{T}.Scripts"],
+SEL = {"Driver": [f"{T}.Driver"], "Table": [f"{T}.Table", f"{T}.Periods"], "Scripts": [f"{T}.Scripts"],
        "Pins": [f"{T}.Pins", f"{T}.U1Untouched"]}
 RB, MT, SB, LG, FT = "rebind_139.py", "make_rebind_table.py", "sbatch_rebind.sh", "login_rebind.sh", "fetch_rebind.sh"
 DRIVES = {RB: "Driver", MT: "Table", SB: "Scripts", LG: "Scripts", FT: "Scripts"}
 
 MUTANTS = {
+    # --- option A (2026-12-16): the three run periods (change-only set, PERIOD_MUTANTS below)
+    "RB-P-endpoints": ("ENDPOINTS = LATERALS + PERIODS\n\n\ndef patched_name", "ENDPOINTS = LATERALS\n\n\ndef patched_name", RB),
+    "RB-P-name": ('return f"b5_{E}_v2.npz" if E in PERIODS else f"lat_{E}_v2.npz"', 'return f"lat_{E}_v2.npz"', RB),
+    "RB-P-suffix": ('v["path"].endswith(f"/{patched_name(E)}")', 'v["path"].endswith(".npz")', RB),
+    "MT-P-endpoints": ("ENDPOINTS = LATERALS + PERIODS\nUB_FETCH", "ENDPOINTS = LATERALS\nUB_FETCH", MT),
+    "MT-P-loop": ("    for P in PERIODS:\n        row = period_row", "    for P in ():\n        row = period_row", MT),
+    "MT-P-steps-sha": ("if sha(raw) != UB_STEPS0_SHA:", "if False:", MT),
+    "MT-P-steps-dup": ('if len({s["step"] for s in rows}) != len(rows):', "if False:", MT),
+    "MT-P-verify-count": ('    if len(v) != 1 or not HEX64.fullmatch(str(v[0].get("sha256")))',
+                          '    if not HEX64.fullmatch(str(v[0].get("sha256")))', MT),
+    "MT-P-verify-expect": (' or v[0].get("sha256") != v[0].get("expect"):', ":", MT),
+    "MT-P-check-rc": ('or chk[0].get("rc") != 0:', ":", MT),
+    "MT-P-check-argv": ("!= (v2_path, src_path, bkg_path, src, bkg):", "!= (v2_path, src_path, bkg_path, src, bkg) and False:", MT),
+    "MT-P-ct-period": ('if ct.get("period") != P or not isinstance(files, dict)', "if not isinstance(files, dict)", MT),
+    "MT-P-ct-npz": ('or files.get("lat_npz") != [src_path, src] or ', "or ", MT),
+    "MT-P-ct-bkg": (' or files.get("lat_bkg") != [bkg_path, bkg]:', ":", MT),
+    "MT-P-ub-call": ("    ub_fetch_pass(repo, commit)\n", "    pass\n", MT),
+    "MT-P-ub-rc": ('f"{UB_FETCH}/rc.txt") != "0\\n":', 'f"{UB_FETCH}/rc.txt") and False:', MT),
+    "MT-P-ub-onerow": ('ubjob = acct[0].split("|") if len(acct) == 1 else []', 'ubjob = acct[0].split("|") if acct else []', MT),
+    "MT-P-ub-job": ('if ubjob[:4] != [UB_JOB, "eav139_u1b", "COMPLETED", "0:0"]:', "if False:", MT),
+    "MT-P-ub-stop": ('f"{UB_FETCH}/STOP-LINES.txt") != "":', 'f"{UB_FETCH}/STOP-LINES.txt") and False:', MT),
+    "MT-P-ub-evidence": ('f"{UB_FETCH}/evidence-lane0.txt") != "EVIDENCE OK\\n":', 'f"{UB_FETCH}/evidence-lane0.txt") and False:', MT),
+    "MT-P-ub-sums": ('if not re.fullmatch(r"SUMS OK', 'if False and not re.fullmatch(r"SUMS OK', MT),
+    "MT-P-fence": ("            if mpt.fenced(q, roots):", "            if False:", MT),
     # --- the driver
     "RB-table-sha": ("if hashlib.sha256(raw).hexdigest() != want:", "if False:", RB),
     "RB-table-order": ("for r in rows] != list(ENDPOINTS):", "for r in rows] != list(ENDPOINTS) and False:", RB),

@@ -17,7 +17,7 @@ assert IRIS.startswith("ir=$(iris") and IRIS.endswith('under $NEED_KIB"')
 assert JOBCHECK.startswith("jobcheck() {") and JOBCHECK.endswith("}")
 head = r'''#!/bin/bash
 # laterals139 stage 1: the login script (laterals139-rebind-20261215), sent by connect_rebind.sh as its verified
-# snapshot:   bash -s <M> run      ONE job: rebind_139.py on the ten binding-2 lateral backgrounds, in a NEW PW
+# snapshot:   bash -s <M> run      ONE job: rebind_139.py on the ten binding-2 lateral and three run-period backgrounds, in a NEW PW
 # Built from verify-arrays' login_verify.sh: its cancel, stop, traps, publish, finish, iris, quota and jobcheck code
 # is carried over VERBATIM (generator mk_login.py; a test compares the ranges), with a NEW PW in place of a VDIR
 # inside an existing one. In order, each refusing with STOP before any sbatch:
@@ -46,7 +46,7 @@ PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 TSPEC="$HERE/tables/rebind139.json:0000000000000000000000000000000000000000000000000000000000000000"
 # --- end TABLE
 TL=00:30:00; THIS=0.5                       # one GPU node, 30 min (README, "Account")
-NEED_KIB=5242880                            # 5 GiB: the clone (4 GiB, verify-arrays' bound) and ten ~29 MB outputs
+NEED_KIB=5242880                            # 5 GiB: the clone (4 GiB, verify-arrays' bound) and thirteen outputs of at most ~29 MB
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; RELOCK=
 NAME_RE='^ensrbd_[a-z0-9_]{1,3}$'           # this package's job names, and only those
 '''

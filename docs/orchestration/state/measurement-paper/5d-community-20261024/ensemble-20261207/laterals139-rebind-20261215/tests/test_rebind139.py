@@ -5,8 +5,8 @@
 
 - Table: the committed table regenerates byte for byte at its commit; every refusal of make_rebind_table fires on a
   planted record (a receipt is overlaid on `git show`, never edited in the repo).
-- Driver: rebind_139.py runs U-B's REAL rebind tool on synthetic binding-2 outputs (ten endpoints): PASS writes the
-  ten rebound backgrounds, SHA256SUMS and run.json LAST; each refusal leaves no run.json. Two independent runs give
+- Driver: rebind_139.py runs U-B's REAL rebind tool on synthetic binding-2 outputs (thirteen endpoints): PASS writes the
+  thirteen rebound backgrounds, SHA256SUMS and run.json LAST; each refusal leaves no run.json. Two independent runs give
   the same arrays and the same meta (the U-B form: only the zip member timestamps can differ), and the arrays are the
   input background's, bit for bit.
 - Scripts: connect_rebind.sh differs from arrays-a's connect_arrays_a.sh exactly by the committed diff; the login
@@ -84,11 +84,18 @@ class Table(unittest.TestCase):
             mt.main(["--repo", str(HIST), "--commit", COMMIT, "--out", d])
             self.assertEqual((Path(d) / "rebind139.json").read_bytes(), TABLE.read_bytes())
 
-    def test_the_table_names_ten_endpoints_with_the_135_task_dumps_as_sources(self):
+    def test_the_table_names_thirteen_endpoints_with_the_135_dumps_as_sources(self):
         exp = mt.latunf_expect(HIST, COMMIT)
         self.assertEqual([r["endpoint"] for r in T["endpoints"]], list(mt.ENDPOINTS))
-        for r in T["endpoints"]:
+        self.assertEqual(list(mt.ENDPOINTS), list(rb.ENDPOINTS))
+        self.assertEqual(len(T["endpoints"]), 13)
+        for r in T["endpoints"][:10]:
             self.assertEqual(r["source_sha256"], exp[r["endpoint"]])
+        for r in T["endpoints"][10:]:                                       # the periods: the 135 class's check_<P>.json
+            files = json.loads(real(f"{mt.CT5B_INPUTS}/check_{r['endpoint']}.json"))["files"]
+            self.assertEqual(files["lat_npz"][1], r["source_sha256"])
+            self.assertEqual(files["lat_bkg"], [r["bkg"]["path"], r["bkg"]["sha256"]])
+            self.assertTrue(r["patched"]["path"].endswith(f"/b5_{r['endpoint']}_v2.npz"))
         self.assertEqual(T["tool"]["sha256"], sha((REPO / mt.TOOL).read_bytes()))
 
     def refuses(self, needle, **files):
@@ -227,8 +234,138 @@ def savez(path: Path, **arrays):
         np.savez_compressed(f, **arrays)
 
 
+class Periods(unittest.TestCase):
+    """The three run-period rows (option A, 2026-12-16): each pin refuses when its record says otherwise. Every test
+    here plants a fault in a record the 10-endpoint generator never read, so each fails before the change."""
+
+    def refuses(self, needle, pins=None, **files):
+        with mock.patch.object(mt.mpt, "show", Overlay(**files)), mock.patch.multiple(mt, **(pins or {"UB_STEPS0_SHA": mt.UB_STEPS0_SHA})):
+            with self.assertRaises(mt.Refused) as cm:
+                mt.build(HIST, COMMIT)
+        self.assertIn(needle, str(cm.exception))
+
+    def planted_steps0(self, edit):
+        rows = json.loads(real(mt.UB_STEPS0))
+        edit(rows)
+        raw = json.dumps(rows).encode()
+        return {mt.UB_STEPS0: raw}, {"UB_STEPS0_SHA": sha(raw)}
+
+    def verify_row(self, rows, path):
+        return [r for r in rows if r.get("kind") == "verify" and r.get("path") == path][0]
+
+    def test_the_period_rows_pin_exactly_u_b_lane_0s_verified_digests(self):
+        rows = json.loads(real(mt.UB_STEPS0))
+        for r in T["endpoints"][10:]:
+            P = r["endpoint"]
+            self.assertEqual((r["receipt"], r["steps_sha256"]), (mt.UB_STEPS0, mt.UB_STEPS0_SHA))
+            for path, got in ((f"{mt.CT5B_DUMPS}/lat_{P}.npz", r["source_sha256"]),
+                              (r["bkg"]["path"], r["bkg"]["sha256"]), (r["patched"]["path"], r["patched"]["sha256"])):
+                v = self.verify_row(rows, path)
+                self.assertEqual((v["sha256"], v["expect"]), (got, got), path)
+        self.assertEqual(sha(real(mt.UB_STEPS0, binary=True)), mt.UB_STEPS0_SHA)
+
+    def test_the_readme_cites_the_period_pins_at_their_lines(self):
+        """Each file:line the README's period table cites holds what it says, at the table's commit."""
+        steps = real(mt.UB_STEPS0).splitlines()
+        cfg = real(mt.UB_CONFIG0).splitlines()
+        readme = (PKG / "README.md").read_text()
+        cites = {"steps": [(28, "b5_PA_v2.npz"), (50, "b5_PB_v2.npz"), (72, "b5_PC_v2.npz"), (138, "lat_PA.npz"),
+                           (160, "lat_PB.npz"), (182, "lat_PC.npz"), (149, "lat_PA_bkg.npz"), (171, "lat_PB_bkg.npz"),
+                           (193, "lat_PC_bkg.npz"), (410, "rerun-check_PA"), (422, "rerun-check_PB"), (434, "rerun-check_PC")],
+                 "cfg": [(479, "rerun-check_PA"), (574, "rerun-check_PB"), (669, "rerun-check_PC")]}
+        for n, what in cites["steps"]:
+            self.assertIn(f'"{what}"' if what.startswith("rerun") else f'/{what}"', steps[n - 1], (n, what))
+        for n, what in cites["cfg"]:
+            self.assertIn(f'"name": "{what}"', cfg[n - 1], (n, what))
+        for P, (a, b) in zip(mt.PERIODS, ((26, 30), (23, 27), (23, 27))):
+            ct = real(f"{mt.CT5B_INPUTS}/check_{P}.json").splitlines()
+            self.assertIn(f"/lat_{P}.npz\"", ct[a - 1])
+            self.assertIn(f"/lat_{P}_bkg.npz\"", ct[b - 1])
+            self.assertIn(f"check_{P}.json:{a},{b}", readme)
+        for row in ("path lines 28, 50, 72", "lines 138, 160, 182", "lines 149, 171, 193", "(lines 410, 422, 434)",
+                    "lines 479, 574, 669", "`a2122326"):
+            self.assertIn(row, readme)
+        self.assertTrue(mt.UB_STEPS0_SHA.startswith("a2122326"))
+
+    def test_a_changed_lane_0_steps_record_refuses_by_its_pin(self):
+        self.refuses("not the pinned", **{mt.UB_STEPS0: real(mt.UB_STEPS0, binary=True) + b" "})
+
+    def test_each_periods_patched_npz_off_its_expectation_refuses(self):
+        for P in mt.PERIODS:
+            with self.subTest(P=P):
+                files, pins = self.planted_steps0(lambda rows: self.verify_row(rows, f"{mt.B5_OUT}/b5_{P}_v2.npz").update(
+                    sha256="5" * 64))
+                self.refuses(f"b5_{P}_v2.npz 1 time(s), or not at its expectation", pins, **files)
+
+    def test_each_periods_background_off_its_expectation_refuses(self):
+        for P in mt.PERIODS:
+            with self.subTest(P=P):
+                files, pins = self.planted_steps0(lambda rows: self.verify_row(rows, f"{mt.CT5B_DUMPS}/lat_{P}_bkg.npz").update(
+                    expect="6" * 64))
+                self.refuses(f"lat_{P}_bkg.npz 1 time(s), or not at its expectation", pins, **files)
+
+    def test_each_periods_135_dump_verified_twice_refuses(self):
+        for P in mt.PERIODS:
+            with self.subTest(P=P):
+                def dup(rows, P=P):
+                    v = dict(self.verify_row(rows, f"{mt.CT5B_DUMPS}/lat_{P}.npz"), step=f"verify-dup-{P}")
+                    rows.append(v)
+                files, pins = self.planted_steps0(dup)
+                self.refuses(f"lat_{P}.npz 2 time(s)", pins, **files)
+
+    def test_each_periods_check_v2_not_rc_0_refuses(self):
+        for P in mt.PERIODS:
+            with self.subTest(P=P):
+                files, pins = self.planted_steps0(lambda rows: [r for r in rows if r["step"] == f"rerun-check_{P}"][0].update(rc=1))
+                self.refuses(f"rerun-check_{P} is not one rc-0 rerun", pins, **files)
+
+    def test_each_periods_check_v2_given_another_input_refuses(self):
+        for P, flag in zip(mt.PERIODS, ("--patched", "--source-sha256", "--lat-bkg-sha256")):
+            with self.subTest(P=P, flag=flag):
+                cfg = json.loads(real(mt.UB_CONFIG0))
+                st = [s for s in cfg["steps"] if s.get("name") == f"rerun-check_{P}"][0]
+                i = st["argv"].index(flag)
+                st["argv"][i + 1] = "/pscratch/sd/j/josephrb/elsewhere/x.npz" if flag == "--patched" else "8" * 64
+                self.refuses(f"rerun-check_{P} argv was not given these three inputs", **{mt.UB_CONFIG0: json.dumps(cfg)})
+
+    def test_each_periods_135_receipt_with_another_background_refuses(self):
+        for P in mt.PERIODS:
+            with self.subTest(P=P):
+                p = f"{mt.CT5B_INPUTS}/check_{P}.json"
+                d = json.loads(real(p))
+                d["files"]["lat_bkg"][1] = "9" * 64
+                self.refuses(f"check_{P}.json does not hold lat_{P}.npz", **{p: json.dumps(d)})
+
+    def test_a_135_receipt_of_another_period_refuses(self):
+        p = f"{mt.CT5B_INPUTS}/check_PB.json"
+        d = json.loads(real(p))
+        d["period"] = "PC"
+        self.refuses("check_PB.json does not hold", **{p: json.dumps(d)})
+
+    def test_a_period_input_under_a_protected_path_refuses(self):
+        real_fence = mt.mpt.fence
+        for P, path in (("PA", f"{mt.B5_OUT}/b5_PA_v2.npz"), ("PC", f"{mt.CT5B_DUMPS}/lat_PC_bkg.npz")):
+            with self.subTest(P=P), mock.patch.object(mt.mpt, "fence", lambda r, c, p=path: list(real_fence(r, c)) + [p]):
+                with self.assertRaises(mt.Refused) as cm:
+                    mt.build(HIST, COMMIT)
+                self.assertIn(f"{P}: {path} lies under a cov2d protected path", str(cm.exception))
+
+    def test_a_u_b_fetch_that_is_not_a_pass_refuses(self):
+        F = mt.UB_FETCH
+        job = real(f"{F}/sacct-job.txt")
+        for needle, files in (
+                ("rc.txt is not 0", {f"{F}/rc.txt": "1\n"}),
+                ("COMPLETED 0:0", {f"{F}/sacct-job.txt": job.replace("COMPLETED|0:0", "FAILED|1:0")}),
+                ("COMPLETED 0:0", {f"{F}/sacct-job.txt": job + job}),
+                ("STOP-LINES.txt is not empty", {f"{F}/STOP-LINES.txt": "STOP x\n"}),
+                ("evidence is not exactly EVIDENCE OK", {f"{F}/evidence-lane0.txt": "EVIDENCE FAIL\n"}),
+                ("SHA256SUMS check is not OK", {f"{F}/sums-check-lane0.txt": "SUMS FAIL\n"})):
+            with self.subTest(needle=needle):
+                self.refuses(needle, **files)
+
+
 class Rig:
-    """A fake wrapper (the real tool and fence at their repo paths) and ten synthetic binding-2 outputs under a fake
+    """A fake wrapper (the real tool and fence at their repo paths) and thirteen synthetic outputs under a fake
     pscratch prefix; a table for them, written beside."""
 
     def __init__(self, base: Path):
@@ -245,7 +382,7 @@ class Rig:
             src = d / f"lat_{E}.npz"
             savez(src, MCreco=rng.random((5, 3)).astype(np.float32))
             s0 = sha(src.read_bytes())
-            v2 = d / f"lat_{E}_v2.npz"
+            v2 = d / rb.patched_name(E)
             savez(v2, MCreco=rng.random((5, 3)).astype(np.float32), eavail139_source_sha256=np.str_(s0))
             bkg = d / f"lat_{E}_bkg.npz"
             meta = {"npz_sha256": s0, "endpoint": E, "path": str(src)}
@@ -287,7 +424,10 @@ class Driver(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertFalse(self.root.exists())
 
-    def test_run_rebinds_ten_backgrounds_with_the_arrays_unchanged_and_writes_run_json_last(self):
+    def test_run_rebinds_thirteen_backgrounds_with_the_arrays_unchanged_and_writes_run_json_last(self):
+        self.assertEqual(rb.ENDPOINTS[10:], ("PA", "PB", "PC"))
+        self.assertEqual(len(self.rig.table["endpoints"]), 13)
+        self.assertTrue(self.rig.table["endpoints"][10]["patched"]["path"].endswith("/b5_PA_v2.npz"))
         rc, out = self.rig.main("run", self.root)
         self.assertEqual(rc, 0, out)
         run = json.loads((self.root / "run.json").read_text())
@@ -385,7 +525,15 @@ class Driver(unittest.TestCase):
         self.rig.write_table()
         rc, out = self.rig.main("preflight", self.root)
         self.assertEqual(rc, 2)
-        self.assertIn("not the ten, in order", out)
+        self.assertIn("not the thirteen (ten laterals, then PA, PB, PC), in order", out)
+
+    def test_a_period_row_whose_patched_file_is_not_b5_refuses(self):
+        r = self.rig.table["endpoints"][11]
+        r["patched"]["path"] = r["patched"]["path"].replace("/b5_PB_v2.npz", "/lat_PB_v2.npz")
+        self.rig.write_table()
+        rc, out = self.rig.main("preflight", self.root)
+        self.assertEqual(rc, 2)
+        self.assertIn("PB: a malformed table row", out)
 
     def test_a_malformed_table_row_refuses(self):
         self.rig.table["endpoints"][1]["out"] = "elsewhere/x.npz"

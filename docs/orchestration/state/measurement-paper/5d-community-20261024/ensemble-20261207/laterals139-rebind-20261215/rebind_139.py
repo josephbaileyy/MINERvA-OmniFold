@@ -4,7 +4,7 @@
     rebind_139.py --pass preflight --wrapper W --table T:SHA --root PW/out     (login; lstat only, no input is opened)
     rebind_139.py --pass run       --wrapper W --table T:SHA --root PW/out     (the GPU job)
 
-Both: the table is the committed one (its sha256, schema ensemble-rebind139/1, ten endpoints, each field well formed),
+Both: the table is the committed one (its sha256, schema ensemble-rebind139/1, thirteen endpoints (ten laterals, then the run periods PA, PB, PC), each field well formed),
 the rebind tool in the wrapper clone is the table's U-B blob (2398410e), and no path read or written lies under one of
 the fence's 36 cov2d protected paths. preflight then lstats each input (a regular file with one link, every component
 below / not a symlink) and requires ROOT to be absent. run makes ROOT (exclusive), then per endpoint, in table order:
@@ -20,7 +20,7 @@ below / not a symlink) and requires ROOT to be absent. run makes ROOT (exclusive
   and the meta must be EXACTLY the background's meta with npz_sha256 = the patched npz, eavail139_rebound_from = the
   background and eavail139_rebind_code_sha256 = the tool blob;
 - writes ROOT/records/<E>.json.
-The first failure stops the pass (later endpoints are not run). On success ROOT/SHA256SUMS lists the ten outputs
+The first failure stops the pass (later endpoints are not run). On success ROOT/SHA256SUMS lists the thirteen outputs
 (paths relative to ROOT) and ROOT/run.json is written LAST with verdict PASS (written to run.json.partial and
 published by link, so a reader never sees a partial run.json), with the interpreter, numpy and zlib versions. Stage 2 pins each output from the
 fetched SHA256SUMS and run.json, never from a prediction (np.savez_compressed writes zip timestamps).
@@ -46,8 +46,15 @@ TOOL = "docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_
 TOOL_SHA = "2398410e6d29c8b282540e1694f581fea63de8fc8da2155b450ba6001c861207"
 FENCE = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json"
 FENCE_SHA = "f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a"
-ENDPOINTS = tuple(f"{a}_{s}" for a in ("BeamAngleX", "BeamAngleY", "MuonResolution", "Muon_Energy_MINERvA",
-                                       "Muon_Energy_MINOS") for s in (0, 1))
+LATERALS = tuple(f"{a}_{s}" for a in ("BeamAngleX", "BeamAngleY", "MuonResolution", "Muon_Energy_MINERvA",
+                                      "Muon_Energy_MINOS") for s in (0, 1))
+PERIODS = ("PA", "PB", "PC")                 # the run periods (the director's option A, 2026-12-16)
+ENDPOINTS = LATERALS + PERIODS
+
+
+def patched_name(E: str) -> str:
+    """The patched npz's file name: binding 2's lat_<E>_v2.npz for a lateral, P rev 3's b5_<P>_v2.npz for a period."""
+    return f"b5_{E}_v2.npz" if E in PERIODS else f"lat_{E}_v2.npz"
 PS = "/pscratch/sd/j/josephrb/"
 KEYS = ["bkg_reco", "bkg_nd", "bkg_w", "meta"]
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -166,7 +173,7 @@ def load_table(spec: str) -> tuple[dict, str]:
         raise Refused("the table's tool is not U-B's rebind blob")
     rows = t.get("endpoints")
     if not isinstance(rows, list) or [r.get("endpoint") if isinstance(r, dict) else None for r in rows] != list(ENDPOINTS):
-        raise Refused("the table's endpoints are not the ten, in order")
+        raise Refused("the table's endpoints are not the thirteen (ten laterals, then PA, PB, PC), in order")
     for r in rows:
         E = r["endpoint"]
         if set(r) != {"endpoint", "receipt", "steps_sha256", "source_sha256", "bkg", "patched", "out"}:
@@ -175,7 +182,7 @@ def load_table(spec: str) -> tuple[dict, str]:
         ok = (isinstance(b, dict) and isinstance(v, dict) and set(b) == {"path", "sha256"} and set(v) == {"path", "sha256"}
               and all(HEX64.fullmatch(str(x)) for x in (b["sha256"], v["sha256"], r.get("source_sha256")))
               and isinstance(b["path"], str) and b["path"].startswith(PS) and b["path"].endswith(f"/lat_{E}_bkg.npz")
-              and isinstance(v["path"], str) and v["path"].startswith(PS) and v["path"].endswith(f"/lat_{E}_v2.npz")
+              and isinstance(v["path"], str) and v["path"].startswith(PS) and v["path"].endswith(f"/{patched_name(E)}")
               and r.get("out") == f"{E}/lat_{E}_bkg.npz")
         if not ok:
             raise Refused(f"{E}: a malformed table row")
