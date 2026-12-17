@@ -34,6 +34,7 @@ import sys
 import tarfile
 import tempfile
 import textwrap
+import time
 import unittest
 from pathlib import Path
 
@@ -135,7 +136,7 @@ STUB = textwrap.dedent(r'''
     if "/job-" in cmd and ".out" in cmd and "cat " in cmd:
         out(sc.get("job_out", ""))
     if "/job-" in cmd and ".err" in cmd and "cat " in cmd:
-        out("")
+        out(sc.get("job_err", ""))
     if "tar --null" in cmd:
         sys.stdout.buffer.write(open(sc["tar"], "rb").read()); sys.exit(0)
     if "/stage/refs.json" in cmd:
@@ -1044,6 +1045,29 @@ class TestFetch(RigCase):
         self.assertEqual(rc, 8, out)
         self.assertIn("C-ORIGINALS", (r.out / "STOP-LINES.txt").read_text())
 
+    def test_stop_line_on_stderr_is_a_stop(self):
+        # KI 129 (2k read 2): a [STOP] on the job's stderr is saved and gives exit 8, as one on stdout does
+        r = self.make()
+        sc, _ = fetch_scenario(r)
+        sc["job_err"] = "Traceback (most recent call last):\n[STOP] C-FLAT: nuwro_to_flat failed\n"
+        r.set(**sc)
+        rc, out = r.run(JOB, "fetch", "12345", str(r.out), r.m)
+        self.assertEqual(rc, 8, out)
+        self.assertEqual((r.out / "STOP-LINES.txt").read_text(), "[STOP] C-FLAT: nuwro_to_flat failed\n")
+        self.assertIn("[STOP] C-FLAT: nuwro_to_flat failed", out)
+        self.assertEqual(sorted(x.name for x in r.out.iterdir() if ".rec-" in x.name), [])
+
+    def test_good_fetch_leaves_its_records_and_no_temp(self):
+        # KI 123 regression (read 1 #16: this passes with direct writes too; rec's own failure cases are TestRec,
+        # TestRecordEnd and TestStopScan): a good fetch leaves each record once, an empty STOP record, and no rec temp
+        r = self.make()
+        rc, out, _ = self.fetch(r)
+        self.assertEqual(rc, 0, out)
+        for f in ("start_utc.txt", "end_utc.txt", "STOP-LINES.txt"):
+            self.assertTrue((r.out / f).is_file(), f)
+        self.assertEqual((r.out / "STOP-LINES.txt").read_text(), "")
+        self.assertEqual(sorted(x.name for x in r.out.iterdir() if ".rec-" in x.name), [])
+
     def test_wrong_qos_or_state(self):
         # 12-15: the CPU job's row (debug on m3246) no longer passes; only gpu_debug on m3246_g does
         for kw in ({"qos": "regular_1"}, {"state": "FAILED"}, {"qos": "debug"}, {"account": "m3246"},
@@ -1200,7 +1224,10 @@ PINNED_BLOCKS = {
     JOB: ["#!/bin/bash", *COMMON_PINS,
           "# D2 (the director's read of 863fc6ab, choice (b))",                # KI 120: BASE:name grammar
           'echo "local gates passed: P job',
+          'date -u +%FT%TZ > "$OUT/start_utc.txt"',                                       # KI 123: rec
           "# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions",   # order3 portability: AWAKE
+          'ssh_live() { kill -0 "$CAF" 2>/dev/null',                                     # KI 122: supervised ssh
+          'W=$(shasum -a 256 "$0") || refuse 3 "the wrapper',                            # KI 123 read 1: code.txt by rec
           '    ssh_live "$HOST" "${RB[*]} \\"squeue -h -u josephrb -o',          # rev 6: the fence's squeue gets --all
           'ex = {tuple(x.split(":", 1)) for x in sys.argv[2].split()}',          # KI 120: the fence matches BASE ids
           "  # pscratch inputs only: every CFS source is excluded here and opened by literal path on compute (AMENDMENT 1)",
@@ -1209,16 +1236,25 @@ PINNED_BLOCKS = {
           "  CODE=$(cd \"$R\" && python3 -I -B -c '", '  ssh_live "$HOST" "${RB[*]} \\"set -e; cd $ROOT/deploy; sha256sum',
           "  (cd \"$R\" && python3 -I -B -c '",
           "  # the CPU-balance gate (the director, 2026-12-05)",                   # 12-15: the m3246_g gate (GPU node)
+          '  raw=$(ssh_live "$HOST" "${RB[*]} \\"sbatch --parsable',                   # KI 122 read 1: a printed id is logged
+          '  echo "$jid" > "$OUT/jobid.txt"',                                          # KI 123: rec
+          "  grep '^\\[STOP\\]' \"$OUT/job.out\" > \"$OUT/STOP-LINES.txt\"",                   # KI 123 + KI 129: rec, stderr [STOP]
           "  # small files only: each family's out/ and stage/ regular files",
+          '  if [ -s "$OUT/STOP-LINES.txt" ]; then',                                      # KI 123: rec; read 1: $STOPS
           '    and rows[0][2] == "COMPLETED" and rows[0][3] == "0:0" and rows[0][6] in ("regular", "regular_1")',
-          "  for c in $CONFIGS; do"],
+          "  for c in $CONFIGS; do",
+          'date -u +%FT%TZ > "$OUT/end_utc.txt"'],
     STAGE: ["#!/bin/bash", 'case "$MODE" in', *COMMON_PINS,
             "LOG=${EAV139_LOG:?EAV139_LOG (the submission log) is required}",
             "# D2 (the director's read of 863fc6ab, choice (b))",
             '[ ! -L "$LOG" ] || refuse 3 "the submission log is a symlink"', 'echo "local gates passed: P job',
             'NEED=1800; [ "$MODE" = submit ] && NEED=7200',
+            'date -u +%FT%TZ > "$OUT/start_utc.txt"',                                       # KI 123: rec
             "# D1: every connect below runs while /usr/bin/caffeinate -dims holds its assertions",   # order3 portability: AWAKE
-            'case "$MODE" in'],
+            'ssh_live() { kill -0 "$CAF" 2>/dev/null',                                     # KI 122: supervised ssh
+            'W=$(shasum -a 256 "$0") || refuse 3 "the wrapper',                            # KI 123 read 1: code.txt by rec
+            'case "$MODE" in',
+            'date -u +%FT%TZ > "$OUT/end_utc.txt"'],
 }
 
 # every replaced template span (1-based first and last line) and the sha256 of the template lines it replaces: a
@@ -1236,7 +1272,10 @@ PINNED_SPANS = {
         (51, 51, '611e943b3e7af3f04503210677c31fecb1a9c2b9839c50fa6c19302cf6b0d853'),
         (71, 79, 'be0794dd8c67796ff025d1cb39108aeb92e96780e818ca59839e8c708e62a7d3'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
+        (128, 128, '2544a5e6f8abc90fbe2a236471b2c4d756a30ac2258cf4787e9ae052e83983a1'),   # KI 122/123 (2026-12-16)
         (129, 137, '6118459de54d82a757dc7c06dde7e8b66cfea1e4af2fd6e890d6fc24704808b7'),
+        (141, 142, '16959e39f467838749fe757c289b246a2be7987a0ed8484e5bebe4ec64ec59bc'),   # KI 122/123 (2026-12-16)
+        (143, 145, '727f2ad2a90934cd6e4551e94ec217ccd55b99f05e5e51b9849b97929c733724'),   # KI 122/123 read 1 (2026-12-16)
         (152, 152, '5accf95e9beb58c54cfdae3c3a7bc7adbe2ecb62f4f526331e3639d693e274d9'),
         (156, 162, 'daac179290877fd921b65a0a0cc2ec5ec8c6d5bf015bf9e23d45cb6c58b648aa'),
         (202, 212, '2bbe068ee3937fc4873cf30bf9856808f8cf83c218a575eaa584a98fee5b43eb'),
@@ -1247,9 +1286,14 @@ PINNED_SPANS = {
         (271, 271, '13be4359cd2dfa3a1ce8c3dd6cc477b7fe56edde1d1693c06c17db64106940c6'),
         (273, 283, '625de1317dae09409c970b307112a911d22a21d224d6e011f669389be82ff4d4'),
         (285, 309, '46074ec726190bedaa835766988642428601d7841320d627978de85c7a75cf4c'),   # the CPU gate -> the m3246_g gate (12-15)
+        (311, 312, '7a69f33975048876ead80d8a02798be74a4f60695c25c58a21658a8b64587a67'),   # KI 122/123 read 1 (2026-12-16)
+        (317, 317, '6d9800957fa4be534e97ebfe6da480a735d712cf60b44db52a525ffed2d9e75a'),   # KI 122/123 (2026-12-16)
+        (341, 344, 'c4c87e113be64c3e0931f4ce5cf275207c154371b5235d9e8575b38b88c7c58f'),   # KI 122/123 read 1 (2026-12-16)
         (345, 383, '3a7a4dd91ddf12dee38b0370c6c4ef25b4522e2f5216c8b6c8b3613d8e6bd20e'),
+        (384, 387, 'f7382a758665c23e7305764e832e05e981a93c46a9ec7b59c36db28c92ed6e85'),   # KI 122/123 read 1 (2026-12-16)
         (392, 393, '54740e10799a5ebba939a5d92ece22e8485d76a1a3cd73977360ef1ec1ee5247'),
         (394, 490, 'e5048f90696860735c96f2489b02d17cc766281dba2a602c0abcaacc1b79f77c'),
+        (493, 493, '1e2ec7e076cd9d84010c5019c9cceafa761bcd17787fb248ad4f6900bf93cb34'),   # KI 122/123 (2026-12-16)
     ],
     STAGE: [
         (1, 17, '5cad79efce146b52c53509216a486bde4793a3fe09ac719afff627855ece4c8e'),
@@ -1266,8 +1310,12 @@ PINNED_SPANS = {
         (81, 86, 'cc9106d2ac13a3e07cda12c766a42761a0817df937744ffe2daf78ef1cc9696c'),
         (87, 87, '379e505481ff90b91c2f7d6f0e23cbe7e09f9b3890a5caefc1a52b5f3f12cd30'),
         (122, 122, 'c2c8b9f988079ad390f9ef2b9fbabd83a4e41ae200e92251244ab0579ca10f9d'),
+        (128, 128, '2544a5e6f8abc90fbe2a236471b2c4d756a30ac2258cf4787e9ae052e83983a1'),   # KI 122/123 (2026-12-16)
         (129, 137, '6118459de54d82a757dc7c06dde7e8b66cfea1e4af2fd6e890d6fc24704808b7'),
+        (141, 142, '16959e39f467838749fe757c289b246a2be7987a0ed8484e5bebe4ec64ec59bc'),   # KI 122/123 (2026-12-16)
+        (143, 145, '727f2ad2a90934cd6e4551e94ec217ccd55b99f05e5e51b9849b97929c733724'),   # KI 122/123 read 1 (2026-12-16)
         (147, 492, 'e449bb254a40aa645ca5c47a50ad60c7231b638d1ac8c3d05bbebf5b70a96fe7'),
+        (493, 493, '1e2ec7e076cd9d84010c5019c9cceafa761bcd17787fb248ad4f6900bf93cb34'),   # KI 122/123 (2026-12-16)
     ],
 }
 
@@ -1279,7 +1327,11 @@ MAC_TOOL = re.compile(r"\b(pmset|ioreg|caffeinate)\b")
 MAC_TOOL_TEXT = {
     'ssh_live() { kill -0 "$CAF" 2>/dev/null || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }',
     'kill -0 "$CAF" 2>/dev/null || refuse 3 "caffeinate (pid $CAF) is no longer running"',
-    '{ echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"'}
+    '{ echo "$POWER"; echo "caffeinate pid $CAF: $c"; } > "$OUT/awake.txt" || refuse 3 "awake.txt"',
+    # KI 122/123 and their read 1 (2026-12-16): ssh_live's two refusals and the awake record's function
+    'alive "$CAF" || { echo "REFUSED: caffeinate (pid $CAF) is no longer running" >&7; exit 3; }',
+    'alive "$CAF" || { echo "REFUSED: caffeinate (pid $CAF) stopped during an ssh call (rc $rc)" >&7; exit 3; }',
+    'aw_rec() { echo "$POWER" && echo "caffeinate pid $CAF: $c"; }    # KI 123 (read 1): both lines or no record'}
 CASE_LABEL = re.compile(r"^\s*[^\s#()]+\)\s*$|^\s*\*\)")
 FORBIDDEN = {"pmset", "ioreg", "caffeinate"}
 # read 8 #2: each mode's own ssh steps, in order (a preflight alone cannot stand in for them)
@@ -1303,12 +1355,11 @@ def arm_ranges(lines, os_name):
 
 
 def awake_block(text):
-    """The generated AWAKE span: from its D1 comment to the awake.txt line (the generator's AWAKE, rendered)."""
+    """The generated AWAKE span: from its D1 comment to the awake.txt rec line (the generator's AWAKE, rendered)."""
     lines = text.split("\n")
     i = [k for k, l in enumerate(lines) if l.startswith("# D1 (order3 portability, the director's ruling 2026-12-14)")]
     assert len(i) == 1, f"AWAKE start found {len(i)} times"
-    j = next((k for k in range(i[0], len(lines)) if lines[k].startswith('{ echo "$POWER"; echo "caffeinate pid $CAF: $c"; }')),
-             None)
+    j = next((k for k in range(i[0], len(lines)) if lines[k].startswith('rec "$OUT/awake.txt" aw_rec')), None)
     assert j is not None, "AWAKE has no awake.txt line"
     return "\n".join(lines[i[0]:j + 1])
 
@@ -1370,7 +1421,7 @@ class TestPortability(RigCase):
     @unittest.skipUnless(LINUX, "the AWAKE block's Linux arm (uname -s is Linux)")
     def test_linux_awake_needs_the_fleet_predicate_pass(self):
         blk = awake_block((HERE / JOB).read_text())
-        pre = 'refuse() { echo "REFUSED: $2"; exit "$1"; }\nOUT=$1\n'
+        pre = 'refuse() { echo "REFUSED: $2"; exit "$1"; }\nOUT=$1\n' + shell_function((HERE / JOB).read_text(), "rec") + "\n"
         post = '\necho "CAF=$CAF SELF=$$"\n'
         with tempfile.TemporaryDirectory(prefix="o3-awake-") as td:
             for k, (power, ok) in enumerate((("power: fleet omni-fleet", True), ("power: AC", False),
@@ -1410,7 +1461,8 @@ class TestPortability(RigCase):
             cf.chmod(0o755)
             self.assertIsNone(re.search(r"\s", str(cf)), "the stand-in path replaces an unquoted literal")
             b = blk.replace("/usr/bin/uname -s", '"$FAKE_UNAME"').replace("/usr/bin/caffeinate", str(cf))
-            pre = 'refuse() { echo "REFUSED: $2"; exit "$1"; }\nOUT=$1\nPOWER="power: fleet omni-fleet"\n'
+            pre = ('refuse() { echo "REFUSED: $2"; exit "$1"; }\nOUT=$1\nPOWER="power: fleet omni-fleet"\n'
+                   + shell_function((HERE / JOB).read_text(), "rec") + "\n")
             for os_name, msg, standin_ran in (("FreeBSD", "REFUSED: awake: unsupported OS 'FreeBSD'", False),
                                               ("", "REFUSED: awake: unsupported OS ''", False),
                                               ("FAIL", "REFUSED: awake: uname -s failed", False),
@@ -1611,6 +1663,572 @@ class TestPortability(RigCase):
         self.assertRegex(aw[1], r"^caffeinate pid \d+: /usr/bin/caffeinate -dims -w \d+$")
 
 
+def shell_function(text, name):
+    """The generated function `name() {` ... its closing `}` at column 0, from a connect's text."""
+    lines = text.split("\n")
+    i = [k for k, l in enumerate(lines) if l == name + "() {"]
+    assert len(i) == 1, f"{name}() found {len(i)} times"
+    j = next((k for k in range(i[0], len(lines)) if lines[k] == "}"), None)
+    assert j is not None, f"{name}() has no closing brace"
+    return "\n".join(lines[i[0]:j + 1])
+
+
+FAKE_SSH = """#!/bin/bash
+# the stand-in for ${SSH[@]}: `start` marks that it ran; echo copies stdin; rc N exits N; slow S F sleeps S s, then writes F
+d=$(dirname "$0"); echo "$$" >> "$d/started"
+case "$1" in
+  echo) cat ;;
+  rc) exit "$2" ;;
+  slow) sleep "$2"; echo done > "$3" ;;
+esac
+"""
+
+
+class TestSshLiveSupervision(unittest.TestCase):
+    """KI 122: ssh_live, taken from each generated connect and run alone (a self-contained function, for the launcher
+    lib's Phase 2). The ssh child is supervised: it is TERMed when CAF or the launcher dies, and a CAF that died during
+    the call refuses (3)."""
+
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.t = Path(self.td.name)
+        (self.t / "ssh").write_text(FAKE_SSH)
+        os.chmod(self.t / "ssh", 0o755)
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def script(self, name, body, caf="sleep 60 & CAF=$!"):
+        text = (HERE / name).read_text()
+        fn = shell_function(text, "alive") + "\n" + shell_function(text, "ssh_live")
+        p = self.t / "run.sh"
+        p.write_text(f"#!/bin/bash\nset -C\nexec 7>&1\nSSH=({self.t}/ssh)\n{fn}\n{caf}\necho $$ > {self.t}/launcher.pid\n{body}\n")
+        return p
+
+    def run_sh(self, p, timeout=30):
+        return subprocess.run(["bash", str(p)], capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+
+    def test_stdin_and_status_pass_through(self):
+        for name in (JOB, STAGE):
+            (self.t / "in.txt").write_text("a\nb\n")
+            p = self.script(name, f'out=$(ssh_live echo < {self.t}/in.txt); echo "[$out]"\n'
+                                  'ssh_live rc 5; echo "rc=$?"\nssh_live rc 0 && echo "rc0"\nkill $CAF')
+            r = self.run_sh(p)
+            self.assertEqual(r.stdout, "[a\nb]\nrc=5\nrc0\n", (name, r.stderr))
+
+    def test_dead_caf_before_the_call_starts_no_ssh(self):
+        p = self.script(JOB, "kill $CAF; wait $CAF 2>/dev/null; ssh_live rc 0; echo unreachable")
+        r = self.run_sh(p)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("is no longer running", r.stdout)
+        self.assertNotIn("unreachable", r.stdout)
+        self.assertFalse((self.t / "started").exists(), "an ssh ran after CAF had died")
+
+    def test_caf_dying_mid_call_kills_the_child_and_refuses(self):
+        for name in (JOB, STAGE):
+            for f in ("started", "marker"):
+                (self.t / f).unlink(missing_ok=True)
+            p = self.script(name, f"( sleep 1; kill $CAF ) & ssh_live slow 4 {self.t}/marker; echo unreachable rc=$?")
+            r = self.run_sh(p)
+            self.assertEqual(r.returncode, 3, (name, r.stdout, r.stderr))
+            self.assertIn("stopped during an ssh call", r.stdout, name)
+            self.assertTrue((self.t / "started").exists(), name)
+            time.sleep(4.5)
+            self.assertFalse((self.t / "marker").exists(), f"{name}: the ssh child finished after CAF died")
+
+    def test_launcher_killed_mid_call_kills_the_child(self):
+        # Linux's arm: CAF is the launcher itself; the watcher outlives a SIGKILLed launcher and TERMs the child
+        for f in ("started", "marker", "launcher.pid"):
+            (self.t / f).unlink(missing_ok=True)
+        p = self.script(JOB, f"ssh_live slow 4 {self.t}/marker; echo unreachable", caf="CAF=$$")
+        proc = subprocess.Popen(["bash", str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+        for _ in range(50):
+            if (self.t / "started").exists():
+                break
+            time.sleep(0.1)
+        self.assertTrue((self.t / "started").exists(), "the ssh stand-in never started")
+        proc.kill(); proc.wait()
+        time.sleep(5)
+        self.assertFalse((self.t / "marker").exists(), "the ssh child finished after its launcher was killed")
+
+    def test_launcher_killed_with_caf_alive_kills_the_child(self):
+        # Darwin's arm: caffeinate (here a stand-in that outlives the launcher) is still running; the watcher's own
+        # launcher check TERMs the child
+        for f in ("started", "marker"):
+            (self.t / f).unlink(missing_ok=True)
+        p = self.script(JOB, f"echo $CAF > {self.t}/caf.pid; ssh_live slow 4 {self.t}/marker; echo unreachable")
+        proc = subprocess.Popen(["bash", str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+        for _ in range(50):
+            if (self.t / "started").exists():
+                break
+            time.sleep(0.1)
+        self.assertTrue((self.t / "started").exists(), "the ssh stand-in never started")
+        proc.kill(); proc.wait()
+        time.sleep(5)
+        caf = int((self.t / "caf.pid").read_text())
+        try:
+            self.assertFalse((self.t / "marker").exists(), "the ssh child finished after its launcher was killed")
+        finally:
+            try:
+                os.kill(caf, 9)
+            except ProcessLookupError:
+                pass
+
+    def test_a_live_caf_lets_a_long_call_finish(self):
+        p = self.script(JOB, f"ssh_live slow 2 {self.t}/marker; echo rc=$?; kill $CAF")
+        r = self.run_sh(p)
+        self.assertEqual((r.returncode, r.stdout), (0, "rc=0\n"), r.stderr)
+        self.assertTrue((self.t / "marker").exists())
+
+    def test_same_function_in_both_connects(self):
+        for f in ("alive", "ssh_live"):
+            self.assertEqual(shell_function((HERE / JOB).read_text(), f), shell_function((HERE / STAGE).read_text(), f))
+
+    def zombie(self):
+        """A pid that has exited but is not reaped (this test process is its parent): kill -0 still succeeds on it."""
+        z = subprocess.Popen(["true"], stdin=subprocess.DEVNULL)
+        for _ in range(50):
+            try:
+                if os.waitid(os.P_PID, z.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None:
+                    break
+            except ChildProcessError:
+                break
+            time.sleep(0.05)
+        os.kill(z.pid, 0)                     # the premise: a zombie passes kill -0
+        return z
+
+    def test_alive_is_false_for_a_zombie(self):
+        # read 1 #1: kill -0 succeeds on a zombie; alive must not
+        z = self.zombie()
+        try:
+            p = self.script(JOB, f'alive {z.pid}; echo "z=$?"; alive $$; echo "me=$?"; alive 999999999; echo "none=$?"; kill $CAF')
+            r = self.run_sh(p)
+            self.assertEqual(r.stdout, "z=1\nme=0\nnone=1\n", r.stderr)
+        finally:
+            z.wait()
+
+    def test_a_zombie_caf_starts_no_ssh(self):
+        z = self.zombie()
+        try:
+            p = self.script(JOB, "ssh_live rc 0; echo unreachable", caf=f"CAF={z.pid}")
+            r = self.run_sh(p)
+            self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+            self.assertIn("is no longer running", r.stdout)
+            self.assertFalse((self.t / "started").exists(), "an ssh ran while CAF was a zombie")
+        finally:
+            z.wait()
+
+    def test_launcher_killed_and_unreaped_kills_the_child(self):
+        # read 1 #1: the launcher is SIGKILLed and stays a zombie (its parent, this test, does not reap it yet); the call
+        # runs in a command substitution, whose subshell survives the launcher. CAF is a separate process that stays
+        # alive (delta read #6: with CAF=$$ the CAF check alone would see the zombie), so only the launcher check acts.
+        for f in ("started", "marker"):
+            (self.t / f).unlink(missing_ok=True)
+        p = self.script(JOB, f'echo $CAF > {self.t}/caf.pid; x=$(ssh_live slow 4 {self.t}/marker); echo "rc=$?" > {self.t}/sub-rc')
+        proc = subprocess.Popen(["bash", str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+        try:
+            for _ in range(50):
+                if (self.t / "started").exists():
+                    break
+                time.sleep(0.1)
+            self.assertTrue((self.t / "started").exists(), "the ssh stand-in never started")
+            os.kill(proc.pid, 9)              # no wait: the launcher stays a zombie while the child would finish
+            time.sleep(5)
+            self.assertFalse((self.t / "marker").exists(), "the ssh child finished while its launcher was an unreaped zombie")
+        finally:
+            proc.wait()
+            try:
+                os.kill(int((self.t / "caf.pid").read_text()), 9)
+            except (OSError, ValueError):
+                pass
+
+    def test_a_stopped_child_is_still_ended(self):
+        # read 1 #2: a SIGSTOPped ssh keeps TERM pending; the watcher's CONT resumes it into that TERM, so the call returns
+        # (3) instead of waiting for a resume (delta read #3: no KILL follows)
+        for f in ("started", "marker"):
+            (self.t / f).unlink(missing_ok=True)
+        p = self.script(JOB, f'( while [ ! -s {self.t}/started ]; do sleep 0.1; done; kill -STOP $(head -1 {self.t}/started); '
+                             f'sleep 0.5; kill $CAF ) & ssh_live slow 6 {self.t}/marker; echo unreachable')   # 6 s: the stand-in's orphaned sleep holds the captured pipe
+        try:
+            r = self.run_sh(p, timeout=15)
+        except subprocess.TimeoutExpired:
+            self.fail("ssh_live waited on a stopped child after CAF died")
+        finally:
+            for pid in (self.t / "started").read_text().split() if (self.t / "started").exists() else []:
+                for sig in (18, 9):
+                    try:
+                        os.kill(int(pid), sig)
+                    except ProcessLookupError:
+                        pass
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("stopped during an ssh call", r.stdout)
+        self.assertFalse((self.t / "marker").exists())
+
+
+class TestRec(unittest.TestCase):
+    """KI 123: rec FILE CMD..., taken from each generated connect and run alone: FILE exists only if CMD and the write
+    both succeeded; never a partial FILE, never a temp left behind."""
+
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.t = Path(self.td.name)
+
+    def tearDown(self):
+        os.chmod(self.t, 0o700)
+        self.td.cleanup()
+
+    def rec(self, body, name=JOB):
+        fn = shell_function((HERE / name).read_text(), "rec")
+        p = self.t / "run.sh"
+        p.write_text(f"#!/bin/bash\nset -C\n{fn}\n{body}\n")
+        return subprocess.run(["bash", str(p)], capture_output=True, text=True, timeout=30, cwd=self.t)
+
+    def left(self, d):
+        return sorted(x.name for x in Path(d).iterdir() if ".rec-" in x.name)
+
+    def test_a_good_record(self):
+        for name in (JOB, STAGE):
+            f = self.t / f"good-{name}.txt"
+            r = self.rec(f'rec {f} echo hello; echo "rc=$?"', name)
+            self.assertEqual(r.stdout, "rc=0\n", r.stderr)
+            self.assertEqual(f.read_text(), "hello\n")
+        self.assertEqual(self.left(self.t), [])
+
+    def test_a_failing_command_leaves_no_file(self):
+        f = self.t / "x.txt"
+        r = self.rec(f'rec {f} sh -c "echo partial; exit 4"; echo "rc=$?"')
+        self.assertEqual(r.stdout, "rc=1\n")
+        self.assertFalse(f.exists())
+        self.assertIn("not written (rc 4)", r.stderr)
+        self.assertEqual(self.left(self.t), [])
+
+    def test_a_failing_middle_of_a_group_leaves_no_file(self):
+        f = self.t / "g.txt"
+        r = self.rec(f'lines() {{ echo one && false && echo three; }}\nrec {f} lines; echo "rc=$?"')
+        self.assertEqual(r.stdout, "rc=1\n")
+        self.assertFalse(f.exists())
+
+    def test_a_directory_appearing_at_file_is_not_a_record(self):
+        # read 1 #6: plain ln into a directory that appeared at FILE links inside it and succeeds; rec's -ef refuses that
+        f = self.t / "d.txt"
+        r = self.rec(f'rec {f} sh -c "mkdir {f}; echo x"; echo "rc=$?"')
+        self.assertEqual(r.stdout, "rc=1\n", r.stderr)
+        self.assertTrue(f.is_dir())
+        self.assertEqual(self.left(self.t), [])
+        self.assertEqual(list(f.iterdir()), [], "the link ln made inside the directory was left (delta read #4)")
+
+    def test_rec_removes_only_its_own_temp(self):
+        # read 1 #7: the temp is mktemp's (unique, exclusive); a failing rec leaves any other .rec- file alone
+        f, other = self.t / "o.txt", self.t / "o.txt.rec-keep"
+        other.write_text("someone else's\n")
+        r = self.rec(f'rec {f} false; echo "rc=$?"; rec {f} echo ok; echo "rc=$?"')
+        self.assertEqual(r.stdout, "rc=1\nrc=0\n", r.stderr)
+        self.assertTrue(other.exists(), "rec removed a .rec- file it did not make")   # a FAIL, not a read ERROR
+        self.assertEqual(other.read_text(), "someone else's\n")
+        self.assertEqual(f.read_text(), "ok\n")
+        self.assertEqual(self.left(self.t), ["o.txt.rec-keep"])
+
+    def test_an_existing_file_or_link_is_refused_and_kept(self):
+        f, l = self.t / "e.txt", self.t / "l.txt"
+        f.write_text("old\n")
+        l.symlink_to(self.t / "nowhere")
+        r = self.rec(f'rec {f} echo new; echo "rc=$?"; rec {l} echo new; echo "rc=$?"')
+        self.assertEqual(r.stdout, "rc=1\nrc=1\n")
+        self.assertEqual(f.read_text(), "old\n")
+        self.assertFalse((self.t / "nowhere").exists())
+
+    def test_an_unwritable_directory_leaves_no_file(self):
+        d = self.t / "ro"
+        d.mkdir()
+        os.chmod(d, 0o500)
+        try:
+            r = self.rec(f'rec {d}/x.txt echo hi; echo "rc=$?"')
+        finally:
+            os.chmod(d, 0o700)
+        self.assertEqual(r.stdout, "rc=1\n")
+        self.assertEqual(list(d.iterdir()), [])
+
+    def test_usage(self):
+        r = self.rec(f'rec {self.t}/u.txt; echo "rc=$?"; rec "" echo x; echo "rc=$?"')
+        self.assertEqual(r.stdout, "rc=1\nrc=1\n")
+        self.assertFalse((self.t / "u.txt").exists())
+        # read 1 #8: no argument at all, under set -u, is the usage refusal, not an unbound-variable abort
+        r = self.rec('set -u; rec; echo "rc=$?"')
+        self.assertEqual(r.stdout, "rc=1\n", r.stderr)
+        self.assertIn("rec: usage", r.stderr)
+
+    def test_same_function_in_both_connects(self):
+        self.assertEqual(shell_function((HERE / JOB).read_text(), "rec"), shell_function((HERE / STAGE).read_text(), "rec"))
+
+    def test_every_record_write_in_both_connects_is_checked(self):
+        # no bare `date ... > "$OUT/...` or `echo ... > "$OUT/...` statement is left, and every rec call is followed by
+        # its own `||` (on its line, or on the continuation line after a trailing backslash)
+        bare = re.compile(r'^\s*(date|echo|grep|printf)\b[^|&]*>\s*"\$OUT/[^"]*"\s*$')
+        for name in (JOB, STAGE):
+            lines = (HERE / name).read_text().split("\n")
+            self.assertEqual([l for l in lines if bare.match(l)], [], name)
+            # read 1 #9: no grouped `{ ...; } > "$OUT/...` record either (its status is the last command's)
+            grouped = [l for k, l in enumerate(lines) if re.search(r'\}\s*>\|?\s*"\$OUT/', l)
+                       or (re.match(r'^\s*>\|?\s*"\$OUT/', l) and re.search(r'\}\s*\\$', lines[k - 1]))]
+            self.assertEqual(grouped, [], name)
+            calls = [k for k, l in enumerate(lines) if re.match(r'^\s*(\w+=\$\?; )?rec "\$OUT/', l)]
+            self.assertEqual(len(calls), 7, name)          # exact: a record write added or turned direct changes it (read 1)
+            for k in calls:
+                ok = " || " in lines[k] or (lines[k].endswith("\\") and lines[k + 1].lstrip().startswith("|| "))
+                self.assertTrue(ok, f"{name}:{k + 1}: a rec call without its status check: {lines[k]}")
+
+
+class TestRecordEnd(unittest.TestCase):
+    """KI 123: the job connect's jobid.txt line and its final end_utc.txt/RECFAIL lines, taken from the generated
+    connect and run with rec: a record that failed after remote work began ends the run in exit 7, never OK."""
+
+    def lines_from(self, first_prefix, n):
+        lines = (HERE / JOB).read_text().split("\n")
+        i = [k for k, l in enumerate(lines) if l.startswith(first_prefix)]
+        self.assertEqual(len(i), 1, first_prefix)
+        return "\n".join(lines[i[0]:i[0] + n])
+
+    def run_block(self, block, pre, out_writable=True):
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t) / "OUT"
+            out.mkdir()
+            fn = shell_function((HERE / JOB).read_text(), "rec")
+            sh = Path(t) / "b.sh"
+            sh.write_text(f'#!/bin/bash\nset -C\nrefuse() {{ echo "REFUSED: $2"; exit "$1"; }}\n{fn}\nOUT={out}\n{pre}\n{block}\n'
+                          'echo "END RECFAIL=[$RECFAIL]"\n')
+            if not out_writable:
+                os.chmod(out, 0o500)
+            try:
+                p = subprocess.run(["bash", str(sh)], capture_output=True, text=True, timeout=30)
+            finally:
+                os.chmod(out, 0o700)
+            return p.returncode, p.stdout, sorted(x.name for x in out.iterdir())
+
+    def end_block(self):
+        # the prefix stops before the status check, so a mutant of the check is exercised, not an extraction miss
+        return self.lines_from('rec "$OUT/end_utc.txt" date -u +%FT%TZ', 2)
+
+    def test_a_clean_end(self):
+        rc, out, files = self.run_block(self.end_block(), "RECFAIL=")
+        self.assertEqual((rc, files), (0, ["end_utc.txt"]), out)
+
+    def test_an_earlier_failed_record_ends_in_7(self):
+        rc, out, files = self.run_block(self.end_block(), 'RECFAIL=" jobid.txt"')
+        self.assertEqual(rc, 7, out)
+        self.assertIn("REFUSED: record(s) not written: jobid.txt.", out)
+        self.assertNotIn("END RECFAIL", out)
+
+    def test_a_failed_end_record_ends_in_7(self):
+        rc, out, files = self.run_block(self.end_block(), "RECFAIL=", out_writable=False)
+        self.assertEqual((rc, files), (7, []), out)
+        self.assertIn("record(s) not written: end_utc.txt.", out)
+
+    def test_a_failed_jobid_record_is_named_and_the_run_goes_on(self):
+        block = self.lines_from('  rec "$OUT/jobid.txt" echo "$jid"', 2)
+        rc, out, files = self.run_block(block, "RECFAIL=; jid=12345", out_writable=False)
+        self.assertEqual((rc, files), (0, []), out)
+        self.assertIn("RECORD FAILED: jobid.txt (job 12345 is submitted and logged; its registration still runs)", out)
+        self.assertIn("END RECFAIL=[ jobid.txt]", out)
+        rc, out, files = self.run_block(block, "RECFAIL=; jid=12345")
+        self.assertEqual((rc, files), (0, ["jobid.txt"]), out)
+        self.assertIn("END RECFAIL=[]", out)
+
+
+def block_between(text, first_prefix, last):
+    """Lines from the ONE line starting with first_prefix to the first line after it equal to last, from a connect."""
+    lines = text.split("\n")
+    i = [k for k, l in enumerate(lines) if l.startswith(first_prefix)]
+    assert len(i) == 1, f"{first_prefix!r} found {len(i)} times"
+    j = next((k for k in range(i[0], len(lines)) if lines[k] == last), None)
+    assert j is not None, f"no {last!r} after {first_prefix!r}"
+    return "\n".join(lines[i[0]:j + 1])
+
+
+class TestStopScan(unittest.TestCase):
+    """KI 123/129 read 1 (#11, #12): the STOP decision is the scan of the logs, not its receipt. A [STOP] line after
+    binary bytes is found; an unreadable log counts as a STOP; a STOP-LINES.txt that cannot be written is named in
+    RECFAIL while the STOP still stands; after a STOP every later refusal of the job's fetch exits 8."""
+
+    # extracted from the comment line before the scan, so a mutant of the grep line itself is exercised (delta read #7)
+    BLOCKS = {JOB: ("  # KI 123/129 (read 1): the STOP decision is the scan", "  fi"),
+              STAGE: ("# KI 123 (read 1): the STOP decision is the scan", "GRC=")}
+
+    def run_scan(self, name, logs, out_writable=True, after="", errexit=False):
+        text = (HERE / name).read_text()
+        blk = block_between(text, *self.BLOCKS[name])
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t) / "OUT"
+            out.mkdir()
+            for f, b in logs.items():
+                (out / f).write_bytes(b)
+            sh = Path(t) / "s.sh"
+            sh.write_text(f'#!/bin/bash\nset -C{" -e" if errexit else ""}\nrefuse() {{ echo "REFUSED: $2"; exit "$1"; }}\n'
+                          f'{shell_function(text, "rec")}\n'
+                          f'OUT={out}\nRECFAIL=\n{blk}\nprintf "STOPS=[%s] RECFAIL=[%s]\\n" "$STOPS" "$RECFAIL"\n{after}\n')
+            if not out_writable:
+                os.chmod(out, 0o500)
+            try:
+                p = subprocess.run(["bash", str(sh)], capture_output=True, text=True, timeout=30)
+            finally:
+                os.chmod(out, 0o700)
+            stop = (out / "STOP-LINES.txt").read_text() if (out / "STOP-LINES.txt").exists() else None
+            return p.returncode, p.stdout, stop
+
+    def logs(self, name, out=b"", err=b""):
+        return {"job.out": out, "job.err": err} if name == JOB else {"stage.out": out}
+
+    def test_no_stop_is_an_empty_record(self):
+        for name in (JOB, STAGE):
+            rc, out, stop = self.run_scan(name, self.logs(name, b"fine\n", b"also fine\n"), after="refuse 6 later")
+            self.assertEqual((rc, stop), (6, ""), (name, out))
+            self.assertIn("STOPS=[] RECFAIL=[]", out, name)
+
+    def test_a_stop_after_binary_bytes_is_found(self):
+        for name in (JOB, STAGE):
+            log = b"x\x00y\n[STOP] C-ZZ: after a NUL\n"
+            logs = self.logs(name, log, log) if name == JOB else self.logs(name, log)
+            rc, out, stop = self.run_scan(name, logs)
+            self.assertIn("[STOP] C-ZZ: after a NUL", stop or "", (name, out))
+            self.assertIn("STOPS=[[STOP] C-ZZ: after a NUL", out, name)
+
+    def test_an_unreadable_log_counts_as_a_stop(self):
+        for name in (JOB, STAGE):
+            logs = {"job.out": b"fine\n"} if name == JOB else {}          # job.err / stage.out missing: grep 2
+            rc, out, stop = self.run_scan(name, logs)
+            self.assertIn("[STOP-UNKNOWN] grep rc 2", out, name)
+            self.assertIn("[STOP-UNKNOWN] grep rc 2", stop or "", name)
+
+    def test_an_unwritable_receipt_keeps_the_stop(self):
+        for name in (JOB, STAGE):
+            logs = self.logs(name, b"[STOP] C-YY\n")
+            rc, out, stop = self.run_scan(name, logs, out_writable=False)
+            self.assertIsNone(stop, name)
+            self.assertIn("RECORD FAILED: STOP-LINES.txt", out, name)
+            self.assertIn("STOPS=[[STOP] C-YY] RECFAIL=[ STOP-LINES.txt]", out, name)
+
+    def test_the_scan_is_safe_under_errexit(self):
+        # delta read #1: under an inherited errexit, grep's 1 (no line) and 2 (unreadable) must not end the run early
+        for name in (JOB, STAGE):
+            rc, out, stop = self.run_scan(name, self.logs(name, b"fine\n", b"fine\n"), errexit=True)
+            self.assertEqual((rc, stop), (0, ""), (name, out))
+            self.assertIn("STOPS=[] RECFAIL=[]", out, name)
+            rc, out, stop = self.run_scan(name, {"job.out": b"fine\n"} if name == JOB else {}, errexit=True)
+            self.assertIn("[STOP-UNKNOWN] grep rc 2", out, name)
+
+    def stage_through(self, last, ssh, out_writable=True):
+        text = (HERE / STAGE).read_text()
+        blk = block_between(text, self.BLOCKS[STAGE][0], last)
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t) / "OUT"
+            out.mkdir()
+            (out / "stage.out").write_bytes(b"[STOP] C-WW: stage\n")
+            sh = Path(t) / "s.sh"
+            sh.write_text(f'#!/bin/bash\nset -C\nrefuse() {{ echo "REFUSED: $2"; exit "$1"; }}\n{shell_function(text, "rec")}\n'
+                          f'{ssh}\nOUT={out}\nRECFAIL=\nsrc=0\nHOST=h\nRB=(x)\nROOT=/r\n{blk}\necho "PAST THE BLOCK"\n')
+            if not out_writable:
+                os.chmod(out, 0o500)
+            try:
+                p = subprocess.run(["bash", str(sh)], capture_output=True, text=True, timeout=30)
+            finally:
+                os.chmod(out, 0o700)
+            return p.returncode, p.stdout
+
+    def test_stage_prints_a_stop_before_its_downloads(self):
+        # delta read #2: a caffeinate lost in the first download exits 3 at once; the STOP must already be printed
+        rc, out = self.stage_through("done", 'ssh_live() { echo "REFUSED: caffeinate (zz) stopped during an ssh call" >&2; exit 3; }')
+        self.assertEqual(rc, 3, out)
+        self.assertIn("[STOP] C-WW: stage", out)
+
+    def test_stage_stop_branch_uses_the_scan_not_the_receipt(self):
+        # delta read #8: with the STOP receipt unwritable, the stage's STOP branch still refuses 8 and names it
+        rc, out = self.stage_through("fi", "ssh_live() { echo content; }", out_writable=False)
+        self.assertEqual(rc, 8, out)
+        self.assertIn("the stage STOPped (rc 0)", out)
+        self.assertRegex(out, r"Records not written:.* STOP-LINES\.txt")
+
+    def test_after_a_stop_every_refusal_of_the_fetch_exits_8(self):
+        rc, out, stop = self.run_scan(JOB, self.logs(JOB, b"[STOP] C-XX\n"), after='refuse 6 "the tar failed"')
+        self.assertEqual(rc, 8, out)
+        self.assertIn("REFUSED: the tar failed", out)
+        self.assertIn("REFUSED: exit 8, not 6: the job STOPped", out)
+        rc, out, stop = self.run_scan(JOB, self.logs(JOB, b"fine\n"), after='refuse 6 "the tar failed"')
+        self.assertEqual(rc, 6, out)
+
+
+class TestSubmitLog(unittest.TestCase):
+    """KI 122 read 1 (#5): a submission call that failed after sbatch printed an id (a caffeinate lost mid-call) logs
+    that id before refusing, so the next fence counts the job; a failed call with no id is the plain refusal."""
+
+    def run_submit(self, printed, rc, errexit=False):
+        text = (HERE / JOB).read_text()
+        blk = block_between(text, '  raw=$(ssh_live "$HOST" "${RB[*]} \\"sbatch --parsable', "  fi")
+        with tempfile.TemporaryDirectory() as t:
+            out, log = Path(t) / "OUT", Path(t) / "log.txt"
+            out.mkdir()
+            log.write_text("")
+            sh = Path(t) / "s.sh"
+            sh.write_text(f'#!/bin/bash\nset -C{" -e" if errexit else ""}\nrefuse() {{ echo "REFUSED: $2"; exit "$1"; }}\n'
+                          f"ssh_live() {{ printf '%s' '{printed}'; return {rc}; }}\n"
+                          f'OUT={out}\nLOG={log}\nLIMIT_S=1800\nNAME=eav139_zz\nHOST=h\nRB=(x)\nROOT=/r\n{blk}\necho "PAST raw=[$raw]"\n')
+            p = subprocess.run(["bash", str(sh)], capture_output=True, text=True, timeout=30)
+            return p.returncode, p.stdout, log.read_text()
+
+    def test_a_printed_id_from_a_failed_call_is_logged(self):
+        rc, out, log = self.run_submit("4242", 3)
+        self.assertEqual((rc, log), (6, "4242 1800 eav139_zz\n"), out)
+        self.assertIn("sbatch printed job 4242 but the call failed (rc 3): the job IS submitted and logged", out)
+
+    def test_a_printed_id_is_logged_under_errexit(self):
+        # delta read #1: under an inherited errexit the failed call must still reach the log append
+        rc, out, log = self.run_submit("4244;cluster", 3, errexit=True)
+        self.assertEqual((rc, log), (6, "4244 1800 eav139_zz\n"), out)
+
+    def test_a_failed_call_with_no_id_is_the_plain_refusal(self):
+        rc, out, log = self.run_submit("", 255)
+        self.assertEqual((rc, log), (6, ""), out)
+        self.assertIn("REFUSED: the submission failed; see submit.err", out)
+
+    def test_a_good_call_goes_on(self):
+        rc, out, log = self.run_submit("4243", 0)
+        self.assertEqual((rc, log), (0, ""), out)
+        self.assertIn("PAST raw=[4243]", out)
+
+
+class TestStageRc(unittest.TestCase):
+    """KI 123 read 1 (#10): the stage's PASS checks use each download's own status (GRC), not its .rc receipt, so a
+    .rc receipt that cannot be written is named in RECFAIL and the run still reaches its PASS checks."""
+
+    def test_a_failed_rc_receipt_does_not_stop_the_pass_checks(self):
+        text = (HERE / STAGE).read_text()
+        blk = block_between(text, "GRC=", "done") + "\n" + block_between(text, "# a PASS needs both records (read 1)", "done")
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t) / "OUT"
+            out.mkdir()
+            (out / "get-refs.json.rc").write_text("1\n")          # a receipt already there: rec refuses to write it
+            sh = Path(t) / "s.sh"
+            sh.write_text(f'#!/bin/bash\nset -C\nrefuse() {{ echo "REFUSED: $2"; exit "$1"; }}\n{shell_function(text, "rec")}\n'
+                          "ssh_live() { echo content; }\n"
+                          f'OUT={out}\nRECFAIL=\nHOST=h\nRB=(x)\nROOT=/r\n{blk}\necho "PASS CHECKS OK RECFAIL=[$RECFAIL]"\n')
+            p = subprocess.run(["bash", str(sh)], capture_output=True, text=True, timeout=30)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("RECORD FAILED: get-refs.json.rc", p.stdout)
+        self.assertIn("PASS CHECKS OK RECFAIL=[ get-refs.json.rc]", p.stdout)
+
+    def test_a_failed_download_still_refuses(self):
+        text = (HERE / STAGE).read_text()
+        blk = block_between(text, "GRC=", "done") + "\n" + block_between(text, "# a PASS needs both records (read 1)", "done")
+        with tempfile.TemporaryDirectory() as t:
+            out = Path(t) / "OUT"
+            out.mkdir()
+            sh = Path(t) / "s.sh"
+            sh.write_text(f'#!/bin/bash\nset -C\nrefuse() {{ echo "REFUSED: $2"; exit "$1"; }}\n{shell_function(text, "rec")}\n'
+                          'ssh_live() { case "$2" in *stage.log*) echo partial; return 1;; *) echo content;; esac; }\n'
+                          f'OUT={out}\nRECFAIL=\nHOST=h\nRB=(x)\nROOT=/r\n{blk}\necho "PASS CHECKS OK"\n')
+            p = subprocess.run(["bash", str(sh)], capture_output=True, text=True, timeout=30)
+        self.assertEqual(p.returncode, 7, p.stdout + p.stderr)
+        self.assertIn("stage.log could not be read", p.stdout)
+
+
 class TestDerivedDiffs(unittest.TestCase):
     def setUp(self):
         self.gen = load_generator()
@@ -1645,8 +2263,9 @@ class TestDerivedDiffs(unittest.TestCase):
             # job keeps the template's jobid line and its 13-line reg_row block, 266 -> 280; rev 6: the fence's squeue line
             # is replaced by its --all form, 280 -> 279; KI 120: the D2 grammar's 9 lines and the fence matcher's 7 are
             # replaced, 279 -> 263; order3 portability: the 9 caffeinate lines (template 129-137) become AWAKE, job 263 -> 254,
-            # stage 95 -> 86)
-            self.assertEqual(nkept, {JOB: 229, STAGE: 86}[name], name)
+            # stage 95 -> 86; KI 122/123 + read 1 (12-16): start/end/ssh_live/code.txt, and the job's submit, jobid, two
+            # STOP blocks: job 229 -> 211, stage 86 -> 79)
+            self.assertEqual(nkept, {JOB: 211, STAGE: 79}[name], name)
 
     def test_blocks_are_the_pinned_list(self):
         for name, blocks in self.gen.OUTPUTS.items():
@@ -1695,12 +2314,13 @@ class TestDerivedDiffs(unittest.TestCase):
                   ('left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c \'',
                    '    || refuse 4 "the NERSC cert could not be read"'),
                   ('[ "$left" -gt "$NEED" ] 2>/dev/null || refuse 4 "the NERSC cert has under $NEED s left ($left)"',
-                   'date -u +%FT%TZ > "$OUT/start_utc.txt"'),
+                   'mkdir "$OUT" || refuse 3 "OUT $OUT exists or cannot be created"'),   # KI 123: start_utc is replaced by rec
                   # order3 portability: the AWAKE span replaced template lines 129-137; its Darwin arm is lines 130-136
                   ('/usr/bin/caffeinate -dims -w $$ < /dev/null > /dev/null 2>&1 &',
                    '[ -n "$c" ] || refuse 3 "caffeinate -dims did not start"'),
+                  # KI 122/123 (12-16): ssh_live and the code.txt write are replaced; the comment and fd 7 stay the template's
                   ("# read b3-p-r3: every SSH call re-checks that caffeinate still holds its assertions (inside $(...) the refusal exits",
-                   '    > "$OUT/code.txt" || refuse 3 "code.txt"')]
+                   "exec 7>&1                     # the script's own stdout: a call site's redirection must not swallow this refusal")]
         for first, last in blocks:
             q = self.gen.template_block(first, last)
             self.assertGreater(q.count("\n"), 0, first)

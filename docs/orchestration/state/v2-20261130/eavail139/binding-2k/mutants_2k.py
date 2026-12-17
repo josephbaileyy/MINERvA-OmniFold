@@ -218,7 +218,25 @@ M = [
     ("prep_sh", "E7_ACTIVATION_STATUS_IGNORED",
      '2>&1 || { echo "[pvl] refusing: conda activation of $ENV_PREFIX failed" >&2; exit 2; }', "2>&1 || true",
      "test_a_failed_activation_is_refused"),
-    ("prep_sh", "E8_FAILED_STATUS_CLEAN", "(E8: counted as dirty)\" >&2; dirty=1", "(E8: counted as dirty)\" >&2; dirty=0",
+    # --- KI 129 (2026-12-16): read 2's launcher residuals closed
+    ("prep_sh", "E7_PREFIX_RC_IGNORED",
+     """&& pfx=$(python -I -c 'import sys; print(sys.prefix)' 2>&1) && [ "$pfx" = "$ENV_PREFIX" ]""",
+     """&& [ "$(python -I -c 'import sys; print(sys.prefix)' 2>&1)" = "$ENV_PREFIX" ]""",
+     "test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused"),
+    ("prep_sh", "E10_SUBSTRING", r"[[ $pyv =~ ^Python\ 3\.11\.[0-9]+$ ]]", "[[ $pyv == *3.11* ]]", "test_the_version_must_be_exactly_3_11"),
+    ("prep_sh", "E10_RC_IGNORED", "pyv=$(python -V 2>&1) && [[", "pyv=$(python -V 2>&1); [[", "test_the_version_must_be_exactly_3_11"),
+    ("prep_sh", "E8_HIDDEN_OFF", "[[ $'\\n'$lv =~ $'\\n'[^H] ]] && {", "false && {",
+     "test_assume_unchanged_or_skip_worktree_counts_as_dirty"),
+    ("connect", "PRE_HASH_OFF", 'cmp -s "$OUT/inputs-pre.sha256" "$OUT/inputs-pre-remote.sha256" || refuse 7',
+     'true || refuse 7', "test_input_rehash_before_the_job"),
+    # --- read 1 of the KI 122/123/129 draft (2026-12-16)
+    ("prep_sh", "E8_NOCASE", "    shopt -u nocasematch\n", "", "test_nocasematch_does_not_hide_an_assume_unchanged_entry"),
+    ("prep_sh", "E8_LS_FILES_FAIL_CLEAN", '   lv=$(git -C "$D" ls-files -v); then', '   { lv=$(git -C "$D" ls-files -v); true; }; then',
+     "test_a_failed_ls_files_counts_as_dirty"),
+    ("connect", "INPUT_ROWS_TWO_PINS_OK", 'two and sys.exit("an input path has two different pins: %r" % two[:1])', "two = []",
+     "test_input_rows_refuse_two_pins_for_one_path"),
+    ("prep_sh", "E8_FAILED_STATUS_CLEAN", "git status failed in the deploy (E8: counted as dirty)\" >&2; dirty=1",   # read 1: unique anchor
+     "git status failed in the deploy (E8: counted as dirty)\" >&2; dirty=0",
      "test_a_failed_git_status_counts_as_dirty"),
     # --- 12-15: E9, one m3246_g gpu node, and the connect's m3246_g gate on the launcher's long forms
     ("prep", "E9_CPU_ACCOUNT_IN_THE_DERIVATION", '     "#SBATCH --account=m3246_g\\n"', '     "#SBATCH --account=m3246\\n"',
