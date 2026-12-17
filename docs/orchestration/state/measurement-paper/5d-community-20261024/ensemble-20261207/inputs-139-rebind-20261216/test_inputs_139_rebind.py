@@ -24,7 +24,7 @@ sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
 import ensemble_common as common  # noqa: E402
 
 PW = "ensemble-rebind139-20261217T061000Z"
-FETCH = f"{mk.STAGE1}/fetch-20261217T070000Z/s.out"
+FETCH = f"{mk.STAGE1}/fetch-20261217T084658Z/s.out"
 JOB = "63400001"
 #: the rebind tool's blob digest, as stage 1's driver pins it at its M (read 1 of the rebind classes: a literal here, not
 #: the module under test's own reading)
@@ -273,10 +273,19 @@ class Build(unittest.TestCase):
             build_with(self.raw, {mk.REBIND_TABLE: real + b"\n"})
 
 
-class Pending(unittest.TestCase):
-    def test_no_manifest_is_committed_before_the_stage1_fetch(self):
-        """PENDING: no inputs-139-rebind.json exists or is cited until stage 1's fetch is committed."""
-        self.assertFalse(mk.OUT.exists())
+#: stage 1's COMMITTED fetch (its repo path and sha256), the receipt of the 13 rebound backgrounds
+LANDED_FETCH = f"{mk.STAGE1}/fetch-20261217T084658Z/s.out"
+LANDED_FETCH_SHA256 = "e4fff98783dfd2d7f2f1aae01d16388ad643373dc437297de82e8bc96068af65"
+
+
+class Landed(unittest.TestCase):
+    def test_the_committed_manifest_is_the_build_of_the_committed_fetch(self):
+        """The manifest is committed only with stage 1's fetch, and --check rebuilds it byte for byte at HEAD."""
+        self.assertTrue(mk.OUT.exists())
+        r = subprocess.run([sys.executable, "-B", str(HERE / "make_inputs_139_rebind.py"), "--fetch", LANDED_FETCH,
+                            "--fetch-sha256", LANDED_FETCH_SHA256, "--check"], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL, cwd=HERE)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "CHECK OK"), r.stderr)
 
 
 if __name__ == "__main__":
