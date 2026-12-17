@@ -1,0 +1,18 @@
+#!/bin/bash
+# usage: fetch.sh <cov2d fetch-window token> '<EAV139_EXEMPT_JOBS>'   DIR-GO-ORDER3-R7-JOB-20261216 fetch mode: check-only, then fetch 63352965
+T=${1:?token}; X=${2-}
+JID=63352965
+D=/home/agent/lr-o3run/docs/orchestration/state/v2-20261130/eavail139/binding-order3
+M=57fc46c0c5b530572b453ddfb9e14fd30b67b788
+cd /home/agent/lr-o3run || exit 9
+[ "$(git rev-parse HEAD)" = $M ] && [ -z "$(git status --porcelain)" ] || { echo "LAUNCH TREE NOT CLEAN AT M"; exit 9; }
+[ "$(sha256sum "$D/eav139_order3_connect.sh" | cut -c1-64)" = 521422ec07052c6a4b64095e4613284450594e2a5ab8410915be3c8e256d07d9 ] || { echo "CONNECT SHA MISMATCH"; exit 9; }
+cd "$D" || exit 9
+export EAV139_LOG=/home/agent/eav139-fleet/EAV139_LOG.txt EAV139_COV2D_ACK=$T EAV139_DIRECTOR_GO=DIR-GO-ORDER3-R7-JOB-20261216 EAV139_EXEMPT_JOBS=$X
+U=$(date -u +%Y%m%dT%H%M%SZ)
+./eav139_order3_connect.sh fetch $JID /home/agent/o3-gpu/fetch-check-$U $M --check-only > /home/agent/o3-gpu/fetch-check-$U.stdout 2>&1
+c=$?; echo "CHECK-ONLY rc=$c"; cat /home/agent/o3-gpu/fetch-check-$U.stdout
+[ "$c" -eq 0 ] || { echo "STOP: check-only refused"; exit 3; }
+U=$(date -u +%Y%m%dT%H%M%SZ)
+./eav139_order3_connect.sh fetch $JID /home/agent/o3-gpu/fetch-$U $M > /home/agent/o3-gpu/fetch-$U.stdout 2>&1
+s=$?; echo "FETCH rc=$s OUT=/home/agent/o3-gpu/fetch-$U"   # not read before the OUT is committed (director 12-17)
