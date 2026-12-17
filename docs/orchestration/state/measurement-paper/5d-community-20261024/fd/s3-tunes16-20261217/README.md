@@ -10,7 +10,7 @@ connected to NERSC or opened a data file.
   sixteen-region comparison as descriptive, post-hoc rows. v1 is unchanged. The rows are not part of the calibrated
   joint tests.
 - DIR-RULING-S3-ROWS-OWNER-20261217: tier3-design owns steps 1–3. Step 4 (the join with data) is CLOSED until gates
-  (a) and (b) are committed. Its owner is decided then, with COVFIX exposure weighed.
+  (a) and (b) are committed ((b) is; (a) is not yet). Its owner is decided then, with COVFIX exposure weighed.
 - DIR-RULING-S3-ROWS-DEFS-20261217: option (i), "generator definitions". Exact analysis-definition rows rebuilt from
   the gst are an optional upgrade, recorded in the declaration.
 
@@ -18,7 +18,10 @@ connected to NERSC or opened a data file.
 
 - (a) B4's tune is named in a committed record (DECISION-20261207c-joseph-limitations-choices.md:77). Owner: the director,
   who rules by 2026-12-19T20:00Z.
-- (b) The held-out-tune replicas (2 × 2,000 at G18 and AR23). Owner: tier3-design; ceiling 2026-12-19T18:00Z.
+- (b) **DONE 2026-12-17** (the director: "Gate (b) is CLOSED"). PR #2275 merged at
+  a589aa196a1a48ef4eef8c53a98cbf2028479652 (the DECISION and the mutant record, 15/15) and #2277 at
+  558099f8f27c7bb3dfa1bdda580d51e8ace445db (r2, mutants 17/17, limitation-resolver's owner read CLEARED). The
+  held-out-tune replicas (2 × 2,000 at G18 and AR23). Owner: tier3-design; the ceiling was 2026-12-19T18:00Z.
   - The mechanism is LL5D A2 rev 4.2, bound in DECISION-20261209b. It makes no change to `ll5d_b.py`: the ensemble
     wrapper's override in `ens_ll5d_b.py` admits ids 51..2,000 for one stat call. (The 2026-12-17 text called it
     "the ll5d_b amendment", which was wrong.)
