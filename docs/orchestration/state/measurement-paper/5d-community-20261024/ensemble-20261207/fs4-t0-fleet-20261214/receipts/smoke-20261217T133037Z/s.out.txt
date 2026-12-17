@@ -1,0 +1,20 @@
+fs4-t0 login: mode=smoke M=c235a9d139955c2219603e7d44bb41c2f09b901a host=login30 start=2026-12-17T13:30:40Z
+cov2d: no unended cov2d job in sacct's last 14 days
+bound: the 34 bound files in the deploy are their bytes at M
+queue: the 15 queue files at /pscratch/sd/j/josephrb/fs4-20261210b are OK against the deploy's sums
+07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz ok
+2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz ok
+fff9030e7fd63c538b27c58f2a35417b5d28c3d2f6de2880219b181812215182 /pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_nuwro.npz ok
+pins: 3 input files ok
+Submitted batch job 63360014
+sbatch_rc=0
+JobId=63360014
+JobName=fs4_t0_smoke
+Account=m3246_g
+QOS=gpu_debug
+TimeLimit=00:30:00
+NumNodes=2-2
+Features=gpu&a100
+63360014|fs4_t0_smoke|PENDING|Priority|N/A|gpu_debug|30:00|2
+scancel_rc=0
+STOP: Slurm's readback of 63360014 is not fs4_t0_smoke / m3246_g / gpu / gpu_debug / 2 nodes / 00:30:00 (rc 0): cancelled
