@@ -1,5 +1,5 @@
 S3 npz fetch, READ 1 (codex-school, gpt-6.2-sol, high; read at 302a53f6): VERDICT FAIL. Dispositions by tier3-design.
-The fixes land in the commit after this file's first commit. Each fix has a test, and each test has a named mutant in
+The fixes land in the same commit as this file (6e6270f2). Each fix has a test, and each test has a named mutant in
 mutants_s3_fetch.py (named in brackets). Tests after the fixes: 81 OK. Mutants: not run yet (an ops slot after the delta read).
 
 BLOCKER 1 (fetch opens a forbidden inode before its checks; a replacement redirects a read; a moved DEST)
