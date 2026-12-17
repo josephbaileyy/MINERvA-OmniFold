@@ -6577,8 +6577,8 @@ def _batch3w_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("B38", "records_r13_sec5.tex", "raises the prediction in all three low-energy bins and closes about half",
              "raises the prediction in two of the three low-energy bins and closes about half"),
             ("B38c", "sec5_xsec.tex", "GENIE 2.12.10 closes about half of the gap between", "GENIE 2.12.10 closes all of the gap between"),
-            ("B38c", "sec5_xsec.tex", "and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$. Gray histograms:",
-             "and the central prediction below $E_{\\mathrm{avail}}=0.8~\\mathrm{GeV}$. Gray histograms:")):
+            ("B38c", "sec5_xsec.tex", "and the central prediction below $E_{\\mathrm{avail}}=0.4~\\mathrm{GeV}$. Upper panel:",
+             "and the central prediction below $E_{\\mathrm{avail}}=0.8~\\mathrm{GeV}$. Upper panel:")):
         trial = edit(f, old, new)
         if trial is None:
             ok = False; print(f"  NOT FOUND   batch 3w mutation {old!r}"); continue
@@ -7713,6 +7713,9 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-41", S5, "which has no reported uncertainty.", "which has a reported uncertainty."),
               ("S5R-42", S5, "These are not statistical pulls (", "These are statistical pulls ("),
               ("S5R-42", S5, "pulls (Sec.~\\ref{sec:results-compare}).}", "pulls (Sec.~\\ref{sec:results-tension}).}"),
+              ("S5R-41", S5, " Lower panel: the refined 3D result divided by each prediction.}", "}"),
+              ("S5R-41", S5, "in units of $10^{-38}\\,\\mathrm{cm}^2$ per GeV per nucleon.",
+               "in units of $10^{-39}\\,\\mathrm{cm}^2$ per GeV per nucleon."),
               ("S5R-42", S5, "systematic variations and is not public.", "systematic variations and is public."),
               ("S5R-43", S5, "set their own thresholds with simulated pseudo-experiments",
                "set their thresholds from the nominal $\\chi^2$ distribution"),
