@@ -1,7 +1,10 @@
 # F1 GENIE v3 inputs: CFS copy (f1-copy-20261215)
 
-Owner: tier3-design. Status: **read 1 FAIL, fixed (`reads/read1/`); read 2 FAIL, fixed or disclosed and ACCEPTED (`reads/read2/`); mutants 87/87 killed (`mutant-runs/run3-1a003829/`); cov2d fence
-pending. NOT run.** Nothing here has connected to NERSC.
+Owner: tier3-design. Status: **COPY DONE and VERIFY DONE, 2026-12-17.** The 9 files (1,210,079,023 B) are on CFS at
+`/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/`, certified against the committed sha256 pins by both modes
+(`receipts/copy-20261217T142225Z/`, `receipts/verify-20261217T182715Z/`; see Result). Before the runs: read 1 FAIL, fixed
+(`reads/read1/`); read 2 FAIL, fixed or disclosed and ACCEPTED (`reads/read2/`); mutants 87/87 killed
+(`mutant-runs/run3-1a003829/`).
 
 ## Why
 
@@ -143,10 +146,18 @@ connect_f1_copy.sh <launcher sha256> <F1CFSCOPY token> copy
 connect_f1_copy.sh <launcher sha256> <F1CFSVERIFY token> verify           # its own GO, after copy's OUT is committed
 ```
 
-## Still to do before the GO request
+## Result (2026-12-17)
 
-1. Done: mutant run 3 at 1a003829, 87/87 killed, census MATCH (`mutant-runs/run3-1a003829/`).
-2. Done: the director ACCEPTED read 2's two BLOCKERs AS DISCLOSED (2026-12-15), with the STOP test
-   test_a_retained_parent_swap_with_other_bytes_writes_nothing, the mutant PREHASH_PIN_SWAP and KNOWN_ISSUES KI-133.
-3. cov2d's fence: the families F1CFSCOPY and F1CFSVERIFY, plus the protection confirmation above.
-4. The GO request to the director, by 12-17 12:00Z.
+| mode | GO | cov2d window | launch main | FENCE_OUT (rev 2.1) | UTC | rc | verdict |
+|---|---|---|---|---|---|---|---|
+| copy | DIR-GO-F1-COPY-20261217 | ACK-COV2D-F1CFSCOPY-20261217T142147Z | `b3b26efb` | `0dee255d`, CLEAR | 14:22:25–14:22:34Z | 0 | `CFS-F1COPY DONE mode=copy files=9 bytes=1210079023 atime_moved=0` |
+| verify | DIR-GO-F1-VERIFY-20261217 | ACK-COV2D-F1CFSVERIFY-20261217T182626Z | `81e89c66` | `69af9a5f`, CLEAR | 18:27:15–18:27:19Z | 0 | `CFS-F1COPY DONE mode=verify files=9 bytes=1210079023 atime_moved=0` |
+
+- Both ran with launcher `connect_f1_copy.sh` 6ce01f26 and script `f1_copy.py` e1066e28 (= SCRIPT_SHA).
+- Each ran from a run-only worktree at its launch main, `--check-only` first: copy cert 70490 s, verify cert 55814 s.
+- Each OUT was committed before it was read: copy at `4514c198` (PR #2267), verify at `21ab46a5`.
+- No source changed. Both modes recorded every source key unchanged, and atime_moved is 0 in both.
+- The guard's CFS line at the copy window: `cfs_gib=8125.0 cfs_quota_gib=102400.0`.
+- **CFS paths for consumers:** `/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215/`. It is flat, with the 9 basenames
+  of the table above, plus a `<name>.sha256` record for each, `SOURCE.SHA256SUMS` and `.f1-copy.lock`.
+- KNOWN_ISSUES KI-133 is CLOSED as moot: no later F1 window needs its precondition.
