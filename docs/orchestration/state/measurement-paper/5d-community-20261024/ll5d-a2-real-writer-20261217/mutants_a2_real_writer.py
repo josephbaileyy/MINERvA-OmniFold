@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Mutants for nd-unfolding/tests/test_a2_real_writer.py (gate (b), DIR-RULING-S3-GATEB-20261217).
 
-Each mutant is one exact text replacement (its old text must occur exactly once) in a fresh ``git archive`` copy of
-``nd-unfolding/`` at the checkout's HEAD, never in the live tree. The baseline (no mutant) must pass first. A mutant is
+Each mutant is one exact text replacement (its old text must occur exactly once) in ONE ``git archive`` copy of the
+checkout's HEAD (every tracked Python file, ~62 MB; the chain imports code outside ``nd-unfolding``), never in the live tree. After each
+mutant the file's original bytes are written back and its sha256 is checked against HEAD's before the next run. The baseline (no mutant) must pass first. A mutant is
 KILLED when the copied test exits nonzero within the time limit; SURVIVED when it exits 0; TIMEOUT or INVALID (the
 mutated file does not compile) count as failures of this run. Exit 0 only if the baseline passes and every mutant is
 KILLED.
@@ -30,6 +31,7 @@ import time
 from pathlib import Path
 
 TEST = "nd-unfolding/tests/test_a2_real_writer.py"
+PATHSPECS = (":(glob)**/*.py",)
 LIMIT_S = 120
 ENS = "nd-unfolding/ensemble/ens_ll5d_b.py"
 WRT = "nd-unfolding/ll5d_b.py"
@@ -73,7 +75,7 @@ def git(repo: Path, *a) -> str:
 def fresh_copy(repo: Path, head: str, base: Path) -> Path:
     d = Path(tempfile.mkdtemp(prefix="m-", dir=base))
     tar = d / "nd.tar"
-    subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", "-o", str(tar), head, "nd-unfolding"], check=True)
+    subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", "-o", str(tar), head, *PATHSPECS], check=True)
     with tarfile.open(tar) as t:
         t.extractall(d, filter="data")
     tar.unlink()
@@ -116,9 +118,13 @@ def main(argv=None) -> int:
     print(f"baseline rc={rc} {sec}s {tail}", flush=True)
     ok = rc == 0
     for mid, rel, what, old, new in (MUTANTS if ok else ()):
-        copy = fresh_copy(a.repo, head, base)
         f = copy / rel
-        text = f.read_text()
+        orig = f.read_bytes()
+        want = git(a.repo, "rev-parse", f"{head}:{rel}")
+        if git(a.repo, "hash-object", str(f)) != want:
+            print(f"MUTANTS REFUSED: {rel} in the copy is not HEAD's before {mid}", file=sys.stderr)
+            return 2
+        text = orig.decode()
         n = text.count(old)
         row = {"id": mid, "file": rel, "what": what, "anchor_count": n,
                "old_sha256": hashlib.sha256(old.encode()).hexdigest()[:16]}
@@ -134,6 +140,7 @@ def main(argv=None) -> int:
                 rc, sec, tail = run_test(copy)
                 row.update(rc=rc, seconds=sec, tail=tail,
                            verdict="TIMEOUT" if rc is None else ("SURVIVED" if rc == 0 else "KILLED"))
+        f.write_bytes(orig)
         ok &= row["verdict"] == "KILLED"
         rec["mutants"].append(row)
         print(f"{mid} {row['verdict']} rc={row.get('rc')} {what}", flush=True)
