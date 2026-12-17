@@ -1,8 +1,9 @@
 # S3 GENIE v3 npz fetch from the F1 CFS copy (s3-npz-fetch-20261217)
 
-Owner: tier3-design. Status: **PACKAGE DRAFT, not run.** Tests 61/61 OK on the fleet (dev scale under an ops
-clear; run ended 2026-12-17T19:33:21Z). Still to come, in order: the mutant run on an ops slot; one P01-gated critical read; the PR; the GO
-request. No NERSC action has been taken for this package.
+Owner: tier3-design. Status: **PACKAGE DRAFT, not run.** Read 1 (codex-school, high): FAIL, 3 BLOCKER and 7 MAJOR
+findings, each fixed or disclosed (`reads/read1/dispositions.txt`). Tests after the fixes: 81/81 OK on the fleet. Still
+to come, in order: the delta read of the fixes; the mutant run on an ops slot; the PR; the GO request. No NERSC action
+has been taken for this package.
 
 ## Why
 
@@ -30,46 +31,62 @@ VERIFY (`verify-ok`) receipts name both files at these sha256 values.
 | genie_v3_g18_xsec5d.npz | 1620024 | 218832c68faedba958efaa4c50de5754f9d37d5b15e0d028839dc0ad82577a8a |
 
 From DEST the script reads only these two finals, their two `.sha256` records and `SOURCE.SHA256SUMS`. It lists DEST
-once at the start and once at the close. It never opens the 7 other finals or the lock; the trace test checks this.
-It reads nothing outside DEST, and nothing on pscratch.
+once at the start and once at the close. It never opens the 7 other finals or the lock. It reads nothing outside DEST,
+and nothing on pscratch. The trace test checks every traced call as an exact multiset.
 
 ## Files
 
 - `s3_fetch.py` (remote, read-only) runs on a Perlmutter login node as `python3 -I -B -S - fetch`, with the file on
   stdin. In order:
-  - DEST_PARENT is walked from `/` one component at a time, O_PATH and O_NOFOLLOW. DEST is opened once, O_NOFOLLOW,
-    through the parent's descriptor. Every later open, lstat and listing goes through DEST's descriptor.
-  - DEST must be ours and hold exactly the F1 copy's 20 names.
+  - DEST_PARENT is walked from `/` one component at a time, O_PATH and O_NOFOLLOW; a `.`, `..` or empty component is
+    refused before the walk.
+  - Every name, DEST included, is opened O_PATH | O_NOFOLLOW (no data access, no atime) and checked on that descriptor
+    before it is reopened for reading through `/proc/self/fd/<n>`, which reopens that same inode. DEST must be a
+    directory of ours. A file must be one regular file of ours with one link, no larger than its bound (4096 bytes for
+    a record and the sums file; the pinned size for a final), or it is refused unread. File reads use O_NOATIME and
+    never read past the bound.
+  - DEST must hold exactly the F1 copy's 20 names.
   - For each file: `SOURCE.SHA256SUMS` holds the pin line exactly once; the record's line 1 is `<pin>  <name>` and its
-    line 2 is a `source-key` line of 5 integers; the final is checked on its descriptor (regular, ours, one link, the
-    pinned size) before any read, then read and hashed against the pin; the descriptor and the name are unchanged
-    after the read.
-  - Closing check: the listing again, the keys of every name read, and DEST still the directory opened (a fresh walk).
+    line 2 is a `source-key` line of 5 integers; the final's sha256 must be the pin; its key (inode, device, size,
+    mtime, ctime) and its name's must be unchanged after the read.
+  - Closing check: the listing again, the keys of every name read, then a fresh walk: DEST_PARENT must be the
+    directory first walked, and DEST's name in it must still be the DEST read (an lstat through the parent's
+    descriptor). These two walks and that lstat are the only accesses not through DEST's descriptor.
   - Only then does one `{"step": "file", ..., "b64"}` line per file carry the bytes. A failure sends no bytes.
   - The last line is `CFS-S3FETCH DONE files=2 bytes=3239816` or `CFS-S3FETCH FAIL <reason>`. Exit 0, 1, or 2 for
     usage.
 - `s3_unpack.py` (local) checks the bytes again and writes them:
-  - the pins come from `s3_fetch.py`'s constants block and must equal the committed f1b3-SHA256SUMS lines;
-  - the jsonl must end in the DONE line, and each `file` line must follow a `verified` line for the same pin;
-  - strict base64; each file's size and sha256 must be the pin;
-  - `--out` must be new; `<name>.partial` is written O_EXCL and given its name by `os.link`;
-  - then `FETCHED-SHA256SUMS` and `fetch-meta.jsonl` (the jsonl with each `b64` replaced by its length), and a
-    read-back check.
+  - its own PINS must equal `s3_fetch.py`'s FILES and the f1b3-SHA256SUMS lines, both read with `git show HEAD:`, so
+    an uncommitted edit changes nothing; exactly the two names;
+  - the jsonl is read once; it must end in the DONE line; only `file` lines carry `b64`; each `file` line must follow
+    a `verified` line for the same pin and carry the pin's size and sha256;
+  - strict base64; the decoded bytes must be the pin;
+  - `--out` must be new (0700 while written, 0755 at the end). Each `<name>.partial` is written O_EXCL and linked to
+    its name with its descriptor still open; the name must then be that descriptor's inode;
+  - then `FETCHED-SHA256SUMS` and `fetch-meta.jsonl` (the validated lines, each `b64` replaced by its length), and a
+    read-back that must find the same inode and the pin;
+  - on any refusal, `--out` and every name in it are removed.
 - `connect_s3_fetch.sh` is the launcher, ported from `../f1-copy-20261215/connect_f1_copy.sh`:
   - one mode, `fetch`; the token family `S3NPZFETCH`; WALL 600 s; remote `timeout -k 10 300`; one attached connect;
   - every F1 gate, unchanged: GO sha, script pin, power predicate, cov2d window rev 13 with families `-`, cert gate in
     the one form plus the step re-check, `.tape` scan, receipts. Output goes to `$OUTROOT/fetch-<UTC>/fetch.jsonl`.
-- `make_s3_fetch.py` fills `SCRIPT_SHA`. `--check` verifies the fill, no CR and mode 755. `--diff` writes
-  `port-vs-f1copy.diff`, the full diff against the F1 package at `1a0038290c6b48b5d375fb909685f6c6d87993de`.
-- `test_s3_fetch.py` has 61 tests: Records, Fence (the protected union plus the 36; an AST rule allowing no write call
-  and only descriptor-relative opens), Generator, Fetch (fixtures, including a symlink at each level, a replacement
-  mid-read, DEST renamed before the close, a traced run), Unpack, and Launcher (fake ssh, ssh-keygen, pmset and date).
-- `mutants_s3_fetch.py` holds 67 named mutants (fetch 23, unpack 10, connect 31, make 3) with the F1 runner and scoring.
+- `make_s3_fetch.py` fills `SCRIPT_SHA`. `--check` verifies the fill, no CR, and mode exactly 0755. `--diff` writes
+  `port-vs-f1copy.diff`, the diff of the 5 ported files against the F1 package at
+  `1a0038290c6b48b5d375fb909685f6c6d87993de`. `s3_unpack.py` is new and has no counterpart there.
+- `test_s3_fetch.py` has 81 tests: Records; Fence (the protected union plus the 36; an AST rule allowing no write call
+  and only the descriptor forms above); Generator; Fetch (fixtures: a symlink, FIFO, hard link or other owner at a
+  name, a `..` component, an oversized sums file, a replacement mid-read, DEST or its parent swapped before the close,
+  a record rewritten before the close, an exact traced run); Unpack (a fixture git repo; hooks for a swapped partial,
+  a planted partial, a replaced final, a re-written jsonl, a failure mid-write); and Launcher (fake ssh, ssh-keygen,
+  pmset, date and mkdir; umask 022 inherited, so a missing `umask 077` shows).
+- `mutants_s3_fetch.py` holds 88 named mutants (fetch 29, unpack 21, connect 34, make 4) with the F1 runner and
+  scoring. Its "Not mutants" list gives the reason for each gate without one.
 
 ## Fence
 
-- Not one path read, listed or walked is a protected path, or under or above one (`Fence`, against the union of every
-  committed protected list and the 36 of `pscratch-listing-20261212/package/prot.txt`).
+- Not one path read or listed is a protected path, or under or above one. Not one walked ancestor is a protected path
+  or under one; an ancestor may be above one, since it is walked O_PATH and never read or listed. `Fence` checks this
+  against the union of every committed protected list and the 36 of `pscratch-listing-20261212/package/prot.txt`.
 - ATIME: these CFS finals are our F1 copy, not on cov2d's protected list. The ban on login nodes reading CFS covers
   PROTECTED reads only (the director, 2026-12-01). Each final's atime before and after is recorded in its `verified`
   line.
@@ -77,13 +94,14 @@ It reads nothing outside DEST, and nothing on pscratch.
 
 ## Order of work
 
-1. Tests, dev scale under an ops clear: **61 OK** (2026-12-17T19:33:21Z, 11.6 s).
+1. Tests, dev scale under an ops clear: 61 OK at 34d61826; **81 OK** after the read-1 fixes.
 2. Commit and push; MANIFEST.
 3. One critical read, P01-gated, through `bash ~/director-tools/hub/outside_read.sh <packet> <record> -- <argv>`
    (codex-school, HIGH floor), before the mutants (FC3). Commit p01-filter.txt and packet-manifest.txt with it. The
    packet holds this package's files and, under `old/`, the F1 package's files at the port base, in place of
    `port-vs-f1copy.diff`: the diff carries the tests' lock-file literal outside a test file, which the P01 filter
-   refuses (first attempt, 2026-12-17, nothing sent).
+   refuses (first attempt, 2026-12-17, nothing sent). Read 1: FAIL; fixes and dispositions in `reads/read1/`; a delta
+   read of the fixes follows, with the same reader and gate.
 4. Mutants as one serial FC1-light slot run (about 5 min), at the pushed head:
    `python3 -I -B mutants_s3_fetch.py mutant-runs/<run>/mutants.json`. Commit the record as text.
 5. PR; hosted record-checks at the exact head.
@@ -97,5 +115,11 @@ It reads nothing outside DEST, and nothing on pscratch.
 
 ## Disclosed, not fixed here
 
-The GO sha is taken of the launcher's path while bash reads its open file, so a rename of the launcher during a run is
-not detected. This applies to every launcher; the F1 package discloses it too.
+- The GO sha is taken of the launcher's path while bash reads its open file, so a rename of the launcher during a run
+  is not detected. This applies to every launcher; the F1 package discloses it too.
+- DEST is read through the descriptor opened at the start. If our DEST directory is moved during the run, the reads
+  follow that same directory (our own copy, whose names are each checked), and a move undone before the closing walk
+  is not seen. No protected path can be reached this way: every name is opened through that descriptor and checked as
+  one regular file of ours with one link before it is read.
+- A broken pipe during the send leaves a prefix of the payload in `fetch.jsonl` with no DONE line. The fetch exits 1
+  and the unpacker refuses any transcript without the DONE line.

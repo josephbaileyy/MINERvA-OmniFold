@@ -3,9 +3,11 @@
 
     python3 -B make_s3_fetch.py            write connect_s3_fetch.sh: SCRIPT_SHA = s3_fetch.py's sha256, then
                                               render the fleet power predicate + portability block (render_power.apply)
-    python3 -B make_s3_fetch.py --check    exit 1 (and change nothing) if the launcher is not what a fill would write
-    python3 -B make_s3_fetch.py --diff     write port-vs-f1copy.diff: this package against the F1 copy package's files
-                                           at LR_REV (test_s3_fetch.py fails if the committed diff is not what this writes)
+    python3 -B make_s3_fetch.py --check    exit 1 (and change nothing) if the launcher is not what a fill would write,
+                                           holds a carriage return, or is not mode exactly 0755
+    python3 -B make_s3_fetch.py --diff     write port-vs-f1copy.diff: the 5 ported files against the F1 copy package's
+                                           files at LR_REV (s3_unpack.py is new: no counterpart, not in the diff;
+                                           test_s3_fetch.py fails if the committed diff is not what this writes)
 
 The chain: s3_fetch.py's bytes in this checkout -> SCRIPT_SHA in connect_s3_fetch.sh -> render_power.apply ->
 the launcher's sha256 in each GO. The digest is computed here from bytes; none is typed. A carriage return refuses.
@@ -73,7 +75,7 @@ def main(argv: list[str]) -> int:
     old = cb.decode()
     new = filled(old, script_sha)
     if check:
-        ok = old == new and CONNECT.stat().st_mode & 0o111 == 0o111
+        ok = old == new and CONNECT.stat().st_mode & 0o7777 == 0o755
         print(f"make_s3_fetch --check: {'OK' if ok else 'DRIFT connect_s3_fetch.sh'} (script {script_sha[:12]})")
         return 0 if ok else 1
     CONNECT.write_bytes(new.encode())

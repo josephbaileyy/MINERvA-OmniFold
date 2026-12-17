@@ -74,6 +74,10 @@ class Records(unittest.TestCase):
                 self.assertIn((n, p), ok, rec)
             self.assertTrue(t.rstrip().splitlines()[-1].startswith("CFS-F1COPY DONE"), rec)
 
+    def test_the_unpackers_pins_are_the_fetchs_files(self):
+        self.assertEqual([tuple(r) for r in block_ns(UNPACK.read_text())["PINS"]], [tuple(r) for r in LIVE["FILES"]])
+        self.assertIn("HOOK = None\n", UNPACK.read_text())
+
     def test_live_constants(self):
         t = PY.read_text()
         self.assertEqual(LIVE["DEST_PARENT"], "/global/cfs/cdirs/m3246/josephrb")
@@ -171,15 +175,20 @@ class Fence(unittest.TestCase):
                 bad.append(u(n))
             elif name == "os.open":
                 d, fl = kw(n, "dir_fd"), u(n.args[1])
-                if d is None:
-                    ok = a0 == "'/'" and fl == "OPATH | os.O_DIRECTORY"
+                if d is None:      # the walk's root, and reopen()'s /proc/self/fd/<n> of a checked O_PATH descriptor
+                    ok = (a0 == "'/'" and fl == "OPATH | os.O_DIRECTORY") or (a0 == "'/proc/self/fd/%d' % pfd"
+                                                                              and fl == "flags")
                 elif d == "fd":
                     ok = a0 == "c" and fl == "OPATH | os.O_DIRECTORY | os.O_NOFOLLOW"
                 elif d == "PFD[0]":
-                    ok = a0 == "LEAF" and fl == "os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW"
+                    ok = a0 == "LEAF" and fl == "OPATH | os.O_DIRECTORY | os.O_NOFOLLOW"
                 else:
-                    ok = d == "DFD[0]" and a0 == "name" and fl == "os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK"
+                    ok = d == "DFD[0]" and a0 == "name" and fl == "OPATH | os.O_NOFOLLOW"
                 if not ok or any(w in fl for w in ("WRONLY", "RDWR", "CREAT", "TRUNC", "APPEND")):
+                    bad.append(u(n))
+            elif name == "reopen":
+                if (a0, u(n.args[1])) not in (("pfd", "os.O_RDONLY | NOATIME | os.O_NONBLOCK"),
+                                              ("lfd", "os.O_RDONLY | os.O_DIRECTORY")):
                     bad.append(u(n))
             elif name == "os.lstat":
                 if not (kw(n, "dir_fd") in ("DFD[0]", "fd") and a0 in REL):
@@ -191,7 +200,8 @@ class Fence(unittest.TestCase):
                 if a0 != "DEST_PARENT":
                     bad.append(u(n))
         self.assertEqual(bad, [])
-        self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") is None]), 1)
+        self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") is None]), 2)
+        self.assertEqual(len([1 for name, n in calls if name == "reopen"]), 2)
         self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") == "PFD[0]"]), 1)
         st = PY.read_text()
         tree = ast.parse(st)
@@ -262,6 +272,8 @@ class Generator(unittest.TestCase):
             (pkg / SH.name).write_bytes(SH.read_bytes())
             os.chmod(pkg / SH.name, 0o644)
             self.assertEqual(chk(), 1)
+            os.chmod(pkg / SH.name, 0o777)                                      # executable, but not exactly 0755
+            self.assertEqual(chk(), 1)
         finally:
             shutil.rmtree(d)
 
@@ -293,13 +305,17 @@ class Case:
             os.chmod(self.dest / n, 0)
         self.hook = hook
         self.trace = None
+        self.parent_text = str(self.parent)
+        self.other_uid = None          # a DEST name whose O_PATH descriptor reports another owner (a fake fstat)
 
     def script(self, files=None):
         f = self.files if files is None else files
         block = ("DEST_PARENT = %r\n%s\nUID = os.getuid()\nFILES = %r\nOTHER = %r\n"
-                 % (str(self.parent), self.hook, f, list(LIVE["OTHER"])))
+                 % (self.parent_text, self.hook, f, list(LIVE["OTHER"])))
         if self.trace:
             block += TRACER % str(self.trace)
+        if self.other_uid:
+            block += OTHER_UID % self.other_uid
         p = self.d / "fetch.py"
         p.write_text(rewrite(PY.read_text(), block))
         return p
@@ -336,12 +352,31 @@ def _trace(name, f):
         if isinstance(arg, int):
             base, arg = _fdpath(arg), ""
         extra = "%%d" %% (a[1] if len(a) > 1 else k.get("flags", 0)) if name == "open" else ""
-        _T.write("%%s\\t%%s\\t%%s\\t%%s\\n" %% (name, base, arg, extra)); _T.flush()
+        tgt = _RL(arg) if isinstance(arg, str) and arg.startswith("/proc/self/fd/") else ""
+        _T.write("%%s\\t%%s\\t%%s\\t%%s\\t%%s\\n" %% (name, base, arg, extra, tgt)); _T.flush()
         return f(*a, **k)
     return g
 for _n in ("open", "lstat", "listdir", "scandir", "stat", "mkdir", "unlink", "link", "rename", "replace", "rmdir",
            "chmod", "utime", "access", "write"):
     setattr(os, _n, _trace(_n, getattr(os, _n)))
+"""
+
+
+OTHER_UID = """
+_FS = os.fstat
+_X = ("st_atime", "st_mtime", "st_ctime", "st_atime_ns", "st_mtime_ns", "st_ctime_ns", "st_blksize", "st_blocks",
+      "st_rdev")
+def _fstat(fd):
+    s = _FS(fd)
+    try:
+        t = os.readlink("/proc/self/fd/%%d" %% fd)
+    except OSError:
+        return s
+    if t.endswith("/" + %r):
+        v = list(s); v[4] += 1
+        return os.stat_result(v, {x: getattr(s, x) for x in _X})
+    return s
+os.fstat = _fstat
 """
 
 
@@ -388,23 +423,32 @@ class Fetch(unittest.TestCase):
             self.assertEqual(file_lines(out), [])
 
     def test_the_trace_stays_in_dest_and_opens_nothing_for_writing(self):
+        """every traced call, as an exact multiset: the two walks, DEST's one O_PATH open through its parent, each of
+        the 5 names opened O_PATH | O_NOFOLLOW through DEST once and reopened once through /proc (DEST too), the
+        lstats of still() and the closing check, DEST's own name lstat'd once through its parent, two listings of DEST;
+        no other call of any traced kind"""
         self.c.trace = self.c.d / "trace.tsv"
         rc, out, err = self.c.run()
         self.assertEqual(rc, 0, out + err)
-        dest = str(self.c.dest)
-        rows = [l.split("\t") for l in self.c.trace.read_text().splitlines()]
-        others = set(LIVE["OTHER"]) | {".f1-copy.lock"}
-        for call, base, arg, extra in rows:
-            self.assertNotIn(call, ("mkdir", "unlink", "link", "rename", "replace", "rmdir", "chmod", "utime"), rows)
-            if call == "open" and base == dest:
-                self.assertEqual(int(extra) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC), 0, arg)
-                self.assertNotIn(arg, others)          # the 7 other finals and the lock are never opened
-            if call == "write":
-                self.assertTrue(base in ("pipe:", "") or base.startswith("pipe:") or base.startswith("/dev/"), (base, arg))
-        opened = sorted({arg for call, base, arg, _ in rows if call == "open" and base == dest})
-        self.assertEqual(opened, sorted([n for n, _, _ in self.c.files] + [n + ".sha256" for n, _, _ in self.c.files]
-                                        + ["SOURCE.SHA256SUMS"]))
-        self.assertEqual(sorted({base for call, base, arg, _ in rows if call == "listdir"}), [dest])
+        dest, parent = str(self.c.dest), str(self.c.parent)
+        comps = parent.strip("/").split("/")
+        anc = ["/"] + ["/" + "/".join(comps[:i]) for i in range(1, len(comps))]
+        five = [n for n, _, _ in self.c.files] + [n + ".sha256" for n, _, _ in self.c.files] + ["SOURCE.SHA256SUMS"]
+        rows = [tuple(l.split("\t")) for l in self.c.trace.read_text().splitlines()]
+        self.assertEqual(sorted({r[0] for r in rows} - {"open", "lstat", "listdir"}), [], rows)
+        walk = [("", "/")] + [(anc[i], comps[i]) for i in range(len(comps))]
+        want_open = sorted(2 * walk + [(parent, DEST_NAME)] + [(dest, n) for n in five]
+                           + [("", "proc->" + p) for p in [dest] + [dest + "/" + n for n in five]])
+        got_open = sorted((b, "proc->" + tg) if tg else (b, a) for c, b, a, fl, tg in rows if c == "open")
+        self.assertEqual(got_open, want_open)
+        for c, b, a, fl, tg in rows:
+            if c == "open":
+                self.assertEqual(int(fl) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND), 0, a)
+                if b == dest:
+                    self.assertEqual(int(fl), os.O_PATH | os.O_NOFOLLOW, a)
+        self.assertEqual(sorted((b, a) for c, b, a, fl, tg in rows if c == "lstat"),
+                         sorted(2 * [(dest, n) for n in five] + [(parent, DEST_NAME)]))
+        self.assertEqual([(c, b) for c, b, a, fl, tg in rows if c == "listdir"], [("listdir", dest)] * 2)
 
     def test_no_dest(self):
         shutil.rmtree(self.c.dest)
@@ -475,14 +519,50 @@ class Fetch(unittest.TestCase):
         real = self.c.d / "real.npz"
         os.rename(self.c.dest / n, real)
         os.symlink(real, self.c.dest / n)
-        self.fails(why="cannot be opened")
+        self.fails(why="not one regular file of ours")      # its O_PATH | O_NOFOLLOW descriptor is the link itself
 
     def test_a_record_that_is_a_symlink(self):
         n = self.c.files[1][0]
         real = self.c.d / "real.sha256"
         os.rename(self.c.dest / (n + ".sha256"), real)
         os.symlink(real, self.c.dest / (n + ".sha256"))
-        self.fails(why="cannot be opened")
+        self.fails(why="not one regular file of ours")
+
+    def test_a_final_of_another_owner(self):
+        self.c.other_uid = self.c.files[0][0]
+        self.fails(why="not one regular file of ours")
+
+    def test_a_fifo_at_the_sums_name(self):
+        os.unlink(self.c.dest / "SOURCE.SHA256SUMS")
+        os.mkfifo(self.c.dest / "SOURCE.SHA256SUMS", 0o600)
+        self.fails(why="not one regular file of ours")
+
+    def test_a_sums_file_past_its_bound_with_valid_lines(self):
+        s = self.c.dest / "SOURCE.SHA256SUMS"
+        s.write_text(s.read_text() + "#\n" * 2100)
+        self.fails(why="over its 4096-byte bound (not read)")
+
+    def test_a_dotdot_component_in_dest_parent(self):
+        (self.c.d / "x").mkdir()
+        self.c.parent_text = str(self.c.d / "x" / ".." / "cfs")
+        self.fails(why="is not a plain absolute path")
+
+    def test_dest_parent_replaced_around_the_original_dest(self):
+        old = self.c.d / "cfs-old"
+        self.c.hook = ("def HOOK(ev, a):\n    if ev == 'before-close':\n        os.rename(%r, %r)\n        os.mkdir(%r)\n"
+                       "        os.rename(%r, %r)\n" % (str(self.c.parent), str(old), str(self.c.parent),
+                                                     str(old / DEST_NAME), str(self.c.dest)))
+        rc, out, _ = self.c.run()
+        self.assertEqual(rc, 1, out); self.assertIn("is no longer the directory this run opened", last(out))
+        self.assertEqual(file_lines(out), [])
+
+    def test_a_record_rewritten_before_the_close(self):
+        r = self.c.dest / (self.c.files[0][0] + ".sha256")
+        self.c.hook = ("def HOOK(ev, a):\n    if ev == 'before-close':\n        import time as _t; _t.sleep(0.02)\n"
+                       "        _b = open(%r, 'rb').read(); open(%r, 'r+b').write(_b)\n" % (str(r), str(r)))
+        rc, out, _ = self.c.run()
+        self.assertEqual(rc, 1, out); self.assertIn("changed while it was read", last(out))
+        self.assertEqual(file_lines(out), [])
 
     def test_a_final_replaced_while_it_is_read(self):
         n = self.c.files[1][0]
@@ -519,21 +599,35 @@ class Fetch(unittest.TestCase):
 
 
 class Unpack(unittest.TestCase):
-    """s3_unpack.py on a fixture run's output: the pins are rewritten to the fixture's in a copy of the package"""
+    """s3_unpack.py on a fixture run's output, in a fixture git repo whose HEAD holds a copy of the package with the
+    fixture's pins (s3_fetch.py's FILES, s3_unpack.py's PINS) and the f1b3-SHA256SUMS lines for them"""
     def setUp(self):
         self.c = Case()
         rc, self.out, err = self.c.run()
         assert rc == 0, self.out + err
-        self.pkg = self.c.d / "repo" / FD / "s3-npz-fetch-20261217"
+        self.repo = self.c.d / "repo"
+        self.pkg = self.repo / FD / "s3-npz-fetch-20261217"
         self.pkg.mkdir(parents=True)
         (self.pkg / PY.name).write_text(rewrite(PY.read_text(), "DEST_PARENT = 'x'\nHOOK = None\nUID = 0\nFILES = %r\n"
                                                                  "OTHER = %r\n" % (self.c.files, list(LIVE["OTHER"]))))
-        shutil.copy2(UNPACK, self.pkg / UNPACK.name)
-        sums = self.c.d / "repo" / SUMS
-        sums.parent.mkdir(parents=True)
-        sums.write_text("".join("%s  gen5d/%s\n" % (p, n) for n, _, p in self.c.files))
+        self.pins(self.c.files)
+        self.sums = self.repo / SUMS
+        self.sums.parent.mkdir(parents=True)
+        self.sums.write_text("".join("%s  gen5d/%s\n" % (p, n) for n, _, p in self.c.files))
+        self.commit()
         self.jsonl = self.c.d / "fetch.jsonl"
         self.jsonl.write_text(self.out)
+
+    def pins(self, rows):
+        (self.pkg / UNPACK.name).write_text(rewrite(UNPACK.read_text(), "HOOK = None\nPINS = %r\n" % (rows,)))
+
+    def commit(self):
+        g = ["git", "-C", str(self.repo), "-c", "core.hooksPath=/dev/null", "-c", "user.name=t",
+             "-c", "user.email=t@t.invalid"]
+        if not (self.repo / ".git").exists():
+            subprocess.run(g + ["init", "-q"], check=True)
+        subprocess.run(g + ["add", "-A"], check=True)
+        subprocess.run(g + ["commit", "-q", "-m", "fixture"], check=True)
 
     def tearDown(self):
         self.c.close()
@@ -546,6 +640,19 @@ class Unpack(unittest.TestCase):
                             "--out", str(o)], capture_output=True, text=True, timeout=60)
         return r.returncode, r.stdout + r.stderr, o
 
+    def in_process(self, hook):
+        """the fixture copy run in this process with HOOK set (the hook events: after-read, before-link,
+        before-readback)"""
+        import contextlib, importlib.util, io
+        spec = importlib.util.spec_from_file_location("s3_unpack_fixture", self.pkg / UNPACK.name)
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        m.HOOK = hook
+        o = self.c.d / "unpacked"
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            rc = m.main(["--jsonl", str(self.jsonl), "--out", str(o)])
+        return rc, err.getvalue(), o
+
     def test_unpack_writes_both_and_strips_the_bytes(self):
         rc, out, o = self.unpack()
         self.assertEqual(rc, 0, out)
@@ -554,8 +661,10 @@ class Unpack(unittest.TestCase):
         self.assertEqual((o / "FETCHED-SHA256SUMS").read_text(), "".join("%s  %s\n" % (p, n) for n, _, p in self.c.files))
         meta = (o / "fetch-meta.jsonl").read_text()
         self.assertNotIn('"b64"', meta)
+        self.assertEqual(meta.count('"b64_chars"'), 2)
         self.assertEqual(sorted(x.name for x in o.iterdir()),
                          sorted([n for n, _, _ in self.c.files] + ["FETCHED-SHA256SUMS", "fetch-meta.jsonl"]))
+        self.assertEqual(os.stat(o).st_mode & 0o7777, 0o755)
 
     def refused(self, text, why):
         rc, out, o = self.unpack(text)
@@ -566,21 +675,35 @@ class Unpack(unittest.TestCase):
         self.refused(self.out.rsplit("\n", 2)[0] + "\n", "DONE verdict")
         self.refused(self.out.replace("CFS-S3FETCH DONE", "CFS-S3FETCH FAIL"), "DONE verdict")
 
-    def test_tampered_bytes(self):
+    def file_line(self, k=0):
         lines = self.out.splitlines()
-        i = next(k for k, l in enumerate(lines) if '"step": "file"' in l)
-        o = json.loads(lines[i])
+        i = [j for j, l in enumerate(lines) if '"step": "file"' in l][k]
+        return lines, i, json.loads(lines[i])
+
+    def test_tampered_bytes(self):
+        lines, i, o = self.file_line()
         raw = bytearray(base64.b64decode(o["b64"])); raw[0] ^= 1
         o["b64"] = base64.b64encode(bytes(raw)).decode()
         lines[i] = json.dumps(o, sort_keys=True)
         self.refused("\n".join(lines) + "\n", "decoded bytes")
 
-    def test_bad_base64(self):
-        lines = self.out.splitlines()
-        i = next(k for k, l in enumerate(lines) if '"step": "file"' in l)
-        o = json.loads(lines[i]); o["b64"] = o["b64"][:-4] + "!!!!"
+    def test_a_non_alphabet_character_in_the_payload(self):
+        """lenient base64 would drop the "*" and decode the pinned bytes exactly: only the strict decode refuses"""
+        lines, i, o = self.file_line()
+        o["b64"] = o["b64"][:8] + "*" + o["b64"][8:]
         lines[i] = json.dumps(o, sort_keys=True)
         self.refused("\n".join(lines) + "\n", "does not decode")
+
+    def test_a_wrong_size_field_with_the_pinned_bytes(self):
+        lines, i, o = self.file_line(1)
+        o["size"] += 1
+        lines[i] = json.dumps(o, sort_keys=True)
+        self.refused("\n".join(lines) + "\n", "the file line's size and sha256 are not the pin")
+
+    def test_b64_on_a_line_that_is_not_a_file_line(self):
+        lines = self.out.splitlines()
+        lines.insert(0, json.dumps({"step": "start", "b64": 5}))
+        self.refused("\n".join(lines) + "\n", "carries b64 but is not a file line")
 
     def test_a_file_line_without_its_verified_line(self):
         lines = [l for l in self.out.splitlines() if '"step": "verified"' not in l or self.c.files[0][0] not in l]
@@ -603,9 +726,73 @@ class Unpack(unittest.TestCase):
         self.assertEqual(list(o.iterdir()), [])
 
     def test_a_pin_off_the_committed_sums(self):
-        sums = self.c.d / "repo" / SUMS
-        sums.write_text(sums.read_text().replace(self.c.files[1][2], "0" * 64))
-        self.refused(None, "not the committed f1b3-SHA256SUMS line")
+        self.sums.write_text(self.sums.read_text().replace(self.c.files[1][2], "0" * 64))
+        self.commit()
+        self.refused(None, "not the committed f1b3-SHA256SUMS line at HEAD")
+
+    def test_uncommitted_edits_do_not_move_the_pins(self):
+        """the sums file and s3_fetch.py are read at HEAD: a working-tree edit of either changes nothing"""
+        self.sums.write_text("0" * 64 + "  gen5d/" + self.c.files[0][0] + "\n")
+        f = self.pkg / PY.name
+        f.write_text(f.read_text().replace(self.c.files[1][2], "1" * 64))
+        rc, out, o = self.unpack()
+        self.assertEqual(rc, 0, out)
+
+    def test_pins_must_be_exactly_the_two_names(self):
+        self.pins([])
+        self.refused(None, "PINS must name exactly")
+
+    def test_pins_must_be_the_fetchs_files_at_head(self):
+        """PINS edited to other bytes that the sums file at HEAD also names: only the FILES comparison refuses"""
+        other = [(n, s + 1, "2" * 64) for n, s, _ in self.c.files]
+        self.pins(other)
+        self.sums.write_text("".join("%s  gen5d/%s\n" % (p, n) for n, _, p in other))
+        self.commit()
+        self.refused(None, "PINS are not s3_fetch.py's FILES at HEAD")
+
+    def test_the_jsonl_is_read_once(self):
+        marker = "zz-swapped-in"
+        def hook(ev, a):
+            if ev == "after-read":
+                Path(a).write_text(json.dumps({"step": marker}) + "\n" + self.out)
+        rc, err, o = self.in_process(hook)
+        self.assertEqual(rc, 0, err)
+        self.assertNotIn(marker, (o / "fetch-meta.jsonl").read_text())
+
+    def test_a_partial_name_swapped_before_the_link(self):
+        def hook(ev, a):
+            if ev == "before-link":
+                os.unlink(a); Path(a).write_bytes(b"other bytes")
+        rc, err, o = self.in_process(hook)
+        self.assertEqual(rc, 1); self.assertIn("is not the file this run wrote", err)
+        self.assertFalse(o.exists())
+
+    def test_a_final_replaced_by_the_same_bytes_before_the_readback(self):
+        n = self.c.files[0][0]
+        def hook(ev, a):
+            if ev == "before-readback":
+                b = (Path(a) / n).read_bytes(); (Path(a) / "zz-new").write_bytes(b)   # a new inode, then
+                os.replace(Path(a) / "zz-new", Path(a) / n)                              # renamed over the final
+        rc, err, o = self.in_process(hook)
+        self.assertEqual(rc, 1); self.assertIn("does not read back as the pin from the file this run wrote", err)
+        self.assertFalse(o.exists())
+
+    def test_a_partial_name_planted_before_its_open(self):
+        second = self.c.files[1][0] + ".partial"
+        def hook(ev, a):
+            if ev == "before-link" and Path(a).name != second:
+                (Path(a).parent / second).write_bytes(b"x")
+        rc, err, o = self.in_process(hook)
+        self.assertEqual(rc, 1); self.assertIn("File exists", err)
+        self.assertFalse(o.exists())
+
+    def test_a_failure_after_the_first_link_leaves_nothing(self):
+        def hook(ev, a):
+            if ev == "before-link" and Path(a).name == self.c.files[1][0] + ".partial":
+                raise OSError("zz-planted failure")
+        rc, err, o = self.in_process(hook)
+        self.assertEqual(rc, 1); self.assertIn("zz-planted failure", err)
+        self.assertFalse(o.exists())
 
 
 TOKENS = {"FETCH": "ACK-COV2D-S3NPZFETCH-20261217T070000Z", "OTHER": "ACK-COV2D-S3NPZVERIFY-20261217T070000Z",
@@ -623,8 +810,14 @@ class Launcher(unittest.TestCase):
         (self.bin / "ssh").write_text("#!/bin/bash\necho CALL >> " + str(self.d / "ssh-calls") + "\nprintf '%s\\n' \"$@\" > " + str(self.d / "ssh-argv") + "\ncat > "
                                       + str(self.d / "ssh-stdin") + "\necho 'CFS-S3FETCH DONE fake'\n"
                                       + "[ -z \"${FAKE_SSH_LOCK_UTC:-}\" ] || chmod 400 " + str(self.out) + "/*/utc.txt\n"
+                                      + "[ -z \"${FAKE_SSH_BLOCK_RC:-}\" ] || for o in " + str(self.out)
+                                      + "/*/; do mkdir \"${o}s-rc.txt\"; done\n"
                                       + "exit ${FAKE_SSH_RC:-0}\n")
-        (self.bin / "date").write_text("#!/bin/bash\n[ \"${FAKE_DATE_FAIL:-}\" = \"$*\" ] && exit 1\nexec /usr/bin/date \"$@\"\n")
+        (self.bin / "date").write_text(            # FAKE_DATE_FAIL_NTH=k: the k-th `date -u +%FT%TZ` fails
+            "#!/bin/bash\n[ \"${FAKE_DATE_FAIL:-}\" = \"$*\" ] && exit 1\n"
+            "if [ -n \"${FAKE_DATE_FAIL_NTH:-}\" ] && [ \"$*\" = \"-u +%%FT%%TZ\" ]; then\n"
+            "  echo x >> %s; [ $(wc -l < %s) -eq \"$FAKE_DATE_FAIL_NTH\" ] && exit 1\nfi\n"
+            "exec /usr/bin/date \"$@\"\n" % (self.d / "date-calls", self.d / "date-calls"))
         os.chmod(self.bin / "date", 0o755)
         (self.bin / "pmset").write_text("#!/bin/bash\necho \"Now drawing from 'AC Power'\"\n")
         self.cert_left(7200)
@@ -670,7 +863,7 @@ class Launcher(unittest.TestCase):
         e = {"PATH": "%s:/usr/bin:/bin" % self.bin, "HOME": str(self.d), "LC_ALL": "C"}
         e.update(env or {})
         r = subprocess.run(["bash", str(self.pkg / SH.name)] + list(args), capture_output=True, text=True, env=e,
-                           timeout=60)
+                           timeout=60, umask=0o022)     # an inherited 077 would hide a missing `umask 077`
         return r.returncode, r.stdout + r.stderr
 
     def no_connect(self):
@@ -812,6 +1005,32 @@ class Launcher(unittest.TestCase):
         rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_SSH_LOCK_UTC": "1"})
         self.assertEqual(rc, 3, out)
         self.assertIn("receipt could not be written", out)
+
+    def test_a_failed_step_receipt_alone_is_not_exit_0(self):
+        """s-rc.txt cannot be written; the final utc.txt append still succeeds: the step's own guard sets rc 3"""
+        self.fleet()
+        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_SSH_BLOCK_RC": "1"})
+        self.assertEqual(rc, 3, out)
+        self.assertIn("its receipt could not be written", out)
+        self.assertTrue((next(self.out.iterdir()) / "utc.txt").read_text().splitlines()[-1].startswith("end "))
+
+    def test_a_failed_final_receipt_alone_is_not_exit_0(self):
+        """the 4th `date -u +%FT%TZ` (the final end line) fails; the step's receipts are written: the final guard"""
+        self.fleet()
+        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_FAIL_NTH": "4"})
+        self.assertEqual(rc, 3, out)
+        self.assertIn("the end receipt could not be written", out)
+        self.assertEqual((next(self.out.iterdir()) / "s-rc.txt").read_text(), "0\n")
+
+    def test_a_failed_preflight_receipt_refuses_before_the_connect(self):
+        self.fleet()
+        (self.bin / "mkdir").write_text('#!/bin/bash\n/bin/mkdir "$@" || exit $?\nfor a; do case "$a" in */fetch-*) '
+                                        '/bin/mkdir "$a/window.txt";; esac; done\n')
+        os.chmod(self.bin / "mkdir", 0o755)
+        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
+        self.assertEqual(rc, 3, out)
+        self.assertIn("could not write the receipts", out)
+        self.assertFalse((self.d / "ssh-calls").exists())
 
     def test_a_blank_receipt_time_refuses_before_the_connect(self):
         self.fleet()

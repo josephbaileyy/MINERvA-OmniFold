@@ -7,16 +7,22 @@ the local unpacker (s3_unpack.py) checks them again and writes them.
 Run on a Perlmutter login node by connect_s3_fetch.sh: `python3 -I -B -S - fetch` with this file on stdin.
 READ-ONLY: it creates, writes, renames, links or removes nothing anywhere. It opens no pscratch path and no path
 outside DEST: DEST_PARENT and its ancestors are walked O_PATH (no read, no listing) one component at a time with
-O_NOFOLLOW; DEST is opened once O_RDONLY through DEST_PARENT's descriptor and every later lstat, open and listing goes
-through DEST's descriptor. DEST is listed once (it is our own copy directory, not a protected path).
+O_NOFOLLOW, from "/" (the walk is made twice: at the start and again in the closing check). Every name in DEST, DEST
+included, is first opened O_PATH | O_NOFOLLOW (no data access, no atime) and checked on that descriptor (DEST: a
+directory of ours; a file: one regular file of ours with one link, within its size bound) BEFORE it is reopened for
+reading through /proc/self/fd/<n>, which reopens that same inode (a name swapped between the two opens cannot redirect
+the read). File reads use O_NOATIME (our own files). The only accesses not through DEST's descriptor are the two walks
+and the closing check's lstat of DEST's own name through DEST_PARENT's descriptor. DEST is listed twice (it is our own
+copy directory, not a protected path).
 For each of the two files (FILES, the pins: name, size, sha256, as committed in f1b3-SHA256SUMS and in
 ../f1-copy-20261215/f1_copy.py):
-- its record `<name>.sha256` (read through DEST's descriptor, at most 4096 bytes, one regular file of ours with one link)
+- its record `<name>.sha256` (through DEST's descriptor; one regular file of ours with one link, at most 4096 bytes by
+  its descriptor's size, refused unread if larger)
   must name the pin on line 1; line 2 is the copy's source-key line, which is recorded but not compared (the sources
   are pscratch files this script never opens);
 - SOURCE.SHA256SUMS must hold exactly the line "<pin>  <name>";
 - the final is opened through DEST's descriptor, checked on the descriptor (regular, ours, one link, the pinned size)
-  before a byte is read, read in full (never past the pinned size), and its sha256 must be the pin; the descriptor's
+  before it is reopened for reading, read in full (never past the pinned size), and its sha256 must be the pin; the descriptor's
   identity, size and times and the name's must be unchanged after the read (a replacement or edit mid-read is rc 1);
 - then one line `{"step": "file", "name", "size", "sha256", "b64"}` carries the bytes (base64), after the checks.
 DEST's listing must hold exactly the F1 copy's 20 names (its 9 finals, 9 records, SOURCE.SHA256SUMS and .f1-copy.lock)
@@ -47,7 +53,8 @@ LEAF = DEST.rsplit("/", 1)[1]
 SUMSNAME = "SOURCE.SHA256SUMS"
 LOCKNAME = ".f1-copy.lock"
 CAP = 4 << 20        # each file: at most 4 MiB (the pins are ~1.6 MB)
-OPATH = getattr(os, "O_PATH", 0)
+OPATH = os.O_PATH          # Linux (a Perlmutter login node): no O_PATH, no run
+NOATIME = os.O_NOATIME
 DFD = [None]
 PFD = [None]
 TOTAL = sum(f[1] for f in FILES)
@@ -95,15 +102,22 @@ def walk(path):
     return fd
 
 
-def opened_regular(fd, what, size=None):
-    """an opened DEST file must be one regular file of ours with one link (and, for a final, the pinned size): checked
-    on the descriptor before any read"""
+def opened_regular(fd, what, limit, size=None):
+    """a DEST file's O_PATH descriptor must be one regular file of ours with one link, within `limit` bytes (and, for a
+    final, the pinned size): checked before the file is reopened for reading"""
     s = os.fstat(fd)
     if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_uid != UID:
         end(1, "%s is not one regular file of ours with one link" % what)
     if size is not None and s.st_size != size:
         end(1, "%s is %d bytes, not the pinned %d" % (what, s.st_size, size))
+    if s.st_size > limit:
+        end(1, "%s is %d bytes, over its %d-byte bound (not read)" % (what, s.st_size, limit))
     return s
+
+
+def reopen(pfd, flags):
+    """the inode behind the O_PATH descriptor `pfd`, opened for reading (Linux: /proc/self/fd/<n> reopens that inode)"""
+    return os.open("/proc/self/fd/%d" % pfd, flags)
 
 
 def still(name, fd, k):
@@ -113,29 +127,37 @@ def still(name, fd, k):
 
 
 def read_named(name, limit, size=None):
-    """DEST/<name> through DEST's descriptor: at most `limit` bytes (one more is read to detect a longer file)"""
+    """DEST/<name> through DEST's descriptor: checked on an O_PATH descriptor, then that inode reopened and at most
+    `limit` bytes read (the descriptor's size was checked against `limit` first; a file that grows changes its key)"""
     p = DEST + "/" + name
     try:
-        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=DFD[0])
+        pfd = os.open(name, OPATH | os.O_NOFOLLOW, dir_fd=DFD[0])
     except OSError as e:
         end(1, "%s cannot be opened (%s)" % (p, e))
     try:
-        s = opened_regular(fd, p, size)
+        s = opened_regular(pfd, p, limit, size)
         k = key(s)
-        if HOOK:
-            HOOK("in-read", name)
-        raw = b""
-        while len(raw) <= limit:
-            b = os.read(fd, limit + 1 - len(raw))
-            if not b:
-                break
-            raw += b
-        still(name, fd, k)
-        a = os.fstat(fd)
+        try:
+            fd = reopen(pfd, os.O_RDONLY | NOATIME | os.O_NONBLOCK)
+        except OSError as e:
+            end(1, "%s cannot be reopened for reading (%s)" % (p, e))
+        try:
+            if key(os.fstat(fd)) != k:
+                end(1, "%s was replaced or changed while it was read" % p)
+            if HOOK:
+                HOOK("in-read", name)
+            raw = b""
+            while len(raw) < limit:
+                b = os.read(fd, limit - len(raw))
+                if not b:
+                    break
+                raw += b
+            still(name, fd, k)
+            a = os.fstat(fd)
+        finally:
+            os.close(fd)
     finally:
-        os.close(fd)
-    if len(raw) > limit:
-        end(1, "%s is longer than %d bytes" % (p, limit))
+        os.close(pfd)
     return raw, k, s.st_atime_ns, a.st_atime_ns
 
 
@@ -169,11 +191,18 @@ def main():
     say(step="start", host=os.uname()[1], pid=os.getpid(), dest=DEST, files=len(FILES), bytes=TOTAL)
     try:
         PFD[0] = walk(DEST_PARENT)
-        DFD[0] = os.open(LEAF, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=PFD[0])
+        lfd = os.open(LEAF, OPATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=PFD[0])
     except OSError as e:
         end(1, "%s: %s" % (DEST, e))
-    if os.fstat(DFD[0]).st_uid != UID:
-        end(1, "%s is not our directory" % DEST)
+    try:
+        s = os.fstat(lfd)
+        if not stat.S_ISDIR(s.st_mode) or s.st_uid != UID:
+            end(1, "%s is not our directory" % DEST)
+        DFD[0] = reopen(lfd, os.O_RDONLY | os.O_DIRECTORY)
+    finally:
+        os.close(lfd)
+    if (os.fstat(DFD[0]).st_ino, os.fstat(DFD[0]).st_dev) != (s.st_ino, s.st_dev):
+        end(1, "%s changed between its check and its open" % DEST)
     got = sorted(os.listdir(DFD[0]))
     if got != WANT:
         end(1, "%s holds %s beyond or short of the F1 copy's %d names" % (DEST, sorted(set(got) ^ set(WANT)), len(WANT)))
@@ -184,7 +213,7 @@ def main():
         if lines.count("%s  %s" % (pin, n)) != 1:
             end(1, "%s/%s does not hold the line of the pin for %s exactly once" % (DEST, SUMSNAME, n))
         kr = record(n, pin)
-        raw, kf, a0, a1 = read_named(n, CAP, size)
+        raw, kf, a0, a1 = read_named(n, size, size)
         h = hashlib.sha256(raw).hexdigest()
         if len(raw) != size or h != pin:
             end(1, "%s/%s: %d bytes sha256 %s, not the pinned %d bytes %s" % (DEST, n, len(raw), h, size, pin))

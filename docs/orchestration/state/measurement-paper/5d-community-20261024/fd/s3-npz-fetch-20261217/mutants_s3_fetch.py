@@ -63,9 +63,11 @@ M = [
     # --- fetch: DEST reached by a no-follow walk and one no-follow open, ours, exactly the F1 copy's 20 names
     ("fetch", "WALK_NOFOLLOW", "nfd = os.open(c, OPATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)",
      "nfd = os.open(c, OPATH | os.O_DIRECTORY, dir_fd=fd)", "test_a_dest_parent_component_is_a_symlink"),
-    ("fetch", "DEST_NOFOLLOW", "os.open(LEAF, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=PFD[0])",
-     "os.open(LEAF, os.O_RDONLY | os.O_DIRECTORY, dir_fd=PFD[0])", "test_dest_is_a_symlink"),
-    ("fetch", "DEST_OWNER", "    if os.fstat(DFD[0]).st_uid != UID:\n", "    if False:\n",
+    ("fetch", "WALK_LEXICAL", 'if not path.startswith("/") or path.endswith("/") or any(c in ("", ".", "..") for c in parts):',
+     "if False:", "test_a_dotdot_component_in_dest_parent"),
+    ("fetch", "DEST_NOFOLLOW", "lfd = os.open(LEAF, OPATH | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=PFD[0])",
+     "lfd = os.open(LEAF, OPATH | os.O_DIRECTORY, dir_fd=PFD[0])", "test_dest_is_a_symlink"),
+    ("fetch", "DEST_OWNER", "if not stat.S_ISDIR(s.st_mode) or s.st_uid != UID:", "if not stat.S_ISDIR(s.st_mode):",
      "test_a_dest_of_another_owner_is_refused"),
     ("fetch", "LISTING", "    if got != WANT:\n", "    if False:\n", "test_an_extra_or_missing_name"),
     # --- fetch: the sums line, the record, the final on its descriptor, its hash, unchanged across the read
@@ -79,10 +81,16 @@ M = [
     ("fetch", "FD_SIZE", "if size is not None and s.st_size != size:", "if False:", "test_a_final_of_another_size"),
     ("fetch", "FD_NLINK", "if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_uid != UID:",
      "if not stat.S_ISREG(s.st_mode) or s.st_uid != UID:", "test_a_final_with_two_links"),
+    ("fetch", "FD_ISREG", "if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_uid != UID:",
+     "if s.st_nlink != 1 or s.st_uid != UID:", "test_a_fifo_at_the_sums_name"),
+    ("fetch", "FD_UID", "if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or s.st_uid != UID:",
+     "if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1:", "test_a_final_of_another_owner"),
+    ("fetch", "SIZE_BOUND", "    if s.st_size > limit:\n", "    if False:\n",
+     "test_a_sums_file_past_its_bound_with_valid_lines"),
     ("fetch", "PIN_HASH", "if len(raw) != size or h != pin:", "if False:",
      "test_a_final_with_other_bytes_and_the_pinned_size"),
-    ("fetch", "FINAL_NOFOLLOW", "fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=DFD[0])",
-     "fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK, dir_fd=DFD[0])", "test_a_final_that_is_a_symlink"),
+    ("fetch", "FINAL_NOFOLLOW", "pfd = os.open(name, OPATH | os.O_NOFOLLOW, dir_fd=DFD[0])",
+     "pfd = os.open(name, OPATH, dir_fd=DFD[0])", "test_a_final_that_is_a_symlink"),
     ("fetch", "STILL", "if key(os.fstat(fd)) != k or key(os.lstat(name, dir_fd=DFD[0])) != k:", "if False:",
      "test_a_final_replaced_while_it_is_read"),
     # --- fetch: the closing check, DEST still the directory opened, no byte out before every check
@@ -91,16 +99,21 @@ M = [
     ("fetch", "STILL_DEST", "    still_dest()\n", "", "test_dest_renamed_away_before_the_close"),
     ("fetch", "STILL_DEST_ID", "if (t.st_ino, t.st_dev) != (d.st_ino, d.st_dev):", "if False:",
      "test_dest_renamed_away_before_the_close"),
+    ("fetch", "STILL_DEST_PARENT", "if (p.st_ino, p.st_dev) != (q.st_ino, q.st_dev):", "if False:",
+     "test_dest_parent_replaced_around_the_original_dest"),
+    ("fetch", "CLOSE_KEYS", " or any(\n            (key(os.lstat(n, dir_fd=DFD[0])), key(os.lstat(n + \".sha256\", dir_fd=DFD[0]))) != seen[n] for n in seen)",
+     "", "test_a_record_rewritten_before_the_close"),
     ("fetch", "BYTES_EARLY", "        out.append((n, size, h, raw))\n",
-     "        out.append((n, size, h, raw)); say(step=\"file\", name=n, size=size, sha256=h, b64=\"\")\n",
+     "        out.append((n, size, h, raw)); say(step=\"file\", name=n, size=size, sha256=h, "
+     "b64=base64.b64encode(raw).decode(\"ascii\"))\n",
      "test_a_name_added_before_the_close"),
     ("fetch", "USAGE", 'if sys.argv[1:] != ["fetch"]:', "if not sys.argv[1:]:", "test_usage"),
     # --- fetch: the fence's static rules
     ("fetch", "LIST_PARENT", "    p, q, d = os.fstat(fd), os.fstat(PFD[0]), os.fstat(DFD[0])\n",
      "    p, q, d = os.fstat(fd), os.fstat(PFD[0]), os.fstat(DFD[0]); os.listdir(PFD[0])\n",
      "test_the_script_writes_nothing_and_opens_only_through_descriptors"),
-    ("fetch", "PATH_OPEN", "        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=DFD[0])",
-     "        fd = os.open(DEST + '/' + name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)",
+    ("fetch", "PATH_OPEN", "        pfd = os.open(name, OPATH | os.O_NOFOLLOW, dir_fd=DFD[0])",
+     "        pfd = os.open(DEST + '/' + name, OPATH | os.O_NOFOLLOW)",
      "test_the_script_writes_nothing_and_opens_only_through_descriptors"),
     ("fetch", "WRITE_DEST", "    still_dest()\n",
      "    still_dest()\n    os.close(os.open('x', os.O_WRONLY | os.O_CREAT, 0o600, dir_fd=DFD[0]))\n",
@@ -109,7 +122,7 @@ M = [
      "    still_dest()\n    os.close(os.open('x', os.O_WRONLY | os.O_CREAT, 0o600, dir_fd=DFD[0]))\n",
      "test_the_trace_stays_in_dest_and_opens_nothing_for_writing"),
     ("fetch", "OPEN_OTHER", "    sums, ks, _, _ = read_named(SUMSNAME, 4096)\n",
-     "    os.close(os.open(OTHER[0], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=DFD[0]))\n"
+     "    os.close(os.open(OTHER[0], OPATH | os.O_NOFOLLOW, dir_fd=DFD[0]))\n"
      "    sums, ks, _, _ = read_named(SUMSNAME, 4096)\n",
      "test_the_trace_stays_in_dest_and_opens_nothing_for_writing"),
     # --- unpack: the verdict, the pairing, the bytes, the pins, a fresh --out
@@ -118,7 +131,7 @@ M = [
     ("unpack", "U_VERIFIED", "if verified.get(n) != pin[n]:", "if False:", "test_a_file_line_without_its_verified_line"),
     ("unpack", "U_HASH", "if len(raw) != pin[n][0] or hashlib.sha256(raw).hexdigest() != pin[n][1]:", "if False:",
      "test_tampered_bytes"),
-    ("unpack", "U_STRICT", "validate=True", "validate=False", "test_bad_base64"),
+    ("unpack", "U_STRICT", "validate=True", "validate=False", "test_a_non_alphabet_character_in_the_payload"),
     ("unpack", "U_EXACT", "if sorted(data) != sorted(pin):", "if False:", "test_a_missing_or_doubled_file_line"),
     ("unpack", "U_REPEAT", "if n not in pin or n in data:", "if n not in pin:", "test_a_missing_or_doubled_file_line"),
     ("unpack", "U_JSON", '            raise Refused(f"line {i + 1} is not JSON")', "            continue",
@@ -127,6 +140,30 @@ M = [
     ("unpack", "U_PIN_SUMS", 'if committed.get(f"gen5d/{n}") != p:', "if False:", "test_a_pin_off_the_committed_sums"),
     ("unpack", "U_META_STRIP", 'o["b64_chars"] = len(o.pop("b64"))', 'o["b64_chars"] = len(o["b64"])',
      "test_unpack_writes_both_and_strips_the_bytes"),
+    ("unpack", "U_FIELDS", 'if (o.get("size"), o.get("sha256")) != pin[n]:', "if False:",
+     "test_a_wrong_size_field_with_the_pinned_bytes"),
+    ("unpack", "U_B64_ONLY_FILE", 'if "b64" in o and (o.get("step") != "file" or not isinstance(o["b64"], str)):',
+     "if False:", "test_b64_on_a_line_that_is_not_a_file_line"),
+    ("unpack", "U_HEAD", '    r = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{path}"], capture_output=True)\n',
+     '    return (REPO / path).read_text()\n    r = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{path}"], capture_output=True)\n',
+     "test_uncommitted_edits_do_not_move_the_pins"),
+    ("unpack", "U_TWO", "if len(rows) != 2 or tuple(sorted(n for n, _, _ in rows)) != NAMES:", "if False:",
+     "test_pins_must_be_exactly_the_two_names"),
+    ("unpack", "U_FILES", 'if [tuple(r) for r in ns["FILES"]] != rows:', "if False:",
+     "test_pins_must_be_the_fetchs_files_at_head"),
+    ("unpack", "U_READ_ONCE", "        data, objs = parse(lines, rows)\n",
+     "        data, objs = parse(lines, rows)\n"
+     "        objs = [json.loads(x) for x in a.jsonl.read_text().splitlines()[:-1]]\n",
+     "test_the_jsonl_is_read_once"),
+    ("unpack", "U_LINK_INO", "if not stat.S_ISREG(got.st_mode) or (got.st_ino, got.st_dev) != (mine.st_ino, mine.st_dev):",
+     "if not stat.S_ISREG(got.st_mode):", "test_a_partial_name_swapped_before_the_link"),
+    ("unpack", "U_READBACK_INO", "if (st.st_ino, st.st_dev) != ino[n] or len(b)", "if len(b)",
+     "test_a_final_replaced_by_the_same_bytes_before_the_readback"),
+    ("unpack", "U_EXCL", "        fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)\n",
+     "        fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o644)\n",
+     "test_a_partial_name_planted_before_its_open"),
+    ("unpack", "U_CLEAN", "        clean(made)\n", "", "test_a_failure_after_the_first_link_leaves_nothing"),
+    ("unpack", "U_CHMOD", "    os.chmod(out, 0o755)\n", "", "test_unpack_writes_both_and_strips_the_bytes"),
     # --- connect: the exact remote command, one host
     ("connect", "RCMD_NO_NICE", "LC_ALL=C nice -n 19 /global", "LC_ALL=C /global",
      "test_the_launcher_makes_one_connect_with_the_exact_command"),
@@ -180,6 +217,14 @@ M = [
     ("connect", "SNAP_KEPT", "trap '[ -n \"$SNAPDIR\" ] && { rm -f -- \"$SNAPDIR/s.py\"; rmdir -- \"$SNAPDIR\"; }' EXIT",
      "trap '' EXIT", "test_fetch_sends_the_snapshot_and_the_exact_command"),
     ("connect", "NO_UMASK", "\numask 077\n", "\n", "test_fetch_sends_the_snapshot_and_the_exact_command"),
+    ("connect", "STEP_RECEIPT_GUARD",
+     '|| { echo "step $x ssh_rc=$rc, but its receipt could not be written"; [ "$rc" -ne 0 ] || rc=3; }',
+     '|| { echo "step $x ssh_rc=$rc, but its receipt could not be written"; }',
+     "test_a_failed_step_receipt_alone_is_not_exit_0"),
+    ("connect", "FINAL_RECEIPT_GUARD", '|| { echo "the end receipt could not be written"; [ "$rc" -ne 0 ] || rc=3; }',
+     '|| { echo "the end receipt could not be written"; }', "test_a_failed_final_receipt_alone_is_not_exit_0"),
+    ("connect", "PREFLIGHT_CHAIN", '|| { echo "REFUSED: could not write the receipts in $OUT"; exit 3; }', "|| true",
+     "test_a_failed_preflight_receipt_refuses_before_the_connect"),
     ("connect", "BLANK_RECEIPT_TIME", 'st=$(date -u +%FT%TZ) && [ -n "$st" ] || { echo "REFUSED: date"; exit 3; }',
      'st=$(date -u +%FT%TZ)', "test_a_blank_receipt_time_refuses_before_the_connect"),
     ("connect", "GREP_RC", '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding', '[ "$rc" -ne 0 ] || { echo "REFUSED: blinding',
@@ -188,24 +233,21 @@ M = [
      "test_cert_refusals"),
     # --- make --check
     ("make", "G_CRLF", "    if crlf:\n", "    if False:\n", "test_check_refuses_drift_crlf_and_mode"),
-    ("make", "G_MODE", " and CONNECT.stat().st_mode & 0o111 == 0o111", "", "test_check_refuses_drift_crlf_and_mode"),
+    ("make", "G_MODE", " and CONNECT.stat().st_mode & 0o7777 == 0o755", "", "test_check_refuses_drift_crlf_and_mode"),
+    ("make", "G_MODE_EXEC_ONLY", "CONNECT.stat().st_mode & 0o7777 == 0o755", "CONNECT.stat().st_mode & 0o111 == 0o111",
+     "test_check_refuses_drift_crlf_and_mode"),
     ("make", "G_NO_FILL", "    new = filled(old, script_sha)\n", "    new = old\n", "test_check_refuses_drift_crlf_and_mode"),
 ]
-# Not mutants, by design:
-# - equivalent (a second refusal of the same case precedes or follows, with the same exit and nothing sent):
-#   walk()'s lexical path check (DEST_PARENT is a constant; the per-component O_NOFOLLOW refuses a link: WALK_NOFOLLOW);
-#   read_named's length cap (a final is refused on its descriptor's size before a byte is read: FD_SIZE; a record or
-#   the sums file past 4096 bytes is not the two-line record or holds the line, and is refused by RECORD or SUMS_ONCE);
-#   opened_regular's S_ISREG (every open has O_NOFOLLOW, and DEST holds no directory or fifo in WANT's names that a
-#   test could plant without failing LISTING first); still_dest()'s DEST_PARENT identity (the walk's O_NOFOLLOW refuses
-#   a swapped parent first); the closing check's per-name keys (STILL refuses the same replacement earlier with a sharper
-#   message; on Linux a rename over or a link to the inode being read moves its ctime, so the fstat half sees it too);
-#   s3_unpack.py's per-line size/sha256 field check (a line whose fields are off the pin carries bytes U_HASH refuses);
-#   the step's end-receipt guard and the final end-receipt guard (each backs the other:
-#   test_a_failed_end_receipt_is_not_exit_0 tests the pair).
-# - unreachable in a test: opened_regular's uid check (one uid on a test host; DEST_OWNER tests the directory's);
-#   s3_unpack.py's O_EXCL on the partial and its read-back (--out is fresh and made by this process);
-#   certleft's arithmetic-error path; the preflight receipt writes (one && chain, tested by inspection).
+# Not mutants, by design (read 1, 2026-12-17, found the first list wrong; each item it named is now a mutant above,
+# or is listed here with its reason):
+# - backed by an earlier, sharper refusal of the same case (same exit, nothing sent), kept as defence in depth:
+#   reopen()'s key check right after the reopen (the inode behind /proc/self/fd/<n> is the O_PATH descriptor's own; a
+#   change between the two opens moves its key, which still() compares after the read: STILL);
+#   the DEST identity check after DEST's reopen (the same: one inode).
+# - not tested, by inspection: certleft's arithmetic error (it leaves `left` empty, which the gate's regex refuses;
+#   reaching it needs a fake `date +%s` that passes the window gate, which runs first, and fails the cert's);
+#   s3_unpack.py's per-final unlink of the partial after the link (a failure there is an OSError, which the clean path
+#   handles: U_CLEAN tests that path).
 # - not fixed here, a class across every launcher (disclosed in README.md): the GO sha is taken of the launcher's path
 #   while bash reads its open file, so a rename of the launcher during a run is not detected.
 
