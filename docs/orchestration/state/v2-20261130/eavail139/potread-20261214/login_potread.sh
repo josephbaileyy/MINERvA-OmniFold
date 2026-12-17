@@ -7,7 +7,8 @@
 # M is the commit that merges this package (named in the director's GO). Spec: POT-TOTAL-SPEC.txt (d8182039,
 # approved); route R2, a direct ROOT open on compute (DIR-RULING-POTREAD-ROUTE-20261214). Built from login_f0.sh
 # (lane/eav139-f0-launch-20261214): its cancel, trap and publish logic are carried unchanged; the fence and the
-# read-back are extended (README, "Changed after read 1"); also different: one mode, one CPU job (eav139_potread) whose sbatch line is written here (so this script's sha256 binds
+# read-back are extended (README, "Changed after read 1"); also different: one mode, one GPU-node job (eav139_potread; m3246_g, the
+# director's GPU-only rule of 2026-12-15: no new m3246 CPU) whose sbatch line is written here (so this script's sha256 binds
 # it), the bound list, and job_fence_check (A0-N) over the bound readset, on the clone, just before sbatch.
 # In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
 #   1. the arguments; ENS_DRY_RUN, BASH_ENV, ENV and the Slurm input variables are not in this shell's environment;
@@ -18,12 +19,12 @@
 #      job ran in the last 14 days (sacct: this read is one submit, so any earlier one, ended or not, is a STOP);
 #   3. the PW, new, named by the UTC second: eav139-potread-<UTC> under /pscratch, reserved by an exclusive mkdir 0700;
 #   4. the deploy: a fresh clone at M, clean, the bound blobs (BOUND block, exactly N_BOUND rows, sha256sum --strict);
-#   5. iris: the job's held node-h (one node x 0:30) is at most half m3246's balance; lfs quota: headroom holds
+#   5. iris: the job's held node-h (one GPU node x 0:30) is at most half m3246_g's balance; lfs quota: headroom holds
 #      NEED_KIB; the job script copy is its bound digest;
 #   6. job_fence_check.py --repo <clone> --readset <bound readset>: rc 0, 0 hits, 1818 rows, no read-mode mismatch;
 #      then the fence of step 2 again (last, so no queue change hides behind the scan); then sbatch (its output is the
-#      bare job id), read back (ONE record, JobId the id: name, account, QOS, TimeLimit, one node, not an array;
-#      Features, Requeue and OverSubscribe recorded), then SUBMITTED. The job gets <PW> <M> <BSHA>, BSHA the sha256 of
+#      bare job id), read back (ONE record, JobId the id: name, Account=m3246_g, QOS=gpu_debug exactly, TimeLimit, one
+#      node, Features=gpu, TresPerNode=gres/gpu:4, not an array; Requeue and OverSubscribe recorded), then SUBMITTED. The job gets <PW> <M> <BSHA>, BSHA the sha256 of
 #      bound.sha256, so the job refuses a bound list changed after this check.
 # CANCEL (login_f0.sh's): from the sbatch on, ANY way out but the final exit 0 cancels this run's job, by id AND by
 # name (the name joins the cancel list only just before its sbatch, under the submit lock), then reads the queue back
@@ -36,7 +37,7 @@ A0N=docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 J=eav139_potread
 N_BOUND=9                                   # the BOUND block's rows (fill_potread_pins.py writes them)
-TL=00:30:00; NODE_H=0.5                     # the spec's budget: one CPU debug node, at most 0.5 node-h
+TL=00:30:00; NODE_H=0.5                     # the spec's budget: one GPU debug node (m3246_g), at most 0.5 GPU node-h
 NEED_KIB=1048576                            # 1 GiB: the deploy and two text outputs
 JOBS=(); NAMES=(); CANCELLED=; DONE=; CLOG=; LOCKD=
 NAME_RE='^eav139_potread$'                  # this package's job name, and only that
@@ -184,18 +185,18 @@ nb=$(wc -l < "$PW/bound.sha256") || stop "count the BOUND rows"
 BSHA=$(sha256sum < "$PW/bound.sha256") || stop "hash bound.sha256"; BSHA=${BSHA%% *}
 [[ $BSHA =~ ^[0-9a-f]{64}$ ]] || stop "hash bound.sha256 gave [$BSHA]"
 ir=$(iris 2>&1) || stop "iris failed"
-row=$(awk '$1 == "m3246" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris $row"
+row=$(awk '$1 == "m3246_g" {print; exit}' <<< "$ir") || stop "could not read iris's rows"; echo "== iris $row"
 bal=$("$PYL" -I -B -c 'import re, sys
 from fractions import Fraction
-rows = [l.split() for l in sys.stdin.read().splitlines() if l.split()[:1] == ["m3246"]]
+rows = [l.split() for l in sys.stdin.read().splitlines() if l.split()[:1] == ["m3246_g"]]
 dec = re.compile(r"\d+(\.\d+)?")
 assert len(rows) == 1 and len(rows[0]) >= 5 and dec.fullmatch(rows[0][3]) and dec.fullmatch(rows[0][4]), rows
 assert dec.fullmatch(sys.argv[1]), sys.argv[1]
 b = Fraction(rows[0][4]) - Fraction(rows[0][3])
 print(f"{rows[0][4]} - {rows[0][3]}")
 sys.exit(0 if Fraction(sys.argv[1]) <= b / 2 else 3)' "$NODE_H" <<< "$ir"); brc=$?
-echo "m3246 balance_node_h=$bal this=$NODE_H rc=$brc"
-[ "$brc" = 0 ] || stop "iris: the job's $NODE_H node-h is above half the m3246 balance [$bal], or iris is unreadable (rc $brc)"
+echo "m3246_g balance_node_h=$bal this=$NODE_H rc=$brc"
+[ "$brc" = 0 ] || stop "iris: the job's $NODE_H node-h is above half the m3246_g balance [$bal], or iris is unreadable (rc $brc)"
 q=$(lfs quota -q -u josephrb /pscratch 2>&1) || stop "lfs quota failed"
 echo "== lfs quota"; echo "$q"
 head=$(awk 'NR==1 && NF>=4 && $1 == "/pscratch" && $2 ~ /^[0-9]+[*]?$/ {u=$2; sub(/[*]$/,"",u); if ($3 ~ /^[0-9]+$/ && $3 > 0) print $3-u}' <<< "$q") \
@@ -207,7 +208,7 @@ cp "$W/$PKG/sbatch_potread.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job
 want=$(awk -v f="$PKG/sbatch_potread.sh" '$2 == f {print $1}' "$PW/bound.sha256") || stop "read the job script's bound digest"
 jh=$(sha256sum < "$JOB") || stop "hash the job script copy"
 [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "${jh%% *}" = "$want" ] || stop "the job script copy is not the bound one"
-ARGV=(--parsable -A m3246 -C cpu -q debug -t "$TL" -N 1 --exclusive --no-requeue -J "$J"   # f0_gates.smoke_lines' options
+ARGV=(--parsable -A m3246_g -C gpu --gpus-per-node=4 -q debug -t "$TL" -N 1 --exclusive --no-requeue -J "$J"   # login_t0.sh's SB
       -o "$PW/logs/job-%j.out" -e "$PW/logs/job-%j.err" "$JOB" "$PW" "$M" "$BSHA")
 printf '%s\n' "sbatch ${ARGV[*]}" >> "$PW/logs/sbatch-line.txt" || stop "sbatch-line.txt"
 jobcheck() {   # jobcheck <job id>: read back, ONE record
@@ -215,14 +216,15 @@ jobcheck() {   # jobcheck <job id>: read back, ONE record
   sj=$(scontrol show job "$1") || stop "scontrol show $1"
   n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
   kv=$(tr '\n' ' ' <<< "$sj") || stop "could not flatten job $1's record"; kv=" $kv "
-  echo "$1 records=$n$(grep -oE ' (JobId|JobName|Account|QOS|TimeLimit|Features|NumNodes|Requeue|OverSubscribe|ArrayJobId|ArrayTaskId)=[^ ]*' <<< "$kv" | tr -d '\n')"
+  echo "$1 records=$n$(grep -oE ' (JobId|JobName|Account|QOS|TimeLimit|Features|TresPerNode|NumNodes|Requeue|OverSubscribe|ArrayJobId|ArrayTaskId)=[^ ]*' <<< "$kv" | tr -d '\n')"
   [ "$n" = 1 ] || stop "job $1 has $n records, not one"
   [[ $sj == "JobId=$1 "* ]] || stop "job $1's record does not begin JobId=$1"
   [[ $kv == *" TimeLimit=$TL "* ]] || stop "job $1's time limit is not $TL"
-  [[ $kv == *" QOS=debug "* ]] || stop "job $1's QOS is not debug"
-  [[ $kv == *" JobName=$J "* && $kv == *" Account=m3246 "* ]] || stop "job $1 is not $J on m3246"
+  [[ $kv == *" QOS=gpu_debug "* ]] || stop "job $1's QOS is not gpu_debug"   # exact: -C gpu -q debug reads back gpu_debug
+  [[ $kv == *" JobName=$J "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $J on m3246_g"
   [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
-  [[ $kv =~ \ Features=([^ ]*)\  ]] && echo "$1 Features=[${BASH_REMATCH[1]}] (want cpu; recorded)"
+  [[ $kv == *" Features=gpu "* ]] || stop "job $1's Features is not gpu"
+  [[ $kv == *" TresPerNode=gres/gpu:4 "* ]] || stop "job $1 does not hold four GPUs (TresPerNode)"
   [[ $kv =~ \ Requeue=([^ ]*)\  ]] && echo "$1 Requeue=[${BASH_REMATCH[1]}] (want 0; recorded; the job refuses a restart)"
   [[ $kv =~ \ OverSubscribe=([^ ]*)\  ]] && echo "$1 OverSubscribe=[${BASH_REMATCH[1]}] (want NO; recorded)"
   [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
@@ -248,7 +250,7 @@ JOBS+=("$c"); echo "$c" > "$PW/job.jobid" || stop "job.jobid"
 jobcheck "$c"
 sqs=$(squeue -j "$c" --start -o '%i %T %r %S' 2>&1); sqrc=$?
 echo "squeue-start rc=$sqrc: [$(printf '%s' "$sqs" | tr '\n' ';')]"
-scontrol show job "$c" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Features|SubmitLine)=[^ ]*" | tr '\n' ' '; echo
+scontrol show job "$c" | grep -oE "(JobId|JobName|JobState|Reason|TimeLimit|Partition|QOS|NumNodes|Account|Features|TresPerNode|SubmitLine)=[^ ]*" | tr '\n' ' '; echo
 echo "end=$(date -u +%FT%TZ)"
 publish "SUBMITTED job=$c PW=$PW"
 finish

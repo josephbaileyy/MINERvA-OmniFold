@@ -150,15 +150,16 @@ if [ -n "${{T_QLATE:-}}" ]; then [ -f {self.d}/sq.seen ] && printf '%b\\n' "$T_Q
 exit ${{T_SQ_RC:-0}}''')
         fake_bin(self.d, "sacct", f'echo "sacct $*" >> {log}; [ -n "${{T_COV:-}}" ] && echo "9|cov2d_x|RUNNING"\n'
                                   f'[ -n "${{T_PRIOR:-}}" ] && echo "$T_PRIOR"; exit 0')
-        fake_bin(self.d, "iris", 'echo "user x y z"; echo "m3246 x y ${T_CUSED:-100} ${T_CALLOC:-1000}"; '
-                                 'echo "m3246_g x y 1 1"')
+        fake_bin(self.d, "iris", 'echo "user x y z"; echo "m3246 x y 1 100000"; '
+                                 'echo "m3246_g x y ${T_CUSED:-100} ${T_CALLOC:-1000}"')
         fake_bin(self.d, "lfs", 'echo "${T_FS:-/pscratch} ${T_KB:-1000} ${T_QUOTA:-21474836480} 32212254720 - 1 0 0 -"')
         fake_bin(self.d, "sbatch", f'''echo "sbatch $*" >> {log}
 [ -n "${{T_SBFAIL:-}}" ] && exit 1
-name=; q=; tl=; nn=; acct=; feat=
+name=; q=; tl=; nn=; acct=; feat=; tres=
 while [ $# -gt 0 ]; do case "$1" in -J) name=$2; shift ;; -q) q=$2; shift ;; -t) tl=$2; shift ;; -N) nn=$2; shift ;;
-  -A) acct=$2; shift ;; -C) feat=$2; shift ;; esac; shift; done
-echo "JobId=401 JobName=$name Account=$acct QOS=$q JobState=PENDING Reason=Priority Requeue=0 NumNodes=$nn TimeLimit=$tl Features=$feat OverSubscribe=NO" > {self.d}/job.401
+  -A) acct=$2; shift ;; -C) feat=$2; shift ;; --gpus-per-node=*) tres=" TresPerNode=gres/gpu:${{1#*=}}" ;; esac; shift; done
+[ "$feat" = gpu ] && q=gpu_$q
+echo "JobId=401 JobName=$name Account=$acct QOS=$q JobState=PENDING Reason=Priority Requeue=0 NumNodes=$nn TimeLimit=$tl Features=$feat OverSubscribe=NO$tres" > {self.d}/job.401
 echo ${{T_SBOUT:-401}}''')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 if [ "$1" = show ]; then rec=$(cat {self.d}/job.$3) || exit 1
@@ -232,9 +233,10 @@ exec {sys.executable} "$@"''')
         pw = self.pw()
         bsha = sha((pw / "bound.sha256").read_bytes())
         self.assertEqual(self.sbatches(), [
-            f"sbatch --parsable -A m3246 -C cpu -q debug -t 00:30:00 -N 1 --exclusive --no-requeue -J eav139_potread "
+            f"sbatch --parsable -A m3246_g -C gpu --gpus-per-node=4 -q debug -t 00:30:00 -N 1 --exclusive --no-requeue -J eav139_potread "
             f"-o {pw}/logs/job-%j.out -e {pw}/logs/job-%j.err {pw}/job/sbatch_potread.sh {pw} {M} {bsha}"])
         self.assertEqual(oct(pw.stat().st_mode & 0o777), "0o700")
+        self.assertIn("== iris m3246_g x y 100 1000\n", r.stdout)
         self.assertIn("401 Requeue=[0] (want 0; recorded", r.stdout)
         self.assertIn("401 OverSubscribe=[NO] (want NO; recorded)", r.stdout)
         self.assertEqual((pw / "job/sbatch_potread.sh").read_bytes(), (PKGD / "sbatch_potread.sh").read_bytes())
@@ -382,7 +384,7 @@ exec {sys.executable} "$@"''')
         self.clear()
         self.log.unlink()
         r = self.go(M, "submit", "-", T_CUSED="999.1")
-        self.assert_stop(r, "iris: the job's 0.5 node-h is above half the m3246 balance")
+        self.assert_stop(r, "iris: the job's 0.5 node-h is above half the m3246_g balance")
         self.assertEqual(self.sbatches(), [])
 
     def test_an_unreadable_iris_stops(self):
@@ -445,12 +447,16 @@ exec {sys.executable} "$@"''')
             self.log.unlink()
 
     def test_read_back_refusals_cancel_the_job(self):
-        for edit, why in (("s/Account=m3246/Account=m3246_g/", "job 401 is not eav139_potread on m3246"),
+        for edit, why in (("s/Account=m3246_g/Account=m3246/", "job 401 is not eav139_potread on m3246_g"),
                           ("s/TimeLimit=00:30:00/TimeLimit=01:00:00/", "job 401's time limit is not 00:30:00"),
                           ("s/NumNodes=1/NumNodes=2/", "job 401 does not ask for exactly one node"),
                           ("s/$/ ArrayTaskId=0/", "job 401 is an array"),
-                          ("s/QOS=debug/QOS=regular/", "job 401's QOS is not debug"),
-                          ("s/JobName=eav139_potread/JobName=other/", "job 401 is not eav139_potread on m3246"),
+                          ("s/QOS=gpu_debug/QOS=gpu_regular/", "job 401's QOS is not gpu_debug"),
+                          ("s/QOS=gpu_debug/QOS=debug/", "job 401's QOS is not gpu_debug"),
+                          ("s/QOS=gpu_debug/QOS=gpu_debug_1/", "job 401's QOS is not gpu_debug"),
+                          ("s,TresPerNode=gres/gpu:4,TresPerNode=gres/gpu:1,", "job 401 does not hold four GPUs (TresPerNode)"),
+                          ("s/ TresPerNode=[^ ]*//", "job 401 does not hold four GPUs (TresPerNode)"),
+                          ("s/JobName=eav139_potread/JobName=other/", "job 401 is not eav139_potread on m3246_g"),
                           ("s/JobId=401/JobId=4011/", "job 401's record does not begin JobId=401"),
                           ("s/JobId=401/JobId=4011/; s/$/ Comment=restore JobId=401 /", "job 401's record does not begin JobId=401"),
                           ("s/JobId=401 /JobId=401 ArrayJobId=401 /", "job 401 is an array")):
@@ -461,15 +467,31 @@ exec {sys.executable} "$@"''')
             self.clear()
             self.log.unlink()
 
+    def test_the_read_back_refuses_a_cpu_account_and_a_missing_gpu_feature(self):
+        # the GPU re-bind's planted cases (the director, 2026-12-16): a job that landed on the CPU account, or whose
+        # Features is not gpu (absent, cpu, or gpu inside another value), is cancelled before SUBMITTED
+        for edit, why in (("s/Account=m3246_g/Account=m3246/", "job 401 is not eav139_potread on m3246_g"),
+                          ("s/ Features=gpu//", "job 401's Features is not gpu"),
+                          ("s/Features=gpu/Features=cpu/", "job 401's Features is not gpu"),
+                          ("s/Features=gpu/Features=gpu\\&hbm80g/", "job 401's Features is not gpu"),
+                          ("s/Features=gpu/Features=/", "job 401's Features is not gpu")):
+            (self.d / "edit.401").write_text(edit + "\n")
+            r = self.go(M, "submit", "-")
+            self.assert_stop(r, why)
+            self.assertIn("scancel 401\n", self.calls())
+            self.assertNotIn("SUBMITTED", r.stdout)
+            self.clear()
+            self.log.unlink()
+
     def test_a_read_back_with_two_records_stops(self):
         r = self.go(M, "submit", "-", T_SPLIT="401")
         self.assert_stop(r, "job 401 has 2 records, not one")
         self.assertIn("scancel 401\n", self.calls())
 
     def test_a_job_still_queued_after_the_cancel_is_reported(self):
-        (self.d / "edit.401").write_text("s/QOS=debug/QOS=regular/\n")
+        (self.d / "edit.401").write_text("s/QOS=gpu_debug/QOS=gpu_regular/\n")
         r = self.go(M, "submit", "-", T_STILLQ="1")
-        self.assert_stop(r, "job 401's QOS is not debug")
+        self.assert_stop(r, "job 401's QOS is not gpu_debug")
         self.assertIn("CANCEL FAILED ids=[401]", r.stdout)
         self.assertIn("still queued=[401 eav139_potread PENDING]", (self.pw() / "logs/cancel.txt").read_text())
 

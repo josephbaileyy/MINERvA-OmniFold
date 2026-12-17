@@ -1,0 +1,94 @@
+# read 3 BLOCKER STOP test, before and after (the director's PR:head evidence (1), DIR-RULING-T0-FULL-PRICING-20261216)
+# test: test_t0_fleet.py Launcher.test_full_go_refusals at 88244c08158cf765058e57ebc3c5592ae788e323, in a temp detached worktree (removed)
+# dev commands per ops (2026-12-16T23:2xZ): one process each, nice 19, BLAS=1, private 0700 TMPDIR
+# pass A: launcher at the head (sha256 c847330a…): rc 0
+#   ----------------------------------------------------------------------
+#   Ran 1 test in 18.605s
+#   
+#   OK
+# pass B: the same tests with connect_fs4_t0.sh from 32886837c4c286bba7542b37de4a61af8bb2384f (sha256 86b661c8…, read 3's code): rc 1, 6 failing subtests
+#   'no timing stamps (read3 BLOCKER)' and '7 stamps per node': the old launcher ACCEPTED (rc 0), as read 3 found
+#   'a node-00 directory', 'a STOP deeper under a node': the old launcher ACCEPTED (read 3 MAJOR 2)
+#   "a node's STOP", "a node's FAILED": the old launcher refused them with its older message (a wording change, not a behaviour change)
+# pass B output follows:
+FFFFFF
+======================================================================
+FAIL: test_full_go_refusals (__main__.Launcher.test_full_go_refusals) (case="a node's STOP")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 518, in test_full_go_refusals
+    self.refuses(8, self.mode_args("full"), want)
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 251, in refuses
+    self.assertIn(text, out)
+AssertionError: 'the smoke left a STOP' not found in "pins: the 34 bound files are their blobs at M\nREFUSED: full-go: the smoke left a node's STOP or FAILED: docs/orchestration/rcpt/fetch-smoke/root/log-smoke/node-1/STOP\n"
+
+======================================================================
+FAIL: test_full_go_refusals (__main__.Launcher.test_full_go_refusals) (case="a node's FAILED")
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 518, in test_full_go_refusals
+    self.refuses(8, self.mode_args("full"), want)
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 251, in refuses
+    self.assertIn(text, out)
+AssertionError: 'the smoke left a STOP' not found in "pins: the 34 bound files are their blobs at M\nREFUSED: full-go: the smoke left a node's STOP or FAILED: docs/orchestration/rcpt/fetch-smoke/root/log-smoke/node-0/FAILED\n"
+
+======================================================================
+FAIL: test_full_go_refusals (__main__.Launcher.test_full_go_refusals) (case='no timing stamps (read3 BLOCKER)')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 518, in test_full_go_refusals
+    self.refuses(8, self.mode_args("full"), want)
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 250, in refuses
+    self.assertEqual(rc, rc_want, out)
+AssertionError: 0 != 8 : pins: the 34 bound files are their blobs at M
+full-go: M, smoke job 4242 (readout 0, 16 of 16 ended), repricing 1.4 x 2.5 <= 5.5 and per node 0.40 <= 0.5
+gates passed: launcher e88095d41c7fe687c832eca0a03dcc272983cd28708ac8b496498575bc92b8eb, mode full, script f845fd99022b01660d0f8e7021267df3969368f390af760b33be0040d39736a4, token ACK-COV2D-FS4T0FULL-20261214T120000Z, window to 2026-12-17T00:05:19Z, fleet omni-fleet, cert 21591s
+check-only: no connect made
+
+
+======================================================================
+FAIL: test_full_go_refusals (__main__.Launcher.test_full_go_refusals) (case='7 stamps per node')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 518, in test_full_go_refusals
+    self.refuses(8, self.mode_args("full"), want)
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 250, in refuses
+    self.assertEqual(rc, rc_want, out)
+AssertionError: 0 != 8 : pins: the 34 bound files are their blobs at M
+full-go: M, smoke job 4242 (readout 0, 16 of 16 ended), repricing 1.4 x 2.5 <= 5.5 and per node 0.40 <= 0.5
+gates passed: launcher e88095d41c7fe687c832eca0a03dcc272983cd28708ac8b496498575bc92b8eb, mode full, script f845fd99022b01660d0f8e7021267df3969368f390af760b33be0040d39736a4, token ACK-COV2D-FS4T0FULL-20261214T120000Z, window to 2026-12-17T00:05:19Z, fleet omni-fleet, cert 21590s
+check-only: no connect made
+
+
+======================================================================
+FAIL: test_full_go_refusals (__main__.Launcher.test_full_go_refusals) (case='a node-00 directory')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 518, in test_full_go_refusals
+    self.refuses(8, self.mode_args("full"), want)
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 250, in refuses
+    self.assertEqual(rc, rc_want, out)
+AssertionError: 0 != 8 : pins: the 34 bound files are their blobs at M
+full-go: M, smoke job 4242 (readout 0, 16 of 16 ended), repricing 1.4 x 2.5 <= 5.5 and per node 0.40 <= 0.5
+gates passed: launcher e88095d41c7fe687c832eca0a03dcc272983cd28708ac8b496498575bc92b8eb, mode full, script f845fd99022b01660d0f8e7021267df3969368f390af760b33be0040d39736a4, token ACK-COV2D-FS4T0FULL-20261214T120000Z, window to 2026-12-17T00:05:19Z, fleet omni-fleet, cert 21589s
+check-only: no connect made
+
+
+======================================================================
+FAIL: test_full_go_refusals (__main__.Launcher.test_full_go_refusals) (case='a STOP deeper under a node')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 518, in test_full_go_refusals
+    self.refuses(8, self.mode_args("full"), want)
+  File "<wt>/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/test_t0_fleet.py", line 250, in refuses
+    self.assertEqual(rc, rc_want, out)
+AssertionError: 0 != 8 : pins: the 34 bound files are their blobs at M
+full-go: M, smoke job 4242 (readout 0, 16 of 16 ended), repricing 1.4 x 2.5 <= 5.5 and per node 0.40 <= 0.5
+gates passed: launcher e88095d41c7fe687c832eca0a03dcc272983cd28708ac8b496498575bc92b8eb, mode full, script f845fd99022b01660d0f8e7021267df3969368f390af760b33be0040d39736a4, token ACK-COV2D-FS4T0FULL-20261214T120000Z, window to 2026-12-17T00:05:19Z, fleet omni-fleet, cert 21589s
+check-only: no connect made
+
+
+----------------------------------------------------------------------
+Ran 1 test in 18.025s
+
+FAILED (failures=6)

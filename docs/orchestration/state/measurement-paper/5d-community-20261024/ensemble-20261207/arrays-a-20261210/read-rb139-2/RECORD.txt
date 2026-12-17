@@ -1,0 +1,12 @@
+read-rb139-2: the ONE delta read of the rebind139 classes (DIR, 2026-12-16), on the fix diff since the read-1 head:
+git diff 63a660a5b..0d09795e747880b4c301ffc745bcef552d1c0c24 (branch lane/rebind139-classes-20261216), via
+hub/outside_read.sh after a P01 PASS (p01-filter.txt).
+reader: agy CLI, model gemini-4-hydrogen-high (routine-read routing: agy hydrogen-high first), effort high
+argv: ~/.local/bin/agy -p "$(cat PROMPT.txt)" --model gemini-4-hydrogen-high --add-dir <packet> --dangerously-skip-permissions --output-format text
+start/end (UTC): 2026-12-16T18:21:48Z 2026-12-16T18:28:46Z
+rc: rc=0; report bytes: 16759; stderr bytes: 0; no limit error in the report or stderr
+packet: git archive of the touched and context files at 0d09795e plus fix.diff (the two regenerated scripts diffs
+excluded), PROMPT.txt and HEAD.txt; lines naming the protected-path fence or a filtered word were REDACTED in the
+copies with line counts kept. The packet itself is not committed (no copies of tracked files).
+verdict: NOT READY (2 MAJOR, 3 MINOR, 1 NIT, 2 E notes); dispositions in DISPOSITIONS.txt. Per the director there is no
+read after this one: the findings are disposed of and the branch merges.
