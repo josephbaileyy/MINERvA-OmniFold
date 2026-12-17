@@ -64,7 +64,7 @@ and dry listing go to the director first, and the freed bytes go to ops for the 
   real pair for the C1 compare). One `mv -T` moves `cnull/` to `/pscratch/sd/j/josephrb/eav139-order3-r7-cnull-20261217/`
   on the same file system, so no bytes are copied. The kept dir must not exist before. The kept `cnull_p1.root` is
   re-hashed after the move. Whether a C1 probe runs on that pair is the director's decision; the cleanup only keeps it.
-- **Kept in place:** `staged/`, `STAGE-PASS.txt`, `stage/` and every `job-<id>.out/.err`. The staged fingerprint must
+- **Kept in place:** `staged/`, `stage-in/`, `STAGE-PASS.txt`, `stage/` and every `job-<id>.out/.err`. The staged fingerprint must
   be equal before and after, and the marker byte-equal.
 - **Bytes:** `target-bytes-apparent` (du --apparent-size) and `target-bytes-allocated` (du -B1) for the ten removed
   targets, and `kept-cnull-bytes-apparent`. The run repeats them as `freed-bytes-*`. Ops' projection should use the
