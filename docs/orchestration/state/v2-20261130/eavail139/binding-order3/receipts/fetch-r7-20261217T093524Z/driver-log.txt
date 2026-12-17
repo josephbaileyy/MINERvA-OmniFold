@@ -1,0 +1,6 @@
+CHECK-ONLY rc=0
+local gates passed: order 3 job, 17 pinned files at their shas, M 57fc46c0c5b530572b453ddfb9e14fd30b67b788, ack ACK-COV2D-ORDER3FETCH-20261217T093506Z, GO DIR-GO-ORDER3-R7-JOB-20261216
+power: fleet omni-fleet
+cert: 31191 s left
+check-only: every local gate passed; no connect made
+FETCH rc=8 OUT=/home/agent/o3-gpu/fetch-20261217T093524Z

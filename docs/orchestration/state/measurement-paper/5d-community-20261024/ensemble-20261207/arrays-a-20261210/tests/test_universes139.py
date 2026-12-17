@@ -115,7 +115,7 @@ class Identity(unittest.TestCase):
             committed = sorted([f"arrays-a-{CLS}.json",
                                 *(p.relative_to(PKG_DIR / "tables").as_posix()
                                   for t in ("attempts-139", "rosters") for p in (PKG_DIR / "tables" / t).rglob("*")
-                                  if p.is_file() and p.name != "cresp-139.tsv")])     # cresp139's roster
+                                  if p.is_file() and p.name not in ("cresp-139.tsv", "laterals-139.tsv"))])     # other classes' rosters
             self.assertEqual(made, committed)
             for rel in made:
                 self.assertEqual((out / rel).read_bytes(), (PKG_DIR / "tables" / rel).read_bytes(), rel)

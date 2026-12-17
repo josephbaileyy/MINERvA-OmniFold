@@ -24,7 +24,7 @@
 #   6. job_fence_check.py --repo <clone> --readset <bound readset>: rc 0, 0 hits, 1818 rows, no read-mode mismatch;
 #      then the fence of step 2 again (last, so no queue change hides behind the scan); then sbatch (its output is the
 #      bare job id), read back (ONE record, JobId the id: name, Account=m3246_g, QOS=gpu_debug exactly, TimeLimit, one
-#      node, Features=gpu, TresPerNode=gres/gpu:4, not an array; Requeue and OverSubscribe recorded), then SUBMITTED. The job gets <PW> <M> <BSHA>, BSHA the sha256 of
+#      node, Features exactly gpu or gpu&a100, TresPerNode=gres/gpu:4, not an array; Requeue and OverSubscribe recorded), then SUBMITTED. The job gets <PW> <M> <BSHA>, BSHA the sha256 of
 #      bound.sha256, so the job refuses a bound list changed after this check.
 # CANCEL (login_f0.sh's): from the sbatch on, ANY way out but the final exit 0 cancels this run's job, by id AND by
 # name (the name joins the cancel list only just before its sbatch, under the submit lock), then reads the queue back
@@ -223,7 +223,9 @@ jobcheck() {   # jobcheck <job id>: read back, ONE record
   [[ $kv == *" QOS=gpu_debug "* ]] || stop "job $1's QOS is not gpu_debug"   # exact: -C gpu -q debug reads back gpu_debug
   [[ $kv == *" JobName=$J "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $J on m3246_g"
   [[ $kv =~ \ NumNodes=1(-1)?\  ]] || stop "job $1 does not ask for exactly one node"
-  [[ $kv == *" Features=gpu "* ]] || stop "job $1's Features is not gpu"
+  # exact: -C gpu reads back Features=gpu&a100 on Perlmutter (power-predicate's T0 smoke, receipt 3a52e673
+  # smoke-20261217T133037Z/s.out.txt:17); plain gpu is the -C value itself; any other value STOPs
+  [[ $kv == *" Features=gpu "* || $kv == *" Features=gpu&a100 "* ]] || stop "job $1's Features is not gpu or gpu&a100"
   [[ $kv == *" TresPerNode=gres/gpu:4 "* ]] || stop "job $1 does not hold four GPUs (TresPerNode)"
   [[ $kv =~ \ Requeue=([^ ]*)\  ]] && echo "$1 Requeue=[${BASH_REMATCH[1]}] (want 0; recorded; the job refuses a restart)"
   [[ $kv =~ \ OverSubscribe=([^ ]*)\  ]] && echo "$1 OverSubscribe=[${BASH_REMATCH[1]}] (want NO; recorded)"

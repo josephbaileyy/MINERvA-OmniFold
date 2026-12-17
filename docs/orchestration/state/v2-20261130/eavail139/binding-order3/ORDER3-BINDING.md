@@ -186,10 +186,14 @@ gen5d gen5d_fluxfix cnull` are each refused if they exist, then made (never `-p`
    the 139 macro is deploy's own, checked `f4d79dac…`.
 1. **C-INPUT before:** the driver's `verify --tag before` (every input and both C-NULL references at their committed
    digests where the job reads them), under the C-ORIGINALS guard. Prints `VERIFY before OK n=123`.
-2. **UPS env, C-NULL first** (`TMPDIR=NEW/tmp`, `GENIE_COMPAT=NEW/env/genie_compat`, `source … || STOP`, `root -n`,
-   so no `~/.rootrc` or rootlogon is read): the 135 macro on `GS/work_nuwro_p1/nuwro_p1.root` and on
-   `SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root` must give the `inputs.json` cnull digests bitwise (`385d5ba6…`,
-   `2a4ad552…`; MP-3b's control C1). `C-NULL PASS`. Then the 139 macro on p1..p8 (→ `NEW/gen5d/nuwro_flat5d/`) and on
+2. **UPS env, the 135 re-flatten** (`TMPDIR=NEW/tmp`, `GENIE_COMPAT=NEW/env/genie_compat`, `source env/nuwro/… ||
+   STOP`, `root -n`, so no `~/.rootrc` or rootlogon is read): the 135 macro on `GS/work_nuwro_p1/nuwro_p1.root` and on
+   `SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root` → `NEW/cnull/cnull_{p1,supp}.root`.
+   **2b. conda, C-NULL** (rev 11, §19): the driver's `cnull`, MP-3b's control C1. Each frozen reference at its
+   `inputs.json` digest (`385d5ba6…`, `2a4ad552…`; whole file), then the fresh file equal to it in the twelve named
+   branches of `nuwro_obs` (dtype and values, `np.array_equal`, `equal_nan`) and in `nTotal`, with the same branch set
+   and at least one entry. `cnull/cnull.json`; `C-NULL PASS`. Nothing of 139 runs before it.
+   **2c. UPS env from its own copy** (`env/nuwro139`): the 139 macro on p1..p8 (→ `NEW/gen5d/nuwro_flat5d/`) and on
    the supplement (→ `NEW/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root`). `FLATTEN 139 OK`.
 3. **conda, the driver's build** (`eav139_order3_build.py build`), each step a script run by `runpy` under the
    C-ORIGINALS guard (`exec` mode) or an in-process call after `redirect()`:
@@ -226,7 +230,9 @@ gen5d gen5d_fluxfix cnull` are each refused if they exist, then made (never `-p`
     name no original order-3 root;
   - in fresh interpreters: tests open an original path directly, through a symlink, and from a runpy'd script, and
     each is refused; A1 is allowed.
-- **C-NULL** (step 2): the 135 macro reproduces the frozen flat files bitwise in this job's environment.
+- **C-NULL** (step 2b, rev 11): the 135 macro's re-flatten in this job's environment equals the frozen flat files in
+  the twelve C1 branches and `nTotal` (MP-3b's C1), and each frozen file is at its whole-file digest. Not the fresh
+  file's own digest: a fresh ROOT file's bytes differ even when its trees are equal (§19).
 - **C-INPUT** (steps 1 and 4): all 121 inputs and the 2 C-NULL references at their committed digests, where the job
   reads them. The stage already checked the 111 tar members and the 8 references once (§3).
 - **C-EXACT** (read 1): the converters glob, so an unlisted file would be read without a digest check. The stage and
@@ -839,3 +845,106 @@ before any mutant run, then suites, targeted mutants, CI and a GO.
   (a census defect: the runner counts unique method names, and two names are defined twice since before rev 10); r2,
   with the census fixed, killed 15/15: order 3 connect 6/6, job script 3/3, 2k 6/6.
   `receipts/mutants-gpu-2d3f1262/` (README.txt, r1/, r2/).
+
+## 19. Rev 11: job 63352965 FAILED at C-NULL; C-NULL becomes MP-3b's C1 (DIR-RULING-ORDER3-R11-20261217)
+
+**What happened.** The r7 JOB (GO 2, DIR-GO-ORDER3-R7-JOB-20261216) was submitted at 09:27Z on 2026-12-17 as
+`63352965`. It FAILED 3:0 after 110 s on `nid002868`. The fetch (DIR-OK-ORDER3-R7-FETCH-20261217) is
+`receipts/fetch-r7-20261217T093524Z/`, and its `DIAGNOSIS.txt` has the detail. Everything before C-NULL passed:
+`ENV PROBE OK` (rev 7's shim held), both macros at their pins, `VERIFY before OK n=123`. Both 135 re-flattens ran with
+rc 0 and the right counts (250000 and 100000 events). The job then stopped at
+`[STOP] C-NULL FAIL p1 8d1c9f78…  cnull_p1.root`: the fresh file's whole-file sha256 was not the frozen file's.
+
+**Cause: the check was misspecified, and it could not pass.**
+- Rev 1-10 compared the fresh file's whole-file sha256 with the frozen file's.
+- Their basis was premise P3 (`../scoping-order3/ORDER3-PREMISES-20261211.md`), which called MP-3b's control C1 "bitwise".
+- C1 compares branches. `mp3b_build.py` `converter_control` checks twelve branches with `np.array_equal` and `nTotal`,
+  and its record (`state/measurement-paper/phase1/mp3b/runA/out_r2/build_k0/mp3b_build.json` `stages/C1_converter`)
+  passed on that basis.
+- MP-3b's own re-flattened files had other file digests than the frozen ones:
+  `state/measurement-paper/phase1/mp3b/runA/gen/output_sha256.txt:61-62`, `flat5d_C12_p1.root` `bfb84479…` against the
+  frozen `385d5ba6…`, and `flat5d_C12_supp.root` `a4c21e38…` against `2a4ad552…`.
+- No earlier job reached this compare with a real file. Rev 5/6 wrote no file; rev 7 stopped at libssl. The tests used
+  synthetic files.
+
+**Rev 11 (the director's conditions a-e):**
+- **(a) The compare.** The driver's new `cnull` mode (`eav139_order3_build.py`, `C1_BRANCHES`, `c1_read`, `c1_compare`,
+  `cnull`) runs in the conda `root_6_28` env, which is the env MP-3b ran C1 in (`mp3b_job.sh:103-111`). It uses PyROOT's
+  `RDataFrame("nuwro_obs").AsNumpy` and `nTotal`, as `converter_control` does.
+  - The twelve branches are named in code: `cc pt pz eavail W weight Enu Q2 q0 q3 dyn hitnuc`. A test holds them equal to
+    the C1 record's keys, to `mp3b_build.py`'s `FLAT_BRANCHES` and to the 135 macro's `Branch()` calls.
+  - Both files must hold those twelve, at least one entry and equal `nTotal`. Further branches are recorded in
+    `cnull.json`, not gated (read 1, item 3: C1 proved the twelve, not the frozen files' whole schema).
+  - Every PyROOT failure (open, no tree, no `nTotal`, a missing column, the import itself) is a `Stop` naming the file,
+    so the job prints `[STOP] C-NULL FAIL <p1|supp>: ...` and never a bare traceback (read 1, item 7).
+  - Each FROZEN reference keeps its whole-file digest check, before ROOT opens anything.
+  - It writes `cnull/cnull.json` (never over one) with every per-branch result and both files' digests. It prints the
+    same `C-NULL PASS p1 <ref> supp <ref> <UTC>` line, so the fetch's evidence check is unchanged.
+- **Fail-fast order.** The order is: the 135 flatten (UPS, `env/nuwro`), then `cnull` (conda), then the 139 flatten
+  (UPS, from its own copy `env/nuwro139`, made with the other job dirs).
+  - Read 6 still holds: each copy of `setup_nuwro.sh` is sourced once.
+  - A C1 failure stops the job about 2 min in, before any 139 work. A test runs steps 2-2c verbatim with stubs and checks
+    this: a C1 failure leaves no 139 call; a pass makes the nine.
+- **(b) Real-input premise.** The receipt is MP-3b's C1 record: runA, a re-flatten at `bfb84479…` that is C1-equal to
+  the frozen `385d5ba6…` (and the supplement `a4c21e38…` to `2a4ad552…`).
+  - That was the same macro (`01e89fb2`), the same `setup_nuwro.sh` (`15007d6f`), the same raws and the same conda env,
+    on `nid004146`, 2026-10-20.
+  - THIS job's UPS re-flatten has NOT yet been shown C1-equal. The rev-11 job is the first real test, and it stops right
+    after the compare.
+- **(c) A real pair, locally.** None is reachable. The fleet holds no flat, raw or cnull ROOT file (a find over
+  /home/agent, /srv, /data, /mnt, 2026-12-17), and it has no ROOT, PyROOT or uproot. The r7 `cnull_p1.root` stays on
+  NERSC, because the fetch tars no `*.root`. Cleanup 2 keeps that pair (see below), so a real C1 probe stays possible.
+  - The tests run the compare on numpy arrays behind a stand-in for PyROOT's interface. They test the logic, not the
+    premise.
+  - The laptop's homebrew ROOT is not reachable from the fleet.
+- **(d)** The D01 sweep of the other launch packages is a separate record (due 2026-12-18T12:00Z).
+- **(e)** A HIGH-floor second read of the launch diff before the GO, through ops' reader tiers.
+
+**Read 1** (`reads/read9-codex-school-r11/`: codex-school gpt-6.2-sol, effort high, on `4790a207`, 2026-12-17T10:00Z; prot check CLEAN,
+P01 PASS). VERDICT: UNSAFE, 9 findings. Dispositions:
+1. BLOCKER, two invalid mutants. FIXED. `CNULL_NO_NTOTAL_OK` raised AttributeError and `CNULL_RECORD_OVERWRITE` hit
+   O_EXCL's FileExistsError, so both were ERRORs. `c1_read` now tests `nTotal` after the read, the O_EXCL open's error
+   is a `Stop`, and the record test asserts ROOT never opened. The same pass found three more ERROR mutants the read did
+   not name (`C1_NAN_UNEQUAL`, `CNULL_SUPP_SKIPPED`, `ENV139_SHARED`). The pass-expecting tests now turn any exception
+   into a FAIL (`passing()`, `stop_of()`, `find` for the ordering asserts). All 19 C1/CNULL build rows and the 4 rev-11
+   sbatch rows were spot-checked on a scratch copy against their test classes: each a FAIL, no ERROR. The full run is
+   the slot's.
+2. MAJOR, the cleanup deleted the real r7 pair. FIXED. Cleanup 2 moves `cnull/` whole to a kept dir. A C1 probe on it
+   is a separate director decision.
+3. MAJOR, the exact branch set. FIXED, as above: the twelve must be present; extras are recorded.
+4. MAJOR, the cleanup's unverified contents and squeue gap. FIXED. The dry's inventory digest binds the run, deploy's
+   git status (ignored and untracked included) is printed, and squeue is checked again just before the first change.
+5. MAJOR, the ledger regex. FIXED. Fields are parsed as `key=value`, the lane is compared exactly, families are split on
+   commas and matched by prefix, and an unparsable OPEN row refuses.
+6. MAJOR, the submit wrapper's pin. OPEN until the GO package. A new submit driver pins the final connect sha and goes
+   to the director by sha before it runs; the r7 `fetch.sh` is not reused for the submit.
+7. MINOR, PyROOT exceptions. FIXED, as above, with tests for a raised open, an AsNumpy missing column and a failed import.
+8. MINOR, a partial removal after exit 6 or 9. FIXED (documented). The run prints `REMOVING` before its first change; a
+   failure after that line is reconciled read-only under its own GO, never by a rerun.
+9. MINOR, apparent bytes. FIXED. Apparent and allocated bytes are both reported; ops' projection uses allocated.
+
+The same fixes found two SBatch assertions that were already failing at `4790a207` (the conda-step count and the
+`GENIE_COMPAT` count, both now 3 with the cnull and 139 steps). They are fixed here, before any slot run of the suite.
+
+**Slot run at `67df89cf`** (ops OK 10:18Z, fleet): tests rc 0 (build 93 OK, connect 85 OK, generator and login-pins
+OK); mutants `--only build,sbatch` 90/91. `CNULL_IMPORT_UNWRAPPED` was INVALID: `stop_of()` failed inside its `except`,
+so the chained traceback started a line with `ModuleNotFoundError`, which the runner reads as a broken module. Both
+helpers now fail outside the `except`. The read record moved to `reads/read9-codex-school-r11/`, so the outside-reads
+gate finds `p01-filter.txt` beside the report.
+
+**Connect.** Regenerated: only the two FILES_SHA lines (the driver, the job script) change. The stage connect is
+byte-identical. The `login-pins.txt` ACTIVE-FILES line follows.
+
+**Cleanup 2** (`cleanup-r7/o3r7-cleanup-2.sh`, the director's item 3).
+- It removes what the submit and the job left, so the connect's job-root check can pass. That is `deploy`, the
+  sbatch, `inputs.json`, `binding-files.sha256`, `verify-before.json`, `code/`, `env/`, `tmp/`, `gen5d/` and
+  `gen5d_fluxfix/`. It MOVES `cnull/` to `/pscratch/sd/j/josephrb/eav139-order3-r7-cnull-20261217/` (read 1, item 2).
+- It names literal paths only, and makes one ssh. Every target is identity-checked first: the deploy HEAD = M
+  `57fc46c0`, and the five files at their receipt digests, `cnull_p1.root` included.
+- `staged/`, `STAGE-PASS.txt`, `stage/` and the job outputs stay. The staged fingerprint is taken before and after.
+- `dry` prints apparent and allocated target bytes (ops' projection uses allocated) and an inventory digest, which the
+  run must be given (`CLEANUP_INVENTORY`). The detail is in `cleanup-r7/README.md`.
+- Its squeue and ledger RS5 fences match the prefix `ensll5d`. The r7 cleanup's `ensll5d_` missed today's
+  `ensll5ddbg_rerun`, and a test case now covers it.
+- It runs under its own GO (`DIR-GO-ORDER3CLEAN-2-YYYYMMDD`) and a cov2d window.
+

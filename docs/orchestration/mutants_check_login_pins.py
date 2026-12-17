@@ -56,6 +56,35 @@ MUTANTS = [
     ("L19 an ACTIVE entry that is not a blob is dropped silently", C,
      '                fails.append("%s:%d: ACTIVE %s is not a blob at %s" % (list_path, n, path, repo.rev[:12]))',
      "                pass"),
+    # FILES mode (the director, 2026-12-17: drop the mode, skip one row, accept a wrong sha; LR adds three)
+    ("L20 the FILES mode is dropped (ACTIVE-FILES entries are never checked)", C,
+     "        n = check_files(repo, connect, want, fails)", "        n = 0"),
+    ("L21 one FILES_SHA row is skipped (the first)", C, "    for row in rows:", "    for row in rows[1:]:"),
+    ("L22 a FILES_SHA row's wrong sha is accepted", C, "        elif blob != pinned:", "        elif False:"),
+    ("L23 the ACTIVE-FILES connect's own sha is not compared", C, "    if got != want:", "    if False:"),
+    ("L24 an unlisted FILES_SHA connect passes", C,
+     "        if FILES_SHA.search(text) and path not in listed_files and not covered(path, frozen):", "        if False:"),
+    ("L25 a FILES_SHA row matching the basename of any blob passes", C,
+     "        blob = repo.sha(path)                          # the EXACT path, never a basename",
+     "        blob = next((repo.sha(p) for p in repo.tree if posixpath.basename(p) == posixpath.basename(path)\n"
+     "                     and repo.sha(p) == pinned), repo.sha(path))"),
+    ("L26 the assignment-count diagnostic is removed (a second assignment is not named as one)", C,
+     "    if len(starts) != 1:                               # a second assignment (any form) could change it at run time",
+     "    if not starts:"),
+    ("L27 the name outside a $-expansion (unset/read/export) passes", C,
+     '        if i != at and not (text[i - 1:i] == "$" or text[i - 2:i] == "${" or text[i - 3:i] == "${#"):',
+     "        if False:"),
+    ("L28 coverage sees only a FILES_SHA= at the start of a line", C,
+     'FILES_SHA = re.compile(r"(?<![\\w])FILES_SHA\\+?=")',
+     'FILES_SHA = re.compile(r"^FILES_SHA=", re.M)'),
+    # read 1 (2026-12-17) fixes
+    ("L29 a FILES_SHA row path may hold shell syntax", C,
+     'FILES_ROW = re.compile(r"([0-9a-f]{64}) ([A-Za-z0-9._/+@-]+)")', 'FILES_ROW = re.compile(r"([0-9a-f]{64}) (\\S+)")'),
+    ("L30 a carriage return in the block passes", C, '        if "\\r" in line:', "        if False:"),
+    ("L31 an assigning ${FILES_SHA:=...} passes", C,
+     '        if text[i - 2:i] == "${" and re.match(r":?=", text[m.end():]):', "        if False:"),
+    ("L32 a here-document opener before the block passes", C,
+     '    if any(re.search(r"(?<!<)<<(?!<)", line) for line in text.split("\\n")[:starts[0]]):', "    if False:"),
 ]
 
 
@@ -65,8 +94,12 @@ def tests(mirror: Path) -> tuple[bool, str]:
                        text=True)
     lines = p.stderr.strip().splitlines()
     tail = " ".join(ln for ln in lines if ln.startswith(("Ran ", "OK", "FAILED")))
-    failed = [ln.split(" ")[1] for ln in lines if ln.startswith(("FAIL: ", "ERROR: "))]
-    return p.returncode == 0, tail + ((" [" + "; ".join(failed) + "]") if failed else "")
+    failed = [ln.split(" ")[1] for ln in lines if ln.startswith("FAIL: ")]
+    errors = [ln.split(" ")[1] for ln in lines if ln.startswith("ERROR: ")]
+    note = "; ".join(["FAIL " + f for f in failed] + ["ERROR " + e for e in errors])
+    # read 1 (2026-12-17): a kill needs an assertion FAILURE; a crash or an error-only run is INVALID, not a kill
+    verdict = "PASS" if p.returncode == 0 else ("FAIL" if failed else "INVALID")
+    return verdict, tail + ((" [" + note + "]") if note else "")
 
 
 def main(argv=None) -> int:
@@ -86,9 +119,9 @@ def main(argv=None) -> int:
         for rel in FILES:
             (mirror / rel).parent.mkdir(parents=True, exist_ok=True)
             (mirror / rel).write_bytes(git("show", "HEAD:" + rel))
-        ok, tail = tests(mirror)
-        lines.append("BASELINE %s  %s" % ("PASS" if ok else "FAIL", tail))
-        if not ok:
+        verdict, tail = tests(mirror)
+        lines.append("BASELINE %s  %s" % (verdict, tail))
+        if verdict != "PASS":
             Path(a.out).write_text("\n".join(lines) + "\n")
             print("\n".join(lines))
             return 2
@@ -101,12 +134,12 @@ def main(argv=None) -> int:
                 continue
             f.write_text(text.replace(old, new))
             try:
-                ok, tail = tests(mirror)
+                verdict, tail = tests(mirror)
             finally:
                 f.write_text(text)
-            survived += ok
-            lines.append("%s: %s  %s" % (name, "SURVIVED" if ok else "killed", tail))
-    lines.append("mutants=%d survived_or_unapplied=%d" % (len(chosen), survived))
+            survived += verdict != "FAIL"
+            lines.append("%s: %s  %s" % (name, {"PASS": "SURVIVED", "FAIL": "killed", "INVALID": "INVALID"}[verdict], tail))
+    lines.append("mutants=%d survived_invalid_or_unapplied=%d" % (len(chosen), survived))
     Path(a.out).write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     return 1 if survived else 0
