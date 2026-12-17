@@ -83,6 +83,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803000",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803000.npz",
    "reads": [
     {
@@ -178,6 +179,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803001",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803001.npz",
    "reads": [
     {
@@ -273,6 +275,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803002",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803002.npz",
    "reads": [
     {
@@ -368,6 +371,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803003",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803003.npz",
    "reads": [
     {
@@ -463,6 +467,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803004",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803004.npz",
    "reads": [
     {
@@ -558,6 +563,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803005",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803005.npz",
    "reads": [
     {
@@ -653,6 +659,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803006",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803006.npz",
    "reads": [
     {
@@ -748,6 +755,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803007",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803007.npz",
    "reads": [
     {
@@ -843,6 +851,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803008",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803008.npz",
    "reads": [
     {
@@ -938,6 +947,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803009",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803009.npz",
    "reads": [
     {
@@ -1033,6 +1043,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803010",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803010.npz",
    "reads": [
     {
@@ -1128,6 +1139,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803011",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803011.npz",
    "reads": [
     {
@@ -1223,6 +1235,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803012",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803012.npz",
    "reads": [
     {
@@ -1318,6 +1331,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803013",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803013.npz",
    "reads": [
     {
@@ -1413,6 +1427,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803014",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803014.npz",
    "reads": [
     {
@@ -1508,6 +1523,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803015",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803015.npz",
    "reads": [
     {
@@ -1603,6 +1619,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803016",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803016.npz",
    "reads": [
     {
@@ -1698,6 +1715,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803017",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803017.npz",
    "reads": [
     {
@@ -1793,6 +1811,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803018",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803018.npz",
    "reads": [
     {
@@ -1888,6 +1907,7 @@
    ],
    "class": "f0r1",
    "name": "eavail_shape_a1_s803019",
+   "pkey": "f0r1",
    "product": "eavail_shape_a1_s803019.npz",
    "reads": [
     {
@@ -1983,6 +2003,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804000",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804000.npz",
    "reads": [
     {
@@ -2078,6 +2099,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804001",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804001.npz",
    "reads": [
     {
@@ -2173,6 +2195,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804002",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804002.npz",
    "reads": [
     {
@@ -2268,6 +2291,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804003",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804003.npz",
    "reads": [
     {
@@ -2363,6 +2387,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804004",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804004.npz",
    "reads": [
     {
@@ -2458,6 +2483,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804005",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804005.npz",
    "reads": [
     {
@@ -2553,6 +2579,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804006",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804006.npz",
    "reads": [
     {
@@ -2648,6 +2675,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804007",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804007.npz",
    "reads": [
     {
@@ -2743,6 +2771,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804008",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804008.npz",
    "reads": [
     {
@@ -2838,6 +2867,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804009",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804009.npz",
    "reads": [
     {
@@ -2933,6 +2963,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804010",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804010.npz",
    "reads": [
     {
@@ -3028,6 +3059,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804011",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804011.npz",
    "reads": [
     {
@@ -3123,6 +3155,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804012",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804012.npz",
    "reads": [
     {
@@ -3218,6 +3251,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804013",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804013.npz",
    "reads": [
     {
@@ -3313,6 +3347,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804014",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804014.npz",
    "reads": [
     {
@@ -3408,6 +3443,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804015",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804015.npz",
    "reads": [
     {
@@ -3503,6 +3539,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804016",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804016.npz",
    "reads": [
     {
@@ -3598,6 +3635,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804017",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804017.npz",
    "reads": [
     {
@@ -3693,6 +3731,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804018",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804018.npz",
    "reads": [
     {
@@ -3788,6 +3827,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s804019",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s804019.npz",
    "reads": [
     {
@@ -3883,6 +3923,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805000",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805000.npz",
    "reads": [
     {
@@ -3978,6 +4019,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805001",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805001.npz",
    "reads": [
     {
@@ -4073,6 +4115,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805002",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805002.npz",
    "reads": [
     {
@@ -4168,6 +4211,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805003",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805003.npz",
    "reads": [
     {
@@ -4263,6 +4307,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805004",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805004.npz",
    "reads": [
     {
@@ -4358,6 +4403,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805005",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805005.npz",
    "reads": [
     {
@@ -4453,6 +4499,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805006",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805006.npz",
    "reads": [
     {
@@ -4548,6 +4595,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805007",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805007.npz",
    "reads": [
     {
@@ -4643,6 +4691,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805008",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805008.npz",
    "reads": [
     {
@@ -4738,6 +4787,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805009",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805009.npz",
    "reads": [
     {
@@ -4833,6 +4883,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805010",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805010.npz",
    "reads": [
     {
@@ -4928,6 +4979,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805011",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805011.npz",
    "reads": [
     {
@@ -5023,6 +5075,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805012",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805012.npz",
    "reads": [
     {
@@ -5118,6 +5171,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805013",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805013.npz",
    "reads": [
     {
@@ -5213,6 +5267,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805014",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805014.npz",
    "reads": [
     {
@@ -5308,6 +5363,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805015",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805015.npz",
    "reads": [
     {
@@ -5403,6 +5459,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805016",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805016.npz",
    "reads": [
     {
@@ -5498,6 +5555,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805017",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805017.npz",
    "reads": [
     {
@@ -5593,6 +5651,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805018",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805018.npz",
    "reads": [
     {
@@ -5688,6 +5747,7 @@
    ],
    "class": "f0r1",
    "name": "ratio_nd_a1_s805019",
+   "pkey": "f0r1",
    "product": "ratio_nd_a1_s805019.npz",
    "reads": [
     {
@@ -5781,6 +5841,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800000",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800000.npz",
    "reads": [
     {
@@ -5852,6 +5913,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800001",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800001.npz",
    "reads": [
     {
@@ -5923,6 +5985,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800002",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800002.npz",
    "reads": [
     {
@@ -5994,6 +6057,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800003",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800003.npz",
    "reads": [
     {
@@ -6065,6 +6129,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800004",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800004.npz",
    "reads": [
     {
@@ -6136,6 +6201,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800005",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800005.npz",
    "reads": [
     {
@@ -6207,6 +6273,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800006",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800006.npz",
    "reads": [
     {
@@ -6278,6 +6345,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800007",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800007.npz",
    "reads": [
     {
@@ -6349,6 +6417,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800008",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800008.npz",
    "reads": [
     {
@@ -6420,6 +6489,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800009",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800009.npz",
    "reads": [
     {
@@ -6491,6 +6561,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800010",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800010.npz",
    "reads": [
     {
@@ -6562,6 +6633,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800011",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800011.npz",
    "reads": [
     {
@@ -6633,6 +6705,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800012",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800012.npz",
    "reads": [
     {
@@ -6704,6 +6777,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800013",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800013.npz",
    "reads": [
     {
@@ -6775,6 +6849,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800014",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800014.npz",
    "reads": [
     {
@@ -6846,6 +6921,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800015",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800015.npz",
    "reads": [
     {
@@ -6917,6 +6993,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800016",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800016.npz",
    "reads": [
     {
@@ -6988,6 +7065,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800017",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800017.npz",
    "reads": [
     {
@@ -7059,6 +7137,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800018",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800018.npz",
    "reads": [
     {
@@ -7130,6 +7209,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800019",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800019.npz",
    "reads": [
     {
@@ -7201,6 +7281,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800020",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800020.npz",
    "reads": [
     {
@@ -7272,6 +7353,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800021",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800021.npz",
    "reads": [
     {
@@ -7343,6 +7425,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800022",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800022.npz",
    "reads": [
     {
@@ -7414,6 +7497,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800023",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800023.npz",
    "reads": [
     {
@@ -7485,6 +7569,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800024",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800024.npz",
    "reads": [
     {
@@ -7556,6 +7641,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800025",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800025.npz",
    "reads": [
     {
@@ -7627,6 +7713,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800026",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800026.npz",
    "reads": [
     {
@@ -7698,6 +7785,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800027",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800027.npz",
    "reads": [
     {
@@ -7769,6 +7857,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800028",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800028.npz",
    "reads": [
     {
@@ -7840,6 +7929,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800029",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800029.npz",
    "reads": [
     {
@@ -7911,6 +8001,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800030",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800030.npz",
    "reads": [
     {
@@ -7982,6 +8073,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800031",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800031.npz",
    "reads": [
     {
@@ -8053,6 +8145,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800032",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800032.npz",
    "reads": [
     {
@@ -8124,6 +8217,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800033",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800033.npz",
    "reads": [
     {
@@ -8195,6 +8289,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800034",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800034.npz",
    "reads": [
     {
@@ -8266,6 +8361,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800035",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800035.npz",
    "reads": [
     {
@@ -8337,6 +8433,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800036",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800036.npz",
    "reads": [
     {
@@ -8408,6 +8505,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800037",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800037.npz",
    "reads": [
     {
@@ -8479,6 +8577,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800038",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800038.npz",
    "reads": [
     {
@@ -8550,6 +8649,7 @@
    ],
    "class": "f0r1",
    "name": "nominal_a0_s800039",
+   "pkey": "f0r1",
    "product": "nominal_a0_s800039.npz",
    "reads": [
     {
@@ -8621,6 +8721,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802000",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802000.npz",
    "reads": [
     {
@@ -8692,6 +8793,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802001",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802001.npz",
    "reads": [
     {
@@ -8763,6 +8865,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802002",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802002.npz",
    "reads": [
     {
@@ -8834,6 +8937,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802003",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802003.npz",
    "reads": [
     {
@@ -8905,6 +9009,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802004",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802004.npz",
    "reads": [
     {
@@ -8976,6 +9081,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802005",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802005.npz",
    "reads": [
     {
@@ -9047,6 +9153,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802006",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802006.npz",
    "reads": [
     {
@@ -9118,6 +9225,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802007",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802007.npz",
    "reads": [
     {
@@ -9189,6 +9297,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802008",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802008.npz",
    "reads": [
     {
@@ -9260,6 +9369,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802009",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802009.npz",
    "reads": [
     {
@@ -9331,6 +9441,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802010",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802010.npz",
    "reads": [
     {
@@ -9402,6 +9513,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802011",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802011.npz",
    "reads": [
     {
@@ -9473,6 +9585,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802012",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802012.npz",
    "reads": [
     {
@@ -9544,6 +9657,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802013",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802013.npz",
    "reads": [
     {
@@ -9615,6 +9729,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802014",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802014.npz",
    "reads": [
     {
@@ -9686,6 +9801,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802015",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802015.npz",
    "reads": [
     {
@@ -9757,6 +9873,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802016",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802016.npz",
    "reads": [
     {
@@ -9828,6 +9945,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802017",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802017.npz",
    "reads": [
     {
@@ -9899,6 +10017,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802018",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802018.npz",
    "reads": [
     {
@@ -9970,6 +10089,7 @@
    ],
    "class": "f0r1",
    "name": "q3_given_eavail_w_a0.3_s802019",
+   "pkey": "f0r1",
    "product": "q3_given_eavail_w_a0.3_s802019.npz",
    "reads": [
     {
@@ -10043,6 +10163,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801000",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801000.npz",
    "reads": [
     {
@@ -10162,6 +10283,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801001",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801001.npz",
    "reads": [
     {
@@ -10281,6 +10403,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801002",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801002.npz",
    "reads": [
     {
@@ -10400,6 +10523,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801003",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801003.npz",
    "reads": [
     {
@@ -10519,6 +10643,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801004",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801004.npz",
    "reads": [
     {
@@ -10638,6 +10763,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801005",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801005.npz",
    "reads": [
     {
@@ -10757,6 +10883,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801006",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801006.npz",
    "reads": [
     {
@@ -10876,6 +11003,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801007",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801007.npz",
    "reads": [
     {
@@ -10995,6 +11123,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801008",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801008.npz",
    "reads": [
     {
@@ -11114,6 +11243,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801009",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801009.npz",
    "reads": [
     {
@@ -11233,6 +11363,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801010",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801010.npz",
    "reads": [
     {
@@ -11352,6 +11483,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801011",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801011.npz",
    "reads": [
     {
@@ -11471,6 +11603,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801012",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801012.npz",
    "reads": [
     {
@@ -11590,6 +11723,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801013",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801013.npz",
    "reads": [
     {
@@ -11709,6 +11843,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801014",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801014.npz",
    "reads": [
     {
@@ -11828,6 +11963,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801015",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801015.npz",
    "reads": [
     {
@@ -11947,6 +12083,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801016",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801016.npz",
    "reads": [
     {
@@ -12066,6 +12203,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801017",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801017.npz",
    "reads": [
     {
@@ -12185,6 +12323,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801018",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801018.npz",
    "reads": [
     {
@@ -12304,6 +12443,7 @@
    ],
    "class": "f0r2",
    "name": "eavail_shape_a1_s801019",
+   "pkey": "f0r2",
    "product": "eavail_shape_a1_s801019.npz",
    "reads": [
     {
@@ -12425,6 +12565,7 @@
    ],
    "class": "f0r3",
    "name": "L-5D-PV_e_closure_nuwro",
+   "pkey": "f0r3",
    "product": "L-5D-PV_e_closure_nuwro.npz",
    "reads": [
     {
@@ -12507,6 +12648,7 @@
    ],
    "class": "f0r3",
    "name": "L-5D-PV_e_closure_tune_v1",
+   "pkey": "f0r3",
    "product": "L-5D-PV_e_closure_tune_v1.npz",
    "reads": [
     {
@@ -12592,6 +12734,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970000",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970000.npz",
    "reads": [
     {
@@ -12713,6 +12856,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970001",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970001.npz",
    "reads": [
     {
@@ -12834,6 +12978,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970002",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970002.npz",
    "reads": [
     {
@@ -12955,6 +13100,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970003",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970003.npz",
    "reads": [
     {
@@ -13074,6 +13220,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970004",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970004.npz",
    "reads": [
     {
@@ -13187,6 +13334,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970005",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970005.npz",
    "reads": [
     {
@@ -13300,6 +13448,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970006",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970006.npz",
    "reads": [
     {
@@ -13413,6 +13562,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970007",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970007.npz",
    "reads": [
     {
@@ -13526,6 +13676,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970008",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970008.npz",
    "reads": [
     {
@@ -13639,6 +13790,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970009",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970009.npz",
    "reads": [
     {
@@ -13752,6 +13904,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970010",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970010.npz",
    "reads": [
     {
@@ -13865,6 +14018,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970011",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970011.npz",
    "reads": [
     {
@@ -13978,6 +14132,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970012",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970012.npz",
    "reads": [
     {
@@ -14091,6 +14246,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970013",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970013.npz",
    "reads": [
     {
@@ -14204,6 +14360,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970014",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970014.npz",
    "reads": [
     {
@@ -14317,6 +14474,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970015",
+   "pkey": "f0r4",
    "product": "f4_genie_cv_half_s970015.npz",
    "reads": [
     {
@@ -14432,6 +14590,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970000",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970000.npz",
    "reads": [
     {
@@ -14553,6 +14712,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970001",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970001.npz",
    "reads": [
     {
@@ -14674,6 +14834,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970002",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970002.npz",
    "reads": [
     {
@@ -14795,6 +14956,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970003",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970003.npz",
    "reads": [
     {
@@ -14914,6 +15076,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970004",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970004.npz",
    "reads": [
     {
@@ -15027,6 +15190,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970005",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970005.npz",
    "reads": [
     {
@@ -15140,6 +15304,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970006",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970006.npz",
    "reads": [
     {
@@ -15253,6 +15418,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970007",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970007.npz",
    "reads": [
     {
@@ -15366,6 +15532,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970008",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970008.npz",
    "reads": [
     {
@@ -15479,6 +15646,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970009",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970009.npz",
    "reads": [
     {
@@ -15592,6 +15760,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970010",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970010.npz",
    "reads": [
     {
@@ -15705,6 +15874,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970011",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970011.npz",
    "reads": [
     {
@@ -15818,6 +15988,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970012",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970012.npz",
    "reads": [
     {
@@ -15931,6 +16102,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970013",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970013.npz",
    "reads": [
     {
@@ -16044,6 +16216,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970014",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970014.npz",
    "reads": [
     {
@@ -16157,6 +16330,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970015",
+   "pkey": "f0r4",
    "product": "f4_genie_mec_half_s970015.npz",
    "reads": [
     {
@@ -16272,6 +16446,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970000",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970000.npz",
    "reads": [
     {
@@ -16393,6 +16568,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970001",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970001.npz",
    "reads": [
     {
@@ -16514,6 +16690,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970002",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970002.npz",
    "reads": [
     {
@@ -16635,6 +16812,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970003",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970003.npz",
    "reads": [
     {
@@ -16754,6 +16932,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970004",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970004.npz",
    "reads": [
     {
@@ -16867,6 +17046,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970005",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970005.npz",
    "reads": [
     {
@@ -16980,6 +17160,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970006",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970006.npz",
    "reads": [
     {
@@ -17093,6 +17274,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970007",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970007.npz",
    "reads": [
     {
@@ -17206,6 +17388,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970008",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970008.npz",
    "reads": [
     {
@@ -17319,6 +17502,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970009",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970009.npz",
    "reads": [
     {
@@ -17432,6 +17616,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970010",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970010.npz",
    "reads": [
     {
@@ -17545,6 +17730,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970011",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970011.npz",
    "reads": [
     {
@@ -17658,6 +17844,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970012",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970012.npz",
    "reads": [
     {
@@ -17771,6 +17958,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970013",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970013.npz",
    "reads": [
     {
@@ -17884,6 +18072,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970014",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970014.npz",
    "reads": [
     {
@@ -17997,6 +18186,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970015",
+   "pkey": "f0r4",
    "product": "f4_gibuu_cv_half_s970015.npz",
    "reads": [
     {
@@ -18112,6 +18302,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970000",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970000.npz",
    "reads": [
     {
@@ -18224,6 +18415,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970001",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970001.npz",
    "reads": [
     {
@@ -18336,6 +18528,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970002",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970002.npz",
    "reads": [
     {
@@ -18448,6 +18641,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970003",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970003.npz",
    "reads": [
     {
@@ -18558,6 +18752,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970004",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970004.npz",
    "reads": [
     {
@@ -18662,6 +18857,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970005",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970005.npz",
    "reads": [
     {
@@ -18766,6 +18962,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970006",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970006.npz",
    "reads": [
     {
@@ -18870,6 +19067,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970007",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970007.npz",
    "reads": [
     {
@@ -18974,6 +19172,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970008",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970008.npz",
    "reads": [
     {
@@ -19078,6 +19277,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970009",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970009.npz",
    "reads": [
     {
@@ -19182,6 +19382,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970010",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970010.npz",
    "reads": [
     {
@@ -19286,6 +19487,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970011",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970011.npz",
    "reads": [
     {
@@ -19390,6 +19592,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970012",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970012.npz",
    "reads": [
     {
@@ -19494,6 +19697,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970013",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970013.npz",
    "reads": [
     {
@@ -19598,6 +19802,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970014",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970014.npz",
    "reads": [
     {
@@ -19702,6 +19907,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970015",
+   "pkey": "f0r4",
    "product": "f4_mnvtune_half_s970015.npz",
    "reads": [
     {
@@ -19806,6 +20012,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970000",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970000.npz",
    "reads": [
     {
@@ -19923,6 +20130,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970001",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970001.npz",
    "reads": [
     {
@@ -20040,6 +20248,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970002",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970002.npz",
    "reads": [
     {
@@ -20157,6 +20366,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970003",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970003.npz",
    "reads": [
     {
@@ -20274,6 +20484,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970004",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970004.npz",
    "reads": [
     {
@@ -20387,6 +20598,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970005",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970005.npz",
    "reads": [
     {
@@ -20500,6 +20712,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970006",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970006.npz",
    "reads": [
     {
@@ -20613,6 +20826,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970007",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970007.npz",
    "reads": [
     {
@@ -20726,6 +20940,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970008",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970008.npz",
    "reads": [
     {
@@ -20839,6 +21054,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970009",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970009.npz",
    "reads": [
     {
@@ -20952,6 +21168,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970010",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970010.npz",
    "reads": [
     {
@@ -21065,6 +21282,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970011",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970011.npz",
    "reads": [
     {
@@ -21178,6 +21396,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970012",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970012.npz",
    "reads": [
     {
@@ -21291,6 +21510,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970013",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970013.npz",
    "reads": [
     {
@@ -21404,6 +21624,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970014",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970014.npz",
    "reads": [
     {
@@ -21517,6 +21738,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970015",
+   "pkey": "f0r4",
    "product": "f4_nuwro_cv_half_s970015.npz",
    "reads": [
     {
@@ -21599,7 +21821,7 @@
   "f0r4": null
  },
  "root": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213",
- "schema": "f0-members/1",
+ "schema": "f0-members/2",
  "sources": {
   "cand_assess": {
    "path": "docs/orchestration/state/s5e/cand-assess-tasks.tsv",
