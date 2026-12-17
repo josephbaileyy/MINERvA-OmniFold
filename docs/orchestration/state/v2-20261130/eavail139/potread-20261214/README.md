@@ -43,7 +43,7 @@ and got 8.972756120489265e19, against production's 8.972756120489268e19: 3e-16 r
 | `fetch_potread.sh` | read-only fetch: the job id through a checked descriptor; the logs by exact name (login.log, cancel.txt, sbatch-line.txt, tee.rc, job-<id>.out/.err, env-<id>.log); the bound sums; the two outputs; a MANIFEST |
 | `fill_potread_pins.py` | generates `readset-potread.tsv` (from `2d-unfolding/playlist_manifests/MEFHC_Data.txt`) and `expected-u.json` (from potcheck.json, duplicate keys refused), validates both with the reader's own loaders; fills the BOUND block and the launcher pins; `--check` fails on any drift |
 | `fence-build.json` | job_fence_check at build (branch base origin/main 1a0b5963 plus this package): 0 hits over 1818 rows, 36 protected paths, 361 atime files |
-| `tests/` | `test_pot_meta_sum.py` (27), `test_potread_login.py` (53, with the job script's own checks), `test_potread_connect.py` (29), `mutants_potread.py` (117) |
+| `tests/` | `test_pot_meta_sum.py` (27), `test_potread_login.py` (54, with the job script's own checks), `test_potread_connect.py` (29), `mutants_potread.py` (120) |
 | `reads/` | read 1 (codex-school2, high, at af90adec) and read 2 (the same, at fc5ce801): each verbatim report, its prompt and run record, and a `DISPOSITIONS.md` |
 | `mutant-runs/` | mutant receipts: the full run at cc926328 (97/97), the full run at the PR head ac587067 (108/108), which covers the read-2 mutants, and the GPU re-bind's full run at 9f6089fd (117/117) |
 
@@ -79,8 +79,23 @@ Built from the F0 launch package (`lane/eav139-f0-launch-20261214`, PR #2196).
   - tests: the fake sbatch reads back Slurm's GPU forms (QOS `gpu_<q>`: `arrays-a-run-20261211/debug-20261216T072503Z/s.out:50`;
     `TresPerNode=gres/gpu:4`: `final-members-run-20261211/smoke-20261211T064149Z/s.out:69`); a planted test refuses
     `Account=m3246` and a missing, `cpu`, empty or compound Features; mutants G1-G9;
-  - limit: no committed Perlmutter receipt shows a GPU job's Features field. The gate assumes Slurm echoes the `-C`
-    value (`Features=gpu`), as login_t0.sh does; any other form STOPs and cancels the job before it runs.
+  - the limit this re-bind disclosed (no committed receipt showed a GPU job's Features field; the gate assumed
+    `Features=gpu`) is closed by the D01 fix below.
+- D01 Features fix (the director, 2026-12-17, from the T0 smoke STOP):
+  - real form: Perlmutter reads `-C gpu` back as `Features=gpu&a100` (power-predicate's T0 smoke, receipt 3a52e673,
+    `fs4-t0-fleet-20261214/receipts/smoke-20261217T133037Z/s.out.txt:17`). The old gate (`Features=gpu` only) would
+    have STOPped and cancelled every real submit;
+  - login: the read-back requires Features to be exactly `gpu` or `gpu&a100`; anything else STOPs and cancels;
+  - tests: the fake sbatch reads `-C gpu` back as `gpu&a100`, so every submit test runs on the real string; a new test
+    submits on `gpu&a100` and on plain `gpu`; the planted test replaces the whole field and refuses absent, `cpu`,
+    `cpu&a100`, empty, `a100`, `gpu&hbm80g`, `gpu&a1000`, `gpu&a100&hbm80g`, `a100&gpu` and `gpux`; mutants G10-G12
+    (the real form refused, any `gpu&` compound accepted, a `gpu&a100` prefix accepted), G6/G9 re-anchored;
+  - the F0 login only records Features (login_f0.sh:549-551, not gated), so it needs no fix.
+  - re-pin (fill_potread_pins.py): login_potread.sh db8dcd856a037445e4f281d3196d9ca3cbe289a33671122fd2a7f420d6c3034a ->
+    88dade729051ac5b4422a5f033285058885c40c78d319dc42c2e39804434fde9; connect_potread.sh (its SL_SHA)
+    82a83d19cc7c3ed19a4f64a10c19423c68055d0b8412d82ca891e480be4030fb ->
+    371dea6a9e9853b06e8ec2fbd311016d1392271b875fd079352e9885ab231d6e; fetch_potread.sh ae475864 and sbatch_potread.sh
+    4c08a2fc unchanged. The POT GO names the new connect sha.
 
 ## The login, in order (each step refuses with STOP)
 
@@ -105,7 +120,7 @@ Built from the F0 launch package (`lane/eav139-f0-launch-20261214`, PR #2196).
    - then sbatch `-A m3246_g -C gpu --gpus-per-node=4 -q debug -t 00:30:00 -N 1 --exclusive --no-requeue -J eav139_potread`, whose output
      must be the bare job id;
    - then the read-back, which must find one record, JobId that id, with that name, `Account=m3246_g`,
-     `QOS=gpu_debug`, the time limit, one node, `Features=gpu` and `TresPerNode=gres/gpu:4`, and not an array
+     `QOS=gpu_debug`, the time limit, one node, Features exactly `gpu` or `gpu&a100` and `TresPerNode=gres/gpu:4`, and not an array
      (Requeue and OverSubscribe are printed, not gated);
    - then SUBMITTED.
 
