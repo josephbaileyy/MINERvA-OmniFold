@@ -92,7 +92,7 @@ and nothing on pscratch. The trace test checks every traced call as an exact mul
   a record rewritten before the close, an exact traced run); Unpack (a fixture git repo; hooks for a swapped partial,
   a planted partial, a replaced final, a re-written jsonl, a failure mid-write); and Launcher (fake ssh, ssh-keygen,
   pmset, date and mkdir; umask 022 inherited, so a missing `umask 077` shows).
-- `mutants_s3_fetch.py` holds 96 named mutants (fetch 30, unpack 24, connect 37, make 5) with the F1 runner and
+- `mutants_s3_fetch.py` holds 97 named mutants (fetch 30, unpack 24, connect 37, make 6) with the F1 runner and
   scoring. Its "Not mutants" list gives the reason for each gate without one.
 
 ## Fence

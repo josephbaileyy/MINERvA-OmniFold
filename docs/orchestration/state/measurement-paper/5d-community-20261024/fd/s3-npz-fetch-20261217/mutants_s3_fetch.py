@@ -251,6 +251,7 @@ M = [
     ("make", "G_MODE", " and m & 0o111 == 0o111 and m & 0o7002 == 0", "", "test_check_refuses_drift_crlf_and_mode"),
     ("make", "G_MODE_NO_SPECIAL", "m & 0o7002 == 0", "m & 0o0002 == 0", "test_check_refuses_drift_crlf_and_mode"),
     ("make", "G_MODE_EXEC_ONLY", " and m & 0o7002 == 0", "", "test_check_refuses_drift_crlf_and_mode"),
+    ("make", "G_MODE_WORLD_WRITE", "m & 0o7002 == 0", "m & 0o7000 == 0", "test_check_refuses_drift_crlf_and_mode"),
     ("make", "G_NO_FILL", "    new = filled(old, script_sha)\n", "    new = old\n", "test_check_refuses_drift_crlf_and_mode"),
 ]
 # Killed by the named test's assertion of its OWN refusal while a later check would also refuse the same fixture
