@@ -14,5 +14,9 @@ verdict: FAIL. Dispositions, fixed in 52cfdb8614cfce3f6d77e28e5bece39b2cfe0a05:
 - MINOR wording: -q (not SB) overrides --qos; sibling line is 279 at c235a9d1: fixed. smokeqos description: fixed
 Not changed, disclosed to the director:
 - BLOCKER claim --export=ALL,HOME=... re-loading the login environment in the batch job: the job script's header (sbatch_fs4_t0.sh:9, merged in #2225 under "no other byte changes") and the sibling launchers carry the same line; the job sources setup_salloc_env.sh and the smoke records env.log. Out of the refill's scope (job script).
+  DIRECTOR RULING 2026-12-16 (on #2228): DISMISSED as not a blocker. login_t0.sh:131 runs sbatch under
+  `/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" T0_LANES="$LANES"`, so --export=ALL exports only that minimal
+  environment, not the login shell's (no PYTHONPATH=/opt/nersc/pymon). The other three non-changes below are accepted
+  as disclosed.
 - MAJOR SLURM_CLUSTERS: the login runs in the NERSC login shell; pre-existing, siblings alike.
 - MAJOR the job's QOS case accepts debug_* / gpu_regular_*: the job script's case, ruled by the director in #2225; the login readback is the exact gate.

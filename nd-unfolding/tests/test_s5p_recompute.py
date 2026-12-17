@@ -681,8 +681,6 @@ class A8Sensitivity(unittest.TestCase):
             shutil.rmtree(d, ignore_errors=True)
 
 
-
-
 class Compare(unittest.TestCase):
     """The comparer (review REVIEW-20260929-s5p-recompute-comparer.md, F-1..F-8): AGREE only when every REQUIRED leaf
     is located and agrees, and every production leaf is consumed or excluded by an anchored scalar pattern; strict
@@ -1171,10 +1169,6 @@ class A7Ruling(unittest.TestCase):
                          (R.ROBUST, R.NOT_ROBUST))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 # ------------------------------------------------------------------------------------------- mapping extension
 
 def _norm_path(p):
@@ -1430,3 +1424,7 @@ class CompareObservedLayout(unittest.TestCase):
         for n, x in tr["median_shift_in_null_sd_A16_ruled"].items():
             self.assertAlmostEqual(x, (tr["null_T_by_variant"][n]["median"] - base["median"]) / base["sd_ddof0"],
                                    places=12)
+
+
+if __name__ == "__main__":
+    unittest.main()

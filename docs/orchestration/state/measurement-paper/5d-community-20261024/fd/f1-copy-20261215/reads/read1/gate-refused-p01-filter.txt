@@ -1,0 +1,21 @@
+OUTSIDE-PACKET REFUSED
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/connect_f1_copy.sh
+  (1) protected: protected data path in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/connect_f1_copy.sh
+  (2) secret: a credential assignment in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/connect_f1_copy.sh
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/test_f1_copy.py
+  (2) secret: a credential assignment in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/test_f1_copy.py
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/mutants_f1_copy.py
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/README.md
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/port-vs-2211.diff
+  (1) protected: protected data path in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/port-vs-2211.diff
+  (2) secret: a credential assignment in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/port-vs-2211.diff
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/f1_copy.py
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/PROMPT.md
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/ref/test_gen5d_refs.py
+  (2) secret: a credential assignment in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/ref/test_gen5d_refs.py
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/ref/connect_gen5d_refs.sh
+  (1) protected: protected data path in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/ref/connect_gen5d_refs.sh
+  (2) secret: a credential assignment in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/ref/connect_gen5d_refs.sh
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/ref/gen5d_refs_copy.py
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/865803049729/scratchpad/f1copy/read1/packet/ref/mutants_gen5d_refs.py
+P01-FILTER: REFUSED rc=1 first_line=OUTSIDE-PACKET REFUSED

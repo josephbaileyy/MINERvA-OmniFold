@@ -84,10 +84,6 @@ class Recovery(unittest.TestCase):
             rae.recovery(self.PRIOR, self.PRIOR, self.PRIOR)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TheClosureNeverUnfoldsRealData(unittest.TestCase):
     """The driver unfolded the real measured inventory and never injected.
 
@@ -210,3 +206,7 @@ class AnUnsetPathMustNameItself(unittest.TestCase):
             self.assertIn("IDENTITY_SIDECAR=${IDENTITY_SIDECAR:-", text, msg=name)
             self.assertIn('[[ -f "$IDENTITY_SIDECAR" ]]', text, msg=name)
             self.assertIn('--identity-sidecar "$IDENTITY_SIDECAR"', text, msg=name)
+
+
+if __name__ == "__main__":
+    unittest.main()

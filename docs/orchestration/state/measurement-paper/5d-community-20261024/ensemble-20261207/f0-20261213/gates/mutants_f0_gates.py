@@ -20,7 +20,7 @@ REPO = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], check
                       text=True).stdout.strip()
 REL = os.path.relpath(HERE, REPO)
 PROT_REL = "docs/orchestration/state/pscratch-listing-20261212/package/prot.txt"
-MK, FG, RP = "make_f0_tables.py", "f0_gates.py", "resolve_producers.py"
+MK, FG, RP, PK = "make_f0_tables.py", "f0_gates.py", "resolve_producers.py", "sbatch_f0_pack.sh"
 
 MUTANTS = [
     # generator
@@ -179,6 +179,63 @@ MUTANTS = [
     ("T1-tape-credited", FG, "    need(tape_free(path) and tape_free(os.path.realpath(path)),", "    need(True,"),
     ("T2-tape-given-only", FG, "    need(tape_free(path) and tape_free(os.path.realpath(path)),", "    need(tape_free(path),"),
     ("T3-tape-substring", FG, "    return TAPE_COMPONENT not in p.split(\"/\")", "    return TAPE_COMPONENT not in p"),
+    # step 4: params, production lines, the packed smoke
+    ("P1-pack-unbounded", FG, "type(k) is int and 1 <= k <= PACK_MAX[pool]", "type(k) is int and 1 <= k"),
+    ("P2-tl-margin-free", FG, '    need(tls >= TL_MARGIN * wall,', "    need(True,"),
+    ("P3-extra-fields-ok", FG, '    need(set(p) == {"schema", "pool",', '    need(set(p) >= {"schema", "pool",'),
+    ("P4-need-kib-any", FG, 'need(type(p["need_kib"]) is int and p["need_kib"] > 0,', "need(True,"),
+    ("P5-verdict-path-anywhere", FG, ' and sv.startswith("docs/orchestration/state/"),', ','),
+    ("P6-producer-unresolved", FG, '        need(isinstance(pc, str) and re.fullmatch(r"[0-9a-f]{40}", pc) is not None,',
+     "        need(True,"),
+    ("P7-count-free", FG, '        need(len(names) == CLASSES[cls]["n"],', "        need(True,"),
+    ("P8-cover-free", FG, '    need(len(lines) <= 999 and sorted(covered) == sorted(m["name"] for m in table["members"]),',
+     "    need(True,"),
+    ("P9-k1-packed", FG, ' pool] if k == 1 else', ' pool] if k == 0 else'),
+    ("P10-qos-debug", FG, '"-q", "regular", "-t", tl,', '"-q", "debug", "-t", tl,'),
+    ("P11-packsmoke-not-smoke-first", FG, "    chunk = (names[i:] + names[:i])[:PACK_MAX[pool]]",
+     "    chunk = names[:PACK_MAX[pool]]"),
+    ("P12-node-h-halved", FG, '"node_h_max": round(len(lines) * tl_s(tl) / 3600, 4)',
+     '"node_h_max": round(len(lines) * tl_s(tl) / 7200, 4)'),
+    ("P13-chunk-overlap", FG, "            chunk = names[i:i + k]\n", "            chunk = names[i:i + k + 1]\n"),
+    ("P14-pack-script-pool", FG, '["{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", pc, pool, *chunk]',
+     '["{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", pc, *chunk]'),
+    # read 3 of c4d0a6d6 (findings 1, 2, 3, 6, 7, 8)
+    ("P15-node-h-exact-halved", FG, '"node_h_exact": f"{len(lines) * tl_s(tl)}/3600"',
+     '"node_h_exact": f"{len(lines) * tl_s(tl)}/7200"'),
+    ("P16-seconds-ok", FG, "    need(tls % 60 == 0 and tls > 0,", "    need(tls > 0,"),
+    ("P17-verdict-not-pass", FG, '    need(v["verdict"] == "PASS",', "    need(True,"),
+    ("P18-verdict-other-pool", FG, '    need(v["pool"] == pool,', "    need(True,"),
+    ("P19-verdict-partial-pack", FG, '    need(v["pack"] == PACK_MAX[pool] and v["members"] == ps["members"],', "    need(True,"),
+    ("P20-walls-any", FG, "         all(type(x) in (int, float) and math.isfinite(x) and x > 0 for x in w.values()),",
+     "         True,"),
+    ("P21-fetch-any", FG, '    need(isinstance(v["fetch"], str) and FETCH_REF.fullmatch(v["fetch"]) is not None,', "    need(True,"),
+    ("P22-dup-names-ok", FG, '    need(len(set(allnames)) == len(allnames), "the table names a member twice")', "    pass"),
+    ("P23-production-not-held", FG, 'a = ["sbatch", "--parsable", "--hold", "-A", POOLS[pool], "-C", pool, "-q", "regular"',
+     'a = ["sbatch", "--parsable", "-A", POOLS[pool], "-C", pool, "-q", "regular"'),
+    ("P24-verdict-unpinned", FG, '    v = json.loads(load_pinned(verdict_path, p["smoke_verdict_sha256"]))',
+     '    v = json.loads(open(verdict_path, "rb").read())'),
+    ("K1-pack-mixed-classes", FG, '    need(len(classes) == 1,', "    need(True,"),
+    ("K2-pack-wrong-producer", FG, '    need((table.get("producer_commit") or {}).get(cls) == pc,', "    need(True,"),
+    ("K3-pack-dups", FG, "    need(1 <= len(names) <= PACK_MAX[pool] and len(set(names)) == len(names),",
+     "    need(1 <= len(names) <= PACK_MAX[pool],"),
+    ("J18-in-step-still-srun", FG, "    rc = run([*([] if in_step else SRUN),", "    rc = run([*SRUN,"),
+    ("K4-pack-no-packcheck", PK, 'python3 -I -B "$W/$PKG/f0_gates.py" packcheck', ': python3 -I -B "$W/$PKG/f0_gates.py" packcheck'),
+    ("K5-pack-no-rc-file", PK, '''    printf 'rc=%s end=%s\\n' "$r" "$(date -u +%FT%TZ)" > "$ST/.member-$POOL-$NAME.rc.tmp" \\''', "    false \\"),
+    ("K6-pack-missing-status-ok", PK, '  st=$(cat "$ST/member-$POOL-$NAME.rc" 2>/dev/null) && [[ $st =~',
+     '  st=$(cat "$ST/member-$POOL-$NAME.rc" 2>/dev/null); [[ -z $st || $st =~'),
+    ("K9-pack-no-outer-srun", PK, '  ( srun --exact -n1 -c 32 --mem 56G --gres=none python3 -I -B "$W/$PKG/f0_gates.py" job',
+     '  ( python3 -I -B "$W/$PKG/f0_gates.py" job'),
+    ("K10-pack-status-prefix-ok", PK, r'[[ $st =~ ^rc=0\ end=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]', r'[[ $st =~ ^rc=0\ end= ]]'),
+    # read 4 of c897a5d5, finding 1 (BLOCKER): the walls re-derived from the packed smoke's committed fetch
+    ("P25-fetch-walls-unchecked", FG, '    need(w == got, f"the verdict', '    need(True, f"the verdict'),
+    ("P26-fetch-sacct-any", FG, '    need(any(x.startswith(jid + b"|" + name + b"|COMPLETED|0:0|") for x in text),', "    need(True,"),
+    ("P27-fetch-member-rc-any", FG, r'm = re.fullmatch(rb"rc=0 end=([0-9TZ:-]+)\n", body or b"")',
+     r'm = re.fullmatch(rb"rc=[0-9]+ end=([0-9TZ:-]+)\n", body or b"")'),
+    ("P28-fetch-error-ok", FG, '    need(not any(x.startswith(b"FETCH-ERROR") for x in text),', "    need(True,"),
+    ("P29-fetch-pack-rc-any", FG, r'    need(any(re.fullmatch(rb"pack rc=0 end=\S+", x) for x in olines),', "    need(True,"),
+    ("K7-pack-member-not-in-step", PK, '      --pool "$POOL" --pw "$PW" --wrapper-root "$W" --producer "$PROD" --in-step > "$PW/logs/member-$POOL-$NAME.log" 2>&1',
+     '      --pool "$POOL" --pw "$PW" --wrapper-root "$W" --producer "$PROD" > "$PW/logs/member-$POOL-$NAME.log" 2>&1'),
+    ("K8-pack-old-status-ok", PK, '  [ ! -e "$ST/member-$POOL-$NAME.rc" ] || stop', '  true || stop'),
 ]
 
 

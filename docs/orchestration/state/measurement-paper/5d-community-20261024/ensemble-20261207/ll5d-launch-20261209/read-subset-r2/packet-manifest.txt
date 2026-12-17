@@ -1,0 +1,11 @@
+7cdc483da86f4bc61ab494e045eb0a5d8b280ab89e5ce5c7437169a8bd71a48e  ./CONTEXT.txt
+d4b3bb40866fb1d4cb4a11cb220268816ce70f08465ca2f20670ad2a36eb0bbd  ./DELTA.diff
+a037e5ae2471d1518df5b28e4a57c6e32f29c805dddd22a7315a7af3b2f9752e  ./HEAD.txt
+dac15b92abe69ef70b101c0d6c0516d1d02240e86a24c3714bf8cd812acfb872  ./R1-DISPOSITIONS.txt
+5c6cc4ab44fa09e4b1ec3d12f173f8778d349d7c2c29704161350dd285ff35ba  ./R1-REPORT.txt
+72c87b40a9f28d6f1f579373d71d9ecaf28a49166949602ae2e16cd85951c1ef  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/check_packing.py
+7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_fetch.sh
+03363105ce5b80a3735044272bc28897ed8028c5cdc4823e3eda34a2f5372df5  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/mutants_verify.py
+3f48d25789852a5d8b5ed275ef1008ed7401c4396d4e1b80cedd62586e530615  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+88b496c8ce7baa97c93bba3fa6322f6cdf31386f6faddef56a052764e88af5b9  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_verify_ll5d_class.py
+34f330bce592262ccf22e709468e8313019ce2ab4fb914f7cff99acf6d89fc16  ./docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/verify_ll5d_class.py

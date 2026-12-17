@@ -1,0 +1,14 @@
+read: 1 (HIGH, full scope of the port; read 2 is the scoped final read)
+package: f1-copy-20261215 @ 48592fe48283ab3f458bb1a4eb5c4fd951bbc003
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: cd $R && CODEX_HOME=$HOME/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C $R/packet --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $R/last.md "$(cat $R/packet/PROMPT.md)" </dev/null > $R/out.txt 2> $R/err.txt
+argv-note: $R = the tier3-design scratchpad f1copy/read1. The packet came from git archive (never cp): the 7 package files at 48592fe4 (3 checked equal to git show 48592fe4 by cmp) and ref/ (LR's 5 originals at origin/main, LR's read-2 report and dispositions, fleet_test_support.py, the f1b3/f1a SHA256SUMS, the survival session). sha256 per file in read1-packet-sha256.txt. PROMPT.md is read1-prompt.txt.
+header (err.txt): model: gpt-6.2-sol / reasoning effort: high
+start: 2026-12-15T16:48:11Z
+end: 2026-12-15T16:50:49Z
+rc=0
+report: read1-codex-school.txt (9395 bytes, last.md verbatim), VERDICT: FAIL
+limit errors in err.txt: 0
+P01: sent BEFORE ops' P01 rule (16:52Z), not through outside_read.sh. The P01 gate (outside_read.sh, no reader), run at 21:37:50Z over the same packet, REFUSES it: gate-refused-p01-filter.txt + packet-manifest.txt; waiver p01-waiver.txt (DIR-WAIVER-P01-PREGATE-20261215).

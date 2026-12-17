@@ -5,6 +5,8 @@
 Each mutant is applied to a COPY of the package, inside a temporary tree that mirrors the repo paths the tests and
 the generator read (the package and its committed records). After the edit, make_tapestage.py regenerates the pins
 in the copy, so the pin tests cannot kill a mutant: only a behavioural test can. A BASELINE (no edit) must pass first.
+Only a failing suite KILLS: a mutant the generator refuses, or one whose suite does not end in 900 s, is BAD
+(KNOWN_ISSUES 125, the director 2026-12-16).
 Each mutation's old text must occur exactly once. Prints one line per mutant; exit 0 only if the baseline passes and
 every mutant is killed. --only may repeat: a mutant runs when its name contains ANY of the given substrings (before
 2026-12-14 a second --only silently replaced the first). The BASELINE also refuses when the direct run of
@@ -170,7 +172,7 @@ MUTANTS = [
      'RCMD="exec timeout -k 10 1500 nice -n 19 bash -s $M submit"'),
     ("F01 the deploy is listed", F, '-path "$WK/deploy" -prune -o ! -type d', "! -type d"),
     ("F02 the receipt is not printed", F, ' "$TOP"/RECEIPT.json ', " "),
-    ("G01 W2b is staged", G, "for n, (sha, path) in enumerate(inv[:33], 1):", "for n, (sha, path) in enumerate(inv, 1):"),
+    # G01 RETIRED (named generator guard, KI-125, director 2026-12-16): see RETIRED_NAMED_GUARD below the list
     ("G02 the pin line is not cross-checked", G, "        if pinned != [r[col[\"sha256\"]], \"/\" + member]:",
      "        if False:"),
     ("G03 the quota factor is 1", G, "QUOTA_FACTOR = 1.5", "QUOTA_FACTOR = 1.0"),
@@ -188,6 +190,15 @@ MUTANTS = [
     ("D07 a held job seen after a silent sbatch failure does not keep TOP", L, '    [ -z "$live" ] || {', '    [ -z "$live" ] || true || {'),
     ("D08 a failed squeue after a silent sbatch failure is read as an empty queue", L,
      '    sq=$(sqtape) || { echo "TOP NOT set aside', '    sq=$(sqtape) || true || { echo "TOP NOT set aside'),
+]
+
+# KI-125 (the director, 2026-12-16). A mutant the generator refuses is BAD, never KILLED. It may be RETIRED as a named
+# generator guard only when BOTH hold: the generator's refusal message names the mutated condition, AND a unit test
+# plants exactly this mutation and asserts exactly this refusal (test_tapestage.py, RetiredNamedGuard). Every other
+# RETIRED needs the director's ruling, case by case. G01 is the only case: (name, file, old, new, the exact refusal).
+RETIRED_NAMED_GUARD = [
+    ("G01 W2b is staged", G, "for n, (sha, path) in enumerate(inv[:33], 1):", "for n, (sha, path) in enumerate(inv, 1):",
+     "make_tapestage: INVENTORY line 34 is not an MP-1 S1 row; W2b (lines 34-42) is never staged"),
 ]
 
 
@@ -270,10 +281,14 @@ def run_case(name, fname, old, new, tmpbase):
         env.pop("PYTHONPATH", None)
         g = subprocess.run([sys.executable, "-I", "-B", str(pkg / G)], capture_output=True, text=True, env=env,
                            timeout=300)
-        if g.returncode != 0:
-            return ("KILLED", "the generator refused") if fname else ("BAD", g.stdout + g.stderr)
-        t = subprocess.run([sys.executable, "-I", "-B", str(pkg / "test_tapestage.py")], capture_output=True,
-                           text=True, env=env, timeout=900)
+        if g.returncode != 0:                      # KI-125 (director, 2026-12-16): a refusal is not a kill
+            last = (g.stderr.strip() or g.stdout.strip() or "(no output)").splitlines()[-1][:160]
+            return "BAD", ("the generator refused: " if fname else "baseline: the generator refused: ") + last
+        try:
+            t = subprocess.run([sys.executable, "-I", "-B", str(pkg / "test_tapestage.py")], capture_output=True,
+                               text=True, env=env, timeout=900)
+        except subprocess.TimeoutExpired:          # KI-125 (director, 2026-12-16): a hung suite is not a kill
+            return "BAD", "TIMEOUT: the suite did not end in 900 s" + ("" if fname else " (baseline)")
         tail = [l for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
         if t.returncode == 0 and not fname:            # the baseline: the direct run must run every test the loader sees
             ran = re.findall(r"(?m)^Ran (\d+) tests? in ", t.stderr)

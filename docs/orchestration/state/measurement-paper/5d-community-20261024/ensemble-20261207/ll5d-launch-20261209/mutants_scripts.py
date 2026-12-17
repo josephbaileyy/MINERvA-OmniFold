@@ -64,7 +64,7 @@ MUTANTS = {
  'F-symlink-read': ('ll5d_fetch.sh', 'do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done', 'do cur=$cur/$part; done', 'Fetch'),
  'F-hardlink-read': ('ll5d_fetch.sh', '[ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]', '[ -f "$cur" ]', 'Fetch'),
  'F-name-unchecked': ('ll5d_fetch.sh', '        if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):', '        if False:', 'Fetch'),
- 'F-tails-unplain': ('ll5d_fetch.sh', '    if plain "$f"; then echo "== TAIL', '    if true; then echo "== TAIL', 'Fetch'),
+ 'F-tails-unplain': ('ll5d_fetch.sh', '    if plain "$f"; then\n      if [ "$head" = 1 ]', '    if true; then\n      if [ "$head" = 1 ]', 'Fetch'),   # retargeted 12-16: #2223 split this line
  'R-table-not-committed': ('ll5d_refs.py', '    if digest != committed_table_sha():', '    if False:', 'Refs'),
  'R-symlink-dir-ok': ('ll5d_refs.py', '        if cur.is_symlink() or not cur.is_dir():', '        if not cur.is_dir():', 'Refs'),
  'R-refused-overwrite': ('ll5d_refs.py', '            os.link(target, target.with_name(target.name + ".REFUSED"))', '            os.replace(target, target.with_name(target.name + ".REFUSED"))', 'Refs'),
@@ -114,6 +114,24 @@ MUTANTS = {
  'R-new-reads-tapes': ('ll5d_refs.py', 'paths = set() if which == "new" else', 'paths = set() if False else', 'Refs'),
  'L-squeue-gate-no-all': ('ll5d_login.sh', 'sq=$(squeue --all --me -h', 'sq=$(squeue --me -h', 'Login'),
  'L-cancel-readback-no-all': ('ll5d_login.sh', 'q=$(timeout 20 squeue --all -u josephrb', 'q=$(timeout 20 squeue -u josephrb', 'Login'),
+ # KI 127: the tee dies with the group TERM again (Linux: STOP SIGPIPE; macOS: no STOP line reaches login.log)
+ 'L-tee-dies-on-TERM': ('ll5d_login.sh', "exec > >(trap '' TERM; exec tee -a", 'exec > >(exec tee -a', 'Login'),
+ 'F-no-err-head': ('ll5d_fetch.sh', 'if [ "$head" = 1 ] && [[ $f == *.err ]]; then', 'if false; then', 'Fetch'),
+ 'F-err-head-on-pass': ('ll5d_fetch.sh', '{name}\\t{int(bad)}', '{name}\\t1', 'Fetch'),
+ # the director's ruling (A), 2026-12-16: submit tasks=K,... (the subset rerun of a set's failed tasks)
+ 'L-tasks-format-any': ('ll5d_login.sh', '[[ $TASKS =~ ^tasks=(0|[1-9][0-9]{0,3})(,(0|[1-9][0-9]{0,3})){0,7}$ ]] \\', '[[ $TASKS =~ ^tasks=.*$ ]] \\', 'Login'),
+ 'L-tasks-order-unchecked': ('ll5d_login.sh', '[ "$k" -gt "$prev" ] || { echo "STOP tasks=$TASKS is not strictly increasing"', 'true || { echo "STOP tasks=$TASKS is not strictly increasing"', 'Login'),
+ 'L-tasks-repeat-ok': ('ll5d_login.sh', '[ "$k" -gt "$prev" ]', '[ "$k" -ge "$prev" ]', 'Login'),
+ 'L-tasks-range-unchecked': ('ll5d_login.sh', '[ "$k" -lt "$NT" ] || stop "tasks=', 'true || stop "tasks=', 'Login'),
+ 'L-tasks-range-off-by-one': ('ll5d_login.sh', '[ "$k" -lt "$NT" ]', '[ "$k" -le "$NT" ]', 'Login'),
+ 'L-tasks-usage-loose': ('ll5d_login.sh', '{ [ "$#" -eq 5 ] && [[ $TASKS == tasks=* ]]; }', '[ "$#" -ge 5 ]', 'Login'),
+ 'L-tasks-not-in-array': ('ll5d_login.sh', 'if [ -n "$TASKS" ]; then IDX=$TASKS; else', 'if false; then IDX=$TASKS; else', 'Login'),
+ 'L-tasks-readback-whole-range': ('ll5d_login.sh', 'if [ -n "$TASKS" ]; then   # scontrol prints', 'if false; then   # scontrol prints', 'Login'),
+ 'L-tasks-readback-no-runs': ('ll5d_login.sh', 'while (j < n && a[j+1] == a[j] + 1) j++', 'while (0) j++', 'Login'),
+ 'L-tasks-reserve-scaled': ('ll5d_login.sh', '    echo "subset: tasks=$TASKS of the plan', '    THIS=0.1; echo "subset: tasks=$TASKS of the plan', 'Login'),
+ 'C-tasks-format-any': ('connect_ll5d.sh', '[ -z "$TASKS" ] || [[ "$TASKS" =~ ^tasks=(0|[1-9][0-9]{0,3})(,(0|[1-9][0-9]{0,3})){0,7}$ ]]', '[ -z "$TASKS" ] || true', 'Launcher'),
+ 'C-tasks-not-sent': ('connect_ll5d.sh', '$REC${TASKS:+ $TASKS}"', '$REC"', 'Launcher'),
+ 'C-tasks-flag-any': ('connect_ll5d.sh', 'elif [ "$#" -eq 8 ] && [[ "$7" == tasks=* ]] && [ "$8" = --check-only ]; then', 'elif [ "$#" -eq 8 ]; then', 'Launcher'),
 }
 
 

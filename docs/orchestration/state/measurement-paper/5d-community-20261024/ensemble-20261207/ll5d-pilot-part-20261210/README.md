@@ -24,7 +24,7 @@ defer to protect a pin.
   - `test_pilot_part` is red at clean main `4f5e7267` with 72 failures and errors in 69 tests: 48 are that ValueError,
     and 18 are the VM's `/` failing the plain-directory gate.
   - The failure set is IDENTICAL before and after this re-pin, so the re-pin adds none. It is pre-existing, and the package is
-    inactive. It is tracked as KNOWN_ISSUES KI-137 (owner: ibu-chi, due 2026-12-21).
+    inactive. It is tracked as KNOWN_ISSUES KI-139 (owner: ibu-chi, due 2026-12-21).
 - The successor is unaffected: `make_dc.py --check` prints the same output before and after (CHECK PASS), and
   `test_dc` runs 136 tests OK.
 - D01 (`git grep -l <sha> -- '*.sh' '*.py' '*.json'`): the old declaration sha is in 0 files, and the new one in 1

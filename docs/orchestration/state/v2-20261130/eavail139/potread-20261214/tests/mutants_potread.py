@@ -101,7 +101,7 @@ MUTANTS = [
      'c=$(sbatch "${ARGV[@]}") || stop "sbatch"\nNAMES+=("$J")'),
     ("L8-lock-not-exclusive", LG, 'mkdir -- "$P/eav139-potread-submit.lock"', 'mkdir -p -- "$P/eav139-potread-submit.lock"'),
     ("L9-no-second-queue-fence", LG, 'fence "before sbatch"\n', ""),
-    ("L10-qos-unchecked", LG, '  [[ $kv == *" QOS=debug "* ]] || stop "job $1\'s QOS is not debug"\n', ""),
+    ("L10-qos-unchecked", LG, '  [[ $kv == *" QOS=gpu_debug "* ]] || stop "job $1\'s QOS is not gpu_debug"', "  true"),
     ("L11-time-unchecked", LG, '  [[ $kv == *" TimeLimit=$TL "* ]] || stop "job $1\'s time limit is not $TL"\n', ""),
     ("L12-balance-whole", LG, "sys.exit(0 if Fraction(sys.argv[1]) <= b / 2 else 3)", "sys.exit(0 if Fraction(sys.argv[1]) <= b else 3)"),
     ("L13-headroom-unchecked", LG, '[ "$head" -ge "$NEED_KIB" ] || stop', 'true || stop'),
@@ -119,10 +119,20 @@ MUTANTS = [
      'TS=$(date -u +%Y%m%dT%H%M%SZ) || { echo "STOP date gave [$TS]"; exit 2; }'),
     ("L22-records-unchecked", LG, '  [ "$n" = 1 ] || stop "job $1 has $n records, not one"\n', ""),
     ("L23-array-unchecked", LG, '[[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"', "true"),
-    ("L24-account-unchecked", LG, '[[ $kv == *" JobName=$J "* && $kv == *" Account=m3246 "* ]] || stop', '[[ $kv == *" JobName=$J "* ]] || stop'),
+    ("L24-account-unchecked", LG, '[[ $kv == *" JobName=$J "* && $kv == *" Account=m3246_g "* ]] || stop', '[[ $kv == *" JobName=$J "* ]] || stop'),
     ("L25-slurm-env-allowed", LG, 'SBATCH_*|SALLOC_*|SRUN_*|SQUEUE_*|SACCT_*|SCANCEL_*|SCONTROL_*|SLURM_JOB_ID|SLURM_JOBID|SLURM_CLUSTERS|SLURM_CONF) bad=',
      'SLURM_JOB_ID|SLURM_JOBID) bad='),
-    ("L26-qos-regular", LG, "-A m3246 -C cpu -q debug -t", "-A m3246 -C cpu -q regular -t"),
+    ("L26-qos-regular", LG, "-A m3246_g -C gpu --gpus-per-node=4 -q debug -t", "-A m3246_g -C gpu --gpus-per-node=4 -q regular -t"),
+    # the GPU re-bind (m3246 -> m3246_g, the director's GPU-only rule, 2026-12-15)
+    ("G1-iris-cpu-balance", LG, 'if l.split()[:1] == ["m3246_g"]]', 'if l.split()[:1] == ["m3246"]]'),
+    ("G2-iris-cpu-row-printed", LG, "row=$(awk '$1 == \"m3246_g\" {print; exit}'", "row=$(awk '$1 == \"m3246\" {print; exit}'"),
+    ("G3-argv-cpu-account", LG, "ARGV=(--parsable -A m3246_g -C gpu", "ARGV=(--parsable -A m3246 -C gpu"),
+    ("G4-argv-cpu-constraint", LG, "-A m3246_g -C gpu --gpus-per-node=4 -q", "-A m3246_g -C cpu --gpus-per-node=4 -q"),
+    ("G5-argv-no-gpus", LG, "-C gpu --gpus-per-node=4 -q debug", "-C gpu -q debug"),
+    ("G6-features-unchecked", LG, '  [[ $kv == *" Features=gpu "* ]] || stop "job $1\'s Features is not gpu"', "  true"),
+    ("G7-tres-unchecked", LG, '  [[ $kv == *" TresPerNode=gres/gpu:4 "* ]] || stop', "  true || stop"),
+    ("G8-qos-debug-accepted", LG, '  [[ $kv == *" QOS=gpu_debug "* ]] ||', '  [[ $kv == *" QOS=gpu_debug "* || $kv == *" QOS=debug "* ]] ||'),
+    ("G9-features-prefix", LG, '[[ $kv == *" Features=gpu "* ]]', '[[ $kv == *" Features=gpu"* ]]'),
     ("L27-prior-job-ok", LG, '[ -z "$pr" ] || stop "an $J job is in sacct', 'true || stop "an $J job is in sacct'),           # [8]
     ("L28-bound-count-unchecked", LG, '[ "$nb" -eq "$N_BOUND" ] || stop', 'true || stop'),                                 # [5]
     ("L29-bsha-not-sent", LG, '"$JOB" "$PW" "$M" "$BSHA")', '"$JOB" "$PW" "$M")'),                                        # [5]

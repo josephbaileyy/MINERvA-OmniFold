@@ -189,10 +189,6 @@ class TestEndToEnd(unittest.TestCase):
         self.assertLessEqual(idle["recovery"], 1.0)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TheDeliverableIsProducedAutomatically(unittest.TestCase):
     """The chain ended at `final`; the deck waited on a person running two
     commands. Every input is pinned, so it does not need one."""
@@ -255,3 +251,7 @@ class EachStageHasItsOwnHalves(unittest.TestCase):
         import closure_cost as cc
         self.assertLess(cc.half_size_for(2_000_000, "pilot"),
                         cc.half_size_for(2_000_000, "final"))
+
+
+if __name__ == "__main__":
+    unittest.main()

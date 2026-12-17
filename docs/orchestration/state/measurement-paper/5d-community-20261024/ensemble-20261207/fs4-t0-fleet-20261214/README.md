@@ -120,7 +120,8 @@ bash connect_fs4_t0.sh <launcher sha256> <ACK-COV2D-FS4T0<FAMILY>-…> <mode> <M
   the `reserve=` line; it does not check it.
 
 - **Checks for the refill.** `test_t0_fleet.py`: 60 OK, 0 skips. Change-only mutants: run 5 at 52cfdb86,
-  `mutants-run5.txt`, 16 of 16 killed. The outside read (codex-school gpt-6.2-sol high, excerpt packet: the whole
+  `mutants-run5.txt`, 16 of 16 killed. Full run (the director's order on #2228, before the smoke GO): run 6 at
+  5d1a02cd, `mutants-run6.txt`, 96 of 96 killed. The outside read (codex-school gpt-6.2-sol high, excerpt packet: the whole
   package trips P01) is in `reads/read1-codex-school-refill-20261216/`. Its dispositions are in that folder's `run.txt`, which also
   notes the first packet the P01 filter refused. Nothing was sent for that packet.
 

@@ -279,10 +279,6 @@ class WakeSectionEndToEndTests(unittest.TestCase):
         self.assertNotIn("carries no `params`", text)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class AbsentWatchStoreIsNotZeroWatches(unittest.TestCase):
     """An absent state dir must render NO EVIDENCE, never `none`.
 
@@ -307,3 +303,7 @@ class AbsentWatchStoreIsNotZeroWatches(unittest.TestCase):
 
     def test_none_ctx_is_not_readable(self):
         self.assertFalse(generate_live_state._watch_store_readable(None))
+
+
+if __name__ == "__main__":
+    unittest.main()
