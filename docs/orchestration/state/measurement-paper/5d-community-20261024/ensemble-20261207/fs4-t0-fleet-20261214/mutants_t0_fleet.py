@@ -190,7 +190,7 @@ MUTANTS = [
     m("qinode", L, "the inode half of the quota gate dropped", "&& (ui + ni <= pct / 100 * qi)", ""),
     m("qulp", L, "used counted without its display unit", "ub = (fig(su) + ulp(su)) * a", "ub = fig(su) * a"),
     m("qrows", L, "two pscratch rows read as one", "if (n != 1)", "if (n < 1)"),
-    m("qrc", L, "a failed showquota read as a pass", '[ "$rc" = 0 ] || stop 6 "showquota exited $rc"', 'true'),
+    m("qsrc", L, "a failed showquota read as a pass", '[ "$rc" = 0 ] || stop 6 "showquota exited $rc"', 'true'),
     m("qunit", L, "an unknown unit read as bytes", 'u == "PiB" ? 1024^5 : -1', 'u == "PiB" ? 1024^5 : 1'),
     m("smokecap", L, "the smoke's CAP moved", '"$OUT" 0.60 "$F0B"', '"$OUT" 0.90 "$F0B"'),
     m("smokelog", L, "a smoke over an existing log-smoke or log-full", 'for p in log-smoke log-full; do [ ! -e "$OUT/$p" ] ||',
