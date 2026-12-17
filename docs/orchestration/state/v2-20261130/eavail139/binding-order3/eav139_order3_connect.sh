@@ -44,7 +44,7 @@ PURGE_DAYS=56
 PURGE_MARGIN_DAYS=7
 INPUTS=$B/inputs.json
 # every file this connect pins, with its sha256 (filled by make_connect_order3.py from the committed files)
-FILES_SHA="bb9294ca17e7dbccc87192dc8ef43f83f524764635218cc5556e31908189ef8c docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py
+FILES_SHA="17969cf312783ccf04d5d88039f49d31f92471209bd2058073794f0a92269bb4 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py
 87173cc5cc4d72dce54fd00a43e80fdaac242ec1de5713df7e75a614d75c13b9 docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3.sbatch
 da9485ec66c01dce6dea4a28f9692174f9bb568761de445a0f6b63629370fc00 docs/orchestration/state/v2-20261130/eavail139/binding-order3/inputs.json
 64fe97b82e5defa162e41d7e676eb4e9c4e35ff401851becaca6b92f85a00873 3d-unfolding/genie/gen_to_xsec5d.py

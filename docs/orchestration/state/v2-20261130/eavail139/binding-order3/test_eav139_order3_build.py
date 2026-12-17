@@ -584,11 +584,20 @@ def fake_root(files, calls=None):
 
     def open_(path):
         calls.append(("open", path))
+        if files.get(path) == "raise":            # PyROOT 6.28 raises OSError on a failed open
+            raise OSError(f"Failed to open file {path}")
         return F(path)
+
+    def as_numpy(path, cols):
+        arrays = files[path][1]
+        miss = [c for c in cols if c not in arrays]
+        if miss:                                  # RDataFrame raises on an unknown column
+            raise RuntimeError(f"Unknown column: {miss[0]}")
+        return {c: arrays[c] for c in cols}
 
     def rdf(tree, path):
         calls.append(("rdf", tree, path))
-        return types.SimpleNamespace(AsNumpy=lambda cols: {c: files[path][1][c] for c in cols})
+        return types.SimpleNamespace(AsNumpy=lambda cols: as_numpy(path, cols))
 
     return types.SimpleNamespace(TFile=types.SimpleNamespace(Open=open_), RDataFrame=rdf,
                                  gROOT=types.SimpleNamespace(SetBatch=lambda b: None))
@@ -632,6 +641,24 @@ class CNull(unittest.TestCase):
     def record(self):
         return json.loads(Path(self.d, "cnull", "cnull.json").read_text())
 
+    def stop_of(self, fn):
+        """The Stop message fn raises; any other exception is a test FAILURE, not an ERROR (read 1 of rev 11: an
+        unwrapped PyROOT exception must fail a test, so its mutant is killed rather than invalid)."""
+        try:
+            fn()
+        except B.Stop as e:
+            return str(e)
+        except Exception as e:                           # noqa: BLE001 -- the point of the helper
+            self.fail(f"not a Stop: {e!r}")
+        self.fail("no Stop")
+
+    def passing(self):
+        """run_cnull() where a pass is expected: any exception, a Stop included, is a test FAILURE."""
+        try:
+            return self.run_cnull()
+        except Exception as e:                           # noqa: BLE001
+            self.fail(f"C-NULL did not pass: {e!r}")
+
     def test_c1_branches_are_the_mp3b_c1_record_and_the_135_macro(self):
         import re
         rec = json.loads((REPO / "docs/orchestration/state/measurement-paper/phase1/mp3b/runA/out_r2/build_k0/"
@@ -647,10 +674,11 @@ class CNull(unittest.TestCase):
         self.assertIn("FLAT_BRANCHES = " + json.dumps(list(B.C1_BRANCHES)) + "\n", src)
 
     def test_equal_trees_pass_although_the_file_bytes_differ(self):
-        rec = self.run_cnull()
+        rec = self.passing()
         self.assertTrue(rec["pass"])
         got = self.record()
         self.assertEqual(got, rec)
+        self.assertEqual(sorted(got["files"]), ["p1", "supp"])
         for k in ("p1", "supp"):
             r = got["files"][k]
             self.assertTrue(r["pass"])
@@ -686,7 +714,6 @@ class CNull(unittest.TestCase):
         empty = {k: v[:0] for k, v in self.arrays().items()}
         cases = {"nTotal": (sorted(B.C1_BRANCHES), self.arrays(), 249999.0),
                  "entries": (sorted(B.C1_BRANCHES), short, 250000.0),
-                 "extra branch": (sorted(B.C1_BRANCHES + ("extra",)), self.arrays(), 250000.0),
                  "missing name": (sorted(B.C1_BRANCHES[1:]), self.arrays(), 250000.0)}
         for name, spec in cases.items():
             with self.subTest(case=name):
@@ -703,6 +730,25 @@ class CNull(unittest.TestCase):
             with self.assertRaisesRegex(B.Stop, r"^C-NULL FAIL p1: "):
                 self.run_cnull()
         self.assertTrue(np)
+
+    def test_a_missing_c1_branch_names_itself(self):
+        self.files[self.fresh()] = (sorted(B.C1_BRANCHES[1:]), self.arrays(), 250000.0)
+        calls = []
+        with self.assertRaisesRegex(B.Stop, r"^C-NULL FAIL p1: .*cnull_p1.root lacks the C1 branch\(es\) \['cc'\]$"):
+            self.run_cnull(calls)
+        self.assertNotIn("rdf", [c[0] for c in calls])
+
+    def test_extra_branches_are_recorded_not_gated(self):
+        # read 1 of rev 11: C1 proved the twelve; a further branch in either file is recorded, not a failure
+        self.files[self.fresh()] = (sorted(B.C1_BRANCHES + ("extra",)), self.arrays(), 250000.0)
+        frozen = os.path.join(self.d, self.doc["cnull"]["supp"]["at"])
+        self.files[frozen] = (sorted(B.C1_BRANCHES + ("zz", "aa")), self.arrays(), 250000.0)
+        rec = self.passing()
+        self.assertTrue(rec["pass"])
+        got = self.record()["files"]
+        self.assertEqual(sorted(got), ["p1", "supp"])
+        self.assertEqual((got["p1"]["branches_extra_fresh"], got["p1"]["branches_extra_frozen"]), (["extra"], []))
+        self.assertEqual((got["supp"]["branches_extra_fresh"], got["supp"]["branches_extra_frozen"]), ([], ["aa", "zz"]))
 
     def test_a_supp_failure_after_a_p1_pass_stops(self):
         a = self.arrays()
@@ -730,20 +776,54 @@ class CNull(unittest.TestCase):
             self.run_cnull()
 
     def test_an_unreadable_file_tree_or_ntotal_stops(self):
-        for name, spec, rx in (("zombie", None, "ROOT cannot open"), ("no tree", (None, {}, 1.0), "has no nuwro_obs tree"),
-                               ("no nTotal", (sorted(B.C1_BRANCHES), self.arrays(), None), "has no nTotal")):
+        no_q2 = {k: v for k, v in self.arrays().items() if k != "Q2"}
+        for name, spec, rx in (("zombie", None, "ROOT cannot open .*cnull_p1.root$"),
+                               ("open raises", "raise", "ROOT cannot open .*cnull_p1.root: Failed to open file"),
+                               ("no tree", (None, {}, 1.0), ".*cnull_p1.root has no nuwro_obs tree$"),
+                               ("no nTotal", (sorted(B.C1_BRANCHES), self.arrays(), None), ".*cnull_p1.root has no nTotal$"),
+                               ("AsNumpy raises", (sorted(B.C1_BRANCHES), no_q2, 250000.0),
+                                "cannot read the C1 branches of .*cnull_p1.root: Unknown column: Q2$")):
             with self.subTest(case=name):
                 self.tearDown()
                 self.setUp()
                 self.files[self.fresh()] = spec
-                with self.assertRaisesRegex(B.Stop, rx):
-                    self.run_cnull()
+                self.assertRegex(self.stop_of(self.run_cnull), "^C-NULL FAIL p1: " + rx)
+                self.assertFalse(Path(self.d, "cnull", "cnull.json").exists())
+
+    def test_a_pyroot_import_failure_is_a_stop(self):
+        saved = sys.modules.get("ROOT", "absent")
+        sys.modules["ROOT"] = None                       # makes `import ROOT` raise ImportError
+        try:
+            msg = self.stop_of(lambda: B.cnull(self.doc, self.d, np=self.np))
+            self.assertRegex(msg, r"^C-NULL: PyROOT is not usable in this environment: (ImportError|ModuleNotFoundError)\(")
+        finally:
+            if saved == "absent":
+                del sys.modules["ROOT"]
+            else:
+                sys.modules["ROOT"] = saved
+        self.assertFalse(Path(self.d, "cnull", "cnull.json").exists())
 
     def test_an_existing_record_is_never_overwritten(self):
         Path(self.d, "cnull", "cnull.json").write_text("{}\n")
-        with self.assertRaisesRegex(B.Stop, "cnull.json exists; refusing to overwrite"):
-            self.run_cnull()
+        calls = []
+        with self.assertRaisesRegex(B.Stop, r"cnull.json exists; refusing to overwrite$"):
+            self.run_cnull(calls)
+        self.assertEqual(calls, [])                      # refused before ROOT opened anything
         self.assertEqual(Path(self.d, "cnull", "cnull.json").read_text(), "{}\n")
+
+    def test_a_record_that_appears_during_the_compare_is_a_stop_not_overwritten(self):
+        out = Path(self.d, "cnull", "cnull.json")
+        root = fake_root(self.files)
+        rdf = root.RDataFrame
+
+        def racing_rdf(tree, path):                      # another writer lands the record mid-compare
+            if not out.exists():
+                out.write_text("{\"other\": 1}\n")
+            return rdf(tree, path)
+        root.RDataFrame = racing_rdf
+        msg = self.stop_of(lambda: B.cnull(self.doc, self.d, ROOT=root, np=self.np))
+        self.assertRegex(msg, r"cnull.json exists; refusing to overwrite \(O_EXCL\)$")
+        self.assertEqual(out.read_text(), "{\"other\": 1}\n")
 
     def run_main(self, change=None):
         """main(['cnull', ...]) in a child (guard() is permanent), with a fake ROOT module in sys.modules."""
@@ -851,13 +931,14 @@ class SBatch(unittest.TestCase):
         self.assertIn("\nENV_PREFIX=/global/homes/j/josephrb/.conda/envs/root_6_28\n", self.SRC)
         self.assertIn('[ "${CONDA_PREFIX:-}" = "$ENV_PREFIX" ] ||', self.SRC)
         self.assertIn('[ "$(command -v python3)" = "$ENV_PREFIX/bin/python3" ] ||', self.SRC)
-        self.assertEqual(self.SRC.count("( conda_on || exit 3\n"), 2)
+        self.assertEqual(self.SRC.count("( conda_on || exit 3\n"), 3)       # rev 11: verify before, C-NULL (2b), build+after
         self.assertNotIn("$HOME/.conda", self.SRC)
         # rev 7: the string alone locked in job 63095589's defect (an empty shim dir); the shim tests below check that
         # the dir is filled with the pinned libraries before either source of setup_nuwro.sh
-        self.assertEqual(self.CODE.count("GENIE_COMPAT=$NEW/env/genie_compat"), 2)
+        self.assertEqual(self.CODE.count("GENIE_COMPAT=$NEW/env/genie_compat"), 3)     # rev 11: probe, 135, 139
         self.assertIn('source "$NEW/env/nuwro/setup_nuwro.sh" > "$NEW/env/nuwro/setup.log" 2>&1 || {', self.SRC)
-        for src in ('source "$NEW/env/probe/setup_nuwro.sh"', 'source "$NEW/env/nuwro/setup_nuwro.sh"'):
+        for src in ('source "$NEW/env/probe/setup_nuwro.sh"', 'source "$NEW/env/nuwro/setup_nuwro.sh"',
+                    'source "$NEW/env/nuwro139/setup_nuwro.sh"'):
             self.assertLess(self.at(self.SRC, "\nshim libssl.so.10 "), self.at(self.SRC, src), src)
 
     def test_conda_on_fails_closed_on_a_wrong_env(self):
@@ -996,8 +1077,8 @@ class SBatch(unittest.TestCase):
         self.assertEqual(self.CODE.count(sub), 1)
         supp135 = self.CODE.index('flat "$FLAT135" "$SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root" cnull_supp.root')
         self.assertLess(supp135, self.CODE.index(call))
-        self.assertLess(self.CODE.index(call), self.CODE.index('source "$NEW/env/nuwro139/setup_nuwro.sh"'))
-        self.assertLess(self.CODE.index(call), self.CODE.index("for i in 1 2 3 4 5 6 7 8"))
+        for later in ('source "$NEW/env/nuwro139/setup_nuwro.sh"', "for i in 1 2 3 4 5 6 7 8"):
+            self.assertLess(self.CODE.index(call), self.CODE.find(later), later)      # find: absent is -1, a FAIL
         self.assertNotIn("C-NULL PASS", self.CODE)              # the driver prints it, only after C1 passed
 
     def test_the_139_step_sources_its_own_env_copy(self):

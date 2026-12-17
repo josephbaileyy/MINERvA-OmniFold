@@ -345,52 +345,71 @@ def build(doc, new, tree, log=print, runner=None, install_guard=True):
     return rec
 
 
+READ_ERRORS = (OSError, RuntimeError, ReferenceError, KeyError, TypeError, AttributeError, ValueError, IndexError)
+
+
 def c1_read(ROOT, np, path):
-    """One flat file: its nuwro_obs branch names, the twelve C1 branches as arrays, and nTotal."""
-    f = ROOT.TFile.Open(path)
+    """One flat file: its nuwro_obs branch names, the twelve C1 branches as arrays, and nTotal. Every read failure is a
+    Stop naming the path (read 1 of rev 11: PyROOT raises OSError on a failed open, AsNumpy raises on a missing
+    column)."""
+    try:
+        f = ROOT.TFile.Open(path)
+    except READ_ERRORS as e:
+        raise Stop(f"ROOT cannot open {path}: {e}")
     if not f or f.IsZombie():
-        raise Stop(f"C-NULL: ROOT cannot open {path}")
+        raise Stop(f"ROOT cannot open {path}")
     try:
         t, nt = f.Get(C1_TREE), f.Get("nTotal")
-        if not t:
-            raise Stop(f"C-NULL: {path} has no {C1_TREE} tree")
-        if not nt:
-            raise Stop(f"C-NULL: {path} has no nTotal")
-        names = sorted(str(b.GetName()) for b in t.GetListOfBranches())
-        ntotal = float(nt.GetVal())
+        names = sorted(str(b.GetName()) for b in t.GetListOfBranches()) if t else None
+        ntotal = float(nt.GetVal()) if nt else None
+    except READ_ERRORS as e:
+        raise Stop(f"cannot read {path}: {e}")
     finally:
         f.Close()
-    d = ROOT.RDataFrame(C1_TREE, path).AsNumpy(list(C1_BRANCHES))
-    return names, {k: np.asarray(d[k]) for k in C1_BRANCHES}, ntotal
+    if names is None:
+        raise Stop(f"{path} has no {C1_TREE} tree")
+    if ntotal is None:
+        raise Stop(f"{path} has no nTotal")
+    missing = [b for b in C1_BRANCHES if b not in names]
+    if missing:
+        raise Stop(f"{path} lacks the C1 branch(es) {missing}")
+    try:
+        d = ROOT.RDataFrame(C1_TREE, path).AsNumpy(list(C1_BRANCHES))
+        arrays = {k: np.asarray(d[k]) for k in C1_BRANCHES}
+    except READ_ERRORS as e:
+        raise Stop(f"cannot read the C1 branches of {path}: {e}")
+    return names, arrays, ntotal
 
 
 def c1_compare(np, fresh, frozen):
-    """C1 on two c1_read() results: the same branch set (exactly the twelve), every branch equal in dtype and values
-    (np.array_equal, equal_nan, as converter_control), at least one entry, and nTotal equal."""
+    """C1 on two c1_read() results, as converter_control: every one of the twelve branches equal in dtype, shape and
+    values (np.array_equal, equal_nan), and nTotal equal; plus at least one entry. Branches beyond the twelve are
+    RECORDED, never gated (read 1 of rev 11: C1 proved the twelve, not the frozen files' whole schema)."""
     (fn, fa, ft), (zn, za, zt) = fresh, frozen
-    want = sorted(C1_BRANCHES)
     eq = {k: bool(fa[k].dtype == za[k].dtype and fa[k].shape == za[k].shape
                   and np.array_equal(fa[k], za[k], equal_nan=True)) for k in C1_BRANCHES}
-    n = int(fa["cc"].size)
-    res = {"branch_names_fresh_ok": fn == want, "branch_names_frozen_ok": zn == want, "n_entries": n,
-           "n_entries_frozen": int(za["cc"].size), "nTotal": ft, "nTotal_frozen": zt, "nTotal_equal": ft == zt,
-           "branches_bitwise_equal": eq}
-    res["pass"] = bool(fn == want and zn == want and n > 0 and n == int(za["cc"].size) and ft == zt
-                       and all(eq.values()))
+    n, nz = int(fa["cc"].size), int(za["cc"].size)
+    res = {"branches_extra_fresh": sorted(set(fn) - set(C1_BRANCHES)),
+           "branches_extra_frozen": sorted(set(zn) - set(C1_BRANCHES)), "n_entries": n, "n_entries_frozen": nz,
+           "nTotal": ft, "nTotal_frozen": zt, "nTotal_equal": ft == zt, "branches_bitwise_equal": eq}
+    res["pass"] = bool(n > 0 and n == nz and ft == zt and all(eq.values()))
     return res
 
 
 def cnull(doc, new, ROOT=None, np=None):
     """The C-NULL control: each frozen reference at its inputs.json digest (whole file), then C1 between the job's
     fresh 135 re-flatten and that reference. Writes cnull/cnull.json (never over one); STOPs on any failure."""
+    out = os.path.join(new, "cnull", "cnull.json")
+    if os.path.lexists(out):                      # before ROOT opens anything
+        raise Stop(f"{out} exists; refusing to overwrite")
     if np is None:
         import numpy as np
     if ROOT is None:
-        import ROOT
-        ROOT.gROOT.SetBatch(True)
-    out = os.path.join(new, "cnull", "cnull.json")
-    if os.path.lexists(out):
-        raise Stop(f"{out} exists; refusing to overwrite")
+        try:
+            import ROOT
+            ROOT.gROOT.SetBatch(True)
+        except (ImportError, OSError, RuntimeError, AttributeError) as e:
+            raise Stop(f"C-NULL: PyROOT is not usable in this environment: {e!r}")
     rec = {"schema": "eav139-order3-cnull/1", "rule": "MP-3b C1 (mp3b_build.py converter_control)", "tree": C1_TREE,
            "branches": list(C1_BRANCHES), "files": {}}
     for k, rel in CNULL_FRESH:
@@ -401,19 +420,25 @@ def cnull(doc, new, ROOT=None, np=None):
             raise Stop(f"C-NULL FAIL {k}: the frozen reference {frozen} is {got}, not {ref['sha256']}")
         if not os.path.isfile(mine) or os.path.islink(mine):
             raise Stop(f"C-NULL FAIL {k}: no fresh {mine}")
-        r = c1_compare(np, c1_read(ROOT, np, mine), c1_read(ROOT, np, frozen))
+        try:
+            pair = c1_read(ROOT, np, mine), c1_read(ROOT, np, frozen)
+        except Stop as e:
+            raise Stop(f"C-NULL FAIL {k}: {e}")
+        r = c1_compare(np, *pair)
         r.update({"fresh": mine, "fresh_sha256": sha256(mine), "frozen": frozen, "frozen_sha256": got})
         rec["files"][k] = r
     rec["pass"] = all(r["pass"] for r in rec["files"].values())
-    fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    except FileExistsError:
+        raise Stop(f"{out} exists; refusing to overwrite (O_EXCL)")
     with os.fdopen(fd, "w") as f:
         f.write(json.dumps(rec, indent=1) + "\n")
     for k, r in rec["files"].items():
         if not r["pass"]:
             off = [b for b, ok in r["branches_bitwise_equal"].items() if not ok]
             raise Stop(f"C-NULL FAIL {k}: branches differ {off}, entries {r['n_entries']} vs {r['n_entries_frozen']}, "
-                       f"nTotal {r['nTotal']} vs {r['nTotal_frozen']}, branch names ok "
-                       f"{r['branch_names_fresh_ok']}/{r['branch_names_frozen_ok']} (cnull/cnull.json)")
+                       f"nTotal {r['nTotal']} vs {r['nTotal_frozen']} (cnull/cnull.json)")
     return rec
 
 

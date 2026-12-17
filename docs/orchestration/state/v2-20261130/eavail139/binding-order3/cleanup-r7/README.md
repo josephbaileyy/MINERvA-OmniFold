@@ -39,24 +39,43 @@ and removes nothing. `run OUT` removes.
 
 The rev-11 submit needs the job root back to its stage state. That means removing the r7 submit's puts (`deploy`, the
 sbatch, `inputs.json`, `binding-files.sha256`) and job 63352965's own files (`verify-before.json`, `code/`, `env/`,
-`tmp/`, `cnull/`, `gen5d/`, `gen5d_fluxfix/`). DIR-RULING-ORDER3-R11-20261217 item 3 asks for one script with literal
-paths only, under its own GO (`CLEANUP_GO=DIR-GO-ORDER3CLEAN-2-YYYYMMDD`) and a cov2d window. Its sha and dry listing go
-to the director first, and the freed bytes go to ops for the pscratch projection.
+`tmp/`, `gen5d/`, `gen5d_fluxfix/`). `cnull/` is MOVED, not removed. DIR-RULING-ORDER3-R11-20261217 item 3 asks for one
+script with literal paths only, under its own GO (`CLEANUP_GO=DIR-GO-ORDER3CLEAN-2-YYYYMMDD`) and a cov2d window. Its sha
+and dry listing go to the director first, and the freed bytes go to ops for the pscratch projection.
 
-- **The form** is 1b's: one ssh, the local gates (GO, ledger ack for lane=limitation-resolver with no RS5 window, a Linux
-  fleet host listed once in fleet-hosts.txt at HEAD). Modes: `plan`, `dry OUT` (every check, the listing,
-  `target-bytes`; removes nothing), `run OUT`.
-- **The remote fence:** squeue shows no `eav139_` and no `ensll5d*` job. The RS5 match is the prefix `ensll5d`, in the
-  ledger gate too. The r7 scripts' `ensll5d_` missed today's `ensll5ddbg_rerun`; a test case covers it.
+- **The form** is 1b's: one ssh, the local gates (GO, ledger ack, a Linux fleet host listed once in fleet-hosts.txt at
+  HEAD). Modes: `plan`, `dry OUT` (every check, the listing, the bytes, the inventory digest; removes nothing),
+  `run OUT` (needs `CLEANUP_INVENTORY`).
+- **The ledger gate** parses each OPEN row's fields as `key=value`. The ack's `lane` must be exactly
+  `limitation-resolver`. Any other OPEN window whose `lane` is `ens-build`, or whose `families` list names a job starting
+  `ensll5d`, refuses. A row that does not parse (a token with no `=`, a repeated key, no `lane` or `families`) refuses.
+- **The remote fence:** squeue shows no `eav139_` and no `ensll5d*` job, checked first and again just before the move
+  and the removals (read 1: one snapshot left a gap). The RS5 match is the prefix `ensll5d`; the r7 scripts'
+  `ensll5d_` missed today's `ensll5ddbg_rerun`.
 - **Identity before removal:** each target exists and is not a symlink. Deploy HEAD = M `57fc46c0`. The sbatch,
   `inputs.json`, `binding-files.sha256`, `verify-before.json` and `cnull/cnull_p1.root` are at their digests, which come
   from the committed receipts (`../receipts/job-r7-20261217T092440Z/`, `../receipts/fetch-r7-20261217T093524Z/`;
   `cnull_p1.root` from the STOP line).
-- **Kept:** `staged/`, `STAGE-PASS.txt`, `stage/` and every `job-<id>.out/.err`. The staged fingerprint must be equal
-  before and after, and the marker byte-equal.
-- **Tests** (`tests-2.txt`, driver `cleanup2_tests.py`, 41 cases): dry and run on a fake root. Run removes exactly the 11
-  targets, does not follow a symlink inside `env/`, and reports freed = target bytes. Refusals with nothing removed:
-  squeue eav139/ensll5ddbg, a wrong digest or a symlink on each file, each missing or linked dir, the wrong HEAD, the
-  marker, no staged/, a bad mode. Local gate cases: the 1b GO, no GO, a bad ack, an ack not open, released or of
-  another lane, an RS5 window (`ens-build`, `ensll5ddbg_`), and usage.
-
+- **The run removes only what the dry listed** (read 1): the dry prints `inventory-sha256`, a digest of
+  `find -printf '%y %s %T@ %p'` over every target, deploy included. The run must be given it as `CLEANUP_INVENTORY` and
+  refuses before any change if the digest differs. The dry also prints deploy's `git status --porcelain --ignored`
+  (with `--no-optional-locks`, so the index is not rewritten), so untracked or ignored files are seen before the GO.
+- **cnull is kept** (read 1: the r7 pair, a fresh 135 re-flatten from the job and its frozen reference, is the only
+  real pair for the C1 compare). One `mv -T` moves `cnull/` to `/pscratch/sd/j/josephrb/eav139-order3-r7-cnull-20261217/`
+  on the same file system, so no bytes are copied. The kept dir must not exist before. The kept `cnull_p1.root` is
+  re-hashed after the move. Whether a C1 probe runs on that pair is the director's decision; the cleanup only keeps it.
+- **Kept in place:** `staged/`, `STAGE-PASS.txt`, `stage/` and every `job-<id>.out/.err`. The staged fingerprint must
+  be equal before and after, and the marker byte-equal.
+- **Bytes:** `target-bytes-apparent` (du --apparent-size) and `target-bytes-allocated` (du -B1) for the ten removed
+  targets, and `kept-cnull-bytes-apparent`. The run repeats them as `freed-bytes-*`. Ops' projection should use the
+  allocated figure.
+- **A failed run:** exit 6 or 9 after the line `REMOVING` in `remote.txt` can mean a partial removal, or cnull already
+  moved. Do not rerun. The reconciliation is a read-only listing of the job root and the kept dir, under its own GO.
+- **Tests** (`tests-2.txt`, driver `cleanup2_tests.py`, 60 cases): dry and run on a fake root. The run removes exactly
+  the 10 targets, moves cnull whole, does not follow a symlink inside `env/`, and reports freed = target bytes.
+  Refusals with nothing removed or moved: squeue eav139/ensll5ddbg at the first check and an ensll5d job at the second,
+  the kept dir existing, a run with no inventory, a wrong one, or a file added or grown after the dry, a wrong digest or
+  a symlink on each file, each missing or linked dir, the wrong HEAD, the marker, no staged/, a bad mode. The local gate
+  cases are the 1b GO, no GO, a bad ack, an ack not open, released, of another lane or of `limitation-resolver-debug`, a
+  repeated lane key, an unparsable row, an RS5 window (`ens-build` alone, `ensll5ddbg_`, a second family `ensll5d_b`),
+  a run with no `CLEANUP_INVENTORY`, and usage. A family that only contains `ensll5d` passes.

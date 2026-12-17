@@ -873,7 +873,10 @@ rc 0 and the right counts (250000 and 100000 events). The job then stopped at
   `RDataFrame("nuwro_obs").AsNumpy` and `nTotal`, as `converter_control` does.
   - The twelve branches are named in code: `cc pt pz eavail W weight Enu Q2 q0 q3 dyn hitnuc`. A test holds them equal to
     the C1 record's keys, to `mp3b_build.py`'s `FLAT_BRANCHES` and to the 135 macro's `Branch()` calls.
-  - Both files must hold exactly those branches, at least one entry and equal `nTotal`.
+  - Both files must hold those twelve, at least one entry and equal `nTotal`. Further branches are recorded in
+    `cnull.json`, not gated (read 1, item 3: C1 proved the twelve, not the frozen files' whole schema).
+  - Every PyROOT failure (open, no tree, no `nTotal`, a missing column, the import itself) is a `Stop` naming the file,
+    so the job prints `[STOP] C-NULL FAIL <p1|supp>: ...` and never a bare traceback (read 1, item 7).
   - Each FROZEN reference keeps its whole-file digest check, before ROOT opens anything.
   - It writes `cnull/cnull.json` (never over one) with every per-branch result and both files' digests. It prints the
     same `C-NULL PASS p1 <ref> supp <ref> <UTC>` line, so the fetch's evidence check is unchanged.
@@ -890,24 +893,51 @@ rc 0 and the right counts (250000 and 100000 events). The job then stopped at
     after the compare.
 - **(c) A real pair, locally.** None is reachable. The fleet holds no flat, raw or cnull ROOT file (a find over
   /home/agent, /srv, /data, /mnt, 2026-12-17), and it has no ROOT, PyROOT or uproot. The r7 `cnull_p1.root` stays on
-  NERSC, because the fetch tars no `*.root`.
+  NERSC, because the fetch tars no `*.root`. Cleanup 2 keeps that pair (see below), so a real C1 probe stays possible.
   - The tests run the compare on numpy arrays behind a stand-in for PyROOT's interface. They test the logic, not the
     premise.
   - The laptop's homebrew ROOT is not reachable from the fleet.
 - **(d)** The D01 sweep of the other launch packages is a separate record (due 2026-12-18T12:00Z).
 - **(e)** A HIGH-floor second read of the launch diff before the GO, through ops' reader tiers.
 
+**Read 1** (`reads/read9-*`: codex-school gpt-6.2-sol, effort high, on `4790a207`, 2026-12-17T10:00Z; prot check CLEAN,
+P01 PASS). VERDICT: UNSAFE, 9 findings. Dispositions:
+1. BLOCKER, two invalid mutants. FIXED. `CNULL_NO_NTOTAL_OK` raised AttributeError and `CNULL_RECORD_OVERWRITE` hit
+   O_EXCL's FileExistsError, so both were ERRORs. `c1_read` now tests `nTotal` after the read, the O_EXCL open's error
+   is a `Stop`, and the record test asserts ROOT never opened. The same pass found three more ERROR mutants the read did
+   not name (`C1_NAN_UNEQUAL`, `CNULL_SUPP_SKIPPED`, `ENV139_SHARED`). The pass-expecting tests now turn any exception
+   into a FAIL (`passing()`, `stop_of()`, `find` for the ordering asserts). All 19 C1/CNULL build rows and the 4 rev-11
+   sbatch rows were spot-checked on a scratch copy against their test classes: each a FAIL, no ERROR. The full run is
+   the slot's.
+2. MAJOR, the cleanup deleted the real r7 pair. FIXED. Cleanup 2 moves `cnull/` whole to a kept dir. A C1 probe on it
+   is a separate director decision.
+3. MAJOR, the exact branch set. FIXED, as above: the twelve must be present; extras are recorded.
+4. MAJOR, the cleanup's unverified contents and squeue gap. FIXED. The dry's inventory digest binds the run, deploy's
+   git status (ignored and untracked included) is printed, and squeue is checked again just before the first change.
+5. MAJOR, the ledger regex. FIXED. Fields are parsed as `key=value`, the lane is compared exactly, families are split on
+   commas and matched by prefix, and an unparsable OPEN row refuses.
+6. MAJOR, the submit wrapper's pin. OPEN until the GO package. A new submit driver pins the final connect sha and goes
+   to the director by sha before it runs; the r7 `fetch.sh` is not reused for the submit.
+7. MINOR, PyROOT exceptions. FIXED, as above, with tests for a raised open, an AsNumpy missing column and a failed import.
+8. MINOR, a partial removal after exit 6 or 9. FIXED (documented). The run prints `REMOVING` before its first change; a
+   failure after that line is reconciled read-only under its own GO, never by a rerun.
+9. MINOR, apparent bytes. FIXED. Apparent and allocated bytes are both reported; ops' projection uses allocated.
+
+The same fixes found two SBatch assertions that were already failing at `4790a207` (the conda-step count and the
+`GENIE_COMPAT` count, both now 3 with the cnull and 139 steps). They are fixed here, before any slot run of the suite.
+
 **Connect.** Regenerated: only the two FILES_SHA lines (the driver, the job script) change. The stage connect is
 byte-identical. The `login-pins.txt` ACTIVE-FILES line follows.
 
 **Cleanup 2** (`cleanup-r7/o3r7-cleanup-2.sh`, the director's item 3).
 - It removes what the submit and the job left, so the connect's job-root check can pass. That is `deploy`, the
-  sbatch, `inputs.json`, `binding-files.sha256`, `verify-before.json`, `code/`, `env/`, `tmp/`, `cnull/`, `gen5d/`
-  and `gen5d_fluxfix/`.
+  sbatch, `inputs.json`, `binding-files.sha256`, `verify-before.json`, `code/`, `env/`, `tmp/`, `gen5d/` and
+  `gen5d_fluxfix/`. It MOVES `cnull/` to `/pscratch/sd/j/josephrb/eav139-order3-r7-cnull-20261217/` (read 1, item 2).
 - It names literal paths only, and makes one ssh. Every target is identity-checked first: the deploy HEAD = M
   `57fc46c0`, and the five files at their receipt digests, `cnull_p1.root` included.
 - `staged/`, `STAGE-PASS.txt`, `stage/` and the job outputs stay. The staged fingerprint is taken before and after.
-- `dry` prints `target-bytes`, the figure for ops' pscratch projection.
+- `dry` prints apparent and allocated target bytes (ops' projection uses allocated) and an inventory digest, which the
+  run must be given (`CLEANUP_INVENTORY`). The detail is in `cleanup-r7/README.md`.
 - Its squeue and ledger RS5 fences match the prefix `ensll5d`. The r7 cleanup's `ensll5d_` missed today's
   `ensll5ddbg_rerun`, and a test case now covers it.
 - It runs under its own GO (`DIR-GO-ORDER3CLEAN-2-YYYYMMDD`) and a cov2d window.
