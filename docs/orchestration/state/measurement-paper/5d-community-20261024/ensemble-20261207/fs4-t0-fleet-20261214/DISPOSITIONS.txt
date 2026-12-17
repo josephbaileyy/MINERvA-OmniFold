@@ -1,0 +1,37 @@
+Read 3 (reads/read3-codex-school-fullgo-fixes-20261216, codex-school gpt-6.2-sol high, FAIL): dispositions.
+The review cap applies (DIR-RULING-T0-FULL-PRICING-20261216: one delta read; the director, 2026-12-16: no read 4). Each
+item is either fixed, with a STOP test and a mutant or test, or accepted with a reason and a KNOWN_ISSUES row.
+Code at 33e12851 (receipt run: test_reprice_t0_full 24 OK, test_t0_fleet 61 OK, mutants-run7.txt 11/11 killed).
+
+BLOCKER, the launcher accepts a passing full-go.txt for a receipt with no timing stamps: FIXED.
+  connect_fs4_t0.sh requires exactly 16 .start and 16 .end stamps directly under node-0/ and node-1/, and the reprice
+  record must name this receipt= and smoke_job= besides full-go.txt's blob, pass true inside gate, and the schema.
+  STOP test: test_t0_fleet.py Launcher.test_full_go_refusals, subtests "no timing stamps (read3 BLOCKER)" and
+  "7 stamps per node". Mutant: gostamps (drops the 16/16 check), KILLED by test_full_go_refusals in mutants-run7.txt.
+  Residual ACCEPTED (KNOWN_ISSUES 139): the launcher does not re-price, so a hand-written record naming the right blob
+  passes. The price check is reprice_t0_full.py --check at the repricing commit, carried in the full GO request.
+
+MAJOR 1, no timing files at all exited 3, not R1's 8: FIXED.
+  price() raises NoRate (exit 8, nothing written) when the stamps are not on both nodes, and for any row without a
+  finished pair. Test: test_reprice_t0_full.py test_a_smoke_row_without_an_end_has_no_rate_exit_8_and_nothing_written
+  (subtests: both C3 rows dropped, one row dropped, every row dropped; each asserts exit 8 and an empty --out-dir).
+
+MAJOR 2, the launcher and the tool disagreed on node paths (node-00/a.end; node-0/archive/.../STOP): FIXED.
+  Both now refuse any STOP or FAILED anywhere under log-smoke/ and any node-* name but node-0/ and node-1/, and both
+  take stamps only directly under those. Tests: test_t0_fleet "a node-00 directory", "a STOP deeper under a node",
+  "a node's STOP", "a node's FAILED"; test_reprice_t0_full test_a_node_directory_alias_refuses,
+  test_a_stop_deeper_under_a_node_refuses. Mutants: gonodestop and gonodedir, KILLED in mutants-run7.txt.
+
+MAJOR 3, --check could certify different bytes (CRLF; a working-tree record masking HEAD): FIXED.
+  --check compares bytes, read from HEAD when --out-dir is in a git checkout, and refuses an uncommitted change. Test:
+  test_reprice_t0_full test_a_passing_smoke_prices_and_writes_only_with_write (--check OK, then CHECK FAIL for an
+  edited full-go.txt, a CRLF full-go.txt, an edited record, and a CRLF record).
+
+MAJOR 4, the rounding test allowed the old per-node rounding: FIXED.
+  The record carries unrounded node values and total_node_h_raw. Test: test_total_and_max_are_rounded_up_after_summing
+  asserts total == ceil4(raw sum), max == ceil4(raw max), and that the fixture's node values are off the 1e-4 grid
+  (with per-node rounding the emitted values would sit on the grid and the first assertion would fail).
+
+MINOR, the readout can run past its 600 s reserve, so the charge can exceed the computed reserve: ACCEPTED
+  (KNOWN_ISSUES 140). The TimeLimit bounds the charge at 8 x 0:45 = 6.0 GPU node-h, and the window hold stays 6.0
+  (ops, 2026-12-16). Test: test_the_reserve_is_clamped_at_the_timelimits_6_0.

@@ -37,6 +37,8 @@ mk = importlib.util.module_from_spec(_mk)
 _mk.loader.exec_module(mk)
 CONNECT, LOGIN, FETCH = HERE / "connect_fs4_t0.sh", HERE / "login_t0.sh", HERE / "fetch_t0.sh"
 LINUX = sys.platform.startswith("linux")
+#: full-go.txt's fixed sixth line (connect_fs4_t0.sh GRE; DIR-RULING-T0-FULL-PRICING-20261216 R2)
+GATE_LINE = "gate=lanes_only_excludes_pre_t0_300s_and_readout_600s"
 FAMS = {"deploy": "DEPLOY", "queue": "QUEUE", "smoke": "SMOKE", "full": "FULL", "fetch smoke": "FETCHSMOKE",
         "fetch full": "FETCHFULL"}
 JOBN = {"smoke": "fs4_t0_smoke", "full": "fs4_t0_full"}
@@ -439,7 +441,7 @@ class Launcher(unittest.TestCase):
 
     # --- full-go
     def write_full_go(self, m=None, job="4242", total="2.5", mx="0.40", readout="0", done=None, extra=(), commit=True,
-                      text=None, pass_check=None):
+                      text=None, pass_check=None, record="ok", stamps=8):
         rr = "docs/orchestration/rcpt/fetch-smoke"
         r = self.d / rr
         (r / "root/log-smoke").mkdir(parents=True, exist_ok=True)
@@ -447,12 +449,30 @@ class Launcher(unittest.TestCase):
         (r / "root/log-smoke/READOUT").write_text(readout + "\n")
         (r / "root/log-smoke/DONE").write_text((done or f'{{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "{job}"}}') + "\n")
         (r / f"root/fs4_t0_smoke_{job}.out.txt").write_text("x\n")
+        for k in range(2):                       # the smoke's 16 rows: a .start and an .end each, 8 per node
+            for i in range(stamps):
+                (r / f"root/log-smoke/node-{k}").mkdir(parents=True, exist_ok=True)
+                (r / f"root/log-smoke/node-{k}/row{i}.start").write_text("1765900000.0\n")
+                (r / f"root/log-smoke/node-{k}/row{i}.end").write_text("1765900450.0\n")
         for e in extra:
+            (r / "root/log-smoke" / e).parent.mkdir(parents=True, exist_ok=True)
             (r / "root/log-smoke" / e).write_text("x\n")
         g = self.pkg / "full-go.txt"
         g.write_text(text if text is not None else
-                     f"M={m or self.m}\nsmoke_job={job}\nreceipt={rr}\ntotal_nodeh={total}\nmax_node_nodeh={mx}\n")
+                     f"M={m or self.m}\nsmoke_job={job}\nreceipt={rr}\ntotal_nodeh={total}\nmax_node_nodeh={mx}\n{GATE_LINE}\n")
+        # reprice_t0_full.py's record (json.dumps indent=1, sort_keys): the launcher needs its blob, pass and schema lines
+        data = g.read_bytes()
+        blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+        if record is not None:
+            blob = "0" * 40 if record == "wrong blob" else blob
+            ok = "false" if record == "failed" else "true"
+            (self.pkg / f"reprice-{job}.txt").write_text(
+                f'{{\n "full_go_blob": "{blob}",\n "gate": {{\n  "1.4_x_total": 1.0,\n  "pass": {ok}\n }},\n'
+                f' "receipt": "{rr}",\n "schema": "fs4-t0-reprice/1",\n "smoke_job": "{job}",\n'
+                f' "total_nodeh": {total}\n}}\n')
         if commit:
+            if record is not None:
+                git(self.d, "add", "-f", f"pkg/reprice-{job}.txt")
             git(self.d, "add", "-f", "pkg/full-go.txt", rr)
             git(self.d, "commit", "-q", "-m", "full-go")
 
@@ -461,24 +481,38 @@ class Launcher(unittest.TestCase):
         cases = [
             ("absent", None, "no committed full-go.txt"),
             ("another M", dict(m="1" * 40), "it names M="),
-            ("over the total", dict(total="2.86"), "fails the gate"),
+            ("over the total (1.4 x 4.0 = 5.6)", dict(total="4.0"), "fails the gate"),
+            ("just over the total (1.4 x 3.9286 > 5.5)", dict(total="3.9286"), "fails the gate"),
             ("over per node", dict(mx="0.51"), "fails the gate"),
             ("readout 1", dict(readout="1"), "READOUT is [1]"),
             ("DONE of 15", dict(done='{"mode": "smoke", "tasks": 16, "ended": 15, "rc": 0, "job": "4242"}'), "DONE is not"),
             ("DONE of another job", dict(done='{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "1"}'), "DONE is not"),
             ("a STOP", dict(extra=("STOP",)), "left log-smoke/STOP"),
             ("a FAILED", dict(extra=("FAILED",)), "left log-smoke/FAILED"),
+            ("a node's STOP", dict(extra=("node-1/STOP",)), "the smoke left a STOP"),
+            ("a node's FAILED", dict(extra=("node-0/FAILED",)), "the smoke left a STOP"),
+            ("no reprice record", dict(record=None), "no committed reprice-4242.txt"),
+            ("no timing stamps (read3 BLOCKER)", dict(stamps=0), "not 16 16"),
+            ("7 stamps per node", dict(stamps=7), "not 16 16"),
+            ("a node-00 directory", dict(extra=("node-00/a.end",)), "node directory other than node-0/node-1"),
+            ("a STOP deeper under a node", dict(extra=("node-0/archive/STOP",)), "the smoke left a STOP"),
+            ("a record of another full-go.txt", dict(record="wrong blob"), "is not the passing record"),
+            ("a failing record", dict(record="failed"), "is not the passing record"),
             ("pass-check failed", dict(pass_check="pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=40 tar_members=39\n"), "pass-check did not pass"),
-            ("six lines", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\nx=1\n"), "not the five-line form"),
-            ("receipt with ..", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/../rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\n"), "not a plain repo path"),
-            ("receipt elsewhere", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/none\ntotal_nodeh=2\nmax_node_nodeh=0.4\n"), "no committed pass-check.txt"),
+            ("five lines (no gate line)", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\n"), "not the six-line form"),
+            ("seven lines", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\n{GATE_LINE}\nx=1\n"), "not the six-line form"),
+            ("another gate line", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\ngate=lanes_and_pre_t0\n"), "not the six-line form"),
+            ("receipt with ..", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/../rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\n{GATE_LINE}\n"), "not a plain repo path"),
+            ("receipt elsewhere", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/none\ntotal_nodeh=2\nmax_node_nodeh=0.4\n{GATE_LINE}\n"), "no committed pass-check.txt"),
         ]
         for name, kw, want in cases:
             with self.subTest(case=name):
-                git(self.d, "rm", "-rq", "--cached", "--ignore-unmatch", "pkg/full-go.txt", "docs/orchestration/rcpt")
+                git(self.d, "rm", "-rq", "--cached", "--ignore-unmatch", "pkg/full-go.txt", "pkg/reprice-4242.txt",
+                    "docs/orchestration/rcpt")
                 git(self.d, "commit", "-q", "--allow-empty", "-m", "reset")
                 shutil.rmtree(self.d / "docs/orchestration/rcpt", ignore_errors=True)
                 (self.pkg / "full-go.txt").unlink(missing_ok=True)
+                (self.pkg / "reprice-4242.txt").unlink(missing_ok=True)
                 if kw is not None:
                     self.write_full_go(**kw)
                 self.refuses(8, self.mode_args("full"), want)
@@ -495,10 +529,29 @@ class Launcher(unittest.TestCase):
         self.assertIn("full-go: M, smoke job 4242", out)
 
     def test_the_gate_edges(self):
+        """DIR-RULING-T0-FULL-PRICING-20261216: 1.4 x total <= 5.5 (was 4.0); per node <= 0.5 unchanged."""
         self.lock(token("full"))
-        self.write_full_go(total="2.8571", mx="0.5")
+        self.write_full_go(total="3.9285", mx="0.5")   # 1.4 x 3.9285 = 5.4999
         rc, out = self.run_c(*self.mode_args("full"))
         self.assertEqual(rc, 0, out)
+        self.assertIn("repricing 1.4 x 3.9285 <= 5.5", out)
+
+    def test_the_total_gate_stops_at_5_6_and_passes_at_5_4(self):
+        """The director's STOP test: a repricing of 1.4 x total = 5.6 refuses; 5.4 passes (and 2.86, refused under
+        the old 4.0, now passes)."""
+        for total, want_rc in (("4.0", 8), ("3.8571", 0), ("2.86", 0)):
+            with self.subTest(total=total):
+                self.lock(token("full"))
+                git(self.d, "rm", "-rq", "--cached", "--ignore-unmatch", "pkg/full-go.txt", "pkg/reprice-4242.txt",
+                    "docs/orchestration/rcpt")
+                git(self.d, "commit", "-q", "--allow-empty", "-m", "reset")
+                shutil.rmtree(self.d / "docs/orchestration/rcpt", ignore_errors=True)
+                self.write_full_go(total=total, mx="0.45")
+                if want_rc:
+                    self.refuses(want_rc, self.mode_args("full"), f"fails the gate (1.4 x {total} <= 5.5")
+                else:
+                    rc, out = self.run_c(*self.mode_args("full"))
+                    self.assertEqual(rc, 0, out)
 
     # --- a real step: OUT, its files, what is sent
     def test_a_step_sends_the_hashed_login_and_records_the_out(self):
