@@ -4,7 +4,9 @@
 # into gates, at ruling C's terms (step4/t0-fix/README.md) and STEP-A-PLAN.md's: the NEW root fs4-20261210b and its
 # deploy, the queue's 15 sums, the three input pins; smoke = GPU debug, 2 nodes, 00:30:00 with CAP_LEFT 0.60 and the F0b
 # product; full = GPU regular, 8 nodes, 00:45:00, CAP_LEFT 4.0 (DIR-ORDER-T0-GPU-REBIND-20261215: SB with each mode's
-# -N and -q overrides the job script's CPU header; Slurm reads back gpu_debug / gpu_regular, Features=gpu on m3246_g).
+# -N and -q overrides the job script's CPU header; Slurm reads back gpu_debug / gpu_regular, Features=gpu&a100 on m3246_g).
+# A2 (DIR-RULING-T0-A2-20261217): Features is read as Perlmutter prints it (gpu&a100, the A1 smoke's receipt), and the
+# smoke and full modes first pass a pscratch quota gate (space and inodes) for their declared NEED.
 # Each mode is its own GO and
 # window; nothing chains. Any failed check prints "STOP: <why>" and exits nonzero; a pass ends "<MODE>-OK ...".
 # The SUMS block below is GENERATED (make_t0_fleet.py): the deploy's bound files' blobs at M, checked against M by the
@@ -13,6 +15,7 @@
 # reads stdin cannot eat the rest of the script (bash -s), and every child's stdin is /dev/null.
 {
 set -u
+shopt -u nocasematch nocaseglob   # read6 (A2): an inherited BASHOPTS cannot make a match case-blind
 MODE=${1:-}; M=${2:-}
 exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
@@ -37,6 +40,10 @@ SMOKE_TASKS=16            # smoke.tsv's rows (STEP-A-PLAN.md: smoke 16 [8, 8])
 # --constraint=cpu --qos.
 SB=(-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue)
 LANES=8                   # the job's T0_LANES (1-8; DIR-ORDER-T0-GPU-REBIND-20261215 (2)): a cap is a commit here
+FRE='^gpu(&a100)?$'       # Slurm's Features readback of -C gpu: "Features=gpu&a100" on Perlmutter (receipts/smoke-20261217T133037Z)
+# pscratch NEED per mode (DIR-RULING-PSCRATCH-20261217, accepted bounds): smoke 0.1 GiB / 400 inodes, full 0.5 GiB / 1500.
+SMOKE_NEED_B=107374183; SMOKE_NEED_I=400; FULL_NEED_B=536870912; FULL_NEED_I=1500
+QUOTA_PCT=90              # pscratch stays <= 90% of quota after the job (the director, 2026-12-04; eav139 order3's rule)
 stop() { local rc=$1; shift; echo "STOP: $*"; exit "$rc"; }
 echo "fs4-t0 login: mode=$MODE M=$M host=$(hostname) start=$(date -u +%FT%TZ)"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop 2 "M is not 40 hex"
@@ -125,29 +132,146 @@ for p, w in zip(a[::2], a[1::2]):
   echo "pins: $(( $# / 2 )) input files ok"
 }
 submit() {   # submit <job name> <QOS ERE> <nodes> <TimeLimit> <sbatch args...>: one sbatch, Slurm's readback, scancel on a mismatch
-  local jn=$1 qre=$2 nn=$3 tl=$4 out rc id rb q n t j i a f
+  local jn=$1 qre=$2 nn=$3 tl=$4 out rc id q n t j i a f src prc sc
   shift 4
   trap '' INT TERM HUP      # the sbatch and its readback are not split by a signal; timeout's -k 10 still ends us
-  out=$(/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" T0_LANES="$LANES" sbatch "$@" 2>&1); rc=$?
+  # every status is taken in an if (read5: nothing here depends on bash -e being off), and once a job id exists every
+  # path either prints SUBMITTED after a full match or reaches scancel
+  if out=$(/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" T0_LANES="$LANES" sbatch "$@" 2>&1); then rc=0; else rc=$?; fi
   echo "$out"; echo "sbatch_rc=$rc"
   id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p')
   [ -n "$id" ] || stop 5 "no job id from sbatch (rc $rc)"
   [ "$(printf '%s\n' "$id" | awk 'END { print NR }')" = 1 ] || stop 5 "sbatch printed more than one job id"
-  rb=$(scontrol show job "$id" | tr ' ' '\n' | grep -E '^(JobId|JobName|Account|QOS|NumNodes|TimeLimit|Features)=')
-  echo "$rb"
-  squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D'
-  i=$(printf '%s\n' "$rb" | sed -n 's/^JobId=//p'); j=$(printf '%s\n' "$rb" | sed -n 's/^JobName=//p')
-  q=$(printf '%s\n' "$rb" | sed -n 's/^QOS=//p'); n=$(printf '%s\n' "$rb" | sed -n 's/^NumNodes=//p')
-  t=$(printf '%s\n' "$rb" | sed -n 's/^TimeLimit=//p'); a=$(printf '%s\n' "$rb" | sed -n 's/^Account=//p')
-  f=$(printf '%s\n' "$rb" | sed -n 's/^Features=//p')
-  if [ "$rc" = 0 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [ "$f" = gpu ] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
+  # read4/read5 (A2): scontrol's stdout only (the A1 smoke read its readback through a pipe, so stdout is proven), from
+  # a file; its exit must be 0; the bytes must be printable ASCII or newline; tokens split on space and newline (the A1
+  # receipt's own form), and each of the seven keys must be exactly one token's key. Anything else is a mismatch.
+  if scontrol show job "$id" > "$T/scontrol.out" 2> "$T/scontrol.err"; then src=0; else src=$?; fi
+  echo "scontrol_rc=$src"
+  if [ -s "$T/scontrol.err" ]; then echo "scontrol stderr:"; head -c 4096 "$T/scontrol.err" | cat -v || true; fi
+  if "$NPY" -I -c 'import sys
+K = ("JobId", "JobName", "Account", "QOS", "NumNodes", "TimeLimit", "Features")
+with open(sys.argv[1], "rb") as fh:
+    raw = fh.read(65537)
+if len(raw) > 65536:
+    print("readback over 64 KiB"); sys.exit(1)
+if any(not (32 <= c < 127 or c == 10) for c in bytearray(raw)):
+    print("readback has a byte outside printable ASCII"); sys.exit(1)
+seen = dict((k, []) for k in K)
+for tok in raw.decode("ascii").split():
+    k, eq, v = tok.partition("=")
+    if eq and k in seen:
+        seen[k].append(v)
+for k in K:
+    for v in seen[k]:
+        print(k + "=" + v)
+bad = [k for k in K if len(seen[k]) != 1]
+if bad:
+    print("readback keys not exactly once: " + " ".join(bad)); sys.exit(1)
+with open(sys.argv[2], "w") as fh:
+    fh.write("".join(seen[k][0] + "\n" for k in K))' "$T/scontrol.out" "$T/readback.vals" > "$T/readback.txt" 2>&1; then prc=0; else prc=$?; fi
+  cat "$T/readback.txt" || true
+  squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D' || echo "squeue_rc=$?"
+  # read6 (A2): the values come only from the parser's own file, read by builtins inside the if (no external command,
+  # no errexit exit between here and scancel)
+  if [ "$rc" = 0 ] && [ "$src" = 0 ] && [ "$prc" = 0 ] && { IFS= read -r i && IFS= read -r j && IFS= read -r a && IFS= read -r q && IFS= read -r n && IFS= read -r t && IFS= read -r f; } < "$T/readback.vals" && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [[ $f =~ $FRE ]] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
     echo "SUBMITTED JobId=$id JobName=$jn Account=$a QOS=$q NumNodes=$n TimeLimit=$t Features=$f"
     return 0
   fi
-  scancel "$id"; sc=$?; echo "scancel_rc=$sc"
-  [ "$sc" = 0 ] || stop 5 "Slurm's readback of $id is not $jn / m3246_g / gpu / $qre / $nn nodes / $tl (rc $rc), and scancel exited $sc: the job may still be queued"
-  stop 5 "Slurm's readback of $id is not $jn / m3246_g / gpu / $qre / $nn nodes / $tl (rc $rc): cancelled"
+  if scancel "$id"; then sc=0; else sc=$?; fi
+  echo "scancel_rc=$sc"
+  [ "$sc" = 0 ] || stop 5 "Slurm's readback of $id is not $jn / m3246_g / $FRE / $qre / $nn nodes / $tl, one of each (rc $rc, scontrol $src, parse $prc), and scancel exited $sc: the job may still be queued"
+  stop 5 "Slurm's readback of $id is not $jn / m3246_g / $FRE / $qre / $nn nodes / $tl, one of each (rc $rc, scontrol $src, parse $prc): cancelled"
 }
+quota_ok() {   # quota_ok <need bytes> <need inodes>: showquota's one pscratch row; after the job, used + NEED stays
+  # <= QUOTA_PCT% of quota in space AND inodes. Each printed figure may be rounded, so used counts one display unit more
+  # and quota one less (eav139 order3, read b3-p-r2). Read4-6 (A2): stdout and stderr each to its own file (no byte
+  # dropped by a command substitution, and never merged, so one stream cannot splice into a line of the other: read6);
+  # the table may be on either (the receipts were captured 2>&1, so either is accepted: the director, 2026-12-17) but on
+  # exactly one; each stream at most 64 KiB of printable ASCII. That stream must hold ONE table: a border, the header,
+  # a border, rows that each match every cell, a closing border; no table-shaped line (| or +, however indented)
+  # outside it; exactly one row whose filesystem cell is pscratch.
+  # Figures are bounded decimals compared in exact integers; the pscratch row's printed percents must agree with its
+  # figures (a sanity check on columns, deliberately loose: one display unit on each of the three values). Anything
+  # else STOPs (no override). Every status is taken in an if.
+  local rc v
+  if showquota > "$T/showquota.out" 2> "$T/showquota.err"; then rc=0; else rc=$?; fi
+  head -c 65536 "$T/showquota.out" 2> /dev/null | cat -v || true
+  if [ -s "$T/showquota.err" ]; then echo "showquota stderr:"; head -c 65536 "$T/showquota.err" 2> /dev/null | cat -v || true; fi
+  [ "$rc" = 0 ] || stop 6 "showquota exited $rc"
+  if v=$("$NPY" -I -c 'import re, sys
+from fractions import Fraction as F
+def no(why):
+    print(why); sys.exit(1)
+opath, epath, nb, ni, pct = sys.argv[1:6]
+if not all(re.match(r"^[0-9]{1,12}\Z", x) for x in (nb, ni, pct)): no("quota_ok arguments are not small integers")
+nb, ni, pct = int(nb), int(ni), int(pct)
+def stream(path, name):
+    with open(path, "rb") as fh:
+        raw = fh.read(65537)
+    if len(raw) > 65536: no("showquota printed more than 64 KiB on " + name)
+    if any(not (32 <= c < 127 or c == 10) for c in bytearray(raw)): no("showquota printed a byte outside printable ASCII on " + name)
+    return raw.decode("ascii").split("\n")
+def tabled(l):   # a table-shaped line, however indented (read6)
+    return l.lstrip(" ").startswith(("|", "+"))
+out, err = stream(opath, "stdout"), stream(epath, "stderr")
+# read6 (A2): the streams are never merged, so no write on one can land inside a line of the other. The table must be
+# on exactly one stream (stdout, or stderr alone); the other may carry only lines that are not table-shaped.
+has = [n for n, ls in (("stdout", out), ("stderr", err)) if any(tabled(l) for l in ls)]
+if len(has) != 1: no("showquota table lines on %s, not exactly one stream" % (" and ".join(has) or "neither stream"))
+lines = out if has == ["stdout"] else err
+c = r"\s*\|\s*"
+head = "^\\|" + c.join(["\\s*File system", "Space used", "Space quota", "Space used \\(%\\)", "Inode used", "Inode quota",
+                         "Inode used \\(%\\)"]) + "\\s*\\|$"
+border = re.compile(r"^\+(-+\+){7}$")
+num = r"(0|[1-9][0-9]{0,5})(?:\.([0-9]{1,4}))?"
+pc = r"(0|[1-9][0-9]{0,2})(?:\.([0-9]))?%"
+row = re.compile("^\\|\\s*([a-z]+)" + c + num + "(B|KiB|MiB|GiB|TiB|PiB)" + c + num + "(B|KiB|MiB|GiB|TiB|PiB)" + c + pc + c
+                 + num + "(K|M|G|)" + c + num + "(K|M|G|)" + c + pc + "\\s*\\|$")
+hs = [i for i, l in enumerate(lines) if re.match(head, l)]
+if len(hs) != 1: no("showquota has no single header line")
+h = hs[0]
+if h < 1 or h + 1 >= len(lines) or not border.match(lines[h - 1]) or not border.match(lines[h + 1]):
+    no("showquota header is not between two border lines")
+e = h + 2
+while e < len(lines) and not border.match(lines[e]):
+    e += 1
+if e >= len(lines): no("showquota table has no closing border")
+ms = []
+for l in lines[h + 2:e]:
+    m = row.match(l)
+    if not m: no("showquota table row not read: " + l[:200])
+    ms.append(m)
+for i, l in enumerate(lines):
+    if (i < h - 1 or i > e) and tabled(l): no("showquota has a table line outside its one table: " + l[:200])
+ps = [m for m in ms if m.group(1) == "pscratch"]
+if len(ps) != 1: no("showquota table has %d pscratch rows, not 1" % len(ps))
+m = ps[0]
+BU = {"B": 1, "KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "PiB": 2**50}
+IU = {"": 1, "K": 10**3, "M": 10**6, "G": 10**9}
+def fig(i, d, u, units):   # (value, one display unit), exact
+    q = F(10) ** -len(d or "")
+    return (F(int(i)) + (F(int(d)) * q if d else 0)) * units[u], q * units[u]
+def pcf(i, d):
+    return F(int(i)) + (F(int(d), 10) if d else 0)
+def agrees(u, q, p):   # the printed percent, +- one printed unit, meets used/quota, each +- one display unit
+    (uv, uu), (qv, qu), (pv, pu) = u, q, p
+    lo, hi = (uv - uu) * 100, (uv + uu) * 100
+    return lo <= (pv + pu) * (qv + qu) and hi >= (pv - pu) * (qv - qu)
+g = m.groups()
+su, sq = fig(g[1], g[2], g[3], BU), fig(g[4], g[5], g[6], BU)
+iu, iq = fig(g[9], g[10], g[11], IU), fig(g[12], g[13], g[14], IU)
+ub, qb, ui, qi = su[0] + su[1], sq[0] - sq[1], iu[0] + iu[1], iq[0] - iq[1]
+if qb <= 0 or qi <= 0: no("showquota pscratch quota is not above one display unit: " + m.group(0)[:200])
+spc = (pcf(g[7], g[8]), F(1, 10) if g[8] else F(1)); ipc = (pcf(g[15], g[16]), F(1, 10) if g[16] else F(1))
+if not (agrees(su, sq, spc) and agrees(iu, iq, ipc)): no("showquota pscratch percents disagree with its figures: " + m.group(0)[:200])
+ok = 100 * (ub + nb) <= pct * qb and 100 * (ui + ni) <= pct * qi
+print("pscratch after +%d bytes and +%d inodes (one display unit each side): space %.2f%%, inodes %.2f%% of quota (limit %d%%): %s"
+      % (nb, ni, float(100 * (ub + nb) / qb), float(100 * (ui + ni) / qi), pct, "ok" if ok else "over"))
+sys.exit(0 if ok else 1)' "$T/showquota.out" "$T/showquota.err" "$1" "$2" "$QUOTA_PCT" 2>&1); then rc=0; else rc=$?; fi
+  printf '%s\n' "$v"
+  [ "$rc" = 0 ] || stop 6 "pscratch quota: $(printf '%s\n' "$v" | tail -n 1)"
+}
+
 none_queued() {   # no fs4_t0_ job of ours is pending or running
   local q
   q=$(squeue --me -h -o '%i %j' | awk '$2 ~ /^fs4_t0_/') || stop 3 "squeue"
@@ -180,6 +304,7 @@ smoke)
   queue_ok
   for p in log-smoke log-full; do [ ! -e "$OUT/$p" ] || stop 3 "$OUT/$p exists"; done
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA" "$F0B" "$F0B_SHA"
+  quota_ok "$SMOKE_NEED_B" "$SMOKE_NEED_I"
   none_queued
   submit fs4_t0_smoke gpu_debug 2 00:30:00 "${SB[@]}" -N 2 -q debug --time=00:30:00 --job-name=fs4_t0_smoke --output="$OUT/%x_%j.out" \
     "$D/nd-unfolding/sbatch_fs4_t0.sh" smoke "$D" "$M" "$OUT" 0.60 "$F0B"
@@ -193,6 +318,7 @@ full)
   [ "$(cat "$OUT/log-smoke/READOUT" 2> /dev/null)" = 0 ] || stop 4 "the smoke's READOUT is not 0"
   grep -q "\"tasks\": $SMOKE_TASKS, \"ended\": $SMOKE_TASKS, \"rc\": 0" "$OUT/log-smoke/DONE" 2> /dev/null || stop 4 "the smoke's DONE is not $SMOKE_TASKS of $SMOKE_TASKS ended, rc 0"
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA"
+  quota_ok "$FULL_NEED_B" "$FULL_NEED_I"
   none_queued
   submit fs4_t0_full gpu_regular 8 00:45:00 "${SB[@]}" -N 8 -q regular --time=00:45:00 --job-name=fs4_t0_full \
     --output="$OUT/%x_%j.out" "$D/nd-unfolding/sbatch_fs4_t0.sh" full "$D" "$M" "$OUT" 4.0 gpu_regular 00:45:00
