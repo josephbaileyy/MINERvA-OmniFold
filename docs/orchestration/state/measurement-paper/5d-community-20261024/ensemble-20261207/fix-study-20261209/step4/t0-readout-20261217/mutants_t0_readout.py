@@ -6,7 +6,8 @@ Each mutant is applied to a COPY of t0_readout.py, inside a temporary tree that 
 this package, fs4-t0-fleet-20261214 (reprice_t0_full.py, make_t0_fleet.py) and docs/orchestration/fleet-power. The
 copy tree is not a git checkout, so the suite archives step-A's M from this repo (T0RO_M_SRC). A BASELINE (no edit)
 must pass first, with the direct run running every test unittest's loader finds and skipping none. Each mutation's old
-text must occur exactly once. Only a failing suite KILLS: a suite that does not end in 900 s is BAD (KI-125).
+text must occur exactly once. Only a suite that ends in unittest's own FAIL/ERROR report KILLS: a suite that does
+not end in 900 s, or fails without that report (a harness crash; read 1), is BAD (KI-125).
 Serial. Prints one line per mutant; exit 0 only if the baseline passes and every mutant is killed.
 """
 import argparse
@@ -83,10 +84,29 @@ MUTANTS = [
      'or mref.get("sha256") != sha256(man_raw):', 'or False:'),
     ('R11c the readout need not come from the code at M', D, 'if ro.get("code_sha256") != at_m:', 'if False:'),
     # R12
-    ('R12a READOUT need not agree with the verdict', D,
-     'if not isinstance(verdict, str) or readout_rc != expect_rc:', 'if not isinstance(verdict, str):'),
-    ('R12b a pass verdict need not have a BUILT manifest', D,
-     'if verdict == pass_verdict and man.get("verdict") != "BUILT":', 'if False:'),
+    ('R12a READOUT need not agree with the verdict', D, '    if readout_rc != expect_rc:', '    if False:'),
+    # read 1 (agy hydrogen-high) BLOCKER and fixes
+    ('R12b read 1 BLOCKER: any verdict string passes', D, 'if verdict not in VERDICTS[kind]:', 'if not isinstance(verdict, str):'),
+    ('R12c read 1 BLOCKER: the verdict need not agree with the manifest', D,
+     '    if (verdict == "INCOMPLETE" and mv != "INCOMPLETE")', '    if False and (verdict == "INCOMPLETE" and mv != "INCOMPLETE")'),
+    ('R12d read 1: INCOMPLETE over a BUILT manifest passes', D,
+     '(verdict == "INCOMPLETE" and mv != "INCOMPLETE") or', 'False or'),
+    ('R12e read 1: a manifest neither BUILT nor INCOMPLETE need not give STOP', D,
+     'or (mv not in ("BUILT", "INCOMPLETE") and verdict != "STOP"):', 'or False:'),
+    ('R03c read 1: a member off the fixed list passes', D,
+     '    if off:\n        raise Refused(f"R03: tar-list.txt has members', '    if False:\n        raise Refused(f"R03: tar-list.txt has members'),
+    ('R08d read 1: another job\'s log passes', D, 'if outs != [f"root/fs4_t0_{kind}_{job}.out.txt"]:', 'if False:'),
+    ('R08e read 1: a SHA256SUMS path may hold a dot segment', D, 'runs/(?!(?:.*/)?\\.\\.?(?:/|$))', 'runs/'),
+    ('R01c read 1: a non-UTF-8 file name is replaced, not refused', D,
+     'r.stdout.decode("utf-8", errors="strict")', 'r.stdout.decode("utf-8", errors="replace")'),
+    ('J1 read 1: NaN and Infinity are read as numbers', D, 'doc = json.loads(raw, parse_constant=no_constant)',
+     'doc = json.loads(raw)'),
+    ('R11d read 1: the manifest path needs no / boundary', D, '.endswith(f"/read/fs4-manifest-{kind}.json")',
+     '.endswith(f"read/fs4-manifest-{kind}.json")'),
+    ('R11e read 1: a result field of the wrong type is a traceback', D, 'except (AttributeError, TypeError) as e:',
+     'except ZeroDivisionError as e:'),
+    ('RS1 read 1: the early returns get made-up figure sections', D, 'if kind == "full" and "g3b" in ro:',
+     'if kind == "full" and ro.get("verdict") in VERDICTS["full"]:'),
     # outcome, exit, write (the director: the driver's own summary must not feed the outcome or the exit code)
     ('O1 the b_bkg summary feeds the outcome', D,
      'rec["outcome"] = "PASS" if ro["verdict"] == c["pass_verdict"] else "RETURNS-TO-DIRECTOR"',
@@ -135,7 +155,10 @@ def run_case(name, fname, old, new, tmpbase):
                 return "BAD", "the baseline did not end in a bare OK (a skip, or another ending)"
         if t.returncode == 0:
             return "SURVIVED", ""
-        return "KILLED", (tail[0] if tail else (t.stderr.strip().splitlines() or ["(no output)"])[-1])[:160]
+        if not tail or not re.search(r"(?m)^FAILED \((?:failures|errors)=", t.stderr):   # read 1: a harness crash is no kill
+            return "BAD", "the suite failed without unittest's FAIL/ERROR report: " + \
+                (t.stderr.strip().splitlines() or ["(no output)"])[-1][:120]
+        return "KILLED", tail[0][:160]
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

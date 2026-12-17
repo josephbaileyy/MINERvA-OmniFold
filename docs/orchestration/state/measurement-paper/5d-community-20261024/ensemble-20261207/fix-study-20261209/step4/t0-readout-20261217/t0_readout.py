@@ -14,7 +14,9 @@ one record. Fail closed: any check that cannot be made refuses (exit 3) and writ
 Checks (each named in the record; any failure refuses):
   R01 the receipt is a plain repo path under docs/orchestration, and every committed file under it is a regular file
   R02 pass-check.txt passed (ssh rc 0, one tar_rc line, tar_rc=0, fetch count = tar members), and fetch-rc.txt is 0
-  R03 root/ is exactly tar-list.txt's members, with *.out, *.err and *.log renamed to +.txt as root-renames.txt lists
+  R03 root/ is exactly tar-list.txt's members, with *.out, *.err and *.log renamed to +.txt as root-renames.txt lists,
+      and every member is a name on fetch_t0.sh's fixed list for this kind (read 1: a full receipt holding
+      log-smoke/STOP, or a stray file or directory, passed before)
   R04 DONE is {"mode": <kind>, "tasks": N, "ended": N, "rc": 0, "job": J} with N the rows of the job's queue file at
       M: smoke.tsv (16) for the smoke; queue.tsv (117) for the full run, because sbatch_fs4_t0.sh counts queue.tsv's
       rows and finds the 16 smoke rows' ends in log-smoke/. The premise that queue.tsv is exactly the 8 shards (101,
@@ -24,14 +26,20 @@ Checks (each named in the record; any failure refuses):
   R06 the node directories are exactly node-0 .. node-<n-1> (smoke 2, full 8), each present
   R07 node k holds exactly one .start and one .end for each row of its shard at M (smoke-2-k.tsv, shard-8-k.tsv) and
       nothing else; each stamp is one epoch number, and end > start
-  R08 the job's log fs4_t0_<kind>_<J>.out.txt, env.log.txt, readout.log.txt and SHA256SUMS are present; every
-      SHA256SUMS line is `<64 hex>  runs/<path>.npz`; the smoke also has truth-control.json
+  R08 the job's log fs4_t0_<kind>_<J>.out.txt (and no other job's), env.log.txt, readout.log.txt and SHA256SUMS are
+      present; every SHA256SUMS line is `<64 hex>  runs/<path>.npz` with no . or .. segment; the smoke also has
+      truth-control.json
   R09 READOUT is 0, 3 or 4
   R10 the manifest JSON has schema fs4-t0-manifest/1, this kind's mode, and fs4_manifest.py's sha256 at M
   R11 the readout JSON has schema fs4-t0-readout/1, this kind's mode, names the manifest by path and by the sha256 of
       the committed manifest bytes, and carries fs4_readout.py's and fs4_manifest.py's sha256 at M
-  R12 READOUT agrees with the readout's verdict: 0 exactly for the pass verdict (smoke PASS, t0 T0-READ), 3 for
-      INCOMPLETE, 4 otherwise; a pass verdict needs the manifest's BUILT
+  R12 the verdict is one fs4_readout.py can write in this mode (smoke: PASS, STOP, INCOMPLETE; t0: T0-READ,
+      UNINFORMATIVE, INVALID, FALLBACK-REQUIRED, STOP, INCOMPLETE); READOUT agrees with it (0 exactly for the pass
+      verdict, 3 for INCOMPLETE, 4 otherwise); and it agrees with the manifest as fs4_readout.manifest_gate makes it:
+      INCOMPLETE only over an INCOMPLETE manifest, a manifest that is neither BUILT nor INCOMPLETE only under STOP, and
+      an INCOMPLETE manifest only under INCOMPLETE or STOP (read 1 BLOCKER: any other string with READOUT 4 passed)
+  JSON: NaN and Infinity refuse (R10/R11), and a readout result field of the wrong type refuses (R11) instead of a
+  traceback.
 
 EXIT: 0 the record (stdout; --write also writes it) for a pass verdict; 8 the receipt is whole and the job's readout
 verdict is not the pass verdict (the record is still written with --write: the outcome returns to the director);
@@ -66,7 +74,21 @@ KINDS = {  # kind -> (nodes, shard file pattern, queue file, readout mode, pass 
 MANIFEST_SCHEMA = "fs4-t0-manifest/1"
 READOUT_SCHEMA = "fs4-t0-readout/1"
 RENAMED = re.compile(r".*\.(out|err|log)")          # connect_fs4_t0.sh: these members get .txt appended in root/
-SUMS_LINE = re.compile(r"[0-9a-f]{64}  runs/[A-Za-z0-9._/+-]+\.npz")
+SUMS_LINE = re.compile(r"[0-9a-f]{64}  runs/(?!(?:.*/)?\.\.?(?:/|$))[A-Za-z0-9._/+-]+\.npz")
+VERDICTS = {  # fs4_readout.py at M: manifest_gate, smoke(), t0(), and run()'s STOP on an exception
+    "smoke": {"PASS", "STOP", "INCOMPLETE"},
+    "full": {"T0-READ", "UNINFORMATIVE", "INVALID", "FALLBACK-REQUIRED", "STOP", "INCOMPLETE"},
+}
+
+
+def fixed_list(kind: str) -> re.Pattern:
+    """fetch_t0.sh's fixed list (ccdfc32b :37-40) for this kind, as tar member names (before the +.txt renames)."""
+    top = ["DONE", "STOP", "FAILED", "READOUT", "SHA256SUMS", "env\\.log", "readout\\.log"]
+    if kind == "smoke":
+        top += ["truth-control\\.json", "truth-control\\.fs4\\.json", "truth-control\\.log"]
+    L = f"log-{kind}"
+    return re.compile(rf"{L}/(?:{'|'.join(top)})|{L}/node-[^/]+/(?:STOP|[^/]+\.start|[^/]+\.end)"
+                      rf"|read/fs4-(?:manifest|readout)-{kind}\.json|fs4_t0_{kind}_[1-9][0-9]{{0,11}}\.out")
 RC_OK, RC_CHECK, RC_USAGE, RC_REFUSED, RC_OUTCOME = 0, 1, 2, 3, 8
 
 
@@ -85,7 +107,10 @@ class Tree:
         r = subprocess.run(["git", "-C", str(repo), "ls-tree", "-r", "-z", "HEAD", "--", rel + "/"], capture_output=True)
         if r.returncode != 0:
             raise Refused(f"git ls-tree {rel}: {r.stderr.decode(errors='replace').strip()}")
-        entries = [e for e in r.stdout.decode().split("\0") if e]
+        try:
+            entries = [e for e in r.stdout.decode("utf-8", errors="strict").split("\0") if e]
+        except UnicodeDecodeError:
+            raise Refused(f"R01: a committed file name under {rel}/ is not UTF-8")
         if not entries:
             raise Refused(f"nothing is committed under {rel}/ at HEAD")
         self.files: dict[str, bytes] = {}
@@ -126,8 +151,11 @@ def load_json(tree: Tree, name: str, what: str) -> tuple[dict, bytes]:
     raw = tree.files.get(name)
     if raw is None:
         raise Refused(f"{what}: root/{name} is not in the receipt")
+    def no_constant(c):
+        raise ValueError(f"the non-JSON constant {c}")
+
     try:
-        doc = json.loads(raw)
+        doc = json.loads(raw, parse_constant=no_constant)
     except ValueError as e:
         raise Refused(f"{what}: root/{name} is not JSON ({e})")
     if not isinstance(doc, dict):
@@ -159,6 +187,10 @@ def check_receipt(repo: Path, rel: str, kind: str, q: Path, nd: Path) -> dict:
     if want != have:
         raise Refused(f"R03: root/ is not tar-list.txt's members: missing {sorted(want - have)[:3]}, "
                       f"extra {sorted(have - want)[:3]}")
+    fx = fixed_list(kind)
+    off = [x for x in members if not fx.fullmatch(x)]
+    if off:
+        raise Refused(f"R03: tar-list.txt has members that are not on fetch_t0.sh's {kind} fixed list: {off[:3]}")
     renames = sorted(f"{x} -> {x}.txt" for x in members if RENAMED.fullmatch(x))
     if sorted((t.text("root-renames.txt") or "").splitlines()) != renames:
         raise Refused("R03: root-renames.txt is not the renamed members")
@@ -224,6 +256,9 @@ def check_receipt(repo: Path, rel: str, kind: str, q: Path, nd: Path) -> dict:
     miss = [n for n in need if n not in t.files]
     if miss:
         raise Refused(f"R08: the receipt lacks {miss}")
+    outs = sorted(n for n in t.files if re.fullmatch(r"root/fs4_t0_[a-z]+_[0-9]+\.out\.txt", n))
+    if outs != [f"root/fs4_t0_{kind}_{job}.out.txt"]:
+        raise Refused(f"R08: the job logs are {outs}, not this job's alone")
     sums = t.text(L + "SHA256SUMS").splitlines()
     bad = [s for s in sums if not SUMS_LINE.fullmatch(s)]
     if bad or not sums:
@@ -246,19 +281,25 @@ def check_receipt(repo: Path, rel: str, kind: str, q: Path, nd: Path) -> dict:
     ro, ro_raw = load_json(t, f"root/read/fs4-readout-{kind}.json", "R11")
     if ro.get("schema") != READOUT_SCHEMA or ro.get("mode") != rmode:
         raise Refused(f"R11: the readout is schema {ro.get('schema')!r} mode {ro.get('mode')!r}, not {READOUT_SCHEMA} {rmode}")
-    mref = ro.get("manifest") or {}
-    if not str(mref.get("path", "")).endswith(f"read/fs4-manifest-{kind}.json") or mref.get("sha256") != sha256(man_raw):
+    mref = ro.get("manifest")
+    if not isinstance(mref, dict) or not isinstance(mref.get("path"), str) \
+            or not mref["path"].endswith(f"/read/fs4-manifest-{kind}.json") or mref.get("sha256") != sha256(man_raw):
         raise Refused("R11: the readout does not name the committed manifest by path and sha256")
     if ro.get("code_sha256") != at_m:
         raise Refused("R11: the readout's code_sha256 is not fs4_readout.py's and fs4_manifest.py's sha256 at M")
     checks.append("R11")
 
     verdict = ro.get("verdict")
+    if verdict not in VERDICTS[kind]:
+        raise Refused(f"R12: {verdict!r} is not a verdict fs4_readout.py writes in {rmode} mode")
     expect_rc = "0" if verdict == pass_verdict else "3" if verdict == "INCOMPLETE" else "4"
-    if not isinstance(verdict, str) or readout_rc != expect_rc:
+    if readout_rc != expect_rc:
         raise Refused(f"R12: READOUT {readout_rc} does not agree with the readout's verdict {verdict!r}")
-    if verdict == pass_verdict and man.get("verdict") != "BUILT":
-        raise Refused(f"R12: a {pass_verdict} readout over a manifest whose verdict is {man.get('verdict')!r}")
+    mv = man.get("verdict")
+    if (verdict == "INCOMPLETE" and mv != "INCOMPLETE") or (mv == "INCOMPLETE" and verdict not in ("INCOMPLETE", "STOP")) \
+            or (mv not in ("BUILT", "INCOMPLETE") and verdict != "STOP"):
+        raise Refused(f"R12: the readout's verdict {verdict!r} is not what fs4_readout.manifest_gate makes of a "
+                      f"manifest whose verdict is {mv!r}")
     checks.append("R12")
 
     return {"tree": t, "job": job, "checks": checks, "run": run_facts, "readout": ro, "readout_raw": ro_raw,
@@ -267,7 +308,9 @@ def check_receipt(repo: Path, rel: str, kind: str, q: Path, nd: Path) -> dict:
 
 
 def abs_summary(v) -> dict:
-    a = [abs(x) for x in v if isinstance(x, (int, float))]
+    if not isinstance(v, list):
+        raise TypeError(f"b_bkg holds a {type(v).__name__}, not a list")
+    a = [abs(x) for x in v if isinstance(x, (int, float)) and not isinstance(x, bool)]
     return {"n": len(v), "n_numeric": len(a), "max_abs": max(a) if a else None,
             "median_abs": statistics.median(a) if a else None}
 
@@ -280,7 +323,7 @@ def results(kind: str, ro: dict) -> dict:
            "checks_passed": sorted(k for k, c in checks.items() if isinstance(c, dict) and c.get("pass")),
            "families": ro.get("families"), "families_not_credited": ro.get("families_not_credited"),
            "label": ro.get("label")}
-    if kind == "full" and ro.get("verdict") in ("T0-READ", "UNINFORMATIVE", "INVALID"):
+    if kind == "full" and "g3b" in ro:   # t0()'s full return; its early FALLBACK/INVALID return has no figures
         g = ro.get("g3b") or {}
         out["g3b"] = {k: g.get(k) for k in ("control_cell", "source", "informative", "stability", "bounds")}
         out["g3b"]["committed_fd_stab_control_max_abs_difference"] = (g.get("committed_fd_stab_control") or {}).get("max_abs_difference")
@@ -305,6 +348,10 @@ def build(repo: Path, rel: str, kind: str, m_src: Path) -> tuple[dict, int]:
         nd, q = rp.regenerate_queue(m_src, Path(td))
         c = check_receipt(repo, rel, kind, q, nd)
     ro = c["readout"]
+    try:
+        res = results(kind, ro)
+    except (AttributeError, TypeError) as e:
+        raise Refused(f"R11: a readout result field is not of the type fs4_readout.py writes ({type(e).__name__}: {e})")
     rec = {
         "schema": SCHEMA, "kind": kind, "receipt": rel, "receipt_tree_at_head": c["tree"].tree_id, "job": c["job"],
         "M": M, "code_sha256": {"t0_readout.py": sha256(Path(__file__).resolve().read_bytes()), **c["code_at_m"]},
@@ -316,7 +363,7 @@ def build(repo: Path, rel: str, kind: str, m_src: Path) -> tuple[dict, int]:
         "inputs": {"readout_json_sha256": sha256(c["readout_raw"]), "manifest_json_sha256": sha256(c["manifest_raw"]),
                    "manifest_verdict": c["manifest"].get("verdict"), "READOUT": c["readout_rc"],
                    "pins_read_by_the_readout": ro.get("pins")},
-        "results": results(kind, ro),
+        "results": res,
     }
     rec["outcome"] = "PASS" if ro["verdict"] == c["pass_verdict"] else "RETURNS-TO-DIRECTOR"
     return rec, (RC_OK if rec["outcome"] == "PASS" else RC_OUTCOME)

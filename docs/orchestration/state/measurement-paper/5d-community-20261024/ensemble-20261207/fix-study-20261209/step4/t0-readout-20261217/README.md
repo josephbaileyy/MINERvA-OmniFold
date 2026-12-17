@@ -110,7 +110,7 @@ fetch). Each field is tied to the line that writes it.
 
 ## Checks of this draft
 
-- `test_t0_readout.py`: 24 tests OK (fleet, miniconda python 3.12, numpy 1.26.4, nice 19, BLAS threads 1).
+- `test_t0_readout.py`: 34 tests OK (fleet, miniconda python 3.12, numpy 1.26.4, nice 19, BLAS threads 1).
   - passing smoke and passing full receipts;
   - the director's refusals: a missing node (smoke and full), 15 of 16 stamps (missing end, missing start, both),
     and a STOP (top, each node, FAILED);
@@ -122,6 +122,23 @@ fetch). Each field is tied to the line that writes it.
   - the director's 12-17 item 4: `b_bkg_summary_by_this_driver` feeds neither the outcome nor the exit code. Four
     b_bkg arrays (flat, ±1e9, empty, non-numeric) give records equal apart from that field, its readout digest and the
     receipt tree, for a pass and a non-pass verdict.
-- Mutants: `mutants_t0_readout.py` defines 30, at least one per refusal R01–R12, plus the director's three: R07a drops
-  the per-node shard check at M, R04a accepts a full DONE of 101, and O1 feeds the summary into the outcome. The run
-  is an ops slot run; its receipt is `mutants-run1.txt`.
+  - read 1's fixes (10 tests, below).
+- Mutants: `mutants_t0_readout.py` defines 41: at least one per refusal R01–R12, the director's three (R07a drops the
+  per-node shard check at M, R04a accepts a full DONE of 101, O1 feeds the summary into the outcome), and one per
+  read-1 fix. Run 1 at 1ccf8f46 (the first 30): 30 of 30 killed, `mutants-run1.txt`. Run 2, after the delta read, is
+  a fresh ops slot run.
+
+## Read 1 (agy gemini-4-hydrogen-high, routine): FAIL, fixed
+
+`reads/read1-agy-hydrogen-high-20261217/`: `report.txt` (verbatim), `run.txt`, `p01-filter.txt` and
+`packet-manifest.txt` (P01 PASS), `DISPOSITIONS.txt`, `red-before-fix.txt`. The BLOCKER: R12 accepted any verdict
+string with READOUT 4, and verdicts that contradict the manifest. R12 now holds the verdict to fs4_readout.py's
+closed set for the mode and to `manifest_gate`'s pairing. The two MAJORs (a non-UTF-8 file name, a non-dict manifest
+reference) and four MINORs are fixed:
+- R03 holds every member to `fetch_t0.sh`'s fixed list;
+- R08 requires the one job log to be this job's;
+- NaN and Infinity refuse;
+- wrongly typed result fields refuse;
+- the mutant runner counts a kill only on unittest's FAIL/ERROR report.
+
+Fail-before: 32 subtests of the 10 new tests fail on the 1ccf8f46 driver.

@@ -1,0 +1,41 @@
+# fail-before of the read-1 fixes: the read-1 tests (test_t0_readout.py with the fixes) against t0_readout.py at 1ccf8f46,
+# in a copy tree (/home/agent/.tf4/red_before.py), 2026-12-17. Output verbatim:
+t0_readout.py sha256 48570712ec38b968cbd6072ca373fa067693addafd64cd310b7a9d3dd91972e9
+test_t0_readout.py sha256 6563e1affa18449680b8e4c53458e182636b8d27b3dba9bd70a4f17f2727b930
+FAIL: test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses (test_t0_readout.T0Readout.test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses) (mre
+FAIL: test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses (test_t0_readout.T0Readout.test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses) (mre
+FAIL: test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses (test_t0_readout.T0Readout.test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses) (mre
+FAIL: test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses (test_t0_readout.T0Readout.test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses) (mre
+FAIL: test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses (test_t0_readout.T0Readout.test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses) (mre
+FAIL: test_read1_a_member_off_the_fixed_list_refuses (test_t0_readout.T0Readout.test_read1_a_member_off_the_fixed_list_refuses) (kind='full', member='log-smoke/STOP')
+FAIL: test_read1_a_member_off_the_fixed_list_refuses (test_t0_readout.T0Readout.test_read1_a_member_off_the_fixed_list_refuses) (kind='full', member='log-full/other/x.end')
+FAIL: test_read1_a_member_off_the_fixed_list_refuses (test_t0_readout.T0Readout.test_read1_a_member_off_the_fixed_list_refuses) (kind='smoke', member='log-smoke/node-2')
+FAIL: test_read1_a_member_off_the_fixed_list_refuses (test_t0_readout.T0Readout.test_read1_a_member_off_the_fixed_list_refuses) (kind='smoke', member='log-smoke/notes.txt')
+FAIL: test_read1_a_member_off_the_fixed_list_refuses (test_t0_readout.T0Readout.test_read1_a_member_off_the_fixed_list_refuses) (kind='smoke', member='read/fs4-readout-full.json')
+FAIL: test_read1_a_member_off_the_fixed_list_refuses (test_t0_readout.T0Readout.test_read1_a_member_off_the_fixed_list_refuses) (kind='full', member='log-full/node-0/tasks/x.log')
+    self.assertIn(f"REFUSED: {code}", r.stderr)
+AssertionError: 'REFUSED: R03' not found in "REFUSED: R07: node-0 does not hold exactly its shard's stamps: missing [], extra ['tasks/x.log.txt']\n"
+FAIL: test_read1_a_non_utf8_file_name_refuses (test_t0_readout.T0Readout.test_read1_a_non_utf8_file_name_refuses)
+FAIL: test_read1_a_result_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read1_a_result_field_of_the_wrong_type_refuses) (key='g3b')
+FAIL: test_read1_a_result_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read1_a_result_field_of_the_wrong_type_refuses) (key='b_bkg')
+FAIL: test_read1_a_result_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read1_a_result_field_of_the_wrong_type_refuses) (key='repair_at_T0')
+FAIL: test_read1_a_result_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read1_a_result_field_of_the_wrong_type_refuses) (key='s_control')
+FAIL: test_read1_a_result_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read1_a_result_field_of_the_wrong_type_refuses) (key='functional_names')
+FAIL: test_read1_a_result_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read1_a_result_field_of_the_wrong_type_refuses) (key='t0b0_informativeness')
+FAIL: test_read1_a_sums_path_with_a_dot_segment_refuses (test_t0_readout.T0Readout.test_read1_a_sums_path_with_a_dot_segment_refuses) (line='runs/../x.npz')
+FAIL: test_read1_a_sums_path_with_a_dot_segment_refuses (test_t0_readout.T0Readout.test_read1_a_sums_path_with_a_dot_segment_refuses) (line='runs/a/../x.npz')
+FAIL: test_read1_a_sums_path_with_a_dot_segment_refuses (test_t0_readout.T0Readout.test_read1_a_sums_path_with_a_dot_segment_refuses) (line='runs/./x.npz')
+FAIL: test_read1_another_jobs_log_refuses (test_t0_readout.T0Readout.test_read1_another_jobs_log_refuses)
+FAIL: test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses (test_t0_readout.T0Readout.test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses) (manifest='INCOMPLETE', ve
+FAIL: test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses (test_t0_readout.T0Readout.test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses) (manifest='BUILT', verdict
+FAIL: test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses (test_t0_readout.T0Readout.test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses) (manifest='STOP', verdict=
+FAIL: test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses (test_t0_readout.T0Readout.test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses) (manifest='STOP', verdict=
+FAIL: test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses (test_t0_readout.T0Readout.test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses) (kind='full', ve
+FAIL: test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses (test_t0_readout.T0Readout.test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses) (kind='full', ve
+FAIL: test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses (test_t0_readout.T0Readout.test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses) (kind='smoke', v
+FAIL: test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses (test_t0_readout.T0Readout.test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses) (kind='smoke', v
+FAIL: test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses (test_t0_readout.T0Readout.test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses) (kind='smoke', v
+FAIL: test_read1_nan_or_infinity_in_either_json_refuses (test_t0_readout.T0Readout.test_read1_nan_or_infinity_in_either_json_refuses)
+Ran 10 tests in 16.557s
+FAILED (failures=32)
+rc=1

@@ -96,6 +96,7 @@ class Fixture:
         self.extra_files = {}     # committed beside the receipt files, not in tar-list (R03 cases)
         self.renames_text = None  # None: the launcher's own root-renames.txt
         self.links = []
+        self.raw_names = {}       # {bytes path under the receipt: text}: names that are not UTF-8
 
     def set_manifest(self, man):
         self.man_raw = json.dumps(man, indent=1, sort_keys=True) + "\n"
@@ -127,6 +128,9 @@ class Fixture:
         for rel, text in self.extra_files.items():
             (out / rel).parent.mkdir(parents=True, exist_ok=True)
             (out / rel).write_text(text)
+        for name, text in self.raw_names.items():
+            with open(os.path.join(os.fsencode(out), name), "w") as fh:
+                fh.write(text)
         for src, dst in self.links:
             (out / dst).parent.mkdir(parents=True, exist_ok=True)
             os.symlink(src, out / dst)
@@ -306,7 +310,9 @@ class T0Readout(unittest.TestCase):
         self.refused(f, "R04")
 
     def test_the_wrong_kind_refuses(self):
-        self.refused(self.fx("smoke"), "R04", kind="full")
+        # read 1: the fixed list now refuses a smoke receipt read as full at R03, before DONE is read
+        self.refused(self.fx("smoke"), "R03", kind="full")
+        self.refused(self.fx("full"), "R03", kind="smoke")
 
     def test_a_failed_pass_check_or_fetch_rc_refuses(self):
         f = self.fx()
@@ -445,6 +451,100 @@ class T0Readout(unittest.TestCase):
                     recs.append(rec)
             for other in recs[1:]:
                 self.assertEqual(other, recs[0])
+
+    # ------------------------------------------------------------------- read 1 (agy hydrogen-high) fixes
+    def test_read1_blocker_a_verdict_the_readout_cannot_write_in_this_mode_refuses(self):
+        """BLOCKER: before, any string with READOUT 4 reached a record with exit 8."""
+        for kind, verdict in (("full", "BOGUS"), ("full", ""), ("full", "PASS"), ("smoke", "T0-READ"),
+                              ("smoke", "UNINFORMATIVE"), ("smoke", "FALLBACK-REQUIRED")):
+            with self.subTest(kind=kind, verdict=verdict):
+                self.refused(self.fx(kind, verdict=verdict, readout_rc="4"), "R12")
+        f = self.fx("full")
+        f.set_readout(dict(f.ro, verdict=None))
+        self.refused(f, "R12")
+
+    def test_read1_blocker_a_verdict_that_disagrees_with_the_manifest_refuses(self):
+        cases = (("INCOMPLETE", "UNINFORMATIVE", "4"), ("INCOMPLETE", "T0-READ", "0"), ("BUILT", "INCOMPLETE", "3"),
+                 ("STOP", "INVALID", "4"), ("STOP", "INCOMPLETE", "3"), ("STOP", "T0-READ", "0"))
+        for mv, verdict, rc in cases:
+            with self.subTest(manifest=mv, verdict=verdict):
+                f = self.fx("full", verdict=verdict, readout_rc=rc)
+                f.set_manifest({"schema": tr.MANIFEST_SCHEMA, "mode": "full", "verdict": mv,
+                                "code_sha256": {"fs4_manifest.py": self.at_m["fs4_manifest.py"]}})
+                f.set_readout(dict(f.ro, verdict=verdict))
+                self.refused(f, "R12")
+
+    def test_read1_verdicts_manifest_gate_can_make_are_recorded_with_exit_8(self):
+        for mv, verdict, rc in (("INCOMPLETE", "INCOMPLETE", "3"), ("INCOMPLETE", "STOP", "4"), ("STOP", "STOP", "4"),
+                                ("BUILT", "STOP", "4"), ("BUILT", "FALLBACK-REQUIRED", "4")):
+            with self.subTest(manifest=mv, verdict=verdict):
+                f = self.fx("full", verdict=verdict, readout_rc=rc)
+                f.set_manifest({"schema": tr.MANIFEST_SCHEMA, "mode": "full", "verdict": mv,
+                                "code_sha256": {"fs4_manifest.py": self.at_m["fs4_manifest.py"]}})
+                ro = {k: v for k, v in f.ro.items() if k not in ("g3b", "t0b0_informativeness", "b_bkg",
+                                                                  "repair_at_T0", "s_control", "functional_names")}
+                f.set_readout(dict(ro, verdict=verdict))
+                r, _ = self.go(f)
+                self.assertEqual(r.returncode, 8, r.stderr)
+                res = json.loads(r.stdout)["results"]
+                self.assertEqual(res["verdict"], verdict)
+                self.assertNotIn("g3b", res)   # the early returns carry no figures, and none are made up
+
+    def test_read1_a_member_off_the_fixed_list_refuses(self):
+        for kind, member in (("full", "log-smoke/STOP"), ("full", "log-full/other/x.end"), ("smoke", "log-smoke/node-2"),
+                             ("smoke", "log-smoke/notes.txt"), ("smoke", "read/fs4-readout-full.json"),
+                             ("full", "log-full/node-0/tasks/x.log")):
+            with self.subTest(kind=kind, member=member):
+                f = self.fx(kind)
+                f.m[member] = "x\n"
+                self.refused(f, "R03")
+
+    def test_read1_another_jobs_log_refuses(self):
+        f = self.fx()
+        f.m["fs4_t0_smoke_111.out"] = "another job\n"
+        self.refused(f, "R08")
+
+    def test_read1_a_sums_path_with_a_dot_segment_refuses(self):
+        for line in ("runs/../x.npz", "runs/a/../x.npz", "runs/./x.npz"):
+            with self.subTest(line=line):
+                f = self.fx()
+                f.m["log-smoke/SHA256SUMS"] = f"{'a' * 64}  {line}\n"
+                self.refused(f, "R08")
+
+    def test_read1_a_non_utf8_file_name_refuses(self):
+        f = self.fx()
+        f.raw_names[b"\xff-name.txt"] = "x\n"
+        self.refused(f, "R01")
+
+    def test_read1_nan_or_infinity_in_either_json_refuses(self):
+        f = self.fx("full")
+        f.m["read/fs4-readout-full.json"] = f.m["read/fs4-readout-full.json"].replace('"mean_max": 4.0', '"mean_max": NaN')
+        self.refused(f, "R11")
+        f = self.fx()
+        f.set_manifest({"schema": tr.MANIFEST_SCHEMA, "mode": "smoke", "verdict": "BUILT",
+                        "code_sha256": {"fs4_manifest.py": self.at_m["fs4_manifest.py"]}, "x": float("inf")})
+        f.set_readout(f.ro)
+        self.refused(f, "R10")
+
+    def test_read1_a_manifest_reference_that_is_not_an_object_or_not_a_read_path_refuses(self):
+        for mref in ([1], "str", 123, True, {"path": "/x/notread/fs4-manifest-smoke.json"}, {"path": 5}):
+            with self.subTest(mref=mref):
+                f = self.fx()
+                f.set_readout(f.ro)
+                doc = json.loads(f.m["read/fs4-readout-smoke.json"])
+                if isinstance(mref, dict):
+                    mref = dict(mref, sha256=doc["manifest"]["sha256"])
+                doc["manifest"] = mref
+                f.m["read/fs4-readout-smoke.json"] = json.dumps(doc, indent=1, sort_keys=True) + "\n"
+                self.refused(f, "R11")
+
+    def test_read1_a_result_field_of_the_wrong_type_refuses(self):
+        for key, val in (("g3b", [1]), ("b_bkg", {"T0R": 5, "T0B0": []}), ("repair_at_T0", "x"), ("s_control", 3),
+                         ("functional_names", 7), ("t0b0_informativeness", [2])):
+            with self.subTest(key=key):
+                f = self.fx("full")
+                f.set_readout(dict(f.ro, **{key: val}))
+                self.refused(f, "R11")
 
 
 if __name__ == "__main__":
