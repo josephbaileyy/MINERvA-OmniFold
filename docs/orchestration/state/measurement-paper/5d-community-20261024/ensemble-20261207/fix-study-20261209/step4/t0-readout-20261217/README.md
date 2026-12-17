@@ -4,8 +4,8 @@ The director's pull-forward of 2026-12-17: pre-build the T0 readout so it can st
 fetch. Ledger row 276 (x:fix-study T0 first results (readout)) is due 2026-12-18T08:00Z. The path is the T0 smoke,
 then the full GO, then the full run, then its fetch, then this readout.
 
-**Status: DRAFT.** Synthetic receipts only. No real receipt has been read, there was no NERSC contact, and no mutant run
-has been done yet. If mutants are wanted before PR:head, they go through ops' slot queue.
+**Status: DRAFT.** Synthetic receipts only. No real receipt has been read and there was no NERSC contact. Mutant run 1
+(the first 30) is done. Run 2 (all 47, after both reads) goes through ops' slot queue.
 <!-- absence-ok: the status of this draft's own checks (what this lane has run), not a claim that a result does not exist -->
 
 ## What it does
@@ -110,7 +110,7 @@ fetch). Each field is tied to the line that writes it.
 
 ## Checks of this draft
 
-- `test_t0_readout.py`: 34 tests OK (fleet, miniconda python 3.12, numpy 1.26.4, nice 19, BLAS threads 1).
+- `test_t0_readout.py`: 38 tests OK (fleet, miniconda python 3.12, numpy 1.26.4, nice 19, BLAS threads 1).
   - passing smoke and passing full receipts;
   - the director's refusals: a missing node (smoke and full), 15 of 16 stamps (missing end, missing start, both),
     and a STOP (top, each node, FAILED);
@@ -122,11 +122,11 @@ fetch). Each field is tied to the line that writes it.
   - the director's 12-17 item 4: `b_bkg_summary_by_this_driver` feeds neither the outcome nor the exit code. Four
     b_bkg arrays (flat, ±1e9, empty, non-numeric) give records equal apart from that field, its readout digest and the
     receipt tree, for a pass and a non-pass verdict.
-  - read 1's fixes (10 tests, below).
-- Mutants: `mutants_t0_readout.py` defines 41: at least one per refusal R01–R12, the director's three (R07a drops the
+  - read 1's fixes (10 tests) and read 2's (4 tests), below.
+- Mutants: `mutants_t0_readout.py` defines 47: at least one per refusal R01–R12, the director's three (R07a drops the
   per-node shard check at M, R04a accepts a full DONE of 101, O1 feeds the summary into the outcome), and one per
-  read-1 fix. Run 1 at 1ccf8f46 (the first 30): 30 of 30 killed, `mutants-run1.txt`. Run 2, after the delta read, is
-  a fresh ops slot run.
+  read-1 and read-2 fix. Run 1 at 1ccf8f46 (the first 30): 30 of 30 killed, `mutants-run1.txt`. Run 2 (all 47, after
+  the delta read) is a fresh ops slot run.
 
 ## Read 1 (agy gemini-4-hydrogen-high, routine): FAIL, fixed
 
@@ -142,3 +142,19 @@ reference) and four MINORs are fixed:
 - the mutant runner counts a kill only on unittest's FAIL/ERROR report.
 
 Fail-before: 32 subtests of the 10 new tests fail on the 1ccf8f46 driver.
+
+## Read 2 (agy gemini-4-hydrogen-high, the one delta read): FAIL, fixed
+
+`reads/read2-agy-hydrogen-high-delta-20261217/` holds the same files as read 1. The reader found each of read 1's 14
+findings fixed or justified. The fix's own regressions, now fixed:
+- MAJOR: a list or object verdict raised TypeError (exit 1) instead of REFUSED R12 (exit 3). The `isinstance(verdict,
+  str)` guard is back.
+- MINOR: mutant R12c was the same as R12d by operator precedence. R12c now drops the whole condition, and the new R12g
+  drops the middle clause.
+- NITs:
+  - a number literal that overflows a double now refuses (`parse_float`), and the record is written with
+    `allow_nan=False`;
+  - a huge integer in b_bkg refuses R11 rather than raising OverflowError;
+  - a falsy or iterable field of the wrong type refuses (`field()` replaces `or {}`).
+
+Fail-before: 16 subtests of the 4 new tests fail on the d32aee95 driver. Under the director's plan this is the last read.

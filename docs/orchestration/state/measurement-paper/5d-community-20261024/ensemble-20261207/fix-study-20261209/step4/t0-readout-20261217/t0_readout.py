@@ -51,6 +51,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import re
 import statistics
@@ -154,8 +155,14 @@ def load_json(tree: Tree, name: str, what: str) -> tuple[dict, bytes]:
     def no_constant(c):
         raise ValueError(f"the non-JSON constant {c}")
 
+    def finite(t):
+        x = float(t)
+        if not math.isfinite(x):
+            raise ValueError(f"the number {t} overflows a double")
+        return x
+
     try:
-        doc = json.loads(raw, parse_constant=no_constant)
+        doc = json.loads(raw, parse_constant=no_constant, parse_float=finite)
     except ValueError as e:
         raise Refused(f"{what}: root/{name} is not JSON ({e})")
     if not isinstance(doc, dict):
@@ -290,7 +297,7 @@ def check_receipt(repo: Path, rel: str, kind: str, q: Path, nd: Path) -> dict:
     checks.append("R11")
 
     verdict = ro.get("verdict")
-    if verdict not in VERDICTS[kind]:
+    if not isinstance(verdict, str) or verdict not in VERDICTS[kind]:
         raise Refused(f"R12: {verdict!r} is not a verdict fs4_readout.py writes in {rmode} mode")
     expect_rc = "0" if verdict == pass_verdict else "3" if verdict == "INCOMPLETE" else "4"
     if readout_rc != expect_rc:
@@ -315,30 +322,40 @@ def abs_summary(v) -> dict:
             "median_abs": statistics.median(a) if a else None}
 
 
+def field(d: dict, key: str, typ: type):
+    """d[key] when it is a typ; an empty typ when it is absent or null; else TypeError (read 2: no `or {}` coercion)."""
+    v = d.get(key)
+    if v is None:
+        return typ()
+    if not isinstance(v, typ) or isinstance(v, bool):
+        raise TypeError(f"{key} holds a {type(v).__name__}, not a {typ.__name__}")
+    return v
+
+
 def results(kind: str, ro: dict) -> dict:
     """The record's copy of the job's readout: verdicts and the T0 figures, as fs4_readout.py wrote them."""
-    checks = ro.get("checks") or {}
+    checks = field(ro, "checks", dict)
     out = {"verdict": ro.get("verdict"), "why": ro.get("why"),
            "failed_checks": sorted(k for k, c in checks.items() if isinstance(c, dict) and not c.get("pass")),
            "checks_passed": sorted(k for k, c in checks.items() if isinstance(c, dict) and c.get("pass")),
            "families": ro.get("families"), "families_not_credited": ro.get("families_not_credited"),
            "label": ro.get("label")}
     if kind == "full" and "g3b" in ro:   # t0()'s full return; its early FALLBACK/INVALID return has no figures
-        g = ro.get("g3b") or {}
+        g = field(ro, "g3b", dict)
         out["g3b"] = {k: g.get(k) for k in ("control_cell", "source", "informative", "stability", "bounds")}
-        out["g3b"]["committed_fd_stab_control_max_abs_difference"] = (g.get("committed_fd_stab_control") or {}).get("max_abs_difference")
-        tb = ro.get("t0b0_informativeness") or {}
+        out["g3b"]["committed_fd_stab_control_max_abs_difference"] = field(g, "committed_fd_stab_control", dict).get("max_abs_difference")
+        tb = field(ro, "t0b0_informativeness", dict)
         out["t0b0_reported_only"] = {k: tb.get(k) for k in ("fails_the_bars", "stability")}
-        bb = ro.get("b_bkg") or {}
-        out["b_bkg_summary_by_this_driver"] = {c: abs_summary(bb.get(c) or []) for c in ("T0R", "T0B0")}
+        bb = field(ro, "b_bkg", dict)
+        out["b_bkg_summary_by_this_driver"] = {c: abs_summary(field(bb, c, list)) for c in ("T0R", "T0B0")}
         out["b_bkg_E_bkg_products"] = bb.get("E_bkg_products")
-        rc = ro.get("repair_at_T0") or {}
-        out["repair_at_T0"] = {v: {k: (rc.get(v) or {}).get(k) for k in ("n", "max", "median", "zero_denominator")}
+        rc = field(ro, "repair_at_T0", dict)
+        out["repair_at_T0"] = {v: {k: field(rc, v, dict).get(k) for k in ("n", "max", "median", "zero_denominator")}
                                for v in ("all_153", "union_22", "J85_J107_supported_11", "s5e_worst_12")}
         out["repair_at_T0"]["criterion"] = rc.get("criterion")
-        sc = ro.get("s_control") or {}
+        sc = field(ro, "s_control", dict)
         out["s_control_T0R"] = sc.get("T0R")
-        out["n_functionals"] = len(ro.get("functional_names") or [])
+        out["n_functionals"] = len(field(ro, "functional_names", list))
     return out
 
 
@@ -350,7 +367,7 @@ def build(repo: Path, rel: str, kind: str, m_src: Path) -> tuple[dict, int]:
     ro = c["readout"]
     try:
         res = results(kind, ro)
-    except (AttributeError, TypeError) as e:
+    except (AttributeError, TypeError, OverflowError) as e:
         raise Refused(f"R11: a readout result field is not of the type fs4_readout.py writes ({type(e).__name__}: {e})")
     rec = {
         "schema": SCHEMA, "kind": kind, "receipt": rel, "receipt_tree_at_head": c["tree"].tree_id, "job": c["job"],
@@ -391,7 +408,7 @@ def main(argv=None) -> int:
     except (Refused, rp.Refused) as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return RC_REFUSED
-    text = json.dumps(rec, indent=1, sort_keys=True) + "\n"
+    text = json.dumps(rec, indent=1, sort_keys=True, allow_nan=False) + "\n"
     name = f"first-results-{a.kind}-{rec['job']}.txt"
     sys.stdout.write(text)
     target = a.out_dir / name

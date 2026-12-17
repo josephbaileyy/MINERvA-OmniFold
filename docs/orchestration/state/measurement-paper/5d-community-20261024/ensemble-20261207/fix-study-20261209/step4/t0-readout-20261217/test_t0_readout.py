@@ -546,6 +546,41 @@ class T0Readout(unittest.TestCase):
                 f.set_readout(dict(f.ro, **{key: val}))
                 self.refused(f, "R11")
 
+    def test_read2_an_unhashable_verdict_refuses_rather_than_raising(self):
+        """read 2 MAJOR: a JSON array or object as the verdict was a TypeError traceback (exit 1), not R12 (exit 3)."""
+        for verdict in ([], ["T0-READ"], {}, {"v": 1}, 4, True):
+            with self.subTest(verdict=verdict):
+                f = self.fx("full")
+                f.set_readout(dict(f.ro, verdict=verdict))
+                self.refused(f, "R12")
+
+    def test_read2_a_number_that_overflows_a_double_refuses(self):
+        f = self.fx("full")
+        f.m["read/fs4-readout-full.json"] = f.m["read/fs4-readout-full.json"].replace('"mean_max": 4.0', '"mean_max": 1e500')
+        self.refused(f, "R11")
+        f = self.fx()
+        f.set_manifest({"schema": tr.MANIFEST_SCHEMA, "mode": "smoke", "verdict": "BUILT",
+                        "code_sha256": {"fs4_manifest.py": self.at_m["fs4_manifest.py"]}, "x": 1.0})
+        f.set_readout(f.ro)
+        f.m["read/fs4-manifest-smoke.json"] = f.m["read/fs4-manifest-smoke.json"].replace('"x": 1.0', '"x": -1e400')
+        f.set_readout(f.ro)
+        self.refused(f, "R10")
+
+    def test_read2_a_huge_integer_in_b_bkg_refuses_rather_than_raising(self):
+        f = self.fx("full")
+        f.set_readout(dict(f.ro, b_bkg=dict(f.ro["b_bkg"], T0R=[10 ** 400, 10 ** 400])))
+        self.refused(f, "R11")
+
+    def test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses(self):
+        """read 2 NIT: `or {}` turned 0, False, "" into an empty field, and len() took a str or a dict."""
+        for key, val in (("g3b", 0), ("b_bkg", ""), ("b_bkg", {"T0R": 0, "T0B0": []}), ("repair_at_T0", []),
+                         ("s_control", False), ("checks", []), ("functional_names", "J0J1"), ("functional_names", {}),
+                         ("t0b0_informativeness", 0), ("g3b", {"committed_fd_stab_control": []})):
+            with self.subTest(key=key, val=val):
+                f = self.fx("full")
+                f.set_readout(dict(f.ro, **{key: val}))
+                self.refused(f, "R11")
+
 
 if __name__ == "__main__":
     unittest.main()
