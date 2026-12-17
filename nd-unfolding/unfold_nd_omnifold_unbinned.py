@@ -1056,6 +1056,10 @@ def main():
         print(f"[INFO] bkg-mode={args.bkg_mode}: data side {int(dmask.sum())} "
               f"events (of {dmask.size}) in the analysis window at +1.")
 
+    # KNOWN_ISSUES 113: the completeness numerator keeps the UN-resampled truth weights, because the truth
+    # denominator is never resampled; a replica divides by the central c, not by its own c_b. The bootstrap below
+    # REBINDS sig["w_truth"] (a new array), so this reference is the pre-bootstrap one, and the same object otherwise.
+    w_truth_comp = sig["w_truth"]
     if args.bootstrap_seed is not None:
         # Data-statistical Poisson(1) on the data/pseudo-data side ONLY (the
         # injected background subtraction is appended after this block, so it is
@@ -1151,7 +1155,7 @@ def main():
         completeness = np.ones(prior_nd.shape); c_global = 1.0
         print("[INFO] closure: completeness=1")
     else:
-        of_in, _ = histnd(tcols, tw, edges)
+        of_in, _ = histnd(tcols, w_truth_comp[m], edges)        # KNOWN_ISSUES 113
         dcols = [td["pt"], td["pz"]] + td["extras"]
         denom_nd, _ = histnd(dcols, td["w"], edges)
         completeness = np.zeros_like(of_in)

@@ -1,0 +1,55 @@
+head e88df5990b0d9d31c9f76a9e968ff1d398d5bf2f
+rc=0 1s docs/orchestration/state/oi160-reproduction-20261029/test_repro.py :: 10 passed in 0.29s
+rc=1 126s docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_connect_order3.py :: 32 failed, 32 passed in 124.51s (0:02:04)
+rc=0 6s docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_build.py :: 62 passed in 4.94s
+rc=1 2s docs/orchestration/state/v2-20261130/eavail139/binding-order3/test_eav139_order3_stage.py :: 22 failed, 5 passed in 1.38s
+rc=0 105s docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_u1.py :: 24 passed in 104.22s (0:01:44)
+rc=1 195s docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_connect_uc.py :: 6 failed, 23 passed in 193.10s (0:03:13)
+rc=0 1s docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_eavail139_bkg_rebind.py :: 12 passed in 0.14s
+rc=0 3s docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_eavail139_u1_job.py :: 30 passed in 1.76s
+rc=1 305s docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1.py :: 1 failed, 6 passed in 304.98s (0:05:04)
+rc=1 92s docs/orchestration/state/v2-20261130/eavail139/binding-u1/test_make_config_u1c.py :: 1 failed, 17 passed in 90.83s (0:01:30)
+rc=0 5s docs/orchestration/state/v2-20261130/eavail139/binding1/test_eavail139_b1_job.py :: 77 passed in 4.03s
+rc=0 1s docs/orchestration/state/v2-20261130/eavail139/binding2/test_cexact_diag_b2.py :: 1 passed in 0.63s
+rc=0 1s docs/orchestration/state/v2-20261130/eavail139/binding2/test_closure_b2.py :: 5 passed in 0.27s
+rc=1 165s docs/orchestration/state/v2-20261130/eavail139/binding2/test_connect_b2.py :: 1 failed, 63 passed in 164.47s (0:02:44)
+rc=0 4s docs/orchestration/state/v2-20261130/eavail139/binding2/test_connect_code_b2.py :: 8 passed in 3.15s
+rc=0 8s docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_b2_job.py :: 131 passed in 7.07s
+rc=0 1s docs/orchestration/state/v2-20261130/eavail139/binding2/test_eavail139_cexact.py :: 20 passed in 0.03s
+rc=1 215s docs/orchestration/state/v2-20261130/eavail139/binding2/test_fill_b2.py :: 1 failed, 120 passed in 214.75s (0:03:34)
+rc=0 2s docs/orchestration/state/v2-20261130/eavail139/binding2/test_lstat_b2.py :: 14 passed in 0.99s
+rc=0 2s docs/orchestration/state/v2-20261130/eavail139/binding2/test_refill_b2.py :: 15 passed in 1.70s
+rc=0 2s docs/orchestration/state/v2-20261130/eavail139/binding2/test_release_ratio_b2.py :: 18 passed in 1.03s
+rc=1 0s docs/orchestration/state/v2-20261130/eavail139/binding2/test_sbatch_b2.py :: 7 errors in 0.05s
+rc=0 1s docs/orchestration/state/v2-20261130/eavail139/binding3/cvread/test_eavail139_cvread.py :: 9 passed in 0.05s
+rc=1 124s docs/orchestration/state/v2-20261130/eavail139/binding3/test_connect_b3p.py :: 12 failed, 50 passed in 124.22s (0:02:04)
+rc=0 6s docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_b3_job.py :: 96 passed in 4.83s
+rc=0 1s docs/orchestration/state/v2-20261130/eavail139/binding3/test_eavail139_equiv.py :: 47 passed in 0.46s
+rc=1 0s docs/orchestration/state/v2-20261130/eavail139/binding3/test_equiv_source_path.py :: 2 errors in 0.03s
+rc=0 6s docs/orchestration/state/v2-20261130/eavail139/binding3/test_fd_ct_check_v2.py :: 67 passed in 4.58s
+rc=0 0s docs/orchestration/state/v2-20261130/eavail139/binding3/test_make_config_b3.py :: 10 passed in 0.03s
+rc=1 1s docs/orchestration/state/v2-20261130/eavail139/binding3/test_sbatch_b3p.py :: 7 errors in 0.05s
+rc=0 2s docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/test_asc_defratio.py :: 29 passed in 1.90s
+rc=0 2s docs/orchestration/test_compare_m1_m6.py :: 86 passed in 1.21s
+rc=0 1s docs/orchestration/test_measure_m1_m6.py :: 16 passed in 0.96s
+rc=5 1s nd-unfolding/tests/fixtures/packet_b2_adversarial/gen_b2_cases.py :: no tests ran in 0.00s
+rc=0 1s nd-unfolding/tests/test_baseline_overwrite_guard.py :: 5 passed in 0.12s
+rc=0 1s nd-unfolding/tests/test_eavail139_patch.py :: 104 passed, 51 skipped in 1.36s
+rc=0 2s nd-unfolding/tests/test_eavail139_sites.py :: 8 passed in 0.64s
+rc=0 1s nd-unfolding/tests/test_flux_universe_fix.py :: 51 passed in 0.44s
+rc=0 365s nd-unfolding/tests/test_k0_launcher_two_roots.py :: 64 passed in 364.94s (0:06:04)
+rc=0 1s nd-unfolding/tests/test_ki113_d01.py :: 7 passed in 0.53s
+rc=0 1s nd-unfolding/tests/test_mii_estimator_scan_launcher.py :: 7 passed in 0.04s
+rc=0 3s nd-unfolding/tests/test_n3_rooted_import_repair.py :: 8 passed in 2.34s
+rc=0 0s nd-unfolding/tests/test_nd_branch_binding_fails_closed.py :: 12 passed in 0.04s
+rc=0 8s nd-unfolding/tests/test_oi136_failopen_inventory_ratchet.py :: 7 passed in 7.43s
+rc=0 200s nd-unfolding/tests/test_oi136_rooted_insert_ratchet.py :: 10 passed, 8 warnings in 199.83s (0:03:19)
+rc=0 4s nd-unfolding/tests/test_p4_guard_mutations.py :: 61 passed in 3.10s
+rc=0 9s nd-unfolding/tests/test_p4_repair.py :: 129 passed in 7.85s
+rc=0 27s nd-unfolding/tests/test_p4_resume_integration.py :: 50 passed in 27.16s
+rc=0 1s nd-unfolding/tests/test_response_mismatch_closure.py :: 6 passed in 0.05s
+rc=0 7s nd-unfolding/tests/test_uq_remediation.py :: 235 passed, 2 skipped in 6.96s
+rc=1 32s nd-unfolding/tests/test_z_precursor.py :: 3 failed, 120 passed in 30.82s
+tree unchanged
+start 2026-12-12T08:50:45Z
+end 2026-12-12T09:24:55Z
