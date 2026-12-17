@@ -20,6 +20,44 @@ signals.
 A PASS here therefore binds no production array. A FAIL here is still a finding, reported unrepaired, and it goes to
 the code that the final pilot will run.
 
+## Which run is the final same-code pilot (the director's rulings, 2026-12-10, on ens-build's status table)
+
+**R1.** pilot-c (`../pilot-c-run-20261209/submit-verdict-20261210.txt`: jobs 62947820 main and 62947821 repeat, 8/8
+PASS, C-REPEAT bit-identical on two nodes, PACKING PASS) IS §6's final same-code pilot for the reproduction-mode
+classes of the writers it ran:
+- `s5p_numerics`: stat set A, seeds, C_resp and central;
+- `s5p_universe`: universes.
+
+The basis: §6 defines the final pilot as the run after the reference-free merges that reruns every class whose code
+changed. pilot-c ran at M `66426a732dbca29ceb69644159c53cfccecf0f2b`, whose `nd-unfolding/ensemble/` equals today's main.
+
+**The code-identity evidence** (ens-build, measured at origin/main `2ffa9a383b6b4b689a737fafe1377e0e5516dbb3`,
+2026-12-10 22:07Z):
+<!-- absence-ok: a measured git log and diff over a named range at named commits, quoted with their output -->
+- `git log --format=%h 66426a73..origin/main -- nd-unfolding/ensemble/` printed nothing, and `git diff 66426a73
+  origin/main -- nd-unfolding/ensemble/` is empty.
+- Each of these is an ancestor of M (`git merge-base --is-ancestor`):
+  - the reference-free mode: `f635c9b802f6f0dfc07337853db47ee2689f8326`, `e804cb12d1cbd43234f5bd5ace4a8afaf21c167b`
+    and `ef599627f0a6f90fbd224f29b449931539000f7b`;
+  - the normalization scalars: `064b8ea1b120f9e267e8e7043156c6211386b142`;
+  - the read guard's package roots: `177549ab2d4f3cab3aa78ac717e9a686c226c710`;
+  - the explicit producer root: `b83300e87926f8c1b86d779867d59b9293840766`;
+  - `ENS_DRY_RUN`: `35af32a495ef96d9e3c5031f1334d548c7042277`.
+
+**What R1 does not cover** (the director's rulings R2–R5, the same message):
+- **R2. Run periods:** m1 is not enough. The launcher-to-child route (`fd_ct_period_inputs`) is its own process path,
+  so ONE period member is added to the final-members job.
+- **R3. F0, model spread and the period member** run in ONE final-members job: m5, m6 and m7 with `--class`, m7b, m7g
+  and the period member. limitation-resolver owns it, because it owns the table
+  (`../repilot-lr-20261209/tables/final-members.json`). It builds the missing login, fetch and launcher from
+  pilot-c's runner.
+- **R4. Central:** the `135` `data_b-_j-` member of the LL5D pilot part counts as the central's capture IF it passes
+  C-BIND, writes the production column and side file, and the class verifier passes C-COMPLETE on the roster of 1
+  (the §8 laterals precedent).
+- **R5.** ibu-chi builds the (A) array package for the non-LL5D classes, and ens-build reads it for driver parity.
+  The 1,950 added stat replicas and the coverage toys come after the base classes. Their reference-free leg (§6) is
+  still to run.
+
 ## Verdicts
 
 The declaration (§6) says "PASS only if every control passes".
