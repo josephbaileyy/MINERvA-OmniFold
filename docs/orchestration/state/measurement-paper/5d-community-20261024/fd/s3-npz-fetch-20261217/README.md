@@ -79,13 +79,16 @@ It reads nothing outside DEST, and nothing on pscratch.
 
 1. Tests, dev scale under an ops clear: **61 OK** (2026-12-17T19:33:21Z, 11.6 s).
 2. Commit and push; MANIFEST.
-3. Mutants on an ops slot, at the pushed head:
-   `python3 -I -B mutants_s3_fetch.py mutant-runs/<run>/mutants.json`. Commit the record.
-4. One critical read, P01-gated, through `bash ~/director-tools/hub/outside_read.sh <packet> <record> -- <argv>`
-   (codex-school, HIGH floor). Commit p01-filter.txt and packet-manifest.txt with it.
+3. One critical read, P01-gated, through `bash ~/director-tools/hub/outside_read.sh <packet> <record> -- <argv>`
+   (codex-school, HIGH floor), before the mutants (FC3). Commit p01-filter.txt and packet-manifest.txt with it. The
+   packet holds this package's files and, under `old/`, the F1 package's files at the port base, in place of
+   `port-vs-f1copy.diff`: the diff carries the tests' lock-file literal outside a test file, which the P01 filter
+   refuses (first attempt, 2026-12-17, nothing sent).
+4. Mutants as one serial FC1-light slot run (about 5 min), at the pushed head:
+   `python3 -I -B mutants_s3_fetch.py mutant-runs/<run>/mutants.json`. Commit the record as text.
 5. PR; hosted record-checks at the exact head.
 6. GO request to the director, with the launcher sha from `shasum -a 256 connect_s3_fetch.sh`, and a cov2d window
-   (token `ACK-COV2D-S3NPZFETCH-<UTC>`, families `-`).
+   (token family S3NPZFETCH, one UTC stamp; families `-`).
 7. Run (laptop, Joseph's cert): `bash connect_s3_fetch.sh <sha> <token> fetch --check-only`, then the same without
    `--check-only`.
 8. Commit OUT under `receipts/fetch-<UTC>/` **before** reading it. Then

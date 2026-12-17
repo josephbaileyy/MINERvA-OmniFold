@@ -35453,6 +35453,10 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/make_s3_fetch.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/mutants_s3_fetch.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/port-vs-f1copy.diff	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/reads/read1-attempt1/p01-filter.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/reads/read1-attempt1/packet-manifest.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/reads/read1-attempt1/prompt.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/reads/read1-attempt1/record.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/s3_fetch.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/s3_unpack.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/test_s3_fetch.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
