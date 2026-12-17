@@ -1,0 +1,8 @@
+# D02 (DIR-RULING-XFER-CPU0-FS4-1217): m3246 CPU balance BEFORE fs4's submit3 window (enss0_fetch, QOS xfer, reserve cpu=0).
+# Lines copied verbatim by grep from the cov2d guard console of the last window before fs4's: console-ACK-COV2D-STATUS-20261217T234604Z.txt.
+# 'cpu=' is the guard's min of the iris user and project remainders for m3246 (guard-main.sh:90-91), node-h.
+  token=PENDING-ACK-COV2D-STATUS-20261217T234604Z-1540083
+  issued_utc=2026-12-17T23:46:04Z
+guard host=login29 utc=2026-12-17T23:46:07Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=63387900:eav139_potread
+resource cpu=1.1 gpu=11870.7 pscratch_gib=2222.1 cfs_gib=8100.0 cfs_quota_gib=102400.0
+GUARD CLEAR
