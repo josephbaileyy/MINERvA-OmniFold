@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I -B
 """Laptop half of the pscratch cleanup dry run: final verdicts from the fetched probe.json.
 
-  finalize.py --probe OUTDIR/probe.json --tsv delete-candidates-124.tsv --repo <laptop clone> --out NEWDIR
+  finalize.py --probe OUTDIR/probe.json --tsv delete-candidates-slice-20261217.tsv --repo <laptop clone> --out NEWDIR
 
 1. Checks probe.json against the pinned TSV (sha, every n/run/kind/path in order). Fails closed on any mismatch.
 2. Runs `git -C <repo> fetch origin` ONCE (the only network step; fails closed on rc != 0).
@@ -19,7 +19,7 @@ import re
 import subprocess
 import sys
 
-TSV_SHA = "50c69a81daab9180311105dbab6b44014a262c2164130ad4c17ce9aee9de4ced"
+TSV_SHA = "5012b10300b41cae1f5ab9705c964d01033908e12109b12df0eb6b2428f4f547"
 HEADER = ["n", "run", "kind", "inodes", "bytes_GiB", "newest_mtime", "path"]
 VERDICTS = ("SAFE", "NEEDS-OWNER", "EXCLUDED")
 

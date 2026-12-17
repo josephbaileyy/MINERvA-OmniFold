@@ -20,8 +20,8 @@ die() { echo "PSDRY REFUSED: $*"; exit 2; }
 TOKEN=$1; OUTDIR=$2
 [[ $TOKEN =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || die "token '$TOKEN' malformed"
 HERE=$(cd "$(dirname "$0")" && pwd -P) || die "cannot resolve the package dir"
-PROBER_SHA=749d952510551af1b85d2638b688d5815204ea3b3ee2ba47c13ef126ff086af6
-TSV_SHA=50c69a81daab9180311105dbab6b44014a262c2164130ad4c17ce9aee9de4ced
+PROBER_SHA=56049d4aef7f7c6f818acac4b0d560682095299bb9af6ff66f96f105ccb514e3
+TSV_SHA=5012b10300b41cae1f5ab9705c964d01033908e12109b12df0eb6b2428f4f547
 PROT_SHA=9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847
 TEST=${COV2D_TEST:-0}
 if [ "$TEST" = 1 ]; then
@@ -40,11 +40,11 @@ case $OUTDIR in /*) ;; *) die "OUTDIR '$OUTDIR' is not absolute" ;; esac
 [[ $OUTDIR =~ ^[A-Za-z0-9._/@+-]+$ ]] || die "OUTDIR '$OUTDIR' has characters outside [A-Za-z0-9._/@+-]"
 case "/$OUTDIR/" in */./*|*/../*) die "OUTDIR '$OUTDIR' has a . or .. component" ;; esac
 [ -e "$OUTDIR" ] || [ -L "$OUTDIR" ] && die "OUTDIR $OUTDIR exists"
-for f in prober.py delete-candidates-124.tsv prot.txt; do
+for f in prober.py delete-candidates-slice-20261217.tsv prot.txt; do
   [ -f "$HERE/$f" ] && [ ! -L "$HERE/$f" ] || die "$HERE/$f is not a regular file"
 done
 [ "$(shasum -a 256 "$HERE/prober.py" | cut -d' ' -f1)" = "$PROBER_SHA" ] || die "prober.py is not $PROBER_SHA"
-[ "$(shasum -a 256 "$HERE/delete-candidates-124.tsv" | cut -d' ' -f1)" = "$TSV_SHA" ] || die "the TSV is not $TSV_SHA"
+[ "$(shasum -a 256 "$HERE/delete-candidates-slice-20261217.tsv" | cut -d' ' -f1)" = "$TSV_SHA" ] || die "the TSV is not $TSV_SHA"
 [ "$(shasum -a 256 "$HERE/prot.txt" | cut -d' ' -f1)" = "$PROT_SHA" ] || die "prot.txt is not $PROT_SHA"
 mkdir "$OUTDIR" || die "cannot create $OUTDIR"
 OUT=$OUTDIR/console.txt
@@ -52,7 +52,7 @@ set -o noclobber
 : > "$OUT" || die "cannot create $OUT"
 
 B_PROBER=$(base64 < "$HERE/prober.py" | tr -d '\n') || die "base64 prober"
-B_TSV=$(base64 < "$HERE/delete-candidates-124.tsv" | tr -d '\n') || die "base64 TSV"
+B_TSV=$(base64 < "$HERE/delete-candidates-slice-20261217.tsv" | tr -d '\n') || die "base64 TSV"
 B_PROT=$(base64 < "$HERE/prot.txt" | tr -d '\n') || die "base64 prot"
 for b in "$B_PROBER" "$B_TSV" "$B_PROT"; do [[ $b =~ ^[A-Za-z0-9+/=]+$ ]] || die "a shipped file did not encode to plain base64"; done
 REMOTE_BODY='set -u

@@ -1,8 +1,12 @@
 # pscratch cleanup dry run (read-only)
 
-Ops' dry run over the 322 cleanup candidates in `delete-candidates-124.tsv` (pinned:
-sha256 50c69a81daab9180311105dbab6b44014a262c2164130ad4c17ce9aee9de4ced, from 4a35aeb1 on
-origin/ops/pscratch-cleanup-list-20261212). Nothing is deleted. Under the director's GO: Option B and the atime terms
+Ops' dry run over the 45 cleanup candidates in `delete-candidates-slice-20261217.tsv` (pinned:
+sha256 5012b10300b41cae1f5ab9705c964d01033908e12109b12df0eb6b2428f4f547). Rev 3, DIR-RULING-PSCRATCH-20261217 item 1:
+a ~50 GiB slice (13 whole runs, 45 roots, 50.89 GiB, 942,311 inodes, newest mtime 2026-11-06T15:19:15Z) of the 151
+roots in ops' 12-12 candidate list (hub/pscratch-cleanup-candidates-roots-20261212.tsv) that run 2 never probed, in that
+list's rank order (oldest runs first). The 155 roots run 2 probed and did not find SAFE are not candidates. The TSV
+passes hub/prot_two_form_check.py (both forms, prot.txt 9de02274). Runs 1-2 (322 roots, `delete-candidates-124.tsv`,
+50c69a81) are in git history and `../dryrun-receipts/`. Nothing is deleted. Under the director's GO: Option B and the atime terms
 as for the pscratch listing.
 
 ## Files
