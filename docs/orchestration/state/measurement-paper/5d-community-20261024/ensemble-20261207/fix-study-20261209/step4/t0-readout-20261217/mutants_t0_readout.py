@@ -27,6 +27,13 @@ REL = HERE.relative_to(REPO)
 FLEET = (HERE.parents[2] / "fs4-t0-fleet-20261214").relative_to(REPO)
 FP = Path("docs/orchestration/fleet-power")
 D = "t0_readout.py"
+# R08a (run 2): read 1's exact job-log check also refuses a missing own log, so dropping the `need` entry alone was
+# equivalent (it survived run 2 at 43d83f76). R08a now drops both: the `need` entry, and the exact check's refusal of no log.
+_SRC = (HERE / D).read_text()
+_A = 'need = [f"root/fs4_t0_{kind}_{job}.out.txt", '
+_B = 'if outs != [f"root/fs4_t0_{kind}_{job}.out.txt"]:'
+R08A_OLD = _SRC[_SRC.index(_A):_SRC.index(_B) + len(_B)]
+R08A_NEW = R08A_OLD.replace(_A, 'need = [').replace(_B, 'if outs not in ([], [f"root/fs4_t0_{kind}_{job}.out.txt"]):')
 SNAP = None
 
 MUTANTS = [
@@ -66,7 +73,7 @@ MUTANTS = [
     ('R07b a stamp need not be one epoch number', D, '                if not rp.STAMP_RE.fullmatch(s):', '                if s is None:'),
     ('R07c an end need not follow its start', D, '            if not en[i] > st[i]:', '            if False:'),
     # R08
-    ('R08a the job log is not required', D, 'need = [f"root/fs4_t0_{kind}_{job}.out.txt", ', 'need = ['),
+    ('R08a the job log is not required', D, R08A_OLD, R08A_NEW),
     ('R08b a SHA256SUMS line need not be a sha256 and an npz', D, 'bad = [s for s in sums if not SUMS_LINE.fullmatch(s)]',
      'bad = []'),
     ('R08c the smoke\'s truth control is not required', D, '        need.append(L + "truth-control.json")', '        pass'),

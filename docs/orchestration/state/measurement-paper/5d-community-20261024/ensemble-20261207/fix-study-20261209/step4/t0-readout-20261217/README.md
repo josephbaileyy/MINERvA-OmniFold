@@ -4,8 +4,8 @@ The director's pull-forward of 2026-12-17: pre-build the T0 readout so it can st
 fetch. Ledger row 276 (x:fix-study T0 first results (readout)) is due 2026-12-18T08:00Z. The path is the T0 smoke,
 then the full GO, then the full run, then its fetch, then this readout.
 
-**Status: DRAFT.** Synthetic receipts only. No real receipt has been read and there was no NERSC contact. Mutant run 1
-(the first 30) is done. Run 2 (all 47, after both reads) goes through ops' slot queue.
+**Status: DRAFT.** Synthetic receipts only. No real receipt has been read and there was no NERSC contact. Mutant runs 1
+(the first 30) and 2 (all 47, after both reads, on the hub VM) are done; R08a re-run pending (below).
 <!-- absence-ok: the status of this draft's own checks (what this lane has run), not a claim that a result does not exist -->
 
 ## What it does
@@ -125,8 +125,11 @@ fetch). Each field is tied to the line that writes it.
   - read 1's fixes (10 tests) and read 2's (4 tests), below.
 - Mutants: `mutants_t0_readout.py` defines 47: at least one per refusal R01–R12, the director's three (R07a drops the
   per-node shard check at M, R04a accepts a full DONE of 101, O1 feeds the summary into the outcome), and one per
-  read-1 and read-2 fix. Run 1 at 1ccf8f46 (the first 30): 30 of 30 killed, `mutants-run1.txt`. Run 2 (all 47, after
-  the delta read) is a fresh ops slot run.
+  read-1 and read-2 fix. Run 1 at 1ccf8f46 (the first 30): 30 of 30 killed, `mutants-run1.txt`. Run 2 at 43d83f76 (all 47, on the
+  hub VM under ops' GO, rc 1 measured by the VM): 46 killed, R08a survived, 0 bad, `mutants-run2.txt`. R08a was
+  equivalent there: read 1's exact job-log check also refuses a missing own log, so dropping the `need` entry alone
+  changed only the message. R08a now drops both requirements, and is killed by the missing-job-log test in a copy
+  tree; its `--only R08a` VM run goes to ops first.
 
 ## Read 1 (agy gemini-4-hydrogen-high, routine): FAIL, fixed
 
