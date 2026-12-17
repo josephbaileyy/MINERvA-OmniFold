@@ -1,0 +1,9 @@
+host nid002868 start 2026-12-17T09:27:57Z job 63352965 root /pscratch/sd/j/josephrb/eav139-order3-20261215
+deploy head 57fc46c0c5b530572b453ddfb9e14fd30b67b788; inputs.json da9485ec66c01dce6dea4a28f9692174f9bb568761de445a0f6b63629370fc00
+shim: libcrypto.so.10 libpcre.so.0 libpcre.so.0.0.1 libpcreposix.so.0 libpcreposix.so.0.0.0 libssl.so.10 
+ENV PROBE OK 2026-12-17T09:28:40Z
+macros 135 01e89fb215f1641554b750377e33ba01c1f4bc9462ccd45ae969a4499dbd9b81 139 f4d79daca331cbb702a4deea889e00513e774b270a92fc3836f85e22ae690a8e
+python /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+VERIFY before OK n=123
+[STOP] C-NULL FAIL p1 8d1c9f78d2f3d49f455d0c47cf9a58fc18b8a3d0828a0c9fa1fbceb377a56454  cnull_p1.root
+[STOP] the UPS step (rc=5: 4 = C-NULL macro failed, 5 = C-NULL mismatch, 6 = 139 flatten)
