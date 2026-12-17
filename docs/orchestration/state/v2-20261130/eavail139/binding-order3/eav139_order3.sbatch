@@ -27,9 +27,12 @@
 # Steps, each a STOP on failure:
 #   0. the job root holds STAGE-PASS.txt, staged/, deploy/ and inputs.json, and no gen5d/ or gen5d_fluxfix/ yet;
 #   0b. rev 7: the SL6 compat shim in env/genie_compat, then the real-env probe (the UPS ROOT builds a TTree), ~1 min;
-#   1. conda: the driver's verify --tag before (C-INPUT, under the C-ORIGINALS guard); the C-NULL references come from inputs.json;
-#   2. UPS: C-NULL. The 135 macro (deploy's git blob at 2953727f^, sha 01e89fb2) on p1 and on the supplement must
-#      give the inputs.json cnull digests bitwise. Then the 139 macro (deploy's own) on p1..p8 and on the supplement;
+#   1. conda: the driver's verify --tag before (C-INPUT, under the C-ORIGINALS guard), the C-NULL references included;
+#   2. UPS (env/nuwro): the 135 macro (deploy's git blob at 2953727f^, sha 01e89fb2) re-flattens p1 and the supplement;
+#   2b. conda: C-NULL (rev 11): the driver's cnull, MP-3b's control C1. Each frozen reference at its inputs.json digest
+#      (whole file), then the fresh file equal to it in the twelve named branches and nTotal. A fresh ROOT file's own
+#      bytes differ (job 63352965 compared them and could not pass). Nothing of 139 runs before C-NULL PASS;
+#   2c. UPS (env/nuwro139, its own copy): the 139 macro (deploy's own) on p1..p8 and on the supplement;
 #   3. conda: the driver's build;
 #   4. conda: the driver's verify --tag after.
 # Writes only under <NEW> (umask 077; every job dir is refused if it exists). The connect submits under env -i with
@@ -67,7 +70,7 @@ for d in code env tmp gen5d gen5d_fluxfix cnull; do
   [ ! -e "$NEW/$d" ] && [ ! -L "$NEW/$d" ] || { echo "[STOP] $NEW/$d exists"; exit 2; }
   mkdir "$NEW/$d" || { echo "[STOP] mkdir $NEW/$d"; exit 2; }
 done
-mkdir "$NEW/code/135" "$NEW/gen5d/nuwro_flat5d" "$NEW/gen5d_fluxfix/supp" "$NEW/gen5d_fluxfix/supp/nuwro" "$NEW/env/nuwro" "$NEW/env/probe" "$NEW/env/genie_compat" || exit 2
+mkdir "$NEW/code/135" "$NEW/gen5d/nuwro_flat5d" "$NEW/gen5d_fluxfix/supp" "$NEW/gen5d_fluxfix/supp/nuwro" "$NEW/env/nuwro" "$NEW/env/nuwro139" "$NEW/env/probe" "$NEW/env/genie_compat" || exit 2
 # rev 7 (job 63095589: "libssl.so.10: cannot open shared object file", so libTree failed to load). GENIE_COMPAT is this
 # job's own env/genie_compat, and setup_nuwro.sh adds only libxxhash.so.0 there; the SL6 shims come from setup_genie.sh
 # (:48-58), which wrote them into $HOME/.genie_compatlibs, the dir MP-3b and the September builds used. So the shim is
@@ -141,17 +144,13 @@ flat() {   # flat MACRO INPUT OUTPUT LOG
 }
 DRV=(python3 -s -B "$T/docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_build.py")
 
-# 1. C-INPUT before anything is written (verify hashes every staged input, deploy file and in-place file); the C-NULL references
+# 1. C-INPUT before anything is written (verify hashes every staged input, deploy file and in-place file, and the C-NULL references)
 ( conda_on || exit 3
   echo "python $(command -v python3)"
   "${DRV[@]}" verify --inputs "$NEW/inputs.json" --new "$NEW" --tree "$T" --tag before || exit 3
-  python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["cnull"]; print(c["p1"]["sha256"], c["supp"]["sha256"])' \
-      "$NEW/inputs.json" > "$NEW/cnull/refs.txt" || exit 3
 ) || { echo "[STOP] verify before (rc=$?)"; exit 3; }
-read -r REF_P1 REF_SUPP < "$NEW/cnull/refs.txt"
-[[ "$REF_P1" =~ ^[0-9a-f]{64}$ && "$REF_SUPP" =~ ^[0-9a-f]{64}$ ]] || { echo "[STOP] bad C-NULL references"; exit 3; }
 
-# 2. UPS env: C-NULL first (fail fast), then the 139 re-flatten
+# 2. UPS env: the 135 re-flatten of p1 and the supplement, for C-NULL
 ( cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/nuwro/setup_nuwro.sh" || exit 2
   export TMPDIR=$NEW/tmp GENIE_COMPAT=$NEW/env/genie_compat       # setup_nuwro.sh's default is $HOME/.genie_compatlibs
   source "$NEW/env/nuwro/setup_nuwro.sh" > "$NEW/env/nuwro/setup.log" 2>&1 || { echo "[STOP] setup_nuwro.sh failed"; exit 2; }
@@ -159,9 +158,20 @@ read -r REF_P1 REF_SUPP < "$NEW/cnull/refs.txt"
   cd "$NEW/cnull" || exit 2
   flat "$FLAT135" "$GS/work_nuwro_p1/nuwro_p1.root" cnull_p1.root cnull_p1.log || exit 4
   flat "$FLAT135" "$SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root" cnull_supp.root cnull_supp.log || exit 4
-  [ "$(sha256sum cnull_p1.root | cut -c1-64)" = "$REF_P1" ] || { echo "[STOP] C-NULL FAIL p1 $(sha256sum cnull_p1.root)"; exit 5; }
-  [ "$(sha256sum cnull_supp.root | cut -c1-64)" = "$REF_SUPP" ] || { echo "[STOP] C-NULL FAIL supp $(sha256sum cnull_supp.root)"; exit 5; }
-  echo "C-NULL PASS p1 $REF_P1 supp $REF_SUPP $(date -u +%FT%TZ)"
+); rc=$?
+[ "$rc" = 0 ] || { echo "[STOP] the UPS 135 step (rc=$rc: 2 = env, 4 = C-NULL macro failed)"; exit 3; }
+
+# 2b. conda: C-NULL (rev 11, DIR-RULING-ORDER3-R11-20261217), MP-3b's C1; it prints the C-NULL PASS line, else a [STOP]
+( conda_on || exit 3
+  "${DRV[@]}" cnull --inputs "$NEW/inputs.json" --new "$NEW" --tree "$T" || exit 5
+); rc=$?
+[ "$rc" = 0 ] || { echo "[STOP] C-NULL (rc=$rc: 3 = conda, 5 = C1 failed; cnull/cnull.json)"; exit 3; }
+
+# 2c. UPS env from its OWN copy (read 6: one copy is never sourced twice): the 139 re-flatten
+( cp "$T/3d-unfolding/genie/setup_nuwro.sh" "$NEW/env/nuwro139/setup_nuwro.sh" || exit 2
+  export TMPDIR=$NEW/tmp GENIE_COMPAT=$NEW/env/genie_compat
+  source "$NEW/env/nuwro139/setup_nuwro.sh" > "$NEW/env/nuwro139/setup.log" 2>&1 || { echo "[STOP] setup_nuwro.sh (139) failed"; exit 2; }
+  command -v root > /dev/null || { echo "[STOP] no root after setup_nuwro.sh (139)"; exit 2; }
   cd "$NEW/gen5d/nuwro_flat5d" || exit 2
   for i in 1 2 3 4 5 6 7 8; do
     flat "$FLAT139" "$GS/work_nuwro_p$i/nuwro_p$i.root" "nuwro_flat5d_p$i.root" "flat_p$i.log" || exit 6
@@ -170,7 +180,7 @@ read -r REF_P1 REF_SUPP < "$NEW/cnull/refs.txt"
   flat "$FLAT139" "$SS/gen5d_fluxfix/supp/nuwro/nuwro_supp.root" nuwro_supp_flat5d.root flat_supp.log || exit 6
   echo "FLATTEN 139 OK $(date -u +%FT%TZ)"
 ); rc=$?
-[ "$rc" = 0 ] || { echo "[STOP] the UPS step (rc=$rc: 4 = C-NULL macro failed, 5 = C-NULL mismatch, 6 = 139 flatten)"; exit 3; }
+[ "$rc" = 0 ] || { echo "[STOP] the UPS 139 step (rc=$rc: 2 = env, 6 = 139 flatten)"; exit 3; }
 sha256sum "$NEW"/gen5d/nuwro_flat5d/*.root "$NEW"/gen5d_fluxfix/supp/nuwro/*.root "$NEW"/cnull/*.root \
     || { echo "[STOP] sha256 of the flattened files"; exit 3; }
 
