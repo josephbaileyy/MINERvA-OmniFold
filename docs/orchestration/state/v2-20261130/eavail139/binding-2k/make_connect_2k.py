@@ -54,7 +54,7 @@ REPO = HERE.parents[5]
 K = "docs/orchestration/state/v2-20261130/eavail139/binding-2k"
 F0 = "docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios"
 PARENT = "docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh"
-PARENT_SHA256 = "521422ec07052c6a4b64095e4613284450594e2a5ab8410915be3c8e256d07d9"   # 12-15: order 3 on the m3246_g node
+PARENT_SHA256 = "b39bf579b9ec073310fe66561e49f389806583e018a450941bff3142b6a33fc0"   # 12-17: order3 rev 11 (C-NULL = C1 branches, read-1 fixes) merged under KI 122/123/129; was d73632b0 (12-16: KI 122/123/129 + their reads 1-2 (ssh_live supervision, rec records, [STOP] scan); was 521422ec (12-15, the m3246_g node))
 OUT_NAME = "eav139_2k_prep_connect.sh"
 CONFIG = f"{K}/config-139.json"
 LAUNCHER = f"{K}/sbatch_pvl_prep139.sh"
@@ -191,11 +191,33 @@ sys.exit("non-pscratch or non-canonical path %r" % bad[0]) if bad else print(" "
   [ -n "$REUSED" ] || refuse 3 "the reused list is empty"
 """.replace("__RUNG__", RUNG)
 
-JOBSCRIPT = r"""  printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { print $1 "  " $2 }' > "$OUT/binding-files.sha256" || refuse 3 "binding-files.sha256"
+# the config-139 input rows (path, pin) the job reads, one per line as sha256sum prints them; used before the job
+# (JOBSCRIPT) and after it (FINAL_ECHO), so both re-hash the same list. Read 1: two pins for one path refuse.
+INPUT_ROWS = r"""import json, re, sys
+d, rung = json.load(open(sys.argv[1])), sys.argv[2]
+r = d["rungs"][rung]
+pairs = [(r["npz"]["path"], r["npz"]["sha256"]), (r["nc"]["e"]["path"], r["nc"]["e"]["sha256"]), (d["reference"]["path"], d["reference"]["sha256"])]
+pairs += [(v["path"], v["sha256"]) for v in d["vertices"].values()]
+rows = dict(pairs)
+two = sorted(p for p in rows if len({s for q, s in pairs if q == p}) > 1)   # read 1: one path with two pins never collapses to one
+two and sys.exit("an input path has two different pins: %r" % two[:1])
+bad = [p for p in rows if not re.fullmatch(r"/pscratch/[A-Za-z0-9._/+-]+", p) or not re.fullmatch(r"[0-9a-f]{64}", rows[p])]
+sys.exit("an input row is not plain %r" % bad[:1]) if bad else print("".join("%s  %s\n" % (rows[p], p) for p in sorted(rows)), end="")"""
+
+JOBSCRIPT = r"""  # KI 129 (read 2's SUBMIT residual): every input at its config-139.json pin BEFORE the job, re-hashed on the remote after
+  # the purge-age listing above (a read moves atime), so a wrong-bytes input refuses here, not in a debug allocation
+  (cd "$R" && python3 -I -B -c '
+__INPUT_ROWS__' \
+      "$CFG" "__RUNG__") > "$OUT/inputs-pre.sha256" || refuse 3 "the input list"
+  PRE=$(awk '{ printf "%s ", $2 }' "$OUT/inputs-pre.sha256")
+  ssh_live "$HOST" "${RB[*]} \"sha256sum -- $PRE\"" \
+      < /dev/null > "$OUT/inputs-pre-remote.sha256" 2> "$OUT/inputs-pre-remote.err" || refuse 6 "the remote input sha256 before the job failed; see inputs-pre-remote.err"
+  cmp -s "$OUT/inputs-pre.sha256" "$OUT/inputs-pre-remote.sha256" || refuse 7 "an input is not at its config-139.json pin before the job"
+  printf '%s\n' "$FILES_SHA" | awk 'NF == 2 { print $1 "  " $2 }' > "$OUT/binding-files.sha256" || refuse 3 "binding-files.sha256"
   # no job script is written: the job runs the deploy's committed launcher (pinned above); --test-only reads it from stdin
   ssh_live "$HOST" "${RB[*]} \"sbatch --test-only $SBOPTS\"" < "$R/$SBT" > "$OUT/test-only.txt" 2>&1 \
       || refuse 6 "sbatch --test-only refused the job; see test-only.txt"
-"""
+""".replace("__RUNG__", RUNG).replace("__INPUT_ROWS__", INPUT_ROWS)
 
 DEPLOY = r"""  # the job root must NOT exist (a fresh root per job): mkdir (never -p) under umask 077 in its existing, link-free
   # parent, then the deploy clone at M. Read 2 (order 3): each compound test carries its own `|| exit 9`
@@ -230,7 +252,7 @@ CPU_MSG = r"""    sys.exit("the launcher has no single #SBATCH --nodes=<n> line"
 """
 CPU_ARG = r"""      "$OUT/iris.txt" "$LIMIT_S" "$R/$SBT" > "$OUT/gpu-balance.txt" 2>&1 || refuse 7 "gpu balance: $(tail -1 "$OUT/gpu-balance.txt")"
 """
-SUBMIT = r"""  raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $SBOPTS $ROOT/deploy/$SBT $ROOT/deploy $M $ROOT/out\"" < /dev/null 2> "$OUT/submit.err") \
+SUBMIT = r"""  raw=$(ssh_live "$HOST" "${RB[*]} \"sbatch --parsable $SBOPTS $ROOT/deploy/$SBT $ROOT/deploy $M $ROOT/out\"" < /dev/null 2> "$OUT/submit.err") && s=0 || s=$?
 """
 
 FETCH_TAR = r"""  # every entry of <ROOT>/out, of every type and size (read 1 of stages 1+2): the evidence compares it with the fetch
@@ -454,13 +476,7 @@ sys.exit(1 if bad else 0)' "$CFG" "$OUT/out" "$OUT/job.out" "$OUT/job.err" "$OUT
 FINAL_ECHO = r"""  # every input pvl_ratios.py read, re-hashed ON THE REMOTE after the job, at config-139.json's pin (read 1 of stages 1+2:
   # pvl_ratios.py hashes a path and then reopens it; a replacement after the job's hash would show here)
   (cd "$R" && python3 -I -B -c '
-import json, re, sys
-d, rung = json.load(open(sys.argv[1])), sys.argv[2]
-r = d["rungs"][rung]
-rows = {r["npz"]["path"]: r["npz"]["sha256"], r["nc"]["e"]["path"]: r["nc"]["e"]["sha256"], d["reference"]["path"]: d["reference"]["sha256"]}
-rows.update({v["path"]: v["sha256"] for v in d["vertices"].values()})
-bad = [p for p in rows if not re.fullmatch(r"/pscratch/[A-Za-z0-9._/+-]+", p) or not re.fullmatch(r"[0-9a-f]{64}", rows[p])]
-sys.exit("an input row is not plain %r" % bad[:1]) if bad else print("".join("%s  %s\n" % (rows[p], p) for p in sorted(rows)), end="")' \
+__INPUT_ROWS__' \
       "$CFG" "__RUNG__") > "$OUT/inputs.sha256" || refuse 3 "the input list"
   IN=$(awk '{ printf "%s ", $2 }' "$OUT/inputs.sha256")
   # read 2: each input again walked for a symlinked component and tested a regular file, then hashed (not followed)
@@ -468,7 +484,7 @@ sys.exit("an input row is not plain %r" % bad[:1]) if bad else print("".join("%s
       < /dev/null > "$OUT/inputs-remote.sha256" 2> "$OUT/inputs-remote.err" || refuse 6 "the remote input walk or sha256 failed; see inputs-remote.sha256 and .err"
   cmp -s "$OUT/inputs.sha256" "$OUT/inputs-remote.sha256" || refuse 7 "an input is not at its config-139.json pin after the job"
   echo "$(cat "$OUT/evidence.txt"); remote re-hash of $(grep -c . "$OUT/products.sha256") ratio files and $(grep -c . "$OUT/inputs.sha256") inputs OK"
-""".replace("__RUNG__", RUNG)
+""".replace("__RUNG__", RUNG).replace("__INPUT_ROWS__", INPUT_ROWS)
 
 
 # (name, first parent line, last parent line, replacement): parent order; each line matched whole and exactly once
@@ -496,7 +512,7 @@ def blocks(fs: str, need: int, grid):
         ("nodes-msg", '    sys.exit("the job script has no single #SBATCH -N <n> line")', None, CPU_MSG),
         ("gate-arg", """      "$OUT/iris.txt" "$LIMIT_S" "$OUT/$NAME.sbatch" > "$OUT/gpu-balance.txt" 2>&1 || refuse 7 "gpu balance: $(tail -1 "$OUT/gpu-balance.txt")\"""",
          None, CPU_ARG),
-        ("submit", """  raw=$(ssh_live "$HOST" "${RB[*]} \\"sbatch --parsable $ROOT/$NAME.sbatch\\"" < /dev/null 2> "$OUT/submit.err") \\""",
+        ("submit", """  raw=$(ssh_live "$HOST" "${RB[*]} \\"sbatch --parsable $ROOT/$NAME.sbatch\\"" < /dev/null 2> "$OUT/submit.err") && s=0 || s=$?""",
          None, SUBMIT),
         ("fetch-tar", "  # small files only, from the job root: the verify and receipt records, the stage marker, and the regular files of",
          """                f.write(b)' "$OUT/out.tar" "$OUT/out" > "$OUT/extract.txt" 2>&1 || refuse 7 "extract: $(tail -1 "$OUT/extract.txt")\"""", FETCH_TAR),
