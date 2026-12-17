@@ -285,6 +285,12 @@ class Login(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        # make_launch_tables.py imports numpy: a python without it fails HERE, naming the cause, not as a traceback
+        # inside the table build (D02 12-14: /usr/bin/python3 on omni-fleet has no numpy)
+        import importlib.util
+        if importlib.util.find_spec("numpy") is None:
+            raise RuntimeError(f"Login needs numpy in {sys.executable} (make_launch_tables.py imports it); "
+                               "run this suite with a python that has it (on omni-fleet: ~/miniconda3/bin/python3)")
         cls.tables = Path(tempfile.mkdtemp(prefix="ll5d-tables-"))
         r = subprocess.run([sys.executable, "-I", str(HERE / "make_launch_tables.py"), "--repo", str(REPO), "--commit",
                             COMMIT, "--producer", PRODUCER, "--out", str(cls.tables / "t")], capture_output=True, text=True)
@@ -757,6 +763,10 @@ exec {sys.executable} "$@"''')
         self.assertIn("scancel 101", calls)
         [pw] = self.pws("ensemble-ll5d-rerun-")
         self.assertRegex((pw / "logs/cancel.txt").read_text(), r"cancelled ids=\[101( 102)?\] names=\[ensll5d_rerun_first ")
+        if sys.platform.startswith("linux"):
+            # the PIPE trap moved output to the cleanup's log and flushed the failed write there (L2-pipe-no-redirect,
+            # L2-pipe-no-flush survived on Linux without this line; macOS kills them through the exit path)
+            self.assertIn("SIGPIPE: the console is gone; the rest is here", (pw / "logs/cancel.txt").read_text())
 
     def test_a_job_accepted_with_its_id_lost_is_cancelled_by_name(self):
         r = self.go(M, "submit", "rerun", self.receipt(), T_GARBLE="102")
