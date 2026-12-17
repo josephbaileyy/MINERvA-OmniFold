@@ -37,6 +37,8 @@ import sys
 FILTER_SHAS = {
     "e4c0d3db70022e56ed099d9833743b7754e22b456ca78dfbca91a2b3402e583d",
     "935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f",
+    # 8690e4d5 (12-17, DIR-OK-P01-PROTLIST-20261217): + cov2d's prot.txt entries in every form, sha-pinned (KI 144)
+    "8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866",
 }
 READERS = r"(codex|agy|gemini|grok|copilot)"
 PASS = re.compile(r"^P01-FILTER: PASS filter_sha256=([0-9a-f]{64}) packet_manifest_sha256=([0-9a-f]{64}) "
