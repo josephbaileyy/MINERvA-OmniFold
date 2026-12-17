@@ -1,0 +1,39 @@
+# S3 gate (b): A2's stat-id override tested against the real writer, with mutants
+
+**Owner:** tier3-design. **Rulings:** DIR-RULING-S3-GATEB-20261217 and `../../../../DECISION-20261217-director-s3-gate-b.md`.
+**Status:** test committed; mutant record committed (below, 15/15 killed); limitation-resolver's owner read booked for 2026-12-19,
+10:00–16:00Z.
+
+## What this is
+
+- **What A2 does.** LL5D amendment A2 rev 4.2 (bound, DECISION-20261209b) lets `nd-unfolding/ll5d_b.py` make stat
+  replica ids 51..2,000 at G18 and AR23 without changing a byte of it. The ensemble wrapper
+  `nd-unfolding/ensemble/ens_ll5d_b.py` (`a2_plan`, `a2_override`) sets `ll5d_b.STAT_REPLICAS` to 1..2,000 for one
+  stat call only, then restores it.
+- **What was tested before.** `nd-unfolding/tests/test_ens_ll5d_b.py` tested that override with a stand-in writer.
+- **What this adds.** `nd-unfolding/tests/test_a2_real_writer.py` tests it with the real writer. Only the estimator is
+  a stand-in.
+
+## Files
+
+| file | what |
+|---|---|
+| `nd-unfolding/tests/test_a2_real_writer.py` | 14 tests: the override's scope at both tunes, restoration by identity and value, no truth operand on the written product, the real modules unpatched, `ll5d_b.py` at its bound sha256 |
+| `mutants_a2_real_writer.py` (here) | 15 one-replacement mutants of `a2_plan`, `a2_override` and the writer's stat path, in one `git archive` copy of every tracked `.py` at HEAD |
+| `mutants-20261217T190134Z/` (here) | **the record:** at head `e2507ad00682ad8bbc70a31790126baaee049253`, baseline OK, **15/15 KILLED**, 19:01:34–19:01:55Z (ops FC2 GO). `mutants.json` holds each mutant's verdict and test tail; `run.txt` is the console log with START and END |
+| `mutants-20261217T185641Z/` (here) | attempt 1 at `8312c0a150feb8d4dd168acee522f91cc9e1f15f`: a **baseline STOP** (rc 1, 0/15 run). The copy held only `nd-unfolding/`, and the chain imports code outside it. Fixed in `8503753e` and `e2507ad0`, which change only the runner |
+
+## Commands
+
+The fleet python, from the checkout root, with a clean tree:
+
+    PYTHONPATH= OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 nice -n 19 python3 -B nd-unfolding/tests/test_a2_real_writer.py
+    PYTHONPATH= OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 nice -n 19 python3 -B \
+      docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/mutants_a2_real_writer.py \
+      --repo . --out <new scratch dir>
+
+## Limits
+
+- `stat_meta_checks`' negative cases are tested in `test_ens_ll5d_b.py`, not here.
+- The estimator is a stand-in (`test_ll5d_b.fake_unfold`), so this measures the plumbing and the scope of the
+  override, not an unfold.
