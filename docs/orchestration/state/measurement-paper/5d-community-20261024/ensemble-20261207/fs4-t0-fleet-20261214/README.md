@@ -12,8 +12,10 @@ is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not cop
 | `login_t0.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M>` on a NERSC login node |
 | `fetch_t0.sh` | sent as the launcher's verified snapshot: `bash -s smoke\|full <job id>`. It writes a tar to stdout and nothing else |
 | `make_t0_fleet.py` | fills the login's SUMS block from the blobs at step-A's M (`STEP_A_M`), then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t0_fleet.py` | 59 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
+| `test_t0_fleet.py` | 61 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
 | `mutants_t0_fleet.py` | mutant runner (shared clone of a committed head; baseline + skip census; cleanup in a finally) |
+| `reprice_t0_full.py` | the full run's repricing from the committed smoke fetch receipt: writes `full-go.txt` and `reprice-<job>.txt` only if the gate passes (see "Full run") |
+| `test_reprice_t0_full.py` | its tests (fixture receipts in a private temp repo; the real queue regenerated at M) |
 | `mutants-run*.txt` | mutant receipts |
 
 The package is listed ACTIVE in `docs/orchestration/login-pins.txt`, so `check_login_pins.py` checks its SUMS block
@@ -55,9 +57,12 @@ and exits 0. Tokens are single-use, which the guard's ledger enforces.
    <!-- absence-ok: a rule from DIR-RULING-CERT-GATE-ONE-FORM-20261214, not a claim that a result does not exist -->
 7. no `.tape` path in the snapshot (6)
 8. not fetch: every bound row of the login snapshot is its blob at M in this checkout (7)
-9. full only: the repricing gate (8). `full-go.txt` is committed and clean and has exactly five lines: `M=`,
-   `smoke_job=`, `receipt=<repo path of the committed smoke fetch OUT>`, `total_nodeh=`, `max_node_nodeh=`. The gate
-   needs 1.4 x total ≤ 4.0 and per node ≤ 0.5. The receipt's `pass-check.txt` must have passed, with
+9. full only: the repricing gate (8). `full-go.txt` is committed and clean and has exactly six lines: `M=`,
+   `smoke_job=`, `receipt=<repo path of the committed smoke fetch OUT>`, `total_nodeh=`, `max_node_nodeh=`, and the
+   fixed `gate=lanes_only_excludes_pre_t0_300s_and_readout_600s`. The gate needs 1.4 x total ≤ 5.5 and per node ≤ 0.5
+   (DIR-RULING-T0-FULL-PRICING-20261216; ruling C's 4.0 before it). The tool's committed record `reprice-<job>.txt`
+   must sit beside it, name `full-go.txt`'s git blob, and show the gate passed; the receipt may hold no STOP or FAILED
+   at the top or in any `node-*/`. The receipt's `pass-check.txt` must have passed, with
    `root/log-smoke/READOUT` = 0, DONE exactly 16 of 16 ended, rc 0, for that job, no STOP or FAILED, and the job's
    `.out` present. `full-go.txt` is written at repricing time, as its own commit after the smoke fetch is committed.
 
@@ -124,6 +129,48 @@ bash connect_fs4_t0.sh <launcher sha256> <ACK-COV2D-FS4T0<FAMILY>-…> <mode> <M
   5d1a02cd, `mutants-run6.txt`, 96 of 96 killed. The outside read (codex-school gpt-6.2-sol high, excerpt packet: the whole
   package trips P01) is in `reads/read1-codex-school-refill-20261216/`. Its dispositions are in that folder's `run.txt`, which also
   notes the first packet the P01 filter refused. Nothing was sent for that packet.
+
+## Full run (DIR-RULING-T0-FULL-PRICING-20261216)
+
+The full run is its own GO after the smoke: `full <M>`, token family `FS4T0FULL`, families `fs4_t0_full` (a new job
+family, named to cov2d by its GO), GPU m3246_g, `-N 8 -q regular --time=00:45:00`, readback `gpu_regular`, LANES=8.
+Its queue at M is 101 one-unfold rows in 8 shards (13,13,13,13,12,12,12,13): control/stability 51, B0/closure 40 (the
+C3 rows), control/closure 10.
+
+Sequence: smoke fetch → commit the receipt → `reprice_t0_full.py --receipt <it> --write` → commit `full-go.txt` and
+`reprice-<job>.txt` as their own commit → the full GO request → full → its status check → fetch full → commit.
+
+- **Pricing** (`reprice_t0_full.py`, fs4-readout's capgate (b) method). Each smoke row's (.end − .start)/unfolds is a
+  GPU per-lane rate. Each full shard is priced by the bound `estimator_stability_probe.project()` from a git archive
+  of M, with the smoke's rows as measured rows. R1: B0/closure, which the smoke does not run, is priced at the slowest
+  smoke rate of its row family (the smoke's `fs4_T0R_w_C3_*` rows), named in the record; with no same-family smoke
+  row the tool exits 8 (never the CPU prior UNIT_S). R2: the gate total prices lanes only; the time to T0 (the job's
+  300 s ceiling) and its 600 s readout reserve go in the reserve, and `full-go.txt` says so in its sixth line.
+- **Gate.** 1.4 x total ≤ 5.5, every node ≤ 0.5 (the launcher's exit 8; the tool applies the same numbers). Ruling C's
+  4.0 was raised before the smoke so that a GPU rate up to ~880 s/unfold does not send a passing smoke back for a new
+  launcher and a second smoke. The per-node 0.5 and the TimeLimit's 6.0 (8 × 0:45) are unchanged and bind near
+  900 s/unfold either way. `CAP_LEFT 4.0` in the login's full line is the job's own cap (0.5 per node), not this gate.
+- **Ties.** The record names `full-go.txt`'s blob, and the launcher refuses a `full-go.txt` without its passing record.
+  `reprice_t0_full.py --receipt <it> --check` re-derives both files and exits 1 on any difference; the full GO request
+  carries its output. The tool reads READOUT and DONE as the launcher does (trailing newlines dropped, nothing else),
+  takes stamps only from `node-0/` and `node-1/` (any other node directory refuses), and accepts only epoch-number
+  stamps. A smoke row without a finished pair gives no measured rate: exit 8, nothing written.
+- **Reserve** (GPU node-h, the window token): charge = 8 × min(2700, 300 + max W_k + 600)/3600 with W_k the node's
+  priced lane wall; reserve = min(6.0, 1.4 × charge rounded up to 0.1). The readout has no timeout of its own, so a
+  readout longer than 600 s can charge more than this figure; the TimeLimit still bounds the charge at 6.0, and the
+  window's hold stays 6.0 GPU node-h (ops, 2026-12-16). Expected figure for the ledger: 101 × 0.028559 = 2.88 GPU
+  node-h (DIR-RULING-T0-COSTING-20261216), until the smoke's measured rates supersede it.
+- **E witness.** The full GO also needs tier3's E witness (fix-study-20261209/step4/e-witness) fetched and committed,
+  its three rows (`E1_-`, `fs4_T0B0_C3_s800008`, `fs4_T0B0_B_closure_nuwro`) bit-identical to their CPU references, and
+  the director's acceptance. The full GO cites that receipt and verdict.
+- **Fetch.** `fetch full <job>`, family `FS4T0FETCHFULL`, WALL 1200 s; the cert gate needs WALL+900 s left.
+- **Checks.** Reads: `reads/read2-codex-school-fullgo-20261216` (FAIL, fixed) and the scoped
+  `reads/read3-codex-school-fullgo-fixes-20261216` (FAIL, fixed; one residual disclosed there: the launcher does not
+  re-price, so `--check` at the repricing commit is the price check). Receipt run at 33e12851: test_reprice_t0_full 24
+  OK, test_t0_fleet 61 OK, mutants run 7 11 of 11 killed (`mutants-run7.txt`).
+- **Copies of the old 4.0 elsewhere** (the sweep): tier3's `t0-fix/README.md` (ruling C, step 4) and
+  `t0-rerun/STEP-A-PLAN.md` §5 still state 4.0; DIR-RULING-T0-FULL-PRICING-20261216 supersedes both, and tier3 owns
+  their text. No other package (e-witness included) carries this gate.
 
 ## Open
 
