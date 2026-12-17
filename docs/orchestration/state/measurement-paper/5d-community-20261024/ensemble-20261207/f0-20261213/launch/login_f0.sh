@@ -16,7 +16,8 @@
 # verdict it pins by sha256 (f0-packsmoke-verdict/1, checked by f0_gates.py production; read 3 finding 1).
 # Built from arrays-a's login_arrays_a.sh: its cancel, trap, read-back and publish logic are carried unchanged; what
 # differs: the modes, the job names (eav139_f0s_cpu / eav139_f0s_gpu, fixed by f0_gates.py smoke at #2160), the PW
-# names, the bound list, the census, both balances (m3246 AND m3246_g), and the producer binding below.
+# names, the bound list, the census, the m3246_g balance (every leg on a GPU node: DIR-RULING-F0-CPU-LEG-POOL-1217;
+# no F0 line charges m3246 CPU), and the producer binding below.
 # PRODUCER BINDING (the HISTS= fix, director 2026-12-14): the table's producer_commit is per producer group (each
 # member's pkey: its class, or <class>-<n> where resolve_producers.py splits a class; f0r4-1 and f0r4-2 by
 # DIR-RULING-F0R4-TWO-PRODUCERS-1217). A group's members run ONLY in the worktree made for that group's own commit,
@@ -439,7 +440,9 @@ read -r POOL TLR NODE_H NEED_KIB NJOBS <<< "$norm"
   || stop "the $MODE lines' pool, time limit or count [$norm] is not what this mode expects"
 # the pool's QOS forms read back: CPU regular is regular_1 (lateral-redump run-20261210T033045Z s.out:37), CPU debug
 # is debug (fix-study submit-62941560 connect log:51), GPU is gpu_<qos>
-case $POOL in cpu) ACCT=m3246; QRE="^$QW(_[0-9]+)?\$" ;; gpu) ACCT=m3246_g; QRE="^(gpu_)?$QW\$" ;; esac
+# both legs run on a GPU node under m3246_g (DIR-RULING-F0-CPU-LEG-POOL-1217): the cpu leg is the CPU-code leg,
+# not a CPU node; packsmoke and submit are gpu only (f0_gates.py refuses a cpu pack or PARAMS)
+case $POOL in cpu|gpu) ACCT=m3246_g; QRE="^(gpu_)?$QW\$" ;; esac
 echo "$MODE: pool=$POOL jobs=$NJOBS time_limit=$TLW node_h_max=$NODE_H need_kib=$NEED_KIB"
 # the producer binding: one commit per producer group, read once from the table (its keys exactly the members'
 # groups); each group a line names must be resolved, and it runs ONLY in the worktree named by its own commit (the
@@ -579,7 +582,7 @@ for ((x = 0; x < ${#KS[@]}; x++)); do
   JOBS+=("$c"); IDS+=("$c"); echo "$c $name" >> "$PW/jobids.txt" || stop "jobids.txt"
   echo "$(date -u +%FT%TZ) held $c $name" >> "$PW/logs/submit-journal.txt" || stop "submit-journal.txt"
 done
-for ((x = 0; x < ${#IDS[@]}; x++)); do jobcheck "${IDS[$x]}" "${JN[$x]}" "$ACCT" "$POOL"; done
+for ((x = 0; x < ${#IDS[@]}; x++)); do jobcheck "${IDS[$x]}" "${JN[$x]}" "$ACCT" gpu; done   # every leg on a GPU node
 timeout -k "$TO_K" "$TO_SB" scontrol release "$(IFS=,; echo "${IDS[*]}")" \
   || { AMBIG=1; stop "scontrol release of the ${#IDS[@]} held jobs failed or timed out"; }
 echo "$(date -u +%FT%TZ) released ${#IDS[@]}" >> "$PW/logs/submit-journal.txt" || stop "submit-journal.txt"

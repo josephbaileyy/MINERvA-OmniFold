@@ -29,9 +29,12 @@ THE GATES
   dest with the same sha256. A 0600 final, a REFUSED/STOP receipt or a missing one is never credited. A path with a
   TAPE_COMPONENT component, given or resolved (a ROOT that resolves into such a tree included), is never credited,
   whatever its receipt says (KI-128; the blinding rule, at use).
-- SBATCH (-C). Every sbatch argv carries exactly one explicit constraint, `-C cpu` or `-C gpu` (also --constraint),
-  and the account that pool needs: cpu -> m3246, gpu -> m3246_g (NERSC: "Perlmutter GPU and CPU allocations are
-  separate pools ... and cannot be exchanged"; nersc-policy-excerpt.txt). It also needs a QOS and a time limit.
+- SBATCH (-C). Every sbatch argv carries exactly one explicit constraint, and F0 runs on GPU nodes only: `-C gpu`
+  (also --constraint) with -A m3246_g (NERSC: "Perlmutter GPU and CPU allocations are separate pools ... and cannot
+  be exchanged"; nersc-policy-excerpt.txt). DIR-RULING-F0-CPU-LEG-POOL-1217: the smoke's CPU-code leg (`cpu`, run
+  only if the GPU leg fails; the director 2026-12-15) also goes on a GPU node under m3246_g; packsmoke, PARAMS and
+  production are gpu only (Joseph 12-15: "gpu or delta only"). `-C cpu` and -A m3246 are refused. It also needs a
+  QOS and a time limit.
   `scan` applies it to every line of a shell script that runs sbatch; a line it cannot parse is refused.
 - POSTFETCH (meta paths vs 1123db85). After the stage's tape step, each staged f0b reference is credited, its meta
   (the npz member `meta.npy`, a unicode scalar, read without numpy or pickle) is parsed, and every absolute path
@@ -63,7 +66,9 @@ CLASSES = {"f0r1": {"row": 1, "n": 120, "writer": "s5n_pseudo", "wrapper": "nd-u
            "f0r3": {"row": 3, "n": 2, "writer": "pvl_unfold", "wrapper": "nd-unfolding/ensemble/ens_pvl_unfold.py"},
            "f0r4": {"row": 4, "n": 80, "writer": "s5p_nullexp", "wrapper": "nd-unfolding/ensemble/ens_s5p_nullexp.py"}}
 F0_CLASS = "closure and coverage (F0, 8,545)"
-POOLS = {"cpu": "m3246", "gpu": "m3246_g"}
+POOLS = {"cpu": "m3246_g", "gpu": "m3246_g"}   # each smoke leg's account: both legs on GPU nodes (ruling above)
+NODE = {"cpu": "gpu", "gpu": "gpu"}            # each leg's -C (DIR-RULING-F0-CPU-LEG-POOL-1217)
+NODE_ACCOUNT = {"gpu": "m3246_g"}               # the only constraint an F0 sbatch line may carry, and its account
 RECEIPT_SHA = "6cffc197a7e784d1a7e44f33fd14fcb4b5e149141e3eef694532e0b9e81ebf53"
 RECEIPT_GONE = ("DELETED", "INCOMPLETE")
 SMOKE_MEMBER = "f4_genie_cv_half_s970000"
@@ -343,8 +348,8 @@ def sbatch_parse(argv):
     cons, acct, qos, tl = got["-C"], got["-A"], got["-q"], got["-t"]
     need(len(cons) == 1, f"sbatch needs exactly one explicit -C, has {cons}")
     need(not any("$" in v for v in cons + acct), f"-C/-A must be literal, not {cons + acct}")
-    need(cons[0] in POOLS, f"-C {cons[0]!r} is not cpu or gpu")
-    need(acct == [POOLS[cons[0]]], f"-C {cons[0]} needs -A {POOLS[cons[0]]}, has {acct}")
+    need(cons[0] in NODE_ACCOUNT, f"-C {cons[0]!r} is not gpu (F0 runs on GPU nodes only)")
+    need(acct == [NODE_ACCOUNT[cons[0]]], f"-C {cons[0]} needs -A {NODE_ACCOUNT[cons[0]]}, has {acct}")
     need(len(qos) == 1 and len(tl) == 1, f"sbatch needs one -q and one -t, has {qos} {tl}")
     return cons[0], i
 
@@ -501,11 +506,12 @@ def smoke_lines(table):
     m = member(table, SMOKE_MEMBER)
     need(m["class"] == "f0r4", "the smoke member is not row 4")
     lines = {}
-    for pool, extra in (("cpu", []), ("gpu", ["--gpus-per-node=4"])):
-        a = ["sbatch", "--parsable", "--hold", "-A", POOLS[pool], "-C", pool, "-q", "debug", "-t", SMOKE_TL, "-N",
-             "1", "--exclusive", "--no-requeue", *extra, "-J", f"eav139_f0s_{pool}", "-o", "{PW}/logs/%x_%j.out",
-             "{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", "{PRODUCER_COMMIT}", SMOKE_MEMBER, pool]
-        need(sbatch_ok(a) == pool, "smoke line pool")
+    for pool in ("cpu", "gpu"):                                  # both legs on a GPU node (the ruling above)
+        a = ["sbatch", "--parsable", "--hold", "-A", POOLS[pool], "-C", NODE[pool], "-q", "debug", "-t", SMOKE_TL,
+             "-N", "1", "--exclusive", "--no-requeue", "--gpus-per-node=4", "-J", f"eav139_f0s_{pool}",
+             "-o", "{PW}/logs/%x_%j.out", "{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", "{PRODUCER_COMMIT}",
+             SMOKE_MEMBER, pool]
+        need(sbatch_ok(a) == NODE[pool], "smoke line node")
         lines[pool] = a
     h, mm, ss = (int(x) for x in SMOKE_TL.split(":"))
     need((h + mm / 60 + ss / 3600) * 1 <= SMOKE_GPU_NODE_H, "the GPU smoke can charge more than 0.25 node-h")
@@ -597,7 +603,7 @@ def load_params(path, want, verdict_path, table, fetch_path):
     need(set(p) == {"schema", "pool", "pack", "time_limit", "need_kib", "smoke_verdict", "smoke_verdict_sha256"},
          f"{path}: fields {sorted(p)} are not exactly the schema's")
     pool, k = p["pool"], p["pack"]
-    need(pool in POOLS, f"pool {pool!r}")
+    need(pool == "gpu", f"pool {pool!r}: PARAMS may not select CPU nodes (DIR-RULING-F0-CPU-LEG-POOL-1217)")
     need(type(k) is int and 1 <= k <= PACK_MAX[pool], f"pack {k!r} is not 1..{PACK_MAX[pool]} for {pool}")
     need(type(p["need_kib"]) is int and p["need_kib"] > 0, f"need_kib {p['need_kib']!r} is not a positive int")
     tls = tl_s(p["time_limit"])
@@ -632,7 +638,7 @@ def load_params(path, want, verdict_path, table, fetch_path):
 def packsmoke_lines(table, pool):
     """The packed smoke (the director, 2026-12-15): ONE debug node of POOL running PACK_MAX[pool] f0r4 members at once
     through sbatch_f0_pack.sh: the smoke member and the next ones by name. At most 0.25 node-h (1 node x 0:15)."""
-    need(pool in POOLS, f"pool {pool!r}")
+    need(pool == "gpu", f"pool {pool!r}: packs run on GPU nodes only (DIR-RULING-F0-CPU-LEG-POOL-1217)")
     names = sorted(m["name"] for m in table["members"] if m["class"] == "f0r4")
     need(SMOKE_MEMBER in names, "the smoke member is not an f0r4 member")
     i = names.index(SMOKE_MEMBER)
@@ -689,7 +695,7 @@ def pack_check(table, pool, pc, names):
     """One packed job's members, checked against the pinned table before any child starts (read 3 finding 6): 1..K
     distinct names, every one a member, all of ONE class and ONE producer group, and that group's producer commit is
     the one given."""
-    need(pool in POOLS, f"pool {pool!r}")
+    need(pool == "gpu", f"pool {pool!r}: packs run on GPU nodes only (DIR-RULING-F0-CPU-LEG-POOL-1217)")
     need(1 <= len(names) <= PACK_MAX[pool] and len(set(names)) == len(names),
          f"{len(names)} members (distinct: {len(set(names))}), not 1..{PACK_MAX[pool]} distinct")
     classes = {member(table, n)["class"] for n in names}

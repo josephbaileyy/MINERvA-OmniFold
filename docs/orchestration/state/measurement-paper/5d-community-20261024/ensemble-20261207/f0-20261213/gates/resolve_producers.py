@@ -39,6 +39,10 @@ class Refused(Exception):
     pass
 
 
+class NoFirstParent(Refused):
+    """No first-parent commit of --ref holds the whole record: the only case the ancestor fallback may run."""
+
+
 def need(cond, msg):
     if not cond:
         raise Refused(msg)
@@ -137,7 +141,7 @@ def intervals(repo, ref, idx, base, want):
     return rng
 
 
-def resolve(repo, ref, files):
+def resolve_first_parent(repo, ref, files):
     hist = history(repo, ref)
     idx = {c: i for i, c in enumerate(hist)}
     ok = None
@@ -146,15 +150,17 @@ def resolve(repo, ref, files):
         s = set()
         for a, b in intervals(repo, ref, idx, base, want):
             s.update(range(a, b))
-        need(s, f"{key}: no first-parent commit of {ref} has a file {base} at {want[:8]}")
+        if not s:
+            raise NoFirstParent(f"{key}: no first-parent commit of {ref} has a file {base} at {want[:8]}")
         ok = s if ok is None else ok & s
-        need(ok, f"no first-parent commit of {ref} has all the files at their digests (stopped at {key})")
+        if not ok:
+            raise NoFirstParent(f"no first-parent commit of {ref} has all the files at their digests (stopped at {key})")
     for i in sorted(ok):                                  # the intervals only nominate; this commit is checked whole
         if verify(repo, hist[i], files):
             first = i
             break
     else:
-        raise Refused("no nominated commit has exactly one tracked file per basename, each at its digest")
+        raise NoFirstParent("no nominated commit has exactly one tracked file per basename, each at its digest")
     # verify()'s verdict can change only at a commit that touches a file with one of the basenames (git log
     # --no-renames lists adds, deletes and edits), so the run from `first` ends just before the first such commit
     # that fails whole.
@@ -165,7 +171,78 @@ def resolve(repo, ref, files):
             last = b - 1
             break
     return {"producer_commit": hist[first], "interval": [hist[first], hist[last]], "n_commits": last - first + 1,
-            "n_nominated": len(ok), "files": files}
+            "n_nominated": len(ok), "files": files, "lineage": "first-parent"}
+
+
+def resolve(repo, ref, files):
+    """The first-parent answer; only when no first-parent commit holds the whole record, the ancestor fallback
+    (DIR-RULING-F0-RESOLVER-LINEAGE-1217)."""
+    try:
+        return resolve_first_parent(repo, ref, files)
+    except NoFirstParent as e:
+        return resolve_ancestor(repo, ref, files, str(e))
+
+
+def is_ancestor(repo, a, b):
+    r = subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", a, b], stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE)
+    need(r.returncode in (0, 1), f"git merge-base --is-ancestor {a[:8]} {b[:8]} failed: {r.stderr.decode()[:200]}")
+    return r.returncode == 0
+
+
+def resolve_ancestor(repo, ref, files, why):
+    """DIR-RULING-F0-RESOLVER-LINEAGE-1217: a record no first-parent commit holds may come from a merged branch. The
+    candidates are the ancestors of --ref off its first-parent line that change a file with one of the record's
+    basenames (git log -m --no-renames over all ancestors); each is checked WHOLE (verify). The producer is the earliest
+    that verifies; the merge that brought it in is the oldest first-parent commit it is an ancestor of (found by
+    git merge-base, never typed); the interval is the run of commits from it on that merge's branch line (the first-
+    parent chain of the merge's parent that holds it) that verify whole. STOP when the producer is not on that line,
+    when the line verifies again after a commit that fails (two disjoint intervals), or when any verifying candidate
+    lies outside the interval: ambiguity refuses."""
+    hist = history(repo, ref)
+    fp = set(hist)
+    touch = set()
+    for key in files:
+        base = base_of(key)
+        for ln in git(repo, "log", "-m", "--no-renames", "--format=@%H", "--name-only", ref, "--", f"*/{base}",
+                      base).splitlines():
+            if ln.startswith("@"):
+                cur = ln[1:]
+            elif ln.strip() and ln.rsplit("/", 1)[-1] == base:
+                touch.add(cur)
+    cand = sorted(touch - fp)
+    ok = [c for c in cand if verify(repo, c, files)]
+    need(ok, f"no ancestor of {ref} holds the whole record either ({why})")
+    order = {c: i for i, c in enumerate(git(repo, "rev-list", "--topo-order", "--reverse", ref).split())}
+    ok.sort(key=order.get)
+    first = ok[0]
+    lo, hi = 0, len(hist) - 1                            # first-parent containment is monotone: bisect for the merge
+    need(is_ancestor(repo, first, hist[hi]), f"{first[:8]} is not an ancestor of {ref}")
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if is_ancestor(repo, first, hist[mid]):
+            hi = mid
+        else:
+            lo = mid + 1
+    merge = hist[lo]
+    parents = git(repo, "rev-list", "--parents", "-n", "1", merge).split()[1:]
+    need(len(parents) >= 2, f"{merge[:8]} brings {first[:8]} in but is not a merge")
+    side = [p for p in parents[1:] if is_ancestor(repo, first, p)]
+    need(len(side) == 1 and not is_ancestor(repo, first, parents[0]),
+         f"{first[:8]} reaches merge {merge[:8]} through {len(side)} side parents")
+    chain = git(repo, "rev-list", "--first-parent", "--reverse", "--ancestry-path", f"{first}..{side[0]}").split()
+    if chain:
+        fp1 = git(repo, "rev-list", "--parents", "-n", "1", chain[0]).split()[1:2]
+        need(fp1 == [first], f"{first[:8]} is not on the first-parent line of {side[0][:8]} (merge {merge[:8]})")
+    chain = [first] + chain
+    states = [verify(repo, c, files) for c in chain]
+    n = states.index(False) if False in states else len(states)
+    need(True not in states[n:], f"the record verifies on two disjoint intervals of {merge[:8]}'s branch line")
+    run = set(chain[:n])
+    stray = [c for c in ok if c not in run]
+    need(not stray, f"the record also verifies at {(stray or [''])[0][:8]}, outside {first[:8]}'s interval: ambiguous")
+    return {"producer_commit": first, "interval": [first, chain[n - 1]], "n_commits": n, "n_nominated": len(cand),
+            "files": files, "lineage": "second-parent", "merge": merge, "first_parent": why}
 
 
 def base_of(key):
