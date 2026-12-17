@@ -381,6 +381,51 @@ class FilesMode(Fixture):
         for n in range(3):
             self.assertFails("pkg/launch-h%d/connect.sh: a FILES_SHA connect that login-pins.txt does not list" % n)
 
+    def test_a_row_path_with_shell_syntax_fails(self):
+        # read 1 #3: bash would expand or unquote these before the gate reads them; CI hashes the literal spelling
+        for path in ("lib/$X.py", "lib/`id`.py", "lib/'q'.py", 'lib/"q".py', "lib/\\n.py", "lib/*.py", "lib/~a.py"):
+            self.put_files(self.fconnect(lines=["%s %s" % ("8" * 64, path)]))
+            self.commit()
+            self.assertFails("not a FILES_SHA row")
+
+    def test_a_carriage_return_in_the_block_fails(self):
+        lines = ["%s %s" % (sha(self.files[p]), p) for p in self.frows]
+        lines[0] += "\r"
+        self.put_files(self.fconnect(lines=lines))
+        self.commit()
+        self.assertFails("a carriage return in the FILES_SHA block")
+
+    def test_an_assigning_expansion_fails(self):
+        for extra, needle in ((b': "${FILES_SHA:=x}"\n', "an assigning expansion"),
+                              (b'echo ${FILES_SHA=x}\n', "needs exactly one FILES_SHA= assignment (found 2)")):
+            self.put_files(self.fconnect(extra=extra))
+            self.commit()
+            self.assertFails(needle)
+
+    def test_a_here_document_before_the_block_fails_a_here_string_does_not(self):
+        body = self.fconnect().split(b"\n", 2)[2]               # from the FILES_SHA= line on
+        self.put_files(b"#!/bin/bash\ncat > /dev/null <<'X'\n" + body + b"X\n")
+        self.commit()
+        self.assertFails("a here-document opener comes before the FILES_SHA assignment")
+        self.put_files(b'#!/bin/bash\nread -r a <<< "b"\n' + body)
+        self.commit()
+        self.assertEqual(self.check()[0], [])
+
+    def test_a_longer_name_ending_in_files_sha_is_not_coverage(self):
+        self.edit("pkg/launch-i/connect.sh", b'MY_FILES_SHA="x"\n')
+        self.commit()
+        self.assertEqual(self.check()[0], [])
+
+    def test_the_same_path_as_active_and_active_files_fails_in_either_order(self):
+        a = "ACTIVE %s/connect.sh" % FPKG
+        f = [l for l in self.list_lines if l.startswith("ACTIVE-FILES")][0]
+        base = [l for l in self.list_lines if not l.startswith("ACTIVE-FILES")]
+        for order in ([a, f], [f, a]):
+            self.list_lines = base + order
+            self.write_all()
+            self.commit()
+            self.assertFails("%s/connect.sh is listed twice" % FPKG)
+
     def test_an_unlisted_files_connect_fails_and_frozen_covers_it(self):
         self.edit("pkg/launch-g/connect.sh", self.fconnect())
         self.commit()
@@ -424,7 +469,7 @@ class RealRepository(unittest.TestCase):
         # fixed count broke when pilot-c moved to FROZEN, 2026-12-10)
         text = subprocess.run(["git", "-C", str(REPO), "show", "HEAD:" + str(LIST)], capture_output=True, text=True,
                               check=True).stdout
-        n_active = sum(1 for line in text.splitlines() if line.startswith(("ACTIVE ", "ACTIVE-FILES ")))
+        n_active = sum(1 for line in text.splitlines() if line.split()[:1] in (["ACTIVE"], ["ACTIVE-FILES"]))
         self.assertGreaterEqual(n_active, 1)
         self.assertEqual(len(report), n_active)
 

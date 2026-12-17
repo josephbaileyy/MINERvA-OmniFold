@@ -22,12 +22,19 @@ A connect that pins its files in a ``FILES_SHA="<sha256> <repo path>`` ... ``"``
 no login: the connect's own local gate checks the block before it launches) is listed as
 ``ACTIVE-FILES <connect script> <sha256 of the connect>`` (the director, 2026-12-17). For each, at REV, the check requires:
 - the connect blob to have that digest (its bytes are bound by a GO and a fence: a PR that moves them must re-pin here);
-- exactly one line holding ``FILES_SHA=`` or ``FILES_SHA+=`` in any form, opened at its start by ``FILES_SHA="``,
-  the name appearing elsewhere only as ``$FILES_SHA``, ``${FILES_SHA...}`` or ``${#FILES_SHA}`` (no unset/read/export); and closed by a line ending in ``"``, holding at least
-  one row, each row ``<64 hex> <repo path>`` (one space), no path twice;
+- exactly one line holding ``FILES_SHA=`` or ``FILES_SHA+=`` in any form, opened at its start by ``FILES_SHA="`` and
+  closed by a line ending in ``"``, with no here-document opener before it and no carriage return in it;
+- the name elsewhere only as ``$FILES_SHA``, ``${FILES_SHA...}`` or ``${#FILES_SHA}`` (no unset/read/export, no
+  assigning ``${FILES_SHA:=...}``);
+- at least one row, each ``<64 hex> <repo path>`` (one space; the path only ``[A-Za-z0-9._/+@-]``), no path twice;
 - every row's path to be a blob at REV, matched by its EXACT path, with that digest.
 Coverage: every tracked ``*.sh`` holding ``FILES_SHA=`` or ``FILES_SHA+=`` anywhere (``export``, indented, appended)
 must be listed (ACTIVE-FILES or FROZEN).
+What the FILES mode cannot establish (stated, read 1 2026-12-17): it checks the pinned set as DATA and a few token
+rules; it does not prove how bash runs the connect (a function, alias, eval, source or IFS change could alter the gate),
+and a PR that edits a connect AND re-pins its sha here passes by design. Those are contained by the connect's own bytes
+being bound out of band (the GO and the fence pin its sha) and by the director's merge review; the generator's
+--check and the connect's own test suite run in lane/slot runs, not in hosted CI.
 Everything is read from git objects at REV, never the working tree. Exit 0 and ``LOGIN-PINS: OK`` only when every
 check passes; otherwise exit 1 and one ``FAIL`` line per defect.
 """
@@ -46,8 +53,8 @@ HEX = re.compile(r"[0-9a-f]{64}")
 PIN = re.compile(r"([0-9a-f]{64})  (\S+)")
 SUMS_OPEN = re.compile(r"<<\s*'?SUMS'?\s*$")
 SL_SHA = re.compile(r"^SL_SHA=[0-9a-f]{64}$", re.M)
-FILES_SHA = re.compile(r"FILES_SHA\+?=")                # anywhere: export/readonly/indented/+= forms too
-FILES_ROW = re.compile(r"([0-9a-f]{64}) (\S+)")
+FILES_SHA = re.compile(r"(?<![\w])FILES_SHA\+?=")        # anywhere: export/readonly/indented/+= forms too
+FILES_ROW = re.compile(r"([0-9a-f]{64}) ([A-Za-z0-9._/+@-]+)")   # no shell syntax or whitespace: bash keeps it literal
 FILES_NAME = re.compile(r"(?<![\w])FILES_SHA(?![\w])")
 
 
@@ -239,20 +246,27 @@ def check_active(repo: Repo, connect: str, fails: list) -> tuple[str | None, int
 
 def files_block(text: str):
     """The FILES_SHA block's rows: (rows, None), or (None, why) when there is not exactly one well-formed block."""
-    starts = [i for i, line in enumerate(text.splitlines()) if FILES_SHA.search(line)]
+    starts = [i for i, line in enumerate(text.split("\n")) if FILES_SHA.search(line)]
     if len(starts) != 1:                               # a second assignment (any form) could change it at run time
         return None, "needs exactly one FILES_SHA= assignment (found %d)" % len(starts)
-    at = sum(len(line) + 1 for line in text.splitlines()[:starts[0]])     # offset of the assignment's line
+    at = sum(len(line) + 1 for line in text.split("\n")[:starts[0]])     # offset of the assignment's line
     for m in FILES_NAME.finditer(text):               # elsewhere only read: unset/read/export could change it at run time
         i = m.start()
         if i != at and not (text[i - 1:i] == "$" or text[i - 2:i] == "${" or text[i - 3:i] == "${#"):
             return None, "FILES_SHA is named outside its assignment other than as a $-expansion (line %d)" % (
                 text.count("\n", 0, i) + 1)
-    lines = text.splitlines()[starts[0]:]
+        if text[i - 2:i] == "${" and re.match(r":?=", text[m.end():]):   # ${FILES_SHA:=...} assigns when empty
+            return None, "an assigning expansion ${FILES_SHA=...} or ${FILES_SHA:=...} (line %d)" % (
+                text.count("\n", 0, i) + 1)
+    if any(re.search(r"(?<!<)<<(?!<)", line) for line in text.split("\n")[:starts[0]]):
+        return None, "a here-document opener comes before the FILES_SHA assignment (it could be inert text)"
+    lines = text.split("\n")[starts[0]:]
     if not lines[0].startswith('FILES_SHA="'):
         return None, "FILES_SHA= is not opened by a double quote at the start of its line"
     lines[0] = lines[0][len('FILES_SHA="'):]
     for k, line in enumerate(lines):
+        if "\r" in line:
+            return None, "a carriage return in the FILES_SHA block (bash would keep it in the path)"
         if line.endswith('"'):
             rows = lines[:k] + [line[:-1]]
             return ([] if rows == [""] else rows), None

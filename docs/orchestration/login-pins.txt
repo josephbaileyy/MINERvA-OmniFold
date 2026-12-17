@@ -7,9 +7,11 @@
 #
 # A PR that moves a blob an ACTIVE login pins is red until it re-pins that package (its fill_pins.py), or moves the
 # package to FROZEN here with a reason. A PR that moves an ACTIVE-FILES connect, or a blob its FILES_SHA block pins, is
-# red until that connect is re-pinned (its generator, then the sha here). Every tracked *.sh with an SL_SHA= line, a
-# FILES_SHA= line or a SUMS block must be listed below
-# (an ACTIVE entry's login counts as listed), so a new package cannot escape the check by omission. Exact repo paths;
+# red until that connect is re-pinned (its generator, then the sha here); a re-pin here is a deliberate edit, which this
+# check cannot judge (the GO and the fence bind the connect's sha out of band). Every tracked *.sh with an SL_SHA= line,
+# a FILES_SHA= or FILES_SHA+= anywhere, or a SUMS block must be listed below (ACTIVE, ACTIVE-FILES or FROZEN; for SUMS,
+# an ACTIVE entry's login also counts as listed), so a new package cannot escape the check by omission, ONLY among
+# *.sh files. A FROZEN directory entry exempts everything under it, including files added later. Exact repo paths;
 # a directory entry ends in "/".
 
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/connect_ensemble_copy.sh
@@ -46,10 +48,23 @@ FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/round
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s2r-20261124/ a closed 2026-11 campaign
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/tier3-20261110/ a closed 2026-11 campaign
 FROZEN docs/orchestration/state/2d-closeout/stageF/methods/pull-sd-relabel-20261117/ a closed 2D close-out method
-# FILES_SHA connects outside order 3 (LR's eav139 census to the director, 2026-12-17: not live). A template's
-# FILES_SHA is a placeholder its fill script replaces.
-FROZEN docs/orchestration/state/v2-20261130/eavail139/binding3/ binding 3: the b3p connect has run (a record of what ran); its template is live only as make_connect_order3.py's generator source, pinned there by SPAN_PINS
-FROZEN docs/orchestration/state/v2-20261130/eavail139/binding-u1/ U-1: the ua/ub/uc connects have run (records of what ran) and the template that filled them
+# FILES_SHA scripts outside order 3, each by exact path (read 1, 2026-12-17: a directory entry would exempt a NEW connect
+# added under it without a list edit). LR's eav139 census to the director, 2026-12-17: not live. A template's FILES_SHA
+# is a placeholder its fill script replaces.
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/connect-a0cov.sh fdbias a0n: this connect has run (a record of what ran)
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/connect-a0cov.template.sh fdbias a0n: the template its fill script filled
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/connect-a0n-job.sh fdbias a0n: this connect has run (a record of what ran)
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/connect-a0n-job.template.sh fdbias a0n: the template its fill script filled
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_connect.template.sh U-1: the template that filled ua/ub/uc
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_connect_ua.sh U-1: this connect has run (a record of what ran)
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_connect_ub.sh U-1: this connect has run (a record of what ran)
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_u1_connect_uc.sh U-1: this connect has run (a record of what ran)
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect.template.sh binding 2: not in the 2026-12-17 census of 13 eav139-family files; listed so coverage holds, its status is the director's call
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_diag.sh binding 2: not in the 2026-12-17 census of 13 eav139-family files; listed so coverage holds, its status is the director's call
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_pilot.sh binding 2: not in the 2026-12-17 census of 13 eav139-family files; listed so coverage holds, its status is the director's call
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_prod.sh binding 2: not in the 2026-12-17 census of 13 eav139-family files; listed so coverage holds, its status is the director's call
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_release.sh binding 2: not in the 2026-12-17 census of 13 eav139-family files; listed so coverage holds, its status is the director's call
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding2/eavail139_b2_connect_rerun.sh binding 2: not in the 2026-12-17 census of 13 eav139-family files; listed so coverage holds, its status is the director's call
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p_connect.sh binding 3: the b3p connect has run (a record of what ran)
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding3/eavail139_b3p_connect.template.sh binding 3's template: live only as make_connect_order3.py's generator source, pinned there by SPAN_PINS
 FROZEN docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc_connect.sh the defratio asc connect has run (a record of what ran)
-FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/ fdbias a0n: the a0n job and a0 coverage connects have run (records of what ran) and their templates
-FROZEN docs/orchestration/state/v2-20261130/eavail139/binding2/ binding 2's connects and template; not in the 2026-12-17 census of 13 eav139-family files (listed here so coverage holds; whether any re-activates is the director's call)
