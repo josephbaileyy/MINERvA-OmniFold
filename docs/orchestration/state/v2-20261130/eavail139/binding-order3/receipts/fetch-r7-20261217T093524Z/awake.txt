@@ -1,0 +1,2 @@
+power: fleet omni-fleet
+caffeinate pid 2230182: none: Linux fleet host, no sleep assertion (fleet power predicate PASS)
