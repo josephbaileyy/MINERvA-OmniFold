@@ -1,0 +1,7 @@
+local gates passed: order 3 job, 17 pinned files at their shas, M 57fc46c0c5b530572b453ddfb9e14fd30b67b788, ack ACK-COV2D-ORDER3FETCH-20261217T093506Z, GO DIR-GO-ORDER3-R7-JOB-20261216
+power: fleet omni-fleet
+cert: 31190 s left
+=== [STOP] lines for cov2d and the director, verbatim ===
+[STOP] C-NULL FAIL p1 8d1c9f78d2f3d49f455d0c47cf9a58fc18b8a3d0828a0c9fa1fbceb377a56454  cnull_p1.root
+[STOP] the UPS step (rc=5: 4 = C-NULL macro failed, 5 = C-NULL mismatch, 6 = 139 flatten)
+REFUSED: the job STOPped; send OUT/STOP-LINES.txt (and any STOP-COV2D.txt or NS-LISTING.json) to cov2d and the director now, verbatim, and touch nothing on NERSC
