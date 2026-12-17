@@ -1,0 +1,38 @@
+Dispositions of read 2 (agy gemini-4-hydrogen-high, delta read of the read-1 fix at d32aee95). Verdict FAIL.
+Section 1 of the report re-checked read 1's 14 findings: it found each FIXED or ACCEPTED-NO-CHANGE as justified. Nothing to do.
+Every read-2 finding is addressed below. The fail-before receipt is red-before-fix.txt: the 4 read-2 tests run against the
+d32aee95 driver give 16 subtest FAILs.
+
+MAJOR  R12: a JSON array or object as the verdict raised TypeError (unhashable) from the set lookup, outside build()'s and
+       main()'s handlers. The result was a traceback with exit 1 instead of REFUSED R12 with exit 3. It was fail-closed in effect
+       (nothing written), but it did not keep the driver's exit contract.
+  FIXED. t0_readout.py R12: `if not isinstance(verdict, str) or verdict not in VERDICTS[kind]:` (the isinstance guard was lost in
+       d32aee95, as the reader says).
+  Test: test_read2_an_unhashable_verdict_refuses_rather_than_raising ([], ["T0-READ"], {}, {"v": 1}, 4, True -> R12, exit 3).
+  Mutant: R12f drops the isinstance guard (an unhashable verdict is a traceback again). R12b is re-anchored to the set membership.
+
+MINOR  Mutant R12c `if False and A or B or C` parses as `(False and A) or B or C`, which is the same as R12d. No mutant dropped the
+       middle clause (mv == INCOMPLETE and verdict not in (INCOMPLETE, STOP)).
+  FIXED. R12c now replaces the whole two-line condition with `if False:`. The new R12g drops only the middle clause. The existing
+       test case (manifest INCOMPLETE, verdict UNINFORMATIVE, READOUT 4) is the one that catches only that clause: clause 1 is
+       false because the verdict is not INCOMPLETE, and clause 3 is false because the manifest is INCOMPLETE.
+
+NIT    (a) json.loads read 1e500 as inf (parse_constant does not see an overflowing literal), and json.dumps had no allow_nan=False.
+  FIXED. load_json passes parse_float=finite, which rejects any float literal that is not finite (R10 or R11 by file). json.dumps
+       of the record now passes allow_nan=False. Test: test_read2_a_number_that_overflows_a_double_refuses (1e500 in the readout
+       gives R11; -1e400 in the manifest gives R10). Mutant J2 drops parse_float. J1 is re-anchored. allow_nan=False has no mutant:
+       once the inputs are finite, the record cannot hold a non-finite float (max and median of finite floats), so a mutant that
+       drops it is equivalent.
+NIT    (b) statistics.median raised an uncaught OverflowError on huge integers ([10**400, 10**400]).
+  FIXED. build() catches OverflowError with AttributeError/TypeError -> REFUSED R11. Test:
+       test_read2_a_huge_integer_in_b_bkg_refuses_rather_than_raising. Mutant R11f drops OverflowError. R11e is re-anchored.
+NIT    (c) results(): `or {}` / `or []` turned falsy wrong-type fields (0, False, "", [], {}) into empty fields, and len() accepted a
+       str or dict as functional_names.
+  FIXED. A new helper field(d, key, typ) returns an empty typ only when the key is absent or null. Any other type (bool included)
+       raises TypeError -> REFUSED R11. It replaces every `or {}` / `or []` in results(). Test:
+       test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (10 cases). Mutants: F1 (`if not v:` restores the
+       coercion) and F2 (no type check).
+
+"Other checked areas (no defect found)" and section 3 (new tests and mutants): no action. The 41 mutants are now 47
+(R12f, R12g, J2, R11f, F1, F2). All 47 anchors occur exactly once, and every mutated file parses (static check). The suite is
+38 tests, OK.

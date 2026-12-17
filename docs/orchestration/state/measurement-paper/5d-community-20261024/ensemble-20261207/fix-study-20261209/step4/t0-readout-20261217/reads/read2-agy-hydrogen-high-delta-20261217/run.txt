@@ -1,0 +1,14 @@
+Read 2 of the T0 readout driver (#2254): the director's one delta read after read 1's BLOCKER (plan to PR:head, 2026-12-17, item 2)
+reviewed: the read-1 fix at d32aee95c0a524340bfcab400f3b7d0dc4eb7f53 (t0_readout.py, test_t0_readout.py, mutants_t0_readout.py, fix.diff = 1ccf8f46..d32aee95 of the driver)
+account: agy on the omni-fleet host (/home/agent/.local/bin/agy, its own login; routine tier, ops 12-16: agy hydrogen-high first)
+model: gemini-4-hydrogen-high
+effort: high (carried in the model id; agy has no separate effort flag)
+argv: bash ~/director-tools/hub/outside_read.sh /home/agent/.tf4/t0ro-read2/packet <this dir> -- /home/agent/.local/bin/agy -p "Read PROMPT.txt in the current directory and follow it exactly. Read-only." --model gemini-4-hydrogen-high --add-dir /home/agent/.tf4/t0ro-read2/packet --dangerously-skip-permissions --output-format text
+prompt: PROMPT.txt inside the packet (so the P01 filter covered it); listed in packet-manifest.txt
+packet: pkg/ by git show of d32aee95 plus fix.diff; read1/ = read 1's report, DISPOSITIONS and red-before-fix; producers/ = read 1's
+  excerpts plus fs4_readout.py lines 334-350 at M c235a9d1 and login_t0.sh lines 182-199 at ccdfc32b. P01 filter: PASS
+  (p01-filter.txt; packet-manifest.txt).
+start: 2026-12-17T03:32:59Z   end: 2026-12-17T03:36:42Z   rc: 0 (outside_read.sh, the reader's rc, written by the launching shell)
+report: report.txt = the reader's stdout, 15805 bytes, verbatim; stderr 0 bytes; no limit error.
+verdict: FAIL (1 MAJOR, 1 MINOR, 1 NIT group). Dispositions: DISPOSITIONS.txt. The director's plan allows at most one delta read,
+  so this is the last read; its findings are fixed with tests and mutants and go to the director with the head.
