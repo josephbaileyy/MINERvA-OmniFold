@@ -43186,6 +43186,8 @@ docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/2026
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261216-9f6089fd-full/chain.sh.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261216-9f6089fd-full/full-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261216-9f6089fd-full/slot-log.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261217-ace54bde-targeted/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/mutant-runs/20261217-ace54bde-targeted/targeted-run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/pot_meta_sum.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/reads/read1-af90adec-codex-school2/DISPOSITIONS.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/reads/read1-af90adec-codex-school2/PROMPT.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
