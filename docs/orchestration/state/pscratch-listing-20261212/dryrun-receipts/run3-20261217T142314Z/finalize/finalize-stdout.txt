@@ -1,0 +1,1 @@
+FINALIZE OK: /tmp/claude-1000/s/084795896689/scratchpad/psfin/out {'SAFE': 42, 'NEEDS-OWNER': 0, 'EXCLUDED': 3}

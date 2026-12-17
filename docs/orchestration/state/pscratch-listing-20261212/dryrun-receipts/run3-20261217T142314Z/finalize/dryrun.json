@@ -1,0 +1,1735 @@
+{
+ "origin_main": "b3b26efb2c1e531b83934c4dbd9b11a1e97daadd",
+ "probe_meta": {
+  "allowlist": {
+   "dir_suffixes": [
+    ".egg-info"
+   ],
+   "dirs": [
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".ipynb_checkpoints",
+    "build",
+    ".eggs",
+    ".tox",
+    ".nox"
+   ],
+   "file_suffixes": [
+    ".pyc",
+    ".pyo",
+    ".o",
+    ".so",
+    ".a"
+   ]
+  },
+  "cap_s": 5400,
+  "duration_s": 64.3,
+  "end_utc": "2026-12-17T14:24:22Z",
+  "git_calls": 180,
+  "host": "login21",
+  "per_root_s": 300,
+  "root": "/pscratch/sd/j/josephrb",
+  "root_realpath": "/pscratch/sd/j/josephrb",
+  "rows": 45,
+  "schema": "pscratch-dryrun-probe/1",
+  "start_utc": "2026-12-17T14:23:18Z",
+  "timed_out": false,
+  "tsv_sha256": "5012b10300b41cae1f5ab9705c964d01033908e12109b12df0eb6b2428f4f547",
+  "verdicts": {
+   "SAFE-PENDING-ORIGIN": 45
+  }
+ },
+ "roots": [
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "b3705d4360520612842c4c819ac6f51041f274f2",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 22,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.11",
+   "listing_inodes": "19968",
+   "local_refs": [
+    [
+     "260e299b37e2a82deaeef165b79d0757115e8887",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 1,
+   "owner": "fd-1b-staged-20261102",
+   "path": "/pscratch/sd/j/josephrb/fd-1b-staged-20261102/deploy",
+   "probe_s": 1.34,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold"
+   ],
+   "root_mtime": "2026-11-02T06:46:28Z",
+   "run": "fd-1b-staged-20261102",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "24c83ab839647dd5113847f3de11447eecd9c10e",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.11",
+   "listing_inodes": "20028",
+   "local_refs": [
+    [
+     "fd3c51c109d93c95a5b25fe0ee9f9d1601c3a8bb",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 2,
+   "owner": "fd-1b-staged-20261102",
+   "path": "/pscratch/sd/j/josephrb/fd-1b-staged-20261102/stage1/deploy",
+   "probe_s": 1.35,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold"
+   ],
+   "root_mtime": "2026-11-02T16:16:50Z",
+   "run": "fd-1b-staged-20261102",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "e1c0af3b0e5367369540e27a25b372f92e49f871",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.11",
+   "listing_inodes": "20320",
+   "local_refs": [
+    [
+     "f15f071cd5b6b388c9df0971acd88b905e70a60a",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 3,
+   "owner": "gencmp-ea2-20261102",
+   "path": "/pscratch/sd/j/josephrb/gencmp-ea2-20261102/deploy",
+   "probe_s": 1.44,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-03T03:07:30Z",
+   "run": "gencmp-ea2-20261102",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "73f7828b300c60b2364f30e5637639f841ce39e8",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.12",
+   "listing_inodes": "20504",
+   "local_refs": [
+    [
+     "7bdd39f697d8d978dd8cbe38a535d8eefa9f745b",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 4,
+   "owner": "fd-rpd-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-rpd-20261103/deploy",
+   "probe_s": 1.39,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-03T18:59:30Z",
+   "run": "fd-rpd-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "5e1162ffc8479bd157f11079d3ed092e72e0fcd4",
+   "head_on_origin": null,
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.12",
+   "listing_inodes": "20521",
+   "local_refs": [
+    [
+     "2478c3723f1dc76fc5f0886dc2304afd03dc84a0",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 5,
+   "owner": "fd-1b-a21-cvdenom2-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-1b-a21-cvdenom2-20261103/deploy",
+   "probe_s": 1.37,
+   "reasons": [
+    "HEAD not on origin"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold"
+   ],
+   "root_mtime": "2026-11-03T23:25:57Z",
+   "run": "fd-1b-a21-cvdenom2-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "EXCLUDED"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "8727c63e1d32599039ea977d833c5de25a9089d6",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.12",
+   "listing_inodes": "20640",
+   "local_refs": [
+    [
+     "eb32f6dd9f1578e44d53c348112e0015b7fe312e",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 6,
+   "owner": "fd-rpd-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-rpd-20261103/deploy-2",
+   "probe_s": 1.42,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T04:15:16Z",
+   "run": "fd-rpd-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "8727c63e1d32599039ea977d833c5de25a9089d6",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.12",
+   "listing_inodes": "20640",
+   "local_refs": [
+    [
+     "46dfe55756de30ebc4c45b9596a7f2bd30783a0c",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 7,
+   "owner": "fd-rpd-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-rpd-20261103/deploy-3",
+   "probe_s": 1.42,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T04:27:42Z",
+   "run": "fd-rpd-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "8727c63e1d32599039ea977d833c5de25a9089d6",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.12",
+   "listing_inodes": "20640",
+   "local_refs": [
+    [
+     "46dfe55756de30ebc4c45b9596a7f2bd30783a0c",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 8,
+   "owner": "fd-rpd-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-rpd-20261103/deploy-4",
+   "probe_s": 1.37,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T04:33:32Z",
+   "run": "fd-rpd-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "8727c63e1d32599039ea977d833c5de25a9089d6",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.13",
+   "listing_inodes": "20640",
+   "local_refs": [
+    [
+     "842d04bb6d248f38e8e1e95ba5430c4698edaacb",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 9,
+   "owner": "fd-rpd-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-rpd-20261103/deploy-5",
+   "probe_s": 1.37,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T08:07:09Z",
+   "run": "fd-rpd-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "8727c63e1d32599039ea977d833c5de25a9089d6",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.13",
+   "listing_inodes": "20640",
+   "local_refs": [
+    [
+     "842d04bb6d248f38e8e1e95ba5430c4698edaacb",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 10,
+   "owner": "fd-rpd-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-rpd-20261103/deploy-6",
+   "probe_s": 1.44,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T08:52:46Z",
+   "run": "fd-rpd-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "8727c63e1d32599039ea977d833c5de25a9089d6",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.13",
+   "listing_inodes": "20640",
+   "local_refs": [
+    [
+     "aa35e72a416ec04a507a7e317cbb97db0b425261",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 11,
+   "owner": "fd-rpd-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-rpd-20261103/deploy-7",
+   "probe_s": 1.39,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T09:13:14Z",
+   "run": "fd-rpd-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "8727c63e1d32599039ea977d833c5de25a9089d6",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.13",
+   "listing_inodes": "20640",
+   "local_refs": [
+    [
+     "d9343cc71af37cb5caf8c1262467148112ec0258",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 12,
+   "owner": "fd-rpd-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-rpd-20261103/deploy-8",
+   "probe_s": 1.4,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T11:21:17Z",
+   "run": "fd-rpd-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "8727c63e1d32599039ea977d833c5de25a9089d6",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.13",
+   "listing_inodes": "20640",
+   "local_refs": [
+    [
+     "4d2aded9d2e8830a041ce7ca84ad737e7a1fdfb0",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 13,
+   "owner": "fd-rpd-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-rpd-20261103/deploy-9",
+   "probe_s": 1.42,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T11:25:39Z",
+   "run": "fd-rpd-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "dd47f98eb4437bd354de78b90db0f05fe1f564b8",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.13",
+   "listing_inodes": "20707",
+   "local_refs": [
+    [
+     "4d2aded9d2e8830a041ce7ca84ad737e7a1fdfb0",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 14,
+   "owner": "fd-stab-20261104",
+   "path": "/pscratch/sd/j/josephrb/fd-stab-20261104/pins/deploy",
+   "probe_s": 1.4,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T11:26:45Z",
+   "run": "fd-stab-20261104",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "8727c63e1d32599039ea977d833c5de25a9089d6",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.13",
+   "listing_inodes": "20640",
+   "local_refs": [
+    [
+     "ec2b5716d1ab15fc86b94d1f391f1bd9ac867a6c",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 15,
+   "owner": "fd-rpd-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-rpd-20261103/deploy-10",
+   "probe_s": 1.35,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T11:38:11Z",
+   "run": "fd-rpd-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "cc54d86f7ac66c1346fa69e5894b2d2f000fb09c",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.13",
+   "listing_inodes": "20824",
+   "local_refs": [
+    [
+     "ff6ba188538a50af785d56657de01fbe1832d94c",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 16,
+   "owner": "fd-stab-a1-20261104",
+   "path": "/pscratch/sd/j/josephrb/fd-stab-a1-20261104/pins/deploy",
+   "probe_s": 1.42,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T23:22:56Z",
+   "run": "fd-stab-a1-20261104",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "cc54d86f7ac66c1346fa69e5894b2d2f000fb09c",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 16,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "20842",
+   "local_refs": [
+    [
+     "5c538db6a0685e3d79fbe487d205540e704ddc1b",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 17,
+   "owner": "fd-stab-a1-20261104",
+   "path": "/pscratch/sd/j/josephrb/fd-stab-a1-20261104/deploy",
+   "probe_s": 1.42,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T23:32:56Z",
+   "run": "fd-stab-a1-20261104",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "cc54d86f7ac66c1346fa69e5894b2d2f000fb09c",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "20824",
+   "local_refs": [
+    [
+     "c6f104ee92c279fc830f1a46db887490143bcde7",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 18,
+   "owner": "fd-stab-a1r-20261104",
+   "path": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/pins/deploy",
+   "probe_s": 1.45,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T23:49:45Z",
+   "run": "fd-stab-a1r-20261104",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "cc54d86f7ac66c1346fa69e5894b2d2f000fb09c",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 17,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "20844",
+   "local_refs": [
+    [
+     "c6f104ee92c279fc830f1a46db887490143bcde7",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 19,
+   "owner": "fd-stab-a1r-20261104",
+   "path": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/deploy",
+   "probe_s": 1.44,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-04T23:55:01Z",
+   "run": "fd-stab-a1r-20261104",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "ddbc43e42f7b1ae4687f024d62baadda99a2aedf",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "20972",
+   "local_refs": [
+    [
+     "77f7ae80cfcf997130708946791d7df902873f8a",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 20,
+   "owner": "ref-g1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-g1-20261105/preconditions/deploy",
+   "probe_s": 1.38,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T06:07:36Z",
+   "run": "ref-g1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "d00a3b668b0606eba578bb18397019a798efcdc7",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "20984",
+   "local_refs": [
+    [
+     "d00a3b668b0606eba578bb18397019a798efcdc7",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 21,
+   "owner": "ref-c2c1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261105/preconditions/deploy",
+   "probe_s": 1.42,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T09:47:30Z",
+   "run": "ref-c2c1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "dbdad2f93a255f1bd4bf357951aaa5689aaac512",
+   "head_on_origin": "refs/remotes/origin/5d-community/fd-f0-20261025",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "0.97",
+   "listing_inodes": "13194",
+   "local_refs": [
+    [
+     "cb31611ca8b96ed2d1eeb809fda7236e56645863",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 22,
+   "owner": "ref-c2c1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261105/cdraw/deploy-dbdad2f9",
+   "probe_s": 0.92,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/5d-community/fd-f0-20261025"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T10:00:50Z",
+   "run": "ref-c2c1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "cc54d86f7ac66c1346fa69e5894b2d2f000fb09c",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 14,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "20841",
+   "local_refs": [
+    [
+     "a1c8bb30ef839944966ad08ab9f0167be3d41d72",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 23,
+   "owner": "fd-stab-a1r-20261104",
+   "path": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/deploy-full",
+   "probe_s": 1.41,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T05:11:41Z",
+   "run": "fd-stab-a1r-20261104",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "cc54d86f7ac66c1346fa69e5894b2d2f000fb09c",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "20824",
+   "local_refs": [
+    [
+     "30a1b6c0e094106f97a0e5f144927d2aeee5306d",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 24,
+   "owner": "fd-stab-a1r-20261104",
+   "path": "/pscratch/sd/j/josephrb/fd-stab-a1r-20261104/deploy-readout",
+   "probe_s": 1.39,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T10:18:38Z",
+   "run": "fd-stab-a1r-20261104",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "609d8f24ea2229fa4b3540627aa8c31acfcc0a54",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "21458",
+   "local_refs": [
+    [
+     "87ae71020ad3141451250fdd5789e4773bc1fe04",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 25,
+   "owner": "ref-g1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-g1-20261105/timing/deploy-M",
+   "probe_s": 1.44,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T11:04:58Z",
+   "run": "ref-g1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "609d8f24ea2229fa4b3540627aa8c31acfcc0a54",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "21458",
+   "local_refs": [
+    [
+     "7ce825825ee18587b40ae90b9fbee40a9d05757a",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 26,
+   "owner": "ref-g1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-g1-20261105/batch/deploy-M",
+   "probe_s": 1.44,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T14:34:37Z",
+   "run": "ref-g1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "609d8f24ea2229fa4b3540627aa8c31acfcc0a54",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "21458",
+   "local_refs": [
+    [
+     "2ef689ff2695e07d3a177acb523c1567958696d0",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 27,
+   "owner": "ref-g1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-g1-20261105/read/deploy-M",
+   "probe_s": 1.41,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T15:01:47Z",
+   "run": "ref-g1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "609d8f24ea2229fa4b3540627aa8c31acfcc0a54",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "21459",
+   "local_refs": [
+    [
+     "9d69945e625419c2b88cdf1c9cbd169e34a1e5d7",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 28,
+   "owner": "ref-g1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-g1-20261105/read/deploy-read",
+   "probe_s": 1.42,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T15:18:08Z",
+   "run": "ref-g1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "5666f58c8231a1350439af3976bb5390f6b3880b",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "21459",
+   "local_refs": [
+    [
+     "9d69945e625419c2b88cdf1c9cbd169e34a1e5d7",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 29,
+   "owner": "ref-c2c1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261105/tests-5666f58c/deploy",
+   "probe_s": 1.46,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T15:21:46Z",
+   "run": "ref-c2c1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "0e001f3cc025305653006452e5182ccad4553b8d",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "21634",
+   "local_refs": [
+    [
+     "a548d44c5989e15e59a89829058ab2853442f88a",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 30,
+   "owner": "ref-c2c1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261105/tests-0e001f3c/deploy",
+   "probe_s": 1.48,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-05T20:04:22Z",
+   "run": "ref-c2c1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "0d992845aabb00163723fdf37edcb69549b384b6",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.14",
+   "listing_inodes": "21678",
+   "local_refs": [
+    [
+     "5551cbbeb0134ec1c3bfd9b0099ba9ec2c7f3464",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 31,
+   "owner": "ref-c2c1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261105/tests-0d992845/deploy",
+   "probe_s": 1.51,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T00:34:53Z",
+   "run": "ref-c2c1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "9f593aa5abc5760e6ca96f22e0fc912ce93164a3",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.15",
+   "listing_inodes": "21712",
+   "local_refs": [
+    [
+     "c72bb423af759bcc83885b8b8f12b82500a9d658",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 32,
+   "owner": "ref-c2c1-20261105",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261105/tests-9f593aa5/deploy",
+   "probe_s": 1.44,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T02:15:15Z",
+   "run": "ref-c2c1-20261105",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "0bb9a1bfcb462ebd171d337ae1c8b2e2d0905e93",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.15",
+   "listing_inodes": "21737",
+   "local_refs": [
+    [
+     "a6af70c4536613358394667de74f6c53fa63792f",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 33,
+   "owner": "ref-g1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-g1-20261106/deploy",
+   "probe_s": 1.47,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T02:57:31Z",
+   "run": "ref-g1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "0bb9a1bfcb462ebd171d337ae1c8b2e2d0905e93",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.15",
+   "listing_inodes": "21738",
+   "local_refs": [
+    [
+     "a60547692df5f963e428cdfe4661fc51ab785b7b",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 34,
+   "owner": "ref-g1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-g1-20261106/deploy-read",
+   "probe_s": 1.46,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T05:42:06Z",
+   "run": "ref-g1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "77d76cfc2d621f8faa010b75006811868494652a",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.15",
+   "listing_inodes": "21724",
+   "local_refs": [
+    [
+     "99b32adafbaeb6571b051fe78a0111b2ceb819cd",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 35,
+   "owner": "ref-c2c1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261106/deploy-units",
+   "probe_s": 1.47,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T06:05:29Z",
+   "run": "ref-c2c1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "77d76cfc2d621f8faa010b75006811868494652a",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.15",
+   "listing_inodes": "21723",
+   "local_refs": [
+    [
+     "1aa805b59eb037c5fcd978037ae282189aa33634",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 36,
+   "owner": "ref-c2c1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261106/deploy-cells",
+   "probe_s": 1.48,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T06:50:56Z",
+   "run": "ref-c2c1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "77d76cfc2d621f8faa010b75006811868494652a",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.15",
+   "listing_inodes": "21723",
+   "local_refs": [
+    [
+     "b6927584305ef7d406f68442a38f800b771c0a04",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 37,
+   "owner": "ref-c2c1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261106/deploy-replicas",
+   "probe_s": 1.53,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T06:38:48Z",
+   "run": "ref-c2c1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "77d76cfc2d621f8faa010b75006811868494652a",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.15",
+   "listing_inodes": "21724",
+   "local_refs": [
+    [
+     "f53bd9d0d757f3a31d0d4b70e44e9fd164a0ccad",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 38,
+   "owner": "ref-c2c1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261106/deploy-completion.attempt-1-60897523",
+   "probe_s": 1.48,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T10:01:13Z",
+   "run": "ref-c2c1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "refs/heads/main",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "d293b13d3876f3609b6bdcdee56fcb978b3e23bb",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.06",
+   "listing_inodes": "22302",
+   "local_refs": [
+    [
+     "d293b13d3876f3609b6bdcdee56fcb978b3e23bb",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 39,
+   "owner": "ref-c2c1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261106/rename-attempt-1-60897523/main-clone",
+   "probe_s": 2.16,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T12:36:52Z",
+   "run": "ref-c2c1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "77d76cfc2d621f8faa010b75006811868494652a",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.15",
+   "listing_inodes": "21724",
+   "local_refs": [
+    [
+     "0a42b5763ad537f8fe0bf30d53b3dd260f42f96c",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 40,
+   "owner": "ref-c2c1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261106/deploy-completion",
+   "probe_s": 1.44,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T12:49:48Z",
+   "run": "ref-c2c1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "77d76cfc2d621f8faa010b75006811868494652a",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.15",
+   "listing_inodes": "21724",
+   "local_refs": [
+    [
+     "fd4c572c4d535d836d8bc5dfa1b0bba468c4419d",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 41,
+   "owner": "ref-c2c1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261106/deploy-read",
+   "probe_s": 1.44,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T13:44:26Z",
+   "run": "ref-c2c1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "5938a1679e25f64e63ea1bbd4826008f43de4360",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.17",
+   "listing_inodes": "22433",
+   "local_refs": [
+    [
+     "8104b60891087a8c9dba4b59fc61d7757bd5ed10",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 42,
+   "owner": "ref-c2c1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261106/tests-5938a167/deploy",
+   "probe_s": 1.48,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T14:12:58Z",
+   "run": "ref-c2c1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "af70e9c4685acdf2d64e30d812942bea1e7ccb0c",
+   "head_on_origin": "refs/remotes/origin/HEAD",
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "deploy",
+   "kind_changed": "listed deploy, now .git dir",
+   "listing_GiB": "1.17",
+   "listing_inodes": "22433",
+   "local_refs": [
+    [
+     "2968b58ac9c9031a13dd5acb98e661f28964423d",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 43,
+   "owner": "ref-c2c1-20261106",
+   "path": "/pscratch/sd/j/josephrb/ref-c2c1-20261106/deploy-read-2",
+   "probe_s": 1.47,
+   "reasons": [
+    "clean; HEAD on refs/remotes/origin/HEAD"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold.git"
+   ],
+   "root_mtime": "2026-11-06T15:03:55Z",
+   "run": "ref-c2c1-20261106",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "SAFE"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "e7641a9be380ee5428990ae0ceb4c5b9818f8636",
+   "head_on_origin": null,
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.12",
+   "listing_inodes": "20523",
+   "local_refs": [
+    [
+     "258ae2381838e0de2be1dba0c9b9134aea32c6e7",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 44,
+   "owner": "fd-1b-a21-binning-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-1b-a21-binning-20261103/deploy",
+   "probe_s": 1.37,
+   "reasons": [
+    "HEAD not on origin"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold"
+   ],
+   "root_mtime": "2026-11-03T23:45:14Z",
+   "run": "fd-1b-a21-binning-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "EXCLUDED"
+  },
+  {
+   "branch": "(detached)",
+   "changed": 0,
+   "first_changed": [],
+   "first_not_allowlisted": [],
+   "git_type": "dir",
+   "head": "663a76091429a8920c36dc013f2f2ecb598e0f0f",
+   "head_on_origin": null,
+   "ignored": 0,
+   "ignored_not_allowlisted": 0,
+   "kind": "git-dir",
+   "listing_GiB": "1.12",
+   "listing_inodes": "20530",
+   "local_refs": [
+    [
+     "258ae2381838e0de2be1dba0c9b9134aea32c6e7",
+     "refs/heads/main"
+    ]
+   ],
+   "local_refs_not_on_origin": [],
+   "n": 45,
+   "owner": "fd-1b-a21-binning2-20261103",
+   "path": "/pscratch/sd/j/josephrb/fd-1b-a21-binning2-20261103/deploy",
+   "probe_s": 1.35,
+   "reasons": [
+    "HEAD not on origin"
+   ],
+   "remote_urls": [
+    "https://github.com/josephbaileyy/MINERvA-OmniFold"
+   ],
+   "root_mtime": "2026-11-03T23:55:17Z",
+   "run": "fd-1b-a21-binning2-20261103",
+   "submodules": false,
+   "untracked": 0,
+   "untracked_not_allowlisted": 0,
+   "verdict": "EXCLUDED"
+  }
+ ]
+}

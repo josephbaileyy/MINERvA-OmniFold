@@ -1,0 +1,8 @@
+pscratch cleanup dry run: 45 roots; probe 2026-12-17T14:23:18Z on login21, 64.3 s, timed_out False; origin/main b3b26efb2c1e531b83934c4dbd9b11a1e97daadd
+SAFE         42 roots     47.53 GiB    880737 inodes  {'git-dir': 18, 'deploy': 24}
+NEEDS-OWNER   0 roots      0.00 GiB         0 inodes  {}
+EXCLUDED      3 roots      3.36 GiB     61574 inodes  {'git-dir': 3}
+HEAD not on origin, by the root's own remote url (a root cloned from another repo can never be on this repo's origin):
+     3  https://github.com/josephbaileyy/MINERvA-OmniFold
+reasons (first reason per root, digits as N):
+     3  EXCLUDED    HEAD not on origin
