@@ -3101,7 +3101,7 @@
      ("connect", "WINDOW_LOCK_SYMLINK", '[ -f "$LOCK" ] && [ ! -L "$LOCK" ] ||', '[ -f "$LOCK" ] ||', "test_window_refusals"),
      ("connect", "WINDOW_STEP_RECHECK", '[ "$nw" -lt "$LBE" ]; }; then', '[ "$nw" -lt 9999999999 ]; }; then',
       "test_the_window_closing_before_the_connect_stops_it"),
-@@ -196,69 +216,54 @@
+@@ -196,69 +216,55 @@
       "test_a_battery_refuses_on_linux"),
      ("connect", "SECOND_CONNECT", 'step "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"; rc=$?',
       '"$SSH" -F /dev/null -T "$HOST_L" true < /dev/null > /dev/null 2>&1\nstep "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"; rc=$?',
@@ -3164,6 +3164,7 @@
 +    ("make", "G_MODE", " and m & 0o111 == 0o111 and m & 0o7002 == 0", "", "test_check_refuses_drift_crlf_and_mode"),
 +    ("make", "G_MODE_NO_SPECIAL", "m & 0o7002 == 0", "m & 0o0002 == 0", "test_check_refuses_drift_crlf_and_mode"),
 +    ("make", "G_MODE_EXEC_ONLY", " and m & 0o7002 == 0", "", "test_check_refuses_drift_crlf_and_mode"),
++    ("make", "G_MODE_WORLD_WRITE", "m & 0o7002 == 0", "m & 0o7000 == 0", "test_check_refuses_drift_crlf_and_mode"),
      ("make", "G_NO_FILL", "    new = filled(old, script_sha)\n", "    new = old\n", "test_check_refuses_drift_crlf_and_mode"),
  ]
 +# Killed by the named test's assertion of its OWN refusal while a later check would also refuse the same fixture
@@ -3206,7 +3207,7 @@
  # - not fixed here, a class across every launcher (disclosed in README.md): the GO sha is taken of the launcher's path
  #   while bash reads its open file, so a rename of the launcher during a run is not detected.
  
-@@ -319,9 +324,9 @@
+@@ -319,9 +325,9 @@
          if len(set(defs)) != len(defs):
              print(f"{tf}: repeated test method names {sorted({d for d in defs if defs.count(d) > 1})}", file=sys.stderr)
              return 2
