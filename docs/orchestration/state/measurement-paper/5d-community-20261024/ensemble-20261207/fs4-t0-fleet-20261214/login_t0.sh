@@ -131,64 +131,108 @@ for p, w in zip(a[::2], a[1::2]):
   echo "pins: $(( $# / 2 )) input files ok"
 }
 submit() {   # submit <job name> <QOS ERE> <nodes> <TimeLimit> <sbatch args...>: one sbatch, Slurm's readback, scancel on a mismatch
-  local jn=$1 qre=$2 nn=$3 tl=$4 out rc id rb q n t j i a f so src one
+  local jn=$1 qre=$2 nn=$3 tl=$4 out rc id q n t j i a f src prc sc
   shift 4
   trap '' INT TERM HUP      # the sbatch and its readback are not split by a signal; timeout's -k 10 still ends us
-  out=$(/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" T0_LANES="$LANES" sbatch "$@" 2>&1); rc=$?
+  # every status is taken in an if (read5: nothing here depends on bash -e being off), and once a job id exists every
+  # path either prints SUBMITTED after a full match or reaches scancel
+  if out=$(/usr/bin/env -i HOME="$NHOME" PATH="$JPATH" T0_LANES="$LANES" sbatch "$@" 2>&1); then rc=0; else rc=$?; fi
   echo "$out"; echo "sbatch_rc=$rc"
   id=$(printf '%s\n' "$out" | sed -n 's/^Submitted batch job \([0-9][0-9]*\)$/\1/p')
   [ -n "$id" ] || stop 5 "no job id from sbatch (rc $rc)"
   [ "$(printf '%s\n' "$id" | awk 'END { print NR }')" = 1 ] || stop 5 "sbatch printed more than one job id"
-  # read4 (A2): scontrol's own exit is checked, and each of the seven fields must appear exactly once (a doubled or
-  # missing field is a mismatch, never the first or last copy)
-  if so=$(scontrol show job "$id" 2>&1); then src=0; else src=$?; fi
+  # read4/read5 (A2): scontrol's stdout only (the A1 smoke read its readback through a pipe, so stdout is proven), from
+  # a file; its exit must be 0; the bytes must be printable ASCII or newline; tokens split on space and newline (the A1
+  # receipt's own form), and each of the seven keys must be exactly one token's key. Anything else is a mismatch.
+  if scontrol show job "$id" > "$T/scontrol.out" 2> "$T/scontrol.err"; then src=0; else src=$?; fi
   echo "scontrol_rc=$src"
-  rb=$(printf '%s\n' "$so" | tr ' ' '\n' | grep -E '^(JobId|JobName|Account|QOS|NumNodes|TimeLimit|Features)=')
-  echo "$rb"
-  one=$(printf '%s\n' "$rb" | sed -n 's/=.*//p' | sort | uniq -c | awk '$1 == 1 { n++ } END { print n + 0 "/" NR }')
-  squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D'
-  i=$(printf '%s\n' "$rb" | sed -n 's/^JobId=//p'); j=$(printf '%s\n' "$rb" | sed -n 's/^JobName=//p')
-  q=$(printf '%s\n' "$rb" | sed -n 's/^QOS=//p'); n=$(printf '%s\n' "$rb" | sed -n 's/^NumNodes=//p')
-  t=$(printf '%s\n' "$rb" | sed -n 's/^TimeLimit=//p'); a=$(printf '%s\n' "$rb" | sed -n 's/^Account=//p')
-  f=$(printf '%s\n' "$rb" | sed -n 's/^Features=//p')
-  if [ "$rc" = 0 ] && [ "$src" = 0 ] && [ "$one" = 7/7 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [[ $f =~ $FRE ]] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
+  if [ -s "$T/scontrol.err" ]; then echo "scontrol stderr:"; head -c 4096 "$T/scontrol.err" | cat -v || true; fi
+  if "$NPY" -I -c 'import sys
+K = ("JobId", "JobName", "Account", "QOS", "NumNodes", "TimeLimit", "Features")
+with open(sys.argv[1], "rb") as fh:
+    raw = fh.read(65537)
+if len(raw) > 65536:
+    print("readback over 64 KiB"); sys.exit(1)
+if any(not (32 <= c < 127 or c == 10) for c in bytearray(raw)):
+    print("readback has a byte outside printable ASCII"); sys.exit(1)
+seen = dict((k, []) for k in K)
+for tok in raw.decode("ascii").split():
+    k, eq, v = tok.partition("=")
+    if eq and k in seen:
+        seen[k].append(v)
+for k in K:
+    for v in seen[k]:
+        print(k + "=" + v)
+bad = [k for k in K if len(seen[k]) != 1]
+if bad:
+    print("readback keys not exactly once: " + " ".join(bad)); sys.exit(1)' "$T/scontrol.out" > "$T/readback.txt" 2>&1; then prc=0; else prc=$?; fi
+  cat "$T/readback.txt" || true
+  squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D' || echo "squeue_rc=$?"
+  i=$(sed -n 's/^JobId=//p' "$T/readback.txt"); j=$(sed -n 's/^JobName=//p' "$T/readback.txt")
+  q=$(sed -n 's/^QOS=//p' "$T/readback.txt"); n=$(sed -n 's/^NumNodes=//p' "$T/readback.txt")
+  t=$(sed -n 's/^TimeLimit=//p' "$T/readback.txt"); a=$(sed -n 's/^Account=//p' "$T/readback.txt")
+  f=$(sed -n 's/^Features=//p' "$T/readback.txt")
+  if [ "$rc" = 0 ] && [ "$src" = 0 ] && [ "$prc" = 0 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [[ $f =~ $FRE ]] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
     echo "SUBMITTED JobId=$id JobName=$jn Account=$a QOS=$q NumNodes=$n TimeLimit=$t Features=$f"
     return 0
   fi
-  scancel "$id"; sc=$?; echo "scancel_rc=$sc"
-  [ "$sc" = 0 ] || stop 5 "Slurm's readback of $id is not $jn / m3246_g / $FRE / $qre / $nn nodes / $tl, one of each (rc $rc, scontrol $src, fields $one), and scancel exited $sc: the job may still be queued"
-  stop 5 "Slurm's readback of $id is not $jn / m3246_g / $FRE / $qre / $nn nodes / $tl, one of each (rc $rc, scontrol $src, fields $one): cancelled"
+  if scancel "$id"; then sc=0; else sc=$?; fi
+  echo "scancel_rc=$sc"
+  [ "$sc" = 0 ] || stop 5 "Slurm's readback of $id is not $jn / m3246_g / $FRE / $qre / $nn nodes / $tl, one of each (rc $rc, scontrol $src, parse $prc), and scancel exited $sc: the job may still be queued"
+  stop 5 "Slurm's readback of $id is not $jn / m3246_g / $FRE / $qre / $nn nodes / $tl, one of each (rc $rc, scontrol $src, parse $prc): cancelled"
 }
 quota_ok() {   # quota_ok <need bytes> <need inodes>: showquota's one pscratch row; after the job, used + NEED stays
   # <= QUOTA_PCT% of quota in space AND inodes. Each printed figure may be rounded, so used counts one display unit more
-  # and quota one less (eav139 order3, read b3-p-r2). Read4 (A2): only showquota's stdout is read, from a file (no byte is
-  # dropped by a command substitution); it must be printable ASCII with the table's header once and exactly one pscratch
-  # row, every cell of which matches; figures are bounded decimals compared in exact integers (no floating point); each
-  # row's printed percent must agree with its own figures. Anything else STOPs (no override).
+  # and quota one less (eav139 order3, read b3-p-r2). Read4/read5 (A2): showquota's combined 2>&1 output, the form every
+  # committed receipt shows (the director, 2026-12-17), from a file (no byte dropped by a command substitution), at most
+  # 64 KiB of printable ASCII. It must hold ONE table: a border, the header, a border, rows that each match every cell,
+  # a closing border; no table-shaped line (| or +) outside it; exactly one row whose filesystem cell is pscratch.
+  # Figures are bounded decimals compared in exact integers; the pscratch row's printed percents must agree with its
+  # figures (a sanity check on columns, deliberately loose: one display unit on each of the three values). Anything
+  # else STOPs (no override). Every status is taken in an if.
   local rc v
-  if showquota > "$T/showquota.out" 2> "$T/showquota.err"; then rc=0; else rc=$?; fi
-  cat -v "$T/showquota.out"
-  if [ -s "$T/showquota.err" ]; then echo "showquota stderr:"; cat -v "$T/showquota.err"; fi
+  if showquota > "$T/showquota.out" 2>&1; then rc=0; else rc=$?; fi
+  head -c 65536 "$T/showquota.out" 2> /dev/null | cat -v || true
   [ "$rc" = 0 ] || stop 6 "showquota exited $rc"
   if v=$("$NPY" -I -c 'import re, sys
 from fractions import Fraction as F
 def no(why):
     print(why); sys.exit(1)
 path, nb, ni, pct = sys.argv[1:5]
-if not all(re.match(r"^[0-9]{1,12}$", x) for x in (nb, ni, pct)): no("quota_ok arguments are not small integers")
+if not all(re.match(r"^[0-9]{1,12}\Z", x) for x in (nb, ni, pct)): no("quota_ok arguments are not small integers")
 nb, ni, pct = int(nb), int(ni), int(pct)
-raw = open(path, "rb").read()
+with open(path, "rb") as fh:
+    raw = fh.read(65537)
 if len(raw) > 65536: no("showquota printed more than 64 KiB")
 if any(not (32 <= c < 127 or c == 10) for c in bytearray(raw)): no("showquota printed a byte outside printable ASCII")
 lines = raw.decode("ascii").split("\n")
 c = r"\s*\|\s*"
 head = "^\\|" + c.join(["\\s*File system", "Space used", "Space quota", "Space used \\(%\\)", "Inode used", "Inode quota",
                          "Inode used \\(%\\)"]) + "\\s*\\|$"
-if sum(1 for l in lines if re.match(head, l)) != 1: no("showquota has no single header line")
+border = re.compile(r"^\+(-+\+){7}$")
 num = r"(0|[1-9][0-9]{0,5})(?:\.([0-9]{1,4}))?"
 pc = r"(0|[1-9][0-9]{0,2})(?:\.([0-9]))?%"
 row = re.compile("^\\|\\s*([a-z]+)" + c + num + "(B|KiB|MiB|GiB|TiB|PiB)" + c + num + "(B|KiB|MiB|GiB|TiB|PiB)" + c + pc + c
                  + num + "(K|M|G|)" + c + num + "(K|M|G|)" + c + pc + "\\s*\\|$")
+hs = [i for i, l in enumerate(lines) if re.match(head, l)]
+if len(hs) != 1: no("showquota has no single header line")
+h = hs[0]
+if h < 1 or h + 1 >= len(lines) or not border.match(lines[h - 1]) or not border.match(lines[h + 1]):
+    no("showquota header is not between two border lines")
+e = h + 2
+while e < len(lines) and not border.match(lines[e]):
+    e += 1
+if e >= len(lines): no("showquota table has no closing border")
+ms = []
+for l in lines[h + 2:e]:
+    m = row.match(l)
+    if not m: no("showquota table row not read: " + l[:200])
+    ms.append(m)
+for i, l in enumerate(lines):
+    if (i < h - 1 or i > e) and l.startswith(("|", "+")): no("showquota has a table line outside its one table: " + l[:200])
+ps = [m for m in ms if m.group(1) == "pscratch"]
+if len(ps) != 1: no("showquota table has %d pscratch rows, not 1" % len(ps))
+m = ps[0]
 BU = {"B": 1, "KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "PiB": 2**50}
 IU = {"": 1, "K": 10**3, "M": 10**6, "G": 10**9}
 def fig(i, d, u, units):   # (value, one display unit), exact
@@ -200,17 +244,13 @@ def agrees(u, q, p):   # the printed percent, +- one printed unit, meets used/qu
     (uv, uu), (qv, qu), (pv, pu) = u, q, p
     lo, hi = (uv - uu) * 100, (uv + uu) * 100
     return lo <= (pv + pu) * (qv + qu) and hi >= (pv - pu) * (qv - qu)
-ps = [l for l in lines if "pscratch" in l]
-if len(ps) != 1: no("showquota has %d pscratch rows, not 1" % len(ps))
-m = row.match(ps[0])
-if not m or m.group(1) != "pscratch": no("showquota pscratch row not read: " + ps[0][:200])
 g = m.groups()
 su, sq = fig(g[1], g[2], g[3], BU), fig(g[4], g[5], g[6], BU)
 iu, iq = fig(g[9], g[10], g[11], IU), fig(g[12], g[13], g[14], IU)
 ub, qb, ui, qi = su[0] + su[1], sq[0] - sq[1], iu[0] + iu[1], iq[0] - iq[1]
-if qb <= 0 or qi <= 0: no("showquota pscratch quota is not above one display unit: " + ps[0][:200])
+if qb <= 0 or qi <= 0: no("showquota pscratch quota is not above one display unit: " + m.group(0)[:200])
 spc = (pcf(g[7], g[8]), F(1, 10) if g[8] else F(1)); ipc = (pcf(g[15], g[16]), F(1, 10) if g[16] else F(1))
-if not (agrees(su, sq, spc) and agrees(iu, iq, ipc)): no("showquota pscratch percents disagree with its figures: " + ps[0][:200])
+if not (agrees(su, sq, spc) and agrees(iu, iq, ipc)): no("showquota pscratch percents disagree with its figures: " + m.group(0)[:200])
 ok = 100 * (ub + nb) <= pct * qb and 100 * (ui + ni) <= pct * qi
 print("pscratch after +%d bytes and +%d inodes (one display unit each side): space %.2f%%, inodes %.2f%% of quota (limit %d%%): %s"
       % (nb, ni, float(100 * (ub + nb) / qb), float(100 * (ui + ni) / qi), pct, "ok" if ok else "over"))

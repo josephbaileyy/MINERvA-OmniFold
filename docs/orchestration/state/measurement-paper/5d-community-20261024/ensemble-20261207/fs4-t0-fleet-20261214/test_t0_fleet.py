@@ -785,10 +785,10 @@ class Login(unittest.TestCase):
         self.stub("bin/scontrol", f'echo "JobId={jid} JobName={jn} UserId=x Account={acct} QOS={qos} NumNodes={nn} '
                                   f'TimeLimit={tl} {feat}Other=1"')
 
-    def run_l(self, mode, m=None):
+    def run_l(self, mode, m=None, errexit=False):
         env = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
         env.update(PATH=f"{self.d}/bin:/usr/bin:/bin", TMPDIR=str(self.d))
-        r = subprocess.run(["bash", "-s", mode, m or self.m], stdin=open(self.login), capture_output=True, text=True,
+        r = subprocess.run(["bash"] + (["-e"] if errexit else []) + ["-s", mode, m or self.m], stdin=open(self.login), capture_output=True, text=True,
                            env=env, timeout=300)
         return r.returncode, r.stdout + r.stderr
 
@@ -1042,22 +1042,35 @@ class Login(unittest.TestCase):
                  ("no pscratch row", real.replace(row + "\n", ""), 0, "0 pscratch rows, not 1"),
                  ("two pscratch rows", real.replace(row, row + "\n" + row), 0, "2 pscratch rows, not 1"),
                  ("showquota fails", real, 1, "showquota exited 1"),
-                 ("an unknown unit", real.replace("17.73TiB", "17.73TB"), 0, "pscratch row not read"),
-                 ("an unread figure", real.replace("17.73TiB", "n/a"), 0, "pscratch row not read"),
+                 ("an unknown unit", real.replace("17.73TiB", "17.73TB"), 0, "row not read"),
+                 ("unknown units on both, percent agreeing (read5)",
+                  real.replace("17.73TiB", " 17.73TB").replace("20.00TiB", " 20.00TB"), 0, "row not read"),
+                 ("an unread figure", real.replace("17.73TiB", "n/a"), 0, "row not read"),
                  ("a zero quota", real.replace("20.00TiB", "0.00TiB"), 0, "not above one display unit"),
                  # read4 (A2): structure, bytes, range and agreement
                  ("a malformed row (read4)", real.replace(row, "garbage|pscratch|1GiB|20GiB|nonsense|1K|100K"), 0,
-                  "pscratch row not read"),
-                 ("a row with a cell too many", real.replace(row, row + "   x |"), 0, "pscratch row not read"),
+                  "row not read"),
+                 ("a row with a cell too many", real.replace(row, row + "   x |"), 0, "row not read"),
+                 ("a malformed home row", real.replace("38.75GiB", "38.75 GiB"), 0, "table row not read: |        home"),
+                 # read5 (A2): one contiguous table
+                 ("the pscratch row moved above the table (read5)", row + "\n" + real.replace(row + "\n", ""), 0,
+                  "table line outside its one table"),
+                 ("a pscratch row copied after the table", real + row + "\n", 0, "table line outside its one table"),
+                 ("no closing border", real.rstrip("\n").rsplit("\n", 1)[0] + "\n", 0, "no closing border"),
+                 ("no border above the header", real.split("\n", 1)[1], 0, "not between two border lines"),
+                 ("a NUL on an unrelated line (read5)", real + "note\0\n", 0, "outside printable ASCII"),
+                 ("a tab in a row", real.replace("|    pscratch |", "|\tpscratch |"), 0, "outside printable ASCII"),
                  ("no header", real.replace("| File system |", "| Filesystem  |"), 0, "no single header line"),
                  ("two headers", real.replace(row, real.splitlines()[1] + "\n" + row), 0, "no single header line"),
                  ("a NUL in a figure (read4)", real.replace("17.73TiB", "17.73T\0iB"), 0, "outside printable ASCII"),
                  ("a non-ASCII byte", real.replace("17.73TiB", "17.73Ti\u00df"), 0, "outside printable ASCII"),
                  ("a 16-digit figure (read4: float approves it)", real.replace("17.73TiB", "8999999892625816B"), 0,
-                  "pscratch row not read"),
+                  "row not read"),
                  ("a 310-digit figure (read4: float overflows)", real.replace("17.73TiB", "9" * 310 + "B"), 0,
-                  "pscratch row not read"),
-                 ("five decimals", real.replace("17.73TiB", "17.73001TiB"), 0, "pscratch row not read"),
+                  "row not read"),
+                 ("five decimals", real.replace("17.73TiB", "17.73001TiB"), 0, "row not read"),
+                 ("space percent 88.4% (first below the band)", real.replace("88.7%", "88.4%"), 0, "percents disagree"),
+                 ("space percent 88.9% (first above the band)", real.replace("88.7%", "88.9%"), 0, "percents disagree"),
                  ("a percent that disagrees with its figures", real.replace("88.7%", "50.0%"), 0,
                   "percents disagree"),
                  ("an inode percent that disagrees", real.replace("87.4%", "8.7%"), 0, "percents disagree"),
@@ -1105,19 +1118,33 @@ class Login(unittest.TestCase):
                 self.assertIn(words, out)
                 self.assertEqual((self.d / "sbatch-argv").exists(), rc_want == 0)
 
-    def test_the_quota_gate_reads_stdout_only(self):
-        """read4 (A2): the real table on stderr alone (exit 0) STOPs; stdout's table passes with stderr noise printed"""
+    def test_the_quota_gate_reads_showquotas_combined_output(self):
+        """the director (2026-12-17): showquota is read 2>&1, the form every committed receipt shows. The real table on
+        stderr alone passes; a banner naming pscratch and a warning line beside the table pass; a stray row does not"""
         self.queued()
         (self.d / "showquota-out").write_text(REAL_SHOWQUOTA.read_text())
-        self.stub("bin/showquota", 'cat "$D/showquota-out" >&2; exit 0')
-        rc, out = self.run_l("smoke")
-        self.assertEqual(rc, 6, out)
-        self.assertIn("no single header line", out)
-        self.assertFalse((self.d / "sbatch-argv").exists())
-        self.stub("bin/showquota", 'cat "$D/showquota-out"; echo "a warning" >&2; exit 0')
-        rc, out = self.run_l("smoke")
-        self.assertEqual(rc, 0, out)
-        self.assertIn("showquota stderr:\na warning", out)
+        for name, body in (("the table on stderr alone", 'cat "$D/showquota-out" >&2; exit 0'),
+                           ("a warning on stderr after the table", 'cat "$D/showquota-out"; echo "a warning" >&2; exit 0'),
+                           ("a banner naming pscratch (read5)",
+                            'echo "Quota report for home and pscratch"; cat "$D/showquota-out"; exit 0')):
+            with self.subTest(case=name):
+                (self.d / "sbatch-argv").unlink(missing_ok=True)
+                self.stub("bin/showquota", body)
+                rc, out = self.run_l("smoke")
+                self.assertEqual(rc, 0, out)
+                self.assertIn("space 88.74%, inodes 87.59% of quota (limit 90%): ok", out)
+                self.assertTrue((self.d / "sbatch-argv").exists())
+
+    def test_the_space_percent_band_is_88_5_to_88_8_on_the_real_row(self):
+        """read5 (A2): the agreement check's tightest values on the real row (17.73TiB of 20.00TiB, each +-0.01, the
+        percent +-0.1): 88.5% and 88.8% pass; 88.4% and 88.9% stop (in test_the_quota_gate_refuses_before_any_sbatch)"""
+        real = REAL_SHOWQUOTA.read_text()
+        self.queued()
+        for p in ("88.5%", "88.8%"):
+            with self.subTest(percent=p):
+                self.showquota(real.replace("88.7%", p))
+                rc, out = self.run_l("smoke")
+                self.assertEqual(rc, 0, out)
 
     def test_a_parser_that_prints_ok_and_fails_stops(self):
         """read4 (A2): the gate is the parser's exit, not its words (the read's awk that prints ok and exits 2)"""
@@ -1140,7 +1167,12 @@ class Login(unittest.TestCase):
         for name, body in (("scontrol exits 42", f'echo "{good} Features=gpu&a100"; exit 42'),
                            ("a doubled Features", f'echo "{good} Features=gpu&a100 Features="'),
                            ("a doubled JobName", f'echo "{good} Features=gpu JobName=fs4_t0_smoke"'),
-                           ("no Features", f'echo "{good}"')):
+                           ("no Features", f'echo "{good}"'),
+                           ("a tab-joined doubled Features (read5)",
+                            f'printf "%s\\n" "{good} Features=gpu ClusterFeatures=x\tFeatures=wrong"'),
+                           ("Features only on stderr (read5)", f'echo "{good}"; echo "Features=gpu&a100" >&2'),
+                           ("a NUL inside Features (read5)", f'printf "{good} Features=gpu&\\0a100\\n"'),
+                           ("scontrol prints No job and exits 42", 'echo "slurm_load_jobs error: Invalid job id"; exit 42')):
             with self.subTest(case=name):
                 (self.d / "scancel-argv").unlink(missing_ok=True)
                 self.stub("bin/scontrol", body)
@@ -1157,6 +1189,30 @@ class Login(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("scontrol_rc=0", out)
         self.assertFalse((self.d / "scancel-argv").exists())
+
+    def test_under_bash_e_a_bad_readback_still_reaches_scancel_and_stop_5(self):
+        """read5 (A2): every status in submit and quota_ok is taken in an if, so bash -e changes nothing: a passing
+        smoke passes (with squeue failing), a failed readback cancels, a failed scancel says so, a failed showquota
+        STOPs 6"""
+        self.queued()
+        self.stub("bin/squeue", '[ -f "$D/squeue-out" ] && cat "$D/squeue-out"; [ -f "$D/squeue-fail" ] && exit 3; exit 0')
+        (self.d / "squeue-fail").write_text("")
+        rc, out = self.run_l("smoke", errexit=True)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("squeue_rc=3", out)
+        (self.d / "squeue-fail").unlink()
+        self.stub("bin/scontrol", 'echo "slurm_load_jobs error: Invalid job id"; exit 42')
+        rc, out = self.run_l("smoke", errexit=True)
+        self.assertEqual((rc, "cancelled" in out), (5, True), out)
+        self.assertEqual((self.d / "scancel-argv").read_text().split(), ["4242"])
+        self.stub("bin/scancel", 'echo "$@" > "$D/scancel-argv"; exit 1')
+        rc, out = self.run_l("smoke", errexit=True)
+        self.assertEqual((rc, "the job may still be queued" in out), (5, True), out)
+        self.showquota(REAL_SHOWQUOTA.read_text(), 1)
+        (self.d / "sbatch-argv").unlink()
+        rc, out = self.run_l("smoke", errexit=True)
+        self.assertEqual((rc, "showquota exited 1" in out), (6, True), out)
+        self.assertFalse((self.d / "sbatch-argv").exists())
 
     def test_smoke_accepts_a_node_range(self):
         self.queued()

@@ -66,3 +66,35 @@ interpreter pins_ok uses) on showquota's stdout file.
 Premise not shown by a real capture, disclosed: every committed showquota receipt was captured 2>&1, so no receipt
 shows which stream the table goes to. If the real table went to stderr, the smoke would STOP 6 before any sbatch. That
 fails closed and costs the window, never a job.
+
+Read 5 (reads/read5-codex-school-a2-fix-20261217, codex-school gpt-6.2-sol high, UNSAFE): dispositions, in the commit
+after 35d44426. Folded in at the same time, from the director (2026-12-17): showquota is read 2>&1, the form every
+committed receipt shows, under the same strict rules. That replaces read 4's stdout-only premise, which no capture
+proved. Read 5 had noted that its replay could not tell which stream showquota uses.
+- BLOCKER, readback field counting (a tab-joined "ClusterFeatures=x<TAB>Features=wrong", Features only on stderr, a NUL
+  dropped by $(...)): scontrol's stdout alone goes to $T/scontrol.out, stderr to its own file (printed, never parsed).
+  The A1 smoke read the readback through a pipe, so stdout is proven. A Python parser requires printable ASCII or
+  newline, at most 64 KiB, splits on whitespace (only space and newline can remain, the A1 receipt's form), and needs
+  each of the seven keys exactly once. Its exit is part of the match. Tests: the three read-5 cases and "No job, exit
+  42" (test_the_readback_needs_scontrols_rc_0_and_one_of_each_field). Mutants: rbstdout, rbbytes, rbone, rbscrc.
+- BLOCKER, the quota row and header could come from different parts of the output; a banner naming pscratch refused:
+  the parser now needs ONE table. That is a border line, the header, a border line, rows that each match every cell
+  (any filesystem name), and a closing border. Any line starting with | or + outside it STOPs. The row is counted by its
+  filesystem cell inside the table, so a banner naming pscratch passes. Tests: the row moved above the table, a row
+  copied after it, no closing border, no border above the header, a malformed home row; the banner, the table on
+  stderr alone, and a warning line beside it pass (test_the_quota_gate_reads_showquotas_combined_output). Mutants:
+  qoutside, qclose, qborder, qhead, qcells.
+- MAJOR, bash -e could skip scancel: every status in submit and quota_ok is taken in an if (sbatch, scontrol, the
+  parser, squeue, scancel), and the logging is guarded. test_under_bash_e_a_bad_readback_still_reaches_scancel_and_stop_5
+  runs the login under bash -e: a passing smoke with squeue failing, scontrol exit 42 (cancelled), a failed scancel
+  ("may still be queued"), and a failed showquota (STOP 6, no sbatch). Mutant: rbscancele.
+- MINOR, percent agreement is loose: accepted as designed. It checks that the columns are consistent, not the
+  producer's precision; the 90% decision uses the adjusted amounts. No receipt shows showquota's rounding rule, so the
+  band allows one unit on each of the three values (rounding and truncation producers both pass). Its exact edges on
+  the real row are tested: 88.5% and 88.8% pass, 88.4% and 88.9% STOP. Two decimals in a percent STOP (grammar
+  follows the receipt).
+- MINOR, logging before STOP and the 64 KiB bound: the parser reads at most 64 KiB + 1 byte, the preview is
+  head -c 65536, and both previews end in "|| true". A failed capture is reported as "showquota exited N" (STOP 6).
+- MINOR, three mutant kills were not behavioural: qpyrc is now a valid if (rc forced 0). qcells drops only the end
+  anchor, keeping the groups. qunit also falls back to 1 in the unit map, with a fixture of unknown units on both sides
+  whose percent agrees. New case: a NUL on an unrelated line (qbytes).
