@@ -1923,6 +1923,7 @@ class TestRec(unittest.TestCase):
         other.write_text("someone else's\n")
         r = self.rec(f'rec {f} false; echo "rc=$?"; rec {f} echo ok; echo "rc=$?"')
         self.assertEqual(r.stdout, "rc=1\nrc=0\n", r.stderr)
+        self.assertTrue(other.exists(), "rec removed a .rec- file it did not make")   # a FAIL, not a read ERROR
         self.assertEqual(other.read_text(), "someone else's\n")
         self.assertEqual(f.read_text(), "ok\n")
         self.assertEqual(self.left(self.t), ["o.txt.rec-keep"])
