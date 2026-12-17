@@ -82,7 +82,8 @@ and nothing on pscratch. The trace test checks every traced call as an exact mul
   - one mode, `fetch`; the token family `S3NPZFETCH`; WALL 600 s; remote `timeout -k 10 300`; one attached connect;
   - every F1 gate, unchanged: GO sha, script pin, power predicate, cov2d window rev 13 with families `-`, cert gate in
     the one form plus the step re-check, `.tape` scan, receipts. Output goes to `$OUTROOT/fetch-<UTC>/fetch.jsonl`.
-- `make_s3_fetch.py` fills `SCRIPT_SHA`. `--check` verifies the fill, no CR, and mode exactly 0755. `--diff` writes
+- `make_s3_fetch.py` fills `SCRIPT_SHA`. `--check` verifies the fill, no CR, and the mode: executable by all, no special bit, not world-writable (0755 or
+  0775; exact 0755 failed the first mutant baseline in a umask-002 checkout). `--diff` writes
   `port-vs-f1copy.diff`, the diff of the 5 ported files against the F1 package at
   `1a0038290c6b48b5d375fb909685f6c6d87993de`. `s3_unpack.py` is new and has no counterpart there.
 - `test_s3_fetch.py` has 86 tests: Records; Fence (the protected union plus the 36; an AST rule allowing no write call,

@@ -862,7 +862,7 @@
 +    python3 -B make_s3_fetch.py            write connect_s3_fetch.sh: SCRIPT_SHA = s3_fetch.py's sha256, then
 +                                              render the fleet power predicate + portability block (render_power.apply)
 +    python3 -B make_s3_fetch.py --check    exit 1 (and change nothing) if the launcher is not what a fill would write,
-+                                           holds a carriage return, or is not mode exactly 0755
++                                           holds a carriage return, or is not executable by all, or has a special or world-write bit
 +    python3 -B make_s3_fetch.py --diff     write port-vs-f1copy.diff: the 5 ported files against the F1 copy package's
 +                                           files at LR_REV (s3_unpack.py is new: no counterpart, not in the diff;
 +                                           test_s3_fetch.py fails if the committed diff is not what this writes)
@@ -898,7 +898,7 @@
      here = HERE.relative_to(REPO).as_posix()
      out = []
      for a, b in PORT:
-@@ -49,36 +51,36 @@
+@@ -49,36 +51,37 @@
  def filled(text: str, script_sha: str) -> str:
      out, n = re.subn(r"^SCRIPT_SHA=\S*$", f"SCRIPT_SHA={script_sha}", text, flags=re.M)
      if n != 1:
@@ -933,7 +933,8 @@
      if check:
 -        ok = old == new and CONNECT.stat().st_mode & 0o111 == 0o111
 -        print(f"make_f1_copy --check: {'OK' if ok else 'DRIFT connect_f1_copy.sh'} (script {script_sha[:12]})")
-+        ok = old == new and CONNECT.stat().st_mode & 0o7777 == 0o755
++        m = CONNECT.stat().st_mode & 0o7777   # 0755 or 0775 (a checkout under umask 002): all x bits, no special
++        ok = old == new and m & 0o111 == 0o111 and m & 0o7002 == 0     # bit, not world-writable (0777, 04755 refused)
 +        print(f"make_s3_fetch --check: {'OK' if ok else 'DRIFT connect_s3_fetch.sh'} (script {script_sha[:12]})")
          return 0 if ok else 1
      CONNECT.write_bytes(new.encode())
@@ -1306,14 +1307,16 @@
              self.assertEqual(chk(), 1)
              (pkg / PY.name).write_bytes(PY.read_bytes())
              (pkg / SH.name).write_bytes(SH.read_bytes().replace(b"\n", b"\r\n", 1))
-@@ -302,646 +276,613 @@
+@@ -302,646 +276,615 @@
              (pkg / SH.name).write_bytes(SH.read_bytes())
              os.chmod(pkg / SH.name, 0o644)
              self.assertEqual(chk(), 1)
-+            os.chmod(pkg / SH.name, 0o777)                                      # executable, but not exactly 0755
++            os.chmod(pkg / SH.name, 0o777)                                      # executable, but world-writable
 +            self.assertEqual(chk(), 1)
 +            os.chmod(pkg / SH.name, 0o4755)                                     # 0755 plus a special bit
 +            self.assertEqual(chk(), 1)
++            os.chmod(pkg / SH.name, 0o775)                                      # a checkout under umask 002
++            self.assertEqual(chk(), 0)
          finally:
              shutil.rmtree(d)
  
@@ -2482,7 +2485,7 @@
          os.chmod(self.bin / "date", 0o755)
          (self.bin / "pmset").write_text("#!/bin/bash\necho \"Now drawing from 'AC Power'\"\n")
          self.cert_left(7200)
-@@ -962,7 +903,7 @@
+@@ -962,7 +905,7 @@
  
      def window(self, tok=None, families="-", ahead=3600, lines=7, twice=False):
          lb = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + ahead))
@@ -2491,7 +2494,7 @@
               "launch_by_utc=" + lb, "reserve=0", "fence=CLEAR", "families=" + families][:lines]
          blk = "\n".join(b) + "\n"
          self.lock.write_text(blk + ("\n" + blk if twice else ""))
-@@ -987,7 +928,7 @@
+@@ -987,7 +930,7 @@
          e = {"PATH": "%s:/usr/bin:/bin" % self.bin, "HOME": str(self.d), "LC_ALL": "C"}
          e.update(env or {})
          r = subprocess.run(["bash", str(self.pkg / SH.name)] + list(args), capture_output=True, text=True, env=e,
@@ -2500,7 +2503,7 @@
          return r.returncode, r.stdout + r.stderr
  
      def no_connect(self):
-@@ -995,111 +936,99 @@
+@@ -995,111 +938,99 @@
          self.assertFalse((self.d / "ssh-argv").exists())
          self.assertFalse(self.out.exists())
  
@@ -2644,7 +2647,7 @@
          self.assertEqual(rc, 3, ("symlink lock", out))
          self.no_connect()
  
-@@ -1108,10 +1037,10 @@
+@@ -1108,10 +1039,10 @@
          self.window(ahead=5)
          c = self.d / "keygen-calls"
          hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
@@ -2657,7 +2660,7 @@
          self.assertEqual(rc, 3, out)
          self.assertIn("STOP before step s", out)
          self.assertFalse((self.d / "ssh-calls").exists())
-@@ -1121,9 +1050,9 @@
+@@ -1121,9 +1052,9 @@
          self.fleet()
          real = self.d / "realsnap"; real.mkdir(mode=0o700)
          os.symlink(real, self.snap)
@@ -2669,7 +2672,7 @@
          self.no_connect()
  
      def test_a_battery_refuses_on_linux(self):
-@@ -1132,65 +1061,112 @@
+@@ -1132,65 +1063,112 @@
              self.skipTest("the Linux arm")
          psu = self.d / "psu"; (psu / "BAT0").mkdir(parents=True)
          self.launcher(edit=lambda t: t.replace("PP_PSU=/sys/class/power_supply\n", "PP_PSU=%s\n" % psu, 1))
@@ -2803,7 +2806,7 @@
          self.assertEqual(len(c.read_text().splitlines()), 2)
  
      def test_tape_in_the_script_refuses(self):
-@@ -1198,7 +1174,7 @@
+@@ -1198,7 +1176,7 @@
          for planted in (b"# /x/.tape/y\n", b"open('/x/.tape')\n", b'p = "/x/.tape"\n', b"x=/x/.tape;\n"):
              b = self.script_bytes + planted
              self.launcher(script=b, script_sha=sha(b))
@@ -3098,7 +3101,7 @@
      ("connect", "WINDOW_LOCK_SYMLINK", '[ -f "$LOCK" ] && [ ! -L "$LOCK" ] ||', '[ -f "$LOCK" ] ||', "test_window_refusals"),
      ("connect", "WINDOW_STEP_RECHECK", '[ "$nw" -lt "$LBE" ]; }; then', '[ "$nw" -lt 9999999999 ]; }; then',
       "test_the_window_closing_before_the_connect_stops_it"),
-@@ -196,69 +216,56 @@
+@@ -196,69 +216,54 @@
       "test_a_battery_refuses_on_linux"),
      ("connect", "SECOND_CONNECT", 'step "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"; rc=$?',
       '"$SSH" -F /dev/null -T "$HOST_L" true < /dev/null > /dev/null 2>&1\nstep "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"; rc=$?',
@@ -3158,11 +3161,9 @@
       "test_cert_refusals"),
 +    # --- make --check
 +    ("make", "G_CRLF", "    if crlf:\n", "    if False:\n", "test_check_refuses_drift_crlf_and_mode"),
-+    ("make", "G_MODE", " and CONNECT.stat().st_mode & 0o7777 == 0o755", "", "test_check_refuses_drift_crlf_and_mode"),
-+    ("make", "G_MODE_MASK_0777", "CONNECT.stat().st_mode & 0o7777 == 0o755", "CONNECT.stat().st_mode & 0o777 == 0o755",
-+     "test_check_refuses_drift_crlf_and_mode"),
-+    ("make", "G_MODE_EXEC_ONLY", "CONNECT.stat().st_mode & 0o7777 == 0o755", "CONNECT.stat().st_mode & 0o111 == 0o111",
-+     "test_check_refuses_drift_crlf_and_mode"),
++    ("make", "G_MODE", " and m & 0o111 == 0o111 and m & 0o7002 == 0", "", "test_check_refuses_drift_crlf_and_mode"),
++    ("make", "G_MODE_NO_SPECIAL", "m & 0o7002 == 0", "m & 0o0002 == 0", "test_check_refuses_drift_crlf_and_mode"),
++    ("make", "G_MODE_EXEC_ONLY", " and m & 0o7002 == 0", "", "test_check_refuses_drift_crlf_and_mode"),
      ("make", "G_NO_FILL", "    new = filled(old, script_sha)\n", "    new = old\n", "test_check_refuses_drift_crlf_and_mode"),
  ]
 +# Killed by the named test's assertion of its OWN refusal while a later check would also refuse the same fixture
@@ -3205,7 +3206,7 @@
  # - not fixed here, a class across every launcher (disclosed in README.md): the GO sha is taken of the launcher's path
  #   while bash reads its open file, so a rename of the launcher during a run is not detected.
  
-@@ -319,9 +326,9 @@
+@@ -319,9 +324,9 @@
          if len(set(defs)) != len(defs):
              print(f"{tf}: repeated test method names {sorted({d for d in defs if defs.count(d) > 1})}", file=sys.stderr)
              return 2

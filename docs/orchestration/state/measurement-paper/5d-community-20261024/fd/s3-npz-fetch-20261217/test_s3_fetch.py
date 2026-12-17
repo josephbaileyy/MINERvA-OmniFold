@@ -276,10 +276,12 @@ class Generator(unittest.TestCase):
             (pkg / SH.name).write_bytes(SH.read_bytes())
             os.chmod(pkg / SH.name, 0o644)
             self.assertEqual(chk(), 1)
-            os.chmod(pkg / SH.name, 0o777)                                      # executable, but not exactly 0755
+            os.chmod(pkg / SH.name, 0o777)                                      # executable, but world-writable
             self.assertEqual(chk(), 1)
             os.chmod(pkg / SH.name, 0o4755)                                     # 0755 plus a special bit
             self.assertEqual(chk(), 1)
+            os.chmod(pkg / SH.name, 0o775)                                      # a checkout under umask 002
+            self.assertEqual(chk(), 0)
         finally:
             shutil.rmtree(d)
 
