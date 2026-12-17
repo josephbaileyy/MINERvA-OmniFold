@@ -623,7 +623,7 @@ class Unpack(unittest.TestCase):
 
     def commit(self):
         g = ["git", "-C", str(self.repo), "-c", "core.hooksPath=/dev/null", "-c", "user.name=t",
-             "-c", "user.email=t@t.invalid"]
+             "-c", "user.email=fixture"]      # no address form: the P01 filter refuses one in a packet
         if not (self.repo / ".git").exists():
             subprocess.run(g + ["init", "-q"], check=True)
         subprocess.run(g + ["add", "-A"], check=True)
