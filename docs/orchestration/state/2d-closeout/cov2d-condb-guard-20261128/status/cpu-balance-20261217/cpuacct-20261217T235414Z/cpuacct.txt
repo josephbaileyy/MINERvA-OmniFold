@@ -1,0 +1,28 @@
+local start 2026-12-17T23:54:19Z token=ACK-COV2D-STATUS-20261217T235414Z start_utc=2026-12-15T06:00:00Z
+cpuacct host=login03 utc=2026-12-17T23:54:23Z start_utc=2026-12-15T06:00:00Z
+start_local=2026-12-14T22:00:00 tz=PST
+== sacct m3246
+OURS|josephrb|63388177|enss0_fetch|xfer|2026-12-17T15:50:37|2026-12-17T15:50:46|9|1|COMPLETED|nodeh=0.0025
+SUM|josephrb|jobs=1|nodeh=0.0025
+SUM|others|users=4|jobs=22|nodeh=4.9308
+SUMQ|josephrb|qos=xfer|nodeh=0.0025
+SUMQ|others|qos=interactive|nodeh=2.1300
+SUMQ|others|qos=debug|nodeh=1.1786
+SUMQ|others|qos=shared_interactive|nodeh=1.5033
+SUMQ|others|qos=shared|nodeh=0.1189
+BAD|sacct|lines=0
+== rc 0 awk 0
+== iris
+HDR|Project      Charged(user)    Allocated(user)     Charged    Allocated
+HDR|---------  ---------------  -----------------  ----------  -----------
+ROW|m3246               2652.6            10000.0     19998.9      20000.0
+SIDE|m3246|c2c3 used=2652.6 alloc=10000.0 rem=7347.4|c4c5 used=19998.9 alloc=20000.0 rem=1.1
+ROW|m3246_g             1650.7            90000.0    168129.6     180000.0
+SIDE|m3246_g|c2c3 used=1650.7 alloc=90000.0 rem=88349.3|c4c5 used=168129.6 alloc=180000.0 rem=11870.4
+ROW|m5425                  0.0            10100.0       293.5      10100.0
+SIDE|m5425|c2c3 used=0.0 alloc=10100.0 rem=10100.0|c4c5 used=293.5 alloc=10100.0 rem=9806.5
+LISTED|m3246=1|m3246_g=1|m5425=1
+BAD|iris|other_lines=1
+== rc 0 awk 0
+== end
+connect rc 0; local end 2026-12-17T23:54:25Z
