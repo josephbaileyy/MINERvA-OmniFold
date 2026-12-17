@@ -769,6 +769,18 @@ class Login(unittest.TestCase):
         (self.d / "showquota-out").write_text(text)
         self.stub("bin/showquota", f'cat "$D/showquota-out"; exit {rc}')
 
+    def quota_row(self, su="17.73TiB", sq="20.00TiB", iu="8.74M", iq="10.00M", sp=None, ip=None):
+        """the real receipt with its pscratch row's figures replaced; each percent is recomputed from its figures"""
+        def val(x):
+            m = re.match(r"^([0-9.]+)([A-Za-z]*)$", x)
+            return float(m.group(1)) * {"B": 1, "KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "": 1, "K": 1e3,
+                                        "M": 1e6}[m.group(2)]
+        sp = sp or "%.1f%%" % (100 * val(su) / val(sq)); ip = ip or "%.1f%%" % (100 * val(iu) / val(iq))
+        real = REAL_SHOWQUOTA.read_text()
+        old = next(l for l in real.splitlines() if "pscratch" in l)
+        new = "|    pscratch | %10s | %11s | %14s | %10s | %11s | %14s |" % (su, sq, sp, iu, iq, ip)
+        return real.replace(old, new)
+
     def readback(self, jn, qos, nn, tl, jid="4242", acct="m3246_g", feat="Features=gpu "):
         self.stub("bin/scontrol", f'echo "JobId={jid} JobName={jn} UserId=x Account={acct} QOS={qos} NumNodes={nn} '
                                   f'TimeLimit={tl} {feat}Other=1"')
@@ -1025,14 +1037,31 @@ class Login(unittest.TestCase):
     def test_the_quota_gate_refuses_before_any_sbatch(self):
         real = REAL_SHOWQUOTA.read_text()
         row = next(l for l in real.splitlines() if "pscratch" in l)
-        cases = [("space over (17.99TiB: 90.05%)", real.replace("17.73TiB", "17.99TiB"), 0, "space 90.05%"),
-                 ("inodes over (8.99M: 90.09%)", real.replace("8.74M ", "8.99M "), 0, "inodes 90.09%"),
+        cases = [("space over (17.99TiB: 90.05%)", self.quota_row(su="17.99TiB"), 0, "space 90.05%"),
+                 ("inodes over (8.99M: 90.09%)", self.quota_row(iu="8.99M"), 0, "inodes 90.09%"),
                  ("no pscratch row", real.replace(row + "\n", ""), 0, "0 pscratch rows, not 1"),
                  ("two pscratch rows", real.replace(row, row + "\n" + row), 0, "2 pscratch rows, not 1"),
                  ("showquota fails", real, 1, "showquota exited 1"),
-                 ("an unknown unit", real.replace("17.73TiB", "17.73TB"), 0, "units not known"),
-                 ("an unread figure", real.replace("17.73TiB", "n/a"), 0, "figures not read"),
-                 ("a zero quota", real.replace("20.00TiB", "0.00TiB"), 0, "not above one display unit")]
+                 ("an unknown unit", real.replace("17.73TiB", "17.73TB"), 0, "pscratch row not read"),
+                 ("an unread figure", real.replace("17.73TiB", "n/a"), 0, "pscratch row not read"),
+                 ("a zero quota", real.replace("20.00TiB", "0.00TiB"), 0, "not above one display unit"),
+                 # read4 (A2): structure, bytes, range and agreement
+                 ("a malformed row (read4)", real.replace(row, "garbage|pscratch|1GiB|20GiB|nonsense|1K|100K"), 0,
+                  "pscratch row not read"),
+                 ("a row with a cell too many", real.replace(row, row + "   x |"), 0, "pscratch row not read"),
+                 ("no header", real.replace("| File system |", "| Filesystem  |"), 0, "no single header line"),
+                 ("two headers", real.replace(row, real.splitlines()[1] + "\n" + row), 0, "no single header line"),
+                 ("a NUL in a figure (read4)", real.replace("17.73TiB", "17.73T\0iB"), 0, "outside printable ASCII"),
+                 ("a non-ASCII byte", real.replace("17.73TiB", "17.73Ti\u00df"), 0, "outside printable ASCII"),
+                 ("a 16-digit figure (read4: float approves it)", real.replace("17.73TiB", "8999999892625816B"), 0,
+                  "pscratch row not read"),
+                 ("a 310-digit figure (read4: float overflows)", real.replace("17.73TiB", "9" * 310 + "B"), 0,
+                  "pscratch row not read"),
+                 ("five decimals", real.replace("17.73TiB", "17.73001TiB"), 0, "pscratch row not read"),
+                 ("a percent that disagrees with its figures", real.replace("88.7%", "50.0%"), 0,
+                  "percents disagree"),
+                 ("an inode percent that disagrees", real.replace("87.4%", "8.7%"), 0, "percents disagree"),
+                 ("more than 64 KiB", real + ("#" * 80 + "\n") * 820, 0, "more than 64 KiB")]
         self.queued()
         for name, text, rc_sq, words in cases:
             with self.subTest(case=name):
@@ -1049,9 +1078,85 @@ class Login(unittest.TestCase):
         self.queued()
         for used, rc_want in (("17.98TiB", 0), ("17.99TiB", 6)):
             with self.subTest(used=used):
-                self.showquota(real.replace("17.73TiB", used))
+                self.showquota(self.quota_row(su=used))
                 rc, out = self.run_l("smoke")
                 self.assertEqual(rc, rc_want, out)
+
+    def test_the_quota_gate_passes_at_exactly_90_percent_and_stops_one_unit_over(self):
+        """read4 (A2): exact integers, inclusive. Inodes: 1.12K used, 1.71K quota, smoke +400 gives 1130 + 400 = 1530 =
+        90% of 1700; 1.13K gives 1540. Space (full, +512 MiB): 0MiB used, 571MiB quota gives 1 + 512 = 513 = 90% of 570"""
+        self.queued()
+        for iu, rc_want, words in (("1.12K", 0, "inodes 90.00% of quota (limit 90%): ok"), ("1.13K", 6, "over")):
+            with self.subTest(inodes=iu):
+                (self.d / "sbatch-argv").unlink(missing_ok=True)
+                self.showquota(self.quota_row(iu=iu, iq="1.71K"))
+                rc, out = self.run_l("smoke")
+                self.assertEqual(rc, rc_want, out)
+                self.assertIn(words, out)
+                self.assertEqual((self.d / "sbatch-argv").exists(), rc_want == 0)
+        self.smoke_receipt()
+        self.readback("fs4_t0_full", "gpu_regular", "8", "00:45:00")
+        for sq, rc_want, words in (("571MiB", 0, "space 90.00%"), ("570MiB", 6, "over")):
+            with self.subTest(space_quota=sq):
+                (self.d / "sbatch-argv").unlink(missing_ok=True)
+                self.showquota(self.quota_row(su="0MiB", sq=sq))
+                rc, out = self.run_l("full")
+                self.assertEqual(rc, rc_want, out)
+                self.assertIn(words, out)
+                self.assertEqual((self.d / "sbatch-argv").exists(), rc_want == 0)
+
+    def test_the_quota_gate_reads_stdout_only(self):
+        """read4 (A2): the real table on stderr alone (exit 0) STOPs; stdout's table passes with stderr noise printed"""
+        self.queued()
+        (self.d / "showquota-out").write_text(REAL_SHOWQUOTA.read_text())
+        self.stub("bin/showquota", 'cat "$D/showquota-out" >&2; exit 0')
+        rc, out = self.run_l("smoke")
+        self.assertEqual(rc, 6, out)
+        self.assertIn("no single header line", out)
+        self.assertFalse((self.d / "sbatch-argv").exists())
+        self.stub("bin/showquota", 'cat "$D/showquota-out"; echo "a warning" >&2; exit 0')
+        rc, out = self.run_l("smoke")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("showquota stderr:\na warning", out)
+
+    def test_a_parser_that_prints_ok_and_fails_stops(self):
+        """read4 (A2): the gate is the parser's exit, not its words (the read's awk that prints ok and exits 2)"""
+        self.queued()
+        w = self.d / "bin" / "npy"
+        w.write_text(f'#!/bin/bash\ncase "$4" in */showquota.out) echo "space 1.00%, inodes 1.00% of quota (limit 90%): ok";'
+                     f' exit 2;; esac\nexec {sys.executable} "$@"\n')
+        w.chmod(0o755)
+        self.login.write_text(self.login.read_text().replace(f"NPY={sys.executable}\n", f"NPY={w}\n", 1))
+        rc, out = self.run_l("smoke")
+        self.assertEqual(rc, 6, out)
+        self.assertIn("STOP: pscratch quota: space 1.00%", out)
+        self.assertFalse((self.d / "sbatch-argv").exists())
+
+    def test_the_readback_needs_scontrols_rc_0_and_one_of_each_field(self):
+        """read4 (A2): a right readback with scontrol exit 42, a doubled field (Features=gpu&a100 Features=), or a missing
+        field cancels; the A1 smoke's seven real lines, verbatim, pass"""
+        self.queued()
+        good = "JobId=4242 JobName=fs4_t0_smoke Account=m3246_g QOS=gpu_debug NumNodes=2-2 TimeLimit=00:30:00"
+        for name, body in (("scontrol exits 42", f'echo "{good} Features=gpu&a100"; exit 42'),
+                           ("a doubled Features", f'echo "{good} Features=gpu&a100 Features="'),
+                           ("a doubled JobName", f'echo "{good} Features=gpu JobName=fs4_t0_smoke"'),
+                           ("no Features", f'echo "{good}"')):
+            with self.subTest(case=name):
+                (self.d / "scancel-argv").unlink(missing_ok=True)
+                self.stub("bin/scontrol", body)
+                rc, out = self.run_l("smoke")
+                self.assertEqual((rc, "cancelled" in out), (5, True), out)
+                self.assertEqual((self.d / "scancel-argv").read_text().split(), ["4242"])
+        lines = REAL_READBACK.read_text().splitlines()
+        real = [l for l in lines if re.match(r"^(JobId|JobName|Account|QOS|NumNodes|TimeLimit|Features)=", l)]
+        self.assertEqual(len(real), 7, real)
+        (self.d / "scontrol-out").write_text("   " + " ".join(real).replace("63360014", "4242") + " ClusterFeatures=x\n")
+        self.stub("bin/scontrol", 'cat "$D/scontrol-out"')
+        (self.d / "scancel-argv").unlink(missing_ok=True)
+        rc, out = self.run_l("smoke")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("scontrol_rc=0", out)
+        self.assertFalse((self.d / "scancel-argv").exists())
 
     def test_smoke_accepts_a_node_range(self):
         self.queued()
@@ -1086,6 +1191,21 @@ class Login(unittest.TestCase):
         (ls / "READOUT").write_text(readout + "\n")
         for e in extra:
             (ls / e).write_text("x\n")
+
+    def test_full_stops_on_inodes_the_smoke_passes(self):
+        """read4 (A2): inodes 8.98M of 10.00M: smoke (+400) 8990400 <= 8991000 submits; full (+1500) 8991500 STOPs 6"""
+        self.queued()
+        self.showquota(self.quota_row(iu="8.98M"))
+        rc, out = self.run_l("smoke")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("inodes 89.99% of quota (limit 90%): ok", out)
+        (self.d / "sbatch-argv").unlink()
+        self.smoke_receipt()
+        self.readback("fs4_t0_full", "gpu_regular", "8", "00:45:00")
+        rc, out = self.run_l("full")
+        self.assertEqual(rc, 6, out)
+        self.assertIn("inodes 90.01% of quota (limit 90%): over", out)
+        self.assertFalse((self.d / "sbatch-argv").exists(), "no sbatch after the full mode's quota STOP")
 
     def test_full_gates_the_full_runs_need(self):
         """the full mode's quota_ok call carries FULL_NEED (0.5 GiB, 1500 inodes); the readback accepts gpu&a100"""

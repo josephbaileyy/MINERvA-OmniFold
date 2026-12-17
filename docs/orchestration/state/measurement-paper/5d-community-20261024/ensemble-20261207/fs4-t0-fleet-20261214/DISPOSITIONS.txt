@@ -35,3 +35,34 @@ MAJOR 4, the rounding test allowed the old per-node rounding: FIXED.
 MINOR, the readout can run past its 600 s reserve, so the charge can exceed the computed reserve: ACCEPTED
   (KNOWN_ISSUES 140). The TimeLimit bounds the charge at 8 x 0:45 = 6.0 GPU node-h, and the window hold stays 6.0
   (ops, 2026-12-16). Test: test_the_reserve_is_clamped_at_the_timelimits_6_0.
+
+Read 4 (reads/read4-codex-school-a2-20261217, codex-school gpt-6.2-sol high, UNSAFE): dispositions. All six are
+fixed in login_t0.sh, in the commit after 46ddcb55. quota_ok's awk is replaced by a Python parser ($NPY -I, the same
+interpreter pins_ok uses) on showquota's stdout file.
+- BLOCKER, floating point approves over quota (16-digit figures; 310 digits overflow to infinity): figures are now
+  bounded decimals (at most 6 integer digits and 4 decimals) in exact fractions, and the comparison is
+  100 * (used + NEED) <= 90 * quota in integers. Tests: "a 16-digit figure", "a 310-digit figure", "five decimals"
+  (test_the_quota_gate_refuses_before_any_sbatch). Mutant: qrange.
+- BLOCKER, malformed output passes (garbage|pscratch|..., the table on stderr alone, a NUL dropped by $(...)): stdout
+  goes to $T/showquota.out and stderr to its own file (printed, never parsed). The bytes must be printable ASCII or
+  newline, at most 64 KiB. The table's header must appear exactly once, and exactly one line may name pscratch; that
+  line must match every cell (name, two byte figures with units, a percent, two inode figures, a percent, the closing
+  bar). Each percent must agree with its own figures (one display unit each side). Tests: the read's garbage row, a
+  cell too many, no or two headers, NUL, non-ASCII, 64 KiB, two disagreeing percents, and
+  test_the_quota_gate_reads_stdout_only. Mutants: qstderr, qbytes, qhead, qcells, qagree, qbig, qunit.
+- MAJOR, equality rejected (1530 <= 1530 printed over): exact and inclusive now.
+  test_the_quota_gate_passes_at_exactly_90_percent_and_stops_one_unit_over covers inodes at equality in the smoke
+  (1.12K of 1.71K passes, 1.13K stops) and space at equality in the full mode (0MiB of 571MiB passes, 570MiB stops).
+  Mutant: qstrict.
+- MAJOR (pre-A2), readback passes on a failed scontrol or a doubled field: submit captures scontrol's exit, and each of
+  the seven fields must appear exactly once ("7/7"). Otherwise it cancels, rc 5. Test:
+  test_the_readback_needs_scontrols_rc_0_and_one_of_each_field (exit 42, Features=gpu&a100 Features=, a doubled
+  JobName, no Features). The A1 smoke's seven real lines, verbatim with ClusterFeatures beside them, pass. Mutants:
+  rbscrc, rbone.
+- MAJOR, the full mode is tested only by source text: test_full_stops_on_inodes_the_smoke_passes runs both modes at
+  8.98M of 10.00M inodes. The smoke submits (89.99%). The full mode STOPs 6 (90.01%) with no sbatch.
+  test_a_parser_that_prints_ok_and_fails_stops is the read's "prints ok, exits 2" case. Mutants: qfull, qpyrc.
+- MINOR, bash -e dependence: both command substitutions are now "if x=$(...); then rc=0; else rc=$?; fi".
+Premise not shown by a real capture, disclosed: every committed showquota receipt was captured 2>&1, so no receipt
+shows which stream the table goes to. If the real table went to stderr, the smoke would STOP 6 before any sbatch. That
+fails closed and costs the window, never a job.

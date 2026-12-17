@@ -12,7 +12,7 @@ is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not cop
 | `login_t0.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M>` on a NERSC login node |
 | `fetch_t0.sh` | sent as the launcher's verified snapshot: `bash -s smoke\|full <job id>`. It writes a tar to stdout and nothing else |
 | `make_t0_fleet.py` | fills the login's SUMS block from the blobs at step-A's M (`STEP_A_M`), then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t0_fleet.py` | 66 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
+| `test_t0_fleet.py` | 71 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
 | `mutants_t0_fleet.py` | mutant runner (shared clone of a committed head; baseline + skip census; cleanup in a finally) |
 | `reprice_t0_full.py` | the full run's repricing from the committed smoke fetch receipt: writes `full-go.txt` and `reprice-<job>.txt` only if the gate passes (see "Full run") |
 | `test_reprice_t0_full.py` | its tests (fixture receipts in a private temp repo; the real queue regenerated at M) |
@@ -186,6 +186,9 @@ The A1 smoke (job 63360014) STOPped at the readback. Perlmutter prints `Features
   space and inodes, with one display unit counted against us on each side. NEED is smoke 0.1 GiB / 400 inodes and
   full 0.5 GiB / 1500 inodes.
 
+Read 4 (codex-school, HIGH) found the first A2 UNSAFE. Its fixes: the quota parser is exact Python on showquota's
+stdout only, with strict structure; the readback needs scontrol rc 0 and each field exactly once
+(`reads/read4-codex-school-a2-20261217`, `DISPOSITIONS.txt` "Read 4").
 Its tests read the committed real readback and eav139's committed showquota, not hand-made forms. Deploy and queue
 from A1 stand (`receipts/deploy-…`, `receipts/queue-…`); A2 touches neither payload. Shas and the diff extent are in
 `STEP-A-REPIN-20261217-A2.txt`.
