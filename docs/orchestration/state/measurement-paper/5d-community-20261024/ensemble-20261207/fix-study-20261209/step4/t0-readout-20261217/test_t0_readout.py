@@ -21,8 +21,9 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = Path(subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True,
-                           text=True).stdout.strip())
+# The repo step-A's M is archived from. A mutant copy tree is not a git checkout, so its runner names the real one.
+REPO = Path(os.environ.get("T0RO_M_SRC") or subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"],
+                                                             capture_output=True, text=True).stdout.strip())
 TOOL = HERE / "t0_readout.py"
 _t = importlib.util.spec_from_file_location("t0_readout", TOOL)
 tr = importlib.util.module_from_spec(_t)
@@ -93,6 +94,7 @@ class Fixture:
         self.passcheck = None
         self.fetch_rc = "0\n"
         self.extra_files = {}     # committed beside the receipt files, not in tar-list (R03 cases)
+        self.renames_text = None  # None: the launcher's own root-renames.txt
         self.links = []
 
     def set_manifest(self, man):
@@ -129,7 +131,8 @@ class Fixture:
             (out / dst).parent.mkdir(parents=True, exist_ok=True)
             os.symlink(src, out / dst)
         (out / "tar-list.txt").write_text("".join(f"{x}\n" for x in members))
-        (out / "root-renames.txt").write_text("".join(f"{x}\n" for x in renames))
+        (out / "root-renames.txt").write_text(self.renames_text if self.renames_text is not None
+                                              else "".join(f"{x}\n" for x in renames))
         (out / "pass-check.txt").write_text(self.passcheck or
             f"pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said={len(members)} tar_members={len(members)}\n")
         (out / "fetch-rc.txt").write_text(self.fetch_rc)
@@ -156,17 +159,17 @@ class T0Readout(unittest.TestCase):
     def fx(self, kind="smoke", **kw):
         return Fixture(self, kind, self.q, self.at_m, **kw)
 
-    def go(self, f, *extra, kind=None):
+    def go(self, f, *extra, kind=None, receipt=REL):
         d = Path(tempfile.mkdtemp(prefix="c-", dir=self.tmp))
         repo = f.commit(d)
         out = d / "out"
         out.mkdir()
-        r = run([sys.executable, "-B", str(TOOL), "--receipt", REL, "--kind", kind or f.kind, "--repo", str(repo),
+        r = run([sys.executable, "-B", str(TOOL), "--receipt", receipt, "--kind", kind or f.kind, "--repo", str(repo),
                  "--m-src", str(REPO), "--out-dir", str(out), *extra])
         return r, out
 
-    def refused(self, f, code, kind=None):
-        r, out = self.go(f, "--write", kind=kind)
+    def refused(self, f, code, kind=None, receipt=REL):
+        r, out = self.go(f, "--write", kind=kind, receipt=receipt)
         self.assertEqual(r.returncode, 3, r.stderr + r.stdout)
         self.assertIn(f"REFUSED: {code}", r.stderr)
         self.assertEqual(r.stdout, "")
@@ -321,6 +324,40 @@ class T0Readout(unittest.TestCase):
         f.extra_files["root/log-smoke/env.log"] = "an unrenamed log\n"
         self.refused(f, "R03")
 
+    def test_a_receipt_path_that_is_not_a_plain_path_under_docs_orchestration_refuses(self):
+        for bad in ("docs/orchestration/state/x/../x/fetch-OUT", "docs/orchestration//state/x/fetch-OUT",
+                    "state/x/fetch-OUT", "/" + REL):
+            with self.subTest(bad=bad):
+                self.refused(self.fx(), "R01", receipt=bad)
+
+    def test_root_renames_that_are_not_the_renamed_members_refuses(self):
+        for text in ("", "log-smoke/env.log -> log-smoke/env.log.txt\n"):
+            with self.subTest(text=text):
+                f = self.fx()
+                f.renames_text = text
+                self.refused(f, "R03")
+
+    def test_a_queue_at_m_that_is_not_the_shards_plus_the_smoke_refuses(self):
+        """R04's premise, in process: a copy of the regenerated queue with queue.tsv changed."""
+        f = self.fx("full")
+        d = Path(tempfile.mkdtemp(prefix="c-", dir=self.tmp))
+        repo = f.commit(d)
+        for change in ("extra", "missing", "duplicate"):
+            with self.subTest(change=change):
+                q2 = d / f"q-{change}"
+                shutil.copytree(self.q, q2)
+                lines = (q2 / "queue.tsv").read_text().splitlines(keepends=True)
+                rows = [l for l in lines if l.strip() and not l.startswith("#")]
+                if change == "extra":
+                    lines.append("fs4_T0R_planted_s1\tcontrol\tx.py\t--a\n")
+                elif change == "missing":
+                    lines.remove(rows[-1])
+                else:
+                    lines.append(rows[0])
+                (q2 / "queue.tsv").write_text("".join(lines))
+                with self.assertRaisesRegex(tr.Refused, "^R04: at M"):
+                    tr.check_receipt(repo, REL, "full", q2, self.nd)
+
     def test_a_symlink_in_the_receipt_refuses(self):
         f = self.fx()
         f.links.append(("../../pass-check.txt", "root/log-smoke/link"))
@@ -342,6 +379,12 @@ class T0Readout(unittest.TestCase):
         self.refused(f, "R09")
 
     def test_a_manifest_or_readout_not_from_the_code_at_m_refuses(self):
+        for man in ({"schema": "fs4-t0-manifest/0", "mode": "smoke"}, {"schema": tr.MANIFEST_SCHEMA, "mode": "full"}):
+            with self.subTest(man=man):
+                f = self.fx()
+                f.set_manifest(dict(man, verdict="BUILT", code_sha256={"fs4_manifest.py": self.at_m["fs4_manifest.py"]}))
+                f.set_readout(f.ro)
+                self.refused(f, "R10")
         f = self.fx()
         f.set_manifest({"schema": tr.MANIFEST_SCHEMA, "mode": "smoke", "verdict": "BUILT",
                         "code_sha256": {"fs4_manifest.py": "0" * 64}})
@@ -380,6 +423,28 @@ class T0Readout(unittest.TestCase):
         self.assertEqual(rec["results"]["verdict"], "UNINFORMATIVE")
         self.assertFalse(rec["results"]["g3b"]["informative"])
         self.assertEqual([p.name for p in out.iterdir()], [f"first-results-full-{JOB}.txt"])
+
+    # ------------------------------------------------------------- the driver's own figure is descriptive only
+    def test_the_b_bkg_summary_feeds_neither_the_outcome_nor_the_exit_code(self):
+        """b_bkg_summary_by_this_driver (the director, 2026-12-17): only that field may differ between two receipts
+        whose b_bkg arrays differ, for a pass and for a non-pass verdict alike."""
+        for verdict, rc in (("T0-READ", 0), ("UNINFORMATIVE", 8)):
+            recs = []
+            for bb in ([0.01] * 153, [1e9, -1e9] + [float(c) for c in range(151)], [], ["x"] * 153):
+                with self.subTest(verdict=verdict, bb=str(bb[:2])):
+                    f = self.fx("full", verdict=verdict)
+                    f.set_readout(dict(f.ro, b_bkg=dict(f.ro["b_bkg"], T0R=bb, T0B0=bb)))
+                    r, _ = self.go(f)
+                    self.assertEqual(r.returncode, rc, r.stderr)
+                    rec = json.loads(r.stdout)
+                    self.assertEqual(rec["outcome"], "PASS" if rc == 0 else "RETURNS-TO-DIRECTOR")
+                    rec["results"].pop("b_bkg_summary_by_this_driver")
+                    for k in ("readout_json_sha256",):
+                        rec["inputs"].pop(k)
+                    rec.pop("receipt_tree_at_head")
+                    recs.append(rec)
+            for other in recs[1:]:
+                self.assertEqual(other, recs[0])
 
 
 if __name__ == "__main__":

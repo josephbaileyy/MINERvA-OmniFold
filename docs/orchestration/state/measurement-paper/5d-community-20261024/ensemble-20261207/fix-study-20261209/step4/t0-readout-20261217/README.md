@@ -102,7 +102,7 @@ fetch). Each field is tied to the line that writes it.
 
 **Unverified: none of the fields above.** Two things the table does not settle:
 - **No real receipt has been read.** The first real check of R03's rename rule and R07's stamp format will be the
-  smoke's fetch receipt. Owner: fs4-readout. The driver can read that receipt with `--kind smoke` as soon as it is
+  smoke's fetch receipt. KNOWN_ISSUES 142 (owner fs4-readout, due 2026-12-18) closes when the driver does not refuse it. The driver can read that receipt with `--kind smoke` as soon as it is
   committed, before the full run.
 - **`b_bkg_summary_by_this_driver`** (max and median of |b_bkg| per cell) is computed by this driver from the
   readout's arrays. It is descriptive only, and labelled as such in the record. Every other figure is copied from the
@@ -110,11 +110,18 @@ fetch). Each field is tied to the line that writes it.
 
 ## Checks of this draft
 
-- `test_t0_readout.py`: 20 tests OK (fleet, miniconda python 3.12, numpy 1.26.4, nice 19, BLAS threads 1).
+- `test_t0_readout.py`: 24 tests OK (fleet, miniconda python 3.12, numpy 1.26.4, nice 19, BLAS threads 1).
   - passing smoke and passing full receipts;
   - the director's refusals: a missing node (smoke and full), 15 of 16 stamps (missing end, missing start, both),
     and a STOP (top, each node, FAILED);
   - the other refusal per check;
   - an `UNINFORMATIVE` T0 recorded with exit 8;
-  - determinism, `--check`, and no overwrite.
-- Mutants: none yet. Before PR:head, through ops' slot queue if the director wants them.
+  - determinism, `--check`, and no overwrite;
+  - the receipt path shape (R01), `root-renames.txt` (R03), R04's queue premise at M (in process, on a changed copy
+    of the regenerated queue), and the manifest's schema and mode (R10);
+  - the director's 12-17 item 4: `b_bkg_summary_by_this_driver` feeds neither the outcome nor the exit code. Four
+    b_bkg arrays (flat, ±1e9, empty, non-numeric) give records equal apart from that field, its readout digest and the
+    receipt tree, for a pass and a non-pass verdict.
+- Mutants: `mutants_t0_readout.py` defines 30, at least one per refusal R01–R12, plus the director's three: R07a drops
+  the per-node shard check at M, R04a accepts a full DONE of 101, and O1 feeds the summary into the outcome. The run
+  is an ops slot run; its receipt is `mutants-run1.txt`.
