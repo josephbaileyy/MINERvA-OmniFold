@@ -355,6 +355,32 @@ class FilesMode(Fixture):
             self.commit()
             self.assertFails(needle)
 
+    def test_a_second_assignment_in_any_form_fails(self):
+        for extra in (b'  FILES_SHA="$FILES_SHA' + b"6" * 64 + b' lib/run.py"\n',
+                      b'FILES_SHA+=" ' + b"7" * 64 + b' lib/run.py"\n', b"readonly FILES_SHA=x\n"):
+            self.put_files(self.fconnect(extra=extra))
+            self.commit()
+            self.assertFails("needs exactly one FILES_SHA= assignment (found 2)")
+
+    def test_the_name_outside_a_dollar_expansion_fails(self):
+        for extra in (b"unset FILES_SHA\n", b"read -r FILES_SHA < f\n", b"export FILES_SHA\n", b"declare -r FILES_SHA\n"):
+            self.put_files(self.fconnect(extra=extra))
+            self.commit()
+            self.assertFails("FILES_SHA is named outside its assignment other than as a $-expansion (line 7)")
+
+    def test_dollar_expansions_of_the_block_pass(self):
+        self.put_files(self.fconnect(extra=b'while read -r w r; do :; done <<< "$FILES_SHA"\n'
+                                           b'echo "${FILES_SHA%%x}" ${#FILES_SHA} $FILES_SHA\n'))
+        self.commit()
+        self.assertEqual(self.check()[0], [])
+
+    def test_unlisted_export_indented_or_appended_forms_are_covered(self):
+        for n, text in enumerate((b'export FILES_SHA="x"\n', b'f() {\n  FILES_SHA="x"\n}\n', b'FILES_SHA+="x"\n')):
+            self.edit("pkg/launch-h%d/connect.sh" % n, text)
+        self.commit()
+        for n in range(3):
+            self.assertFails("pkg/launch-h%d/connect.sh: a FILES_SHA connect that login-pins.txt does not list" % n)
+
     def test_an_unlisted_files_connect_fails_and_frozen_covers_it(self):
         self.edit("pkg/launch-g/connect.sh", self.fconnect())
         self.commit()

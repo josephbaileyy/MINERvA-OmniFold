@@ -22,10 +22,12 @@ A connect that pins its files in a ``FILES_SHA="<sha256> <repo path>`` ... ``"``
 no login: the connect's own local gate checks the block before it launches) is listed as
 ``ACTIVE-FILES <connect script> <sha256 of the connect>`` (the director, 2026-12-17). For each, at REV, the check requires:
 - the connect blob to have that digest (its bytes are bound by a GO and a fence: a PR that moves them must re-pin here);
-- exactly one ``FILES_SHA=`` assignment, opened by ``FILES_SHA="`` and closed by a line ending in ``"``, holding at least
+- exactly one line holding ``FILES_SHA=`` or ``FILES_SHA+=`` in any form, opened at its start by ``FILES_SHA="``,
+  the name appearing elsewhere only as ``$FILES_SHA``, ``${FILES_SHA...}`` or ``${#FILES_SHA}`` (no unset/read/export); and closed by a line ending in ``"``, holding at least
   one row, each row ``<64 hex> <repo path>`` (one space), no path twice;
 - every row's path to be a blob at REV, matched by its EXACT path, with that digest.
-Coverage: every tracked ``*.sh`` holding a ``FILES_SHA=`` line must be listed (ACTIVE-FILES or FROZEN).
+Coverage: every tracked ``*.sh`` holding ``FILES_SHA=`` or ``FILES_SHA+=`` anywhere (``export``, indented, appended)
+must be listed (ACTIVE-FILES or FROZEN).
 Everything is read from git objects at REV, never the working tree. Exit 0 and ``LOGIN-PINS: OK`` only when every
 check passes; otherwise exit 1 and one ``FAIL`` line per defect.
 """
@@ -44,8 +46,9 @@ HEX = re.compile(r"[0-9a-f]{64}")
 PIN = re.compile(r"([0-9a-f]{64})  (\S+)")
 SUMS_OPEN = re.compile(r"<<\s*'?SUMS'?\s*$")
 SL_SHA = re.compile(r"^SL_SHA=[0-9a-f]{64}$", re.M)
-FILES_SHA = re.compile(r"^FILES_SHA=", re.M)
+FILES_SHA = re.compile(r"FILES_SHA\+?=")                # anywhere: export/readonly/indented/+= forms too
 FILES_ROW = re.compile(r"([0-9a-f]{64}) (\S+)")
+FILES_NAME = re.compile(r"(?<![\w])FILES_SHA(?![\w])")
 
 
 class Repo:
@@ -110,7 +113,7 @@ class Repo:
         """Tracked *.sh blobs whose text holds "SUMS", "SL_SHA=" or "FILES_SHA=" (fixed strings, broader than the exact patterns
         applied after, so the narrowing can drop nothing the patterns would match)."""
         p = subprocess.run(["git", "-C", str(self.root), "grep", "-l", "-F", "-e", "SUMS", "-e", "SL_SHA=", "-e", "FILES_SHA=",
-                            self.rev,
+                            "-e", "FILES_SHA+=", self.rev,
                             "--", "*.sh"], capture_output=True, text=True)
         if p.returncode not in (0, 1):                     # 1: no match
             raise SystemExit("FAIL git grep: %s" % p.stderr.strip())
@@ -236,12 +239,18 @@ def check_active(repo: Repo, connect: str, fails: list) -> tuple[str | None, int
 
 def files_block(text: str):
     """The FILES_SHA block's rows: (rows, None), or (None, why) when there is not exactly one well-formed block."""
-    starts = [i for i, line in enumerate(text.splitlines()) if line.startswith("FILES_SHA=")]
-    if len(starts) != 1:
+    starts = [i for i, line in enumerate(text.splitlines()) if FILES_SHA.search(line)]
+    if len(starts) != 1:                               # a second assignment (any form) could change it at run time
         return None, "needs exactly one FILES_SHA= assignment (found %d)" % len(starts)
+    at = sum(len(line) + 1 for line in text.splitlines()[:starts[0]])     # offset of the assignment's line
+    for m in FILES_NAME.finditer(text):               # elsewhere only read: unset/read/export could change it at run time
+        i = m.start()
+        if i != at and not (text[i - 1:i] == "$" or text[i - 2:i] == "${" or text[i - 3:i] == "${#"):
+            return None, "FILES_SHA is named outside its assignment other than as a $-expansion (line %d)" % (
+                text.count("\n", 0, i) + 1)
     lines = text.splitlines()[starts[0]:]
     if not lines[0].startswith('FILES_SHA="'):
-        return None, "FILES_SHA= is not opened by a double quote"
+        return None, "FILES_SHA= is not opened by a double quote at the start of its line"
     lines[0] = lines[0][len('FILES_SHA="'):]
     for k, line in enumerate(lines):
         if line.endswith('"'):

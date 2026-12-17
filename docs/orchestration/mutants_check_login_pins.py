@@ -68,6 +68,15 @@ MUTANTS = [
      "        blob = repo.sha(path)                          # the EXACT path, never a basename",
      "        blob = next((repo.sha(p) for p in repo.tree if posixpath.basename(p) == posixpath.basename(path)\n"
      "                     and repo.sha(p) == pinned), repo.sha(path))"),
+    ("L26 a second FILES_SHA assignment passes (the first one is checked)", C,
+     "    if len(starts) != 1:                               # a second assignment (any form) could change it at run time",
+     "    if not starts:"),
+    ("L27 the name outside a $-expansion (unset/read/export) passes", C,
+     '        if i != at and not (text[i - 1:i] == "$" or text[i - 2:i] == "${" or text[i - 3:i] == "${#"):',
+     "        if False:"),
+    ("L28 coverage sees only a FILES_SHA= at the start of a line", C,
+     'FILES_SHA = re.compile(r"FILES_SHA\\+?=")',
+     'FILES_SHA = re.compile(r"^FILES_SHA=", re.M)'),
 ]
 
 
