@@ -54,7 +54,7 @@ REPO = HERE.parents[5]
 K = "docs/orchestration/state/v2-20261130/eavail139/binding-2k"
 F0 = "docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios"
 PARENT = "docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh"
-PARENT_SHA256 = "d73632b02cc21fdc79be8f873931ed8f2340e681692f0a08b3925292dbbbf4c7"   # 12-16: KI 122/123/129 + their reads 1-2 (ssh_live supervision, rec records, [STOP] scan); was 521422ec (12-15, the m3246_g node)
+PARENT_SHA256 = "b39bf579b9ec073310fe66561e49f389806583e018a450941bff3142b6a33fc0"   # 12-17: order3 rev 11 (C-NULL = C1 branches, read-1 fixes) merged under KI 122/123/129; was d73632b0 (12-16: KI 122/123/129 + their reads 1-2 (ssh_live supervision, rec records, [STOP] scan); was 521422ec (12-15, the m3246_g node))
 OUT_NAME = "eav139_2k_prep_connect.sh"
 CONFIG = f"{K}/config-139.json"
 LAUNCHER = f"{K}/sbatch_pvl_prep139.sh"
