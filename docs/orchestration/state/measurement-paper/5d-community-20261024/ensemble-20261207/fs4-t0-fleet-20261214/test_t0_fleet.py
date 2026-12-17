@@ -785,9 +785,9 @@ class Login(unittest.TestCase):
         self.stub("bin/scontrol", f'echo "JobId={jid} JobName={jn} UserId=x Account={acct} QOS={qos} NumNodes={nn} '
                                   f'TimeLimit={tl} {feat}Other=1"')
 
-    def run_l(self, mode, m=None, errexit=False):
+    def run_l(self, mode, m=None, errexit=False, extra_env=None):
         env = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
-        env.update(PATH=f"{self.d}/bin:/usr/bin:/bin", TMPDIR=str(self.d))
+        env.update(PATH=f"{self.d}/bin:/usr/bin:/bin", TMPDIR=str(self.d), **(extra_env or {}))
         r = subprocess.run(["bash"] + (["-e"] if errexit else []) + ["-s", mode, m or self.m], stdin=open(self.login), capture_output=True, text=True,
                            env=env, timeout=300)
         return r.returncode, r.stdout + r.stderr
@@ -1045,6 +1045,8 @@ class Login(unittest.TestCase):
                  ("an unknown unit", real.replace("17.73TiB", "17.73TB"), 0, "row not read"),
                  ("unknown units on both, percent agreeing (read5)",
                   real.replace("17.73TiB", " 17.73TB").replace("20.00TiB", " 20.00TB"), 0, "row not read"),
+                 ("an unknown used unit at 0.0%, a known quota (read6: the qunit fallback passes it)",
+                  real.replace("17.73TiB", " 17.73TB").replace("88.7%", " 0.0%"), 0, "row not read"),
                  ("an unread figure", real.replace("17.73TiB", "n/a"), 0, "row not read"),
                  ("a zero quota", real.replace("20.00TiB", "0.00TiB"), 0, "not above one display unit"),
                  # read4 (A2): structure, bytes, range and agreement
@@ -1056,8 +1058,14 @@ class Login(unittest.TestCase):
                  ("the pscratch row moved above the table (read5)", row + "\n" + real.replace(row + "\n", ""), 0,
                   "table line outside its one table"),
                  ("a pscratch row copied after the table", real + row + "\n", 0, "table line outside its one table"),
-                 ("no closing border", real.rstrip("\n").rsplit("\n", 1)[0] + "\n", 0, "no closing border"),
-                 ("no border above the header", real.split("\n", 1)[1], 0, "not between two border lines"),
+                 ("no closing border and no final newline (read6)", real.rstrip("\n").rsplit("\n", 1)[0], 0,
+                  "no closing border"),
+                 ("a banner in place of the top border (read6)", "Quota report\n" + real.split("\n", 1)[1], 0,
+                  "not between two border lines"),
+                 ("an indented copy of the table with other pscratch figures (read6)",
+                  real + "".join(" " + l + "\n" for l in real.replace("17.73TiB", "19.00TiB").replace("88.7%", "95.0%")
+                                 .splitlines()), 0, "table line outside its one table"),
+                 ("an indented stray pscratch row (read6)", real + "  " + row + "\n", 0, "table line outside its one table"),
                  ("a NUL on an unrelated line (read5)", real + "note\0\n", 0, "outside printable ASCII"),
                  ("a tab in a row", real.replace("|    pscratch |", "|\tpscratch |"), 0, "outside printable ASCII"),
                  ("no header", real.replace("| File system |", "| Filesystem  |"), 0, "no single header line"),
@@ -1118,11 +1126,13 @@ class Login(unittest.TestCase):
                 self.assertIn(words, out)
                 self.assertEqual((self.d / "sbatch-argv").exists(), rc_want == 0)
 
-    def test_the_quota_gate_reads_showquotas_combined_output(self):
-        """the director (2026-12-17): showquota is read 2>&1, the form every committed receipt shows. The real table on
-        stderr alone passes; a banner naming pscratch and a warning line beside the table pass; a stray row does not"""
+    def test_the_quota_gate_reads_the_table_from_either_stream_never_merged(self):
+        """the director (2026-12-17): the receipts were captured 2>&1, so the table is accepted on stdout or on stderr
+        alone; a banner naming pscratch and a warning line on the other stream pass. read6: the streams are captured
+        apart, so a write on stderr cannot splice into a stdout cell; the table on both streams STOPs"""
         self.queued()
-        (self.d / "showquota-out").write_text(REAL_SHOWQUOTA.read_text())
+        real = REAL_SHOWQUOTA.read_text()
+        (self.d / "showquota-out").write_text(real)
         for name, body in (("the table on stderr alone", 'cat "$D/showquota-out" >&2; exit 0'),
                            ("a warning on stderr after the table", 'cat "$D/showquota-out"; echo "a warning" >&2; exit 0'),
                            ("a banner naming pscratch (read5)",
@@ -1134,6 +1144,25 @@ class Login(unittest.TestCase):
                 self.assertEqual(rc, 0, out)
                 self.assertIn("space 88.74%, inodes 87.59% of quota (limit 90%): ok", out)
                 self.assertTrue((self.d / "sbatch-argv").exists())
+        # read6's splice: stdout's row is 19.00TiB of 20.00TiB at 95% (over); a "0" and a "." written to stderr at the
+        # right moments would make a merged capture read 200.00TiB at 9.5% (ok). Apart, stdout's own figures decide.
+        text = self.quota_row(su="19.00TiB", sp="95%")
+        r0 = text.index("|    pscratch |")
+        k1 = text.index("20.00TiB", r0) + 2
+        k2 = text.index("95%", r0) + 1
+        for i, piece in enumerate((text[:k1], text[k1:k2], text[k2:])):
+            (self.d / f"sq-{i}").write_text(piece)
+        self.stub("bin/showquota", 'cat "$D/sq-0"; printf 0 >&2; cat "$D/sq-1"; printf . >&2; cat "$D/sq-2"; exit 0')
+        (self.d / "sbatch-argv").unlink(missing_ok=True)
+        rc, out = self.run_l("smoke")
+        self.assertEqual(rc, 6, out)
+        self.assertIn("space 95.10%", out)
+        self.assertFalse((self.d / "sbatch-argv").exists())
+        self.stub("bin/showquota", 'cat "$D/showquota-out"; cat "$D/showquota-out" >&2; exit 0')
+        rc, out = self.run_l("smoke")
+        self.assertEqual(rc, 6, out)
+        self.assertIn("table lines on stdout and stderr, not exactly one stream", out)
+        self.assertFalse((self.d / "sbatch-argv").exists())
 
     def test_the_space_percent_band_is_88_5_to_88_8_on_the_real_row(self):
         """read5 (A2): the agreement check's tightest values on the real row (17.73TiB of 20.00TiB, each +-0.01, the
@@ -1189,6 +1218,14 @@ class Login(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("scontrol_rc=0", out)
         self.assertFalse((self.d / "scancel-argv").exists())
+
+    def test_an_inherited_nocasematch_cannot_make_the_readback_case_blind(self):
+        """read6 (A2): BASHOPTS=nocasematch in the environment; QOS=GPU_DEBUG and Features=GPU&A100 still cancel"""
+        self.queued()
+        self.readback("fs4_t0_smoke", "GPU_DEBUG", "2", "00:30:00", feat="Features=GPU&A100 ")
+        rc, out = self.run_l("smoke", extra_env={"BASHOPTS": "nocasematch"})
+        self.assertEqual((rc, "cancelled" in out), (5, True), out)
+        self.assertEqual((self.d / "scancel-argv").read_text().split(), ["4242"])
 
     def test_under_bash_e_a_bad_readback_still_reaches_scancel_and_stop_5(self):
         """read5 (A2): every status in submit and quota_ok is taken in an if, so bash -e changes nothing: a passing

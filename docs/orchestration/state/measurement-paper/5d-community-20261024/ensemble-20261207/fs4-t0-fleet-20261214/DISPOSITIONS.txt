@@ -98,3 +98,30 @@ proved. Read 5 had noted that its replay could not tell which stream showquota u
 - MINOR, three mutant kills were not behavioural: qpyrc is now a valid if (rc forced 0). qcells drops only the end
   anchor, keeping the groups. qunit also falls back to 1 in the unit map, with a fixture of unknown units on both sides
   whose percent agrees. New case: a NUL on an unrelated line (qbytes).
+
+Read 6 (reads/read6-codex-school-a2-fix2-20261217, codex-school gpt-6.2-sol high, UNSAFE): dispositions, in the commit
+after 08e389b5. The director's review cap (2026-12-17): read 6 is the LAST read on A2. A BLOCKER is fixed with a STOP
+test and a mutant, with no further read; a MAJOR or MINOR is fixed or gets a KI row.
+- BLOCKER, an indented second table or stray row is not seen: table-shaped means | or + after any leading spaces,
+  outside the one table. STOP tests: "an indented copy of the table with other pscratch figures", "an indented stray
+  pscratch row" (STOP 6, no sbatch). Mutant: qindent.
+- BLOCKER, a 2>&1 capture lets a stderr write splice into a stdout cell (19.00TiB | 20.00TiB | 95% read as
+  200.00TiB | 9.5%): stdout and stderr are captured to separate files and never merged. The director's requirement
+  (the receipts were 2>&1, so a table on stderr alone must pass) still holds. The table must be on exactly one
+  stream; the other may carry only non-table lines. STOP tests in
+  test_the_quota_gate_reads_the_table_from_either_stream_never_merged: the read's splice, written in that order to
+  both streams, STOPs at space 95.10% with no sbatch; the table on both streams STOPs. The table on stderr alone, a
+  warning on stderr, and a banner still pass. Mutants: qmerge (2>&1 again; the splice then submits), qboth, qstderr.
+- MAJOR, readback extraction (an unguarded sed under bash -e; a sed that exits 2): FIXED. The parser writes the seven
+  values to its own file only when every key appears exactly once. Bash reads them with read builtins inside the if, so
+  no external command and no errexit exit stand between the parser and scancel. Mutants: rbone (a doubled key
+  accepted), rbscrc.
+- MAJOR, an inherited BASHOPTS=nocasematch makes the matches case-blind: FIXED. `shopt -u nocasematch nocaseglob` runs
+  at the top. Test: test_an_inherited_nocasematch_cannot_make_the_readback_case_blind (QOS=GPU_DEBUG and
+  Features=GPU&A100 cancel). Mutant: nocase.
+- MAJOR, sbatch printing two ids (one per stream) STOPs without cancelling either: KI-146. Not fixed: no receipt shows
+  which stream sbatch prints its id on, and a stdout-only capture would leave a real job uncancelled if it is stderr.
+- MINOR, closed stdout under bash -e turns a STOP's status into 1: KI-147. Neither condition holds on the launch path.
+- MINOR, four mutant fixtures: qborder now meets a banner in place of the top border; qclose meets a table with no
+  closing border and no final newline; qunit meets an unknown used unit at 0.0% against a known quota (its fallback
+  passes it); qhead is a two-header case, which the original refuses as "no single header line".

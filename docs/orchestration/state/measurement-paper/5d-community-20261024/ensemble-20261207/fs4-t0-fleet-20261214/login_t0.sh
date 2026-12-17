@@ -15,6 +15,7 @@
 # reads stdin cannot eat the rest of the script (bash -s), and every child's stdin is /dev/null.
 {
 set -u
+shopt -u nocasematch nocaseglob   # read6 (A2): an inherited BASHOPTS cannot make a match case-blind
 MODE=${1:-}; M=${2:-}
 exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
@@ -165,14 +166,14 @@ for k in K:
         print(k + "=" + v)
 bad = [k for k in K if len(seen[k]) != 1]
 if bad:
-    print("readback keys not exactly once: " + " ".join(bad)); sys.exit(1)' "$T/scontrol.out" > "$T/readback.txt" 2>&1; then prc=0; else prc=$?; fi
+    print("readback keys not exactly once: " + " ".join(bad)); sys.exit(1)
+with open(sys.argv[2], "w") as fh:
+    fh.write("".join(seen[k][0] + "\n" for k in K))' "$T/scontrol.out" "$T/readback.vals" > "$T/readback.txt" 2>&1; then prc=0; else prc=$?; fi
   cat "$T/readback.txt" || true
   squeue -h -j "$id" -o '%i|%j|%T|%r|%S|%q|%l|%D' || echo "squeue_rc=$?"
-  i=$(sed -n 's/^JobId=//p' "$T/readback.txt"); j=$(sed -n 's/^JobName=//p' "$T/readback.txt")
-  q=$(sed -n 's/^QOS=//p' "$T/readback.txt"); n=$(sed -n 's/^NumNodes=//p' "$T/readback.txt")
-  t=$(sed -n 's/^TimeLimit=//p' "$T/readback.txt"); a=$(sed -n 's/^Account=//p' "$T/readback.txt")
-  f=$(sed -n 's/^Features=//p' "$T/readback.txt")
-  if [ "$rc" = 0 ] && [ "$src" = 0 ] && [ "$prc" = 0 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [[ $f =~ $FRE ]] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
+  # read6 (A2): the values come only from the parser's own file, read by builtins inside the if (no external command,
+  # no errexit exit between here and scancel)
+  if [ "$rc" = 0 ] && [ "$src" = 0 ] && [ "$prc" = 0 ] && { IFS= read -r i && IFS= read -r j && IFS= read -r a && IFS= read -r q && IFS= read -r n && IFS= read -r t && IFS= read -r f; } < "$T/readback.vals" && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [[ $f =~ $FRE ]] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
     echo "SUBMITTED JobId=$id JobName=$jn Account=$a QOS=$q NumNodes=$n TimeLimit=$t Features=$f"
     return 0
   fi
@@ -183,29 +184,41 @@ if bad:
 }
 quota_ok() {   # quota_ok <need bytes> <need inodes>: showquota's one pscratch row; after the job, used + NEED stays
   # <= QUOTA_PCT% of quota in space AND inodes. Each printed figure may be rounded, so used counts one display unit more
-  # and quota one less (eav139 order3, read b3-p-r2). Read4/read5 (A2): showquota's combined 2>&1 output, the form every
-  # committed receipt shows (the director, 2026-12-17), from a file (no byte dropped by a command substitution), at most
-  # 64 KiB of printable ASCII. It must hold ONE table: a border, the header, a border, rows that each match every cell,
-  # a closing border; no table-shaped line (| or +) outside it; exactly one row whose filesystem cell is pscratch.
+  # and quota one less (eav139 order3, read b3-p-r2). Read4-6 (A2): stdout and stderr each to its own file (no byte
+  # dropped by a command substitution, and never merged, so one stream cannot splice into a line of the other: read6);
+  # the table may be on either (the receipts were captured 2>&1, so either is accepted: the director, 2026-12-17) but on
+  # exactly one; each stream at most 64 KiB of printable ASCII. That stream must hold ONE table: a border, the header,
+  # a border, rows that each match every cell, a closing border; no table-shaped line (| or +, however indented)
+  # outside it; exactly one row whose filesystem cell is pscratch.
   # Figures are bounded decimals compared in exact integers; the pscratch row's printed percents must agree with its
   # figures (a sanity check on columns, deliberately loose: one display unit on each of the three values). Anything
   # else STOPs (no override). Every status is taken in an if.
   local rc v
-  if showquota > "$T/showquota.out" 2>&1; then rc=0; else rc=$?; fi
+  if showquota > "$T/showquota.out" 2> "$T/showquota.err"; then rc=0; else rc=$?; fi
   head -c 65536 "$T/showquota.out" 2> /dev/null | cat -v || true
+  if [ -s "$T/showquota.err" ]; then echo "showquota stderr:"; head -c 65536 "$T/showquota.err" 2> /dev/null | cat -v || true; fi
   [ "$rc" = 0 ] || stop 6 "showquota exited $rc"
   if v=$("$NPY" -I -c 'import re, sys
 from fractions import Fraction as F
 def no(why):
     print(why); sys.exit(1)
-path, nb, ni, pct = sys.argv[1:5]
+opath, epath, nb, ni, pct = sys.argv[1:6]
 if not all(re.match(r"^[0-9]{1,12}\Z", x) for x in (nb, ni, pct)): no("quota_ok arguments are not small integers")
 nb, ni, pct = int(nb), int(ni), int(pct)
-with open(path, "rb") as fh:
-    raw = fh.read(65537)
-if len(raw) > 65536: no("showquota printed more than 64 KiB")
-if any(not (32 <= c < 127 or c == 10) for c in bytearray(raw)): no("showquota printed a byte outside printable ASCII")
-lines = raw.decode("ascii").split("\n")
+def stream(path, name):
+    with open(path, "rb") as fh:
+        raw = fh.read(65537)
+    if len(raw) > 65536: no("showquota printed more than 64 KiB on " + name)
+    if any(not (32 <= c < 127 or c == 10) for c in bytearray(raw)): no("showquota printed a byte outside printable ASCII on " + name)
+    return raw.decode("ascii").split("\n")
+def tabled(l):   # a table-shaped line, however indented (read6)
+    return l.lstrip(" ").startswith(("|", "+"))
+out, err = stream(opath, "stdout"), stream(epath, "stderr")
+# read6 (A2): the streams are never merged, so no write on one can land inside a line of the other. The table must be
+# on exactly one stream (stdout, or stderr alone); the other may carry only lines that are not table-shaped.
+has = [n for n, ls in (("stdout", out), ("stderr", err)) if any(tabled(l) for l in ls)]
+if len(has) != 1: no("showquota table lines on %s, not exactly one stream" % (" and ".join(has) or "neither stream"))
+lines = out if has == ["stdout"] else err
 c = r"\s*\|\s*"
 head = "^\\|" + c.join(["\\s*File system", "Space used", "Space quota", "Space used \\(%\\)", "Inode used", "Inode quota",
                          "Inode used \\(%\\)"]) + "\\s*\\|$"
@@ -229,7 +242,7 @@ for l in lines[h + 2:e]:
     if not m: no("showquota table row not read: " + l[:200])
     ms.append(m)
 for i, l in enumerate(lines):
-    if (i < h - 1 or i > e) and l.startswith(("|", "+")): no("showquota has a table line outside its one table: " + l[:200])
+    if (i < h - 1 or i > e) and tabled(l): no("showquota has a table line outside its one table: " + l[:200])
 ps = [m for m in ms if m.group(1) == "pscratch"]
 if len(ps) != 1: no("showquota table has %d pscratch rows, not 1" % len(ps))
 m = ps[0]
@@ -254,7 +267,7 @@ if not (agrees(su, sq, spc) and agrees(iu, iq, ipc)): no("showquota pscratch per
 ok = 100 * (ub + nb) <= pct * qb and 100 * (ui + ni) <= pct * qi
 print("pscratch after +%d bytes and +%d inodes (one display unit each side): space %.2f%%, inodes %.2f%% of quota (limit %d%%): %s"
       % (nb, ni, float(100 * (ub + nb) / qb), float(100 * (ui + ni) / qi), pct, "ok" if ok else "over"))
-sys.exit(0 if ok else 1)' "$T/showquota.out" "$1" "$2" "$QUOTA_PCT" 2>&1); then rc=0; else rc=$?; fi
+sys.exit(0 if ok else 1)' "$T/showquota.out" "$T/showquota.err" "$1" "$2" "$QUOTA_PCT" 2>&1); then rc=0; else rc=$?; fi
   printf '%s\n' "$v"
   [ "$rc" = 0 ] || stop 6 "pscratch quota: $(printf '%s\n' "$v" | tail -n 1)"
 }
