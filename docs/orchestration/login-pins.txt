@@ -2,9 +2,13 @@
 #
 #   ACTIVE <connect script>          its SL/SF pins and its login's SUMS pins must equal the blobs at the commit
 #   FROZEN <path or directory/> <reason>   excluded: history, or pinned to an old code set on purpose
+#   ACTIVE-FILES <connect> <sha256>  a connect with no login that pins its files in a FILES_SHA="..." block: the connect
+#                                    must have this sha256, and every FILES_SHA row must equal its blob (2026-12-17)
 #
 # A PR that moves a blob an ACTIVE login pins is red until it re-pins that package (its fill_pins.py), or moves the
-# package to FROZEN here with a reason. Every tracked *.sh with an SL_SHA= line or a SUMS block must be listed below
+# package to FROZEN here with a reason. A PR that moves an ACTIVE-FILES connect, or a blob its FILES_SHA block pins, is
+red until that connect is re-pinned (its generator, then the sha here). Every tracked *.sh with an SL_SHA= line, a
+FILES_SHA= line or a SUMS block must be listed below
 # (an ACTIVE entry's login counts as listed), so a new package cannot escape the check by omission. Exact repo paths;
 # a directory entry ends in "/".
 
@@ -24,6 +28,11 @@ ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 ACTIVE docs/orchestration/state/v2-20261130/eavail139/potread-20261214/connect_potread.sh
 ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/connect_rebind.sh
 
+# eav139 order 3 (the director, 2026-12-17): the job connect (GO 2) and the stage connect, at main's bytes. #2250
+# (KI 122/123/129) moves both after order 3 r7 is TERMINAL and re-pins them here.
+ACTIVE-FILES docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh 521422ec07052c6a4b64095e4613284450594e2a5ab8410915be3c8e256d07d9
+ACTIVE-FILES docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage_connect.sh c411030aab886bd530861c7ba6ae307dcec33be607e8919c61255162e829dcbe
+
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/ the LL5D pilot part, re-smoke 4 PASS (main 63050572, repeat 63050573) at producer a08982da, the pre-KI-113-fix code set (the director 2026-12-12, ruling C); the LL5D re-pin re-activates it, or a successor, at the fix merge
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/ §8 lateral redump, run 3 PASS at M 153429a9 (62963094/62963095/62963096, the director 2026-12-10): history
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-c-20261209/ pilot-c, run at smoke-pass M 66426a73 (submit 62947820/62947821 PASS, the director 2026-12-10): history
@@ -37,3 +46,10 @@ FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/round
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s2r-20261124/ a closed 2026-11 campaign
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/tier3-20261110/ a closed 2026-11 campaign
 FROZEN docs/orchestration/state/2d-closeout/stageF/methods/pull-sd-relabel-20261117/ a closed 2D close-out method
+# FILES_SHA connects outside order 3 (LR's eav139 census to the director, 2026-12-17: not live). A template's
+# FILES_SHA is a placeholder its fill script replaces.
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding3/ binding 3: the b3p connect has run (a record of what ran); its template is live only as make_connect_order3.py's generator source, pinned there by SPAN_PINS
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding-u1/ U-1: the ua/ub/uc connects have run (records of what ran) and the template that filled them
+FROZEN docs/orchestration/state/v2-20261130/eavail139/defratio-20261208/eav139_asc_connect.sh the defratio asc connect has run (a record of what ran)
+FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/fd/fdbias-v2-20261130/amendA/a0n/ fdbias a0n: the a0n job and a0 coverage connects have run (records of what ran) and their templates
+FROZEN docs/orchestration/state/v2-20261130/eavail139/binding2/ binding 2's connects and template; not in the 2026-12-17 census of 13 eav139-family files (listed here so coverage holds; whether any re-activates is the director's call)

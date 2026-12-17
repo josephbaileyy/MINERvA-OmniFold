@@ -56,6 +56,18 @@ MUTANTS = [
     ("L19 an ACTIVE entry that is not a blob is dropped silently", C,
      '                fails.append("%s:%d: ACTIVE %s is not a blob at %s" % (list_path, n, path, repo.rev[:12]))',
      "                pass"),
+    # FILES mode (the director, 2026-12-17: drop the mode, skip one row, accept a wrong sha; LR adds three)
+    ("L20 the FILES mode is dropped (ACTIVE-FILES entries are never checked)", C,
+     "        n = check_files(repo, connect, want, fails)", "        n = 0"),
+    ("L21 one FILES_SHA row is skipped (the first)", C, "    for row in rows:", "    for row in rows[1:]:"),
+    ("L22 a FILES_SHA row's wrong sha is accepted", C, "        elif blob != pinned:", "        elif False:"),
+    ("L23 the ACTIVE-FILES connect's own sha is not compared", C, "    if got != want:", "    if False:"),
+    ("L24 an unlisted FILES_SHA connect passes", C,
+     "        if FILES_SHA.search(text) and path not in listed_files and not covered(path, frozen):", "        if False:"),
+    ("L25 a FILES_SHA row matching the basename of any blob passes", C,
+     "        blob = repo.sha(path)                          # the EXACT path, never a basename",
+     "        blob = next((repo.sha(p) for p in repo.tree if posixpath.basename(p) == posixpath.basename(path)\n"
+     "                     and repo.sha(p) == pinned), repo.sha(path))"),
 ]
 
 
