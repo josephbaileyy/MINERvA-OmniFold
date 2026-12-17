@@ -1,0 +1,10 @@
+read-rb139-1: routine second read of the laterals139/periods139 classes (branch lane/rebind139-classes-20261216 at
+386dae9f218fe949b49048c4a72d26a7bf794d9f), via hub/outside_read.sh after a P01 PASS (p01-filter.txt).
+reader: agy CLI, model gemini-4-hydrogen-high (routine-read routing: agy hydrogen-high first), effort high
+argv: ~/.local/bin/agy -p "$(cat PROMPT.txt)" --model gemini-4-hydrogen-high --add-dir <packet> --dangerously-skip-permissions --output-format text
+start/end (UTC): 2026-12-16T17:42:27Z 2026-12-16T17:49:18Z 
+rc: rc=0; report bytes: 24674; stderr bytes: 0
+packet: git archive of the touched files at HEAD plus branch.diff vs 9c6d41d9 (17 files + PROMPT.txt + HEAD.txt);
+lines naming the protected-path fence or a filtered word were REDACTED in the copies (the first attempt was refused by
+the P01 filter at 17:41:56Z; nothing was sent then). The packet itself is not committed (no copies of tracked files).
+verdict: NOT READY (3 BLOCKER, 4 MAJOR, 4 MINOR, 1 NIT); dispositions in DISPOSITIONS.txt (to follow with the fixes).

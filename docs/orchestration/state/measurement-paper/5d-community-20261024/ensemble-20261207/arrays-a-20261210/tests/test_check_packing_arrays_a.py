@@ -781,5 +781,38 @@ class Cresp139Smoke(unittest.TestCase):
                 self.assertFalse(ok, lines)
 
 
+class RebindSmokes(unittest.TestCase):
+    """laterals139's and periods139's smokes (tags l39, p39): one make-table step per debug member's dump (2 and 3,
+    computed here from the debug members: each lateral and each period is its own dump), then the members' one wave;
+    one table step fewer, or one more among the members, fails (read 2 of the rebind classes, MAJOR)"""
+
+    def text(self, tag, members, steps):
+        rows = [row("201", f"ensarradbg_{tag}", tres=GPU), row("201.batch", "batch", tres=GPU)]
+        n_tab = sum(1 for x in steps if x == cp.TABLE_STEP)    # table steps one after another, then ONE wave together
+        rows += [row(f"201.{i}", x, start=T0 + timedelta(seconds=30 * i), elapsed=20) if x == cp.TABLE_STEP else
+                 row(f"201.{i}", x, start=T0 + timedelta(seconds=30 * n_tab), elapsed=90) for i, x in enumerate(steps)]
+        return (f"== sacct 201\n{HEAD}\n" + "\n".join(rows) + "\n"
+                + file_block("debug/debug-run.json", record(list(members))))
+
+    def test_the_rebind_smokes(self):
+        for cls, tag in (("laterals139", "l39"), ("periods139", "p39")):
+            members = ra.DEBUG_MEMBERS[cls]
+            dumps = {m.split("_b")[0] for m in members}           # lat_<E> / 5b_<P>: one dump each
+            self.assertEqual(len(dumps), len(members))
+            good = [cp.TABLE_STEP] * len(dumps) + list(members)
+            with self.subTest(cls=cls):
+                ok, lines, n = cp.check(self.text(tag, members, good))
+                self.assertTrue(ok, lines)
+                self.assertEqual(n, 1)                          # check's count: the waves checked (one, <= 4 lanes)
+            for bad in (good[1:], [cp.TABLE_STEP] + good):
+                with self.subTest(cls=cls, steps=bad):
+                    ok, lines, _ = cp.check(self.text(tag, members, bad))
+                    self.assertFalse(ok, lines)
+
+    def test_periods139s_first_job_builds_its_four_dump_tables(self):
+        self.assertEqual(cp.TABLE_STEPS["p39"]["first"], len(("PA", "PB", "PC", "ALL")))
+        self.assertNotIn("first", cp.TABLE_STEPS["l39"])         # laterals139 has no anchors: its first is skipped
+
+
 if __name__ == "__main__":
     unittest.main()
