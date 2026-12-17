@@ -1,0 +1,37 @@
+# mutants_t0_readout.py run 1 (ops slot GO, fleet slot 1). head 1ccf8f463c2bec964bad7c6259300052b6132770, pid 934919,
+# start 2026-12-17T02:30:38Z, end seen by the pid watcher 2026-12-17T02:44:36Z (kill -0 every 5 s). nice 19, BLAS=1, serial.
+# rc: not captured (nohup launch wrote no rc file); the runner exits 0 only if the baseline passes and 0 are not killed.
+# Below: the runner's stdout+stderr, verbatim.
+snapshot README.md=0c85db8af7d1 mutants_t0_readout.py=c574a8de143c t0_readout.py=48570712ec38 test_t0_readout.py=4c5e23868162
+BASELINE PASS
+KILLED   R01a the receipt path shape is not checked  FAIL: test_a_receipt_path_that_is_not_a_plain_path_under_docs_orchestration_refuses (__main__.T0Readout.test_a_receipt_path_that_is_not_a_plain_path_under_docs_
+KILLED   R01b a symlink passes as a regular file  FAIL: test_a_symlink_in_the_receipt_refuses (__main__.T0Readout.test_a_symlink_in_the_receipt_refuses)
+KILLED   R02a pass-check: the fetch count need not equal the tar members  FAIL: test_a_failed_pass_check_or_fetch_rc_refuses (__main__.T0Readout.test_a_failed_pass_check_or_fetch_rc_refuses)
+KILLED   R02b fetch-rc.txt is not read  FAIL: test_a_failed_pass_check_or_fetch_rc_refuses (__main__.T0Readout.test_a_failed_pass_check_or_fetch_rc_refuses)
+KILLED   R03a root/ may hold files the tar did not  FAIL: test_root_that_is_not_the_tar_list_refuses (__main__.T0Readout.test_root_that_is_not_the_tar_list_refuses)
+KILLED   R03b root-renames.txt is not compared  FAIL: test_root_renames_that_are_not_the_renamed_members_refuses (__main__.T0Readout.test_root_renames_that_are_not_the_renamed_members_refuses) (text='')
+KILLED   R04a a full DONE of 101 (this job's rows only) is accepted  FAIL: test_a_full_done_that_counts_only_this_jobs_101_rows_refuses (__main__.T0Readout.test_a_full_done_that_counts_only_this_jobs_101_rows_refuses)
+KILLED   R04b DONE's mode is not compared with the kind  FAIL: test_done_that_is_not_all_tasks_ended_rc_0_refuses (__main__.T0Readout.test_done_that_is_not_all_tasks_ended_rc_0_refuses) (done='{"mode": "full", "tasks"
+KILLED   R04c the queue premise at M is not checked  FAIL: test_a_queue_at_m_that_is_not_the_shards_plus_the_smoke_refuses (__main__.T0Readout.test_a_queue_at_m_that_is_not_the_shards_plus_the_smoke_refuses) (chan
+KILLED   R05a a FAILED passes  FAIL: test_a_stop_refuses (__main__.T0Readout.test_a_stop_refuses) (where='log-smoke/FAILED')
+KILLED   R05b only a top-level STOP is seen  FAIL: test_a_stop_refuses (__main__.T0Readout.test_a_stop_refuses) (where='log-smoke/node-0/STOP')
+KILLED   R06a a missing node directory passes R06  FAIL: test_a_missing_node_refuses (__main__.T0Readout.test_a_missing_node_refuses) (kind='smoke')
+KILLED   R06b an extra node directory passes  FAIL: test_a_third_node_directory_refuses (__main__.T0Readout.test_a_third_node_directory_refuses)
+KILLED   R07a the per-node shard check at M is dropped  FAIL: test_15_of_16_stamps_refuses (__main__.T0Readout.test_15_of_16_stamps_refuses) (which='end')
+KILLED   R07b a stamp need not be one epoch number  FAIL: test_a_stamp_that_is_not_an_epoch_or_ends_before_it_starts_refuses (__main__.T0Readout.test_a_stamp_that_is_not_an_epoch_or_ends_before_it_starts_refuses)
+KILLED   R07c an end need not follow its start  FAIL: test_a_stamp_that_is_not_an_epoch_or_ends_before_it_starts_refuses (__main__.T0Readout.test_a_stamp_that_is_not_an_epoch_or_ends_before_it_starts_refuses)
+KILLED   R08a the job log is not required  FAIL: test_a_missing_job_log_sums_or_truth_control_refuses (__main__.T0Readout.test_a_missing_job_log_sums_or_truth_control_refuses) (m='fs4_t0_smoke_987654.out
+KILLED   R08b a SHA256SUMS line need not be a sha256 and an npz  FAIL: test_a_missing_job_log_sums_or_truth_control_refuses (__main__.T0Readout.test_a_missing_job_log_sums_or_truth_control_refuses)
+KILLED   R08c the smoke's truth control is not required  FAIL: test_a_missing_job_log_sums_or_truth_control_refuses (__main__.T0Readout.test_a_missing_job_log_sums_or_truth_control_refuses) (m='log-smoke/truth-control
+KILLED   R09a any READOUT value passes R09  FAIL: test_readout_rc_that_is_not_0_3_4_refuses (__main__.T0Readout.test_readout_rc_that_is_not_0_3_4_refuses)
+KILLED   R10a the manifest's schema and mode are not checked  FAIL: test_a_manifest_or_readout_not_from_the_code_at_m_refuses (__main__.T0Readout.test_a_manifest_or_readout_not_from_the_code_at_m_refuses) (man={'schema': '
+KILLED   R10b the manifest need not come from fs4_manifest.py at M  FAIL: test_a_manifest_or_readout_not_from_the_code_at_m_refuses (__main__.T0Readout.test_a_manifest_or_readout_not_from_the_code_at_m_refuses)
+KILLED   R11a the readout's schema and mode are not checked  FAIL: test_a_manifest_or_readout_not_from_the_code_at_m_refuses (__main__.T0Readout.test_a_manifest_or_readout_not_from_the_code_at_m_refuses)
+KILLED   R11b the readout need not name the committed manifest  FAIL: test_a_manifest_or_readout_not_from_the_code_at_m_refuses (__main__.T0Readout.test_a_manifest_or_readout_not_from_the_code_at_m_refuses)
+KILLED   R11c the readout need not come from the code at M  FAIL: test_a_manifest_or_readout_not_from_the_code_at_m_refuses (__main__.T0Readout.test_a_manifest_or_readout_not_from_the_code_at_m_refuses)
+KILLED   R12a READOUT need not agree with the verdict  FAIL: test_readout_rc_that_disagrees_with_the_verdict_refuses (__main__.T0Readout.test_readout_rc_that_disagrees_with_the_verdict_refuses)
+KILLED   R12b a pass verdict need not have a BUILT manifest  FAIL: test_readout_rc_that_disagrees_with_the_verdict_refuses (__main__.T0Readout.test_readout_rc_that_disagrees_with_the_verdict_refuses)
+KILLED   O1 the b_bkg summary feeds the outcome  FAIL: test_the_b_bkg_summary_feeds_neither_the_outcome_nor_the_exit_code (__main__.T0Readout.test_the_b_bkg_summary_feeds_neither_the_outcome_nor_the_exit_code)
+KILLED   O2 a non-pass verdict exits 0  FAIL: test_an_uninformative_t0_is_recorded_and_exits_8 (__main__.T0Readout.test_an_uninformative_t0_is_recorded_and_exits_8)
+KILLED   O3 --write overwrites a record  FAIL: test_the_record_is_deterministic_and_check_compares_bytes (__main__.T0Readout.test_the_record_is_deterministic_and_check_compares_bytes)
+mutants: 30 run of 30 defined, 0 not killed
