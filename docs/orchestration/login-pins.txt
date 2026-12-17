@@ -7,8 +7,8 @@
 #
 # A PR that moves a blob an ACTIVE login pins is red until it re-pins that package (its fill_pins.py), or moves the
 # package to FROZEN here with a reason. A PR that moves an ACTIVE-FILES connect, or a blob its FILES_SHA block pins, is
-red until that connect is re-pinned (its generator, then the sha here). Every tracked *.sh with an SL_SHA= line, a
-FILES_SHA= line or a SUMS block must be listed below
+# red until that connect is re-pinned (its generator, then the sha here). Every tracked *.sh with an SL_SHA= line, a
+# FILES_SHA= line or a SUMS block must be listed below
 # (an ACTIVE entry's login counts as listed), so a new package cannot escape the check by omission. Exact repo paths;
 # a directory entry ends in "/".
 
