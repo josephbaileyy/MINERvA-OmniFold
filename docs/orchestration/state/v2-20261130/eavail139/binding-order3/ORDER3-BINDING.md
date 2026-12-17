@@ -900,7 +900,7 @@ rc 0 and the right counts (250000 and 100000 events). The job then stopped at
 - **(d)** The D01 sweep of the other launch packages is a separate record (due 2026-12-18T12:00Z).
 - **(e)** A HIGH-floor second read of the launch diff before the GO, through ops' reader tiers.
 
-**Read 1** (`reads/read9-*`: codex-school gpt-6.2-sol, effort high, on `4790a207`, 2026-12-17T10:00Z; prot check CLEAN,
+**Read 1** (`reads/read9-codex-school-r11/`: codex-school gpt-6.2-sol, effort high, on `4790a207`, 2026-12-17T10:00Z; prot check CLEAN,
 P01 PASS). VERDICT: UNSAFE, 9 findings. Dispositions:
 1. BLOCKER, two invalid mutants. FIXED. `CNULL_NO_NTOTAL_OK` raised AttributeError and `CNULL_RECORD_OVERWRITE` hit
    O_EXCL's FileExistsError, so both were ERRORs. `c1_read` now tests `nTotal` after the read, the O_EXCL open's error
@@ -925,6 +925,12 @@ P01 PASS). VERDICT: UNSAFE, 9 findings. Dispositions:
 
 The same fixes found two SBatch assertions that were already failing at `4790a207` (the conda-step count and the
 `GENIE_COMPAT` count, both now 3 with the cnull and 139 steps). They are fixed here, before any slot run of the suite.
+
+**Slot run at `67df89cf`** (ops OK 10:18Z, fleet): tests rc 0 (build 93 OK, connect 85 OK, generator and login-pins
+OK); mutants `--only build,sbatch` 90/91. `CNULL_IMPORT_UNWRAPPED` was INVALID: `stop_of()` failed inside its `except`,
+so the chained traceback started a line with `ModuleNotFoundError`, which the runner reads as a broken module. Both
+helpers now fail outside the `except`. The read record moved to `reads/read9-codex-school-r11/`, so the outside-reads
+gate finds `p01-filter.txt` beside the report.
 
 **Connect.** Regenerated: only the two FILES_SHA lines (the driver, the job script) change. The stage connect is
 byte-identical. The `login-pins.txt` ACTIVE-FILES line follows.

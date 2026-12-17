@@ -644,20 +644,25 @@ class CNull(unittest.TestCase):
     def stop_of(self, fn):
         """The Stop message fn raises; any other exception is a test FAILURE, not an ERROR (read 1 of rev 11: an
         unwrapped PyROOT exception must fail a test, so its mutant is killed rather than invalid)."""
+        err = None
         try:
             fn()
         except B.Stop as e:
             return str(e)
         except Exception as e:                           # noqa: BLE001 -- the point of the helper
-            self.fail(f"not a Stop: {e!r}")
-        self.fail("no Stop")
+            err = repr(e)
+        # fail OUTSIDE the except: a chained traceback would start a line with the original exception's name, which
+        # the mutant runner's BROKEN pattern reads as a broken module (CNULL_IMPORT_UNWRAPPED, slot run at 67df89cf)
+        self.fail(f"not a Stop: {err}" if err else "no Stop")
 
     def passing(self):
         """run_cnull() where a pass is expected: any exception, a Stop included, is a test FAILURE."""
+        err = None
         try:
             return self.run_cnull()
         except Exception as e:                           # noqa: BLE001
-            self.fail(f"C-NULL did not pass: {e!r}")
+            err = repr(e)
+        self.fail(f"C-NULL did not pass: {err}")         # outside the except, as in stop_of
 
     def test_c1_branches_are_the_mp3b_c1_record_and_the_135_macro(self):
         import re
