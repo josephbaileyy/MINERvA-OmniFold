@@ -20,7 +20,7 @@ old token occurs in that line and is replaced; or ("lines", [line, ...]): the pa
 import fs4_t0_derived as DV
 
 PARENT = "sbatch_fs4_t0.sh"
-PARENT_SHA256 = "b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e"  # #2225's GPU re-bind (T1 erratum E5); was #2011's 7d31a1f9 (E4)
+PARENT_SHA256 = "8198044d292a5ff171007ca27b31acc21732865ad63ab5ca2b6a0c29d9a5a7e5"  # KI-136 (#2230): the check step's srun rc; was #2225's b5db39b9 (E5), #2011's 7d31a1f9 (E4)
 DERIVED = "sbatch_fs4_t1.sh"
 
 # E2's five classes, the compute-director's readout job, and the comments that describe them.

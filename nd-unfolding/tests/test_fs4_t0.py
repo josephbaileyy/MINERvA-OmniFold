@@ -980,13 +980,16 @@ class T8Job(unittest.TestCase):
             # SLURM_CPUS_PER_TASK as srun -c does and the --nodelist host as the step's hostname, runs the step.
             # FS4_WRONG_HOST_AT / FS4_SRUN_SKIP_AT / FS4_SRUN_FAIL_AT: a call whose argv contains it runs on another
             # host / is never created (srun exits 0) / fails in srun itself (exit 1, nothing runs).
+            # FS4_SRUN_RC_AFTER_AT: the step runs and prints, then srun exits 3 (KI-136).
             "srun": '#!/bin/bash\nf=$(mktemp "$FS4_SRUN_LOG/call.XXXXXX")\nprintf "%s\\037" "$@" | tr "\\n" " " > "$f"\nline="$*"\n'
                     '[ -n "$FS4_SRUN_SKIP_AT" ] && [ "${line#*"$FS4_SRUN_SKIP_AT"}" != "$line" ] && exit 0\n'
                     '[ -n "$FS4_SRUN_FAIL_AT" ] && [ "${line#*"$FS4_SRUN_FAIL_AT"}" != "$line" ] && exit 1\n'
                     'c=""; h=""\nwhile [ "${1#--}" != "$1" ]; do\n'
                     '  case "$1" in --cpus-per-task=*) c="${1#*=}";; --nodelist=*) h="${1#*=}";; esac; shift\ndone\n'
                     '[ -n "$FS4_WRONG_HOST_AT" ] && [ "${line#*"$FS4_WRONG_HOST_AT"}" != "$line" ] && h=nid99\n'
-                    'export SLURM_CPUS_PER_TASK="$c" FS4_STEP_HOST="$h" FS4_IN_STEP=1\nexec "$@"\n',
+                    'export SLURM_CPUS_PER_TASK="$c" FS4_STEP_HOST="$h" FS4_IN_STEP=1\n'
+                    'if [ -n "$FS4_SRUN_RC_AFTER_AT" ] && [ "${line#*"$FS4_SRUN_RC_AFTER_AT"}" != "$line" ]; then\n'
+                    '  "$@"; exit 3\nfi\nexec "$@"\n',
             "nproc": '#!/bin/bash\n[ -n "$FS4_NPROC_OFF" ] && [ -n "$FS4_IN_STEP" ] && { echo 1; exit 0; }\necho 16\n',
             "hostname": '#!/bin/bash\necho "${FS4_STEP_HOST:-laptop}"\n',
         }
@@ -1170,6 +1173,14 @@ class T8Job(unittest.TestCase):
         p = self.job("smoke", 2)
         self.assertEqual(p.returncode, 7, p.stderr)
         self.assertIn("node 1's step is 'nid99 16', not 'nid1 16'", p.stderr)
+        self.assertEqual(self.lane_steps(self.calls()), [])
+
+    def test_a_check_step_that_srun_fails_after_its_host_line_refuses(self):
+        """KI-136: the check step prints the expected host line, then srun exits 3; the rc refuses, not the text."""
+        self.env["FS4_SRUN_RC_AFTER_AT"] = "--nodelist=nid1 bash -c echo"
+        p = self.job("smoke", 2)
+        self.assertEqual(p.returncode, 7, p.stderr)
+        self.assertIn("node 1's check step exited 3 in srun", p.stderr)
         self.assertEqual(self.lane_steps(self.calls()), [])
 
     def test_a_lane_step_on_the_wrong_host_stops_every_node_before_any_task(self):

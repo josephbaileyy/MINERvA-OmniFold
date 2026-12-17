@@ -89,7 +89,7 @@ NCPU=$(nproc)
 HOSTS=($(scontrol show hostnames "$SLURM_JOB_NODELIST" 2>> "$L/env.log"))
 [ "${#HOSTS[@]}" = "$NODES" ] || { echo "[stab] refusing: the job's host list has ${#HOSTS[@]} hosts, not $NODES" >&2; exit 7; }
 for k in $(seq 0 $((NODES - 1))); do
-    hn=$(srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --gres=none --nodelist="${HOSTS[$k]}" bash -c 'echo "$(hostname) $(nproc)"' 2>> "$L/env.log")
+    hn=$(srun --nodes=1 --ntasks=1 --cpus-per-task="$NCPU" --cpu-bind=none --exclusive --gres=none --nodelist="${HOSTS[$k]}" bash -c 'echo "$(hostname) $(nproc)"' 2>> "$L/env.log") || { echo "[stab] refusing: node $k's check step exited $? in srun" >&2; exit 7; }
     echo "node $k: host=${HOSTS[$k]} step='$hn' of $NCPU CPUs" >> "$L/env.log"
     [ "$hn" = "${HOSTS[$k]} $NCPU" ] || { echo "[stab] refusing: node $k's step is '$hn', not '${HOSTS[$k]} $NCPU'" >&2; exit 7; }
 done

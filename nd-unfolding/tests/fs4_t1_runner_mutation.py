@@ -26,7 +26,7 @@ import fs4_t0_mutation as M0  # noqa: E402
 
 ND = HERE.parent
 T = "test_fs4_t1_runner"
-EXPECTED_TESTS = 45
+EXPECTED_TESTS = 46
 JOB, PARENT, DER, QU = "sbatch_fs4_t1.sh", "sbatch_fs4_t0.sh", "tests/fs4_t1_derived.py", "fs4_t1_queue.py"
 EXEMPT: dict[str, str] = {}
 MUTATIONS = [
@@ -116,6 +116,10 @@ MUTATIONS = [
      '--nodelist="${HOSTS[$k]}" bash -c \'echo', "test_prep_then_every_run_job_then_the_readout"),
     ("the lane steps inherit the GPUs", JOB, '--gres=none --nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE',
      '--nodelist="${HOSTS[$k]}" bash -c "$STEP_PRE', "test_prep_then_every_run_job_then_the_readout"),
+    # KI-136 (#2230): the check step's srun rc, inherited from the parent
+    ("a check step's srun rc is not tested (KI-136)", JOB,
+     ' || { echo "[stab] refusing: node $k\'s check step exited $? in srun" >&2; exit 7; }', "",
+     "test_ki136_a_check_step_that_srun_fails_after_its_host_line_refuses"),
     ("the TimeLimit is not compared", JOB, '[ "$TL" = "$TL_WANT" ] ||', '[ -n "$TL" ] ||',
      "test_qos_and_timelimit_are_debug_and_0_30"),
     ("a cap that outruns the TimeLimit starts", JOB, 'fits || { echo "[stab] refusing: the per-node cap',

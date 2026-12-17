@@ -1,0 +1,20 @@
+KI-136 FC1 light run (director: no read; full suite + 1 mutant), ops START/END sent; run-only detached worktree /home/agent/t3-run-ki136 removed after END.
+head ceeb61b314804816f9e2bb83d1e83237354342d7 (= ls-remote lane/ki136-srun-rc-20261216 at arm); wrapper pid 2687560, lstart Wed Dec 16 08:32:19 2026
+wrapper sha256 f6d6bf8f3ba836aa296148dc516fea6ffc802327dca6a76b24e34f4db6b063de
+--- log
+START 2026-12-16T08:32:20Z head=ceeb61b314804816f9e2bb83d1e83237354342d7 pid=2687560
+unmutated suite: 84 tests OK, none skipped, in the mirrored tree
+KILLED    a check step's srun rc is not tested (KI-136)    by test_a_check_step_that_srun_fails_after_its_host_line_refuses
+MUTATION CHECK :: PASS (1 mutations)
+EXIT rc=0 end=2026-12-16T08:34:10Z wall=110s clean=yes tmp_left=0
+--- wrapper
+#!/bin/bash
+# KI-136 FC1 light run: fs4_t0_mutation.py --only KI-136 (unmutated full suite baseline + 1 mutant), one process.
+W=/home/agent/t3-run-ki136; H=ceeb61b314804816f9e2bb83d1e83237354342d7; O=/tmp/claude-1000/s/865803049729/scratchpad/ki136run
+[ "$(git -C "$W" rev-parse HEAD)" = "$H" ] || { echo "EXIT rc=4 head mismatch"; exit 4; }
+[ -z "$(git -C "$W" status --porcelain)" ] || { echo "EXIT rc=4 tree dirty"; exit 4; }
+export PATH=/home/agent/miniconda3/bin:$PATH PYTHONPATH= TMPDIR=$O/tmp OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+t0=$(date +%s); echo "START $(date -u +%FT%TZ) head=$H pid=$$"
+cd "$W" && nice -n 19 python3 -B nd-unfolding/tests/fs4_t0_mutation.py --only "KI-136" --jobs 1
+rc=$?; echo "EXIT rc=$rc end=$(date -u +%FT%TZ) wall=$(( $(date +%s) - t0 ))s clean=$([ -z "$(git -C "$W" status --porcelain)" ] && echo yes || echo no) tmp_left=$(ls -A $O/tmp | wc -l)"
+exit $rc
