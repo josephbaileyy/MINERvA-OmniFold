@@ -1,8 +1,10 @@
 # S3 gate (b): A2's stat-id override tested against the real writer, with mutants
 
 **Owner:** tier3-design. **Rulings:** DIR-RULING-S3-GATEB-20261217 and `../../../../DECISION-20261217-director-s3-gate-b.md`.
-**Status:** r2 (after limitation-resolver's owner read of #2275: NOT YET, 1 MAJOR + 2 MINOR) committed: 20 tests, mutant record 17/17 behavioural kills (below); limitation-resolver's owner read booked for 2026-12-19,
-10:00–16:00Z.
+**Status (2026-12-17):** limitation-resolver's owner read CLEARED it, after one delta read. `reads/lr-owner-read-1-20261217.txt`
+found NOT YET at #2275 (1 MAJOR, 2 MINOR). r2 fixes all three, and `reads/lr-delta-read-2-20261217.txt` CLEARED r2 at
+`b7b59ca2`, with one NIT, now fixed. The r2 record has 20 tests and 17/17 behavioural mutant kills. Gate (b)'s three parts are
+DECISION-20261217, this mutant record and the owner read.
 
 ## What this is
 

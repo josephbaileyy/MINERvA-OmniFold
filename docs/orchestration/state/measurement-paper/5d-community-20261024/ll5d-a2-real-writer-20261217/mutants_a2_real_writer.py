@@ -116,6 +116,10 @@ def main(argv=None) -> int:
     ap.add_argument("--repo", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
+    if sys.version_info < (3, 11):   # FAILED_LINE reads "(__main__.Class.test)", unittest's form from 3.11 on; on an
+        # older python group 2 would be the class alone, never SHA_ONLY, and a sha-only kill would pass (LR's NIT)
+        print(f"MUTANTS REFUSED: python {platform.python_version()} < 3.11", file=sys.stderr)
+        return 2
     if a.out.exists():
         print(f"MUTANTS REFUSED: {a.out} exists", file=sys.stderr)
         return 2
