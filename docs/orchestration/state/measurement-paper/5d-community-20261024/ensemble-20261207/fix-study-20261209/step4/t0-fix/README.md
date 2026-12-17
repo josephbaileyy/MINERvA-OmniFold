@@ -107,7 +107,7 @@ the merge commit M. The queue files are `fs4_t0_queue.sha256`'s: 15 files, gener
 2. Price each full shard with those rates, at two rounds per lane at most (13 rows on 8 lanes).
 3. Add the measured time to T0.
 4. If 1.4 × the measured total exceeds 4.0 node-h, or any node's projection exceeds 0.5 node-h (1800 s), the full run
-   returns to the director for repricing. It is not submitted as written.
+   returns to the director for repricing. It is not submitted as written. Superseded 2026-12-16: the director's DIR-RULING-T0-FULL-PRICING-20261216 raised this to 1.4 × total ≤ 5.5 node-h. Per node 0.5, the TimeLimit 6.0 and CAP_LEFT 4.0 are unchanged; the gate prices lanes only, and C3 rows use the smoke's slowest C3 rate. Where it lands: power-predicate's PR #2251 (`fs4-t0-fleet-20261214/connect_fs4_t0.sh`, `reprice_t0_full.py`).
 
 The reference figures, before the smoke:
 - fs4-readout's cap inputs (`lane/fs4-t0-capgate-20261210` @ 012bdba2): a measured total of 2.015 (1.4× = 2.821),

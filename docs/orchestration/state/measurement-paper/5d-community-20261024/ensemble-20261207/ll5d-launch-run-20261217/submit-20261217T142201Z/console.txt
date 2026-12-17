@@ -1,0 +1,4 @@
+blinding: 14 bound package files and the login snapshot name no .tape path
+gates passed: launcher e6d5974d564aa4a544f76bfd06b15933d48896d16cb46f7151ce5fae64a0cf92, mode submit, script 35a06728b6842d2cd7b08b89dae6e34db49230ae830f3b6596a43fc35d0eee66, token ACK-COV2D-LL5DRERUNSUB-20261217T142115Z, AC, cert 70514s
+OUT=/Users/josephbailey/lr-data/ensemble-ll5d/submit-20261217T142201Z
+step s ssh_rc=0 (output not shown: commit OUT first)

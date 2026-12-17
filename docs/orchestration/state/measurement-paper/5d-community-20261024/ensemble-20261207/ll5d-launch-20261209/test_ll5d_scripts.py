@@ -285,6 +285,12 @@ class Login(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        # make_launch_tables.py imports numpy: a python without it fails HERE, naming the cause, not as a traceback
+        # inside the table build (D02 12-14: /usr/bin/python3 on omni-fleet has no numpy)
+        import importlib.util
+        if importlib.util.find_spec("numpy") is None:
+            raise RuntimeError(f"Login needs numpy in {sys.executable} (make_launch_tables.py imports it); "
+                               "run this suite with a python that has it (on omni-fleet: ~/miniconda3/bin/python3)")
         cls.tables = Path(tempfile.mkdtemp(prefix="ll5d-tables-"))
         r = subprocess.run([sys.executable, "-I", str(HERE / "make_launch_tables.py"), "--repo", str(REPO), "--commit",
                             COMMIT, "--producer", PRODUCER, "--out", str(cls.tables / "t")], capture_output=True, text=True)
@@ -462,6 +468,102 @@ exec {sys.executable} "$@"''')
             self.assertEqual((pw / f"{k}.jobid").read_text(), v + "\n")
         self.assertIn("balance_node_h=900.0 this=90.5", r.stdout)
 
+    # ---------------------------------------------- tasks= (the director's ruling (A), 2026-12-16: the subset rerun)
+    def test_a_tasks_submit_runs_exactly_those_tasks_and_charges_the_whole_plan(self):
+        rec = self.receipt()
+        r = self.go(M, "submit", "rerun", rec, "tasks=7,30")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        [pw] = self.pws("ensemble-ll5d-rerun-")
+        sb = [l for l in self.calls().splitlines() if l.startswith("sbatch")]
+        self.assertEqual(len(sb), 3)
+        self.assertIn("--hold", sb[0])
+        self.assertNotIn("--array", sb[0])                     # the first job still runs, once
+        self.assertIn("-q regular -t 01:00:00 --array=7,30%8 --dependency=afterok:101 --kill-on-invalid-dep=yes "
+                      "-J ensll5d_rerun_main", sb[1])
+        self.assertIn("-q regular -t 00:30:00 --array=7,30%8 --dependency=aftercorr:102 --kill-on-invalid-dep=yes "
+                      "-J ensll5d_rerun_repeat", sb[2])
+        for s_ in sb:
+            self.assertTrue(s_.endswith(f" {rec}"), s_)          # the job gets no tasks argument: its array index is it
+        self.assertIn("subset: tasks=7,30 of the plan's 42", r.stdout)
+        self.assertIn("balance_node_h=900.0 this=90.5", r.stdout)   # the WHOLE plan's reservation
+        self.assertIn(f"SUBMITTED first=101 main=102 repeat=103 array=7,30%8 PW={pw}", r.stdout)
+        self.assertIn("scontrol release 101", self.calls())
+
+    def test_a_tasks_submit_reads_back_scontrols_run_form(self):
+        """scontrol prints a consecutive run of indices as a-b: tasks=3,4,9 must read back as 3-4,9, and the
+        comma form of the same list is not it (a read-back that is not the expected string STOPs)."""
+        rec = self.receipt()
+        for j in ("102", "103"):
+            (self.d / f"edit.{j}").write_text("s/ArrayTaskId=3,4,9%8/ArrayTaskId=3-4,9%8/\n")
+        r = self.go(M, "submit", "rerun", rec, "tasks=3,4,9")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("--array=3,4,9%8", self.calls())
+        self.clear()
+        for j in ("102", "103"):
+            (self.d / f"edit.{j}").unlink()
+        r = self.go(M, "submit", "rerun", rec, "tasks=3,4,9")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("array 102's ArrayTaskId is [3,4,9], not 3-4,9", r.stdout)
+        self.assertNotIn("scontrol release", self.calls())
+
+    def test_a_tasks_submit_whose_arrays_read_back_another_list_stops(self):
+        rec = self.receipt()
+        for what, sed in (("the whole range", "s/ArrayTaskId=7,30%8/ArrayTaskId=0-41%8/"),
+                          ("one task more", "s/ArrayTaskId=7,30%8/ArrayTaskId=7,30-31%8/"),
+                          ("another throttle", "s/ArrayTaskId=7,30%8 ArrayTaskThrottle=8/ArrayTaskId=7,30%64 ArrayTaskThrottle=64/")):
+            for j in ("102", "103"):
+                with self.subTest(what=what, job=j):
+                    self.clear()
+                    for f in self.d.glob("edit.*"):
+                        f.unlink()
+                    (self.d / f"edit.{j}").write_text(sed + "\n")
+                    r = self.go(M, "submit", "rerun", rec, "tasks=7,30")
+                    self.assertEqual(r.returncode, 2, r.stdout)
+                    self.assertIn(f"STOP array {j}'s", r.stdout)
+                    self.assertNotIn("scontrol release", self.calls())
+                    self.assertIn("scancel 101 102 103", self.calls())
+
+    def test_a_malformed_tasks_argument_stops_before_sbatch(self):
+        rec = self.receipt()
+        cases = {
+            "empty": ("is not tasks= with 1 to 8", "tasks="),
+            "a repeat": ("is not strictly increasing", "tasks=1,1"),
+            "unsorted": ("is not strictly increasing", "tasks=2,1"),
+            "a leading zero": ("is not tasks= with 1 to 8", "tasks=01"),
+            "a trailing comma": ("is not tasks= with 1 to 8", "tasks=1,"),
+            "a space": ("is not tasks= with 1 to 8", "tasks=1, 2"),
+            "a letter": ("is not tasks= with 1 to 8", "tasks=a"),
+            "a negative": ("is not tasks= with 1 to 8", "tasks=-1"),
+            "nine tasks": ("is not tasks= with 1 to 8", "tasks=1,2,3,4,5,6,7,8,9"),
+            "five digits": ("is not tasks= with 1 to 8", "tasks=12345"),
+            "a shell word": ("is not tasks= with 1 to 8", "tasks=1;id"),
+            "the plan's task count": ("task 42 is not below the plan's 42 tasks", "tasks=7,42"),
+            "another key": ("STOP usage: <M> submit", "task=1"),
+        }
+        for what, (why, arg) in cases.items():
+            with self.subTest(what=what):
+                self.clear()
+                r = self.go(M, "submit", "rerun", rec, arg)
+                self.assertEqual(r.returncode, 2, what + r.stdout)
+                self.assertIn(why, r.stdout)
+                self.assertNotIn("sbatch", self.calls())
+        for what, args in (("debug with tasks=", (M, "debug", "rerun", "tasks=1")),
+                           ("two tasks= arguments", (M, "submit", "rerun", rec, "tasks=1", "tasks=2"))):
+            with self.subTest(what=what):
+                self.clear()
+                r = self.go(*args)
+                self.assertEqual(r.returncode, 2, what + r.stdout)
+                self.assertIn("STOP usage", r.stdout)
+                self.assertNotIn("sbatch", self.calls())
+
+    def test_a_tasks_submit_is_charged_the_whole_plan_at_the_reservation_gate(self):
+        """A 2-task submit whose own share would fit is still refused when the WHOLE plan is above half the balance
+        (the director, 2026-12-16: the full-set reservation check stays)."""
+        r = self.go(M, "submit", "rerun", self.receipt(), "tasks=7,30", T_ALLOC="280")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("above half the balance", r.stdout)
+        self.assertNotIn("sbatch", self.calls())
+
     def test_a_failed_start_estimate_is_reported_not_a_stop(self):
         r = self.go(M, "debug", "validation", T_SQS_RC="1")
         self.assertEqual(r.returncode, 0, r.stdout)
@@ -573,8 +675,8 @@ exec {sys.executable} "$@"''')
     # --- #1916 read 1, BLOCKER 1 (the reader's reproductions, the director's ruling 1)
     def test_a_TERM_while_the_first_job_is_held_cancels_it(self):
         """The remote `timeout` TERMs the process group while sbatch of the main array is in flight (the first job is
-        held and recorded): every job ends cancelled, by id and by name, and nothing is released. The tee dies with
-        the group, so the record is PW/logs/cancel.txt."""
+        held and recorded): every job ends cancelled, by id and by name, and nothing is released. The record is
+        PW/logs/cancel.txt (written directly, whether or not the tee lives; since KI 127 the tee ignores TERM)."""
         import signal
         p = subprocess.Popen(["bash", str(self.script), M, "submit", "rerun", self.receipt()], stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, env=self.env(T_SLOW="102"), start_new_session=True)
@@ -622,12 +724,10 @@ exec {sys.executable} "$@"''')
         """#1916 delta read, BLOCKER 1: SUBMITTED is out before DONE; a TERM during the diagnostics after it cancels
         nothing, and the cleanup's log says the jobs stay queued.
 
-        KI 127 (test side only): the test TERMs the whole process group, and the login's console is
-        `exec > >(tee -a "$PW/logs/login.log")` (ll5d_login.sh), a process in that group, so the tee dies too. The login
-        records whichever of its PIPE and TERM traps runs first. On macOS that is TERM; on Linux (omni-fleet, hosted CI)
-        it is PIPE, and the cleanup log says "STOP SIGPIPE (the log tee or the connection is gone)". The state is the
-        same either way (rc 2, no scancel, the ids stay queued, the AFTER SUBMITTED line), so on Linux either STOP
-        reason is accepted; on macOS the TERM label is still required. The mislabel itself is KI 127 (ens-build)."""
+        KI 127: the test TERMs the whole process group, as the remote `timeout` does, and the login's console tee is a
+        process in that group. A tee that died with it made the login's next write raise SIGPIPE, and on Linux the PIPE
+        trap ran first, so the STOP said SIGPIPE (#2201 accepted that label on Linux only). The tee now ignores TERM:
+        on every platform the STOP is "signal TERM", and the tee, alive, records it in login.log too."""
         import signal
         p = subprocess.Popen(["bash", str(self.script), M, "submit", "rerun", self.receipt()], stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, env=self.env(T_SLOWDIAG="1"), start_new_session=True)
@@ -640,12 +740,12 @@ exec {sys.executable} "$@"''')
         p.stdout.close()
         self.assertNotIn("scancel", self.calls())
         [pw] = self.pws("ensemble-ll5d-rerun-")
-        after = "AFTER SUBMITTED: ids=[101 102 103] stay queued (the submit completed); STOP "
-        reasons = ["signal TERM"] + (["SIGPIPE (the log tee or the connection is gone)"]
-                                      if sys.platform.startswith("linux") else [])
-        cancel = (pw / "logs/cancel.txt").read_text()
-        self.assertTrue(any(after + r in cancel for r in reasons), (reasons, cancel))
-        self.assertIn("SUBMITTED first=101 main=102 repeat=103", (pw / "logs" / "login.log").read_text())
+        self.assertIn("AFTER SUBMITTED: ids=[101 102 103] stay queued (the submit completed); STOP signal TERM",
+                      (pw / "logs/cancel.txt").read_text())
+        log = (pw / "logs" / "login.log").read_text()
+        self.assertIn("SUBMITTED first=101 main=102 repeat=103", log)
+        self.assertIn("\nSTOP signal TERM\n", log)                  # KI 127: the tee outlived the group TERM
+        self.assertNotIn("SIGPIPE", log + (pw / "logs/cancel.txt").read_text())
 
     def test_a_dead_log_before_SUBMITTED_cancels_everything(self):
         """#1916 read 1 and delta read, BLOCKER 1: the console's reader goes away while first is held (the tee then
@@ -663,6 +763,10 @@ exec {sys.executable} "$@"''')
         self.assertIn("scancel 101", calls)
         [pw] = self.pws("ensemble-ll5d-rerun-")
         self.assertRegex((pw / "logs/cancel.txt").read_text(), r"cancelled ids=\[101( 102)?\] names=\[ensll5d_rerun_first ")
+        if sys.platform.startswith("linux"):
+            # the PIPE trap moved output to the cleanup's log and flushed the failed write there (L2-pipe-no-redirect,
+            # L2-pipe-no-flush survived on Linux without this line; macOS kills them through the exit path)
+            self.assertIn("SIGPIPE: the console is gone; the rest is here", (pw / "logs/cancel.txt").read_text())
 
     def test_a_job_accepted_with_its_id_lost_is_cancelled_by_name(self):
         r = self.go(M, "submit", "rerun", self.receipt(), T_GARBLE="102")
@@ -872,13 +976,20 @@ exec /bin/date "$@"''')
                     ("submit", M, "new", self.rec),            # a set-new submit needs a set-new receipt
                     ("submit", M, "rerun", self.rec.replace("-debug", "")),
                     ("submit", M, "rerun", self.rec + "; rm -rf ~"), ("fetch", "ensemble-ll5d-rerun-x"),
-                    ("fetch", "../etc"), ("other",)):
+                    ("fetch", "../etc"), ("other",),
+                    # tasks= (ruling (A), 2026-12-16): the form only here; the login STOPs on order and range
+                    ("submit", M, "rerun", self.rec, "tasks="), ("submit", M, "rerun", self.rec, "tasks=01"),
+                    ("submit", M, "rerun", self.rec, "tasks=1;id"), ("submit", M, "rerun", self.rec, "tasks=1,2,3,4,5,6,7,8,9"),
+                    ("submit", M, "rerun", self.rec, "task=1"), ("submit", M, "rerun", self.rec, "--check-only", "tasks=1"),
+                    ("submit", M, "rerun", self.rec, "tasks=1", "tasks=2"),
+                    ("submit", M, "rerun", self.rec, "tasks=1", "--check-only", "x"), ("debug", M, "rerun", "tasks=1")):
             with self.subTest(args=bad):
                 self.assertEqual(self.go(self.sha, t, *bad).returncode, 2)
         self.assertEqual(self.go(self.sha, t, "debug", M, "rerun", T_CERT="1000").returncode, 4)
         r = self.go(self.sha, t, "debug", M, "rerun", "--check-only")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.go(self.sha, t, "submit", M, "rerun", self.rec, "--check-only").returncode, 0)
+        self.assertEqual(self.go(self.sha, t, "submit", M, "rerun", self.rec, "tasks=169,224", "--check-only").returncode, 0)
         self.assertEqual(self.go(self.sha, t, "fetch", "ensemble-ll5d-new-20261209T120000Z", "--check-only").returncode, 0)
         self.assertEqual(self.go(self.sha, t, "debug", M, "validation", "--check-only").returncode, 0)
         self.assertEqual(self.go(self.sha, t, "debug", M, "new", "--check-only").returncode, 0)
@@ -923,6 +1034,8 @@ exec /bin/date "$@"''')
                 (("debug", M, "validation"), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} debug validation", "ll5d_login.sh"),
                 (("submit", M, "rerun", self.rec), f"exec timeout -k 150 3000 nice -n 19 bash -s {M} submit rerun {self.rec}",
                  "ll5d_login.sh"),
+                (("submit", M, "rerun", self.rec, "tasks=169,224"),
+                 f"exec timeout -k 150 3000 nice -n 19 bash -s {M} submit rerun {self.rec} tasks=169,224", "ll5d_login.sh"),
                 (("fetch", "ensemble-debug-ll5d-new-20261209T120000Z"),
                  "exec timeout -k 10 900 nice -n 19 bash -s fetch ensemble-debug-ll5d-new-20261209T120000Z", "ll5d_fetch.sh")):
             with self.subTest(mode=args[0]):
@@ -947,6 +1060,8 @@ for d, dirs, files in os.walk(root):
     dirs[:] = [x for x in dirs if os.path.join(d, x) != skip]
     for f in files:
         p = os.path.join(d, f)
+        if os.path.islink(p) or not os.path.isfile(p):     # -type f: a symlink is type l (12-16: the shim listed it)
+            continue
         print(f"{os.path.relpath(p, root)}\t{os.path.getsize(p)}")
 '''
 
@@ -1044,6 +1159,40 @@ class Fetch(unittest.TestCase):
             self.assertIn(f"== SKIPPED {rel} (not a plain file", r.stdout)
         self.assertIn("== TAIL debug: a member name that is not a plain name (not read)", r.stdout)
         self.assertIn("== FILE debug/debug-run.json", r.stdout)
+
+    def test_a_non_pass_member_gets_the_head_of_its_stderr(self):
+        """The director, 2026-12-16 (rerun task 169: a member wrote its products, then crashed at interpreter exit; the
+        60-line tail held only the bottom of the backtrace): every member whose row is not PASS, and every member of a
+        task with no record, also gets the first 8000 bytes of its .err. A PASS member gets none, in a production PW
+        (no tails at all) or a smoke (tails, no head); an .out never gets a head."""
+        pw = self.d / "ps/ensemble-ll5d-rerun-20261209T120000Z"
+        for d in ("main/task-0/logs", "main/task-1/logs"):
+            (pw / d).mkdir(parents=True)
+        (pw / "main/task-0/launch-run.json").write_text(json.dumps(
+            {"attempts": {"m1": {"verdict": "PASS"}, "m2": {"verdict": "STOP"}}}))
+        err = b"FAULT-HEAD Fatal Python error\n" + b"x" * (8000 - 30) + b"BEYOND-8000\n" + b"y\n" * 200 + b"TAIL-END\n"
+        (pw / "main/task-0/logs/m2.err").write_bytes(err)
+        (pw / "main/task-0/logs/m2.out").write_text("M2-OUT\n")
+        (pw / "main/task-0/logs/m1.err").write_text("M1-ERR-PASS\n")
+        (pw / "main/task-1/logs/m3.err").write_text("NO-RECORD-ERR\n")     # task-1 has no launch-run.json
+        r = self.go("fetch", pw.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"== HEAD main/task-0/logs/m2.err (the first 8000 of {len(err)} bytes)\nFAULT-HEAD", r.stdout)
+        head = r.stdout.split("== HEAD main/task-0/logs/m2.err")[1].split("== TAIL main/task-0/logs/m2.err")[0]
+        self.assertNotIn("BEYOND-8000", head)
+        self.assertIn("== TAIL main/task-0/logs/m2.err", r.stdout)
+        self.assertIn("TAIL-END", r.stdout)
+        self.assertNotIn("== HEAD main/task-0/logs/m2.out", r.stdout)
+        self.assertNotIn("M1-ERR-PASS", r.stdout)
+        self.assertIn("== HEAD main/task-1/logs/m3.err (the first 8000 of 14 bytes)\nNO-RECORD-ERR", r.stdout)
+        smoke = self.d / "ps/ensemble-debug-ll5d-rerun-20261209T120000Z"
+        (smoke / "debug/logs").mkdir(parents=True)
+        (smoke / "debug/debug-run.json").write_text(json.dumps({"attempts": {"m1": {"verdict": "PASS"}}}))
+        (smoke / "debug/logs/m1.err").write_text("SMOKE-ERR\n")
+        r = self.go("fetch", smoke.name)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== TAIL debug/logs/m1.err\nSMOKE-ERR", r.stdout)
+        self.assertNotIn("== HEAD", r.stdout)
 
 
 # ---------------------------------------------------------------------------------------- the reference fetcher

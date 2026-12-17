@@ -1,0 +1,105 @@
+# login-pins FILES mode (#2255), ops fleet slot 1 GO 2026-12-17 (FC3 split: tests, read 1, then mutants). Runner: scratchpad lp/lp_slot_run.sh (sha256 826ea01dad0d6609cab965e10db1de6ee77e2d5b305dee6688c1c83980d9fd00), one process, nice 19, BLAS=1, no NERSC.
+# tests part:
+START 07726a65809f54fdf484c132aec87abb05d0efb0 part=tests pid=1060122 lstart=Thu Dec 17 04:38:08 2026 utc=2026-12-17T04:38:08Z host=omni-fleet
+test_check_login_pins.py rc=0 Ran 51 tests in 4.268s  OK  utc=2026-12-17T04:38:12Z
+END 07726a65809f54fdf484c132aec87abb05d0efb0 part=tests rc=0 clean=yes peak_descendants=10 utc=2026-12-17T04:38:12Z
+# mutants part:
+START 07726a65809f54fdf484c132aec87abb05d0efb0 part=mutants pid=1061963 lstart=Thu Dec 17 04:38:12 2026 utc=2026-12-17T04:38:13Z host=omni-fleet
+mutants_check_login_pins.py rc=0 mutants=32 survived_invalid_or_unapplied=0 utc=2026-12-17T04:40:42Z
+END 07726a65809f54fdf484c132aec87abb05d0efb0 part=mutants rc=0 clean=yes peak_descendants=11 utc=2026-12-17T04:40:42Z
+# mutants_check_login_pins.py --out (verbatim):
+HEAD 07726a65809f54fdf484c132aec87abb05d0efb0 files porcelain=[]
+BASELINE PASS  Ran 51 tests in 4.296s OK
+L1 a pin matches any blob with its basename (the director's case): killed  Ran 51 tests in 11.859s FAILED (failures=1) [FAIL test_same_basename_pins_swapped_between_directories_fail]
+L2 a pinned blob's digest is not compared: killed  Ran 51 tests in 4.248s FAILED (failures=6) [FAIL test_moving_one_pinned_blob_in_a_synthetic_commit_fails; FAIL test_main_exits_1_on_a_defect_and_0_when_clean; FAIL test_the_check_reads_the_commit_not_the_working_tree; FAIL test_a_moved_pinned_blob_fails_naming_its_exact_path; FAIL test_same_basename_in_two_directories_is_two_blobs; FAIL test_same_basename_pins_swapped_between_directories_fail]
+L3 the connect's SL/SF digests are not compared: killed  Ran 51 tests in 4.075s FAILED (failures=2) [FAIL test_a_stale_fetch_pin_in_the_connect_fails; FAIL test_a_stale_login_pin_in_the_connect_fails]
+L4 only SL is checked, not SF: killed  Ran 51 tests in 4.276s FAILED (failures=1) [FAIL test_a_stale_fetch_pin_in_the_connect_fails]
+L5 an unlisted SL_SHA connect passes: killed  Ran 51 tests in 4.164s FAILED (failures=1) [FAIL test_an_unlisted_connect_script_fails]
+L6 an unlisted SUMS script passes: killed  Ran 51 tests in 4.312s FAILED (failures=3) [FAIL test_a_frozen_directory_covers_its_scripts; FAIL test_a_frozen_file_entry_covers_only_that_file; FAIL test_an_unlisted_script_with_a_sums_block_fails]
+L7 an empty SUMS block passes: killed  Ran 51 tests in 4.359s FAILED (failures=1) [FAIL test_an_empty_sums_block_fails]
+L8 an unclosed SUMS block passes: killed  Ran 51 tests in 4.330s FAILED (failures=1) [FAIL test_an_unclosed_sums_block_fails]
+L9 a login with no SUMS block passes: killed  Ran 51 tests in 4.316s FAILED (failures=1) [FAIL test_a_login_without_a_sums_block_fails]
+L10 a malformed pin line is skipped: killed  Ran 51 tests in 4.303s FAILED (failures=1) [FAIL test_a_malformed_pin_line_fails]
+L11 a path pinned twice passes: killed  Ran 51 tests in 4.364s FAILED (failures=1) [FAIL test_a_path_pinned_twice_fails]
+L12 a symlink (mode 120000) counts as a blob: killed  Ran 51 tests in 4.349s FAILED (failures=2) [FAIL test_a_row_of_an_absent_path_or_a_symlink_fails; FAIL test_a_pin_of_a_symlink_fails]
+L13 blobs are read from the working tree, not the commit: killed  Ran 51 tests in 4.083s FAILED (failures=2) [FAIL test_moving_one_pinned_blob_in_a_synthetic_commit_fails; FAIL test_the_check_reads_the_commit_not_the_working_tree]
+L14 a defect exits 0: killed  Ran 51 tests in 4.350s FAILED (failures=2) [FAIL test_main_exits_1_on_a_files_defect; FAIL test_main_exits_1_on_a_defect_and_0_when_clean]
+L15 a FROZEN directory holding nothing passes: killed  Ran 51 tests in 4.295s FAILED (failures=1) [FAIL test_a_frozen_entry_that_does_not_exist_fails]
+L16 a path listed twice passes: killed  Ran 51 tests in 4.319s FAILED (failures=2) [FAIL test_a_path_listed_twice_fails; FAIL test_the_same_path_as_active_and_active_files_fails_in_either_order]
+L17 the git grep narrowing returns nothing: killed  Ran 51 tests in 3.710s FAILED (failures=6) [FAIL test_a_frozen_directory_covers_its_scripts; FAIL test_a_frozen_file_entry_covers_only_that_file; FAIL test_an_unlisted_connect_script_fails; FAIL test_an_unlisted_script_with_a_sums_block_fails; FAIL test_an_unlisted_files_connect_fails_and_frozen_covers_it; FAIL test_unlisted_export_indented_or_appended_forms_are_covered]
+L18 a FROZEN file entry covers every path it prefixes: killed  Ran 51 tests in 4.325s FAILED (failures=1) [FAIL test_a_frozen_file_entry_covers_only_that_file]
+L19 an ACTIVE entry that is not a blob is dropped silently: killed  Ran 51 tests in 4.329s FAILED (failures=1) [FAIL test_an_active_entry_that_is_not_a_blob_fails]
+L20 the FILES mode is dropped (ACTIVE-FILES entries are never checked): killed  Ran 51 tests in 4.004s FAILED (failures=17) [FAIL test_a_carriage_return_in_the_block_fails; FAIL test_a_here_document_before_the_block_fails_a_here_string_does_not; FAIL test_a_malformed_row_fails; FAIL test_a_moved_blob_fails_naming_only_its_exact_path; FAIL test_a_moved_connect_fails_until_re_pinned; FAIL test_a_path_in_the_block_twice_fails; FAIL test_a_row_of_an_absent_path_or_a_symlink_fails; FAIL test_a_row_path_with_shell_syntax_fails; FAIL test_a_second_assignment_in_any_form_fails; FAIL test_a_wrong_sha_in_a_row_fails; FAIL test_an_assigning_expansion_fails; FAIL test_an_empty_unclosed_unquoted_or_doubled_block_fails; FAIL test_every_row_is_checked_by_its_exact_path; FAIL test_main_exits_1_on_a_files_defect; FAIL test_the_clean_files_fixture_passes; FAIL test_the_name_outside_a_dollar_expansion_fails; FAIL test_moving_one_pinned_blob_in_a_synthetic_commit_fails]
+L21 one FILES_SHA row is skipped (the first): killed  Ran 51 tests in 4.183s FAILED (failures=7) [FAIL test_a_malformed_row_fails; FAIL test_a_path_in_the_block_twice_fails; FAIL test_a_row_of_an_absent_path_or_a_symlink_fails; FAIL test_a_row_path_with_shell_syntax_fails; FAIL test_every_row_is_checked_by_its_exact_path; FAIL test_the_clean_files_fixture_passes; FAIL test_moving_one_pinned_blob_in_a_synthetic_commit_fails]
+L22 a FILES_SHA row's wrong sha is accepted: killed  Ran 51 tests in 4.322s FAILED (failures=5) [FAIL test_a_moved_blob_fails_naming_only_its_exact_path; FAIL test_a_wrong_sha_in_a_row_fails; FAIL test_every_row_is_checked_by_its_exact_path; FAIL test_main_exits_1_on_a_files_defect; FAIL test_moving_one_pinned_blob_in_a_synthetic_commit_fails]
+L23 the ACTIVE-FILES connect's own sha is not compared: killed  Ran 51 tests in 4.266s FAILED (failures=1) [FAIL test_a_moved_connect_fails_until_re_pinned]
+L24 an unlisted FILES_SHA connect passes: killed  Ran 51 tests in 4.003s FAILED (failures=2) [FAIL test_an_unlisted_files_connect_fails_and_frozen_covers_it; FAIL test_unlisted_export_indented_or_appended_forms_are_covered]
+L25 a FILES_SHA row matching the basename of any blob passes: killed  Ran 51 tests in 4.619s FAILED (failures=1) [FAIL test_a_wrong_sha_in_a_row_fails]
+L26 the assignment-count diagnostic is removed (a second assignment is not named as one): killed  Ran 51 tests in 4.312s FAILED (failures=3) [FAIL test_a_second_assignment_in_any_form_fails; FAIL test_an_assigning_expansion_fails; FAIL test_an_empty_unclosed_unquoted_or_doubled_block_fails]
+L27 the name outside a $-expansion (unset/read/export) passes: killed  Ran 51 tests in 4.242s FAILED (failures=1) [FAIL test_the_name_outside_a_dollar_expansion_fails]
+L28 coverage sees only a FILES_SHA= at the start of a line: killed  Ran 51 tests in 4.024s FAILED (failures=3) [FAIL test_a_second_assignment_in_any_form_fails; FAIL test_an_assigning_expansion_fails; FAIL test_unlisted_export_indented_or_appended_forms_are_covered]
+L29 a FILES_SHA row path may hold shell syntax: killed  Ran 51 tests in 4.191s FAILED (failures=1) [FAIL test_a_row_path_with_shell_syntax_fails]
+L30 a carriage return in the block passes: killed  Ran 51 tests in 4.272s FAILED (failures=1) [FAIL test_a_carriage_return_in_the_block_fails]
+L31 an assigning ${FILES_SHA:=...} passes: killed  Ran 51 tests in 4.212s FAILED (failures=1) [FAIL test_an_assigning_expansion_fails]
+L32 a here-document opener before the block passes: killed  Ran 51 tests in 4.272s FAILED (failures=1) [FAIL test_a_here_document_before_the_block_fails_a_here_string_does_not]
+mutants=32 survived_invalid_or_unapplied=0
+
+# test_check_login_pins.py -v at 07726a65 (verbatim):
+test_a_frozen_directory_covers_its_scripts (__main__.Coverage.test_a_frozen_directory_covers_its_scripts) ... ok
+test_a_frozen_entry_that_does_not_exist_fails (__main__.Coverage.test_a_frozen_entry_that_does_not_exist_fails) ... ok
+test_a_frozen_file_entry_covers_only_that_file (__main__.Coverage.test_a_frozen_file_entry_covers_only_that_file) ... ok
+test_a_malformed_list_line_fails (__main__.Coverage.test_a_malformed_list_line_fails) ... ok
+test_a_missing_list_fails (__main__.Coverage.test_a_missing_list_fails) ... ok
+test_a_path_listed_twice_fails (__main__.Coverage.test_a_path_listed_twice_fails) ... ok
+test_an_active_entry_that_is_not_a_blob_fails (__main__.Coverage.test_an_active_entry_that_is_not_a_blob_fails) ... ok
+test_an_unlisted_connect_script_fails (__main__.Coverage.test_an_unlisted_connect_script_fails) ... ok
+test_an_unlisted_script_with_a_sums_block_fails (__main__.Coverage.test_an_unlisted_script_with_a_sums_block_fails) ... ok
+test_a_carriage_return_in_the_block_fails (__main__.FilesMode.test_a_carriage_return_in_the_block_fails) ... ok
+test_a_here_document_before_the_block_fails_a_here_string_does_not (__main__.FilesMode.test_a_here_document_before_the_block_fails_a_here_string_does_not) ... ok
+test_a_listed_files_connect_is_not_reported_unlisted (__main__.FilesMode.test_a_listed_files_connect_is_not_reported_unlisted) ... ok
+test_a_longer_name_ending_in_files_sha_is_not_coverage (__main__.FilesMode.test_a_longer_name_ending_in_files_sha_is_not_coverage) ... ok
+test_a_malformed_row_fails (__main__.FilesMode.test_a_malformed_row_fails) ... ok
+test_a_moved_blob_fails_naming_only_its_exact_path (__main__.FilesMode.test_a_moved_blob_fails_naming_only_its_exact_path) ... ok
+test_a_moved_connect_fails_until_re_pinned (__main__.FilesMode.test_a_moved_connect_fails_until_re_pinned) ... ok
+test_a_path_in_the_block_twice_fails (__main__.FilesMode.test_a_path_in_the_block_twice_fails) ... ok
+test_a_row_of_an_absent_path_or_a_symlink_fails (__main__.FilesMode.test_a_row_of_an_absent_path_or_a_symlink_fails) ... ok
+test_a_row_path_with_shell_syntax_fails (__main__.FilesMode.test_a_row_path_with_shell_syntax_fails) ... ok
+test_a_second_assignment_in_any_form_fails (__main__.FilesMode.test_a_second_assignment_in_any_form_fails) ... ok
+test_a_wrong_sha_in_a_row_fails (__main__.FilesMode.test_a_wrong_sha_in_a_row_fails) ... ok
+test_an_assigning_expansion_fails (__main__.FilesMode.test_an_assigning_expansion_fails) ... ok
+test_an_empty_unclosed_unquoted_or_doubled_block_fails (__main__.FilesMode.test_an_empty_unclosed_unquoted_or_doubled_block_fails) ... ok
+test_an_unlisted_files_connect_fails_and_frozen_covers_it (__main__.FilesMode.test_an_unlisted_files_connect_fails_and_frozen_covers_it) ... ok
+test_dollar_expansions_of_the_block_pass (__main__.FilesMode.test_dollar_expansions_of_the_block_pass) ... ok
+test_every_row_is_checked_by_its_exact_path (__main__.FilesMode.test_every_row_is_checked_by_its_exact_path) ... ok
+test_main_exits_1_on_a_files_defect (__main__.FilesMode.test_main_exits_1_on_a_files_defect) ... ok
+test_malformed_or_absent_files_entries_fail (__main__.FilesMode.test_malformed_or_absent_files_entries_fail) ... ok
+test_the_clean_files_fixture_passes (__main__.FilesMode.test_the_clean_files_fixture_passes) ... ok
+test_the_name_outside_a_dollar_expansion_fails (__main__.FilesMode.test_the_name_outside_a_dollar_expansion_fails) ... ok
+test_the_same_path_as_active_and_active_files_fails_in_either_order (__main__.FilesMode.test_the_same_path_as_active_and_active_files_fails_in_either_order) ... ok
+test_unlisted_export_indented_or_appended_forms_are_covered (__main__.FilesMode.test_unlisted_export_indented_or_appended_forms_are_covered) ... ok
+test_every_active_package_is_current_at_head (__main__.RealRepository.test_every_active_package_is_current_at_head) ... ok
+test_moving_one_pinned_blob_in_a_synthetic_commit_fails (__main__.RealRepository.test_moving_one_pinned_blob_in_a_synthetic_commit_fails)
+The director's mutant on real inputs: a commit (never checked out, no ref) whose tree is HEAD's with one ... ok
+test_the_eav139_order3_connects_are_active_files (__main__.RealRepository.test_the_eav139_order3_connects_are_active_files)
+The director's 2026-12-17 ask: the order 3 job and stage connects are pinned in FILES mode (their shas are ... ok
+test_main_exits_1_on_a_defect_and_0_when_clean (__main__.Revisions.test_main_exits_1_on_a_defect_and_0_when_clean) ... ok
+test_the_check_reads_the_commit_not_the_working_tree (__main__.Revisions.test_the_check_reads_the_commit_not_the_working_tree) ... ok
+test_a_connect_without_exactly_one_sl_pin_fails (__main__.Rules.test_a_connect_without_exactly_one_sl_pin_fails) ... ok
+test_a_login_without_a_sums_block_fails (__main__.Rules.test_a_login_without_a_sums_block_fails) ... ok
+test_a_malformed_pin_line_fails (__main__.Rules.test_a_malformed_pin_line_fails) ... ok
+test_a_moved_pinned_blob_fails_naming_its_exact_path (__main__.Rules.test_a_moved_pinned_blob_fails_naming_its_exact_path) ... ok
+test_a_path_pinned_twice_fails (__main__.Rules.test_a_path_pinned_twice_fails) ... ok
+test_a_pin_of_a_symlink_fails (__main__.Rules.test_a_pin_of_a_symlink_fails) ... ok
+test_a_pin_of_an_absent_path_fails (__main__.Rules.test_a_pin_of_an_absent_path_fails) ... ok
+test_a_stale_fetch_pin_in_the_connect_fails (__main__.Rules.test_a_stale_fetch_pin_in_the_connect_fails) ... ok
+test_a_stale_login_pin_in_the_connect_fails (__main__.Rules.test_a_stale_login_pin_in_the_connect_fails) ... ok
+test_an_empty_sums_block_fails (__main__.Rules.test_an_empty_sums_block_fails) ... ok
+test_an_unclosed_sums_block_fails (__main__.Rules.test_an_unclosed_sums_block_fails) ... ok
+test_same_basename_in_two_directories_is_two_blobs (__main__.Rules.test_same_basename_in_two_directories_is_two_blobs) ... ok
+test_same_basename_pins_swapped_between_directories_fail (__main__.Rules.test_same_basename_pins_swapped_between_directories_fail) ... ok
+test_the_clean_fixture_passes (__main__.Rules.test_the_clean_fixture_passes) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 4.268s
+
+OK

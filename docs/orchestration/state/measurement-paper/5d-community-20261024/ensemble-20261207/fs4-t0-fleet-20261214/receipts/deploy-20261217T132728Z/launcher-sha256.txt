@@ -1,0 +1,1 @@
+c847330a9caee564e89632c8d84331e615e780ca86ec25e48c11e91b45e7bb66  /home/agent/wt-power-predicate/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/connect_fs4_t0.sh

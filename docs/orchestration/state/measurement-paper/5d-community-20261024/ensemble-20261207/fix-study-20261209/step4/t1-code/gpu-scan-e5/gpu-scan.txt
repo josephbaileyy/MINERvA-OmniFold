@@ -1,0 +1,42 @@
+# HEAD e9d99bcebd655469707043f542d44f6e5c3b5798 (the scan reads the working tree, clean at this head); 2026-12-16T13:09:29Z
+# command: python3 -I docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t1-code/gpu-scan-e5/gpu_scan.py <repo root>
+roots missing: []
+closure (46 modules): 2d-unfolding/unfold_2d_omnifold_unbinned.py nd-unfolding/adopt_unified_5d.py nd-unfolding/eavail_pion_mass.py nd-unfolding/estimator_stability_analyze.py nd-unfolding/estimator_stability_probe.py nd-unfolding/fb_pilot_edges.py nd-unfolding/fb_pilot_gates.py nd-unfolding/fb_pilot_probe.py nd-unfolding/fb_pilot_s.py nd-unfolding/fd_f0_regrade.py nd-unfolding/flux_universe.py nd-unfolding/fs4_manifest.py nd-unfolding/fs4_readout.py nd-unfolding/fs4_t0_entry.py nd-unfolding/fs4_t0_queue.py nd-unfolding/fs4_t1_entry.py nd-unfolding/fs4_t1_members.py nd-unfolding/fs4_t1_queue.py nd-unfolding/fs4t1_manifest.py nd-unfolding/fs4t1_readout.py nd-unfolding/omnifold_nn_core.py nd-unfolding/p4_lib.py nd-unfolding/project_cov_nd.py nd-unfolding/rounding_mechanism_probe.py nd-unfolding/s1_assemble.py nd-unfolding/s5c_assemble.py nd-unfolding/s5c_coverage.py nd-unfolding/s5c_pseudo.py nd-unfolding/s5c_samplesize.py nd-unfolding/s5c_unfold.py nd-unfolding/s5e_analyze_candidate.py nd-unfolding/s5e_candidate.py nd-unfolding/s5e_deform.py nd-unfolding/s5e_trace.py nd-unfolding/s5n_pseudo.py nd-unfolding/s5p_nullexp.py nd-unfolding/s5p_numerics.py nd-unfolding/s5p_stage1_inspect.py nd-unfolding/s5p_truths.py nd-unfolding/s5p_universe.py nd-unfolding/seed_offset_policy.py nd-unfolding/unfold_nd_omnifold_unbinned.py nd-unfolding/uq_math.py nd-unfolding/xsec_nd.py nd-unfolding/z_assembly.py nd-unfolding/z_contract.py
+external packages: ROOT __future__ argparse array ast calendar contextlib dataclasses fcntl fnmatch gc glob gzip hashlib heapq importlib inspect io itertools json lightgbm math numpy omnifold os pathlib platform pvl_lib re scipy shutil sklearn subprocess sys tempfile tensorflow threading time traceback types typing weakref xgboost zipfile
+
+--- lines naming a GPU/device API:
+2d-unfolding/unfold_2d_omnifold_unbinned.py:400:                  tree_method="hist", device=device)
+2d-unfolding/unfold_2d_omnifold_unbinned.py:406:             d["device"] = "gpu"
+2d-unfolding/unfold_2d_omnifold_unbinned.py:1484:                           "tree_method='hist'; supports GPU via --device. "
+2d-unfolding/unfold_2d_omnifold_unbinned.py:1503:     ap.add_argument("--device", choices=["cpu", "cuda"], default="cpu",
+2d-unfolding/unfold_2d_omnifold_unbinned.py:1505:                           "(default) keeps everything on host. 'cuda' moves "
+2d-unfolding/unfold_2d_omnifold_unbinned.py:1506:                           "the per-tree work to GPU (XGBoost: device='cuda'; "
+2d-unfolding/unfold_2d_omnifold_unbinned.py:1507:                           "LightGBM: device='gpu', requires a GPU-enabled "
+2d-unfolding/unfold_2d_omnifold_unbinned.py:1509:                           "transfer dominates; GPU wins at higher d. Ignored "
+nd-unfolding/omnifold_nn_core.py:5: `import ROOT` at the top, so it cannot be imported under a TensorFlow environment
+nd-unfolding/omnifold_nn_core.py:6: (NERSC `module load tensorflow/2.15.0`). This module is numpy-only at import time and
+nd-unfolding/omnifold_nn_core.py:41:     from tensorflow.keras.layers import Dense, Input
+nd-unfolding/omnifold_nn_core.py:42:     from tensorflow.keras.models import Model
+nd-unfolding/omnifold_nn_core.py:75:         import tensorflow as tf
+nd-unfolding/omnifold_nn_core.py:76:         from tensorflow import keras
+nd-unfolding/omnifold_nn_core.py:94:         from tensorflow import keras
+nd-unfolding/project_cov_nd.py:270:     # WHY NOT `required=True`: `sbatch_project_5d_to_4d_candidate_gpu.sh:15` already calls this
+nd-unfolding/seed_offset_policy.py:253:     # sbatch_bootstrap_5d_gpu.sh:5 `--array=1-100`, :40 `--seed ${SLURM_ARRAY_TASK_ID}`
+nd-unfolding/seed_offset_policy.py:320:     # sbatch_bootstrap_5d_gpu.sh:5,40 -- replica 42 has always drawn its Poisson weights from seed 42
+nd-unfolding/seed_offset_policy.py:544:     "nd-unfolding/sbatch_sweep_bank_5d_run_bkgaware_gpu.sh",
+nd-unfolding/seed_offset_policy.py:548:     "nd-unfolding/sbatch_bootstrap_5d_gpu.sh",
+nd-unfolding/seed_offset_policy.py:550:     "nd-unfolding/sbatch_unfold_5d_detector_bkgaware_gpu.sh",
+nd-unfolding/seed_offset_policy.py:654: #: `sbatch_finalize_5d_bkgaware_gpu.sh` is here because its own header reuses the ARCHIVE's C_stat/C_ML
+nd-unfolding/seed_offset_policy.py:660: #: `sbatch_mii_estimator_scan_5d_bkgaware_gpu.sh` both source `lib_member_resume.sh` and call
+nd-unfolding/seed_offset_policy.py:668:     "sbatch_finalize_5d_bkgaware_gpu.sh",
+nd-unfolding/seed_offset_policy.py:669:     "sbatch_mii_estimator_scan_5d_bkgaware_gpu.sh",
+
+--- every 'device'/'device_type' key in a dict literal, a call keyword, or a subscript store:
+2d-unfolding/unfold_2d_omnifold_unbinned.py:2104: keyword device=args.device
+2d-unfolding/unfold_2d_omnifold_unbinned.py:400: keyword device=device
+2d-unfolding/unfold_2d_omnifold_unbinned.py:406: subscript ['device']
+2d-unfolding/unfold_2d_omnifold_unbinned.py:2041: keyword device=args.device
+nd-unfolding/s5e_trace.py:417: keyword device='cpu'
+nd-unfolding/s5n_pseudo.py:273: keyword device='cpu'
+nd-unfolding/unfold_nd_omnifold_unbinned.py:1137: keyword device=args.device
+nd-unfolding/unfold_nd_omnifold_unbinned.py:1095: keyword device=args.device

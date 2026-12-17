@@ -1,0 +1,32 @@
+test_a_symlinked_staged_top_refuses (__main__.Exact.test_a_symlinked_staged_top_refuses) ... ok
+test_an_unreadable_directory_refuses_by_its_error (__main__.Exact.test_an_unreadable_directory_refuses_by_its_error) ... ok
+test_each_departure_refuses (__main__.Exact.test_each_departure_refuses) ... ok
+test_exact_tree_passes (__main__.Exact.test_exact_tree_passes) ... ok
+test_the_coreutils_member_check_alone (__main__.Exact.test_the_coreutils_member_check_alone) ... ok
+test_the_count_is_the_member_count_plus_8 (__main__.Exact.test_the_count_is_the_member_count_plus_8) ... ok
+test_a_dotdot_list_entry_stops (__main__.Stage.test_a_dotdot_list_entry_stops) ... ok
+test_a_dotdot_member_stops (__main__.Stage.test_a_dotdot_member_stops) ... ok
+test_a_link_member_anywhere_stops (__main__.Stage.test_a_link_member_anywhere_stops) ... ok
+test_a_list_off_its_sha_stops (__main__.Stage.test_a_list_off_its_sha_stops) ... ok
+test_a_member_off_its_digest_stops (__main__.Stage.test_a_member_off_its_digest_stops) ... ok
+test_a_missing_original_uses_a_fallback_with_the_digest (__main__.Stage.test_a_missing_original_uses_a_fallback_with_the_digest) ... ok
+test_a_named_member_absent_from_the_archive_stops (__main__.Stage.test_a_named_member_absent_from_the_archive_stops) ... ok
+test_a_reference_with_no_good_copy_stops_before_hpss (__main__.Stage.test_a_reference_with_no_good_copy_stops_before_hpss) ... ok
+test_a_root_outside_the_pattern_stops (__main__.Stage.test_a_root_outside_the_pattern_stops) ... ok
+test_a_source_under_a_symlinked_dir_is_refused (__main__.Stage.test_a_source_under_a_symlinked_dir_is_refused) ... ok
+test_a_source_whose_lstat_fails_falls_back (__main__.Stage.test_a_source_whose_lstat_fails_falls_back) ... ok
+test_a_symlinked_source_is_refused (__main__.Stage.test_a_symlinked_source_is_refused) ... ok
+test_a_tar_that_is_not_gnu_tar_stops (__main__.Stage.test_a_tar_that_is_not_gnu_tar_stops) ... ok
+test_a_wrong_tar_digest_stops_before_extracting (__main__.Stage.test_a_wrong_tar_digest_stops_before_extracting) ... ok
+test_an_absolute_member_stops (__main__.Stage.test_an_absolute_member_stops) ... ok
+test_an_existing_staged_dir_stops (__main__.Stage.test_an_existing_staged_dir_stops) ... ok
+test_hsi_and_tar_never_read_the_script_from_stdin (__main__.Stage.test_hsi_and_tar_never_read_the_script_from_stdin) ... ok
+test_not_a_login_node_stops (__main__.Stage.test_not_a_login_node_stops) ... ok
+test_originals_keep_their_atime (__main__.Stage.test_originals_keep_their_atime) ... ok
+test_pass (__main__.Stage.test_pass) ... ok
+test_tar_options_from_the_environment_are_cleared (__main__.Stage.test_tar_options_from_the_environment_are_cleared) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 1.643s
+
+OK

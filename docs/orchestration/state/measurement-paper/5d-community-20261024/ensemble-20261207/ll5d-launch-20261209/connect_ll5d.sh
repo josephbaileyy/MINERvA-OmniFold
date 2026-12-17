@@ -4,11 +4,13 @@
 # scripts sent and their pins, the OUT root, the blinding scan's rows and the cert reads differ (test_ll5d_scripts.Pins
 # checks the whole file against the committed launcher-vs-repilot.diff).
 #   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> debug  <M> <rerun|new|validation> [--check-only]
-#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <rerun|new|validation> <receipt> [--check-only]
+#   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <rerun|new|validation> <receipt> [tasks=K,...] [--check-only]
 #   connect_ll5d.sh <sha256 of this file named in the GO> <cov2d window token> fetch  <PW name> [--check-only]
 # debug sends ll5d_login.sh as `bash -s <M> debug <set>` (the debug-QOS smoke in a fresh debug PW); submit sends it as
 # `bash -s <M> submit <set> <receipt>` (receipt = <debug PW>/debug/debug-run.json:<sha256>, the smoke's, named in the
-# submit GO after its OUT is committed on main); fetch sends ll5d_fetch.sh as `bash -s fetch <PW name>` (read-only:
+# submit GO after its OUT is committed on main), with tasks=K,... appended when given (1 to 8 task numbers; the login
+# STOPs unless they are strictly increasing and below the plan's n_tasks: the director's ruling (A), 2026-12-16);
+# fetch sends ll5d_fetch.sh as `bash -s fetch <PW name>` (read-only:
 # records, logs, sacct, a manifest; no npz). Each script goes on stdin as the private snapshot whose bytes were hashed
 # against its pin; nothing else is sent. ssh runs with NO config file (-F /dev/null). Runs only on the director's GO
 # for THIS file's sha and that mode (and its M, set and receipt), inside cov2d's held window.
@@ -106,8 +108,8 @@ esac
 # <<< fleet portability
 SL=$HERE/ll5d_login.sh
 SF=$HERE/ll5d_fetch.sh
-SL_SHA=48283d8110a2ee0d717498f9df475bde72349e21eb6bcc7675257a90f236b0d2
-SF_SHA=d5a3f62b74c701a01627dd3b4bbef9a80bd87b1ba0b81c6db04d05763c9194a6
+SL_SHA=35a06728b6842d2cd7b08b89dae6e34db49230ae830f3b6596a43fc35d0eee66
+SF_SHA=7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -116,18 +118,25 @@ case "$MODE" in
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           [[ "$SET" =~ ^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }
           RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M debug $SET" ;;
-  submit) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> submit <M> <set> <receipt> [--check-only]"; exit 2; }
-          M=$4; SET=$5; REC=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+  submit) TASKS=; FLAG=
+          if [ "$#" -eq 6 ]; then :
+          elif [ "$#" -eq 7 ] && [ "$7" = --check-only ]; then FLAG=$7
+          elif [ "$#" -eq 7 ] && [[ "$7" == tasks=* ]]; then TASKS=$7
+          elif [ "$#" -eq 8 ] && [[ "$7" == tasks=* ]] && [ "$8" = --check-only ]; then TASKS=$7; FLAG=$8
+          else echo "REFUSED: usage: <sha> <token> submit <M> <set> <receipt> [tasks=K,...] [--check-only]"; exit 2; fi
+          [ -z "$TASKS" ] || [[ "$TASKS" =~ ^tasks=(0|[1-9][0-9]{0,3})(,(0|[1-9][0-9]{0,3})){0,7}$ ]] \
+            || { echo "REFUSED: $TASKS is not tasks= with 1 to 8 comma-separated task numbers"; exit 2; }
+          M=$4; SET=$5; REC=$6; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           [[ "$SET" =~ ^(rerun|new|validation)$ ]] || { echo "REFUSED: set must be rerun, new or validation"; exit 2; }
           [[ "$REC" =~ ^$PS/ensemble-debug-ll5d-$SET-[0-9]{8}T[0-9]{6}Z/debug/debug-run[.]json:[0-9a-f]{64}$ ]] \
             || { echo "REFUSED: the receipt is not <a debug PW of set $SET>/debug/debug-run.json:<sha256>"; exit 2; }
-          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $SET $REC" ;;
+          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M submit $SET $REC${TASKS:+ $TASKS}" ;;
   fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
           PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
           [[ "$PWN" =~ ^ensemble-(debug-)?ll5d-(rerun|new|validation)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an ll5d PW name"; exit 2; }
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
-  *) echo "REFUSED: usage: <sha> <token> debug <M> <set> | submit <M> <set> <receipt> | fetch <PW name> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> debug <M> <set> | submit <M> <set> <receipt> [tasks=K,...] | fetch <PW name> [--check-only]"; exit 2 ;;
 esac
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }

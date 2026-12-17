@@ -1,0 +1,11 @@
+read: subset-rerun r2 (ens-build; the ONE delta read allowed after r1, the director's ruling (A) 2026-12-16)
+packet: git archive of 5e4088a6eb820f9f74e63137d5495f46d49fa449 (verify_ll5d_class.py, test_verify_ll5d_class.py, mutants_verify.py, run_ll5d_launch.py, ll5d_fetch.sh, check_packing.py) + DELTA.diff (4e3022f9..5e4088a6, the package dir without read-subset-r1/) + R1-REPORT.txt + R1-DISPOSITIONS.txt + CONTEXT.txt (read-subset-r1's) + HEAD.txt; listing packet-manifest.txt
+filter: hub/outside_read.sh (P01): PASS (p01-filter.txt)
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: outside_read.sh <pkt> <rec> -- env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <pkt> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <dir>/last.md "$(cat prompt.txt)"   (stdin /dev/null, cwd <pkt>)
+start 2026-12-16T08:09:55Z
+rc=0 end 2026-12-16T08:13:34Z
+rc: 0; last.md 5402 bytes, copied here as report.txt; codex.err: no limit error (its "limit" matches are echoed code: time_limit, TimelimitRaw); tail "VERDICT: REVISE (2, 3, 4, 5, 6) / tokens used 108,701"
+verdict: REVISE (items 2-6; item 1 CLOSED); dispositions DISPOSITIONS.txt. No further read: the director's process allows at most one delta read.

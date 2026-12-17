@@ -1,0 +1,1441 @@
+host nid008440 start 2026-12-17T14:49:45Z job 63364202 root /pscratch/sd/j/josephrb/eav139-order3-20261215
+deploy head 94fec68b5afd497c4df86fd8e7fb5f9334ffdb3c; inputs.json da9485ec66c01dce6dea4a28f9692174f9bb568761de445a0f6b63629370fc00
+shim: libcrypto.so.10 libpcre.so.0 libpcre.so.0.0.1 libpcreposix.so.0 libpcreposix.so.0.0.0 libssl.so.10 
+ENV PROBE OK 2026-12-17T14:49:59Z
+macros 135 01e89fb215f1641554b750377e33ba01c1f4bc9462ccd45ae969a4499dbd9b81 139 f4d79daca331cbb702a4deea889e00513e774b270a92fc3836f85e22ae690a8e
+python /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
+VERIFY before OK n=123
+C-NULL PASS p1 385d5ba62bca7252988a32c75cecb42a8ab5e710348da0fb440998b65deefc01 supp 2a4ad5520c97ffc48095f06f007a8bdf393f19a28e42854e3feccf76ea830f2f 2026-12-17T14:52:24Z
+FLATTEN 139 OK 2026-12-17T14:55:57Z
+4438e38a8cf924662ae2cc1acd503c531a8126fe1179a5cd43aa59d023a3ffa3  /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p1.root
+20f99cee20c895fa2cff688f898c211e1f5b16c4d05693e95802cce7063072cd  /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p2.root
+f593f5ebc63b567ced59904b0cae35c5d6b1b311ce2fef669323c816f2e7d8cd  /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p3.root
+d59ad030a5757d8af4b41d9548676622bb3db74b4ce8ceeeaa78359b3bccbb4b  /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p4.root
+78cb3dec4426b549f28b8a8cbe2649a496ead599474fcdc34677f9689a34439a  /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p5.root
+621c2fc9817df1170d6dc79abb649a3403b3c894c6591369c644fb16e5e0ae20  /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p6.root
+e4471c92185d674066e0d71c450c0e310b60297870c5a6f0bfcd480e026e6d49  /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p7.root
+989cc12b082c2ba673e6008a3582b21df69b6a4ad5a9a3b79dd0bb65032557e6  /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p8.root
+55fa7cceaa6ab99dca2f5efb8d0dc49a650d3cfdb7e72625e87be5941d33b4f3  /pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/supp/nuwro/nuwro_supp_flat5d.root
+d68f067eef59bef3b9e8353ad6b41875ddd021e53028377394050dfe55f67a16  /pscratch/sd/j/josephrb/eav139-order3-20261215/cnull/cnull_p1.root
+3a0a5e55acca3714e59c9df3940525f088f45bf8df9b75c5351e91aa87279f13  /pscratch/sd/j/josephrb/eav139-order3-20261215/cnull/cnull_supp.root
+{
+ "generator": "genie_cv",
+ "n_in_ps": 938141,
+ "n_in_grid": 938141,
+ "range": {
+  "pt": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0014066993594377076,
+   "max": 4.028424393436187
+  },
+  "pz": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 1.500007111325272,
+   "max": 47.34720474259035
+  },
+  "eavail": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 46.79601130357899
+  },
+  "q3": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.04728284765233716,
+   "max": 47.456836171761964
+  },
+  "W": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 9.07940476117417
+  }
+ },
+ "validation": {
+  "recomputed_3d_vs_committed_3d": {
+   "max_rel_diff_nonzero_bins": 4.83106212491108,
+   "n_bins": 1568,
+   "n_ref_zero": 282,
+   "n_zero_mismatch": 64,
+   "bitwise_equal": false
+  },
+  "recomputed_eavailW_vs_committed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.05544619422572173,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_3d": {
+   "max_rel_diff_nonzero_bins": 4.83106212491108,
+   "n_bins": 1568,
+   "n_ref_zero": 282,
+   "n_zero_mismatch": 64,
+   "bitwise_equal": false,
+   "chi2_equal_stats_approx": 1831.6591906877547,
+   "ndf": 1274
+  },
+  "5d_marginal_vs_committed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.055446194225720905,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_recomputed_3d": {
+   "max_rel_diff_nonzero_bins": 5.311754541554912e-16,
+   "n_bins": 1568,
+   "n_ref_zero": 294,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_recomputed_eavailW": {
+   "max_rel_diff_nonzero_bins": 1.7229825591515925e-15,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "integrated_sigma_cm2": {
+   "5d_grid": 2.444640482534607e-38,
+   "committed_3d": 2.516697481511018e-38,
+   "committed_eavailW": 2.444640482534607e-38,
+   "5d_stat_rel_err": 0.0010324426615690343
+  }
+ },
+ "normalisation": {
+  "convention": "genie_to_xsec3d.py / gen_to_xsec_eavailW.py: sigma_totcc/13 x N_bin/N_cc",
+  "sigma_totcc_flux_avg_per_nucleon_cm2": 3.867551373548918e-38,
+  "sigma_info": "<sigmaCC>_CH=50.278e-38 cm^2, /13 nucleon",
+  "N_events_in_file": 2000000,
+  "N_cc": 1484189,
+  "N_nonMEC_cc": 1484189,
+  "f_MEC": 0.0,
+  "per_event_xsec_cm2": 2.605834818576959e-44,
+  "graphs": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root",
+  "flux": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root",
+  "flux_hist": "flux_numu"
+ },
+ "diagnostics": {
+  "reader_parity": {
+   "n_checked": 20000,
+   "n_mismatch": 0
+  },
+  "gst_Q2_vs_lab_Q2_max_absdiff_GeV2": 0.0,
+  "gst_Q2_vs_lab_Q2_max_reldiff": 0.0,
+  "W_struck_nucleon_mass": {
+   "n": 938141,
+   "n_W2_negative_nan_in_CVUniverse": 29,
+   "n_W_bin_changes": 1438,
+   "max_abs_dW_GeV": 0.07935219322514908
+  }
+ }
+}
+{
+ "generator": "genie_mec",
+ "n_in_ps": 960128,
+ "n_in_grid": 960128,
+ "range": {
+  "pt": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0010845785770186073,
+   "max": 3.777223988303955
+  },
+  "pz": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 1.5000039357004995,
+   "max": 48.23296716705123
+  },
+  "eavail": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 42.76395331760377
+  },
+  "q3": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.04786440615405455,
+   "max": 44.92700271542944
+  },
+  "W": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 9.055049716525144
+  }
+ },
+ "validation": {
+  "recomputed_3d_vs_committed_3d": {
+   "max_rel_diff_nonzero_bins": 1.0,
+   "n_bins": 1568,
+   "n_ref_zero": 288,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "recomputed_eavailW_vs_committed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.05267694665261959,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_3d": {
+   "max_rel_diff_nonzero_bins": 1.0,
+   "n_bins": 1568,
+   "n_ref_zero": 288,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.08379797262489234,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_recomputed_3d": {
+   "max_rel_diff_nonzero_bins": 4.3394680785695454e-16,
+   "n_bins": 1568,
+   "n_ref_zero": 288,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_recomputed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.029563700498271287,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_eavailW_x_Nnonmec_over_Ncc": {
+   "max_rel_diff_nonzero_bins": 0.0526769466526209,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "integrated_sigma_cm2": {
+   "5d_grid": 2.55629760529054e-38,
+   "committed_3d": 2.55629760529054e-38,
+   "committed_eavailW": 2.4828940686752924e-38,
+   "5d_stat_rel_err": 0.001020552691581296
+  }
+ },
+ "normalisation": {
+  "convention": "genie_mec_to_xsec3d.py: sigma_totcc/13 / N_nonMEC per event (3D convention)",
+  "sigma_totcc_flux_avg_per_nucleon_cm2": 3.867551373548918e-38,
+  "sigma_info": "<sigmaCC>_CH=50.278e-38 cm^2, /13 nucleon",
+  "N_events_in_file": 2000000,
+  "N_cc": 1495571,
+  "N_nonMEC_cc": 1452626,
+  "f_MEC": 0.028714785189068257,
+  "per_event_xsec_cm2": 2.6624550115094446e-44,
+  "graphs": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root",
+  "flux": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root",
+  "flux_hist": "flux_numu",
+  "factor_to_eavailW_band_convention": 0.9712852148109318
+ },
+ "diagnostics": {
+  "reader_parity": {
+   "n_checked": 20000,
+   "n_mismatch": 0
+  },
+  "gst_Q2_vs_lab_Q2_max_absdiff_GeV2": 0.0,
+  "gst_Q2_vs_lab_Q2_max_reldiff": 0.0,
+  "W_struck_nucleon_mass": {
+   "n": 960128,
+   "n_W2_negative_nan_in_CVUniverse": 37,
+   "n_W_bin_changes": 1449,
+   "max_abs_dW_GeV": 0.011234650102561083
+  }
+ }
+}
+{
+ "generator": "nuwro",
+ "n_in_ps": 1261997,
+ "n_in_grid": 1261997,
+ "range": {
+  "pt": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0008564903396495842,
+   "max": 3.54465072070873
+  },
+  "pz": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 1.5000003790342316,
+   "max": 49.548005010319464
+  },
+  "eavail": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 40.33955338302607
+  },
+  "q3": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.014003595362704485,
+   "max": 42.527422662788034
+  },
+  "W": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 8.618410827669159
+  }
+ },
+ "validation": {
+  "recomputed_3d_vs_committed_3d": {
+   "max_rel_diff_nonzero_bins": 1.0,
+   "n_bins": 1568,
+   "n_ref_zero": 253,
+   "n_zero_mismatch": 3,
+   "bitwise_equal": false
+  },
+  "recomputed_eavailW_vs_committed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.07305677074288834,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_3d": {
+   "max_rel_diff_nonzero_bins": 1.0,
+   "n_bins": 1568,
+   "n_ref_zero": 253,
+   "n_zero_mismatch": 3,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.07305677074304189,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_recomputed_3d": {
+   "max_rel_diff_nonzero_bins": 1.925915636019542e-13,
+   "n_bins": 1568,
+   "n_ref_zero": 256,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_recomputed_eavailW": {
+   "max_rel_diff_nonzero_bins": 1.7799166703029793e-12,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "integrated_sigma_cm2": {
+   "5d_grid": 2.344397658564082e-38,
+   "committed_3d": 2.3443976585640628e-38,
+   "committed_eavailW": 2.3443976585653002e-38,
+   "5d_stat_rel_err": 0.0008902018268917617
+  }
+ },
+ "normalisation": {
+  "convention": "nuwro_to_xsec3d.py / nuwro_to_xsec_eavailW.py: sum(weight in bin)/N_total; weight = NuWro flux-avg sigma_CC/nucleon",
+  "N_total": 2000000,
+  "N_cc": 1999767,
+  "weight_mean_cm2": 3.7153775461654117e-38,
+  "weight_unique": 8
+ },
+ "diagnostics": {
+  "flat_parity_vs_existing_nuwro_flat": [
+   {
+    "new": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p1.root",
+    "old": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p1/nuwro_flat.root",
+    "nTotal_equal": true,
+    "branches_bitwise_equal": {
+     "cc": true,
+     "pt": true,
+     "pz": true,
+     "eavail": false,
+     "W": true,
+     "weight": true
+    }
+   },
+   {
+    "new": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p2.root",
+    "old": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p2/nuwro_flat.root",
+    "nTotal_equal": true,
+    "branches_bitwise_equal": {
+     "cc": true,
+     "pt": true,
+     "pz": true,
+     "eavail": false,
+     "W": true,
+     "weight": true
+    }
+   },
+   {
+    "new": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p3.root",
+    "old": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p3/nuwro_flat.root",
+    "nTotal_equal": true,
+    "branches_bitwise_equal": {
+     "cc": true,
+     "pt": true,
+     "pz": true,
+     "eavail": false,
+     "W": true,
+     "weight": true
+    }
+   },
+   {
+    "new": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p4.root",
+    "old": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p4/nuwro_flat.root",
+    "nTotal_equal": true,
+    "branches_bitwise_equal": {
+     "cc": true,
+     "pt": true,
+     "pz": true,
+     "eavail": false,
+     "W": true,
+     "weight": true
+    }
+   },
+   {
+    "new": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p5.root",
+    "old": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p5/nuwro_flat.root",
+    "nTotal_equal": true,
+    "branches_bitwise_equal": {
+     "cc": true,
+     "pt": true,
+     "pz": true,
+     "eavail": false,
+     "W": true,
+     "weight": true
+    }
+   },
+   {
+    "new": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p6.root",
+    "old": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p6/nuwro_flat.root",
+    "nTotal_equal": true,
+    "branches_bitwise_equal": {
+     "cc": true,
+     "pt": true,
+     "pz": true,
+     "eavail": false,
+     "W": true,
+     "weight": true
+    }
+   },
+   {
+    "new": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p7.root",
+    "old": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p7/nuwro_flat.root",
+    "nTotal_equal": true,
+    "branches_bitwise_equal": {
+     "cc": true,
+     "pt": true,
+     "pz": true,
+     "eavail": false,
+     "W": true,
+     "weight": true
+    }
+   },
+   {
+    "new": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/nuwro_flat5d/nuwro_flat5d_p8.root",
+    "old": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p8/nuwro_flat.root",
+    "nTotal_equal": true,
+    "branches_bitwise_equal": {
+     "cc": true,
+     "pt": true,
+     "pz": true,
+     "eavail": false,
+     "W": true,
+     "weight": true
+    }
+   }
+  ],
+  "in_PS_failing_eavailW_W_mask": 0,
+  "in_PS_q3_sentinel": 0,
+  "W_struck_nucleon_mass": {
+   "n": 1261997,
+   "n_W2_negative_nan_in_CVUniverse": 37,
+   "n_W_bin_changes": 1757,
+   "max_abs_dW_GeV": 0.017107716466905676
+  }
+ }
+}
+{
+ "generator": "gibuu",
+ "n_in_ps": 913859,
+ "n_in_grid": 910372,
+ "range": {
+  "pt": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0005253246640382403,
+   "max": 3.1675044250747306
+  },
+  "pz": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 1.500029,
+   "max": 19.90048
+  },
+  "eavail": {
+   "n_nonfinite": 0,
+   "n_below": 3487,
+   "n_above": 0,
+   "min": -0.05626320000000007,
+   "max": 17.495262299999997
+  },
+  "q3": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.011513463577435481,
+   "max": 17.967397039728468
+  },
+  "W": {
+   "n_nonfinite": 0,
+   "n_below": 0,
+   "n_above": 0,
+   "min": 0.0,
+   "max": 5.865683289253588
+  }
+ },
+ "validation": {
+  "recomputed_3d_vs_committed_3d": {
+   "max_rel_diff_nonzero_bins": 0.7330280270738256,
+   "n_bins": 1568,
+   "n_ref_zero": 350,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "recomputed_eavailW_vs_committed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.056582691307387245,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_3d": {
+   "max_rel_diff_nonzero_bins": 0.7330280270738256,
+   "n_bins": 1568,
+   "n_ref_zero": 350,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_committed_eavailW": {
+   "max_rel_diff_nonzero_bins": 0.05658269130738775,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_recomputed_3d": {
+   "max_rel_diff_nonzero_bins": 5.155169022875562e-15,
+   "n_bins": 1568,
+   "n_ref_zero": 350,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "5d_marginal_vs_recomputed_eavailW": {
+   "max_rel_diff_nonzero_bins": 1.4284989096882978e-14,
+   "n_bins": 42,
+   "n_ref_zero": 0,
+   "n_zero_mismatch": 0,
+   "bitwise_equal": false
+  },
+  "integrated_sigma_cm2": {
+   "5d_grid": 2.222716467687007e-38,
+   "committed_3d": 2.222721029388645e-38,
+   "committed_eavailW": 2.2227210293886508e-38,
+   "5d_stat_rel_err": 0.005052253207651308
+  }
+ },
+ "normalisation": {
+  "convention": "gibuu_to_xsec3d.py / gibuu_to_xsec_eavailW.py: sum(perweight in bin)/M x 1e-38, M = number of FinalEvents files",
+  "M_files": 80,
+  "N_events": 1904367
+ },
+ "diagnostics": {
+  "in_PS_enu_not_finite": 0
+ }
+}
+{"out": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d/mnvtune_v1_xsec5d.npz", "total_in_grid": 2.7057017804717253e-38}
+{
+ "generator": "genie_cv",
+ "normalisation": {
+  "convention": "genie_cv: pred = <sigma_CC>_t,<50 * sum_bin r / sum_allCC r",
+  "sigma_CC_t_lt50_per_nucleon_cm2": 4.1828971877817583e-38,
+  "sigma_CC_t_0_100_per_nucleon_cm2_graph_extrapolated_above_50": 4.201319043055612e-38,
+  "sigma_CC_s_per_nucleon_cm2": 3.8673624222916885e-38,
+  "sigma_CC_oldcode_per_nucleon_cm2": 3.867551373548918e-38,
+  "sum_r_normalising_population": 1603635.4178695625,
+  "N_normalising_population": 1484189,
+  "N_events_in_file": 2000000,
+  "N_cc": 1484189,
+  "N_nonMEC_cc": 1484189,
+  "sum_r_allCC": 1603635.4178695625,
+  "sum_r_nonMEC_CC": 1603635.4178695625,
+  "graphs": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root",
+  "flux": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root",
+  "flux_hist": "flux_numu"
+ },
+ "integrated_sigma_cm2": {
+  "before_fix_5d_grid": 2.444640482534607e-38,
+  "after_fix_5d_grid": 2.747830983221078e-38,
+  "after_over_before": 1.1240225312689425,
+  "after_stat_rel_err": 0.0018846806367996544,
+  "frac_pz_ge_6_before": 0.17683056171726855,
+  "frac_pz_ge_6_after": 0.270813157763221
+ },
+ "cross_check": {
+  "form": "unnormalized: <sigma_CC>_s x sum_bin r / N_pop (N_pop = N_cc for genie_cv, N_nonMEC for genie_mec)",
+  "sigma_s_cm2": 3.8673624222916885e-38,
+  "N_pop": 1484189,
+  "factor_unnormalized_over_selfnormalized": 0.9989738362397924,
+  "mc_rel_error_of_mean_r": 0.0011037718000754698,
+  "pull": -0.9296883288170839,
+  "integrated_sigma_unnormalized_form_cm2": 2.745011258646921e-38
+ },
+ "identity": {
+  "xsec_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "sumw2_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "nevt_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "pass": true
+ },
+ "sampling": [
+  {
+   "population": "non-MEC CC events (all, not only in PS)",
+   "pass": true,
+   "across_p": 0.8282153715910764,
+   "within_p": 0.31237661316472404,
+   "alt_chi2": 126044.16483709394
+  }
+ ]
+}
+{
+ "generator": "genie_mec",
+ "normalisation": {
+  "convention": "genie_mec: pred = sum_bin r * (<sigma_CC>_t,<50 / sum_nonMEC-CC r) (weighted analogue of /pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/genie_mec_to_xsec3d.py)",
+  "sigma_CC_t_lt50_per_nucleon_cm2": 4.1828971877817583e-38,
+  "sigma_CC_t_0_100_per_nucleon_cm2_graph_extrapolated_above_50": 4.201319043055612e-38,
+  "sigma_CC_s_per_nucleon_cm2": 3.8673624222916885e-38,
+  "sigma_CC_oldcode_per_nucleon_cm2": 3.867551373548918e-38,
+  "sum_r_normalising_population": 1572065.7855758413,
+  "N_normalising_population": 1452626,
+  "N_events_in_file": 2000000,
+  "N_cc": 1495571,
+  "N_nonMEC_cc": 1452626,
+  "sum_r_allCC": 1614609.9890516638,
+  "sum_r_nonMEC_CC": 1572065.7855758413,
+  "graphs": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/xsec_graphs.root",
+  "flux": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu.root",
+  "flux_hist": "flux_numu",
+  "factor_to_eavailW_band_convention": 0.973650476731653,
+  "factor_to_eavailW_band_convention_unweighted_prefix": 0.9712852148109318
+ },
+ "integrated_sigma_cm2": {
+  "before_fix_5d_grid": 2.55629760529054e-38,
+  "after_fix_5d_grid": 2.8589308657720583e-38,
+  "after_over_before": 1.1183873348139064,
+  "after_stat_rel_err": 0.0018666944281990978,
+  "frac_pz_ge_6_before": 0.18138310725236637,
+  "frac_pz_ge_6_after": 0.27419953036075356
+ },
+ "cross_check": {
+  "form": "unnormalized: <sigma_CC>_s x sum_bin r / N_pop (N_pop = N_cc for genie_cv, N_nonMEC for genie_mec)",
+  "sigma_s_cm2": 3.8673624222916885e-38,
+  "N_pop": 1452626,
+  "factor_unnormalized_over_selfnormalized": 1.0005863768276466,
+  "mc_rel_error_of_mean_r": 0.0011310516973964061,
+  "pull": 0.5184350361671458,
+  "integrated_sigma_unnormalized_form_cm2": 2.8606072765835907e-38
+ },
+ "identity": {
+  "xsec_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "sumw2_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "nevt_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "pass": true
+ },
+ "sampling": [
+  {
+   "population": "non-MEC CC events (all, not only in PS)",
+   "pass": true,
+   "across_p": 0.27701455625033317,
+   "within_p": 0.5261661660812782,
+   "alt_chi2": 122872.39512321117
+  },
+  {
+   "population": "MEC CC events (no MEC graph: mec_cc graph is 0)",
+   "pass": true,
+   "across_p": 0.11304482249800467,
+   "within_p": 0.743114569192056,
+   "alt_chi2": 922.5357019670885
+  }
+ ]
+}
+{
+ "generator": "nuwro_cv",
+ "normalisation": {
+  "convention": "nuwro: pred = sum_bin w_e r_e / N_total (w_e = NuWro flux-avg sigma over its sampled spectrum; N_total all events)",
+  "N_total": 2000000,
+  "N_cc": 1999767,
+  "weight_mean_cm2": 3.7153729016267545e-38,
+  "weighted_sigma_total_estimate_cm2": 4.026980663790124e-38,
+  "flux": "/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/flux_mefhc_numu_nuwro.root",
+  "flux_hist": "flux_numu"
+ },
+ "integrated_sigma_cm2": {
+  "before_fix_5d_grid": 2.344397658564082e-38,
+  "after_fix_5d_grid": 2.6466894664364637e-38,
+  "after_over_before": 1.128942206868408,
+  "after_stat_rel_err": 0.0017011477213261601,
+  "frac_pz_ge_6_before": 0.17909641858717612,
+  "frac_pz_ge_6_after": 0.2765786492565676
+ },
+ "cross_check": {
+  "form": "self-normalized: w_mean x (<sigma_G,C12>_t,range / <sigma_G,C12>_s) x sum_bin r / sum_all r, with GENIE C12 graphs as the sigma-shape proxy; the ratio primary/self-normalized = mean(r) / (<sigma_G>_t/<sigma_G>_s), a global constant that tests sampling + the proxy shape",
+  "mean_r_all_events": 1.0838516196652916,
+  "genie_C12_proxy_expected_mean_r": 1.0805996804175062,
+  "factor_primary_over_selfnormalized": 1.003009383869639,
+  "mc_rel_error_of_mean_r": 0.0010005794812144371,
+  "pull": 3.0076409981807872
+ },
+ "identity": {
+  "xsec_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "sumw2_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "nevt_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "pass": true
+ },
+ "sampling": [
+  {
+   "population": "all CC events",
+   "pass": true,
+   "across_p": 0.20877939797349662,
+   "within_p": 0.5948048145523255,
+   "alt_chi2": 48558.094547474175
+  },
+  {
+   "population": "CC RES/DIS (dyn 2-5; E-weighted proposal + bias)",
+   "pass": true,
+   "across_p": 0.45432666973589636,
+   "within_p": 0.708633691901589,
+   "alt_chi2": 42981.899044631486
+  },
+  {
+   "population": "CC QEL/COH/MEC (dyn 0,1,6-9; plain proposal)",
+   "pass": true,
+   "across_p": 0.35902346312516964,
+   "within_p": 0.01687241830648598,
+   "alt_chi2": 5563.604833943099
+  }
+ ]
+}
+STEP build genie_cv start
+STEP build genie_cv rc=0 missing=[]
+STEP build genie_mec start
+STEP build genie_mec rc=0 missing=[]
+STEP build nuwro start
+STEP build nuwro rc=0 missing=[]
+STEP build gibuu start
+STEP build gibuu rc=0 missing=[]
+STEP tune_v1 start
+STEP tune_v1 rc=0 missing=[]
+STEP copy phi_t.npz start
+STEP copy phi_t.npz rc=0 missing=[]
+STEP copy phi_t.json start
+STEP copy phi_t.json rc=0 missing=[]
+STEP reweight genie_cv start
+STEP reweight genie_cv rc=0 missing=[]
+STEP reweight genie_mec start
+STEP reweight genie_mec rc=0 missing=[]
+STEP reweight nuwro start
+STEP reweight nuwro rc=0 missing=[]
+STEP supplement genie_cv start
+{
+ "sampling": [
+  [
+   "non-MEC CC events (all)",
+   true,
+   0.9987908274191954,
+   0.6045035861395153
+  ]
+ ],
+ "continuity": [
+  {
+   "E_lo": 40,
+   "E_hi": 45,
+   "sample": "main",
+   "n_events": 84,
+   "sigma_contribution_cm2": 1.8021006561802379e-40,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.21039255110074e-39,
+   "stat_rel_err": 0.10910894511799618,
+   "cc_mean_muon_pz_over_Enu": 0.48566774689364933,
+   "cc_frac_in_ps_diagnostic": 0.9166666666666666,
+   "sigma_contribution_over_graph_expectation": 0.9329202865171814
+  },
+  {
+   "E_lo": 45,
+   "E_hi": 50,
+   "sample": "main",
+   "n_events": 47,
+   "sigma_contribution_cm2": 1.157623076047362e-40,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 5.306655708047943e-39,
+   "stat_rel_err": 0.14586499149789456,
+   "cc_mean_muon_pz_over_Enu": 0.38975068860270917,
+   "cc_frac_in_ps_diagnostic": 0.8297872340425532,
+   "sigma_contribution_over_graph_expectation": 0.7982003666040564
+  },
+  {
+   "E_lo": 50,
+   "E_hi": 55,
+   "sample": "supp",
+   "n_events": 36989,
+   "sigma_contribution_cm2": 9.030764840832846e-41,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.643156636463873e-39,
+   "stat_rel_err": 0.005199525408980016,
+   "cc_mean_muon_pz_over_Enu": 0.5191748271579623,
+   "cc_frac_in_ps_diagnostic": 0.9410905945010679,
+   "sigma_contribution_over_graph_expectation": 1.0003343254449972
+  },
+  {
+   "E_lo": 55,
+   "E_hi": 60,
+   "sample": "supp",
+   "n_events": 16759,
+   "sigma_contribution_cm2": 4.091664764322303e-41,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.621152933368862e-39,
+   "stat_rel_err": 0.007724599106123196,
+   "cc_mean_muon_pz_over_Enu": 0.5197892348272929,
+   "cc_frac_in_ps_diagnostic": 0.9458798257652604,
+   "sigma_contribution_over_graph_expectation": 0.9980619397757288
+  }
+ ],
+ "pz": {
+  "ratio_to_mnvtune_full": [
+   1.0239640558002112,
+   1.0174524912652865,
+   1.0329105922030337,
+   1.0413780166349456,
+   1.0376789110948248,
+   1.0377195848754481,
+   1.0327320295449252,
+   1.0179434390855686,
+   0.9990329909912723,
+   0.9906849785658406,
+   1.0009868680384906,
+   1.0321722106836202,
+   1.0287785114202985,
+   0.9951450783091158,
+   0.9858827101277157,
+   0.7904478050567367
+  ],
+  "supplement_share_of_full": [
+   0.00038733063913398317,
+   0.0003554292593109715,
+   0.0002978021540110886,
+   0.0003148175231158588,
+   0.0003572471799851647,
+   0.0004088490488692836,
+   0.00045213354155283303,
+   0.0006092280652768409,
+   0.001015864481376892,
+   0.0020253299330855734,
+   0.004102405578022021,
+   0.006693588723954566,
+   0.013618022157070751,
+   0.029297521203614726,
+   0.09485607455864534,
+   0.7397508745628231
+  ],
+  "supplement_stat_rel_err": [
+   0.07474350927519359,
+   0.06178020632152155,
+   0.0588235294117647,
+   0.053760333057047034,
+   0.04981354813867179,
+   0.04708816093480111,
+   0.04642383454426297,
+   0.031219527052723135,
+   0.030178582014172842,
+   0.029172998299578916,
+   0.0282729643226657,
+   0.028432506701809176,
+   0.01279215927422227,
+   0.012698988629324323,
+   0.006225728063646903,
+   0.0067680441828029516
+  ],
+  "affected_bins": [
+   12,
+   13,
+   14,
+   15
+  ],
+  "max_supplement_rel_err_in_affected_bins": 0.01279215927422227
+ },
+ "integrated": {
+  "main_lt50": 2.747830983221078e-38,
+  "full": 2.7644632745513893e-38,
+  "full_over_main": 1.0060528800467978,
+  "full_stat_rel_err": 0.0018734833392202738,
+  "frac_pz_ge_6_main": 0.270813157763221,
+  "frac_pz_ge_6_full": 0.2748982415836072,
+  "mnvtune_v1": 2.705701780471725e-38,
+  "frac_pz_ge_6_mnvtune": 0.28092598501184524
+ },
+ "main_check": {
+  "aligned": true,
+  "bitwise_equal": true,
+  "max_rel_diff_nonzero": 0.0,
+  "n_zero_mismatch": 0
+ },
+ "shares20": {
+  "frac_sigma_in_grid_from_E_gt_20": 0.06959795631482711,
+  "frac_sigma_pz_lt_6_from_E_gt_20": 0.010220039091919122,
+  "event_sum_over_grid_total": 0.9999999999999992
+ },
+ "supp_norm": {
+  "convention": "S_50^100 * N_bin / N_CC",
+  "S_50_100_cm2": 1.8416764017371225e-40,
+  "N_normalising_population": 75433,
+  "N_events_in_file": 100000,
+  "N_cc": 75433,
+  "N_nonMEC_cc": 75433,
+  "r_constant": 0.0004837530877832332,
+  "per_event_xsec_cm2": 2.4414730976324985e-45
+ }
+}
+STEP supplement genie_cv rc=0 missing=[]
+STEP supplement genie_mec start
+{
+ "sampling": [
+  [
+   "non-MEC CC events (all)",
+   true,
+   0.01746346013977804,
+   0.8168203767317386
+  ],
+  [
+   "MEC CC events",
+   true,
+   0.47271680046418496,
+   0.01864851277688144
+  ]
+ ],
+ "continuity": [
+  {
+   "E_lo": 40,
+   "E_hi": 45,
+   "sample": "main",
+   "n_events": 81,
+   "sigma_contribution_cm2": 1.772636556215545e-40,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.108853479840718e-39,
+   "stat_rel_err": 0.11111111111111109,
+   "cc_mean_muon_pz_over_Enu": 0.5448882106241175,
+   "cc_frac_in_ps_diagnostic": 0.9382716049382716,
+   "sigma_contribution_over_graph_expectation": 0.91766716706086
+  },
+  {
+   "E_lo": 45,
+   "E_hi": 50,
+   "sample": "main",
+   "n_events": 50,
+   "sigma_contribution_cm2": 1.2562447086500441e-40,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 5.758746773280491e-39,
+   "stat_rel_err": 0.14142135623730948,
+   "cc_mean_muon_pz_over_Enu": 0.4906728595376141,
+   "cc_frac_in_ps_diagnostic": 0.92,
+   "sigma_contribution_over_graph_expectation": 0.8662016227360055
+  },
+  {
+   "E_lo": 50,
+   "E_hi": 55,
+   "sample": "supp",
+   "n_events": 36949,
+   "sigma_contribution_cm2": 9.065827520355044e-41,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.668949232801551e-39,
+   "stat_rel_err": 0.005202339081313964,
+   "cc_mean_muon_pz_over_Enu": 0.5229458332290476,
+   "cc_frac_in_ps_diagnostic": 0.9419470080381066,
+   "sigma_contribution_over_graph_expectation": 1.0042182048822674
+  },
+  {
+   "E_lo": 55,
+   "E_hi": 60,
+   "sample": "supp",
+   "n_events": 16784,
+   "sigma_contribution_cm2": 4.118131724854233e-41,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.663981904816224e-39,
+   "stat_rel_err": 0.0077188440136804785,
+   "cc_mean_muon_pz_over_Enu": 0.5220760693422493,
+   "cc_frac_in_ps_diagnostic": 0.9447688274547188,
+   "sigma_contribution_over_graph_expectation": 1.0045179100201145
+  }
+ ],
+ "pz": {
+  "ratio_to_mnvtune_full": [
+   1.0379872511967476,
+   1.0533494315035328,
+   1.0540643890973436,
+   1.0681775413197456,
+   1.0806664963547818,
+   1.0754034472754974,
+   1.0690571381739296,
+   1.0716558221199268,
+   1.0608187317369204,
+   1.0387751408690082,
+   1.0639387706970063,
+   1.0717466091965953,
+   1.0799447149147043,
+   1.0354723169337994,
+   1.0087704341013886,
+   0.9148975828658341
+  ],
+  "supplement_share_of_full": [
+   0.00033465624389726145,
+   0.0003252694930458636,
+   0.00028718703991014425,
+   0.0002977467630217798,
+   0.0003438855597081481,
+   0.0004017575610875163,
+   0.000470158923732037,
+   0.0006269152116405679,
+   0.000964078116928056,
+   0.0019675986973019905,
+   0.0037455257183486835,
+   0.006457512648884646,
+   0.012638338512144461,
+   0.027575441024428927,
+   0.09277820895260137,
+   0.6540114039466706
+  ],
+  "supplement_stat_rel_err": [
+   0.08006407690254355,
+   0.06362847629757777,
+   0.0594438298277764,
+   0.05471756551645828,
+   0.04987546680538165,
+   0.0467780269724988,
+   0.04485613040162566,
+   0.030069238966213184,
+   0.03013743873394561,
+   0.028976379389987234,
+   0.0287717668824218,
+   0.028478588590558702,
+   0.012992492508368576,
+   0.01286393102810901,
+   0.006238678298829064,
+   0.006707181165351703
+  ],
+  "affected_bins": [
+   12,
+   13,
+   14,
+   15
+  ],
+  "max_supplement_rel_err_in_affected_bins": 0.012992492508368576
+ },
+ "integrated": {
+  "main_lt50": 2.8589308657720583e-38,
+  "full": 2.8756409016985053e-38,
+  "full_over_main": 1.0058448548464407,
+  "full_stat_rel_err": 0.0018559808452263999,
+  "frac_pz_ge_6_main": 0.27419953036075356,
+  "frac_pz_ge_6_full": 0.278119980382424,
+  "mnvtune_v1": 2.705701780471725e-38,
+  "frac_pz_ge_6_mnvtune": 0.28092598501184524
+ },
+ "main_check": {
+  "aligned": true,
+  "bitwise_equal": true,
+  "max_rel_diff_nonzero": 0.0,
+  "n_zero_mismatch": 0
+ },
+ "shares20": {
+  "frac_sigma_in_grid_from_E_gt_20": 0.06790822279532151,
+  "frac_sigma_pz_lt_6_from_E_gt_20": 0.009236498403930697,
+  "event_sum_over_grid_total": 0.9999999999999989
+ },
+ "supp_norm": {
+  "convention": "N_bin * (S_50^100 / N_nonMEC CC)",
+  "S_50_100_cm2": 1.8416764017371225e-40,
+  "N_normalising_population": 75060,
+  "N_events_in_file": 100000,
+  "N_cc": 75286,
+  "N_nonMEC_cc": 75060,
+  "r_constant": 0.0004837530877832332,
+  "per_event_xsec_cm2": 2.453605651128594e-45,
+  "nonMEC_over_CC": 0.9969981138591505
+ }
+}
+STEP supplement genie_mec rc=0 missing=[]
+STEP supplement nuwro start
+{
+ "sampling": [
+  [
+   "all CC events",
+   true,
+   0.2102728634787971,
+   0.9917359493665862
+  ],
+  [
+   "CC RES/DIS (dyn 2-5)",
+   true,
+   0.19686036474360477,
+   0.9834808359529104
+  ],
+  [
+   "CC QEL/COH/MEC",
+   true,
+   0.7061396916061755,
+   0.6193143912586807
+  ]
+ ],
+ "continuity": [
+  {
+   "E_lo": 40,
+   "E_hi": 45,
+   "sample": "main",
+   "n_events": 144,
+   "sigma_contribution_cm2": 2.20111882646055e-40,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 7.5854874793248e-39,
+   "stat_rel_err": 0.08333710860290837,
+   "cc_mean_muon_pz_over_Enu": 0.5414495477636357,
+   "cc_frac_in_ps_diagnostic": 0.9722222222222222
+  },
+  {
+   "E_lo": 45,
+   "E_hi": 50,
+   "sample": "main",
+   "n_events": 83,
+   "sigma_contribution_cm2": 1.455086364619913e-40,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.670256081001856e-39,
+   "stat_rel_err": 0.10976918091829806,
+   "cc_mean_muon_pz_over_Enu": 0.48145803859094455,
+   "cc_frac_in_ps_diagnostic": 0.9397590361445783
+  },
+  {
+   "E_lo": 50,
+   "E_hi": 55,
+   "sample": "supp",
+   "n_events": 48902,
+   "sigma_contribution_cm2": 8.684290400451392e-41,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.388285203251701e-39,
+   "stat_rel_err": 0.004522063841663703,
+   "cc_mean_muon_pz_over_Enu": 0.5256266163773115,
+   "cc_frac_in_ps_diagnostic": 0.9441373945795464
+  },
+  {
+   "E_lo": 55,
+   "E_hi": 60,
+   "sample": "supp",
+   "n_events": 22100,
+   "sigma_contribution_cm2": 3.9246414839878897e-41,
+   "implied_sigma_per_nucleon_over_E_cm2_per_GeV": 6.350875003424554e-39,
+   "stat_rel_err": 0.006726727939963124,
+   "cc_mean_muon_pz_over_Enu": 0.5232874007535732,
+   "cc_frac_in_ps_diagnostic": 0.9477807971014492
+  }
+ ],
+ "pz": {
+  "ratio_to_mnvtune_full": [
+   1.0083296740005525,
+   0.9820721447122698,
+   0.9771499738798312,
+   0.9861058168077614,
+   0.9898058327852391,
+   0.9902309228890754,
+   0.9847855816487312,
+   0.9749537792120253,
+   0.9714936740011898,
+   0.9753234003863246,
+   0.9742355154510577,
+   0.9879036508710649,
+   0.9827868917237228,
+   1.0134159320815344,
+   1.0301686868013178,
+   0.9779393108269457
+  ],
+  "supplement_share_of_full": [
+   0.00037081282241763853,
+   0.0003240691329387029,
+   0.000299487755639269,
+   0.000320102403482203,
+   0.00033393309843343124,
+   0.00041806241660114667,
+   0.0004965087959755782,
+   0.0006214084467001843,
+   0.000999992883393085,
+   0.001987941155723195,
+   0.0037913318007017044,
+   0.006526188244319022,
+   0.013504501571095248,
+   0.027796662685897807,
+   0.0863757632606255,
+   0.596319718327911
+  ],
+  "supplement_stat_rel_err": [
+   0.06565321642986124,
+   0.05616559563017301,
+   0.05143444998736393,
+   0.04672693135159973,
+   0.04499212706658471,
+   0.04065578140908705,
+   0.03869116162670681,
+   0.026938622922018318,
+   0.026306682088232867,
+   0.025310373177627632,
+   0.02542464180904603,
+   0.02510218561694021,
+   0.01120910010287295,
+   0.011018322176109749,
+   0.005443310539517794,
+   0.005779960588895217
+  ],
+  "affected_bins": [
+   12,
+   13,
+   14,
+   15
+  ],
+  "max_supplement_rel_err_in_affected_bins": 0.01120910010287295
+ },
+ "integrated": {
+  "main_lt50": 2.6466894664364637e-38,
+  "full": 2.662769663799976e-38,
+  "full_over_main": 1.0060755889829278,
+  "full_stat_rel_err": 0.0016909937518287557,
+  "frac_pz_ge_6_main": 0.2765786492565676,
+  "frac_pz_ge_6_full": 0.2806452027901755,
+  "mnvtune_v1": 2.705701780471725e-38,
+  "frac_pz_ge_6_mnvtune": 0.28092598501184524
+ },
+ "main_check": {
+  "aligned": true,
+  "bitwise_equal": true,
+  "max_rel_diff_nonzero": 0.0,
+  "n_zero_mismatch": 0
+ },
+ "shares20": {
+  "frac_sigma_in_grid_from_E_gt_20": 0.07425830333499758,
+  "frac_sigma_pz_lt_6_from_E_gt_20": 0.010517827540619435,
+  "event_sum_over_grid_total": 0.9999999999999987
+ },
+ "supp_norm": {
+  "convention": "sum_bin w_e r / N_total, r = int_50^100 phi_t / Phi_t (constant)",
+  "r_constant": 0.0004837530877832332,
+  "N_total": 100000,
+  "N_cc": 99900,
+  "weight_mean_cm2": 3.6709964648399154e-37,
+  "weight_unique": 1,
+  "S_50_100_nuwro_cm2": 1.7758558751076424e-40,
+  "S_50_100_genie_C12_graph_cm2": 1.888619976193984e-40
+ }
+}
+STEP supplement nuwro rc=0 missing=[]
+STEP gibuu start
+{
+ "identity": {
+  "xsec_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "sumw2_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "nevt_flat": {
+   "bitwise_equal": true,
+   "max_rel_diff_nonzero": 0.0,
+   "n_zero_mismatch": 0
+  },
+  "pass": true
+ },
+ "sampling": [
+  [
+   "all written events with E_nu >= 1.5 GeV (counts)",
+   true,
+   0.1787991658015524,
+   0.1355648356164867
+  ],
+  [
+   "edge-jump test, all written events, edges in (1.5,20.0) GeV, delta=0.1 GeV",
+   true,
+   0.19617114195732546,
+   null
+  ]
+ ],
+ "integrated": {
+  "before": 2.222716467687007e-38,
+  "after": 2.2151498782588368e-38,
+  "after_over_before": 0.9965957918888125,
+  "after_stat_rel_err": 0.005066138547649512,
+  "frac_pz_ge_6_before": 0.23728272209718207,
+  "frac_pz_ge_6_after": 0.2397095985369724
+ },
+ "pz": {
+  "edges": [
+   1.5,
+   2.0,
+   2.5,
+   3.0,
+   3.5,
+   4.0,
+   4.5,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   15.0,
+   20.0,
+   40.0,
+   60.0
+  ],
+  "ratio_to_mnvtune_before": [
+   0.8293139756918753,
+   0.8565448142070599,
+   0.8657983046490122,
+   0.8949069244759391,
+   0.9101316847271983,
+   0.8783771233005652,
+   0.8541365326465824,
+   0.8577813963288575,
+   0.8583702122386407,
+   0.8352407026621881,
+   0.8279795940776968,
+   0.8185313252959007,
+   0.6304750125449334,
+   0.3226809554828301,
+   0.0,
+   0.0
+  ],
+  "ratio_to_mnvtune_after": [
+   0.8174385118414578,
+   0.8485948633588476,
+   0.8567693409179922,
+   0.8865121752769024,
+   0.9009849642268815,
+   0.8717739648687358,
+   0.8501489426557614,
+   0.8600359569904162,
+   0.8690184888720031,
+   0.8483311103223835,
+   0.834373934423556,
+   0.8197285133487852,
+   0.6199963168291299,
+   0.3127481052853659,
+   0.0,
+   0.0
+  ],
+  "after_over_before": [
+   0.9856803765539944,
+   0.9907185815425525,
+   0.9895715160418564,
+   0.9906194164226042,
+   0.9899501130948337,
+   0.9924825473516233,
+   0.995331437260428,
+   1.0026283627404462,
+   1.012405226185088,
+   1.0156726170294048,
+   1.0077228235956492,
+   1.0014626050535715,
+   0.9833796811811687,
+   0.9692177365019835,
+   NaN,
+   NaN
+  ]
+ },
+ "E_gt_cut": {
+  "sigma_CC_phi_t_E_gt_cut_over_0_100_genie_CH_graphs_to_100": 0.05211959901410392,
+  "in_grid_shares_from_E_gt_20_of_other_generators_full_products": {
+   "genie_cv": {
+    "frac_sigma_in_grid_from_E_gt_20": 0.06959795631482711,
+    "frac_sigma_pz_lt_6_from_E_gt_20": 0.010220039091919122,
+    "event_sum_over_grid_total": 0.9999999999999992
+   },
+   "genie_mec": {
+    "frac_sigma_in_grid_from_E_gt_20": 0.06790822279532151,
+    "frac_sigma_pz_lt_6_from_E_gt_20": 0.009236498403930697,
+    "event_sum_over_grid_total": 0.9999999999999989
+   },
+   "nuwro_cv": {
+    "frac_sigma_in_grid_from_E_gt_20": 0.07425830333499758,
+    "frac_sigma_pz_lt_6_from_E_gt_20": 0.010517827540619435,
+    "event_sum_over_grid_total": 0.9999999999999987
+   }
+  },
+  "note": "GiBUU has no E > 20 GeV events; these are the shares the other generators' full (0-100 GeV) predictions put there, overall in the 5D grid and in its p_par < 6 GeV/c part"
+ },
+ "r": [
+  0.8266572376243713,
+  0.9856047858042748,
+  1.2198527537913233
+ ]
+}
+STEP gibuu rc=0 missing=[]
+BUILD OK products=13
+VERIFY after OK n=123
+ORDER3 PASS end 2026-12-17T15:02:54Z

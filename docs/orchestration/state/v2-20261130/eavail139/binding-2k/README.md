@@ -171,6 +171,8 @@ independently, from the launcher's python targets and their import closure.
 - **The products' format.** At 135, `pvl_ratios.load_gen5d` read the same four files that `gen5d_flux_supplement`
   wrote under `s5p-20260926/gen5d_fluxfix/` (`nd-unfolding/pv-ladder/config.json`). Order 3 rebuilds them under
   the same names with the same code (`eav139_order3_build.py:230-231`).
+  At rev 11, GiBUU's `.meta.json` `pz.after_over_before` is NaN in pz bins 14-15 (0/0: GiBUU has no events above
+  20 GeV/c). It is diagnostic only, and no product or config input reads it (KI-148).
 
 ### Tests (`test_connect_2k.py`, output in `tests-connect.txt`)
 

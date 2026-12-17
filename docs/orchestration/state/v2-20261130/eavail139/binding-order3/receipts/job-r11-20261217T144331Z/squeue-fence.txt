@@ -1,0 +1,4 @@
+exempt by the cov2d ack: 63363137|ensll5d_rerun_first|PENDING
+exempt by the cov2d ack: 63363139_224|ensll5d_rerun_repeat|PENDING
+exempt by the cov2d ack: 63363139_169|ensll5d_rerun_repeat|PENDING
+exempt by the cov2d ack: 63363138_[169,224%64]|ensll5d_rerun_main|PENDING

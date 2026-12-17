@@ -54,14 +54,19 @@ DEBUG_NAMES = {"uni": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0"
                "u39": {"S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEfficiency_0", "S1_2p2h_0"},
                "cre": {"mp1s1_zero_b-_j-"},
                "set": {"data_b1_j101"},
-               "c39": {"mp1s1_other_p1_b-_j-"}, "a39": {"data_b1_j101"}}
-#: a job's leading make-table steps (run_arrays_a.table_step: one per table, before any member step) where not one:
-#: none today. cresp139's debug job builds its one debug member's table (one step); its first job builds all 11, but a
-#: class without anchors has its first job skipped below (it runs no member)
-TABLE_STEPS: dict = {}
+               "c39": {"mp1s1_other_p1_b-_j-"}, "a39": {"data_b1_j101"},
+               "l39": {"lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"},
+               "p39": {"5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-"}}
+#: a job's leading make-table steps (run_arrays_a.table_step: one per table, before any member step) where not one.
+#: cresp139's debug job builds its one debug member's table (one step); its first job builds all 11, but a class
+#: without anchors has its first job skipped below (it runs no member), as laterals139's is. The rebind classes (read 2
+#: of the rebind classes, MAJOR): laterals139's smoke builds its 2 debug members' tables; periods139's smoke builds its
+#: 3 (one per period, run_arrays_a.debug_table_steps) and its first job all 4 per-dump tables (PA, PB, PC, ALL) before
+#: the 5b_ALL anchor
+TABLE_STEPS: dict = {"l39": {"debug": 2}, "p39": {"debug": 3, "first": 4}}
 LIVE = ("RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "REQUEUED", "RESIZING")
 #: run_arrays_a.job_names' class tag, cls[:3] (the test binds the two)
-CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39"}
+CLASS_TAGS = {"universes": "uni", "seeds": "see", "universes139": "u39", "cresp135": "cre", "setA": "set", "cresp139": "c39", "setA139": "a39", "laterals139": "l39", "periods139": "p39"}
 ANY_JOB = re.compile(r"ensarra(?:dbg_|_(?:first|main|rep)_)(?P<tag>[a-z0-9]{1,16})")
 
 
@@ -106,6 +111,52 @@ def fetch_sections(raw):
             pre.append(line)
         i = nxt
     return pre, blocks, i
+
+
+def evidence_block(raw: bytes, path: str, pw: str) -> bytes:
+    """The ONE evidence block ``== FILE <path>`` of a fetch whose FILE blocks and log tails interleave (lateral-redump's
+    fetcher, which does not escape its tails, and final-members' fetch_f.sh, which does), read three ways that must
+    agree (read 1 of the rebind classes, MAJOR B):
+    - top level: walking the fetch from its first byte, each ``== FILE`` header's body skipped by its byte count, the
+      path has exactly ONE header, its body that header's byte count, sha256 and newline;
+    - line-anchored: ``== FILE <path> `` begins exactly one line anywhere in the bytes, so a header forged in an
+      unescaped tail, or a forged header whose byte count swallows the real one, refuses (fetch_f's ``|== FILE``
+      escape is not counted);
+    - listed: the fetch's LAST ``== MANIFEST`` section (find's every file under ``pw``) lists the path, relative to
+      ``pw``, at that sha256 and size, so a block for a file the PW does not hold refuses."""
+    key = re.escape(f"== FILE {path} ".encode())
+    if len(re.findall(rb"(?m)^" + key, raw)) != 1:
+        raise Unreadable(f"{path}: not exactly one line begins its == FILE header")
+    top, i = [], 0
+    while i < len(raw):
+        j = raw.find(b"\n", i)
+        nxt = len(raw) if j < 0 else j + 1
+        m = FILE_HEAD.fullmatch(raw[i:nxt].rstrip(b"\n"))
+        if not m:
+            i = nxt
+            continue
+        n = int(m[3])
+        body = raw[nxt:nxt + n]
+        if m[1].decode() == path:
+            if len(body) != n or raw[nxt + n:nxt + n + 1] != b"\n" or hashlib.sha256(body).hexdigest() != m[2].decode():
+                raise Unreadable(f"the block {path} is not its header's bytes, sha256 and newline")
+            top.append(body)
+        i = nxt + n + 1
+    if len(top) != 1:
+        raise Unreadable(f"{path}: {len(top)} top-level blocks, not one")
+    heads = [m.end() for m in re.finditer(rb"(?m)^== MANIFEST[^\n]*\n", raw)]
+    if not heads or not path.startswith(pw + "/"):
+        raise Unreadable(f"{path}: no == MANIFEST section, or the path is not under {pw}")
+    rel, rows = path[len(pw) + 1:], []
+    for line in raw[heads[-1]:].split(b"\n"):
+        if line.startswith(b"end=") or not line:
+            break
+        f = line.split(b"\t")
+        if len(f) == 3 and f[2].decode(errors="replace") == rel:
+            rows.append((f[0].decode(errors="replace"), f[1].decode(errors="replace")))
+    if rows != [(hashlib.sha256(top[0]).hexdigest(), str(len(top[0])))]:
+        raise Unreadable(f"{path}: the MANIFEST does not list {rel} once at the block's sha256 and size")
+    return top[0]
 
 
 def sacct_rows(text):

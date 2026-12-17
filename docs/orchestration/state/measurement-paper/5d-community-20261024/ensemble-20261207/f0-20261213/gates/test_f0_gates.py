@@ -4,6 +4,7 @@
 They read the committed sources through git at HEAD (the generator) and build fixture roots in a private temp dir
 (credit, census, postfetch, job). Nothing touches NERSC. numpy is used only to WRITE fixture npz files; the gates
 read them without it."""
+import datetime
 import hashlib
 import io
 import json
@@ -51,6 +52,30 @@ def sha(b):
 def table_sha():
     with open(TABLE, "rb") as fh:
         return sha(fh.read())
+
+
+def fetch_text(pool, members, walls, jid="5001", state="COMPLETED", rcs=None, pack_rc=0, fetch_rc=0, error=False,
+               pw="eav139-f0-packsmoke-20261217T070000Z", start_members=None):
+    """fetch_f0.sh's output for a packed-smoke PW (its section form: header, exactly `bytes` bytes, a newline)."""
+    t0 = datetime.datetime(2026, 12, 17, 7, 0, 0)
+    name = f"eav139_f0k_{pool}"
+
+    def sec(rel, body):
+        return f"== FILE {rel} sha256={'0' * 64} bytes={len(body.encode())}\n{body}\n"
+    out = [f"host=login01 start=2026-12-17T08:00:00Z PW=/pscratch/sd/j/josephrb/{pw}\n",
+           f"== FILE jobids.txt sha256={'1' * 64} lines=1\n{jid} {name}\n\n", f"job {jid} {name} bound to this PW\n",
+           f"== sacct {jid}\nJobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES\n"
+           f"{jid}|{name}|{state}|0:0|x|y|1|nid1||cpu=1\n"]
+    sm = " ".join(start_members if start_members is not None else members)
+    out.append(sec(f"logs/{name}_{jid}.out", f"host=nid1 node=nid1 job={jid} members={sm} pool={pool} "
+                                            f"start={t0:%Y-%m-%dT%H:%M:%SZ}\nmember lines\npack rc={pack_rc} end=x\n"))
+    for m in members:
+        end = t0 + datetime.timedelta(seconds=walls[m])
+        out.append(sec(f"status/member-{pool}-{m}.rc", f"rc={(rcs or {}).get(m, 0)} end={end:%Y-%m-%dT%H:%M:%SZ}\n"))
+    if error:
+        out.append("FETCH-ERROR job 9 x is not bound to this PW\n")
+    out.append(f"end=2026-12-17T08:01:00Z rc={fetch_rc}\n")
+    return "".join(out).encode()
 
 
 def tmpdir(prefix):
@@ -466,7 +491,7 @@ class Sbatch(unittest.TestCase):
             if f.endswith(".sh"):
                 with open(os.path.join(HERE, f), encoding="utf-8") as fh:
                     n[f] = g.scan(fh.read(), f)
-        self.assertEqual(n, {"sbatch_f0_member.sh": 0})        # the job submits nothing; the launcher is not here yet
+        self.assertEqual(n, {"sbatch_f0_member.sh": 0, "sbatch_f0_pack.sh": 0})   # the jobs submit nothing
         two = "sbatch -A m3246 -C cpu -q debug -t 1 j.sh\nid=$(sbatch -A m3246_g -C gpu -q debug -t 1 j.sh)\n"
         self.assertEqual(g.scan(two, "control"), 2)              # the same scan counts real calls
 
@@ -481,12 +506,345 @@ class Sbatch(unittest.TestCase):
             self.assertEqual(a[a.index("-N") + 1], "1")
         self.assertLessEqual(s["gpu_node_h_max"], 0.25)
 
+    # ---- production (step 4)
+    def prod_table(self):
+        t = g.load_table(TABLE, table_sha())
+        t["producer_commit"] = {c: f"{i + 1}" * 40 for i, c in enumerate(sorted(g.CLASSES))}
+        return t
+
+    PARAMS = {"schema": "f0-step4-params/2", "pool": "cpu", "pack": 4, "time_limit": "01:30:00",
+              "need_kib": 104857600, "smoke_verdict": "docs/orchestration/state/x/packsmoke-verdict.json"}
+
+    def params_file(self, t=None, v=None, f=None, **kw):
+        """(params path, its sha256, verdict path, table, fetch path): a packed-smoke verdict for the params' pool (PASS,
+        the full pack by name, 3000 s per member) unless V overrides its fields, and its fetch measuring the verdict's
+        walls (F: fetch_text overrides)."""
+        t = t if t is not None else self.prod_table()
+        d = tmpdir("f0p-")
+        self.addCleanup(shutil.rmtree, d, True)
+        pool = kw.get("pool", self.PARAMS["pool"])
+        mem = g.packsmoke_lines(t, pool)["members"] if pool in g.POOLS else []
+        vd = {"schema": "f0-packsmoke-verdict/1", "verdict": "PASS", "pool": pool, "pack": g.PACK_MAX.get(pool, 0),
+              "members": mem, "walls_s": {m: 3000 for m in mem}, "fetch": "a" * 40 + ":docs/orchestration/state/x/f"}
+        vd.update(v or {})
+        vraw = json.dumps(vd).encode()
+        vp = os.path.join(d, "v.json")
+        with open(vp, "wb") as fh:
+            fh.write(vraw)
+        prm = {**self.PARAMS, "smoke_verdict_sha256": sha(vraw), **kw}
+        raw = json.dumps(prm).encode()
+        pp = os.path.join(d, "p.json")
+        with open(pp, "wb") as fh:
+            fh.write(raw)
+        fp = os.path.join(d, "fetch.out")
+        ok = isinstance(vd.get("walls_s"), dict) and all(type(x) is int and x > 0 for x in vd["walls_s"].values()) \
+            and sorted(vd["walls_s"]) == sorted(mem)
+        with open(fp, "wb") as fh:
+            fh.write(fetch_text(pool, mem, vd["walls_s"] if ok else {m: 3000 for m in mem}, **(f or {})) if mem else b"")
+        return pp, sha(raw), vp, t, fp
+
+    def test_production_packs_every_member_once_per_class(self):
+        t = self.prod_table()
+        for pool, k, jobs in (("cpu", 4, 30 + 5 + 1 + 20), ("cpu", 1, 222), ("gpu", 2, 60 + 10 + 1 + 40)):
+            out = g.production_lines(t, g.load_params(*self.params_file(t, pool=pool, pack=k)))
+            self.assertEqual((out["jobs"], out["members"]), (jobs, 222), (pool, k))
+            seen = [n for ln in out["lines"] for n in ln["members"]]
+            self.assertEqual(sorted(seen), sorted(m["name"] for m in t["members"]))
+            for ln in out["lines"]:
+                a = ln["argv"]
+                self.assertEqual(g.sbatch_ok(a), pool)
+                self.assertTrue(g.PROD_NAME.fullmatch(ln["name"]))
+                self.assertIn("--hold", a[:a.index("-J")])                   # submitted held, released after read-back
+                self.assertEqual(a[a.index("-q") + 1], "regular")
+                self.assertEqual(a[a.index("-t") + 1], "01:30:00")
+                self.assertEqual(a[a.index("-A") + 1], g.POOLS[pool])
+                self.assertEqual("--gpus-per-node=4" in a, pool == "gpu")
+                self.assertLessEqual(len(ln["members"]), k)
+                self.assertEqual({m["class"] for m in t["members"] if m["name"] in ln["members"]}, {ln["class"]})
+                pc = t["producer_commit"][ln["class"]]
+                if k == 1:
+                    self.assertEqual(a[-6:], ["{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", pc, ln["members"][0], pool])
+                else:
+                    i = a.index("{PW}/job/sbatch_f0_pack.sh")
+                    self.assertEqual(a[i:i + 5], ["{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", pc, pool])
+                    self.assertEqual(a[i + 5:], ln["members"])
+            self.assertEqual(out["node_h_max"], round(jobs * 1.5, 4))
+            self.assertEqual(out["node_h_exact"], f"{jobs * 5400}/3600")      # exact: the iris gate reads this one
+
+    def test_packsmoke_one_node_full_pack(self):
+        t = g.load_table(TABLE, table_sha())
+        for pool, k in (("gpu", 2), ("cpu", 4)):
+            s = g.packsmoke_lines(t, pool)
+            a = s["line"]
+            self.assertEqual(g.sbatch_ok(a), pool)
+            self.assertIn("--hold", a[:a.index("-J")])
+            self.assertEqual((len(s["members"]), s["members"][0], s["name"]), (k, g.SMOKE_MEMBER, f"eav139_f0k_{pool}"))
+            self.assertEqual({m["class"] for m in t["members"] if m["name"] in s["members"]}, {"f0r4"})
+            self.assertEqual((a[a.index("-q") + 1], a[a.index("-t") + 1], a[a.index("-N") + 1]), ("debug", "00:15:00", "1"))
+            i = a.index("{PW}/job/sbatch_f0_pack.sh")
+            self.assertEqual(a[i + 1:i + 5] + a[i + 5:], ["{PW}", "{M}", "{PRODUCER_COMMIT}", pool, *s["members"]])
+            self.assertLessEqual(s["node_h_max"], 0.25)
+        with self.assertRaisesRegex(g.Refused, "pool"):
+            g.packsmoke_lines(t, "knl")
+
+    def test_packsmoke_starts_at_the_smoke_member_even_when_a_name_sorts_before_it(self):
+        t = g.load_table(TABLE, table_sha())
+        m = dict(next(m for m in t["members"] if m["class"] == "f0r4"), name="f4_aaa_s1")   # sorts first (mutant P11)
+        t["members"].append(m)
+        for pool in ("gpu", "cpu"):
+            s = g.packsmoke_lines(t, pool)
+            self.assertEqual(s["members"][0], g.SMOKE_MEMBER)
+            self.assertEqual(s["members"][-1] == "f4_aaa_s1", False)   # wraps only after the names that follow it
+
+    def test_production_refuses_an_unresolved_producer(self):
+        t = self.prod_table()
+        t["producer_commit"]["f0r3"] = None
+        with self.assertRaisesRegex(g.Refused, "f0r3: no producer commit"):
+            g.production_lines(t, g.load_params(*self.params_file(t)))
+
+    def test_production_refuses_a_table_that_is_not_the_222(self):
+        t = self.prod_table()
+        base = next(m for m in t["members"] if m["class"] == "f0r1")
+        for why, extra, msg in (("dup name", dict(base), "names a member twice"),
+                                ("one more in a class", dict(base, name="f1_extra_s1"), "f0r1 has 121 members"),   # P7
+                                ("an unknown class", dict(base, name="f9_x_s1", **{"class": "f0r9"}),        # P8
+                                 "do not cover every member")):
+            with self.subTest(why):
+                tt = dict(t, members=t["members"] + [extra])
+                prm = g.load_params(*self.params_file(t))
+                with self.assertRaisesRegex(g.Refused, msg):
+                    g.production_lines(tt, prm)
+
+    def test_production_params_refusals(self):
+        # the first gate's own message (P1): the later k <= the verdict's pack refuses the same packs
+        bad = {"pack": ({"pack": 5}, "pack 5 is not 1..4 for cpu"), "gpu pack": ({"pool": "gpu", "pack": 4}, "pack 4 is not 1..2 for gpu"),
+               "pack 0": ({"pack": 0}, "pack 0"), "pack bool": ({"pack": True}, "pack True"),
+               "pool": ({"pool": "knl"}, "pool"), "kib": ({"need_kib": 0}, "need_kib"),
+               "kib float": ({"need_kib": 1.5}, "need_kib"), "short tl": ({"time_limit": "01:14:00"}, "under 1.5"),
+               "tl seconds": ({"time_limit": "01:30:30"}, "whole number of minutes"),
+               "tl zero": ({"time_limit": "00:00:00"}, "whole number of minutes"),
+               "tl form": ({"time_limit": "1:30:00"}, "HH:MM:SS"),
+               "verdict abs": ({"smoke_verdict": "/abs/x"}, "plain docs/orchestration/state path"),
+               "verdict dots": ({"smoke_verdict": "docs/orchestration/state/../x"}, "plain docs/orchestration/state path"),
+               "verdict outside state": ({"smoke_verdict": "docs/orchestration/x.json"}, "plain docs/orchestration/state"),
+               "verdict elsewhere": ({"smoke_verdict": "nd-unfolding/x.json"}, "plain docs/orchestration/state"),   # P5
+               "verdict sha": ({"smoke_verdict_sha256": "0" * 64}, "is not 00000000"),
+               "no wall field allowed": ({"wall_s_max": 1}, "not exactly the schema")}
+        for why, (kw, msg) in bad.items():
+            with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
+                g.load_params(*self.params_file(**kw))
+        pp, h, vp, t, fp = self.params_file(extra=1)
+        with self.assertRaisesRegex(g.Refused, "not exactly the schema"):
+            g.load_params(pp, h, vp, t, fp)
+        pp, h, vp, t, fp = self.params_file()
+        with self.assertRaisesRegex(g.Refused, "is not"):
+            g.load_params(pp, "0" * 64, vp, t, fp)
+        self.assertEqual(g.load_params(*self.params_file(time_limit="01:15:00"))["wall_s_max"], 3000)   # exactly 1.5 x
+
+    def test_the_wall_comes_from_the_packed_smoke_verdict(self):
+        t = self.prod_table()
+        mem = g.packsmoke_lines(t, "cpu")["members"]
+        walls = {m: 3000 for m in mem}
+        walls[mem[-1]] = 3600                                                  # the largest measured wall binds
+        self.assertEqual(g.load_params(*self.params_file(t, v={"walls_s": walls}))["wall_s_max"], 3600)
+        with self.assertRaisesRegex(g.Refused, "under 1.5 x the measured 3600"):
+            g.load_params(*self.params_file(t, v={"walls_s": walls}, time_limit="01:29:00"))
+        other = g.packsmoke_lines(t, "gpu")["members"]
+        bad = {"FAIL": ({"verdict": "FAIL"}, "not PASS"), "pool": ({"pool": "gpu"}, "ran on 'gpu'"),
+               "schema": ({"schema": "x"}, "not f0-packsmoke-verdict/1"),
+               "short pack": ({"pack": 2, "members": other, "walls_s": {m: 1 for m in other}}, "full packed smoke"),
+               "members": ({"members": mem[::-1]}, "full packed smoke"),
+               "wall missing": ({"walls_s": {m: 1 for m in mem[:-1]}}, "one positive finite wall"),
+               "wall zero": ({"walls_s": {**walls, mem[0]: 0}}, "one positive finite wall"),
+               "wall nan": ({"walls_s": {**walls, mem[0]: float("nan")}}, "one positive finite wall"),
+               "wall bool": ({"walls_s": {**walls, mem[0]: True}}, "one positive finite wall"),
+               "wall str": ({"walls_s": {**walls, mem[0]: "3000"}}, "one positive finite wall"),
+               "fetch": ({"fetch": "somewhere"}, "fetch is not"),
+               "extra": ({"note": "x"}, "not exactly the schema")}
+        for why, (v, msg) in bad.items():
+            with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
+                g.load_params(*self.params_file(t, v=v))
+
+    def test_production_re_derives_the_walls_from_the_packed_smoke_fetch(self):
+        # read 4 finding 1 (BLOCKER): the verdict's walls must be the ones its committed fetch measures
+        t = self.prod_table()
+        mem = g.packsmoke_lines(t, "cpu")["members"]
+        self.assertEqual(g.load_params(*self.params_file(t))["wall_s_max"], 3000)
+        bad = {"not completed": ({"state": "FAILED"}, "not COMPLETED 0:0"),
+               "timeout": ({"state": "TIMEOUT"}, "not COMPLETED 0:0"),
+               "member rc": ({"rcs": {mem[1]: 3}}, f"member {mem[1]}'s status in the fetch is not rc=0"),
+               "pack rc": ({"pack_rc": 1}, "did not end pack rc=0"),
+               "fetch rc": ({"fetch_rc": 3}, "did not end rc=0"),
+               "fetch error": ({"error": True}, "FETCH-ERROR"),
+               "other pw": ({"pw": "eav139-f0-smoke-20261217T070000Z"}, "not of a packsmoke PW"),
+               "other members": ({"start_members": mem[::-1]}, "start line does not name exactly")}
+        for why, (kw, msg) in bad.items():
+            with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
+                g.load_params(*self.params_file(t, f=kw))
+        with self.assertRaisesRegex(g.Refused, "are not the ones its fetch measures"):   # walls declared, not measured
+            pp, h, vp, tt, fp = self.params_file(t)
+            with open(fp, "wb") as fh:
+                fh.write(fetch_text("cpu", mem, {m: 1000 for m in mem}))
+            g.load_params(pp, h, vp, tt, fp)
+        pp, h, vp, tt, fp = self.params_file(t)
+        with open(fp, "wb") as fh:
+            fh.write(fetch_text("cpu", mem, {m: 3000 for m in mem})[:-40])      # a cut fetch
+        with self.assertRaises(g.Refused):
+            g.load_params(pp, h, vp, tt, fp)
+
+    def test_pack_check(self):
+        t = self.prod_table()
+        f1 = sorted(m["name"] for m in t["members"] if m["class"] == "f0r1")
+        f4 = sorted(m["name"] for m in t["members"] if m["class"] == "f0r4")
+        pc1 = t["producer_commit"]["f0r1"]
+        self.assertEqual(g.pack_check(t, "cpu", pc1, f1[:4])["class"], "f0r1")
+        t2 = dict(t, producer_commit=dict(t["producer_commit"], f0r4=pc1))     # two classes, one commit
+        for why, args, msg in (("mixed classes", (t2, "cpu", pc1, [f1[0], f4[0]]), "mixes classes"),
+                               ("wrong commit", (t, "cpu", "f" * 40, f1[:2]), "not class f0r1's producer commit"),
+                               ("dup", (t, "cpu", pc1, [f1[0], f1[0]]), "distinct"),
+                               ("too many gpu", (t, "gpu", pc1, f1[:3]), "not 1..2"),
+                               ("none", (t, "cpu", pc1, []), "not 1..4"),
+                               ("unknown", (t, "cpu", pc1, ["nope"]), "0 members named"),
+                               ("pool", (t, "knl", pc1, f1[:1]), "pool")):
+            with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
+                g.pack_check(*args)
+
     def test_policy_excerpt_states_separate_pools(self):
         with open(os.path.join(HERE, "nersc-policy-excerpt.txt"), encoding="utf-8") as fh:
             text = fh.read()
         self.assertIn("separate pools that can be used only on the respective resource", text)
         self.assertIn("https://docs.nersc.gov/jobs/policy/", text)
 
+
+
+class PackScript(unittest.TestCase):
+    """sbatch_f0_pack.sh itself (read 3 finding 7), its PY constant pointed at a fake env; git, srun, scontrol and
+    python3 are fakes. The fake f0_gates job sleeps for a member named *slow*, fails fast (rc 3) for *fail*."""
+    M, PC = "c" * 40, "d" * 40
+    PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates"
+
+    def setUp(self):
+        self.d = os.path.realpath(tmpdir("f0pk-"))
+        self.addCleanup(shutil.rmtree, self.d, True)
+        d = self.d
+        env, b = os.path.join(d, "env/bin"), os.path.join(d, "bin")
+        os.makedirs(env)
+        os.makedirs(b)
+
+        def put(path, text, mode=0o755):
+            with open(path, "w") as fh:
+                fh.write(text)
+            os.chmod(path, mode)
+        put(os.path.join(env, "python3"), '#!/bin/bash\n'
+            'case "$*" in *" -c "*|-c*) echo 3.11; exit 0 ;; esac\n'
+            'case "$*" in *packcheck*) exit ${T_PACKRC:-0} ;; esac\n'
+            'n=; p=; for a in "$@"; do [ "$p" = --name ] && n=$a; p=$a; done\n'
+            'case "$*" in *--in-step*) ;; *) echo "no --in-step" >&2; exit 9 ;; esac\n'
+            '[ "${T_IN_SRUN:-}" = 1 ] || { echo "not inside an srun step" >&2; exit 7; }\n'
+            'case "$n" in *slow*) sleep ${T_SLOW:-2}; exit 0 ;; *fail*) exit 3 ;; *) exit 0 ;; esac\n')
+        put(os.path.join(b, "git"), f'#!/bin/bash\ncase "$*" in *rev-parse*) case "$2" in *producer-*) echo {self.PC} ;; '
+            f'*) echo {self.M} ;; esac ;; esac\nexit 0\n')
+        put(os.path.join(b, "srun"), '#!/bin/bash\n'
+            '[ "$1 $2 $3 $4 $5 $6 $7" = "--exact -n1 -c 32 --mem 56G --gres=none" ] || { echo "srun $*" >&2; exit 8; }\n'
+            'case "$*" in *_gone_*) kill -9 $PPID; exit 0 ;; esac\n'   # the member's subshell dies: no rc file
+            'shift 7; export T_IN_SRUN=1; exec "$@"\n')
+        put(os.path.join(b, "date"), '#!/bin/bash\n[ -n "${T_DATEEMPTY:-}" ] && exit 1\nexec /bin/date "$@"\n')
+        put(os.path.join(b, "scontrol"), "#!/bin/bash\nexit 0\n")
+        self.pw = os.path.join(d, "pw")
+        w = os.path.join(self.pw, "deploy/wrapper")
+        os.makedirs(os.path.join(w, "MINERvA101/opt"))
+        os.makedirs(os.path.join(w, self.PKG, "tables"))
+        os.makedirs(os.path.join(self.pw, f"deploy/producer-{self.PC}"))
+        os.makedirs(os.path.join(self.pw, "logs"))
+        put(os.path.join(w, "setup_salloc_env.sh"),
+            f"export MINERVA_PREFIX={w}/MINERvA101/opt CONDA_PREFIX={d}/env\n", 0o644)
+        put(os.path.join(w, self.PKG, "tables/f0-members.json"), "{}\n", 0o644)
+        put(os.path.join(w, self.PKG, "tables/SHA256SUMS"), f"{'1' * 64}  f0-members.json\n", 0o644)
+        put(os.path.join(w, "x"), "x\n", 0o644)
+        put(os.path.join(self.pw, "bound.sha256"), f"{sha(b'x' + bytes([10]))}  x\n", 0o644)
+        put(os.path.join(self.pw, "census.sha256"), "2" * 64 + "\n", 0o644)
+        with open(os.path.join(HERE, "sbatch_f0_pack.sh")) as fh:
+            text = fh.read()
+        line = "PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"
+        self.assertEqual(text.count(line + "\n"), 1)
+        self.script = os.path.join(d, "pack.sh")
+        put(self.script, text.replace(line, f"PY={env}/python3"))
+        self.path = f"{env}:{b}:/usr/bin:/bin"
+
+    def go(self, *members, kill_after=None, **env):
+        e = {"PATH": self.path, "HOME": self.d, "SLURM_JOB_ID": "77", **env}
+        cmd = ["bash", self.script, self.pw, self.M, self.PC, "cpu", *members]
+        if kill_after is None:
+            return subprocess.run(cmd, capture_output=True, text=True, env=e, timeout=60, stdin=subprocess.DEVNULL)
+        pr = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=e,
+                              stdin=subprocess.DEVNULL, start_new_session=True)   # as Slurm kills a batch at its limit
+        time.sleep(kill_after)
+        import signal
+        os.killpg(pr.pid, signal.SIGKILL)
+        return pr.wait(timeout=30)
+
+    def rc_of(self, name):
+        p = os.path.join(self.pw, "status", f"member-cpu-{name}.rc")
+        return open(p).read().split()[0] if os.path.exists(p) else None
+
+    def test_a_fast_failure_behind_a_slow_member_is_recorded_and_fails_the_pack(self):
+        r = self.go("f1_slow_s1", "f1_fail_s2", "f1_ok_s3")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual([self.rc_of(n) for n in ("f1_slow_s1", "f1_fail_s2", "f1_ok_s3")], ["rc=0", "rc=3", "rc=0"])
+        self.assertIn("member=f1_fail_s2 status=[rc=3 end=", r.stdout)
+        self.assertIn("pack rc=1", r.stdout)
+        r = self.go("f1_ok_s4", "f1_ok_s5")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("pack rc=0", r.stdout)
+
+    def test_a_batch_killed_while_waiting_keeps_the_finished_members_status(self):
+        t0 = time.time()
+        rc = self.go("f1_slow_s1", "f1_fail_s2", kill_after=1, T_SLOW="4")
+        self.assertNotEqual(rc, 0)
+        self.assertLess(time.time() - t0, 3.5)
+        self.assertEqual(self.rc_of("f1_fail_s2"), "rc=3")                    # on disk before the batch died
+        self.assertIsNone(self.rc_of("f1_slow_s1"))                           # no file: failed or interrupted
+
+    def test_a_member_whose_log_cannot_open_fails(self):
+        os.mkdir(os.path.join(self.pw, "logs/member-cpu-f1_ok_s1.log"))       # a directory: the redirection fails
+        r = self.go("f1_ok_s1", "f1_ok_s2")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual((self.rc_of("f1_ok_s1"), self.rc_of("f1_ok_s2")), ("rc=1", "rc=0"))
+
+    def test_a_member_with_no_status_file_fails_the_pack(self):
+        r = self.go("f1_ok_s1", "f1_gone_s2")                                  # its subshell killed before the rc file
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual((self.rc_of("f1_ok_s1"), self.rc_of("f1_gone_s2")), ("rc=0", None))
+        self.assertIn("member=f1_gone_s2 status=[none: failed or interrupted]", r.stdout)
+        self.assertIn("pack rc=1", r.stdout)
+
+    def test_a_truncated_or_unwritten_status_is_a_failure(self):
+        r = self.go("f1_ok_s1", "f1_ok_s2", T_DATEEMPTY="1")                  # read 4 finding 11: `rc=0 end=` is not a record
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("member=f1_ok_s1 status=[rc=0 end=]", r.stdout)
+        if os.geteuid() != 0:
+            for f in os.listdir(os.path.join(self.pw, "status")):
+                os.unlink(os.path.join(self.pw, "status", f))
+            os.chmod(os.path.join(self.pw, "status"), 0o500)                   # the status write fails
+            self.addCleanup(os.chmod, os.path.join(self.pw, "status"), 0o700)
+            r = self.go("f1_ok_s3", "f1_ok_s4")
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("member=f1_ok_s3: its status write failed", r.stdout)
+            self.assertIn("member=f1_ok_s3 status=[none: failed or interrupted]", r.stdout)
+
+    def test_a_refused_packcheck_starts_no_member(self):
+        r = self.go("f1_ok_s1", "f1_ok_s2", T_PACKRC="2")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("STOP packcheck", r.stdout)
+        self.assertFalse(os.path.exists(os.path.join(self.pw, "status")))
+
+    def test_an_existing_status_file_refuses(self):
+        os.makedirs(os.path.join(self.pw, "status"))
+        with open(os.path.join(self.pw, "status/member-cpu-f1_ok_s1.rc"), "w") as fh:
+            fh.write("rc=0 end=x\n")
+        r = self.go("f1_ok_s1")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("exists before the run", r.stdout)
 
 def write_npz(path, meta, extra_meta=False, obj=False):
     import numpy as np
@@ -918,12 +1276,12 @@ class Fixture(unittest.TestCase):
 
     PC = "a" * 40
 
-    def run_job(self, run, member=None, table_pc=PC, producer="/pw/producer-" + "a" * 40, head=None):
+    def run_job(self, run, member=None, table_pc=PC, producer="/pw/producer-" + "a" * 40, head=None, in_step=False):
         m = member or self.member()
         head = head or (lambda repo: (table_pc, True))
         with mock.patch.object(g, "check_member", lambda *a, **k: m):
             return g.job({"members": [m], "producer_commit": {"f0r4": table_pc}}, self.census(), m, "cpu", self.d,
-                         self.d, producer, run=run, head=head)
+                         self.d, producer, run=run, head=head, in_step=in_step)
 
     def test_job_producer_checkout_head_and_clean(self):
         for h in (lambda r: ("b" * 40, True), lambda r: (self.PC, False), lambda r: (None, True)):
@@ -1025,6 +1383,13 @@ class Fixture(unittest.TestCase):
         self.assertEqual(res["rerun"], "PASS")
         self.assertEqual(run.calls[0][:8], g.SRUN)
         self.assertIn(os.path.join(self.d, "out-cpu-f4_x_half_s970000"), run.calls[0])
+        run2 = self.fake_run()
+        os.rename(os.path.join(self.d, "out-cpu-f4_x_half_s970000"), os.path.join(self.d, "out-a"))
+        os.remove(os.path.join(self.d, "rerun-cpu-f4_x_half_s970000.json"))
+        os.remove(os.path.join(self.d, "manifest-cpu-f4_x_half_s970000.tsv"))
+        self.assertEqual(self.run_job(run2, in_step=True)["rerun"], "PASS")    # inside the pack's own srun step
+        self.assertEqual(run2.calls[0][0], sys.executable)
+        self.assertNotIn("srun", run2.calls[0])
         self.assertIn("/pw/producer-" + "a" * 40, run.calls[0])
         rc = run.calls[1]
         self.assertEqual(rc[rc.index("--saved") + 1], os.path.dirname(self.ref))

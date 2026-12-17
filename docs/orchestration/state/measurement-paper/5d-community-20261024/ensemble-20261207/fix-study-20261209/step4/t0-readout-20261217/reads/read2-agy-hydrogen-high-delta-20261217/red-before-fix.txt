@@ -1,0 +1,23 @@
+Fail-before for read 2: the 4 read-2 tests of the fixed test file run against t0_readout.py at d32aee95 in a copy tree
+(/home/agent/.tf4/red_before2.py, the read-1 script with OLD=d32aee95 and -k read2). The final rc line is unittest's.
+t0_readout.py sha256 08ecfab204a8ddc9e54bfde92beb5e05f2492484381442fb9c8176b1891900a3
+test_t0_readout.py sha256 16a9ed2248dc7986a4176a07cd3a7bd47d5339bd17912ec912abd17b1ad6c52b
+FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='g3b', val=0)
+FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='b_bkg', val='')
+FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='b_bkg', val={'T0R': 0, 'T0B0': []}
+FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='repair_at_T0', val=[])
+FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='s_control', val=False)
+FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='checks', val=[])
+FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='functional_names', val='J0J1')
+FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='functional_names', val={})
+FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='t0b0_informativeness', val=0)
+FAIL: test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses (test_t0_readout.T0Readout.test_read2_a_falsy_or_iterable_field_of_the_wrong_type_refuses) (key='g3b', val={'committed_fd_stab_cont
+FAIL: test_read2_a_huge_integer_in_b_bkg_refuses_rather_than_raising (test_t0_readout.T0Readout.test_read2_a_huge_integer_in_b_bkg_refuses_rather_than_raising)
+FAIL: test_read2_a_number_that_overflows_a_double_refuses (test_t0_readout.T0Readout.test_read2_a_number_that_overflows_a_double_refuses)
+FAIL: test_read2_an_unhashable_verdict_refuses_rather_than_raising (test_t0_readout.T0Readout.test_read2_an_unhashable_verdict_refuses_rather_than_raising) (verdict=[])
+FAIL: test_read2_an_unhashable_verdict_refuses_rather_than_raising (test_t0_readout.T0Readout.test_read2_an_unhashable_verdict_refuses_rather_than_raising) (verdict=['T0-READ'])
+FAIL: test_read2_an_unhashable_verdict_refuses_rather_than_raising (test_t0_readout.T0Readout.test_read2_an_unhashable_verdict_refuses_rather_than_raising) (verdict={})
+FAIL: test_read2_an_unhashable_verdict_refuses_rather_than_raising (test_t0_readout.T0Readout.test_read2_an_unhashable_verdict_refuses_rather_than_raising) (verdict={'v': 1})
+Ran 4 tests in 7.423s
+FAILED (failures=16)
+rc=1

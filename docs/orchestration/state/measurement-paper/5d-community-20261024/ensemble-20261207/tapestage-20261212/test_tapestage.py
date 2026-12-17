@@ -4,6 +4,7 @@ login, job and connect scripts with faked cluster tools.
     python3 -I -B test_tapestage.py
 """
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -91,6 +92,13 @@ def unlock(d):
     for root, dirs, _ in os.walk(d):
         for x in dirs:
             os.chmod(os.path.join(root, x), 0o755)
+
+
+def remove_conn_dir(d):
+    """A Launcher setUp's cleanup: runs even when setUp raises (tearDown does not), and opens 0500 dirs first."""
+    if os.path.lexists(d):
+        unlock(d)
+        shutil.rmtree(d)
 
 
 def scrub(d):
@@ -308,7 +316,10 @@ exit ${{T_HSI_RC:-0}}''')
         def changed_in_place(path):                        # same inode, other bytes
             if str(path).endswith("lat_em_m1.npz.partial"):
                 with open(path, "r+b") as f:
-                    f.write(b"X")
+                    first = f.read(1)
+                    assert first, "the member is empty"
+                    f.seek(0)
+                    f.write(bytes([first[0] ^ 0xFF]))      # always another byte (b"X" was a no-op 1 time in 256)
             return real(path)
         argv = ["--table", self.spec, "--groups", "cstat,cresp", "--dest-top", str(self.top), "--hsi",
                 str(self.d / "bin/hsi")]
@@ -1253,7 +1264,8 @@ class Launcher(unittest.TestCase):
 
     def setUp(self):
         self.d = Path(fts.mkdtemp("tapestage-conn-")).resolve()
-        fts.fleet_checkout(self.d)
+        self.addCleanup(remove_conn_dir, self.d)    # before anything that can raise: a failed setUp skips tearDown, and 1097
+        fts.fleet_checkout(self.d)       # empty tapestage-conn-* dirs were left in /run/user (12-14..16)
         self.pkg = self.d / "pkg"
         self.pkg.mkdir()
         for f in ("login_tapestage.sh", "fetch_tapestage.sh"):
@@ -1283,8 +1295,8 @@ case "$1 $2" in
   *) exit 2 ;;
 esac''')
 
-    def tearDown(self):
-        shutil.rmtree(self.d)
+    def tearDown(self):                          # the setUp-registered cleanup removes self.d
+        pass
 
     def go(self, *args, sha_=None, token="ACK-COV2D-T1", **env):
         e = dict(os.environ, PATH=f"{self.d}/bin:" + os.environ["PATH"], **env)
@@ -1553,6 +1565,80 @@ class MainBlockIsLast(unittest.TestCase):
         mains = [n for n in body if isinstance(n, ast.If) and "__name__" in ast.unparse(n.test)]
         self.assertEqual(len(mains), 1, "exactly one __main__ block")
         self.assertIs(body[-1], mains[0], "the __main__ block must be the file's last statement")
+
+
+class RunnerVerdicts(unittest.TestCase):
+    """KI-125 (the director, 2026-12-16): only a failing suite KILLS a mutant. A generator refusal and a suite timeout
+    are BAD, for a mutant and for the baseline. Planted: run_case with the tree build and both subprocesses faked."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("mutants_tapestage_under_test", HERE / "mutants_tapestage.py")
+        cls.m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.m)
+
+    def case(self, fname, gen_rc=0, gen_err="", suite="ok"):
+        m = self.m
+
+        def build(root):
+            (root / m.REL).mkdir(parents=True)
+            (root / m.REL / "x.py").write_text("A\n")
+
+        def run(argv, **kw):
+            if str(argv[-1]).endswith(m.G):
+                return subprocess.CompletedProcess(argv, gen_rc, "", gen_err)
+            if suite == "timeout":
+                raise subprocess.TimeoutExpired(argv, 900)
+            if suite == "fail":
+                return subprocess.CompletedProcess(argv, 1, "", "FAIL: test_x (T.test_x)\nRan 1 test\n\nFAILED\n")
+            return subprocess.CompletedProcess(argv, 0, "", "Ran 1 test in 0.1s\n\nOK\n")
+
+        with tempfile.TemporaryDirectory() as tb, unittest.mock.patch.object(m, "build_tree", build), \
+                unittest.mock.patch.object(m.subprocess, "run", run):
+            return m.run_case("T", fname, "A" if fname else None, "B" if fname else None, Path(tb))
+
+    def test_a_generator_refusal_is_bad_not_killed(self):
+        v, why = self.case("x.py", gen_rc=1, gen_err="Traceback\nSystemExit: make_tapestage: it refused\n")
+        self.assertEqual((v, why), ("BAD", "the generator refused: SystemExit: make_tapestage: it refused"))
+
+    def test_a_baseline_generator_refusal_is_bad(self):
+        self.assertEqual(self.case(None, gen_rc=1, gen_err="boom\n"), ("BAD", "baseline: the generator refused: boom"))
+
+    def test_a_suite_timeout_is_bad_not_killed(self):
+        self.assertEqual(self.case("x.py", suite="timeout"), ("BAD", "TIMEOUT: the suite did not end in 900 s"))
+
+    def test_a_baseline_timeout_is_bad(self):
+        self.assertEqual(self.case(None, suite="timeout"), ("BAD", "TIMEOUT: the suite did not end in 900 s (baseline)"))
+
+    def test_only_a_failing_suite_kills_and_a_passing_one_survives(self):
+        self.assertEqual(self.case("x.py", suite="fail"), ("KILLED", "FAIL: test_x (T.test_x)"))
+        self.assertEqual(self.case("x.py", suite="ok"), ("SURVIVED", ""))
+
+
+class RetiredNamedGuard(unittest.TestCase):
+    """KI-125 (b): each RETIRED_NAMED_GUARD mutant, planted in memory into the generator, refuses with exactly its
+    named message; unmutated, the same call stages the 33 MP-1 S1 rows."""
+
+    def test_each_retired_mutant_refuses_with_its_named_message(self):
+        spec = importlib.util.spec_from_file_location("mutants_tapestage_under_test", HERE / "mutants_tapestage.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        self.assertEqual([r[0] for r in m.RETIRED_NAMED_GUARD], ["G01 W2b is staged"])   # any other: a ruling first
+        self.assertNotIn("G01 W2b is staged", [x[0] for x in m.MUTANTS])
+        src = (HERE / "make_tapestage.py").read_text()
+        for name, fname, old, new, refusal in m.RETIRED_NAMED_GUARD:
+            with self.subTest(name):
+                self.assertEqual(fname, "make_tapestage.py")
+                self.assertEqual(src.count(old), 1)
+                for text, mutated in ((src, False), (src.replace(old, new), True)):
+                    ns = {"__name__": "make_tapestage_planted", "__file__": str(HERE / "make_tapestage.py")}
+                    exec(compile(text, str(HERE / "make_tapestage.py"), "exec"), ns)
+                    if mutated:
+                        with self.assertRaises(SystemExit) as cm:
+                            ns["cresp_group"]()
+                        self.assertEqual(str(cm.exception), refusal)
+                    else:
+                        self.assertEqual(len(ns["cresp_group"]()["members"]), 33)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1 @@
+gates passed: launcher c847330a9caee564e89632c8d84331e615e780ca86ec25e48c11e91b45e7bb66, mode smoke, script f845fd99022b01660d0f8e7021267df3969368f390af760b33be0040d39736a4, token ACK-COV2D-FS4T0SMOKE-20261217T132658Z, window to 2026-12-17T14:15:00Z, fleet omni-fleet, cert 73599s

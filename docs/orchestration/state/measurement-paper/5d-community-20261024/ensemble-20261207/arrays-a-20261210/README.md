@@ -1,4 +1,4 @@
-# ENSEMBLE §7 item 1 (A), the array package: classes `universes`, `seeds`, `universes139`, `cresp135`, `setA`, `cresp139` and `setA139` (ibu-chi, 2026-12-10; seeds and universes139 2026-12-11; cresp135 2026-12-12; setA tier3-design 2026-12-14; cresp139 2026-12-14; setA139 2026-12-15, table PENDING)
+# ENSEMBLE §7 item 1 (A), the array package: classes `universes`, `seeds`, `universes139`, `cresp135`, `setA`, `cresp139`, `setA139`, `laterals139` and `periods139` (ibu-chi, 2026-12-10; seeds and universes139 2026-12-11; cresp135 2026-12-12; setA tier3-design 2026-12-14; cresp139 2026-12-14; setA139 2026-12-15, table PENDING; laterals139 and periods139 2026-12-16, tables PENDING)
 
 ENSEMBLE-DECLARATION.md §7 item 1: "**The arrays:** (A) by class, then (B) by class, after the pilot's PASS, with
 rates re-derived from it." The director assigned this package on 2026-12-10. It covers the non-LL5D reproduction
@@ -500,6 +500,73 @@ The class has no anchors. Its members are compared with U-A in the readout, and 
   repository, and the setA table's code against the guard's pins (`test_the_setA_tables_code_must_be_the_guards_pins`).
   They are re-run in `tests/fleet-mutants-setA139-surv7-*.txt`.
 
+## The classes: laterals139 and periods139 (the rebind classes, 2026-12-16; ibu-chi; tables PENDING)
+
+Rulings: DIR-RULING-INPUTS-139-REBIND-20261216 (the manifest) and DIR-RULING-PERIODS-P-VALIDATION-20261216 (periods'
+validation). Both classes are reference-free DEF 139 production, roster-keyed like setA139. They run on
+`inputs-139-rebind-20261216/inputs-139-rebind.json`, which is built BY COMMAND (`make_inputs_139_rebind.py`) from
+committed receipts only, after the laterals139 stage-1 fetch (`laterals139-rebind-20261215/fetch-<UTC>/s.out`).
+`inputs-139.json` stays byte-identical, and a test fails if it changes. Each manifest entry names a receipt that
+holds its sha256, and a test fails if one does not. Neither table exists yet: both stay in
+`run_arrays_a.PENDING_TABLES` and `fill_arrays_a_pins.PENDING` until their inputs are committed.
+
+- **laterals139** (job tag `l39`, producer `c1cba7bf`, section 8 run 3's deploy): 10 members, the 135 task lines
+  `s3-latunfold-tasks.tsv:2-11`, each `lat_<E>_b-_j-`. Each argv is the task line's with `--npz` re-pointed to the
+  manifest's patched v2 npz and `--bkg` to stage 1's rebound background (`$PW/out/<E>/lat_<E>_bkg.npz`), both at
+  their manifest pins, and `--out $OUT/product`. C-SAMECODE validation: section 8 run 3's `main/BeamAngleX_0` done
+  marker (a DEF 135 reproduction, C-BIND PASS, data class `laterals`), read from its COMMITTED fetch
+  `lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out` (`daa66887…`). The code set is that attempt's executed
+  set. There is one kinematics table per member (`per_member_tables`). No anchors.
+- **periods139** (job tag `p39`, producer `2c960659`, the 5B deploy): 33 members, the C_PL,5D fine-grid rows except
+  5b_ALL (PA, PB, PC, each the period plus 10 bootstraps). Their argvs are the children `fd_ct_period_inputs.run_unfold`
+  builds from the 135 rows (`5b-periods-steps.tsv`), re-pointed to the patched `b5_<P>_v2.npz` and the rebound
+  `lat_<P>_bkg.npz`. There is one table group per period (PA, PB, PC), plus the anchor's. ONE C-ANCHOR (not a row):
+  5b_ALL on U-B lane 0's own dump and rebound background, C-BIND against U-B's product `1065176a…` (no read pins).
+  Validation: final-members' P (`mP`), a p-only DEF 135 reproduction of 5b_ALL (data class `C_PL,5D`), read from
+  its COMMITTED fetch `final-members-20261210/p-only-run/fetch-<UTC>/s.out`.
+- **Driver checks** (`check_table_139`, plus `check_rebind139`; read 1's fixes, `read-rb139-1/DISPOSITIONS.txt`):
+  - the class's producer, roster and manifest path, and its ONE validation;
+  - the validation's committed fetch, read at its pinned bytes, ending `rc=0` with no FETCH-ERROR. Its done marker
+    and run.json are read through `check_packing_arrays_a.evidence_block`: ONE line begins the header, ONE top-level
+    block (bodies skipped by byte count) matches it, and the fetch's last MANIFEST lists it at that sha256 and size.
+    So a header forged in a log tail cannot select evidence, and fetch_f's escaped `|== FILE` tails are not counted;
+  - every field the runtime's validation_code reads (`rebind_validation`). The executed set must be run.json's code
+    record and every member's code set, and the .py basenames in `reference_code_sha256` must be that code's;
+  - the rebind manifest (`rebind_pairs`): 26 entries with ONE stage-1 PW, each of stage 1's 13 endpoints at the
+    stage-1 table's pin (`e5b6dce5`), each receipt holding its sha256, and `inputs-139.json` unchanged;
+  - each member: the re-pointed four values exactly its endpoint's manifest pair, `--out $OUT/product`, its reads
+    that pair, and its cmd exactly `rebind_member_cmd`. Every other argv token is pinned by the class digest
+    `argv_template_sha256`, which the tests recompute from the 135 task lines and final-members' mP argv;
+  - `input_roots`: exactly the members' dump directories plus stage 1's PW/out;
+  - periods139's anchor (`check_rebind_anchor`): 5b_ALL on U-B lane 0's npz, background and reference, with its exact
+    C-BIND cmd.
+  The generator's `class_validation` reads its validation through the same `evidence_block`. `dump_tables_139`
+  checks every table group's exact make-table command.
+- **The plan:** laterals139 runs 3 tasks of 4 members (TL 0:21, first 0:09; basis: run 3's member steps, 790.9–839.4 s
+  with 4 at once), so 2.25 node-h are held under a 2.5 cap. periods139 runs 3 tasks of 11 members (TL 0:52, first
+  0:21), so 3.9 node-h are held under a 4.0 cap.
+- **Tests:** `tests/test_rebind139_classes.py` (36) builds both tables on a SYNTHETIC rebind manifest. That manifest
+  comes from the REAL `make_inputs_139_rebind.py` over the synthetic stage-1 fetch of
+  `test_inputs_139_rebind.py`. For periods, the P fetch is the REAL `fetch_f.sh` run on a synthetic p-only PW. The
+  expected values come from committed records. `check_table` passes both tables. Every class value, validation
+  field, manifest pin, member pair, template token, cmd and anchor value, when replaced, refuses with its own
+  message. `EvidenceBlock` covers the fetch reader. The mutants are `RB139_MUTANTS` (75) in
+  `tests/mutants_arrays_a.py`.
+- **Landing the tables:**
+  1. Commit the stage-1 fetch.
+  2. Run `make_inputs_139_rebind.py --fetch <it> --fetch-sha256 <sha> --write`.
+  3. Commit P's p-only fetch.
+  4. Run the generator: `--class laterals139 --producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f` and
+     `--class periods139 --producer 2c96065956d59b29a1ec0e7c611d52536f92a785 --validation-fetch <path>:<sha256>`.
+  5. Drop each class from both PENDING lists.
+  6. Re-fill the pins.
+  - **laterals139: LANDED (2026-12-17).** Stage-1 job 63351398 COMPLETED 0:0; its fetch is committed at
+    `laterals139-rebind-20261215/fetch-20261217T084658Z/s.out` (sha256 `e4fff98783dfd2d7f2f1aae01d16388ad643373dc437297de82e8bc96068af65`,
+    run.json verdict PASS). `inputs-139-rebind.json` (sha256 `13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca`)
+    is committed at C = `45acc196f8d2a958920ac23849a8020292985428`. The generator at C prints
+    `d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69  arrays-a-laterals139.json  members=10 files=11` (two runs
+    byte-identical). laterals139 is out of both PENDING lists; the login binds 34 files. periods139 still waits on steps 3–4.
+
 ## Files
 
 | file | what |
@@ -560,7 +627,8 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 
 seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135
 uses the tag `cre`. setA uses the tag `set` (main 0:30, one element). cresp139 uses `c39`, and its first job (0:18) builds
-the 11 per-dump tables. setA139 uses `a39` (4 elements; its table is PENDING).
+the 11 per-dump tables. setA139 uses `a39` (4 elements; its table is PENDING). laterals139 uses `l39` (3 elements, one table per
+member) and periods139 `p39` (3 elements, one table per period plus the anchor's); both tables are PENDING.
 
 ## The debug smoke (the director's ruling, 2026-12-10)
 

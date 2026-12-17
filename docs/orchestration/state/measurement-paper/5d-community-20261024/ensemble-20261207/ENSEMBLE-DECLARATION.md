@@ -1,9 +1,9 @@
-# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.7, 2026-12-11)
+# ENSEMBLE: per-event weights for every data unfolding of the five-observable result, and union-grid histograms for every pseudo-experiment (design declaration, revision 4.8, 2026-12-16)
 
 **By** `ibu-chi-squared-issue` (Claude Opus 5.5), under the director's assignment of 2026-12-07 (step A: paper only)
 and its additions and rulings of the same evening. The directions are quoted verbatim in `DIRECTIONS-20261207.txt`.
 
-**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.7, a wording revision with two errata (§7 items 2 and 3).** Revision 2 answered second read 1
+**STATUS: BOUND at revision 4.2 (#1842); this is revision 4.8: revision 4.7's wording revision with two errata (§7 items 2 and 3), plus the director's ruling on the rebind manifest (§0.1, DIR-RULING-INPUTS-139-REBIND-20261216).** Revision 2 answered second read 1
 (`read-1/report.txt`, NOT READY, eight blocking findings) under the director's rulings. Revision 3 answered second
 read 2 (`read-2/agy/report.txt`, agy gemini-4-hydrogen-xhigh, NOT READY, five blocking findings). Revision 4 answers second read 3
 (`read-3/codex/report.txt`, codex-school gpt-6.2-sol, NOT READY, seven blocking findings and one non-blocking), and
@@ -73,6 +73,15 @@ as a revision. So nothing below is wired to either definition.
   139 tables never mix. C-ROW refuses a column whose `definition`, `input_npz_sha256` or `table_sha256` is not that of
   the table it is read against, even when the entries are equal (second read 3, finding 4; the data wrapper at
   `a3626e38`).
+  - **The rebind manifest** (DIR-RULING-INPUTS-139-REBIND-20261216, revision 4.8). The 10 laterals139 members and
+    the 33 periods139 members read `inputs-139-rebind-20261216/inputs-139-rebind.json`, built by command
+    (`make_inputs_139_rebind.py`) from committed receipts only; periods139's one C-ANCHOR, `5b_ALL`, is a C-BIND on
+    U-B lane 0's own inputs and reads no input manifest. The manifest holds the ten laterals' and three run periods'
+    patched v2 npz, each paired with its background rebound by the laterals139 stage-1 job. `inputs-139.json` stays
+    byte-identical, and a test fails if it changes. Each class table pins the manifest's sha256, and every entry names
+    a committed receipt holding its digest. The array driver re-checks both before any job: the manifest's entries
+    against the stage-1 table and their receipts, and each member's inputs against its entry pair (a test fails if
+    either check is missing).
 - **The validation runs on `DEF=135`.** That covers the pilot (§6), the writer validation and every C-BIND / C-RERUN.
   Only there does a saved reference exist to reproduce exactly.
 - **Production runs on BOTH definitions** (Joseph, relayed by the director on 2026-12-07). Version 2 PUBLISHES on

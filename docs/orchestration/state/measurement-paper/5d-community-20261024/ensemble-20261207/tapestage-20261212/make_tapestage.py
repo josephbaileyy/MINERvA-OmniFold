@@ -109,6 +109,8 @@ def cresp_group():
             vf[r[col["path"]]] = r
     members = []
     for n, (sha, path) in enumerate(inv[:33], 1):
+        if not path.startswith("/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s1/"):   # KI-125: named, not incidental
+            raise SystemExit(f"make_tapestage: INVENTORY line {n} is not an MP-1 S1 row; W2b (lines 34-42) is never staged")
         name = path.rsplit("/", 1)[1]
         sub = path.split("/")[-2]
         nbytes = None

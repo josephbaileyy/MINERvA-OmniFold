@@ -1,0 +1,7 @@
+2026-12-17T13:22:41Z
+mode dry
+go DIR-GO-ORDER3CLEAN-2-20261217
+ack ACK-COV2D-ORDER3CLEAN2DRY-20261217T132223Z
+inventory -
+1251bc26d4f4889f8da6e8fdd2c86247cb0650eed199ab8f1f17e393617380bf  ./o3r7-cleanup-2.sh
+ssh argv: ssh -o ControlPath=none -o ConnectTimeout=20 -o BatchMode=yes -o LogLevel=ERROR saul.nersc.gov /usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp /bin/bash --noprofile --norc -s -- dry - < remote.sh

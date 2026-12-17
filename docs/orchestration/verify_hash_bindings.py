@@ -737,12 +737,33 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: re-measured at the merge of main b5fe55b1). Against main's 499, 9 ADDED, all OK, nothing removed or repointed, each
 #: bound by tables/arrays-a-cresp139.json (lane 5's also by plan.json, the class's TL basis): the class's DEF 139 roster
 #: tables/rosters/cresp-139.tsv, the U-B fetch's npz.manifest.txt and its 7 lanes' out/lane<N>/out/steps.json.
-#: 508 -> 509, digest bcbc77ec -> cbc1deb6 (2026-12-17, note-exec: Q13, the Fig. 8 ratio panel). Against main's 508
-#: (125acfc3), 1 ADDED, OK, nothing removed or repointed: note-q13-fig8-20261216/fig8_ratio_data.json binds its input
-#: re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's Q2_LOG_SHA; the producer refuses any other bytes). No other
-#: receipt sources that row.
-RECEIPT_BINDING_COUNT = 509
-RECEIPT_BINDING_SHA256 = "cbc1deb67fbe75cc686304e32e1f521ceb6e9ec55527ccc9c8c257f87de278f6"
+#: 508 -> 509, digest bcbc77ec -> 931fde3b (2026-12-15, ibu-chi: laterals139 stage 1). Against main's 508, 1 ADDED, OK,
+#: nothing removed or repointed: laterals139-rebind-20261215/tables/rebind139.json binds binding-u1's
+#: eavail139_bkg_rebind.py at 2398410e (the blob U-B executed). The inventory less the rows that table sources is
+#: exactly main's 508 (digest bcbc77ec); its other tracked pair (the fence f92d034d) was already a row.
+#: 509 -> 510, digest 931fde3b -> e2a430d0 (2026-12-16, ibu-chi: the laterals139/periods139 classes). Against main's
+#: 509, 1 ADDED, OK, nothing removed or repointed: arrays-a-20261210/plan.json's laterals139 basis binds §8 run 3's
+#: committed fetch lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out at daa66887 (its main-run.json holds the
+#: 10 lateral step times the class's time limits come from). periods139's basis is pilot-c's verdict, already a row.
+#: 510 -> 513, digest e2a430d0 -> fa787a8d (2026-12-17, ibu-chi: the laterals139 landing). Against main's 510, 3 ADDED,
+#: all OK, nothing removed or repointed, each bound by the new tables/arrays-a-laterals139.json: its DEF 139 roster
+#: tables/rosters/laterals-139.tsv 33ecb0d8, its input manifest inputs-139-rebind.json 13d9e603 (built from stage 1's
+#: committed fetch e4fff987), and the rebind table laterals139-rebind-20261215/tables/rebind139.json e5b6dce5. The
+#: inventory less the rows the 12 added files source is exactly main's 510 (digest e2a430d0). Power-tested: MISMATCH on
+#: each of the 278 tracked paths the package pins and on nothing else, rc 1 (arrays-a-20261210/binding-delta.txt,
+#: its laterals139 section).
+#: 513 -> 516, digest fa787a8d -> 6543654c (2026-12-17, limitation-resolver: the 2k config-139.json). Against main's
+#: 513, 3 ADDED, all OK, nothing removed or repointed, each a source the config generator records:
+#: refree-leg-20261210/rosters/anchor-139.tsv b8c2a75d, binding-u1 fetch-ua npz.manifest.txt b4c08b1e, and order 3's
+#: rev-11 receipt fetch-r11-20261217T182447Z/out/order3-receipt.json.txt 51bd9dcd. The inventory without binding-2k's
+#: JSON is exactly main's 513 (digest fa787a8d). Power-tested: MISMATCH on each of the 5 tracked paths the package
+#: pins and on nothing else, rc 1 (binding-2k/binding-delta.txt).
+#: 516 -> 517, digest 6543654c -> d0e8e836 (2026-12-17, note-exec: Q13, the Fig. 8 ratio panel; re-measured at the
+#: merge of main e32cf894). Against main's 516, 1 ADDED, OK, nothing removed or repointed:
+#: note-q13-fig8-20261216/fig8_ratio_data.json binds its input re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's
+#: Q2_LOG_SHA; the producer refuses any other bytes). No other receipt sources that row.
+RECEIPT_BINDING_COUNT = 517
+RECEIPT_BINDING_SHA256 = "d0e8e836759d34fe3eaac9ac3ff5752511f4368586001a760e578d0f63c9acd8"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

@@ -1589,8 +1589,441 @@ def build_setA139(repo, commit, producer, validation_fetch=None):
             "members": members}, files
 
 
+# ------------------------------------------------- laterals139 and periods139, DEF 139 (production on the rebind inputs)
+#: laterals139 stage 2 and the run periods (DIR-RULING-PERIODS-P-VALIDATION-20261216, DIR-RULING-INPUTS-139-REBIND-
+#: 20261216): every member runs reference-free at DEF 139 on its PATCHED dump and stage 1's REBOUND background, both
+#: pinned by inputs-139-rebind.json (a separate declared C-INPUT pin; inputs-139.json is unchanged); the producer argv
+#: is the class's own 135 argv with exactly those four values re-pointed and --out the wrapper's; one kinematics table
+#: per dump. The manifest names stage 1's PW, so no table exists before stage 1's fetch is committed.
+RB = f"{ENS}/inputs-139-rebind-20261216"
+RB_INPUTS = f"{RB}/inputs-139-rebind.json"
+RB_STAGE1 = f"{ENS}/laterals139-rebind-20261215"
+RB_TABLE = f"{RB_STAGE1}/tables/rebind139.json"
+RB_TABLE_SHA = "e5b6dce58ebd77d10e007de1b656ed054fae1ed41567a0fdc44633d68bf80488"
+RB_PW = re.compile(r"ensemble-rebind139-[0-9]{8}T[0-9]{6}Z")
+LAT139 = {"class": "laterals139", "writer": "s5p_numerics", "ensemble": "laterals", "n": 10}
+LAT139_DEFINITION = {"def": "139",
+                     "run": "production: reference-free (C-SAMECODE with §8 run 3, C-INPUT against inputs-139-rebind.json, "
+                            "the frozen ensemble-roster/1) on binding 2's patched dumps and laterals139 stage 1's rebound "
+                            "backgrounds; no C-ANCHOR (no DEF 139 lateral unfold exists: DECLARED)"}
+LAT_TASKS = "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv"
+LAT_LINES = range(2, 12)                                  # the laterals' 135 task lines (ENSEMBLE §1)
+#: C-SAMECODE: §8 run 3 (verify-arrays README "The latredump mode"), PW ensemble-latredump-20261210b, its committed fetch
+LAT_VAL_FETCH = f"{ENS}/lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out"
+LAT_VAL_FETCH_SHA = "daa668879b02ea9785b41ed28bd2b646dbe8f1f7ae2fe05ed99e79a347174015"
+LAT_VAL_DIR = PS + "ensemble-latredump-20261210b/main/BeamAngleX_0"
+LAT139_PRODUCER = "c1cba7bfb214a82abde5580c72c9ef3c4704e73f"      # §8 run 3's deploy (its run.json code record)
+ATT_LAT139 = f"{HERE}/tables/attempts-laterals139"
+ROSTER_LAT139 = f"{HERE}/tables/rosters/laterals-139.tsv"
+PER139 = {"class": "periods139", "writer": "s5p_numerics", "ensemble": "C_PL,5D", "n": 34}
+PER139_DEFINITION = {"def": "139",
+                     "run": "production: the 33 PA/PB/PC rows reference-free (C-SAMECODE with final-members' P, C-INPUT "
+                            "against inputs-139-rebind.json, the frozen ensemble-roster/1) on P rev 3's patched dumps and "
+                            "laterals139 stage 1's rebound backgrounds",
+                     "anchors": "5b_ALL, a DEF 139 C-BIND reproduction of U-B lane 0's 1065176a (steps.json 469-474) on "
+                                "its own patched dump and rebound background: a separate gate, not a class row"}
+PER139_PRODUCER = "2c96065956d59b29a1ec0e7c611d52536f92a785"     # the 5B deploy (FD-CT-5B-REPORT.md:63) = U-B lane 0's
+CT5B = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b"
+CT5B_ROWS = ((f"{CT5B}/5b-inputs-steps.tsv", 6), *((f"{CT5B}/5b-periods-steps.tsv", n) for n in range(2, 35)))
+LAUNCHER = "nd-unfolding/fd_ct_period_inputs.py"
+#: C-SAMECODE: final-members' P (C_PL,5D, a 135 C-BIND of 5b_ALL vs 573effcb), mode p-only, its committed fetch
+PER_VAL_DIR = PS + "ensemble-final-ponly-20261211/main/mP"
+PER_VAL_FETCH = re.compile(re.escape(ENS) + r"/final-members-20261210/p-only-run/fetch-[0-9]{8}T[0-9]{6}Z/s\.out")
+UB0_STEPS = f"{UB_FETCH}out/lane0/out/steps.json"
+UB0_STEPS_SHA = "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5"
+UB0_CONFIG = f"{UB}config-ub-lane0.json"
+UB0_CONFIG_SHA = "9dd7d5ca"            # the prefix laterals139 stage 1 pins in full (make_rebind_table.UB_CONFIG0_SHA)
+ATT_PER139 = f"{HERE}/tables/attempts-periods139"
+ROSTER_PER139 = f"{HERE}/tables/rosters/periods-139.tsv"
+ANCHOR_PER139 = f"{HERE}/tables/rosters/periods-anchor-139.tsv"
+REPEAT = {"record": "run.json", "products": ["product/*.npz"],
+          "bitwise": ["product/ensemble-columns/*.npz", "product/ensemble-union/*.npz"]}
+
+
+def rebind_inputs(repo, commit, ec) -> tuple[str, list, str, dict]:
+    """(the manifest's sha256, its entries, stage 1's PW name, {endpoint: {"npz": (path, sha), "bkg": (path, sha)}}):
+    inputs-139-rebind.json at --commit is EXACTLY the stage-1 table's 13 patched dumps at their pins and one PW's 13
+    rebound backgrounds, and every entry's receipt (a committed blob) holds its sha256, as the wrapper checks."""
+    raw = mpt.show(repo, commit, RB_INPUTS, binary=True)
+    try:
+        entries = ec.input_manifest(raw, "139")
+    except ec.Refused as exc:
+        raise Refused(f"{RB_INPUTS}: {exc}") from None
+    table_raw = mpt.show(repo, commit, RB_TABLE, binary=True)
+    if hashlib.sha256(table_raw).hexdigest() != RB_TABLE_SHA:
+        raise Refused(f"{RB_TABLE} is not the stage-1 table {RB_TABLE_SHA}")
+    pws = {e["name"].split("/")[0] for e in entries if RB_PW.fullmatch(e["name"].split("/")[0])}
+    if len(pws) != 1:
+        raise Refused(f"{RB_INPUTS} names {sorted(pws)}, not ONE stage-1 PW")
+    pw = pws.pop()
+    by_name, out = {e["name"]: e for e in entries}, {}
+    for ep in json.loads(table_raw)["endpoints"]:
+        npz, bkg = ep["patched"]["path"][len(PS):], f"{pw}/out/{ep['out']}"
+        if obj(by_name.get(npz)).get("sha256") != ep["patched"]["sha256"] or bkg not in by_name:
+            raise Refused(f"{ep['endpoint']}: the manifest has no entry {npz} at the table's pin, or no {bkg}")
+        out[ep["endpoint"]] = {"npz": (PS + npz, by_name[npz]["sha256"]), "bkg": (PS + bkg, by_name[bkg]["sha256"])}
+    if len(entries) != 2 * len(out) or len(out) != 13:
+        raise Refused(f"{RB_INPUTS} has {len(entries)} entries, not the 26 of the stage-1 table's 13 endpoints")
+    for e in entries:
+        if e["sha256"].encode() not in mpt.show(repo, commit, e["receipt"], binary=True):
+            raise Refused(f"{RB_INPUTS}: the receipt {e['receipt']} does not hold {e['name']}'s sha256")
+    return hashlib.sha256(raw).hexdigest(), entries, pw, out
+
+
+def fetch_blocks(raw: bytes, what: str) -> dict:
+    """{path: bytes} of every top-level ``== FILE`` block of a committed fetch, each byte-exact; a repeated path refuses."""
+    out, i = {}, 0
+    while i < len(raw):
+        j = raw.find(b"\n", i)
+        nxt = len(raw) if j < 0 else j + 1
+        m = cp.FILE_HEAD.fullmatch(raw[i:nxt].rstrip(b"\n"))
+        if not m:
+            i = nxt
+            continue
+        path, n = m[1].decode(), int(m[3])
+        body = raw[nxt:nxt + n]
+        if len(body) != n or raw[nxt + n:nxt + n + 1] != b"\n" or hashlib.sha256(body).hexdigest() != m[2].decode():
+            raise Refused(f"{what}: the block {path} is not its header's bytes, sha256 and newline")
+        if path in out:
+            raise Refused(f"{what}: {path} is printed twice")
+        out[path] = body
+        i = nxt + n + 1
+    return out
+
+
+def deploy_code(code: dict, what: str) -> dict:
+    """{repository path: sha256} of a run record's ``code`` (deploy paths ``.../producer-<40 hex>/<repo path>``)."""
+    out = {}
+    for k, v in obj(code).items():
+        m = re.fullmatch(r"/pscratch/\S+/deploy/producer-[0-9a-f]{40}/(\S+)", str(k))
+        if not m or not HEX64_RE.fullmatch(str(v)) or m[1] in out:
+            raise Refused(f"{what}: the code record's {k!r} is not a deploy producer path at a sha256")
+        out[m[1]] = v
+    if not out:
+        raise Refused(f"{what}: the run record has no code")
+    return dict(sorted(out.items()))
+
+
+#: the producer modules ensemble_data.code_pins requires in a reference's code digests (writer s5p_numerics); a validation
+#: record without one STOPs every job at C-PINS (read 2 of the rebind classes; run_arrays_a.REF_CODE_REQUIRED)
+REF_CODE_REQUIRED = frozenset({"s5p_numerics.py", "s5c_unfold.py", "s5e_trace.py", "omnifold_nn_core.py", "xsec_nd.py",
+                               "unfold_2d_omnifold_unbinned.py"})
+
+
+def class_validation(repo, commit, producer, fetch, fetch_sha, vdir, klass) -> dict:
+    """The class's C-SAMECODE validation, read from its COMMITTED fetch: the done marker and run.json the fetch dumps
+    for ``vdir``, every field ensemble_data.validation_code checks (verdict PASS, mode reproduction, C-BIND pass,
+    definition 135, the writer, THIS wrapper's digests at --commit), the class among its data classes, and its EXECUTED
+    code set re-hashed at --producer."""
+    raw = mpt.show(repo, commit, fetch, binary=True)
+    if hashlib.sha256(raw).hexdigest() != fetch_sha:
+        raise Refused(f"{fetch} is not {fetch_sha}")
+    if not re.fullmatch(rb"end=\S+ rc=0", raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]) or \
+            re.search(rb"(?m)^FETCH-ERROR", raw):
+        raise Refused(f"{fetch} does not end [end=... rc=0], or prints a FETCH-ERROR")
+    # each block through check_packing's evidence_block (as the driver's check_rebind139 reads it): one top-level block,
+    # one line beginning its header, and the MANIFEST's row for it (read 1 of the rebind classes, MAJOR B)
+    pw = vdir.rsplit("/main/", 1)[0]
+    try:
+        done_b, run_b = (cp.evidence_block(raw, f"{vdir}/{n}", pw) for n in ("ensemble_data.done", "run.json"))
+        done, run = json.loads(done_b), json.loads(run_b)
+    except (cp.Unreadable, ValueError) as exc:       # read 2: a non-UTF-8 header or a malformed record refuses too
+        raise Refused(f"{fetch}: {exc}") from None
+    wrapper = {Path(p).name: hashlib.sha256(mpt.show(repo, commit, p, binary=True)).hexdigest()
+               for p in (mpt.WRAPPER, COMMON)}
+    bind = obj(obj(run.get("controls")).get("C-BIND"))
+    checks = {"done": obj(done).get("schema") == "ensemble-data/1" and obj(done).get("verdict") == "PASS"
+              and obj(obj(done).get("products")).get("run.json") == hashlib.sha256(run_b).hexdigest(),
+              "verdict": run.get("verdict") == "PASS", "mode": run.get("mode") == "reproduction",
+              "C-BIND": bind.get("pass") is True, "definition": run.get("definition") == "135",
+              "writer": run.get("writer") == "s5p_numerics", "class": run.get("data_classes") == [klass],
+              "wrapper": run.get("wrapper_code_sha256") == wrapper}
+    failed = [k for k, v in checks.items() if not v]
+    if failed:
+        raise Refused(f"the {klass} validation {vdir}: {failed}")
+    executed = deploy_code(run.get("code"), vdir)
+    # the runtime's C-SAMECODE (ensemble_data.validation_code, code_pins): the record's reference_code_sha256 .py
+    # basenames, each the executed file of that basename at its digest (read 1 MINOR: a record without it STOPs every job)
+    ref_code = {k: v for k, v in obj(run.get("reference_code_sha256")).items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)}
+    by_name = {Path(p).name: d for p, d in executed.items()}
+    if not REF_CODE_REQUIRED <= set(ref_code) or any(by_name.get(k) != v for k, v in ref_code.items()):
+        raise Refused(f"the {klass} validation {vdir}: its reference_code_sha256 lacks a code_pins module or is not its executed files")
+    for path, digest in executed.items():
+        if hashlib.sha256(mpt.show(repo, producer, path, binary=True)).hexdigest() != digest:
+            raise Refused(f"the {klass} validation: {path} at {producer} is not the executed {digest}")
+    return {"done": f"{vdir}/ensemble_data.done", "sha256": hashlib.sha256(done_b).hexdigest(), "fetch": fetch,
+            "fetch_sha256": fetch_sha, "executed": executed,
+            "reference_code": ref_code}
+
+
+def pairs_of(argv: list[str], who: str) -> str:
+    """The ONE ``--pairs=<b>:<j>`` token's value (the 135 task lines and the launcher's child spell it so)."""
+    hits = [t for t in argv if t == "--pairs" or t.startswith("--pairs=")]
+    if len(hits) != 1 or hits[0] == "--pairs":
+        raise Refused(f"{who}: its argv gives --pairs {len(hits)} times, or not as --pairs=<b>:<j>")
+    return hits[0][len("--pairs="):]
+
+
+def repoint(argv: list[str], npz: tuple, bkg: tuple, who: str) -> list[str]:
+    """``argv`` with --npz, --expect-npz-sha256, --bkg, --expect-bkg-sha256 and --out re-pointed; nothing else changes."""
+    out = list(argv)
+    for name, value in (("--npz", npz[0]), ("--expect-npz-sha256", npz[1]), ("--bkg", bkg[0]),
+                        ("--expect-bkg-sha256", bkg[1]), ("--out", "$OUT/product")):
+        set_option(out, name, value)
+    keep = {"--npz", "--expect-npz-sha256", "--bkg", "--expect-bkg-sha256", "--out"}
+    changed = {argv[i - 1] for i, (x, y) in enumerate(zip(argv, out)) if x != y}
+    if not changed <= keep or len(out) != len(argv):
+        raise Refused(f"{who}: re-pointing changed {sorted(changed - keep)}")
+    return out
+
+
+def rebind_member(name, task_line, argv, rb, roots_fenced, producer, code, validation, table) -> dict:
+    reads = {rb["npz"][0]: rb["npz"][1], rb["bkg"][0]: rb["bkg"][1]}
+    for p in [*reads, *(t for t in argv if t.startswith("/"))]:
+        if mpt.fenced(p, roots_fenced):
+            raise Refused(f"{name}: {p} lies under a cov2d protected path")
+    return {"name": name, "task_line": task_line, "writer": "s5p_numerics", "dtype": DTYPE, "producer_commit": producer,
+            "producer_argv": argv, "stem": name, "validation": validation, "reads": dict(sorted(reads.items())),
+            "code_sha256": code, "table": table, "repeat": dict(REPEAT)}
+
+
+def rebind_cmds(members, att, roster_rel, rows, inputs_sha, val, roots) -> dict:
+    """Fill each member's argv file, roster row, reference-free cmd and inputs; returns the files."""
+    files = {}
+    for m in members:
+        files[f"{att}/{m['name']}/argv.json"] = dump(m["producer_argv"])
+        m["task_argv_sha256"] = hashlib.sha256(files[f"{att}/{m['name']}/argv.json"].encode()).hexdigest()
+        rows.append(("139", m.pop("klass"), "s5p_numerics", m["name"], m["task_argv_sha256"]))
+    files[roster_rel] = roster_text(rows)
+    roster_sha = hashlib.sha256(files[roster_rel].encode()).hexdigest()
+    in_roots = [x for r in roots for x in ("--input-root", r)]
+    for m in members:
+        argv_rel = f"{att}/{m['name']}/argv.json"
+        m["cmd"] = [f"{{W}}/{mpt.WRAPPER}", "--writer", "s5p_numerics", "--argv-json", f"{{W}}/{argv_rel}",
+                    "--table", "{TABLE}", "--dtype", DTYPE, "--out", "{OUT}", "--out-root", "{ROOT}",
+                    "--definition", "139", "--reference-free",
+                    "--input-manifest", f"{{W}}/{RB_INPUTS}", "--expect-input-manifest-sha256", inputs_sha,
+                    "--validation", val["done"], "--expect-validation-sha256", val["sha256"],
+                    "--roster", f"{{W}}/{roster_rel}", "--expect-roster-sha256", roster_sha,
+                    *in_roots, "--producer-repo", "{PROD}"]
+        m["inputs_sha256"] = {argv_rel: m["task_argv_sha256"], roster_rel: roster_sha, RB_INPUTS: inputs_sha}
+    return files, roster_sha
+
+
+def make_table_cmd(argv_rel: str, roots: list[str]) -> list[str]:
+    return [f"{{W}}/{mpt.WRAPPER}", "--writer", "s5p_numerics", "--argv-json", f"{{W}}/{argv_rel}", "--table", "{TABLE}",
+            "--make-table", "--out-root", "{ROOT}", "--definition", "139",
+            *(x for r in roots for x in ("--input-root", r)), "--producer-repo", "{PROD}"]
+
+
+def build_laterals139(repo, commit, producer):
+    """The laterals' DEF 139 table (see the block comment above RB)."""
+    if producer != LAT139_PRODUCER:
+        raise Refused(f"laterals139's producer is §8 run 3's {LAT139_PRODUCER}, not {producer}")
+    ec = load_common(repo, commit)
+    inputs_sha, entries, pw, rb = rebind_inputs(repo, commit, ec)
+    roster = manifest_roster(repo, commit, LAT139["ensemble"], LAT139["n"])
+    val = class_validation(repo, commit, producer, LAT_VAL_FETCH, LAT_VAL_FETCH_SHA, LAT_VAL_DIR, "laterals")
+    fenced_roots = mpt.fence(repo, commit)
+    lines = mpt.show(repo, commit, LAT_TASKS).splitlines()
+    members = []
+    for n in LAT_LINES:
+        toks = lines[n - 1].split("\t")
+        m = re.fullmatch(r"latunf_([A-Za-z0-9_]+)", toks[0])
+        if m is None or toks[1] != "s5p_numerics.py" or m[1] not in rb:
+            raise Refused(f"{LAT_TASKS}:{n} is not a lateral endpoint's s5p_numerics.py unfold")
+        E, argv = m[1], toks[2:]
+        name = f"lat_{E}_b-_j-"
+        if f"{name}.npz" not in roster or mpt.option(argv, "--tag") != f"lat_{E}" or pairs_of(argv, name) != "-:-":
+            raise Refused(f"{name}: not a laterals roster row's central unfold ({LAT_TASKS}:{n})")
+        run = repoint(argv, rb[E]["npz"], rb[E]["bkg"], name)
+        for p, pin in (rb[E]["npz"], rb[E]["bkg"]):
+            if ec.match_input(p, entries)["sha256"] != pin:
+                raise Refused(f"{name}: {p} is not its manifest pin")
+        mem = rebind_member(name, f"{LAT_TASKS}:{n}", run, rb[E], fenced_roots, producer, val["executed"], "laterals",
+                            f"table/lat_{E}_v2.table.npz")
+        mem["klass"] = LAT139["ensemble"]
+        members.append(mem)
+    if sorted(f"{m['name']}.npz" for m in members) != sorted(roster):
+        raise Refused("the task lines' endpoints are not the frozen roster's 10 lateral rows")
+    # each patched dump's own directory and stage 1's out/: one --input-root set for every member
+    roots = sorted({str(Path(rb[E]["npz"][0]).parent) for E in rb if E not in ("PA", "PB", "PC")} | {f"{PS}{pw}/out"})
+    for m in members:
+        if any(not any(p.startswith(r + "/") for r in roots) for p in m["reads"]):
+            raise Refused(f"{m['name']}: a read is outside the class's input roots {roots}")
+    for r in roots:
+        if mpt.fenced(r, fenced_roots):
+            raise Refused(f"the input root {r} lies under a cov2d protected path")
+    files, roster_sha = rebind_cmds(members, ATT_LAT139, ROSTER_LAT139, [], inputs_sha, val, roots)
+    tables = [{"member": f"lat_{m['name'][4:-6]}_v2", "members": [m["name"]], "path": m["table"],
+               "cmd": make_table_cmd(f"{ATT_LAT139}/{m['name']}/argv.json", roots)} for m in members]
+    return {"schema": SCHEMA, "class": LAT139["class"], "writer": "s5p_numerics", "dtype": DTYPE, "commit": commit,
+            "producer_commit": producer, "definition": LAT139_DEFINITION, "input_roots": roots,
+            "input_manifest": {"path": RB_INPUTS, "sha256": inputs_sha},
+            "roster": {"path": ROSTER_LAT139, "sha256": roster_sha},
+            "validations": {"laterals": {k: val[k] for k in ("done", "sha256", "fetch", "fetch_sha256", "executed")}},
+            "manifest": {"path": MANIFEST, "sha256": MANIFEST_SHA}, "stage1": {"path": RB_TABLE, "sha256": RB_TABLE_SHA},
+            "fence": {"path": mpt.FENCE, "sha256": mpt.FENCE_SHA}, "tables": tables, "members": members}, files
+
+
+def period_children(repo, commit) -> dict[str, tuple[list, dict, str]]:
+    """{step name: (the child argv, the step's committed check_<P>.json, the row)} that fd_ct_period_inputs.run_unfold
+    itself builds for the 34 C_PL,5D rows (ENSEMBLE §1: 5b-inputs-steps.tsv:6, 5b-periods-steps.tsv:2-34): the launcher
+    loaded from the 5B deploy's blob, each row parsed by its own build_args, only its process and file effects stubbed
+    (final-members' capture, make_final_c.capture_child, for all 34 rows)."""
+    import importlib.util
+    import types
+    out = {}
+    with tempfile.TemporaryDirectory(prefix="periods139-") as tmp:
+        src = Path(tmp) / "fd_ct_period_inputs.py"
+        src.write_bytes(mpt.show(repo, PER139_PRODUCER, LAUNCHER, binary=True))
+        for path, n in CT5B_ROWS:
+            row = mpt.show(repo, commit, path).splitlines()[n - 1]
+            toks = row.split("\t")
+            if toks[2:4] != ["fd_ct_period_inputs.py", "unfold"] or toks[1] in out:
+                raise Refused(f"{path}:{n} is not a new fd_ct_period_inputs.py unfold step")
+            spec = importlib.util.spec_from_file_location(f"fdct_{len(out)}", src)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            a = mod.build_args(toks[3:])
+            if a.receipt.name != f"check_{a.period}.json":
+                raise Refused(f"{path}:{n}: the step's receipt is {a.receipt}, not check_{a.period}.json")
+            rec_raw = mpt.show(repo, commit, f"{CT5B}/run/inputs/check_{a.period}.json", binary=True)
+            (Path(tmp) / f"check_{a.period}.json").write_bytes(rec_raw)
+            a.receipt = Path(tmp) / f"check_{a.period}.json"
+            seen = []
+            mod.fresh = lambda *paths: None
+            mod.require = lambda p, want, what: want
+            mod.unfold_products = lambda o, t, p: []
+            mod.subprocess = types.SimpleNamespace(
+                run=lambda cmd, **kw: (seen.append(list(cmd)), types.SimpleNamespace(returncode=0))[1])
+            if mod.run_unfold(a) != 0 or len(seen) != 1 or Path(seen[0][1]).name != "s5p_numerics.py":
+                raise Refused(f"{path}:{n}: run_unfold did not build exactly one s5p_numerics.py child")
+            out[toks[1]] = (seen[0][2:], json.loads(rec_raw), f"{path}:{n}", a.period)
+    return out
+
+
+def build_periods139(repo, commit, producer, validation_fetch=None):
+    """The run periods' DEF 139 table (see the block comment above RB). ``validation_fetch`` is P's COMMITTED p-only
+    fetch, ``<repo path>:<sha256>``."""
+    if producer != PER139_PRODUCER:
+        raise Refused(f"periods139's producer is the 5B deploy {PER139_PRODUCER}, not {producer}")
+    vf = re.fullmatch(r"(\S+):([0-9a-f]{64})", str(validation_fetch))
+    if vf is None or not PER_VAL_FETCH.fullmatch(vf[1]):
+        raise Refused("periods139 needs --validation-fetch <P's committed p-only fetch s.out>:<sha256>")
+    ec = load_common(repo, commit)
+    inputs_sha, entries, pw, rb = rebind_inputs(repo, commit, ec)
+    roster = manifest_roster(repo, commit, PER139["ensemble"], PER139["n"])
+    val = class_validation(repo, commit, producer, vf[1], vf[2], PER_VAL_DIR, "C_PL,5D")
+    fenced_roots = mpt.fence(repo, commit)
+    children = period_children(repo, commit)
+    members, anchor_child = [], None
+    for step, (child, rec, row, period) in children.items():
+        files_ = obj(rec.get("files"))
+        lat_npz, lat_bkg = files_.get("lat_npz") or [None, None], files_.get("lat_bkg") or [None, None]
+        if (mpt.option(child, "--npz"), mpt.option(child, "--expect-npz-sha256")) != tuple(lat_npz) or \
+                (mpt.option(child, "--bkg"), mpt.option(child, "--expect-bkg-sha256")) != tuple(lat_bkg):
+            raise Refused(f"{step}: its child argv does not read its check_{period}.json's lat_npz and lat_bkg")
+        pairs = pairs_of(child, step)
+        b = None if pairs == "-:-" else pairs[:-2] if re.fullmatch(r"[0-9]+:-", pairs) else "?"
+        name = f"{mpt.option(child, '--tag')}_b{'-' if b is None else b}_j-"
+        if f"{name}.npz" not in roster or name != f"5b_{period}_b{'-' if b is None else b}_j-":
+            raise Refused(f"{step}: {name} is not a C_PL,5D roster row of period {period}")
+        if period == "ALL":
+            anchor_child = (step, child, row)
+            continue
+        run = repoint(child, rb[period]["npz"], rb[period]["bkg"], name)
+        for p, pin in (rb[period]["npz"], rb[period]["bkg"]):
+            if ec.match_input(p, entries)["sha256"] != pin:
+                raise Refused(f"{name}: {p} is not its manifest pin")
+        mem = rebind_member(name, row, run, rb[period], fenced_roots, producer, val["executed"], "periodP",
+                            f"table/b5_{period}_v2.table.npz")
+        mem["klass"] = PER139["ensemble"]
+        members.append(mem)
+    if anchor_child is None or len(members) != 33 or \
+            sorted([f"{m['name']}.npz" for m in members] + ["5b_ALL_b-_j-.npz"]) != sorted(roster):
+        raise Refused("the 34 rows' members are not the frozen roster's 33 period rows and 5b_ALL")
+    roots = [PS + "eav139-b3-p3/b5/out", f"{PS}{pw}/out"]
+    for m in members:
+        if any(not any(p.startswith(r + "/") for r in roots) for p in m["reads"]):
+            raise Refused(f"{m['name']}: a read is outside the class's input roots {roots}")
+    files, roster_sha = rebind_cmds(members, ATT_PER139, ROSTER_PER139, [], inputs_sha, val, roots)
+    # the ONE C-ANCHOR: 5b_ALL on U-B lane 0's own patched dump and rebound background, C-BIND vs its 1065176a
+    ub_fetch_pass(repo, commit)
+    if mpt.show(repo, commit, f"{UB_FETCH}evidence-lane0.txt") != "EVIDENCE OK\n" or not re.fullmatch(
+            r"SUMS OK \([0-9]+ verified\)\n", mpt.show(repo, commit, f"{UB_FETCH}sums-check-lane0.txt")):
+        raise Refused("U-B lane 0's evidence or SHA256SUMS check is not OK")
+    steps_raw = mpt.show(repo, commit, UB0_STEPS, binary=True)
+    config_raw = mpt.show(repo, commit, UB0_CONFIG, binary=True)
+    if hashlib.sha256(steps_raw).hexdigest() != UB0_STEPS_SHA or \
+            not hashlib.sha256(config_raw).hexdigest().startswith(UB0_CONFIG_SHA):
+        raise Refused("U-B lane 0's steps.json or config is not the pinned bytes")
+    steps = {s.get("step"): s for s in json.loads(steps_raw)}
+    cfg = {s.get("name"): s for s in json.loads(config_raw)["steps"]}
+    unf, bkg_step = cfg.get("rerun-unfold_ALL"), steps.get("rerun-bkg_ALL")
+    npz_path = PS + "eav139-b3-p3/b5/out/b5_ALL_v2.npz"
+    bkg_path = UB_ROOT + "lane0/out/bkg_ALL/lat_ALL_bkg.npz"
+    ref = UB_ROOT + "lane0/out/unf_ALL/5b_ALL_b-_j-.npz"
+    verify = [s for s in steps.values() if s.get("kind") == "verify" and s.get("path") == npz_path]
+    ran = steps.get("rerun-unfold_ALL")
+    ref_sha = ub_manifest(repo, commit).get("./out/lane0/out/unf_ALL/5b_ALL_b-_j-.npz")
+    if len(verify) != 1 or verify[0].get("sha256") != verify[0].get("expect") or \
+            not (isinstance(bkg_step, dict) and bkg_step.get("rc") == 0 and len(obj(bkg_step.get("outputs"))) == 1
+                 and HEX64_RE.fullmatch(str(obj(bkg_step.get("outputs")).get(bkg_path)))) or \
+            not (isinstance(ran, dict) and ran.get("rc") == 0 and ran.get("outputs") == {ref: ref_sha} and ref_sha):
+        raise Refused("5b_ALL: U-B lane 0 did not verify b5_ALL_v2, rebind its background and unfold it at rc 0")
+    npz_sha, bkg_sha = verify[0]["sha256"], bkg_step["outputs"][bkg_path]
+    argv = list(obj(unf).get("argv") or [])
+    if obj(unf).get("tool") != UB_ROOT + "deploy-2c960659/nd-unfolding/s5p_numerics.py" or \
+            argv.count("__SHA__") != 2 or mpt.option(argv, "--npz") != npz_path or mpt.option(argv, "--bkg") != bkg_path:
+        raise Refused("5b_ALL: U-B lane 0's rerun-unfold_ALL is not s5p_numerics at deploy-2c960659 on its own inputs")
+    set_option(argv, "--expect-npz-sha256", npz_sha)
+    set_option(argv, "--expect-bkg-sha256", bkg_sha)
+    set_option(argv, "--out", "$OUT/product")
+    step, child, row = anchor_child
+    if repoint(child, (npz_path, npz_sha), (bkg_path, bkg_sha), "5b_ALL") != argv:
+        raise Refused("5b_ALL: U-B's argv is not the 135 row's own child argv re-pointed")
+    for p in (npz_path, bkg_path, ref):
+        if mpt.fenced(p, fenced_roots):
+            raise Refused(f"5b_ALL: {p} lies under a cov2d protected path")
+    aroots = sorted({PS + "eav139-b3-p3/b5/out", UB_ROOT + "lane0/out/bkg_ALL", UB_ROOT + "lane0/out/unf_ALL"})
+    aroster = roster_text_header([("C_PL,5D", "U-B lane 0 (139)", "fine-grid unfold", "5b_ALL_b-_j-.npz", ref_sha,
+                                   f"pscratch:{ref}")])
+    files[ANCHOR_PER139] = aroster
+    aroster_sha = hashlib.sha256(aroster.encode()).hexdigest()
+    a_rel = f"{ATT_PER139}/anchor-5b_ALL_b-_j-/argv.json"
+    files[a_rel] = dump(argv)
+    anchor = {"name": "5b_ALL_b-_j-", "task_line": row, "writer": "s5p_numerics", "dtype": DTYPE,
+              "producer_commit": producer, "producer_argv": argv, "reference": ref, "reference_sha256": ref_sha,
+              "read_pins": {}, "code_sha256": val["executed"], "table": "table/b5_ALL_v2.table.npz",
+              "repeat": dict(REPEAT),
+              "cmd": [f"{{W}}/{mpt.WRAPPER}", "--writer", "s5p_numerics", "--argv-json", f"{{W}}/{a_rel}",
+                      "--reference", ref, "--expect-reference-sha256", ref_sha, "--table", "{TABLE}", "--dtype", DTYPE,
+                      "--out", "{OUT}", "--out-root", "{ROOT}", "--definition", "139",
+                      "--roster", f"{{W}}/{ANCHOR_PER139}", "--expect-roster-sha256", aroster_sha,
+                      *(x for r in aroots for x in ("--input-root", r)), "--producer-repo", "{PROD}"],
+              "inputs_sha256": {a_rel: hashlib.sha256(files[a_rel].encode()).hexdigest(), ANCHOR_PER139: aroster_sha}}
+    tables = []
+    for P in ("PA", "PB", "PC"):
+        group = [m["name"] for m in members if m["table"] == f"table/b5_{P}_v2.table.npz"]
+        tables.append({"member": f"b5_{P}_v2", "members": group, "path": f"table/b5_{P}_v2.table.npz",
+                       "cmd": make_table_cmd(f"{ATT_PER139}/{group[0]}/argv.json", roots)})
+    tables.append({"member": "b5_ALL_v2", "members": [anchor["name"]], "path": anchor["table"],
+                   "cmd": make_table_cmd(a_rel, aroots)})
+    return {"schema": SCHEMA, "class": PER139["class"], "writer": "s5p_numerics", "dtype": DTYPE, "commit": commit,
+            "producer_commit": producer, "definition": PER139_DEFINITION, "input_roots": roots,
+            "input_manifest": {"path": RB_INPUTS, "sha256": inputs_sha},
+            "roster": {"path": ROSTER_PER139, "sha256": roster_sha},
+            "validations": {"periodP": {k: val[k] for k in ("done", "sha256", "fetch", "fetch_sha256", "executed")}},
+            "manifest": {"path": MANIFEST, "sha256": MANIFEST_SHA}, "stage1": {"path": RB_TABLE, "sha256": RB_TABLE_SHA},
+            "ub": {"steps": {"path": UB0_STEPS, "sha256": UB0_STEPS_SHA}, "job": UB_JOB},
+            "fence": {"path": mpt.FENCE, "sha256": mpt.FENCE_SHA}, "tables": tables, "members": members,
+            "anchors": {"roster": {"path": ANCHOR_PER139, "sha256": aroster_sha}, "members": [anchor]}}, files
+
+
 BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139, CRESP["class"]: build_cresp135,
-            "setA": build_setA, CRESP139["class"]: build_cresp139, SA139["class"]: build_setA139}
+            "setA": build_setA, CRESP139["class"]: build_cresp139, SA139["class"]: build_setA139,
+            LAT139["class"]: build_laterals139, PER139["class"]: build_periods139}
 
 
 def main(argv=None):
@@ -1601,10 +2034,11 @@ def main(argv=None):
     ap.add_argument("--producer", required=True, help="the commit of the class's code set")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--validation-fetch", default=None,
-                    help="setA139 only: the COMMITTED fetch (repo path) of the setA fix validation's PASS")
+                    help="setA139: the COMMITTED fetch (repo path) of the setA fix validation's PASS; periods139: "
+                         "P's committed p-only fetch, <repo path>:<sha256>")
     a = ap.parse_args(argv)
-    if (a.validation_fetch is not None) != (a.cls == SA139["class"]):
-        raise SystemExit("REFUSED: --validation-fetch is required for, and only for, --class setA139")
+    if (a.validation_fetch is not None) != (a.cls in (SA139["class"], PER139["class"])):
+        raise SystemExit("REFUSED: --validation-fetch is required for, and only for, --class setA139 and periods139")
     for c in (a.commit, a.producer):
         if not re.fullmatch(r"[0-9a-f]{40}", c):
             raise SystemExit(f"REFUSED: {c} is not a 40-hex commit")
@@ -1612,11 +2046,13 @@ def main(argv=None):
     tops = {"universes": ("attempts",), "seeds": ("attempts",), U139: ("attempts-139", "rosters"),
             CRESP["class"]: ("attempts-cresp",), "setA": ("attempts-setA",),
             CRESP139["class"]: ("attempts-cresp139", "rosters/cresp-139.tsv"),
-            SA139["class"]: ("attempts-setA139", "rosters/setA-139.tsv")}[a.cls]
+            SA139["class"]: ("attempts-setA139", "rosters/setA-139.tsv"),
+            LAT139["class"]: ("attempts-laterals139", "rosters/laterals-139.tsv"),
+            PER139["class"]: ("attempts-periods139", "rosters/periods-139.tsv", "rosters/periods-anchor-139.tsv")}[a.cls]
     if target.exists() or any((a.out / t).exists() for t in tops):
         raise SystemExit(f"REFUSED: {target} or one of {[str(a.out / t) for t in tops]} exists")
     try:
-        extra = {"validation_fetch": a.validation_fetch} if a.cls == SA139["class"] else {}
+        extra = {"validation_fetch": a.validation_fetch} if a.cls in (SA139["class"], PER139["class"]) else {}
         table, files = BUILDERS[a.cls](a.repo, a.commit, a.producer, **extra)
     except Refused as exc:
         raise SystemExit(f"REFUSED: {exc}")

@@ -1,0 +1,77 @@
+Read 1 dispositions (ibu-chi, 2026-12-16). Each FIXED item has a test; each new branch has a mutant in tests/mutants_rebind139.py.
+
+BLOCKER sbatch_rebind.sh:25 (TRES parsing) - FIXED. Real Perlmutter records have ReqTRES/AllocTRES and no bare TRES.
+  Evidence: arrays-a's debug job 62989600, arrays-a-run-20261211/fetch-20261211T024754Z/s.out:101 (QOS=gpu_debug,
+  NumNodes=1-1, TresPerNode=gres/gpu:4) and :5 (sacct AllocTRES ... gres/gpu=4). The self-check now requires exactly
+  one record. Each checked key must appear exactly once: JobId = $SLURM_JOB_ID, Account m3246_g, QOS debug|gpu_debug,
+  NumNodes 1|1-1, TresPerNode gres/gpu:4, and AllocTRES holding exactly one gres/gpu item, gres/gpu=4. The tests run
+  the real script on a real-shaped record, with 12 planted faults and 5 refused QOS values. Mutants SB-*.
+
+MAJOR rebind_139.py:130 (fence/symlinks only at preflight) - FIXED. The run pass now re-checks at compute, before each
+  tool call: the patched input is plain_path'd; the background is read ONCE by the driver through O_NOFOLLOW at its pin;
+  the output's parent chain is plain_dir'd. Test: a directory swapped for a link after preflight stops the run at that
+  endpoint. Residual: a swap between the driver's check and the tool's open. The PW and inputs are this user's own
+  pscratch dirs, and the tool re-reads at its pin.
+  The fence's 36 roots could not be shown to the reader (read ban). They are checked by digest (FENCE_SHA) at both
+  table build and compute.
+
+MAJOR rebind_139.py:158 (re-open by path, meta only) - FIXED. The output is read ONCE (read_pinned at the tool's
+  out_sha256), and every check runs on those bytes: exactly the four keys; the three arrays equal the pinned
+  background's (dtype, shape, bytes); the meta EXACTLY equals the background's meta plus the three rebind fields.
+  Tests plant each fault.
+
+MAJOR login_rebind.sh:223 (cluster-routed sbatch) - FIXED. On <id>;<cluster> the login records the answer
+  (rebind.jobid-cluster, which the fetch prints), runs scancel -M <cluster> <id>, and reads the queue back. The STOP
+  says whether the cancel was confirmed.
+
+MAJOR login_rebind.sh:86 (queue check not serialized) - FIXED in part. The early check now covers hidden partitions
+  (squeue -a). Just before the release, the login re-checks that no OTHER ensrbd job is queued, and stops (cancelling
+  its own) if one is. So two concurrent logins both stop, and both jobs end cancelled. That is fail-closed.
+  The job name stays the fixed ensrbd_lat: cov2d's window fences by exact family names, so an attempt-specific name
+  would escape the fence. Concurrent connects are also excluded by procedure (one director GO, one cov2d window).
+
+MAJOR fetch_rebind.sh:45 (fetch exits 0 on a partial run) - ACCEPTED AS A STAGE-2 CONTRACT. The fetch reports and
+  never decides, as fetch_verify.sh does. README "Stage 2's admission of this stage's outputs" now states the rule
+  stage 2's table generator must enforce: sacct COMPLETED 0:0 for rebind.jobid; run.json PASS with head, tool and
+  table; and all ten paths, sizes and digests agreeing across run.json, SHA256SUMS, records, rebind.out and the
+  MANIFEST.
+
+MAJOR fetch_rebind.sh:38 (TOCTOU between lookup and print) - NOT FIXED, with reason. The fetch runs after the job
+  ends, on a 0700 PW that only this user's jobs write. The plain-file rule, show and the manifest are fetch_verify.sh's
+  verbatim, and verify-arrays' reads and runs accepted them. A header/body mismatch would show in the committed fetch:
+  each printed body can be re-hashed against its header, and stage 2's contract requires the digests to agree.
+
+MAJOR README.md:86 (reproducibility claim) - FIXED (claim corrected). No U-B artifact exists for these inputs (U-B
+  rebound C_resp backgrounds, not laterals). The README no longer says the timestamps always differ: it says file
+  bytes are not a stable target (zip timestamps, the zlib build). The job checks content against the pinned input in
+  place, and run.json records the python, numpy and zlib versions.
+
+MINOR make_rebind_table.py:148 (MINOS ledger evidence field) - DOCUMENTED: the ledger is the approval authority (README).
+MINOR make_rebind_table.py:168 (pilot accounting / RESULT) - FIXED: exactly one well-formed accounting row; exactly
+  one RESULT line, and it must be RESULT ok verify-<E>. Tests and mutants MT-result-one, MT-pilot2-one-row.
+MINOR make_rebind_table.py:101 (consume has no destination) - DOCUMENTED (README): the job reads each background at its pin.
+MINOR make_rebind_table.py:110 (option spellings) - FIXED: the '=' spelling refuses; mpt.option already refuses a
+  repeated spaced option. Test and mutant MT-eq-spelling.
+MINOR rebind_139.py:96 (table validation) - FIXED: commit 40-hex, the fence field equal to the wrapper's pinned fence,
+  exact row fields, and malformed JSON or I/O refused as STOP, not a traceback. The table's path and digest are tied
+  to BOUND by the job script's sha256sum -c of bound.sha256, which lists the table.
+MINOR rebind_139.py:216 (run.json visible before complete) - FIXED: written to run.json.partial, fsync'd, published by link.
+MINOR login_rebind.sh:124 (quota after clone) - FIXED: iris and the quota (5 GiB: clone plus outputs) now run before
+  the PW and the clone.
+MINOR connect_rebind.sh:220 (blinding scan excludes tool and fence) - NOT FIXED, with reason. The connect's scan is
+  arrays-a's unchanged. The tool and fence are frozen blobs pinned by digest; neither names a path the job reads. Every
+  input and output path comes from the bound, scanned table or lies under PW/out. A runtime component check was tried
+  and dropped: the scan refuses the literal it would name.
+MINOR tests/test_rebind139.py:214 (synthetic fixtures, timing) - PARTLY. The job script now runs on a real-shaped
+  record. The real inputs' schema is checked at run time by the tool and the driver (shape, keys, provenance), and
+  each failure STOPs before run.json. Timing basis (measured): U-B's rebind of lane 0's
+  lat_ALL_bkg took 10.7 s (binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json, step rerun-bkg_ALL).
+  Ten serial calls at that scale take about 2 min against the 30-min limit (the per-call cap is 600 s), and a
+  TIMEOUT leaves no run.json. The laterals' background sizes were not measured here.
+MINOR tests/mutants_rebind139.py:56 (missing negatives, FT-name fixture, scorer) - FIXED: tests for the input prefix
+  and eavail139_rebound_from; the FT-name fixture now names an existing PW of another name and asserts the message;
+  each kill prints FAIL/ERROR, and kills by ERROR lines only are counted and read.
+MINOR tests/test_rebind139.py:560 (U1 pins against the current manifest) - FIXED: a test compares every row with the
+  blob at the baseline commit its header names, and the file set at that commit.
+MINOR README.md:93 (declaration wording) - FIXED: "reference-free" is scoped to no matched 139 lateral unfold
+  reference, and C-INPUT names both sources.

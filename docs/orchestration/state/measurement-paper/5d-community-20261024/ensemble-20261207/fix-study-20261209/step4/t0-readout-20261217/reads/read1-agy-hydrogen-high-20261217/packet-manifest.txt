@@ -1,0 +1,12 @@
+36d69b981c067db4ac77350896d13b646c53626d6655ad98850541f858230001  ./PROMPT.txt
+0c85db8af7d1a048ac1fc275dd1ecbe32ae4532c0f468ad079e33ef028242e76  ./pkg/t0-readout-20261217/README.md
+c574a8de143c072cf429174ba2f4b86cb672f753b5fbc1103882d9c04c7d808f  ./pkg/t0-readout-20261217/mutants_t0_readout.py
+48570712ec38b968cbd6072ca373fa067693addafd64cd310b7a9d3dd91972e9  ./pkg/t0-readout-20261217/t0_readout.py
+4c5e238681623f5725e66debcaf81e38be0166cc7b6468db3a6591e823671644  ./pkg/t0-readout-20261217/test_t0_readout.py
+af47d697a71e399a67ff3edf8a60b3c6b4f1dc90fb3ff20f9fd2a5fdbb207547  ./producers/connect_fs4_t0.sh.lines-339-396.at-ccdfc32b.txt
+6808770dec0dd92833739e9361306a501da1a7d3cddb35d1c7827dc15c6022d0  ./producers/estimator_stability_probe.py.lines-499-506-and-578-606.at-M.txt
+7cf3089fcd565d371e698d03c5949556210e59d0c85271cb63c15977f9148adc  ./producers/fetch_t0.sh.at-ccdfc32b.txt
+78419f25171f0c3655b2d3518476b3d47d652c2d975efd535b103c97702b1c4c  ./producers/fs4_manifest.py.lines-525-572.at-M.txt
+a8c024723c2a0e447c0a4e97db940ec5113a54fcd7e1b111a827aad30947a0fd  ./producers/fs4_readout.py.lines-250-275-and-350-489.at-M.txt
+eb41b0578940ae40c9b33a7f5930af12ba2a37f809b5e6bf4de14ea3dc80eb62  ./producers/reprice_t0_full.py.lines-1-200.txt
+b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e  ./producers/sbatch_fs4_t0.sh.at-M.txt

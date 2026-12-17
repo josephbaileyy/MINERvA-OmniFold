@@ -202,10 +202,25 @@ class Tree(unittest.TestCase):
         self.assertEqual(rc, 1); self.assertIn("in the receipt", out[-1])
         self.assertFalse(any(l.startswith("RECEIPT\t") and "_bkg" in l for l in out))
 
+    # The hook flips the partial's first byte (x ^ 0xFF), so the bytes always change. Until 2026-12-17 it wrote b'Z',
+    # which changed nothing when the random member began with 'Z' (1 run in 256): the stage then verified, made D and
+    # refused only at the receipt (mode 644), whose message also says "re-hashes" (hosted run 50025251422, #2262).
+    CORRUPT = ("lambda w, p: (os.chmod(p, 0o644), open(p, 'r+b').write(bytes(x ^ 0xFF for x in open(p, 'rb').read(1)))) "
+               "if w == 'before-verify' and '5b_ALL' in p else None")
+
+    def corrupted_before_verify(self):
+        rc, out, _ = self.run_it(hook=self.CORRUPT)
+        self.assertEqual(rc, 1); self.assertIn("the partial re-hashes", out[-1]); self.assertFalse(os.path.exists(self.D))
+
     def test_partial_corrupted_before_verify(self):
-        hook = "lambda w, p: (os.chmod(p, 0o644), open(p, 'r+b').write(b'Z')) if w == 'before-verify' and '5b_ALL' in p else None"
-        rc, out, _ = self.run_it(hook=hook)
-        self.assertEqual(rc, 1); self.assertIn("re-hashes", out[-1]); self.assertFalse(os.path.exists(self.D))
+        self.corrupted_before_verify()
+
+    def test_partial_corrupted_before_verify_when_the_member_begins_with_z(self):
+        """TEST-FIX-20261217: the member whose first byte the old hook's b'Z' did not change"""
+        self.mb = b"Z" + self.mb[1:]
+        self.rows[2] = ["5b_ALL_b-_j-.npz", len(self.mb), hashlib.sha256(self.mb).hexdigest()]
+        self.make_tar(self.mb)
+        self.corrupted_before_verify()
 
     def test_extra_name_in_dest(self):
         hook = "lambda w, p: open(D + '/stray', 'w').close() if w == 'before-unlink' and '5b_ALL' in p else None"

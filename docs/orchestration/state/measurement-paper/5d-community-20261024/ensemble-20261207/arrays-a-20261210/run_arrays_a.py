@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, cresp135, setA, cresp139, setA139): the array job driver. One class table, run as Slurm arrays of members
+"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, periods139): the array job driver. One class table, run as Slurm arrays of members
 under the bound plan, every gate checked in code. Built from ll5d-launch's driver (the passes, the plan, the debug
 receipt and its sacct gate, the witness rule) and pilot-c's runner (the data wrapper's members, their verdict rule,
 C-REPEAT), whose functions it imports (``run_pilot``, FROZEN) rather than copies.
@@ -119,11 +119,26 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
             # the 50 C_stat bootstrap rows, reference-free through ens_data_fix.py --reference-free on P'' (fixval_free),
             # C-SAMECODE against the ONE setA fix validation; no anchors (the U-A comparison is DECLARED, not a gate)
             "setA139": {"n_members": 50, "writer": "s5p_numerics", "roster_class": "C_stat set A", "definition": "139",
-                        "job_tag": "a39", "validations": ("setA",), "fixval_free": True}}
+                        "job_tag": "a39", "validations": ("setA",), "fixval_free": True},
+            # the laterals' DEF 139 production (make_arrays_a_tables.py build_laterals139; laterals139 stage 2): the 10
+            # frozen-roster lateral rows, reference-free on binding 2's patched dumps and stage 1's rebound backgrounds
+            # (inputs-139-rebind.json, DIR-RULING-INPUTS-139-REBIND-20261216), C-SAMECODE against §8 run 3 (the
+            # latredump PW, producer c1cba7bf); one kinematics table per dump; no anchors (no 139 lateral unfold exists)
+            "laterals139": {"n_members": 10, "writer": "s5p_numerics", "roster_class": "laterals", "definition": "139",
+                            "job_tag": "l39", "validations": ("laterals",), "per_member_tables": True,
+                            "member_budget_s": 1050},
+            # the run periods' DEF 139 production (make_arrays_a_tables.py build_periods139;
+            # DIR-RULING-PERIODS-P-VALIDATION-20261216): the 33 PA/PB/PC rows, reference-free on P rev 3's patched
+            # dumps and stage 1's rebound backgrounds, C-SAMECODE against final-members' P (C_PL,5D, 135 C-BIND, p-only);
+            # 5b_ALL is the ONE C-ANCHOR, a DEF 139 C-BIND against U-B lane 0's 1065176a; one table per dump (4)
+            "periods139": {"n_members": 33, "writer": "s5p_numerics", "roster_class": "C_PL,5D", "definition": "139",
+                           "job_tag": "p39", "n_anchors": 1, "anchor_read_pins": False, "validations": ("periodP",),
+                           "per_member_tables": True}}
 #: classes with no committed table yet (fill_arrays_a_pins.PENDING binds the same set; the login stops at "copy the
 #: class table"): setA139's table waits on the COMMITTED fetch of the setA fix validation's PASS (the director,
-#: 2026-12-15: no set A 139 table exists or is cited before then)
-PENDING_TABLES = ("setA139",)
+#: 2026-12-15: no set A 139 table exists or is cited before then); laterals139's and periods139's on laterals139
+#: stage 1's committed fetch (their rebound backgrounds' digests), periods139's also on P's committed p-only fetch
+PENDING_TABLES = ("setA139", "periods139")
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
@@ -138,7 +153,11 @@ DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEffic
                  # U-B's slowest 2e unfold (lane 5, 1033.5 s): the smoke confirms the budget on the worst case
                  "cresp139": ("mp1s1_other_p1_b-_j-",),
                  # the fix validation's own member, now at DEF 139 through the reference-free route
-                 "setA139": ("data_b1_j101",)}
+                 "setA139": ("data_b1_j101",),
+                 # a MINOS band (released by ERRATUM §10.11) and a pilot-2 dump: two of the three admission routes
+                 "laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),
+                 # one member on each period's dump, central and bootstrap rows: each of the three tables is made
+                 "periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-")}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
 # exactly the classes login names its debug PW after (setA has a capital: read 1 of LANE 2, BLOCKER)
 DEBUG_PW = re.compile(r"ensemble-debug-arraysa-(?:" + "|".join(map(re.escape, CLASSES)) + r")-\d{8}T\d{6}Z")
@@ -188,10 +207,22 @@ def member_budget_s(cls: str) -> float:
 
 def table_specs(table: dict, cls: str) -> list[dict]:
     """The class's kinematics-table steps, each {path, cmd, member}: the ONE shared table (member None), or one per
-    member for a per-dump class (``tables``; check_table has checked them)."""
+    member for a per-dump class (``tables``; check_table has checked them). A DEF 139 per-dump class's step also
+    lists ``members``, every member and anchor on that dump (its ``member`` is then the dump's key)."""
     if CLASSES[cls].get("per_member_tables"):
         return list(table["tables"])
     return [{**obj(table.get("table")), "member": None}]
+
+
+def spec_members(t: dict) -> list[str]:
+    """The members (and anchors) that read table step ``t``: its ``members``, or its one ``member``."""
+    return list(t["members"]) if "members" in t else [t["member"]]
+
+
+def debug_table_steps(table: dict, cls: str) -> set[str]:
+    """A per-dump class's debug job's table steps: the steps its DEBUG_MEMBERS read, by each step's ``member`` key."""
+    want = set(DEBUG_MEMBERS[cls])
+    return {t["member"] for t in table_specs(table, cls) if want & set(spec_members(t))}
 
 
 def reference_free(cls: str) -> bool:
@@ -657,12 +688,73 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
         check_anchors_139(table, spec, anchors, wrapper)
     if cls == "setA139":
         check_setA139(table, members, wrapper)
+    if cls in REBIND139:
+        check_rebind139(table, cls, wrapper)
+    if spec.get("per_member_tables"):
+        dump_tables_139(table, spec, members, anchors, wrapper)
+        return members
     tcmd = obj(table.get("table")).get("cmd")
     if not isinstance(tcmd, list) or cmd_roots(tcmd) != roots:
         raise Refused("the table step's --input-root values are not the table's input_roots")
     if not TABLE_REL.fullmatch(str(obj(table.get("table")).get("path"))):
         raise Refused(f"the table step's path {obj(table.get('table')).get('path')!r} is not table/<file name>")
     return members
+
+
+#: the data wrapper, as every member's and table step's cmd names it in the deploy
+DATA_WRAPPER = "nd-unfolding/ensemble/ensemble_data.py"
+
+
+def dump_tables_139(table: dict, spec: dict, members: list[dict], anchors: list[dict], wrapper: Path) -> None:
+    """A DEF 139 per-dump class (ENSEMBLE §403; laterals139, periods139): ``tables`` holds ONE make-table step per
+    distinct dump and no shared ``table``. Each step lists the members and anchors that read it, each name exactly once
+    over all steps, at a distinct table/<file>; its cmd is EXACTLY the DEF 139 --make-table of its first listed
+    member's argv file with that member's --input-root set; every member it lists reads the same dump (its committed
+    argv's --npz at the same --expect-npz-sha256), names the step's path as its ``table`` and has the same
+    --input-root set; no two steps make a table of the same dump."""
+    specs = table.get("tables")
+    if "table" in table or not isinstance(specs, list) or not specs or not all(
+            isinstance(t, dict) and set(t) == {"member", "members", "path", "cmd"} and isinstance(t["members"], list)
+            and t["members"] for t in specs):
+        raise Refused("a per-dump DEF 139 class needs tables: {member, members, path, cmd} steps, and no shared table")
+    by_name = {m["name"]: m for m in [*members, *anchors]}
+    listed = [n for t in specs for n in t["members"]]
+    if not all(isinstance(n, str) for n in listed) or sorted(listed) != sorted(by_name) \
+            or len(set(listed)) != len(listed):
+        raise Refused("the table steps do not list every member and anchor exactly once")
+    keys, paths = [t["member"] for t in specs], [t["path"] for t in specs]
+    if len(set(map(str, keys))) != len(keys) or not all(isinstance(k, str) and re.fullmatch(r"[A-Za-z0-9_.+-]+", k)
+                                                         for k in keys):
+        raise Refused(f"the table steps' keys {keys} are repeated or unsafe")
+    if len(set(map(str, paths))) != len(paths) or not all(TABLE_REL.fullmatch(str(p)) for p in paths):
+        raise Refused(f"the table steps' paths {paths} are not distinct table/<file name>")
+    seen = set()
+    for t in specs:
+        group = [by_name[n] for n in t["members"]]
+        argv_rel, roots = option_once(group[0]["cmd"], "--argv-json"), cmd_roots(group[0]["cmd"])
+        want = [f"{{W}}/{DATA_WRAPPER}", "--writer", spec["writer"], "--argv-json", argv_rel, "--table", "{TABLE}",
+                "--make-table", "--out-root", "{ROOT}", "--definition", "139",
+                *[x for r in roots for x in ("--input-root", r)], "--producer-repo", "{PROD}"]
+        if t["cmd"] != want:
+            raise Refused(f"table step {t['member']}: its cmd is not the DEF 139 --make-table of {t['members'][0]}'s "
+                          "argv file with its --input-root set")
+        dumps = set()
+        for m in group:
+            rel = option_once(m["cmd"], "--argv-json") or ""
+            if m.get("table") != t["path"] or cmd_roots(m["cmd"]) != roots or not rel.startswith("{W}/"):
+                raise Refused(f"{m['name']}: its table is not step {t['member']}'s path, or its --input-root set "
+                              "differs from the step's")
+            try:
+                argv = json.loads(plain_committed(wrapper, rel[4:], str(obj(m.get("inputs_sha256")).get(rel[4:])),
+                                                  f"{m['name']}'s argv.json"))
+            except OSError as e:
+                raise Refused(f"{m['name']}: its argv.json is unreadable: {e}") from None
+            dumps.add((producer_option(argv, "--npz"), producer_option(argv, "--expect-npz-sha256")))
+        dump = next(iter(dumps))
+        if len(dumps) != 1 or None in dump or not HEX64.fullmatch(str(dump[1])) or dump in seen:
+            raise Refused(f"table step {t['member']}: its members do not read ONE pinned dump of their own "
+                          f"({sorted(map(str, dumps))})")
+        seen.add(dump)
 
 
 def fixval_free_head(table: dict) -> list[str]:
@@ -734,6 +826,289 @@ def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
         raise Refused("the setA139 table step is not the class's exact command (the first member's argv)")
 
 
+#: the rebind classes' class-defining values (DIR-RULING-INPUTS-139-REBIND-20261216; make_arrays_a_tables.py's
+#: build_laterals139 / build_periods139), each re-checked here from committed bytes (read 1 of the rebind classes,
+#: BLOCKERS 2-3, MAJORS 2 and 5): the producer each member runs at, the frozen roster, the attempts dir of the argv
+#: files, the ONE validation (its COMMITTED fetch at a fixed path and sha256 for laterals' section-8 run 3; the
+#: final-members p-only fetch for periods, whose fetch dir is named when it lands), the PW that validation ran in, its
+#: data class, the member name -> endpoint rule, and ARGV_TEMPLATE_SHA256: the digest of argv_templates() over the
+#: class's members (and anchor), every argv value but the four re-pointed ones pinned
+_ENS = PKG.rsplit("/", 1)[0]
+_PS = "/pscratch/sd/j/josephrb/"
+REBIND139 = {
+    "laterals139": {"producer": "c1cba7bfb214a82abde5580c72c9ef3c4704e73f",
+                    "roster": f"{PKG}/tables/rosters/laterals-139.tsv",
+                    "attempts": f"{PKG}/tables/attempts-laterals139",
+                    "fetch": re.compile(re.escape(f"{_ENS}/lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out")),
+                    "fetch_sha256": "daa668879b02ea9785b41ed28bd2b646dbe8f1f7ae2fe05ed99e79a347174015",
+                    "pw": _PS + "ensemble-latredump-20261210b",
+                    "done": _PS + "ensemble-latredump-20261210b/main/BeamAngleX_0/ensemble_data.done",
+                    "data_class": "laterals", "validation": "laterals",
+                    "endpoint": re.compile(r"lat_([A-Za-z0-9_]+)_b-_j-"),
+                    "argv_template_sha256": "989f50ccb002576b109e27531213a11d33c14fcdf43b8addfb9cc0f48c8c5ebc"},
+    "periods139": {"producer": "2c96065956d59b29a1ec0e7c611d52536f92a785",
+                   "roster": f"{PKG}/tables/rosters/periods-139.tsv",
+                   "attempts": f"{PKG}/tables/attempts-periods139",
+                   "fetch": re.compile(re.escape(f"{_ENS}/final-members-20261210/p-only-run/fetch-") +
+                                       r"[0-9]{8}T[0-9]{6}Z/s\.out"),
+                   "fetch_sha256": None,
+                   "pw": _PS + "ensemble-final-ponly-20261211",
+                   "done": _PS + "ensemble-final-ponly-20261211/main/mP/ensemble_data.done",
+                   "data_class": "C_PL,5D", "validation": "periodP",
+                   "endpoint": re.compile(r"5b_(P[ABC])_b(?:-|[0-9]+)_j-"),
+                   "argv_template_sha256": "0d7c5b820b7441ddc4c8a3ef1058c4d6ab9ed2d13e263df3d0a13361251cad28"}}
+REBIND139_INPUTS = f"{_ENS}/inputs-139-rebind-20261216/inputs-139-rebind.json"
+#: laterals139 stage 1's committed table (13 endpoints: patched dump, rebound background) and inputs-139.json, which
+#: the rebind manifest leaves byte-identical (make_inputs_139_rebind.REBIND_TABLE_SHA, INPUTS139_SHA)
+REBIND139_STAGE1 = {"path": f"{_ENS}/laterals139-rebind-20261215/tables/rebind139.json",
+                    "sha256": "e5b6dce58ebd77d10e007de1b656ed054fae1ed41567a0fdc44633d68bf80488"}
+REBIND139_INPUTS139 = {"path": f"{_ENS}/inputs-139-20261211/inputs-139.json",
+                       "sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77"}
+REBIND139_PW = re.compile(r"ensemble-rebind139-[0-9]{8}T[0-9]{6}Z")
+#: periods139's ONE C-ANCHOR: 5b_ALL on U-B lane 0's own patched dump and rebound background, C-BIND vs its product
+REBIND139_ANCHOR = {"name": "5b_ALL_b-_j-", "roster": f"{PKG}/tables/rosters/periods-anchor-139.tsv",
+                    "npz": (_PS + "eav139-b3-p3/b5/out/b5_ALL_v2.npz",
+                            "68635d041220c3e910f5ff191f85467d2a3fefe584aac170686ff369a2400aad"),
+                    "bkg": (_PS + "eav139-u1b/lane0/out/bkg_ALL/lat_ALL_bkg.npz",
+                            "44af64c8927a4f7d7dae64b4afadeddc101fcd70b40c2fbeec36557a9f6243df"),
+                    "reference": (_PS + "eav139-u1b/lane0/out/unf_ALL/5b_ALL_b-_j-.npz",
+                                  "1065176a8241d47d76551157d79d9847c4e8889770770b69901dc22453a27e58"),
+                    "roots": sorted({_PS + "eav139-b3-p3/b5/out", _PS + "eav139-u1b/lane0/out/bkg_ALL",
+                                     _PS + "eav139-u1b/lane0/out/unf_ALL"})}
+#: the producer modules the runtime's code_pins requires in a reference's code digests (ensemble_data.code_pins, writer
+#: s5p_numerics): a validation record without each of them STOPs every job at C-PINS (read 2 of the rebind classes)
+REF_CODE_REQUIRED = frozenset({"s5p_numerics.py", "s5c_unfold.py", "s5e_trace.py", "omnifold_nn_core.py", "xsec_nd.py",
+                               "unfold_2d_omnifold_unbinned.py"})
+#: the four values re-pointing changes (make_arrays_a_tables.repoint); --out is pinned as $OUT/product in the template
+REPOINTED = ("--npz", "--expect-npz-sha256", "--bkg", "--expect-bkg-sha256")
+
+
+def argv_templates(argvs: dict) -> str:
+    """sha256 of {name: argv with each REPOINTED value replaced by ``{<option>}``} (either spelling, --x v or --x=v),
+    as compact sorted JSON: every other token of every member's argv, in order, is what the class pins."""
+    out = {}
+    for name, argv in argvs.items():
+        t = list(argv)
+        for i, tok in enumerate(argv):
+            for k in REPOINTED:
+                if tok == k and i + 1 < len(t):
+                    t[i + 1] = "{" + k + "}"
+                elif tok.startswith(k + "="):
+                    t[i] = k + "={" + k + "}"
+        out[name] = t
+    return hashlib.sha256(json.dumps(out, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def rebind_pairs(wrapper: Path) -> tuple[str, dict]:
+    """(stage 1's PW name, {endpoint: {"npz": (path, sha), "bkg": (path, sha)}}): the rebind manifest is EXACTLY the
+    stage-1 table's 13 patched dumps at their pins and ONE PW's 13 rebound backgrounds (26 ensemble-inputs/1 entries),
+    every entry's receipt a file of W holding its sha256, and inputs-139.json still its own bytes."""
+    try:
+        return _rebind_pairs(wrapper)
+    except (OSError, ValueError) as exc:          # a missing, unreadable or malformed file refuses, never crashes
+        raise Refused(f"the rebind manifest or a file it names is unreadable: {exc}") from None
+
+
+def _rebind_pairs(wrapper: Path) -> tuple[str, dict]:
+    committed(wrapper, REBIND139_INPUTS139, "inputs-139.json (unchanged by the rebind manifest)")
+    stage1 = json.loads(committed(wrapper, REBIND139_STAGE1, "laterals139 stage 1's table"))
+    raw = regular_bytes(wrapper, REBIND139_INPUTS)
+    doc = json.loads(raw, object_pairs_hook=unique_pairs)
+    entries = obj(doc).get("inputs")
+    if set(obj(doc)) != {"schema", "definition", "inputs"} or doc.get("schema") != "ensemble-inputs/1" or \
+            doc.get("definition") != "139" or not isinstance(entries, list) or len(entries) != 26 or not all(
+                isinstance(e, dict) and set(e) == {"name", "sha256", "receipt"} and HEX64.fullmatch(str(e["sha256"]))
+                and isinstance(e["name"], str) and isinstance(e["receipt"], str) for e in entries):
+        raise Refused("the rebind manifest is not 26 ensemble-inputs/1 entries of DEF 139")
+    pws = {e["name"].split("/")[0] for e in entries if REBIND139_PW.fullmatch(e["name"].split("/")[0])}
+    if len(pws) != 1:
+        raise Refused(f"the rebind manifest names {sorted(pws)}, not ONE stage-1 PW")
+    pw = pws.pop()
+    by_name, out = {e["name"]: e for e in entries}, {}
+    for ep in obj(stage1).get("endpoints") or []:
+        npz, bkg = str(ep["patched"]["path"])[len(_PS):], f"{pw}/out/{ep['out']}"
+        if not str(ep["patched"]["path"]).startswith(_PS) or \
+                obj(by_name.get(npz)).get("sha256") != ep["patched"]["sha256"] or bkg not in by_name:
+            raise Refused(f"{ep.get('endpoint')}: the rebind manifest has no {npz} at stage 1's pin, or no {bkg}")
+        out[ep["endpoint"]] = {"npz": (_PS + npz, by_name[npz]["sha256"]), "bkg": (_PS + bkg, by_name[bkg]["sha256"])}
+    if len(out) != 13 or len(by_name) != 26:
+        raise Refused("the rebind manifest is not the 26 entries of stage 1's 13 endpoints")
+    for e in entries:
+        if e["sha256"].encode() not in regular_bytes(wrapper, e["receipt"]):
+            raise Refused(f"the rebind manifest: the receipt {e['receipt']} does not hold {e['name']}'s sha256")
+    return pw, out
+
+
+def unique_pairs(pairs):
+    """json object_pairs_hook: a repeated key refuses (the last would silently win)."""
+    keys = [k for k, _ in pairs]
+    if len(set(keys)) != len(keys):
+        raise ValueError(f"repeated JSON keys {sorted(k for k in set(keys) if keys.count(k) > 1)}")
+    return dict(pairs)
+
+
+def regular_bytes(wrapper: Path, rel: str) -> bytes:
+    """A repository-relative file of W: no absolute path, no "..", no symlink on its path under W, a regular file."""
+    p = Path(rel)
+    if not rel or p.is_absolute() or ".." in p.parts or not p.parts:
+        raise ValueError(f"{rel!r} is not a repository-relative path")
+    cur = wrapper
+    for part in p.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            raise ValueError(f"{rel} has a symlink on its path")
+    if not cur.is_file():
+        raise ValueError(f"{rel} is not a regular file")
+    return cur.read_bytes()
+
+
+def rebind_validation(raw: bytes, cls: str, wrapper: Path) -> tuple[bytes, dict]:
+    """(the done marker's bytes, run.json): the validation's two blocks through cp.evidence_block, and every field the
+    runtime's validation_code reads (as make_arrays_a_tables.class_validation checks them at build time)."""
+    want = REBIND139[cls]
+    vdir = want["done"].rsplit("/", 1)[0]
+    try:
+        done_b, run_b = (cp.evidence_block(raw, f"{vdir}/{n}", want["pw"]) for n in ("ensemble_data.done", "run.json"))
+        done, run = json.loads(done_b), json.loads(run_b)
+    except (cp.Unreadable, ValueError) as exc:
+        raise Refused(f"the {cls} validation: {exc}") from None
+    wrap = {Path(p).name: hashlib.sha256((wrapper / p).read_bytes()).hexdigest()
+            for p in (DATA_WRAPPER, "nd-unfolding/ensemble/ensemble_common.py")}
+    checks = {"done": obj(done).get("schema") == "ensemble-data/1" and obj(done).get("verdict") == "PASS"
+              and obj(obj(done).get("products")).get("run.json") == hashlib.sha256(run_b).hexdigest(),
+              "verdict": obj(run).get("verdict") == "PASS", "mode": obj(run).get("mode") == "reproduction",
+              "C-BIND": obj(obj(obj(run).get("controls")).get("C-BIND")).get("pass") is True,
+              "definition": obj(run).get("definition") == "135", "writer": obj(run).get("writer") == "s5p_numerics",
+              "class": obj(run).get("data_classes") == [want["data_class"]],
+              "wrapper": obj(run).get("wrapper_code_sha256") == wrap}
+    failed = [k for k, ok in checks.items() if not ok]
+    if failed:
+        raise Refused(f"the {cls} validation {vdir}: {failed}")
+    return done_b, run
+
+
+def deploy_code(code, what: str) -> dict:
+    """{repository path: sha256} of a run record's ``code`` (deploy paths ``.../producer-<40 hex>/<repo path>``)."""
+    out = {}
+    for k, v in obj(code).items():
+        m = re.fullmatch(r"/pscratch/\S+/deploy/producer-[0-9a-f]{40}/(\S+)", str(k))
+        if not m or not HEX64.fullmatch(str(v)) or m[1] in out:
+            raise Refused(f"{what}: the code record's {k!r} is not a deploy producer path at a sha256")
+        out[m[1]] = v
+    if not out:
+        raise Refused(f"{what}: the run record has no code")
+    return dict(sorted(out.items()))
+
+
+def rebind_member_cmd(cls: str, name: str, table: dict, val: dict, roots: list[str]) -> list[str]:
+    """A member's EXACT reference-free cmd (make_arrays_a_tables.rebind_cmds)."""
+    return [f"{{W}}/{DATA_WRAPPER}", "--writer", "s5p_numerics", "--argv-json",
+            f"{{W}}/{REBIND139[cls]['attempts']}/{name}/argv.json", "--table", "{TABLE}", "--dtype", "float32",
+            "--out", "{OUT}", "--out-root", "{ROOT}", "--definition", "139", "--reference-free",
+            "--input-manifest", f"{{W}}/{REBIND139_INPUTS}", "--expect-input-manifest-sha256",
+            table["input_manifest"]["sha256"], "--validation", val["done"], "--expect-validation-sha256", val["sha256"],
+            "--roster", f"{{W}}/{table['roster']['path']}", "--expect-roster-sha256", table["roster"]["sha256"],
+            *[x for r in roots for x in ("--input-root", r)], "--producer-repo", "{PROD}"]
+
+
+def check_rebind139(table: dict, cls: str, wrapper: Path) -> None:
+    """laterals139's / periods139's class-defining values, beyond check_table_139's agreement checks: the producer,
+    the roster and the rebind manifest by path; the validation read from its COMMITTED fetch at its pinned bytes
+    (rebind_validation; its executed code the members' code set, its reference code that set's); the rebind manifest's
+    pairs (rebind_pairs); each member's argv the class template (argv_templates) with exactly its endpoint's pair
+    re-pointed and --out $OUT/product, its reads that pair, its cmd exactly rebind_member_cmd; input_roots exactly the
+    member dumps' directories and stage 1's PW/out; periods139's anchor exactly 5b_ALL on U-B lane 0's inputs."""
+    want = REBIND139[cls]
+    if table.get("producer_commit") != want["producer"]:
+        raise Refused(f"the {cls} table's producer is not {want['producer']}")
+    if obj(table.get("roster")).get("path") != want["roster"] or \
+            obj(table.get("input_manifest")).get("path") != REBIND139_INPUTS:
+        raise Refused(f"the {cls} table's roster or input manifest is not the class's")
+    vals = obj(table.get("validations"))
+    if list(vals) != [want["validation"]]:
+        raise Refused(f"the {cls} table's validations are not exactly {want['validation']!r}")
+    v = obj(vals[want["validation"]])
+    fetch, fsha = str(v.get("fetch")), str(v.get("fetch_sha256"))
+    if not want["fetch"].fullmatch(fetch) or not HEX64.fullmatch(fsha) or \
+            (want["fetch_sha256"] is not None and fsha != want["fetch_sha256"]):
+        raise Refused(f"the {cls} validation names no committed fetch of the class's validation at its sha256")
+    if v.get("done") != want["done"]:
+        raise Refused(f"the {cls} validation is not the done marker {want['done']}")
+    raw = plain_committed(wrapper, fetch, fsha, f"the {cls} validation's fetch")
+    if not re.fullmatch(rb"end=\S+ rc=0", raw.rstrip(b"\n").rsplit(b"\n", 1)[-1]) or \
+            re.search(rb"(?m)^FETCH-ERROR", raw):
+        raise Refused(f"the {cls} validation's fetch {fetch} does not end [end=... rc=0], or prints a FETCH-ERROR")
+    marker, run = rebind_validation(raw, cls, wrapper)
+    if hashlib.sha256(marker).hexdigest() != v.get("sha256"):
+        raise Refused(f"the {cls} validation is not the done marker {fetch} dumps at {want['done']}")
+    executed = deploy_code(run.get("code"), want["done"])
+    # the runtime's code_pins: the record's .py basenames (its other keys, candidate settings, are not code)
+    ref_code = {k: d for k, d in obj(run.get("reference_code_sha256")).items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)}
+    by_base = {Path(p).name: d for p, d in executed.items()}
+    if v.get("executed") != executed or not REF_CODE_REQUIRED <= set(ref_code) or \
+            any(by_base.get(k) != d for k, d in ref_code.items()):
+        raise Refused(f"the {cls} validation's executed code is not its run.json's code record, or its "
+                      "reference_code_sha256 is empty or not that code's")
+    pw, pairs = rebind_pairs(wrapper)
+    members = table["members"]
+    argvs = {}
+    for m in members:
+        e = want["endpoint"].fullmatch(str(m.get("name")))
+        if e is None or e[1] not in pairs:
+            raise Refused(f"{m.get('name')}: not a {cls} member of a stage-1 endpoint")
+        npz, bkg = pairs[e[1]]["npz"], pairs[e[1]]["bkg"]
+        rel = f"{want['attempts']}/{m['name']}/argv.json"
+        argv = json.loads(plain_committed(wrapper, rel, str(m.get("task_argv_sha256")), f"{m['name']}'s argv.json"))
+        got = tuple(producer_option(argv, k) for k in (*REPOINTED, "--out"))
+        if got != (npz[0], npz[1], bkg[0], bkg[1], "$OUT/product") or m.get("reads") != dict(sorted((npz, bkg))):
+            raise Refused(f"{m['name']}: its argv and reads are not endpoint {e[1]}'s manifest pair and $OUT/product")
+        # the census and the runs read the table's producer_argv and read_pins, not the argv file (read 2 MAJOR)
+        if m.get("producer_argv") != argv or m.get("read_pins"):
+            raise Refused(f"{m['name']}: its producer_argv is not its committed argv.json, or it names read pins")
+        argvs[m["name"]] = argv
+    roots = sorted({str(Path(p["npz"][0]).parent) for e, p in pairs.items()
+                    if any(want["endpoint"].fullmatch(m["name"])[1] == e for m in members)} | {f"{_PS}{pw}/out"})
+    if table.get("input_roots") != roots:
+        raise Refused(f"the {cls} table's input_roots are not its members' dump directories and {pw}/out: {roots}")
+    for m in members:
+        if m["cmd"] != rebind_member_cmd(cls, m["name"], table, v, roots) or m.get("code_sha256") != executed:
+            raise Refused(f"{m['name']}: its cmd is not the class's exact reference-free cmd, or its code set is not "
+                          "the validation's executed code")
+    if cls == "periods139":
+        argvs.update(check_rebind_anchor(table, executed, wrapper))
+    if argv_templates(argvs) != want["argv_template_sha256"]:
+        raise Refused(f"the {cls} members' argv are not the class's ({len(argvs)} argv files; template "
+                      f"{argv_templates(argvs)}, not {want['argv_template_sha256']})")
+
+
+def check_rebind_anchor(table: dict, executed: dict, wrapper: Path) -> dict:
+    """periods139's ONE anchor: exactly REBIND139_ANCHOR's name, roster, inputs and reference, its code the
+    validation's executed set, and its EXACT C-BIND cmd; returns {"anchor:<name>": its argv} for the template."""
+    a_spec = REBIND139_ANCHOR
+    anchors = obj(table.get("anchors")).get("members") or []
+    aroster = obj(obj(table.get("anchors")).get("roster"))
+    if len(anchors) != 1 or obj(anchors[0]).get("name") != a_spec["name"] or aroster.get("path") != a_spec["roster"]:
+        raise Refused(f"periods139's anchor is not exactly {a_spec['name']} on {a_spec['roster']}")
+    a = anchors[0]
+    rel = f"{REBIND139['periods139']['attempts']}/anchor-{a['name']}/argv.json"
+    argv = json.loads(plain_committed(wrapper, rel, str(obj(a.get("inputs_sha256")).get(rel)), "the anchor's argv.json"))
+    got = tuple(producer_option(argv, k) for k in (*REPOINTED, "--out"))
+    if got != (*a_spec["npz"], *a_spec["bkg"], "$OUT/product") or \
+            (a.get("reference"), a.get("reference_sha256")) != a_spec["reference"] or a.get("code_sha256") != executed:
+        raise Refused(f"anchor {a['name']}: its argv, reference or code set is not U-B lane 0's 5b_ALL")
+    if a.get("producer_argv") != argv or a.get("read_pins"):
+        raise Refused(f"anchor {a['name']}: its producer_argv is not its committed argv.json, or it names read pins")
+    want_cmd = [f"{{W}}/{DATA_WRAPPER}", "--writer", "s5p_numerics", "--argv-json", f"{{W}}/{rel}",
+                "--reference", a_spec["reference"][0], "--expect-reference-sha256", a_spec["reference"][1],
+                "--table", "{TABLE}", "--dtype", "float32", "--out", "{OUT}", "--out-root", "{ROOT}",
+                "--definition", "139", "--roster", f"{{W}}/{a_spec['roster']}", "--expect-roster-sha256",
+                aroster.get("sha256"), *[x for r in a_spec["roots"] for x in ("--input-root", r)],
+                "--producer-repo", "{PROD}"]
+    if a.get("cmd") != want_cmd:
+        raise Refused(f"anchor {a['name']}: its cmd is not the class's exact C-BIND cmd")
+    return {f"anchor:{a['name']}": argv}
+
+
 def check_anchors_139(table: dict, spec: dict, anchors: list[dict], wrapper: Path) -> None:
     """universes139's C-ANCHOR reproductions: exactly the committed anchor roster's U-A products, each a DEF 139
     C-BIND on that roster."""
@@ -749,8 +1124,16 @@ def check_anchors_139(table: dict, spec: dict, anchors: list[dict], wrapper: Pat
     if len(arows) != len(lines) - 1 or {f"{a['name']}.npz": a.get("reference_sha256") for a in anchors} != arows:
         raise Refused("the anchors are not the anchor roster's U-A products")
     for a in anchors:
-        named = {(option_once(a["cmd"], k) or "")[4:] for k in ("--argv-json", "--read-pins")} | {aroster.get("path")}
-        if not (isinstance(a.get("inputs_sha256"), dict) and set(a["inputs_sha256"]) == named and len(named) == 3
+        # its argv file, its read pins exactly when the class's anchors have them (universes139's U-A products do;
+        # periods139's 5b_ALL, an s5p_numerics unfold, has none), and the anchor roster
+        given = [option_once(a["cmd"], k) for k in ("--argv-json", "--read-pins")]
+        if given[0] is None or (given[1] is not None) != spec.get("anchor_read_pins", True) \
+                or any(g is not None and not g.startswith("{W}/") for g in given):
+            raise Refused(f"anchor {a['name']}: its --argv-json (and --read-pins, if the class's anchors have them) "
+                          "are not committed files of W")
+        named = {g[4:] for g in given if g is not None} | {aroster.get("path")}
+        if not (isinstance(a.get("inputs_sha256"), dict) and set(a["inputs_sha256"]) == named
+                and len(named) == 2 + (given[1] is not None)
                 and a["inputs_sha256"].get(aroster.get("path")) == aroster.get("sha256")):
             raise Refused(f"anchor {a['name']}: its inputs_sha256 is not exactly its cmd's argv, read pins and the "
                           "anchor roster")
@@ -1315,13 +1698,17 @@ def debug_gate(spec, wrapper: Path, cls: str, members: list[dict], table: dict, 
     d = json.loads(raw)
     rows = d.get("attempts") if isinstance(d.get("attempts"), dict) else {}
     want = set(DEBUG_MEMBERS[cls])
+    # a per-dump class's debug job builds the table steps its debug members read, keyed by the step's ``member`` (the
+    # dump's key: lat_<E>_v2, b5_<P>_v2; a member's own name for cresp139) -- never the member names themselves (read 1
+    # of the rebind classes, BLOCKER 1)
+    want_steps = debug_table_steps(table, cls) if CLASSES[cls].get("per_member_tables") else set()
     checks = {"schema": d.get("schema") == DEBUG_RECEIPT, "class": d.get("class") == cls,
               "pass_all": d.get("pass_all") is True,
               "table": obj(d.get("table")).get("sha256") == table_ref["sha256"],
               "producer": d.get("producer_commit") == table["producer_commit"],
               "code": d.get("code") == code_digests(wrapper),
               "deploy": d.get("deploy_commit") == deploy_head(wrapper),
-              "table_step": (set(obj(d.get("table_steps"))) == want
+              "table_step": (set(obj(d.get("table_steps"))) == want_steps and bool(want_steps)
                              and all(obj(s).get("rc") == 0 and HEX64.fullmatch(str(obj(s).get("sha256")))
                                      for s in obj(d.get("table_steps")).values()))
                             if CLASSES[cls].get("per_member_tables") else obj(d.get("table_step")).get("rc") == 0,
@@ -1511,8 +1898,9 @@ def make_one_table(g: dict, a, root: Path, t: dict, log: str) -> dict:
 
 def table_step(g: dict, a, root: Path, record: dict, members: list[dict] | None = None):
     """The kinematics table(s) under ``root``: the shared one (its Path, record ``table_step``), or for a per-dump
-    class the tables of ``members`` (all members if None), one after another ({member: Path}, record ``table_steps``).
-    None if any step failed: no member then starts."""
+    class the tables of ``members`` (all members and anchors if None), one after another ({member: Path} for every
+    member and anchor a made step lists, record ``table_steps`` keyed by step). None if any step failed: no member
+    then starts."""
     (root / "logs-table").mkdir()
     cls = g["table"]["class"]                    # check_table: the table's class is --class
     if not CLASSES[cls].get("per_member_tables"):
@@ -1520,12 +1908,14 @@ def table_step(g: dict, a, root: Path, record: dict, members: list[dict] | None 
         return root / g["table"]["table"]["path"] if record["table_step"]["sha256"] else None
     want = None if members is None else {m["name"] for m in members}
     record["table_steps"] = {}
+    made = {}
     for t in table_specs(g["table"], cls):
-        if want is None or t["member"] in want:
+        if want is None or want & set(spec_members(t)):
             record["table_steps"][t["member"]] = make_one_table(g, a, root, t, f"make-table-{t['member']}")
             if not record["table_steps"][t["member"]]["sha256"]:
                 return None
-    return {k: Path(v["path"]) for k, v in record["table_steps"].items()}
+            made.update({n: Path(record["table_steps"][t["member"]]["path"]) for n in spec_members(t)})
+    return made
 
 
 def witness_gate(main_rec: dict, record: dict, task) -> None:
@@ -1568,7 +1958,8 @@ def first_table(a, g: dict, record: dict) -> Path:
             if obj(steps[t["member"]]).get("rc") != 0 or not HEX64.fullmatch(str(digest)) \
                     or rp.sha256_file(path) != digest:
                 raise Refused(f"{path} is not the table the first step recorded for {t['member']}")
-            out[t["member"]], rec[t["member"]] = path, {"path": str(path), "sha256": digest}
+            rec[t["member"]] = {"path": str(path), "sha256": digest}
+            out.update({n: path for n in spec_members(t)})
         record["kinematics_table"] = rec
         return out
     ts = first.get("table_step") or {}

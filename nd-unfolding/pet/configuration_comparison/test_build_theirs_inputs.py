@@ -117,10 +117,6 @@ class Globals(unittest.TestCase):
         self.assertTrue(np.all(np.isfinite(row)))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class DeclaredDifferences(unittest.TestCase):
     """Where our construction is known to differ from his, it says so."""
 
@@ -133,3 +129,7 @@ class DeclaredDifferences(unittest.TestCase):
 
     def test_the_dedx_substitution_is_not_claimed_verified(self):
         self.assertIn("NOT been shown", bti.DECLARED_DIFFERENCES["prong_dEdX_branch"])
+
+
+if __name__ == "__main__":
+    unittest.main()

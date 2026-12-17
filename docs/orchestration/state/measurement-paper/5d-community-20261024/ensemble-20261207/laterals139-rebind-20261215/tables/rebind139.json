@@ -1,0 +1,231 @@
+{
+ "commit": "4c9c0d0b5edc5cef2a38b329ab52b22e84bb13a9",
+ "endpoints": [
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_bkg.npz",
+    "sha256": "a00875e25eb1f84b7a1a41a6cbd1b21c2cbf32e546838b01116a75398fe114b5"
+   },
+   "endpoint": "BeamAngleX_0",
+   "out": "BeamAngleX_0/lat_BeamAngleX_0_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_v2.npz",
+    "sha256": "74cb5d57652f09089fc8981d803f00072909315223cdfaaf8321f91279c24571"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/BeamAngleX_0/out/steps.json",
+   "source_sha256": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+   "steps_sha256": "c0093d8209b8f5b70b38d2da3332c0255f9c889ae3319f4165ef9de82f100dde"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz",
+    "sha256": "25b7416c23024289e6d0bd8e7b077c98036e10e5d659b53138a843b1bda69754"
+   },
+   "endpoint": "BeamAngleX_1",
+   "out": "BeamAngleX_1/lat_BeamAngleX_1_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
+    "sha256": "1294b808c8c2272716a6af6ad684bc67e27f3534b05e79f97c060573fff08b2b"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot2-fetch-20261210T161657Z/out/BeamAngleX_1/out/steps.json",
+   "source_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+   "steps_sha256": "f24789d8f188144f4d3013bf78e58b0ba89bf5a23a46ffd07e02d23d8e726646"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_bkg.npz",
+    "sha256": "1edca19be947e901f4432e88a940b86b84c531fc0983fedd031a1797f3aa0b20"
+   },
+   "endpoint": "BeamAngleY_0",
+   "out": "BeamAngleY_0/lat_BeamAngleY_0_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_v2.npz",
+    "sha256": "ba711b4c0aee915b5d7e5f4cab2a6facca6b03e542d9fe616485dda0910a6f89"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/BeamAngleY_0/out/steps.json",
+   "source_sha256": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+   "steps_sha256": "c8bf3608ba35c27e205e05847f45ac84cf716b06e40f6845cc511142c360f1d0"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_bkg.npz",
+    "sha256": "c6fbfb95b660a9d5f9588992a716a693e820961e3f6e9662885ca7dd57caadeb"
+   },
+   "endpoint": "BeamAngleY_1",
+   "out": "BeamAngleY_1/lat_BeamAngleY_1_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_v2.npz",
+    "sha256": "9cb72bf2ea5e88e140d91ee81d2975dd2c45fb4f50a7a868a428288112fe3cdb"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/BeamAngleY_1/out/steps.json",
+   "source_sha256": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+   "steps_sha256": "5efef3a7de229a39a06f00e132e8396a88bb41c56a589f3cb109eed9613cc2bc"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_bkg.npz",
+    "sha256": "3dc33e6e70f0687a6b00144aa5203c078f88c2eb7b8e521d0a1ac2e53b67ac96"
+   },
+   "endpoint": "MuonResolution_0",
+   "out": "MuonResolution_0/lat_MuonResolution_0_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_v2.npz",
+    "sha256": "ac5c85f3411de19ae130cbbc6bae458f8956d404b5ba1ea38438c79c49cbf79b"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/MuonResolution_0/out/steps.json",
+   "source_sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+   "steps_sha256": "45a44dfa91bf32d87b9ddba153b2e7cad90faa0dd92da575f4f6c5e289059ab1"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_bkg.npz",
+    "sha256": "d19a517326c0591850f4e010a38c1fa884d18b31d2c0fccf0aad6b4e7edf8a37"
+   },
+   "endpoint": "MuonResolution_1",
+   "out": "MuonResolution_1/lat_MuonResolution_1_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_v2.npz",
+    "sha256": "7c044444ad58f296171b4b787049365b69e2fa3aea53e64160f787a7e124f4e9"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/MuonResolution_1/out/steps.json",
+   "source_sha256": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+   "steps_sha256": "fe05b287dd9fc5472c825fac07796a845273e2eb836538bc2c806f1e2fb6c1b0"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_bkg.npz",
+    "sha256": "62396eefa39790cdbb58687080a153158606574465301d3a35b28dd905182f76"
+   },
+   "endpoint": "Muon_Energy_MINERvA_0",
+   "out": "Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_v2.npz",
+    "sha256": "51cad054e1fd9a512618f27d43df055ba24a19fcf1d6bd3a5f8e3780adf8cb1d"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/Muon_Energy_MINERvA_0/out/steps.json",
+   "source_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+   "steps_sha256": "3430d6f9c8cadbeabe1ef5e8c66cd2d7af2eea4589e8da4a8a43df256d849251"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_bkg.npz",
+    "sha256": "2c1c55839d89129e4d6a89c2284edc58a1c43ee61c5fcac3515a42dc6d039a54"
+   },
+   "endpoint": "Muon_Energy_MINERvA_1",
+   "out": "Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_v2.npz",
+    "sha256": "9748c615f5784845cbe64b06d4fe8b00099e1934cd18677a4df2c06ab6c7611f"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/Muon_Energy_MINERvA_1/out/steps.json",
+   "source_sha256": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+   "steps_sha256": "8e56bb541e97b0fdc725e5fd6c1123807f095a9cdfc9bf387ecf5e3749828246"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_bkg.npz",
+    "sha256": "3d4966584888e3b6e77aab73fcc0c2b9781839f41b250ef5fd6873fdf0faffbd"
+   },
+   "endpoint": "Muon_Energy_MINOS_0",
+   "out": "Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz",
+    "sha256": "5e091b83151f01eb28ad5879b7eb0924a307e0f0f8c196b18517210b9c7b3044"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/Muon_Energy_MINOS_0/out/steps.json",
+   "source_sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+   "steps_sha256": "f7095142f33ef23064eb3c2801a74998d1762f8d6ec22d08cad7e2df241b7c99"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_bkg.npz",
+    "sha256": "98795995469d688042fff4d8de0a2c77eb97d1200cf0800c4fe06470f1b3636c"
+   },
+   "endpoint": "Muon_Energy_MINOS_1",
+   "out": "Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_v2.npz",
+    "sha256": "e4f5269bb283aa0437de2aca4db7f49b37c11b3744a0ffbbe895deb32fa89768"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z/out/Muon_Energy_MINOS_1/out/steps.json",
+   "source_sha256": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+   "steps_sha256": "dda7bce8732d6954c8e6c683efac3475f45c15465432006c23cd9578d5fdeee2"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz",
+    "sha256": "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8"
+   },
+   "endpoint": "PA",
+   "out": "PA/lat_PA_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+    "sha256": "481518587f4e29c8a07af6245452f8f92560b14e12b65a6a42415076e3114263"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json",
+   "source_sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3",
+   "steps_sha256": "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz",
+    "sha256": "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca"
+   },
+   "endpoint": "PB",
+   "out": "PB/lat_PB_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz",
+    "sha256": "30577b0c42cc862406f53806c9428642fb9767070e93edadbf2899fb10f622b9"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json",
+   "source_sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f",
+   "steps_sha256": "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5"
+  },
+  {
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz",
+    "sha256": "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5"
+   },
+   "endpoint": "PC",
+   "out": "PC/lat_PC_bkg.npz",
+   "patched": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz",
+    "sha256": "69764378107e187db7821f3087ffe7274a4fc157ad317b8499353cea550a5736"
+   },
+   "receipt": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json",
+   "source_sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2",
+   "steps_sha256": "a212232679255e683d1da66e368ea9547d8c8df66d04211f53ffe3d1500632e5"
+  }
+ ],
+ "fence": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json",
+  "sha256": "f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a"
+ },
+ "latunf": {
+  "lines": [
+   2,
+   11
+  ],
+  "path": "docs/orchestration/state/s5p/s3-latunfold-tasks.tsv"
+ },
+ "periods": {
+  "ct5b_inputs": "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-ct/5b/run/inputs",
+  "ub_config": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ub-lane0.json",
+  "ub_steps": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json"
+ },
+ "schema": "ensemble-rebind139/1",
+ "tool": {
+  "path": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "sha256": "2398410e6d29c8b282540e1694f581fea63de8fc8da2155b450ba6001c861207",
+  "ub_configs": [
+   "docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ub-lane0.json",
+   "docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ub-lane1.json",
+   "docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ub-lane2.json",
+   "docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ub-lane3.json",
+   "docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ub-lane4.json",
+   "docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ub-lane5.json",
+   "docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ub-lane6.json",
+   "docs/orchestration/state/v2-20261130/eavail139/binding-u1/config-ub-lane7.json"
+  ]
+ }
+}

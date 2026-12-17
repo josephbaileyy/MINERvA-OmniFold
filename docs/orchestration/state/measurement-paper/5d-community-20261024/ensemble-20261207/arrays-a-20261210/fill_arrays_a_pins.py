@@ -35,11 +35,12 @@ PILOT = (HERE.parent / "pilot-20261208").relative_to(REPO).as_posix()
 LOGIN, FETCH, CONNECT = HERE / "login_arrays_a.sh", HERE / "fetch_arrays_a.sh", HERE / "connect_arrays_a.sh"
 BEGIN = "cat > \"$PW/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\n# --- end BOUND\n"
-CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139")
+CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "laterals139", "periods139")
 #: classes whose real table is not built yet, so not bound: the login then stops at "copy the class table" (setA139:
 #: its table waits on the COMMITTED fetch of the setA fix validation's PASS; the director, 2026-12-15). A PENDING
 #: class whose table exists refuses here, so it cannot be left out of the pins once its table lands
-PENDING = ("setA139",)
+PENDING = ("setA139", "periods139")   # the rebind classes: their tables wait on
+#: the committed stage-1 fetch (both) and P's p-only fetch (periods139; DIR-RULING-INPUTS-139-REBIND-20261216)
 
 
 def bound_files() -> list[str]:
