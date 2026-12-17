@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import types
 import hashlib
 import io
 import json
@@ -39,6 +40,8 @@ import test_ll5d as tl  # noqa: E402  (by module, so RealChain's own tests are n
 import test_ll5d_b as tb  # noqa: E402  (likewise for World)
 
 BOUND = ("ll5d_b.py", "ll5d.py", "fd_1b_mc.py", "s1_assemble.py")
+# ll5d_b.py as bound and unchanged since (LL5D-AMENDMENT-A1A1.md:42, LL5D-BINDING-3.md:11); A2 §2 forbids any change.
+LL5D_B_BOUND_SHA256 = "24312ca86f9e70ed86699772d634c19d9bcacb2bb87bff5aaa8c9f7c2661f3cb"
 SET_A = tuple(range(1, 51))
 TRUTHS = ("g18", "ar23")
 
@@ -48,6 +51,22 @@ def bound_digests() -> dict:
 
 
 DIGESTS_AT_IMPORT = bound_digests()
+SET_A_OBJECT = b.STAT_REPLICAS                 # the module's own object: restoration is checked by identity and value
+REAL = {"run_item": b.run_item, "run_unfold": b.run_unfold, "a2_plan": w.a2_plan, "a2_override": w.a2_override,
+        "stat_experiment": mc.stat_experiment}
+
+
+def assert_set_a_restored(tc: unittest.TestCase, where: str = "") -> None:
+    tc.assertIs(b.STAT_REPLICAS, SET_A_OBJECT, where)
+    tc.assertEqual(tuple(b.STAT_REPLICAS), SET_A, where)
+
+
+def assert_real(tc: unittest.TestCase) -> None:
+    """The writer, its entry point and the override are the real modules' functions, unpatched at the call."""
+    tc.assertIs(b.run_item, REAL["run_item"])
+    tc.assertIs(b.run_unfold, REAL["run_unfold"])
+    tc.assertIs(w.a2_plan, REAL["a2_plan"])
+    tc.assertIs(w.a2_override, REAL["a2_override"])
 
 
 def plan_for(truth: str, role: str, items: str) -> dict:
@@ -59,9 +78,25 @@ def plan_for(truth: str, role: str, items: str) -> dict:
     return w.a2_plan(a, argv(items), ref)
 
 
+class RealModules(unittest.TestCase):
+    def test_the_modules_are_the_checkouts_own_files(self):
+        self.assertEqual(Path(b.__file__).resolve(), (ND / "ll5d_b.py").resolve())
+        self.assertEqual(Path(w.__file__).resolve(), (ND / "ensemble" / "ens_ll5d_b.py").resolve())
+        for name, f, mod in (("run_item", b.run_item, "ll5d_b"), ("run_unfold", b.run_unfold, "ll5d_b"),
+                             ("a2_plan", w.a2_plan, "ens_ll5d_b")):
+            self.assertIsInstance(f, types.FunctionType, name)
+            self.assertEqual((f.__module__, Path(f.__code__.co_filename).resolve()),
+                             (mod, Path(sys.modules[mod].__file__).resolve()), name)
+        self.assertEqual(w.a2_override.__wrapped__.__code__.co_filename, w.__file__)
+        assert_real(self)
+
+    def test_ll5d_b_is_byte_equal_to_its_bound_sha256(self):
+        self.assertEqual(DIGESTS_AT_IMPORT["ll5d_b.py"], LL5D_B_BOUND_SHA256)
+
+
 class Constants(unittest.TestCase):
     def test_the_bound_chain_is_set_a_and_the_wrapper_names_it(self):
-        self.assertEqual(tuple(b.STAT_REPLICAS), SET_A)
+        assert_set_a_restored(self)
         self.assertEqual(tuple(mc.STAT_REPLICAS), SET_A)
         self.assertEqual(tuple(sa.STAT_REPLICAS), SET_A)
         self.assertEqual(w.LL5D_IDS, SET_A)
@@ -99,6 +134,7 @@ class ItemLevel(tb.World):
             return b.run_item(self.ns(truth=truth, **kw), self.world(), role, item)
 
     def stat(self, item, truth, plan):
+        assert_real(self)
         with w.a2_override(b, plan):
             return self.item_run("stat", item, truth=truth)
 
@@ -114,13 +150,13 @@ class ItemLevel(tb.World):
                 self.assertTrue(np.all(np.isfinite(arrays["xsec_flat"])))
                 self.assertEqual((meta["stat_seed"], meta["bootstrap_seed"], meta["jitter_seed"]),
                                  (ll5d.STAT_SEED[t], int(item), mc.JITTER_OFFSET + int(item)), (t, item))
-                self.assertEqual(tuple(b.STAT_REPLICAS), SET_A)                   # restored after success
+                assert_set_a_restored(self, f"{t} {item} after success")
 
     def test_id_2001_is_refused_by_the_writer_even_inside_the_override(self):
         for t in TRUTHS:
             with self.assertRaisesRegex(b.Refusal, "set A"):
                 self.stat("2001", t, {"override": True})
-            self.assertEqual(tuple(b.STAT_REPLICAS), SET_A)                       # restored after a refusal
+            assert_set_a_restored(self, f"{t} after a refusal")
 
     def test_without_the_override_the_writer_keeps_set_a(self):
         for t in TRUTHS:
@@ -136,7 +172,7 @@ class ItemLevel(tb.World):
         with mock.patch.object(mc, "stat_experiment", boom):
             with self.assertRaisesRegex(RuntimeError, "crashed"):
                 self.stat("51", "g18", plan_for("g18", "stat", "51"))
-        self.assertEqual(tuple(b.STAT_REPLICAS), SET_A)
+        assert_set_a_restored(self, "after a crash")
 
     def test_a_non_stat_role_runs_with_set_a_untouched(self):
         seen = []
@@ -178,17 +214,18 @@ class EntryPoint(tl.RealChain):
             out = self.tmp / f"a2-{t}"
             a = self.args(truth=t, role="stat", items="51,2000", out=out, threads=1, clip_prep=None,
                           expect_clip_prep_sha256=None)
+            assert_real(self)
             with mock.patch.multiple(b, items=never("items"), remade=never("remade"),
                                      products_digest=never("products_digest")), \
                     tl.pristine_s5n(), contextlib.redirect_stdout(io.StringIO()), \
                     w.a2_override(b, plan_for(t, "stat", "51,2000")):
                 self.assertEqual(b.run_unfold(a, unfold_fn=tb.fake_unfold), 0, t)
-            self.assertEqual(tuple(b.STAT_REPLICAS), SET_A)
+            assert_set_a_restored(self, f"{t} after run_unfold")
             made = sorted(p.name for p in out.glob(f"{b.TAG}_*.npz"))
             self.assertEqual(made, sorted(b.product_name(t, "stat", i) for i in ("51", "2000")), t)
             for i in (51, 2000):
                 z = np.load(out / b.product_name(t, "stat", str(i)), allow_pickle=False)
-                self.assertNotIn("xtrue_flat", z.files)
+                self.assertEqual(set(z.files), {"xsec_flat", "meta"})          # the written product: no xtrue_flat
                 m = json.loads(str(z["meta"]))
                 self.assertEqual((m["truth"], m["role"], m["item"]), (t, "stat", str(i)))
                 self.assertEqual((m["stat_seed"], m["bootstrap_seed"], m["jitter_seed"]),
