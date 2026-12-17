@@ -129,10 +129,14 @@ MUTANTS = [
     ("G3-argv-cpu-account", LG, "ARGV=(--parsable -A m3246_g -C gpu", "ARGV=(--parsable -A m3246 -C gpu"),
     ("G4-argv-cpu-constraint", LG, "-A m3246_g -C gpu --gpus-per-node=4 -q", "-A m3246_g -C cpu --gpus-per-node=4 -q"),
     ("G5-argv-no-gpus", LG, "-C gpu --gpus-per-node=4 -q debug", "-C gpu -q debug"),
-    ("G6-features-unchecked", LG, '  [[ $kv == *" Features=gpu "* ]] || stop "job $1\'s Features is not gpu"', "  true"),
+    ("G6-features-unchecked", LG, '  [[ $kv == *" Features=gpu "* || $kv == *" Features=gpu&a100 "* ]] || stop "job $1\'s Features is not gpu or gpu&a100"', "  true"),
     ("G7-tres-unchecked", LG, '  [[ $kv == *" TresPerNode=gres/gpu:4 "* ]] || stop', "  true || stop"),
     ("G8-qos-debug-accepted", LG, '  [[ $kv == *" QOS=gpu_debug "* ]] ||', '  [[ $kv == *" QOS=gpu_debug "* || $kv == *" QOS=debug "* ]] ||'),
-    ("G9-features-prefix", LG, '[[ $kv == *" Features=gpu "* ]]', '[[ $kv == *" Features=gpu"* ]]'),
+    ("G9-features-prefix", LG, '[[ $kv == *" Features=gpu "* ||', '[[ $kv == *" Features=gpu"* ||'),
+    # D01 (the director, 2026-12-17): Perlmutter's real read-back is Features=gpu&a100 (receipt 3a52e673)
+    ("G10-features-real-form-refused", LG, ' || $kv == *" Features=gpu&a100 "* ]] || stop', ' ]] || stop'),
+    ("G11-features-any-gpu-compound", LG, '$kv == *" Features=gpu&a100 "* ]]', '$kv == *" Features=gpu&"* ]]'),
+    ("G12-features-a100-prefix", LG, '$kv == *" Features=gpu&a100 "* ]]', '$kv == *" Features=gpu&a100"* ]]'),
     ("L27-prior-job-ok", LG, '[ -z "$pr" ] || stop "an $J job is in sacct', 'true || stop "an $J job is in sacct'),           # [8]
     ("L28-bound-count-unchecked", LG, '[ "$nb" -eq "$N_BOUND" ] || stop', 'true || stop'),                                 # [5]
     ("L29-bsha-not-sent", LG, '"$JOB" "$PW" "$M" "$BSHA")', '"$JOB" "$PW" "$M")'),                                        # [5]

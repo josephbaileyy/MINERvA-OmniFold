@@ -504,3 +504,16 @@ The inventory less the fix-files-ki113.json row has 470 rows and digest 378516f6
 binding_power.py (every 64-hex pin in the package flipped in memory):
 rc=1 pinned_tracked=262 mismatch_from_package=262 missed=0 extra=0 mismatch_from_elsewhere=0
 verify_hash_bindings.py at 471: rc 0, ALL BINDINGS INTACT
+
+== laterals139 landing (ibu-chi 2026-12-17, table from laterals139 stage 1's committed fetch; at main 68d5cca0)
+binding_delta.py variant excluding exactly the 12 files this commit ADDS (git diff --cached --diff-filter=A), against the constant 510 e2a430d0:
+without-new-files 510 e2a430d069fb176fc0a1f29fbdd26ad20a0b0eb3abf410077cf320b8a1665e6e
+with              513 fa787a8d2d7b9c25f1f68c6d662d9ba09b1381692fd1d0e529e114cbd2d9c461
+constant          510 e2a430d069fb176fc0a1f29fbdd26ad20a0b0eb3abf410077cf320b8a1665e6e
+added 3 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/laterals-139.tsv  33ecb0d8  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-rebind-20261216/inputs-139-rebind.json  13d9e603  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tables/rebind139.json  e5b6dce5  OK
+mismatches 0
+binding_power.py (every 64-hex pin in the package flipped in memory):
+rc=1 pinned_tracked=278 mismatch_from_package=278 missed=0 extra=0 mismatch_from_elsewhere=0

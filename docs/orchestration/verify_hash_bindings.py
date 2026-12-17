@@ -745,8 +745,15 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: 509, 1 ADDED, OK, nothing removed or repointed: arrays-a-20261210/plan.json's laterals139 basis binds §8 run 3's
 #: committed fetch lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out at daa66887 (its main-run.json holds the
 #: 10 lateral step times the class's time limits come from). periods139's basis is pilot-c's verdict, already a row.
-RECEIPT_BINDING_COUNT = 510
-RECEIPT_BINDING_SHA256 = "e2a430d069fb176fc0a1f29fbdd26ad20a0b0eb3abf410077cf320b8a1665e6e"
+#: 510 -> 513, digest e2a430d0 -> fa787a8d (2026-12-17, ibu-chi: the laterals139 landing). Against main's 510, 3 ADDED,
+#: all OK, nothing removed or repointed, each bound by the new tables/arrays-a-laterals139.json: its DEF 139 roster
+#: tables/rosters/laterals-139.tsv 33ecb0d8, its input manifest inputs-139-rebind.json 13d9e603 (built from stage 1's
+#: committed fetch e4fff987), and the rebind table laterals139-rebind-20261215/tables/rebind139.json e5b6dce5. The
+#: inventory less the rows the 12 added files source is exactly main's 510 (digest e2a430d0). Power-tested: MISMATCH on
+#: each of the 278 tracked paths the package pins and on nothing else, rc 1 (arrays-a-20261210/binding-delta.txt,
+#: its laterals139 section).
+RECEIPT_BINDING_COUNT = 513
+RECEIPT_BINDING_SHA256 = "fa787a8d2d7b9c25f1f68c6d662d9ba09b1381692fd1d0e529e114cbd2d9c461"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

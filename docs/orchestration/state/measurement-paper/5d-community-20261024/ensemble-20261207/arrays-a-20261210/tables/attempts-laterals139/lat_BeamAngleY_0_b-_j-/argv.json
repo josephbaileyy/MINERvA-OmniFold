@@ -1,0 +1,23 @@
+[
+ "--npz",
+ "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_v2.npz",
+ "--bkg",
+ "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_0/lat_BeamAngleY_0_bkg.npz",
+ "--expect-npz-sha256",
+ "ba711b4c0aee915b5d7e5f4cab2a6facca6b03e542d9fe616485dda0910a6f89",
+ "--expect-bkg-sha256",
+ "e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b",
+ "--config",
+ "R",
+ "--iters",
+ "5",
+ "--construction",
+ "data",
+ "--pairs=-:-",
+ "--tag",
+ "lat_BeamAngleY_0",
+ "--threads",
+ "32",
+ "--out",
+ "$OUT/product"
+]

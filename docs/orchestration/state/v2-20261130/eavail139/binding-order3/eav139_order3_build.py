@@ -1,14 +1,15 @@
 """The order 3 job's conda-side driver (ORDER3-BINDING.md §3, steps 2-7, and the C-INPUT / C-ORIGINALS controls).
 
-It runs inside the job, from the job's deploy clone of M (``--tree``), after the shell has re-flattened NuWro and
-passed C-NULL. The stage connect STAGED the inputs into ``<new>/staged/`` (the director, 2026-12-12). The job reads
-only:
+It runs inside the job, from the job's deploy clone of M (``--tree``), after the shell has re-flattened NuWro;
+``cnull`` is the C-NULL control (rev 11) between the 135 and the 139 re-flattens. The stage connect STAGED the
+inputs into ``<new>/staged/`` (the director, 2026-12-12). The job reads only:
 * those staged copies;
 * its deploy clone;
 * A1 and the CVMFS GiBUU flux, in place.
 It writes only under ``--new``.
 
     python3 -B eav139_order3_build.py verify --inputs NEW/inputs.json --new NEW --tree NEW/deploy --tag before
+    python3 -B eav139_order3_build.py cnull  --inputs NEW/inputs.json --new NEW --tree NEW/deploy   (rev 11: MP-3b's C1)
     python3 -B eav139_order3_build.py build  --inputs NEW/inputs.json --new NEW --tree NEW/deploy
     python3 -B eav139_order3_build.py verify --inputs NEW/inputs.json --new NEW --tree NEW/deploy --tag after
 
@@ -36,6 +37,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 import types
 from pathlib import Path
 
@@ -50,6 +52,15 @@ GUARDED = ("open", "os.listdir", "os.scandir", "glob.glob", "shutil.copyfile", "
 TWO_PATHS = ("shutil.copyfile", "shutil.copytree", "os.rename", "os.symlink", "os.link")
 SPAWN = ("subprocess.Popen", "os.posix_spawn", "os.exec", "os.system")
 EXIT_STOP = 3
+# C-NULL (rev 11, DIR-RULING-ORDER3-R11-20261217). Job 63352965 compared the whole-file sha256 of a FRESH ROOT file with
+# the frozen file's; a fresh file's bytes differ even when its trees are equal (MP-3b's own re-flatten: bfb84479 vs
+# frozen 385d5ba6, runA/gen/output_sha256.txt:61). The compare is now MP-3b's control C1 (mp3b_build.py
+# converter_control): these twelve branches, named from state/measurement-paper/phase1/mp3b/runA/out_r2/build_k0/
+# mp3b_build.json stages/C1_converter (and the 135 macro's Branch() calls), plus nTotal. Named here, so the compare can
+# never become "whatever branches exist". The FROZEN references keep their whole-file digest check.
+C1_TREE = "nuwro_obs"
+C1_BRANCHES = ("cc", "pt", "pz", "eavail", "W", "weight", "Enu", "Q2", "q0", "q3", "dyn", "hitnuc")
+CNULL_FRESH = (("p1", "cnull/cnull_p1.root"), ("supp", "cnull/cnull_supp.root"))
 
 
 class Stop(Exception):
@@ -334,6 +345,103 @@ def build(doc, new, tree, log=print, runner=None, install_guard=True):
     return rec
 
 
+READ_ERRORS = (OSError, RuntimeError, ReferenceError, KeyError, TypeError, AttributeError, ValueError, IndexError)
+
+
+def c1_read(ROOT, np, path):
+    """One flat file: its nuwro_obs branch names, the twelve C1 branches as arrays, and nTotal. Every read failure is a
+    Stop naming the path (read 1 of rev 11: PyROOT raises OSError on a failed open, AsNumpy raises on a missing
+    column)."""
+    try:
+        f = ROOT.TFile.Open(path)
+    except READ_ERRORS as e:
+        raise Stop(f"ROOT cannot open {path}: {e}")
+    if not f or f.IsZombie():
+        raise Stop(f"ROOT cannot open {path}")
+    try:
+        t, nt = f.Get(C1_TREE), f.Get("nTotal")
+        names = sorted(str(b.GetName()) for b in t.GetListOfBranches()) if t else None
+        ntotal = float(nt.GetVal()) if nt else None
+    except READ_ERRORS as e:
+        raise Stop(f"cannot read {path}: {e}")
+    finally:
+        f.Close()
+    if names is None:
+        raise Stop(f"{path} has no {C1_TREE} tree")
+    if ntotal is None:
+        raise Stop(f"{path} has no nTotal")
+    missing = [b for b in C1_BRANCHES if b not in names]
+    if missing:
+        raise Stop(f"{path} lacks the C1 branch(es) {missing}")
+    try:
+        d = ROOT.RDataFrame(C1_TREE, path).AsNumpy(list(C1_BRANCHES))
+        arrays = {k: np.asarray(d[k]) for k in C1_BRANCHES}
+    except READ_ERRORS as e:
+        raise Stop(f"cannot read the C1 branches of {path}: {e}")
+    return names, arrays, ntotal
+
+
+def c1_compare(np, fresh, frozen):
+    """C1 on two c1_read() results, as converter_control: every one of the twelve branches equal in dtype, shape and
+    values (np.array_equal, equal_nan), and nTotal equal; plus at least one entry. Branches beyond the twelve are
+    RECORDED, never gated (read 1 of rev 11: C1 proved the twelve, not the frozen files' whole schema)."""
+    (fn, fa, ft), (zn, za, zt) = fresh, frozen
+    eq = {k: bool(fa[k].dtype == za[k].dtype and fa[k].shape == za[k].shape
+                  and np.array_equal(fa[k], za[k], equal_nan=True)) for k in C1_BRANCHES}
+    n, nz = int(fa["cc"].size), int(za["cc"].size)
+    res = {"branches_extra_fresh": sorted(set(fn) - set(C1_BRANCHES)),
+           "branches_extra_frozen": sorted(set(zn) - set(C1_BRANCHES)), "n_entries": n, "n_entries_frozen": nz,
+           "nTotal": ft, "nTotal_frozen": zt, "nTotal_equal": ft == zt, "branches_bitwise_equal": eq}
+    res["pass"] = bool(n > 0 and n == nz and ft == zt and all(eq.values()))
+    return res
+
+
+def cnull(doc, new, ROOT=None, np=None):
+    """The C-NULL control: each frozen reference at its inputs.json digest (whole file), then C1 between the job's
+    fresh 135 re-flatten and that reference. Writes cnull/cnull.json (never over one); STOPs on any failure."""
+    out = os.path.join(new, "cnull", "cnull.json")
+    if os.path.lexists(out):                      # before ROOT opens anything
+        raise Stop(f"{out} exists; refusing to overwrite")
+    if np is None:
+        import numpy as np
+    if ROOT is None:
+        try:
+            import ROOT
+            ROOT.gROOT.SetBatch(True)
+        except (ImportError, OSError, RuntimeError, AttributeError) as e:
+            raise Stop(f"C-NULL: PyROOT is not usable in this environment: {e!r}")
+    rec = {"schema": "eav139-order3-cnull/1", "rule": "MP-3b C1 (mp3b_build.py converter_control)", "tree": C1_TREE,
+           "branches": list(C1_BRANCHES), "files": {}}
+    for k, rel in CNULL_FRESH:
+        ref = doc["cnull"][k]
+        frozen, mine = at(new, ref), os.path.join(new, rel)
+        got = sha256(frozen)
+        if got != ref["sha256"]:
+            raise Stop(f"C-NULL FAIL {k}: the frozen reference {frozen} is {got}, not {ref['sha256']}")
+        if not os.path.isfile(mine) or os.path.islink(mine):
+            raise Stop(f"C-NULL FAIL {k}: no fresh {mine}")
+        try:
+            pair = c1_read(ROOT, np, mine), c1_read(ROOT, np, frozen)
+        except Stop as e:
+            raise Stop(f"C-NULL FAIL {k}: {e}")
+        r = c1_compare(np, *pair)
+        r.update({"fresh": mine, "fresh_sha256": sha256(mine), "frozen": frozen, "frozen_sha256": got})
+        rec["files"][k] = r
+    rec["pass"] = all(r["pass"] for r in rec["files"].values())
+    try:
+        fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    except FileExistsError:
+        raise Stop(f"{out} exists; refusing to overwrite (O_EXCL)")
+    with os.fdopen(fd, "w") as f:
+        f.write(json.dumps(rec, indent=1) + "\n")
+    for k, r in rec["files"].items():
+        if not r["pass"]:
+            off = [b for b, ok in r["branches_bitwise_equal"].items() if not ok]
+            raise Stop(f"C-NULL FAIL {k}: branches differ {off}, entries {r['n_entries']} vs {r['n_entries_frozen']}, "
+                       f"nTotal {r['nTotal']} vs {r['nTotal_frozen']} (cnull/cnull.json)")
+    return rec
+
+
 def check_new(new):
     rest = new[len(f"{P}/"):]
     return new.startswith(f"{P}/eav139-order3-") and "/" not in rest and os.path.isdir(new)
@@ -355,7 +463,7 @@ def main(argv=None):
             return EXIT_STOP
         return exec_guarded(a.new, a.allow, argv[i + 1], argv[i + 2:])
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["verify", "build"])
+    ap.add_argument("mode", choices=["verify", "cnull", "build"])
     ap.add_argument("--inputs", required=True)
     ap.add_argument("--new", required=True)
     ap.add_argument("--tree", required=True)
@@ -371,6 +479,12 @@ def main(argv=None):
                 raise Stop("verify needs --tag")
             guard(a.new, in_place(doc))
             print(f"VERIFY {a.tag} OK n={verify(doc, a.tag, a.new)}")
+        elif a.mode == "cnull":
+            guard(a.new, in_place(doc))
+            cnull(doc, a.new)
+            c = doc["cnull"]
+            print(f"C-NULL PASS p1 {c['p1']['sha256']} supp {c['supp']['sha256']} "
+                  f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}")
         else:
             rec = build(doc, a.new, a.tree)
             print(f"BUILD OK products={len(rec['products'])}")

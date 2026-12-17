@@ -1,0 +1,2 @@
+CHECK-ONLY rc=0 (stdout /home/agent/o3-gpu/fetch-check-20261217T182447Z.stdout)
+FETCH rc=0 OUT=/home/agent/o3-gpu/fetch-20261217T182447Z
