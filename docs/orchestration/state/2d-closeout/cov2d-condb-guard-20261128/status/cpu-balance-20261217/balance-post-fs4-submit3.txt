@@ -1,0 +1,9 @@
+# D02 (DIR-RULING-XFER-CPU0-FS4-1217): m3246 CPU balance AFTER fs4's submit3 job 63388177 (enss0_fetch, QOS xfer) ended.
+# Lines copied verbatim by grep: the job's sacct row (times PT) from out-ACK-COV2D-STATUS-20261217T235231Z/status.txt, then the guard console console-ACK-COV2D-STATUS-20261217T235231Z.txt.
+# Resolution: the guard prints cpu= to 0.1 node-h, so a drop below ~0.05 is invisible here; iris may also post a charge later.
+63388177|enss0_fetch|cron|xfer|COMPLETED|0:0|2026-12-17T15:50:26|2026-12-17T15:50:37|2026-12-17T15:50:46|00:00:09|01:00:00|JobHeldUser
+  token=PENDING-ACK-COV2D-STATUS-20261217T235231Z-1582313
+  issued_utc=2026-12-17T23:52:31Z
+guard host=login23 utc=2026-12-17T23:52:35Z families=rdx|geanttw|oofvc|ptmc|precharge|ibuchi|covfix|center2d|ibucovf|c2dnoise|eav139 exempt=none registry=63388177:enss0_fetch
+resource cpu=1.1 gpu=11870.4 pscratch_gib=2222.1 cfs_gib=8100.0 cfs_quota_gib=102400.0
+GUARD CLEAR
