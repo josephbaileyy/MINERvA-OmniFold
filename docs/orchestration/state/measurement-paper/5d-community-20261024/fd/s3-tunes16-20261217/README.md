@@ -18,8 +18,13 @@ connected to NERSC or opened a data file.
 
 - (a) B4's tune is named in a committed record (DECISION-20261207c-joseph-limitations-choices.md:77). Owner: the director,
   who rules by 2026-12-19T20:00Z.
-- (b) The held-out-tune replica binding (2 × 2,000 at G18 and AR23; the ll5d_b amendment). Owner: tier3-design,
-  PR:head 2026-12-19T18:00Z.
+- (b) The held-out-tune replicas (2 × 2,000 at G18 and AR23). Owner: tier3-design; ceiling 2026-12-19T18:00Z.
+  - The mechanism is LL5D A2 rev 4.2, bound in DECISION-20261209b. It makes no change to `ll5d_b.py`: the ensemble
+    wrapper's override in `ens_ll5d_b.py` admits ids 51..2,000 for one stat call. (The 2026-12-17 text called it
+    "the ll5d_b amendment", which was wrong.)
+  - The director ruled the two open rows in DIR-RULING-S3-GATEB-20261217: in this campaign, `union_xsec` only; and A2's
+    coinciding seeds accepted. They are recorded in `DECISION-20261217-director-s3-gate-b.md` (PR #2275).
+  - (b) closes when that DECISION, the mutant record and limitation-resolver's owner read (2026-12-19) are committed.
 
 ## Step 2 (DONE 2026-12-17, records only)
 
