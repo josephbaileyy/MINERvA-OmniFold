@@ -12,7 +12,7 @@ is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not cop
 | `login_t0.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M>` on a NERSC login node |
 | `fetch_t0.sh` | sent as the launcher's verified snapshot: `bash -s smoke\|full <job id>`. It writes a tar to stdout and nothing else |
 | `make_t0_fleet.py` | fills the login's SUMS block from the blobs at step-A's M (`STEP_A_M`), then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t0_fleet.py` | 61 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
+| `test_t0_fleet.py` | 66 tests. The Login and Fetch classes are Linux-only, so on the fleet nothing skips |
 | `mutants_t0_fleet.py` | mutant runner (shared clone of a committed head; baseline + skip census; cleanup in a finally) |
 | `reprice_t0_full.py` | the full run's repricing from the committed smoke fetch receipt: writes `full-go.txt` and `reprice-<job>.txt` only if the gate passes (see "Full run") |
 | `test_reprice_t0_full.py` | its tests (fixture receipts in a private temp repo; the real queue regenerated at M) |
@@ -119,7 +119,7 @@ bash connect_fs4_t0.sh <launcher sha256> <ACK-COV2D-FS4T0<FAMILY>-…> <mode> <M
   `arrays-a-20261210/login_arrays_a.sh:279` (at c235a9d1), except `-N`, which each mode sets. On the sbatch command line these flags
   override the job script's `#SBATCH --account=m3246 --constraint=cpu --qos`.
 - **Readback.** The readback requires `Account=m3246_g` and exactly `gpu_debug` (smoke) or `gpu_regular` (full), and
-  requires `Features=gpu` (the `-C gpu` override took). A failed scancel after a mismatch says so instead of "cancelled". The full job is told `gpu_regular`, which the job script's QOS check matches exactly.
+  requires Features to match `^gpu(&a100)?$` (the `-C gpu` override took; Perlmutter prints `gpu&a100`, A2). A failed scancel after a mismatch says so instead of "cancelled". The full job is told `gpu_regular`, which the job script's QOS check matches exactly.
 - **Lanes.** `LANES=8` in the login reaches the job as `T0_LANES` through `env -i`. A lane cap is a commit to that
   line, so it gets a new login sha and a new GO.
 - **Window token.** The cov2d window token for smoke or full should reserve GPU node-hours. The launcher only reads
@@ -176,6 +176,19 @@ Sequence: smoke fetch → commit the receipt → `reprice_t0_full.py --receipt <
   repricing commit, E witness and fence rev 1.4. It holds: the expected values over a range of smoke rates; the
   fence and guard coverage (rev 1.3 does not fence full or fetch-full, so rev 1.4 is needed); and window 10
   (DIR-RULING-T0-FULL-ORDER-20261217).
+
+## A2: the readback fix and the pscratch quota gate (DIR-RULING-T0-A2-20261217)
+
+The A1 smoke (job 63360014) STOPped at the readback. Perlmutter prints `Features=gpu&a100`, and the login required
+`gpu`. The job was cancelled while PENDING, and nothing ran (`receipts/smoke-20261217T133037Z`). A2 makes two changes:
+- It accepts `^gpu(&a100)?$`.
+- It adds `quota_ok` before the smoke and full submits: showquota's one pscratch row, used + NEED <= 90% of quota in
+  space and inodes, with one display unit counted against us on each side. NEED is smoke 0.1 GiB / 400 inodes and
+  full 0.5 GiB / 1500 inodes.
+
+Its tests read the committed real readback and eav139's committed showquota, not hand-made forms. Deploy and queue
+from A1 stand (`receipts/deploy-…`, `receipts/queue-…`); A2 touches neither payload. Shas and the diff extent are in
+`STEP-A-REPIN-20261217-A2.txt`.
 
 ## Open
 

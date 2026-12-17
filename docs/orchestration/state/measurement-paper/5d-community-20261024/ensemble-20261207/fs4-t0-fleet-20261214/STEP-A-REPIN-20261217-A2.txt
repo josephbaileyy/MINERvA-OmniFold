@@ -1,0 +1,36 @@
+Step-A re-pin record for A2 (DIR-RULING-T0-A2-20261217), power-predicate, 2026-12-17.
+
+Why: the A1 smoke (job 63360014, receipt receipts/smoke-20261217T133037Z, commit 3a52e673) STOPped at the submit
+readback with rc 5. Perlmutter reads back -C gpu as "Features=gpu&a100", and login_t0.sh:143 required exactly "gpu".
+The job was cancelled while PENDING; nothing ran (sacct, per cov2d: CANCELLED, 00:00:00). In the same re-pin the
+director folded in the full run's pscratch quota gate (DIR-RULING-PSCRATCH-20261217 item 2).
+
+What changed (login_t0.sh, connect_fs4_t0.sh's SL_SHA only):
+- FRE='^gpu(&a100)?$', and the readback uses [[ $f =~ $FRE ]]. The STOP messages name $FRE.
+- quota_ok <need bytes> <need inodes> runs before none_queued/submit in smoke and full. It reads showquota's one
+  pscratch row. After the job, used + NEED must stay <= QUOTA_PCT=90 % of quota in space AND inodes. Used counts one
+  display unit more and quota one less (eav139 order3's rule; the director 2026-12-04). It STOPs 6 on a failed
+  showquota, on zero or two pscratch rows, on an unread figure or unit, or on a quota not above one display unit.
+- NEED: smoke 107374183 B (0.1 GiB) / 400 inodes; full 536870912 B (0.5 GiB) / 1500 inodes. These are the
+  director's accepted bounds; the smoke receipt's tar-list sizes replace the full run's in FULL-GO-REQUEST.
+- Real inputs (the director's condition): the tests read the readback from the committed A1 receipt
+  (receipts/smoke-20261217T133037Z/s.out.txt: "Features=gpu&a100", "NumNodes=2-2"), and showquota from eav139's
+  committed binding3/receipts/submit-20261212-p3/showquota.txt (291e666c: pscratch 17.73TiB / 20.00TiB, 8.74M /
+  10.00M). On that line the smoke's gate prints "space 88.74%, inodes 87.59% of quota (limit 90%): ok".
+
+Unchanged: M c235a9d139955c2219603e7d44bb41c2f09b901a (no re-pin of step A); fetch_t0.sh 7cf3089f; the 34 bound files
+(make_t0_fleet --check OK); sbatch_fs4_t0.sh (M's blob); the deploy and queue branches of login_t0.sh.
+
+Shas: login_t0.sh   f845fd99022b01660d0f8e7021267df3969368f390af760b33be0040d39736a4
+                 -> 021e6e8e590079317ef2fec857a947d669e9e7ec554f2d4f76f49561d124e3f5
+      connect_fs4_t0.sh c847330a9caee564e89632c8d84331e615e780ca86ec25e48c11e91b45e7bb66
+                 -> 53d4c769849d80e78c0dab993cc8836ce164c0c5ec6319fa13e59a8e8d08107e
+So the A2 GO and cov2d's T0 fence rev 1.4 pin the new login and connect shas.
+
+Reuse of (a) deploy and (b) queue (ruling item 4): A2 touches neither payload.
+- `git diff --stat 549443fe -- nd-unfolding <the 34 bound files>` is empty. The deploy is M's bound files, and the
+  queue is fs4_t0_queue.py at M.
+- The login diff hunks sit at lines 7 (header), 42-45 (constants), 149-189 (submit's Features check, its messages,
+  quota_ok), 222 (smoke) and 236 (full). None is in the deploy or queue branches.
+- The A1 receipts stand: DEPLOY-OK (receipts/deploy-20261217T132728Z) and QUEUE-OK (receipts/queue-20261217T133006Z).
+- The deploy's s.out.txt prints "du: 2.0G" for /pscratch/sd/j/josephrb/fs4-20261210b-deploy (ops' pscratch figure).

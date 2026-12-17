@@ -4,7 +4,9 @@
 # into gates, at ruling C's terms (step4/t0-fix/README.md) and STEP-A-PLAN.md's: the NEW root fs4-20261210b and its
 # deploy, the queue's 15 sums, the three input pins; smoke = GPU debug, 2 nodes, 00:30:00 with CAP_LEFT 0.60 and the F0b
 # product; full = GPU regular, 8 nodes, 00:45:00, CAP_LEFT 4.0 (DIR-ORDER-T0-GPU-REBIND-20261215: SB with each mode's
-# -N and -q overrides the job script's CPU header; Slurm reads back gpu_debug / gpu_regular, Features=gpu on m3246_g).
+# -N and -q overrides the job script's CPU header; Slurm reads back gpu_debug / gpu_regular, Features=gpu&a100 on m3246_g).
+# A2 (DIR-RULING-T0-A2-20261217): Features is read as Perlmutter prints it (gpu&a100, the A1 smoke's receipt), and the
+# smoke and full modes first pass a pscratch quota gate (space and inodes) for their declared NEED.
 # Each mode is its own GO and
 # window; nothing chains. Any failed check prints "STOP: <why>" and exits nonzero; a pass ends "<MODE>-OK ...".
 # The SUMS block below is GENERATED (make_t0_fleet.py): the deploy's bound files' blobs at M, checked against M by the
@@ -37,6 +39,10 @@ SMOKE_TASKS=16            # smoke.tsv's rows (STEP-A-PLAN.md: smoke 16 [8, 8])
 # --constraint=cpu --qos.
 SB=(-A m3246_g -C gpu --gpus-per-node=4 --exclusive --no-requeue)
 LANES=8                   # the job's T0_LANES (1-8; DIR-ORDER-T0-GPU-REBIND-20261215 (2)): a cap is a commit here
+FRE='^gpu(&a100)?$'       # Slurm's Features readback of -C gpu: "Features=gpu&a100" on Perlmutter (receipts/smoke-20261217T133037Z)
+# pscratch NEED per mode (DIR-RULING-PSCRATCH-20261217, accepted bounds): smoke 0.1 GiB / 400 inodes, full 0.5 GiB / 1500.
+SMOKE_NEED_B=107374183; SMOKE_NEED_I=400; FULL_NEED_B=536870912; FULL_NEED_I=1500
+QUOTA_PCT=90              # pscratch stays <= 90% of quota after the job (the director, 2026-12-04; eav139 order3's rule)
 stop() { local rc=$1; shift; echo "STOP: $*"; exit "$rc"; }
 echo "fs4-t0 login: mode=$MODE M=$M host=$(hostname) start=$(date -u +%FT%TZ)"
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop 2 "M is not 40 hex"
@@ -140,14 +146,47 @@ submit() {   # submit <job name> <QOS ERE> <nodes> <TimeLimit> <sbatch args...>:
   q=$(printf '%s\n' "$rb" | sed -n 's/^QOS=//p'); n=$(printf '%s\n' "$rb" | sed -n 's/^NumNodes=//p')
   t=$(printf '%s\n' "$rb" | sed -n 's/^TimeLimit=//p'); a=$(printf '%s\n' "$rb" | sed -n 's/^Account=//p')
   f=$(printf '%s\n' "$rb" | sed -n 's/^Features=//p')
-  if [ "$rc" = 0 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [ "$f" = gpu ] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
+  if [ "$rc" = 0 ] && [ "$i" = "$id" ] && [ "$j" = "$jn" ] && [ "$a" = m3246_g ] && [[ $f =~ $FRE ]] && [[ $q =~ ^($qre)$ ]] && [[ $n =~ ^$nn(-$nn)?$ ]] && [ "$t" = "$tl" ]; then
     echo "SUBMITTED JobId=$id JobName=$jn Account=$a QOS=$q NumNodes=$n TimeLimit=$t Features=$f"
     return 0
   fi
   scancel "$id"; sc=$?; echo "scancel_rc=$sc"
-  [ "$sc" = 0 ] || stop 5 "Slurm's readback of $id is not $jn / m3246_g / gpu / $qre / $nn nodes / $tl (rc $rc), and scancel exited $sc: the job may still be queued"
-  stop 5 "Slurm's readback of $id is not $jn / m3246_g / gpu / $qre / $nn nodes / $tl (rc $rc): cancelled"
+  [ "$sc" = 0 ] || stop 5 "Slurm's readback of $id is not $jn / m3246_g / $FRE / $qre / $nn nodes / $tl (rc $rc), and scancel exited $sc: the job may still be queued"
+  stop 5 "Slurm's readback of $id is not $jn / m3246_g / $FRE / $qre / $nn nodes / $tl (rc $rc): cancelled"
 }
+quota_ok() {   # quota_ok <need bytes> <need inodes>: showquota's one pscratch row; after the job, used + NEED stays
+  # <= QUOTA_PCT% of quota in space AND inodes. Each printed figure may be rounded, so used counts one display unit more
+  # and quota one less (eav139 order3, read b3-p-r2). Anything unparsed, missing or doubled STOPs (no override).
+  local sq rc v
+  sq=$(showquota < /dev/null 2>&1); rc=$?
+  printf '%s\n' "$sq"
+  [ "$rc" = 0 ] || stop 6 "showquota exited $rc"
+  v=$(printf '%s\n' "$sq" | awk -F'|' -v nb="$1" -v ni="$2" -v pct="$QUOTA_PCT" '
+    function trim(x) { gsub(/^[ \t]+|[ \t]+$/, "", x); return x }
+    function mult(x, k,   u) {
+      u = x; sub(/^[0-9]+(\.[0-9]+)?/, "", u)
+      if (k == "b") return u == "B" ? 1 : u == "KiB" ? 1024 : u == "MiB" ? 1024^2 : u == "GiB" ? 1024^3 : u == "TiB" ? 1024^4 : u == "PiB" ? 1024^5 : -1
+      return u == "" ? 1 : u == "K" ? 1e3 : u == "M" ? 1e6 : u == "G" ? 1e9 : -1
+    }
+    function ulp(x,   d) { if (x !~ /^[0-9]+\./) return 1; d = x; sub(/^[0-9]+\./, "", d); sub(/[^0-9].*$/, "", d); return 10 ^ -length(d) }
+    function fig(x) { sub(/[^0-9.].*$/, "", x); return x + 0 }
+    trim($2) == "pscratch" { n++; su = trim($3); sq = trim($4); iu = trim($6); iq = trim($7) }
+    END {
+      if (n != 1) { print "showquota has " n + 0 " pscratch rows, not 1"; exit 1 }
+      f = su " " sq " " iu " " iq
+      if (su !~ /^[0-9]+(\.[0-9]+)?[A-Za-z]+$/ || sq !~ /^[0-9]+(\.[0-9]+)?[A-Za-z]+$/ || iu !~ /^[0-9]+(\.[0-9]+)?[A-Za-z]?$/ || iq !~ /^[0-9]+(\.[0-9]+)?[A-Za-z]?$/) { print "showquota pscratch figures not read: " f; exit 1 }
+      a = mult(su, "b"); b = mult(sq, "b"); c = mult(iu, "i"); d = mult(iq, "i")
+      if (a < 0 || b < 0 || c < 0 || d < 0) { print "showquota pscratch units not known: " f; exit 1 }
+      ub = (fig(su) + ulp(su)) * a; qb = (fig(sq) - ulp(sq)) * b; ui = (fig(iu) + ulp(iu)) * c; qi = (fig(iq) - ulp(iq)) * d
+      if (qb <= 0 || qi <= 0) { print "showquota pscratch quota is not above one display unit: " f; exit 1 }
+      ok = (ub + nb <= pct / 100 * qb) && (ui + ni <= pct / 100 * qi)
+      printf "pscratch after +%d bytes and +%d inodes (one display unit each side): space %.2f%%, inodes %.2f%% of quota (limit %d%%): %s\n", nb, ni, 100 * (ub + nb) / qb, 100 * (ui + ni) / qi, pct, ok ? "ok" : "over"
+      exit !ok
+    }'); rc=$?
+  echo "$v"
+  [ "$rc" = 0 ] || stop 6 "pscratch quota: $(printf '%s\n' "$v" | tail -n 1)"
+}
+
 none_queued() {   # no fs4_t0_ job of ours is pending or running
   local q
   q=$(squeue --me -h -o '%i %j' | awk '$2 ~ /^fs4_t0_/') || stop 3 "squeue"
@@ -180,6 +219,7 @@ smoke)
   queue_ok
   for p in log-smoke log-full; do [ ! -e "$OUT/$p" ] || stop 3 "$OUT/$p exists"; done
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA" "$F0B" "$F0B_SHA"
+  quota_ok "$SMOKE_NEED_B" "$SMOKE_NEED_I"
   none_queued
   submit fs4_t0_smoke gpu_debug 2 00:30:00 "${SB[@]}" -N 2 -q debug --time=00:30:00 --job-name=fs4_t0_smoke --output="$OUT/%x_%j.out" \
     "$D/nd-unfolding/sbatch_fs4_t0.sh" smoke "$D" "$M" "$OUT" 0.60 "$F0B"
@@ -193,6 +233,7 @@ full)
   [ "$(cat "$OUT/log-smoke/READOUT" 2> /dev/null)" = 0 ] || stop 4 "the smoke's READOUT is not 0"
   grep -q "\"tasks\": $SMOKE_TASKS, \"ended\": $SMOKE_TASKS, \"rc\": 0" "$OUT/log-smoke/DONE" 2> /dev/null || stop 4 "the smoke's DONE is not $SMOKE_TASKS of $SMOKE_TASKS ended, rc 0"
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA"
+  quota_ok "$FULL_NEED_B" "$FULL_NEED_I"
   none_queued
   submit fs4_t0_full gpu_regular 8 00:45:00 "${SB[@]}" -N 8 -q regular --time=00:45:00 --job-name=fs4_t0_full \
     --output="$OUT/%x_%j.out" "$D/nd-unfolding/sbatch_fs4_t0.sh" full "$D" "$M" "$OUT" 4.0 gpu_regular 00:45:00

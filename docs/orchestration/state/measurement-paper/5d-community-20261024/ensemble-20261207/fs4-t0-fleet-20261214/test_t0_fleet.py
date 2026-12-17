@@ -27,6 +27,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
+# Real inputs for A2 (DIR-RULING-T0-A2-20261217): the A1 smoke's committed readback, and a committed showquota from
+# eav139 (binding3 p3 submit, 291e666c), never hand-made forms.
+REAL_READBACK = HERE / "receipts/smoke-20261217T133037Z/s.out.txt"
+REAL_SHOWQUOTA = REPO / "docs/orchestration/state/v2-20261130/eavail139/binding3/receipts/submit-20261212-p3/showquota.txt"
 _fts_path = next(str(p / "docs/orchestration/fleet-power/fleet_test_support.py") for p in Path(os.path.abspath(__file__)).parents
                  if (p / "docs/orchestration/fleet-power/fleet_test_support.py").is_file())
 _fts_spec = importlib.util.spec_from_file_location("fleet_test_support", _fts_path)
@@ -751,6 +755,7 @@ class Login(unittest.TestCase):
         self.stub("bin/squeue", '[ -f "$D/squeue-out" ] && cat "$D/squeue-out"; exit 0')
         self.stub("bin/scancel", 'echo "$@" > "$D/scancel-argv"')
         self.stub("bin/sacct", 'printf "%s\\n" "$@" > "$D/sacct-argv"; [ -f "$D/sacct-out" ] && cat "$D/sacct-out"; exit 0')
+        self.showquota(REAL_SHOWQUOTA.read_text())
 
     def tearDown(self):
         shutil.rmtree(self.d)
@@ -759,6 +764,10 @@ class Login(unittest.TestCase):
         p = self.d / rel
         p.write_text(f"#!/bin/bash\nD={self.d}\n{body}\n")
         p.chmod(0o755)
+
+    def showquota(self, text, rc=0):
+        (self.d / "showquota-out").write_text(text)
+        self.stub("bin/showquota", f'cat "$D/showquota-out"; exit {rc}')
 
     def readback(self, jn, qos, nn, tl, jid="4242", acct="m3246_g", feat="Features=gpu "):
         self.stub("bin/scontrol", f'echo "JobId={jid} JobName={jn} UserId=x Account={acct} QOS={qos} NumNodes={nn} '
@@ -965,6 +974,9 @@ class Login(unittest.TestCase):
                                             ("fs4_t0_smoke", "gpu_debug_preempt", "2", "00:30:00", "m3246_g", G),
                                             ("fs4_t0_smoke", "gpu_debug", "2", "00:30:00", "m3246", G),
                                             ("fs4_t0_smoke", "gpu_debug", "2", "00:30:00", "m3246_g", "Features=cpu "),
+                                            ("fs4_t0_smoke", "gpu_debug", "2", "00:30:00", "m3246_g", "Features=cpu&a100 "),
+                                            ("fs4_t0_smoke", "gpu_debug", "2", "00:30:00", "m3246_g", "Features=gpu&a100x "),
+                                            ("fs4_t0_smoke", "gpu_debug", "2", "00:30:00", "m3246_g", "Features=gpu&cpu "),
                                             ("fs4_t0_smoke", "gpu_debug", "2", "00:30:00", "m3246_g", ""),
                                             ("fs4_t0_smoke", "gpu_debug", "1", "00:30:00", "m3246_g", G),
                                             ("fs4_t0_smoke", "gpu_debug", "2", "00:45:00", "m3246_g", G)):
@@ -986,6 +998,60 @@ class Login(unittest.TestCase):
         self.assertIn("scancel exited 1: the job may still be queued", out)
         self.assertNotIn("cancelled", out)
         self.assertEqual((self.d / "scancel-argv").read_text().split(), ["4242"])
+
+    def test_smoke_accepts_perlmutters_real_readback(self):
+        """A2: the A1 smoke's real readback (job 63360014), read from its committed receipt, is accepted"""
+        real = REAL_READBACK.read_text()
+        feat = re.search(r"^Features=(\S+)$", real, re.M).group(1)
+        nodes = re.search(r"^NumNodes=(\S+)$", real, re.M).group(1)
+        self.assertEqual((feat, nodes), ("gpu&a100", "2-2"))
+        self.queued()
+        self.readback("fs4_t0_smoke", "gpu_debug", nodes, "00:30:00", feat=f"Features={feat} ")
+        rc, out = self.run_l("smoke")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("SUBMITTED JobId=4242 JobName=fs4_t0_smoke Account=m3246_g QOS=gpu_debug NumNodes=2-2 "
+                      "TimeLimit=00:30:00 Features=gpu&a100", out)
+        self.assertFalse((self.d / "scancel-argv").exists())
+
+    def test_the_quota_gate_passes_on_the_real_showquota_with_each_modes_need(self):
+        self.queued()
+        rc, out = self.run_l("smoke")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("|    pscratch |   17.73TiB |    20.00TiB |", out)
+        self.assertIn("pscratch after +107374183 bytes and +400 inodes (one display unit each side): space 88.74%, "
+                      "inodes 87.59% of quota (limit 90%): ok", out)
+        self.assertLess(out.index("ok\n"), out.index("Submitted batch job"))
+
+    def test_the_quota_gate_refuses_before_any_sbatch(self):
+        real = REAL_SHOWQUOTA.read_text()
+        row = next(l for l in real.splitlines() if "pscratch" in l)
+        cases = [("space over (17.99TiB: 90.05%)", real.replace("17.73TiB", "17.99TiB"), 0, "space 90.05%"),
+                 ("inodes over (8.99M: 90.09%)", real.replace("8.74M ", "8.99M "), 0, "inodes 90.09%"),
+                 ("no pscratch row", real.replace(row + "\n", ""), 0, "0 pscratch rows, not 1"),
+                 ("two pscratch rows", real.replace(row, row + "\n" + row), 0, "2 pscratch rows, not 1"),
+                 ("showquota fails", real, 1, "showquota exited 1"),
+                 ("an unknown unit", real.replace("17.73TiB", "17.73TB"), 0, "units not known"),
+                 ("an unread figure", real.replace("17.73TiB", "n/a"), 0, "figures not read"),
+                 ("a zero quota", real.replace("20.00TiB", "0.00TiB"), 0, "not above one display unit")]
+        self.queued()
+        for name, text, rc_sq, words in cases:
+            with self.subTest(case=name):
+                self.showquota(text, rc_sq)
+                (self.d / "sbatch-argv").unlink(missing_ok=True)
+                rc, out = self.run_l("smoke")
+                self.assertEqual(rc, 6, out)
+                self.assertIn(words, out)
+                self.assertIn("STOP: ", out)
+                self.assertFalse((self.d / "sbatch-argv").exists(), "no sbatch after a quota STOP")
+
+    def test_the_quota_gate_edge_is_one_display_unit_under_90_percent(self):
+        real = REAL_SHOWQUOTA.read_text()
+        self.queued()
+        for used, rc_want in (("17.98TiB", 0), ("17.99TiB", 6)):
+            with self.subTest(used=used):
+                self.showquota(real.replace("17.73TiB", used))
+                rc, out = self.run_l("smoke")
+                self.assertEqual(rc, rc_want, out)
 
     def test_smoke_accepts_a_node_range(self):
         self.queued()
@@ -1020,6 +1086,14 @@ class Login(unittest.TestCase):
         (ls / "READOUT").write_text(readout + "\n")
         for e in extra:
             (ls / e).write_text("x\n")
+
+    def test_full_gates_the_full_runs_need(self):
+        """the full mode's quota_ok call carries FULL_NEED (0.5 GiB, 1500 inodes); the readback accepts gpu&a100"""
+        src = LOGIN.read_text()
+        self.assertIn('quota_ok "$FULL_NEED_B" "$FULL_NEED_I"\n  none_queued\n  submit fs4_t0_full', src)
+        self.assertIn('quota_ok "$SMOKE_NEED_B" "$SMOKE_NEED_I"\n  none_queued\n  submit fs4_t0_smoke', src)
+        self.assertIn("SMOKE_NEED_B=107374183; SMOKE_NEED_I=400; FULL_NEED_B=536870912; FULL_NEED_I=1500\n", src)
+        self.assertEqual(107374183, -(-(2**30) // 10)); self.assertEqual(536870912, 2**29)
 
     def test_full_submits_gpu_regular_8_nodes(self):
         self.queued()
