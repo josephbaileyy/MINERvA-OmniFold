@@ -428,7 +428,7 @@ class TestDerivation(unittest.TestCase):
                 # KI 122/123/129 (12-16) + read 1: the supervised ssh_live and its alive(), the rec helper, and the [STOP]
                 # scan of stdout AND stderr (binary-safe)
                 'alive() {', 'ssh_live() {', 'rec() {',
-                '  STOPS=$(grep -a -h \'^\\[STOP\\]\' "$OUT/job.out" "$OUT/job.err"); sgrc=$?',
+                '  STOPS=$(grep -a -h \'^\\[STOP\\]\' "$OUT/job.out" "$OUT/job.err") && sgrc=0 || sgrc=$?   # && || : safe under errexit',
                 '  ssh_live "$HOST" "${RB[*]} \\"cd $ROOT && stat -c \'%F|%h|%s|%n\' -- $(awk \'{ printf "%s ", $2 }\' "$OUT/products.sha256")\\"" \\']
         for ln in kept:
             with self.subTest(line=ln[:50]):
