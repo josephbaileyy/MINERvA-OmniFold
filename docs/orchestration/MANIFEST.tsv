@@ -378,6 +378,7 @@ docs/orchestration/DECISION-20261210-joseph-appA-round1.md	tracked	LIVE	document
 docs/orchestration/DECISION-20261210b-joseph-sec6-flux.md	tracked	LIVE	document		20261210	open		route-only	no
 docs/orchestration/DECISION-20261211-director-eavail139-2b-admitted.md	tracked	LIVE	document		20261211	open		route-only	no
 docs/orchestration/DECISION-20261211b-director-v2-139-path.md	tracked	LIVE	document		20261211	open		route-only	no
+docs/orchestration/DECISION-20261217-director-s3-gate-b.md	tracked	LIVE	document		20261217	open		route-only	no
 docs/orchestration/DECISION-INPUT-20260911-named-projections-and-the-tolerance-choice.md	tracked	LIVE	document		20260911	open		route-only	no
 docs/orchestration/DECISION-PACKET-20260918-scalar5d-publication-blockers.md	tracked	LIVE	document		20260918	open		route-only	no
 docs/orchestration/DECISION-PACKET-20261029-oi53-clm-row-ownership.md	tracked	ARCHIVAL	document	fe-fps-campaign	20261029	terminal		exact-path-only	yes
@@ -36047,6 +36048,12 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/limitations-one
 docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-reads-20261207/rev4-agy/RUN.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-reads-20261207/rev4-agy/prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-reads-20261207/rev4-agy/report-agy.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/mutants-20261217T185641Z/mutants.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/mutants-20261217T185641Z/run.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/mutants-20261217T190134Z/mutants.json	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/mutants-20261217T190134Z/run.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ll5d-a2-real-writer-20261217/mutants_a2_real_writer.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/GAP-CLOSED.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
