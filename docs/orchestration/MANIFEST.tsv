@@ -16079,6 +16079,15 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-2026
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/reads/read2/packet-manifest.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/reads/read2/prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/reads/read2/record.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/receipts/copy-20261217T142225Z/copy.jsonl	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/receipts/copy-20261217T142225Z/launcher-sha256.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/receipts/copy-20261217T142225Z/preflight.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/receipts/copy-20261217T142225Z/remote-commands.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/receipts/copy-20261217T142225Z/s-rc.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/receipts/copy-20261217T142225Z/s.err.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/receipts/copy-20261217T142225Z/script-sha256.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/receipts/copy-20261217T142225Z/utc.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/receipts/copy-20261217T142225Z/window.txt	intended	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/test_f1_copy.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-survival-20261214/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-survival-20261214/f1-survival-session.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
