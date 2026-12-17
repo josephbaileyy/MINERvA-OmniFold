@@ -1,5 +1,5 @@
---- ../arrays-a-20261210/connect_arrays_a.sh	2026-12-16 18:32:27.092690471 +0000
-+++ connect_verify.sh	2026-12-17 01:14:31.789055163 +0000
+--- ../arrays-a-20261210/connect_arrays_a.sh	2026-12-17 08:51:23.046596463 +0000
++++ connect_verify.sh	2026-12-17 08:47:28.021920938 +0000
 @@ -1,23 +1,28 @@
  #!/bin/bash
 -# The §7 (A) array package's laptop launcher: ONE attached connect to saul per call. Derived from ll5d-launch's
@@ -63,7 +63,7 @@
  # <<< fleet portability
 -SL=$HERE/login_arrays_a.sh
 -SF=$HERE/fetch_arrays_a.sh
--SL_SHA=dd62c6c7521f249b1ff28a350313ab63d45e76fab11c4914aed5a866d6e9e644
+-SL_SHA=379b484254f7750dbef93f91f0ab3cda2b8a9b012a45b610d629b4a3fd0f7800
 -SF_SHA=df44aff8d3d0196ec1b6f15cfd64bf2456b2f8a93942bc522d60d37c90cc0f16
 +SL=$HERE/login_verify.sh
 +SF=$HERE/fetch_verify.sh

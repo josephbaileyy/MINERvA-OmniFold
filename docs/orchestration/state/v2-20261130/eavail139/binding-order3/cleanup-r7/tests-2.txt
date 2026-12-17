@@ -1,0 +1,65 @@
+# o3r7-cleanup-2.sh tests, fleet (Linux, omni-fleet), 2026-12-17T10:14:32Z, script sha256 1251bc26d4f4889f8da6e8fdd2c86247cb0650eed199ab8f1f17e393617380bf
+# driver: cleanup2_tests.py sha256 02f95579fe26de4d85d2c340f5f52999b6967c1f257c12488e3be701ed39db77; run: python3 -I -B cleanup2_tests.py o3r7-cleanup-2.sh <new work dir>; rc=0
+# No NERSC contact: the remote half runs the plan body against fake roots (root, kept dir, M, the five shas and squeue
+# rewritten); the local half runs a copy with ssh=(false) and a test ledger. Revision after read 1 of rev 11.
+PASS dry: rc 0, DRY OK, removes nothing, prints apparent + allocated target bytes, cnull bytes and the inventory
+PASS dry: WOULD MOVE cnull to the kept dir; WOULD REMOVE lists exactly the 10 literal targets
+PASS dry: deploy git status is reported (0 lines on a clean clone)
+PASS dry: an untracked deploy file is listed
+PASS run: rc 0, RUN OK, only the kept set remains (staged/, marker, stage/, job outputs)
+PASS run: cnull moved whole to the kept dir (both roots, same bytes)
+PASS run: staged fingerprint before == after; freed == target bytes (apparent and allocated)
+PASS run: rm -rf did not follow env/nuwro/link_to_staged (staged/sub/a.root intact)
+PASS run: the second squeue check ran before REMOVING
+PASS squeue-eav139-dry (dry): rc 9, nothing removed or moved, 'an order3 or RS5 job'
+PASS squeue-ensll5d-dry (dry): rc 9, nothing removed or moved, 'an order3 or RS5 job'
+PASS squeue-eav139-run (run): rc 9, nothing removed or moved, 'an order3 or RS5 job'
+PASS squeue-ensll5d-run (run): rc 9, nothing removed or moved, 'an order3 or RS5 job'
+PASS badsha-eav139_order3.sbatch (run): rc 9, nothing removed or moved, 'eav139_order3\.sbatch sha256 is'
+PASS link-eav139_order3.sbatch (run): rc 9, nothing removed or moved, 'symlink'
+PASS badsha-inputs.json (run): rc 9, nothing removed or moved, 'inputs\.json sha256 is'
+PASS link-inputs.json (run): rc 9, nothing removed or moved, 'symlink'
+PASS badsha-binding-files.sha256 (run): rc 9, nothing removed or moved, 'binding\-files\.sha256 sha256 is'
+PASS link-binding-files.sha256 (run): rc 9, nothing removed or moved, 'symlink'
+PASS badsha-verify-before.json (run): rc 9, nothing removed or moved, 'verify\-before\.json sha256 is'
+PASS link-verify-before.json (run): rc 9, nothing removed or moved, 'symlink'
+PASS badsha-cnull_cnull_p1.root (run): rc 9, nothing removed or moved, 'cnull/cnull_p1\.root sha256 is'
+PASS link-cnull_cnull_p1.root (run): rc 9, nothing removed or moved, 'symlink'
+PASS missing-deploy (run): rc 9, nothing removed or moved, 'deploy missing'
+PASS missing-code (run): rc 9, nothing removed or moved, 'code missing'
+PASS missing-env (run): rc 9, nothing removed or moved, 'env missing'
+PASS missing-tmp (run): rc 9, nothing removed or moved, 'tmp missing'
+PASS missing-cnull (run): rc 9, nothing removed or moved, 'cnull missing'
+PASS missing-gen5d (run): rc 9, nothing removed or moved, 'gen5d missing'
+PASS missing-gen5d_fluxfix (run): rc 9, nothing removed or moved, 'gen5d_fluxfix missing'
+PASS link-env (run): rc 9, nothing removed or moved, 'env missing'
+PASS wronghead (run): rc 9, nothing removed or moved, 'deploy HEAD is'
+PASS nomark (run): rc 9, nothing removed or moved, 'STAGE-PASS'
+PASS nostaged (run): rc 9, nothing removed or moved, 'staged/ missing'
+PASS kept-exists-dry (dry): rc 9, nothing removed or moved, 'the kept dir .* exists'
+PASS kept-exists-run (run): rc 9, nothing removed or moved, 'the kept dir .* exists'
+PASS run-no-inventory (run): rc 9, nothing removed or moved, 'run needs the dry's inventory digest'
+PASS run-wrong-inventory (run): rc 9, nothing removed or moved, 'the inventory is [0-9a-f]{64}, not the dry's 0{64}'
+PASS run-file-added-after-dry (run): rc 9, nothing removed or moved, 'the inventory is .* not the dry's'
+PASS run-file-grown-after-dry (run): rc 9, nothing removed or moved, 'the inventory is .* not the dry's'
+PASS run-squeue-second-check (run): rc 9, nothing removed or moved, 'squeue \(before removing\)'
+PASS badmode: rc 9, nothing removed
+PASS local ok: every gate passes, then the (false) ssh refuses 6 with OUT/start.txt naming the go and ack
+PASS local rs5dbg-open: refuses 3 ('RS5 window'), no OUT made
+PASS local go-1b: refuses 3 ('CLEANUP_GO is not'), no OUT made
+PASS local go-none: refuses 3 ('CLEANUP_GO is not'), no OUT made
+PASS local ack-bad: refuses 3 ('not an ACK-COV2D token'), no OUT made
+PASS local ack-not-open: refuses 3 ('not OPEN in the ledger'), no OUT made
+PASS local ack-released: refuses 3 ('not OPEN in the ledger'), no OUT made
+PASS local ack-other-lane: refuses 3 ('not the limitation-resolver lane'), no OUT made
+PASS local ack-lane-suffix: refuses 3 ('not the limitation-resolver lane'), no OUT made
+PASS local ack-lane-twice: refuses 3 ('does not parse'), no OUT made
+PASS local row-unparsed: refuses 3 ('does not parse'), no OUT made
+PASS local rs5-open: refuses 3 ('RS5 window'), no OUT made
+PASS local rs5-lane-only: refuses 3 ('RS5 window'), no OUT made
+PASS local rs5-second-family: refuses 3 ('RS5 window'), no OUT made
+PASS local run-no-inventory: refuses 3 ('run needs CLEANUP_INVENTORY'), no OUT made
+PASS local not-rs5: a family containing but not starting with ensll5d passes the ledger gate
+PASS local run: CLEANUP_INVENTORY reaches start.txt and the ssh argv
+PASS local usage: rc 2
+RESULT 60/60 passed
