@@ -1,5 +1,9 @@
 # Delta plan: DRAFT (infra-247, 2026-12-17)
 
+**SHELVED 2026-12-17 by DIR-RULING-DELTA-20261217; revisit only if a NERSC outage blocks a critical step.**
+(Kept as a record. The director's reasons: Duo MFA means Joseph must be present at every connect, and the group's
+~150 GPU node-h is small against our 12,028 on m3246_g plus m5425 CPU.)
+
 Status: **draft for the director**, due 2026-12-20. It is a plan only: nothing here connects to NERSC or Delta, submits a
 job, or contacts NCSA or ACCESS. No Delta or NERSC read was made to write it. Every fact cites our file:line at main
 81e89c66 (or the 12-06 Delta probe branch `lane/delta-probe-20261206`, path `docs/orchestration/state/delta-20261206/`,
@@ -9,9 +13,7 @@ Decision context: Joseph said "Delta firm YES (setup 12-19, plan 12-20, kill if 
 in the director's log (hub resume director.md, 2026-12-16T07:26Z). He also ruled "gpu or delta only" on 2026-12-15
 (`docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md:146`).
 
-MILESTONE: delta-prod-job-or-drop director 2027-01-15
-(Rule as relayed: "kill if no prod job by 2027-01-15". My proposed reading, for the director to confirm: a dry-run,
-calibration or smoke job does not count as a production job.)
+(The 2027-01-15 drop milestone that this draft carried was removed when the plan was shelved: nothing is planned.)
 
 ## 0. What Delta is, against Perlmutter (facts for porting)
 
@@ -113,7 +115,6 @@ lightgbm), data staging, and rewriting each login/connect guard (§1 common delt
 3. (Delta) Build the env from a Miniforge base. Version check against step 1.
 4. (Delta) A GPU calibration job: 1 node, `--exclusive --mem=0`, 5 min, with `accounts` read before and after. This gives the SU factor and the speed factor for the unfold timer; a same-size job on `cpu` gives the per-core alternative.
 5. Port the POT read first: smallest inputs, no MAT, and one debug-QOS job on Perlmutter today. Consider a ROOT container (Apptainer, as in §0b) instead of a conda rebuild if step 3 is slow. Then the laterals rebind, then T0 (8-node full).
-6. The first production job must land by 2027-01-15, or Delta is dropped (MILESTONE above).
 
 ## Open unknowns (do not guess)
 
