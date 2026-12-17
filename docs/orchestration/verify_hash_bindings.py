@@ -737,8 +737,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: re-measured at the merge of main b5fe55b1). Against main's 499, 9 ADDED, all OK, nothing removed or repointed, each
 #: bound by tables/arrays-a-cresp139.json (lane 5's also by plan.json, the class's TL basis): the class's DEF 139 roster
 #: tables/rosters/cresp-139.tsv, the U-B fetch's npz.manifest.txt and its 7 lanes' out/lane<N>/out/steps.json.
-RECEIPT_BINDING_COUNT = 508
-RECEIPT_BINDING_SHA256 = "bcbc77ec99f5042dbd8ee1b546615bea6afc25a87dcf118fb541bbf3d0c9a162"
+#: 508 -> 509, digest bcbc77ec -> cbc1deb6 (2026-12-17, note-exec: Q13, the Fig. 8 ratio panel). Against main's 508
+#: (125acfc3), 1 ADDED, OK, nothing removed or repointed: note-q13-fig8-20261216/fig8_ratio_data.json binds its input
+#: re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's Q2_LOG_SHA; the producer refuses any other bytes). No other
+#: receipt sources that row.
+RECEIPT_BINDING_COUNT = 509
+RECEIPT_BINDING_SHA256 = "cbc1deb67fbe75cc686304e32e1f521ceb6e9ec55527ccc9c8c257f87de278f6"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

@@ -6132,12 +6132,17 @@ def _s5r_defr(s: dict[str, str]) -> bool:
 # - fig:modedecomp: the refined 3D projection has no reported uncertainty. The release manifest lists the refined 3D
 #   result's one-dimensional projections, dsigma/dE_avail among them, as central values only (UPLOAD-MANIFEST.md,
 #   "3D projections"). The red points carry no error bars in the installed figure, the file make_figures.sh pins last
-#   (474e918b, note-figlabels-20261129): TEXT == FIGURE AS INSTALLED, so a redraw changes the sha256 and this row
-#   fails until the figure is read again.
+#   (cfbbfd75, note-q13-fig8-20261216, Q13 2026-12-17: the ratio panel, points only, read again; it replaced 474e918b,
+#   note-figlabels-20261129): TEXT == FIGURE AS INSTALLED, so a redraw changes the sha256 and this row fails until
+#   the figure is read again. Q13 binds the two caption sentences it added to its record: the lower panel's sentence,
+#   and the unit the redraw took off the y axis (the record's caption_unit, from the label make_fig8_ratio.py
+#   asserts before replacing it), with the record's figure the installed one.
 # - fig:muon-standardized-differences: not statistical pulls, for the reason Sec. 5.1 gives (the covariance between
 #   the two results is not public), which the records' quadrant comparison binds to its design (R10-4).
 Q8_FIG8 = "figures/mode_decomp_mec_eavail_central.pdf"
-Q8_FIG8_SHA = "474e918bbdf8b6ab14f754142d3d9a12fda0838d1383cb2b3d12cbfe260be14e"
+Q8_FIG8_SHA = "cfbbfd7543f45cad7d7e7e86fd1eefe17d806ac34f697e252d531e2890a0e669"
+Q13_REC = "docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216"
+Q13_LOWER = "Lower panel: the refined 3D result divided by each prediction."
 Q8_PULL_BODY = ("A test against the combined uncertainty would need the covariance between the two results, which "
                 "requires MINERvA's systematic variations and is not public.")
 
@@ -6148,9 +6153,15 @@ def _q8_fig8(s: dict[str, str]) -> bool:
          if ln.startswith("- **3D projections.** The refined 3D result's one-dimensional projections")]
     pins = re.findall(r"^install_current_fig mode_decomp_mec_eavail_central\.pdf\s+([0-9a-f]{64})\s*$",
                       (HERE / "make_figures.sh").read_text(), re.M)
+    rec = HERE.parents[1] / Q13_REC
+    unit = json.loads((rec / "fig8_ratio_data.json").read_text())["caption_unit"]
+    sums = (rec / "figs" / "SHA256SUMS").read_text().split()
+    t = text("sec5_xsec.tex", s)
     return (len(m) == 1 and "dσ/dE_avail" in m[0] and "central values only" in m[0]
             and bool(pins) and pins[-1] == Q8_FIG8_SHA
-            and hashlib.sha256((HERE / Q8_FIG8).read_bytes()).hexdigest() == Q8_FIG8_SHA)
+            and hashlib.sha256((HERE / Q8_FIG8).read_bytes()).hexdigest() == Q8_FIG8_SHA
+            and sums == [Q8_FIG8_SHA, Path(Q8_FIG8).name]
+            and t.count(Q13_LOWER) == 1 and bool(unit) and t.count(f"in units of {unit}.") == 1)
 
 
 def _q8_pulls(s: dict[str, str]) -> bool:
@@ -6359,7 +6370,7 @@ S5R_CLAIMS = (
     ("S5R-40 Sec. 5.2: both pion-FSI dials move [0.10,0.20) by under 1% at +-1 sigma (genie_fsi_*_xsec3d_summary.txt)",
      "The tested pion final-state-interaction variations move the prediction there by less than $1\\%$,", _q2(_q2_fsi)),
     ("S5R-41 Fig. modedecomp caption: the refined 3D points have no reported uncertainty (UPLOAD-MANIFEST.md 3D "
-     "projections: central values only; installed figure 474e918b)",
+     "projections: central values only; installed figure cfbbfd75; Q13's lower-panel and unit sentences)",
      "Red points: the refined 3D result, which has no reported uncertainty.", _q8_fig8),
     ("S5R-42 Fig. muon-standardized-differences caption: not statistical pulls, for the reason Sec. 5.1 gives (the "
      "covariance between the two results is not public: Sec. 5.1's sentence; R10-4's quad4 design)",
