@@ -116,7 +116,7 @@ changed how STOP is written. The T0 fix's fits still hold:
 
 **The repricing gate stays between B and C** (`t0-fix/README.md`, ruling C):
 - price each full shard from the smoke's measured per-family rates;
-- if 1.4 × the total exceeds 4.0 node-h, or any node projects above 0.5 node-h, the full run returns to the director.
+- if 1.4 × the total exceeds 4.0 node-h, or any node projects above 0.5 node-h, the full run returns to the director. Superseded 2026-12-16: the director's DIR-RULING-T0-FULL-PRICING-20261216 raised this to 1.4 × total ≤ 5.5 node-h. Per node 0.5, the TimeLimit 6.0 and CAP_LEFT 4.0 are unchanged; the gate prices lanes only, and C3 rows use the smoke's slowest C3 rate. Where it lands: power-predicate's PR #2251 (`fs4-t0-fleet-20261214/connect_fs4_t0.sh`, `reprice_t0_full.py`).
 
 **The GOs stay separate:** smoke GO → the repricing commit → full GO.
 
