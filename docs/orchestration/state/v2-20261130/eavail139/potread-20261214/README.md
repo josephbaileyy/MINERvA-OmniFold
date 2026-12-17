@@ -45,7 +45,7 @@ and got 8.972756120489265e19, against production's 8.972756120489268e19: 3e-16 r
 | `fence-build.json` | job_fence_check at build (branch base origin/main 1a0b5963 plus this package): 0 hits over 1818 rows, 36 protected paths, 361 atime files |
 | `tests/` | `test_pot_meta_sum.py` (27), `test_potread_login.py` (54, with the job script's own checks), `test_potread_connect.py` (29), `mutants_potread.py` (120) |
 | `reads/` | read 1 (codex-school2, high, at af90adec) and read 2 (the same, at fc5ce801): each verbatim report, its prompt and run record, and a `DISPOSITIONS.md` |
-| `mutant-runs/` | mutant receipts: the full run at cc926328 (97/97), the full run at the PR head ac587067 (108/108), which covers the read-2 mutants, and the GPU re-bind's full run at 9f6089fd (117/117) |
+| `mutant-runs/` | mutant receipts: the full run at cc926328 (97/97), the full run at the PR head ac587067 (108/108), which covers the read-2 mutants, the GPU re-bind's full run at 9f6089fd (117/117), and the D01 Features fix's targeted run at ace54bde (G1-G12, 12/12) |
 
 Built from the F0 launch package (`lane/eav139-f0-launch-20261214`, PR #2196).
 
