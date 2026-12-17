@@ -112,14 +112,14 @@ and three mis-credited mutants made to exercise their behavior, the stage STOP b
 Residual: a NUL inside a STOP line (MINOR). This was the last read; the slot run's tests and named mutants verify these
 fixes.
 
-## Mutants (added, not yet run)
+## Mutants
 
 `mutants_order3.py` gains 44 (target `connect`, the jobc/stagec rows named KI 122/123/129 and reads 1-2; total 210), and
 two pre-existing stage rows are re-anchored on the new lines (STAGE_RC_IGNORED, RECORDS_OPTIONAL). `mutants_2k.py`
 gains 8 (6 `prep_sh`, 2 `connect`; total 95), and E8_FAILED_STATUS_CLEAN is re-anchored on its unique line. Every
 anchor occurs once and every named test exists (checked against the generated files). One mutant stays dropped: `rec`
 without its destination check before `ln` (`ln` refuses an existing path, and the `-ef` check covers the directory case
-read 1 found). FC3 applies: read 1 covers the change; both runs go under an ops slot.
+read 1 found). FC3 applies: read 1 covers the change; both runs go under an ops slot. Results: the receipt run below.
 
 ## Run state at the draft
 
@@ -132,3 +132,19 @@ ran (ops slot 2, the three test files at `96917cb1`, 23:13:37Z-23:37:09Z, peak 1
 shared-gate block still ended at the replaced start_utc line, and the stopped-child stand-in's orphaned `sleep 30`
 held the captured pipe past the timeout. Both are fixed in the read-2 commit. That run was a diagnostic: the receipt
 run of (1)-(3), then the named mutants, is at the post-read-2 head.
+
+## Receipt run (ops fleet slot 2, head `965ed64c`)
+
+| part | window (UTC, 2026-12-17) | peak descendants | result |
+|---|---|---|---|
+| tests | 01:37:41-02:01:00 | 14 | `test_connect_order3.py` 126 OK (1 skipped: the Darwin keep-awake, macOS only; this is Linux), `test_connect_2k.py` 62 OK (1 skipped: the committed-derivation check; config-139.json is not committed yet), `test_binding_2k.py` 30 OK |
+| named mutants | 02:01:01-02:48:25 | 16 | `mutants_order3.py --only connect`: 46/46 killed (control 123 tests, no not-ok); `mutants_2k.py`: 9/9 killed (baselines 30 and 62, no not-ok); both clones clean after |
+
+Receipts: `receipts/tests-965ed64c-run.txt`, `receipts/mutants-965ed64c-run.txt`, `receipts/mutants-order3-965ed64c.json`,
+`receipts/mutants-2k-965ed64c.json`. The runs before this one were not receipts. At `3fe3e120` the 2k test file
+failed one test (a kept-line literal still in the old `; sgrc=$?` form; fixed at `1ff21ec9`). At `1ff21ec9` the tests
+passed and the mutants killed 45/46 + 9/9, but REC_RM_OTHERS was INVALID: its test read the file the mutant deleted,
+which raised an ERROR before any assertion. The test now asserts the file exists first (`965ed64c`).
+
+These are the named KI rows only. The merge, after order 3 r7 is TERMINAL, still needs the full mutant runs of both
+runners at the PR head and the re-pin, as the opening paragraph says.
