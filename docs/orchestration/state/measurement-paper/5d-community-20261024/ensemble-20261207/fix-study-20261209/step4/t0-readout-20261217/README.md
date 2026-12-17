@@ -5,7 +5,7 @@ fetch. Ledger row 276 (x:fix-study T0 first results (readout)) is due 2026-12-18
 then the full GO, then the full run, then its fetch, then this readout.
 
 **Status: DRAFT.** Synthetic receipts only. No real receipt has been read and there was no NERSC contact. Mutant runs 1
-(the first 30) and 2 (all 47, after both reads, on the hub VM) are done; R08a re-run pending (below).
+(the first 30) and 2 (all 47, after both reads, on the hub VM) are done, with R08a's re-run (run 2b): all 47 killed.
 <!-- absence-ok: the status of this draft's own checks (what this lane has run), not a claim that a result does not exist -->
 
 ## What it does
@@ -129,7 +129,8 @@ fetch). Each field is tied to the line that writes it.
   hub VM under ops' GO, rc 1 measured by the VM): 46 killed, R08a survived, 0 bad, `mutants-run2.txt`. R08a was
   equivalent there: read 1's exact job-log check also refuses a missing own log, so dropping the `need` entry alone
   changed only the message. R08a now drops both requirements, and is killed by the missing-job-log test in a copy
-  tree; its `--only R08a` VM run goes to ops first.
+  tree. Run 2b at 62f9d050 (`--only R08a`, on the VM, FC2 inside run 2's GO, rc 0): BASELINE PASS, R08a
+  killed, `mutants-run2b.txt`. The driver and tests are byte-identical between the two heads, so all 47 are killed.
 
 ## Read 1 (agy gemini-4-hydrogen-high, routine): FAIL, fixed
 
