@@ -560,6 +560,12 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
      `--class periods139 --producer 2c96065956d59b29a1ec0e7c611d52536f92a785 --validation-fetch <path>:<sha256>`.
   5. Drop each class from both PENDING lists.
   6. Re-fill the pins.
+  - **laterals139: LANDED (2026-12-17).** Stage-1 job 63351398 COMPLETED 0:0; its fetch is committed at
+    `laterals139-rebind-20261215/fetch-20261217T084658Z/s.out` (sha256 `e4fff98783dfd2d7f2f1aae01d16388ad643373dc437297de82e8bc96068af65`,
+    run.json verdict PASS). `inputs-139-rebind.json` (sha256 `13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca`)
+    is committed at C = `45acc196f8d2a958920ac23849a8020292985428`. The generator at C prints
+    `d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69  arrays-a-laterals139.json  members=10 files=11` (two runs
+    byte-identical). laterals139 is out of both PENDING lists; the login binds 34 files. periods139 still waits on steps 3–4.
 
 ## Files
 

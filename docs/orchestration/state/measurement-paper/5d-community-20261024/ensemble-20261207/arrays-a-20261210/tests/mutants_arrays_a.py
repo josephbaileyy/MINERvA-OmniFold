@@ -60,6 +60,10 @@ COPY_PATHS = [
     # it the copy's baseline had 9 FAIL/ERROR lines the live tree lacks (fleet run at 2da6ba94, 2026-12-16)
     "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/lateral-redump-20261209/"
     "run3-fetch-20261210T204139Z/s.out",
+    # laterals139 stage 1's committed fetch: the landed inputs-139-rebind.json is built from it, and the builder's
+    # Landed test (imported by test_rebind139_classes) re-runs --check on it
+    "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/"
+    "fetch-20261217T084658Z/s.out",
 ]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
          ["tests/test_universes139.py", "Driver"], "tests/test_setA139.py", "tests/test_rebind139_classes.py")          # (a list: a test file and the classes it runs)
@@ -1057,7 +1061,7 @@ SA139_MUTANTS = {
     "SA139-table-anchors-any": ('if reference_free(cls) and CLASSES[cls].get("n_anchors") else []', 'if reference_free(cls) else []', D),
     "SA139-tag-shared": ('"job_tag": "a39", "validations": ("setA",)', '"job_tag": "c39", "validations": ("setA",)', D),
     "SA139-fixval-free-off": ('"validations": ("setA",), "fixval_free": True}', '"validations": ("setA",)}', D),
-    "SA139-pending-dropped": ('PENDING_TABLES = ("setA139", "laterals139", "periods139")', 'PENDING_TABLES = ( "laterals139", "periods139")', D),
+    "SA139-pending-dropped": ('PENDING_TABLES = ("setA139", "periods139")', 'PENDING_TABLES = ("periods139",)', D),
     "SA139-debug-member-changed": ('"setA139": ("data_b1_j101",),', '"setA139": ("data_b2_j102",),', D),
     "SA139-gen-fetch-optional": ('    if not validation_fetch:\n        raise Refused("setA139 needs', '    if False:\n        raise Refused("setA139 needs', MT),
     "SA139-gen-chk-done": ('"done": chain,', '"done": True,', MT),
@@ -1089,7 +1093,7 @@ SA139_MUTANTS = {
     "SA139-hook-verifier-print": ('if a.cls in ("universes139", "setA139", "laterals139", "periods139"):', 'if a.cls in ("universes139", "laterals139", "periods139"):', CM),
     "SA139-pack-tag-dropped": (', "setA139": "a39", "laterals139": "l39", "periods139": "p39"}', ', "laterals139": "l39", "periods139": "p39"}', CK),
     "SA139-pack-debug-name-changed": ('"a39": {"data_b1_j101"}', '"a39": {"data_b2_j102"}', CK),
-    "SA139-fill-pending-dropped": ('PENDING = ("setA139", "laterals139", "periods139")', 'PENDING = ( "laterals139", "periods139")', FILL),
+    "SA139-fill-pending-dropped": ('PENDING = ("setA139", "periods139")', 'PENDING = ("periods139",)', FILL),
     "SA139-fill-landed-ok": ('    if landed:\n', '    if False:\n', FILL),
 }
 SA139_SCRIPT_MUTANTS = {
@@ -1296,6 +1300,16 @@ RB139_MUTANTS = {
     "RB139-plan-lat-throttle-4": ('"laterals139": {\n   "array_max_concurrent": 3,', '"laterals139": {\n   "array_max_concurrent": 4,', "plan.json"),
 }
 MUTANTS.update(RB139_MUTANTS)
+#: the laterals139 landing (2026-12-17): the class leaves PENDING once its table, built from stage 1's committed fetch,
+#: is in tables/; each mutant undoes one landing fact
+L139_MUTANTS = {
+    "L139-pending-back": ('PENDING_TABLES = ("setA139", "periods139")', 'PENDING_TABLES = ("setA139", "laterals139", "periods139")', D),
+    "L139-fill-pending-back": ('PENDING = ("setA139", "periods139")', 'PENDING = ("setA139", "laterals139", "periods139")', FILL),
+    "L139-sums-row-dropped": ("d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69  arrays-a-laterals139.json\n", "", "tables/SHA256SUMS"),
+    "L139-n-members-changed": ('"laterals139": {"n_members": 10,', '"laterals139": {"n_members": 11,', D),
+    "L139-debug-member-dropped": ('"laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),', '"laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-",),', D),
+}
+MUTANTS.update(L139_MUTANTS)
 
 SKIP_LINE = re.compile(r"""(?: \.\.\. |^)skipped (?:'(.*)'|"(.*)")$""", re.M)
 SUMMARY = re.compile(r"^(?:OK|FAILED) \((.*)\)$", re.M)

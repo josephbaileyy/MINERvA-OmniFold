@@ -138,7 +138,7 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
 #: class table"): setA139's table waits on the COMMITTED fetch of the setA fix validation's PASS (the director,
 #: 2026-12-15: no set A 139 table exists or is cited before then); laterals139's and periods139's on laterals139
 #: stage 1's committed fetch (their rebound backgrounds' digests), periods139's also on P's committed p-only fetch
-PENDING_TABLES = ("setA139", "laterals139", "periods139")
+PENDING_TABLES = ("setA139", "periods139")
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
 #: seeds: every member has ONE argv shape (s5p_numerics, one --pairs=b:j); one member per estimator seed, from both
