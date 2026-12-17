@@ -9,6 +9,11 @@ KILLED when the copied test exits nonzero within the time limit; SURVIVED when i
 mutated file does not compile) count as failures of this run. Exit 0 only if the baseline passes and every mutant is
 KILLED.
 
+KILLED means a BEHAVIOURAL kill: the test's FAIL/ERROR lines are parsed, each mutant's failing test ids are recorded,
+and at least one must be a test other than the bound-sha256 pin (``SHA_ONLY``), which fails by itself on any edit of
+ll5d_b.py. A nonzero exit with only that test failing is SHA-ONLY, a failure of this run (limitation-resolver's
+owner read, MINOR 3).
+
 Scope: the A2 override path of ens_ll5d_b.py (a2_plan, a2_override) and the real writer's stat path in ll5d_b.py.
 stat_meta_checks' negative cases are test_ens_ll5d_b.py's, not this file's.
 
@@ -23,6 +28,7 @@ import json
 import os
 import platform
 import py_compile
+import re
 import shutil
 import subprocess
 import sys
@@ -35,6 +41,9 @@ TEST = "nd-unfolding/tests/test_a2_real_writer.py"
 PATHSPECS = (":(glob)**/*.py",)
 LIMIT_S = 120
 ENS = "nd-unfolding/ensemble/ens_ll5d_b.py"
+CAP = "nd-unfolding/ensemble/ens_capture.py"
+SHA_ONLY = frozenset({"RealModules.test_ll5d_b_is_byte_equal_to_its_bound_sha256"})
+FAILED_LINE = re.compile(r"^(?:FAIL|ERROR): (\S+) \((?:__main__\.)?([\w.]+)\)", re.M)
 WRT = "nd-unfolding/ll5d_b.py"
 
 MUTANTS = (
@@ -62,6 +71,10 @@ MUTANTS = (
      '        meta.update(ev, stat_seed'),
     ("M15", WRT, "bootstrap id shifted", "exp = mc.stat_experiment(inputs, bkg, r, ll5d.STAT_SEED[t], b)",
      "exp = mc.stat_experiment(inputs, bkg, r, ll5d.STAT_SEED[t], b + 1)"),
+    ("M16", CAP, "call_writer installs the capture before the override (ExitStack order)",
+     "            for cm in contexts:\n                stack.enter_context(cm)\n            stack.enter_context(c.installed())",
+     "            stack.enter_context(c.installed())\n            for cm in contexts:\n                stack.enter_context(cm)"),
+    ("M17", ENS, "run does not pass the override to call_writer", '(a2_override(mods["ll5d_b"], plan),)', "()"),
 )
 
 
@@ -83,17 +96,19 @@ def fresh_copy(repo: Path, head: str, base: Path) -> Path:
     return d
 
 
-def run_test(copy: Path) -> tuple[int | None, float, str]:
+def run_test(copy: Path) -> tuple[int | None, float, str, list[str]]:
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH",)}
     env.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1", PYTHONDONTWRITEBYTECODE="1")
     t0 = time.time()
     try:
         r = subprocess.run([sys.executable, "-B", str(copy / TEST)], cwd=copy, env=env, capture_output=True, text=True,
                            timeout=LIMIT_S)
-        rc, tail = r.returncode, (r.stdout + r.stderr).strip().splitlines()[-1:]
+        text = r.stdout + r.stderr
+        rc, tail = r.returncode, text.strip().splitlines()[-1:]
+        failed = sorted({m.group(2) for m in FAILED_LINE.finditer(text)})
     except subprocess.TimeoutExpired:
-        rc, tail = None, ["TIMEOUT"]
-    return rc, round(time.time() - t0, 2), (tail[0] if tail else "")
+        rc, tail, failed = None, ["TIMEOUT"], []
+    return rc, round(time.time() - t0, 2), (tail[0] if tail else ""), failed
 
 
 def main(argv=None) -> int:
@@ -114,10 +129,10 @@ def main(argv=None) -> int:
            "python": platform.python_version(), "start_utc": now(), "baseline": None, "mutants": []}
     print(f"START {rec['start_utc']} head={head}", flush=True)
     copy = fresh_copy(a.repo, head, base)
-    rc, sec, tail = run_test(copy)
-    rec["baseline"] = {"rc": rc, "seconds": sec, "tail": tail, "pass": rc == 0}
+    rc, sec, tail, failed = run_test(copy)
+    rec["baseline"] = {"rc": rc, "seconds": sec, "tail": tail, "failed_tests": failed, "pass": rc == 0 and not failed}
     print(f"baseline rc={rc} {sec}s {tail}", flush=True)
-    ok = rc == 0
+    ok = rec["baseline"]["pass"]
     for mid, rel, what, old, new in (MUTANTS if ok else ()):
         f = copy / rel
         orig = f.read_bytes()
@@ -138,13 +153,17 @@ def main(argv=None) -> int:
             except py_compile.PyCompileError as exc:
                 row.update(verdict="INVALID", why=f"compile: {exc.msg[:200]}")
             else:
-                rc, sec, tail = run_test(copy)
-                row.update(rc=rc, seconds=sec, tail=tail,
-                           verdict="TIMEOUT" if rc is None else ("SURVIVED" if rc == 0 else "KILLED"))
+                rc, sec, tail, failed = run_test(copy)
+                behavioural = sorted(set(failed) - SHA_ONLY)
+                verdict = ("TIMEOUT" if rc is None else "SURVIVED" if rc == 0
+                           else "KILLED" if behavioural else "SHA-ONLY")
+                row.update(rc=rc, seconds=sec, tail=tail, failed_tests=failed, behavioural_kills=len(behavioural),
+                           verdict=verdict)
         f.write_bytes(orig)
         ok &= row["verdict"] == "KILLED"
         rec["mutants"].append(row)
-        print(f"{mid} {row['verdict']} rc={row.get('rc')} {what}", flush=True)
+        print(f"{mid} {row['verdict']} rc={row.get('rc')} behavioural={row.get('behavioural_kills')} {what}",
+              flush=True)
     rec["end_utc"] = now()
     rec["killed"] = sum(r["verdict"] == "KILLED" for r in rec["mutants"])
     rec["total"] = len(MUTANTS)
