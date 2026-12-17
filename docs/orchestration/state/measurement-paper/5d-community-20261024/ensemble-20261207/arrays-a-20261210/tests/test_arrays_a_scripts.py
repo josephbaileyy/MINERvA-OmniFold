@@ -34,6 +34,7 @@ _fts.loader.exec_module(fts)   # the fleet VM: a private temp base and a checkou
 sys.path.insert(0, str(PKG_DIR))
 import fill_arrays_a_pins as fill  # noqa: E402
 import run_arrays_a as ra  # noqa: E402
+import make_arrays_a_tables as mt  # noqa: E402  (the rebind classes' producers)
 
 PKG = PKG_DIR.relative_to(REPO).as_posix()
 LL5D = PKG_DIR.parent / "ll5d-launch-20261209"
@@ -218,7 +219,15 @@ class Pins(unittest.TestCase):
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = cresp139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
                          [c139])
         self.assertEqual(c139, cresp)                       # the director, 2026-12-14: cresp135's producer
-        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 6)      # default, seeds, cresp135, setA, cresp139, setA139
+        # the rebind classes: laterals139 at section 8 run 3's deploy (cresp135's producer), periods139 at the 5B deploy
+        # (make_arrays_a_tables.py LAT139_PRODUCER / PER139_PRODUCER; their tables are PENDING)
+        self.assertEqual(re.findall(r'^if \[ "\$CLS" = laterals139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
+                         [mt.LAT139_PRODUCER])
+        self.assertEqual(mt.LAT139_PRODUCER, cresp)
+        self.assertEqual(re.findall(r'^if \[ "\$CLS" = periods139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
+                         [mt.PER139_PRODUCER])
+        # default, seeds, cresp135, setA, cresp139, setA139, laterals139, periods139
+        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 8)
 
     def test_the_login_names_the_setA_tables_producer_and_its_tag(self):
         """setA (LANE 2) runs at P'', its table's producer_commit, which only the protected tag reaches: the login names
@@ -1125,7 +1134,8 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139 or setA139", (M, "debug", "spectators"), {}),
+            "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139 or "
+                      "periods139", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -1336,7 +1346,9 @@ exec {sys.executable} "$@"''')
                                 "ensarra_rep_cre", "ensarradbg_set", "ensarra_first_set", "ensarra_main_set",
                                 "ensarra_rep_set", "ensarradbg_c39", "ensarra_first_c39", "ensarra_main_c39",
                                 "ensarra_rep_c39", "ensarradbg_a39", "ensarra_first_a39", "ensarra_main_a39",
-                                "ensarra_rep_a39"})
+                                "ensarra_rep_a39", "ensarradbg_l39", "ensarra_first_l39", "ensarra_main_l39",
+                                "ensarra_rep_l39", "ensarradbg_p39", "ensarra_first_p39", "ensarra_main_p39",
+                                "ensarra_rep_p39"})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
