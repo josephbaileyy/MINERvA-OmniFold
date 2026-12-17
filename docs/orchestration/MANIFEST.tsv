@@ -10205,6 +10205,7 @@ docs/orchestration/state/data-survey-20261022/scripts/diff_branches.py	tracked	M
 docs/orchestration/state/data-survey-20261022/scripts/list_branches.py	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
 docs/orchestration/state/data-survey-20261022/scripts/release_inventory.py	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
 docs/orchestration/state/declaration-v-5d-covering-search-20260822.sh	tracked	MACHINE	state-artifact		20260822	open		exact-path-only	no
+docs/orchestration/state/delta-plan-20261217/DELTA-PLAN-DRAFT.md	tracked	MACHINE	state-artifact	delta-plan-20261217		generated		exact-path-only	yes
 docs/orchestration/state/eavail-k-check-20261214/README.md	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
 docs/orchestration/state/eavail-k-check-20261214/eavail_k_check.py	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
 docs/orchestration/state/eavail-k-check-20261214/test_eavail_k_check.py	tracked	MACHINE	state-artifact	eavail-k-check-20261214		generated		exact-path-only	yes
