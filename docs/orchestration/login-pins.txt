@@ -32,7 +32,7 @@ ACTIVE docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble
 
 # eav139 order 3 (the director, 2026-12-17): the job connect (GO 2) and the stage connect, at main's bytes. #2250
 # (KI 122/123/129) moves both after order 3 r7 is TERMINAL and re-pins them here.
-ACTIVE-FILES docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh 521422ec07052c6a4b64095e4613284450594e2a5ab8410915be3c8e256d07d9
+ACTIVE-FILES docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh 0ab3b7fe55fd2347e3f997d158c9d41762ed8349bcdb19d1578ce81485056e62
 ACTIVE-FILES docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_stage_connect.sh c411030aab886bd530861c7ba6ae307dcec33be607e8919c61255162e829dcbe
 
 FROZEN docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-pilot-part-20261210/ the LL5D pilot part, re-smoke 4 PASS (main 63050572, repeat 63050573) at producer a08982da, the pre-KI-113-fix code set (the director 2026-12-12, ruling C); the LL5D re-pin re-activates it, or a successor, at the fix merge

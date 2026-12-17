@@ -1,0 +1,46 @@
+# o3r7-cleanup-2.sh tests, fleet (Linux, omni-fleet), 2026-12-17T09:54:48Z, script sha256 f590518835b342e953becd87eaf49cefc2fa762cb337175eb77793c0f8947691
+# driver: cleanup2_tests.py sha256 4aed102461058d718ab84c81801bd6b49eb23e12a6b24b876abf9c7f928aad81; run: python3 -I -B cleanup2_tests.py o3r7-cleanup-2.sh <new work dir>
+# No NERSC contact: the remote half runs the plan body against fake roots (root, M, the five shas and squeue rewritten);
+# the local half runs a copy with ssh=(false) and a test ledger.
+PASS dry: rc 0, DRY OK, removes nothing, prints target-bytes
+PASS dry: WOULD REMOVE lists exactly the 11 literal targets
+PASS run: rc 0, RUN OK, only the kept set remains (staged/, marker, stage/, job outputs)
+PASS run: staged fingerprint before == after; freed-bytes == target-bytes
+PASS run: rm -rf did not follow env/nuwro/link_to_staged (staged/sub/a.root intact)
+PASS squeue-eav139-dry (dry): rc 9, nothing removed, 'an order3 or RS5 job'
+PASS squeue-ensll5d-dry (dry): rc 9, nothing removed, 'an order3 or RS5 job'
+PASS squeue-eav139-run (run): rc 9, nothing removed, 'an order3 or RS5 job'
+PASS squeue-ensll5d-run (run): rc 9, nothing removed, 'an order3 or RS5 job'
+PASS badsha-eav139_order3.sbatch (run): rc 9, nothing removed, 'eav139_order3\.sbatch sha256 is'
+PASS link-eav139_order3.sbatch (run): rc 9, nothing removed, 'symlink'
+PASS badsha-inputs.json (run): rc 9, nothing removed, 'inputs\.json sha256 is'
+PASS link-inputs.json (run): rc 9, nothing removed, 'symlink'
+PASS badsha-binding-files.sha256 (run): rc 9, nothing removed, 'binding\-files\.sha256 sha256 is'
+PASS link-binding-files.sha256 (run): rc 9, nothing removed, 'symlink'
+PASS badsha-verify-before.json (run): rc 9, nothing removed, 'verify\-before\.json sha256 is'
+PASS link-verify-before.json (run): rc 9, nothing removed, 'symlink'
+PASS badsha-cnull_cnull_p1.root (run): rc 9, nothing removed, 'cnull/cnull_p1\.root sha256 is'
+PASS link-cnull_cnull_p1.root (run): rc 9, nothing removed, 'symlink'
+PASS missing-deploy (run): rc 9, nothing removed, 'deploy missing'
+PASS missing-code (run): rc 9, nothing removed, 'code missing'
+PASS missing-env (run): rc 9, nothing removed, 'env missing'
+PASS missing-tmp (run): rc 9, nothing removed, 'tmp missing'
+PASS missing-cnull (run): rc 9, nothing removed, 'cnull missing'
+PASS missing-gen5d (run): rc 9, nothing removed, 'gen5d missing'
+PASS missing-gen5d_fluxfix (run): rc 9, nothing removed, 'gen5d_fluxfix missing'
+PASS link-env (run): rc 9, nothing removed, 'env missing'
+PASS wronghead (run): rc 9, nothing removed, 'deploy HEAD is'
+PASS nomark (run): rc 9, nothing removed, 'STAGE-PASS'
+PASS nostaged (run): rc 9, nothing removed, 'staged/ missing'
+PASS badmode: rc 9, nothing removed
+PASS local ok: every gate passes, then the (false) ssh refuses 6 with OUT/start.txt naming the go and ack
+PASS local rs5dbg-open: refuses 3 ('RS5 window'), no OUT made
+PASS local go-1b: refuses 3 ('CLEANUP_GO is not'), no OUT made
+PASS local go-none: refuses 3 ('CLEANUP_GO is not'), no OUT made
+PASS local ack-bad: refuses 3 ('not an ACK-COV2D token'), no OUT made
+PASS local ack-not-open: refuses 3 ('not OPEN in the ledger'), no OUT made
+PASS local ack-released: refuses 3 ('not OPEN in the ledger'), no OUT made
+PASS local ack-other-lane: refuses 3 ('not the limitation-resolver lane'), no OUT made
+PASS local rs5-open: refuses 3 ('RS5 window'), no OUT made
+PASS local usage: rc 2
+RESULT 41/41 passed

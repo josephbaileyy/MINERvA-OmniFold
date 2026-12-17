@@ -68,3 +68,14 @@ file in the NuWro UPS env". So login ran that environment in September; MP-3b's 
 recent bitwise check. P3's verdict (CLOSED) and its consequence (one short compute job) are unchanged: the director
 required compute and a declared deviation (`../binding-order3/ORDER3-BINDING.md` §0).
 <!-- absence-ok: this paragraph withdraws an earlier absence claim (it quotes it to correct it); it asserts no absence -->
+
+## Correction 2 (2026-12-17, LR, after job 63352965)
+
+P3 above says the C-NULL control should "require bitwise equality with the frozen September file". That is wrong as
+stated. MP-3b's C1 compared the twelve branches (`np.array_equal`) and `nTotal`, not the file bytes, and MP-3b's own
+re-flattened files had other file digests (`state/measurement-paper/phase1/mp3b/runA/gen/output_sha256.txt:61-62`:
+`bfb84479…` vs the frozen `385d5ba6…`). The order 3 job that compared whole-file digests failed for that reason
+(`../binding-order3/receipts/fetch-r7-20261217T093524Z/DIAGNOSIS.txt`). P3's verdict, that the re-flatten runs and
+reproduces the September trees in a compute job, stands as "branch for branch, by C1". The control is now C1
+(`../binding-order3/ORDER3-BINDING.md` §19).
+
