@@ -116,7 +116,7 @@ def load_pinned(path, want):
 
 def load_table(path, want):
     t = json.loads(load_pinned(path, want))
-    need(t.get("schema") == "f0-members/1" and t.get("root") == ROOT, f"{path}: not an f0-members/1 table at ROOT")
+    need(t.get("schema") == "f0-members/2" and t.get("root") == ROOT, f"{path}: not an f0-members/2 table at ROOT")
     return t
 
 
@@ -151,10 +151,33 @@ def member(table, name):
     return hits[0]
 
 
+PKEY = re.compile(r"(f0r[1-4])(-[1-9])?")
+
+
+def pkey_of(m):
+    """The member's producer group (DIR-RULING-F0R4-TWO-PRODUCERS-1217): its class, or <class>-<n> for a class
+    resolve_producers.py splits; the table's producer_commit is keyed by it."""
+    k = m.get("pkey")
+    g = PKEY.fullmatch(k) if isinstance(k, str) else None
+    need(g is not None and g.group(1) == m.get("class"), f"{m.get('name')}: producer group {k!r} is not its class "
+         f"{m.get('class')!r} or <class>-<n>")
+    return k
+
+
+def producer_of(table, m):
+    """The producer commit of the member's group, 40 hex, or a refusal."""
+    k = pkey_of(m)
+    pc = (table.get("producer_commit") or {}).get(k)
+    need(isinstance(pc, str) and re.fullmatch(r"[0-9a-f]{40}", pc) is not None,
+         f"{k}: no producer commit in the table (resolve_producers.py after the postfetch)")
+    return pc
+
+
 def check_member(table, name, cls, prot):
     spec = check_class(cls)
     m = member(table, name)
     need(m.get("class") == cls, f"{name} is class {m.get('class')}, not {cls}")
+    pkey_of(m)
     need(m.get("writer") == spec["writer"] and m.get("wrapper") == spec["wrapper"], f"{name}: writer/wrapper differ")
     a = m.get("argv") or []
     ref = m["reference"]["staged"]
@@ -486,7 +509,7 @@ def smoke_lines(table):
         lines[pool] = a
     h, mm, ss = (int(x) for x in SMOKE_TL.split(":"))
     need((h + mm / 60 + ss / 3600) * 1 <= SMOKE_GPU_NODE_H, "the GPU smoke can charge more than 0.25 node-h")
-    return {"member": SMOKE_MEMBER, "reference": m["reference"], "lines": lines,
+    return {"member": SMOKE_MEMBER, "pkey": pkey_of(m), "reference": m["reference"], "lines": lines,
             "gpu_node_h_max": SMOKE_GPU_NODE_H, "rule": "GPU fail + CPU pass: the GPU route is OUT; both fail: the "
             "director first; GPU bit-identical: rows 1-4 also run on GPU nodes (F0-SCOPE, director 2026-12-12)"}
 
@@ -615,40 +638,45 @@ def packsmoke_lines(table, pool):
     i = names.index(SMOKE_MEMBER)
     chunk = (names[i:] + names[:i])[:PACK_MAX[pool]]
     need(len(chunk) == PACK_MAX[pool] and len(set(chunk)) == len(chunk), "not enough f0r4 members for a full pack")
+    pks = {pkey_of(member(table, n)) for n in chunk}
+    need(len(pks) == 1, f"the packed smoke mixes producer groups {sorted(pks)}")      # one producer per job
     j = f"eav139_f0k_{pool}"
     a = ["sbatch", "--parsable", "--hold", "-A", POOLS[pool], "-C", pool, "-q", "debug", "-t", SMOKE_TL, "-N", "1",
          "--exclusive", "--no-requeue", *(["--gpus-per-node=4"] if pool == "gpu" else []), "-J", j,
          "-o", "{PW}/logs/%x_%j.out", "{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", "{PRODUCER_COMMIT}", pool, *chunk]
     need(sbatch_parse(a)[0] == pool, "packed smoke line pool")
     need(tl_s(SMOKE_TL) / 3600 <= SMOKE_GPU_NODE_H, "the packed smoke can charge more than 0.25 node-h")
-    return {"pool": pool, "members": chunk, "name": j, "line": a, "node_h_max": SMOKE_GPU_NODE_H}
+    return {"pool": pool, "members": chunk, "pkey": pks.pop(), "name": j, "line": a, "node_h_max": SMOKE_GPU_NODE_H}
 
 
 def production_lines(table, params):
-    """One sbatch line per job: the class's members in name order, K per job (K=1: sbatch_f0_member.sh, the smoke's
-    script; K>1: sbatch_f0_pack.sh), every class's producer commit resolved, each line checked by sbatch_parse."""
+    """One sbatch line per job: a producer group's members in name order, K per job (K=1: sbatch_f0_member.sh, the
+    smoke's script; K>1: sbatch_f0_pack.sh), never two groups in one job, every group's producer commit resolved and
+    no other in the table, each line checked by sbatch_parse."""
     pool, k, tl = params["pool"], params["pack"], params["time_limit"]
     allnames = [m.get("name") for m in table["members"]]
     need(len(set(allnames)) == len(allnames), "the table names a member twice")
     pcs = table.get("producer_commit") or {}
+    need(isinstance(pcs, dict) and sorted(pcs) == sorted({pkey_of(m) for m in table["members"]}),
+         f"the table's producer commits {sorted(pcs) if isinstance(pcs, dict) else pcs} are not its members' groups")
     lines, covered = [], []
     for cls in sorted(CLASSES):
-        pc = pcs.get(cls)
-        need(isinstance(pc, str) and re.fullmatch(r"[0-9a-f]{40}", pc) is not None,
-             f"{cls}: no producer commit in the table (resolve_producers.py after the postfetch)")
-        names = sorted(m["name"] for m in table["members"] if m["class"] == cls)
-        need(len(names) == CLASSES[cls]["n"], f"{cls} has {len(names)} members, not {CLASSES[cls]['n']}")
-        for i in range(0, len(names), k):
-            chunk = names[i:i + k]
-            j = f"eav139_f0p_{pool}_{len(lines):03d}"
-            script = (["{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", pc, chunk[0], pool] if k == 1 else
-                      ["{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", pc, pool, *chunk])
-            a = ["sbatch", "--parsable", "--hold", "-A", POOLS[pool], "-C", pool, "-q", "regular", "-t", tl, "-N", "1",
-                 "--exclusive", "--no-requeue", *(["--gpus-per-node=4"] if pool == "gpu" else []), "-J", j,
-                 "-o", "{PW}/logs/%x_%j.out", *script]
-            need(sbatch_parse(a)[0] == pool and PROD_NAME.fullmatch(j), "production line pool or name")
-            lines.append({"name": j, "class": cls, "members": chunk, "argv": a})
-            covered += chunk
+        n_cls = sum(m["class"] == cls for m in table["members"])
+        need(n_cls == CLASSES[cls]["n"], f"{cls} has {n_cls} members, not {CLASSES[cls]['n']}")
+        for pk in sorted({pkey_of(m) for m in table["members"] if m["class"] == cls}):
+            names = sorted(m["name"] for m in table["members"] if m["class"] == cls and m["pkey"] == pk)
+            pc = producer_of(table, member(table, names[0]))
+            for i in range(0, len(names), k):
+                chunk = names[i:i + k]
+                j = f"eav139_f0p_{pool}_{len(lines):03d}"
+                script = (["{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", pc, chunk[0], pool] if k == 1 else
+                          ["{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", pc, pool, *chunk])
+                a = ["sbatch", "--parsable", "--hold", "-A", POOLS[pool], "-C", pool, "-q", "regular", "-t", tl,
+                     "-N", "1", "--exclusive", "--no-requeue", *(["--gpus-per-node=4"] if pool == "gpu" else []),
+                     "-J", j, "-o", "{PW}/logs/%x_%j.out", *script]
+                need(sbatch_parse(a)[0] == pool and PROD_NAME.fullmatch(j), "production line pool or name")
+                lines.append({"name": j, "class": cls, "pkey": pk, "members": chunk, "argv": a})
+                covered += chunk
     need(len(lines) <= 999 and sorted(covered) == sorted(m["name"] for m in table["members"]),
          "the lines do not cover every member exactly once")
     return {"pool": pool, "pack": k, "time_limit": tl, "jobs": len(lines), "members": len(covered),
@@ -659,15 +687,19 @@ def production_lines(table, params):
 
 def pack_check(table, pool, pc, names):
     """One packed job's members, checked against the pinned table before any child starts (read 3 finding 6): 1..K
-    distinct names, every one a member, all of ONE class, and that class's producer commit is the one given."""
+    distinct names, every one a member, all of ONE class and ONE producer group, and that group's producer commit is
+    the one given."""
     need(pool in POOLS, f"pool {pool!r}")
     need(1 <= len(names) <= PACK_MAX[pool] and len(set(names)) == len(names),
          f"{len(names)} members (distinct: {len(set(names))}), not 1..{PACK_MAX[pool]} distinct")
     classes = {member(table, n)["class"] for n in names}
     need(len(classes) == 1, f"the pack mixes classes {sorted(classes)}")
     cls = classes.pop()
-    need((table.get("producer_commit") or {}).get(cls) == pc, f"{pc} is not class {cls}'s producer commit")
-    return {"pack": "OK", "class": cls, "members": names, "pool": pool}
+    pks = {pkey_of(member(table, n)) for n in names}
+    need(len(pks) == 1, f"the pack mixes producer groups {sorted(pks)}")
+    pk = pks.pop()
+    need(producer_of(table, member(table, names[0])) == pc, f"{pc} is not group {pk}'s producer commit")
+    return {"pack": "OK", "class": cls, "pkey": pk, "members": names, "pool": pool}
 
 
 # ---------------------------------------------------------------- PREFLIGHT (one census) and JOB (one member)
@@ -782,9 +814,7 @@ def job(table, census, m, pool, pw, wrapper_root, producer, run=None, head=git_h
     import subprocess
     run = run or subprocess.run
     need(pool in POOLS, f"pool {pool!r}")
-    pc = (table.get("producer_commit") or {}).get(m["class"])
-    need(isinstance(pc, str) and re.fullmatch(r"[0-9a-f]{40}", pc) is not None,
-         f"{m['class']}: no producer commit in the table (resolve_producers.py after the postfetch)")
+    pc = producer_of(table, m)
     need(os.path.basename(producer.rstrip("/")) == f"producer-{pc}", f"{producer} is not the table's producer-{pc}")
     got_head, clean = head(producer)
     need(got_head == pc and clean, f"{producer} is at {got_head} (clean={clean}), not a clean {pc}")

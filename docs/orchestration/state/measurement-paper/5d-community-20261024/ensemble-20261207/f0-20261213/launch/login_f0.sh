@@ -17,11 +17,13 @@
 # Built from arrays-a's login_arrays_a.sh: its cancel, trap, read-back and publish logic are carried unchanged; what
 # differs: the modes, the job names (eav139_f0s_cpu / eav139_f0s_gpu, fixed by f0_gates.py smoke at #2160), the PW
 # names, the bound list, the census, both balances (m3246 AND m3246_g), and the producer binding below.
-# PRODUCER BINDING (the HISTS= fix, director 2026-12-14): the table's producer_commit is per class. A class's members
-# run ONLY in the worktree made for that class's own commit, read once from the table at M; a null commit for a class
-# this mode needs is a STOP, never a fallback to another class's commit (no merge of pins across classes, which is
-# what eavail139's HISTS= did: a later config's hist_pins overwrote an earlier one's in one dict). The worktree's
-# directory is named by the commit, so one directory cannot hold two classes' different commits.
+# PRODUCER BINDING (the HISTS= fix, director 2026-12-14): the table's producer_commit is per producer group (each
+# member's pkey: its class, or <class>-<n> where resolve_producers.py splits a class; f0r4-1 and f0r4-2 by
+# DIR-RULING-F0R4-TWO-PRODUCERS-1217). A group's members run ONLY in the worktree made for that group's own commit,
+# read once from the table at M; every job's members are one class and one group (checked against the table); a null
+# commit for a group this mode needs is a STOP, never a fallback to another group's commit (no merge of pins across
+# groups, which is what eavail139's HISTS= did: a later config's hist_pins overwrote an earlier one's in one dict).
+# The worktree's directory is named by the commit, so one directory cannot hold two groups' different commits.
 # In order, each refusing with STOP, and every command whose output a gate reads must itself succeed:
 #   1. the arguments; ENS_DRY_RUN and the Slurm input variables are not in this shell's environment;
 #   2. every mode but postfetch: the submit lock P/eav139-f0-submit.lock, taken by an exclusive mkdir (one smoke at a time; removed
@@ -39,8 +41,8 @@
 #      its JSON lines are the OUT; rc 0 only if it PASSes. Nothing is submitted.
 #   6. smoke | packsmoke | submit: the mode's lines from f0_gates.py (smoke: one pool's leg; packsmoke: one packed
 #      debug node; submit: production for the committed PARAMS, checked by f0_gates.py against their sha256), one
-#      record per job in PW/job/jobs.tsv; the producer worktree for EACH class a line names, at the table's commit for
-#      that class, clean at it (the producer binding above); f0_gates.py preflight (the census, written to
+#      record per job in PW/job/jobs.tsv; the producer worktree for EACH group a line names, at the table's commit for
+#      that group, clean at it (the producer binding above); f0_gates.py preflight (the census, written to
 #      PW/census.json, its sha256 to PW/census.sha256); iris: the mode's node-h ceiling (jobs x time limit) is at most
 #      half the pool's balance, compared exactly (integer job-seconds / 3600); lfs quota: exactly one /pscratch row with
 #      numeric fields, its headroom holds the mode's need (smoke: SMOKE_UNIT_KIB x (1 + the line's members); PARAMS'
@@ -51,7 +53,7 @@
 #      output) written once to PW/job/plan.json, its sha256 held in memory, and every later read of it checked against
 #      that sha256; each plan line a held sbatch (`sbatch --parsable --hold`), its script and the script's arguments at
 #      their exact positions, its members the plan's (submit: every table member exactly once; read 4 finding 2); each
-#      line filled from the plan ({PW} {M} {PRODUCER_COMMIT} = its class's commit), checked by f0_gates.py sbatch, its
+#      line filled from the plan ({PW} {M} {PRODUCER_COMMIT} = its group's commit), checked by f0_gates.py sbatch, its
 #      its name this mode's; the fence of step 2 again, just before the first sbatch; then each sbatch HELD (the argv
 #      checked above, kept in memory), in order; then each job read back (ONE record, its JobId exactly the id; each of
 #      JobId JobName JobState Reason Account QOS TimeLimit NumNodes exactly once: PENDING and held, name, account, the
@@ -355,26 +357,35 @@ def plan(mode, f, h, pool, table):
     b = open(f, "rb").read()
     assert hashlib.sha256(b).hexdigest() == h, "the plan is not the bytes f0_gates.py printed (its sha256 is held in memory)"
     lj = json.loads(b)
+    tm = {}
+    for m in json.load(open(table))["members"]:
+        assert m["name"] not in tm, ("the table names a member twice", m["name"])
+        tm[m["name"]] = m
     if mode == "smoke":
-        jobs = [{"name": "eav139_f0s_" + pool, "class": "f0r4", "argv": lj["lines"][pool], "members": [lj["member"]]}]
+        jobs = [{"name": "eav139_f0s_" + pool, "class": "f0r4", "pkey": lj["pkey"], "argv": lj["lines"][pool],
+                 "members": [lj["member"]]}]
         meta = {"tl": "00:15:00"}
     elif mode == "packsmoke":
-        jobs = [{"name": lj["name"], "class": "f0r4", "argv": lj["line"], "members": lj["members"]}]
+        jobs = [{"name": lj["name"], "class": "f0r4", "pkey": lj["pkey"], "argv": lj["line"], "members": lj["members"]}]
         meta = {"tl": "00:15:00"}
     else:
         assert mode == "submit", mode
-        jobs = [{"name": x["name"], "class": x["class"], "argv": x["argv"], "members": x["members"]} for x in lj["lines"]]
+        jobs = [{"name": x["name"], "class": x["class"], "pkey": x["pkey"], "argv": x["argv"], "members": x["members"]}
+                for x in lj["lines"]]
         meta = {"tl": lj["time_limit"], "need_kib": lj["need_kib"], "node_h_exact": lj["node_h_exact"]}
-        every = sorted(m["name"] for m in json.load(open(table))["members"])
-        assert sorted(m for j in jobs for m in j["members"]) == every, "the plan does not run every table member exactly once"
+        assert sorted(m for j in jobs for m in j["members"]) == sorted(tm), "the plan does not run every table member exactly once"
     p = lj.get("pool", pool)
     assert p in ("cpu", "gpu") and pool in ("", p), ("pool", p, pool)
     assert jobs and len({j["name"] for j in jobs}) == len(jobs), "the plan names a job twice"
     for j in jobs:
         a, ms, n = j["argv"], j["members"], j["name"]
         assert re.fullmatch(r"[A-Za-z0-9_]+", n) and j["class"] in ("f0r1", "f0r2", "f0r3", "f0r4"), ("job", n, j["class"])
+        pk = re.fullmatch(r"(f0r[1-4])(-[1-9])?", j["pkey"]) if isinstance(j["pkey"], str) else None
+        assert pk and pk.group(1) == j["class"], ("job", n, "producer group", j["pkey"])
         assert isinstance(a, list) and all(isinstance(w, str) for w in a), (n, "argv")
         assert isinstance(ms, list) and ms and all(isinstance(m, str) for m in ms), (n, "members")
+        assert all(m in tm and tm[m]["class"] == j["class"] and tm[m]["pkey"] == j["pkey"] for m in ms), \
+            (n, "its members are not all of the table class and producer group", j["class"], j["pkey"])
         assert a[:3] == ["sbatch", "--parsable", "--hold"], f"{n}: not a held sbatch: {a[:3]}"
         s = [i for i, w in enumerate(a) if w.startswith("{PW}/job/")]
         assert len(s) == 1 and s[0] >= 4, f"{n}: not one job script"
@@ -400,15 +411,15 @@ if cmd == "norm":
         assert meta["node_h_exact"] == f"{secs}/3600", (meta["node_h_exact"], secs)
     with open(pw + "/job/jobs.tsv", "x") as fh:
         for k, j in enumerate(jobs):
-            fh.write("%03d\t%s\t%s\n" % (k, j["name"], j["class"]))
+            fh.write("%03d\t%s\t%s\t%s\n" % (k, j["name"], j["class"], j["pkey"]))
     print(p, meta["tl"], f"{secs}/3600", need, len(jobs))
 else:
     assert cmd == "fill", cmd
-    mode, f, h, pool, table, k, name, cls, pw, mm, pc = sys.argv[2:13]
+    mode, f, h, pool, table, k, name, cls, pk, pw, mm, pc = sys.argv[2:14]
     p, jobs, meta = plan(mode, f, h, pool, table)
     assert re.fullmatch(r"[0-9]{3}", k) and int(k) < len(jobs), ("line", k)
     j = jobs[int(k)]
-    assert j["name"] == name and j["class"] == cls, f"line {k} [{name} {cls}] is not the plan job {k}"
+    assert j["name"] == name and j["class"] == cls and j["pkey"] == pk, f"line {k} [{name} {cls} {pk}] is not the plan job {k}"
     sub = {"{PW}": pw, "{M}": mm, "{PRODUCER_COMMIT}": pc}
     out = []
     for w in j["argv"][1:]:
@@ -430,26 +441,29 @@ read -r POOL TLR NODE_H NEED_KIB NJOBS <<< "$norm"
 # is debug (fix-study submit-62941560 connect log:51), GPU is gpu_<qos>
 case $POOL in cpu) ACCT=m3246; QRE="^$QW(_[0-9]+)?\$" ;; gpu) ACCT=m3246_g; QRE="^(gpu_)?$QW\$" ;; esac
 echo "$MODE: pool=$POOL jobs=$NJOBS time_limit=$TLW node_h_max=$NODE_H need_kib=$NEED_KIB"
-# the producer binding: one commit per class, read once from the table; each class a line names must be resolved,
-# and it runs ONLY in the worktree named by its own commit (the HISTS= fix)
+# the producer binding: one commit per producer group, read once from the table (its keys exactly the members'
+# groups); each group a line names must be resolved, and it runs ONLY in the worktree named by its own commit (the
+# HISTS= fix)
 pmap=$("$PYL" -I -B -c 'import json, re, sys
 d = json.load(open(sys.argv[1]))
 pc = d["producer_commit"]
-assert isinstance(pc, dict) and sorted(pc) == ["f0r1", "f0r2", "f0r3", "f0r4"], pc
+assert isinstance(pc, dict) and sorted(pc) == sorted({m["pkey"] for m in d["members"]}), pc
 for c, v in pc.items():
-    assert v is None or (isinstance(v, str) and re.fullmatch(r"[0-9a-f]{40}", v)), (c, v)
-need = sorted({l.split("\t")[2].strip() for l in open(sys.argv[2])})
+    g = re.fullmatch(r"(f0r[1-4])(-[1-9])?", c)
+    assert g and (v is None or (isinstance(v, str) and re.fullmatch(r"[0-9a-f]{40}", v))), (c, v)
+assert sorted({re.fullmatch(r"(f0r[1-4])(-[1-9])?", c).group(1) for c in pc}) == ["f0r1", "f0r2", "f0r3", "f0r4"], pc
+need = sorted({l.rstrip("\n").split("\t")[3] for l in open(sys.argv[2])})
 for c in need:
-    assert pc[c] is not None, f"class {c} has no producer commit (run postfetch + resolve_producers.py first, new M)"
+    assert pc[c] is not None, f"group {c} has no producer commit (run postfetch + resolve_producers.py first, new M)"
     print(c, pc[c])' "$T" "$PW/job/jobs.tsv") || stop "the producer binding: $pmap"
 declare -A PCOF=()
-while read -r cls pc; do
-  [[ $cls =~ ^f0r[1-4]$ && $pc =~ ^[0-9a-f]{40}$ ]] || stop "the producer binding row [$cls $pc]"
-  PCOF[$cls]=$pc
+while read -r pk pc; do
+  [[ $pk =~ ^f0r[1-4](-[1-9])?$ && $pc =~ ^[0-9a-f]{40}$ ]] || stop "the producer binding row [$pk $pc]"
+  PCOF[$pk]=$pc
   PROD=$DD/producer-$pc
   if [ ! -e "$PROD" ]; then git -C "$W" worktree add --quiet --detach "$PROD" "$pc" || stop "worktree $pc"; fi
   st=$(git -C "$PROD" status --porcelain) || stop "git status $pc"; h=$(git -C "$PROD" rev-parse HEAD) || stop "git rev-parse $pc"
-  echo "producer $cls $pc porcelain=[$st] head=$h"
+  echo "producer $pk $pc porcelain=[$st] head=$h"
   [ -z "$st" ] && [ "$h" = "$pc" ] || stop "producer $pc is not clean at its commit"
 done <<< "$pmap"
 BV=${BANKV%%:*}; BVH=${BANKV##*:}
@@ -502,24 +516,26 @@ for js in sbatch_f0_member.sh sbatch_f0_pack.sh; do
   jh=$(sha256sum < "$PW/job/$js") || stop "hash the job script copy $js"
   [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "${jh%% *}" = "$want" ] || stop "the job script copy $js is not the bound one"
 done
-# fill {PW} {M} {PRODUCER_COMMIT} per job (its class's commit) from the plan (its sha256 checked again, every line);
+# fill {PW} {M} {PRODUCER_COMMIT} per job (its group's commit) from the plan (its sha256 checked again, every line);
 # each argv checked by f0_gates.py sbatch
-fill() {   # fill <k> <name> <class> <producer commit>: prints the filled argv, NUL-separated
-  "$PYL" -I -B -c "$PLANPY" fill "$MODE" "$PLAN" "$PLANH" "$POOL" "$T" "$1" "$2" "$3" "$PW" "$M" "$4"
+fill() {   # fill <k> <name> <class> <group> <producer commit>: prints the filled argv, NUL-separated
+  "$PYL" -I -B -c "$PLANPY" fill "$MODE" "$PLAN" "$PLANH" "$POOL" "$T" "$1" "$2" "$3" "$4" "$PW" "$M" "$5"
 }
 KS=(); JN=(); LINES=()
-while IFS=$'\t' read -r k name cls; do
-  [[ $k =~ ^[0-9]{3}$ && $name =~ $NAME_RE && $cls =~ ^f0r[1-4]$ ]] || stop "jobs.tsv row [$k $name $cls]"
+while IFS=$'\t' read -r k name cls pk; do
+  [[ $k =~ ^[0-9]{3}$ && $name =~ $NAME_RE && $cls =~ ^f0r[1-4]$ && $pk =~ ^f0r[1-4](-[1-9])?$ && ${pk%%-*} == "$cls" ]] \
+    || stop "jobs.tsv row [$k $name $cls $pk]"
   case "$MODE" in
     smoke) [ "$name" = "${J}s_$POOL" ] ;; packsmoke) [ "$name" = "${J}k_$POOL" ] ;; submit) [[ $name == "${J}p_${POOL}_"* ]] ;;
   esac || stop "job $k's name [$name] is not this mode's"
-  fill "$k" "$name" "$cls" "${PCOF[$cls]}" > "$PW/job/$k.argv" || stop "fill line $k (the plan's assertion is above)"
+  [ -n "${PCOF[$pk]:-}" ] || stop "line $k's group $pk has no bound producer"
+  fill "$k" "$name" "$cls" "$pk" "${PCOF[$pk]}" > "$PW/job/$k.argv" || stop "fill line $k (the plan's assertion is above)"
   mapfile -d '' -t ARGV < "$PW/job/$k.argv" || stop "read line $k"
   [ "${#ARGV[@]}" -gt 10 ] || stop "line $k is too short"
   "$PYL" -I -B "$W/$GATES/f0_gates.py" sbatch -- sbatch "${ARGV[@]}" > /dev/null || stop "line $k fails f0_gates.py sbatch"
   if [ "$MODE" = submit ]; then
     for ((i = 0; i < ${#ARGV[@]}; i++)); do [[ ${ARGV[$i]} == */job/sbatch_f0_* ]] && break; done
-    [ "${ARGV[$((i + 3))]}" = "${PCOF[$cls]}" ] || stop "line $k's producer commit is not class $cls's"
+    [ "${ARGV[$((i + 3))]}" = "${PCOF[$pk]}" ] || stop "line $k's producer commit is not group $pk's"
   fi
   printf '%s\n' "${ARGV[*]}" >> "$PW/logs/sbatch-lines.txt" || stop "sbatch-lines.txt"
   KS+=("$k"); JN+=("$name"); LINES+=("$(printf '%q ' "${ARGV[@]}")")   # the argv checked here is the argv submitted

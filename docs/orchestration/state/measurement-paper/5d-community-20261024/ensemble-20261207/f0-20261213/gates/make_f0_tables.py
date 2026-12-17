@@ -32,7 +32,9 @@ THE ARGV, per member:
   its code guard checks the producer checkout against the reference meta's code_sha256 before any unfold). Rows 1-2
   put `--candidate R --` before the s5n_pseudo argv (ens_s5n_pseudo.py:30). The producer commit per row is NOT in
   any committed record; the post-fetch gate dumps each reference's code_sha256, resolve_producers.py finds the
-  commit, and its committed output (tables/f0-producers.json) fills producer_commit here (null until then).
+  commit per producer group, and its committed output (tables/f0-producers.json, f0-producers/2) fills producer_commit
+  here, keyed by group, and each member's pkey (its group); until then each member's pkey is its class and every
+  commit null. A group is its class, except f0r4: f0r4-1 and f0r4-2 (DIR-RULING-F0R4-TWO-PRODUCERS-1217).
 
 THE READS (term 4: the read set is bound to ROOT). Every path in a writer argv is mapped, and nothing else is read:
 - a protected original (stage/tables/f0-read-set.tsv) -> its staged copy under ROOT;
@@ -358,19 +360,37 @@ def map_reads(pairs, ctx, where):
     return out, reads
 
 
-def producers(repo, commit):
-    """{class: commit or None}: from the committed f0-producers.json when it exists at --commit, else all None."""
+PKEY = re.compile(r"(f0r[1-4])(-[1-9])?")         # a producer group: its class, or <class>-<n> (resolve_producers.SPLITS)
+
+
+def producers(repo, commit, names):
+    """({member name: producer group}, {group: commit or None}) for names {member name: class}. Without a committed
+    f0-producers.json at --commit each member's group is its class and every commit None. With one (f0-producers/2,
+    DIR-RULING-F0R4-TWO-PRODUCERS-1217), its groups cover the members exactly once, each group of ONE class (named
+    <class> or <class>-<n>), each commit 40 hex."""
     r = subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{commit}:{PRODUCERS}"], capture_output=True)
     if r.returncode != 0:
-        return {c: None for c in ROWS}
+        return dict(names), {c: None for c in ROWS}
     doc = json.loads(show(repo, commit, PRODUCERS))
-    need(doc.get("schema") == "f0-producers/1", f"{PRODUCERS} is not f0-producers/1")
-    out = {}
-    for c in ROWS:
-        pc = (doc.get("classes", {}).get(c) or {}).get("producer_commit")
-        need(pc is None or re.fullmatch(r"[0-9a-f]{40}", pc), f"{PRODUCERS}: {c} producer is not 40 hex")
-        out[c] = pc
-    return out
+    need(doc.get("schema") == "f0-producers/2", f"{PRODUCERS} is not f0-producers/2")
+    groups = doc.get("groups")
+    need(isinstance(groups, dict) and groups, f"{PRODUCERS} has no groups")
+    pk, pcs = {}, {}
+    for k, gp in sorted(groups.items()):
+        m = PKEY.fullmatch(k)
+        need(m is not None and m.group(1) in ROWS and isinstance(gp, dict) and gp.get("class") == m.group(1),
+             f"{PRODUCERS}: group {k!r} is not <class> or <class>-<n> of its own class")
+        pc = gp.get("producer_commit")
+        need(isinstance(pc, str) and re.fullmatch(r"[0-9a-f]{40}", pc) is not None, f"{PRODUCERS}: {k} producer is not 40 hex")
+        ms = gp.get("members")
+        need(isinstance(ms, list) and ms and len(set(ms)) == len(ms), f"{PRODUCERS}: {k} has no distinct members")
+        for n in ms:
+            need(n not in pk, f"{PRODUCERS}: {n} is in two groups")
+            need(names.get(n) == m.group(1), f"{PRODUCERS}: {k} names {n}, which is not a {m.group(1)} member")
+            pk[n] = k
+        pcs[k] = pc
+    need(sorted(pk) == sorted(names), f"{PRODUCERS}: the groups do not cover every member exactly once")
+    return pk, pcs
 
 
 def build(repo, commit):
@@ -456,12 +476,15 @@ def build(repo, commit):
         for r in m["reads"]:
             k = (r["path"], r["kind"], r.get("via", ""), r.get("field", ""))
             need(reads.setdefault(k, r) == r, f"{r['path']}: two members read it with different records")
-    doc = {"schema": "f0-members/1", "root": ROOT, "class_name": F0_CLASS,
+    pk, pcs = producers(repo, commit, {m["name"]: m["class"] for m in members})
+    for m in members:
+        m["pkey"] = pk[m["name"]]                     # its producer group: producer_commit is keyed by it
+    doc = {"schema": "f0-members/2", "root": ROOT, "class_name": F0_CLASS,
            "sources": {k: {"path": v, "sha256": hashlib.sha256(raw[k]).hexdigest()} for k, v in SRC.items()},
            "classes": {c: {"row": s["row"], "n_members": s["n"], "writer": s["writer"], "wrapper": WRAPPER[s["writer"]],
                            "f0b_lines": list(s["f0b"])} for c, s in ROWS.items()},
            "precedence": {"table": SRC[PRECEDENCE[0]], "why": PRECEDENCE[1]},
-           "producer_commit": producers(repo, commit),
+           "producer_commit": pcs,
            "members": members}
     members_text = json.dumps(doc, indent=1, sort_keys=True) + "\n"
     reads_text = "path\tkind\toriginal_or_via\tsha256_files_or_listing\n" + "".join(

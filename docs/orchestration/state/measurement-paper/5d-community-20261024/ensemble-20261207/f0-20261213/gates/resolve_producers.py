@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""F0 rows 1-4: the producer commit per class, from the references' own code records (eav139, 2026-12-13).
+"""F0 rows 1-4: the producer commit per producer group, from the references' own code records (eav139, 2026-12-13).
 
     python3 -I resolve_producers.py --repo <checkout> --ref origin/main --postfetch <committed postfetch OUT> [--out F]
 
 No committed record names the commit each F0 row was produced at, and the wrapper's code guard
 (ens_capture.code_guard) checks the producer checkout against the reference meta's code_sha256 before any unfold.
 So this reads the code_sha256 that f0_gates.py postfetch printed for every staged reference (the OUT is committed
-unread first, then read), requires all 222 rows (EXPECTED per class, each name once), one code record per class (every member of a class must carry the same one),
+unread first, then read), requires all 222 rows (EXPECTED per producer group, each name once), one code record per
+producer group (every member of a group must carry the same WHOLE one; a group is its class, except a class SPLITS
+divides into declared groups by member name, the rest of the class its last group),
 and finds the first-parent commits of --ref at which, for every 64-hex entry, exactly one tracked file has that
 basename (code_guard's rule) and its bytes hash to the digest. The answer is the EARLIEST such commit and the whole
 contiguous run of commits from it that verify whole (n_nominated counts the intervals' candidates); an empty
 intersection is REFUSED (the row cannot reproduce from this history: the director first).
-The result goes into the table's producer_commit by a new generator run, which is a new M."""
+The result (f0-producers/2: each group's class, members, commit and interval) goes into the table's producer_commit
+and each member's pkey by a new generator run, which is a new M."""
 import argparse
 import hashlib
 import json
@@ -20,7 +23,16 @@ import subprocess
 import sys
 
 HEX64 = re.compile(r"[0-9a-f]{64}")
-EXPECTED = {"f0r1": 120, "f0r2": 20, "f0r3": 2, "f0r4": 80}      # the 222 references (f0_gates.CLASSES)
+# DIR-RULING-F0R4-TWO-PRODUCERS-1217 (the director, 2026-12-18): row 4's references come from two s5p_nullexp.py
+# versions. The 16 s3r F4 half members (seeds 970000-970003 at the genie_cv, genie_mec, gibuu_cv and MnvTune nulls;
+# s3r-f4-tasks.tsv at 66cf3129a, s3r-f4b-tasks.tsv at 4e4b4f56b, jobs 58944840 and 58945613) carry the 66cf3129a
+# version, the 64 s3v ones (s3v-f4-tasks.tsv at 8bd01f5a6) the 8bd01f5a6 one; every one ran --no-nuisance, where the
+# two versions' code paths agree (F0-SCOPE). So f0r4 splits into these two declared groups, each held to the whole-
+# record rule; a split by anything else is a refusal (two records inside one group still refuse).
+SPLITS = {"f0r4": {"f0r4-1": frozenset(f"f4_{n}_half_s97000{s}" for n in ("genie_cv", "genie_mec", "gibuu_cv", "mnvtune")
+                                       for s in range(4))}}
+EXPECTED = {"f0r1": 120, "f0r2": 20, "f0r3": 2, "f0r4-1": 16, "f0r4-2": 64}   # the 222 references (f0_gates.CLASSES)
+PKEY = re.compile(r"(f0r[1-4])(-[1-9])?")
 
 
 class Refused(Exception):
@@ -38,9 +50,21 @@ def git(repo, *a, binary=False):
     return r.stdout if binary else r.stdout.decode()
 
 
-def class_records(lines, expected=EXPECTED):
-    """{class: file digests} from postfetch JSON lines. The LAST line is the PASS verdict and counts the rows; every
-    row passed; every member of a class carries the same WHOLE code record (non-digest entries included)."""
+def pkey(cls, name, splits=SPLITS):
+    """The member's producer group: its class, or for a class SPLITS divides the declared group naming it, else the
+    class's last group (<class>-<number of declared groups + 1>)."""
+    sp = splits.get(cls)
+    if sp is None:
+        return cls
+    hits = [k for k, names in sorted(sp.items()) if name in names]
+    need(len(hits) <= 1, f"{name} is declared in two groups {hits}")
+    return hits[0] if hits else f"{cls}-{len(sp) + 1}"
+
+
+def class_records(lines, expected=EXPECTED, splits=SPLITS, members=None):
+    """{producer group: file digests} from postfetch JSON lines. The LAST line is the PASS verdict and counts the rows;
+    every row passed; every member of a group carries the same WHOLE code record (non-digest entries included). When
+    members is a dict it gets {group: [names]}."""
     rows = [json.loads(ln) for ln in lines if ln.strip()]
     need(rows and "postfetch" in rows[-1], "the postfetch OUT does not end with its verdict line")
     v = rows.pop()
@@ -56,10 +80,18 @@ def class_records(lines, expected=EXPECTED):
         need(isinstance(cs, dict), f"{row.get('name')}: no code_sha256")
         files = {k: v for k, v in cs.items() if isinstance(v, str) and HEX64.fullmatch(v)}
         need(files, f"{row.get('name')}: code_sha256 holds no file digest")
-        prev = whole.setdefault(row["class"], cs)
-        need(prev == cs, f"{row['class']}: members carry different code records ({row['name']})")
-        recs[row["class"]] = files
-    count = {c: sum(r.get("class") == c for r in rows) for c in set(r.get("class") for r in rows)}
+        need(isinstance(row.get("class"), str) and isinstance(row.get("name"), str), "a row without its class or name")
+        k = pkey(row["class"], row["name"], splits)
+        need(PKEY.fullmatch(k) and PKEY.fullmatch(k).group(1) == row["class"], f"{row['name']}: group {k!r}")
+        prev = whole.setdefault(k, cs)
+        need(prev == cs, f"{k}: members carry different code records ({row['name']})")
+        recs[k] = files
+        if members is not None:
+            members.setdefault(k, []).append(row["name"])
+    count = {}
+    for row in rows:
+        k = pkey(row["class"], row["name"], splits)
+        count[k] = count.get(k, 0) + 1
     need(count == expected, f"the rows per class are {count}, not {expected}")
     return recs
 
@@ -159,13 +191,16 @@ def main(argv=None):
     ap.add_argument("--out")
     a = ap.parse_args(argv)
     try:
+        members = {}
         with open(a.postfetch, encoding="utf-8") as fh:
-            recs = class_records(fh.read().splitlines())
-        res = {c: resolve(a.repo, a.ref, f) for c, f in sorted(recs.items())}
+            recs = class_records(fh.read().splitlines(), members=members)
+        res = {k: dict(resolve(a.repo, a.ref, f), **{"class": PKEY.fullmatch(k).group(1), "members": sorted(members[k])})
+               for k, f in sorted(recs.items())}
     except (Refused, OSError, ValueError, KeyError) as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2
-    text = json.dumps({"schema": "f0-producers/1", "ref": a.ref, "classes": res}, indent=1, sort_keys=True) + "\n"
+    text = json.dumps({"schema": "f0-producers/2", "ref": a.ref, "rule": "DIR-RULING-F0R4-TWO-PRODUCERS-1217",
+                       "groups": res}, indent=1, sort_keys=True) + "\n"
     if a.out:
         with open(a.out, "x", encoding="utf-8") as fh:
             fh.write(text)
