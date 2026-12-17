@@ -17,6 +17,7 @@ is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not cop
 | `reprice_t0_full.py` | the full run's repricing from the committed smoke fetch receipt: writes `full-go.txt` and `reprice-<job>.txt` only if the gate passes (see "Full run") |
 | `test_reprice_t0_full.py` | its tests (fixture receipts in a private temp repo; the real queue regenerated at M) |
 | `mutants-run*.txt` | mutant receipts |
+| `FULL-GO-REQUEST-20261217.txt` | the pre-built full GO request (blanks until the smoke is fetched) |
 
 The package is listed ACTIVE in `docs/orchestration/login-pins.txt`, so `check_login_pins.py` checks its SUMS block
 against the blobs at REV. `hub/gen_check.sh` must run `make_t0_fleet.py --check`. Adding it to GENS is requested
@@ -169,8 +170,12 @@ Sequence: smoke fetch → commit the receipt → `reprice_t0_full.py --receipt <
   re-price, so `--check` at the repricing commit is the price check). Receipt run at 33e12851: test_reprice_t0_full 24
   OK, test_t0_fleet 61 OK, mutants run 7 11 of 11 killed (`mutants-run7.txt`).
 - **Copies of the old 4.0 elsewhere** (the sweep): tier3's `t0-fix/README.md` (ruling C, step 4) and
-  `t0-rerun/STEP-A-PLAN.md` §5 still state 4.0; DIR-RULING-T0-FULL-PRICING-20261216 supersedes both, and tier3 owns
-  their text. No other package (e-witness included) carries this gate.
+  `t0-rerun/STEP-A-PLAN.md` §5 stated 4.0; tier3's #2252 (merged) marks both superseded by
+  DIR-RULING-T0-FULL-PRICING-20261216. No other package (e-witness included) carries this gate.
+- **The full GO request** is pre-built in `FULL-GO-REQUEST-20261217.txt`, with blanks for the smoke job, receipt,
+  repricing commit, E witness and fence rev 1.4. It holds: the expected values over a range of smoke rates; the
+  fence and guard coverage (rev 1.3 does not fence full or fetch-full, so rev 1.4 is needed); and window 10
+  (DIR-RULING-T0-FULL-ORDER-20261217).
 
 ## Open
 
