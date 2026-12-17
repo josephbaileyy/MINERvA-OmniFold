@@ -12734,7 +12734,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970000",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_genie_cv_half_s970000.npz",
    "reads": [
     {
@@ -12856,7 +12856,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970001",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_genie_cv_half_s970001.npz",
    "reads": [
     {
@@ -12978,7 +12978,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970002",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_genie_cv_half_s970002.npz",
    "reads": [
     {
@@ -13100,7 +13100,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970003",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_genie_cv_half_s970003.npz",
    "reads": [
     {
@@ -13220,7 +13220,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970004",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970004.npz",
    "reads": [
     {
@@ -13334,7 +13334,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970005",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970005.npz",
    "reads": [
     {
@@ -13448,7 +13448,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970006",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970006.npz",
    "reads": [
     {
@@ -13562,7 +13562,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970007",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970007.npz",
    "reads": [
     {
@@ -13676,7 +13676,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970008",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970008.npz",
    "reads": [
     {
@@ -13790,7 +13790,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970009",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970009.npz",
    "reads": [
     {
@@ -13904,7 +13904,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970010",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970010.npz",
    "reads": [
     {
@@ -14018,7 +14018,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970011",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970011.npz",
    "reads": [
     {
@@ -14132,7 +14132,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970012",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970012.npz",
    "reads": [
     {
@@ -14246,7 +14246,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970013",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970013.npz",
    "reads": [
     {
@@ -14360,7 +14360,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970014",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970014.npz",
    "reads": [
     {
@@ -14474,7 +14474,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_cv_half_s970015",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_cv_half_s970015.npz",
    "reads": [
     {
@@ -14590,7 +14590,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970000",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_genie_mec_half_s970000.npz",
    "reads": [
     {
@@ -14712,7 +14712,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970001",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_genie_mec_half_s970001.npz",
    "reads": [
     {
@@ -14834,7 +14834,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970002",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_genie_mec_half_s970002.npz",
    "reads": [
     {
@@ -14956,7 +14956,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970003",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_genie_mec_half_s970003.npz",
    "reads": [
     {
@@ -15076,7 +15076,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970004",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970004.npz",
    "reads": [
     {
@@ -15190,7 +15190,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970005",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970005.npz",
    "reads": [
     {
@@ -15304,7 +15304,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970006",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970006.npz",
    "reads": [
     {
@@ -15418,7 +15418,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970007",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970007.npz",
    "reads": [
     {
@@ -15532,7 +15532,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970008",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970008.npz",
    "reads": [
     {
@@ -15646,7 +15646,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970009",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970009.npz",
    "reads": [
     {
@@ -15760,7 +15760,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970010",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970010.npz",
    "reads": [
     {
@@ -15874,7 +15874,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970011",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970011.npz",
    "reads": [
     {
@@ -15988,7 +15988,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970012",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970012.npz",
    "reads": [
     {
@@ -16102,7 +16102,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970013",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970013.npz",
    "reads": [
     {
@@ -16216,7 +16216,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970014",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970014.npz",
    "reads": [
     {
@@ -16330,7 +16330,7 @@
    ],
    "class": "f0r4",
    "name": "f4_genie_mec_half_s970015",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_genie_mec_half_s970015.npz",
    "reads": [
     {
@@ -16446,7 +16446,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970000",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_gibuu_cv_half_s970000.npz",
    "reads": [
     {
@@ -16568,7 +16568,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970001",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_gibuu_cv_half_s970001.npz",
    "reads": [
     {
@@ -16690,7 +16690,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970002",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_gibuu_cv_half_s970002.npz",
    "reads": [
     {
@@ -16812,7 +16812,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970003",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_gibuu_cv_half_s970003.npz",
    "reads": [
     {
@@ -16932,7 +16932,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970004",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970004.npz",
    "reads": [
     {
@@ -17046,7 +17046,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970005",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970005.npz",
    "reads": [
     {
@@ -17160,7 +17160,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970006",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970006.npz",
    "reads": [
     {
@@ -17274,7 +17274,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970007",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970007.npz",
    "reads": [
     {
@@ -17388,7 +17388,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970008",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970008.npz",
    "reads": [
     {
@@ -17502,7 +17502,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970009",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970009.npz",
    "reads": [
     {
@@ -17616,7 +17616,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970010",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970010.npz",
    "reads": [
     {
@@ -17730,7 +17730,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970011",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970011.npz",
    "reads": [
     {
@@ -17844,7 +17844,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970012",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970012.npz",
    "reads": [
     {
@@ -17958,7 +17958,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970013",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970013.npz",
    "reads": [
     {
@@ -18072,7 +18072,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970014",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970014.npz",
    "reads": [
     {
@@ -18186,7 +18186,7 @@
    ],
    "class": "f0r4",
    "name": "f4_gibuu_cv_half_s970015",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_gibuu_cv_half_s970015.npz",
    "reads": [
     {
@@ -18302,7 +18302,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970000",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_mnvtune_half_s970000.npz",
    "reads": [
     {
@@ -18415,7 +18415,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970001",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_mnvtune_half_s970001.npz",
    "reads": [
     {
@@ -18528,7 +18528,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970002",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_mnvtune_half_s970002.npz",
    "reads": [
     {
@@ -18641,7 +18641,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970003",
-   "pkey": "f0r4",
+   "pkey": "f0r4-1",
    "product": "f4_mnvtune_half_s970003.npz",
    "reads": [
     {
@@ -18752,7 +18752,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970004",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970004.npz",
    "reads": [
     {
@@ -18857,7 +18857,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970005",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970005.npz",
    "reads": [
     {
@@ -18962,7 +18962,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970006",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970006.npz",
    "reads": [
     {
@@ -19067,7 +19067,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970007",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970007.npz",
    "reads": [
     {
@@ -19172,7 +19172,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970008",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970008.npz",
    "reads": [
     {
@@ -19277,7 +19277,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970009",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970009.npz",
    "reads": [
     {
@@ -19382,7 +19382,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970010",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970010.npz",
    "reads": [
     {
@@ -19487,7 +19487,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970011",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970011.npz",
    "reads": [
     {
@@ -19592,7 +19592,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970012",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970012.npz",
    "reads": [
     {
@@ -19697,7 +19697,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970013",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970013.npz",
    "reads": [
     {
@@ -19802,7 +19802,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970014",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970014.npz",
    "reads": [
     {
@@ -19907,7 +19907,7 @@
    ],
    "class": "f0r4",
    "name": "f4_mnvtune_half_s970015",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_mnvtune_half_s970015.npz",
    "reads": [
     {
@@ -20012,7 +20012,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970000",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970000.npz",
    "reads": [
     {
@@ -20130,7 +20130,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970001",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970001.npz",
    "reads": [
     {
@@ -20248,7 +20248,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970002",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970002.npz",
    "reads": [
     {
@@ -20366,7 +20366,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970003",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970003.npz",
    "reads": [
     {
@@ -20484,7 +20484,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970004",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970004.npz",
    "reads": [
     {
@@ -20598,7 +20598,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970005",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970005.npz",
    "reads": [
     {
@@ -20712,7 +20712,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970006",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970006.npz",
    "reads": [
     {
@@ -20826,7 +20826,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970007",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970007.npz",
    "reads": [
     {
@@ -20940,7 +20940,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970008",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970008.npz",
    "reads": [
     {
@@ -21054,7 +21054,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970009",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970009.npz",
    "reads": [
     {
@@ -21168,7 +21168,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970010",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970010.npz",
    "reads": [
     {
@@ -21282,7 +21282,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970011",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970011.npz",
    "reads": [
     {
@@ -21396,7 +21396,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970012",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970012.npz",
    "reads": [
     {
@@ -21510,7 +21510,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970013",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970013.npz",
    "reads": [
     {
@@ -21624,7 +21624,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970014",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970014.npz",
    "reads": [
     {
@@ -21738,7 +21738,7 @@
    ],
    "class": "f0r4",
    "name": "f4_nuwro_cv_half_s970015",
-   "pkey": "f0r4",
+   "pkey": "f0r4-2",
    "product": "f4_nuwro_cv_half_s970015.npz",
    "reads": [
     {
@@ -21815,10 +21815,11 @@
   "why": "s3v-f4-tasks.tsv:1: amendment 8 re-ran NuWro all 16 after the fine_weight zero-weight repair"
  },
  "producer_commit": {
-  "f0r1": null,
-  "f0r2": null,
-  "f0r3": null,
-  "f0r4": null
+  "f0r1": "700797e3623f85611975fe2e8981915ff22ddbf0",
+  "f0r2": "700797e3623f85611975fe2e8981915ff22ddbf0",
+  "f0r3": "06436fb328b5987f79b68470bf018e9297d6ed9b",
+  "f0r4-1": "66cf3129a10742c633842ca5c5ef0840a3039562",
+  "f0r4-2": "8bd01f5a6329f401f5b5229cfc72c2ceb1a5eaa8"
  },
  "root": "/pscratch/sd/j/josephrb/eav139-f0-stage-20261213",
  "schema": "f0-members/2",
