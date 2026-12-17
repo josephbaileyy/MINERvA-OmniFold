@@ -171,7 +171,10 @@ class Fence(unittest.TestCase):
             if name in ("open", "io.open", "os.fdopen", "os.scandir", "os.walk", "os.rename", "os.replace", "os.rmdir",
                         "os.remove", "os.chmod", "os.chown", "os.utime", "os.makedirs", "os.symlink", "os.truncate",
                         "os.chdir", "os.stat", "os.mkdir", "os.unlink", "os.link", "os.write", "os.fsync",
-                        "os.path.exists", "os.path.isdir", "os.path.isfile", "os.access", "os.path.realpath"):
+                        "os.path.exists", "os.path.isdir", "os.path.isfile", "os.access", "os.path.realpath",
+                        "os.fchmod", "os.fchown", "os.ftruncate", "os.pwrite", "os.writev", "os.pwritev", "os.sendfile",
+                        "os.lchmod", "os.lchown", "os.posix_fallocate", "os.copy_file_range", "os.dup2", "os.lseek",
+                        "os.mkfifo", "os.mknod", "os.setxattr", "os.removexattr", "os.fdatasync"):
                 bad.append(u(n))
             elif name == "os.open":
                 d, fl = kw(n, "dir_fd"), u(n.args[1])
@@ -188,7 +191,7 @@ class Fence(unittest.TestCase):
                     bad.append(u(n))
             elif name == "reopen":
                 if (a0, u(n.args[1])) not in (("pfd", "os.O_RDONLY | NOATIME | os.O_NONBLOCK"),
-                                              ("lfd", "os.O_RDONLY | os.O_DIRECTORY")):
+                                              ("lfd", "os.O_RDONLY | os.O_DIRECTORY | NOATIME")):
                     bad.append(u(n))
             elif name == "os.lstat":
                 if not (kw(n, "dir_fd") in ("DFD[0]", "fd") and a0 in REL):
@@ -202,6 +205,7 @@ class Fence(unittest.TestCase):
         self.assertEqual(bad, [])
         self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") is None]), 2)
         self.assertEqual(len([1 for name, n in calls if name == "reopen"]), 2)
+        self.assertEqual([u(n) for name, n in calls if name == "os.read"], ["os.read(fd, limit - len(raw))"])
         self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") == "PFD[0]"]), 1)
         st = PY.read_text()
         tree = ast.parse(st)
@@ -273,6 +277,8 @@ class Generator(unittest.TestCase):
             os.chmod(pkg / SH.name, 0o644)
             self.assertEqual(chk(), 1)
             os.chmod(pkg / SH.name, 0o777)                                      # executable, but not exactly 0755
+            self.assertEqual(chk(), 1)
+            os.chmod(pkg / SH.name, 0o4755)                                     # 0755 plus a special bit
             self.assertEqual(chk(), 1)
         finally:
             shutil.rmtree(d)
@@ -528,6 +534,14 @@ class Fetch(unittest.TestCase):
         os.symlink(real, self.c.dest / (n + ".sha256"))
         self.fails(why="not one regular file of ours")
 
+    def test_a_final_grown_between_its_check_and_its_reopen(self):
+        n = self.c.files[1][0]
+        self.c.hook = ("def HOOK(ev, a):\n    if ev == 'before-reopen' and a == %r:\n        open(%r, 'ab').write(b'x')\n"
+                       % (n, str(self.c.dest / n)))
+        rc, out, _ = self.c.run()
+        self.assertEqual(rc, 1, out); self.assertIn("changed between its check and its reopen", last(out))
+        self.assertEqual(file_lines(out), [])
+
     def test_a_final_of_another_owner(self):
         self.c.other_uid = self.c.files[0][0]
         self.fails(why="not one regular file of ours")
@@ -632,12 +646,13 @@ class Unpack(unittest.TestCase):
     def tearDown(self):
         self.c.close()
 
-    def unpack(self, text=None, out=None):
+    def unpack(self, text=None, out=None, env=None):
         if text is not None:
             self.jsonl.write_text(text)
         o = out or (self.c.d / "unpacked")
+        e = dict(os.environ); e.update(env or {})
         r = subprocess.run([sys.executable, "-I", "-B", str(self.pkg / UNPACK.name), "--jsonl", str(self.jsonl),
-                            "--out", str(o)], capture_output=True, text=True, timeout=60)
+                            "--out", str(o)], capture_output=True, text=True, timeout=60, env=e)
         return r.returncode, r.stdout + r.stderr, o
 
     def in_process(self, hook):
@@ -738,17 +753,51 @@ class Unpack(unittest.TestCase):
         rc, out, o = self.unpack()
         self.assertEqual(rc, 0, out)
 
+    def fetch_files(self, rows):
+        f = self.pkg / PY.name
+        f.write_text(rewrite(f.read_text(), "DEST_PARENT = 'x'\nHOOK = None\nUID = 0\nFILES = %r\nOTHER = %r\n"
+                             % (rows, list(LIVE["OTHER"]))))
+
+    def transcript(self, blobs):
+        """a DONE transcript carrying `blobs` (name -> bytes), as the fetch writes it"""
+        L = [json.dumps({"step": "verified", "name": n, "size": len(b), "sha256": sha(b)}) for n, b in blobs.items()]
+        L += [json.dumps({"step": "file", "name": n, "size": len(b), "sha256": sha(b),
+                          "b64": base64.b64encode(b).decode()}) for n, b in blobs.items()]
+        return "\n".join(L + ["CFS-S3FETCH DONE files=%d bytes=%d" % (len(blobs), sum(map(len, blobs.values())))]) + "\n"
+
     def test_pins_must_be_exactly_the_two_names(self):
-        self.pins([])
-        self.refused(None, "PINS must name exactly")
+        """FILES, PINS and the sums all empty at HEAD and a zero-file DONE transcript: only the two-name gate refuses"""
+        self.fetch_files([]); self.pins([]); self.sums.write_text(""); self.commit()
+        self.refused(self.transcript({}), "PINS must name exactly")
 
     def test_pins_must_be_the_fetchs_files_at_head(self):
-        """PINS edited to other bytes that the sums file at HEAD also names: only the FILES comparison refuses"""
-        other = [(n, s + 1, "2" * 64) for n, s, _ in self.c.files]
+        """PINS and the sums at HEAD name other bytes, and the transcript carries them: only the FILES comparison
+        refuses (s3_fetch.py's FILES at HEAD are still the fixture's)"""
+        blobs = {n: os.urandom(700 + i) for i, (n, _, _) in enumerate(self.c.files)}
+        other = [(n, len(b), sha(b)) for n, b in blobs.items()]
         self.pins(other)
         self.sums.write_text("".join("%s  gen5d/%s\n" % (p, n) for n, _, p in other))
         self.commit()
-        self.refused(None, "PINS are not s3_fetch.py's FILES at HEAD")
+        self.refused(self.transcript(blobs), "PINS are not s3_fetch.py's FILES at HEAD")
+
+    def test_an_inherited_git_dir_is_ignored(self):
+        other = self.c.d / "other"; other.mkdir()
+        g = ["git", "-C", str(other), "-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=fixture"]
+        subprocess.run(g + ["init", "-q"], check=True)
+        (other / "x").write_text("x"); subprocess.run(g + ["add", "-A"], check=True)
+        subprocess.run(g + ["commit", "-q", "-m", "x"], check=True)
+        rc, out, o = self.unpack(env={"GIT_DIR": str(other / ".git")})
+        self.assertEqual(rc, 0, out)
+
+    def test_nothing_from_head_is_executed(self):
+        marker = self.c.d / "zz-executed"
+        f = self.pkg / PY.name
+        f.write_text(f.read_text().replace("# --- end of the block\n", "open(%r, 'w').close()\n# --- end of the block\n"
+                                           % str(marker), 1))
+        self.commit()
+        rc, out, o = self.unpack()
+        self.assertEqual(rc, 0, out)
+        self.assertFalse(marker.exists())
 
     def test_the_jsonl_is_read_once(self):
         marker = "zz-swapped-in"
@@ -786,6 +835,14 @@ class Unpack(unittest.TestCase):
         self.assertEqual(rc, 1); self.assertIn("File exists", err)
         self.assertFalse(o.exists())
 
+    def test_a_cleanup_that_cannot_remove_out_says_so(self):
+        def hook(ev, a):
+            if ev == "before-link" and Path(a).name == self.c.files[1][0] + ".partial":
+                (Path(a).parent / "zz-dir" / "sub").mkdir(parents=True)
+                raise OSError("zz-planted failure")
+        rc, err, o = self.in_process(hook)
+        self.assertEqual(rc, 1); self.assertIn("could not be removed (a human looks)", err)
+
     def test_a_failure_after_the_first_link_leaves_nothing(self):
         def hook(ev, a):
             if ev == "before-link" and Path(a).name == self.c.files[1][0] + ".partial":
@@ -815,9 +872,17 @@ class Launcher(unittest.TestCase):
                                       + "exit ${FAKE_SSH_RC:-0}\n")
         (self.bin / "date").write_text(            # FAKE_DATE_FAIL_NTH=k: the k-th `date -u +%FT%TZ` fails
             "#!/bin/bash\n[ \"${FAKE_DATE_FAIL:-}\" = \"$*\" ] && exit 1\n"
-            "if [ -n \"${FAKE_DATE_FAIL_NTH:-}\" ] && [ \"$*\" = \"-u +%%FT%%TZ\" ]; then\n"
-            "  echo x >> %s; [ $(wc -l < %s) -eq \"$FAKE_DATE_FAIL_NTH\" ] && exit 1\nfi\n"
-            "exec /usr/bin/date \"$@\"\n" % (self.d / "date-calls", self.d / "date-calls"))
+            "[ \"${FAKE_DATE_BLANK:-}\" = \"$*\" ] && exit 0\n"
+            "if [ -n \"${FAKE_DATE_FAIL_NTH:-}${FAKE_DATE_LOCK_NTH:-}\" ] && [ \"$*\" = \"-u +%%FT%%TZ\" ]; then\n"
+            "  echo x >> %s; k=$(wc -l < %s)\n"
+            "  [ \"$k\" = \"${FAKE_DATE_FAIL_NTH:-}\" ] && exit 1\n"
+            "  [ \"$k\" = \"${FAKE_DATE_LOCK_NTH:-}\" ] && chmod 400 %s/*/utc.txt\n"
+            "fi\n"
+            "if [ -n \"${FAKE_DATE_S_NTH:-}\" ] && [ \"$*\" = \"-u +%%s\" ]; then\n"
+            "  echo x >> %s; [ $(wc -l < %s) -eq \"$FAKE_DATE_S_NTH\" ] && { echo \"$FAKE_DATE_S\"; exit 0; }\n"
+            "fi\n"
+            "exec /usr/bin/date \"$@\"\n" % (self.d / "date-calls", self.d / "date-calls", self.out,
+                                                 self.d / "date-s-calls", self.d / "date-s-calls"))
         os.chmod(self.bin / "date", 0o755)
         (self.bin / "pmset").write_text("#!/bin/bash\necho \"Now drawing from 'AC Power'\"\n")
         self.cert_left(7200)
@@ -1015,12 +1080,22 @@ class Launcher(unittest.TestCase):
         self.assertTrue((next(self.out.iterdir()) / "utc.txt").read_text().splitlines()[-1].startswith("end "))
 
     def test_a_failed_final_receipt_alone_is_not_exit_0(self):
-        """the 4th `date -u +%FT%TZ` (the final end line) fails; the step's receipts are written: the final guard"""
+        """the final end line only: (a) its `date` (the 4th `date -u +%FT%TZ`) fails; (b) that date succeeds but
+        utc.txt has just been made read-only, so the append itself fails. The step's receipts are written in both."""
         self.fleet()
-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_FAIL_NTH": "4"})
-        self.assertEqual(rc, 3, out)
-        self.assertIn("the end receipt could not be written", out)
-        self.assertEqual((next(self.out.iterdir()) / "s-rc.txt").read_text(), "0\n")
+        for k, v in (("FAKE_DATE_FAIL_NTH", "4"), ("FAKE_DATE_LOCK_NTH", "4")):
+            for x in (self.d / "date-calls",):
+                if x.exists():
+                    x.unlink()
+            if self.out.exists():
+                for o in self.out.iterdir():
+                    for f in o.iterdir():
+                        os.chmod(f, 0o600)
+                shutil.rmtree(self.out)
+            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={k: v})
+            self.assertEqual(rc, 3, (k, out))
+            self.assertIn("the end receipt could not be written", out)
+            self.assertEqual((next(self.out.iterdir()) / "s-rc.txt").read_text(), "0\n")
 
     def test_a_failed_preflight_receipt_refuses_before_the_connect(self):
         self.fleet()
@@ -1034,8 +1109,8 @@ class Launcher(unittest.TestCase):
 
     def test_a_blank_receipt_time_refuses_before_the_connect(self):
         self.fleet()
-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_FAIL": "-u +%FT%TZ"})
-        self.assertEqual(rc, 3, out)
+        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_BLANK": "-u +%FT%TZ"})
+        self.assertEqual(rc, 3, out)            # date succeeds with empty output: only the non-empty check refuses
         self.assertIn("REFUSED: date", out)
         self.assertFalse((self.d / "ssh-calls").exists())
         self.assertFalse((next(self.out.iterdir()) / "utc.txt").exists())
@@ -1065,6 +1140,18 @@ class Launcher(unittest.TestCase):
                      "x       Valid: from 2026-01-01T00:00:00 to %s" % hi):
             (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho 'cert:'\necho '%s'\n" % line)
             self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "fetch")[0], 4, line)
+        self.no_connect()
+
+    def test_a_bad_clock_in_the_cert_arithmetic_refuses(self):
+        """the 2nd `date -u +%s` (the cert's; the window's is the 1st and stays real) returns a non-number, then a
+        huge negative epoch: an empty, then a 10+-digit `left`, each refused by the gate's regex"""
+        self.fleet()
+        for v in ("12x", "-99999999999"):
+            x = self.d / "date-s-calls"
+            if x.exists():
+                x.unlink()
+            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_S_NTH": "2", "FAKE_DATE_S": v})
+            self.assertEqual(rc, 4, (v, out))
         self.no_connect()
 
     def test_the_step_rechecks_the_cert_before_its_connect(self):

@@ -91,6 +91,8 @@ M = [
      "test_a_final_with_other_bytes_and_the_pinned_size"),
     ("fetch", "FINAL_NOFOLLOW", "pfd = os.open(name, OPATH | os.O_NOFOLLOW, dir_fd=DFD[0])",
      "pfd = os.open(name, OPATH, dir_fd=DFD[0])", "test_a_final_that_is_a_symlink"),
+    ("fetch", "REOPEN_KEY", "            if key(os.fstat(fd)) != k:     # the same inode",
+     "            if False:     # the same inode", "test_a_final_grown_between_its_check_and_its_reopen"),
     ("fetch", "STILL", "if key(os.fstat(fd)) != k or key(os.lstat(name, dir_fd=DFD[0])) != k:", "if False:",
      "test_a_final_replaced_while_it_is_read"),
     # --- fetch: the closing check, DEST still the directory opened, no byte out before every check
@@ -144,13 +146,20 @@ M = [
      "test_a_wrong_size_field_with_the_pinned_bytes"),
     ("unpack", "U_B64_ONLY_FILE", 'if "b64" in o and (o.get("step") != "file" or not isinstance(o["b64"], str)):',
      "if False:", "test_b64_on_a_line_that_is_not_a_file_line"),
-    ("unpack", "U_HEAD", '    r = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{path}"], capture_output=True)\n',
-     '    return (REPO / path).read_text()\n    r = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{path}"], capture_output=True)\n',
+    ("unpack", "U_HEAD", '    env["GIT_NO_REPLACE_OBJECTS"] = "1"\n',
+     '    env["GIT_NO_REPLACE_OBJECTS"] = "1"\n    return (REPO / path).read_text()\n',
      "test_uncommitted_edits_do_not_move_the_pins"),
     ("unpack", "U_TWO", "if len(rows) != 2 or tuple(sorted(n for n, _, _ in rows)) != NAMES:", "if False:",
      "test_pins_must_be_exactly_the_two_names"),
-    ("unpack", "U_FILES", 'if [tuple(r) for r in ns["FILES"]] != rows:', "if False:",
+    ("unpack", "U_FILES", "if files is None or [tuple(r) for r in files] != rows:", "if False:",
      "test_pins_must_be_the_fetchs_files_at_head"),
+    ("unpack", "U_EXEC", "    if files is None or [tuple(r) for r in files] != rows:\n",
+     "    exec(t[t.index(B0):t.index(B1)], {\"os\": os})\n    if files is None or [tuple(r) for r in files] != rows:\n",
+     "test_nothing_from_head_is_executed"),
+    ("unpack", "U_GIT_ENV", '    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}\n',
+     "    env = dict(os.environ)\n", "test_an_inherited_git_dir_is_ignored"),
+    ("unpack", "U_CLEAN_REPORT", 'left = f"; and {a.out} could not be removed (a human looks)" if a.out in made and os.path.lexists(a.out) else ""',
+     'left = ""', "test_a_cleanup_that_cannot_remove_out_says_so"),
     ("unpack", "U_READ_ONCE", "        data, objs = parse(lines, rows)\n",
      "        data, objs = parse(lines, rows)\n"
      "        objs = [json.loads(x) for x in a.jsonl.read_text().splitlines()[:-1]]\n",
@@ -225,6 +234,12 @@ M = [
      '|| { echo "the end receipt could not be written"; }', "test_a_failed_final_receipt_alone_is_not_exit_0"),
     ("connect", "PREFLIGHT_CHAIN", '|| { echo "REFUSED: could not write the receipts in $OUT"; exit 3; }', "|| true",
      "test_a_failed_preflight_receipt_refuses_before_the_connect"),
+    ("connect", "BLANK_NONEMPTY", 'st=$(date -u +%FT%TZ) && [ -n "$st" ] ||', "st=$(date -u +%FT%TZ) ||",
+     "test_a_blank_receipt_time_refuses_before_the_connect"),
+    ("connect", "FINAL_APPEND_UNCHECKED", '[ -n "$te" ] && echo "end $te" >> "$OUT/utc.txt"; }',
+     '[ -n "$te" ] && { echo "end $te" >> "$OUT/utc.txt"; true; }; }', "test_a_failed_final_receipt_alone_is_not_exit_0"),
+    ("connect", "CERT_LEFT_REGEX", '[[ $left =~ ^[0-9]{1,9}$ ]] && [ "$left" -ge $(( WALL + 900 )) ]',
+     '[ "$left" -ge $(( WALL + 900 )) ]', "test_a_bad_clock_in_the_cert_arithmetic_refuses"),
     ("connect", "BLANK_RECEIPT_TIME", 'st=$(date -u +%FT%TZ) && [ -n "$st" ] || { echo "REFUSED: date"; exit 3; }',
      'st=$(date -u +%FT%TZ)', "test_a_blank_receipt_time_refuses_before_the_connect"),
     ("connect", "GREP_RC", '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding', '[ "$rc" -ne 0 ] || { echo "REFUSED: blinding',
@@ -234,20 +249,23 @@ M = [
     # --- make --check
     ("make", "G_CRLF", "    if crlf:\n", "    if False:\n", "test_check_refuses_drift_crlf_and_mode"),
     ("make", "G_MODE", " and CONNECT.stat().st_mode & 0o7777 == 0o755", "", "test_check_refuses_drift_crlf_and_mode"),
+    ("make", "G_MODE_MASK_0777", "CONNECT.stat().st_mode & 0o7777 == 0o755", "CONNECT.stat().st_mode & 0o777 == 0o755",
+     "test_check_refuses_drift_crlf_and_mode"),
     ("make", "G_MODE_EXEC_ONLY", "CONNECT.stat().st_mode & 0o7777 == 0o755", "CONNECT.stat().st_mode & 0o111 == 0o111",
      "test_check_refuses_drift_crlf_and_mode"),
     ("make", "G_NO_FILL", "    new = filled(old, script_sha)\n", "    new = old\n", "test_check_refuses_drift_crlf_and_mode"),
 ]
-# Not mutants, by design (read 1, 2026-12-17, found the first list wrong; each item it named is now a mutant above,
-# or is listed here with its reason):
-# - backed by an earlier, sharper refusal of the same case (same exit, nothing sent), kept as defence in depth:
-#   reopen()'s key check right after the reopen (the inode behind /proc/self/fd/<n> is the O_PATH descriptor's own; a
-#   change between the two opens moves its key, which still() compares after the read: STILL);
-#   the DEST identity check after DEST's reopen (the same: one inode).
-# - not tested, by inspection: certleft's arithmetic error (it leaves `left` empty, which the gate's regex refuses;
-#   reaching it needs a fake `date +%s` that passes the window gate, which runs first, and fails the cert's);
-#   s3_unpack.py's per-final unlink of the partial after the link (a failure there is an OSError, which the clean path
-#   handles: U_CLEAN tests that path).
+# Killed by the named test's assertion of its OWN refusal while a later check would also refuse the same fixture
+# (defence in depth; read 2, 2026-12-17, is right that these show the check fires first, not that it is the only
+# guard). The later check is a mutant of its own: FD_SIZE (the pin hash: PIN_HASH); FD_ISREG (an empty FIFO read fails
+# the sums line: SUMS_ONCE); FINAL_NOFOLLOW and STILL (the name's key after the read and the closing keys: STILL,
+# CLOSE_KEYS); U_LINK_INO (the read-back by inode: U_READBACK_INO).
+#
+# Not mutants, by design:
+# - not tested, by inspection: s3_unpack.py's per-final unlink of the partial after the link (a failure there is an
+#   OSError, which the clean path handles: U_CLEAN tests that path).
+# - out of the threat model (README.md "Threat model"): races by a hostile process running as the same user against our
+#   own DEST or --out (it could edit these scripts or the checkout instead).
 # - not fixed here, a class across every launcher (disclosed in README.md): the GO sha is taken of the launcher's path
 #   while bash reads its open file, so a rename of the launcher during a run is not detected.
 

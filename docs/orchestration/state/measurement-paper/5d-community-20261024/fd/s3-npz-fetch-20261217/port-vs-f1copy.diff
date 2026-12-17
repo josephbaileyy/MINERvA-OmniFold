@@ -1,6 +1,6 @@
 --- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215/f1_copy.py
 +++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/s3_fetch.py
-@@ -1,106 +1,69 @@
+@@ -1,106 +1,71 @@
 -"""CFS copy of the 9 F1 GENIE v3 inputs (DIR-ACCEPT-F1-SURVIVAL-20261215: "pull the copy request forward"; the F1 copy
 -design accepted on tier3-design's defaults, 2026-12-15). The 9 files of /pscratch/sd/j/josephrb/fd-f1-20261027/ that
 -the F1 survival stat found (ALL-FOUND 9/9, login24 2026-12-14T06:08:21Z, ../f1-survival-20261214/f1-survival-session.txt):
@@ -72,9 +72,11 @@
 +included, is first opened O_PATH | O_NOFOLLOW (no data access, no atime) and checked on that descriptor (DEST: a
 +directory of ours; a file: one regular file of ours with one link, within its size bound) BEFORE it is reopened for
 +reading through /proc/self/fd/<n>, which reopens that same inode (a name swapped between the two opens cannot redirect
-+the read). File reads use O_NOATIME (our own files). The only accesses not through DEST's descriptor are the two walks
-+and the closing check's lstat of DEST's own name through DEST_PARENT's descriptor. DEST is listed twice (it is our own
-+copy directory, not a protected path).
++the read). Reads use O_NOATIME (our own files and directory). The only accesses not through DEST's descriptor are the
++two walks, the closing check's lstat of DEST's own name through DEST_PARENT's descriptor, and the /proc/self/fd/<n>
++reopens, each of an inode already opened O_PATH and checked. DEST is listed twice (it is our own copy directory, not a
++protected path). The threat model is README.md's: stale, partial, mis-pinned or concurrently changing files and any path
++outside DEST, not a hostile process running as the same user.
 +For each of the two files (FILES, the pins: name, size, sha256, as committed in f1b3-SHA256SUMS and in
 +../f1-copy-20261215/f1_copy.py):
 +- its record `<name>.sha256` (through DEST's descriptor; one regular file of ours with one link, at most 4096 bytes by
@@ -164,7 +166,7 @@
  
  
  class Stop(Exception):
-@@ -117,121 +80,16 @@
+@@ -117,121 +82,16 @@
      raise Stop(rc, msg)
  
  
@@ -289,7 +291,7 @@
      if HOOK:
          HOOK("before-walk", path)
      fd = os.open("/", OPATH | os.O_DIRECTORY)
-@@ -244,322 +102,150 @@
+@@ -244,322 +104,150 @@
      return fd
  
  
@@ -335,13 +337,15 @@
 +    try:
 +        s = opened_regular(pfd, p, limit, size)
 +        k = key(s)
++        if HOOK:
++            HOOK("before-reopen", name)
 +        try:
 +            fd = reopen(pfd, os.O_RDONLY | NOATIME | os.O_NONBLOCK)
 +        except OSError as e:
 +            end(1, "%s cannot be reopened for reading (%s)" % (p, e))
 +        try:
-+            if key(os.fstat(fd)) != k:
-+                end(1, "%s was replaced or changed while it was read" % p)
++            if key(os.fstat(fd)) != k:     # the same inode; a write or growth since the check moves its key
++                end(1, "%s changed between its check and its reopen" % p)
 +            if HOOK:
 +                HOOK("in-read", name)
 +            raw = b""
@@ -502,7 +506,7 @@
 +        s = os.fstat(lfd)
 +        if not stat.S_ISDIR(s.st_mode) or s.st_uid != UID:
 +            end(1, "%s is not our directory" % DEST)
-+        DFD[0] = reopen(lfd, os.O_RDONLY | os.O_DIRECTORY)
++        DFD[0] = reopen(lfd, os.O_RDONLY | os.O_DIRECTORY | NOATIME)
      finally:
 -        os.close(fd)
 -    if HOOK and out_open:
@@ -538,8 +542,6 @@
 -    if src_sha != pin:                  # backs the pre-copy hash: the same bytes, read again under the same key
 -        end(1, "%s: sha256 %s differs from the committed pin %s at the copy" % (src, src_sha, pin))
 +        os.close(lfd)
-+    if (os.fstat(DFD[0]).st_ino, os.fstat(DFD[0]).st_dev) != (s.st_ino, s.st_dev):
-+        end(1, "%s changed between its check and its open" % DEST)
 +    got = sorted(os.listdir(DFD[0]))
 +    if got != WANT:
 +        end(1, "%s holds %s beyond or short of the F1 copy's %d names" % (DEST, sorted(set(got) ^ set(WANT)), len(WANT)))
@@ -782,7 +784,7 @@
 -SCRIPT=$HERE/f1_copy.py
 -SCRIPT_SHA=e1066e283a8e760b0da357472b5662a46730fc2beefccd700bae5725220918c8
 +SCRIPT=$HERE/s3_fetch.py
-+SCRIPT_SHA=d6a489ee92f5afa72ab706507c688f8fa47b8bda49d6b2516edee683a08f96df
++SCRIPT_SHA=0df48658c3fe025061bad397417c1f086b72564ec5ed55810c8925b4c15f879b
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 -[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> copy|verify [--check-only]"; exit 2; }
 +[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch [--check-only]"; exit 2; }
@@ -1081,7 +1083,7 @@
      @classmethod
      def setUpClass(cls):
          cls.union, cls.unparsed = protected_union()
-@@ -131,124 +126,101 @@
+@@ -131,124 +126,105 @@
          self.assertEqual(self.unparsed, [])
          self.assertEqual(sha(self.blob36), PROT36_SHA)
          self.assertEqual((len(self.p36), len(set(self.p36))), (36, 36))
@@ -1166,7 +1168,10 @@
 -                        "os.chdir", "os.stat", "os.path.exists", "os.path.isdir", "os.path.isfile", "os.access",
 -                        "os.path.lexists"):
 +                        "os.chdir", "os.stat", "os.mkdir", "os.unlink", "os.link", "os.write", "os.fsync",
-+                        "os.path.exists", "os.path.isdir", "os.path.isfile", "os.access", "os.path.realpath"):
++                        "os.path.exists", "os.path.isdir", "os.path.isfile", "os.access", "os.path.realpath",
++                        "os.fchmod", "os.fchown", "os.ftruncate", "os.pwrite", "os.writev", "os.pwritev", "os.sendfile",
++                        "os.lchmod", "os.lchown", "os.posix_fallocate", "os.copy_file_range", "os.dup2", "os.lseek",
++                        "os.mkfifo", "os.mknod", "os.setxattr", "os.removexattr", "os.fdatasync"):
                  bad.append(u(n))
              elif name == "os.open":
 -                d = kw(n, "dir_fd")
@@ -1194,7 +1199,7 @@
 -                if not (kw(n, "dir_fd") in FDS and a0 in REL):
 +            elif name == "reopen":
 +                if (a0, u(n.args[1])) not in (("pfd", "os.O_RDONLY | NOATIME | os.O_NONBLOCK"),
-+                                              ("lfd", "os.O_RDONLY | os.O_DIRECTORY")):
++                                              ("lfd", "os.O_RDONLY | os.O_DIRECTORY | NOATIME")):
                      bad.append(u(n))
 -                if name in ("os.unlink", "os.mkdir") and kw(n, "dir_fd") not in (("DFD[0]",) if name == "os.unlink"
 -                                                                                  else ("PFD[0]",)):
@@ -1228,6 +1233,7 @@
 -        self.assertEqual(len([1 for name, n in calls if name == "os.listdir"]), 2)   # DEST only: never a source dir
 +        self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") is None]), 2)
 +        self.assertEqual(len([1 for name, n in calls if name == "reopen"]), 2)
++        self.assertEqual([u(n) for name, n in calls if name == "os.read"], ["os.read(fd, limit - len(raw))"])
 +        self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") == "PFD[0]"]), 1)
          st = PY.read_text()
 -        self.assertIsNone(re.search(r"^\s*(import|from)\s+(subprocess|socket|urllib|glob|shutil|pathlib|io)\b", st, re.M))
@@ -1258,7 +1264,7 @@
              finally:
                  PY = keep
          finally:
-@@ -259,7 +231,7 @@
+@@ -259,7 +235,7 @@
          code = [l for l in t.splitlines() if not l.lstrip().startswith("#")]
          self.assertEqual(re.findall(r'^RCMD="([^"]*)"$', t, re.M), [RCMD + "$MODE"])
          self.assertEqual(len([l for l in code if '"$SSH" -F /dev/null' in l]), 1)
@@ -1267,7 +1273,7 @@
          self.assertEqual(len([l for l in code if re.search(r"(^|[^A-Za-z_])ssh( |$)", l) and "ssh-keygen" not in l
                                and l != "SSH=/usr/bin/ssh"]), 0)
          self.assertIsNone(re.search(r"\b(scp|sftp|rsync)\b", "\n".join(code)))
-@@ -275,26 +247,24 @@
+@@ -275,26 +251,24 @@
          self.assertEqual(re.findall(r"^SCRIPT_SHA=([0-9a-f]{64})$", SH.read_text(), re.M), [sha(PY.read_bytes())])
  
      def test_the_port_diff_is_current(self):
@@ -1300,11 +1306,13 @@
              self.assertEqual(chk(), 1)
              (pkg / PY.name).write_bytes(PY.read_bytes())
              (pkg / SH.name).write_bytes(SH.read_bytes().replace(b"\n", b"\r\n", 1))
-@@ -302,646 +272,552 @@
+@@ -302,646 +276,613 @@
              (pkg / SH.name).write_bytes(SH.read_bytes())
              os.chmod(pkg / SH.name, 0o644)
              self.assertEqual(chk(), 1)
 +            os.chmod(pkg / SH.name, 0o777)                                      # executable, but not exactly 0755
++            self.assertEqual(chk(), 1)
++            os.chmod(pkg / SH.name, 0o4755)                                     # 0755 plus a special bit
 +            self.assertEqual(chk(), 1)
          finally:
              shutil.rmtree(d)
@@ -2004,6 +2012,14 @@
 +        os.symlink(real, self.c.dest / (n + ".sha256"))
 +        self.fails(why="not one regular file of ours")
 +
++    def test_a_final_grown_between_its_check_and_its_reopen(self):
++        n = self.c.files[1][0]
++        self.c.hook = ("def HOOK(ev, a):\n    if ev == 'before-reopen' and a == %r:\n        open(%r, 'ab').write(b'x')\n"
++                       % (n, str(self.c.dest / n)))
++        rc, out, _ = self.c.run()
++        self.assertEqual(rc, 1, out); self.assertIn("changed between its check and its reopen", last(out))
++        self.assertEqual(file_lines(out), [])
++
 +    def test_a_final_of_another_owner(self):
 +        self.c.other_uid = self.c.files[0][0]
 +        self.fails(why="not one regular file of ours")
@@ -2223,12 +2239,13 @@
 -
 -# ---------------------------------------------------------------- the launcher, with a fake ssh
 -TOKENS = {"COPY": "ACK-COV2D-F1CFSCOPY-20261215T070000Z", "VERIFY": "ACK-COV2D-F1CFSVERIFY-20261215T070000Z"}
-+    def unpack(self, text=None, out=None):
++    def unpack(self, text=None, out=None, env=None):
 +        if text is not None:
 +            self.jsonl.write_text(text)
 +        o = out or (self.c.d / "unpacked")
++        e = dict(os.environ); e.update(env or {})
 +        r = subprocess.run([sys.executable, "-I", "-B", str(self.pkg / UNPACK.name), "--jsonl", str(self.jsonl),
-+                            "--out", str(o)], capture_output=True, text=True, timeout=60)
++                            "--out", str(o)], capture_output=True, text=True, timeout=60, env=e)
 +        return r.returncode, r.stdout + r.stderr, o
 +
 +    def in_process(self, hook):
@@ -2329,17 +2346,51 @@
 +        rc, out, o = self.unpack()
 +        self.assertEqual(rc, 0, out)
 +
++    def fetch_files(self, rows):
++        f = self.pkg / PY.name
++        f.write_text(rewrite(f.read_text(), "DEST_PARENT = 'x'\nHOOK = None\nUID = 0\nFILES = %r\nOTHER = %r\n"
++                             % (rows, list(LIVE["OTHER"]))))
++
++    def transcript(self, blobs):
++        """a DONE transcript carrying `blobs` (name -> bytes), as the fetch writes it"""
++        L = [json.dumps({"step": "verified", "name": n, "size": len(b), "sha256": sha(b)}) for n, b in blobs.items()]
++        L += [json.dumps({"step": "file", "name": n, "size": len(b), "sha256": sha(b),
++                          "b64": base64.b64encode(b).decode()}) for n, b in blobs.items()]
++        return "\n".join(L + ["CFS-S3FETCH DONE files=%d bytes=%d" % (len(blobs), sum(map(len, blobs.values())))]) + "\n"
++
 +    def test_pins_must_be_exactly_the_two_names(self):
-+        self.pins([])
-+        self.refused(None, "PINS must name exactly")
++        """FILES, PINS and the sums all empty at HEAD and a zero-file DONE transcript: only the two-name gate refuses"""
++        self.fetch_files([]); self.pins([]); self.sums.write_text(""); self.commit()
++        self.refused(self.transcript({}), "PINS must name exactly")
 +
 +    def test_pins_must_be_the_fetchs_files_at_head(self):
-+        """PINS edited to other bytes that the sums file at HEAD also names: only the FILES comparison refuses"""
-+        other = [(n, s + 1, "2" * 64) for n, s, _ in self.c.files]
++        """PINS and the sums at HEAD name other bytes, and the transcript carries them: only the FILES comparison
++        refuses (s3_fetch.py's FILES at HEAD are still the fixture's)"""
++        blobs = {n: os.urandom(700 + i) for i, (n, _, _) in enumerate(self.c.files)}
++        other = [(n, len(b), sha(b)) for n, b in blobs.items()]
 +        self.pins(other)
 +        self.sums.write_text("".join("%s  gen5d/%s\n" % (p, n) for n, _, p in other))
 +        self.commit()
-+        self.refused(None, "PINS are not s3_fetch.py's FILES at HEAD")
++        self.refused(self.transcript(blobs), "PINS are not s3_fetch.py's FILES at HEAD")
++
++    def test_an_inherited_git_dir_is_ignored(self):
++        other = self.c.d / "other"; other.mkdir()
++        g = ["git", "-C", str(other), "-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=fixture"]
++        subprocess.run(g + ["init", "-q"], check=True)
++        (other / "x").write_text("x"); subprocess.run(g + ["add", "-A"], check=True)
++        subprocess.run(g + ["commit", "-q", "-m", "x"], check=True)
++        rc, out, o = self.unpack(env={"GIT_DIR": str(other / ".git")})
++        self.assertEqual(rc, 0, out)
++
++    def test_nothing_from_head_is_executed(self):
++        marker = self.c.d / "zz-executed"
++        f = self.pkg / PY.name
++        f.write_text(f.read_text().replace("# --- end of the block\n", "open(%r, 'w').close()\n# --- end of the block\n"
++                                           % str(marker), 1))
++        self.commit()
++        rc, out, o = self.unpack()
++        self.assertEqual(rc, 0, out)
++        self.assertFalse(marker.exists())
 +
 +    def test_the_jsonl_is_read_once(self):
 +        marker = "zz-swapped-in"
@@ -2377,6 +2428,14 @@
 +        self.assertEqual(rc, 1); self.assertIn("File exists", err)
 +        self.assertFalse(o.exists())
 +
++    def test_a_cleanup_that_cannot_remove_out_says_so(self):
++        def hook(ev, a):
++            if ev == "before-link" and Path(a).name == self.c.files[1][0] + ".partial":
++                (Path(a).parent / "zz-dir" / "sub").mkdir(parents=True)
++                raise OSError("zz-planted failure")
++        rc, err, o = self.in_process(hook)
++        self.assertEqual(rc, 1); self.assertIn("could not be removed (a human looks)", err)
++
 +    def test_a_failure_after_the_first_link_leaves_nothing(self):
 +        def hook(ev, a):
 +            if ev == "before-link" and Path(a).name == self.c.files[1][0] + ".partial":
@@ -2409,13 +2468,21 @@
 -        (self.bin / "date").write_text("#!/bin/bash\n[ \"${FAKE_DATE_FAIL:-}\" = \"$*\" ] && exit 1\nexec /usr/bin/date \"$@\"\n")
 +        (self.bin / "date").write_text(            # FAKE_DATE_FAIL_NTH=k: the k-th `date -u +%FT%TZ` fails
 +            "#!/bin/bash\n[ \"${FAKE_DATE_FAIL:-}\" = \"$*\" ] && exit 1\n"
-+            "if [ -n \"${FAKE_DATE_FAIL_NTH:-}\" ] && [ \"$*\" = \"-u +%%FT%%TZ\" ]; then\n"
-+            "  echo x >> %s; [ $(wc -l < %s) -eq \"$FAKE_DATE_FAIL_NTH\" ] && exit 1\nfi\n"
-+            "exec /usr/bin/date \"$@\"\n" % (self.d / "date-calls", self.d / "date-calls"))
++            "[ \"${FAKE_DATE_BLANK:-}\" = \"$*\" ] && exit 0\n"
++            "if [ -n \"${FAKE_DATE_FAIL_NTH:-}${FAKE_DATE_LOCK_NTH:-}\" ] && [ \"$*\" = \"-u +%%FT%%TZ\" ]; then\n"
++            "  echo x >> %s; k=$(wc -l < %s)\n"
++            "  [ \"$k\" = \"${FAKE_DATE_FAIL_NTH:-}\" ] && exit 1\n"
++            "  [ \"$k\" = \"${FAKE_DATE_LOCK_NTH:-}\" ] && chmod 400 %s/*/utc.txt\n"
++            "fi\n"
++            "if [ -n \"${FAKE_DATE_S_NTH:-}\" ] && [ \"$*\" = \"-u +%%s\" ]; then\n"
++            "  echo x >> %s; [ $(wc -l < %s) -eq \"$FAKE_DATE_S_NTH\" ] && { echo \"$FAKE_DATE_S\"; exit 0; }\n"
++            "fi\n"
++            "exec /usr/bin/date \"$@\"\n" % (self.d / "date-calls", self.d / "date-calls", self.out,
++                                                 self.d / "date-s-calls", self.d / "date-s-calls"))
          os.chmod(self.bin / "date", 0o755)
          (self.bin / "pmset").write_text("#!/bin/bash\necho \"Now drawing from 'AC Power'\"\n")
          self.cert_left(7200)
-@@ -962,7 +838,7 @@
+@@ -962,7 +903,7 @@
  
      def window(self, tok=None, families="-", ahead=3600, lines=7, twice=False):
          lb = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + ahead))
@@ -2424,7 +2491,7 @@
               "launch_by_utc=" + lb, "reserve=0", "fence=CLEAR", "families=" + families][:lines]
          blk = "\n".join(b) + "\n"
          self.lock.write_text(blk + ("\n" + blk if twice else ""))
-@@ -987,7 +863,7 @@
+@@ -987,7 +928,7 @@
          e = {"PATH": "%s:/usr/bin:/bin" % self.bin, "HOME": str(self.d), "LC_ALL": "C"}
          e.update(env or {})
          r = subprocess.run(["bash", str(self.pkg / SH.name)] + list(args), capture_output=True, text=True, env=e,
@@ -2433,7 +2500,7 @@
          return r.returncode, r.stdout + r.stderr
  
      def no_connect(self):
-@@ -995,111 +871,99 @@
+@@ -995,111 +936,99 @@
          self.assertFalse((self.d / "ssh-argv").exists())
          self.assertFalse(self.out.exists())
  
@@ -2577,7 +2644,7 @@
          self.assertEqual(rc, 3, ("symlink lock", out))
          self.no_connect()
  
-@@ -1108,10 +972,10 @@
+@@ -1108,10 +1037,10 @@
          self.window(ahead=5)
          c = self.d / "keygen-calls"
          hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
@@ -2590,7 +2657,7 @@
          self.assertEqual(rc, 3, out)
          self.assertIn("STOP before step s", out)
          self.assertFalse((self.d / "ssh-calls").exists())
-@@ -1121,9 +985,9 @@
+@@ -1121,9 +1050,9 @@
          self.fleet()
          real = self.d / "realsnap"; real.mkdir(mode=0o700)
          os.symlink(real, self.snap)
@@ -2602,7 +2669,7 @@
          self.no_connect()
  
      def test_a_battery_refuses_on_linux(self):
-@@ -1132,65 +996,90 @@
+@@ -1132,65 +1061,112 @@
              self.skipTest("the Linux arm")
          psu = self.d / "psu"; (psu / "BAT0").mkdir(parents=True)
          self.launcher(edit=lambda t: t.replace("PP_PSU=/sys/class/power_supply\n", "PP_PSU=%s\n" % psu, 1))
@@ -2627,12 +2694,22 @@
 +        self.assertTrue((next(self.out.iterdir()) / "utc.txt").read_text().splitlines()[-1].startswith("end "))
 +
 +    def test_a_failed_final_receipt_alone_is_not_exit_0(self):
-+        """the 4th `date -u +%FT%TZ` (the final end line) fails; the step's receipts are written: the final guard"""
++        """the final end line only: (a) its `date` (the 4th `date -u +%FT%TZ`) fails; (b) that date succeeds but
++        utc.txt has just been made read-only, so the append itself fails. The step's receipts are written in both."""
 +        self.fleet()
-+        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_FAIL_NTH": "4"})
-+        self.assertEqual(rc, 3, out)
-+        self.assertIn("the end receipt could not be written", out)
-+        self.assertEqual((next(self.out.iterdir()) / "s-rc.txt").read_text(), "0\n")
++        for k, v in (("FAKE_DATE_FAIL_NTH", "4"), ("FAKE_DATE_LOCK_NTH", "4")):
++            for x in (self.d / "date-calls",):
++                if x.exists():
++                    x.unlink()
++            if self.out.exists():
++                for o in self.out.iterdir():
++                    for f in o.iterdir():
++                        os.chmod(f, 0o600)
++                shutil.rmtree(self.out)
++            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={k: v})
++            self.assertEqual(rc, 3, (k, out))
++            self.assertIn("the end receipt could not be written", out)
++            self.assertEqual((next(self.out.iterdir()) / "s-rc.txt").read_text(), "0\n")
 +
 +    def test_a_failed_preflight_receipt_refuses_before_the_connect(self):
 +        self.fleet()
@@ -2647,8 +2724,9 @@
      def test_a_blank_receipt_time_refuses_before_the_connect(self):
          self.fleet()
 -        rc, out = self.run_l(self.gosha, TOKENS["COPY"], "copy", env={"FAKE_DATE_FAIL": "-u +%FT%TZ"})
-+        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_FAIL": "-u +%FT%TZ"})
-         self.assertEqual(rc, 3, out)
+-        self.assertEqual(rc, 3, out)
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_BLANK": "-u +%FT%TZ"})
++        self.assertEqual(rc, 3, out)            # date succeeds with empty output: only the non-empty check refuses
          self.assertIn("REFUSED: date", out)
          self.assertFalse((self.d / "ssh-calls").exists())
 -        self.assertFalse((next(self.out.iterdir()) / "utc.txt").exists())   # no receipt with a blank time
@@ -2691,6 +2769,18 @@
              (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho 'cert:'\necho '%s'\n" % line)
 -            self.assertEqual(self.run_l(self.gosha, TOKENS["COPY"], "copy")[0], 4, line)
 +            self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "fetch")[0], 4, line)
++        self.no_connect()
++
++    def test_a_bad_clock_in_the_cert_arithmetic_refuses(self):
++        """the 2nd `date -u +%s` (the cert's; the window's is the 1st and stays real) returns a non-number, then a
++        huge negative epoch: an empty, then a 10+-digit `left`, each refused by the gate's regex"""
++        self.fleet()
++        for v in ("12x", "-99999999999"):
++            x = self.d / "date-s-calls"
++            if x.exists():
++                x.unlink()
++            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_S_NTH": "2", "FAKE_DATE_S": v})
++            self.assertEqual(rc, 4, (v, out))
          self.no_connect()
  
      def test_the_step_rechecks_the_cert_before_its_connect(self):
@@ -2713,7 +2803,7 @@
          self.assertEqual(len(c.read_text().splitlines()), 2)
  
      def test_tape_in_the_script_refuses(self):
-@@ -1198,7 +1087,7 @@
+@@ -1198,7 +1174,7 @@
          for planted in (b"# /x/.tape/y\n", b"open('/x/.tape')\n", b'p = "/x/.tape"\n', b"x=/x/.tape;\n"):
              b = self.script_bytes + planted
              self.launcher(script=b, script_sha=sha(b))
@@ -2776,7 +2866,7 @@
  ALLOWED_SKIPS = set()
  WRAPPER = r"""
  import json, sys, unittest
-@@ -60,100 +60,111 @@
+@@ -60,100 +60,120 @@
  
  # (target, name, old, new, named test). Each `old` occurs exactly once in the target file.
  M = [
@@ -2904,6 +2994,8 @@
 +     "test_a_final_with_other_bytes_and_the_pinned_size"),
 +    ("fetch", "FINAL_NOFOLLOW", "pfd = os.open(name, OPATH | os.O_NOFOLLOW, dir_fd=DFD[0])",
 +     "pfd = os.open(name, OPATH, dir_fd=DFD[0])", "test_a_final_that_is_a_symlink"),
++    ("fetch", "REOPEN_KEY", "            if key(os.fstat(fd)) != k:     # the same inode",
++     "            if False:     # the same inode", "test_a_final_grown_between_its_check_and_its_reopen"),
 +    ("fetch", "STILL", "if key(os.fstat(fd)) != k or key(os.lstat(name, dir_fd=DFD[0])) != k:", "if False:",
 +     "test_a_final_replaced_while_it_is_read"),
 +    # --- fetch: the closing check, DEST still the directory opened, no byte out before every check
@@ -2957,13 +3049,20 @@
 +     "test_a_wrong_size_field_with_the_pinned_bytes"),
 +    ("unpack", "U_B64_ONLY_FILE", 'if "b64" in o and (o.get("step") != "file" or not isinstance(o["b64"], str)):',
 +     "if False:", "test_b64_on_a_line_that_is_not_a_file_line"),
-+    ("unpack", "U_HEAD", '    r = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{path}"], capture_output=True)\n',
-+     '    return (REPO / path).read_text()\n    r = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{path}"], capture_output=True)\n',
++    ("unpack", "U_HEAD", '    env["GIT_NO_REPLACE_OBJECTS"] = "1"\n',
++     '    env["GIT_NO_REPLACE_OBJECTS"] = "1"\n    return (REPO / path).read_text()\n',
 +     "test_uncommitted_edits_do_not_move_the_pins"),
 +    ("unpack", "U_TWO", "if len(rows) != 2 or tuple(sorted(n for n, _, _ in rows)) != NAMES:", "if False:",
 +     "test_pins_must_be_exactly_the_two_names"),
-+    ("unpack", "U_FILES", 'if [tuple(r) for r in ns["FILES"]] != rows:', "if False:",
++    ("unpack", "U_FILES", "if files is None or [tuple(r) for r in files] != rows:", "if False:",
 +     "test_pins_must_be_the_fetchs_files_at_head"),
++    ("unpack", "U_EXEC", "    if files is None or [tuple(r) for r in files] != rows:\n",
++     "    exec(t[t.index(B0):t.index(B1)], {\"os\": os})\n    if files is None or [tuple(r) for r in files] != rows:\n",
++     "test_nothing_from_head_is_executed"),
++    ("unpack", "U_GIT_ENV", '    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}\n',
++     "    env = dict(os.environ)\n", "test_an_inherited_git_dir_is_ignored"),
++    ("unpack", "U_CLEAN_REPORT", 'left = f"; and {a.out} could not be removed (a human looks)" if a.out in made and os.path.lexists(a.out) else ""',
++     'left = ""', "test_a_cleanup_that_cannot_remove_out_says_so"),
 +    ("unpack", "U_READ_ONCE", "        data, objs = parse(lines, rows)\n",
 +     "        data, objs = parse(lines, rows)\n"
 +     "        objs = [json.loads(x) for x in a.jsonl.read_text().splitlines()[:-1]]\n",
@@ -2981,7 +3080,7 @@
      ("connect", "RCMD_NO_NICE", "LC_ALL=C nice -n 19 /global", "LC_ALL=C /global",
       "test_the_launcher_makes_one_connect_with_the_exact_command"),
      ("connect", "OTHER_HOST", "HOST_L=saul.nersc.gov\n", "HOST_L=dtn01.nersc.gov\n",
-@@ -162,7 +173,7 @@
+@@ -162,7 +182,7 @@
      ("connect", "USAGE_LOOSE", '[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } ||', '[ "$#" -ge 3 ] ||',
       "test_launcher_usage"),
      ("connect", "GO_SHA", '[ "${l%% *}" = "$GOSHA" ] ||', "true ||", "test_a_launcher_that_is_not_the_gos_refuses"),
@@ -2990,7 +3089,7 @@
       "test_go_sha_and_token"),
      ("connect", "TOKEN_PREFIX", '[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] ||', "true ||", "test_go_sha_and_token"),
      ("connect", "SNAP_PIN", '[ "${s%% *}" = "$SCRIPT_SHA" ] ||', "true ||", "test_a_changed_script_refuses"),
-@@ -175,7 +186,7 @@
+@@ -175,7 +195,7 @@
       'LBE=$(pf_epoch "${lb%Z}" 2>/dev/null) && [[ $LBE =~ ^[0-9]+$ ]] || { echo "REFUSED: the window\'s launch_by_utc $lb is not a real UTC time"; exit 3; }\n'
       'back=$(date -u -d "@$LBE" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$LBE" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || back=\n'
       '[ "$back" = "$lb" ] || { echo "REFUSED: the window\'s launch_by_utc $lb is not a real UTC time"; exit 3; }\n',
@@ -2999,7 +3098,7 @@
      ("connect", "WINDOW_LOCK_SYMLINK", '[ -f "$LOCK" ] && [ ! -L "$LOCK" ] ||', '[ -f "$LOCK" ] ||', "test_window_refusals"),
      ("connect", "WINDOW_STEP_RECHECK", '[ "$nw" -lt "$LBE" ]; }; then', '[ "$nw" -lt 9999999999 ]; }; then',
       "test_the_window_closing_before_the_connect_stops_it"),
-@@ -196,69 +207,47 @@
+@@ -196,69 +216,56 @@
       "test_a_battery_refuses_on_linux"),
      ("connect", "SECOND_CONNECT", 'step "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"; rc=$?',
       '"$SSH" -F /dev/null -T "$HOST_L" true < /dev/null > /dev/null 2>&1\nstep "$X" "$HOST_L" "$RCMD" "$SNAP" "$WALL"; rc=$?',
@@ -3045,6 +3144,12 @@
 +     '|| { echo "the end receipt could not be written"; }', "test_a_failed_final_receipt_alone_is_not_exit_0"),
 +    ("connect", "PREFLIGHT_CHAIN", '|| { echo "REFUSED: could not write the receipts in $OUT"; exit 3; }', "|| true",
 +     "test_a_failed_preflight_receipt_refuses_before_the_connect"),
++    ("connect", "BLANK_NONEMPTY", 'st=$(date -u +%FT%TZ) && [ -n "$st" ] ||', "st=$(date -u +%FT%TZ) ||",
++     "test_a_blank_receipt_time_refuses_before_the_connect"),
++    ("connect", "FINAL_APPEND_UNCHECKED", '[ -n "$te" ] && echo "end $te" >> "$OUT/utc.txt"; }',
++     '[ -n "$te" ] && { echo "end $te" >> "$OUT/utc.txt"; true; }; }', "test_a_failed_final_receipt_alone_is_not_exit_0"),
++    ("connect", "CERT_LEFT_REGEX", '[[ $left =~ ^[0-9]{1,9}$ ]] && [ "$left" -ge $(( WALL + 900 )) ]',
++     '[ "$left" -ge $(( WALL + 900 )) ]', "test_a_bad_clock_in_the_cert_arithmetic_refuses"),
      ("connect", "BLANK_RECEIPT_TIME", 'st=$(date -u +%FT%TZ) && [ -n "$st" ] || { echo "REFUSED: date"; exit 3; }',
       'st=$(date -u +%FT%TZ)', "test_a_blank_receipt_time_refuses_before_the_connect"),
      ("connect", "GREP_RC", '[ "$rc" -eq 1 ] || { echo "REFUSED: blinding', '[ "$rc" -ne 0 ] || { echo "REFUSED: blinding',
@@ -3054,11 +3159,19 @@
 +    # --- make --check
 +    ("make", "G_CRLF", "    if crlf:\n", "    if False:\n", "test_check_refuses_drift_crlf_and_mode"),
 +    ("make", "G_MODE", " and CONNECT.stat().st_mode & 0o7777 == 0o755", "", "test_check_refuses_drift_crlf_and_mode"),
++    ("make", "G_MODE_MASK_0777", "CONNECT.stat().st_mode & 0o7777 == 0o755", "CONNECT.stat().st_mode & 0o777 == 0o755",
++     "test_check_refuses_drift_crlf_and_mode"),
 +    ("make", "G_MODE_EXEC_ONLY", "CONNECT.stat().st_mode & 0o7777 == 0o755", "CONNECT.stat().st_mode & 0o111 == 0o111",
 +     "test_check_refuses_drift_crlf_and_mode"),
      ("make", "G_NO_FILL", "    new = filled(old, script_sha)\n", "    new = old\n", "test_check_refuses_drift_crlf_and_mode"),
  ]
--# Not mutants, by design:
++# Killed by the named test's assertion of its OWN refusal while a later check would also refuse the same fixture
++# (defence in depth; read 2, 2026-12-17, is right that these show the check fires first, not that it is the only
++# guard). The later check is a mutant of its own: FD_SIZE (the pin hash: PIN_HASH); FD_ISREG (an empty FIFO read fails
++# the sums line: SUMS_ONCE); FINAL_NOFOLLOW and STILL (the name's key after the read and the closing keys: STILL,
++# CLOSE_KEYS); U_LINK_INO (the read-back by inode: U_READBACK_INO).
++#
+ # Not mutants, by design:
 -# - equivalent (a second refusal of the same case precedes or follows, with the same exit and the same files):
 -#   walk()'s lexical path check (the per-component O_NOFOLLOW refuses a link: WALK_NOFOLLOW; read 2 removed the
 -#   realpath() pre-check, and WALK_REALPATH puts it back for the trace to catch); pass 1's S_ISREG (an lstat through a source directory's descriptor of a symlink
@@ -3085,20 +3198,14 @@
 -#   name carries host.pid and the final name is checked fresh); certleft's arithmetic-error path; the six preflight
 -#   receipt writes (reachable only by a fake mkdir that plants a file in the fresh OUT: read 2 is right that it is
 -#   reachable in principle; the && chain is one refusal, tested by inspection, not a mutant).
-+# Not mutants, by design (read 1, 2026-12-17, found the first list wrong; each item it named is now a mutant above,
-+# or is listed here with its reason):
-+# - backed by an earlier, sharper refusal of the same case (same exit, nothing sent), kept as defence in depth:
-+#   reopen()'s key check right after the reopen (the inode behind /proc/self/fd/<n> is the O_PATH descriptor's own; a
-+#   change between the two opens moves its key, which still() compares after the read: STILL);
-+#   the DEST identity check after DEST's reopen (the same: one inode).
-+# - not tested, by inspection: certleft's arithmetic error (it leaves `left` empty, which the gate's regex refuses;
-+#   reaching it needs a fake `date +%s` that passes the window gate, which runs first, and fails the cert's);
-+#   s3_unpack.py's per-final unlink of the partial after the link (a failure there is an OSError, which the clean path
-+#   handles: U_CLEAN tests that path).
++# - not tested, by inspection: s3_unpack.py's per-final unlink of the partial after the link (a failure there is an
++#   OSError, which the clean path handles: U_CLEAN tests that path).
++# - out of the threat model (README.md "Threat model"): races by a hostile process running as the same user against our
++#   own DEST or --out (it could edit these scripts or the checkout instead).
  # - not fixed here, a class across every launcher (disclosed in README.md): the GO sha is taken of the launcher's path
  #   while bash reads its open file, so a rename of the launcher during a run is not detected.
  
-@@ -319,9 +308,9 @@
+@@ -319,9 +326,9 @@
          if len(set(defs)) != len(defs):
              print(f"{tf}: repeated test method names {sorted({d for d in defs if defs.count(d) > 1})}", file=sys.stderr)
              return 2

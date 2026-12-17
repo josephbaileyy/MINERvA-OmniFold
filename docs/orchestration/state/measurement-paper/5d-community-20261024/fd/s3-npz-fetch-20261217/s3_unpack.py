@@ -4,8 +4,10 @@
     python3 -I -B s3_unpack.py --jsonl <OUT>/fetch.jsonl --out <new directory>
 
 The pins are this file's own PINS (its environment-bound block). They must equal, row for row, s3_fetch.py's FILES AND
-the committed f1b3-SHA256SUMS lines `<sha256>  gen5d/<name>`, both read from git at HEAD (`git show HEAD:<path>`), never
-from the working tree: an uncommitted edit of either cannot change what is accepted. Exactly the two names of NAMES.
+the committed f1b3-SHA256SUMS lines `<sha256>  gen5d/<name>`, both read from git at HEAD (`git show HEAD:<path>`, with no
+inherited GIT_* variable and no replace objects), never from the working tree: an uncommitted edit of either cannot
+change what is accepted. FILES is read as a literal from the AST; nothing from HEAD is executed. Exactly the two names
+of NAMES. The threat model is README.md's (not a hostile process running as the same user).
 Refused (exit 1; nothing left behind: --out and every name in it are removed) unless ALL hold:
 - the jsonl (read once; everything below uses that one read) ends in exactly
   `CFS-S3FETCH DONE files=2 bytes=<sum of the pinned sizes>`, and every other line is one JSON object;
@@ -21,6 +23,7 @@ Exit 0 = both written and read back; 1 = refused; 2 = usage."""
 from __future__ import annotations
 
 import argparse
+import ast
 import base64
 import binascii
 import hashlib
@@ -51,7 +54,11 @@ class Refused(Exception):
 
 
 def head_text(path: str) -> str:
-    r = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{path}"], capture_output=True)
+    """HEAD:<path> of this checkout: no inherited GIT_* variable (GIT_DIR, GIT_WORK_TREE, ...) and no replace objects"""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["GIT_NO_REPLACE_OBJECTS"] = "1"
+    r = subprocess.run(["git", "--no-replace-objects", "-C", str(REPO), "show", f"HEAD:{path}"], capture_output=True,
+                       env=env)
     if r.returncode != 0:
         raise Refused(f"cannot read HEAD:{path} (git rc {r.returncode})")
     return r.stdout.decode("utf-8")
@@ -62,9 +69,11 @@ def pins() -> list[tuple[str, int, str]]:
     if len(rows) != 2 or tuple(sorted(n for n, _, _ in rows)) != NAMES:
         raise Refused(f"PINS must name exactly {NAMES}")
     t = head_text(HERE.relative_to(REPO).as_posix() + "/s3_fetch.py")
-    ns = {"os": os}
-    exec(t[t.index(B0):t.index(B1)], ns)
-    if [tuple(r) for r in ns["FILES"]] != rows:
+    files = None                    # FILES as a literal from the block's AST: nothing from HEAD is executed
+    for node in ast.parse(t[t.index(B0):t.index(B1)]).body:
+        if isinstance(node, ast.Assign) and [getattr(x, "id", None) for x in node.targets] == ["FILES"]:
+            files = ast.literal_eval(node.value)
+    if files is None or [tuple(r) for r in files] != rows:
         raise Refused("PINS are not s3_fetch.py's FILES at HEAD")
     committed = {}
     for line in head_text(SUMS).splitlines():
@@ -213,9 +222,10 @@ def main(argv=None) -> int:
             HOOK("after-read", a.jsonl)
         data, objs = parse(lines, rows)
         write(a.out, rows, data, objs, made)
-    except (Refused, OSError, UnicodeDecodeError, ValueError) as e:
+    except (Refused, OSError, UnicodeDecodeError, ValueError, SyntaxError) as e:
         clean(made)
-        print(f"S3-UNPACK REFUSED: {e}", file=sys.stderr)
+        left = f"; and {a.out} could not be removed (a human looks)" if a.out in made and os.path.lexists(a.out) else ""
+        print(f"S3-UNPACK REFUSED: {e}{left}", file=sys.stderr)
         return 1
     print(f"S3-UNPACK OK files={len(rows)} out={a.out}")
     return 0

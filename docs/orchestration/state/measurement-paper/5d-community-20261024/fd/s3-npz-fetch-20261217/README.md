@@ -1,9 +1,18 @@
 # S3 GENIE v3 npz fetch from the F1 CFS copy (s3-npz-fetch-20261217)
 
-Owner: tier3-design. Status: **PACKAGE DRAFT, not run.** Read 1 (codex-school, high): FAIL, 3 BLOCKER and 7 MAJOR
-findings, each fixed or disclosed (`reads/read1/dispositions.txt`). Tests after the fixes: 81/81 OK on the fleet. Still
-to come, in order: the delta read of the fixes; the mutant run on an ops slot; the PR; the GO request. No NERSC action
-has been taken for this package.
+Owner: tier3-design. Status: **PACKAGE DRAFT, not run.** Read 1 (codex-school, high): FAIL; each finding fixed or
+disclosed (`reads/read1/dispositions.txt`). Read 2 (the delta read, same reader): FAIL; each finding fixed, tested, or
+put outside the threat model below, with the reason (`reads/read2/dispositions.txt`). Tests after both: 86/86 OK on the
+fleet. Still to come, in order: the director's acceptance of the read-2 dispositions; the mutant run on an ops slot;
+the PR; the GO request. No NERSC action has been taken for this package.
+
+## Threat model
+
+The checks guard against wrong bytes and against any access outside DEST, caused by stale, partial, mis-pinned,
+mis-pathed or concurrently changing files: another run, a stale or edited copy, a wrong path, a file that grows or
+is replaced during the read. They do not claim to hold against a hostile process running as the same user while the
+tool runs, racing our own DEST or `--out`. Such a process could simply edit these scripts or the checkout, so no check
+inside the package can bind it. Read 2 named such races; `reads/read2/dispositions.txt` lists them.
 
 ## Why
 
@@ -51,13 +60,16 @@ and nothing on pscratch. The trace test checks every traced call as an exact mul
     mtime, ctime) and its name's must be unchanged after the read.
   - Closing check: the listing again, the keys of every name read, then a fresh walk: DEST_PARENT must be the
     directory first walked, and DEST's name in it must still be the DEST read (an lstat through the parent's
-    descriptor). These two walks and that lstat are the only accesses not through DEST's descriptor.
-  - Only then does one `{"step": "file", ..., "b64"}` line per file carry the bytes. A failure sends no bytes.
+    descriptor). These two walks, that lstat, and the `/proc/self/fd/<n>` reopens (each of an inode already opened
+    O_PATH and checked) are the only accesses not through DEST's descriptor. DEST's reopen uses O_NOATIME too.
+  - Only then does one `{"step": "file", ..., "b64"}` line per file carry the bytes. A failure before the send sends
+    no bytes; a broken pipe during the send can leave a prefix (see "Disclosed").
   - The last line is `CFS-S3FETCH DONE files=2 bytes=3239816` or `CFS-S3FETCH FAIL <reason>`. Exit 0, 1, or 2 for
     usage.
 - `s3_unpack.py` (local) checks the bytes again and writes them:
   - its own PINS must equal `s3_fetch.py`'s FILES and the f1b3-SHA256SUMS lines, both read with `git show HEAD:`, so
-    an uncommitted edit changes nothing; exactly the two names;
+    an uncommitted edit changes nothing (no inherited GIT_* variable, no replace objects; FILES is read as a literal
+    from the AST, and nothing from HEAD is executed); exactly the two names;
   - the jsonl is read once; it must end in the DONE line; only `file` lines carry `b64`; each `file` line must follow
     a `verified` line for the same pin and carry the pin's size and sha256;
   - strict base64; the decoded bytes must be the pin;
@@ -65,7 +77,7 @@ and nothing on pscratch. The trace test checks every traced call as an exact mul
     its name with its descriptor still open; the name must then be that descriptor's inode;
   - then `FETCHED-SHA256SUMS` and `fetch-meta.jsonl` (the validated lines, each `b64` replaced by its length), and a
     read-back that must find the same inode and the pin;
-  - on any refusal, `--out` and every name in it are removed.
+  - on any refusal, `--out` and every name in it are removed; if that fails, the refusal says so ("a human looks").
 - `connect_s3_fetch.sh` is the launcher, ported from `../f1-copy-20261215/connect_f1_copy.sh`:
   - one mode, `fetch`; the token family `S3NPZFETCH`; WALL 600 s; remote `timeout -k 10 300`; one attached connect;
   - every F1 gate, unchanged: GO sha, script pin, power predicate, cov2d window rev 13 with families `-`, cert gate in
@@ -73,13 +85,13 @@ and nothing on pscratch. The trace test checks every traced call as an exact mul
 - `make_s3_fetch.py` fills `SCRIPT_SHA`. `--check` verifies the fill, no CR, and mode exactly 0755. `--diff` writes
   `port-vs-f1copy.diff`, the diff of the 5 ported files against the F1 package at
   `1a0038290c6b48b5d375fb909685f6c6d87993de`. `s3_unpack.py` is new and has no counterpart there.
-- `test_s3_fetch.py` has 81 tests: Records; Fence (the protected union plus the 36; an AST rule allowing no write call
+- `test_s3_fetch.py` has 86 tests: Records; Fence (the protected union plus the 36; an AST rule allowing no write call,
   and only the descriptor forms above); Generator; Fetch (fixtures: a symlink, FIFO, hard link or other owner at a
   name, a `..` component, an oversized sums file, a replacement mid-read, DEST or its parent swapped before the close,
   a record rewritten before the close, an exact traced run); Unpack (a fixture git repo; hooks for a swapped partial,
   a planted partial, a replaced final, a re-written jsonl, a failure mid-write); and Launcher (fake ssh, ssh-keygen,
   pmset, date and mkdir; umask 022 inherited, so a missing `umask 077` shows).
-- `mutants_s3_fetch.py` holds 88 named mutants (fetch 29, unpack 21, connect 34, make 4) with the F1 runner and
+- `mutants_s3_fetch.py` holds 96 named mutants (fetch 30, unpack 24, connect 37, make 5) with the F1 runner and
   scoring. Its "Not mutants" list gives the reason for each gate without one.
 
 ## Fence
@@ -94,7 +106,7 @@ and nothing on pscratch. The trace test checks every traced call as an exact mul
 
 ## Order of work
 
-1. Tests, dev scale under an ops clear: 61 OK at 34d61826; **81 OK** after the read-1 fixes.
+1. Tests, dev scale under an ops clear: 61 OK at 34d61826; 81 OK after the read-1 fixes; **86 OK** after read 2's.
 2. Commit and push; MANIFEST.
 3. One critical read, P01-gated, through `bash ~/director-tools/hub/outside_read.sh <packet> <record> -- <argv>`
    (codex-school, HIGH floor), before the mutants (FC3). Commit p01-filter.txt and packet-manifest.txt with it. The

@@ -11,9 +11,11 @@ O_NOFOLLOW, from "/" (the walk is made twice: at the start and again in the clos
 included, is first opened O_PATH | O_NOFOLLOW (no data access, no atime) and checked on that descriptor (DEST: a
 directory of ours; a file: one regular file of ours with one link, within its size bound) BEFORE it is reopened for
 reading through /proc/self/fd/<n>, which reopens that same inode (a name swapped between the two opens cannot redirect
-the read). File reads use O_NOATIME (our own files). The only accesses not through DEST's descriptor are the two walks
-and the closing check's lstat of DEST's own name through DEST_PARENT's descriptor. DEST is listed twice (it is our own
-copy directory, not a protected path).
+the read). Reads use O_NOATIME (our own files and directory). The only accesses not through DEST's descriptor are the
+two walks, the closing check's lstat of DEST's own name through DEST_PARENT's descriptor, and the /proc/self/fd/<n>
+reopens, each of an inode already opened O_PATH and checked. DEST is listed twice (it is our own copy directory, not a
+protected path). The threat model is README.md's: stale, partial, mis-pinned or concurrently changing files and any path
+outside DEST, not a hostile process running as the same user.
 For each of the two files (FILES, the pins: name, size, sha256, as committed in f1b3-SHA256SUMS and in
 ../f1-copy-20261215/f1_copy.py):
 - its record `<name>.sha256` (through DEST's descriptor; one regular file of ours with one link, at most 4096 bytes by
@@ -137,13 +139,15 @@ def read_named(name, limit, size=None):
     try:
         s = opened_regular(pfd, p, limit, size)
         k = key(s)
+        if HOOK:
+            HOOK("before-reopen", name)
         try:
             fd = reopen(pfd, os.O_RDONLY | NOATIME | os.O_NONBLOCK)
         except OSError as e:
             end(1, "%s cannot be reopened for reading (%s)" % (p, e))
         try:
-            if key(os.fstat(fd)) != k:
-                end(1, "%s was replaced or changed while it was read" % p)
+            if key(os.fstat(fd)) != k:     # the same inode; a write or growth since the check moves its key
+                end(1, "%s changed between its check and its reopen" % p)
             if HOOK:
                 HOOK("in-read", name)
             raw = b""
@@ -198,11 +202,9 @@ def main():
         s = os.fstat(lfd)
         if not stat.S_ISDIR(s.st_mode) or s.st_uid != UID:
             end(1, "%s is not our directory" % DEST)
-        DFD[0] = reopen(lfd, os.O_RDONLY | os.O_DIRECTORY)
+        DFD[0] = reopen(lfd, os.O_RDONLY | os.O_DIRECTORY | NOATIME)
     finally:
         os.close(lfd)
-    if (os.fstat(DFD[0]).st_ino, os.fstat(DFD[0]).st_dev) != (s.st_ino, s.st_dev):
-        end(1, "%s changed between its check and its open" % DEST)
     got = sorted(os.listdir(DFD[0]))
     if got != WANT:
         end(1, "%s holds %s beyond or short of the F1 copy's %d names" % (DEST, sorted(set(got) ^ set(WANT)), len(WANT)))

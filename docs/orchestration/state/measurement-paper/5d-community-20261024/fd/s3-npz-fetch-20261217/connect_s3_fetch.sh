@@ -101,7 +101,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SCRIPT=$HERE/s3_fetch.py
-SCRIPT_SHA=d6a489ee92f5afa72ab706507c688f8fa47b8bda49d6b2516edee683a08f96df
+SCRIPT_SHA=0df48658c3fe025061bad397417c1f086b72564ec5ed55810c8925b4c15f879b
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 [ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch [--check-only]"; exit 2; }
 FLAG=${4:-}
