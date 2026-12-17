@@ -838,6 +838,12 @@ docs/orchestration/install_agent_notifications.py	tracked	MACHINE	script			gener
 docs/orchestration/launch_suites.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/live_doc_indexed.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/login-pins-mutants-run1.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/login-pins-mutants-run2.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/login-pins-reads/read1-20261217/codex-school-report.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/login-pins-reads/read1-20261217/p01-filter.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/login-pins-reads/read1-20261217/packet-manifest.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/login-pins-reads/read1-20261217/prompt.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/login-pins-reads/read1-20261217/record.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/login-pins.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
 docs/orchestration/m1m6_expected_differences.json	tracked	MACHINE	machine-data			generated		exact-path-only	no
 docs/orchestration/measure_k0_farend_f1b_f17b.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
