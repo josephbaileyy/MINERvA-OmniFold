@@ -17,6 +17,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -516,48 +517,89 @@ class RerunFetch(unittest.TestCase):
             self.assertEqual(src.count(f"  {kind}) RR=$'{want}' ;;\n"), 1, kind)
         self.assertEqual([a for a, _, _ in self.rows("smoke")], ["ms_tune_v1", "ms_closure_tune_v1"])
         self.assertEqual(len(self.rows("submit")), 6)
-        self.assertLess(src.index('echo "== RERUN-CHECK"'), src.index('echo "== MANIFEST'))
+        self.assertLess(src.index('echo "== RERUN-CHECK $RS"'), src.index('echo "== MANIFEST'))
+
+    def stamp_dir(self, pw, r):
+        """The ONE rerun/<UTC>/ this fetch made, named in its ``== RERUN-CHECK <UTC>`` line."""
+        st = re.findall(r"(?m)^== RERUN-CHECK ([0-9]{8}T[0-9]{6}Z)$", r.stdout)
+        self.assertEqual(len(st), 1, r.stdout[-2000:])
+        return pw / "rerun" / st[0], st[0]
 
     def test_smoke_rerun_passes_and_prints_each_record(self):
         pw, script = self.make_pw("smoke")
+        for a, _, _ in self.rows("smoke"):          # a main-pass done marker, printed by the section
+            (pw / "main" / a / f"RUN-pvl_unfold-x-1-{len(a)}.done").write_text(f"done {a}\n")
         r = self.fetch(script, "smoke")
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
+        rd, st = self.stamp_dir(pw, r)
         for a, p, _ in self.rows("smoke"):
             self.assertIn(f"rerun {a} rc=0\n", r.stdout)
-            doc = json.loads((pw / "rerun" / f"{a}.json").read_text())
+            doc = json.loads((rd / f"{a}.json").read_text())
             self.assertEqual((doc["schema"], doc["pass"], doc["n_checked"], doc["member_set"]),
                              ("ensemble-rerun/1", True, 1, {"missing": [], "extra": []}))
-            self.assertEqual((pw / "rerun" / f"{a}.manifest").read_text(),
+            self.assertEqual(doc["rows"][0]["remade_sha256"], hashlib.sha256((pw / "main" / a / p).read_bytes()).hexdigest())
+            self.assertIsInstance(doc["rows"][0]["a3"], dict)
+            self.assertEqual((rd / f"{a}.manifest").read_text(),
                              f"{p}\t{hashlib.sha256((pw / 'refs/pscratch/sd/j/josephrb/pv-ladder-20261024/products' / p).read_bytes()).hexdigest()}\n")
-            sha = hashlib.sha256((pw / "rerun" / f"{a}.json").read_bytes()).hexdigest()
-            self.assertIn(f"== FILE {pw}/rerun/{a}.json sha256={sha} ", r.stdout)
-            self.assertRegex(r.stdout, re.escape(f"{sha}\t") + r"[0-9]+\t" + re.escape(f"rerun/{a}.json") + "\n")
+            sha = hashlib.sha256((rd / f"{a}.json").read_bytes()).hexdigest()
+            self.assertIn(f"== FILE {rd}/{a}.json sha256={sha} ", r.stdout)
+            self.assertRegex(r.stdout, re.escape(f"{sha}\t") + r"[0-9]+\t" + re.escape(f"rerun/{st}/{a}.json") + "\n")
+            dm = pw / "main" / a / f"RUN-pvl_unfold-x-1-{len(a)}.done"
+            self.assertIn(f"== FILE {dm} sha256={hashlib.sha256(dm.read_bytes()).hexdigest()} ", r.stdout)
 
-    def test_a_second_fetch_recomputes_nothing(self):
+    def test_a_second_fetch_recomputes_into_a_new_dir_and_leaves_the_first(self):
         pw, script = self.make_pw("smoke")
-        self.assertEqual(self.fetch(script, "smoke").returncode, 0)
-        before = {f.name: (f.read_bytes(), f.stat().st_mtime_ns) for f in (pw / "rerun").iterdir()}
-        r = self.fetch(script, "smoke")
-        self.assertEqual(r.returncode, 0)
-        self.assertIn("rerun/ exists (an earlier fetch made it): printed below, not recomputed\n", r.stdout)
-        self.assertNotIn(" rc=", r.stdout.split("== RERUN-CHECK")[1].split("== FILE")[0])
-        self.assertEqual({f.name: (f.read_bytes(), f.stat().st_mtime_ns) for f in (pw / "rerun").iterdir()}, before)
+        r1 = self.fetch(script, "smoke")
+        self.assertEqual(r1.returncode, 0)
+        rd1, _ = self.stamp_dir(pw, r1)
+        before = {f.name: (f.read_bytes(), f.stat().st_mtime_ns) for f in rd1.iterdir()}
+        time.sleep(1.1)
+        r2 = self.fetch(script, "smoke")
+        self.assertEqual(r2.returncode, 0, r2.stdout[-2000:])
+        rd2, _ = self.stamp_dir(pw, r2)
+        self.assertNotEqual(rd1, rd2)
+        self.assertEqual(sorted(re.findall(r"(?m)^rerun (\w+) rc=0$", r2.stdout)), ["ms_closure_tune_v1", "ms_tune_v1"])
+        self.assertEqual({f.name: (f.read_bytes(), f.stat().st_mtime_ns) for f in rd1.iterdir()}, before)
+        self.assertNotIn(f"== FILE {rd1}/", r2.stdout)       # only this fetch's records are printed
+
+    def test_a_product_that_changed_after_a_pass_is_compared_again(self):
+        pw, script = self.make_pw("smoke")
+        r1 = self.fetch(script, "smoke")
+        self.assertEqual(r1.returncode, 0)
+        import numpy as np
+        p = pw / "main/ms_tune_v1/L-5D-PV_e_tune_v1.npz"
+        np.savez(p, x=np.arange(4.0) + 5.0, meta=np.load(p, allow_pickle=True)["meta"])
+        time.sleep(1.1)
+        r2 = self.fetch(script, "smoke")
+        rd2, _ = self.stamp_dir(pw, r2)
+        self.assertEqual(r2.returncode, 0, r2.stdout[-2000:])
+        self.assertRegex(r2.stdout, r"(?m)^rerun ms_tune_v1 rc=9$")
+        self.assertIs(json.loads((rd2 / "ms_tune_v1.json").read_text())["pass"], False)
 
     def test_an_attempt_without_its_product_is_skipped(self):
         pw, script = self.make_pw("smoke", present={"ms_tune_v1"})
         r = self.fetch(script, "smoke")
         self.assertEqual(r.returncode, 0, r.stdout[-2000:])
         self.assertIn("rerun ms_closure_tune_v1: no main-pass product L-5D-PV_e_closure_tune_v1.npz\n", r.stdout)
-        self.assertEqual(sorted(f.name for f in (pw / "rerun").iterdir()),
-                         ["ms_tune_v1.json", "ms_tune_v1.log", "ms_tune_v1.manifest"])
+        rd, _ = self.stamp_dir(pw, r)
+        self.assertEqual(sorted(f.name for f in rd.iterdir()), ["ms_tune_v1.json", "ms_tune_v1.log", "ms_tune_v1.manifest"])
 
     def test_a_product_that_differs_is_a_failed_rerun_not_a_fetch_error(self):
         pw, script = self.make_pw("smoke", differ={"ms_closure_tune_v1"})
         r = self.fetch(script, "smoke")
         self.assertEqual(r.returncode, 0, r.stdout[-2000:])
         self.assertIn("rerun ms_tune_v1 rc=0\n", r.stdout)
-        self.assertRegex(r.stdout, r"rerun ms_closure_tune_v1 rc=[1-9][0-9]*\n")
-        self.assertIs(json.loads((pw / "rerun/ms_closure_tune_v1.json").read_text())["pass"], False)
+        self.assertIn("rerun ms_closure_tune_v1 rc=9\n", r.stdout)
+        rd, _ = self.stamp_dir(pw, r)
+        self.assertIs(json.loads((rd / "ms_closure_tune_v1.json").read_text())["pass"], False)
+
+    def test_a_comparison_that_did_not_complete_is_a_fetch_error(self):
+        pw, script = self.make_pw("smoke")
+        (pw / "refs/pscratch/sd/j/josephrb/pv-ladder-20261024/products/L-5D-PV_e_closure_tune_v1.npz").unlink()
+        r = self.fetch(script, "smoke")
+        self.assertEqual(r.returncode, 3, r.stdout[-2000:])
+        self.assertRegex(r.stdout, r"(?m)^FETCH-ERROR rerun ms_closure_tune_v1 did not complete \(rc [0-9]+\)$")
+        self.assertIn("rerun ms_tune_v1 rc=0\n", r.stdout)
 
     def test_submit_reruns_all_six(self):
         pw, script = self.make_pw("submit")
@@ -574,6 +616,7 @@ class RerunFetch(unittest.TestCase):
         self.assertEqual(r.returncode, 3)
         self.assertIn("FETCH-ERROR rerun is a link or not a directory\n", r.stdout)
         self.assertEqual(list(other.iterdir()), [])
+        self.assertNotIn("rerun ms_", r.stdout)
 
 
 if __name__ == "__main__":

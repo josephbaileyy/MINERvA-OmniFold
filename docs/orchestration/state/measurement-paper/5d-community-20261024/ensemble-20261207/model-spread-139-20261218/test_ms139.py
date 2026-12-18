@@ -196,6 +196,26 @@ class InputRefusals(unittest.TestCase):
             mod.writer_argv(a, files, ratios["genie_mec"])
         self.assertIn(f"--npz {npz} is not one 135 read at its pin", str(cm.exception))
 
+    def test_a_135_row_with_a_second_input_in_the_equals_form(self):
+        mod = load_139()
+        files, ratios = mod.inputs()
+        a = copy.deepcopy(rows135()[1])
+        k = a["cmd"].index("--")
+        a["cmd"].insert(k + 1, "--bkg=" + a["cmd"][a["cmd"].index("--npz") + 1])
+        with self.assertRaises(mod.Refused) as cm:
+            mod.writer_argv(a, files, ratios["genie_mec"])
+        self.assertIn("in the --opt=value form", str(cm.exception))
+
+    def test_a_135_row_naming_an_input_digest_twice(self):
+        mod = load_139()
+        files, ratios = mod.inputs()
+        a = copy.deepcopy(rows135()[1])
+        npz_pin = a["cmd"][a["cmd"].index("--expect-npz-sha256") + 1]
+        a["cmd"] += ["--note", "x" + npz_pin]
+        with self.assertRaises(mod.Refused) as cm:
+            mod.writer_argv(a, files, ratios["genie_mec"])
+        self.assertIn("is not one 135 read at its pin", str(cm.exception))
+
     def test_a_work_dir_of_the_135_package(self):
         mod = with_fixture(load_139(), fixture_s_out(load_139()))
         mod.MODES = dict(mod.MODES, smoke=("enspilotns", "ensemble-ms-smoke-20261212", *mod.MODES["smoke"][2:]))
@@ -204,31 +224,54 @@ class InputRefusals(unittest.TestCase):
         self.assertIn("a 139 work dir or job prefix is the 135 package's", str(cm.exception))
 
 
-def fixture_s_out(mod, mutate=None):
-    """A 135 submit fetch's s.out as fetch_ms.sh prints it: FILE sections of the two rerun-checks, then the MANIFEST
-    with the two done markers, then end= rc=0. ``mutate(parts)`` edits the parts before they are joined."""
-    ref = {a["attempt"]: a for a in rows135()}
-    parts = {"files": [], "manifest": [], "tail": "end=2026-12-18T19:00:00Z rc=0\n", "docs": {}}
-    jobs = {"ms_genie_mec": "64000001-111", "ms_closure_nuwro": "64000001-222"}
-    for i, att in enumerate(ref):                      # all six rows: done markers and rerun-checks (C-BIND-CLASS)
-        a, job = ref[att], jobs.get(att, f"64000001-{300 + i}")
-        done = f"main/{att}/RUN-pvl_unfold-{a['product'][:-4]}-{job}.done"
-        db = f"done {att}\n".encode()
-        doc = {"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1, "member_set": {"missing": [], "extra": []},
-               "rows": [{"product": a["product"], "pass": True, "saved_sha256": a["reference_tape"]["sha256"]}]}
-        parts["docs"][att] = doc
-        parts["manifest"] += [[sha(db), len(db), done]]
-    if mutate:
-        mutate(parts)
-    for att, doc in parts["docs"].items():
-        rb = json.dumps(doc, indent=1).encode()
-        parts["manifest"].append([sha(rb), len(rb), f"rerun/{att}.json"])
-        parts["files"].append(f"== FILE {PW135}/rerun/{att}.json sha256={sha(rb)} bytes={len(rb)}\n{rb.decode()}\n")
-    if mutate:
-        mutate(parts)
-    return ("host=login01 start=2026-12-18T18:58:00Z\nmain job 64000001\n" + "".join(parts["files"])
+def receipt_model():
+    """A 135 submit fetch as fetch_ms.sh's sections print it, as data: the main job, the RERUN-CHECK stamp, and per row
+    its main-pass product digest, run record, done marker and rerun-check. Every row has all four (C-BIND-CLASS)."""
+    model = {"job": "64000001", "repeat_job": "64000002", "stamp": "20261218T190000Z",
+             "tail": "end=2026-12-18T19:00:00Z rc=0\n", "rows": {}, "extra": [], "edit": None}
+    for i, a in enumerate(rows135()):
+        att = a["attempt"]
+        stem = a["product"][:-4]
+        rec = f"ensemble-union/RUN-pvl_unfold-{stem}-64000001-{100 + i}.json"
+        prod_sha, rec_sha = sha(f"product {att}".encode()), sha(f"record {att}".encode())
+        model["rows"][att] = {
+            "product": a["product"], "product_sha": prod_sha, "record": rec, "record_sha": rec_sha,
+            "done": f"RUN-pvl_unfold-{stem}-64000001-{100 + i}.done",
+            "marker": {"schema": "ensemble-capture/1", "verdict": "PASS", "run_record": rec,
+                       "products": {a["product"]: prod_sha, rec: rec_sha}, "sha256sums": "x", "sha256sums_sha256": "0" * 64},
+            "rerun": {"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1,
+                      "member_set": {"missing": [], "extra": []},
+                      "rows": [{"product": a["product"], "pass": True, "saved_sha256": a["reference_tape"]["sha256"],
+                                "remade_sha256": prod_sha, "a3": {}}]}}
+    return model
+
+
+def render(model):
+    files, manifest = [], [list(x) for x in model["extra"]]
+    for att, r in model["rows"].items():
+        manifest += [[r["product_sha"], 99, f"main/{att}/{r['product']}"], [r["record_sha"], 77, f"main/{att}/{r['record']}"]]
+        if r["marker"] is not None:
+            mb = json.dumps(r["marker"], indent=1).encode()
+            manifest.append([sha(mb), len(mb), f"main/{att}/{r['done']}"])
+            files.append(f"== FILE {PW135}/main/{att}/{r['done']} sha256={sha(mb)} bytes={len(mb)}\n{mb.decode()}\n")
+    for att, r in model["rows"].items():
+        if r["rerun"] is not None:
+            rb = json.dumps(r["rerun"], indent=1).encode()
+            rel = f"rerun/{model['stamp']}/{att}.json"
+            manifest.append([sha(rb), len(rb), rel])
+            files.append(f"== FILE {PW135}/{rel} sha256={sha(rb)} bytes={len(rb)}\n{rb.decode()}\n")
+    text = (f"host=login01 start=2026-12-18T18:58:00Z\nmain job {model['job']}\nrepeat job {model['repeat_job']}\n"
+            f"== RERUN-CHECK {model['stamp']}\n" + "".join(files)
             + "== MANIFEST (every file under PW except the deploy)\n"
-            + "".join(f"{d}\t{n}\t{p}\n" for d, n, p in sorted(parts["manifest"], key=lambda r: r[2])) + parts["tail"])
+            + "".join(f"{d}\t{n}\t{p}\n" for d, n, p in sorted(manifest, key=lambda r: r[2])) + model["tail"])
+    return model["edit"](text) if model["edit"] else text
+
+
+def fixture_s_out(mod=None, mutate=None):
+    model = receipt_model()
+    if mutate:
+        mutate(model)
+    return render(model)
 
 
 def with_fixture(mod, s_out):
@@ -249,76 +292,140 @@ def with_fixture(mod, s_out):
 
 
 class Validation(unittest.TestCase):
-    """make_ms139.validation() on synthetic receipts: what it takes, and each refusal."""
+    """make_ms139.validation() on synthetic receipts: what it takes, and each refusal (read r1 B2, B3, minors)."""
 
     def val(self, mutate=None):
-        mod = with_fixture(load_139(), fixture_s_out(load_139(), mutate))
+        mod = with_fixture(load_139(), fixture_s_out(None, mutate))
         return mod.validation(rows135()), mod
 
     def test_reads_the_done_markers_and_rerun_checks(self):
         val, _ = self.val()
         self.assertEqual(sorted(val), ["closure", "data"])
-        self.assertRegex(val["data"][0], re.escape(f"{PW135}/main/ms_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-")
-                         + r"64000001-111\.done$")
-        self.assertEqual(val["closure"][2], f"{PW135}/rerun/ms_closure_nuwro.json")
-        self.assertEqual(sha(b"done ms_genie_mec\n"), val["data"][1])
+        self.assertEqual(val["data"][0], f"{PW135}/main/ms_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-64000001-101.done")
+        self.assertEqual(val["closure"][2], f"{PW135}/rerun/20261218T190000Z/ms_closure_nuwro.json")
+        m = receipt_model()["rows"]["ms_genie_mec"]["marker"]
+        self.assertEqual(val["data"][1], sha(json.dumps(m, indent=1).encode()))
 
     def refuses(self, mutate, text):
-        mod = with_fixture(load_139(), fixture_s_out(load_139(), mutate))
+        mod = with_fixture(load_139(), fixture_s_out(None, mutate))
         with self.assertRaises(mod.Refused) as cm:
             mod.validation(rows135())
         self.assertIn(text, str(cm.exception))
 
+    def row(self, att, key, value):
+        def f(m):
+            m["rows"][att][key] = value
+        return f
+
+    def rerun_row(self, att, key, value):
+        def f(m):
+            if value is KeyError:
+                del m["rows"][att]["rerun"]["rows"][0][key]
+            else:
+                m["rows"][att]["rerun"]["rows"][0][key] = value
+        return f
+
     def test_a_fetch_that_did_not_end_rc0(self):
-        self.refuses(lambda p: p.__setitem__("tail", "end=2026-12-18T19:00:00Z rc=3\n"), "did not end rc=0")
+        self.refuses(lambda m: m.__setitem__("tail", "end=2026-12-18T19:00:00Z rc=3\n"), "did not end rc=0")
 
     def test_a_rerun_that_failed(self):
-        self.refuses(lambda p: p["docs"]["ms_genie_mec"].__setitem__("pass", False), "is not a PASS ensemble-rerun/1")
+        self.refuses(lambda m: m["rows"]["ms_genie_mec"]["rerun"].__setitem__("pass", False), "is not a PASS ensemble-rerun/1")
 
     def test_a_rerun_against_another_reference(self):
-        self.refuses(lambda p: p["docs"]["ms_closure_nuwro"]["rows"][0].__setitem__("saved_sha256", "0" * 64),
-                     "is not a PASS ensemble-rerun/1")
+        self.refuses(self.rerun_row("ms_closure_nuwro", "saved_sha256", "0" * 64), "is not a PASS ensemble-rerun/1")
 
     def test_a_rerun_with_a_missing_member(self):
-        self.refuses(lambda p: p["docs"]["ms_genie_mec"].__setitem__("member_set", {"missing": ["x.npz"], "extra": []}),
-                     "is not a PASS ensemble-rerun/1")
+        self.refuses(lambda m: m["rows"]["ms_genie_mec"]["rerun"].__setitem__(
+            "member_set", {"missing": ["x.npz"], "extra": []}), "is not a PASS ensemble-rerun/1")
 
-    def test_two_done_markers(self):
-        def two(p):
-            if not p["files"]:
-                p["manifest"].append(["a" * 64, 3, "main/ms_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-9-9.done"])
-        self.refuses(two, "2 main-pass done markers of ms_genie_mec")
+    def test_a_rerun_of_another_product_than_the_listed_one(self):
+        self.refuses(self.rerun_row("ms_gibuu", "remade_sha256", "c" * 64), "rerun/20261218T190000Z/ms_gibuu.json is not")
 
-    def test_a_repeat_pass_done_marker_is_not_the_validation(self):
-        def repeat(p):
-            if not p["files"]:
-                for row in p["manifest"]:
-                    row[2] = row[2].replace("main/ms_genie_mec/", "repeat/ms_genie_mec/")
-        self.refuses(repeat, "0 main-pass done markers of ms_genie_mec")
+    def test_a_rerun_without_remade_digest(self):
+        self.refuses(self.rerun_row("ms_nuwro", "remade_sha256", KeyError), "ms_nuwro.json is not a PASS")
+
+    def test_a_rerun_without_a_comparator_record(self):
+        self.refuses(self.rerun_row("ms_tune_v1", "a3", KeyError), "ms_tune_v1.json is not a PASS")
+
+    def test_a_rerun_that_accepted_a_pins_relocation(self):
+        self.refuses(self.rerun_row("ms_genie_mec", "a3", {"pins_pair": ["a", "b"]}), "ms_genie_mec.json is not a PASS")
 
     def test_a_non_validation_row_that_did_not_reproduce(self):
-        self.refuses(lambda p: p["docs"]["ms_gibuu"].__setitem__("pass", False),
-                     "rerun/ms_gibuu.json is not a PASS ensemble-rerun/1")
+        self.refuses(lambda m: m["rows"]["ms_gibuu"]["rerun"].__setitem__("pass", False),
+                     "rerun/20261218T190000Z/ms_gibuu.json is not a PASS ensemble-rerun/1")
 
     def test_a_non_validation_row_without_a_rerun_check(self):
-        self.refuses(lambda p: p["docs"].pop("ms_tune_v1", None), "lists no rerun/ms_tune_v1.json")
+        self.refuses(self.row("ms_tune_v1", "rerun", None), "lists no rerun/20261218T190000Z/ms_tune_v1.json")
 
     def test_no_rerun_check(self):
-        self.refuses(lambda p: p["docs"].pop("ms_closure_nuwro", None), "lists no rerun/ms_closure_nuwro.json")
+        self.refuses(self.row("ms_closure_nuwro", "rerun", None), "lists no rerun/20261218T190000Z/ms_closure_nuwro.json")
+
+    def test_two_rerun_check_sections(self):
+        self.refuses(lambda m: m.__setitem__("edit", lambda t: t.replace("== MANIFEST", "== RERUN-CHECK 20261218T180000Z\n== MANIFEST")),
+                     "2 RERUN-CHECK sections")
 
     def test_a_file_section_whose_bytes_are_not_its_digest(self):
-        def bad(p):
-            if p["files"]:
-                p["files"][0] = p["files"][0].replace('"n_checked": 1', '"n_checked": 2')
-        self.refuses(bad, "does not hash to its digest")
+        self.refuses(lambda m: m.__setitem__("edit", lambda t: t.replace('"n_checked": 1', '"n_checked": 2', 1)),
+                     "does not hash to its digest")
 
     def test_a_manifest_digest_no_file_section_carries(self):
-        def bad(p):
-            if p["files"]:
-                for row in p["manifest"]:
-                    if row[2] == "rerun/ms_genie_mec.json":
-                        row[0] = "b" * 64
-        self.refuses(bad, "not one FILE section of rerun/ms_genie_mec.json")
+        def bad(m):
+            m["rows"]["ms_genie_mec"]["rerun"] = None
+            m["extra"].append(["b" * 64, 5, "rerun/20261218T190000Z/ms_genie_mec.json"])
+        self.refuses(bad, "not one FILE section of rerun/20261218T190000Z/ms_genie_mec.json")
+
+    def test_a_done_marker_beside_another_main_marker(self):
+        self.refuses(lambda m: m["extra"].append(["a" * 64, 3, "main/ms_genie_mec/RUN-pvl_unfold-other-64000001-9.done"]),
+                     "not exactly one main-pass done marker of ms_genie_mec")
+
+    def test_a_file_header_digest_that_is_not_the_manifests(self):
+        def bad(m):
+            m["edit"] = lambda t: re.sub(r"(== FILE \S+/rerun/20261218T190000Z/ms_gibuu\.json sha256=)[0-9a-f]{64}",
+                                         lambda x: x.group(1) + "d" * 64, t)
+        self.refuses(bad, "not one FILE section of rerun/20261218T190000Z/ms_gibuu.json at its MANIFEST digest and size")
+
+    def test_a_file_header_size_that_is_not_the_manifests(self):
+        def bad(m):
+            m["edit"] = lambda t: re.sub(r"(== FILE \S+/rerun/20261218T190000Z/ms_gibuu\.json sha256=[0-9a-f]{64} bytes=)[0-9]+",
+                                         lambda x: x.group(1) + "7", t)
+        self.refuses(bad, "not one FILE section of rerun/20261218T190000Z/ms_gibuu.json at its MANIFEST digest and size")
+
+    def test_two_done_markers(self):
+        self.refuses(lambda m: m["extra"].append(["a" * 64, 3, "main/ms_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-64000001-9.done"]),
+                     "not exactly one main-pass done marker of ms_genie_mec")
+
+    def test_a_done_marker_of_the_repeat_job(self):
+        self.refuses(self.row("ms_genie_mec", "done", "RUN-pvl_unfold-L-5D-PV_e_genie_mec-64000002-101.done"),
+                     "not exactly one main-pass done marker of ms_genie_mec, of main job 64000001")
+
+    def test_a_repeat_pass_done_marker_is_not_the_validation(self):
+        def repeat(m):
+            m["edit"] = lambda t: t.replace("main/ms_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-64000001-101.done",
+                                            "repeat/ms_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-64000001-101.done")
+        self.refuses(repeat, "not exactly one main-pass done marker of ms_genie_mec")
+
+    def test_a_done_marker_no_file_section_carries(self):
+        def bad(m):
+            m["rows"]["ms_closure_nuwro"]["marker"] = None
+            m["extra"].append(["e" * 64, 9, "main/ms_closure_nuwro/" + m["rows"]["ms_closure_nuwro"]["done"]])
+        self.refuses(bad, "not one FILE section of main/ms_closure_nuwro/")
+
+    def test_a_done_marker_whose_verdict_is_fail(self):
+        self.refuses(lambda m: m["rows"]["ms_genie_mec"]["marker"].__setitem__("verdict", "FAIL"), "is not a PASS done marker")
+
+    def test_a_done_marker_of_another_product(self):
+        self.refuses(lambda m: m["rows"]["ms_closure_nuwro"]["marker"]["products"].__setitem__(
+            "L-5D-PV_e_closure_nuwro.npz", "f" * 64), "is not a PASS done marker")
+
+    def test_a_done_marker_of_another_run_record(self):
+        def bad(m):
+            r = m["rows"]["ms_genie_mec"]
+            r["marker"]["products"][r["record"]] = "f" * 64
+        self.refuses(bad, "is not a PASS done marker")
+
+    def test_a_done_marker_naming_another_run_record(self):
+        self.refuses(lambda m: m["rows"]["ms_genie_mec"]["marker"].__setitem__("run_record", "ensemble-union/RUN-x.json"),
+                     "is not a PASS done marker")
 
 
 class GeneratedWithValidation(unittest.TestCase):
@@ -331,11 +438,13 @@ class GeneratedWithValidation(unittest.TestCase):
             raise unittest.SkipTest(f"job files or validation-135.txt exist: {present}")
         mod = with_fixture(load_139(), fixture_s_out(load_139()))
         cls.val = mod.validation(rows135())
-        created = []
+        created, saved = [], {}         # every file written here is removed or restored (read r1: never left changed)
         try:
             pending, fm_build = mod.build()
             for p, b in pending.items():
-                if not p.exists():
+                if p.exists():
+                    saved[p] = p.read_bytes()
+                else:
                     created.append(p)
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_bytes(b)
@@ -344,6 +453,8 @@ class GeneratedWithValidation(unittest.TestCase):
         finally:
             for p in created:
                 p.unlink()
+            for p, b in saved.items():
+                p.write_bytes(b)
             if (HERE / "tables").exists() and not any((HERE / "tables").iterdir()):
                 (HERE / "tables").rmdir()
         cls.table = json.loads(cls.out["tables/model-spread-139.json"])
@@ -379,26 +490,31 @@ class GeneratedWithValidation(unittest.TestCase):
             self.assertEqual({k: b[k] for k in same}, same)
             self.assertEqual(set(b), set(a) - {"reference_tape"})
             self.assertEqual(b["producer_commit"], "ee299e106ca0a79fc5710666a9bcb3a9587f4677")
-        self.assertEqual(self.val["data"][2], f"{PW135}/rerun/ms_genie_mec.json")
+        self.assertEqual(self.val["data"][2], f"{PW135}/rerun/20261218T190000Z/ms_genie_mec.json")
 
     def test_the_wrapper_accepts_each_rows_head_manifest_roster_and_inputs(self):
         for b in self.table["attempts"]:
-            cmd = [t.replace("{W}", str(REPO)).replace("{PROD}", "/P").replace("{OUT}", "/O/" + b["attempt"])
-                   for t in b["cmd"]]
-            refs, w, opts = cap.split_run_args(cmd[2:])
-            self.assertEqual((refs, opts["reference_free"], opts["definition"]), ([], True, "139"))
-            role = "closure" if "--closure" in w else "data"
-            mode = cap.RunMode(opts, refs, writer="pvl_unfold", role=role)    # parses the pinned input manifest
-            raw = cap._pinned(opts["roster"], opts["expect_roster_sha256"], "the frozen roster")
-            row = ec.roster_row(raw, "139", "pvl_unfold", b["product"][:-4], cap.argv_sha256(w))
-            self.assertEqual(row["class"], "model spread")
-            cap.check_class(row["class"], "pvl_unfold")
-            used = []
-            for opt in ("--npz", "--bkg", "--ratio"):
-                e = ec.match_input(w[w.index(opt) + 1], mode.entries)
-                self.assertEqual(e["sha256"], w[w.index("--expect-" + opt.lstrip("-") + "-sha256") + 1])
-                used.append(e)
-            self.assertEqual(len(ec.check_receipts(used, REPO)), 3)
+            try:                           # a wrapper refusal is this test's FAIL, never an ERROR (read r1, major)
+                self.accepted(b)
+            except (ec.Refused, ValueError) as exc:
+                self.fail(f"{b['attempt']}: {type(exc).__name__}: {exc}")
+
+    def accepted(self, b):
+        cmd = [t.replace("{W}", str(REPO)).replace("{PROD}", "/P").replace("{OUT}", "/O/" + b["attempt"]) for t in b["cmd"]]
+        refs, w, opts = cap.split_run_args(cmd[2:])
+        self.assertEqual((refs, opts["reference_free"], opts["definition"]), ([], True, "139"))
+        role = "closure" if "--closure" in w else "data"
+        mode = cap.RunMode(opts, refs, writer="pvl_unfold", role=role)    # parses the pinned input manifest
+        raw = cap._pinned(opts["roster"], opts["expect_roster_sha256"], "the frozen roster")
+        row = ec.roster_row(raw, "139", "pvl_unfold", b["product"][:-4], cap.argv_sha256(w))
+        self.assertEqual(row["class"], "model spread")
+        cap.check_class(row["class"], "pvl_unfold")
+        used = []
+        for opt in ("--npz", "--bkg", "--ratio"):
+            e = ec.match_input(w[w.index(opt) + 1], mode.entries)
+            self.assertEqual(e["sha256"], w[w.index("--expect-" + opt.lstrip("-") + "-sha256") + 1])
+            used.append(e)
+        self.assertEqual(len(ec.check_receipts(used, REPO)), 3)
 
     def test_smoke_is_the_two_tune_v1_rows_in_one_wave(self):
         self.assertEqual([a["attempt"] for a in self.smoke["attempts"]], ["ms139_tune_v1", "ms139_closure_tune_v1"])

@@ -27,9 +27,14 @@ The validation (C-SAMECODE) is the 135 model-spread run itself: `ms_genie_mec` f
    job files exist and nothing here can launch. `--check` refuses if any job file appears.
 2. **PR 2** comes after the 135 verdict. It contains the committed 135 submit fetch receipt, `validation-135.txt`
    (one line: that receipt's directory) and the regenerated package. The diff holds only generated files. The
-   generator reads the done markers' digests from the receipt's MANIFEST. It reads each rerun-check from its FILE
-   section, whose bytes must hash to the MANIFEST digest and be a PASS ensemble-rerun/1 of the validation's product
-   against its 135 reference.
+   generator reads every pin from bytes the receipt prints. Each fetch reruns into its own `rerun/<UTC>/`, and the
+   receipt must hold exactly one. For each of the six 135 rows (C-BIND-CLASS), the rerun-check's FILE section has
+   the MANIFEST row's digest and size and hashes to it. It must be a PASS ensemble-rerun/1 against the row's 135
+   reference, of the main-pass product the MANIFEST lists (`remade_sha256`), with its comparator record (`a3`).
+   Each validation's done marker is the one main-pass marker of the receipt's `main job`. Its FILE section is
+   checked the same way: it is ensemble-capture/1, verdict PASS, and its product and run record are the MANIFEST's.
+   A receipt from a fetch that ended rc != 0 is refused, and a comparison that did not complete makes the fetch
+   end rc 3.
 
 ## Commands
 
