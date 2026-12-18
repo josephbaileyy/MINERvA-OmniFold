@@ -42,7 +42,11 @@ TARGETS = {"connect": ("make_connect_2k.py", "test_connect_2k.py"),
            "prep_sh": ("sbatch_pvl_prep139.sh", "test_binding_2k.py"),
            "config": ("make_pvl_config139.py", "test_binding_2k.py"),
            "cdef": ("check_def139_inputs.py", "test_binding_2k.py")}
-ALLOWED_SKIPS = {"test_committed_connect_is_the_derivation"}     # until config-139.json is committed
+# The one allowed SKIP follows config-139.json's state: before it is committed, the committed-connect check skips;
+# once it is committed (#2250), test_no_config_refuses skips (test_connect_2k.py:374-376). Slot run 2026-12-18 01:10Z
+# refused its baseline on the stale pre-config set.
+ALLOWED_SKIPS = ({"test_no_config_refuses"} if (HERE / "config-139.json").is_file()
+                 else {"test_committed_connect_is_the_derivation"})
 WRAPPER = r"""
 import json, sys, unittest
 sys.path.insert(0, ".")
@@ -222,16 +226,29 @@ M = [
      "test_pre_fix_product_malformed"),
     ("cdef", "CDEF_NO_REHASH", '    if pre["sha256"] != pf["sha256"]:', "    if False:", "test_sha_mismatch"),
     ("cdef", "CDEF_PRE_MASS_UNREAD", '"mass_text": pre["mass_text"],', '"mass_text": WANT,', "test_pre_fix_label_135"),
-    ("cdef", "CDEF_EMPTY_OWN_LABEL_REROUTED", "if own_label(load(path)[1]) is None", "if not own_label(load(path)[1])",
+    ("cdef", "CDEF_NULL_LABEL_REROUTED", '    return "definitions" not in meta',
+     '    return "definitions" not in meta or (isinstance(meta["definitions"], dict) '
+     'and meta["definitions"].get("eavail") is None)',
      "test_an_own_label_is_never_rerouted"),
+    ("cdef", "CDEF_NONOBJECT_DEFS_OK", "            if not unlabeled(meta) and not isinstance(meta[\"definitions\"], dict):",
+     "            if False:", "test_a_non_object_definitions_on_a_labelled_slot_refuses_3"),
+    ("cdef", "CDEF_ATTRIBUTEERROR_ESCAPES", ", ValueError, AttributeError) as e:", ", ValueError) as e:",
+     "test_a_pre_fix_with_non_object_definitions_refuses_3"),
+    ("cdef", "CDEF_PF_ANY_ROOT", '    if p.parent.name != "gen5d" or p.parent.parent != path.parent.parent:', "    if False:",
+     "test_pre_fix_outside_the_products_root"),
+    ("cdef", "CDEF_PF_LINK_OR_PIPE_OK", "    if not stat.S_ISREG(st.st_mode):", "    if False:",
+     "test_pre_fix_link_or_pipe_is_refused"),
+    ("cdef", "CDEF_PF_LINKED_DIR_OK", "    if real != pre:", "    if False:",
+     "test_a_linked_directory_in_the_pre_fix_path_is_refused"),
+    ("cdef", "CDEF_ROUTE_NONPOS_SHAPE_OK", " or any(n <= 0 for n in shape)", "", "test_a_broken_product_is_refused_on_the_route"),
     ("cdef", "CDEF_ROUTE_NOT_LOGGED", "{pred['sha256']}{pred['via']}\")", "{pred['sha256']}\")",
      "test_the_provenance_route_passes_and_is_logged"),
     ("cdef", "CDEF_ROUTE_NO_FINITE", "    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(w2)) and np.all(w2 >= 0)):",
      "    if False:", "test_a_broken_product_is_refused_on_the_route"),
-    ("cdef", "CDEF_ROUTE_NO_SHAPE",
-     "    if len(shape) != 5 or tuple(len(e) - 1 for e in edges) != shape or x.size != math.prod(shape) or w2.size != x.size:",
-     "    if False:", "test_a_broken_product_is_refused_on_the_route"),
-    ("cdef", "CDEF_ALWAYS_PROVENANCE", "if own_label(load(path)[1]) is None", "if True", "test_all_139_passes"),
+    ("cdef", "CDEF_ROUTE_NO_SIZE", "            or x.size != math.prod(shape) or w2.size != x.size:", "            or False:",
+     "test_a_broken_product_is_refused_on_the_route"),
+    ("cdef", "CDEF_ALWAYS_PROVENANCE", "            pred = (by_provenance(name, path) if unlabeled(meta)",
+     "            pred = (by_provenance(name, path) if True", "test_all_139_passes"),
     ("cdef", "CDEF_SCHEMA_NOT_ORDER3S", 'FLUXFIX_SCHEMA = "gen5d-fluxfix-gibuu/v1"', 'FLUXFIX_SCHEMA = "gen5d-fluxfix-gibuu/v2"',
      "test_four_slots_each_pass_by_label_or_by_provenance"),
     # --- the launcher: E6 ratios only, E7 activation, E8 status, --check
