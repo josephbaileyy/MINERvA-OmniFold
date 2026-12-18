@@ -1,0 +1,89 @@
+# mutants_verify_ll5d_class.py at 8df818ce8b2b1fb001e68fae56bf39b063639e06 (clean tree), fleet VM, ops FLEET slot 2, 2026-12-18T12:06:20Z-12:13:07Z, nice 19, BLAS 1, rc=0
+baseline: rc=0 Ran 101 tests in 3.595s
+KILLED  plan sha not the GO's
+KILLED  null members_per_task guessed
+KILLED  preflight n_tasks unchecked
+KILLED  pw name unchecked
+KILLED  debug marker unchecked
+KILLED  identity unchecked
+KILLED  main members not the slice
+KILLED  relocation verdict unchecked
+KILLED  producer commit unchecked
+KILLED  first step unchecked
+KILLED  first identity unchecked
+KILLED  debug job unchecked
+KILLED  deploy commit unchecked
+KILLED  preflight set unchecked
+KILLED  driver rc unchecked
+KILLED  driver verdict unchecked
+KILLED  driver checks.pass unchecked
+KILLED  exact_products unchecked
+KILLED  zip_members unchecked
+KILLED  driver rerun n_checked unchecked
+KILLED  driver rerun rc unchecked
+KILLED  truth controls never required
+KILLED  truth controls always required
+KILLED  failed_or_missing unchecked
+KILLED  side controls pass unchecked
+KILLED  rerun schema/pass unchecked
+KILLED  rerun schema unchecked
+KILLED  rerun n_checked type unchecked
+KILLED  rerun n_checked value unchecked
+KILLED  rerun schemas only ensemble-rerun/1
+KILLED  input table not passed
+KILLED  input digest another
+KILLED  npz receipt unchecked
+KILLED  input rows from every class
+KILLED  input rerun path of task 0
+KILLED  input rerun column blank
+KILLED  inputs sha not recorded
+KILLED  launch code of any depth compared (the pre-fix by-name map)
+KILLED  rerun member set unchecked
+KILLED  rerun row product unchecked
+KILLED  rerun saved sha unchecked
+KILLED  rerun remade sha unchecked
+KILLED  dropped witness not a failure
+KILLED  missing repeat record ignored
+KILLED  c_repeat pass unchecked
+KILLED  repeat pass_all unchecked
+KILLED  c_repeat attempts unchecked
+KILLED  repeat attempts not only the witness
+KILLED  repeat attempt not attested
+KILLED  repeat array unchecked
+KILLED  repeat witness member unchecked
+KILLED  repeat identity unchecked
+KILLED  witness count unchecked
+KILLED  shared files agreement unchecked
+KILLED  side files completeness unchecked
+KILLED  shared floor dropped
+KILLED  side floor dropped
+KILLED  side code uniformity unchecked
+KILLED  zero members read as a code FAIL
+KILLED  product in two classes allowed
+KILLED  table reference unchecked
+KILLED  product outside the roster allowed
+KILLED  symlink leaf followed
+KILLED  fifo open blocks
+KILLED  symlinked parent followed
+KILLED  dotdot allowed
+KILLED  path outside the pw allowed
+KILLED  symlinked pw leaf followed
+KILLED  pw not canonical in main
+KILLED  written record not kept
+KILLED  c_repeat row pass unchecked
+KILLED  c_repeat row jobs unchecked
+KILLED  jobid not decimal allowed
+KILLED  jobids not distinct allowed
+KILLED  first slurm job unchecked
+KILLED  main array unchecked
+KILLED  main attempts not its members
+KILLED  main attempt member unchecked
+KILLED  main pass_all contradiction allowed
+KILLED  two done markers allowed
+KILLED  duplicate table names allowed
+KILLED  scope limit left out of the record
+KILLED  missing members read as FAIL
+KILLED  exit 0 on a non-PASS
+KILLED  tasks-missing clause always printed
+KILLED  member refusal ignored
+86 of 86 killed
