@@ -104,8 +104,8 @@ stands in for the top-level one, and that has its own test and mutant.
 | `mutants_verify_ll5d_class.py` | the mutation harness |
 | `real-input-20261218/check_real_input_1217.py` | C-RERUN on the 12-17 production fetch's real rerun-check results (KI 157) |
 | `verify_ll5d_class_new.py` | set `new`'s class verdict through fs4-readout's FixFree (B) verifier (below) |
-| `test_verify_ll5d_class_new.py` | its tests (94; a fake FixFree verifier; fs4's real module parses the caller's argv; the committed-chain test runs the caller's helpers on the committed records) |
-| `mutants_verify_ll5d_class_new.py` | its mutation harness (49 mutants) |
+| `test_verify_ll5d_class_new.py` | its tests (98; a fake FixFree verifier; fs4's real module parses the caller's argv; the committed-chain test runs the caller's helpers on the committed records) |
+| `mutants_verify_ll5d_class_new.py` | its mutation harness (53 mutants) |
 
 ## ll5d-rerun read 1 (2026-12-11)
 
@@ -142,9 +142,13 @@ leaves no partial file. It runs the verifier with absolute paths (`--report` DIR
 the CLI makes a relative `--out` absolute; `run()` itself refuses a relative one). It writes `ll5d-class.json` (`ensemble-ll5d-class/1`). The
 verdict is PASS, INCOMPLETE or FAIL; exit 0, 3 or 2 (refused).
 
-**Receipts.** At b824468b (the code head: read 1's fixes plus the code-map re-hash after read 2), clean tree, fleet:
-- `tests-new-at-b824468b.txt`: 94 OK, no skip. The real-verifier argv test runs against fs4's module on main.
-- `mutation-new-at-b824468b.txt`: 49 of 49 killed, baseline first.
+**Receipts.** At 0aeffd90 (the code head: read 4's fixes), clean tree, fleet:
+- `tests-new-at-0aeffd90.txt`: 98 OK, no skip. The real-verifier argv test runs against fs4's module on main, and
+  the validation-marker test against the real `ens_capture.finish_run`.
+- `mutation-new-at-0aeffd90.txt`: 53 of 53 killed, baseline first.
+
+The receipts at b824468b (`tests-new-at-b824468b.txt`: 94 OK; `mutation-new-at-b824468b.txt`: 49 of 49) are the
+ones caller reads 3 and 4 checked.
 
 The receipts at c4da3a6c (`tests-new-at-c4da3a6c.txt`: 91 OK; `mutation-new-at-c4da3a6c.txt`: 46 of 46) are the
 ones caller read 2 checked.
@@ -162,8 +166,9 @@ their FILES.sha256. A dry run of `outside_packet_filter.py` (it sends nothing) P
   history rewrite. They are kept, with the raw reader output, in the hub breach-record dir
   `p01-breach-ensbuild-20261218/` (`committed-read-bcN/` and `sent-read-bcN/`).
 - Their dispositions stand as written below.
-- One full closure read of the current head goes through `outside_read.sh`. Its record, with `p01-filter.txt` and
-  `packet-manifest.txt`, is the read of record for this PR (section "Caller read 4" below).
+- Full reads of the head go through `outside_read.sh`, each committed with its `p01-filter.txt` and
+  `packet-manifest.txt`. Read 4 found a BLOCKER, now fixed. Read 5, the closure, is the read of record for this PR
+  (sections "Caller read 4" and "Caller read 5" below).
 
 sha256 of the removed records, as committed at 5fbd03ae:
 
@@ -237,3 +242,35 @@ FakeVerifier tamper knob changes the bytes only after reading them. Its two MINO
 2. The mutant labelled "code maps not re-hashed after the verifier" still re-hashes both files; it disables the
    mismatch refusal. Both tamper tests kill it. Only the label is loose. The mutants file is left unchanged, so the
    receipts at b824468b stay valid.
+
+### Caller read 4 (full, through `outside_read.sh`, 2026-12-18, `read-bc4/`)
+
+codex-school, gpt-6.2-sol, effort high, read-only. It was sent with
+`~/director-tools/hub/outside_read.sh` (rc 0). `p01-filter.txt` (one `P01-FILTER: PASS` line) and
+`packet-manifest.txt` are that run's record, unchanged. The packet was a git archive of 90161fb8 plus the three
+earlier reports as context and the prompt (14 files). `reader.txt` has the account, model, effort, argv and times;
+`report.txt` is the reader's output verbatim. **VERDICT: FAIL** (1 BLOCKER). Dispositions, at 0aeffd90:
+1. BLOCKER, `validation_code` refused the production (B) done marker: **fixed.** `ens_capture.finish_run` writes
+   `<stem>.done` with `run_record` = `ensemble-union/<stem>.json`, keyed the same in `products`. The release
+   verifier's `layout()` requires the same. The caller accepted only a bare basename, so every real set-new PW would
+   have refused (2) before FixFree ran.
+   - Real input: the 12-13 validation PW's fetch, `../ll5d-launch-run-20261213/fetch-20261213T203715Z/s.out`, lines
+     72–73, lists each `<stem>.done` beside `ensemble-union/<stem>.json`.
+   - The caller now requires `run_record == "ensemble-union/<stem>.json"` for the marker `<stem>.done`, and reads the
+     run record there.
+   - A new test writes the marker with the real `ens_capture.finish_run`, and the fixture now uses the production
+     layout. Earlier tests and reads missed this because the fixture's marker had a bare basename and the caller tests
+     inject `code_of`.
+   - Two more tests (bare basename, another stem) and three mutants cover it. One mutant restores the old rule, and
+     the real-writer test kills it.
+2. MINOR, an otherwise passing report with a contradictory `n_roster` could PASS: **fixed.** PASS also needs
+   `n_verified == n_members == n_roster`. One test and one mutant cover it.
+3. MINOR, no independent pin for the canonical 3,900-row roster: unchanged. The roster and input pins come from the
+   preflight-bound table, and the GO's plan sha256 anchors the chain. The documented path limits stand (item 5 of
+   read 1).
+4. MINOR, `load_verifier`, `write_x` and the re-hash work as described: no change.
+5. MINOR: the README's claim about the validation run record missed finding 1; finding 1 is now fixed. The coverage
+   gaps (a roster-only omission, a close-time write failure) stay as documented. The P01 procedure is shown by this
+   directory's `p01-filter.txt`.
+
+A closure read (read 5) goes through `outside_read.sh` the same way and is the read of record for this PR.
