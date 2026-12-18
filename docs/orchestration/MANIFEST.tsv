@@ -40077,7 +40077,7 @@ docs/orchestration/state/v2-20261130/eavail139/binding-2k/reads/cdef-r1/codex/ac
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/reads/cdef-r1/codex/p01-filter.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/reads/cdef-r1/codex/packet-manifest.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/reads/cdef-r1/codex/report.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
-docs/orchestration/state/v2-20261130/eavail139/binding-2k/reads/cdef-r1/refused-filter/p01-filter.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/binding-2k/reads/cdef-r1/refused-filter/p01-filter-REFUSED.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/reads/cdef-r1/refused-filter/packet-manifest.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/reads/cdef-r2/DISPOSITIONS.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/binding-2k/reads/cdef-r2/codex/PROMPT.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
