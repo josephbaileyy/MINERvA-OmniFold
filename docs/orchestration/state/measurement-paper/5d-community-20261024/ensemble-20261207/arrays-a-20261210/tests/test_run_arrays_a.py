@@ -151,7 +151,7 @@ class Layout(Base):
                                                      "roster_class": "C_PL,5D", "definition": "139", "job_tag": "p39",
                                                      "n_anchors": 1, "anchor_read_pins": False,
                                                      "validations": ("periodP",), "per_member_tables": True}})
-        self.assertEqual(ra.PENDING_TABLES, ("setA139", "periods139"))
+        self.assertEqual(ra.PENDING_TABLES, ("setA139",))
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -172,7 +172,7 @@ class Layout(Base):
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
                 dbg = ra.DEBUG_MEMBERS[cls]
                 # a validation class debugs its whole (one-member) table; cresp139 its slowest U-B member (the budget's basis)
-                want = 1 if cls in ("cresp135", "setA", "cresp139") else 2 if cls == "laterals139" else 4
+                want = 1 if cls in ("cresp135", "setA", "cresp139") else 2 if cls == "laterals139" else 3 if cls == "periods139" else 4
                 self.assertEqual(len(dbg), want)
                 self.assertEqual(len(set(dbg)), want)
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))

@@ -766,8 +766,16 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: inventory less the 3 added rows, with plan-basis-new.md at 675afa35, is exactly main's 516 (digest 6543654c).
 #: Power-tested: MISMATCH on each tracked path each dir pins (10 and 2) and on nothing else, rc 1
 #: (ll5d-repin-fixed-20261212/binding-delta.txt, its ninth section).
-RECEIPT_BINDING_COUNT = 519
-RECEIPT_BINDING_SHA256 = "aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf"
+#: 519 -> 523, digest aa79986e -> daa76da8 (2026-12-18, ibu-chi: the periods139 landing, merged over ens-build's 519).
+#: Against main's 519, 4 ADDED, all OK, nothing removed or repointed, each bound by the new
+#: tables/arrays-a-periods139.json: its rosters tables/rosters/periods-139.tsv 77e037c9 and periods-anchor-139.tsv
+#: 9b7f4e9e, its validation (P's committed p-only
+#: fetch final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out 150bdd41), and U-B lane 0's steps.json
+#: a2122326 (the anchor's). The inventory less the rows the 37 added files source is exactly main's 519 (digest
+#: aa79986e). Power-tested: MISMATCH on each of the 282 tracked paths the package pins and on nothing else, rc 1
+#: (arrays-a-20261210/binding-delta.txt, its periods139 section).
+RECEIPT_BINDING_COUNT = 523
+RECEIPT_BINDING_SHA256 = "daa76da8e1d310290d4a67d800e0cfe943551c50188ff7a6474977182678ca80"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
