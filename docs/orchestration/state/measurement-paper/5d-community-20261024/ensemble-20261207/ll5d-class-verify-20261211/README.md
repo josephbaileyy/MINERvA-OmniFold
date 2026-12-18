@@ -104,7 +104,7 @@ stands in for the top-level one, and that has its own test and mutant.
 | `mutants_verify_ll5d_class.py` | the mutation harness |
 | `real-input-20261218/check_real_input_1217.py` | C-RERUN on the 12-17 production fetch's real rerun-check results (KI 157) |
 | `verify_ll5d_class_new.py` | set `new`'s class verdict through fs4-readout's FixFree (B) verifier (below) |
-| `test_verify_ll5d_class_new.py` | its tests (91; a fake FixFree verifier, plus fs4's real module for the argv and the committed chain) |
+| `test_verify_ll5d_class_new.py` | its tests (91; a fake FixFree verifier; fs4's real module parses the caller's argv; the committed-chain test runs the caller's helpers on the committed records) |
 | `mutants_verify_ll5d_class_new.py` | its mutation harness (46 mutants) |
 
 ## ll5d-rerun read 1 (2026-12-11)
@@ -139,7 +139,7 @@ PW-confined reads. It derives the pins the verifier binds every member to:
 
 **Writes and verdict.** It writes the (B) manifest and repeats tables, exclusively, through its own `write_x`, which
 leaves no partial file. It runs the verifier with absolute paths (`--report` DIR/null-roles/class-verify.json;
-`--out` is made absolute and a relative one refuses). It writes `ll5d-class.json` (`ensemble-ll5d-class/1`). The
+the CLI makes a relative `--out` absolute; `run()` itself refuses a relative one). It writes `ll5d-class.json` (`ensemble-ll5d-class/1`). The
 verdict is PASS, INCOMPLETE or FAIL; exit 0, 3 or 2 (refused).
 
 **Receipts.** At c4da3a6c (the head that answers caller read 1), clean tree, fleet:
@@ -167,11 +167,26 @@ codex-school, gpt-6.2-sol, effort high, read-only, on a git-archive packet of 57
 5. MINOR, path checks: **fixed** for the `file_block` declared length past EOF, the header-only roster (now refusal 2,
    not IndexError), `..` in the validation marker, and a `--pw` that is a symlink (refused, as the rerun CLI does).
    Not changed: `repo_file` follows parent symlinks inside the checkout (the checkout is trusted), and the fixval PW
-   check is a string prefix. Both bind digest-pinned bytes, so a wrong file still fails its sha256.
+   check is a string prefix. The validation-marker check also follows parent symlinks and accepts a marker under any
+   correctly named validation PW. All of these bind digest-pinned bytes (the marker and the run record through the
+   committed chain), so a wrong file still fails its sha256.
 6. MINOR: **fixed** for `sys.path`. The verifier's directory is moved to the front even if it was already later on the
    path, so a competing earlier module cannot run first. Not changed: a failure after the first write leaves the
    `--out` directory, and a retry with the same `--out` refuses ("exists"). That is the intended fail-closed behavior.
    Rerun with a fresh `--out`.
-7. MINOR, coverage: the new tests above cover missing members plus code_error, the out-of-checkout input path and the
-   verifier directory behind a competing entry. Not added: a close-time write failure (write_x's unlink is covered
+7. MINOR, coverage: the new tests above cover missing members plus code_error, the caller's refusal of an absolute or `..`
+   input path (the fixture paths resolve inside the checkout; no out-of-checkout file is tested) and the verifier
+   directory behind a competing entry. Not added: a close-time write failure (write_x's unlink is covered
    for write errors) and a roster-only omission (the real verifier derives missing members from the roster itself).
+
+### Caller read 2 (closure, 2026-12-18, `read-bc2/`)
+
+codex-school, gpt-6.2-sol, effort high, read-only. The packet is a git archive of c45ab3d5 plus the 578ea81b..c4da3a6c
+code diff. The record layout is the same as `read-bc1/`. **VERDICT: PASS** (no BLOCKER or MAJOR). The read confirmed
+read-1 #1, #2, #4, #5 and #6 fixed, each with a test that its mutant breaks, and #3 and #7 as stated. It found no delta
+regression. Its three MINORs were about README wording, corrected in this README with no code change:
+1. The input-path tests use an absolute path and a `..` path that resolve inside the fixture checkout. They test the
+   caller's refusal of those path forms, not an out-of-checkout file. Item 7 above now says so.
+2. Finding 5's residual limits now include the validation marker's.
+3. The Files row and "Writes and verdict" now say which test uses fs4's real module, and how a relative `--out` is
+   handled.
