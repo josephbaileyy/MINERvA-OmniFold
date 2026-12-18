@@ -3,7 +3,7 @@
 Owner: tier3-design. Status: **PACKAGE DRAFT, not run.** Read 1 (codex-school, high): FAIL; each finding fixed or
 disclosed (`reads/read1/dispositions.txt`). Read 2 (the delta read, same reader): FAIL; each finding fixed, tested, or
 put outside the threat model below, with the reason (`reads/read2/dispositions.txt`). Tests after both: 86/86 OK on the
-fleet. Still to come, in order: the director's acceptance of the read-2 dispositions; the mutant run on an ops slot;
+fleet. The director accepted the read-2 dispositions (no read 3). Mutants: 97/97 killed at a49b0895 (run 3). Next:
 the PR; the GO request. No NERSC action has been taken for this package.
 
 ## Threat model
