@@ -1,0 +1,49 @@
+2026-12-17, power-predicate (the director's D01 of 2026-12-17): a 1-in-256 flake in test_stage_periods.py, fixed in the test.
+
+Failure: hosted record-checks run 50025251422 on #2262 (records-only):
+Tree.test_partial_corrupted_before_verify, assertFalse(os.path.exists(self.D)) -> True. It passed 8/8 on the fleet.
+
+Cause, which is not a race: the test's before-verify hook "corrupted" the tar member's partial with
+open(p, 'r+b').write(b'Z'), overwriting byte 0 with 'Z'. The member is os.urandom(9555), so 1 run in 256 began with
+'Z' and the write changed nothing. The stage then did what it is specified to do:
+  1. the partial verified, so D was made, linked and listed;
+  2. it refused at the receipt, because the hook's chmod 0644 left the final at mode 644;
+  3. it left D in place (NOTHING ELSE IS DELETED).
+The receipt's refusal also contains "re-hashes", so rc 1 and assertIn passed and only assertFalse(D) failed.
+stage_periods_login.py is unchanged: this is no partial-cleanup defect.
+
+Reproduction, in a git-archive copy of origin/main (scratch; the live tree is not used): forcing the member's first
+byte to 'Z' fails the test deterministically ("AssertionError: True is not false"). With the old hook in the fixed
+file, the new test prints the receipt path:
+  FAIL: test_partial_corrupted_before_verify_when_the_member_begins_with_z (__main__.Tree.test_partial_corrupted_before_verify_when_the_member_begins_with_z)
+  AssertionError: 'the partial re-hashes' not found in 'PERIOD-STAGE FAIL <tmp>/pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs-periods/5b_ALL_b-_j-.npz re-hashes to 2e1247f04e7d4580965c6aebb9f81197d2f051debfea7ef7089f1798f2cdf497 / mode 644 in the receipt, not 2e1247f04e7d4580965c6aebb9f81197d2f051debfea7ef7089f1798f2cdf497 / 444'
+
+Fix, in test_stage_periods.py only:
+- The hook (Tree.CORRUPT) flips the partial's first byte, x ^ 0xFF, so the bytes always change.
+- The assertion names the verify step ("the partial re-hashes"), so the receipt-step refusal cannot satisfy it.
+- New test test_partial_corrupted_before_verify_when_the_member_begins_with_z pins the old collision (member = b"Z" + ...).
+  It fails with the old hook (above) and passes with the fix.
+Sibling sweep: git grep "write(b'Z')" over docs/ and nd-unfolding/ at origin/main finds only this line.
+
+test_stage_periods.py sha256: 9a12085c66a3e198afa005a79014444a897b5214685392f1f4201491dff08408 -> 44a27f01b6aefafb8ffab859ce9eeb10b05b5b540ccfbfecca51f614c7060a6f.
+Untouched: stage_periods_login.py, period_stage_connect.sh, meta_ls.sh, fence_period.py, plants_period.py,
+mutants_stage_periods.py, SHA256SUMS.txt and the run record.
+
+Measured on omni-fleet (Linux), dev commands (under 1 minute each, nice 19, private 0700 T_BASE), in the copy:
+- direct unittest, the fixed file: "Ran 30 tests" / "OK (skipped=9)". That is 21 Tree tests (20 + the new one) and
+  9 Driver tests skipped off macOS, as in TEST-FIX-20261214.
+- mutants_stage_periods.py with the fixed test file:
+  baseline rc=0 OK
+  KILLED   D-exists check dropped rc=1
+  KILLED   tar md5 not checked rc=1
+  KILLED   member sha not checked rc=1
+  KILLED   partial re-hash skipped rc=1
+  KILLED   inode check before link dropped rc=1
+  KILLED   receipt re-hash dropped rc=1
+  KILLED   D made before the copies rc=1
+  KILLED   hsi stdin inherited rc=1
+  KILLED   receipt mtime from the source rc=1
+  KILLED   listing not checked rc=1
+  KILLED   DONE word changed rc=1
+  MUTANTS: 11, survivors+problems 0
+  wall 12.25 s

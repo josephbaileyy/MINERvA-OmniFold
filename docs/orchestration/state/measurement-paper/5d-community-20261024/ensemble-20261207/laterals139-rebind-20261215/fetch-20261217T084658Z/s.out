@@ -1,0 +1,902 @@
+host=login39 start=2026-12-17T08:47:02Z PW=/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z
+rebind job 63351398
+== sacct 63351398
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES
+63351398|ensrbd_lat|COMPLETED|0:0|2026-12-17T00:25:58|2026-12-17T00:28:11|133|nid001849||billing=128,cpu=128,energy=49072,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63351398.batch|batch|COMPLETED|0:0|2026-12-17T00:25:58|2026-12-17T00:28:11|133|nid001849|13438888K|cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+63351398.extern|extern|COMPLETED|0:0|2026-12-17T00:25:58|2026-12-17T00:28:11|133|nid001849||billing=128,cpu=128,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1
+== FILE job-63351398.out sha256=98d739063d76a813ab573fdfa47bb60b121431700393d565b32639e488a7f68f bytes=10123
+host=nid001849 node=nid001849 job=63351398 start=2026-12-17T08:26:02Z
+self: JobId=63351398 JobName=ensrbd_lat Account=m3246_g QOS=gpu_debug NumNodes=1 AllocTRES=cpu=128,mem=229802M,node=1,billing=128,gres/gpu=4,gres/gpu:a100=4 TresPerNode=gres/gpu:4
+wrapper head=9c6d41d925a720be222ed22503e3ec1559b7f700 porcelain=[]
+BeamAngleX_0: rc 0, 10.2 s, 5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0
+BeamAngleX_1: rc 0, 9.9 s, 422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d
+BeamAngleY_0: rc 0, 10.7 s, e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b
+BeamAngleY_1: rc 0, 10.4 s, ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5
+MuonResolution_0: rc 0, 8.4 s, e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9
+MuonResolution_1: rc 0, 9.4 s, 2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7
+Muon_Energy_MINERvA_0: rc 0, 9.3 s, 225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a
+Muon_Energy_MINERvA_1: rc 0, 8.4 s, c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2
+Muon_Energy_MINOS_0: rc 0, 8.4 s, d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8
+Muon_Energy_MINOS_1: rc 0, 8.8 s, f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70
+PA: rc 0, 5.7 s, 91ac863cabf1693fef8419fe4aa2ddc72ca43c6a0dd432ee69ce9e9c715ac3a0
+PB: rc 0, 4.0 s, 3233665989fa79e663cc12e852ce94c7e9a1cb7fe441ee1b83e5ee75c645b743
+PC: rc 0, 3.7 s, 9c51bc627000e8fe32aeaca033545365aa314399dd051ba1dd70b0513dff1e40
+run: PASS
+rebind_139 rc=0
+5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_0/lat_BeamAngleX_0_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_0/rebind.err
+8239409d9537c5ee2ab9781fd6e7967f44a231bdeb0c3d63c964694c6f6a25c6  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_0/rebind.out
+422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_1/lat_BeamAngleX_1_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_1/rebind.err
+ff0443b0b2b1926a29fa4ca2205ac630c003b8a59d14ed49e99c5d9839c47fc0  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_1/rebind.out
+e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_0/lat_BeamAngleY_0_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_0/rebind.err
+28c0156252855236890f0af99556be8602abc97a6a28c1ffe9016d9b9f15b669  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_0/rebind.out
+ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_1/lat_BeamAngleY_1_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_1/rebind.err
+cb13e6331a9f2a1c2dec7b67a52895d1bd21bb97e2d74ce8b954146fcc978493  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_1/rebind.out
+225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_0/rebind.err
+f40a05ddf04945f262e22a37ec3b461a78625988ce58d2023c947057d6442dee  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_0/rebind.out
+c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_1/rebind.err
+23289fca9bbb6419181d8a3c4f367f60831c03f05b2cebce7118512a78264ac5  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_1/rebind.out
+d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/rebind.err
+d625e3354ec2b247cf9d6dcf628650d3f5c81f6b6a0a7636b2ad81fc007411ef  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/rebind.out
+f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/rebind.err
+5fe02537c88847def4da74473e12ff982d3b6ab25061ae3c844f95f2ea3019c3  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/rebind.out
+e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_0/lat_MuonResolution_0_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_0/rebind.err
+1b19674df3143e1a3e24b5b50a837f6cd2331b5e1fe4e7df802fca5d55409ad2  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_0/rebind.out
+2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_1/lat_MuonResolution_1_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_1/rebind.err
+fcc6b9a0f3f1351b61f67f2e45eadec0e88b22a4aac2f20bd8684139b45d567e  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_1/rebind.out
+91ac863cabf1693fef8419fe4aa2ddc72ca43c6a0dd432ee69ce9e9c715ac3a0  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PA/lat_PA_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PA/rebind.err
+08bcfe9de7261febca6ba2a32865e160517c671a35a570c0b3d239e3bb0f803c  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PA/rebind.out
+3233665989fa79e663cc12e852ce94c7e9a1cb7fe441ee1b83e5ee75c645b743  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PB/lat_PB_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PB/rebind.err
+1f9f6c6a50a41078f79d248d7aaa4ef6e7b467e4aee3027a5d8d75d87a40296b  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PB/rebind.out
+9c51bc627000e8fe32aeaca033545365aa314399dd051ba1dd70b0513dff1e40  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PC/lat_PC_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PC/rebind.err
+d43593fe6b55b718e6ab45152d08ef3db1dd828213270c24b24f96faf827d552  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PC/rebind.out
+ff5183ac67f842a62921876b8098d79a28654806793fd8dba26c6058c18181bc  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/BeamAngleX_0.json
+2be35fce9dc58db66ca26369b0c23ecd0955029d49ec0df3a878610e9f25e786  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/BeamAngleX_1.json
+cd39ff16ea5ce0becae5cb6ed8433f5422bc7c82075d82a60597061ab5ab0910  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/BeamAngleY_0.json
+5ccefb62797efcc685e39d2fad3b9ba26077b89af2fe043ba87e02c55a94f0af  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/BeamAngleY_1.json
+2d53e27d1943d4d897cd07d1f54a0441e6278862bc544aae04d7d9f6fba8d2ef  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/Muon_Energy_MINERvA_0.json
+9703fc8fb754c10b6af4df092108ae1cfbe8fa904fa98c3e4fe029fb9ece9e2a  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/Muon_Energy_MINERvA_1.json
+26ef017c614e19077def03b9f3c87947a01fc0ce10562cf3b27dd25093819b35  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/Muon_Energy_MINOS_0.json
+dcb9eb0ca0c8dac9ba76a420abd218a0358c6ad54f1b639d50506779ea755689  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/Muon_Energy_MINOS_1.json
+c72f30e9322d3528e19d08a60e9d718824aad2ad7ae95b127c9c012f5c43e47f  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/MuonResolution_0.json
+a363718fafd59f25b98d16e18ce05aef6620d28373a573da4507b213fefd1054  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/MuonResolution_1.json
+8959bcc1c2922eeb55d1413d6f9e19ccf2780287e8946338e2657a8d7edcea1c  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/PA.json
+3a8ace9297928aae50402bee5ff5eebb2ac04fc12df0eb7aeae08c8fb7c43d90  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/PB.json
+d70d5ad6f0b1fb59d79fcbd8a2c1f1575abfd9ced138c7107083f07d3cf1e55c  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/records/PC.json
+46343c3d1912a7166dfd71474e1772265f1a15330bb3a98126bfae3404c1eeb0  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/run.json
+e8070b7805762ce6ff28c2e1fd261949992825e0c64f61316b971176c9585a4b  /pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/SHA256SUMS
+end=2026-12-17T08:28:11Z
+
+== FILE login.log sha256=25dc36fdf101124a9558094bbc28f339583b00c076cda615704152f71abe0a94 bytes=1200
+PW=/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z
+clone porcelain=[] head=9c6d41d925a720be222ed22503e3ec1559b7f700
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/rebind_139.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/sbatch_rebind.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tables/rebind139.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json: OK
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py: OK
+preflight: PASS
+63351398 records=1 JobName=ensrbd_lat Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00
+record parsed: JobId=63351398 TresPerNode=gres/gpu:4 JobState=PENDING Reason=JobHeldUser JobName=ensrbd_lat Account=m3246_g QOS=gpu_debug TimeLimit=00:30:00 NumNodes=1-1
+squeue-start rc=0: [JOBID STATE REASON START_TIME;63351398 PENDING None N/A]
+end=2026-12-17T08:25:47Z
+SUBMITTED rebind=63351398 PW=/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z
+
+== FILE bound.sha256 sha256=df4808c9435cdc7b56b0cb0f3295996f5eb576bafa9dbef96ed27ed228ab3669 bytes=918
+82ac1e62935c7b7d6e83019cba79227a14a10f0613d25fa1b047bf5fedf1af0e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/rebind_139.py
+efc38d4715674c31af77f2af66cdc99fe3c24b0a0303aa144592986866f54340  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/sbatch_rebind.sh
+e5b6dce58ebd77d10e007de1b656ed054fae1ed41567a0fdc44633d68bf80488  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tables/rebind139.json
+f92d034df0db5bf487f689b0efc1eb8862396303647fa1172ad5e6eaa3f4c47a  docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126/production-config.ready.json
+2398410e6d29c8b282540e1694f581fea63de8fc8da2155b450ba6001c861207  docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py
+
+== FILE out/run.json sha256=46343c3d1912a7166dfd71474e1772265f1a15330bb3a98126bfae3404c1eeb0 bytes=3357
+{
+ "endpoints": [
+  {
+   "bytes": 28513000,
+   "endpoint": "BeamAngleX_0",
+   "out": "BeamAngleX_0/lat_BeamAngleX_0_bkg.npz",
+   "out_sha256": "5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0",
+   "seconds": 10.2
+  },
+  {
+   "bytes": 28481431,
+   "endpoint": "BeamAngleX_1",
+   "out": "BeamAngleX_1/lat_BeamAngleX_1_bkg.npz",
+   "out_sha256": "422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d",
+   "seconds": 9.9
+  },
+  {
+   "bytes": 28500986,
+   "endpoint": "BeamAngleY_0",
+   "out": "BeamAngleY_0/lat_BeamAngleY_0_bkg.npz",
+   "out_sha256": "e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b",
+   "seconds": 10.7
+  },
+  {
+   "bytes": 28494468,
+   "endpoint": "BeamAngleY_1",
+   "out": "BeamAngleY_1/lat_BeamAngleY_1_bkg.npz",
+   "out_sha256": "ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5",
+   "seconds": 10.4
+  },
+  {
+   "bytes": 28483134,
+   "endpoint": "MuonResolution_0",
+   "out": "MuonResolution_0/lat_MuonResolution_0_bkg.npz",
+   "out_sha256": "e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9",
+   "seconds": 8.4
+  },
+  {
+   "bytes": 28504492,
+   "endpoint": "MuonResolution_1",
+   "out": "MuonResolution_1/lat_MuonResolution_1_bkg.npz",
+   "out_sha256": "2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7",
+   "seconds": 9.4
+  },
+  {
+   "bytes": 28271309,
+   "endpoint": "Muon_Energy_MINERvA_0",
+   "out": "Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz",
+   "out_sha256": "225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a",
+   "seconds": 9.3
+  },
+  {
+   "bytes": 28738507,
+   "endpoint": "Muon_Energy_MINERvA_1",
+   "out": "Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz",
+   "out_sha256": "c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2",
+   "seconds": 8.4
+  },
+  {
+   "bytes": 28462672,
+   "endpoint": "Muon_Energy_MINOS_0",
+   "out": "Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz",
+   "out_sha256": "d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8",
+   "seconds": 8.4
+  },
+  {
+   "bytes": 28521599,
+   "endpoint": "Muon_Energy_MINOS_1",
+   "out": "Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz",
+   "out_sha256": "f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70",
+   "seconds": 8.8
+  },
+  {
+   "bytes": 14311006,
+   "endpoint": "PA",
+   "out": "PA/lat_PA_bkg.npz",
+   "out_sha256": "91ac863cabf1693fef8419fe4aa2ddc72ca43c6a0dd432ee69ce9e9c715ac3a0",
+   "seconds": 5.7
+  },
+  {
+   "bytes": 8936996,
+   "endpoint": "PB",
+   "out": "PB/lat_PB_bkg.npz",
+   "out_sha256": "3233665989fa79e663cc12e852ce94c7e9a1cb7fe441ee1b83e5ee75c645b743",
+   "seconds": 4.0
+  },
+  {
+   "bytes": 5363520,
+   "endpoint": "PC",
+   "out": "PC/lat_PC_bkg.npz",
+   "out_sha256": "9c51bc627000e8fe32aeaca033545365aa314399dd051ba1dd70b0513dff1e40",
+   "seconds": 3.7
+  }
+ ],
+ "pass": "run",
+ "schema": "ensemble-rebind139-run/1",
+ "slurm_job": "63351398",
+ "sums_sha256": "e8070b7805762ce6ff28c2e1fd261949992825e0c64f61316b971176c9585a4b",
+ "table_sha256": "e5b6dce58ebd77d10e007de1b656ed054fae1ed41567a0fdc44633d68bf80488",
+ "tool_sha256": "2398410e6d29c8b282540e1694f581fea63de8fc8da2155b450ba6001c861207",
+ "verdict": "PASS",
+ "versions": {
+  "numpy": "1.26.4",
+  "python": "3.11.14",
+  "zlib": "1.3.1"
+ },
+ "wrapper_head": "9c6d41d925a720be222ed22503e3ec1559b7f700"
+}
+
+== FILE out/SHA256SUMS sha256=e8070b7805762ce6ff28c2e1fd261949992825e0c64f61316b971176c9585a4b bytes=1372
+5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0  BeamAngleX_0/lat_BeamAngleX_0_bkg.npz
+422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d  BeamAngleX_1/lat_BeamAngleX_1_bkg.npz
+e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b  BeamAngleY_0/lat_BeamAngleY_0_bkg.npz
+ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5  BeamAngleY_1/lat_BeamAngleY_1_bkg.npz
+e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9  MuonResolution_0/lat_MuonResolution_0_bkg.npz
+2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7  MuonResolution_1/lat_MuonResolution_1_bkg.npz
+225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a  Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz
+c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2  Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz
+d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8  Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz
+f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70  Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz
+91ac863cabf1693fef8419fe4aa2ddc72ca43c6a0dd432ee69ce9e9c715ac3a0  PA/lat_PA_bkg.npz
+3233665989fa79e663cc12e852ce94c7e9a1cb7fe441ee1b83e5ee75c645b743  PB/lat_PB_bkg.npz
+9c51bc627000e8fe32aeaca033545365aa314399dd051ba1dd70b0513dff1e40  PC/lat_PC_bkg.npz
+
+== FILE out/records/BeamAngleX_0.json sha256=ff5183ac67f842a62921876b8098d79a28654806793fd8dba26c6058c18181bc bytes=1747
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_bkg.npz",
+  "--bkg-sha256",
+  "a00875e25eb1f84b7a1a41a6cbd1b21c2cbf32e546838b01116a75398fe114b5",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_v2.npz",
+  "--patched-sha256",
+  "74cb5d57652f09089fc8981d803f00072909315223cdfaaf8321f91279c24571",
+  "--source-sha256",
+  "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_0/lat_BeamAngleX_0_bkg.npz"
+ ],
+ "bytes": 28513000,
+ "endpoint": "BeamAngleX_0",
+ "out": "BeamAngleX_0/lat_BeamAngleX_0_bkg.npz",
+ "out_sha256": "5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0",
+ "rc": 0,
+ "seconds": 10.2,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_bkg.npz",
+  "bkg_sha256": "a00875e25eb1f84b7a1a41a6cbd1b21c2cbf32e546838b01116a75398fe114b5",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_0/lat_BeamAngleX_0_bkg.npz",
+  "out_sha256": "5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_v2.npz",
+  "patched_sha256": "74cb5d57652f09089fc8981d803f00072909315223cdfaaf8321f91279c24571",
+  "source_sha256": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a"
+ }
+}
+
+== FILE out/records/BeamAngleX_1.json sha256=2be35fce9dc58db66ca26369b0c23ecd0955029d49ec0df3a878610e9f25e786 bytes=1754
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz",
+  "--bkg-sha256",
+  "25b7416c23024289e6d0bd8e7b077c98036e10e5d659b53138a843b1bda69754",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
+  "--patched-sha256",
+  "1294b808c8c2272716a6af6ad684bc67e27f3534b05e79f97c060573fff08b2b",
+  "--source-sha256",
+  "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_1/lat_BeamAngleX_1_bkg.npz"
+ ],
+ "bytes": 28481431,
+ "endpoint": "BeamAngleX_1",
+ "out": "BeamAngleX_1/lat_BeamAngleX_1_bkg.npz",
+ "out_sha256": "422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d",
+ "rc": 0,
+ "seconds": 9.9,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz",
+  "bkg_sha256": "25b7416c23024289e6d0bd8e7b077c98036e10e5d659b53138a843b1bda69754",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_1/lat_BeamAngleX_1_bkg.npz",
+  "out_sha256": "422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz",
+  "patched_sha256": "1294b808c8c2272716a6af6ad684bc67e27f3534b05e79f97c060573fff08b2b",
+  "source_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad"
+ }
+}
+
+== FILE out/records/BeamAngleY_0.json sha256=cd39ff16ea5ce0becae5cb6ed8433f5422bc7c82075d82a60597061ab5ab0910 bytes=1747
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_bkg.npz",
+  "--bkg-sha256",
+  "1edca19be947e901f4432e88a940b86b84c531fc0983fedd031a1797f3aa0b20",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_v2.npz",
+  "--patched-sha256",
+  "ba711b4c0aee915b5d7e5f4cab2a6facca6b03e542d9fe616485dda0910a6f89",
+  "--source-sha256",
+  "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_0/lat_BeamAngleY_0_bkg.npz"
+ ],
+ "bytes": 28500986,
+ "endpoint": "BeamAngleY_0",
+ "out": "BeamAngleY_0/lat_BeamAngleY_0_bkg.npz",
+ "out_sha256": "e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b",
+ "rc": 0,
+ "seconds": 10.7,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_bkg.npz",
+  "bkg_sha256": "1edca19be947e901f4432e88a940b86b84c531fc0983fedd031a1797f3aa0b20",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_0/lat_BeamAngleY_0_bkg.npz",
+  "out_sha256": "e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_v2.npz",
+  "patched_sha256": "ba711b4c0aee915b5d7e5f4cab2a6facca6b03e542d9fe616485dda0910a6f89",
+  "source_sha256": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f"
+ }
+}
+
+== FILE out/records/BeamAngleY_1.json sha256=5ccefb62797efcc685e39d2fad3b9ba26077b89af2fe043ba87e02c55a94f0af bytes=1747
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_bkg.npz",
+  "--bkg-sha256",
+  "c6fbfb95b660a9d5f9588992a716a693e820961e3f6e9662885ca7dd57caadeb",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_v2.npz",
+  "--patched-sha256",
+  "9cb72bf2ea5e88e140d91ee81d2975dd2c45fb4f50a7a868a428288112fe3cdb",
+  "--source-sha256",
+  "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_1/lat_BeamAngleY_1_bkg.npz"
+ ],
+ "bytes": 28494468,
+ "endpoint": "BeamAngleY_1",
+ "out": "BeamAngleY_1/lat_BeamAngleY_1_bkg.npz",
+ "out_sha256": "ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5",
+ "rc": 0,
+ "seconds": 10.4,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_bkg.npz",
+  "bkg_sha256": "c6fbfb95b660a9d5f9588992a716a693e820961e3f6e9662885ca7dd57caadeb",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_1/lat_BeamAngleY_1_bkg.npz",
+  "out_sha256": "ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_v2.npz",
+  "patched_sha256": "9cb72bf2ea5e88e140d91ee81d2975dd2c45fb4f50a7a868a428288112fe3cdb",
+  "source_sha256": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0"
+ }
+}
+
+== FILE out/records/Muon_Energy_MINERvA_0.json sha256=2d53e27d1943d4d897cd07d1f54a0441e6278862bc544aae04d7d9f6fba8d2ef bytes=1881
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_bkg.npz",
+  "--bkg-sha256",
+  "62396eefa39790cdbb58687080a153158606574465301d3a35b28dd905182f76",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_v2.npz",
+  "--patched-sha256",
+  "51cad054e1fd9a512618f27d43df055ba24a19fcf1d6bd3a5f8e3780adf8cb1d",
+  "--source-sha256",
+  "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz"
+ ],
+ "bytes": 28271309,
+ "endpoint": "Muon_Energy_MINERvA_0",
+ "out": "Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz",
+ "out_sha256": "225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a",
+ "rc": 0,
+ "seconds": 9.3,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_bkg.npz",
+  "bkg_sha256": "62396eefa39790cdbb58687080a153158606574465301d3a35b28dd905182f76",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz",
+  "out_sha256": "225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_v2.npz",
+  "patched_sha256": "51cad054e1fd9a512618f27d43df055ba24a19fcf1d6bd3a5f8e3780adf8cb1d",
+  "source_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6"
+ }
+}
+
+== FILE out/records/Muon_Energy_MINERvA_1.json sha256=9703fc8fb754c10b6af4df092108ae1cfbe8fa904fa98c3e4fe029fb9ece9e2a bytes=1881
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_bkg.npz",
+  "--bkg-sha256",
+  "2c1c55839d89129e4d6a89c2284edc58a1c43ee61c5fcac3515a42dc6d039a54",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_v2.npz",
+  "--patched-sha256",
+  "9748c615f5784845cbe64b06d4fe8b00099e1934cd18677a4df2c06ab6c7611f",
+  "--source-sha256",
+  "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz"
+ ],
+ "bytes": 28738507,
+ "endpoint": "Muon_Energy_MINERvA_1",
+ "out": "Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz",
+ "out_sha256": "c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2",
+ "rc": 0,
+ "seconds": 8.4,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_bkg.npz",
+  "bkg_sha256": "2c1c55839d89129e4d6a89c2284edc58a1c43ee61c5fcac3515a42dc6d039a54",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz",
+  "out_sha256": "c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_v2.npz",
+  "patched_sha256": "9748c615f5784845cbe64b06d4fe8b00099e1934cd18677a4df2c06ab6c7611f",
+  "source_sha256": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f"
+ }
+}
+
+== FILE out/records/Muon_Energy_MINOS_0.json sha256=26ef017c614e19077def03b9f3c87947a01fc0ce10562cf3b27dd25093819b35 bytes=1851
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_bkg.npz",
+  "--bkg-sha256",
+  "3d4966584888e3b6e77aab73fcc0c2b9781839f41b250ef5fd6873fdf0faffbd",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz",
+  "--patched-sha256",
+  "5e091b83151f01eb28ad5879b7eb0924a307e0f0f8c196b18517210b9c7b3044",
+  "--source-sha256",
+  "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz"
+ ],
+ "bytes": 28462672,
+ "endpoint": "Muon_Energy_MINOS_0",
+ "out": "Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz",
+ "out_sha256": "d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8",
+ "rc": 0,
+ "seconds": 8.4,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_bkg.npz",
+  "bkg_sha256": "3d4966584888e3b6e77aab73fcc0c2b9781839f41b250ef5fd6873fdf0faffbd",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz",
+  "out_sha256": "d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz",
+  "patched_sha256": "5e091b83151f01eb28ad5879b7eb0924a307e0f0f8c196b18517210b9c7b3044",
+  "source_sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189"
+ }
+}
+
+== FILE out/records/Muon_Energy_MINOS_1.json sha256=dcb9eb0ca0c8dac9ba76a420abd218a0358c6ad54f1b639d50506779ea755689 bytes=1851
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_bkg.npz",
+  "--bkg-sha256",
+  "98795995469d688042fff4d8de0a2c77eb97d1200cf0800c4fe06470f1b3636c",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_v2.npz",
+  "--patched-sha256",
+  "e4f5269bb283aa0437de2aca4db7f49b37c11b3744a0ffbbe895deb32fa89768",
+  "--source-sha256",
+  "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz"
+ ],
+ "bytes": 28521599,
+ "endpoint": "Muon_Energy_MINOS_1",
+ "out": "Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz",
+ "out_sha256": "f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70",
+ "rc": 0,
+ "seconds": 8.8,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_bkg.npz",
+  "bkg_sha256": "98795995469d688042fff4d8de0a2c77eb97d1200cf0800c4fe06470f1b3636c",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz",
+  "out_sha256": "f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_v2.npz",
+  "patched_sha256": "e4f5269bb283aa0437de2aca4db7f49b37c11b3744a0ffbbe895deb32fa89768",
+  "source_sha256": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c"
+ }
+}
+
+== FILE out/records/MuonResolution_0.json sha256=c72f30e9322d3528e19d08a60e9d718824aad2ad7ae95b127c9c012f5c43e47f bytes=1806
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_bkg.npz",
+  "--bkg-sha256",
+  "3dc33e6e70f0687a6b00144aa5203c078f88c2eb7b8e521d0a1ac2e53b67ac96",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_v2.npz",
+  "--patched-sha256",
+  "ac5c85f3411de19ae130cbbc6bae458f8956d404b5ba1ea38438c79c49cbf79b",
+  "--source-sha256",
+  "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_0/lat_MuonResolution_0_bkg.npz"
+ ],
+ "bytes": 28483134,
+ "endpoint": "MuonResolution_0",
+ "out": "MuonResolution_0/lat_MuonResolution_0_bkg.npz",
+ "out_sha256": "e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9",
+ "rc": 0,
+ "seconds": 8.4,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_bkg.npz",
+  "bkg_sha256": "3dc33e6e70f0687a6b00144aa5203c078f88c2eb7b8e521d0a1ac2e53b67ac96",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_0/lat_MuonResolution_0_bkg.npz",
+  "out_sha256": "e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_v2.npz",
+  "patched_sha256": "ac5c85f3411de19ae130cbbc6bae458f8956d404b5ba1ea38438c79c49cbf79b",
+  "source_sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151"
+ }
+}
+
+== FILE out/records/MuonResolution_1.json sha256=a363718fafd59f25b98d16e18ce05aef6620d28373a573da4507b213fefd1054 bytes=1806
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_bkg.npz",
+  "--bkg-sha256",
+  "d19a517326c0591850f4e010a38c1fa884d18b31d2c0fccf0aad6b4e7edf8a37",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_v2.npz",
+  "--patched-sha256",
+  "7c044444ad58f296171b4b787049365b69e2fa3aea53e64160f787a7e124f4e9",
+  "--source-sha256",
+  "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_1/lat_MuonResolution_1_bkg.npz"
+ ],
+ "bytes": 28504492,
+ "endpoint": "MuonResolution_1",
+ "out": "MuonResolution_1/lat_MuonResolution_1_bkg.npz",
+ "out_sha256": "2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7",
+ "rc": 0,
+ "seconds": 9.4,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_bkg.npz",
+  "bkg_sha256": "d19a517326c0591850f4e010a38c1fa884d18b31d2c0fccf0aad6b4e7edf8a37",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_1/lat_MuonResolution_1_bkg.npz",
+  "out_sha256": "2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_v2.npz",
+  "patched_sha256": "7c044444ad58f296171b4b787049365b69e2fa3aea53e64160f787a7e124f4e9",
+  "source_sha256": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e"
+ }
+}
+
+== FILE out/records/PA.json sha256=8959bcc1c2922eeb55d1413d6f9e19ccf2780287e8946338e2657a8d7edcea1c bytes=1594
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz",
+  "--bkg-sha256",
+  "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+  "--patched-sha256",
+  "481518587f4e29c8a07af6245452f8f92560b14e12b65a6a42415076e3114263",
+  "--source-sha256",
+  "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PA/lat_PA_bkg.npz"
+ ],
+ "bytes": 14311006,
+ "endpoint": "PA",
+ "out": "PA/lat_PA_bkg.npz",
+ "out_sha256": "91ac863cabf1693fef8419fe4aa2ddc72ca43c6a0dd432ee69ce9e9c715ac3a0",
+ "rc": 0,
+ "seconds": 5.7,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz",
+  "bkg_sha256": "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PA/lat_PA_bkg.npz",
+  "out_sha256": "91ac863cabf1693fef8419fe4aa2ddc72ca43c6a0dd432ee69ce9e9c715ac3a0",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz",
+  "patched_sha256": "481518587f4e29c8a07af6245452f8f92560b14e12b65a6a42415076e3114263",
+  "source_sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3"
+ }
+}
+
+== FILE out/records/PB.json sha256=3a8ace9297928aae50402bee5ff5eebb2ac04fc12df0eb7aeae08c8fb7c43d90 bytes=1593
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz",
+  "--bkg-sha256",
+  "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz",
+  "--patched-sha256",
+  "30577b0c42cc862406f53806c9428642fb9767070e93edadbf2899fb10f622b9",
+  "--source-sha256",
+  "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PB/lat_PB_bkg.npz"
+ ],
+ "bytes": 8936996,
+ "endpoint": "PB",
+ "out": "PB/lat_PB_bkg.npz",
+ "out_sha256": "3233665989fa79e663cc12e852ce94c7e9a1cb7fe441ee1b83e5ee75c645b743",
+ "rc": 0,
+ "seconds": 4.0,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz",
+  "bkg_sha256": "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PB/lat_PB_bkg.npz",
+  "out_sha256": "3233665989fa79e663cc12e852ce94c7e9a1cb7fe441ee1b83e5ee75c645b743",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz",
+  "patched_sha256": "30577b0c42cc862406f53806c9428642fb9767070e93edadbf2899fb10f622b9",
+  "source_sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f"
+ }
+}
+
+== FILE out/records/PC.json sha256=d70d5ad6f0b1fb59d79fcbd8a2c1f1575abfd9ced138c7107083f07d3cf1e55c bytes=1593
+{
+ "argv": [
+  "-I",
+  "-B",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/deploy/wrapper/docs/orchestration/state/v2-20261130/eavail139/binding-u1/eavail139_bkg_rebind.py",
+  "--bkg",
+  "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz",
+  "--bkg-sha256",
+  "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5",
+  "--patched",
+  "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz",
+  "--patched-sha256",
+  "69764378107e187db7821f3087ffe7274a4fc157ad317b8499353cea550a5736",
+  "--source-sha256",
+  "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2",
+  "--out",
+  "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PC/lat_PC_bkg.npz"
+ ],
+ "bytes": 5363520,
+ "endpoint": "PC",
+ "out": "PC/lat_PC_bkg.npz",
+ "out_sha256": "9c51bc627000e8fe32aeaca033545365aa314399dd051ba1dd70b0513dff1e40",
+ "rc": 0,
+ "seconds": 3.7,
+ "tool": {
+  "arrays_byte_identical": [
+   "bkg_reco",
+   "bkg_w",
+   "bkg_nd"
+  ],
+  "bkg": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz",
+  "bkg_sha256": "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5",
+  "mode": "bkg-rebind",
+  "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PC/lat_PC_bkg.npz",
+  "out_sha256": "9c51bc627000e8fe32aeaca033545365aa314399dd051ba1dd70b0513dff1e40",
+  "patched": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz",
+  "patched_sha256": "69764378107e187db7821f3087ffe7274a4fc157ad317b8499353cea550a5736",
+  "source_sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2"
+ }
+}
+
+== FILE out/BeamAngleX_0/rebind.out sha256=8239409d9537c5ee2ab9781fd6e7967f44a231bdeb0c3d63c964694c6f6a25c6 bytes=713
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_bkg.npz", "bkg_sha256": "a00875e25eb1f84b7a1a41a6cbd1b21c2cbf32e546838b01116a75398fe114b5", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_0/lat_BeamAngleX_0_bkg.npz", "out_sha256": "5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0", "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleX_0/out/lat_BeamAngleX_0_v2.npz", "patched_sha256": "74cb5d57652f09089fc8981d803f00072909315223cdfaaf8321f91279c24571", "source_sha256": "40cc1373f5298f24e1046a331bb058d28e35df158daa106af824cc739531e34a"}
+
+== FILE out/BeamAngleX_1/rebind.out sha256=ff0443b0b2b1926a29fa4ca2205ac630c003b8a59d14ed49e99c5d9839c47fc0 bytes=717
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_bkg.npz", "bkg_sha256": "25b7416c23024289e6d0bd8e7b077c98036e10e5d659b53138a843b1bda69754", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleX_1/lat_BeamAngleX_1_bkg.npz", "out_sha256": "422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d", "patched": "/pscratch/sd/j/josephrb/eav139-b2-pilot2/BeamAngleX_1/out/lat_BeamAngleX_1_v2.npz", "patched_sha256": "1294b808c8c2272716a6af6ad684bc67e27f3534b05e79f97c060573fff08b2b", "source_sha256": "41028cdebe6d362ba72d7ad8d73ad46ffa40c17aab3dc1104640675ff058efad"}
+
+== FILE out/BeamAngleY_0/rebind.out sha256=28c0156252855236890f0af99556be8602abc97a6a28c1ffe9016d9b9f15b669 bytes=713
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_bkg.npz", "bkg_sha256": "1edca19be947e901f4432e88a940b86b84c531fc0983fedd031a1797f3aa0b20", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_0/lat_BeamAngleY_0_bkg.npz", "out_sha256": "e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b", "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_0/out/lat_BeamAngleY_0_v2.npz", "patched_sha256": "ba711b4c0aee915b5d7e5f4cab2a6facca6b03e542d9fe616485dda0910a6f89", "source_sha256": "13af99589f355acaef870c743342dc3fffe1e739ce389f617ead310ff308ff2f"}
+
+== FILE out/BeamAngleY_1/rebind.out sha256=cb13e6331a9f2a1c2dec7b67a52895d1bd21bb97e2d74ce8b954146fcc978493 bytes=713
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_bkg.npz", "bkg_sha256": "c6fbfb95b660a9d5f9588992a716a693e820961e3f6e9662885ca7dd57caadeb", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/BeamAngleY_1/lat_BeamAngleY_1_bkg.npz", "out_sha256": "ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5", "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/BeamAngleY_1/out/lat_BeamAngleY_1_v2.npz", "patched_sha256": "9cb72bf2ea5e88e140d91ee81d2975dd2c45fb4f50a7a868a428288112fe3cdb", "source_sha256": "25e0c19f65ae4323da31aa58ef483d98ffab7d3e2221de490b6b3f49154a8bd0"}
+
+== FILE out/Muon_Energy_MINERvA_0/rebind.out sha256=f40a05ddf04945f262e22a37ec3b461a78625988ce58d2023c947057d6442dee bytes=767
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_bkg.npz", "bkg_sha256": "62396eefa39790cdbb58687080a153158606574465301d3a35b28dd905182f76", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz", "out_sha256": "225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a", "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_0/out/lat_Muon_Energy_MINERvA_0_v2.npz", "patched_sha256": "51cad054e1fd9a512618f27d43df055ba24a19fcf1d6bd3a5f8e3780adf8cb1d", "source_sha256": "928399b19ab79b39fb6cfc457b906f44b3dc69a20c81b0fc69300fe0593626f6"}
+
+== FILE out/Muon_Energy_MINERvA_1/rebind.out sha256=23289fca9bbb6419181d8a3c4f367f60831c03f05b2cebce7118512a78264ac5 bytes=767
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_bkg.npz", "bkg_sha256": "2c1c55839d89129e4d6a89c2284edc58a1c43ee61c5fcac3515a42dc6d039a54", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz", "out_sha256": "c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2", "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINERvA_1/out/lat_Muon_Energy_MINERvA_1_v2.npz", "patched_sha256": "9748c615f5784845cbe64b06d4fe8b00099e1934cd18677a4df2c06ab6c7611f", "source_sha256": "61d3cd975e6028ebe6a8c87384969532811f4d6cc17987b105508d6ddbe9109f"}
+
+== FILE out/Muon_Energy_MINOS_0/rebind.out sha256=d625e3354ec2b247cf9d6dcf628650d3f5c81f6b6a0a7636b2ad81fc007411ef bytes=755
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_bkg.npz", "bkg_sha256": "3d4966584888e3b6e77aab73fcc0c2b9781839f41b250ef5fd6873fdf0faffbd", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz", "out_sha256": "d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8", "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_0/out/lat_Muon_Energy_MINOS_0_v2.npz", "patched_sha256": "5e091b83151f01eb28ad5879b7eb0924a307e0f0f8c196b18517210b9c7b3044", "source_sha256": "a28c19873057c6ecf48b5cc49254f80d5f056d1d97afe66584b63e7c94948189"}
+
+== FILE out/Muon_Energy_MINOS_1/rebind.out sha256=5fe02537c88847def4da74473e12ff982d3b6ab25061ae3c844f95f2ea3019c3 bytes=755
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_bkg.npz", "bkg_sha256": "98795995469d688042fff4d8de0a2c77eb97d1200cf0800c4fe06470f1b3636c", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz", "out_sha256": "f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70", "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/Muon_Energy_MINOS_1/out/lat_Muon_Energy_MINOS_1_v2.npz", "patched_sha256": "e4f5269bb283aa0437de2aca4db7f49b37c11b3744a0ffbbe895deb32fa89768", "source_sha256": "5788f815bbd6d783bd6fdc8c9cd641f35339a5403723d12e7ab2da49142d743c"}
+
+== FILE out/MuonResolution_0/rebind.out sha256=1b19674df3143e1a3e24b5b50a837f6cd2331b5e1fe4e7df802fca5d55409ad2 bytes=737
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_bkg.npz", "bkg_sha256": "3dc33e6e70f0687a6b00144aa5203c078f88c2eb7b8e521d0a1ac2e53b67ac96", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_0/lat_MuonResolution_0_bkg.npz", "out_sha256": "e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9", "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_0/out/lat_MuonResolution_0_v2.npz", "patched_sha256": "ac5c85f3411de19ae130cbbc6bae458f8956d404b5ba1ea38438c79c49cbf79b", "source_sha256": "1118f90a160be33d4b2956b2748772adf231b7007adcb25510ac81b251a9f151"}
+
+== FILE out/MuonResolution_1/rebind.out sha256=fcc6b9a0f3f1351b61f67f2e45eadec0e88b22a4aac2f20bd8684139b45d567e bytes=737
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_bkg.npz", "bkg_sha256": "d19a517326c0591850f4e010a38c1fa884d18b31d2c0fccf0aad6b4e7edf8a37", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/MuonResolution_1/lat_MuonResolution_1_bkg.npz", "out_sha256": "2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7", "patched": "/pscratch/sd/j/josephrb/eav139-b2-prod/MuonResolution_1/out/lat_MuonResolution_1_v2.npz", "patched_sha256": "7c044444ad58f296171b4b787049365b69e2fa3aea53e64160f787a7e124f4e9", "source_sha256": "9d113238d50f55d116802266f354534ba41e2ecb786b6c26f1c37220571fe54e"}
+
+== FILE out/PA/rebind.out sha256=08bcfe9de7261febca6ba2a32865e160517c671a35a570c0b3d239e3bb0f803c bytes=652
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PA_bkg.npz", "bkg_sha256": "5742f52b42b3d215711602bc1a12703c924544d3f98eacb0908b38917fb54cc8", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PA/lat_PA_bkg.npz", "out_sha256": "91ac863cabf1693fef8419fe4aa2ddc72ca43c6a0dd432ee69ce9e9c715ac3a0", "patched": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PA_v2.npz", "patched_sha256": "481518587f4e29c8a07af6245452f8f92560b14e12b65a6a42415076e3114263", "source_sha256": "b4e9704a00a454c2f41fe1b7804f8ced97679d04aebfeb917ae3a57d7bb7c4a3"}
+
+== FILE out/PB/rebind.out sha256=1f9f6c6a50a41078f79d248d7aaa4ef6e7b467e4aee3027a5d8d75d87a40296b bytes=652
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PB_bkg.npz", "bkg_sha256": "842622acf2b399205f189e0ba3605cfac4ddcd889ecd081212115289a54736ca", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PB/lat_PB_bkg.npz", "out_sha256": "3233665989fa79e663cc12e852ce94c7e9a1cb7fe441ee1b83e5ee75c645b743", "patched": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PB_v2.npz", "patched_sha256": "30577b0c42cc862406f53806c9428642fb9767070e93edadbf2899fb10f622b9", "source_sha256": "33c6f685e8bcace223953b0af11cab92fce7c89fbff82a5ae553bf98e078e09f"}
+
+== FILE out/PC/rebind.out sha256=d43593fe6b55b718e6ab45152d08ef3db1dd828213270c24b24f96faf827d552 bytes=652
+{"arrays_byte_identical": ["bkg_reco", "bkg_w", "bkg_nd"], "bkg": "/pscratch/sd/j/josephrb/fd-ct-5b-20261030/dumps/lat_PC_bkg.npz", "bkg_sha256": "69c3114448d8e69dbe30915cbae3b98cb5aeb852e125018ed787af52e607e6d5", "mode": "bkg-rebind", "out": "/pscratch/sd/j/josephrb/ensemble-rebind139-20261217T082416Z/out/PC/lat_PC_bkg.npz", "out_sha256": "9c51bc627000e8fe32aeaca033545365aa314399dd051ba1dd70b0513dff1e40", "patched": "/pscratch/sd/j/josephrb/eav139-b3-p3/b5/out/b5_PC_v2.npz", "patched_sha256": "69764378107e187db7821f3087ffe7274a4fc157ad317b8499353cea550a5736", "source_sha256": "1ba4f4fe331f6d5565725114c53992b99507648731d00fb8534fe487a61b7eb2"}
+
+== FILE out/BeamAngleX_0/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/BeamAngleX_1/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/BeamAngleY_0/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/BeamAngleY_1/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/Muon_Energy_MINERvA_0/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/Muon_Energy_MINERvA_1/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/Muon_Energy_MINOS_0/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/Muon_Energy_MINOS_1/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/MuonResolution_0/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/MuonResolution_1/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/PA/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/PB/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE out/PC/rebind.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== MANIFEST (every file under PW except deploy/; sha256 and size; the npz outputs by digest only)
+df4808c9435cdc7b56b0cb0f3295996f5eb576bafa9dbef96ed27ed228ab3669	918	bound.sha256
+98d739063d76a813ab573fdfa47bb60b121431700393d565b32639e488a7f68f	10123	job-63351398.out
+efc38d4715674c31af77f2af66cdc99fe3c24b0a0303aa144592986866f54340	4549	job/sbatch_rebind.sh
+25dc36fdf101124a9558094bbc28f339583b00c076cda615704152f71abe0a94	1200	login.log
+5ba16a00b2a4fdddaf1c271a1e7491ffd2dd31a04b962000cb08238cbe27cda0	28513000	out/BeamAngleX_0/lat_BeamAngleX_0_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/BeamAngleX_0/rebind.err
+8239409d9537c5ee2ab9781fd6e7967f44a231bdeb0c3d63c964694c6f6a25c6	713	out/BeamAngleX_0/rebind.out
+422af7d92b12979dff9872a60ef7c5162a5cfc2882e497ac0028a344a1623f1d	28481431	out/BeamAngleX_1/lat_BeamAngleX_1_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/BeamAngleX_1/rebind.err
+ff0443b0b2b1926a29fa4ca2205ac630c003b8a59d14ed49e99c5d9839c47fc0	717	out/BeamAngleX_1/rebind.out
+e1a4669788b16ee4d8e1db87bddb3a0cc1bec2749cbfa9e7b2f2951a9302450b	28500986	out/BeamAngleY_0/lat_BeamAngleY_0_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/BeamAngleY_0/rebind.err
+28c0156252855236890f0af99556be8602abc97a6a28c1ffe9016d9b9f15b669	713	out/BeamAngleY_0/rebind.out
+ea4284f3944d33f9a6a56dad8f6ba1fa3d786b8e5deaa61eee616318676b41e5	28494468	out/BeamAngleY_1/lat_BeamAngleY_1_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/BeamAngleY_1/rebind.err
+cb13e6331a9f2a1c2dec7b67a52895d1bd21bb97e2d74ce8b954146fcc978493	713	out/BeamAngleY_1/rebind.out
+225230e46ff7e47426deee922bb86e9de937b574cf7b6fc3bceb88509bbb037a	28271309	out/Muon_Energy_MINERvA_0/lat_Muon_Energy_MINERvA_0_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/Muon_Energy_MINERvA_0/rebind.err
+f40a05ddf04945f262e22a37ec3b461a78625988ce58d2023c947057d6442dee	767	out/Muon_Energy_MINERvA_0/rebind.out
+c66a3067060ba9682fa7b0b46e7ac43408b6f9ac70d515d631a926054c67edf2	28738507	out/Muon_Energy_MINERvA_1/lat_Muon_Energy_MINERvA_1_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/Muon_Energy_MINERvA_1/rebind.err
+23289fca9bbb6419181d8a3c4f367f60831c03f05b2cebce7118512a78264ac5	767	out/Muon_Energy_MINERvA_1/rebind.out
+d308fff14bfdd02cd49a5fafedb04e137ee8aaa52048587343c99897a7375cf8	28462672	out/Muon_Energy_MINOS_0/lat_Muon_Energy_MINOS_0_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/Muon_Energy_MINOS_0/rebind.err
+d625e3354ec2b247cf9d6dcf628650d3f5c81f6b6a0a7636b2ad81fc007411ef	755	out/Muon_Energy_MINOS_0/rebind.out
+f2724b3896d816d0e722ed2d08b6450624423de8cd94bb716f5a6c7fb751ea70	28521599	out/Muon_Energy_MINOS_1/lat_Muon_Energy_MINOS_1_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/Muon_Energy_MINOS_1/rebind.err
+5fe02537c88847def4da74473e12ff982d3b6ab25061ae3c844f95f2ea3019c3	755	out/Muon_Energy_MINOS_1/rebind.out
+e19a21a4cda6c5e41117660f53b8ab9de591e5323e6ab505e77db3b3cc5f83b9	28483134	out/MuonResolution_0/lat_MuonResolution_0_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/MuonResolution_0/rebind.err
+1b19674df3143e1a3e24b5b50a837f6cd2331b5e1fe4e7df802fca5d55409ad2	737	out/MuonResolution_0/rebind.out
+2a463755c77be89bb2c055ec791fbeb54dfd4071ad70cb75bd04703ac6a721d7	28504492	out/MuonResolution_1/lat_MuonResolution_1_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/MuonResolution_1/rebind.err
+fcc6b9a0f3f1351b61f67f2e45eadec0e88b22a4aac2f20bd8684139b45d567e	737	out/MuonResolution_1/rebind.out
+91ac863cabf1693fef8419fe4aa2ddc72ca43c6a0dd432ee69ce9e9c715ac3a0	14311006	out/PA/lat_PA_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/PA/rebind.err
+08bcfe9de7261febca6ba2a32865e160517c671a35a570c0b3d239e3bb0f803c	652	out/PA/rebind.out
+3233665989fa79e663cc12e852ce94c7e9a1cb7fe441ee1b83e5ee75c645b743	8936996	out/PB/lat_PB_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/PB/rebind.err
+1f9f6c6a50a41078f79d248d7aaa4ef6e7b467e4aee3027a5d8d75d87a40296b	652	out/PB/rebind.out
+9c51bc627000e8fe32aeaca033545365aa314399dd051ba1dd70b0513dff1e40	5363520	out/PC/lat_PC_bkg.npz
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	0	out/PC/rebind.err
+d43593fe6b55b718e6ab45152d08ef3db1dd828213270c24b24f96faf827d552	652	out/PC/rebind.out
+ff5183ac67f842a62921876b8098d79a28654806793fd8dba26c6058c18181bc	1747	out/records/BeamAngleX_0.json
+2be35fce9dc58db66ca26369b0c23ecd0955029d49ec0df3a878610e9f25e786	1754	out/records/BeamAngleX_1.json
+cd39ff16ea5ce0becae5cb6ed8433f5422bc7c82075d82a60597061ab5ab0910	1747	out/records/BeamAngleY_0.json
+5ccefb62797efcc685e39d2fad3b9ba26077b89af2fe043ba87e02c55a94f0af	1747	out/records/BeamAngleY_1.json
+2d53e27d1943d4d897cd07d1f54a0441e6278862bc544aae04d7d9f6fba8d2ef	1881	out/records/Muon_Energy_MINERvA_0.json
+9703fc8fb754c10b6af4df092108ae1cfbe8fa904fa98c3e4fe029fb9ece9e2a	1881	out/records/Muon_Energy_MINERvA_1.json
+26ef017c614e19077def03b9f3c87947a01fc0ce10562cf3b27dd25093819b35	1851	out/records/Muon_Energy_MINOS_0.json
+dcb9eb0ca0c8dac9ba76a420abd218a0358c6ad54f1b639d50506779ea755689	1851	out/records/Muon_Energy_MINOS_1.json
+c72f30e9322d3528e19d08a60e9d718824aad2ad7ae95b127c9c012f5c43e47f	1806	out/records/MuonResolution_0.json
+a363718fafd59f25b98d16e18ce05aef6620d28373a573da4507b213fefd1054	1806	out/records/MuonResolution_1.json
+8959bcc1c2922eeb55d1413d6f9e19ccf2780287e8946338e2657a8d7edcea1c	1594	out/records/PA.json
+3a8ace9297928aae50402bee5ff5eebb2ac04fc12df0eb7aeae08c8fb7c43d90	1593	out/records/PB.json
+d70d5ad6f0b1fb59d79fcbd8a2c1f1575abfd9ced138c7107083f07d3cf1e55c	1593	out/records/PC.json
+46343c3d1912a7166dfd71474e1772265f1a15330bb3a98126bfae3404c1eeb0	3357	out/run.json
+e8070b7805762ce6ff28c2e1fd261949992825e0c64f61316b971176c9585a4b	1372	out/SHA256SUMS
+03c70b2bf337c36f5ac6c05a1d0690eedb7ab8a68249827465397b88ca2dcfe6	9	rebind.jobid
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa	2	tee.rc
+end=2026-12-17T08:47:19Z rc=0

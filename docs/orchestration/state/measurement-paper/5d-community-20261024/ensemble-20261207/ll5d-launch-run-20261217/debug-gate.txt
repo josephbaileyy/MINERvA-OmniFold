@@ -1,0 +1,11 @@
+# ll5d_debug_gate.py (sha256 cbca183326fa6af5ed4ea3add60502c023e38c5c4894a0ba848b10e2ebf4e88d, hub/resume/ens-build-files) on the
+# fetch s.out at e35e1f86 (fetch-20261217T094806Z), launch tree /home/agent/wt-ens-s73 detached at M' e42d6a43 (clean), miniconda python3, nice 19.
+# DIR-GO-LL5D-SUBSET-SMOKE-20261216 step 2: the smoke receipt gate, recorded verbatim. Console follows (workdir path is scratch).
+$ env -u PYTHONPATH ~/miniconda3/bin/python3 -B ~/director-tools/hub/resume/ens-build-files/ll5d_debug_gate.py /home/agent/wt-ens-s73 <fetch s.out @e35e1f86> ensemble-debug-ll5d-rerun-20261217T093150Z <workdir> rerun
+2026-12-17T09:50:35Z
+extracted ENS-DEBUG-PW.json sha256=770888f917db8b5e5906f86d253666e57755de489aad5590cb323be0aaa9694f bytes=159
+extracted debug/debug-run.json sha256=297e44e445252167ae127e133a94c1189469615a154901ba6198a8ccabf2e0cb bytes=29424
+tables PASS against tables/SHA256SUMS (5 files; COMMIT e77865b43cd7e83240116ea1078e79eaa4c8567a, PRODUCER a4fde1d9cae498d39161dd0478de95258db36c69)
+DEBUG_GATE PASS {"pass": true, "path": "/tmp/claude-1000/s/361158405982/scratchpad/w2/gate.ithL/ensemble-debug-ll5d-rerun-20261217T093150Z/debug/debug-run.json", "sha256": "297e44e445252167ae127e133a94c1189469615a154901ba6198a8ccabf2e0cb"}
+RECEIPT-ARG <P>/ensemble-debug-ll5d-rerun-20261217T093150Z/debug/debug-run.json:297e44e445252167ae127e133a94c1189469615a154901ba6198a8ccabf2e0cb   (the submit's 4th login arg; <P> = the login's pscratch root)
+rc=0

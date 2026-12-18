@@ -158,7 +158,7 @@ exit ${{T_SQ_RC:-0}}''')
 name=; q=; tl=; nn=; acct=; feat=; tres=
 while [ $# -gt 0 ]; do case "$1" in -J) name=$2; shift ;; -q) q=$2; shift ;; -t) tl=$2; shift ;; -N) nn=$2; shift ;;
   -A) acct=$2; shift ;; -C) feat=$2; shift ;; --gpus-per-node=*) tres=" TresPerNode=gres/gpu:${{1#*=}}" ;; esac; shift; done
-[ "$feat" = gpu ] && q=gpu_$q
+[ "$feat" = gpu ] && {{ q=gpu_$q; feat='gpu&a100'; }}   # Perlmutter's real read-back of -C gpu (receipt 3a52e673)
 echo "JobId=401 JobName=$name Account=$acct QOS=$q JobState=PENDING Reason=Priority Requeue=0 NumNodes=$nn TimeLimit=$tl Features=$feat OverSubscribe=NO$tres" > {self.d}/job.401
 echo ${{T_SBOUT:-401}}''')
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
@@ -468,13 +468,21 @@ exec {sys.executable} "$@"''')
             self.log.unlink()
 
     def test_the_read_back_refuses_a_cpu_account_and_a_missing_gpu_feature(self):
-        # the GPU re-bind's planted cases (the director, 2026-12-16): a job that landed on the CPU account, or whose
-        # Features is not gpu (absent, cpu, or gpu inside another value), is cancelled before SUBMITTED
+        # the GPU re-bind's planted cases (the director, 2026-12-16; D01 2026-12-17): a job that landed on the CPU
+        # account, or whose Features is not exactly gpu or gpu&a100 (absent, cpu, empty, another feature, a longer value
+        # or another order), is cancelled before SUBMITTED. Each edit replaces the WHOLE field of the real read-back.
+        why_f = "job 401's Features is not gpu or gpu&a100"
         for edit, why in (("s/Account=m3246_g/Account=m3246/", "job 401 is not eav139_potread on m3246_g"),
-                          ("s/ Features=gpu//", "job 401's Features is not gpu"),
-                          ("s/Features=gpu/Features=cpu/", "job 401's Features is not gpu"),
-                          ("s/Features=gpu/Features=gpu\\&hbm80g/", "job 401's Features is not gpu"),
-                          ("s/Features=gpu/Features=/", "job 401's Features is not gpu")):
+                          ("s/ Features=[^ ]*//", why_f),
+                          ("s/ Features=[^ ]*/ Features=cpu/", why_f),
+                          ("s/ Features=[^ ]*/ Features=cpu\\&a100/", why_f),
+                          ("s/ Features=[^ ]*/ Features=/", why_f),
+                          ("s/ Features=[^ ]*/ Features=a100/", why_f),
+                          ("s/ Features=[^ ]*/ Features=gpu\\&hbm80g/", why_f),
+                          ("s/ Features=[^ ]*/ Features=gpu\\&a1000/", why_f),
+                          ("s/ Features=[^ ]*/ Features=gpu\\&a100\\&hbm80g/", why_f),
+                          ("s/ Features=[^ ]*/ Features=a100\\&gpu/", why_f),
+                          ("s/ Features=[^ ]*/ Features=gpux/", why_f)):
             (self.d / "edit.401").write_text(edit + "\n")
             r = self.go(M, "submit", "-")
             self.assert_stop(r, why)
@@ -482,6 +490,24 @@ exec {sys.executable} "$@"''')
             self.assertNotIn("SUBMITTED", r.stdout)
             self.clear()
             self.log.unlink()
+
+    def test_the_read_back_accepts_perlmutters_real_features_and_plain_gpu(self):
+        # D01 (the director, 2026-12-17): Perlmutter reads -C gpu back as Features=gpu&a100 (power-predicate's T0
+        # smoke, receipt 3a52e673 smoke-20261217T133037Z/s.out.txt:17). That exact string, and plain gpu, submit.
+        r = self.go(M, "submit", "-")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(" Features=gpu&a100 ", " " + (self.d / "job.401").read_text().strip() + " ")  # the fake is the real form
+        self.assertRegex(r.stdout, r"401 records=1 JobId=401 .*Features=gpu&a100 ")
+        self.assertEqual(r.stdout.rstrip().splitlines()[-1], f"SUBMITTED job=401 PW={self.pw()}")
+        self.assertNotIn("scancel", self.calls())
+        self.clear()
+        self.log.unlink()
+        (self.d / "edit.401").write_text("s/ Features=[^ ]*/ Features=gpu/\n")
+        r = self.go(M, "submit", "-")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"401 records=1 JobId=401 .* Features=gpu ")
+        self.assertEqual(r.stdout.rstrip().splitlines()[-1], f"SUBMITTED job=401 PW={self.pw()}")
+        self.assertNotIn("scancel", self.calls())
 
     def test_a_read_back_with_two_records_stops(self):
         r = self.go(M, "submit", "-", T_SPLIT="401")

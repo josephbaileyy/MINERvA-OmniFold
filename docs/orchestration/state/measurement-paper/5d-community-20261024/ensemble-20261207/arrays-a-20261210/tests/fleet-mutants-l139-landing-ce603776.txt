@@ -1,0 +1,115 @@
+start=2026-12-17T09:09:21Z end=2026-12-17T10:34:06Z rc=0 host=omni-fleet sha=ce603776abe556e3a75a2ec8273f3f42780ba97f workers=1 (serial subprocess.run) n=82 timeout=105m wall=1h24m45s
+argv: nice -n 19 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 TMPDIR=/home/agent/.ti/m timeout 105m ~/miniconda3/bin/python3 -u -B tests/mutants_arrays_a.py --rev ce603776abe556e3a75a2ec8273f3f42780ba97f $(cat tests/l139-landing-mutant-names.txt)  (82 names)
+ops: FLEET slot 1 GO 2026-12-17T09:08Z (ops-director; #2259 laterals139 landing FC run, D17 DRY-FAIL recorded: hub VM fails the power-predicate dry), conditional on FC3; FC3 WAIVED by the director, DIR-WAIVE-FC3-2259-20261217 (launch-code delta is generated pins only). pids wrapper 1788866 / timeout 1788869 / runner 1788870; live tree /home/agent/ibuchi-dev-wt clean at ce603776 throughout; TMPDIR empty after
+result: baseline 0 FAIL/ERROR in all 9 selections; controls survived 3 of 3; killed 82 of 82; SKIP-GATE OK (copy 1, live 1)
+---- runner output (verbatim) ----
+start=2026-12-17T09:09:21Z pid=1788866 sha=ce603776abe556e3a75a2ec8273f3f42780ba97f
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev ce603776abe556e3a75a2ec8273f3f42780ba97f :: mirror committed :: copy skips 1 :: live skips 1
+rev ce603776abe556e3a75a2ec8273f3f42780ba97f
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED SA139-pending-dropped [run_arrays_a.py]: tests/test_run_arrays_a.py: ERROR: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='setA139')
+KILLED SA139-fill-pending-dropped [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: ERROR: test_the_fill_refuses_a_tape_line_in_a_bound_file_or_the_login (__main__.Pins.test_the_fill_refuses_a_tape_line_in_a_bound_file_or_the_login)
+KILLED RB139-chk-off [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_check_table_runs_the_class_check (__main__.Driver.test_check_table_runs_the_class_check) (cls='laterals139')
+KILLED RB139-chk-producer-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_check_rebind139_refuses_each_class_value (__main__.Driver.test_check_rebind139_refuses_each_class_value)
+KILLED RB139-chk-roster-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_check_rebind139_refuses_each_class_value (__main__.Driver.test_check_rebind139_refuses_each_class_value) (cls='laterals139', why='roster or input manifest')
+KILLED RB139-chk-manifest-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_check_rebind139_refuses_each_class_value (__main__.Driver.test_check_rebind139_refuses_each_class_value) (cls='laterals139', why='roster or input manifest ')
+KILLED RB139-chk-vals-any [run_arrays_a.py]: tests/test_rebind139_classes.py: ERROR: test_check_rebind139_refuses_each_class_value (__main__.Driver.test_check_rebind139_refuses_each_class_value) (cls='laterals139', why='validations are not exactly')
+KILLED RB139-chk-fetch-path-any [run_arrays_a.py]: tests/test_rebind139_classes.py: ERROR: test_check_rebind139_refuses_each_class_value (__main__.Driver.test_check_rebind139_refuses_each_class_value) (cls='laterals139', why='names no committed fetch')
+KILLED RB139-chk-fetch-pin-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_another_fetch_holding_the_same_marker_refuses (__main__.Driver.test_another_fetch_holding_the_same_marker_refuses)
+KILLED RB139-chk-done-path-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_check_rebind139_refuses_each_class_value (__main__.Driver.test_check_rebind139_refuses_each_class_value) (cls='laterals139', why='is not the done marker')
+KILLED RB139-chk-done-sha-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_check_rebind139_refuses_each_class_value (__main__.Driver.test_check_rebind139_refuses_each_class_value) (cls='laterals139', why='is not the done marker ')
+KILLED RB139-chk-rc-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_a_failed_committed_validation_fetch_refuses (__main__.Driver.test_a_failed_committed_validation_fetch_refuses)
+KILLED RB139-chk-fetcherror-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_a_fetch_error_line_in_the_committed_validation_fetch_refuses (__main__.Driver.test_a_fetch_error_line_in_the_committed_validation_fetch_refuses)
+KILLED RB139-chk-executed-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_check_rebind139_refuses_each_class_value (__main__.Driver.test_check_rebind139_refuses_each_class_value) (cls='laterals139', why='executed code')
+KILLED RB139-chk-refcode-empty-ok [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_record_field_refuses (__main__.Driver.test_each_wrong_validation_record_field_refuses) (why='a code_pins module missing (read 2)')
+KILLED RB139-chk-refcode-digest-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_record_field_refuses (__main__.Driver.test_each_wrong_validation_record_field_refuses) (why='other digest')
+KILLED RB139-rv-wrapper-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_record_field_refuses (__main__.Driver.test_each_wrong_validation_record_field_refuses) (why='wrapper')
+KILLED RB139-rv-class-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_record_field_refuses (__main__.Driver.test_each_wrong_validation_record_field_refuses) (why='class')
+KILLED RB139-rv-done-binds-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_record_field_refuses (__main__.Driver.test_each_wrong_validation_record_field_refuses)
+KILLED RB139-rv-mode-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_record_field_refuses (__main__.Driver.test_each_wrong_validation_record_field_refuses) (why='mode')
+KILLED RB139-pairs-inputs139-off [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_rebind_manifest_and_its_pins (__main__.Driver.test_the_rebind_manifest_and_its_pins) (why='inputs-139.json')
+KILLED RB139-pairs-table-unpinned [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_rebind_manifest_and_its_pins (__main__.Driver.test_the_rebind_manifest_and_its_pins) (why="stage 1's table")
+KILLED RB139-pairs-definition-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_rebind_manifest_and_its_pins (__main__.Driver.test_the_rebind_manifest_and_its_pins) (why='26 ensemble-inputs')
+KILLED RB139-pairs-pw-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_rebind_manifest_and_its_pins (__main__.Driver.test_the_rebind_manifest_and_its_pins) (why='ONE stage-1 PW')
+KILLED RB139-pairs-pin-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_rebind_manifest_and_its_pins (__main__.Driver.test_the_rebind_manifest_and_its_pins) (why="at stage 1's pin")
+KILLED RB139-pairs-receipt-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_rebind_manifest_and_its_pins (__main__.Driver.test_the_rebind_manifest_and_its_pins) (why='does not hold')
+KILLED RB139-mem-pair-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_member_is_its_endpoints_pair_and_the_template (__main__.Driver.test_each_member_is_its_endpoints_pair_and_the_template) (why='manifest pair')
+KILLED RB139-mem-reads-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_member_is_its_endpoints_pair_and_the_template (__main__.Driver.test_each_member_is_its_endpoints_pair_and_the_template) (why='manifest pair')
+KILLED RB139-roots-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_member_is_its_endpoints_pair_and_the_template (__main__.Driver.test_each_member_is_its_endpoints_pair_and_the_template) (why='input_roots')
+KILLED RB139-cmd-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_member_is_its_endpoints_pair_and_the_template (__main__.Driver.test_each_member_is_its_endpoints_pair_and_the_template) (why='exact reference-free cmd')
+KILLED RB139-code-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_member_is_its_endpoints_pair_and_the_template (__main__.Driver.test_each_member_is_its_endpoints_pair_and_the_template) (why='exact reference-free cmd ')
+KILLED RB139-template-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_member_is_its_endpoints_pair_and_the_template (__main__.Driver.test_each_member_is_its_endpoints_pair_and_the_template)
+KILLED RB139-anchor-off [run_arrays_a.py]: tests/test_rebind139_classes.py: ERROR: test_check_rebind139_refuses_each_class_value (__main__.Driver.test_check_rebind139_refuses_each_class_value)
+KILLED RB139-anchor-ref-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_periods_anchor (__main__.Driver.test_the_periods_anchor) (why='U-B lane 0')
+KILLED RB139-anchor-cmd-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_periods_anchor (__main__.Driver.test_the_periods_anchor) (why='exact C-BIND cmd')
+KILLED RB139-debug-steps-names [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_debug_job_builds_the_steps_its_members_read_keyed_by_dump (__main__.Driver.test_the_debug_job_builds_the_steps_its_members_read_keyed_by_dump)
+KILLED RB139-spec-anchor-pins-required [run_arrays_a.py]: tests/test_rebind139_classes.py: ERROR: test_check_table_passes_both_tables (__main__.Driver.test_check_table_passes_both_tables)
+KILLED RB139-spec-lat-validation-shape [run_arrays_a.py]: tests/test_rebind139_classes.py: ERROR: test_check_table_names_the_independent_member_lists (__main__.Driver.test_check_table_names_the_independent_member_lists)
+KILLED RB139-ev-line-count-ge1 [check_packing_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_a_fetch_that_failed_or_prints_a_header_twice_refuses (__main__.Periods.test_a_fetch_that_failed_or_prints_a_header_twice_refuses) (why='not exactly one line')
+KILLED RB139-ev-line-anchor-dropped [check_packing_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_forgery_refuses (__main__.EvidenceBlock.test_each_forgery_refuses) (why='not exactly one line ')
+KILLED RB139-ev-top-none-ok [check_packing_arrays_a.py]: tests/test_rebind139_classes.py: ERROR: test_a_fetch_that_failed_or_prints_a_header_twice_refuses (__main__.Periods.test_a_fetch_that_failed_or_prints_a_header_twice_refuses) (why='top-level blocks')
+KILLED RB139-ev-sha-any [check_packing_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_forgery_refuses (__main__.EvidenceBlock.test_each_forgery_refuses) (why='bytes, sha256 and newline')
+KILLED RB139-ev-manifest-any [check_packing_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_forgery_refuses (__main__.EvidenceBlock.test_each_forgery_refuses) (why='MANIFEST does not list   ')
+KILLED RB139-ev-manifest-dup-ok [check_packing_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_forgery_refuses (__main__.EvidenceBlock.test_each_forgery_refuses) (why='MANIFEST does not list  ')
+KILLED RB139-ev-manifest-first [check_packing_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_forgery_refuses (__main__.EvidenceBlock.test_each_forgery_refuses) (why='MANIFEST does not list   ')
+KILLED RB139-gen-cv-fetch-sha-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_the_validation_fetch_must_be_ps_committed_p_only_fetch (__main__.Periods.test_the_validation_fetch_must_be_ps_committed_p_only_fetch)
+KILLED RB139-gen-cv-rc-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_a_fetch_that_failed_or_prints_a_header_twice_refuses (__main__.Periods.test_a_fetch_that_failed_or_prints_a_header_twice_refuses) (why='FETCH-ERROR')
+KILLED RB139-gen-cv-evidence-weak [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: ERROR: test_a_fetch_that_failed_or_prints_a_header_twice_refuses (__main__.Periods.test_a_fetch_that_failed_or_prints_a_header_twice_refuses) (why='top-level blocks')
+KILLED RB139-gen-cv-done-binds-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_field_refuses (__main__.Periods.test_each_wrong_validation_field_refuses)
+KILLED RB139-gen-cv-class-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_field_refuses (__main__.Periods.test_each_wrong_validation_field_refuses) (why='class')
+KILLED RB139-gen-cv-wrapper-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_field_refuses (__main__.Periods.test_each_wrong_validation_field_refuses) (why='wrapper')
+KILLED RB139-gen-cv-definition-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_field_refuses (__main__.Periods.test_each_wrong_validation_field_refuses) (why='definition')
+KILLED RB139-gen-cv-refcode-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_field_refuses (__main__.Periods.test_each_wrong_validation_field_refuses)
+KILLED RB139-gen-cv-executed-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_each_wrong_validation_field_refuses (__main__.Periods.test_each_wrong_validation_field_refuses) (why='executed')
+KILLED RB139-gen-repoint-extra-ok [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_repoint_changes_only_the_five_options (__main__.Laterals.test_repoint_changes_only_the_five_options)
+KILLED RB139-gen-repoint-out-kept [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: ERROR: setUpClass (__main__.Driver)
+KILLED RB139-gen-rb-pin-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_the_manifest_must_hold_the_stage1_tables_pins_and_receipts (__main__.Laterals.test_the_manifest_must_hold_the_stage1_tables_pins_and_receipts) (why="at the table's pin")
+KILLED RB139-gen-rb-receipt-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_the_manifest_must_hold_the_stage1_tables_pins_and_receipts (__main__.Laterals.test_the_manifest_must_hold_the_stage1_tables_pins_and_receipts) (why='does not hold')
+KILLED RB139-gen-rb-table-pin-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_the_manifest_must_hold_the_stage1_tables_pins_and_receipts (__main__.Laterals.test_the_manifest_must_hold_the_stage1_tables_pins_and_receipts) (why='is not the stage-1 table')
+KILLED RB139-gen-lat-producer-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_the_builder_refuses_another_producer (__main__.Laterals.test_the_builder_refuses_another_producer)
+KILLED RB139-gen-per-producer-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: ERROR: test_the_validation_fetch_must_be_ps_committed_p_only_fetch (__main__.Periods.test_the_validation_fetch_must_be_ps_committed_p_only_fetch)
+KILLED RB139-gen-per-vf-path-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: ERROR: test_the_validation_fetch_must_be_ps_committed_p_only_fetch (__main__.Periods.test_the_validation_fetch_must_be_ps_committed_p_only_fetch) (vf='docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/smoke-p-run/fetch-20261217T100000Z/s.out:0000000000000000000000000000000000000000000000000000000000000000')
+KILLED RB139-gen-lat-tag-any [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: FAIL: test_a_task_line_whose_tag_is_not_its_endpoints_refuses (__main__.Laterals.test_a_task_line_whose_tag_is_not_its_endpoints_refuses)
+KILLED RB139-cm-per-member-tables-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_validation_members_are_the_drivers (__main__.Cresp139Hook.test_the_validation_members_are_the_drivers)
+KILLED RB139-ck-p39-debug-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_the_rebind_smokes (__main__.RebindSmokes.test_the_rebind_smokes) (cls='periods139')
+KILLED RB139-mem-producer-argv-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_member_is_its_endpoints_pair_and_the_template (__main__.Driver.test_each_member_is_its_endpoints_pair_and_the_template) (why='producer_argv is not its committed argv.json ')
+KILLED RB139-mem-read-pins-ok [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_each_member_is_its_endpoints_pair_and_the_template (__main__.Driver.test_each_member_is_its_endpoints_pair_and_the_template) (why='producer_argv is not its committed argv.json  ')
+KILLED RB139-anchor-producer-argv-any [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_periods_anchor (__main__.Driver.test_the_periods_anchor) (why='producer_argv is not its committed argv.json')
+KILLED RB139-anchor-read-pins-ok [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_periods_anchor (__main__.Driver.test_the_periods_anchor) (why='producer_argv is not its committed argv.json ')
+KILLED RB139-regular-symlink-ok [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_rebind_manifest_and_its_pins (__main__.Driver.test_the_rebind_manifest_and_its_pins) (why='unreadable.*symlink')
+KILLED RB139-regular-file-ok [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_rebind_manifest_and_its_pins (__main__.Driver.test_the_rebind_manifest_and_its_pins) (why='unreadable.*not a regular file')
+KILLED RB139-pairs-unique-keys-off [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_rebind_manifest_and_its_pins (__main__.Driver.test_the_rebind_manifest_and_its_pins) (why='unreadable.*repeated JSON keys')
+KILLED RB139-pairs-errors-escape [run_arrays_a.py]: tests/test_rebind139_classes.py: ERROR: test_the_rebind_manifest_and_its_pins (__main__.Driver.test_the_rebind_manifest_and_its_pins) (why='unreadable')
+KILLED RB139-ck-table-steps-l39-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_periods139s_first_job_builds_its_four_dump_tables (__main__.RebindSmokes.test_periods139s_first_job_builds_its_four_dump_tables)
+KILLED RB139-ck-table-steps-p39-first-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_periods139s_first_job_builds_its_four_dump_tables (__main__.RebindSmokes.test_periods139s_first_job_builds_its_four_dump_tables)
+KILLED RB139-gen-cv-valueerror-escapes [make_arrays_a_tables.py]: tests/test_rebind139_classes.py: ERROR: test_each_wrong_validation_field_refuses (__main__.Periods.test_each_wrong_validation_field_refuses)
+KILLED RB139-plan-lat-throttle-4 [plan.json]: tests/test_rebind139_classes.py: FAIL: test_the_plans_hold_under_their_caps (__main__.Laterals.test_the_plans_hold_under_their_caps)
+KILLED L139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='laterals139')
+KILLED L139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED L139-sums-row-dropped [tables/SHA256SUMS]: tests/test_run_arrays_a.py: FAIL: test_each_class_table_is_its_one_line_of_SHA256SUMS (__main__.CommittedTable.test_each_class_table_is_its_one_line_of_SHA256SUMS)
+KILLED L139-n-members-changed [run_arrays_a.py]: tests/test_rebind139_classes.py: ERROR: test_check_table_names_the_independent_member_lists (__main__.Driver.test_check_table_names_the_independent_member_lists)
+KILLED L139-debug-member-dropped [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_debug_job_builds_the_steps_its_members_read_keyed_by_dump (__main__.Driver.test_the_debug_job_builds_the_steps_its_members_read_keyed_by_dump)
+controls survived 3 of 3; killed 82 of 82; expected survivors 0
+end=2026-12-17T10:34:06Z rc=0

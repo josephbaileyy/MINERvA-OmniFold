@@ -1,0 +1,325 @@
+{
+ "schema": "a2-real-writer-mutants/1",
+ "head": "9cd8f3f95c8cc768c136a6d8925402d544c1fe8e",
+ "test": "nd-unfolding/tests/test_a2_real_writer.py",
+ "limit_s": 120,
+ "python": "3.12.16",
+ "start_utc": "2026-12-17T19:15:23Z",
+ "baseline": {
+  "rc": 0,
+  "seconds": 1.59,
+  "tail": "OK",
+  "failed_tests": [],
+  "pass": true
+ },
+ "mutants": [
+  {
+   "id": "M01",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "restore dropped",
+   "anchor_count": 1,
+   "old_sha256": "6a6bb54110864223",
+   "rc": 1,
+   "seconds": 1.46,
+   "tail": "FAILED (failures=9, errors=3)",
+   "failed_tests": [
+    "EntryPoint.test_run_unfold_makes_ids_51_and_2000_and_touches_no_roster",
+    "EntryPoint.test_run_unfold_refuses_51_without_the_override",
+    "ItemLevel.test_a_crash_inside_the_writer_restores_set_a",
+    "ItemLevel.test_a_non_stat_role_runs_with_set_a_untouched",
+    "ItemLevel.test_id_2001_is_refused_by_the_writer_even_inside_the_override",
+    "ItemLevel.test_ids_51_and_2000_reach_the_estimator_at_both_tunes",
+    "ItemLevel.test_without_the_override_the_writer_keeps_set_a",
+    "WrapperEntry.test_a_crash_inside_the_writer_is_swallowed_and_set_a_restored",
+    "WrapperEntry.test_a_data_truth_stat_call_through_the_wrapper_leaves_set_a",
+    "WrapperEntry.test_id_2001_is_refused_before_the_writer",
+    "WrapperEntry.test_ids_51_and_2000_through_the_wrappers_entry_point",
+    "WrapperEntry.test_without_a_reference_argv_ids_above_50_never_reach_the_writer"
+   ],
+   "behavioural_kills": 12,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M02",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "restored to an equal copy, not the object",
+   "anchor_count": 1,
+   "old_sha256": "919bee3233cc0776",
+   "rc": 1,
+   "seconds": 1.61,
+   "tail": "FAILED (failures=9)",
+   "failed_tests": [
+    "EntryPoint.test_run_unfold_makes_ids_51_and_2000_and_touches_no_roster",
+    "ItemLevel.test_a_crash_inside_the_writer_restores_set_a",
+    "ItemLevel.test_id_2001_is_refused_by_the_writer_even_inside_the_override",
+    "ItemLevel.test_ids_51_and_2000_reach_the_estimator_at_both_tunes",
+    "WrapperEntry.test_a_crash_inside_the_writer_is_swallowed_and_set_a_restored",
+    "WrapperEntry.test_a_data_truth_stat_call_through_the_wrapper_leaves_set_a",
+    "WrapperEntry.test_id_2001_is_refused_before_the_writer",
+    "WrapperEntry.test_ids_51_and_2000_through_the_wrappers_entry_point",
+    "WrapperEntry.test_without_a_reference_argv_ids_above_50_never_reach_the_writer"
+   ],
+   "behavioural_kills": 9,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M03",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "ids 1..2,001",
+   "anchor_count": 1,
+   "old_sha256": "2c48f7a79b9971d9",
+   "rc": 1,
+   "seconds": 1.73,
+   "tail": "FAILED (failures=4)",
+   "failed_tests": [
+    "Constants.test_the_bound_chain_is_set_a_and_the_wrapper_names_it",
+    "Constants.test_the_plan_applies_only_to_stat_ids_above_50_at_a_held_out_tune",
+    "ItemLevel.test_id_2001_is_refused_by_the_writer_even_inside_the_override",
+    "WrapperEntry.test_id_2001_is_refused_before_the_writer"
+   ],
+   "behavioural_kills": 4,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M04",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "ids 1..1,999",
+   "anchor_count": 1,
+   "old_sha256": "2c48f7a79b9971d9",
+   "rc": 1,
+   "seconds": 1.83,
+   "tail": "FAILED (failures=1, errors=4)",
+   "failed_tests": [
+    "Constants.test_the_bound_chain_is_set_a_and_the_wrapper_names_it",
+    "Constants.test_the_plan_applies_only_to_stat_ids_above_50_at_a_held_out_tune",
+    "EntryPoint.test_run_unfold_makes_ids_51_and_2000_and_touches_no_roster",
+    "ItemLevel.test_ids_51_and_2000_reach_the_estimator_at_both_tunes",
+    "WrapperEntry.test_ids_51_and_2000_through_the_wrappers_entry_point"
+   ],
+   "behavioural_kills": 5,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M05",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "plan ignores the role",
+   "anchor_count": 1,
+   "old_sha256": "11c1065831f1bcee",
+   "rc": 1,
+   "seconds": 1.87,
+   "tail": "FAILED (errors=3)",
+   "failed_tests": [
+    "Constants.test_the_plan_applies_only_to_stat_ids_above_50_at_a_held_out_tune",
+    "ItemLevel.test_a_non_stat_role_runs_with_set_a_untouched",
+    "ItemLevel.test_the_toy_and_central_paths_are_the_same_inside_and_outside"
+   ],
+   "behavioural_kills": 3,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M06",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "plan ignores the truth",
+   "anchor_count": 1,
+   "old_sha256": "b3472b2abdf584e8",
+   "rc": 1,
+   "seconds": 1.78,
+   "tail": "FAILED (failures=1)",
+   "failed_tests": [
+    "Constants.test_the_plan_applies_only_to_stat_ids_above_50_at_a_held_out_tune"
+   ],
+   "behavioural_kills": 1,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M07",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "plan ignores the id range",
+   "anchor_count": 1,
+   "old_sha256": "7c5bdd261e56e858",
+   "rc": 1,
+   "seconds": 1.85,
+   "tail": "FAILED (failures=2)",
+   "failed_tests": [
+    "Constants.test_the_plan_applies_only_to_stat_ids_above_50_at_a_held_out_tune",
+    "WrapperEntry.test_id_2001_is_refused_before_the_writer"
+   ],
+   "behavioural_kills": 2,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M08",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "override from id 50",
+   "anchor_count": 1,
+   "old_sha256": "eba15625f596d22b",
+   "rc": 1,
+   "seconds": 1.68,
+   "tail": "FAILED (failures=1, errors=2)",
+   "failed_tests": [
+    "Constants.test_the_plan_applies_only_to_stat_ids_above_50_at_a_held_out_tune",
+    "EntryPoint.test_a_stat_call_at_the_data_truth_is_refused_by_the_writer_with_set_a_intact",
+    "WrapperEntry.test_a_data_truth_stat_call_through_the_wrapper_leaves_set_a"
+   ],
+   "behavioural_kills": 3,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M09",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "no set-A check before the override",
+   "anchor_count": 1,
+   "old_sha256": "87c9ded4626b9226",
+   "rc": 1,
+   "seconds": 1.49,
+   "tail": "FAILED (failures=1)",
+   "failed_tests": [
+    "Constants.test_the_override_refuses_a_module_not_at_set_a"
+   ],
+   "behavioural_kills": 1,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M10",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "override not applied",
+   "anchor_count": 1,
+   "old_sha256": "c85bf4b4791d22ec",
+   "rc": 1,
+   "seconds": 1.43,
+   "tail": "FAILED (failures=3, errors=2)",
+   "failed_tests": [
+    "EntryPoint.test_run_unfold_makes_ids_51_and_2000_and_touches_no_roster",
+    "ItemLevel.test_a_crash_inside_the_writer_restores_set_a",
+    "ItemLevel.test_ids_51_and_2000_reach_the_estimator_at_both_tunes",
+    "WrapperEntry.test_a_crash_inside_the_writer_is_swallowed_and_set_a_restored",
+    "WrapperEntry.test_ids_51_and_2000_through_the_wrappers_entry_point"
+   ],
+   "behavioural_kills": 5,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M11",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "override applied whatever the plan",
+   "anchor_count": 1,
+   "old_sha256": "d4fcb0a73e992512",
+   "rc": 1,
+   "seconds": 1.55,
+   "tail": "FAILED (failures=2)",
+   "failed_tests": [
+    "ItemLevel.test_a_non_stat_role_runs_with_set_a_untouched",
+    "WrapperEntry.test_a_data_truth_stat_call_through_the_wrapper_leaves_set_a"
+   ],
+   "behavioural_kills": 2,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M12",
+   "file": "nd-unfolding/ll5d_b.py",
+   "what": "writer's id check removed",
+   "anchor_count": 1,
+   "old_sha256": "f299d51e9503f507",
+   "rc": 1,
+   "seconds": 1.6,
+   "tail": "FAILED (failures=4)",
+   "failed_tests": [
+    "EntryPoint.test_run_unfold_refuses_51_without_the_override",
+    "ItemLevel.test_id_2001_is_refused_by_the_writer_even_inside_the_override",
+    "ItemLevel.test_without_the_override_the_writer_keeps_set_a",
+    "RealModules.test_ll5d_b_is_byte_equal_to_its_bound_sha256"
+   ],
+   "behavioural_kills": 3,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M13",
+   "file": "nd-unfolding/ll5d_b.py",
+   "what": "writer reads fd_1b_mc's constant, not its own",
+   "anchor_count": 1,
+   "old_sha256": "f299d51e9503f507",
+   "rc": 1,
+   "seconds": 1.59,
+   "tail": "FAILED (failures=4, errors=2)",
+   "failed_tests": [
+    "EntryPoint.test_run_unfold_makes_ids_51_and_2000_and_touches_no_roster",
+    "ItemLevel.test_a_crash_inside_the_writer_restores_set_a",
+    "ItemLevel.test_ids_51_and_2000_reach_the_estimator_at_both_tunes",
+    "RealModules.test_ll5d_b_is_byte_equal_to_its_bound_sha256",
+    "WrapperEntry.test_a_crash_inside_the_writer_is_swallowed_and_set_a_restored",
+    "WrapperEntry.test_ids_51_and_2000_through_the_wrappers_entry_point"
+   ],
+   "behavioural_kills": 5,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M14",
+   "file": "nd-unfolding/ll5d_b.py",
+   "what": "stat writes a truth operand",
+   "anchor_count": 1,
+   "old_sha256": "556e5675c952f5bb",
+   "rc": 1,
+   "seconds": 1.68,
+   "tail": "FAILED (failures=4)",
+   "failed_tests": [
+    "EntryPoint.test_run_unfold_makes_ids_51_and_2000_and_touches_no_roster",
+    "ItemLevel.test_ids_51_and_2000_reach_the_estimator_at_both_tunes",
+    "RealModules.test_ll5d_b_is_byte_equal_to_its_bound_sha256",
+    "WrapperEntry.test_ids_51_and_2000_through_the_wrappers_entry_point"
+   ],
+   "behavioural_kills": 3,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M15",
+   "file": "nd-unfolding/ll5d_b.py",
+   "what": "bootstrap id shifted",
+   "anchor_count": 1,
+   "old_sha256": "2b59122e7cf181db",
+   "rc": 1,
+   "seconds": 1.83,
+   "tail": "FAILED (failures=2)",
+   "failed_tests": [
+    "ItemLevel.test_ids_51_and_2000_reach_the_estimator_at_both_tunes",
+    "RealModules.test_ll5d_b_is_byte_equal_to_its_bound_sha256"
+   ],
+   "behavioural_kills": 1,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M16",
+   "file": "nd-unfolding/ensemble/ens_capture.py",
+   "what": "call_writer installs the capture before the override (ExitStack order)",
+   "anchor_count": 1,
+   "old_sha256": "4f4ff64f6484ea66",
+   "rc": 1,
+   "seconds": 1.72,
+   "tail": "FAILED (failures=1)",
+   "failed_tests": [
+    "WrapperEntry.test_ids_51_and_2000_through_the_wrappers_entry_point"
+   ],
+   "behavioural_kills": 1,
+   "verdict": "KILLED"
+  },
+  {
+   "id": "M17",
+   "file": "nd-unfolding/ensemble/ens_ll5d_b.py",
+   "what": "run does not pass the override to call_writer",
+   "anchor_count": 1,
+   "old_sha256": "bcb17bd512e9775c",
+   "rc": 1,
+   "seconds": 1.76,
+   "tail": "FAILED (failures=2)",
+   "failed_tests": [
+    "WrapperEntry.test_a_crash_inside_the_writer_is_swallowed_and_set_a_restored",
+    "WrapperEntry.test_ids_51_and_2000_through_the_wrappers_entry_point"
+   ],
+   "behavioural_kills": 2,
+   "verdict": "KILLED"
+  }
+ ],
+ "end_utc": "2026-12-17T19:15:54Z",
+ "killed": 17,
+ "total": 17,
+ "pass": true
+}

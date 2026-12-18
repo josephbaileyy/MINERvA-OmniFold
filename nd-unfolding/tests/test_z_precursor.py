@@ -1098,7 +1098,9 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
     #: The idioms that SEE a leading-dot temp (glob.glob and shell globs do not).
     EXCLUDED_IDIOMS = frozenset({"iterdir", "rglob", "scandir"})
     #: Every nd-unfolding module that calls one, MEASURED 2026-12-15 at main 13579c78 (19 call
-    #: sites), each read: none imports a temp-writer or names a slab stem.
+    #: sites), each read: none imports a temp-writer or names a slab stem. + fs4_t1_queue.py (2026-12-17,
+    #: main 549443fe; reached main via #1990 on 12-16, after the pin): read, it lists only the queue
+    #: files it has just written under --out and imports only fs4_t0_entry and fs4_t0_queue.
     IDIOM_CALLERS = {
         "eavail139_patch.py": "names in its own work dir",
         "estimator_stability_probe.py": "emptiness check of its scratch dir",
@@ -1112,6 +1114,7 @@ class ThePopulationIsCheckedByIDENTITYinBothDirections(ProducerFixture):
         "fd_vf_p2.py": "hash and copy of a product tree",
         "fs_divergence_analyze.py": "names in the divergence dir",
         "fs_divergence_probe.py": "entries of a run dir",
+        "fs4_t1_queue.py": "names of its own queue files (.tsv/.json) under --out",
         "rpl_scale_fit.py": "emptiness checks of its out dir",
         "rs1_a1_plan.py": "log-dry files and runs-attempt1 names",
         "s5p_stage2_analyze.py": "S5P stage-2 .npz products (no slab stem; .partial is not .npz)",
