@@ -1,0 +1,9 @@
+CHAIN start 2026-12-18T09:36:55Z pid=3079033
+CENSUS gates 2026-12-18T09:36:55Z: []
+START gates head=94b3de677332fd0f6ff76d19faf8f39bb86ecd66 2026-12-18T09:36:55Z nice=19 BLAS=1 stop=7200s
+END gates head=94b3de677332fd0f6ff76d19faf8f39bb86ecd66 2026-12-18T10:25:14Z rc=0 last=[MUTANTS killed=161/161 survivors=-]
+CENSUS launch 2026-12-18T10:25:14Z: []
+START launch head=94b3de677332fd0f6ff76d19faf8f39bb86ecd66 2026-12-18T10:25:14Z nice=19 BLAS=1 stop=10800s
+END launch head=94b3de677332fd0f6ff76d19faf8f39bb86ecd66 2026-12-18T12:10:31Z rc=0 last=[MUTANTS killed=18/18 survivors=-]
+TREE clean at 94b3de677332fd0f6ff76d19faf8f39bb86ecd66 after the run
+CHAIN done 2026-12-18T12:10:32Z

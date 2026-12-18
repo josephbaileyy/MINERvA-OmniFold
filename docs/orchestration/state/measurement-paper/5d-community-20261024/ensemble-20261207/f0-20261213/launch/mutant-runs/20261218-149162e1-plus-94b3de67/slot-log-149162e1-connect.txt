@@ -1,0 +1,6 @@
+RUN start 2026-12-18T04:24:31Z pid=2049649
+CENSUS connect 2026-12-18T04:24:31Z: [427688 timeout 21600 nice -n 19 /home/agent/miniconda3/bin/python3 -I tests/mutants_f0_launch.py;427689 /home/agent/miniconda3/bin/python3 -I tests/mutants_f0_launch.py;1986826 /home/agent/miniconda3/bin/python3 -B /home/agent/.t-eav139/f0lm-yb3_gic2/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-2026;]
+START connect head=149162e1d22167abead86b1baa9f1ddcbe1d7b10 2026-12-18T04:24:31Z nice=19 BLAS=1 stop=7200s
+END connect head=149162e1d22167abead86b1baa9f1ddcbe1d7b10 2026-12-18T05:10:59Z rc=0 last=[MUTANTS killed=59/59 survivors=-]
+TREE clean at 149162e1d22167abead86b1baa9f1ddcbe1d7b10 after the run
+RUN done 2026-12-18T05:11:00Z rc=0
