@@ -4,7 +4,7 @@ packet: git archive of 77dfa0f9eb2bf4ffb76f4209ad3c040425f46562 (run_ll5d_launch
   + DELTA.diff (e32cf894..77dfa0f9, the whole change) + HEAD.txt + CONTEXT.txt + PROMPT.txt + LOGIN-PINS.txt (the login's BOUND
   heredoc rows, connect's SL_SHA/SF_SHA lines, the pinned files' sha256) + SACCT-EXTRACT.txt (job/task-level sacct rows of the
   12-17 END fetch; no member step rows) + gates_dry.py.txt + GATES-DRY-OUTPUT.txt. Listing: packet-manifest.txt.
-attempt 1 (attempt1-refused/): P01 filter REFUSED rc=1, nothing sent: the whole ll5d_login.sh and make_sparse_required.py carry
+attempt 1 (attempt1-refused/, its filter record renamed p01-filter-REFUSED.txt as in read-subset-r1): P01 filter REFUSED rc=1, nothing sent: the whole ll5d_login.sh and make_sparse_required.py carry
   the cov2d-protected marker. Both were removed from the packet; LOGIN-PINS.txt added in their place.
 attempt 2 (this dir): filter: hub/outside_read.sh (P01): PASS (p01-filter.txt)
 account: agy (headless)   agy --version: 1.6.0
