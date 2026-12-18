@@ -1,0 +1,2 @@
+reverse borrow pass: 1 SAFE root(s) moved to NEEDS-OWNER ['/pscratch/sd/j/josephrb/pet-matrix-exec-20260916']
+FINALIZE OK: /Users/josephbailey/cov2d-ops/scratchpad-20261212/pscratch-delete/final-reverse {'SAFE': 167, 'NEEDS-OWNER': 34, 'EXCLUDED': 121}

@@ -1,0 +1,27 @@
+pscratch cleanup dry run: 322 roots; probe 2026-12-12T13:23:11Z on login16, 128.8 s, timed_out False; origin/main 2e6cc2ae8fcd00af3f982717f2277c75676c2c65
+SAFE        167 roots     98.27 GiB   1346249 inodes  {'git-dir': 147, 'deploy': 20}
+NEEDS-OWNER  34 roots      6.49 GiB     49458 inodes  {'git-dir': 33, 'deploy': 1}
+EXCLUDED    121 roots     44.20 GiB    129696 inodes  {'git-dir': 104, 'git-file': 17}
+HEAD not on origin, by the root's own remote url (a root cloned from another repo can never be on this repo's origin):
+    85  (no remote url)
+     2  https://github.com/MinervaExpt/GENIEXSecExtract.git
+     2  https://github.com/MinervaExpt/MAT-MINERvA.git
+     2  https://github.com/MinervaExpt/MAT.git
+     2  https://github.com/MinervaExpt/UnfoldUtils.git
+     1  https://github.com/openai/plugins.git
+reasons (first reason per root, digits as N):
+    94  EXCLUDED    HEAD not on origin
+    20  NEEDS-OWNER N ignored not allowlisted
+    17  EXCLUDED    gitdir outside the root
+    10  NEEDS-OWNER N modified/staged
+     3  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold/.git/objects
+     2  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/kNrN/bare.git/objects
+     2  NEEDS-OWNER N untracked not allowlisted
+     1  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold-pet-routing-N/.git/objects
+     1  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/MINERvA-OmniFold-pet-routing-retryN-N/.git/objects
+     1  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/pet-aN-exec-N/.git/objects
+     1  EXCLUDED    .git/objects/info/alternates points outside the root: /pscratch/sd/j/josephrb/pet-matrix-exec-N/.git/objects
+     1  EXCLUDED    no HEAD (rev-parse rc N: fatal: not a git repository (or any parent up to mount point /)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).)
+     1  NEEDS-OWNER alternates target of /pscratch/sd/j/josephrb/pet-aN-exec-N (kept)
+     1  NEEDS-OWNER no .git (deploy-like); the owner decides

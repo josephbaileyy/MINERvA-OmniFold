@@ -6,8 +6,8 @@ says norepin) and runs the fence on the copy with --trial --plant. A plant passe
 RESULT: STOP and its expected gate is among the GATE lines. A CONTROL (want None) is a benign real code change: it
 passes only on RESULT: TRIAL CLEAR, and a tripped control counts as a failure of the run.
 
-  plants_pscratch_dryrun.py --anchors-only     check every anchor's count; run nothing
-  plants_pscratch_dryrun.py                    run every plant (needs an ops slot)
+  plants_pscratch_dryrun.py                    check every anchor's count; run nothing (the default)
+  plants_pscratch_dryrun.py --run              run every plant (needs an ops slot)
 """
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 
@@ -106,6 +106,11 @@ PL = [
     ("finalize: fetch failure ignored", FZ, '        die("git fetch origin failed: %s" % err)\n', "        pass\n", 1, "FIN-RULES"),
     ("finalize: GIT_OPTIONAL_LOCKS dropped", FZ, '    env["GIT_OPTIONAL_LOCKS"] = "0"\n', "", 1, "FIN-GIT-SITE"),
     ("finalize writes beside the probe", FZ, "    os.mkdir(a.out)\n", "    os.mkdir(a.out)\n    open(a.probe + \".bak\", \"w\").close()\n", 1, "FIN-WRITES"),
+    ("finalize: reverse borrow pass removed", FZ, "    moved = reverse_pass(out)\n", "    moved = []\n", 1, "PROBE-FINAL"),
+    ("finalize: reverse pass ignores gitdir borrows", FZ, '    if f.get("gitdir"):\n', "    if False:\n", 1, "PROBE-FINAL"),
+    ("finalize: durable-HEAD evidence-tag clause dropped", FZ, '    for name, tip in [("origin/main", "refs/remotes/origin/main")] + tags:\n',
+     '    for name, tip in [("origin/main", "refs/remotes/origin/main")]:\n', 1, "PROBE-FINAL"),
+    ("finalize: durable-HEAD rule removed", FZ, '                    if f["head_durable"] is None:\n', "                    if False:\n", 1, "PROBE-FINAL"),
     ("finalize: TSV match check removed", FZ, '        die("probe.json does not match the pinned TSV row for row")\n', "        pass\n", 1, "FIN-RULES"),
     # --- run dir checked by itself; top dir by realpath; chain BELOW the top (NERSC home is a link: refusal efa22857) ------
     ("run dir through own_path again (parent-link check restored)", PR, 'run_dir = own_dir(a.run_dir, "run dir")',
@@ -208,4 +213,10 @@ def run_all():
 
 
 if __name__ == "__main__":
-    sys.exit(anchors_only() if "--anchors-only" in sys.argv else run_all())
+    if sys.argv[1:] not in ([], ["--run"]):
+        print("usage: plants_pscratch_dryrun.py [--run]   (no argument = anchors only)")
+        sys.exit(1)
+    if sys.argv[1:] == ["--run"]:
+        print("FULL PLANT RUN (--run): %d plants" % len(PL))
+        sys.exit(run_all())
+    sys.exit(anchors_only())
