@@ -758,8 +758,30 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: rev-11 receipt fetch-r11-20261217T182447Z/out/order3-receipt.json.txt 51bd9dcd. The inventory without binding-2k's
 #: JSON is exactly main's 513 (digest fa787a8d). Power-tested: MISMATCH on each of the 5 tracked paths the package
 #: pins and on nothing else, rc 1 (binding-2k/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 516
-RECEIPT_BINDING_SHA256 = "6543654ce8e95c79cb2797c0da71a66cd56d1c95e66f03098890f613c0f64355"
+#: 516 -> 519, digest 6543654c -> aa79986e (2026-12-18, ens-build: the LL5D set-new binding). plan.json's
+#: rerun_class_pass names the rerun's class verdict ll5d-launch-run-20261217/class-verdict.json a2bfeb1f, the verdict
+#: names its two committed fetches (fetch-20261216T034144Z/s.out eab1bbf0, its --supplement
+#: fetch-20261217T182611Z/s.out a6a5d9a9), and sets.new.basis plan-basis-new.md is REPOINTED 675afa35 -> ae837eaf
+#: (its "Measured 2026-12-17" section). Against main's 516, 3 ADDED, all OK, 1 REPOINTED, nothing removed. The
+#: inventory less the 3 added rows, with plan-basis-new.md at 675afa35, is exactly main's 516 (digest 6543654c).
+#: Power-tested: MISMATCH on each tracked path each dir pins (10 and 2) and on nothing else, rc 1
+#: (ll5d-repin-fixed-20261212/binding-delta.txt, its ninth section).
+#: 519 -> 523, digest aa79986e -> daa76da8 (2026-12-18, ibu-chi: the periods139 landing, merged over ens-build's 519).
+#: Against main's 519, 4 ADDED, all OK, nothing removed or repointed, each bound by the new
+#: tables/arrays-a-periods139.json: its rosters tables/rosters/periods-139.tsv 77e037c9 and periods-anchor-139.tsv
+#: 9b7f4e9e, its validation (P's committed p-only
+#: fetch final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out 150bdd41), and U-B lane 0's steps.json
+#: a2122326 (the anchor's). The inventory less the rows the 37 added files source is exactly main's 519 (digest
+#: aa79986e). Power-tested: MISMATCH on each of the 282 tracked paths the package pins and on nothing else, rc 1
+#: (arrays-a-20261210/binding-delta.txt, its periods139 section).
+#: 523 -> 524, digest daa76da8 -> 0bc7adac (2026-12-18, note-exec: Q13, the Fig. 8 ratio panel; re-measured at the
+#: merge of main 164f8fb4, superseding Q13's earlier measurements 516 -> 517 / d0e8e836 on main e32cf894 and
+#: 519 -> 520 / 50ab2134 on main ca2a3e1d). Against main's 523, 1 ADDED, OK, nothing removed or repointed:
+#: note-q13-fig8-20261216/fig8_ratio_data.json binds its input re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's
+#: Q2_LOG_SHA; the producer refuses any other bytes). No other receipt sources that row. The inventory less that
+#: receipt's pairs is exactly main's 523 (digest daa76da8).
+RECEIPT_BINDING_COUNT = 524
+RECEIPT_BINDING_SHA256 = "0bc7adac7ee13ec54e0fa8410951447b55daa7bd45f5852fc5e574f2c7ce0f09"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

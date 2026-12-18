@@ -1,0 +1,56 @@
+PASS pin == sha256 of the receipt's out-listing.txt sorted (LC_ALL=C), 7 entries
+PASS exactly one rm, `rm -rf -- <literal root>`
+PASS the body's only /pscratch paths are the literal root (R= and rm)
+PASS the deploy pin is #2250's M e32cf894 (once)
+PASS dry: rc 0, DRY OK, WOULD REMOVE the root, nothing removed
+PASS run: rc 0, RUN OK, ABSENT, root gone, a symlink target outside the root survives
+PASS root-symlink (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS root-symlink (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS deploy-symlink (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS deploy-symlink (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS out-symlink (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS out-symlink (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS deploy-head-moved (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS deploy-head-moved (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS deploy-not-git (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS deploy-not-git (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS deploy-missing (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS deploy-missing (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS out-extra-file (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS out-extra-file (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS out-size-changed (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS out-size-changed (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS out-entry-missing (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS out-entry-missing (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS top-level-extra-entry (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS top-level-extra-entry (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS squeue-eav139-running (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS squeue-eav139-running (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS squeue-fails (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS squeue-fails (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS sacct-completed (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS sacct-completed (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS sacct-empty (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS sacct-empty (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS sacct-two-rows (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS sacct-two-rows (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS sacct-other-name (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS sacct-other-name (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS sacct-fails (dry): rc 7, REMOTE-REFUSED, nothing removed
+PASS sacct-fails (run): rc 7, REMOTE-REFUSED, nothing removed
+PASS root missing (run): rc 7
+PASS unknown remote mode: rc 7, nothing removed
+PASS local no-args: rc 2, ssh never called
+PASS local bad-mode: rc 2, ssh never called
+PASS local dry-no-out: rc 2, ssh never called
+PASS local extra-arg: rc 2, ssh never called
+PASS local no-go: rc 3, ssh never called
+PASS local order3-go-token: rc 3, ssh never called
+PASS local go-trailing-text: rc 3, ssh never called
+PASS local no-ack: rc 3, ssh never called
+PASS local bad-ack: rc 3, ssh never called
+PASS local OUT exists: rc 3, ssh never called
+PASS local dry with stub ssh: rc 0, ONE ssh call to saul with mode dry, stdin == plan body, OUT holds start/remote/rc
+PASS local: remote rc 7 -> rc 7
+PASS local: ssh rc 255 -> rc 6
+TOTAL 55 PASS 55 FAIL 0

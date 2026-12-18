@@ -1,0 +1,3 @@
+OUTSIDE-PACKET REFUSED
+  (3) private: an email address in text of /tmp/claude-1000/s/091043628837/scratchpad/read-cdef/pkt/src/test_binding_2k.py
+P01-FILTER: REFUSED rc=1 first_line=OUTSIDE-PACKET REFUSED

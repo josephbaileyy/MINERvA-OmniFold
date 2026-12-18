@@ -25,7 +25,8 @@ rp = importlib.util.module_from_spec(_rp)
 _rp.loader.exec_module(rp)
 REL = "docs/orchestration/state/x/smoke-fetch"
 JOB = "987654"
-EDGE_RATE = 875.0   # s/unfold: 1.4 x total = 5.4445, inside (5.4, 5.5] (computed with the bound project() at M)
+EDGE_PASS, EDGE_FAIL = 1408.0, 1410.0   # s/unfold, uniform: worst lane 0.7823 / 0.7834 node-h against 0.9 / 1.15 = 0.7826
+A2_RECEIPT = f"{HERE.relative_to(REPO)}/receipts/fetch-smoke-20261218T022149Z"   # the A2 smoke 63392854's fetch
 T0 = 1765900000.0   # an epoch like the job's python3 time.time() stamps
 
 
@@ -106,8 +107,8 @@ class Reprice(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in out.iterdir()), ["full-go.txt", f"reprice-{JOB}.txt"])
         go = (out / "full-go.txt").read_text()
         self.assertEqual(go, f"M={rp.M}\nsmoke_job={JOB}\nreceipt={REL}\ntotal_nodeh={rec['total_nodeh']:.4f}\n"
-                             f"max_node_nodeh={rec['max_node_nodeh']:.4f}\n"
-                             f"gate=lanes_only_excludes_pre_t0_300s_and_readout_600s\n")
+                             f"worst_node_nodeh={rec['worst_node_nodeh']:.4f}\n"
+                             f"gate=pre_t0_300s_plus_1.15x_worst_plus_readout_600s_within_tl_4200s_and_cap_node_0.9h\n")
         self.assertEqual(json.loads((out / f"reprice-{JOB}.txt").read_text()), rec)
         blob = run(["git", "hash-object", str(out / "full-go.txt")]).stdout.strip()
         self.assertEqual(rec["full_go_blob"], blob)
@@ -138,24 +139,48 @@ class Reprice(unittest.TestCase):
         self.assertEqual(r.returncode, 0, (go, r.stderr))
 
     def test_a_slow_smoke_fails_the_gate_and_writes_nothing(self):
-        repo, out = self.receipt(rate=900.0)
+        repo, out = self.receipt(rate=1500.0)
         r = self.tool(repo, out, "--write")
         self.assertEqual(r.returncode, 8, r.stderr)
         self.assertIn("GATE FAIL", r.stderr)
         self.assertEqual(list(out.iterdir()), [])
         self.assertFalse(json.loads(r.stdout)["gate"]["pass"])
 
-    def test_the_gate_edge_is_1_4_x_total_against_5_5(self):
-        """DIR-RULING-T0-FULL-PRICING-20261216: 5.5 (was 4.0). 660 s/unfold failed under 4.0 and passes now."""
-        lo, mid, hi = self.receipt(rate=660.0), self.receipt(rate=EDGE_RATE), self.receipt(rate=900.0)
-        a, m, b = (json.loads(self.tool(*x).stdout) for x in (lo, mid, hi))
-        self.assertGreater(1.4 * a["total_nodeh"], 4.0)
-        self.assertTrue(a["gate"]["pass"])
-        self.assertGreater(1.4 * m["total_nodeh"], 5.4)   # a 5.4 bound would refuse this one
-        self.assertLessEqual(1.4 * m["total_nodeh"], 5.5)
-        self.assertTrue(m["gate"]["pass"])
-        self.assertGreater(1.4 * b["total_nodeh"], 5.5)
-        self.assertFalse(b["gate"]["pass"])
+    def test_the_gate_edge_is_1_15_x_the_worst_lane_against_the_cap(self):
+        """DIR-RULING-T0-FULL-SHAPE-1218 (replaces 1.4 x total <= 5.5): at CAP_LEFT 7.2 the job's per-node cap 0.9
+        node-h is the binding bound, so the edge is worst <= 0.9 / 1.15 = 0.7826; (a) holds on both sides of it."""
+        a, b = (json.loads(self.tool(*self.receipt(rate=r)).stdout) for r in (EDGE_PASS, EDGE_FAIL))
+        self.assertLessEqual(a["worst_node_nodeh"], 0.7826)
+        self.assertEqual((a["gate"]["a"], a["gate"]["b"], a["gate"]["c"], a["gate"]["pass"]), (True, True, True, True))
+        self.assertGreater(b["worst_node_nodeh"], 0.7826)
+        self.assertEqual((b["gate"]["a"], b["gate"]["b"], b["gate"]["c"], b["gate"]["pass"]), (True, False, True, False))
+        self.assertEqual(self.tool(*self.receipt(rate=EDGE_FAIL)).returncode, 8)
+
+    def test_the_a2_smoke_fails_at_tl_0045_and_passes_at_0110(self):
+        """The director's gate test on the real receipt (smoke 63392854, committed): its worst lane fails the gate at
+        the old shape (TL 00:45:00, CAP_LEFT 4.0) and passes at 01:10:00 / 7.2; the superseded 1.4 x total <= 5.5
+        and per node <= 0.5 fail on it too (the rc 8 that sent the full back, receipts/reprice-gate-fail-63392854.txt)."""
+        r = run([sys.executable, "-B", str(TOOL), "--receipt", A2_RECEIPT, "--repo", str(REPO), "--out-dir", str(self.tmp)])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rec = json.loads(r.stdout)
+        self.assertEqual(rec["smoke_job"], "63392854")
+        self.assertEqual(rec["gate"], rp.gate(rec["worst_node_nodeh"]))
+        self.assertTrue(rec["gate"]["pass"])
+        old = rp.gate(rec["worst_node_nodeh"], tl_s=45 * 60, cap_node_s=4.0 / 8 * 3600)
+        self.assertEqual((old["a"], old["b"], old["c"], old["pass"]), (False, False, True, False))
+        self.assertGreater(1.4 * rec["total_nodeh"], 5.5)
+        self.assertGreater(rec["max_node_nodeh"], 0.5)
+        self.assertEqual(rec["reserve_gpu_node_h"], 9.3333)
+        self.assertGreater(rec["worst_node_nodeh"], rec["max_node_nodeh"])   # slowest rates, not the means
+
+    def test_each_gate_clause_on_its_own(self):
+        g = rp.gate
+        self.assertTrue(g(0.7826)["pass"])
+        self.assertEqual((g(0.7827)["b"], g(0.7827)["a"]), (False, True))
+        self.assertEqual(g(0.5, tl_s=2000)["a"], False)            # (a): 300 + 2070 + 600 > 2000
+        self.assertEqual(g(0.5, cap_node_s=3301)["c"], False)      # (c): the job's fits() at T0 refuses a cap past TL - 900
+        self.assertEqual(g(0.5, cap_node_s=3300)["c"], True)
+        self.assertEqual(g(0.5)["a_pre_t0_plus_margin_x_worst_plus_reserve_s"], round(300 + 1.15 * 0.5 * 3600 + 600, 3))
 
     def test_b0_closure_is_priced_at_the_slowest_smoke_c3_rate(self):
         c3 = [t for ids in self.smoke.values() for t in ids if rp.family(t) == "C3"]
@@ -198,30 +223,35 @@ class Reprice(unittest.TestCase):
         self.assertEqual(rec["max_node_nodeh"], rp.ceil4(max(raw)))
         self.assertTrue(any(rp.ceil4(v) != v for v in raw))   # the fixture's node values are not already on the grid
 
-    def test_the_reserve_is_clamped_at_the_timelimits_6_0(self):
-        rec = json.loads(self.tool(*self.receipt(rate=880.0)).stdout)
-        self.assertGreater(1.4 * rec["charge_node_h"], 6.0)
-        self.assertEqual(rec["reserve_gpu_node_h"], 6.0)
+    def test_the_reserve_is_the_cap_8_x_70_over_60(self):
+        """DIR-RULING-T0-FULL-SHAPE-1218: reserve = cap = 8 x 70/60, whatever the smoke's rate."""
+        for rate in (450.0, EDGE_PASS):
+            with self.subTest(rate=rate):
+                self.assertEqual(json.loads(self.tool(*self.receipt(rate=rate)).stdout)["reserve_gpu_node_h"], 9.3333)
 
-    def test_the_reserve_formula(self):
+    def test_the_expected_charge_formula(self):
         rec = json.loads(self.tool(*self.receipt(rate=450.0)).stdout)
         wmax = max(rec["node_wall_node_h"].values()) * 3600
-        charge = 8 * min(2700, 300 + wmax + 600) / 3600
+        charge = 8 * min(4200, 300 + wmax + 600) / 3600
         self.assertAlmostEqual(rec["charge_node_h"], round(charge, 4), places=4)
-        self.assertEqual(rec["reserve_gpu_node_h"], min(6.0, -(-round(1.4 * charge * 10, 6) // 1) / 10))
-        self.assertLessEqual(rec["reserve_gpu_node_h"], 6.0)
 
     def test_constants_match_the_login_and_the_job_script_at_m(self):
         login = (HERE / "login_t0.sh").read_text()
         for pat in (rf"(?m)^OUT={re.escape(rp.OUT_ROOT)}$", rf"(?m)^LANES={rp.LANES}(\s|$)",
-                    r'submit fs4_t0_full gpu_regular 8 00:45:00 "\$\{SB\[@\]\}" -N 8 -q regular --time=00:45:00',
+                    r'submit fs4_t0_full gpu_regular 8 01:10:00 "\$\{SB\[@\]\}" -N 8 -q regular --time=01:10:00',
+                    r'(?m)"\$OUT" 7\.2 gpu_regular 01:10:00$',
                     r'submit fs4_t0_smoke gpu_debug 2 00:30:00 "\$\{SB\[@\]\}" -N 2 '):
             self.assertTrue(re.search(pat, login), f"login_t0.sh has no line matching {pat}")
         job = run(["git", "-C", str(REPO), "show", f"{rp.M}:nd-unfolding/sbatch_fs4_t0.sh"]).stdout
         self.assertRegex(job, r"full\)\s+Q=\"\$OUT/queue.tsv\";.*RESERVE_S=600;")
         self.assertEqual(rp.RESERVE_S, 600)
-        self.assertEqual(rp.TL_S, 2700)
-        self.assertEqual(rp.PRE_T0_S, 2700 - 1800 - 600)  # fits(): cap 0.5 node-h x 3600 <= TL - SECONDS - reserve
+        self.assertEqual(rp.TL_S, 4200)
+        self.assertEqual(rp.PRE_T0_S, 300)
+        self.assertEqual(rp.MARGIN, 1.15)
+        self.assertEqual((rp.CAP_LEFT, rp.CAP_NODE_S), (7.2, 7.2 / rp.NODES * 3600))
+        self.assertRegex(job, r"CAP_NODE=\$\(awk -v c=\"\$CAP_LEFT\" -v n=\"\$NODES\" 'BEGIN \{ print c / n \}'\)")
+        self.assertIn("fits() { awk -v c=\"$CAP_NODE\" -v tl=\"$TL_S\" -v e=\"$SECONDS\" -v r=\"$RESERVE_S\" "
+                      "'BEGIN { exit !(c * 3600 <= tl - e - r) }'; }", job)
 
     # ---------------------------------------------------------------------------------------------- refusals
     def assertRefused(self, res, words):

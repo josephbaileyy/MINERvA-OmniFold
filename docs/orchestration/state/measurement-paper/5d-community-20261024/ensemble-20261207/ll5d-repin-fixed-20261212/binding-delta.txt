@@ -139,3 +139,37 @@ mismatches 0
 $ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
 rc=1 pinned_tracked=9 mismatch_from_package=9 missed=0 extra=0 mismatch_from_elsewhere=0
 The inventory (499 rows, 6503cd435b2142e046dea39a55fb16a4829c765c80803c72a03688aa4781481b) less the 2 ll5d-launch-run-20261213 plan-basis rows has 497 rows and digest 62c91d56ed29a49e2b18fe5474a6cd46282057d2ab7c1e1ce2066b249435d8a9 = main's constant: True
+
+# ninth section (ens-build, 2026-12-18): the LL5D set-new binding; plan.json's rerun_class_pass names the rerun's class
+# verdict (verify_ll5d_class.py --set rerun PASS), the verdict names its two committed fetches, and sets.new.basis
+# re-binds plan-basis-new.md 675afa35 -> ae837eaf; on the working tree over 77dfa0f9eb2bf4ffb76f4209ad3c040425f46562
+# (base e32cf89482d329f2fa68a6f8e29467e007615cc5; the read r1 wording fix to plan-basis-new.md)
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-20261209>
+without 509 9330c7814977f51aff990d37e3e135af2dcfe9076ee9e706483ea07a30dbdec2
+with    519 aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf
+constant 519 aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf
+added 10 removed 0 repointed 0
+  ADDED  docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md  0e200e03  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-control-read-1/dispositions.txt  2a4d3683  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fixval-20261212/reads/cbind-read-2-delta/dispositions.txt  e13b65aa  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/class-verdict.json  646450be  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-new.md  ae837eaf  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-rerun.md  6bac06ea  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261217/class-verdict.json  a2bfeb1f  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/plan-basis-validation.md  bf437d79  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/c-repeat.rec  7b272f7d  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/rs4-records/main-pilot-run.rec  d9e2a25d  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-20261209>
+rc=1 pinned_tracked=10 mismatch_from_package=10 missed=0 extra=0 mismatch_from_elsewhere=0
+$ python3 -B arrays-a-20261210/binding_delta.py <root> <ll5d-launch-run-20261217>
+without 517 4a037c1bd8dad6d579a2b0e3ad7f2cc93a3b0475aa33cd80731af563eb7ab88a
+with    519 aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf
+constant 519 aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf
+added 2 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261215/fetch-20261216T034144Z/s.out  eab1bbf0  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261217/fetch-20261217T182611Z/s.out  a6a5d9a9  OK
+mismatches 0
+$ python3 -B arrays-a-20261210/binding_power.py <root> <ll5d-launch-run-20261217>
+rc=1 pinned_tracked=2 mismatch_from_package=2 missed=0 extra=0 mismatch_from_elsewhere=0
+The inventory (519 rows, aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf) less the 3 added rows (ll5d-launch-run-20261217/class-verdict.json a2bfeb1f, fetch-20261216T034144Z/s.out eab1bbf0, fetch-20261217T182611Z/s.out a6a5d9a9), with plan-basis-new.md at its old 675afa35, has 516 rows and digest 6543654ce8e95c79cb2797c0da71a66cd56d1c95e66f03098890f613c0f64355 = main's constant: 516 + 3 = 519, 1 repointed.
