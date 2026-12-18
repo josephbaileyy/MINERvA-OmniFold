@@ -26,9 +26,9 @@ FILTER = ' and p.relative_to(REPO).as_posix() not in NOT_DEPLOYED'
 MUTANTS = [
     ("FC-negation-removed", "sparse-paths.txt", NEG, "", [MAP]),
     ("FC-negation-mistyped", "sparse-paths.txt", NEG, NEG.replace(".py\n", ".pyc\n"), [MAP]),
-    ("FC-negation-before-the-dir", "sparse-paths.txt",       # MOVED above the include, which then re-adds it
-     [(NEG, ""), ("/nd-unfolding/ensemble/\n# NOT deployed", NEG + "/nd-unfolding/ensemble/\n# NOT deployed")], None,
-     [MAP]),
+    # RETIRED, EQUIVALENT: FC-negation-before-the-dir (the negation MOVED above /nd-unfolding/ensemble/). git's non-cone
+    # match lets the pattern naming the FILE decide whatever the order: the moved and the committed sets deployed the
+    # same 987 files at f6755021 (git 2.43; the comparison is in mutants-fixc-*.txt). The committed order stays.
     ("FC-reincluded-by-the-wrapper-list", "sparse-wrapper.txt", None,
      "nd-unfolding/ensemble/fixval/ens_data_fix.py\n", [MAP]),
     ("FC-bound-filter-dropped", "fill_ll5d_pins.py", FILTER, "", [BOUND]),
