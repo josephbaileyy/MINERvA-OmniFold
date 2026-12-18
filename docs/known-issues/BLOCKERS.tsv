@@ -7,4 +7,6 @@
 99	OWNER	the paper-tighten lane (recorded 2026-10-20); W2 conclusions re-checked and hold; remedy is a latest-cycle reader for new uses; needs no decision
 100	JOSEPH	the next release candidate (E_U + Q arrays, updated fig_numbers.py) is Joseph's release decision (recorded 2026-10-21)
 103	OWNER	ibu-chi (recorded 2026-11-29); remedy is a paper-edge rescore at the deferred (ii) redo (DECISION-20261125-joseph-v1-scope-option-i-weights-hydrogen.md section 1), or Joseph's cut-or-label of a residue item; residue list in KNOWN_ISSUES row 103 and docs/orchestration/state/ibu-chi2-20261123/regenA/README.md (Deferred tidy-up)
+150	OWNER	eav139 (recorded 2026-12-18, DIR-RULING-EAV139-LOG-POT-1218); remedy is the F0 launcher log fix in PR #2282 (login_f0.sh prints EAV139-LOG lines, connect_f0.sh appends them), FIXED when #2282 merges and before the F0 smoke GO; needs no decision
+151	OWNER	eav139 (recorded 2026-12-18, DIR-RULING-EAV139-LOG-POT-1218); remedy is EAV139_LOG handling in connect_potread.sh at the POT package's next rev (none planned; no further POT jobs; job 63387900 was logged by hand 2026-12-18); needs no decision
 152	OWNER	the ibu-chi lane (recorded 2026-12-18, DIR-RULING-S5P-TRUTHS-PIN-1218 follow-up (B)); remedy is a run-time pin of nd-unfolding/s5p_truths.py plus --untracked-files=all at sbatch_arrays_a.sh:57, due 2026-12-22T20:00Z; needs no decision
