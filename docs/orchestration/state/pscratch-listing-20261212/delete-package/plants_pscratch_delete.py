@@ -37,7 +37,7 @@ TREE_FILES = ("dryrun-package/finalize.py", "dryrun-package/prot.txt", "dryrun-p
               DEL_RUN + "/delete-receipt.tsv", DEL_RUN + "/deleter.json.txt")
 
 # (name, file, anchor, replacement, anchor count, expected gate[, flag])
-#   flag: norepin | control* (benign: must stay TRIAL CLEAR) | edit_list | add_hold | add_allow | fix_head | fix_drop |
+#   flag: norepin | control* (benign: must stay TRIAL CLEAR) | edit_list | add_hold | add_allow | repo_behind | fix_head | fix_drop |
 #         trk_extra | trk_extra_norepin
 PL = [
     # --- EXCLUSIVE window (connect) ----------------------------------------------------------------------------------------
@@ -144,6 +144,10 @@ PL = [
     ("builder: recent-mention refusal removed", B, "    if mbad:\n", "    if False:\n", 1, "BUILD-PROBE-MENTION"),
     ("allow row added for a listed root, list not rebuilt", AL, None, None, 0, "LIST-MATCHES-FINAL", "add_allow"),
     ("allow row added for a listed root (round 3 allows none)", AL, None, None, 0, "BUILD-MENTIONS-REAL", "add_allow"),
+    # REPO-MAIN-LIVE (director 2026-12-18): the package is unchanged; the --repo given to the fence is a local copy of CLONE
+    # (git clone --no-checkout: hardlinked objects, its own refs) with origin = CLONE's origin url and refs/remotes/origin/main
+    # set one commit behind CLONE's origin/main (its first parent), so it no longer equals ls-remote main
+    ("--repo origin/main one commit behind the live main", D, None, None, 0, "REPO-MAIN-LIVE", "repo_behind"),
     ("builder: pin regex without the lookalike guard", B, 'r"(?:/[A-Za-z0-9._@+-]+)*(?![A-Za-z0-9._@+-])"', 'r"(?:/[A-Za-z0-9._@+-]+)*"', 1, "BUILD-PROBE-SET"),
     # --- finalize (dry-run package) ----------------------------------------------------------------------------------------------
     ("finalize: reverse pass not called", FZ, "    moved = reverse_pass(out)\n", "    moved = []\n", 1, "FIN-REVERSE-STATIC"),
@@ -210,6 +214,7 @@ PL = [
     ("CONTROL: fix-up note reworded", D, "HEAD/status re-check impossible on a partial tree", "HEAD/status cannot be re-checked on a partial tree", 1, None,
      "control"),
     ("CONTROL: tracked list re-derived byte-identical (re-pinned to the same sha)", TK, None, None, 0, None, "control_trk_same"),
+    ("CONTROL: --repo is the same local copy with origin/main = the live main", D, None, None, 0, None, "control_repo_same"),
 ]
 
 
@@ -245,6 +250,8 @@ def apply(tree, rel, old, new, n, flag):
         open(f, "w").write("".join(lines[:-1]))
     elif flag in ("trk_extra", "trk_extra_norepin"):
         open(f, "w").write(t + "1\tplanted-extra.py\n")
+    elif flag in ("repo_behind", "control_repo_same"):
+        pass                       # no package change: the fence gets a stale --repo (behind_repo)
     elif flag == "control_trk_same":
         open(f, "w").write(t)
     else:
@@ -292,6 +299,43 @@ def anchors_only():
     return 1 if bad else 0
 
 
+def behind_repo(td, repo, same=False):
+    """A local copy of repo whose refs/remotes/origin/main is one commit behind repo's (asserted: != repo's), or (same=True,
+    the control) equal to repo's."""
+    G = ["/usr/bin/git"]
+    dst = os.path.join(td, "repo-behind")
+    subprocess.run(G + ["clone", "-q", "--no-checkout", repo, dst], check=True, timeout=600)
+    url = subprocess.run(G + ["-C", repo, "remote", "get-url", "origin"], check=True, stdout=subprocess.PIPE,
+                         universal_newlines=True).stdout.strip()
+    subprocess.run(G + ["-C", dst, "remote", "set-url", "origin", url], check=True)
+    cur = subprocess.run(G + ["-C", repo, "rev-parse", "--verify", "refs/remotes/origin/main"], check=True, stdout=subprocess.PIPE,
+                         universal_newlines=True).stdout.strip()
+    prev = subprocess.run(G + ["-C", repo, "rev-parse", "--verify", "refs/remotes/origin/main^1"], check=True, stdout=subprocess.PIPE,
+                          universal_newlines=True).stdout.strip()
+    want = cur if same else prev
+    subprocess.run(G + ["-C", dst, "update-ref", "refs/remotes/origin/main", want], check=True)
+    got = subprocess.run(G + ["-C", dst, "rev-parse", "--verify", "refs/remotes/origin/main"], check=True, stdout=subprocess.PIPE,
+                         universal_newlines=True).stdout.strip()
+    assert got == want and prev != cur and len(want) == 40, "copy: origin/main %s, want %s, clone %s" % (got, want, cur)
+    return dst
+
+
+def repo_for(td, repo, flag):
+    if flag == "repo_behind":
+        return behind_repo(td, repo)
+    if flag == "control_repo_same":
+        return behind_repo(td, repo, same=True)
+    return repo
+
+
+def live_main(repo):
+    """ls-remote origin refs/heads/main of CLONE's origin ('' on any failure)."""
+    r = subprocess.run(["/usr/bin/git", "-C", repo, "ls-remote", "origin", "refs/heads/main"], stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+    s = r.stdout.split("\t")[0].strip() if r.returncode == 0 and r.stdout.count("\n") == 1 else ""
+    return s if re.fullmatch(r"[0-9a-f]{40}", s) else ""
+
+
 def run_one(name, repo, out):
     sel = [p for p in PL if p[0] == name]
     if len(sel) != 1:
@@ -304,8 +348,9 @@ def run_one(name, repo, out):
         copy_tree(td)
         apply(td, rel, old, new, n, flag)
         pk = os.path.join(td, "delete-package")
+        rp = repo_for(td, repo, flag)
         r = subprocess.run(["/usr/bin/nice", "-n", "19", FENCE_PY, "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"),
-                            "--pkg", pk, "--repo", repo, "--out", os.path.join(td, "out.txt"), "--trial", "--plant"], stdout=subprocess.PIPE,
+                            "--pkg", pk, "--repo", rp, "--out", os.path.join(td, "out.txt"), "--trial", "--plant"], stdout=subprocess.PIPE,
                            stderr=subprocess.PIPE, universal_newlines=True, timeout=900)
     finally:
         shutil.rmtree(td, ignore_errors=True)
@@ -353,7 +398,9 @@ def run_all(repo, shard=None):
     k, n = shard if shard else (1, 1)
     plan, real, ctl = shard_plan(n)
     sel = plan[k]
-    print("SHARD %d/%d start %s plants %d (real %d of %d, controls %d)" % (k, n, utcnow(), len(sel), len(sel) - len(ctl), len(real), len(ctl)), flush=True)
+    m0 = live_main(repo)     # main must not move during the run (every fence call checks REPO-MAIN-LIVE): recorded at start and end
+    print("SHARD %d/%d start %s plants %d (real %d of %d, controls %d) live main %s" % (k, n, utcnow(), len(sel), len(sel) - len(ctl), len(real),
+                                                                                      len(ctl), m0 or "-"), flush=True)
     fails = ctl_tripped = tripped = 0
     for i in sel:
         p = PL[i]
@@ -363,7 +410,7 @@ def run_all(repo, shard=None):
         try:
             copy_tree(td)
             apply(td, rel, old, new, cnt, flag)
-            r = fence_on(td, repo, "out.txt")
+            r = fence_on(td, repo_for(td, repo, flag), "out.txt")
             out = r.stdout.splitlines()
             if is_control(p):
                 ok = r.returncode == 0 and bool(out) and out[-1] == "RESULT: TRIAL CLEAR"
@@ -384,6 +431,10 @@ def run_all(repo, shard=None):
         shutil.rmtree(bd, ignore_errors=True)
     base = r.returncode == 0 and r.stdout.splitlines()[-1:] == ["RESULT: TRIAL CLEAR"]
     print("BASELINE CLEAR" if base else "BASELINE NOT CLEAR", flush=True)
+    m1 = live_main(repo)
+    if not (m0 and m0 == m1):
+        print("MAIN MOVED OR UNREADABLE DURING THE RUN: start %s end %s: run VOID" % (m0 or "-", m1 or "-"), flush=True)
+        fails += 1
     print("PLANTS: ALL TRIPPED, CONTROLS CLEAR" if not fails and base else "PLANTS: %d FAILED (%d controls tripped)" % (fails, ctl_tripped))
     print("SHARD %d/%d end %s own-gate %d/%d controls-clear %d/%d baseline %s" % (k, n, utcnow(), tripped, len(sel) - len(ctl),
                                                                                   len(ctl) - ctl_tripped, len(ctl), "CLEAR" if base else "NOT-CLEAR"), flush=True)
