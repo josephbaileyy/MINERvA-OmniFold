@@ -1,0 +1,4 @@
+OUTSIDE-PACKET REFUSED
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/361158405982/scratchpad/setnew/read1/packet/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_login.sh
+  (1) protected: cov2d-protected marker in text of /tmp/claude-1000/s/361158405982/scratchpad/setnew/read1/packet/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_sparse_required.py
+P01-FILTER: REFUSED rc=1 first_line=OUTSIDE-PACKET REFUSED
