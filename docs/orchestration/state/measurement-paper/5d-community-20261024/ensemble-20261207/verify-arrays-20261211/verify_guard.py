@@ -123,7 +123,7 @@ PATH and the GIT_* variables exactly the guard's. Any other launch, a second one
 hook stays refused (exit 4); a PASS needs that one admitted launch and its recorded run (read r139-1). An inherited
 GIT_* variable is accepted only at the guard's own value (login_verify.sh exports two), and a callee's os.putenv or
 os.unsetenv of a GIT_* variable or PATH is refused (read r139-2). Not closed (README): a direct
-_posixsubprocess.fork_exec raises no event; the event does not show preexec_fn; the pinned git could be replaced at
+_posixsubprocess.fork_exec raises no event; the event does not show a pre-exec callable; the pinned git could be replaced at
 its path between pin and exec; C code could change the native environment. The verifier module's ``subprocess`` is a recording proxy, so guard.json holds the child's rc and output byte
 counts; a nonzero rc is the verifier's own refusal (exit 2). A changed clone after the callees is a STOP (exit 5).
 
