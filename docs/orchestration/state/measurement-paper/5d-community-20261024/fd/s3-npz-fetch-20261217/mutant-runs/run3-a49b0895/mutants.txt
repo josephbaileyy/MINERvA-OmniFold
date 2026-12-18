@@ -1,0 +1,712 @@
+{
+ "schema": "s3-npz-fetch-mutation/1",
+ "head": "a49b08958aecc6335b2c6f5a56d0d9ca2572f2f8",
+ "names": null,
+ "harness_sha256": "b9628a9224b68ca43e5ba5d4fa32f1030e434a1d0455999e8e92a1d9ab86993d",
+ "files": {
+  "s3_fetch.py": "0df48658c3fe025061bad397417c1f086b72564ec5ed55810c8925b4c15f879b",
+  "test_s3_fetch.py": "f201a5591bbc15a76959aa62126bbcb8293024cd41d6e4d816430157451ccb58",
+  "s3_unpack.py": "1d5fc9ff2ae20920bb392a8c0b9d4ac18a431d8be8cd1fc502c1ed6d3f39bdd6",
+  "connect_s3_fetch.sh": "9e2d4e73a47bb9b7146049bb9cb5258380e8e9b1d7ad034335367ceaf36bc49d",
+  "make_s3_fetch.py": "93e5cca0898fbb8c32afbbaafc1d2247b2e53aab7234dc66f741b14a7a6e63b8"
+ },
+ "baseline": {
+  "test_s3_fetch.py": {
+   "rc": 0,
+   "tests": 86,
+   "not_ok": [],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 86 tests in 13.127s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "fetch",
+   "name": "WALK_NOFOLLOW",
+   "test": "test_a_dest_parent_component_is_a_symlink",
+   "verdict": "killed",
+   "why": "test_a_dest_parent_component_is_a_symlink FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "WALK_LEXICAL",
+   "test": "test_a_dotdot_component_in_dest_parent",
+   "verdict": "killed",
+   "why": "test_a_dotdot_component_in_dest_parent FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "DEST_NOFOLLOW",
+   "test": "test_dest_is_a_symlink",
+   "verdict": "killed",
+   "why": "test_dest_is_a_symlink FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "DEST_OWNER",
+   "test": "test_a_dest_of_another_owner_is_refused",
+   "verdict": "killed",
+   "why": "test_a_dest_of_another_owner_is_refused FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "LISTING",
+   "test": "test_an_extra_or_missing_name",
+   "verdict": "killed",
+   "why": "test_an_extra_or_missing_name FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "SUMS_ONCE",
+   "test": "test_the_sums_file_without_or_with_a_doubled_line",
+   "verdict": "killed",
+   "why": "test_the_sums_file_without_or_with_a_doubled_line FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "RECORD",
+   "test": "test_a_record_off_the_pin",
+   "verdict": "killed",
+   "why": "test_a_record_off_the_pin FAIL (+1 more)"
+  },
+  {
+   "target": "fetch",
+   "name": "RECORD_SHAPE",
+   "test": "test_a_malformed_record",
+   "verdict": "killed",
+   "why": "test_a_malformed_record FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "RECORD_KEY",
+   "test": "test_a_malformed_record",
+   "verdict": "killed",
+   "why": "test_a_malformed_record FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "FD_SIZE",
+   "test": "test_a_final_of_another_size",
+   "verdict": "killed",
+   "why": "test_a_final_of_another_size FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "FD_NLINK",
+   "test": "test_a_final_with_two_links",
+   "verdict": "killed",
+   "why": "test_a_final_with_two_links FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "FD_ISREG",
+   "test": "test_a_fifo_at_the_sums_name",
+   "verdict": "killed",
+   "why": "test_a_fifo_at_the_sums_name FAIL (+2 more)"
+  },
+  {
+   "target": "fetch",
+   "name": "FD_UID",
+   "test": "test_a_final_of_another_owner",
+   "verdict": "killed",
+   "why": "test_a_final_of_another_owner FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "SIZE_BOUND",
+   "test": "test_a_sums_file_past_its_bound_with_valid_lines",
+   "verdict": "killed",
+   "why": "test_a_sums_file_past_its_bound_with_valid_lines FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "PIN_HASH",
+   "test": "test_a_final_with_other_bytes_and_the_pinned_size",
+   "verdict": "killed",
+   "why": "test_a_final_with_other_bytes_and_the_pinned_size FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "FINAL_NOFOLLOW",
+   "test": "test_a_final_that_is_a_symlink",
+   "verdict": "killed",
+   "why": "test_a_final_that_is_a_symlink FAIL (+2 more)"
+  },
+  {
+   "target": "fetch",
+   "name": "REOPEN_KEY",
+   "test": "test_a_final_grown_between_its_check_and_its_reopen",
+   "verdict": "killed",
+   "why": "test_a_final_grown_between_its_check_and_its_reopen FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "STILL",
+   "test": "test_a_final_replaced_while_it_is_read",
+   "verdict": "killed",
+   "why": "test_a_final_replaced_while_it_is_read FAIL (+1 more)"
+  },
+  {
+   "target": "fetch",
+   "name": "CLOSE_LIST",
+   "test": "test_a_name_added_before_the_close",
+   "verdict": "killed",
+   "why": "test_a_name_added_before_the_close FAIL (+1 more)"
+  },
+  {
+   "target": "fetch",
+   "name": "STILL_DEST",
+   "test": "test_dest_renamed_away_before_the_close",
+   "verdict": "killed",
+   "why": "test_dest_renamed_away_before_the_close FAIL (+2 more)"
+  },
+  {
+   "target": "fetch",
+   "name": "STILL_DEST_ID",
+   "test": "test_dest_renamed_away_before_the_close",
+   "verdict": "killed",
+   "why": "test_dest_renamed_away_before_the_close FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "STILL_DEST_PARENT",
+   "test": "test_dest_parent_replaced_around_the_original_dest",
+   "verdict": "killed",
+   "why": "test_dest_parent_replaced_around_the_original_dest FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "CLOSE_KEYS",
+   "test": "test_a_record_rewritten_before_the_close",
+   "verdict": "killed",
+   "why": "test_a_record_rewritten_before_the_close FAIL (+1 more)"
+  },
+  {
+   "target": "fetch",
+   "name": "BYTES_EARLY",
+   "test": "test_a_name_added_before_the_close",
+   "verdict": "killed",
+   "why": "test_a_name_added_before_the_close FAIL (+10 more)"
+  },
+  {
+   "target": "fetch",
+   "name": "USAGE",
+   "test": "test_usage",
+   "verdict": "killed",
+   "why": "test_usage FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "LIST_PARENT",
+   "test": "test_the_script_writes_nothing_and_opens_only_through_descriptors",
+   "verdict": "killed",
+   "why": "test_the_script_writes_nothing_and_opens_only_through_descriptors FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "PATH_OPEN",
+   "test": "test_the_script_writes_nothing_and_opens_only_through_descriptors",
+   "verdict": "killed",
+   "why": "test_the_script_writes_nothing_and_opens_only_through_descriptors FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "WRITE_DEST",
+   "test": "test_the_script_writes_nothing_and_opens_only_through_descriptors",
+   "verdict": "killed",
+   "why": "test_the_script_writes_nothing_and_opens_only_through_descriptors FAIL"
+  },
+  {
+   "target": "fetch",
+   "name": "WRITE_TRACED",
+   "test": "test_the_trace_stays_in_dest_and_opens_nothing_for_writing",
+   "verdict": "killed",
+   "why": "test_the_trace_stays_in_dest_and_opens_nothing_for_writing FAIL (+1 more)"
+  },
+  {
+   "target": "fetch",
+   "name": "OPEN_OTHER",
+   "test": "test_the_trace_stays_in_dest_and_opens_nothing_for_writing",
+   "verdict": "killed",
+   "why": "test_the_trace_stays_in_dest_and_opens_nothing_for_writing FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_DONE",
+   "test": "test_no_done_line",
+   "verdict": "killed",
+   "why": "test_no_done_line FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_VERIFIED",
+   "test": "test_a_file_line_without_its_verified_line",
+   "verdict": "killed",
+   "why": "test_a_file_line_without_its_verified_line FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_HASH",
+   "test": "test_tampered_bytes",
+   "verdict": "killed",
+   "why": "test_tampered_bytes FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_STRICT",
+   "test": "test_a_non_alphabet_character_in_the_payload",
+   "verdict": "killed",
+   "why": "test_a_non_alphabet_character_in_the_payload FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_EXACT",
+   "test": "test_a_missing_or_doubled_file_line",
+   "verdict": "killed",
+   "why": "test_a_missing_or_doubled_file_line FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_REPEAT",
+   "test": "test_a_missing_or_doubled_file_line",
+   "verdict": "killed",
+   "why": "test_a_missing_or_doubled_file_line FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_JSON",
+   "test": "test_a_line_that_is_not_json",
+   "verdict": "killed",
+   "why": "test_a_line_that_is_not_json FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_OUT_EXISTS",
+   "test": "test_out_exists",
+   "verdict": "killed",
+   "why": "test_out_exists FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_PIN_SUMS",
+   "test": "test_a_pin_off_the_committed_sums",
+   "verdict": "killed",
+   "why": "test_a_pin_off_the_committed_sums FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_META_STRIP",
+   "test": "test_unpack_writes_both_and_strips_the_bytes",
+   "verdict": "killed",
+   "why": "test_unpack_writes_both_and_strips_the_bytes FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_FIELDS",
+   "test": "test_a_wrong_size_field_with_the_pinned_bytes",
+   "verdict": "killed",
+   "why": "test_a_wrong_size_field_with_the_pinned_bytes FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_B64_ONLY_FILE",
+   "test": "test_b64_on_a_line_that_is_not_a_file_line",
+   "verdict": "killed",
+   "why": "test_b64_on_a_line_that_is_not_a_file_line FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_HEAD",
+   "test": "test_uncommitted_edits_do_not_move_the_pins",
+   "verdict": "killed",
+   "why": "test_uncommitted_edits_do_not_move_the_pins FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_TWO",
+   "test": "test_pins_must_be_exactly_the_two_names",
+   "verdict": "killed",
+   "why": "test_pins_must_be_exactly_the_two_names FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_FILES",
+   "test": "test_pins_must_be_the_fetchs_files_at_head",
+   "verdict": "killed",
+   "why": "test_pins_must_be_the_fetchs_files_at_head FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_EXEC",
+   "test": "test_nothing_from_head_is_executed",
+   "verdict": "killed",
+   "why": "test_nothing_from_head_is_executed FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_GIT_ENV",
+   "test": "test_an_inherited_git_dir_is_ignored",
+   "verdict": "killed",
+   "why": "test_an_inherited_git_dir_is_ignored FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_CLEAN_REPORT",
+   "test": "test_a_cleanup_that_cannot_remove_out_says_so",
+   "verdict": "killed",
+   "why": "test_a_cleanup_that_cannot_remove_out_says_so FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_READ_ONCE",
+   "test": "test_the_jsonl_is_read_once",
+   "verdict": "killed",
+   "why": "test_the_jsonl_is_read_once FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_LINK_INO",
+   "test": "test_a_partial_name_swapped_before_the_link",
+   "verdict": "killed",
+   "why": "test_a_partial_name_swapped_before_the_link FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_READBACK_INO",
+   "test": "test_a_final_replaced_by_the_same_bytes_before_the_readback",
+   "verdict": "killed",
+   "why": "test_a_final_replaced_by_the_same_bytes_before_the_readback FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_EXCL",
+   "test": "test_a_partial_name_planted_before_its_open",
+   "verdict": "killed",
+   "why": "test_a_partial_name_planted_before_its_open FAIL"
+  },
+  {
+   "target": "unpack",
+   "name": "U_CLEAN",
+   "test": "test_a_failure_after_the_first_link_leaves_nothing",
+   "verdict": "killed",
+   "why": "test_a_failure_after_the_first_link_leaves_nothing FAIL (+3 more)"
+  },
+  {
+   "target": "unpack",
+   "name": "U_CHMOD",
+   "test": "test_unpack_writes_both_and_strips_the_bytes",
+   "verdict": "killed",
+   "why": "test_unpack_writes_both_and_strips_the_bytes FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "RCMD_NO_NICE",
+   "test": "test_the_launcher_makes_one_connect_with_the_exact_command",
+   "verdict": "killed",
+   "why": "test_the_launcher_makes_one_connect_with_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "OTHER_HOST",
+   "test": "test_the_launcher_makes_one_connect_with_the_exact_command",
+   "verdict": "killed",
+   "why": "test_the_launcher_makes_one_connect_with_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "USAGE_LOOSE",
+   "test": "test_launcher_usage",
+   "verdict": "killed",
+   "why": "test_launcher_usage FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "GO_SHA",
+   "test": "test_a_launcher_that_is_not_the_gos_refuses",
+   "verdict": "killed",
+   "why": "test_a_launcher_that_is_not_the_gos_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "TOKEN_FAMILY",
+   "test": "test_go_sha_and_token",
+   "verdict": "killed",
+   "why": "test_go_sha_and_token FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "TOKEN_PREFIX",
+   "test": "test_go_sha_and_token",
+   "verdict": "killed",
+   "why": "test_go_sha_and_token FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SNAP_PIN",
+   "test": "test_a_changed_script_refuses",
+   "verdict": "killed",
+   "why": "test_a_changed_script_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "POWER_ALLOWLIST",
+   "test": "test_power_refused",
+   "verdict": "killed",
+   "why": "test_power_refused FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_ONE_BLOCK",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_LAUNCH_BY",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_NOT_A_TIME",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_LOCK_SYMLINK",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_STEP_RECHECK",
+   "test": "test_the_window_closing_before_the_connect_stops_it",
+   "verdict": "killed",
+   "why": "test_the_window_closing_before_the_connect_stops_it FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "WINDOW_FAMILIES",
+   "test": "test_window_refusals",
+   "verdict": "killed",
+   "why": "test_window_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_GATE",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_RC",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_ONCE",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "STEP_RECHECK",
+   "test": "test_the_step_rechecks_the_cert_before_its_connect",
+   "verdict": "killed",
+   "why": "test_the_step_rechecks_the_cert_before_its_connect FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "TAPE",
+   "test": "test_tape_in_the_script_refuses",
+   "verdict": "killed",
+   "why": "test_tape_in_the_script_refuses FAIL (+1 more)"
+  },
+  {
+   "target": "connect",
+   "name": "TAPE_OLD_BOUNDS",
+   "test": "test_tape_in_the_script_refuses",
+   "verdict": "killed",
+   "why": "test_tape_in_the_script_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SNAPROOT_UNSAFE",
+   "test": "test_snaproot_must_be_a_private_plain_directory",
+   "verdict": "killed",
+   "why": "test_snaproot_must_be_a_private_plain_directory FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "BATTERY_IGNORED",
+   "test": "test_a_battery_refuses_on_linux",
+   "verdict": "killed",
+   "why": "test_a_battery_refuses_on_linux FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SECOND_CONNECT",
+   "test": "test_fetch_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_fetch_sends_the_snapshot_and_the_exact_command FAIL (+2 more)"
+  },
+  {
+   "target": "connect",
+   "name": "CHECK_ONLY",
+   "test": "test_check_only",
+   "verdict": "killed",
+   "why": "test_check_only FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "STDIN_NULL",
+   "test": "test_fetch_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_fetch_sends_the_snapshot_and_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "SSH_RC",
+   "test": "test_ssh_rc_is_the_exit",
+   "verdict": "killed",
+   "why": "test_ssh_rc_is_the_exit FAIL (+1 more)"
+  },
+  {
+   "target": "connect",
+   "name": "SNAP_KEPT",
+   "test": "test_fetch_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_fetch_sends_the_snapshot_and_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "NO_UMASK",
+   "test": "test_fetch_sends_the_snapshot_and_the_exact_command",
+   "verdict": "killed",
+   "why": "test_fetch_sends_the_snapshot_and_the_exact_command FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "STEP_RECEIPT_GUARD",
+   "test": "test_a_failed_step_receipt_alone_is_not_exit_0",
+   "verdict": "killed",
+   "why": "test_a_failed_step_receipt_alone_is_not_exit_0 FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "FINAL_RECEIPT_GUARD",
+   "test": "test_a_failed_final_receipt_alone_is_not_exit_0",
+   "verdict": "killed",
+   "why": "test_a_failed_final_receipt_alone_is_not_exit_0 FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "PREFLIGHT_CHAIN",
+   "test": "test_a_failed_preflight_receipt_refuses_before_the_connect",
+   "verdict": "killed",
+   "why": "test_a_failed_preflight_receipt_refuses_before_the_connect FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "BLANK_NONEMPTY",
+   "test": "test_a_blank_receipt_time_refuses_before_the_connect",
+   "verdict": "killed",
+   "why": "test_a_blank_receipt_time_refuses_before_the_connect FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "FINAL_APPEND_UNCHECKED",
+   "test": "test_a_failed_final_receipt_alone_is_not_exit_0",
+   "verdict": "killed",
+   "why": "test_a_failed_final_receipt_alone_is_not_exit_0 FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_LEFT_REGEX",
+   "test": "test_a_bad_clock_in_the_cert_arithmetic_refuses",
+   "verdict": "killed",
+   "why": "test_a_bad_clock_in_the_cert_arithmetic_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "BLANK_RECEIPT_TIME",
+   "test": "test_a_blank_receipt_time_refuses_before_the_connect",
+   "verdict": "killed",
+   "why": "test_a_blank_receipt_time_refuses_before_the_connect FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "GREP_RC",
+   "test": "test_a_snapshot_that_cannot_be_scanned_refuses",
+   "verdict": "killed",
+   "why": "test_a_snapshot_that_cannot_be_scanned_refuses FAIL"
+  },
+  {
+   "target": "connect",
+   "name": "CERT_TRAILING",
+   "test": "test_cert_refusals",
+   "verdict": "killed",
+   "why": "test_cert_refusals FAIL"
+  },
+  {
+   "target": "make",
+   "name": "G_CRLF",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  },
+  {
+   "target": "make",
+   "name": "G_MODE",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  },
+  {
+   "target": "make",
+   "name": "G_MODE_NO_SPECIAL",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  },
+  {
+   "target": "make",
+   "name": "G_MODE_EXEC_ONLY",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  },
+  {
+   "target": "make",
+   "name": "G_MODE_WORLD_WRITE",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  },
+  {
+   "target": "make",
+   "name": "G_NO_FILL",
+   "test": "test_check_refuses_drift_crlf_and_mode",
+   "verdict": "killed",
+   "why": "test_check_refuses_drift_crlf_and_mode FAIL (+1 more)"
+  }
+ ],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 97,
+  "killed": 97
+ }
+}

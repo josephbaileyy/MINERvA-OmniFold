@@ -1,0 +1,9 @@
+S3 npz fetch package, READ 2 (delta read of the read-1 fixes).
+reader: codex-school (CODEX_HOME=$HOME/.codex-school), model gpt-6.2-sol (header of the run), reasoning effort high, sandbox read-only
+via: ~/director-tools/hub/outside_read.sh (P01 gate, filter 8690e4d5); p01-filter.txt + packet-manifest.txt here are the gate's own output
+argv: bash ~/director-tools/hub/outside_read.sh <packet> <rec> -- env CODEX_HOME=$HOME/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <rec>/last.md "$(cat <packet>/PROMPT.md)" </dev/null
+packet: from f51d4f0c642baef526683a3630f08cee317e1cef (7 package files, flattened; fleet_test_support.py; reads/read1 report and dispositions as read1-*.txt) + old/ (f1_copy.py, connect_f1_copy.sh at 1a0038290c6b48b5d375fb909685f6c6d87993de) + PROMPT.md (= prompt.txt); per-file sha256 in packet-manifest.txt
+start 2026-12-17T20:00:33Z, end 2026-12-17T20:03:36Z, wrapper rc 0; last.md 5846 B (= codex-school-report.txt, verbatim); no limit or flag line in the err log
+VERDICT: FAIL (dispositions to follow in dispositions.txt)
+ACCEPTED: the director, 2026-12-17, accepted the read-2 dispositions with the README threat model ("the same as F1's
+read 2"; a same-user hostile process is out of scope). NO read 3: the review cap is reached (one full read and one delta read).
