@@ -1,0 +1,77 @@
+READ-ONLY: never create, edit or delete any file anywhere. You may run read-only commands (cat, grep, sed, diff,
+sha256sum, python3 -B on packet files that only read) inside this directory only. Write your whole report as your
+final message.
+
+You are the adversarial second reader (round 1, HIGH, critical path) of a change to a verification guard that will
+run on Perlmutter against production data: the "roster-139 verify rev", head db261175 (draft PR #2333).
+
+What it does. Five reference-free, roster-keyed DEF 139 classes (universes139, setA139, laterals139, periods139,
+seeds139) are verified by fs4-readout's `class-verifier-20261209/class_verify_roster139.py --kind A` (NOT changed by
+this rev; it is context). That verifier's C-PINS check (`read_tracked`) runs ONE child process,
+`git -C <checkout> --literal-pathspecs ls-files -s -z -- <roster rel>`. `verify-arrays-20261211/verify_guard.py`
+runs the callees in-process under `sys.addaudithook` and refused every process launch. The director's ruling,
+DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218, approved option (A) with three additions:
+  (1) the git executable is pinned (`shutil.which("git")` at guard start, an absolute path recorded in guard.json);
+      the admitted launch must resolve to it;
+  (2) the clone must be unchanged: snapshot .git/index (sha256 + mtime) and the .git entry names before the callees;
+      STOP if they change;
+  (3) the child's rc and output byte counts are recorded in guard.json; a nonzero rc follows the callee's refusal
+      path.
+  Plus: exactly one launch; the argv is computed by the guard; GIT_OPTIONAL_LOCKS=0, GIT_CONFIG_NOSYSTEM=1,
+  GIT_CONFIG_GLOBAL=/dev/null; refuse core.fsmonitor / core.hooksPath / alias (and include) in .git/config.
+  Options (B) and (C) were rejected.
+Also in this rev:
+- `arrays-a-20261210/class_manifest_arrays_a.py` (runs UNDER the guard) prints the (A) argv for these classes, with
+  roster/input pins from the passing preflight's table (`roster_pins`, `roster_argv`). It now writes its two
+  manifests with `write_new`/`write_pair` ("x", unlink on failure, both or neither). `os.link` is refused by the
+  guard.
+- The checkout/clone root is resolved lazily (`clone_root()`, `repo_root()`), not at import.
+- seeds139 -> "C_seed" was added to both ROSTER_CLASSES maps.
+
+DELTA-e5647607-to-db261175.diff is the whole change against current main (e5647607); the pin files and a
+regenerated diff are left out. In this directory, at db261175 (git archive), are:
+- the guard and its package files (README.md: section "The roster-keyed 139 classes: one admitted git launch");
+- tests/test_verify_guard.py and tests/mutants_verify_guard.py;
+- real-input-roster139-20261218/ (a check on committed production records);
+- the hook and its tests;
+- the roster verifier, ensemble_class_verify.py and ensemble_common.py.
+Some lines are replaced by `[line omitted: <description>]` (OMISSIONS.txt: file:line, description, sha256 of the
+original). If a finding depends on one, say so.
+
+Find defects that would make the guard admit more than the ruling allows, fail open, or certify a class wrongly.
+Give file:line evidence for each.
+1. Admission (verify_guard.py audit hook, `subprocess.Popen` branch):
+   - Can ANY launch other than the guard's exact argv be admitted: a second launch, a launch while the callees load,
+     another executable, a cwd or env, a changed PATH, or a different `git` binary at event time?
+   - Is GIT_SEEN set so that a second launch cannot slip in?
+   - Is the check made on values the callee cannot change after the check (TOCTOU between the audit event and the
+     exec)?
+   - Does admitting `subprocess.Popen` also let through the events it raises next (os.posix_spawn, os.fork,
+     os.exec*, _posixsubprocess)? Which events does CPython 3.12 raise for subprocess.run on Linux, and does the
+     hook handle each?
+2. The git child: can it run code or write anything despite the env and the config refusal? Cases to consider:
+   - repo-local config keys the regex misses: subsections, case, whitespace, `\` line continuation, core.sshCommand,
+     core.pager, filter/diff drivers, `[safe]`, `[core] worktree`, `includeIf` forms;
+   - GIT_DIR or other GIT_* already in the inherited environment;
+   - a `.git` FILE (gitdir:) or a symlinked .git;
+   - ls-files touching the index (GIT_OPTIONAL_LOCKS=0 and the snapshot);
+   - trace2 or other env/config that writes files.
+3. Clone snapshot (`clone_state`, before/after): is the comparison complete and fail-closed? Can the child or a
+   callee change the clone without changing index sha, mtime or names?
+4. `roster_pins` / `roster_argv` (guard AND hook):
+   - Are the roster path and shas taken only from the preflight table at its pinned sha?
+   - Are the checks equivalent in the two copies?
+   - Does the verifier read the same roster bytes the guard pins, at the same path?
+   - Is the printed line compared exactly (shlex.join)?
+5. `record_runs`: does the proxy change the callee's behaviour or hide an exception? Is rc/bytes recording
+   complete?
+6. Lazy roots: is any import-time parents[N] (or other import-time path) still in the guard or the hook?
+7. `write_new` / `write_pair`: fail-closed under the guard? Any path where a partial or half pair survives, or an
+   existing file is removed?
+8. Tests and mutants:
+   - Does each new test assert its refusal FOR its own check?
+   - Is there any mutant you expect to SURVIVE, and why?
+   - Which ruling item is untested?
+
+Report: a verdict (GO-READY / NOT GO-READY), then findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line and
+a concrete failure scenario. Say what you checked and found sound.
