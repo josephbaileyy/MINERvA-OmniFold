@@ -36,7 +36,7 @@ The gate on the job's bytes holds:
 - the behaviour tests run the committed connect;
 - the template's only change since those kills is the FILES_SHA :51 value.
 
-The harness fix and a full connect mutant run are tracked in KNOWN_ISSUES KI-152 item (5). The director accepted
+The harness fix and a full connect mutant run are tracked in KNOWN_ISSUES KI-153 item (5). The director accepted
 this (option B, 2026-12-18), due 2026-12-19T12:00Z, right after the 2k fetch: "the job's bytes are tied to the generator by make_connect_2k
 --check and the behaviour tests, and the gap is in the scoring."
 

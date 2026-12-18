@@ -14,7 +14,7 @@ last lstat compared dev/ino only.
   Mutant: CDEF_INPLACE_AFTER_OK. The in-process pre-check killed all 24 CDEF mutants, with 0 ERROR.
 
 MAJOR: prediction_from refuses a zero-extent shape that read_prediction accepts.
-  DEFERRED to KI-152 item (3). It is stricter (refuses, never passes), and order 3's real pre-fix has a positive shape.
+  DEFERRED to KI-153 item (3). It is stricter (refuses, never passes), and order 3's real pre-fix has a positive shape.
 
 MINOR: the swap fixtures' windows; CDEF_OPENED_NOT_CHECKED is killed only by its diagnostic.
-  DEFERRED to KI-152 item (4) (restore the 135 after open, so only the fstat check refuses).
+  DEFERRED to KI-153 item (4) (restore the 135 after open, so only the fstat check refuses).

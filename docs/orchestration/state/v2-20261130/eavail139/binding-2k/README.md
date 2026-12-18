@@ -59,7 +59,7 @@ the parent must be at its pin.
   0.13957, and the config's sha256. The label is read exactly as `binding-f0-ratios/f0_ratio139.read_prediction`
   reads it.
   - **The provenance route (DIR-RULING-2K-CDEF-PROVENANCE-1218, 2026-12-18).** Job 63390091 FAILED 3:0 here because order
-    3's flux-fixed GiBUU product has no `definitions` in its meta (`gen5d_flux_supplement.py` cmd_gibuu; KI-152). A
+    3's flux-fixed GiBUU product has no `definitions` in its meta (`gen5d_flux_supplement.py` cmd_gibuu; KI-153). A
     product whose meta has NO `definitions` key now passes only if ALL hold: its meta is schema
     `gen5d-fluxfix-gibuu/v1`; it names `pre_fix_product` {canonical absolute path, 64-hex sha256}; that path is in the
     product's own root's `gen5d/`, a regular file with no link in its path; it is opened once (no follow, no block), the
@@ -70,7 +70,7 @@ the parent must be at its pin.
     `definitions` of the product's own (null, empty, malformed, 135, two masses, or not an object) is never rerouted. Each
     routed slot prints its pre-fix path and sha256 on stdout (job.out). Reads r1-r3 (codex-school HIGH, `reads/cdef-r1/`
     to `reads/cdef-r3/`) found the null, pipe/symlink, lstat-to-open swap and in-place rewrite routes and the rest; all
-    blocking ones are fixed and tested; r3's MAJOR and MINOR are deferred in KI-152 items (3)-(4).
+    blocking ones are fixed and tested; r3's MAJOR and MINOR are deferred in KI-153 items (3)-(4).
 - **E5:** both steps read `--config "$CFG"`.
 - **E6: ratios only** (DIR-RULING-2K-RATIOS-ONLY-20261214). On the 5D npz, `pvl_cells.py:66-71` refuses unless the
   support rule gives exactly s5p's 39 EW and s5c's 109 J cells. Those sets were made at 135, and no 139 record tests

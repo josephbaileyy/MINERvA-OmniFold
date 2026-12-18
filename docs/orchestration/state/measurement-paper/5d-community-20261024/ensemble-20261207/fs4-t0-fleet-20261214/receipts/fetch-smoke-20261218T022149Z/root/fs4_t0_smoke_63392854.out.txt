@@ -1,0 +1,3 @@
+[stab] mode=smoke job=63392854 host=nid003217 pin=c235a9d139955c2219603e7d44bb41c2f09b901a nodes=2 lanes=8 cap_left=0.60 cap_node=0.3 start=2026-12-18T01:51:26Z
+[stab] queue rc=0 end=2026-12-18T02:14:21Z
+[stab] done; readout rc=0
