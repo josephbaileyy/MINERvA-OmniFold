@@ -7,3 +7,4 @@ hits (the filter's labels, one each): cov2d-protected marker in README.md (the t
 not a whole token, so the lane-name allow form does not cover "COV2D-"); protected data path in port-vs-f1copy.diff (the
 tests' lock-file literal, allowed only inside a test_*.py file)
 fix: README reworded; attempt 2's packet carries the F1 package's files at the port base under old/ in place of the diff
+RENAMED 2026-12-18 (tier3-design): p01-filter.txt -> p01-filter-REFUSED.txt with git mv, bytes unchanged. The hosted OUTSIDE-READS check (check_outside_reads.py) requires one PASS line in every added p01-filter.txt. This attempt was refused and sent nothing, so it has no report and no PASS. The name follows the precedent ensemble-20261207/ll5d-launch-20261209/read-subset-r1/attempt1-refused/p01-filter-REFUSED.txt.
