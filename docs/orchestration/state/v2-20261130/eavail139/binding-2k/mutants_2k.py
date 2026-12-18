@@ -6,9 +6,10 @@ of the launcher's E6-E8 and of the order 3 receipt checks behind config-139.json
 
 Each run makes ONE `git clone --shared` of this checkout's HEAD into a temporary directory, sparse to the paths the
 tests read (the source tree is never written; a test that needs a missing file fails the control). Each mutant is
-applied to that clone's copy of its file (the connect harness generates its connect from that file, so a mutated block
-reaches the connect under test), the named test's CLASS runs there through a unittest result class that records every
-test's outcome, and the file is restored. A mutant counts as killed only if:
+applied to that clone's copy of its file (the connect harness generates its connect from that file in both
+config-139.json states: its setUpModule commits the render whenever it differs from the committed connect, KNOWN_ISSUES
+153 item (5). So a mutated block reaches the connect under test), the named test's CLASS runs there through a
+unittest result class that records every test's outcome, and the file is restored. A mutant counts as killed only if:
 - its anchor occurs exactly once in its target file (and the mutated .py file compiles);
 - its NAMED test reports FAIL (an assertion), not merely some test;
 - no test reports ERROR and no line starts with a broken-class name.
