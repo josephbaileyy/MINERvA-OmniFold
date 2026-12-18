@@ -1,0 +1,11 @@
+You are a second reader for a release-verification caller in an HPC physics analysis pipeline. This is a DELTA read (read 3) of one small change made after a closure read passed. Read only the files in this directory; do not run anything that writes. Read-only probes are fine.
+
+The change is files/delta-c4da3a6c-b824468b.diff. Read 1's MINOR #3 said that class_verify_fixfree.py (the merged verifier; context only, under class-verifier-20261209/) takes the two code-map JSON files by path, and never checks their write-time digests against the bytes it reads. The fix, made in the caller verify_ll5d_class_new.py at the request of the verifier's owner, works as follows. After class_verify_fixfree.main(argv) returns, the caller re-hashes code-sha256.json and fixval-code-sha256.json. It refuses (exit 2) unless both equal the digests write_x returned when it wrote them, and records the result as class.code_maps_after_verifier in ll5d-class.json. The tests are now 94 OK (receipt tests-new-at-b824468b.txt) and the mutants 49/49 killed (mutation-new-at-b824468b.txt). The README item "3." under "Caller read 1" states the disposition.
+
+Answer:
+(a) Is the check correct? Does it compare the right digests, cover both files, run on every non-refused path before ll5d-class.json is written, and refuse with exit 2 and a clear message?
+(b) Does the change alter any earlier behavior: verdict logic, refusal codes, record fields other than the new one, or the order of writes?
+(c) Do the three new tests fail without the check, and do the three new mutants each break a test? Does the FakeVerifier tamper knob model the case honestly, i.e. are the bytes changed after the verifier read them?
+(d) Is the README's claim accurate, including "binds the bytes FixFree read on both sides of its call" with one guarded process and a single writer? Say if it overstates.
+Mark any BLOCKER as "BLOCKER" on its own line.
+First line: VERDICT: PASS (no BLOCKER/MAJOR) or VERDICT: FAIL. Then numbered findings with severity (BLOCKER/MAJOR/MINOR) and file:line. Be concise.

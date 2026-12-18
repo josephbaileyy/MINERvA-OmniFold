@@ -1,0 +1,12 @@
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+cli: OpenAI Codex v0.177.3
+model: gpt-6.2-sol
+effort: high
+sandbox: read-only
+packet: git archive of e903b473f2fd8be87269f619d6698a90f814c94b excerpts + git diff c4da3a6c..b824468b (files/), shas in packet-FILES.sha256.txt
+argv: CODEX_HOME=/home/agent/.codex-school command codex exec --skip-git-repo-check -C <read-bc3> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message last.md "$(cat PROMPT.txt)" </dev/null
+start: 2026-12-18T21:21:45Z
+end: 2026-12-18T21:22:30Z
+rc: 0
+tokens used: 50,342
+report: report.txt = last.md verbatim (1652 bytes)

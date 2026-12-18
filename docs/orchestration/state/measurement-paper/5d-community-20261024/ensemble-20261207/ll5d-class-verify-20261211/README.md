@@ -166,8 +166,10 @@ codex-school, gpt-6.2-sol, effort high, read-only, on a git-archive packet of 57
    caller** after read 2, as fs4-readout recommended (their module's interface and the d54d32cc pin are unchanged).
    After `class_verify_fixfree.main` returns, the caller re-hashes `code-sha256.json` and `fixval-code-sha256.json`
    and refuses (2) unless both equal the digests `write_x` returned. The result goes into
-   `ll5d-class.json` as `class.code_maps_after_verifier`. With one guarded process and a single writer per out dir,
-   this binds the bytes FixFree read on both sides of its call. Three tests and three mutants cover it. The caller's
+   `ll5d-class.json` as `class.code_maps_after_verifier`. The check shows the bytes are equal at write time and after
+   FixFree returns. It cannot see a change that was restored before the re-read. That FixFree read those bytes rests on
+   the run's shape: one guarded process, and a single writer per out dir that writes each map once. Three tests and
+   three mutants cover it. The caller's
    roster digest check overlaps FixFree's own; the read found no conflict.
 4. MINOR, a contradictory rc-0 report could PASS: **fixed.** PASS also needs no `tasks_missing` and
    `n_verified == n_members`. Two tests and two mutants cover it.
@@ -197,3 +199,14 @@ regression. Its three MINORs were about README wording, corrected in this README
 2. Finding 5's residual limits now include the validation marker's.
 3. The Files row and "Writes and verdict" now say which test uses fs4's real module, and how a relative `--out` is
    handled.
+
+### Caller read 3 (delta, 2026-12-18, `read-bc3/`)
+
+codex-school, gpt-6.2-sol, effort high, read-only. The packet is a git archive of e903b473 plus the c4da3a6c..b824468b
+code diff (the code-map re-hash). **VERDICT: PASS** (no BLOCKER or MAJOR). Each new mutant breaks a test, and the
+FakeVerifier tamper knob changes the bytes only after reading them. Its two MINORs:
+1. "Binds the bytes FixFree read" overstated what the check proves. Item 3 above now separates what the check proves
+   from what rests on the single-writer run.
+2. The mutant labelled "code maps not re-hashed after the verifier" still re-hashes both files; it disables the
+   mismatch refusal. Both tamper tests kill it. Only the label is loose. The mutants file is left unchanged, so the
+   receipts at b824468b stay valid.

@@ -1,0 +1,8 @@
+VERDICT: PASS (no BLOCKER/MAJOR)
+
+1. **MINOR** `README.md:169`, `verify_ll5d_class_new.py:384`. “Binds the bytes FixFree read” slightly overstates the check. In the stated single-writer run, the caller writes each map once and FixFree only reads it, so the inference holds. The check itself establishes equality at write time and after return. It cannot detect an intervening change that was restored before the re-read.
+2. **MINOR** `mutants_verify_ll5d_class_new.py:84`. The first mutant still re-hashes both files. It disables mismatch refusal, and both tamper tests catch it.
+
+**(a–b)** The caller compares each file’s raw-byte SHA-256 with its own `write_x` digest on every path that reaches `ll5d-class.json`, including FAIL and INCOMPLETE. A mismatch names the file and shows both digests, then exits 2 before writing the record. The delta preserves verdict logic, existing refusal codes, write order, and existing record fields. It adds `class.code_maps_after_verifier`. `verify_ll5d_class_new.py:366`, `:381`, `:399`, `:408`, `:422`
+
+**(c)** Removing the full change makes both tamper tests receive PASS instead of refusal and makes the record test fail on the missing field. The fixval-only omission breaks the fixval tamper and record tests. Omitting the field breaks the record test. `FakeVerifier` reads and checks both originals before replacing the selected file. The receipts report 94 passing tests and 49 killed mutants. I traced the assertions and checked the receipts without rerunning the writing suites. `test_verify_ll5d_class_new.py:81`, `:100`, `:649`, `tests-new-at-b824468b.txt:104`, `mutation-new-at-b824468b.txt:55`
