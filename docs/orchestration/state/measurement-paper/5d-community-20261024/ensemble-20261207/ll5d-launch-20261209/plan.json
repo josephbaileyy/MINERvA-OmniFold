@@ -13,7 +13,7 @@
   "new": {"members_per_task": 4, "time_limit": "00:45:00", "repeat_time_limit": "00:45:00", "array_max_concurrent": 64, "reservation_node_h": 1463.0,
           "first_time_limit": "00:30:00", "scratch_need_kib": 36000000, "scratch_need_inodes": 195000, "check_concurrency": 4,
           "run_tag": "new1",
-          "basis": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-new.md", "sha256": "675afa359f73b57aae8f0990bbfd978822e6d93b4c0effb45bfd09502837414e"}},
+          "basis": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-new.md", "sha256": "3a9a24e3574b36e8aece0ffd9d44ebcf0ddabae45f467c49642b9528642c53fa"}},
   "validation": {"members_per_task": 1, "time_limit": "00:45:00", "repeat_time_limit": "00:45:00", "array_max_concurrent": 5, "reservation_node_h": 8.0,
                  "first_time_limit": "00:30:00", "scratch_need_kib": 21000000, "scratch_need_inodes": 5000,
                  "check_concurrency": 1, "run_tag": "rs5",
@@ -25,7 +25,7 @@
                       "attempts": ["ll5d_ar23_central_T", "ll5d_ar23_toy_all_4761060"]},
   "a3_binding": {"path": "docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md", "sha256": "0e200e0313a68237e44f2aa577343b275203e790d424c665e4654835b502009e"},
   "a2_binding": {"path": "docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md", "sha256": "0e200e0313a68237e44f2aa577343b275203e790d424c665e4654835b502009e"},
-  "rerun_class_pass": null,
+  "rerun_class_pass": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261217/class-verdict.json", "sha256": "a2bfeb1f48ae477cf97cf3a07a596228715f6d82bd1300b6481d22b1b7867762"},
   "validation_pass": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/class-verdict.json", "sha256": "646450bee75c33cc6dbaf1bc2e6c086a5c0b87b2646eac3746171b089cf08f12",
                       "fix_validation": {"done": {"path": "/pscratch/sd/j/josephrb/ensemble-ll5d-validation-20261213T194300Z/main/task-2/ll5d_ar23_stat_1/RUN-ar23-stat-63124389-1143768.done", "sha256": "65b991647b0987c605528d34840b2e9f40388c8b41d4ae2b951e3be06f5a2d11"},
                                          "fixval": {"path": "/pscratch/sd/j/josephrb/ensemble-ll5d-validation-20261213T194300Z/main/task-2/rerun/ll5d_ar23_stat_1.json", "sha256": "c8d28f56514b29e3c9f452d31e78c9cc811e3162b44509b2c2df88f5bbed9331"}}}

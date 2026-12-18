@@ -60,3 +60,31 @@ splits the submit (Joseph, 2026-12-10: caps are the director's). The login re-re
 - **Route-A key**: fetch connects after **2026-12-14T19:30Z need Joseph's renewal** of the route-A key (due ~19:58Z;
   the director carries it to Joseph). Every set-new connect falls after it.
 - Resources: QOS `regular`, account `m3246_g`, `-C gpu --gpus-per-node=4 -N 1 --exclusive`.
+
+## Measured 2026-12-17 (rerun of tasks 169 and 224, 4 members per node)
+
+The LL5D rerun (`ll5d-launch-run-20261217/`, END fetch `fetch-20261217T182611Z/s.out`) ran two set-`rerun` tasks
+with the same packing as set `new` (`members_per_task` 4, `repeat_time_limit` 00:45:00); its main `time_limit` was
+01:00:00, set `new`'s is 00:45:00. sacct Elapsed, every job, task and member step COMPLETED 0:0:
+
+| step | task 169 | task 224 |
+|---|---|---|
+| main (4 members) | 1285 s | 1201 s |
+| repeat (one witness) | 1244 s | 1150 s |
+| first (once per submit) | 260 s | |
+
+These replace the RS5-stat estimate above for costing. The repeat is 1.6× RS5's 734 s; the main is above the
+724 s × 1.5 + 154 s top of the old range.
+
+| | per task | × 975 tasks |
+|---|---|---|
+| main | 1201-1285 s | 325.3-348.0 node-h |
+| repeat | 1150-1244 s | 311.5-336.9 node-h |
+| total (+ first 260 s) | | **636.8-685.0, expected ≈661 node-h** (mean of the two tasks) |
+
+Unchanged: `reservation_node_h` stays 1463.0 (the driver's own floor, 975 × (0.75 h + 0.75 h) + 0.5 h). The
+measured expectation is 45% of it. The longest measured step, 1285 s, is 48% of the 00:45:00 `time_limit`, and the
+longest repeat, 1244 s, is 46% of `repeat_time_limit`. No plan field changes.
+
+Balance: `balance_node_h=12028.1` in the 2026-12-17 rerun submit's `submit-20261217T142201Z/s.out`; the login's
+half-balance refusal is then 6,014.1 node-h, and the 1463.0 reservation is 24.3% of it.
