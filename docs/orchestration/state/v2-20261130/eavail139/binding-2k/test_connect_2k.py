@@ -425,7 +425,10 @@ class TestDerivation(unittest.TestCase):
         kept = ['left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c \'',
                 '[ "$left" -gt "$NEED" ] 2>/dev/null || refuse 4 "the NERSC cert has under $NEED s left ($left)"',
                 '  reg_row() {',
-                '  grep \'^\\[STOP\\]\' "$OUT/job.out" > "$OUT/STOP-LINES.txt"',
+                # KI 122/123/129 (12-16) + read 1: the supervised ssh_live and its alive(), the rec helper, and the [STOP]
+                # scan of stdout AND stderr (binary-safe)
+                'alive() {', 'ssh_live() {', 'rec() {',
+                '  STOPS=$(grep -a -h \'^\\[STOP\\]\' "$OUT/job.out" "$OUT/job.err") && sgrc=0 || sgrc=$?   # && || : safe under errexit',
                 '  ssh_live "$HOST" "${RB[*]} \\"cd $ROOT && stat -c \'%F|%h|%s|%n\' -- $(awk \'{ printf "%s ", $2 }\' "$OUT/products.sha256")\\"" \\']
         for ln in kept:
             with self.subTest(line=ln[:50]):
@@ -582,12 +585,61 @@ class TestSubmit(RigCase):
         self.assertTrue((r.out / "gpu-balance.txt").is_file())
         self.assertFalse((r.out / "cpu-balance.txt").exists())
 
+    def test_input_rehash_before_the_job(self):
+        # KI 129 (read 2's SUBMIT residual): a wrong-bytes input refuses before --test-only, the deploy and sbatch
+        r = self.make()
+        r.set(input_bad=inputs_read()[0])
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("an input is not at its config-139.json pin before the job", out)
+        for k in ("sbatch --test-only", "git clone", "sbatch --parsable"):
+            self.assertFalse(any(k in c for c in r.calls()), k)
+
+    def test_input_rehash_before_the_job_covers_exactly_the_inputs_read(self):
+        r = self.make()
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 0, out)
+        pre = [c for c in r.calls() if "sha256sum -- /pscratch/" in c]
+        self.assertEqual(len(pre), 1, pre)
+        self.assertEqual(sorted(pre[0].split("sha256sum -- ", 1)[1].rstrip('"').split()), inputs_read())
+        self.assertEqual((r.out / "inputs-pre.sha256").read_text(), (r.out / "inputs-pre-remote.sha256").read_text())
+
+    def test_input_rows_refuse_two_pins_for_one_path(self):
+        # read 1 #15: a path listed twice with different pins refuses (a dict would keep one pin and pass the other's
+        # bytes); the same pin twice is one row. The program is MC.INPUT_ROWS, used before and after the job.
+        lines = (SHARED["clone"] / K / CONNECT).read_text().split("\n")
+        progs = []      # each `python3 -I -B -c '` program of the generated connect that builds the input rows
+        for i, l in enumerate(lines):
+            if l.endswith("python3 -I -B -c '"):
+                j = next(k for k in range(i + 1, len(lines)) if lines[k].endswith("' \\"))
+                body = "\n".join(lines[i + 1:j + 1])[:-3]
+                if "pairs = [" in body:
+                    progs.append(body)
+        self.assertEqual(len(progs), 2, "the pre-job and post-job input-row programs")
+        def cfg(vpin):
+            return {"rungs": {MC.RUNG: {"npz": {"path": "/pscratch/a.npz", "sha256": "a" * 64},
+                                        "nc": {"e": {"path": "/pscratch/e.nc", "sha256": "b" * 64}}}},
+                    "reference": {"path": "/pscratch/ref.npz", "sha256": "c" * 64},
+                    "vertices": {"v1": {"path": "/pscratch/a.npz", "sha256": vpin}}}
+        with tempfile.TemporaryDirectory() as t:
+            for (vpin, ok), prog in [(c, q) for c in (("d" * 64, False), ("a" * 64, True)) for q in progs]:
+                f = Path(t) / "c.json"
+                f.write_text(json.dumps(cfg(vpin)))
+                p = subprocess.run([sys.executable, "-I", "-B", "-c", prog, str(f), MC.RUNG], capture_output=True, text=True)
+                with self.subTest(vpin=vpin[:1], prog=progs.index(prog)):
+                    if ok:
+                        self.assertEqual(p.returncode, 0, p.stderr)
+                        self.assertEqual(p.stdout.count("/pscratch/a.npz"), 1)
+                    else:
+                        self.assertNotEqual(p.returncode, 0)
+                        self.assertIn("an input path has two different pins: ['/pscratch/a.npz']", p.stderr)
+
     def test_call_order(self):
         r = self.make()
         rc, out = self.submit(r)
         self.assertEqual(rc, 0, out)
         keys = ["squeue --all", "sacct -X -n -P -u josephrb", "showquota", "SYMLINK-COMPONENT", "stat -c '%X %s %n'",
-                "sbatch --test-only", "git clone", "cat > " + ROOT + "/binding-files.sha256", "deploy; sha256sum",
+                "sha256sum -- /pscratch/", "sbatch --test-only", "git clone", "cat > " + ROOT + "/binding-files.sha256", "deploy; sha256sum",
                 "timeout 120 iris", "squeue --all", "sbatch --parsable", "sacct -X -n -P -j 12345"]
         idx, pos = [], 0
         calls = r.calls()
@@ -985,7 +1037,6 @@ class TestFetch(RigCase):
                         (dict(job_out=[cfg_line, "[pvl] ratios L-5D-PV failed"] + lst + [end]), bad),
                         (dict(job_err="[pvl] ratios L-5D-PV failed\n"), bad),
                         (dict(job_err="[pvl] refusing: zz\n"), bad),
-                        (dict(job_err="[STOP] zz in stderr\n"), bad),
                         (dict(job_err=f"[pvl] config-139 sha256 {'2' * 64}\n"), one_cfg),
                         (dict(job_err=end + "\n"), one_rc)):
             with self.subTest(why=why, kw=str(kw)[:80]):
@@ -1205,6 +1256,12 @@ class TestFetch(RigCase):
         cfg_line = f"[pvl] config-139 sha256 {SHARED['cfg_sha']}"
         r, out = self.refused("[STOP] something", rc_want=8, job_out=[cfg_line, "[STOP] something"])
         self.assertTrue((r.out / "STOP-LINES.txt").read_text().startswith("[STOP] something"))
+
+    def test_stop_line_on_stderr_is_a_stop(self):
+        # KI 129 (read 2's MINOR): a [STOP] on the job's stderr is a STOP (exit 8, saved and printed), no longer exit 7
+        cfg_line = f"[pvl] config-139 sha256 {SHARED['cfg_sha']}"
+        r, out = self.refused("the job STOPped", rc_want=8, job_out=[cfg_line], job_err="[STOP] zz in stderr\n")
+        self.assertEqual((r.out / "STOP-LINES.txt").read_text(), "[STOP] zz in stderr\n")
 
 
 if __name__ == "__main__":

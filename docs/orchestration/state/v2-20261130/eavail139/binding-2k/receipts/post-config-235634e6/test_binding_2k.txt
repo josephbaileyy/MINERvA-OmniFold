@@ -1,0 +1,45 @@
+test_a_135_vertex_is_refused (__main__.CDef.test_a_135_vertex_is_refused) ... ok
+test_all_139_passes (__main__.CDef.test_all_139_passes) ... ok
+test_unlabeled_sha_and_definition_refusals (__main__.CDef.test_unlabeled_sha_and_definition_refusals) ... ok
+test_central_cross_check_refuses_a_mismatch (__main__.Config.test_central_cross_check_refuses_a_mismatch) ... ok
+test_consumers_find_their_keys (__main__.Config.test_consumers_find_their_keys)
+pvl_cells.py and pvl_ratios.py read rungs[rung].npz/.nc.e, ratio.stat_max, reference, vertices.*. ... ok
+test_duplicate_and_malformed_products (__main__.Config.test_duplicate_and_malformed_products) ... ok
+test_nested_products_are_not_slots (__main__.Config.test_nested_products_are_not_slots)
+read 2 of stages 1+2: order 3's FETCH accepts nested products (its writer lists both trees recursively); ... ok
+test_receipt_refusals (__main__.Config.test_receipt_refusals) ... ok
+test_reference_and_vertices_are_receipt_products (__main__.Config.test_reference_and_vertices_are_receipt_products) ... ok
+test_slots_equal_independent_records (__main__.Config.test_slots_equal_independent_records) ... ok
+test_write_then_check_then_drift (__main__.Config.test_write_then_check_then_drift) ... ok
+test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused (__main__.EnvChecks.test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused) ... ok
+test_a_wrong_prefix_is_refused (__main__.EnvChecks.test_a_wrong_prefix_is_refused) ... ok
+test_the_good_environment_passes (__main__.EnvChecks.test_the_good_environment_passes) ... ok
+test_the_version_must_be_exactly_3_11 (__main__.EnvChecks.test_the_version_must_be_exactly_3_11) ... ok
+test_a_clean_deploy_passes_e8 (__main__.LauncherRefusals.test_a_clean_deploy_passes_e8)
+The control for E8: a clean deploy at its pin is not refused by the deploy check; it reaches E7 (read 1 #16: ... ok
+test_a_failed_activation_is_refused (__main__.LauncherRefusals.test_a_failed_activation_is_refused)
+E7: a clean deploy at its pin, on a host without the conda 24.10.0 hook: the activation refuses (exit 2) ... ok
+test_a_failed_git_status_counts_as_dirty (__main__.LauncherRefusals.test_a_failed_git_status_counts_as_dirty)
+E8: a deploy whose HEAD resolves but whose status fails (a corrupt index) is refused, not counted clean. ... ok
+test_a_failed_ls_files_counts_as_dirty (__main__.LauncherRefusals.test_a_failed_ls_files_counts_as_dirty)
+E8: a git whose ls-files fails (status still works) is refused as dirty, not counted clean. ... ok
+test_a_rung_list_is_refused (__main__.LauncherRefusals.test_a_rung_list_is_refused) ... ok
+test_a_wrong_deploy_is_refused (__main__.LauncherRefusals.test_a_wrong_deploy_is_refused) ... ok
+test_assume_unchanged_or_skip_worktree_counts_as_dirty (__main__.LauncherRefusals.test_assume_unchanged_or_skip_worktree_counts_as_dirty)
+E8 (KI 129): an edit hidden behind assume-unchanged or skip-worktree is refused, though git status is empty. ... ok
+test_nocasematch_does_not_hide_an_assume_unchanged_entry (__main__.LauncherRefusals.test_nocasematch_does_not_hide_an_assume_unchanged_entry)
+E8 (read 1 #14): an inherited nocasematch (here from BASH_ENV) would read the tag h as H; the check unsets it. ... ok
+test_check_wants_bytes_regular_file_and_exec_bit (__main__.PrepDerivation.test_check_wants_bytes_regular_file_and_exec_bit) ... ok
+test_committed_launcher_is_the_derivation (__main__.PrepDerivation.test_committed_launcher_is_the_derivation) ... ok
+test_only_the_table_changes (__main__.PrepDerivation.test_only_the_table_changes) ... ok
+test_parent_drift_refuses (__main__.PrepDerivation.test_parent_drift_refuses) ... ok
+test_parent_pin_is_the_live_parent (__main__.PrepDerivation.test_parent_pin_is_the_live_parent) ... ok
+test_ratios_only (__main__.PrepDerivation.test_ratios_only)
+E6 (DIR-RULING-2K-RATIOS-ONLY-20261214): the one step loop runs ratios and never cells. ... ok
+test_the_job_is_one_m3246_g_gpu_node (__main__.PrepDerivation.test_the_job_is_one_m3246_g_gpu_node)
+E9 (the director, 2026-12-15): one m3246_g gpu node, requested as every m3246_g job here is. ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.331s
+
+OK

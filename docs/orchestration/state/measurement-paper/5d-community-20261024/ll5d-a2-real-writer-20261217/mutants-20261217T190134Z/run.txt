@@ -1,0 +1,18 @@
+START 2026-12-17T19:01:34Z head=e2507ad00682ad8bbc70a31790126baaee049253
+baseline rc=0 1.25s OK
+M01 KILLED rc=1 restore dropped
+M02 KILLED rc=1 restored to an equal copy, not the object
+M03 KILLED rc=1 ids 1..2,001
+M04 KILLED rc=1 ids 1..1,999
+M05 KILLED rc=1 plan ignores the role
+M06 KILLED rc=1 plan ignores the truth
+M07 KILLED rc=1 plan ignores the id range
+M08 KILLED rc=1 override from id 50
+M09 KILLED rc=1 no set-A check before the override
+M10 KILLED rc=1 override not applied
+M11 KILLED rc=1 override applied whatever the plan
+M12 KILLED rc=1 writer's id check removed
+M13 KILLED rc=1 writer reads fd_1b_mc's constant, not its own
+M14 KILLED rc=1 stat writes a truth operand
+M15 KILLED rc=1 bootstrap id shifted
+END 2026-12-17T19:01:55Z killed=15/15 baseline=True pass=True

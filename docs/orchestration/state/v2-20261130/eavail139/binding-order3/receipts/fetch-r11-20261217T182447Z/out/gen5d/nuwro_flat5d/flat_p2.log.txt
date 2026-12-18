@@ -1,0 +1,3 @@
+
+Processing /pscratch/sd/j/josephrb/eav139-order3-20261215/deploy/3d-unfolding/genie/nuwro_to_flat_5d.C("/pscratch/sd/j/josephrb/eav139-order3-20261215/staged/MINERvA-OmniFold/3d-unfolding/genie/work_nuwro_p2/nuwro_p2.root","nuwro_flat5d_p2.root")...
+nuwro_to_flat_5d: wrote nuwro_flat5d_p2.root with 250000 events

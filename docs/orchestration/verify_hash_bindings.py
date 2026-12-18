@@ -752,8 +752,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: inventory less the rows the 12 added files source is exactly main's 510 (digest e2a430d0). Power-tested: MISMATCH on
 #: each of the 278 tracked paths the package pins and on nothing else, rc 1 (arrays-a-20261210/binding-delta.txt,
 #: its laterals139 section).
-RECEIPT_BINDING_COUNT = 513
-RECEIPT_BINDING_SHA256 = "fa787a8d2d7b9c25f1f68c6d662d9ba09b1381692fd1d0e529e114cbd2d9c461"
+#: 513 -> 516, digest fa787a8d -> 6543654c (2026-12-17, limitation-resolver: the 2k config-139.json). Against main's
+#: 513, 3 ADDED, all OK, nothing removed or repointed, each a source the config generator records:
+#: refree-leg-20261210/rosters/anchor-139.tsv b8c2a75d, binding-u1 fetch-ua npz.manifest.txt b4c08b1e, and order 3's
+#: rev-11 receipt fetch-r11-20261217T182447Z/out/order3-receipt.json.txt 51bd9dcd. The inventory without binding-2k's
+#: JSON is exactly main's 513 (digest fa787a8d). Power-tested: MISMATCH on each of the 5 tracked paths the package
+#: pins and on nothing else, rc 1 (binding-2k/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 516
+RECEIPT_BINDING_SHA256 = "6543654ce8e95c79cb2797c0da71a66cd56d1c95e66f03098890f613c0f64355"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
