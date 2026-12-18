@@ -103,6 +103,9 @@ stands in for the top-level one, and that has its own test and mutant.
 | `test_verify_ll5d_class.py` | tests on a PW fixture written as `run_ll5d_launch` and `ens_capture.finish_run` write it |
 | `mutants_verify_ll5d_class.py` | the mutation harness |
 | `real-input-20261218/check_real_input_1217.py` | C-RERUN on the 12-17 production fetch's real rerun-check results (KI 157) |
+| `verify_ll5d_class_new.py` | set `new`'s class verdict through fs4-readout's FixFree (B) verifier (below) |
+| `test_verify_ll5d_class_new.py` | its tests (79; a fake FixFree verifier, plus fs4's real module for the argv and the committed chain) |
+| `mutants_verify_ll5d_class_new.py` | its mutation harness (36 mutants) |
 
 ## ll5d-rerun read 1 (2026-12-11)
 
@@ -115,3 +118,30 @@ symlink. The receipts at 6a8c899f (`tests-at-6a8c899f.txt`,
 `mutation-at-6a8c899f.txt`) are of the first revision. The receipts of the final head are `tests-at-fe3f0fa9.txt` (every
 suite of both packages, clean tree) and `mutation-at-fe3f0fa9.txt` (74 of 74 killed); the verify-arrays sets' TSVs at
 that head are in `../verify-arrays-20261211/tests/*-results-20261211-fe3f0fa9.tsv`.
+
+## Set `new`: the (B) caller `verify_ll5d_class_new.py` (ens-build, 2026-12-18)
+
+Set new's members are reference-free (ens_ll5d_fix.FixFreeMode), so the rerun caller's C-RERUN cannot apply. Its
+class verdict goes through fs4-readout's `../class-verifier-20261209/class_verify_fixfree.py` (DEF-135 FixFree roster
+mode; on main by #2332, sha256 d54d32cc4c2b39628779ad51d97aaf5dd6689ecc6c22c80ee032192aa1e1bb5a), run in this process
+and imported BY NAME from its own directory. That way verify_guard --mode ll5d-new, which loads it in its load window,
+sees the same instance (DIR-RULING-LL5DNEW-GUARD-GIT-1218).
+
+    python3 -I -B verify_ll5d_class_new.py --pw PW --expect-plan-sha256 SHA --out DIR
+
+**Records and pins.** The caller reads the driver's records and the members' done markers with the rerun caller's
+PW-confined reads. It derives the pins the verifier binds every member to:
+- the new_set roster and input manifest, from the table;
+- the fix validation's done marker and fixval-check record, from the plan's validation_pass gate, through the committed
+  chain (the class verdict, its fetch, and one FILE block, each at its sha256);
+- RS5's recorded fixval code map;
+- the validation run record's code_sha256.
+
+**Writes and verdict.** It writes the (B) manifest and repeats tables, exclusively, through its own `write_x`, which
+leaves no partial file. It runs the verifier with absolute paths (`--report` DIR/null-roles/class-verify.json;
+`--out` is made absolute and a relative one refuses). It writes `ll5d-class.json` (`ensemble-ll5d-class/1`). The
+verdict is PASS, INCOMPLETE or FAIL; exit 0, 3 or 2 (refused).
+
+**Receipts** at a08897d4, clean tree, fleet:
+- `tests-new-at-a08897d4.txt`: 79 OK, no skip. The real-verifier argv test runs against fs4's module on main.
+- `mutation-new-at-a08897d4.txt`: 36 of 36 killed, baseline first.
