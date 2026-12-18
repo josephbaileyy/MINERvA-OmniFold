@@ -1,0 +1,14 @@
+LL5D set-new debug PWs: measured from their committed fetch MANIFESTs (ens-build, 2026-12-18; DIR-GO-LL5D-SETNEW-SUBMIT-20261218 condition (3)).
+Tool: measure_pw.py.txt in this dir (sha256 49e10c41b4fa4e6dd9fde95552dc4de580441fa06e7b3033d50f6544b2e73f6e). The MANIFEST lists every file under the PW except the deploy (ll5d_fetch.sh); the deploy is counted from M's sparse-paths.txt over a throwaway index of M (no worktree read). The deploy's .git (blob:none clone) is NOT measured.
+
+== ensemble-debug-ll5d-new-20261218T152718Z (smoke rerun 63427414, M 3a564cc6): fetch ll5d-launch-run-20261218/fetch-20261218T154001Z/s.out at 2ec2cc96, sha256 96e952fa69bb0d95c4c797c0113f5c9b527306df504432561a8960c63833cbd0
+152718Z: fetch MANIFEST (non-deploy): 20 files, 6 dirs, 2979990 bytes (2.84 MiB)
+152718Z: deploy at 3a564cc6 (sparse-paths.txt selection): 952 files, 68 dirs, 14441774 bytes (13.8 MiB) + .git (blob:none clone, not measured)
+152718Z: total 1046 inodes + .git, 0.016 GiB + .git
+
+== ensemble-debug-ll5d-new-20261218T074124Z (failed smoke 63407255, M bd5c5d4e): fetch ll5d-launch-run-20261218/fetch-20261218T075349Z/s.out at 053cb7cb, sha256 1f9fadbf2cdfba2204f2306f6a4f4be2207f5c192058b629bf0fa7e2fcbd91c9
+074124Z: fetch MANIFEST (non-deploy): 20 files, 6 dirs, 2979375 bytes (2.84 MiB)
+074124Z: deploy at bd5c5d4e (sparse-paths.txt selection): 950 files, 68 dirs, 14425002 bytes (13.8 MiB) + .git (blob:none clone, not measured)
+074124Z: total 1044 inodes + .git, 0.016 GiB + .git
+
+Reserve proposal (accepted for 152718Z by the director): 2 GiB / 2,000 inodes each, the measurement rounded up with room for the .git. 152718Z stays until set new's END fetch is committed (the submit's receipt is its debug/debug-run.json); 074124Z is on ops' round-5 list (item 6).
