@@ -119,7 +119,11 @@ the names in .git). An inherited GIT_* variable, a .git/config with a byte-order
 commondir or config.worktree file refuse there too. The hook admits exactly one ``subprocess.Popen``, and only while
 the verifier's main runs: that argv (plain str objects), executable "git", no cwd, no env, the pinned git found on
 PATH and the GIT_* variables exactly the guard's. Any other launch, a second one, exec, spawn, fork or an added audit
-hook stays refused (exit 4); a PASS needs that one admitted launch and its recorded run (read r139-1). The verifier module's ``subprocess`` is a recording proxy, so guard.json holds the child's rc and output byte
+hook stays refused (exit 4); a PASS needs that one admitted launch and its recorded run (read r139-1). An inherited
+GIT_* variable is accepted only at the guard's own value (login_verify.sh exports two), and a callee's os.putenv or
+os.unsetenv of a GIT_* variable or PATH is refused (read r139-2). Not closed (README): a direct
+_posixsubprocess.fork_exec raises no event; the event does not show preexec_fn; the pinned git could be replaced at
+its path between pin and exec; C code could change the native environment. The verifier module's ``subprocess`` is a recording proxy, so guard.json holds the child's rc and output byte
 counts; a nonzero rc is the verifier's own refusal (exit 2). A changed clone after the callees is a STOP (exit 5).
 
 Limits (README, "Write confinement"): the hook sees Python-level events only.
@@ -273,9 +277,16 @@ def hook(event, args):
                 block(event, repr(args[i]))
         if event in FOLLOWING:
             leaf_ok(event, args[0])
+    elif event in ("os.putenv", "os.unsetenv") and GIT_ALLOW:
+        key = args[0] if args else None
+        name = key.decode("utf-8", "replace") if isinstance(key, bytes) else str(key)
+        if name.startswith("GIT_") or name == "PATH":
+            block(event, repr(name))
     elif event == "subprocess.Popen" and GIT_ALLOW and GIT_PHASE and not GIT_SEEN:
         # GIT_PHASE opens only around the verifier's main, after the callees load (so never while they load)
         GIT_SEEN.append(event)                        # the permit closes before any lookup: one attempt, pass or not
+        if len(GIT_SEEN) != 1:                        # another thread passed the test above too: neither is admitted
+            block(event, f"a concurrent launch attempt {repr(args)[:160]}")
         executable, argv, cwd, env = (tuple(args) + (None, None, None, None))[:4]
         allow = GIT_ALLOW[0]
         found = shutil.which("git")
@@ -470,23 +481,32 @@ def clone_state() -> dict:
     g = clone_root() / ".git"
     if g.is_symlink() or not g.is_dir():
         raise Refused(f"{g} is not a directory: the verification runs from a clone")
-    def one(p: Path) -> tuple:                        # stat and bytes from ONE descriptor (read r139-1 M6)
-        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
-        try:
-            st = os.fstat(fd)
-            if not stat.S_ISREG(st.st_mode):
-                raise Refused(f"{p} is not a regular file")
-            h = hashlib.sha256()
-            while chunk := os.read(fd, 1 << 20):
-                h.update(chunk)
-            return h.hexdigest(), st.st_mtime_ns
-        finally:
-            os.close(fd)
+
+    def one(p: Path) -> tuple:
+        data, mt = read_leaf(p)
+        return hashlib.sha256(data).hexdigest(), mt
     isha, imt = one(g / "index")
     csha, _ = one(g / "config")
     hsha, _ = one(g / "HEAD")
     return {"index_sha256": isha, "index_mtime_ns": imt, "config_sha256": csha, "head_sha256": hsha,
             "git_names": sorted(os.listdir(g))}
+
+
+def read_leaf(p: Path) -> tuple:
+    """A clone file's bytes and mtime_ns from ONE descriptor (read r139-1 M6): no symlink leaf (O_NOFOLLOW), never a
+    blocking open (O_NONBLOCK: a FIFO in place of the file opens at once and is then refused, read r139-2), a regular
+    file only."""
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise Refused(f"{p} is not a regular file")
+        chunks = []
+        while chunk := os.read(fd, 1 << 20):
+            chunks.append(chunk)
+        return b"".join(chunks), st.st_mtime_ns
+    finally:
+        os.close(fd)
 
 
 def git_env_exact() -> bool:
@@ -504,27 +524,32 @@ def git_setup(pw: Path, cls: str) -> dict:
     if not found or not os.path.isabs(found):
         raise Refused(f"git is not on PATH as an absolute path: {found!r}")
     git = os.path.realpath(found)
+    before = clone_state()                            # the baseline; the scans below read what it hashed (read r139-2)
     try:
-        raw = (clone_root() / ".git" / "config").read_bytes()
+        raw, _ = read_leaf(clone_root() / ".git" / "config")
         cfg = raw.decode("utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise Refused(f"the clone's .git/config cannot be read: {exc}") from None
+    if hashlib.sha256(raw).hexdigest() != before["config_sha256"]:
+        raise Refused("the clone's .git/config changed during setup: refused before the one git launch")
     if raw.startswith(b"\xef\xbb\xbf"):              # git skips a BOM; the anchored regex would not (read r139-1 M5)
         raise Refused("the clone's .git/config starts with a byte-order mark: refused before the one git launch")
     bad = GIT_CONFIG_REFUSED.search(cfg)
     if bad:
         raise Refused(f"the clone's .git/config sets {bad.group(0).strip()!r}: refused before the one git launch")
-    extra = [n for n in GIT_NAMES_REFUSED if os.path.lexists(clone_root() / ".git" / n)]
+    extra = [n for n in GIT_NAMES_REFUSED if n in before["git_names"]]
     if extra:
         raise Refused(f"the clone's .git has {extra}: a config or common dir the guard does not read")
-    inherited = sorted(k for k in os.environ if k.startswith("GIT_"))
+    # login_verify.sh exports GIT_CONFIG_NOSYSTEM/GLOBAL at the guard's values for its clone; sbatch passes them on
+    inherited = sorted(k for k, v in os.environ.items() if k.startswith("GIT_") and GIT_ENV.get(k) != v)
     if inherited:
-        raise Refused(f"the environment already sets {inherited}: refused before the one git launch")
+        raise Refused(f"the environment already sets {inherited} (not at the guard's values): refused before the one "
+                      f"git launch")
     os.environ.update(GIT_ENV)
     os.environ["PATH"] = os.path.dirname(found)        # the child's PATH lookup has one place to look
     return {"git": git, "git_found": found, "rel": rel, "roster_sha256": rsha, "input_manifest_sha256": isha,
             "argv": ["git", "-C", str(clone_root().resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--", rel],
-            "env": dict(GIT_ENV), "clone_before": clone_state()}
+            "env": dict(GIT_ENV), "clone_before": before}
 
 
 def record_runs(mod) -> None:
@@ -591,9 +616,9 @@ def callees(a, pw: Path, out: Path) -> tuple:
     if mismatch:
         _say(f"STOP: class_manifest's output is not the expected one: {mismatch}")
         return rc_m, "argv-mismatch", mismatch
-    if roster:
-        GIT_PHASE.append(1)                           # the permit opens for the verifier only (read r139-1 B1)
     try:
+        if roster:
+            GIT_PHASE.append(1)                       # the permit opens for the verifier only (read r139-1 B1)
         rc_v, _ = call(ver.main, want[4:])
     finally:
         GIT_PHASE.clear()

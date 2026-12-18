@@ -1054,7 +1054,7 @@ class U139Hook(Hook):
             "a roster digest that is not hex": lambda t: t["roster"].__setitem__("sha256", "r" * 64),
             "no input manifest digest": lambda t: t["input_manifest"].pop("sha256"),
             "a dot segment": lambda t: t["roster"].__setitem__("path", f"{REL}/./{self.ROSTER139}"),
-            "a dot segment": lambda t: t["roster"].__setitem__("path", f"{REL}//{self.ROSTER139}"),
+            "an empty segment": lambda t: t["roster"].__setitem__("path", f"{REL}//{self.ROSTER139}"),
             "a roster digest as a JSON number": lambda t: t["roster"].__setitem__("sha256", int("1" * 64)),
         }
         for why, edit in cases.items():

@@ -290,7 +290,12 @@ def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120,
     if during:
         t = threading.Thread(target=during, daemon=True)
         t.start()
-    so, se = p.communicate(timeout=timeout)
+    try:
+        so, se = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        p.kill()                                       # a stalled guard leaves no orphan behind the failed case
+        p.communicate()
+        raise
     if t:
         t.join(timeout=30)
     return p.returncode, so, se
@@ -1241,6 +1246,17 @@ if PLAN.get("rver", {}).get("launch_at_import"):
     except OSError as exc:
         print(f"import launch: {exc}", file=sys.stderr)
 
+def _env(k, v, raw):
+    if raw:                                            # os.environ's mapping only: no os.putenv/os.unsetenv event
+        if v is None:
+            os.environ._data.pop(os.environ.encodekey(k), None)
+        else:
+            os.environ._data[os.environ.encodekey(k)] = os.environ.encodevalue(v)
+    elif v is None:
+        os.environ.pop(k, None)
+    else:
+        os.environ[k] = v
+
 def main(argv=None):
     a = dict(zip(argv[::2], argv[1::2]))
     out = Path(a["--report"]).parent
@@ -1258,15 +1274,23 @@ def main(argv=None):
             kw["executable"] = c["executable"]
         if c.get("env"):
             kw["env"] = dict(os.environ)
-        if c.get("path"):
-            os.environ["PATH"] = c["path"]
-        if c.get("unset"):
-            os.environ.pop(c["unset"], None)
-        if c.get("setenv"):
-            os.environ.update(c["setenv"])
+        try:
+            if c.get("path"):
+                _env("PATH", c["path"], c.get("raw"))
+            if c.get("unset"):
+                _env(c["unset"], None, c.get("raw"))
+            for k, v in c.get("setenv", {}).items():
+                _env(k, v, c.get("raw"))
+            if c.get("putenv"):
+                k, v = c["putenv"]
+                os.putenv(*((k.encode(), v.encode()) if c.get("bytes") else (k, v)))
+            if c.get("unsetenv"):
+                os.unsetenv(c["unsetenv"])
+        except OSError as exc:
+            print(f"env change refused: {exc}", file=sys.stderr)
         if c.get("strsub"):
             S = type("S", (str,), {})
-            args = [S(x) for x in args]
+            args = args[:1] + [S(x) for x in args[1:]]  # args[0] stays a plain str: only the argv type check refuses
         if c.get("addhook"):
             try:
                 sys.addaudithook(lambda ev, ar: None)
@@ -1348,10 +1372,11 @@ class RosterSandbox(unittest.TestCase):
                "roster": {"rel": ROSTER_REL, "sha256": self.table["roster"].get("sha256"),
                           "inputs": self.table["input_manifest"].get("sha256"), "key": self.KEY}}
         path = kw.pop("path", "/usr/bin:/bin")
+        extra_env, timeout = kw.pop("extra_env", None), kw.pop("timeout", 120)
         doc.update(kw)
         self.plan_path.write_text(json.dumps(doc))
         self.rc, self.so, self.se = run_guard(self.guard, self.pw, self.vdir, self.plan_path, cls=self.CLS,
-                                              during=during, path=path)
+                                              during=during, path=path, extra_env=extra_env, timeout=timeout)
         gj = self.out / "guard.json"
         self.rec = json.loads(gj.read_text()) if gj.is_file() else None
         return self.rc
@@ -1379,21 +1404,31 @@ class RosterSandbox(unittest.TestCase):
 
     def test_any_other_launch_is_refused(self):
         fake = "@FAKE@"                                  # made inside each case's sandbox (tearDown removes it)
-        cases = {
-            "an argv without -z": [{"argv_drop": 6}],
-            "a second launch": [{}, {}],
-            "an explicit executable": [{"executable": "/usr/bin/git"}],
-            "a cwd": [{"cwd": True}],
-            "an env": [{"env": True}],
-            "another git first on PATH": [{"path": f"{fake}:/usr/bin:/bin"}],     # a real executable git there
-            "GIT_OPTIONAL_LOCKS unset": [{"unset": "GIT_OPTIONAL_LOCKS"}],
-            "GIT_CONFIG_GLOBAL unset": [{"unset": "GIT_CONFIG_GLOBAL"}],
-            "GIT_INDEX_FILE set after setup": [{"setenv": {"GIT_INDEX_FILE": "/nonexistent/index"}}],
-            "GIT_DIR set after setup": [{"setenv": {"GIT_DIR": "/nonexistent"}}],
-            "an argv of str subclasses": [{"strsub": True}],
-            "an audit hook added first": [{"addhook": True}],
+        P, PUT, UNSET, HOOK = "subprocess.Popen", "os.putenv", "os.unsetenv", "sys.addaudithook"
+        cases = {  # why: (the stub's calls, the event the guard must block, the launches it admits)
+            "an argv without -z": ([{"argv_drop": 6}], P, 0),
+            "a second launch": ([{}, {}], P, 1),
+            "an explicit executable": ([{"executable": "/usr/bin/git"}], P, 0),
+            "a cwd": ([{"cwd": True}], P, 0),
+            "an env": ([{"env": True}], P, 0),
+            # read r139-2: a change through os.environ is refused at os.putenv/os.unsetenv (the launch then goes on);
+            # one in os.environ's mapping alone (no event) is refused at the launch
+            "another git first on PATH": ([{"path": f"{fake}:/usr/bin:/bin"}], PUT, 1),    # a real executable git
+            "another git first on os.environ's PATH alone": ([{"path": f"{fake}:/usr/bin:/bin", "raw": True}], P, 0),
+            "GIT_OPTIONAL_LOCKS unset": ([{"unset": "GIT_OPTIONAL_LOCKS"}], UNSET, 1),
+            "GIT_OPTIONAL_LOCKS unset in os.environ alone": ([{"unset": "GIT_OPTIONAL_LOCKS", "raw": True}], P, 0),
+            "GIT_CONFIG_GLOBAL unset in os.environ alone": ([{"unset": "GIT_CONFIG_GLOBAL", "raw": True}], P, 0),
+            "GIT_INDEX_FILE set after setup": ([{"setenv": {"GIT_INDEX_FILE": "/nonexistent/index"}}], PUT, 1),
+            "GIT_INDEX_FILE set in os.environ alone": ([{"setenv": {"GIT_INDEX_FILE": "/nonexistent/index"},
+                                                         "raw": True}], P, 0),
+            "GIT_DIR set in os.environ alone": ([{"setenv": {"GIT_DIR": "/nonexistent"}, "raw": True}], P, 0),
+            "os.putenv of PATH": ([{"putenv": ["PATH", f"{fake}:/usr/bin:/bin"]}], PUT, 1),
+            "os.putenv of GIT_DIR, bytes": ([{"putenv": ["GIT_DIR", "/nonexistent"], "bytes": True}], PUT, 1),
+            "os.unsetenv of GIT_CONFIG_GLOBAL": ([{"unsetenv": "GIT_CONFIG_GLOBAL"}], UNSET, 1),
+            "an argv of str subclasses": ([{"strsub": True}], P, 0),
+            "an audit hook added first": ([{"addhook": True}], HOOK, 1),
         }
-        for why, calls in cases.items():
+        for why, (calls, want, n_admitted) in cases.items():
             with self.subTest(why):
                 self.tearDown()
                 self.setUp()
@@ -1404,11 +1439,57 @@ class RosterSandbox(unittest.TestCase):
                 calls = json.loads(json.dumps(calls).replace(fake, str(fb)))
                 self.go(rver={"calls": calls})
                 self.assertEqual(self.rc, 4, f"{why}: {self.so}{self.se}")
-                want = "sys.addaudithook" if why == "an audit hook added first" else "subprocess.Popen"
-                self.assertTrue(any(want in b for b in self.rec["blocked"]), self.rec["blocked"])
+                self.assertTrue(any(b.startswith(want + " ") for b in self.rec["blocked"]), self.rec["blocked"])
                 self.assertEqual(self.rec["verdict"], "NOT PASS")
-                self.assertEqual(len(self.rec["git_launch"]["admitted"]),
-                                 1 if why in ("a second launch", "an audit hook added first") else 0)
+                self.assertEqual(len(self.rec["git_launch"]["admitted"]), n_admitted, self.rec["blocked"])
+
+    def test_a_concurrent_second_attempt_is_refused(self):
+        # read r139-1 #10: two threads can both pass the permit test before either appends. In process, on the
+        # sandbox's guard, with an attempt list that always tests empty (both threads past the test): the second
+        # attempt is refused, so at most one launch is admitted
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vg_race_probe", self.guard)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        class PastTheTest(list):
+            def __bool__(self):
+                return False
+        argv = ["git", "-C", str(self.repo), "--literal-pathspecs", "ls-files", "-s", "-z", "--", ROSTER_REL]
+        mod.GIT_ALLOW.append({"git": os.path.realpath(shutil.which("git")), "argv": argv})
+        mod.GIT_PHASE.append(1)
+        mod.GIT_SEEN = PastTheTest()
+        env0 = dict(os.environ)
+        try:
+            for k in [k for k in os.environ if k.startswith("GIT_")]:
+                del os.environ[k]
+            os.environ.update(mod.GIT_ENV)
+            mod.hook("subprocess.Popen", ("git", argv, None, None))          # the first: admitted
+            with self.assertRaises(PermissionError):
+                mod.hook("subprocess.Popen", ("git", argv, None, None))      # the second, exactly the same: refused
+        finally:
+            os.environ.clear()
+            os.environ.update(env0)
+        self.assertEqual(len(mod.GIT_ADMITTED), 1)
+        self.assertTrue(mod.BLOCKED and "a concurrent launch attempt" in mod.BLOCKED[0], mod.BLOCKED)
+
+    def test_the_child_receives_exactly_the_guards_git_environment(self):
+        # read r139-1 #10: an independent check of what git itself inherited (not the guard's record, not
+        # os.environ): a wrapper found first on PATH writes its own environment, then runs the system git
+        fb = self.t / "envbin"
+        fb.mkdir()
+        dump = self.t / "child-env"
+        (fb / "git").write_text(f'#!/bin/sh\n/usr/bin/env > "{dump}"\nexec /usr/bin/git "$@"\n')
+        (fb / "git").chmod(0o755)
+        self.assertEqual(self.go(path=f"{fb}:/usr/bin:/bin"), 0, self.so + self.se)
+        env = dict(x.split("=", 1) for x in dump.read_text().splitlines() if x.startswith(("GIT_", "PATH=")))
+        self.assertEqual(env, {"GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
+                               "PATH": str(fb)})
+
+    def test_a_callee_may_set_other_variables(self):
+        # read r139-2: only GIT_* and PATH are refused at os.putenv/os.unsetenv
+        self.assertEqual(self.go(rver={"calls": [{"setenv": {"VG_OTHER": "1"}}]}), 0, self.so + self.se)
+        self.assertEqual(self.rec["blocked"], [])
 
     def test_a_launch_while_the_callees_load_is_refused(self):
         # the exact admitted argv, launched at import: only the LOADING condition can refuse it (main makes no call)
@@ -1437,17 +1518,63 @@ class RosterSandbox(unittest.TestCase):
 
     def test_an_inherited_git_variable_refuses_before_any_callee(self):
         # read r139-1 B4: GIT_INDEX_FILE could select an index holding the pinned blob; any inherited GIT_* refuses
+        # read r139-2: GIT_OPTIONAL_LOCKS, GIT_CONFIG_GLOBAL and GIT_CONFIG_NOSYSTEM at values not the guard's
         for var in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_TRACE2_EVENT",
-                    "GIT_CONFIG_PARAMETERS", "GIT_OPTIONAL_LOCKS"):
+                    "GIT_CONFIG_PARAMETERS", "GIT_OPTIONAL_LOCKS", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM"):
             with self.subTest(var):
                 self.tearDown()
                 self.setUp()
                 self.plan_path.write_text(json.dumps({"out": str(self.out), "pw": str(self.pw)}))
                 rc, so, se = run_guard(self.guard, self.pw, self.vdir, self.plan_path, cls=self.CLS,
-                                       extra_env={var: "0" if var == "GIT_OPTIONAL_LOCKS" else str(self.t / "x")})
+                                       extra_env={var: {"GIT_OPTIONAL_LOCKS": "1", "GIT_CONFIG_NOSYSTEM": "0"}.get(
+                                           var, str(self.t / "x"))})
                 self.assertEqual(rc, 2, so + se)
                 self.assertIn(f"the environment already sets ['{var}']", se)
                 self.assertFalse(self.out.exists(), "a callee ran")
+
+    def test_the_logins_exported_git_variables_are_accepted(self):
+        # read r139-2 BLOCKER: login_verify.sh exports GIT_CONFIG_NOSYSTEM=1 and GIT_CONFIG_GLOBAL=/dev/null for its
+        # clone, and sbatch passes them on: at the guard's own values they are accepted
+        for env in ({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"},
+                    {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_OPTIONAL_LOCKS": "0"}):
+            with self.subTest(sorted(env)):
+                self.tearDown()
+                self.setUp()
+                self.assertEqual(self.go(extra_env=env), 0, self.so + self.se)
+                self.assertTrue(self.rec["git_launch"]["confirmed"])
+
+    def test_a_config_changed_during_setup_refuses(self):
+        # read r139-2: the config scan reads the bytes the baseline hashed. In process, on the sandbox's guard: the
+        # baseline reports another config digest, as if the file changed after it was hashed
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vg_setup_probe", self.guard)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        real = mod.clone_state
+
+        def moved():
+            s = real()
+            s["config_sha256"] = "0" * 64
+            return s
+        mod.clone_state = moved
+        env0 = dict(os.environ)
+        try:
+            with self.assertRaises(mod.Refused) as cm:
+                mod.git_setup(self.pw, self.CLS)
+        finally:
+            os.environ.clear()
+            os.environ.update(env0)
+        self.assertIn("the clone's .git/config changed during setup", str(cm.exception))
+
+    def test_a_fifo_in_the_clone_refuses_without_blocking(self):
+        # read r139-2: a FIFO in place of .git/index opens at once (non-blocking) and is refused
+        idx = self.repo / ".git" / "index"
+        idx.unlink()
+        os.mkfifo(idx)
+        self.go(timeout=60)
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        self.assertIn("is not a regular file", self.se)
+        self.assertFalse(self.out.exists(), "a callee ran")
 
     def test_a_clone_config_the_guard_cannot_fully_read_refuses(self):
         # read r139-1 M5: a BOM before an include header; worktree keys; a second config or a common dir
@@ -1653,6 +1780,9 @@ class RosterSandboxSpacedKey(RosterSandbox):
     test_a_table_that_is_not_an_object_or_is_a_symlink_refuses = None
     test_the_guard_and_the_hook_name_the_same_classes = test_a_table_not_at_the_preflights_digest_refuses = None
     test_a_git_found_by_a_relative_path_refuses = None
+    test_a_callee_may_set_other_variables = test_the_logins_exported_git_variables_are_accepted = None
+    test_a_config_changed_during_setup_refuses = test_a_fifo_in_the_clone_refuses_without_blocking = None
+    test_a_concurrent_second_attempt_is_refused = test_the_child_receives_exactly_the_guards_git_environment = None
 
     def test_the_line_is_shell_quoted(self):
         self.assertEqual(self.go(), 0, self.so + self.se)
@@ -1702,6 +1832,9 @@ class RealRosterLaunch(RosterSandbox):
     test_a_failing_child_is_recorded_and_refused = test_a_clone_config_that_can_run_code_refuses_before_any_callee = None
     test_the_argv_must_be_the_guards_own = test_a_bad_table_refuses_before_the_hook = None
     test_a_non_roster_class_still_refuses_every_launch = test_the_guard_and_the_hook_name_the_same_classes = None
+    test_a_callee_may_set_other_variables = test_the_logins_exported_git_variables_are_accepted = None
+    test_a_config_changed_during_setup_refuses = test_a_fifo_in_the_clone_refuses_without_blocking = None
+    test_a_concurrent_second_attempt_is_refused = test_the_child_receives_exactly_the_guards_git_environment = None
 
 
 def sha256b(b):
