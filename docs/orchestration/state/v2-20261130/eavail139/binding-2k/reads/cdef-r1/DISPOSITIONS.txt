@@ -1,0 +1,52 @@
+Read r1 of the C-DEF provenance route (codex-school, gpt-6.2-sol, high), at c36f6a64. Verdict: NOT YET (2 blocking).
+Fixes are in the commit after c36f6a64 on lane/2k-cdef-provenance-20261218. Test names are in test_binding_2k.py, and
+mutant names in mutants_2k.py.
+
+BLOCKER 1. An explicit null label, or a non-object `definitions`, routed by provenance.
+  FIXED. The route applies only when the meta has NO `definitions` key (unlabeled()), which is order 3's GiBUU meta.
+  Any `definitions` of the product's own is read and never rerouted. A non-object `definitions` refuses 3 by name.
+  This is also the director's item (1).
+  Tests: test_an_own_label_is_never_rerouted (null, {}, None, lists, text, empty, malformed, 135),
+  test_a_non_object_definitions_on_a_labelled_slot_refuses_3.
+  Mutants: CDEF_NULL_LABEL_REROUTED, CDEF_NONOBJECT_DEFS_OK.
+
+BLOCKER 2. Pre-fix bytes could come from a pipe (/proc/self/fd/N) or a symlink.
+  FIXED. on_disk() requires the pre-fix to be in the product's own root's gen5d/, where order 3 writes it. It must be
+  a regular file by lstat with no link in its path (realpath == path), and unchanged in (ino, size, mtime_ns) across
+  the read.
+  Tests: test_pre_fix_outside_the_products_root (incl. /proc/self/fd/0), test_pre_fix_link_or_pipe_is_refused
+  (symlink, FIFO), test_a_linked_directory_in_the_pre_fix_path_is_refused.
+  Mutants: CDEF_PF_ANY_ROOT, CDEF_PF_LINK_OR_PIPE_OK, CDEF_PF_LINKED_DIR_OK.
+
+MAJOR. A malformed pre-fix meta (definitions ["bad"]) escaped the exit-3 handler with an AttributeError.
+  FIXED. AttributeError is in main's exit-3 tuple.
+  Test: test_a_pre_fix_with_non_object_definitions_refuses_3. It FAILs, never ERRORs, on an escape.
+  Mutant: CDEF_ATTRIBUTEERROR_ESCAPES.
+
+MAJOR. RealInputs could pass on None == None without a receipt binding for the pre-fix.
+  FIXED. The pre-fix sha must be 64-hex, and its path must be a product of order 3's receipt with that sha. It must also
+  be in the slot's root gen5d/, and the pre-fix meta must have a label naming 0.13957. The end-to-end test checks the
+  real record before rewriting it.
+
+MINOR. The route accepted a non-positive shape (-1, -1, 1, 1, 1) that read_prediction rejects.
+  FIXED. any(n <= 0 for n in shape) refuses.
+  Test: test_a_broken_product_is_refused_on_the_route.
+  Mutants: CDEF_ROUTE_NONPOS_SHAPE_OK, CDEF_ROUTE_NO_SIZE (replaces CDEF_ROUTE_NO_SHAPE).
+
+MINOR. Fixtures proved diagnostics but not boundaries.
+  FIXED:
+  - the relative path names a REAL file reachable from cwd, with its true digest;
+  - explicit-null and key-absent cases for both own and pre-fix labels;
+  - the route line is asserted on stdout (job.out) and absent from stderr.
+
+D (mutants): all 12 killed in the reader's own run. CDEF_PF_ANY_SHA_TEXT and the former EMPTY_OWN_LABEL mutant change
+  only refusal messages, which the harness scores. The latter is replaced by CDEF_NULL_LABEL_REROUTED, which reaches PASS.
+E (physics, receipt): confirmed. 0.13957 for the recorded GiBUU run; the pre-fix sha 2118f793 matches order 3's receipt.
+
+Director items (DIR-WAIVE-FC3-2KCDEF-ORDER-1218):
+  (1) null label: refused (see BLOCKER 1).
+  (2) The provenance mass is compared with DEF 139's 0.13957 at check_def139_inputs.py:133 (main), the same line as every
+      labelled slot: `if pred["mass_text"] != WANT:`. test_pre_fix_label_135 proves it.
+
+Runner: the 01:10Z slot run refused its baseline. ALLOWED_SKIPS still named the pre-config skip, but with config-139.json
+  committed, test_connect_2k skips test_no_config_refuses by design. The allowed skip now follows config-139's state.
