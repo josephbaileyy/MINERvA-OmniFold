@@ -506,9 +506,18 @@ class RerunFetch(unittest.TestCase):
         (d / "fetch.sh").write_text(src)
         return pw, d / "fetch.sh"
 
-    def fetch(self, script, kind):
-        return subprocess.run(["/usr/bin/env", "-i", "PATH=/usr/bin:/bin", "HOME=/tmp", "/bin/bash", str(script),
+    def fetch(self, script, kind, path="/usr/bin:/bin"):
+        return subprocess.run(["/usr/bin/env", "-i", f"PATH={path}", "HOME=/tmp", "/bin/bash", str(script),
                                "fetch", kind], capture_output=True, text=True)
+
+    def stub(self, script, body):
+        """Replace the fetch's interpreter with a shell stub (the rc 0/9 branches the real wrapper never takes)."""
+        st = script.parent / "stub.sh"
+        st.write_text("#!/bin/bash\n" + body)
+        st.chmod(0o755)
+        src = script.read_text()
+        self.assertEqual(src.count(f"PYL={PYTHON_NUMPY}\n"), 1)
+        script.write_text(src.replace(f"PYL={PYTHON_NUMPY}\n", f"PYL={st}\n"))
 
     def test_the_block_holds_each_kinds_rows_from_its_table(self):
         src = (HERE / "fetch_ms.sh").read_text()
@@ -527,8 +536,10 @@ class RerunFetch(unittest.TestCase):
 
     def test_smoke_rerun_passes_and_prints_each_record(self):
         pw, script = self.make_pw("smoke")
-        for a, _, _ in self.rows("smoke"):          # a main-pass done marker, printed by the section
+        for a, _, _ in self.rows("smoke"):          # a main-pass done marker and run record, printed by the section
             (pw / "main" / a / f"RUN-pvl_unfold-x-1-{len(a)}.done").write_text(f"done {a}\n")
+            (pw / "main" / a / "ensemble-union").mkdir()
+            (pw / "main" / a / "ensemble-union" / f"RUN-pvl_unfold-x-1-{len(a)}.json").write_text(f"record {a}")
         r = self.fetch(script, "smoke")
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
         rd, st = self.stamp_dir(pw, r)
@@ -544,8 +555,9 @@ class RerunFetch(unittest.TestCase):
             sha = hashlib.sha256((rd / f"{a}.json").read_bytes()).hexdigest()
             self.assertIn(f"== FILE {rd}/{a}.json sha256={sha} ", r.stdout)
             self.assertRegex(r.stdout, re.escape(f"{sha}\t") + r"[0-9]+\t" + re.escape(f"rerun/{st}/{a}.json") + "\n")
-            dm = pw / "main" / a / f"RUN-pvl_unfold-x-1-{len(a)}.done"
-            self.assertIn(f"== FILE {dm} sha256={hashlib.sha256(dm.read_bytes()).hexdigest()} ", r.stdout)
+            for dm in (pw / "main" / a / f"RUN-pvl_unfold-x-1-{len(a)}.done",
+                       pw / "main" / a / "ensemble-union" / f"RUN-pvl_unfold-x-1-{len(a)}.json"):
+                self.assertIn(f"== FILE {dm} sha256={hashlib.sha256(dm.read_bytes()).hexdigest()} ", r.stdout)
 
     def test_a_second_fetch_recomputes_into_a_new_dir_and_leaves_the_first(self):
         pw, script = self.make_pw("smoke")
@@ -600,6 +612,42 @@ class RerunFetch(unittest.TestCase):
         self.assertEqual(r.returncode, 3, r.stdout[-2000:])
         self.assertRegex(r.stdout, r"(?m)^FETCH-ERROR rerun ms_closure_tune_v1 did not complete \(rc [0-9]+\)$")
         self.assertIn("rerun ms_tune_v1 rc=0\n", r.stdout)
+
+    def test_an_empty_record_is_a_fetch_error(self):
+        pw, script = self.make_pw("smoke")
+        self.stub(script, 'while [ $# -gt 0 ]; do [ "$1" = --out ] && : > "$2"; shift; done; exit 0\n')
+        r = self.fetch(script, "smoke")
+        self.assertEqual(r.returncode, 3, r.stdout[-2000:])
+        self.assertIn("FETCH-ERROR rerun ms_tune_v1 rc=0 left no record\n", r.stdout)
+
+    def test_a_verdict_rc_without_a_record_is_a_fetch_error(self):
+        pw, script = self.make_pw("smoke")
+        self.stub(script, "exit 9\n")
+        r = self.fetch(script, "smoke")
+        self.assertEqual(r.returncode, 3, r.stdout[-2000:])
+        self.assertIn("FETCH-ERROR rerun ms_closure_tune_v1 rc=9 left no record\n", r.stdout)
+
+    def test_a_same_second_collision_fails_closed(self):
+        pw, script = self.make_pw("smoke")
+        fake = script.parent / "fakebin"
+        fake.mkdir()
+        (fake / "date").write_text("#!/bin/sh\necho 20261218T000000Z\n")
+        (fake / "date").chmod(0o755)
+        (pw / "rerun" / "20261218T000000Z").mkdir(parents=True)
+        r = self.fetch(script, "smoke", path=f"{fake}:/usr/bin:/bin")
+        self.assertEqual(r.returncode, 3, r.stdout[-2000:])
+        self.assertIn("FETCH-ERROR mkdir rerun/20261218T000000Z\n", r.stdout)
+        self.assertNotRegex(r.stdout, r"(?m)^rerun ms_")
+        self.assertEqual(list((pw / "rerun" / "20261218T000000Z").iterdir()), [])
+
+    def test_a_marker_without_its_product_is_still_printed(self):
+        pw, script = self.make_pw("smoke", present={"ms_tune_v1"})
+        (pw / "main/ms_closure_tune_v1").mkdir(parents=True)
+        dm = pw / "main/ms_closure_tune_v1/RUN-pvl_unfold-x-1-2.done"
+        dm.write_text("partial\n")
+        r = self.fetch(script, "smoke")
+        self.assertIn(f"== FILE {dm} sha256={hashlib.sha256(dm.read_bytes()).hexdigest()} ", r.stdout)
+        self.assertIn("rerun ms_closure_tune_v1: no main-pass product L-5D-PV_e_closure_tune_v1.npz\n", r.stdout)
 
     def test_submit_reruns_all_six(self):
         pw, script = self.make_pw("submit")

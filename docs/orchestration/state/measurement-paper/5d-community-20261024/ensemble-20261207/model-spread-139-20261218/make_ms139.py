@@ -194,86 +194,149 @@ def writer_argv(a, files, ratio):
     return w
 
 
-def file_section(s_out, path, manifest, rel):
-    """The bytes of ``path``'s ONE FILE section (fetch_ms.sh show(): header, the bytes, then echo's newline before the
-    next ``== `` line), checked three ways: the header's digest and size are the MANIFEST row's, and the bytes hash to
-    that digest at that size (read r1, minor 1)."""
+FILE_HEADER = re.compile(rb"== FILE (.+) sha256=([0-9a-f]{64}) bytes=([0-9]+)")
+MANIFEST_HEADER = "== MANIFEST (every file under PW except the deploy)"
+
+
+def parse_receipt(raw):
+    """A fetch's s.out as fetch_ms.sh writes it, read in order (read r2, B1/B4): each ``== FILE`` header's section is
+    exactly its declared byte count, then echo's newline, and is consumed whole, so nothing inside a printed file
+    (a log, a record) is read as a line of the fetch. Returns (the fetch's own lines, {path: [(sha256, size,
+    bytes)]})."""
+    top, files, i = [], {}, 0
+    while i < len(raw):
+        j = raw.find(b"\n", i)
+        if j < 0:
+            raise Refused("the 135 fetch does not end in a newline")
+        line = raw[i:j]
+        m = FILE_HEADER.fullmatch(line)
+        if m:
+            size = int(m.group(3))
+            body = raw[j + 1:j + 1 + size]
+            if len(body) != size or raw[j + 1 + size:j + 2 + size] != b"\n":
+                raise Refused(f"the FILE section of {m.group(1).decode()} is not its declared {size} bytes and a newline")
+            files.setdefault(m.group(1).decode(), []).append((m.group(2).decode(), size, body))
+            i = j + 2 + size
+            continue
+        if line.startswith(b"== FILE "):
+            raise Refused(f"the 135 fetch has a malformed FILE header: {line[:120]!r}")
+        top.append(line.decode())
+        i = j + 1
+    return top, files
+
+
+def file_section(files, path, manifest, rel):
+    """The bytes of ``path``'s ONE FILE section, whose header digest and size are the MANIFEST row's, and which hash
+    to that digest."""
+    if rel not in manifest:
+        raise Refused(f"the 135 fetch lists no {rel}")
     digest, size = manifest[rel]
-    hits = list(re.finditer(rf"\n== FILE {re.escape(path)} sha256=([0-9a-f]{{64}}) bytes=([0-9]+)\n", s_out))
-    if [h.groups() for h in hits] != [(digest, str(size))]:
+    secs = files.get(path, [])
+    if [(d, n) for d, n, _ in secs] != [(digest, size)]:
         raise Refused(f"the 135 fetch has not one FILE section of {rel} at its MANIFEST digest and size")
-    text = s_out[hits[0].end():].split("\n== ", 1)[0]
-    raw = text.encode()
-    if sha(raw) != digest or len(raw) != size:
-        raise Refused(f"the 135 fetch's FILE section of {rel} does not hash to its digest at its size")
-    return raw
+    if sha(secs[0][2]) != digest:
+        raise Refused(f"the 135 fetch's FILE section of {rel} does not hash to its digest")
+    return secs[0][2]
+
+
+def comparator_passed(doc, a, remade):
+    """One row's ensemble-rerun/1, read field by field (read r2, B3): the verdict must agree with every comparator
+    field ``ens_pvl_unfold.rerun_check`` / ``ensemble_common.check_rerun`` write, not just say PASS."""
+    rows = doc.get("rows") if isinstance(doc.get("rows"), list) else []
+    if not (doc.get("schema") == "ensemble-rerun/1" and doc.get("pass") is True and doc.get("n_checked") == 1
+            and doc.get("member_set") == {"missing": [], "extra": []} and len(rows) == 1 and isinstance(rows[0], dict)):
+        return False
+    r = rows[0]
+    arrays, paths, a3 = r.get("arrays"), r.get("path_content"), r.get("a3")
+    rules = list(a3.values()) if isinstance(a3, dict) else []
+    return (r.get("product") == a["product"] and r.get("pass") is True
+            and r.get("saved_sha256") == a["reference_tape"]["sha256"] and r.get("remade_sha256") == remade
+            and r.get("members_equal") is True and r.get("meta_equal_minus_per_run") is True
+            and r.get("per_run_presence_differs") == []
+            and isinstance(arrays, dict) and arrays and all(v is True for v in arrays.values())
+            and isinstance(paths, dict) and all(isinstance(v, dict) and v.get("pass") is True for v in paths.values())
+            and isinstance(a3, dict) and "pins_pair" not in a3
+            and all(isinstance(v, dict) and v.get("pass") is True for v in rules))
 
 
 def validation(rows135):
     """{role: (done path, sha256, rerun path, sha256)} from the committed 135 submit fetch receipt, or None if
-    validation-135.txt does not exist. Every pin is read from bytes the receipt prints, never from a listing alone:
-    - C-BIND-CLASS (DIR-RULING-MS135-CBIND-SCOPE-1218): EVERY 135 row's rerun-check of THIS fetch (its one
-      ``== RERUN-CHECK <UTC>`` directory) PASSES against the row's 135 reference, and compares the main-pass product
-      the receipt lists (remade_sha256 = its MANIFEST digest) with a comparator record (a3) (read r1, B2);
-    - each validation's done marker is the main job's (its run record names the job the receipt's ``main job`` line
-      names), printed, ensemble-capture/1, verdict PASS, and its product and run record are the MANIFEST's (read r1, B3)."""
+    validation-135.txt does not exist. Every pin is read from bytes the receipt prints (``parse_receipt``):
+    - the fetch ended rc 0; its ``main job`` line is in its header (before any ``== `` section); it holds ONE
+      ``== RERUN-CHECK <UTC>`` section whose stamp lies between its start= and end=, and whose own lines are exactly
+      ``rerun <att> rc=0`` for every 135 row, in table order (read r2, B2);
+    - C-BIND-CLASS (DIR-RULING-MS135-CBIND-SCOPE-1218): EVERY row's rerun-check of that stamp is a PASS, field by
+      field (``comparator_passed``), of the main-pass product the MANIFEST lists, against the row's 135 reference;
+    - each validation's done marker is the ONE main-pass marker of the main job, printed: ensemble-capture/1, PASS,
+      its product the MANIFEST's, and its run record printed too, at the marker's and the MANIFEST's digest, a PASS
+      of that same Slurm job (read r2, B4)."""
     rel = VALIDATION_SOURCE.relative_to(REPO).as_posix()
     if not VALIDATION_SOURCE.exists():
         return None
     lines = git_blob(rel).decode().splitlines()
     if len(lines) != 1 or not re.fullmatch(r"docs/orchestration/state/[A-Za-z0-9_./-]+", lines[0]) or ".." in lines[0]:
         raise Refused(f"{rel} is not one repository-relative receipt directory")
-    s_out = git_blob(lines[0] + "/s.out").decode()
+    top, files = parse_receipt(git_blob(lines[0] + "/s.out"))
     ref = {a["attempt"]: a for a in rows135}
-    tail = s_out.rstrip("\n").splitlines()[-1]
-    if not re.fullmatch(r"end=\S+ rc=0", tail):
-        raise Refused(f"the 135 fetch did not end rc=0: {tail!r}")
-    jobs = re.findall(r"(?m)^main job ([0-9]+)$", s_out)
-    stamps = re.findall(r"(?m)^== RERUN-CHECK ([0-9]{8}T[0-9]{6}Z)$", s_out)
-    if len(jobs) != 1 or len(stamps) != 1:
-        raise Refused(f"the 135 fetch names {len(jobs)} main jobs and {len(stamps)} RERUN-CHECK sections, not one each")
-    if s_out.count("\n== MANIFEST (every file under PW except the deploy)\n") != 1:
-        raise Refused("the 135 fetch has not one MANIFEST section")
-    body = s_out.split("\n== MANIFEST (every file under PW except the deploy)\n")[1]
+    head = re.fullmatch(r"host=\S+ start=([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)", top[0] if top else "")
+    tail = re.fullmatch(r"end=([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z) rc=([0-9]+)", top[-1] if top else "")
+    if not head or not tail or tail.group(2) != "0":
+        raise Refused(f"the 135 fetch does not start with host= start= or did not end rc=0: {top[-1:]!r}")
+    first = next((k for k, ln in enumerate(top) if ln.startswith("== ")), len(top))
+    jobs = [m.group(1) for m in (re.fullmatch(r"main job ([0-9]+)", ln) for ln in top[:first]) if m]
+    rc_at = [k for k, ln in enumerate(top) if ln.startswith("== RERUN-CHECK")]
+    man_at = [k for k, ln in enumerate(top) if ln == MANIFEST_HEADER]
+    if len(jobs) != 1 or len(rc_at) != 1 or len(man_at) != 1 or not rc_at[0] < man_at[0]:
+        raise Refused(f"the 135 fetch names {len(jobs)} main jobs, {len(rc_at)} RERUN-CHECK and {len(man_at)} MANIFEST "
+                      "sections, not one each in that order")
+    st = re.fullmatch(r"== RERUN-CHECK ([0-9]{8}T[0-9]{6}Z)", top[rc_at[0]])
+    stamp = st.group(1) if st else ""
+    iso = f"{stamp[0:4]}-{stamp[4:6]}-{stamp[6:8]}T{stamp[9:11]}:{stamp[11:13]}:{stamp[13:15]}Z" if st else ""
+    if not st or not head.group(1) <= iso <= tail.group(1):
+        raise Refused(f"the 135 fetch's RERUN-CHECK stamp {stamp!r} is not of this fetch "
+                      f"({head.group(1)} .. {tail.group(1)})")
+    want = [f"rerun {a['attempt']} rc=0" for a in rows135]
+    if top[rc_at[0] + 1:man_at[0]] != want:
+        raise Refused("the 135 fetch's RERUN-CHECK lines are not exactly `rerun <att> rc=0` for every 135 row")
     manifest = {}
-    for ln in body.splitlines()[:-1]:
+    for ln in top[man_at[0] + 1:-1]:
         m = re.fullmatch(r"([0-9a-f]{64})\t([0-9]+)\t(\S+)", ln)
         if not m or m.group(3) in manifest:
             raise Refused(f"the 135 fetch's MANIFEST line {ln!r} is malformed or repeated")
         manifest[m.group(3)] = (m.group(1), int(m.group(2)))
+    reruns = {}
     for a in rows135:
         att = a["attempt"]
-        rr, prod = f"rerun/{stamps[0]}/{att}.json", f"main/{att}/{a['product']}"
+        rr, prod = f"rerun/{stamp}/{att}.json", f"main/{att}/{a['product']}"
         if rr not in manifest or prod not in manifest:
             raise Refused(f"the 135 fetch lists no {rr} or no {prod}")
-        doc = json.loads(file_section(s_out, f"{PW135}/{rr}", manifest, rr))
-        rows = doc.get("rows") or []
-        if (doc.get("schema") != "ensemble-rerun/1" or doc.get("pass") is not True
-                or doc.get("member_set") != {"missing": [], "extra": []} or len(rows) != 1
-                or rows[0].get("product") != a["product"] or rows[0].get("pass") is not True
-                or rows[0].get("saved_sha256") != a["reference_tape"]["sha256"]
-                or rows[0].get("remade_sha256") != manifest[prod][0]
-                or not isinstance(rows[0].get("a3"), dict) or "pins_pair" in rows[0]["a3"]):
+        doc = json.loads(file_section(files, f"{PW135}/{rr}", manifest, rr))
+        if not isinstance(doc, dict) or not comparator_passed(doc, a, manifest[prod][0]):
             raise Refused(f"{rr} is not a PASS ensemble-rerun/1 of the listed {prod} against its 135 reference")
+        reruns[att] = (f"{PW135}/{rr}", manifest[rr][0])
     out = {}
     for role, att in VALIDATION.items():
         a = ref[att]
+        if att not in reruns:
+            raise Refused(f"the 135 fetch lists no rerun/{stamp}/{att}.json or no main/{att}/{a['product']}")
         stem = a["product"][:-4]
         pre = f"main/{att}/"
         pat = rf"{re.escape(pre)}RUN-{WRITER}-{re.escape(stem)}-{jobs[0]}-[0-9]+\.done"
         done = [p for p in manifest if re.fullmatch(pat, p)]
         if len(done) != 1 or len([p for p in manifest if p.startswith(pre) and p.endswith(".done")]) != 1:
             raise Refused(f"the 135 fetch lists not exactly one main-pass done marker of {att}, of main job {jobs[0]}")
-        marker = json.loads(file_section(s_out, f"{PW135}/{done[0]}", manifest, done[0]))
+        marker = json.loads(file_section(files, f"{PW135}/{done[0]}", manifest, done[0]))
         record = f"ensemble-union/{done[0].rsplit('/', 1)[1][:-len('.done')]}.json"
-        products = marker.get("products") if isinstance(marker.get("products"), dict) else {}
+        products = marker.get("products") if isinstance(marker, dict) and isinstance(marker.get("products"), dict) else {}
         if (marker.get("schema") != "ensemble-capture/1" or marker.get("verdict") != "PASS"
                 or marker.get("run_record") != record
                 or products.get(a["product"]) != manifest[f"main/{att}/{a['product']}"][0]
-                or products.get(record) != manifest.get(f"main/{att}/{record}", (None,))[0]):
+                or products.get(record) != manifest.get(f"{pre}{record}", (None,))[0] or not HEX64.fullmatch(products.get(record) or "")):
             raise Refused(f"{done[0]} is not a PASS done marker of the listed product and run record")
-        rr = f"rerun/{stamps[0]}/{att}.json"
-        out[role] = (f"{PW135}/{done[0]}", manifest[done[0]][0], f"{PW135}/{rr}", manifest[rr][0])
+        run = json.loads(file_section(files, f"{PW135}/{pre}{record}", manifest, f"{pre}{record}"))
+        if not isinstance(run, dict) or run.get("slurm_job") != jobs[0] or run.get("verdict") != "PASS":
+            raise Refused(f"{pre}{record} is not a PASS run record of main job {jobs[0]}")
+        out[role] = (f"{PW135}/{done[0]}", manifest[done[0]][0], *reruns[att])
     return out
 
 

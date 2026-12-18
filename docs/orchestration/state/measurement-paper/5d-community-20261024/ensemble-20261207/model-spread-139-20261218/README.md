@@ -27,14 +27,18 @@ The validation (C-SAMECODE) is the 135 model-spread run itself: `ms_genie_mec` f
    job files exist and nothing here can launch. `--check` refuses if any job file appears.
 2. **PR 2** comes after the 135 verdict. It contains the committed 135 submit fetch receipt, `validation-135.txt`
    (one line: that receipt's directory) and the regenerated package. The diff holds only generated files. The
-   generator reads every pin from bytes the receipt prints. Each fetch reruns into its own `rerun/<UTC>/`, and the
-   receipt must hold exactly one. For each of the six 135 rows (C-BIND-CLASS), the rerun-check's FILE section has
-   the MANIFEST row's digest and size and hashes to it. It must be a PASS ensemble-rerun/1 against the row's 135
-   reference, of the main-pass product the MANIFEST lists (`remade_sha256`), with its comparator record (`a3`).
-   Each validation's done marker is the one main-pass marker of the receipt's `main job`. Its FILE section is
-   checked the same way: it is ensemble-capture/1, verdict PASS, and its product and run record are the MANIFEST's.
-   A receipt from a fetch that ended rc != 0 is refused, and a comparison that did not complete makes the fetch
-   end rc 3.
+   generator reads every pin from bytes the receipt prints. It reads the `s.out` in order: each FILE section is
+   exactly its declared byte count plus a newline, consumed whole, so nothing inside a printed file counts as a
+   line of the fetch. The fetch must end rc 0, and its header (before any `== ` section) must name one `main job`.
+   It holds one `== RERUN-CHECK <UTC>` section. That stamp must fall between the fetch's `start=` and `end=`, and
+   the section's own lines must be exactly `rerun <att> rc=0` for every 135 row, in table order. For each of the
+   six rows (C-BIND-CLASS), the rerun-check's FILE section has the MANIFEST row's digest and size and hashes to it.
+   It must be a PASS ensemble-rerun/1 of the main-pass product the MANIFEST lists, against the row's 135
+   reference. Every comparator field must agree: one row checked, members and every array equal, meta equal
+   minus PER_RUN, path content and comparator rules passed, no pins relocation. Each validation's done marker is
+   the one main-pass marker of the `main job`. It is printed, ensemble-capture/1 and PASS, of the MANIFEST's
+   product. Its run record is printed too, at the marker's and the MANIFEST's digest, and is a PASS of that same
+   Slurm job. A rerun that did not complete, or left an empty record, makes the fetch end rc 3.
 
 ## Commands
 
