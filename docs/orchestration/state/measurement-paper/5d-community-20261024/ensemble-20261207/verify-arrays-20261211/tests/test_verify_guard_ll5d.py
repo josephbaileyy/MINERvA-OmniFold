@@ -508,6 +508,17 @@ class RealCallee(Sandbox):
         roster.write_bytes(fx.roster.read_bytes())
         self.make_vdir()
 
+    def test_the_real_callee_refuses_until_its_caller_pins_an_input_table(self):
+        """DIR-RULING-RELEASE-B-GAP-1218 (director 2026-12-18): the release verifier's (B) branch needs a caller-pinned
+        --input-table, and verify_ll5d_class.py passes none yet, so the LL5D route refuses (exit 2) and no LL5D (B)
+        verdict is possible. ens-build's caller PR (D02, PR:head 2026-12-19T18:00Z) supplies the table and restores
+        test_the_real_callee_passes_under_the_guard below as a live PASS test."""
+        self.assertEqual(self.go(), 2, f"{self.so}\n{self.se}")
+        self.assertEqual((self.rec["ll5d_rc"], self.rec["ll5d_class_json"], self.rec["blocked"]), (2, False, []))
+        self.assertIn("a (B) class needs --input-table and --expect-input-table-sha256", self.se)
+        self.assertIn("STOP: Refused: the class verifier refused LL5D", self.se)
+
+    @unittest.skip("DIR-RULING-RELEASE-B-GAP-1218: refuses until ens-build's LL5D input-table caller PR")
     def test_the_real_callee_passes_under_the_guard(self):
         self.assertEqual(self.go(), 0, f"{self.so}\n{self.se}")
         r = self.rec

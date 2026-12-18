@@ -78,8 +78,10 @@ def committed(rel):
 class Fixture:
     """A class of n members under root, each laid out as ensemble_data.run_member publishes it."""
 
-    def __init__(self, d, klass="laterals", n=3, kind="A", mode="reproduction"):
+    def __init__(self, d, klass="laterals", n=3, kind="A", mode="reproduction", record_changes=None,
+                 side_changes=None):
         self.d, self.klass, self.kind, self.mode = d, klass, kind, mode
+        self.record_changes, self.side_changes = dict(record_changes or {}), dict(side_changes or {})  # (B) plants
         self.code = data.wrapper_code_digests()
         self.root = d / "root"
         self.root.mkdir()
@@ -152,6 +154,8 @@ class Fixture:
         identity = common.product_identity_sha256(product)
         side_meta = {"schema": common.SCHEMA_UNION, "definition": "135", "product_identity_sha256": identity,
                      "input_npz_sha256": "a" * 64, "code_sha256": dict(self.code)}
+        side_meta.update(getattr(self, "side_changes", {}))
+        side_meta = {k: x for k, x in side_meta.items() if x is not None}
         (where / cap.SIDE_DIR).mkdir(exist_ok=True)
         s_sha = common.write_npz_x(where / cap.SIDE_DIR / f"{stem}.union.npz",
                                    {"union_xsec": np.ones(4), "meta": data.meta_array(side_meta)})
@@ -168,7 +172,10 @@ class Fixture:
         where.mkdir()
         written = [self.b_product(where, n, i + k, job, per_run) for k, n in enumerate(names)]
         record = {"schema": "ens-capture-run", "writer": writer, "node": node, "slurm_job": job,
-                  "mode": self.mode, "side_files": written, "complete": {"pass": True}}
+                  "mode": self.mode, "definition": "135", "class": self.klass,       # RunMode.record()'s fields
+                  "side_files": written, "complete": {"pass": True}}
+        record.update(getattr(self, "record_changes", {}))
+        record = {k: x for k, x in record.items() if x is not None}
         rec_name = f"RUN-pvl_unfold-{task}.json"
         assert FINISH_RUN(where, rec_name, record, True, list(names))
         done = where / f"RUN-pvl_unfold-{task}.done"
@@ -178,16 +185,38 @@ class Fixture:
                     for n, w in zip(names, written)]
         for k, (n, w) in enumerate(zip(names, written)):
             ref = sha(f"reference {n}".encode())
+            rerun = self.rerun_result(n, ref, w["product_sha256"]) if self.mode == "reproduction" else "-"
             self.rows.append({"member": n, "reference_sha256": ref, "done": f"{task}/{done.name}",
                               "done_sha256": sha(done.read_bytes()), "product": f"{task}/{n}",
                               "product_sha256": w["product_sha256"], "side": f"{task}/{cap.SIDE_DIR}/{w['side']}",
                               "side_sha256": w["side_sha256"], "column": "-", "column_sha256": "-",
                               "attempt": task, "rejected_attempts": "-",
-                              "rerun_sha256": sha(f"rerun {n}".encode()) if self.mode == "reproduction" else "-"})
+                              "rerun_sha256": sha((self.root / rerun).read_bytes()) if rerun != "-" else "-",
+                              "rerun": rerun})
             self.roster_rows.append({"ensemble": self.klass, "set": "s", "replica_id": str(i + k),
                                      "content": "fine-grid unfold", "file_name": n, "sha256": ref, "bytes": "1",
                                      "location": "x", "verification": "v", "pin": "p", "bytes_record": "r"})
         return done
+
+    def rerun_result(self, member, saved, remade, **changes):
+        """An ensemble-rerun/1 result of ONE product, as the wrapper's rerun-check writes it, under root/reruns/."""
+        doc = {"schema": v.RERUN_SCHEMA, "pass": True, "n_checked": 1, "member_set": {"missing": [], "extra": []},
+               "rows": [{"product": member, "pass": True, "saved_sha256": saved, "remade_sha256": remade,
+                         "a3": {}}]}
+        doc.update(changes)
+        (self.root / "reruns").mkdir(exist_ok=True)
+        rel = f"reruns/{member[:-4]}.json"
+        (self.root / rel).write_text(json.dumps(doc, indent=1) + "\n")
+        return rel
+
+    def write_inputs(self, rows=None, header=None):
+        """The caller's ensemble-class-inputs/1 table: each member's input_npz_sha256 and rerun path."""
+        rows = [r for r in (self.rows if rows is None else rows)]
+        lines = [f"# {v.INPUTS_SCHEMA}", "\t".join(header or v.INPUTS_COLUMNS)]
+        lines += [f"{r['member']}\t{r.get('input_npz_sha256', 'a' * 64)}\t{r.get('rerun', '-')}" for r in rows]
+        self.inputs_table = self.d / "inputs.tsv"
+        self.inputs_table.write_text("\n".join(lines) + "\n")
+        return self.inputs_table
 
     def write(self, rows=None, roster_rows=None, header=None):
         lines = [f"# {v.MANIFEST_SCHEMA}", "\t".join(header or v.MANIFEST_COLUMNS)]
@@ -200,6 +229,8 @@ class Fixture:
         w.writerows(self.roster_rows if roster_rows is None else roster_rows)
         self.roster = self.d / "roster.tsv"
         self.roster.write_text(buf.getvalue())
+        if self.kind == "B":
+            self.write_inputs(rows)
 
     def write_repeats(self, rows, header=None, final_newline=True):
         lines = [f"# {v.REPEATS_SCHEMA}", "\t".join(header or v.REPEATS_COLUMNS)]
@@ -209,7 +240,7 @@ class Fixture:
         return self.repeats
 
     def run(self, klass=None, report=None, manifest_sha=None, roster_sha=None, expect_code=None, fresh=True,
-            repeats=None, repeats_sha=None):
+            repeats=None, repeats_sha=None, inputs="table", inputs_sha=None):
         report = report or self.d / "report.json"
         if fresh and report.exists():
             report.unlink()
@@ -218,6 +249,11 @@ class Fixture:
                 "--report", str(report)]
         if repeats is not None:
             argv += ["--repeats", str(repeats), "--expect-repeats-sha256", repeats_sha or sha(Path(repeats).read_bytes())]
+        if inputs == "table" and self.kind == "B":
+            inputs = self.inputs_table
+        if inputs not in (None, "table"):
+            argv += ["--input-table", str(inputs), "--expect-input-table-sha256",
+                     inputs_sha or sha(Path(inputs).read_bytes())]
         if expect_code is not None:
             code = self.d / "expect-code.json"
             code.write_text(json.dumps(expect_code))
@@ -1234,6 +1270,161 @@ class FrozenRoster(unittest.TestCase):
         self.assertEqual(sum(1 for k in v.KIND.values() if k == "A"), 7)
         for klass in v.KIND:
             self.assertEqual(len(v.roster_members(raw, klass)), counts[klass])
+
+
+F0 = "closure and coverage (F0, 8,545)"
+
+
+class ReleaseBBindings(unittest.TestCase):
+    """DIR-RULING-RELEASE-B-GAP-1218: the release verifier's (B) branch binds (a) the record's definition 135 and class
+    and the side meta's definition, (b) the side meta's input_npz_sha256 to the caller-pinned input table, and (c) a
+    reproduction member's ensemble-rerun/1 result at rerun_sha256. eav139's plant (test_release_b_gap.py) passed
+    before; each field below is planted alone."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="classverRB-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def fixture(self, mode="reproduction", **kw):
+        d = Path(tempfile.mkdtemp(dir=self.d))
+        return Fixture(d, F0, 2, "B", mode, **kw)
+
+    def assert_member_fails(self, f, needle, repeats=None):
+        r, rep = f.run(repeats=repeats)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertFalse(rep["C-COMPLETE"]["pass"])
+        self.assertTrue(rep["failed"], rep)
+        for why in rep["failed"].values():
+            self.assertIn(needle, why)
+
+    def assert_refused(self, f, needle, **kw):
+        r, rep = f.run(**kw)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn(needle, r.stderr)
+        self.assertIsNone(rep)
+
+    def test_genuine_b_classes_pass(self):
+        f = self.fixture()
+        r, rep = f.run()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(rep["input_table"]["rows"], 2)
+        f = self.fixture("reference-free")
+        reps = f.write_repeats(f.add_member(f.rows[0]["member"], 0, node="nid00200", attempt="w0", register=False))
+        r, rep = f.run(repeats=reps)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(rep["C-REPEAT"]["pass"])
+
+    def test_a_record_not_135_or_of_another_class_fails(self):
+        for change in ({"definition": "139"}, {"definition": None}, {"class": "model spread"}, {"class": None}):
+            with self.subTest(change=change):
+                self.assert_member_fails(self.fixture(record_changes=change), "is definition")
+
+    def test_a_side_meta_not_the_records_definition_fails(self):
+        for change in ({"definition": "139"}, {"definition": None}):
+            with self.subTest(change=change):
+                self.assert_member_fails(self.fixture(side_changes=change), "the side file's definition")
+
+    def test_a_side_input_digest_not_the_tables_fails(self):
+        self.assert_member_fails(self.fixture(side_changes={"input_npz_sha256": "f" * 64}), "input_npz_sha256")
+        self.assert_member_fails(self.fixture(side_changes={"input_npz_sha256": None}), "input_npz_sha256")
+        f = self.fixture()
+        f.write_inputs([dict(r, input_npz_sha256="e" * 64) for r in f.rows])
+        self.assert_member_fails(f, "is not the input table's")
+
+    def rerun_plant(self, member_changes=None, **changes):
+        f = self.fixture()
+        rows = [dict(r) for r in f.rows]
+        for r in rows:
+            row = {"product": r["member"], "pass": True, "saved_sha256": r["reference_sha256"],
+                   "remade_sha256": r["product_sha256"], "a3": {}}
+            row.update(member_changes or {})
+            rel = f.rerun_result(r["member"], r["reference_sha256"], r["product_sha256"],
+                                 **dict({"rows": [row]}, **changes))
+            r["rerun_sha256"] = sha((f.root / rel).read_bytes())
+        f.write(rows=rows)
+        return f
+
+    def test_the_genuine_rerun_plant_passes(self):
+        r, rep = self.rerun_plant().run()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_a_rerun_result_that_does_not_bind_the_member_fails(self):
+        cases = [({}, {"schema": "ensemble-rerun/0"}, "passing ensemble-rerun/1"),
+                 ({}, {"pass": False}, "passing ensemble-rerun/1"),
+                 ({}, {"n_checked": 2}, "passing ensemble-rerun/1"),
+                 ({}, {"member_set": {"missing": ["x"], "extra": []}}, "passing ensemble-rerun/1"),
+                 ({}, {"member_set": {"missing": [], "extra": ["x"]}}, "passing ensemble-rerun/1"),
+                 ({"product": "other.npz"}, {}, "the rerun result's row"),
+                 ({"pass": False}, {}, "the rerun result's row"),
+                 ({"saved_sha256": "1" * 64}, {}, "the rerun result's row"),
+                 ({"remade_sha256": "2" * 64}, {}, "the rerun result's row")]
+        for member_changes, changes, needle in cases:
+            with self.subTest(member=member_changes, doc=changes):
+                self.assert_member_fails(self.rerun_plant(member_changes, **changes), needle)
+        with self.subTest("two rows"):
+            f = self.fixture()
+            rows = [dict(r) for r in f.rows]
+            for r in rows:
+                one = {"product": r["member"], "pass": True, "saved_sha256": r["reference_sha256"],
+                       "remade_sha256": r["product_sha256"], "a3": {}}
+                rel = f.rerun_result(r["member"], "", "", rows=[one, dict(one)])
+                r["rerun_sha256"] = sha((f.root / rel).read_bytes())
+            f.write(rows=rows)
+            self.assert_member_fails(f, "passing ensemble-rerun/1")
+
+    def test_a_rerun_result_at_another_digest_or_unnamed_fails(self):
+        f = self.fixture()
+        rows = [dict(r, rerun_sha256="c" * 64) for r in f.rows]
+        f.write(rows=rows)
+        self.assert_member_fails(f, "rerun result")
+        f = self.fixture()
+        f.write_inputs([dict(r, rerun="-") for r in f.rows])
+        self.assert_member_fails(f, "names no rerun result")
+
+    def test_a_witness_record_not_135_fails_the_witness(self):
+        f = self.fixture("reference-free")
+        f.record_changes = {"definition": "139"}
+        reps = f.write_repeats(f.add_member(f.rows[0]["member"], 0, node="nid00200", attempt="w0", register=False))
+        r, rep = f.run(repeats=reps)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertFalse(rep["C-REPEAT"]["pass"])
+        self.assertIn("is definition '139'", " ".join(rep["C-REPEAT"]["failed"].values()))
+
+    def test_the_input_table_is_required_pinned_and_well_formed(self):
+        f = self.fixture()
+        self.assert_refused(f, "needs --input-table", inputs=None)
+        self.assert_refused(f, "the input table", inputs_sha="0" * 64)
+        good = f.inputs_table.read_text()
+        lines = good.split("\n")
+        bad = {"schema": "\n".join(["# ensemble-class-inputs/0"] + lines[1:]),
+               "header": "\n".join(lines[:1] + ["member\tinput\trerun"] + lines[2:]),
+               "no final newline": good[:-1],
+               "cells": "\n".join(lines[:2] + [lines[2] + "\tx"] + lines[3:]),
+               "twice": "\n".join(lines[:3] + [lines[2]] + lines[3:]),
+               "hex": "\n".join(lines[:2] + [lines[2].replace("a" * 64, "A" * 64)] + lines[3:]),
+               "missing member": "\n".join(lines[:3] + lines[4:]),
+               "extra member": "\n".join(lines[:-1] + [f"x.npz\t{'a' * 64}\t-", ""]),
+               "dotted rerun": "\n".join(lines[:2] + [lines[2].rsplit("\t", 1)[0] + "\t../x.json"] + lines[3:])}
+        needles = {"schema": "ensemble-class-inputs/1", "header": "header", "no final newline": "newline",
+                   "cells": "cells", "twice": "listed twice", "hex": "64 hex", "missing member": "missing",
+                   "extra member": "extra", "dotted rerun": "is not a plain relative path"}
+        for what, text in bad.items():
+            with self.subTest(what):
+                p = f.d / f"bad-{what.replace(' ', '-')}.tsv"
+                p.write_text(text)
+                self.assert_refused(f, needles[what], inputs=p)
+
+    def test_an_a_class_takes_no_input_table(self):
+        d = Path(tempfile.mkdtemp(dir=self.d))
+        f = Fixture(d)
+        p = f.write_inputs()
+        self.assert_refused(f, "--input-table is for a (B) class", inputs=p)
+        r, rep = f.run()                                            # and without it, unchanged
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("input_table", rep)
 
 
 if __name__ == "__main__":
