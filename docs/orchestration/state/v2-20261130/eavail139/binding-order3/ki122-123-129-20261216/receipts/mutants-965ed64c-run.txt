@@ -1,0 +1,71 @@
+# slot runner: scratchpad ki-fix/slot_run.sh part=mutants; names: the 46 rows in mutants-order3-965ed64c.json / the 9 in mutants-2k-965ed64c.json
+# nice -n 19 python3 -B mutants_order3.py --only connect --names <46> OUT.json ; nice -n 19 python3 -B mutants_2k.py --names <9> OUT.json
+## run.txt
+START 965ed64ce10b673d0a04c107943535666a5c2a5e part=mutants pid=809798 lstart=Thu Dec 17 02:01:00 2026 utc=2026-12-17T02:01:01Z host=omni-fleet
+mutants_order3 rc=0
+mutants_2k rc=0
+END 965ed64ce10b673d0a04c107943535666a5c2a5e part=mutants rc=0 clean=yes peak_descendants=16 utc=2026-12-17T02:48:25Z
+
+## mutants_order3 output
+control test_connect_order3.py: rc=0 tests=123 not_ok=[]
+stagec:STAGE_RC_IGNORED: killed (test_stage_nonzero_without_stop_line FAIL)
+stagec:RECORDS_OPTIONAL: killed (test_pass_needs_both_records FAIL)
+jobc:SSH_WATCH_NO_KILL: killed (test_launcher_killed_mid_call_kills_the_child FAIL (+5 more))
+stagec:SSH_WATCH_NO_KILL_STAGE: killed (test_caf_dying_mid_call_kills_the_child_and_refuses FAIL (+1 more))
+jobc:SSH_WATCH_NO_CONT: killed (test_a_stopped_child_is_still_ended FAIL (+1 more))
+jobc:SSH_NO_POSTCHECK: killed (test_caf_dying_mid_call_kills_the_child_and_refuses FAIL (+2 more))
+jobc:SSH_NO_PRECHECK: killed (test_dead_caf_before_the_call_starts_no_ssh FAIL (+2 more))
+jobc:SSH_PRECHECK_KILL0: killed (test_a_zombie_caf_starts_no_ssh FAIL (+1 more))
+jobc:SSH_STDIN_LOST: killed (test_stdin_and_status_pass_through FAIL (+1 more))
+jobc:SSH_RC_LOST: killed (test_stdin_and_status_pass_through FAIL (+1 more))
+jobc:SSH_WATCH_KILLS_ALWAYS: killed (test_a_live_caf_lets_a_long_call_finish FAIL (+3 more))
+jobc:SSH_WATCH_IGNORES_LAUNCHER: killed (test_launcher_killed_with_caf_alive_kills_the_child FAIL (+2 more))
+jobc:SSH_WATCH_ZOMBIE_LAUNCHER: killed (test_launcher_killed_and_unreaped_kills_the_child FAIL (+1 more))
+jobc:ALIVE_ZOMBIE_OK: killed (test_alive_is_false_for_a_zombie FAIL (+3 more))
+jobc:SUBMIT_ID_NOT_LOGGED: killed (test_a_printed_id_from_a_failed_call_is_logged FAIL (+1 more))
+jobc:SUBMIT_ERREXIT_UNSAFE: killed (test_a_printed_id_is_logged_under_errexit FAIL)
+jobc:SUBMIT_FAILURE_PASSES: killed (test_a_failed_call_with_no_id_is_the_plain_refusal FAIL (+2 more))
+jobc:REC_STATUS_IGNORED: killed (test_a_failing_command_leaves_no_file FAIL (+3 more))
+jobc:REC_LINKS_ANYWAY: killed (test_a_failing_middle_of_a_group_leaves_no_file FAIL (+3 more))
+jobc:REC_TEMP_LEFT: killed (test_a_good_record FAIL (+2 more))
+jobc:REC_NO_EXACT_DEST: killed (test_a_directory_appearing_at_file_is_not_a_record FAIL (+1 more))
+jobc:REC_NESTED_LEFT: killed (test_a_directory_appearing_at_file_is_not_a_record FAIL (+1 more))
+jobc:REC_RM_OTHERS: killed (test_rec_removes_only_its_own_temp FAIL (+1 more))
+jobc:REC_UNSET_ARG: killed (test_usage FAIL (+1 more))
+jobc:START_UNCHECKED: killed (test_every_record_write_in_both_connects_is_checked FAIL)
+stagec:START_UNCHECKED_STAGE: killed (test_every_record_write_in_both_connects_is_checked FAIL)
+jobc:CODE_DIRECT: killed (test_every_record_write_in_both_connects_is_checked FAIL)
+jobc:RECFAIL_IGNORED: killed (test_an_earlier_failed_record_ends_in_7 FAIL (+1 more))
+jobc:END_FAIL_NOT_COUNTED: killed (test_a_failed_end_record_ends_in_7 FAIL)
+jobc:JOBID_FAIL_NOT_COUNTED: killed (test_a_failed_jobid_record_is_named_and_the_run_goes_on FAIL)
+jobc:STOP_STDOUT_ONLY: killed (test_stop_line_on_stderr_is_a_stop FAIL)
+jobc:STOP_ERREXIT_UNSAFE: killed (test_the_scan_is_safe_under_errexit FAIL)
+stagec:STOP_ERREXIT_UNSAFE_STAGE: killed (test_the_scan_is_safe_under_errexit FAIL)
+stagec:STAGE_STOP_PRINTED_LATE: killed (test_stage_prints_a_stop_before_its_downloads FAIL)
+stagec:STOP_DECISION_FROM_FILE_STAGE: killed (test_stage_stop_branch_uses_the_scan_not_the_receipt FAIL)
+jobc:STOP_NOT_BINARY: killed (test_a_stop_after_binary_bytes_is_found FAIL)
+stagec:STOP_NOT_BINARY_STAGE: killed (test_a_stop_after_binary_bytes_is_found FAIL)
+jobc:STOP_GREP2_IGNORED: killed (test_an_unreadable_log_counts_as_a_stop FAIL (+1 more))
+stagec:STOP_GREP2_IGNORED_STAGE: killed (test_an_unreadable_log_counts_as_a_stop FAIL (+1 more))
+jobc:STOP_NO_MATCH_IS_STOP: killed (test_no_stop_is_an_empty_record FAIL (+2 more))
+stagec:STOP_NO_MATCH_IS_STOP_STAGE: killed (test_good_stage FAIL (+6 more))
+jobc:STOP_REC_FAIL_NOT_COUNTED: killed (test_an_unwritable_receipt_keeps_the_stop FAIL)
+jobc:STOP_PRECEDENCE_OFF: killed (test_after_a_stop_every_refusal_of_the_fetch_exits_8 FAIL)
+stagec:STAGE_RC_FROM_RECEIPT: killed (test_a_failed_rc_receipt_does_not_stop_the_pass_checks FAIL)
+stagec:STAGE_GRC_NOT_KEPT: killed (test_a_failed_download_still_refuses FAIL)
+stagec:STAGE_RC_FAIL_NOT_COUNTED: killed (test_a_failed_rc_receipt_does_not_stop_the_pass_checks FAIL)
+mutants: 46/46 killed; clone clean after: True
+
+## mutants_2k output
+baseline test_binding_2k.py: rc=0 tests=30 not_ok=[]
+baseline test_connect_2k.py: rc=0 tests=62 not_ok=[]
+prep_sh:E7_PREFIX_RC_IGNORED: killed (test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused FAIL)
+prep_sh:E10_SUBSTRING: killed (test_the_version_must_be_exactly_3_11 FAIL)
+prep_sh:E10_RC_IGNORED: killed (test_the_version_must_be_exactly_3_11 FAIL)
+prep_sh:E8_HIDDEN_OFF: killed (test_assume_unchanged_or_skip_worktree_counts_as_dirty FAIL (+1 more))
+connect:PRE_HASH_OFF: killed (test_input_rehash_before_the_job FAIL)
+prep_sh:E8_NOCASE: killed (test_nocasematch_does_not_hide_an_assume_unchanged_entry FAIL)
+prep_sh:E8_LS_FILES_FAIL_CLEAN: killed (test_a_failed_ls_files_counts_as_dirty FAIL)
+connect:INPUT_ROWS_TWO_PINS_OK: killed (test_input_rows_refuse_two_pins_for_one_path FAIL)
+prep_sh:E8_FAILED_STATUS_CLEAN: killed (test_a_failed_git_status_counts_as_dirty FAIL (+1 more))
+mutants: 9/9 killed; clone clean after: True
