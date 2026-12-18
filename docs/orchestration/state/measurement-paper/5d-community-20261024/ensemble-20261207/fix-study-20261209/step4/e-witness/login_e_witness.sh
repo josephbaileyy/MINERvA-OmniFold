@@ -117,7 +117,10 @@ submit)
   [ ! -e "$W" ] && [ ! -L "$W" ] || stop 3 "$W exists (a fresh witness root only)"
   refs_ok
   none_queued
-  submit ew_witness 'gpu_debug|gpu_debug_[a-z0-9]+' 1 00:30:00 "$D/$PKG/sbatch_e_witness.sh" "$D" "$M"
+  # -q debug on the command line overrides the job script's `#SBATCH --qos=gpu_debug` (bound at 93b0d63f): Perlmutter takes a GPU
+  # debug job as -C gpu -q debug and only READS IT BACK as gpu_debug; a request naming gpu_debug is refused ("does not match any
+  # supported policy", the 2026-12-18 submit). As T0's login_t0.sh:310 does (DIR-RULING-EW-QOS-B-1218).
+  submit ew_witness 'gpu_debug|gpu_debug_[a-z0-9]+' 1 00:30:00 -q debug "$D/$PKG/sbatch_e_witness.sh" "$D" "$M"
   echo "SUBMIT-OK M=$M" ;;
 esac
 echo "end=$(date -u +%FT%TZ)"

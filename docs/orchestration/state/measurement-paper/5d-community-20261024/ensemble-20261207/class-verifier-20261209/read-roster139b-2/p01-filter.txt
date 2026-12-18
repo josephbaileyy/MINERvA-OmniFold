@@ -1,0 +1,29 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=6401e977ef10d0e90e8fc475364883661f8427a1be2cf6c09c623104664faea5 utc=2026-12-18T08:30:49Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/669049929844/scratchpad/read-r139b-2/packet (manifest 6401e977ef10d0e90e8fc475364883661f8427a1be2cf6c09c623104664faea5) via: env CODEX_HOME=/home/agent/.codex-school codex exec --skip-git-repo-check -C /tmp/claude-1000/s/669049929844/scratchpad/read-r139b-2/packet --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /tmp/claude-1000/s/669049929844/scratchpad/read-r139b-2/out/last.md You are the second reader for a SCOPED DELTA read, at commit dea16d26, in a physics-analysis repository. Read-only.
+Everything you need is in the current directory.
+
+Read 1 (read1-report.txt) reviewed the "(B) path" of class_verify_roster139.py at 34cfd9f3 and returned NOT-READY.
+read1-DISPOSITIONS.txt answers each finding: fixed, or "by design". DELTA.diff is the fix (34cfd9f3..dea16d26).
+The full files at dea16d26 are beside it. ref/ holds wrapper excerpts, including how ens_capture's RunMode builds
+`inputs` (ref/ens_capture-check_inputs-L1520-1610.py.txt) and ensemble_common.match_input.
+
+SCOPE: the fixes only. Do not re-raise a read-1 finding that the DISPOSITIONS answer "by design" unless you show it
+is NOT what that disposition says (e.g. it needs no forged record). Answer:
+1. Does each FIXED disposition actually close its finding? Cite the code and the test that proves it, or give a
+   construction that still gets through without forging the wrapper's records.
+2. check_inputs_b: given how the real wrapper keys `inputs` (abspath of argv paths, the ratio's embedded rho npz,
+   directory census files), can it FALSELY REFUSE a genuine MS139 record? A false refusal blocks the release.
+   Can a product made with another member's or a 135 input still pass?
+3. check_free_b's one-side_files-entry rule, has_key's recursive ban, and out_value: could any of them falsely
+   refuse a genuine ens_pvl_unfold record (see ref/ens_pvl_unfold-L90-150.py.txt)?
+4. The (A) mode: is anything it verifies, refuses or prints changed by the delta? Consider the namespace copy, the
+   lazy import, the refusal text, and the --expect-code-sha256 requirement (B only?).
+5. Mutants B39-B54 and the re-anchored ones: is any new check left without a mutant, or is any mutant equivalent?
+
+OUTPUT: a verdict line first: READY, READY-WITH-MINORS or NOT-READY. Then the findings, each with:
+- a severity: BLOCKER (a false PASS, a false refusal of a genuine record, or an (A) change), MAJOR or MINOR;
+- file:line;
+- a concrete scenario;
+- the smallest fix.
+Write "none" for an area with no findings. Do not pad.

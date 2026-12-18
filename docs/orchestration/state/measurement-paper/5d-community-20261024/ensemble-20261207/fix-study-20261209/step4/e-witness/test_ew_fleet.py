@@ -693,12 +693,24 @@ class Login(unittest.TestCase):
         self.assertIn(f"SUBMIT-OK M={self.m}", out)
         for k, (path, pin) in self.refs.items():
             self.assertIn(f"reference deploy: {path} at {pin}, clean", out)
+        # the exact argv (DIR-RULING-EW-QOS-B-1218): the QOS is REQUESTED as debug, before the script; gpu_debug is only
+        # Slurm's readback name (README, "Real-Slurm premise")
         self.assertEqual((self.d / "sbatch-argv").read_text().splitlines(), [
-            f"{self.deploy}/{PKG}/sbatch_e_witness.sh", str(self.deploy), self.m])
+            "-q", "debug", f"{self.deploy}/{PKG}/sbatch_e_witness.sh", str(self.deploy), self.m])
         env = dict(l.split("=", 1) for l in (self.d / "sbatch-env").read_text().splitlines() if "=" in l)
         self.assertEqual(env.get("HOME"), str(self.d))
         self.assertFalse(any(k.startswith("SLURM") for k in env))
         self.assertFalse((self.d / "scancel-argv").exists())
+
+    def test_no_sbatch_argument_requests_gpu_debug(self):
+        # a request naming gpu_debug is refused on Perlmutter (the 2026-12-18 submit, s.out.txt); only -q debug may be sent
+        self.deployed()
+        rc, out = self.run_l("submit")
+        self.assertEqual(rc, 0, out)
+        argv = (self.d / "sbatch-argv").read_text().splitlines()
+        self.assertFalse([a for a in argv if "gpu_debug" in a], argv)
+        self.assertEqual(argv.index("debug"), argv.index("-q") + 1)
+        self.assertLess(argv.index("-q"), argv.index(f"{self.deploy}/{PKG}/sbatch_e_witness.sh"))
 
     def test_a_child_that_reads_stdin_cannot_eat_the_script(self):
         self.deployed()
