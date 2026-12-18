@@ -31,8 +31,9 @@ It reads the driver's records and the members' done markers in PW, with the reru
    the plan's pinned sha256) ``fix_validation``. The table's set-new members must each be a roster row of
    (135, LL5D null roles), and name no reference tape.
 3. DRIVER-ATTESTED per member, read and NOT re-derived: rc 0, verdict PASS, ``checks.pass``, ``checks.pins_sha256``
-   true and NO ``checks.rerun`` (ll5d-launch verify_ll5d_class.py's set-new rule), plus ``exact_products``,
-   ``zip_members`` and the side controls as the rerun caller reads them.
+   true and NO ``checks.rerun`` (ll5d-launch verify_ll5d_class.py's set-new rule), plus ``exact_products`` and the
+   side controls as the rerun caller reads them. run_ll5d_launch.member_checks writes ``rerun`` and ``zip_members``
+   only for a member with a saved product (sets rerun and validation), so a set-new row naming either refuses.
 4. C-REPEAT: each main task with a record has ``repeat/task-K/launch-run.json``, a passing ``c_repeat`` of the task's
    FIRST member, as in the rerun caller; its witness row goes to the repeats table. The verifier's coverage keys on
    the member's node (check_witness), and a task's members share its node, so every task's witness covers it.
@@ -193,11 +194,10 @@ def attested_new(row, member: dict) -> list[str]:
         bad.append("checks.pass is not true")
     if c.get("pins_sha256") is not True:
         bad.append("checks.pins_sha256 is not true")
-    if "rerun" in c:
-        bad.append("a set-new member names a rerun check")
-    for key in ("exact_products", "zip_members"):
-        if c.get(key) is not True:
-            bad.append(f"{key} is not true")
+    if "rerun" in c or "zip_members" in c:     # run_ll5d_launch.member_checks: both are set rerun/validation only
+        bad.append("a set-new member names a rerun or zip_members check (a saved-product check)")
+    if c.get("exact_products") is not True:
+        bad.append("exact_products is not true")
     _, role, _ = member["parsed"]
     want = [*rc.RESULT_CONTROLS, *(rc.TRUTH_CONTROLS if role in rc.XTRUE_ROLES else ())]
     sc = rc.obj(c.get("side_controls"))
@@ -333,8 +333,9 @@ def run(pw: Path, expect_plan_sha256: str, out: Path, v=None, code_of=None) -> t
     code, fixval = d / "code-sha256.json", d / "fixval-code-sha256.json"
     p["code_json_sha256"] = rc.write_x(code, json.dumps(wcode, indent=1, sort_keys=True) + "\n")
     p["fixval_json_sha256"] = rc.write_x(fixval, json.dumps(p["fixval_code_sha256"], indent=1, sort_keys=True) + "\n")
-    ms = rc.write_x(d / "class-manifest.tsv", rc.tsv(v.MANIFEST_SCHEMA, v.MANIFEST_COLUMNS, b["rows"]))
-    rs = rc.write_x(d / "class-repeats.tsv", rc.tsv(v.REPEATS_SCHEMA, v.REPEATS_COLUMNS, b["repeats"]))
+    ev = v.v        # class_verify_fixfree's tables are the release verifier's (its ``v = r.v``): their forms are its
+    ms = rc.write_x(d / "class-manifest.tsv", rc.tsv(ev.MANIFEST_SCHEMA, ev.MANIFEST_COLUMNS, b["rows"]))
+    rs = rc.write_x(d / "class-repeats.tsv", rc.tsv(ev.REPEATS_SCHEMA, ev.REPEATS_COLUMNS, b["repeats"]))
     argv = ["--kind", KIND, "--class", KLASS, "--definition", DEFINITION,
             "--manifest", str(d / "class-manifest.tsv"), "--expect-manifest-sha256", ms, "--root", str(pw),
             "--roster", str(REPO / p["roster"]["path"]), "--expect-roster-sha256", p["roster"]["sha256"],
