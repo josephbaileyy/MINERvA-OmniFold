@@ -430,3 +430,26 @@ fence (c5df9210) NOTED it. The director's ruling (2026-12-13): keep it as is for
 environment parity with RS4, which ran with it and passed C-REPEAT bitwise; pymon is usage monitoring with no numeric
 role. A post-v2 item (hub/post-v2-cleanup.md, owner ens-build) clears it in every LL5D launcher together. New
 packages follow the 12-11 rule.
+
+## The deploy leaves out arrays-a's fixval/ens_data_fix.py (DIR-RULING-SETNEW-FIX-C-1218; ens-build, KI 156)
+The set-new debug smoke 63407255 (2026-12-18, at M `bd5c5d4e`) STOPPED: its member refused C-SAMECODE, "the
+validation's fix-validation code is not this run's". `fixval_core.fixval_code_digests()` (nd-unfolding/ensemble/fixval/
+fixval_core.py:64-67) hashes every non-test `*.py` in the DEPLOYED `fixval/`, and `:427` requires that map to equal the
+map RS5's validation recorded at its deploy `0f3aa74f` (4 files). arrays-a's `fixval/ens_data_fix.py` (#2143, merged
+2026-12-13) came later, so the deploy at M held 5. Only set new compares the map (FixFreeMode, `ens_ll5d_fix.py:118`).
+- **The fix, package bytes only (ZERO under nd-unfolding/):** `sparse-paths.txt` negates
+  `/nd-unfolding/ensemble/fixval/ens_data_fix.py` after `/nd-unfolding/ensemble/`; `fill_ll5d_pins.NOT_DEPLOYED` leaves it
+  out of the BOUND glob, and `bound_files()` exits unless sparse-paths.txt negates exactly the NOT_DEPLOYED files. The
+  deployed fixval code is then exactly the validated code: the guard is met, not bypassed. Nothing on set new's path
+  imports the file; arrays-a's own deploy still holds and binds it.
+- **The guard:** `test_ll5d_sparse.test_the_deployed_fixval_code_is_the_validations` runs the real
+  `fixval_code_digests()` in the wrapper checkout made the login's way and requires the map in RS5's committed record,
+  read through the pins (plan.json `validation_pass` -> `class-verdict.json` -> its fetch `s.out` -> the gate's pinned
+  fixval-check record `c8d28f56`; the run record itself is listed in that fetch only by sha256). RED at `bd5c5d4e`
+  (`ll5d-launch-run-20261218/setnew-fixc/red-at-M-bd5c5d4e.txt`: the smoke's exact mismatch), green after. Any LATER file
+  under `fixval/` turns it RED before a launch. `test_ll5d_sparse.NotDeployed` pins the NOT_DEPLOYED/negation pair.
+- **Mutants:** `mutants_fixc.py`, receipt `mutants-fixc-3c8b7739.txt`: 8 of 8 killed after a passing baseline (the
+  negation removed, mistyped, re-included by the wrapper list; the BOUND filter dropped; check_not_deployed uncalled or
+  inverted; NOT_DEPLOYED emptied; one recorded digest flipped). `FC-negation-before-the-dir` is EQUIVALENT and retired:
+  git's non-cone match lets the pattern naming the file decide whatever the order (both sets deploy the same 987 files).
+- **D01** (glob/listdir digests compared at run time, all of nd-unfolding/): `setnew-fixc/d01-glob-digests.txt` and KI 156.

@@ -6,6 +6,11 @@
 /nd-unfolding/*
 !/nd-unfolding/*/
 /nd-unfolding/ensemble/
+# NOT deployed (DIR-RULING-SETNEW-FIX-C-1218): arrays-a's fix validation, added after RS5's validation deploy 0f3aa74f.
+# fixval_core.fixval_code_digests() hashes every non-test *.py in the DEPLOYED fixval/, and set new's C-SAMECODE
+# (fixval_core.py:427) requires that map to equal RS5's recorded 4-file map (smoke 63407255 STOP, 2026-12-18).
+# fill_ll5d_pins.py's NOT_DEPLOYED must name exactly the paths negated here; test_ll5d_sparse checks the map.
+!/nd-unfolding/ensemble/fixval/ens_data_fix.py
 /nd-unfolding/ess_e/
 /nd-unfolding/evw5d/
 /nd-unfolding/pv-ladder/

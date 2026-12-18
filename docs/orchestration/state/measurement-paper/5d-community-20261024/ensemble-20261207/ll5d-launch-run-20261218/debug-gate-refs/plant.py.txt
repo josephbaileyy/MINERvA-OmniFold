@@ -1,0 +1,48 @@
+"""Planted refs.json mismatches for ll5d_debug_gate.py (ens-build 2026-12-18). Each case rewrites the refs.json FILE
+block of a copy of the 12-17 rerun smoke fetch s.out (header sha256/bytes recomputed, so extraction passes and only
+the refs check can refuse), runs the gate with set rerun against the tree at M', and requires rc 1 with the expected
+STOP text. The baseline (unmodified copy) must PASS rc 0."""
+import hashlib, json, re, subprocess, sys
+from pathlib import Path
+gate, sout, tree, work = map(Path, sys.argv[1:5])
+PWN = "ensemble-debug-ll5d-rerun-20261217T093150Z"
+raw = sout.read_bytes()
+hdr = re.compile(rb"^== FILE refs\.json sha256=([0-9a-f]{64}) bytes=([0-9]+)\n", re.M)
+(m,) = list(hdr.finditer(raw)); n = int(m.group(2))
+body = raw[m.end():m.end() + n]; doc = json.loads(body)
+assert doc["set"] == "rerun" and doc["n"] == 1657 and len(doc["refs"]) == 1657
+
+def with_doc(d):
+    b = (json.dumps(d, indent=1, sort_keys=True) + "\n").encode()
+    h = b"== FILE refs.json sha256=" + hashlib.sha256(b).hexdigest().encode() + b" bytes=" + str(len(b)).encode() + b"\n"
+    return raw[:m.start()] + h + b + raw[m.end() + n:]
+
+first = sorted(doc["refs"])[0]
+def drop_one(d):
+    d = json.loads(json.dumps(d)); del d["refs"][first]; d["n"] = 1656; return d
+def other_sha(d):
+    d = json.loads(json.dumps(d)); d["refs"][first]["sha256"] = "0" * 64; return d
+cases = {
+    "baseline (unmodified)": (raw, 0, "refs PASS set=rerun n=1657"),
+    "wrong set (new)": (with_doc({**doc, "set": "new"}), 1, "refs: refs.json names set 'new', not 'rerun'"),
+    "n off by one (1656, refs intact)": (with_doc({**doc, "n": 1656}), 1, "refs: refs.json lists n=1656 (1657 entries); set rerun needs 1657"),
+    "n off by one (1658, refs intact)": (with_doc({**doc, "n": 1658}), 1, "refs: refs.json lists n=1658 (1657 entries); set rerun needs 1657"),
+    "missing refs.json (block removed)": (raw[:m.start()] + raw[m.end() + n:], 1, "refs.json: 0 FILE headers in the fetch"),
+    "came back with 0 (n=0, refs {})": (with_doc({**doc, "n": 0, "refs": {}}), 1, "refs: refs.json lists n=0 (0 entries); set rerun needs 1657"),
+    "one reference dropped (n=1656)": (drop_one(doc) and with_doc(drop_one(doc)), 1, "refs: refs.json lists n=1656 (1656 entries); set rerun needs 1657"),
+    "one reference's sha256 changed": (with_doc(other_sha(doc)), 1, "refs: refs.json is not the table's needed references"),
+    "refs.json not JSON": (raw[:m.start()] + b"== FILE refs.json sha256=" + hashlib.sha256(b"{x\n").hexdigest().encode() + b" bytes=3\n{x\n" + raw[m.end() + n:], 1, "refs: refs.json is not JSON"),
+}
+ok = 0
+for i, (name, (data, rc_want, text)) in enumerate(cases.items()):
+    p = work / f"case{i}.s.out"; p.write_bytes(data)
+    w = work / f"w{i}"; w.mkdir()
+    r = subprocess.run([sys.executable, "-B", str(gate), str(tree), str(p), PWN, str(w), "rerun"],
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    out = r.stdout + r.stderr
+    good = r.returncode == rc_want and text in out
+    ok += good
+    last = [l for l in out.splitlines() if l.startswith(("GATE-SCRIPT STOP", "refs PASS", "DEBUG_GATE"))]
+    print(f"{'OK  ' if good else 'FAIL'} {name}: rc={r.returncode} (want {rc_want}) :: {last[-1][:200] if last else out[-200:]}")
+print(f"PLANTED: {ok} of {len(cases)} as expected")
+sys.exit(0 if ok == len(cases) else 1)
