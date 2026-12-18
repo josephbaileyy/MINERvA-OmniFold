@@ -887,16 +887,45 @@ def check_seeds139(table: dict, members: list[dict], wrapper: Path) -> None:
     if not m or v["done"] != f"{m[1]}/main/task-0/S1seed45_b1_j101/ensemble_data.done" or marker is None \
             or v.get("sha256") != hashlib.sha256(marker).hexdigest():
         raise Refused(f"the seeds139 validation is not the done marker {fetch} dumps for its PW")
-    seeds = json.loads(plain_committed(wrapper, f"{PKG}/tables/arrays-a-seeds.json",
-                                       sums_digest(wrapper, "arrays-a-seeds.json"), "the committed seeds table"))
+    tsha = sums_digest(wrapper, "arrays-a-seeds.json")
+    seeds = json.loads(plain_committed(wrapper, f"{PKG}/tables/arrays-a-seeds.json", tsha, "the committed seeds table"))
     want_code = {**obj(obj((seeds.get("members") or [{}])[0]).get("code_sha256")), SA139_STAGE1[0]: SA139_STAGE1[1]}
+    # read 1 of the seeds139 package, BLOCKER 1: the ONE class gate the generator ran, re-run here on the committed
+    # fetch (every element, every member's chain, every repeat's bitwise comparison), so no table whose fetch fails it
+    # can launch; the seeds139 producer is the seeds table's
+    if table.get("producer_commit") != seeds.get("producer_commit"):
+        raise Refused("the seeds139 table's producer is not the seeds table's")
+    snames = [obj(x).get("name") for x in seeds.get("members") or []]
+    apins = {n: obj(obj(x).get("inputs_sha256")).get(f"{PKG}/tables/attempts/{n}/argv.json")
+             for n, x in zip(snames, seeds.get("members") or [])}
+    per = obj(obj(json.loads((wrapper / PKG / "plan.json").read_bytes()).get("classes")).get("seeds")).get("members_per_task")
+    try:
+        gate = cp.seeds_class_gate(plain_committed(wrapper, fetch, v["fetch_sha256"], "the seeds135 fetch"), snames, per,
+                                   tsha, str(seeds.get("producer_commit")), SA139_FIX[1], apins,
+                                   str(obj(seeds.get("table")).get("path")))
+    except cp.GateRefused as exc:
+        raise Refused(f"the seeds135 class gate on {fetch}: {exc}") from None
+    if gate["pw"] != m[1]:
+        raise Refused("the seeds135 class gate's PW is not the validation's")
+    # read 1, MAJOR 5: every member's cmd is EXACTLY the class's (its canonical argv path, --dtype, every pin), so the
+    # table step's canonical argv file is the first member's verified bytes
+    iref, rref = obj(table.get("input_manifest")), obj(table.get("roster"))
+    iroots = [x for r in SA139_ROOTS for x in ("--input-root", r)]
+    head = fixval_free_head(table)
+    for mem in members:
+        want_cmd = [*head, "--writer", "s5p_numerics", "--argv-json", f"{{W}}/{SD139_ATT}/{mem.get('name')}/argv.json",
+                    "--table", "{TABLE}", "--dtype", "float32", "--out", "{OUT}", "--out-root", "{ROOT}",
+                    "--definition", "139", "--reference-free", "--input-manifest", f"{{W}}/{SA139_INPUTS}",
+                    "--expect-input-manifest-sha256", iref.get("sha256"), "--validation", v["done"],
+                    "--expect-validation-sha256", v["sha256"], "--roster", f"{{W}}/{SD139_ROSTER}",
+                    "--expect-roster-sha256", rref.get("sha256"), *iroots, "--producer-repo", "{PROD}"]
+        if mem.get("cmd") != want_cmd:
+            raise Refused(f"{mem.get('name')}: its cmd is not the class's exact command")
     if [m.get("name") for m in members] != SD139_NAMES:
         raise Refused("the seeds139 members are not S1seed{s}_b{b}_j{100+b}, s = 45, 48, 51, 54, b = 1..20, in order")
     for name, m in zip(SD139_NAMES, members):
         seed, b = int(name[len("S1seed"):name.index("_")]), int(name.split("_b")[1].split("_j")[0])
         cmd = m["cmd"]
-        if "s5p_numerics" != option_once(cmd, "--writer"):
-            raise Refused(f"{name}: its cmd's --writer is not s5p_numerics")
         argv = json.loads(plain_committed(wrapper, option_once(cmd, "--argv-json")[4:], m["task_argv_sha256"],
                                           f"{name}'s argv.json"))
         if [f"--pairs={b}:{100 + b}"] != [t for t in argv if str(t).startswith("--pairs")]:

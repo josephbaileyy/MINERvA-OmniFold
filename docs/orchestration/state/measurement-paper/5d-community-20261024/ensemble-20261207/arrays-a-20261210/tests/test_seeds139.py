@@ -19,6 +19,7 @@ is the REAL repository's history at BASE. Expected values are computed here from
   and the table step are the generator's.
 """
 import copy
+import functools
 import hashlib
 import io
 import json
@@ -73,12 +74,25 @@ def need_history(case):
         case.skipTest(f"{REPO} lacks {MISSING}")
 
 
+@functools.lru_cache(maxsize=None)
 def show(path, commit=BASE):
+    """the repository's bytes at ``commit`` (cached: bytes are immutable; the fixtures read the same files per member)"""
     return tsa.show(path, commit)
 
 
 def seeds_table():
     return json.loads(show(SEEDS_TABLE))
+
+
+@functools.lru_cache(maxsize=None)
+def _pins():
+    return {m["name"]: [v for k, v in m["inputs_sha256"].items() if k.endswith(f"/tables/attempts/{m['name']}/argv.json")][0]
+            for m in seeds_table()["members"]}
+
+
+@functools.lru_cache(maxsize=None)
+def _meta_code():
+    return json.dumps(json.loads(str(np.load(io.BytesIO(show(member0()["reference"])), allow_pickle=False)["meta"]))["code_sha256"])
 
 
 def member0():
@@ -94,13 +108,18 @@ def argv_rel():
 
 
 def digests():
+    return json.loads(_digests())
+
+
+@functools.lru_cache(maxsize=None)
+def _digests():
     out = {Path(p).name: sha(show(p)) for p in ("nd-unfolding/ensemble/ensemble_data.py",
                                                 "nd-unfolding/ensemble/ensemble_common.py")}
     names = subprocess.run(["git", "-C", str(REPO), "ls-tree", "--name-only", BASE, "nd-unfolding/ensemble/fixval/"],
                            capture_output=True, text=True, check=True).stdout.split()
     out.update({f"fixval/{Path(p).name}": sha(show(p)) for p in names
                 if p.endswith(".py") and not Path(p).name.startswith("test_")})
-    return out
+    return json.dumps(out)
 
 
 def executed_want():
@@ -111,63 +130,126 @@ def node(kind, t, i):
     return f"nid{(100 if kind == 'main' else 200) + 10 * t + i:03d}"
 
 
-def run_doc(**over):
-    """the cited member's fix-validation run.json (as test_setA139.run_doc, for the seeds' first member)"""
+def argv_pin(name):
+    return _pins()[name]
+
+
+def group_of(name):
+    i = NAMES.index(name)
+    return i // PER, i % PER
+
+
+def main_node(name):
+    t, i = group_of(name)
+    return node("main", t, i % 4)
+
+
+def run_doc(name=VAL, **over):
+    """a member's fix-validation run.json, its fields as ensemble_data / ens_data_fix write them (the cited member's
+    as test_setA139.run_doc)"""
     fix = json.loads(show(mt.FIX_FILES))
     m = member0()
-    asha = m["inputs_sha256"][argv_rel()]
-    meta = json.loads(str(np.load(io.BytesIO(show(m["reference"])), allow_pickle=False)["meta"]))
+    asha = argv_pin(name)
     bind = {"pass": True, "kind": "fix-validation",
             "fix": {"path": f"{PWABS}/deploy/wrapper/{mt.FIX_FILES}", "sha256": sha(show(mt.FIX_FILES)),
                     "pr": fix["pr"], "head": fix["head"], "files": fix["files"]},
             "completeness_check": {"argv_sha256": asha}}
     bind.update(over.pop("bind", {}))
-    run = {"verdict": "PASS", "mode": "reproduction", "definition": "135", "writer": "s5p_numerics",
+    run = {"verdict": "PASS", "mode": "reproduction", "definition": "135", "writer": "s5p_numerics", "stem": name,
            "reference": f"{PWABS}/deploy/wrapper/{m['reference']}", "reference_sha256": m["reference_sha256"],
-           "reference_code_sha256": meta["code_sha256"], "node": node("main", 0, 0), "table": kin(),
+           "reference_code_sha256": json.loads(_meta_code()), "node": main_node(name), "table": kin(), "table_sha256": KS,
            "data_classes": ["C_seed"], "task_argv": json.loads(show(argv_rel())), "task_argv_sha256": asha,
-           "controls": {"C-BIND": bind}, "wrapper_code_sha256": digests(),
+           "controls": {"C-BIND": bind, "C-PINS": {"pass": True}, "C-REHASH": {"pass": True}},
+           "wrapper_code_sha256": digests(),
            "code": {f"{PWABS}/deploy/producer-{PROD}/{k}": v for k, v in executed_want().items()}}
     run.update(over)
     return run
 
 
+KS = "d" * 64                                                 # the first step's kinematics table digest
+
+
+def col(name):
+    return f"product/ensemble-columns/{name}.w.npz"
+
+
+def uni(name):
+    return f"product/ensemble-union/{name}.union.npz"
+
+
+def refs():
+    table = show(SEEDS_TABLE)
+    tref = {"path": f"{PWABS}/tables/arrays-a-seeds.json", "sha256": sha(table)}
+    plan = {"path": f"{PWABS}/deploy/wrapper/{mt.HERE}/plan.json", "sha256": sha(show(f"{mt.HERE}/plan.json"))}
+    return tref, plan
+
+
+def preflight_doc():
+    tref, plan = refs()
+    return {"pass": "preflight", "pass_all": True, "table": tref, "plan": plan,
+            "gates": {"debug_run": {"pass": True, "path": "x/debug-run.json", "sha256": "e" * 64,
+                                    "job": {"pass": True, "job": "99"}}}}
+
+
+def dump(d):
+    return d if isinstance(d, bytes) else json.dumps(d, indent=1, sort_keys=True).encode() + b"\n"
+
+
+def pref(pf=None):
+    return {"pass": True, "job": "99", "sha256": sha(dump(pf if pf is not None else preflight_doc()))}
+
+
+def first_doc():
+    tref, plan = refs()
+    return {"pass": "first", "pass_all": True, "table": tref, "plan": plan, "preflight": pref(),
+            "table_step": {"rc": 0, "sha256": KS}}
+
+
 def element_recs():
     """{PW path: record} for main and repeat task-0..4, as run_arrays_a writes them"""
-    table = show(SEEDS_TABLE)
-    base = {"schema": "ensemble-arrays-a-run/1", "class": "seeds",
-            "table": {"path": f"{PWABS}/tables/arrays-a-seeds.json", "sha256": sha(table)}, "producer_commit": PROD,
-            "deploy_commit": BASE,
-            "plan": {"path": f"{PWABS}/deploy/wrapper/{mt.HERE}/plan.json", "sha256": sha(show(f"{mt.HERE}/plan.json"))},
-            "preflight": {"job": "100", "pass": True}, "kinematics_table": {"path": kin(), "sha256": "d" * 64},
-            "pass_all": True}
+    tref, plan = refs()
+    base = {"schema": "ensemble-arrays-a-run/1", "class": "seeds", "table": tref, "producer_commit": PROD,
+            "deploy_commit": BASE, "plan": plan, "preflight": pref(),
+            "kinematics_table": {"path": kin(), "sha256": KS}, "pass_all": True}
     row = {"rc": 0, "verdict": "PASS", "checks": {"pass": True}}
     out = {}
     for t in range(5):
         group = NAMES[t * PER:(t + 1) * PER]
         out[f"main/task-{t}/arrays-run.json"] = {
-            **base, "task": t, "pass": "main", "node": "nid000", "members": group,
+            **base, "task": t, "pass": "main", "node": "nid000", "members": group, "slurm_job": str(1000 + t),
             "attempts": {n: {**row, "node": node("main", t, i % 4)} for i, n in enumerate(group)}}
         w = group[0]
         out[f"repeat/task-{t}/arrays-run.json"] = {
-            **base, "task": t, "pass": "repeat", "node": "nid009", "members": [w],
+            **base, "task": t, "pass": "repeat", "node": "nid009", "members": [w], "slurm_job": str(2000 + t),
             "attempts": {w: {**row, "node": node("repeat", t, 0)}},
-            "c_repeat": {"pass": True, "attempts": {w: {"pass": True, "nodes": [node("main", t, 0), node("repeat", t, 0)],
-                                                        "bitwise": {f"product/ensemble-columns/{w}.w.npz": [BW, BW]}}}}}
+            "c_repeat": {"pass": True, "attempts": {w: {
+                "pass": True, "jobs": [str(1000 + t), str(2000 + t)], "steps": [[0, "PASS"], [0, "PASS"]],
+                "nodes": [node("main", t, 0), node("repeat", t, 0)],
+                "bitwise": {col(w): [sha(col(w)), sha(col(w))], uni(w): [sha(uni(w)), sha(uni(w))]}}}}}
     return out
 
 
-def records(run=None, done=None, sums=None, elements=None, drop=()):
-    dump = lambda d: d if isinstance(d, bytes) else json.dumps(d, indent=1, sort_keys=True).encode() + b"\n"  # noqa: E731
-    run_b = dump(run if run is not None else run_doc())
-    listed = {BITWISE: BW, "run.json": sha(run_b)}
+def member_files(name, run=None, done=None, sums=None):
+    where = f"main/task-{group_of(name)[0]}/{name}"
+    run_b = dump(run if run is not None else run_doc(name))
+    listed = {col(name): sha(col(name)), uni(name): sha(uni(name)), "run.json": sha(run_b)}
     sums_b = sums if sums is not None else "".join(f"{v}  {k}\n" for k, v in sorted(listed.items())).encode()
     done_d = done if done is not None else {"schema": "ensemble-data/1", "verdict": "PASS", "products": listed,
                                             "sha256sums": "SHA256SUMS", "sha256sums_sha256": sha(sums_b)}
-    files = {"tables/arrays-a-seeds.json": show(SEEDS_TABLE), f"main/task-0/{VAL}/run.json": run_b,
-             f"main/task-0/{VAL}/SHA256SUMS": sums_b, f"main/task-0/{VAL}/ensemble_data.done": dump(done_d),
-             "logs/ensarra_main_see_1_0.out": f"wave 1: {VAL}=rc0\n".encode()}
+    return {f"{where}/run.json": run_b, f"{where}/SHA256SUMS": sums_b, f"{where}/ensemble_data.done": dump(done_d)}
+
+
+def records(run=None, done=None, sums=None, elements=None, drop=(), runs=None, extra=None):
+    """the PW's files; ``run``/``done``/``sums`` replace the cited member's, ``runs`` {member: run.json} others'"""
+    files = {"tables/arrays-a-seeds.json": show(SEEDS_TABLE), "preflight/preflight.json": dump(preflight_doc()),
+             "first/arrays-run.json": dump(first_doc()), "logs/ensarra_main_see_1_0.out": f"wave 1: {VAL}=rc0\n".encode()}
+    for n in NAMES:
+        if n == VAL:
+            files.update(member_files(n, run, done, sums))
+        else:
+            files.update(member_files(n, (runs or {}).get(n)))
     files.update({k: dump(v) for k, v in (elements if elements is not None else element_recs()).items()})
+    files.update(extra or {})
     return {k: v for k, v in files.items() if k not in drop}
 
 
@@ -185,6 +267,40 @@ def build(raw=None):
         return real(repo, commit, path, binary=binary)
     with unittest.mock.patch.object(mt.mpt, "show", fake):
         return mt.build_seeds139(str(REPO), BASE, PROD, validation_fetch=FETCH)
+
+
+OLD_DEPLOY = "98b6082f2df8a69f44325faf926264c98471d47c"   # 12-11: the seeds' 16-wide plan, an EARLIER seeds table
+
+
+def done_fail():
+    f = member_files(VAL)
+    done = json.loads(f[f"main/task-0/{VAL}/ensemble_data.done"])
+    return {**done, "verdict": "FAIL"}
+
+
+def no_union():
+    """another member's SHA256SUMS without its union file, its marker's products and digest kept coherent"""
+    name = NAMES[4 * PER + 7]
+    where = f"main/task-4/{name}"
+    files = records()
+    run_b = files[f"{where}/run.json"]
+    listed = {col(name): sha(col(name)), "run.json": sha(run_b)}
+    sums_b = "".join(f"{v}  {k}\n" for k, v in sorted(listed.items())).encode()
+    files[f"{where}/SHA256SUMS"] = sums_b
+    files[f"{where}/ensemble_data.done"] = dump({"schema": "ensemble-data/1", "verdict": "PASS", "products": listed,
+                                                "sha256sums": "SHA256SUMS", "sha256sums_sha256": sha(sums_b)})
+    return files
+
+
+def on_deploy(deploy):
+    """every record at ``deploy``, on its plan (by sha256), coherently"""
+    plan = {**refs()[1], "sha256": sha(show(f"{mt.HERE}/plan.json", deploy))}
+    pf = {**preflight_doc(), "plan": plan}
+    pr = {"pass": True, "job": "99", "sha256": sha(dump(pf))}
+    return records(extra={"preflight/preflight.json": dump(pf),
+                          "first/arrays-run.json": dump({**first_doc(), "plan": plan, "preflight": pr})},
+                   elements={k: {**v, "deploy_commit": deploy, "plan": plan, "preflight": pr}
+                             for k, v in element_recs().items()})
 
 
 class Builder(unittest.TestCase):
@@ -256,39 +372,125 @@ class Builder(unittest.TestCase):
         self.assertEqual(self.table["validations"]["seeds"]["fetch_sha256"], sha(self.raw))
 
     def test_an_incomplete_or_wrong_pw_refuses(self):
-        """condition (3): an incomplete PW is a STOP (the generator refuses), never a re-run"""
+        """condition (3): an incomplete PW is a STOP (the generator refuses), never a re-run; read 1 of the seeds139
+        package: every element, every member's chain and every repeat's bitwise comparison is evidence (BLOCKER 2),
+        the cited run is checked against what it binds (MAJOR 4); each case FOR its own check"""
         el = element_recs()
-        m0, r2 = el["main/task-0/arrays-run.json"], el["repeat/task-2/arrays-run.json"]
-        TASK = "is not a seeds PASS of"
+        m0, r2, r3 = (el[k] for k in ("main/task-0/arrays-run.json", "repeat/task-2/arrays-run.json",
+                                       "repeat/task-3/arrays-run.json"))
+        w2, w3, far = NAMES[2 * PER], NAMES[3 * PER], NAMES[4 * PER + 7]
+        TASK = "is not a seeds PASS of the table"
+        CR, BW_ = "is no C-REPEAT PASS", "did not compare its column and union files"
+
+        def rep(r, w, **row):
+            return {**r, "c_repeat": {"pass": True, "attempts": {w: {**r["c_repeat"]["attempts"][w], **row}}}}
+
+        def with_el(k, rec):
+            return records(elements=dict(el, **{k: rec}))
         no_rep = {k: v for k, v in el.items() if k != "repeat/task-4/arrays-run.json"}
         short = dict(el, **{"main/task-3/arrays-run.json": {**el["main/task-3/arrays-run.json"], "attempts": {
             k: v for k, v in list(el["main/task-3/arrays-run.json"]["attempts"].items())[:-1]}}})
         failed = copy.deepcopy(el)
         failed["main/task-1/arrays-run.json"]["attempts"][NAMES[PER + 5]]["verdict"] = "FAIL"
+        pf_other = dict(preflight_doc(), pass_all=False)
         cases = {
-            "a repeat element missing": (records(elements=no_rep), "its element records are"),
+            "a repeat element missing": (records(elements=no_rep), "the element records are"),
             "a main element short one member": (records(elements=short), "attempted"),
             "a member not PASS": (records(elements=failed), "is not rc 0, PASS"),
-            "main 0 not pass_all": (records(elements=dict(el, **{"main/task-0/arrays-run.json": {**m0, "pass_all": False}})),
-                                    TASK),
-            "repeat 2 another producer": (records(elements=dict(el, **{"repeat/task-2/arrays-run.json": {
-                **r2, "producer_commit": "e" * 40}})), TASK),
-            "repeat 2 C-REPEAT fail": (records(elements=dict(el, **{"repeat/task-2/arrays-run.json": {
-                **r2, "c_repeat": {**r2["c_repeat"], "pass": False}}})), "C-REPEAT PASS"),
-            "repeat 2 on main's node": (records(elements=dict(el, **{"repeat/task-2/arrays-run.json": {
-                **r2, "attempts": {NAMES[2 * PER]: {**r2["attempts"][NAMES[2 * PER]], "node": node("main", 2, 0)}},
-                "c_repeat": {"pass": True, "attempts": {NAMES[2 * PER]: {
-                    **r2["c_repeat"]["attempts"][NAMES[2 * PER]], "nodes": [node("main", 2, 0)] * 2}}}}})),
-                "C-REPEAT PASS"),
+            "main 0 not pass_all": (with_el("main/task-0/arrays-run.json", {**m0, "pass_all": False}), TASK),
+            "repeat 2 another producer": (with_el("repeat/task-2/arrays-run.json", {**r2, "producer_commit": "e" * 40}), TASK),
+            "repeat 2 in no Slurm job": (with_el("repeat/task-2/arrays-run.json", {**r2, "slurm_job": None}), TASK),
+            "no preflight record": (records(drop=("preflight/preflight.json",)), "dumps no preflight/preflight.json"),
+            "the preflight not PASS (every record its digest)": (
+                records(extra={"preflight/preflight.json": dump(pf_other)},
+                        elements={k: {**v, "preflight": pref(pf_other)} for k, v in el.items()}),
+                "preflight/preflight.json is not a PASS"),
+            "every element on another preflight digest": (records(elements={k: {**v, "preflight": {**v["preflight"],
+                "sha256": "0" * 64}} for k, v in el.items()}), TASK),
+            "no first record": (records(drop=("first/arrays-run.json",)), "dumps no first/arrays-run.json"),
+            "every element on a kinematics table the first step did not make": (records(elements={
+                k: {**v, "kinematics_table": {"path": kin(), "sha256": "e" * 64}} for k, v in el.items()}), TASK),
+            "repeat 2 C-REPEAT fail": (with_el("repeat/task-2/arrays-run.json", {**r2, "c_repeat": {**r2["c_repeat"],
+                                                                                                    "pass": False}}), CR),
+            "repeat 2 on main's node": (with_el("repeat/task-2/arrays-run.json", rep(
+                {**r2, "attempts": {w2: {**r2["attempts"][w2], "node": node("main", 2, 0)}}}, w2,
+                nodes=[node("main", 2, 0)] * 2)), CR),
+            "repeat 2's C-REPEAT of other jobs": (with_el("repeat/task-2/arrays-run.json", rep(r2, w2, jobs=["1", "2"])), CR),
+            "repeat 3 compared nothing": (with_el("repeat/task-3/arrays-run.json", rep(r3, w3, bitwise={})), BW_),
+            "repeat 3 compared only its column": (with_el("repeat/task-3/arrays-run.json", rep(r3, w3, bitwise={
+                col(w3): [sha(col(w3))] * 2})), BW_),
+            "repeat 3 compared digests that are not its SHA256SUMS'": (with_el("repeat/task-3/arrays-run.json", rep(
+                r3, w3, bitwise={col(w3): ["e" * 64] * 2, uni(w3): [sha(uni(w3))] * 2})), BW_),
             "no run.json": (records(drop=(f"main/task-0/{VAL}/run.json",)), "a fetch that dumps a seeds PW's member records"),
+            "another member's run.json absent": (records(drop=(f"main/task-4/{far}/run.json",)), f"main/task-4/{far}/run.json"),
+            "another member's run not PASS": (records(runs={far: run_doc(far, verdict="FAIL")}), "'verdict'"),
+            "another member's run another stem": (records(runs={far: run_doc(far, stem=VAL)}), "'stem'"),
+            "another member's argv not its table pin": (records(runs={far: run_doc(far, task_argv_sha256="b" * 64)}),
+                                                        "'argv'"),
+            "the cited run on other table bytes": (records(run=run_doc(table_sha256="e" * 64)), "'table'"),
+            "the cited run with a failed control": (records(run=run_doc(controls={**run_doc()["controls"],
+                                                                                  "C-REHASH": {"pass": False}})), "'controls'"),
+            "the cited task argv not the committed argv (digests claimed)": (
+                records(run=run_doc(task_argv=[*run_doc()["task_argv"], "--iters=1"])), "'task argv'"),
             "run.json definition 139": (records(run=run_doc(definition="139")), "'definition'"),
             "run.json another class": (records(run=run_doc(data_classes=["C_stat set A"])), "'class'"),
             "run.json another node": (records(run=run_doc(node="nid077")), "'node'"),
-            "done not PASS": (records(done={"schema": "ensemble-data/1", "verdict": "FAIL"}), "'done chain'"),
+            "the cited run's wrapper not the deploy's": (records(run=run_doc(wrapper_code_sha256={
+                **digests(), "ensemble_data.py": "0" * 64})), "'wrapper'"),
+            "done not PASS (its chain intact)": (records(done=done_fail()), "the done chain does not hold"),
+            "another member's union product unlisted (its chain intact)": (no_union(), "lists no column or no union product"),
+            "another member's C-BIND not a fix validation": (records(runs={far: run_doc(far, bind={"kind": "c-bind"})}),
+                                                             "'C-BIND'"),
+            "the first step not pass_all": (records(extra={"first/arrays-run.json": dump({**first_doc(), "pass_all": False})}),
+                                            "first/arrays-run.json is not a PASS"),
+            "the deploy holds another seeds table": (on_deploy(OLD_DEPLOY), "does not hold the committed seeds table"),
+            "the records on a plan the deploy does not hold": (records(
+                extra={"preflight/preflight.json": dump({**preflight_doc(), "plan": {**refs()[1], "sha256": "0" * 64}}),
+                       "first/arrays-run.json": dump({**first_doc(), "plan": {**refs()[1], "sha256": "0" * 64},
+                                                      "preflight": {**pref(), "sha256": sha(dump({**preflight_doc(),
+                                                          "plan": {**refs()[1], "sha256": "0" * 64}}))}})},
+                elements={k: {**v, "plan": {**refs()[1], "sha256": "0" * 64},
+                              "preflight": {**pref(), "sha256": sha(dump({**preflight_doc(),
+                                                                          "plan": {**refs()[1], "sha256": "0" * 64}}))}}
+                          for k, v in el.items()}), "is not the one the records name"),
+            "a production-named PW with the debug marker": (records(extra={"ENS-DEBUG-PW.json": b"{}\n"}), "debug PW"),
         }
         for what, (files, why) in cases.items():
             with self.subTest(what=what):
                 self.refuses(fetched(files), why)
+
+    def test_the_executed_set_is_rehashed_at_the_producer(self):
+        """read 1 MAJOR 6: one executed file whose bytes at the producer are not its pin refuses (the stage-1 inspect pin,
+        which the frozen guard does not re-hash)"""
+        real = mt.mpt.show
+
+        def fake(repo, commit, path, binary=False):
+            if path == FETCH:
+                return self.raw if binary else self.raw.decode()
+            if commit == PROD and path == STAGE1 and sys._getframe(1).f_code.co_name in ("seeds_validation", "<dictcomp>"):
+                return b"not the pinned bytes\n" if binary else "not the pinned bytes\n"
+            return real(repo, commit, path, binary=binary)
+        with unittest.mock.patch.object(mt.mpt, "show", fake):
+            with self.assertRaises(mt.Refused) as cm:
+                mt.build_seeds139(str(REPO), BASE, PROD, validation_fetch=FETCH)
+        self.assertIn(f"re-hashed at {PROD} is not its 11 pins", str(cm.exception))
+
+    def test_the_fetch_must_end_with_a_manifest_of_its_evidence(self):
+        """read 1 MINOR 7: a manifest that does not list a dumped block at its sha256, a tail-forged manifest header,
+        or a missing footer refuses (cp.fetch_complete, which the class gate runs)"""
+        raw = self.raw
+        _, blocks, end = mt.cp.fetch_sections(raw)
+        mt.cp.fetch_complete(raw, end, blocks)
+        row = f"{sha(blocks[f'main/task-0/{VAL}/run.json'])}\t".encode()
+        cases = {"a block's manifest row at another digest": raw.replace(row, b"0" * 64 + b"\t", 1),
+                 "no footer": raw[:raw.rindex(b"end=")],
+                 "a forged manifest header then a row-less tail": raw.replace(b"\nend=", b"\n== MANIFEST (every file under "
+                                                                               b"PW except the deploy; forged)\nend=", 1)}
+        for what, bad in cases.items():
+            with self.subTest(what=what):
+                with self.assertRaises(mt.cp.GateRefused):
+                    mt.cp.fetch_complete(bad, end, blocks)
+        self.refuses(cases["a block's manifest row at another digest"], "does not list")      # the gate runs it
 
     def test_a_setA_pw_is_not_a_seeds_validation(self):
         self.refuses(fetched(pwname="ensemble-arraysa-setA-20261218T000000Z"), "names no seeds production PW")
@@ -324,7 +526,7 @@ class Driver(unittest.TestCase):
             (self.w / rel).write_text(text)
         (self.w / FETCH).parent.mkdir(parents=True, exist_ok=True)
         (self.w / FETCH).write_bytes(self.raw)
-        for rel in (INPUTS139, mt.FIX_FILES, SEEDS_TABLE, f"{REL}/tables/SHA256SUMS"):
+        for rel in (INPUTS139, mt.FIX_FILES, SEEDS_TABLE, f"{REL}/tables/SHA256SUMS", f"{REL}/plan.json"):
             (self.w / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.w / rel).write_bytes(show(rel))
 
@@ -449,11 +651,40 @@ class Driver(unittest.TestCase):
             for m in ms(t):
                 m["cmd"][m["cmd"].index("--writer") + 1] = "s5p_universe"
 
+        def argv_copy(t):                               # read 1 MAJOR 5: the table step's canonical file left behind
+            m0 = t["members"][0]
+            src = f"{mt.ATT_SD139}/{m0['name']}/argv.json"
+            dst = f"{mt.ATT_SD139}/copy/argv.json"
+            (self.w / dst).parent.mkdir(parents=True, exist_ok=True)
+            (self.w / dst).write_bytes((self.w / src).read_bytes())
+            m0["cmd"][m0["cmd"].index(f"{{W}}/{src}")] = f"{{W}}/{dst}"
+            m0["inputs_sha256"][dst] = m0["inputs_sha256"].pop(src)
+
+        def producer_other(t):
+            t["producer_commit"] = "e" * 40
+            for m in ms(t):
+                m["producer_commit"] = "e" * 40
+
+        def dtype64(t):
+            m0 = t["members"][0]
+            m0["cmd"][m0["cmd"].index("--dtype") + 1] = "float64"
+
+        def gate_fails(t):                              # the fetch re-made without repeat task 4, committed in its place
+            raw = fetched(records(elements={k: v for k, v in element_recs().items()
+                                            if k != "repeat/task-4/arrays-run.json"}))
+            (self.w / FETCH).write_bytes(raw)
+            t["validations"]["seeds"]["fetch_sha256"] = sha(raw)
+
         def no_make_table(t):
             t["table"]["cmd"] = [x for x in t["table"]["cmd"] if x != "--make-table"]
 
         def pair_other(t):                              # member 0 runs pair 2:102 (its template unchanged)
             self.repin(t, lambda n, a: [("--pairs=2:102" if x == "--pairs=1:101" else x) for x in a])
+
+        def seed48_template(t):                         # read 1 MINOR 8: a valid template, but another seed's
+            other = json.loads((self.w / f"{mt.ATT_SD139}/S1seed48_b1_j101/argv.json").read_text())
+            self.repin(t, lambda n, a: [("--pairs=1:101" if x.startswith("--pairs=") else x) for x in other]
+                       if n == VAL else a)
 
         def template_other(t):                          # every member's argv one token longer
             self.repin(t, lambda n, a: [*a, "--verbose"])
@@ -465,6 +696,9 @@ class Driver(unittest.TestCase):
                 "not a seeds production PW's main task-0"),
             "the validation another member": (validation_to(f"{PWABS}/main/task-1/S1seed48_b1_j101/ensemble_data.done"),
                                               "not a seeds production PW's main task-0"),
+            "the validation another member of task 0": (validation_to(f"{PWABS}/main/task-0/S1seed45_b2_j102/ensemble_data.done"),
+                                                        "not a seeds production PW's main task-0"),
+            "member 0 on seed 48's template with its own pair (repinned)": (seed48_template, "frozen template"),
             "the validation under another seeds PW": (validation_to(
                 f"/pscratch/sd/j/josephrb/ensemble-arraysa-seeds-20261217T000000Z/main/task-0/{VAL}/ensemble_data.done"),
                 "not the done marker"),
@@ -476,7 +710,12 @@ class Driver(unittest.TestCase):
             "the fix record moved coherently": (fix_moved, "fix record is not"),
             "the roster moved coherently": (roster_moved, "roster or input manifest is not the class's"),
             "an extra read under the roots": (extra_read, "reads are not exactly"),
-            "another writer in every cmd": (writer_other, "--writer is not s5p_numerics"),
+            "another writer in every cmd": (writer_other, "is not the class's exact command"),
+            "member 0's argv a byte-identical copy elsewhere (repinned)": (argv_copy, "is not the class's exact command"),
+            "member 0 at --dtype float64": (dtype64, "is not the class's exact command"),
+            "the table and every member at another producer": (producer_other, "producer is not the seeds table's"),
+            "a fetch whose class gate fails (repeat 4 missing), the cited marker unchanged": (
+                gate_fails, "the seeds135 class gate"),
             "the table step without --make-table": (no_make_table, "--make-table"),
             "member 0 another pair, repinned": (pair_other, "is not the one pair 1:101"),
             "every argv off its template, repinned": (template_other, "frozen template"),

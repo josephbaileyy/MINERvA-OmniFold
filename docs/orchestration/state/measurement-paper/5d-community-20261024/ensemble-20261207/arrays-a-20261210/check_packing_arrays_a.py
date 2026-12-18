@@ -514,6 +514,224 @@ def check(text):
     return ok, lines, checked
 
 
+# --------------------------------------------------------------------- the seeds135 class gate (seeds139's validation)
+#: read 1 of the seeds139 package (BLOCKER 1, 2): the generator (make_arrays_a_tables.seeds_validation) AND the driver
+#: (run_arrays_a.check_seeds139) run this ONE gate over the committed fetch of the seeds135 production PW, so a table
+#: whose fetch would fail the class gate cannot launch. Pure: it reads only the fetch's bytes and the values given.
+PKG_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210"
+SEEDS_PW_RE = re.compile(r"/pscratch/sd/j/josephrb/ensemble-arraysa-seeds-[0-9]{8}T[0-9]{6}Z")
+MANIFEST_HEAD = b"== MANIFEST (every file under PW except the deploy"
+MANIFEST_ROW = re.compile(rb"([0-9a-f]{64}|[a-z][a-z0-9-]*)\t([0-9]+)\t(.+)")
+FOOTER = re.compile(rb"end=\S+ rc=0")
+
+
+class GateRefused(Exception):
+    pass
+
+
+def strict_json(raw: bytes, what: str):
+    """JSON with no repeated key and no NaN/Infinity (the generator's strict_json, for the gate's own reads)."""
+    def pairs(kv):
+        keys = [k for k, _ in kv]
+        if len(keys) != len(set(keys)):
+            raise GateRefused(f"{what}: a repeated JSON key")
+        return dict(kv)
+
+    def const(c):
+        raise GateRefused(f"{what}: the JSON constant {c}")
+    try:
+        return json.loads(raw, object_pairs_hook=pairs, parse_constant=const)
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise GateRefused(f"{what}: not JSON ({exc})") from None
+
+
+def fetch_complete(raw: bytes, end: int, blocks: dict) -> None:
+    """read 1 MINOR 7: the fetch ENDED. After the evidence region, the LAST top-level manifest header is followed only by
+    manifest rows and the last line ``end=... rc=0``, and the manifest lists every dumped block at its sha256 (a log
+    tail can print the header's words, but not a manifest that agrees with the evidence it never saw)."""
+    lines = raw[end:].split(b"\n")
+    if not raw.endswith(b"\n") or lines[-1] != b"" or not FOOTER.fullmatch(lines[-2]):
+        raise GateRefused("the fetch did not end (a last line end=... rc=0)")
+    heads = [i for i, l in enumerate(lines) if l.startswith(MANIFEST_HEAD)]
+    if not heads:
+        raise GateRefused("the fetch printed no manifest")
+    rows = {}
+    for l in lines[heads[-1] + 1:-2]:
+        m = MANIFEST_ROW.fullmatch(l)
+        if not m:
+            raise GateRefused(f"a manifest line is not a row: {l[:80]!r}")
+        rows[m[3].decode("utf-8", "replace")] = m[1].decode()
+    bad = sorted(p for p, b in blocks.items() if rows.get(p) != hashlib.sha256(b).hexdigest())
+    if bad:
+        raise GateRefused(f"the manifest does not list {bad[0]} at its block's sha256 ({len(bad)} such)")
+
+
+def parse_sums(raw: bytes) -> dict:
+    """ensemble_common.parse_sums (sorted ``<sha256>  <path>`` lines, LF, no repeats), for the gate's own reads."""
+    try:
+        text = raw.decode("ascii")
+    except UnicodeDecodeError:
+        raise GateRefused("SHA256SUMS is not ASCII") from None
+    if not text.endswith("\n") or "\r" in text:
+        raise GateRefused("SHA256SUMS is not LF-terminated")
+    out = {}
+    for line in text[:-1].split("\n"):
+        digest, sep, path = line.partition("  ")
+        if not sep or not re.fullmatch(r"[0-9a-f]{64}", digest) or not path or path in out:
+            raise GateRefused(f"SHA256SUMS line {line!r} is malformed or repeated")
+        out[path] = digest
+    if list(out) != sorted(out):
+        raise GateRefused("SHA256SUMS is not sorted")
+    return out
+
+
+def seeds_class_gate(raw: bytes, names: list, per: int, table_sha: str, producer: str, fix_sha: str,
+                     argv_pins: dict, table_path: str) -> dict:
+    """The seeds135 class gate over ONE committed fetch of a seeds production PW. ``names``: the committed seeds
+    table's 80 members in order; ``per``: the plan's seeds members_per_task; ``argv_pins``: {member: its argv.json
+    digest in that table}; ``table_path``: the table's kinematics table path (``table/<file>``). Every check:
+
+    * the PW is the first line's, a production seeds PW; the fetch ended (fetch_complete); no ENS-DEBUG-PW.json;
+    * preflight/preflight.json: a PASS on the seeds table and the plan every element names; first/arrays-run.json: a
+      PASS on them with that preflight, its table step's sha256 the kinematics table every element names;
+    * the elements are exactly main and repeat task-0..n-1 (n = ceil(80 / per)), each a pass_all PASS of the table at
+      ``producer``, at ONE deploy commit, with ONE plan, preflight and kinematics table, and ONE Slurm job each;
+    * each main element's attempts exactly its members, each rc 0, PASS, checks PASS on a named node; each repeat
+      element exactly its main element's first member, and its C-REPEAT row a PASS of both steps, on the two element
+      jobs, on two different named nodes, comparing at least one ensemble-columns and one ensemble-union file bitwise,
+      every compared digest the member's own SHA256SUMS entry;
+    * EVERY member's done chain (marker PASS, SHA256SUMS at the marker's digest and equal to its products, run.json at
+      its listed digest) and run.json: PASS, reproduction, DEF 135, s5p_numerics, class C_seed, its own stem, EVERY
+      control PASS with C-BIND a fix validation of the fix at ``fix_sha``, its argv at its table pin (snapshot and
+      record), its attempt's node, the kinematics table by path AND sha256, both its column and union products listed.
+
+    Returns {"pw", "deploy", "plan", "kinematics", "runs": {member: run.json dict}, "sums": {member: sums},
+    "witness": {member: C-REPEAT row}}."""
+    try:
+        pre, blocks, end = fetch_sections(raw)
+    except Unreadable as exc:
+        raise GateRefused(str(exc)) from None
+    m = re.fullmatch(rb"host=\S+ start=\S+ PW=(\S+)", pre[0]) if pre else None
+    pw = m[1].decode() if m else ""
+    if not SEEDS_PW_RE.fullmatch(pw):
+        raise GateRefused("the fetch's first line names no seeds production PW")
+    fetch_complete(raw, end, blocks)
+    if "ENS-DEBUG-PW.json" in blocks:
+        raise GateRefused("the PW holds ENS-DEBUG-PW.json: a debug PW is no production evidence")
+    if not (isinstance(per, int) and not isinstance(per, bool) and per >= 1) or len(names) != len(set(names)) \
+            or not names or set(argv_pins) != set(names):
+        raise GateRefused("the seeds table's members, argv pins or members_per_task are malformed")
+    groups = [names[i:i + per] for i in range(0, len(names), per)]
+    expect = sorted(f"{k}/task-{t}/arrays-run.json" for k in ("main", "repeat") for t in range(len(groups)))
+    got = sorted(p for p in blocks if re.fullmatch(r"(main|repeat)/task-[0-9]+/arrays-run\.json", p))
+    if got != expect:
+        raise GateRefused(f"the element records are {got}, not {expect}")
+    tref = {"path": f"{pw}/tables/arrays-a-seeds.json", "sha256": table_sha}
+    load = lambda p: strict_json(blocks[p], p)                                  # noqa: E731
+    for p in ("preflight/preflight.json", "first/arrays-run.json"):
+        if p not in blocks:
+            raise GateRefused(f"the fetch dumps no {p}")
+    pf_raw = blocks["preflight/preflight.json"]
+    pf, first = load("preflight/preflight.json"), load("first/arrays-run.json")
+    head = load("main/task-0/arrays-run.json")
+    plan, deploy = head.get("plan"), head.get("deploy_commit")
+    if not (isinstance(deploy, str) and re.fullmatch(r"[0-9a-f]{40}", deploy) and isinstance(plan, dict)
+            and plan.get("path") == f"{pw}/deploy/wrapper/{PKG_REL}/plan.json"
+            and re.fullmatch(r"[0-9a-f]{64}", str(plan.get("sha256")))):
+        raise GateRefused("main element 0 names no deploy commit or no plan in the PW's deploy")
+    pgates = pf.get("gates") if isinstance(pf.get("gates"), dict) else {}
+    dbg = pgates.get("debug_run") if isinstance(pgates.get("debug_run"), dict) else {}
+    job = dbg.get("job") if isinstance(dbg.get("job"), dict) else {}
+    if not (pf.get("pass") == "preflight" and pf.get("pass_all") is True and pf.get("table") == tref
+            and pf.get("plan") == plan and dbg.get("pass") is True and job.get("pass") is True and job.get("job")):
+        raise GateRefused("preflight/preflight.json is not a PASS on the seeds table and plan with its debug receipt")
+    pref = {"pass": True, "job": job["job"], "sha256": hashlib.sha256(pf_raw).hexdigest()}
+    ts = first.get("table_step") if isinstance(first.get("table_step"), dict) else {}
+    kin = {"path": f"{pw}/first/{table_path}", "sha256": ts.get("sha256")}
+    if not (first.get("pass_all") is True and first.get("table") == tref and first.get("plan") == plan
+            and first.get("preflight") == pref and re.fullmatch(r"[0-9a-f]{64}", str(ts.get("sha256")))):
+        raise GateRefused("first/arrays-run.json is not a PASS on the seeds table, plan and preflight with a table step")
+    runs, sums, witness, jobs = {}, {}, {}, {}
+    for key in expect:                                          # every main element before any repeat element
+        kind, t = key.split("/")[0], int(key.split("/")[1][len("task-"):])
+        rec = load(key)
+        if not (rec.get("schema") == "ensemble-arrays-a-run/1" and rec.get("pass") == kind and rec.get("class") == "seeds"
+                and rec.get("task") == t and rec.get("table") == tref and rec.get("producer_commit") == producer
+                and rec.get("deploy_commit") == deploy and rec.get("pass_all") is True and rec.get("plan") == plan
+                and rec.get("preflight") == pref and rec.get("kinematics_table") == kin
+                and re.fullmatch(r"[0-9]+", str(rec.get("slurm_job")))):
+            raise GateRefused(f"{key} is not a seeds PASS of the table on the PW's plan, preflight and kinematics "
+                              "table at one deploy, in a Slurm job")
+        jobs[(kind, t)] = str(rec["slurm_job"])
+        want = groups[t] if kind == "main" else groups[t][:1]
+        att = rec.get("attempts")
+        if not isinstance(att, dict) or sorted(att) != sorted(want):
+            raise GateRefused(f"{key} attempted {sorted(att or {})}, not {want}")
+        for name in want:
+            row = att[name] if isinstance(att[name], dict) else {}
+            chk = row.get("checks") if isinstance(row.get("checks"), dict) else {}
+            if not (row.get("rc") == 0 and row.get("verdict") == "PASS" and chk.get("pass") is True
+                    and isinstance(row.get("node"), str) and row["node"]):
+                raise GateRefused(f"{key}'s {name} is not rc 0, PASS, checks PASS on a named node")
+        if kind == "main":
+            for name in want:
+                runs[name], sums[name] = member_chain(blocks, f"main/task-{t}/{name}", name, att[name]["node"],
+                                                      fix_sha, argv_pins[name], kin)
+            continue
+        w = want[0]
+        cr = rec.get("c_repeat") if isinstance(rec.get("c_repeat"), dict) else {}
+        one = (cr.get("attempts") or {}).get(w) if isinstance(cr.get("attempts"), dict) else None
+        one = one if isinstance(one, dict) else {}
+        main_rec = load(f"main/task-{t}/arrays-run.json")
+        n_main, n_rep = main_rec["attempts"][w]["node"], att[w]["node"]
+        bw = one.get("bitwise") if isinstance(one.get("bitwise"), dict) else {}
+        cols = [r for r in bw if re.fullmatch(r"product/ensemble-columns/[^/]+\.npz", r)]
+        unis = [r for r in bw if re.fullmatch(r"product/ensemble-union/[^/]+\.npz", r)]
+        if not (cr.get("pass") is True and one.get("pass") is True and one.get("nodes") == [n_main, n_rep]
+                and n_main != n_rep and one.get("steps") == [[0, "PASS"], [0, "PASS"]]
+                and one.get("jobs") == [jobs[("main", t)], jobs[("repeat", t)]] and jobs[("main", t)] != jobs[("repeat", t)]):
+            raise GateRefused(f"{key} is no C-REPEAT PASS of {w} in two jobs on two named nodes")
+        if not cols or not unis or len(cols) + len(unis) != len(bw) or not all(
+                isinstance(v, list) and len(v) == 2 and v[0] == v[1] and sums[w].get(r) == v[0] for r, v in bw.items()):
+            raise GateRefused(f"{key}: {w}'s C-REPEAT did not compare its column and union files at its SHA256SUMS digests")
+        witness[w] = one
+    return {"pw": pw, "deploy": deploy, "plan": plan, "kinematics": kin, "runs": runs, "sums": sums, "witness": witness}
+
+
+def member_chain(blocks: dict, where: str, name: str, node: str, fix_sha: str, argv_sha: str, kin: dict):
+    """one member's done chain and run.json (see seeds_class_gate); returns (run.json dict, its SHA256SUMS)."""
+    files = [f"{where}/{n}" for n in ("ensemble_data.done", "SHA256SUMS", "run.json")]
+    missing = [f for f in files if f not in blocks]
+    if missing:
+        raise GateRefused(f"the fetch has no {missing[0]}: a fetch that dumps a seeds PW's member records is required")
+    draw, sraw, rraw = (blocks[f] for f in files)
+    done, run, s = strict_json(draw, files[0]), strict_json(rraw, files[2]), parse_sums(sraw)
+    if not (isinstance(done, dict) and done.get("schema") == "ensemble-data/1" and done.get("verdict") == "PASS"
+            and done.get("sha256sums", "SHA256SUMS") == "SHA256SUMS"
+            and done.get("sha256sums_sha256") == hashlib.sha256(sraw).hexdigest()
+            and done.get("products") == s and s.get("run.json") == hashlib.sha256(rraw).hexdigest()):
+        raise GateRefused(f"{where}: the done chain does not hold (marker PASS, SHA256SUMS, run.json)")
+    if not (f"product/ensemble-columns/{name}.w.npz" in s and f"product/ensemble-union/{name}.union.npz" in s):
+        raise GateRefused(f"{where}: SHA256SUMS lists no column or no union product of {name}")
+    run = run if isinstance(run, dict) else {}
+    controls = run.get("controls") if isinstance(run.get("controls"), dict) else {}
+    cbind = controls.get("C-BIND") if isinstance(controls.get("C-BIND"), dict) else {}
+    comp = cbind.get("completeness_check") if isinstance(cbind.get("completeness_check"), dict) else {}
+    fix = cbind.get("fix") if isinstance(cbind.get("fix"), dict) else {}
+    checks = {"verdict": run.get("verdict") == "PASS", "mode": run.get("mode") == "reproduction",
+              "definition": run.get("definition") == "135", "writer": run.get("writer") == "s5p_numerics",
+              "class": run.get("data_classes") == ["C_seed"], "stem": run.get("stem") == name,
+              "controls": bool(controls) and all(isinstance(c, dict) and c.get("pass") is True for c in controls.values()),
+              "C-BIND": cbind.get("kind") == "fix-validation" and fix.get("sha256") == fix_sha,
+              "argv": comp.get("argv_sha256") == argv_sha and run.get("task_argv_sha256") == argv_sha,
+              "node": run.get("node") == node,
+              "table": run.get("table") == kin["path"] and run.get("table_sha256") == kin["sha256"]}
+    bad = [k for k, v in checks.items() if not v]
+    if bad:
+        raise GateRefused(f"{where}/run.json: {bad}")
+    return run, s
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if len(argv) != 1:

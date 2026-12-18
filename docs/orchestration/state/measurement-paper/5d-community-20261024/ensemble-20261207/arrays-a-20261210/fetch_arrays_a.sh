@@ -52,6 +52,9 @@ show() {   # each command's status checked before the header is printed (read 2,
 # which make_arrays_a_tables.setA_validation / seeds_validation read from the committed fetch
 mrec=()
 [[ $2 =~ ^ensemble-arraysa-(setA|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] && mrec=("$PW"/main/task-*/*/ensemble_data.done "$PW"/main/task-*/*/SHA256SUMS "$PW"/main/task-*/*/run.json)
+# a production-named PW that carries the debug marker is a debug PW to the job script: no member records (read 1 of the
+# seeds139 package, MINOR 7)
+[ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && mrec=()
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json \
          "$PW"/debug/*.json "$PW"/preflight/*.json "$PW"/first/*.json \
          "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json "${mrec[@]}" \

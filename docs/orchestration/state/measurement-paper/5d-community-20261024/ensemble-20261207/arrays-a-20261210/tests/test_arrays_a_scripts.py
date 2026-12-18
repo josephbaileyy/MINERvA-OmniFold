@@ -472,6 +472,24 @@ exit ${{T_DRV:-0}}''')
                 [drv] = self.driver_calls()
                 self.assertIn(f"--pass {which} --class setA139 --pw {prod} ", drv)
 
+    def test_the_seeds139_class_runs_every_pass(self):
+        """seeds139 (DIR-RULING-SEEDS135-RUN-1218): the job script takes seeds139 in every pass (read 1 of the seeds139
+        package, MINOR 8: SD139-sb-class-dropped had no JobScript case)"""
+        dbg = self.make_pw("ensemble-debug-arraysa-seeds139-20261210T120000Z", marker=True)
+        prod = self.make_pw("ensemble-arraysa-seeds139-20261210T120000Z")
+        r = self.go(dbg, M, "seeds139", "debug", "T:" + "1" * 64)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        [drv] = self.driver_calls()
+        self.assertIn(f"--pass debug --class seeds139 --pw {dbg} ", drv)
+        for which in ("first", "main", "repeat"):
+            with self.subTest(which=which):
+                self.log.unlink(missing_ok=True)
+                r = self.go(prod, M, "seeds139", which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64,
+                            SLURM_ARRAY_TASK_ID="0")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                [drv] = self.driver_calls()
+                self.assertIn(f"--pass {which} --class seeds139 --pw {prod} ", drv)
+
     def test_inherited_python_variables_are_cleared_before_the_setup(self):
         """97cc04d2 (read 1, #9): the six PYTHON* variables never reach the setup or a member from the submitter."""
         names = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONINSPECT", "PYTHONEXECUTABLE")
@@ -1811,15 +1829,19 @@ class Fetch(unittest.TestCase):
         or seeds smoke PW holding the same files does not"""
         recs = ("main/task-0/data_b1_j101/ensemble_data.done", "main/task-0/data_b1_j101/SHA256SUMS",
                 "main/task-0/data_b1_j101/run.json")
-        for name, dumps in (("ensemble-arraysa-setA-20261210T120000Z", True),
-                            ("ensemble-arraysa-setA139-20261210T120000Z", False),
-                            ("ensemble-arraysa-seeds-20261210T120000Z", True),
-                            ("ensemble-arraysa-seeds139-20261210T120000Z", False),
-                            ("ensemble-debug-arraysa-seeds-20261210T120000Z", False),
-                            ("ensemble-debug-arraysa-setA-20261210T120000Z", False)):
+        # read 1 of the seeds139 package, MINOR 7: a production-named PW holding the debug marker dumps none either
+        for name, dumps, marker in (("ensemble-arraysa-setA-20261210T120000Z", True, False),
+                                    ("ensemble-arraysa-setA139-20261210T120000Z", False, False),
+                                    ("ensemble-arraysa-seeds-20261210T120000Z", True, False),
+                                    ("ensemble-arraysa-seeds-20261210T130000Z", False, True),
+                                    ("ensemble-arraysa-seeds139-20261210T120000Z", False, False),
+                                    ("ensemble-debug-arraysa-seeds-20261210T120000Z", False, False),
+                                    ("ensemble-debug-arraysa-setA-20261210T120000Z", False, False)):
             with self.subTest(name):
                 pw = self.d / "ps" / name
                 (pw / "main/task-0").mkdir(parents=True)
+                if marker:
+                    (pw / "ENS-DEBUG-PW.json").write_text("{}\n")
                 (pw / "main.jobid").write_text("102\n")
                 (pw / "main/task-0/arrays-run.json").write_text(json.dumps({"attempts": {"data_b1_j101": {"verdict": "PASS"}}}))
                 for rel in recs:
