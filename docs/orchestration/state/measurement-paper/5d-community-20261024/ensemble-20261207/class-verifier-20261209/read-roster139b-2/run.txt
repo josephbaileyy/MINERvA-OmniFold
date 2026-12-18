@@ -1,0 +1,10 @@
+read: 2 (the scoped DELTA read of read 1's fixes, 34cfd9f3..dea16d26; DIR-OK-CLASSVERIFY-B-MUTRUNNER-2 ASK 2: the LAST read on this PR under the review cap; findings close with a STOP test + mutant)
+reader: codex-school (critical-read order Q01 step 1)
+started=2026-12-18T08:30:49Z; rc=0 ended=2026-12-18T08:33:26Z; report non-empty (4918 B); no limit error in the err tail
+header: model: gpt-6.2-sol; reasoning effort: high
+route: bash ~/director-tools/hub/outside_read.sh <packet> <record> -- <argv>; P01-FILTER: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=6401e977ef10d0e90e8fc475364883661f8427a1be2cf6c09c623104664faea5 utc=2026-12-18T08:30:49Z
+packet: DELTA.diff (34cfd9f3..dea16d26 of the verifier, its tests and the mutant runner), the files at dea16d26, ensemble_class_verify.py, read 1's report and DISPOSITIONS, and ref/ (read 1's, plus ens_capture.py L1520-1610). Not committed (scratchpad); packet-manifest.txt lists it.
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: env CODEX_HOME=/home/agent/.codex-school codex exec --skip-git-repo-check -C $PACKET --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-r139b-2/out/last.md "$(cat prompt.txt)" </dev/null

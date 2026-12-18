@@ -1,0 +1,68 @@
+read-roster139b-1 DISPOSITIONS (fs4-readout, 2026-12-18). The read was at 34cfd9f3; the fixes are in the commit that adds this file.
+
+THE MODEL. Every class verifier, the (A) mode and the release verifier included, checks a package against the
+caller's pins: the manifest digest, the roster digest, the input-manifest digest, the validation sha, and the code
+map. It then checks the wrapper's own records inside that package. It cannot tell a record ens_capture wrote from
+one a forger regenerated with every digest recomputed. Nothing a verifier reads from the package can authenticate
+that. Findings that need such a forger are answered "by design" below, and the pins named are the launch package's
+job. Findings that hold within the model are fixed, each with a test and a mutant.
+
+1.1 BLOCKER "repackaged 135 or other-class product": BY DESIGN for the forged-record part. Hardened where it held
+    within the model:
+    - every recorded input must be its pinned manifest entry at that entry's digest (1.4/4.1 below);
+    - the --out basename is bound (3 below);
+    - a reference_sha256 key at any depth fails;
+    - the release-digest check also covers each witness's product (1.4 below).
+    An unforged 135 record, a 135 product meta, or a 135 release digest already fails; T4/T5 test each.
+1.2 BLOCKER "completeness relative to a caller-selected roster": BY DESIGN. --expect-roster-sha256 is the gate's
+    pin of LR's frozen MS139 roster, which must also be the tracked blob in this checkout (C-PINS). The (A) mode
+    has the same design (reads 1 and 2 of read-roster139-1/-2). Pinning LR's roster digest is the launch package's
+    job; the report records it.
+1.3 BLOCKER "a one-member attempt can declare extra products": FIXED. The record must carry ONE side_files entry,
+    and it must be this member's (check_free_b). Tests: T4 side_files cases (two entries, another member's, empty).
+    Mutants: B42, B43.
+1.4 BLOCKER "a copied attempt as a witness": PARTLY FIXED. Each witness's product now gets R4's product checks
+    (check_product_b: not the release digest, meta definition 139). Test: test_a_witness_product_at_the_release_
+    digest_fails. Mutant: B50. The witness's side file is the member's bit for bit (release c_repeat), so the side
+    meta checks already cover it. Node and job authentication beyond the record: BY DESIGN (the model above).
+1.5 MAJOR "reference_sha256 ban incomplete": FIXED. has_key bans the key at any depth of the record and of the
+    side meta. Tests: T4 ("complete" nested); test_a_side_meta_naming_a_reference_fails (top level and nested).
+    Mutants: B20, B39, B40, B41.
+2   MINOR R1 mixed content: NO CHANGE. The narrowed rule and the one-digest rule cover fine-grid unfold rows. That
+    is ens_capture.release_products' own content scope, so the two stay aligned. Any other content naming the
+    file still refuses (the broad overlap scan is unchanged).
+3   BLOCKER argv: FIXED for --out. argv_sha256 replaces --out with a placeholder, so the ONE --out value's basename
+    must now be the member's name. A --out= form, a missing --out, or two --out values are refused (out_value).
+    Tests: T4 --out cases; the out_value subtest; a subtest showing the digest alone does not see the basename.
+    Mutants: B44, B45, B46. "Ran with --iters 6 but records 5": BY DESIGN (a forged record). B53 covers a digest
+    copied from the row.
+4.1 BLOCKER "input membership does not bind this member's inputs": FIXED. check_inputs_b requires:
+    - each recorded input path to be its ONE pinned manifest entry (ensemble_common.match_input, the wrapper's own
+      rule), at that entry's digest;
+    - every absolute writer_argv value that names a manifest entry to be a recorded input (the wrapper keys inputs
+      by abspath).
+    A reduced input set, another member's ratio digest under this path, a 135 input digest, or a relative argv
+    input each fail. Tests: T4 input cases; test_another_members_ratio_under_this_path_fails;
+    test_a_135_input_digest_fails_end_to_end. Mutants: B32, B33, B47, B48.
+4.2 BLOCKER "a copied validation sha does not bind the code": PARTLY FIXED. --expect-code-sha256 is now REQUIRED
+    with --kind B, so the release verifier's C-SAMECODE compares every member's side code map with the gate's
+    pin. Test: test_r0_the_b_options. Mutant: B49. Reopening the 135 validation chain at verify time: the
+    wrapper's samecode_guard already did it at run time and recorded code_guard. Re-checking that record against
+    a forger is BY DESIGN (the model above). C-BIND-CLASS gates the validation chain itself
+    (DIR-RULING-MS135-CBIND-SCOPE-1218).
+5   BLOCKER "no-kind behaviour observably different": FIXED where it touched (A) verification:
+    - the (A) refusal text for a (B) class is word for word the old one (test_without_kind_a_b_class_is_still_
+      refused asserts the full line);
+    - verify() works on a copy of the caller's namespace (test_verify_leaves_the_callers_namespace_alone, B51);
+    - ens_capture is imported only on the (B) path (test_the_a_mode_never_loads_the_wrapper, B52).
+    --help gains three options: NO CHANGE. A new option changes the usage text and nothing an (A) run verifies.
+    The release CLI's own byte-identity tests are unchanged and pass.
+6.1 MAJOR "synthetic run evidence; three members": FIXED for six. FixtureB now uses the release roster's six real
+    model spread names. A captured real MS139 record does not exist before the MS139 fetch (~19T00Z). A
+    RealRecords-style test on it, as the (A) mode has, is the follow-up when it lands (owner fs4-readout).
+6.2 MINOR witness tests: FIXED. The R3 witness test now changes definition and asserts "definition is '135'". The
+    same-node test asserts "the witness ran on the member's own node nid00100".
+7.1 MAJOR untargeted weakenings: FIXED. B53 (digest copied from the row), B54 (B witness routed to the A branch),
+    and B39-B41 (the ban at each level).
+7.2 MINOR B37/B2 coverage: NOTED. B37 is killed by the direct b_record test, B2 by its diagnostic; both stay.
+7.3 MINOR R54 indentation: FIXED. R54 now replaces the whole line with "pass" at its own indentation.
