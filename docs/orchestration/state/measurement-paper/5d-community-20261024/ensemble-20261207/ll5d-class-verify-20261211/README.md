@@ -261,8 +261,8 @@ earlier reports as context and the prompt (14 files). `reader.txt` has the accou
    - A new test writes the marker with the real `ens_capture.finish_run`, and the fixture now uses the production
      layout. Earlier tests and reads missed this because the fixture's marker had a bare basename and the caller tests
      inject `code_of`.
-   - Two more tests (bare basename, another stem) and three mutants cover it. One mutant restores the old rule, and
-     the real-writer test kills it.
+   - Two more tests (bare basename, another stem) and three mutants cover it. One mutant restores the old predicate (it still reads from
+     `ensemble-union/`), and the real-writer test kills it.
 2. MINOR, an otherwise passing report with a contradictory `n_roster` could PASS: **fixed.** PASS also needs
    `n_verified == n_members == n_roster`. One test and one mutant cover it.
 3. MINOR, no independent pin for the canonical 3,900-row roster: unchanged. The roster and input pins come from the
@@ -274,3 +274,19 @@ earlier reports as context and the prompt (14 files). `reader.txt` has the accou
    directory's `p01-filter.txt`.
 
 A closure read (read 5) goes through `outside_read.sh` the same way and is the read of record for this PR.
+
+### Caller read 5 (closure, through `outside_read.sh`, 2026-12-18, `read-bc5/`)
+
+codex-school, gpt-6.2-sol, effort high, read-only, sent with `outside_read.sh` (rc 0). The record has the same
+layout as `read-bc4/`. The packet was a git archive of 0e5174e4, the 90161fb8..0aeffd90 diff, lines 70–74 of the real
+12-13 validation fetch, and the prompt (13 files). **VERDICT: PASS** (no BLOCKER or MAJOR). This is the read of
+record for this PR. It confirmed:
+- read 4's BLOCKER is closed against `finish_run`, `layout()` and the real listing;
+- the real-writer test is genuine, also in the mutant mirror, and all four new mutants are killed;
+- the census guard cannot refuse a fully passing real PW (FixFree gives `n_verified == n_members == n_roster`);
+- there is no regression.
+Its MINORs need no code change:
+- a symlinked `ensemble-union/` can redirect the read, under the documented parent-symlink limit, and the digest
+  still binds the bytes;
+- the old-rule mutant restores only the predicate (wording fixed in item 1 of read 4 above);
+- the packet held no P01 record, which is by design: it is in this directory.
