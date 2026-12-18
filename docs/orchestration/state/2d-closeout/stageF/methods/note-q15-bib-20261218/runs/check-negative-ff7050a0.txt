@@ -1,0 +1,12 @@
+FAIL A Butter:2025genfold is not @misc in technote.bib
+FAIL A DUNE:2020jqi is not @misc in technote.bib
+FAIL A Dey:2026kes is not @misc in technote.bib
+FAIL A Electron-PositronAlliance:2025hze is not @misc in technote.bib
+FAIL A H1:2024mox is not @misc in technote.bib
+FAIL A HyperK:2018design is not @misc in technote.bib
+FAIL A Song:2023sxb is not @misc in technote.bib
+FAIL B H1:2024mox still in publication.bib
+FAIL C/D Schmitt:2012kp lacks number = {10}
+FAIL C/D Zazueta:2023flux lacks number = {1}
+FAIL duplicate keys across bib files: ['H1:2024mox']
+Q15-BIB :: FAIL
