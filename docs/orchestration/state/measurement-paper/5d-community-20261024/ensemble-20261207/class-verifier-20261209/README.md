@@ -479,6 +479,15 @@ MINORs. Fixed, each with a STOP test (red at `dea16d26`) and mutants:
 - the caller's namespace copied with `copy.copy`, so class attributes are kept (B61, B62).
 The witness product is read at the path the release `check_witness` binds. It confirmed the other fixes closed.
 
+**Run 8** (the hub VM, `vm_campaign_fleet.sh run ce221379… r139b-mut-10`, `mutants_class_verify.py --jobs 4 --only`
+the 126 R and B mutants, runner `714a588d`, at `ce221379`; `mutants-class-verify-run8.txt`; DIR-OK-CLASSVERIFY-B-MUTRUNNER-3):
+baseline PASS (79 + 97 tests; the one skip as in run 7), 125 of 126 killed, 0 unapplied. **B56 SURVIVED** ("R4: a dotted
+relative argv input accepted"). It is not equivalent: `ensemble_common.match_input` normalizes, so a recorded absolute
+key that keeps a `..` component passes it. Without the `..` clause, a relative `../` argv value then matches that key's
+suffix. STOP test: `B_InputsBindTheArgv.test_a_dotted_relative_argv_input_fails_even_against_a_dotted_recorded_key`.
+Checked in memory at `ce221379`'s module with B56 applied, it fails (1 failure), and without B56 it passes. B56 is re-run
+at the new head (run 9).
+
 **Caller obligations** (the director, DIR-OK-CLASSVERIFY-B-MUTRUNNER-2: by design, with owners):
 - **The roster pin.** `--expect-roster-sha256` must be limitation-resolver's frozen MS139 roster, `eb57f824…`, in
   the MS139 class-verdict launch package. A digest of whatever roster is staged proves nothing (read 1, item 1.2).
