@@ -573,6 +573,9 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
     `--validation-fetch <that path>:150bdd41…` prints
     `d11ecd0035251c0322fefffd2bfc1847544fb8d000f28de43a3469101cc17a74  arrays-a-periods139.json  members=33 files=36` (two runs
     byte-identical). periods139 is out of both PENDING lists (only setA139 remains); the login binds 35 files.
+    Mutants at `7e9c7821` on the fleet (`tests/fleet-mutants-p139-landing-7e9c7821.txt`, the 84 names in
+    `tests/p139-landing-mutant-names.txt`): every baseline 0 FAIL/ERROR, SKIP-GATE OK, killed 84 of 84, controls
+    survived 3 of 3, rc 0.
 
 ## Files
 
