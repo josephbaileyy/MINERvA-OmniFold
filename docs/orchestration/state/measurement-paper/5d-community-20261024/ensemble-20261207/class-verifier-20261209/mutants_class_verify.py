@@ -796,14 +796,19 @@ MUTANTS = [
      '            pass'),
     ('F56 R6: a C-REPEAT FAIL exits 0', F,
      '    return 0 if c["pass"] and rep["pass"] else 3', '    return 0 if c["pass"] else 3'),
-    ('F57 R6: the temporary report is not removed', F,
-     '    finally:\n        os.unlink(tmp)\n', '    finally:\n        pass\n'),
-    ('F58 R6: the report replaces a file that appeared', F,
-     '        os.link(tmp, path)\n', '        os.replace(tmp, path)\n        os.link(path, tmp)\n'),
-    ('F59 R6: the report is written in place', F,
-     '    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")\n',
-     '    with open(path, "x") as fh:\n        fh.write(text)\n        return\n'
-     '    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")\n'),
+    ('F57 R6: a failed write leaves the report', F,
+     '    except BaseException:\n        os.unlink(path)\n        raise\n', '    except BaseException:\n        raise\n'),
+    ('F58 R6: an existing report is replaced', F,
+     '    fh = open(path, "x")\n', '    fh = open(path, "w")\n'),
+    ('F59 R6: the close runs outside the handler', F,
+     '    try:\n        with fh:\n            fh.write(text)\n            fh.flush()\n            os.fsync(fh.fileno())\n'
+     '    except BaseException:\n        os.unlink(path)\n        raise\n',
+     '    with fh:\n        try:\n            fh.write(text)\n            fh.flush()\n            os.fsync(fh.fileno())\n'
+     '        except BaseException:\n            os.unlink(path)\n            raise\n'),
+    ('F62 R6: the report is published by os.link (verify_guard refuses it)', F,
+     '    fh = open(path, "x")\n',
+     '    tmp = path.with_name("." + path.name + ".tmp")\n    with open(tmp, "x") as t:\n        t.write(text)\n'
+     '    os.link(tmp, path)\n    os.unlink(tmp)\n    return\n    fh = open(path, "x")\n'),
     ('F61 a roster read refusal names --roster-139', F,
      '    try:\n        return r.read_tracked(Path(path), digest)\n    except Refused as exc:\n'
      '        raise Refused(str(exc).replace("the 139 roster", "the roster").replace("--roster-139", "--roster")) from None',

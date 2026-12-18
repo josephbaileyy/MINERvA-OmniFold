@@ -47,8 +47,9 @@ read, roster rows, (B) record read, C-INPUT, side and product checks. What diffe
 - C-REPEAT is the release c_repeat for (B); each passing witness's run record then passes R3-R5 like its member's,
   and its product R4's; a witness that does not is failed and covers nothing.
 - R6. Exit codes: 0 PASS (C-COMPLETE and C-REPEAT), 2 REFUSED, 3 INCOMPLETE or C-REPEAT FAIL. The report is
-  ``ensemble-class-verify/1``, mode ``fixfree-135``. It is written and closed as a temporary file, then linked to
-  ``--report`` (refused if that exists), so a refusal at any step, close included, leaves no report (read 1).
+  ``ensemble-class-verify/1``, mode ``fixfree-135``. ``--report`` is created exclusively (never replaced) and a failure
+  at any step, close included, unlinks it, so no report is left after REFUSED (read 1). No os.link, no process
+  launch: verify_guard's audit hook admits the writer (a test runs it under the real hook).
 
 MEASURES, when run: the class's packaged records under the caller's pins. CANNOT AUTHORIZE anything, and cannot
 authenticate a record regenerated with every digest recomputed (as every class verifier).
@@ -60,7 +61,6 @@ import copy
 import json
 import os
 import sys
-import tempfile
 import zipfile
 from pathlib import Path
 
@@ -103,18 +103,20 @@ def manifest_rows(raw):
 
 
 def publish_report(path, text):
-    """Read 1, MAJOR 1: the report appears only complete. It is written and CLOSED as a temporary file in the
-    report's directory, then hard-linked to ``path`` (which fails if ``path`` exists); the temporary name is removed
-    whatever happens, so a write, flush, close or link failure leaves no report."""
+    """Read 1, MAJOR 1, in the form verify_guard admits (it refuses os.link outright; DIR, 2026-12-18, option (2)).
+    ``path`` is created exclusively (open "x": an existing report, or one that appeared after main's check, is never
+    replaced), written, flushed, fsynced and closed INSIDE the handler, so a write, flush, fsync or close failure
+    unlinks the report this call created and re-raises: no report is left after REFUSED."""
     path = Path(path)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    fh = open(path, "x")
     try:
-        with os.fdopen(fd, "w") as fh:
+        with fh:
             fh.write(text)
             fh.flush()
-        os.link(tmp, path)
-    finally:
-        os.unlink(tmp)
+            os.fsync(fh.fileno())
+    except BaseException:
+        os.unlink(path)
+        raise
 
 
 def code_map(path, what):
@@ -351,7 +353,7 @@ def main(argv=None):
         if os.path.lexists(a.report):
             raise Refused(f"{a.report} exists")
         report = verify(a)
-        publish_report(a.report, json.dumps(report, indent=1, sort_keys=True) + "\n")   # exclusive, whole or none
+        publish_report(a.report, json.dumps(report, indent=1, sort_keys=True) + "\n")   # exclusive; none left on failure
     except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
             zipfile.BadZipFile, EOFError) as exc:
         print(f"REFUSED: {type(exc).__name__}: {exc}", file=sys.stderr)

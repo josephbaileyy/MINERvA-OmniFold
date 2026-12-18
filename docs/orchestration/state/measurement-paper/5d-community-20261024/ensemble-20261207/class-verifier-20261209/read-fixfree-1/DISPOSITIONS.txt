@@ -51,3 +51,22 @@ MINOR 4 (F51 isolation; F46 label):
 
 Bindings the reader checked and found sound: R0-R4, C-REPEAT, R5 producer compatibility (including the 4-file
 deploy pin trap), the R3 argv against the launcher, and roster139 reuse.
+
+REVISED 2026-12-18 (after fleet run 12): MAJOR 1's first fix is REPLACED. ens-build found that verify_guard
+(verify-arrays-20261211/verify_guard.py, REFUSED_EVENTS) refuses os.link outright, and also refuses the descriptor
+open os.fdopen makes. Under the guard, every set-new class verdict would have exited 4. The director ruled (2026-12-18)
+that links stay refused in the guard and chose between (1) tmp + fsync + lexists + os.rename and (2) open(path, "x")
++ unlink on failure. The property must hold: no report is left after REFUSED or a failed write, and an existing
+--report is never replaced. Chosen: (2). It has no check-then-act window, so nothing that appears at --report is
+ever replaced.
+  publish_report: open(path, "x"); write, flush, fsync and close inside try; on any exception unlink path, re-raise.
+  Tests (T6Report, now 5):
+  - test_in_process_main_passes;
+  - test_a_close_failure_leaves_no_report (the exclusive open alone is wrapped, and its close is reached);
+  - test_an_fsync_failure_leaves_no_report;
+  - test_a_report_appearing_after_the_check_is_never_replaced;
+  - test_the_writer_passes_verify_guards_audit_hook: the guard as committed at HEAD, its own hook and OUT_ROOT, over
+    a write, an existing report and a failed write, with zero BLOCKED events. Run against the 488daef2 writer, the
+    guard blocks it at its first descriptor open.
+  Mutants F57 (no unlink), F58 ("w" replaces), F59 (close outside the handler) and F62 (an os.link publish) were
+  each killed in a mirror copy; the mirror baseline passes, and the guard test runs there.

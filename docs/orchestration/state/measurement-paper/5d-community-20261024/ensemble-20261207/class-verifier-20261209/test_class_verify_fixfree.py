@@ -344,7 +344,7 @@ class T1Complete(BaseF):
 
 
 class T6Report(BaseF):
-    """Read 1, MAJOR 1: the report appears whole or not at all."""
+    """Read 1, MAJOR 1: no report is left after REFUSED, and an existing report is never replaced."""
 
     def main(self, *patches):
         code, fixv = self.d / "c.json", self.d / "f.json"
@@ -381,16 +381,13 @@ class T6Report(BaseF):
         self.assertEqual(json.loads(self.out.read_text())["C-COMPLETE"]["n_verified"], 4)
         self.assertEqual(sorted(p.name for p in self.out_dir.iterdir()), ["report.json"])
 
-    def test_a_close_failure_leaves_no_report_and_no_temporary(self):
-        """Only the report's write-mode descriptor fails at close (the roster is read through os.fdopen too)."""
-        real, closed = os.fdopen, []
-
-        def fdopen(fd, mode="r", *a, **kw):
-            return CloseFails(fd, mode, *a, **kw) if "w" in mode else real(fd, mode, *a, **kw)
+    def test_a_close_failure_leaves_no_report(self):
+        """Only the report's exclusive open is wrapped; its close fails after a complete write."""
+        real, closed = open, []
 
         class CloseFails:
-            def __init__(self, *a, **kw):
-                self.fh = real(*a, **kw)
+            def __init__(self, fh):
+                self.fh = fh
 
             def __enter__(self):
                 return self
@@ -401,35 +398,74 @@ class T6Report(BaseF):
             def flush(self):
                 return self.fh.flush()
 
+            def fileno(self):
+                return self.fh.fileno()
+
             def __exit__(self, *exc):
                 self.fh.close()
                 closed.append(1)
                 raise OSError("close failed")
-        self.assertEqual(self.main(base.mock.patch.object(x.os, "fdopen", fdopen)), 2)
+
+        def opener(path, mode="r", *a, **kw):
+            fh = real(path, mode, *a, **kw)
+            return CloseFails(fh) if "x" in mode else fh
+        self.assertEqual(self.main(base.mock.patch.object(x, "open", opener, create=True)), 2)
         self.assertEqual(closed, [1])                                    # the report's close was reached and failed
         self.assertEqual(list(self.out_dir.iterdir()), [])
 
-    def test_a_link_failure_leaves_no_report_and_no_temporary(self):
+    def test_an_fsync_failure_leaves_no_report(self):
         seen = []
 
-        def link(src, dst):
-            seen.append(Path(dst))
-            raise FileExistsError(dst)
-        self.assertEqual(self.main(base.mock.patch.object(x.os, "link", link)), 2)
-        self.assertEqual(seen, [self.out])
+        def fsync(fd):
+            seen.append(fd)
+            raise OSError("fsync failed")
+        self.assertEqual(self.main(base.mock.patch.object(x.os, "fsync", fsync)), 2)
+        self.assertEqual(len(seen), 1)
         self.assertEqual(list(self.out_dir.iterdir()), [])
 
-    def test_a_report_appearing_after_the_check_is_never_overwritten(self):
-        """The early lexists check passes, then the path appears: the link refuses, the other file stays."""
-        real_link = os.link
+    def test_a_report_appearing_after_the_check_is_never_replaced(self):
+        """main's lexists check passes, then the path appears before the write: the exclusive open refuses and the
+        other file stays as it was."""
+        real_verify = x.verify
 
-        def link(src, dst):
-            if Path(dst) == self.out:
-                Path(dst).write_text("other")
-            return real_link(src, dst)
-        self.assertEqual(self.main(base.mock.patch.object(x.os, "link", link)), 2)
+        def verify(a):
+            report = real_verify(a)
+            self.out.write_text("other")
+            return report
+        self.assertEqual(self.main(base.mock.patch.object(x, "verify", verify)), 2)
         self.assertEqual(self.out.read_text(), "other")
         self.assertEqual(sorted(p.name for p in self.out_dir.iterdir()), ["report.json"])
+
+    def test_the_writer_passes_verify_guards_audit_hook(self):
+        """set new's class verdict runs in process under verify_guard's sys.addaudithook, which refuses os.link and
+        process launch outright and any write outside VDIR/out (read 1's first fix used os.link: every guarded run
+        would have exited 4). The guard as COMMITTED at this checkout's HEAD runs its own hook, with its OUT_ROOT on a
+        temporary out directory, over publish_report's three paths: a write, an existing report, a failed write."""
+        top = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                             check=True).stdout.strip()
+        rel = Path(HERE).resolve().relative_to(Path(top).resolve()).parent / "verify-arrays-20261211" / "verify_guard.py"
+        guard = subprocess.run(["git", "-C", top, "show", f"HEAD:{rel.as_posix()}"], capture_output=True, check=True).stdout
+        gdir, out = self.d / "guard", self.d / "vdir" / "out"
+        gdir.mkdir()
+        out.mkdir(parents=True)
+        (gdir / "verify_guard.py").write_bytes(guard)
+        probe = (
+            "import json, os, sys; from pathlib import Path\n"
+            "sys.path.insert(0, sys.argv[1]); import class_verify_fixfree as x\n"
+            "sys.path.insert(0, sys.argv[2]); import verify_guard as g\n"
+            "out = Path(os.path.realpath(sys.argv[3])); g.OUT_ROOT.append(str(out)); sys.addaudithook(g.hook)\n"
+            "res = {}\n"
+            "x.publish_report(out / 'a.json', '{}\\n')\n"
+            "try:\n    x.publish_report(out / 'a.json', 'other')\nexcept FileExistsError:\n    res['exists'] = 'refused'\n"
+            "try:\n    x.publish_report(out / 'b.json', '\\ud800')\nexcept UnicodeEncodeError:\n    res['bad'] = 'refused'\n"
+            "res['blocked'] = list(g.BLOCKED); res['files'] = sorted(os.listdir(out))\n"
+            "res['a'] = (out / 'a.json').read_text(); print(json.dumps(res))\n")
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", probe, str(HERE), str(gdir), str(out)],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        res = json.loads(p.stdout)
+        self.assertEqual(res, {"exists": "refused", "bad": "refused", "blocked": [], "files": ["a.json"], "a": "{}\n"})
+        self.assertIn('"os.link"', guard.decode())                     # the hook this test runs does refuse links
 
 
 class T0Options(BaseF):
