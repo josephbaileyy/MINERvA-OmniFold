@@ -582,6 +582,11 @@ Mutants V96-V138 are one per new check line (V127-V133 for read 1, V134-V138 for
 to the one-run block, which now ends in the witness bind; V66 and V103 are re-anchored to the mode lines. All 264 apply
 exactly once and parse.
 
+**Run 10** (the hub VM, `vm_campaign_fleet.sh run f904d4c4… bgap-mut-3`, `mutants_class_verify.py --jobs 4`, all
+mutants, runner `c2c2bd51`, at `f904d4c4`; `mutants-class-verify-run10.txt`; DIR-OK-RELEASE-BGAP-MUTRUNNER-3): baseline
+PASS (95 + 99 tests; the one roster139 skip), 264 of 264 killed, 0 survived or unapplied, 6678 s. The merge of main
+after it changed neither the verifier nor the runner.
+
 **Read 1** (codex-school, gpt-6.2-sol, high, at `b07ffa70`; `read-release-bgap-1/`), the one HIGH read: NOT-READY.
 `DISPOSITIONS.txt` answers each finding. The BLOCKER is the director's fail-closed rollout (by design: no (B) verdict
 until its caller pins a table). Fixed, each with a STOP test red at `b07ffa70`:
