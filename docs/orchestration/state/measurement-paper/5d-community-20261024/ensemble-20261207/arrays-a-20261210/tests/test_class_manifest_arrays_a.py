@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import shlex
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -44,6 +45,29 @@ def other() -> str:
 def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
+
+
+SHALLOW_IMPORT = r"""
+import sys, types
+src = open(sys.argv[1], encoding="utf-8").read()
+fake = sys.argv[2]
+m = types.ModuleType("shallow")
+m.__file__ = fake
+sys.modules["shallow"] = m
+exec(compile(src, fake, "exec"), m.__dict__)
+try:
+    getattr(m, sys.argv[3])()
+except m.Refused as exc:
+    print("REFUSED:", exc)
+"""
+
+
+def shallow_import(src: Path, fake: str, root_fn: str) -> subprocess.CompletedProcess:
+    """Import a module's bytes as if it sat at a shallow path (fewer parents than its checkout-root lookup needs), in
+    a fresh interpreter, then call its root function: the import must succeed whatever TMPDIR's depth, and the
+    lookup must refuse rather than raise IndexError."""
+    return subprocess.run([sys.executable, "-I", "-B", "-c", SHALLOW_IMPORT, str(src), fake, root_fn],
+                          capture_output=True, text=True)
 
 class Hook(unittest.TestCase):
     def setUp(self):
@@ -888,13 +912,13 @@ class U139Hook(Hook):
     def want_line(self, out):
         """The hook's second line, built here from the fixture and the fixed template (fs4-readout's answers,
         2026-12-18): the roster-139 verifier's (A) argv when the roster is in the checkout, else the stated wait."""
-        if not (cm.REPO / REL / self.ROSTER139).is_file():
+        if not (cm.repo_root() / REL / self.ROSTER139).is_file():
             return None
         man, rep = out / "class-manifest.tsv", out / "class-repeats.tsv"
         return shlex.join(["python3", "-I", "-B", str(PKG_DIR.parent / "class-verifier-20261209" / "class_verify_roster139.py"),
                            "--kind", "A", "--class", self.KEY139, "--manifest", str(man),
                            "--expect-manifest-sha256", sha(man.read_bytes()), "--root", str(self.pw),
-                           "--roster-139", str(cm.REPO / REL / self.ROSTER139),
+                           "--roster-139", str(cm.repo_root() / REL / self.ROSTER139),
                            "--expect-roster-sha256", sha(b"the 139 roster"), "--definition", "139",
                            "--expect-input-manifest-sha256", sha(b"the 139 inputs"), "--repeats", str(rep),
                            "--expect-repeats-sha256", sha(rep.read_bytes()), "--report", str(out / "class-verify.json")])
@@ -1013,9 +1037,9 @@ class U139Hook(Hook):
             table = PKG_DIR / "tables" / f"arrays-a-{cls}.json"
             if table.is_file():
                 rel = json.loads(table.read_bytes())["roster"]["path"]
-                if (cm.REPO / rel).is_file():
-                    lines = (cm.REPO / rel).read_text().splitlines()[2:]
-                    head = (cm.REPO / rel).read_text().splitlines()[1].split("\t")
+                if (cm.repo_root() / rel).is_file():
+                    lines = (cm.repo_root() / rel).read_text().splitlines()[2:]
+                    head = (cm.repo_root() / rel).read_text().splitlines()[1].split("\t")
                     self.assertEqual({l.split("\t")[head.index("class")] for l in lines if l}, {key}, cls)
 
 
@@ -1023,6 +1047,18 @@ class A139Hook(U139Hook):
     """Every universes139 Hook test again, on a setA139 PW (set A's DEF 139 production, DIR-RULING-SETA139-SCOPE-20261215
     (a)): reference-free and roster-keyed the same way, so the hook prints its roster, not a verifier command."""
     CLS139, ROSTER139, KEY139 = "setA139", "tables/rosters/setA-139.tsv", "C_stat set A"
+
+
+class ShallowImport(unittest.TestCase):
+    """D01 sweep after the guard's import-time CLONE (2026-12-18): this module's checkout root (HERE.parents[6]) is
+    resolved only when a roster class needs it, so a copy at a shallow path still imports."""
+
+    def test_the_module_imports_from_a_shallow_root_and_its_repo_lookup_refuses(self):
+        r = shallow_import(PKG_DIR / "class_manifest_arrays_a.py", "/ens/arrays-a-20261210/class_manifest_arrays_a.py",
+                           "repo_root")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("IndexError", r.stderr)
+        self.assertIn("REFUSED: no checkout root above /ens", r.stdout)
 
 
 if __name__ == "__main__":

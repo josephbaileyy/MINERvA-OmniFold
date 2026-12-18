@@ -172,7 +172,6 @@ LAT_PW_PATH = f"/pscratch/sd/j/josephrb/{LAT_PW}"    # class_manifest_latredump.
 LAT_CLASS = "laterals"                               # class_manifest_latredump.CLASS
 VERIFIER = ENS / "class-verifier-20261209" / "ensemble_class_verify.py"
 ROSTER_VERIFIER = ENS / "class-verifier-20261209" / "class_verify_roster139.py"
-CLONE = ENS.parents[5]                               # the clone's root: class_verify_roster139's TRACKED_REPO
 #: class_manifest_arrays_a.ROSTER_CLASSES (a test binds the two): the reference-free, roster-keyed classes, each run by
 #: class_verify_roster139.py --kind A with --class the roster's class column (fs4-readout, 2026-12-18)
 ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "laterals139": "laterals",
@@ -502,15 +501,24 @@ def roster_argv(cls, man, ms, pw, rel, rsha, isha, rep, rs, report) -> list:
     """class_verify_roster139.py's (A) argv (class_manifest_arrays_a.roster_argv's template, rebuilt here)."""
     return ["python3", "-I", "-B", str(ROSTER_VERIFIER), "--kind", "A", "--class", ROSTER_CLASSES[cls],
             "--manifest", str(man), "--expect-manifest-sha256", ms, "--root", str(pw),
-            "--roster-139", str(CLONE / rel), "--expect-roster-sha256", rsha, "--definition", "139",
+            "--roster-139", str(clone_root() / rel), "--expect-roster-sha256", rsha, "--definition", "139",
             "--expect-input-manifest-sha256", isha, "--repeats", str(rep), "--expect-repeats-sha256", rs,
             "--report", str(report)]
+
+
+def clone_root() -> Path:
+    """The clone's root (class_verify_roster139's TRACKED_REPO), resolved when a roster class needs it, never at import:
+    a guard at a shallow path (a test sandbox under /tmp) has no ENS.parents[5]."""
+    try:
+        return ENS.parents[5]
+    except IndexError as exc:
+        raise Refused(f"no clone root above {ENS}") from exc
 
 
 def clone_state() -> dict:
     """The clone's .git/index (sha256 + mtime_ns) and the names in .git (ruling addition 2): the one child process
     may touch the clone, which the PW's lock and census do not cover."""
-    g = CLONE / ".git"
+    g = clone_root() / ".git"
     if g.is_symlink() or not g.is_dir():
         raise Refused(f"{g} is not a directory: the verification runs from a clone")
     idx = g / "index"
@@ -531,7 +539,7 @@ def git_setup(pw: Path, cls: str, pins: tuple | None = None) -> dict:
         raise Refused(f"git is not on PATH as an absolute path: {found!r}")
     git = os.path.realpath(found)
     try:
-        cfg = (CLONE / ".git" / "config").read_text(encoding="utf-8")
+        cfg = (clone_root() / ".git" / "config").read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise Refused(f"the clone's .git/config cannot be read: {exc}") from None
     bad = GIT_CONFIG_REFUSED.search(cfg)
@@ -540,7 +548,7 @@ def git_setup(pw: Path, cls: str, pins: tuple | None = None) -> dict:
     os.environ.update(GIT_ENV)
     os.environ["PATH"] = os.path.dirname(found)        # the child's PATH lookup has one place to look
     return {"git": git, "git_found": found, "rel": rel, "roster_sha256": rsha, "input_manifest_sha256": isha,
-            "argv": ["git", "-C", str(CLONE.resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--", rel],
+            "argv": ["git", "-C", str(clone_root().resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--", rel],
             "env": dict(GIT_ENV), "clone_before": clone_state()}
 
 
