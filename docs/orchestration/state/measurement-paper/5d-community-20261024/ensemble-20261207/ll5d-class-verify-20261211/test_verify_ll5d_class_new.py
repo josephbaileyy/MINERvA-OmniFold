@@ -10,6 +10,7 @@ when that file is present the argv is also parsed by ITS parser. Every refusal a
 """
 import contextlib
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -623,6 +624,42 @@ class ValidationCode(Base):
         real.symlink_to(d / "real.done")
         with self.assertRaises(vn.Refused):
             vn.validation_code(done)
+
+
+class LoadVerifier(Base):
+    """load_verifier imports class_verify_fixfree by name from VERIFIER's directory and refuses another file's."""
+
+    def stub(self, where: Path) -> Path:
+        where.mkdir(parents=True)
+        f = where / "class_verify_fixfree.py"
+        f.write_text("MARK = 'stub'\n")
+        return f
+
+    def test_loads_the_file_at_verifier(self):
+        f = self.stub(self.d / "cv")
+        with mock.patch.dict(sys.modules), mock.patch.object(sys, "path", list(sys.path)), \
+                mock.patch.object(vn, "VERIFIER", f):
+            sys.modules.pop("class_verify_fixfree", None)
+            self.assertEqual("stub", vn.load_verifier().MARK)
+            self.assertIs(sys.modules["class_verify_fixfree"], vn.load_verifier())    # one instance per process
+
+    def test_a_stray_path_entry_does_not_win(self):
+        f, other = self.stub(self.d / "cv"), self.stub(self.d / "elsewhere")
+        other.write_text("MARK = 'other'\n")
+        with mock.patch.dict(sys.modules), mock.patch.object(sys, "path", [str(other.parent)] + sys.path), \
+                mock.patch.object(vn, "VERIFIER", f):
+            sys.modules.pop("class_verify_fixfree", None)
+            self.assertEqual("stub", vn.load_verifier().MARK)
+
+    def test_another_files_cached_instance_refuses(self):
+        f, other = self.stub(self.d / "cv"), self.stub(self.d / "elsewhere")
+        spec = importlib.util.spec_from_file_location("class_verify_fixfree", other)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with mock.patch.dict(sys.modules, {"class_verify_fixfree": mod}), \
+                mock.patch.object(sys, "path", list(sys.path)), mock.patch.object(vn, "VERIFIER", f):
+            with self.assertRaisesRegex(vn.Refused, "is loaded from .*elsewhere"):
+                vn.load_verifier()
 
 
 class RealChain(unittest.TestCase):

@@ -45,7 +45,7 @@ Exit 0 PASS; 3 INCOMPLETE or FAIL; 2 refused.
 from __future__ import annotations
 
 import argparse
-import importlib.util
+import importlib
 import json
 import os
 import re
@@ -71,9 +71,15 @@ SCOPE_LIMIT = ("SCOPE: set new's members are reference-free (no saved reference,
 
 
 def load_verifier():
-    spec = importlib.util.spec_from_file_location("class_verify_fixfree", VERIFIER)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    """class_verify_fixfree by NAME, from VERIFIER's directory, so one instance of it and of the roster139 module it
+    imports by name serves the run: verify_guard --mode ll5d-new imports both in its load window and records
+    roster139's one admitted git launch on THAT instance (DIR-RULING-LL5DNEW-GUARD-GIT-1218). An instance from any
+    other file refuses."""
+    if str(VERIFIER.parent) not in sys.path:
+        sys.path.insert(0, str(VERIFIER.parent))
+    mod = importlib.import_module("class_verify_fixfree")
+    if Path(getattr(mod, "__file__", "") or "").resolve() != VERIFIER.resolve():
+        raise Refused(f"class_verify_fixfree is loaded from {getattr(mod, '__file__', None)!r}, not {VERIFIER}")
     return mod
 
 
