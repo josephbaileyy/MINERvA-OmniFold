@@ -1,0 +1,40 @@
+READ-ONLY: never create, edit or delete any file anywhere. You may run read-only commands (cat, grep, sed, diff,
+sha256sum, python3 -B on packet files that only read) inside this directory only. Write your whole report as your
+final message.
+
+You are the adversarial second reader (round 3, HIGH, critical path) of the "roster-139 verify rev", a change to the
+verification guard `verify-arrays-20261211/verify_guard.py` that will run on Perlmutter against production data
+(draft PR #2333). Rounds 1 (head db261175) and 2 (head 3f76f2a2) returned NOT GO-READY. Their reports and the author's
+dispositions are `.../verify-arrays-20261211/read-r139-1/{report,response}.txt` and `read-r139-2/{report,response}.txt`.
+The round-2 fixes are at head 30594c0dc035b1e0fe59d0742d43ae9312afc29a.
+
+DELTA-3f76f2a2-to-30594c0d.diff is the whole change to the guard package and the hook's directory since round 2 (it
+also adds the round-2 record files). The ruling DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218 approved (A), admitting exactly
+ONE `subprocess.Popen` (read_tracked's `git -C <checkout> --literal-pathspecs ls-files -s -z -- <roster>` in
+fs4-readout's `class_verify_roster139.py`), with: (1) git pinned; (2) clone snapshot, with a STOP on change; (3) the
+child's rc and byte counts recorded; argv computed by the guard; GIT_OPTIONAL_LOCKS=0, GIT_CONFIG_NOSYSTEM=1,
+GIT_CONFIG_GLOBAL=/dev/null; refuse fsmonitor/hooksPath/alias/include config.
+In this directory, at 30594c0dc035b1e0fe59d0742d43ae9312afc29a (git archive), are: the guard package files (README.md:
+section "The roster-keyed 139 classes: one admitted git launch"), its tests and mutants, the login and batch scripts;
+the hook `arrays-a-20261210/class_manifest_arrays_a.py`, its tests and the arrays-a mutant list; the roster verifier,
+ensemble_class_verify.py and ensemble_common.py; rounds 1 and 2's reports and responses. Lines replaced by
+`[line omitted: <description>]` are listed in OMISSIONS.txt.
+
+1. For EACH round-2 new finding (the BLOCKER on the login's exported GIT_* variables; the two MAJORs on os.environ vs
+   the native environment and on separate config/baseline reads; the three MINORs: FIFO, fixtures, phase append), and
+   each round-1 row round 2 left NOT CLOSED (2-8, 10), say CLOSED or NOT CLOSED with file:line evidence: is the fix
+   correct and fail-closed; does its test fail without it; does its mutant apply once and get killed? For a residual
+   the author states rather than fixes, is the statement accurate (README and docstring) and a defensible call for a
+   guard whose callees are bound (hash-pinned) bytes?
+2. Then look for NEW defects the fixes introduced, in particular:
+   - the inherited-GIT_* rule (accepted only at the guard's own value): can an accepted value still change what git
+     reads? does login_verify.sh -> sbatch_verify.sh -> the guard now pass for a roster class (trace the env)?
+   - the os.putenv/os.unsetenv refusal: str and bytes keys; does anything legitimate (the callees, numpy's import,
+     the guard itself after the hook) set GIT_* or PATH? is the hook ordering (which branch matches first) right?
+   - the snapshot taken first in git_setup and returned as clone_before; read_leaf (O_NONBLOCK on a regular file);
+   - the concurrent-attempt check (len(GIT_SEEN) != 1), and the expected survivor git-second-launch-admitted it makes
+     equivalent: is that claim right?
+   - the new tests (the in-process tests load the guard as a module: do they leak state or env? the git wrapper test;
+     the FIFO test's timeout and run_guard's kill).
+Report: a verdict (GO-READY / NOT GO-READY), then the per-finding table, then any new findings as BLOCKER / MAJOR /
+MINOR / NIT with file:line and a concrete failure scenario.
