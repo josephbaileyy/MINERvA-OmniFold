@@ -144,7 +144,9 @@ Reads r139-1 and r139-2 (codex-school, 2026-12-18) hardened this:
   `GIT_CONFIG_NOSYSTEM=1` and `GIT_CONFIG_GLOBAL=/dev/null` for its clone, and sbatch passes them on; read r139-2), at
   the launch the `GIT_*` variables must be exactly the guard's three, and a callee's `os.putenv`/`os.unsetenv` of a
   `GIT_*` variable or PATH is refused (the child inherits the native environment);
-- the config check refuses a byte-order mark, any `worktree` key, and a `commondir` or `config.worktree` file;
+- the config check refuses a byte-order mark, any `worktree` key, a section header that shares its line (git reads
+  a header right after another's `]`; read r139-3), and a `commondir` or `config.worktree` file, whose names the
+  launch itself checks again;
 - the snapshot adds `.git/config` and `.git/HEAD`, and reads each file's stat and bytes from one non-blocking,
   no-follow descriptor; it is taken first, and the config scan reads the bytes it hashed (a change between them
   refuses) and the names it listed;
@@ -153,10 +155,13 @@ Reads r139-1 and r139-2 (codex-school, 2026-12-18) hardened this:
 Residuals (not closed by this rev, stated so a reader does not assume them): CPython's `_posixsubprocess.fork_exec`
 raises no audit event of its own, so a callee calling it directly would launch without the permit (true of every
 mode; the callees are bound bytes, and neither calls it); the audit event does not expose `preexec_fn`; the pinned
-git binary could be replaced at its path between the pin and the exec (a write to the system bin directory); the
+git binary could be replaced at its path between the pin and the exec (a write to its directory, which may be any
+absolute PATH directory, a writable one included); a change to `os.environ`'s PATH alone that still resolves the same
+git is accepted (the child's native PATH is unchanged, and the executable is the pinned one); the
 snapshot sees persistent changes to the index, config, HEAD and `.git` names, not other refs or the work tree; the
 manifest rollback is best effort (a failed unlink can leave a file, and the run is then a NOT PASS; a kill between
-the two creates can leave a file with no guard verdict at all); C code could change the native environment. The
+the two creates can leave a file with no guard verdict at all; the hook's docstrings word the cleanup as
+unconditional, and it is best effort as stated here); C code could change the native environment. The
 login's `SUPPORTED` list still names only universes and seeds: adding a roster-keyed class there is its own rollout
 step, after its table and landing.
 Real input: `real-input-roster139-20261218/` (check_free on committed 139 records, record code identical to M).

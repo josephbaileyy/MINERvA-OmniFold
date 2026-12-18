@@ -203,6 +203,8 @@ mut("git-putenv-bytes-unread", 'name = key.decode("utf-8", "replace") if isinsta
 mut("git-putenv-every-name-refused", 'if name.startswith("GIT_") or name == "PATH":', "if True:")
 mut("git-config-setup-sha-unchecked", '    if hashlib.sha256(raw).hexdigest() != before["config_sha256"]:', "    if False:")
 mut("git-concurrent-attempt-admitted", "        if len(GIT_SEEN) != 1:", "        if False:")
+mut("git-config-shared-header-admitted", "    if shared:\n        raise Refused(", "    if False:\n        raise Refused(")
+mut("git-late-names-unchecked", "        if late:                                      # installed after setup", "        if False:                                      # installed after setup")
 mut("git-snapshot-blocking-open", "    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)", "    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)")
 mut("git-setup-never", 'and a.cls in ROSTER_CLASSES:\n        GIT_ALLOW.append(', 'and False:\n        GIT_ALLOW.append(')
 mut("git-config-refusal-dropped", "    if bad:\n        raise Refused(f\"the clone's .git/config", "    if False:\n        raise Refused(f\"the clone's .git/config")
@@ -248,9 +250,6 @@ EXPECTED_SURVIVORS = {
                                      "which records the mismatch anyway",
     "refused-event-dropped:os.forkpty": "the match is startswith: the os.fork entry already refuses os.forkpty "
                                         "(the forkpty test records os.forkpty either way)",
-    "git-second-launch-admitted": "the concurrent-attempt check (read r139-2) refuses any attempt after the first, so "
-                                  "the permit test's not-GIT_SEEN term is a second, equal refusal (its own mutant, "
-                                  "git-concurrent-attempt-admitted, is killed)",
 }
 
 # Platform-dependent (the VM run at 3432ea2a, LR 2026-12-11): each holds only where its test cannot run.

@@ -115,8 +115,9 @@ before the hook, the guard pins git (``shutil.which`` -> an absolute, resolved p
 whose .git/config sets core.fsmonitor, core.hooksPath, an alias or an include, sets GIT_OPTIONAL_LOCKS=0,
 GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL=/dev/null and PATH to the pinned git's directory, computes the one argv
 (read_tracked's exactly), and snapshots the clone (.git/index sha256 + mtime_ns, .git/config and .git/HEAD sha256,
-the names in .git). An inherited GIT_* variable, a .git/config with a byte-order mark or a worktree key, and a
-commondir or config.worktree file refuse there too. The hook admits exactly one ``subprocess.Popen``, and only while
+the names in .git). An inherited GIT_* variable not at the guard's own value, a .git/config with a byte-order mark,
+a worktree key or a header sharing its line, and a commondir or config.worktree file refuse there too (the launch
+re-checks those two names). The hook admits exactly one ``subprocess.Popen``, and only while
 the verifier's main runs: that argv (plain str objects), executable "git", no cwd, no env, the pinned git found on
 PATH and the GIT_* variables exactly the guard's. Any other launch, a second one, exec, spawn, fork or an added audit
 hook stays refused (exit 4); a PASS needs that one admitted launch and its recorded run (read r139-1). An inherited
@@ -285,8 +286,11 @@ def hook(event, args):
     elif event == "subprocess.Popen" and GIT_ALLOW and GIT_PHASE and not GIT_SEEN:
         # GIT_PHASE opens only around the verifier's main, after the callees load (so never while they load)
         GIT_SEEN.append(event)                        # the permit closes before any lookup: one attempt, pass or not
-        if len(GIT_SEEN) != 1:                        # another thread passed the test above too: neither is admitted
+        if len(GIT_SEEN) != 1:                        # another thread passed the test above too: this one is refused
             block(event, f"a concurrent launch attempt {repr(args)[:160]}")
+        late = [n for n in GIT_NAMES_REFUSED if os.path.lexists(clone_root() / ".git" / n)]
+        if late:                                      # installed after setup's name list (read r139-3)
+            block(event, f"the clone's .git gained {late} after setup")
         executable, argv, cwd, env = (tuple(args) + (None, None, None, None))[:4]
         allow = GIT_ALLOW[0]
         found = shutil.which("git")
@@ -483,8 +487,8 @@ def clone_state() -> dict:
         raise Refused(f"{g} is not a directory: the verification runs from a clone")
 
     def one(p: Path) -> tuple:
-        data, mt = read_leaf(p)
-        return hashlib.sha256(data).hexdigest(), mt
+        sha, _, mt = read_leaf(p)
+        return sha, mt
     isha, imt = one(g / "index")
     csha, _ = one(g / "config")
     hsha, _ = one(g / "HEAD")
@@ -492,19 +496,21 @@ def clone_state() -> dict:
             "git_names": sorted(os.listdir(g))}
 
 
-def read_leaf(p: Path) -> tuple:
-    """A clone file's bytes and mtime_ns from ONE descriptor (read r139-1 M6): no symlink leaf (O_NOFOLLOW), never a
-    blocking open (O_NONBLOCK: a FIFO in place of the file opens at once and is then refused, read r139-2), a regular
-    file only."""
+def read_leaf(p: Path, keep: bool = False) -> tuple:
+    """A clone file's (sha256, bytes if keep else None, mtime_ns) from ONE descriptor (read r139-1 M6): no symlink leaf
+    (O_NOFOLLOW), never a blocking open (O_NONBLOCK: a FIFO in place of the file opens at once and is then refused,
+    read r139-2), a regular file only; the digest is streamed, so the index is never held whole (read r139-3)."""
     fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
             raise Refused(f"{p} is not a regular file")
-        chunks = []
+        h, chunks = hashlib.sha256(), []
         while chunk := os.read(fd, 1 << 20):
-            chunks.append(chunk)
-        return b"".join(chunks), st.st_mtime_ns
+            h.update(chunk)
+            if keep:
+                chunks.append(chunk)
+        return h.hexdigest(), (b"".join(chunks) if keep else None), st.st_mtime_ns
     finally:
         os.close(fd)
 
@@ -526,7 +532,7 @@ def git_setup(pw: Path, cls: str) -> dict:
     git = os.path.realpath(found)
     before = clone_state()                            # the baseline; the scans below read what it hashed (read r139-2)
     try:
-        raw, _ = read_leaf(clone_root() / ".git" / "config")
+        _, raw, _ = read_leaf(clone_root() / ".git" / "config", keep=True)
         cfg = raw.decode("utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise Refused(f"the clone's .git/config cannot be read: {exc}") from None
@@ -534,6 +540,13 @@ def git_setup(pw: Path, cls: str) -> dict:
         raise Refused("the clone's .git/config changed during setup: refused before the one git launch")
     if raw.startswith(b"\xef\xbb\xbf"):              # git skips a BOM; the anchored regex would not (read r139-1 M5)
         raise Refused("the clone's .git/config starts with a byte-order mark: refused before the one git launch")
+    # git reads a section header right after another one's ']' on the same line (or after a form feed); the regex
+    # above sees only line-start headers, so every '[' must open a header alone on its line (read r139-3)
+    shared = [ln.strip() for ln in cfg.split("\n") if "[" in ln
+              and not (ln.strip().startswith("[") and ln.strip().count("[") == 1 and ln.strip().endswith("]"))]
+    if shared:
+        raise Refused(f"the clone's .git/config has a '[' outside a header alone on its line ({shared[0][:60]!r}): "
+                      f"refused before the one git launch")
     bad = GIT_CONFIG_REFUSED.search(cfg)
     if bad:
         raise Refused(f"the clone's .git/config sets {bad.group(0).strip()!r}: refused before the one git launch")

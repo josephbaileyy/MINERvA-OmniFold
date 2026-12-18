@@ -15,6 +15,7 @@ arrays-a's own test helpers.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -294,7 +295,10 @@ def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120,
         so, se = p.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
         p.kill()                                       # a stalled guard leaves no orphan behind the failed case
-        p.communicate()
+        try:
+            p.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            pass
         raise
     if t:
         t.join(timeout=30)
@@ -1442,6 +1446,8 @@ class RosterSandbox(unittest.TestCase):
                 self.assertTrue(any(b.startswith(want + " ") for b in self.rec["blocked"]), self.rec["blocked"])
                 self.assertEqual(self.rec["verdict"], "NOT PASS")
                 self.assertEqual(len(self.rec["git_launch"]["admitted"]), n_admitted, self.rec["blocked"])
+                if why == "a second launch":                  # the permit test refuses it: one attempt (read r139-3)
+                    self.assertEqual(self.rec["git_launch"]["attempts"], 1, self.rec["git_launch"])
 
     def test_a_concurrent_second_attempt_is_refused(self):
         # read r139-1 #10: two threads can both pass the permit test before either appends. In process, on the
@@ -1459,19 +1465,28 @@ class RosterSandbox(unittest.TestCase):
         mod.GIT_ALLOW.append({"git": os.path.realpath(shutil.which("git")), "argv": argv})
         mod.GIT_PHASE.append(1)
         mod.GIT_SEEN = PastTheTest()
-        env0 = dict(os.environ)
-        try:
-            for k in [k for k in os.environ if k.startswith("GIT_")]:
-                del os.environ[k]
-            os.environ.update(mod.GIT_ENV)
+        with git_env_only(mod.GIT_ENV):
             mod.hook("subprocess.Popen", ("git", argv, None, None))          # the first: admitted
             with self.assertRaises(PermissionError):
                 mod.hook("subprocess.Popen", ("git", argv, None, None))      # the second, exactly the same: refused
-        finally:
-            os.environ.clear()
-            os.environ.update(env0)
         self.assertEqual(len(mod.GIT_ADMITTED), 1)
         self.assertTrue(mod.BLOCKED and "a concurrent launch attempt" in mod.BLOCKED[0], mod.BLOCKED)
+
+    def test_a_name_installed_after_setup_refuses_the_launch(self):
+        # read r139-3: setup lists .git's names first; a commondir created after that list is refused at the launch
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vg_late_probe", self.guard)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        argv = ["git", "-C", str(self.repo), "--literal-pathspecs", "ls-files", "-s", "-z", "--", ROSTER_REL]
+        mod.GIT_ALLOW.append({"git": os.path.realpath(shutil.which("git")), "argv": argv})
+        mod.GIT_PHASE.append(1)
+        (self.repo / ".git" / "commondir").write_text("/tmp\n")
+        with git_env_only(mod.GIT_ENV):
+            with self.assertRaises(PermissionError):
+                mod.hook("subprocess.Popen", ("git", argv, None, None))
+        self.assertEqual(mod.GIT_ADMITTED, [])
+        self.assertTrue(mod.BLOCKED and "gained ['commondir']" in mod.BLOCKED[0], mod.BLOCKED)
 
     def test_the_child_receives_exactly_the_guards_git_environment(self):
         # read r139-1 #10: an independent check of what git itself inherited (not the guard's record, not
@@ -1557,13 +1572,9 @@ class RosterSandbox(unittest.TestCase):
             s["config_sha256"] = "0" * 64
             return s
         mod.clone_state = moved
-        env0 = dict(os.environ)
-        try:
+        with git_env_only(None):
             with self.assertRaises(mod.Refused) as cm:
                 mod.git_setup(self.pw, self.CLS)
-        finally:
-            os.environ.clear()
-            os.environ.update(env0)
         self.assertIn("the clone's .git/config changed during setup", str(cm.exception))
 
     def test_a_fifo_in_the_clone_refuses_without_blocking(self):
@@ -1600,7 +1611,9 @@ class RosterSandbox(unittest.TestCase):
     def test_a_clone_config_that_can_run_code_refuses_before_any_callee(self):
         for line in ("[core]\n\tfsmonitor = true\n", "[core]\n\thooksPath = /tmp/h\n", "[alias]\n\tls-files = !sh\n",
                      "[include]\n\tpath = /tmp/x\n", '[includeIf "gitdir:/"]\n\tpath = /tmp/x\n',
-                     "[CORE]\n\tFSMonitor = /bin/sh\n"):
+                     "[CORE]\n\tFSMonitor = /bin/sh\n",
+                     # read r139-3: git reads a header right after another's ']' (or a form feed) on the same line
+                     "[core] [include]\n\tpath = /tmp/x\n", '[remote "x"]\x0c[alias]\n\tls-files = !sh\n'):
             with self.subTest(line):
                 self.tearDown()
                 self.setUp()
@@ -1788,6 +1801,7 @@ class RosterSandboxSpacedKey(RosterSandbox):
     test_a_callee_may_set_other_variables = test_the_logins_exported_git_variables_are_accepted = None
     test_a_config_changed_during_setup_refuses = test_a_fifo_in_the_clone_refuses_without_blocking = None
     test_a_concurrent_second_attempt_is_refused = test_the_child_receives_exactly_the_guards_git_environment = None
+    test_a_name_installed_after_setup_refuses_the_launch = None
 
     def test_the_line_is_shell_quoted(self):
         self.assertEqual(self.go(), 0, self.so + self.se)
@@ -1840,6 +1854,26 @@ class RealRosterLaunch(RosterSandbox):
     test_a_callee_may_set_other_variables = test_the_logins_exported_git_variables_are_accepted = None
     test_a_config_changed_during_setup_refuses = test_a_fifo_in_the_clone_refuses_without_blocking = None
     test_a_concurrent_second_attempt_is_refused = test_the_child_receives_exactly_the_guards_git_environment = None
+    test_a_name_installed_after_setup_refuses_the_launch = None
+
+
+@contextlib.contextmanager
+def git_env_only(env):
+    """For an in-process guard call: the GIT_* variables exactly env (None: left as they are); afterwards only the
+    GIT_* variables and PATH are put back (read r139-3: never a cleared environment)."""
+    saved = {k: v for k, v in os.environ.items() if k.startswith("GIT_") or k == "PATH"}
+    if env is not None:
+        for k in [k for k in os.environ if k.startswith("GIT_")]:
+            del os.environ[k]
+        os.environ.update(env)
+    try:
+        yield
+    finally:
+        for k in [k for k in os.environ if (k.startswith("GIT_") or k == "PATH") and k not in saved]:
+            del os.environ[k]
+        for k, v in saved.items():
+            if os.environ.get(k) != v:
+                os.environ[k] = v
 
 
 def sha256b(b):
