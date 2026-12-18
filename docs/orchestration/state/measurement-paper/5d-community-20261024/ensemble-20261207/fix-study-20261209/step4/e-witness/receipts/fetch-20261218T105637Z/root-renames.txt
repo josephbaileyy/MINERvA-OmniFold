@@ -1,0 +1,3 @@
+e-witness-20261215/logs/pre.log -> e-witness-20261215/logs/pre.log.txt
+e-witness-20261215-stage/slurm-63414737.out -> e-witness-20261215-stage/slurm-63414737.out.txt
+e-witness-20261215-stage/slurm-63414737.err -> e-witness-20261215-stage/slurm-63414737.err.txt
