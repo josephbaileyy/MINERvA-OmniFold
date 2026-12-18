@@ -61,12 +61,14 @@ the parent must be at its pin.
   - **The provenance route (DIR-RULING-2K-CDEF-PROVENANCE-1218, 2026-12-18).** Job 63390091 FAILED 3:0 here because order
     3's flux-fixed GiBUU product has no `definitions` in its meta (`gen5d_flux_supplement.py` cmd_gibuu; KI-150). A
     product whose meta has NO `definitions` key now passes only if ALL hold: its meta is schema
-    `gen5d-fluxfix-gibuu/v1`; it names `pre_fix_product` {absolute path, 64-hex sha256}; that path is in the product's own
-    root's `gen5d/`, a regular file with no link in its path, unchanged across the read; its bytes re-hash to the sha256;
-    and the pre-fix product's own label names exactly one mass, 0.13957. Anything else exits 3. A `definitions` of the
-    product's own (null, empty, malformed, 135, two masses, or not an object) is never rerouted. Each routed slot prints
-    its pre-fix path and sha256 on stdout (job.out). Read r1 (codex-school HIGH, `reads/cdef-r1/`) found the null and
-    pipe/symlink routes and the rest; all are fixed and tested.
+    `gen5d-fluxfix-gibuu/v1`; it names `pre_fix_product` {canonical absolute path, 64-hex sha256}; that path is in the
+    product's own root's `gen5d/`, a regular file with no link in its path; it is opened once (no follow, no block), the
+    opened file must be the one checked (fstat dev/ino == lstat), unchanged while read and still at the path after; those
+    bytes re-hash to the sha256 and are parsed as `read_prediction` parses a prediction (a parity test checks this), and
+    the pre-fix's own label must name exactly one mass, 0.13957. Anything else, including any exception, exits 3. A
+    `definitions` of the product's own (null, empty, malformed, 135, two masses, or not an object) is never rerouted. Each
+    routed slot prints its pre-fix path and sha256 on stdout (job.out). Reads r1-r2 (codex-school HIGH, `reads/cdef-r1/`,
+    `reads/cdef-r2/`) found the null, pipe/symlink and lstat-to-open swap routes and the rest; all are fixed and tested.
 - **E5:** both steps read `--config "$CFG"`.
 - **E6: ratios only** (DIR-RULING-2K-RATIOS-ONLY-20261214). On the 5D npz, `pvl_cells.py:66-71` refuses unless the
   support rule gives exactly s5p's 39 EW and s5c's 109 J cells. Those sets were made at 135, and no 139 record tests
@@ -117,9 +119,11 @@ The 135 config and the PV ladder's code are untouched.
 - **C-DEF provenance route (CDefProvenance):** the route passes and is logged once, on stdout. Each of these refuses with
   exit 3: pre_fix_product missing or malformed (a relative path to a real file, an uppercase or null digest), a sha
   mismatch, an absent pre-fix file, a pre-fix outside the product's root `gen5d/` (including `/proc/self/fd`), a symlink,
-  a FIFO, a linked directory in the path, a pre-fix label with 0.135, two masses, empty, null or absent, another schema,
-  any `definitions` of the product's own, a non-object `definitions` (also in a pre-fix, which must not escape exit 3),
-  and a non-finite, misshapen or non-positive-shape product.
+  a FIFO (under an alarm: it must never block), a linked directory in the path, a non-canonical path, a swap between
+  lstat and open, a replacement during the read, a pre-fix label with 0.135, two masses, empty, null or absent, another
+  schema, any `definitions` of the product's own, a non-object `definitions` (also in a pre-fix), a non-finite,
+  misshapen or non-positive-shape product, and an inf shape or a bad ZIP CRC (no exception escapes exit 3). A relative
+  slot path finds its root, and the bytes parser agrees with `read_prediction` label by label.
 - **Real inputs (RealInputs, the L01 pre-flight):** C-DEF's label rule runs on the COMMITTED order 3 r11 metas for all
   four slots of the committed config-139. Each slot is found through config-139's own receipt record. Three pass by
   their own label and GiBUU by provenance, and the pre-fix sha256 is checked against order 3's receipt. End to end,

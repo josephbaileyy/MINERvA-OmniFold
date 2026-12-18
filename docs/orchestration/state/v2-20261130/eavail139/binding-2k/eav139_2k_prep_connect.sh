@@ -48,7 +48,7 @@ CFG=$B/config-139.json
 # every file this connect pins, with its sha256 (filled by make_connect_2k.py from the committed files)
 FILES_SHA="8855d61c72493122ac4d672e56dbc106f31cd77b79a4e0ff0c225f3d371b8113 docs/orchestration/state/v2-20261130/eavail139/binding-2k/sbatch_pvl_prep139.sh
 85e5d561e5442948786d4c9d8d68b8ee7b849c76d77253fe4d842fcf474f907f docs/orchestration/state/v2-20261130/eavail139/binding-2k/config-139.json
-8eefd202c2d3ad8fa92b045c628448df1faa3c221a44882604413fbb508dd89d docs/orchestration/state/v2-20261130/eavail139/binding-2k/check_def139_inputs.py
+95c7c6067a226c8ca0276d474496d583f019ce42154ae64129293dca0750a4d4 docs/orchestration/state/v2-20261130/eavail139/binding-2k/check_def139_inputs.py
 48da4af446c0603610368a1440a52a42be171dc7e3e046a087710061c7c6e9b0 docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/f0_ratio139.py
 e64d8b2abdf60411950e5e7f28c71350f465e154b828f67bcc80bca9bf6f76f4 docs/orchestration/state/v2-20261130/eavail139/binding-f0-ratios/ratio_guard139.py
 6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f nd-unfolding/s5e_deform.py

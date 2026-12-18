@@ -45,8 +45,10 @@ TARGETS = {"connect": ("make_connect_2k.py", "test_connect_2k.py"),
 # The one allowed SKIP follows config-139.json's state: before it is committed, the committed-connect check skips;
 # once it is committed (#2250), test_no_config_refuses skips (test_connect_2k.py:374-376). Slot run 2026-12-18 01:10Z
 # refused its baseline on the stale pre-config set.
-ALLOWED_SKIPS = ({"test_no_config_refuses"} if (HERE / "config-139.json").is_file()
-                 else {"test_committed_connect_is_the_derivation"})
+def allowed_skips(cdir):
+    """Read from the CLONE under test (read r2: the invoking worktree may differ from HEAD)."""
+    return ({"test_no_config_refuses"} if (cdir / "config-139.json").is_file()
+            else {"test_committed_connect_is_the_derivation"})
 WRAPPER = r"""
 import json, sys, unittest
 sys.path.insert(0, ".")
@@ -224,7 +226,7 @@ M = [
     ("cdef", "CDEF_PF_RELATIVE_OK", ' and pf["path"].startswith("/")', "", "test_pre_fix_product_malformed"),
     ("cdef", "CDEF_PF_ANY_SHA_TEXT", 're.fullmatch(r"[0-9a-f]{64}", pf["sha256"])', 'pf["sha256"]',
      "test_pre_fix_product_malformed"),
-    ("cdef", "CDEF_NO_REHASH", '    if pre["sha256"] != pf["sha256"]:', "    if False:", "test_sha_mismatch"),
+    ("cdef", "CDEF_NO_REHASH", '    if digest_pre != pf["sha256"]:', "    if False:", "test_sha_mismatch"),
     ("cdef", "CDEF_PRE_MASS_UNREAD", '"mass_text": pre["mass_text"],', '"mass_text": WANT,', "test_pre_fix_label_135"),
     ("cdef", "CDEF_NULL_LABEL_REROUTED", '    return "definitions" not in meta',
      '    return "definitions" not in meta or (isinstance(meta["definitions"], dict) '
@@ -232,12 +234,23 @@ M = [
      "test_an_own_label_is_never_rerouted"),
     ("cdef", "CDEF_NONOBJECT_DEFS_OK", "            if not unlabeled(meta) and not isinstance(meta[\"definitions\"], dict):",
      "            if False:", "test_a_non_object_definitions_on_a_labelled_slot_refuses_3"),
-    ("cdef", "CDEF_ATTRIBUTEERROR_ESCAPES", ", ValueError, AttributeError) as e:", ", ValueError) as e:",
+    ("cdef", "CDEF_ANY_ERROR_ESCAPES", "    except Exception as e:   # noqa: BLE001  every failure is exit 3",
+     "    except (f0_ratio139.Stop, OSError) as e:   # noqa: BLE001  every failure is exit 3",
+     "test_malformed_npz_never_escapes"),
+    ("cdef", "CDEF_PRE_DEFS_NONOBJECT_OK", "    if d is not None and not isinstance(d, dict):", "    if False:",
      "test_a_pre_fix_with_non_object_definitions_refuses_3"),
-    ("cdef", "CDEF_PF_ANY_ROOT", '    if p.parent.name != "gen5d" or p.parent.parent != path.parent.parent:', "    if False:",
+    ("cdef", "CDEF_OPENED_NOT_CHECKED", " or (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino):", ":",
+     "test_a_swap_between_lstat_and_open_is_refused"),
+    ("cdef", "CDEF_REPLACED_AFTER_OK", "    if (after.st_dev, after.st_ino) != (st.st_dev, st.st_ino):", "    if False:",
+     "test_a_replacement_during_the_read_is_refused"),
+    ("cdef", "CDEF_PF_NONCANONICAL_OK", '            and os.path.normpath(pf["path"]) == pf["path"]\n', "",
+     "test_a_non_canonical_pre_fix_path_is_refused_by_name"),
+    ("cdef", "CDEF_PRODUCT_ROOT_NOT_ABS", "    root = Path(os.path.abspath(path)).parent.parent", "    root = path.parent.parent",
+     "test_a_relative_slot_path_finds_its_root"),
+    ("cdef", "CDEF_PF_ANY_ROOT", '    if p.parent.name != "gen5d" or p.parent.parent != root:', "    if False:",
      "test_pre_fix_outside_the_products_root"),
     ("cdef", "CDEF_PF_LINK_OR_PIPE_OK", "    if not stat.S_ISREG(st.st_mode):", "    if False:",
-     "test_pre_fix_link_or_pipe_is_refused"),
+     "test_pre_fix_fifo_is_refused_without_hanging"),
     ("cdef", "CDEF_PF_LINKED_DIR_OK", "    if real != pre:", "    if False:",
      "test_a_linked_directory_in_the_pre_fix_path_is_refused"),
     ("cdef", "CDEF_ROUTE_NONPOS_SHAPE_OK", " or any(n <= 0 for n in shape)", "", "test_a_broken_product_is_refused_on_the_route"),
@@ -359,19 +372,21 @@ def main(argv=None):
         print("duplicate mutant names", file=sys.stderr)
         return 2
     rec = {"schema": "eav139-2k-mutation/1", "head": head, "names": names, "harness_sha256": sha(Path(__file__)),
-           "files": {f: sha(HERE / f) for t in TARGETS.values() for f in t}, "baseline": {}, "mutants": []}
+           "files": {}, "baseline": {}, "mutants": []}
     with tempfile.TemporaryDirectory(prefix="k2-mut-") as td:
         clone = Path(td) / "clone"
         subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(top), str(clone)], check=True)
         subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *SPARSE], check=True)
         subprocess.run(["git", "-C", str(clone), "checkout", "-q", "--detach", head], check=True)
         cdir = clone / K
+        rec["files"] = {f: sha(cdir / f) for t in TARGETS.values() for f in t}   # the clone's bytes (read r2)
+        rec["allowed_skips"] = sorted(allowed_skips(cdir))
         RES = Path(td) / "results.json"
         baseline, ok = {}, True
         for test in sorted({t[1] for t in TARGETS.values()}):
             rc, output, res = run(cdir, test, RES)
             baseline[test] = res
-            skipped_ok = sorted(k for k, v in res.items() if v == "SKIP" and k in ALLOWED_SKIPS)
+            skipped_ok = sorted(k for k, v in res.items() if v == "SKIP" and k in allowed_skips(cdir))
             not_ok = sorted(k for k, v in res.items() if v != "ok" and k not in skipped_ok)
             rec["baseline"][test] = {"rc": rc, "tests": len(res), "not_ok": not_ok, "skipped_allowed": skipped_ok,
                                      "tail": output.splitlines()[-3:]}

@@ -9,15 +9,18 @@ product or a sha256 other than the config's is a refusal (exit 3), and nothing a
 One narrow exception (DIR-RULING-2K-CDEF-PROVENANCE-1218): order 3's flux-fixed GiBUU product
 (gen5d_flux_supplement.py cmd_gibuu, schema gen5d-fluxfix-gibuu/v1) carries no `definitions` key in its meta. A product
 whose meta has NO `definitions` key passes only if ALL hold: its meta is that schema; it names pre_fix_product {absolute
-path, 64-hex sha256}; that path is in the product's own root's gen5d/ (where order 3 wrote it), a regular file with no
-link in its path, unchanged across the read; its bytes re-hash to that sha256; and the pre-fix product's own label (read
-by read_prediction) names exactly one mass, 0.13957. Anything else refuses 3. The route is printed (stdout, job.out) for
+path, 64-hex sha256} in canonical form; that path is in the product's own root's gen5d/ (where order 3 wrote it), a
+regular file with no link in its path; it is opened ONCE (no follow, no block) and the opened file must be that same
+regular file (fstat dev/ino == lstat), unchanged while read and still at the path after; THOSE bytes re-hash to the
+sha256 and are parsed exactly as f0_ratio139.read_prediction parses a prediction, whose own label must name exactly one
+mass, 0.13957. Anything else, including any exception, refuses 3 (read r2, 2026-12-18). The route is printed (stdout, job.out) for
 each such slot. A product WITH a `definitions` key is read as before: a null, empty, malformed, 135 or two-mass label of
 its own, or a `definitions` that is not an object, is never sent this way (read r1, 2026-12-18).
 
   check_def139_inputs.py --config config-139.json
 """
 import argparse
+import hashlib
 import io
 import json
 import math
@@ -45,11 +48,47 @@ def load(path: Path):
     try:
         z = np.load(io.BytesIO(data), allow_pickle=False)
         meta = json.loads(str(z["meta_json"]))
-    except (OSError, KeyError, ValueError) as e:
-        raise Stop(f"{path}: not a 5D prediction ({e})")
+    except Exception as e:   # noqa: BLE001  any parse failure is a refusal (read r2: BadZipFile, OverflowError)
+        raise Stop(f"{path}: not a 5D prediction ({e!r})")
     if not isinstance(meta, dict):
         raise Stop(f"{path}: its meta_json is not an object")
     return z, meta, digest
+
+
+def structure(where, z):
+    """read_prediction's structural checks (f0_ratio139.py:148-158), plus a positive shape: (shape, edges, x, w2)."""
+    try:
+        shape = tuple(int(v) for v in z["shape"])
+        edges = [np.asarray(z[f"edges_{a}"], float) for a in f0_ratio139.AXES]
+        x = np.asarray(z["xsec_flat"], float)
+        w2 = np.asarray(z["sumw2_flat"], float)
+    except Exception as e:   # noqa: BLE001  (read r2: an inf in shape raised OverflowError)
+        raise Stop(f"{where}: not a 5D prediction ({e!r})")
+    if len(shape) != 5 or any(n <= 0 for n in shape) or tuple(len(e) - 1 for e in edges) != shape \
+            or x.size != math.prod(shape) or w2.size != x.size:
+        raise Stop(f"{where}: shape {shape} does not match its edges, xsec_flat or sumw2_flat")
+    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(w2)) and np.all(w2 >= 0)):
+        raise Stop(f"{where}: xsec_flat or sumw2_flat is not finite (or sumw2 < 0)")
+    return shape, edges, x, w2
+
+
+def prediction_from(data: bytes, where: str) -> dict:
+    """f0_ratio139.read_prediction (f0_ratio139.py:143-164) on bytes already read and hashed: the structure, then its
+    own label, which must name exactly one mass (test_binding_2k CDefProvenance checks the two agree)."""
+    try:
+        z = np.load(io.BytesIO(data), allow_pickle=False)
+        meta = json.loads(str(z["meta_json"]))
+    except Exception as e:   # noqa: BLE001
+        raise Stop(f"{where}: not a 5D prediction ({e!r})")
+    structure(where, z)
+    d = meta.get("definitions") if isinstance(meta, dict) else None
+    if d is not None and not isinstance(d, dict):
+        raise Stop(f"{where}: its `definitions` is not an object: {d!r}")
+    label = (d or {}).get("eavail")
+    found = ratio_guard139.label_masses(label)
+    if len(found) != 1:
+        raise Stop(f"{where}: the E_avail label names pion masses {found}, not exactly one: {label!r}")
+    return {"mass_text": found[0]}
 
 
 def unlabeled(meta: dict) -> bool:
@@ -58,11 +97,13 @@ def unlabeled(meta: dict) -> bool:
     return "definitions" not in meta
 
 
-def on_disk(name: str, path: Path, pre: str) -> os.stat_result:
-    """The pre-fix product must be a regular file in the product's own root's gen5d/, with no link in its path."""
+def read_pre(name: str, path: Path, pre: str) -> bytes:
+    """The pre-fix product's bytes: a regular file in the product's own root's gen5d/, with no link in its path, opened
+    once; the file opened must be the file checked, unchanged while read and still at the path after (read r2)."""
     p = Path(pre)
-    if p.parent.name != "gen5d" or p.parent.parent != path.parent.parent:
-        raise Stop(f"{name} {path}: its pre-fix product {pre} is not in its own root's gen5d/ ({path.parent.parent}/gen5d)")
+    root = Path(os.path.abspath(path)).parent.parent
+    if p.parent.name != "gen5d" or p.parent.parent != root:
+        raise Stop(f"{name} {path}: its pre-fix product {pre} is not in its own root's gen5d/ ({root}/gen5d)")
     try:
         st = os.lstat(p)
         real = os.path.realpath(p)
@@ -72,7 +113,29 @@ def on_disk(name: str, path: Path, pre: str) -> os.stat_result:
         raise Stop(f"{name} {path}: its pre-fix product {pre} is not a regular file (or is a link)")
     if real != pre:
         raise Stop(f"{name} {path}: its pre-fix product {pre} has a link in its path (it resolves to {real})")
-    return st
+    try:
+        fd = os.open(pre, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
+    except OSError as e:
+        raise Stop(f"{name} {path}: its pre-fix product {pre} is unreadable ({e})")
+    try:
+        fst = os.fstat(fd)
+        if not stat.S_ISREG(fst.st_mode) or (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino):
+            raise Stop(f"{name} {path}: the file opened at {pre} is not the regular file checked there "
+                       "(it changed between lstat and open)")
+        with os.fdopen(fd, "rb", closefd=False) as fh:
+            data = fh.read()
+        end = os.fstat(fd)
+    finally:
+        os.close(fd)
+    if len(data) != fst.st_size or (end.st_size, end.st_mtime_ns) != (fst.st_size, fst.st_mtime_ns):
+        raise Stop(f"{name} {path}: its pre-fix product {pre} changed while it was read")
+    try:
+        after = os.lstat(p)
+    except OSError as e:
+        raise Stop(f"{name} {path}: its pre-fix product {pre} vanished while it was read ({e})")
+    if (after.st_dev, after.st_ino) != (st.st_dev, st.st_ino):
+        raise Stop(f"{name} {path}: its pre-fix product {pre} was replaced while it was read")
+    return data
 
 
 def by_provenance(name: str, path: Path) -> dict:
@@ -80,36 +143,25 @@ def by_provenance(name: str, path: Path) -> dict:
     z, meta, digest = load(path)
     if not unlabeled(meta):
         raise Stop(f"{name} {path}: has a `definitions` of its own, which is read and never rerouted: no provenance route")
-    try:   # read_prediction's structural checks (f0_ratio139.py:148-158), which the label route skips
-        shape = tuple(int(v) for v in z["shape"])
-        edges = [np.asarray(z[f"edges_{a}"], float) for a in f0_ratio139.AXES]
-        x = np.asarray(z["xsec_flat"], float)
-        w2 = np.asarray(z["sumw2_flat"], float)
-    except (KeyError, ValueError) as e:
-        raise Stop(f"{path}: not a 5D prediction ({e})")
-    if len(shape) != 5 or any(n <= 0 for n in shape) or tuple(len(e) - 1 for e in edges) != shape \
-            or x.size != math.prod(shape) or w2.size != x.size:
-        raise Stop(f"{path}: shape {shape} does not match its edges, xsec_flat or sumw2_flat")
-    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(w2)) and np.all(w2 >= 0)):
-        raise Stop(f"{path}: xsec_flat or sumw2_flat is not finite (or sumw2 < 0)")
+    structure(path, z)
     if meta.get("schema") != FLUXFIX_SCHEMA:
         raise Stop(f"{name} {path}: the E_avail label names pion masses [], not exactly one: None "
                    f"(schema {meta.get('schema')!r} is not {FLUXFIX_SCHEMA}: no provenance route)")
     pf = meta.get("pre_fix_product")
     if not (isinstance(pf, dict) and isinstance(pf.get("path"), str) and pf["path"].startswith("/")
+            and os.path.normpath(pf["path"]) == pf["path"]
             and isinstance(pf.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", pf["sha256"])):
-        raise Stop(f"{name} {path}: no E_avail label, and pre_fix_product is not {{absolute path, 64-hex sha256}}: {pf!r}")
-    st = on_disk(name, path, pf["path"])
-    pre = f0_ratio139.read_prediction(Path(pf["path"]))   # the pre-fix label: exactly one mass, or Stop
-    after = os.lstat(pf["path"])
-    if (after.st_ino, after.st_size, after.st_mtime_ns) != (st.st_ino, st.st_size, st.st_mtime_ns):
-        raise Stop(f"{name} {path}: its pre-fix product {pf['path']} changed while it was read")
-    if pre["sha256"] != pf["sha256"]:
-        raise Stop(f"{name} {path}: its pre-fix product {pf['path']} hashes to {pre['sha256']} on disk, "
+        raise Stop(f"{name} {path}: no E_avail label, and pre_fix_product is not {{canonical absolute path, 64-hex "
+                   f"sha256}}: {pf!r}")
+    data = read_pre(name, path, pf["path"])
+    digest_pre = hashlib.sha256(data).hexdigest()
+    if digest_pre != pf["sha256"]:
+        raise Stop(f"{name} {path}: its pre-fix product {pf['path']} hashes to {digest_pre} on disk, "
                    f"not the recorded {pf['sha256']}")
+    pre = prediction_from(data, pf["path"])   # the pre-fix label: exactly one mass, or Stop
     return {"sha256": digest, "mass_text": pre["mass_text"],
             "via": f" (no label of its own; by provenance, DIR-RULING-2K-CDEF-PROVENANCE-1218: pre-fix product "
-                   f"{pf['path']} sha256 {pre['sha256']})"}
+                   f"{pf['path']} sha256 {digest_pre})"}
 
 
 def main(argv=None) -> int:
@@ -134,8 +186,9 @@ def main(argv=None) -> int:
                 raise f0_ratio139.Stop(f"{name} {spec['path']}: its E_avail label names m_pi = {pred['mass_text']} GeV, "
                                        f"not DEF 139's {WANT}")
             print(f"[C-DEF] {name}: m_pi {pred['mass_text']} GeV, sha256 {pred['sha256']}{pred['via']}")
-    except (f0_ratio139.Stop, OSError, KeyError, TypeError, ValueError, AttributeError) as e:
-        print(f"[C-DEF] REFUSED: {e}", file=sys.stderr)
+    except Exception as e:   # noqa: BLE001  every failure is exit 3, never a traceback's exit 1 (reads r1-r2)
+        print(f"[C-DEF] REFUSED: {e}" if isinstance(e, f0_ratio139.Stop) else f"[C-DEF] REFUSED: {type(e).__name__}: {e}",
+              file=sys.stderr)
         return 3
     print(f"[C-DEF] PASS: {len(slots)} predictions at DEF 139")
     return 0

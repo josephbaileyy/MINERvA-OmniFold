@@ -1,0 +1,34 @@
+Delta read r2 of the C-DEF provenance route (codex-school, gpt-6.2-sol, high), at 8125d769. Verdict: NOT YET (1 blocking).
+r2 confirmed every r1 finding closed. Fixes are in the commit after 8125d769. The mutant run started at 8125d769 was
+stopped (void) at 01:32:50Z.
+
+BLOCKER. A pre-fix swapped between the path checks and the open could pass.
+  FIXED: read_pre() opens the pre-fix ONCE (O_RDONLY|O_NOFOLLOW|O_NONBLOCK). fstat must show a regular file with the
+  same (dev, ino) as the lstat; size and mtime must be unchanged while read; and lstat after the read must still give
+  that (dev, ino). THOSE bytes are hashed and parsed by prediction_from(), the read_prediction parse on bytes
+  (test_bytes_parser_agrees_with_read_prediction).
+  Tests: test_a_swap_between_lstat_and_open_is_refused (your exploit: 135 at lstat, 139 returned by open),
+  test_a_replacement_during_the_read_is_refused.
+  Mutants: CDEF_OPENED_NOT_CHECKED, CDEF_REPLACED_AFTER_OK.
+
+MAJOR. OverflowError (inf shape) and BadZipFile (bad CRC) escaped exit 3.
+  FIXED: main() refuses 3 on any exception; load(), structure() and prediction_from() turn any parse failure into a
+  refusal.
+  Test: test_malformed_npz_never_escapes (an inf shape on the route; a bad CRC in a labelled slot's xsec member, which
+  read_prediction alone lets escape). It FAILs on an escape.
+  Mutant: CDEF_ANY_ERROR_ESCAPES. The pre-fix non-object test now asserts the named refusal (CDEF_PRE_DEFS_NONOBJECT_OK).
+
+MAJOR. ALLOWED_SKIPS read the invoking worktree, not the clone under test.
+  FIXED: allowed_skips(cdir) reads the clone. The record also holds the clone's file shas and the allowed set.
+
+MINOR. Path spellings.
+  "./", "//" and ".." spellings now refuse BY NAME: pre_fix_product must be canonical (normpath == path). Order 3
+  records canonical paths. A relative slot path now finds its root (abspath).
+  Tests: test_a_non_canonical_pre_fix_path_is_refused_by_name, test_a_relative_slot_path_finds_its_root.
+  Mutants: CDEF_PF_NONCANONICAL_OK, CDEF_PRODUCT_ROOT_NOT_ABS.
+
+MINOR. The FIFO case could hang, and its mutant was killed by the symlink message.
+  FIXED: the FIFO has its own test under a 10 s SIGALRM. O_NONBLOCK also means the open never blocks.
+  CDEF_PF_LINK_OR_PIPE_OK is now named to that test.
+
+Pre-check (in-process, a module copy; the live tree untouched): all 23 CDEF_* mutants FAIL their named test with 0 ERRORs.

@@ -597,17 +597,140 @@ class CDefProvenance(unittest.TestCase):
                 self.refuses(self.fluxfix(pf=self.record(self.prefix(where=where))), "is not in its own root's gen5d/")
         self.refuses(self.fluxfix(pf={"path": "/proc/self/fd/0", "sha256": "0" * 64}), "is not in its own root's gen5d/")
 
-    def test_pre_fix_link_or_pipe_is_refused(self):
+    def test_pre_fix_symlink_is_refused(self):
         real = self.prefix(where="store/gibuu_pre.npz")
         link = self.d / "gen5d" / "gibuu_link.npz"
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(real)
         self.refuses(self.fluxfix(pf={"path": str(link), "sha256": self.record(real)["sha256"]}),
                      "is not a regular file (or is a link)")
+
+    def test_pre_fix_fifo_is_refused_without_hanging(self):
+        """A writerless FIFO must be refused by type, and must never block the check (read r2 MINOR)."""
+        import signal
+        real = self.prefix(where="store/gibuu_pre.npz")
         fifo = self.d / "gen5d" / "gibuu_fifo.npz"
+        fifo.parent.mkdir(parents=True, exist_ok=True)
         os.mkfifo(fifo)
-        self.refuses(self.fluxfix(pf={"path": str(fifo), "sha256": self.record(real)["sha256"]}),
-                     "is not a regular file (or is a link)")
+
+        def hung(*_):
+            raise AssertionError("C-DEF blocked on a FIFO")
+        old = signal.signal(signal.SIGALRM, hung)
+        signal.alarm(10)
+        try:
+            self.refuses(self.fluxfix(pf={"path": str(fifo), "sha256": self.record(real)["sha256"]}),
+                         "is not a regular file (or is a link)")
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
+
+    def swapper(self, which):
+        """(config, recorded file, patch): a 135 pre-fix at the path; the recorded bytes are a 139 one. `which` swaps
+        the 139 file in just before os.open ('open'), or swaps the 135 back in just before os.close ('close')."""
+        from unittest import mock
+        p135 = self.prefix(pre_label=self.LABEL % (0.135, 0.93827))
+        p139 = self.prefix(where="gen5d/gibuu_pre139.npz")
+        keep135 = self.d / "gen5d" / "keep135.npz"
+        keep135.write_bytes(p135.read_bytes())
+        rec = self.record(p139)
+        meta = {"schema": C.FLUXFIX_SCHEMA, "generator": "gibuu_cv",
+                "pre_fix_product": {"path": str(p135), "sha256": rec["sha256"]}}
+        cfg = self.cfg(self.npz("gen5d_fluxfix/gibuu_fluxfix.npz", meta))
+        if which == "open":
+            real_open = os.open
+
+            def op(path, *a, **k):
+                if str(path) == str(p135) and p139.exists():
+                    os.replace(p139, p135)
+                return real_open(path, *a, **k)
+            return cfg, mock.patch.object(C.os, "open", side_effect=op)
+        real_close = os.close
+
+        def cl(fd):
+            real_close(fd)
+            if keep135.exists():
+                os.replace(keep135, p135)
+        os.replace(p139, p135)   # the 139 bytes are at the path when lstat and open look
+        return cfg, mock.patch.object(C.os, "close", side_effect=cl)
+
+    def test_a_swap_between_lstat_and_open_is_refused(self):
+        cfg, patch = self.swapper("open")
+        with patch:
+            rc, text = run(C.main, ["--config", str(cfg)])
+        self.assertEqual(rc, 3, text)
+        self.assertIn("changed between lstat and open", text)
+
+    def test_a_replacement_during_the_read_is_refused(self):
+        cfg, patch = self.swapper("close")
+        with patch:
+            rc, text = run(C.main, ["--config", str(cfg)])
+        self.assertEqual(rc, 3, text)
+        self.assertIn("was replaced while it was read", text)
+
+    def test_a_non_canonical_pre_fix_path_is_refused_by_name(self):
+        pre = self.prefix()
+        for spelled in (str(self.d / "gen5d") + "/./gibuu_pre.npz", str(self.d / "gen5d") + "//gibuu_pre.npz",
+                        str(self.d / "x") + "/../gen5d/gibuu_pre.npz"):
+            with self.subTest(path=spelled):
+                self.refuses(self.fluxfix(pf={"path": spelled, "sha256": self.record(pre)["sha256"]}),
+                             "pre_fix_product is not")
+
+    def test_a_relative_slot_path_finds_its_root(self):
+        ff = self.fluxfix()
+        c = json.loads(self.cfg(ff).read_text())
+        c["vertices"]["gibuu"]["path"] = "gen5d_fluxfix/gibuu_fluxfix.npz"
+        cp = self.d / "config-rel.json"
+        cp.write_text(json.dumps(c))
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.d)
+        rc, text = run(C.main, ["--config", str(cp)])
+        self.assertEqual(rc, 0, text)
+        self.assertIn("by provenance", text)
+
+    def test_malformed_npz_never_escapes(self):
+        """Read r2 MAJOR: an inf in the route's shape (OverflowError), and a bad CRC in a labelled slot's member that
+        read_prediction alone would not catch (BadZipFile), each refuse 3; an escape FAILs this test, never ERRORs it."""
+        import zipfile
+        import f0_ratio139 as F
+        ff = self.fluxfix()
+        z = dict(np.load(ff))
+        z["shape"] = np.asarray([np.inf, 1, 1, 1, 1])
+        bad_shape = self.d / "gen5d_fluxfix" / "inf.npz"
+        with open(bad_shape, "wb") as fh:
+            np.savez(fh, **z)
+        crc = self.npz("gen5d_fluxfix/crc.npz", {"definitions": {"eavail": self.GOOD}})
+        with zipfile.ZipFile(crc) as zf:
+            info = zf.getinfo("xsec_flat.npy")
+        raw = bytearray(crc.read_bytes())
+        start = info.header_offset + 30 + len(info.filename.encode()) + len(info.extra)
+        raw[start + info.compress_size - 1] ^= 0xFF
+        crc.write_bytes(bytes(raw))
+        self.assertTrue(F.AXES)
+        for case, cfg in (("inf shape", self.cfg(bad_shape)), ("bad CRC", self.cfg(crc))):
+            with self.subTest(case=case):
+                try:
+                    rc, text = run(C.main, ["--config", str(cfg)])
+                except Exception as e:   # noqa: BLE001
+                    self.fail(f"{case}: escaped C-DEF's exit-3 handler: {e!r}")
+                self.assertEqual(rc, 3, text)
+                self.assertNotIn("PASS", text)
+
+    def test_bytes_parser_agrees_with_read_prediction(self):
+        """prediction_from (the pre-fix parse on hashed bytes) == f0_ratio139.read_prediction, label by label."""
+        import f0_ratio139 as F
+        for lab in (self.GOOD, self.LABEL % (0.135, 0.93827), "pi+- +E-0.13957, pi+- +E-0.135,", "", None, self.NO):
+            with self.subTest(label=lab):
+                p = self.prefix(pre_label=lab, where="gen5d/parity.npz")
+                try:
+                    want = F.read_prediction(p)["mass_text"]
+                except F.Stop:
+                    want = "Stop"
+                try:
+                    got = C.prediction_from(p.read_bytes(), str(p))["mass_text"]
+                except F.Stop:
+                    got = "Stop"
+                self.assertEqual(got, want)
 
     def test_a_linked_directory_in_the_pre_fix_path_is_refused(self):
         pre = self.npz("elsewhere/gibuu_pre.npz", {"definitions": {"eavail": self.GOOD}, "generator": "gibuu"})
@@ -658,6 +781,7 @@ class CDefProvenance(unittest.TestCase):
         except Exception as e:   # noqa: BLE001
             self.fail(f"the exception escaped C-DEF's exit-3 handler: {e!r}")
         self.assertEqual(rc, 3, text)
+        self.assertIn("is not an object", text)   # refused by name, not by the catch-all (read r2)
 
     def test_a_broken_product_is_refused_on_the_route(self):
         ff = self.fluxfix()
