@@ -116,38 +116,71 @@ O=$(ls -d "$T/e2e/out"/release-* 2>/dev/null | head -1)
 [ -n "$O" ] && grep -qx "${OK_REF##*:}  $P/submit-20261218T130000Z/s.out (HEAD) role=repeat job=63400003" "$O/submit-out.txt" \
   && ok "E repeat: release OUT dir named release-<UTC>, records submit-out.txt" || bad "E repeat release OUT: $(ls "$T/e2e/out")"
 
-# --- remote script, with fakes: scontrol keeps the records in $FAKE/records and applies hold/release to them
+# --- remote script, with fakes. The fake scontrol keeps the array's records in $FAKE/records (the real -o layout, with a
+# free-text tail) and models Slurm: a bare array id reaches EVERY element (a RUNNING one gets Priority=0, per
+# scontrol(1)); JOB_[list] reaches a record only when all its tasks are in the list (a partial overlap is logged, no
+# change); a finished task in the selection errors. The fake squeue expands the records into per-task -r rows.
 mkdir -p "$T/bin"
 cat > "$T/bin/scontrol" <<'FAKE_SCONTROL'
 #!/bin/bash
 echo "scontrol $*" >> "$FAKE/calls"
+expand() { local IFS=, p; for p in $1; do if [[ $p == *-* ]]; then seq "${p%-*}" "${p#*-}"; else echo "$p"; fi; done; }
 case "$1" in
-  show) [ -f "$FAKE/fail-show" ] && { echo "slurm_load_jobs error"; exit 1; }
+  show) n=$(( $(cat "$FAKE/nshow" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE/nshow"
+        { [ -f "$FAKE/fail-show" ] || [ -f "$FAKE/fail-show-$n" ]; } && { echo "slurm_load_jobs error"; exit 1; }
+        [ -f "$FAKE/empty-show-$n" ] && exit 0
+        [ -f "$FAKE/junk-show-$n" ] && { echo "Unexpected message received"; exit 0; }
         cat "$FAKE/records" ;;
   hold|release)
-        id=$2
-        [ -f "$FAKE/fail-$1" ] && exit 1
-        if [ -f "$FAKE/race-$id" ]; then          # the element started between the read and the call
-          sed -i "s/^JobId=$id \(.*\)JobState=PENDING Priority=[0-9]* Reason=[^ ]*/JobId=$id \1JobState=RUNNING Priority=67688 Reason=None/" "$FAKE/records"
-          echo "Job has already started"; exit 1
-        fi
-        grep -q "^JobId=$id .*JobState=PENDING" "$FAKE/records" || { echo "Job is not pending"; exit 1; }
-        [ -f "$FAKE/ignore-$1" ] && exit 0
-        if [ "$1" = hold ]; then
-          sed -i "s/^JobId=$id \(.*\)Priority=[0-9]* Reason=[^ ]*/JobId=$id \1Priority=0 Reason=JobHeldUser/" "$FAKE/records"
-        else
-          sed -i "s/^JobId=$id \(.*\)Priority=0 Reason=JobHeldUser/JobId=$id \1Priority=67679 Reason=Priority/" "$FAKE/records"
-        fi ;;
+        verb=$1; sel=${2:-}
+        [ "$#" -eq 2 ] || { echo "ARGS $*" >> "$FAKE/unexpected"; exit 1; }
+        [ -f "$FAKE/fail-$verb" ] && exit 1
+        [ -f "$FAKE/race-records" ] && mv "$FAKE/race-records" "$FAKE/records"    # a task started before the call
+        case "$sel" in
+          *_\[*\]) aj=${sel%%_*}; list=${sel#*_\[}; list=${list%\]}; expand "$list" | sort > "$FAKE/want" ;;
+          *) echo "NOT-TASK-QUALIFIED $sel" >> "$FAKE/bare"; aj=$sel; list=ALL ;;
+        esac
+        rc=0; : > "$FAKE/new"
+        while IFS= read -r r; do
+          raj=$(sed -E 's/^.* ArrayJobId=([0-9]+) .*$/\1/' <<< "$r"); spec=$(sed -E 's/^.* ArrayTaskId=([0-9,-]+).*$/\1/' <<< "$r")
+          st=$(sed -E 's/^.* JobState=([A-Z_]+) .*$/\1/' <<< "$r"); hit=no
+          if [ "$raj" = "$aj" ]; then
+            if [ "$list" = ALL ]; then hit=yes
+            else
+              expand "$spec" | sort > "$FAKE/have"
+              if [ -z "$(comm -23 "$FAKE/have" "$FAKE/want")" ]; then hit=yes
+              elif [ -n "$(comm -12 "$FAKE/have" "$FAKE/want")" ]; then echo "PARTIAL $spec" >> "$FAKE/partial"; fi
+            fi
+          fi
+          if [ "$hit" = yes ]; then
+            case "$st" in
+              PENDING|RUNNING)
+                if [ ! -f "$FAKE/ignore-$verb" ]; then
+                  if [ "$verb" = hold ]; then r=$(sed -E 's/ Priority=[0-9]+ / Priority=0 /; s/ Reason=[^ ]+ / Reason=JobHeldUser /' <<< "$r")
+                  elif grep -q ' Priority=0 ' <<< "$r"; then r=$(sed -E 's/ Priority=0 / Priority=67679 /; s/ Reason=JobHeldUser / Reason=Priority /' <<< "$r"); fi
+                fi ;;
+              *) echo "Job has already finished for task $spec"; rc=1 ;;
+            esac
+          fi
+          printf '%s\n' "$r" >> "$FAKE/new"
+        done < "$FAKE/records"
+        mv "$FAKE/new" "$FAKE/records"; exit "$rc" ;;
   *) echo "unexpected scontrol $*" >> "$FAKE/unexpected"; exit 1 ;;
 esac
 FAKE_SCONTROL
 cat > "$T/bin/squeue" <<'FAKE_SQUEUE'
 #!/bin/bash
 echo "squeue $*" >> "$FAKE/calls"
-grep -E 'JobState=(PENDING|RUNNING)' "$FAKE/records" | while read -r r; do
-  id=$(grep -oE '^JobId=[0-9]+' <<< "$r"); st=$(grep -oE 'JobState=[A-Z]+' <<< "$r"); why=$(grep -oE 'Reason=[^ ]+' <<< "$r")
-  echo "${id#JobId=}|${st#JobState=}|${why#Reason=}|67679"
-done
+[ -f "$FAKE/fail-squeue" ] && { echo "squeue: error: slurm_load_jobs"; exit 1; }
+expand() { local IFS=, p; for p in $1; do if [[ $p == *-* ]]; then seq "${p%-*}" "${p#*-}"; else echo "$p"; fi; done; }
+while IFS= read -r r; do
+  st=$(sed -E 's/^.* JobState=([A-Z_]+) .*$/\1/' <<< "$r"); [ "$st" = PENDING ] || [ "$st" = RUNNING ] || continue
+  aj=$(sed -E 's/^.* ArrayJobId=([0-9]+) .*$/\1/' <<< "$r"); spec=$(sed -E 's/^.* ArrayTaskId=([0-9,-]+).*$/\1/' <<< "$r")
+  pr=$(sed -E 's/^.* Priority=([0-9]+) .*$/\1/' <<< "$r"); why=$(sed -E 's/^.* Reason=([^ ]+) .*$/\1/' <<< "$r")
+  for t in $(expand "$spec"); do echo "${aj}_${t}|$st|$why|$pr"; done
+done < "$FAKE/records"
+[ -f "$FAKE/squeue-extra" ] && cat "$FAKE/squeue-extra"
+exit 0
 FAKE_SQUEUE
 printf '#!/bin/bash\necho "sleep $*" >> "$FAKE/calls"\n' > "$T/bin/sleep"
 chmod 755 "$T/bin/scontrol" "$T/bin/squeue" "$T/bin/sleep"
@@ -155,12 +188,12 @@ run_r() {   # run_r <case dir> <args...>: runs the remote script as the launcher
   local c=$1; shift
   FAKE=$c PATH="$T/bin:$PATH" bash -s "$@" < "$R" 2>&1
 }
-rec() {   # rec <JobId> <ArrayTaskId> <name> <state> <priority> <reason>
-  echo "JobId=$1 ArrayJobId=63400002 ArrayTaskId=$2 JobName=$3 UserId=josephrb(12345) GroupId=x JobState=$4 Priority=$5 Reason=$6 Dependency=(null)"
+rec() {   # rec <JobId> <task spec> <name> <state> <priority> <reason> [throttle]: one record in the real -o layout
+  echo "JobId=$1 ArrayJobId=63400002 ArrayTaskId=$2${7:+ ArrayTaskThrottle=$7} JobName=$3 UserId=josephrb(112498) GroupId=josephrb(112498) MCS_label=N/A Priority=$5 Nice=0 Account=m3246_g QOS=gpu_regular JobState=$4 Reason=$6 Dependency=(null) Requeue=0 Restarts=0 BatchFlag=1 Comment=zz WorkDir=/pscratch/zz Command=/pscratch/zz/run.sh"
 }
 newcase() {   # newcase <dir> [name]: the unsplit pending remainder, a split pending task, a running and a completed one
   local c=$T/$1 n=${2:-ensll5d_new_main}; mkdir -p "$c"; : > "$c/calls"
-  { rec 63400002 "10-974%64" "$n" PENDING 67679 Priority; rec 63400150 9 "$n" PENDING 67679 Priority
+  { rec 63400002 "10-974%64" "$n" PENDING 67679 Priority 64; rec 63400150 9 "$n" PENDING 67679 Priority
     rec 63400151 8 "$n" RUNNING 67688 None; rec 63400100 3 "$n" COMPLETED 67679 None; } > "$c/records"
   echo "$c"
 }
@@ -175,69 +208,99 @@ done
 c=$(newcase args2); o=$(run_r "$c" 63400002 hold); expect "R two arguments refused" 2 "REFUSED: usage" $? "$o"
 c=$(newcase args4); o=$(run_r "$c" 63400002 hold main x); expect "R four arguments refused" 2 "REFUSED: usage" $? "$o"
 
-c=$(newcase owner ensll5d_new_repeat); o=$(run_r "$c" 63400002 hold main)
-expect "R main asked, records are repeat: STOP" 3 "STOP: 0 of 4 records are JobName=ensll5d_new_main" $? "$o"
-[ "$(calls "$c")" = 0 ] && ok "R role/name mismatch: no hold" || bad "R role/name mismatch held"
-c=$(newcase rerunname ensll5d_rerun_main); o=$(run_r "$c" 63400002 hold main)
-expect "R a rerun array: STOP" 3 "STOP: 0 of 4 records" $? "$o"
-c=$(newcase mixed); sed -i '2s/UserId=josephrb(12345)/UserId=someone(1)/' "$c/records"; o=$(run_r "$c" 63400002 hold main)
-expect "R one record of another user: STOP" 3 "STOP: 3 of 4 records" $? "$o"
-[ "$(calls "$c")" = 0 ] && ok "R another user's record: no hold" || bad "R another user's record: held"
-c=$(newcase mixname); sed -i '3s/JobName=ensll5d_new_main/JobName=ensll5d_new_repeat/' "$c/records"; o=$(run_r "$c" 63400002 hold main)
-expect "R one record of another name: STOP" 3 "STOP: 3 of 4 records" $? "$o"
-c=$(newcase badid); sed -i '2s/^JobId=63400150/JobId=6340015x/' "$c/records"; o=$(run_r "$c" 63400002 hold main)
-expect "R a malformed JobId: STOP" 3 "is not 8 or 9 digits; nothing changed" $? "$o"
-[ "$(calls "$c")" = 0 ] && ok "R malformed JobId: no hold (not even the good record before it)" || bad "R malformed JobId: held"
-c=$(newcase noread); : > "$c/fail-show"; o=$(run_r "$c" 63400002 hold main)
-expect "R unreadable job: STOP" 3 "STOP: cannot read job 63400002 before the hold" $? "$o"
-[ "$(calls "$c")" = 0 ] && ok "R unreadable job: no hold" || bad "R unreadable job held"
-c=$(newcase empty); : > "$c/records"; o=$(run_r "$c" 63400002 hold main)
-expect "R no records: STOP" 3 "STOP: 0 of 0 records" $? "$o"
+# --- STOPs before the call (nothing changed)
+stop_before() {   # stop_before <name> <case dir> <want substring>: STOP 3, no hold/release call
+  local o rc; o=$(run_r "$2" 63400002 hold main); rc=$?
+  expect "R $1: STOP" 3 "$3" $rc "$o"
+  [ "$(calls "$2")" = 0 ] && ok "R $1: no hold call" || bad "R $1: called $(hr "$2")"
+}
+c=$(newcase owner ensll5d_new_repeat); stop_before "main asked, records are repeat" "$c" "record 1 (JobId=63400002) is JobName=ensll5d_new_repeat UserId=josephrb, not ensll5d_new_main josephrb"
+c=$(newcase rerunname ensll5d_rerun_main); stop_before "a rerun array" "$c" "is JobName=ensll5d_rerun_main"
+c=$(newcase user); sed -i '2s/UserId=josephrb(112498)/UserId=someone(1)/' "$c/records"; stop_before "one record of another user" "$c" "record 2 (JobId=63400150) is JobName=ensll5d_new_main UserId=someone"
+c=$(newcase name3); sed -i '3s/JobName=ensll5d_new_main/JobName=ensll5d_new_repeat/' "$c/records"; stop_before "one record of another name" "$c" "record 3 (JobId=63400151) is JobName=ensll5d_new_repeat"
+c=$(newcase foreign); sed -i '2s/ArrayJobId=63400002/ArrayJobId=63499999/' "$c/records"; stop_before "a record of another array" "$c" "record 2 (JobId=63400150) is in array 63499999, not 63400002"
+c=$(newcase spoof); sed -i '2s/JobName=ensll5d_new_main/JobName=other/; 2s/Comment=zz/Comment=x JobName=ensll5d_new_main UserId=josephrb(1) Priority=1/' "$c/records"
+stop_before "owner text in a free-text field" "$c" "record 2 (JobId=63400150) is JobName=other"
+L2REC='JobId=63400150 ArrayJobId=63400002 ArrayTaskId=9 JobName=ensll5d_new_main UserId=josephrb(1) GroupId=g MCS_label=N/A Priority=67679 Nice=0 Account=a QOS=q JobState=PENDING Reason=Priority'
+c=$(newcase spacename); sed -i "2s#JobName=ensll5d_new_main#JobName=ensll5d_new_main x#; 2s#Comment=zz#Comment=$L2REC#" "$c/records"
+stop_before "a JobName with a space (a whole layout in Comment)" "$c" "record 2 does not open with the scontrol -o layout"
+c=$(newcase badid); sed -i '2s/^JobId=63400150/JobId=6340015x/' "$c/records"; stop_before "a malformed JobId" "$c" "record 2 does not open with the scontrol -o layout"
+c=$(newcase step); sed -i '1s/ArrayTaskId=10-974%64/ArrayTaskId=10-974:2%64/' "$c/records"; stop_before "a stepped task range" "$c" "record 1 does not open with the scontrol -o layout"
+c=$(newcase badspec); sed -i '1s/ArrayTaskId=10-974%64/ArrayTaskId=10--974%64/' "$c/records"; stop_before "a malformed task spec" "$c" "record 1 (JobId=63400002) has task spec [10--974]"
+c=$(newcase noread); : > "$c/fail-show"; stop_before "unreadable job" "$c" "STOP: cannot read job 63400002 before the hold"
+c=$(newcase empty); : > "$c/records"; stop_before "no records" "$c" "STOP: before: no record of job 63400002"
+c=$(newcase junk); : > "$c/junk-show-1"; stop_before "junk output with rc 0" "$c" "record 1 does not open with the scontrol -o layout"
 
+# --- hold and release
 c=$(newcase good); o=$(run_r "$c" 63400002 hold main); rc=$?
 expect "R hold main: HELD" 0 "HELD: JobId=63400002 role main: 2 PENDING record(s) held (0 call(s) nonzero)" $rc "$o"
-[ "$(hr "$c")" = "scontrol hold 63400002;scontrol hold 63400150;" ] \
-  && ok "R hold main: exactly the two PENDING JobIds (split one included), never the RUNNING or COMPLETED" || bad "R hold calls: $(cat "$c/calls")"
+[ "$(hr "$c")" = "scontrol hold 63400002_[10-974,9];" ] \
+  && ok "R hold main: ONE call naming exactly the PENDING tasks (remainder + split), never the RUNNING or COMPLETED" || bad "R hold calls: $(hr "$c")"
+grep -q '^JobId=63400151 .* Priority=67688 .* JobState=RUNNING ' "$c/records" && ok "R hold: the RUNNING task keeps its priority" || bad "R hold touched the RUNNING task"
+[ ! -e "$c/partial" ] && ok "R hold: no partial overlap (no record split)" || bad "R partial: $(cat "$c/partial")"
 grep -qx 'sleep 30' "$c/calls" && ok "R hold: waits 30 s before the last read-back" || bad "R did not sleep 30"
 [ "$(grep -c '^squeue --me -r -j 63400002 -h -o %i|%T|%r|%Q$' "$c/calls")" = 3 ] && ok "R hold: three squeue -r read-backs of this job only" || bad "R squeue calls: $(grep squeue "$c/calls")"
-[[ "$o" == *"owner check: 4 of 4 records are ensll5d_new_main"* && "$o" == *"== before:"* && "$o" == *"== after+30s:"* && "$o" == *"2 PENDING|JobHeldUser"* ]] \
-  && ok "R hold: owner check and before/after read-backs printed" || bad "R read-backs missing: ${o:0:600}"
+[[ "$o" == *"owner check: 4 of 4 records are ensll5d_new_main, user josephrb, array 63400002"* && "$o" == *"== before:"* && "$o" == *"== after+30s:"* && "$o" == *"966 PENDING|JobHeldUser|yes"* ]] \
+  && ok "R hold: owner check and before/after read-backs printed (966 held squeue rows)" || bad "R read-backs missing: ${o:0:900}"
 [ ! -e "$c/unexpected" ] && ok "R hold: no other scontrol verb" || bad "R other verbs: $(cat "$c/unexpected")"
 : > "$c/calls"; o=$(run_r "$c" 63400002 hold main); rc=$?
 expect "R hold again: nothing left to hold, still HELD" 0 "HELD: JobId=63400002 role main: 2 PENDING" $rc "$o"
-[ "$(calls "$c")" = 0 ] && ok "R hold again: no call (already held skipped)" || bad "R hold again called: $(cat "$c/calls")"
+[ "$(calls "$c")" = 0 ] && ok "R hold again: no call (already held skipped)" || bad "R hold again called: $(hr "$c")"
 : > "$c/calls"; o=$(run_r "$c" 63400002 release main); rc=$?
 expect "R release main: RELEASED" 0 "RELEASED: JobId=63400002 role main: 2 PENDING record(s), none held (0 call(s) nonzero)" $rc "$o"
-[ "$(hr "$c")" = "scontrol release 63400002;scontrol release 63400150;" ] \
-  && ok "R release: exactly the held PENDING JobIds" || bad "R release calls: $(cat "$c/calls")"
+[ "$(hr "$c")" = "scontrol release 63400002_[10-974,9];" ] && ok "R release: ONE call naming exactly the held PENDING tasks" || bad "R release calls: $(hr "$c")"
 c=$(newcase relnone); o=$(run_r "$c" 63400002 release main); rc=$?
 expect "R release with nothing held: RELEASED, no call" 0 "RELEASED: JobId=63400002 role main: 2 PENDING record(s), none held (0 call" $rc "$o"
 [ "$(calls "$c")" = 0 ] && ok "R release nothing held: no call" || bad "R release nothing held called"
-c=$(newcase partial); sed -i '1s/Priority=67679 Reason=Priority/Priority=0 Reason=JobHeldUser/' "$c/records"; o=$(run_r "$c" 63400002 release main); rc=$?
-[ "$(hr "$c")" = "scontrol release 63400002;" ] && ok "R release: only the held record is named" || bad "R partial release calls: $(cat "$c/calls")"
+c=$(newcase partial); sed -i '1s/Priority=67679/Priority=0/; 1s/Reason=Priority/Reason=JobHeldUser/' "$c/records"; o=$(run_r "$c" 63400002 release main); rc=$?
+[ "$(hr "$c")" = "scontrol release 63400002_[10-974];" ] && ok "R release: only the held record's tasks are named" || bad "R partial release calls: $(hr "$c")"
 expect "R partial release: RELEASED" 0 "RELEASED:" $rc "$o"
-c=$(newcase partialh); sed -i '1s/Priority=67679 Reason=Priority/Priority=0 Reason=JobHeldUser/' "$c/records"; o=$(run_r "$c" 63400002 hold main); rc=$?
-[ "$(hr "$c")" = "scontrol hold 63400150;" ] && ok "R hold: an already-held record is skipped" || bad "R partial hold calls: $(cat "$c/calls")"
-c=$(newcase heldrun); sed -i '3s/Priority=67688 Reason=None/Priority=0 Reason=None/' "$c/records"; o=$(run_r "$c" 63400002 release main)
-[ "$(calls "$c")" = 0 ] && ok "R release: a RUNNING record is never named, even at Priority=0" || bad "R release named RUNNING: $(cat "$c/calls")"
-
-c=$(newcase reasononly); sed -i '1s/Reason=Priority/Reason=JobHeldUser/' "$c/records"; o=$(run_r "$c" 63400002 release main)
-[ "$(hr "$c")" = "scontrol release 63400002;" ] && ok "R release: Reason=JobHeldUser counts as held even at Priority>0" || bad "R reason-only release calls: $(cat "$c/calls")"
-c=$(newcase reasononlyh); sed -i '1s/Reason=Priority/Reason=JobHeldUser/' "$c/records"; o=$(run_r "$c" 63400002 hold main)
-[ "$(hr "$c")" = "scontrol hold 63400150;" ] && ok "R hold: a Reason=JobHeldUser record is skipped" || bad "R reason-only hold calls: $(cat "$c/calls")"
-
+c=$(newcase partialh); sed -i '1s/Priority=67679/Priority=0/; 1s/Reason=Priority/Reason=JobHeldUser/' "$c/records"; o=$(run_r "$c" 63400002 hold main)
+[ "$(hr "$c")" = "scontrol hold 63400002_[9];" ] && ok "R hold: an already-held record is skipped" || bad "R partial hold calls: $(hr "$c")"
+c=$(newcase heldrun); sed -i '3s/Priority=67688/Priority=0/' "$c/records"; o=$(run_r "$c" 63400002 release main); rc=$?
+[ "$(calls "$c")" = 0 ] && ok "R release: a RUNNING record is never named, even at Priority=0" || bad "R release named RUNNING: $(hr "$c")"
+expect "R release, RUNNING at Priority=0 only: RELEASED" 0 "RELEASED:" $rc "$o"
+c=$(newcase reasononly); sed -i '1s/Reason=Priority/Reason=JobHeldUser/' "$c/records"; o=$(run_r "$c" 63400002 hold main)
+[ "$(hr "$c")" = "scontrol hold 63400002_[10-974,9];" ] && ok "R hold: held means Priority=0 (Reason=JobHeldUser at Priority>0 is held again)" || bad "R reason-only hold calls: $(hr "$c")"
+c=$(newcase reasononlyr); sed -i '1s/Reason=Priority/Reason=JobHeldUser/' "$c/records"; o=$(run_r "$c" 63400002 release main)
+[ "$(calls "$c")" = 0 ] && ok "R release: Reason=JobHeldUser at Priority>0 is not named" || bad "R reason-only release calls: $(hr "$c")"
 c=$(newcase rep ensll5d_new_repeat); sed -i 's/Reason=Priority/Reason=Dependency/' "$c/records"; o=$(run_r "$c" 63400002 hold repeat); rc=$?
 expect "R hold repeat (Dependency-pending): HELD" 0 "HELD: JobId=63400002 role repeat: 2 PENDING" $rc "$o"
 
+# --- failures judged by the 30 s read-back
 c=$(newcase holdfail); : > "$c/fail-hold"; o=$(run_r "$c" 63400002 hold main)
-expect "R hold calls fail: STOP" 3 "STOP: 2 PENDING record(s) are not held 30 s after the hold" $? "$o"
-[ "$(calls "$c")" = 2 ] && ok "R hold calls fail: each tried once, not retried" || bad "R hold retried: $(cat "$c/calls")"
+expect "R hold call fails: STOP" 3 "STOP: 2 PENDING record(s) and 966 squeue row(s) are not held 30 s after the hold" $? "$o"
+[ "$(calls "$c")" = 1 ] && ok "R hold call fails: tried once, not retried" || bad "R hold retried: $(hr "$c")"
 c=$(newcase holdignored); : > "$c/ignore-hold"; o=$(run_r "$c" 63400002 hold main)
 expect "R hold ignored by Slurm: STOP" 3 "are not held 30 s after the hold" $? "$o"
-c=$(newcase relignored); sed -i '1,2s/Priority=67679 Reason=Priority/Priority=0 Reason=JobHeldUser/' "$c/records"; : > "$c/ignore-release"
-o=$(run_r "$c" 63400002 release main); expect "R release ignored by Slurm: STOP" 3 "STOP: 2 PENDING record(s) are still held 30 s after the release" $? "$o"
-c=$(newcase race); : > "$c/race-63400150"; o=$(run_r "$c" 63400002 hold main); rc=$?
-expect "R an element starts between read and hold: judged by the read-back, HELD" 0 "HELD: JobId=63400002 role main: 1 PENDING record(s) held (1 call(s) nonzero)" $rc "$o"
+c=$(newcase relignored); sed -i '1,2s/Priority=67679/Priority=0/; 1,2s/Reason=Priority/Reason=JobHeldUser/' "$c/records"; : > "$c/ignore-release"
+o=$(run_r "$c" 63400002 release main); expect "R release ignored by Slurm: STOP" 3 "STOP: 2 PENDING record(s) and 966 squeue row(s) are still held 30 s after the release" $? "$o"
+c=$(newcase race); { rec 63400002 "11-974%64" ensll5d_new_main PENDING 67679 Priority 64; rec 63400150 9 ensll5d_new_main PENDING 67679 Priority
+  rec 63400151 8 ensll5d_new_main RUNNING 67688 None; rec 63400100 3 ensll5d_new_main COMPLETED 67679 None
+  rec 63400160 10 ensll5d_new_main RUNNING 67688 None; } > "$c/race-records"; o=$(run_r "$c" 63400002 hold main)
+expect "R task 10 starts between the read and the hold: STOP" 3 "STOP: 1 RUNNING record(s) read Priority=0 after the hold (it reached a started task)" $? "$o"
+c=$(newcase after2); : > "$c/fail-show-2"; o=$(run_r "$c" 63400002 hold main); rc=$?
+expect "R the read right after fails: the 30 s read decides, HELD" 0 "HELD: JobId=63400002 role main: 2 PENDING" $rc "$o"
+[[ "$o" == *"WARN: cannot read job 63400002 right after the hold"* ]] && ok "R the failed read after is reported" || bad "R no WARN line"
+c=$(newcase final3); : > "$c/fail-show-3"; o=$(run_r "$c" 63400002 hold main)
+expect "R the 30 s read fails: STOP" 3 "STOP: cannot read job 63400002 30 s after the hold" $? "$o"
+c=$(newcase empty3); : > "$c/empty-show-3"; o=$(run_r "$c" 63400002 hold main)
+expect "R the 30 s read is empty (rc 0): STOP" 3 "STOP: after+30s: no record of job 63400002" $? "$o"
+c=$(newcase junk3); : > "$c/junk-show-3"; o=$(run_r "$c" 63400002 hold main)
+expect "R the 30 s read is junk (rc 0): STOP" 3 "STOP: after+30s: record 1 does not open with the scontrol -o layout" $? "$o"
+c=$(newcase sqfail); : > "$c/fail-squeue"; o=$(run_r "$c" 63400002 hold main)
+expect "R the squeue -r read-back fails: STOP" 3 "STOP: the squeue -r read-back 30 s after: rc=1 rows=0" $? "$o"
+c=$(newcase sqlie); echo "63400002_999|PENDING|Priority|67679" > "$c/squeue-extra"; o=$(run_r "$c" 63400002 hold main)
+expect "R squeue shows a PENDING row not held: STOP" 3 "STOP: 0 PENDING record(s) and 1 squeue row(s) are not held" $? "$o"
+c=$(newcase sqlier); echo "63400002_999|PENDING|JobHeldUser|0" > "$c/squeue-extra"; o=$(run_r "$c" 63400002 release main)
+expect "R squeue shows a PENDING row still held after a release: STOP" 3 "STOP: 0 PENDING record(s) and 1 squeue row(s) are still held" $? "$o"
+c=$(newcase sqother); echo "63499999_1|PENDING|Priority|5" > "$c/squeue-extra"; o=$(run_r "$c" 63400002 hold main)
+expect "R squeue shows another job's row: STOP" 3 "other-job rows=1" $? "$o"
+c=$(newcase nopend); sed -i '1,2d' "$c/records"; o=$(run_r "$c" 63400002 hold main)
+expect "R no PENDING record at all: STOP, no call" 3 "STOP: no PENDING record 30 s after the hold" $? "$o"
+[ "$(calls "$c")" = 0 ] && ok "R no PENDING record: no call" || bad "R no PENDING called: $(hr "$c")"
+
+n=$(ls "$T"/*/bare 2>/dev/null | wc -l); [ "$n" -eq 0 ] && ok "R no case named the bare array id" || bad "R $n case(s) named the bare array id"
 
 echo "HOLD-SETNEW TESTS: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

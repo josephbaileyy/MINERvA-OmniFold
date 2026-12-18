@@ -103,7 +103,7 @@ pf_stat_lp() {
 esac
 # <<< fleet portability
 SR=$HERE/ll5d_hold_setnew.sh
-SR_SHA=affb089f58f2acf2adc781e236f0347bd8f15febb4daaac049b386298967a06a
+SR_SHA=cdc1a6cbecebfea33ea4fe48c24b21a1c3ae5087944b7da3403a93ee2c5442f9
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 USAGE="REFUSED: usage: <sha> <token> <hold|release> <job id> <submit s.out repo path>:<sha256> [--check-only]"
 OUTRE='^docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-[0-9]{8}/submit-[0-9]{8}T[0-9]{6}Z/s\.out$'

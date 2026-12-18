@@ -1,4 +1,4 @@
-# bash test_hold_setnew.sh, 2026-12-18 (fleet VM; launcher 45c33d49, remote affb089f); rc=0
+# bash test_hold_setnew.sh, 2026-12-18 (fleet VM; launcher 462de4e1, remote cdc1a6cb); rc=0
 ok   the copy is the launcher, byte for byte
 ok   L 7-digit job id refused
 ok   L non-digit job id refused
@@ -55,38 +55,68 @@ ok   R '63400002 release Main': no scontrol or squeue call
 ok   R two arguments refused
 ok   R four arguments refused
 ok   R main asked, records are repeat: STOP
-ok   R role/name mismatch: no hold
+ok   R main asked, records are repeat: no hold call
 ok   R a rerun array: STOP
+ok   R a rerun array: no hold call
 ok   R one record of another user: STOP
-ok   R another user's record: no hold
+ok   R one record of another user: no hold call
 ok   R one record of another name: STOP
+ok   R one record of another name: no hold call
+ok   R a record of another array: STOP
+ok   R a record of another array: no hold call
+ok   R owner text in a free-text field: STOP
+ok   R owner text in a free-text field: no hold call
+ok   R a JobName with a space (a whole layout in Comment): STOP
+ok   R a JobName with a space (a whole layout in Comment): no hold call
 ok   R a malformed JobId: STOP
-ok   R malformed JobId: no hold (not even the good record before it)
+ok   R a malformed JobId: no hold call
+ok   R a stepped task range: STOP
+ok   R a stepped task range: no hold call
+ok   R a malformed task spec: STOP
+ok   R a malformed task spec: no hold call
 ok   R unreadable job: STOP
-ok   R unreadable job: no hold
+ok   R unreadable job: no hold call
 ok   R no records: STOP
+ok   R no records: no hold call
+ok   R junk output with rc 0: STOP
+ok   R junk output with rc 0: no hold call
 ok   R hold main: HELD
-ok   R hold main: exactly the two PENDING JobIds (split one included), never the RUNNING or COMPLETED
+ok   R hold main: ONE call naming exactly the PENDING tasks (remainder + split), never the RUNNING or COMPLETED
+ok   R hold: the RUNNING task keeps its priority
+ok   R hold: no partial overlap (no record split)
 ok   R hold: waits 30 s before the last read-back
 ok   R hold: three squeue -r read-backs of this job only
-ok   R hold: owner check and before/after read-backs printed
+ok   R hold: owner check and before/after read-backs printed (966 held squeue rows)
 ok   R hold: no other scontrol verb
 ok   R hold again: nothing left to hold, still HELD
 ok   R hold again: no call (already held skipped)
 ok   R release main: RELEASED
-ok   R release: exactly the held PENDING JobIds
+ok   R release: ONE call naming exactly the held PENDING tasks
 ok   R release with nothing held: RELEASED, no call
 ok   R release nothing held: no call
-ok   R release: only the held record is named
+ok   R release: only the held record's tasks are named
 ok   R partial release: RELEASED
 ok   R hold: an already-held record is skipped
 ok   R release: a RUNNING record is never named, even at Priority=0
-ok   R release: Reason=JobHeldUser counts as held even at Priority>0
-ok   R hold: a Reason=JobHeldUser record is skipped
+ok   R release, RUNNING at Priority=0 only: RELEASED
+ok   R hold: held means Priority=0 (Reason=JobHeldUser at Priority>0 is held again)
+ok   R release: Reason=JobHeldUser at Priority>0 is not named
 ok   R hold repeat (Dependency-pending): HELD
-ok   R hold calls fail: STOP
-ok   R hold calls fail: each tried once, not retried
+ok   R hold call fails: STOP
+ok   R hold call fails: tried once, not retried
 ok   R hold ignored by Slurm: STOP
 ok   R release ignored by Slurm: STOP
-ok   R an element starts between read and hold: judged by the read-back, HELD
-HOLD-SETNEW TESTS: 90 passed, 0 failed
+ok   R task 10 starts between the read and the hold: STOP
+ok   R the read right after fails: the 30 s read decides, HELD
+ok   R the failed read after is reported
+ok   R the 30 s read fails: STOP
+ok   R the 30 s read is empty (rc 0): STOP
+ok   R the 30 s read is junk (rc 0): STOP
+ok   R the squeue -r read-back fails: STOP
+ok   R squeue shows a PENDING row not held: STOP
+ok   R squeue shows a PENDING row still held after a release: STOP
+ok   R squeue shows another job's row: STOP
+ok   R no PENDING record at all: STOP, no call
+ok   R no PENDING record: no call
+ok   R no case named the bare array id
+HOLD-SETNEW TESTS: 120 passed, 0 failed
