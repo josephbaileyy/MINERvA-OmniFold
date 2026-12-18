@@ -136,6 +136,43 @@ class SparseCoverage(unittest.TestCase):
         self.assert_present("wrapper", plan_paths + [table["world"]["pins"], table["world"]["manifest"],
                                                      table["rerun_manifest"], table["fix_files"]["path"]])
 
+    def test_the_deployed_fixval_code_is_the_validations(self):
+        """DIR-RULING-SETNEW-FIX-C-1218. Set new's C-SAMECODE (fixval_core.py:427) requires the RS5 validation's
+        recorded ``fixval_code_sha256`` to equal ``fixval_code_digests()``, which hashes every non-test *.py in the
+        DEPLOYED fixval/ (fixval_core.py:64-67). The smoke 63407255 (2026-12-18) STOPPED on it: arrays-a's
+        ens_data_fix.py (#2143) came after RS5's deploy 0f3aa74f. The real callee runs in the wrapper checkout made
+        the login's way; the recorded map is read through the committed pins: plan.json's validation_pass ->
+        class-verdict.json (its sha256) -> its fetch s.out (its sha256) -> the FILE block of the gate's pinned
+        fixval-check record (its sha256)."""
+        import hashlib
+        import json
+        gate = json.loads((HERE / "plan.json").read_text())["gates"]["validation_pass"]
+        verdict_raw = (REPO / gate["path"]).read_bytes()
+        self.assertEqual(hashlib.sha256(verdict_raw).hexdigest(), gate["sha256"])
+        verdict = json.loads(verdict_raw)
+        fetch_raw = (REPO / verdict["fetch"]["path"]).read_bytes()
+        self.assertEqual(hashlib.sha256(fetch_raw).hexdigest(), verdict["fetch"]["sha256"])
+        pin = gate["fix_validation"]["fixval"]
+        rel = Path(pin["path"]).relative_to(verdict["pw"]).as_posix()
+        hits = list(re.finditer(rb"^== FILE " + re.escape(rel.encode()) + rb" sha256=([0-9a-f]{64}) bytes=([0-9]+)\n",
+                                fetch_raw, re.M))
+        self.assertEqual(len(hits), 1, f"{rel}: FILE blocks in the validation's fetch")
+        body = fetch_raw[hits[0].end():hits[0].end() + int(hits[0].group(2))]
+        self.assertEqual(hashlib.sha256(body).hexdigest(), pin["sha256"])
+        recorded = json.loads(body)["fixval_code_sha256"]
+        self.assertIsInstance(recorded, dict)
+        self.assertGreater(len(recorded), 0)
+        root, _ = self.checkouts["wrapper"]
+        ens = root / "nd-unfolding" / "ensemble"
+        code = ("import json, sys; sys.path[:0] = [sys.argv[1], sys.argv[2]]; import fixval_core; "
+                "assert fixval_core.__file__.startswith(sys.argv[1]), fixval_core.__file__; "
+                "print(json.dumps(fixval_core.fixval_code_digests(), sort_keys=True))")
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(ens / "fixval"), str(ens)],
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        deployed = json.loads(r.stdout)
+        self.assertEqual(deployed, recorded, "the deployed fixval/ code is not RS5's validated fix-validation code")
+
     def test_the_checkouts_are_sparse(self):
         for which, (_, have) in self.checkouts.items():
             with self.subTest(which):
