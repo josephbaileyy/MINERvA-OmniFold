@@ -36,7 +36,7 @@ TOKEN=$1; OUTDIR=$2; MODE=$3
 case $MODE in dry|delete|fixup-dry|fixup) ;; *) die "MODE '$MODE' is not dry, delete, fixup-dry or fixup" ;; esac
 HERE=$(cd "$(dirname "$0")" && pwd -P) || die "cannot resolve the package dir"
 DELETER_SHA=03de95a0993f17ae2ef28d0c29f9dae90be6a2b5e89099581e6992ff6b50663b
-GATE_SHA=ebc393680701a8b5c866b043eeb50996c7cb63c68f12a77fb03ba82e77885fb7
+GATE_SHA=f7f1767858b04e61a102f5f5f5fdc75bef03fde8623b9717cfe9da5c8f0de19c
 LIST_SHA=3af7b1e42b09fd99f3441896899801691f94331634bf9c144604085add321d0e
 ROOTS_SHA=8283dbdd8792a6e16af6b019ee1603477130d0a83bf69d604c07d9654edec251
 PROT_SHA=9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847

@@ -1,5 +1,22 @@
 # pscratch cleanup DELETE package
 
+**ROUND 4 (2026-12-18, ops; DIR-RULING-PSCRATCH-DELETE-R4-1218 (A)).** Same 42-root list, deleter and builder as round 3.
+The round-3 connect was refused at 09:30:25Z by its own `local_gate.py` (rc 2, before any ssh; receipt
+`../delete-receipts/refused-20261218T093025Z/`): 11 lines in recently changed files on origin/main name a shared clone.
+The director reviewed them (all are text about local mutation-runner mirrors, a guard that refuses alternates, or a read)
+and ruled them allowed by name. Changes:
+- `local-gate-allow.tsv` (new): exactly those 11 rows, each `path`, `line`, `blob` (the file's blob id at origin/main),
+  `line_sha256` (sha256 of the exact line) and `text`. `local_gate.py` pins it as `ALLOW_SHA` and lets a hit pass, printed as
+  `ALLOWED`, only on an exact match of all four keys. Any edit to an allowed file changes its blob, so its hits refuse again;
+  any new hit refuses as before. The connect re-pins `GATE_SHA`.
+- Fence: `LOCAL-GATE-ALLOW` (11 rows, pinned, matching keys), four new fixture probes (`LOCAL-GATE-PROBE-ALLOWED`,
+  `-ALLOW-STALE` (wrong blob), `-ALLOW-LINE` (wrong line), `-ALLOW-SHA` (unpinned file)), and `LOCAL-GATE-REAL`: the package's
+  `local_gate.py` run on `--repo` exactly as the connect runs it. Round 3's fence modelled the gate on fixtures only, so the
+  refusal showed up only at connect time; now the GO-time fence shows it.
+- Plants: 4 new real plants (allow file loses a row; allow ignores the blob; allow ignores the line; no ALLOW_SHA check) and
+  1 new control (allow file rewritten byte-identical): 118 = 112 real + 6 controls. The plant runner re-pins `ALLOW_SHA` before
+  `GATE_SHA`.
+
 **ROUND 3 (2026-12-18, ops; DIR-RULING-PSCRATCH-HEADROOM-1218 (A)).** The current list is the 42 SAFE roots of dry run 3
 (`../dryrun-receipts/run3-20261217T142314Z/finalize/dryrun.json`, 45 roots: SAFE 42, NEEDS-OWNER 0, EXCLUDED 3), held 0,
 allowed 0: 880,737 inodes, 47.53 GiB, every HEAD durable via origin/main. Changes from round 2:

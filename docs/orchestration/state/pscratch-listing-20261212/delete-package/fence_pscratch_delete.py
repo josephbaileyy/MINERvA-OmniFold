@@ -1,5 +1,6 @@
 #!/usr/bin/python3 -I -B
-"""cov2d fence for the pscratch cleanup DELETE package (deleter.py, connect_pscratch_delete.sh, local_gate.py,
+"""cov2d fence for the pscratch cleanup DELETE package (deleter.py, connect_pscratch_delete.sh, local_gate.py + its
+local-gate-allow.tsv (round 4),
 build_delete_list.py, delete-list.tsv, listing-roots.tsv, hold-roots.tsv, allow-pinned.tsv) and the dry-run
 finalize.py it builds on.
 
@@ -47,6 +48,8 @@ R2_LIST_COMMIT = "ab74f1d8f2a5a33b628979c0056422fc5c8c396f"
 R2_LIST_SHA = "aca2e6456b076ec893f45c6eb930ce8959345fa0fbd461e104b77a67dd8f736f"
 R2_LIST_PATH = "docs/orchestration/state/pscratch-listing-20261212/delete-package/delete-list.tsv"
 FIX_COLS = ["n", "kind", "path", "head", "inodes", "basis", "delete_n", "cutoff_utc"]
+LG_EXCLUDE_DIR = "docs/orchestration/state/pscratch-listing-20261212/"
+N_GATE_ALLOW = 11      # round 4 (DIR-RULING-PSCRATCH-DELETE-R4-1218): the 11 reviewed hits of the 09:30Z refusal, no more
 GATE_PATTERN = ('clone.*(--shared|--reference|--local|[[:space:]]-s([[:space:]]|$))'
                 '|objects/info/alternates|GIT_ALTERNATE_OBJECT_DIRECTORIES')
 LIST_COLS = ["n", "kind", "path", "head", "branch", "changed", "untracked", "ignored", "root_mtime", "newest_mtime",
@@ -140,7 +143,7 @@ def static(pkg, tree_dir):
     P = {k: os.path.join(pkg, k) for k in ("deleter.py", "connect_pscratch_delete.sh", "build_delete_list.py", "local_gate.py",
                                            "delete-list.tsv", "listing-roots.tsv", "hold-roots.tsv", "allow-pinned.tsv",
                                            "build-summary.txt", "README.md", "fixup-list-16.tsv", "fixup-tracked.tsv",
-                                           "make_fixup_inputs.py")}
+                                           "make_fixup_inputs.py", "local-gate-allow.tsv")}
     P["receipt"] = os.path.join(tree_dir, DEL_RUN, "delete-receipt.tsv")
     P["deljson"] = os.path.join(tree_dir, DEL_RUN, "deleter.json.txt")
     P["prot"] = os.path.join(tree_dir, "dryrun-package", "prot.txt")
@@ -534,6 +537,17 @@ def static(pkg, tree_dir):
          and U(LA.get("PATTERN")) == repr(GATE_PATTERN) and U(LA.get("EXCLUDE_DIR")) == "'docs/orchestration/state/pscratch-listing-20261212/'"
          and "for extra in ([], ['-m', '--first-parent']):" in U(lgt) and "if rc not in (0, 1):" in U(lgt) and "if hits:" in U(lgt),
          "local gate: since the listing start, docs/ + nd-unfolding/, the ruled pattern, commit time AND first-parent arrival")
+    al = open(P["local-gate-allow.tsv"], "rb").read().decode("utf-8").splitlines()
+    arows = [l.split("\t") for l in al[1:]]
+    gate("LOCAL-GATE-ALLOW", U(LA.get("ALLOW_SHA")) == "'%s'" % sha(P["local-gate-allow.tsv"])
+         and U(LA.get("ALLOW_COLS")) == "['path', 'line', 'blob', 'line_sha256', 'text']" and al[:1] == ["path\tline\tblob\tline_sha256\ttext"]
+         and len(arows) == N_GATE_ALLOW and all(len(c) == 5 and re.fullmatch(r"[0-9]+", c[1]) and re.fullmatch(r"[0-9a-f]{40}", c[2])
+                                                 and re.fullmatch(r"[0-9a-f]{64}", c[3]) and not c[0].startswith(LG_EXCLUDE_DIR) for c in arows)
+         and "if hashlib.sha256(raw).hexdigest() != ALLOW_SHA:" in U(lgt)
+         and "if (path, num, blobs[path], hashlib.sha256(text.encode('utf-8')).hexdigest()) in allow:" in U(lgt)
+         and "allow = load_allow()" in U(lgt),
+         "local-gate-allow.tsv: %d reviewed rows (want %d), pinned as ALLOW_SHA; a hit passes only on path + line + blob + line sha"
+         % (len(arows), N_GATE_ALLOW))
     gate("BUILD-PINNED", "die('%d delete root(s) meet a pinned input path with no allow row: %s' % (len(bad), sorted(bad)))" in bm
          and "if bad:\n        die('%d delete root(s) meet a pinned input path" in bm and "bad.add(d)" in bm
          and "if stale:\n        die(" in bm and "if f.endswith('/' + PIN_FILE)" in U(fn(bt_, "pinned_paths")),
@@ -1272,6 +1286,21 @@ def gate_repos(td):
     return out
 
 
+def local_gate_real(pkg, repo):
+    """Round 4 (DIR-RULING-PSCRATCH-DELETE-R4-1218): the 12-18 09:30Z connect was refused by the REAL local gate after this fence
+    had passed on fixtures only. So run the package's local_gate.py exactly as the connect does, on --repo, at GO time."""
+    say("== 8d. local gate on REAL input: the package's local_gate.py --repo %s, as the connect runs it" % repo)
+    r = subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(pkg, "local_gate.py"), "--repo", repo], stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, universal_newlines=True, timeout=900)
+    out = r.stdout.splitlines()
+    for l in out:
+        if l.startswith(("  HIT ", "  ALLOWED ", "local gate:", "LOCAL GATE")):
+            say("   " + l[:240])
+    gate("LOCAL-GATE-REAL", r.returncode == 0 and out[-1:] and out[-1].startswith("LOCAL GATE OK:") and not [l for l in out if l.startswith("  HIT ")],
+         "the real local gate passes on --repo: rc %d, %d HIT, %d ALLOWED, last %r" % (r.returncode, len([l for l in out if l.startswith("  HIT ")]),
+                                                                                  len([l for l in out if l.startswith("  ALLOWED ")]), out[-1:]))
+
+
 def local_gate_probe(pkg):
     say("== 8c. local gate behaviour probe (fixture repos: clean, a recent hit, an old branch merged after the start)")
     td = tempfile.mkdtemp(prefix="pdlgate.")
@@ -1282,7 +1311,7 @@ def local_gate_probe(pkg):
                                   stderr=subprocess.PIPE, universal_newlines=True, timeout=120, env={"PATH": "/usr/bin:/bin", "HOME": td})
         r = run(clean)
         exc = [l for l in r.stdout.splitlines() if l.startswith("  EXCLUDED ")]
-        gate("LOCAL-GATE-PROBE-CLEAN", r.returncode == 0 and r.stdout.splitlines()[-1:] == ["LOCAL GATE OK: 0 hits outside the excluded files"]
+        gate("LOCAL-GATE-PROBE-CLEAN", r.returncode == 0 and r.stdout.splitlines()[-1:] == ["LOCAL GATE OK: 0 hits outside the excluded files and the reviewed rows"]
              and len(exc) == 4 and "docs/old.sh" not in r.stdout and "other/o.sh" not in r.stdout and "  HIT " not in r.stdout,
              "an old commit, tests, stand-ins, mutation runners, the package dir and paths outside docs/ + nd-unfolding/ do not refuse: rc %d, %d excluded"
              % (r.returncode, len(exc)))
@@ -1295,6 +1324,33 @@ def local_gate_probe(pkg):
              "a branch commit older than the start, merged into main after it, is scanned: %r" % r.stdout.splitlines()[-1:])
         r = run(os.path.join(clean, "docs"))
         gate("LOCAL-GATE-PROBE-NOT-TOP", r.returncode == 3, "a --repo that is not the top of a checkout refuses (rc %d)" % r.returncode)
+        # round 4: the reviewed-rows file, on a copy of the gate beside a fixture allow file (ALLOW_SHA re-pinned in the copy)
+        blob = subprocess.run(["/usr/bin/git", "-C", hit, "rev-parse", "refs/remotes/origin/main:docs/run/go.sh"], stdout=subprocess.PIPE,
+                              universal_newlines=True, check=True).stdout.strip()
+        line = "git clone -q --reference /x src dst"
+        lsha = hashlib.sha256(line.encode("utf-8")).hexdigest()
+        def run_allow(rows, pin_ok=True):
+            g = tempfile.mkdtemp(prefix="g.", dir=td)
+            body = "path\tline\tblob\tline_sha256\ttext\n" + "".join("\t".join(r) + "\n" for r in rows)
+            open(os.path.join(g, "local-gate-allow.tsv"), "w").write(body)
+            src = open(os.path.join(pkg, "local_gate.py")).read()
+            pin = hashlib.sha256(body.encode("utf-8")).hexdigest() if pin_ok else "0" * 64
+            src = re.sub(r'^ALLOW_SHA = "[0-9a-f]{64}"$', 'ALLOW_SHA = "%s"' % pin, src, flags=re.M)
+            open(os.path.join(g, "local_gate.py"), "w").write(src)
+            return subprocess.run(["/usr/bin/python3", "-I", "-B", os.path.join(g, "local_gate.py"), "--repo", hit], stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, universal_newlines=True, timeout=120, env={"PATH": "/usr/bin:/bin", "HOME": td})
+        r = run_allow([("docs/run/go.sh", "2", blob, lsha, line)])
+        gate("LOCAL-GATE-PROBE-ALLOWED", r.returncode == 0 and "  ALLOWED origin/main:docs/run/go.sh:2:" + line in r.stdout and "  HIT " not in r.stdout,
+             "a reviewed row (path, line, blob, line sha) lets exactly that hit pass: rc %d %r" % (r.returncode, r.stdout.splitlines()[-1:]))
+        r = run_allow([("docs/run/go.sh", "2", "0" * 40, lsha, line)])
+        gate("LOCAL-GATE-PROBE-ALLOW-STALE", r.returncode == 2 and "  HIT origin/main:docs/run/go.sh:2:" in r.stdout,
+             "a row whose blob is not the file's blob at origin/main does not pass the hit: rc %d" % r.returncode)
+        r = run_allow([("docs/run/go.sh", "1", blob, lsha, line)])
+        gate("LOCAL-GATE-PROBE-ALLOW-LINE", r.returncode == 2 and "  HIT origin/main:docs/run/go.sh:2:" in r.stdout,
+             "a row with another line number does not pass the hit: rc %d" % r.returncode)
+        r = run_allow([("docs/run/go.sh", "2", blob, lsha, line)], pin_ok=False)
+        gate("LOCAL-GATE-PROBE-ALLOW-SHA", r.returncode == 3 and "LOCAL GATE REFUSED:" in r.stdout,
+             "an allow file that is not ALLOW_SHA refuses before any scan: rc %d" % r.returncode)
     finally:
         shutil.rmtree(td, ignore_errors=True)
 
@@ -1465,7 +1521,7 @@ def main():
     say("sha256 %s fence_pscratch_delete.py" % sha(os.path.abspath(__file__)))
     for f in ("deleter.py", "connect_pscratch_delete.sh", "local_gate.py", "build_delete_list.py", "delete-list.tsv", "listing-roots.tsv", "hold-roots.tsv",
               "allow-pinned.tsv", "build-summary.txt", "README.md", "fixup-list-16.tsv", "fixup-tracked.tsv", "make_fixup_inputs.py",
-              "../dryrun-package/finalize.py", "../dryrun-package/prot.txt", "../%s/delete-receipt.tsv" % DEL_RUN, "../%s/deleter.json.txt" % DEL_RUN):
+              "local-gate-allow.tsv", "../dryrun-package/finalize.py", "../dryrun-package/prot.txt", "../%s/delete-receipt.tsv" % DEL_RUN, "../%s/deleter.json.txt" % DEL_RUN):
         p = os.path.join(pkg, f)
         say("sha256 %s %s" % (sha(p) if os.path.isfile(p) else "-", f))
     # each section runs under its own try: a crash (or a failed gate) in one section never skips another section;
@@ -1496,6 +1552,7 @@ def main():
                         ("FIXUP-INPUTS", lambda: fixup_inputs(P, os.path.abspath(a.repo))),
                         ("BUILDER", lambda: builder_probe(pkg)), ("FINALIZE", lambda: finalize_real(P, os.path.abspath(a.repo))),
                         ("MENTIONS", lambda: mentions_real(P, os.path.abspath(a.repo))), ("LOCAL-GATE", lambda: local_gate_probe(pkg)),
+                        ("LOCAL-GATE-REAL", lambda: local_gate_real(pkg, os.path.abspath(a.repo))),
                         ("CONNECT", lambda: connect_probe(pkg))):
             try:
                 f()

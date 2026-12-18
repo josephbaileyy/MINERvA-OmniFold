@@ -27,18 +27,19 @@ TREE = os.path.dirname(HERE)
 RUN3 = "dryrun-receipts/run3-20261217T142314Z"   # round 3 (was run2-20261212T132307Z on 12-12)
 D, C, B, L, HO, AL = "deleter.py", "connect_pscratch_delete.sh", "build_delete_list.py", "delete-list.tsv", "hold-roots.tsv", "allow-pinned.tsv"
 LG = "local_gate.py"
+AG = "local-gate-allow.tsv"     # round 4: the reviewed hits the local gate lets pass (pinned in local_gate.py as ALLOW_SHA)
 FL, TK, MF = "fixup-list-16.tsv", "fixup-tracked.tsv", "make_fixup_inputs.py"
 FIX_ROW1_HEAD = "9838256247dbb39a6769ba1390bb62f720de374a"
 FIX_ROW4_HEAD = "3c4e63e59ba7e9cd832d74d0ef42f1c6e6ad3a2c"
 FZ = "../dryrun-package/finalize.py"
-PKG_FILES = (D, C, B, LG, L, "listing-roots.tsv", HO, AL, "build-summary.txt", "README.md", "fence_pscratch_delete.py", FL, TK, MF)
+PKG_FILES = (D, C, B, LG, L, "listing-roots.tsv", HO, AL, "build-summary.txt", "README.md", "fence_pscratch_delete.py", FL, TK, MF, AG)
 DEL_RUN = "delete-receipts/run-20261212T160424Z/delete"
 TREE_FILES = ("dryrun-package/finalize.py", "dryrun-package/prot.txt", "dryrun-package/prober.py", RUN3 + "/finalize/dryrun.json",
               DEL_RUN + "/delete-receipt.tsv", DEL_RUN + "/deleter.json.txt")
 
 # (name, file, anchor, replacement, anchor count, expected gate[, flag])
 #   flag: norepin | control* (benign: must stay TRIAL CLEAR) | edit_list | add_hold | add_allow | repo_behind | fix_head | fix_drop |
-#         trk_extra | trk_extra_norepin
+#         trk_extra | trk_extra_norepin | allow_drop | control_allow_same
 PL = [
     # --- EXCLUSIVE window (connect) ----------------------------------------------------------------------------------------
     ("EXCLUSIVE: more than one block accepted", C, '[ "$n" = 1 ] || { echo "EXCLUSIVE:', '[ "$n" -ge 1 ] || { echo "EXCLUSIVE:', 1, "EXCLUSIVE-LOCK"),
@@ -63,6 +64,16 @@ PL = [
     ("local gate by commit time only (no first-parent)", LG, '    for extra in ([], ["-m", "--first-parent"]):\n', "    for extra in ([],):\n", 1,
      "LOCAL-GATE-PROBE-MERGED"),
     ("local gate lets hits pass", LG, "    if hits:\n", "    if False:\n", 1, "LOCAL-GATE-PROBE-HIT"),
+    # --- round 4 (DIR-RULING-PSCRATCH-DELETE-R4-1218): reviewed hits + the real-input gate ---------------------------------------
+    ("allow file loses one reviewed row (re-pinned)", AG, None, None, 0, "LOCAL-GATE-REAL", "allow_drop"),
+    ("local gate allow ignores the blob", LG, '        if (path, num, blobs[path], hashlib.sha256(text.encode("utf-8")).hexdigest()) in allow:\n',
+     '        if any(k[0] == path and k[1] == num and k[3] == hashlib.sha256(text.encode("utf-8")).hexdigest() for k in allow):\n', 1,
+     "LOCAL-GATE-PROBE-ALLOW-STALE"),
+    ("local gate allow ignores the line number", LG, '        if (path, num, blobs[path], hashlib.sha256(text.encode("utf-8")).hexdigest()) in allow:\n',
+     '        if any(k[0] == path and k[2] == blobs[path] and k[3] == hashlib.sha256(text.encode("utf-8")).hexdigest() for k in allow):\n', 1,
+     "LOCAL-GATE-PROBE-ALLOW-LINE"),
+    ("local gate skips the allow sha check", LG, "    if hashlib.sha256(raw).hexdigest() != ALLOW_SHA:\n", "    if False:\n", 1,
+     "LOCAL-GATE-PROBE-ALLOW-SHA"),
     ("top-level dirs not scanned", D, "        for R in sorted(roots) + top:\n", "        for R in sorted(roots):\n", 1, "PROBE-DRY-VERDICTS"),
     ("borrow naming takes a lookalike prefix", D, "                    if d != R and is_under(t, d):\n",
      "                    if d != R and t.startswith(d):\n", 1, "PROBE-DRY-VERDICTS"),
@@ -215,6 +226,7 @@ PL = [
      "control"),
     ("CONTROL: tracked list re-derived byte-identical (re-pinned to the same sha)", TK, None, None, 0, None, "control_trk_same"),
     ("CONTROL: --repo is the same local copy with origin/main = the live main", D, None, None, 0, None, "control_repo_same"),
+    ("CONTROL: allow file rewritten byte-identical (ALLOW_SHA re-pinned to the same sha)", AG, None, None, 0, None, "control_allow_same"),
 ]
 
 
@@ -254,11 +266,23 @@ def apply(tree, rel, old, new, n, flag):
         pass                       # no package change: the fence gets a stale --repo (behind_repo)
     elif flag == "control_trk_same":
         open(f, "w").write(t)
+    elif flag == "allow_drop":
+        lines = t.splitlines(True)
+        assert len(lines) == 12, "allow file has %d lines, want header + 11" % len(lines)
+        open(f, "w").write("".join(lines[:-1]))
+    elif flag == "control_allow_same":
+        open(f, "w").write(t)
     else:
         assert t.count(old) == n, "anchor count %d != %d" % (t.count(old), n)
         open(f, "w").write(t.replace(old, new))
     if flag in ("norepin", "trk_extra_norepin"):
         return
+    lf = path_of(tree, LG)          # round 4: re-pin ALLOW_SHA in the gate first (no-op when the allow file is unchanged)
+    lt = open(lf).read()
+    ah = hashlib.sha256(open(path_of(tree, AG), "rb").read()).hexdigest()
+    lt2 = re.sub(r'^ALLOW_SHA = "[0-9a-f]{64}"$', 'ALLOW_SHA = "%s"' % ah, lt, flags=re.M)
+    if lt2 != lt:
+        open(lf, "w").write(lt2)
     df = path_of(tree, D)
     dt = open(df).read()
     for k, rel_ in (("FIX_SHA", FL), ("TRACKED_SHA", TK)):   # re-pin the fix-up inputs in the deleter (no-op when unchanged)
