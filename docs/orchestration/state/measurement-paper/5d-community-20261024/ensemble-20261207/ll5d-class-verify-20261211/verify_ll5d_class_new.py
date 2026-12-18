@@ -83,6 +83,21 @@ def load_verifier():
     return mod
 
 
+def write_x(path: Path, text: str) -> str:
+    """rc.write_x (exclusive create, ascii) that leaves NO partial file: any failure in the write or the close removes
+    the name this call created, so a re-run is not refused by a half-written file (fs4-readout's D01 note under
+    KNOWN_ISSUES 159, 2026-12-18). Returns the sha256 of the bytes written."""
+    raw = text.encode("ascii")                        # an unencodable text refuses before any file exists
+    fh = path.open("x", encoding="ascii")
+    try:
+        with fh:
+            fh.write(text)
+    except BaseException:
+        os.unlink(path)
+        raise
+    return rc.sha256_bytes(raw)
+
+
 def ref_of(x, what: str) -> dict:
     """A {path, sha256} reference with a 64-hex digest."""
     if not (isinstance(x, dict) and isinstance(x.get("path"), str) and x["path"]
@@ -337,11 +352,11 @@ def run(pw: Path, expect_plan_sha256: str, out: Path, v=None, code_of=None) -> t
     d = out / SLUG
     d.mkdir()
     code, fixval = d / "code-sha256.json", d / "fixval-code-sha256.json"
-    p["code_json_sha256"] = rc.write_x(code, json.dumps(wcode, indent=1, sort_keys=True) + "\n")
-    p["fixval_json_sha256"] = rc.write_x(fixval, json.dumps(p["fixval_code_sha256"], indent=1, sort_keys=True) + "\n")
+    p["code_json_sha256"] = write_x(code, json.dumps(wcode, indent=1, sort_keys=True) + "\n")
+    p["fixval_json_sha256"] = write_x(fixval, json.dumps(p["fixval_code_sha256"], indent=1, sort_keys=True) + "\n")
     ev = v.v        # class_verify_fixfree's tables are the release verifier's (its ``v = r.v``): their forms are its
-    ms = rc.write_x(d / "class-manifest.tsv", rc.tsv(ev.MANIFEST_SCHEMA, ev.MANIFEST_COLUMNS, b["rows"]))
-    rs = rc.write_x(d / "class-repeats.tsv", rc.tsv(ev.REPEATS_SCHEMA, ev.REPEATS_COLUMNS, b["repeats"]))
+    ms = write_x(d / "class-manifest.tsv", rc.tsv(ev.MANIFEST_SCHEMA, ev.MANIFEST_COLUMNS, b["rows"]))
+    rs = write_x(d / "class-repeats.tsv", rc.tsv(ev.REPEATS_SCHEMA, ev.REPEATS_COLUMNS, b["repeats"]))
     argv = ["--kind", KIND, "--class", KLASS, "--definition", DEFINITION,
             "--manifest", str(d / "class-manifest.tsv"), "--expect-manifest-sha256", ms, "--root", str(pw),
             "--roster", str(REPO / p["roster"]["path"]), "--expect-roster-sha256", p["roster"]["sha256"],
@@ -373,7 +388,7 @@ def run(pw: Path, expect_plan_sha256: str, out: Path, v=None, code_of=None) -> t
            "scope_limit": SCOPE_LIMIT}
     WRITTEN.clear()
     WRITTEN.update(path=str(out / "ll5d-class.json"),
-                   sha256=rc.write_x(out / "ll5d-class.json", json.dumps(rec, indent=1, sort_keys=True) + "\n"))
+                   sha256=write_x(out / "ll5d-class.json", json.dumps(rec, indent=1, sort_keys=True) + "\n"))
     return (0 if verdict == "PASS" else 3), rec
 
 
