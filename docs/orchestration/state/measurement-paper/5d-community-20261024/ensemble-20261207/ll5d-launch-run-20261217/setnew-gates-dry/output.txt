@@ -1,0 +1,80 @@
+# set-new gate dry run (ens-build, 2026-12-18; DIR-GO-LL5D-SETNEW-BIND-20261217 step 1)
+# at the clean checkout of 67d6b4c59c1435fb6d9802e001c275af63c0a666 (git status empty before and after), table
+# ll5d-launch.json sha256 2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0 (generated at the login's
+# COMMIT/PRODUCER; = tables/SHA256SUMS). The script is gates_dry.py.txt beside this file.
+# $ env -u PYTHONPATH python3 -I -B gates_dry.py <the 67d6b4c5 checkout> <ll5d-launch.json>
+# rc=0
+module /home/agent/wt-ens-s73/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
+deploy_head 67d6b4c59c1435fb6d9802e001c275af63c0a666
+plan.json sha256 9a920854e9f42589cc1baa435eaf9d5789f5b63e7c85f44f35d6b2f7190bb908
+table sha256 2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0
+committed_table OK (tables/SHA256SUMS names this table)
+debug_gate stub calls ['new']
+{
+ "array_max_concurrent": 64,
+ "basis": {
+  "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-new.md",
+  "sha256": "ae837eaf4d1d224d25a220b1999afa87e0ab158d54498a3c9fec1577f97a5c96"
+ },
+ "check_concurrency": 4,
+ "first_time_limit": "00:30:00",
+ "gates": {
+  "a2_binding": {
+   "pass": true,
+   "path": "docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md"
+  },
+  "a3_binding": {
+   "pass": true,
+   "path": "docs/orchestration/DECISION-20261210-director-ll5d-a3-a2-launch-conditions.md"
+  },
+  "debug_run": {
+   "pass": "NOT-RUN (step 2: the set-new debug receipt is produced at M'' on NERSC)"
+  },
+  "ll5d_pilot_part": {
+   "attempts": [
+    "ll5d_ar23_central_T",
+    "ll5d_ar23_toy_all_4761060"
+   ],
+   "pass": true
+  },
+  "rerun_class_pass": {
+   "pass": true
+  },
+  "validation_pass": {
+   "fix_validation": {
+    "done": {
+     "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-validation-20261213T194300Z/main/task-2/ll5d_ar23_stat_1/RUN-ar23-stat-63124389-1143768.done",
+     "sha256": "65b991647b0987c605528d34840b2e9f40388c8b41d4ae2b951e3be06f5a2d11"
+    },
+    "fixval": {
+     "path": "/pscratch/sd/j/josephrb/ensemble-ll5d-validation-20261213T194300Z/main/task-2/rerun/ll5d_ar23_stat_1.json",
+     "sha256": "c8d28f56514b29e3c9f452d31e78c9cc811e3162b44509b2c2df88f5bbed9331"
+    }
+   },
+   "pass": true,
+   "products": {
+    "ll5d_ar23_central_T": "68fc9b331ef5d28db0d2f25dc65f4a7b0d8da9dcb2281517f725564c51965231",
+    "ll5d_ar23_clipmean_all": "110c8bf31951bec8daa3758b6d713d1133b0f5753147bda8637ed4ab11979405",
+    "ll5d_ar23_stat_1": "828b11b00fa43441e0252dcee5fc1796de89df4739a46a70debab7ea1438889e",
+    "ll5d_ar23_toy_all_4761060": "cda15c9c3d275c2117178899981a280fa53c09ffc151c507df335b3b4ea91c7f",
+    "ll5d_data_control_setA_b1": "4250cbe22f8ab369c6602b729ece40ab38bcf6a90d5eaa84208498a2fde404cf"
+   },
+   "purge_checked": false
+  }
+ },
+ "members_per_task": 4,
+ "n_members": 3900,
+ "n_tasks": 975,
+ "repeat_time_limit": "00:45:00",
+ "reservation_node_h": 1463.0,
+ "reserved_node_h": 1463.0,
+ "run_tag": "new1",
+ "scratch_need_inodes": 195000,
+ "scratch_need_kib": 36000000,
+ "time_limit": "00:45:00"
+}
+ALL REAL GATES PASS for set new: a2_binding, a3_binding, ll5d_pilot_part, rerun_class_pass, validation_pass
+class_gate direct: {'pass': True}
+class_gate on a wrong table refuses: rerun_class_pass: not a PASS of set rerun on this table, producer and code (C-SAMECODE)
+class_gate on a wrong verdict sha refuses: rerun_class_pass: docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261217/class-verdict.json is not ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+DRY-GATES PASS

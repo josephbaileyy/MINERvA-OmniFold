@@ -1,0 +1,16 @@
+read: set-new binding r1 (ens-build; DIR-GO-LL5D-SETNEW-BIND-20261217 step 1, read tier ROUTINE, on the plan/login diff)
+packet: git archive of 77dfa0f9eb2bf4ffb76f4209ad3c040425f46562 (run_ll5d_launch.py, plan.json, connect_ll5d.sh, fill_ll5d_pins.py,
+  sparse-wrapper.txt, test_ll5d_launch.py, plan-basis-new.md, ll5d-launch-run-20261217/class-verdict.json and end-acceptance.txt)
+  + DELTA.diff (e32cf894..77dfa0f9, the whole change) + HEAD.txt + CONTEXT.txt + PROMPT.txt + LOGIN-PINS.txt (the login's BOUND
+  heredoc rows, connect's SL_SHA/SF_SHA lines, the pinned files' sha256) + SACCT-EXTRACT.txt (job/task-level sacct rows of the
+  12-17 END fetch; no member step rows) + gates_dry.py.txt + GATES-DRY-OUTPUT.txt. Listing: packet-manifest.txt.
+attempt 1 (attempt1-refused/, its filter record renamed p01-filter-REFUSED.txt as in read-subset-r1): P01 filter REFUSED rc=1, nothing sent: the whole ll5d_login.sh and make_sparse_required.py carry
+  the cov2d-protected marker. Both were removed from the packet; LOGIN-PINS.txt added in their place.
+attempt 2 (this dir): filter: hub/outside_read.sh (P01): PASS (p01-filter.txt)
+account: agy (headless)   agy --version: 1.6.0
+model: gemini-4-hydrogen-high
+argv: outside_read.sh <pkt> <rec> -- /home/agent/.local/bin/agy -p "Read PROMPT.txt in the current directory and follow it exactly. Read-only." --model gemini-4-hydrogen-high --add-dir <pkt> --dangerously-skip-permissions --output-format text   (stdin /dev/null, cwd <pkt>)
+start 2026-12-18T00:29:04Z
+rc=0 end 2026-12-18T00:31:37Z
+rc: 0; stdout 12279 bytes (45 lines), copied here as report.txt; stderr 0 bytes (no limit error)
+verdict: PASS (items 1, 2, 4, 5, 6 CLOSED; item 3 CLOSED with two non-blocking wording notes); dispositions DISPOSITIONS.txt
