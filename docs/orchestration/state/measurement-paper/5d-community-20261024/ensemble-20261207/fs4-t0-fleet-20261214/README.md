@@ -30,7 +30,7 @@ from ops/director, because the hub file is not in this repo.
 | deploy | `deploy <M>` | `ACK-COV2D-FS4T0DEPLOY-…` | `-` | clone into `$OUT-deploy`, check out M, M on origin/main, bound files at M |
 | queue | `queue <M>` | `…FS4T0QUEUE-…` | `-` | `fs4_t0_queue.py` into `$OUT`, 15 queue files against the deploy's sums, 3 input pins |
 | smoke | `smoke <M>` | `…FS4T0SMOKE-…` | names `fs4_t0_smoke` | GPU bind `SB` + `-N 2 -q debug --time=00:30:00`, CAP 0.60, F0b; readback Account=m3246_g, QOS=gpu_debug exactly, scancel on mismatch |
-| full | `full <M>` | `…FS4T0FULL-…` | names `fs4_t0_full` | GPU bind `SB` + `-N 8 -q regular --time=00:45:00`, job told `gpu_regular`, CAP 4.0; readback QOS=gpu_regular exactly; needs a committed `full-go.txt` (below) |
+| full | `full <M>` | `…FS4T0FULL-…` | names `fs4_t0_full` | GPU bind `SB` + `-N 8 -q regular --time=01:10:00`, job told `gpu_regular`, CAP 7.2 (DIR-RULING-T0-FULL-SHAPE-1218); readback QOS=gpu_regular exactly; needs a committed `full-go.txt` (below) |
 | fetch smoke | `fetch smoke <job>` | `…FS4T0FETCHSMOKE-…` | `-` | sacct (one record, name, ended), then tar of the fixed list |
 | fetch full | `fetch full <job>` | `…FS4T0FETCHFULL-…` | `-` | same, for the full run |
 
@@ -59,9 +59,10 @@ and exits 0. Tokens are single-use, which the guard's ledger enforces.
 7. no `.tape` path in the snapshot (6)
 8. not fetch: every bound row of the login snapshot is its blob at M in this checkout (7)
 9. full only: the repricing gate (8). `full-go.txt` is committed and clean and has exactly six lines: `M=`,
-   `smoke_job=`, `receipt=<repo path of the committed smoke fetch OUT>`, `total_nodeh=`, `max_node_nodeh=`, and the
-   fixed `gate=lanes_only_excludes_pre_t0_300s_and_readout_600s`. The gate needs 1.4 x total ≤ 5.5 and per node ≤ 0.5
-   (DIR-RULING-T0-FULL-PRICING-20261216; ruling C's 4.0 before it). The tool's committed record `reprice-<job>.txt`
+   `smoke_job=`, `receipt=<repo path of the committed smoke fetch OUT>`, `total_nodeh=`, `worst_node_nodeh=`, and the
+   fixed `gate=pre_t0_300s_plus_1.15x_worst_plus_readout_600s_within_tl_4200s_and_cap_node_0.9h`. The gate needs
+   300 + 1.15 x worst + 600 ≤ 4200 s and 1.15 x worst ≤ 0.9 node-h (DIR-RULING-T0-FULL-SHAPE-1218; before it 1.4 x
+   total ≤ 5.5 and per node ≤ 0.5). The tool's committed record `reprice-<job>.txt` (schema `fs4-t0-reprice/2`)
    must sit beside it, name `full-go.txt`'s git blob, and show the gate passed; the receipt may hold no STOP or FAILED
    at the top or in any `node-*/`. The receipt's `pass-check.txt` must have passed, with
    `root/log-smoke/READOUT` = 0, DONE exactly 16 of 16 ended, rc 0, for that job, no STOP or FAILED, and the job's
@@ -134,7 +135,8 @@ bash connect_fs4_t0.sh <launcher sha256> <ACK-COV2D-FS4T0<FAMILY>-…> <mode> <M
 ## Full run (DIR-RULING-T0-FULL-PRICING-20261216)
 
 The full run is its own GO after the smoke: `full <M>`, token family `FS4T0FULL`, families `fs4_t0_full` (a new job
-family, named to cov2d by its GO), GPU m3246_g, `-N 8 -q regular --time=00:45:00`, readback `gpu_regular`, LANES=8.
+family, named to cov2d by its GO), GPU m3246_g, `-N 8 -q regular --time=01:10:00`, readback `gpu_regular`, LANES=8
+(DIR-RULING-T0-FULL-SHAPE-1218; the section below).
 Its queue at M is 101 one-unfold rows in 8 shards (13,13,13,13,12,12,12,13): control/stability 51, B0/closure 40 (the
 C3 rows), control/closure 10.
 
@@ -147,10 +149,9 @@ Sequence: smoke fetch → commit the receipt → `reprice_t0_full.py --receipt <
   smoke rate of its row family (the smoke's `fs4_T0R_w_C3_*` rows), named in the record; with no same-family smoke
   row the tool exits 8 (never the CPU prior UNIT_S). R2: the gate total prices lanes only; the time to T0 (the job's
   300 s ceiling) and its 600 s readout reserve go in the reserve, and `full-go.txt` says so in its sixth line.
-- **Gate.** 1.4 x total ≤ 5.5, every node ≤ 0.5 (the launcher's exit 8; the tool applies the same numbers). Ruling C's
-  4.0 was raised before the smoke so that a GPU rate up to ~880 s/unfold does not send a passing smoke back for a new
-  launcher and a second smoke. The per-node 0.5 and the TimeLimit's 6.0 (8 × 0:45) are unchanged and bind near
-  900 s/unfold either way. `CAP_LEFT 4.0` in the login's full line is the job's own cap (0.5 per node), not this gate.
+- **Gate (superseded 2026-12-18).** It was 1.4 x total ≤ 5.5 and every node ≤ 0.5 at TL 00:45:00 and CAP_LEFT 4.0.
+  The A2 smoke measured 935–1364 s/unfold, and the reprice failed that gate (`receipts/reprice-gate-fail-63392854.txt`).
+  The gate now in force is in "Full shape" below.
 - **Ties.** The record names `full-go.txt`'s blob, and the launcher refuses a `full-go.txt` without its passing record.
   `reprice_t0_full.py --receipt <it> --check` re-derives both files and exits 1 on any difference; the full GO request
   carries its output. The tool reads READOUT and DONE as the launcher does (trailing newlines dropped, nothing else),
@@ -197,6 +198,27 @@ nocasematch is off. KI-146 and KI-147 hold the accepted items (`DISPOSITIONS.txt
 Its tests read the committed real readback and eav139's committed showquota, not hand-made forms. Deploy and queue
 from A1 stand (`receipts/deploy-…`, `receipts/queue-…`); A2 touches neither payload. Shas and the diff extent are in
 `STEP-A-REPIN-20261217-A2.txt`.
+
+## Full shape (DIR-RULING-T0-FULL-SHAPE-1218)
+
+The A2 smoke (job 63392854, `receipts/smoke-20261218T014751Z`, fetch `receipts/fetch-smoke-20261218T022149Z`) ran
+16 of 16 rows at 935–1364 s per unfold per GPU lane. Each full node runs 12–13 rows on 8 lanes, so about 2 rows per
+lane: a 2590 s lane wall at the mean rates. With 300 s to T0, that is over the old TimeLimit 00:45:00 before the
+readout, and the reprice failed (rc 8). The director's ruling: 8 exclusive nodes, TimeLimit 01:10:00 (4200 s).
+- **Login.** `-N 8 -q regular --time=01:10:00`, the job told `gpu_regular 01:10:00`, CAP_LEFT 7.2 (0.9 node-h per
+  node), readback TimeLimit 01:10:00. NEED, the quota gate and every other full gate are unchanged.
+- **Reprice** (`reprice_t0_full.py`, schema `fs4-t0-reprice/2`). The expected charge is NODES x (300 + the mean-rate
+  lane wall + 600) / 3600 (7.7556 on the A2 receipt). The worst lane is the same projection at each kind's SLOWEST
+  smoke rate (0.7398 node-h on the A2 receipt). The gate: (a) 300 + 1.15 x worst + 600 ≤ 4200 s (the ruling);
+  (b) 1.15 x worst ≤ 0.9 node-h, the per-node cap the job's own per-task gate stops at; (c) the cap ≤ 4200 − 900 s,
+  the job's fits() at T0. (b) and (c) are the job script's STOP conditions at M, so a full that failed either would
+  stop mid-run. At CAP_LEFT 7.2, (b) is the binding clause (worst ≤ 0.7826). Reserve = cap = 8 x 70/60 = 9.3333.
+- **Launcher.** The full-go gate reads `worst_node_nodeh` and checks (a) and (b) (`300 + 1.15 * x * 3600 + 600 <=
+  4200 && 1.15 * x <= 0.9`); the record must be schema 2 with the ruling's name under its passing gate.
+- **No second smoke.** The queue at M and the per-row work are unchanged, so the smoke's measured rates carry over.
+- **Checks.** test_t0_fleet 74, test_reprice_t0_full 26, including the director's test: the A2 receipt fails the gate
+  at TL 00:45 / CAP 4.0 and passes at 01:10 / 7.2. The mutant runner now also runs the reprice tool's own mutants
+  against test_reprice_t0_full.
 
 ## Open
 
