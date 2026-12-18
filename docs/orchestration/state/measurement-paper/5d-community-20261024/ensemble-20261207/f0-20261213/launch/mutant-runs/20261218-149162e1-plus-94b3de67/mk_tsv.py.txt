@@ -1,0 +1,37 @@
+import ast, re, sys, os
+F0, M, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+H1, H2 = "149162e1d22167abead86b1baa9f1ddcbe1d7b10", "94b3de677332fd0f6ff76d19faf8f39bb86ecd66"
+def names(path):
+    t = ast.parse(open(path).read())
+    for n in t.body:
+        if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "MUTANTS":
+            return [e.elts[0].value for e in n.value.elts]
+    raise SystemExit(f"no MUTANTS in {path}")
+def results(path):
+    r = {}
+    for ln in open(path):
+        m = re.match(r"^(\S+) (KILLED|SURVIVED) rc=", ln)
+        if m:
+            assert m.group(1) not in r, ("twice", path, m.group(1)); r[m.group(1)] = m.group(2)
+    return r
+runs = {"gates": [(H1, "149162e1 chain (FLEET slot 1, 01:51:40Z-02:30:11Z)", results(f"{M}/149162e1/gates-full-run.txt")),
+                  (H2, "H2 follow-up chain (FLEET slot 1, 09:36:55Z-10:25:14Z)", results(f"{M}/H2-followup/gates-run.txt"))],
+        "launch": [(H1, "149162e1 chain (FLEET slot 1, 02:30:11Z-08:30:11Z STOP rc 124)", results(f"{M}/149162e1/launch-full-run.txt")),
+                   (H2, "H2 follow-up chain --only 18 (FLEET slot 1, 10:25:14Z-12:10:31Z)", results(f"{M}/H2-followup/launch-run.txt"))],
+        "connect": [(H1, "149162e1 connect run (FLEET slot 2, 04:24:31Z-05:10:59Z)", results(f"{M}/149162e1-connect/connect-full-run.txt"))]}
+lists = {"gates": names(f"{F0}/gates/mutants_f0_gates.py"), "launch": names(f"{F0}/launch/tests/mutants_f0_launch.py"),
+         "connect": names(f"{F0}/launch/tests/mutants_f0_connect.py")}
+rows, summary = [], []
+for comp, nl in lists.items():
+    final = {}
+    for head, run, res in runs[comp]:
+        unknown = set(res) - set(nl); assert not unknown, (comp, unknown)
+        for n, v in res.items():
+            rows.append((n, comp, head, run, v)); final[n] = (head, v)
+    missing = [n for n in nl if n not in final]; assert not missing, (comp, "never run", missing)
+    surv = [n for n in nl if final[n][1] != "KILLED"]
+    summary.append(f"{comp}: {len(nl)} mutants, {len(nl) - len(surv)} killed at their last run, survivors {surv or '-'}")
+with open(OUT, "w") as fh:
+    fh.write("mutant\tcomponent\thead\trun\tresult\n")
+    for r in rows: fh.write("\t".join(r) + "\n")
+print("\n".join(summary)); print("rows", len(rows))

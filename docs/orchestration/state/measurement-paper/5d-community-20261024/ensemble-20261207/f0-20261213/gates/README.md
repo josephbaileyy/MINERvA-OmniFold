@@ -10,9 +10,9 @@ window. The stage package (`../stage/`, merged at `ed6396d5`) puts the inputs an
 |---|---|
 | `make_f0_tables.py` | builds `tables/f0-members.json` (222 members) and `tables/f0-reads.tsv` from committed records, by `git show`; `--check` regenerates and compares bytes |
 | `f0_gates.py` | the gates (standard library only; runs under `python3 -I -B -S` on login): `member`, `credit`, `sbatch`, `scan`, `postfetch`, `smoke`, `packsmoke`, `production`, `preflight`, `job` |
-| `sbatch_f0_member.sh` | the job: ONE member on ONE pool (`cpu` or `gpu`), arrays-a's environment hardening, then `f0_gates.py job` |
-| `sbatch_f0_pack.sh` | the packed job: K members (cpu ≤ 4, gpu ≤ 2) of one class on ONE node, the same hardening, `f0_gates.py packcheck` first (1..K distinct members, one class, that class's producer commit), then each member's WHOLE `f0_gates.py job --in-step` inside its own `srun --exact -n1 -c 32 --mem 56G --gres=none` step, in parallel; each member writes `status/member-<pool>-<name>.rc` (`rc=<n> end=<UTC>`) the moment it exits, atomically (a temp file, then `mv`; a failed write is reported), and the pack's status is read from those files: a member counts as passed only if its file reads back exactly `rc=0 end=<UTC>` (no file, a failed read or a short record: failed or interrupted; read 4 finding 11); non-zero if any member fails |
-| `resolve_producers.py` | the producer commit per class, from the references' own `code_sha256` (laptop, after the postfetch) |
+| `sbatch_f0_member.sh` | the job: ONE member on ONE leg (`cpu` = the CPU-code leg, or `gpu`; both on a GPU node under m3246_g, DIR-RULING-F0-CPU-LEG-POOL-1217), arrays-a's environment hardening, then `f0_gates.py job` |
+| `sbatch_f0_pack.sh` | the packed job: K ≤ 2 members of one producer group on ONE GPU node, the same hardening, `f0_gates.py packcheck` first (gpu only; 1..K distinct members, one class and one group, that group's producer commit), then each member's WHOLE `f0_gates.py job --in-step` inside its own `srun --exact -n1 -c 32 --mem 56G --gres=none` step, in parallel; each member writes `status/member-<pool>-<name>.rc` (`rc=<n> end=<UTC>`) the moment it exits, atomically (a temp file, then `mv`; a failed write is reported), and the pack's status is read from those files: a member counts as passed only if its file reads back exactly `rc=0 end=<UTC>` (no file, a failed read or a short record: failed or interrupted; read 4 finding 11); non-zero if any member fails |
+| `resolve_producers.py` | the producer commit per producer GROUP (the class; f0r4 splits into f0r4-1, the 16 declared s3r F4 members, and f0r4-2, the other 64: DIR-RULING-F0R4-TWO-PRODUCERS-1217), from the references' own `code_sha256` (laptop, after the postfetch). The first-parent answer; only when no first-parent commit holds a group's whole record, the earliest ancestor of `--ref` that does, recorded `lineage: second-parent` with its merge (DIR-RULING-F0-RESOLVER-LINEAGE-1217; row 3: 06436fb3 via a84dde94, #316). Writes `tables/f0-producers.json` (`f0-producers/2`) |
 | `tables/delete-receipt-1123db85.tsv` | ops' delete receipt, verbatim (sha256 `6cffc197…`; not on main, so the deploy carries this copy; a test compares it with `git show 1123db85:…` where that commit is present) |
 | `nersc-policy-excerpt.txt` | NERSC's "Queues and Charges" page, quoted (fetched 2026-12-13): charge factor 1 on CPU and GPU, separate pools that "cannot be exchanged", the debug QOS rows |
 | `binding-delta.txt` | the `verify_hash_bindings.py` inventory change this package makes (477 → 493, 16 ADDED, all OK; power test 23/23) |
@@ -123,9 +123,17 @@ ratio JSON names its control's source at `/pscratch/…/5d-stage0-20261023/repo/
 under the DELETED `5d-stage0-20261023/repo`. It is never opened, so it is noted, not a STOP.
 
 **Producer commits.** No committed record names the commit each row was produced at. `resolve_producers.py` reads the
-committed postfetch OUT (its last line must be the PASS verdict counting every row, every row must have passed, each
-member name appears once, and the rows per class are exactly 120/20/2/80), requires one WHOLE code record per class, and nominates first-parent commits of main from per-file intervals
-(`git log --no-renames`, so a rename ends an interval). The producer is the earliest nominee at which every file is
+committed postfetch OUT (the committed `s.out` as it is, the `f0_gates.py` block between its one `table ` line and
+its one `postfetch rc=0` line, or that block alone; its last line must be the PASS verdict counting every row, every
+row must have passed, each member name appears once, and the rows per producer group are exactly `f0_gates.GROUP_N`,
+120/20/2/16/64), requires one WHOLE code record per group, and nominates first-parent commits of main from per-file
+intervals (`git log -z --no-renames`, so a rename ends an interval and no path is quoted). The groups are declared
+ONCE, in `f0_gates.SPLITS` and `GROUP_N` (read 1 of 7aef9bc9, finding 1); the resolver, `make_f0_tables.py` and every
+job gate (`pkey_of`, `roster`, production's per-group count) read that declaration, and a member in any other group is
+refused. `f0_gates.py postfetch` checks the table is the whole 222-member roster before it reads a file. The ancestor
+fallback lists candidates with `git log -m --full-history` (no history simplification), requires the merge that
+brought the producer in to have exactly two parents with the producer behind the second only, and the producer to lie
+on the second parent's first-parent line (a producer behind a nested merge STOPs: findings 3 and 4). The producer is the earliest nominee at which every file is
 the only tracked file of its basename and hashes to its digest, checked at that commit; the reported interval is the
 contiguous run of commits from it that pass the same check (checked at each later commit that touches a file with
 one of the basenames, the only commits where the verdict can change).
@@ -140,7 +148,7 @@ deformations and the candidate wrapper"), a run of 156 first-parent commits that
 `f0_gates.py sbatch` reads options against a fixed list (`-A -C -q -t -N -J -o -e` with their values, short-attached
 or `--long=`, plus `--parsable --exclusive --no-requeue --gpus-per-node=1..4`); any other option is refused, so no
 unknown option can swallow or shift a token, and the job script must be present. It requires exactly one constraint,
-literal `cpu` or `gpu`, the account that pool needs (cpu → `m3246`, gpu → `m3246_g`; NERSC: "Perlmutter GPU and CPU allocations are separate
+literal `gpu`, with the account `m3246_g` (DIR-RULING-F0-CPU-LEG-POOL-1217: every F0 line runs on a GPU node, both smoke legs included; `-C cpu` and the CPU account are refused; NERSC: "Perlmutter GPU and CPU allocations are separate
 pools that can be used only on the respective resource" and "cannot be exchanged"), one `-q` and one `-t`, all before
 the job script. `scan` applies it to every line of a shell script that runs sbatch (including `$(sbatch …)`); flags
 from an array (`"${SB[@]}"`, `"$@"`, an unquoted `$X`) are refused wherever they stand before or as the job script.
@@ -155,8 +163,8 @@ SubmitLine read-back.
 ## The smoke pair (the GPU route's deciding test, F0-SCOPE "GPU route")
 
 `f0_gates.py smoke` prints the two submit lines for ONE member, row 4's `f4_genie_cv_half_s970000` (the writer of rows
-5–6), each `-q debug -t 00:15:00 -N 1 --exclusive --no-requeue`, `-A m3246 -C cpu` and `-A m3246_g -C gpu
---gpus-per-node=4`, running `sbatch_f0_member.sh <PW> <M> <producer> <member> <pool>`. The GPU job charges at most
+5–6), each `-q debug -t 00:15:00 -N 1 --exclusive --no-requeue -A m3246_g -C gpu --gpus-per-node=4` (the `cpu` leg is the CPU-code
+leg on a GPU node: DIR-RULING-F0-CPU-LEG-POOL-1217), running `sbatch_f0_member.sh <PW> <M> <producer> <member> <pool>`. The GPU job charges at most
 1 node × 0.25 h = 0.25 GPU node-h. Each job runs the wrapper with the member's original argv and threads into a fresh
 `out-<pool>-<member>`, then the wrapper's `rerun-check --remade <out> --saved <ROOT/f0b dir> --manifest <name, sha256>`;
 PASS needs run rc 0, rerun-check rc 0 and an `ensemble-rerun/1` with `pass` true and `n_checked` the integer 1, written
