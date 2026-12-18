@@ -1,0 +1,7 @@
+ok   ensarra_main_l39 63424940_0 wave 1: starts spread 0 s (tolerance 5 s): lat_BeamAngleX_0_b-_j- 2026-12-18T06:35:19, lat_BeamAngleY_0_b-_j- 2026-12-18T06:35:19, lat_BeamAngleX_1_b-_j- 2026-12-18T06:35:19, lat_BeamAngleY_1_b-_j- 2026-12-18T06:35:19
+ok   ensarra_main_l39 63424940_1 wave 1: starts spread 0 s (tolerance 5 s): lat_MuonResolution_1_b-_j- 2026-12-18T06:35:22, lat_MuonResolution_0_b-_j- 2026-12-18T06:35:22, lat_Muon_Energy_MINERvA_0_b-_j- 2026-12-18T06:35:22, lat_Muon_Energy_MINERvA_1_b-_j- 2026-12-18T06:35:22
+ok   ensarra_main_l39 63424940_2 wave 1: starts spread 0 s (tolerance 5 s): lat_Muon_Energy_MINOS_0_b-_j- 2026-12-18T06:35:19, lat_Muon_Energy_MINOS_1_b-_j- 2026-12-18T06:35:19
+ok   ensarra_rep_l39 63424941_0 wave 1: starts spread 0 s (tolerance 5 s): lat_BeamAngleX_0_b-_j- 2026-12-18T06:50:29
+ok   ensarra_rep_l39 63424941_1 wave 1: starts spread 0 s (tolerance 5 s): lat_MuonResolution_0_b-_j- 2026-12-18T06:50:28
+ok   ensarra_rep_l39 63424941_2 wave 1: starts spread 0 s (tolerance 5 s): lat_Muon_Energy_MINOS_0_b-_j- 2026-12-18T06:49:30
+PACKING PASS
