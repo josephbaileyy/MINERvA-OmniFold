@@ -620,6 +620,26 @@ science ownership and reads the seeds135 fetch and verdict before seeds139 cites
       its table pin, its attempt's node, and the kinematics table by path AND sha256.
 
     One missing element, member or record refuses (condition (3)).
+  - **Read 2 tightened the gate** (read-seeds139-2/response.txt). No read 3: the director's cap is one full read plus
+    one delta read, so each read-2 finding is closed by a STOP test plus a mutant that test kills, listed in
+    `tests/s139-mutant-names.txt`.
+    - The width is frozen at 80 members, 16 a task (`SEEDS_N`, `SEEDS_PER`), whatever a plan says. The seeds table is
+      the exact ordered roster.
+    - Preflight and first name the seeds class, the producer and the deploy. First runs in a Slurm job, and its table
+      step is rc 0 making the kinematics table the elements name.
+    - There is one main array job and one repeat array job. Every element and the first step run in their own job.
+      Every member's run.json records its element's job.
+    - The fetch dumps no file under an element other than its own members' three records.
+    - A member's SHA256SUMS is exactly its product, column, union and run.json. Its controls include C-BIND, C-PINS and
+      C-REHASH, all PASS. Every member has the cited member's wrapper digests, executed code, control set and fix
+      record, and its own seeds table row's reference.
+    - Each repeat is a PASS comparison of exactly its member's product.
+    - The fetch's manifest follows the evidence region AT ONCE: a passing production PW prints no log tail. It lists no
+      path twice and every block at its sha256 and size, and names no ENS-DEBUG-PW.json.
+  - **The deploy** (`check_packing_arrays_a.seeds_deploy_check`, run by the generator from the repository AND by the
+    driver from the wrapper clone's history, read 2 finding 1): its plan.json is the one the records name and runs the
+    seeds 16 a task; its seeds table is the committed one. The deploy's wrapper digests are this commit's, with
+    `fixval/ens_data_fix.py`, so no member's runtime C-SAMECODE can stop after the table is accepted.
   - **The deploy** (read 1, MAJOR 3): its `plan.json` is the one the records name (sha256), with the same seeds
     `members_per_task`, and its `tables/arrays-a-seeds.json` is the committed seeds table.
   - **The cited member:** `S1seed45_b1_j101`, main element 0's first. Its fix record, task argv, release reference,
@@ -628,7 +648,8 @@ science ownership and reads the seeds135 fetch and verdict before seeds139 cites
 - **The driver** (`run_arrays_a.check_seeds139`, beyond `check_table_139`):
   - the fix record, roster and manifest, and the input roots;
   - the table's producer is the seeds table's;
-  - the class gate, re-run on the committed fetch;
+  - the class gate, re-run on the committed fetch, and the deploy check (`deploy_blob`: `git show` in the wrapper clone);
+  - the committed seeds table, the exact ordered roster, and plan.json read as strict JSON (no repeated key);
   - every member's cmd is EXACTLY the class's: its canonical argv path, `--dtype float32` and every pin (read 1,
     MAJOR 5);
   - the 80 stems in order, each argv its seed's ONE template (`SD139_ARGV_TEMPLATES`) with its own pair;

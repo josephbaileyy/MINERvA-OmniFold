@@ -1603,6 +1603,7 @@ SD139_DEFINITION = {"def": "139",
                     "gate": "the cited seeds135 fetch shows all 80 of its members PASS and every element's C-REPEAT PASS"}
 ATT_SD139 = f"{HERE}/tables/attempts-seeds139"
 ROSTER_SD139 = f"{HERE}/tables/rosters/seeds-139.tsv"
+SD139_STEMS = [f"S1seed{s}_b{b}_j{100 + b}" for s in (45, 48, 51, 54) for b in range(1, 21)]   # the release's order
 SD139_VAL_MEMBER = "S1seed45_b1_j101"     # the seeds table's first member: main element 0's first, its repeat witness
 SEEDS_TABLE_PATH = f"{HERE}/tables/arrays-a-seeds.json"
 
@@ -1628,7 +1629,8 @@ def seeds_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha
     tmembers = table.get("members") if isinstance(table.get("members"), list) else []
     names = [obj(m).get("name") for m in tmembers]
     if (table.get("class") != "seeds" or table.get("producer_commit") != producer or len(names) != SD139["n_release"]
-            or len(set(names)) != len(names) or not names or names[0] != SD139_VAL_MEMBER):
+            or len(set(names)) != len(names) or not names or names[0] != SD139_VAL_MEMBER
+            or names != SD139_STEMS):                                       # read 2, finding 3: the exact ordered roster
         raise Refused(f"{SEEDS_TABLE_PATH}: not the {SD139['n_release']}-member seeds table at {producer} led by "
                       f"{SD139_VAL_MEMBER}")
     pins = {}
@@ -1650,17 +1652,26 @@ def seeds_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha
     except cp.GateRefused as exc:
         raise Refused(f"{fetch}: {exc}") from None
     pw, deploy = g["pw"], g["deploy"]
+
+    def show_deploy(c, path):
+        try:
+            return mpt.show(repo, c, path, binary=True)
+        except subprocess.CalledProcessError:
+            raise cp.GateRefused(f"the deploy {c} holds no readable {path}") from None
     try:
-        praw = mpt.show(repo, deploy, f"{HERE}/plan.json", binary=True)
-        draw_table = mpt.show(repo, deploy, SEEDS_TABLE_PATH, binary=True)
-    except subprocess.CalledProcessError:
-        raise Refused(f"{fetch}: the deploy {deploy} holds no readable plan.json or seeds table") from None
-    dper = obj(obj(strict_json(praw, "plan.json").get("classes")).get("seeds")).get("members_per_task")
-    if hashlib.sha256(praw).hexdigest() != g["plan"]["sha256"] or dper != per:
-        raise Refused(f"{fetch}: the deploy {deploy}'s plan is not the one the records name with the seeds' "
-                      f"members_per_task {per}")
-    if hashlib.sha256(draw_table).hexdigest() != tsha:
-        raise Refused(f"{fetch}: the deploy {deploy} does not hold the committed seeds table")
+        cp.seeds_deploy_check(show_deploy, deploy, g["plan"], tsha)
+    except cp.GateRefused as exc:
+        raise Refused(f"{fetch}: {exc}") from None
+    # read 2, finding 4: the wrapper the seeds135 members ran (the deploy's) is the one seeds139's members run (this
+    # commit's), whole, with the fix wrapper: else every member's runtime C-SAMECODE stops after the table is accepted
+    dep_w = fixval_digests(repo, deploy)
+    if "fixval/ens_data_fix.py" not in dep_w or dep_w != fixval_digests(repo, commit):
+        raise Refused(f"{fetch}: the deploy {deploy}'s wrapper digests are not {commit}'s, with fixval/ens_data_fix.py")
+    # read 2, finding 4: every member's reference is its own seeds table row's
+    wrong = [m["name"] for m in tmembers if g["runs"][m["name"]].get("reference") != f"{pw}/deploy/wrapper/{m.get('reference')}"
+             or g["runs"][m["name"]].get("reference_sha256") != m.get("reference_sha256")]
+    if wrong:
+        raise Refused(f"{fetch}: {wrong[0]}'s run.json reference is not its seeds table row's ({len(wrong)} such)")
     try:
         _, blocks, _ = cp.fetch_sections(raw)
     except cp.Unreadable as exc:
@@ -1685,7 +1696,7 @@ def seeds_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha
                 "task argv": targv is not None and run.get("task_argv") == targv,
                 "reference": run.get("reference") == f"{pw}/deploy/wrapper/{member['reference']}"
                 and run.get("reference_sha256") == rsha,
-                "wrapper": fixval_digests(repo, deploy) == run.get("wrapper_code_sha256")}
+                "wrapper": dep_w == run.get("wrapper_code_sha256")}
     bad = [k for k, v in verdicts.items() if not v]
     if bad:
         raise Refused(f"the seeds135 fix validation {pw}/{where}: {bad}")

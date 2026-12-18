@@ -317,6 +317,18 @@ def sums_digest(wrapper: Path, name: str) -> str:
     return sums[name]
 
 
+def deploy_blob(wrapper: Path, commit: str, path: str) -> bytes:
+    """``git show <commit>:<path>`` in the wrapper clone (login_arrays_a.sh: a full clone at M, so every earlier deploy
+    on main is in it); unreadable is cp.GateRefused."""
+    if not re.fullmatch(r"[0-9a-f]{40}", str(commit)):
+        raise cp.GateRefused(f"{commit!r} is not a 40-hex commit")
+    r = subprocess.run(["git", "-C", str(wrapper), "show", f"{commit}:{path}"], stdin=subprocess.DEVNULL,
+                       capture_output=True)
+    if r.returncode:
+        raise cp.GateRefused(f"the deploy {commit} holds no readable {path} (git rc {r.returncode})")
+    return r.stdout
+
+
 def deploy_head(wrapper: Path) -> str:
     """The deploy's merge commit: the wrapper checkout's HEAD, which must be clean (rev 4.6 §6: the smoke runs at the
     SAME merge commit as the submit)."""
@@ -888,7 +900,12 @@ def check_seeds139(table: dict, members: list[dict], wrapper: Path) -> None:
             or v.get("sha256") != hashlib.sha256(marker).hexdigest():
         raise Refused(f"the seeds139 validation is not the done marker {fetch} dumps for its PW")
     tsha = sums_digest(wrapper, "arrays-a-seeds.json")
-    seeds = json.loads(plain_committed(wrapper, f"{PKG}/tables/arrays-a-seeds.json", tsha, "the committed seeds table"))
+    try:                                        # read 2, finding 7: no repeated key in what the class gate is given
+        seeds = cp.strict_json(plain_committed(wrapper, f"{PKG}/tables/arrays-a-seeds.json", tsha,
+                                               "the committed seeds table"), "the committed seeds table")
+        plan = cp.strict_json((wrapper / PKG / "plan.json").read_bytes(), "plan.json")
+    except cp.GateRefused as exc:
+        raise Refused(str(exc)) from None
     want_code = {**obj(obj((seeds.get("members") or [{}])[0]).get("code_sha256")), SA139_STAGE1[0]: SA139_STAGE1[1]}
     # read 1 of the seeds139 package, BLOCKER 1: the ONE class gate the generator ran, re-run here on the committed
     # fetch (every element, every member's chain, every repeat's bitwise comparison), so no table whose fetch fails it
@@ -896,9 +913,11 @@ def check_seeds139(table: dict, members: list[dict], wrapper: Path) -> None:
     if table.get("producer_commit") != seeds.get("producer_commit"):
         raise Refused("the seeds139 table's producer is not the seeds table's")
     snames = [obj(x).get("name") for x in seeds.get("members") or []]
+    if snames != SD139_NAMES:                   # read 2, finding 3: the seeds table's exact ordered roster
+        raise Refused("the committed seeds table's members are not S1seed{s}_b{b}_j{100+b} in order")
     apins = {n: obj(obj(x).get("inputs_sha256")).get(f"{PKG}/tables/attempts/{n}/argv.json")
              for n, x in zip(snames, seeds.get("members") or [])}
-    per = obj(obj(json.loads((wrapper / PKG / "plan.json").read_bytes()).get("classes")).get("seeds")).get("members_per_task")
+    per = obj(obj(plan.get("classes")).get("seeds")).get("members_per_task")
     try:
         gate = cp.seeds_class_gate(plain_committed(wrapper, fetch, v["fetch_sha256"], "the seeds135 fetch"), snames, per,
                                    tsha, str(seeds.get("producer_commit")), SA139_FIX[1], apins,
@@ -907,6 +926,11 @@ def check_seeds139(table: dict, members: list[dict], wrapper: Path) -> None:
         raise Refused(f"the seeds135 class gate on {fetch}: {exc}") from None
     if gate["pw"] != m[1]:
         raise Refused("the seeds135 class gate's PW is not the validation's")
+    # read 2, finding 1: the deploy the records name, from the wrapper clone's history (the generator's check)
+    try:
+        cp.seeds_deploy_check(lambda c, path: deploy_blob(wrapper, c, path), gate["deploy"], gate["plan"], tsha)
+    except cp.GateRefused as exc:
+        raise Refused(f"the seeds135 deploy: {exc}") from None
     # read 1, MAJOR 5: every member's cmd is EXACTLY the class's (its canonical argv path, --dtype, every pin), so the
     # table step's canonical argv file is the first member's verified bytes
     iref, rref = obj(table.get("input_manifest")), obj(table.get("roster"))
