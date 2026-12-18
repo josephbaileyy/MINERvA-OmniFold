@@ -311,7 +311,7 @@ verifier's orchestration (rejected attempts, one run one member, C-SAMECODE, the
 **Options.** `--roster-139`, `--expect-roster-sha256`, `--definition` and `--expect-input-manifest-sha256` are all
 required. Refused (exit 2):
 - a definition other than 139: a 135 member's roster is the release roster;
-- a (B) class;
+- a (B) class, unless `--kind B` is given (see "The (B) path" below);
 - pins that are not 64 hex;
 - a roster that is not at its pin, or is not tracked in this checkout at the blob of the bytes read (C-PINS). The
   roster is read ONCE, walked down from the checkout's directory descriptor with O_NOFOLLOW at every component, and
@@ -407,3 +407,54 @@ asks for the stricter rule.
 `mutants-class-verify-run7.txt`): baseline PASS (79 + 53 tests; the one skip is the release-roster test, which skips in
 the mutant mirror both at baseline and per mutant), and 159 of 159 killed (V1–V95, and R1–R66 without the retired R52
 and R53). Runs r139-mut-1 and r139-mut-2 were stopped as superseded by read 2's fixes.
+
+## The (B) path (`--kind B`, fs4-readout, 2026-12-18)
+
+DIR-GO-MS139-CLASSVERIFY-B-1218, on fs4-readout's D02 proposal (2026-12-18); DIR-RULING-MS139-NO-RENAME-1218. The
+model spread class at 139 (MS139, limitation-resolver's roster) is a (B) class, and its 6 stems are the 135 release file
+names. Its products are written by `ens_pvl_unfold` in `ens_capture`'s reference-free mode (`RunMode.record()`), so
+the (A) mode above refused it twice: as a (B) class, and as roster stems the release roster lists. The RELEASE
+verifier would not do instead: its (B) path reads no definition, input manifest or roster binding, so it passes a
+135-definition (B) product under the MS rows (`T3TheReleaseVerifierGap`).
+
+    python3 -I -B class_verify_roster139.py --kind B --class "model spread" --manifest M.tsv \
+        --expect-manifest-sha256 <sha> --root <dir> --roster-139 <tracked roster.tsv> --expect-roster-sha256 <sha> \
+        --definition 139 --input-manifest INPUTS.json --expect-input-manifest-sha256 <sha> \
+        --expect-validation-sha256 <the 135 validation done sha> [--repeats R.tsv --expect-repeats-sha256 <sha>] \
+        --report OUT.json
+
+Without `--kind`, the CLI is the (A) mode, byte-for-byte the same checks, and still refuses a (B) class. The rules:
+- **R0.** `--kind` must equal the declaration's kind of `--class`. `--input-manifest` and
+  `--expect-validation-sha256` are required with `--kind B` and refused with an (A) class.
+- **R1, the saved-reference rule narrowed.** A 139 roster row whose `<stem>.npz` the release roster lists is allowed
+  only if it is a (139, `--class`) row and the release roster lists that name in `--class` itself. Another class's row,
+  another definition's row, or a release row of another class only is refused as before. One release name at two
+  digests is refused, here and in `ens_capture.release_products` (the ruling's case: a 135 and a 139 MS row under one
+  name; `test_one_release_name_at_a_135_and_a_139_digest_is_refused`,
+  `test_the_wrappers_release_products_refuses_one_name_at_two_digests`).
+- **R2.** C-COMPLETE as in the (A) mode; each (B) row's column is `-`, and the one-run check skips `-` (the release
+  verifier's rule).
+- **R3.** Per member, after the release verifier's (B) `check_member`: the run record the done marker names, read at the
+  marker's digest, has mode `reference-free`; no `reference_sha256` (nor in a `side_files` entry); definition 139;
+  the class; the roster row's writer; the roster and input-manifest pins; `roster_rows` exactly `[the row]`; and
+  `ens_capture.argv_sha256(writer_argv)`, recomputed, equal to the row's `task_argv_sha256`. The side meta carries
+  definition 139 and the input pin.
+- **R4, not a 135 product.** The product is not the release roster's digest of that name; the product meta's
+  `definition`, if any, is 139; the record's matched `inputs` are non-empty and all entries of the pinned 139 input
+  manifest (`ensemble_common.input_manifest`); `inputs_after` passed.
+- **R5, C-SAMECODE.** `code_guard.pass` is true, and the record's `validation` is code_guard's, at
+  `--expect-validation-sha256`. C-BIND-CLASS gates that validation (DIR-RULING-MS135-CBIND-SCOPE-1218). Each passing
+  witness's record passes R3-R5 too, or it covers nothing.
+- **R6.** The report adds `kind`, `input_manifest`, `validation_sha256` and each member's `definition`.
+
+**Fixtures.** `FixtureB` lays out each member with `ens_capture.finish_run`, its record from the real
+`ens_capture.RunMode.record()` (fields set on an instance), and `task_argv_sha256` from `ens_capture.argv_sha256` of
+a pvl_unfold argv. The stems are release names, and one of them is also listed under a second release class.
+
+**Tests:** 31 more (T1-T8 and `B_RecordIsReadAtItsDigests`), 84 in all. Red first: against `aae5e029`'s module, 25
+of the first 28 failed or errored. The 3 that passed there test unchanged behavior on purpose: the release verifier's
+gap (T3), `ens_capture.release_products`, and the no-`--kind` refusal. The 3 `b_record` tests and one T4 subtest were
+added for mutants B30, B35 and B36. The 53 (A) tests and the release verifier's 79 pass unchanged.
+
+**Mutants:** B1-B38, one per (B) check. R13, R16, R19, R23, R27, R29, R31, R57, R58 and R63 are re-targeted to the
+(A) lines they always meant (the (B) checks repeat their text). All 197 apply exactly once and parse.

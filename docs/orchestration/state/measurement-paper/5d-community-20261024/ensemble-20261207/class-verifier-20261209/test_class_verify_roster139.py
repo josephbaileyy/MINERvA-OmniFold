@@ -995,6 +995,527 @@ class Cli139(unittest.TestCase):
                 self.assertEqual(pinned, [sha(raw)])
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# The (B) path (DIR-GO-MS139-CLASSVERIFY-B-1218, D02 R0-R6; DIR-RULING-MS139-NO-RENAME-1218). The fixtures are written by
+# the wrapper's OWN code: ens_capture.finish_run lays out each invocation, ens_capture.RunMode.record() gives the
+# reference-free fields, ens_capture.argv_sha256 the roster's task_argv_sha256. The stems are 135 release file names,
+# as MS139's are (LR's roster at 5c482bc7 / d1df4470).
+
+cap = base.cap
+KLASS_B = "model spread"
+B_STEMS = ("L-5D-PV_e_tune_v1", "L-5D-PV_e_nuwro", "L-5D-PV_e_gibuu")
+VALIDATION = "7" * 64
+B_INPUTS = {"eav139-b1-run2/out/of_inputs_5d_v2.npz": "1" * 64, "eav139-u1a/lane4/out/bkg/bkg_dump.npz": "2" * 64,
+            **{f"eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/{m}.json": f"{k + 3}" * 64
+               for k, m in enumerate(("tune_v1", "nuwro", "gibuu"))}}
+
+
+def b_argv(stem, where):
+    """A pvl_unfold writer argv (the 135 table's form after --), its --npz/--bkg/--ratio the 139 inputs'."""
+    m = stem.split("_e_", 1)[1]
+    p = "/pscratch/sd/j/josephrb/"
+    return ["--rung", "L-5D-PV", "--arm", "e", "--features", "all",
+            "--ratio", f"{p}eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/{m}.json",
+            "--expect-ratio-sha256", B_INPUTS.get(f"eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/{m}.json", "6" * 64),
+            "--npz", f"{p}eav139-b1-run2/out/of_inputs_5d_v2.npz", "--expect-npz-sha256", "1" * 64,
+            "--bkg", f"{p}eav139-u1a/lane4/out/bkg/bkg_dump.npz", "--expect-bkg-sha256", "2" * 64,
+            "--estimator-seed", "42", "--threads", "32", "--iters", "5", "--out", f"{where}/{stem}.npz"]
+
+
+def b_matched(stem):
+    m = stem.split("_e_", 1)[1]
+    p = "/pscratch/sd/j/josephrb/"
+    names = ("eav139-b1-run2/out/of_inputs_5d_v2.npz", "eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+             f"eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/{m}.json")
+    return {p + n: B_INPUTS.get(n, "6" * 64) for n in names}
+
+
+class FixtureB(base.Fixture):
+    """A 139 (B) class: one finish_run invocation per member at main/ms139_<k>/, the 139 roster tracked in its own
+    repository, the input manifest pinned, and a release roster that lists every member under this class (and one
+    of them under a second class too, as L-5D-PV_e_closure_nuwro / L-5D-PV_e_genie_mec are)."""
+
+    def __init__(self, d, stems=B_STEMS, klass=KLASS_B):
+        self.d, self.klass, self.kind, self.mode = d, klass, "B", "reference-free"
+        self.code = data.wrapper_code_digests()
+        self.root = d / "root"
+        self.root.mkdir()
+        self.stems = list(stems)
+        self.repo = d / "repo"
+        self.repo.mkdir()
+        git(self.repo, "init", "-q")
+        self.roster139 = self.repo / "rosters" / "ms139.tsv"
+        self.roster139.parent.mkdir()
+        self.inputs_path = d / "ms139-inputs.json"
+        self.inputs_path.write_text(json.dumps({"schema": "ensemble-inputs/1", "definition": "139", "inputs": [
+            {"name": n, "sha256": s, "receipt": "docs/receipts/x.txt"} for n, s in B_INPUTS.items()]}, indent=1) + "\n")
+        self.inputs = sha(self.inputs_path.read_bytes())
+        self.validation = VALIDATION
+        self.set_roster(self.synthetic_roster())
+        self.rows, self.release = [], {}
+        for k, stem in enumerate(self.stems):
+            self.rows.append(self.invocation(stem, k, f"main/ms139_{k}"))
+        self.roster_rows = [dict(ensemble=klass, set="ms", replica_id=str(k), content="fine-grid unfold",
+                                 file_name=f"{s}.npz", sha256=sha(f"135 {s}".encode()), bytes="1", location="x",
+                                 verification="v", pin="p", bytes_record="r") for k, s in enumerate(self.stems)]
+        self.roster_rows.append(dict(self.roster_rows[1], ensemble="closure and coverage (F0, 8,545)"))
+        self.write()
+
+    def synthetic_roster(self, extra=(), rows=None):
+        lines = [f"# {common.SCHEMA_ROSTER}", "\t".join(common.ROSTER_COLUMNS)]
+        lines += rows if rows is not None else [
+            f"139\t{self.klass}\tpvl_unfold\t{s}\t{cap.argv_sha256(b_argv(s, '/w'))}" for s in self.stems]
+        lines += [f"139\tC_seed\ts5p_numerics\tseed_x\t{'c' * 64}"]
+        lines += list(extra)
+        return ("\n".join(lines) + "\n").encode()
+
+    def set_roster(self, raw, add=True):
+        self.roster139.write_bytes(raw)
+        if add:
+            git(self.repo, "add", "rosters/ms139.tsv")
+        self.roster_raw = raw
+
+    def row_of(self, stem):
+        rows = r.roster_rows_139(self.roster_raw, "139", self.klass)
+        if f"{stem}.npz" in rows:
+            return rows[f"{stem}.npz"]
+        return {"definition": "139", "class": self.klass, "writer": "pvl_unfold", "stem": stem,     # an unrostered
+                "task_argv_sha256": cap.argv_sha256(b_argv(stem, "/w"))}                          # member (T7)
+
+    def record(self, stem, where, written, node, job, **fields):
+        """The writer wrapper's record (ens_pvl_unfold.run) with RunMode.record()'s reference-free fields."""
+        mode = cap.RunMode.__new__(cap.RunMode)
+        mode.free, mode.definition, mode.role, mode.klass = True, "139", "data", self.klass
+        mode.manifest_sha256, mode.rows, mode.census = self.inputs, [self.row_of(stem)], None
+        mode.opts, mode.matched = {"expect_roster_sha256": sha(self.roster_raw)}, b_matched(stem)
+        val = {"done": "/pscratch/ms135/validation/RUN.done", "sha256": self.validation}
+        mode.samecode = {"pass": True, "validation": val}
+        rec = {"schema": "ensemble-run/1", "writer": "pvl_unfold", "writer_argv": b_argv(stem, where),
+               "definition": "139", "producer_repo": "/prod", "module_origins": {"pass": True},
+               "slurm_job": job, "node": node, "code_sha256": dict(self.code),
+               "code_guard": {"pass": True, "validation": dict(val), "rerun": {}, "files": {}},
+               **mode.record(), "input_check": {}, "normalization": {}, "writer_rc": 0, "refused": None,
+               "side_files": [written], "complete": {"pass": True, "n_pass": 1, "n_expected": 1},
+               "inputs_after": {"pass": True}}
+        rec.update(fields)
+        return rec
+
+    def invocation(self, stem, k, attempt, node="nid00100", job="1000", side_meta=None, product_meta=None,
+                   register=True, **fields):
+        where = self.root / attempt
+        where.mkdir(parents=True)
+        name = f"{stem}.npz"
+        pmeta = dict({"tag": stem, "slurm_job": job}, **(product_meta or {}))
+        product = {"xsec_flat": np.arange(6, dtype=np.float64) + k, "shape": np.array([2, 3]),
+                   "meta": data.meta_array(pmeta)}
+        p_sha = common.write_npz_x(where / name, product)
+        identity = common.product_identity_sha256(product)
+        smeta = dict({"schema": common.SCHEMA_UNION, "definition": "139", "product_identity_sha256": identity,
+                      "input_manifest_sha256": self.inputs, "code_sha256": dict(self.code)}, **(side_meta or {}))
+        (where / cap.SIDE_DIR).mkdir()
+        s_sha = common.write_npz_x(where / cap.SIDE_DIR / f"{stem}.union.npz",
+                                   {"union_xsec": np.ones(4) + k, "meta": data.meta_array(smeta)})
+        written = {"product": name, "stem": stem, "product_sha256": p_sha, "product_identity_sha256": identity,
+                   "side": f"{stem}.union.npz", "side_sha256": s_sha, "controls": {}}
+        rec_name = f"RUN-pvl_unfold-{stem}-{job}-1.json"
+        assert cap.finish_run(where, rec_name, self.record(stem, str(where), written, node, job, **fields), True, [name])
+        done = where / f"RUN-pvl_unfold-{stem}-{job}-1.done"
+        row = {"member": name, "reference_sha256": "-", "done": f"{attempt}/{done.name}",
+               "done_sha256": sha(done.read_bytes()), "product": f"{attempt}/{name}", "product_sha256": p_sha,
+               "side": f"{attempt}/{cap.SIDE_DIR}/{stem}.union.npz", "side_sha256": s_sha, "column": "-",
+               "column_sha256": "-", "attempt": attempt, "rejected_attempts": "-", "rerun_sha256": "-"}
+        if not register:
+            return {"member": name, "attempt": attempt, "done": row["done"], "done_sha256": row["done_sha256"],
+                    "product_sha256": p_sha, "side_sha256": s_sha, "column_sha256": "-"}
+        return row
+
+    def redo(self, stem, **kw):
+        """Re-make ``stem``'s main invocation with changed fields (a new attempt dir; the manifest row replaced)."""
+        k = self.stems.index(stem)
+        attempt = f"main/ms139_{k}_redo{len(list(self.root.glob(f'main/ms139_{k}_redo*')))}"
+        self.rows[k] = self.invocation(stem, k, attempt, **kw)
+        self.write()
+
+    def witness(self, stem, node="nid00200", **kw):
+        k = self.stems.index(stem)
+        return self.invocation(stem, k, f"repeat/ms139_{k}", node=node, job="2000", register=False, **kw)
+
+    def run(self, report=None, manifest_sha=None, expect_code=None, repeats=None, repeats_sha=None, fresh=True,
+            **opts):
+        report = report or self.d / "report.json"
+        if fresh and report.exists():
+            report.unlink()
+        o = {"kind": "B", "class": self.klass, "roster-139": str(self.roster139),
+             "expect-roster-sha256": sha(self.roster_raw), "definition": "139",
+             "input-manifest": str(self.inputs_path), "expect-input-manifest-sha256": self.inputs,
+             "expect-validation-sha256": self.validation}
+        o.update({k.replace("_", "-"): val for k, val in opts.items()})
+        argv = ["--manifest", str(self.manifest), "--expect-manifest-sha256",
+                manifest_sha or sha(self.manifest.read_bytes()), "--root", str(self.root), "--report", str(report)]
+        for k, val in o.items():
+            if val is not None:
+                argv += [f"--{k}", val]
+        if repeats is not None:
+            argv += ["--repeats", str(repeats), "--expect-repeats-sha256", repeats_sha or sha(Path(repeats).read_bytes())]
+        if expect_code is not None:
+            code = self.d / "expect-code.json"
+            code.write_text(json.dumps(expect_code))
+            argv += ["--expect-code-sha256", str(code)]
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", SHIM, str(HERE), str(self.roster),
+                            sha(self.roster.read_bytes()), str(self.repo), *argv],
+                           capture_output=True, text=True, timeout=120)
+        rep = json.loads(report.read_text()) if report.exists() else None
+        return p, rep
+
+    def a(self, **kw):
+        """The pins as verify() holds them, for the in-process check_free_b tests."""
+        ns = argparse.Namespace(klass=self.klass, definition="139", expect_roster_sha256=sha(self.roster_raw),
+                                expect_input_manifest_sha256=self.inputs, expect_validation_sha256=self.validation)
+        for k, val in kw.items():
+            setattr(ns, k, val)
+        return ns
+
+    def main_record(self, stem):
+        row = self.rows[self.stems.index(stem)]
+        return r.b_record(r.v.Root(self.root), row["done"], row["done_sha256"], "the run record")
+
+
+np, mock = base.np, base.mock
+
+
+class BaseB(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="classverB-"))
+        self.f = FixtureB(self.d)
+        self.reps = self.f.write_repeats([self.f.witness("L-5D-PV_e_nuwro")])
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def ok(self, **kw):
+        p, rep = self.f.run(repeats=self.reps, **kw)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return rep
+
+    def failed(self, needle, member="L-5D-PV_e_nuwro.npz", n_failed=1, **kw):
+        p, rep = self.f.run(repeats=self.reps, **kw)
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertFalse(rep["C-COMPLETE"]["pass"])
+        self.assertIn(member, rep["failed"], rep["failed"])
+        self.assertIn(needle, rep["failed"][member])
+        self.assertEqual(len(rep["failed"]), n_failed, rep["failed"])
+        return rep
+
+    def refused(self, needle, repeats=True, **kw):
+        p, rep = self.f.run(repeats=self.reps if repeats else None, **kw)
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIn(needle, p.stderr)
+        self.assertIsNone(rep)
+
+
+class T1CompleteB(BaseB):
+    def test_a_complete_b_class_on_release_stems_passes(self):
+        rep = self.ok()
+        self.assertEqual(rep["kind"], "B")
+        self.assertEqual(rep["C-COMPLETE"]["n_verified"], 3)
+        self.assertEqual(rep["validation_sha256"], VALIDATION)
+        self.assertEqual({m["definition"] for m in rep["members"].values()}, {"139"})
+        self.assertTrue(rep["C-REPEAT"]["pass"], rep["C-REPEAT"])
+        self.assertEqual({w["member"] for w in rep["repeats"]}, {"L-5D-PV_e_nuwro.npz"})
+        # the stems ARE release file names: the scoped R1 is what lets them through
+        self.assertTrue({f"{s}.npz" for s in B_STEMS} <= r.release_names(self.f.roster.read_bytes()))
+
+    def test_the_fixture_record_has_the_wrappers_fields(self):
+        """The record the verifier reads is RunMode.record()'s and finish_run's: every key R3-R5 read is there."""
+        run = self.f.main_record("L-5D-PV_e_tune_v1")
+        for key in ("mode", "definition", "class", "writer", "writer_argv", "roster_sha256", "roster_rows",
+                    "input_manifest_sha256", "inputs", "validation", "code_guard", "inputs_after", "side_files"):
+            self.assertIn(key, run)
+        r.check_free_b(run, self.f.row_of("L-5D-PV_e_tune_v1"), self.f.a(), set(B_INPUTS.values()))
+
+    def test_without_a_witness_c_repeat_fails(self):
+        p, rep = self.f.run(repeats=None)
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertFalse(rep["C-REPEAT"]["pass"])
+
+
+class T2ThePathIsChosenByKind(BaseB):
+    def test_without_kind_a_b_class_is_still_refused(self):
+        self.refused("verifies ensemble_data (A) members; 'model spread' is (B)", kind=None, input_manifest=None,
+                     expect_validation_sha256=None)
+
+    def test_r0_kind_must_be_the_declarations(self):
+        self.refused("--kind A but 'model spread' is (B)", kind="A")
+        self.refused("--kind B but 'C_stat set A' is (A)", **{"class": "C_stat set A"})
+
+    def test_r0_the_b_options(self):
+        self.refused("--kind B needs --input-manifest", input_manifest=None)
+        self.refused("--kind B needs --input-manifest", expect_validation_sha256=None)
+        self.refused("--expect-validation-sha256 is not 64 hex", expect_validation_sha256="x")
+        self.refused("the input manifest", expect_input_manifest_sha256="0" * 64)
+
+    def test_the_input_manifest_must_be_139s(self):
+        doc = json.loads(self.f.inputs_path.read_text())
+        doc["definition"] = "135"
+        self.f.inputs_path.write_text(json.dumps(doc))
+        self.refused("the input manifest: C-INPUT", expect_input_manifest_sha256=sha(self.f.inputs_path.read_bytes()))
+
+    def test_b_options_on_an_a_class_are_refused(self):
+        (self.d / "a").mkdir()
+        f = Fixture139(self.d / "a")
+        p, rep = f.run(input_manifest=str(self.f.inputs_path))
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIn("are (B) options", p.stderr)
+
+
+class T3TheReleaseVerifierGap(unittest.TestCase):
+    """D02 F4 / D01: the RELEASE verifier's (B) path checks no definition, input manifest or roster binding. A (B)
+    reference-free class whose side files say definition 135 PASSES it; the same layout under the 139 (B) path fails."""
+
+    def test_the_release_verifier_passes_a_135_b_product_under_ms_rows(self):
+        d = Path(tempfile.mkdtemp(prefix="classverB-rel-"))
+        try:
+            f = base.Fixture(d, KLASS_B, 2, "B", "reference-free")
+            reps = f.write_repeats(f.add_member(f.rows[0]["member"], 0, node="nid00200", attempt="w0", register=False))
+            p, rep = f.run(repeats=reps)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            self.assertTrue(rep["C-COMPLETE"]["pass"] and rep["C-REPEAT"]["pass"])
+            side = common.read_npz_hashed(f.root / f.rows[0]["side"])[1]
+            self.assertEqual(json.loads(str(side["meta"]))["definition"], "135")
+            run = json.loads((f.root / f.rows[0]["attempt"] / cap.SIDE_DIR /
+                              f"RUN-pvl_unfold-{f.rows[0]['attempt']}.json").read_text())
+            for key in ("definition", "input_manifest_sha256", "roster_rows", "roster_sha256", "writer_argv"):
+                self.assertNotIn(key, run)          # none of them is read: the release (B) path passed without them
+        finally:
+            shutil.rmtree(d)
+
+
+class T4RecordFieldsB(BaseB):
+    def test_each_r3_r5_field_fails_alone(self):
+        stem = "L-5D-PV_e_tune_v1"
+        good = self.f.main_record(stem)
+        row, a, ins = self.f.row_of(stem), self.f.a(), set(B_INPUTS.values())
+        other_argv = list(good["writer_argv"])
+        other_argv[other_argv.index("--iters") + 1] = "6"
+        cases = [("mode", "reproduction", "mode is 'reproduction'"),
+                 ("definition", "135", "definition is '135'"),
+                 ("class", "closure and coverage (F0, 8,545)", "class is"),
+                 ("writer", "s5n_pseudo", "writer is"),
+                 ("roster_sha256", "0" * 64, "roster_sha256 is"),
+                 ("input_manifest_sha256", "2" * 64, "input_manifest_sha256 is"),
+                 ("roster_rows", [], "roster_rows is"),
+                 ("roster_rows", [row, row], "roster_rows is"),
+                 ("roster_rows", [dict(row, writer="s5n_pseudo")], "roster_rows is"),
+                 ("writer_argv", other_argv, "writer_argv hashes to"),
+                 ("writer_argv", "--rung L-5D-PV", "writer_argv is not a list"),
+                 ("writer_argv", [a_ for a_ in good["writer_argv"] if a_ != "--out" and not a_.endswith(".npz")],
+                  "writer_argv: "),
+                 ("reference_sha256", "3" * 64, "names a saved reference"),
+                 ("reference_sha256", None, "names a saved reference"),
+                 ("side_files", [dict(good["side_files"][0], reference_sha256="3" * 64)], "names a saved reference"),
+                 ("code_guard", dict(good["code_guard"], **{"pass": False}), "code_guard did not pass"),
+                 ("code_guard", None, "code_guard did not pass"),
+                 ("validation", {"done": "/x", "sha256": "8" * 64}, "is not code_guard's"),
+                 ("inputs", {}, "matched no inputs"),
+                 ("inputs", dict(good["inputs"], **{"/p/of_inputs_5d.npz": "07fccc1a" + "0" * 56}),
+                  "are not entries of the pinned input manifest"),
+                 ("inputs_after", {"pass": False}, "inputs_after did not pass")]
+        for key, value, needle in cases:
+            with self.subTest(key=key, value=str(value)[:40]):
+                run = dict(copy.deepcopy(good), **{key: value})
+                with self.assertRaisesRegex(v.Incomplete, re.escape(needle)):
+                    r.check_free_b(run, row, a, ins)
+        with self.subTest("validation pin"):
+            with self.assertRaisesRegex(v.Incomplete, "expect-validation-sha256"):
+                r.check_free_b(good, row, self.f.a(expect_validation_sha256="9" * 64), ins)
+        with self.subTest("validation equal to code_guard's but not the pin"):
+            val = {"done": "/x", "sha256": "8" * 64}
+            run = dict(copy.deepcopy(good), validation=val, code_guard=dict(good["code_guard"], validation=val))
+            with self.assertRaisesRegex(v.Incomplete, "is not code_guard's at"):
+                r.check_free_b(run, row, a, ins)
+        with self.subTest("validation at the pin but not code_guard's"):
+            run = dict(copy.deepcopy(good), validation={"done": "/elsewhere/RUN.done", "sha256": VALIDATION})
+            with self.assertRaisesRegex(v.Incomplete, "is not code_guard's at"):
+                r.check_free_b(run, row, a, ins)
+        for key in ("mode", "roster_rows", "class", "validation", "inputs", "inputs_after", "writer_argv"):
+            with self.subTest(dropped=key):
+                run = copy.deepcopy(good)
+                run.pop(key)
+                with self.assertRaises(v.Incomplete):
+                    r.check_free_b(run, row, a, ins)
+        r.check_free_b(good, row, a, ins)                     # the unmodified record passes
+
+    def test_a_record_field_fails_its_member_end_to_end(self):
+        self.f.redo("L-5D-PV_e_nuwro", definition="135")
+        self.failed("definition is '135'")
+
+    def test_the_side_meta_carries_139_and_the_pin(self):
+        self.f.redo("L-5D-PV_e_nuwro", side_meta={"definition": "135"})
+        self.failed("the side's meta definition is '135'")
+        self.f.redo("L-5D-PV_e_nuwro", side_meta={"input_manifest_sha256": "0" * 64})
+        self.failed("the side's meta input_manifest_sha256")
+
+
+class B_RecordIsReadAtItsDigests(BaseB):
+    def test_the_done_marker_at_its_digest(self):
+        row = self.f.rows[0]
+        root = r.v.Root(self.f.root)
+        try:
+            with self.assertRaisesRegex(v.Incomplete, "done marker"):
+                r.b_record(root, row["done"], "0" * 64, "the run record")
+        finally:
+            root.close()
+
+    def test_the_run_record_at_the_markers_digest(self):
+        row = self.f.rows[0]
+        attempt = row["done"].rsplit("/", 1)[0]
+        done = json.loads((self.f.root / row["done"]).read_text())
+        rec = self.f.root / attempt / done["run_record"]
+        rec.write_bytes(rec.read_bytes() + b" ")             # the same JSON, other bytes
+        root = r.v.Root(self.f.root)
+        try:
+            with self.assertRaisesRegex(v.Incomplete, "the run record"):
+                r.b_record(root, row["done"], row["done_sha256"], "the run record")
+        finally:
+            root.close()
+
+    def test_a_marker_without_its_run_record_listed(self):
+        row = self.f.rows[0]
+        done = self.f.root / row["done"]
+        doc = json.loads(done.read_text())
+        doc["products"].pop(doc["run_record"])
+        done.write_text(json.dumps(doc))
+        root = r.v.Root(self.f.root)
+        try:
+            with self.assertRaisesRegex(v.Incomplete, "does not list its run_record"):
+                r.b_record(root, row["done"], sha(done.read_bytes()), "the run record")
+        finally:
+            root.close()
+
+
+class T5NotA135ProductB(BaseB):
+    def test_a_product_at_the_release_digest_fails(self):
+        k = self.f.stems.index("L-5D-PV_e_nuwro")
+        self.f.roster_rows[k]["sha256"] = self.f.rows[k]["product_sha256"]
+        self.f.roster_rows[-1]["sha256"] = self.f.rows[k]["product_sha256"]   # its second class's row: one digest
+        self.f.write()
+        self.failed("is the release roster's 135 product")
+
+    def test_a_product_whose_meta_says_135_fails(self):
+        self.f.redo("L-5D-PV_e_nuwro", product_meta={"definition": "135"})
+        self.failed("the product's meta definition is '135'")
+
+    def test_a_135_input_digest_fails_end_to_end(self):
+        stem = "L-5D-PV_e_nuwro"
+        self.f.redo(stem, inputs=dict(b_matched(stem), **{"/pscratch/x/of_inputs_5d.npz": "07fccc1a" + "0" * 56}))
+        self.failed("are not entries of the pinned input manifest")
+
+
+class T6ScopedR1(BaseB):
+    def test_another_class_row_naming_a_release_file_is_refused(self):
+        self.f.set_roster(self.f.synthetic_roster(extra=[f"139\tC_seed\ts5p_numerics\tL-5D-PV_e_gibuu\t{'d' * 64}"]))
+        self.refused("have a saved reference in the release roster")
+
+    def test_another_definitions_row_of_a_member_stem_is_refused(self):
+        self.f.set_roster(self.f.synthetic_roster(extra=[f"135\t{KLASS_B}\tpvl_unfold\tL-5D-PV_e_gibuu\t{'d' * 64}"]))
+        self.refused("have a saved reference in the release roster")
+
+    def test_a_member_the_release_lists_only_in_another_class_is_refused(self):
+        k = self.f.stems.index("L-5D-PV_e_gibuu")
+        self.f.roster_rows[k]["ensemble"] = "closure and coverage (F0, 8,545)"
+        self.f.write()
+        self.refused("have a saved reference in the release roster")
+
+    def test_one_release_name_at_a_135_and_a_139_digest_is_refused(self):
+        """DIR-RULING-MS139-NO-RENAME-1218: a release manifest listing a 135 and a 139 MS row under one name."""
+        k = self.f.stems.index("L-5D-PV_e_nuwro")
+        self.f.roster_rows.append(dict(self.f.roster_rows[k], set="ms139", sha256=self.f.rows[k]["product_sha256"]))
+        self.f.write()
+        p, rep = self.f.run(repeats=self.reps)
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIsNone(rep)
+        self.assertRegex(p.stderr, "twice in model spread|at two digests")
+        # across classes (the same name, a 139 digest in another class): the R1 index refuses it
+        self.f.roster_rows.pop()
+        self.f.roster_rows[-1]["sha256"] = self.f.rows[k]["product_sha256"]
+        self.f.write()
+        self.refused("names L-5D-PV_e_nuwro.npz at two digests")
+
+    def test_the_wrappers_release_products_refuses_one_name_at_two_digests(self):
+        """The consumer-side half of the same ruling: ens_capture.release_products (ens_capture.py:1153-1154)."""
+        k = self.f.stems.index("L-5D-PV_e_nuwro")
+        self.f.roster_rows.append(dict(self.f.roster_rows[k], set="ms139", sha256="e" * 64))
+        self.f.write()
+        raw = self.f.roster.read_bytes()
+        with mock.patch.object(cap, "RELEASE", self.f.roster), mock.patch.object(cap, "RELEASE_SHA", sha(raw)):
+            with self.assertRaisesRegex(common.Refused, "at two digests"):
+                cap.release_products()
+        self.f.roster_rows.pop()
+        self.f.write()
+        with mock.patch.object(cap, "RELEASE", self.f.roster), \
+                mock.patch.object(cap, "RELEASE_SHA", sha(self.f.roster.read_bytes())):
+            self.assertIn("L-5D-PV_e_nuwro.npz", cap.release_products())
+
+    def test_the_a_path_keeps_the_unscoped_rule(self):
+        """r.roster_139 with kind A refuses the same roster (the (A) mode is unchanged)."""
+        a = self.f.a(roster_139=str(self.f.roster139))
+        with mock.patch.object(r, "TRACKED_REPO", self.f.repo):
+            with self.assertRaisesRegex(v.Refused, "3 row stem"):
+                r.roster_139(a, self.f.roster.read_bytes(), "A")
+            self.assertEqual(len(r.roster_139(a, self.f.roster.read_bytes(), "B")), 3)
+
+
+class T7CompleteB(BaseB):
+    def test_a_missing_member_is_incomplete(self):
+        self.f.write(rows=self.f.rows[:2])
+        p, rep = self.f.run(repeats=self.reps)
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertEqual(rep["missing"], sorted({f"{s}.npz" for s in B_STEMS} - {row["member"] for row in self.f.rows[:2]}))
+        self.assertFalse(rep["C-COMPLETE"]["pass"])
+
+    def test_a_member_outside_the_roster_is_refused(self):
+        extra = self.f.invocation("L-5D-PV_e_genie_mec", 9, "main/ms139_extra")
+        self.f.write(rows=self.f.rows + [extra])
+        self.refused("are not 139 roster members of model spread")
+
+    def test_a_manifest_row_with_a_reference_is_refused(self):
+        rows = [dict(row) for row in self.f.rows]
+        rows[0]["reference_sha256"] = "a" * 64
+        self.f.write(rows=rows)
+        self.refused("reference_sha256 is -")
+
+    def test_a_b_row_with_a_column_is_refused(self):
+        rows = [dict(row) for row in self.f.rows]
+        rows[0].update(column="x/col.w.npz", column_sha256="a" * 64)
+        self.f.write(rows=rows)
+        self.refused("a (B) member has no column")
+
+    def test_no_column_is_no_shared_digest(self):
+        """Every (B) row's column is "-": the one-run check must not count that as three members sharing one."""
+        rep = self.ok()
+        self.assertEqual(rep["failed"], {})
+
+
+class T8RepeatB(BaseB):
+    def test_a_witness_failing_r3_covers_nothing(self):
+        bad = self.f.witness("L-5D-PV_e_tune_v1", validation={"done": "/x", "sha256": "8" * 64})
+        reps = self.f.write_repeats([bad])
+        p, rep = self.f.run(repeats=reps)
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertFalse(rep["C-REPEAT"]["pass"])
+        self.assertIn("L-5D-PV_e_tune_v1.npz@repeat/ms139_0", rep["C-REPEAT"]["failed"])
+        self.assertIn("is not code_guard's", rep["C-REPEAT"]["failed"]["L-5D-PV_e_tune_v1.npz@repeat/ms139_0"])
+        self.assertEqual(rep["repeats"], [])
+
+    def test_a_witness_on_the_members_node_fails(self):
+        reps = self.f.write_repeats([self.f.witness("L-5D-PV_e_gibuu", node="nid00100")])
+        p, rep = self.f.run(repeats=reps)
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertFalse(rep["C-REPEAT"]["pass"])
+
+
 def one_run(rows, report):
     """The 139 verifier's one-run block run alone: the members it fails."""
     import ast
