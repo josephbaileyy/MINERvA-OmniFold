@@ -1,4 +1,4 @@
-# bash test_hold_setnew.sh, 2026-12-18 (fleet VM; launcher 462de4e1, remote cdc1a6cb); rc=0
+# bash test_hold_setnew.sh, 2026-12-18 (fleet VM; launcher 91016eb9, remote c9c3e539); rc=0
 ok   the copy is the launcher, byte for byte
 ok   L 7-digit job id refused
 ok   L non-digit job id refused
@@ -33,9 +33,11 @@ ok   E main: one connect, rc 0
 ok   E main: remote command carries job, verb hold and role main
 ok   E main: the remote script sent is ll5d_hold_setnew.sh
 ok   E main: OUT records submit-out.txt
+ok   E main: exactly one connect
 ok   E repeat release: one connect, rc 0
 ok   E repeat: remote command carries job, verb release and role repeat
 ok   E repeat: release OUT dir named release-<UTC>, records submit-out.txt
+ok   E repeat: exactly one more connect
 ok   R refuses '6340000 hold main'
 ok   R '6340000 hold main': no scontrol or squeue call
 ok   R refuses '634000020 hold mainx'
@@ -68,6 +70,10 @@ ok   R owner text in a free-text field: STOP
 ok   R owner text in a free-text field: no hold call
 ok   R a JobName with a space (a whole layout in Comment): STOP
 ok   R a JobName with a space (a whole layout in Comment): no hold call
+ok   R a JobName embedding a whole UserId..Reason sequence: STOP
+ok   R a JobName embedding a whole UserId..Reason sequence: no hold call
+ok   R a record with a leading token: STOP
+ok   R a record with a leading token: no hold call
 ok   R a malformed JobId: STOP
 ok   R a malformed JobId: no hold call
 ok   R a stepped task range: STOP
@@ -80,6 +86,8 @@ ok   R no records: STOP
 ok   R no records: no hold call
 ok   R junk output with rc 0: STOP
 ok   R junk output with rc 0: no hold call
+ok   R our other jobs unreadable: STOP
+ok   R our other jobs unreadable: no hold call
 ok   R hold main: HELD
 ok   R hold main: ONE call naming exactly the PENDING tasks (remainder + split), never the RUNNING or COMPLETED
 ok   R hold: the RUNNING task keeps its priority
@@ -107,16 +115,23 @@ ok   R hold call fails: tried once, not retried
 ok   R hold ignored by Slurm: STOP
 ok   R release ignored by Slurm: STOP
 ok   R task 10 starts between the read and the hold: STOP
+ok   R task 10 starts, is held at Priority=0 and FINISHES before the read: STOP
+ok   R a RUNNING task at 0 leaves while task 10 is hit (net count unchanged): STOP
+ok   R the hold reaches another job of ours: STOP
+ok   R Slurm splits the remainder into one record per task: judged on all records, HELD
+ok   R split case: the fake did materialize 51 records
 ok   R the read right after fails: the 30 s read decides, HELD
 ok   R the failed read after is reported
 ok   R the 30 s read fails: STOP
 ok   R the 30 s read is empty (rc 0): STOP
 ok   R the 30 s read is junk (rc 0): STOP
-ok   R the squeue -r read-back fails: STOP
+ok   R the 30 s squeue -r read-back fails: STOP
+ok   R squeue shows a PENDING task scontrol does not: STOP
 ok   R squeue shows a PENDING row not held: STOP
 ok   R squeue shows a PENDING row still held after a release: STOP
 ok   R squeue shows another job's row: STOP
+ok   R squeue shows a row with empty fields: STOP
 ok   R no PENDING record at all: STOP, no call
 ok   R no PENDING record: no call
 ok   R no case named the bare array id
-HOLD-SETNEW TESTS: 120 passed, 0 failed
+HOLD-SETNEW TESTS: 135 passed, 0 failed

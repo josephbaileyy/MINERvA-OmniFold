@@ -1,0 +1,61 @@
+# READ 2 (closure, HIGH) of the hold/release package at f04cf808
+# account codex-school; model gpt-6.2-sol; effort high (codex.err header: model: gpt-6.2-sol / reasoning effort: high)
+# argv: CODEX_HOME=/home/agent/.codex-school command codex exec --skip-git-repo-check -C <read-hold2> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message last.md "$(cat PROMPT.txt)" </dev/null
+# start 2026-12-18T20:03:26Z end 2026-12-18T20:05:16Z rc 0; packet = git archive f04cf808 of this dir + the throttle pair's two scripts + fix.diff (737e7dc0..f04cf808); FILES.sha256:
+#   673019e0e08e67df1bf6c273772a8e55b4c11f7a30435477364cba2fdf26ef3b  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/README.md
+#   19d11a483aedd99f91f433c8107d3e16267b88b7bacea4d27cd779dc05d9d36d  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/connect_hold_setnew-vs-connect_throttle_setnew.diff
+#   462de4e1a3c16cc709a903bdfdff79cb81335c01a46e30d39b4a74805e8a9572  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/connect_hold_setnew.sh
+#   66991daf148ad9f44a08e830208f647181761fdd7b105026865a35b53c7ec5e9  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/ll5d_hold_setnew-vs-ll5d_throttle_setnew.diff
+#   cdc1a6cbecebfea33ea4fe48c24b21a1c3ae5087944b7da3403a93ee2c5442f9  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/ll5d_hold_setnew.sh
+#   0bda17d8c67858600936b81f21a62725e457ef1ddaf8ceaa765470e465c9da6f  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/mutants-20261218.txt
+#   f97f2da0859be33225f10a62251dea8d423d0878947f9c507b5d79a1df03d37a  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/mutants_hold_setnew.py
+#   28b50b9d7d493d659ea4653a1dfb0d923f18f1244781c42fe06b6c1797fe3bb8  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/reads/read1-codex-school-high-20261218.txt
+#   9d1a615c61da0f580b06d28f4c4334c9851916d32102734d2605786eb5772753  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/test_hold_setnew.sh
+#   cf9539881be3afde20f8b428c7c22be3e52a71470fe7a7bf16feb753d0d55cc6  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/tests-20261218.txt
+#   c7c13ddb8d8b42e8109f6e0219ccc91c1ae186759c6fdfdc892896b90873ff68  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/tests-vs-preread-remote-20261218.txt
+#   3b80e460ac0199bce9e18811b7886e5fd0a9073d747601022cbf194ab7721e92  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/connect_throttle_setnew.sh
+#   d1b6c6001a4df9b6b7004324f040b709df9da3820f69413145e29613d99229f9  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/ll5d_throttle_setnew.sh
+#   b20cef5ed481877e5404c8d548a0a022ea234733dc9b4c3a0a85afabb3bad79b  fix.diff
+# --- PROMPT
+# You are a second reader for a small HPC Slurm operations package (a NERSC Perlmutter launch package). This is read 2, a CLOSURE read of the fixes for read 1's findings, and also a fresh check of the rewritten remote script. Read only the files in this directory; do not run anything that writes, and do not connect anywhere.
+# 
+# Inputs:
+# - files/.../ll5d-hold-setnew-20261218/reads/read1-codex-school-high-20261218.txt: read 1's prompt and report (VERDICT FAIL: findings 1 and 2 BLOCKER, 3 and 5 MAJOR, 4 MINOR).
+# - fix.diff: git diff 737e7dc0..f04cf808 of the remote script, the launcher (only its SR_SHA pin changed), the tests and the mutant runner.
+# - files/.../ll5d-hold-setnew-20261218/: the whole package at f04cf808, including README.md (whose "Open risk" paragraph states that the bracket selector form is undocumented for scontrol hold/release), tests-20261218.txt (120 passed), mutants-20261218.txt (42 killed) and tests-vs-preread-remote-20261218.txt (this suite run against the pre-read remote: 41 failures).
+# - files/.../ll5d-throttle-setnew-20261218/: the approved sibling pair the launcher derives from, for context.
+# 
+# Facts from the Slurm docs (scontrol.html / job_array.html, version 26.11), for your use:
+# - hold: "Prevent a pending job from being started (sets its priority to 0)." "attempting to hold a running job will not suspend or cancel it. But, it will set the job priority to 0 and update the job reason field, which would hold the job if it was requeued at a later time."
+# - "The scontrol hold, holdu, release, requeue, requeuehold, suspend and resume commands can also either operate on all elements of a job array or individual elements"; "The scontrol command will operate on all elements of a job array if the job ID specified is ArrayJobID." Single-element examples use JOB_N. The bracket form JOB_[a-b] appears in the docs only for scancel and squeue.
+# - "When a job array is submitted to Slurm, only one job record is created. Additional job records will only be created when the state of a task in the job array changes, typically when a task is allocated resources or its state is modified using the scontrol command."
+# 
+# Answer:
+# (a) For each of read 1's findings 1, 2, 3 and 5: FIXED / PARTIAL / NOT FIXED, citing file:line in the new ll5d_hold_setnew.sh or test_hold_setnew.sh.
+# (b) The new selector `scontrol <verb> JOB_[<comma-joined task specs>]` (ll5d_hold_setnew.sh, the SEL line). Is it built only from validated PENDING target specs, with the %N throttle suffix excluded? Is the fail-closed reasoning in the README's "Open risk" paragraph sound: if scontrol refuses the form, does the script STOP with nothing changed; if scontrol over-applies to RUNNING tasks, does the RZERO check catch it? Is there a failure mode in which an undocumented parse of "JOB_[...]" changes something the read-back cannot see (for example a finished task, or the other array)? Does modifying the whole pending remainder by its task range risk splitting it into many records, and would the script still judge correctly if it did?
+# (c) The strict LAYOUT regex: does it match real `scontrol show job -o` records for (i) the unsplit remainder "JobId=<array id> ArrayJobId=<array id> ArrayTaskId=10-974%64 ArrayTaskThrottle=64 JobName=..." and (ii) a split task "JobId=<other id> ArrayJobId=<array id> ArrayTaskId=9 JobName=..."? Can a record that should STOP slip through, or a legitimate record be refused, given the field order JobId, ArrayJobId, ArrayTaskId, [ArrayTaskThrottle], JobName, UserId, GroupId, MCS_label, Priority, Nice, Account, QOS, JobState, Reason? Consider bash =~ ERE semantics, the ( |$) tail, and BASH_REMATCH use in parse().
+# (d) Did the rewrite ADD a defect? For example: the readback() sed/awk counts, the QBAD grep pattern built from $JOB, the count() logic, set -u with empty arrays on Bash 4.4 (NERSC SLES 15), the exit codes, the 30 s judgement, or the tests' fake scontrol not matching real Slurm behavior in a way that hides a defect.
+# Mark any NEW BLOCKER as "NEW BLOCKER" on its own line.
+# First line: VERDICT: PASS (findings 1, 2, 3, 5 FIXED, no new BLOCKER/MAJOR) or VERDICT: FAIL. Then numbered findings with severity (BLOCKER/MAJOR/MINOR) and file:line. Be concise.
+# --- last.md (verbatim)
+VERDICT: FAIL
+
+1. **BLOCKER — Read 1 finding 1: PARTIAL.** The selector uses task specs from records parsed as eligible PENDING at the first snapshot. It excludes `%64` and passes one quoted argument. A selected task can still start before the hold reaches Slurm. `ll5d_hold_setnew.sh:39–40,66–72,96–110`
+
+   NEW BLOCKER
+
+   The replacement depends on undocumented bracket semantics, and the README’s fail-closed claim does not hold. A rejection before any change produces STOP if the remaining PENDING tasks still need the operation. A nonzero return alone proves neither that nothing changed nor that the script will STOP. `RZERO` catches only a net increase at the final snapshot. An affected task can finish before then, or another zero-priority RUNNING task can leave and offset it. Release has no equivalent check. The read-back ignores finished-task priority changes and observes only `$JOB`, so any cross-array change would be invisible. The supplied evidence does not establish that Slurm actually parses the selector across arrays. `ll5d_hold_setnew.sh:44–50,79–94,109–132`
+
+   One CLI argument can still expand to hundreds of task updates and materialize separate records. The final PENDING judgment tolerates splitting if all resulting records are returned and parseable. It compares held and pending counts within the final snapshot. `ll5d_hold_setnew.sh:60–88,118–132`
+
+2. **BLOCKER — Read 1 finding 2: PARTIAL.** Both supplied layouts match, capturing `10-974` and `9`. Bash uses the unquoted RHS as an ERE, and `parse()` saves the captures before the task-spec match overwrites `BASH_REMATCH`. Array membership is checked, and the record’s `JobId` never becomes a mutation target. But `( |$)` ends the match after the first Reason token. A space-containing `JobName` can embed a complete fake `UserId`-through-`Reason` sequence immediately after the expected name. The regex accepts that sequence and ignores the real owner and state in the tail. I reproduced this with the packaged regex. Alternate legitimate layouts, such as a stepped task spec if emitted, are refused. `ll5d_hold_setnew.sh:39–40,60–76`
+
+3. **MAJOR — Read 1 finding 3: FIXED for the reported cases.** The script rejects failed, empty, malformed, or zero-PENDING final `scontrol` snapshots and a nonzero final `squeue` status. It uses `Priority=0`, and an immediate read failure leaves the delayed check in place. The empty-target path measures an initialized array and skips its element expansion, which is safe on Bash 4.4. `ll5d_hold_setnew.sh:79–88,97–104,116–135`
+
+4. **MAJOR — Read 1 finding 5: PARTIAL.** Tests now catch bare-ID targeting, ordinary owner spoofing, final read failures, and a raced task that stays RUNNING. The fake assumes bracket support and edits whole records in place, so it cannot establish real selector behavior or exercise record splitting. The fake SSH still overwrites its captures, leaving duplicate calls undetected. `test_hold_setnew.sh:88–90,119–167,221–240,270–301`
+
+5. **MAJOR — New `squeue` validation gap.** The digit-only `$JOB` interpolation in `QBAD` is safe, but the check validates only the ID prefix. A sole row like `63400002_9|` satisfies the row gate and contributes zero to both PENDING counters. Either verb can report success without a usable PENDING queue row. `ll5d_hold_setnew.sh:29,50–56,120–132`
+
+6. **MINOR — New misleading diagnostics.** Greedy `sed` can take `Priority`, `JobState`, and `Reason` from later free text and print incorrect counts. The final `scontrol` decision uses `parse()` separately. `ll5d_hold_setnew.sh:47–49,118–128`
+
+I reviewed the recorded test results and ran read-only Bash regex probes locally. I did not run the write-producing suites or connect to NERSC.

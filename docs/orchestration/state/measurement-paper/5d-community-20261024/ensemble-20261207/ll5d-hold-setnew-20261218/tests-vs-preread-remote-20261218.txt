@@ -1,4 +1,4 @@
-# test_hold_setnew.sh (this revision) run against the PRE-READ remote script (git show 737e7dc0:.../ll5d_hold_setnew.sh, SR_SHA re-pinned in a copy under $HOME), 2026-12-18 fleet VM; rc=1 expected: the suite catches read 1's findings
+# test_hold_setnew.sh (remote c9c3e539 revision) run against the READ-1 remote (git show 737e7dc0:.../ll5d_hold_setnew.sh = affb089f, SR_SHA re-pinned in a copy under $HOME), 2026-12-18 fleet VM; rc=1 expected
 ok   the copy is the launcher, byte for byte
 ok   L 7-digit job id refused
 ok   L non-digit job id refused
@@ -33,9 +33,11 @@ ok   E main: one connect, rc 0
 ok   E main: remote command carries job, verb hold and role main
 ok   E main: the remote script sent is ll5d_hold_setnew.sh
 ok   E main: OUT records submit-out.txt
+ok   E main: exactly one connect
 ok   E repeat release: one connect, rc 0
 ok   E repeat: remote command carries job, verb release and role repeat
 ok   E repeat: release OUT dir named release-<UTC>, records submit-out.txt
+ok   E repeat: exactly one more connect
 ok   R refuses '6340000 hold main'
 ok   R '6340000 hold main': no scontrol or squeue call
 ok   R refuses '634000020 hold mainx'
@@ -54,7 +56,7 @@ ok   R refuses '63400002 release Main'
 ok   R '63400002 release Main': no scontrol or squeue call
 ok   R two arguments refused
 ok   R four arguments refused
-FAIL R main asked, records are repeat: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:44Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R main asked, records are repeat: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:46Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -64,7 +66,7 @@ FAIL R main asked, records are repeat: STOP (rc 3, want 3; output: host omni-fle
     966 PENDING|Priority
       )
 ok   R main asked, records are repeat: no hold call
-FAIL R a rerun array: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:44Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R a rerun array: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:46Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -74,7 +76,7 @@ FAIL R a rerun array: STOP (rc 3, want 3; output: host omni-fleet user agent utc
     966 PENDING|Priority
       )
 ok   R a rerun array: no hold call
-FAIL R one record of another user: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:44Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R one record of another user: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:47Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -84,7 +86,7 @@ FAIL R one record of another user: STOP (rc 3, want 3; output: host omni-fleet u
     966 PENDING|Priority
       )
 ok   R one record of another user: no hold call
-FAIL R one record of another name: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:44Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R one record of another name: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:47Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -94,7 +96,7 @@ FAIL R one record of another name: STOP (rc 3, want 3; output: host omni-fleet u
     966 PENDING|Priority
       )
 ok   R one record of another name: no hold call
-FAIL R a record of another array: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:45Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R a record of another array: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:47Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -104,7 +106,7 @@ FAIL R a record of another array: STOP (rc 3, want 3; output: host omni-fleet us
     966 PENDING|Priority
       )
 FAIL R a record of another array: called scontrol hold 63400002;scontrol hold 63400150;
-FAIL R owner text in a free-text field: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:45Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R owner text in a free-text field: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:47Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -114,7 +116,7 @@ FAIL R owner text in a free-text field: STOP (rc 0, want 3; output: host omni-fl
     966 PENDING|Priority
       )
 FAIL R owner text in a free-text field: called scontrol hold 63400002;scontrol hold 63400150;
-FAIL R a JobName with a space (a whole layout in Comment): STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:46Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R a JobName with a space (a whole layout in Comment): STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:47Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -124,7 +126,27 @@ FAIL R a JobName with a space (a whole layout in Comment): STOP (rc 0, want 3; o
     966 PENDING|Priority
       )
 FAIL R a JobName with a space (a whole layout in Comment): called scontrol hold 63400002;scontrol hold 63400150;
-FAIL R a malformed JobId: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:46Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R a JobName embedding a whole UserId..Reason sequence: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:48Z job 63400002 verb hold role main name ensll5d_new_main
+== before: scontrol show job -o 63400002 rc=0 records=4
+-- records (count JobState Priority-is-0 Reason):
+      1 COMPLETED held=no None
+      2 PENDING held=no Priority
+      1 RUNNING held=no None
+-- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
+    966 PENDING|Priority
+      )
+FAIL R a JobName embedding a whole UserId..Reason sequence: called scontrol hold 63400002;scontrol hold 63400150;
+FAIL R a record with a leading token: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:48Z job 63400002 verb hold role main name ensll5d_new_main
+== before: scontrol show job -o 63400002 rc=0 records=3
+-- records (count JobState Priority-is-0 Reason):
+      1 COMPLETED held=no None
+      1 PENDING held=no Priority
+      1 RUNNING held=no None
+-- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
+    966 PENDING|Priority
+      )
+FAIL R a record with a leading token: called scontrol hold 63400002;
+FAIL R a malformed JobId: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:49Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -134,7 +156,7 @@ FAIL R a malformed JobId: STOP (rc 3, want 3; output: host omni-fleet user agent
     966 PENDING|Priority
       )
 ok   R a malformed JobId: no hold call
-FAIL R a stepped task range: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:46Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R a stepped task range: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:49Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -144,7 +166,7 @@ FAIL R a stepped task range: STOP (rc 0, want 3; output: host omni-fleet user ag
     966 PENDING|Priority
       )
 FAIL R a stepped task range: called scontrol hold 63400002;scontrol hold 63400150;
-FAIL R a malformed task spec: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:47Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R a malformed task spec: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:49Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -156,13 +178,13 @@ FAIL R a malformed task spec: STOP (rc 0, want 3; output: host omni-fleet user a
 FAIL R a malformed task spec: called scontrol hold 63400002;scontrol hold 63400150;
 ok   R unreadable job: STOP
 ok   R unreadable job: no hold call
-FAIL R no records: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:47Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R no records: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:49Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=0
 -- records (count JobState Priority-is-0 Reason):
 -- squeue --me -r -j 63400002 rc=0 rows=0; per STATE|REASON:
 STOP: 0 of 0 records are JobName=ensll5d_new_main UserId=josephrb; nothing changed)
 ok   R no records: no hold call
-FAIL R junk output with rc 0: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:47Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R junk output with rc 0: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:49Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=0
 -- records (count JobState Priority-is-0 Reason):
 -- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
@@ -170,7 +192,16 @@ FAIL R junk output with rc 0: STOP (rc 3, want 3; output: host omni-fleet user a
       1 RUNNING|None
 STOP: 0 of 0 records are JobName=ensll5d_new_main UserId=josephrb; nothing cha)
 ok   R junk output with rc 0: no hold call
-FAIL R hold main: HELD (rc 0, want 0; output: host omni-fleet user agent utc 2026-12-18T19:58:48Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R our other jobs unreadable: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:50Z job 63400002 verb hold role main name ensll5d_new_main
+== before: scontrol show job -o 63400002 rc=0 records=4
+-- records (count JobState Priority-is-0 Reason):
+      1 COMPLETED held=no None
+      2 PENDING held=no Priority
+      1 RUNNING held=no None
+-- squeue --me -r -j 63400002 rc=1 rows=0; per STATE|REASON:
+owner check: 4 of 4 records are e)
+FAIL R our other jobs unreadable: called scontrol hold 63400002;scontrol hold 63400150;
+FAIL R hold main: HELD (rc 0, want 0; output: host omni-fleet user agent utc 2026-12-18T20:23:50Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -184,7 +215,7 @@ FAIL R hold touched the RUNNING task
 ok   R hold: no partial overlap (no record split)
 ok   R hold: waits 30 s before the last read-back
 ok   R hold: three squeue -r read-backs of this job only
-FAIL R read-backs missing: host omni-fleet user agent utc 2026-12-18T19:58:48Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R read-backs missing: host omni-fleet user agent utc 2026-12-18T20:23:50Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -197,7 +228,7 @@ owner check: 4 of 4 records are ensll5d_new_main, user josephrb
 targets: 2 PENDING record(s) to hold: 63400002 63400150
 Job has already finished for task 3
 hold 63400002 rc=1
-== hold: 2 call(s), 1 nonzero, at 2026-12-18T19:58:48Z
+== hold: 2 call(s), 1 nonzero, at 2026-12-18T20:23:50Z
 == after: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -207,7 +238,7 @@ hold 63400002 rc=1
 ok   R hold: no other scontrol verb
 ok   R hold again: nothing left to hold, still HELD
 ok   R hold again: no call (already held skipped)
-FAIL R release main: RELEASED (rc 0, want 0; output: host omni-fleet user agent utc 2026-12-18T19:58:48Z job 63400002 verb release role main name ensll5d_new_main
+FAIL R release main: RELEASED (rc 0, want 0; output: host omni-fleet user agent utc 2026-12-18T20:23:50Z job 63400002 verb release role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -216,7 +247,15 @@ FAIL R release main: RELEASED (rc 0, want 0; output: host omni-fleet user agent 
 -- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
     966 PENDING|)
 FAIL R release calls: scontrol release 63400002;scontrol release 63400150;
-ok   R release with nothing held: RELEASED, no call
+FAIL R release with nothing held: RELEASED, no call (rc 0, want 0; output: host omni-fleet user agent utc 2026-12-18T20:23:51Z job 63400002 verb release role main name ensll5d_new_main
+== before: scontrol show job -o 63400002 rc=0 records=4
+-- records (count JobState Priority-is-0 Reason):
+      1 COMPLETED held=no None
+      2 PENDING held=no Priority
+      1 RUNNING held=no None
+-- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
+    966 PENDING|Priority
+   )
 ok   R release nothing held: no call
 FAIL R partial release calls: scontrol release 63400002;
 ok   R partial release: RELEASED
@@ -226,7 +265,7 @@ ok   R release, RUNNING at Priority=0 only: RELEASED
 FAIL R reason-only hold calls: scontrol hold 63400150;
 FAIL R reason-only release calls: scontrol release 63400002;
 ok   R hold repeat (Dependency-pending): HELD
-FAIL R hold call fails: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:52Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R hold call fails: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:53Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -237,7 +276,7 @@ FAIL R hold call fails: STOP (rc 3, want 3; output: host omni-fleet user agent u
       )
 FAIL R hold retried: scontrol hold 63400002;scontrol hold 63400150;
 ok   R hold ignored by Slurm: STOP
-FAIL R release ignored by Slurm: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:53Z job 63400002 verb release role main name ensll5d_new_main
+FAIL R release ignored by Slurm: STOP (rc 3, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:54Z job 63400002 verb release role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -245,7 +284,7 @@ FAIL R release ignored by Slurm: STOP (rc 3, want 3; output: host omni-fleet use
       1 RUNNING held=no None
 -- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
     966 PENDING|JobHeldU)
-FAIL R task 10 starts between the read and the hold: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:53Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R task 10 starts between the read and the hold: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:54Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -254,7 +293,44 @@ FAIL R task 10 starts between the read and the hold: STOP (rc 0, want 3; output:
 -- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
     966 PENDING|Priority
       )
-FAIL R the read right after fails: the 30 s read decides, HELD (rc 3, want 0; output: host omni-fleet user agent utc 2026-12-18T19:58:54Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R task 10 starts, is held at Priority=0 and FINISHES before the read: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:55Z job 63400002 verb hold role main name ensll5d_new_main
+== before: scontrol show job -o 63400002 rc=0 records=4
+-- records (count JobState Priority-is-0 Reason):
+      1 COMPLETED held=no None
+      2 PENDING held=no Priority
+      1 RUNNING held=no None
+-- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
+    966 PENDING|Priority
+      )
+FAIL R a RUNNING task at 0 leaves while task 10 is hit (net count unchanged): STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:55Z job 63400002 verb hold role main name ensll5d_new_main
+== before: scontrol show job -o 63400002 rc=0 records=4
+-- records (count JobState Priority-is-0 Reason):
+      1 COMPLETED held=no None
+      2 PENDING held=no Priority
+      1 RUNNING held=yes None
+-- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
+    966 PENDING|Priority
+     )
+FAIL R the hold reaches another job of ours: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:56Z job 63400002 verb hold role main name ensll5d_new_main
+== before: scontrol show job -o 63400002 rc=0 records=4
+-- records (count JobState Priority-is-0 Reason):
+      1 COMPLETED held=no None
+      2 PENDING held=no Priority
+      1 RUNNING held=no None
+-- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
+    966 PENDING|Priority
+      )
+FAIL R Slurm splits the remainder into one record per task: judged on all records, HELD (rc 0, want 0; output: host omni-fleet user agent utc 2026-12-18T20:23:56Z job 63400002 verb hold role main name ensll5d_new_main
+== before: scontrol show job -o 63400002 rc=0 records=4
+-- records (count JobState Priority-is-0 Reason):
+      1 COMPLETED held=no None
+      2 PENDING held=no Priority
+      1 RUNNING held=no None
+-- squeue --me -r -j 63400002 rc=0 rows=53; per STATE|REASON:
+     52 PENDING|Priority
+      1)
+ok   R split case: the fake did materialize 51 records
+FAIL R the read right after fails: the 30 s read decides, HELD (rc 3, want 0; output: host omni-fleet user agent utc 2026-12-18T20:23:59Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -265,7 +341,7 @@ FAIL R the read right after fails: the 30 s read decides, HELD (rc 3, want 0; ou
       )
 FAIL R no WARN line
 ok   R the 30 s read fails: STOP
-FAIL R the 30 s read is empty (rc 0): STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:54Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R the 30 s read is empty (rc 0): STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:59Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -274,7 +350,7 @@ FAIL R the 30 s read is empty (rc 0): STOP (rc 0, want 3; output: host omni-flee
 -- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
     966 PENDING|Priority
       )
-FAIL R the 30 s read is junk (rc 0): STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:55Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R the 30 s read is junk (rc 0): STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:23:59Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -283,15 +359,16 @@ FAIL R the 30 s read is junk (rc 0): STOP (rc 0, want 3; output: host omni-fleet
 -- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
     966 PENDING|Priority
       )
-FAIL R the squeue -r read-back fails: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:55Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R the 30 s squeue -r read-back fails: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:24:00Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
       2 PENDING held=no Priority
       1 RUNNING held=no None
--- squeue --me -r -j 63400002 rc=1 rows=0; per STATE|REASON:
-owner check: 4 of 4 records are e)
-FAIL R squeue shows a PENDING row not held: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:56Z job 63400002 verb hold role main name ensll5d_new_main
+-- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
+    966 PENDING|Priority
+      )
+FAIL R squeue shows a PENDING task scontrol does not: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:24:00Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -300,16 +377,25 @@ FAIL R squeue shows a PENDING row not held: STOP (rc 0, want 3; output: host omn
 -- squeue --me -r -j 63400002 rc=0 rows=968; per STATE|REASON:
     967 PENDING|Priority
       )
-FAIL R squeue shows a PENDING row still held after a release: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:56Z job 63400002 verb release role main name ensll5d_new_main
+FAIL R squeue shows a PENDING row not held: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:24:00Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
       2 PENDING held=no Priority
       1 RUNNING held=no None
--- squeue --me -r -j 63400002 rc=0 rows=968; per STATE|REASON:
-      1 PENDING|JobHeldUser
-)
-FAIL R squeue shows another job's row: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:57Z job 63400002 verb hold role main name ensll5d_new_main
+-- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
+    966 PENDING|Priority
+      )
+FAIL R squeue shows a PENDING row still held after a release: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:24:01Z job 63400002 verb release role main name ensll5d_new_main
+== before: scontrol show job -o 63400002 rc=0 records=4
+-- records (count JobState Priority-is-0 Reason):
+      1 COMPLETED held=no None
+      2 PENDING held=no Priority
+      1 RUNNING held=no None
+-- squeue --me -r -j 63400002 rc=0 rows=967; per STATE|REASON:
+    966 PENDING|Priority
+   )
+FAIL R squeue shows another job's row: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:24:01Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=4
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -318,7 +404,16 @@ FAIL R squeue shows another job's row: STOP (rc 0, want 3; output: host omni-fle
 -- squeue --me -r -j 63400002 rc=0 rows=968; per STATE|REASON:
     967 PENDING|Priority
       )
-FAIL R no PENDING record at all: STOP, no call (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T19:58:57Z job 63400002 verb hold role main name ensll5d_new_main
+FAIL R squeue shows a row with empty fields: STOP (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:24:01Z job 63400002 verb hold role main name ensll5d_new_main
+== before: scontrol show job -o 63400002 rc=0 records=4
+-- records (count JobState Priority-is-0 Reason):
+      1 COMPLETED held=no None
+      2 PENDING held=no Priority
+      1 RUNNING held=no None
+-- squeue --me -r -j 63400002 rc=0 rows=968; per STATE|REASON:
+      1 
+    966 PENDING|Priori)
+FAIL R no PENDING record at all: STOP, no call (rc 0, want 3; output: host omni-fleet user agent utc 2026-12-18T20:24:02Z job 63400002 verb hold role main name ensll5d_new_main
 == before: scontrol show job -o 63400002 rc=0 records=2
 -- records (count JobState Priority-is-0 Reason):
       1 COMPLETED held=no None
@@ -327,5 +422,5 @@ FAIL R no PENDING record at all: STOP, no call (rc 0, want 3; output: host omni-
       1 RUNNING|None
 owner check: 2 of 2 records are ensll5d_new_m)
 ok   R no PENDING record: no call
-FAIL R 21 case(s) named the bare array id
-HOLD-SETNEW TESTS: 79 passed, 41 failed
+FAIL R 30 case(s) named the bare array id
+HOLD-SETNEW TESTS: 81 passed, 54 failed

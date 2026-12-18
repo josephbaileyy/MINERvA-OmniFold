@@ -9,8 +9,8 @@ verb, and there is one call per array per window. First use comes after the key 
 
 | file | sha256 | what |
 |---|---|---|
-| `connect_hold_setnew.sh` | 462de4e1a3c16cc709a903bdfdff79cb81335c01a46e30d39b4a74805e8a9572 | the launcher (fleet/laptop) |
-| `ll5d_hold_setnew.sh` | cdc1a6cbecebfea33ea4fe48c24b21a1c3ae5087944b7da3403a93ee2c5442f9 | the remote script (pinned as SR_SHA) |
+| `connect_hold_setnew.sh` | 91016eb9b77a912a4da7771f68abfef7a58c2af26034bbafab0bc9222cc57ce2 | the launcher (fleet/laptop) |
+| `ll5d_hold_setnew.sh` | c9c3e539e79d7a308abaa4ed78872335bce335308428fc30ee08af4146ded817 | the remote script (pinned as SR_SHA) |
 
     connect_hold_setnew.sh <launcher sha256> <cov2d token> <hold|release> <JOB> <submit s.out repo path>:<sha256> [--check-only]
 
@@ -32,48 +32,71 @@ rule, as for the throttle launcher: the launcher does not count invocations (rea
    main/repeat, or a wrong argument count.
 2. It reads every record of the array with `scontrol show job -o JOB`. Each record must open with Slurm's -o layout:
    `JobId= ArrayJobId= ArrayTaskId=[%N] [ArrayTaskThrottle=] JobName= UserId=<user>(<uid>) GroupId= MCS_label=
-   Priority= Nice= Account= QOS= JobState= Reason=`. Everything the script reads comes from that prefix, never from a
-   free-text field such as Comment or Command. The order from JobName on matches a committed real record
-   (`stage0fetch-20261212/receipts/submit3-20261217T234846Z/s.out`); the array fields' order matches the arrays-a
-   OUTs.
-3. It STOPs (exit 3, nothing changed) unless every record:
-   - has ArrayJobId=JOB;
-   - is JobName=ensll5d_new_<role> exactly and UserId=josephrb;
-   - has a task spec of digits, commas and dashes;
-   - and there is at least one record.
+   Priority= Nice= Account= QOS= JobState= Reason=`. Each field it reads (JobId, ArrayJobId, ArrayTaskId, JobName,
+   UserId, GroupId, Priority, JobState, Reason) must appear exactly once as ` <field>=` in the record, so free text
+   (Comment, Command, a JobName with spaces) cannot carry a second copy. The order from JobName on matches a
+   committed real record (`stage0fetch-20261212/receipts/submit3-20261217T234846Z/s.out`); the array fields' order
+   matches the arrays-a OUTs.
+3. It STOPs (exit 3, nothing changed) unless:
+   - there is at least one record;
+   - every record passes step 2, has ArrayJobId=JOB, is JobName=ensll5d_new_<role> exactly and UserId=josephrb, and
+     has a task spec of digits, commas and dashes;
+   - `squeue --me` (our other jobs) can be read.
 4. **ONE call per window:** `scontrol <hold|release> JOB_[<task specs>]`. For hold, the specs are those of the
    PENDING records with Priority>0; for release, those of the PENDING records with Priority=0. Held means Priority=0,
    Slurm's own definition of a hold. It never names the bare array id: per scontrol(1), "attempting to hold a running
    job ... will set the job priority to 0", and a bare ArrayJobID reaches every element (job_array.html). It never
-   names a RUNNING or finished task, and makes no other call (no cancel, requeue or update).
-5. It prints read-backs before, after, and 30 s after: per-record JobState/held/Reason counts, plus
-   `squeue --me -r -j JOB` STATE|REASON|priority-is-0 counts. If the read right after the call fails, that is a
-   warning; the 30 s read decides.
-6. Exit 0 only when all of these hold. The 30 s read parses as in step 3, has at least one PENDING record, and its
-   squeue -r read-back succeeded with only this array's rows. Then, for hold: every PENDING record and every PENDING
-   squeue row reads priority 0, and no RUNNING record reads Priority=0 that did not before. For release: no PENDING
-   record or row reads priority 0. Anything else is STOP 3.
+   names a RUNNING or finished task, and makes no other call (no cancel, requeue or update). When the repeat array
+   has many split PENDING records (one per dependency-met task), each one is a spec in the same single call.
+5. It prints read-backs before, after, and 30 s after:
+   - per-record JobState/held/Reason counts, from the parsed fields;
+   - `squeue --me -r -j JOB` STATE|REASON|priority-is-0 counts, from well-formed rows only;
+   - the count of our other jobs PENDING at priority 0.
 
-**Open risk for the director.** The bracket form `JOB_[a-b,c]` is documented for scancel and squeue, but not for
-scontrol hold/release. Single elements (`JOB_N`) are documented. The design is meant to fail closed either way:
-- If Slurm refuses the form, the call fails and the 30 s read shows nothing held: STOP, nothing changed.
-- If it over-applies to RUNNING tasks, the RUNNING-at-Priority=0 check STOPs, and the read-back shows which tasks.
+   If the read right after the call fails, that is a warning; the 30 s read decides.
+6. Exit 0 only when all of these hold at the 30 s read:
+   - it parses as in step 3 and has at least one PENDING record;
+   - every squeue -r row is a well-formed row of JOB (`JOB[_N]|STATE|REASON|PRIORITY`);
+   - the PENDING row count equals the number of tasks the PENDING records name;
+   - our other jobs' count at priority 0 is unchanged.
 
-Naming each element singly would split the pending remainder into about 960 job records, and the bare id reaches
-RUNNING tasks. That is why the design uses neither.
+   Then, for hold: every PENDING record and every PENDING row reads priority 0, and no non-PENDING record (RUNNING
+   or finished) reads Priority=0 unless that same JobId did before. For release: no PENDING record or row reads
+   priority 0. Anything else is STOP 3.
 
-**Read 1** (codex-school gpt-6.2-sol, HIGH, at 737e7dc0): VERDICT FAIL. Record:
-`reads/read1-codex-school-high-20261218.txt`. This revision answers it:
-- (1, BLOCKER) task-qualified selector, never the bare id;
-- (2, BLOCKER) strict layout parse, the ArrayJobId membership check, and the exact owner;
-- (3, MAJOR) fail-closed final read, a required final squeue, held = Priority=0 everywhere, the after-read made a
-  warning, and no empty-array expansion;
-- (5, MAJOR) the fake scontrol models Slurm's array semantics, and new cases cover each finding;
-- (4, MINOR) noted above, launcher unchanged.
+**Open risk (the director's decision).** The bracket form `JOB_[a-b,c]` is documented for scancel and squeue, but
+not for scontrol hold/release. Single elements (`JOB_N`) are documented.
+- If Slurm refuses the form, the call fails and the 30 s read shows nothing held: STOP.
+- If it over-applies, the 30 s read can catch it in these ways:
+  - a RUNNING or finished record still in the controller newly at Priority=0;
+  - a squeue task-count mismatch;
+  - our other jobs' count at priority 0 changing.
 
-`tests-vs-preread-remote-20261218.txt` runs this test suite against the pre-read remote script: 41 failures.
+A change to a task whose record has already left the controller cannot be seen. Read 2 is right that a nonzero
+return does not prove nothing changed: the read-back decides. Real evidence would come from a zero-compute probe on a
+held dummy array, a separate package with its own GO. The alternatives are worse: the bare id reaches RUNNING tasks,
+and naming elements singly would split the remainder into about 900 records.
 
-**Tests.** `bash test_hold_setnew.sh` runs 120 cases. Record: `tests-20261218.txt`.
+**Reads** (codex-school gpt-6.2-sol, HIGH; records in `reads/`):
+- **Read 1** at 737e7dc0: FAIL. Its findings and the fixes:
+  - BLOCKER 1, the bare array id: now a task-qualified selector.
+  - BLOCKER 2, free text satisfying the owner check: now the layout parse, ArrayJobId membership and the exact owner.
+  - MAJOR 3, an empty or failed final read could pass: now the fail-closed final read.
+  - MAJOR 5, the tests encoded the bug: now a fake that models arrays.
+- **Read 2** at f04cf808: FAIL. Its findings and the fixes:
+  - an embedded UserId..Reason run in a JobName: now per-record field counts;
+  - a squeue row with empty fields passed: now full row validation plus the task-count match;
+  - newly-zero records judged by a net count: now checked per JobId and over every non-PENDING state;
+  - no view of other jobs: now the `squeue --me` count of our other jobs;
+  - wrong diagnostics: now drawn from the parsed fields;
+  - no check on duplicate connects: the e2e now asserts exactly one connect per invocation;
+  - record splitting never exercised: now a fake that splits the remainder into one record per task.
+- **Pre-fix revisions under the final suite:**
+  - against the read-1 revision: `tests-vs-preread-remote-20261218.txt`;
+  - against the read-2 revision: `tests-vs-read2rev-remote-20261218.txt`.
+  Both fail, on each finding.
+
+**Tests.** `bash test_hold_setnew.sh` runs 135 cases. Record: `tests-20261218.txt`.
 - The launcher's argument, verb and OUT refusals.
 - The working file is never read.
 - The GO-sha and window gates.
@@ -81,9 +104,10 @@ RUNNING tasks. That is why the design uses neither.
   fake ssh.
 - The remote script against a stateful fake scontrol in the real -o layout. It models arrays: a bare id reaches every
   element, RUNNING ones included; `JOB_[list]` reaches a record only when all its tasks are listed; finished tasks
-  error.
+  error. It can also split the remainder into one record per task, change our other jobs, or finish a task that was
+  hit.
 
-**Mutants.** `python3 -I -B mutants_hold_setnew.py` runs 42 mutants on copies under `$HOME`, baseline first. All 42
+**Mutants.** `python3 -I -B mutants_hold_setnew.py` runs 51 mutants on copies under `$HOME`, baseline first. All 51
 were killed. Record: `mutants-20261218.txt`.
 
 **Running it.** Each verb runs only on the director's GO for the launcher's sha, that verb and that job, inside
