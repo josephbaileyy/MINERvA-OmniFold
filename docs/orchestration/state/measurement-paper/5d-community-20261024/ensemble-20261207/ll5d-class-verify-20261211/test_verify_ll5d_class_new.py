@@ -58,7 +58,7 @@ class FakeVerifier:
     def __init__(self, fx):
         self.fx, self.v, self.argv = fx, EV, None
         self.refuse, self.fail, self.rep_pass, self.no_report = False, {}, True, False
-        self.rc_override, self.drop_witness = None, False
+        self.rc_override, self.drop_witness, self.code_error, self.lie = None, False, False, None
 
     def main(self, argv):
         self.argv = list(argv)
@@ -91,9 +91,17 @@ class FakeVerifier:
         report = {"members": verified, "failed": dict(self.fail), "missing": sorted(set(roster) - got),
                   "C-REPEAT": {"pass": self.rep_pass, "witnesses": reps[1:] if self.drop_witness else reps,
                                "failed": {} if self.rep_pass else {"x": "y"}}}
-        report["C-COMPLETE"] = {"pass": not report["missing"] and not self.fail, "n_roster": len(roster),
-                                "n_verified": len(verified), "n_missing": len(report["missing"]),
-                                "n_failed": len(self.fail)}
+        if self.code_error:                 # FixFree's class-wide C-SAMECODE error: not counted in n_failed
+            report["code_error"] = "the class's code set is not --expect-code-sha256's (C-SAMECODE)"
+        report["C-COMPLETE"] = {"pass": not report["missing"] and not self.fail and not self.code_error,
+                                "n_roster": len(roster), "n_verified": len(verified),
+                                "n_missing": len(report["missing"]), "n_failed": len(self.fail)}
+        if self.lie:                        # a report whose census contradicts the caller's own counts, rc 0
+            report["C-COMPLETE"].update(self.lie)
+            report["missing"] = []
+            with open(a["--report"], "x") as fh:
+                json.dump(report, fh)
+            return 0
         if not self.no_report:
             with open(a["--report"], "x") as fh:
                 json.dump(report, fh)
@@ -601,6 +609,38 @@ class Verdicts(Base):
         self.assertEqual([1], rec["tasks_missing"])
         self.assertEqual(2, rec["class"]["C-COMPLETE"]["n_missing"])
 
+    def drop_task(self, k):
+        for step in ("main", "repeat"):
+            for p in sorted((self.f.pw / step / f"task-{k}").rglob("*"), reverse=True):
+                p.rmdir() if p.is_dir() else p.unlink()
+            (self.f.pw / step / f"task-{k}").rmdir()
+
+    def test_code_error_with_missing_members_fails(self):
+        self.drop_task(1)
+        v = FakeVerifier(self.f)
+        v.code_error = True
+        self.verdict("FAIL", v=v)
+
+    def test_code_error_with_nothing_verified_is_incomplete(self):
+        for k in range(self.f.n_tasks):
+            self.drop_task(k)
+        v = FakeVerifier(self.f)
+        v.code_error = True
+        rec = self.verdict("INCOMPLETE", v=v)
+        self.assertEqual(0, rec["class"]["C-COMPLETE"]["n_verified"])
+
+    def test_report_census_short_of_the_members_is_not_pass(self):
+        v = FakeVerifier(self.f)
+        v.lie = {"pass": True, "n_missing": 0, "n_verified": 4}
+        self.verdict("FAIL", v=v)
+
+    def test_report_claiming_a_missing_task_verified_is_not_pass(self):
+        self.drop_task(1)
+        v = FakeVerifier(self.f)
+        v.lie = {"pass": True, "n_missing": 0, "n_verified": 5}
+        rec = self.verdict("FAIL", v=v)
+        self.assertEqual([1], rec["tasks_missing"])
+
     def test_verifier_member_failure_fails(self):
         v = FakeVerifier(self.f)
         v.fail = {"ll5d_g18_stat_1.npz": "its code_guard did not pass (C-SAMECODE)"}
@@ -715,6 +755,47 @@ class WriteX(Base):
         self.assertFalse(os.path.lexists(p))
 
 
+class InputsAndHelpers(Base):
+    """The new_set input manifest goes through repo_file like the roster; helper refusals (caller read 1)."""
+
+    def test_absolute_input_manifest_refuses(self):
+        self.fx(table=lambda d: d["new_set"]["inputs"].update(path=str(self.d / "repo" / "pkg" / "new-inputs.json")))
+        self.refused("the new_set input manifest")
+        self.refused("is not a repository-relative path")
+
+    def test_dotdot_input_manifest_refuses(self):
+        self.fx(table=lambda d: d["new_set"]["inputs"].update(path="pkg/../pkg/new-inputs.json"))
+        self.refused("is not a repository-relative path")
+
+    def test_input_manifest_digest_checked(self):
+        self.fx(table=lambda d: d["new_set"]["inputs"].update(sha256="0" * 64))
+        self.refused("the new_set input manifest pkg/new-inputs.json is")
+
+    def test_header_only_roster_refuses(self):
+        with self.assertRaisesRegex(vn.Refused, "not an ensemble-roster/1 file"):
+            vn.roster_names(b"# ensemble-roster/1")
+
+    def test_short_file_block_refuses(self):
+        raw = b"== FILE a.json sha256=" + sha(b"abc").encode() + b" bytes=5\nabc"
+        with self.assertRaisesRegex(vn.Refused, "shorter than its declared 5 bytes"):
+            vn.file_block(raw, "a.json", sha(b"abc"), "x")
+
+    def test_validation_marker_with_dotdot_refuses(self):
+        done = {"path": "/pscratch/sd/j/josephrb/ensemble-ll5d-validation-20261216T000000Z/../elsewhere/x.done",
+                "sha256": "d" * 64}
+        with self.assertRaisesRegex(vn.Refused, "is not in an ensemble-ll5d-validation PW"):
+            vn.validation_code(done)
+
+    def test_symlinked_pw_refuses_in_main(self):
+        link = self.d / "ensemble-ll5d-new-20261218T000000Z"
+        link.symlink_to(self.d)
+        called = []
+        with mock.patch.object(vn, "run", lambda *a: called.append(a)), contextlib.redirect_stdout(io.StringIO()) as buf:
+            self.assertEqual(2, vn.main(["--pw", str(link), "--expect-plan-sha256", "0" * 64, "--out", str(self.d / "o")]))
+        self.assertEqual([], called)
+        self.assertIn("is a symlink", buf.getvalue())
+
+
 class LoadVerifier(Base):
     """load_verifier imports class_verify_fixfree by name from VERIFIER's directory and refuses another file's."""
 
@@ -739,6 +820,17 @@ class LoadVerifier(Base):
                 mock.patch.object(vn, "VERIFIER", f):
             sys.modules.pop("class_verify_fixfree", None)
             self.assertEqual("stub", vn.load_verifier().MARK)
+
+    def test_verifier_dir_already_later_on_the_path_is_moved_first(self):
+        f, other = self.stub(self.d / "cv"), self.stub(self.d / "elsewhere")
+        other.write_text("raise SystemExit('the stray module ran')\n")
+        with mock.patch.dict(sys.modules), \
+                mock.patch.object(sys, "path", [str(other.parent)] + sys.path + [str(f.parent)]), \
+                mock.patch.object(vn, "VERIFIER", f):
+            sys.modules.pop("class_verify_fixfree", None)
+            self.assertEqual("stub", vn.load_verifier().MARK)
+            self.assertEqual(str(f.parent), sys.path[0])
+            self.assertEqual(1, sys.path.count(str(f.parent)))
 
     def test_another_files_cached_instance_refuses(self):
         f, other = self.stub(self.d / "cv"), self.stub(self.d / "elsewhere")

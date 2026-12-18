@@ -75,8 +75,8 @@ def load_verifier():
     imports by name serves the run: verify_guard --mode ll5d-new imports both in its load window and records
     roster139's one admitted git launch on THAT instance (DIR-RULING-LL5DNEW-GUARD-GIT-1218). An instance from any
     other file refuses."""
-    if str(VERIFIER.parent) not in sys.path:
-        sys.path.insert(0, str(VERIFIER.parent))
+    sys.path[:] = [x for x in sys.path if x != str(VERIFIER.parent)]
+    sys.path.insert(0, str(VERIFIER.parent))          # first, so no earlier entry's module runs before the check
     mod = importlib.import_module("class_verify_fixfree")
     if Path(getattr(mod, "__file__", "") or "").resolve() != VERIFIER.resolve():
         raise Refused(f"class_verify_fixfree is loaded from {getattr(mod, '__file__', None)!r}, not {VERIFIER}")
@@ -123,6 +123,8 @@ def file_block(fetch_raw: bytes, rel: str, digest: str, what: str) -> bytes:
     if len(hits) != 1:
         raise Refused(f"{what}: {len(hits)} FILE blocks of {rel} in the validation's fetch, not one")
     body = fetch_raw[hits[0].end():hits[0].end() + int(hits[0].group(2))]
+    if len(body) != int(hits[0].group(2)):
+        raise Refused(f"{what}: the fetch's {rel} block is shorter than its declared {int(hits[0].group(2))} bytes")
     if rc.sha256_bytes(body) != digest or hits[0].group(1).decode() != digest:
         raise Refused(f"{what}: the fetch's {rel} is not at {digest}")
     return body
@@ -163,7 +165,7 @@ def validation_code(done: dict) -> dict:
     scratch filesystem from the done marker at its pin, then the run record the marker lists at its listed digest.
     fix_samecode_guard required every set-new member's wrapper code to equal this map at run time."""
     path = Path(done["path"])
-    if not (path.is_absolute() and re.fullmatch(r"ensemble-ll5d-validation-[0-9]{8}T[0-9]{6}Z",
+    if not (path.is_absolute() and ".." not in path.parts and re.fullmatch(r"ensemble-ll5d-validation-[0-9]{8}T[0-9]{6}Z",
                                                  next((q.name for q in path.parents if q.parent.name == "josephrb"), ""))):
         raise Refused(f"the fix validation's done marker {path} is not in an ensemble-ll5d-validation PW")
     raw = rc.read_regular(path)
@@ -185,7 +187,7 @@ def validation_code(done: dict) -> dict:
 def roster_names(raw: bytes) -> dict:
     """The roster's (135, LL5D null roles) rows: product file name -> row (the form is the verifier's to refuse)."""
     lines = raw.decode("utf-8").split("\n")
-    if not lines or lines[0] != "# ensemble-roster/1":
+    if len(lines) < 2 or lines[0] != "# ensemble-roster/1":
         raise Refused("the new_set roster is not an ensemble-roster/1 file")
     cols = lines[1].split("\t")
     out = {}
@@ -238,6 +240,7 @@ def build(pw: Path, expect_plan_sha256: str) -> dict:
         raise Refused(f"the preflight's plan is {pre['plan']['sha256']}, not the GO's {expect_plan_sha256}")
     pins = pins_of(table, plan)
     roster = roster_names(repo_file(pins["roster"]["path"], pins["roster"]["sha256"], "the new_set roster"))
+    repo_file(pins["inputs"]["path"], pins["inputs"]["sha256"], "the new_set input manifest")   # relative, in REPO, at sha
     per = rc.obj(rc.obj(plan.get("sets")).get(SET)).get("members_per_task")
     if not (isinstance(per, int) and not isinstance(per, bool) and per >= 1):
         raise Refused(f"n_tasks unknown: the plan's members_per_task for {SET} is {per!r}")
@@ -331,10 +334,15 @@ def build(pw: Path, expect_plan_sha256: str) -> dict:
 
 
 def verdict_of(b: dict, report: dict, code_rc: int) -> str:
+    """A class-wide C-SAMECODE error (``code_error``, which FixFree does not count in n_failed) is a failure once any
+    member is verified; with none verified there is no side code to compare, so it leaves INCOMPLETE (caller read 1).
+    PASS also needs the report's census to agree with the caller's: no task missing and every table member verified."""
     cc, cr = report["C-COMPLETE"], report["C-REPEAT"]
     failed = (cc["n_failed"] or b["driver_failed"] or b["member_refused"] or b["witness_dropped"]
-              or not cr["pass"] or len(cr["witnesses"]) != b["n_witnesses"] or code_rc not in (0, 3))
-    if not failed and cc["pass"] and not cc["n_missing"] and code_rc == 0:
+              or not cr["pass"] or len(cr["witnesses"]) != b["n_witnesses"] or code_rc not in (0, 3)
+              or ("code_error" in report and cc["n_verified"]))
+    if (not failed and cc["pass"] and not cc["n_missing"] and code_rc == 0 and not b["tasks_missing"]
+            and cc["n_verified"] == b["n_members"]):
         return "PASS"
     return "INCOMPLETE" if not failed and cc["n_missing"] else "FAIL"
 
@@ -402,6 +410,8 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
+        if os.path.islink(a.pw):                      # as the rerun CLI: a symlinked PW would select ANOTHER PW
+            raise Refused(f"{a.pw} is a symlink")
         code, rec = run(a.pw.resolve(), a.expect_plan_sha256, Path(os.path.abspath(a.out)))
     except (Refused, OSError, ValueError) as exc:
         print(f"REFUSED: {exc}")

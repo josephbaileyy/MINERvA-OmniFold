@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 REPO = HERE.parents[6]
 TOOL, TESTS, RERUN = "verify_ll5d_class_new.py", "test_verify_ll5d_class_new.py", "verify_ll5d_class.py"
-EXPECTED_TESTS = 79
+EXPECTED_TESTS = 91
 
 MUTANTS = (
     ("plan sha not the GO's", "    if pre[\"plan\"][\"sha256\"] != expect_plan_sha256:\n", "    if False:\n"),
@@ -70,6 +70,17 @@ MUTANTS = (
     ("witness count unchecked", " or len(cr[\"witnesses\"]) != b[\"n_witnesses\"]", ""),
     ("exit 0 on a non-PASS", "    return (0 if verdict == \"PASS\" else 3), rec", "    return 0, rec"),
     ("scope limit left out of the record", "           \"scope_limit\": SCOPE_LIMIT}", "           }"),
+    ("input manifest not read through repo_file", "    repo_file(pins[\"inputs\"][\"path\"], pins[\"inputs\"][\"sha256\"], \"the new_set input manifest\")", "    pass"),
+    ("code_error ignored", "\n              or (\"code_error\" in report and cc[\"n_verified\"]))", ")"),
+    ("code_error fails even with nothing verified", "or (\"code_error\" in report and cc[\"n_verified\"]))", "or \"code_error\" in report)"),
+    ("PASS despite a missing task", " and not b[\"tasks_missing\"]\n", "\n"),
+    ("PASS despite a short census", "\n            and cc[\"n_verified\"] == b[\"n_members\"]):", "):"),
+    ("FILE block length unchecked", "    if len(body) != int(hits[0].group(2)):\n", "    if False:\n"),
+    ("header-only roster unguarded", "    if len(lines) < 2 or lines[0] != \"# ensemble-roster/1\":", "    if not lines or lines[0] != \"# ensemble-roster/1\":"),
+    ("dotdot validation marker accepted", " and \"..\" not in path.parts and re.fullmatch(", " and re.fullmatch("),
+    ("symlinked PW accepted", "        if os.path.islink(a.pw):                      # as the rerun CLI", "        if False:                      # as the rerun CLI"),
+    ("verifier dir left where it is on the path", "    sys.path[:] = [x for x in sys.path if x != str(VERIFIER.parent)]\n    sys.path.insert(0, str(VERIFIER.parent))",
+     "    if str(VERIFIER.parent) not in sys.path:\n        sys.path.insert(0, str(VERIFIER.parent))"),
 )
 
 
