@@ -1682,6 +1682,11 @@ class RosterSandbox(unittest.TestCase):
                                      path_said),
                 "another class": (lambda t: t.__setitem__("class", "periods139"), def_said),
                 "an absolute roster path": (lambda t: t["roster"].__setitem__("path", "/" + ROSTER_REL), path_said),
+                # only the path pattern refuses these two (A' at 3f76f2a2: roster-pins-rel-regex-dropped survived)
+                "a roster path outside docs/orchestration/state": (
+                    lambda t: t["roster"].__setitem__("path", "nd-unfolding/ensemble/x.tsv"), path_said),
+                "a roster path that is not a .tsv": (
+                    lambda t: t["roster"].__setitem__("path", ROSTER_REL[:-len(".tsv")] + ".txt"), path_said),
                 "a roster digest not hex": (lambda t: t["roster"].__setitem__("sha256", "r" * 64), sha_said),
                 "a roster digest as a JSON number": (lambda t: t["roster"].__setitem__("sha256", int("1" * 64)),
                                                      sha_said),
