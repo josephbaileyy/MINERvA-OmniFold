@@ -1,0 +1,30 @@
+#!/bin/bash
+# 2k prep fetch driver. usage: fetch-2k.sh <JOBID> '<cov2d fetch-window token>' '<EAV139_EXEMPT_JOBS>'
+# check-only, then fetch. The fetch OUT is NOT printed: it is committed before it is read (the director, 12-17).
+# __M__ / __GO__ as in submit-2k.tmpl; filled together, both shas to the director before either runs.
+set -u
+JID=${1:?jobid}; T=${2:?token}; X=${3-}
+[[ "$JID" =~ ^[0-9]{6,12}$ ]] || { echo "STOP: job id is not numeric"; exit 9; }
+[[ "$T" =~ ^ACK-COV2D-[A-Z0-9-]+T[0-9]{6}Z$ ]] || { echo "STOP: token is not an ACK-COV2D token"; exit 9; }
+M=e32cf89482d329f2fa68a6f8e29467e007615cc5
+C=2882e2049a7c8023df6158c8f02f4e0005dbb9f435a6cf6c2729ab9d72ee9466
+GO=DIR-GO-2K-PREP-JOB-20261218
+[[ "$M" =~ ^[0-9a-f]{40}$ ]] && [[ "$C" =~ ^[0-9a-f]{64}$ ]] && [[ "$GO" =~ ^DIR-GO-[A-Z0-9-]+-[0-9]{8}$ ]] \
+    || { echo "STOP: the template is not filled"; exit 9; }
+W=/home/agent/lr-o3run
+D=$W/docs/orchestration/state/v2-20261130/eavail139/binding-2k
+O=/home/agent/o2k-gpu
+cd "$W" || exit 9
+[ "$(git rev-parse HEAD)" = "$M" ] && [ -z "$(git status --porcelain --ignored)" ] || { echo "STOP: launch tree not clean at M"; exit 9; }
+[ "$(sha256sum "$D/eav139_2k_prep_connect.sh" | cut -c1-64)" = "$C" ] || { echo "STOP: connect sha mismatch"; exit 9; }
+mkdir -p "$O" || exit 9
+cd "$D" || exit 9
+export EAV139_LOG=/home/agent/eav139-fleet/EAV139_LOG.txt EAV139_COV2D_ACK=$T EAV139_DIRECTOR_GO=$GO EAV139_EXEMPT_JOBS=$X
+U=$(date -u +%Y%m%dT%H%M%SZ)
+./eav139_2k_prep_connect.sh fetch "$JID" "$O/fetch-check-$U" "$M" --check-only > "$O/fetch-check-$U.stdout" 2>&1
+c=$?; echo "CHECK-ONLY rc=$c (stdout $O/fetch-check-$U.stdout)"
+[ "$c" -eq 0 ] || { echo "STOP: check-only refused"; exit 3; }
+U=$(date -u +%Y%m%dT%H%M%SZ)
+./eav139_2k_prep_connect.sh fetch "$JID" "$O/fetch-$U" "$M" > "$O/fetch-$U.stdout" 2>&1
+s=$?; echo "FETCH rc=$s OUT=$O/fetch-$U"
+exit "$s"
