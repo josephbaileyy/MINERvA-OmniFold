@@ -120,6 +120,28 @@ environment as set, and not while the callees load. Any other launch, a second o
 (exit 4). The verifier module's ``subprocess`` is a recording proxy, so guard.json holds the child's rc and output byte
 counts; a nonzero rc is the verifier's own refusal (exit 2). A changed clone after the callees is a STOP (exit 5).
 
+``--mode ll5d-new`` (the LL5D set new's class verdict; DIR-RULING-LL5DNEW-GUARD-GIT-1218):
+
+    python3 -I -B verify_guard.py --pw PW --class new --vdir PW/verify-<UTC> --mode ll5d-new \
+        --expect-plan-sha256 SHA
+
+PW must be an ``ensemble-ll5d-new-<UTC>`` production PW (and no other mode takes one). SHA is the committed submit
+plan's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are verify mode's, with the roster-keyed classes' ONE admitted
+git launch (above): set new's members are reference-free (ens_ll5d_fix.FixFreeMode), and its class verifier
+(fs4-readout's ``class_verify_fixfree.py``, DEF 135) proves its roster tracked with class_verify_roster139.read_tracked,
+the same ``git ls-files``. The pins of the admitted argv are the guard's own read, after the lock and the census, of
+the passing set new preflight (its plan at SHA) -> its table (inside the PW, at its sha256) -> ``new_set.roster`` (a
+plain tracked path and its sha256) and ``new_set.inputs`` sha256. Step 4: ``verify_ll5d_class_new.main`` from this
+clone with the fixed argv ``--pw PW --expect-plan-sha256 SHA --out VDIR/out/ll5d``. In the load window the guard loads
+the release verifier (numpy's import) and imports ``class_verify_fixfree`` by name (it imports class_verify_roster139
+by name; the callee's load_verifier takes that same instance, refusing another file's), then makes roster139's
+``subprocess`` the recording proxy. The callee writes out/ll5d/null-roles/{class-manifest.tsv, class-repeats.tsv,
+code-sha256.json, fixval-code-sha256.json, class-verify.json} and out/ll5d/ll5d-class.json. After the second census
+ll5d-class.json is checked as in ll5d-rerun mode, with set new, its plan sha256 and PW, the callee's SCOPE_LIMIT, the
+class_gate fields, and its class's manifest, repeats and report sha256 and its pins' code and fixval JSON sha256 each
+re-hashed from out/ll5d/null-roles/. guard.json (schema verify-arrays-guard-ll5d-new/1) carries the git_launch block.
+Exit codes are ll5d-rerun mode's, with a changed clone a 5.
+
 Limits (README, "Write confinement"): the hook sees Python-level events only.
 CPython 3.11 audits neither ``os.mkfifo`` nor ``os.mknod``, and C code can write without an audited event. The census
 is the backstop for every such route.
@@ -128,6 +150,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import importlib.util
 import io
 import json
@@ -170,6 +193,14 @@ LL5D_PW_RE = re.compile(r"ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z")    # verify_l
 LL5D_SLUGS = ("extras", "null-roles", "toys")         # verify_ll5d_class.CLASSES, sorted
 LL5D_FILES = (("class-manifest.tsv", "manifest_sha256"), ("class-repeats.tsv", "repeats_sha256"),
               ("class-inputs.tsv", "inputs_sha256"), ("class-verify.json", "report_sha256"))
+LL5D_NEW = ENS / "ll5d-class-verify-20261211" / "verify_ll5d_class_new.py"
+FIXFREE = ENS / "class-verifier-20261209" / "class_verify_fixfree.py"     # verify_ll5d_class_new.VERIFIER
+SCHEMA_L5N = "verify-arrays-guard-ll5d-new/1"
+LL5D_NEW_PW_RE = re.compile(r"ensemble-ll5d-new-[0-9]{8}T[0-9]{6}Z")  # verify_ll5d_class_new.PW_RE
+LL5D_NEW_SLUG = "null-roles"                                         # verify_ll5d_class_new.SLUG
+LL5D_NEW_FILES = (("class-manifest.tsv", "manifest_sha256"), ("class-repeats.tsv", "repeats_sha256"),
+                  ("class-verify.json", "report_sha256"))
+LL5D_NEW_PINS = (("code-sha256.json", "code_json_sha256"), ("fixval-code-sha256.json", "fixval_json_sha256"))
 VDIR_RE = re.compile(r"verify-[0-9]{8}T[0-9]{6}Z")
 SHA_RE = re.compile(r"[0-9a-f]{64}")
 COMMIT_RE = re.compile(r"[0-9a-f]{40}")
@@ -431,6 +462,42 @@ def roster_pins(pw: Path, cls: str) -> tuple:
     return rel, rsha, isha
 
 
+def ll5d_new_pins(pw: Path, plan_sha256: str) -> tuple:
+    """--mode ll5d-new: the guard's own read of set new's roster pins (never the callee's): (roster path relative to
+    the clone, its sha256, the input manifest's sha256), from ``new_set`` of the table the passing set new preflight
+    names (inside the PW, at its sha256), the preflight's plan being the GO's."""
+    try:
+        pre = json.loads(read_plain(pw / "preflight" / "preflight.json"))
+        ref = pre.get("table") if isinstance(pre, dict) else None
+        plan = pre.get("plan") if isinstance(pre, dict) else None
+        if not (isinstance(pre, dict) and pre.get("pass") == "preflight" and pre.get("pass_all") is True
+                and pre.get("set") == "new" and isinstance(ref, dict) and isinstance(ref.get("path"), str)
+                and SHA_RE.fullmatch(str(ref.get("sha256")))):
+            raise Refused("the preflight record is not a passing set new preflight naming its table")
+        if not (isinstance(plan, dict) and plan.get("sha256") == plan_sha256):
+            raise Refused(f"the preflight's plan is not the GO's {plan_sha256}")
+        tpath = Path(os.path.realpath(ref["path"]))
+        if not tpath.is_relative_to(pw) or tpath == pw or os.path.islink(ref["path"]):
+            raise Refused(f"the preflight's table {ref['path']} is not a file inside the PW")
+        traw = read_plain(tpath)
+        if hashlib.sha256(traw).hexdigest() != ref["sha256"]:
+            raise Refused(f"the preflight's table {ref['path']} is not at its sha256")
+        table = json.loads(traw)
+    except (OSError, ValueError) as exc:
+        raise Refused(f"the set new roster pins cannot be read: {type(exc).__name__}: {exc}") from None
+    ns = table.get("new_set") if isinstance(table, dict) else None
+    roster = ns.get("roster") if isinstance(ns, dict) else None
+    inputs = ns.get("inputs") if isinstance(ns, dict) else None
+    rel = roster.get("path") if isinstance(roster, dict) else None
+    rsha = roster.get("sha256") if isinstance(roster, dict) else None
+    isha = inputs.get("sha256") if isinstance(inputs, dict) else None
+    if not (isinstance(rel, str) and ROSTER_REL.fullmatch(rel) and ".." not in rel.split("/")):
+        raise Refused(f"the table's new_set roster path {rel!r} is not a plain path in the tracked tree")
+    if not (SHA_RE.fullmatch(str(rsha)) and SHA_RE.fullmatch(str(isha))):
+        raise Refused("the table's new_set roster or inputs has no sha256")
+    return rel, rsha, isha
+
+
 def roster_argv(cls, man, ms, pw, rel, rsha, isha, rep, rs, report) -> list:
     """class_verify_roster139.py's (A) argv (class_manifest_arrays_a.roster_argv's template, rebuilt here)."""
     return ["python3", "-I", "-B", str(ROSTER_VERIFIER), "--kind", "A", "--class", ROSTER_CLASSES[cls],
@@ -454,11 +521,11 @@ def clone_state() -> dict:
             "git_names": sorted(os.listdir(g))}
 
 
-def git_setup(pw: Path, cls: str) -> dict:
+def git_setup(pw: Path, cls: str, pins: tuple | None = None) -> dict:
     """Before the hook, for a roster-keyed class: pin git (an absolute path, resolved), refuse a clone config that
     could run code or rewrite commands, set the environment, compute the ONE admitted argv (exactly
     class_verify_roster139.read_tracked's), and snapshot the clone."""
-    rel, rsha, isha = roster_pins(pw, cls)
+    rel, rsha, isha = pins or roster_pins(pw, cls)     # --mode ll5d-new: ll5d_new_pins(pw, sha)
     found = shutil.which("git")
     if not found or not os.path.isabs(found):
         raise Refused(f"git is not on PATH as an absolute path: {found!r}")
@@ -767,6 +834,33 @@ def ll5d_callee(argv: list):
     return rc
 
 
+def ll5d_new_callee(argv: list):
+    """--mode ll5d-new: verify_ll5d_class_new.main under the hook. In the load window: the release verifier (numpy's
+    import), class_verify_fixfree imported BY NAME (it imports class_verify_roster139 by name; the callee's
+    load_verifier takes this instance and refuses another file's), the callee; then roster139's ``subprocess`` becomes
+    the recording proxy, on the instance read_tracked runs in. Returns the callee's return code or 'exception ...';
+    never raises."""
+    LOADING.append(1)
+    try:
+        load(VERIFIER, "ensemble_class_verify")
+        if str(FIXFREE.parent) not in sys.path:
+            sys.path.insert(0, str(FIXFREE.parent))
+        ff = importlib.import_module("class_verify_fixfree")
+        if Path(getattr(ff, "__file__", "") or "").resolve() != FIXFREE.resolve():
+            raise ImportError(f"class_verify_fixfree is {getattr(ff, '__file__', None)!r}, not {FIXFREE}")
+        r139 = sys.modules["class_verify_roster139"]
+        mod = load(LL5D_NEW, "verify_ll5d_class_new")
+        L5_SCOPE[:] = [getattr(mod, "SCOPE_LIMIT", None)]
+        L5_WRITTEN[:] = [getattr(mod, "WRITTEN", None)]
+    except (Exception, SystemExit) as exc:          # noqa: BLE001
+        return f"exception {type(exc).__name__} loading the LL5D set new class verifier: {exc}"
+    finally:
+        LOADING[:] = []                               # the load window closes
+    record_runs(r139)
+    rc, _ = call(mod.main, argv)
+    return rc
+
+
 def read_plain(path: Path) -> bytes:
     """A regular single-link file read once through an O_NOFOLLOW descriptor that is still the file lstat saw."""
     st = os.lstat(path)
@@ -822,6 +916,45 @@ def ll5d_problem(root: Path, pw: Path, a, rc) -> tuple:
     return None, hashlib.sha256(raw).hexdigest()
 
 
+def ll5d_new_problem(root: Path, pw: Path, a, rc) -> tuple:
+    """--mode ll5d-new: (None, sha256 of ll5d-class.json) when out/ll5d holds the record of this run's argv; else (why
+    not, None). Never raises."""
+    try:
+        raw = read_plain(root / "ll5d-class.json")
+        w = L5_WRITTEN[0] if L5_WRITTEN else None      # the bytes the callee wrote in THIS process (its write_x digest)
+        if not isinstance(w, dict) or w.get("path") != str(root / "ll5d-class.json") or \
+                w.get("sha256") != hashlib.sha256(raw).hexdigest():
+            return "it is not the record the callee wrote in this process (its WRITTEN digest)", None
+        rec = json.loads(raw)
+        if not isinstance(rec, dict) or rec.get("schema") != LL5D_SCHEMA or rec.get("set") != "new":
+            return f"not an {LL5D_SCHEMA} record of set new", None
+        if rec.get("verdict") not in ("PASS", "INCOMPLETE", "FAIL") or isinstance(rc, bool) or rc not in (0, 3) or \
+                (rec["verdict"] == "PASS") != (rc == 0):
+            return f"its verdict {rec.get('verdict')!r} disagrees with the return code {rc!r}", None
+        want = {"plan_sha256": a.expect_plan_sha256, "pw": pw.name}
+        for k in sorted(want):
+            if want[k] != rec.get(k):
+                return f"its {k} is {rec.get(k)!r}, not {want[k]!r}", None
+        if not (L5_SCOPE and isinstance(L5_SCOPE[0], str) and L5_SCOPE[0] and rec.get("scope_limit") == L5_SCOPE[0]):
+            return "its scope_limit is not the callee's SCOPE_LIMIT", None
+        code = rec.get("code")
+        if not isinstance(rec.get("table_sha256"), str) or not SHA_RE.fullmatch(rec["table_sha256"]) or \
+                not isinstance(code, dict) or not code or \
+                not all(isinstance(v, str) and SHA_RE.fullmatch(v) for v in code.values()) or \
+                not isinstance(rec.get("producer_commit"), str) or not COMMIT_RE.fullmatch(rec["producer_commit"]):
+            return "its table_sha256, producer_commit or code is not what run_ll5d_launch.class_gate compares", None
+        klass, pins = rec.get("class"), rec.get("pins")
+        if not isinstance(klass, dict) or not isinstance(pins, dict):
+            return "it has no class and pins objects", None
+        for (name, key), held in [(f, klass) for f in LL5D_NEW_FILES] + [(f, pins) for f in LL5D_NEW_PINS]:
+            got = hashlib.sha256(read_plain(root / LL5D_NEW_SLUG / name)).hexdigest()
+            if held.get(key) != got:
+                return f"its {key} is not the sha256 of {LL5D_NEW_SLUG}/{name} ({got})", None
+    except Exception as exc:                          # noqa: BLE001 - an unreadable record is a 2, never a lost 5
+        return f"{type(exc).__name__}: {exc}", None
+    return None, hashlib.sha256(raw).hexdigest()
+
+
 def exit_code_l5(rc, report: bool, same: bool, written: bool) -> int:
     """0 the callee returned 0; 3 it returned 3 (INCOMPLETE or FAIL); 2 any other return, an exception, an invalid
     ll5d-class.json, or no guard.json; 4 blocked; 5 census. The highest wins."""
@@ -840,6 +973,9 @@ def run(a) -> int:
     l5 = a.mode == "ll5d-rerun"
     if l5 != bool(LL5D_PW_RE.fullmatch(pw.name)):
         raise Refused(f"{pw.name}: --mode ll5d-rerun takes an ensemble-ll5d-rerun-<UTC> PW, and only that mode does")
+    l5n = a.mode == "ll5d-new"
+    if l5n != bool(LL5D_NEW_PW_RE.fullmatch(pw.name)):
+        raise Refused(f"{pw.name}: --mode ll5d-new takes an ensemble-ll5d-new-<UTC> PW, and only that mode does")
     if (a.mode == "latredump" and str(pw) != LAT_PW_PATH) or (a.mode != "latredump" and pw.name == LAT_PW):
         raise Refused(f"{pw}: --mode latredump takes run 3's PW {LAT_PW_PATH}, and only that mode does")
     if vdir.parent != pw or not VDIR_RE.fullmatch(vdir.name) or not vdir.is_dir():
@@ -867,6 +1003,8 @@ def run(a) -> int:
             raise Refused(f"the reader argv is not of the fixed template: {sr['argv']!r}")
     if sr is None and not l5 and a.mode != "latredump" and a.cls in ROSTER_CLASSES:
         GIT_ALLOW.append(git_setup(pw, a.cls))        # Refused: exit 2, before the hook and before any callee
+    elif l5n:                                         # the same ONE launch, its pins from set new's table
+        GIT_ALLOW.append(git_setup(pw, a.cls, ll5d_new_pins(pw, a.expect_plan_sha256)))
     OUT_ROOT.append(str(out))
     sys.addaudithook(hook)
     try:
@@ -885,6 +1023,8 @@ def run(a) -> int:
             rc_m = reader_callee(sr["argv"])          # rc_m holds the reader's rc in this mode
         elif l5:
             rc_m = ll5d_callee(ll5d_argv(pw, a, out))     # and the LL5D class verifier's in this one
+        elif l5n:
+            rc_m = ll5d_new_callee(ll5d_argv(pw, a, out))     # and the set new one's in this one
         else:
             rc_m, rc_v, mismatch = callees(a, pw, out)
     except Exception as exc:                          # noqa: BLE001 - recorded; the second census still runs
@@ -941,6 +1081,15 @@ def run(a) -> int:
                     "set": "rerun", "plan_sha256": a.expect_plan_sha256, "ll5d_argv": ll5d_argv(pw, a, out),
                     "ll5d_rc": rc_m, "ll5d_class_json": problem is None, "ll5d_class_json_problem": problem,
                     "ll5d_class_sha256": l5sha, "exit": exit_code_l5(rc_m, problem is None, same, True)})
+    if l5n:
+        problem, l5sha = ll5d_new_problem(out / "ll5d", pw, a, rc_m)
+        for k in ("class", "class_manifest", "class_manifest_rc", "verifier_rc", "argv_mismatch"):
+            del rec[k]
+        rec.update({"schema": SCHEMA_L5N, "mode": "ll5d-new", "ll5d_class_verifier": str(LL5D_NEW),
+                    "verifier": str(FIXFREE), "set": "new", "plan_sha256": a.expect_plan_sha256,
+                    "ll5d_argv": ll5d_argv(pw, a, out), "ll5d_rc": rc_m, "ll5d_class_json": problem is None,
+                    "ll5d_class_json_problem": problem, "ll5d_class_sha256": l5sha,
+                    "exit": exit_code_l5(rc_m, problem is None, same, True)})
     rec["verdict"] = "PASS" if rec["exit"] == 0 else "NOT PASS"
     written, why = False, None
     if made_out:                                      # atomic: a temporary name in out, then one rename into place
@@ -968,12 +1117,13 @@ def run(a) -> int:
     code = exit_code(rc_m, rc_v, same, written)       # recomputed: a blocked guard.json open is a 4, not a 2
     if sr is not None:
         code = exit_code_sr(rc_m, rec["second_reader_json"], same, written)   # the same, in this mode
-    if l5:
+    if l5 or l5n:
         code = exit_code_l5(rc_m, rec["ll5d_class_json"], same, written)
     summary = {"guard": "PASS" if code == 0 else "NOT PASS", "exit": code, "census_unchanged": same,
                "blocked": len(BLOCKED)}
     summary.update({"mode": "second-reader", "reader_rc": rc_m} if sr is not None else
                    {"mode": "ll5d-rerun", "ll5d_rc": rc_m} if l5 else
+                   {"mode": "ll5d-new", "ll5d_rc": rc_m} if l5n else
                    {"class_manifest_rc": rc_m, "verifier_rc": rc_v, **({"mode": "latredump"} if a.mode == "latredump" else {})})
     for line, stream in ((f"STOP: guard.json not written: {why}", sys.stderr) if why else (None, None),
                          (json.dumps(summary), sys.stdout)):
@@ -998,7 +1148,8 @@ def main(argv=None) -> int:
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True)
     ap.add_argument("--vdir", type=Path, required=True)
-    ap.add_argument("--mode", choices=("verify", "second-reader", "ll5d-rerun", "latredump"), default="verify")
+    ap.add_argument("--mode", choices=("verify", "second-reader", "ll5d-rerun", "ll5d-new", "latredump"),
+                    default="verify")
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--expect-manifest-sha256")
     ap.add_argument("--table", type=Path)
@@ -1006,10 +1157,11 @@ def main(argv=None) -> int:
     ap.add_argument("--expect-plan-sha256")
     a = ap.parse_args(argv)
     sr_args = (a.manifest, a.expect_manifest_sha256, a.table, a.expect_table_sha256)
-    if (a.mode == "ll5d-rerun") != (a.expect_plan_sha256 is not None) or (a.mode == "ll5d-rerun" and (
-            any(x is not None for x in sr_args) or a.cls != "rerun" or not SHA_RE.fullmatch(a.expect_plan_sha256))):
-        _say("STOP: --mode ll5d-rerun takes --class rerun and exactly --expect-plan-sha256 (64 hex); no other mode "
-             "takes --expect-plan-sha256")
+    ll5d_set = {"ll5d-rerun": "rerun", "ll5d-new": "new"}.get(a.mode)
+    if (ll5d_set is not None) != (a.expect_plan_sha256 is not None) or (ll5d_set is not None and (
+            any(x is not None for x in sr_args) or a.cls != ll5d_set or not SHA_RE.fullmatch(a.expect_plan_sha256))):
+        _say("STOP: --mode ll5d-rerun takes --class rerun, --mode ll5d-new --class new, each exactly "
+             "--expect-plan-sha256 (64 hex); no other mode takes --expect-plan-sha256")
         return 2
     if (a.mode == "second-reader") != all(x is not None for x in sr_args) or \
             (a.mode in ("verify", "latredump") and any(x is not None for x in sr_args)):
