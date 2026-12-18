@@ -1,10 +1,21 @@
 # S3 GENIE v3 npz fetch from the F1 CFS copy (s3-npz-fetch-20261217)
 
-Owner: tier3-design. Status: **PACKAGE DRAFT, not run.** Read 1 (codex-school, high): FAIL; each finding fixed or
+Owner: tier3-design. Status: **RUN, OK** (2026-12-18; see Run below). Read 1 (codex-school, high): FAIL; each finding fixed or
 disclosed (`reads/read1/dispositions.txt`). Read 2 (the delta read, same reader): FAIL; each finding fixed, tested, or
 put outside the threat model below, with the reason (`reads/read2/dispositions.txt`). Tests after both: 86/86 OK on the
 fleet. The director accepted the read-2 dispositions (no read 3). Mutants: 97/97 killed at a49b0895 (run 3). Next:
-the PR; the GO request. No NERSC action has been taken for this package.
+PR #2281 (merged at 58be010f); the GO.
+
+## Run
+
+| GO | cov2d window | FENCE_OUT | launch | UTC | rc | result |
+|---|---|---|---|---|---|---|
+| DIR-GO-S3NPZFETCH-20261218 | ACK-COV2D-S3NPZFETCH-20261218T022349Z | fence_s3npz r1 `b772a431` at M, CLEAR | omni-fleet, detached at `58be010f` | 02:24:15–02:24:18Z | 0 | `CFS-S3FETCH DONE files=2 bytes=3239816` |
+
+- `--check-only` passed every gate at 02:24:08Z, then the one fetch connect ran, with no retry. The OUT dir was committed
+  unread at a9444dba (`receipts/fetch-20261218T022415Z/`, fetch.jsonl sha256 4b4813d5).
+- `s3_unpack.py`: `S3-UNPACK OK files=2`. Both npz equal their pins and are added with `git add -f` in
+  `npz-20261218T022415Z/`: ar23 `8105f5b2`, 1,619,792 B; g18 `218832c6`, 1,620,024 B.
 
 ## Threat model
 
