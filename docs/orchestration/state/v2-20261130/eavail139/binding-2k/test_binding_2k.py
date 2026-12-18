@@ -487,5 +487,205 @@ class CDef(unittest.TestCase):
         self.assertIn("not 139", text)
 
 
+
+class CDefProvenance(unittest.TestCase):
+    """DIR-RULING-2K-CDEF-PROVENANCE-1218: an unlabeled product passes only through its recorded, re-hashed,
+    one-mass 0.13957 pre-fix product. Planted fixtures; the real metas are in RealInputs below."""
+    EDGES, LABEL = CDef.EDGES, CDef.LABEL
+    GOOD = CDef.LABEL % (0.13957, 0.93827)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def npz(self, name, meta):
+        import f0_ratio139 as F
+        p = self.d / name
+        with open(p, "wb") as fh:
+            np.savez(fh, xsec_flat=np.ones(4), sumw2_flat=np.zeros(4),
+                     **{f"edges_{a}": e for a, e in zip(F.AXES, self.EDGES)},
+                     shape=np.asarray([len(e) - 1 for e in self.EDGES]), meta_json=np.asarray(json.dumps(meta)))
+        return p
+
+    def slot(self, p):
+        return {"label": p.name, "path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+
+    def fluxfix(self, pre_label=GOOD, pf="auto", schema=C.FLUXFIX_SCHEMA, own=None):
+        pre = self.npz("gibuu_pre.npz", {"definitions": {"eavail": pre_label}, "generator": "gibuu"})
+        if pf == "auto":
+            pf = {"path": str(pre), "sha256": hashlib.sha256(pre.read_bytes()).hexdigest()}
+        meta = {"schema": schema, "generator": "gibuu_cv"}
+        if pf is not None:
+            meta["pre_fix_product"] = pf
+        if own is not None:
+            meta["definitions"] = {"eavail": own}
+        return self.npz("gibuu_fluxfix.npz", meta)
+
+    def cfg(self, gibuu):
+        c = {"eavail_definition": {"name": "139"},
+             "reference": self.slot(self.npz("ref.npz", {"definitions": {"eavail": self.GOOD}})),
+             "vertices": {v: self.slot(self.npz(f"{v}.npz", {"definitions": {"eavail": self.GOOD}}))
+                          for v in ("genie_mec", "nuwro")}}
+        c["vertices"]["gibuu"] = self.slot(gibuu)
+        p = self.d / "config-139.json"
+        p.write_text(json.dumps(c))
+        return p
+
+    def refuses(self, gibuu, must):
+        rc, text = run(C.main, ["--config", str(self.cfg(gibuu))])
+        self.assertEqual(rc, 3, text)
+        self.assertIn(must, text)
+        self.assertNotIn("PASS", text)
+
+    def test_the_provenance_route_passes_and_is_logged(self):
+        ff = self.fluxfix()
+        rc, text = run(C.main, ["--config", str(self.cfg(ff))])
+        self.assertEqual(rc, 0, text)
+        self.assertIn("PASS: 4 predictions", text)
+        line = [x for x in text.splitlines() if x.startswith("[C-DEF] vertex gibuu:")]
+        self.assertEqual(len(line), 1, text)
+        self.assertIn("m_pi 0.13957 GeV", line[0])
+        self.assertIn("by provenance, DIR-RULING-2K-CDEF-PROVENANCE-1218", line[0])
+        self.assertIn(str(self.d / "gibuu_pre.npz"), line[0])
+        self.assertEqual(sum("by provenance" in x for x in text.splitlines()), 1, text)
+
+    def test_pre_fix_product_missing(self):
+        self.refuses(self.fluxfix(pf=None), "pre_fix_product is not")
+
+    def test_pre_fix_product_malformed(self):
+        for pf in ({"path": "rel/gibuu_pre.npz", "sha256": "a" * 64}, {"path": "/x.npz", "sha256": "A" * 64},
+                   {"path": "/x.npz"}, "not a dict"):
+            with self.subTest(pf=pf):
+                self.refuses(self.fluxfix(pf=pf), "pre_fix_product is not")
+
+    def test_sha_mismatch(self):
+        self.refuses(self.fluxfix(pf={"path": str(self.d / "gibuu_pre.npz"), "sha256": "0" * 64}),
+                     "not the recorded " + "0" * 64)
+
+    def test_pre_fix_file_absent(self):
+        self.refuses(self.fluxfix(pf={"path": str(self.d / "absent.npz"), "sha256": "0" * 64}), "unreadable")
+
+    def test_pre_fix_label_135(self):
+        self.refuses(self.fluxfix(pre_label=self.LABEL % (0.135, 0.93827)), "m_pi = 0.135 GeV")
+
+    def test_pre_fix_label_two_masses(self):
+        two = "gamma +E, pi+- +E-0.13957, pi+- +E-0.135, p +E-0.93827 GeV"
+        self.refuses(self.fluxfix(pre_label=two), "not exactly one")
+
+    def test_pre_fix_label_empty_or_absent(self):
+        for lab in ("", None):
+            with self.subTest(label=lab):
+                self.refuses(self.fluxfix(pre_label=lab), "not exactly one")
+
+    def test_other_schema_has_no_route(self):
+        self.refuses(self.fluxfix(schema="gen5d/v1"), "no provenance route")
+        self.refuses(self.npz("plain.npz", {"generator": "nuwro_cv"}), "no provenance route")
+
+    def test_an_own_label_is_never_rerouted(self):
+        for own in ("", "no pion clause", self.LABEL % (0.135, 0.93827)):
+            with self.subTest(own=own):
+                rc, text = run(C.main, ["--config", str(self.cfg(self.fluxfix(own=own)))])
+                self.assertEqual(rc, 3, text)
+                self.assertNotIn("provenance", text)
+
+    def test_a_broken_product_is_refused_on_the_route(self):
+        ff = self.fluxfix()
+        import f0_ratio139 as F
+        z = dict(np.load(ff))
+        z["xsec_flat"] = np.array([1.0, np.nan, 1.0, 1.0])
+        with open(ff, "wb") as fh:
+            np.savez(fh, **z)
+        self.refuses(ff, "not finite")
+        z["xsec_flat"] = np.ones(3)
+        with open(ff, "wb") as fh:
+            np.savez(fh, **z)
+        self.refuses(ff, "does not match")
+        self.assertTrue(F.AXES)
+
+
+class RealInputs(unittest.TestCase):
+    """L01 pre-flight (DIR-RULING-2K-CDEF-PROVENANCE-1218): C-DEF's label rule on the COMMITTED order 3 r11 metas for
+    all four slots of the committed config-139, before any job. Slot -> meta via config-139's own receipt record."""
+
+    def setUp(self):
+        self.cfg = json.loads((HERE / "config-139.json").read_text())
+        rec = self.cfg["generated_by"]["sources"]["order3_receipt"]
+        self.rpath = REPO / rec["path"]
+        self.assertEqual(hashlib.sha256(self.rpath.read_bytes()).hexdigest(), rec["sha256"])
+        self.receipt = json.loads(self.rpath.read_text())
+        self.out = self.rpath.parent
+        self.root = Path(self.receipt["tree"]).parent
+
+    def meta(self, path):
+        rel = Path(path).relative_to(self.root)
+        m = self.out / rel.parent / (rel.name[:-len(".npz")] + ".meta.json.txt")
+        self.assertTrue(m.is_file(), m)
+        return json.loads(m.read_text())
+
+    def slots(self):
+        return {"reference": self.cfg["reference"], **{f"vertex {k}": v for k, v in self.cfg["vertices"].items()}}
+
+    def test_four_slots_each_pass_by_label_or_by_provenance(self):
+        import ratio_guard139
+        want = [C.WANT]
+        shas = {p["path"]: p["sha256"] for p in self.receipt["products"]}
+        routes = {}
+        slots = self.slots()
+        self.assertEqual(len(slots), 4)
+        for name, spec in slots.items():
+            self.assertEqual(shas[spec["path"]], spec["sha256"], name)
+            m = self.meta(spec["path"])
+            if C.own_label(m) is not None:
+                self.assertEqual(ratio_guard139.label_masses(C.own_label(m)), want, name)
+                routes[name] = "label"
+                continue
+            self.assertEqual(m.get("schema"), C.FLUXFIX_SCHEMA, name)
+            pf = m["pre_fix_product"]
+            self.assertEqual(shas.get(pf["path"]), pf["sha256"], f"{name}: pre-fix sha vs order 3's receipt")
+            self.assertEqual(ratio_guard139.label_masses(C.own_label(self.meta(pf["path"]))), want, name)
+            routes[name] = "provenance"
+        self.assertEqual(routes, {"reference": "label", "vertex genie_mec": "label", "vertex nuwro": "label",
+                                  "vertex gibuu": "provenance"})
+
+    def test_c_def_end_to_end_on_the_real_metas(self):
+        """The real metas in planted arrays: only the paths and digests that need NERSC's bytes are rewritten."""
+        import f0_ratio139 as F
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = Path(tmp.name)
+        edges = CDef.EDGES
+
+        def write(name, meta):
+            p = d / name
+            with open(p, "wb") as fh:
+                np.savez(fh, xsec_flat=np.ones(4), sumw2_flat=np.zeros(4),
+                         **{f"edges_{a}": e for a, e in zip(F.AXES, edges)},
+                         shape=np.asarray([len(e) - 1 for e in edges]), meta_json=np.asarray(json.dumps(meta)))
+            return p
+
+        c = {"eavail_definition": self.cfg["eavail_definition"], "vertices": {}}
+        for name, spec in self.slots().items():
+            m = self.meta(spec["path"])
+            if C.own_label(m) is None:
+                pre = write("pre-" + Path(m["pre_fix_product"]["path"]).name, self.meta(m["pre_fix_product"]["path"]))
+                m = {**m, "pre_fix_product": {**m["pre_fix_product"], "path": str(pre),
+                                              "sha256": hashlib.sha256(pre.read_bytes()).hexdigest()}}
+            p = write(Path(spec["path"]).name, m)
+            s = {"label": spec["label"], "path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+            if name == "reference":
+                c["reference"] = s
+            else:
+                c["vertices"][name.split(" ", 1)[1]] = s
+        cp = d / "config-139.json"
+        cp.write_text(json.dumps(c))
+        rc, text = run(C.main, ["--config", str(cp)])
+        self.assertEqual(rc, 0, text)
+        self.assertIn("PASS: 4 predictions", text)
+        self.assertEqual([x.split(":")[0] for x in text.splitlines() if "by provenance" in x], ["[C-DEF] vertex gibuu"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -58,6 +58,12 @@ the parent must be at its pin.
   The job exits 3 unless the reference and every vertex carry exactly one E_avail pion mass in their own label,
   0.13957, and the config's sha256. The label is read exactly as `binding-f0-ratios/f0_ratio139.read_prediction`
   reads it.
+  - **The provenance route (DIR-RULING-2K-CDEF-PROVENANCE-1218, 2026-12-18).** Job 63390091 FAILED 3:0 here because order
+    3's flux-fixed GiBUU product has no `definitions` in its meta (`gen5d_flux_supplement.py` cmd_gibuu; KI-150). A
+    product with no label at all now passes only if ALL hold: its meta is schema `gen5d-fluxfix-gibuu/v1`; it names
+    `pre_fix_product` {absolute path, 64-hex sha256}; that file re-hashes to the sha256 on disk; and the pre-fix
+    product's own label names exactly one mass, 0.13957. Anything else exits 3, and a product's own label (empty,
+    malformed, 135 or two masses) is never rerouted. Each routed slot prints its pre-fix path and sha256 in job.out.
 - **E5:** both steps read `--config "$CFG"`.
 - **E6: ratios only** (DIR-RULING-2K-RATIOS-ONLY-20261214). On the 5D npz, `pvl_cells.py:66-71` refuses unless the
   support rule gives exactly s5p's 39 EW and s5c's 109 J cells. Those sets were made at 135, and no 139 record tests
@@ -105,6 +111,13 @@ The 135 config and the PV ladder's code are untouched.
   happens before any config line, C-DEF or inventory. The test skips on a host that has the hook.
 - **C-DEF:** all-139 passes; a 135 vertex, an unlabeled prediction, a sha256 mismatch and a non-139 config each
   refuse with exit 3.
+- **C-DEF provenance route (CDefProvenance):** the route passes and is logged once. Each of these refuses with exit 3:
+  pre_fix_product missing or malformed, a sha mismatch, an absent pre-fix file, a pre-fix label with 0.135, two masses, an
+  empty or absent label, another schema, an own label of any kind, and a non-finite or misshapen product.
+- **Real inputs (RealInputs, the L01 pre-flight):** C-DEF's label rule runs on the COMMITTED order 3 r11 metas for all
+  four slots of the committed config-139. Each slot is found through config-139's own receipt record. Three pass by
+  their own label and GiBUU by provenance, and the pre-fix sha256 is checked against order 3's receipt. End to end,
+  `main` runs on the real metas, with only the paths and digests that need NERSC's bytes rewritten.
 
 ## Stage 2: the prep job's connect, derived (`make_connect_2k.py`)
 

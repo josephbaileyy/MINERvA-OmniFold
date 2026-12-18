@@ -40,7 +40,8 @@ BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundEr
 TARGETS = {"connect": ("make_connect_2k.py", "test_connect_2k.py"),
            "prep": ("make_prep139.py", "test_binding_2k.py"),
            "prep_sh": ("sbatch_pvl_prep139.sh", "test_binding_2k.py"),
-           "config": ("make_pvl_config139.py", "test_binding_2k.py")}
+           "config": ("make_pvl_config139.py", "test_binding_2k.py"),
+           "cdef": ("check_def139_inputs.py", "test_binding_2k.py")}
 ALLOWED_SKIPS = {"test_committed_connect_is_the_derivation"}     # until config-139.json is committed
 WRAPPER = r"""
 import json, sys, unittest
@@ -211,6 +212,28 @@ M = [
     ("config", "RECEIPT_NESTED_SLOT", "gen5d_fluxfix/[^/]+\\.npz$", "gen5d_fluxfix/.+\\.npz$",
      "test_nested_products_are_not_slots"),
     ("config", "RECEIPT_ANY_SUBTREE", "/(gen5d|gen5d_fluxfix)/(.+)$", "/([^/]+)/(.+)$", "test_receipt_refusals"),
+    # --- C-DEF's provenance route (DIR-RULING-2K-CDEF-PROVENANCE-1218): each condition, the route's log, the pre-flight
+    ("cdef", "CDEF_ANY_SCHEMA", '    if meta.get("schema") != FLUXFIX_SCHEMA:', "    if False:",
+     "test_other_schema_has_no_route"),
+    ("cdef", "CDEF_PF_CHECK_OFF", "    if not (isinstance(pf, dict)", "    if False and (isinstance(pf, dict)",
+     "test_pre_fix_product_missing"),
+    ("cdef", "CDEF_PF_RELATIVE_OK", ' and pf["path"].startswith("/")', "", "test_pre_fix_product_malformed"),
+    ("cdef", "CDEF_PF_ANY_SHA_TEXT", 're.fullmatch(r"[0-9a-f]{64}", pf["sha256"])', 'pf["sha256"]',
+     "test_pre_fix_product_malformed"),
+    ("cdef", "CDEF_NO_REHASH", '    if pre["sha256"] != pf["sha256"]:', "    if False:", "test_sha_mismatch"),
+    ("cdef", "CDEF_PRE_MASS_UNREAD", '"mass_text": pre["mass_text"],', '"mass_text": WANT,', "test_pre_fix_label_135"),
+    ("cdef", "CDEF_EMPTY_OWN_LABEL_REROUTED", "if own_label(load(path)[1]) is None", "if not own_label(load(path)[1])",
+     "test_an_own_label_is_never_rerouted"),
+    ("cdef", "CDEF_ROUTE_NOT_LOGGED", "{pred['sha256']}{pred['via']}\")", "{pred['sha256']}\")",
+     "test_the_provenance_route_passes_and_is_logged"),
+    ("cdef", "CDEF_ROUTE_NO_FINITE", "    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(w2)) and np.all(w2 >= 0)):",
+     "    if False:", "test_a_broken_product_is_refused_on_the_route"),
+    ("cdef", "CDEF_ROUTE_NO_SHAPE",
+     "    if len(shape) != 5 or tuple(len(e) - 1 for e in edges) != shape or x.size != math.prod(shape) or w2.size != x.size:",
+     "    if False:", "test_a_broken_product_is_refused_on_the_route"),
+    ("cdef", "CDEF_ALWAYS_PROVENANCE", "if own_label(load(path)[1]) is None", "if True", "test_all_139_passes"),
+    ("cdef", "CDEF_SCHEMA_NOT_ORDER3S", 'FLUXFIX_SCHEMA = "gen5d-fluxfix-gibuu/v1"', 'FLUXFIX_SCHEMA = "gen5d-fluxfix-gibuu/v2"',
+     "test_four_slots_each_pass_by_label_or_by_provenance"),
     # --- the launcher: E6 ratios only, E7 activation, E8 status, --check
     ("prep", "E6_OFF_IN_THE_DERIVATION", '"    for step in ratios; do   # ratios only',
      '"    for step in cells ratios; do   # ratios only', "test_committed_launcher_is_the_derivation"),
