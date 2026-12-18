@@ -876,5 +876,53 @@ class ReadOne(Base):
                          vl.SHARED_REQUIRED)
 
 
+# DIR-RULING-RELEASE-B-GAP-1218 (director 2026-12-18): the release class verifier's (B) branch needs a caller-pinned
+# --input-table (ensemble-class-inputs/1), and run() passes none yet, so every LL5D class refuses (rc 2) and no LL5D (B)
+# verdict is possible. These tests need that verdict; ens-build's caller PR (D02, PR:head 2026-12-19T18:00Z) builds the
+# table and removes this list. BGapRefusal asserts the refusal meanwhile.
+B_GAP_BLOCKED = (
+    ("Clean", "test_a_clean_class_passes_with_every_count"),
+    ("Clean", "test_class_gate_accepts_the_record"),
+    ("Clean", "test_main_prints_the_summary_and_the_scope_limit"),
+    ("Clean", "test_main_takes_a_pw_reached_through_an_ancestor_symlink"),
+    ("Clean", "test_run_records_the_bytes_it_wrote"),
+    ("Clean", "test_the_record_carries_class_gates_fields_and_the_scope_limit"),
+    ("Clean", "test_the_summary_prints_only_clauses_that_apply"),
+    ("ReadOne", "test_no_main_record_at_all_is_incomplete"),
+    ("Verdicts", "test_a_changed_product_fails_c_complete"),
+    ("Verdicts", "test_a_failed_or_missing_side_control_fails"),
+    ("Verdicts", "test_a_failed_rerun_fails"),
+    ("Verdicts", "test_a_launch_code_set_without_the_shared_floor_fails_c_samecode"),
+    ("Verdicts", "test_a_member_whose_driver_check_failed_fails"),
+    ("Verdicts", "test_a_missing_main_task_is_incomplete"),
+    ("Verdicts", "test_a_missing_rerun_result_fails_the_member"),
+    ("Verdicts", "test_a_rerun_against_another_reference_fails"),
+    ("Verdicts", "test_a_rerun_of_another_product_fails"),
+    ("Verdicts", "test_a_rerun_of_two_products_fails"),
+    ("Verdicts", "test_a_rerun_whose_remade_sha_is_not_the_product_fails"),
+    ("Verdicts", "test_a_rerun_with_an_extra_member_fails"),
+    ("Verdicts", "test_a_side_file_with_another_code_set_fails_c_samecode"),
+    ("Verdicts", "test_a_stat_member_held_to_truth_controls_fails"),
+    ("Verdicts", "test_a_symlinked_rerun_result_fails_the_member"),
+    ("Verdicts", "test_a_witness_on_its_members_node_fails_c_repeat"),
+    ("Verdicts", "test_an_xtrue_member_without_its_truth_controls_fails"),
+    ("Verdicts", "test_each_driver_field_is_required"),
+    ("Verdicts", "test_side_controls_that_did_not_pass_fail"),
+    ("Verdicts", "test_two_done_markers_in_one_attempt_fail_the_member"),
+)
+for _cls, _name in B_GAP_BLOCKED:
+    _owner = globals()[_cls]
+    setattr(_owner, _name, unittest.skip("refuses until ens-build's LL5D input-table caller PR (DIR-RULING-RELEASE-"
+                                         "B-GAP-1218)")(getattr(_owner, _name)))
+del _cls, _name, _owner         # a module-level TestCase name would be loaded as a second copy of that class
+
+
+class BGapRefusal(Base):
+    def test_a_clean_set_refuses_until_its_caller_pins_an_input_table(self):
+        # the verifier's own reason ("a (B) class needs --input-table ...") is asserted end to end by
+        # test_verify_guard_ll5d.RealCallee; here, the first class run() hands it refuses
+        self.refused("the class verifier refused LL5D toys (rc 2)")
+
+
 if __name__ == "__main__":
     unittest.main()
