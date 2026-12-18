@@ -58,7 +58,9 @@ def m(mid, target, what, old, new):
 #:   unless every row is OK, and NB is the row count of the same file (the queue's rows are checked == QN just before)
 #: - (DIR-RULING-T0-FULL-SHAPE-1218) dropping the connect's TimeLimit clause (300 + 1.15 x worst + 600 <= 4200) or
 #:   raising its 4200: at CAP_LEFT 7.2 the cap clause (1.15 x worst <= 0.9 node-h = 3240 s) is the stricter one
-#:   (3240 < 4200 - 900 = 3300), so the TimeLimit clause never decides; gotl lowers it to 2700 instead, which does
+#:   (3240 < 4200 - 900 = 3300), so the TimeLimit clause never decides; gotl lowers it to 2700 instead, which does.
+#:   (a) would bind only at CAP_LEFT >= 22/3 = 7.3333 (cap per node 3300 s, where (a) and (b) coincide); above that the
+#:   job's fits() at T0, clause (c), refuses the cap, so under (c) the TimeLimit clause can tie but never bind alone
 #: (id, file, what it breaks, ((old, new), ...)): each old occurs exactly once in its file
 MUTANTS = [
     # the launcher: refusals before any contact

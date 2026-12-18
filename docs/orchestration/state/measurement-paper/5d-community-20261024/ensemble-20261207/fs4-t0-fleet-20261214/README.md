@@ -212,7 +212,9 @@ readout, and the reprice failed (rc 8). The director's ruling: 8 exclusive nodes
   smoke rate (0.7398 node-h on the A2 receipt). The gate: (a) 300 + 1.15 x worst + 600 ≤ 4200 s (the ruling);
   (b) 1.15 x worst ≤ 0.9 node-h, the per-node cap the job's own per-task gate stops at; (c) the cap ≤ 4200 − 900 s,
   the job's fits() at T0. (b) and (c) are the job script's STOP conditions at M, so a full that failed either would
-  stop mid-run. At CAP_LEFT 7.2, (b) is the binding clause (worst ≤ 0.7826). Reserve = cap = 8 x 70/60 = 9.3333.
+  stop mid-run. At CAP_LEFT 7.2, (b) is the binding clause (worst ≤ 0.7826). (a) would bind only at CAP_LEFT ≥ 22/3
+  = 7.3333 (3300 s per node, where (a) and (b) coincide), and above that (c) refuses the cap; so (a)'s mutant is
+  equivalent at 7.2 (accepted, the director, 2026-12-18). Reserve = cap = 8 x 70/60 = 9.3333.
 - **Launcher.** The full-go gate reads `worst_node_nodeh` and checks (a) and (b) (`300 + 1.15 * x * 3600 + 600 <=
   4200 && 1.15 * x <= 0.9`); the record must be schema 2 with the ruling's name under its passing gate.
 - **No second smoke.** The queue at M and the per-row work are unchanged, so the smoke's measured rates carry over.
