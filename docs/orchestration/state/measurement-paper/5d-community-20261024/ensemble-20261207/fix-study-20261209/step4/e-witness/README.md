@@ -18,7 +18,7 @@ the E1 edges are read in place, and the root-leaf check runs inside the job.
   - the director's GO.
 - **Reviews and tests:** LR's owner read (2026-12-15) passed the package with one required fix (the lanes'
   environments), made together with LR's two minors. LR's scoped re-read passed ("PASS WITH MINOR … nothing blocks"),
-  and its wording residuals are fixed. Tests pass (56 and 49), and every mutant is killed (job 93/93, driver 74/74 plus the three QOS mutants pending an ops slot;
+  and its wording residuals are fixed. Tests pass (56 and 49), and every mutant is killed (job 93/93, driver 77/77 with the three QOS mutants of run 5;
   see "Tests and mutants").
 - No NERSC action happens without the director's GO.
 
@@ -261,6 +261,8 @@ cd <this dir>
 Mutant receipts (fleet, serial, nice 19, under ops slots):
 
 Run 1 (ffbce7bd, 2026-12-15 03:02-03:21Z, ops GO-combined): `mutants-run1-e.txt` 67/69 killed, `mutants-run1-fleet.txt` 67/74 killed, `mutants-run1-arm.txt` the arm log. The 9 survivors were test gaps, fixed in the tests of the commit after ffbce7bd (job guards now assert their own message; the stdin test's stub was `cat` under `env -i PATH=$JPATH`, not found, so it read nothing). Run 2 (4e3f49e9, 06:33-06:35Z, ops GO, scoped `--only` to the 9): `mutants-run2-e.txt` 2/2 killed, `mutants-run2-fleet.txt` 7/7 killed, `mutants-run2-arm.txt`; each killed by the test written for it. Totals: 69/69 and 74/74. LR's owner read (2026-12-15, at e43b64d9) asked for one MAJOR and two MINOR fixes, all taken in the commit after e43b64d9, with 24 new mutants (93 in all). Run 3 (89fd1dee, 08:54-09:11Z, ops GO): `mutants-run3-e.txt` 92/93 killed, `mutants-run3-fleet-baseline.txt` the driver baseline (48 = 48, no driver code changed), `mutants-run3-arm.txt`. The survivor `node-e1-after` (node.txt's e1 record without the exports after the setup) was a test gap: `env -i` already set PYTHONNOUSERSITE, so `user_site False` showed with or without the re-export. The fixture setup now unsets PYTHONNOUSERSITE, as a site setup might, so only the re-export brings it back. Test-only. Run 4 (1fb56840, 11:32-11:33Z, ops GO, `--only node-e1-after` after the baseline, census 56 = 56): `mutants-run4-e.txt` 1/1 killed by test_each_lane_runs_under_its_references_environment, `mutants-run4-arm.txt`. Totals: job 93/93, driver 74/74.
+
+Run 5 (882c409d, 2026-12-18 09:54:13-09:55:24Z, dev-scale per ops, `--only qos-dropped,qos-gpu-debug,qos-after-script`): `mutants-run5-fleet-qos.txt` baseline 49 = 49 PASS, 3/3 killed, each by test_no_sbatch_argument_requests_gpu_debug and test_submit_sends_the_job_and_reads_it_back (DIR-RULING-EW-QOS-B-1218). Driver total 77/77.
 
 LR's three planted-meta refusals and the mutants that each one kills:
 - an extra E1 root leaf: `roots-e1-any`;
