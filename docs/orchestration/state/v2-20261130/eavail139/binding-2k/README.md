@@ -201,7 +201,7 @@ independently, from the launcher's python targets and their import closure.
 
 ### Tests (`test_connect_2k.py`, output in `tests-connect.txt`)
 
-57 tests, fleet only. They run the REAL generated connect from a sparse clone with a bare local origin, a throwaway CA
+63 tests (2026-12-18), fleet only. They run the REAL generated connect from a sparse clone with a bare local origin, a throwaway CA
 cert, and a stub `ssh` that hashes the clone's files and a local mirror of the job root. The fetch's remote listing,
 and its remote tar (unless a case supplies a canned tar), run FOR REAL on that mirror: the stub executes the connect's
 own remote command with the job root rewritten. No run may exec pmset, ioreg or caffeinate.
@@ -214,6 +214,10 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
   - `--check` refuses CRLF, a symlink and a missing exec bit;
   - `render()` calls the config check, which refuses an untracked receipt, a drifted config and a receipt outside the
     checkout.
+  - KNOWN_ISSUES 153 item (5): once config-139.json is committed, setUpModule renders the connect from the clone's
+    generator and commits it into the clone when it differs from the committed connect, so a `connect` mutant reaches
+    its named test. The baseline asserts that nothing was re-rendered (`test_the_clone_connect_was_not_rerendered`);
+    the repo file's own drift stays with `test_committed_connect_is_the_derivation`.
 - **Submit:** usage and check-only make no call; the good submit's exact `sbatch` argv, its `--test-only` stdin
   equal to the launcher, and its log row; call order; the canonical and purge lists equal the inputs `pvl_ratios.py`
   reads (no bkg, no root); an existing root refuses before any submit; canonical, purge-margin, remote-digest, fence

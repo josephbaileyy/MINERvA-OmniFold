@@ -561,6 +561,12 @@ class TestDerivation(unittest.TestCase):
         rc = MC.main(["--check", str(HERE / CONNECT)])
         self.assertEqual(rc, 0)
 
+    def test_the_clone_connect_was_not_rerendered(self):
+        # D03 (director, KI-153 (5)): without a mutant, setUpModule's render equals the clone's committed connect, so
+        # nothing was re-committed. True here means the clone's generator and committed connect disagree, which the
+        # re-render would otherwise paper over (a connect mutant makes it True, as it should).
+        self.assertFalse(SHARED["rerendered"], "setUpModule re-rendered the connect: generator and committed differ")
+
 
 class TestSubmit(RigCase):
     def submit(self, r, *extra):
