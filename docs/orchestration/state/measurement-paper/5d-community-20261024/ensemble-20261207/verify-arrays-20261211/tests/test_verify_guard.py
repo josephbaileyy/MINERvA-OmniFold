@@ -269,9 +269,9 @@ def writable(p):
 
 
 def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120, during=None, closed=False,
-              argv=None):
+              argv=None, path="/usr/bin:/bin"):
     """closed: stdout and stderr are the write end of a pipe whose read end is already closed (every write EPIPEs)"""
-    env = {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp")}
+    env = {"PATH": path, "HOME": os.environ.get("HOME", "/tmp")}
     if env_plan:
         env["VG_PLAN"] = str(env_plan)
     out = err = subprocess.PIPE
@@ -1156,7 +1156,7 @@ def main(argv=None):
             fh.write("# stub\n")
     ms, rs = sha(man), sha(rep)
     r = PLAN["roster"]
-    want = ["python3", "-I", "-B", str(RVER), "--kind", "A", "--class", "laterals", "--manifest", str(man),
+    want = ["python3", "-I", "-B", str(RVER), "--kind", "A", "--class", r["key"], "--manifest", str(man),
             "--expect-manifest-sha256", ms, "--root", pw, "--roster-139", str(REPO / r["rel"]),
             "--expect-roster-sha256", r["sha256"], "--definition", "139", "--expect-input-manifest-sha256",
             r["inputs"], "--repeats", str(rep), "--expect-repeats-sha256", rs, "--report", str(out / "class-verify.json")]
@@ -1183,6 +1183,7 @@ def main(argv=None):
     out = Path(a["--report"]).parent
     pr = PLAN.get("rver", {})
     rel = Path(a["--roster-139"]).relative_to(REPO).as_posix()
+    note(out, "path-env", os.environ.get("PATH", ""))
     for c in pr.get("calls", [{}]):
         args = ["git", "-C", str(REPO.resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--", rel]
         if "argv_drop" in c:
@@ -1225,7 +1226,7 @@ class RosterSandbox(unittest.TestCase):
     """DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218 on the guard's real bytes: a roster-keyed class (laterals139) in a sandbox
     CLONE (a real `git init` whose root is the guard's ENS.parents[5]), with stub callees. The roster verifier stub
     makes read_tracked's exact call; plan keys vary it."""
-    CLS = "laterals139"
+    CLS, KEY = "laterals139", "laterals"
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -1271,12 +1272,13 @@ class RosterSandbox(unittest.TestCase):
     def go(self, during=None, **kw):
         doc = {"product": str(self.pw / "main" / "task-0" / "x.npz"), "product_npy": "/nonexistent.npy",
                "out": str(self.out), "pw": str(self.pw),
-               "roster": {"rel": ROSTER_REL, "sha256": self.table["roster"]["sha256"],
-                          "inputs": self.table["input_manifest"]["sha256"]}}
+               "roster": {"rel": ROSTER_REL, "sha256": self.table["roster"].get("sha256"),
+                          "inputs": self.table["input_manifest"].get("sha256"), "key": self.KEY}}
+        path = kw.pop("path", "/usr/bin:/bin")
         doc.update(kw)
         self.plan_path.write_text(json.dumps(doc))
         self.rc, self.so, self.se = run_guard(self.guard, self.pw, self.vdir, self.plan_path, cls=self.CLS,
-                                              during=during)
+                                              during=during, path=path)
         gj = self.out / "guard.json"
         self.rec = json.loads(gj.read_text()) if gj.is_file() else None
         return self.rc
@@ -1294,6 +1296,7 @@ class RosterSandbox(unittest.TestCase):
         out = (self.out / "git-out").read_bytes()
         self.assertEqual((run["rc"], run["stdout_bytes"], run["stderr_bytes"]), (0, len(out), 0))
         self.assertIn(ROSTER_REL.encode(), out)                   # the child really listed the tracked roster
+        self.assertEqual((self.out / "path-env").read_text(), os.path.dirname(g["git_found"]))   # one place to look
         self.assertTrue(g["clone_unchanged"])
         self.assertEqual(g["clone_before"], g["clone_after"])
         self.assertEqual(self.rec["verifier"], str(self.guard.parent.parent / "class-verifier-20261209" /
@@ -1357,7 +1360,15 @@ class RosterSandbox(unittest.TestCase):
             if wait_for_file(self.out / "ready"):
                 (self.repo / ".git" / "planted").write_text("x")
             (self.out / "go").write_text("1")
-        for why, fn in (("the index mtime", touch_index), ("a new name in .git", add_name)):
+        def rewrite_index_keep_mtime():
+            if wait_for_file(self.out / "ready"):
+                idx = self.repo / ".git" / "index"
+                st = os.lstat(idx)
+                idx.write_bytes(idx.read_bytes() + b"\0")
+                os.utime(idx, ns=(st.st_atime_ns, st.st_mtime_ns))
+            (self.out / "go").write_text("1")
+        for why, fn in (("the index mtime", touch_index), ("a new name in .git", add_name),
+                        ("the index bytes, mtime restored", rewrite_index_keep_mtime)):
             with self.subTest(why):
                 self.tearDown()
                 self.setUp()
@@ -1392,7 +1403,11 @@ class RosterSandbox(unittest.TestCase):
     def test_a_bad_table_refuses_before_the_hook(self):
         for why, edit in {"definition 135": lambda t: t.__setitem__("definition", {"def": "135"}),
                           "a .. roster path": lambda t: t["roster"].__setitem__("path", ROSTER_REL + "/../../x.tsv"),
-                          "another class": lambda t: t.__setitem__("class", "periods139")}.items():
+                          "another class": lambda t: t.__setitem__("class", "periods139"),
+                          "an absolute roster path": lambda t: t["roster"].__setitem__("path", "/" + ROSTER_REL),
+                          "a roster digest not hex": lambda t: t["roster"].__setitem__("sha256", "r" * 64),
+                          "no input digest": lambda t: t["input_manifest"].pop("sha256"),
+                          "no definition": lambda t: t.pop("definition")}.items():
             with self.subTest(why):
                 self.tearDown()
                 self.setUp()
@@ -1401,6 +1416,24 @@ class RosterSandbox(unittest.TestCase):
                 self.go()
                 self.assertEqual(self.rc, 2, self.so + self.se)
                 self.assertFalse(self.out.exists())
+
+    def test_a_table_not_at_the_preflights_digest_refuses(self):
+        pre = json.loads((self.pw / "preflight" / "preflight.json").read_text())
+        pre["table"]["sha256"] = "0" * 64
+        (self.pw / "preflight" / "preflight.json").write_text(json.dumps(pre))
+        self.go()
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        self.assertIn("not at its sha256", self.se)
+        self.assertFalse(self.out.exists())
+
+    def test_a_git_found_by_a_relative_path_refuses(self):
+        rel = self.t / "relbin"
+        rel.mkdir()
+        os.symlink("/usr/bin/git", rel / "git")
+        self.go(path="relbin:/usr/bin:/bin")                     # run_guard's cwd is the PW's parent, self.t
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        self.assertIn("not on PATH as an absolute path", self.se)
+        self.assertFalse(self.out.exists())
 
     def test_a_non_roster_class_still_refuses_every_launch(self):
         """universes (a release class) gets no admission: GIT_ALLOW stays empty, and the stub's launch is refused"""
@@ -1428,6 +1461,22 @@ class RosterSandbox(unittest.TestCase):
         start = src.index("ROSTER_CLASSES = {")
         guard_map = eval(src[start + len("ROSTER_CLASSES = "):src.index("}", start) + 1])   # a literal dict
         self.assertEqual(guard_map, cm.ROSTER_CLASSES)
+
+
+class RosterSandboxSpacedKey(RosterSandbox):
+    """The admitted launch again with setA139 (--class "C_stat set A"): the printed line is shlex.join, which a plain
+    join would not equal."""
+    CLS, KEY = "setA139", "C_stat set A"
+    test_any_other_launch_is_refused = test_a_launch_while_the_callees_load_is_refused = None
+    test_a_changed_clone_is_a_stop = test_a_failing_child_is_recorded_and_refused = None
+    test_a_clone_config_that_can_run_code_refuses_before_any_callee = test_the_argv_must_be_the_guards_own = None
+    test_a_bad_table_refuses_before_the_hook = test_a_non_roster_class_still_refuses_every_launch = None
+    test_the_guard_and_the_hook_name_the_same_classes = test_a_table_not_at_the_preflights_digest_refuses = None
+    test_a_git_found_by_a_relative_path_refuses = None
+
+    def test_the_line_is_shell_quoted(self):
+        self.assertEqual(self.go(), 0, self.so + self.se)
+        self.assertIn("--class 'C_stat set A'", self.so)
 
 
 class RealRosterLaunch(RosterSandbox):
