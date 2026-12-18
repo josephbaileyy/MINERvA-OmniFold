@@ -1,6 +1,6 @@
 # S3 ruling 1 producer: GENIE v3 tunes on R00–R15 (s3-tunes16-20261217)
 
-Owner: tier3-design. Status: **producer and tests on synthetic fixtures (22 tests OK). The real npz are committed (#2294); the run on them is below.**
+Owner: tier3-design. Status: **RUN on the real npz 2026-12-18 (`tunes16-run-20261218T042831Z.json`); 22 tests OK. Step 4 stays CLOSED.**
 The real npz come from the CFS copy by a separate fetch package (route A, its own GO and window). Nothing here has
 connected to NERSC or opened a data file.
 
@@ -73,7 +73,11 @@ python3 -I -B s3_tunes16.py --repo <repo> --npz ar23=<path> --npz g18=<path> --o
 
 ## Still to do
 
-1. The CFS npz fetch package (route A, ported from `../f1-copy-20261215/connect_f1_copy.sh`): PR:head 2026-12-19T12:00Z.
+1. DONE 2026-12-18: the CFS npz fetch (`../s3-npz-fetch-20261217/`, #2281; DIR-GO-S3NPZFETCH-20261218); npz in #2294.
 2. The declaration paragraph (step 3): post hoc, descriptive, not in the family. It names the shared SuSAv2 2p2h
    overlap (G21_11b shares AR23's) and records option (ii) as an optional upgrade.
-3. The run on the real npz after the fetch, committed before it is read beside anything.
+3. DONE 2026-12-18: the run on the committed npz at 9f0fa945, rc 0 at 04:28:31Z: `tunes16-run-20261218T042831Z.json`
+   (sha256 203b09f8) and its console, committed unread at 588e2a98. Read after commit: for each tune the 16 cells sum to
+   its grid total and the unreported part is 0. An earlier run (02:31:11Z, scratch copies) could not be committed, since its
+   JSON named the npz by bare filename only; it was not read and is superseded (sha256 2f57d4c8, kept out of the tree).
+   Not put beside any data value: step 4 is CLOSED until gate (a).
