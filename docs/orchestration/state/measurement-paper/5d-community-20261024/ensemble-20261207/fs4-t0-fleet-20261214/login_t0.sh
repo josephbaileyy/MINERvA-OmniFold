@@ -3,7 +3,8 @@
 # `bash -s <mode> <M>` on a NERSC login node. The 12-10 CHAIN-PLAN bodies (C1 deploy, C2 queue, C3 smoke, F1 full) made
 # into gates, at ruling C's terms (step4/t0-fix/README.md) and STEP-A-PLAN.md's: the NEW root fs4-20261210b and its
 # deploy, the queue's 15 sums, the three input pins; smoke = GPU debug, 2 nodes, 00:30:00 with CAP_LEFT 0.60 and the F0b
-# product; full = GPU regular, 8 nodes, 00:45:00, CAP_LEFT 4.0 (DIR-ORDER-T0-GPU-REBIND-20261215: SB with each mode's
+# product; full = GPU regular, 8 nodes, 01:10:00, CAP_LEFT 7.2 (DIR-RULING-T0-FULL-SHAPE-1218, from the A2 smoke's measured
+# GPU rates; was 00:45:00 and 4.0) (DIR-ORDER-T0-GPU-REBIND-20261215: SB with each mode's
 # -N and -q overrides the job script's CPU header; Slurm reads back gpu_debug / gpu_regular, Features=gpu&a100 on m3246_g).
 # A2 (DIR-RULING-T0-A2-20261217): Features is read as Perlmutter prints it (gpu&a100, the A1 smoke's receipt), and the
 # smoke and full modes first pass a pscratch quota gate (space and inodes) for their declared NEED.
@@ -320,8 +321,8 @@ full)
   pins_ok "$NPZ" "$NPZ_SHA" "$BKG" "$BKG_SHA"
   quota_ok "$FULL_NEED_B" "$FULL_NEED_I"
   none_queued
-  submit fs4_t0_full gpu_regular 8 00:45:00 "${SB[@]}" -N 8 -q regular --time=00:45:00 --job-name=fs4_t0_full \
-    --output="$OUT/%x_%j.out" "$D/nd-unfolding/sbatch_fs4_t0.sh" full "$D" "$M" "$OUT" 4.0 gpu_regular 00:45:00
+  submit fs4_t0_full gpu_regular 8 01:10:00 "${SB[@]}" -N 8 -q regular --time=01:10:00 --job-name=fs4_t0_full \
+    --output="$OUT/%x_%j.out" "$D/nd-unfolding/sbatch_fs4_t0.sh" full "$D" "$M" "$OUT" 7.2 gpu_regular 01:10:00
   echo "FULL-OK M=$M" ;;
 esac
 echo "end=$(date -u +%FT%TZ)"

@@ -1,0 +1,31 @@
+read-roster139b-2 DISPOSITIONS (fs4-readout, 2026-12-18). This was the LAST read on this PR; each finding closes
+with a STOP test and a mutant (director, DIR-OK-CLASSVERIFY-B-MUTRUNNER-2). Fixed in the commit that adds this file.
+Each STOP test below was run against the dea16d26 module first and failed there (4 errors).
+
+BLOCKER 1 (false refusal of a genuine relative or --opt=VALUE argv input, and the --out value taken for an input):
+  FIXED in check_inputs_b.
+  - Each argv token is read as its value (the --opt=VALUE form split at "=").
+  - The --out value is skipped.
+  - An absolute value must be a recorded key.
+  - A relative value must be the component-wise suffix of a recorded key (the wrapper resolved it in its own
+    cwd), and a ".." component fails.
+  STOP tests (B_InputsBindTheArgv):
+  - test_a_relative_argv_input_recorded_under_its_abspath_passes;
+  - test_the_opt_equals_form_is_read_as_its_value (passes when recorded, fails when not);
+  - test_the_out_value_is_never_an_input.
+  Also: test_a_relative_argv_input_not_recorded_fails, test_a_dotted_relative_argv_input_fails,
+  test_an_absolute_argv_input_not_recorded_fails. The T4 relative subtest that could fail at the hash check is
+  replaced by a recorded-relative-KEY case (B60).
+  Mutants: B47 (re-anchored to the refusal), B55, B56, B57, B58, B59, B60.
+BLOCKER 2 (the namespace copy dropped class-level attributes): FIXED. with_b_defaults uses copy.copy (class and
+  class attributes kept) and sets only the absent (B) options. STOP test:
+  B_NamespaceDefaults.test_a_namespace_subclass_keeps_its_class_attributes, which also checks that the caller's
+  object is unchanged and that a given --kind is kept. Mutants: B51, B61, B62.
+MINOR (mutant isolation):
+  - B33/B47: B60 isolates the recorded-key isabs guard, and B55/B57 isolate each argv branch.
+  - B45 now leaves zero --out to the IndexError path and isolates "several --out".
+  - The witness marker re-read and its uniqueness check are REMOVED: witness_product now uses the path the release
+    check_witness already bound (the witness's dir + the member's name), read at the row's digest by
+    check_product_b. T1 proves the path (its witness passes), and B50 removes the check.
+  - B43 (CLI-equivalent, killed by T4 directly) and B32 (diagnostic) are NOTED and kept.
+Disposition checks: the reader confirmed 4.1, 1.3, 1.5, 3, 1.4, 4.2, 5, 6 and 7 closed ("none").

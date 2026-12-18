@@ -692,6 +692,7 @@ install_current_fig MEFHC_5iter_xsec_paper_pt_slices.pdf     f2cba70af0f884db82c
 # layered (2026-11-30): overridden later in this run by install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf (5ca16fdee4237a6b...), the legend without "published" (note-figpub-20261130)
 install_current_fig MEFHC_5iter_xsec_paper_pz_slices.pdf     df8c59e9a22014fae02724d9cadaeb92e47c81e004a7186ed391b0139ee8cf19
 install_current_fig migration_resolution.pdf                 63d7073a377e6e583f94885193f8c98e34f41cb46d3d091a6e0625a40b4bf205
+# layered (2026-12-17): overridden later in this run by install_current_fig mode_decomp_mec_eavail_central.pdf (cfbbfd7543f45cad...), the ratio panel (note-q13-fig8-20261216)
 install_current_fig mode_decomp_mec_eavail_central.pdf       474e918bbdf8b6ab14f754142d3d9a12fda0838d1383cb2b3d12cbfe260be14e
 # layered (2026-11-29): overridden later in this run by install_current_fig negweight_ratio_2d.pdf (612376f80a1a2de2...), the log-p_parallel redesign (note-fig12-logpz-20261129)
 install_current_fig negweight_ratio_2d.pdf                   aacd20a242a836960bfbc001c4682805740d088bd2b7c5aa304d46d165a63a6e
@@ -783,6 +784,21 @@ install_current_fig q3_excess_projection.pdf                 f487bd52811b8cad600
 # keeps the figure and its producer.
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q12-fig2-20261212/figs"
 install_current_fig paper_fig_bkg_residual.pdf               588a9eb2ee2a56429e767888b220042a7a23f2c1f7cf0ff815bbfba2763ca222
+# 2026-12-18 (Ben's review, Joseph-approved; integrated from Overleaf cbc965cf by director-note): Fig. control
+# relabels the data series "MINERvA open data" and drops the grey in-figure note "Wide final intervals are compressed".
+# The text layer differs from 2f90b1a2 in exactly those two strings; page size unchanged. The producer change is
+# nd-unfolding/make_control_plots.py (record make_control_plots.patch). Record: note-fig1-ben-20261218/README.md.
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig1-ben-20261218/figs"
+install_current_fig control_plots.pdf                        7977a8face36935bf30ceb0dcca0022e8ba07b53e1377428be062ed3150b473f
+
+# 2026-12-17 (Q13; director-note's work order, labels B): Fig. modedecomp gains a lower panel, the refined 3D result
+# divided by GENIE and by GENIE + Valencia MEC (the plotted bar tops), points only, from compose_family4's own arrays
+# checked against f_redraw3d.log. Plain 9.3 pt axis labels (the Fig. 2 convention); the caption carries the unit. The
+# figure before Q13 renders pixel-identical from its committed recipe (arm 0). Every text span at least 2 mm at 6.5 and
+# 7.0 in. Record: note-q13-fig8-20261216/README.md (tools/run.sh, tools/make_fig8_ratio.py, tools/checks_q13.py,
+# runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/figs"
+install_current_fig mode_decomp_mec_eavail_central.pdf       cfbbfd7543f45cad7d7e7e86fd1eefe17d806ac34f697e252d531e2890a0e669
 
 echo
 echo "== paper-only vector crops =="

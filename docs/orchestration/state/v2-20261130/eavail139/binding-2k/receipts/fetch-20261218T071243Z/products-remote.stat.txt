@@ -1,0 +1,8 @@
+regular file|1|545333|out/prep/ratios/L-5D-PV/genie_mec.json
+regular file|1|544311|out/prep/ratios/L-5D-PV/genie_mec_sq.json
+regular file|1|526131|out/prep/ratios/L-5D-PV/gibuu.json
+regular file|1|526010|out/prep/ratios/L-5D-PV/gibuu_sq.json
+regular file|1|548970|out/prep/ratios/L-5D-PV/nuwro.json
+regular file|1|548521|out/prep/ratios/L-5D-PV/nuwro_sq.json
+regular file|1|13794448|out/prep/ratios/L-5D-PV/ratios.json
+regular file|1|461744|out/prep/ratios/L-5D-PV/tune_v1.json
