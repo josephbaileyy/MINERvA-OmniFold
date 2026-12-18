@@ -774,8 +774,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: a2122326 (the anchor's). The inventory less the rows the 37 added files source is exactly main's 519 (digest
 #: aa79986e). Power-tested: MISMATCH on each of the 282 tracked paths the package pins and on nothing else, rc 1
 #: (arrays-a-20261210/binding-delta.txt, its periods139 section).
-RECEIPT_BINDING_COUNT = 523
-RECEIPT_BINDING_SHA256 = "daa76da8e1d310290d4a67d800e0cfe943551c50188ff7a6474977182678ca80"
+#: 523 -> 524, digest daa76da8 -> 0bc7adac (2026-12-18, note-exec: Q13, the Fig. 8 ratio panel; re-measured at the
+#: merge of main 164f8fb4, superseding Q13's earlier measurements 516 -> 517 / d0e8e836 on main e32cf894 and
+#: 519 -> 520 / 50ab2134 on main ca2a3e1d). Against main's 523, 1 ADDED, OK, nothing removed or repointed:
+#: note-q13-fig8-20261216/fig8_ratio_data.json binds its input re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's
+#: Q2_LOG_SHA; the producer refuses any other bytes). No other receipt sources that row. The inventory less that
+#: receipt's pairs is exactly main's 523 (digest daa76da8).
+RECEIPT_BINDING_COUNT = 524
+RECEIPT_BINDING_SHA256 = "0bc7adac7ee13ec54e0fa8410951447b55daa7bd45f5852fc5e574f2c7ce0f09"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
