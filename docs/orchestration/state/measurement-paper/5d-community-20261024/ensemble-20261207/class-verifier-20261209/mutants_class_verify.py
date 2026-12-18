@@ -23,6 +23,8 @@ REL = HERE.relative_to(REPO)
 V = "ensemble_class_verify.py"
 R = "class_verify_roster139.py"
 TESTS = ("test_ensemble_class_verify.py", "test_class_verify_roster139.py")
+F = "class_verify_fixfree.py"
+FTESTS = ("test_class_verify_fixfree.py",)     # an F mutant runs this suite only; the baseline runs all three
 
 # V92 moves C-REPEAT ahead of the one-run check: the block as the verifier has it, and reordered.
 V92_BLOCK = '        # One run, one member: no two members may count the same product, side file, column or product identity\n        # (#1899 read 2, BLOCKER 1). Every member sharing one fails.\n        shared = {}\n        for name, row in rows.items():\n            for key in ("product_sha256", "side_sha256", "column_sha256"):\n                if row[key] != "-":\n                    shared.setdefault((key, row[key]), []).append(name)\n        for name, m in report["members"].items():\n            shared.setdefault(("product_identity_sha256", m["product_identity_sha256"]), []).append(name)\n        for (key, _), names in sorted(shared.items()):\n            if len(set(names)) > 1:\n                for name in sorted(set(names)):\n                    report["members"].pop(name, None)\n                    report["failed"].setdefault(name, f"its {key} is also member(s) {sorted(set(names) - {name})}\'s")\n        bind = None\n        if kind == "B":\n            def bind(rep):\n                bind_b(root, rep, a.klass, table[rep["member"]], "the witness\'s run record", witness=True)\n        repeat = c_repeat(root, a, kind, rows, report, cache, bind)    # only members that survived the one-run check\n'
@@ -664,6 +666,136 @@ MUTANTS = [
     ('B54 a (B) witness checked on the (A) path', R,
      '            if kind == "B":\n                run = b_record(root, rep["done"]',
      '            if False:\n                run = b_record(root, rep["done"]'),
+    # the DEF-135 FixFree (B) roster mode (class_verify_fixfree.py; only test_class_verify_fixfree.py runs for these)
+    ('F1 R0: a (B) class taken with --kind A', F,
+     'if a.kind != "B" or kind != "B":', 'if kind != "B":'),
+    ('F2 R0: an (A) class taken with --kind B', F,
+     'if a.kind != "B" or kind != "B":', 'if a.kind != "B":'),
+    ('F3 R0: another definition taken', F,
+     '    if a.definition != DEFINITION:\n', '    if False:\n'),
+    ('F4 R0: the pins not checked for 64 hex', F,
+     '        if not isinstance(getattr(a, opt), str) or not v.HEX64.fullmatch(getattr(a, opt)):',
+     '        if False:'),
+    ('F5 R0: the rerun pin left out of the hex check', F,
+     '        "expect_validation_rerun_sha256")', '        )'),
+    ('F6 R0: the code pins not checked as maps of digests', F,
+     '    if not isinstance(got, dict) or not got or not all(\n            isinstance(k, str) and isinstance(x, str) and v.HEX64.fullmatch(x) for k, x in got.items()):',
+     '    if False:'),
+    ('F7 R0: --repeats without its pin accepted', F,
+     '    if (a.repeats is None) != (a.expect_repeats_sha256 is None):', '    if False:'),
+    ("F8 R0: the caller's namespace changed", F,
+     '    a = copy.copy(a)                                           # the caller', '    pass                                           # the caller'),
+    ('F9 R1: the roster read untracked', F,
+     '        return r.read_tracked(Path(path), digest)', '        return Path(path).read_bytes()'),
+    ('F10 R1: a roster row naming a release product accepted', F,
+     '    if saved:                                                  # R1', '    if False:                                                  # R1'),
+    ('F11 R1: only the members checked for a saved reference', F,
+     '    saved = sorted({f"{s}.npz" for s in r.roster_stems(raw)} & r.release_names(release))',
+     '    saved = sorted(set(members) & r.release_names(release))'),
+    ('F12 R2: a manifest member outside the roster accepted', F,
+     '    if outside:\n', '    if False:\n'),
+    ('F13 R2: missing members not reported', F,
+     '"missing": sorted(set(members) - set(rows))', '"missing": []'),
+    ('F14 R2: C-COMPLETE passes with members missing', F,
+     '{"pass": not report["missing"] and not report["failed"]', '{"pass": not report["failed"]'),
+    ('F15 R3: another mode taken', F,
+     '    if run.get("mode") != "reference-free":\n        raise Incomplete(f"{what}\'s mode is',
+     '    if False:\n        raise Incomplete(f"{what}\'s mode is'),
+    ('F16 R3: a nested reference_sha256 missed', F,
+     '    if r.has_key(run, "reference_sha256"):', '    if "reference_sha256" in run:'),
+    ('F17 R3: two side_files entries taken', F,
+     '    if (not isinstance(sides, list) or len(sides) != 1 or not isinstance(sides[0], dict)',
+     '    if (not isinstance(sides, list) or not isinstance(sides[0], dict)'),
+    ("F18 R3: another member's side_files entry taken", F,
+     '            or sides[0].get("product") != member):', '            ):'),
+    ('F19 R3: the record definition not compared', F,
+     '    want = (("definition", roster_row["definition"]),\n            ("class", a.klass),',
+     '    want = (("class", a.klass),'),
+    ('F20 R3: the record class not compared', F,
+     '            ("class", a.klass),\n            ("writer"', '            ("writer"'),
+    ('F21 R3: the record writer not compared', F,
+     '            ("writer", roster_row["writer"]),\n            ("roster_sha256"', '            ("roster_sha256"'),
+    ('F22 R3: the roster pin in the record not compared', F,
+     '            ("roster_sha256", a.expect_roster_sha256),\n', ''),
+    ('F23 R3: the input pin in the record not compared', F,
+     '            ("input_manifest_sha256", a.expect_input_manifest_sha256),\n            ("roster_rows"',
+     '            ("roster_rows"'),
+    ('F24 R3: roster_rows not compared', F,
+     ',\n            ("roster_rows", [roster_row]))', ')'),
+    ('F25 R3: a writer_argv that is not a list of strings taken', F,
+     '    if not isinstance(argv, list) or not all(isinstance(x, str) for x in argv):\n        raise Incomplete(f"{what}\'s writer_argv is not',
+     '    if False:\n        raise Incomplete(f"{what}\'s writer_argv is not'),
+    ("F26 R3: the argv digest not compared with the row's", F,
+     '    if got != roster_row["task_argv_sha256"]:', '    if False:'),
+    ("F27 R3: the --out directory not bound to the stem", F,
+     '    if Path(r.out_value(argv, what)).name != stem:', '    if False:'),
+    ('F28 R3: truth, role and items not bound to the stem', F,
+     '    if f"ll5d_{truth}_{role}_{items}" != stem:', '    if False:'),
+    ('F29 R3: a repeated or =-form argv flag taken', F,
+     '    if len(hits) != 1 or hits[0] + 1 >= len(argv) or any(x.startswith(f"{flag}=") for x in argv):',
+     '    if not hits:'),
+    ("F30 R3: the record's role not compared with its argv's", F,
+     '    if run.get("role") != role:', '    if False:'),
+    ('F31 R5: the FIX C-SAMECODE not checked', F,
+     '    check_fix_samecode(run, a, what)\n', ''),
+    ('F32 R4: C-INPUT not checked', F,
+     '    r.check_inputs_b(run, argv, entries, what)\n', ''),
+    ('F33 R4: inputs_after not checked', F,
+     '    if not isinstance(after, dict) or after.get("pass") is not True:', '    if False:'),
+    ('F34 R5: a failed code_guard taken', F,
+     '    if not isinstance(guard, dict) or guard.get("pass") is not True:', '    if not isinstance(guard, dict):'),
+    ('F35 R5: a code_guard of another kind taken', F,
+     '    if guard.get("kind") != FIX_KIND:', '    if False:'),
+    ("F36 R5: the record's validation not compared with code_guard's", F,
+     ' or val != guard.get("validation") or ', ' or '),
+    ('F37 R5: the validation pin not compared', F,
+     ' or val.get("sha256") != a.expect_validation_sha256:', ':'),
+    ('F38 R5: the rerun pin not compared', F,
+     '    if not isinstance(rerun, dict) or rerun.get("sha256") != a.expect_validation_rerun_sha256:',
+     '    if not isinstance(rerun, dict):'),
+    ('F39 R5: a rerun of no products taken', F,
+     '    if not isinstance(products, list) or not products or not all(isinstance(x, str) for x in products):',
+     '    if not isinstance(products, list) or not all(isinstance(x, str) for x in products):'),
+    ('F40 R5: rerun products not checked as strings', F,
+     '    if not isinstance(products, list) or not products or not all(isinstance(x, str) for x in products):',
+     '    if not isinstance(products, list) or not products:'),
+    ('F41 R5: an empty producer file set taken', F,
+     '    if not isinstance(files, dict) or not files or not all(\n            isinstance(x, str) and v.HEX64.fullmatch(x) for x in files.values()):',
+     '    if not isinstance(files, dict) or not all(\n            isinstance(x, str) and v.HEX64.fullmatch(x) for x in files.values()):'),
+    ('F42 R5: producer file digests not checked', F,
+     '    if not isinstance(files, dict) or not files or not all(\n            isinstance(x, str) and v.HEX64.fullmatch(x) for x in files.values()):',
+     '    if not isinstance(files, dict) or not files:'),
+    ('F43 R5: validation_kind not compared', F,
+     '    for key, want in (("validation_kind", FIX_KIND), ("fixval_code_sha256", a._fixval_code),',
+     '    for key, want in (("fixval_code_sha256", a._fixval_code),'),
+    ('F44 R5: fixval_code_sha256 not compared with its pin', F,
+     ' ("fixval_code_sha256", a._fixval_code),\n                      ("completeness_forwarding"',
+     '\n                      ("completeness_forwarding"'),
+    ('F45 R5: completeness_forwarding not compared', F,
+     ',\n                      ("completeness_forwarding", FORWARDING)):', '):'),
+    ('F46 R5: a non-uniform code set taken', F,
+     '    if report["members"] and not report["code_uniform"]:', '    if False:'),
+    ('F47 R5: the code set not compared with --expect-code-sha256', F,
+     '    elif report["code_sha256"] != expect_code:', '    elif False:'),
+    ('F48 R3: the per-member record checks skipped', F,
+     '                check_free_fixfree(run, members[name], a, a._entries)\n', ''),
+    ('F49 R3/R4: the side meta and product not checked', F,
+     '                r.check_artifacts_b(root, rows[name], a, a._release_rows.get(name))\n', ''),
+    ("F50 C-REPEAT: a witness's record not checked", F,
+     '            check_free_fixfree(run, members[w["member"]], a, a._entries, "the witness\'s run record")\n', ''),
+    ("F51 C-REPEAT: a witness's product not checked", F,
+     '            r.check_product_b(root, r.witness_product(rep), a, a._release_rows.get(w["member"]))\n', ''),
+    ('F52 C-REPEAT: a failed witness still covers', F,
+     '    out["witnesses"] = kept\n', ''),
+    ('F53 C-REPEAT: coverage not recomputed after failed witnesses', F,
+     '    r.coverage(out, report)\n', ''),
+    ('F54 one run, one member: shared digests not checked', F,
+     '            for key in ("product_sha256", "side_sha256"):', '            for key in ():'),
+    ('F55 one run, one member: a shared identity not checked', F,
+     '            shared.setdefault(("product_identity_sha256", m["product_identity_sha256"]), []).append(name)',
+     '            pass'),
+    ('F56 R6: a C-REPEAT FAIL exits 0', F,
+     '    return 0 if c["pass"] and rep["pass"] else 3', '    return 0 if c["pass"] else 3'),
 ]
 
 
@@ -676,8 +808,9 @@ def mirror(root):
     return dst / REL
 
 
-def run(pkg, mutant=True):
-    """Both test files; the mutant is killed if either fails. CLASSVER_MUTANT=1 (mutants only, never the baseline)
+def run(pkg, mutant=True, tests=TESTS + FTESTS):
+    """The test files (``tests``: the baseline runs all three; a V, R or B mutant the release and 139 suites, an F
+    mutant the FixFree suite); the mutant is killed if any fails. CLASSVER_MUTANT=1 (mutants only, never the baseline)
     skips the 139 suite's source-pin assertion, which any changed byte of ensemble_class_verify.py would trip
     (read 1 of the 139 mode: it credited every V mutant)."""
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
@@ -685,13 +818,13 @@ def run(pkg, mutant=True):
     if mutant:
         env["CLASSVER_MUTANT"] = "1"
     ok, info = True, []
-    for tests in TESTS:
-        t = subprocess.run(["nice", "-n", "19", sys.executable, "-B", str(pkg / tests)],
+    for test in tests:
+        t = subprocess.run(["nice", "-n", "19", sys.executable, "-B", str(pkg / test)],
                            capture_output=True, text=True, timeout=1800, env=env)
         fails = [l.split(" (")[0] for l in t.stderr.splitlines() if l.startswith(("FAIL:", "ERROR:"))]
         tail = [l for l in t.stderr.splitlines() if l.startswith(("Ran ", "OK", "FAILED"))]
         ok = ok and t.returncode == 0
-        info.append(f"{tests}: " + "; ".join(fails + tail[-2:]))
+        info.append(f"{test}: " + "; ".join(fails + tail[-2:]))
     return ok, " | ".join(info)
 
 
@@ -704,7 +837,7 @@ def one(tmp, i, mutant):
         if src.count(old) != 1:
             return name, None, f"NOT APPLIED ({src.count(old)} matches)"
         f.write_text(src.replace(old, new))
-        return (name, *run(pkg))
+        return (name, *run(pkg, tests=FTESTS if rel == F else TESTS))
     finally:
         shutil.rmtree(tmp / f"m{i}")
 
