@@ -1,0 +1,6 @@
+M=c235a9d139955c2219603e7d44bb41c2f09b901a
+smoke_job=63392854
+receipt=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/receipts/fetch-smoke-20261218T022149Z
+total_nodeh=5.7556
+worst_node_nodeh=0.7398
+gate=pre_t0_300s_plus_1.15x_worst_plus_readout_600s_within_tl_4200s_and_cap_node_0.9h
