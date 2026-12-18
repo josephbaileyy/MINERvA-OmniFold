@@ -1,0 +1,99 @@
+{
+ "bound": {
+  "CAP_LEFT": 7.2,
+  "CAP_NODE_S": 3240.0,
+  "GATE_PRE_T0_S": 0,
+  "LANES": 8,
+  "M": "c235a9d139955c2219603e7d44bb41c2f09b901a",
+  "MARGIN": 1.15,
+  "NODES": 8,
+  "PRE_T0_S": 300,
+  "RESERVE_S": 600,
+  "TL_S": 4200,
+  "UNIT_S": 657.4464,
+  "estimator_stability_probe.py": "03b85a6fb5d9ee97cb4e489ee69186f208a4d7d8c261b40dd9d64e4e41b81415"
+ },
+ "charge_node_h": 7.7556,
+ "full_go_blob": "4144bd97867e45cc320687ae4bd1da34a5eff822",
+ "full_unfolds_per_candidate_kind": {
+  "B0/closure": 40,
+  "control/closure": 10,
+  "control/stability": 51
+ },
+ "gate": {
+  "a": true,
+  "a_pre_t0_plus_margin_x_worst_plus_reserve_s": 3962.772,
+  "b": true,
+  "c": true,
+  "cap_node_s": 3240.0,
+  "margin_x_worst_s": 3062.772,
+  "pass": true,
+  "rule": "DIR-RULING-T0-FULL-SHAPE-1218",
+  "tl_s": 4200
+ },
+ "max_node_nodeh": 0.7195,
+ "node_node_h": {
+  "0": 0.7194466623553523,
+  "1": 0.7194466623553523,
+  "2": 0.7194466623553523,
+  "3": 0.7194466623553523,
+  "4": 0.7194466623553523,
+  "5": 0.7194466623553523,
+  "6": 0.7194466623553523,
+  "7": 0.7194466623553523
+ },
+ "node_wall_node_h": {
+  "0": 0.719447,
+  "1": 0.719447,
+  "2": 0.719447,
+  "3": 0.719447,
+  "4": 0.719447,
+  "5": 0.719447,
+  "6": 0.719447,
+  "7": 0.719447
+ },
+ "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/receipts/fetch-smoke-20261218T022149Z",
+ "reserve_gpu_node_h": 9.3333,
+ "schema": "fs4-t0-reprice/2",
+ "smoke_job": "63392854",
+ "smoke_per_unfold_s": {
+  "R/closure": {
+   "max": 1304.70463347435,
+   "mean": 1201.5045959949493,
+   "min": 1098.3045585155487,
+   "n": 2
+  },
+  "control/closure": {
+   "max": 1364.179322719574,
+   "mean": 1231.1323728344657,
+   "min": 934.9740447998047,
+   "n": 11
+  },
+  "control/stability": {
+   "max": 1358.3277192115784,
+   "mean": 1285.3033510049183,
+   "min": 1201.546303987503,
+   "n": 3
+  }
+ },
+ "total_node_h_raw": 5.755573298842818,
+ "total_nodeh": 5.7556,
+ "unmeasured_priced_at": {
+  "B0/closure": {
+   "family": "C3",
+   "rate_s": 1304.70463347435,
+   "row": "fs4_T0R_w_C3_s800000"
+  }
+ },
+ "worst_node_nodeh": 0.7398,
+ "worst_node_wall_node_h": {
+  "0": 0.739731,
+  "1": 0.739731,
+  "2": 0.739731,
+  "3": 0.739731,
+  "4": 0.739731,
+  "5": 0.739731,
+  "6": 0.739731,
+  "7": 0.739731
+ }
+}
