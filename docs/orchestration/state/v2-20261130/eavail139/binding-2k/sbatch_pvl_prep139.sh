@@ -19,8 +19,13 @@ D="${1:?deploy}"; PIN="${2:?pin}"; OUT="${3:?out}"; shift 3
 set -- L-5D-PV
 head_sha=$(git -C "$D" rev-parse HEAD 2>/dev/null)
 if st=$(git -C "$D" status --porcelain --untracked-files=no) && \
-   su=$(git -C "$D" status --porcelain --untracked-files=all -- nd-unfolding 3d-unfolding/genie 2d-unfolding/pv2d); then
+   su=$(git -C "$D" status --porcelain --untracked-files=all -- nd-unfolding 3d-unfolding/genie 2d-unfolding/pv2d) && \
+   lv=$(git -C "$D" ls-files -v); then
     dirty=0; [ -z "$st$su" ] || dirty=1
+    # KI 129: an index entry marked assume-unchanged (a lowercase tag) or skip-worktree (S) hides an edit from status;
+    # the tags are matched case-sensitively whatever the startup options (read 1: nocasematch reads h as H)
+    shopt -u nocasematch
+    [[ $'\n'$lv =~ $'\n'[^H] ]] && { echo "[pvl] the deploy has assume-unchanged or skip-worktree entries (E8: counted as dirty)" >&2; dirty=1; }
 else
     echo "[pvl] git status failed in the deploy (E8: counted as dirty)" >&2; dirty=1
 fi
@@ -43,12 +48,11 @@ ENV_PREFIX=/global/homes/j/josephrb/.conda/envs/root_6_28
 unset PYTHONPATH
 # order 3's conda_on checks (eav139_order3.sbatch:121-125), which passed on a compute node in its 12-12 job
 [ "${CONDA_PREFIX:-}" = "$ENV_PREFIX" ] && [ "$(command -v python)" = "$ENV_PREFIX/bin/python" ] && [ -z "${PYTHONHOME:-}" ] \
-    && [ "$(python -I -c 'import sys; print(sys.prefix)' 2>&1)" = "$ENV_PREFIX" ] \
+    && pfx=$(python -I -c 'import sys; print(sys.prefix)' 2>&1) && [ "$pfx" = "$ENV_PREFIX" ] \
     || { echo "[pvl] refusing: the running python is not the one in $ENV_PREFIX" >&2; exit 2; }
-case "$(python -V 2>&1)" in
-    *3.11*) ;;
-    *) echo "[pvl] refusing: environment did not activate ($(python -V 2>&1))" >&2; exit 2 ;;
-esac
+# E10 (KI 129): python -V must succeed and print exactly Python 3.11.<n> (the parent matched any *3.11* substring)
+pyv=$(python -V 2>&1) && [[ $pyv =~ ^Python\ 3\.11\.[0-9]+$ ]] \
+    || { echo "[pvl] refusing: environment did not activate (python -V: $pyv)" >&2; exit 2; }
 export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 [ -f "$CFG" ] && [ ! -L "$CFG" ] || { echo "[pvl] refusing: no committed $CFG in the deploy" >&2; exit 3; }
 echo "[pvl] config-139 sha256 $(sha256sum "$CFG" | cut -d" " -f1)"
