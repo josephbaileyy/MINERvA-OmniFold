@@ -99,7 +99,9 @@ def unlabeled(meta: dict) -> bool:
 
 def read_pre(name: str, path: Path, pre: str) -> bytes:
     """The pre-fix product's bytes: a regular file in the product's own root's gen5d/, with no link in its path, opened
-    once; the file opened must be the file checked, unchanged while read and still at the path after (read r2)."""
+    once; the file opened must be the file checked, unchanged while read and still at the path after, the same file
+    with the same size, mtime and ctime (reads r2-r3). A change after this last lstat is outside any check; the job
+    never reads the pre-fix's bytes, only C-DEF does, for its label."""
     p = Path(pre)
     root = Path(os.path.abspath(path)).parent.parent
     if p.parent.name != "gen5d" or p.parent.parent != root:
@@ -135,6 +137,8 @@ def read_pre(name: str, path: Path, pre: str) -> bytes:
         raise Stop(f"{name} {path}: its pre-fix product {pre} vanished while it was read ({e})")
     if (after.st_dev, after.st_ino) != (st.st_dev, st.st_ino):
         raise Stop(f"{name} {path}: its pre-fix product {pre} was replaced while it was read")
+    if (after.st_size, after.st_mtime_ns, after.st_ctime_ns) != (fst.st_size, fst.st_mtime_ns, fst.st_ctime_ns):
+        raise Stop(f"{name} {path}: its pre-fix product {pre} was rewritten in place while it was read")
     return data
 
 

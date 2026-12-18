@@ -660,6 +660,34 @@ class CDefProvenance(unittest.TestCase):
         self.assertEqual(rc, 3, text)
         self.assertIn("changed between lstat and open", text)
 
+    def test_an_in_place_rewrite_during_the_read_is_refused(self):
+        """Read r3 BLOCKER: the recorded 139 pre-fix is rewritten IN PLACE (same inode) with 135 bytes after the
+        descriptor's last fstat and before C-DEF's last lstat; it must refuse, not PASS on the stale bytes."""
+        from unittest import mock
+        p139 = self.prefix()
+        p135 = self.prefix(pre_label=self.LABEL % (0.135, 0.93827), where="store/gibuu_pre135.npz")
+        cfg = self.cfg(self.fluxfix(pf={"path": str(p139), "sha256": self.record(p139)["sha256"]}))
+        ino = os.lstat(p139).st_ino
+        real_close = os.close
+        done = []
+
+        def cl(fd):
+            real_close(fd)
+            if not done:
+                done.append(1)
+                before = os.lstat(p139)
+                with open(p139, "r+b") as fh:   # same inode: truncate and write
+                    fh.truncate(0)
+                    fh.write(p135.read_bytes())
+                os.utime(p139, ns=(before.st_atime_ns, before.st_mtime_ns + 5_000_000_000))
+        with mock.patch.object(C.os, "close", side_effect=cl):
+            rc, text = run(C.main, ["--config", str(cfg)])
+        self.assertTrue(done, "the rewrite never ran")
+        self.assertEqual(os.lstat(p139).st_ino, ino, "the fixture must keep the inode")
+        self.assertEqual(rc, 3, text)
+        self.assertIn("was rewritten in place while it was read", text)
+        self.assertNotIn("PASS", text)
+
     def test_a_replacement_during_the_read_is_refused(self):
         cfg, patch = self.swapper("close")
         with patch:
