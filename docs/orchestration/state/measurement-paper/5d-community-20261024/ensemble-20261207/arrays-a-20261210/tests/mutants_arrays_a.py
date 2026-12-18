@@ -1141,8 +1141,8 @@ SA139R1_MUTANTS = {
     "SA139-chk-make-table-any": ('    if not isinstance(tcmd, list) or tcmd.count("--make-table") != 1 or', '    if not isinstance(tcmd, list) or', D),
 }
 SA139R1_SCRIPT_MUTANTS = {
-    "SA139-ft-mrec-dropped": ('[[ $2 =~ ^ensemble-arraysa-setA-[0-9]{8}T[0-9]{6}Z$ ]] && mrec=', '[[ $2 =~ ^NEVER$ ]] && mrec=', FT),
-    "SA139-ft-mrec-every-pw": ('[[ $2 =~ ^ensemble-arraysa-setA-[0-9]{8}T[0-9]{6}Z$ ]] && mrec=', '[[ $2 =~ ^ensemble- ]] && mrec=', FT),
+    "SA139-ft-mrec-dropped": ('[[ $2 =~ ^ensemble-arraysa-(setA|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] && mrec=', '[[ $2 =~ ^NEVER$ ]] && mrec=', FT),
+    "SA139-ft-mrec-every-pw": ('[[ $2 =~ ^ensemble-arraysa-(setA|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] && mrec=', '[[ $2 =~ ^ensemble- ]] && mrec=', FT),
     "SA139-ft-mrec-run-dropped": (' "$PW"/main/task-*/*/SHA256SUMS "$PW"/main/task-*/*/run.json)', ' "$PW"/main/task-*/*/SHA256SUMS)', FT),
 }
 SA139R1_MUTANTS["SA139-plan-throttle-5"] = ('"setA139": {\n   "array_max_concurrent": 4,', '"setA139": {\n   "array_max_concurrent": 5,', "plan.json")
