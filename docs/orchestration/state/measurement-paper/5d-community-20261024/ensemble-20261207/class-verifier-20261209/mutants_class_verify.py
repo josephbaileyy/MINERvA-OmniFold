@@ -773,7 +773,7 @@ MUTANTS = [
      '\n                      ("completeness_forwarding"'),
     ('F45 R5: completeness_forwarding not compared', F,
      ',\n                      ("completeness_forwarding", FORWARDING)):', '):'),
-    ('F46 R5: a non-uniform code set taken', F,
+    ('F46 R5 (diagnostic only): the non-uniform code-set diagnostic skipped', F,
      '    if report["members"] and not report["code_uniform"]:', '    if False:'),
     ('F47 R5: the code set not compared with --expect-code-sha256', F,
      '    elif report["code_sha256"] != expect_code:', '    elif False:'),
@@ -796,6 +796,22 @@ MUTANTS = [
      '            pass'),
     ('F56 R6: a C-REPEAT FAIL exits 0', F,
      '    return 0 if c["pass"] and rep["pass"] else 3', '    return 0 if c["pass"] else 3'),
+    ('F57 R6: the temporary report is not removed', F,
+     '    finally:\n        os.unlink(tmp)\n', '    finally:\n        pass\n'),
+    ('F58 R6: the report replaces a file that appeared', F,
+     '        os.link(tmp, path)\n', '        os.replace(tmp, path)\n        os.link(path, tmp)\n'),
+    ('F59 R6: the report is written in place', F,
+     '    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")\n',
+     '    with open(path, "x") as fh:\n        fh.write(text)\n        return\n'
+     '    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")\n'),
+    ('F61 a roster read refusal names --roster-139', F,
+     '    try:\n        return r.read_tracked(Path(path), digest)\n    except Refused as exc:\n'
+     '        raise Refused(str(exc).replace("the 139 roster", "the roster").replace("--roster-139", "--roster")) from None',
+     '    try:\n        return r.read_tracked(Path(path), digest)\n    except Refused as exc:\n'
+     '        raise Refused(str(exc).replace("the 139 roster", "the roster")) from None'),
+    ('F60 a manifest refusal names the 139 roster', F,
+     '        raise Refused(str(exc).replace("a 139 roster member", "a FixFree member")) from None',
+     '        raise Refused(str(exc)) from None'),
 ]
 
 

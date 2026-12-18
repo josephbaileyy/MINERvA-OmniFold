@@ -15,6 +15,7 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -38,8 +39,10 @@ KLASS = "LL5D null roles"
 STEMS = ("ll5d_ar23_stat_51", "ll5d_ar23_stat_52", "ll5d_g18_stat_51", "ll5d_g18_stat_52")
 VALIDATION, RERUN = "7" * 64, "8" * 64
 P = "/pscratch/sd/j/josephrb/ensemble-stage-20261208/"
+PINS_REL = "docs/orchestration/state/measurement-paper/5d-community-20261024/a3-relocation-20261209/pins.json"
+DEPLOY = "/pscratch/sd/j/josephrb/ensemble-ll5d-new-20261218T164931Z/deploy/wrapper/"
 F_INPUTS = {"ensemble-stage-20261208/of_inputs_5d_v2.npz": "1" * 64, "ensemble-stage-20261208/bkg_dump.npz": "2" * 64,
-            "ensemble-stage-20261208/flux_table.json": "3" * 64}
+            "ensemble-stage-20261208/flux_table.json": "3" * 64, PINS_REL: "4" * 64}
 REAL_ROSTER = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-roster.tsv"
 SHIM = ("import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import ensemble_class_verify as v; "
         "import class_verify_roster139 as r; import class_verify_fixfree as x; v.ROSTER, v.ROSTER_SHA = "
@@ -61,19 +64,22 @@ def f_argv(stem, out, items=None, role=None, extra=()):
     truth, r_, item = parts(stem)
     return ["unfold", "--npz", P + "of_inputs_5d_v2.npz", "--bkg", P + "bkg_dump.npz",
             "--flux-table", P + "flux_table.json", "--expect-flux-table-sha256", "3" * 64,
+            "--pins", PINS_REL, "--expect-pins-sha256", "4" * 64,
             "--truth", truth, "--role", role or r_, "--items", items or item, *extra,
             "--out", str(out), "--threads", "32"]
 
 
 def matched():
-    return {P + n.split("/", 1)[1]: s for n, s in F_INPUTS.items()}
+    """ens_capture's C-INPUT keys: absolute, in the wrapper's working directory (the deploy's wrapper checkout for
+    a repo-relative argv value; the stage for the absolute ones)."""
+    return {(DEPLOY + n) if n.startswith("docs/") else (P + n.split("/", 1)[1]): s for n, s in F_INPUTS.items()}
 
 
 def guard(**changes):
     """fixval_core.fix_samecode_guard's return: pass, validation, rerun (check_fixval_doc's), files, kind."""
     g = {"pass": True, "validation": {"done": "/pscratch/sd/j/josephrb/val/RUN-ar23-stat.done", "sha256": VALIDATION},
          "rerun": {"path": "/pscratch/sd/j/josephrb/val/fixval.json", "sha256": RERUN, "n_rows": 1,
-                   "products": ["ll5d_ar23_stat_1.npz"]},
+                   "products": ["ll5d_ar23_stat_1.npz"], "relocation_pins_pair": {"old": "a" * 64, "new": "b" * 64}},
          "files": {"nd-unfolding/ll5d_b.py": "4" * 64, "nd-unfolding/s5c_unfold.py": "5" * 64}, "kind": fv.MODE}
     g.update(changes)
     return g
@@ -130,13 +136,18 @@ class FixtureF(base.Fixture):
         return {"definition": "135", "class": self.klass, "writer": "ll5d_b", "stem": stem,
                 "task_argv_sha256": cap.argv_sha256(f_argv(stem, "/w/" + stem))}
 
-    def record(self, stem, where, written, node, job, argv=None, guard_changes=None, **fields):
-        """ens_ll5d_b.run's record with ens_ll5d_fix.FixFreeMode.record()'s fields (the real method)."""
+    def fixmode(self, stem, guard_changes=None):
+        """A FixFreeMode as its _guard leaves it (the attributes RunMode.record() and side_meta_extra() read)."""
         mode = fix.FixFreeMode.__new__(fix.FixFreeMode)
         mode.free, mode.definition, mode.role, mode.klass = True, "135", parts(stem)[1], self.klass
         mode.manifest_sha256, mode.rows, mode.census = self.inputs, [self.row_of(stem)], {"sha256": "c" * 64}
         mode.opts, mode.matched = {"expect_roster_sha256": sha(self.roster_raw)}, matched()
         mode.samecode = guard(**(guard_changes or {}))
+        return mode
+
+    def record(self, stem, where, written, node, job, argv=None, guard_changes=None, **fields):
+        """ens_ll5d_b.run's record with ens_ll5d_fix.FixFreeMode.record()'s fields (the real method)."""
+        mode = self.fixmode(stem, guard_changes)
         rec = {"schema": "ensemble-run/1", "writer": "ll5d_b", "writer_argv": argv or f_argv(stem, where), "a2": {},
                "definition": "135", "producer_repo": "/prod", "module_origins": {"pass": True}, "slurm_job": job,
                "node": node, "code_sha256": dict(self.code), "code_guard": copy.deepcopy(mode.samecode),
@@ -159,7 +170,7 @@ class FixtureF(base.Fixture):
         p_sha = common.write_npz_x(where / name, product)
         identity = common.product_identity_sha256(product)
         smeta = dict({"schema": common.SCHEMA_UNION, "definition": "135", "product_identity_sha256": identity,
-                      "input_manifest_sha256": self.inputs, "code_sha256": dict(self.code)}, **(side_meta or {}))
+                      "code_sha256": dict(self.code), **self.fixmode(stem).side_meta_extra()}, **(side_meta or {}))
         (where / cap.SIDE_DIR).mkdir()
         s_sha = common.write_npz_x(where / cap.SIDE_DIR / f"{stem}.union.npz",
                                    {"union_xsec": np.ones(4) + k, "meta": data.meta_array(smeta)})
@@ -191,7 +202,7 @@ class FixtureF(base.Fixture):
         return self.invocation(stem, k, f"repeat/task-{k}{tag}/{stem}", node=node, job="2000", register=False, **kw)
 
     def run(self, report=None, manifest_sha=None, expect_code="wrapper", expect_fixval="fixval", repeats=None,
-            repeats_sha=None, fresh=True, **opts):
+            repeats_sha=None, fresh=True, raw=(), **opts):
         report = report or self.d / "report.json"
         if fresh and report.exists():
             report.unlink()
@@ -215,6 +226,7 @@ class FixtureF(base.Fixture):
             argv += [flag, str(path)]
         if repeats is not None:
             argv += ["--repeats", str(repeats), "--expect-repeats-sha256", repeats_sha or sha(Path(repeats).read_bytes())]
+        argv += list(raw)
         p = subprocess.run([sys.executable, "-I", "-B", "-c", SHIM, str(HERE), str(self.roster),
                             sha(self.roster.read_bytes()), str(self.repo), *argv],
                            capture_output=True, text=True, timeout=120)
@@ -331,6 +343,95 @@ class T1Complete(BaseF):
         self.assertEqual((self.d / "report.json").read_text(), "{}")
 
 
+class T6Report(BaseF):
+    """Read 1, MAJOR 1: the report appears whole or not at all."""
+
+    def main(self, *patches):
+        code, fixv = self.d / "c.json", self.d / "f.json"
+        code.write_text(json.dumps(self.f.code))
+        fixv.write_text(json.dumps(self.f.fixval))
+        argv = ["--kind", "B", "--class", KLASS, "--definition", "135", "--manifest", str(self.f.manifest),
+                "--expect-manifest-sha256", sha(self.f.manifest.read_bytes()), "--root", str(self.f.root),
+                "--roster", str(self.f.roster_path), "--expect-roster-sha256", sha(self.f.roster_raw),
+                "--input-manifest", str(self.f.inputs_path), "--expect-input-manifest-sha256", self.f.inputs,
+                "--expect-validation-sha256", VALIDATION, "--expect-validation-rerun-sha256", RERUN,
+                "--expect-code-sha256", str(code), "--expect-fixval-code-sha256", str(fixv),
+                "--repeats", str(self.reps), "--expect-repeats-sha256", sha(self.reps.read_bytes()),
+                "--report", str(self.out)]
+        with base.mock.patch.object(v, "ROSTER", self.f.roster), \
+                base.mock.patch.object(v, "ROSTER_SHA", sha(self.f.roster.read_bytes())), \
+                base.mock.patch.object(r, "TRACKED_REPO", self.f.repo), base.mock.patch("sys.stdout"), \
+                base.mock.patch("sys.stderr"):
+            for pt in patches:
+                pt.start()
+            try:
+                return x.main(argv)
+            finally:
+                for pt in patches:
+                    pt.stop()
+
+    def setUp(self):
+        super().setUp()
+        self.out_dir = self.d / "reports"
+        self.out_dir.mkdir()
+        self.out = self.out_dir / "report.json"
+
+    def test_in_process_main_passes(self):
+        self.assertEqual(self.main(), 0)
+        self.assertEqual(json.loads(self.out.read_text())["C-COMPLETE"]["n_verified"], 4)
+        self.assertEqual(sorted(p.name for p in self.out_dir.iterdir()), ["report.json"])
+
+    def test_a_close_failure_leaves_no_report_and_no_temporary(self):
+        """Only the report's write-mode descriptor fails at close (the roster is read through os.fdopen too)."""
+        real, closed = os.fdopen, []
+
+        def fdopen(fd, mode="r", *a, **kw):
+            return CloseFails(fd, mode, *a, **kw) if "w" in mode else real(fd, mode, *a, **kw)
+
+        class CloseFails:
+            def __init__(self, *a, **kw):
+                self.fh = real(*a, **kw)
+
+            def __enter__(self):
+                return self
+
+            def write(self, text):
+                return self.fh.write(text)
+
+            def flush(self):
+                return self.fh.flush()
+
+            def __exit__(self, *exc):
+                self.fh.close()
+                closed.append(1)
+                raise OSError("close failed")
+        self.assertEqual(self.main(base.mock.patch.object(x.os, "fdopen", fdopen)), 2)
+        self.assertEqual(closed, [1])                                    # the report's close was reached and failed
+        self.assertEqual(list(self.out_dir.iterdir()), [])
+
+    def test_a_link_failure_leaves_no_report_and_no_temporary(self):
+        seen = []
+
+        def link(src, dst):
+            seen.append(Path(dst))
+            raise FileExistsError(dst)
+        self.assertEqual(self.main(base.mock.patch.object(x.os, "link", link)), 2)
+        self.assertEqual(seen, [self.out])
+        self.assertEqual(list(self.out_dir.iterdir()), [])
+
+    def test_a_report_appearing_after_the_check_is_never_overwritten(self):
+        """The early lexists check passes, then the path appears: the link refuses, the other file stays."""
+        real_link = os.link
+
+        def link(src, dst):
+            if Path(dst) == self.out:
+                Path(dst).write_text("other")
+            return real_link(src, dst)
+        self.assertEqual(self.main(base.mock.patch.object(x.os, "link", link)), 2)
+        self.assertEqual(self.out.read_text(), "other")
+        self.assertEqual(sorted(p.name for p in self.out_dir.iterdir()), ["report.json"])
+
+
 class T0Options(BaseF):
     def test_the_kind_must_be_b_and_the_declarations(self):
         self.refused("the FixFree mode verifies (B) classes only", kind="A")
@@ -368,9 +469,14 @@ class T0Options(BaseF):
                 self.refused(needle, **kw)
 
     def test_repeats_and_its_pin_go_together(self):
+        """Read 1, MINOR 3: both directions, and a table at another digest."""
         p, rep = self.f.run(repeats=None, expect_repeats_sha256="0" * 64)
         self.assertEqual(p.returncode, 2, p.stderr)
         self.assertIn("--repeats and --expect-repeats-sha256 go together", p.stderr)
+        p, rep = self.f.run(repeats=None, raw=["--repeats", str(self.reps)])
+        self.assertEqual(p.returncode, 2, p.stderr)
+        self.assertIn("--repeats and --expect-repeats-sha256 go together", p.stderr)
+        self.refused("the repeats table", repeats_sha="9" * 64)
 
     def test_verify_leaves_the_callers_namespace_alone(self):
         a = argparse.Namespace(klass=KLASS, kind="B", definition="139")
@@ -404,9 +510,14 @@ class T0Options(BaseF):
     def test_the_input_manifest_and_manifest_pins_bind(self):
         self.refused("the input manifest", expect_input_manifest_sha256="9" * 64)
         self.refused("the manifest", manifest_sha="9" * 64)
+        doc = json.loads(self.f.inputs_path.read_text())
+        doc["definition"] = "139"                                  # read 1, MINOR 3: the definition alone changed
         bad = self.d / "bad-inputs.json"
-        bad.write_text(json.dumps({"schema": "ensemble-inputs/1", "definition": "139", "inputs": []}) + "\n")
-        self.refused("the input manifest:", input_manifest=str(bad), expect_input_manifest_sha256=sha(bad.read_bytes()))
+        bad.write_text(json.dumps(doc, indent=1) + "\n")
+        p, _ = self.f.run(repeats=self.reps, input_manifest=str(bad), expect_input_manifest_sha256=sha(bad.read_bytes()))
+        self.assertEqual(p.returncode, 2, p.stderr)
+        self.assertIn("REFUSED: Refused: the input manifest: ", p.stderr)
+        self.assertIn("139", p.stderr)
 
 
 class T1Roster(BaseF):
@@ -420,6 +531,17 @@ class T1Roster(BaseF):
         p, rep = self.f.run(repeats=self.reps, expect_roster_sha256=sha(raw))
         self.assertEqual(p.returncode, 2, p.stderr)
         self.assertIn("C-PINS: the roster tables/new-roster.tsv is not a regular file tracked", p.stderr)
+        self.assertNotIn("139", p.stderr)
+
+    def test_a_linked_roster_is_refused_in_this_modes_words(self):
+        """roster139's O_NOFOLLOW refusal, worded --roster (this module's option), never --roster-139."""
+        real = self.f.roster_path.with_name("real-roster.tsv")
+        self.f.roster_path.rename(real)
+        self.f.roster_path.symlink_to(real.name)
+        p, rep = self.f.run(repeats=self.reps)
+        self.assertEqual(p.returncode, 2, p.stderr)
+        self.assertIn("REFUSED: Refused: --roster ", p.stderr)
+        self.assertIn("without following a link", p.stderr)
         self.assertNotIn("139", p.stderr)
 
     def test_a_row_naming_a_release_product_is_refused_whatever_its_class(self):
@@ -446,8 +568,9 @@ class T1Roster(BaseF):
         self.refused("the roster lists ll5d_ar23_stat_51 twice")
 
     def test_a_manifest_row_with_a_reference_or_a_column_is_refused(self):
-        for key, needle in (("reference_sha256", "a 139 roster member has no saved reference"),
-                            ("column_sha256", "")):
+        for key, needle in (("reference_sha256", "manifest line 3: a FixFree member has no saved reference"),
+                            ("column_sha256", "manifest line 3: a (B) member has no column"),
+                            ("column", "manifest line 3: a (B) member has no column")):
             with self.subTest(key=key):
                 rows = copy.deepcopy(self.f.rows)
                 rows[0][key] = "a" * 64
@@ -532,6 +655,20 @@ class T3Record(BaseF):
         run = self.rec()
         del run["inputs"][P + "flux_table.json"]
         self.in_process("which its inputs do not record", run)
+
+    def test_a_repo_relative_argv_input_needs_its_absolute_key(self):
+        """Read 1, MINOR 2: set new's argv names wrapper files repo-relative (argv_root None) and the wrapper records
+        them by absolute path; the fixture's --pins is one. Its key removed, C-INPUT fails."""
+        run = self.rec()
+        self.assertIn(PINS_REL, run["writer_argv"])
+        self.assertIn(DEPLOY + PINS_REL, run["inputs"])
+        x.check_free_fixfree(run, self.f.row_of(self.member), self.f.a(), self.f.entries)
+        del run["inputs"][DEPLOY + PINS_REL]
+        self.in_process(f"names the pinned input {PINS_REL}, which its inputs do not record", run)
+
+    def test_the_side_meta_is_fixfreemodes(self):
+        """The fixture's side meta takes the input pin from FixFreeMode.side_meta_extra(), as UnionCapture does."""
+        self.assertEqual(self.f.fixmode(self.member).side_meta_extra(), {"input_manifest_sha256": self.f.inputs})
 
     def test_a_record_field_fails_its_member_end_to_end(self):
         self.f.redo(self.member, role="seed")
@@ -665,11 +802,25 @@ class T6Repeat(BaseF):
         self.assertNotIn("ll5d_g18_stat_52.npz", [w["member"] for w in rep["repeats"]])
 
     def test_a_witness_product_with_another_definition_fails(self):
+        """F51 is equivalent: the release check_witness already rejects this witness (its side meta differs)."""
         bad = self.f.witness("ll5d_g18_stat_52", product_meta={"definition": "139"})
         reps = self.f.write_repeats([self.f.witness("ll5d_ar23_stat_51", tag="-b"), bad])
         p, rep = self.f.run(repeats=reps)
         self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
         self.assertEqual(len(rep["C-REPEAT"]["failed"]), 1, rep["C-REPEAT"])
+        self.assertIn("the witness's side file or column is not the member's bit for bit",
+                      next(iter(rep["C-REPEAT"]["failed"].values())))
+
+    def test_a_failed_witness_on_the_only_path_of_a_node_leaves_it_missing(self):
+        """Read 1, MINOR 3: one member alone on its node, its only witness failing R5: coverage is recomputed and
+        names that node."""
+        self.f.redo("ll5d_g18_stat_52", node="nid00300")
+        bad = self.f.witness("ll5d_g18_stat_52", node="nid00400", tag="-c", guard_changes={"kind": None})
+        reps = self.f.write_repeats([self.f.witness("ll5d_ar23_stat_51", tag="-b"), bad])
+        p, rep = self.f.run(repeats=reps)
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertEqual(rep["C-REPEAT"]["missing_nodes"], ["nid00300"])
 
     def test_a_witness_on_the_members_node_fails(self):
         reps = self.f.write_repeats([self.f.witness("ll5d_ar23_stat_51", node="nid00100", tag="-b")])

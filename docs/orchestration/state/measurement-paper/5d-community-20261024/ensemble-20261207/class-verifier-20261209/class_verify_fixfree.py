@@ -47,7 +47,8 @@ read, roster rows, (B) record read, C-INPUT, side and product checks. What diffe
 - C-REPEAT is the release c_repeat for (B); each passing witness's run record then passes R3-R5 like its member's,
   and its product R4's; a witness that does not is failed and covers nothing.
 - R6. Exit codes: 0 PASS (C-COMPLETE and C-REPEAT), 2 REFUSED, 3 INCOMPLETE or C-REPEAT FAIL. The report is
-  ``ensemble-class-verify/1``, mode ``fixfree-135``, written exclusively; a refusal writes none.
+  ``ensemble-class-verify/1``, mode ``fixfree-135``. It is written and closed as a temporary file, then linked to
+  ``--report`` (refused if that exists), so a refusal at any step, close included, leaves no report (read 1).
 
 MEASURES, when run: the class's packaged records under the caller's pins. CANNOT AUTHORIZE anything, and cannot
 authenticate a record regenerated with every digest recomputed (as every class verifier).
@@ -59,6 +60,7 @@ import copy
 import json
 import os
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -82,14 +84,37 @@ def tracked_roster(path, digest):
     try:
         return r.read_tracked(Path(path), digest)
     except Refused as exc:
-        raise Refused(str(exc).replace("the 139 roster", "the roster")) from None
+        raise Refused(str(exc).replace("the 139 roster", "the roster").replace("--roster-139", "--roster")) from None
 
 
 def roster_rows(raw, klass):
     try:
         return r.roster_rows_139(raw, DEFINITION, klass)
     except Refused as exc:
-        raise Refused(str(exc).replace("the 139 roster", "the roster")) from None
+        raise Refused(str(exc).replace("the 139 roster", "the roster").replace("--roster-139", "--roster")) from None
+
+
+def manifest_rows(raw):
+    """roster139's manifest read ((B) form, every reference_sha256 "-"), its refusals worded for this mode."""
+    try:
+        return r.manifest_rows(raw, "B")
+    except Refused as exc:
+        raise Refused(str(exc).replace("a 139 roster member", "a FixFree member")) from None
+
+
+def publish_report(path, text):
+    """Read 1, MAJOR 1: the report appears only complete. It is written and CLOSED as a temporary file in the
+    report's directory, then hard-linked to ``path`` (which fails if ``path`` exists); the temporary name is removed
+    whatever happens, so a write, flush, close or link failure leaves no report."""
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w") as fh:
+            fh.write(text)
+            fh.flush()
+        os.link(tmp, path)
+    finally:
+        os.unlink(tmp)
 
 
 def code_map(path, what):
@@ -238,7 +263,7 @@ def verify(a):
     if saved:                                                  # R1: C-NOREF, any row of any definition or class
         raise Refused(f"{len(saved)} roster row(s) name a product the release roster lists (a saved 135 reference; "
                       f"C-NOREF: they run C-RERUN): {saved[:5]}")
-    rows = r.manifest_rows(v.pinned(a.manifest, a.expect_manifest_sha256, "the manifest"), "B")
+    rows = manifest_rows(v.pinned(a.manifest, a.expect_manifest_sha256, "the manifest"))
     outside = sorted(set(rows) - set(members))
     if outside:
         raise Refused(f"{len(outside)} manifest member(s) are not roster members of {a.klass} (C-COMPLETE refuses "
@@ -326,14 +351,7 @@ def main(argv=None):
         if os.path.lexists(a.report):
             raise Refused(f"{a.report} exists")
         report = verify(a)
-        text = json.dumps(report, indent=1, sort_keys=True) + "\n"
-        with open(a.report, "x") as fh:                        # exclusive; a failure is a refusal
-            try:
-                fh.write(text)
-                fh.flush()
-            except BaseException:                              # no empty or partial report is left
-                os.unlink(a.report)
-                raise
+        publish_report(a.report, json.dumps(report, indent=1, sort_keys=True) + "\n")   # exclusive, whole or none
     except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
             zipfile.BadZipFile, EOFError) as exc:
         print(f"REFUSED: {type(exc).__name__}: {exc}", file=sys.stderr)
