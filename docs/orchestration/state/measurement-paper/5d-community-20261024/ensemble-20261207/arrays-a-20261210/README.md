@@ -565,7 +565,14 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
     run.json verdict PASS). `inputs-139-rebind.json` (sha256 `13d9e60342559583683e141d5b49a0889965bd31a3f7c2d0fd1fa61d394f80ca`)
     is committed at C = `45acc196f8d2a958920ac23849a8020292985428`. The generator at C prints
     `d1ca64f3e7e7caffc2fdcf9e4b114ecde0f19f5778dee87cf425e578429eed69  arrays-a-laterals139.json  members=10 files=11` (two runs
-    byte-identical). laterals139 is out of both PENDING lists; the login binds 34 files. periods139 still waits on steps 3–4.
+    byte-identical). laterals139 is out of both PENDING lists; the login binds 34 files.
+  - **periods139: LANDED (2026-12-18).** P's p-only jobs 63374810 (`enspilotfo_main`) and 63374814 (`enspilotfo_repeat`)
+    COMPLETED 0:0; their fetch is committed at `final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out` (sha256
+    `150bdd41e7591a2f10b4d3120350afb6a8256756d309c6363628bb38ad295745`; C-REPEAT PASS, 6/6 verdicts PASS). The generator at
+    C = `9ae375e854892cbf43f8884b1835acd811a7e386` (main e32cf894 plus the receipts PR that commits that fetch) with
+    `--validation-fetch <that path>:150bdd41…` prints
+    `d11ecd0035251c0322fefffd2bfc1847544fb8d000f28de43a3469101cc17a74  arrays-a-periods139.json  members=33 files=36` (two runs
+    byte-identical). periods139 is out of both PENDING lists (only setA139 remains); the login binds 35 files.
 
 ## Files
 

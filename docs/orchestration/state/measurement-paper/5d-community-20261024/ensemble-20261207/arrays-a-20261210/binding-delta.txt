@@ -517,3 +517,17 @@ added 3 removed 0 repointed 0
 mismatches 0
 binding_power.py (every 64-hex pin in the package flipped in memory):
 rc=1 pinned_tracked=278 mismatch_from_package=278 missed=0 extra=0 mismatch_from_elsewhere=0
+
+== periods139 landing (ibu-chi 2026-12-18, table with P's committed p-only fetch as its validation; at receipts head 9ae375e8 = main e32cf894 + #2280)
+binding_delta.py variant excluding exactly the 37 files this commit ADDS (git diff --cached --diff-filter=A), against the constant 516 6543654c:
+without-new-files 516 6543654ce8e95c79cb2797c0da71a66cd56d1c95e66f03098890f613c0f64355
+with              520 b1a05cee0b982fe86e3e119f07d875b9b596beef624dd7d6e1e14ffd3baf576c
+constant          516 6543654ce8e95c79cb2797c0da71a66cd56d1c95e66f03098890f613c0f64355
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv  77e037c9  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-anchor-139.tsv  9b7f4e9e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out  150bdd41  OK
+  ADDED  docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json  a2122326  OK
+mismatches 0
+binding_power.py (every 64-hex pin in the package flipped in memory):
+rc=1 pinned_tracked=282 mismatch_from_package=282 missed=0 extra=0 mismatch_from_elsewhere=0
