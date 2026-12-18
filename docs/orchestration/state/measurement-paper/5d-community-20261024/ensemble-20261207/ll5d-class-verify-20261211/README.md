@@ -104,8 +104,8 @@ stands in for the top-level one, and that has its own test and mutant.
 | `mutants_verify_ll5d_class.py` | the mutation harness |
 | `real-input-20261218/check_real_input_1217.py` | C-RERUN on the 12-17 production fetch's real rerun-check results (KI 157) |
 | `verify_ll5d_class_new.py` | set `new`'s class verdict through fs4-readout's FixFree (B) verifier (below) |
-| `test_verify_ll5d_class_new.py` | its tests (79; a fake FixFree verifier, plus fs4's real module for the argv and the committed chain) |
-| `mutants_verify_ll5d_class_new.py` | its mutation harness (36 mutants) |
+| `test_verify_ll5d_class_new.py` | its tests (91; a fake FixFree verifier, plus fs4's real module for the argv and the committed chain) |
+| `mutants_verify_ll5d_class_new.py` | its mutation harness (46 mutants) |
 
 ## ll5d-rerun read 1 (2026-12-11)
 
@@ -142,6 +142,36 @@ leaves no partial file. It runs the verifier with absolute paths (`--report` DIR
 `--out` is made absolute and a relative one refuses). It writes `ll5d-class.json` (`ensemble-ll5d-class/1`). The
 verdict is PASS, INCOMPLETE or FAIL; exit 0, 3 or 2 (refused).
 
-**Receipts** at a08897d4, clean tree, fleet:
-- `tests-new-at-a08897d4.txt`: 79 OK, no skip. The real-verifier argv test runs against fs4's module on main.
-- `mutation-new-at-a08897d4.txt`: 36 of 36 killed, baseline first.
+**Receipts.** At c4da3a6c (the head that answers caller read 1), clean tree, fleet:
+- `tests-new-at-c4da3a6c.txt`: 91 OK, no skip. The real-verifier argv test runs against fs4's module on main.
+- `mutation-new-at-c4da3a6c.txt`: 46 of 46 killed, baseline first.
+
+The first revision's receipts at a08897d4 (`tests-new-at-a08897d4.txt`: 79 OK; `mutation-new-at-a08897d4.txt`: 36 of 36)
+are the ones caller read 1 checked.
+
+### Caller read 1 (2026-12-18, `read-bc1/`)
+
+codex-school, gpt-6.2-sol, effort high, read-only, on a git-archive packet of 578ea81b. The record is in `read-bc1/`:
+`reader.txt` (account, model, effort, argv, rc 0, times), `prompt.txt`, `report.txt` (verbatim), and
+`packet-FILES.sha256.txt`. **VERDICT: FAIL** (2 MAJOR, no BLOCKER). Dispositions, all at c4da3a6c:
+1. MAJOR, code_error with missing members gave INCOMPLETE: **fixed.** `verdict_of` gives FAIL when the report has
+   `code_error` and at least one member verified. With none verified it stays INCOMPLETE, since there is no side code to
+   compare. Two tests and two mutants cover it.
+2. MAJOR, the input-manifest path bypassed `repo_file`: **fixed.** The new_set input manifest is read through
+   `repo_file` at its pinned sha256. An absolute path, `..` or a wrong digest refuses. Three tests and one mutant cover it.
+3. MINOR, FixFree trusts the code-map JSONs' contents and does not re-check their write-time digests: no change here.
+   This is FixFree's interface (fs4-readout's module, merged by #2332), and I told fs4 about it. The caller's roster
+   digest check overlaps FixFree's own; the read found no conflict.
+4. MINOR, a contradictory rc-0 report could PASS: **fixed.** PASS also needs no `tasks_missing` and
+   `n_verified == n_members`. Two tests and two mutants cover it.
+5. MINOR, path checks: **fixed** for the `file_block` declared length past EOF, the header-only roster (now refusal 2,
+   not IndexError), `..` in the validation marker, and a `--pw` that is a symlink (refused, as the rerun CLI does).
+   Not changed: `repo_file` follows parent symlinks inside the checkout (the checkout is trusted), and the fixval PW
+   check is a string prefix. Both bind digest-pinned bytes, so a wrong file still fails its sha256.
+6. MINOR: **fixed** for `sys.path`. The verifier's directory is moved to the front even if it was already later on the
+   path, so a competing earlier module cannot run first. Not changed: a failure after the first write leaves the
+   `--out` directory, and a retry with the same `--out` refuses ("exists"). That is the intended fail-closed behavior.
+   Rerun with a fresh `--out`.
+7. MINOR, coverage: the new tests above cover missing members plus code_error, the out-of-checkout input path and the
+   verifier directory behind a competing entry. Not added: a close-time write failure (write_x's unlink is covered
+   for write errors) and a roster-only omission (the real verifier derives missing members from the roster itself).
