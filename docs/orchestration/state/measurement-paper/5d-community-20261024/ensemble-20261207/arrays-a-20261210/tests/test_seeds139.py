@@ -579,6 +579,8 @@ class Builder(unittest.TestCase):
         head = raw.index(mt.cp.MANIFEST_HEAD)
         cases = {"a block's manifest row at another digest": raw.replace(row, b"0" * 64 + b"\t", 1),
                  "no footer": raw[:raw.rindex(b"end=")],
+                 # seeds139 mutant run at f9cbde85: SD139-gate-complete-footer-any survived (a failed fetch passed)
+                 "a failed fetch's footer (rc=1), every row intact": raw[:raw.rindex(b" rc=0\n")] + b" rc=1\n",
                  # read 2, finding 7
                  "a log tail between the evidence and the manifest": raw[:head] + b"== TAIL main/task-0/logs/x.out\nhi\n"
                  + raw[head:],
@@ -589,7 +591,8 @@ class Builder(unittest.TestCase):
                  "cut right after the evidence region": raw[:end],
                  "a forged manifest header then a row-less tail": raw.replace(b"\nend=", b"\n== MANIFEST (every file under "
                                                                                b"PW except the deploy; forged)\nend=", 1)}
-        whys = {"a log tail between the evidence and the manifest": "not followed at once by the manifest",
+        whys = {"no footer": "did not end", "a failed fetch's footer (rc=1), every row intact": "did not end",
+                "a log tail between the evidence and the manifest": "not followed at once by the manifest",
                 "a manifest row twice": "twice", "a block's manifest row at another size": "sha256 and size",
                 "the debug marker listed only in the manifest": "its manifest", "cut right after the evidence region":
                 "did not end"}
