@@ -1003,11 +1003,12 @@ class Cli139(unittest.TestCase):
 
 cap = base.cap
 KLASS_B = "model spread"
-B_STEMS = ("L-5D-PV_e_tune_v1", "L-5D-PV_e_nuwro", "L-5D-PV_e_gibuu")
+MODELS = ("tune_v1", "nuwro", "gibuu", "genie_mec", "closure_nuwro", "closure_tune_v1")
+B_STEMS = tuple(f"L-5D-PV_e_{m}" for m in MODELS)       # the release roster's 6 model spread fine-grid names
 VALIDATION = "7" * 64
 B_INPUTS = {"eav139-b1-run2/out/of_inputs_5d_v2.npz": "1" * 64, "eav139-u1a/lane4/out/bkg/bkg_dump.npz": "2" * 64,
             **{f"eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/{m}.json": f"{k + 3}" * 64
-               for k, m in enumerate(("tune_v1", "nuwro", "gibuu"))}}
+               for k, m in enumerate(MODELS)}}
 
 
 def b_argv(stem, where):
@@ -1050,6 +1051,7 @@ class FixtureB(base.Fixture):
         self.inputs_path.write_text(json.dumps({"schema": "ensemble-inputs/1", "definition": "139", "inputs": [
             {"name": n, "sha256": s, "receipt": "docs/receipts/x.txt"} for n, s in B_INPUTS.items()]}, indent=1) + "\n")
         self.inputs = sha(self.inputs_path.read_bytes())
+        self.entries = json.loads(self.inputs_path.read_text())["inputs"]
         self.validation = VALIDATION
         self.set_roster(self.synthetic_roster())
         self.rows, self.release = [], {}
@@ -1140,8 +1142,10 @@ class FixtureB(base.Fixture):
         k = self.stems.index(stem)
         return self.invocation(stem, k, f"repeat/ms139_{k}", node=node, job="2000", register=False, **kw)
 
-    def run(self, report=None, manifest_sha=None, expect_code=None, repeats=None, repeats_sha=None, fresh=True,
+    def run(self, report=None, manifest_sha=None, expect_code="wrapper", repeats=None, repeats_sha=None, fresh=True,
             **opts):
+        if expect_code == "wrapper":              # (B) requires the code pin: the wrapper set the fixture wrote
+            expect_code = dict(self.code)
         report = report or self.d / "report.json"
         if fresh and report.exists():
             report.unlink()
@@ -1217,7 +1221,7 @@ class T1CompleteB(BaseB):
     def test_a_complete_b_class_on_release_stems_passes(self):
         rep = self.ok()
         self.assertEqual(rep["kind"], "B")
-        self.assertEqual(rep["C-COMPLETE"]["n_verified"], 3)
+        self.assertEqual(rep["C-COMPLETE"]["n_verified"], 6)
         self.assertEqual(rep["validation_sha256"], VALIDATION)
         self.assertEqual({m["definition"] for m in rep["members"].values()}, {"139"})
         self.assertTrue(rep["C-REPEAT"]["pass"], rep["C-REPEAT"])
@@ -1231,7 +1235,7 @@ class T1CompleteB(BaseB):
         for key in ("mode", "definition", "class", "writer", "writer_argv", "roster_sha256", "roster_rows",
                     "input_manifest_sha256", "inputs", "validation", "code_guard", "inputs_after", "side_files"):
             self.assertIn(key, run)
-        r.check_free_b(run, self.f.row_of("L-5D-PV_e_tune_v1"), self.f.a(), set(B_INPUTS.values()))
+        r.check_free_b(run, self.f.row_of("L-5D-PV_e_tune_v1"), self.f.a(), self.f.entries)
 
     def test_without_a_witness_c_repeat_fails(self):
         p, rep = self.f.run(repeats=None)
@@ -1242,8 +1246,27 @@ class T1CompleteB(BaseB):
 
 class T2ThePathIsChosenByKind(BaseB):
     def test_without_kind_a_b_class_is_still_refused(self):
-        self.refused("verifies ensemble_data (A) members; 'model spread' is (B)", kind=None, input_manifest=None,
-                     expect_validation_sha256=None)
+        p, rep = self.f.run(repeats=self.reps, kind=None, input_manifest=None, expect_validation_sha256=None)
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIsNone(rep)
+        # the (A) mode's refusal, word for word as before the (B) path
+        self.assertIn("the 139 roster mode verifies ensemble_data (A) members; 'model spread' is (B)\n", p.stderr)
+
+    def test_verify_leaves_the_callers_namespace_alone(self):
+        a = argparse.Namespace(klass="model spread", definition="139")
+        before = dict(vars(a))
+        with self.assertRaises(v.Refused):
+            r.verify(a)
+        self.assertEqual(vars(a), before)
+
+    def test_the_a_mode_never_loads_the_wrapper(self):
+        """The (A) mode runs without ens_capture: a (B)-only import (read 1, item 5)."""
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import class_verify_roster139; "
+                "print('ens_capture' in sys.modules)")
+        out = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(HERE)], capture_output=True, text=True,
+                             timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(out.stdout.strip(), "False")
 
     def test_r0_kind_must_be_the_declarations(self):
         self.refused("--kind A but 'model spread' is (B)", kind="A")
@@ -1252,6 +1275,9 @@ class T2ThePathIsChosenByKind(BaseB):
     def test_r0_the_b_options(self):
         self.refused("--kind B needs --input-manifest", input_manifest=None)
         self.refused("--kind B needs --input-manifest", expect_validation_sha256=None)
+        p, rep = self.f.run(repeats=self.reps, expect_code=None)
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIn("and --expect-code-sha256", p.stderr)
         self.refused("--expect-validation-sha256 is not 64 hex", expect_validation_sha256="x")
         self.refused("the input manifest", expect_input_manifest_sha256="0" * 64)
 
@@ -1295,7 +1321,7 @@ class T4RecordFieldsB(BaseB):
     def test_each_r3_r5_field_fails_alone(self):
         stem = "L-5D-PV_e_tune_v1"
         good = self.f.main_record(stem)
-        row, a, ins = self.f.row_of(stem), self.f.a(), set(B_INPUTS.values())
+        row, a, ins = self.f.row_of(stem), self.f.a(), self.f.entries
         other_argv = list(good["writer_argv"])
         other_argv[other_argv.index("--iters") + 1] = "6"
         cases = [("mode", "reproduction", "mode is 'reproduction'"),
@@ -1318,8 +1344,22 @@ class T4RecordFieldsB(BaseB):
                  ("code_guard", None, "code_guard did not pass"),
                  ("validation", {"done": "/x", "sha256": "8" * 64}, "is not code_guard's"),
                  ("inputs", {}, "matched no inputs"),
+                 ("inputs", None, "matched no inputs"),
                  ("inputs", dict(good["inputs"], **{"/p/of_inputs_5d.npz": "07fccc1a" + "0" * 56}),
-                  "are not entries of the pinned input manifest"),
+                  "'s input /p/of_inputs_5d.npz: C-INPUT"),
+                 ("inputs", {k: ("2" * 64 if k.endswith("of_inputs_5d_v2.npz") else d)
+                             for k, d in good["inputs"].items()}, "is not the pinned input manifest's"),
+                 ("inputs", {k: d for k, d in good["inputs"].items() if not k.endswith("bkg_dump.npz")},
+                  "which its inputs do not record"),
+                 ("inputs", {**{k: d for k, d in good["inputs"].items() if not k.endswith("bkg_dump.npz")},
+                             "eav139-u1a/lane4/out/bkg/bkg_dump.npz": "2" * 64}, "is not the pinned input manifest's"),
+                 ("complete", dict(good["complete"], reference_sha256="3" * 64), "names a saved reference"),
+                 ("side_files", [good["side_files"][0], dict(good["side_files"][0], product="x.npz")],
+                  "is not ONE entry"),
+                 ("side_files", [dict(good["side_files"][0], product="L-5D-PV_e_gibuu.npz")], "is not ONE entry"),
+                 ("side_files", [], "is not ONE entry"),
+                 ("writer_argv", good["writer_argv"][:-1] + ["/w/L-5D-PV_e_gibuu.npz"], "--out is not"),
+                 ("writer_argv", good["writer_argv"] + ["--out", "/w/x.npz"], "writer_argv: "),
                  ("inputs_after", {"pass": False}, "inputs_after did not pass")]
         for key, value, needle in cases:
             with self.subTest(key=key, value=str(value)[:40]):
@@ -1345,10 +1385,29 @@ class T4RecordFieldsB(BaseB):
                 with self.assertRaises(v.Incomplete):
                     r.check_free_b(run, row, a, ins)
         r.check_free_b(good, row, a, ins)                     # the unmodified record passes
+        with self.subTest("an --out basename change alone keeps the argv digest: --out is bound separately"):
+            self.assertEqual(cap.argv_sha256(good["writer_argv"][:-1] + ["/w/L-5D-PV_e_gibuu.npz"]),
+                             row["task_argv_sha256"])
+        with self.subTest("out_value: ONE --out X, no --out= form"):
+            self.assertEqual(r.out_value(["--a", "--out", "/w/m.npz"], "w"), "/w/m.npz")
+            for argv in (["--out"], ["--x"], ["--out", "a", "--out", "b"], ["--out", "a", "--out=b"]):
+                with self.assertRaisesRegex(v.Incomplete, "ONE --out value"):
+                    r.out_value(argv, "w")
+        with self.subTest("a relative argv input path"):
+            run = dict(copy.deepcopy(good), writer_argv=[x.replace("/pscratch/sd/j/josephrb/", "")
+                                                         for x in good["writer_argv"]])
+            with self.assertRaises(v.Incomplete):
+                r.check_free_b(run, row, a, ins)
 
     def test_a_record_field_fails_its_member_end_to_end(self):
         self.f.redo("L-5D-PV_e_nuwro", definition="135")
         self.failed("definition is '135'")
+
+    def test_a_side_meta_naming_a_reference_fails(self):
+        self.f.redo("L-5D-PV_e_nuwro", side_meta={"reference_sha256": "3" * 64})
+        self.failed("the side's meta names a saved reference")
+        self.f.redo("L-5D-PV_e_nuwro", side_meta={"extra": {"reference_sha256": "3" * 64}})
+        self.failed("the side's meta names a saved reference")
 
     def test_the_side_meta_carries_139_and_the_pin(self):
         self.f.redo("L-5D-PV_e_nuwro", side_meta={"definition": "135"})
@@ -1409,7 +1468,25 @@ class T5NotA135ProductB(BaseB):
     def test_a_135_input_digest_fails_end_to_end(self):
         stem = "L-5D-PV_e_nuwro"
         self.f.redo(stem, inputs=dict(b_matched(stem), **{"/pscratch/x/of_inputs_5d.npz": "07fccc1a" + "0" * 56}))
-        self.failed("are not entries of the pinned input manifest")
+        self.failed("'s input /pscratch/x/of_inputs_5d.npz: C-INPUT")
+
+    def test_another_members_ratio_under_this_path_fails(self):
+        stem = "L-5D-PV_e_nuwro"
+        ratio = "eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/"
+        self.f.redo(stem, inputs={k: (B_INPUTS[ratio + "gibuu.json"] if k.endswith("nuwro.json") else d)
+                                  for k, d in b_matched(stem).items()})
+        self.failed("is not the pinned input manifest's")
+
+    def test_a_witness_product_at_the_release_digest_fails(self):
+        stem = "L-5D-PV_e_gibuu"
+        k = self.f.stems.index(stem)
+        wit = self.f.witness(stem, node="nid00300")
+        self.f.roster_rows[k]["sha256"] = wit["product_sha256"]           # gibuu has no second-class release row
+        self.f.write()
+        p, rep = self.f.run(repeats=self.f.write_repeats([wit]))
+        self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
+        self.assertTrue(rep["C-COMPLETE"]["pass"])
+        self.assertIn("is the release roster's 135 product", rep["C-REPEAT"]["failed"][f"{stem}.npz@repeat/ms139_{k}"])
 
 
 class T6ScopedR1(BaseB):
@@ -1461,9 +1538,9 @@ class T6ScopedR1(BaseB):
         """r.roster_139 with kind A refuses the same roster (the (A) mode is unchanged)."""
         a = self.f.a(roster_139=str(self.f.roster139))
         with mock.patch.object(r, "TRACKED_REPO", self.f.repo):
-            with self.assertRaisesRegex(v.Refused, "3 row stem"):
+            with self.assertRaisesRegex(v.Refused, "6 row stem"):
                 r.roster_139(a, self.f.roster.read_bytes(), "A")
-            self.assertEqual(len(r.roster_139(a, self.f.roster.read_bytes(), "B")), 3)
+            self.assertEqual(len(r.roster_139(a, self.f.roster.read_bytes(), "B")), 6)
 
 
 class T7CompleteB(BaseB):
@@ -1475,7 +1552,7 @@ class T7CompleteB(BaseB):
         self.assertFalse(rep["C-COMPLETE"]["pass"])
 
     def test_a_member_outside_the_roster_is_refused(self):
-        extra = self.f.invocation("L-5D-PV_e_genie_mec", 9, "main/ms139_extra")
+        extra = self.f.invocation("L-5D-PV_e_extra", 9, "main/ms139_extra")
         self.f.write(rows=self.f.rows + [extra])
         self.refused("are not 139 roster members of model spread")
 
@@ -1499,21 +1576,24 @@ class T7CompleteB(BaseB):
 
 class T8RepeatB(BaseB):
     def test_a_witness_failing_r3_covers_nothing(self):
-        bad = self.f.witness("L-5D-PV_e_tune_v1", validation={"done": "/x", "sha256": "8" * 64})
+        bad = self.f.witness("L-5D-PV_e_tune_v1", definition="135")
         reps = self.f.write_repeats([bad])
         p, rep = self.f.run(repeats=reps)
         self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
         self.assertTrue(rep["C-COMPLETE"]["pass"])
         self.assertFalse(rep["C-REPEAT"]["pass"])
         self.assertIn("L-5D-PV_e_tune_v1.npz@repeat/ms139_0", rep["C-REPEAT"]["failed"])
-        self.assertIn("is not code_guard's", rep["C-REPEAT"]["failed"]["L-5D-PV_e_tune_v1.npz@repeat/ms139_0"])
+        self.assertIn("definition is '135'", rep["C-REPEAT"]["failed"]["L-5D-PV_e_tune_v1.npz@repeat/ms139_0"])
         self.assertEqual(rep["repeats"], [])
 
     def test_a_witness_on_the_members_node_fails(self):
+        k = self.f.stems.index("L-5D-PV_e_gibuu")
         reps = self.f.write_repeats([self.f.witness("L-5D-PV_e_gibuu", node="nid00100")])
         p, rep = self.f.run(repeats=reps)
         self.assertEqual(p.returncode, 3, p.stdout + p.stderr)
         self.assertFalse(rep["C-REPEAT"]["pass"])
+        self.assertIn("the witness ran on the member's own node nid00100",
+                      rep["C-REPEAT"]["failed"][f"L-5D-PV_e_gibuu.npz@repeat/ms139_{k}"])
 
 
 def one_run(rows, report):

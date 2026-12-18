@@ -420,12 +420,13 @@ verifier would not do instead: its (B) path reads no definition, input manifest 
     python3 -I -B class_verify_roster139.py --kind B --class "model spread" --manifest M.tsv \
         --expect-manifest-sha256 <sha> --root <dir> --roster-139 <tracked roster.tsv> --expect-roster-sha256 <sha> \
         --definition 139 --input-manifest INPUTS.json --expect-input-manifest-sha256 <sha> \
-        --expect-validation-sha256 <the 135 validation done sha> [--repeats R.tsv --expect-repeats-sha256 <sha>] \
-        --report OUT.json
+        --expect-validation-sha256 <the 135 validation done sha> --expect-code-sha256 CODE.json \
+        [--repeats R.tsv --expect-repeats-sha256 <sha>] --report OUT.json
 
 Without `--kind`, the CLI is the (A) mode, byte-for-byte the same checks, and still refuses a (B) class. The rules:
-- **R0.** `--kind` must equal the declaration's kind of `--class`. `--input-manifest` and
-  `--expect-validation-sha256` are required with `--kind B` and refused with an (A) class.
+- **R0.** `--kind` must equal the declaration's kind of `--class`. `--input-manifest`, `--expect-validation-sha256`
+  and `--expect-code-sha256` are required with `--kind B`; the first two are refused with an (A) class. verify()
+  works on a copy of the caller's namespace, and the (A) mode never imports `ens_capture`.
 - **R1, the saved-reference rule narrowed.** A 139 roster row whose `<stem>.npz` the release roster lists is allowed
   only if it is a (139, `--class`) row and the release roster lists that name in `--class` itself. Another class's row,
   another definition's row, or a release row of another class only is refused as before. One release name at two
@@ -435,13 +436,15 @@ Without `--kind`, the CLI is the (A) mode, byte-for-byte the same checks, and st
 - **R2.** C-COMPLETE as in the (A) mode; each (B) row's column is `-`, and the one-run check skips `-` (the release
   verifier's rule).
 - **R3.** Per member, after the release verifier's (B) `check_member`: the run record the done marker names, read at the
-  marker's digest, has mode `reference-free`; no `reference_sha256` (nor in a `side_files` entry); definition 139;
-  the class; the roster row's writer; the roster and input-manifest pins; `roster_rows` exactly `[the row]`; and
-  `ens_capture.argv_sha256(writer_argv)`, recomputed, equal to the row's `task_argv_sha256`. The side meta carries
-  definition 139 and the input pin.
-- **R4, not a 135 product.** The product is not the release roster's digest of that name; the product meta's
-  `definition`, if any, is 139; the record's matched `inputs` are non-empty and all entries of the pinned 139 input
-  manifest (`ensemble_common.input_manifest`); `inputs_after` passed.
+  marker's digest, has mode `reference-free`; no `reference_sha256` at any depth of the record or the side meta;
+  ONE `side_files` entry, of this member; definition 139; the class; the roster row's writer; the roster and
+  input-manifest pins; `roster_rows` exactly `[the row]`; `ens_capture.argv_sha256(writer_argv)`, recomputed, equal
+  to the row's `task_argv_sha256`; and the ONE `--out` value's basename is the member's (that digest replaces
+  `--out`). The side meta carries definition 139 and the input pin.
+- **R4, not a 135 product.** The product, and each witness's, is not the release roster's digest of that name, and
+  its meta's `definition`, if any, is 139. Each recorded input path is its ONE pinned 139 manifest entry
+  (`ensemble_common.match_input`, the wrapper's rule) at that entry's digest; every absolute argv value naming a
+  manifest entry is a recorded input; `inputs_after` passed.
 - **R5, C-SAMECODE.** `code_guard.pass` is true, and the record's `validation` is code_guard's, at
   `--expect-validation-sha256`. C-BIND-CLASS gates that validation (DIR-RULING-MS135-CBIND-SCOPE-1218). Each passing
   witness's record passes R3-R5 too, or it covers nothing.
@@ -451,10 +454,19 @@ Without `--kind`, the CLI is the (A) mode, byte-for-byte the same checks, and st
 `ens_capture.RunMode.record()` (fields set on an instance), and `task_argv_sha256` from `ens_capture.argv_sha256` of
 a pvl_unfold argv. The stems are release names, and one of them is also listed under a second release class.
 
-**Tests:** 31 more (T1-T8 and `B_RecordIsReadAtItsDigests`), 84 in all. Red first: against `aae5e029`'s module, 25
-of the first 28 failed or errored. The 3 that passed there test unchanged behavior on purpose: the release verifier's
-gap (T3), `ens_capture.release_products`, and the no-`--kind` refusal. The 3 `b_record` tests and one T4 subtest were
-added for mutants B30, B35 and B36. The 53 (A) tests and the release verifier's 79 pass unchanged.
+**Tests:** 36 more (T1-T8 and `B_RecordIsReadAtItsDigests`), 89 in all, with the six real model spread names. Red
+first: against `aae5e029`'s module, 25 of the first 28 failed or errored. The 3 that passed there test unchanged
+behavior on purpose: the release verifier's gap (T3), `ens_capture.release_products`, and the no-`--kind` refusal.
+The 53 (A) tests and the release verifier's 79 pass unchanged.
 
-**Mutants:** B1-B38, one per (B) check. R13, R16, R19, R23, R27, R29, R31, R57, R58 and R63 are re-targeted to the
-(A) lines they always meant (the (B) checks repeat their text). All 197 apply exactly once and parse.
+**Mutants:** B1-B54, one per (B) check (B39-B54 added for read 1). R13, R16, R19, R23, R27, R29, R31, R54, R57,
+R58 and R63 are re-targeted to the (A) lines they always meant, because the (B) checks repeat their text. All 213
+apply exactly once and parse.
+
+**Read 1** (codex-school, gpt-6.2-sol, high, at `34cfd9f3`; `read-roster139b-1/`): NOT-READY. `DISPOSITIONS.txt`
+answers each finding. Fixed: one `side_files` entry per invocation; the `--out` basename; per-member input binding
+(path to entry to digest, argv inputs recorded); `reference_sha256` at any depth; the code pin required; the witness
+product's 135 checks; the (A) mode's refusal text, namespace and imports unchanged; six members; sharper witness
+tests; sixteen more mutants (B39-B54). Not defects under the spec: authenticating run evidence beyond the wrapper's own records
+(every class verifier, (A) included, verifies the packaged records under the caller's pins), and the roster pin
+being the caller's (the launch package pins LR's roster, as the (A) mode's does).
