@@ -1,0 +1,169 @@
+host=login21 start=2026-12-18T01:13:16Z
+cleared: none
+job 63388177
+== sacct 63388177
+JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|QOS|AllocTRES
+63388177|enss0_fetch|COMPLETED|0:0|2026-12-17T15:50:37|2026-12-17T15:50:46|9|login15||xfer|billing=2,cpu=2,mem=4G,node=1
+63388177.batch|batch|COMPLETED|0:0|2026-12-17T15:50:37|2026-12-17T15:50:46|9|login15|0||cpu=2,mem=4G,node=1
+63388177.extern|extern|COMPLETED|0:0|2026-12-17T15:50:37|2026-12-17T15:50:50|13|login15|||billing=2,cpu=2,mem=4G,node=1
+== FILE work/logs/enss0_fetch_63388177.out sha256=f11470aef76f3aebb603083920a688d78c56bd8dffc57e43208e1e19fbc18b36 bytes=967
+host=login15 job=63388177 mode=submit3 start=2026-12-17T23:50:38Z
+cleared: SLURM_CLUSTER_NAME SLURM_CPUS_ON_NODE SLURM_GTIDS SLURM_JOBID SLURM_JOB_ACCOUNT SLURM_JOB_CPUS_PER_NODE SLURM_JOB_END_TIME SLURM_JOB_GID SLURM_JOB_ID SLURM_JOB_LICENSES SLURM_JOB_NAME SLURM_JOB_NODELIST SLURM_JOB_NUM_NODES SLURM_JOB_PARTITION SLURM_JOB_QOS SLURM_JOB_START_TIME SLURM_JOB_UID SLURM_JOB_USER SLURM_LOCALID SLURM_MEM_PER_CPU SLURM_NNODES SLURM_NODEID SLURM_NODELIST SLURM_OOM_KILL_STEP SLURM_PRIO_PROCESS SLURM_PROCID SLURM_SCRIPT_CONTEXT SLURM_STEPMGR SLURM_SUBMIT_DIR SLURM_SUBMIT_HOST SLURM_TASKS_PER_NODE SLURM_TASK_PID SLURM_TOPOLOGY_ADDR SLURM_TOPOLOGY_ADDR_PATTERN
+wrapper head=f541b3c9ed5fc9e9ef947e26c158848ae240e00e porcelain=[]
+hsi=/usr/bin/hsi
+PYTHONPATH removed in the job: none
+g5: staged 5 of 5 files; unstaged 0
+PASS staged 5 files, 8176916 bytes, under /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213; unstaged 0
+stage_tape rc=0 end=2026-12-17T23:50:45Z
+
+== FILE work/logs/enss0_fetch_63388177.err sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 bytes=0
+
+== FILE work/logs/login.log sha256=2ae07f9a93f23dec0160a31c6c09938fa776dc39a32dec1ed9e069664064985e bytes=3690
+host=login27 start=2026-12-17T23:48:49Z M=f541b3c9ed5fc9e9ef947e26c158848ae240e00e mode=submit3 pid=2120959
+PYTHONPATH removed at the login: [/opt/nersc/pymon]
+wrapper porcelain=[] head=f541b3c9ed5fc9e9ef947e26c158848ae240e00e
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/stage_tape.py: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/sbatch_tapestage.sh: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage2.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json: OK
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3h.json: OK
+squeue before release: [63388177 PENDING enss0_fetch;63387900 COMPLETED eav139_potread]
+lock: kept for job 63388177 (owner: [host=login27;pid=2120959;epoch=1797551329;mode=submit3;M=f541b3c9ed5fc9e9ef947e26c158848ae240e00e;jobid=63388177;]); only the unlock mode removes it, under a director GO, once sacct shows the job ended
+JobId=63388177 JobName=enss0_fetch Account=m3246 QOS=xfer JobState=PENDING Reason=None TimeLimit=01:00:00 Partition=cron NumNodes=1-1 Licenses=scratch:1,hpss:1 
+JobId=63388177 JobName=enss0_fetch UserId=josephrb(112498) GroupId=josephrb(112498) MCS_label=N/A Priority=1 Nice=0 Account=m3246 QOS=xfer JobState=PENDING Reason=None Dependency=(null) Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=01:00:00 TimeMin=N/A SubmitTime=2026-12-17T15:50:26 EligibleTime=Unknown AccrueTime=Unknown StartTime=Unknown EndTime=Unknown Deadline=N/A SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-17T15:50:26 Scheduler=Main Partition=cron AllocNode:Sid=login27:2120565 ReqNodeList=(null) ExcNodeList=(null) NodeList= StepMgrEnabled=Yes NumNodes=1-1 NumCPUs=1 NumTasks=1 CPUs/Task=1 ReqB:S:C:T=0:0:*:* ReqTRES=cpu=1,mem=2G,node=1,billing=1 AllocTRES=(null) Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=1 MinMemoryCPU=2G MinTmpDiskNode=0 Features=cron DelayBoot=00:00:00 OverSubscribe=YES Contiguous=0 Licenses=scratch:1,hpss:1 LicensesAlloc=(null) Network=(null) Command=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/sbatch_tapestage.sh SubmitLine=sbatch --parsable --hold -A m3246 -q xfer -C cron --licenses=SCRATCH --no-requeue -t 01:00:00 -J enss0_fetch --chdir /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work -o /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/logs/%x_%j.out -e /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/logs/%x_%j.err /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/sbatch_tapestage.sh /pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213 f541b3c9ed5fc9e9ef947e26c158848ae240e00e submit3 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json:f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f 3620e6c4e48f47ac4ad269aeddb17ef9b287c7fb6fe4b65bcffac96504802777 ea806cac1d40a080f102b13243a3508f0240101c9606df18af685b064b11070f WorkDir=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work StdErr=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/logs/enss0_fetch_63388177.err StdIn=/dev/null StdOut=/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/logs/enss0_fetch_63388177.out
+SUBMITTED mode=submit3 job=63388177
+end=2026-12-17T23:50:27Z
+
+== FILE RECEIPT.json sha256=09888cc0785b5e673966cf84594a309629b8baf8828d750bc11a889dd5eee5e9 bytes=3298
+{
+ "a3_root_real": "/pscratch/sd/j/josephrb",
+ "bytes": 8176916,
+ "dest_top": "/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213",
+ "end": "2026-12-17T23:50:45Z",
+ "files": 5,
+ "groups": {
+  "g5": {
+   "members": [
+    {
+     "bytes": 1612628,
+     "bytes_pinned": null,
+     "dest": "g5/gen5d/genie_cv_xsec5d.npz",
+     "ident": [
+      882728573557880318,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/genie_cv_xsec5d.npz",
+     "pin": "docs/orchestration/state/s5p/gen5d/gen5d-build.json:generators.genie_cv.npz_sha256",
+     "pinned": true,
+     "sha256": "8ff4e5e6824f3ba76d292d4bd56eeffd41f0007b83a5e6d777d76a4e0a4f0257"
+    },
+    {
+     "bytes": 1613520,
+     "bytes_pinned": null,
+     "dest": "g5/gen5d/genie_mec_xsec5d.npz",
+     "ident": [
+      882728573557880319,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/genie_mec_xsec5d.npz",
+     "pin": "docs/orchestration/state/s5p/gen5d/gen5d-build.json:generators.genie_mec.npz_sha256",
+     "pinned": true,
+     "sha256": "12ae97d529adc4736f02ec881f5d957f675af0b2e208f54f65a86a103cb77aec"
+    },
+    {
+     "bytes": 1679456,
+     "bytes_pinned": null,
+     "dest": "g5/gen5d/gibuu_cv_xsec5d.npz",
+     "ident": [
+      882728573557880320,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/gibuu_cv_xsec5d.npz",
+     "pin": "docs/orchestration/state/s5p/gen5d/gen5d-build.json:generators.gibuu_cv.npz_sha256",
+     "pinned": true,
+     "sha256": "b183fccaf620b798cf068a2e039578332fbcdc945399678f72e974420dca96fc"
+    },
+    {
+     "bytes": 1643632,
+     "bytes_pinned": null,
+     "dest": "g5/gen5d/nuwro_cv_xsec5d.npz",
+     "ident": [
+      882728573557880321,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d/nuwro_cv_xsec5d.npz",
+     "pin": "docs/orchestration/state/s5p/gen5d/gen5d-build.json:generators.nuwro_cv.npz_sha256",
+     "pinned": true,
+     "sha256": "3f4c7c6f575fb73d19cdff7586c37ccddd81264f65fadd07fa134f9a91e6953a"
+    },
+    {
+     "bytes": 1627680,
+     "bytes_pinned": null,
+     "dest": "g5/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "ident": [
+      882728573557880322,
+      3592384858
+     ],
+     "member": "/pscratch/sd/j/josephrb/s5p-20260926/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+     "pin": "docs/orchestration/state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt:14",
+     "pinned": true,
+     "sha256": "cfa42210dfe9cadc8e9460333316a639bd719c9ae52ab1144be900372a9adcc2"
+    }
+   ],
+   "source": {
+    "kind": "pscratch-files",
+    "records": [
+     "docs/orchestration/state/s5p/gen5d/gen5d-build.json",
+     "docs/orchestration/state/s5p/archive/SHA256SUMS-s5p-archive-20261006.txt"
+    ]
+   },
+   "unstaged": []
+  }
+ },
+ "host": "login15",
+ "leftovers": [],
+ "python": "3.11.14",
+ "requested": [
+  "g5"
+ ],
+ "schema": "tapestage-receipt/1",
+ "start": "2026-12-17T23:50:43Z",
+ "table": "/pscratch/sd/j/josephrb/ensemble-stage0fetch3-20261213/work/deploy/wrapper/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json:f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f",
+ "unpinned_bytes": 8176916,
+ "unpinned_refused_bytes": 0,
+ "unstaged": 0,
+ "verdict": "PASS"
+}
+
+== FILE SHA256SUMS sha256=f4afe8b4081bf3673fc7d37d42999f5ef9ce9d0756439725110432595f647469 bytes=489
+8ff4e5e6824f3ba76d292d4bd56eeffd41f0007b83a5e6d777d76a4e0a4f0257  g5/gen5d/genie_cv_xsec5d.npz
+12ae97d529adc4736f02ec881f5d957f675af0b2e208f54f65a86a103cb77aec  g5/gen5d/genie_mec_xsec5d.npz
+b183fccaf620b798cf068a2e039578332fbcdc945399678f72e974420dca96fc  g5/gen5d/gibuu_cv_xsec5d.npz
+3f4c7c6f575fb73d19cdff7586c37ccddd81264f65fadd07fa134f9a91e6953a  g5/gen5d/nuwro_cv_xsec5d.npz
+cfa42210dfe9cadc8e9460333316a639bd719c9ae52ab1144be900372a9adcc2  g5/gen5d_fluxfix/genie_cv_xsec5d_full.npz
+
+== MANIFEST (every entry under TOP except the deploy: mode, bytes, sha256, path)
+-r--r--r--	1627680	cfa42210dfe9cadc8e9460333316a639bd719c9ae52ab1144be900372a9adcc2	g5/gen5d_fluxfix/genie_cv_xsec5d_full.npz
+-r--r--r--	1612628	8ff4e5e6824f3ba76d292d4bd56eeffd41f0007b83a5e6d777d76a4e0a4f0257	g5/gen5d/genie_cv_xsec5d.npz
+-r--r--r--	1613520	12ae97d529adc4736f02ec881f5d957f675af0b2e208f54f65a86a103cb77aec	g5/gen5d/genie_mec_xsec5d.npz
+-r--r--r--	1679456	b183fccaf620b798cf068a2e039578332fbcdc945399678f72e974420dca96fc	g5/gen5d/gibuu_cv_xsec5d.npz
+-r--r--r--	1643632	3f4c7c6f575fb73d19cdff7586c37ccddd81264f65fadd07fa134f9a91e6953a	g5/gen5d/nuwro_cv_xsec5d.npz
+-r--r--r--	3298	09888cc0785b5e673966cf84594a309629b8baf8828d750bc11a889dd5eee5e9	RECEIPT.json
+-r--r--r--	489	f4afe8b4081bf3673fc7d37d42999f5ef9ce9d0756439725110432595f647469	SHA256SUMS
+-rw-------	563	fcd7e6ec1bad3db3b1b6f201c1d5a4c52c5baa1d2cfb7d290d9f71707aed55fb	work/bound.sha256
+-rw-------	9	06c4495a44ae970e3d13f257842d91225b9ee674d409e2685cf14c04515bb564	work/job.jobid
+-rw-------	0	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	work/logs/enss0_fetch_63388177.err
+-rw-------	967	f11470aef76f3aebb603083920a688d78c56bd8dffc57e43208e1e19fbc18b36	work/logs/enss0_fetch_63388177.out
+-rw-------	3690	2ae07f9a93f23dec0160a31c6c09938fa776dc39a32dec1ed9e069664064985e	work/logs/login.log
+-r-x------	5163	ea806cac1d40a080f102b13243a3508f0240101c9606df18af685b064b11070f	work/sbatch_tapestage.sh
+-r--------	38405	3620e6c4e48f47ac4ad269aeddb17ef9b287c7fb6fe4b65bcffac96504802777	work/stage_tape.py
+== DIRS
+drwx------	
+dr-xr-xr-x	g5
+dr-xr-xr-x	g5/gen5d
+dr-xr-xr-x	g5/gen5d_fluxfix
+drwx------	logs-stage
+drwx------	work
+drwx------	work/logs
+end=2026-12-18T01:13:16Z rc=0

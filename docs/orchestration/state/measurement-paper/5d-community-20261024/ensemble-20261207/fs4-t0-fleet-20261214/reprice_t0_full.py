@@ -28,16 +28,23 @@ git archive of M; nothing here re-derives a rate or a lane schedule. The method 
    fs4_T0<tag>_[w_] prefix and _s<seed> suffix), entered into project() as one proxy row; the record names the smoke
    row and its rate. With no same-family smoke row there is no measured rate, and the tool exits 8 (no fallback to
    the prior). DIR-RULING-T0-FULL-PRICING-20261216 R1.
-4. Price. Per node k, project(0, 0, measured rows + shard-8-k, measured log, lanes=LANES) gives the node's lane wall
-   W_k in node-h. node_k = W_k + GATE_PRE_T0_S/3600. total = sum of node_k; max_node = max of node_k (both rounded UP
-   to 4 decimals). GATE_PRE_T0_S = 0 follows fs4-readout's cap inputs (b) and the t0-fix README's reference figures
-   (2.015, 1.4x = 2.821), which price the lanes only; the job's own fits() bounds the time to T0 (300 s) and the
-   readout reserve (600 s) against the TimeLimit, and both enter the reserve below (R2; full-go.txt's sixth line).
-5. Gate (ruling C as amended by DIR-RULING-T0-FULL-PRICING-20261216, the launcher's exit 8): 1.4 x total <= 5.5 and
-   max_node <= 0.5.
-6. Reserve for the cov2d window (GPU node-h): charge = NODES x min(TL_S, PRE_T0_S + max W_k + RESERVE_S) / 3600 (the
-   exclusive nodes are charged until the last node and the readout finish; RESERVE_S is the job's own readout
-   reserve), reserve = min(NODES x TL_S / 3600, ceil to 0.1 of 1.4 x charge).
+4. Price (expected). Per node k, project(0, 0, measured rows + shard-8-k, measured log, lanes=LANES) gives the
+   node's lane wall W_k in node-h at the measured MEAN rates. node_k = W_k + GATE_PRE_T0_S/3600; total = sum of
+   node_k; max_node = max of node_k (both rounded UP to 4 decimals). charge = NODES x min(TL_S, PRE_T0_S + max W_k +
+   RESERVE_S) / 3600 is the expected GPU node-h: the exclusive nodes are charged until the last node and the readout
+   finish (DIR-RULING-T0-FULL-SHAPE-1218: expected = the measured rate x the committed queue, ~7.8 at 8 nodes).
+5. Worst lane. The same projection with each measured (candidate, kind) at its SLOWEST smoke per-unfold time (one
+   proxy row each; an unmeasured kind keeps its R1 family proxy, already the slowest) gives each node's worst-lane
+   wall V_k. worst = max V_k, rounded UP to 4 decimals of node-h (full-go.txt's fifth line).
+6. Gate (DIR-RULING-T0-FULL-SHAPE-1218, which replaces ruling C's 1.4 x total <= 5.5 and per node <= 0.5; the
+   launcher's exit 8 reads the same numbers):
+   (a) PRE_T0_S + MARGIN x worst + RESERVE_S <= TL_S, i.e. 300 + 1.15 x worst + 600 <= 4200 s;
+   (b) MARGIN x worst <= CAP_NODE, the per-node cap the login hands the job (CAP_LEFT 7.2 / 8 = 0.9 node-h), so the
+       job's own per-task gate (project() against --cap) does not stop a run the smoke priced;
+   (c) CAP_NODE <= TL_S - PRE_T0_S - RESERVE_S, the job's own fits() at T0 (0.9 x 3600 = 3240 <= 3300 s).
+   (b) and (c) are the job script's own STOP conditions at M (sbatch_fs4_t0.sh fits(), estimator_stability_probe gate);
+   the tool checks them because a full that fails either one stops mid-run.
+7. Reserve for the cov2d window (GPU node-h) = the cap = NODES x TL_S / 3600 = 8 x 70/60 = 9.3333 (the ruling).
 """
 from __future__ import annotations
 
@@ -63,12 +70,14 @@ M = mk.STEP_A_M
 
 OUT_ROOT = "/pscratch/sd/j/josephrb/fs4-20261210b"       # login_t0.sh OUT (test_reprice checks it against the login)
 NODES, LANES, SMOKE_NODES = 8, 8, 2                      # login_t0.sh: full -N 8, LANES=8; smoke -N 2
-TL_S = 45 * 60                                           # full --time=00:45:00
-PRE_T0_S = 300                                           # sbatch_fs4_t0.sh full: fits() at T0 with RESERVE_S 600, TL 2700, cap 1800
-GATE_PRE_T0_S = 0                                        # see step 4: the gate prices lanes only (precedent: capgate (b))
+TL_S = 70 * 60                                           # full --time=01:10:00 (DIR-RULING-T0-FULL-SHAPE-1218; was 00:45:00)
+PRE_T0_S = 300                                           # the job's time to T0 (sbatch_fs4_t0.sh; the ruling's 300)
+GATE_PRE_T0_S = 0                                        # see step 4: the expected lanes total prices lanes only (capgate (b))
 RESERVE_S = 600                                          # sbatch_fs4_t0.sh full: the readout reserve
-FACTOR, GATE_TOTAL, GATE_NODE = 1.4, 5.5, 0.5            # ruling C (4.0 -> 5.5, DIR-RULING-T0-FULL-PRICING-20261216); connect_fs4_t0.sh
-GATE_LINE = "gate=lanes_only_excludes_pre_t0_300s_and_readout_600s"  # full-go.txt's sixth line (connect_fs4_t0.sh GRE)
+MARGIN = 1.15                                            # DIR-RULING-T0-FULL-SHAPE-1218: 1.15 x the projected worst-lane wall
+CAP_LEFT = 7.2                                           # login_t0.sh full: the job's CAP_LEFT (was 4.0); per node CAP_LEFT/NODES
+CAP_NODE_S = CAP_LEFT / 8 * 3600                         # 0.9 node-h = 3240 s (NODES is 8 below; test_reprice checks)
+GATE_LINE = "gate=pre_t0_300s_plus_1.15x_worst_plus_readout_600s_within_tl_4200s_and_cap_node_0.9h"  # full-go.txt's sixth line (connect GRE)
 SMOKE_TASKS = 16
 PROXY = "proxy:"
 MEAS = "measured:"
@@ -258,17 +267,33 @@ def price(nd: Path, q: Path, stamps: dict[int, dict[str, str]]) -> dict:
     total, max_node = ceil4(sum(node.values())), ceil4(max(node.values()))   # sum (and max) first, then round up
     w_max_s = max(wall.values()) * 3600
     charge = NODES * min(TL_S, PRE_T0_S + w_max_s + RESERVE_S) / 3600
-    reserve = min(NODES * TL_S / 3600, math.ceil(FACTOR * charge * 10 - 1e-9) / 10)
     by_ck: dict[str, list[float]] = {}
     for r, c, kk, _ in rates:
         by_ck.setdefault(f"{c}/{kk}", []).append(r)
+    # Step 5: the worst lane. One proxy row per measured (candidate, kind) at its slowest smoke rate, plus the R1
+    # proxies (already the slowest of their family); project() then prices each kind at that rate.
+    w_queue, w_rec = [], {}
+    for key, v in sorted(by_ck.items()):
+        c, kk = key.split("/")
+        wid = f"worst:{c}_{kk}" + ("_stability_" if kk == "stability" else "")
+        w_queue.append((wid, c, 1))
+        w_rec[wid] = {"start": 0.0, "end": max(v)}
+    for (c, kk), v in sorted(proxies.items()):
+        w_queue.append((v["id"], c, 1))
+        w_rec[v["id"]] = {"start": 0.0, "end": v["rate_s"]}
+    worst = {}
+    for k, rows in shards.items():
+        worst[k] = p.project(0.0, 0.0, w_queue + rows, w_rec, lanes=LANES)["projected_node_h"]
+    worst_nodeh = ceil4(max(worst.values()))
+    g = gate(worst_nodeh)
     rows_ck: dict[str, int] = {}
     for rows in shards.values():
         for t, c, n in rows:
             rows_ck[f"{c}/{p.task_kind(t)}"] = rows_ck.get(f"{c}/{p.task_kind(t)}", 0) + n
     return {
         "bound": {"M": M, "estimator_stability_probe.py": hashlib.sha256((nd / "estimator_stability_probe.py").read_bytes()).hexdigest(),
-                  "UNIT_S": p.UNIT_S, "LANES": LANES, "NODES": NODES, "PRE_T0_S": PRE_T0_S, "GATE_PRE_T0_S": GATE_PRE_T0_S, "RESERVE_S": RESERVE_S, "TL_S": TL_S},
+                  "UNIT_S": p.UNIT_S, "LANES": LANES, "NODES": NODES, "PRE_T0_S": PRE_T0_S, "GATE_PRE_T0_S": GATE_PRE_T0_S, "RESERVE_S": RESERVE_S, "TL_S": TL_S,
+                  "MARGIN": MARGIN, "CAP_LEFT": CAP_LEFT, "CAP_NODE_S": CAP_NODE_S},
         "smoke_per_unfold_s": {key: {"n": len(v), "mean": sum(v) / len(v), "min": min(v), "max": max(v)}
                                for key, v in sorted(by_ck.items())},
         "full_unfolds_per_candidate_kind": dict(sorted(rows_ck.items())),
@@ -278,9 +303,23 @@ def price(nd: Path, q: Path, stamps: dict[int, dict[str, str]]) -> dict:
         "node_node_h": {str(k): v for k, v in node.items()},   # unrounded; total and max round once
         "total_node_h_raw": sum(node.values()),
         "total_nodeh": total, "max_node_nodeh": max_node,
-        "gate": {"1.4_x_total": round(FACTOR * total, 6), "pass": FACTOR * total <= GATE_TOTAL and max_node <= GATE_NODE},
-        "charge_node_h": round(charge, 4), "reserve_gpu_node_h": reserve,
+        "worst_node_wall_node_h": {str(k): round(v, 6) for k, v in worst.items()},
+        "worst_node_nodeh": worst_nodeh,
+        "gate": g,
+        "charge_node_h": round(charge, 4),
+        "reserve_gpu_node_h": round(NODES * TL_S / 3600, 4),
     }
+
+
+def gate(worst_nodeh: float, tl_s: float = TL_S, cap_node_s: float = CAP_NODE_S) -> dict:
+    """Step 6, (a) to (c), on the worst-lane wall in node-h (as full-go.txt's fifth line holds it)."""
+    w = MARGIN * worst_nodeh * 3600
+    a = PRE_T0_S + w + RESERVE_S <= tl_s
+    b = w <= cap_node_s
+    c = cap_node_s <= tl_s - PRE_T0_S - RESERVE_S
+    return {"rule": "DIR-RULING-T0-FULL-SHAPE-1218", "tl_s": tl_s, "cap_node_s": cap_node_s,
+            "margin_x_worst_s": round(w, 3), "a_pre_t0_plus_margin_x_worst_plus_reserve_s": round(PRE_T0_S + w + RESERVE_S, 3),
+            "a": a, "b": b, "c": c, "pass": a and b and c}
 
 
 def main(argv=None) -> int:
@@ -308,14 +347,17 @@ def main(argv=None) -> int:
         print(f"GATE FAIL: {e}: the full run returns to the director", file=sys.stderr)
         return 8
     go = (f"M={M}\nsmoke_job={job}\nreceipt={a.receipt.rstrip('/')}\n"
-          f"total_nodeh={rec['total_nodeh']:.4f}\nmax_node_nodeh={rec['max_node_nodeh']:.4f}\n{GATE_LINE}\n")
-    rec = {"schema": "fs4-t0-reprice/1", "receipt": a.receipt.rstrip("/"), "smoke_job": job, **rec,
+          f"total_nodeh={rec['total_nodeh']:.4f}\nworst_node_nodeh={rec['worst_node_nodeh']:.4f}\n{GATE_LINE}\n")
+    rec = {"schema": "fs4-t0-reprice/2", "receipt": a.receipt.rstrip("/"), "smoke_job": job, **rec,
            "full_go_blob": blob_id(go.encode())}   # the launcher ties full-go.txt to this record by its git blob id
     text = json.dumps(rec, indent=1, sort_keys=True) + "\n"
     sys.stdout.write(text)
     if not rec["gate"]["pass"]:
-        print(f"GATE FAIL: 1.4 x {rec['total_nodeh']} <= {GATE_TOTAL} and max node {rec['max_node_nodeh']} <= "
-              f"{GATE_NODE} do not both hold: the full run returns to the director", file=sys.stderr)
+        g = rec["gate"]
+        print(f"GATE FAIL: worst lane {rec['worst_node_nodeh']} node-h: (a) {PRE_T0_S} + {MARGIN} x worst + {RESERVE_S} = "
+              f"{g['a_pre_t0_plus_margin_x_worst_plus_reserve_s']} s <= TL {g['tl_s']} s is {g['a']}; (b) {MARGIN} x worst "
+              f"<= cap_node {g['cap_node_s']} s is {g['b']}; (c) cap_node <= TL - {PRE_T0_S} - {RESERVE_S} is {g['c']}: "
+              f"the full run returns to the director", file=sys.stderr)
         return 8
     if a.check:
         # Bytes, and from HEAD when --out-dir is in a git checkout (what the launcher reads), with no uncommitted change.

@@ -1,3 +1,5 @@
+SUPERSEDED IN PART (2026-12-18): DIR-RULING-T0-FULL-SHAPE-1218 changes the gate, TimeLimit (01:10:00), CAP_LEFT (7.2),
+reserve (9.3333) and shas below; README "Full shape". The filled request will be written fresh from the A2 receipts.
 T0 FULL GO request, pre-built (power-predicate). The director's pull-forward order of 2026-12-17 asked for it by 17T10:00Z.
 Pre-built 2026-12-17T04:47Z at main 1b44721921a7a5e2540ce45a597631a2656335a3. No NERSC contact was made.
 Blank until the smoke is fetched: [SMOKE JOB], [RECEIPT], [REPRICING COMMIT], [EWSUBMIT RECEIPT], [LAUNCH MAIN],

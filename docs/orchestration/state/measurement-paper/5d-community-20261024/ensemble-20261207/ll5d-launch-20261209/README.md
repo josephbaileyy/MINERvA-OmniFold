@@ -367,7 +367,16 @@ old one:
   set new's main and repeat passes read the plan's copy (KNOWN_ISSUES 121). Commands, env and shas:
   `ll5d-launch-run-20261213/table-regen-receipt.txt`. `make_sparse_required.py` drops only that `fix_validation`
   subtree from the wrapper walk (scratch files, re-hashed by the purge gate; the director's sha GO 4cbcef21).
-  `rerun_class_pass` stays UNBOUND.
+  `rerun_class_pass` stayed UNBOUND until the bullet below.
+- **`rerun_class_pass` BOUND (ens-build, 2026-12-18; DIR-GO-LL5D-SETNEW-BIND-20261217 step 1).** Set rerun's class
+  verdict, `verify_ll5d_class.py --set rerun` on its committed fetch (`ll5d-launch-run-20261215/fetch-20261216T034144Z/s.out`,
+  eab1bbf0) with the rerun of its two failed tasks as the supplement (`--supplement
+  ll5d-launch-run-20261217/fetch-20261217T182611Z/s.out:a6a5d9a9… --supplement-tasks 169,224`), the same generated
+  table (2d2492da) and the plan that run used (7620d6e8): `{"verdict": "PASS", "failed": 0}`, 415 tasks, 1,657
+  members. The verdict is `ll5d-launch-run-20261217/class-verdict.json` (a2bfeb1f); `plan.json`'s `rerun_class_pass`
+  names it. The same commit adds plan-basis-new.md's "Measured 2026-12-17" section (sets.new.basis 675afa35 ->
+  ae837eaf; no plan field changes) and re-pins the login. No gate is null now; set `new` still needs its debug
+  receipt (`--debug-receipt`, the smoke at the new M).
 
       python3 -I -B verify_ll5d_class.py --set validation --fetch <fetch>/s.out:<sha256> \
           --table <the generated ll5d-launch.json>:<its tables/SHA256SUMS sha256> \
