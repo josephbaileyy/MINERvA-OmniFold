@@ -1,0 +1,20 @@
+order3 rev-11 job 63364202:eav139_order3: ORDER3 PASS (read after the OUT was committed unread at 86d79b8d).
+
+- sacct: COMPLETED 0:0, 793 s, gpu_debug, m3246_g (sacct-job.txt). Start 14:49:41Z, end 15:02:54Z.
+- job.out.txt: ENV PROBE OK 14:49:59Z; VERIFY before OK n=123; C-NULL PASS p1 385d5ba6… supp 2a4ad552… 14:52:24Z;
+  FLATTEN 139 OK 14:55:57Z; BUILD OK products=13; VERIFY after OK n=123; ORDER3 PASS end 15:02:54Z.
+  STOP-LINES.txt is empty.
+- fetch: EVIDENCE OK, 13 products, 13 planned; a remote re-hash of 14 files (the products + phi_t.json) OK
+  (fetch-stdout.txt, products.sha256).
+- C-NULL on real input (out/cnull/cnull.json.txt), MP-3b's C1: p1 250000/250000 entries, nTotal 250000 = 250000; supp
+  100000/100000, nTotal 100000 = 100000. All 12 branches are equal (dtype, shape, values with equal_nan); no extra
+  branch in either file. The fresh files' bytes differ from the frozen ones (p1 d68f067e… vs 385d5ba6…, supp 3a0a5e55…
+  vs 2a4ad552…), as MP-3b's did. This is the real-input evidence that rev 11's premise lacked (ORDER3-BINDING.md
+  section 19, condition b): this job's UPS re-flatten is C1-equal to the frozen references.
+- job.err.txt (249 B) holds one RuntimeWarning: gen5d_flux_supplement.py:681 "invalid value encountered in divide".
+  That line builds the meta's diagnostic `pz` ratio lists (`after_over_before` = pzN / pzO), so a pz bin with a zero
+  denominator gives NaN in that list. It is a diagnostic field of the supplement meta, not a product array. No earlier
+  committed record shows this warning; whether earlier builds printed it is not known from the record (their stderr
+  was not kept). Noted for the owner, not judged here.
+- Receipt form: *.err/*.out/*.log as *.txt; *.json as *.json.txt (the receipt-artifact and results-index hooks read
+  tracked JSON); out.tar not committed (its sha256 is in SHA256SUMS-OUT.txt).

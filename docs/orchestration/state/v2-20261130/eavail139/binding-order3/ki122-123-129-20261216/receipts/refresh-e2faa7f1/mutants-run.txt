@@ -1,0 +1,5 @@
+START e2faa7f1d46c01a4298584f8c374a77e2cd80bda part=mutants pid=3289200 lstart=Thu Dec 17 19:08:25 2026 utc=2026-12-17T19:08:25Z host=omni-fleet
+mutants_order3 build,sbatch rc=0
+mutants_order3 connect (46 named) rc=0
+mutants_2k (9 named) rc=0
+END e2faa7f1d46c01a4298584f8c374a77e2cd80bda part=mutants rc=0 clean=yes peak_descendants=16 utc=2026-12-17T20:00:21Z

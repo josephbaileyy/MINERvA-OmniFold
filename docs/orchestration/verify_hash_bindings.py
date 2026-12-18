@@ -752,8 +752,22 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: inventory less the rows the 12 added files source is exactly main's 510 (digest e2a430d0). Power-tested: MISMATCH on
 #: each of the 278 tracked paths the package pins and on nothing else, rc 1 (arrays-a-20261210/binding-delta.txt,
 #: its laterals139 section).
-RECEIPT_BINDING_COUNT = 513
-RECEIPT_BINDING_SHA256 = "fa787a8d2d7b9c25f1f68c6d662d9ba09b1381692fd1d0e529e114cbd2d9c461"
+#: 513 -> 516, digest fa787a8d -> 6543654c (2026-12-17, limitation-resolver: the 2k config-139.json). Against main's
+#: 513, 3 ADDED, all OK, nothing removed or repointed, each a source the config generator records:
+#: refree-leg-20261210/rosters/anchor-139.tsv b8c2a75d, binding-u1 fetch-ua npz.manifest.txt b4c08b1e, and order 3's
+#: rev-11 receipt fetch-r11-20261217T182447Z/out/order3-receipt.json.txt 51bd9dcd. The inventory without binding-2k's
+#: JSON is exactly main's 513 (digest fa787a8d). Power-tested: MISMATCH on each of the 5 tracked paths the package
+#: pins and on nothing else, rc 1 (binding-2k/binding-delta.txt).
+#: 516 -> 519, digest 6543654c -> aa79986e (2026-12-18, ens-build: the LL5D set-new binding). plan.json's
+#: rerun_class_pass names the rerun's class verdict ll5d-launch-run-20261217/class-verdict.json a2bfeb1f, the verdict
+#: names its two committed fetches (fetch-20261216T034144Z/s.out eab1bbf0, its --supplement
+#: fetch-20261217T182611Z/s.out a6a5d9a9), and sets.new.basis plan-basis-new.md is REPOINTED 675afa35 -> ae837eaf
+#: (its "Measured 2026-12-17" section). Against main's 516, 3 ADDED, all OK, 1 REPOINTED, nothing removed. The
+#: inventory less the 3 added rows, with plan-basis-new.md at 675afa35, is exactly main's 516 (digest 6543654c).
+#: Power-tested: MISMATCH on each tracked path each dir pins (10 and 2) and on nothing else, rc 1
+#: (ll5d-repin-fixed-20261212/binding-delta.txt, its ninth section).
+RECEIPT_BINDING_COUNT = 519
+RECEIPT_BINDING_SHA256 = "aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

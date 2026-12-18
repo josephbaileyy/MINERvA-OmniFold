@@ -1,0 +1,80 @@
+{
+ "schema": "pvl-config/1",
+ "declaration": "docs/orchestration/state/measurement-scoping/pv-ladder/DECLARATION.md",
+ "eavail_definition": {
+  "name": "139",
+  "mass_pi_pm_gev": 0.13957
+ },
+ "generated_by": {
+  "script": "docs/orchestration/state/v2-20261130/eavail139/binding-2k/make_pvl_config139.py",
+  "sources": {
+   "base_135_config": {
+    "path": "nd-unfolding/pv-ladder/config.json",
+    "sha256": "078df3b6f361eca32c685374fc0b953024f69cf0bd49c1ebc25ea2b95f0f8310"
+   },
+   "inputs_139": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-20261211/inputs-139.json",
+    "sha256": "527d9cd223c5464cf30f7491bfce8520d98be5660af73967e66185e7bbc2db77"
+   },
+   "anchor_139": {
+    "path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/anchor-139.tsv",
+    "sha256": "b8c2a75df13da462f7c65f4fad2573acc361a637144770b61fe73275b2b83339"
+   },
+   "ua_npz_manifest": {
+    "path": "docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt",
+    "sha256": "b4c08b1ee3ba83dcf1615ae49a162b8dbbab82fd2ab1ee85db2f383349ef9c94"
+   },
+   "order3_receipt": {
+    "path": "docs/orchestration/state/v2-20261130/eavail139/binding-order3/receipts/fetch-r11-20261217T182447Z/out/order3-receipt.json.txt",
+    "sha256": "51bd9dcdbd8fd9892984a203fe26eb4e43529234006366a573d04be01998daac"
+   }
+  }
+ },
+ "ratio": {
+  "stat_max": 0.05,
+  "what": "PV-2D's gate: a cell keeps its own ratio iff the ratio's relative statistical error is <= stat_max; else its J-coarse cell's pooled ratio under the same bound; else r = 1"
+ },
+ "rungs": {
+  "L-5D-PV": {
+   "npz": {
+    "path": "/pscratch/sd/j/josephrb/eav139-b1-run2/out/of_inputs_5d_v2.npz",
+    "sha256": "3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f"
+   },
+   "bkg": {
+    "path": "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/bkg/bkg_dump.npz",
+    "sha256": "d1ea28f5b593bf1fe2682c47b5fe76a26cb0a9898c422fbf58d19a2df7f6500a"
+   },
+   "nc": {
+    "e": {
+     "label": "the central 139 data unfold (U-A central, lane 4 o5 data_b-_j-.npz)",
+     "path": "/pscratch/sd/j/josephrb/eav139-u1a/lane4/out/o5/data_b-_j-.npz",
+     "sha256": "5beac1b52a25df38e227a4114b79f82116bd23f240dd77020742bc1166c255ec"
+    }
+   }
+  }
+ },
+ "reference": {
+  "label": "untuned GENIE 2.12 CV, flux-repaired 5D, full (E_nu < 100 GeV): the s5p D1-D4 base (PV-2D's reference) (DEF 139: order 3's rebuild, E_avail pion mass 139.57 MeV)",
+  "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+  "sha256": "daeca6986aa603c042ce043ad9ae1b5433fcb750b7118f3c282c4015a49122b6"
+ },
+ "vertices": {
+  "genie_mec": {
+   "label": "GENIE 2.12 + MEC, flux-repaired 5D, full (E_nu < 100 GeV) (DEF 139: order 3's rebuild, E_avail pion mass 139.57 MeV)",
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/genie_mec_xsec5d_full.npz",
+   "sha256": "a6e83ecb3c47ff24c632eef4bb301e5ec0daa344ee1254ef0fa0625667632041"
+  },
+  "nuwro": {
+   "label": "NuWro 21.09.1, flux-repaired 5D, full (E_nu < 100 GeV) (DEF 139: order 3's rebuild, E_avail pion mass 139.57 MeV)",
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/nuwro_cv_xsec5d_full.npz",
+   "sha256": "68d0f560f8eebd5234d1832318dbc5d3da6c261001224df12e17f397a64ecda4"
+  },
+  "gibuu": {
+   "label": "GiBUU 2019, flux-reweighted 5D (no E_nu > 20 GeV, KNOWN_ISSUES 82); defined on p_parallel < 10 GeV/c (DEF 139: order 3's rebuild, E_avail pion mass 139.57 MeV)",
+   "path": "/pscratch/sd/j/josephrb/eav139-order3-20261215/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz",
+   "sha256": "2cd9a6baf0d972a6321f967d876d2265e7d8090b4f3f3e9d4f134b8850efaa8a",
+   "pz_max": 10.0
+  }
+ },
+ "pc_vertex": "nuwro"
+}
