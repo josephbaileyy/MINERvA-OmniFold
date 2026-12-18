@@ -112,7 +112,8 @@ MUTANTS = [
     ("R1-records-may-differ", RP, '''        need(prev == cs, f"{k}: members carry different code records ({row['name']})")''', "        pass"),
     ("R2-latest-not-earliest", RP, "    for i in sorted(ok):", "    for i in sorted(ok, reverse=True):"),
     # DIR-RULING-F0-RESOLVER-LINEAGE-1217: the ancestor fallback
-    ("L1-candidates-not-ancestors", RP, '"--name-only", ref, "--", f"*/{base}"', '"--name-only", "--all", "--", f"*/{base}"'),
+    ("L1-candidates-not-ancestors", RP, '"-m", "--full-history", "--no-renames", ref, "--"',
+     '"-m", "--full-history", "--no-renames", "--all", "--"'),
     ("L2-latest-ancestor", RP, "    first = ok[0]\n", "    first = ok[-1]\n"),
     ("L3-disjoint-ok", RP, "    need(True not in states[n:],", "    need(True,"),
     ("L4-stray-ok", RP, "    need(not stray,", "    need(True,"),
@@ -123,6 +124,25 @@ MUTANTS = [
      "        return resolve_ancestor(repo, ref, files, \"-\")\n    except NoFirstParent"),
     ("L8-interval-runs-past-a-failure", RP, "    n = states.index(False) if False in states else len(states)",
      "    n = len(states)"),
+    # read 1 of 7aef9bc9 (findings 1, 3-7, 9)
+    ("D1-pkey-not-declared", FG, '    need(k == group_of(cls, name), f"{name}: producer group', '    need(True, f"{name}: producer group'),
+    ("D2-roster-groups-free", FG, '    need(grp == GROUP_N, f"the members per producer group', '    need(True, f"the members per producer group'),
+    ("D3-production-group-count-free", FG, '            need(n_pk == GROUP_N.get(pk), f"group {pk}', '            need(True, f"group {pk}'),
+    ("D4-postfetch-subset", FG, "            roster(t)                         # a PASS covers the whole roster",
+     "            pass                              # a PASS covers the whole roster"),
+    ("D5-generator-group-free", MK, '            need(k == f0_gates.group_of(m.group(1), n), f"{PRODUCERS}: {k} names {n}, whose',
+     '            need(True, f"{PRODUCERS}: {k} names {n}, whose'),
+    ("D6-resolver-own-splits", RP, "SPLITS = f0_gates.SPLITS\n", "SPLITS = {}\n"),
+    # (no L9: dropping --full-history is EQUIVALENT on git 2.43, whose -m already walks a branch the merge leaves
+    # TREESAME; the flag stays as the explicit, version-independent form; test_a_branch_that_restores_the_bytes_...)
+    ("L10-octopus-ok", RP, "    need(len(parents) == 2, f\"{merge[:8]} brings", "    need(len(parents) >= 2, f\"{merge[:8]} brings"),
+    ("L11-off-line-producer-ok", RP, "    need(first in line, f\"{first[:8]} is not on the first-parent line",
+     "    line = line if first in line else [first]\n    need(True, f\"{first[:8]} is not on the first-parent line"),
+    ("L12-quoted-tree-paths", RP, '[p for p in git(repo, "ls-tree", "-r", "-z", "--name-only", commit).split("\\0") if p]',
+     '[p for p in git(repo, "ls-tree", "-r", "--name-only", commit).split("\\n") if p]'),
+    ("T1-transcript-any-rc", RP, '    need(lines[b[0]] == "postfetch rc=0",', '    need(True,'),
+    ("T2-transcript-two-blocks", RP, "    need(len(a) == 1 and len(b) == 1 and a[0] < b[0],", "    need(a and b,"),
+    ("T3-row-type-unchecked", RP, '        need(isinstance(row, dict) and "postfetch" not in row,', '        need("postfetch" not in row,'),
     ("R3-fail-verdict-ok", RP, '''    need(v["postfetch"] == "PASS", f"the postfetch OUT is {v['postfetch']}, not PASS")''', "    pass"),
     # second-reader fixes (codex-school2 read of ae350dff)
     ("G11-dot-paths-ok", MK, '            need(not odd, f"{cls} {name}: the argv has paths with . or .. components {odd[:3]}")', "            pass"),
@@ -163,7 +183,7 @@ MUTANTS = [
     ("J14-credit-cli-no-dirs", FG, '''        elif r["kind"] == "staged-dir":
             names = sorted(''', '''        elif False:
             names = sorted('''),
-    ("R4-renames-followed", RP, '''"--first-parent", "-m", "--no-renames", "--format=@%H"''', '''"--first-parent", "-m", "--format=@%H"'''),
+    ("R4-renames-followed", RP, '''"--first-parent", "-m", "--no-renames", ref,''', '''"--first-parent", "-m", ref,'''),
     ("R5-nominee-unverified", RP, "        if verify(repo, hist[i], files):", "        if True:"),
     ("R6-failed-row-ok", RP, '''        need(row.get("pass") is True, f"{row.get('name')}: the row did not pass")''', "        pass"),
     ("R7-digests-only-compared", RP, "        prev = whole.setdefault(k, cs)\n        need(prev == cs,",

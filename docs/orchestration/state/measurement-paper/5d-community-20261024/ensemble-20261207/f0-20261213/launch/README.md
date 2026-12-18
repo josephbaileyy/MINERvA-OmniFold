@@ -60,14 +60,25 @@ list `EAV139_EXEMPT_JOBS`.
     member exactly once.
   - Each filled line must pass `f0_gates.py sbatch`, and its name must be the mode's: `eav139_f0s_<pool>`,
     `eav139_f0k_<pool>` or `eav139_f0p_<pool>_<NNN>`. A submit line must carry its producer GROUP's commit (`job/jobs.tsv`: k, name, class, group).
+    Each `jobs.tsv` row's k must be its position (`000`, `001`, ...), so a repeated or skipped row STOPs before any
+    sbatch and no pack is submitted twice (read 1 of 7aef9bc9, finding 2).
   - Every line is submitted HELD (`--hold`) from the argv checked above, kept in memory (never re-read from its
     file); `logs/submit-journal.txt` gets `intent <name>` before each sbatch and `held <id> <name>` after it, and
     `jobids.txt` gets `<id> <name>`. Each job is then read back: one record whose JobId is exactly the id, each of
     JobId, JobName, JobState, Reason, Account, QOS, TimeLimit and NumNodes exactly once (read 4 finding 5), PENDING
-    and held (JobHeldUser), name, account, the pool's QOS form (cpu: debug, or regular with a digit suffix, as the
-    receipts read it back: `regular_1`; gpu: also gpu_debug or gpu_regular), its time limit, one node, not an array.
-    Features is recorded, not gated (the account binds the pool; `../gates/nersc-policy-excerpt.txt`). Only then ONE
-    `scontrol release` of every id.
+    and held (JobHeldUser), name, account m3246_g, the QOS form `gpu_<qos>` (both legs run on a GPU node:
+    DIR-RULING-F0-CPU-LEG-POOL-1217; gpu_debug as ll5d-launch-run-20261213 `debug-20261213T092550Z/s.out` reads it
+    back, gpu_regular as refree-leg-20261210 `receipts/submit-20261211T133825Z/s.out`), its time limit, one node, not
+    an array, and exactly one Features field equal to `gpu` or `gpu&a100` (fs4-t0-fleet-20261214
+    `receipts/smoke-20261217T133037Z/s.out.txt`; read 1 of 7aef9bc9, finding 8). Only then ONE `scontrol release` of
+    every id.
+  - **The submission log** (DIR-RULING-EAV139-LOG-POT-1218). The moment sbatch returns an id the login prints
+    `EAV139-LOG <id> <time limit s> <name>`; the cancel prints one more for a job it finds under the run's names whose
+    sbatch reply was lost. `connect_f0.sh` needs `EAV139_LOG` (the eav139 submission log, an existing writable regular
+    file, not a link) for smoke, packsmoke and submit, checked before it connects; after the step, whatever its rc, it
+    appends exactly those lines to the log as `<id> <s> <name>`, once each (a row already there is skipped), names
+    matching `login_f0.sh`'s NAME_RE. A malformed line or a failed append exits 7: log the jobs by hand before any
+    connect, as the next eav139 fence refuses an unlogged `eav139_` job.
   - **Deadlines** (read 4 finding 4). Every Slurm, iris and lfs call runs under `timeout -k 5`: queries 20 s, sbatch,
     release, sacct, iris and lfs 60 s, each KILLed 5 s after its TERM.
   - **Cancel.** Any way out after the first sbatch but the final exit 0 cancels the run, bounded: one `squeue` of the

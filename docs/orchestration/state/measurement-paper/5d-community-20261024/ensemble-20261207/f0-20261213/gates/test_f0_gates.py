@@ -735,6 +735,37 @@ class Sbatch(unittest.TestCase):
             with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
                 g.pack_check(*args)
 
+    def test_production_refuses_a_group_count_off_the_declaration(self):
+        # read 1 of 7aef9bc9, finding 1: production checks each group's count against GROUP_N, not only each class's
+        t = self.prod_table()
+        g.production_lines(t, g.load_params(*self.params_file(t, pack=2)))
+        with mock.patch.dict(g.GROUP_N, {"f0r4-1": 17, "f0r4-2": 63}):
+            with self.assertRaisesRegex(g.Refused, "group f0r4-1 has 16 members, not 17"):
+                g.production_lines(t, g.load_params(*self.params_file(t, pack=2)))
+
+    def test_the_postfetch_cli_refuses_a_table_that_is_not_the_roster(self):
+        # read 1 of 7aef9bc9, finding 7: a PASS over a subset table is never printed; refused before any file is read
+        t = g.load_table(TABLE, table_sha())
+        t["members"] = t["members"][:1]
+        d = tmpdir("f0pf-")
+        try:
+            f = os.path.join(d, "t.json")
+            with open(f, "w") as fh:
+                json.dump(t, fh)
+            with open(f, "rb") as fh:
+                fs = hashlib.sha256(fh.read()).hexdigest()
+            err, out = io.StringIO(), io.StringIO()
+            called = []
+            with mock.patch.object(sys, "stderr", err), mock.patch.object(sys, "stdout", out), \
+                    mock.patch.object(g, "load_table", lambda *a: t), mock.patch.object(g, "load_receipt", lambda *a: {}), \
+                    mock.patch.object(g, "postfetch", lambda *a, **k: called.append(1) or (True, [])):
+                rc = g.main(["postfetch", "--table", f, "--expect-table-sha256", fs, "--receipt", f])
+            self.assertEqual((rc, called), (2, []))
+            self.assertNotIn("PASS", out.getvalue())
+            self.assertIn("f0r1 has 1 members, not 120", err.getvalue())
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_no_f0_sbatch_line_charges_the_cpu_account(self):
         # DIR-RULING-F0-CPU-LEG-POOL-1217: every line F0 can generate (both smoke legs, the packed smoke, production at
         # K=1 and K=2) is -C gpu under -A m3246_g; and no gates or launch source writes -A m3246 without _g
@@ -752,7 +783,9 @@ class Sbatch(unittest.TestCase):
         self.assertTrue(rx.search("sbatch -A m3246 -C cpu") and rx.search("--account=m3246 ") and
                         not rx.search("sbatch -A m3246_g -C gpu"))            # the scan sees what it must
         n = 0
-        for root in (HERE, os.path.join(HERE, "..", "launch")):
+        # gates from HERE (a mutant copy's own gates), launch from the checkout REPO (F0_REPO): a gates-only copy has no
+        # launch/ beside it (read 1 of 7aef9bc9, finding 10)
+        for root in (HERE, os.path.join(REPO, mk.PRODUCERS.split("/gates/")[0], "launch")):
             for f in sorted(os.listdir(root)):
                 if f.endswith((".sh", ".py")) and not f.startswith(("test_", "mutants_")):
                     with open(os.path.join(root, f), encoding="utf-8") as fh:
@@ -1131,7 +1164,7 @@ class Fixture(unittest.TestCase):
         self.assertEqual(g.path_verdict("/pscratch/sd/j/josephrb/deployed/x.npz", gone), "clear")
 
     def fixture_table(self):
-        return {"members": [{"name": "f4_x_half_s970000", "class": "f0r4", "pkey": "f0r4",
+        return {"members": [{"name": "f4_x_half_s970000", "class": "f0r4", "pkey": "f0r4-2",
                              "reference": {"staged": self.ref, "sha256": self.files["f0b/runs/f4_x_half_s970000.npz"]},
                              "reads": [{"path": "/pscratch/sd/j/josephrb/gen5d/x.npz", "kind": "indirect", "via": "j",
                                         "field": "rho_npz.path", "opened": True},
@@ -1252,7 +1285,7 @@ class Fixture(unittest.TestCase):
         return rows
 
     def member(self):
-        return {"name": "f4_x_half_s970000", "class": "f0r4", "pkey": "f0r4", "product": "f4_x_half_s970000.npz",
+        return {"name": "f4_x_half_s970000", "class": "f0r4", "pkey": "f0r4-2", "product": "f4_x_half_s970000.npz",
                 "wrapper": "w.py",
                 "argv": ["run", "--out", "{OUT}", "--producer-repo", "{PRODUCER}"],
                 "reference": {"staged": self.ref, "sha256": self.files["f0b/runs/f4_x_half_s970000.npz"]},
@@ -1327,11 +1360,13 @@ class Fixture(unittest.TestCase):
 
     PC = "a" * 40
 
-    def run_job(self, run, member=None, table_pc=PC, producer="/pw/producer-" + "a" * 40, head=None, in_step=False):
+    def run_job(self, run, member=None, table_pc=PC, producer="/pw/producer-" + "a" * 40, head=None, in_step=False,
+                pcmap=None):
         m = member or self.member()
         head = head or (lambda repo: (table_pc, True))
+        pcmap = {"f0r4-2": table_pc} if pcmap is None else pcmap
         with mock.patch.object(g, "check_member", lambda *a, **k: m):
-            return g.job({"members": [m], "producer_commit": {"f0r4": table_pc}}, self.census(), m, "cpu", self.d,
+            return g.job({"members": [m], "producer_commit": pcmap}, self.census(), m, "cpu", self.d,
                          self.d, producer, run=run, head=head, in_step=in_step)
 
     def test_job_producer_checkout_head_and_clean(self):
@@ -1403,6 +1438,15 @@ class Fixture(unittest.TestCase):
             os.utime(self.path("inputs/of.npz"), ns=(4, 4))
         with self.assertRaisesRegex(g.Refused, "changed since the census"):
             self.run_job(self.fake_run(touch_rerun=touch))
+
+    def test_job_takes_its_own_groups_producer_from_an_explicit_map(self):
+        # read 1 of 7aef9bc9, finding 11: f0r4-1 unresolved (None) beside a valid f0r4-2 binds the f0r4-2 member
+        self.assertEqual(self.run_job(self.fake_run(), pcmap={"f0r4-1": None, "f0r4-2": self.PC})["rerun"], "PASS")
+        with self.assertRaisesRegex(g.Refused, "no producer commit"):
+            self.run_job(self.fake_run(), pcmap={"f0r4-1": self.PC, "f0r4-2": None})
+        m = dict(self.member(), pkey="f0r4-1")                  # the member moved to the other group: refused
+        with self.assertRaisesRegex(g.Refused, "not its declared group 'f0r4-2'"):
+            self.run_job(self.fake_run(), member=m, pcmap={"f0r4-1": self.PC, "f0r4-2": self.PC})
 
     def test_job_needs_the_tables_producer(self):
         with self.assertRaisesRegex(g.Refused, "no producer commit"):
@@ -1536,6 +1580,117 @@ class Producers(unittest.TestCase):
             self.rp.resolve(REPO, "HEAD", {"s5n_pseudo.py": "0" * 64})
 
 
+class DeclaredGroups(unittest.TestCase):
+    """f0_gates.SPLITS / GROUP_N: the ONE declaration of the producer groups (read 1 of 7aef9bc9, findings 1, 7, 11)."""
+
+    # DIR-RULING-F0R4-TWO-PRODUCERS-1217, written out here independently of SPLITS: the 16 s3r F4 half members
+    F0R4_1 = sorted(f"f4_{n}_half_s{s}" for n in ("genie_cv", "genie_mec", "gibuu_cv", "mnvtune")
+                    for s in (970000, 970001, 970002, 970003))
+
+    def table(self):
+        with open(TABLE, encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def test_the_declaration_is_the_rulings_roster(self):
+        self.assertEqual(sorted(g.SPLITS), ["f0r4"])
+        self.assertEqual(sorted(g.SPLITS["f0r4"]), ["f0r4-1"])
+        self.assertEqual(sorted(g.SPLITS["f0r4"]["f0r4-1"]), self.F0R4_1)
+        self.assertEqual(g.GROUP_N, {"f0r1": 120, "f0r2": 20, "f0r3": 2, "f0r4-1": 16, "f0r4-2": 64})
+        t = self.table()
+        f4 = sorted(m["name"] for m in t["members"] if m["class"] == "f0r4")
+        self.assertTrue(set(self.F0R4_1) <= set(f4))
+        self.assertEqual({m["name"]: m["pkey"] for m in t["members"]},
+                         {m["name"]: ("f0r4-1" if m["name"] in self.F0R4_1 else "f0r4-2" if m["class"] == "f0r4"
+                                      else m["class"]) for m in t["members"]})
+        self.assertEqual(g.roster(t), 222)
+
+    def test_the_resolver_and_the_generator_use_the_same_declaration(self):
+        import resolve_producers as rp
+        self.assertIs(rp.SPLITS, g.SPLITS)
+        self.assertIs(rp.EXPECTED, g.GROUP_N)
+        self.assertIs(mk.f0_gates, g)
+
+    def test_the_roster_refuses_an_incomplete_or_regrouped_table(self):
+        t = self.table()
+        ms = t["members"]
+        f41 = next(i for i, m in enumerate(ms) if m["pkey"] == "f0r4-1")
+        f42 = next(i for i, m in enumerate(ms) if m["pkey"] == "f0r4-2")
+        for edit, why in ((lambda x: x.pop(0), "f0r1 has 119 members"),
+                          (lambda x: x.append(dict(x[0])), "names are not distinct"),
+                          (lambda x: x[f41].update(pkey="f0r4-2"), "not its declared group 'f0r4-1'"),
+                          (lambda x: x[f42].update(pkey="f0r4-1"), "not its declared group 'f0r4-2'"),
+                          (lambda x: x[f42].update(pkey="f0r4-3"), "not its declared group 'f0r4-2'")):
+            with self.subTest(why=why):
+                c = json.loads(json.dumps(t))
+                edit(c["members"])
+                with self.assertRaisesRegex(g.Refused, why):
+                    g.roster(c)
+        c = json.loads(json.dumps(t))                           # 222 rows, a group count off: refused
+        with mock.patch.dict(g.GROUP_N, {"f0r4-1": 15, "f0r4-2": 65}):
+            with self.assertRaisesRegex(g.Refused, "members per producer group"):
+                g.roster(c)
+
+    def test_the_generator_refuses_a_producers_file_that_moves_a_member(self):
+        names = {m["name"]: m["class"] for m in self.table()["members"]}
+        groups = {}
+        for n, c in names.items():
+            k = g.group_of(c, n)
+            groups.setdefault(k, {"class": c, "producer_commit": "a" * 40, "members": []})["members"].append(n)
+        ok = {"schema": "f0-producers/2", "groups": groups}
+        moved = json.loads(json.dumps(ok))
+        x = moved["groups"]["f0r4-1"]["members"].pop()
+        moved["groups"]["f0r4-2"]["members"].append(x)
+        done = subprocess.CompletedProcess([], 0, b"", b"")
+        for doc, why in ((ok, None), (moved, f"f0r4-2 names {x}, whose declared group is f0r4-1")):
+            with self.subTest(why=why), mock.patch.object(mk.subprocess, "run", lambda *a, **k: done), \
+                    mock.patch.object(mk, "show", lambda *a: json.dumps(doc)):
+                if why is None:
+                    pk, pcs = mk.producers("/nonexistent", "c" * 40, names)
+                    self.assertEqual(sorted(pcs), sorted(g.GROUP_N))
+                    self.assertEqual(pk[self.F0R4_1[0]], "f0r4-1")
+                else:
+                    with self.assertRaisesRegex(mk.Refused if hasattr(mk, "Refused") else Exception, why):
+                        mk.producers("/nonexistent", "c" * 40, names)
+
+    def test_two_records_split_by_the_declaration_resolve_and_one_group_with_two_refuses(self):
+        import resolve_producers as rp
+        r1 = {"a.py": "1" * 64}
+        r2 = {"a.py": "2" * 64}
+
+        def lines(rows):
+            return [json.dumps(r) for r in rows] + [json.dumps({"postfetch": "PASS", "n": len(rows), "failed": 0})]
+        rows = [{"name": n, "class": "f0r4", "pass": True, "code_sha256": r1} for n in self.F0R4_1[:2]]
+        rows += [{"name": f"f4_s3v_{i}", "class": "f0r4", "pass": True, "code_sha256": r2} for i in range(2)]
+        recs = rp.class_records(lines(rows), expected={"f0r4-1": 2, "f0r4-2": 2})
+        self.assertEqual(recs, {"f0r4-1": r1, "f0r4-2": r2})
+        rows[1]["code_sha256"] = r2                             # two records inside f0r4-1
+        with self.assertRaisesRegex(rp.Refused, "f0r4-1: members carry different code records"):
+            rp.class_records(lines(rows), expected={"f0r4-1": 2, "f0r4-2": 2})
+
+    def test_the_resolver_reads_the_committed_login_transcript(self):
+        # read 1 of 7aef9bc9, finding 6: the s.out as committed, or the block alone; anything else refuses
+        import resolve_producers as rp
+        block = ['{"name": "x"}', '{"postfetch": "PASS", "n": 1, "failed": 0}']
+        tr = "\n".join(["start", "table 9f tables/f0-members.json", *block, "postfetch rc=0", "POSTFETCH PASS PW=x"])
+        self.assertEqual(rp.postfetch_lines(tr), block)
+        self.assertEqual(rp.postfetch_lines("\n" + "\n".join(block) + "\n"), ["", *block])
+        for bad, why in ((tr.replace("postfetch rc=0", "postfetch rc=3"), "is not postfetch rc=0"),
+                         (tr.replace("table 9f", "tables 9f"), "'table ': 0"),
+                         (tr + "\ntable again", "'table ': 2"),
+                         (tr + "\npostfetch rc=0", "'postfetch rc=': 2"),
+                         ("postfetch rc=0\ntable x\n" + block[0], "does not hold ONE")):
+            with self.subTest(why=why), self.assertRaisesRegex(rp.Refused, why):
+                rp.postfetch_lines(bad)
+
+    def test_the_resolver_type_checks_a_row_before_using_it(self):
+        # read 1 of 7aef9bc9, finding 9: a row that is not an object, or a non-string name, refuses (no TypeError)
+        import resolve_producers as rp
+        for row in ([1], {"class": "f0r1", "name": ["x"], "pass": True, "code_sha256": {"a.py": "1" * 64}}, "x"):
+            with self.subTest(row=row), self.assertRaises(rp.Refused):
+                rp.class_records([json.dumps(row), json.dumps({"postfetch": "PASS", "n": 1, "failed": 0})],
+                                 expected={"f0r1": 1})
+
+
 class ProducersToyRepo(unittest.TestCase):
     """resolve() on a small first-parent history: a rename, a gap, and the earliest commit."""
 
@@ -1660,6 +1815,67 @@ class ProducersToyRepo(unittest.TestCase):
         self.merge("b")                                                       # c6
         with self.assertRaisesRegex(self.rp.Refused, "outside .* interval: ambiguous"):
             self.rp.resolve(self.d, "main", {"foo.py": sha(b"X")})
+
+    # ---- read 1 of 7aef9bc9 (findings 3, 4, 5)
+    def test_a_branch_that_restores_the_bytes_before_its_merge_is_still_a_candidate(self):
+        # the merge leaves foo.py as main had it, so history simplification would drop the branch (--full-history)
+        self.commit({"foo.py": b"Y"})                                         # c0 (main)
+        self.branch("side", self.c[0])
+        self.commit({"foo.py": b"X"})                                         # c1 holds
+        self.commit({"foo.py": b"Y"})                                         # c2 restores main's bytes
+        self.git("checkout", "-q", "main")
+        self.commit({"other.txt": b"1"})                                      # c3 (main)
+        self.merge("side")                                                    # c4
+        r = self.rp.resolve(self.d, "main", {"foo.py": sha(b"X")})
+        self.assertEqual((r["producer_commit"], r["interval"], r["lineage"], r["merge"]),
+                         (self.c[1], [self.c[1], self.c[1]], "second-parent", self.c[4]))
+
+    def test_a_producer_behind_a_nested_merge_stops(self):
+        self.commit({"foo.py": b"Y"})                                         # c0 (main)
+        self.branch("side", self.c[0])
+        self.commit({"bar.txt": b"1"})                                        # c1 (side)
+        self.branch("inner", self.c[1])
+        self.commit({"foo.py": b"X"})                                         # c2 (inner) holds
+        self.commit({"foo.py": b"W"})                                         # c3 (inner)
+        self.git("checkout", "-q", "side")
+        self.commit({"bar.txt": b"2"})                                        # c4 (side)
+        self.git("merge", "-q", "--no-ff", "-m", "merge inner", "inner")      # nested merge on side
+        self.merge("side")
+        with self.assertRaisesRegex(self.rp.Refused, "is not on the first-parent line"):
+            self.rp.resolve(self.d, "main", {"foo.py": sha(b"X")})
+
+    def test_a_producer_at_the_side_tip_resolves(self):
+        # the old empty-chain path: the producer IS the merge's second parent
+        self.commit({"foo.py": b"Y"})                                         # c0 (main)
+        self.branch("side", self.c[0])
+        self.commit({"foo.py": b"X"})                                         # c1 holds, the side tip
+        self.git("checkout", "-q", "main")
+        self.commit({"foo.py": b"Z"})                                         # c2 (main)
+        self.git("merge", "-q", "--no-ff", "-s", "ours", "-m", "merge side", "side")   # main keeps Z
+        self.c.append(self.git("rev-parse", "HEAD").strip())                  # c3
+        r = self.rp.resolve(self.d, "main", {"foo.py": sha(b"X")})
+        self.assertEqual((r["producer_commit"], r["interval"], r["merge"]), (self.c[1], [self.c[1], self.c[1]], self.c[3]))
+
+    def test_an_octopus_merge_stops(self):
+        self.commit({"foo.py": b"Y"})                                         # c0 (main)
+        self.branch("a", self.c[0])
+        self.commit({"foo.py": b"X"})                                         # c1 holds (a)
+        self.commit({"foo.py": b"W"})                                         # c2 (a)
+        self.branch("b", self.c[0])
+        self.commit({"b.txt": b"1"})                                          # c3 (b)
+        self.git("checkout", "-q", "main")
+        self.commit({"m.txt": b"1"})                                          # c4 (main)
+        self.git("merge", "-q", "--no-ff", "-s", "ours", "-m", "octopus", "a", "b")
+        with self.assertRaisesRegex(self.rp.Refused, "with 3 parents, not a two-parent merge"):
+            self.rp.resolve(self.d, "main", {"foo.py": sha(b"X")})
+
+    def test_a_path_git_would_quote_is_read_as_its_bytes(self):
+        # -z: a tab in a directory name; quoted output would hide this second foo.py (two files, one basename)
+        self.commit({"a\tb/foo.py": b"X", "foo.py": b"X"})
+        self.commit({"bar.py": b"1"}, mv=("a\tb/foo.py", "c/other.py"))
+        r = self.rp.resolve(self.d, "HEAD", {"foo.py": sha(b"X")})
+        self.assertEqual(r["producer_commit"], self.c[1])
+        self.assertEqual([p for p in self.rp.tree_paths(self.d, self.c[0]) if "\t" in p], ["a\tb/foo.py"])
 
 
 if __name__ == "__main__":

@@ -157,16 +157,56 @@ def member(table, name):
 
 
 PKEY = re.compile(r"(f0r[1-4])(-[1-9])?")
+# DIR-RULING-F0R4-TWO-PRODUCERS-1217 (the director, 2026-12-18): the ONE declaration of the producer groups
+# (resolve_producers.py and make_f0_tables.py import it). Row 4's references come from two s5p_nullexp.py versions: the
+# 16 s3r F4 half members (seeds 970000-970003 at the genie_cv, genie_mec, gibuu_cv and MnvTune nulls; s3r-f4-tasks.tsv
+# at 66cf3129a, s3r-f4b-tasks.tsv at 4e4b4f56b, jobs 58944840 and 58945613) carry the 66cf3129a version, the 64 s3v ones
+# (s3v-f4-tasks.tsv at 8bd01f5a6) the 8bd01f5a6 one (F0-SCOPE). A class not named here is one group named for it; in a
+# split class, a member no declared group names is in <class>-<declared groups + 1>.
+SPLITS = {"f0r4": {"f0r4-1": frozenset(f"f4_{n}_half_s97000{s}" for n in ("genie_cv", "genie_mec", "gibuu_cv", "mnvtune")
+                                       for s in range(4))}}
+GROUP_N = {"f0r1": 120, "f0r2": 20, "f0r3": 2, "f0r4-1": 16, "f0r4-2": 64}   # the 222 references per group
+
+
+def group_of(cls, name, splits=None):
+    """The declared producer group of a member of class cls named name (SPLITS)."""
+    sp = (SPLITS if splits is None else splits).get(cls)
+    if sp is None:
+        return cls
+    hits = [k for k, names in sorted(sp.items()) if name in names]
+    need(len(hits) <= 1, f"{name} is declared in two groups {hits}")
+    return hits[0] if hits else f"{cls}-{len(sp) + 1}"
 
 
 def pkey_of(m):
-    """The member's producer group (DIR-RULING-F0R4-TWO-PRODUCERS-1217): its class, or <class>-<n> for a class
-    resolve_producers.py splits; the table's producer_commit is keyed by it."""
-    k = m.get("pkey")
+    """The member's producer group: the table's pkey, which must be the group SPLITS declares for its class and name
+    (a table or producers file that moves a member to another group is refused here, at every gate that binds a
+    commit); the table's producer_commit is keyed by it."""
+    k, cls, name = m.get("pkey"), m.get("class"), m.get("name")
     g = PKEY.fullmatch(k) if isinstance(k, str) else None
-    need(g is not None and g.group(1) == m.get("class"), f"{m.get('name')}: producer group {k!r} is not its class "
-         f"{m.get('class')!r} or <class>-<n>")
+    need(g is not None and g.group(1) == cls and isinstance(name, str), f"{name}: producer group {k!r} is not its class "
+         f"{cls!r} or <class>-<n>")
+    need(k == group_of(cls, name), f"{name}: producer group {k!r} is not its declared group {group_of(cls, name)!r} "
+         f"(f0_gates.SPLITS)")
     return k
+
+
+def roster(table):
+    """The table is the 222: distinct string names, CLASSES' count per class, GROUP_N's per declared group."""
+    ms = table.get("members")
+    need(isinstance(ms, list) and all(isinstance(m, dict) for m in ms), "the table has no member list")
+    names = [m.get("name") for m in ms]
+    need(all(isinstance(n, str) for n in names) and len(set(names)) == len(names), "the table's names are not distinct")
+    for cls, c in CLASSES.items():
+        n = sum(m.get("class") == cls for m in ms)
+        need(n == c["n"], f"{cls} has {n} members, not {c['n']}")
+    need(len(ms) == sum(c["n"] for c in CLASSES.values()), "the table has members of no class")
+    grp = {}
+    for m in ms:
+        k = pkey_of(m)
+        grp[k] = grp.get(k, 0) + 1
+    need(grp == GROUP_N, f"the members per producer group are {grp}, not {GROUP_N}")
+    return len(ms)
 
 
 def producer_of(table, m):
@@ -669,6 +709,9 @@ def production_lines(table, params):
     for cls in sorted(CLASSES):
         n_cls = sum(m["class"] == cls for m in table["members"])
         need(n_cls == CLASSES[cls]["n"], f"{cls} has {n_cls} members, not {CLASSES[cls]['n']}")
+        for pk in {pkey_of(m) for m in table["members"] if m["class"] == cls}:
+            n_pk = sum(m["class"] == cls and m["pkey"] == pk for m in table["members"])
+            need(n_pk == GROUP_N.get(pk), f"group {pk} has {n_pk} members, not {GROUP_N.get(pk)}")
         for pk in sorted({pkey_of(m) for m in table["members"] if m["class"] == cls}):
             names = sorted(m["name"] for m in table["members"] if m["class"] == cls and m["pkey"] == pk)
             pc = producer_of(table, member(table, names[0]))
@@ -912,6 +955,7 @@ def main(argv=None):
             n = credit_member(m, read_set_rows(a.read_set, a.expect_read_set_sha256), a.root, bv)
             print(json.dumps({"credit": "OK", "name": a.name, "files": n}))
         elif a.cmd == "postfetch":
+            roster(t)                         # a PASS covers the whole roster, never a subset of it (read 1 of 7aef9bc9)
             ok, rows = postfetch(t, a.root, load_receipt(a.receipt))
             for r in rows:
                 print(json.dumps(r, sort_keys=True))

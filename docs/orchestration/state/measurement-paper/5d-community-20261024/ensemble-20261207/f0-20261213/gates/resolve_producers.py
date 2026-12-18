@@ -3,6 +3,9 @@
 
     python3 -I resolve_producers.py --repo <checkout> --ref origin/main --postfetch <committed postfetch OUT> [--out F]
 
+--postfetch takes the committed OUT's s.out as it is (the login transcript: the f0_gates.py JSON block between the
+one line starting "table " and the one line starting "postfetch rc=") or that block alone.
+
 No committed record names the commit each F0 row was produced at, and the wrapper's code guard
 (ens_capture.code_guard) checks the producer checkout against the reference meta's code_sha256 before any unfold.
 So this reads the code_sha256 that f0_gates.py postfetch printed for every staged reference (the OUT is committed
@@ -18,21 +21,21 @@ and each member's pkey by a new generator run, which is a new M."""
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import f0_gates  # noqa: E402  the ONE declaration of the producer groups (read 1 of 7aef9bc9, finding 1)
+
 HEX64 = re.compile(r"[0-9a-f]{64}")
-# DIR-RULING-F0R4-TWO-PRODUCERS-1217 (the director, 2026-12-18): row 4's references come from two s5p_nullexp.py
-# versions. The 16 s3r F4 half members (seeds 970000-970003 at the genie_cv, genie_mec, gibuu_cv and MnvTune nulls;
-# s3r-f4-tasks.tsv at 66cf3129a, s3r-f4b-tasks.tsv at 4e4b4f56b, jobs 58944840 and 58945613) carry the 66cf3129a
-# version, the 64 s3v ones (s3v-f4-tasks.tsv at 8bd01f5a6) the 8bd01f5a6 one; every one ran --no-nuisance, where the
-# two versions' code paths agree (F0-SCOPE). So f0r4 splits into these two declared groups, each held to the whole-
-# record rule; a split by anything else is a refusal (two records inside one group still refuse).
-SPLITS = {"f0r4": {"f0r4-1": frozenset(f"f4_{n}_half_s97000{s}" for n in ("genie_cv", "genie_mec", "gibuu_cv", "mnvtune")
-                                       for s in range(4))}}
-EXPECTED = {"f0r1": 120, "f0r2": 20, "f0r3": 2, "f0r4-1": 16, "f0r4-2": 64}   # the 222 references (f0_gates.CLASSES)
-PKEY = re.compile(r"(f0r[1-4])(-[1-9])?")
+# DIR-RULING-F0R4-TWO-PRODUCERS-1217: f0r4 splits into the groups f0_gates.SPLITS declares, each held to the whole-
+# record rule; every one ran --no-nuisance, where the two versions' code paths agree (F0-SCOPE). Two records inside
+# one group still refuse.
+SPLITS = f0_gates.SPLITS
+EXPECTED = f0_gates.GROUP_N   # the 222 references per group
+PKEY = f0_gates.PKEY
 
 
 class Refused(Exception):
@@ -50,19 +53,56 @@ def need(cond, msg):
 
 def git(repo, *a, binary=False):
     r = subprocess.run(["git", "-C", repo, *a], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    need(r.returncode == 0, f"git {' '.join(a)[:80]} failed: {r.stderr.decode()[:200]}")
-    return r.stdout if binary else r.stdout.decode()
+    need(r.returncode == 0, f"git {' '.join(a)[:80]} failed: {r.stderr.decode(errors='replace')[:200]}")
+    return r.stdout if binary else r.stdout.decode("utf-8", "surrogateescape")
+
+
+HEADER = re.compile(r"@([0-9a-f]{40})")
+
+
+def log_paths(repo, *a):
+    """[(commit, path)] from `git log -z --format=@%H --name-only <a>`: NUL-delimited, so no path is quoted (read 1
+    of 7aef9bc9, finding 5); each commit's header token is followed by its paths, the first one after a newline."""
+    out, cur, after = [], None, False
+    for tok in git(repo, "log", "-z", "--format=@%H", "--name-only", *a).split("\0"):
+        h = HEADER.fullmatch(tok.strip("\n"))
+        if h and not after:
+            cur, after = h.group(1), True
+            continue
+        p = tok[1:] if after and tok.startswith("\n") else tok
+        after = False
+        if p and cur:
+            out.append((cur, p))
+    return out
+
+
+def tree_paths(repo, commit):
+    """Every tracked path at commit, NUL-delimited (never quoted)."""
+    return [p for p in git(repo, "ls-tree", "-r", "-z", "--name-only", commit).split("\0") if p]
 
 
 def pkey(cls, name, splits=SPLITS):
-    """The member's producer group: its class, or for a class SPLITS divides the declared group naming it, else the
-    class's last group (<class>-<number of declared groups + 1>)."""
-    sp = splits.get(cls)
-    if sp is None:
-        return cls
-    hits = [k for k, names in sorted(sp.items()) if name in names]
-    need(len(hits) <= 1, f"{name} is declared in two groups {hits}")
-    return hits[0] if hits else f"{cls}-{len(sp) + 1}"
+    """The member's producer group (f0_gates.group_of over splits)."""
+    try:
+        return f0_gates.group_of(cls, name, splits)
+    except f0_gates.Refused as e:
+        raise Refused(str(e)) from None
+
+
+def postfetch_lines(text):
+    """The f0_gates.py JSON block: the whole text if it is that block, else the lines strictly between the ONE line
+    starting "table " and the ONE line starting "postfetch rc=" of the committed login transcript (read 1 of
+    7aef9bc9, finding 6)."""
+    lines = text.splitlines()
+    first = next((ln for ln in lines if ln.strip()), "")
+    if first.startswith("{"):
+        return lines
+    a = [i for i, ln in enumerate(lines) if ln.startswith("table ")]
+    b = [i for i, ln in enumerate(lines) if ln.startswith("postfetch rc=")]
+    need(len(a) == 1 and len(b) == 1 and a[0] < b[0], "the postfetch transcript does not hold ONE f0_gates.py block "
+         f"(lines starting 'table ': {len(a)}, 'postfetch rc=': {len(b)})")
+    need(lines[b[0]] == "postfetch rc=0", f"the transcript's {lines[b[0]]!r} is not postfetch rc=0")
+    return lines[a[0] + 1:b[0]]
 
 
 def class_records(lines, expected=EXPECTED, splits=SPLITS, members=None):
@@ -76,7 +116,8 @@ def class_records(lines, expected=EXPECTED, splits=SPLITS, members=None):
     need(rows and v.get("n") == len(rows) and v.get("failed") == 0, "the verdict line does not count these rows")
     recs, whole, names = {}, {}, set()
     for row in rows:
-        need("postfetch" not in row, "two verdict lines")
+        need(isinstance(row, dict) and "postfetch" not in row, "two verdict lines, or a row that is not an object")
+        need(isinstance(row.get("class"), str) and isinstance(row.get("name"), str), "a row without its class or name")
         need(row.get("name") not in names, f"{row.get('name')} appears twice")
         names.add(row.get("name"))
         need(row.get("pass") is True, f"{row.get('name')}: the row did not pass")
@@ -84,7 +125,6 @@ def class_records(lines, expected=EXPECTED, splits=SPLITS, members=None):
         need(isinstance(cs, dict), f"{row.get('name')}: no code_sha256")
         files = {k: v for k, v in cs.items() if isinstance(v, str) and HEX64.fullmatch(v)}
         need(files, f"{row.get('name')}: code_sha256 holds no file digest")
-        need(isinstance(row.get("class"), str) and isinstance(row.get("name"), str), "a row without its class or name")
         k = pkey(row["class"], row["name"], splits)
         need(PKEY.fullmatch(k) and PKEY.fullmatch(k).group(1) == row["class"], f"{row['name']}: group {k!r}")
         prev = whole.setdefault(k, cs)
@@ -116,14 +156,8 @@ def changes(repo, ref, base):
 
 def _changes(repo, ref, base):
     """[(commit, path)] for every first-parent commit of ref that changed a file named base, newest first."""
-    out, cur = [], None
-    for ln in git(repo, "log", "--first-parent", "-m", "--no-renames", "--format=@%H", "--name-only", ref, "--",
-                  f"*/{base}", base).splitlines():
-        if ln.startswith("@"):
-            cur = ln[1:]
-        elif ln.strip() and cur and ln.rsplit("/", 1)[-1] == base:
-            out.append((cur, ln))
-    return out
+    return [(c, p) for c, p in log_paths(repo, "--first-parent", "-m", "--no-renames", ref, "--", f"*/{base}", base)
+            if p.rsplit("/", 1)[-1] == base]
 
 
 def intervals(repo, ref, idx, base, want):
@@ -193,23 +227,23 @@ def is_ancestor(repo, a, b):
 def resolve_ancestor(repo, ref, files, why):
     """DIR-RULING-F0-RESOLVER-LINEAGE-1217: a record no first-parent commit holds may come from a merged branch. The
     candidates are the ancestors of --ref off its first-parent line that change a file with one of the record's
-    basenames (git log -m --no-renames over all ancestors); each is checked WHOLE (verify). The producer is the earliest
-    that verifies; the merge that brought it in is the oldest first-parent commit it is an ancestor of (found by
-    git merge-base, never typed); the interval is the run of commits from it on that merge's branch line (the first-
-    parent chain of the merge's parent that holds it) that verify whole. STOP when the producer is not on that line,
-    when the line verifies again after a commit that fails (two disjoint intervals), or when any verifying candidate
-    lies outside the interval: ambiguity refuses."""
+    basenames (git log -m --full-history --no-renames over all ancestors, NUL-delimited); each is checked WHOLE
+    (verify). The producer is the earliest that verifies; the merge that brought it in is the oldest first-parent commit
+    it is an ancestor of (found by git merge-base, never typed), which must have exactly two parents with the producer
+    behind the second only; the interval is the run of commits from it on the second parent's first-parent line that
+    verify whole. STOP when the producer is not on that line (e.g. behind a nested merge), when the line verifies again
+    after a commit that fails (two disjoint intervals), or when any verifying candidate lies outside the interval:
+    ambiguity refuses."""
     hist = history(repo, ref)
     fp = set(hist)
     touch = set()
     for key in files:
         base = base_of(key)
-        for ln in git(repo, "log", "-m", "--no-renames", "--format=@%H", "--name-only", ref, "--", f"*/{base}",
-                      base).splitlines():
-            if ln.startswith("@"):
-                cur = ln[1:]
-            elif ln.strip() and ln.rsplit("/", 1)[-1] == base:
-                touch.add(cur)
+        # --full-history: no history simplification, so a merged branch whose merge leaves the path as its first
+        # parent had it is still listed (read 1 of 7aef9bc9, finding 3); -m: each merge's diff against every parent
+        for c, p in log_paths(repo, "-m", "--full-history", "--no-renames", ref, "--", f"*/{base}", base):
+            if p.rsplit("/", 1)[-1] == base:
+                touch.add(c)
     cand = sorted(touch - fp)
     ok = [c for c in cand if verify(repo, c, files)]
     need(ok, f"no ancestor of {ref} holds the whole record either ({why})")
@@ -226,15 +260,14 @@ def resolve_ancestor(repo, ref, files, why):
             lo = mid + 1
     merge = hist[lo]
     parents = git(repo, "rev-list", "--parents", "-n", "1", merge).split()[1:]
-    need(len(parents) >= 2, f"{merge[:8]} brings {first[:8]} in but is not a merge")
-    side = [p for p in parents[1:] if is_ancestor(repo, first, p)]
-    need(len(side) == 1 and not is_ancestor(repo, first, parents[0]),
-         f"{first[:8]} reaches merge {merge[:8]} through {len(side)} side parents")
-    chain = git(repo, "rev-list", "--first-parent", "--reverse", "--ancestry-path", f"{first}..{side[0]}").split()
-    if chain:
-        fp1 = git(repo, "rev-list", "--parents", "-n", "1", chain[0]).split()[1:2]
-        need(fp1 == [first], f"{first[:8]} is not on the first-parent line of {side[0][:8]} (merge {merge[:8]})")
-    chain = [first] + chain
+    need(len(parents) == 2, f"{merge[:8]} brings {first[:8]} in with {len(parents)} parents, not a two-parent merge")
+    need(is_ancestor(repo, first, parents[1]) and not is_ancestor(repo, first, parents[0]),
+         f"{first[:8]} does not reach merge {merge[:8]} through its second parent alone")
+    # the side line is the second parent's WHOLE first-parent history; the producer must be on it (a producer behind
+    # a nested merge is not; read 1 of 7aef9bc9, finding 4), and the interval runs from it along that line
+    line = git(repo, "rev-list", "--first-parent", "--reverse", parents[1]).split()
+    need(first in line, f"{first[:8]} is not on the first-parent line of {parents[1][:8]} (merge {merge[:8]})")
+    chain = line[line.index(first):]
     states = [verify(repo, c, files) for c in chain]
     n = states.index(False) if False in states else len(states)
     need(True not in states[n:], f"the record verifies on two disjoint intervals of {merge[:8]}'s branch line")
@@ -251,7 +284,7 @@ def base_of(key):
 
 def verify(repo, commit, files):
     """code_guard at one commit: for every digest, exactly one tracked file has that basename and hashes to it."""
-    paths = git(repo, "ls-tree", "-r", "--name-only", commit).splitlines()
+    paths = tree_paths(repo, commit)
     for key, want in files.items():
         base = key.rsplit(":", 1)[-1].rsplit("/", 1)[-1]
         hits = [p for p in paths if p.rsplit("/", 1)[-1] == base]
@@ -270,10 +303,10 @@ def main(argv=None):
     try:
         members = {}
         with open(a.postfetch, encoding="utf-8") as fh:
-            recs = class_records(fh.read().splitlines(), members=members)
+            recs = class_records(postfetch_lines(fh.read()), members=members)
         res = {k: dict(resolve(a.repo, a.ref, f), **{"class": PKEY.fullmatch(k).group(1), "members": sorted(members[k])})
                for k, f in sorted(recs.items())}
-    except (Refused, OSError, ValueError, KeyError) as e:
+    except (Refused, f0_gates.Refused, OSError, ValueError, KeyError, TypeError) as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2
     text = json.dumps({"schema": "f0-producers/2", "ref": a.ref, "rule": "DIR-RULING-F0R4-TWO-PRODUCERS-1217",

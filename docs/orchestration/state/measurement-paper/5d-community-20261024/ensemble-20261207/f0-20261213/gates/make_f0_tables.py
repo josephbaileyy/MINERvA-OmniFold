@@ -61,6 +61,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import f0_gates  # noqa: E402  f0_gates.SPLITS: the ONE declaration of the producer groups (read 1 of 7aef9bc9)
+
 P = "/pscratch/sd/j/josephrb"
 ROOT = P + "/eav139-f0-stage-20261213"
 BANKDIR = P + "/MINERvA-OmniFold/nd-unfolding/bank_sweep_5d_bkgaware"
@@ -360,17 +363,19 @@ def map_reads(pairs, ctx, where):
     return out, reads
 
 
-PKEY = re.compile(r"(f0r[1-4])(-[1-9])?")         # a producer group: its class, or <class>-<n> (resolve_producers.SPLITS)
+PKEY = re.compile(r"(f0r[1-4])(-[1-9])?")         # a producer group: its class, or <class>-<n> (f0_gates.SPLITS)
 
 
 def producers(repo, commit, names):
     """({member name: producer group}, {group: commit or None}) for names {member name: class}. Without a committed
-    f0-producers.json at --commit each member's group is its class and every commit None. With one (f0-producers/2,
-    DIR-RULING-F0R4-TWO-PRODUCERS-1217), its groups cover the members exactly once, each group of ONE class (named
-    <class> or <class>-<n>), each commit 40 hex."""
+    f0-producers.json at --commit each member's group is its declared one (f0_gates.group_of) and every commit None.
+    With one (f0-producers/2, DIR-RULING-F0R4-TWO-PRODUCERS-1217), its groups cover the members exactly once, each
+    group of ONE class (named <class> or <class>-<n>) and each member in the group f0_gates.SPLITS declares for it, each
+    commit 40 hex."""
     r = subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{commit}:{PRODUCERS}"], capture_output=True)
     if r.returncode != 0:
-        return dict(names), {c: None for c in ROWS}
+        pk = {n: f0_gates.group_of(c, n) for n, c in names.items()}
+        return pk, {k: None for k in sorted(set(pk.values()))}
     doc = json.loads(show(repo, commit, PRODUCERS))
     need(doc.get("schema") == "f0-producers/2", f"{PRODUCERS} is not f0-producers/2")
     groups = doc.get("groups")
@@ -387,6 +392,8 @@ def producers(repo, commit, names):
         for n in ms:
             need(n not in pk, f"{PRODUCERS}: {n} is in two groups")
             need(names.get(n) == m.group(1), f"{PRODUCERS}: {k} names {n}, which is not a {m.group(1)} member")
+            need(k == f0_gates.group_of(m.group(1), n), f"{PRODUCERS}: {k} names {n}, whose declared group is "
+                 f"{f0_gates.group_of(m.group(1), n)} (f0_gates.SPLITS)")
             pk[n] = k
         pcs[k] = pc
     need(sorted(pk) == sorted(names), f"{PRODUCERS}: the groups do not cover every member exactly once")

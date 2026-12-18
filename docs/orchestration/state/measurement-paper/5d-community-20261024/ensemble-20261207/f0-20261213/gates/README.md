@@ -123,9 +123,17 @@ ratio JSON names its control's source at `/pscratch/…/5d-stage0-20261023/repo/
 under the DELETED `5d-stage0-20261023/repo`. It is never opened, so it is noted, not a STOP.
 
 **Producer commits.** No committed record names the commit each row was produced at. `resolve_producers.py` reads the
-committed postfetch OUT (its last line must be the PASS verdict counting every row, every row must have passed, each
-member name appears once, and the rows per class are exactly 120/20/2/80), requires one WHOLE code record per class, and nominates first-parent commits of main from per-file intervals
-(`git log --no-renames`, so a rename ends an interval). The producer is the earliest nominee at which every file is
+committed postfetch OUT (the committed `s.out` as it is, the `f0_gates.py` block between its one `table ` line and
+its one `postfetch rc=0` line, or that block alone; its last line must be the PASS verdict counting every row, every
+row must have passed, each member name appears once, and the rows per producer group are exactly `f0_gates.GROUP_N`,
+120/20/2/16/64), requires one WHOLE code record per group, and nominates first-parent commits of main from per-file
+intervals (`git log -z --no-renames`, so a rename ends an interval and no path is quoted). The groups are declared
+ONCE, in `f0_gates.SPLITS` and `GROUP_N` (read 1 of 7aef9bc9, finding 1); the resolver, `make_f0_tables.py` and every
+job gate (`pkey_of`, `roster`, production's per-group count) read that declaration, and a member in any other group is
+refused. `f0_gates.py postfetch` checks the table is the whole 222-member roster before it reads a file. The ancestor
+fallback lists candidates with `git log -m --full-history` (no history simplification), requires the merge that
+brought the producer in to have exactly two parents with the producer behind the second only, and the producer to lie
+on the second parent's first-parent line (a producer behind a nested merge STOPs: findings 3 and 4). The producer is the earliest nominee at which every file is
 the only tracked file of its basename and hashes to its digest, checked at that commit; the reported interval is the
 contiguous run of commits from it that pass the same check (checked at each later commit that touches a file with
 one of the basenames, the only commits where the verdict can change).

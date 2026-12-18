@@ -26,6 +26,11 @@
 # ".tape" path component; a hit, a digest mismatch, no bound package rows, or a scan that cannot run refuses (exit 6).
 # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
 # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
+# SUBMISSION LOG (DIR-RULING-EAV139-LOG-POT-1218): smoke, packsmoke and submit need EAV139_LOG, the eav139 submission
+# log (an existing writable regular file, not a link; checked before any connect). After the step, whatever its rc,
+# the login's "EAV139-LOG <id> <time limit s> <name>" lines (one per job it submitted, or found under its names after
+# a lost reply; the name one of login_f0.sh's NAME_RE) are appended to it as "<id> <s> <name>", once each, as order3's connect does; only those lines of the
+# OUT are read here, and only their count is printed. A malformed one or a failed append exits 7: log by hand first.
 set -u
 set -o noclobber
 HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
@@ -112,7 +117,7 @@ esac
 # <<< fleet portability
 SL=$HERE/login_f0.sh
 SF=$HERE/fetch_f0.sh
-SL_SHA=d8ef409dcf07f19aa500f20d02abf3a25e15174b89f93aa395597b9ef4b2195b
+SL_SHA=7e4c9c2a18107621a83772ab34de6319d7ecf93d28830cfa285293c458ab5e4a
 SF_SHA=8df9719f83e23ada4223e92c9c342fcdea72eecadfcd18c19795b287af0fb536
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
@@ -145,6 +150,7 @@ case "$MODE" in
             done
             EXA=${EXEMPT// /,}
           fi
+          NEEDLOG=1
           RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M $MODE $BANKV $EXA $ARG5" ;;
   fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
           PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
@@ -158,6 +164,27 @@ esac
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
 l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
 [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
+if [ -n "${NEEDLOG:-}" ]; then
+  LOG=${EAV139_LOG-}
+  [[ "$LOG" == /* ]] && [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] \
+    || { echo "REFUSED: EAV139_LOG (the eav139 submission log: an existing writable regular file, not a link) is required for $MODE"; exit 3; }
+fi
+logjobs() {   # logjobs <step output>: append its EAV139-LOG lines to $LOG (see SUBMISSION LOG above)
+  local f=$1 n=0 bad id s nm
+  [ -f "$f" ] || { echo "eav139-log: no step output (no connect was made): nothing to log"; return 0; }
+  bad=$(awk '/^EAV139-LOG/ && !/^EAV139-LOG [0-9]+ [0-9]+ eav139_f0(s_(cpu|gpu)|k_(cpu|gpu)|p_(cpu|gpu)_[0-9][0-9][0-9])$/ {n++} END {print n + 0}' "$f") \
+    || { echo "REFUSED: eav139-log: cannot read the step output: log every submitted job by hand before any connect"; return 7; }
+  [ "$bad" = 0 ] || { echo "REFUSED: eav139-log: $bad malformed EAV139-LOG line(s): log every submitted job by hand before any connect"; return 7; }
+  [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] \
+    || { echo "REFUSED: eav139-log: $LOG is no longer a writable regular file: log every submitted job by hand before any connect"; return 7; }
+  while read -r id s nm; do
+    awk -v j="$id" -v n="$nm" '($1 "") == (j "") && $3 == n {f = 1} END {exit !f}' "$LOG" && continue
+    printf '%s %s %s\n' "$id" "$s" "$nm" >> "$LOG" \
+      || { echo "REFUSED: job $id is submitted but the log append failed: log it by hand before any connect"; return 7; }
+    n=$((n + 1))
+  done < <(awk '/^EAV139-LOG / {print $2, $3, $4}' "$f")
+  echo "eav139-log: $n job(s) appended to $LOG"
+}
 SNAPDIR=
 trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/s.sh"; rmdir -- "$SNAPDIR"; }' EXIT
 trap 'exit 130' INT TERM HUP
@@ -299,6 +326,8 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
   echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
   return "$rc"
 }
-step s "$HOST_L" "$RCMD" "$SNAP" "$WALL" || exit $?
+step s "$HOST_L" "$RCMD" "$SNAP" "$WALL"; src=$?
+if [ -n "${NEEDLOG:-}" ]; then logjobs "$OUT/s.out" || exit 7; fi   # whatever the step's rc: a STOP may follow a sbatch
+[ "$src" -eq 0 ] || exit "$src"
 echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
 exit 0

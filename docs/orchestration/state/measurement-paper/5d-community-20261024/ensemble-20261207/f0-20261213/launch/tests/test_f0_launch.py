@@ -211,6 +211,8 @@ exit 0''')
                                '[ -n "${T_CPTAMPER:-}" ] && [[ "${@: -1}" == */job/$T_CPTAMPER ]] && echo "# x" >> "${@: -1}"\n'
                                '[ -n "${T_PLANSED:-}" ] && [[ "${@: -1}" == */job/sbatch_f0_pack.sh ]] && '
                                '{ f=${@: -1}; f=${f%/*}/plan.json; chmod u+w "$f"; sed -i "$T_PLANSED" "$f"; }\n'
+                               '[ -n "${T_TSVSED:-}" ] && [[ "${@: -1}" == */job/sbatch_f0_pack.sh ]] && '
+                               '{ f=${@: -1}; f=${f%/*}/jobs.tsv; chmod u+w "$f"; sed -i "$T_TSVSED" "$f"; }\n'
                                'exit 0')
         fake_bin(self.d, "fakepy", f'''case "$*" in
   *f0_gates.py\\ postfetch*) echo "postfetch $*" >> {log}; printf '%b\\n' "$T_PF_OUT"; exit ${{T_PF_RC:-0}} ;;
@@ -1083,6 +1085,85 @@ exec {sys.executable} "$@"''')
             r = self.go(M, "smoke", self.bankv(), "-", "cpu")
             self.assert_stop(r, why)
             self.assertNotIn("scontrol release", self.calls())
+
+    def test_a_repeated_or_skipped_jobs_tsv_row_stops_before_any_sbatch(self):
+        # read 1 of 7aef9bc9, finding 2: a row's key must be its position, so no pack is submitted twice
+        pv = self.submit_src()
+        for sed, why in (("1p", "jobs.tsv row 000 is not row 1"), ("2s/^001\t/000\t/", "jobs.tsv row 000 is not row 1"),
+                         ("2d", "jobs.tsv row 002 is not row 1")):
+            with self.subTest(sed=sed):
+                self.reset()
+                r = self.go(M, "submit", self.bankv(), "-", pv, T_TSVSED=sed)
+                self.assert_stop(r, why)
+                self.assertEqual(self.sbatches(), [])
+
+    def test_the_node_features_are_read_back_and_gated(self):
+        # read 1 of 7aef9bc9, finding 8: Features is one field, a GPU-node form a committed receipt shows
+        for edit in ("", "s/Features=gpu/Features=gpu\\&a100/"):
+            with self.subTest(edit=edit):
+                self.reset()
+                (self.d / "edit.301").write_text(edit + "\n")
+                r = self.go(M, "smoke", self.bankv(), "-", "cpu")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for edit in ("s/Features=gpu/Features=cpu/", "s/Features=gpu/Features=/", "s/Features=gpu/Features=gpu\\&cpu/",
+                     "s/Features=gpu/Features=a100\\&gpu/", "s/Features=gpu/Features=(null)/", "s/ Features=gpu//",
+                     "s/$/ Features=gpu/"):
+            with self.subTest(edit=edit):
+                self.reset()
+                (self.d / "edit.301").write_text(edit + "\n")
+                r = self.go(M, "smoke", self.bankv(), "-", "gpu")
+                self.assert_stop(r, "job 301's Features is not one gpu node feature")
+                self.assertNotIn("scontrol release", self.calls())
+
+    def test_a_qos_without_the_gpu_prefix_stops(self):
+        # read 1 of 7aef9bc9, finding 8: every F0 job is on a GPU node, so its QOS reads back as gpu_<qos>
+        for pool in ("cpu", "gpu"):
+            with self.subTest(pool=pool):
+                self.reset()
+                (self.d / "edit.301").write_text("s/QOS=gpu_debug/QOS=debug/\n")
+                r = self.go(M, "smoke", self.bankv(), "-", pool)
+                self.assert_stop(r, f"job 301's QOS is not debug for the {pool} pool")
+        self.reset()
+        (self.d / "edit.303").write_text("s/QOS=gpu_regular/QOS=regular/\n")
+        r = self.go(M, "submit", self.bankv(), "-", self.submit_src())
+        self.assert_stop(r, "job 303's QOS is not regular for the gpu pool")
+
+    def test_every_submitted_job_is_reported_for_the_submission_log(self):
+        # DIR-RULING-EAV139-LOG-POT-1218: one EAV139-LOG line per job, the moment sbatch returns its id
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("EAV139-LOG")],
+                         ["EAV139-LOG 301 900 eav139_f0s_gpu"])
+        self.reset()
+        r = self.go(M, "submit", self.bankv(), "-", self.submit_src())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("EAV139-LOG")],
+                         [f"EAV139-LOG {301 + i} 5400 eav139_f0p_gpu_{i:03d}" for i in range(111)])
+
+    def test_a_job_whose_sbatch_reply_was_lost_is_still_reported(self):
+        # sbatch exits 1 after Slurm queued the job: cancel_all finds it by name, cancels it and reports it for the log
+        r = self.go(M, "smoke", self.bankv(), "-", "gpu", T_SBLOST="301")
+        self.assert_stop(r, "sbatch eav139_f0s_gpu failed")
+        self.assertIn("EAV139-LOG 301 900 eav139_f0s_gpu", r.stdout.splitlines())
+
+    def test_postfetch_needs_every_reference(self):
+        # read 1 of 7aef9bc9, finding 7: a PASS over fewer than the 222 references stops
+        for n in (221, 223, 1):
+            with self.subTest(n=n):
+                self.reset()
+                r = self.go(M, "postfetch", T_PF_OUT=f'{{"postfetch": "PASS", "n": {n}, "failed": 0}}')
+                self.assert_stop(r, "postfetch did not PASS")
+
+    def test_the_login_python_refuses_to_run_without_asserts(self):
+        # read 1 of 7aef9bc9, finding 9: PLANPY and pmap hold their checks as asserts; under -O they must refuse
+        src = (LAUNCH / "login_f0.sh").read_text()
+        for start in ("PLANPY='", "pmap=$(\"$PYL\" -I -B -c '"):
+            with self.subTest(block=start[:6]):
+                body = src[src.index(start) + len(start):]
+                body = body[:body.index("'")]
+                r = subprocess.run([sys.executable, "-I", "-O", "-c", body, "x"], capture_output=True, text=True)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("STOP python is running with assertions disabled", r.stderr)
 
     def test_the_production_balance_boundary_is_exact(self):
         # read 4 finding 12: 111 jobs x 0:16 = 106560/3600 = 29.6 node-h; balance 59.1999 halves to under it, 59.2 to it
