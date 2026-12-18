@@ -1254,6 +1254,131 @@ class Repeat(Base):
                 v.verify(v.parse(argv[:-2] + ["--expect-repeats-sha256", "a" * 64]))
 
 
+class CloseFails:
+    """A real exclusive handle whose close fails after a complete write (KNOWN_ISSUES 159)."""
+
+    def __init__(self, fh, closed):
+        self.fh, self.closed = fh, closed
+
+    def __enter__(self):
+        return self
+
+    def write(self, text):
+        return self.fh.write(text)
+
+    def flush(self):
+        return self.fh.flush()
+
+    def fileno(self):
+        return self.fh.fileno()
+
+    def __exit__(self, *exc):
+        self.fh.close()
+        self.closed.append(1)
+        raise OSError("close failed")
+
+
+def close_fails(closed):
+    """An ``open`` for a verifier module's globals: only an exclusive ("x") open is wrapped."""
+    def opener(path, mode="r", *a, **kw):
+        fh = io.open(path, mode, *a, **kw)
+        return CloseFails(fh, closed) if "x" in mode else fh
+    return opener
+
+
+def guard_probe(case, module, call):
+    """Run ``<module>.<call>`` over a write, an existing report and a failed write under verify_guard's own audit hook
+    (the guard as COMMITTED at this checkout's HEAD, its OUT_ROOT on a temporary out directory). set new's and the 139
+    classes' verdicts run in process under that hook, which refuses os.link, descriptor paths and process launch
+    outright: a writer it blocks makes every guarded verdict exit 4 (FixFree read 1's first fix; KNOWN_ISSUES 159)."""
+    top = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                         check=True).stdout.strip()
+    rel = HERE.resolve().relative_to(Path(top).resolve()).parent / "verify-arrays-20261211" / "verify_guard.py"
+    guard = subprocess.run(["git", "-C", top, "show", f"HEAD:{rel.as_posix()}"], capture_output=True, check=True).stdout
+    case.assertIn(b'"os.link"', guard)                          # the hook this probe runs does refuse links
+    d = Path(tempfile.mkdtemp(prefix="guard-"))
+    try:
+        gdir, out = d / "guard", d / "vdir" / "out"
+        gdir.mkdir()
+        out.mkdir(parents=True)
+        (gdir / "verify_guard.py").write_bytes(guard)
+        probe = (
+            "import json, os, sys; from pathlib import Path\n"
+            f"sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[4]); import {module} as m\n"
+            "sys.path.insert(0, sys.argv[2]); import verify_guard as g\n"
+            "out = Path(os.path.realpath(sys.argv[3])); g.OUT_ROOT.append(str(out)); sys.addaudithook(g.hook)\n"
+            f"w = m.{call}\n"
+            "res = {}\n"
+            "w(out / 'a.json', '{}\\n')\n"
+            "try:\n    w(out / 'a.json', 'other')\nexcept FileExistsError:\n    res['exists'] = 'refused'\n"
+            "try:\n    w(out / 'b.json', '\\ud800')\nexcept UnicodeEncodeError:\n    res['bad'] = 'refused'\n"
+            "res['blocked'] = list(g.BLOCKED); res['files'] = sorted(os.listdir(out))\n"
+            "res['a'] = (out / 'a.json').read_text(); print(json.dumps(res))\n")
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", probe, str(HERE), str(gdir), str(out),
+                            str(REPO / "nd-unfolding/ensemble")], capture_output=True, text=True, timeout=120)
+        case.assertEqual(p.returncode, 0, p.stderr)
+        case.assertEqual(json.loads(p.stdout),
+                         {"exists": "refused", "bad": "refused", "blocked": [], "files": ["a.json"], "a": "{}\n"})
+    finally:
+        shutil.rmtree(d)
+
+
+class ReportWriter(Base):
+    """KNOWN_ISSUES 159: no report is left after REFUSED, the close included, and an existing report is never
+    replaced; verify_guard admits the writer."""
+
+    def main(self, *patches):
+        self.out_dir = self.d / "reports"
+        self.out_dir.mkdir()
+        self.report = self.out_dir / "report.json"
+        argv = ["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
+                sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--report", str(self.report)]
+        with mock.patch.object(v, "ROSTER", self.f.roster), \
+                mock.patch.object(v, "ROSTER_SHA", sha(self.f.roster.read_bytes())), \
+                mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+            for pt in patches:
+                pt.start()
+            try:
+                return v.main(argv)
+            finally:
+                for pt in patches:
+                    pt.stop()
+
+    def test_in_process_main_passes(self):
+        self.assertEqual(self.main(), 0)
+        self.assertEqual(json.loads(self.report.read_text())["C-COMPLETE"]["n_verified"], 3)
+        self.assertEqual(sorted(q.name for q in self.out_dir.iterdir()), ["report.json"])
+
+    def test_a_close_failure_leaves_no_report(self):
+        closed = []
+        self.assertEqual(self.main(mock.patch.object(v, "open", close_fails(closed), create=True)), 2)
+        self.assertEqual(closed, [1])                                # the report's close was reached and failed
+        self.assertEqual(list(self.out_dir.iterdir()), [])
+
+    def test_an_fsync_failure_leaves_no_report(self):
+        seen = []
+
+        def fsync(fd):
+            seen.append(fd)
+            raise OSError("fsync failed")
+        self.assertEqual(self.main(mock.patch.object(v.os, "fsync", fsync)), 2)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(list(self.out_dir.iterdir()), [])
+
+    def test_a_report_appearing_after_the_check_is_never_replaced(self):
+        real = v.verify
+
+        def verify(a):
+            out = real(a)
+            self.report.write_text("other")
+            return out
+        self.assertEqual(self.main(mock.patch.object(v, "verify", verify)), 2)
+        self.assertEqual(self.report.read_text(), "other")
+
+    def test_the_writer_passes_verify_guards_audit_hook(self):
+        guard_probe(self, "ensemble_class_verify", "publish_report")
+
+
 class FrozenRoster(unittest.TestCase):
     """The pinned roster at HEAD: KIND names exactly its fine-grid classes, with the declaration's §1 counts."""
 

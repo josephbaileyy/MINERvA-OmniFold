@@ -601,14 +601,7 @@ def main(argv=None):
         if os.path.lexists(a.report):
             raise Refused(f"{a.report} exists")
         report = verify(a)
-        text = json.dumps(report, indent=1, sort_keys=True) + "\n"
-        with open(a.report, "x") as fh:                        # exclusive; a failure is a refusal
-            try:
-                fh.write(text)
-                fh.flush()
-            except BaseException:                              # no empty or partial report is left
-                os.unlink(a.report)
-                raise
+        v.publish_report(a.report, json.dumps(report, indent=1, sort_keys=True) + "\n")   # exclusive; KI 159
     except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
             zipfile.BadZipFile, EOFError) as exc:
         print(f"REFUSED: {type(exc).__name__}: {exc}", file=sys.stderr)
