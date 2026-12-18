@@ -16,9 +16,9 @@ set -u
 MODE=${1:-}; M=${2:-}
 exec < /dev/null
 # --- environment-bound constants (the test rewrites only this block)
-D=/pscratch/sd/j/josephrb/e-witness-20261215-deploy
-STAGE=/pscratch/sd/j/josephrb/e-witness-20261215-stage
-W=/pscratch/sd/j/josephrb/e-witness-20261215
+D=/pscratch/sd/j/josephrb/e-witness-20261218-deploy
+STAGE=/pscratch/sd/j/josephrb/e-witness-20261218-stage
+W=/pscratch/sd/j/josephrb/e-witness-20261218
 URL=https://github.com/josephbaileyy/MINERvA-OmniFold.git
 NHOME=/global/homes/j/josephrb
 JPATH=/usr/bin:/bin
@@ -33,9 +33,9 @@ case "$MODE" in deploy|submit) ;; *) stop 2 "unknown mode [$MODE]" ;; esac
 T=$(mktemp -d "${TMPDIR:-/tmp}/ew.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
-dc496377cac1b8a20503efc964bcbe71f1858b5d86b910bcf39e1d800da24330  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/e_witness.py
+15675b06d4e6b59944bbf0265cce22bdec4ef690fb6f134460b698a570993dff  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/e_witness.py
 dcd7771b1f489dfe14994e5340cb24b71b44cf22b344c33a065fcd5fc8b662b4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/pins.json
-f2e9c41de36c93314efdd15c98c21e00a7773161f52b7626bf0a18b544667d69  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/sbatch_e_witness.sh
+5b714f213309f7cb9424cbc82bbdced8c2f0ac747adb6d0302d965f7e6bd0be7  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/sbatch_e_witness.sh
 6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2  nd-unfolding/fs4_manifest.py
 72237713f004d541b96aabc318ce1fe05e4363a697625940d1ffd970a1a731c6  nd-unfolding/fs4t1_manifest.py
 SUMS
@@ -117,7 +117,10 @@ submit)
   [ ! -e "$W" ] && [ ! -L "$W" ] || stop 3 "$W exists (a fresh witness root only)"
   refs_ok
   none_queued
-  submit ew_witness 'gpu_debug|gpu_debug_[a-z0-9]+' 1 00:30:00 "$D/$PKG/sbatch_e_witness.sh" "$D" "$M"
+  # -q debug on the command line overrides the job script's `#SBATCH --qos=gpu_debug` (bound at 93b0d63f): Perlmutter takes a GPU
+  # debug job as -C gpu -q debug and only READS IT BACK as gpu_debug; a request naming gpu_debug is refused ("does not match any
+  # supported policy", the 2026-12-18 submit). As T0's login_t0.sh:310 does (DIR-RULING-EW-QOS-B-1218).
+  submit ew_witness 'gpu_debug|gpu_debug_[a-z0-9]+' 1 00:30:00 -q debug "$D/$PKG/sbatch_e_witness.sh" "$D" "$M"
   echo "SUBMIT-OK M=$M" ;;
 esac
 echo "end=$(date -u +%FT%TZ)"

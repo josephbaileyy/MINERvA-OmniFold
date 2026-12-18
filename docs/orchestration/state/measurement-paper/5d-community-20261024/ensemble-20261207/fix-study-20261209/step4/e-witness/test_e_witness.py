@@ -18,6 +18,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -489,6 +490,31 @@ class PreEndToEnd(TmpCase):
                          {"fs4_t0_entry.py", "fb_pilot_s.py", "stability_probe.code_sha256"})
         self.assertEqual(rec["steps"][4]["edges"], 2)
 
+    def test_code_identity_pairs_pin_their_deploy_revision(self):
+        """Each step-3 pair names the git object it was measured at: ``revision`` is its row's deploy pin (step 1).
+
+        docs/orchestration/verify_hash_bindings.py's collect() routes a {file, sha256} dict with a string ``revision``
+        to its revision-pinned set (``git show <revision>:<file>``) instead of today's worktree; without it a fetched
+        pre.json fails that check (the 2026-12-18 fetch, OMITTED.txt; DIR-RULING-EW-SRUN-EXPORT-1218 (5)).
+        """
+        f = Fixture(self.tmp)
+        r, rec = self.run_pre(f)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        want = {C3: f.pins["t0"]["pin"], CL: f.pins["t0"]["pin"], E1: f.pins["e1"]["pin"]}
+        self.assertNotEqual(f.pins["t0"]["pin"], f.pins["e1"]["pin"])
+        ident = rec["steps"][2]["code_identity"]
+        self.assertEqual(set(ident), set(want))
+        for tid, pairs in ident.items():
+            self.assertTrue(pairs, tid)
+            for key, pair in pairs.items():
+                with self.subTest(tid=tid, key=key):
+                    self.assertEqual(set(pair), {"file", "sha256", "revision"})
+                    self.assertEqual(pair["revision"], want[tid])
+                    d = f.d1 if tid == E1 else f.d0
+                    got = subprocess.run(["git", "-C", str(d), "show", f"{pair['revision']}:{pair['file']}"],
+                                         capture_output=True, check=True).stdout
+                    self.assertEqual(hashlib.sha256(got).hexdigest(), pair["sha256"])
+
     def test_inputs_are_recorded_never_a_stop(self):
         """LR MINOR 3: step 6 records the inputs no pin covers; a missing one is recorded, not a stop"""
         small = self.tmp / "alt.json"
@@ -805,6 +831,62 @@ class JobLocal(TmpCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("not clean", r.stderr)
         self.assertFalse(self.w.exists())
+
+
+# ------------------------------------------------------------------------------------------------- srun, as Slurm runs it
+class SrunArgv(unittest.TestCase):
+    """The Slurm branch's srun argv, which the local tests cannot run (they use the SRUN=(env) stand-in).
+
+    Job 63414737 stopped at the node record: under #SBATCH --export=NIL the re-exec keeps SLURM_EXPORT_ENV=NIL, srun
+    reads it as its export mode, and the step started with no environment ("execve(): bash: No such file or
+    directory"). DIR-RULING-EW-SRUN-EXPORT-1218: SRUN carries --export=ALL, and both steps use that SRUN.
+    """
+    TEXT = SBATCH.read_text()
+    LINES = TEXT.splitlines()
+    CODE = [ln for ln in LINES if not ln.lstrip().startswith("#")]
+    SLURM_IF = 'if [ -n "${SLURM_JOB_ID:-}" ]; then'
+
+    def slurm_branch(self):
+        i = self.LINES.index(self.SLURM_IF)
+        j = next(k for k in range(i + 1, len(self.LINES)) if self.LINES[k] == "else")
+        k = next(n for n in range(j + 1, len(self.LINES)) if self.LINES[n] == "fi")
+        return i, j, k
+
+    def test_the_slurm_branch_srun_argv_exports_all(self):
+        i, j, _ = self.slurm_branch()
+        assign = [ln for ln in self.LINES[i:j] if ln.lstrip().startswith("SRUN=(")]
+        self.assertEqual(len(assign), 1, assign)
+        consts = [ln for ln in self.LINES if ln.startswith(("LANES_N=", "THREADS="))]
+        self.assertEqual(len(consts), 2, consts)
+        # evaluate the script's own lines, as bash would, and read back the array
+        prog = "\n".join([*consts, assign[0].strip(), 'printf "%s\\0" "${SRUN[@]}"'])
+        out = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c", prog], capture_output=True, check=True,
+                             env={"PATH": "/usr/bin:/bin"}).stdout.decode().split("\0")[:-1]
+        self.assertEqual(out, ["srun", "--export=ALL", "--nodes=1", "--ntasks=1", "--cpus-per-task=128",
+                               "--cpu-bind=none", "--exclusive", "--gres=none"])
+        self.assertIn("#SBATCH --export=NIL", self.LINES)   # the premise: the job itself exports nothing
+
+    def test_both_steps_run_the_slurm_branch_srun(self):
+        """The node record and the lane step use "${SRUN[@]}" itself, and nothing replaces SRUN after the branch."""
+        i, j, k = self.slurm_branch()
+        sets = [n for n, ln in enumerate(self.LINES) if ln.lstrip().startswith("SRUN=")]
+        self.assertEqual(len(sets), 2, sets)
+        self.assertTrue(i < sets[0] < j < sets[1] < k, (i, j, k, sets))
+        self.assertEqual(self.LINES[sets[1]].strip(), "SRUN=(env)")
+        # the stand-in branch cannot run under Slurm: EW_LOCAL_TEST inside a job and a job id outside it both stop
+        self.assertIn('[ -z "${EW_LOCAL_TEST:-}" ] || { echo "[ew] STOP: EW_LOCAL_TEST inside Slurm" >&2; exit 2; }',
+                      [ln.strip() for ln in self.LINES[i:j]])
+        after = "\n".join(ln for ln in self.LINES[k + 1:] if not ln.lstrip().startswith("#"))
+        for bad in (r"(^|[^A-Za-z0-9_{$])SRUN(\+?=|\[[^@])",                      # SRUN=, SRUN+=, SRUN[0]=
+                    r"\b(unset|declare|local|typeset|readonly|mapfile|read)\b[^\n]*\bSRUN\b"):
+            self.assertIsNone(re.search(bad, after, re.M), bad)
+        steps = [ln.strip() for ln in self.LINES[k + 1:] if '"${SRUN[@]}"' in ln]
+        self.assertEqual(len(steps), 2, steps)
+        self.assertTrue(steps[0].startswith('"${SRUN[@]}" bash -c \'lscpu'), steps[0])          # the node record
+        self.assertTrue(steps[1].startswith('"${SRUN[@]}" bash -c "$ALL" _ '), steps[1])         # the lane step
+        # no other srun: every srun word outside comments is the SRUN assignment's
+        words = [ln for ln in self.CODE if re.search(r"(^|[^A-Za-z_])srun([^A-Za-z_]|$)", ln)]
+        self.assertEqual(words, [self.LINES[sets[0]]], words)
 
 
 # ------------------------------------------------------------------------------------------------- the generator

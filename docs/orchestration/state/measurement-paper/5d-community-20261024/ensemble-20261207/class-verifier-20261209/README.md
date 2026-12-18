@@ -491,6 +491,10 @@ suffix. STOP test: `B_InputsBindTheArgv.test_a_dotted_relative_argv_input_fails_
 Checked in memory at `ce221379`'s module with B56 applied, it fails (1 failure), and without B56 it passes. B56 is re-run
 at the new head (run 9).
 
+**Run 9** (the hub VM, `vm_campaign_fleet.sh run 447fa786… r139b-mut-11`, `--jobs 1 --only B56`, runner `714a588d`, at
+`447fa786`; `mutants-class-verify-run9.txt`): baseline PASS (79 + 98 tests, the one skip as before), and B56 killed by
+the new STOP test. With run 8, all 126 R and B mutants are killed.
+
 **Caller obligations** (the director, DIR-OK-CLASSVERIFY-B-MUTRUNNER-2: by design, with owners):
 - **The roster pin.** `--expect-roster-sha256` must be limitation-resolver's frozen MS139 roster, `eb57f824…`, in
   the MS139 class-verdict launch package. A digest of whatever roster is staged proves nothing (read 1, item 1.2).
