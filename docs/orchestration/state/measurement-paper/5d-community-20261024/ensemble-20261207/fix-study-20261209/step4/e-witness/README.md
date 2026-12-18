@@ -4,8 +4,20 @@ The job that [`STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`](../STEP4-T1-INTERFACE-SPEC
 requires before erratum 3 binds. It follows that section and the limitation-resolver's (LR's) rulings of 2026-12-15:
 the E1 edges are read in place, and the root-leaf check runs inside the job.
 
-**STATUS: package DRAFT. Not run on NERSC.** LR's owner read (2026-12-15) passed it with one required fix (the lanes' environments), now made with LR's two minors; LR's scoped re-read passed ("PASS WITH MINOR … nothing blocks"), and its wording residuals are fixed. Tests pass (56 and 48); every mutant is killed (job 93/93, driver 74/74; see "Tests and mutants"). It needs cov2d's fence and the compute-director's GO. No NERSC
-action happens without the director's GO. The driver (connect, login, fetch) is written and tested, not run.
+**STATUS (2026-12-18): DEPLOYED; SUBMIT not yet run.**
+- **Deploy:** run once on 2026-12-15 under DIR-GO-EW-DEPLOY-20261215, token ACK-COV2D-EWDEPLOY-20261215T123742Z.
+  - It printed `DEPLOY-OK` at M `93b0d63fc7c6c56dc17b55ef7763aac5897304db`, with rc 0.
+  - The receipt is `receipts/deploy-20261215T123838Z/`.
+  - The deploy (`/pscratch/sd/j/josephrb/e-witness-20261215-deploy`) and the stage were created there.
+- **Submit:** it names that same M, which DIR-RULING-EW-NAMED-ATIME-1218 accepted, and needs three things:
+  - cov2d's submit-mode fence (`fence_ew` r2.1);
+  - its own SUBMIT window, in a gap with no other window held (see "Known differences");
+  - the director's GO.
+- **Reviews and tests:** LR's owner read (2026-12-15) passed the package with one required fix (the lanes'
+  environments), made together with LR's two minors. LR's scoped re-read passed ("PASS WITH MINOR … nothing blocks"),
+  and its wording residuals are fixed. Tests pass (56 and 48), and every mutant is killed (job 93/93, driver 74/74;
+  see "Tests and mutants").
+- No NERSC action happens without the director's GO.
 
 **MEASURES:** whether one `gpu_debug` node, run at erratum 3's classes (P = 4 lanes × 32 threads, `--gres=none`,
 `--cpu-bind=none`), reproduces three CPU-node or step (iii) references bit for bit, with the code held fixed.
@@ -195,6 +207,18 @@ The gates, all before any connect, in order:
 8. no `.tape` path in the snapshot;
 9. M is a commit and every bound row is M's blob in this checkout (not fetch).
 
+**Known differences from its parents' logins and connects:**
+- **No full-go gate.** E has no smoke/full pair, so T0's full-go gate is dropped.
+- **No unended-cov2d refusal.** The login does not refuse on an unended cov2d job in sacct. Its parents and siblings
+  do: `arrays-a-20261210/login_arrays_a.sh:131`, `f0-20261213/launch/login_f0.sh:218` and `fs4-t0-fleet-20261214/login_t0.sh:58`, each
+  `stop "a cov2d job is unended"`. Three things cover it instead (DIR-RULING-EW-NAMED-ATIME-1218):
+  - cov2d's `fence_ew` sections 12 and 13;
+  - the window guard's pair refusal while the lock is held;
+  - ew_witness is on R2-LL5D-STAGE's reader side, so the guard refuses it against `ensll5d_new_*`,
+    `ensll5d_rerun_*` and `ensll5ddbg_new` both ways (guard r14.3, cov2d 2026-12-18).
+- **One window only.** The connect accepts exactly ONE lock block (the rev-13 form, which guard r14.3 still writes).
+  A SUBMIT therefore runs only in a gap where no other cov2d window is held.
+
 The login checks the bound files against the deploy again in both modes. The products themselves are not fetched:
 `compare.json` holds their digests. `docs/orchestration/login-pins.txt` lists the connect as ACTIVE, so
 `check_login_pins.py` checks the SUMS rows against the blobs at each commit.
@@ -225,7 +249,11 @@ LR's three planted-meta refusals and the mutants that each one kills:
 Each refusal runs as a unit test (`RootLeaves`) and end to end (`PreEndToEnd`). The equivalent mutants left out are
 listed, with the reason for each, at the top of `MUTANTS` in `mutants_e_witness.py`.
 
-## Not yet
+## Done and waiting
 
-- cov2d's acceptance of the three token families and of `ew_witness` as a job family.
-- The W and stage directories on pscratch, and the M deploy. Creating them is a NERSC action, so it waits for the GO.
+- **Done:**
+  - cov2d accepted the three token families and `ew_witness` as a job family on 2026-12-15;
+  - the M deploy and the stage were created on 2026-12-15 (see STATUS).
+- **Waiting:**
+  - the SUBMIT, which creates W (`/pscratch/sd/j/josephrb/e-witness-20261215`);
+  - then the FETCH, which needs its own GO and window (families `-`), and the verdict.
