@@ -1,0 +1,22 @@
+power: fleet omni-fleet
+squeue:
+
+sacct: 63390091|eav139_pvl139|FAILED
+top-level:
+binding-files.sha256
+deploy
+job-63390091.err
+job-63390091.out
+out
+out/ listing:
+d|4096|inventory
+d|4096|logs
+d|4096|prep
+d|4096|prep/cells
+d|4096|tmp
+f|0|logs/env-prep-63390091.log
+f|8188|inventory/prep-cdef.jsonl
+checks passed: root, deploy at e32cf894, out/ = receipt, sacct FAILED, no eav139_ in squeue
+WOULD REMOVE /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215
+DRY OK
+remote rc=0 end=2026-12-18T06:55:20Z
