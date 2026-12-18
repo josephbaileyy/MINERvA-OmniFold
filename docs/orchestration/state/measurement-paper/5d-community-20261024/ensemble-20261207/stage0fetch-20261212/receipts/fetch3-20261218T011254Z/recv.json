@@ -1,0 +1,50 @@
+{
+ "bad": [],
+ "bytes": 8176916,
+ "dests": {
+  "g5": "/Users/josephbailey/fs4-readout-data/gen5d-run3/g5"
+ },
+ "end": "2026-12-18T01:13:18Z",
+ "files": 5,
+ "missing": {
+  "g5": []
+ },
+ "received": [
+  {
+   "bytes": 1612628,
+   "dest": "g5/gen5d/genie_cv_xsec5d.npz",
+   "path": "/Users/josephbailey/fs4-readout-data/gen5d-run3/g5/gen5d/genie_cv_xsec5d.npz",
+   "sha256": "8ff4e5e6824f3ba76d292d4bd56eeffd41f0007b83a5e6d777d76a4e0a4f0257"
+  },
+  {
+   "bytes": 1613520,
+   "dest": "g5/gen5d/genie_mec_xsec5d.npz",
+   "path": "/Users/josephbailey/fs4-readout-data/gen5d-run3/g5/gen5d/genie_mec_xsec5d.npz",
+   "sha256": "12ae97d529adc4736f02ec881f5d957f675af0b2e208f54f65a86a103cb77aec"
+  },
+  {
+   "bytes": 1679456,
+   "dest": "g5/gen5d/gibuu_cv_xsec5d.npz",
+   "path": "/Users/josephbailey/fs4-readout-data/gen5d-run3/g5/gen5d/gibuu_cv_xsec5d.npz",
+   "sha256": "b183fccaf620b798cf068a2e039578332fbcdc945399678f72e974420dca96fc"
+  },
+  {
+   "bytes": 1643632,
+   "dest": "g5/gen5d/nuwro_cv_xsec5d.npz",
+   "path": "/Users/josephbailey/fs4-readout-data/gen5d-run3/g5/gen5d/nuwro_cv_xsec5d.npz",
+   "sha256": "3f4c7c6f575fb73d19cdff7586c37ccddd81264f65fadd07fa134f9a91e6953a"
+  },
+  {
+   "bytes": 1627680,
+   "dest": "g5/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+   "path": "/Users/josephbailey/fs4-readout-data/gen5d-run3/g5/gen5d_fluxfix/genie_cv_xsec5d_full.npz",
+   "sha256": "cfa42210dfe9cadc8e9460333316a639bd719c9ae52ab1144be900372a9adcc2"
+  }
+ ],
+ "remote_unstaged": [],
+ "remote_verdict": "PASS",
+ "schema": "stage0fetch-recv/1",
+ "start": "2026-12-18T01:13:16Z",
+ "table": "/home/agent/wt-fs4/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/stage0fetch-20261212/tables/stage3.json:f407243323124fa2d100e13007e03fc36e03339de4e996f0116164063e2f1a7f",
+ "verdict": "PASS"
+}
