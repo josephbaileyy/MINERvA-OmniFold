@@ -1,0 +1,8 @@
+545333 out/prep/ratios/L-5D-PV/genie_mec.json
+544311 out/prep/ratios/L-5D-PV/genie_mec_sq.json
+526131 out/prep/ratios/L-5D-PV/gibuu.json
+526010 out/prep/ratios/L-5D-PV/gibuu_sq.json
+548970 out/prep/ratios/L-5D-PV/nuwro.json
+548521 out/prep/ratios/L-5D-PV/nuwro_sq.json
+13794448 out/prep/ratios/L-5D-PV/ratios.json
+461744 out/prep/ratios/L-5D-PV/tune_v1.json
