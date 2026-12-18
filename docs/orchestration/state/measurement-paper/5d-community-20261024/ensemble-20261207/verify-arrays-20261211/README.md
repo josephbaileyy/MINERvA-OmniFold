@@ -120,7 +120,7 @@ probe (`sbatch_verify.sh`) runs with `-S` and imports nothing, from inside VDIR,
 
 ### The roster-keyed 139 classes: one admitted git launch (DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218)
 
-universes139, setA139, laterals139 and periods139 are reference-free and roster-keyed, so the release verifier refuses
+universes139, setA139, laterals139, periods139 and seeds139 are reference-free and roster-keyed, so the release verifier refuses
 their rows. Their verifier is fs4-readout's `class_verify_roster139.py --kind A` (bound; it imports the bound
 `ensemble_class_verify.py` and `ensemble_common.py`). `class_manifest_arrays_a.py` prints its argv; the guard rebuilds
 that argv from its own read of the preflight's table and calls it in-process. Its C-PINS check runs

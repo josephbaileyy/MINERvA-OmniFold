@@ -107,7 +107,7 @@ of ``class_manifest_arrays_a.main``. That hook reads run 3's main, repeat and C-
 committed run-3 fetch holds, and writes the same two TSVs and prints the same two lines, so the argv check, the
 verifier call, guard.json (with ``"mode": "latredump"`` and the hook's path) and the exit codes are verify mode's.
 
-The roster-keyed 139 classes (universes139, setA139, laterals139, periods139; DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218): the
+The roster-keyed 139 classes (universes139, setA139, laterals139, periods139, seeds139; DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218): the
 verifier is ``class_verify_roster139.main`` (fs4-readout's (A) mode, ``--kind A``), and class_manifest's second line is
 its argv in ``shlex.join`` form, rebuilt here from the guard's own read of the preflight's table (roster path and
 sha256, input manifest sha256). That verifier proves its roster is tracked (C-PINS) with ONE ``git ls-files``. So,
@@ -152,7 +152,8 @@ ROSTER_VERIFIER = ENS / "class-verifier-20261209" / "class_verify_roster139.py"
 #: class_manifest_arrays_a.ROSTER_CLASSES (a test binds the two): the reference-free, roster-keyed classes, each run by
 #: class_verify_roster139.py --kind A with --class the roster's class column (fs4-readout, 2026-12-18)
 ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "laterals139": "laterals",
-                  "periods139": "C_PL,5D"}
+                  "periods139": "C_PL,5D",
+                  "seeds139": "C_seed"}
 ROSTER_REL = re.compile(r"docs/orchestration/state/[A-Za-z0-9_./-]+\.tsv")
 #: DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218: the ONE process a roster-keyed verification may start is the verifier's C-PINS
 #: `git ls-files` of its roster, with this environment, from the git the guard pinned at start

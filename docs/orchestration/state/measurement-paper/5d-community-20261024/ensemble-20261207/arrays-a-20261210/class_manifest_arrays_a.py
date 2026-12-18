@@ -2,7 +2,7 @@
 """The class verifier hook: write a production PW's class manifest and repeats TSVs for ensemble_class_verify.py
 (or, for the roster-keyed 139 classes, class_verify_roster139.py).
 
-    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139> --out DIR
+    python3 -I -B class_manifest_arrays_a.py --pw PW --class <universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139> --out DIR
 
 Reads ONLY the driver's records and the members' done markers in the PW; it neither searches for products nor judges
 them (that is ensemble_class_verify.py's job, which hashes every file the manifest names):
@@ -69,7 +69,8 @@ ROSTER_VERIFIER = HERE.parent / "class-verifier-20261209" / "class_verify_roster
 #: the reference-free, roster-keyed classes -> their --class: the roster's class column, an (A) key of
 #: ensemble_class_verify.KIND (fs4-readout, 2026-12-18). Verified by class_verify_roster139.py --kind A.
 ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "laterals139": "laterals",
-                  "periods139": "C_PL,5D"}
+                  "periods139": "C_PL,5D",
+                  "seeds139": "C_seed"}
 ROSTER_REL = re.compile(r"docs/orchestration/state/[A-Za-z0-9_./-]+\.tsv")
 DONE = "ensemble_data.done"
 MANIFEST_COLUMNS = ("member", "reference_sha256", "done", "done_sha256", "product", "product_sha256", "side",
@@ -493,7 +494,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True,
-                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "laterals139", "periods139"))
+                    choices=("universes", "seeds", "universes139", "cresp135", "setA", "cresp139", "setA139", "laterals139", "periods139", "seeds139"))
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:

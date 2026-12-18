@@ -150,8 +150,11 @@ class Layout(Base):
                                       "periods139": {"n_members": 33, "writer": "s5p_numerics",
                                                      "roster_class": "C_PL,5D", "definition": "139", "job_tag": "p39",
                                                      "n_anchors": 1, "anchor_read_pins": False,
-                                                     "validations": ("periodP",), "per_member_tables": True}})
-        self.assertEqual(ra.PENDING_TABLES, ("setA139",))
+                                                     "validations": ("periodP",), "per_member_tables": True},
+                                      "seeds139": {"n_members": 80, "writer": "s5p_numerics", "roster_class": "C_seed",
+                                                   "definition": "139", "job_tag": "s39", "validations": ("seeds",),
+                                                   "fixval_free": True}})
+        self.assertEqual(ra.PENDING_TABLES, ("setA139", "seeds139"))
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -164,6 +167,7 @@ class Layout(Base):
                     self.assertFalse((PKG_DIR / "tables" / ra.table_name(cls)).exists())
                     self.assertEqual(ra.DEBUG_MEMBERS[cls], {     # each a member of its class (the builders' tests)
                         "setA139": ("data_b1_j101",),
+                        "seeds139": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"),
                         "laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),
                         "periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-")}[cls])
                     continue
