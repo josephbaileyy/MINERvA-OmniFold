@@ -6,7 +6,7 @@ ens-build's half).
     python3 -I -B verify_ll5d_class_new.py --pw PW --expect-plan-sha256 SHA --out DIR
 
 PW is a production PW of ll5d-launch's set ``new`` (``ensemble-ll5d-new-<UTC>``). SHA is the committed submit plan's
-sha256, named in the GO. DIR must not exist. The tool writes, exclusively, under DIR/null-roles/:
+sha256, named in the GO. DIR must not exist; it is made absolute (the verifier's --report is DIR/null-roles/class-verify.json). The tool writes, exclusively, under DIR/null-roles/:
 ``class-manifest.tsv`` (``ensemble-class-manifest/2``, every row's reference_sha256, column, column_sha256 and
 rerun_sha256 "-"), ``class-repeats.tsv``, the two code pins the FixFree mode compares every member with
 (``code-sha256.json``: the fix validation's own run record ``code_sha256``; ``fixval-code-sha256.json``: RS5's
@@ -343,6 +343,9 @@ def run(pw: Path, expect_plan_sha256: str, out: Path, v=None, code_of=None) -> t
     v = v or load_verifier()
     if PW_RE.fullmatch(pw.name) is None or os.path.lexists(pw / "ENS-DEBUG-PW.json"):
         raise Refused(f"{pw.name} is not a production set new PW (ensemble-ll5d-new-<UTC>)")
+    if not out.is_absolute():
+        raise Refused(f"{out} is not an absolute path (the verifier's --report and verify_guard's VDIR/out admission "
+                      "take absolute paths)")
     if os.path.lexists(out):
         raise Refused(f"{out} exists")
     b = build(pw, expect_plan_sha256)
@@ -399,7 +402,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
-        code, rec = run(a.pw.resolve(), a.expect_plan_sha256, a.out)
+        code, rec = run(a.pw.resolve(), a.expect_plan_sha256, Path(os.path.abspath(a.out)))
     except (Refused, OSError, ValueError) as exc:
         print(f"REFUSED: {exc}")
         return 2

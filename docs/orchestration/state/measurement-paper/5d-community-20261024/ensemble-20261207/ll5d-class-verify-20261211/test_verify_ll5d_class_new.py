@@ -58,6 +58,7 @@ class FakeVerifier:
     def __init__(self, fx):
         self.fx, self.v, self.argv = fx, EV, None
         self.refuse, self.fail, self.rep_pass, self.no_report = False, {}, True, False
+        self.rc_override, self.drop_witness = None, False
 
     def main(self, argv):
         self.argv = list(argv)
@@ -88,13 +89,16 @@ class FakeVerifier:
         got = {r["member"] for r in rows}
         verified = sorted(got - set(self.fail))
         report = {"members": verified, "failed": dict(self.fail), "missing": sorted(set(roster) - got),
-                  "C-REPEAT": {"pass": self.rep_pass, "witnesses": reps, "failed": {} if self.rep_pass else {"x": "y"}}}
+                  "C-REPEAT": {"pass": self.rep_pass, "witnesses": reps[1:] if self.drop_witness else reps,
+                               "failed": {} if self.rep_pass else {"x": "y"}}}
         report["C-COMPLETE"] = {"pass": not report["missing"] and not self.fail, "n_roster": len(roster),
                                 "n_verified": len(verified), "n_missing": len(report["missing"]),
                                 "n_failed": len(self.fail)}
         if not self.no_report:
             with open(a["--report"], "x") as fh:
                 json.dump(report, fh)
+        if self.rc_override is not None:
+            return self.rc_override
         return 0 if report["C-COMPLETE"]["pass"] and self.rep_pass else 3
 
 
@@ -327,6 +331,28 @@ class Clean(Base):
         (self.d / "out").mkdir()
         self.refused("exists")
 
+    def test_relative_out_refuses(self):
+        self.refused("is not an absolute path", out=Path("out-relative"))
+        self.assertFalse(os.path.lexists("out-relative"))
+
+    def test_report_argv_is_absolute(self):
+        self.verdict("PASS")
+        a = self.f.v.argv
+        for flag in ("--manifest", "--root", "--roster", "--input-manifest", "--expect-code-sha256",
+                     "--expect-fixval-code-sha256", "--repeats", "--report"):
+            self.assertTrue(os.path.isabs(a[a.index(flag) + 1]), flag)
+
+    def test_main_makes_out_absolute(self):
+        seen = {}
+
+        def fake_run(pw, sha, out):
+            seen["out"] = out
+            raise vn.Refused("stop here")
+        with mock.patch.object(vn, "run", fake_run), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(2, vn.main(["--pw", str(self.d), "--expect-plan-sha256", "0" * 64, "--out", "rel-out"]))
+        self.assertTrue(seen["out"].is_absolute())
+        self.assertEqual(Path(os.path.abspath("rel-out")), seen["out"])
+
     def test_wrong_plan_sha_refuses(self):
         self.refused("not the GO's", plan_sha="9" * 64)
 
@@ -344,6 +370,30 @@ class Clean(Base):
         v = FakeVerifier(self.f)
         v.refuse = True
         self.refused("the class verifier refused LL5D null roles (rc 2)", v=v)
+
+    def test_verifier_rc2_with_a_report_refuses(self):
+        v = FakeVerifier(self.f)
+        v.rc_override = 2
+        self.refused("the class verifier refused LL5D null roles (rc 2)", v=v)
+
+    def test_verifier_witness_count_short_fails(self):
+        v = FakeVerifier(self.f)
+        v.drop_witness = True
+        self.verdict("FAIL", v=v)
+
+    def test_scope_limit_in_the_record(self):
+        rec = self.verdict("PASS")
+        self.assertEqual(vn.SCOPE_LIMIT, rec["scope_limit"])
+        on = json.loads((self.d / "out" / "ll5d-class.json").read_text())
+        self.assertEqual(vn.SCOPE_LIMIT, on["scope_limit"])
+
+    def test_repeat_identity_drift_refuses(self):
+        self.f.edit("repeat/task-2/launch-run.json", lambda d: d.update(deploy_commit="e" * 40))
+        self.refused("repeat task 2 record differs from the PW's own ['deploy_commit']")
+
+    def test_repeat_wrong_array_job_refuses(self):
+        self.f.edit("repeat/task-0/launch-run.json", lambda d: d.update(array_job="1"))
+        self.refused("is not a passing C-REPEAT of main task 0")
 
     def test_verifier_without_report_refuses(self):
         v = FakeVerifier(self.f)
