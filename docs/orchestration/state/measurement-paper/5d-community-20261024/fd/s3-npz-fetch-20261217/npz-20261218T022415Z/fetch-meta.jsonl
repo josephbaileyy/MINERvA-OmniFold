@@ -1,0 +1,5 @@
+{"bytes": 3239816, "dest": "/global/cfs/cdirs/m3246/josephrb/f1-genie-v3-copy-20261215", "files": 2, "host": "login36", "pid": 132247, "step": "start", "utc": "2026-12-18T02:24:18Z"}
+{"atime_after_ns": 1797517350021108000, "atime_before_ns": 1797517350021108000, "name": "genie_v3_ar23_xsec5d.npz", "sha256": "8105f5b28073e5b34880d31b0908397a4afd53aa8d8b66821f3419f9096d56fe", "size": 1619792, "step": "verified", "utc": "2026-12-18T02:24:18Z"}
+{"atime_after_ns": 1797517350069900000, "atime_before_ns": 1797517350069900000, "name": "genie_v3_g18_xsec5d.npz", "sha256": "218832c68faedba958efaa4c50de5754f9d37d5b15e0d028839dc0ad82577a8a", "size": 1620024, "step": "verified", "utc": "2026-12-18T02:24:18Z"}
+{"b64_chars": 2159724, "name": "genie_v3_ar23_xsec5d.npz", "sha256": "8105f5b28073e5b34880d31b0908397a4afd53aa8d8b66821f3419f9096d56fe", "size": 1619792, "step": "file", "utc": "2026-12-18T02:24:18Z"}
+{"b64_chars": 2160032, "name": "genie_v3_g18_xsec5d.npz", "sha256": "218832c68faedba958efaa4c50de5754f9d37d5b15e0d028839dc0ad82577a8a", "size": 1620024, "step": "file", "utc": "2026-12-18T02:24:18Z"}
