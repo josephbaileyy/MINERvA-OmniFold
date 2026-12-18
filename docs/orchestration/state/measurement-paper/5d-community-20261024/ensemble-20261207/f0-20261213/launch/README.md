@@ -25,13 +25,15 @@ list `EAV139_EXEMPT_JOBS`.
   `resolve_producers.py`, commit `tables/f0-producers.json`, regenerate, new M.
 - **smoke <pool>** (step 3). Runs the census (`f0_gates.py preflight`; `census.json` + `census.sha256`, both 0444),
   then ONE leg of the smoke from `f0_gates.py smoke`: the smoke member on the named pool. The director (2026-12-15):
-  the GPU leg runs first; the CPU leg (on a GPU node: Joseph has no new m3246 CPU) only if the GPU leg fails.
+  the GPU leg runs first; the CPU leg (on a GPU node: Joseph has no new m3246 CPU) only if the GPU leg fails. Both
+  legs are `-C gpu -A m3246_g` (DIR-RULING-F0-CPU-LEG-POOL-1217), so the CPU leg runs the same argv on the same node
+  type: in effect a retry.
 - **packsmoke <pool>** (step 3). The census, then one debug node running a full pack (`f0_gates.py packsmoke`,
-  `../gates/sbatch_f0_pack.sh`): the smoke member plus the next f0r4 members, K = 2 on GPU, 4 on CPU.
+  `../gates/sbatch_f0_pack.sh`): the smoke member plus the next f0r4 members of its group (f0r4-1), K = 2, GPU only (a cpu packsmoke is refused).
 - **submit <PARAMS>** (step 4). The census, then every line of `f0_gates.py production` for the committed
   `f0-step4-params/2` file PARAMS (pool, pack K, whole-minute time limit, need_kib, and the committed packed-smoke
   verdict `f0-packsmoke-verdict/1` it pins by sha256), checked against its sha256: all 222 members, packed K per node
-  (cpu K=4: 56 jobs; gpu K=2: 111). The wall bound is not declared: `f0_gates.py` derives it from the verdict's
+  (gpu only, never two producer groups in one job; K=2: 111 jobs, K=1: 222; PARAMS may not select CPU nodes, Joseph 12-15). The wall bound is not declared: `f0_gates.py` derives it from the verdict's
   measured member walls (PASS, this pool, the full pack), and the time limit must be at least 1.5 × the largest.
   PARAMS, the verdict and the bank verdict are read as blobs of M (`git ls-tree`: a regular file in M's tree), never
   as files the checkout left. The verdict's `fetch` (`<commit>:<path>`, the packed smoke's committed fetch) is read as
@@ -43,12 +45,11 @@ list `EAV139_EXEMPT_JOBS`.
   director ruling first.
 - What every submitting mode shares:
   - The mode's node-h ceiling, exactly (integer job-seconds / 3600: 900/3600 for a smoke; jobs × time limit for
-    submit), must be at most half the balance of the mode's own pool's account (m3246 or m3246_g); the other pool is
-    not read.
+    submit), must be at most half the m3246_g balance; m3246 CPU is not read (every line is on a GPU node).
   - pscratch headroom (exactly one nine-field `/pscratch` row of `lfs quota`: used, quota, hard limit, files, file
     quota and file limit integers, used and files with Lustre's `*` when over, each hard limit at least its quota, the
     two grace fields `-` or a duration: read 4 finding 10) must hold the mode's
-    need: 10 GiB × (1 + the members the line runs) for smoke (20 GiB) and packsmoke (cpu 50 GiB, gpu 30 GiB), or
+    need: 10 GiB × (1 + the members the line runs) for smoke (20 GiB) and packsmoke (30 GiB), or
     PARAMS' need_kib. The PW is owner-only (umask 077).
   - Both job scripts (`sbatch_f0_member.sh`, `sbatch_f0_pack.sh`) are copied and checked against their bound digests.
   - **The plan** (read 4 finding 2). `f0_gates.py`'s output is written once to `job/plan.json` (0444); its sha256 is
@@ -58,7 +59,7 @@ list `EAV139_EXEMPT_JOBS`.
     <producer>` then the pack's pool and members (or the member and its pool); a submit plan must run every table
     member exactly once.
   - Each filled line must pass `f0_gates.py sbatch`, and its name must be the mode's: `eav139_f0s_<pool>`,
-    `eav139_f0k_<pool>` or `eav139_f0p_<pool>_<NNN>`. A submit line must carry its class's producer commit.
+    `eav139_f0k_<pool>` or `eav139_f0p_<pool>_<NNN>`. A submit line must carry its producer GROUP's commit (`job/jobs.tsv`: k, name, class, group).
   - Every line is submitted HELD (`--hold`) from the argv checked above, kept in memory (never re-read from its
     file); `logs/submit-journal.txt` gets `intent <name>` before each sbatch and `held <id> <name>` after it, and
     `jobids.txt` gets `<id> <name>`. Each job is then read back: one record whose JobId is exactly the id, each of

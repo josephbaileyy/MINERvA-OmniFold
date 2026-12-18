@@ -10,9 +10,9 @@ window. The stage package (`../stage/`, merged at `ed6396d5`) puts the inputs an
 |---|---|
 | `make_f0_tables.py` | builds `tables/f0-members.json` (222 members) and `tables/f0-reads.tsv` from committed records, by `git show`; `--check` regenerates and compares bytes |
 | `f0_gates.py` | the gates (standard library only; runs under `python3 -I -B -S` on login): `member`, `credit`, `sbatch`, `scan`, `postfetch`, `smoke`, `packsmoke`, `production`, `preflight`, `job` |
-| `sbatch_f0_member.sh` | the job: ONE member on ONE pool (`cpu` or `gpu`), arrays-a's environment hardening, then `f0_gates.py job` |
-| `sbatch_f0_pack.sh` | the packed job: K members (cpu ≤ 4, gpu ≤ 2) of one class on ONE node, the same hardening, `f0_gates.py packcheck` first (1..K distinct members, one class, that class's producer commit), then each member's WHOLE `f0_gates.py job --in-step` inside its own `srun --exact -n1 -c 32 --mem 56G --gres=none` step, in parallel; each member writes `status/member-<pool>-<name>.rc` (`rc=<n> end=<UTC>`) the moment it exits, atomically (a temp file, then `mv`; a failed write is reported), and the pack's status is read from those files: a member counts as passed only if its file reads back exactly `rc=0 end=<UTC>` (no file, a failed read or a short record: failed or interrupted; read 4 finding 11); non-zero if any member fails |
-| `resolve_producers.py` | the producer commit per class, from the references' own `code_sha256` (laptop, after the postfetch) |
+| `sbatch_f0_member.sh` | the job: ONE member on ONE leg (`cpu` = the CPU-code leg, or `gpu`; both on a GPU node under m3246_g, DIR-RULING-F0-CPU-LEG-POOL-1217), arrays-a's environment hardening, then `f0_gates.py job` |
+| `sbatch_f0_pack.sh` | the packed job: K ≤ 2 members of one producer group on ONE GPU node, the same hardening, `f0_gates.py packcheck` first (gpu only; 1..K distinct members, one class and one group, that group's producer commit), then each member's WHOLE `f0_gates.py job --in-step` inside its own `srun --exact -n1 -c 32 --mem 56G --gres=none` step, in parallel; each member writes `status/member-<pool>-<name>.rc` (`rc=<n> end=<UTC>`) the moment it exits, atomically (a temp file, then `mv`; a failed write is reported), and the pack's status is read from those files: a member counts as passed only if its file reads back exactly `rc=0 end=<UTC>` (no file, a failed read or a short record: failed or interrupted; read 4 finding 11); non-zero if any member fails |
+| `resolve_producers.py` | the producer commit per producer GROUP (the class; f0r4 splits into f0r4-1, the 16 declared s3r F4 members, and f0r4-2, the other 64: DIR-RULING-F0R4-TWO-PRODUCERS-1217), from the references' own `code_sha256` (laptop, after the postfetch). The first-parent answer; only when no first-parent commit holds a group's whole record, the earliest ancestor of `--ref` that does, recorded `lineage: second-parent` with its merge (DIR-RULING-F0-RESOLVER-LINEAGE-1217; row 3: 06436fb3 via a84dde94, #316). Writes `tables/f0-producers.json` (`f0-producers/2`) |
 | `tables/delete-receipt-1123db85.tsv` | ops' delete receipt, verbatim (sha256 `6cffc197…`; not on main, so the deploy carries this copy; a test compares it with `git show 1123db85:…` where that commit is present) |
 | `nersc-policy-excerpt.txt` | NERSC's "Queues and Charges" page, quoted (fetched 2026-12-13): charge factor 1 on CPU and GPU, separate pools that "cannot be exchanged", the debug QOS rows |
 | `binding-delta.txt` | the `verify_hash_bindings.py` inventory change this package makes (477 → 493, 16 ADDED, all OK; power test 23/23) |
@@ -140,7 +140,7 @@ deformations and the candidate wrapper"), a run of 156 first-parent commits that
 `f0_gates.py sbatch` reads options against a fixed list (`-A -C -q -t -N -J -o -e` with their values, short-attached
 or `--long=`, plus `--parsable --exclusive --no-requeue --gpus-per-node=1..4`); any other option is refused, so no
 unknown option can swallow or shift a token, and the job script must be present. It requires exactly one constraint,
-literal `cpu` or `gpu`, the account that pool needs (cpu → `m3246`, gpu → `m3246_g`; NERSC: "Perlmutter GPU and CPU allocations are separate
+literal `gpu`, with the account `m3246_g` (DIR-RULING-F0-CPU-LEG-POOL-1217: every F0 line runs on a GPU node, both smoke legs included; `-C cpu` and the CPU account are refused; NERSC: "Perlmutter GPU and CPU allocations are separate
 pools that can be used only on the respective resource" and "cannot be exchanged"), one `-q` and one `-t`, all before
 the job script. `scan` applies it to every line of a shell script that runs sbatch (including `$(sbatch …)`); flags
 from an array (`"${SB[@]}"`, `"$@"`, an unquoted `$X`) are refused wherever they stand before or as the job script.
@@ -155,8 +155,8 @@ SubmitLine read-back.
 ## The smoke pair (the GPU route's deciding test, F0-SCOPE "GPU route")
 
 `f0_gates.py smoke` prints the two submit lines for ONE member, row 4's `f4_genie_cv_half_s970000` (the writer of rows
-5–6), each `-q debug -t 00:15:00 -N 1 --exclusive --no-requeue`, `-A m3246 -C cpu` and `-A m3246_g -C gpu
---gpus-per-node=4`, running `sbatch_f0_member.sh <PW> <M> <producer> <member> <pool>`. The GPU job charges at most
+5–6), each `-q debug -t 00:15:00 -N 1 --exclusive --no-requeue -A m3246_g -C gpu --gpus-per-node=4` (the `cpu` leg is the CPU-code
+leg on a GPU node: DIR-RULING-F0-CPU-LEG-POOL-1217), running `sbatch_f0_member.sh <PW> <M> <producer> <member> <pool>`. The GPU job charges at most
 1 node × 0.25 h = 0.25 GPU node-h. Each job runs the wrapper with the member's original argv and threads into a fresh
 `out-<pool>-<member>`, then the wrapper's `rerun-check --remade <out> --saved <ROOT/f0b dir> --manifest <name, sha256>`;
 PASS needs run rc 0, rerun-check rc 0 and an `ensemble-rerun/1` with `pass` true and `n_checked` the integer 1, written

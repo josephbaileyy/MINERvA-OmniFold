@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -428,33 +429,35 @@ class Gates(unittest.TestCase):
 
 
 class Sbatch(unittest.TestCase):
-    OK = ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "-t", "00:15:00", "job.sh", "-C", "x"]
+    OK = ["sbatch", "-A", "m3246_g", "-C", "gpu", "-q", "debug", "-t", "00:15:00", "job.sh", "-C", "x"]
 
     def test_ok_forms(self):
-        self.assertEqual(g.sbatch_ok(self.OK), "cpu")
+        self.assertEqual(g.sbatch_ok(self.OK), "gpu")
         self.assertEqual(g.sbatch_ok(["sbatch", "--account=m3246_g", "--constraint=gpu", "--qos=debug",
                                       "--time=0:15:00", "j.sh"]), "gpu")
-        self.assertEqual(g.sbatch_ok(["sbatch", "-Am3246", "-Ccpu", "-qdebug", "-t1", "j.sh"]), "cpu")
+        self.assertEqual(g.sbatch_ok(["sbatch", "-Am3246_g", "-Cgpu", "-qdebug", "-t1", "j.sh"]), "gpu")
 
     def test_refusals(self):
         bad = {
-            "no -C": ["sbatch", "-A", "m3246", "-q", "debug", "-t", "1", "j.sh"],
-            "two -C": ["sbatch", "-A", "m3246", "-C", "cpu", "-C", "cpu", "-q", "debug", "-t", "1", "j.sh"],
+            "no -C": ["sbatch", "-A", "m3246_g", "-q", "debug", "-t", "1", "j.sh"],
+            "two -C": ["sbatch", "-A", "m3246_g", "-C", "gpu", "-C", "gpu", "-q", "debug", "-t", "1", "j.sh"],
             "gpu with cpu account": ["sbatch", "-A", "m3246", "-C", "gpu", "-q", "debug", "-t", "1", "j.sh"],
             "cpu with gpu account": ["sbatch", "-A", "m3246_g", "-C", "cpu", "-q", "debug", "-t", "1", "j.sh"],
-            "other constraint": ["sbatch", "-A", "m3246", "-C", "knl", "-q", "debug", "-t", "1", "j.sh"],
+            "other constraint": ["sbatch", "-A", "m3246_g", "-C", "knl", "-q", "debug", "-t", "1", "j.sh"],
             "compound": ["sbatch", "-A", "m3246_g", "-C", "gpu&hbm80g", "-q", "debug", "-t", "1", "j.sh"],
-            "no qos": ["sbatch", "-A", "m3246", "-C", "cpu", "-t", "1", "j.sh"],
-            "no time": ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "j.sh"],
-            "variable": ["sbatch", "-A", "m3246", "-C", "$POOL", "-q", "debug", "-t", "1", "j.sh"],
-            "after the script": ["sbatch", "-A", "m3246", "-q", "debug", "-t", "1", "j.sh", "-C", "cpu"],
-            "no account": ["sbatch", "-C", "cpu", "-q", "debug", "-t", "1", "j.sh"],
-            "-N value hides a second -C": ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "-t", "1", "-N", "1",
+            "no qos": ["sbatch", "-A", "m3246_g", "-C", "gpu", "-t", "1", "j.sh"],
+            "no time": ["sbatch", "-A", "m3246_g", "-C", "gpu", "-q", "debug", "j.sh"],
+            "variable": ["sbatch", "-A", "m3246_g", "-C", "$POOL", "-q", "debug", "-t", "1", "j.sh"],
+            "after the script": ["sbatch", "-A", "m3246_g", "-q", "debug", "-t", "1", "j.sh", "-C", "gpu"],
+            "no account": ["sbatch", "-C", "gpu", "-q", "debug", "-t", "1", "j.sh"],
+            "-N value hides a second -C": ["sbatch", "-A", "m3246_g", "-C", "gpu", "-q", "debug", "-t", "1", "-N", "1",
                                            "-C", "gpu", "job.sh"],
-            "unknown option": ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "-t", "1", "--wrap=x", "j.sh"],
-            "unknown flag swallows": ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "-t", "1", "-x", "j.sh"],
-            "no script": ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "-t", "1"],
-            "value is an option": ["sbatch", "-A", "-C", "cpu", "-q", "debug", "-t", "1", "j.sh"],
+            "unknown option": ["sbatch", "-A", "m3246_g", "-C", "gpu", "-q", "debug", "-t", "1", "--wrap=x", "j.sh"],
+            "unknown flag swallows": ["sbatch", "-A", "m3246_g", "-C", "gpu", "-q", "debug", "-t", "1", "-x", "j.sh"],
+            "no script": ["sbatch", "-A", "m3246_g", "-C", "gpu", "-q", "debug", "-t", "1"],
+            "value is an option": ["sbatch", "-A", "-C", "gpu", "-q", "debug", "-t", "1", "j.sh"],
+            "cpu node (DIR-RULING-F0-CPU-LEG-POOL-1217)": ["sbatch", "-A", "m3246", "-C", "cpu", "-q", "debug", "-t", "1",
+                                                           "j.sh"],
             "gpus value": ["sbatch", "-A", "m3246_g", "-C", "gpu", "-q", "debug", "-t", "1", "--gpus-per-node=8", "j"],
         }
         for why, a in bad.items():
@@ -462,14 +465,14 @@ class Sbatch(unittest.TestCase):
                 g.sbatch_ok(a)
 
     def test_scan(self):
-        good = 'x=1\n# sbatch -A nothing here\nid=$(sbatch --parsable -A m3246 -C cpu -q debug -t 0:15:00 -o "$PW/l" j.sh "$PW")\n'
+        good = 'x=1\n# sbatch -A nothing here\nid=$(sbatch --parsable -A m3246_g -C gpu -q debug -t 0:15:00 -o "$PW/l" j.sh "$PW")\n'
         self.assertEqual(g.scan(good, "good"), 1)
-        self.assertEqual(g.scan('sbatch -A m3246 -C cpu -q debug -t 1 -o "$PW/l" "$PW/job.sh" $PW x\n', "q"), 1)
-        self.assertEqual(g.scan("sbatch -A m3246 -C cpu \\\n  -q debug -t 1 j.sh\n", "continued"), 1)
+        self.assertEqual(g.scan('sbatch -A m3246_g -C gpu -q debug -t 1 -o "$PW/l" "$PW/job.sh" $PW x\n', "q"), 1)
+        self.assertEqual(g.scan("sbatch -A m3246_g -C gpu \\\n  -q debug -t 1 j.sh\n", "continued"), 1)
         for text in ('sbatch "${SB[@]}" -q debug -t 1 j.sh\n',
-                     "sbatch -A m3246 -q debug -t 1 j.sh\n",
-                     "sbatch -A m3246 -C 'cpu' -q debug -t 1 j.sh\n",
-                     'sbatch -A m3246 -C cpu -q debug -t 1 j.sh\nsbatch -A m3246_g -q debug -t 1 j.sh\n',
+                     "sbatch -A m3246_g -q debug -t 1 j.sh\n",
+                     "sbatch -A m3246_g -C 'gpu' -q debug -t 1 j.sh\n",
+                     'sbatch -A m3246_g -C gpu -q debug -t 1 j.sh\nsbatch -A m3246_g -q debug -t 1 j.sh\n',
                      '"sbatch" job.sh\n',
                      "\\sbatch job.sh\n",
                      'echo " #"; sbatch job.sh\n',
@@ -478,10 +481,10 @@ class Sbatch(unittest.TestCase):
                      "s''batch job.sh\n",
                      'sb""atch job.sh\n',
                      "$'sbatch' job.sh\n",
-                     "eval sbatch -A m3246 -C cpu -q debug -t 1 j.sh\n",
-                     'sbatch -A m3246 -C cpu -q debug -t 1 "${SB[@]}" job.sh\n',
-                     "sbatch -A m3246 -C cpu -q debug -t 1 $OPTS job.sh\n",
-                     'sbatch -A m3246 -C cpu -q debug -t 1 "$@"\n'):
+                     "eval sbatch -A m3246_g -C gpu -q debug -t 1 j.sh\n",
+                     'sbatch -A m3246_g -C gpu -q debug -t 1 "${SB[@]}" job.sh\n',
+                     "sbatch -A m3246_g -C gpu -q debug -t 1 $OPTS job.sh\n",
+                     'sbatch -A m3246_g -C gpu -q debug -t 1 "$@"\n'):
             with self.assertRaises(g.Refused, msg=text):
                 g.scan(text, "bad")
 
@@ -492,15 +495,18 @@ class Sbatch(unittest.TestCase):
                 with open(os.path.join(HERE, f), encoding="utf-8") as fh:
                     n[f] = g.scan(fh.read(), f)
         self.assertEqual(n, {"sbatch_f0_member.sh": 0, "sbatch_f0_pack.sh": 0})   # the jobs submit nothing
-        two = "sbatch -A m3246 -C cpu -q debug -t 1 j.sh\nid=$(sbatch -A m3246_g -C gpu -q debug -t 1 j.sh)\n"
+        two = "sbatch -A m3246_g -C gpu -q debug -t 1 j.sh\nid=$(sbatch -A m3246_g -C gpu -q debug -t 1 j.sh)\n"
         self.assertEqual(g.scan(two, "control"), 2)              # the same scan counts real calls
 
     def test_smoke_pair(self):
         s = g.smoke_lines(g.load_table(TABLE, table_sha()))
         self.assertEqual(s["member"], "f4_genie_cv_half_s970000")
-        self.assertEqual(g.sbatch_ok(s["lines"]["cpu"]), "cpu")
-        self.assertEqual(g.sbatch_ok(s["lines"]["gpu"]), "gpu")
-        for pool, a in s["lines"].items():
+        self.assertEqual(sorted(s["lines"]), ["cpu", "gpu"])
+        for pool, a in s["lines"].items():                      # the cpu leg is the CPU-code leg, on a GPU node
+            self.assertEqual(g.sbatch_ok(a), "gpu")
+            self.assertEqual((a[a.index("-A") + 1], a[a.index("-C") + 1]), ("m3246_g", "gpu"))
+            self.assertIn("--gpus-per-node=4", a[:a.index("-J")])
+            self.assertEqual(a[a.index("-J") + 1], f"eav139_f0s_{pool}")
             self.assertEqual(a[-2:], ["f4_genie_cv_half_s970000", pool])
             self.assertEqual(a[a.index("-t") + 1], "00:15:00")
             self.assertEqual(a[a.index("-N") + 1], "1")
@@ -509,10 +515,10 @@ class Sbatch(unittest.TestCase):
     # ---- production (step 4)
     def prod_table(self):
         t = g.load_table(TABLE, table_sha())
-        t["producer_commit"] = {c: f"{i + 1}" * 40 for i, c in enumerate(sorted(g.CLASSES))}
+        t["producer_commit"] = {k: f"{i + 1}" * 40 for i, k in enumerate(sorted(t["producer_commit"]))}
         return t
 
-    PARAMS = {"schema": "f0-step4-params/2", "pool": "cpu", "pack": 4, "time_limit": "01:30:00",
+    PARAMS = {"schema": "f0-step4-params/2", "pool": "gpu", "pack": 2, "time_limit": "01:30:00",
               "need_kib": 104857600, "smoke_verdict": "docs/orchestration/state/x/packsmoke-verdict.json"}
 
     def params_file(self, t=None, v=None, f=None, **kw):
@@ -523,7 +529,7 @@ class Sbatch(unittest.TestCase):
         d = tmpdir("f0p-")
         self.addCleanup(shutil.rmtree, d, True)
         pool = kw.get("pool", self.PARAMS["pool"])
-        mem = g.packsmoke_lines(t, pool)["members"] if pool in g.POOLS else []
+        mem = g.packsmoke_lines(t, pool)["members"] if pool == "gpu" else []
         vd = {"schema": "f0-packsmoke-verdict/1", "verdict": "PASS", "pool": pool, "pack": g.PACK_MAX.get(pool, 0),
               "members": mem, "walls_s": {m: 3000 for m in mem}, "fetch": "a" * 40 + ":docs/orchestration/state/x/f"}
         vd.update(v or {})
@@ -545,7 +551,7 @@ class Sbatch(unittest.TestCase):
 
     def test_production_packs_every_member_once_per_class(self):
         t = self.prod_table()
-        for pool, k, jobs in (("cpu", 4, 30 + 5 + 1 + 20), ("cpu", 1, 222), ("gpu", 2, 60 + 10 + 1 + 40)):
+        for pool, k, jobs in (("gpu", 1, 222), ("gpu", 2, 60 + 10 + 1 + 8 + 32)):     # f0r4 packs per group: 16 + 64
             out = g.production_lines(t, g.load_params(*self.params_file(t, pool=pool, pack=k)))
             self.assertEqual((out["jobs"], out["members"]), (jobs, 222), (pool, k))
             seen = [n for ln in out["lines"] for n in ln["members"]]
@@ -558,10 +564,11 @@ class Sbatch(unittest.TestCase):
                 self.assertEqual(a[a.index("-q") + 1], "regular")
                 self.assertEqual(a[a.index("-t") + 1], "01:30:00")
                 self.assertEqual(a[a.index("-A") + 1], g.POOLS[pool])
-                self.assertEqual("--gpus-per-node=4" in a, pool == "gpu")
+                self.assertIn("--gpus-per-node=4", a)
                 self.assertLessEqual(len(ln["members"]), k)
                 self.assertEqual({m["class"] for m in t["members"] if m["name"] in ln["members"]}, {ln["class"]})
-                pc = t["producer_commit"][ln["class"]]
+                self.assertEqual({m["pkey"] for m in t["members"] if m["name"] in ln["members"]}, {ln["pkey"]})
+                pc = t["producer_commit"][ln["pkey"]]
                 if k == 1:
                     self.assertEqual(a[-6:], ["{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", pc, ln["members"][0], pool])
                 else:
@@ -573,25 +580,30 @@ class Sbatch(unittest.TestCase):
 
     def test_packsmoke_one_node_full_pack(self):
         t = g.load_table(TABLE, table_sha())
-        for pool, k in (("gpu", 2), ("cpu", 4)):
+        for pool, k in (("gpu", 2),):
             s = g.packsmoke_lines(t, pool)
             a = s["line"]
             self.assertEqual(g.sbatch_ok(a), pool)
             self.assertIn("--hold", a[:a.index("-J")])
             self.assertEqual((len(s["members"]), s["members"][0], s["name"]), (k, g.SMOKE_MEMBER, f"eav139_f0k_{pool}"))
             self.assertEqual({m["class"] for m in t["members"] if m["name"] in s["members"]}, {"f0r4"})
+            self.assertEqual({m["pkey"] for m in t["members"] if m["name"] in s["members"]}, {s["pkey"]})
+            self.assertEqual(s["pkey"], "f0r4-1")                       # the smoke member's group
+            self.assertEqual((a[a.index("-A") + 1], a[a.index("-C") + 1]), ("m3246_g", "gpu"))
             self.assertEqual((a[a.index("-q") + 1], a[a.index("-t") + 1], a[a.index("-N") + 1]), ("debug", "00:15:00", "1"))
             i = a.index("{PW}/job/sbatch_f0_pack.sh")
             self.assertEqual(a[i + 1:i + 5] + a[i + 5:], ["{PW}", "{M}", "{PRODUCER_COMMIT}", pool, *s["members"]])
             self.assertLessEqual(s["node_h_max"], 0.25)
         with self.assertRaisesRegex(g.Refused, "pool"):
             g.packsmoke_lines(t, "knl")
+        with self.assertRaisesRegex(g.Refused, "GPU nodes only"):     # DIR-RULING-F0-CPU-LEG-POOL-1217
+            g.packsmoke_lines(t, "cpu")
 
     def test_packsmoke_starts_at_the_smoke_member_even_when_a_name_sorts_before_it(self):
         t = g.load_table(TABLE, table_sha())
         m = dict(next(m for m in t["members"] if m["class"] == "f0r4"), name="f4_aaa_s1")   # sorts first (mutant P11)
         t["members"].append(m)
-        for pool in ("gpu", "cpu"):
+        for pool in ("gpu",):
             s = g.packsmoke_lines(t, pool)
             self.assertEqual(s["members"][0], g.SMOKE_MEMBER)
             self.assertEqual(s["members"][-1] == "f4_aaa_s1", False)   # wraps only after the names that follow it
@@ -607,17 +619,26 @@ class Sbatch(unittest.TestCase):
         base = next(m for m in t["members"] if m["class"] == "f0r1")
         for why, extra, msg in (("dup name", dict(base), "names a member twice"),
                                 ("one more in a class", dict(base, name="f1_extra_s1"), "f0r1 has 121 members"),   # P7
-                                ("an unknown class", dict(base, name="f9_x_s1", **{"class": "f0r9"}),        # P8
-                                 "do not cover every member")):
+                                ("an unknown class", dict(base, name="f9_x_s1", pkey="f0r9", **{"class": "f0r9"}),
+                                 "is not its class")):                  # its group is refused first (pkey_of)
             with self.subTest(why):
-                tt = dict(t, members=t["members"] + [extra])
+                pcs = dict(t["producer_commit"], **({extra["pkey"]: "9" * 40} if extra["pkey"] not in t["producer_commit"] else {}))
+                tt = dict(t, members=t["members"] + [extra], producer_commit=pcs)
                 prm = g.load_params(*self.params_file(t))
                 with self.assertRaisesRegex(g.Refused, msg):
                     g.production_lines(tt, prm)
+        # P8: the cover check stays a second line: with the group form widened to admit f0r9, it still refuses
+        extra = dict(base, name="f9_x_s1", pkey="f0r9", **{"class": "f0r9"})
+        tt = dict(t, members=t["members"] + [extra], producer_commit=dict(t["producer_commit"], f0r9="9" * 40))
+        with mock.patch.object(g, "PKEY", re.compile(r"(f0r[1-9])(-[1-9])?")), \
+                self.assertRaisesRegex(g.Refused, "do not cover every member"):
+            g.production_lines(tt, g.load_params(*self.params_file(t)))
 
     def test_production_params_refusals(self):
         # the first gate's own message (P1): the later k <= the verdict's pack refuses the same packs
-        bad = {"pack": ({"pack": 5}, "pack 5 is not 1..4 for cpu"), "gpu pack": ({"pool": "gpu", "pack": 4}, "pack 4 is not 1..2 for gpu"),
+        bad = {"pack": ({"pack": 3}, "pack 3 is not 1..2 for gpu"), "gpu pack": ({"pool": "gpu", "pack": 4}, "pack 4 is not 1..2 for gpu"),
+               "cpu pool": ({"pool": "cpu", "pack": 4}, "PARAMS may not select CPU nodes"),   # Joseph 12-15
+               "cpu pool k1": ({"pool": "cpu", "pack": 1}, "PARAMS may not select CPU nodes"),
                "pack 0": ({"pack": 0}, "pack 0"), "pack bool": ({"pack": True}, "pack True"),
                "pool": ({"pool": "knl"}, "pool"), "kib": ({"need_kib": 0}, "need_kib"),
                "kib float": ({"need_kib": 1.5}, "need_kib"), "short tl": ({"time_limit": "01:14:00"}, "under 1.5"),
@@ -643,16 +664,15 @@ class Sbatch(unittest.TestCase):
 
     def test_the_wall_comes_from_the_packed_smoke_verdict(self):
         t = self.prod_table()
-        mem = g.packsmoke_lines(t, "cpu")["members"]
+        mem = g.packsmoke_lines(t, "gpu")["members"]
         walls = {m: 3000 for m in mem}
         walls[mem[-1]] = 3600                                                  # the largest measured wall binds
         self.assertEqual(g.load_params(*self.params_file(t, v={"walls_s": walls}))["wall_s_max"], 3600)
         with self.assertRaisesRegex(g.Refused, "under 1.5 x the measured 3600"):
             g.load_params(*self.params_file(t, v={"walls_s": walls}, time_limit="01:29:00"))
-        other = g.packsmoke_lines(t, "gpu")["members"]
-        bad = {"FAIL": ({"verdict": "FAIL"}, "not PASS"), "pool": ({"pool": "gpu"}, "ran on 'gpu'"),
+        bad = {"FAIL": ({"verdict": "FAIL"}, "not PASS"), "pool": ({"pool": "cpu"}, "ran on 'cpu'"),
                "schema": ({"schema": "x"}, "not f0-packsmoke-verdict/1"),
-               "short pack": ({"pack": 2, "members": other, "walls_s": {m: 1 for m in other}}, "full packed smoke"),
+               "short pack": ({"pack": 1, "members": mem[:1], "walls_s": {m: 1 for m in mem[:1]}}, "full packed smoke"),
                "members": ({"members": mem[::-1]}, "full packed smoke"),
                "wall missing": ({"walls_s": {m: 1 for m in mem[:-1]}}, "one positive finite wall"),
                "wall zero": ({"walls_s": {**walls, mem[0]: 0}}, "one positive finite wall"),
@@ -668,7 +688,7 @@ class Sbatch(unittest.TestCase):
     def test_production_re_derives_the_walls_from_the_packed_smoke_fetch(self):
         # read 4 finding 1 (BLOCKER): the verdict's walls must be the ones its committed fetch measures
         t = self.prod_table()
-        mem = g.packsmoke_lines(t, "cpu")["members"]
+        mem = g.packsmoke_lines(t, "gpu")["members"]
         self.assertEqual(g.load_params(*self.params_file(t))["wall_s_max"], 3000)
         bad = {"not completed": ({"state": "FAILED"}, "not COMPLETED 0:0"),
                "timeout": ({"state": "TIMEOUT"}, "not COMPLETED 0:0"),
@@ -684,30 +704,61 @@ class Sbatch(unittest.TestCase):
         with self.assertRaisesRegex(g.Refused, "are not the ones its fetch measures"):   # walls declared, not measured
             pp, h, vp, tt, fp = self.params_file(t)
             with open(fp, "wb") as fh:
-                fh.write(fetch_text("cpu", mem, {m: 1000 for m in mem}))
+                fh.write(fetch_text("gpu", mem, {m: 1000 for m in mem}))
             g.load_params(pp, h, vp, tt, fp)
         pp, h, vp, tt, fp = self.params_file(t)
         with open(fp, "wb") as fh:
-            fh.write(fetch_text("cpu", mem, {m: 3000 for m in mem})[:-40])      # a cut fetch
+            fh.write(fetch_text("gpu", mem, {m: 3000 for m in mem})[:-40])      # a cut fetch
         with self.assertRaises(g.Refused):
             g.load_params(pp, h, vp, tt, fp)
 
     def test_pack_check(self):
         t = self.prod_table()
         f1 = sorted(m["name"] for m in t["members"] if m["class"] == "f0r1")
-        f4 = sorted(m["name"] for m in t["members"] if m["class"] == "f0r4")
+        f4 = sorted(m["name"] for m in t["members"] if m["pkey"] == "f0r4-1")
+        f42 = sorted(m["name"] for m in t["members"] if m["pkey"] == "f0r4-2")
         pc1 = t["producer_commit"]["f0r1"]
-        self.assertEqual(g.pack_check(t, "cpu", pc1, f1[:4])["class"], "f0r1")
-        t2 = dict(t, producer_commit=dict(t["producer_commit"], f0r4=pc1))     # two classes, one commit
-        for why, args, msg in (("mixed classes", (t2, "cpu", pc1, [f1[0], f4[0]]), "mixes classes"),
-                               ("wrong commit", (t, "cpu", "f" * 40, f1[:2]), "not class f0r1's producer commit"),
-                               ("dup", (t, "cpu", pc1, [f1[0], f1[0]]), "distinct"),
+        self.assertEqual(g.pack_check(t, "gpu", pc1, f1[:2])["class"], "f0r1")
+        self.assertEqual(g.pack_check(t, "gpu", t["producer_commit"]["f0r4-2"], f42[:2])["pkey"], "f0r4-2")
+        t2 = dict(t, producer_commit=dict(t["producer_commit"], **{"f0r4-1": pc1}))   # two classes, one commit
+        t3 = dict(t, producer_commit=dict(t["producer_commit"], **{"f0r4-2": t["producer_commit"]["f0r4-1"]}))
+        for why, args, msg in (("mixed classes", (t2, "gpu", pc1, [f1[0], f4[0]]), "mixes classes"),
+                               ("mixed groups", (t3, "gpu", t3["producer_commit"]["f0r4-1"], [f4[0], f42[0]]), "group"),
+                               ("wrong commit", (t, "gpu", "f" * 40, f1[:2]), "not group f0r1's producer commit"),
+                               ("other group's commit", (t, "gpu", t["producer_commit"]["f0r4-1"], f42[:1]), "producer commit"),
+                               ("dup", (t, "gpu", pc1, [f1[0], f1[0]]), "distinct"),
                                ("too many gpu", (t, "gpu", pc1, f1[:3]), "not 1..2"),
-                               ("none", (t, "cpu", pc1, []), "not 1..4"),
-                               ("unknown", (t, "cpu", pc1, ["nope"]), "0 members named"),
+                               ("none", (t, "gpu", pc1, []), "not 1..2"),
+                               ("unknown", (t, "gpu", pc1, ["nope"]), "0 members named"),
+                               ("cpu", (t, "cpu", pc1, f1[:1]), "GPU nodes only"),
                                ("pool", (t, "knl", pc1, f1[:1]), "pool")):
             with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
                 g.pack_check(*args)
+
+    def test_no_f0_sbatch_line_charges_the_cpu_account(self):
+        # DIR-RULING-F0-CPU-LEG-POOL-1217: every line F0 can generate (both smoke legs, the packed smoke, production at
+        # K=1 and K=2) is -C gpu under -A m3246_g; and no gates or launch source writes -A m3246 without _g
+        t = self.prod_table()
+        lines = list(g.smoke_lines(g.load_table(TABLE, table_sha()))["lines"].values())
+        lines.append(g.packsmoke_lines(t, "gpu")["line"])
+        for k in (1, 2):
+            lines += [ln["argv"] for ln in g.production_lines(t, g.load_params(*self.params_file(t, pack=k)))["lines"]]
+        self.assertEqual(len(lines), 2 + 1 + 222 + 111)
+        for a in lines:
+            acct = [a[i + 1] for i, x in enumerate(a) if x == "-A"] + [x[10:] for x in a if x.startswith("--account=")]
+            self.assertEqual(acct, ["m3246_g"], a)
+            self.assertEqual(g.sbatch_ok(a), "gpu")
+        rx = re.compile(r"(?:-A\s*|--account[= ])['\"]?m3246(?!_g)")
+        self.assertTrue(rx.search("sbatch -A m3246 -C cpu") and rx.search("--account=m3246 ") and
+                        not rx.search("sbatch -A m3246_g -C gpu"))            # the scan sees what it must
+        n = 0
+        for root in (HERE, os.path.join(HERE, "..", "launch")):
+            for f in sorted(os.listdir(root)):
+                if f.endswith((".sh", ".py")) and not f.startswith(("test_", "mutants_")):
+                    with open(os.path.join(root, f), encoding="utf-8") as fh:
+                        self.assertEqual(rx.findall(fh.read()), [], f)
+                    n += 1
+        self.assertGreaterEqual(n, 8)
 
     def test_policy_excerpt_states_separate_pools(self):
         with open(os.path.join(HERE, "nersc-policy-excerpt.txt"), encoding="utf-8") as fh:
@@ -1080,7 +1131,7 @@ class Fixture(unittest.TestCase):
         self.assertEqual(g.path_verdict("/pscratch/sd/j/josephrb/deployed/x.npz", gone), "clear")
 
     def fixture_table(self):
-        return {"members": [{"name": "f4_x_half_s970000", "class": "f0r4",
+        return {"members": [{"name": "f4_x_half_s970000", "class": "f0r4", "pkey": "f0r4",
                              "reference": {"staged": self.ref, "sha256": self.files["f0b/runs/f4_x_half_s970000.npz"]},
                              "reads": [{"path": "/pscratch/sd/j/josephrb/gen5d/x.npz", "kind": "indirect", "via": "j",
                                         "field": "rho_npz.path", "opened": True},
@@ -1201,7 +1252,7 @@ class Fixture(unittest.TestCase):
         return rows
 
     def member(self):
-        return {"name": "f4_x_half_s970000", "class": "f0r4", "product": "f4_x_half_s970000.npz",
+        return {"name": "f4_x_half_s970000", "class": "f0r4", "pkey": "f0r4", "product": "f4_x_half_s970000.npz",
                 "wrapper": "w.py",
                 "argv": ["run", "--out", "{OUT}", "--producer-repo", "{PRODUCER}"],
                 "reference": {"staged": self.ref, "sha256": self.files["f0b/runs/f4_x_half_s970000.npz"]},
@@ -1550,6 +1601,65 @@ class ProducersToyRepo(unittest.TestCase):
         self.commit({"bar.py": b"1"}, mv=("b/foo.py", "c/other.py"))
         r = self.rp.resolve(self.d, "HEAD", {"foo.py": sha(b"X")})
         self.assertEqual(r["producer_commit"], self.c[1])
+        self.assertEqual(r["lineage"], "first-parent")
+
+    # ---- DIR-RULING-F0-RESOLVER-LINEAGE-1217: the ancestor fallback, only when no first-parent commit holds the record
+    def branch(self, name, at):
+        self.git("checkout", "-q", "-b", name, at)
+
+    def merge(self, name):
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", f"merge {name}", name)
+        self.c.append(self.git("rev-parse", "HEAD").strip())
+
+    def test_a_record_held_only_on_a_merged_branch_resolves_to_its_earliest_commit(self):
+        self.commit({"foo.py": b"Y", "bar.py": b"B"})                         # c0 (main)
+        self.branch("side", self.c[0])
+        self.commit({"foo.py": b"X"})                                         # c1: the record first holds
+        self.commit({}, mv=("foo.py", "lib/foo.py"))                         # c2: touches foo.py, still holds
+        self.commit({"lib/foo.py": b"Z"})                                     # c3: no longer
+        self.git("checkout", "-q", "main")
+        self.commit({"other.txt": b"1"})                                      # c4 (main)
+        self.merge("side")                                                    # c5: the merge
+        r = self.rp.resolve(self.d, "main", {"foo.py": sha(b"X"), "bar.py": sha(b"B")})
+        self.assertEqual((r["producer_commit"], r["interval"], r["n_commits"]), (self.c[1], [self.c[1], self.c[2]], 2))
+        self.assertEqual((r["lineage"], r["merge"]), ("second-parent", self.c[5]))
+        self.assertIn("no first-parent commit", r["first_parent"])
+        self.assertEqual(r["n_nominated"], 3)                                 # c1, c2, c3 touch a foo.py off main's line
+
+    def test_a_branch_that_never_reached_ref_is_not_a_candidate(self):
+        self.commit({"foo.py": b"Y"})                                         # c0 (main)
+        self.branch("side", self.c[0])
+        self.commit({"foo.py": b"X"})                                         # c1: holds, but is never merged
+        self.git("checkout", "-q", "main")
+        self.commit({"other.txt": b"1"})                                      # c2 (main)
+        with self.assertRaisesRegex(self.rp.Refused, "no ancestor of main holds the whole record"):
+            self.rp.resolve(self.d, "main", {"foo.py": sha(b"X")})
+        self.assertEqual(self.rp.resolve(self.d, "side", {"foo.py": sha(b"X")})["producer_commit"], self.c[1])
+
+    def test_two_disjoint_intervals_on_one_branch_line_stop(self):
+        self.commit({"foo.py": b"Y"})                                         # c0 (main)
+        self.branch("side", self.c[0])
+        self.commit({"foo.py": b"X"})                                         # c1 holds
+        self.commit({"foo.py": b"W"})                                         # c2 fails
+        self.commit({"foo.py": b"X"})                                         # c3 holds again
+        self.commit({"foo.py": b"V"})                                         # c4
+        self.merge("side")
+        with self.assertRaisesRegex(self.rp.Refused, "two disjoint intervals"):
+            self.rp.resolve(self.d, "main", {"foo.py": sha(b"X")})
+
+    def test_a_record_held_on_two_merged_branches_is_ambiguous(self):
+        self.commit({"foo.py": b"Y"})                                         # c0 (main)
+        self.branch("a", self.c[0])
+        self.commit({"foo.py": b"X"})                                         # c1 holds (branch a)
+        self.commit({"foo.py": b"W"})                                         # c2
+        self.merge("a")                                                       # c3
+        self.branch("b", self.c[3])
+        self.commit({"foo.py": b"X"})                                         # c4 holds (branch b)
+        self.commit({"foo.py": b"V"})                                         # c5
+        self.merge("b")                                                       # c6
+        with self.assertRaisesRegex(self.rp.Refused, "outside .* interval: ambiguous"):
+            self.rp.resolve(self.d, "main", {"foo.py": sha(b"X")})
 
 
 if __name__ == "__main__":

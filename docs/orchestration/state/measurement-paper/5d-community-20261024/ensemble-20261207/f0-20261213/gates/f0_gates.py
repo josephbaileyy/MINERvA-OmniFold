@@ -33,7 +33,7 @@ THE GATES
   (also --constraint) with -A m3246_g (NERSC: "Perlmutter GPU and CPU allocations are separate pools ... and cannot
   be exchanged"; nersc-policy-excerpt.txt). DIR-RULING-F0-CPU-LEG-POOL-1217: the smoke's CPU-code leg (`cpu`, run
   only if the GPU leg fails; the director 2026-12-15) also goes on a GPU node under m3246_g; packsmoke, PARAMS and
-  production are gpu only (Joseph 12-15: "gpu or delta only"). `-C cpu` and -A m3246 are refused. It also needs a
+  production are gpu only (Joseph 12-15: "gpu or delta only"). `-C cpu` and the CPU account (m3246) are refused. It also needs a
   QOS and a time limit.
   `scan` applies it to every line of a shell script that runs sbatch; a line it cannot parse is refused.
 - POSTFETCH (meta paths vs 1123db85). After the stage's tape step, each staged f0b reference is credited, its meta
