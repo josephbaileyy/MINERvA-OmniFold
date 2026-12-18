@@ -1,0 +1,136 @@
+2,6c2,6
+< # ll5d_throttle_setnew.sh: the remote half of the set-new throttle one-off (ens-build, 2026-12-18; the director asked
+< # for a job-id parameter checked against the committed set-new submit OUT, 2026-12-18). Derived from
+< # ll5d-launch-run-20261215/throttle-20261215/ll5d_throttle.sh (DIR-GO-LL5D-THROTTLE-128-20261215). It is sent on stdin
+< # by connect_throttle_setnew.sh (beside it, which pins this file's sha256) as
+< #   bash -s <JOB> <N> <main|repeat>
+---
+> # ll5d_hold_setnew.sh: the remote half of the set-new hold/release one-off (ens-build, 2026-12-18; the director's GO to
+> # build, after the 18:19Z re-plan threshold tripped: set new starved at <=2 main elements RUNNING). Derived from
+> # ../ll5d-throttle-setnew-20261218/ll5d_throttle_setnew.sh. It is sent on stdin by connect_hold_setnew.sh (beside it,
+> # which pins this file's sha256) as
+> #   bash -s <JOB> <hold|release> <main|repeat>
+8,17c8,21
+< # Why (KI 132 residual (b)): on 2026-12-15 the rerun main array sat PENDING Reason=JobArrayTaskLimit with
+< # ArrayTaskThrottle=64 and 0 tasks RUNNING; ArrayTaskThrottle=128 restored it. Set new runs with the same %64.
+< # What it does: ONE `scontrol update JobId=<JOB> ArrayTaskThrottle=<N>`, with read-backs before and after
+< # (ArrayTaskThrottle per record, and squeue -r of the array). N is 128 or 64 (the revert, only on the director's
+< # word). It touches nothing else: no cancel, no requeue, no other job.
+< # Refusals, before any scontrol call: a JOB that is not 8 or 9 digits; any N other than 128 or 64; a ROLE other than
+< # main or repeat; a wrong argument count. Before the update it STOPs (exit 3, no update) unless every record of the job
+< # reads JobName=ensll5d_new_<ROLE> and UserId=josephrb(...), so it can only ever change our own set-new array.
+< # Exit: 0 when the update returned 0 and the array's pending record then reads ArrayTaskThrottle=<N>; 2 on a refusal;
+< # 3 on any STOP.
+---
+> # Why: while set new is starved in gpu_regular, the director may HOLD its pending elements so other lanes' small jobs
+> # take their turns (a held element opens nothing), then RELEASE them. Each verb is its own cov2d window and GO.
+> # What it does: reads every record of the array (`scontrol show job -o JOB`: the unsplit pending remainder AND every
+> # split-out task record, each with its own JobId), then
+> #   hold:    `scontrol hold <JobId>` for each record that is PENDING and not already held (Priority=0);
+> #   release: `scontrol release <JobId>` for each record that is PENDING and held (Priority=0 or Reason=JobHeldUser).
+> # A RUNNING (or any non-PENDING) record is never named. It touches nothing else: no cancel, no requeue, no update, no
+> # other job. Read-backs before, after and 30 s after: per-record state/priority/reason counts and `squeue -r`.
+> # Refusals, before any scontrol call: a JOB that is not 8 or 9 digits; a verb other than hold or release; a ROLE other
+> # than main or repeat; a wrong argument count. Before any hold or release it STOPs (exit 3, nothing changed) unless
+> # every record reads JobName=ensll5d_new_<ROLE> and UserId=josephrb(...) and every record's JobId is 8 or 9 digits.
+> # Exit: 0 when, 30 s after, hold: every PENDING record reads Priority=0; release: no PENDING record reads Priority=0
+> # or Reason=JobHeldUser. 2 on a refusal; 3 on any STOP (a failed hold/release call is reported, then judged by the
+> # 30 s read-back: an element that started between the read and the call is RUNNING, not PENDING).
+19,20c23,24
+< [ "$#" -eq 3 ] || { echo "REFUSED: usage: bash -s <job id> <128|64> <main|repeat>"; exit 2; }
+< JOB=$1; N=$2; ROLE=$3
+---
+> [ "$#" -eq 3 ] || { echo "REFUSED: usage: bash -s <job id> <hold|release> <main|repeat>"; exit 2; }
+> JOB=$1; VERB=$2; ROLE=$3
+22c26
+< case "$N" in 128|64) ;; *) echo "REFUSED: N=$N is not 128 or 64"; exit 2 ;; esac
+---
+> case "$VERB" in hold|release) ;; *) echo "REFUSED: verb $VERB is not hold or release"; exit 2 ;; esac
+26c30
+< echo "host $(hostname) user $(id -un) utc $(date -u +%FT%TZ) job $JOB N $N role $ROLE name $NAME"
+---
+> echo "host $(hostname) user $(id -un) utc $(date -u +%FT%TZ) job $JOB verb $VERB role $ROLE name $NAME"
+28c32,38
+< readback() {   # readback <label>: sets REC (the scontrol records); prints throttle counts and squeue -r counts
+---
+> field() {   # field <name> <record>: the value of name=... in one scontrol -o record
+>   local v
+>   v=$(printf '%s\n' "$2" | grep -oE "(^| )$1=[^ ]*" | head -1)
+>   printf '%s' "${v#*=}"
+> }
+> 
+> readback() {   # readback <label>: sets REC (the scontrol records); prints per-record and squeue -r counts
+33,37c43,47
+<   echo "-- ArrayTaskThrottle per record (count value):"
+<   printf '%s\n' "$REC" | grep -o 'ArrayTaskThrottle=[0-9]*' | sort | uniq -c
+<   echo "-- pending record(s):"
+<   printf '%s\n' "$REC" | grep 'JobState=PENDING' | grep -oE '(JobId|ArrayTaskId|ArrayTaskThrottle|JobState|Reason|Dependency)=[^ ]*' | paste -sd' ' -
+<   q=$(squeue --me -r -j "$JOB" -h -o '%i|%T|%r|%S' 2>&1); qrc=$?
+---
+>   echo "-- records (count JobState Priority-is-0 Reason):"
+>   printf '%s\n' "$REC" | grep '^JobId=' | while IFS= read -r r; do
+>     p=$(field Priority "$r"); echo "$(field JobState "$r") held=$([ "$p" = 0 ] && echo yes || echo no) $(field Reason "$r")"
+>   done | sort | uniq -c
+>   q=$(squeue --me -r -j "$JOB" -h -o '%i|%T|%r|%Q' 2>&1); qrc=$?
+40,41d49
+<   echo "-- first rows:"
+<   printf '%s\n' "$q" | head -3
+45c53
+< readback before || { echo "STOP: cannot read job $JOB before the update; no update made"; exit 3; }
+---
+> readback before || { echo "STOP: cannot read job $JOB before the $VERB; nothing changed"; exit 3; }
+49c57
+<   || { echo "STOP: $nown of $nrec records are JobName=$NAME UserId=josephrb; no update made"; exit 3; }
+---
+>   || { echo "STOP: $nown of $nrec records are JobName=$NAME UserId=josephrb; nothing changed"; exit 3; }
+52,54c60,78
+< echo "== update: scontrol update JobId=$JOB ArrayTaskThrottle=$N at $(date -u +%FT%TZ)"
+< scontrol update JobId="$JOB" ArrayTaskThrottle="$N"; urc=$?
+< echo "update rc=$urc"
+---
+> # the targets: PENDING records only, never RUNNING; hold skips the already-held, release takes only the held
+> targets=()
+> while IFS= read -r r; do
+>   [ -n "$r" ] || continue
+>   id=$(field JobId "$r"); st=$(field JobState "$r"); pr=$(field Priority "$r"); why=$(field Reason "$r")
+>   [[ "$id" =~ ^[0-9]{8,9}$ ]] || { echo "STOP: a record's JobId [$id] is not 8 or 9 digits; nothing changed"; exit 3; }
+>   [ "$st" = PENDING ] || continue
+>   held=no; { [ "$pr" = 0 ] || [ "$why" = JobHeldUser ]; } && held=yes
+>   if [ "$VERB" = hold ] && [ "$held" = no ]; then targets+=("$id"); fi
+>   if [ "$VERB" = release ] && [ "$held" = yes ]; then targets+=("$id"); fi
+> done < <(printf '%s\n' "$REC" | grep '^JobId=')
+> echo "targets: ${#targets[@]} PENDING record(s) to $VERB: ${targets[*]:0:12}$([ "${#targets[@]}" -gt 12 ] && echo ' ...')"
+> 
+> nfail=0
+> for id in "${targets[@]}"; do
+>   scontrol "$VERB" "$id"; c=$?
+>   [ "$c" -eq 0 ] || { nfail=$((nfail + 1)); echo "$VERB $id rc=$c"; }
+> done
+> echo "== $VERB: ${#targets[@]} call(s), $nfail nonzero, at $(date -u +%FT%TZ)"
+56c80
+< readback after || { echo "STOP: cannot read job $JOB after the update (update rc=$urc)"; exit 3; }
+---
+> readback after || { echo "STOP: cannot read job $JOB after the $VERB ($nfail nonzero)"; exit 3; }
+58,62c82,97
+< readback "after+30s" || { echo "STOP: cannot read job $JOB 30 s after the update (update rc=$urc)"; exit 3; }
+< [ "$urc" -eq 0 ] || { echo "STOP: the update returned $urc"; exit 3; }
+< printf '%s\n' "$REC" | grep 'JobState=PENDING' | grep -q "ArrayTaskThrottle=$N\b" \
+<   || { echo "STOP: no pending record reads ArrayTaskThrottle=$N after the update"; exit 3; }
+< echo "THROTTLE SET: JobId=$JOB ArrayTaskThrottle=$N"
+---
+> readback "after+30s" || { echo "STOP: cannot read job $JOB 30 s after the $VERB ($nfail nonzero)"; exit 3; }
+> npend=0; nheld=0
+> while IFS= read -r r; do
+>   [ -n "$r" ] || continue
+>   [ "$(field JobState "$r")" = PENDING ] || continue
+>   npend=$((npend + 1))
+>   { [ "$(field Priority "$r")" = 0 ] || [ "$(field Reason "$r")" = JobHeldUser ]; } && nheld=$((nheld + 1))
+> done < <(printf '%s\n' "$REC" | grep '^JobId=')
+> echo "after+30s: $npend PENDING record(s), $nheld held"
+> if [ "$VERB" = hold ]; then
+>   [ "$npend" -eq "$nheld" ] || { echo "STOP: $((npend - nheld)) PENDING record(s) are not held 30 s after the hold"; exit 3; }
+>   echo "HELD: JobId=$JOB role $ROLE: $nheld PENDING record(s) held ($nfail call(s) nonzero)"
+> else
+>   [ "$nheld" -eq 0 ] || { echo "STOP: $nheld PENDING record(s) are still held 30 s after the release"; exit 3; }
+>   echo "RELEASED: JobId=$JOB role $ROLE: $npend PENDING record(s), none held ($nfail call(s) nonzero)"
+> fi

@@ -1,0 +1,37 @@
+# python3 -I -B mutants_hold_setnew.py, 2026-12-18 (fleet VM, nice 19, BLAS=1; launcher 45c33d49, remote affb089f); rc=0
+BASELINE PASS :: HOLD-SETNEW TESTS: 90 passed, 0 failed
+KILLED   L: skip the OUT sha check :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   L: read the working file, not HEAD :: FAIL :: HOLD-SETNEW TESTS: 88 passed, 2 failed
+KILLED   L: skip the committed-file check :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   L: any path for OUTREF :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   L: any set's PW :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   L: unanchored SUBMITTED match (two lines pass) :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   L: SUBMITTED match not anchored at the end :: FAIL :: HOLD-SETNEW TESTS: 88 passed, 2 failed
+KILLED   L: accept the first job as main :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   L: swap the roles :: FAIL :: HOLD-SETNEW TESTS: 88 passed, 2 failed
+KILLED   L: drop the role from the remote command :: FAIL :: HOLD-SETNEW TESTS: 88 passed, 2 failed
+KILLED   L: verb fixed to hold in the remote command :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   L: a cancel verb accepted :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   L: an extra argument accepted :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   L: no submit-out.txt :: FAIL :: HOLD-SETNEW TESTS: 88 passed, 2 failed
+KILLED   R: any job id :: FAIL :: HOLD-SETNEW TESTS: 86 passed, 4 failed
+KILLED   R: any verb :: FAIL :: HOLD-SETNEW TESTS: 84 passed, 6 failed
+KILLED   R: any role :: FAIL :: HOLD-SETNEW TESTS: 84 passed, 6 failed
+KILLED   R: owner check always for main :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   R: owner check skipped :: FAIL :: HOLD-SETNEW TESTS: 83 passed, 7 failed
+KILLED   R: owner check ignores the user :: FAIL :: HOLD-SETNEW TESTS: 88 passed, 2 failed
+KILLED   R: no-record case passes the owner check :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   R: unreadable job not caught at the read :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   R: malformed record JobId not stopped :: FAIL :: HOLD-SETNEW TESTS: 88 passed, 2 failed
+KILLED   R: non-PENDING records targeted :: FAIL :: HOLD-SETNEW TESTS: 82 passed, 8 failed
+KILLED   R: hold names the already-held :: FAIL :: HOLD-SETNEW TESTS: 87 passed, 3 failed
+KILLED   R: release names the not-held :: FAIL :: HOLD-SETNEW TESTS: 86 passed, 4 failed
+KILLED   R: held read from Priority only :: FAIL :: HOLD-SETNEW TESTS: 88 passed, 2 failed
+KILLED   R: the array id named instead of each record's :: FAIL :: HOLD-SETNEW TESTS: 80 passed, 10 failed
+KILLED   R: a failed call retried :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   R: no 30 s wait :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+KILLED   R: no squeue -r read-back :: FAIL :: HOLD-SETNEW TESTS: 88 passed, 2 failed
+KILLED   R: final count over every record :: FAIL :: HOLD-SETNEW TESTS: 83 passed, 7 failed
+KILLED   R: hold judged without the read-back :: FAIL :: HOLD-SETNEW TESTS: 88 passed, 2 failed
+KILLED   R: release judged without the read-back :: FAIL :: HOLD-SETNEW TESTS: 89 passed, 1 failed
+MUTANTS: 34 killed, 0 survived

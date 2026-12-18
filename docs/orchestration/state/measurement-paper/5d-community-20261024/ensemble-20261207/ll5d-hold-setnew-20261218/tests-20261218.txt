@@ -1,0 +1,92 @@
+# bash test_hold_setnew.sh, 2026-12-18 (fleet VM; launcher 45c33d49, remote affb089f); rc=0
+ok   the copy is the launcher, byte for byte
+ok   L 7-digit job id refused
+ok   L non-digit job id refused
+ok   L missing OUTREF refused
+ok   L a throttle-style extra argument refused
+ok   L bad 6th arg refused
+ok   L verb throttle refused
+ok   L verb cancel refused
+ok   L verb requeue refused
+ok   L verb Hold refused
+ok   L verb fetch refused
+ok   L OUTREF without sha refused
+ok   L OUTREF outside a submit dir refused
+ok   L absolute OUTREF refused
+ok   L uncommitted s.out refused
+ok   L wrong OUT sha refused
+ok   L OUT with a rerun submit refused
+ok   L OUT with two SUBMITTED lines refused
+ok   L OUT with no SUBMITTED line refused
+ok   L OUT with a malformed SUBMITTED line refused
+ok   L the first job's id refused
+ok   L a job id not in the OUT refused
+ok   L wrong GO sha refused (after the OUT check)
+ok   L main: OUT check passes, window gate refuses
+ok   L repeat: OUT check passes, window gate refuses
+ok   L working-tree edit not read (its id refused)
+ok   L working-tree edit not read (HEAD's id passes)
+ok   e2e copy rewrites exactly 6 constants
+ok   E repeat --check-only: gates pass, role repeat named
+ok   E --check-only: no connect
+ok   E main: one connect, rc 0
+ok   E main: remote command carries job, verb hold and role main
+ok   E main: the remote script sent is ll5d_hold_setnew.sh
+ok   E main: OUT records submit-out.txt
+ok   E repeat release: one connect, rc 0
+ok   E repeat: remote command carries job, verb release and role repeat
+ok   E repeat: release OUT dir named release-<UTC>, records submit-out.txt
+ok   R refuses '6340000 hold main'
+ok   R '6340000 hold main': no scontrol or squeue call
+ok   R refuses '634000020 hold mainx'
+ok   R '634000020 hold mainx': no scontrol or squeue call
+ok   R refuses '63400002 Hold main'
+ok   R '63400002 Hold main': no scontrol or squeue call
+ok   R refuses '63400002 cancel main'
+ok   R '63400002 cancel main': no scontrol or squeue call
+ok   R refuses '63400002 throttle main'
+ok   R '63400002 throttle main': no scontrol or squeue call
+ok   R refuses '63400002 hold first'
+ok   R '63400002 hold first': no scontrol or squeue call
+ok   R refuses 'x63400002 hold main'
+ok   R 'x63400002 hold main': no scontrol or squeue call
+ok   R refuses '63400002 release Main'
+ok   R '63400002 release Main': no scontrol or squeue call
+ok   R two arguments refused
+ok   R four arguments refused
+ok   R main asked, records are repeat: STOP
+ok   R role/name mismatch: no hold
+ok   R a rerun array: STOP
+ok   R one record of another user: STOP
+ok   R another user's record: no hold
+ok   R one record of another name: STOP
+ok   R a malformed JobId: STOP
+ok   R malformed JobId: no hold (not even the good record before it)
+ok   R unreadable job: STOP
+ok   R unreadable job: no hold
+ok   R no records: STOP
+ok   R hold main: HELD
+ok   R hold main: exactly the two PENDING JobIds (split one included), never the RUNNING or COMPLETED
+ok   R hold: waits 30 s before the last read-back
+ok   R hold: three squeue -r read-backs of this job only
+ok   R hold: owner check and before/after read-backs printed
+ok   R hold: no other scontrol verb
+ok   R hold again: nothing left to hold, still HELD
+ok   R hold again: no call (already held skipped)
+ok   R release main: RELEASED
+ok   R release: exactly the held PENDING JobIds
+ok   R release with nothing held: RELEASED, no call
+ok   R release nothing held: no call
+ok   R release: only the held record is named
+ok   R partial release: RELEASED
+ok   R hold: an already-held record is skipped
+ok   R release: a RUNNING record is never named, even at Priority=0
+ok   R release: Reason=JobHeldUser counts as held even at Priority>0
+ok   R hold: a Reason=JobHeldUser record is skipped
+ok   R hold repeat (Dependency-pending): HELD
+ok   R hold calls fail: STOP
+ok   R hold calls fail: each tried once, not retried
+ok   R hold ignored by Slurm: STOP
+ok   R release ignored by Slurm: STOP
+ok   R an element starts between read and hold: judged by the read-back, HELD
+HOLD-SETNEW TESTS: 90 passed, 0 failed
