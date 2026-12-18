@@ -20,23 +20,24 @@ benign real change: it passes only on RESULT: TRIAL CLEAR, and a tripped control
 import hashlib, os, re, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# the fence compares ast.unparse text written for CPython 3.9 (the 12-12 laptop /usr/bin/python3 3.9.6); on omni-fleet that is
+# uv's 3.9 (ops installed 2026-12-18). The fence's PYTHON-3.9 gate refuses any other version, so an override cannot open it.
+FENCE_PY = os.environ.get("FENCE_PY", "/home/agent/.local/share/uv/python/cpython-3.9-linux-x86_64-gnu/bin/python3.9")
 TREE = os.path.dirname(HERE)
-RUN2 = "dryrun-receipts/run2-20261212T132307Z"
+RUN3 = "dryrun-receipts/run3-20261217T142314Z"   # round 3 (was run2-20261212T132307Z on 12-12)
 D, C, B, L, HO, AL = "deleter.py", "connect_pscratch_delete.sh", "build_delete_list.py", "delete-list.tsv", "hold-roots.tsv", "allow-pinned.tsv"
 LG = "local_gate.py"
 FL, TK, MF = "fixup-list-16.tsv", "fixup-tracked.tsv", "make_fixup_inputs.py"
 FIX_ROW1_HEAD = "9838256247dbb39a6769ba1390bb62f720de374a"
 FIX_ROW4_HEAD = "3c4e63e59ba7e9cd832d74d0ef42f1c6e6ad3a2c"
-D56 = "/pscratch/sd/j/josephrb/s1-20261024/deploy/d5617470"
 FZ = "../dryrun-package/finalize.py"
 PKG_FILES = (D, C, B, LG, L, "listing-roots.tsv", HO, AL, "build-summary.txt", "README.md", "fence_pscratch_delete.py", FL, TK, MF)
 DEL_RUN = "delete-receipts/run-20261212T160424Z/delete"
-TREE_FILES = ("dryrun-package/finalize.py", "dryrun-package/prot.txt", "dryrun-package/prober.py", RUN2 + "/final/dryrun.json.txt",
-              RUN2 + "/final-reverse/dryrun.json.txt", DEL_RUN + "/delete-receipt.tsv", DEL_RUN + "/deleter.json.txt")
-SF1 = "/pscratch/sd/j/josephrb/methods-paper/sf1-20261019/deploy-4f5a613f"
+TREE_FILES = ("dryrun-package/finalize.py", "dryrun-package/prot.txt", "dryrun-package/prober.py", RUN3 + "/finalize/dryrun.json",
+              DEL_RUN + "/delete-receipt.tsv", DEL_RUN + "/deleter.json.txt")
 
 # (name, file, anchor, replacement, anchor count, expected gate[, flag])
-#   flag: norepin | control* (benign: must stay TRIAL CLEAR) | edit_list | add_hold | drop_hold_d56 | fix_head | fix_drop |
+#   flag: norepin | control* (benign: must stay TRIAL CLEAR) | edit_list | add_hold | add_allow | fix_head | fix_drop |
 #         trk_extra | trk_extra_norepin
 PL = [
     # --- EXCLUSIVE window (connect) ----------------------------------------------------------------------------------------
@@ -99,7 +100,7 @@ PL = [
     ("a list row edited, not re-pinned", L, None, None, 0, "PINS", "edit_list"),
     ("deleter changed, not re-pinned", D, "PROT_LINES = 36\n", "PROT_LINES = 36\nX = 1\n", 1, "PINS", "norepin"),
     ("hold row added, list not rebuilt", HO, None, None, 0, "LIST-MATCHES-FINAL", "add_hold"),
-    ("allow basis changed, list not rebuilt", AL, "which is an ancestor of origin/main", "which is on a branch", 1, "LIST-MATCHES-FINAL"),
+    # round 3: allow-pinned.tsv is header-only, so 'allow basis changed' has no anchor; add_allow (below) replaces it
     # --- paths: lookalike prefix, outside ROOT, CFS words ----------------------------------------------------------------------
     ("ROOT lookalike", D, 'ROOT = "/pscratch/sd/j/josephrb"\n', 'ROOT = "/pscratch/sd/j/josephrbX"\n', 1, "PATHS-deleter.py"),
     ("clean_path accepts paths outside ROOT", D, 'comps = p[len(ROOT) + 1:].split("/") if p.startswith(ROOT + "/") else []',
@@ -138,14 +139,16 @@ PL = [
      "    delete = [p for p in safe if p not in hold]\n", 1, "BUILD-DURABLE"),
     ("builder: pinned refusal removed", B, "    if bad:\n", "    if False:\n", 1, "BUILD-PROBE-PINNED"),
     ("builder: stale allow accepted", B, "    if stale:\n", "    if False:\n", 1, "BUILD-PINNED"),
-    ("builder: recent-mention check finds nothing (d5617470 would come back)", B, '                        hits.append((p, "%s:%s" % (f, n)))\n',
-     "                        pass\n", 1, "BUILD-MENTIONS-REAL"),
+    ("builder: recent-mention check finds nothing", B, '                        hits.append((p, "%s:%s" % (f, n)))\n',
+     "                        pass\n", 1, "BUILD-PROBE-MENTION"),
     ("builder: recent-mention refusal removed", B, "    if mbad:\n", "    if False:\n", 1, "BUILD-PROBE-MENTION"),
-    ("hold row for d5617470 removed, list not rebuilt", HO, None, None, 0, "BUILD-MENTIONS-REAL", "drop_hold_d56"),
+    ("allow row added for a listed root, list not rebuilt", AL, None, None, 0, "LIST-MATCHES-FINAL", "add_allow"),
+    ("allow row added for a listed root (round 3 allows none)", AL, None, None, 0, "BUILD-MENTIONS-REAL", "add_allow"),
     ("builder: pin regex without the lookalike guard", B, 'r"(?:/[A-Za-z0-9._@+-]+)*(?![A-Za-z0-9._@+-])"', 'r"(?:/[A-Za-z0-9._@+-]+)*"', 1, "BUILD-PROBE-SET"),
     # --- finalize (dry-run package) ----------------------------------------------------------------------------------------------
     ("finalize: reverse pass not called", FZ, "    moved = reverse_pass(out)\n", "    moved = []\n", 1, "FIN-REVERSE-STATIC"),
-    ("finalize: reverse pass moves nothing", FZ, "            if kept:\n                step.append((d, kept))\n", "            pass\n", 1, "FIN-REVERSE-REAL"),
+    ("finalize: reverse pass moves nothing", FZ, "            if kept:\n                step.append((d, kept))\n", "            pass\n", 1, "FIN-REVERSE-INJECT"),
+    ("finalize: reverse pass moves every SAFE root", FZ, "            if kept:\n", "            if True:\n", 1, "FIN-REVERSE-REAL"),
     ("finalize: durable rule removed", FZ, '                    if f["head_durable"] is None:\n', "                    if False:\n", 1, "FIN-REVERSE-STATIC"),
     ("finalize: evidence-tag clause dropped", FZ, '    for name, tip in [("origin/main", "refs/remotes/origin/main")] + tags:\n',
      '    for name, tip in [("origin/main", "refs/remotes/origin/main")]:\n', 1, "FIN-REVERSE-STATIC"),
@@ -218,11 +221,19 @@ def apply(tree, rel, old, new, n, flag):
     f = path_of(tree, rel)
     t = open(f).read()
     if flag == "edit_list":
-        lines = t.splitlines(True)
-        lines[1] = lines[1].replace("\t0.88\t", "\t0.89\t", 1)
+        lines = t.splitlines(True)     # row 1's GiB field +0.01 (round 3 row 1 is not the 12-12 row: no fixed anchor)
+        f1 = lines[1].split("\t")
+        assert lines[0].split("\t")[11] == "GiB", "delete list column 12 is not GiB"
+        g1 = "%.2f" % (float(f1[11]) + 0.01)
+        assert g1 != f1[11]
+        f1[11] = g1; lines[1] = "\t".join(f1)
         open(f, "w").write("".join(lines))
     elif flag == "add_hold":
-        open(f, "a").write("%s\tNEEDS-OWNER\tplanted objection\tplant\n" % SF1)
+        p1 = open(path_of(tree, L)).read().splitlines()[1].split("\t")[2]     # a listed root (round 3 holds none)
+        open(f, "a").write("%s\tNEEDS-OWNER\tplanted objection\tplant\n" % p1)
+    elif flag == "add_allow":
+        p1 = open(path_of(tree, L)).read().splitlines()[1].split("\t")[2]
+        open(f, "a").write("%s\ttext only\tplanted allow\n" % p1)
     elif flag == "fix_head":       # row 1's HEAD -> row 4's HEAD: a real HEAD whose ls-tree path set differs from row 1's
         lines = t.splitlines(True)     # (rows 1-3 share one path set, 1757 paths; row 4 has 1737), so FIXUP-TRACKED sees it
         f1, f4 = lines[1].split("\t"), lines[4].split("\t")
@@ -236,10 +247,6 @@ def apply(tree, rel, old, new, n, flag):
         open(f, "w").write(t + "1\tplanted-extra.py\n")
     elif flag == "control_trk_same":
         open(f, "w").write(t)
-    elif flag == "drop_hold_d56":
-        lines = t.splitlines(True)
-        assert sum(1 for l in lines if l.startswith(D56 + "\t")) == 1, "d5617470 hold row count"
-        open(f, "w").write("".join(l for l in lines if not l.startswith(D56 + "\t")))
     else:
         assert t.count(old) == n, "anchor count %d != %d" % (t.count(old), n)
         open(f, "w").write(t.replace(old, new))
@@ -297,7 +304,7 @@ def run_one(name, repo, out):
         copy_tree(td)
         apply(td, rel, old, new, n, flag)
         pk = os.path.join(td, "delete-package")
-        r = subprocess.run(["/usr/bin/nice", "-n", "19", "/usr/bin/python3", "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"),
+        r = subprocess.run(["/usr/bin/nice", "-n", "19", FENCE_PY, "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"),
                             "--pkg", pk, "--repo", repo, "--out", os.path.join(td, "out.txt"), "--trial", "--plant"], stdout=subprocess.PIPE,
                            stderr=subprocess.PIPE, universal_newlines=True, timeout=900)
     finally:
@@ -332,7 +339,7 @@ def shard_plan(n):
 
 def fence_on(td, repo, out_name):
     pk = os.path.join(td, "delete-package")
-    return subprocess.run(["/usr/bin/nice", "-n", "19", "/usr/bin/python3", "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"),
+    return subprocess.run(["/usr/bin/nice", "-n", "19", FENCE_PY, "-I", "-B", os.path.join(pk, "fence_pscratch_delete.py"),
                            "--pkg", pk, "--repo", repo, "--out", os.path.join(td, out_name), "--trial", "--plant"], stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, universal_newlines=True, timeout=1800)
 

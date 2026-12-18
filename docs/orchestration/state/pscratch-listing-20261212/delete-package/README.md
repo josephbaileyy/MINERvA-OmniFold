@@ -1,5 +1,20 @@
 # pscratch cleanup DELETE package
 
+**ROUND 3 (2026-12-18, ops; DIR-RULING-PSCRATCH-HEADROOM-1218 (A)).** The current list is the 42 SAFE roots of dry run 3
+(`../dryrun-receipts/run3-20261217T142314Z/finalize/dryrun.json`, 45 roots: SAFE 42, NEEDS-OWNER 0, EXCLUDED 3), held 0,
+allowed 0: 880,737 inodes, 47.53 GiB, every HEAD durable via origin/main. Changes from round 2:
+- `build_delete_list.py` N_FINAL 45; `deleter.py` N_LIST 42 and LIST_SHA 3af7b1e4; the connect re-pinned (LIST_SHA, DELETER_SHA).
+- Run 3 was finalized 12-17 by the pre-12-12 `finalize.py` (2e237767), which had neither the reverse borrow pass nor the
+  durable-HEAD rule, so its record has ONE file and no `head_durable`. The builder re-checks durability; the fence now
+  runs the reverse pass on the record (must move nothing) and on it with one injected borrow (must move that root),
+  and re-derives each SAFE HEAD's durability against the laptop clone's origin/main.
+- The fence reads the 12-12 fix-up rows' HEAD/inodes/basis from the ROUND-2 delete list, by `git show` at ab74f1d8,
+  pinned by sha aca2e645 (the round-3 list no longer holds those roots). The fix-up modes are unchanged.
+- The fence needs CPython 3.9 (its static gates compare 3.9 `ast.unparse` text; the PYTHON-3.9 gate refuses other
+  versions). On omni-fleet: `/home/agent/.local/share/uv/python/cpython-3.9-linux-x86_64-gnu/bin/python3.9`.
+- Plants: round-2 anchors replaced (d5617470 hold, sf1 allow, the 0.88 GiB row, the PET reverse move); 111 plants.
+The sections below describe round 2 and still hold for the code.
+
 This package deletes the SAFE roots of the run-2 dry run (`../dryrun-receipts/run2-20261212T132307Z/`) under the
 director's DELETE GO. It is not live until that GO. Its window declares FAMILIES `pscratch_delete`, zero reserve, with
 a plain release, and runs in the reserved slot. It must release by 2026-12-13T00:30Z.

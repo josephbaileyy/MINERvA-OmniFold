@@ -72,7 +72,8 @@ HOME_PREFIX = "/global/homes/j/josephrb/"
 PROT_LINES = 36
 LIST_SHA = "3af7b1e42b09fd99f3441896899801691f94331634bf9c144604085add321d0e"
 ROOTS_SHA = "8283dbdd8792a6e16af6b019ee1603477130d0a83bf69d604c07d9654edec251"
-N_LIST = 42   # round 3 (was 163 on 12-12)
+# N_LIST: round 3 (was 163 on 12-12)
+N_LIST = 42
 N_ROOTS = 573
 GIT = "/usr/bin/git"
 RM = "/bin/rm"

@@ -8,22 +8,24 @@ finalize.py it builds on.
 --repo is a laptop clone of the repo (read only: its origin/main as last fetched); the recent-mentions probe on the
 REAL records reads it.
 
-The package's parent dir must also hold dryrun-package/{finalize.py,prot.txt} and the run-2 finals under
-dryrun-receipts/run2-20261212T132307Z/{final,final-reverse}/dryrun.json.txt.
+The package's parent dir must also hold dryrun-package/{finalize.py,prot.txt} and the run-3 finalize record
+dryrun-receipts/run3-20261217T142314Z/finalize/dryrun.json (finalize.py runs its reverse borrow pass inline, so round 3
+has ONE final record; round 2 had final + final-reverse).
 The path/CFS scan is STRICT: the WHOLE text of every run file, comments and docstrings included. The other static
 gates read code (AST for Python; shell comments dropped), count invocations and order by code position. Then
 behaviour probes, all on fake trees with real local git (instrumented: every scandir, open, os.open, lstat and
 subprocess call is logged): the deleter (dry and delete; home a link, home plain, home + user dir links), the list
 builder (a local bare origin with an evidence tag and a pinned inputs file), the finalize reverse pass on the REAL
-run-2 records, the builder's recent-mentions check on the REAL records and the laptop clone, the local gate on fixture
+run-3 record (a fixed point: it must move nothing) and on that record with one injected borrow, the builder's recent-mentions check on the REAL records and the laptop clone, the local gate on fixture
 repos, and the connect in TEST mode against a fake remote (the EXCLUSIVE lock gate at start AND before each root).
 FIX-UP (2026-12-12, after the 16:04Z delete run left 16 INCOMPLETE roots): the fix-up inputs are re-derived here from
 the committed delete receipt, the delete list and the laptop clone (git ls-tree -r of each recorded HEAD); the
 STOP-ON-FIRST, fix-up scan (identity, cutoff), unlock and fixup-dry gates are read statically and probed on a fake
 partial tree with read-only dirs and a tracked link to a read-only dir outside the root (fixup_probe), and the
 connect's exit 8 and showquota are probed in TEST mode.
-Run it with /usr/bin/python3 (its shebang): the static gates compare ast.unparse text, which differs across Python
-versions; another version fails closed (STOP), never open.
+Run it with CPython 3.9 (the 12-12 laptop /usr/bin/python3 was 3.9.6; on omni-fleet, where /usr/bin/python3 is 3.12, use
+/home/agent/.local/share/uv/python/cpython-3.9-linux-x86_64-gnu/bin/python3.9): the static gates compare ast.unparse text, which
+differs across Python versions (3.9 writes "(a, b) = ...", 3.11+ "a, b = ..."); the PYTHON-3.9 gate refuses any other version.
 Exactly one RESULT line: RESULT: CLEAR, RESULT: TRIAL CLEAR (--trial), or RESULT: STOP (n gates).
 """
 import argparse, ast, hashlib, json, os, re, shutil, stat, subprocess, sys, tempfile, time
@@ -35,16 +37,16 @@ PATH_TOKEN = re.compile(r"/(?:pscratch|global|dvs_ro|dvs|gpfs|scratch|cfs)(?![A-
 FS_WORD = re.compile(r"(?i)(?<![A-Za-z0-9_])(?:cfs|dvs_ro|dvs|global|gpfs)(?![A-Za-z0-9_])")
 RESERVE = "reserve=cpu=0 gpu=0 pscratch=0 cfs=0"
 PROT_SHA = "9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847"
-RUN2 = "dryrun-receipts/run2-20261212T132307Z"
-PET_MATRIX = ROOT + "/pet-matrix-exec-20260916"
-N_LIST, N_ROOTS = 163, 573
+RUN3 = "dryrun-receipts/run3-20261217T142314Z"   # round 3 (was run2-20261212T132307Z on 12-12)
+N_LIST, N_ROOTS = 42, 573   # round 3: 42 SAFE roots, held 0 (was 163 on 12-12); listing roots unchanged
+N_SAFE3, N_EXCL3 = 42, 3   # run-3 finalize: SAFE 42, NEEDS-OWNER 0, EXCLUDED 3
 N_FIX = 16
 DEL_RUN = "delete-receipts/run-20261212T160424Z/delete"
+# the 12-12 fix-up rows carry the ROUND-2 delete list's HEAD/inodes/basis: read that list from git by commit, pinned by sha
+R2_LIST_COMMIT = "ab74f1d8f2a5a33b628979c0056422fc5c8c396f"
+R2_LIST_SHA = "aca2e6456b076ec893f45c6eb930ce8959345fa0fbd461e104b77a67dd8f736f"
+R2_LIST_PATH = "docs/orchestration/state/pscratch-listing-20261212/delete-package/delete-list.tsv"
 FIX_COLS = ["n", "kind", "path", "head", "inodes", "basis", "delete_n", "cutoff_utc"]
-SF1 = ROOT + "/methods-paper/sf1-20261019/deploy-4f5a613f"
-D5617470 = ROOT + "/s1-20261024/deploy/d5617470"
-PET_TEXT = [ROOT + "/pet-amended-exec-20260915", ROOT + "/pet-optimizer-exec-20260915"]
-MENTION_HELD = [D5617470, ROOT + "/k0r2/clean", ROOT + "/s5p-parallel-reproduction/fresh-3a80aa74", ROOT + "/exec-20260907"]
 GATE_PATTERN = ('clone.*(--shared|--reference|--local|[[:space:]]-s([[:space:]]|$))'
                 '|objects/info/alternates|GIT_ALTERNATE_OBJECT_DIRECTORIES')
 LIST_COLS = ["n", "kind", "path", "head", "branch", "changed", "untracked", "ignored", "root_mtime", "newest_mtime",
@@ -143,8 +145,7 @@ def static(pkg, tree_dir):
     P["deljson"] = os.path.join(tree_dir, DEL_RUN, "deleter.json.txt")
     P["prot"] = os.path.join(tree_dir, "dryrun-package", "prot.txt")
     P["finalize"] = os.path.join(tree_dir, "dryrun-package", "finalize.py")
-    P["final"] = os.path.join(tree_dir, RUN2, "final", "dryrun.json.txt")
-    P["final-reverse"] = os.path.join(tree_dir, RUN2, "final-reverse", "dryrun.json.txt")
+    P["final"] = os.path.join(tree_dir, RUN3, "finalize", "dryrun.json")
     for p in P.values():
         if not (os.path.isfile(p) and not os.path.islink(p)):
             gate("FILES", False, "%s missing or a link" % p)
@@ -182,8 +183,11 @@ def static(pkg, tree_dir):
     summ = open(P["build-summary.txt"]).read()
     gate("BUILD-SUMMARY", ("outputs: delete-list.tsv %s, listing-roots.tsv %s" % (lsha, rsha)) in summ
          and summ.startswith("pscratch delete list: %d roots" % N_LIST), "build-summary.txt names the shipped list and roots shas")
-    # the list must be the committed final-reverse SAFE set minus the hold file, with the final's baseline values
-    F = json.load(open(P["final-reverse"]))["roots"]
+    # the list must be the committed run-3 final SAFE set minus the hold file, with the final's baseline values
+    F = json.load(open(P["final"]))["roots"]
+    nf = U(assigns(ast.parse(bd)).get("N_FINAL"))
+    gate("BUILD-N-FINAL", nf == str(len(F)) and len(set(r["path"] for r in F)) == len(F),
+         "the builder's N_FINAL %s = the run-3 final's %d distinct roots" % (nf, len(F)))
     hold = [l.split("\t")[0] for l in open(P["hold-roots.tsv"]).read().splitlines()[1:]]
     allow = dict((l.split("\t")[0], l.split("\t")[1]) for l in open(P["allow-pinned.tsv"]).read().splitlines()[1:])
     want = sorted(r["path"] for r in F if r["verdict"] == "SAFE" and r["path"] not in hold)
@@ -194,7 +198,7 @@ def static(pkg, tree_dir):
                 str(byp[r["path"]].get("ignored")), byp[r["path"]].get("root_mtime"))]
     gate("LIST-MATCHES-FINAL", [r["path"] for r in rows] == want and not mism
          and all(r["basis"] == allow.get(r["path"], "-") for r in rows),
-         "list = final-reverse SAFE minus %d held, in order, with the final's HEAD/counts/root mtime and the allow basis; mismatched %s"
+         "list = run-3 final SAFE minus %d held, in order, with the final's HEAD/counts/root mtime and the allow basis; mismatched %s"
          % (len(hold), mism[:3]))
     gate("HOLD-ALLOW-HEADERS", open(P["hold-roots.tsv"]).read().splitlines()[0] == "path\tverdict\treason\tsource"
          and open(P["allow-pinned.tsv"]).read().splitlines()[0] == "path\tbasis\truling", "hold and allow headers")
@@ -1078,7 +1082,13 @@ def fixup_inputs(P, repo):
     rec = [l.split("\t") for l in open(P["receipt"]).read().splitlines()]
     inc = [r for r in rec[1:] if len(r) == 7 and r[2] == "INCOMPLETE"]
     start = json.load(open(P["deljson"]))["meta"]["start_utc"]
-    lst = dict((r["path"], r) for r in (dict(zip(LIST_COLS, l.split("\t"))) for l in open(P["delete-list.tsv"]).read().splitlines()[1:]))
+    r2 = subprocess.run(["/usr/bin/git", "-C", repo, "show", "%s:%s" % (R2_LIST_COMMIT, R2_LIST_PATH)], stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE, timeout=60)
+    r2b = r2.stdout if r2.returncode == 0 else b""
+    gate("FIXUP-R2-LIST", hashlib.sha256(r2b).hexdigest() == R2_LIST_SHA,
+         "the round-2 delete list from %s (git show rc %d) has sha %s (want %s)"
+         % (R2_LIST_COMMIT[:12], r2.returncode, hashlib.sha256(r2b).hexdigest()[:12], R2_LIST_SHA[:12]))
+    lst = dict((r["path"], r) for r in (dict(zip(LIST_COLS, l.split("\t"))) for l in r2b.decode().splitlines()[1:]))
     fl = open(P["fixup-list-16.tsv"]).read().splitlines()
     try:
         want = ["\t".join(FIX_COLS)] + ["\t".join([str(i), "fixup", r[1], lst[r[1]]["head"], lst[r[1]]["inodes"], lst[r[1]]["basis"], r[0], start])
@@ -1143,7 +1153,9 @@ def builder_probe(pkg):
         rec = lambda p, h_: {"path": "%s/%s" % (ROOT, p), "verdict": "SAFE", "kind": "git-dir", "git_type": "dir", "head": h_, "branch": "(detached)",
                              "changed": 0, "untracked": 0, "ignored": 0, "root_mtime": "2026-01-01T00:00:00Z", "listing_inodes": "10", "listing_GiB": "0.01"}
         roots = [rec(p, h_) for p, h_ in sorted(names.items())]
-        roots += [dict(rec("pad/%03d" % i, main), verdict="EXCLUDED") for i in range(322 - len(roots))]
+        n_final = int(U(assigns(ast.parse(open(os.path.join(pkg, "build_delete_list.py")).read())).get("N_FINAL")))
+        assert n_final > len(roots), "builder N_FINAL %d leaves no room for the probe roots" % n_final
+        roots += [dict(rec("pad/%03d" % i, main), verdict="EXCLUDED") for i in range(n_final - len(roots))]
         fp = os.path.join(td, "final.json"); json.dump({"roots": roots}, open(fp, "w"))
         cl = [{"path": r["path"], "git": "dir", "status": "complete", "nested": [], "incl_inodes": 10, "own_inodes": 10,
                "incl_newest_mtime": "2026-01-02T00:00:00Z"} for r in roots]
@@ -1197,21 +1209,20 @@ def builder_probe(pkg):
 
 
 def mentions_real(P, repo):
-    say("== 8b. builder recent-mentions check on the REAL final-reverse SAFE set and the laptop clone %s" % repo)
+    say("== 8b. builder recent-mentions check on the REAL run-3 final SAFE set and the laptop clone %s" % repo)
     src = open(P["build_delete_list.py"]).read()
     g_ = {"__name__": "build_probe"}
     exec(compile(src[:src.index("\ndef main():")], P["build_delete_list.py"], "exec"), g_)
-    safe = sorted(r["path"] for r in json.load(open(P["final-reverse"]))["roots"] if r["verdict"] == "SAFE")
+    safe = sorted(r["path"] for r in json.load(open(P["final"]))["roots"] if r["verdict"] == "SAFE")
     files, hits = g_["recent_mentions"](repo, safe)
     hit = sorted(set(d for d, _ in hits))
     hold = [l.split("\t")[0] for l in open(P["hold-roots.tsv"]).read().splitlines()[1:]]
     allow = [l.split("\t")[0] for l in open(P["allow-pinned.tsv"]).read().splitlines()[1:]]
     listed = [l.split("\t")[2] for l in open(P["delete-list.tsv"]).read().splitlines()[1:]]
-    gate("BUILD-MENTIONS-REAL", hit == sorted([SF1] + PET_TEXT + MENTION_HELD) and all(x in hold and x not in listed for x in MENTION_HELD)
-         and all(x in allow and x in listed for x in [SF1] + PET_TEXT),
-         "%d changed files; SAFE roots named: %s (want sf1 + the two pet text-inventory roots allowed; d5617470, k0r2/clean, "
-         "fresh-3a80aa74, exec-20260907 held)"
-         % (len(files), [h[len(ROOT) + 1:] for h in hit]))
+    gate("BUILD-MENTIONS-REAL", hit == [] and hold == [] and allow == [] and len(listed) == N_LIST and len(safe) == N_LIST,
+         "%d changed files; SAFE roots named: %s; hold %d, allow %d rows (round 3 wants none named, none held, none allowed; "
+         "a new mention since the build means rebuild or hold, never pass)"
+         % (len(files), [h[len(ROOT) + 1:] for h in hit], len(hold), len(allow)))
 
 
 def gate_repos(td):
@@ -1271,8 +1282,9 @@ def local_gate_probe(pkg):
         shutil.rmtree(td, ignore_errors=True)
 
 
-def finalize_real(P):
-    say("== 8. finalize reverse pass on the REAL run-2 records")
+def finalize_real(P, repo):
+    say("== 8. finalize reverse pass + durable HEADs on the REAL run-3 record (finalized 12-17 by the pre-12-12 finalize, which had "
+        "neither: so both run here), and the pass with one injected borrow")
     src = open(P["finalize"]).read()
     g_ = {"__name__": "fin_probe"}
     exec(compile(src[:src.index("\ndef main():")], P["finalize"], "exec"), g_)
@@ -1280,17 +1292,30 @@ def finalize_real(P):
     safe0 = sum(1 for r in F if r["verdict"] == "SAFE")
     moved = g_["reverse_pass"](F)
     safe1 = sum(1 for r in F if r["verdict"] == "SAFE")
-    pm = [r for r in F if r["path"] == PET_MATRIX]
-    gate("FIN-REVERSE-REAL", safe0 == 168 and moved == [PET_MATRIX] and safe1 == 167 and pm and pm[0]["verdict"] == "NEEDS-OWNER"
-         and pm[0]["reasons"] == ["alternates target of %s/pet-a1-exec-20260918 (kept)" % ROOT],
-         "run-2 final (before the pass): SAFE %d -> %d; moved %s" % (safe0, safe1, moved))
-    FR = json.load(open(P["final-reverse"]))
-    durs = {}
+    excl = [r["path"] for r in F if r["verdict"] == "EXCLUDED"]
+    gate("FIN-REVERSE-REAL", safe0 == N_SAFE3 and moved == [] and safe1 == N_SAFE3 and len(excl) == N_EXCL3 and len(F) == N_SAFE3 + N_EXCL3,
+         "run-3 final (no reverse pass ran in its finalize): SAFE %d -> %d, EXCLUDED %d; moved %s (want none)" % (safe0, safe1, len(excl), moved))
+    # injected: the first EXCLUDED (kept) root borrows from the first SAFE root; the pass must move exactly that root
+    FI = json.load(open(P["final"]))["roots"]
+    tgt = sorted(r["path"] for r in FI if r["verdict"] == "SAFE")[0]
+    kb = [r for r in FI if r["verdict"] == "EXCLUDED"][0]
+    kb["reasons"] = list(kb.get("reasons") or []) + [".git/objects/info/alternates points outside the root: %s/.git/objects" % tgt]
+    mi = g_["reverse_pass"](FI)
+    ti = [r for r in FI if r["path"] == tgt]
+    gate("FIN-REVERSE-INJECT", mi == [tgt] and ti[0]["verdict"] == "NEEDS-OWNER"
+         and ti[0]["reasons"] == ["alternates target of %s (kept)" % kb["path"]]
+         and sum(1 for r in FI if r["verdict"] == "SAFE") == N_SAFE3 - 1,
+         "one injected kept-root borrow from a SAFE root moves exactly that root: moved %s" % [m[len(ROOT) + 1:] for m in mi])
+    FR = json.load(open(P["final"]))
+    durs, dcache = {}, {}
     for r in FR["roots"]:
         if r["verdict"] == "SAFE":
-            durs[r.get("head_durable")] = durs.get(r.get("head_durable"), 0) + 1
-    gate("FIN-DURABLE-REAL", sum(durs.values()) == 167 and durs.get("origin/main") == 159 and None not in durs,
-         "final-reverse SAFE 167, each durable: %s" % sorted(durs.items(), key=str))
+            d = g_["durable"](repo, r["head"], [], dcache)    # finalize's own durable(): HEAD an ancestor of the clone's origin/main
+            durs[d] = durs.get(d, 0) + 1
+    gate("FIN-DURABLE-REAL", sum(durs.values()) == N_SAFE3 and durs.get("origin/main") == N_SAFE3 and None not in durs
+         and "head_durable" not in json.dumps(FR),
+         "run-3 final SAFE %d, each HEAD durable via the laptop clone's origin/main (re-derived here; the record has no head_durable): %s"
+         % (N_SAFE3, sorted(durs.items(), key=str)))
 
 
 REMOTE_WRAP = r'''#!/bin/bash
@@ -1428,6 +1453,8 @@ def main():
         say("sha256 %s %s" % (sha(p) if os.path.isfile(p) else "-", f))
     # each section runs under its own try: a crash (or a failed gate) in one section never skips another section;
     # any crash is a gate (FENCE-ERROR-<section>), so the fence fails closed
+    gate("PYTHON-3.9", sys.version_info[:2] == (3, 9), "interpreter %s %s (the static gates' ast.unparse text is 3.9's)"
+         % (sys.executable, sys.version.split()[0]))
     try:
         P = static(pkg, tree_dir)
     except Exception as e:
@@ -1443,7 +1470,7 @@ def main():
                         ("FIXUP-PROBE-PLAINHOME", lambda: fixup_probe(pkg, False, False, "-PLAINHOME")),
                         ("FIXUP-PROBE-LINKROOT", lambda: fixup_probe(pkg, True, True, "-LINKROOT")),
                         ("FIXUP-INPUTS", lambda: fixup_inputs(P, os.path.abspath(a.repo))),
-                        ("BUILDER", lambda: builder_probe(pkg)), ("FINALIZE", lambda: finalize_real(P)),
+                        ("BUILDER", lambda: builder_probe(pkg)), ("FINALIZE", lambda: finalize_real(P, os.path.abspath(a.repo))),
                         ("MENTIONS", lambda: mentions_real(P, os.path.abspath(a.repo))), ("LOCAL-GATE", lambda: local_gate_probe(pkg)),
                         ("CONNECT", lambda: connect_probe(pkg))):
             try:
