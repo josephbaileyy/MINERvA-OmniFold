@@ -335,7 +335,13 @@ MUTANTS = {
     "CM-missing-task-refused": ("            continue                                   # a missing task",
                                 "            raise Refused('x')                         # a missing task", CM),
     "CM-tab-ok": ('        if any("\\t" in str(r[c]) or "\\n" in str(r[c]) for c in columns):', "        if False:", CM),
-    "CM-out-overwrite": ('with path.open("x", encoding="ascii")', 'with path.open("w", encoding="ascii")', CM),
+    "CM-out-overwrite": ('fh = path.open("x", encoding="ascii")', 'fh = path.open("w", encoding="ascii")', CM),
+    # KI 159 / D01 (2026-12-18): no partial file, no half pair
+    "CM-partial-kept": ("    except BaseException:\n        path.unlink(missing_ok=True)\n        raise",
+                        "    except BaseException:\n        raise", CM),
+    "CM-half-pair-kept": ("        for path in done:\n            path.unlink(missing_ok=True)\n", "        pass\n", CM),
+    "CM-close-outside": ("        try:\n            fh.write(text)\n        finally:\n            fh.close()\n",
+                         "        fh.write(text)\n    finally:\n        pass\n    fh.close()\n    try:\n        pass\n", CM),
     # --- a799b536 (read 3)
     "R-pins-unchecked": ('for p in [*reads, *plain, *pins, *ref, *cmd, *mjson]:', 'for p in [*reads, *plain, *ref, *cmd, *mjson]:', D),
     "R-cmd-unchecked": ('for p in [*reads, *plain, *pins, *ref, *cmd, *mjson]:', 'for p in [*reads, *plain, *pins, *ref, *mjson]:', D),

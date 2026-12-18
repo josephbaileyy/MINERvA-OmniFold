@@ -430,6 +430,47 @@ class Hook(unittest.TestCase):
             self.assertEqual(cm.main(["--pw", str(self.pw), "--class", CLS, "--out", str(out)]), 2)
         self.assertEqual((out / "class-manifest.tsv").read_bytes(), before)
 
+    def failing_open(self, name, at):
+        """Path.open whose file for `name` fails at `at` ("write" or "close") with OSError, after a real write."""
+        real = Path.open
+
+        def fake(path, *args, **kw):
+            fh = real(path, *args, **kw)
+            if path.name != name:
+                return fh
+
+            class Failing:
+                def write(self, text):
+                    if at == "write":
+                        fh.write(text[: len(text) // 2])
+                        raise OSError(28, "No space left on device (test)")
+                    return fh.write(text)
+
+                def close(self):
+                    fh.close()
+                    if at == "close":
+                        raise OSError(5, "Input/output error at close (test)")
+            return Failing()
+        return mock.patch.object(Path, "open", fake)
+
+    def test_a_failed_write_or_close_leaves_no_manifest_file(self):
+        # KI 159 / D01: a partial file, or a half pair (manifest without repeats), must not be left behind
+        for name in ("class-manifest.tsv", "class-repeats.tsv"):
+            for at in ("write", "close"):
+                with self.subTest(name=name, at=at), self.failing_open(name, at):
+                    self.refused()
+
+    def test_a_refused_second_file_leaves_neither_and_never_touches_the_existing_one(self):
+        rc, out, so, se = self.run_hook()
+        self.assertEqual(rc, 0, so + se)
+        (out / "class-manifest.tsv").unlink()
+        before = (out / "class-repeats.tsv").read_bytes()
+        so, se = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
+            self.assertEqual(cm.main(["--pw", str(self.pw), "--class", CLS, "--out", str(out)]), 2)
+        self.assertFalse((out / "class-manifest.tsv").exists(), "the first manifest was left behind")
+        self.assertEqual((out / "class-repeats.tsv").read_bytes(), before)
+
     def test_the_verifier_and_the_hook_agree_on_the_formats(self):
         self.assertEqual((cm.MANIFEST_SCHEMA, cm.REPEATS_SCHEMA), (ecv.MANIFEST_SCHEMA, ecv.REPEATS_SCHEMA))
         self.assertEqual((cm.MANIFEST_COLUMNS, cm.REPEATS_COLUMNS), (ecv.MANIFEST_COLUMNS, ecv.REPEATS_COLUMNS))

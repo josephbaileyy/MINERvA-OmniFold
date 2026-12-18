@@ -461,6 +461,34 @@ def tsv(schema, columns, rows) -> str:
                                    for line in [columns, *([r[c] for c in columns] for r in rows)])
 
 
+def write_new(path: Path, text: str) -> None:
+    """Create path ("x": an existing file refuses and is never touched) and write text. If the write OR the close
+    fails, the partial file this call created is removed (KI 159 / D01, fs4-readout 2026-12-18). No os.link: the
+    verify guard refuses it, and this hook runs under the guard."""
+    fh = path.open("x", encoding="ascii")
+    try:
+        try:
+            fh.write(text)
+        finally:
+            fh.close()
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+
+
+def write_pair(pairs) -> None:
+    """Both manifests or neither: a failure on the second removes the first."""
+    done = []
+    try:
+        for path, text in pairs:
+            write_new(path, text)
+            done.append(path)
+    except BaseException:
+        for path in done:
+            path.unlink(missing_ok=True)
+        raise
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--pw", type=Path, required=True)
@@ -476,9 +504,7 @@ def main(argv=None) -> int:
         rows, reps = build(pw, a.cls)
         a.out.mkdir(parents=True, exist_ok=True)
         man, rep = a.out / "class-manifest.tsv", a.out / "class-repeats.tsv"
-        for path, text in ((man, tsv(MANIFEST_SCHEMA, MANIFEST_COLUMNS, rows)), (rep, tsv(REPEATS_SCHEMA, REPEATS_COLUMNS, reps))):
-            with path.open("x", encoding="ascii") as fh:
-                fh.write(text)
+        write_pair(((man, tsv(MANIFEST_SCHEMA, MANIFEST_COLUMNS, rows)), (rep, tsv(REPEATS_SCHEMA, REPEATS_COLUMNS, reps))))
         ms, rs = sha256(man), sha256(rep)
         print(json.dumps({"members": len(rows), "witnesses": len(reps), "manifest": f"{man}:{ms}",
                           "repeats": f"{rep}:{rs}"}))
