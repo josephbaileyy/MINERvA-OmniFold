@@ -4,8 +4,34 @@ The job that [`STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`](../STEP4-T1-INTERFACE-SPEC
 requires before erratum 3 binds. It follows that section and the limitation-resolver's (LR's) rulings of 2026-12-15:
 the E1 edges are read in place, and the root-leaf check runs inside the job.
 
-**STATUS: package DRAFT. Not run on NERSC.** LR's owner read (2026-12-15) passed it with one required fix (the lanes' environments), now made with LR's two minors; LR's scoped re-read passed ("PASS WITH MINOR … nothing blocks"), and its wording residuals are fixed. Tests pass (56 and 48); every mutant is killed (job 93/93, driver 74/74; see "Tests and mutants"). It needs cov2d's fence and the compute-director's GO. No NERSC
-action happens without the director's GO. The driver (connect, login, fetch) is written and tested, not run.
+**STATUS (2026-12-18): A FIX AT A NEW M, NOT YET DEPLOYED. SUBMIT #2 ran as job 63414737, which stopped at the node
+record (exit 2:0 after 28 s).**
+- **Job 63414737:** submitted 2026-12-18 10:42Z under DIR-GO-EWSUBMIT-2-20261218, readback QOS `gpu_debug`
+  (`receipts/submit-20261218T104151Z/`).
+  - Its first srun step started with an empty environment: `node.txt` reads "execve(): bash: No such file or directory".
+    See "Real-Slurm premise: srun under `--export=NIL`".
+  - The diagnostic fetch (DIR-GO-EWFETCH-DIAG-20261218) is `receipts/fetch-20261218T105637Z/`. Its `pre.json` is held
+    out, as `OMITTED.txt` explains.
+- **The fix (DIR-RULING-EW-SRUN-EXPORT-1218):**
+  - SRUN carries `--export=ALL`.
+  - The deploy, stage and W move to `/pscratch/sd/j/josephrb/e-witness-20261218{-deploy,-stage,}`. The login refuses an
+    existing deploy or stage (`login_e_witness.sh` deploy mode) and the job refuses an existing W (`sbatch_e_witness.sh`
+    "a fresh root only"). The 20261215 roots stay as evidence, for ops' delete list.
+  - Step 3's code-identity pairs carry `revision` (see "The job", step 3).
+- **Next:** cov2d's fence r2.3 for the new pins, then DEPLOY at the new M, SUBMIT and FETCH, each with its own GO and
+  window.
+- **The refused first SUBMIT:** 2026-12-18 09:44Z, DIR-GO-EWSUBMIT-20261218.
+  - The cause was the QOS request name (see "Real-Slurm premise"). The receipt is `receipts/submit-20261218T094455Z/`.
+  - DIR-RULING-EW-QOS-B-1218 put a `-q debug` override in the login. The deploy stays as it is.
+- **Deploy:** run once on 2026-12-15 under DIR-GO-EW-DEPLOY-20261215, token ACK-COV2D-EWDEPLOY-20261215T123742Z.
+  - It printed `DEPLOY-OK` at M `93b0d63fc7c6c56dc17b55ef7763aac5897304db`, with rc 0.
+  - The receipt is `receipts/deploy-20261215T123838Z/`.
+  - The deploy (`/pscratch/sd/j/josephrb/e-witness-20261215-deploy`) and the stage were created there.
+- **Reviews and tests:** LR's owner read (2026-12-15) passed the package with one required fix (the lanes'
+  environments), made together with LR's two minors. LR's scoped re-read passed ("PASS WITH MINOR … nothing blocks"),
+  and its wording residuals are fixed. Tests pass (59 and 49), and every mutant is killed (job 100/100 with the seven srun/revision mutants of run 6, driver 77/77 with the three QOS mutants of run 5;
+  see "Tests and mutants").
+- No NERSC action happens without the director's GO.
 
 **MEASURES:** whether one `gpu_debug` node, run at erratum 3's classes (P = 4 lanes × 32 threads, `--gres=none`,
 `--cpu-bind=none`), reproduces three CPU-node or step (iii) references bit for bit, with the code held fixed.
@@ -41,13 +67,13 @@ The full digests, argv and code maps are in `pins.json`.
 | `pins.json` | Pins, references, argv, code maps, edges digests and the compare files' digests (schema `e-witness-pins/1`). |
 | `e_witness.py` | The job's `pre`, `compare` and `argv` steps, run as `python3 -I`. |
 | `sbatch_e_witness.sh` | The job: 1 `gpu_debug` node, 0:30:00, one srun step with 3 lanes. It has a local test mode (`EW_LOCAL_TEST=1`). |
-| `test_e_witness.py` | 56 tests: unit tests, `pre` and `compare` end to end on a temp fixture, the job in local mode, and the generator. |
-| `mutants_e_witness.py` | 93 mutants on a sparse shared clone at a head, after a baseline with a skip census. |
+| `test_e_witness.py` | 59 tests: unit tests, `pre` and `compare` end to end on a temp fixture, the job in local mode, the Slurm branch's srun argv, and the generator. |
+| `mutants_e_witness.py` | 100 mutants on a sparse shared clone at a head, after a baseline with a skip census. |
 | `connect_e_witness.sh` | The gated driver on the fleet: one attached connect per call (see "The driver"). |
 | `login_e_witness.sh` | Sent on stdin to a NERSC login node: `deploy <M>` or `submit <M>`. |
 | `fetch_e_witness.sh` | Sent on stdin: `<job id>`; read-only (sacct, a listing, a tar of a fixed list). |
 | `make_ew_fleet.py` | Fills the login's SUMS block and the connect's SL_SHA/SF_SHA; renders the power and portability blocks. `--check`. |
-| `test_ew_fleet.py` | 48 tests: generator, launcher gates, a real step, the fetch pass check, login deploy/submit, fetch. |
+| `test_ew_fleet.py` | 49 tests: generator, launcher gates, a real step, the fetch pass check, login deploy/submit, fetch. |
 | `mutants_ew_fleet.py` | 74 mutants of the driver's four files; the generator runs after each mutation (UNDONE verdict). |
 
 ## How the pins are made (`make_e_witness.py`)
@@ -79,7 +105,12 @@ Order (LR):
    1. both deploys at their pins and clean (git, without refreshing the index), and the compare files at their pins;
    2. each reference's bytes against its SHA256SUMS line;
    3. code identity: every digest in the reference's `code_sha256`, `fs4.code_sha256` and `stability_probe.code_sha256`
-      equals that file at the row's deploy. A key with no mapped file stops the job.
+      equals that file at the row's deploy. A key with no mapped file stops the job. Each recorded pair is
+      `{file, sha256, revision}`, `revision` being the deploy's pin. With it, the repo's hash-binding check
+      (`docs/orchestration/verify_hash_bindings.py`) verifies the pair by `git show <revision>:<file>` and not against
+      today's worktree. Without it the 2026-12-18 fetch's `pre.json` could not be committed (`OMITTED.txt` there).
+      A fetched `pre.json` with these pairs also needs its entries in `REVIEWED_REVISION_PINNED`
+      (`nd-unfolding/tests/test_hash_bindings.py`) in the same commit, since that set must equal the tree's pairs.
    4. **the root-leaf check** (below);
    5. the 13 edges files that E1 reads in place, against their pinned digests;
    6. RECORD ONLY, never a stop (LR, MINOR 3): every input file a row names that no pin covers. That means absolute
@@ -180,8 +211,8 @@ Nothing chains.
 
 | mode | cov2d token family (proposed) | window families= | on the login node |
 |---|---|---|---|
-| deploy | `ACK-COV2D-EWDEPLOY-` | `-` | clone the M deploy (`/pscratch/sd/j/josephrb/e-witness-20261215-deploy`) at M; M on origin/main; the 5 bound files; `mkdir` the stage |
-| submit | `ACK-COV2D-EWSUBMIT-` | `ew_witness` | the deploy at M and clean; the stage present; W (`…/e-witness-20261215`) absent; both reference deploys at their pins and clean; no `ew_witness` queued; one sbatch; Slurm's readback `ew_witness` / `gpu_debug` / 1 node / 00:30:00, `scancel` on a mismatch |
+| deploy | `ACK-COV2D-EWDEPLOY-` | `-` | clone the M deploy (`/pscratch/sd/j/josephrb/e-witness-20261218-deploy`) at M; M on origin/main; the 5 bound files; `mkdir` the stage |
+| submit | `ACK-COV2D-EWSUBMIT-` | `ew_witness` | the deploy at M and clean; the stage present; W (`…/e-witness-20261218`) absent; both reference deploys at their pins and clean; no `ew_witness` queued; one sbatch; Slurm's readback `ew_witness` / `gpu_debug` / 1 node / 00:30:00, `scancel` on a mismatch |
 | fetch | `ACK-COV2D-EWFETCH-` | `-` | sacct (one record, `ew_witness`, ended); a tar of W's `status.json`, `pre.json`, `compare.json`, `node.txt`, `SHA256SUMS`, `logs/*`, `argv/*` and the stage's `slurm-<job>.out/.err` |
 
 The gates, all before any connect, in order:
@@ -195,6 +226,56 @@ The gates, all before any connect, in order:
 8. no `.tape` path in the snapshot;
 9. M is a commit and every bound row is M's blob in this checkout (not fetch).
 
+**Known differences from its parents' logins and connects:**
+- **No full-go gate.** E has no smoke/full pair, so T0's full-go gate is dropped.
+- **No unended-cov2d refusal.** The login does not refuse on an unended cov2d job in sacct. Its parents and siblings
+  do: `arrays-a-20261210/login_arrays_a.sh:131`, `f0-20261213/launch/login_f0.sh:218` and `fs4-t0-fleet-20261214/login_t0.sh:58`, each
+  `stop "a cov2d job is unended"`. Three things cover it instead (DIR-RULING-EW-NAMED-ATIME-1218):
+  - cov2d's `fence_ew` sections 12 and 13;
+  - the window guard's pair refusal while the lock is held;
+  - ew_witness is on R2-LL5D-STAGE's reader side, so the guard refuses it against `ensll5d_new_*`,
+    `ensll5d_rerun_*` and `ensll5ddbg_new` both ways (guard r14.3, cov2d 2026-12-18).
+- **The QOS is requested on the command line.** The login passes `-q debug` to sbatch (`login_e_witness.sh`, the
+  `submit ew_witness` line). That overrides the job script's `#SBATCH --qos=gpu_debug`, which stays as bound at
+  93b0d63f (DIR-RULING-EW-QOS-B-1218). See "Real-Slurm premise" below.
+- **One window only.** The connect accepts exactly ONE lock block (the rev-13 form, which guard r14.3 still writes).
+  A SUBMIT therefore runs only in a gap where no other cov2d window is held.
+
+**Real-Slurm premise: the readback name is not the request name.**
+- **The rule:** on Perlmutter a GPU debug job is REQUESTED as `-C gpu -q debug`, and Slurm READS IT BACK as QOS
+  `gpu_debug`.
+- **What failed:** the 2026-12-18 SUBMIT requested `--qos=gpu_debug` from the job script's header. sbatch refused it:
+  "Job request does not match any supported policy", rc 1, no job id
+  (`receipts/submit-20261218T094455Z/s.out.txt`).
+- **Precedents that ran:**
+  - `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/login_t0.sh:310` passes `-N 2 -q debug`;
+  - `docs/orchestration/state/v2-20261130/eavail139/potread-20261214/login_potread.sh:223` ("-C gpu -q debug reads back gpu_debug");
+  - `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/sbatch_rebind.sh:8` ("Perlmutter reports a GPU job's debug QOS as gpu_debug").
+- **What checks each side:** the login's readback regex (`gpu_debug|gpu_debug_…`) and the job's own guard
+  (`sbatch_e_witness.sh:59-60`) check the READBACK, so they keep `gpu_debug`. The tests fake sbatch, so they cannot
+  prove a request is accepted. `test_ew_fleet.py` asserts the exact argv (`-q debug` before the script) and that no
+  argument names `gpu_debug`.
+
+**Real-Slurm premise: srun under `--export=NIL`.**
+- **The rule:** a job submitted with `#SBATCH --export=NIL` has `SLURM_EXPORT_ENV=NIL` in its environment, and srun
+  reads that as its own `--export`. A step started without an explicit `--export` therefore gets no environment, so it
+  has no PATH and a bare `bash` cannot be found. The job's re-exec (`sbatch_e_witness.sh`, the `env -i` block) keeps
+  every `SLURM_*` name, so it keeps this one.
+- **What failed:** job 63414737's node record, the first srun step: "error: execve(): bash: No such file or directory",
+  "srun: error: nid001664: task 0: Exited with exit code 2" (`receipts/fetch-20261218T105637Z/root/e-witness-20261215/node.txt`).
+  The lane step uses the same SRUN, so it would have failed the same way.
+- **Precedents:**
+  - `nd-unfolding/sbatch_fs4_t0.sh:9` submits with `--export=ALL,HOME=…` and runs the same srun steps at `:92` and `:163`;
+  - `nd-unfolding/sbatch_pfb_s_rerun.sh:14` submits with `--export=NIL` and runs no srun.
+  - E was the first package to combine the two. The director's grep of main (D01) found 4 scripts with
+    `#SBATCH --export=NIL`, and only E uses srun.
+- **The fix:** SRUN carries `--export=ALL`. The explicit flag overrides `SLURM_EXPORT_ENV`, so each step inherits this
+  job's re-exec environment, which the lanes assume and the local tests' `SRUN=(env)` models. An absolute `/bin/bash`
+  alone would not do: the t0 lanes' `env -u …` inherits the step's environment, and would still lack HOME and PATH.
+- **What checks it:** the local tests cannot run srun. `test_e_witness.py`'s `SrunArgv` evaluates the Slurm branch's
+  SRUN line in bash and asserts its argv, `--export=ALL` included. It also asserts that the node record and the lane
+  step both run that SRUN and that nothing replaces it after the branch. Five mutants check these tests.
+
 The login checks the bound files against the deploy again in both modes. The products themselves are not fetched:
 `compare.json` holds their digests. `docs/orchestration/login-pins.txt` lists the connect as ACTIVE, so
 `check_login_pins.py` checks the SUMS rows against the blobs at each commit.
@@ -204,18 +285,22 @@ The login checks the bound files against the deploy again in both modes. The pro
 ```
 cd <this dir>
 /home/agent/miniconda3/bin/python3 -B make_e_witness.py --check          # OK: pins.json
-/home/agent/miniconda3/bin/python3 -B test_e_witness.py                  # Ran 56 ... OK, 0 skipped
-/home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --validate    # 93 of 93 apply exactly once
+/home/agent/miniconda3/bin/python3 -B test_e_witness.py                  # Ran 59 ... OK, 0 skipped
+/home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --validate    # 100 of 100 apply exactly once
 /home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --head <40-hex>   # under an ops slot only
 /home/agent/miniconda3/bin/python3 -B make_ew_fleet.py --check            # OK (5 bound files)
-/home/agent/miniconda3/bin/python3 -B test_ew_fleet.py                    # Ran 48 ... OK, 0 skipped (Linux)
-/home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --validate      # 74 of 74 apply exactly once
+/home/agent/miniconda3/bin/python3 -B test_ew_fleet.py                    # Ran 49 ... OK, 0 skipped (Linux)
+/home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --validate      # 77 of 77 apply exactly once
 /home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --head <40-hex>   # under an ops slot only
 ```
 
 Mutant receipts (fleet, serial, nice 19, under ops slots):
 
 Run 1 (ffbce7bd, 2026-12-15 03:02-03:21Z, ops GO-combined): `mutants-run1-e.txt` 67/69 killed, `mutants-run1-fleet.txt` 67/74 killed, `mutants-run1-arm.txt` the arm log. The 9 survivors were test gaps, fixed in the tests of the commit after ffbce7bd (job guards now assert their own message; the stdin test's stub was `cat` under `env -i PATH=$JPATH`, not found, so it read nothing). Run 2 (4e3f49e9, 06:33-06:35Z, ops GO, scoped `--only` to the 9): `mutants-run2-e.txt` 2/2 killed, `mutants-run2-fleet.txt` 7/7 killed, `mutants-run2-arm.txt`; each killed by the test written for it. Totals: 69/69 and 74/74. LR's owner read (2026-12-15, at e43b64d9) asked for one MAJOR and two MINOR fixes, all taken in the commit after e43b64d9, with 24 new mutants (93 in all). Run 3 (89fd1dee, 08:54-09:11Z, ops GO): `mutants-run3-e.txt` 92/93 killed, `mutants-run3-fleet-baseline.txt` the driver baseline (48 = 48, no driver code changed), `mutants-run3-arm.txt`. The survivor `node-e1-after` (node.txt's e1 record without the exports after the setup) was a test gap: `env -i` already set PYTHONNOUSERSITE, so `user_site False` showed with or without the re-export. The fixture setup now unsets PYTHONNOUSERSITE, as a site setup might, so only the re-export brings it back. Test-only. Run 4 (1fb56840, 11:32-11:33Z, ops GO, `--only node-e1-after` after the baseline, census 56 = 56): `mutants-run4-e.txt` 1/1 killed by test_each_lane_runs_under_its_references_environment, `mutants-run4-arm.txt`. Totals: job 93/93, driver 74/74.
+
+Run 5 (882c409d, 2026-12-18 09:54:13-09:55:24Z, dev-scale per ops, `--only qos-dropped,qos-gpu-debug,qos-after-script`): `mutants-run5-fleet-qos.txt` baseline 49 = 49 PASS, 3/3 killed, each by test_no_sbatch_argument_requests_gpu_debug and test_submit_sends_the_job_and_reads_it_back (DIR-RULING-EW-QOS-B-1218). Driver total 77/77.
+
+Run 6 (47546ad7, 2026-12-18 11:13-11:16Z, dev-scale, `--only srun-export-dropped,srun-export-nil,lane-step-bare-srun,node-step-bare-srun,srun-replaced,revision-dropped,revision-one-pin`): `mutants-run6-srun.txt` baseline 59 = 59 PASS, 7/7 killed (DIR-RULING-EW-SRUN-EXPORT-1218). Job total 100/100.
 
 LR's three planted-meta refusals and the mutants that each one kills:
 - an extra E1 root leaf: `roots-e1-any`;
@@ -225,7 +310,13 @@ LR's three planted-meta refusals and the mutants that each one kills:
 Each refusal runs as a unit test (`RootLeaves`) and end to end (`PreEndToEnd`). The equivalent mutants left out are
 listed, with the reason for each, at the top of `MUTANTS` in `mutants_e_witness.py`.
 
-## Not yet
+## Done and waiting
 
-- cov2d's acceptance of the three token families and of `ew_witness` as a job family.
-- The W and stage directories on pscratch, and the M deploy. Creating them is a NERSC action, so it waits for the GO.
+- **Done:**
+  - cov2d accepted the three token families and `ew_witness` as a job family on 2026-12-15;
+  - the M deploy and the stage were created on 2026-12-15 (see STATUS).
+- **Waiting:**
+  - cov2d's fence r2.3 for the new pins (deploy, submit and fetch);
+  - the DEPLOY at the new M (`e-witness-20261218-deploy` and `-stage`);
+  - the SUBMIT, which creates W (`/pscratch/sd/j/josephrb/e-witness-20261218`);
+  - then the FETCH, which needs its own GO and window (families `-`), and the verdict.
