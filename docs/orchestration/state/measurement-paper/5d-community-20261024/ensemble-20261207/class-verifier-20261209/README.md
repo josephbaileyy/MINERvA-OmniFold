@@ -482,6 +482,19 @@ MINORs. Fixed, each with a STOP test (red at `dea16d26`) and mutants:
 - the caller's namespace copied with `copy.copy`, so class attributes are kept (B61, B62).
 The witness product is read at the path the release `check_witness` binds. It confirmed the other fixes closed.
 
+**Run 8** (the hub VM, `vm_campaign_fleet.sh run ce221379… r139b-mut-10`, `mutants_class_verify.py --jobs 4 --only`
+the 126 R and B mutants, runner `714a588d`, at `ce221379`; `mutants-class-verify-run8.txt`; DIR-OK-CLASSVERIFY-B-MUTRUNNER-3):
+baseline PASS (79 + 97 tests; the one skip as in run 7), 125 of 126 killed, 0 unapplied. **B56 SURVIVED** ("R4: a dotted
+relative argv input accepted"). It is not equivalent: `ensemble_common.match_input` normalizes, so a recorded absolute
+key that keeps a `..` component passes it. Without the `..` clause, a relative `../` argv value then matches that key's
+suffix. STOP test: `B_InputsBindTheArgv.test_a_dotted_relative_argv_input_fails_even_against_a_dotted_recorded_key`.
+Checked in memory at `ce221379`'s module with B56 applied, it fails (1 failure), and without B56 it passes. B56 is re-run
+at the new head (run 9).
+
+**Run 9** (the hub VM, `vm_campaign_fleet.sh run 447fa786… r139b-mut-11`, `--jobs 1 --only B56`, runner `714a588d`, at
+`447fa786`; `mutants-class-verify-run9.txt`): baseline PASS (79 + 98 tests, the one skip as before), and B56 killed by
+the new STOP test. With run 8, all 126 R and B mutants are killed.
+
 **Caller obligations** (the director, DIR-OK-CLASSVERIFY-B-MUTRUNNER-2: by design, with owners):
 - **The roster pin.** `--expect-roster-sha256` must be limitation-resolver's frozen MS139 roster, `eb57f824…`, in
   the MS139 class-verdict launch package. A digest of whatever roster is staged proves nothing (read 1, item 1.2).
@@ -568,6 +581,11 @@ verifier (rc 0, the gap); against this one its gap assertion fails with `3 != 0`
 Mutants V96-V138 are one per new check line (V127-V133 for read 1, V134-V138 for the LL5D modes). V92 is re-anchored
 to the one-run block, which now ends in the witness bind; V66 and V103 are re-anchored to the mode lines. All 264 apply
 exactly once and parse.
+
+**Run 10** (the hub VM, `vm_campaign_fleet.sh run f904d4c4… bgap-mut-3`, `mutants_class_verify.py --jobs 4`, all
+mutants, runner `c2c2bd51`, at `f904d4c4`; `mutants-class-verify-run10.txt`; DIR-OK-RELEASE-BGAP-MUTRUNNER-3): baseline
+PASS (95 + 99 tests; the one roster139 skip), 264 of 264 killed, 0 survived or unapplied, 6678 s. The merge of main
+after it changed neither the verifier nor the runner.
 
 **Read 1** (codex-school, gpt-6.2-sol, high, at `b07ffa70`; `read-release-bgap-1/`), the one HIGH read: NOT-READY.
 `DISPOSITIONS.txt` answers each finding. The BLOCKER is the director's fail-closed rollout (by design: no (B) verdict

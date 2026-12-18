@@ -84,15 +84,21 @@ class Launcher(unittest.TestCase):
   [ "${{T_DATEFAIL_AT:-}}" = "$n" ] && exit 1 ;; esac
 exec /bin/date "$@"''')
         fake_bin(self.d, "ssh", f'printf "%s\\n" "$*" >> {self.d}/ssh.log; cat > {self.d}/stdin\n'
+                                f'[ -z "${{T_SOUT:-}}" ] || printf "%b" "$T_SOUT"\n'
                                 f'[ -n "${{T_SSH_RO:-}}" ] && chmod 500 {self.d}/out/*/; exit ${{T_RC:-0}}')
+        self.log = self.d / "EAV139_LOG.txt"
+        self.log.write_text("63364202 1800 eav139_order3\n")
         self.sha = sha((self.pkg / "connect_f0.sh").read_bytes())
 
     def tearDown(self):
         shutil.rmtree(self.d)
 
     def go(self, *args, **env):
-        e = {k: v for k, v in os.environ.items() if k not in ("EAV139_EXEMPT_JOBS", "ENS_DRY_RUN")}
-        e.update(PATH=f"{self.d}/bin:" + os.environ["PATH"], **env)
+        e = {k: v for k, v in os.environ.items() if k not in ("EAV139_EXEMPT_JOBS", "ENS_DRY_RUN", "EAV139_LOG")}
+        e.update(PATH=f"{self.d}/bin:" + os.environ["PATH"], EAV139_LOG=str(self.log))
+        e.update(**env)
+        if e["EAV139_LOG"] is None:
+            del e["EAV139_LOG"]
         return subprocess.run(["bash", str(self.pkg / "connect_f0.sh"), *args], capture_output=True, text=True,
                               env=e, timeout=60, stdin=subprocess.DEVNULL)
 
@@ -146,6 +152,56 @@ exec /bin/date "$@"''')
                 line = (self.d / "ssh.log").read_text().splitlines()[-1]
                 self.assertTrue(line.endswith(f"saul.nersc.gov exec timeout -k 150 3000 nice -n 19 bash -s {M} smoke {BANKV} {sent} gpu"), line)
                 time.sleep(1.1)
+
+    def test_the_submission_log_is_required_where_jobs_are_submitted(self):
+        # DIR-RULING-EAV139-LOG-POT-1218: smoke, packsmoke and submit need EAV139_LOG, checked before any connect
+        (self.d / "link.txt").symlink_to(self.log)
+        for mode in (("smoke", M, BANKV, "gpu"), ("packsmoke", M, BANKV, "gpu"), ("submit", M, BANKV, PARAMS)):
+            for bad in (None, "", "rel/log.txt", str(self.d / "nope.txt"), str(self.d / "link.txt"), str(self.d)):
+                with self.subTest(mode=mode[0], log=bad):
+                    r = self.go(self.sha, TOK, *mode, "--check-only", EAV139_LOG=bad)
+                    self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+                    self.assertIn("EAV139_LOG", r.stdout)
+        for mode in (("postfetch", M), ("fetch", PWN)):              # nothing submitted: no log needed
+            with self.subTest(mode=mode[0]):
+                self.assertEqual(self.go(self.sha, TOK, *mode, "--check-only", EAV139_LOG=None).returncode, 0)
+        self.assertFalse((self.d / "ssh.log").exists())
+
+    def test_every_job_the_login_reports_is_logged_once(self):
+        out = ("x\\nEAV139-LOG 63400001 3300 eav139_f0s_gpu\\nsbatch said ok\\n"
+               "EAV139-LOG 63400002 3300 eav139_f0s_cpu\\nEAV139-LOG 63364202 1800 eav139_order3_never\\n")
+        before = self.log.read_text()
+        r = self.go(self.sha, TOK, "smoke", M, BANKV, "gpu", T_SOUT=out.replace("eav139_order3_never", "eav139_f0k_gpu"))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("eav139-log: 3 job(s) appended", r.stdout)
+        self.assertEqual(self.log.read_text(), before + "63400001 3300 eav139_f0s_gpu\n"
+                         "63400002 3300 eav139_f0s_cpu\n63364202 1800 eav139_f0k_gpu\n")
+        time.sleep(1.1)
+        mid = self.log.read_text()                               # the same lines again: nothing appended twice
+        r = self.go(self.sha, TOK, "smoke", M, BANKV, "gpu", T_SOUT=out.replace("eav139_order3_never", "eav139_f0k_gpu"))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("eav139-log: 0 job(s) appended", r.stdout)
+        self.assertEqual(self.log.read_text(), mid)
+
+    def test_a_failed_step_still_logs_its_jobs(self):
+        # a STOP after an sbatch: the step's rc is kept, the job is logged first
+        r = self.go(self.sha, TOK, "submit", M, BANKV, PARAMS, T_RC="2",
+                    T_SOUT="EAV139-LOG 63400009 33300 eav139_f0p_gpu_001\\nSTOP x\\n")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertTrue(self.log.read_text().endswith("63400009 33300 eav139_f0p_gpu_001\n"))
+
+    def test_a_malformed_log_line_refuses_and_appends_nothing(self):
+        before = self.log.read_text()
+        for i, line in enumerate(("EAV139-LOG 63400001 3300 eav139_order3", "EAV139-LOG 6340x 3300 eav139_f0s_gpu",
+                                  "EAV139-LOG 63400001 eav139_f0s_gpu", "EAV139-LOG 63400001 3300 eav139_f0s_gpu extra", "EAV139-LOG 63400001 3300 eav139_f0p_gpu_01",
+                                  "EAV139-LOG 63400001 3300 other_f0s_gpu", "EAV139-LOGX 1 2 eav139_f0s_gpu")):
+            with self.subTest(line=line):
+                time.sleep(1.1)
+                r = self.go(self.sha, TOK, "smoke", M, BANKV, "gpu",
+                            T_SOUT="EAV139-LOG 63400002 3300 eav139_f0k_cpu\\n" + line + "\\n")
+                self.assertEqual(r.returncode, 7, r.stdout + r.stderr)
+                self.assertIn("malformed EAV139-LOG", r.stdout)
+                self.assertEqual(self.log.read_text(), before)
 
     def test_an_inherited_dry_run_switch_refuses(self):
         for v in ("1", "", "0"):

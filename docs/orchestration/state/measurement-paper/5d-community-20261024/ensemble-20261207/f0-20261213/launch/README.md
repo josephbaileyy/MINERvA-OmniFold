@@ -25,13 +25,15 @@ list `EAV139_EXEMPT_JOBS`.
   `resolve_producers.py`, commit `tables/f0-producers.json`, regenerate, new M.
 - **smoke <pool>** (step 3). Runs the census (`f0_gates.py preflight`; `census.json` + `census.sha256`, both 0444),
   then ONE leg of the smoke from `f0_gates.py smoke`: the smoke member on the named pool. The director (2026-12-15):
-  the GPU leg runs first; the CPU leg (on a GPU node: Joseph has no new m3246 CPU) only if the GPU leg fails.
+  the GPU leg runs first; the CPU leg (on a GPU node: Joseph has no new m3246 CPU) only if the GPU leg fails. Both
+  legs are `-C gpu -A m3246_g` (DIR-RULING-F0-CPU-LEG-POOL-1217), so the CPU leg runs the same argv on the same node
+  type: in effect a retry.
 - **packsmoke <pool>** (step 3). The census, then one debug node running a full pack (`f0_gates.py packsmoke`,
-  `../gates/sbatch_f0_pack.sh`): the smoke member plus the next f0r4 members, K = 2 on GPU, 4 on CPU.
+  `../gates/sbatch_f0_pack.sh`): the smoke member plus the next f0r4 members of its group (f0r4-1), K = 2, GPU only (a cpu packsmoke is refused).
 - **submit <PARAMS>** (step 4). The census, then every line of `f0_gates.py production` for the committed
   `f0-step4-params/2` file PARAMS (pool, pack K, whole-minute time limit, need_kib, and the committed packed-smoke
   verdict `f0-packsmoke-verdict/1` it pins by sha256), checked against its sha256: all 222 members, packed K per node
-  (cpu K=4: 56 jobs; gpu K=2: 111). The wall bound is not declared: `f0_gates.py` derives it from the verdict's
+  (gpu only, never two producer groups in one job; K=2: 111 jobs, K=1: 222; PARAMS may not select CPU nodes, Joseph 12-15). The wall bound is not declared: `f0_gates.py` derives it from the verdict's
   measured member walls (PASS, this pool, the full pack), and the time limit must be at least 1.5 × the largest.
   PARAMS, the verdict and the bank verdict are read as blobs of M (`git ls-tree`: a regular file in M's tree), never
   as files the checkout left. The verdict's `fetch` (`<commit>:<path>`, the packed smoke's committed fetch) is read as
@@ -43,12 +45,11 @@ list `EAV139_EXEMPT_JOBS`.
   director ruling first.
 - What every submitting mode shares:
   - The mode's node-h ceiling, exactly (integer job-seconds / 3600: 900/3600 for a smoke; jobs × time limit for
-    submit), must be at most half the balance of the mode's own pool's account (m3246 or m3246_g); the other pool is
-    not read.
+    submit), must be at most half the m3246_g balance; m3246 CPU is not read (every line is on a GPU node).
   - pscratch headroom (exactly one nine-field `/pscratch` row of `lfs quota`: used, quota, hard limit, files, file
     quota and file limit integers, used and files with Lustre's `*` when over, each hard limit at least its quota, the
     two grace fields `-` or a duration: read 4 finding 10) must hold the mode's
-    need: 10 GiB × (1 + the members the line runs) for smoke (20 GiB) and packsmoke (cpu 50 GiB, gpu 30 GiB), or
+    need: 10 GiB × (1 + the members the line runs) for smoke (20 GiB) and packsmoke (30 GiB), or
     PARAMS' need_kib. The PW is owner-only (umask 077).
   - Both job scripts (`sbatch_f0_member.sh`, `sbatch_f0_pack.sh`) are copied and checked against their bound digests.
   - **The plan** (read 4 finding 2). `f0_gates.py`'s output is written once to `job/plan.json` (0444); its sha256 is
@@ -58,15 +59,26 @@ list `EAV139_EXEMPT_JOBS`.
     <producer>` then the pack's pool and members (or the member and its pool); a submit plan must run every table
     member exactly once.
   - Each filled line must pass `f0_gates.py sbatch`, and its name must be the mode's: `eav139_f0s_<pool>`,
-    `eav139_f0k_<pool>` or `eav139_f0p_<pool>_<NNN>`. A submit line must carry its class's producer commit.
+    `eav139_f0k_<pool>` or `eav139_f0p_<pool>_<NNN>`. A submit line must carry its producer GROUP's commit (`job/jobs.tsv`: k, name, class, group).
+    Each `jobs.tsv` row's k must be its position (`000`, `001`, ...), so a repeated or skipped row STOPs before any
+    sbatch and no pack is submitted twice (read 1 of 7aef9bc9, finding 2).
   - Every line is submitted HELD (`--hold`) from the argv checked above, kept in memory (never re-read from its
     file); `logs/submit-journal.txt` gets `intent <name>` before each sbatch and `held <id> <name>` after it, and
     `jobids.txt` gets `<id> <name>`. Each job is then read back: one record whose JobId is exactly the id, each of
     JobId, JobName, JobState, Reason, Account, QOS, TimeLimit and NumNodes exactly once (read 4 finding 5), PENDING
-    and held (JobHeldUser), name, account, the pool's QOS form (cpu: debug, or regular with a digit suffix, as the
-    receipts read it back: `regular_1`; gpu: also gpu_debug or gpu_regular), its time limit, one node, not an array.
-    Features is recorded, not gated (the account binds the pool; `../gates/nersc-policy-excerpt.txt`). Only then ONE
-    `scontrol release` of every id.
+    and held (JobHeldUser), name, account m3246_g, the QOS form `gpu_<qos>` (both legs run on a GPU node:
+    DIR-RULING-F0-CPU-LEG-POOL-1217; gpu_debug as ll5d-launch-run-20261213 `debug-20261213T092550Z/s.out` reads it
+    back, gpu_regular as refree-leg-20261210 `receipts/submit-20261211T133825Z/s.out`), its time limit, one node, not
+    an array, and exactly one Features field equal to `gpu` or `gpu&a100` (fs4-t0-fleet-20261214
+    `receipts/smoke-20261217T133037Z/s.out.txt`; read 1 of 7aef9bc9, finding 8). Only then ONE `scontrol release` of
+    every id.
+  - **The submission log** (DIR-RULING-EAV139-LOG-POT-1218). The moment sbatch returns an id the login prints
+    `EAV139-LOG <id> <time limit s> <name>`; the cancel prints one more for a job it finds under the run's names whose
+    sbatch reply was lost. `connect_f0.sh` needs `EAV139_LOG` (the eav139 submission log, an existing writable regular
+    file, not a link) for smoke, packsmoke and submit, checked before it connects; after the step, whatever its rc, it
+    appends exactly those lines to the log as `<id> <s> <name>`, once each (a row already there is skipped), names
+    matching `login_f0.sh`'s NAME_RE. A malformed line or a failed append exits 7: log the jobs by hand before any
+    connect, as the next eav139 fence refuses an unlogged `eav139_` job.
   - **Deadlines** (read 4 finding 4). Every Slurm, iris and lfs call runs under `timeout -k 5`: queries 20 s, sbatch,
     release, sacct, iris and lfs 60 s, each KILLed 5 s after its TERM.
   - **Cancel.** Any way out after the first sbatch but the final exit 0 cancels the run, bounded: one `squeue` of the

@@ -8,7 +8,10 @@ The chain, in order: the bound files -> ll5d_login.sh's heredoc (the deploy's bl
 job script) -> ll5d_login.sh's and ll5d_fetch.sh's sha256 in connect_ll5d.sh -> the launcher's sha256 in the GO.
 BOUND: the job script, the driver and its member step, the table generator, the reference fetcher, the plan, the
 committed tables (SHA256SUMS, rerun-manifest.tsv, fix-files.json, set new's new-inputs.json and new-roster.tsv), the two pilot modules the driver and fetcher import, every
-``nd-unfolding/ensemble/*.py`` but its tests, the capture's ``ess_capture.py`` and ``evw5d.py``, and ``setup_salloc_env.sh``.
+``nd-unfolding/ensemble/*.py`` but its tests and the NOT_DEPLOYED files, the capture's ``ess_capture.py`` and ``evw5d.py``,
+and ``setup_salloc_env.sh``.
+NOT_DEPLOYED (DIR-RULING-SETNEW-FIX-C-1218): files under the deployed directories that the deploy must NOT hold; each
+must be negated, as ``!/<path>``, in sparse-paths.txt, and no other path may be negated there (a SystemExit otherwise).
 Every digest is computed here from the bytes; none is typed.
 """
 from __future__ import annotations
@@ -29,6 +32,16 @@ PILOT = (HERE.parent / "pilot-20261208").relative_to(REPO).as_posix()
 LOGIN, FETCH, CONNECT = HERE / "ll5d_login.sh", HERE / "ll5d_fetch.sh", HERE / "connect_ll5d.sh"
 BEGIN = "cat > \"$PW/bound.sha256\" <<'SUMS'\n"
 END = "SUMS\n# --- end BOUND\n"
+# arrays-a's fix validation (#2143), added after RS5's validation deploy 0f3aa74f: fixval_code_digests() globs the
+# deployed fixval/, so holding it fails set new's C-SAMECODE (fixval_core.py:427; smoke 63407255, 2026-12-18).
+NOT_DEPLOYED = ("nd-unfolding/ensemble/fixval/ens_data_fix.py",)
+
+
+def check_not_deployed() -> None:
+    negated = sorted(l[2:] for l in (HERE / "sparse-paths.txt").read_text().splitlines() if l.startswith("!/")
+                     and not l.endswith("/"))
+    if negated != sorted(NOT_DEPLOYED):
+        raise SystemExit(f"fill_ll5d_pins: sparse-paths.txt negates files {negated}, NOT_DEPLOYED is {sorted(NOT_DEPLOYED)}")
 
 
 def bound_files() -> list[str]:
@@ -40,7 +53,8 @@ def bound_files() -> list[str]:
     pilot = [f"{PILOT}/run_pilot.py", f"{PILOT}/pilot_refs.py"]
     wrappers = sorted(p.relative_to(REPO).as_posix() for p in (*(REPO / "nd-unfolding/ensemble").glob("*.py"),
                                                                *(REPO / "nd-unfolding/ensemble/fixval").glob("*.py"))
-                      if not p.name.startswith("test_"))
+                      if not p.name.startswith("test_") and p.relative_to(REPO).as_posix() not in NOT_DEPLOYED)
+    check_not_deployed()
     rest = ["nd-unfolding/ess_e/ess_capture.py", "nd-unfolding/evw5d/evw5d.py", "setup_salloc_env.sh"]
     files = sorted({*own, *pilot, *wrappers, *rest})
     missing = [f for f in files if not (REPO / f).is_file()]

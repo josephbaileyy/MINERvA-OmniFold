@@ -1452,6 +1452,19 @@ class B_InputsBindTheArgv(BaseB):
         with self.assertRaisesRegex(v.Incomplete, "which its inputs do not record"):
             self.check(argv)
 
+    def test_a_dotted_relative_argv_input_fails_even_against_a_dotted_recorded_key(self):
+        """STOP (VM run r139b-mut-10, B56 SURVIVED at ce221379): match_input normalizes, so a recorded absolute key
+        that keeps a ".." component passes it, and without the ".." clause a relative "../" argv value would match that
+        key's suffix. The clause must refuse it."""
+        key = next(k for k in self.good["inputs"] if "of_inputs" in k)
+        self.assertTrue(key.startswith("/pscratch/sd/j/josephrb/"), key)
+        dotted = key.replace("/pscratch/sd/j/josephrb/", "/pscratch/sd/j/josephrb/x/../", 1)
+        inputs = {(dotted if k == key else k): d for k, d in self.good["inputs"].items()}
+        self.check(self.argv, {k: d for k, d in inputs.items()} | {key: self.good["inputs"][key]})   # sanity: keys pass
+        argv = [x.replace("/pscratch/sd/j/josephrb/", "../") if "of_inputs" in x else x for x in self.argv]
+        with self.assertRaisesRegex(v.Incomplete, "which its inputs do not record"):
+            self.check(argv, inputs)
+
     def test_the_opt_equals_form_is_read_as_its_value(self):
         argv = list(self.argv)
         i = argv.index("--npz")

@@ -2061,9 +2061,10 @@ AUDIT1_CLAIMS = (
      lambda d, s: _a1_genie(d)),
     ("audit 1 item 13: E_avail is the visible recoil energy of protons, pions and photons (sec2_datasets.tex's definition)",
      "records_r13_sec5.tex", "estimates the visible recoil energy carried by protons, pions, and photons (Sec.",
-     # trim round 2026-12-08: Sec. 2's definition now reads "...carried by protons, pions, and photons."
-     lambda d, s: "The available energy is the part of the hadronic energy carried by protons, pions, and photons."
-     in text("sec2_datasets.tex", s)),
+     # trim round 2026-12-08: Sec. 2's definition read "...carried by protons, pions, and photons."
+     # Ben's review round 2026-12-18 (Codex bcdd194, Joseph-approved 12-15): Sec. 2 now defines it term by term.
+     lambda d, s: "At truth level, we define $E_{\\mathrm{avail}}$ as the sum of proton kinetic energy, charged-pion "
+     "energy minus \\SI{135}{MeV}, and the full energy of neutral pions and photons:" in text("sec2_datasets.tex", s)),
 )
 
 
@@ -4102,8 +4103,10 @@ BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
 BEN_MARKER_FILE = "sec2_datasets.tex"
 BEN_FREEZE_PINS = {
     "sec_intro.tex": "a33e99bd65dc4e1a4a4179addac753a8eb0918ff4565b940bd66484ad5fed9fd",
-    "sec2_datasets.tex": "f3bc2b9f466fc340fe08acbb5771f5584e64131c4b495d445a1d015550656d44",
-    "main_note.tex": "7da12fee4ee563114e891d15c748bfd14ed22b9375abf151ccaef2a2a7aaafb9",
+    # Re-pinned 2026-12-18 (Ben's review round: Ben 68f0720, Codex 2e52bc6/bcdd194/cbc965cf, Joseph's \\jrb replies;
+    # Joseph approved integration 2026-12-15). Was f3bc2b9f (sec2) and 7da12fee (main_note).
+    "sec2_datasets.tex": "734442efe18946f0d5948ff72747458b31e0cec3008513524515657490e42442",
+    "main_note.tex": "ee9fdd62192ceabd3c8317eea11f418a9240b1b8a0f4e7b0f921b7596f465a0d",
 }
 
 
@@ -5221,7 +5224,9 @@ def _g1_v3(d: dict, s: dict[str, str]) -> bool:
 def _g1_prior(d: dict, s: dict[str, str]) -> bool:
     """The coverage tests' truth is a held-out GENIE v3 tune and the prior stays Tune v1 (Sec. 2.1's own words; the Sec. 4
     sentence that said it, rewritten 2026-12-08, is kept verbatim in records_r12_sec4.tex)."""
-    return ("The coverage tests use two further models as truths, with the prior still Tune~v1"
+    # Ben's review round 2026-12-18 (Codex bcdd194, Joseph-approved 12-15): was "The coverage tests use two further
+    # models as truths, with the prior still Tune~v1".
+    return ("In each test, the held-out tune provides the truth and Tune~v1 remains the starting simulation."
             in text("sec2_datasets.tex", s)
             and "the simulated truth is a held-out GENIE v3 tune and the prior stays MINERvA Tune v1"
             in text("records_r12_sec4.tex", s))
@@ -6279,8 +6284,9 @@ S5R_CLAIMS = (
      "uncertainty. Dividing by the flux integral of Ref.~\\cite{MINERvA:2021owq} instead of ours would bring the ratio to "
      "0.998.", lambda s: _n2_ratio(n12(), s)),
     ("S5R-4 Sec. 5.1: no tested construction reproduces 6.32e-8, so the 1.2% stays unexplained (R9-6, R9-7's record)",
-     "None of the flux constructions we tested (Sec.~\\ref{sec:minerva-data}) reproduces the quoted value, so the $1.2\\%$ "
-     "itself remains unexplained.", lambda s: _r9_none_rounds(s) and _r9_gap(s)),
+     # Ben's review round 2026-12-18 (Codex bcdd194, Joseph-approved 12-15): was "None of the flux constructions we
+     # tested (Sec.~\\ref{sec:minerva-data}) reproduces the quoted value, so the $1.2\\%$ itself remains unexplained."
+     "The origin of the $1.2\\%$ difference remains unclear.", lambda s: _r9_none_rounds(s) and _r9_gap(s)),
     ("S5R-5 Sec. 5.1: IBU closer to Ref. [7] than our result, D_IBU_0 < D_ER_0 (OOFVC score.json, as the macros print)",
      "It is also closer to Ref.~\\cite{MINERvA:2021owq}, with a distance per bin of \\fvval{c2c1-dibu} under the full "
      "published covariance, against \\fvval{c2c1-der} for our result.", lambda s: _s5r_oofvc_closer(oofvc(), s)),
@@ -7084,7 +7090,8 @@ def _r9_self_test(base: dict[str, str]) -> tuple[int, bool]:
             ("6", "records_r13_sec5.tex", "None of the flux constructions we tested gives", "One of the flux constructions we tested gives"),
             ("7", "records_r13_sec5.tex", "These tests leave the $1.2\\%$ gap unexplained.", "These tests explain the $1.2\\%$ gap."),
             # Sec. 5 rewrite 2026-12-08: the absence list reads the note body, so the planted phrase follows the new sentence there
-            ("GONE", "sec5_xsec.tex", "so the $1.2\\%$ itself remains unexplained.", "so the $1.2\\%$ itself remains unexplained. About a third of the difference comes from the flux constraint."),
+            # Ben's review round 2026-12-18: the Sec. 5.1 sentence now reads "The origin of the $1.2\\%$ difference remains unclear."
+            ("GONE", "sec5_xsec.tex", "The origin of the $1.2\\%$ difference remains unclear.", "The origin of the $1.2\\%$ difference remains unclear. About a third of the difference comes from the flux constraint."),
             ("1", bib, "title   = {{Neutrino flux predictions for the NuMI beam}}", "title   = {{Neutrino flux predictions for the BNB}}"),
             ("3", bib, "eprint  = {1906.00111}", "eprint  = {1906.00112}"),
             ("3", "records_r11_trim.tex", "The exposure was taken with forward horn current.", "The exposure was taken with reverse horn current.")):
@@ -7668,7 +7675,7 @@ def _s5r_self_test(base: dict[str, str]) -> tuple[int, bool]:
               ("S5R-2", S5, "about a fifth of either", "about a half of either"),
               ("S5R-3", S5, "within that value's $3.9\\%$ uncertainty", "within that value's $1.9\\%$ uncertainty"),
               ("S5R-3", S5, "would bring the ratio to 0.998.", "would bring the ratio to 0.988."),
-              ("S5R-4", S5, "so the $1.2\\%$ itself remains unexplained", "so the $1.2\\%$ itself is explained"),
+              ("S5R-4", S5, "The origin of the $1.2\\%$ difference remains unclear", "The origin of the $1.2\\%$ difference is clear"),
               ("S5R-5", S5, "It is also closer to Ref.", "It is also further from Ref."),
               ("S5R-6", S5, "events as signal.", "events as background."),
               ("S5R-7", S5, "brings IBU closer still but moves our result further away",
@@ -9114,9 +9121,9 @@ def self_test() -> int:
     c, o = _absent_self_test(base, AUDIT1_ABSENT, "audit 1")
     caught += c; ok = ok and o
     trial = dict(base)
-    # trim round 2026-12-08: Sec. 2's definition now reads "...carried by protons, pions, and photons."
-    trial["sec2_datasets.tex"] = base["sec2_datasets.tex"].replace("hadronic energy carried by protons, pions, and photons.",
-                                                               "hadronic energy carried by protons, neutrons, pions, and photons.")
+    # Ben's review round 2026-12-18: Sec. 2 defines E_avail term by term; the plant adds neutrons to it.
+    trial["sec2_datasets.tex"] = base["sec2_datasets.tex"].replace("and the full energy of neutral pions and photons:",
+                                                               "and the full energy of neutrons, neutral pions and photons:")
     if trial["sec2_datasets.tex"] == base["sec2_datasets.tex"] or dict((r[0], r[1]) for r in evaluate(trial))[AUDIT1_CLAIMS[6][0]]:
         print("  NOT CAUGHT  audit 1: sec2's definition changed"); ok = False
     else:

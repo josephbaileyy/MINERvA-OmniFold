@@ -190,7 +190,7 @@ def pre(a, pins: dict, rec: dict) -> dict:
     """Fills ``rec`` step by step, so a stop keeps the steps that passed (and step 4's places when it fails)."""
     rec["steps"] = []
     M, _ = load_compare(a.nd, pins)
-    rows = {**{tid: {**r, "deploy": a.deploy_t0} for tid, r in pins["t0"]["rows"].items()},
+    rows = {**{tid: {**r, "deploy": a.deploy_t0, "deploy_pin": pins["t0"]["pin"]} for tid, r in pins["t0"]["rows"].items()},
             "E1_-": {**pins["e1"], "deploy": a.deploy_e1, "deploy_pin": pins["e1"]["pin"]}}
     # 1. deploys
     for d, pin in ((a.deploy_t0, pins["t0"]["pin"]), (a.deploy_e1, pins["e1"]["pin"])):
@@ -220,7 +220,10 @@ def pre(a, pins: dict, rec: dict) -> dict:
             got = hashlib.sha256((Path(r["deploy"]) / rel).read_bytes()).hexdigest()
             if got != digest:
                 raise Stop(f"{tid}: {rel} at {r['deploy']} is {got}, the reference recorded {digest}")
-            matched[key] = {"file": rel, "sha256": digest}
+            # the deploy is at deploy_pin (step 1), so the pair pins a git object: with `revision` the repo's
+            # hash-binding check verifies it by `git show <revision>:<file>`, not against today's worktree (the
+            # 2026-12-18 fetch's pre.json, OMITTED.txt; DIR-RULING-EW-SRUN-EXPORT-1218 (5))
+            matched[key] = {"file": rel, "sha256": digest, "revision": r["deploy_pin"]}
         ident[tid] = matched
     rec["steps"].append({"step": 3, "ok": True, "code_identity": ident})
     # 4. root leaves
