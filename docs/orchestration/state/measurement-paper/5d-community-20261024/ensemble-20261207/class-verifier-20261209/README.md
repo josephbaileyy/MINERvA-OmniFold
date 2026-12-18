@@ -654,5 +654,5 @@ a release product, so C-NOREF would refuse it. **Owed (D02, owner fs4-readout):*
 set-new production fetch, due at that fetch's commit + 4 h (the director, 2026-12-18).
 
 **Mutants.** `mutants_class_verify.py` gains F1 to F56, one per check line of the new module. An F mutant runs
-`test_class_verify_fixfree.py` only, and the baseline runs all three suites. All 320 mutants apply exactly once and
+`test_class_verify_fixfree.py` only, and the baseline runs all three suites. In the runner's mirror (this package alone) `RealInputs` skips, as roster139's real-roster tests do; the F mutants of R1 are killed by the synthetic roster tests. All 320 mutants apply exactly once and
 compile.

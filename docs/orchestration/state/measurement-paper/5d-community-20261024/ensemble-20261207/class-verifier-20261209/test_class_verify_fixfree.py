@@ -678,6 +678,8 @@ class T6Repeat(BaseF):
         self.assertFalse(rep["C-REPEAT"]["pass"])
 
 
+@unittest.skipUnless((base.REPO / REAL_ROSTER).exists() and v.ROSTER.exists(),
+                     "the set-new or release roster is not at its repository path (a mutant mirror)")
 class RealInputs(unittest.TestCase):
     """The committed set-new roster against the real release roster, through the module's own reads."""
 

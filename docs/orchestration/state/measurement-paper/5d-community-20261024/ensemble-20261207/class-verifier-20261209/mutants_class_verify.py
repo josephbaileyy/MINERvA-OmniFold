@@ -808,9 +808,9 @@ def mirror(root):
     return dst / REL
 
 
-def run(pkg, mutant=True, tests=TESTS + FTESTS):
-    """The test files (``tests``: the baseline runs all three; a V, R or B mutant the release and 139 suites, an F
-    mutant the FixFree suite); the mutant is killed if any fails. CLASSVER_MUTANT=1 (mutants only, never the baseline)
+def run(pkg, mutant=True, tests=TESTS):
+    """The test files (``tests``: the release and 139 suites by default, for a V, R or B mutant; the FixFree suite
+    for an F mutant; all three for the baseline); the mutant is killed if any fails. CLASSVER_MUTANT=1 (mutants only, never the baseline)
     skips the 139 suite's source-pin assertion, which any changed byte of ensemble_class_verify.py would trip
     (read 1 of the 139 mode: it credited every V mutant)."""
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
@@ -858,7 +858,7 @@ def main(argv=None):
     lines, survived = [f"HEAD {head.stdout.strip()} package porcelain=[{st.stdout.strip()}]{only}"], 0
     with tempfile.TemporaryDirectory(prefix="classver-mut-") as tmp:
         tmp = Path(tmp)
-        ok, info = run(mirror(tmp / "base"), mutant=False)
+        ok, info = run(mirror(tmp / "base"), mutant=False, tests=TESTS + FTESTS)
         lines.append(f"BASELINE {'PASS' if ok else 'FAIL'}  {info}")
         print(lines[-1], flush=True)
         if not ok:
