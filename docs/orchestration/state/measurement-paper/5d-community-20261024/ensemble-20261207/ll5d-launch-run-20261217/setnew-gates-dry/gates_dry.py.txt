@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Set-new gate dry run at a clean M'' checkout (ens-build, DIR-GO-LL5D-SETNEW-BIND-20261217).
+
+Calls the REAL run_ll5d_launch.check_plan(plan, "new", table, table_ref, wrapper) on the checkout's committed plan.json and
+the table regenerated at the login's COMMIT/PRODUCER. The only stub is debug_gate: the set-new debug receipt is step 2
+(produced AT M'' on NERSC), so it cannot exist yet; the stub records that it was called and with which set. Every other
+gate (ll5d_pilot_part, a3_binding, validation_pass with scratch=None, a2_binding, rerun_class_pass) runs unpatched.
+Then class_gate is called directly (real callee), and once more on a mutated verdict ref to show it refuses.
+
+    python3 -I -B gates_dry.py <wrapper checkout> <table ll5d-launch.json>
+"""
+import hashlib
+import json
+import sys
+from pathlib import Path
+from unittest import mock
+
+wrapper, table_path = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209"
+sys.path.insert(0, str(wrapper / PKG))
+import run_ll5d_launch as r  # noqa: E402
+
+print("module", r.__file__)
+head = r.deploy_head(wrapper)
+print("deploy_head", head)
+plan_raw = (wrapper / PKG / "plan.json").read_bytes()
+plan = json.loads(plan_raw)
+print("plan.json sha256", hashlib.sha256(plan_raw).hexdigest())
+traw = table_path.read_bytes()
+table = json.loads(traw)
+table_ref = {"path": str(table_path), "sha256": hashlib.sha256(traw).hexdigest()}
+print("table sha256", table_ref["sha256"])
+r.committed_table(wrapper, table_ref)
+print("committed_table OK (tables/SHA256SUMS names this table)")
+
+calls = []
+
+
+def stub_debug_gate(spec, wrapper_, which, *a, **k):
+    calls.append(which)
+    return {"pass": "NOT-RUN (step 2: the set-new debug receipt is produced at M'' on NERSC)"}
+
+
+with mock.patch.object(r, "debug_gate", stub_debug_gate):
+    out = r.check_plan(plan, "new", table, table_ref, wrapper, None, scratch=None, slurm=False)
+print("debug_gate stub calls", calls)
+print(json.dumps(out, indent=1, sort_keys=True, default=str))
+gates = out["gates"]
+real = {k: v for k, v in gates.items() if k != "debug_run"}
+assert sorted(real) == ["a2_binding", "a3_binding", "ll5d_pilot_part", "rerun_class_pass", "validation_pass"], sorted(real)
+assert all(v.get("pass") is True for v in real.values()), real
+print("ALL REAL GATES PASS for set new:", ", ".join(sorted(real)))
+
+ref = plan["gates"]["rerun_class_pass"]
+print("class_gate direct:", r.class_gate(ref, wrapper, table, table_ref))
+bad_tab = dict(table_ref, sha256="0" * 64)
+try:
+    r.class_gate(ref, wrapper, table, bad_tab)
+    print("class_gate on a wrong table: DID NOT REFUSE")
+    sys.exit(1)
+except r.Refused as e:
+    print("class_gate on a wrong table refuses:", e)
+try:
+    r.class_gate(dict(ref, sha256="f" * 64), wrapper, table, table_ref)
+    print("class_gate on a wrong verdict sha: DID NOT REFUSE")
+    sys.exit(1)
+except r.Refused as e:
+    print("class_gate on a wrong verdict sha refuses:", e)
+print("DRY-GATES PASS")

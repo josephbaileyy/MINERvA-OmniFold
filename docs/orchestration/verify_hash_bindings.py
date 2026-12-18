@@ -758,15 +758,24 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: rev-11 receipt fetch-r11-20261217T182447Z/out/order3-receipt.json.txt 51bd9dcd. The inventory without binding-2k's
 #: JSON is exactly main's 513 (digest fa787a8d). Power-tested: MISMATCH on each of the 5 tracked paths the package
 #: pins and on nothing else, rc 1 (binding-2k/binding-delta.txt).
-#: 516 -> 520, digest 6543654c -> b1a05cee (2026-12-18, ibu-chi: the periods139 landing). Against main's 516, 4 ADDED,
-#: all OK, nothing removed or repointed, each bound by the new tables/arrays-a-periods139.json: its rosters
-#: tables/rosters/periods-139.tsv 77e037c9 and periods-anchor-139.tsv 9b7f4e9e, its validation (P's committed p-only
+#: 516 -> 519, digest 6543654c -> aa79986e (2026-12-18, ens-build: the LL5D set-new binding). plan.json's
+#: rerun_class_pass names the rerun's class verdict ll5d-launch-run-20261217/class-verdict.json a2bfeb1f, the verdict
+#: names its two committed fetches (fetch-20261216T034144Z/s.out eab1bbf0, its --supplement
+#: fetch-20261217T182611Z/s.out a6a5d9a9), and sets.new.basis plan-basis-new.md is REPOINTED 675afa35 -> ae837eaf
+#: (its "Measured 2026-12-17" section). Against main's 516, 3 ADDED, all OK, 1 REPOINTED, nothing removed. The
+#: inventory less the 3 added rows, with plan-basis-new.md at 675afa35, is exactly main's 516 (digest 6543654c).
+#: Power-tested: MISMATCH on each tracked path each dir pins (10 and 2) and on nothing else, rc 1
+#: (ll5d-repin-fixed-20261212/binding-delta.txt, its ninth section).
+#: 519 -> 523, digest aa79986e -> daa76da8 (2026-12-18, ibu-chi: the periods139 landing, merged over ens-build's 519).
+#: Against main's 519, 4 ADDED, all OK, nothing removed or repointed, each bound by the new
+#: tables/arrays-a-periods139.json: its rosters tables/rosters/periods-139.tsv 77e037c9 and periods-anchor-139.tsv
+#: 9b7f4e9e, its validation (P's committed p-only
 #: fetch final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out 150bdd41), and U-B lane 0's steps.json
-#: a2122326 (the anchor's). The inventory less the rows the 37 added files source is exactly main's 516 (digest
-#: 6543654c). Power-tested: MISMATCH on each of the 282 tracked paths the package pins and on nothing else, rc 1
+#: a2122326 (the anchor's). The inventory less the rows the 37 added files source is exactly main's 519 (digest
+#: aa79986e). Power-tested: MISMATCH on each of the 282 tracked paths the package pins and on nothing else, rc 1
 #: (arrays-a-20261210/binding-delta.txt, its periods139 section).
-RECEIPT_BINDING_COUNT = 520
-RECEIPT_BINDING_SHA256 = "b1a05cee0b982fe86e3e119f07d875b9b596beef624dd7d6e1e14ffd3baf576c"
+RECEIPT_BINDING_COUNT = 523
+RECEIPT_BINDING_SHA256 = "daa76da8e1d310290d4a67d800e0cfe943551c50188ff7a6474977182678ca80"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

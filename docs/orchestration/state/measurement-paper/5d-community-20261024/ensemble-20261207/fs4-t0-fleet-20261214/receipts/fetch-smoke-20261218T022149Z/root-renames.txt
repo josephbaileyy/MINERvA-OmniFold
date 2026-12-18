@@ -1,0 +1,4 @@
+log-smoke/env.log -> log-smoke/env.log.txt
+log-smoke/readout.log -> log-smoke/readout.log.txt
+log-smoke/truth-control.log -> log-smoke/truth-control.log.txt
+fs4_t0_smoke_63392854.out -> fs4_t0_smoke_63392854.out.txt

@@ -531,3 +531,17 @@ added 4 removed 0 repointed 0
 mismatches 0
 binding_power.py (every 64-hex pin in the package flipped in memory):
 rc=1 pinned_tracked=282 mismatch_from_package=282 missed=0 extra=0 mismatch_from_elsewhere=0
+
+== periods139 landing, re-derived after merging main ca2a3e1d (ibu-chi 2026-12-18; main moved 516 -> 519 aa79986e by ens-build's LL5D set-new binding)
+the same variant (excluding exactly the 37 files the landing ADDS), now against main's 519; constant set to 523 daa76da8:
+without-new-files 519 aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf
+with              523 daa76da8e1d310290d4a67d800e0cfe943551c50188ff7a6474977182678ca80
+constant          523 daa76da8e1d310290d4a67d800e0cfe943551c50188ff7a6474977182678ca80
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv  77e037c9  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-anchor-139.tsv  9b7f4e9e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out  150bdd41  OK
+  ADDED  docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json  a2122326  OK
+mismatches 0
+binding_power.py (every 64-hex pin in the package flipped in memory):
+rc=1 pinned_tracked=282 mismatch_from_package=282 missed=0 extra=0 mismatch_from_elsewhere=0
