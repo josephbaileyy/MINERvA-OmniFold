@@ -366,5 +366,135 @@ class NewSandbox(unittest.TestCase):
         self.refused_before_callee("--mode ll5d-new takes an ensemble-ll5d-new-<UTC> PW")
 
 
+STUB_RELEASE = r'''
+import numpy  # noqa: F401 - imported at load, as the real release verifier does
+MANIFEST_SCHEMA = "ensemble-class-manifest/2"
+MANIFEST_COLUMNS = ("member", "reference_sha256", "done", "done_sha256", "product", "product_sha256", "side",
+                    "side_sha256", "column", "column_sha256", "attempt", "rejected_attempts", "rerun_sha256")
+REPEATS_SCHEMA = "ensemble-class-repeats/1"
+REPEATS_COLUMNS = ("member", "attempt", "done", "done_sha256", "product_sha256", "side_sha256", "column_sha256")
+'''
+
+STUB_FIXFREE_REAL = r'''
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import class_verify_roster139 as r  # noqa: E402 - by name, as fs4-readout's module does
+import ensemble_class_verify as v  # noqa: E402 - class_verify_fixfree's ``v`` (its ``v = r.v``)
+
+def main(argv):
+    a = dict(zip(argv[::2], argv[1::2]))
+    try:
+        rcs = r.read_tracked(Path(a["--roster"]), a["--expect-roster-sha256"])
+    except OSError:
+        return 2
+    if any(rcs):
+        return 2
+    rows = Path(a["--manifest"]).read_text().splitlines()[2:]
+    reps = [dict(zip(v.REPEATS_COLUMNS, x.split("\t"))) for x in Path(a["--repeats"]).read_text().splitlines()[2:]]
+    n = len(rows)
+    report = {"argv": argv, "C-COMPLETE": {"pass": True, "n_roster": n, "n_verified": n, "n_missing": 0, "n_failed": 0},
+              "C-REPEAT": {"pass": True, "witnesses": reps, "failed": {}}}
+    with open(a["--report"], "x") as fh:
+        json.dump(report, fh)
+    return 0
+'''
+
+
+class RealCaller(unittest.TestCase):
+    """The REAL verify_ll5d_class_new.py and verify_ll5d_class.py under the guard, on test_verify_ll5d_class_new's
+    set new fixture (its committed chain written into the sandbox clone, the roster at a tracked docs/ path, the fix
+    validation's done marker and run record on the sandbox's own ``josephrb/ensemble-ll5d-validation-<UTC>``), with
+    stub fixfree/roster139/release verifier at the paths the guard and the caller load."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(self.tmp.name).resolve()
+        self.repo = self.t / "repo"
+        ens = self.repo.joinpath(*ENS_REL)
+        for d in ("verify-arrays-20261211", "class-verifier-20261209", "ll5d-class-verify-20261211"):
+            (ens / d).mkdir(parents=True)
+        self.guard = ens / "verify-arrays-20261211" / "verify_guard.py"
+        self.guard.write_bytes(GUARD.read_bytes())
+        real = PKG.parent / "ll5d-class-verify-20261211"
+        for f in ("verify_ll5d_class.py", "verify_ll5d_class_new.py"):
+            (ens / "ll5d-class-verify-20261211" / f).write_bytes((real / f).read_bytes())
+        (ens / "class-verifier-20261209" / "ensemble_class_verify.py").write_text(STUB_RELEASE)
+        (ens / "class-verifier-20261209" / "class_verify_roster139.py").write_text(STUB_R139)
+        (ens / "class-verifier-20261209" / "class_verify_fixfree.py").write_text(STUB_FIXFREE_REAL)
+        sys.path.insert(0, str(real))
+        import test_verify_ll5d_class_new as fxmod      # noqa: E402 - the caller's own fixture
+        vpw = self.t / "josephrb" / "ensemble-ll5d-validation-20261216T000000Z"
+        t = self
+
+        class Fx(fxmod.Fixture):
+            def write_chain(self):
+                super().write_chain()
+                raw = (self.repo / self.roster_rel).read_bytes()
+                (self.repo / ROSTER_REL).parent.mkdir(parents=True, exist_ok=True)
+                (self.repo / ROSTER_REL).write_bytes(raw)        # the guard takes rosters on a tracked docs/ path
+                self.roster_rel = ROSTER_REL
+                d = vpw / "main" / "task-0" / "ll5d_ar23_stat_9"
+                d.mkdir(parents=True)
+                rr = fxmod.dump(d / "RUN-ar23-stat-63000001-100.json", {"code_sha256": fxmod.CODE})
+                self.done_path = str(d / "ll5d_ar23_stat_9.done")
+                self.done_sha = fxmod.dump(Path(self.done_path), {"run_record": "RUN-ar23-stat-63000001-100.json",
+                                                                  "products": {"RUN-ar23-stat-63000001-100.json": rr}})
+        old = fxmod.VPW
+        fxmod.VPW = str(vpw)
+        try:
+            self.fx = Fx(self.t)
+        finally:
+            fxmod.VPW = old
+        self.pw = self.fx.pw
+        git(self.repo, "init", "-q")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "sandbox")
+        self.plan_sha = self.fx.plan_ref["sha256"]
+        self.vdir = self.pw / VD
+        self.vdir.mkdir()
+        self.out = self.vdir / "out"
+        self.plan_path = self.t / "plan.json"
+
+    def tearDown(self):
+        unlock(self.t)
+        self.tmp.cleanup()
+
+    def go(self, **plan):
+        self.plan_path.write_text(json.dumps(plan))
+        args = ["--pw", str(self.pw), "--class", "new", "--vdir", str(self.vdir), "--mode", "ll5d-new",
+                "--expect-plan-sha256", self.plan_sha]
+        env = {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"), "VG_PLAN": str(self.plan_path)}
+        p = subprocess.run([PY, "-I", "-B", str(self.guard)] + args, capture_output=True, text=True, env=env,
+                           cwd=str(self.t), timeout=300)
+        self.rc, self.so, self.se = p.returncode, p.stdout, p.stderr
+        gj = self.out / "guard.json"
+        self.rec = json.loads(gj.read_text()) if gj.is_file() else None
+        return self.rc
+
+    def test_the_real_caller_passes_under_the_guard(self):
+        self.assertEqual(self.go(), 0, self.so + self.se)
+        r = self.rec
+        self.assertEqual((r["blocked"], len(r["git_launch"]["admitted"]), [x["rc"] for x in r["git_launch"]["runs"]]),
+                         ([], 1, [0]), r)
+        self.assertTrue(r["ll5d_class_json"], r["ll5d_class_json_problem"])
+        rec = json.loads((self.out / "ll5d" / "ll5d-class.json").read_text())
+        self.assertEqual(("new", "PASS", 5, 3), (rec["set"], rec["verdict"], rec["n_members"], rec["n_tasks"]))
+        d = self.out / "ll5d" / "null-roles"
+        self.assertEqual(json.loads((d / "code-sha256.json").read_text()), self.fx_code())
+        argv = json.loads((d / "class-verify.json").read_text())["argv"]
+        self.assertEqual(argv[argv.index("--roster") + 1], str(self.repo / ROSTER_REL))
+
+    def fx_code(self):
+        import test_verify_ll5d_class_new as fxmod      # noqa: E402
+        return fxmod.CODE
+
+    def test_a_missing_validation_marker_is_the_callers_refusal(self):
+        os.unlink(self.fx.done_path)
+        self.assertEqual(self.go(), 2, self.so + self.se)
+        self.assertEqual(self.rec["blocked"], [])
+        self.assertEqual(self.rec["ll5d_rc"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
