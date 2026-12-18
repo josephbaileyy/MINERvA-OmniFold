@@ -1,0 +1,26 @@
+head 2b12b4e2125be13f8ab3e5deb6b7f28f6c983efd start 2026-12-18T17:07:05Z
+rc=0 BUILD_ALL :: RESULT :: PASS :: head=2b12b4e2125be13f8ab3e5deb6b7f28f6c983efd tree=clean scope=docs/analysis-note mode=strict products=main_records.pdf@sha256:de792b6a5aff8ca | last:   main_records.pdf 204 pp
+  main_note.pdf pages=30 undef=0
+  main_primer.pdf pages=16 undef=0
+  main_records.pdf pages=204 undef=0
+rc=0 [python3 check_sec4_receipts.py] SEC4-RECEIPTS :: PASS (383/383, 3 WAIVED BEN-DRAFT 2026-11-30)
+rc=0 [python3 check_sec4_receipts.py --self-test] SELF-TEST ::PASS (1167 perturbations rejected, 5 waived BEN-DRAFT 2026-11-30)
+rc=0 [python3 limitations_export.py --check] LIMITATIONS-EXPORT :: PASS (89 rows located: present 0, reanchor 4, moved 0, records 85, review 0)
+rc=0 [python3 check_body_pointers.py] BODY-POINTERS :: PASS (0 internal pointers in 7 body files)
+rc=0 [python3 ../orchestration/state/v2-20261130/eavail139/option-r/c-publish/build_manifest.py --strict --check] C-PUBLISH-MANIFEST :: PASS
+rc=0 [python3 check_note_records.py --self-test records-inventory-base-20261122.json .] RECORDS-MOVE SELF-TEST :: PASS (delivered move silent: True; 48 of 48 planted defects fired their probe; 4 of 4 listed drops and recorded pointer edits or fixes stayed silent)
+rc=0 [python3 make_values_fived16.py --check] VALUES-FIVED16 :: PASS (3994 values, readouts pinned, 1 figures equal their sources, 8 listed-truth sentences agree)
+rc=0 [python3 reflow_tex.py --note --check] TEX-REFLOW :: PASS -- 53 sources, 0 with a paragraph or comment block split over several lines
+rc=0 [python3 plot_fived16_correlations.py --check] CORRELATION HEATMAP :: PASS (120 exact two-decimal entries)
+rc=0 [python3 make_values_fived16.py --self-test] VALUES-FIVED16 SELF-TEST :: PASS
+rc=0 [python3 check_frozen_numbers.py --self-test] FROZEN-NUMBERS SELF-TEST :: PASS (12 of 12 cases)
+rc=0 [python3 check_frozen_numbers.py] FROZEN-NUMBERS :: PASS (2 cited labels resolve to sections; numbers are not pinned)
+rc=0 [python3 -m pytest -q -p no:cacheprovider test_check_frozen_numbers.py] 14 passed in 0.05s
+rc=0 [python3 -m pytest -q -p no:cacheprovider test_check_sec4_receipts.py] 24 passed in 804.01s (0:13:24)
+rc=0 [python3 -m pytest -q -p no:cacheprovider ../../nd-unfolding/tests/test_hash_bindings.py] 33 passed, 5 warnings in 506.80s (0:08:26)
+rc=0 [vm_floatcheck.sh] FLOAT-ORDER :: PASS (overfull vbox: 0) BLANK-SCAN :: 30 pages scanned; bottom gaps > 20%: p12: blank 22%; p21: blank 33%; p30: blank 64% FLOATCHECK :: RAN (helpers and blank-page scan completed) 
+rc=0 [python3 docs/orchestration/generate_manifest.py --check] MANIFEST-CHECK :: OK exit=0 :: head=2b12b4e2125be13f8ab3e5deb6b7f28f6c983efd tree=clean scope=.
+rc=0 [python3 tools/registry/results_index.py --check] RESULTS-INDEX :: 4002 tracked JSON in the roots: 223 included (27098 rows (25773 distinct, R5), 694 attributed; 160 receipts hold a distinct row), 3777 excluded-no-metric, 2 excluded-unparseable; 4598
+TREE :: CLEAN
+end 2026-12-18T17:45:27Z
+GATES :: PASS (0 failing step(s))

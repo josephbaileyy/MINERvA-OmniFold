@@ -55,14 +55,17 @@ def fake_bin(d: Path, name: str, body: str) -> None:
 def fetch_text(pool, members, walls, jid="5001", state="COMPLETED", rcs=None, pack_rc=0, fetch_rc=0, error=False,
                pw="eav139-f0-packsmoke-20261217T070000Z", start_members=None):
     """fetch_f0.sh's output for a packed-smoke PW (its section form: header, exactly `bytes` bytes, a newline); the
-    gates tests' builder (gates/test_f0_gates.py), copied so the mutant mirror needs no gates test module."""
+    gates tests' builder (gates/test_f0_gates.py), copied so the mutant mirror needs no gates test module. The bound line
+    is copied from the real packsmoke fetch (packsmoke-run-20261218/fetch-20261218T160255Z s.out:5;
+    DIR-RULING-F0-FETCH-REGEX-1218)."""
     t0 = datetime.datetime(2026, 12, 17, 7, 0, 0)
     name = f"eav139_f0k_{pool}"
 
     def sec(rel, body):
         return f"== FILE {rel} sha256={'0' * 64} bytes={len(body.encode())}\n{body}\n"
     out = [f"host=login01 start=2026-12-17T08:00:00Z PW=/pscratch/sd/j/josephrb/{pw}\n",
-           f"== FILE jobids.txt sha256={'1' * 64} lines=1\n{jid} {name}\n\n", f"job {jid} {name} bound to this PW\n",
+           f"== FILE jobids.txt sha256={'1' * 64} lines=1\n{jid} {name}\n\n",
+           f"job {jid} {name} bound to this PW (members {' '.join(f'{pool}:{m}' for m in members)})\n",   # fetch_f0.sh:129's form
            f"== sacct {jid}\nJobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES\n"
            f"{jid}|{name}|{state}|0:0|x|y|1|nid1||cpu=1\n"]
     sm = " ".join(start_members if start_members is not None else members)
