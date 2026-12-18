@@ -41,8 +41,10 @@ mk = importlib.util.module_from_spec(_mk)
 _mk.loader.exec_module(mk)
 CONNECT, LOGIN, FETCH = HERE / "connect_fs4_t0.sh", HERE / "login_t0.sh", HERE / "fetch_t0.sh"
 LINUX = sys.platform.startswith("linux")
-#: full-go.txt's fixed sixth line (connect_fs4_t0.sh GRE; DIR-RULING-T0-FULL-PRICING-20261216 R2)
-GATE_LINE = "gate=lanes_only_excludes_pre_t0_300s_and_readout_600s"
+#: full-go.txt's fixed sixth line (connect_fs4_t0.sh GRE; DIR-RULING-T0-FULL-SHAPE-1218)
+GATE_LINE = "gate=pre_t0_300s_plus_1.15x_worst_plus_readout_600s_within_tl_4200s_and_cap_node_0.9h"
+#: the A1 form's sixth line, superseded (DIR-RULING-T0-FULL-PRICING-20261216 R2)
+OLD_GATE_LINE = "gate=lanes_only_excludes_pre_t0_300s_and_readout_600s"
 FAMS = {"deploy": "DEPLOY", "queue": "QUEUE", "smoke": "SMOKE", "full": "FULL", "fetch smoke": "FETCHSMOKE",
         "fetch full": "FETCHFULL"}
 JOBN = {"smoke": "fs4_t0_smoke", "full": "fs4_t0_full"}
@@ -463,7 +465,7 @@ class Launcher(unittest.TestCase):
             (r / "root/log-smoke" / e).write_text("x\n")
         g = self.pkg / "full-go.txt"
         g.write_text(text if text is not None else
-                     f"M={m or self.m}\nsmoke_job={job}\nreceipt={rr}\ntotal_nodeh={total}\nmax_node_nodeh={mx}\n{GATE_LINE}\n")
+                     f"M={m or self.m}\nsmoke_job={job}\nreceipt={rr}\ntotal_nodeh={total}\nworst_node_nodeh={mx}\n{GATE_LINE}\n")
         # reprice_t0_full.py's record (json.dumps indent=1, sort_keys): the launcher needs its blob, pass and schema lines
         data = g.read_bytes()
         blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
@@ -471,8 +473,9 @@ class Launcher(unittest.TestCase):
             blob = "0" * 40 if record == "wrong blob" else blob
             ok = "false" if record == "failed" else "true"
             (self.pkg / f"reprice-{job}.txt").write_text(
-                f'{{\n "full_go_blob": "{blob}",\n "gate": {{\n  "1.4_x_total": 1.0,\n  "pass": {ok}\n }},\n'
-                f' "receipt": "{rr}",\n "schema": "fs4-t0-reprice/1",\n "smoke_job": "{job}",\n'
+                f'{{\n "full_go_blob": "{blob}",\n "gate": {{\n  "a": {ok},\n  "pass": {ok},\n'
+                f'  "rule": "DIR-RULING-T0-FULL-SHAPE-1218",\n  "tl_s": 4200\n }},\n'
+                f' "receipt": "{rr}",\n "schema": "fs4-t0-reprice/2",\n "smoke_job": "{job}",\n'
                 f' "total_nodeh": {total}\n}}\n')
         if commit:
             if record is not None:
@@ -485,9 +488,9 @@ class Launcher(unittest.TestCase):
         cases = [
             ("absent", None, "no committed full-go.txt"),
             ("another M", dict(m="1" * 40), "it names M="),
-            ("over the total (1.4 x 4.0 = 5.6)", dict(total="4.0"), "fails the gate"),
-            ("just over the total (1.4 x 3.9286 > 5.5)", dict(total="3.9286"), "fails the gate"),
-            ("over per node", dict(mx="0.51"), "fails the gate"),
+            ("one step over the cap (1.15 x 0.7827 > 0.9)", dict(mx="0.7827"), "fails the gate"),
+            ("a worst lane past the TimeLimit (1.15 x 0.8 x 3600 + 900 > 4200)", dict(mx="0.8"), "fails the gate"),
+            ("the A1 smoke's worst lane at TL 00:45 (0.9)", dict(mx="0.9"), "fails the gate"),
             ("readout 1", dict(readout="1"), "READOUT is [1]"),
             ("DONE of 15", dict(done='{"mode": "smoke", "tasks": 16, "ended": 15, "rc": 0, "job": "4242"}'), "DONE is not"),
             ("DONE of another job", dict(done='{"mode": "smoke", "tasks": 16, "ended": 16, "rc": 0, "job": "1"}'), "DONE is not"),
@@ -503,11 +506,13 @@ class Launcher(unittest.TestCase):
             ("a record of another full-go.txt", dict(record="wrong blob"), "is not the passing record"),
             ("a failing record", dict(record="failed"), "is not the passing record"),
             ("pass-check failed", dict(pass_check="pass-check: ssh_rc=0 tar_rc_lines=1 tar_rc0=1 fetch_said=40 tar_members=39\n"), "pass-check did not pass"),
-            ("five lines (no gate line)", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\n"), "not the six-line form"),
-            ("seven lines", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\n{GATE_LINE}\nx=1\n"), "not the six-line form"),
-            ("another gate line", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\ngate=lanes_and_pre_t0\n"), "not the six-line form"),
-            ("receipt with ..", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/../rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\n{GATE_LINE}\n"), "not a plain repo path"),
-            ("receipt elsewhere", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/none\ntotal_nodeh=2\nmax_node_nodeh=0.4\n{GATE_LINE}\n"), "no committed pass-check.txt"),
+            ("five lines (no gate line)", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nworst_node_nodeh=0.4\n"), "not the six-line form"),
+            ("seven lines", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nworst_node_nodeh=0.4\n{GATE_LINE}\nx=1\n"), "not the six-line form"),
+            ("another gate line", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nworst_node_nodeh=0.4\ngate=lanes_and_pre_t0\n"), "not the six-line form"),
+            ("the superseded A1 form (max_node_nodeh, the lanes-only line)", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nmax_node_nodeh=0.4\n{OLD_GATE_LINE}\n"), "not the six-line form"),
+            ("the new gate line with a dot that is not a dot", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/rcpt/fetch-smoke\ntotal_nodeh=2\nworst_node_nodeh=0.4\n{GATE_LINE.replace('1.15x', '1x15x')}\n"), "not the six-line form"),
+            ("receipt with ..", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/../rcpt/fetch-smoke\ntotal_nodeh=2\nworst_node_nodeh=0.4\n{GATE_LINE}\n"), "not a plain repo path"),
+            ("receipt elsewhere", dict(text=f"M={self.m}\nsmoke_job=4242\nreceipt=docs/orchestration/none\ntotal_nodeh=2\nworst_node_nodeh=0.4\n{GATE_LINE}\n"), "no committed pass-check.txt"),
         ]
         for name, kw, want in cases:
             with self.subTest(case=name):
@@ -533,26 +538,28 @@ class Launcher(unittest.TestCase):
         self.assertIn("full-go: M, smoke job 4242", out)
 
     def test_the_gate_edges(self):
-        """DIR-RULING-T0-FULL-PRICING-20261216: 1.4 x total <= 5.5 (was 4.0); per node <= 0.5 unchanged."""
+        """DIR-RULING-T0-FULL-SHAPE-1218: 1.15 x the worst lane within the job's cap 0.9 node-h (the binding bound at
+        CAP_LEFT 7.2) and 300 + 1.15 x worst + 600 within TL 4200 s. 0.7826 is the last passing 4-decimal value."""
         self.lock(token("full"))
-        self.write_full_go(total="3.9285", mx="0.5")   # 1.4 x 3.9285 = 5.4999
+        self.write_full_go(total="5.7556", mx="0.7826")   # 1.15 x 0.7826 = 0.89999
         rc, out = self.run_c(*self.mode_args("full"))
         self.assertEqual(rc, 0, out)
-        self.assertIn("repricing 1.4 x 3.9285 <= 5.5", out)
+        self.assertIn("worst lane 0.7826 node-h: 300 + 1.15 x worst + 600 <= 4200 s and 1.15 x worst <= 0.9", out)
 
-    def test_the_total_gate_stops_at_5_6_and_passes_at_5_4(self):
-        """The director's STOP test: a repricing of 1.4 x total = 5.6 refuses; 5.4 passes (and 2.86, refused under
-        the old 4.0, now passes)."""
-        for total, want_rc in (("4.0", 8), ("3.8571", 0), ("2.86", 0)):
-            with self.subTest(total=total):
+    def test_the_worst_lane_gate_stops_one_step_over_and_the_total_is_not_gated(self):
+        """The STOP test: 0.7827 (1.15 x = 0.900105) refuses, 0.7826 passes; the A2 smoke's own worst lane 0.7398
+        passes; the expected lanes total is a record, not a gate (99.9 passes with a passing worst lane)."""
+        for total, mx, want_rc in (("5.7556", "0.7827", 8), ("5.7556", "0.7826", 0), ("5.7556", "0.7398", 0),
+                                   ("99.9", "0.4", 0)):
+            with self.subTest(total=total, mx=mx):
                 self.lock(token("full"))
                 git(self.d, "rm", "-rq", "--cached", "--ignore-unmatch", "pkg/full-go.txt", "pkg/reprice-4242.txt",
                     "docs/orchestration/rcpt")
                 git(self.d, "commit", "-q", "--allow-empty", "-m", "reset")
                 shutil.rmtree(self.d / "docs/orchestration/rcpt", ignore_errors=True)
-                self.write_full_go(total=total, mx="0.45")
+                self.write_full_go(total=total, mx=mx)
                 if want_rc:
-                    self.refuses(want_rc, self.mode_args("full"), f"fails the gate (1.4 x {total} <= 5.5")
+                    self.refuses(want_rc, self.mode_args("full"), f"fails the gate (300 + 1.15 x {mx} node-h + 600 <= 4200 s")
                 else:
                     rc, out = self.run_c(*self.mode_args("full"))
                     self.assertEqual(rc, 0, out)
@@ -1116,7 +1123,7 @@ class Login(unittest.TestCase):
                 self.assertIn(words, out)
                 self.assertEqual((self.d / "sbatch-argv").exists(), rc_want == 0)
         self.smoke_receipt()
-        self.readback("fs4_t0_full", "gpu_regular", "8", "00:45:00")
+        self.readback("fs4_t0_full", "gpu_regular", "8", "01:10:00")
         for sq, rc_want, words in (("571MiB", 0, "space 90.00%"), ("570MiB", 6, "over")):
             with self.subTest(space_quota=sq):
                 (self.d / "sbatch-argv").unlink(missing_ok=True)
@@ -1294,7 +1301,7 @@ class Login(unittest.TestCase):
         self.assertIn("inodes 89.99% of quota (limit 90%): ok", out)
         (self.d / "sbatch-argv").unlink()
         self.smoke_receipt()
-        self.readback("fs4_t0_full", "gpu_regular", "8", "00:45:00")
+        self.readback("fs4_t0_full", "gpu_regular", "8", "01:10:00")
         rc, out = self.run_l("full")
         self.assertEqual(rc, 6, out)
         self.assertIn("inodes 90.01% of quota (limit 90%): over", out)
@@ -1311,21 +1318,21 @@ class Login(unittest.TestCase):
     def test_full_submits_gpu_regular_8_nodes(self):
         self.queued()
         self.smoke_receipt()
-        self.readback("fs4_t0_full", "gpu_regular", "8", "00:45:00")
+        self.readback("fs4_t0_full", "gpu_regular", "8", "01:10:00")
         rc, out = self.run_l("full")
         self.assertEqual(rc, 0, out)
-        self.assertIn("SUBMITTED JobId=4242 JobName=fs4_t0_full Account=m3246_g QOS=gpu_regular NumNodes=8 TimeLimit=00:45:00 "
+        self.assertIn("SUBMITTED JobId=4242 JobName=fs4_t0_full Account=m3246_g QOS=gpu_regular NumNodes=8 TimeLimit=01:10:00 "
                       "Features=gpu", out)
         self.assertEqual((self.d / "sbatch-argv").read_text().splitlines(), [
-            "-A", "m3246_g", "-C", "gpu", "--gpus-per-node=4", "--exclusive", "--no-requeue", "-N", "8", "-q", "regular", "--time=00:45:00", "--job-name=fs4_t0_full",
+            "-A", "m3246_g", "-C", "gpu", "--gpus-per-node=4", "--exclusive", "--no-requeue", "-N", "8", "-q", "regular", "--time=01:10:00", "--job-name=fs4_t0_full",
             f"--output={self.out}/%x_%j.out",
-            f"{self.deploy}/nd-unfolding/sbatch_fs4_t0.sh", "full", str(self.deploy), self.m, str(self.out), "4.0",
-            "gpu_regular", "00:45:00"])
+            f"{self.deploy}/nd-unfolding/sbatch_fs4_t0.sh", "full", str(self.deploy), self.m, str(self.out), "7.2",
+            "gpu_regular", "01:10:00"])
         for q in ("regular", "regular_1", "gpu_regular_1"):  # the GO names gpu_regular: no other form is read back
             with self.subTest(qos=q):
                 (self.d / "sbatch-argv").unlink()
                 (self.d / "scancel-argv").unlink(missing_ok=True)
-                self.readback("fs4_t0_full", q, "8", "00:45:00")
+                self.readback("fs4_t0_full", q, "8", "01:10:00")
                 rc, out = self.run_l("full")
                 self.assertEqual((rc, "cancelled" in out), (5, True), out)
                 self.assertEqual((self.d / "scancel-argv").read_text().split(), ["4242"])
@@ -1333,7 +1340,7 @@ class Login(unittest.TestCase):
 
     def test_full_refusals(self):
         self.queued()
-        self.readback("fs4_t0_full", "gpu_regular", "8", "00:45:00")
+        self.readback("fs4_t0_full", "gpu_regular", "8", "01:10:00")
         rc, out = self.run_l("full")
         self.assertEqual((rc, "READOUT is not 0" in out), (4, True), out)
         for kw, want in ((dict(readout="1"), "READOUT is not 0"), (dict(ended=15), "DONE is not 16"),
@@ -1351,9 +1358,14 @@ class Login(unittest.TestCase):
         rc, out = self.run_l("full")
         self.assertEqual((rc, "log-full exists" in out), (3, True), out)
         (self.out / "log-full").rmdir()
-        self.readback("fs4_t0_full", "gpu_regular", "4", "00:45:00")
+        self.readback("fs4_t0_full", "gpu_regular", "4", "01:10:00")
         rc, out = self.run_l("full")
         self.assertEqual((rc, "cancelled" in out), (5, True), out)
+        (self.d / "scancel-argv").unlink(missing_ok=True)
+        self.readback("fs4_t0_full", "gpu_regular", "8", "00:45:00")   # the superseded TimeLimit (DIR-RULING-T0-FULL-SHAPE-1218)
+        rc, out = self.run_l("full")
+        self.assertEqual((rc, "cancelled" in out), (5, True), out)
+        self.assertEqual((self.d / "scancel-argv").read_text().split(), ["4242"])
 
 
 @unittest.skipUnless(LINUX, "the fetch runs on NERSC Linux (GNU tar, bash)")
