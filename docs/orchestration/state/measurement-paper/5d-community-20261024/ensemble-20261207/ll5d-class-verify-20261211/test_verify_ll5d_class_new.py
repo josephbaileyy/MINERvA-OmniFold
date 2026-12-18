@@ -163,7 +163,7 @@ class Fixture:
                                         "fetch": {"path": self.fetch_rel, "sha256": sha(fetch)}})
         self.verdict_rel = "pkg/ll5d-class-validation.json"
         self.verdict_sha = dump(self.repo / self.verdict_rel, verdict)
-        self.done_path = f"{VPW}/main/task-0/ll5d_ar23_stat_9/ll5d_ar23_stat_9.done"
+        self.done_path = f"{VPW}/main/task-0/ll5d_ar23_stat_9/RUN-ar23-stat-63000001-100.done"
         self.done_sha = "d" * 64
 
     # ------------------------------------------------------------------ the production PW
@@ -639,6 +639,11 @@ class Verdicts(Base):
         v.lie = {"pass": True, "n_missing": 0, "n_verified": 4}
         self.verdict("FAIL", v=v)
 
+    def test_report_roster_census_contradicting_the_members_is_not_pass(self):
+        v = FakeVerifier(self.f)
+        v.lie = {"pass": True, "n_missing": 0, "n_roster": 999}
+        self.verdict("FAIL", v=v)
+
     def test_report_claiming_a_missing_task_verified_is_not_pass(self):
         self.drop_task(1)
         v = FakeVerifier(self.f)
@@ -691,13 +696,45 @@ class Verdicts(Base):
 class ValidationCode(Base):
     """validation_code reads the fix validation's done marker on scratch at its pin, then its run record."""
 
-    def write(self, code=CODE, pwname="ensemble-ll5d-validation-20261216T000000Z", top="josephrb"):
+    STEM = "RUN-ar23-stat-63000001-100"     # finish_run names the marker after the record (the 12-13 validation PW's
+                                            # listing: <stem>.done beside ensemble-union/<stem>.json)
+
+    def write(self, code=CODE, pwname="ensemble-ll5d-validation-20261216T000000Z", top="josephrb", record=None):
         d = self.d / top / pwname / "main" / "task-0" / "ll5d_ar23_stat_9"
-        d.mkdir(parents=True)
-        rr = dump(d / "RUN-ar23-stat-63000001-100.json", {"code_sha256": code})
-        msha = dump(d / "ll5d_ar23_stat_9.done", {"run_record": "RUN-ar23-stat-63000001-100.json",
-                                                  "products": {"RUN-ar23-stat-63000001-100.json": rr}})
-        return {"path": str(d / "ll5d_ar23_stat_9.done"), "sha256": msha}, d
+        (d / "ensemble-union").mkdir(parents=True)
+        rr = dump(d / "ensemble-union" / f"{self.STEM}.json", {"code_sha256": code})
+        rel = record or f"ensemble-union/{self.STEM}.json"
+        msha = dump(d / f"{self.STEM}.done", {"run_record": rel, "products": {rel: rr}})
+        return {"path": str(d / f"{self.STEM}.done"), "sha256": msha}, d
+
+    def test_reads_a_marker_the_real_finish_run_wrote(self):
+        # the checkout that holds fs4's verifier (resolved: the mutant mirror links it), and its writer
+        ensdir = str(vn.VERIFIER.resolve().parents[7] / "nd-unfolding" / "ensemble")
+        with mock.patch.dict(sys.modules), mock.patch.object(sys, "path", [ensdir] + sys.path):
+            for m in ("ens_capture", "ensemble_common"):     # a copy another test imported is not this tree's
+                sys.modules.pop(m, None)
+            import ens_capture
+            self.assertEqual((Path(ensdir) / "ens_capture.py").resolve(), Path(ens_capture.__file__).resolve())
+            d = self.d / "josephrb" / "ensemble-ll5d-validation-20261216T000000Z" / "main" / "task-0" / "m"
+            d.mkdir(parents=True)
+            self.assertTrue(ens_capture.finish_run(d, f"{self.STEM}.json",
+                                                   {"code_sha256": dict(CODE), "complete": {"pass": True},
+                                                    "side_files": []}, True, []))
+        marker = d / f"{self.STEM}.done"
+        self.assertEqual(f"ensemble-union/{self.STEM}.json", json.loads(marker.read_text())["run_record"])
+        self.assertEqual(CODE, vn.validation_code({"path": str(marker), "sha256": sha(marker.read_bytes())}))
+
+    def test_bare_basename_run_record_refuses(self):
+        done, d = self.write(record=f"{self.STEM}.json")
+        os.link(d / "ensemble-union" / f"{self.STEM}.json", d / f"{self.STEM}.json")
+        with self.assertRaisesRegex(vn.Refused, "finish_run's ensemble-union/<stem>.json"):
+            vn.validation_code(done)
+
+    def test_run_record_of_another_stem_refuses(self):
+        done, d = self.write(record="ensemble-union/RUN-ar23-stat-63000001-999.json")
+        os.link(d / "ensemble-union" / f"{self.STEM}.json", d / "ensemble-union" / "RUN-ar23-stat-63000001-999.json")
+        with self.assertRaisesRegex(vn.Refused, "finish_run's ensemble-union/<stem>.json"):
+            vn.validation_code(done)
 
     def test_reads_the_run_records_code(self):
         done, _ = self.write()
@@ -724,7 +761,7 @@ class ValidationCode(Base):
 
     def test_run_record_changed(self):
         done, d = self.write()
-        p = d / "RUN-ar23-stat-63000001-100.json"
+        p = d / "ensemble-union" / f"{self.STEM}.json"
         p.unlink()
         dump(p, {"code_sha256": {"x": "0" * 64}})
         with self.assertRaisesRegex(vn.Refused, "not at the digest its done marker lists"):
@@ -737,7 +774,7 @@ class ValidationCode(Base):
 
     def test_symlinked_marker(self):
         done, d = self.write()
-        real = d / "ll5d_ar23_stat_9.done"
+        real = d / f"{self.STEM}.done"
         real.rename(d / "real.done")
         real.symlink_to(d / "real.done")
         with self.assertRaises(vn.Refused):

@@ -173,10 +173,15 @@ def validation_code(done: dict) -> dict:
     if rc.sha256_bytes(raw) != done["sha256"]:
         raise Refused(f"the fix validation's done marker is {rc.sha256_bytes(raw)}, not {done['sha256']}")
     marker = rc.obj(json.loads(raw))
+    # ens_capture.finish_run's (B) layout, as the release verifier's layout() requires it: <stem>.done lists
+    # run_record = ensemble-union/<stem>.json, keyed the same in its products (caller read 4, BLOCKER 1).
+    stem = path.name[:-len(".done")] if path.name.endswith(".done") else ""
     name, products = marker.get("run_record"), rc.obj(marker.get("products"))
-    if not (isinstance(name, str) and rc.NAME_RE.fullmatch(name) and rc.HEX.fullmatch(str(products.get(name)))):
-        raise Refused("the fix validation's done marker does not list its run record")
-    rraw = rc.read_regular(path.parent / name)
+    if not (rc.NAME_RE.fullmatch(stem) and name == f"ensemble-union/{stem}.json"
+            and rc.HEX.fullmatch(str(products.get(name)))):
+        raise Refused(f"the fix validation's done marker does not list its run record as finish_run's "
+                      f"ensemble-union/<stem>.json (it lists {name!r})")
+    rraw = rc.read_regular(path.parent / "ensemble-union" / f"{stem}.json")
     if rc.sha256_bytes(rraw) != products[name]:
         raise Refused("the fix validation's run record is not at the digest its done marker lists")
     code = rc.obj(json.loads(rraw)).get("code_sha256")
@@ -337,13 +342,14 @@ def build(pw: Path, expect_plan_sha256: str) -> dict:
 def verdict_of(b: dict, report: dict, code_rc: int) -> str:
     """A class-wide C-SAMECODE error (``code_error``, which FixFree does not count in n_failed) is a failure once any
     member is verified; with none verified there is no side code to compare, so it leaves INCOMPLETE (caller read 1).
-    PASS also needs the report's census to agree with the caller's: no task missing and every table member verified."""
+    PASS also needs the report's census to agree with the caller's: no task missing, and every table member verified
+    with the roster census the same count (caller read 4)."""
     cc, cr = report["C-COMPLETE"], report["C-REPEAT"]
     failed = (cc["n_failed"] or b["driver_failed"] or b["member_refused"] or b["witness_dropped"]
               or not cr["pass"] or len(cr["witnesses"]) != b["n_witnesses"] or code_rc not in (0, 3)
               or ("code_error" in report and cc["n_verified"]))
     if (not failed and cc["pass"] and not cc["n_missing"] and code_rc == 0 and not b["tasks_missing"]
-            and cc["n_verified"] == b["n_members"]):
+            and cc["n_verified"] == b["n_members"] == cc["n_roster"]):
         return "PASS"
     return "INCOMPLETE" if not failed and cc["n_missing"] else "FAIL"
 

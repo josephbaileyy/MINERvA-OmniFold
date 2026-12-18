@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 REPO = HERE.parents[6]
 TOOL, TESTS, RERUN = "verify_ll5d_class_new.py", "test_verify_ll5d_class_new.py", "verify_ll5d_class.py"
-EXPECTED_TESTS = 94
+EXPECTED_TESTS = 98
 
 MUTANTS = (
     ("plan sha not the GO's", "    if pre[\"plan\"][\"sha256\"] != expect_plan_sha256:\n", "    if False:\n"),
@@ -74,7 +74,8 @@ MUTANTS = (
     ("code_error ignored", "\n              or (\"code_error\" in report and cc[\"n_verified\"]))", ")"),
     ("code_error fails even with nothing verified", "or (\"code_error\" in report and cc[\"n_verified\"]))", "or \"code_error\" in report)"),
     ("PASS despite a missing task", " and not b[\"tasks_missing\"]\n", "\n"),
-    ("PASS despite a short census", "\n            and cc[\"n_verified\"] == b[\"n_members\"]):", "):"),
+    ("PASS despite a short census", "\n            and cc[\"n_verified\"] == b[\"n_members\"] == cc[\"n_roster\"]):",
+     "\n            and b[\"n_members\"] == cc[\"n_roster\"]):"),
     ("FILE block length unchecked", "    if len(body) != int(hits[0].group(2)):\n", "    if False:\n"),
     ("header-only roster unguarded", "    if len(lines) < 2 or lines[0] != \"# ensemble-roster/1\":", "    if not lines or lines[0] != \"# ensemble-roster/1\":"),
     ("dotdot validation marker accepted", " and \"..\" not in path.parts and re.fullmatch(", " and re.fullmatch("),
@@ -85,6 +86,13 @@ MUTANTS = (
     ("fixval map not re-hashed after the verifier", "    for key, path in ((\"code_json_sha256\", code), (\"fixval_json_sha256\", fixval)):",
      "    for key, path in ((\"code_json_sha256\", code),):"),
     ("re-hash left out of the record", "\"code_maps_after_verifier\": after, ", ""),
+    ("validation run_record: the old basename rule (read 4 BLOCKER)",
+     "    if not (rc.NAME_RE.fullmatch(stem) and name == f\"ensemble-union/{stem}.json\"\n            and rc.HEX.fullmatch(str(products.get(name)))):",
+     "    if not (isinstance(name, str) and rc.NAME_RE.fullmatch(name) and rc.HEX.fullmatch(str(products.get(name)))):"),
+    ("validation run_record: any listed name accepted", " and name == f\"ensemble-union/{stem}.json\"\n", " and isinstance(name, str)\n"),
+    ("validation run record read beside the marker", "    rraw = rc.read_regular(path.parent / \"ensemble-union\" / f\"{stem}.json\")",
+     "    rraw = rc.read_regular(path.parent / f\"{stem}.json\")"),
+    ("PASS despite a contradictory roster census", " == b[\"n_members\"] == cc[\"n_roster\"]):", " == b[\"n_members\"]):"),
 )
 
 
