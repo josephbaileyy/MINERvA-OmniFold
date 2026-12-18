@@ -1,0 +1,274 @@
+cov2d fence: pscratch cleanup DELETE package /home/agent/wt-ops/docs/orchestration/state/pscratch-listing-20261212/delete-package (2026-12-18T04:38:40Z)
+sha256 185cd6ddbea2d238dfdc98ce6b308c9e90a7441c71846c5a5cc2629303073294 fence_pscratch_delete.py
+sha256 03de95a0993f17ae2ef28d0c29f9dae90be6a2b5e89099581e6992ff6b50663b deleter.py
+sha256 1b09492a6b2b94c03813bf93343742ef82d6840ee3723179ee78fbf6cfae20f4 connect_pscratch_delete.sh
+sha256 ebc393680701a8b5c866b043eeb50996c7cb63c68f12a77fb03ba82e77885fb7 local_gate.py
+sha256 3b823b4f2ffde7a5bc5fa4e5093d3a5cd849e884a90869a8d2126e01a48a1393 build_delete_list.py
+sha256 3af7b1e42b09fd99f3441896899801691f94331634bf9c144604085add321d0e delete-list.tsv
+sha256 8283dbdd8792a6e16af6b019ee1603477130d0a83bf69d604c07d9654edec251 listing-roots.tsv
+sha256 3b46f91c740ca1911a86a82a1c7fe07bbe3b6274a35d76b3bf29e1a498e157a2 hold-roots.tsv
+sha256 9063d35b54d1e071d5bf542740788361049588261be9bb7e7846545ecb31d8f3 allow-pinned.tsv
+sha256 10fdaa37c40b98528ea092f022218fc6b5845a4a70027b718fc4cba2774c9a3d build-summary.txt
+sha256 5b5ff15f9fe5813735b9616d248c6a619a62620646f662d5ecb529a7cbd90881 README.md
+sha256 0b557a7b57c22d61d24d7d7eb9fa5ba6bef6b6038166b7fccace7ad13e50a532 fixup-list-16.tsv
+sha256 a57edc94a110ad2ad010838f0224d2678fef054a3e5c5c590898fd58dfcc80ba fixup-tracked.tsv
+sha256 1e711018a93c0d2a8648db41bc018359abcdbde0aace4a8531e21584da02f14b make_fixup_inputs.py
+sha256 3de6e372ed31e085810ffad4b149c74b236d98db4bc7034a8f2d174ead5e4862 ../dryrun-package/finalize.py
+sha256 9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847 ../dryrun-package/prot.txt
+sha256 6cffc197a7e784d1a7e44f33fd14fcb4b5e149141e3eef694532e0b9e81ebf53 ../delete-receipts/run-20261212T160424Z/delete/delete-receipt.tsv
+sha256 f14c174bf2929804dc2980495bc44456bed83e84b16a1a17e50c563702196673 ../delete-receipts/run-20261212T160424Z/delete/deleter.json.txt
+ok   PYTHON-3.9: interpreter /home/agent/.local/share/uv/python/cpython-3.9-linux-x86_64-gnu/bin/python3.9 3.9.25 (the static gates' ast.unparse text is 3.9's)
+== 1. inputs and pins
+ok   LIST-SHAPE: delete list 42 rows (want 42), listing roots 573 (want 573)
+ok   PROT-36: prot 9de02274bd83
+ok   PINS: connect pins (once each) deleter 03de95a0993f gate ebc393680701 list 3af7b1e42b09 roots 8283dbdd8792 prot 9de02274bd83 fix-up list 0b557a7b57c2 tracked a57edc94a110
+ok   CONNECT-PIN-CHECKS: the connect checks every shipped file against its pin before the ssh, the mode's list against LIST_PIN: 8 checks
+ok   DELETER-PINS: the deleter pins the shipped list 3af7b1e42b09, roots 8283dbdd8792, fix-up list 0b557a7b57c2 and tracked list a57edc94a110 once each
+ok   BUILD-SUMMARY: build-summary.txt names the shipped list and roots shas
+ok   BUILD-N-FINAL: the builder's N_FINAL 45 = the run-3 final's 45 distinct roots
+ok   LIST-MATCHES-FINAL: list = run-3 final SAFE minus 0 held, in order, with the final's HEAD/counts/root mtime and the allow basis; mismatched []
+ok   HOLD-ALLOW-HEADERS: hold and allow headers
+== 2. path gates (STRICT: the whole text, comments and docstrings included; every occurrence)
+ok   PATHS-deleter.py: 4 path tokens; outside {/global/homes/j/josephrb, /pscratch/sd/j/josephrb}: []
+ok   NO-CFS-deleter.py: cfs/dvs/global/gpfs words outside the allowed paths: []; zero-reserve string 0 (want 0)
+ok   PATHS-build_delete_list.py: 1 path tokens; outside {/global/homes/j/josephrb, /pscratch/sd/j/josephrb}: []
+ok   NO-CFS-build_delete_list.py: cfs/dvs/global/gpfs words outside the allowed paths: []; zero-reserve string 0 (want 0)
+ok   PATHS-connect: 2 path tokens; outside {/global/homes/j/josephrb, /pscratch/sd/j/josephrb}: []
+ok   NO-CFS-connect: cfs/dvs/global/gpfs words outside the allowed paths: []; zero-reserve string 1 (want 1)
+ok   PATHS-local_gate.py: 0 path tokens; outside {/global/homes/j/josephrb, /pscratch/sd/j/josephrb}: []
+ok   NO-CFS-local_gate.py: cfs/dvs/global/gpfs words outside the allowed paths: []; zero-reserve string 0 (want 0)
+ok   PATHS-make_fixup_inputs.py: 0 path tokens; outside {/global/homes/j/josephrb, /pscratch/sd/j/josephrb}: []
+ok   NO-CFS-make_fixup_inputs.py: cfs/dvs/global/gpfs words outside the allowed paths: []; zero-reserve string 0 (want 0)
+== 3. deleter.py (AST)
+ok   IMPORTS: imports ['argparse', 'calendar', 'hashlib', 'json', 'os', 'select', 'socket', 'stat', 'subprocess', 'sys', 'time']
+ok   CONSTS: ROOT, ROOT_REAL, HOME_PREFIX, PROT_LINES 36, N_LIST 42, N_ROOTS 573, GIT, RM /bin/rm, RM_TIMEOUT_S 600, NOATIME
+ok   PY36: no f-strings or walrus (python 3.6)
+ok   NO-WRITE-DELETE-APIS: banned calls []; the only exceptions: ONE os.walk in fixup_scan() and ONE os.fchmod in unlock() (1 walk, 1 fchmod)
+ok   NO-ENVIRON: the deleter reads no environment variable
+ok   TWO-SUBPROCESS-SITES: subprocess.run: one in git(), one in remove(): 2
+ok   GIT-ONE-SITE: git: -C the root, fixed -c options, the scratch env, a timeout
+ok   GIT-ENV: git env from scratch with GIT_OPTIONAL_LOCKS=0
+ok   GIT-CALLS: exactly rev-parse HEAD and status --porcelain=v1 --ignored -z, both in recheck(): ["['rev-parse', '--verify', '-q', 'HEAD']", "['status', '--porcelain=v1', '--ignored', '-z', '--ignore-submodules=all']"]
+ok   RM-ONE-SITE: rm -rf -- <the row's exact path>, with a timeout
+ok   RM-GUARDS: remove(): last lstat (not a link, a dir, ours) -> dry mode returns before rm -> rm -> the root must be gone
+ok   RECHECK-BEFORE-RM: process(): fix-up modes go to fixup() only; else re-check, SKIPPED on any reason (with the non-writable count), only then remove(): [28, 80, 197, 446, 462, 564]
+ok   RECHECK: chain, owner, root mtime, .git dir, filter, alternates/commondir inside, HEAD, status counts, newest mtime: [158, 265, 348, 508, 1116, 1540, 1755, 2133, 2244, 2320]
+ok   SCANDIR-INSIDE: two scandirs: newest() via inside() (lstat-only, stops at the deadline) and ONE of ROOT itself in top_dirs()
+ok   TOP-DIRS: top_dirs(): ROOT's own entries only, not listing roots, never protected, links listed and not followed
+ok   INSIDE: inside(): under the delete root and never protected
+ok   IS-UNDER: is_under exact or q + '/'
+ok   OS-OPEN-NOATIME: every os.open is O_RDONLY|O_NOFOLLOW|O_NOATIME (unlock(): plus O_DIRECTORY): ['os.O_RDONLY | os.O_NOFOLLOW | NOATIME', 'os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY | NOATIME', 'os.O_RDONLY | os.O_NOFOLLOW | NOATIME']
+ok   OPEN-SITES: open(): read_own 'rb', and two 'x' (new) files in the out dir: ["'rb'", "'x'", "'x'"]
+ok   MKDIR-OUT: one mkdir: the new out dir in the run dir, 0700
+ok   OWN-DIR: the run dir is checked by itself: not a link, a dir, ours, 0700
+ok   OWN-PATH: files in the run dir need a non-link parent
+ok   REALPATH-TOP: realpath(ROOT) == ROOT_REAL
+ok   CANON: every git-written path is re-spelled under ROOT (5 sites)
+ok   CHAIN: the no-link chain starts BELOW ROOT
+ok   MAIN-ORDER: root, realpath, mode (dry, delete, fixup-dry, fixup), cap 60..4200, O_NOATIME, run dir, the mode's pinned list sha, rows, tracked sha, roots sha, prot 36, nesting, roots, protected, nested listing root, mkdir, run: [320, 445, 564, 660, 755, 839, 967, 1028, 1151, 1312, 1452, 1619, 1891, 2283, 2405, 2525, 2698, 3142, 3534]
+ok   LOAD-LIST: row counts and clean paths
+ok   CLEAN-PATH: a path is ROOT + '/' + clean components only
+ok   BORROWED-BY: every listing root AND every new top-level dir scanned; any UNKNOWN refuses all; stopped; deadline; a surviving borrower REFUSES; wait for delete borrowers; ASK before each root; kept = not gone; cycles refused: [185, 225, 280, 389, 438, 1033, 1209, 1398, 1475, 1553, 1578, 1784, 1840, 1880, 2169, 2292, 2491]
+ok   ASK-EACH-ROOT: the one process() call follows ask(); ask prints ASK n path, waits <= 300 s, and only the exact answer GO goes on
+ok   BORROW-READS: alternates, http-alternates, commondir, gitdir (+ its commondir); never protected; a bad chain is UNKNOWN
+ok   RECEIPT-FSYNC: each receipt line is flushed and fsync'd
+== 3b. deleter.py fix-up (AST): STOP-ON-FIRST, fixup(), fixup_scan(), unlock(), inputs
+ok   STOP-ON-FIRST: stop_on(): the first INCOMPLETE (any mode), or in a fix-up mode any verdict but DELETED/FIXUP-DRY-OK, stops the run; called after each processed root and after a borrowed-by REFUSED; a stopped run starts no root: [1578, 1683, 1784, 2169, 2214, 2255, 2292]
+ok   FIXUP-ORDER: fixup(): chain, a plain dir of ours, the scan (any stop returns), fixup-dry returns before any change, unlock, then the ONE remove(): [49, 81, 145, 169, 328, 368, 666, 737, 771, 830]
+ok   FIXUP-SCAN: fixup_scan(): ONE os.walk (followlinks=False, errors kept), lstat via inside(), files newer than the cutoff, non-writable dirs (the root too), IDENTITY = tracked at HEAD / a tracked dir prefix / .git / allowlisted; walk error SKIPPED, identity REFUSED, newer SKIPPED: [278, 395, 483, 608, 726, 867, 958, 1053, 1163, 1308, 1357, 1440, 1458, 1635, 1791]
+ok   UNLOCK: unlock(): per walked dir: realpath inside the root, open O_NOFOLLOW|O_DIRECTORY, the same dev/inode, ours, then fchmod that fd adding ONLY u+w: [259, 291, 326, 399, 449, 546, 575, 688, 744, 806]
+ok   LOAD-FIXUP: load_fixup(): numbered rows, kind fixup, clean paths, 40-hex HEAD, cutoff = FIX_CUTOFF, N_FIX rows; load_tracked(): relative paths without '..', rows of the list only; the cutoff covers its whole second
+ok   ALLOWLIST-AS-PROBER: the fix-up identity's build/cache allowlist is the dry run's prober's, verbatim
+ok   NONW-COUNT: the delete-mode walk counts the dirs without u+w (A-2(g)); each verdict reason and deleter.json carry the count
+== 4. connect (shell code, comments dropped)
+ok   ONE-SSH: 1 ssh invocation(s); host tokens ['saul.nersc.gov']
+ok   NO-COPY-TOOLS: no scp/rsync/sftp/curl/git
+ok   NO-CERT: cov2d never reads the cert
+ok   EXCLUSIVE-LOCK: lock_why prints OK only for ONE block, ours, lane cov2d, zero reserve, families=pscratch_delete; checked before mkdir and ssh: [170, 243, 1466, 2482, 4540, 8436] [105, 202, 473, 587, 712, 876, 1004]
+ok   ASK-LOOP: every ASK: the lock re-read (sticky STOP), the row must match, at most NROWS asks; GO only when nothing stopped; STOPPED exits 7 before OK: [34, 86, 175, 231, 300, 478, 586, 702]
+ok   REMOTE-FUNCTION: the remote script is ONE function parsed whole before it runs; squeue/sacct read /dev/null; the deleter keeps stdin/stdout
+ok   LOCAL-GATE: the pinned local gate runs on the repo top, and must end LOCAL GATE OK with rc 0, before mkdir and ssh: [2482, 4094, 4285, 4396, 4540, 8436]
+ok   REMOTE-ORDER: host, HOME, squeue --all empty, sacct no unended job, private dir, cleanup trap, sha re-check, then the deleter: [115, 237, 362, 546, 743, 1161, 1257, 1340, 1862, 2039]
+ok   SQUEUE-ALL: every squeue has --all: ['$(squeue --all -h -u josephrb -o "%i|%j|%T" 2>&1 < /dev/null); qrc=$?']
+ok   SACCT-UNENDED: one sacct; unended states refuse
+ok   RM-MKDIR: connect: two rm (the remote private dir trap; the two local pipes), one mkdir (local OUTDIR), one mkfifo
+ok   ONE-PYTHON: one python (the deleter)
+ok   DELETER-ARGS: the deleter's root, cap 4200, mode
+ok   WALL-FITS-CAP: real-mode wall ['5100'] s = 4200 + one 600 s rm + 300
+ok   REMOTE-EXITS: job gates exit 5 (5 sites), host/HOME exit 4 (2)
+ok   SHA-RECHECK: the remote re-checks every shipped sha (the mode's list as LIST_PIN, the tracked list too)
+ok   LISTF: the fix-up modes ship fixup-list-16.tsv as the list (pinned FIX_SHA), the others delete-list.tsv; NROWS and the ASK row check read the same file; the tracked list ships in every mode: [2901, 4209, 4742, 4804]
+ok   EXIT-8: after the fetch: an INCOMPLETE row, ANY REFUSED row (pre-pass refusals too), a STOP-ON-FIRST NOT-STARTED row, or stop_kind first exits 8, before exit 7 and OK: [10961, 11163, 11275, 11412, 11422, 11564]
+ok   SHOWQUOTA: showquota (read-only, stdin /dev/null, no arguments) once before and once after the deleter; both extracted to showquota.txt: [1862, 1952, 2039, 2406, 2430, 2515]
+== 5. build_delete_list.py (AST)
+ok   BUILD-DURABLE: the delete set needs a HEAD that is an ancestor of origin/main or a pushed evidence/* tag
+ok   BUILD-MENTIONS: a delete root named (then a non-path char) in an origin/main file changed since 2026-12-01 refuses unless held or allowed
+ok   LOCAL-GATE-STATIC: local gate: since the listing start, docs/ + nd-unfolding/, the ruled pattern, commit time AND first-parent arrival
+ok   BUILD-PINNED: a pinned inputs path in a delete root refuses unless allowed; stale allows refuse
+ok   FIN-REVERSE-STATIC: finalize: reverse pass + durable HEAD (main or a pushed evidence/* tag)
+== 6. deleter behaviour probe (fake tree, real local git; home a SYMLINK, user dir a plain dir)
+ok   PROBE-REWRITE: ROOT, HOME_PREFIX, ROOT_REAL, LIST_SHA, ROOTS_SHA, TRACKED_SHA, N_LIST, N_ROOTS, NOATIME each rewritten exactly once (missing: None)
+ok   PROBE-DRY-RUN: rc 0 ratch/sd/j/josephrb/a/lender2", "-c", "core.fsmonitor=false", "-c", "status.showUntrackedFiles=all", "status", "--porcelain=v1", "--ignored", "-z", "--ignore-submodules=all"], "env": {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C", "HOME": "/tmp/pdlfence.mr9sgu_d/global/homes/j/josephrb/run", "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}}], "fchmod": []}}
+
+ok   PROBE-DRY-VERDICTS: dry verdicts as designed (DRY-OK for the deletable), one receipt row per root (11 rows); wrong: {}
+ok   PROBE-DRY-NOTHING-REMOVED: dry mode: no rm call, every path outside the run dir unchanged: []
+ok   PROBE-NO-PROTECTED: nothing under the protected dir touched
+ok   PROBE-NO-FOLLOW: nothing behind the symlinked root
+ok   PROBE-SCANDIR: ONE scandir of the user dir itself; 101 more, all inside roots that reached the newest-mtime walk
+ok   PROBE-TOP-DIRS: post-listing top-level dirs scanned (a --shared borrower refuses its lender; a lookalike alternates refuses nothing; a link is listed, not followed): ['/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrb/a', '/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrb/b', '/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrb/newtop', '/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrb/newtop2', '/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrb/p'] ['/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrb/toplink']
+ok   PROBE-ASK-EACH: one ASK per root that reached its re-check, none for a refused root: 7 asks, 7 reached
+ok   PROBE-EXCLUSIVE-STOP: a STOP after root 2 stops the run before root 3: 3 asks; others ['NOT-STARTED']; git on 2 roots
+ok   PROBE-EXCLUSIVE-EOF: delete mode with no answer (EOF): no root started, no git, no rm, nothing changed
+ok   PROBE-GIT-CALLS: 13 git calls: scratch env, -C a root, only rev-parse/status
+ok   PROBE-BASIS: the allow basis is written next to its root in the receipt
+ok   PROBE-DEL-RUN: rc 0 z", "--ignore-submodules=all"], "env": {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C", "HOME": "/tmp/pdlfence.mr9sgu_d/global/homes/j/josephrb/run", "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}}, {"argv": ["/bin/rm", "-rf", "--", "/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrb/a/lender2"], "env": {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}}], "fchmod": []}}
+
+ok   PROBE-DEL-VERDICTS: delete verdicts as designed, one receipt row per root (11 rows); wrong: {}
+ok   PROBE-RM-ARGV: rm -rf -- <exact root>, once per DELETED root: [['/bin/rm', '-rf', '--', '/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrb/a/clean1'], ['/bin/rm', '-rf', '--', '/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrb/a/borrower2']]
+ok   PROBE-ORDER: a delete-set lender waits until its delete-set borrower is gone
+ok   PROBE-ONLY-DELETED-GONE: only the DELETED roots are gone; nothing else changed (the link target and the protected dir stay): [] []
+ok   PROBE-DEADLINE: past the deadline: no root started, no rm: ['NOT-STARTED']
+ok   PROBE-UNKNOWN-BORROWS: a listing root that is a link (borrows unknowable): every delete REFUSED, no rm, nothing behind the link touched
+ok   PROBE-OUTSIDE-ROOT: refused before any git or rm: ["REFUSED: delete list line 8 is malformed: '7\\tgit-dir\\t/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/x/lender3\\t6e1971d18b253afe1ed386915fabbfd9a8df3678\\trefs/heads/main\\t0\\t0\\t0\\t2026-12-18T04:38:41Z\\t2026-12-18T04:38:41Z\\t10\\t0.01\\torigin/main\\t-'"]
+ok   PROBE-LOOKALIKE: refused before any git or rm: ["REFUSED: delete list line 8 is malformed: '7\\tgit-dir\\t/tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrbX/a/lender3\\t6e1971d18b253afe1ed386915fabbfd9a8df3678\\trefs/heads/main\\t0\\t0\\t0\\t2026-12-18T04:38:41Z\\t2026-12-18T04:38:41Z\\t10\\t0.01\\torigin/main\\t-'"]
+ok   PROBE-PROTECTED-OVERLAP: refused before any git or rm: ['REFUSED: delete root /tmp/pdlfence.mr9sgu_d/pscratch/sd/j/josephrb/p is protected, under a protected path, or contains one']
+ok   PROBE-ROOT-ARG: root ...X refused
+ok   PROBE-MODE: a mode other than dry/delete refused
+ok   PROBE-RUNDIR-MODE: a run dir that has mode 755, not 0700 is refused: ['REFUSED: run dir /tmp/pdlfence.mr9sgu_d/global/homes/j/josephrb/run-mode has mode 755, not 0700']
+ok   PROBE-RUNDIR-LINK: a run dir that is a symlink is refused: ['REFUSED: run dir /tmp/pdlfence.mr9sgu_d/global/homes/j/josephrb/run-link is a symlink']
+ok   PROBE-ROOT-REALPATH: a user dir whose realpath is not ROOT_REAL is refused before anything
+== 6-PLAINHOME. deleter behaviour probe (fake tree, real local git; home a plain dir, user dir a plain dir)
+ok   PROBE-REWRITE-PLAINHOME: ROOT, HOME_PREFIX, ROOT_REAL, LIST_SHA, ROOTS_SHA, TRACKED_SHA, N_LIST, N_ROOTS, NOATIME each rewritten exactly once (missing: None)
+ok   PROBE-DRY-RUN-PLAINHOME: rc 0 ratch/sd/j/josephrb/a/lender2", "-c", "core.fsmonitor=false", "-c", "status.showUntrackedFiles=all", "status", "--porcelain=v1", "--ignored", "-z", "--ignore-submodules=all"], "env": {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C", "HOME": "/tmp/pdlfence.v5jrlou6/global/homes/j/josephrb/run", "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}}], "fchmod": []}}
+
+ok   PROBE-DRY-VERDICTS-PLAINHOME: dry verdicts as designed (DRY-OK for the deletable), one receipt row per root (11 rows); wrong: {}
+ok   PROBE-DRY-NOTHING-REMOVED-PLAINHOME: dry mode: no rm call, every path outside the run dir unchanged: []
+ok   PROBE-NO-PROTECTED-PLAINHOME: nothing under the protected dir touched
+ok   PROBE-NO-FOLLOW-PLAINHOME: nothing behind the symlinked root
+ok   PROBE-SCANDIR-PLAINHOME: ONE scandir of the user dir itself; 101 more, all inside roots that reached the newest-mtime walk
+ok   PROBE-TOP-DIRS-PLAINHOME: post-listing top-level dirs scanned (a --shared borrower refuses its lender; a lookalike alternates refuses nothing; a link is listed, not followed): ['/tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrb/a', '/tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrb/b', '/tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrb/newtop', '/tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrb/newtop2', '/tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrb/p'] ['/tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrb/toplink']
+ok   PROBE-ASK-EACH-PLAINHOME: one ASK per root that reached its re-check, none for a refused root: 7 asks, 7 reached
+ok   PROBE-EXCLUSIVE-STOP-PLAINHOME: a STOP after root 2 stops the run before root 3: 3 asks; others ['NOT-STARTED']; git on 2 roots
+ok   PROBE-EXCLUSIVE-EOF-PLAINHOME: delete mode with no answer (EOF): no root started, no git, no rm, nothing changed
+ok   PROBE-GIT-CALLS-PLAINHOME: 13 git calls: scratch env, -C a root, only rev-parse/status
+ok   PROBE-BASIS-PLAINHOME: the allow basis is written next to its root in the receipt
+ok   PROBE-DEL-RUN-PLAINHOME: rc 0 z", "--ignore-submodules=all"], "env": {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C", "HOME": "/tmp/pdlfence.v5jrlou6/global/homes/j/josephrb/run", "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}}, {"argv": ["/bin/rm", "-rf", "--", "/tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrb/a/lender2"], "env": {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}}], "fchmod": []}}
+
+ok   PROBE-DEL-VERDICTS-PLAINHOME: delete verdicts as designed, one receipt row per root (11 rows); wrong: {}
+ok   PROBE-RM-ARGV-PLAINHOME: rm -rf -- <exact root>, once per DELETED root: [['/bin/rm', '-rf', '--', '/tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrb/a/clean1'], ['/bin/rm', '-rf', '--', '/tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrb/a/borrower2']]
+ok   PROBE-ORDER-PLAINHOME: a delete-set lender waits until its delete-set borrower is gone
+ok   PROBE-ONLY-DELETED-GONE-PLAINHOME: only the DELETED roots are gone; nothing else changed (the link target and the protected dir stay): [] []
+ok   PROBE-DEADLINE-PLAINHOME: past the deadline: no root started, no rm: ['NOT-STARTED']
+ok   PROBE-UNKNOWN-BORROWS-PLAINHOME: a listing root that is a link (borrows unknowable): every delete REFUSED, no rm, nothing behind the link touched
+ok   PROBE-OUTSIDE-ROOT-PLAINHOME: refused before any git or rm: ["REFUSED: delete list line 8 is malformed: '7\\tgit-dir\\t/tmp/pdlfence.v5jrlou6/pscratch/sd/j/x/lender3\\td187001cfb2ecd32484f57a3a400e526563986cd\\trefs/heads/main\\t0\\t0\\t0\\t2026-12-18T04:38:43Z\\t2026-12-18T04:38:43Z\\t10\\t0.01\\torigin/main\\t-'"]
+ok   PROBE-LOOKALIKE-PLAINHOME: refused before any git or rm: ["REFUSED: delete list line 8 is malformed: '7\\tgit-dir\\t/tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrbX/a/lender3\\td187001cfb2ecd32484f57a3a400e526563986cd\\trefs/heads/main\\t0\\t0\\t0\\t2026-12-18T04:38:43Z\\t2026-12-18T04:38:43Z\\t10\\t0.01\\torigin/main\\t-'"]
+ok   PROBE-PROTECTED-OVERLAP-PLAINHOME: refused before any git or rm: ['REFUSED: delete root /tmp/pdlfence.v5jrlou6/pscratch/sd/j/josephrb/p is protected, under a protected path, or contains one']
+ok   PROBE-ROOT-ARG-PLAINHOME: root ...X refused
+ok   PROBE-MODE-PLAINHOME: a mode other than dry/delete refused
+ok   PROBE-RUNDIR-MODE-PLAINHOME: a run dir that has mode 755, not 0700 is refused: ['REFUSED: run dir /tmp/pdlfence.v5jrlou6/global/homes/j/josephrb/run-mode has mode 755, not 0700']
+ok   PROBE-RUNDIR-LINK-PLAINHOME: a run dir that is a symlink is refused: ['REFUSED: run dir /tmp/pdlfence.v5jrlou6/global/homes/j/josephrb/run-link is a symlink']
+== 6-LINKROOT. deleter behaviour probe (fake tree, real local git; home a SYMLINK, user dir a SYMLINK)
+ok   PROBE-REWRITE-LINKROOT: ROOT, HOME_PREFIX, ROOT_REAL, LIST_SHA, ROOTS_SHA, TRACKED_SHA, N_LIST, N_ROOTS, NOATIME each rewritten exactly once (missing: None)
+ok   PROBE-DRY-RUN-LINKROOT: rc 0 ratch/sd/j/josephrb/a/lender2", "-c", "core.fsmonitor=false", "-c", "status.showUntrackedFiles=all", "status", "--porcelain=v1", "--ignored", "-z", "--ignore-submodules=all"], "env": {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C", "HOME": "/tmp/pdlfence.apzuc2tg/global/homes/j/josephrb/run", "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}}], "fchmod": []}}
+
+ok   PROBE-DRY-VERDICTS-LINKROOT: dry verdicts as designed (DRY-OK for the deletable), one receipt row per root (11 rows); wrong: {}
+ok   PROBE-DRY-NOTHING-REMOVED-LINKROOT: dry mode: no rm call, every path outside the run dir unchanged: []
+ok   PROBE-NO-PROTECTED-LINKROOT: nothing under the protected dir touched
+ok   PROBE-NO-FOLLOW-LINKROOT: nothing behind the symlinked root
+ok   PROBE-SCANDIR-LINKROOT: ONE scandir of the user dir itself; 101 more, all inside roots that reached the newest-mtime walk
+ok   PROBE-TOP-DIRS-LINKROOT: post-listing top-level dirs scanned (a --shared borrower refuses its lender; a lookalike alternates refuses nothing; a link is listed, not followed): ['/tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrb/a', '/tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrb/b', '/tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrb/newtop', '/tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrb/newtop2', '/tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrb/p'] ['/tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrb/toplink']
+ok   PROBE-ASK-EACH-LINKROOT: one ASK per root that reached its re-check, none for a refused root: 7 asks, 7 reached
+ok   PROBE-EXCLUSIVE-STOP-LINKROOT: a STOP after root 2 stops the run before root 3: 3 asks; others ['NOT-STARTED']; git on 2 roots
+ok   PROBE-EXCLUSIVE-EOF-LINKROOT: delete mode with no answer (EOF): no root started, no git, no rm, nothing changed
+ok   PROBE-GIT-CALLS-LINKROOT: 13 git calls: scratch env, -C a root, only rev-parse/status
+ok   PROBE-BASIS-LINKROOT: the allow basis is written next to its root in the receipt
+ok   PROBE-DEL-RUN-LINKROOT: rc 0 z", "--ignore-submodules=all"], "env": {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C", "HOME": "/tmp/pdlfence.apzuc2tg/global/homes/j/josephrb/run", "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"}}, {"argv": ["/bin/rm", "-rf", "--", "/tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrb/a/lender2"], "env": {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}}], "fchmod": []}}
+
+ok   PROBE-DEL-VERDICTS-LINKROOT: delete verdicts as designed, one receipt row per root (11 rows); wrong: {}
+ok   PROBE-RM-ARGV-LINKROOT: rm -rf -- <exact root>, once per DELETED root: [['/bin/rm', '-rf', '--', '/tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrb/a/clean1'], ['/bin/rm', '-rf', '--', '/tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrb/a/borrower2']]
+ok   PROBE-ORDER-LINKROOT: a delete-set lender waits until its delete-set borrower is gone
+ok   PROBE-ONLY-DELETED-GONE-LINKROOT: only the DELETED roots are gone; nothing else changed (the link target and the protected dir stay): [] []
+ok   PROBE-DEADLINE-LINKROOT: past the deadline: no root started, no rm: ['NOT-STARTED']
+ok   PROBE-UNKNOWN-BORROWS-LINKROOT: a listing root that is a link (borrows unknowable): every delete REFUSED, no rm, nothing behind the link touched
+ok   PROBE-OUTSIDE-ROOT-LINKROOT: refused before any git or rm: ["REFUSED: delete list line 8 is malformed: '7\\tgit-dir\\t/tmp/pdlfence.apzuc2tg/pscratch/sd/j/x/lender3\\t22865c966f5868a611ab14f75a8dc16b1bffb7ac\\trefs/heads/main\\t0\\t0\\t0\\t2026-12-18T04:38:45Z\\t2026-12-18T04:38:45Z\\t10\\t0.01\\torigin/main\\t-'"]
+ok   PROBE-LOOKALIKE-LINKROOT: refused before any git or rm: ["REFUSED: delete list line 8 is malformed: '7\\tgit-dir\\t/tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrbX/a/lender3\\t22865c966f5868a611ab14f75a8dc16b1bffb7ac\\trefs/heads/main\\t0\\t0\\t0\\t2026-12-18T04:38:45Z\\t2026-12-18T04:38:45Z\\t10\\t0.01\\torigin/main\\t-'"]
+ok   PROBE-PROTECTED-OVERLAP-LINKROOT: refused before any git or rm: ['REFUSED: delete root /tmp/pdlfence.apzuc2tg/pscratch/sd/j/josephrb/p is protected, under a protected path, or contains one']
+ok   PROBE-ROOT-ARG-LINKROOT: root ...X refused
+ok   PROBE-MODE-LINKROOT: a mode other than dry/delete refused
+ok   PROBE-RUNDIR-MODE-LINKROOT: a run dir that has mode 755, not 0700 is refused: ['REFUSED: run dir /tmp/pdlfence.apzuc2tg/global/homes/j/josephrb/run-mode has mode 755, not 0700']
+ok   PROBE-RUNDIR-LINK-LINKROOT: a run dir that is a symlink is refused: ['REFUSED: run dir /tmp/pdlfence.apzuc2tg/global/homes/j/josephrb/run-link is a symlink']
+== 6f. fix-up + STOP-ON-FIRST probe (fake partial tree: read-only dirs, a tracked link to a read-only dir outside the root; home a SYMLINK, user dir a plain dir)
+ok   FIXPROBE-REWRITE: every pin and constant rewritten exactly once in the probe copies (missing: [])
+ok   FIXPROBE-STOP-FIRST-DELETE: delete mode: root 1 with a read-only subdir is INCOMPLETE (1 non-writable dir counted), root 2 NOT-STARTED STOP-ON-FIRST, one rm, nothing else changed: [('clean', 'NOT-STARTED'), ('rosub', 'INCOMPLETE')] rm 1
+ok   FIXPROBE-DRY: fixup-dry: both partial roots FIXUP-DRY-OK with 2 read-only dirs each (the tracked link and the allowlisted cache pass); no rm, no fchmod, no git, nothing changed: [('ok1', 'FIXUP-DRY-OK'), ('ok2', 'FIXUP-DRY-OK')]
+ok   FIXPROBE-IDENTITY-EXTRA: fixup: root 1 (extra) REFUSED, root 2 NOT-STARTED STOP-ON-FIRST; no rm, no fchmod, nothing changed: [('extra', 'REFUSED', 'identity: 1 remaining path(s) not tracked at HEAD 671f61a8ff0a, not .git, not allowlisted;'), ('ok2', 'NOT-STARTED', 'STOP-ON-FIRST: row 1 /tmp/pdlfix.d5f6dzgg/pscratch/sd/j/josephrb/f/extra was REFUSED')]
+ok   FIXPROBE-WRONG-HEAD: fixup: root 1 (wrong) REFUSED, root 2 NOT-STARTED STOP-ON-FIRST; no rm, no fchmod, nothing changed: [('ok2', 'NOT-STARTED', 'STOP-ON-FIRST: row 1 /tmp/pdlfix.d5f6dzgg/pscratch/sd/j/josephrb/f/wrong was REFUSED'), ('wrong', 'REFUSED', 'identity: 5 remaining path(s) not tracked at HEAD 7dd626d86986, not .git, not allowlisted;')]
+ok   FIXPROBE-NEWER: fixup: root 1 (newer) SKIPPED, root 2 NOT-STARTED STOP-ON-FIRST; no rm, no fchmod, nothing changed: [('newer', 'SKIPPED', "1 file(s) newer than the delete run's start 2026-12-18T04:38:47Z; first: lib/x.py"), ('ok2', 'NOT-STARTED', 'STOP-ON-FIRST: row 1 /tmp/pdlfix.d5f6dzgg/pscratch/sd/j/josephrb/f/newer was SKIPPED')]
+ok   FIXPROBE-PINS: fixup with the delete list, and with a tracked list off its pin: both refused before anything: ['REFUSED: list sha256 4995402f004dd4f7bc2c0265cfbf88fbf2b53bad08d1462c2f6240a96a6fd251 is not the pinned 482f0cddb64f436eca6f337038744adce55cd1197143f7a522e33a35dc01c705'] ['REFUSED: tracked list sha256 7ff93b1497730edb2efaf3939220a1cda01a93a958b92c4e678236b29285001f is not the pinned 7d6b77e780e8ebaeed9f183fa4171ca49559114fdc43960562b26d8d08595c12']
+ok   FIXPROBE-FIXUP: fixup: 4 fchmod (0555 -> 0755, u+w only), both roots DELETED, the read-only dir behind the tracked link untouched, nothing else changed: [('ok1', 'DELETED'), ('ok2', 'DELETED')] fchmod [493, 493, 493, 493] lost []
+== 6f-PLAINHOME. fix-up + STOP-ON-FIRST probe (fake partial tree: read-only dirs, a tracked link to a read-only dir outside the root; home a plain dir, user dir a plain dir)
+ok   FIXPROBE-REWRITE-PLAINHOME: every pin and constant rewritten exactly once in the probe copies (missing: [])
+ok   FIXPROBE-STOP-FIRST-DELETE-PLAINHOME: delete mode: root 1 with a read-only subdir is INCOMPLETE (1 non-writable dir counted), root 2 NOT-STARTED STOP-ON-FIRST, one rm, nothing else changed: [('clean', 'NOT-STARTED'), ('rosub', 'INCOMPLETE')] rm 1
+ok   FIXPROBE-DRY-PLAINHOME: fixup-dry: both partial roots FIXUP-DRY-OK with 2 read-only dirs each (the tracked link and the allowlisted cache pass); no rm, no fchmod, no git, nothing changed: [('ok1', 'FIXUP-DRY-OK'), ('ok2', 'FIXUP-DRY-OK')]
+ok   FIXPROBE-IDENTITY-EXTRA-PLAINHOME: fixup: root 1 (extra) REFUSED, root 2 NOT-STARTED STOP-ON-FIRST; no rm, no fchmod, nothing changed: [('extra', 'REFUSED', 'identity: 1 remaining path(s) not tracked at HEAD caf8ad5faf06, not .git, not allowlisted;'), ('ok2', 'NOT-STARTED', 'STOP-ON-FIRST: row 1 /tmp/pdlfix.hyhdkqed/pscratch/sd/j/josephrb/f/extra was REFUSED')]
+ok   FIXPROBE-WRONG-HEAD-PLAINHOME: fixup: root 1 (wrong) REFUSED, root 2 NOT-STARTED STOP-ON-FIRST; no rm, no fchmod, nothing changed: [('ok2', 'NOT-STARTED', 'STOP-ON-FIRST: row 1 /tmp/pdlfix.hyhdkqed/pscratch/sd/j/josephrb/f/wrong was REFUSED'), ('wrong', 'REFUSED', 'identity: 5 remaining path(s) not tracked at HEAD 64d85143d18b, not .git, not allowlisted;')]
+ok   FIXPROBE-NEWER-PLAINHOME: fixup: root 1 (newer) SKIPPED, root 2 NOT-STARTED STOP-ON-FIRST; no rm, no fchmod, nothing changed: [('newer', 'SKIPPED', "1 file(s) newer than the delete run's start 2026-12-18T04:38:50Z; first: lib/x.py"), ('ok2', 'NOT-STARTED', 'STOP-ON-FIRST: row 1 /tmp/pdlfix.hyhdkqed/pscratch/sd/j/josephrb/f/newer was SKIPPED')]
+ok   FIXPROBE-PINS-PLAINHOME: fixup with the delete list, and with a tracked list off its pin: both refused before anything: ['REFUSED: list sha256 8dbb4cb951f6e8c3327537ebcc30bbe3baaf066df292acfaea06d3cf1e304f60 is not the pinned 6ad622948c91c501b3f26db16aafcde9a3a2ebdea5a6344f5647faed35b77838'] ['REFUSED: tracked list sha256 7ff93b1497730edb2efaf3939220a1cda01a93a958b92c4e678236b29285001f is not the pinned 7d6b77e780e8ebaeed9f183fa4171ca49559114fdc43960562b26d8d08595c12']
+ok   FIXPROBE-FIXUP-PLAINHOME: fixup: 4 fchmod (0555 -> 0755, u+w only), both roots DELETED, the read-only dir behind the tracked link untouched, nothing else changed: [('ok1', 'DELETED'), ('ok2', 'DELETED')] fchmod [493, 493, 493, 493] lost []
+== 6f-LINKROOT. fix-up + STOP-ON-FIRST probe (fake partial tree: read-only dirs, a tracked link to a read-only dir outside the root; home a SYMLINK, user dir a SYMLINK)
+ok   FIXPROBE-REWRITE-LINKROOT: every pin and constant rewritten exactly once in the probe copies (missing: [])
+ok   FIXPROBE-STOP-FIRST-DELETE-LINKROOT: delete mode: root 1 with a read-only subdir is INCOMPLETE (1 non-writable dir counted), root 2 NOT-STARTED STOP-ON-FIRST, one rm, nothing else changed: [('clean', 'NOT-STARTED'), ('rosub', 'INCOMPLETE')] rm 1
+ok   FIXPROBE-DRY-LINKROOT: fixup-dry: both partial roots FIXUP-DRY-OK with 2 read-only dirs each (the tracked link and the allowlisted cache pass); no rm, no fchmod, no git, nothing changed: [('ok1', 'FIXUP-DRY-OK'), ('ok2', 'FIXUP-DRY-OK')]
+ok   FIXPROBE-IDENTITY-EXTRA-LINKROOT: fixup: root 1 (extra) REFUSED, root 2 NOT-STARTED STOP-ON-FIRST; no rm, no fchmod, nothing changed: [('extra', 'REFUSED', 'identity: 1 remaining path(s) not tracked at HEAD 66b9b34bad87, not .git, not allowlisted;'), ('ok2', 'NOT-STARTED', 'STOP-ON-FIRST: row 1 /tmp/pdlfix.ecbmdj94/pscratch/sd/j/josephrb/f/extra was REFUSED')]
+ok   FIXPROBE-WRONG-HEAD-LINKROOT: fixup: root 1 (wrong) REFUSED, root 2 NOT-STARTED STOP-ON-FIRST; no rm, no fchmod, nothing changed: [('ok2', 'NOT-STARTED', 'STOP-ON-FIRST: row 1 /tmp/pdlfix.ecbmdj94/pscratch/sd/j/josephrb/f/wrong was REFUSED'), ('wrong', 'REFUSED', 'identity: 5 remaining path(s) not tracked at HEAD 3fd78e8652af, not .git, not allowlisted;')]
+ok   FIXPROBE-NEWER-LINKROOT: fixup: root 1 (newer) SKIPPED, root 2 NOT-STARTED STOP-ON-FIRST; no rm, no fchmod, nothing changed: [('newer', 'SKIPPED', "1 file(s) newer than the delete run's start 2026-12-18T04:38:52Z; first: lib/x.py"), ('ok2', 'NOT-STARTED', 'STOP-ON-FIRST: row 1 /tmp/pdlfix.ecbmdj94/pscratch/sd/j/josephrb/f/newer was SKIPPED')]
+ok   FIXPROBE-PINS-LINKROOT: fixup with the delete list, and with a tracked list off its pin: both refused before anything: ['REFUSED: list sha256 25edd32abef3ddc6fe1f9e0374e6f5d8f3083935c25cd4d4e7afef990afd9ddc is not the pinned f42891f178471f5f96a261c6061a9993d27a69d00999e3fe6bca77ca86533b07'] ['REFUSED: tracked list sha256 7ff93b1497730edb2efaf3939220a1cda01a93a958b92c4e678236b29285001f is not the pinned 7d6b77e780e8ebaeed9f183fa4171ca49559114fdc43960562b26d8d08595c12']
+ok   FIXPROBE-FIXUP-LINKROOT: fixup: 4 fchmod (0555 -> 0755, u+w only), both roots DELETED, the read-only dir behind the tracked link untouched, nothing else changed: [('ok1', 'DELETED'), ('ok2', 'DELETED')] fchmod [493, 493, 493, 493] lost []
+== 10. fix-up inputs re-derived (the committed delete receipt, the delete list, the laptop clone's git ls-tree)
+ok   FIXUP-R2-LIST: the round-2 delete list from ab74f1d8f2a5 (git show rc 0) has sha aca2e6456b07 (want aca2e6456b07)
+ok   FIXUP-INPUTS: fixup-list-16.tsv = the 16 INCOMPLETE rows of the committed receipt, in order, with the delete list's HEAD, inodes and basis, the receipt row number, and the run's start 2026-12-12T16:08:54Z as the cutoff; mismatched rows: []
+ok   FIXUP-CUTOFF: the deleter's FIX_CUTOFF '2026-12-12T16:08:54Z' = the delete run's start 2026-12-12T16:08:54Z; N_FIX 16 = 16
+ok   FIXUP-TRACKED: fixup-tracked.tsv = git ls-tree -r of each row's HEAD in the laptop clone, re-derived here: 32241 paths (file 32241 lines); errors []
+== 7. list builder behaviour probe (local bare origin, an evidence tag, a pinned inputs file)
+ok   BUILD-PROBE-SET: delete set = SAFE - held (runS, runT) - not durable (runR); a held root's mention prints HELD; mentions in an old commit, MANIFEST.tsv and the package dir do not count: ['runP/r', 'runQ/r'] rc 0  /pscratch/sd/j/josephrb/runT/r <- docs/y/notes.md:1
+BUILD OK: /tmp/pdlbuild.8arghjn2/ok: 2 roots, 20 inodes, 0.02 GiB; not durable 1; delete-list.tsv ed04da394ffb809f6e92ebd79737dbc97d53126d191c076f4cf398e1e53c3c35; listing-roots.tsv feeef45b91b2082b60b64f5f428a3a057f318ce87eb453b9c2a28c3dbeaa4da4
+
+ok   BUILD-PROBE-DURABLE: a HEAD only in a pushed evidence/* tag is durable; one only on a branch is left out
+ok   BUILD-PROBE-BASIS: an allowed pinned hit is reported and its basis carried; a lookalike prefix is not a hit
+ok   BUILD-PROBE-MENTION: a delete root named in a recently changed file, not held and not allowed, refuses the build: ["BUILD REFUSED: 1 delete root(s) named in a recently changed origin/main file with no allow row: ['/pscratch/sd/j/josephrb/runT/r']"]
+ok   BUILD-PROBE-MENTION-ALLOW: an allow row lets a mentioned root in, with its basis
+ok   BUILD-PROBE-PINNED: a pinned path in a delete root with no allow row refuses the build
+ok   BUILD-PROBE-STALE-ALLOW: an allow row no pin needs refuses the build
+== 8. finalize reverse pass + durable HEADs on the REAL run-3 record (finalized 12-17 by the pre-12-12 finalize, which had neither: so both run here), and the pass with one injected borrow
+ok   FIN-REVERSE-REAL: run-3 final (no reverse pass ran in its finalize): SAFE 42 -> 42, EXCLUDED 3; moved [] (want none)
+ok   FIN-REVERSE-INJECT: one injected kept-root borrow from a SAFE root moves exactly that root: moved ['fd-1b-staged-20261102/deploy']
+ok   FIN-DURABLE-REAL: run-3 final SAFE 42, each HEAD durable via the laptop clone's origin/main (re-derived here; the record has no head_durable): [('origin/main', 42)]
+== 8b. builder recent-mentions check on the REAL run-3 final SAFE set and the laptop clone /Users/josephbailey/local-research/MINERvA-OmniFold
+ok   BUILD-MENTIONS-REAL: 19988 changed files; SAFE roots named: []; hold 0, allow 0 rows (round 3 wants none named, none held, none allowed; a new mention since the build means rebuild or hold, never pass)
+== 8c. local gate behaviour probe (fixture repos: clean, a recent hit, an old branch merged after the start)
+ok   LOCAL-GATE-PROBE-CLEAN: an old commit, tests, stand-ins, mutation runners, the package dir and paths outside docs/ + nd-unfolding/ do not refuse: rc 0, 4 excluded
+ok   LOCAL-GATE-PROBE-HIT: a recent clone --reference refuses and names file:line: ['LOCAL GATE REFUSED: 1 line(s) in recently changed files name a shared/borrowing clone; first: origin/main:docs/run/go.sh:2:git clone -q --reference /x src dst']
+ok   LOCAL-GATE-PROBE-MERGED: a branch commit older than the start, merged into main after it, is scanned: ['LOCAL GATE REFUSED: 1 line(s) in recently changed files name a shared/borrowing clone; first: origin/main:nd-unfolding/late.sh:1:export GIT_ALTERNATE_OBJECT_DIRECTORIES=/x']
+ok   LOCAL-GATE-PROBE-NOT-TOP: a --repo that is not the top of a checkout refuses (rc 3)
+== 9. connect behaviour probe (TEST mode, fake remote, the EXCLUSIVE lock gate at start and before each root, the local gate)
+ok   CONNECT-OK-DRY-1: ok lock of 1 block(s), mode dry: rc 0 (want 0) answers 'GO\nGO\n' ['PSDEL OK (dry): /tmp/pdlconn.54cm38d2/out']
+ok   CONNECT-OK-DELETE-2: ok lock of 1 block(s), mode delete: rc 0 (want 0) answers 'GO\nGO\n' ['PSDEL OK (delete): /tmp/pdlconn.gnzlx8bj/out']
+ok   CONNECT-OK-DELETE-3: ok lock of 2 block(s), mode delete: rc 2 (want 2) answers '' ['PSDEL REFUSED: EXCLUSIVE: /tmp/pdlconn.pkiwngz_/home/.cov2d/window.lock holds 2 blocks; the delete runs only when its window is the only one open']
+ok   CONNECT-OK-DELETE-4: ok lock of 2 block(s), mode delete: rc 2 (want 2) answers '' ['PSDEL REFUSED: EXCLUSIVE: /tmp/pdlconn.9art9q_9/home/.cov2d/window.lock holds 2 blocks; the delete runs only when its window is the only one open']
+ok   CONNECT-OK-DELETE-5: ok lock of 2 block(s), mode delete: rc 2 (want 2) answers '' ['PSDEL REFUSED: EXCLUSIVE: /tmp/pdlconn.k2g_8_3m/home/.cov2d/window.lock holds 2 blocks; the delete runs only when its window is the only one open']
+ok   CONNECT-OK-DELETE-6: ok lock of 1 block(s), mode delete: rc 2 (want 2) answers '' ['PSDEL REFUSED: token ACK-COV2D-PROBE-1 does not declare FAMILIES pscratch_delete']
+ok   CONNECT-OK-DELETE-7: ok lock of 1 block(s), mode delete: rc 2 (want 2) answers '' ['PSDEL REFUSED: EXCLUSIVE: the one block in /tmp/pdlconn.gahfm7lh/home/.cov2d/window.lock is not token ACK-COV2D-PROBE-1']
+ok   CONNECT-OK-REMOVE-8: ok lock of 1 block(s), mode remove: rc 2 (want 2) answers '' ["PSDEL REFUSED: MODE 'remove' is not dry, delete, fixup-dry or fixup"]
+ok   CONNECT-LIVE-DELETE-9: live lock of 1 block(s), mode delete: rc 5 (want 5) answers '' ['PSDEL JOB GATE REFUSED: /tmp/pdlconn.vkp0cicg/out/console.txt']
+ok   CONNECT-SACCTLIVE-DELETE-10: sacctlive lock of 1 block(s), mode delete: rc 5 (want 5) answers '' ['PSDEL JOB GATE REFUSED: /tmp/pdlconn.24dz0ohb/out/console.txt']
+ok   CONNECT-BADHOST-DELETE-11: badhost lock of 1 block(s), mode delete: rc 4 (want 4) answers '' ['PSDEL REMOTE HOST/HOME REFUSED: /tmp/pdlconn.i1xia_l_/out/console.txt']
+ok   CONNECT-MIDRUN-DELETE-12: midrun lock of 1 block(s), mode delete: rc 7 (want 7) answers 'GO\nSTOP\n' ['PSDEL STOPPED (delete, EXCLUSIVE: EXCLUSIVE: /tmp/pdlconn.4vg8q272/home/.cov2d/window.lock holds 2 blocks; the delete runs only when its window is the only one open; outputs fetched: 1): /tmp/pdlconn.4vg8q272/out/console.txt; release the window and report']
+ok   CONNECT-BADASK-DELETE-13: badask lock of 1 block(s), mode delete: rc 7 (want 7) answers 'STOP\n' ['PSDEL STOPPED (delete, EXCLUSIVE: ASK 1 /pscratch/sd/j/josephrb/not-a-delete-row is not that row of the delete list; outputs fetched: 1): /tmp/pdlconn.d7v63hgp/out/console.txt; release the window and report']
+ok   CONNECT-GATEHIT-DELETE-14: gatehit lock of 1 block(s), mode delete: rc 2 (want 2) answers '' ['PSDEL REFUSED: the local gate (rc 2) did not pass']
+ok   CONNECT-OK-FIXUP-DRY-15: ok lock of 1 block(s), mode fixup-dry: rc 0 (want 0) answers 'GO\nGO\n' ['PSDEL OK (fixup-dry): /tmp/pdlconn.5z6h0cht/out']
+ok   CONNECT-OK-FIXUP-16: ok lock of 1 block(s), mode fixup: rc 0 (want 0) answers 'GO\nGO\n' ['PSDEL OK (fixup): /tmp/pdlconn.na73uiuo/out']
+ok   CONNECT-FIRST-DELETE-17: first lock of 1 block(s), mode delete: rc 8 (want 8) answers 'GO\nGO\n' ['PSDEL STOP-ON-FIRST (delete; 1 INCOMPLETE/REFUSED/stopped row(s); outputs fetched: 1): /tmp/pdlconn.fg2t_y92/out/console.txt; release the window and report']
+ok   CONNECT-FIRSTJSON-FIXUP-18: firstjson lock of 1 block(s), mode fixup: rc 8 (want 8) answers 'GO\nGO\n' ['PSDEL STOP-ON-FIRST (fixup; 0 INCOMPLETE/REFUSED/stopped row(s); outputs fetched: 1): /tmp/pdlconn.nfi8oagp/out/console.txt; release the window and report']
+ok   CONNECT-ALLREFUSED-DELETE-19: allrefused lock of 1 block(s), mode delete: rc 8 (want 8) answers 'GO\nGO\n' ['PSDEL STOP-ON-FIRST (delete; 2 INCOMPLETE/REFUSED/stopped row(s); outputs fetched: 1): /tmp/pdlconn.q0917ymu/out/console.txt; release the window and report']
+gates: 0 []
+RESULT: CLEAR
