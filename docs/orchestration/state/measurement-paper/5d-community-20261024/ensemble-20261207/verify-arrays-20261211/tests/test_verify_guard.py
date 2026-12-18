@@ -1173,8 +1173,9 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 if PLAN.get("rver", {}).get("launch_at_import"):
-    try:
-        subprocess.run(["git", "--version"], capture_output=True)
+    try:                                               # read_tracked's exact (admitted) argv, but while loading
+        subprocess.run(["git", "-C", str(REPO.resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--",
+                        PLAN["rver"]["launch_at_import"]], capture_output=True)
     except OSError as exc:
         print(f"import launch: {exc}", file=sys.stderr)
 
@@ -1331,9 +1332,12 @@ class RosterSandbox(unittest.TestCase):
                 self.assertEqual(len(self.rec["git_launch"]["admitted"]), 1 if why == "a second launch" else 0)
 
     def test_a_launch_while_the_callees_load_is_refused(self):
-        self.go(rver={"launch_at_import": True})
+        # the exact admitted argv, launched at import: only the LOADING condition can refuse it (main makes no call)
+        self.go(rver={"launch_at_import": ROSTER_REL, "calls": []})
         self.assertEqual(self.rc, 4, self.so + self.se)
-        self.assertTrue(any("git', '--version" in b for b in self.rec["blocked"]), self.rec["blocked"])
+        self.assertTrue(any("subprocess.Popen" in b and "ls-files" in b for b in self.rec["blocked"]),
+                        self.rec["blocked"])
+        self.assertEqual(self.rec["git_launch"]["admitted"], [])
 
     def test_a_clone_config_that_can_run_code_refuses_before_any_callee(self):
         for line in ("[core]\n\tfsmonitor = true\n", "[core]\n\thooksPath = /tmp/h\n", "[alias]\n\tls-files = !sh\n",
