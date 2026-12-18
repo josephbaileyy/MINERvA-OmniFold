@@ -7273,6 +7273,14 @@ docs/orchestration/state/2d-closeout/stageF/methods/note-q12-fig2-20261212/runs/
 docs/orchestration/state/2d-closeout/stageF/methods/note-q12-fig2-20261212/tools/checks_q12.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-q12-fig2-20261212/tools/make_fig2_final.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-q12-fig2-20261212/tools/run.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/fig8_ratio_data.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/figs/SHA256SUMS	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/figs/mode_decomp_mec_eavail_central.pdf	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/runs/CHECKS.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/tools/checks_q13.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/tools/make_fig8_ratio.py	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
+docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/tools/run.sh	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-q3fig-20261121/README.md	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-q3fig-20261121/runs/q3/CHECKS.txt	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
 docs/orchestration/state/2d-closeout/stageF/methods/note-q3fig-20261121/runs/q3/arm0/capture/q3/q3_excess_projection.pdf.json	tracked	MACHINE	state-artifact	2d-closeout		generated		exact-path-only	yes
@@ -14709,6 +14717,15 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/split_sets.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/test_identity_check.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-repin-fixed-20261212/test_split_sets.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/connect_throttle_setnew-vs-connect_throttle.diff	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/connect_throttle_setnew.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/ll5d_throttle_setnew-vs-ll5d_throttle.diff	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/ll5d_throttle_setnew.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/mutants-20261218.txt	tracked	MACHINE	state-artifact	measurement-paper	20261218	generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/mutants_throttle_setnew.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/test_throttle_setnew.sh	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/tests-20261218.txt	tracked	MACHINE	state-artifact	measurement-paper	20261218	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/README.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/binding-delta.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/check_input_roots_f.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

@@ -1,0 +1,70 @@
+# run.sh (2026-12-17T23:39:29Z); worktree HEAD 125acfc335bf5b391f062e99a490a9ea7013fbc0; labels B
+env figure: python 3.11.2 matplotlib 3.10.8 numpy 2.4.6
+env pdfedit: python 3.11.2 pikepdf 9.4.2
+env measure: python 3.12.16 pymupdf 2.2 fontTools 4.69.1
+poppler: pdftoppm version 22.12.0
+tools/make_fig8_ratio.py sha256 b79a7e38f0cdbb095599b08bc5ae2b5ebbffafcc27a7299a1a56f57d67a8fb3c
+tools/checks_q13.py sha256 29b280f9d8810afaea1e0e455fd1d13c6c211d5c35b880592538b36154c2f8a0
+tools/run.sh sha256 e54011048557f85848cc944d5a7c12b1d1175994a98b503c345392183daebdc1
+docs/orchestration/state/2d-closeout/stageF/methods/note-figpass-20261119/tools/compose_family4.py sha256 c1367e8629571ea09c9e675d675e2f5a7311ba9aaa2cfe81967e125a810a549b
+docs/orchestration/state/2d-closeout/stageF/methods/note-figstyle-20261117/tools/capture_palette.py sha256 a7c9fde8a3d06ff75fb60286ae1be6e0d452eb04e716a0abbda692a4480e0849
+docs/orchestration/state/2d-closeout/stageF/methods/note-figround-20261121/tools/strip_stamp.py sha256 58321e9e63f125de3bae82e375e125831a30a5cd963c1e33ca9e76170b4e2f12
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/tools/measure_caps.py sha256 6d83db43c96e9de3aee3a23002a3b175a26cfce0d02370b43a28d676ad37d1cc
+docs/orchestration/state/2d-closeout/stageF/methods/note-fig910-20261211/tools/measure_fig_text.py sha256 50cdc814794ed9bec56ad2c64f76e30be99ed0969f3f50428ad59c53b3ed0c06
+docs/orchestration/state/2d-closeout/stageF/methods/note-q12-fig2-20261212/tools/checks_q12.py sha256 711183eb1d79160f84dcb91bd90a738d980fddbcf0668e8d550902f9b7a4f05e
+docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/f/new/f_redraw3d.log sha256 d6a6fafbbe546226086bcb3b090f4cbf1c61213d04e4aaf870e4108edf84df57
+docs/orchestration/state/2d-closeout/stageF/methods/note-figlabels-20261129/figs/mode_decomp_mec_eavail_central.pdf sha256 474e918bbdf8b6ab14f754142d3d9a12fda0838d1383cb2b3d12cbfe260be14e
+docs/orchestration/state/2d-closeout/stageF/methods/note-figstyle-20261113/runs/family4/pickles/PICKLES.tsv sha256 9304b4132b03c6dd3f1b457a457f279dd38a6a2e113a465f46997d43158b1df3
+docs/orchestration/state/2d-closeout/stageF/methods/note-figstyle-20261113/runs/family4/pickles/ascencio_fullcov_compare_central.pdf.figpickle sha256 34a6bfb35fa43623f310694ac43629552d2462e6d57bf399c841c2ca1eb0e7cf
+docs/orchestration/state/2d-closeout/stageF/methods/note-figstyle-20261113/runs/family4/pickles/compare_mec_eavail_central.pdf.figpickle sha256 846b3277db722600be9b5aa315b1d6b192584fc5d4c56b91cc8e0017886982e9
+docs/orchestration/state/2d-closeout/stageF/methods/note-figstyle-20261113/runs/family4/pickles/generators_vs_unfolded_band_central.pdf.figpickle sha256 720a350efb64bf57bef15e6337a23783f351ac36a14485614bdf47adfde0d714
+docs/orchestration/state/2d-closeout/stageF/methods/note-figstyle-20261113/runs/family4/pickles/mode_decomp_eavail_central.pdf.figpickle sha256 5c3c6cea96c04a8c9d301129ee999e8a69779123a654ea7104f5e43aefdb5349
+== arm 0: the installed recipe
+  OK   arm 0 ran (log: mode_decomp_mec_eavail_central.pdf: removed 1 text objects (MINERvA ME FHC, 1:06 £ 10 21 POT); 2922 pixels changed, all inside the box)
+  OK   arm 0 renders pixel-identical (300 dpi) to the installed file (474e918b)
+== arm 1: tools/make_fig8_ratio.py --labels B, twice
+  OK   arm 1 run 1 (fig8: labels B, 6.5 x 3.885 in; ratio/GENIE 1.080, 1.355, 1.178, 0.997, 0.992, 1.096; ratio/(GENIE+MEC) 0.995, 1.218, 1.068, 0.924, 0.982, 1.096)
+  OK   arm 1 run 2
+  OK   arm 1 fig8_ratio.pdf byte-equal across the two runs
+  OK   arm 1 fig8_ratio_data.json byte-equal across the two runs
+== values (tools/checks_q13.py values: the log re-read by separate code)
+  OK   docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/f/new/f_redraw3d.log: sha256 d6a6fafbbe54 (pinned)
+  OK   bins [(0.0, 0.1), (0.1, 0.2), (0.2, 0.4), (0.4, 0.8), (0.8, 1.5), (1.5, 3.0)]
+  OK   bin 0: refined 3D 2.1810e-38, CV 2.0200e-38, MEC 1.72e-39 round to the log (2.181e-38, 2.020e-38; 2.18e-38, 2.02e-38, 1.7e-39)
+  OK   bin 1: refined 3D 2.0411e-38, CV 1.5062e-38, MEC 1.69e-39 round to the log (2.041e-38, 1.506e-38; 2.04e-38, 1.51e-38, 1.7e-39)
+  OK   bin 2: refined 3D 1.8411e-38, CV 1.5633e-38, MEC 1.61e-39 round to the log (1.841e-38, 1.563e-38; 1.84e-38, 1.56e-38, 1.6e-39)
+  OK   bin 3: refined 3D 1.2051e-38, CV 1.2085e-38, MEC 9.53e-40 round to the log (1.205e-38, 1.208e-38; 1.21e-38, 1.21e-38, 9.5e-40)
+  OK   bin 4: refined 3D 7.4379e-39, CV 7.4993e-39, MEC 7.76e-41 round to the log (7.438e-39, 7.499e-39; 7.44e-39, 7.50e-39, 7.8e-41)
+  OK   bin 5: refined 3D 4.1733e-39, CV 3.8071e-39, MEC 0.00e+00 round to the log (4.173e-39, 3.807e-39; 4.17e-39, 3.81e-39, 0.0e+00)
+  OK   refined 3D / GENIE: plotted = computed, bit for bit
+  OK   refined 3D / (GENIE + MEC): plotted = computed, bit for bit
+  info dip closure with the plotted denominator (CV + mec_only, bins [0, 1, 2]): 51.6%; the log (mec_tot): ['in the dip (Eavail<=0.4): MEC fills 52% of the data-CV gap']
+VALUES :: PASS
+== caption (tools/checks_q13.py caption: the Fig. 8 caption carries the lower panel and the axis unit)
+  OK   docs/analysis-note/sec5_xsec.tex: one figure environment includes figures/mode_decomp_mec_eavail_central.pdf, with one caption
+  OK   the caption has 'Lower panel: the refined 3D result divided by each prediction.'
+  OK   the caption has the replaced axis unit '$10^{-38}\\,\\mathrm{cm}^2$ per GeV per nucleon'
+  OK   the plotted cross sections are between 0.1 and 10 in that unit
+CAPTION :: PASS
+== text spans of the delivered PDF
+  OK   fig8_ratio.pdf: 31 text spans, none intersecting another (0 allowed pairs; offending: [])
+   fig8_ratio: capitals at 6.5 in (measure_caps.py):
+   | natural 6.500 in, printed 6.50 in, scale 1.0000; spans 31 (31 main)
+   | min any  2.135 mm  8.30 pt  dejavuserif  '0'
+   | min main 2.135 mm  8.30 pt  dejavuserif  '0'
+   |   cap dejavuserif (0.72900390625, 'glyph H')
+   | spans under 2.0 mm (mm, text, font, script): 0
+   | CAPS-MAIN :: PASS 2.135 mm at 6.50 in
+  OK   fig8_ratio every span >= 2.0 mm at 6.5 in (2.135 mm)
+   fig8_ratio: capitals at 7.0 in (measure_caps.py):
+   | natural 6.500 in, printed 7.00 in, scale 1.0769; spans 31 (31 main)
+   | min any  2.299 mm  8.94 pt  dejavuserif  '0'
+   | min main 2.299 mm  8.94 pt  dejavuserif  '0'
+   |   cap dejavuserif (0.72900390625, 'glyph H')
+   | spans under 2.0 mm (mm, text, font, script): 0
+   | CAPS-MAIN :: PASS 2.299 mm at 7.00 in
+  OK   fig8_ratio every span >= 2.0 mm at 7.0 in (2.299 mm)
+figs/mode_decomp_mec_eavail_central.pdf cfbbfd7543f45cad7d7e7e86fd1eefe17d806ac34f697e252d531e2890a0e669
+fig8_ratio_data.json d147c6d9082d00a6aeebed079636b18eca7f824f538cb1ac511a6705c657e395
+docs/analysis-note/figures/mode_decomp_mec_eavail_central.pdf is this record's
+RUN :: PASS
