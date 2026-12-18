@@ -43482,9 +43482,17 @@ docs/orchestration/state/v2-20261130/eavail139/option-r/checks/test_csize_prior.
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/test_csize_unfolded.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/option-r/checks/test_r08_rounding_comparator.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/README.md	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/READOUT-20261218.md	tracked	MACHINE	state-artifact	v2-20261130	20261218	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/connect_potread.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/expected-u.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fence-build.json	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fetch-run-20261218/fetch-20261218T000019Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fetch-run-20261218/fetch-20261218T000019Z/remote-commands.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fetch-run-20261218/fetch-20261218T000019Z/s-rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fetch-run-20261218/fetch-20261218T000019Z/s.out	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fetch-run-20261218/fetch-20261218T000019Z/script-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fetch-run-20261218/fetch-20261218T000019Z/utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fetch-run-20261218/fetch-20261218T000019Z/window.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fetch_potread.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/fill_potread_pins.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/login_potread.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
@@ -43516,6 +43524,14 @@ docs/orchestration/state/v2-20261130/eavail139/potread-20261214/reads/read2-fc5c
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/reads/read2-fc5ce801-codex-school2/run.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/readset-potread.tsv	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/sbatch_potread.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/submit-run-20261217/submit-20261217T234125Z/launcher-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/submit-run-20261217/submit-20261217T234125Z/remote-commands.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/submit-run-20261217/submit-20261217T234125Z/s-rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/submit-run-20261217/submit-20261217T234125Z/s.err	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/submit-run-20261217/submit-20261217T234125Z/s.out	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/submit-run-20261217/submit-20261217T234125Z/script-sha256.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/submit-run-20261217/submit-20261217T234125Z/utc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/potread-20261214/submit-run-20261217/submit-20261217T234125Z/window.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/tests/mutants_potread.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/tests/test_pot_meta_sum.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/potread-20261214/tests/test_potread_connect.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
