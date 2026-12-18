@@ -265,7 +265,7 @@ echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 # --- BOUND (written by fill_f0_launch_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$PW/bound.sha256" <<'SUMS'
-97318d94ab51fe3454a53ae55359b75e600a40bf362f431e0e0bff6c64977617  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/f0_gates.py
+7add0745871d9f7c226a346aabf618675f0ad8cd5ac8503068bebc8886aa595e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/f0_gates.py
 20b0a84ef92ee78af4b5b84c389a0da04a55eeaa9b521856d7414b52f85048cb  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/sbatch_f0_member.sh
 1319333fda64a6fca64ae966f6454d7b627532ea893da0aaa11c9394285524cc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/sbatch_f0_pack.sh
 25f4de3ac2fbbe3eb27374485925da2067ec693625cf9103e1ebef04592475e1  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/SHA256SUMS

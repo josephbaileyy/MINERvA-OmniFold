@@ -608,9 +608,12 @@ def smoke_fetch_walls(raw, pool, members):
     need(re.fullmatch(rb"end=\S+ rc=0", text[-1]) is not None, "the fetch did not end rc=0")
     need(not any(x.startswith(b"FETCH-ERROR") for x in text), "the fetch reports a FETCH-ERROR")
     name = f"eav139_f0k_{pool}".encode()
-    bound = [re.fullmatch(rb"job ([0-9]+) (\S+) bound to this PW", x) for x in text]
+    # fetch_f0.sh:129 prints "job <id> <name> bound to this PW (members <pool>:<member> ...)" (DIR-RULING-F0-FETCH-REGEX-1218)
+    bound = [re.fullmatch(rb"job ([0-9]+) (\S+) bound to this PW \(members ([^)]*)\)", x) for x in text]
     bound = [b for b in bound if b]
     need(len(bound) == 1 and bound[0].group(2) == name, "the fetch does not bind exactly one packed-smoke job of this pool")
+    need(bound[0].group(3) == " ".join(f"{pool}:{m}" for m in members).encode(),
+         "the fetch's bound job does not run exactly this pool's pack")
     jid = bound[0].group(1)
     need(any(x.startswith(jid + b"|" + name + b"|COMPLETED|0:0|") for x in text), "the packed smoke's sacct row is not COMPLETED 0:0")
     out = files.get(b"logs/" + name + b"_" + jid + b".out")

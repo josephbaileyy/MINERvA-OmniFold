@@ -1,0 +1,14 @@
+# DIR-RULING-P01-OMIT-MARKED-20261215: lines omitted from the seeds139 package read packet (git archive 245754e3259ff16e23ed4359c85fdf6c33f0e259).
+# file:line	kind	sha256 of the original line (UTF-8, no newline). The text is never recorded.
+DELTA-68273e62-to-245754e3.diff:1504	protected path fixture	b563d0264a57d075fd7422fe2af02f18ef304d4b36e980a3cb77462b0fa227f2
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/README.md:720	protected path fixture	aad63a5f64bcee829be09280723bada1e0cd8984b5deb453f46d744cc133a104
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/login_arrays_a.sh:131	sets cv to sacct's rows (last 14 days) whose job name starts with the protected lane's prefix and whose state is not one of COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE, i.e. that lane's unended jobs; the next line STOPs if cv is non-empty	6bcd8d1bfff319a4c958f3e71cddf74422e1dabc9c8b4a9a05cb5c907b314074
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py:1326	protected path fixture	31d99d6f5fb34e183f7e8aa216d814202711ffae88257132671ffc2aa6b9f606
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/run_arrays_a.py:1332	protected path fixture	3eeac731d229c68dd491883f6eaae1e125c4169e4fd0779012d3a919120ed96e
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/mutants_arrays_a.py:501	protected path fixture	c7d78f58f38b457bacdd9ca35cd45f0ebab029545cac275b7c5141ec543f69fc
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_arrays_a_scripts.py:679	protected path fixture	4f9e47a576e15995ca014af1f368f2b878e95abdd59ebed7b30c041f4aaac961
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_arrays_a_scripts.py:1393	protected path fixture	513636778def235e37e578c04c1527307186c6851494536a52e78961dcb266bb
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/test_arrays_a_scripts.py:1552	token fixture	8171a029ce375930bf5be060c6b5ff73fa0604d97307dfebc83fba7a4e6c8d50
+nd-unfolding/ensemble/ensemble_data.py:295	token fixture	87d66595757bc3966556cf63928179ccefd255fbd7fa6cc3042bc2ef31fc6310
+nd-unfolding/ensemble/ensemble_data.py:1265	protected path fixture	a4540c3d6010ea36964fe858e262014913998406ad58b25cb02aa1796fd33547
+nd-unfolding/ensemble/fixval/ens_data_fix.py:454	protected path fixture	a4540c3d6010ea36964fe858e262014913998406ad58b25cb02aa1796fd33547
