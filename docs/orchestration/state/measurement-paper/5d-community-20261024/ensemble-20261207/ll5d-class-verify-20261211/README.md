@@ -142,9 +142,12 @@ leaves no partial file. It runs the verifier with absolute paths (`--report` DIR
 the CLI makes a relative `--out` absolute; `run()` itself refuses a relative one). It writes `ll5d-class.json` (`ensemble-ll5d-class/1`). The
 verdict is PASS, INCOMPLETE or FAIL; exit 0, 3 or 2 (refused).
 
-**Receipts.** At c4da3a6c (the head that answers caller read 1), clean tree, fleet:
-- `tests-new-at-c4da3a6c.txt`: 91 OK, no skip. The real-verifier argv test runs against fs4's module on main.
-- `mutation-new-at-c4da3a6c.txt`: 46 of 46 killed, baseline first.
+**Receipts.** At b824468b (the code head: read 1's fixes plus the code-map re-hash after read 2), clean tree, fleet:
+- `tests-new-at-b824468b.txt`: 94 OK, no skip. The real-verifier argv test runs against fs4's module on main.
+- `mutation-new-at-b824468b.txt`: 49 of 49 killed, baseline first.
+
+The receipts at c4da3a6c (`tests-new-at-c4da3a6c.txt`: 91 OK; `mutation-new-at-c4da3a6c.txt`: 46 of 46) are the
+ones caller read 2 checked.
 
 The first revision's receipts at a08897d4 (`tests-new-at-a08897d4.txt`: 79 OK; `mutation-new-at-a08897d4.txt`: 36 of 36)
 are the ones caller read 1 checked.
