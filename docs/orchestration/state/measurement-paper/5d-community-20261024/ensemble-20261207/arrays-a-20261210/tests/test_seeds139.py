@@ -357,6 +357,26 @@ class Driver(unittest.TestCase):
         members = ra.check_table(copy.deepcopy(self.table), CLS, self.w)
         self.assertEqual([m["name"] for m in members], NAMES)
 
+    def repin(self, t, edit):
+        """``edit(name, argv) -> argv`` on every member's argv.json, rewritten in the wrapper and repinned COHERENTLY:
+        the member's argv digest and producer_argv, the roster's row, the roster's digest in the table and every cmd"""
+        rows = []
+        for m in t["members"]:
+            rel = f"{mt.ATT_SD139}/{m['name']}/argv.json"
+            argv = edit(m["name"], json.loads((self.w / rel).read_text()))
+            text = mt.dump(argv)
+            (self.w / rel).write_text(text)
+            m.update(producer_argv=argv, task_argv_sha256=sha(text))
+            m["inputs_sha256"][rel] = sha(text)
+            rows.append(("139", "C_seed", "s5p_numerics", m["name"], sha(text)))
+        roster = mt.roster_text(rows)
+        (self.w / mt.ROSTER_SD139).write_text(roster)
+        old = t["roster"]["sha256"]
+        t["roster"]["sha256"] = sha(roster)
+        for m in t["members"]:
+            m["inputs_sha256"][mt.ROSTER_SD139] = sha(roster)
+            m["cmd"][m["cmd"].index(old)] = sha(roster)
+
     def test_check_table_refuses(self):
         def bad(fn):
             self.write_wrapper()
@@ -396,8 +416,47 @@ class Driver(unittest.TestCase):
         def table_step(t):
             t["table"]["cmd"] = [*t["table"]["cmd"], "--dtype", "float64"]
 
-        def roots(t):
-            t["input_roots"] = list(reversed(t["input_roots"]))
+        def roots(t):                                   # reversed in the table, every cmd and the table step
+            r0, r1 = t["input_roots"]
+            t["input_roots"] = [r1, r0]
+            for cmd in [m["cmd"] for m in ms(t)] + [t["table"]["cmd"]]:
+                i, j = cmd.index(r0), cmd.index(r1)
+                cmd[i], cmd[j] = r1, r0
+
+        other_fix = "{W}/" + mt.FIX_FILES.replace("fix-files-ki113", "fix-files-other")
+
+        def fix_moved(t):
+            t["fix"] = {"path": other_fix[4:], "sha256": "f" * 64}
+            for m in ms(t):
+                m["cmd"][3], m["cmd"][5] = other_fix, "f" * 64
+                m["inputs_sha256"].pop(mt.FIX_FILES)
+                m["inputs_sha256"][other_fix[4:]] = "f" * 64
+
+        other_roster = mt.ROSTER_SD139.replace("seeds-139", "seeds-139b")
+
+        def roster_moved(t):
+            (self.w / other_roster).write_bytes((self.w / mt.ROSTER_SD139).read_bytes())
+            t["roster"]["path"] = other_roster
+            for m in ms(t):
+                m["cmd"][m["cmd"].index(f"{{W}}/{mt.ROSTER_SD139}")] = f"{{W}}/{other_roster}"
+                m["inputs_sha256"][other_roster] = m["inputs_sha256"].pop(mt.ROSTER_SD139)
+
+        def extra_read(t):
+            for m in ms(t):
+                m["reads"][mt.SA139_INPUT_ROOTS[0] + "/extra.npy"] = "0" * 64
+
+        def writer_other(t):
+            for m in ms(t):
+                m["cmd"][m["cmd"].index("--writer") + 1] = "s5p_universe"
+
+        def no_make_table(t):
+            t["table"]["cmd"] = [x for x in t["table"]["cmd"] if x != "--make-table"]
+
+        def pair_other(t):                              # member 0 runs pair 2:102 (its template unchanged)
+            self.repin(t, lambda n, a: [("--pairs=2:102" if x == "--pairs=1:101" else x) for x in a])
+
+        def template_other(t):                          # every member's argv one token longer
+            self.repin(t, lambda n, a: [*a, "--verbose"])
 
         cases = {
             "the code set short of the stage-1 pin": (code_short, "code set is not the seeds table's"),
@@ -413,7 +472,14 @@ class Driver(unittest.TestCase):
             "the fetch not a production fetch path": (fetch_other, "names no committed arrays-a production fetch"),
             "two members swapped": (swap_two, "members are not S1seed"),
             "the table step changed": (table_step, "table step"),
-            "the roots reordered": (roots, "input_roots"),
+            "the roots reordered coherently": (roots, "input_roots are not"),
+            "the fix record moved coherently": (fix_moved, "fix record is not"),
+            "the roster moved coherently": (roster_moved, "roster or input manifest is not the class's"),
+            "an extra read under the roots": (extra_read, "reads are not exactly"),
+            "another writer in every cmd": (writer_other, "--writer is not s5p_numerics"),
+            "the table step without --make-table": (no_make_table, "--make-table"),
+            "member 0 another pair, repinned": (pair_other, "is not the one pair 1:101"),
+            "every argv off its template, repinned": (template_other, "frozen template"),
         }
         for what, (fn, why) in cases.items():
             with self.subTest(what=what):

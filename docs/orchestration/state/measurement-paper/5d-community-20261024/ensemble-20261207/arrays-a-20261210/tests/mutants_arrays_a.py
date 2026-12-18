@@ -69,7 +69,8 @@ COPY_PATHS = [
     "p-only-run/fetch-20261217T235701Z/s.out",
 ]
 TESTS = ("tests/test_run_arrays_a.py", "tests/test_cap_arrays_a.py", "tests/test_universes139_refusals.py",
-         ["tests/test_universes139.py", "Driver"], "tests/test_setA139.py", "tests/test_rebind139_classes.py")          # (a list: a test file and the classes it runs)
+         ["tests/test_universes139.py", "Driver"], "tests/test_setA139.py", "tests/test_rebind139_classes.py",
+         "tests/test_seeds139.py")          # (a list: a test file and the classes it runs)
 D, C = "run_arrays_a.py", "cap_arrays_a.py"
 SB, LG, CN, FT = "sbatch_arrays_a.sh", "login_arrays_a.sh", "connect_arrays_a.sh", "fetch_arrays_a.sh"
 SCRIPTS = "tests/test_arrays_a_scripts.py"
@@ -82,9 +83,10 @@ CK, CM = "check_packing_arrays_a.py", "class_manifest_arrays_a.py"
 MT = "make_arrays_a_tables.py"
 FILL = "fill_arrays_a_pins.py"
 FILE_TESTS = {CK: [["tests/test_check_packing_arrays_a.py"], ["tests/test_setA139.py", "Builder"],
-                   ["tests/test_rebind139_classes.py"]], CM: [["tests/test_class_manifest_arrays_a.py"]],
+                   ["tests/test_rebind139_classes.py"], ["tests/test_seeds139.py", "Builder"]],
+              CM: [["tests/test_class_manifest_arrays_a.py"]],
               MT: [["tests/test_make_arrays_a_tables.py"], ["tests/test_setA139.py", "Builder"],
-                   ["tests/test_rebind139_classes.py"]], FILL: [[SCRIPTS, "Pins"]]}
+                   ["tests/test_rebind139_classes.py"], ["tests/test_seeds139.py", "Builder"]], FILL: [[SCRIPTS, "Pins"]]}
 
 MUTANTS = {
     # --- the cap gate (eav139's file)
@@ -1323,6 +1325,63 @@ P139_MUTANTS = {
     "P139-debug-member-dropped": ('"periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-"),', '"periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-"),', D),
 }
 MUTANTS.update(P139_MUTANTS)
+
+#: seeds139 (2026-12-18; DIR-RULING-SEEDS135-RUN-1218, DIR-RULING-SEEDS135-FETCH-B-1218): the class, its driver check
+#: (check_seeds139), the seeds validation analog (seeds_validation) and the fetch's seeds member-record dump
+SD139_MUTANTS = {
+    "SD139-pending-dropped": ('PENDING_TABLES = ("setA139", "seeds139")', 'PENDING_TABLES = ("setA139",)', D),
+    "SD139-fill-pending-dropped": ('PENDING = ("setA139", "seeds139")', 'PENDING = ("setA139",)', FILL),
+    "SD139-chk-dispatch-dropped": ('    if cls == "seeds139":\n        check_seeds139(table, members, wrapper)\n', '', D),
+    "SD139-chk-fix-any": ('    if SA139_FIX != (fix.get("path"), fix.get("sha256")):', '    if False:', D),
+    "SD139-chk-roster-any": ('    if obj(table.get("roster")).get("path") != SD139_ROSTER or', '    if False or', D),
+    "SD139-chk-roots-any": ('    if SA139_ROOTS != table.get("input_roots"):', '    if False:', D),
+    "SD139-chk-validation-any-member": (r'r"S1seed45_b1_j101/ensemble_data\.done")', r'r"[A-Za-z0-9_]+/ensemble_data\.done")', D),
+    "SD139-chk-fetch-path-any": ('    if not (SA139_FETCH.fullmatch(fetch) and HEX64.fullmatch(str(obj(v).get("fetch_sha256")))):',
+                                 '    if not HEX64.fullmatch(str(obj(v).get("fetch_sha256"))):', D),
+    "SD139-chk-pw-any": ('    if not m or v["done"] != f"{m[1]}/main/task-0/S1seed45_b1_j101/ensemble_data.done" or marker is None',
+                         '    if not m or marker is None', D),
+    "SD139-chk-marker-any": (' \\\n            or v.get("sha256") != hashlib.sha256(marker).hexdigest():', ':', D),
+    "SD139-chk-names-any": ('    if [m.get("name") for m in members] != SD139_NAMES:', '    if len(members) != len(SD139_NAMES):', D),
+    "SD139-chk-writer-any": ('        if "s5p_numerics" != option_once(cmd, "--writer"):', '        if False:', D),
+    "SD139-chk-pairs-any": ('        if [f"--pairs={b}:{100 + b}"] != [t for t in argv if str(t).startswith("--pairs")]:', '        if False:', D),
+    "SD139-chk-template-any": ('!= SD139_ARGV_TEMPLATES[seed]:', 'not in SD139_ARGV_TEMPLATES.values():', D),
+    "SD139-chk-reads-any": ('        if sorted(SA139_READS) != sorted(m.get("reads", {})) or \\\n', '        if False and \\\n', D),
+    "SD139-chk-code-any": ('        if want_code != m.get("code_sha256"):', '        if False:', D),
+    "SD139-chk-make-table-any": ('    if not isinstance(tcmd, list) or 1 != tcmd.count("--make-table") or', '    if not isinstance(tcmd, list) or', D),
+    "SD139-chk-table-step-any": ('    if table.get("table") != SD139_TABLE_STEP:', '    if False:', D),
+    "SD139-gen-pw-any": ('    if first is None or not SEEDS_PW.fullmatch(first[1].decode()):', '    if first is None:', MT),
+    "SD139-gen-elements-any": ('    if sorted(elements) != expect:', '    if not elements:', MT),
+    "SD139-gen-attempts-any": ('        if not isinstance(att, dict) or sorted(att) != sorted(want):', '        if not isinstance(att, dict):', MT),
+    "SD139-gen-row-any": ('            if not (row.get("rc") == 0 and row.get("verdict") == "PASS" and obj(row.get("checks")).get("pass") is True\n                    and row.get("node")):',
+                          '            if not row.get("node"):', MT),
+    "SD139-gen-crepeat-any": ('            if cr.get("pass") is not True or one.get("pass") is not True or one.get("nodes") != [n_main, n_rep] \\\n',
+                              '            if one.get("nodes") != [n_main, n_rep] \\\n', MT),
+    "SD139-gen-crepeat-node-any": (' \\\n                    or n_main == n_rep:', ':', MT),
+    "SD139-gen-rec-producer-any": (' and producer == rec.get("producer_commit")\n', '\n', MT),
+    "SD139-gen-rec-pass-all-any": ('deploy == rec.get("deploy_commit") and rec.get("pass_all") is True', 'deploy == rec.get("deploy_commit")', MT),
+    "SD139-gen-records-optional": ('    if missing:\n        raise Refused(f"{fetch} has no {where}', '    if False:\n        raise Refused(f"{fetch} has no {where}', MT),
+    "SD139-gen-chk-done": ('verdicts = {"done chain": chained,', 'verdicts = {"done chain": True,', MT),
+    "SD139-gen-chk-definition": ('"definition": "135" == run.get("definition"),', '"definition": True,', MT),
+    "SD139-gen-chk-class": ('"class": run.get("data_classes") == [SD139["ensemble"]],', '"class": True,', MT),
+    "SD139-gen-chk-node": ('"node": run.get("node") == seen[("main", SD139_VAL_MEMBER)]["node"],', '"node": True,', MT),
+    "SD139-gen-fetch-optional": ('    if not validation_fetch:\n        raise Refused("seeds139 needs', '    if False:\n        raise Refused("seeds139 needs', MT),
+    "SD139-gen-code-empty": ('"validation": "seeds", "reads": reads, "code_sha256": val["executed"],', '"validation": "seeds", "reads": reads, "code_sha256": {},', MT),
+    "SD139-gen-validation-other": ('"validation": "seeds", "reads": reads,', '"validation": "setA", "reads": reads,', MT),
+    "SD139-gen-roster-def-135": ('rows.append(("139", SD139["ensemble"], writer, name, asha))', 'rows.append(("135", SD139["ensemble"], writer, name, asha))', MT),
+}
+SD139_SCRIPT_MUTANTS = {
+    "SD139-ft-mrec-seeds-dropped": ('^ensemble-arraysa-(setA|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] && mrec=', '^ensemble-arraysa-(setA)-[0-9]{8}T[0-9]{6}Z$ ]] && mrec=', FT),
+    "SD139-ft-class-dropped": ('|laterals139|periods139|seeds139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', '|laterals139|periods139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name', FT),
+    "SD139-login-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139) ;; *) echo "STOP',
+                                  'case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139) ;; *) echo "STOP', LG),
+    "SD139-login-tag-dropped": (' seeds139) TAG=s39 ;;', '', LG),
+    "SD139-login-producer-default": ('if [ "$CLS" = seeds139 ]; then PRODUCER=a4fde1d9cae498d39161dd0478de95258db36c69; fi\n', '', LG),
+    "SD139-login-namere-dropped": ('|l39|p39|s39)$\'', '|l39|p39)$\'', LG),
+    "SD139-sb-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139) ;; *) stop',
+                               'case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139) ;; *) stop', SB),
+}
+MUTANTS.update(SD139_MUTANTS)
+SCRIPT_MUTANTS.update(SD139_SCRIPT_MUTANTS)
 
 SKIP_LINE = re.compile(r"""(?: \.\.\. |^)skipped (?:'(.*)'|"(.*)")$""", re.M)
 SUMMARY = re.compile(r"^(?:OK|FAILED) \((.*)\)$", re.M)
