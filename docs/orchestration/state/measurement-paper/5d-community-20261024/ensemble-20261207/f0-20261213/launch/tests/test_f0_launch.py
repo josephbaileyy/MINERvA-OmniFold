@@ -1128,6 +1128,22 @@ exec {sys.executable} "$@"''')
         r = self.go(M, "submit", self.bankv(), "-", self.submit_src())
         self.assert_stop(r, "job 303's QOS is not regular for the gpu pool")
 
+    def test_a_gpu_qos_with_a_numbered_suffix_stops(self):
+        # the gpu QOS form is exactly gpu_<qos>: a suffixed form (the CPU partition's regular_1 style on the gpu prefix)
+        # is not one F0 asked for and stops before the release (mutant R7)
+        for pool in ("cpu", "gpu"):
+            with self.subTest(pool=pool):
+                self.reset()
+                (self.d / "edit.301").write_text("s/QOS=gpu_debug/QOS=gpu_debug_1/\n")
+                r = self.go(M, "smoke", self.bankv(), "-", pool)
+                self.assert_stop(r, f"job 301's QOS is not debug for the {pool} pool")
+                self.assertNotIn("scontrol release", self.calls())
+        self.reset()
+        (self.d / "edit.303").write_text("s/QOS=gpu_regular/QOS=gpu_regular_1/\n")
+        r = self.go(M, "submit", self.bankv(), "-", self.submit_src())
+        self.assert_stop(r, "job 303's QOS is not regular for the gpu pool")
+        self.assertNotIn("scontrol release", self.calls())
+
     def test_every_submitted_job_is_reported_for_the_submission_log(self):
         # DIR-RULING-EAV139-LOG-POT-1218: one EAV139-LOG line per job, the moment sbatch returns its id
         r = self.go(M, "smoke", self.bankv(), "-", "gpu")

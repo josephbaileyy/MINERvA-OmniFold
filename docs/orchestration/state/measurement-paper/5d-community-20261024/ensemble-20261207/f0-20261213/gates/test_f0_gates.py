@@ -596,7 +596,9 @@ class Sbatch(unittest.TestCase):
             self.assertLessEqual(s["node_h_max"], 0.25)
         with self.assertRaisesRegex(g.Refused, "pool"):
             g.packsmoke_lines(t, "knl")
-        with self.assertRaisesRegex(g.Refused, "GPU nodes only"):     # DIR-RULING-F0-CPU-LEG-POOL-1217
+        # DIR-RULING-F0-CPU-LEG-POOL-1217: the POOL check refuses first, before any line is built (sbatch_parse would
+        # refuse the -C cpu line later with "-C 'cpu' is not gpu (F0 runs on GPU nodes only)": mutant C5)
+        with self.assertRaisesRegex(g.Refused, r"^pool 'cpu': packs run on GPU nodes only"):
             g.packsmoke_lines(t, "cpu")
 
     def test_packsmoke_starts_at_the_smoke_member_even_when_a_name_sorts_before_it(self):
@@ -744,6 +746,17 @@ class Sbatch(unittest.TestCase):
         with mock.patch.dict(g.GROUP_N, {"f0r4-1": 17}):
             with self.assertRaisesRegex(g.Refused, "group f0r4-1 has 16 members, not 17"):
                 g.production_lines(t, g.load_params(*self.params_file(t, pack=2)))
+
+    def test_production_refuses_a_class_missing_a_whole_declared_group(self):
+        # each PRESENT group can match GROUP_N while a whole declared group is absent: only the per-class count sees it
+        # (f0r4 with no f0r4-1 member and no f0r4-1 producer key: 64 members, not 80; mutant P7)
+        t = self.prod_table()
+        params = g.load_params(*self.params_file(t, pack=2))     # bound to the whole table (its smoke member is f0r4-1)
+        g.production_lines(t, params)
+        t["members"] = [m for m in t["members"] if m["pkey"] != "f0r4-1"]
+        t["producer_commit"] = {k: v for k, v in t["producer_commit"].items() if k != "f0r4-1"}
+        with self.assertRaisesRegex(g.Refused, "^f0r4 has 64 members, not 80$"):
+            g.production_lines(t, params)
 
     def test_the_postfetch_cli_refuses_a_table_that_is_not_the_roster(self):
         # read 1 of 7aef9bc9, finding 7: a PASS over a subset table is never printed; refused before any file is read
