@@ -1,0 +1,30 @@
+set -u -o pipefail
+MODE=$1
+R=/pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215
+die() { echo "REMOTE-REFUSED: $1"; exit 7; }
+q=$(squeue --all -h -u josephrb -o '%i|%j|%T') || die "squeue failed"
+echo "squeue:"; printf '%s\n' "$q"
+printf '%s\n' "$q" | awk -F'|' '$2 ~ /^eav139_/ { f = 1 } END { exit f }' || die "an eav139_ job is in squeue"
+a=$(sacct -X -n -P -j 63390091 -o JobID,JobName,State) || die "sacct failed"
+test "$a" = "63390091|eav139_pvl139|FAILED" || die "sacct for 63390091 is '$a', not FAILED"
+echo "sacct: $a"
+test -d "$R" && test ! -L "$R" || die "the root is missing or a symlink"
+for d in deploy out; do test -d "$R/$d" && test ! -L "$R/$d" || die "$d missing or a symlink"; done
+top=$(cd "$R" && find . -mindepth 1 -maxdepth 1 -printf '%P\n' | LC_ALL=C sort) || die "cannot list the root"
+echo "top-level:"; printf '%s\n' "$top"
+bad=$(printf '%s\n' "$top" | awk '!/^(deploy|out|job-63390091\.out|job-63390091\.err|binding-files\.sha256)$/') \
+    || die "cannot check the top-level entries"
+test -z "$bad" || die "the root holds an entry this cleanup does not name: $(printf '%s' "$bad" | head -c 200)"
+h=$(git -C "$R/deploy" rev-parse HEAD) || die "deploy is not a git clone"
+test "$h" = e32cf89482d329f2fa68a6f8e29467e007615cc5 || die "deploy HEAD is $h, not e32cf894"
+L=$(cd "$R/out" && find . -mindepth 1 -printf '%y|%s|%P\n' | LC_ALL=C sort) || die "cannot list out/"
+echo "out/ listing:"; printf '%s\n' "$L"
+ls=$(printf '%s\n' "$L" | sha256sum | cut -c1-64) || die "cannot hash the out/ listing"
+test "$ls" = 9ba4926ae8e3cee38fef3d6bccb982bd34b7887a9fb60e24b544e4b7675ab084 || die "out/ is not the fetch receipt's 7 entries (sorted listing sha256 $ls)"
+echo "checks passed: root, deploy at e32cf894, out/ = receipt, sacct FAILED, no eav139_ in squeue"
+if [ "$MODE" = dry ]; then echo "WOULD REMOVE $R"; echo "DRY OK"; exit 0; fi
+test "$MODE" = run || die "mode $MODE"
+rm -rf -- /pscratch/sd/j/josephrb/eav139-2k-pvl139-20261215 || die "rm -rf failed"
+test ! -e "$R" && test ! -L "$R" || die "the root still exists"
+echo "ABSENT $R"
+echo "RUN OK"

@@ -1,0 +1,7 @@
+d|4096|prep
+d|4096|prep/cells
+d|4096|tmp
+d|4096|inventory
+f|8188|inventory/prep-cdef.jsonl
+d|4096|logs
+f|0|logs/env-prep-63390091.log
