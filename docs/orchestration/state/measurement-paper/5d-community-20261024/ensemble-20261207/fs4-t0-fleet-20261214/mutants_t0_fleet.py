@@ -38,7 +38,10 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[6]
 REL = HERE.relative_to(REPO).as_posix()
 C, L, F, G = "connect_fs4_t0.sh", "login_t0.sh", "fetch_t0.sh", "make_t0_fleet.py"
+RP = "reprice_t0_full.py"
 TESTS = "test_t0_fleet"
+#: the reprice tool's mutants run its own tests (test_reprice_t0_full); every other target runs TESTS
+TESTS_FOR = {RP: "test_reprice_t0_full"}
 
 
 def m(mid, target, what, old, new):
@@ -53,6 +56,11 @@ def m(mid, target, what, old, new):
 #:   refused as a malformed bound row first
 #: - "fewer bound files OK than bound" and "fewer queue files OK than listed": sha256sum --strict -c exits non-zero
 #:   unless every row is OK, and NB is the row count of the same file (the queue's rows are checked == QN just before)
+#: - (DIR-RULING-T0-FULL-SHAPE-1218) dropping the connect's TimeLimit clause (300 + 1.15 x worst + 600 <= 4200) or
+#:   raising its 4200: at CAP_LEFT 7.2 the cap clause (1.15 x worst <= 0.9 node-h = 3240 s) is the stricter one
+#:   (3240 < 4200 - 900 = 3300), so the TimeLimit clause never decides; gotl lowers it to 2700 instead, which does.
+#:   (a) would bind only at CAP_LEFT >= 22/3 = 7.3333 (cap per node 3300 s, where (a) and (b) coincide); above that the
+#:   job's fits() at T0, clause (c), refuses the cap, so under (c) the TimeLimit clause can tie but never bind alone
 #: (id, file, what it breaks, ((old, new), ...)): each old occurs exactly once in its file
 MUTANTS = [
     # the launcher: refusals before any contact
@@ -89,22 +97,30 @@ MUTANTS = [
     m("pinscommit", C, "an M that is not a commit accepted", '[ "$ty" = commit ] ||', "true ||"),
     m("godirty", C, "a full-go.txt with an uncommitted change accepted", '[ -z "$dirty" ] ||', "true ||"),
     m("gom", C, "a full-go.txt for another M accepted", '[ "$gm" = "$M" ] ||', "true ||"),
-    m("gototal", C, "the repricing gate drops 1.4 x total <= 5.5", "1.4 * t <= 5.5 && x <= 0.5", "x <= 0.5"),
-    m("gonode", C, "the repricing gate drops per node <= 0.5", "1.4 * t <= 5.5 && x <= 0.5", "1.4 * t <= 5.5"),
-    m("gocap", C, "the repricing gate's bound moved off 5.5 (DIR-RULING-T0-FULL-PRICING-20261216)", "1.4 * t <= 5.5 &&",
-      "1.4 * t <= 5.6 &&"),
-    m("gocapold", C, "the repricing gate back at the superseded 4.0", "1.4 * t <= 5.5 &&", "1.4 * t <= 4.0 &&"),
+    m("gocapclause", C, "the repricing gate drops 1.15 x worst <= the job's cap 0.9 (DIR-RULING-T0-FULL-SHAPE-1218)",
+      "300 + 1.15 * x * 3600 + 600 <= 4200 && 1.15 * x <= 0.9", "300 + 1.15 * x * 3600 + 600 <= 4200"),
+    m("gocapold", C, "the repricing gate back at the superseded per node <= 0.5", "&& 1.15 * x <= 0.9", "&& x <= 0.5"),
+    m("gomargin", C, "the repricing gate without the 1.15 margin on the cap", "&& 1.15 * x <= 0.9", "&& x <= 0.9"),
+    m("gotl", C, "the repricing gate at the superseded TimeLimit 2700", "* 3600 + 600 <= 4200 &&", "* 3600 + 600 <= 2700 &&"),
+    m("gototal", C, "the superseded 1.4 x total <= 5.5 gate back", "exit !(300 + 1.15", "exit !(1.4 * t <= 5.5 && 300 + 1.15"),
+    m("goline5", C, "the superseded max_node_nodeh fifth line accepted, not worst_node_nodeh",
+      "\\nworst_node_nodeh=([0-9]", "\\nmax_node_nodeh=([0-9]"),
     m("gonodestop", C, "a STOP/FAILED under log-smoke/ (a node's, or deeper) accepted (read2 BLOCKER)",
       "if (r ~ /(^|\\/)(STOP|FAILED)$/ || (r ~", "if ((r ~"),
     m("gorecord", C, "a full-go.txt with no reprice record accepted (read2 BLOCKER)",
       'rec=$("$GIT" -C "$top" show "HEAD:$rrel" 2> /dev/null) || {', 'rec=$("$GIT" -C "$top" show "HEAD:$rrel" 2> /dev/null) || true || {'),
     m("goblob", C, "a reprice record of another full-go.txt accepted (read2 BLOCKER)",
       """[[ "$rec" == *$'\\n "full_go_blob": "'"$gb"$'",\\n'* && """, "[[ "),
-    m("gorecpass", C, "a failing reprice record accepted", """ && "$rec" == *$'\\n  "pass": true\\n }'* """, " "),
+    m("gorecpass", C, "a failing reprice record accepted",
+      """ && "$rec" == *$'\\n  "pass": true,\\n  "rule": "DIR-RULING-T0-FULL-SHAPE-1218",\\n'* """, " "),
+    m("goschema", C, "a reprice record of the superseded schema accepted, not fs4-t0-reprice/2",
+      '"schema": "fs4-t0-reprice/2"', '"schema": "fs4-t0-reprice/1"'),
     m("gostamps", C, "a receipt without its 16 stamp pairs accepted (read3 BLOCKER)", '[ "$nst" = "16 16" ] ||', "true ||"),
     m("gonodedir", C, "a node directory other than node-0/node-1 accepted (read3)", "(r ~ /^node-/ && r !~ /^node-[01]\\//)", "0"),
-    m("goline6", C, "a full-go.txt without the lanes-only gate line accepted",
-      "\\ngate=lanes_only_excludes_pre_t0_300s_and_readout_600s$'", "(\\ngate=lanes_only_excludes_pre_t0_300s_and_readout_600s)?$'"),
+    m("goline6", C, "a full-go.txt without the gate line accepted",
+      "\\ngate=pre_t0_300s_plus_1[.]15x_worst_plus_readout_600s_within_tl_4200s_and_cap_node_0[.]9h$'",
+      "(\\ngate=pre_t0_300s_plus_1[.]15x_worst_plus_readout_600s_within_tl_4200s_and_cap_node_0[.]9h)?$'"),
+    m("goline6dot", C, "the gate line's dots read as any character", "gate=pre_t0_300s_plus_1[.]15x", "gate=pre_t0_300s_plus_1.15x"),
     m("gopass", C, "a smoke fetch whose count disagrees accepted", '[ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] \\',
       "true \\"),
     m("goreadout", C, "a smoke with READOUT other than 0 accepted", '[ "$ro" = 0 ] ||', "true ||"),
@@ -175,10 +191,10 @@ MUTANTS = [
     m("sbgpus", L, "the bind asks for no GPUs", "-C gpu --gpus-per-node=4 --exclusive", "-C gpu --exclusive"),
     m("smokesb", L, "the smoke is submitted without the bind", 'submit fs4_t0_smoke gpu_debug 2 00:30:00 "${SB[@]}" -N 2',
       "submit fs4_t0_smoke gpu_debug 2 00:30:00 -N 2"),
-    m("fullsb", L, "the full run is submitted without the bind", 'submit fs4_t0_full gpu_regular 8 00:45:00 "${SB[@]}" -N 8',
-      "submit fs4_t0_full gpu_regular 8 00:45:00 -N 8"),
+    m("fullsb", L, "the full run is submitted without the bind", 'submit fs4_t0_full gpu_regular 8 01:10:00 "${SB[@]}" -N 8',
+      "submit fs4_t0_full gpu_regular 8 01:10:00 -N 8"),
     m("lanesenv", L, "T0_LANES not passed through env -i", 'PATH="$JPATH" T0_LANES="$LANES" sbatch', 'PATH="$JPATH" sbatch'),
-    m("fullwant", L, "the full job told the GO is regular", '"$OUT" 4.0 gpu_regular 00:45:00', '"$OUT" 4.0 regular 00:45:00'),
+    m("fullwant", L, "the full job told the GO is regular", '"$OUT" 7.2 gpu_regular 01:10:00', '"$OUT" 7.2 regular 01:10:00'),
     m("scancel", L, "a mismatched job not cancelled", 'if scancel "$id"; then sc=0;', 'if true; then sc=0;'),
     m("scancelrc", L, "a failed scancel reported as cancelled", '[ "$sc" = 0 ] || stop 5', 'true || stop 5'),
     m("rbfeat", L, "a readback with any Features kept", '[[ $f =~ $FRE ]] &&', 'true &&'),
@@ -233,9 +249,14 @@ MUTANTS = [
     m("smokecap", L, "the smoke's CAP moved", '"$OUT" 0.60 "$F0B"', '"$OUT" 0.90 "$F0B"'),
     m("smokelog", L, "a smoke over an existing log-smoke or log-full", 'for p in log-smoke log-full; do [ ! -e "$OUT/$p" ] ||',
       "for p in log-smoke log-full; do true ||"),
-    m("fullnodes", L, "the full run's sbatch asks for 9 nodes", '-N 8 -q regular --time=00:45:00 --job-name=fs4_t0_full',
-      '-N 9 -q regular --time=00:45:00 --job-name=fs4_t0_full'),
-    m("fullcap", L, "the full run's CAP moved", '"$OUT" 4.0 gpu_regular 00:45:00', '"$OUT" 8.0 gpu_regular 00:45:00'),
+    m("fullnodes", L, "the full run's sbatch asks for 9 nodes", '-N 8 -q regular --time=01:10:00 --job-name=fs4_t0_full',
+      '-N 9 -q regular --time=01:10:00 --job-name=fs4_t0_full'),
+    m("fullcap", L, "the full run's CAP back at the superseded 4.0", '"$OUT" 7.2 gpu_regular 01:10:00', '"$OUT" 4.0 gpu_regular 01:10:00'),
+    m("fulltl", L, "the full run's sbatch at the superseded --time=00:45:00", "-N 8 -q regular --time=01:10:00",
+      "-N 8 -q regular --time=00:45:00"),
+    m("fullrbtl", L, "the full run's readback expects the superseded TimeLimit 00:45:00",
+      'submit fs4_t0_full gpu_regular 8 01:10:00 "${SB', 'submit fs4_t0_full gpu_regular 8 00:45:00 "${SB'),
+    m("fulljobtl", L, "the full job told the superseded TimeLimit 00:45:00", '7.2 gpu_regular 01:10:00\n', '7.2 gpu_regular 00:45:00\n'),
     m("fullread", L, "a full run after a smoke with READOUT other than 0",
       '[ "$(cat "$OUT/log-smoke/READOUT" 2> /dev/null)" = 0 ] ||', "true ||"),
     m("fulldone", L, "a full run after a smoke that did not end 16 of 16",
@@ -268,6 +289,19 @@ MUTANTS = [
     m("grender", G, "the launcher left unrendered", "    return render_power.apply(out)", "    return out"),
     m("gfromhead", G, "the pins taken from HEAD, not step-A's M", 'f"{STEP_A_M}:{rel}"', 'f"HEAD:{rel}"'),
     m("gcheck", G, "--check passes on drift", "        return 1 if drift else 0", "        return 0"),
+    # the reprice tool (DIR-RULING-T0-FULL-SHAPE-1218), against test_reprice_t0_full
+    m("rpmargin", RP, "the gate's 1.15 margin dropped", "MARGIN = 1.15 ", "MARGIN = 1.0 "),
+    m("rptl", RP, "the gate at the superseded TL 00:45:00", "TL_S = 70 * 60 ", "TL_S = 45 * 60 "),
+    m("rpcap", RP, "the job's CAP_LEFT moved off 7.2", "CAP_LEFT = 7.2 ", "CAP_LEFT = 8.0 "),
+    m("rpclausea", RP, "clause (a), the TimeLimit, always passes", "    a = PRE_T0_S + w + RESERVE_S <= tl_s\n", "    a = True\n"),
+    m("rpclauseb", RP, "clause (b), the job's cap, always passes", "    b = w <= cap_node_s\n", "    b = True\n"),
+    m("rpclausec", RP, "clause (c), the job's fits() at T0, always passes", "    c = cap_node_s <= tl_s - PRE_T0_S - RESERVE_S\n",
+      "    c = True\n"),
+    m("rpworstmean", RP, "the worst lane priced at the mean rates, not the slowest", 'w_rec[wid] = {"start": 0.0, "end": max(v)}',
+      'w_rec[wid] = {"start": 0.0, "end": sum(v) / len(v)}'),
+    m("rpreserve", RP, "the reserve off the cap 8 x 70/60", '"reserve_gpu_node_h": round(NODES * TL_S / 3600, 4),',
+      '"reserve_gpu_node_h": 6.0,'),
+    m("rpfailwrites", RP, "a failing gate exits 0 and writes", '    if not rec["gate"]["pass"]:\n', "    if False:\n"),
 ]
 
 
@@ -279,9 +313,9 @@ def failed_tests(out):
     return sorted(set(re.findall(r"^(?:FAIL|ERROR): (test_\w+)", out, re.M)))
 
 
-def run_tests(pkg, env, out=None):
+def run_tests(pkg, env, out=None, tests=TESTS):
     t = time.monotonic()
-    r = sh(["nice", "-n", "19", sys.executable, "-B", f"{TESTS}.py"], pkg, env=env)
+    r = sh(["nice", "-n", "19", sys.executable, "-B", f"{tests}.py"], pkg, env=env)
     if out is not None:
         out.append(r.stdout + r.stderr)
     return r.returncode, failed_tests(r.stdout + r.stderr), round(time.monotonic() - t, 1)
@@ -367,6 +401,12 @@ def run(head, only, baseline_only, base, linux):
     if bad:
         print(f"BASELINE BAD: {bad}: no mutant is run")
         return 2
+    for tests in sorted(set(TESTS_FOR.values())):
+        rc, failed, secs = run_tests(pkg, env, tests=tests)
+        print(f"baseline {tests} rc={rc} failed={failed} seconds={secs}", flush=True)
+        if rc != 0:
+            print(f"BASELINE FAILED ({tests}): no mutant is run")
+            return 2
     print("BASELINE PASS", flush=True)
     if baseline_only:
         return 0
@@ -396,7 +436,7 @@ def run(head, only, baseline_only, base, linux):
             print(f"{mid}\tUNDONE\tthe generator rewrote {target} back to its bytes at the head\t{what}", flush=True)
             undone += 1
             continue
-        rc, failed, secs = run_tests(pkg, env)
+        rc, failed, secs = run_tests(pkg, env, tests=TESTS_FOR.get(target, TESTS))
         verdict = "KILLED" if rc else "SURVIVED"
         killed += rc != 0
         survived += rc == 0
