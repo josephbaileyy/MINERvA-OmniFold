@@ -34,7 +34,7 @@ roster's LL5D rows. `ensemble_class_verify.KIND` marks all three classes (B).
 |---|---|---|
 | RECORDS | preflight, first, every main and repeat `launch-run.json` (`ensemble-ll5d-run/1`): one table, plan, preflight, producer commit, deploy commit, code set, relocation verdict PASS; each main task's `members` its slice of the table, in order, its attempts exactly those members and `pass_all` exactly their rc 0 and PASS; the first record's `slurm_job` and each main and repeat record's `array_job` the PW's `first`/`main`/`repeat.jobid`. Every record, table, plan, job id, C-RERUN result and done marker this tool reads is inside the PW, with no `..` and no symlink below the PW root, opened O_NOFOLLOW and O_NONBLOCK, and must be regular (the files a manifest names are the class verifier's to hash) | 1 + 1 + 2 × n_tasks records, 3 job ids |
 | C-COMPLETE | `ensemble_class_verify.py`, per class, every file a manifest names hashed, C-LINK recomputed | 1,200 + 454 + 8 |
-| C-RERUN | each `main/task-K/rerun/<name>.json`, hashed and read: `ensemble-rerun/1`, pass, one product, no missing or extra member, saved sha256 = the reference, remade sha256 = the product. Its digest is the manifest's `rerun_sha256` (the class verifier checks only that it is 64 hex) | 1,662 |
+| C-RERUN | each `main/task-K/rerun/<name>.json`, hashed and read: one of `ensemble-rerun/1`, `ensemble-fixval/1`, `ensemble-cbind/1` (KI 157), pass, n_checked the integer 1, one product, no missing or extra member, saved sha256 = the reference, remade sha256 = the product. Its digest is the manifest's `rerun_sha256` (the class verifier checks only that it is 64 hex) | 1,662 |
 | driver-attested | each attempt: rc 0, PASS, `checks.pass`, `exact_products`, `zip_members`, the driver's rerun check, and the side controls | 1,662; result controls on all, truth controls on the 1,558 XTRUE-role members, none on the 104 stat and control members |
 | C-REPEAT | `repeat/task-K`: `pass_all` and a passing `c_repeat` of the task's first member (its attempt and `c_repeat.attempts` exactly that member, that row passing with `jobs` the main and repeat records' own `slurm_job`, the attempt driver-attested), checked by the class verifier on another node, bit for bit | n_tasks witnesses |
 | C-SAMECODE | one launch code set; each class report `code_uniform` with one side-file code set holding every SIDE_REQUIRED file (the six ens_capture keys); on the `nd-unfolding/ensemble/` files both name, which must include SHARED_REQUIRED (`ens_capture.py`, `ensemble_common.py`, `ensemble_data.py`, `ens_ll5d_b.py`), equal. An omission fails, not only a mismatch | |
@@ -58,6 +58,43 @@ and that alone fails the class.
 A (B) member stores no rows column, so no reader of the stored files can re-derive C-UNION (b) (declaration §7 item
 2, erratum 4.7). The summary line prints a clause only when it applies.
 
+## The release verifier's (B) input table, KI 157 and the ReadOne fix (ens-build, 2026-12-18)
+
+DIR-RULING-RELEASE-B-GAP-1218 makes `ensemble_class_verify.py`'s (B) branch (fs4, lane/release-b-gap-20261218)
+require `--input-table` + `--expect-input-table-sha256`. Without them every class here refuses. This tool now writes,
+per class, `<slug>/class-inputs.tsv` (`ensemble-class-inputs/1`, LF only):
+- exactly the class manifest's members, in its order;
+- for each one, `INPUT_NPZ_SHA256` (`07fccc1a...`) and its `main/task-K/rerun/<name>.json`.
+
+It passes that file to the verifier and records its sha256 as the class's `inputs_sha256`. `verify_guard.py` re-hashes
+the file with the others (`LL5D_FILES`).
+
+Where the digest comes from:
+- Every LL5D product's `input_npz_sha256` is the one `--npz`: the producer refuses any other (fd_1b_mc's world loader
+  against `s1_assemble.INPUT_NPZ_SHA256`).
+- The committed input manifest `ll5d-launch-20261209/tables/new-inputs.json` holds the same digest for
+  `inputs/of_inputs_5d.npz`. A test pins all three.
+- At run time, the PW's own launch table must have receipted its `--npz` at that digest, or the tool refuses.
+
+The verifier then checks each member's run record: definition 135, its class, and one of the LL5D modes
+(fix-validation, cbind-code-delta, reproduction). It also checks the side meta's input digest and the rerun result at
+the table's path. The production verify run is the first to read real run records
+(DIR-RULING-LL5D-RUNREC-FIELDS-1218): a missing field FAILS, exit 3.
+
+**KI 157.** Since the 2026-12-12 route switch, the rerun set's checkers write `ensemble-fixval/1` and
+`ensemble-cbind/1`. The old schema pin failed every real member at C-RERUN. `real-input-20261218/check_real_input_1217.py`
+runs `rerun_result` on the 8 real rerun-check results in the 12-17 production fetch:
+- with this fix: 8 of 8 pass, and each one's 3 planted mutants are caught;
+- with main `11feec92`'s tool: every member fails.
+
+The 12-11 check (`real-input-20261211/`) predates the switch and still passes.
+
+**ReadOne.** `test_the_required_sets_are_the_drivers_and_the_wrappers` was red on main from `5f512095` (2026-12-12).
+That re-pin added the driver's `fixval/` files to `run_ll5d_launch.CODE_FILES`, and the test took base names at any
+depth. The side files' code keys are SIDE_REQUIRED on every route (`ens_ll5d_b.run`'s `extra`). So C-SAMECODE, and
+now the test, compare only the files directly in `nd-unfolding/ensemble/`. A `fixval/` file of the same name never
+stands in for the top-level one, and that has its own test and mutant.
+
 ## Files
 
 | file | role |
@@ -65,6 +102,7 @@ A (B) member stores no rows column, so no reader of the stored files can re-deri
 | `verify_ll5d_class.py` | the tool |
 | `test_verify_ll5d_class.py` | tests on a PW fixture written as `run_ll5d_launch` and `ens_capture.finish_run` write it |
 | `mutants_verify_ll5d_class.py` | the mutation harness |
+| `real-input-20261218/check_real_input_1217.py` | C-RERUN on the 12-17 production fetch's real rerun-check results (KI 157) |
 
 ## ll5d-rerun read 1 (2026-12-11)
 

@@ -80,7 +80,7 @@ def main(argv=None):
         (out / slug).mkdir()
         c = {}
         for name, key in (("class-manifest.tsv", "manifest_sha256"), ("class-repeats.tsv", "repeats_sha256"),
-                          ("class-verify.json", "report_sha256")):
+                          ("class-inputs.tsv", "inputs_sha256"), ("class-verify.json", "report_sha256")):
             b = f"{slug} {name}\n".encode()
             with open(out / slug / name, "xb") as fh:
                 fh.write(b)
@@ -314,7 +314,8 @@ class StubCallee(Sandbox):
                  ({"report": {"classes": {"toys": {}, "null-roles": {}}}}, "its classes"),
                  ({"rewrite": ["toys/class-verify.json"]}, "toys report_sha256"),
                  ({"rewrite": ["extras/class-manifest.tsv"]}, "extras manifest_sha256"),
-                 ({"rewrite": ["null-roles/class-repeats.tsv"]}, "null-roles repeats_sha256")]
+                 ({"rewrite": ["null-roles/class-repeats.tsv"]}, "null-roles repeats_sha256"),
+                 ({"rewrite": ["toys/class-inputs.tsv"]}, "toys inputs_sha256")]
         for i, (plan, needle) in enumerate(cases):
             with self.subTest(plan=plan):
                 unlock(self.pw)
@@ -508,17 +509,6 @@ class RealCallee(Sandbox):
         roster.write_bytes(fx.roster.read_bytes())
         self.make_vdir()
 
-    def test_the_real_callee_refuses_until_its_caller_pins_an_input_table(self):
-        """DIR-RULING-RELEASE-B-GAP-1218 (director 2026-12-18): the release verifier's (B) branch needs a caller-pinned
-        --input-table, and verify_ll5d_class.py passes none yet, so the LL5D route refuses (exit 2) and no LL5D (B)
-        verdict is possible. ens-build's caller PR (D02, PR:head 2026-12-19T18:00Z) supplies the table and restores
-        test_the_real_callee_passes_under_the_guard below as a live PASS test."""
-        self.assertEqual(self.go(), 2, f"{self.so}\n{self.se}")
-        self.assertEqual((self.rec["ll5d_rc"], self.rec["ll5d_class_json"], self.rec["blocked"]), (2, False, []))
-        self.assertIn("a (B) class needs --input-table and --expect-input-table-sha256", self.se)
-        self.assertIn("STOP: Refused: the class verifier refused LL5D", self.se)
-
-    @unittest.skip("DIR-RULING-RELEASE-B-GAP-1218: refuses until ens-build's LL5D input-table caller PR")
     def test_the_real_callee_passes_under_the_guard(self):
         self.assertEqual(self.go(), 0, f"{self.so}\n{self.se}")
         r = self.rec
@@ -528,6 +518,10 @@ class RealCallee(Sandbox):
         self.assertEqual((rec["verdict"], rec["n_members"], rec["plan_sha256"]), ("PASS", 8, self.plan_sha))
         self.assertEqual(r["ll5d_class_sha256"], sha(self.out / "ll5d" / "ll5d-class.json"))
         self.assertIn("SCOPE: C-UNION", self.so)
+        for slug in ("toys", "null-roles", "extras"):          # the (B) input table the real callee was handed
+            report = json.loads((self.out / "ll5d" / slug / "class-verify.json").read_text())
+            self.assertEqual(report["input_table"]["sha256"], sha(self.out / "ll5d" / slug / "class-inputs.tsv"))
+            self.assertEqual(rec["classes"][slug]["inputs_sha256"], report["input_table"]["sha256"])
 
     def test_a_wrong_plan_sha_is_the_callees_refusal_exit_2(self):
         self.plan_sha = "0" * 64

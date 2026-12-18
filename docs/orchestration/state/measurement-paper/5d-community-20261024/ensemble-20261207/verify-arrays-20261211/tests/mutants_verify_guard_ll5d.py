@@ -83,7 +83,10 @@ mut("l5-classes-unchecked", "if not isinstance(classes, dict) or sorted(classes)
 mut("l5-class-files-unchecked", "                if not isinstance(classes[slug], dict) or classes[slug].get(key) != got:",
     "                if not isinstance(classes[slug], dict):")
 mut("l5-class-files-one-only", 'LL5D_FILES = (("class-manifest.tsv", "manifest_sha256"), ("class-repeats.tsv", "repeats_sha256"),\n'
-    '              ("class-verify.json", "report_sha256"))', 'LL5D_FILES = (("class-verify.json", "report_sha256"),)')
+    '              ("class-inputs.tsv", "inputs_sha256"), ("class-verify.json", "report_sha256"))',
+    'LL5D_FILES = (("class-verify.json", "report_sha256"),)')
+mut("l5-class-inputs-unchecked", '              ("class-inputs.tsv", "inputs_sha256"), ("class-verify.json", "report_sha256"))',
+    '              ("class-verify.json", "report_sha256"))')
 mut("l5-problem-escapes", '        return f"{type(exc).__name__}: {exc}", None\n    return None, hashlib',
     "        raise\n    return None, hashlib")
 mut("l5-digest-of-nothing", "    return None, hashlib.sha256(raw).hexdigest()", "    return None, None")
