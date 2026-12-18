@@ -1,0 +1,19 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=386a991770c6226dddfaecee3b07607c7ac1f3e95c969b4be0388187929ec9f0 utc=2026-12-17T13:53:33Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/353305178026/scratchpad/t0full/read5pkt (manifest 386a991770c6226dddfaecee3b07607c7ac1f3e95c969b4be0388187929ec9f0) via: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C /tmp/claude-1000/s/353305178026/scratchpad/t0full/read5pkt --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /home/agent/wt-power-predicate/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/reads/read5-codex-school-a2-fix-20261217/last.md You are re-reviewing fixes to a bash login script that a launcher sends to a NERSC (Perlmutter) login node. A previous
+HIGH review (read4_report.txt) found the change UNSAFE; read4_dispositions.txt says how each finding was fixed. Files
+here are excerpts: the current script slices (login_*.sh.txt, with line numbers) and the fix diffs (*.read4fix.diff.txt).
+The gates under review:
+1. submit(): after one sbatch, Slurm's readback must have scontrol exit 0, each of JobId/JobName/Account/QOS/NumNodes/
+   TimeLimit/Features exactly once, and the values shown; otherwise scancel and STOP 5. real_readback_a1_smoke.txt is real.
+2. quota_ok <need bytes> <need inodes>: showquota's stdout (only) is parsed by an embedded Python program ($NPY -I,
+   /usr/bin/python3 on the login node; assume it may be as old as 3.6). It must take the single pscratch row and require
+   used + NEED <= 90% of quota for BOTH space and inodes, counting used one display unit higher and quota one lower,
+   in exact arithmetic, and FAIL CLOSED (STOP 6, before any sbatch) on anything it cannot read.
+   real_showquota_eav139_20261212.txt is a real committed showquota.
+For each read-4 finding say CLOSED or OPEN (with a concrete failing input). Then look for NEW defects introduced by the
+fix: Python 3.6 compatibility, regex anchoring and whitespace (\s matches more than space), the percent-agreement check
+(can it reject a genuine showquota row, or accept a wrong one?), the display-unit and unit maps, exactness, bash quoting
+of the single-quoted Python program, exit-status handling, ordering before sbatch in both modes, and whether the tests
+and mutants in the diffs would catch each defect. Report findings as BLOCKER / MAJOR / MINOR, each with file:line, a
+concrete failing input, and a fix. End with a one-line verdict: SAFE or UNSAFE.

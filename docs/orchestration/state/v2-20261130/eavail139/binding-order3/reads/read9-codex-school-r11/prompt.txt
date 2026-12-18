@@ -1,0 +1,52 @@
+# Second read (HIGH floor, critical path): order3 rev 11, before the director's GO
+
+You are an independent second reader. Everything you need is in this directory. Read-only; do not run anything that
+writes outside it.
+
+## Context (facts, with their records in this packet)
+- The order3 job (one Perlmutter gpu_debug node, ≤30 min) re-flattens NuWro ROOT files with a frozen macro (135 MeV
+  pion mass; `nuwro_to_flat_5d.C.at-2953727fc-parent`), checks it reproduces frozen files (C-NULL), then re-flattens
+  with the 139 macro and builds products.
+- Job 63352965 FAILED 3:0 at C-NULL (`r7-fetch.*`): the job compared the WHOLE-FILE sha256 of a freshly written ROOT
+  file with the frozen file's digest. The 135 re-flatten itself ran (250000 events, rc 0).
+- The basis cited for C-NULL, MP-3b's control C1 (`mp3b_build.EXCERPT-60-140.py` converter_control, record
+  `mp3b_build.json.stages.C1_converter.json`), compares twelve branches with np.array_equal(equal_nan=True) plus
+  nTotal, and MP-3b's re-flattened files had OTHER file digests than the frozen ones (`mp3b_output_sha256.LINES-61-62.txt`
+  vs frozen_sha256 in the C1 record). MP-3b ran C1 in the conda root_6_28 env with PyROOT (`mp3b_job.EXCERPT-75-115.sh`).
+- Rev 11 (`change.diff`; full files: `eav139_order3_build.py`, `eav139_order3.sbatch`, tests, mutants) replaces the
+  fresh-file digest compare with the driver's new `cnull` mode (C1: the twelve named branches, dtype + values,
+  equal_nan, same branch set, ≥1 entry, equal nTotal), keeps a whole-file digest check on the FROZEN references, and
+  reorders the job: 135 flatten (UPS env) → `cnull` (conda env) → 139 flatten (UPS env from its own copy env/nuwro139).
+  The fetch side (`connect_fetch_evidence.EXCERPT-455-520.sh`) is unchanged and requires the exact line
+  `C-NULL PASS p1 <ref> supp <ref> <UTC>` once.
+- `cleanup-r7/o3r7-cleanup-2.sh` is a separate one-ssh script that will remove the r7 leftovers from the job root on
+  NERSC (literal paths, identity checks, staged/ fingerprint). `cleanup-r7/cleanup2_tests.py` is its fake-root test.
+- No real ROOT file pair is reachable to test the compare locally; the tests use numpy arrays behind a stand-in for
+  PyROOT. The rev-11 job itself is the first real test of C1 in this environment.
+
+## What to judge (be concrete: file:line, the failure scenario, the fix)
+1. Will `cnull` behave on the REAL inputs as MP-3b's C1 did? PyROOT specifics in ROOT 6.28: `ROOT.TFile.Open` failure
+   value, truthiness of TFile/TTree/TParameter objects (`not f`, `not t`, `not nt`), `GetListOfBranches()` iteration and
+   names, `RDataFrame(...).AsNumpy(cols)` dtypes for `/I` and `/D` branches vs the frozen file, `nTotal` GetVal, closing
+   the file before RDataFrame opens it. Anything that would make a correct re-flatten FAIL (a false STOP costs a cycle)
+   or a wrong one PASS.
+2. The C-ORIGINALS audit hook (`guard()`) is installed before `import ROOT` in the `cnull` mode. Could the hook refuse
+   something ROOT/cppyy does at import or open (it refuses only paths under /pscratch/sd/j/josephrb outside the job
+   root and the in-place inputs)? Could `import ROOT` itself fail in the conda env without `ROOT.gROOT.SetBatch` first?
+3. The sbatch step 2/2b/2c: rc mapping, subshell structure, fail-fast (nothing of 139 before C-NULL PASS), the second
+   `setup_nuwro.sh` copy (read 6: one copy is never sourced twice), and whether `conda_on` then UPS again in a new
+   subshell can leak environment between them.
+4. Is C1 as specified SUFFICIENT for the purpose (the 135 macro reproduces the September flatten in this env), and is
+   anything stricter than MP-3b's C1 likely to fail on real files (the exact-branch-set rule)?
+5. The cleanup script: any path it could remove outside the 11 literal targets; symlink handling (rm -rf inside env/
+   which holds symlinks to CVMFS); the identity checks; the squeue/ledger RS5 prefix; anything that removes evidence
+   needed later; one-ssh semantics.
+6. Tests/mutants: a rev-11 gate with no test or no mutant; a test that passes for the wrong reason.
+
+End with exactly one line: `VERDICT: SAFE` or `VERDICT: UNSAFE (<n> findings: <b> BLOCKER, <m> MAJOR, <k> MINOR)`,
+after a numbered findings list with severity.
+
+## Packet note (P01 filter, author's mechanical respelling, packet copies only)
+In every file of this packet, the environment variable named for the window owner's ack is spelled `EAV139_WINDOW_ACK`, every ack token prefix `ACK-WINDOW-`, the owner's stop file `STOP-WINDOW.txt`, the window
+owner's ledger path is shown as `/REDACTED/window-ledger.tsv`, and one test fixture's `"lane=<owner lane>"` reads
+`"lane=another-lane"`. The committed files use the real spellings; nothing else differs.

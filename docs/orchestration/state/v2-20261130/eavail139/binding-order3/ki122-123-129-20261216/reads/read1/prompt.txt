@@ -1,0 +1,54 @@
+You are an independent second reader. Read-only. Every file you need is in this directory.
+
+CONTEXT. These are draft fixes for three known issues in bash "connect" launchers. A connect runs on a
+laptop, keeps it awake with caffeinate (pid CAF; on Linux CAF=$$), ssh-es to an HPC login node, submits
+a Slurm job, then fetches the results. The connects are GENERATED: a Python generator splices replacement
+blocks into a template, and the generated files are committed.
+- KI 122: ssh_live() started ssh in the foreground. If caffeinate died mid-call (the laptop could sleep),
+  nothing noticed until the call returned. The fix supervises the ssh child: a watcher kills it when CAF
+  or the launcher dies, and the call refuses (exit 3) after a CAF loss.
+- KI 123: record writes (`date > $OUT/x.txt`, `grep ... > STOP-LINES.txt`, jobid, get-*.rc) were not
+  status-checked. The fix is a rec FILE CMD... helper: write to a temp file, check the status, link into
+  place (fails if the file exists), clean up, fail closed. Each call site then either refuses or collects
+  the name into RECFAIL, and the end of the run refuses with exit 7 if RECFAIL is non-empty.
+- KI 129: the 2k prep launcher (sbatch_pvl_prep139.sh) and the 2k connect have environment/deploy checks
+  that can pass when they should not. The fixes: E7 checks the prefix probe's own status. E8 counts
+  assume-unchanged/skip-worktree entries as dirty. E10 needs an exact Python 3.11.x match. The 2k
+  connect re-hashes its inputs on the remote side before the job.
+
+FILES
+- DESIGN-NOTE.md: the author's design note, including the residuals it kept on purpose.
+- KI-rows-before.txt: the three issue rows as they stood before the fix.
+- code.diff: generators, tests, mutant tables, KNOWN_ISSUES (no generated files).
+- job_connect.diff, stage_connect.diff: what the regeneration changed in the two committed connects.
+- eav139_order3_connect.sh: the full generated job connect.
+- eav139_order3_stage_connect.numbered.txt: the full stage connect, with line numbers.
+- sbatch_pvl_prep139.sh: the full generated 2k prep launcher.
+
+QUESTIONS. Answer each one, citing file:line.
+1. ssh_live: can the call return 0, or keep running, after CAF dies or the launcher is killed? Is stdin
+   really passed to ssh (`{ ... <&8 8<&- & } 8<&0`)? Can the watcher outlive the call, or kill an
+   unrelated pid (reuse of $sp)? Is the rc preserved? Do the >&7 refusals reach the right fd in both
+   connects? Under `set -e`/`set -u`, as these scripts use them, does anything misbehave?
+2. rec: is there any path where a record is left partial, empty-but-"written", or silently missing? Check
+   ln vs an existing file or symlink, a temp-name collision, a subshell `$$`, and `set -C`. Is every
+   record write in both connects now through rec with its own `||`? List any bare `> "$OUT/...` write
+   that remains, and say whether it matters.
+3. RECFAIL / exit 7: does a record failure AFTER remote work refuse at the end without re-running or
+   skipping the remote work? Does the STOP path (the [STOP] lines) still refuse with its own code? Is
+   the grep exit-1 "no match" case handled, and is a grep exit 2 (unreadable file) a failure?
+4. KI 129: E7/E8/E10 in sbatch_pvl_prep139.sh. Can an activation failure, a hidden-dirty deploy or a
+   wrong Python still pass? Is `[[ $'\n'$lv =~ $'\n'[^H] ]]` right for `git ls-files -v` output (H =
+   tracked; lowercase = assume-unchanged; S = skip-worktree; and others)? Does the 2k pre-job re-hash
+   cover exactly the inputs the job reads, and does it run before --test-only/submit?
+5. Tests and mutants: is any new test vacuous (it passes even with the fix removed)? Name any mutant
+   that is equivalent or that its named test would not kill. Is any obvious mutant missing?
+6. Anything else that would make these fixes unsafe to bind into a live launcher.
+
+FORMAT. Number your findings. Give each a severity: BLOCKER (wrong behavior in a live run), MAJOR
+(a guard that can be bypassed, or a vacuous test), or MINOR. Give file:line and a concrete failing
+scenario for each. End with one line: VERDICT: SAFE-AS-DRAFTED, SAFE-WITH-FIXES, or UNSAFE.
+
+NOTE. A few lines in the connect files and diffs are replaced by "# [AUTHOR REDACTION ...]". The packet filter
+blocks a lane name that appears in them (a window-ack environment variable, its record line, and an owner-notify
+message string). They are not part of these fixes. Do not count a redaction line as a defect.

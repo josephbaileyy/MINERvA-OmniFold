@@ -1,0 +1,15 @@
+LIVE rc=0 ['test_pot_meta_sum.py: OK', 'test_potread_login.py: OK', 'test_potread_connect.py: OK'] ran={'test_pot_meta_sum.py': 27, 'test_potread_login.py': 54, 'test_potread_connect.py': 29} skips=0 by reason {}
+BASELINE rc=0 ['test_pot_meta_sum.py: OK', 'test_potread_login.py: OK', 'test_potread_connect.py: OK'] ran={'test_pot_meta_sum.py': 27, 'test_potread_login.py': 54, 'test_potread_connect.py': 29} skips=0 by reason {}
+G1-iris-cpu-balance KILLED rc=1 ['test_potread_login.py: FAILED (failures=2)']
+G2-iris-cpu-row-printed KILLED rc=1 ['test_potread_login.py: FAILED (failures=1)']
+G3-argv-cpu-account KILLED rc=1 ['test_potread_login.py: FAILED (failures=9)']
+G4-argv-cpu-constraint KILLED rc=1 ['test_potread_login.py: FAILED (failures=9)']
+G5-argv-no-gpus KILLED rc=1 ['test_potread_login.py: FAILED (failures=8)']
+G6-features-unchecked KILLED rc=1 ['test_potread_login.py: FAILED (failures=1)']
+G7-tres-unchecked KILLED rc=1 ['test_potread_login.py: FAILED (failures=1)']
+G8-qos-debug-accepted KILLED rc=1 ['test_potread_login.py: FAILED (failures=1)']
+G9-features-prefix KILLED rc=1 ['test_potread_login.py: FAILED (failures=1)']
+G10-features-real-form-refused KILLED rc=1 ['test_potread_login.py: FAILED (failures=8)']
+G11-features-any-gpu-compound KILLED rc=1 ['test_potread_login.py: FAILED (failures=1)']
+G12-features-a100-prefix KILLED rc=1 ['test_potread_login.py: FAILED (failures=1)']
+MUTANTS killed=12/12 survivors=-
