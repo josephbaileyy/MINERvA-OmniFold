@@ -1453,6 +1453,23 @@ def main():
         say("sha256 %s %s" % (sha(p) if os.path.isfile(p) else "-", f))
     # each section runs under its own try: a crash (or a failed gate) in one section never skips another section;
     # any crash is a gate (FENCE-ERROR-<section>), so the fence fails closed
+    # F1 (cov2d read 2026-12-18): BUILD-MENTIONS-REAL and FIN-DURABLE-REAL read --repo's origin/main as last fetched, and the
+    # delete-time local gate re-checks clone patterns only, not mentions: so the clone must equal the live main, and say so
+    rp = os.path.abspath(a.repo)
+    rm_ = subprocess.run(["/usr/bin/git", "-C", rp, "rev-parse", "--verify", "-q", "refs/remotes/origin/main"], stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+    lr_ = subprocess.run(["/usr/bin/git", "-C", rp, "ls-remote", "origin", "refs/heads/main"], stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+    clone_main = rm_.stdout.strip() if rm_.returncode == 0 else ""
+    live = lr_.stdout.split("\t")[0].strip() if lr_.returncode == 0 and lr_.stdout.count("\n") == 1 else ""
+    gp_ = subprocess.run(["/usr/bin/git", "-C", rp, "rev-parse", "--path-format=absolute", "--git-path", "FETCH_HEAD"],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+    fh = gp_.stdout.strip() if gp_.returncode == 0 else ""
+    fh_t = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(os.stat(fh).st_mtime)) if os.path.isfile(fh) else "-"
+    say("repo %s: origin/main %s, FETCH_HEAD mtime %s, ls-remote main %s" % (rp, clone_main or "-", fh_t, live or "-"))
+    gate("REPO-MAIN-LIVE", re.fullmatch(r"[0-9a-f]{40}", clone_main or "") is not None and clone_main == live,
+         "--repo's origin/main %s = ls-remote origin refs/heads/main %s (fetch first; the mention and durable checks read it)"
+         % ((clone_main or "-")[:12], (live or "-")[:12]))
     gate("PYTHON-3.9", sys.version_info[:2] == (3, 9), "interpreter %s %s (the static gates' ast.unparse text is 3.9's)"
          % (sys.executable, sys.version.split()[0]))
     try:
