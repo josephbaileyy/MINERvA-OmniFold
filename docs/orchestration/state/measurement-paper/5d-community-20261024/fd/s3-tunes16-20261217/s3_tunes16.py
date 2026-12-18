@@ -79,6 +79,9 @@ def load_tune(repo: Path, key: str, path: Path, s1) -> dict:
     pin = TUNES[key]
     if path.name != pin["name"]:
         raise Refusal(f"{key}: file name {path.name} is not {pin['name']}")
+    rel = os.path.relpath(os.path.realpath(path), repo)   # the committed copy inside --repo, cited by path in the output
+    if rel == os.pardir or rel.startswith(os.pardir + os.sep) or os.path.isabs(rel):
+        raise Refusal(f"{key}: {path} is not inside --repo; name the committed copy")
     st = os.stat(path)
     if st.st_size != pin["size"]:
         raise Refusal(f"{key}: size {st.st_size} is not the pinned {pin['size']}")
@@ -129,7 +132,7 @@ def load_tune(repo: Path, key: str, path: Path, s1) -> dict:
     want = sig * nev / ncc
     if not (want > 0 and abs(total - want) <= 1e-9 * want):
         raise Refusal(f"{key}: closure: sum(density x volume) = {total!r}, sigma x n_in_grid / N_cc = {want!r}")
-    return {"d": d, "meta": meta, "sha256": got, "vol": vol, "total": total}
+    return {"d": d, "meta": meta, "sha256": got, "vol": vol, "total": total, "path": rel}
 
 
 def cells(t: dict, fm: np.ndarray) -> dict:
@@ -175,7 +178,7 @@ def main(argv=None) -> int:
         "schema": "s3-tunes16/1", "label": LABEL, "definition_shift_note": SHIFT_NOTE,
         "gate": "step 4 CLOSED until (a) B4's tune is named and (b) the held-out-tune replica binding is committed",
         "phase_space": PHASE_SPACE, "units": "cm^2/nucleon per cell (density x fine volume, summed)",
-        "tunes": {k: {"tune": TUNES[k]["tune"], "npz": TUNES[k]["name"], "npz_sha256": t["sha256"],
+        "tunes": {k: {"tune": TUNES[k]["tune"], "npz": TUNES[k]["name"], "npz_path": t["path"], "npz_sha256": t["sha256"],
                       **cells(t, fm)} for k, t in tunes.items()},
         "code": {p.name: sha256(p) for p in (me, repo / "nd-unfolding/s1_assemble.py",
                                              repo / "nd-unfolding/s5p_stage1_inspect.py")},

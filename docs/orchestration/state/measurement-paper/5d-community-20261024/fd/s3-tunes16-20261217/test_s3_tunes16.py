@@ -70,7 +70,7 @@ def meta_for(key, nev, ncc, sig):
 
 class Fixture:
     def __init__(self, root: Path, seed=1):
-        self.root, self.repo, self.inp = root, root / "repo", root / "in"
+        self.root, self.repo, self.inp = root, root / "repo", root / "repo" / "in"   # inputs inside --repo (cited by path)
         nd = self.repo / "nd-unfolding"
         (nd / "pv-ladder/readouts").mkdir(parents=True)
         for f in ("s1_assemble.py", "s5p_stage1_inspect.py"):
@@ -253,7 +253,7 @@ class S3Tunes16(unittest.TestCase):
         self.refused(*self.fx.run(pins=pins), r"ar23: size")
 
     def test_wrong_file_name_refuses(self):
-        alt = self.tmp / "in" / "other.npz"
+        alt = self.fx.inp / "other.npz"
         shutil.copy2(self.fx.inp / TUNE["ar23"][1], alt)
         npz = {"ar23": str(alt), "g18": str(self.fx.inp / TUNE["g18"][1])}
         self.refused(*self.fx.run(npz=npz), r"ar23: file name")
@@ -322,6 +322,21 @@ class S3Tunes16(unittest.TestCase):
         self.assertEqual(p.returncode, 2)
         self.assertRegex(p.stderr, r"exists; nothing is overwritten")
         self.assertEqual(out.read_text(), "keep")
+
+    def test_an_npz_outside_the_repo_refuses(self):
+        out_dir = self.tmp / "outside"
+        out_dir.mkdir()
+        shutil.copy2(self.fx.inp / TUNE["ar23"][1], out_dir / TUNE["ar23"][1])
+        npz = {"ar23": str(out_dir / TUNE["ar23"][1]), "g18": str(self.fx.inp / TUNE["g18"][1])}
+        self.refused(*self.fx.run(npz=npz), r"ar23: .* is not inside --repo")
+
+    def test_the_output_cites_each_npz_by_its_repo_path(self):
+        out = self.tmp / "out.json"
+        p, _ = self.fx.run(out=out)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        rec = json.loads(out.read_text())
+        for k in TUNE:
+            self.assertEqual(rec["tunes"][k]["npz_path"], "in/" + TUNE[k][1])
 
     def test_a_missing_or_doubled_tune_refuses(self):
         self.refused(*self.fx.run(npz={"ar23": str(self.fx.inp / TUNE["ar23"][1])}), r"exactly once")

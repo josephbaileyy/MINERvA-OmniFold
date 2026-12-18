@@ -1,6 +1,6 @@
 # S3 ruling 1 producer: GENIE v3 tunes on R00–R15 (s3-tunes16-20261217)
 
-Owner: tier3-design. Status: **producer and tests on synthetic fixtures (20 tests OK). Not yet run on the real npz.**
+Owner: tier3-design. Status: **producer and tests on synthetic fixtures (22 tests OK). The real npz are committed (#2294); the run on them is below.**
 The real npz come from the CFS copy by a separate fetch package (route A, its own GO and window). Nothing here has
 connected to NERSC or opened a data file.
 
@@ -59,6 +59,8 @@ Every `s5p_stage1_inspect.H2_EDGES` value lies exactly on the gen5d grid for bot
 - A runtime trace of every `open()`: only the inputs, the output and Python's own modules are allowed. A planted data
   open is caught.
 - Every refusal above, each writing nothing; no overwrite.
+- An npz outside `--repo` is refused, and the output cites each npz by its repo path (`npz_path`), so the committed
+  receipt names the committed input (added 2026-12-18: the receipt-artifact check refused a bare `npz` name).
 
 ## Commands
 
@@ -66,7 +68,7 @@ Fleet python: `PATH=/home/agent/miniconda3/bin:$PATH PYTHONPATH=`.
 
 ```
 python3 -I -B test_s3_tunes16.py
-python3 -I -B s3_tunes16.py --repo <repo> --npz ar23=<path> --npz g18=<path> --out <new json>   # after the fetch
+python3 -I -B s3_tunes16.py --repo <repo> --npz ar23=<path> --npz g18=<path> --out <new json>   # the committed copies under ../s3-npz-fetch-20261217/npz-20261218T022415Z/
 ```
 
 ## Still to do
