@@ -385,7 +385,8 @@ def self_check(td, cdir):
     d = Path(td) / "self-check"
     d.mkdir()
     out = {}
-    for case, body in (("own_indent", text + "\n    zz_ki153 = 1\n"), ("own_name", "zz_ki153_undefined\n" + text)):
+    # both at line 1: appended at the end, an indented line only continues the file's `if __name__` block (run 3, 12-18)
+    for case, body in (("own_indent", "    zz_ki153 = 1\n" + text), ("own_name", "zz_ki153_undefined\n" + text)):
         (d / src).write_text(body)
         p = subprocess.run([sys.executable, "-I", "-B", "-c", f"import sys; sys.path.insert(0, '.'); import {src[:-3]}"],
                            cwd=d, capture_output=True, text=True)
