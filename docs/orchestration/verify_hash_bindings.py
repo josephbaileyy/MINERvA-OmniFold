@@ -758,12 +758,21 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: rev-11 receipt fetch-r11-20261217T182447Z/out/order3-receipt.json.txt 51bd9dcd. The inventory without binding-2k's
 #: JSON is exactly main's 513 (digest fa787a8d). Power-tested: MISMATCH on each of the 5 tracked paths the package
 #: pins and on nothing else, rc 1 (binding-2k/binding-delta.txt).
-#: 516 -> 517, digest 6543654c -> d0e8e836 (2026-12-17, note-exec: Q13, the Fig. 8 ratio panel; re-measured at the
-#: merge of main e32cf894). Against main's 516, 1 ADDED, OK, nothing removed or repointed:
-#: note-q13-fig8-20261216/fig8_ratio_data.json binds its input re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's
-#: Q2_LOG_SHA; the producer refuses any other bytes). No other receipt sources that row.
-RECEIPT_BINDING_COUNT = 517
-RECEIPT_BINDING_SHA256 = "d0e8e836759d34fe3eaac9ac3ff5752511f4368586001a760e578d0f63c9acd8"
+#: 516 -> 519, digest 6543654c -> aa79986e (2026-12-18, ens-build: the LL5D set-new binding). plan.json's
+#: rerun_class_pass names the rerun's class verdict ll5d-launch-run-20261217/class-verdict.json a2bfeb1f, the verdict
+#: names its two committed fetches (fetch-20261216T034144Z/s.out eab1bbf0, its --supplement
+#: fetch-20261217T182611Z/s.out a6a5d9a9), and sets.new.basis plan-basis-new.md is REPOINTED 675afa35 -> ae837eaf
+#: (its "Measured 2026-12-17" section). Against main's 516, 3 ADDED, all OK, 1 REPOINTED, nothing removed. The
+#: inventory less the 3 added rows, with plan-basis-new.md at 675afa35, is exactly main's 516 (digest 6543654c).
+#: Power-tested: MISMATCH on each tracked path each dir pins (10 and 2) and on nothing else, rc 1
+#: (ll5d-repin-fixed-20261212/binding-delta.txt, its ninth section).
+#: 519 -> 520, digest aa79986e -> 50ab2134 (2026-12-18, note-exec: Q13, the Fig. 8 ratio panel; re-measured at the
+#: merge of main ca2a3e1d, superseding Q13's 516 -> 517 / d0e8e836 measured on main e32cf894). Against main's 519,
+#: 1 ADDED, OK, nothing removed or repointed: note-q13-fig8-20261216/fig8_ratio_data.json binds its input
+#: re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's Q2_LOG_SHA; the producer refuses any other bytes). No
+#: other receipt sources that row. The inventory less that receipt's pairs is exactly main's 519 (digest aa79986e).
+RECEIPT_BINDING_COUNT = 520
+RECEIPT_BINDING_SHA256 = "50ab2134fe576c7a4c121c43e0feb0e6c9779f91ec473c26e583a23d064a4dbd"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
