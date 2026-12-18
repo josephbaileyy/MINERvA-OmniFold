@@ -1,6 +1,0 @@
-root/e-witness-20261215/pre.json is NOT committed here. The pre-commit hash-binding check (verify_hash_bindings.py)
-refused it: it carries {path, sha256} pairs for repo files at the reference deploys' pins, which the check compares to
-the live worktree (5 pairs reported). It is not renamed to slip past the check. The file is kept byte for byte, unread, at
-/Users/josephbailey/e-witness-fleet/fetch-20261218T105637Z/root/e-witness-20261215/pre.json on omni-fleet, pending a ruling.
-sha256 cc109db0056a7bd21321e06527073b36a9ade9e88bfaa5d6849c742ea5157689  bytes 11003
-It is also covered by FETCH-SHA256.txt / tar-list.txt in this receipt (the tar sha256 e5526d86...).
