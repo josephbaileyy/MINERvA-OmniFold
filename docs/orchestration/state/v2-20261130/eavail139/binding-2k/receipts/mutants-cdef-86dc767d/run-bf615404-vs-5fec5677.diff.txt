@@ -1,0 +1,30 @@
+2,3c2,6
+< # 2k C-DEF mutants, fleet slot 1 (ops GO), DIR-WAIVE-FC3-2KCDEF-ORDER-1218. STOP 50 min.
+< W=/tmp/claude-1000/s/091043628837/scratchpad/mut-cdef2
+---
+> # 2k C-DEF mutants after the read-r2 fixes, fleet SLOT 2 (ops QUEUE "SLOT 2 ORDER", 01:39Z). STOP 50 min.
+> # Args: pids to wait for (ibu-chi 2016164; cov2d r4.2's recorded pid if it starts first). Fails closed.
+> W=/tmp/claude-1000/s/091043628837/scratchpad/mut-cdef3
+> H=157e5900f31bef78266ff918c86ce9edaff5fb1c
+> B=lane/2k-cdef-provenance-20261218
+5,7c8,19
+< N=CDEF_ANY_SCHEMA,CDEF_PF_CHECK_OFF,CDEF_PF_RELATIVE_OK,CDEF_PF_ANY_SHA_TEXT,CDEF_NO_REHASH,CDEF_PRE_MASS_UNREAD,CDEF_NULL_LABEL_REROUTED,CDEF_NONOBJECT_DEFS_OK,CDEF_ATTRIBUTEERROR_ESCAPES,CDEF_PF_ANY_ROOT,CDEF_PF_LINK_OR_PIPE_OK,CDEF_PF_LINKED_DIR_OK,CDEF_ROUTE_NONPOS_SHAPE_OK,CDEF_ROUTE_NOT_LOGGED,CDEF_ROUTE_NO_FINITE,CDEF_ROUTE_NO_SIZE,CDEF_ALWAYS_PROVENANCE,CDEF_SCHEMA_NOT_ORDER3S,E7_PREFIX_RC_IGNORED,E10_SUBSTRING,E10_RC_IGNORED,E8_HIDDEN_OFF,PRE_HASH_OFF,E8_NOCASE,E8_LS_FILES_FAIL_CLEAN,INPUT_ROWS_TWO_PINS_OK,E8_FAILED_STATUS_CLEAN
+< echo "START $(date -u +%FT%TZ) head=$(git rev-parse HEAD) pid=$$" > $W/run.txt
+< OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 nice -n 19 timeout 3000 /Users/josephbailey/miniconda3/bin/python3 -B mutants_2k.py --names "$N" $W/mutants-2k-cdef.json > $W/mutants-2k-cdef-out.txt 2>&1
+---
+> [ $# -ge 1 ] || { echo "REFUSED: no gate pid" >&2; exit 9; }
+> for p in "$@"; do [[ "$p" =~ ^[1-9][0-9]*$ ]] || { echo "REFUSED: gate pid not numeric: $p" >&2; exit 9; }; done
+> while :; do
+>   live=0; for p in "$@"; do kill -0 "$p" 2>/dev/null && live=1; done
+>   [ $live = 0 ] && break; sleep 20
+> done
+> [ "$(git rev-parse HEAD)" = "$H" ] || { echo "REFUSED: HEAD is not $H" >&2; exit 9; }
+> [ -z "$(git status --porcelain)" ] || { echo "REFUSED: tree not clean" >&2; exit 9; }
+> [ "$(git ls-remote origin refs/heads/$B | cut -f1)" = "$H" ] || { echo "REFUSED: origin $B is not $H" >&2; exit 9; }
+> N=CDEF_ANY_SCHEMA,CDEF_PF_CHECK_OFF,CDEF_PF_RELATIVE_OK,CDEF_PF_ANY_SHA_TEXT,CDEF_NO_REHASH,CDEF_PRE_MASS_UNREAD,CDEF_NULL_LABEL_REROUTED,CDEF_NONOBJECT_DEFS_OK,CDEF_ANY_ERROR_ESCAPES,CDEF_PRE_DEFS_NONOBJECT_OK,CDEF_OPENED_NOT_CHECKED,CDEF_REPLACED_AFTER_OK,CDEF_PF_NONCANONICAL_OK,CDEF_PRODUCT_ROOT_NOT_ABS,CDEF_PF_ANY_ROOT,CDEF_PF_LINK_OR_PIPE_OK,CDEF_PF_LINKED_DIR_OK,CDEF_ROUTE_NONPOS_SHAPE_OK,CDEF_ROUTE_NOT_LOGGED,CDEF_ROUTE_NO_FINITE,CDEF_ROUTE_NO_SIZE,CDEF_ALWAYS_PROVENANCE,CDEF_SCHEMA_NOT_ORDER3S,E7_PREFIX_RC_IGNORED,E10_SUBSTRING,E10_RC_IGNORED,E8_HIDDEN_OFF,PRE_HASH_OFF,E8_NOCASE,E8_LS_FILES_FAIL_CLEAN,INPUT_ROWS_TWO_PINS_OK,E8_FAILED_STATUS_CLEAN
+> echo "START $(date -u +%FT%TZ) head=$(git rev-parse HEAD) pid=$$ lstart=$(ps -o lstart= -p $$ | tr -s ' ')" > $W/run.txt
+> OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 nice -n 19 /usr/bin/time -v -o $W/time.txt timeout 3000 /Users/josephbailey/miniconda3/bin/python3 -B mutants_2k.py --names "$N" $W/mutants-2k-cdef.json > $W/mutants-2k-cdef-out.txt 2>&1
+9c21
+< echo "END $(date -u +%FT%TZ) rc=$rc" >> $W/run.txt
+---
+> echo "END $(date -u +%FT%TZ) rc=$rc peak_kb=$(sed -n 's/.*Maximum resident set size (kbytes): //p' $W/time.txt)" >> $W/run.txt

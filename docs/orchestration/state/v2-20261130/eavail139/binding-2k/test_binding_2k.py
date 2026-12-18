@@ -44,10 +44,15 @@ def receipt(tmp, products=None, schema="eav139-order3-receipt/2", tree=None, nby
 
 
 def run(fn, argv):
+    rc, out, err = run3(fn, argv)
+    return rc, out + err
+
+
+def run3(fn, argv):
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         rc = fn(argv)
-    return rc, out.getvalue() + err.getvalue()
+    return rc, out.getvalue(), err.getvalue()
 
 
 class Config(unittest.TestCase):
@@ -485,6 +490,441 @@ class CDef(unittest.TestCase):
         rc, text = run(C.main, ["--config", str(c)])
         self.assertEqual(rc, 3)
         self.assertIn("not 139", text)
+
+
+
+class CDefProvenance(unittest.TestCase):
+    """DIR-RULING-2K-CDEF-PROVENANCE-1218: an unlabeled product passes only through its recorded, re-hashed,
+    one-mass 0.13957 pre-fix product. Planted fixtures; the real metas are in RealInputs below."""
+    EDGES, LABEL = CDef.EDGES, CDef.LABEL
+    GOOD = CDef.LABEL % (0.13957, 0.93827)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(os.path.realpath(self.tmp.name))   # no link in the fixture paths (macOS /var -> /private/var)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def npz(self, name, meta):
+        import f0_ratio139 as F
+        p = self.d / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "wb") as fh:
+            np.savez(fh, xsec_flat=np.ones(4), sumw2_flat=np.zeros(4),
+                     **{f"edges_{a}": e for a, e in zip(F.AXES, self.EDGES)},
+                     shape=np.asarray([len(e) - 1 for e in self.EDGES]), meta_json=np.asarray(json.dumps(meta)))
+        return p
+
+    def slot(self, p):
+        return {"label": p.name, "path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+
+    NO = object()
+
+    def prefix(self, pre_label=GOOD, where="gen5d/gibuu_pre.npz"):
+        meta = {"generator": "gibuu"} if pre_label is self.NO else {"definitions": {"eavail": pre_label}, "generator": "gibuu"}
+        return self.npz(where, meta)
+
+    def record(self, p):
+        return {"path": str(p), "sha256": hashlib.sha256(Path(p).read_bytes()).hexdigest()}
+
+    def fluxfix(self, pre_label=GOOD, pf="auto", schema=C.FLUXFIX_SCHEMA, own=NO):
+        pre = self.prefix(pre_label)
+        if pf == "auto":
+            pf = self.record(pre)
+        meta = {"schema": schema, "generator": "gibuu_cv"}
+        if pf is not None:
+            meta["pre_fix_product"] = pf
+        if own is not self.NO:
+            meta["definitions"] = own
+        return self.npz("gen5d_fluxfix/gibuu_fluxfix.npz", meta)
+
+    def cfg(self, gibuu):
+        c = {"eavail_definition": {"name": "139"},
+             "reference": self.slot(self.npz("gen5d_fluxfix/ref.npz", {"definitions": {"eavail": self.GOOD}})),
+             "vertices": {v: self.slot(self.npz(f"gen5d_fluxfix/{v}.npz", {"definitions": {"eavail": self.GOOD}}))
+                          for v in ("genie_mec", "nuwro")}}
+        c["vertices"]["gibuu"] = self.slot(gibuu)
+        p = self.d / "config-139.json"
+        p.write_text(json.dumps(c))
+        return p
+
+    def refuses(self, gibuu, must):
+        rc, text = run(C.main, ["--config", str(self.cfg(gibuu))])
+        self.assertEqual(rc, 3, text)
+        self.assertIn(must, text)
+        self.assertNotIn("PASS", text)
+
+    def test_the_provenance_route_passes_and_is_logged(self):
+        ff = self.fluxfix()
+        rc, out, err = run3(C.main, ["--config", str(self.cfg(ff))])
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("PASS: 4 predictions", out)
+        line = [x for x in out.splitlines() if x.startswith("[C-DEF] vertex gibuu:")]   # stdout: the job.out line
+        self.assertEqual(len(line), 1, out)
+        self.assertIn("m_pi 0.13957 GeV", line[0])
+        self.assertIn("by provenance, DIR-RULING-2K-CDEF-PROVENANCE-1218", line[0])
+        self.assertIn(str(self.d / "gen5d" / "gibuu_pre.npz"), line[0])
+        self.assertEqual(sum("by provenance" in x for x in out.splitlines()), 1, out)
+        self.assertNotIn("provenance", err)
+
+    def test_pre_fix_product_missing(self):
+        self.refuses(self.fluxfix(pf=None), "pre_fix_product is not")
+
+    def test_pre_fix_product_malformed(self):
+        """Each record names a REAL pre-fix file with its true digest, but in a form the route refuses."""
+        pre = self.prefix()
+        good = self.record(pre)
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.d)   # the relative path resolves to the real file from here
+        for pf in ({"path": "gen5d/gibuu_pre.npz", "sha256": good["sha256"]},
+                   {"path": good["path"], "sha256": good["sha256"].upper()},
+                   {"path": good["path"]}, {"path": good["path"], "sha256": None}, "not a dict"):
+            with self.subTest(pf=pf):
+                self.refuses(self.fluxfix(pf=pf), "pre_fix_product is not")
+
+    def test_sha_mismatch(self):
+        self.refuses(self.fluxfix(pf={"path": str(self.d / "gen5d" / "gibuu_pre.npz"), "sha256": "0" * 64}),
+                     "not the recorded " + "0" * 64)
+
+    def test_pre_fix_file_absent(self):
+        self.refuses(self.fluxfix(pf={"path": str(self.d / "gen5d" / "absent.npz"), "sha256": "0" * 64}), "unreadable")
+
+    def test_pre_fix_outside_the_products_root(self):
+        for where in ("other/gibuu_pre.npz", "gen5d_fluxfix/gibuu_pre.npz", "x/gen5d/gibuu_pre.npz"):
+            with self.subTest(where=where):
+                self.refuses(self.fluxfix(pf=self.record(self.prefix(where=where))), "is not in its own root's gen5d/")
+        self.refuses(self.fluxfix(pf={"path": "/proc/self/fd/0", "sha256": "0" * 64}), "is not in its own root's gen5d/")
+
+    def test_pre_fix_symlink_is_refused(self):
+        real = self.prefix(where="store/gibuu_pre.npz")
+        link = self.d / "gen5d" / "gibuu_link.npz"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(real)
+        self.refuses(self.fluxfix(pf={"path": str(link), "sha256": self.record(real)["sha256"]}),
+                     "is not a regular file (or is a link)")
+
+    def test_pre_fix_fifo_is_refused_without_hanging(self):
+        """A writerless FIFO must be refused by type, and must never block the check (read r2 MINOR)."""
+        import signal
+        real = self.prefix(where="store/gibuu_pre.npz")
+        fifo = self.d / "gen5d" / "gibuu_fifo.npz"
+        fifo.parent.mkdir(parents=True, exist_ok=True)
+        os.mkfifo(fifo)
+
+        def hung(*_):
+            raise AssertionError("C-DEF blocked on a FIFO")
+        old = signal.signal(signal.SIGALRM, hung)
+        signal.alarm(10)
+        try:
+            self.refuses(self.fluxfix(pf={"path": str(fifo), "sha256": self.record(real)["sha256"]}),
+                         "is not a regular file (or is a link)")
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old)
+
+    def swapper(self, which):
+        """(config, recorded file, patch): a 135 pre-fix at the path; the recorded bytes are a 139 one. `which` swaps
+        the 139 file in just before os.open ('open'), or swaps the 135 back in just before os.close ('close')."""
+        from unittest import mock
+        p135 = self.prefix(pre_label=self.LABEL % (0.135, 0.93827))
+        p139 = self.prefix(where="gen5d/gibuu_pre139.npz")
+        keep135 = self.d / "gen5d" / "keep135.npz"
+        keep135.write_bytes(p135.read_bytes())
+        rec = self.record(p139)
+        meta = {"schema": C.FLUXFIX_SCHEMA, "generator": "gibuu_cv",
+                "pre_fix_product": {"path": str(p135), "sha256": rec["sha256"]}}
+        cfg = self.cfg(self.npz("gen5d_fluxfix/gibuu_fluxfix.npz", meta))
+        if which == "open":
+            real_open = os.open
+
+            def op(path, *a, **k):
+                if str(path) == str(p135) and p139.exists():
+                    os.replace(p139, p135)
+                return real_open(path, *a, **k)
+            return cfg, mock.patch.object(C.os, "open", side_effect=op)
+        real_close = os.close
+
+        def cl(fd):
+            real_close(fd)
+            if keep135.exists():
+                os.replace(keep135, p135)
+        os.replace(p139, p135)   # the 139 bytes are at the path when lstat and open look
+        return cfg, mock.patch.object(C.os, "close", side_effect=cl)
+
+    def test_a_swap_between_lstat_and_open_is_refused(self):
+        cfg, patch = self.swapper("open")
+        with patch:
+            rc, text = run(C.main, ["--config", str(cfg)])
+        self.assertEqual(rc, 3, text)
+        self.assertIn("changed between lstat and open", text)
+
+    def test_an_in_place_rewrite_during_the_read_is_refused(self):
+        """Read r3 BLOCKER: the recorded 139 pre-fix is rewritten IN PLACE (same inode) with 135 bytes after the
+        descriptor's last fstat and before C-DEF's last lstat; it must refuse, not PASS on the stale bytes."""
+        from unittest import mock
+        p139 = self.prefix()
+        p135 = self.prefix(pre_label=self.LABEL % (0.135, 0.93827), where="store/gibuu_pre135.npz")
+        cfg = self.cfg(self.fluxfix(pf={"path": str(p139), "sha256": self.record(p139)["sha256"]}))
+        ino = os.lstat(p139).st_ino
+        real_close = os.close
+        done = []
+
+        def cl(fd):
+            real_close(fd)
+            if not done:
+                done.append(1)
+                before = os.lstat(p139)
+                with open(p139, "r+b") as fh:   # same inode: truncate and write
+                    fh.truncate(0)
+                    fh.write(p135.read_bytes())
+                os.utime(p139, ns=(before.st_atime_ns, before.st_mtime_ns + 5_000_000_000))
+        with mock.patch.object(C.os, "close", side_effect=cl):
+            rc, text = run(C.main, ["--config", str(cfg)])
+        self.assertTrue(done, "the rewrite never ran")
+        self.assertEqual(os.lstat(p139).st_ino, ino, "the fixture must keep the inode")
+        self.assertEqual(rc, 3, text)
+        self.assertIn("was rewritten in place while it was read", text)
+        self.assertNotIn("PASS", text)
+
+    def test_a_replacement_during_the_read_is_refused(self):
+        cfg, patch = self.swapper("close")
+        with patch:
+            rc, text = run(C.main, ["--config", str(cfg)])
+        self.assertEqual(rc, 3, text)
+        self.assertIn("was replaced while it was read", text)
+
+    def test_a_non_canonical_pre_fix_path_is_refused_by_name(self):
+        pre = self.prefix()
+        for spelled in (str(self.d / "gen5d") + "/./gibuu_pre.npz", str(self.d / "gen5d") + "//gibuu_pre.npz",
+                        str(self.d / "x") + "/../gen5d/gibuu_pre.npz"):
+            with self.subTest(path=spelled):
+                self.refuses(self.fluxfix(pf={"path": spelled, "sha256": self.record(pre)["sha256"]}),
+                             "pre_fix_product is not")
+
+    def test_a_relative_slot_path_finds_its_root(self):
+        ff = self.fluxfix()
+        c = json.loads(self.cfg(ff).read_text())
+        c["vertices"]["gibuu"]["path"] = "gen5d_fluxfix/gibuu_fluxfix.npz"
+        cp = self.d / "config-rel.json"
+        cp.write_text(json.dumps(c))
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.d)
+        rc, text = run(C.main, ["--config", str(cp)])
+        self.assertEqual(rc, 0, text)
+        self.assertIn("by provenance", text)
+
+    def test_malformed_npz_never_escapes(self):
+        """Read r2 MAJOR: an inf in the route's shape (OverflowError), and a bad CRC in a labelled slot's member that
+        read_prediction alone would not catch (BadZipFile), each refuse 3; an escape FAILs this test, never ERRORs it."""
+        import zipfile
+        import f0_ratio139 as F
+        ff = self.fluxfix()
+        z = dict(np.load(ff))
+        z["shape"] = np.asarray([np.inf, 1, 1, 1, 1])
+        bad_shape = self.d / "gen5d_fluxfix" / "inf.npz"
+        with open(bad_shape, "wb") as fh:
+            np.savez(fh, **z)
+        crc = self.npz("gen5d_fluxfix/crc.npz", {"definitions": {"eavail": self.GOOD}})
+        with zipfile.ZipFile(crc) as zf:
+            info = zf.getinfo("xsec_flat.npy")
+        raw = bytearray(crc.read_bytes())
+        start = info.header_offset + 30 + len(info.filename.encode()) + len(info.extra)
+        raw[start + info.compress_size - 1] ^= 0xFF
+        crc.write_bytes(bytes(raw))
+        self.assertTrue(F.AXES)
+        for case, cfg in (("inf shape", self.cfg(bad_shape)), ("bad CRC", self.cfg(crc))):
+            with self.subTest(case=case):
+                try:
+                    rc, text = run(C.main, ["--config", str(cfg)])
+                except Exception as e:   # noqa: BLE001
+                    self.fail(f"{case}: escaped C-DEF's exit-3 handler: {e!r}")
+                self.assertEqual(rc, 3, text)
+                self.assertNotIn("PASS", text)
+
+    def test_bytes_parser_agrees_with_read_prediction(self):
+        """prediction_from (the pre-fix parse on hashed bytes) == f0_ratio139.read_prediction, label by label."""
+        import f0_ratio139 as F
+        for lab in (self.GOOD, self.LABEL % (0.135, 0.93827), "pi+- +E-0.13957, pi+- +E-0.135,", "", None, self.NO):
+            with self.subTest(label=lab):
+                p = self.prefix(pre_label=lab, where="gen5d/parity.npz")
+                try:
+                    want = F.read_prediction(p)["mass_text"]
+                except F.Stop:
+                    want = "Stop"
+                try:
+                    got = C.prediction_from(p.read_bytes(), str(p))["mass_text"]
+                except F.Stop:
+                    got = "Stop"
+                self.assertEqual(got, want)
+
+    def test_a_linked_directory_in_the_pre_fix_path_is_refused(self):
+        pre = self.npz("elsewhere/gibuu_pre.npz", {"definitions": {"eavail": self.GOOD}, "generator": "gibuu"})
+        (self.d / "gen5d").symlink_to(self.d / "elsewhere", target_is_directory=True)
+        meta = {"schema": C.FLUXFIX_SCHEMA, "generator": "gibuu_cv",
+                "pre_fix_product": {"path": str(self.d / "gen5d" / "gibuu_pre.npz"), "sha256": self.record(pre)["sha256"]}}
+        self.refuses(self.npz("gen5d_fluxfix/gibuu_fluxfix.npz", meta), "has a link in its path")
+
+    def test_pre_fix_label_135(self):
+        self.refuses(self.fluxfix(pre_label=self.LABEL % (0.135, 0.93827)), "m_pi = 0.135 GeV")
+
+    def test_pre_fix_label_two_masses(self):
+        two = "gamma +E, pi+- +E-0.13957, pi+- +E-0.135, p +E-0.93827 GeV"
+        self.refuses(self.fluxfix(pre_label=two), "not exactly one")
+
+    def test_pre_fix_label_empty_or_absent(self):
+        for lab in ("", None, self.NO):
+            with self.subTest(label=lab):
+                self.refuses(self.fluxfix(pre_label=lab), "not exactly one")
+
+    def test_other_schema_has_no_route(self):
+        self.refuses(self.fluxfix(schema="gen5d/v1"), "no provenance route")
+        self.refuses(self.npz("plain.npz", {"generator": "nuwro_cv"}), "no provenance route")
+
+    def test_an_own_label_is_never_rerouted(self):
+        """Any `definitions` key is the product's own: a null, empty, malformed or 135 label, an object without
+        eavail, or a non-object, refuses 3 without the route (read r1 BLOCKER 1; the director's null item)."""
+        for own in ({"eavail": ""}, {"eavail": "no pion clause"}, {"eavail": self.LABEL % (0.135, 0.93827)},
+                    {"eavail": None}, {}, None, ["bad"], [{"eavail": "pi+- +E-0.13957,"}], "text"):
+            with self.subTest(own=own):
+                rc, text = run(C.main, ["--config", str(self.cfg(self.fluxfix(own=own)))])
+                self.assertEqual(rc, 3, text)
+                self.assertNotIn("provenance", text)
+                self.assertNotIn("PASS", text)
+
+    def test_a_non_object_definitions_on_a_labelled_slot_refuses_3(self):
+        p = self.npz("gen5d_fluxfix/odd.npz", {"definitions": ["bad"]})
+        rc, text = run(C.main, ["--config", str(self.cfg(p))])
+        self.assertEqual(rc, 3, text)
+        self.assertIn("is not an object", text)
+
+    def test_a_pre_fix_with_non_object_definitions_refuses_3(self):
+        pre = self.npz("gen5d/gibuu_pre.npz", {"definitions": ["bad"], "generator": "gibuu"})
+        meta = {"schema": C.FLUXFIX_SCHEMA, "generator": "gibuu_cv", "pre_fix_product": self.record(pre)}
+        cfg = self.cfg(self.npz("gen5d_fluxfix/gibuu_fluxfix.npz", meta))
+        try:   # an escaped exception must FAIL this test, never ERROR it (the mutant runner scores FAIL only)
+            rc, text = run(C.main, ["--config", str(cfg)])
+        except Exception as e:   # noqa: BLE001
+            self.fail(f"the exception escaped C-DEF's exit-3 handler: {e!r}")
+        self.assertEqual(rc, 3, text)
+        self.assertIn("is not an object", text)   # refused by name, not by the catch-all (read r2)
+
+    def test_a_broken_product_is_refused_on_the_route(self):
+        ff = self.fluxfix()
+        import f0_ratio139 as F
+        z = dict(np.load(ff))
+        z["xsec_flat"] = np.array([1.0, np.nan, 1.0, 1.0])
+        with open(ff, "wb") as fh:
+            np.savez(fh, **z)
+        self.refuses(ff, "not finite")
+        z["xsec_flat"] = np.ones(3)
+        with open(ff, "wb") as fh:
+            np.savez(fh, **z)
+        self.refuses(ff, "does not match")
+        z = dict(np.load(ff))   # read r1 MINOR: a non-positive shape whose product is still the flat size
+        z["shape"] = np.asarray([-1, -1, 1, 1, 1])
+        z["edges_" + F.AXES[0]] = np.asarray([], float)
+        z["edges_" + F.AXES[1]] = np.asarray([], float)
+        z["xsec_flat"], z["sumw2_flat"] = np.ones(1), np.zeros(1)
+        for a in F.AXES[2:]:
+            z["edges_" + a] = np.asarray([0.0, 1.0])
+        with open(ff, "wb") as fh:
+            np.savez(fh, **z)
+        self.refuses(ff, "does not match")
+
+
+class RealInputs(unittest.TestCase):
+    """L01 pre-flight (DIR-RULING-2K-CDEF-PROVENANCE-1218): C-DEF's label rule on the COMMITTED order 3 r11 metas for
+    all four slots of the committed config-139, before any job. Slot -> meta via config-139's own receipt record."""
+
+    def setUp(self):
+        self.cfg = json.loads((HERE / "config-139.json").read_text())
+        rec = self.cfg["generated_by"]["sources"]["order3_receipt"]
+        self.rpath = REPO / rec["path"]
+        self.assertEqual(hashlib.sha256(self.rpath.read_bytes()).hexdigest(), rec["sha256"])
+        self.receipt = json.loads(self.rpath.read_text())
+        self.out = self.rpath.parent
+        self.root = Path(self.receipt["tree"]).parent
+
+    def meta(self, path):
+        rel = Path(path).relative_to(self.root)
+        m = self.out / rel.parent / (rel.name[:-len(".npz")] + ".meta.json.txt")
+        self.assertTrue(m.is_file(), m)
+        return json.loads(m.read_text())
+
+    def slots(self):
+        return {"reference": self.cfg["reference"], **{f"vertex {k}": v for k, v in self.cfg["vertices"].items()}}
+
+    def test_four_slots_each_pass_by_label_or_by_provenance(self):
+        import ratio_guard139
+        want = [C.WANT]
+        shas = {p["path"]: p["sha256"] for p in self.receipt["products"]}
+        routes = {}
+        slots = self.slots()
+        self.assertEqual(len(slots), 4)
+        for name, spec in slots.items():
+            self.assertEqual(shas[spec["path"]], spec["sha256"], name)
+            m = self.meta(spec["path"])
+            if not C.unlabeled(m):
+                self.assertEqual(ratio_guard139.label_masses(m["definitions"]["eavail"]), want, name)
+                routes[name] = "label"
+                continue
+            self.assertEqual(m.get("schema"), C.FLUXFIX_SCHEMA, name)
+            pf = m["pre_fix_product"]
+            self.assertRegex(pf["sha256"], r"^[0-9a-f]{64}$", name)
+            self.assertIn(pf["path"], shas, f"{name}: the pre-fix product is not a product of order 3's receipt")
+            self.assertEqual(shas[pf["path"]], pf["sha256"], f"{name}: pre-fix sha vs order 3's receipt")
+            self.assertEqual((Path(pf["path"]).parent.name, Path(pf["path"]).parent.parent),
+                             ("gen5d", Path(spec["path"]).parent.parent), f"{name}: the pre-fix is not in its root's gen5d/")
+            pm = self.meta(pf["path"])
+            self.assertFalse(C.unlabeled(pm), f"{name}: the pre-fix has no label")
+            self.assertEqual(ratio_guard139.label_masses(pm["definitions"]["eavail"]), want, name)
+            routes[name] = "provenance"
+        self.assertEqual(routes, {"reference": "label", "vertex genie_mec": "label", "vertex nuwro": "label",
+                                  "vertex gibuu": "provenance"})
+
+    def test_c_def_end_to_end_on_the_real_metas(self):
+        """The real metas in planted arrays: only the paths and digests that need NERSC's bytes are rewritten."""
+        import f0_ratio139 as F
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = Path(os.path.realpath(tmp.name))
+        edges = CDef.EDGES
+        shas = {p["path"]: p["sha256"] for p in self.receipt["products"]}
+
+        def write(name, meta):
+            p = d / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            with open(p, "wb") as fh:
+                np.savez(fh, xsec_flat=np.ones(4), sumw2_flat=np.zeros(4),
+                         **{f"edges_{a}": e for a, e in zip(F.AXES, edges)},
+                         shape=np.asarray([len(e) - 1 for e in edges]), meta_json=np.asarray(json.dumps(meta)))
+            return p
+
+        c = {"eavail_definition": self.cfg["eavail_definition"], "vertices": {}}
+        for name, spec in self.slots().items():
+            m = self.meta(spec["path"])
+            if C.unlabeled(m):
+                rec = m["pre_fix_product"]
+                self.assertEqual(shas.get(rec["path"]), rec["sha256"])   # the real record, before it is rewritten
+                self.assertRegex(rec["sha256"], r"^[0-9a-f]{64}$")
+                pre = write("gen5d/" + Path(rec["path"]).name, self.meta(rec["path"]))
+                m = {**m, "pre_fix_product": {**rec, "path": str(pre),
+                                              "sha256": hashlib.sha256(pre.read_bytes()).hexdigest()}}
+            p = write("gen5d_fluxfix/" + Path(spec["path"]).name, m)
+            s = {"label": spec["label"], "path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+            if name == "reference":
+                c["reference"] = s
+            else:
+                c["vertices"][name.split(" ", 1)[1]] = s
+        cp = d / "config-139.json"
+        cp.write_text(json.dumps(c))
+        rc, text = run(C.main, ["--config", str(cp)])
+        self.assertEqual(rc, 0, text)
+        self.assertIn("PASS: 4 predictions", text)
+        self.assertEqual([x.split(":")[0] for x in text.splitlines() if "by provenance" in x], ["[C-DEF] vertex gibuu"])
 
 
 if __name__ == "__main__":

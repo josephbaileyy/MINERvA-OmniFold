@@ -1,0 +1,38 @@
+# Critical-path read: C-DEF provenance route (step 2k, DEF 139)
+
+You are an independent second reader. The packet is read-only and holds excerpts only. Do not run network commands.
+You may run Python on the packet files.
+
+## Background
+A NERSC job, the 2k prep, failed with exit 3 at C-DEF (`fail/job.err.txt`, `fail/job.out.txt`). `src/check_def139_inputs.py` refused order 3's flux-fixed GiBUU prediction because its meta has no `definitions.eavail` label (`real/gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.meta.json.txt`). The producer that omits it is excerpted in `real/gen5d_flux_supplement-excerpt-*.py.txt`: its lines 640-700 are the GiBUU meta block, and 300-330 are the `_full` meta, which copies `definitions`.
+
+The fix is `DIFF.patch`, and the full files are under `src/`. A ruling allows a product with NO label to pass ONLY when ALL of these hold:
+1. its meta is schema `gen5d-fluxfix-gibuu/v1`;
+2. it names `pre_fix_product` {absolute path, 64-hex sha256};
+3. the pre-fix file ON DISK re-hashes to that sha256;
+4. the pre-fix product's own label names exactly one mass, 0.13957.
+
+Anything else must exit 3. A product's own label of any kind must never be rerouted. The route must be printed in job.out.
+
+## What to check (answer each, citing file:line)
+A. Can any input reach PASS through the new route without ALL four conditions holding? Consider:
+   - a label key present but null;
+   - `definitions` that is not a dict;
+   - an empty string;
+   - a pre-fix path that is a symlink or relative;
+   - a pre-fix that itself has no label;
+   - a sha check on bytes other than the ones parsed (TOCTOU between `load()` and `read_prediction`);
+   - recursion (a pre-fix that is itself a flux-fix product).
+B. Is any product that WAS accepted before the change now refused, or vice versa, outside the unlabeled case?
+C. Do the tests in `src/test_binding_2k.py` (classes CDefProvenance and RealInputs) actually exercise each condition, so that each would FAIL if that condition were removed?
+   - Is RealInputs a real-input pre-flight, i.e. does it use the committed metas in `real/` and derive slot -> meta from config-139's own receipt record?
+   - Does anything in it pass vacuously?
+D. Do the 12 `CDEF_*` mutants in `src/mutants_2k.py` each target the right line, and does each mutant's named test kill it? Name any equivalent or unkillable mutant.
+E. Is the physics claim right that GiBUU's E_avail in that producer uses the 0.13957 pion mass, given the excerpt and `real/gen5d/gibuu_cv_xsec5d.meta.json.txt`? Is it right that the pre-fix sha in the flux-fix meta matches `real/order3-receipt.json.txt`?
+
+## Output
+List findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line and a concrete failing input. End with exactly one line:
+`VERDICT: CLEARED` or `VERDICT: NOT YET (<n> blocking)`.
+
+## Packet note
+`src/test_binding_2k.py:280` had a fake git test identity, an email-shaped string, which the outbound privacy filter refuses. It is replaced by `<redacted-fake-test-identity>`. That line is in LauncherRefusals, not the C-DEF tests. Every other file is byte-identical to commit c36f6a64, or to 07e95352 for `fail/`.

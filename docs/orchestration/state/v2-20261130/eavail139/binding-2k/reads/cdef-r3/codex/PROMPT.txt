@@ -1,0 +1,24 @@
+# Delta read r3: C-DEF provenance route (step 2k, DEF 139), fixes for read r2
+
+You are an independent second reader. The packet is read-only and holds excerpts only. Do not run network commands. You may run Python on the packet files.
+
+Read r2's report is `prev/r2-report.txt` (NOT YET, 1 blocking), and the author's dispositions are `prev/r2-dispositions.txt`. The fixes are in `DELTA.patch` (8125d769..157e5900), and the full files at 157e5900 are under `src/`. The committed order 3 metas are in `real/`.
+
+The ruling (DIR-RULING-2K-CDEF-PROVENANCE-1218) allows a product with NO label to pass ONLY when ALL of these hold:
+1. schema gen5d-fluxfix-gibuu/v1;
+2. `pre_fix_product` {absolute path, 64-hex sha256};
+3. the on-disk pre-fix re-hashes to it;
+4. the pre-fix's own label names exactly one mass, 0.13957.
+
+Anything else exits 3, and the route is logged in job.out. The pre-fix is now opened once: fstat dev/ino must match the lstat, and the same file must still be at the path after the read. Those bytes are hashed and parsed by prediction_from() (read_prediction's parse on bytes). main() refuses 3 on any exception.
+
+Check:
+A. Is each r2 finding actually closed? Re-try your r2 inputs: the lstat→open swap that returns a 139 file while 135 is at the path at both lstats, inf in shape, a bad ZIP CRC, the ALLOWED_SKIPS case where the invoking tree differs from HEAD, `/./` and relative-slot spellings, and the FIFO.
+B. Does prediction_from() accept or refuse exactly what f0_ratio139.read_prediction does for the pre-fix (label parse, structure, definitions handling)? Does any new path refuse a legitimate input? Order 3's real GiBUU meta in `real/` must still pass, and its recorded pre-fix path must be canonical.
+C. Is each of the 23 CDEF_* mutants in `src/mutants_2k.py` killed by its named test with a FAIL, never an ERROR? Note that the harness scores an ERROR as not killed. Is any mutant equivalent? Are the swap tests sound, i.e. do they really exercise the window they claim to?
+D. Anything else BLOCKER or MAJOR in the delta.
+
+Output findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line and a concrete failing input. End with exactly one line:
+`VERDICT: CLEARED` or `VERDICT: NOT YET (<n> blocking)`.
+
+Packet note: `src/test_binding_2k.py:285` had a fake git test identity, an email-shaped string, which the outbound privacy filter refuses. It is replaced by `<redacted-fake-test-identity>`. Every other `src/` file is byte-identical to 157e5900.
