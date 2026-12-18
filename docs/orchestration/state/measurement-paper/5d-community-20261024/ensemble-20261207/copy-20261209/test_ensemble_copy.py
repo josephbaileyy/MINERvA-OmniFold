@@ -60,6 +60,9 @@ class Base(unittest.TestCase):
                 sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--report", str(report)]
         if self.repeats is not None:
             argv += ["--repeats", str(self.repeats), "--expect-repeats-sha256", sha(self.repeats.read_bytes())]
+        if self.kind == "B":            # DIR-RULING-RELEASE-B-GAP-1218: a (B) class's caller pins its input table
+            table = self.f.write_inputs()
+            argv += ["--input-table", str(table), "--expect-input-table-sha256", sha(table.read_bytes())]
         with self.roster(), mock.patch("sys.stdout", new_callable=_Buf):
             rc = v.main(argv)
         return rc, report

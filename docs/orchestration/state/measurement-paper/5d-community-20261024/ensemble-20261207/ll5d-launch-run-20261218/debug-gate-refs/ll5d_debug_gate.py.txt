@@ -1,0 +1,98 @@
+"""Run the package's own debug_gate at M on the FETCHED debug receipt (generalized from rs5_debug_gate.py: the set is argv[5]; ens-build 2026-12-15).
+
+argv: <deploy worktree at M> <committed fetch s.out> <PW name> <work dir> <set: rerun, new or validation>
+- extracts debug/debug-run.json and ENS-DEBUG-PW.json from the fetch's s.out by their printed byte counts, and
+  checks each against the sha256 the fetch printed;
+- rebuilds them under <work>/<PW name>/ (the PW layout is_debug_pw checks);
+- regenerates the class table with the package's make_launch_tables.py at the login's COMMIT and PRODUCER, checks
+  it against the committed tables/SHA256SUMS (as ll5d_login.sh does);
+- REFS (the director, 2026-12-18): extracts refs.json the same way and requires set == <set>, and its refs to be
+  EXACTLY ll5d_refs.needed(<regenerated table>, <set>) (same paths, hpss_tar, sha256, bytes; n == their count), so a
+  set that needs references and came back with none (or other ones) STOPs; set new must list n=0;
+- calls run_ll5d_launch.debug_gate(<receipt>:<sha>, wrapper=<M tree>, <set>, table, table_ref) and prints
+  its result, and the receipt path:sha256 the submit takes. Exit 0 only on a PASS.
+"""
+import hashlib, json, re, subprocess, sys
+from pathlib import Path
+
+W, SOUT, PWN, WORK, SET = Path(sys.argv[1]).resolve(), Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]).resolve(), sys.argv[5]
+if SET not in ("rerun", "new", "validation") or not re.fullmatch(r"ensemble-debug-ll5d-" + SET + r"-[0-9]{8}T[0-9]{6}Z", PWN):
+    print(f"GATE-SCRIPT STOP: set {SET!r} / PW name {PWN!r} mismatch"); sys.exit(1)
+PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209"
+HERE = W / PKG
+
+
+def die(msg):
+    print(f"GATE-SCRIPT STOP: {msg}")
+    sys.exit(1)
+
+
+raw = SOUT.read_bytes()
+pw = WORK / PWN
+for rel in ("ENS-DEBUG-PW.json", "refs.json", "debug/debug-run.json"):
+    hdr = re.compile(rb"^== FILE " + re.escape(rel.encode()) + rb" sha256=([0-9a-f]{64}) bytes=([0-9]+)\n", re.M)
+    hits = list(hdr.finditer(raw))
+    if len(hits) != 1:
+        die(f"{rel}: {len(hits)} FILE headers in the fetch")
+    want, n = hits[0].group(1).decode(), int(hits[0].group(2))
+    body = raw[hits[0].end():hits[0].end() + n]
+    if len(body) != n or hashlib.sha256(body).hexdigest() != want:
+        die(f"{rel}: the extracted bytes are not the fetch's sha256 {want}")
+    out = pw / rel
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(body)
+    print(f"extracted {rel} sha256={want} bytes={n}")
+rec = pw / "debug" / "debug-run.json"
+rsha = hashlib.sha256(rec.read_bytes()).hexdigest()
+
+login = (HERE / "ll5d_login.sh").read_text()
+commit = re.search(r"^COMMIT=([0-9a-f]{40})\b", login, re.M).group(1)
+producer = re.search(r"^PRODUCER=([0-9a-f]{40})\b", login, re.M).group(1)
+tables = WORK / "tables"
+tables.mkdir(parents=True, exist_ok=False)
+r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "make_launch_tables.py"), "--repo", str(W), "--commit", commit,
+                    "--producer", producer, "--out", str(tables)], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+if r.returncode:
+    die(f"make_launch_tables rc {r.returncode}: {r.stderr.strip()[-400:]}")
+sums = {l.split()[1]: l.split()[0] for l in (HERE / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip()}
+for name, want in sums.items():
+    got = hashlib.sha256((tables / name).read_bytes()).hexdigest()
+    if got != want:
+        die(f"regenerated {name} is {got}, not tables/SHA256SUMS {want}")
+print(f"tables PASS against tables/SHA256SUMS ({len(sums)} files; COMMIT {commit}, PRODUCER {producer})")
+tsha = sums["ll5d-launch.json"]
+table = json.loads((tables / "ll5d-launch.json").read_bytes())
+
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "pilot-20261208"))
+import run_ll5d_launch as rl  # noqa: E402
+import ll5d_refs  # noqa: E402
+
+try:
+    need = ll5d_refs.needed(table, SET)
+except ll5d_refs.Refused as exc:
+    die(f"refs: ll5d_refs.needed refused on the regenerated table: {exc}")
+try:
+    rdoc = json.loads((pw / "refs.json").read_bytes())
+except ValueError as exc:
+    die(f"refs: refs.json is not JSON: {exc}")
+if not isinstance(rdoc, dict) or not isinstance(rdoc.get("refs"), dict):
+    die("refs: refs.json is not an object with a refs map")
+want = {p: {k: r[k] for k in ("hpss_tar", "sha256", "bytes")} for p, r in need.items()}
+if rdoc.get("set") != SET:
+    die(f"refs: refs.json names set {rdoc.get('set')!r}, not {SET!r}")
+if rdoc.get("n") != len(want) or len(rdoc["refs"]) != len(want):
+    die(f"refs: refs.json lists n={rdoc.get('n')!r} ({len(rdoc['refs'])} entries); set {SET} needs {len(want)}")
+if rdoc["refs"] != want:
+    bad = sorted(set(rdoc["refs"]) ^ set(want)) or sorted(p for p in want if rdoc["refs"].get(p) != want[p])
+    die(f"refs: refs.json is not the table's needed references (first differences: {bad[:3]})")
+print(f"refs PASS set={SET} n={len(want)} (refs.json == ll5d_refs.needed on the regenerated table)")
+
+try:
+    res = rl.debug_gate(f"{rec}:{rsha}", W, SET, table, {"sha256": tsha})
+except rl.Refused as exc:
+    die(f"debug_gate REFUSED: {exc}")
+print("DEBUG_GATE " + ("PASS " if res.get("pass") is True else "NOT-PASS ") + json.dumps(res, sort_keys=True))
+if res.get("pass") is True:
+    print(f"RECEIPT-ARG <P>/{PWN}/debug/debug-run.json:{rsha}   (the submit's 4th login arg; <P> = the login's pscratch root)")
+sys.exit(0 if res.get("pass") is True else 1)

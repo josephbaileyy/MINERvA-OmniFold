@@ -72,6 +72,9 @@ def dump(path, doc):
 class Fixture:
     def __init__(self, d, per=PER, members=MEMBERS):
         self.d, self.per, self.members = d, per, members
+        # what the LL5D run records and side files carry (ens_capture RunMode.record, UnionCapture.side): the release
+        # (B) bindings read them (DIR-RULING-RELEASE-B-GAP-1218)
+        self.input_npz, self.mode, self.definition = vl.INPUT_NPZ_SHA256, "reproduction", "135"
         self.pw = d / "ensemble-ll5d-rerun-20261211T150000Z"
         self.pw.mkdir()
         self.launch_code = rll.code_digests(REPO)   # the driver's own CODE_FILES map (read 1, finding 8)
@@ -119,7 +122,11 @@ class Fixture:
         members = [{"name": p[:-4], "set": "rerun", "product": p, "reference_tape": {"sha256": self.refs[p]},
                     "code_reference": f"x/{p}"} for p, _ in self.members]
         members.append({"name": "ll5d_g18_stat_51", "set": "new", "product": "ll5d_g18_stat_51.npz"})
-        doc = {"schema": vl.TABLE_SCHEMA, "producer_commit": "c" * 40, "members": members, **(table_extra or {})}
+        npz = "/stage/inputs/of_inputs_5d.npz"          # make_launch_tables: world files and their receipts
+        doc = {"schema": vl.TABLE_SCHEMA, "producer_commit": "c" * 40, "members": members,
+               "world": {"files": {"--npz": npz, "--bkg": "/stage/inputs/bkg_dump.npz"}},
+               "reads_receipted": {npz: {"sha256": vl.INPUT_NPZ_SHA256}, "/stage/inputs/bkg_dump.npz": {"sha256": "b" * 64}},
+               **(table_extra or {})}
         if t.exists():
             t.unlink()
         dump(t, doc)
@@ -143,7 +150,7 @@ class Fixture:
             p_sha = common.write_npz_x(where / product, arrays)
             identity = common.product_identity_sha256(arrays)
             side_meta = {"schema": common.SCHEMA_UNION, "definition": "135", "product_identity_sha256": identity,
-                         "input_npz_sha256": "a" * 64, "code_sha256": dict(self.side_code)}
+                         "input_npz_sha256": self.input_npz, "code_sha256": dict(self.side_code)}
             s_sha = common.write_npz_x(where / cap.SIDE_DIR / f"{stem}.union.npz",
                                        {"union_xsec": np.ones(4), "meta": data.meta_array(side_meta)})
         else:                                   # a C-REPEAT witness: the member's product and side file, bit for bit
@@ -155,7 +162,8 @@ class Fixture:
         entry = {"product": product, "stem": stem, "product_sha256": p_sha, "product_identity_sha256": identity,
                  "side": f"{stem}.union.npz", "side_sha256": s_sha, "controls": {}}
         record = {"schema": "ens-capture-run", "writer": "ll5d_b", "node": node, "slurm_job": JOB,
-                  "mode": "reproduction", "side_files": [entry], "complete": {"pass": True}}
+                  "mode": self.mode, "definition": self.definition, "class": dict(self.members)[product],
+                  "side_files": [entry], "complete": {"pass": True}}
         assert cap.finish_run(where, f"RUN-{truth}-{role}-{JOB}-{100 + i}.json", record, True, [product])
         return p_sha
 
@@ -867,13 +875,153 @@ class ReadOne(Base):
     def test_the_required_sets_are_the_drivers_and_the_wrappers(self):
         """SHARED_REQUIRED is exactly the driver's nd-unfolding/ensemble CODE_FILES, SIDE_REQUIRED exactly the keys the
         wrapper's code_digests writes, both pinned as literals too (ll5d read 2: a subset test let the lists shrink)."""
-        launch = {p.rsplit("/", 1)[1] for p in rll.CODE_FILES if p.startswith(vl.ENSEMBLE_DIR)}
+        # the files directly in nd-unfolding/ensemble/: the driver's fixval/ files (5f512095) are not side code
+        launch = {p[len(vl.ENSEMBLE_DIR):] for p in rll.CODE_FILES
+                  if p.startswith(vl.ENSEMBLE_DIR) and "/" not in p[len(vl.ENSEMBLE_DIR):]}
         self.assertEqual(launch, set(vl.SHARED_REQUIRED))
         self.assertEqual(set(self.f.side_code), set(vl.SIDE_REQUIRED))
         self.assertEqual(("ens_capture.py", "ensemble_common.py", "ensemble_data.py", "evw5d.py", "ess_capture.py",
                           "ens_ll5d_b.py"), vl.SIDE_REQUIRED)
         self.assertEqual(("ens_capture.py", "ensemble_common.py", "ensemble_data.py", "ens_ll5d_b.py"),
                          vl.SHARED_REQUIRED)
+
+
+class InputTable(Base):
+    """The release verifier's (B) branch (DIR-RULING-RELEASE-B-GAP-1218) through run(): the caller-pinned
+    ensemble-class-inputs/1 table per class, and the bindings the real callee then makes on the members."""
+
+    def rebuild(self):
+        shutil.rmtree(self.f.pw / "main")
+        shutil.rmtree(self.f.pw / "repeat")
+        for k in range(self.f.n_tasks):
+            self.f.write_task(k)
+
+    def class_failed(self, slug):
+        return json.loads((self.d / "out" / slug / "class-verify.json").read_text())["failed"]
+
+    def test_each_class_gets_exactly_its_manifest_members_with_the_one_input_and_their_rerun(self):
+        rec = self.verdict("PASS")
+        for slug, klass in vl.CLASSES.items():
+            d = self.d / "out" / slug
+            raw = (d / vl.INPUTS_FILE).read_bytes()
+            self.assertNotIn(b"\r", raw)
+            lines = raw.decode().split("\n")
+            self.assertEqual(["# ensemble-class-inputs/1", "member\tinput_npz_sha256\trerun"], lines[:2])
+            self.assertEqual("", lines[-1])
+            rows = [line.split("\t") for line in lines[2:-1]]
+            with open(d / "class-manifest.tsv") as fh:
+                manifest = [r["member"] for r in csv.DictReader((x for x in fh if not x.startswith("#")),
+                                                               delimiter="\t")]
+            self.assertEqual(manifest, [r[0] for r in rows])
+            self.assertEqual(sorted(p for p, k in MEMBERS if k == klass), sorted(manifest))
+            self.assertEqual({vl.INPUT_NPZ_SHA256}, {r[1] for r in rows})
+            for member, _, rerun in rows:
+                k = next(i for i, (p, _) in enumerate(MEMBERS) if p == member) // PER
+                self.assertEqual(f"main/task-{k}/rerun/{member[:-4]}.json", rerun)
+            self.assertEqual(fsha(d / vl.INPUTS_FILE), rec["classes"][slug]["inputs_sha256"])
+            report = json.loads((d / "class-verify.json").read_text())
+            self.assertEqual({"path": str(d / vl.INPUTS_FILE), "sha256": fsha(d / vl.INPUTS_FILE),
+                              "rows": len(rows)}, report["input_table"])
+
+    def test_the_input_digest_is_the_producers_and_the_committed_input_manifests(self):
+        sys.path.insert(0, str(REPO / "nd-unfolding"))
+        import s1_assemble
+        import make_launch_tables as mlt
+        self.assertEqual(s1_assemble.INPUT_NPZ_SHA256, vl.INPUT_NPZ_SHA256)
+        self.assertEqual("inputs/of_inputs_5d.npz", mlt.WORLD_FILES[vl.NPZ_FLAG])
+        man = json.loads((LAUNCH_PKG / "tables" / "new-inputs.json").read_text())
+        hits = [r["sha256"] for r in man["inputs"] if r["name"].endswith("/" + mlt.WORLD_FILES[vl.NPZ_FLAG])]
+        self.assertEqual([vl.INPUT_NPZ_SHA256], hits)
+
+    def test_the_rerun_schemas_are_the_release_verifiers(self):
+        self.assertEqual(self.f.verifier().RERUN_SCHEMAS, vl.RERUN_SCHEMAS)
+        self.assertEqual(self.f.verifier().INPUTS_SCHEMA, "ensemble-class-inputs/1")
+
+    def test_a_table_whose_npz_is_receipted_at_another_digest_refuses(self):
+        self.f.write_table_plan(table_extra={"reads_receipted": {"/stage/inputs/of_inputs_5d.npz": {"sha256": "0" * 64}}})
+        self.f.edit("preflight/preflight.json", lambda d: d.update(table=self.f.table_ref))
+        self.refused("is receipted at '" + "0" * 64 + "', not the LL5D input " + vl.INPUT_NPZ_SHA256)
+
+    def test_a_table_with_no_world_npz_refuses(self):
+        self.f.write_table_plan(table_extra={"world": {"files": {}}})
+        self.f.edit("preflight/preflight.json", lambda d: d.update(table=self.f.table_ref))
+        self.refused("the table's --npz None is receipted at None")
+
+    def test_a_side_file_with_another_input_digest_fails_its_member(self):
+        self.f.input_npz = "a" * 64
+        self.rebuild()
+        self.verdict("FAIL")
+        for slug in vl.CLASSES:
+            failed = self.class_failed(slug)
+            self.assertTrue(failed)
+            self.assertTrue(all("input_npz_sha256" in why for why in failed.values()), failed)
+
+    def test_a_run_record_of_another_definition_fails_its_member(self):
+        self.f.definition = "139"
+        self.rebuild()
+        self.verdict("FAIL")
+        self.assertTrue(all("definition '139'" in why for why in self.class_failed("toys").values()))
+
+    def test_a_run_record_of_another_class_fails_its_member(self):
+        self.f.members = [(p, "LL5D extras" if k == "LL5D toys" else k) for p, k in MEMBERS]
+        self.rebuild()
+        self.f.members = MEMBERS
+        self.verdict("FAIL")
+        self.assertTrue(all("class 'LL5D extras'" in why for why in self.class_failed("toys").values()))
+
+    def test_the_ll5d_checkers_schemas_pass(self):
+        for k, schema in ((0, "ensemble-fixval/1"), (1, "ensemble-cbind/1")):
+            for p, _ in MEMBERS[k * PER:(k + 1) * PER]:
+                self.f.edit(f"main/task-{k}/rerun/{p[:-4]}.json", lambda d, s=schema: d.update(schema=s))
+        rec = self.verdict("PASS")
+        self.assertEqual(8, rec["C-RERUN"]["n_checked"])
+
+    def test_the_ll5d_run_modes_pass_and_bind_their_rerun(self):
+        """The modes the LL5D rerun set's wrappers record (fixval_core.MODE, ens_ll5d_cbind.MODE), each with its
+        checker's schema: PASS; and the release verifier's (c) reads the rerun at the input table's path, so a wrong
+        saved sha256 there FAILS the member in the class report as well as here."""
+        for mode, schema in (("fix-validation", "ensemble-fixval/1"), ("cbind-code-delta", "ensemble-cbind/1")):
+            with self.subTest(mode=mode):
+                self.f.mode = mode
+                self.rebuild()
+                for k in range(self.f.n_tasks):
+                    for p, _ in MEMBERS[k * PER:(k + 1) * PER]:
+                        self.f.edit(f"main/task-{k}/rerun/{p[:-4]}.json", lambda d, s=schema: d.update(schema=s))
+                out = self.d / f"out-{mode}"
+                rc, rec, msg = self.f.run(out=out)
+                self.assertEqual((0, "PASS"), (rc, rec and rec["verdict"]), msg)
+
+    def test_an_unknown_run_mode_fails_its_member(self):
+        self.f.mode = "some-other-mode"
+        self.rebuild()
+        self.verdict("FAIL")
+        self.assertTrue(all("some-other-mode" in why for why in self.class_failed("toys").values()),
+                        self.class_failed("toys"))
+
+    def test_a_rerun_of_another_schema_fails(self):
+        p = MEMBERS[0][0]
+        self.f.edit(f"main/task-0/rerun/{p[:-4]}.json", lambda d: d.update(schema="ensemble-other/1"))
+        rec = self.verdict("FAIL")
+        self.assertEqual(["not a passing ensemble-rerun/1/ensemble-fixval/1/ensemble-cbind/1 of one product"],
+                         rec["C-RERUN"]["failed"][p])
+
+    def test_a_rerun_whose_n_checked_is_true_fails(self):
+        p = MEMBERS[0][0]
+        self.f.edit(f"main/task-0/rerun/{p[:-4]}.json", lambda d: d.update(n_checked=True))
+        rec = self.verdict("FAIL")
+        self.assertIn(p, rec["C-RERUN"]["failed"])
+
+    def test_a_subdirectory_file_never_stands_in_for_the_top_level_one(self):
+        """verdict_of compares the side code with the launch code on the files directly in nd-unfolding/ensemble/: a
+        fixval/ file of the same name (after it, so a by-name map would keep it) is not compared."""
+        side, launch = unit_codes()
+        launch = {**launch, "nd-unfolding/ensemble/fixval/ens_capture.py": "0" * 64}
+        b = {"driver_failed": {}, "rerun_failed": {}, "member_refused": {}, "witness_dropped": [], "n_witnesses": 0}
+        rep = {"C-COMPLETE": {"pass": True, "n_missing": 0, "n_failed": 0}, "C-REPEAT": {"pass": True, "witnesses": []},
+               "code_sha256": side, "code_uniform": True, "members": {"m": {}}}
+        verdict, same = vl.verdict_of(b, {"toys": rep}, {"toys": 0}, launch)
+        self.assertEqual(("PASS", True), (verdict, same["shared_files_agree"]))
+        self.assertEqual(sorted(vl.SHARED_REQUIRED), same["shared_files"])
 
 
 if __name__ == "__main__":

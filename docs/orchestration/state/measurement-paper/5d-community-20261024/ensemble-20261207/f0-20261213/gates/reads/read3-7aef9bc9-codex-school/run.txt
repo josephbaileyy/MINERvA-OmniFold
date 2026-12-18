@@ -1,0 +1,17 @@
+Read of the F0 producers change (#2282 at 7aef9bc9430684977c6923a5f6c2a568edfd09a1): FC3 of the ops GO; the HIGH read.
+account: codex-school (CODEX_HOME=/home/agent/.codex-school); CLI: OpenAI Codex v0.177.3
+model: gpt-6.2-sol; reasoning effort: high (codex.err header); sandbox: read-only
+approval: the header prints "approval: on-request" (the thread's saved setting); the argv passes -c approval_policy=never
+session id: 01a28690-6d29-71d1-a167-c13652978c10
+route: ~/director-tools/hub/outside_read.sh (P01); filter PASS at 2026-12-18T00:32:21Z, filter_sha256 8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866
+packet: git archive of 7aef9bc9 (gates/, launch/, the producers diff e32cf894..7aef9bc9) plus PROMPT.md; 17 files;
+        packet-manifest.txt sha256 2261b7f1fbc598663dc79263bd701ff2005bef5038e8fad60f726c6e5871e1e2.
+        DIR-RULING-P01-OMIT-MARKED-20261215: 15 marked lines omitted (omissions.txt: file:line, kind, sha256 of the
+        line, never its text); tables/f0-members.json left out whole (its reference paths trip the filter).
+argv: codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only
+      -C <packet dir> --skip-git-repo-check -o <rec>/last.md
+      "Read PROMPT.md in the current directory and carry out the review it describes. Your final message is the full report."
+end: 2026-12-18T00:36:37Z; rc=0
+sizes: last.md 9813 B (report.txt here, byte-identical: sha256 d588812ffbbb22fd309a83c560105d9d9b1ef430d0bc5107fd25469a669e7b96);
+       codex.err 609108 B (not committed; no limit error); PROMPT.md 6885 B (PROMPT.txt here)
+verdict: NO SIGN-OFF; 12 findings (3 BLOCKER, 6 MAJOR, 3 MINOR in the report's own labels); all accepted: DISPOSITIONS.txt

@@ -294,14 +294,15 @@ the leg's, `79d3eb2c…`).
         [--repeats R.tsv --expect-repeats-sha256 <sha>] --report OUT.json
     python3 -B test_class_verify_roster139.py
 
-**A separate module, so the release default is unchanged by construction.** `ensemble_class_verify.py` is
-byte-identical. Its sha `f30f857f…` is pinned by the ACTIVE `copy-20261209` and `verify-arrays-20261211` logins and by
-DECISION-20261210 (ll5d a3/a2), and an in-place edit would have re-pinned both packages (the director accepted this
-layout, 2026-12-12). Its CLI still takes no roster option (`test_the_cli_takes_no_roster` is unchanged).
-`test_the_release_verifier_is_unchanged` checks three things:
+**A separate module, so this mode never edits the release default.** This module left `ensemble_class_verify.py`
+byte-identical (sha `f30f857f…`, the blob DECISION-20261210 (ll5d a3/a2) records at its 2026-12-10 binding); the
+director accepted the layout on 2026-12-12. The release verifier itself changed later, in place, under
+DIR-RULING-RELEASE-B-GAP-1218 (2026-12-18; "The release (B) bindings" below), which re-pinned the ACTIVE
+`copy-20261209` and `verify-arrays-20261211` logins in the same PR. Its CLI still takes no roster option
+(`test_the_cli_takes_no_roster` is unchanged). `test_the_release_verifier_is_unchanged` checks three things:
 - it refuses `--roster-139`;
 - importing this module rebinds none of its names;
-- its bytes are the blob both logins pin.
+- its bytes are the blob both logins pin, as committed.
 
 The new module imports the release verifier and reuses `check_member`, `check_witness`, `c_repeat`, the manifest and
 repeats form checks, the rejected-attempt check and the one-invocation rule. Its `verify()` repeats the release
@@ -415,7 +416,9 @@ model spread class at 139 (MS139, limitation-resolver's roster) is a (B) class, 
 names. Its products are written by `ens_pvl_unfold` in `ens_capture`'s reference-free mode (`RunMode.record()`), so
 the (A) mode above refused it twice: as a (B) class, and as roster stems the release roster lists. The RELEASE
 verifier would not do instead: its (B) path reads no definition, input manifest or roster binding, so it passes a
-135-definition (B) product under the MS rows (`T3TheReleaseVerifierGap`).
+135-definition (B) product under the MS rows (`T3TheReleaseVerifierGap`). That gap is now closed in the release
+verifier itself ("The release (B) bindings" below), and T3 asserts it: a 139-definition record or side file under the
+MS rows fails there too.
 
     python3 -I -B class_verify_roster139.py --kind B --class "model spread" --manifest M.tsv \
         --expect-manifest-sha256 <sha> --root <dir> --roster-139 <tracked roster.tsv> --expect-roster-sha256 <sha> \
@@ -501,3 +504,97 @@ the new STOP test. With run 8, all 126 R and B mutants are killed.
 - **The records are the wrapper's.** The verifier checks the packaged records under the caller's pins (manifest,
   roster, input manifest, validation, code map); it cannot authenticate a record regenerated with every digest
   recomputed (read 1, items 1.1, 1.4, 3, 4.2). That holds for every class verifier, the (A) mode included.
+
+## The release (B) bindings (DIR-RULING-RELEASE-B-GAP-1218, fs4-readout, 2026-12-18)
+
+eav139's planted test (`eav139-notes/d02-f0-class-verify/test_f0_release_verifier_gap.py`, `a65ed7de`) showed that
+`ensemble_class_verify.py`'s (B) branch passed F0 members whose side files said definition 139 and named another input
+npz (exit 0, C-COMPLETE PASS); its control (an emptied code map) failed. The director ruled that this gates the FIRST
+(B) class verdict anywhere. The (B) branch now binds, per member, at the manifest's digests:
+
+- **(a)** the run record the done marker names says `"definition": "135"` and `"class": <the class>`
+  (`ens_capture.RunMode.record()`'s fields), and the side meta's `definition` is the record's;
+- **(b)** the side meta's `input_npz_sha256` is the caller-pinned input table's row;
+- **(c)** a reproduction member's rerun result, read at its manifest `rerun_sha256` through the table's `rerun` path,
+  has a schema in `RERUN_SCHEMAS` and passes ONE product: `pass` true, `n_checked` 1, `member_set` empty, and exactly
+  one row with `product` == the member, `pass` true, `saved_sha256` == its roster reference, and `remade_sha256` ==
+  its product.
+
+A witness binds (a)'s record half; its side file is already the member's, bit for bit (`check_witness`).
+
+**Run-record modes.** A (B) record may be an LL5D writer's (ens-build, 2026-12-18, from the writers' code at main
+`11feec92`):
+- `ens_ll5d_fix.FixValidationMode.record()` sets `mode` to `fixval_core.MODE`, which is `"fix-validation"`;
+- `ens_ll5d_cbind`'s record sets `"cbind-code-delta"`;
+- `FixFreeMode` keeps `"reference-free"`.
+Before this change, `check_member` took only `MODES` (`reproduction`, `reference-free`), so a genuine LL5D member
+failed. (B) now takes `B_MODES`, and every mode in `B_RERUN_MODES` (`reproduction`, `fix-validation`,
+`cbind-code-delta`) binds a rerun result, so (c) runs on it. (A) keeps `MODES`. No committed record body shows these
+modes yet (the LL5D fetches do not print `RUN-*.json`); the real-record test belongs to the LL5D caller PR.
+
+`RERUN_SCHEMAS` is `ensemble-rerun/1` (the wrapper's `rerun-check`), `ensemble-fixval/1` (tier3's
+`ens_ll5d_fix.py --fix-validation`) and `ensemble-cbind/1` (`ens_ll5d_cbind.py`). ens-build showed that the real LL5D
+set-rerun results are the last two: the committed fetch `ll5d-launch-run-20261217/fetch-20261217T182611Z/s.out` holds
+5 of each and no `ensemble-rerun/1`. Each is n_checked 1, has an empty member set, and has one passing row with a plain
+`.npz` product.
+
+**The input table** (`--input-table T --expect-input-table-sha256 <sha>`; both are REQUIRED for every (B) class, and an
+(A) class refuses them) is a UTF-8 TSV ending in a newline:
+
+    # ensemble-class-inputs/1
+    member<TAB>input_npz_sha256<TAB>rerun
+    <the manifest member><TAB><64 lowercase hex><TAB><root-relative plain path of its rerun result, or ->
+
+It lists exactly the manifest's members, each once. The report records it under `input_table` (path, sha256, rows).
+The caller builds the table from its OWN pinned inputs, never from the products under test.
+
+    python3 -I -B ensemble_class_verify.py --class "closure and coverage (F0, 8,545)" --manifest M.tsv \
+        --expect-manifest-sha256 <sha> --root <dir> --input-table T.tsv --expect-input-table-sha256 <sha> \
+        [--repeats R.tsv --expect-repeats-sha256 <sha>] --report OUT.json
+    python3 -B test_ensemble_class_verify.py      # ReleaseBBindings: one plant per field
+    python3 -B test_release_b_gap.py              # eav139's plant, flipped to exit 3; its control unchanged
+
+**Callers** (each committed caller of `ensemble_class_verify`, as of this PR):
+
+| caller | classes | state |
+|---|---|---|
+| `ll5d-class-verify-20261211/verify_ll5d_class.py` (in-process `v.main`), run by `verify_guard.py --mode ll5d-rerun` | LL5D toys, null roles, extras (B) | **REFUSES** (rc 2: no input table) until ens-build's caller PR |
+| `verify-arrays-20261211/verify_guard.py` (exact verifier argv, `READER_FLAGS`) | any class it is handed | (A) unchanged; a (B) class needs `--input-table` in its argv and flags (ens-build's caller PR) |
+| `arrays-a-20261210/class_manifest_arrays_a.py` | universes (A) | unaffected |
+| `verify-arrays-20261211/class_manifest_latredump.py` | laterals (A) | unaffected |
+| `copy-20261209/ensemble_copy_list.py` | reads a verifier report; never runs the verifier | unaffected (its test harness now passes the table for (B)) |
+| `nd-unfolding/v2_f2d_adapter.py` | reads class receipts | unaffected |
+| `class_verify_roster139.py --kind B` | model spread at 139 | unaffected: its own (B) path binds the input manifest (release `c_repeat` gains an optional hook it does not pass) |
+
+**Verdicts now blocked, and what unblocks each** (director, 2026-12-18; fail-closed):
+- **LL5D (B) classes** (toys, null roles, extras): blocked until ens-build's caller PR (D02, PR:head
+  2026-12-19T18:00Z). That PR builds the table from the set's committed input manifest, adds the flags to
+  `verify_guard.py`, and un-skips `test_verify_ll5d_class.B_GAP_BLOCKED` (28 tests) and
+  `test_verify_guard_ll5d.RealCallee.test_the_real_callee_passes_under_the_guard`.
+- **F0 (closure and coverage)**: blocked until eav139's caller supplies the table, before its first F0 class verdict.
+- **Model spread at 135** (release): blocked until its caller supplies the table. No caller is committed.
+- **MS139**: not blocked; `class_verify_roster139.py --kind B`.
+
+**Tests and mutants.** The release suite has 16 more tests (`ReleaseBBindings`; 95 in all). `test_release_b_gap.py`
+has 5. The roster139 suite's T3 is flipped. Red first: eav139's original `a65ed7de` passes against `ce221379`'s
+verifier (rc 0, the gap); against this one its gap assertion fails with `3 != 0` and its control still passes.
+Mutants V96-V138 are one per new check line (V127-V133 for read 1, V134-V138 for the LL5D modes). V92 is re-anchored
+to the one-run block, which now ends in the witness bind; V66 and V103 are re-anchored to the mode lines. All 264 apply
+exactly once and parse.
+
+**Run 10** (the hub VM, `vm_campaign_fleet.sh run f904d4c4… bgap-mut-3`, `mutants_class_verify.py --jobs 4`, all
+mutants, runner `c2c2bd51`, at `f904d4c4`; `mutants-class-verify-run10.txt`; DIR-OK-RELEASE-BGAP-MUTRUNNER-3): baseline
+PASS (95 + 99 tests; the one roster139 skip), 264 of 264 killed, 0 survived or unapplied, 6678 s. The merge of main
+after it changed neither the verifier nor the runner.
+
+**Read 1** (codex-school, gpt-6.2-sol, high, at `b07ffa70`; `read-release-bgap-1/`), the one HIGH read: NOT-READY.
+`DISPOSITIONS.txt` answers each finding. The BLOCKER is the director's fail-closed rollout (by design: no (B) verdict
+until its caller pins a table). Fixed, each with a STOP test red at `b07ffa70`:
+- the input table is refused if it holds a carriage return (a CRLF row had passed a reference-free member);
+- `n_checked` must be an int and the row's `pass` must be `True` itself (True == 1 had passed);
+- mutants for the rerun containers, the witness early return and the rerun digest (V130-V133).
+The reader confirmed that (a), (b) and (c) close the gap, that the witness binding is enough, that the F0 and LL5D
+paths resolve, and that (A) is unchanged.
+
+`ReadOne.test_the_required_sets_are_the_drivers_and_the_wrappers` in `test_verify_ll5d_class.py` already failed at
+`ce221379`, before this change. It is not this PR's.

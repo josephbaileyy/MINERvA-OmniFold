@@ -38,6 +38,13 @@ GIT_ENV = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM
 MUTANTS = [
     ("K1-gosha", C, '[ "${l%% *}" = "$GOSHA" ] || {', 'true || {'),
     ("K2-token-re", C, '[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] ||', 'true ||'),
+    # DIR-RULING-EAV139-LOG-POT-1218: the submission log
+    ("LG1-log-not-required", C, '  [[ "$LOG" == /* ]] && [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] \\', '  true \\'),
+    ("LG2-log-only-on-success", C, '; src=$?\n', ' || exit $?; src=0\n'),
+    ("LG3-malformed-ok", C, '  [ "$bad" = 0 ] || {', '  true || {'),
+    ("LG4-logged-twice", C, '"$LOG" && continue', '"$LOG" && false'),
+    ("LG5-step-rc-lost", C, '[ "$src" -eq 0 ] || exit "$src"', 'true || exit "$src"'),
+    ("LG6-not-logged", C, '  printf \'%s %s %s\\n\' "$id" "$s" "$nm" >> "$LOG" \\', '  true \\'),
     ("K3-lock", C, '[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held', 'true || { echo "REFUSED: no held'),
     ("K4-snapcheck", C, '[ "${s%% *}" = "$3" ] || {', 'true || {'),
     ("K5-cert-margin", C, '[ "$left" -ge $(( WALL + 900 )) ]', '[ "$left" -ge 0 ]'),

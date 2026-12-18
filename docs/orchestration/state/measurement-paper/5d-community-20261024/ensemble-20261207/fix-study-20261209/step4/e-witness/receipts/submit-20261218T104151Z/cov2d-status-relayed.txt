@@ -1,0 +1,6 @@
+Relayed by cov2d to tier3-design (cross-session message, received 2026-12-18 ~10:53Z), copied verbatim, not measured by tier3:
+cov2d start+10 STATUS ACK-COV2D-STATUS-20261218T105305Z for job 63414737.
+- sacct: "63414737|ew_witness|gpu_ss11|gpu_debug|FAILED|2:0|2026-12-18T02:42:12|2026-12-18T02:42:56|2026-12-18T02:43:24|00:00:28|00:30:00|None" (PT times; start 10:42:56Z).
+- squeue --me: empty.
+- Resource line: "resource cpu=0.9 gpu=11650.4 pscratch_gib=2211.8 cfs_gib=8098.0 cfs_quota_gib=102400.0".
+cov2d's ledger marks it TERMINAL. The cause (exit 2 = usage/guard, sbatch_e_witness.sh:24) is unread: the job's logs need a FETCH GO.

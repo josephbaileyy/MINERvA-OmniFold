@@ -1,0 +1,8 @@
+# ensemble-roster/1
+definition	class	writer	stem	task_argv_sha256
+139	model spread	pvl_unfold	L-5D-PV_e_tune_v1	07532305cd4edff738eacc39392acf083bfb882071f3b4f6aaebc0ad103100cc
+139	model spread	pvl_unfold	L-5D-PV_e_genie_mec	fc17d72c468c9e99d53e2f8517b3c75451d4ec2044853f4e6c125e2f7501c480
+139	model spread	pvl_unfold	L-5D-PV_e_nuwro	af0fb7fb77371cc8780e9dd6db37862c1733e8ae1b27d1d022959027fb3e458e
+139	model spread	pvl_unfold	L-5D-PV_e_gibuu	2b7f7e9fa61e61c4de3c00a8aca5e63582f34ac434ce16c4d6391efbaaea61fe
+139	model spread	pvl_unfold	L-5D-PV_e_closure_tune_v1	a2aa4f9808ab4e586a495023245f6583a447b42f8d04ddb68812c5d11e114645
+139	model spread	pvl_unfold	L-5D-PV_e_closure_nuwro	3fccff1546a57a3e3d4612db64da0bfb22777e3b989bdb3a667867f68bbdce63

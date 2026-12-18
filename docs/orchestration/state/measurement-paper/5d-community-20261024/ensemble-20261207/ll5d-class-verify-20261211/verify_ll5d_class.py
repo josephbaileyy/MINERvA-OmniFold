@@ -7,8 +7,8 @@ PW is a production PW of ll5d-launch's set ``rerun`` (``ensemble-ll5d-rerun-<UTC
 plan's sha256, named in the GO. DIR must not exist. The tool writes, exclusively:
 - for each of the three roster classes the set spans (``LL5D toys``, ``LL5D null roles``, ``LL5D extras``), under
   DIR/<slug>/: ``class-manifest.tsv`` (``ensemble-class-manifest/2``), ``class-repeats.tsv``
-  (``ensemble-class-repeats/1``) and the class verifier's ``class-verify.json``, from ``ensemble_class_verify.main``
-  run in this process;
+  (``ensemble-class-repeats/1``), ``class-inputs.tsv`` (``ensemble-class-inputs/1``) and the class verifier's
+  ``class-verify.json``, from ``ensemble_class_verify.main`` run in this process;
 - DIR/ll5d-class.json, ``ensemble-ll5d-class/1``: the fields ``run_ll5d_launch.class_gate`` reads (schema, set,
   verdict, table_sha256, producer_commit, code), the per-check counts, and SCOPE_LIMIT.
 
@@ -27,11 +27,17 @@ names. The checks:
    ``first.jobid``'s id, every main record's ``array_job`` is ``main.jobid``'s, every repeat record's is
    ``repeat.jobid``'s. A main record agrees with itself (read 1, finding 4): its attempts are exactly its members, each
    naming itself, and ``pass_all`` is exactly "every attempt rc 0 with verdict PASS" (run_members' rule).
-2. C-COMPLETE: ``ensemble_class_verify.py`` per class, against the frozen roster.
-3. C-RERUN. The class verifier only checks that ``rerun_sha256`` is 64 hex. Here each member's
-   ``main/task-K/rerun/<name>.json`` is hashed and read: ``ensemble-rerun/1``, pass, n_checked 1, no missing or
-   extra member, one row for this product, passing, whose saved sha256 is the member's reference and whose remade
-   sha256 is the product the done marker lists. Its digest is the row's ``rerun_sha256``.
+2. C-COMPLETE: ``ensemble_class_verify.py`` per class, against the frozen roster. Its (B) branch
+   (DIR-RULING-RELEASE-B-GAP-1218) needs a caller-pinned input table: DIR/<slug>/class-inputs.tsv
+   (``ensemble-class-inputs/1``), exactly the class manifest's members, each with INPUT_NPZ_SHA256 and its
+   ``main/task-K/rerun/<name>.json``. INPUT_NPZ_SHA256 is the one LL5D --npz: the producer refuses any other
+   (fd_1b_mc's world loader against s1_assemble.INPUT_NPZ_SHA256), the committed input manifest
+   (tables/new-inputs.json) holds it, and the PW's own table must have receipted its --npz at it, or this refuses.
+3. C-RERUN. Each member's ``main/task-K/rerun/<name>.json`` is hashed and read: one of RERUN_SCHEMAS (the LL5D rerun
+   set's checkers write ``ensemble-fixval/1`` and ``ensemble-cbind/1``; 12-17 production fetch), pass, n_checked
+   the integer 1, no missing or extra member, one row for this product, passing, whose saved sha256 is the member's
+   reference and whose remade sha256 is the product the done marker lists. Its digest is the row's
+   ``rerun_sha256``.
 4. DRIVER-ATTESTED per member, read and NOT re-derived: rc 0, verdict PASS and ``checks.pass``, with
    ``exact_products``, ``zip_members``, the rerun check, and the side controls (RESULT_CONTROLS on every member,
    TRUTH_CONTROLS too on an XTRUE role), as ``run_ll5d_launch.member_checks`` records them.
@@ -69,7 +75,14 @@ SCHEMA = "ensemble-ll5d-class/1"
 RUN_SCHEMA = "ensemble-ll5d-run/1"          # run_ll5d_launch.base_record
 TABLE_SCHEMA = "ensemble-ll5d-launch/1"
 PLAN_SCHEMA = "ensemble-ll5d-plan/1"
-RERUN_SCHEMA = "ensemble-rerun/1"
+#: the rerun-check results the LL5D rerun set's routes write: tier3's fix-validation check (ensemble-fixval/1), the
+#: cbind check (ensemble-cbind/1), and the plain C-RERUN (ensemble-rerun/1); ensemble_class_verify.RERUN_SCHEMAS
+RERUN_SCHEMAS = ("ensemble-rerun/1", "ensemble-fixval/1", "ensemble-cbind/1")
+#: the LL5D writers' --npz (make_launch_tables.WORLD_FILES) and its one digest (s1_assemble.INPUT_NPZ_SHA256, the
+#: input manifest's inputs/of_inputs_5d.npz entry): every member's side meta records it (ens_capture.UnionCapture.side)
+NPZ_FLAG = "--npz"
+INPUT_NPZ_SHA256 = "07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f"
+INPUTS_FILE = "class-inputs.tsv"
 SET = "rerun"
 CLASSES = {"toys": "LL5D toys", "null-roles": "LL5D null roles", "extras": "LL5D extras"}
 XTRUE_ROLES = ("central", "seed", "block", "toy", "clipmean")              # run_ll5d_launch.XTRUE_ROLES
@@ -283,8 +296,9 @@ def rerun_result(path: Path, product: str, reference: str, product_sha: str, pw:
     bad = []
     rows = doc.get("rows")
     ms = obj(doc.get("member_set"))
-    if doc.get("schema") != RERUN_SCHEMA or doc.get("pass") is not True or doc.get("n_checked") != 1:
-        bad.append(f"not a passing {RERUN_SCHEMA} of one product")
+    if (doc.get("schema") not in RERUN_SCHEMAS or doc.get("pass") is not True
+            or type(doc.get("n_checked")) is not int or doc.get("n_checked") != 1):
+        bad.append(f"not a passing {'/'.join(RERUN_SCHEMAS)} of one product")
     if ms.get("missing") != [] or ms.get("extra") != []:
         bad.append("its member set has a missing or extra product")
     if not (isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict)):
@@ -309,6 +323,10 @@ def build(pw: Path, expect_plan_sha256: str, classes: dict) -> dict:
     plan = bound(pre.get("plan"), "plan", PLAN_SCHEMA, pw)
     if pre["plan"]["sha256"] != expect_plan_sha256:
         raise Refused(f"the preflight's plan is {pre['plan']['sha256']}, not the GO's {expect_plan_sha256}")
+    npz = obj(obj(table.get("world")).get("files")).get(NPZ_FLAG)
+    got = obj(obj(table.get("reads_receipted")).get(npz)).get("sha256") if isinstance(npz, str) else None
+    if got != INPUT_NPZ_SHA256:             # the input table's one digest is the one this run's members read
+        raise Refused(f"the table's {NPZ_FLAG} {npz!r} is receipted at {got!r}, not the LL5D input {INPUT_NPZ_SHA256}")
     per = obj(obj(plan.get("sets")).get(SET)).get("members_per_task")
     if not (isinstance(per, int) and not isinstance(per, bool) and per >= 1):
         raise Refused(f"n_tasks unknown: the plan's members_per_task for {SET} is {per!r}")
@@ -382,7 +400,8 @@ def build(pw: Path, expect_plan_sha256: str, classes: dict) -> dict:
                 continue
             slug = classes[m["product"]][0]
             out["rows"][slug].append({"member": m["product"], "reference_sha256": classes[m["product"]][1], **row,
-                                      "rejected_attempts": "-", "rerun_sha256": rerun_sha})
+                                      "rejected_attempts": "-", "rerun_sha256": rerun_sha,
+                                      "rerun": f"main/task-{k}/rerun/{name}.json"})
             accepted.add(m["product"])
         rep_path = pw / "repeat" / f"task-{k}" / "launch-run.json"
         first = rec["members"][0] if rec["members"] else None
@@ -431,7 +450,10 @@ def verdict_of(b: dict, reports: dict, rcs: dict, launch_code: dict) -> tuple[st
     side_code = json.loads(codes.pop()) if len(codes) == 1 else None
     # the side files key the wrapper set by file name (ens_capture.code_digests), the launch records by repository
     # path (run_ll5d_launch.CODE_FILES): compared on the nd-unfolding/ensemble/ files both name, SHARED_REQUIRED at least
-    by_base = {p.rsplit("/", 1)[1]: d for p, d in launch_code.items() if p.startswith(ENSEMBLE_DIR)}
+    # the files directly in nd-unfolding/ensemble/ only: the driver's fixval/ files (since 5f512095) are not side code,
+    # and a subdirectory file of the same name must not stand in for the top-level one
+    by_base = {p[len(ENSEMBLE_DIR):]: d for p, d in launch_code.items()
+               if p.startswith(ENSEMBLE_DIR) and "/" not in p[len(ENSEMBLE_DIR):]}
     shared = sorted(set(by_base) & set(side_code or {}))
     same = {"launch_code_one_set": True,
             "side_code_uniform": all(r.get("code_uniform") is True for r in reports.values() if r.get("members"))
@@ -473,15 +495,20 @@ def run(pw: Path, expect_plan_sha256: str, out: Path, v=None) -> tuple[int, dict
         d.mkdir()
         ms = write_x(d / "class-manifest.tsv", tsv(v.MANIFEST_SCHEMA, v.MANIFEST_COLUMNS, b["rows"][slug]))
         rs = write_x(d / "class-repeats.tsv", tsv(v.REPEATS_SCHEMA, v.REPEATS_COLUMNS, b["repeats"][slug]))
+        # the (B) branch's input table (DIR-RULING-RELEASE-B-GAP-1218): exactly this manifest's members, in its order
+        inputs = [{"member": r["member"], "input_npz_sha256": INPUT_NPZ_SHA256, "rerun": r["rerun"]}
+                  for r in b["rows"][slug]]
+        its = write_x(d / INPUTS_FILE, tsv(v.INPUTS_SCHEMA, v.INPUTS_COLUMNS, inputs))
         argv = ["--class", klass, "--manifest", str(d / "class-manifest.tsv"), "--expect-manifest-sha256", ms,
                 "--root", str(pw), "--repeats", str(d / "class-repeats.tsv"), "--expect-repeats-sha256", rs,
+                "--input-table", str(d / INPUTS_FILE), "--expect-input-table-sha256", its,
                 "--report", str(d / "class-verify.json")]
         rcs[slug] = v.main(argv)
         if rcs[slug] == 2 or not (d / "class-verify.json").is_file():
             raise Refused(f"the class verifier refused {klass} (rc {rcs[slug]})")
         raw = read_regular(d / "class-verify.json")
         reports[slug] = json.loads(raw)
-        files[slug] = {"class": klass, "manifest_sha256": ms, "repeats_sha256": rs,
+        files[slug] = {"class": klass, "manifest_sha256": ms, "repeats_sha256": rs, "inputs_sha256": its,
                        "report_sha256": sha256_bytes(raw), "rc": rcs[slug],
                        "C-COMPLETE": reports[slug]["C-COMPLETE"],
                        "C-REPEAT": {"pass": reports[slug]["C-REPEAT"]["pass"],
