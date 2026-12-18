@@ -98,6 +98,11 @@ REPEATS_COLUMNS = ("member", "attempt", "done", "done_sha256", "product_sha256",
 INPUTS_SCHEMA = "ensemble-class-inputs/1"
 INPUTS_COLUMNS = ("member", "input_npz_sha256", "rerun")
 RERUN_SCHEMA = "ensemble-rerun/1"
+# (c)'s accepted per-member rerun results: the wrapper's rerun-check (ensemble-rerun/1) and the LL5D set-rerun routes'
+# checkers, tier3's ens_ll5d_fix.py --fix-validation (ensemble-fixval/1) and ens_ll5d_cbind.py (ensemble-cbind/1). The
+# real LL5D fetch (ll5d-launch-run-20261217, PW ensemble-ll5d-rerun-20261217T142204Z) holds 4 + 4 of the last two and
+# none of the first; each is n_checked 1, member_set empty, one row of product/pass/saved_sha256/remade_sha256.
+RERUN_SCHEMAS = ("ensemble-rerun/1", "ensemble-fixval/1", "ensemble-cbind/1")
 B_DEFINITION = "135"                           # the release roster's definition: every (B) class verified here
 MODES = ("reproduction", "reference-free")   # ensemble_data.MODES; RunMode.record()'s `mode`
 DONE_SCHEMA = {"A": "ensemble-data/1", "B": "ensemble-capture/1"}
@@ -696,10 +701,10 @@ def bind_b(root, row, klass, entry, what="the run record", witness=False):
                           "the rerun result")
         ms = doc.get("member_set") if isinstance(doc.get("member_set"), dict) else {}
         rr = doc.get("rows")
-        if (doc.get("schema") != RERUN_SCHEMA or doc.get("pass") is not True or doc.get("n_checked") != 1
+        if (doc.get("schema") not in RERUN_SCHEMAS or doc.get("pass") is not True or doc.get("n_checked") != 1
                 or ms.get("missing") != [] or ms.get("extra") != [] or not isinstance(rr, list) or len(rr) != 1
                 or not isinstance(rr[0], dict)):
-            raise Incomplete(f"the rerun result is not a passing {RERUN_SCHEMA} of ONE product")
+            raise Incomplete(f"the rerun result is not a passing {'/'.join(RERUN_SCHEMAS)} of ONE product")
         got = (rr[0].get("product"), rr[0].get("pass"), rr[0].get("saved_sha256"), rr[0].get("remade_sha256"))
         want = (row["member"], True, row["reference_sha256"], row["product_sha256"])
         if got != want:

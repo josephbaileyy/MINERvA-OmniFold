@@ -1350,8 +1350,19 @@ class ReleaseBBindings(unittest.TestCase):
         r, rep = self.rerun_plant().run()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_the_ll5d_route_checkers_schemas_pass(self):
+        """The real LL5D set-rerun results are ensemble-fixval/1 and ensemble-cbind/1 (ens-build, 2026-12-18; the
+        committed fetch ll5d-launch-run-20261217 holds 4 of each and no ensemble-rerun/1)."""
+        self.assertEqual(v.RERUN_SCHEMAS, ("ensemble-rerun/1", "ensemble-fixval/1", "ensemble-cbind/1"))
+        for schema in v.RERUN_SCHEMAS[1:]:
+            with self.subTest(schema=schema):
+                r, rep = self.rerun_plant(schema=schema).run()
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_a_rerun_result_that_does_not_bind_the_member_fails(self):
         cases = [({}, {"schema": "ensemble-rerun/0"}, "passing ensemble-rerun/1"),
+                 ({}, {"schema": "ensemble-fixval/2"}, "passing ensemble-rerun/1"),
+                 ({}, {"schema": None}, "passing ensemble-rerun/1"),
                  ({}, {"pass": False}, "passing ensemble-rerun/1"),
                  ({}, {"n_checked": 2}, "passing ensemble-rerun/1"),
                  ({}, {"member_set": {"missing": ["x"], "extra": []}}, "passing ensemble-rerun/1"),
