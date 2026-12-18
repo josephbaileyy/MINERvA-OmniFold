@@ -4,18 +4,21 @@ The job that [`STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md`](../STEP4-T1-INTERFACE-SPEC
 requires before erratum 3 binds. It follows that section and the limitation-resolver's (LR's) rulings of 2026-12-15:
 the E1 edges are read in place, and the root-leaf check runs inside the job.
 
-**STATUS (2026-12-18): DEPLOYED; SUBMIT not yet run.**
+**STATUS (2026-12-18): DEPLOYED. The first SUBMIT was refused by sbatch, and no job was created.**
+- **The refused SUBMIT:** 2026-12-18 09:44Z, DIR-GO-EWSUBMIT-20261218.
+  - The cause was the QOS request name (see "Real-Slurm premise"). The receipt is `receipts/submit-20261218T094455Z/`.
+  - DIR-RULING-EW-QOS-B-1218 put a `-q debug` override in the login. The deploy stays as it is.
 - **Deploy:** run once on 2026-12-15 under DIR-GO-EW-DEPLOY-20261215, token ACK-COV2D-EWDEPLOY-20261215T123742Z.
   - It printed `DEPLOY-OK` at M `93b0d63fc7c6c56dc17b55ef7763aac5897304db`, with rc 0.
   - The receipt is `receipts/deploy-20261215T123838Z/`.
   - The deploy (`/pscratch/sd/j/josephrb/e-witness-20261215-deploy`) and the stage were created there.
 - **Submit:** it names that same M, which DIR-RULING-EW-NAMED-ATIME-1218 accepted, and needs three things:
-  - cov2d's submit-mode fence (`fence_ew` r2.1);
+  - cov2d's submit-mode fence (`fence_ew` r2.2, for the new login);
   - its own SUBMIT window, in a gap with no other window held (see "Known differences");
   - the director's GO.
 - **Reviews and tests:** LR's owner read (2026-12-15) passed the package with one required fix (the lanes'
   environments), made together with LR's two minors. LR's scoped re-read passed ("PASS WITH MINOR … nothing blocks"),
-  and its wording residuals are fixed. Tests pass (56 and 48), and every mutant is killed (job 93/93, driver 74/74;
+  and its wording residuals are fixed. Tests pass (56 and 49), and every mutant is killed (job 93/93, driver 74/74 plus the three QOS mutants pending an ops slot;
   see "Tests and mutants").
 - No NERSC action happens without the director's GO.
 
@@ -59,7 +62,7 @@ The full digests, argv and code maps are in `pins.json`.
 | `login_e_witness.sh` | Sent on stdin to a NERSC login node: `deploy <M>` or `submit <M>`. |
 | `fetch_e_witness.sh` | Sent on stdin: `<job id>`; read-only (sacct, a listing, a tar of a fixed list). |
 | `make_ew_fleet.py` | Fills the login's SUMS block and the connect's SL_SHA/SF_SHA; renders the power and portability blocks. `--check`. |
-| `test_ew_fleet.py` | 48 tests: generator, launcher gates, a real step, the fetch pass check, login deploy/submit, fetch. |
+| `test_ew_fleet.py` | 49 tests: generator, launcher gates, a real step, the fetch pass check, login deploy/submit, fetch. |
 | `mutants_ew_fleet.py` | 74 mutants of the driver's four files; the generator runs after each mutation (UNDONE verdict). |
 
 ## How the pins are made (`make_e_witness.py`)
@@ -216,8 +219,26 @@ The gates, all before any connect, in order:
   - the window guard's pair refusal while the lock is held;
   - ew_witness is on R2-LL5D-STAGE's reader side, so the guard refuses it against `ensll5d_new_*`,
     `ensll5d_rerun_*` and `ensll5ddbg_new` both ways (guard r14.3, cov2d 2026-12-18).
+- **The QOS is requested on the command line.** The login passes `-q debug` to sbatch (`login_e_witness.sh`, the
+  `submit ew_witness` line). That overrides the job script's `#SBATCH --qos=gpu_debug`, which stays as bound at
+  93b0d63f (DIR-RULING-EW-QOS-B-1218). See "Real-Slurm premise" below.
 - **One window only.** The connect accepts exactly ONE lock block (the rev-13 form, which guard r14.3 still writes).
   A SUBMIT therefore runs only in a gap where no other cov2d window is held.
+
+**Real-Slurm premise: the readback name is not the request name.**
+- **The rule:** on Perlmutter a GPU debug job is REQUESTED as `-C gpu -q debug`, and Slurm READS IT BACK as QOS
+  `gpu_debug`.
+- **What failed:** the 2026-12-18 SUBMIT requested `--qos=gpu_debug` from the job script's header. sbatch refused it:
+  "Job request does not match any supported policy", rc 1, no job id
+  (`receipts/submit-20261218T094455Z/s.out.txt`).
+- **Precedents that ran:**
+  - `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/login_t0.sh:310` passes `-N 2 -q debug`;
+  - `docs/orchestration/state/v2-20261130/eavail139/potread-20261214/login_potread.sh:223` ("-C gpu -q debug reads back gpu_debug");
+  - `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/sbatch_rebind.sh:8` ("Perlmutter reports a GPU job's debug QOS as gpu_debug").
+- **What checks each side:** the login's readback regex (`gpu_debug|gpu_debug_…`) and the job's own guard
+  (`sbatch_e_witness.sh:59-60`) check the READBACK, so they keep `gpu_debug`. The tests fake sbatch, so they cannot
+  prove a request is accepted. `test_ew_fleet.py` asserts the exact argv (`-q debug` before the script) and that no
+  argument names `gpu_debug`.
 
 The login checks the bound files against the deploy again in both modes. The products themselves are not fetched:
 `compare.json` holds their digests. `docs/orchestration/login-pins.txt` lists the connect as ACTIVE, so
@@ -232,8 +253,8 @@ cd <this dir>
 /home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --validate    # 93 of 93 apply exactly once
 /home/agent/miniconda3/bin/python3 -B mutants_e_witness.py --head <40-hex>   # under an ops slot only
 /home/agent/miniconda3/bin/python3 -B make_ew_fleet.py --check            # OK (5 bound files)
-/home/agent/miniconda3/bin/python3 -B test_ew_fleet.py                    # Ran 48 ... OK, 0 skipped (Linux)
-/home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --validate      # 74 of 74 apply exactly once
+/home/agent/miniconda3/bin/python3 -B test_ew_fleet.py                    # Ran 49 ... OK, 0 skipped (Linux)
+/home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --validate      # 77 of 77 apply exactly once
 /home/agent/miniconda3/bin/python3 -B mutants_ew_fleet.py --head <40-hex>   # under an ops slot only
 ```
 
