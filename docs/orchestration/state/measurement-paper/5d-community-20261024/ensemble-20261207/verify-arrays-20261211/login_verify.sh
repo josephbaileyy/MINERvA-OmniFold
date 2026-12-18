@@ -284,7 +284,7 @@ echo "clone porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the clone is not clean at M'"
 # --- BOUND (written by fill_verify_pins.py from the files at this commit; its --check fails on any drift)
 cat > "$VDIR/bound.sha256" <<'SUMS'
-98ec928c163606c03b0d42a263e59694c2136aed2e73223dc0ea1136cb75781d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
+187dba5284e344608e497a3af64a1d8832a18cd759a733dc6de1cea74b51f713  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/class_manifest_arrays_a.py
 c580c868675b14290c42038132d69e387d2a6f4a97f23c966ec85a31f78175c5  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_roster139.py
 57715d6e14aee8161e1316810a7b7bbcd2ad6ba6e6c5204c9246b8ba773456ba  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-class-verify-20261211/verify_ll5d_class.py
