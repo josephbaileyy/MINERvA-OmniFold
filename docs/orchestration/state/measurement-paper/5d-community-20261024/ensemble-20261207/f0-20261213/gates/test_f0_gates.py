@@ -739,7 +739,9 @@ class Sbatch(unittest.TestCase):
         # read 1 of 7aef9bc9, finding 1: production checks each group's count against GROUP_N, not only each class's
         t = self.prod_table()
         g.production_lines(t, g.load_params(*self.params_file(t, pack=2)))
-        with mock.patch.dict(g.GROUP_N, {"f0r4-1": 17, "f0r4-2": 63}):
+        # ONE group off: the count loop walks a set, so with two groups off the first refusal would follow the
+        # string-hash order (PYTHONHASHSEED; the d29d2c61 mutant baseline hit f0r4-2 first)
+        with mock.patch.dict(g.GROUP_N, {"f0r4-1": 17}):
             with self.assertRaisesRegex(g.Refused, "group f0r4-1 has 16 members, not 17"):
                 g.production_lines(t, g.load_params(*self.params_file(t, pack=2)))
 
