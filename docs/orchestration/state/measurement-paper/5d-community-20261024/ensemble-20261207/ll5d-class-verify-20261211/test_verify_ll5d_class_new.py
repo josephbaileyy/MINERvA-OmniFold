@@ -59,6 +59,7 @@ class FakeVerifier:
         self.fx, self.v, self.argv = fx, EV, None
         self.refuse, self.fail, self.rep_pass, self.no_report = False, {}, True, False
         self.rc_override, self.drop_witness, self.code_error, self.lie = None, False, False, None
+        self.tamper = None                  # an argv flag whose code-map file main rewrites after reading it
 
     def main(self, argv):
         self.argv = list(argv)
@@ -96,6 +97,10 @@ class FakeVerifier:
         report["C-COMPLETE"] = {"pass": not report["missing"] and not self.fail and not self.code_error,
                                 "n_roster": len(roster), "n_verified": len(verified),
                                 "n_missing": len(report["missing"]), "n_failed": len(self.fail)}
+        if self.tamper:                     # the bytes change while the verifier holds them
+            path = Path(a[self.tamper])
+            path.unlink()
+            path.write_text(json.dumps({"x": "0" * 64}) + "\n")
         if self.lie:                        # a report whose census contradicts the caller's own counts, rc 0
             report["C-COMPLETE"].update(self.lie)
             report["missing"] = []
@@ -640,6 +645,29 @@ class Verdicts(Base):
         v.lie = {"pass": True, "n_missing": 0, "n_verified": 5}
         rec = self.verdict("FAIL", v=v)
         self.assertEqual([1], rec["tasks_missing"])
+
+    def test_code_json_changed_during_the_verifier_refuses(self):
+        v = FakeVerifier(self.f)
+        v.tamper = "--expect-code-sha256"
+        rcode, rec, msg = self.f.run(v=v)
+        self.assertEqual((2, None), (rcode, rec))
+        self.assertIn("code-sha256.json is ", msg)
+        self.assertIn("after the class verifier ran", msg)
+
+    def test_fixval_json_changed_during_the_verifier_refuses(self):
+        v = FakeVerifier(self.f)
+        v.tamper = "--expect-fixval-code-sha256"
+        rcode, rec, msg = self.f.run(v=v)
+        self.assertEqual((2, None), (rcode, rec))
+        self.assertIn("fixval-code-sha256.json is ", msg)
+
+    def test_record_holds_the_code_maps_rehashed_after_the_verifier(self):
+        rec = self.verdict("PASS")
+        d = self.f.d / "out" / vn.SLUG
+        self.assertEqual({"code_json_sha256": sha((d / "code-sha256.json").read_bytes()),
+                          "fixval_json_sha256": sha((d / "fixval-code-sha256.json").read_bytes())},
+                         rec["class"]["code_maps_after_verifier"])
+        self.assertEqual(rec["pins"]["code_json_sha256"], rec["class"]["code_maps_after_verifier"]["code_json_sha256"])
 
     def test_verifier_member_failure_fails(self):
         v = FakeVerifier(self.f)

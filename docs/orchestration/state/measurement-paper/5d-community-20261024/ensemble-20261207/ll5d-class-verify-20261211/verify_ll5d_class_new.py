@@ -11,7 +11,8 @@ sha256, named in the GO. DIR must not exist; it is made absolute (the verifier's
 rerun_sha256 "-"), ``class-repeats.tsv``, the two code pins the FixFree mode compares every member with
 (``code-sha256.json``: the fix validation's own run record ``code_sha256``; ``fixval-code-sha256.json``: RS5's
 recorded ``fixval_code_sha256``, from the committed chain, check 2) and the verifier's ``class-verify.json``; and
-DIR/ll5d-class.json (``ensemble-ll5d-class/1``).
+DIR/ll5d-class.json (``ensemble-ll5d-class/1``). The two code pins are re-hashed after the verifier returns and must
+equal the bytes this run wrote (class.code_maps_after_verifier), else refusal 2.
 
 Set new is one roster class, ``LL5D null roles``, of the frozen ``ensemble-roster/1`` roster the table's ``new_set``
 names (tables/new-roster.tsv, 3,900 rows of definition 135). Its members are reference-free (ens_ll5d_fix.FixFreeMode):
@@ -380,6 +381,11 @@ def run(pw: Path, expect_plan_sha256: str, out: Path, v=None, code_of=None) -> t
     code_rc = v.main(argv)
     if code_rc == 2 or not (d / "class-verify.json").is_file():
         raise Refused(f"the class verifier refused {KLASS} (rc {code_rc})")
+    after = {}          # the code maps FixFree read, bound on both sides of its call (caller read 1 #3, fs4-readout)
+    for key, path in (("code_json_sha256", code), ("fixval_json_sha256", fixval)):
+        after[key] = rc.sha256_bytes(rc.read_regular(path))
+        if after[key] != p[key]:
+            raise Refused(f"{path.name} is {after[key]} after the class verifier ran, not the {p[key]} this run wrote")
     raw = rc.read_regular(d / "class-verify.json")
     report = json.loads(raw)
     verdict = verdict_of(b, report, code_rc)
@@ -390,7 +396,7 @@ def run(pw: Path, expect_plan_sha256: str, out: Path, v=None, code_of=None) -> t
            "n_members": b["n_members"], "n_tasks": b["n_tasks"], "members_per_task": b["members_per_task"],
            "tasks_missing": b["tasks_missing"], "pins": p,
            "class": {"class": KLASS, "manifest_sha256": ms, "repeats_sha256": rs, "report_sha256": rc.sha256_bytes(raw),
-                     "rc": code_rc, "C-COMPLETE": report["C-COMPLETE"],
+                     "code_maps_after_verifier": after, "rc": code_rc, "C-COMPLETE": report["C-COMPLETE"],
                      "C-REPEAT": {"pass": report["C-REPEAT"]["pass"], "witnesses": len(report["C-REPEAT"]["witnesses"]),
                                   "failed": len(report["C-REPEAT"]["failed"])}},
            "driver_attested": {"n_attested": b["n_attested"], "failed": b["driver_failed"]},

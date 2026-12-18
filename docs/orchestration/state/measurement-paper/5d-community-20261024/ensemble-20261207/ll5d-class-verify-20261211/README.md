@@ -104,8 +104,8 @@ stands in for the top-level one, and that has its own test and mutant.
 | `mutants_verify_ll5d_class.py` | the mutation harness |
 | `real-input-20261218/check_real_input_1217.py` | C-RERUN on the 12-17 production fetch's real rerun-check results (KI 157) |
 | `verify_ll5d_class_new.py` | set `new`'s class verdict through fs4-readout's FixFree (B) verifier (below) |
-| `test_verify_ll5d_class_new.py` | its tests (91; a fake FixFree verifier; fs4's real module parses the caller's argv; the committed-chain test runs the caller's helpers on the committed records) |
-| `mutants_verify_ll5d_class_new.py` | its mutation harness (46 mutants) |
+| `test_verify_ll5d_class_new.py` | its tests (94; a fake FixFree verifier; fs4's real module parses the caller's argv; the committed-chain test runs the caller's helpers on the committed records) |
+| `mutants_verify_ll5d_class_new.py` | its mutation harness (49 mutants) |
 
 ## ll5d-rerun read 1 (2026-12-11)
 
@@ -159,9 +159,13 @@ codex-school, gpt-6.2-sol, effort high, read-only, on a git-archive packet of 57
    compare. Two tests and two mutants cover it.
 2. MAJOR, the input-manifest path bypassed `repo_file`: **fixed.** The new_set input manifest is read through
    `repo_file` at its pinned sha256. An absolute path, `..` or a wrong digest refuses. Three tests and one mutant cover it.
-3. MINOR, FixFree trusts the code-map JSONs' contents and does not re-check their write-time digests: no change here.
-   This is FixFree's interface (fs4-readout's module, merged by #2332), and I told fs4 about it. The caller's roster
-   digest check overlaps FixFree's own; the read found no conflict.
+3. MINOR, FixFree trusts the code-map JSONs' contents and does not re-check their write-time digests: **closed in the
+   caller** after read 2, as fs4-readout recommended (their module's interface and the d54d32cc pin are unchanged).
+   After `class_verify_fixfree.main` returns, the caller re-hashes `code-sha256.json` and `fixval-code-sha256.json`
+   and refuses (2) unless both equal the digests `write_x` returned. The result goes into
+   `ll5d-class.json` as `class.code_maps_after_verifier`. With one guarded process and a single writer per out dir,
+   this binds the bytes FixFree read on both sides of its call. Three tests and three mutants cover it. The caller's
+   roster digest check overlaps FixFree's own; the read found no conflict.
 4. MINOR, a contradictory rc-0 report could PASS: **fixed.** PASS also needs no `tasks_missing` and
    `n_verified == n_members`. Two tests and two mutants cover it.
 5. MINOR, path checks: **fixed** for the `file_block` declared length past EOF, the header-only roster (now refusal 2,

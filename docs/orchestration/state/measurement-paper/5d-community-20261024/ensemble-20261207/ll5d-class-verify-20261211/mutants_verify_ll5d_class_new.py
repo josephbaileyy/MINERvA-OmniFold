@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 ENS = HERE.parent
 REPO = HERE.parents[6]
 TOOL, TESTS, RERUN = "verify_ll5d_class_new.py", "test_verify_ll5d_class_new.py", "verify_ll5d_class.py"
-EXPECTED_TESTS = 91
+EXPECTED_TESTS = 94
 
 MUTANTS = (
     ("plan sha not the GO's", "    if pre[\"plan\"][\"sha256\"] != expect_plan_sha256:\n", "    if False:\n"),
@@ -81,6 +81,10 @@ MUTANTS = (
     ("symlinked PW accepted", "        if os.path.islink(a.pw):                      # as the rerun CLI", "        if False:                      # as the rerun CLI"),
     ("verifier dir left where it is on the path", "    sys.path[:] = [x for x in sys.path if x != str(VERIFIER.parent)]\n    sys.path.insert(0, str(VERIFIER.parent))",
      "    if str(VERIFIER.parent) not in sys.path:\n        sys.path.insert(0, str(VERIFIER.parent))"),
+    ("code maps not re-hashed after the verifier", "        if after[key] != p[key]:\n", "        if False:\n"),
+    ("fixval map not re-hashed after the verifier", "    for key, path in ((\"code_json_sha256\", code), (\"fixval_json_sha256\", fixval)):",
+     "    for key, path in ((\"code_json_sha256\", code),):"),
+    ("re-hash left out of the record", "\"code_maps_after_verifier\": after, ", ""),
 )
 
 
