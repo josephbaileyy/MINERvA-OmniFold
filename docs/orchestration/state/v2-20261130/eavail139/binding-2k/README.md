@@ -245,7 +245,8 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
 - `config-139.json` (after order 3's FETCH): `make_pvl_config139.py --receipt <the committed receipt> --out`, then
   `make_connect_2k.py --out eav139_2k_prep_connect.sh`, both committed, the harness re-run (its committed-connect
   check then runs instead of skipping).
-- The mutant run (`mutants_2k.py`: 81 named-target mutants, BASELINE first) in an ops slot, and its receipt.
+- The mutant run (`mutants_2k.py`: 81 named-target mutants then, 119 since 2026-12-18; BASELINE first) in an ops slot,
+  and its receipt.
   - **Full run at `3184767c`** (`receipts/mutants-3184767c/`; driver `run.sh.txt`, sha256 `5e3b76e8…`): START
     2026-12-14T22:43:19Z, END 2026-12-15T00:04:25Z, rc 1; baselines binding 21 OK and connect 57 OK; **79/81 killed**,
     clone clean after. The two that were not:
@@ -258,12 +259,29 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
     `timeout -k 30 1200`): HEAD/clean check; a BASELINE-ONLY pass (binding 21 OK, connect 57 OK); the skip census
     (clone vs live direct runs, both quote forms: binding 0 skips; connect 1, `config-139.json not committed yet`;
     0 power-predicate skips); then `--names CONFIG_UNTRACKED_OK,LISTING_FILES_ONLY`: **2/2 killed**, clone clean
-    after. START 2026-12-15T01:30:56Z, END 01:39:32Z, rc 0. So all 81 mutants now in the list are killed (79 at
+    after. START 2026-12-15T01:30:56Z, END 01:39:32Z, rc 0. So all 81 mutants then in the list were killed (79 at
     `3184767c`, these 2 at `31cfbbff`), and `CONFIG_STAGED_OK` is listed as equivalent.
-  - The run is taken in the FIXTURE state, before config-139.json is committed: only then does the harness generate the connect
-  from the (mutated) generator. Once the real config and connect are committed, `test_committed_connect_is_the_derivation`
-  ties the committed connect to the unmutated generator byte for byte, and `test_no_config_refuses` skips, so the
-  runner's BASELINE refuses that state by design (read 2).
+  - These two runs were taken in the FIXTURE state, before config-139.json was committed. That superseded rule (read 2)
+    held because only then did the harness generate the connect from the (mutated) generator. Since KNOWN_ISSUES 153
+    item (5) (2026-12-18), setUpModule also renders and commits the clone's generator output in the committed-config
+    state. So the run now takes the real state (allowed skip `test_no_config_refuses`), and a `connect` mutant reaches
+    its named test.
+  - **KI-153 (5) full run, 119 mutants** (connect 75, cdef 24, prep_sh 12, config 4, prep 4), in the committed-config
+    state: **119/119 killed, 0 SURVIVED, 0 INVALID**. Baselines binding 56 OK, connect 63 OK.
+    - `receipts/mutants-ki153-35c5ded9/`: runs 1+2 at `35c5ded9`, runner `5139a92e`. 118 killed, plus 1 INVALID
+      (DERIVE_DROPS_A_KEPT_LINE) and a spot check. Run 1 hit its 12600 s timeout after 40 mutants; run 2 took the other 79.
+      Measured: ~4.1 min per connect mutant with slot 2 idle, ~6.3 with it busy.
+    - `receipts/mutants-ki153-4e027d69/`: that mutant **killed** at `4e027d69`, runner `8150acbc`. Run 3 at `7d46b8c5`
+      stopped at its own self-check on a bad case; its output is kept there.
+    - PRE_HASH_OFF and INPUT_ROWS_TWO_PINS_OK, which SURVIVED at `86dc767d`, are killed.
+  - **The runner's BROKEN rule (since `4e027d69`, director fix (a)).** A broken-class line (NameError, ImportError,
+    SyntaxError, IndentationError…) marks a mutant INVALID only when that line's traceback has, as its nearest frame,
+    either the mutated file itself or no file at all (fail closed).
+    - A self-check runs before the baselines and stops the run (rc 3) on any mismatch. It uses real python runs:
+      make_connect_2k.py broken in its own code (an indent at line 1; an undefined name) must be INVALID, and an
+      embedded-python error in `"<string>"` with the named test FAILing must be killed.
+    - **Limit:** an error inside the rendered connect's embedded python no longer marks a mutant INVALID. A kill there
+      rests on the named test's assertion alone (FAIL, not ERROR).
 - The director's condition, ONE full independent read of stages 1 and 2. Read 1 (codex-school2, gpt-6.2-sol, high,
   2026-12-14) said NOT GO-READY. Read 2 (the same account, model and effort; scoped; the LAST read) said NOT GO-READY.
   Both sets of dispositions are below. Both read records are under `reads/`.
