@@ -552,8 +552,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #:   ADDED   docs/orchestration/state/ibu-chi2-20261123/regenA4/out/a4b/e/compose_fig2_pubratio.json bc7cd7ce
 #: Power-tested after the bump: one appended byte in each of the five inputs gives MISMATCH on that path, rc 1.
 #: Delta and controls: docs/orchestration/state/note-audit-20261202/tunev1-integral/binding-delta.txt.
-RECEIPT_BINDING_COUNT = 186
-RECEIPT_BINDING_SHA256 = "6df115a18246c390a1ec7ec88c97edddc51727d727dd71fd3a38115d12f6b321"
+#: note/v1 186 -> 187, digest 6df115a1 -> db44960e (2026-12-18, the v1 copy of Q13, main #2291; on main the same row
+#: moved 523 -> 524). Enumerated before the constant moved (receipt_inventory() rows on this branch with and without
+#: note-q13-fig8-20261216/fig8_ratio_data.json): without it, exactly v1's 186 / 6df115a1; with it, 1 ADDED, OK,
+#: nothing removed or repointed:
+#:   ADDED   docs/orchestration/state/2d-closeout/stageF/methods/re1/run2/f/new/f_redraw3d.log d6a6fafb
+RECEIPT_BINDING_COUNT = 187
+RECEIPT_BINDING_SHA256 = "db44960e831e9937ad0d4eb045ce88e7d88dd87e1f561326a6f93950db530da9"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
