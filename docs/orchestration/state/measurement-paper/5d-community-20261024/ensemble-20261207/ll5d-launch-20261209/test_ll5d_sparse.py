@@ -179,6 +179,29 @@ class SparseCoverage(unittest.TestCase):
                 self.assertLess(len(have), MAX_FILES)
 
 
+class NotDeployed(unittest.TestCase):
+    """fill_ll5d_pins.NOT_DEPLOYED and sparse-paths.txt's file negations must name the same paths
+    (DIR-RULING-SETNEW-FIX-C-1218): bound_files() exits on any difference, so the pins cannot be filled for a deploy
+    that holds a NOT_DEPLOYED file or that drops a file the pins still bind."""
+
+    def test_the_committed_lists_agree_and_the_file_is_not_bound(self):
+        self.assertEqual(fill.NOT_DEPLOYED, ("nd-unfolding/ensemble/fixval/ens_data_fix.py",))
+        bound = fill.bound_files()
+        self.assertNotIn("nd-unfolding/ensemble/fixval/ens_data_fix.py", bound)
+        self.assertIn("nd-unfolding/ensemble/fixval/fixval_core.py", bound)
+
+    def test_a_list_that_differs_from_the_negations_exits(self):
+        saved = fill.NOT_DEPLOYED
+        try:
+            for other in ((), (*saved, "nd-unfolding/ensemble/fixval/zz_other.py"), ("nd-unfolding/ensemble/x.py",)):
+                with self.subTest(other=other):
+                    fill.NOT_DEPLOYED = other
+                    with self.assertRaisesRegex(SystemExit, "sparse-paths.txt negates files"):
+                        fill.bound_files()
+        finally:
+            fill.NOT_DEPLOYED = saved
+
+
 class WrapperBound(unittest.TestCase):
     """make_sparse_required.wrapper_bound drops validation_pass's fix_validation and nothing else."""
 
