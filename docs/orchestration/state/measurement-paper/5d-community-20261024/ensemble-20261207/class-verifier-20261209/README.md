@@ -660,7 +660,9 @@ read 1). An F mutant runs
 
 **F51 is EQUIVALENT** (accepted with DIR-OK-FIXFREE-MUTRUNNER, 2026-12-18). F51 skips `check_product_b` on a witness's product. The release `check_witness` already runs `common.check_rerun(witness product, member product)`, which requires the two metas to be equal minus PER_RUN, and `definition` is not a PER_RUN field. So a witness product's meta definition is the member product's, which `check_product_b` has already checked at 135. The other branch, a product at the release digest, cannot be reached: R1 refuses any roster stem the release lists, so `_release_rows.get(member)` is None. The call stays as defense in depth, and the F51 test asserts the release witness rejection (read 1, MINOR 4). F46
 is diagnostic only: its test tells the non-uniform diagnostic apart, and F47's expected-map comparison still blocks a
-PASS. All 325 mutants apply exactly once and compile.
+PASS. That holds only because every member's code_sha256 must already equal CODE.json (`--expect-code-sha256`), which
+implies uniformity (DIR-OK-FIXFREE-MUTRUNNER-2's condition). In the code, members that record more than one code set
+leave the class code set None, and None is never CODE.json's map. All 325 mutants apply exactly once and compile.
 
 **Fleet run 11** (`mutants-class-verify-run11.txt`, fixfree-mut-3 on the hub VM, 2026-12-18, at 14acdda1, F1 to
 F56): BASELINE PASS; 55 killed; F51 survived (equivalent, above). F57 to F61 and the read-1 test changes need a new
