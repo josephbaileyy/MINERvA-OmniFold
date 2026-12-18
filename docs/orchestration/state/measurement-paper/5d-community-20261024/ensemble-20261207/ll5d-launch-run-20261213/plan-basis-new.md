@@ -73,8 +73,8 @@ with the same packing as set `new` (`members_per_task` 4, `repeat_time_limit` 00
 | repeat (one witness) | 1244 s | 1150 s |
 | first (once per submit) | 260 s | |
 
-These replace the RS5-stat estimate above for costing. The repeat is 1.6× RS5's 734 s; the main is above the
-724 s × 1.5 + 154 s top of the old range.
+These replace the RS5-stat estimate above for costing. The repeat is 1.57-1.69× RS5's 734 s (mean 1.6×). Task 169's
+main (1285 s) is above the old range's top, 724 s × 1.5 + 154 s = 1240 s; task 224's (1201 s) is inside it.
 
 | | per task | × 975 tasks |
 |---|---|---|

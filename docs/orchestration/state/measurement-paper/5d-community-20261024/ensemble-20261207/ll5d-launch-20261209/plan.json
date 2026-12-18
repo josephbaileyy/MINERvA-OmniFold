@@ -13,7 +13,7 @@
   "new": {"members_per_task": 4, "time_limit": "00:45:00", "repeat_time_limit": "00:45:00", "array_max_concurrent": 64, "reservation_node_h": 1463.0,
           "first_time_limit": "00:30:00", "scratch_need_kib": 36000000, "scratch_need_inodes": 195000, "check_concurrency": 4,
           "run_tag": "new1",
-          "basis": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-new.md", "sha256": "3a9a24e3574b36e8aece0ffd9d44ebcf0ddabae45f467c49642b9528642c53fa"}},
+          "basis": {"path": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-run-20261213/plan-basis-new.md", "sha256": "ae837eaf4d1d224d25a220b1999afa87e0ab158d54498a3c9fec1577f97a5c96"}},
   "validation": {"members_per_task": 1, "time_limit": "00:45:00", "repeat_time_limit": "00:45:00", "array_max_concurrent": 5, "reservation_node_h": 8.0,
                  "first_time_limit": "00:30:00", "scratch_need_kib": 21000000, "scratch_need_inodes": 5000,
                  "check_concurrency": 1, "run_tag": "rs5",

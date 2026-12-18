@@ -375,7 +375,7 @@ old one:
   table (2d2492da) and the plan that run used (7620d6e8): `{"verdict": "PASS", "failed": 0}`, 415 tasks, 1,657
   members. The verdict is `ll5d-launch-run-20261217/class-verdict.json` (a2bfeb1f); `plan.json`'s `rerun_class_pass`
   names it. The same commit adds plan-basis-new.md's "Measured 2026-12-17" section (sets.new.basis 675afa35 ->
-  3a9a24e3; no plan field changes) and re-pins the login. No gate is null now; set `new` still needs its debug
+  ae837eaf; no plan field changes) and re-pins the login. No gate is null now; set `new` still needs its debug
   receipt (`--debug-receipt`, the smoke at the new M).
 
       python3 -I -B verify_ll5d_class.py --set validation --fetch <fetch>/s.out:<sha256> \
