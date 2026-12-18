@@ -12,6 +12,7 @@ import copy
 import hashlib
 import io
 import json
+import shlex
 import sys
 import tempfile
 import unittest
@@ -20,6 +21,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 PKG_DIR = Path(__file__).resolve().parent.parent
+REL = PKG_DIR.relative_to(PKG_DIR.parents[6]).as_posix()     # the package's path in the checkout
 sys.path.insert(0, str(PKG_DIR))
 sys.path.insert(0, str(PKG_DIR / "tests"))
 import class_manifest_arrays_a as cm  # noqa: E402
@@ -867,7 +869,7 @@ class Cresp139Hook(CrespHook):
 
 class U139Hook(Hook):
     """Every Hook test again, on a universes139 PW (DEF 139: reference-free members, roster-keyed rows)."""
-    CLS139, ROSTER139 = "universes139", "tables/rosters/universes-139.tsv"
+    CLS139, ROSTER139, KEY139 = "universes139", "tables/rosters/universes-139.tsv", "universes"
 
     def setUp(self):
         p = mock.patch.multiple(sys.modules[__name__], CLS=self.CLS139)
@@ -878,8 +880,24 @@ class U139Hook(Hook):
             m.pop("reference")
             m.pop("reference_sha256")
             m["reads"] = {f"/pscratch/in/{m['name']}.npy": sha(m["name"].encode())}
-        self.table["roster"] = {"path": self.ROSTER139, "sha256": "r" * 64}
+        self.table["roster"] = {"path": f"{REL}/{self.ROSTER139}", "sha256": sha(b"the 139 roster")}
+        self.table["input_manifest"] = {"path": f"{REL}/inputs-139.json", "sha256": sha(b"the 139 inputs")}
+        self.table["definition"] = {"def": "139", "run": "production: reference-free"}
         self.build()
+
+    def want_line(self, out):
+        """The hook's second line, built here from the fixture and the fixed template (fs4-readout's answers,
+        2026-12-18): the roster-139 verifier's (A) argv when the roster is in the checkout, else the stated wait."""
+        if not (cm.REPO / REL / self.ROSTER139).is_file():
+            return None
+        man, rep = out / "class-manifest.tsv", out / "class-repeats.tsv"
+        return shlex.join(["python3", "-I", "-B", str(PKG_DIR.parent / "class-verifier-20261209" / "class_verify_roster139.py"),
+                           "--kind", "A", "--class", self.KEY139, "--manifest", str(man),
+                           "--expect-manifest-sha256", sha(man.read_bytes()), "--root", str(self.pw),
+                           "--roster-139", str(cm.REPO / REL / self.ROSTER139),
+                           "--expect-roster-sha256", sha(b"the 139 roster"), "--definition", "139",
+                           "--expect-input-manifest-sha256", sha(b"the 139 inputs"), "--repeats", str(rep),
+                           "--expect-repeats-sha256", sha(rep.read_bytes()), "--report", str(out / "class-verify.json")])
 
     def parsed(self, out):
         """the verifier's readers with the one 139 difference undone: its reference_sha256 "-" (the verifier has no
@@ -920,11 +938,18 @@ class U139Hook(Hook):
         info = json.loads(so.splitlines()[0])
         self.assertEqual(info["manifest"], f"{out / 'class-manifest.tsv'}:{sha((out / 'class-manifest.tsv').read_bytes())}")
         self.assertEqual((info["members"], info["witnesses"]), (5, 3))
-        self.assertTrue(so.splitlines()[1].startswith("VERIFIER: waits on ens-build's --roster mode"), so)
+        want = self.want_line(out)
+        if want is None:                                        # setA139 at M: its roster is not in the checkout
+            self.assertTrue(so.splitlines()[1].startswith(
+                f"VERIFIER: class_verify_roster139.py (fs4-readout) --kind A; waits on a tracked 139 roster for "
+                f"{self.CLS139} ("), so)
+        else:
+            self.assertEqual(so.splitlines()[1], want)
+        self.assertEqual(len(so.splitlines()), 2, so)
 
-    def test_the_verifier_does_not_yet_read_139_rows(self):
-        """the hook's stated wait (VERIFIER: waits on ens-build's --roster mode): the class verifier refuses a
-        reference-free row; this test turns red when that mode lands, so the hook's print is revisited"""
+    def test_the_release_verifier_refuses_139_rows_so_the_roster_verifier_is_named(self):
+        """the release (A) verifier refuses a reference-free row, which is why these classes name
+        class_verify_roster139.py, never ensemble_class_verify.py"""
         rc, out, so, se = self.run_hook()
         self.assertEqual(rc, 0, se)
         with self.assertRaises(ecv.Refused):
@@ -937,8 +962,8 @@ class U139Hook(Hook):
         head, body = rows[0], rows[1:]
         self.assertEqual(sorted(r[head.index("member")] for r in body), sorted(f"{n}.npz" for n in NAMES))
         self.assertEqual({r[head.index("reference_sha256")] for r in body}, {"-"})
-        self.assertIn(f"roster {self.ROSTER139}:{'r' * 64}", so)
-        self.assertNotIn("ensemble_class_verify.py --class", so)
+        self.assertNotIn("ensemble_class_verify.py", so.splitlines()[1])
+        self.assertIn("class_verify_roster139.py", so.splitlines()[1])
 
     def test_a_member_with_a_reference_is_not_reference_free(self):
         """a 139 table member that names a reference keys its row by the reference (the 135 form): pinned so a mixed
@@ -951,11 +976,53 @@ class U139Hook(Hook):
         man = (out / "class-manifest.tsv").read_text()
         self.assertIn(sha(NAMES[0].encode()), man)
 
+    def test_the_roster_pins_come_from_the_preflight_table_or_refuse(self):
+        """roster_pins reads the table the passing preflight names, at its sha256, and refuses a table of another
+        class or definition, a roster path that is not a plain tracked-tree path, or a missing digest"""
+        cases = {
+            "definition 135": lambda t: t.__setitem__("definition", {"def": "135"}),
+            "no definition": lambda t: t.pop("definition"),
+            "another class": lambda t: t.__setitem__("class", "laterals139" if self.CLS139 != "laterals139" else "x"),
+            "a .. path": lambda t: t["roster"].__setitem__("path", f"{REL}/../../x.tsv"),
+            "an absolute path": lambda t: t["roster"].__setitem__("path", f"/{REL}/{self.ROSTER139}"),
+            "outside docs/orchestration/state": lambda t: t["roster"].__setitem__("path", "nd-unfolding/x.tsv"),
+            "a roster digest that is not hex": lambda t: t["roster"].__setitem__("sha256", "r" * 64),
+            "no input manifest digest": lambda t: t["input_manifest"].pop("sha256"),
+        }
+        for why, edit in cases.items():
+            with self.subTest(why):
+                t = copy.deepcopy(self.table)
+                edit(t)
+                pre = dict(self.pre, table=self.ref(f"t-{len(why)}-{why[:3]}.json", t))
+                self.write("preflight/preflight.json", pre)
+                with self.assertRaises(cm.Refused):
+                    cm.roster_pins(self.pw, self.CLS139)
+        pre = dict(self.pre, table=dict(self.pre["table"], sha256="0" * 64))     # the table not at its digest
+        self.write("preflight/preflight.json", pre)
+        with self.assertRaises(cm.Refused):
+            cm.roster_pins(self.pw, self.CLS139)
+        self.write("preflight/preflight.json", self.pre)
+        self.assertEqual(cm.roster_pins(self.pw, self.CLS139),
+                         (f"{REL}/{self.ROSTER139}", sha(b"the 139 roster"), sha(b"the 139 inputs")))
+
+    def test_each_roster_class_is_an_A_class_named_by_its_roster(self):
+        """ROSTER_CLASSES: every --class is an (A) key of the release declaration (ensemble_class_verify.KIND), and
+        equals the class column of that class's committed roster where the roster is tracked"""
+        for cls, key in cm.ROSTER_CLASSES.items():
+            self.assertEqual(ecv.KIND.get(key), "A", key)
+            table = PKG_DIR / "tables" / f"arrays-a-{cls}.json"
+            if table.is_file():
+                rel = json.loads(table.read_bytes())["roster"]["path"]
+                if (cm.REPO / rel).is_file():
+                    lines = (cm.REPO / rel).read_text().splitlines()[2:]
+                    head = (cm.REPO / rel).read_text().splitlines()[1].split("\t")
+                    self.assertEqual({l.split("\t")[head.index("class")] for l in lines if l}, {key}, cls)
+
 
 class A139Hook(U139Hook):
     """Every universes139 Hook test again, on a setA139 PW (set A's DEF 139 production, DIR-RULING-SETA139-SCOPE-20261215
     (a)): reference-free and roster-keyed the same way, so the hook prints its roster, not a verifier command."""
-    CLS139, ROSTER139 = "setA139", "tables/rosters/setA-139.tsv"
+    CLS139, ROSTER139, KEY139 = "setA139", "tables/rosters/setA-139.tsv", "C_stat set A"
 
 
 if __name__ == "__main__":

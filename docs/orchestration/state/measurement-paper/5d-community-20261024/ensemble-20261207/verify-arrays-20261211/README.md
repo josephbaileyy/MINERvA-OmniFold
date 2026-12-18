@@ -118,6 +118,26 @@ lock nor the census covers it, and the hook covers it only at the Python level. 
 code. The census is taken after the lock, so its ctime baseline includes the lock's own chmods. The job's version
 probe (`sbatch_verify.sh`) runs with `-S` and imports nothing, from inside VDIR, before the guard.
 
+### The roster-keyed 139 classes: one admitted git launch (DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218)
+
+universes139, setA139, laterals139 and periods139 are reference-free and roster-keyed, so the release verifier refuses
+their rows. Their verifier is fs4-readout's `class_verify_roster139.py --kind A` (bound; it imports the bound
+`ensemble_class_verify.py` and `ensemble_common.py`). `class_manifest_arrays_a.py` prints its argv; the guard rebuilds
+that argv from its own read of the preflight's table and calls it in-process. Its C-PINS check runs
+`git ls-files -s -z -- <roster>`, which the guard's hook would refuse, so the director ruled (A) with three additions:
+- exactly ONE `subprocess.Popen` is admitted: read_tracked's argv, computed by the guard, executable `git`, no cwd or
+  env, not while the callees load; any other launch, a second one, exec, spawn or fork is refused (exit 4);
+- git is pinned before the hook (`shutil.which`, resolved, recorded); PATH is set to its directory and the admitted
+  launch must find the same binary; GIT_OPTIONAL_LOCKS=0, GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL=/dev/null; a clone
+  whose `.git/config` sets core.fsmonitor, core.hooksPath, an alias or an include refuses (exit 2) before any callee;
+- the clone's `.git/index` (sha256, mtime_ns) and the names in `.git` are snapshotted before the callees and compared
+  after: a change is a STOP (exit 5);
+- the child's rc and output byte counts are recorded in guard.json (`git_launch.runs`), through a recording proxy for
+  the verifier module's `subprocess` (no verifier byte changes); a nonzero rc is the verifier's refusal (exit 2).
+A roster not in the checkout (setA139 at M) makes the hook print a `VERIFIER: ... waits` line, which the guard refuses.
+Real input: `real-input-roster139-20261218/` (check_free on committed 139 records, record code identical to M).
+The verify deploy must be a commit holding these files (never M 68273e62, whose two verifier files differ).
+
 ## Gates before the one sbatch (`login_verify.sh`)
 
 1. The arguments are checked, and the class must be in the login's `SUPPORTED` list. `ENS_DRY_RUN`, Slurm input

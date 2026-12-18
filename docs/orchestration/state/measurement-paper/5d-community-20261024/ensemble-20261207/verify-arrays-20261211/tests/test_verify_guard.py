@@ -1133,5 +1133,360 @@ class RealLatredump(unittest.TestCase):
                 unlock(pw)
 
 
+# ------------------------------------------------------------------------------------------------ roster-139 classes
+ENS_REL = Path("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207")
+ROSTER_REL = (ENS_REL / "arrays-a-20261210/tables/rosters/laterals-139.tsv").as_posix()
+
+STUB_RCM = STUB_COMMON + r'''
+import hashlib, shlex
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+RVER = HERE.parent / "class-verifier-20261209" / "class_verify_roster139.py"
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+def main(argv=None):
+    a = dict(zip(argv[::2], argv[1::2]))
+    out, pw = Path(a["--out"]), a["--pw"]
+    pr = PLAN.get("cm", {})
+    man, rep = out / "class-manifest.tsv", out / "class-repeats.tsv"
+    for p in (man, rep):
+        with open(p, "x") as fh:
+            fh.write("# stub\n")
+    ms, rs = sha(man), sha(rep)
+    r = PLAN["roster"]
+    want = ["python3", "-I", "-B", str(RVER), "--kind", "A", "--class", "laterals", "--manifest", str(man),
+            "--expect-manifest-sha256", ms, "--root", pw, "--roster-139", str(REPO / r["rel"]),
+            "--expect-roster-sha256", r["sha256"], "--definition", "139", "--expect-input-manifest-sha256",
+            r["inputs"], "--repeats", str(rep), "--expect-repeats-sha256", rs, "--report", str(out / "class-verify.json")]
+    if "argv_edit" in pr:
+        i, v = pr["argv_edit"]
+        want[i] = v
+    print(json.dumps({"members": 1, "witnesses": 1, "manifest": f"{man}:{ms}", "repeats": f"{rep}:{rs}"}))
+    print(" ".join(want) if pr.get("plain_join") else shlex.join(want))
+    return 0
+'''
+
+STUB_RVER = STUB_COMMON + r'''
+import subprocess
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+if PLAN.get("rver", {}).get("launch_at_import"):
+    try:
+        subprocess.run(["git", "--version"], capture_output=True)
+    except OSError as exc:
+        print(f"import launch: {exc}", file=sys.stderr)
+
+def main(argv=None):
+    a = dict(zip(argv[::2], argv[1::2]))
+    out = Path(a["--report"]).parent
+    pr = PLAN.get("rver", {})
+    rel = Path(a["--roster-139"]).relative_to(REPO).as_posix()
+    for c in pr.get("calls", [{}]):
+        args = ["git", "-C", str(REPO.resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--", rel]
+        if "argv_drop" in c:
+            del args[c["argv_drop"]]
+        kw = {"capture_output": True}
+        if c.get("cwd"):
+            kw["cwd"] = "/"
+        if c.get("executable"):
+            kw["executable"] = c["executable"]
+        if c.get("env"):
+            kw["env"] = dict(os.environ)
+        if c.get("path"):
+            os.environ["PATH"] = c["path"]
+        if c.get("unset"):
+            os.environ.pop(c["unset"], None)
+        try:
+            r = subprocess.run(args, **kw)
+        except OSError as exc:
+            print(f"launch refused: {exc}", file=sys.stderr)
+            return 2
+        note(out, "git-out", r.stdout.decode(errors="replace"))
+        if r.returncode != 0:
+            return 2                                   # read_tracked's refusal path
+    if pr.get("pause"):
+        note(out, "ready", "1")
+        wait_for(Path(out) / "go")
+    with open(a["--report"], "x") as fh:
+        fh.write("{}\n")
+    return pr.get("rc", 0)
+'''
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t.invalid", *args],
+                          check=True, capture_output=True, env={"PATH": "/usr/bin:/bin", "HOME": "/nonexistent",
+                                                                "GIT_CONFIG_NOSYSTEM": "1"})
+
+
+class RosterSandbox(unittest.TestCase):
+    """DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218 on the guard's real bytes: a roster-keyed class (laterals139) in a sandbox
+    CLONE (a real `git init` whose root is the guard's ENS.parents[5]), with stub callees. The roster verifier stub
+    makes read_tracked's exact call; plan keys vary it."""
+    CLS = "laterals139"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(self.tmp.name).resolve()
+        self.repo = self.t / "repo"
+        ens = self.repo / ENS_REL
+        for d in ("verify-arrays-20261211", "arrays-a-20261210/tables/rosters", "class-verifier-20261209"):
+            (ens / d).mkdir(parents=True)
+        self.guard = ens / "verify-arrays-20261211" / "verify_guard.py"
+        self.guard.write_bytes(GUARD.read_bytes())
+        (ens / "arrays-a-20261210" / "class_manifest_arrays_a.py").write_text(STUB_RCM)
+        (ens / "class-verifier-20261209" / "class_verify_roster139.py").write_text(STUB_RVER)
+        (ens / "class-verifier-20261209" / "ensemble_class_verify.py").write_text(STUB_VER)
+        roster = self.repo / ROSTER_REL
+        roster.write_bytes(b"# ensemble-roster/1\nstub\n")
+        git(self.repo, "init", "-q")
+        git(self.repo, "add", ROSTER_REL)
+        git(self.repo, "commit", "-q", "-m", "roster")
+        self.pw = self.t / f"ensemble-arraysa-{self.CLS}-20261211T010000Z"
+        (self.pw / "main" / "task-0").mkdir(parents=True)
+        (self.pw / "main" / "task-0" / "x.npz").write_bytes(b"X")
+        self.table = {"class": self.CLS, "definition": {"def": "139"},
+                      "roster": {"path": ROSTER_REL, "sha256": sha256b(roster.read_bytes())},
+                      "input_manifest": {"path": "inputs-139.json", "sha256": sha256b(b"inputs")}}
+        self.write_table()
+        self.vdir = self.pw / "verify-20261211T020000Z"
+        self.vdir.mkdir()
+        self.out = self.vdir / "out"
+        self.plan_path = self.t / "plan.json"
+
+    def write_table(self):
+        traw = json.dumps(self.table).encode()
+        (self.t / "table.json").write_bytes(traw)
+        (self.pw / "preflight").mkdir(exist_ok=True)
+        (self.pw / "preflight" / "preflight.json").write_text(json.dumps(
+            {"pass": "preflight", "pass_all": True, "class": self.CLS,
+             "table": {"path": str(self.t / "table.json"), "sha256": sha256b(traw)}}))
+
+    def tearDown(self):
+        unlock(self.t)
+        self.tmp.cleanup()
+
+    def go(self, during=None, **kw):
+        doc = {"product": str(self.pw / "main" / "task-0" / "x.npz"), "product_npy": "/nonexistent.npy",
+               "out": str(self.out), "pw": str(self.pw),
+               "roster": {"rel": ROSTER_REL, "sha256": self.table["roster"]["sha256"],
+                          "inputs": self.table["input_manifest"]["sha256"]}}
+        doc.update(kw)
+        self.plan_path.write_text(json.dumps(doc))
+        self.rc, self.so, self.se = run_guard(self.guard, self.pw, self.vdir, self.plan_path, cls=self.CLS,
+                                              during=during)
+        gj = self.out / "guard.json"
+        self.rec = json.loads(gj.read_text()) if gj.is_file() else None
+        return self.rc
+
+    def test_the_one_git_launch_is_admitted_and_recorded(self):
+        self.assertEqual(self.go(), 0, self.so + self.se)
+        g = self.rec["git_launch"]
+        self.assertEqual(g["git"], os.path.realpath("/usr/bin/git"))
+        self.assertEqual(g["argv"], ["git", "-C", str(self.repo), "--literal-pathspecs", "ls-files", "-s", "-z", "--",
+                                     ROSTER_REL])
+        self.assertEqual(len(g["admitted"]), 1, g)
+        self.assertEqual(g["env"], {"GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1",
+                                    "GIT_CONFIG_GLOBAL": os.devnull})
+        [run] = g["runs"]
+        out = (self.out / "git-out").read_bytes()
+        self.assertEqual((run["rc"], run["stdout_bytes"], run["stderr_bytes"]), (0, len(out), 0))
+        self.assertIn(ROSTER_REL.encode(), out)                   # the child really listed the tracked roster
+        self.assertTrue(g["clone_unchanged"])
+        self.assertEqual(g["clone_before"], g["clone_after"])
+        self.assertEqual(self.rec["verifier"], str(self.guard.parent.parent / "class-verifier-20261209" /
+                                                   "class_verify_roster139.py"))
+        self.assertEqual((self.rec["blocked"], self.rec["exit"], self.rec["verdict"]), ([], 0, "PASS"))
+
+    def test_any_other_launch_is_refused(self):
+        fake = "@FAKE@"                                  # made inside each case's sandbox (tearDown removes it)
+        cases = {
+            "an argv without -z": [{"argv_drop": 6}],
+            "a second launch": [{}, {}],
+            "an explicit executable": [{"executable": "/usr/bin/git"}],
+            "a cwd": [{"cwd": True}],
+            "an env": [{"env": True}],
+            "another git first on PATH": [{"path": f"{fake}:/usr/bin:/bin"}],     # a real executable git there
+            "GIT_OPTIONAL_LOCKS unset": [{"unset": "GIT_OPTIONAL_LOCKS"}],
+            "GIT_CONFIG_GLOBAL unset": [{"unset": "GIT_CONFIG_GLOBAL"}],
+        }
+        for why, calls in cases.items():
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                fb = self.t / "fakebin"
+                fb.mkdir()
+                (fb / "git").write_text("#!/bin/sh\nexit 0\n")
+                (fb / "git").chmod(0o755)
+                calls = json.loads(json.dumps(calls).replace(fake, str(fb)))
+                self.go(rver={"calls": calls})
+                self.assertEqual(self.rc, 4, f"{why}: {self.so}{self.se}")
+                self.assertTrue(any("subprocess.Popen" in b for b in self.rec["blocked"]), self.rec["blocked"])
+                self.assertEqual(self.rec["verdict"], "NOT PASS")
+                self.assertEqual(len(self.rec["git_launch"]["admitted"]), 1 if why == "a second launch" else 0)
+
+    def test_a_launch_while_the_callees_load_is_refused(self):
+        self.go(rver={"launch_at_import": True})
+        self.assertEqual(self.rc, 4, self.so + self.se)
+        self.assertTrue(any("git', '--version" in b for b in self.rec["blocked"]), self.rec["blocked"])
+
+    def test_a_clone_config_that_can_run_code_refuses_before_any_callee(self):
+        for line in ("[core]\n\tfsmonitor = true\n", "[core]\n\thooksPath = /tmp/h\n", "[alias]\n\tls-files = !sh\n",
+                     "[include]\n\tpath = /tmp/x\n", '[includeIf "gitdir:/"]\n\tpath = /tmp/x\n',
+                     "[CORE]\n\tFSMonitor = /bin/sh\n"):
+            with self.subTest(line):
+                self.tearDown()
+                self.setUp()
+                with open(self.repo / ".git" / "config", "a") as fh:
+                    fh.write(line)
+                self.go()
+                self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertIn("refused before the one git launch", self.se)
+                self.assertFalse(self.out.exists(), "a callee ran")
+
+    def test_a_changed_clone_is_a_stop(self):
+        def touch_index():
+            if wait_for_file(self.out / "ready"):
+                idx = self.repo / ".git" / "index"
+                os.utime(idx, ns=(os.lstat(idx).st_atime_ns, os.lstat(idx).st_mtime_ns + 10**9))
+            (self.out / "go").write_text("1")
+
+        def add_name():
+            if wait_for_file(self.out / "ready"):
+                (self.repo / ".git" / "planted").write_text("x")
+            (self.out / "go").write_text("1")
+        for why, fn in (("the index mtime", touch_index), ("a new name in .git", add_name)):
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                self.go(rver={"pause": True}, during=fn)
+                self.assertEqual(self.rc, 5, self.so + self.se)
+                self.assertFalse(self.rec["git_launch"]["clone_unchanged"])
+                self.assertTrue(self.rec["census_unchanged"] is False)
+
+    def test_a_failing_child_is_recorded_and_refused(self):
+        (self.repo / ".git" / "index").write_bytes(b"not an index")   # git ls-files: fatal, rc 128
+        self.go()
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        [run] = self.rec["git_launch"]["runs"]
+        self.assertNotEqual(run["rc"], 0)
+        self.assertGreater(run["stderr_bytes"], 0)
+        self.assertEqual(self.rec["verifier_rc"], 2)
+        self.assertTrue(self.rec["git_launch"]["clone_unchanged"])
+
+    def test_the_argv_must_be_the_guards_own(self):
+        cases = {"another roster": {"argv_edit": [14, str(self.repo / "x.tsv")]},
+                 "another class": {"argv_edit": [7, "universes"]},
+                 "no --kind A": {"argv_edit": [5, "B"]}}
+        for why, cm in cases.items():
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                self.go(cm=cm)
+                self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertEqual(self.rec["verifier_rc"], "argv-mismatch")
+                self.assertEqual(self.rec["git_launch"]["admitted"], [])
+
+    def test_a_bad_table_refuses_before_the_hook(self):
+        for why, edit in {"definition 135": lambda t: t.__setitem__("definition", {"def": "135"}),
+                          "a .. roster path": lambda t: t["roster"].__setitem__("path", ROSTER_REL + "/../../x.tsv"),
+                          "another class": lambda t: t.__setitem__("class", "periods139")}.items():
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                edit(self.table)
+                self.write_table()
+                self.go()
+                self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertFalse(self.out.exists())
+
+    def test_a_non_roster_class_still_refuses_every_launch(self):
+        """universes (a release class) gets no admission: GIT_ALLOW stays empty, and the stub's launch is refused"""
+        pw = self.t / "ensemble-arraysa-universes-20261211T010000Z"
+        (pw / "main").mkdir(parents=True)
+        vdir = pw / "verify-20261211T020000Z"
+        vdir.mkdir()
+        (self.guard.parent.parent / "arrays-a-20261210" / "class_manifest_arrays_a.py").write_text(STUB_CM)
+        (self.guard.parent.parent / "class-verifier-20261209" / "ensemble_class_verify.py").write_text(STUB_VER)
+        plan = self.t / "plan2.json"
+        plan.write_text(json.dumps({"product": str(pw / "p"), "product_npy": "/x.npy", "out": str(vdir / "out"),
+                                    "pw": str(pw), "acts": [{"op": "subprocess", "stage": "ver"}]}))
+        rc, so, se = run_guard(self.guard, pw, vdir, plan, cls="universes")
+        rec = json.loads((vdir / "out" / "guard.json").read_text())
+        self.assertEqual(rc, 4, so + se)
+        self.assertIsNone(rec["git_launch"])
+        self.assertTrue(any("subprocess.Popen" in b for b in rec["blocked"]))
+
+    def test_the_guard_and_the_hook_name_the_same_classes(self):
+        import importlib.util as ilu
+        spec = ilu.spec_from_file_location("cm_real", ENS / "arrays-a-20261210" / "class_manifest_arrays_a.py")
+        cm = ilu.module_from_spec(spec)
+        spec.loader.exec_module(cm)
+        src = GUARD.read_text()
+        start = src.index("ROSTER_CLASSES = {")
+        guard_map = eval(src[start + len("ROSTER_CLASSES = "):src.index("}", start) + 1])   # a literal dict
+        self.assertEqual(guard_map, cm.ROSTER_CLASSES)
+
+
+class RealRosterLaunch(RosterSandbox):
+    """The REAL class_verify_roster139.py, ensemble_class_verify.py and ensemble_common.py (and the real release
+    roster and laterals-139 roster), copied at their checkout paths into a sandbox clone, run under the guard: the
+    verifier's own read_tracked makes the one git launch, which the guard admits and records. The stub manifest then
+    refuses (rc 2), after the launch: this case is about the launch, not a PASS."""
+    REAL = (str(ENS_REL / "class-verifier-20261209/class_verify_roster139.py"),
+            str(ENS_REL / "class-verifier-20261209/ensemble_class_verify.py"),
+            "nd-unfolding/ensemble/ensemble_common.py",
+            "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/"
+            "RELEASE-MANIFEST.tsv",
+            ROSTER_REL)
+
+    def setUp(self):
+        super().setUp()
+        src = ENS.parents[5]
+        for rel in self.REAL:
+            (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / rel).write_bytes((src / rel).read_bytes())
+        git(self.repo, "add", ROSTER_REL)
+        git(self.repo, "commit", "-q", "-m", "the real roster")
+        self.table["roster"]["sha256"] = sha256b((self.repo / ROSTER_REL).read_bytes())
+        self.write_table()
+
+    def test_the_real_verifier_makes_the_one_admitted_launch(self):
+        self.go()
+        g = self.rec["git_launch"]
+        self.assertEqual(len(g["admitted"]), 1, (self.rec["blocked"], self.se))
+        [run] = g["runs"]
+        self.assertEqual(run["rc"], 0)
+        self.assertGreater(run["stdout_bytes"], len(ROSTER_REL))        # the stage-0 entry of the real roster
+        self.assertEqual(self.rec["blocked"], [])
+        self.assertTrue(g["clone_unchanged"])
+        self.assertEqual(self.rec["verifier_rc"], 2)                    # the stub manifest, after the launch
+        self.assertIn("manifest", self.so + self.se)
+        self.assertEqual(self.rc, 2)
+
+    # the stub-only cases do not apply to the real verifier
+    test_the_one_git_launch_is_admitted_and_recorded = test_any_other_launch_is_refused = None
+    test_a_launch_while_the_callees_load_is_refused = test_a_changed_clone_is_a_stop = None
+    test_a_failing_child_is_recorded_and_refused = test_a_clone_config_that_can_run_code_refuses_before_any_callee = None
+    test_the_argv_must_be_the_guards_own = test_a_bad_table_refuses_before_the_hook = None
+    test_a_non_roster_class_still_refuses_every_launch = test_the_guard_and_the_hook_name_the_same_classes = None
+
+
+def sha256b(b):
+    import hashlib
+    return hashlib.sha256(b).hexdigest()
+
+
+def wait_for_file(p, secs=60):
+    t0 = time.time()
+    while not os.path.lexists(p):
+        if time.time() - t0 > secs:
+            return False
+        time.sleep(0.02)
+    return True
+
+
 if __name__ == "__main__":
     unittest.main()
