@@ -626,6 +626,45 @@ class ValidationCode(Base):
             vn.validation_code(done)
 
 
+class WriteX(Base):
+    """write_x: exclusive, and a failed write or close leaves no file behind."""
+
+    def test_writes_and_returns_the_digest(self):
+        p = self.d / "a.json"
+        self.assertEqual(sha(b"x\n"), vn.write_x(p, "x\n"))
+        self.assertEqual(b"x\n", p.read_bytes())
+
+    def test_existing_refuses_and_keeps_it(self):
+        p = self.d / "a.json"
+        p.write_text("old")
+        with self.assertRaises(FileExistsError):
+            vn.write_x(p, "new")
+        self.assertEqual("old", p.read_text())
+
+    def test_a_failed_write_leaves_no_file(self):
+        p = self.d / "a.json"
+        real_open = Path.open
+
+        class Boom(io.StringIO):
+            def write(self, s):
+                raise OSError(28, "No space left on device")
+
+        def fake_open(self_, mode="r", *a, **kw):
+            if self_ == p:
+                real_open(self_, mode, *a, **kw).close()     # the name now exists, as a real failed write leaves it
+                return Boom()
+            return real_open(self_, mode, *a, **kw)
+        with mock.patch.object(Path, "open", fake_open), self.assertRaises(OSError):
+            vn.write_x(p, "abc")
+        self.assertFalse(os.path.lexists(p))
+
+    def test_unencodable_text_creates_nothing(self):
+        p = self.d / "a.json"
+        with self.assertRaises(UnicodeEncodeError):
+            vn.write_x(p, "caf\u00e9")
+        self.assertFalse(os.path.lexists(p))
+
+
 class LoadVerifier(Base):
     """load_verifier imports class_verify_fixfree by name from VERIFIER's directory and refuses another file's."""
 
