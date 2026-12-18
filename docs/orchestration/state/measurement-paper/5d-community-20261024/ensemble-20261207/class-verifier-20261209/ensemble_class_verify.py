@@ -639,6 +639,8 @@ def inputs_rows(raw, rows):
     """The caller-pinned per-member input table (``ensemble-class-inputs/1``; DIR-RULING-RELEASE-B-GAP-1218 (b)):
     exactly one row per manifest member; ``input_npz_sha256`` 64 hex; ``rerun`` the root-relative path of the member's
     ``ensemble-rerun/1`` result for a reproduction member (read at its manifest ``rerun_sha256``), or "-"."""
+    if b"\r" in raw:                         # read 1 (b07ffa70) MAJOR: LF only; a CRLF row is refused, never parsed
+        raise Refused("the input table has a carriage return: its lines must end in LF alone")
     lines = raw.decode("utf-8").split("\n")
     if lines[0] != f"# {INPUTS_SCHEMA}" or len(lines) < 3 or lines[-1] != "":
         raise Refused(f"the input table is not an {INPUTS_SCHEMA} TSV ending in a newline")
@@ -701,11 +703,12 @@ def bind_b(root, row, klass, entry, what="the run record", witness=False):
                           "the rerun result")
         ms = doc.get("member_set") if isinstance(doc.get("member_set"), dict) else {}
         rr = doc.get("rows")
-        if (doc.get("schema") not in RERUN_SCHEMAS or doc.get("pass") is not True or doc.get("n_checked") != 1
+        if (doc.get("schema") not in RERUN_SCHEMAS or doc.get("pass") is not True
+                or type(doc.get("n_checked")) is not int or doc.get("n_checked") != 1
                 or ms.get("missing") != [] or ms.get("extra") != [] or not isinstance(rr, list) or len(rr) != 1
                 or not isinstance(rr[0], dict)):
             raise Incomplete(f"the rerun result is not a passing {'/'.join(RERUN_SCHEMAS)} of ONE product")
-        got = (rr[0].get("product"), rr[0].get("pass"), rr[0].get("saved_sha256"), rr[0].get("remade_sha256"))
+        got = (rr[0].get("product"), rr[0].get("pass") is True, rr[0].get("saved_sha256"), rr[0].get("remade_sha256"))
         want = (row["member"], True, row["reference_sha256"], row["product_sha256"])
         if got != want:
             raise Incomplete(f"the rerun result's row (product, pass, saved, remade) is {got}, not {want}")

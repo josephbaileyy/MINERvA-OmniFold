@@ -1428,6 +1428,42 @@ class ReleaseBBindings(unittest.TestCase):
                 p.write_text(text)
                 self.assert_refused(f, needles[what], inputs=p)
 
+    def test_read1_major_a_carriage_return_anywhere_in_the_table_is_refused(self):
+        """Read 1 (b07ffa70) MAJOR: a CRLF table, or one CRLF data row, must be refused, never parsed. A reference-free
+        row ending "-\\r" passed with its rerun field malformed; a reproduction row's rerun path kept its "\\r"."""
+        for mode in ("reproduction", "reference-free"):
+            f = self.fixture(mode)
+            reps = None
+            if mode == "reference-free":
+                reps = f.write_repeats(f.add_member(f.rows[0]["member"], 0, node="nid00200", attempt="w0",
+                                                    register=False))
+            r, rep = f.run(repeats=reps)                                  # the LF table passes
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            good = f.inputs_table.read_text()
+            lines = good.split("\n")
+            for what, text in (("CRLF throughout", good.replace("\n", "\r\n")),
+                               ("one CRLF data row", "\n".join(lines[:2] + [lines[2] + "\r"] + lines[3:]))):
+                with self.subTest(mode=mode, what=what):
+                    p = f.d / "crlf.tsv"
+                    p.write_bytes(text.encode())
+                    self.assert_refused(f, "carriage return", inputs=p, repeats=reps)
+
+    def test_read1_minor_a_bool_count_or_an_int_row_pass_fails(self):
+        """Read 1 (b07ffa70) MINOR: True == 1 in Python, so n_checked true and a row pass of 1 passed (c)."""
+        self.assert_member_fails(self.rerun_plant(n_checked=True), "passing ensemble-rerun/1")
+        self.assert_member_fails(self.rerun_plant({"pass": 1}), "the rerun result's row")
+
+    def test_read1_minor_rerun_containers_of_the_wrong_type_fail(self):
+        f = self.fixture()
+        rows = [dict(r) for r in f.rows]
+        for what, doc_rows in (("rows a dict", {"0": {}}), ("a row not an object", [None])):
+            with self.subTest(what):
+                for r in rows:
+                    rel = f.rerun_result(r["member"], r["reference_sha256"], r["product_sha256"], rows=doc_rows)
+                    r["rerun_sha256"] = sha((f.root / rel).read_bytes())
+                f.write(rows=rows)
+                self.assert_member_fails(f, "passing ensemble-rerun/1")
+
     def test_an_a_class_takes_no_input_table(self):
         d = Path(tempfile.mkdtemp(dir=self.d))
         f = Fixture(d)

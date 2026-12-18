@@ -552,11 +552,20 @@ The caller builds the table from its OWN pinned inputs, never from the products 
 - **Model spread at 135** (release): blocked until its caller supplies the table. No caller is committed.
 - **MS139**: not blocked; `class_verify_roster139.py --kind B`.
 
-**Tests and mutants.** The release suite has 11 more tests (`ReleaseBBindings`; 90 in all). `test_release_b_gap.py`
+**Tests and mutants.** The release suite has 14 more tests (`ReleaseBBindings`; 93 in all). `test_release_b_gap.py`
 has 5. The roster139 suite's T3 is flipped. Red first: eav139's original `a65ed7de` passes against `ce221379`'s
 verifier (rc 0, the gap); against this one its gap assertion fails with `3 != 0` and its control still passes.
-Mutants V96-V126 are one per new check line. V92 is re-anchored to the one-run block, which now ends in the
-witness bind. All 252 apply exactly once and parse.
+Mutants V96-V133 are one per new check line (V127-V133 for read 1). V92 is re-anchored to the one-run block, which now
+ends in the witness bind. All 259 apply exactly once and parse.
+
+**Read 1** (codex-school, gpt-6.2-sol, high, at `b07ffa70`; `read-release-bgap-1/`), the one HIGH read: NOT-READY.
+`DISPOSITIONS.txt` answers each finding. The BLOCKER is the director's fail-closed rollout (by design: no (B) verdict
+until its caller pins a table). Fixed, each with a STOP test red at `b07ffa70`:
+- the input table is refused if it holds a carriage return (a CRLF row had passed a reference-free member);
+- `n_checked` must be an int and the row's `pass` must be `True` itself (True == 1 had passed);
+- mutants for the rerun containers, the witness early return and the rerun digest (V130-V133).
+The reader confirmed that (a), (b) and (c) close the gap, that the witness binding is enough, that the F0 and LL5D
+paths resolve, and that (A) is unchanged.
 
 `ReadOne.test_the_required_sets_are_the_drivers_and_the_wrappers` in `test_verify_ll5d_class.py` already failed at
 `ce221379`, before this change. It is not this PR's.
