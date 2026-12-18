@@ -1,0 +1,49 @@
+# Model spread at definition 139 (reference-free re-bind)
+
+Owner: limitation-resolver (DIR-RULING-MS139-VALIDATION-1218, condition (d)). This package authorizes nothing. Each
+smoke and submit needs its own director GO naming the launcher sha256 and the merge commit M, inside a cov2d window.
+
+## What it is
+
+The class `model spread` (6 members, pv-ladder `tasks.tsv:26-31`) is re-run at Eavail definition 139 in the
+wrapper's reference-free mode. `make_ms139.py`'s docstring is the specification. In short, each 139 row is the
+135 row of `../model-spread-b-20261211/tables/model-spread.json` with these changes:
+
+- the wrapper head is `--reference-free --definition 139` plus the eight options, and has no `--code-reference` or
+  `--class`;
+- `--npz` is `eav139-b1-run2/out/of_inputs_5d_v2.npz` and `--bkg` is `eav139-u1a/lane4/out/bkg/bkg_dump.npz`, both
+  at their `inputs-139.json` pins;
+- `--ratio` is the 2k prep's `eav139-2k-pvl139-20261215/out/prep/ratios/L-5D-PV/<vertex>.json`, at its digest in the
+  2k fetch receipt.
+
+The validation (C-SAMECODE) is the 135 model-spread run itself: `ms_genie_mec` for the four data rows and
+`ms_closure_nuwro` for the two closures. Its rerun-check is the 135 fetch's RERUN-CHECK section
+(`../model-spread-b-20261211/fetch_ms.sh`).
+
+## Two PRs (the director, 2026-12-18)
+
+1. **PR 1** contains the generator, `ms139-inputs.json` (ensemble-inputs/1, 6 entries) and
+   `rosters/model-spread-139.tsv` (ensemble-roster/1, 6 rows). There is no `validation-135.txt`, so no tables or
+   job files exist and nothing here can launch. `--check` refuses if any job file appears.
+2. **PR 2** comes after the 135 verdict. It contains the committed 135 submit fetch receipt, `validation-135.txt`
+   (one line: that receipt's directory) and the regenerated package. The diff holds only generated files. The
+   generator reads the done markers' digests from the receipt's MANIFEST. It reads each rerun-check from its FILE
+   section, whose bytes must hash to the MANIFEST digest and be a PASS ensemble-rerun/1 of the validation's product
+   against its 135 reference.
+
+## Commands
+
+    python3 -I -B make_ms139.py [--check]      # from the repository checkout
+    python3 -I -B test_ms139.py
+
+The 139 job names are `enspilotn_{main,repeat}` (submit) and `enspilotns_{main,repeat}` (smoke). The work dirs are
+`/pscratch/sd/j/josephrb/ensemble-ms139-20261218` and `…/ensemble-ms139-smoke-20261218`. The runner always runs
+the carrier's make-table step, so these jobs read `ensemble-stage-20261208` and sit on cov2d's R2-LL5D reader side
+(guard r14.3, 2026-12-18). The 139 run reads the 135 run's PW (`ensemble-ms-20261212`: its done markers and
+`rerun/`), so that PW must stay until the 139 verdict.
+
+## Constraints
+
+- **Code freeze** (ruling condition (b)): `test_ms139.py` `Freeze` pins the wrapper code set that `code_digests`
+  records. A changed byte voids the 135 validation. Lift the pin only with the director's word, after the 139 run.
+- The producer is `ee299e10` in both tables.

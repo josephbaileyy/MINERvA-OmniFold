@@ -1,0 +1,440 @@
+"""Tests of the MODEL SPREAD (B) 139 package (make_ms139.py and what it writes).
+
+    python3 -I -B test_ms139.py
+
+The expected values are re-derived here from the committed records (inputs-139.json, config-139.json, the 2k fetch
+receipt, the 135 table), not taken from make_ms139.py; the wrapper's own readers (ensemble_common.input_manifest,
+roster_row, match_input, check_receipts; ens_capture.split_run_args, argv_sha256, RunMode) judge what it wrote.
+
+Two states. PR 1 (no validation-135.txt): only the input manifest and the roster exist, and nothing can launch.
+PR 2 (the committed 135 fetch receipt named): GeneratedWithValidation builds the package from a synthetic receipt.
+It writes the files into this directory, reads them, and removes every file it created; it refuses to start if any
+job file already exists.
+"""
+import contextlib
+import copy
+import difflib
+import hashlib
+import importlib.util
+import io
+import json
+import re
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+ENS = HERE.parent
+REPO = HERE.parents[6]
+MS = ENS / "model-spread-b-20261211"
+T135 = MS / "tables/model-spread.json"
+PW135 = "/pscratch/sd/j/josephrb/ensemble-ms-20261212"
+STAGE = "/pscratch/sd/j/josephrb/"
+RECEIPT_2K = "docs/orchestration/state/v2-20261130/eavail139/binding-2k/receipts/fetch-20261218T071243Z/products.sha256"
+JOB_FILES = ("tables/model-spread-139.json", "tables/smoke-ms139.json", "tables/carrier-members.json",
+             "login_ms.sh", "fetch_ms.sh", "connect_ms.sh", "check_input_roots_f.py", "check_presubmit_f.py",
+             "check_smoke_receipt_f.py")
+sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+import ens_capture as cap  # noqa: E402
+import ensemble_common as ec  # noqa: E402
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def load_139():
+    spec = importlib.util.spec_from_file_location("make_ms139_under_test", HERE / "make_ms139.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def rows135():
+    return json.loads(T135.read_text())["attempts"]
+
+
+def expected_inputs():
+    """{npz|bkg: (path, sha256, receipt)} from inputs-139.json + config-139.json; {vertex: (path, sha256)} from
+    the 2k receipt."""
+    inp = {e["name"]: e for e in json.loads((ENS / "inputs-139-20261211/inputs-139.json").read_text())["inputs"]}
+    cfg = json.loads((REPO / "docs/orchestration/state/v2-20261130/eavail139/binding-2k/config-139.json")
+                     .read_text())["rungs"]["L-5D-PV"]
+    files = {}
+    for role in ("npz", "bkg"):
+        name = cfg[role]["path"].removeprefix(STAGE)
+        assert inp[name]["sha256"] == cfg[role]["sha256"], role
+        files[role] = (cfg[role]["path"], cfg[role]["sha256"], inp[name]["receipt"])
+    ratios = {}
+    for line in (REPO / RECEIPT_2K).read_text().splitlines():
+        digest, rel = line.split("  ")
+        ratios[Path(rel).stem] = (f"{STAGE}eav139-2k-pvl139-20261215/{rel}", digest)
+    return files, ratios
+
+
+def writer_argv_139(a, files, ratios):
+    """The 135 writer argv with its npz, bkg and ratio paths and pins replaced, computed here."""
+    w = a["cmd"][a["cmd"].index("--") + 1:]
+    vertex = Path(w[w.index("--ratio") + 1]).stem
+    new = {"--npz": files["npz"][0], "--expect-npz-sha256": files["npz"][1], "--bkg": files["bkg"][0],
+           "--expect-bkg-sha256": files["bkg"][1], "--ratio": ratios[vertex][0],
+           "--expect-ratio-sha256": ratios[vertex][1]}
+    out = list(w)
+    for k, v in new.items():
+        out[out.index(k) + 1] = v
+    return out, vertex
+
+
+class PR1State(unittest.TestCase):
+    """No validation-135.txt: the input manifest and the roster only."""
+
+    def setUp(self):
+        if (HERE / "validation-135.txt").exists():
+            self.skipTest("validation-135.txt exists (PR 2)")
+
+    def test_check_is_clean_and_nothing_can_launch(self):
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "make_ms139.py"), "--check"], capture_output=True,
+                           text=True, cwd=REPO)
+        self.assertEqual((r.returncode, r.stdout), (0, "model-spread-139: OK (no validation-135.txt: the input "
+                                                       "manifest and roster only; nothing can launch)\n"), r.stderr)
+        self.assertEqual([n for n in JOB_FILES if (HERE / n).exists()], [])
+
+    def test_a_job_file_without_validation_is_refused(self):
+        p = HERE / "login_ms.sh"
+        self.assertFalse(p.exists())
+        p.write_text("#\n")
+        try:
+            r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "make_ms139.py"), "--check"],
+                               capture_output=True, text=True, cwd=REPO)
+        finally:
+            p.unlink()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("REFUSED: no validation-135.txt, but ['login_ms.sh'] exist", r.stdout)
+
+
+class Inputs(unittest.TestCase):
+
+    def test_the_manifest_is_the_six_139_inputs_the_records_pin(self):
+        raw = (HERE / "ms139-inputs.json").read_bytes()
+        entries = ec.input_manifest(raw, "139")
+        files, ratios = expected_inputs()
+        want = {files[r][0].removeprefix(STAGE): (files[r][1], files[r][2]) for r in ("npz", "bkg")}
+        verts = sorted({writer_argv_139(a, files, ratios)[1] for a in rows135()})
+        self.assertEqual(verts, ["genie_mec", "gibuu", "nuwro", "tune_v1"])
+        want.update({ratios[v][0].removeprefix(STAGE): (ratios[v][1], RECEIPT_2K) for v in verts})
+        self.assertEqual({e["name"]: (e["sha256"], e["receipt"]) for e in entries}, want)
+        self.assertEqual(ec.check_receipts(entries, REPO), {e["name"]: e["receipt"] for e in entries})
+        with self.assertRaises(ec.Refused):
+            ec.input_manifest(raw, "135")
+
+    def test_the_2k_receipts_agree(self):
+        self.assertEqual((REPO / RECEIPT_2K).read_bytes(),
+                         (REPO / RECEIPT_2K.replace("products.sha256", "products-remote.sha256")).read_bytes())
+
+    def test_the_roster_binds_each_member_by_the_wrappers_own_digest(self):
+        raw = (HERE / "rosters/model-spread-139.tsv").read_bytes()
+        files, ratios = expected_inputs()
+        n = 0
+        for a in rows135():
+            w, _ = writer_argv_139(a, files, ratios)
+            row = ec.roster_row(raw, "139", "pvl_unfold", a["product"][:-4], cap.argv_sha256(w))
+            self.assertEqual(row["class"], "model spread")
+            n += 1
+        self.assertEqual((n, len(raw.decode().splitlines())), (6, 8))
+        with self.assertRaises(ec.Refused):        # the 135 argv is not the roster's
+            a = rows135()[0]
+            ec.roster_row(raw, "139", "pvl_unfold", a["product"][:-4], cap.argv_sha256(a["cmd"][a["cmd"].index("--") + 1:]))
+
+
+def fixture_s_out(mod, mutate=None):
+    """A 135 submit fetch's s.out as fetch_ms.sh prints it: FILE sections of the two rerun-checks, then the MANIFEST
+    with the two done markers, then end= rc=0. ``mutate(parts)`` edits the parts before they are joined."""
+    ref = {a["attempt"]: a for a in rows135()}
+    parts = {"files": [], "manifest": [], "tail": "end=2026-12-18T19:00:00Z rc=0\n", "docs": {}}
+    for att, job in (("ms_genie_mec", "64000001-111"), ("ms_closure_nuwro", "64000001-222")):
+        a = ref[att]
+        done = f"main/{att}/RUN-pvl_unfold-{a['product'][:-4]}-{job}.done"
+        db = f"done {att}\n".encode()
+        doc = {"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1, "member_set": {"missing": [], "extra": []},
+               "rows": [{"product": a["product"], "pass": True, "saved_sha256": a["reference_tape"]["sha256"]}]}
+        parts["docs"][att] = doc
+        parts["manifest"] += [[sha(db), len(db), done]]
+    if mutate:
+        mutate(parts)
+    for att, doc in parts["docs"].items():
+        rb = json.dumps(doc, indent=1).encode()
+        parts["manifest"].append([sha(rb), len(rb), f"rerun/{att}.json"])
+        parts["files"].append(f"== FILE {PW135}/rerun/{att}.json sha256={sha(rb)} bytes={len(rb)}\n{rb.decode()}\n")
+    if mutate:
+        mutate(parts)
+    return ("host=login01 start=2026-12-18T18:58:00Z\nmain job 64000001\n" + "".join(parts["files"])
+            + "== MANIFEST (every file under PW except the deploy)\n"
+            + "".join(f"{d}\t{n}\t{p}\n" for d, n, p in sorted(parts["manifest"], key=lambda r: r[2])) + parts["tail"])
+
+
+def with_fixture(mod, s_out):
+    src = "docs/orchestration/state/FIXTURE-135-fetch"
+    orig = mod.git_blob
+    vrel = mod.VALIDATION_SOURCE.relative_to(REPO).as_posix()
+
+    def git_blob(rel):
+        if rel == vrel:
+            return (src + "\n").encode()
+        if rel == src + "/s.out":
+            return s_out.encode()
+        return orig(rel)
+    mod.git_blob = git_blob
+    mod.VALIDATION_SOURCE = type("V", (), {"exists": lambda s: True, "relative_to": lambda s, r: Path(vrel),
+                                           "name": "validation-135.txt"})()
+    return mod
+
+
+class Validation(unittest.TestCase):
+    """make_ms139.validation() on synthetic receipts: what it takes, and each refusal."""
+
+    def val(self, mutate=None):
+        mod = with_fixture(load_139(), fixture_s_out(load_139(), mutate))
+        return mod.validation(rows135()), mod
+
+    def test_reads_the_done_markers_and_rerun_checks(self):
+        val, _ = self.val()
+        self.assertEqual(sorted(val), ["closure", "data"])
+        self.assertRegex(val["data"][0], re.escape(f"{PW135}/main/ms_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-")
+                         + r"64000001-111\.done$")
+        self.assertEqual(val["closure"][2], f"{PW135}/rerun/ms_closure_nuwro.json")
+        self.assertEqual(sha(b"done ms_genie_mec\n"), val["data"][1])
+
+    def refuses(self, mutate, text):
+        mod = with_fixture(load_139(), fixture_s_out(load_139(), mutate))
+        with self.assertRaises(mod.Refused) as cm:
+            mod.validation(rows135())
+        self.assertIn(text, str(cm.exception))
+
+    def test_a_fetch_that_did_not_end_rc0(self):
+        self.refuses(lambda p: p.__setitem__("tail", "end=2026-12-18T19:00:00Z rc=3\n"), "did not end rc=0")
+
+    def test_a_rerun_that_failed(self):
+        self.refuses(lambda p: p["docs"]["ms_genie_mec"].__setitem__("pass", False), "is not a PASS ensemble-rerun/1")
+
+    def test_a_rerun_against_another_reference(self):
+        self.refuses(lambda p: p["docs"]["ms_closure_nuwro"]["rows"][0].__setitem__("saved_sha256", "0" * 64),
+                     "is not a PASS ensemble-rerun/1")
+
+    def test_a_rerun_with_a_missing_member(self):
+        self.refuses(lambda p: p["docs"]["ms_genie_mec"].__setitem__("member_set", {"missing": ["x.npz"], "extra": []}),
+                     "is not a PASS ensemble-rerun/1")
+
+    def test_two_done_markers(self):
+        def two(p):
+            if not p["files"]:
+                p["manifest"].append(["a" * 64, 3, "main/ms_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-9-9.done"])
+        self.refuses(two, "2 main-pass done markers of ms_genie_mec")
+
+    def test_no_rerun_check(self):
+        self.refuses(lambda p: p["docs"].pop("ms_closure_nuwro", None), "lists no rerun/ms_closure_nuwro.json")
+
+    def test_a_file_section_whose_bytes_are_not_its_digest(self):
+        def bad(p):
+            if p["files"]:
+                p["files"][0] = p["files"][0].replace('"n_checked": 1', '"n_checked": 2')
+        self.refuses(bad, "does not hash to its digest")
+
+    def test_a_manifest_digest_no_file_section_carries(self):
+        def bad(p):
+            if p["files"]:
+                for row in p["manifest"]:
+                    if row[2] == "rerun/ms_genie_mec.json":
+                        row[0] = "b" * 64
+        self.refuses(bad, "not one FILE section of rerun/ms_genie_mec.json")
+
+
+class GeneratedWithValidation(unittest.TestCase):
+    """PR 2's build from a synthetic receipt: the files are written here, read, and removed."""
+
+    @classmethod
+    def setUpClass(cls):
+        present = [n for n in JOB_FILES if (HERE / n).exists()]
+        if present or (HERE / "validation-135.txt").exists():
+            raise unittest.SkipTest(f"job files or validation-135.txt exist: {present}")
+        mod = with_fixture(load_139(), fixture_s_out(load_139()))
+        cls.val = mod.validation(rows135())
+        created = []
+        try:
+            pending, fm_build = mod.build()
+            for p, b in pending.items():
+                if not p.exists():
+                    created.append(p)
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(b)
+            out = fm_build()
+            cls.out = {p.relative_to(HERE).as_posix(): b for p, b in {**pending, **out}.items()}
+        finally:
+            for p in created:
+                p.unlink()
+            if (HERE / "tables").exists() and not any((HERE / "tables").iterdir()):
+                (HERE / "tables").rmdir()
+        cls.table = json.loads(cls.out["tables/model-spread-139.json"])
+        cls.smoke = json.loads(cls.out["tables/smoke-ms139.json"])
+
+    def test_it_writes_the_job_files_and_leaves_none(self):
+        self.assertEqual(sorted(self.out), sorted([*JOB_FILES, "ms139-inputs.json", "rosters/model-spread-139.tsv"]))
+        self.assertEqual([n for n in JOB_FILES if (HERE / n).exists()], [])
+        self.assertEqual(self.out["ms139-inputs.json"], (HERE / "ms139-inputs.json").read_bytes())
+        self.assertEqual(self.out["rosters/model-spread-139.tsv"], (HERE / "rosters/model-spread-139.tsv").read_bytes())
+
+    def test_each_row_differs_from_its_135_row_only_where_allowed(self):
+        files, ratios = expected_inputs()
+        im, ro = HERE / "ms139-inputs.json", HERE / "rosters/model-spread-139.tsv"
+        im_rel, ro_rel = im.relative_to(REPO).as_posix(), ro.relative_to(REPO).as_posix()
+        self.assertEqual(len(self.table["attempts"]), 6)
+        for a, b in zip(rows135(), self.table["attempts"]):
+            w, v = writer_argv_139(a, files, ratios)
+            role = "closure" if "--closure" in w else "data"
+            done, dsha, rr, rsha = self.val[role]
+            head = ["{W}/nd-unfolding/ensemble/ens_pvl_unfold.py", "run", "--reference-free", "--definition", "139",
+                    "--producer-repo", "{PROD}", "--input-manifest", "{W}/" + im_rel,
+                    "--expect-input-manifest-sha256", sha(im.read_bytes()), "--validation", done,
+                    "--expect-validation-sha256", dsha, "--validation-rerun", rr, "--expect-validation-rerun-sha256",
+                    rsha, "--roster", "{W}/" + ro_rel, "--expect-roster-sha256", sha(ro.read_bytes()), "--"]
+            self.assertEqual(b["cmd"], head + w, a["attempt"])
+            self.assertEqual(b["attempt"], "ms139_" + a["attempt"].removeprefix("ms_"))
+            self.assertEqual(b["reads"], {files["npz"][0]: files["npz"][1], files["bkg"][0]: files["bkg"][1],
+                                          ratios[v][0]: ratios[v][1], done: dsha, rr: rsha})
+            self.assertEqual(b["inputs_sha256"], {im_rel: sha(im.read_bytes()), ro_rel: sha(ro.read_bytes())})
+            same = {k: v2 for k, v2 in a.items() if k not in ("attempt", "member", "cmd", "reads", "inputs_sha256",
+                                                              "note", "reference_tape")}
+            self.assertEqual({k: b[k] for k in same}, same)
+            self.assertEqual(set(b), set(a) - {"reference_tape"})
+            self.assertEqual(b["producer_commit"], "ee299e106ca0a79fc5710666a9bcb3a9587f4677")
+        self.assertEqual(self.val["data"][2], f"{PW135}/rerun/ms_genie_mec.json")
+
+    def test_the_wrapper_accepts_each_rows_head_manifest_roster_and_inputs(self):
+        for b in self.table["attempts"]:
+            cmd = [t.replace("{W}", str(REPO)).replace("{PROD}", "/P").replace("{OUT}", "/O/" + b["attempt"])
+                   for t in b["cmd"]]
+            refs, w, opts = cap.split_run_args(cmd[2:])
+            self.assertEqual((refs, opts["reference_free"], opts["definition"]), ([], True, "139"))
+            role = "closure" if "--closure" in w else "data"
+            mode = cap.RunMode(opts, refs, writer="pvl_unfold", role=role)    # parses the pinned input manifest
+            raw = cap._pinned(opts["roster"], opts["expect_roster_sha256"], "the frozen roster")
+            row = ec.roster_row(raw, "139", "pvl_unfold", b["product"][:-4], cap.argv_sha256(w))
+            self.assertEqual(row["class"], "model spread")
+            cap.check_class(row["class"], "pvl_unfold")
+            used = []
+            for opt in ("--npz", "--bkg", "--ratio"):
+                e = ec.match_input(w[w.index(opt) + 1], mode.entries)
+                self.assertEqual(e["sha256"], w[w.index("--expect-" + opt.lstrip("-") + "-sha256") + 1])
+                used.append(e)
+            self.assertEqual(len(ec.check_receipts(used, REPO)), 3)
+
+    def test_smoke_is_the_two_tune_v1_rows_in_one_wave(self):
+        self.assertEqual([a["attempt"] for a in self.smoke["attempts"]], ["ms139_tune_v1", "ms139_closure_tune_v1"])
+        self.assertEqual({a["wave"] for a in self.smoke["attempts"]}, {2})
+        by = {a["attempt"]: a for a in self.table["attempts"]}
+        for a in self.smoke["attempts"]:
+            self.assertEqual({k: v for k, v in a.items() if k != "wave"},
+                             {k: v for k, v in by[a["attempt"]].items() if k != "wave"})
+
+    def test_job_files_differ_from_the_135_packages_only_in_allowed_lines(self):
+        allow = {
+            "login_ms.sh": [r"# model-spread-139-20261218/make_ms139\.py through model-spread-b-20261211/make_ms\.py "
+                            r"and final-members-20261210/make_final_c\.py's login_src \(the period modes",
+                            r"HF=docs/.*/model-spread-139-20261218",
+                            r'TABLES_(SUBMIT|SMOKE)="docs/.*/model-spread-139-20261218/tables/(model-spread-139|'
+                            r'smoke-ms139)\.json:[0-9a-f]{64} .*"',
+                            r"  submit\) J=enspilotn; PW=\$P/ensemble-ms139-20261218; ROSTER=ms139_tune_v1,ms139_genie_mec,"
+                            r"ms139_nuwro,ms139_gibuu,ms139_closure_tune_v1,ms139_closure_nuwro",
+                            r"  smoke\) J=enspilotns; PW=\$P/ensemble-ms139-smoke-20261218; ROSTER=ms139_tune_v1,"
+                            r"ms139_closure_tune_v1",
+                            r"[0-9a-f]{64}  docs/.*/model-spread-139-20261218/(check_input_roots_f\.py|check_presubmit_f\.py|"
+                            r"tables/(carrier-members|model-spread-139|smoke-ms139)\.json)"],
+            "fetch_ms.sh": [r"# The MODEL SPREAD \(B\) 139 job's fetch .*",
+                            r"# model-spread-139-20261218/make_ms139\.py through .*",
+                            r"# \(no RERUN-CHECK: a 139 row has no reference\)\. Below, final-members':",
+                            r"  submit\) PW=/pscratch/sd/j/josephrb/ensemble-ms139-20261218 ;;",
+                            r"  smoke\) PW=/pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218 ;;"],
+            "connect_ms.sh": [r"# model-spread-139-20261218/make_ms139\.py through model-spread-b-20261211/make_ms\.py and "
+                              r"final-members-20261210/make_final_c\.py's launcher_src \(modes submit, smoke;",
+                              r"OUTROOT=/Users/josephbailey/lr-data/ensemble-ms139", r"S[LF]_SHA=[0-9a-f]{64}",
+                              r'.*\|\| index\(\$2, "/model-spread-139-20261218/tables/"\)\)\' "\$SNAP"\).*',
+                              r"      smoke\) KJ=enspilotns; KPW=/pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218; "
+                              r"KROSTER=ms139_tune_v1,ms139_closure_tune_v1",
+                              r'        KTABLES="docs/.*/model-spread-139-20261218/tables/smoke-ms139\.json:[0-9a-f]{64} docs/.*/model-spread-139-20261218/'
+                              r'tables/carrier-members\.json:[0-9a-f]{64}" ;;'],
+            "check_input_roots_f.py": [r'"""GENERATED by model-spread-139-20261218/make_ms139\.py through '
+                                       r"model-spread-b-20261211/make_ms\.py and final-members-20261210/"
+                                       r"make_final_c\.py's roots_src, from"],
+        }
+        for name, pats in allow.items():
+            old = (MS / name).read_text()
+            if name == "fetch_ms.sh":          # the 135 fetch's RERUN-CHECK section is absent here
+                k = old.index("\n# == RERUN-CHECK")
+                old = old[:k + 1] + old[old.index('\necho "== MANIFEST') + 1:]
+            new = self.out[name].decode()
+            changed = [ln[2:] for ln in difflib.ndiff(old.splitlines(), new.splitlines()) if ln[:2] in ("- ", "+ ")]
+            added = [ln[2:] for ln in difflib.ndiff(old.splitlines(), new.splitlines()) if ln[:2] == "+ "]
+            self.assertTrue(added, name)
+            self.assertEqual([ln for ln in added if not any(re.fullmatch(p, ln) for p in pats)], [], name)
+            self.assertLessEqual(len(changed), 2 * len(added) + 2, name)
+        self.assertNotIn("RERUN-CHECK\"", self.out["fetch_ms.sh"].decode())
+        self.assertNotIn("rerun-check", self.out["fetch_ms.sh"].decode())
+        for name in ("check_presubmit_f.py", "check_smoke_receipt_f.py"):
+            self.assertEqual(self.out[name], (MS / name).read_bytes())
+
+    def test_shell_syntax(self):
+        for name in ("login_ms.sh", "fetch_ms.sh", "connect_ms.sh"):
+            r = subprocess.run(["bash", "-n"], input=self.out[name], capture_output=True)
+            self.assertEqual(r.returncode, 0, (name, r.stderr))
+
+    def test_the_launcher_pins_the_login_and_fetch_it_was_built_with(self):
+        src = self.out["connect_ms.sh"].decode()
+        self.assertIn(f"\nSL_SHA={sha(self.out['login_ms.sh'])}\n", src)
+        self.assertIn(f"\nSF_SHA={sha(self.out['fetch_ms.sh'])}\n", src)
+
+    def test_no_work_dir_or_prefix_is_the_135_packages(self):
+        for name in ("login_ms.sh", "fetch_ms.sh", "connect_ms.sh"):
+            src = self.out[name].decode()
+            self.assertNotRegex(src, r"ensemble-ms-(smoke-)?20261212\b", name)
+            self.assertNotRegex(src, r"J=enspilotms?;", name)
+
+
+#: DIR-RULING-MS139-VALIDATION-1218 (b): the wrapper set frozen from the 135 run's M to the 139 run's M. C-SAMECODE
+#: refuses a 139 row unless the validation's run.code_sha256 equals this run's code_digests, so a changed byte here
+#: voids the 135 validation. Lift this pin only with the director's word, after the 139 run.
+FROZEN = {
+    "ens_capture.py": "5bd80211121a10fcd62bb0040da802c672e95a380351636064ea078900b78b1f",
+    "ensemble_common.py": "6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70",
+    "ensemble_data.py": "cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6",
+    "evw5d.py": "f6f5bbb5ea1c0c7a704dfcd64e1f214c587db1e64db3d9c9ae4e943ac01ad990",
+    "ess_capture.py": "4755681f6ba8bd5060fe6ed4902e940b71e3b641d87c978a1f8016faaec468da",
+    "ens_pvl_unfold.py": "4acaf5d7b410a4df1271b1e63ac6b11e212bd2a76f64d9da65b0e727d296ff0b",
+}
+
+
+class Freeze(unittest.TestCase):
+
+    def test_the_wrapper_code_set_is_the_frozen_one(self):
+        got = cap.code_digests({"ens_pvl_unfold.py": (REPO / "nd-unfolding/ensemble/ens_pvl_unfold.py").resolve()})
+        self.assertEqual(got, FROZEN)
+
+    def test_both_tables_pin_the_producer(self):
+        for a in rows135():
+            self.assertEqual(a["producer_commit"], "ee299e106ca0a79fc5710666a9bcb3a9587f4677")
+        src = (HERE / "make_ms139.py").read_text()
+        self.assertNotIn("producer_commit=", src)      # the 139 rows carry the 135 row's producer, never another
+
+
+class CheckMode(unittest.TestCase):
+
+    def test_check_writes_nothing(self):
+        before = {p: p.read_bytes() for p in HERE.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+        with contextlib.redirect_stdout(io.StringIO()):
+            load_139().main(["--check"])
+        self.assertEqual({p: p.read_bytes() for p in HERE.rglob("*") if p.is_file() and "__pycache__" not in p.parts},
+                         before)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
