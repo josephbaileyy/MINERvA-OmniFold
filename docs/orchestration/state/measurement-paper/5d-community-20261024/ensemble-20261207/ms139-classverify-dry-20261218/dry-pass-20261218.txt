@@ -1,0 +1,24 @@
+PASS     pin roster sha256: eb57f824e6513c7a
+PASS     pin inputs sha256: 1d83247709485026
+PASS     CLI --kind B, no manifest yet: refuses only at the manifest read: rc=2 | REFUSED: Refused: the manifest /tmp/claude-1000/s/768582841480/scratchpad/ms139/nomanifest.tsv is 2f73349cfc4630255319c6c8dfc1b46a8996ace9d14d8e07563b165915918ec2, not 0000000000000000000000000000000000000000000000000000000000000000
+PASS     C-PINS roster at its tracked blob (read_tracked): one stage-0 index entry, blob = bytes
+PASS     roster form + one row per (def,writer,stem) (roster_row x rows): 6 members: ['L-5D-PV_e_closure_nuwro.npz', 'L-5D-PV_e_closure_tune_v1.npz', 'L-5D-PV_e_genie_mec.npz', 'L-5D-PV_e_gibuu.npz', 'L-5D-PV_e_nuwro.npz', 'L-5D-PV_e_tune_v1.npz']
+INFO     release-roster overlap (stems shared with the 135 release; (B) keeps 135 stems by ruling): 6/6 stems are 135 release products: ['L-5D-PV_e_closure_nuwro.npz', 'L-5D-PV_e_closure_tune_v1.npz', 'L-5D-PV_e_genie_mec.npz', 'L-5D-PV_e_gibuu.npz', 'L-5D-PV_e_nuwro.npz', 'L-5D-PV_e_tune_v1.npz']
+PASS     roster_139() end to end: 
+   kind of 'model spread' in the declaration: B
+PASS     input_manifest(raw,'139'): 6 entries
+PASS     check_receipts (receipt tracked + contains sha): {'eav139-b1-run2/out/of_inputs_5d_v2.npz': 'docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt', 'eav139-u1a/lane4/out/bkg/bkg_dump.npz': 'docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206/npz.manifest.txt', 'eav139-2k
+PASS     receipt (indep) of_inputs_5d_v2.npz: tracked=True sha-in-text=True
+PASS     receipt (indep) bkg_dump.npz: tracked=True sha-in-text=True
+PASS     receipt (indep) genie_mec.json: tracked=True sha-in-text=True
+PASS     receipt (indep) gibuu.json: tracked=True sha-in-text=True
+PASS     receipt (indep) nuwro.json: tracked=True sha-in-text=True
+PASS     receipt (indep) tune_v1.json: tracked=True sha-in-text=True
+PASS     task_argv_sha256 L-5D-PV_e_tune_v1: got 07532305cd4edff7 roster 07532305cd4edff7
+PASS     task_argv_sha256 L-5D-PV_e_genie_mec: got fc17d72c468c9e99 roster fc17d72c468c9e99
+PASS     task_argv_sha256 L-5D-PV_e_nuwro: got af0fb7fb77371cc8 roster af0fb7fb77371cc8
+PASS     task_argv_sha256 L-5D-PV_e_gibuu: got 2b7f7e9fa61e61c4 roster 2b7f7e9fa61e61c4
+PASS     task_argv_sha256 L-5D-PV_e_closure_tune_v1: got a2aa4f9808ab4e58 roster a2aa4f9808ab4e58
+PASS     task_argv_sha256 L-5D-PV_e_closure_nuwro: got 3fccff1546a57a3e roster 3fccff1546a57a3e
+PASS     roster stems == 135 table products: roster 6, table 6, extra []
+SUMMARY {'INFO': 1, 'PASS': 21}
