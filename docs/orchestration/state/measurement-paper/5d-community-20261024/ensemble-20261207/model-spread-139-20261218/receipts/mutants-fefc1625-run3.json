@@ -1,0 +1,521 @@
+{
+ "schema": "model-spread-139-mutation/1",
+ "head": "fefc1625ed27a103714db0fffd4248a8b25bca26",
+ "names": null,
+ "harness_sha256": "e6954eb2fcf27b26df3d89d477b1624be4258a15f3458369800da979462750a6",
+ "files": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/make_ms.py": "34fcfe2334f9126a4e11a27a87c6f30e778a0ed753fbddf055f80a7827496afb",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/test_ms.py": "c406ca32ccb40658d2d8313ca6f6569ea9d519153c83a16e88e3019ef39ab374",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/fetch_ms.sh": "820cd60c8915d3a6f7b0f5d2a9564a151b7554323d4f2cec2f386f510e5bcb04",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/make_ms139.py": "133cb35df55f1aca6584be2268fb049e0796249d2baac6e99ee73d88c1c97d5c",
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/test_ms139.py": "571c3a73f339f0960f461c0dfe582e9b834a36246a06c1289301cd5a7ec58ec5"
+ },
+ "baseline": {
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/test_ms139.py": {
+   "rc": 0,
+   "tests": 69,
+   "not_ok": [],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 69 tests in 2.066s",
+    "",
+    "OK"
+   ]
+  },
+  "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/test_ms.py": {
+   "rc": 0,
+   "tests": 51,
+   "not_ok": [],
+   "skipped_allowed": [],
+   "tail": [
+    "Ran 51 tests in 11.815s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "mutants": [
+  {
+   "target": "ms_sh",
+   "name": "RR_ONE_FIXED_DIR",
+   "test": "test_a_second_fetch_recomputes_into_a_new_dir_and_leaves_the_first",
+   "verdict": "killed",
+   "why": "test_a_second_fetch_recomputes_into_a_new_dir_and_leaves_the_first FAIL (+1 more)"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_LINK_FOLLOWED",
+   "test": "test_a_rerun_link_is_a_fetch_error_and_nothing_runs",
+   "verdict": "killed",
+   "why": "test_a_rerun_link_is_a_fetch_error_and_nothing_runs FAIL"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_NO_PRODUCT_CHECK",
+   "test": "test_an_attempt_without_its_product_is_skipped",
+   "verdict": "killed",
+   "why": "test_an_attempt_without_its_product_is_skipped FAIL (+1 more)"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_SAVED_ROOT",
+   "test": "test_smoke_rerun_passes_and_prints_each_record",
+   "verdict": "killed",
+   "why": "test_smoke_rerun_passes_and_prints_each_record FAIL (+6 more)"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_MANIFEST_NO_DIGEST",
+   "test": "test_smoke_rerun_passes_and_prints_each_record",
+   "verdict": "killed",
+   "why": "test_smoke_rerun_passes_and_prints_each_record FAIL (+6 more)"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_NOT_SHOWN",
+   "test": "test_smoke_rerun_passes_and_prints_each_record",
+   "verdict": "killed",
+   "why": "test_smoke_rerun_passes_and_prints_each_record FAIL"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_DONE_NOT_SHOWN",
+   "test": "test_smoke_rerun_passes_and_prints_each_record",
+   "verdict": "killed",
+   "why": "test_smoke_rerun_passes_and_prints_each_record FAIL (+1 more)"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_RECORD_NOT_SHOWN",
+   "test": "test_smoke_rerun_passes_and_prints_each_record",
+   "verdict": "SURVIVED",
+   "why": "every test passed"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_EMPTY_RECORD_OK",
+   "test": "test_an_empty_record_is_a_fetch_error",
+   "verdict": "killed",
+   "why": "test_an_empty_record_is_a_fetch_error FAIL"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_NO_RECORD_OK",
+   "test": "test_a_verdict_rc_without_a_record_is_a_fetch_error",
+   "verdict": "killed",
+   "why": "test_a_verdict_rc_without_a_record_is_a_fetch_error FAIL (+1 more)"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_COLLISION_REUSED",
+   "test": "test_a_same_second_collision_fails_closed",
+   "verdict": "killed",
+   "why": "test_a_same_second_collision_fails_closed FAIL"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_SMOKE_ARM_ROWS",
+   "test": "test_the_block_holds_each_kinds_rows_from_its_table",
+   "verdict": "killed",
+   "why": "test_the_block_holds_each_kinds_rows_from_its_table FAIL (+7 more)"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_FAIL_IS_ERROR",
+   "test": "test_a_product_that_differs_is_a_failed_rerun_not_a_fetch_error",
+   "verdict": "killed",
+   "why": "test_a_product_that_differs_is_a_failed_rerun_not_a_fetch_error FAIL (+2 more)"
+  },
+  {
+   "target": "ms_sh",
+   "name": "RR_INCOMPLETE_OK",
+   "test": "test_a_comparison_that_did_not_complete_is_a_fetch_error",
+   "verdict": "killed",
+   "why": "test_a_comparison_that_did_not_complete_is_a_fetch_error FAIL"
+  },
+  {
+   "target": "ms",
+   "name": "ROWS_ANY_REFERENCE",
+   "test": "test_a_reference_of_another_product_is_refused",
+   "verdict": "killed",
+   "why": "test_a_reference_of_another_product_is_refused FAIL"
+  },
+  {
+   "target": "ms",
+   "name": "ROWS_ANY_DIGEST",
+   "test": "test_a_reference_digest_that_is_not_a_sha256",
+   "verdict": "killed",
+   "why": "test_a_reference_digest_that_is_not_a_sha256 FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "P_NO_CONSUME",
+   "test": "test_a_printed_log_holding_fetch_lines_is_consumed_whole",
+   "verdict": "killed",
+   "why": "test_a_printed_log_holding_fetch_lines_is_consumed_whole FAIL (+38 more)"
+  },
+  {
+   "target": "m139",
+   "name": "P_SIZE_OFF",
+   "test": "test_a_file_section_shorter_than_its_declared_size",
+   "verdict": "killed",
+   "why": "test_a_file_section_shorter_than_its_declared_size FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "P_MALFORMED_OK",
+   "test": "test_a_malformed_file_header",
+   "verdict": "killed",
+   "why": "test_a_malformed_file_header FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_RC_ANY",
+   "test": "test_a_fetch_that_did_not_end_rc0",
+   "verdict": "killed",
+   "why": "test_a_fetch_that_did_not_end_rc0 FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_JOBS_ANYWHERE",
+   "test": "test_a_main_job_line_inside_a_tail_is_not_the_fetchs",
+   "verdict": "killed",
+   "why": "test_a_main_job_line_inside_a_tail_is_not_the_fetchs FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_ONE_STAMP_OFF",
+   "test": "test_two_rerun_check_sections",
+   "verdict": "killed",
+   "why": "test_two_rerun_check_sections FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_STAMP_ANY_TIME",
+   "test": "test_a_rerun_dir_of_an_earlier_fetch",
+   "verdict": "killed",
+   "why": "test_a_rerun_dir_of_an_earlier_fetch FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_RC_LINES_OFF",
+   "test": "test_a_failed_rerun_line_beside_pass_evidence",
+   "verdict": "killed",
+   "why": "test_a_failed_rerun_line_beside_pass_evidence FAIL (+1 more)"
+  },
+  {
+   "target": "m139",
+   "name": "V_PASS_OFF",
+   "test": "test_a_rerun_that_failed",
+   "verdict": "killed",
+   "why": "test_a_rerun_that_failed FAIL (+1 more)"
+  },
+  {
+   "target": "m139",
+   "name": "V_NCHECKED_OFF",
+   "test": "test_a_rerun_that_checked_nothing",
+   "verdict": "killed",
+   "why": "test_a_rerun_that_checked_nothing FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_MEMBERSET_OFF",
+   "test": "test_a_rerun_with_a_missing_member",
+   "verdict": "killed",
+   "why": "test_a_rerun_with_a_missing_member FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_SAVED_OFF",
+   "test": "test_a_rerun_against_another_reference",
+   "verdict": "killed",
+   "why": "test_a_rerun_against_another_reference FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_REMADE_OFF",
+   "test": "test_a_rerun_of_another_product_than_the_listed_one",
+   "verdict": "killed",
+   "why": "test_a_rerun_of_another_product_than_the_listed_one FAIL (+1 more)"
+  },
+  {
+   "target": "m139",
+   "name": "V_MEMBERS_OFF",
+   "test": "test_a_rerun_whose_members_differ",
+   "verdict": "killed",
+   "why": "test_a_rerun_whose_members_differ FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_META_OFF",
+   "test": "test_a_rerun_whose_meta_differs",
+   "verdict": "killed",
+   "why": "test_a_rerun_whose_meta_differs FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_PRESENCE_OFF",
+   "test": "test_a_rerun_whose_per_run_presence_differs",
+   "verdict": "killed",
+   "why": "test_a_rerun_whose_per_run_presence_differs FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_ARRAYS_OFF",
+   "test": "test_a_rerun_whose_array_differs",
+   "verdict": "killed",
+   "why": "test_a_rerun_whose_array_differs FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_ARRAYS_EMPTY_OK",
+   "test": "test_a_rerun_that_compared_no_array",
+   "verdict": "killed",
+   "why": "test_a_rerun_that_compared_no_array FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_PATHS_OFF",
+   "test": "test_a_rerun_whose_path_content_failed",
+   "verdict": "killed",
+   "why": "test_a_rerun_whose_path_content_failed FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_A3_OFF",
+   "test": "test_a_rerun_without_a_comparator_record",
+   "verdict": "killed",
+   "why": "test_a_rerun_without_a_comparator_record FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_PINS_PAIR_OK",
+   "test": "test_a_rerun_that_accepted_a_pins_relocation",
+   "verdict": "killed",
+   "why": "test_a_rerun_that_accepted_a_pins_relocation FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_A3_RULES_OFF",
+   "test": "test_a_rerun_whose_comparator_rule_failed",
+   "verdict": "killed",
+   "why": "test_a_rerun_whose_comparator_rule_failed FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_CBIND_VALIDATIONS_ONLY",
+   "test": "test_a_non_validation_row_that_did_not_reproduce",
+   "verdict": "killed",
+   "why": "test_a_non_validation_row_that_did_not_reproduce FAIL (+14 more)"
+  },
+  {
+   "target": "m139",
+   "name": "V_NO_RERUN_SKIPPED",
+   "test": "test_a_non_validation_row_without_a_rerun_check",
+   "verdict": "killed",
+   "why": "test_a_non_validation_row_without_a_rerun_check FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_HASH_OFF",
+   "test": "test_a_file_section_whose_bytes_are_not_its_digest",
+   "verdict": "killed",
+   "why": "test_a_file_section_whose_bytes_are_not_its_digest FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_HEADER_ANY_DIGEST",
+   "test": "test_a_file_header_digest_that_is_not_the_manifests",
+   "verdict": "killed",
+   "why": "test_a_file_header_digest_that_is_not_the_manifests FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_DONE_AT_LEAST_ONE",
+   "test": "test_two_done_markers",
+   "verdict": "killed",
+   "why": "test_two_done_markers FAIL (+1 more)"
+  },
+  {
+   "target": "m139",
+   "name": "V_DONE_ANOTHER_BESIDE",
+   "test": "test_a_done_marker_beside_another_main_marker",
+   "verdict": "killed",
+   "why": "test_a_done_marker_beside_another_main_marker FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_DONE_ANY_JOB",
+   "test": "test_a_done_marker_of_the_repeat_job",
+   "verdict": "killed",
+   "why": "test_a_done_marker_of_the_repeat_job FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_DONE_ANY_PASS",
+   "test": "test_a_repeat_pass_done_marker_is_not_the_validation",
+   "verdict": "killed",
+   "why": "test_a_repeat_pass_done_marker_is_not_the_validation FAIL (+14 more)"
+  },
+  {
+   "target": "m139",
+   "name": "V_MARKER_VERDICT_OFF",
+   "test": "test_a_done_marker_whose_verdict_is_fail",
+   "verdict": "killed",
+   "why": "test_a_done_marker_whose_verdict_is_fail FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_MARKER_RUNREC_OFF",
+   "test": "test_a_done_marker_naming_another_run_record",
+   "verdict": "killed",
+   "why": "test_a_done_marker_naming_another_run_record FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_MARKER_PRODUCT_OFF",
+   "test": "test_a_done_marker_of_another_product",
+   "verdict": "killed",
+   "why": "test_a_done_marker_of_another_product FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_MARKER_RECORD_OFF",
+   "test": "test_a_done_marker_of_another_run_record",
+   "verdict": "killed",
+   "why": "test_a_done_marker_of_another_run_record FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_RECORD_DIGEST_NONE_OK",
+   "test": "test_a_done_marker_and_manifest_without_the_record_digest",
+   "verdict": "killed",
+   "why": "test_a_done_marker_and_manifest_without_the_record_digest FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_RECORD_JOB_OFF",
+   "test": "test_a_run_record_of_the_repeat_job",
+   "verdict": "killed",
+   "why": "test_a_run_record_of_the_repeat_job FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_RECORD_VERDICT_OFF",
+   "test": "test_a_run_record_whose_verdict_is_fail",
+   "verdict": "killed",
+   "why": "test_a_run_record_whose_verdict_is_fail FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "V_RECORD_NOT_READ",
+   "test": "test_a_run_record_not_printed",
+   "verdict": "killed",
+   "why": "test_a_run_record_not_printed FAIL (+2 more)"
+  },
+  {
+   "target": "m139",
+   "name": "ROLE_ALWAYS_DATA",
+   "test": "test_each_row_differs_from_its_135_row_only_where_allowed",
+   "verdict": "killed",
+   "why": "test_each_row_differs_from_its_135_row_only_where_allowed FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "NPZ_NOT_REBOUND",
+   "test": "test_each_row_differs_from_its_135_row_only_where_allowed",
+   "verdict": "killed",
+   "why": "test_each_row_differs_from_its_135_row_only_where_allowed FAIL (+2 more)"
+  },
+  {
+   "target": "m139",
+   "name": "READS_KEEP_135",
+   "test": "test_each_row_differs_from_its_135_row_only_where_allowed",
+   "verdict": "killed",
+   "why": "test_each_row_differs_from_its_135_row_only_where_allowed FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "NO_INPUTS_REHASH",
+   "test": "test_each_row_differs_from_its_135_row_only_where_allowed",
+   "verdict": "killed",
+   "why": "test_each_row_differs_from_its_135_row_only_where_allowed FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "HEAD_ANY_REFERENCE",
+   "test": "test_a_135_row_whose_reference_is_another_product",
+   "verdict": "killed",
+   "why": "test_a_135_row_whose_reference_is_another_product FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "READ_PIN_OFF",
+   "test": "test_a_135_row_whose_read_is_not_at_its_pin",
+   "verdict": "killed",
+   "why": "test_a_135_row_whose_read_is_not_at_its_pin FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "EQ_FORM_OFF",
+   "test": "test_a_135_row_with_a_second_input_in_the_equals_form",
+   "verdict": "killed",
+   "why": "test_a_135_row_with_a_second_input_in_the_equals_form FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "PIN_TWICE_OFF",
+   "test": "test_a_135_row_naming_an_input_digest_twice",
+   "verdict": "killed",
+   "why": "test_a_135_row_naming_an_input_digest_twice FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "SMOKE_WAVE_3",
+   "test": "test_smoke_is_the_two_tune_v1_rows_in_one_wave",
+   "verdict": "killed",
+   "why": "test_smoke_is_the_two_tune_v1_rows_in_one_wave FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "PW_OVERLAP_OFF",
+   "test": "test_a_work_dir_of_the_135_package",
+   "verdict": "killed",
+   "why": "test_a_work_dir_of_the_135_package FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "CONFIG_CROSSCHECK_OFF",
+   "test": "test_a_config_that_names_another_npz_digest",
+   "verdict": "killed",
+   "why": "test_a_config_that_names_another_npz_digest FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "RECEIPTS_AGREE_OFF",
+   "test": "test_ratio_receipts_that_differ",
+   "verdict": "killed",
+   "why": "test_ratio_receipts_that_differ FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "MANIFEST_ALL_RATIOS",
+   "test": "test_check_is_clean_and_nothing_can_launch",
+   "verdict": "killed",
+   "why": "test_check_is_clean_and_nothing_can_launch FAIL"
+  },
+  {
+   "target": "m139",
+   "name": "NO_LAUNCH_GUARD",
+   "test": "test_a_job_file_without_validation_is_refused",
+   "verdict": "killed",
+   "why": "test_a_job_file_without_validation_is_refused FAIL"
+  }
+ ],
+ "allowed_skips": [],
+ "clone_clean_after": true,
+ "summary": {
+  "mutants": 68,
+  "killed": 67
+ }
+}

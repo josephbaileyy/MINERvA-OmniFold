@@ -38,6 +38,9 @@ BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundEr
                     re.M)
 TARGETS = {"ms": (f"{MSD}/make_ms.py", f"{MSD}/test_ms.py"),
            "ms_sh": (f"{MSD}/fetch_ms.sh", f"{MSD}/test_ms.py"),
+           # the same fetch, judged by test_ms139's RealFetch: make_ms139.validation() on what it really prints
+           # (mutant run 3 at fefc1625: the fetch printed each run record twice, and the validator refused it)
+           "ms_sh139": (f"{MSD}/fetch_ms.sh", f"{D139}/test_ms139.py"),
            "m139": (f"{D139}/make_ms139.py", f"{D139}/test_ms139.py")}
 WRAPPER = r"""
 import json, sys, unittest
@@ -76,10 +79,20 @@ M = [
     ("ms_sh", "RR_NOT_SHOWN", 'for f in "$RD"/*; do { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"; done; fi',
      'for f in "$RD"/*; do { [ -e "$f" ] || [ -L "$f" ]; } && :; done; fi', "test_smoke_rerun_passes_and_prints_each_record"),
     ("ms_sh", "RR_DONE_NOT_SHOWN",
-     '    for f in "$PW/main/$a"/RUN-*.done "$PW/main/$a"/ensemble-union/RUN-*.json; do { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"; done\n',
+     '    for f in "$PW/main/$a"/RUN-*.done; do { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"; done\n',
      "", "test_smoke_rerun_passes_and_prints_each_record"),
-    ("ms_sh", "RR_RECORD_NOT_SHOWN", ' "$PW/main/$a"/ensemble-union/RUN-*.json; do', "; do",
+    # the run record is printed ONCE, by the per-attempt loop (mutant run 3: the old RERUN-CHECK print was its second)
+    ("ms_sh", "RR_RECORD_NOT_SHOWN", ' "$d"ensemble-union/RUN-*.json "$d"ensemble-union/STOP-*.json', ' "$d"ensemble-union/STOP-*.json',
      "test_smoke_rerun_passes_and_prints_each_record"),
+    ("ms_sh", "RR_RECORD_TWICE", '    for f in "$PW/main/$a"/RUN-*.done; do',
+     '    for f in "$PW/main/$a"/RUN-*.done "$PW/main/$a"/ensemble-union/RUN-*.json; do',
+     "test_smoke_rerun_passes_and_prints_each_record"),
+    ("ms_sh139", "RR_RECORD_TWICE_E2E", '    for f in "$PW/main/$a"/RUN-*.done; do',
+     '    for f in "$PW/main/$a"/RUN-*.done "$PW/main/$a"/ensemble-union/RUN-*.json; do',
+     "test_the_real_fetch_of_a_good_135_run_is_accepted"),
+    ("ms_sh139", "RR_DONE_NOT_SHOWN_E2E",
+     '    for f in "$PW/main/$a"/RUN-*.done; do { [ -e "$f" ] || [ -L "$f" ]; } && show "$f"; done\n',
+     "", "test_the_real_fetch_of_a_good_135_run_is_accepted"),
     ("ms_sh", "RR_EMPTY_RECORD_OK", ' && [ -s "$RD/$a.json" ]', "", "test_an_empty_record_is_a_fetch_error"),
     ("ms_sh", "RR_NO_RECORD_OK", '|| fail "rerun $a rc=$r left no record" ;;', "|| : ;;",
      "test_a_verdict_rc_without_a_record_is_a_fetch_error"),
@@ -144,6 +157,8 @@ M = [
      "test_a_file_section_whose_bytes_are_not_its_digest"),
     ("m139", "V_HEADER_ANY_DIGEST", "    if [(d, n) for d, n, _ in secs] != [(digest, size)]:\n", "    if len(secs) != 1:\n",
      "test_a_file_header_digest_that_is_not_the_manifests"),
+    ("m139", "V_SECTIONS_TWICE_OK", "    if [(d, n) for d, n, _ in secs] != [(digest, size)]:\n",
+     "    if not secs or {(d, n) for d, n, _ in secs} != {(digest, size)}:\n", "test_a_run_record_printed_twice"),
     ("m139", "V_DONE_AT_LEAST_ONE",
      '        if len(done) != 1 or len([p for p in manifest if p.startswith(pre) and p.endswith(".done")]) != 1:\n',
      "        if len(done) < 1:\n", "test_two_done_markers"),

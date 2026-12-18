@@ -226,10 +226,13 @@ class InputRefusals(unittest.TestCase):
 
 
 def receipt_model():
-    """A 135 submit fetch as data, rendered by ``render`` in fetch_ms.sh's order: the header (main and repeat job), a
-    TAIL, then the RERUN-CHECK section (per row: its done marker and run record FILE sections, then its ``rerun <att>
-    rc=`` line; then each rerun record's FILE section), then the MANIFEST and end=. Every row has all of them
-    (C-BIND-CLASS). Records are written WITHOUT a final newline unless ``nl`` (read r2, B1)."""
+    """A 135 submit fetch as data, rendered by ``render`` in fetch_ms.sh's order: the header (main and repeat job), the
+    per-attempt FILE sections (each row's run record, printed ONCE, there: fetch_ms.sh:78), a TAIL, then the
+    RERUN-CHECK section (per row: its done marker FILE section, then its ``rerun <att> rc=`` line; then each rerun
+    record's FILE section), then the MANIFEST and end=. Every row has all of them (C-BIND-CLASS). Records are written
+    WITHOUT a final newline unless ``nl`` (read r2, B1). Mutant run 3 at fefc1625 found this model printing the run
+    record in the RERUN-CHECK section only, where the real fetch printed it twice: ``RealFetch`` now feeds the
+    validator what the REAL fetch prints, so the model cannot drift from it unseen."""
     model = {"job": "64000001", "repeat_job": "64000002", "stamp": "20261218T190000Z",
              "start": "2026-12-18T18:58:00Z", "end": "2026-12-18T19:00:00Z", "rc": "0", "nl": False,
              "rows": {}, "extra": [], "logs": [], "tail_lines": [], "edit": None}
@@ -266,6 +269,9 @@ def render(model):
     for path, b in model["logs"]:
         manifest.append([sha(b), len(b), path])
         lines.append(file_text(f"{PW135}/{path}", b))
+    for att, r in model["rows"].items():          # the per-attempt loop's run record (fetch_ms.sh:78)
+        rb = (json.dumps(r["run"], indent=1) + nl).encode()
+        lines += [file_text(f"{PW135}/main/{att}/{r['record']}", rb)] * int(r.get("run_printed", 1))
     lines += [ln + "\n" for ln in model["tail_lines"]]
     for att, r in model["rows"].items():
         manifest.append([r["product_sha"], 99, f"main/{att}/{r['product']}"])
@@ -278,8 +284,6 @@ def render(model):
             mb = (json.dumps(mk, indent=1) + nl).encode()
             manifest.append([sha(mb), len(mb), f"main/{att}/{r['done']}"])
             files.append(file_text(f"{PW135}/main/{att}/{r['done']}", mb))
-        if r.get("run_printed", True):
-            files.append(file_text(f"{PW135}/main/{att}/{r['record']}", rb))
         if r["rc_line"] is not None:
             files.append(r["rc_line"] + "\n")
     for att, r in model["rows"].items():
@@ -539,6 +543,10 @@ class Validation(unittest.TestCase):
     def test_a_run_record_not_printed(self):
         self.refuses(self.set("ms_closure_nuwro", "run_printed", False), "not one FILE section of main/ms_closure_nuwro/ensemble-union/")
 
+    def test_a_run_record_printed_twice(self):
+        """Two sections of one path are refused, so the fetch must print each record ONCE (test_ms's smoke test)."""
+        self.refuses(self.set("ms_closure_nuwro", "run_printed", 2), "not one FILE section of main/ms_closure_nuwro/ensemble-union/")
+
 
 class GeneratedWithValidation(unittest.TestCase):
     """PR 2's build from a synthetic receipt: the files are written here, read, and removed."""
@@ -723,6 +731,75 @@ class Freeze(unittest.TestCase):
             self.assertEqual(a["producer_commit"], "ee299e106ca0a79fc5710666a9bcb3a9587f4677")
         src = (HERE / "make_ms139.py").read_text()
         self.assertNotIn("producer_commit=", src)      # the 139 rows carry the 135 row's producer, never another
+
+
+@unittest.skipUnless(Path("/home/agent/miniconda3/bin/python3").exists(), "needs the fleet's numpy interpreter")
+class RealFetch(unittest.TestCase):
+    """validation() on what the REAL fetch_ms.sh prints (mutant run 3 at fefc1625: RR_RECORD_NOT_SHOWN survived
+    because the fetch printed each run record twice, and this file's hand-rendered model once). A fake 135 submit PW
+    from test_ms.RerunFetch.make_pw (the fetch with only its PW, interpreter and wrapper root rewritten; the real
+    ``ens_pvl_unfold.py rerun-check``), whose attempts hold what the producer ``ens_capture.finish_run`` writes: the
+    run record, SHA256SUMS and done marker, beside a ``<stem>.union.npz`` side file, as a real pvl_unfold attempt
+    (final-members-run-20261211/fetch-20261211T094714Z). Only the references are this fixture's: its tapes are
+    synthetic, so each row's reference digest is its staged tape's."""
+
+    def fetched(self):
+        spec = importlib.util.spec_from_file_location("test_ms_for_139", MS / "test_ms.py")
+        tm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tm)
+        rf = tm.RerunFetch("test_submit_reruns_all_six")
+        self.addCleanup(rf.doCleanups)
+        pw, script = rf.make_pw("submit")
+        rows = copy.deepcopy(rows135())
+        saved = pw / "refs/pscratch/sd/j/josephrb/pv-ladder-20261024/products"
+        job = "64000001"
+        (pw / "main.jobid").write_text(job + "\n")
+        (pw / "repeat.jobid").write_text("64000002\n")
+        for i, a in enumerate(rows):
+            a["reference_tape"]["sha256"] = sha((saved / a["product"]).read_bytes())
+            where, stem = pw / "main" / a["attempt"], a["product"][:-4]
+            (where / "ensemble-union").mkdir()
+            side = where / "ensemble-union" / f"{stem}.union.npz"
+            side.write_bytes(b"side " + stem.encode())
+            rec = {"schema": "ensemble-run/1", "writer": "pvl_unfold", "slurm_job": job, "complete": {"pass": True},
+                   "side_files": [{"product": a["product"], "product_sha256": sha((where / a["product"]).read_bytes()),
+                                   "side": side.name, "side_sha256": sha(side.read_bytes()), "stem": stem}]}
+            self.assertTrue(cap.finish_run(where, f"RUN-pvl_unfold-{stem}-{job}-{100 + i}.json", rec, True, [a["product"]]))
+        stub = pw.parent / "bin"
+        stub.mkdir()
+        (stub / "sacct").write_text("#!/bin/bash\necho 'JobID|JobName|State'\n")
+        (stub / "sacct").chmod(0o755)
+        r = rf.fetch(script, "submit", path=f"{stub}:/usr/bin:/bin")
+        self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-2000:])
+        self.assertNotIn("FETCH-ERROR", r.stdout)
+        mod = with_fixture(load_139(), r.stdout)
+        mod.PW135 = str(pw)
+        return mod, rows, pw, r.stdout
+
+    def test_the_real_fetch_of_a_good_135_run_is_accepted(self):
+        mod, rows, pw, out = self.fetched()
+        try:
+            val = mod.validation(rows)
+        except mod.Refused as exc:
+            self.fail(f"the real fetch of a good 135 run was refused: {exc}")
+        self.assertEqual(sorted(val), ["closure", "data"])
+        for role, att in mod.VALIDATION.items():
+            done, dsha, rr, rsha = val[role]
+            self.assertRegex(done, rf"^{re.escape(str(pw))}/main/{att}/RUN-pvl_unfold-\S+-64000001-[0-9]+\.done$")
+            self.assertEqual(dsha, sha(Path(done).read_bytes()))
+            self.assertRegex(rr, rf"^{re.escape(str(pw))}/rerun/[0-9]{{8}}T[0-9]{{6}}Z/{att}\.json$")
+            self.assertEqual(rsha, sha(Path(rr).read_bytes()))
+        for a in rows:                      # each record of every row: ONE FILE section in the real fetch
+            for f in (pw / "main" / a["attempt"]).rglob("RUN-*"):
+                if f.suffix in (".json", ".done"):
+                    self.assertEqual(out.count(f"== FILE {f} sha256="), 1, f)
+
+    def test_the_real_fetch_of_a_run_whose_rerun_differs_is_refused(self):
+        mod, rows, pw, out = self.fetched()
+        rows[0]["reference_tape"]["sha256"] = "0" * 64     # the rerun compared against a reference that is not the row's
+        with self.assertRaises(mod.Refused) as cm:
+            mod.validation(rows)
+        self.assertIn(f"is not a PASS ensemble-rerun/1 of the listed main/{rows[0]['attempt']}/", str(cm.exception))
 
 
 class CheckMode(unittest.TestCase):

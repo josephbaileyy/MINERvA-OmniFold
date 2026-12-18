@@ -38,7 +38,11 @@ The validation (C-SAMECODE) is the 135 model-spread run itself: `ms_genie_mec` f
    minus PER_RUN, path content and comparator rules passed, no pins relocation. Each validation's done marker is
    the one main-pass marker of the `main job`. It is printed, ensemble-capture/1 and PASS, of the MANIFEST's
    product. Its run record is printed too, at the marker's and the MANIFEST's digest, and is a PASS of that same
-   Slurm job. A rerun that did not complete, or left an empty record, makes the fetch end rc 3.
+   Slurm job. A rerun that did not complete, or left an empty record, makes the fetch end rc 3. Every file has
+   exactly one FILE section: the fetch prints the run record once, in its per-attempt loop, and the done marker
+   once, in the RERUN-CHECK section. `RealFetch` in `test_ms139.py` runs the real `fetch_ms.sh` on a fake 135 PW
+   whose attempts were written by `ens_capture.finish_run`, and the generator must accept what that fetch prints.
+   (Mutant run 3 at `fefc1625` found the run record printed twice, which the generator refused.)
 
 ## Commands
 

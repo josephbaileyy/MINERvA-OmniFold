@@ -555,8 +555,11 @@ class RerunFetch(unittest.TestCase):
             sha = hashlib.sha256((rd / f"{a}.json").read_bytes()).hexdigest()
             self.assertIn(f"== FILE {rd}/{a}.json sha256={sha} ", r.stdout)
             self.assertRegex(r.stdout, re.escape(f"{sha}\t") + r"[0-9]+\t" + re.escape(f"rerun/{st}/{a}.json") + "\n")
+            # each printed ONCE (MS139 PR1 mutant run 3: the per-attempt loop already printed the run record, and a
+            # second FILE section of one path is refused by make_ms139's one-section reader)
             for dm in (pw / "main" / a / f"RUN-pvl_unfold-x-1-{len(a)}.done",
-                       pw / "main" / a / "ensemble-union" / f"RUN-pvl_unfold-x-1-{len(a)}.json"):
+                       pw / "main" / a / "ensemble-union" / f"RUN-pvl_unfold-x-1-{len(a)}.json", rd / f"{a}.json"):
+                self.assertEqual(r.stdout.count(f"== FILE {dm} sha256="), 1, dm)
                 self.assertIn(f"== FILE {dm} sha256={hashlib.sha256(dm.read_bytes()).hexdigest()} ", r.stdout)
 
     def test_a_second_fetch_recomputes_into_a_new_dir_and_leaves_the_first(self):
