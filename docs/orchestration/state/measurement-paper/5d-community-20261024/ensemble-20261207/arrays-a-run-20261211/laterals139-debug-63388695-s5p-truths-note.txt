@@ -1,0 +1,38 @@
+Record-only note: laterals139 debug job 63388695 and nd-unfolding/s5p_truths.py
+(DIR-RULING-S5P-TRUTHS-PIN-1218, option (A), accepted by the director 2026-12-18; written by the ibu-chi lane)
+
+What cov2d's record 831102f4 found
+  nd-unfolding/s5p_truths.py runs in every member (s5p_numerics.py:52 imports it at module level). Unlike
+  the other 11 producer modules (code_pins/CODE_SHA), nothing pins its bytes at run time.
+
+What fixed its bytes for this job
+  Job 63388695:ensarradbg_l39 (COMPLETED 0:0, 2026-12-18 00:06:04-00:19:42Z) ran from producer worktree
+  producer-c1cba7bfb214a82abde5580c72c9ef3c4704e73f. The job's sbatch script checks, before it starts any
+  python, that this checkout is at HEAD == the producer commit and has an empty `git status --porcelain`:
+    sbatch_arrays_a.sh:53-59 (at the wrapper commit b3b26efb2c1e531b83934c4dbd9b11a1e97daadd)
+  The login side made the same check when it created the worktree: login_arrays_a.sh:212-215 (worktree,
+  porcelain, HEAD) and :225-227 (the table's producer_commit must equal --producer). The driver then refuses
+  a --producer that is not the PW's producer-<table.producer_commit>: run_arrays_a.py:1997-1998, plus
+  check_producer at :2003.
+  The job log, as fetched, shows the sbatch check passed:
+    fetch-20261218T004113Z/s.out line 16:
+      producer c1cba7bfb214a82abde5580c72c9ef3c4704e73f head=c1cba7bfb214a82abde5580c72c9ef3c4704e73f porcelain=[]
+    (s.out sha256 b6fa8e17ea05a5ca4194976087345a279f4dc156cda51fcfe34828617caa9a9c; the login-side line is
+    debug-20261218T000325Z/s.out line 40, s.out sha256 9a045f090c93b0404fb9a696b49f9409249b80949e3a3004ee886ea0dcc54038)
+  The producer commit therefore fixes s5p_truths.py's bytes for this job:
+    git show c1cba7bfb214a82abde5580c72c9ef3c4704e73f:nd-unfolding/s5p_truths.py | sha256sum
+      = 6c6dbc052785fbcbb37f0a1475d6222ed264fd67a3f7741df45c5233a34d0632
+  (Same digest as make_arrays_a_tables.py's UB_CODE_DIFF left side. For comparison, periods139's producer
+  2c96065956d59b29a1ec0e7c611d52536f92a785 has 40b6506d441d379e8915506d6d6cd4390b8d86bf704dfccb82fff2df86cf3913.)
+
+Caveat (stated to the director with option (A))
+  sbatch:57 runs `git status --porcelain` without --untracked-files=all, so whether it lists untracked files
+  depends on git config (status.showUntrackedFiles). The default (normal) lists untracked files, and the
+  check printed porcelain=[]. The fix is in the KI follow-up below.
+
+Follow-up
+  KNOWN_ISSUES 152 (owner: the ibu-chi lane, due 2026-12-22T20:00Z) adds s5p_truths.py to the run-time pins
+  the driver verifies, using the same mechanism as the 11, and `--untracked-files=all` at sbatch:57.
+
+This note changes no result: debug-run.json (sha256 121576795e66e08b54f1e77b891ff08cd2ac46d0a021e4e480d316ea645ebf82,
+pass_all true) stands as fetched.
