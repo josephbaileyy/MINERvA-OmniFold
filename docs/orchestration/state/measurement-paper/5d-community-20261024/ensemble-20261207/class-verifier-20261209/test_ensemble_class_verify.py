@@ -129,6 +129,7 @@ class Fixture:
         record = {"schema": data.SCHEMA, "writer": writer or "s5p_numerics", "dtype": "float32", "controls": {},
                   "mode": "reproduction", "slurm_job": job, "node": node, "product_sha256": p_sha, "product_identity_sha256": identity,
                   "stem": stem, "reference_sha256": sha(f"reference {name}".encode())}   # ensemble_data's C-BIND
+        record.update(getattr(self, "record_changes", {}))
         assert data.publish_verdict(out, record, digests, "PASS") == 0
         ref = sha(f"reference {name}".encode())
         done = out / data.DONE
@@ -1463,6 +1464,43 @@ class ReleaseBBindings(unittest.TestCase):
                     r["rerun_sha256"] = sha((f.root / rel).read_bytes())
                 f.write(rows=rows)
                 self.assert_member_fails(f, "passing ensemble-rerun/1")
+
+    def test_ens_build_the_ll5d_rerun_modes_pass_and_run_c(self):
+        """ens-build (2026-12-18, at 50c996c5): the LL5D writers' records say mode "fix-validation"
+        (ens_ll5d_fix.FixValidationMode.record, fixval_core.MODE) or "cbind-code-delta" (ens_ll5d_cbind.MODE), never
+        "reproduction". A genuine member of either mode must pass, and (c) must run on it: a wrong saved_sha256 fails."""
+        for mode in ("fix-validation", "cbind-code-delta"):
+            with self.subTest(mode=mode, what="genuine"):
+                f = self.rerun_plant_with(mode)
+                r, rep = f.run()
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertTrue(all(m["mode"] == mode for m in rep["members"].values()), rep["members"])
+            with self.subTest(mode=mode, what="(c) runs"):
+                self.assert_member_fails(self.rerun_plant_with(mode, {"saved_sha256": "1" * 64}), "the rerun result's row")
+            with self.subTest(mode=mode, what="no rerun path"):
+                f = self.rerun_plant_with(mode)
+                f.write_inputs([dict(r, rerun="-") for r in f.rows])
+                self.assert_member_fails(f, "names no rerun result")
+
+    def test_ens_build_another_mode_fails_and_a_stays_closed(self):
+        f = self.fixture(record_changes={"mode": "fix-validation-2"})
+        self.assert_member_fails(f, "the run record's mode is 'fix-validation-2'")
+        d = Path(tempfile.mkdtemp(dir=self.d))
+        a = Fixture(d, record_changes={"mode": "fix-validation"})                   # (A) keeps its two modes
+        r, rep = a.run()
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+
+    def rerun_plant_with(self, mode, member_changes=None):
+        f = self.fixture(record_changes={"mode": mode})
+        rows = [dict(r) for r in f.rows]
+        for r in rows:
+            row = {"product": r["member"], "pass": True, "saved_sha256": r["reference_sha256"],
+                   "remade_sha256": r["product_sha256"], "a3": {}}
+            row.update(member_changes or {})
+            rel = f.rerun_result(r["member"], r["reference_sha256"], r["product_sha256"], rows=[row])
+            r["rerun_sha256"] = sha((f.root / rel).read_bytes())
+        f.write(rows=rows)
+        return f
 
     def test_an_a_class_takes_no_input_table(self):
         d = Path(tempfile.mkdtemp(dir=self.d))

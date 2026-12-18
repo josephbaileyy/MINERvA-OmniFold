@@ -509,6 +509,16 @@ npz (exit 0, C-COMPLETE PASS); its control (an emptied code map) failed. The dir
 
 A witness binds (a)'s record half; its side file is already the member's, bit for bit (`check_witness`).
 
+**Run-record modes.** A (B) record may be an LL5D writer's (ens-build, 2026-12-18, from the writers' code at main
+`11feec92`):
+- `ens_ll5d_fix.FixValidationMode.record()` sets `mode` to `fixval_core.MODE`, which is `"fix-validation"`;
+- `ens_ll5d_cbind`'s record sets `"cbind-code-delta"`;
+- `FixFreeMode` keeps `"reference-free"`.
+Before this change, `check_member` took only `MODES` (`reproduction`, `reference-free`), so a genuine LL5D member
+failed. (B) now takes `B_MODES`, and every mode in `B_RERUN_MODES` (`reproduction`, `fix-validation`,
+`cbind-code-delta`) binds a rerun result, so (c) runs on it. (A) keeps `MODES`. No committed record body shows these
+modes yet (the LL5D fetches do not print `RUN-*.json`); the real-record test belongs to the LL5D caller PR.
+
 `RERUN_SCHEMAS` is `ensemble-rerun/1` (the wrapper's `rerun-check`), `ensemble-fixval/1` (tier3's
 `ens_ll5d_fix.py --fix-validation`) and `ensemble-cbind/1` (`ens_ll5d_cbind.py`). ens-build showed that the real LL5D
 set-rerun results are the last two: the committed fetch `ll5d-launch-run-20261217/fetch-20261217T182611Z/s.out` holds
@@ -552,11 +562,12 @@ The caller builds the table from its OWN pinned inputs, never from the products 
 - **Model spread at 135** (release): blocked until its caller supplies the table. No caller is committed.
 - **MS139**: not blocked; `class_verify_roster139.py --kind B`.
 
-**Tests and mutants.** The release suite has 14 more tests (`ReleaseBBindings`; 93 in all). `test_release_b_gap.py`
+**Tests and mutants.** The release suite has 16 more tests (`ReleaseBBindings`; 95 in all). `test_release_b_gap.py`
 has 5. The roster139 suite's T3 is flipped. Red first: eav139's original `a65ed7de` passes against `ce221379`'s
 verifier (rc 0, the gap); against this one its gap assertion fails with `3 != 0` and its control still passes.
-Mutants V96-V133 are one per new check line (V127-V133 for read 1). V92 is re-anchored to the one-run block, which now
-ends in the witness bind. All 259 apply exactly once and parse.
+Mutants V96-V138 are one per new check line (V127-V133 for read 1, V134-V138 for the LL5D modes). V92 is re-anchored
+to the one-run block, which now ends in the witness bind; V66 and V103 are re-anchored to the mode lines. All 264 apply
+exactly once and parse.
 
 **Read 1** (codex-school, gpt-6.2-sol, high, at `b07ffa70`; `read-release-bgap-1/`), the one HIGH read: NOT-READY.
 `DISPOSITIONS.txt` answers each finding. The BLOCKER is the director's fail-closed rollout (by design: no (B) verdict

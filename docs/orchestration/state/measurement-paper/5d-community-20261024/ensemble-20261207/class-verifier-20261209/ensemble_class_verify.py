@@ -105,6 +105,11 @@ RERUN_SCHEMA = "ensemble-rerun/1"
 RERUN_SCHEMAS = ("ensemble-rerun/1", "ensemble-fixval/1", "ensemble-cbind/1")
 B_DEFINITION = "135"                           # the release roster's definition: every (B) class verified here
 MODES = ("reproduction", "reference-free")   # ensemble_data.MODES; RunMode.record()'s `mode`
+# A (B) member's run record may also be an LL5D writer's (ens-build, 2026-12-18): ens_ll5d_fix.FixValidationMode.record()
+# sets mode fixval_core.MODE "fix-validation", ens_ll5d_cbind's record sets MODE "cbind-code-delta" (FixFreeMode keeps
+# "reference-free"). Each of these reproduces a saved reference, so (c) binds its rerun result. (A) keeps MODES.
+B_RERUN_MODES = ("reproduction", "fix-validation", "cbind-code-delta")
+B_MODES = B_RERUN_MODES + ("reference-free",)
 DONE_SCHEMA = {"A": "ensemble-data/1", "B": "ensemble-capture/1"}
 KIND = {"central (CV) result": "A", "C_stat set A": "A", "C_seed": "A", "universes": "A", "laterals": "A",
         "C_resp": "A", "C_PL,5D": "A",
@@ -484,9 +489,10 @@ def check_member(root, row, kind, cache):
         raise Incomplete(f"the run record's verdict is {run.get('verdict')!r}")
     if not isinstance(run.get("node"), str) or not run["node"]:
         raise Incomplete("the run record names no node")
-    if run.get("mode") not in MODES:
-        raise Incomplete(f"the run record's mode is {run.get('mode')!r}, not one of {MODES}")
-    want_rerun = kind == "B" and run["mode"] == "reproduction"
+    modes = B_MODES if kind == "B" else MODES
+    if run.get("mode") not in modes:
+        raise Incomplete(f"the run record's mode is {run.get('mode')!r}, not one of {modes}")
+    want_rerun = kind == "B" and run["mode"] in B_RERUN_MODES
     if want_rerun != bool(HEX64.fullmatch(row["rerun_sha256"])):
         raise Incomplete(f"rerun_sha256 is {row['rerun_sha256']!r}: a (B) reproduction member binds its "
                          f"ensemble-rerun/1 result, any other member has none (-)")
@@ -696,7 +702,7 @@ def bind_b(root, row, klass, entry, what="the run record", witness=False):
     if side.get("input_npz_sha256") != entry["input_npz_sha256"]:
         raise Incomplete(f"the side file's input_npz_sha256 {side.get('input_npz_sha256')!r} is not the input "
                          f"table's {entry['input_npz_sha256']}")
-    if run.get("mode") == "reproduction":
+    if run.get("mode") in B_RERUN_MODES:      # check_member has already refused any mode outside B_MODES
         if entry["rerun"] == "-":
             raise Incomplete("the input table names no rerun result for this reproduction member")
         doc = strict_json(load_hashed(root, entry["rerun"], row["rerun_sha256"], "the rerun result"),

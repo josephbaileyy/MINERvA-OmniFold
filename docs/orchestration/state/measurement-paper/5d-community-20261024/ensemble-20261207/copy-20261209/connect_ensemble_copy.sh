@@ -99,7 +99,7 @@ esac
 # <<< fleet portability
 SL=$HERE/copy_login.sh
 SF=$HERE/copy_fetch.sh
-SL_SHA=7e809d3724ceca9cc9caebeba4e464829311112dab4ff2bc5cebe79304c62e17
+SL_SHA=c5ef4a04c9b59b3e99b2fa03f15d5fe3a55d01a853aebb4cfc355ccd0ea40e5e
 SF_SHA=9faf8f9d6b061761645d92a6d2ef97f09070e1b36330ed4941ca7bc813bda467
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 FLAG=
