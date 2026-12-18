@@ -1,0 +1,42 @@
+You are the second reader of a code change in a physics-analysis repository, at commit b07ffa70. Read-only.
+Everything you need is in the current directory. This is the ONE read this change gets; be concrete.
+
+CONTEXT. `ensemble_class_verify.py` is the RELEASE class verifier. It checks that a class of ensemble members
+(products made by an unfolding wrapper, each with a side file `ensemble-union/<stem>.union.npz` whose `meta` JSON
+records how it was made, a done marker, and a run record) is complete and reproduced, against a caller-pinned
+class manifest (and repeats table). Classes are kind (A) or (B) (`KIND`). A second session planted a test
+(ref/eav139-test_f0_release_verifier_gap-a65ed7de.py) showing the (B) branch PASSED members whose side file said
+definition 139 (the release is 135) and named a different input npz. The director's ruling: the (B) branch must bind
+  (a) the run record's definition == "135" and class == the class, and the side meta definition == the run's;
+  (b) the side meta input_npz_sha256 == a caller-pinned per-member input table (--input-table +
+      --expect-input-table-sha256);
+  (c) for a reproduction member, the rerun result at the manifest's rerun_sha256 PASSES for that member at its roster
+      reference_sha256,
+and the (A) path must not be weakened. README-release-B.md is the design note. DELTA.diff is the whole change
+(ce221379..b07ffa70), including re-pinned login scripts and caller tests. ref/ holds: how ens_capture's
+RunMode.record() writes definition/class; how the F0 caller writes its per-member rerun JSON (one-row manifest,
+ensemble-rerun/1); how the LL5D caller builds manifest rows (rerun JSON at PW/main/task-K/rerun/<name>.json).
+Real LL5D rerun results (committed production fetch) are ensemble-fixval/1 (4 files) and ensemble-cbind/1 (4 files),
+each pass true, n_checked 1, member_set {missing: [], extra: []}, one row with product (a plain .npz name), pass,
+saved_sha256, remade_sha256 (fixval rows also carry a dict `member`). Hence RERUN_SCHEMAS.
+
+THREAT MODEL (agreed, do not re-raise): the verifier checks the packaged records under the CALLER's pins. It cannot
+authenticate a record regenerated with every digest recomputed; the caller builds the input table from its own
+pinned inputs. A finding must work WITHOUT forging the wrapper's records or the caller's pins.
+
+ANSWER, citing file:line:
+1. Does (a), (b) and (c) each close eav139's gap? Give any construction that still passes with a wrong definition,
+   class, input npz or a non-reproducing rerun, without forging records or pins. Include witnesses (C-REPEAT): the
+   witness binds only (a)'s record half; is that enough given check_witness?
+2. FALSE REFUSALS (a false refusal blocks a release): can a genuine (B) member of F0 (ref/f0_gates...), LL5D
+   (fixval/cbind shapes above) or a reference-free class be refused? Consider: the done-marker -> run_record lookup
+   (`ddir`), the side file path, reference-free members (rerun "-"), members whose manifest rerun_sha256 is "-",
+   the input-table parser (encoding, CRLF, trailing tab, header), and the witness path.
+3. The (A) path: is any (A) check weakened or its behavior changed (c_repeat's new optional `bind` hook, the
+   getattr namespace defaults, the report's new key)?
+4. Tests and mutants: does each (a)/(b)/(c) field have a test that fails if that check is removed? Name any new
+   check line with NO mutant in mutants_class_verify.py (V96-V126), or a mutant that cannot be killed.
+5. Anything else that is a real defect (not style).
+
+FORMAT: a verdict line `VERDICT: READY` or `VERDICT: NOT-READY`, then findings, each tagged BLOCKER / MAJOR /
+MINOR with file:line and a concrete failing input. Plain text, at most ~1200 words.
