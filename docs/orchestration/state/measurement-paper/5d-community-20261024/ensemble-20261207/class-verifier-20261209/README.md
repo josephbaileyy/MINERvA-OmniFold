@@ -676,5 +676,10 @@ BASELINE PASS; 60 killed; F51 survived. That head's writer used `os.link`, which
 rewrites F57 to F59 and adds F62 (an `os.link` publish, killed by the guard test), so F1 to F62 run again at the
 new head.
 
+**Fleet run 13** (`mutants-class-verify-run13.txt`, fixfree-mut-7 on the hub VM, 2026-12-18, at 73bcaaee, F1 to
+F62, runner `d6781a50`, DIR-OK-FIXFREE-MUTRUNNER-3; baseline-only D17 dry fixfree-mut-6 PASS first): BASELINE PASS
+(95 + 99 + 58 tests); 61 killed; F51 survived (equivalent, above); 382 s. The merge of main after it changed neither
+this package nor verify_guard.py.
+
 **Second read.** `read-fixfree-1/` (codex-school, gpt-6.2-sol high, NOT-READY: one MAJOR, three MINOR, no
 construction passing an invalid member). Each finding's disposition is in `read-fixfree-1/DISPOSITIONS.txt`.
