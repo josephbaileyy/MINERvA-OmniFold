@@ -142,3 +142,10 @@ Its purpose is to find purge losses before A0-N time.
 - Row alignment against the committed row-id hash.
 - Ratio coverage, the no-draw path, and the one paired draw at seed 4,814,000.
 - Its tests, mutants and launcher.
+
+## Atime note (2026-12-18, DIR-RULING-F0SMOKE-NAMED-B-1218)
+
+The F0 GPU smoke of 2026-12-18 (job 63424185, receipts `ensemble-20261207/f0-20261213/smoke-run-20261218/`) read the
+four fine-ρ references `rho-genie_cv-F.npz`, `rho-genie_mec-F.npz`, `rho-gibuu_cv-F.npz` and `rho-nuwro_cv-F.npz`
+(F0's IP3–IP6). Their atimes, and any purge dates computed from them, may therefore be refreshed from that day. The
+committed atime records here stay as they are: each is a point-in-time record.
