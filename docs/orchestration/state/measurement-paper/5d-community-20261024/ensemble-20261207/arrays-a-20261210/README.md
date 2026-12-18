@@ -1,4 +1,4 @@
-# ENSEMBLE §7 item 1 (A), the array package: classes `universes`, `seeds`, `universes139`, `cresp135`, `setA`, `cresp139`, `setA139`, `laterals139` and `periods139` (ibu-chi, 2026-12-10; seeds and universes139 2026-12-11; cresp135 2026-12-12; setA tier3-design 2026-12-14; cresp139 2026-12-14; setA139 2026-12-15, table PENDING; laterals139 and periods139 2026-12-16, tables PENDING)
+# ENSEMBLE §7 item 1 (A), the array package: classes `universes`, `seeds`, `universes139`, `cresp135`, `setA`, `cresp139`, `setA139`, `laterals139`, `periods139` and `seeds139` (ibu-chi, 2026-12-10; seeds and universes139 2026-12-11; cresp135 2026-12-12; setA tier3-design 2026-12-14; cresp139 2026-12-14; setA139 2026-12-15, table PENDING; laterals139 and periods139 2026-12-16, tables PENDING; seeds139 2026-12-18, table PENDING)
 
 ENSEMBLE-DECLARATION.md §7 item 1: "**The arrays:** (A) by class, then (B) by class, after the pilot's PASS, with
 rates re-derived from it." The director assigned this package on 2026-12-10. It covers the non-LL5D reproduction
@@ -286,7 +286,7 @@ the pin filler refuses if a PENDING class's table exists (so it cannot stay unbo
   this head; `26569afc…`, equal at P'', abdc88c5 and this head): 11 files. The generator re-hashes each entry at P'' and refuses any that
   differs, any missing and any extra.
 - **The validation** (`make_arrays_a_tables.setA_validation`), from the COMMITTED `fetch_arrays_a.sh` output of ONE
-  setA production PW. For a setA production PW (and only one), the fetch dumps each member attempt's
+  setA production PW. For a setA production PW (and, since seeds139's package, a seeds one; no other), the fetch dumps each member attempt's
   `ensemble_data.done`, `SHA256SUMS` and `run.json` beside the task records (read 1's BLOCKER: it dumped none).
   - **The fetch is read at its TOP level** (read 2 M2; `check_packing_arrays_a.fetch_sections`, shared with the
     packing check and `check_setA139`). The PW is the FIRST line's (`host=… start=… PW=…`), a production
@@ -577,6 +577,52 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
     `tests/p139-landing-mutant-names.txt`): every baseline 0 FAIL/ERROR, SKIP-GATE OK, killed 84 of 84, controls
     survived 3 of 3, rc 0.
 
+## The class: seeds139 (the seeds' DEF 139 production, 2026-12-18; ibu-chi; table PENDING)
+
+**Status: PENDING. The real table is NOT built.** DIR-RULING-SEEDS135-RUN-1218 gives ibu-chi the seeds135 run (the
+`seeds` class above: DEF 135, every member a KI-113 fix validation at M' `a4fde1d9`). DIR-RULING-SEEDS135-FETCH-B-1218
+(B) has this package carry the fetch extension and the seeds validation analog, and seeds135's member evidence come
+from a READ-ONLY (re-)fetch of the same production PW at this package's merge. Its conditions: (1) the seeds135
+production PW is kept (ops records the keep) until this class's table is built and merged; (2) the PR that builds
+the table names the exact PW and the fetch's sha256; (3) **an incomplete PW is a STOP to the director, never a
+re-run.** Until that fetch is committed, no seeds 139 table exists here and none may be cited. tier3-design keeps
+science ownership and reads the seeds135 fetch and verdict before seeds139 cites them. `PENDING_TABLES` and
+`fill_arrays_a_pins.PENDING` name the class, as for setA139.
+
+- **What it is:** the 80 C_seed rows of the frozen roster, `S1seed{s}_b{b}_j{100+b}` for s = 45, 48, 51, 54 and
+  b = 1..20, in that order. Each comes from its seed's task line (`roster_seeds`, the seeds' own), with `--pairs` cut
+  to `b:100+b`.
+- **Inputs:** setA139's two, pinned at their `inputs-139.json` entries: the DEF 139 v2 npz and the designated dump
+  (ENSEMBLE D:163), under setA139's two input roots. A `--construction data` member reads nothing else.
+- **The route:** setA139's, `fixval/ens_data_fix.py --reference-free` on `fix-files-ki113.json`, then ensemble_data
+  at `--definition 139 --reference-free` on the input manifest, the roster `tables/rosters/seeds-139.tsv` and the
+  validation's done marker, each at its sha256.
+- **Producer and code set:** M' `a4fde1d9cae498d39161dd0478de95258db36c69` (login: `seeds139` → the seeds'
+  producer; no tag). Every member's `code_sha256` is the validation's executed set, which must EQUAL the committed
+  seeds table's 10-file code set plus `nd-unfolding/s5p_stage1_inspect.py` (11 files), each re-hashed at M' through
+  the frozen guard, as setA139's. The declared code-set difference against set A 139 is the section above.
+- **The validation** (`make_arrays_a_tables.seeds_validation`), from the COMMITTED `fetch_arrays_a.sh` output of
+  ONE seeds production PW. For a setA or a seeds production PW (and no other), the fetch dumps each main member's
+  `ensemble_data.done`, `SHA256SUMS` and `run.json`. The fetch is read at its top level exactly as setA139's.
+  - **The class gate:** the element records are exactly `main` and `repeat` task-0..4 (`members_per_task` 16 of the
+    deploy commit's `plan.json`). Every record must be a `pass_all` PASS of the committed `tables/arrays-a-seeds.json`
+    at its sha256, at M', at ONE deploy commit on its plan, all sharing one preflight and one kinematics table. Each
+    main element's attempts must be exactly its 16 members, each rc 0, PASS, checks PASS on a named node. Each repeat
+    element must be exactly its main element's first member, rc 0, PASS, with C-REPEAT PASS on another node. One
+    missing element or member refuses (condition (3)).
+  - **The cited member:** `S1seed45_b1_j101`, main element 0's first, which repeat element 0 also witnesses. Its done
+    chain, SHA256SUMS (holding the digests C-REPEAT compared bitwise) and every run.json field (verdict, mode
+    `reproduction`, C-BIND `fix-validation` of THIS fix, argv snapshot, task argv, DEF 135, writer, class `C_seed`,
+    the release reference at its digest, node, kinematics table, wrapper digests, reference and executed code) are
+    checked as setA139's member is.
+- **The driver** (`run_arrays_a.check_seeds139`, beyond `check_table_139`): the fix record, roster and manifest, the
+  input roots, the 80 stems in order, each argv its seed's ONE template (`SD139_ARGV_TEMPLATES`, four digests a
+  test binds to the generator) with its own pair, exactly the two reads, the code set, the table step
+  (`SD139_TABLE_STEP`), and the validation: a seeds production PW's `main/task-0/S1seed45_b1_j101` done marker, which
+  must be the one the COMMITTED fetch dumps for its first line's PW, at its sha256.
+- **The plan:** the seeds' limits and basis unchanged, tag `s39`: 5 tasks, held 9.0 node-h, reservation and cap 9.5.
+- **Tests:** `tests/test_seeds139.py` (a SYNTHETIC seeds PW through the real fetch; builder, refusals, driver).
+
 ## Files
 
 | file | what |
@@ -588,7 +634,7 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
 | `plan.json` | the bound plan. Every null is UNBOUND, and the driver refuses while one is null |
 | `sbatch_arrays_a.sh` | the job script, ONE for every pass. It refuses `ENS_DRY_RUN`, a debug PW outside `debug` and a production PW inside it |
 | `login_arrays_a.sh` | the login step: `<M> debug <class>` (the smoke) or `<M> submit <class> <receipt>` (the arrays) |
-| `fetch_arrays_a.sh` | read-only fetch of a PW's records, logs, sacct and manifest (no npz); for a setA production PW also each member attempt's `ensemble_data.done`, `SHA256SUMS` and `run.json` (setA139's validation evidence) |
+| `fetch_arrays_a.sh` | read-only fetch of a PW's records, logs, sacct and manifest (no npz); for a setA or seeds production PW also each member attempt's `ensemble_data.done`, `SHA256SUMS` and `run.json` (setA139's validation evidence) |
 | `connect_arrays_a.sh` | the laptop launcher: one attached connect per call, modes `debug`, `submit`, `fetch` |
 | `fill_arrays_a_pins.py` | writes the login's BOUND block (21 files) and the launcher's script pins; `--check` fails on drift |
 | `check_packing_arrays_a.py` | the fetch's packing check (ll5d's, adapted): no member step holds `gres/gpu`, and a wave's steps start within 5 s. The debug job's `make-table` step is set aside |
@@ -639,6 +685,7 @@ seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:
 uses the tag `cre`. setA uses the tag `set` (main 0:30, one element). cresp139 uses `c39`, and its first job (0:18) builds
 the 11 per-dump tables. setA139 uses `a39` (4 elements; its table is PENDING). laterals139 uses `l39` (3 elements, one table per
 member) and periods139 `p39` (3 elements, one table per period plus the anchor's); both tables are PENDING.
+seeds139 uses `s39` (5 elements, as the seeds; its table is PENDING).
 
 ## The debug smoke (the director's ruling, 2026-12-10)
 
