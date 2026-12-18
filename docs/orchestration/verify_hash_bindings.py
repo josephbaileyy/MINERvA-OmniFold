@@ -780,8 +780,13 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: note-q13-fig8-20261216/fig8_ratio_data.json binds its input re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's
 #: Q2_LOG_SHA; the producer refuses any other bytes). No other receipt sources that row. The inventory less that
 #: receipt's pairs is exactly main's 523 (digest daa76da8).
-RECEIPT_BINDING_COUNT = 524
-RECEIPT_BINDING_SHA256 = "0bc7adac7ee13ec54e0fa8410951447b55daa7bd45f5852fc5e574f2c7ce0f09"
+#: 524 -> 525, digest 0bc7adac -> 6cb288f2 (2026-12-18, eav139: F0 step-4 PARAMS, DIR-RULING-F0-FETCH-REGEX-1218).
+#: Against main's 524, 1 ADDED, OK, nothing removed or repointed: f0-20261213/step4-20261218/params.json
+#: (f0-step4-params/2) binds its smoke_verdict packsmoke-verdict.json at 5d9ab19d (f0_gates.load_params refuses any
+#: other bytes). The inventory without step4-20261218/ is exactly main's 524 (digest 0bc7adac). Power-tested: MISMATCH
+#: on the one tracked path the dir pins and on nothing else, rc 1 (step4-20261218/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 525
+RECEIPT_BINDING_SHA256 = "6cb288f24eb06dd635aea58557bd0062a88cb8e00c3b729fa05c3e3153e37bf3"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
