@@ -66,14 +66,22 @@ rule, as for the throttle launcher: the launcher does not count invocations (rea
 
 **Open risk (the director's decision).** The bracket form `JOB_[a-b,c]` is documented for scancel and squeue, but
 not for scontrol hold/release. Single elements (`JOB_N`) are documented.
-- If Slurm refuses the form, the call fails and the 30 s read shows nothing held: STOP.
+- If Slurm refuses the form, the call fails. The 30 s read then STOPs while any target is still PENDING and not in
+  the wanted state; the final read, not the call's return code, decides the exit.
 - If it over-applies, the 30 s read can catch it in these ways:
   - a RUNNING or finished record still in the controller newly at Priority=0;
   - a squeue task-count mismatch;
   - our other jobs' count at priority 0 changing.
 
-A change to a task whose record has already left the controller cannot be seen. Read 2 is right that a nonzero
-return does not prove nothing changed: the read-back decides. Real evidence would come from a zero-compute probe on a
+The read-back cannot see these:
+- a change to a task whose record has already left the controller;
+- a release's effect on non-PENDING tasks;
+- a cross-job change that leaves our other jobs' count at priority 0 unchanged;
+- task identity (squeue is compared by totals);
+- the gap between the snapshot and the call.
+
+Conservative false STOPs can happen and change nothing further: a task starting between the final scontrol and squeue
+reads, or another lane holding or releasing its own job within the 30 s (read 3, finding 6). Real evidence would come from a zero-compute probe on a
 held dummy array, a separate package with its own GO. The alternatives are worse: the bare id reaches RUNNING tasks,
 and naming elements singly would split the remainder into about 900 records.
 
@@ -95,6 +103,8 @@ and naming elements singly would split the remainder into about 900 records.
   - against the read-1 revision: `tests-vs-preread-remote-20261218.txt`;
   - against the read-2 revision: `tests-vs-read2rev-remote-20261218.txt`.
   Both fail, on each finding.
+- **Read 3** at 1c3abf0e: PASS. It fixed findings 2, 4, 5 and 6, and accepted finding 1 as documented. This
+  paragraph's wording was tightened per its finding 1.
 
 **Tests.** `bash test_hold_setnew.sh` runs 135 cases. Record: `tests-20261218.txt`.
 - The launcher's argument, verb and OUT refusals.
