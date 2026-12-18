@@ -18,7 +18,7 @@ Delete set = the final SAFE roots, minus every hold-roots.tsv path, minus any ro
     a quote, a backtick, a space, a tab, trailing dots; not [A-Za-z0-9._@+-], so no lookalike), in any
     origin/main file changed since MENTION_SINCE (git log --name-only, plus -m --first-parent), except under EXCLUDE_DIR
     and any MANIFEST.tsv, refuses the build unless allow-pinned.tsv has a row for that root. Held roots print as HELD.
-Refuses (exit 2) also when an input is malformed (322 final roots; hold header + 4 fields + verdict KEEP|NEEDS-OWNER +
+Refuses (exit 2) also when an input is malformed (N_FINAL final roots; hold header + 4 fields + verdict KEEP|NEEDS-OWNER +
 a candidate path, no duplicate; allow header + 3 fields; 573 listing roots; prot.txt the pinned 36 lines) or when a
 delete root is not a clean path under ROOT, does not have a .git DIRECTORY (in the final record and the listing),
 contains another listing root, or meets a protected path.
@@ -35,7 +35,7 @@ import sys
 
 ROOT = "/pscratch/sd/j/josephrb"
 PROT_SHA = "9de02274bd834d11e7113c92c101492dc0e5b7e9a5dd5e4b7c9e7dcc2cc96847"
-N_FINAL = 322
+N_FINAL = 45   # round 3 (dry run 3, finalize 2e237767; was 322 for run 2 on 12-12)
 N_LISTING = 573
 HOLD_HEADER = ["path", "verdict", "reason", "source"]
 ALLOW_HEADER = ["path", "basis", "ruling"]
