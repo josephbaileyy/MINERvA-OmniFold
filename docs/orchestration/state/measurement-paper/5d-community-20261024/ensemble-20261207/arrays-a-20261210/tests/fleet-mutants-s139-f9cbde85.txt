@@ -1,0 +1,503 @@
+# seeds139 (PR #2299) mutant run, shape (B): 4 concurrent shards on FLEET slot 2
+# DIR-OK-SEEDS139-MUTANTS-F9CB; ops CLEARED slot 2; START 2026-12-18T08:24:32-47Z, END 11:31:20-11:34:11Z
+# rev f9cbde85b1394bd80a5453606db6d984688fbe33; runner tests/mutants_arrays_a.py bfd4ee95cde110896003bc3c7bf607311b39855dd957e350e966c28b1fb91879
+# names tests/s139-mutant-names.txt 1a24687309f182295c17d04f3c6b0787a204adc0060cf27aec51e4d284012020 (162)
+# Director conditions: (1) union check below; (2) each shard records runner sha, --rev and its own baseline (any shard baseline failure voids the run); (3) 4 records merged + summary/named survivors.
+
+== VERDICT
+killed 160 of 162; all 36 shard BASELINE lines 0 FAIL/ERROR; controls survived 3 of 3 in each shard.
+SURVIVOR SD139-gate-complete-footer-any (shard 1): REAL. With CK's footer check dropped, a fetch whose last line is 'end=... rc=1' and
+  whose rows are intact passes (the row loop skips lines[-1]). Test-only fix in this commit (tests/test_seeds139.py): 'no footer' now
+  requires 'did not end', plus a new case 'a failed fetch's footer (rc=1), every row intact'. Verified in a detached worktree at
+  f9cbde85: original OK; footer-any applied FAILED (failures=2); full test_seeds139 19 OK. Closed by a re-run of this one mutant at the new head.
+SURVIVOR SD139-gate-debug-marker-any (shard 3): EQUIVALENT. CK:648 'if "ENS-DEBUG-PW.json" in blocks' is unreachable: CK:647
+  fetch_complete runs first and refuses any marker block, as 'its manifest' (CK:575) if listed, else 'does not list' (CK:577).
+  With the test fix and this mutant applied: test OK (survives), as the proof predicts.
+
+== MERGE (merge_shards.py; its two GAP lines are the rc=1 the runner gives a shard with a survivor)
+shard1: 9 baselines clean=True; controls survived 3 of 3; killed 37 of 38; expected survivors 0; end=2026-12-18T11:33:00Z rc=1
+shard2: 9 baselines clean=True; controls survived 3 of 3; killed 38 of 38; expected survivors 0; end=2026-12-18T11:32:26Z rc=0
+shard3: 9 baselines clean=True; controls survived 3 of 3; killed 37 of 38; expected survivors 0; end=2026-12-18T11:34:11Z rc=1
+shard4: 9 baselines clean=True; controls survived 3 of 3; killed 48 of 48; expected survivors 0; end=2026-12-18T11:31:20Z rc=0
+SURVIVOR SD139-gate-complete-footer-any (shard1): SURVIVED SD139-gate-complete-footer-any [check_packing_arrays_a.py]: no new failure
+SURVIVOR SD139-gate-debug-marker-any (shard3): SURVIVED SD139-gate-debug-marker-any [check_packing_arrays_a.py]: no new failure
+GAP shard1: end line: ['end=2026-12-18T11:33:00Z rc=1']
+GAP shard3: end line: ['end=2026-12-18T11:34:11Z rc=1']
+MERGE :: FAIL :: 2 gap(s)
+
+== UNION CHECK (check_union.py)
+names file /home/agent/ibuchi-dev-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tests/s139-mutant-names.txt sha256 1a24687309f182295c17d04f3c6b0787a204adc0060cf27aec51e4d284012020 names 162 distinct 162
+shard s139-shard1of4.txt sha256 3e0dc22e4a8e4362191862cf8828a9970d631deee66db0d37342cef2dcf7776c names 38
+shard s139-shard2of4.txt sha256 e0adb4abd60146ad98b0dfbead9f860de314891adeea3526db3ef29001180adb names 38
+shard s139-shard3of4.txt sha256 89e6ba0199747978f5b4c10c0f226cb76475e47151ba02a090d750270e8dbc0a names 38
+shard s139-shard4of4.txt sha256 2752aef8ebbbeb4c00bebaa69e021af899a3f734b1d7fdc61f9f07240513c5be names 48
+union 162 total 162 duplicates [] extras [] missing [] names-file-duplicates []
+SHARD-UNION :: OK :: the 4 shards are exactly the 162 names, each once
+
+== SHARD LIST 1 (s139-shard1of4.txt, sha256 3e0dc22e4a8e4362191862cf8828a9970d631deee66db0d37342cef2dcf7776c)
+CK-class-tag-wrong
+CM-seeds-choice-dropped
+CR139-cn-fetch-dropped
+CR139-login-namere-dropped
+L139-fill-pending-back
+L139-pending-back
+L2-ck-setA-tag-wrong
+L2-cn-debug-setA-dropped
+L2-lg-name-re-no-set
+LG-name-re-wide
+SA139-cn-debug-dropped
+SA139-fill-pending-dropped
+SA139-ft-mrec-dropped
+SA139-sb-class-dropped
+SD139-chk-code-any
+SD139-chk-fetch-path-any
+SD139-chk-marker-any
+SD139-chk-pw-any
+SD139-chk-seeds-order-any
+SD139-chk-validation-any-member
+SD139-fc-debug-row-any
+SD139-fc-tail-any
+SD139-ft-debug-marker-dropped
+SD139-gate-bitwise-digest-any
+SD139-gate-chk-class
+SD139-gate-chk-stem
+SD139-gate-complete-footer-any
+SD139-gate-crepeat-jobs-any
+SD139-gate-elements-any
+SD139-gate-job-any
+SD139-gate-pass-all-any
+SD139-gate-preflight-any
+SD139-gate-rep-products-any
+SD139-gate-stray-any
+SD139-gate-width-any
+SD139-gen-reference-any
+SD139-gen-task-argv-any
+SD139-login-producer-default
+
+== SHARD LIST 2 (s139-shard2of4.txt, sha256 e0adb4abd60146ad98b0dfbead9f860de314891adeea3526db3ef29001180adb)
+CR-bound-no-table
+CR139-cn-submit-dropped
+CR139-pack-tag-dropped
+CR139-sb-class-dropped
+L2-cm-setA-choice-dropped
+L2-cn-fetch-setA-dropped
+L2-lg-setA-class-dropped
+LG-seeds-class-dropped
+P139-debug-member-dropped
+RB139-ck-p39-debug-dropped
+SA139-cn-fetch-dropped
+SA139-ft-mrec-every-pw
+SA139-hook-choice-dropped
+SB-seeds-class-dropped
+SD139-chk-deploy-dropped
+SD139-chk-fix-any
+SD139-chk-names-any
+SD139-chk-reads-any
+SD139-chk-strict-any
+SD139-fc-dup-any
+SD139-ft-mrec-seeds-dropped
+SD139-gate-array-job-num-any
+SD139-gate-bitwise-empty
+SD139-gate-chk-controls
+SD139-gate-chk-table-sha
+SD139-gate-complete-rows-any
+SD139-gate-crepeat-node-any
+SD139-gate-first-any
+SD139-gate-kin-any
+SD139-gate-pf-class-any
+SD139-gate-producer-any
+SD139-gate-rep-products-pass-any
+SD139-gate-sums-exact-any
+SD139-gen-deploy-plan-any
+SD139-gen-rehash-any
+SD139-gen-validation-other
+SD139-login-tag-dropped
+SD139-pending-dropped
+
+== SHARD LIST 3 (s139-shard3of4.txt, sha256 89e6ba0199747978f5b4c10c0f226cb76475e47151ba02a090d750270e8dbc0a)
+CM-139-verifier-print
+CR139-bound-no-table
+CR139-login-class-dropped
+FT-u39-dropped
+L2-fill-setA-table-unbound
+L2-ft-setA-dropped
+LG-name-re-uni-only
+LG-u39-tag-dropped
+P139-pending-back
+SA139-ft-dropped
+SA139-hook-verifier-print
+SA139-login-namere-dropped
+SA139-pack-tag-dropped
+SD139-chk-dispatch-dropped
+SD139-chk-gate-dropped
+SD139-chk-pairs-any
+SD139-chk-roots-any
+SD139-chk-table-step-any
+SD139-fc-short-any
+SD139-ft-class-dropped
+SD139-gate-arrays-any
+SD139-gate-chk-argv
+SD139-gate-chk-definition
+SD139-gate-chk-verdict
+SD139-gate-controls-req-any
+SD139-gate-debug-marker-any
+SD139-gate-first-identity-any
+SD139-gate-member-job-any
+SD139-gate-pf-deploy-any
+SD139-gate-pw-any
+SD139-gate-row-any
+SD139-gate-tstep-path-any
+SD139-gen-code-empty
+SD139-gen-deploy-table-any
+SD139-gen-ensdatafix-any
+SD139-gen-roster-def-135
+SD139-gen-wrapper-any
+SD139-login-namere-dropped
+
+== SHARD LIST 4 (s139-shard4of4.txt, sha256 2752aef8ebbbeb4c00bebaa69e021af899a3f734b1d7fdc61f9f07240513c5be)
+CN-debug-seeds-dropped
+CN-fetch-seeds-dropped
+CN-submit-seeds-dropped
+CR-cn-debug-dropped
+CR-cn-fetch-dropped
+CR-cn-submit-dropped
+CR-ft-dropped
+CR-login-class-dropped
+CR-login-namere-dropped
+CR-sb-class-dropped
+CR139-cn-debug-dropped
+CR139-ft-dropped
+CR139-hook-choice-dropped
+FT-seeds-dropped
+L2-cn-submit-setA-dropped
+L2-sb-setA-class-dropped
+LG-u39-class-dropped
+P139-fill-pending-back
+SA139-cn-submit-dropped
+SA139-login-class-dropped
+SA139-pending-dropped
+SB-u39-class-dropped
+SD139-chk-exact-cmd-any
+SD139-chk-make-table-any
+SD139-chk-producer-any
+SD139-chk-roster-any
+SD139-chk-template-any
+SD139-deploy-width-any
+SD139-fc-size-any
+SD139-fill-pending-dropped
+SD139-gate-attempts-any
+SD139-gate-chk-cbind
+SD139-gate-chk-node
+SD139-gate-complete-dropped
+SD139-gate-crepeat-any
+SD139-gate-done-verdict-any
+SD139-gate-first-job-any
+SD139-gate-own-job-any
+SD139-gate-pref-any
+SD139-gate-records-optional
+SD139-gate-same-any
+SD139-gate-tstep-rc-any
+SD139-gen-deploy-check-dropped
+SD139-gen-fetch-optional
+SD139-gen-roster-order-any
+SD139-gen-wrapper-deploy-any
+SD139-login-class-dropped
+SD139-sb-class-dropped
+
+== SHARD 1 OUTPUT (shard1.out, sha256 bee884b217b68eae6704e77ac8ef8b235b94a94fcc5d64c9bce889981d2311a4)
+# seeds139 shard 1 of 4 (FLEET slot 2, ops CLEARED; DIR-OK-SEEDS139-MUTANTS-F9CB)
+start=2026-12-18T08:24:32Z host=omni-fleet rev=f9cbde85b1394bd80a5453606db6d984688fbe33
+runner bfd4ee95cde110896003bc3c7bf607311b39855dd957e350e966c28b1fb91879  tests/mutants_arrays_a.py
+shard 3e0dc22e4a8e4362191862cf8828a9970d631deee66db0d37342cef2dcf7776c  /tmp/claude-1000/s/917147689057/scratchpad/sd139/shards/s139-shard1of4.txt
+argv: nice -n 19 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 timeout -k 30 270m ~/miniconda3/bin/python3 -u -B tests/mutants_arrays_a.py --rev f9cbde85b1394bd80a5453606db6d984688fbe33 <the 38 names of /tmp/claude-1000/s/917147689057/scratchpad/sd139/shards/s139-shard1of4.txt>
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev f9cbde85b1394bd80a5453606db6d984688fbe33 :: mirror committed :: copy skips 1 :: live skips 1
+rev f9cbde85b1394bd80a5453606db6d984688fbe33
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED CM-seeds-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: ERROR: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.SeedsHook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED CK-class-tag-wrong [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_a_clean_production_fetch_passes_every_wave (__main__.SeedsProduction.test_a_clean_production_fetch_passes_every_wave)
+KILLED L2-ck-setA-tag-wrong [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_the_checker_constants_are_the_drivers (__main__.Binding.test_the_checker_constants_are_the_drivers)
+KILLED SA139-fill-pending-dropped [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: ERROR: test_the_fill_refuses_a_tape_line_in_a_bound_file_or_the_login (__main__.Pins.test_the_fill_refuses_a_tape_line_in_a_bound_file_or_the_login)
+KILLED L139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='laterals139')
+KILLED L139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED SD139-chk-validation-any-member [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the validation another member of task 0')
+KILLED SD139-chk-fetch-path-any [run_arrays_a.py]: tests/test_seeds139.py: ERROR: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the fetch not a production fetch path')
+KILLED SD139-chk-pw-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the validation under another seeds PW')
+KILLED SD139-chk-marker-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the marker at another digest')
+KILLED SD139-chk-code-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the code set short of the stage-1 pin')
+KILLED SD139-gen-task-argv-any [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the cited task argv not the committed argv (digests claimed)')
+SURVIVED SD139-gate-complete-footer-any [check_packing_arrays_a.py]: no new failure
+KILLED SD139-gate-elements-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: ERROR: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='a repeat element missing')
+KILLED SD139-gate-preflight-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the preflight not PASS (every record its digest)')
+KILLED SD139-gate-job-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='repeat 2 in no Slurm job')
+KILLED SD139-gate-pass-all-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='main 0 not pass_all')
+KILLED SD139-gate-crepeat-jobs-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="repeat 2's C-REPEAT of other jobs")
+KILLED SD139-gate-bitwise-digest-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="repeat 3 compared digests that are not its SHA256SUMS'")
+KILLED SD139-gate-chk-class [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='run.json another class')
+KILLED SD139-gate-chk-stem [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="another member's run another stem")
+KILLED SD139-gate-width-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_the_width_is_the_productions_whatever_a_plan_says (__main__.Builder.test_the_width_is_the_productions_whatever_a_plan_says)
+KILLED SD139-gate-stray-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="task 1's member dumped under task 0")
+KILLED SD139-gate-rep-products-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="repeat 3's product comparison failed")
+KILLED SD139-fc-tail-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_the_fetch_must_end_with_a_manifest_of_its_evidence (__main__.Builder.test_the_fetch_must_end_with_a_manifest_of_its_evidence) (what='a log tail between the evidence and the manifest')
+KILLED SD139-fc-debug-row-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_the_fetch_must_end_with_a_manifest_of_its_evidence (__main__.Builder.test_the_fetch_must_end_with_a_manifest_of_its_evidence) (what='the debug marker listed only in the manifest')
+KILLED SD139-gen-reference-any [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="another member's reference another row's")
+KILLED SD139-chk-seeds-order-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the committed seeds table reordered')
+KILLED LG-name-re-wide [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cancel_names_reach_no_other_lanes_job (__main__.Login.test_the_cancel_names_reach_no_other_lanes_job)
+KILLED L2-lg-name-re-no-set [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cancel_names_reach_no_other_lanes_job (__main__.Login.test_the_cancel_names_reach_no_other_lanes_job)
+KILLED L2-cn-debug-setA-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR139-login-namere-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cancel_names_reach_no_other_lanes_job (__main__.Login.test_the_cancel_names_reach_no_other_lanes_job)
+KILLED CR139-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SA139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_setA139_class_runs_every_pass (__main__.JobScript.test_the_setA139_class_runs_every_pass)
+KILLED SA139-cn-debug-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SA139-ft-mrec-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_only_a_setA_production_pw_dumps_its_member_records (__main__.Fetch.test_only_a_setA_production_pw_dumps_its_member_records) [ensemble-arraysa-seeds-20261210T120000Z]
+KILLED SD139-login-producer-default [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_seeds139_class_stops_at_its_pending_table_then_runs_as_s39 (__main__.Login.test_the_seeds139_class_stops_at_its_pending_table_then_runs_as_s39)
+KILLED SD139-ft-debug-marker-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_only_a_setA_production_pw_dumps_its_member_records (__main__.Fetch.test_only_a_setA_production_pw_dumps_its_member_records) [ensemble-arraysa-seeds-20261210T130000Z]
+controls survived 3 of 3; killed 37 of 38; expected survivors 0
+end=2026-12-18T11:33:00Z rc=1
+
+== SHARD 2 OUTPUT (shard2.out, sha256 e69541b7e8a8dbf79f3277c86538e536bff695de7cf7431da99b365ce8fb0bd3)
+# seeds139 shard 2 of 4 (FLEET slot 2, ops CLEARED; DIR-OK-SEEDS139-MUTANTS-F9CB)
+start=2026-12-18T08:24:37Z host=omni-fleet rev=f9cbde85b1394bd80a5453606db6d984688fbe33
+runner bfd4ee95cde110896003bc3c7bf607311b39855dd957e350e966c28b1fb91879  tests/mutants_arrays_a.py
+shard e0adb4abd60146ad98b0dfbead9f860de314891adeea3526db3ef29001180adb  /tmp/claude-1000/s/917147689057/scratchpad/sd139/shards/s139-shard2of4.txt
+argv: nice -n 19 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 timeout -k 30 270m ~/miniconda3/bin/python3 -u -B tests/mutants_arrays_a.py --rev f9cbde85b1394bd80a5453606db6d984688fbe33 <the 38 names of /tmp/claude-1000/s/917147689057/scratchpad/sd139/shards/s139-shard2of4.txt>
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev f9cbde85b1394bd80a5453606db6d984688fbe33 :: mirror committed :: copy skips 1 :: live skips 1
+rev f9cbde85b1394bd80a5453606db6d984688fbe33
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED L2-cm-setA-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_the_hook_accepts_every_driver_class (__main__.EveryClass.test_the_hook_accepts_every_driver_class) (cls='setA')
+KILLED CR-bound-no-table [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_both_validation_classes_survive_the_union_and_are_bound (__main__.Pins.test_both_validation_classes_survive_the_union_and_are_bound)
+KILLED CR139-pack-tag-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_the_checker_constants_are_the_drivers (__main__.Binding.test_the_checker_constants_are_the_drivers)
+KILLED SA139-hook-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: ERROR: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.A139Hook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED RB139-ck-p39-debug-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: ERROR: test_the_rebind_smokes (__main__.RebindSmokes.test_the_rebind_smokes) (cls='periods139')
+KILLED P139-debug-member-dropped [run_arrays_a.py]: tests/test_rebind139_classes.py: FAIL: test_the_debug_job_builds_the_steps_its_members_read_keyed_by_dump (__main__.Driver.test_the_debug_job_builds_the_steps_its_members_read_keyed_by_dump)
+KILLED SD139-pending-dropped [run_arrays_a.py]: tests/test_run_arrays_a.py: ERROR: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='seeds139')
+KILLED SD139-chk-fix-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the fix record moved coherently')
+KILLED SD139-chk-names-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='two members swapped')
+KILLED SD139-chk-reads-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='an extra read under the roots')
+KILLED SD139-gen-deploy-plan-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the records on a plan the deploy does not hold')
+KILLED SD139-gen-rehash-any [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_the_executed_set_is_rehashed_at_the_producer (__main__.Builder.test_the_executed_set_is_rehashed_at_the_producer)
+KILLED SD139-gate-complete-rows-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_the_fetch_must_end_with_a_manifest_of_its_evidence (__main__.Builder.test_the_fetch_must_end_with_a_manifest_of_its_evidence)
+KILLED SD139-gate-first-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the first step not pass_all')
+KILLED SD139-gate-kin-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='every element on a kinematics table the first step did not make')
+KILLED SD139-gate-producer-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='repeat 2 another producer')
+KILLED SD139-gate-crepeat-node-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="repeat 2 on main's node")
+KILLED SD139-gate-bitwise-empty [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='repeat 3 compared nothing')
+KILLED SD139-gate-chk-controls [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the cited run with a failed control')
+KILLED SD139-gate-chk-table-sha [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the cited run on other table bytes')
+KILLED SD139-gen-validation-other [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_the_members_are_the_80_seed_rows (__main__.Builder.test_the_members_are_the_80_seed_rows) (member='S1seed45_b10_j110')
+KILLED SD139-gate-pf-class-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the preflight of another class (every record its digest)')
+KILLED SD139-gate-array-job-num-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='every repeat in no array job')
+KILLED SD139-gate-sums-exact-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="another member's SHA256SUMS with an extra file (its chain intact)")
+KILLED SD139-gate-rep-products-pass-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="repeat 3's product comparison failed")
+KILLED SD139-fc-dup-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_the_fetch_must_end_with_a_manifest_of_its_evidence (__main__.Builder.test_the_fetch_must_end_with_a_manifest_of_its_evidence) (what='a manifest row twice')
+KILLED SD139-chk-deploy-dropped [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='a coherent fetch whose records name an earlier deploy')
+KILLED SD139-chk-strict-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the plan with a repeated key')
+KILLED SB-seeds-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_seeds_class_runs_every_pass (__main__.JobScript.test_the_seeds_class_runs_every_pass)
+KILLED LG-seeds-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once (__main__.Login.test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once) [a one-space separator]
+KILLED L2-lg-setA-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_setA_class_debug_then_submit (__main__.Login.test_the_setA_class_debug_then_submit)
+KILLED L2-cn-fetch-setA-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_cresp139_class_runs_every_pass (__main__.JobScript.test_the_cresp139_class_runs_every_pass)
+KILLED CR139-cn-submit-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SA139-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SA139-ft-mrec-every-pw [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_only_a_setA_production_pw_dumps_its_member_records (__main__.Fetch.test_only_a_setA_production_pw_dumps_its_member_records) [ensemble-arraysa-seeds139-20261210T120000Z]
+KILLED SD139-ft-mrec-seeds-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_only_a_setA_production_pw_dumps_its_member_records (__main__.Fetch.test_only_a_setA_production_pw_dumps_its_member_records) [ensemble-arraysa-seeds-20261210T120000Z]
+KILLED SD139-login-tag-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_seeds139_class_stops_at_its_pending_table_then_runs_as_s39 (__main__.Login.test_the_seeds139_class_stops_at_its_pending_table_then_runs_as_s39)
+controls survived 3 of 3; killed 38 of 38; expected survivors 0
+end=2026-12-18T11:32:26Z rc=0
+
+== SHARD 3 OUTPUT (shard3.out, sha256 3baf0915d73ba69bfa07361982043396a18f9d5d7eb7aaa7b5708d587260074d)
+# seeds139 shard 3 of 4 (FLEET slot 2, ops CLEARED; DIR-OK-SEEDS139-MUTANTS-F9CB)
+start=2026-12-18T08:24:42Z host=omni-fleet rev=f9cbde85b1394bd80a5453606db6d984688fbe33
+runner bfd4ee95cde110896003bc3c7bf607311b39855dd957e350e966c28b1fb91879  tests/mutants_arrays_a.py
+shard 89e6ba0199747978f5b4c10c0f226cb76475e47151ba02a090d750270e8dbc0a  /tmp/claude-1000/s/917147689057/scratchpad/sd139/shards/s139-shard3of4.txt
+argv: nice -n 19 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 timeout -k 30 270m ~/miniconda3/bin/python3 -u -B tests/mutants_arrays_a.py --rev f9cbde85b1394bd80a5453606db6d984688fbe33 <the 38 names of /tmp/claude-1000/s/917147689057/scratchpad/sd139/shards/s139-shard3of4.txt>
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev f9cbde85b1394bd80a5453606db6d984688fbe33 :: mirror committed :: copy skips 1 :: live skips 1
+rev f9cbde85b1394bd80a5453606db6d984688fbe33
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED L2-fill-setA-table-unbound [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_both_validation_classes_survive_the_union_and_are_bound (__main__.Pins.test_both_validation_classes_survive_the_union_and_are_bound)
+KILLED CM-139-verifier-print [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.U139Hook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED CR139-bound-no-table [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_both_validation_classes_survive_the_union_and_are_bound (__main__.Pins.test_both_validation_classes_survive_the_union_and_are_bound)
+KILLED SA139-hook-verifier-print [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: FAIL: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.A139Hook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED SA139-pack-tag-dropped [check_packing_arrays_a.py]: tests/test_check_packing_arrays_a.py: FAIL: test_the_checker_constants_are_the_drivers (__main__.Binding.test_the_checker_constants_are_the_drivers)
+KILLED P139-pending-back [run_arrays_a.py]: tests/test_run_arrays_a.py: FAIL: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='periods139')
+KILLED SD139-chk-dispatch-dropped [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what="member 0 on seed 48's template with its own pair (repinned)")
+KILLED SD139-chk-roots-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the roots reordered coherently')
+KILLED SD139-chk-pairs-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='member 0 another pair, repinned')
+KILLED SD139-chk-table-step-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the table step changed')
+KILLED SD139-gen-deploy-table-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the deploy holds another seeds table')
+KILLED SD139-gen-wrapper-any [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="every run's wrapper not the deploy's")
+KILLED SD139-gate-pw-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_a_setA_pw_is_not_a_seeds_validation (__main__.Builder.test_a_setA_pw_is_not_a_seeds_validation)
+SURVIVED SD139-gate-debug-marker-any [check_packing_arrays_a.py]: no new failure
+KILLED SD139-gate-row-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='a member not PASS')
+KILLED SD139-gate-chk-verdict [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="another member's run not PASS")
+KILLED SD139-gate-chk-definition [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='run.json definition 139')
+KILLED SD139-gate-chk-argv [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="another member's argv not its table pin")
+KILLED SD139-chk-gate-dropped [run_arrays_a.py]: tests/test_seeds139.py: ERROR: test_check_table_passes_the_built_table (__main__.Driver.test_check_table_passes_the_built_table)
+KILLED SD139-gen-code-empty [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_each_cmd_runs_the_fix_reference_free_head_then_def_139 (__main__.Builder.test_each_cmd_runs_the_fix_reference_free_head_then_def_139) (member='S1seed45_b10_j110')
+KILLED SD139-gen-roster-def-135 [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_the_roster_is_one_row_per_member_at_its_argv_digest (__main__.Builder.test_the_roster_is_one_row_per_member_at_its_argv_digest)
+KILLED SD139-gate-pf-deploy-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the preflight at another deploy (every record its digest)')
+KILLED SD139-gate-first-identity-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the first step at another producer')
+KILLED SD139-gate-tstep-path-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the first table step made another file')
+KILLED SD139-gate-arrays-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='main 2 in another array job')
+KILLED SD139-gate-member-job-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="another member's run.json in another Slurm job")
+KILLED SD139-gate-controls-req-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='every member without C-PINS')
+KILLED SD139-fc-short-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: ERROR: test_the_fetch_must_end_with_a_manifest_of_its_evidence (__main__.Builder.test_the_fetch_must_end_with_a_manifest_of_its_evidence) (what='cut right after the evidence region')
+KILLED SD139-gen-ensdatafix-any [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_the_deploys_wrapper_must_be_this_commits_whole (__main__.Builder.test_the_deploys_wrapper_must_be_this_commits_whole) (what='no ens_data_fix.py')
+KILLED LG-name-re-uni-only [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once (__main__.Login.test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once) [the OTHER class's digest wrong]
+KILLED L2-ft-setA-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_setA_pw_is_fetched (__main__.Fetch.test_a_setA_pw_is_fetched)
+KILLED LG-u39-tag-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_universes139_class_debug_then_submit (__main__.Login.test_the_universes139_class_debug_then_submit)
+KILLED FT-u39-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_pass_verdict_with_a_nonzero_rc_is_tailed (__main__.Fetch.test_a_pass_verdict_with_a_nonzero_rc_is_tailed)
+KILLED CR139-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cresp139_class_debug_then_submit (__main__.Login.test_the_cresp139_class_debug_then_submit)
+KILLED SA139-login-namere-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cancel_names_reach_no_other_lanes_job (__main__.Login.test_the_cancel_names_reach_no_other_lanes_job)
+KILLED SA139-ft-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_setA139_pw_is_fetched (__main__.Fetch.test_a_setA139_pw_is_fetched)
+KILLED SD139-ft-class-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_only_a_setA_production_pw_dumps_its_member_records (__main__.Fetch.test_only_a_setA_production_pw_dumps_its_member_records) [ensemble-arraysa-seeds139-20261210T120000Z]
+KILLED SD139-login-namere-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cancel_names_reach_no_other_lanes_job (__main__.Login.test_the_cancel_names_reach_no_other_lanes_job)
+controls survived 3 of 3; killed 37 of 38; expected survivors 0
+end=2026-12-18T11:34:11Z rc=1
+
+== SHARD 4 OUTPUT (shard4.out, sha256 c83c315be02cb83a05099162fa2ecc361a014733785a5cff10d132aaf49e2fb0)
+# seeds139 shard 4 of 4 (FLEET slot 2, ops CLEARED; DIR-OK-SEEDS139-MUTANTS-F9CB)
+start=2026-12-18T08:24:47Z host=omni-fleet rev=f9cbde85b1394bd80a5453606db6d984688fbe33
+runner bfd4ee95cde110896003bc3c7bf607311b39855dd957e350e966c28b1fb91879  tests/mutants_arrays_a.py
+shard 2752aef8ebbbeb4c00bebaa69e021af899a3f734b1d7fdc61f9f07240513c5be  /tmp/claude-1000/s/917147689057/scratchpad/sd139/shards/s139-shard4of4.txt
+argv: nice -n 19 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 timeout -k 30 270m ~/miniconda3/bin/python3 -u -B tests/mutants_arrays_a.py --rev f9cbde85b1394bd80a5453606db6d984688fbe33 <the 48 names of /tmp/claude-1000/s/917147689057/scratchpad/sd139/shards/s139-shard4of4.txt>
+SKIPS python :: copy 0 :: live 0
+SKIPS sbatch_arrays_a.sh :: copy 0 :: live 0
+SKIPS login_arrays_a.sh :: copy 0 :: live 0
+SKIPS connect_arrays_a.sh :: copy 0 :: live 0
+SKIPS fetch_arrays_a.sh :: copy 0 :: live 0
+SKIPS check_packing_arrays_a.py :: copy 1 :: live 1
+  copy skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+  live skip 1x: its grouped rows (301_[5-7,9%11]) name universes' 11 tasks; the parse is class-free and test_pending_ids_expand_exactly covers it
+SKIPS class_manifest_arrays_a.py :: copy 0 :: live 0
+SKIPS make_arrays_a_tables.py :: copy 0 :: live 0
+SKIPS fill_arrays_a_pins.py :: copy 0 :: live 0
+SKIP-GATE :: OK :: rev f9cbde85b1394bd80a5453606db6d984688fbe33 :: mirror committed :: copy skips 1 :: live skips 1
+rev f9cbde85b1394bd80a5453606db6d984688fbe33
+BASELINE python ran; 0 baseline FAIL/ERROR line(s)
+BASELINE sbatch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE login_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE connect_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fetch_arrays_a.sh ran; 0 baseline FAIL/ERROR line(s)
+BASELINE check_packing_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE class_manifest_arrays_a.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE make_arrays_a_tables.py ran; 0 baseline FAIL/ERROR line(s)
+BASELINE fill_arrays_a_pins.py ran; 0 baseline FAIL/ERROR line(s)
+SURVIVED Z-control-noop-driver [run_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-cap [cap_arrays_a.py]: no new failure
+SURVIVED Z-control-noop-login [login_arrays_a.sh]: no new failure
+KILLED CR139-hook-choice-dropped [class_manifest_arrays_a.py]: tests/test_class_manifest_arrays_a.py: ERROR: test_a_complete_pw_gives_tsvs_the_verifier_reads (__main__.Cresp139Hook.test_a_complete_pw_gives_tsvs_the_verifier_reads)
+KILLED SA139-pending-dropped [run_arrays_a.py]: tests/test_run_arrays_a.py: ERROR: test_each_class_has_its_table_and_debug_members (__main__.Layout.test_each_class_has_its_table_and_debug_members) (cls='setA139')
+KILLED P139-fill-pending-back [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: FAIL: test_a_pending_class_is_unbound_until_its_table_lands (__main__.Pins.test_a_pending_class_is_unbound_until_its_table_lands)
+KILLED SD139-fill-pending-dropped [fill_arrays_a_pins.py]: tests/test_arrays_a_scripts.py Pins: ERROR: test_the_fill_refuses_a_tape_line_in_a_bound_file_or_the_login (__main__.Pins.test_the_fill_refuses_a_tape_line_in_a_bound_file_or_the_login)
+KILLED SD139-chk-roster-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the roster moved coherently')
+KILLED SD139-chk-template-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what="member 0 on seed 48's template with its own pair (repinned)")
+KILLED SD139-chk-make-table-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the table step without --make-table')
+KILLED SD139-gate-complete-dropped [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_the_fetch_must_end_with_a_manifest_of_its_evidence (__main__.Builder.test_the_fetch_must_end_with_a_manifest_of_its_evidence)
+KILLED SD139-gate-pref-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='every element on another preflight digest')
+KILLED SD139-gate-attempts-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: ERROR: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='a main element short one member')
+KILLED SD139-gate-crepeat-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='repeat 2 C-REPEAT fail')
+KILLED SD139-gate-done-verdict-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='done not PASS (its chain intact)')
+KILLED SD139-gate-records-optional [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: ERROR: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="another member's run.json absent")
+KILLED SD139-gate-chk-cbind [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="another member's C-BIND not a fix validation")
+KILLED SD139-gate-chk-node [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='run.json another node')
+KILLED SD139-chk-exact-cmd-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what="member 0's argv a byte-identical copy elsewhere (repinned)")
+KILLED SD139-chk-producer-any [run_arrays_a.py]: tests/test_seeds139.py: FAIL: test_check_table_refuses (__main__.Driver.test_check_table_refuses) (what='the table and every member at another producer')
+KILLED SD139-gen-fetch-optional [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: ERROR: test_the_builder_refuses_without_a_validation_fetch (__main__.Builder.test_the_builder_refuses_without_a_validation_fetch)
+KILLED SD139-deploy-width-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_the_width_is_the_productions_whatever_a_plan_says (__main__.Builder.test_the_width_is_the_productions_whatever_a_plan_says)
+KILLED SD139-gate-first-job-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the first step in no Slurm job')
+KILLED SD139-gate-tstep-rc-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the first table step rc 1')
+KILLED SD139-gate-own-job-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="the first step in main 0's job")
+KILLED SD139-gate-same-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what="another member's executed code")
+KILLED SD139-fc-size-any [check_packing_arrays_a.py]: tests/test_seeds139.py Builder: FAIL: test_the_fetch_must_end_with_a_manifest_of_its_evidence (__main__.Builder.test_the_fetch_must_end_with_a_manifest_of_its_evidence) (what="a block's manifest row at another size")
+KILLED SD139-gen-roster-order-any [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_the_seeds_table_must_be_the_ordered_roster (__main__.Builder.test_the_seeds_table_must_be_the_ordered_roster)
+KILLED SD139-gen-deploy-check-dropped [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_an_incomplete_or_wrong_pw_refuses (__main__.Builder.test_an_incomplete_or_wrong_pw_refuses) (what='the deploy holds another seeds table')
+KILLED SD139-gen-wrapper-deploy-any [make_arrays_a_tables.py]: tests/test_seeds139.py Builder: FAIL: test_the_deploys_wrapper_must_be_this_commits_whole (__main__.Builder.test_the_deploys_wrapper_must_be_this_commits_whole) (what="this commit's digests differ")
+KILLED CN-debug-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-submit-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CN-fetch-seeds-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED FT-seeds-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_seeds_pw_is_fetched (__main__.Fetch.test_a_seeds_pw_is_fetched)
+KILLED L2-sb-setA-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_setA_class_runs_every_pass (__main__.JobScript.test_the_setA_class_runs_every_pass)
+KILLED L2-cn-submit-setA-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED LG-u39-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_universes139_class_debug_then_submit (__main__.Login.test_the_universes139_class_debug_then_submit)
+KILLED SB-u39-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_universes139_class_runs_every_pass (__main__.JobScript.test_the_universes139_class_runs_every_pass)
+KILLED CR-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cresp135_class_debug_then_submit (__main__.Login.test_the_cresp135_class_debug_then_submit)
+KILLED CR-login-namere-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_cancel_names_reach_no_other_lanes_job (__main__.Login.test_the_cancel_names_reach_no_other_lanes_job)
+KILLED CR-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_cresp135_class_runs_every_pass (__main__.JobScript.test_the_cresp135_class_runs_every_pass)
+KILLED CR-ft-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_cresp135_pw_is_fetched (__main__.Fetch.test_a_cresp135_pw_is_fetched)
+KILLED CR-cn-debug-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR-cn-submit-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR-cn-fetch-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED CR139-ft-dropped [fetch_arrays_a.sh]: tests/test_arrays_a_scripts.py Fetch: FAIL: test_a_cresp139_pw_fetches_its_per_dump_table_logs (__main__.Fetch.test_a_cresp139_pw_fetches_its_per_dump_table_logs)
+KILLED CR139-cn-debug-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SA139-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_setA139_class_stops_at_its_pending_table_then_runs_as_a39 (__main__.Login.test_the_setA139_class_stops_at_its_pending_table_then_runs_as_a39)
+KILLED SA139-cn-submit-dropped [connect_arrays_a.sh]: tests/test_arrays_a_scripts.py Launcher: FAIL: test_gates (__main__.Launcher.test_gates)
+KILLED SD139-login-class-dropped [login_arrays_a.sh]: tests/test_arrays_a_scripts.py Login: FAIL: test_the_seeds139_class_stops_at_its_pending_table_then_runs_as_s39 (__main__.Login.test_the_seeds139_class_stops_at_its_pending_table_then_runs_as_s39)
+KILLED SD139-sb-class-dropped [sbatch_arrays_a.sh]: tests/test_arrays_a_scripts.py JobScript: FAIL: test_the_seeds139_class_runs_every_pass (__main__.JobScript.test_the_seeds139_class_runs_every_pass)
+controls survived 3 of 3; killed 48 of 48; expected survivors 0
+end=2026-12-18T11:31:20Z rc=0
