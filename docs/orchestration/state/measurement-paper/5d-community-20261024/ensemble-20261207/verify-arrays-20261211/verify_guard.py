@@ -84,12 +84,13 @@ plan's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify
 - Step 4: ``verify_ll5d_class.main`` from this clone, with the fixed argv ``--pw PW --expect-plan-sha256 SHA --out
   VDIR/out/ll5d``. The class verifier is loaded first, inside the load window, so numpy is imported there; the callee
   re-runs that module from the import cache. It writes out/ll5d/<toys|null-roles|extras>/{class-manifest.tsv,
-  class-repeats.tsv, class-verify.json} and out/ll5d/ll5d-class.json.
+  class-repeats.tsv, class-inputs.tsv, class-verify.json} and out/ll5d/ll5d-class.json (class-inputs.tsv: the
+  release verifier's (B) input table, DIR-RULING-RELEASE-B-GAP-1218).
 - After the second census, ll5d-class.json is read once (O_NOFOLLOW) and must be the bytes the callee wrote in this
   process (the sha256 its module's WRITTEN holds, from write_x) and the record of THAT argv: schema
   ensemble-ll5d-class/1, set rerun, a verdict of PASS, INCOMPLETE or FAIL that agrees with the return code (PASS with
   0, otherwise 3), the GO's plan sha256, this PW's name, the callee's own SCOPE_LIMIT line, a 64-hex table sha256, a
-  40-hex producer commit, a code set of 64-hex values (the fields class_gate compares), and exactly the three classes. The manifest, repeats and report sha256 of each class must re-hash from the
+  40-hex producer commit, a code set of 64-hex values (the fields class_gate compares), and exactly the three classes. The manifest, repeats, inputs and report sha256 of each class must re-hash from the
   files in out/ll5d/<slug>/. guard.json (schema verify-arrays-guard-ll5d-rerun/1) records the argv, the return code
   and the sha256 of ll5d-class.json (the bytes run_ll5d_launch.class_gate reads once committed).
 - Exit 0: the callee returned 0 and wrote that record. 3: it returned 3 (INCOMPLETE or FAIL). 2: any other return or an
@@ -142,7 +143,7 @@ LL5D_SCHEMA = "ensemble-ll5d-class/1"                 # verify_ll5d_class.SCHEMA
 LL5D_PW_RE = re.compile(r"ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z")    # verify_ll5d_class.PW_RE
 LL5D_SLUGS = ("extras", "null-roles", "toys")         # verify_ll5d_class.CLASSES, sorted
 LL5D_FILES = (("class-manifest.tsv", "manifest_sha256"), ("class-repeats.tsv", "repeats_sha256"),
-              ("class-verify.json", "report_sha256"))
+              ("class-inputs.tsv", "inputs_sha256"), ("class-verify.json", "report_sha256"))
 VDIR_RE = re.compile(r"verify-[0-9]{8}T[0-9]{6}Z")
 SHA_RE = re.compile(r"[0-9a-f]{64}")
 COMMIT_RE = re.compile(r"[0-9a-f]{40}")
