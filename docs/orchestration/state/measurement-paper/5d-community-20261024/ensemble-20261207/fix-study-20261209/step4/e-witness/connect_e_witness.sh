@@ -114,8 +114,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_e_witness.sh
 SF=$HERE/fetch_e_witness.sh
-SL_SHA=0c8955cb1d398fefe2bb5695d607703a4905518e08c59ab23984aa17f55aae32
-SF_SHA=01b57b5c3be6f15f8c4cb277268fc8ceba04caf8f1fbd1449818274dd1020437
+SL_SHA=254eeb02ccdce472ba198b1e1b2db5c1bf30b436f02e1a5933ac9c16936c94bd
+SF_SHA=f50d96cfa1ab61a53aecb910451279e3cc2f6bb34fccbe54ea7a374685451f5a
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   deploy|submit)
@@ -324,7 +324,7 @@ nm=$(/usr/bin/awk 'END { print NR }' "$OUT/tar-list.txt")
 echo "pass-check: ssh_rc=$rc tar_rc_lines=$nl tar_rc0=$t0 fetch_said=$said tar_members=$nm" > "$OUT/pass-check.txt"
 { [ "$rc" = 0 ] && [ "$trc" = 0 ] && [ "$nl" = 1 ] && [ "$t0" = 1 ] && [[ "$said" =~ ^[0-9]+$ ]] && [ "$said" = "$nm" ] && [ "$nm" -gt 0 ]; } \
   || { echo "FETCH-FAIL: $(cat "$OUT/pass-check.txt") (tar -t rc $trc)"; exit 9; }
-MRE="^(e-witness-20261215/(status[.]json|pre[.]json|compare[.]json|node[.]txt|SHA256SUMS|logs/[A-Za-z0-9_.-]+|argv/[A-Za-z0-9_.-]+)|e-witness-20261215-stage/slurm-$JOB[.](out|err))$"
+MRE="^(e-witness-20261218/(status[.]json|pre[.]json|compare[.]json|node[.]txt|SHA256SUMS|logs/[A-Za-z0-9_.-]+|argv/[A-Za-z0-9_.-]+)|e-witness-20261218-stage/slurm-$JOB[.](out|err))$"
 while IFS= read -r mb; do
   [[ "$mb" =~ $MRE ]] && case "/$mb/" in */../*|*/./*) false ;; *) true ;; esac || { echo "FETCH-FAIL: tar member [$mb] is not on the fixed list"; exit 9; }
 done < "$OUT/tar-list.txt"
