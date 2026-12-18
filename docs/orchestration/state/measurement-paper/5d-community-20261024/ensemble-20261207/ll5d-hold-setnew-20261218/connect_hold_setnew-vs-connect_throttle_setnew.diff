@@ -1,0 +1,53 @@
+2,7c2,7
+< # connect_throttle_setnew.sh: the laptop/fleet half of the set-new throttle one-off (ens-build, 2026-12-18; the
+< # director asked for a job-id parameter checked against the committed set-new submit OUT, 2026-12-18). ONE attached
+< # connect to saul that sends ll5d_throttle_setnew.sh (beside it, pinned below) as `bash -s <JOB> <N> <main|repeat>`.
+< # That script runs ONE `scontrol update JobId=<JOB> ArrayTaskThrottle=<N>` on our own set-new main or repeat array,
+< # with read-backs before and after. N is 128 or 64 (the revert, only on the director's word).
+< #   connect_throttle_setnew.sh <sha256 of this file named in the GO> <cov2d window token> throttle <JOB> <128|64> <OUTREF> [--check-only]
+---
+> # connect_hold_setnew.sh: the laptop/fleet half of the set-new hold/release one-off (ens-build, 2026-12-18; the
+> # director's GO to build after the 18:19Z re-plan threshold tripped, sibling package ACCEPTED: connect_ll5d.sh
+> # untouched). ONE attached connect to saul that sends ll5d_hold_setnew.sh (beside it, pinned below) as
+> # `bash -s <JOB> <hold|release> <main|repeat>`. That script runs `scontrol hold` (or `release`) on the PENDING records
+> # only of our own set-new main or repeat array, after an owner check of every record, with read-backs before and after.
+> #   connect_hold_setnew.sh <sha256 of this file named in the GO> <cov2d window token> <hold|release> <JOB> <OUTREF> [--check-only]
+13,20c13,19
+< # Derived from ll5d-launch-run-20261215/throttle-20261215/connect_throttle.sh (launcher 0f497b75, run once under
+< # DIR-GO-LL5D-THROTTLE-128-20261215), itself from connect_ll5d.sh: the environment block, fleet portability and power
+< # blocks, GO-sha, token, window-lock and cert gates, private snapshot and step() are carried byte-for-byte. Only these
+< # differ: this header; the throttle mode's arguments (JOB, N, OUTREF) and the OUTREF check (all exit 2, before any
+< # gate); the one script sent and its pin (SR, SR_SHA); the remote command's role argument; and one more OUT record,
+< # submit-out.txt. Runs only on the director's GO for THIS file's sha, inside cov2d's held window (zero reserve,
+< # FAMILIES '-', after cov2d's fence line for this invocation).
+< # OUT=$OUTROOT/throttle-<UTC>/ gets s.out, s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+---
+> # Derived from ../ll5d-throttle-setnew-20261218/connect_throttle_setnew.sh (launcher 3b80e460, DIR-GO'd 2026-12-18):
+> # everything is carried byte-for-byte but this header, the mode's verbs and arguments (hold|release JOB OUTREF, no N),
+> # the one script sent and its pin (SR, SR_SHA), the remote command (verb argument, a longer timeout and wall: one
+> # scontrol call per PENDING record), and the usage line (connect_hold_setnew-vs-connect_throttle_setnew.diff).
+> # One call per array per window. Runs only on the director's GO for THIS file's sha and that verb and job, inside
+> # cov2d's held window (zero reserve, FAMILIES '-', after cov2d's fence line for this invocation).
+> # OUT=$OUTROOT/<hold|release>-<UTC>/ gets s.out, s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
+106,107c105,106
+< SR=$HERE/ll5d_throttle_setnew.sh
+< SR_SHA=d1b6c6001a4df9b6b7004324f040b709df9da3820f69413145e29613d99229f9
+---
+> SR=$HERE/ll5d_hold_setnew.sh
+> SR_SHA=c9c3e539e79d7a308abaa4ed78872335bce335308428fc30ee08af4146ded817
+109c108
+< USAGE="REFUSED: usage: <sha> <token> throttle <job id> <128|64> <submit s.out repo path>:<sha256> [--check-only]"
+---
+> USAGE="REFUSED: usage: <sha> <token> <hold|release> <job id> <submit s.out repo path>:<sha256> [--check-only]"
+113,114c112,113
+<   throttle) [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } || { echo "$USAGE"; exit 2; }
+<           JOB=$4; N=$5; OUTREF=$6; FLAG=${7:-}; SCRIPT=$SR; PIN=$SR_SHA; WALL=300
+---
+>   hold|release) [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "$USAGE"; exit 2; }
+>           JOB=$4; OUTREF=$5; FLAG=${6:-}; SCRIPT=$SR; PIN=$SR_SHA; WALL=600
+116d114
+<           case "$N" in 128|64) ;; *) echo "REFUSED: N=$N is not 128 or 64"; exit 2 ;; esac
+132c130
+<           RCMD="exec timeout -k 10 180 nice -n 19 bash -s $JOB $N $ROLE" ;;
+---
+>           RCMD="exec timeout -k 10 420 nice -n 19 bash -s $JOB $MODE $ROLE" ;;

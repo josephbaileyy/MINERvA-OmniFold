@@ -1,0 +1,54 @@
+# READ 3 (closure, HIGH) of the hold/release package at 1c3abf0e
+# account codex-school; model gpt-6.2-sol; effort high (codex.err header: model: gpt-6.2-sol / reasoning effort: high)
+# argv: CODEX_HOME=/home/agent/.codex-school command codex exec --skip-git-repo-check -C <read-hold3> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message last.md "$(cat PROMPT.txt)" </dev/null
+# start 2026-12-18T20:39:19Z end 2026-12-18T20:41:06Z rc 0; packet = git archive 1c3abf0e of this dir + the throttle pair's two scripts + fix.diff (f04cf808..1c3abf0e); FILES.sha256:
+#   cd6e67b6aa23d373c4ce4499d47dbe1f9ed2ca5da98b8f3ccf690c170c337a34  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/README.md
+#   579193e1eaf2fa8958e6a08b5072a96f30d0c5ae9ce3858be43ce63c1f28b9ba  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/connect_hold_setnew-vs-connect_throttle_setnew.diff
+#   91016eb9b77a912a4da7771f68abfef7a58c2af26034bbafab0bc9222cc57ce2  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/connect_hold_setnew.sh
+#   7407ff85d64375761874b1bdb7b81209a75366b1efb565622bc9a5c57b3e371c  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/ll5d_hold_setnew-vs-ll5d_throttle_setnew.diff
+#   c9c3e539e79d7a308abaa4ed78872335bce335308428fc30ee08af4146ded817  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/ll5d_hold_setnew.sh
+#   0ec72523828814f57a29abce8c571c753ced2511efc6910e4772c87d6295776f  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/mutants-20261218.txt
+#   f4fe24df2abe45716345de9ca995be9412c3004ff2c905d709b66dd70bab78fe  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/mutants_hold_setnew.py
+#   28b50b9d7d493d659ea4653a1dfb0d923f18f1244781c42fe06b6c1797fe3bb8  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/reads/read1-codex-school-high-20261218.txt
+#   dcce9bc7e923fe3e516af41f08081885e5cea54903239d67430b2cc6e4f4fa13  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/reads/read2-codex-school-high-20261218.txt
+#   60c5759e9da084f7b5ece55a608d6e0ada55949761d376892e430cffe2cba5f4  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/test_hold_setnew.sh
+#   fcc33f0717a8ebdab3b4ad5965901f9c249e3f2469ebd9c520bfce45f122aa5e  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/tests-20261218.txt
+#   db13c86acaa3036c8f53f4627bd1a4ba923dfc31c41ffbc981f5240451a17c0d  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/tests-vs-preread-remote-20261218.txt
+#   b16b348f03d0aaabfbd9b5301732534a3fd09d9c2ffc819f80bf9b806d70d384  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/tests-vs-read2rev-remote-20261218.txt
+#   3b80e460ac0199bce9e18811b7886e5fd0a9073d747601022cbf194ab7721e92  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/connect_throttle_setnew.sh
+#   d1b6c6001a4df9b6b7004324f040b709df9da3820f69413145e29613d99229f9  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/ll5d_throttle_setnew.sh
+#   f2258aa3ae6bfb76a8dddb0316257c07a952613235df125c72122ef8a4fe0bc4  fix.diff
+# --- PROMPT
+# You are a second reader for a small HPC Slurm operations package (a NERSC Perlmutter launch package). This is read 3, a CLOSURE read of the fixes for read 2's findings. Read only the files in this directory; do not run anything that writes, and do not connect anywhere. Read-only bash probes of regexes are fine.
+# 
+# Inputs:
+# - files/.../ll5d-hold-setnew-20261218/reads/read2-codex-school-high-20261218.txt: read 2's prompt and report (VERDICT FAIL). reads/read1-...: read 1, for history.
+# - fix.diff: git diff f04cf808..1c3abf0e of the remote script, the launcher (only SR_SHA changed), the tests and the mutant runner.
+# - files/.../ll5d-hold-setnew-20261218/: the whole package at 1c3abf0e, including README.md (its "Open risk" paragraph now states what the read-back can and cannot see), tests-20261218.txt (135 passed), mutants-20261218.txt (51 killed), and the final suite run against the read-1 and read-2 remotes (tests-vs-*.txt).
+# - files/.../ll5d-throttle-setnew-20261218/: the approved sibling pair, for context.
+# 
+# Real-world shape to check against (from a status read at 20:19Z of the live arrays): the repeat array has 14 COMPLETED, 2 RUNNING (split JobIds), 63 PENDING split records with Reason=None (one JobId each, ArrayTaskId a single integer), and the Dependency remainder (JobId = the array id, ArrayTaskId=82-974%64); the main array has the remainder ArrayTaskId=82-974%64 plus RUNNING split records.
+# 
+# Answer:
+# (a) For each of read 2's findings 1, 2, 4, 5 and 6: FIXED / PARTIAL / NOT FIXED / ACCEPTED-AS-DOCUMENTED (for the parts that cannot be fixed without real-Slurm evidence and that the README now states honestly), citing file:line.
+# (b) The new parse(): the per-record field-count loop (exactly one " <field>=" for JobId, ArrayJobId, ArrayTaskId, JobName, UserId, GroupId, Priority, JobState, Reason) followed by the anchored LAYOUT match. Can a record now pass whose real owner, array, state or priority differ from what the script reads? Would a legitimate real record be refused (consider fields such as "AdminComment=", "SystemComment=", "Comment=", "Reason=" in real records, and whether any real -o record names one of these nine fields twice)?
+# (c) The new final checks: QPEND == PTASKS (ntasks over the PENDING records' specs), the squeue ROW regex, the per-JobId newly-zero check, and the squeue --me other-jobs count (OTHER0, its awk filter excluding this array). Are they correct for the real-world shape above (63 split PENDING records plus a remainder)? Can any of them STOP falsely in normal operation, and how likely is that (e.g. a task starting between the scontrol read and the squeue read; another lane holding its own job within the 30 s)? Is a false STOP acceptable here (it changes nothing further)?
+# (d) Did this revision ADD a defect (set -u, empty arrays on Bash 4.4, the 10# arithmetic, the awk dynamic regex, exit codes)?
+# Mark any NEW BLOCKER as "NEW BLOCKER" on its own line.
+# First line: VERDICT: PASS (no open BLOCKER/MAJOR other than the documented selector risk) or VERDICT: FAIL. Then numbered findings with severity (BLOCKER/MAJOR/MINOR) and file:line. Be concise.
+# --- last.md (verbatim)
+VERDICT: PASS
+
+1. **BLOCKER — Read 2 finding 1: ACCEPTED-AS-DOCUMENTED.** The selector uses only eligible PENDING specs and strips `%64`. The hold read-back now detects newly zero-priority non-PENDING records by exact JobId, including finished records still in the controller. The snapshot-to-command race and undocumented bracket semantics remain. Purged records, release effects on non-PENDING tasks, and cross-job changes that leave `OTHER0` unchanged are outside these checks. README line 69 is too absolute. A refused call yields STOP if eligible work remains, and the final snapshot governs the exit status. `ll5d_hold_setnew.sh:42,104–113,125–139,154–170` · `README.md:63–78`
+
+2. **BLOCKER — Read 2 finding 2: FIXED.** For the standard one-line `-o` layout, the anchored prefix must contain the sole occurrence of each checked key. An embedded owner, array, state, or priority value would leave the real key present and trigger rejection. Slurm emits each of the nine as a structured field once. `AdminComment=`, `SystemComment=`, and `Comment=` themselves are harmless, but legitimate free text containing a literal ` Priority=` or ` Reason=` will conservatively STOP. The supplied split and remainder layouts pass. `ll5d_hold_setnew.sh:42–44,64–85` · `test_hold_setnew.sh:244–254`
+
+3. **MAJOR — Read 2 finding 4: FIXED.** The SSH fake now counts invocations, and the Slurm fake exercises materialization of the remainder into individual records. These tests establish the script’s behavior under the model. Real bracket-selector behavior remains part of finding 1. `test_hold_setnew.sh:88–119,169–181,316–318`
+
+4. **MAJOR — Read 2 finding 5: FIXED.** `ROW` rejects `JOB_9|` and foreign IDs, and `QPEND == PTASKS` rejects a missing PENDING view. The repeat snapshot has **956 PENDING tasks across 64 records** (`63 + 893`), and main has **893**. Fully materializing the remainder preserves those task totals. `ROW` permits an empty reason and checks row shape. The count compares totals, so equal totals alone cannot prove task identity. `ll5d_hold_setnew.sh:42–56,88–93,104–110,152–158`
+
+5. **MINOR — Read 2 finding 6: FIXED.** The summary uses the parsed state, priority, and reason token, so later free text cannot override the displayed counts. `ll5d_hold_setnew.sh:75–77,96–102,145–151`
+
+6. **MINOR — Conservative false STOPs are acceptable.** A task starting between the final `scontrol` and `squeue` samples can cause a count mismatch, especially after release. The gap is short and starts are sparse at the reported rate, though bursts can occur. The `OTHER0` regex correctly excludes this array’s bare, split, and grouped IDs. An unrelated hold or release on another job under the same account during the roughly 30-second interval can change that count. Independent reprioritization can also trip the per-JobId hold guard. These STOPs report an inconclusive read-back and issue no further mutation. `ll5d_hold_setnew.sh:47–61,145–167` · `README.md:3–4`
+
+7. **MINOR — No new shell defect found.** The initialized empty target array is length-checked before element expansion, which is safe on Bash 4.4. `10#` handles digit-only endpoints in decimal, the awk regex interpolates a digit-only ID, and the exit paths remain 2 for refusal, 3 for STOP, and 0 for verified state. Local probes used Bash 5.2. The packaged receipts show 135 passes, 51 mutants killed, and 54 and 20 failures against the read-1 and read-2 remotes respectively. `ll5d_hold_setnew.sh:29–34,59–60,88–93,125–170` · `tests-20261218.txt:137` · `mutants-20261218.txt:54` · `tests-vs-preread-remote-20261218.txt:426` · `tests-vs-read2rev-remote-20261218.txt:246`

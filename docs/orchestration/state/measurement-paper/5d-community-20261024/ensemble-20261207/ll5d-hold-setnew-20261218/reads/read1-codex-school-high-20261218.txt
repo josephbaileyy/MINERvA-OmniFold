@@ -1,0 +1,65 @@
+# READ 1 (first read, HIGH) of the hold/release package at 737e7dc0
+# account codex-school; model gpt-6.2-sol; effort high (codex.err header: model: gpt-6.2-sol / reasoning effort: high)
+# argv: CODEX_HOME=/home/agent/.codex-school command codex exec --skip-git-repo-check -C <read-hold1> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message last.md "$(cat PROMPT.txt)" </dev/null
+# start 2026-12-18T19:38:47Z end 2026-12-18T19:40:31Z rc 0; packet = git archive 737e7dc0 of this dir + the throttle pair's two scripts (FILES.sha256 below)
+#   22fc362f41f02af5577198b47310076167e8df6b3f1a394e8887467776e2e3e5  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/README.md
+#   102ea24174f06e48a3f4ed676893e2908199d0688d9b6987a043e2c27afa7382  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/connect_hold_setnew-vs-connect_throttle_setnew.diff
+#   45c33d49c1d951dbb4bc93083206c69b2b9eabf3c110376759ff9b614460d4c9  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/connect_hold_setnew.sh
+#   2fa00dfec3096efc9f64592f74cec654da17101070027ce121f8f19ffb17fb93  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/ll5d_hold_setnew-vs-ll5d_throttle_setnew.diff
+#   affb089f58f2acf2adc781e236f0347bd8f15febb4daaac049b386298967a06a  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/ll5d_hold_setnew.sh
+#   a6559a48fbcfb619dcd3857192112c1b6e6d4475c29a41a5aee4e3c1c15a7353  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/mutants-20261218.txt
+#   bf84ee0b04f39c3382755bb8ce3f736d4f55e1ff8eba55474e17406d98eb54a3  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/mutants_hold_setnew.py
+#   9f70336edfba9d14e032986a5102ff0b94fc4705eefc98d683100878102c33fa  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/test_hold_setnew.sh
+#   0834f5040b32486e5f4346db8e5490aa19526678f704ca178833affdcd9d452e  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/tests-20261218.txt
+#   3b80e460ac0199bce9e18811b7886e5fd0a9073d747601022cbf194ab7721e92  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/connect_throttle_setnew.sh
+#   d1b6c6001a4df9b6b7004324f040b709df9da3820f69413145e29613d99229f9  files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-throttle-setnew-20261218/ll5d_throttle_setnew.sh
+# --- PROMPT
+# You are a second reader for a small HPC Slurm operations package. This is the FIRST read of a NERSC launch package: be thorough. Read only the files in this directory; do not run anything that writes, and do not connect anywhere.
+# 
+# Package: files/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-hold-setnew-20261218/
+# - connect_hold_setnew.sh: the launcher (runs on a fleet VM). It checks its arguments and a committed submit record, passes gates, then makes ONE ssh connect that sends the remote script on stdin.
+# - ll5d_hold_setnew.sh: the remote script, run as `bash -s <JOB> <hold|release> <main|repeat>` on a Perlmutter login node. It must hold (or release) ONLY the PENDING records of our own job array, with an owner check on every record, and touch nothing else.
+# - The two *.diff files: diffs against an already-approved, already-run sibling pair (the throttle pair, included at ../ll5d-throttle-setnew-20261218/{connect_throttle_setnew.sh, ll5d_throttle_setnew.sh} for context). Everything in the launcher outside the diff is approved; review the diff hunks there, plus their interaction with the unchanged code.
+# - test_hold_setnew.sh (90 cases), mutants_hold_setnew.py (34 mutants), the README and the two receipts (tests-20261218.txt, mutants-20261218.txt).
+# 
+# Owner constraints (from the director; check that the code honors them):
+# (1) An owner check on every record: JobName=ensll5d_new_<role> AND UserId=josephrb(...) on every record, else STOP with no scontrol hold/release.
+# (2) hold/release only PENDING JobIds; never name a RUNNING or finished record. Hold skips already-held records; release names only held ones.
+# (3) squeue -r read-back.
+# (4) One call per array per window, meaning one launcher invocation; the script may issue one scontrol call per PENDING record of that one array.
+# (5) NO cancel verb, and no other Slurm-modifying command (no update, requeue, scancel).
+# (6) Each record's JobId comes from scontrol output: check that a malformed or hostile record cannot inject arguments or name another job.
+# 
+# Answer:
+# (a) Does the remote script honor (1)-(6)? Cite file:line. Think about real `scontrol show job -o <arrayid>` output for a job array with split task records (e.g. "JobId=63430500 ArrayJobId=63430490 ArrayTaskId=9 ..."), and the unsplit remainder record (JobId=<array id>, ArrayTaskId=10-974%64). Is `scontrol hold <JobId>` on the remainder record's JobId the right call? What happens to RUNNING tasks of the same array when that id is held? Is the field() parser robust (e.g. "ArrayJobId=" vs "JobId=", values with spaces such as Reason or Comment, a JobName that contains the expected name as a prefix)?
+# (b) Exit criteria: can the script print HELD/RELEASED (exit 0) when the state is wrong, or STOP when it is right? Consider set -u with an empty targets array, the 30 s read-back, and a scontrol show failure.
+# (c) Does the launcher diff introduce any defect: argument count, the --check-only flag position, $MODE quoting in RCMD, the timeout 420 vs WALL 600, or the OUT dir naming?
+# (d) Do the tests and mutants actually exercise (1)-(6)? Name any important behavior no test would catch.
+# Mark any BLOCKER as "BLOCKER" on its own line.
+# First line: VERDICT: PASS (no BLOCKER/MAJOR) or VERDICT: FAIL. Then numbered findings with severity (BLOCKER/MAJOR/MINOR) and file:line. Be concise.
+# --- last.md (verbatim)
+VERDICT: FAIL
+
+1. Array targeting violates (2). `ll5d_hold_setnew.sh:60–77`
+
+   BLOCKER
+
+   A split record’s `JobId=63430500` identifies one task. The remainder’s `JobId=63430490` is also the array selector. `scontrol hold 63430490` can apply across the array, including split tasks and tasks the script meant to skip. Running tasks keep executing, but a hold can set their priority to zero and leave them held if requeued. The same scope problem applies to release. Use task-qualified selectors derived from the eligible task indices, with `%64` treated as the throttle. Even a split PENDING task can start between the snapshot and its call.
+
+2. Record validation violates (1) and (6). `ll5d_hold_setnew.sh:32–35,54–75`
+
+   BLOCKER
+
+   `field JobId` distinguishes `JobId=` from `ArrayJobId=`, and the digit check plus quoting prevents argument injection. A different valid numeric ID still passes because array membership is never checked. The owner greps search the whole line, so owner-looking text in a free-text field can satisfy them. A name with an immediately attached suffix fails, but the expected name followed by a space and more name text passes. `field()` truncates values at spaces and accepts the first field-looking token, which is unsafe for free-text values such as `Reason` or `Comment`.
+
+3. **MAJOR** — Exit status can misreport the outcome. `ll5d_hold_setnew.sh:38–50,61–98`
+
+   An exit-zero final `scontrol show` with empty or unparseable output can produce zero PENDING records and print `HELD` or `RELEASED`. A genuine zero-PENDING snapshot satisfies the stated predicate, including when tasks started before they could be held. Hold also accepts `Reason=JobHeldUser` with positive priority, although its header specifies `Priority=0`. A failed `scontrol show` yields STOP before any mutation or after a successful change, depending on when it fails. An immediate post-change failure skips the 30-second check. The script runs the required `squeue -r` read-backs but only logs their failures. Empty targets work under `set -u` on Bash 5.2, verified locally. Older Bash can abort on empty-array expansion.
+
+4. **MINOR** — One invocation per window relies on the operator. `connect_hold_setnew.sh:105–130,213–256` and `ll5d_hold_setnew.sh:23–27,73–77`
+
+   The launcher has one SSH call site and accepts a second invocation with the same valid token. I found no defect in the changed argument count, sixth-position `--check-only`, allowlisted `$MODE` interpolation, or `<verb>-<UTC>` OUT naming. The 420-second remote timeout plus 10-second kill grace fits inside the 600-second local wall. A slow per-record loop can still time out after partial changes. The remote script has no cancel, update, requeue, or scancel command path.
+
+5. **MAJOR** — The tests encode the array-targeting mistake. `test_hold_setnew.sh:88–117,121–164,178–240` and `mutants_hold_setnew.py:26–45`
+
+   The receipts report 90 passing cases and 34 killed mutants. The suite exercises ordinary owner mismatches, malformed IDs, PENDING and held filtering, `squeue -r` arguments, verb restrictions, and final-state checks. Its fake `scontrol` edits only the line whose literal `JobId` matches, and the assertions require the bare array ID. It therefore misses array-wide effects on running and already-held tasks. It also misses owner-like text in free fields, a foreign numeric ID, failed or empty post-change reads, and duplicate SSH calls because the fake overwrites its capture files. I reviewed the receipts without rerunning the suites or connecting to NERSC.
