@@ -209,8 +209,9 @@ def fixture_s_out(mod, mutate=None):
     with the two done markers, then end= rc=0. ``mutate(parts)`` edits the parts before they are joined."""
     ref = {a["attempt"]: a for a in rows135()}
     parts = {"files": [], "manifest": [], "tail": "end=2026-12-18T19:00:00Z rc=0\n", "docs": {}}
-    for att, job in (("ms_genie_mec", "64000001-111"), ("ms_closure_nuwro", "64000001-222")):
-        a = ref[att]
+    jobs = {"ms_genie_mec": "64000001-111", "ms_closure_nuwro": "64000001-222"}
+    for i, att in enumerate(ref):                      # all six rows: done markers and rerun-checks (C-BIND-CLASS)
+        a, job = ref[att], jobs.get(att, f"64000001-{300 + i}")
         done = f"main/{att}/RUN-pvl_unfold-{a['product'][:-4]}-{job}.done"
         db = f"done {att}\n".encode()
         doc = {"schema": "ensemble-rerun/1", "pass": True, "n_checked": 1, "member_set": {"missing": [], "extra": []},
@@ -294,6 +295,13 @@ class Validation(unittest.TestCase):
                 for row in p["manifest"]:
                     row[2] = row[2].replace("main/ms_genie_mec/", "repeat/ms_genie_mec/")
         self.refuses(repeat, "0 main-pass done markers of ms_genie_mec")
+
+    def test_a_non_validation_row_that_did_not_reproduce(self):
+        self.refuses(lambda p: p["docs"]["ms_gibuu"].__setitem__("pass", False),
+                     "rerun/ms_gibuu.json is not a PASS ensemble-rerun/1")
+
+    def test_a_non_validation_row_without_a_rerun_check(self):
+        self.refuses(lambda p: p["docs"].pop("ms_tune_v1", None), "lists no rerun/ms_tune_v1.json")
 
     def test_no_rerun_check(self):
         self.refuses(lambda p: p["docs"].pop("ms_closure_nuwro", None), "lists no rerun/ms_closure_nuwro.json")

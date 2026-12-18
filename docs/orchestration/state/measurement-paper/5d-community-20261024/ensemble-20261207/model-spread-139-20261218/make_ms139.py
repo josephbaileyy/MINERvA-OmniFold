@@ -193,7 +193,8 @@ def writer_argv(a, files, ratio):
 
 def validation(rows135):
     """{role: (done path, sha256, rerun path, sha256)} from the committed 135 submit fetch receipt, or None if
-    validation-135.txt does not exist."""
+    validation-135.txt does not exist. Every 135 row's rerun-check must PASS (C-BIND-CLASS), not only the two
+    validations' (DIR-RULING-MS135-CBIND-SCOPE-1218)."""
     rel = VALIDATION_SOURCE.relative_to(REPO).as_posix()
     if not VALIDATION_SOURCE.exists():
         return None
@@ -214,13 +215,10 @@ def validation(rows135):
         if not m or m.group(3) in manifest:
             raise Refused(f"the 135 fetch's MANIFEST line {ln!r} is malformed or repeated")
         manifest[m.group(3)] = m.group(1)
-    out = {}
-    for role, att in VALIDATION.items():
-        a = ref[att]
-        stem = a["product"][:-4]
-        done = [p for p in manifest if re.fullmatch(rf"main/{att}/RUN-{WRITER}-{re.escape(stem)}-[0-9]+-[0-9]+\.done", p)]
-        if len(done) != 1:
-            raise Refused(f"the 135 fetch lists {len(done)} main-pass done markers of {att}, not one")
+    # C-BIND-CLASS (DIR-RULING-MS135-CBIND-SCOPE-1218): EVERY 135 row's rerun-check PASSES, not only the two
+    # validations'. A row that did not reproduce its reference voids the C-SAMECODE premise for the whole class.
+    for a in rows135:
+        att = a["attempt"]
         rr = f"rerun/{att}.json"
         if rr not in manifest:
             raise Refused(f"the 135 fetch lists no {rr}")
@@ -239,6 +237,13 @@ def validation(rows135):
                 or rows[0].get("product") != a["product"] or rows[0].get("pass") is not True
                 or rows[0].get("saved_sha256") != a["reference_tape"]["sha256"]):
             raise Refused(f"{rr} is not a PASS ensemble-rerun/1 of {a['product']} against its 135 reference")
+    out = {}
+    for role, att in VALIDATION.items():
+        stem = ref[att]["product"][:-4]
+        done = [p for p in manifest if re.fullmatch(rf"main/{att}/RUN-{WRITER}-{re.escape(stem)}-[0-9]+-[0-9]+\.done", p)]
+        if len(done) != 1:
+            raise Refused(f"the 135 fetch lists {len(done)} main-pass done markers of {att}, not one")
+        rr = f"rerun/{att}.json"
         out[role] = (f"{PW135}/{done[0]}", manifest[done[0]], f"{PW135}/{rr}", manifest[rr])
     return out
 
