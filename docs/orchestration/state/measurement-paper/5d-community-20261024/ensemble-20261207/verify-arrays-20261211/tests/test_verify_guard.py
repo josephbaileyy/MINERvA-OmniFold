@@ -295,6 +295,29 @@ def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120,
     return p.returncode, so, se
 
 
+
+SHALLOW_IMPORT = r"""
+import sys, types
+src = open(sys.argv[1], encoding="utf-8").read()
+fake = sys.argv[2]
+m = types.ModuleType("shallow")
+m.__file__ = fake
+sys.modules["shallow"] = m
+exec(compile(src, fake, "exec"), m.__dict__)
+try:
+    getattr(m, sys.argv[3])()
+except m.Refused as exc:
+    print("REFUSED:", exc)
+"""
+
+
+def shallow_import(src: Path, fake: str, root_fn: str) -> subprocess.CompletedProcess:
+    """Import a module's bytes as if it sat at a shallow path (fewer parents than its checkout-root lookup needs), in
+    a fresh interpreter, then call its root function: the import must succeed whatever TMPDIR's depth, and the
+    lookup must refuse rather than raise IndexError."""
+    return subprocess.run([sys.executable, "-I", "-B", "-c", SHALLOW_IMPORT, str(src), fake, root_fn],
+                          capture_output=True, text=True)
+
 class Sandbox(unittest.TestCase):
     """The guard's real bytes with stub callees."""
 
@@ -1539,6 +1562,17 @@ def wait_for_file(p, secs=60):
             return False
         time.sleep(0.02)
     return True
+
+
+class ShallowImport(unittest.TestCase):
+    """ens-build / director 2026-12-18: CLONE = ENS.parents[5] at import killed the guard (IndexError: 5) in every
+    sandbox under a shallow TMPDIR (Linux /tmp). The clone root is resolved only when a roster class needs it."""
+
+    def test_the_guard_imports_from_a_shallow_root_and_its_clone_lookup_refuses(self):
+        r = shallow_import(GUARD, "/ens/verify-arrays-20261211/verify_guard.py", "clone_root")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("IndexError", r.stderr)
+        self.assertIn("REFUSED: no clone root above /ens", r.stdout)
 
 
 if __name__ == "__main__":

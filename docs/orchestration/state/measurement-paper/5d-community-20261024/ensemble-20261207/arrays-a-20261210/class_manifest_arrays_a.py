@@ -64,7 +64,6 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[6]                               # this checkout's root: the roster-139 verifier's TRACKED_REPO
 VERIFIER = HERE.parent / "class-verifier-20261209" / "ensemble_class_verify.py"
 ROSTER_VERIFIER = HERE.parent / "class-verifier-20261209" / "class_verify_roster139.py"
 #: the reference-free, roster-keyed classes -> their --class: the roster's class column, an (A) key of
@@ -412,6 +411,15 @@ def build(pw: Path, cls: str) -> tuple[list[dict], list[dict]]:
     return rows, reps
 
 
+def repo_root() -> Path:
+    """This checkout's root (the roster-139 verifier's TRACKED_REPO), resolved when a roster class needs it, never at
+    import: a copy of this module at a shallow path has no HERE.parents[6]."""
+    try:
+        return HERE.parents[6]
+    except IndexError as exc:
+        raise Refused(f"no checkout root above {HERE}") from exc
+
+
 def roster_pins(pw: Path, cls: str) -> tuple[str, str, str]:
     """A roster-keyed class's (roster path relative to the checkout, its sha256, the input manifest's sha256), from the
     table the passing preflight names, re-hashed at the preflight's sha256. The table must be this class's at
@@ -440,7 +448,7 @@ def roster_argv(cls, man, ms, pw, rel, rsha, isha, rep, rs, report) -> list[str]
     --class the roster's class, the roster as a path in this checkout, --repeats required for C-REPEAT."""
     return ["python3", "-I", "-B", str(ROSTER_VERIFIER), "--kind", "A", "--class", ROSTER_CLASSES[cls],
             "--manifest", str(man), "--expect-manifest-sha256", ms, "--root", str(pw),
-            "--roster-139", str(REPO / rel), "--expect-roster-sha256", rsha, "--definition", "139",
+            "--roster-139", str(repo_root() / rel), "--expect-roster-sha256", rsha, "--definition", "139",
             "--expect-input-manifest-sha256", isha, "--repeats", str(rep), "--expect-repeats-sha256", rs,
             "--report", str(report)]
 
@@ -476,7 +484,7 @@ def main(argv=None) -> int:
                           "repeats": f"{rep}:{rs}"}))
         if a.cls in ROSTER_CLASSES:                       # reference-free, roster-keyed: the (A) roster-139 verifier
             rel, rsha, isha = roster_pins(pw, a.cls)
-            if not (REPO / rel).is_file():
+            if not (repo_root() / rel).is_file():
                 print(f"VERIFIER: class_verify_roster139.py (fs4-readout) --kind A; waits on a tracked 139 roster for "
                       f"{a.cls} ({rel} is not in this checkout); C-PINS refuses an untracked roster")
                 return 0
