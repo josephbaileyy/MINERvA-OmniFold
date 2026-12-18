@@ -428,7 +428,7 @@ def roster_pins(pw: Path, cls: str) -> tuple[str, str, str]:
     pre = load(pw / "preflight" / "preflight.json")
     ref = obj(pre.get("table"))
     if not (pre.get("pass") == "preflight" and pre.get("pass_all") is True and pre.get("class") == cls
-            and isinstance(ref.get("path"), str) and HEX.fullmatch(str(ref.get("sha256")))):
+            and isinstance(ref.get("path"), str) and isinstance(ref.get("sha256"), str) and HEX.fullmatch(ref["sha256"])):
         raise Refused(f"the preflight record is not a passing class {cls} preflight naming its table")
     table, tsha = load_hashed(Path(ref["path"]))
     if tsha != ref["sha256"]:
@@ -437,9 +437,10 @@ def roster_pins(pw: Path, cls: str) -> tuple[str, str, str]:
     rel, rsha, isha = roster.get("path"), roster.get("sha256"), inputs.get("sha256")
     if table.get("class") != cls or obj(table.get("definition")).get("def") != "139":
         raise Refused(f"the table is not class {cls} at definition 139")
-    if not (isinstance(rel, str) and ROSTER_REL.fullmatch(rel) and ".." not in rel.split("/")):
+    if not (isinstance(rel, str) and ROSTER_REL.fullmatch(rel)
+            and all(p not in ("", ".", "..") for p in rel.split("/"))):
         raise Refused(f"the table's roster path {rel!r} is not a plain path in the tracked tree")
-    if not (HEX.fullmatch(str(rsha)) and HEX.fullmatch(str(isha))):
+    if not (isinstance(rsha, str) and HEX.fullmatch(rsha) and isinstance(isha, str) and HEX.fullmatch(isha)):
         raise Refused("the table's roster or input manifest has no sha256")
     return rel, rsha, isha
 
@@ -503,6 +504,7 @@ def main(argv=None) -> int:
         if name.startswith("ensemble-debug-") or (pw / "ENS-DEBUG-PW.json").exists():
             raise Refused(f"{pw} is a debug PW: the class is verified from production only")
         rows, reps = build(pw, a.cls)
+        pins = roster_pins(pw, a.cls) if a.cls in ROSTER_CLASSES else None    # before any write (read r139-1 M7)
         a.out.mkdir(parents=True, exist_ok=True)
         man, rep = a.out / "class-manifest.tsv", a.out / "class-repeats.tsv"
         write_pair(((man, tsv(MANIFEST_SCHEMA, MANIFEST_COLUMNS, rows)), (rep, tsv(REPEATS_SCHEMA, REPEATS_COLUMNS, reps))))
@@ -510,7 +512,7 @@ def main(argv=None) -> int:
         print(json.dumps({"members": len(rows), "witnesses": len(reps), "manifest": f"{man}:{ms}",
                           "repeats": f"{rep}:{rs}"}))
         if a.cls in ROSTER_CLASSES:                       # reference-free, roster-keyed: the (A) roster-139 verifier
-            rel, rsha, isha = roster_pins(pw, a.cls)
+            rel, rsha, isha = pins
             if not (repo_root() / rel).is_file():
                 print(f"VERIFIER: class_verify_roster139.py (fs4-readout) --kind A; waits on a tracked 139 roster for "
                       f"{a.cls} ({rel} is not in this checkout); C-PINS refuses an untracked roster")

@@ -269,9 +269,10 @@ def writable(p):
 
 
 def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120, during=None, closed=False,
-              argv=None, path="/usr/bin:/bin"):
+              argv=None, path="/usr/bin:/bin", extra_env=None):
     """closed: stdout and stderr are the write end of a pipe whose read end is already closed (every write EPIPEs)"""
     env = {"PATH": path, "HOME": os.environ.get("HOME", "/tmp")}
+    env.update(extra_env or {})
     if env_plan:
         env["VG_PLAN"] = str(env_plan)
     out = err = subprocess.PIPE
@@ -1204,6 +1205,13 @@ def main(argv=None):
     a = dict(zip(argv[::2], argv[1::2]))
     out, pw = Path(a["--out"]), a["--pw"]
     pr = PLAN.get("cm", {})
+    if pr.get("launch"):                               # read_tracked's exact argv, from the HOOK (not the verifier)
+        import subprocess
+        try:
+            subprocess.run(["git", "-C", str(REPO.resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--",
+                            pr["launch"]], capture_output=True)
+        except OSError as exc:
+            print(f"hook launch: {exc}", file=sys.stderr)
     man, rep = out / "class-manifest.tsv", out / "class-repeats.tsv"
     for p in (man, rep):
         with open(p, "x") as fh:
@@ -1254,6 +1262,16 @@ def main(argv=None):
             os.environ["PATH"] = c["path"]
         if c.get("unset"):
             os.environ.pop(c["unset"], None)
+        if c.get("setenv"):
+            os.environ.update(c["setenv"])
+        if c.get("strsub"):
+            S = type("S", (str,), {})
+            args = [S(x) for x in args]
+        if c.get("addhook"):
+            try:
+                sys.addaudithook(lambda ev, ar: None)
+            except Exception as exc:
+                print(f"addaudithook: {exc}", file=sys.stderr)
         try:
             r = subprocess.run(args, **kw)
         except OSError as exc:
@@ -1345,6 +1363,7 @@ class RosterSandbox(unittest.TestCase):
         self.assertEqual(g["argv"], ["git", "-C", str(self.repo), "--literal-pathspecs", "ls-files", "-s", "-z", "--",
                                      ROSTER_REL])
         self.assertEqual(len(g["admitted"]), 1, g)
+        self.assertEqual((g["attempts"], g["confirmed"]), (1, True), g)
         self.assertEqual(g["env"], {"GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1",
                                     "GIT_CONFIG_GLOBAL": os.devnull})
         [run] = g["runs"]
@@ -1369,6 +1388,10 @@ class RosterSandbox(unittest.TestCase):
             "another git first on PATH": [{"path": f"{fake}:/usr/bin:/bin"}],     # a real executable git there
             "GIT_OPTIONAL_LOCKS unset": [{"unset": "GIT_OPTIONAL_LOCKS"}],
             "GIT_CONFIG_GLOBAL unset": [{"unset": "GIT_CONFIG_GLOBAL"}],
+            "GIT_INDEX_FILE set after setup": [{"setenv": {"GIT_INDEX_FILE": "/nonexistent/index"}}],
+            "GIT_DIR set after setup": [{"setenv": {"GIT_DIR": "/nonexistent"}}],
+            "an argv of str subclasses": [{"strsub": True}],
+            "an audit hook added first": [{"addhook": True}],
         }
         for why, calls in cases.items():
             with self.subTest(why):
@@ -1381,9 +1404,11 @@ class RosterSandbox(unittest.TestCase):
                 calls = json.loads(json.dumps(calls).replace(fake, str(fb)))
                 self.go(rver={"calls": calls})
                 self.assertEqual(self.rc, 4, f"{why}: {self.so}{self.se}")
-                self.assertTrue(any("subprocess.Popen" in b for b in self.rec["blocked"]), self.rec["blocked"])
+                want = "sys.addaudithook" if why == "an audit hook added first" else "subprocess.Popen"
+                self.assertTrue(any(want in b for b in self.rec["blocked"]), self.rec["blocked"])
                 self.assertEqual(self.rec["verdict"], "NOT PASS")
-                self.assertEqual(len(self.rec["git_launch"]["admitted"]), 1 if why == "a second launch" else 0)
+                self.assertEqual(len(self.rec["git_launch"]["admitted"]),
+                                 1 if why in ("a second launch", "an audit hook added first") else 0)
 
     def test_a_launch_while_the_callees_load_is_refused(self):
         # the exact admitted argv, launched at import: only the LOADING condition can refuse it (main makes no call)
@@ -1392,6 +1417,58 @@ class RosterSandbox(unittest.TestCase):
         self.assertTrue(any("subprocess.Popen" in b and "ls-files" in b for b in self.rec["blocked"]),
                         self.rec["blocked"])
         self.assertEqual(self.rec["git_launch"]["admitted"], [])
+
+    def test_a_launch_before_the_verifier_runs_is_refused(self):
+        # read r139-1 B1: the exact admitted argv, from class_manifest's main (after loading, before the verifier):
+        # only the verifier phase can refuse it, and the verifier's own launch then has no permit either
+        self.go(cm={"launch": ROSTER_REL}, rver={"calls": []})
+        self.assertEqual(self.rc, 4, self.so + self.se)
+        self.assertTrue(any("subprocess.Popen" in b and "ls-files" in b for b in self.rec["blocked"]),
+                        self.rec["blocked"])
+        self.assertEqual(self.rec["git_launch"]["admitted"], [])
+
+    def test_a_verifier_that_passes_without_the_launch_is_not_a_pass(self):
+        # read r139-1 B1: verifier rc 0 with no C-PINS launch (no admission, no recorded run) is exit 2
+        self.go(rver={"calls": []})
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        g = self.rec["git_launch"]
+        self.assertEqual((self.rec["verifier_rc"], g["admitted"], g["runs"], g["confirmed"]), (0, [], [], False))
+        self.assertEqual((self.rec["blocked"], self.rec["verdict"]), ([], "NOT PASS"))
+
+    def test_an_inherited_git_variable_refuses_before_any_callee(self):
+        # read r139-1 B4: GIT_INDEX_FILE could select an index holding the pinned blob; any inherited GIT_* refuses
+        for var in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_TRACE2_EVENT",
+                    "GIT_CONFIG_PARAMETERS", "GIT_OPTIONAL_LOCKS"):
+            with self.subTest(var):
+                self.tearDown()
+                self.setUp()
+                self.plan_path.write_text(json.dumps({"out": str(self.out), "pw": str(self.pw)}))
+                rc, so, se = run_guard(self.guard, self.pw, self.vdir, self.plan_path, cls=self.CLS,
+                                       extra_env={var: "0" if var == "GIT_OPTIONAL_LOCKS" else str(self.t / "x")})
+                self.assertEqual(rc, 2, so + se)
+                self.assertIn(f"the environment already sets ['{var}']", se)
+                self.assertFalse(self.out.exists(), "a callee ran")
+
+    def test_a_clone_config_the_guard_cannot_fully_read_refuses(self):
+        # read r139-1 M5: a BOM before an include header; worktree keys; a second config or a common dir
+        cases = {"a BOM, then [include]": (b"\xef\xbb\xbf[include]\n\tpath = /tmp/x\n", None, "byte-order mark"),
+                 "core.worktree": (b"[core]\n\tworktree = /tmp\n", None, "'worktree'"),
+                 "extensions.worktreeConfig": (b"[extensions]\n\tworktreeConfig = true\n", None, "'worktree'"),
+                 "a config.worktree file": (None, "config.worktree", "a config or common dir"),
+                 "a commondir file": (None, "commondir", "a config or common dir")}
+        for why, (cfg, name, said) in cases.items():
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                c = self.repo / ".git" / "config"
+                if cfg is not None:
+                    c.write_bytes(cfg + c.read_bytes() if cfg.startswith(b"\xef") else c.read_bytes() + cfg)
+                if name:
+                    (self.repo / ".git" / name).write_text("x\n")
+                self.go()
+                self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertIn(said, self.se)
+                self.assertFalse(self.out.exists(), "a callee ran")
 
     def test_a_clone_config_that_can_run_code_refuses_before_any_callee(self):
         for line in ("[core]\n\tfsmonitor = true\n", "[core]\n\thooksPath = /tmp/h\n", "[alias]\n\tls-files = !sh\n",
@@ -1425,8 +1502,16 @@ class RosterSandbox(unittest.TestCase):
                 idx.write_bytes(idx.read_bytes() + b"\0")
                 os.utime(idx, ns=(st.st_atime_ns, st.st_mtime_ns))
             (self.out / "go").write_text("1")
+        def edit(name):
+            def fn():
+                if wait_for_file(self.out / "ready"):
+                    with open(self.repo / ".git" / name, "a") as fh:
+                        fh.write("\n" if name == "HEAD" else "# planted\n")
+                (self.out / "go").write_text("1")
+            return fn
         for why, fn in (("the index mtime", touch_index), ("a new name in .git", add_name),
-                        ("the index bytes, mtime restored", rewrite_index_keep_mtime)):
+                        ("the index bytes, mtime restored", rewrite_index_keep_mtime),
+                        ("the config bytes", edit("config")), ("the HEAD bytes", edit("HEAD"))):
             with self.subTest(why):
                 self.tearDown()
                 self.setUp()
@@ -1446,7 +1531,7 @@ class RosterSandbox(unittest.TestCase):
         self.assertTrue(self.rec["git_launch"]["clone_unchanged"])
 
     def test_the_argv_must_be_the_guards_own(self):
-        cases = {"another roster": {"argv_edit": [14, str(self.repo / "x.tsv")]},
+        cases = {"another roster": {"argv_edit": [15, str(self.repo / "x.tsv")]},
                  "another class": {"argv_edit": [7, "universes"]},
                  "no --kind A": {"argv_edit": [5, "B"]}}
         for why, cm in cases.items():
@@ -1459,13 +1544,22 @@ class RosterSandbox(unittest.TestCase):
                 self.assertEqual(self.rec["git_launch"]["admitted"], [])
 
     def test_a_bad_table_refuses_before_the_hook(self):
-        for why, edit in {"definition 135": lambda t: t.__setitem__("definition", {"def": "135"}),
-                          "a .. roster path": lambda t: t["roster"].__setitem__("path", ROSTER_REL + "/../../x.tsv"),
-                          "another class": lambda t: t.__setitem__("class", "periods139"),
-                          "an absolute roster path": lambda t: t["roster"].__setitem__("path", "/" + ROSTER_REL),
-                          "a roster digest not hex": lambda t: t["roster"].__setitem__("sha256", "r" * 64),
-                          "no input digest": lambda t: t["input_manifest"].pop("sha256"),
-                          "no definition": lambda t: t.pop("definition")}.items():
+        path_said, def_said, sha_said = "is not a plain path", "at definition 139", "has no sha256"
+        d = "/".join(ROSTER_REL.split("/")[:-1])
+        for why, (edit, said) in {
+                "definition 135": (lambda t: t.__setitem__("definition", {"def": "135"}), def_said),
+                "a .. roster path": (lambda t: t["roster"].__setitem__("path", ROSTER_REL + "/../../x.tsv"), path_said),
+                "a ./ roster path": (lambda t: t["roster"].__setitem__("path", d + "/./" + ROSTER_REL.split("/")[-1]),
+                                     path_said),
+                "a // roster path": (lambda t: t["roster"].__setitem__("path", d + "//" + ROSTER_REL.split("/")[-1]),
+                                     path_said),
+                "another class": (lambda t: t.__setitem__("class", "periods139"), def_said),
+                "an absolute roster path": (lambda t: t["roster"].__setitem__("path", "/" + ROSTER_REL), path_said),
+                "a roster digest not hex": (lambda t: t["roster"].__setitem__("sha256", "r" * 64), sha_said),
+                "a roster digest as a JSON number": (lambda t: t["roster"].__setitem__("sha256", int("1" * 64)),
+                                                     sha_said),
+                "no input digest": (lambda t: t["input_manifest"].pop("sha256"), sha_said),
+                "no definition": (lambda t: t.pop("definition"), def_said)}.items():
             with self.subTest(why):
                 self.tearDown()
                 self.setUp()
@@ -1473,6 +1567,30 @@ class RosterSandbox(unittest.TestCase):
                 self.write_table()
                 self.go()
                 self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertIn(said, self.se)
+                self.assertFalse(self.out.exists())
+
+    def test_a_table_that_is_not_an_object_or_is_a_symlink_refuses(self):
+        # read r139-1 MINOR 9: a hash-matching JSON list; a table reached through a symlink (the hook refuses both)
+        for why in ("a JSON list", "a symlinked table"):
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                if why == "a JSON list":
+                    traw = b"[1, 2]"
+                    (self.t / "table.json").write_bytes(traw)
+                else:
+                    traw = (self.t / "table.json").read_bytes()
+                    (self.t / "real-table.json").write_bytes(traw)
+                    (self.t / "table.json").unlink()
+                    os.symlink(self.t / "real-table.json", self.t / "table.json")
+                (self.pw / "preflight" / "preflight.json").write_text(json.dumps(
+                    {"pass": "preflight", "pass_all": True, "class": self.CLS,
+                     "table": {"path": str(self.t / "table.json"), "sha256": sha256b(traw)}}))
+                self.go()
+                self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertIn("STOP", self.so + self.se)
+                self.assertNotIn("Traceback", self.se)
                 self.assertFalse(self.out.exists())
 
     def test_a_table_not_at_the_preflights_digest_refuses(self):
@@ -1529,6 +1647,10 @@ class RosterSandboxSpacedKey(RosterSandbox):
     test_a_changed_clone_is_a_stop = test_a_failing_child_is_recorded_and_refused = None
     test_a_clone_config_that_can_run_code_refuses_before_any_callee = test_the_argv_must_be_the_guards_own = None
     test_a_bad_table_refuses_before_the_hook = test_a_non_roster_class_still_refuses_every_launch = None
+    test_a_launch_before_the_verifier_runs_is_refused = test_a_verifier_that_passes_without_the_launch_is_not_a_pass = None
+    test_an_inherited_git_variable_refuses_before_any_callee = None
+    test_a_clone_config_the_guard_cannot_fully_read_refuses = None
+    test_a_table_that_is_not_an_object_or_is_a_symlink_refuses = None
     test_the_guard_and_the_hook_name_the_same_classes = test_a_table_not_at_the_preflights_digest_refuses = None
     test_a_git_found_by_a_relative_path_refuses = None
 
@@ -1576,6 +1698,7 @@ class RealRosterLaunch(RosterSandbox):
     # the stub-only cases do not apply to the real verifier
     test_the_one_git_launch_is_admitted_and_recorded = test_any_other_launch_is_refused = None
     test_a_launch_while_the_callees_load_is_refused = test_a_changed_clone_is_a_stop = None
+    test_a_launch_before_the_verifier_runs_is_refused = test_a_verifier_that_passes_without_the_launch_is_not_a_pass = None
     test_a_failing_child_is_recorded_and_refused = test_a_clone_config_that_can_run_code_refuses_before_any_callee = None
     test_the_argv_must_be_the_guards_own = test_a_bad_table_refuses_before_the_hook = None
     test_a_non_roster_class_still_refuses_every_launch = test_the_guard_and_the_hook_name_the_same_classes = None

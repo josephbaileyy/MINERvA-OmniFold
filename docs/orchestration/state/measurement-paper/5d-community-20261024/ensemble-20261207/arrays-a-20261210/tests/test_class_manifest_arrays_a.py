@@ -1053,6 +1053,9 @@ class U139Hook(Hook):
             "outside docs/orchestration/state": lambda t: t["roster"].__setitem__("path", "nd-unfolding/x.tsv"),
             "a roster digest that is not hex": lambda t: t["roster"].__setitem__("sha256", "r" * 64),
             "no input manifest digest": lambda t: t["input_manifest"].pop("sha256"),
+            "a dot segment": lambda t: t["roster"].__setitem__("path", f"{REL}/./{self.ROSTER139}"),
+            "a dot segment": lambda t: t["roster"].__setitem__("path", f"{REL}//{self.ROSTER139}"),
+            "a roster digest as a JSON number": lambda t: t["roster"].__setitem__("sha256", int("1" * 64)),
         }
         for why, edit in cases.items():
             with self.subTest(why):
@@ -1069,6 +1072,23 @@ class U139Hook(Hook):
         self.write("preflight/preflight.json", self.pre)
         self.assertEqual(cm.roster_pins(self.pw, self.CLS139),
                          (f"{REL}/{self.ROSTER139}", sha(b"the 139 roster"), sha(b"the 139 inputs")))
+
+    def test_a_roster_pin_refusal_writes_no_manifest(self):
+        """read r139-1 M7: the roster pins are checked before either manifest is written"""
+        for cls in cm.ROSTER_CLASSES:
+            with self.subTest(cls):
+                pw = self.t / f"pins-{cls}"
+                (pw / "preflight").mkdir(parents=True)
+                (pw / "preflight" / "preflight.json").write_text(json.dumps({"pass": "preflight", "pass_all": True,
+                                                                             "class": "another"}))
+                out = self.t / f"pins-out-{cls}"
+                with mock.patch.object(cm, "build", return_value=([], [])):
+                    so, se = io.StringIO(), io.StringIO()
+                    with contextlib.redirect_stdout(so), contextlib.redirect_stderr(se):
+                        rc = cm.main(["--pw", str(pw), "--class", cls, "--out", str(out)])
+                self.assertEqual(rc, 2, so.getvalue() + se.getvalue())
+                self.assertIn("not a passing class", se.getvalue())
+                self.assertEqual(sorted(out.glob("*.tsv")) if out.exists() else [], [])
 
     def test_each_roster_class_is_an_A_class_named_by_its_roster(self):
         """ROSTER_CLASSES: every --class is an (A) key of the release declaration (ensemble_class_verify.KIND), and

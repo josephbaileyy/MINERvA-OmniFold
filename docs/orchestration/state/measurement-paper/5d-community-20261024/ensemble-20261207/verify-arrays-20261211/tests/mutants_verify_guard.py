@@ -50,7 +50,7 @@ for key in ("os.remove", "os.rmdir", "os.mkdir", "os.rename", "os.symlink", "os.
             "os.utime", "os.truncate", "shutil.rmtree"):
     mut(f"path-event-dropped:{key}", f'"{key}": ((', f'"__never__{key}": ((')
 for ev in ("os.link", "os.setxattr", "os.removexattr", "os.chflags", "os.lchflags", "subprocess.Popen", "os.system", "os.exec",
-           "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "pty.spawn", "ctypes."):
+           "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "pty.spawn", "ctypes.", "sys.addaudithook"):
     if ev == "subprocess.Popen":                      # the name also opens the one-git-launch branch: the tuple's entry
         mut(f"refused-event-dropped:{ev}", '"os.lchflags", "subprocess.Popen"', '"os.lchflags", "__never__subprocess.Popen"')
     else:
@@ -132,7 +132,7 @@ mut("verifier-odd-is-pass", "{0: 0, 3: 3}.get(rc_v, 2)", "{0: 0, 3: 3}.get(rc_v,
 mut("bool-is-int", "        return isinstance(x, int) and not isinstance(x, bool)", "        return isinstance(x, int)")
 mut("cm-rc-ignored", "    return max(0 if rc_m == 0 else 2,", "    return max(0,")
 mut("blocked-ignored", "               4 if BLOCKED else 0,", "               0,")
-mut("census-diff-ignored", "               0 if same else 5)", "               0)")
+mut("census-diff-ignored", "               0 if same else 5,", "               0,")
 mut("unwritten-ignored", "               0 if written else 2,", "               0,")
 mut("written-not-recomputed", "    code = exit_code(rc_m, rc_v, same, written)", "    code = rec[\"exit\"]")
 mut("guard-json-not-exclusive", "            if os.path.lexists(final):", "            if False:")
@@ -161,16 +161,36 @@ mut("vdir-name-prefix-match", "VDIR_RE.fullmatch(vdir.name)", "VDIR_RE.match(vdi
 
 # DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218: the roster-keyed classes' one admitted git launch (tests: RosterSandbox,
 # RosterSandboxSpacedKey, RealRosterLaunch)
-mut("git-executable-unchecked", 'if (executable == "git" and cwd is None', "if (cwd is None")
-mut("git-cwd-unchecked", ' and cwd is None and env is None and isinstance(argv', " and env is None and isinstance(argv")
-mut("git-env-arg-unchecked", " and env is None and isinstance(argv", " and isinstance(argv")
+mut("git-executable-unchecked", 'if (type(executable) is str and executable == "git" and cwd is None', "if (cwd is None")
+mut("git-cwd-unchecked", ' and cwd is None and env is None\n', " and env is None\n")
+mut("git-env-arg-unchecked", " and env is None\n                and type(argv)", "\n                and type(argv)")
 mut("git-argv-unchecked", '\n                and list(argv) == allow["argv"] and found', "\n                and found")
 mut("git-binary-unchecked", ' and found is not None and os.path.realpath(found) == allow["git"]', "")
-mut("git-environment-unchecked", '\n                and all(os.environ.get(k) == v for k, v in GIT_ENV.items())):', "):")
-mut("git-second-launch-admitted", 'elif event == "subprocess.Popen" and GIT_ALLOW and not GIT_SEEN and not LOADING:',
-    'elif event == "subprocess.Popen" and GIT_ALLOW and not LOADING:')
-mut("git-launch-at-load-admitted", 'elif event == "subprocess.Popen" and GIT_ALLOW and not GIT_SEEN and not LOADING:',
+mut("git-environment-unchecked", '\n                and git_env_exact()):', "):")
+mut("git-second-launch-admitted", 'elif event == "subprocess.Popen" and GIT_ALLOW and GIT_PHASE and not GIT_SEEN:',
+    'elif event == "subprocess.Popen" and GIT_ALLOW and GIT_PHASE:')
+# read r139-1 B1: the permit opens only around the verifier's main (so neither while the callees load nor from the hook)
+mut("git-launch-outside-the-verifier-phase", 'elif event == "subprocess.Popen" and GIT_ALLOW and GIT_PHASE and not GIT_SEEN:',
     'elif event == "subprocess.Popen" and GIT_ALLOW and not GIT_SEEN:')
+mut("git-phase-never-opened", "        GIT_PHASE.append(1)", "        pass")
+mut("git-seen-after-the-checks", "        GIT_SEEN.append(event)                        # the permit closes",
+    "        pass                        # the permit closes")
+mut("git-argv-type-unchecked", "\n                and type(argv) in (list, tuple) and all(type(x) is str for x in argv)",
+    "\n                and isinstance(argv, (list, tuple))")
+mut("git-confirmed-dropped", "               0 if git_confirmed() else 2)", "               0)")
+# read r139-1 B4: GIT_* variables exactly the guard's, before setup and at the launch
+mut("git-env-exact-loose", '{k: v for k, v in os.environ.items() if k.startswith("GIT_")} == GIT_ENV',
+    "all(os.environ.get(k) == v for k, v in GIT_ENV.items())")
+mut("git-inherited-env-admitted", "    if inherited:\n        raise Refused(f\"the environment already sets",
+    "    if False:\n        raise Refused(f\"the environment already sets")
+# read r139-1 M5: a BOM, worktree keys, a second config or common dir
+mut("git-config-bom-admitted", r'    if raw.startswith(b"\xef\xbb\xbf"):', "    if False:")
+mut("git-config-worktree-dropped", 'r"fsmonitor|hookspath|worktree|', 'r"fsmonitor|hookspath|')
+mut("git-names-refusal-dropped", "    if extra:\n        raise Refused(f\"the clone's .git has",
+    "    if False:\n        raise Refused(f\"the clone's .git has")
+# read r139-1 M6: config and HEAD in the snapshot
+mut("git-clone-config-dropped", '"config_sha256": csha, ', "")
+mut("git-clone-head-dropped", '"head_sha256": hsha,', "")
 mut("git-setup-never", 'and a.cls in ROSTER_CLASSES:\n        GIT_ALLOW.append(', 'and False:\n        GIT_ALLOW.append(')
 mut("git-config-refusal-dropped", "    if bad:\n        raise Refused(f\"the clone's .git/config", "    if False:\n        raise Refused(f\"the clone's .git/config")
 mut("git-config-fsmonitor-dropped", 'r"fsmonitor|hookspath|', 'r"__never__|hookspath|')
@@ -185,18 +205,23 @@ mut("git-clone-compare-dropped", 'clone_same = not GIT_ALLOW or (clone_after is 
     "clone_same = True")
 mut("git-clone-not-in-exit", "same = after is not None and before == after and clone_same",
     "same = after is not None and before == after")
-mut("git-clone-index-sha-dropped", '{"index_sha256": hashlib.sha256(idx.read_bytes()).hexdigest(), ', '{"index_sha256": "", ')
-mut("git-clone-index-mtime-dropped", '"index_mtime_ns": st.st_mtime_ns,', '"index_mtime_ns": 0,')
+mut("git-clone-index-sha-dropped", '{"index_sha256": isha, ', '{"index_sha256": "", ')
+mut("git-clone-index-mtime-dropped", '"index_mtime_ns": imt,', '"index_mtime_ns": 0,')
 mut("git-clone-names-dropped", '"git_names": sorted(os.listdir(g))}', '"git_names": []}')
 mut("git-runs-not-recorded", "    if roster:\n        record_runs(ver)", "    if False:\n        record_runs(ver)")
 mut("git-roster-verifier-not-loaded", "if roster else (VERIFIER, \"ensemble_class_verify\")))",
     "if False else (VERIFIER, \"ensemble_class_verify\")))")
 mut("git-roster-line-plain-join", 'lines[1] != (shlex.join(want) if roster else " ".join(want))', 'lines[1] != " ".join(want)')
-mut("roster-pins-definition-unchecked", ' or not isinstance(definition, dict) or definition.get("def") != "139":', ":")
-mut("roster-pins-class-unchecked", '    if table.get("class") != cls or not isinstance(definition', '    if False or not isinstance(definition')
-mut("roster-pins-rel-regex-dropped", "if not (isinstance(rel, str) and ROSTER_REL.fullmatch(rel) and", "if not (isinstance(rel, str) and")
-mut("roster-pins-dotdot-dropped", ' and ".." not in rel.split("/")):\n        raise Refused(f"the table\'s roster path', '):\n        raise Refused(f"the table\'s roster path')
-mut("roster-pins-shas-unchecked", "    if not (SHA_RE.fullmatch(str(rsha)) and SHA_RE.fullmatch(str(isha))):", "    if False:")
+mut("roster-pins-definition-unchecked", ' or not isinstance(definition, dict) \\\n            or definition.get("def") != "139":', ":")
+mut("roster-pins-class-unchecked", ' or table.get("class") != cls or not isinstance(definition', ' or False or not isinstance(definition')
+mut("roster-pins-table-object-unchecked", '    if not isinstance(table, dict) or table.get("class") != cls', '    if table.get("class") != cls')
+mut("roster-pins-symlink-followed", "        if p.is_symlink() or not p.is_file():\n            raise Refused(f\"{p} is a symlink",
+    "        if not p.is_file():\n            raise Refused(f\"{p} is a symlink")
+mut("roster-pins-rel-regex-dropped", "if not (isinstance(rel, str) and ROSTER_REL.fullmatch(rel)\n", "if not (isinstance(rel, str)\n")
+mut("roster-pins-parts-dropped", '\n            and all(p not in ("", ".", "..") for p in rel.split("/"))):', "):")
+mut("roster-pins-shas-unchecked", "    if not (isinstance(rsha, str) and SHA_RE.fullmatch(rsha) and isinstance(isha, str) and SHA_RE.fullmatch(isha)):", "    if False:")
+mut("roster-pins-sha-type-unchecked", "isinstance(rsha, str) and SHA_RE.fullmatch(rsha) and isinstance(isha, str) and SHA_RE.fullmatch(isha)",
+    "SHA_RE.fullmatch(str(rsha)) and SHA_RE.fullmatch(str(isha))")
 mut("roster-pins-table-digest-unchecked", '        if hashlib.sha256(traw).hexdigest() != ref["sha256"]:', "        if False:")
 
 EXPECTED_SURVIVORS = {

@@ -126,7 +126,7 @@ their rows. Their verifier is fs4-readout's `class_verify_roster139.py --kind A`
 that argv from its own read of the preflight's table and calls it in-process. Its C-PINS check runs
 `git ls-files -s -z -- <roster>`, which the guard's hook would refuse, so the director ruled (A) with three additions:
 - exactly ONE `subprocess.Popen` is admitted: read_tracked's argv, computed by the guard, executable `git`, no cwd or
-  env, not while the callees load; any other launch, a second one, exec, spawn or fork is refused (exit 4);
+  env, only while the verifier's main runs; any other launch, a second one, exec, spawn or fork is refused (exit 4);
 - git is pinned before the hook (`shutil.which`, resolved, recorded); PATH is set to its directory and the admitted
   launch must find the same binary; GIT_OPTIONAL_LOCKS=0, GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL=/dev/null; a clone
   whose `.git/config` sets core.fsmonitor, core.hooksPath, an alias or an include refuses (exit 2) before any callee;
@@ -135,6 +135,24 @@ that argv from its own read of the preflight's table and calls it in-process. It
 - the child's rc and output byte counts are recorded in guard.json (`git_launch.runs`), through a recording proxy for
   the verifier module's `subprocess` (no verifier byte changes); a nonzero rc is the verifier's refusal (exit 2).
 A roster not in the checkout (setA139 at M) makes the hook print a `VERIFIER: ... waits` line, which the guard refuses.
+Read r139-1 (codex-school, 2026-12-18) hardened this:
+- the permit opens only while the verifier's main runs (never while the callees load, never from class_manifest); the
+  first attempt closes it before any lookup; a PASS needs exactly one admitted launch and one recorded run;
+- the argv must be plain `str` objects; a callee may not add an audit hook (`sys.addaudithook` is refused);
+- any inherited `GIT_*` variable refuses before any callee, and at the launch the `GIT_*` variables must be exactly
+  the guard's three (a later `GIT_INDEX_FILE`, `GIT_DIR`, `GIT_TRACE2_EVENT` ... is a refused launch);
+- the config check refuses a byte-order mark, any `worktree` key, and a `commondir` or `config.worktree` file;
+- the snapshot adds `.git/config` and `.git/HEAD`, and reads each file's stat and bytes from one descriptor;
+- the guard's pin reader refuses symlinked or non-regular preflight/table files, a non-object table, non-string
+  digests, and empty or `.` path segments, as the hook does; the hook checks the pins before writing either manifest.
+Residuals (not closed by this rev, stated so a reader does not assume them): CPython's `_posixsubprocess.fork_exec`
+raises no audit event of its own, so a callee calling it directly would launch without the permit (true of every
+mode; the callees are bound bytes, and neither calls it); the audit event does not expose `preexec_fn`; the pinned
+git binary could be replaced at its path between the pin and the exec (a write to the system bin directory); the
+snapshot sees persistent changes to the index, config, HEAD and `.git` names, not other refs or the work tree; the
+manifest rollback is best effort (a failed unlink, or a kill between the two creates, can leave a file, which the
+guard then reports as a NOT PASS). The login's `SUPPORTED` list still names only universes and seeds: adding a
+roster-keyed class there is its own rollout step, after its table and landing.
 Real input: `real-input-roster139-20261218/` (check_free on committed 139 records, record code identical to M).
 The verify deploy must be a commit holding these files (never M 68273e62, whose two verifier files differ).
 
