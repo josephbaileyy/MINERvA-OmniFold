@@ -766,13 +766,22 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: inventory less the 3 added rows, with plan-basis-new.md at 675afa35, is exactly main's 516 (digest 6543654c).
 #: Power-tested: MISMATCH on each tracked path each dir pins (10 and 2) and on nothing else, rc 1
 #: (ll5d-repin-fixed-20261212/binding-delta.txt, its ninth section).
-#: 519 -> 520, digest aa79986e -> 50ab2134 (2026-12-18, note-exec: Q13, the Fig. 8 ratio panel; re-measured at the
-#: merge of main ca2a3e1d, superseding Q13's 516 -> 517 / d0e8e836 measured on main e32cf894). Against main's 519,
-#: 1 ADDED, OK, nothing removed or repointed: note-q13-fig8-20261216/fig8_ratio_data.json binds its input
-#: re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's Q2_LOG_SHA; the producer refuses any other bytes). No
-#: other receipt sources that row. The inventory less that receipt's pairs is exactly main's 519 (digest aa79986e).
-RECEIPT_BINDING_COUNT = 520
-RECEIPT_BINDING_SHA256 = "50ab2134fe576c7a4c121c43e0feb0e6c9779f91ec473c26e583a23d064a4dbd"
+#: 519 -> 523, digest aa79986e -> daa76da8 (2026-12-18, ibu-chi: the periods139 landing, merged over ens-build's 519).
+#: Against main's 519, 4 ADDED, all OK, nothing removed or repointed, each bound by the new
+#: tables/arrays-a-periods139.json: its rosters tables/rosters/periods-139.tsv 77e037c9 and periods-anchor-139.tsv
+#: 9b7f4e9e, its validation (P's committed p-only
+#: fetch final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out 150bdd41), and U-B lane 0's steps.json
+#: a2122326 (the anchor's). The inventory less the rows the 37 added files source is exactly main's 519 (digest
+#: aa79986e). Power-tested: MISMATCH on each of the 282 tracked paths the package pins and on nothing else, rc 1
+#: (arrays-a-20261210/binding-delta.txt, its periods139 section).
+#: 523 -> 524, digest daa76da8 -> 0bc7adac (2026-12-18, note-exec: Q13, the Fig. 8 ratio panel; re-measured at the
+#: merge of main 164f8fb4, superseding Q13's earlier measurements 516 -> 517 / d0e8e836 on main e32cf894 and
+#: 519 -> 520 / 50ab2134 on main ca2a3e1d). Against main's 523, 1 ADDED, OK, nothing removed or repointed:
+#: note-q13-fig8-20261216/fig8_ratio_data.json binds its input re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's
+#: Q2_LOG_SHA; the producer refuses any other bytes). No other receipt sources that row. The inventory less that
+#: receipt's pairs is exactly main's 523 (digest daa76da8).
+RECEIPT_BINDING_COUNT = 524
+RECEIPT_BINDING_SHA256 = "0bc7adac7ee13ec54e0fa8410951447b55daa7bd45f5852fc5e574f2c7ce0f09"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
