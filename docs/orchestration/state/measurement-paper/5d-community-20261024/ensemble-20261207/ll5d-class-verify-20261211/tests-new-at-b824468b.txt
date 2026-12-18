@@ -1,0 +1,107 @@
+head=b824468b733d0e1eef8b07d56731dd1e3896b161
+# run on the committed head (clean tree; fleet VM, nice 19)
+# 17e3f222c47ddee864076f7fb4896ba01e7d981ef9a397fa976ca2943dfeb99a  verify_ll5d_class_new.py (= git show b824468b:...)
+# 48052ec251ba2f1dfc3996ee5be741b06fd2cb4b0bb8522a93cc9a2e73ed84f6  test_verify_ll5d_class_new.py (= git show b824468b:...)
+# 6ccfada70c08779a16618897c8f4192b8910cf58fdda3e6d46f82e441df2b552  mutants_verify_ll5d_class_new.py (= git show b824468b:...)
+# f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  verify_ll5d_class.py (= git show b824468b:...)
+# d54d32cc4c2b39628779ad51d97aaf5dd6689ecc6c22c80ee032192aa1e1bb5a  ../class-verifier-20261209/class_verify_fixfree.py (= git show b824468b:docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_fixfree.py)
+test_fetch_digest_wrong (__main__.ChainRefusals.test_fetch_digest_wrong) ... ok
+test_fetch_with_two_file_blocks (__main__.ChainRefusals.test_fetch_with_two_file_blocks) ... ok
+test_fetch_without_the_file_block (__main__.ChainRefusals.test_fetch_without_the_file_block) ... ok
+test_fixval_outside_the_verdicts_pw (__main__.ChainRefusals.test_fixval_outside_the_verdicts_pw) ... ok
+test_fixval_record_with_bad_digest (__main__.ChainRefusals.test_fixval_record_with_bad_digest) ... ok
+test_fixval_record_without_map (__main__.ChainRefusals.test_fixval_record_without_map) ... ok
+test_gate_verdict_digest_wrong (__main__.ChainRefusals.test_gate_verdict_digest_wrong) ... ok
+test_gate_without_fixval (__main__.ChainRefusals.test_gate_without_fixval) ... ok
+test_member_not_in_roster (__main__.ChainRefusals.test_member_not_in_roster) ... ok
+test_member_twice (__main__.ChainRefusals.test_member_twice) ... ok
+test_member_with_reference_tape (__main__.ChainRefusals.test_member_with_reference_tape) ... ok
+test_no_new_members (__main__.ChainRefusals.test_no_new_members) ... ok
+test_plan_without_gate (__main__.ChainRefusals.test_plan_without_gate) ... ok
+test_plan_without_members_per_task (__main__.ChainRefusals.test_plan_without_members_per_task) ... ok
+test_preflight_n_tasks_wrong (__main__.ChainRefusals.test_preflight_n_tasks_wrong) ... ok
+test_preflight_of_set_rerun (__main__.ChainRefusals.test_preflight_of_set_rerun) ... ok
+test_roster_lists_twice (__main__.ChainRefusals.test_roster_lists_twice) ... ok
+test_roster_member_under_139_only (__main__.ChainRefusals.test_roster_member_under_139_only) ... ok
+test_table_roster_absolute_path (__main__.ChainRefusals.test_table_roster_absolute_path) ... ok
+test_table_roster_digest_wrong (__main__.ChainRefusals.test_table_roster_digest_wrong) ... ok
+test_table_without_new_set (__main__.ChainRefusals.test_table_without_new_set) ... ok
+test_verdict_not_pass (__main__.ChainRefusals.test_verdict_not_pass) ... ok
+test_verdict_of_another_set (__main__.ChainRefusals.test_verdict_of_another_set) ... ok
+test_argv_is_fs4s_interface (__main__.Clean.test_argv_is_fs4s_interface) ... ok
+test_argv_parses_with_the_real_verifier (__main__.Clean.test_argv_parses_with_the_real_verifier) ... ok
+test_code_pins_written_and_recorded (__main__.Clean.test_code_pins_written_and_recorded) ... ok
+test_debug_marker_refuses (__main__.Clean.test_debug_marker_refuses) ... ok
+test_identity_drift_refuses (__main__.Clean.test_identity_drift_refuses) ... ok
+test_main_makes_out_absolute (__main__.Clean.test_main_makes_out_absolute) ... ok
+test_main_record_wrong_slice_refuses (__main__.Clean.test_main_record_wrong_slice_refuses) ... ok
+test_manifest_rows_are_reference_free (__main__.Clean.test_manifest_rows_are_reference_free) ... ok
+test_missing_repeat_refuses (__main__.Clean.test_missing_repeat_refuses) ... ok
+test_out_exists_refuses (__main__.Clean.test_out_exists_refuses) ... ok
+test_pass (__main__.Clean.test_pass) ... ok
+test_pass_all_contradiction_refuses (__main__.Clean.test_pass_all_contradiction_refuses) ... ok
+test_relative_out_refuses (__main__.Clean.test_relative_out_refuses) ... ok
+test_repeat_identity_drift_refuses (__main__.Clean.test_repeat_identity_drift_refuses) ... ok
+test_repeat_of_another_member_refuses (__main__.Clean.test_repeat_of_another_member_refuses) ... ok
+test_repeat_with_rerun_row_refuses (__main__.Clean.test_repeat_with_rerun_row_refuses) ... ok
+test_repeat_wrong_array_job_refuses (__main__.Clean.test_repeat_wrong_array_job_refuses) ... ok
+test_repeat_wrong_jobs_refuses (__main__.Clean.test_repeat_wrong_jobs_refuses) ... ok
+test_report_argv_is_absolute (__main__.Clean.test_report_argv_is_absolute) ... ok
+test_rerun_pw_name_refuses (__main__.Clean.test_rerun_pw_name_refuses) ... ok
+test_scope_limit_in_the_record (__main__.Clean.test_scope_limit_in_the_record) ... ok
+test_symlinked_attempt_dir_is_a_member_refusal (__main__.Clean.test_symlinked_attempt_dir_is_a_member_refusal) ... ok
+test_verifier_rc2_with_a_report_refuses (__main__.Clean.test_verifier_rc2_with_a_report_refuses) ... ok
+test_verifier_refusal_refuses (__main__.Clean.test_verifier_refusal_refuses) ... ok
+test_verifier_without_report_refuses (__main__.Clean.test_verifier_without_report_refuses) ... ok
+test_verifier_witness_count_short_fails (__main__.Clean.test_verifier_witness_count_short_fails) ... ok
+test_wrong_array_job_refuses (__main__.Clean.test_wrong_array_job_refuses) ... ok
+test_wrong_plan_sha_refuses (__main__.Clean.test_wrong_plan_sha_refuses) ... ok
+test_absolute_input_manifest_refuses (__main__.InputsAndHelpers.test_absolute_input_manifest_refuses) ... ok
+test_dotdot_input_manifest_refuses (__main__.InputsAndHelpers.test_dotdot_input_manifest_refuses) ... ok
+test_header_only_roster_refuses (__main__.InputsAndHelpers.test_header_only_roster_refuses) ... ok
+test_input_manifest_digest_checked (__main__.InputsAndHelpers.test_input_manifest_digest_checked) ... ok
+test_short_file_block_refuses (__main__.InputsAndHelpers.test_short_file_block_refuses) ... ok
+test_symlinked_pw_refuses_in_main (__main__.InputsAndHelpers.test_symlinked_pw_refuses_in_main) ... ok
+test_validation_marker_with_dotdot_refuses (__main__.InputsAndHelpers.test_validation_marker_with_dotdot_refuses) ... ok
+test_a_stray_path_entry_does_not_win (__main__.LoadVerifier.test_a_stray_path_entry_does_not_win) ... ok
+test_another_files_cached_instance_refuses (__main__.LoadVerifier.test_another_files_cached_instance_refuses) ... ok
+test_loads_the_file_at_verifier (__main__.LoadVerifier.test_loads_the_file_at_verifier) ... ok
+test_verifier_dir_already_later_on_the_path_is_moved_first (__main__.LoadVerifier.test_verifier_dir_already_later_on_the_path_is_moved_first) ... ok
+test_pins_of_the_committed_chain (__main__.RealChain.test_pins_of_the_committed_chain) ... ok
+test_empty_code (__main__.ValidationCode.test_empty_code) ... ok
+test_marker_digest_wrong (__main__.ValidationCode.test_marker_digest_wrong) ... ok
+test_not_a_validation_pw (__main__.ValidationCode.test_not_a_validation_pw) ... ok
+test_not_under_josephrb (__main__.ValidationCode.test_not_under_josephrb) ... ok
+test_reads_the_run_records_code (__main__.ValidationCode.test_reads_the_run_records_code) ... ok
+test_relative_path (__main__.ValidationCode.test_relative_path) ... ok
+test_run_record_changed (__main__.ValidationCode.test_run_record_changed) ... ok
+test_symlinked_marker (__main__.ValidationCode.test_symlinked_marker) ... ok
+test_code_error_with_missing_members_fails (__main__.Verdicts.test_code_error_with_missing_members_fails) ... ok
+test_code_error_with_nothing_verified_is_incomplete (__main__.Verdicts.test_code_error_with_nothing_verified_is_incomplete) ... ok
+test_code_json_changed_during_the_verifier_refuses (__main__.Verdicts.test_code_json_changed_during_the_verifier_refuses) ... ok
+test_driver_fail_row_fails (__main__.Verdicts.test_driver_fail_row_fails) ... ok
+test_exact_products_false_fails (__main__.Verdicts.test_exact_products_false_fails) ... ok
+test_fixval_json_changed_during_the_verifier_refuses (__main__.Verdicts.test_fixval_json_changed_during_the_verifier_refuses) ... ok
+test_missing_task_and_failure_is_fail (__main__.Verdicts.test_missing_task_and_failure_is_fail) ... ok
+test_missing_task_is_incomplete (__main__.Verdicts.test_missing_task_is_incomplete) ... ok
+test_pins_sha256_false_fails (__main__.Verdicts.test_pins_sha256_false_fails) ... ok
+test_pins_sha256_missing_fails (__main__.Verdicts.test_pins_sha256_missing_fails) ... ok
+test_record_holds_the_code_maps_rehashed_after_the_verifier (__main__.Verdicts.test_record_holds_the_code_maps_rehashed_after_the_verifier) ... ok
+test_report_census_short_of_the_members_is_not_pass (__main__.Verdicts.test_report_census_short_of_the_members_is_not_pass) ... ok
+test_report_claiming_a_missing_task_verified_is_not_pass (__main__.Verdicts.test_report_claiming_a_missing_task_verified_is_not_pass) ... ok
+test_rerun_check_fails (__main__.Verdicts.test_rerun_check_fails) ... ok
+test_truth_controls_required_fails (__main__.Verdicts.test_truth_controls_required_fails) ... ok
+test_two_done_markers_fails (__main__.Verdicts.test_two_done_markers_fails) ... ok
+test_verifier_member_failure_fails (__main__.Verdicts.test_verifier_member_failure_fails) ... ok
+test_verifier_repeat_failure_fails (__main__.Verdicts.test_verifier_repeat_failure_fails) ... ok
+test_zip_members_check_fails (__main__.Verdicts.test_zip_members_check_fails) ... ok
+test_a_failed_write_leaves_no_file (__main__.WriteX.test_a_failed_write_leaves_no_file) ... ok
+test_existing_refuses_and_keeps_it (__main__.WriteX.test_existing_refuses_and_keeps_it) ... ok
+test_unencodable_text_creates_nothing (__main__.WriteX.test_unencodable_text_creates_nothing) ... ok
+test_writes_and_returns_the_digest (__main__.WriteX.test_writes_and_returns_the_digest) ... ok
+
+----------------------------------------------------------------------
+Ran 94 tests in 0.617s
+
+OK
+rc=0

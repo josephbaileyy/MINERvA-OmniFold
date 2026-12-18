@@ -1,0 +1,56 @@
+head=c4da3a6c09bcda76a46ef5921cbb1244e4f3b0dc
+# run on the committed head (clean tree; fleet VM, nice 19)
+# 3e53b4a4ea7d1260e2a3d465f825b0bfcbef3a6c49a272f109bf595c83395a40  verify_ll5d_class_new.py (= git show c4da3a6c:...)
+# 6885133e97b36efb014c5150ffb565f99624b01fbd4fd21f6b16827c4ae16bfd  test_verify_ll5d_class_new.py (= git show c4da3a6c:...)
+# a3ed92446c8f6c28274c695b864da78e2d3cd5ffbc098f6a6d60b238635899ee  mutants_verify_ll5d_class_new.py (= git show c4da3a6c:...)
+# f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  verify_ll5d_class.py (= git show c4da3a6c:...)
+# d54d32cc4c2b39628779ad51d97aaf5dd6689ecc6c22c80ee032192aa1e1bb5a  ../class-verifier-20261209/class_verify_fixfree.py (= git show c4da3a6c:docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/class_verify_fixfree.py)
+baseline: rc=0 Ran 91 tests in 0.505s, no skip
+KILLED  plan sha not the GO's
+KILLED  preflight not checked
+KILLED  members_per_task guessed
+KILLED  preflight n_tasks unchecked
+KILLED  pw name unchecked
+KILLED  debug marker unchecked
+KILLED  relative out accepted
+KILLED  main leaves out relative
+KILLED  out exists accepted
+KILLED  member not a roster row
+KILLED  reference tape allowed
+KILLED  duplicate members allowed
+KILLED  main identity unchecked
+KILLED  main array job unchecked
+KILLED  main members not the slice
+KILLED  pass_all contradiction allowed
+KILLED  rc not checked
+KILLED  pins_sha256 not checked
+KILLED  rerun/zip_members allowed
+KILLED  side controls unchecked
+KILLED  missing repeat allowed
+KILLED  repeat identity unchecked
+KILLED  repeat jobs unchecked
+KILLED  repeat array job unchecked
+KILLED  validation verdict not PASS accepted
+KILLED  fixval outside the validation PW
+KILLED  two FILE blocks accepted
+KILLED  repo file digest unchecked
+KILLED  verifier loaded from any file
+KILLED  write_x leaves a partial file
+KILLED  verifier refusal not a refusal
+KILLED  missing members read as FAIL
+KILLED  driver failures ignored
+KILLED  witness count unchecked
+KILLED  exit 0 on a non-PASS
+KILLED  scope limit left out of the record
+KILLED  input manifest not read through repo_file
+KILLED  code_error ignored
+KILLED  code_error fails even with nothing verified
+KILLED  PASS despite a missing task
+KILLED  PASS despite a short census
+KILLED  FILE block length unchecked
+KILLED  header-only roster unguarded
+KILLED  dotdot validation marker accepted
+KILLED  symlinked PW accepted
+KILLED  verifier dir left where it is on the path
+46 of 46 killed
+rc=0

@@ -277,9 +277,13 @@ class Builder(unittest.TestCase):
         for p in ("main/task-0/data_b1_j101/ensemble_data.done", "main/task-0/data_b1_j101/SHA256SUMS",
                   "main/task-0/data_b1_j101/run.json", "main/task-0/arrays-run.json", "repeat/task-0/arrays-run.json"):
             self.assertIn(f"\n== FILE {p} sha256=".encode(), self.raw)
-        other = fetched(pwname="ensemble-arraysa-seeds-20261215T000000Z")
-        self.assertNotIn(b"== FILE main/task-0/data_b1_j101/run.json", other)
-        self.assertIn(b"== FILE main/task-0/arrays-run.json", other)
+        # a seeds production PW dumps them too (seeds139's package, DIR-RULING-SEEDS135-FETCH-B-1218); a seeds139 or
+        # a setA139 production PW does not
+        self.assertIn(b"== FILE main/task-0/data_b1_j101/run.json", fetched(pwname="ensemble-arraysa-seeds-20261215T000000Z"))
+        for name in ("ensemble-arraysa-seeds139-20261215T000000Z", "ensemble-arraysa-setA139-20261215T000000Z"):
+            other = fetched(pwname=name)
+            self.assertNotIn(b"== FILE main/task-0/data_b1_j101/run.json", other)
+            self.assertIn(b"== FILE main/task-0/arrays-run.json", other)
 
     def test_each_cmd_runs_the_fix_reference_free_head_then_def_139(self):
         fix_raw = show(mt.FIX_FILES)

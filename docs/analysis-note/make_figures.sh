@@ -789,6 +789,7 @@ install_current_fig paper_fig_bkg_residual.pdf               588a9eb2ee2a56429e7
 # The text layer differs from 2f90b1a2 in exactly those two strings; page size unchanged. The producer change is
 # nd-unfolding/make_control_plots.py (record make_control_plots.patch). Record: note-fig1-ben-20261218/README.md.
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-fig1-ben-20261218/figs"
+# layered (2026-12-18): overridden later in this run by install_current_fig control_plots.pdf (a49b70b83b577b89...), "Events / bin" and the dashed unity line (note-q14b-fig1-20261218)
 install_current_fig control_plots.pdf                        7977a8face36935bf30ceb0dcca0022e8ba07b53e1377428be062ed3150b473f
 
 # 2026-12-17 (Q13; director-note's work order, labels B): Fig. modedecomp gains a lower panel, the refined 3D result
@@ -799,6 +800,13 @@ install_current_fig control_plots.pdf                        7977a8face36935bf30
 # runs/CHECKS.txt).
 NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q13-fig8-20261216/figs"
 install_current_fig mode_decomp_mec_eavail_central.pdf       cfbbfd7543f45cad7d7e7e86fd1eefe17d806ac34f697e252d531e2890a0e669
+# 2026-12-18 (Q14b; director-note's Q14 work order, Fig. 1 part): Fig. control's spectrum panels read "Events / bin"
+# (the caption already states the normalization to the data exposure) and the ratio panels' unity line is dashed. The
+# figure before Q14b (7977a8fa) renders byte for byte from its committed recipe with the round-12 producer (arm 0); the
+# text layer differs only in the two y labels. Record: note-q14b-fig1-20261218/README.md (tools/run.sh,
+# tools/checks_q14b.py, runs/CHECKS.txt).
+NFR="$REPO/docs/orchestration/state/2d-closeout/stageF/methods/note-q14b-fig1-20261218/figs"
+install_current_fig control_plots.pdf                        a49b70b83b577b8983efe60bc078d0c997d208b63c00671be722c28155ae0a79
 
 echo
 echo "== paper-only vector crops =="

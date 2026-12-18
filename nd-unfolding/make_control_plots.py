@@ -202,7 +202,7 @@ def draw(arr, outdir, print_style=False, extended=False):
         A.tick_params(axis="both", which="major", labelsize=FS_TICK)
         plt.setp(A.get_xticklabels(), visible=False)
         if i % 3 == 0:
-            A.set_ylabel("Events (POT-scaled)", fontsize=FS_LAB)
+            A.set_ylabel("Events / bin", fontsize=FS_LAB)
 
         with np.errstate(divide="ignore", invalid="ignore"):
             r = np.where(mc > 0, dat / mc, np.nan)
@@ -211,7 +211,7 @@ def draw(arr, outdir, print_style=False, extended=False):
         R.fill_between(xs, np.repeat(1 - rel_mc[:nshow], 2),
                        np.repeat(1 + rel_mc[:nshow], 2),
                        color="0.85", lw=0, label="MC stat.")
-        R.axhline(1.0, color="0.45", lw=0.9)
+        R.axhline(1.0, color="0.45", lw=0.9, ls="--")
         R.errorbar(ctr[:nshow], r[:nshow], yerr=re[:nshow],
                    fmt="o", color="k", ms=MS, elinewidth=ELW, zorder=5)
         R.set_ylim(0.77, 1.30)

@@ -56,15 +56,19 @@ def table_sha():
 
 
 def fetch_text(pool, members, walls, jid="5001", state="COMPLETED", rcs=None, pack_rc=0, fetch_rc=0, error=False,
-               pw="eav139-f0-packsmoke-20261217T070000Z", start_members=None):
-    """fetch_f0.sh's output for a packed-smoke PW (its section form: header, exactly `bytes` bytes, a newline)."""
+               pw="eav139-f0-packsmoke-20261217T070000Z", start_members=None, bound_members=None, bound=None):
+    """fetch_f0.sh's output for a packed-smoke PW (its section form: header, exactly `bytes` bytes, a newline). The bound
+    line is fetch_f0.sh:129's form, copied from the real packsmoke fetch (packsmoke-run-20261218/fetch-20261218T160255Z
+    s.out:5); BOUND replaces the whole line."""
     t0 = datetime.datetime(2026, 12, 17, 7, 0, 0)
     name = f"eav139_f0k_{pool}"
 
     def sec(rel, body):
         return f"== FILE {rel} sha256={'0' * 64} bytes={len(body.encode())}\n{body}\n"
     out = [f"host=login01 start=2026-12-17T08:00:00Z PW=/pscratch/sd/j/josephrb/{pw}\n",
-           f"== FILE jobids.txt sha256={'1' * 64} lines=1\n{jid} {name}\n\n", f"job {jid} {name} bound to this PW\n",
+           f"== FILE jobids.txt sha256={'1' * 64} lines=1\n{jid} {name}\n\n",
+           (bound if bound is not None else f"job {jid} {name} bound to this PW (members "
+            + " ".join(f"{pool}:{m}" for m in (bound_members if bound_members is not None else members)) + ")") + "\n",
            f"== sacct {jid}\nJobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES\n"
            f"{jid}|{name}|{state}|0:0|x|y|1|nid1||cpu=1\n"]
     sm = " ".join(start_members if start_members is not None else members)
@@ -699,7 +703,16 @@ class Sbatch(unittest.TestCase):
                "fetch rc": ({"fetch_rc": 3}, "did not end rc=0"),
                "fetch error": ({"error": True}, "FETCH-ERROR"),
                "other pw": ({"pw": "eav139-f0-smoke-20261217T070000Z"}, "not of a packsmoke PW"),
-               "other members": ({"start_members": mem[::-1]}, "start line does not name exactly")}
+               "other members": ({"start_members": mem[::-1]}, "start line does not name exactly"),
+               "bound other members": ({"bound_members": mem[::-1]}, "bound job does not run exactly"),
+               "bound one member": ({"bound_members": mem[:1]}, "bound job does not run exactly"),
+               "bound other pool": ({"bound": "job 5001 eav139_f0k_gpu bound to this PW (members "
+                                     + " ".join(f"cpu:{m}" for m in mem) + ")"}, "bound job does not run exactly"),
+               "bound no members": ({"bound": "job 5001 eav139_f0k_gpu bound to this PW"}, "bind exactly one"),
+               "bound other name": ({"bound": "job 5001 eav139_f0s_gpu bound to this PW (members "
+                                     + " ".join(f"gpu:{m}" for m in mem) + ")"}, "bind exactly one"),
+               "bound twice": ({"bound": "\n".join(["job 5001 eav139_f0k_gpu bound to this PW (members "
+                                                     + " ".join(f"gpu:{m}" for m in mem) + ")"] * 2)}, "bind exactly one")}
         for why, (kw, msg) in bad.items():
             with self.subTest(why), self.assertRaisesRegex(g.Refused, msg):
                 g.load_params(*self.params_file(t, f=kw))
@@ -713,6 +726,27 @@ class Sbatch(unittest.TestCase):
             fh.write(fetch_text("gpu", mem, {m: 3000 for m in mem})[:-40])      # a cut fetch
         with self.assertRaises(g.Refused):
             g.load_params(pp, h, vp, tt, fp)
+
+    REAL_FETCH = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/"
+                  "packsmoke-run-20261218/fetch-20261218T160255Z/s.out")
+    REAL_FETCH_SHA = "cc6da2c6a70a1d0d5f313904902e3279901e2d1b76b25f900103a530af13bc56"
+
+    def test_the_committed_real_packsmoke_fetch(self):
+        # DIR-RULING-F0-FETCH-REGEX-1218: the parser on fetch_f0.sh's real output (job 63428213, committed unread as
+        # f1f74829), not only on the typed fixture. Walls by hand from s.out: the job's start line "start=2026-12-18T15:50:54Z"
+        # and both status files "rc=0 end=2026-12-18T15:59:34Z" give 520 s each.
+        with open(os.path.join(REPO, self.REAL_FETCH), "rb") as fh:
+            raw = fh.read()
+        self.assertEqual(sha(raw), self.REAL_FETCH_SHA)
+        mem = g.packsmoke_lines(self.prod_table(), "gpu")["members"]
+        self.assertEqual(mem, ["f4_genie_cv_half_s970000", "f4_genie_cv_half_s970001"])
+        self.assertEqual(g.smoke_fetch_walls(raw, "gpu", mem), {"f4_genie_cv_half_s970000": 520, "f4_genie_cv_half_s970001": 520})
+        with self.assertRaisesRegex(g.Refused, "bound job does not run exactly"):
+            g.smoke_fetch_walls(raw.replace(b"(members gpu:f4_genie_cv_half_s970000 gpu:f4_genie_cv_half_s970001)",
+                                            b"(members gpu:f4_genie_cv_half_s970000)"), "gpu", mem)
+        with self.assertRaisesRegex(g.Refused, "bind exactly one"):              # the suffix-less form the fixture had
+            g.smoke_fetch_walls(raw.replace(b" (members gpu:f4_genie_cv_half_s970000 gpu:f4_genie_cv_half_s970001)", b""),
+                                "gpu", mem)
 
     def test_pack_check(self):
         t = self.prod_table()

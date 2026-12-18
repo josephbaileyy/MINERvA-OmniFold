@@ -1,0 +1,32 @@
+periods139 DEBUG SMOKE at M 68273e62: VERDICT by the stated rule (ibu-chi, 2026-12-18). The ruling is the director's.
+Under DIR-GO-PERIODS139-DEBUG-20261218 (the debug and its fetch, each in its own cov2d window).
+
+Inputs, all committed unread before they were read:
+- the debug OUT  debug-20261218T160530Z/  (commit 7b5624db, s.out ac6c5343): SUBMITTED debug=63428808,
+  PW /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periods139-20261218T160533Z
+- the fetch OUT  fetch-20261218T164429Z/  (commit 6a3c9670, s.out 41c64a81, 709 lines, last line end=... rc=0)
+- debug/debug-run.json as the fetch prints it: 18,364 bytes, sha256
+  3dc04b3889cbf8f32db5ca3c7469a30a7b52480a2066c5db14b2087560a7c3ac (the printed bytes reproduce the FILE header's sha)
+
+Checks:
+1. Job: cov2d STATUS ACK-COV2D-STATUS-20261218T162917Z, sacct verbatim:
+   "63428808|ensarradbg_p39|gpu_ss11|gpu_debug|COMPLETED|0:0|2026-12-18T08:07:43|2026-12-18T08:08:49|2026-12-18T08:18:43|00:09:54|00:30:00|None"
+   The fetch's own sacct (s.out:5-14): batch, extern, 3 make-table steps and 3 member steps all COMPLETED 0:0, node nid001980.
+2. deploy_commit == M: debug-run.json "deploy_commit": "68273e627981993d03c901b6ed918719edbe2532" (M of the submit).
+   class periods139; producer_commit 2c96065956d59b29a1ec0e7c611d52536f92a785; pass "debug"; pass_all true.
+3. Members (3, run_arrays_a.DEBUG_MEMBERS), each verdict PASS, rc 0, wave 1, node nid001980, every check True
+   (column, digests, done, exact_product, listing, pass, reads, run_json, sums, union):
+   5b_PA_b-_j-     487.282 s
+   5b_PB_b2001_j-  339.159 s
+   5b_PC_b3010_j-  245.078 s
+4. Table steps rc 0: b5_PA_v2 14.864 s, b5_PB_v2 11.878 s, b5_PC_v2 10.497 s.
+5. check_packing_arrays_a.py on the fetch s.out (at M, launch tree run-ibuchi-68273e62): rc 0, "PACKING PASS"
+   (output: fetch-20261218T164429Z-check-packing.txt).
+6. committed_plan sha256 35134f702210c60aa1cbda698a21f9819b644ebd2e94f7d2a321e31b1059c547 (= plan.json at M); held 3.9
+   node-h, 3 tasks (periods139: 11 members per task, time limits first 0:21, main 0:52, repeat 0:19; cap 4.0).
+7. Producer and wrapper checkouts (job log, s.out lines 17-18):
+   "wrapper head=68273e627981993d03c901b6ed918719edbe2532 porcelain=[]"
+   "producer 2c96065956d59b29a1ec0e7c611d52536f92a785 head=2c96065956d59b29a1ec0e7c611d52536f92a785 porcelain=[]"
+
+VERDICT by the rule: PASS. The submit receipt argument is
+  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-periods139-20261218T160533Z/debug/debug-run.json:3dc04b3889cbf8f32db5ca3c7469a30a7b52480a2066c5db14b2087560a7c3ac
