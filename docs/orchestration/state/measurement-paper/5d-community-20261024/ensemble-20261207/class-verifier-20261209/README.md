@@ -598,3 +598,88 @@ paths resolve, and that (A) is unchanged.
 
 `ReadOne.test_the_required_sets_are_the_drivers_and_the_wrappers` in `test_verify_ll5d_class.py` already failed at
 `ce221379`, before this change. It is not this PR's.
+
+## The DEF-135 FixFree (B) roster mode (`class_verify_fixfree.py`, fs4-readout, 2026-12-18)
+
+LL5D set new (3,900 "LL5D null roles" members, definition 135, writer `ll5d_b`, reference-free through
+`ens_ll5d_fix.FixFreeMode`, roster `ll5d-launch-20261209/tables/new-roster.tsv` at `892f754d…`) had no verifier able
+to give it a (B) release verdict:
+- the release roster (`c4b08f33…`) has 454 LL5D rows and none of the 3,900;
+- `class_verify_roster139.py` takes definition 139 only;
+- roster139's R5 binds an ens_capture validation (`code_guard.validation`), while a FixFree record's C-SAMECODE is a
+  FIX validation (`fixval_core.fix_samecode_guard`).
+
+The director asked for a DEF-135 FixFree mode. The design the director accepted (2026-12-18) is a NEW module. It imports
+`class_verify_roster139.py` and `ensemble_class_verify.py` and leaves both files' bytes unchanged, so the roster139
+argv pins and the #2304 and #2318 mutant receipts still hold. The module docstring is the specification (R0 to R6).
+In short:
+- **R0.** It needs `--kind B` (and the declaration's kind) and `--definition 135`. Every option but `--repeats` is
+  required.
+- **R1.** `--roster` must be tracked at its blob (C-PINS). The saved-reference rule is kept whole: a roster row of
+  any definition or class whose stem the release roster lists is refused.
+- **R2.** C-COMPLETE, with "-" in reference_sha256 and column on every manifest row.
+- **R3/R4.** roster139's (B) record checks at 135. Instead of roster139's `--out` basename, the writer argv's
+  `--out` directory must be the stem (the launcher's `root / name`), and its one `--truth`/`--role`/`--items` must
+  write the stem. The record's role is the argv's.
+- **R5.** The FIX C-SAMECODE:
+  - `code_guard`: pass, kind `fix-validation`, its validation equal to the record's at
+    `--expect-validation-sha256`, its rerun (check_fixval_doc's return) at `--expect-validation-rerun-sha256` with
+    products, and one producer file set;
+  - FixFreeMode.record()'s `validation_kind`, `fixval_code_sha256` (against `--expect-fixval-code-sha256`) and
+    `completeness_forwarding`;
+  - the class code set against `--expect-code-sha256`.
+- **C-REPEAT and R6.** C-REPEAT is the release c_repeat, followed by R3 to R5 on each witness. Exit codes are 0, 2
+  and 3, as in roster139. `--report` is created exclusively (`open(path, "x")`, so a report is never replaced) and
+  written, flushed, fsynced and closed inside a handler that unlinks it on any failure, so no report is left after
+  REFUSED (read 1, MAJOR 1). Read 1's first fix linked a closed temporary file into place. verify_guard refuses
+  `os.link` (and the descriptor open of `os.fdopen`) outright, so every guarded set-new verdict would have exited 4
+  (ens-build, 2026-12-18). The director ruled the exclusive-open form (option (2)), and
+  `test_the_writer_passes_verify_guards_audit_hook` runs the writer under the guard's own hook, as committed at HEAD.
+
+**Pin trap (ens-build, 2026-12-18; KNOWN_ISSUES 156).** `fixval_code_digests()` globs the DEPLOYED
+`nd-unfolding/ensemble/fixval/*.py`. The ll5d sparse deploy at M `3a564cc6` negates `fixval/ens_data_fix.py`, so a
+real record's `fixval_code_sha256` has 4 files: the validation's (RS5's) committed map. Run in a full checkout, the
+same call gives 5 files, and every real member then fails. Take `--expect-fixval-code-sha256` from the deploy or from
+RS5's committed record, never from a full tree. `test_the_fixval_pin_trap_a_full_tree_map_is_not_the_deployed_one`
+shows that a map one file short fails all 4 members.
+
+**Evidence.** No committed FixFree run record exists yet:
+- 2ec2cc96 (the set-new smoke rerun) is a debug gate that wrote no product and no member record;
+- the 12-17 rerun fetch holds fix-validation and cbind records only;
+- `ll5d_fetch.sh` prints driver records, not member run.json (all confirmed by ens-build).
+Search: git grep validation_kind under docs/ on origin/main and every origin ll5d/setnew/ens-build/fixval branch @ fa7b1b32ffdef970c6ca38fa5d301113dd0032b2
+
+So `test_class_verify_fixfree.py` (58 tests) writes its records with the REAL code at this checkout:
+`FixFreeMode.record()` (via `__new__`, with the attributes RunMode.record reads), ens_ll5d_b.run's key set,
+fix_samecode_guard's return shape for `code_guard`, `ens_capture.finish_run` for the layout and
+`ens_capture.argv_sha256` for the roster digests. The real inputs are the committed set-new roster: tracked at its
+blob, 3,900 members, all `ll5d_b`, all role `stat`, 3,900 distinct argv digests, none a release product, read
+through the module's own functions. A further test checks that the validation's own product, `ll5d_ar23_stat_1`, IS
+a release product, so C-NOREF would refuse it. **Owed (D02, owner fs4-readout):** a RealRecords test on the first
+set-new production fetch, due at that fetch's commit + 4 h (the director, 2026-12-18).
+
+**Mutants.** `mutants_class_verify.py` gains F1 to F62, one per check line of the new module (F57 to F62 from
+read 1 and the guard fix). An F mutant runs
+`test_class_verify_fixfree.py` only, and the baseline runs all three suites. In the runner's mirror (this package alone) `RealInputs` skips, as roster139's real-roster tests do; the F mutants of R1 are killed by the synthetic roster tests.
+
+**F51 is EQUIVALENT** (accepted with DIR-OK-FIXFREE-MUTRUNNER, 2026-12-18). F51 skips `check_product_b` on a witness's product. The release `check_witness` already runs `common.check_rerun(witness product, member product)`, which requires the two metas to be equal minus PER_RUN, and `definition` is not a PER_RUN field. So a witness product's meta definition is the member product's, which `check_product_b` has already checked at 135. The other branch, a product at the release digest, cannot be reached: R1 refuses any roster stem the release lists, so `_release_rows.get(member)` is None. The call stays as defense in depth, and the F51 test asserts the release witness rejection (read 1, MINOR 4). F46
+is diagnostic only: its test tells the non-uniform diagnostic apart, and F47's expected-map comparison still blocks a
+PASS. That holds only because every member's code_sha256 must already equal CODE.json (`--expect-code-sha256`), which
+implies uniformity (DIR-OK-FIXFREE-MUTRUNNER-2's condition). In the code, members that record more than one code set
+leave the class code set None, and None is never CODE.json's map. All 326 mutants apply exactly once and compile.
+
+**Fleet run 11** (`mutants-class-verify-run11.txt`, fixfree-mut-3 on the hub VM, 2026-12-18, at 14acdda1, F1 to
+F56): BASELINE PASS; 55 killed; F51 survived (equivalent, above).
+
+**Fleet run 12** (`mutants-class-verify-run12.txt`, fixfree-mut-5, at 488daef2, F1 to F61, runner `a10f2a6c`):
+BASELINE PASS; 60 killed; F51 survived. That head's writer used `os.link`, which verify_guard refuses. The guard fix
+rewrites F57 to F59 and adds F62 (an `os.link` publish, killed by the guard test), so F1 to F62 run again at the
+new head.
+
+**Fleet run 13** (`mutants-class-verify-run13.txt`, fixfree-mut-7 on the hub VM, 2026-12-18, at 73bcaaee, F1 to
+F62, runner `d6781a50`, DIR-OK-FIXFREE-MUTRUNNER-3; baseline-only D17 dry fixfree-mut-6 PASS first): BASELINE PASS
+(95 + 99 + 58 tests); 61 killed; F51 survived (equivalent, above); 382 s. The merge of main after it changed neither
+this package nor verify_guard.py.
+
+**Second read.** `read-fixfree-1/` (codex-school, gpt-6.2-sol high, NOT-READY: one MAJOR, three MINOR, no
+construction passing an invalid member). Each finding's disposition is in `read-fixfree-1/DISPOSITIONS.txt`.
