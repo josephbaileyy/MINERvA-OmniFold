@@ -1,0 +1,5 @@
+self-check: {'own_indent': 'INVALID', 'own_name': 'INVALID', 'embedded_string': 'killed'} ok=True
+baseline test_binding_2k.py: rc=0 tests=56 not_ok=[]
+baseline test_connect_2k.py: rc=0 tests=63 not_ok=[]
+connect:DERIVE_DROPS_A_KEPT_LINE: killed (test_kept_lines_byte_for_byte_in_order FAIL (+5 more))
+mutants: 1/1 killed; clone clean after: True

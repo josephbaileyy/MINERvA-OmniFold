@@ -1,0 +1,2 @@
+self-check: {'own_indent': 'killed', 'own_name': 'INVALID', 'embedded_string': 'killed'} ok=False
+the broken-mutant self-check failed
