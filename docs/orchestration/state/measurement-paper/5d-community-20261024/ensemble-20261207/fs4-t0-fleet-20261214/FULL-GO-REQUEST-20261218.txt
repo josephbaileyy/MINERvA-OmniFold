@@ -85,12 +85,9 @@ Per row of E:
     accepted above.
   - E1's numerics core is s5p_numerics, at the same threads, deterministic flags and seed handling. So an E1 PASS
     transfers on threads and RNG, and the FULL does not depend on E1's fixed-edges chain.
-- fs4_T0B0_B_closure_nuwro (s5p_nullexp via the probe closure). The FULL row has the same script, threads (32),
-  config (R) and seed (991000) as E's row. Only the lanes differ (8 vs 4), and the smoke's B-nominal witness covers
-  that difference for s5p_nullexp.
-  - An E PASS on this row transfers.
-  - If E fails, it does not transfer, and the FULL waits (erratum 3, line 85: the compute-director decides whether
-    T0 moves).
+- fs4_T0B0_B_closure_nuwro (s5p_nullexp via the probe closure). CORRECTED 12-18 (section 4a): this row is a SMOKE
+  row (smoke.tsv), not a FULL row. It is in no shard-8-<k>.tsv. It ran in the A2 smoke 63392854 (READOUT 0, DONE 16
+  of 16), at the same script, threads (32), config (R) and seed (991000) as E's row. The FULL does not run it.
 - fs4_T0B0_C3_s800008 (s5n_pseudo). Same threads (32 by default) and path. Covered already by the smoke's C3
   witnesses; an E PASS adds the B0 candidate row.
 
@@ -124,9 +121,72 @@ for every E row. So E's PASS transfers, and no in-FULL E1 witness is proposed. I
   - A pre-submit "no FULL product exists" check would need a login change (re-pin, mutants, fence re-trial).
     It is not proposed unless the director prefers it.
 
+4a. Committed-queue proof (director 12-18 item (1)): the FULL runs no E-family row
+
+Method: fs4_t0_queue.py was run from a detached worktree at 313cc37e, the #2301 merge. It was run with
+miniconda python3.12 + numpy 1.26.4, with --root /pscratch/sd/j/josephrb/fs4-20261210b (its ROOT constant) and
+--sums. Then "sha256sum -c nd-unfolding/fs4_t0_queue.sha256" was run in the output dir: 15 of 15 OK. That includes
+queue.tsv dff94b30... and products.tsv 72a3544c.... So the files below are byte-for-byte the committed, bound ones.
+  fs4_t0_queue.py a1b4c60b..., fs4_t0_queue.sha256 7654d484..., sbatch_fs4_t0.sh b5db39b9... (the bound job).
+  The generator's summary: rows 117, smoke 16 [8, 8], shards n=8 [13,13,13,13,12,12,12,13], n=1 [101], products 117.
+
+What the FULL reads: sbatch_fs4_t0.sh :50-52 sets SH=shard for full and needs $OUT/shard-$NODES-<k>.tsv for each
+node. The smoke reads smoke.tsv, smoke-2-<k>.tsv and truth-control.tsv (:41, :54-55). So the FULL's rows are the
+union of shard-8-0..7.tsv. That union equals shard-1-0.tsv, and smoke.tsv + shard-1-0.tsv equals queue.tsv.
+
+Rows by entry script (the field after "--"):
+  queue.tsv (117):   75 estimator_stability_probe.py, 42 s5e_candidate.py
+  FULL (101):        61 estimator_stability_probe.py, 40 s5e_candidate.py
+  smoke (16):        14 estimator_stability_probe.py,  2 s5e_candidate.py
+Rows by family (products.tsv col 2, joined on task id):
+  FULL:  B 10, C3 40, S 51, E 0
+  smoke: B 9, C3 2, E 2, S 3. Both E rows (fs4_T0R_E_sig, fs4_T0B0_E_sig) are smoke rows.
+
+grep -c over queue.tsv / smoke.tsv / shard-1-0.tsv / truth-control.tsv / products.tsv:
+  s5p_numerics    0 / 0 / 0 / 0 / 0
+  E1              0 / 0 / 0 / 0 / 0   (grep -cw E1 also 0)
+  fb_pilot_s      0 / 0 / 0 / 0 / 0
+  s5p_nullexp     0 / 0 / 0 / 0 / 0
+  closure_nuwro   1 / 1 / 0 / 1 / 1   (fs4_T0B0_B_closure_nuwro, a smoke row, plus the smoke-only truth control
+                                       stab_control_closure_closure_nuwro; 0 in the FULL)
+E's three rows vs the FULL:
+  - E1_- (fb_pilot_s --set E1): 0 rows anywhere in the bound queue.
+  - fs4_T0B0_B_closure_nuwro: smoke row, 0 FULL rows. Its class witness is the A2 smoke itself.
+  - fs4_T0B0_C3_s800008: a FULL row (s5n_pseudo). It is in the C3 family, which the smoke's C3 witnesses
+    (s800000, s800004) cover. The director accepted that under DIR-RULING-T0-FULL-EWITNESS-1218.
+So every FULL row is in a family the A2 smoke covers (S/stability, B/B-nominal, C3), and none is an E-family row.
+
+Request: rule the FULL independent of E's verdict. E still runs for erratum 3 under its own GO.
+
+4b. FULL root and M (director 12-18 items (2), (3))
+
+- W/root: the FULL REUSES the smoke's root; it is not a fresh root. login_t0.sh full (:313-320) needs the root to
+  exist ("no root $OUT"), queue_ok, no $OUT/log-full (stop 3), no log-smoke/STOP or FAILED, READOUT 0, and a DONE
+  of 16 of 16 ended rc 0. Only queue (:293) and deploy (:284) refuse an existing root. The job also refuses without
+  the smoke's DONE/READOUT in $OUT (sbatch_fs4_t0.sh :70-76).
+- M: the FULL connects at M=c235a9d139955c2219603e7d44bb41c2f09b901a. That is the deploy's checkout:
+  bound_ok, login_t0.sh :104-105, stops 9 unless the deploy HEAD == M. The A2 smoke ran at the same M (receipts/
+  smoke-20261218T014751Z/s.out.txt "SMOKE-OK M=c235a9d1..."; deploy and queue receipts say the same).
+  The launch main a lane checks out on the fleet (the smoke's 40baf372) is not a gate input. No gate compares the
+  smoke's launch main with the FULL's. The FULL's launch main must hold the committed full-go.txt and the
+  smoke fetch receipt, and the director re-measures the bound shas at it.
+- The full-go gate in connect_fs4_t0.sh (full only), :291-322:
+    :297 GRE=$'^M=([0-9a-f]{40})\nsmoke_job=([1-9][0-9]{0,11})\nreceipt=(docs/orchestration/[A-Za-z0-9._/-]+)\n
+         total_nodeh=...\nworst_node_nodeh=...\ngate=pre_t0_300s_plus_1[.]15x_worst_plus_readout_600s_within_tl_4200s
+         _and_cap_node_0[.]9h$'
+    :300 [ "$gm" = "$M" ] || { echo "REFUSED: full-go: it names M=$gm, not $M"; exit 8; }
+    :302 300 + 1.15 x worst x 3600 + 600 <= 4200 and 1.15 x worst <= 0.9, else exit 8
+    :303-322 the receipt's committed pass-check, READOUT 0, DONE == {"mode": "smoke", "tasks": 16, "ended": 16,
+         "rc": 0, "job": "<smoke_job>"}, no STOP/FAILED, 16 + 16 .start/.end stamps under node-0/node-1.
+  full-go.txt (committed 3a905707): M=c235a9d1... (== smoke M), smoke_job=63392854,
+  receipt=.../receipts/fetch-smoke-20261218T022149Z, total_nodeh=5.7556, worst_node_nodeh=0.7398, gate=...
+  The gate's M check is full-go.txt M == the connect's M argument. It does not compare against a smoke launch
+  main. This request meets it with M=c235a9d1 in both, which is the smoke's M.
+
 6. Before the GO (in order)
 
-  a. tier3's E witness submitted, fetched, committed, and the director's verdict (PASS) recorded.
+  a. (Was: tier3's E witness PASS.) If the director rules on 4a that the FULL is independent of E, this item drops.
+     Otherwise: tier3's E witness submitted, fetched, committed, and the director's verdict (PASS) recorded.
   b. cov2d plants r1.7 and fence r1.6 to the director, then the DIR-OK.
   c. The item-5 check committed with tests and mutants, its sha to the director.
   d. FENCE_OUT (full) at 313cc37e. Then the director's FULL GO, naming the connect sha, the token family, M and the
