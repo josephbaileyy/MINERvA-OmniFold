@@ -42,6 +42,15 @@ the carrier's make-table step, so these jobs read `ensemble-stage-20261208` and 
 (guard r14.3, 2026-12-18). The 139 run reads the 135 run's PW (`ensemble-ms-20261212`: its done markers and
 `rerun/`), so that PW must stay until the 139 verdict.
 
+## Consumers (DIR-RULING-MS139-NO-RENAME-1218)
+
+The 139 products keep the 135 stems (`L-5D-PV_e_<x>.npz`). Every consumer that looks them up by file name pins
+the 135 digests, so a 135/139 mix fails closed: `nd-unfolding/pv-ladder/build_cmodel5d.py:55-60` and its
+`load_products`, `nd-unfolding/rsn/rsn_cmodel.py:149`, `nd-unfolding/fd_f0_regrade.py:571`,
+`nd-unfolding/bsel/bsel_select.py:55-58`, and `ens_capture.release_products`, which refuses one name at two digests.
+**Condition D03: any future 139 C_model build must use its own 139 pin set and its own products dir, never the 135
+expect dict.**
+
 ## Constraints
 
 - **Code freeze** (ruling condition (b)): `test_ms139.py` `Freeze` pins the wrapper code set that `code_digests`

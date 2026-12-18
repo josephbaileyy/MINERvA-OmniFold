@@ -30,7 +30,10 @@ E = "docs/orchestration/state/measurement-paper/5d-community-20261024"
 MSD = f"{E}/ensemble-20261207/model-spread-b-20261211"
 D139 = f"{E}/ensemble-20261207/model-spread-139-20261218"
 SPARSE = [f"{E}/", "docs/orchestration/state/v2-20261130/eavail139/", "nd-unfolding/ensemble/", "nd-unfolding/pv-ladder/",
-          "nd-unfolding/tests/fixtures/e2a1_real/", "docs/orchestration/fleet-power/", "docs/orchestration/fleet-hosts.txt"]
+          "nd-unfolding/tests/fixtures/e2a1_real/", "docs/orchestration/fleet-power/", "/docs/orchestration/fleet-hosts.txt",
+          # the wrapper's UNION_B_FILES (ens_capture imports them) and the deploy file final-members' build hashes; the
+          # 2026-12-18T07:55Z slot run's baseline refused without them (ModuleNotFoundError evw5d; setup_salloc_env.sh)
+          "nd-unfolding/evw5d/", "nd-unfolding/ess_e/", "/setup_salloc_env.sh"]
 BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b",
                     re.M)
 TARGETS = {"ms": (f"{MSD}/make_ms.py", f"{MSD}/test_ms.py"),
