@@ -444,6 +444,26 @@ class Refusals(unittest.TestCase):
 
 
 
+class RerunRows(unittest.TestCase):
+    """make_ms.rerun_rows: each attempt's saved side is its own product under the staged references."""
+
+    def test_a_reference_of_another_product_is_refused(self):
+        ms = load_ms()
+        doc = table()
+        k = doc["attempts"][1]["cmd"].index("--code-reference") + 1
+        doc["attempts"][1]["cmd"][k] = doc["attempts"][1]["cmd"][k].replace("genie_mec", "gibuu")
+        with self.assertRaises(ms.Refused) as cm:
+            ms.rerun_rows(json.dumps(doc).encode(), "submit")
+        self.assertIn("ms_genie_mec: its reference is not", str(cm.exception))
+
+    def test_a_reference_digest_that_is_not_a_sha256(self):
+        ms = load_ms()
+        doc = table("smoke-ms.json")
+        doc["attempts"][0]["reference_tape"]["sha256"] = "x" * 64
+        with self.assertRaises(ms.Refused):
+            ms.rerun_rows(json.dumps(doc).encode(), "smoke")
+
+
 PYTHON_NUMPY = "/home/agent/miniconda3/bin/python3"     # the fleet's numpy interpreter, as the real wrapper needs
 REAL_PW = {"smoke": "/pscratch/sd/j/josephrb/ensemble-ms-smoke-20261212", "submit": "/pscratch/sd/j/josephrb/ensemble-ms-20261212"}
 

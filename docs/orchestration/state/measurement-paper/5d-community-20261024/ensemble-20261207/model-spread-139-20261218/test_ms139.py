@@ -148,6 +148,62 @@ class Inputs(unittest.TestCase):
             ec.roster_row(raw, "139", "pvl_unfold", a["product"][:-4], cap.argv_sha256(a["cmd"][a["cmd"].index("--") + 1:]))
 
 
+class InputRefusals(unittest.TestCase):
+    """make_ms139's own cross-checks of the records it reads, each on one edited record."""
+
+    def patched(self, rel, edit):
+        mod = load_139()
+        orig = mod.git_blob
+
+        def git_blob(r):
+            b = orig(r)
+            return edit(b) if r == rel else b
+        mod.git_blob = git_blob
+        return mod
+
+    def test_a_config_that_names_another_npz_digest(self):
+        rel = "docs/orchestration/state/v2-20261130/eavail139/binding-2k/config-139.json"
+        mod = self.patched(rel, lambda b: b.replace(b"3fcf34c28da5c79ed174a87b2e4342a37d448c64721712c09333402e7685aa0f",
+                                                    b"0" * 64, 1))
+        with self.assertRaises(mod.Refused) as cm:
+            mod.inputs()
+        self.assertIn("eav139-b1-run2/out/of_inputs_5d_v2.npz: inputs-139.json and config-139.json", str(cm.exception))
+
+    def test_ratio_receipts_that_differ(self):
+        mod = self.patched(RECEIPT_2K.replace("products.sha256", "products-remote.sha256"),
+                           lambda b: b.replace(b"ed06b388", b"ed06b389", 1))
+        with self.assertRaises(mod.Refused) as cm:
+            mod.inputs()
+        self.assertIn("products.sha256 and products-remote.sha256 differ", str(cm.exception))
+
+    def test_a_135_row_whose_reference_is_another_product(self):
+        mod = load_139()
+        files, ratios = mod.inputs()
+        a = copy.deepcopy(rows135()[1])
+        k = a["cmd"].index("--code-reference") + 1
+        a["cmd"][k] = a["cmd"][k].replace("genie_mec", "gibuu")
+        with self.assertRaises(mod.Refused) as cm:
+            mod.writer_argv(a, files, ratios["genie_mec"])
+        self.assertIn("not the 135 reproduction head of its own reference", str(cm.exception))
+
+    def test_a_135_row_whose_read_is_not_at_its_pin(self):
+        mod = load_139()
+        files, ratios = mod.inputs()
+        a = copy.deepcopy(rows135()[1])
+        npz = a["cmd"][a["cmd"].index("--npz") + 1]
+        a["reads"][npz] = "0" * 64
+        with self.assertRaises(mod.Refused) as cm:
+            mod.writer_argv(a, files, ratios["genie_mec"])
+        self.assertIn(f"--npz {npz} is not one 135 read at its pin", str(cm.exception))
+
+    def test_a_work_dir_of_the_135_package(self):
+        mod = with_fixture(load_139(), fixture_s_out(load_139()))
+        mod.MODES = dict(mod.MODES, smoke=("enspilotns", "ensemble-ms-smoke-20261212", *mod.MODES["smoke"][2:]))
+        with self.assertRaises(mod.Refused) as cm:
+            mod.build()
+        self.assertIn("a 139 work dir or job prefix is the 135 package's", str(cm.exception))
+
+
 def fixture_s_out(mod, mutate=None):
     """A 135 submit fetch's s.out as fetch_ms.sh prints it: FILE sections of the two rerun-checks, then the MANIFEST
     with the two done markers, then end= rc=0. ``mutate(parts)`` edits the parts before they are joined."""
@@ -231,6 +287,13 @@ class Validation(unittest.TestCase):
             if not p["files"]:
                 p["manifest"].append(["a" * 64, 3, "main/ms_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-9-9.done"])
         self.refuses(two, "2 main-pass done markers of ms_genie_mec")
+
+    def test_a_repeat_pass_done_marker_is_not_the_validation(self):
+        def repeat(p):
+            if not p["files"]:
+                for row in p["manifest"]:
+                    row[2] = row[2].replace("main/ms_genie_mec/", "repeat/ms_genie_mec/")
+        self.refuses(repeat, "0 main-pass done markers of ms_genie_mec")
 
     def test_no_rerun_check(self):
         self.refuses(lambda p: p["docs"].pop("ms_closure_nuwro", None), "lists no rerun/ms_closure_nuwro.json")
