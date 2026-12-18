@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Measure an LL5D debug PW from its committed fetch s.out (ll5d_fetch.sh's MANIFEST: every file under PW except
+the deploy, `sha256<TAB>bytes<TAB>path`) plus the sparse deploy at M (files selected by sparse-paths.txt, via
+`git ls-files -i -c --exclude-from`). usage: measure_pw.py <label> <s.out> <repo> <M>
+Prints files, dirs, bytes of the non-deploy part; the deploy's files, dirs and checkout bytes; and the sums.
+The deploy's .git (a blob:none clone) is NOT measured."""
+import subprocess, sys
+label, sout, repo, m = sys.argv[1:5]
+t = open(sout, encoding="utf-8", errors="replace").read().split("\n")
+heads = [k for k, l in enumerate(t) if l.startswith("== MANIFEST")]
+assert len(heads) == 1, f"{len(heads)} MANIFEST headers"
+files = byts = 0
+dirs = set()
+for l in t[heads[0] + 1:]:
+    c = l.split("\t")
+    if len(c) != 3:
+        continue
+    assert c[1].isdigit(), l
+    files += 1
+    byts += int(c[1])
+    parts = c[2].split("/")
+    dirs |= {"/".join(parts[:j]) for j in range(1, len(parts))}
+PKG = "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209"
+sp = subprocess.run(["git", "-C", repo, "show", f"{m}:{PKG}/sparse-paths.txt"], capture_output=True, check=True).stdout
+tmp = f"/tmp/claude-1000/s/361158405982/scratchpad/pwmeasure/sparse-{m[:8]}.txt"
+open(tmp, "wb").write(sp)
+tree = subprocess.run(["git", "-C", repo, "ls-tree", "-r", "-l", m], capture_output=True, check=True, text=True).stdout
+sizes = {}
+for line in tree.splitlines():
+    meta, path = line.split("\t", 1)
+    sizes[path] = int(meta.split()[3]) if meta.split()[3].isdigit() else 0
+# git ls-files works on an index; use a throwaway index built from M so no worktree is read
+env = {"GIT_INDEX_FILE": f"/tmp/claude-1000/s/361158405982/scratchpad/pwmeasure/index-{m[:8]}", "PATH": "/usr/bin:/bin"}
+subprocess.run(["git", "-C", repo, "read-tree", m], env=env, check=True)
+sel = subprocess.run(["git", "-C", repo, "ls-files", "-i", "-c", f"--exclude-from={tmp}"], env=env,
+                     capture_output=True, check=True, text=True).stdout.split("\n")
+sel = [s for s in sel if s]
+ddirs = {"/".join(p.split("/")[:j]) for p in sel for j in range(1, len(p.split("/")))}
+dbytes = sum(sizes.get(p, 0) for p in sel)
+print(f"{label}: fetch MANIFEST (non-deploy): {files} files, {len(dirs)} dirs, {byts} bytes ({byts/2**20:.2f} MiB)")
+print(f"{label}: deploy at {m[:8]} (sparse-paths.txt selection): {len(sel)} files, {len(ddirs)} dirs, "
+      f"{dbytes} bytes ({dbytes/2**20:.1f} MiB) + .git (blob:none clone, not measured)")
+print(f"{label}: total {files + len(dirs) + len(sel) + len(ddirs)} inodes + .git, {(byts + dbytes)/2**30:.3f} GiB + .git")

@@ -1,0 +1,15 @@
+{
+ "fetch": "f1f74829717f0e30a93dc501e07f1b49021f10c4:docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/packsmoke-run-20261218/fetch-20261218T160255Z/s.out",
+ "members": [
+  "f4_genie_cv_half_s970000",
+  "f4_genie_cv_half_s970001"
+ ],
+ "pack": 2,
+ "pool": "gpu",
+ "schema": "f0-packsmoke-verdict/1",
+ "verdict": "PASS",
+ "walls_s": {
+  "f4_genie_cv_half_s970000": 520,
+  "f4_genie_cv_half_s970001": 520
+ }
+}

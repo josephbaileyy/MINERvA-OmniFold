@@ -1589,6 +1589,207 @@ def build_setA139(repo, commit, producer, validation_fetch=None):
             "members": members}, files
 
 
+# ---------------------------------------------------- seeds139, DEF 139 (production on eav139's inputs, like setA139)
+#: the 80 C_seed rows at DEF 139 (DIR-RULING-SEEDS135-RUN-1218; DIR-RULING-SEEDS135-FETCH-B-1218): reference-free through
+#: ens_data_fix.py --reference-free on the seeds' fixed producer, C-SAMECODE against ONE seeds135 fix validation (main
+#: element 0's first member, which run_arrays_a's repeat pass also witnesses), reading the npz and designated dump that
+#: setA139 reads (an s5p_numerics data member reads nothing else). Its table exists only after the read-only (re-)fetch
+#: of the seeds135 production PW, made by a fetch that dumps a seeds PW's member records, is committed.
+SD139 = {"class": "seeds139", "writer": "s5p_numerics", "ensemble": "C_seed", "n_release": 80}
+SD139_DEFINITION = {"def": "139",
+                    "run": "production: reference-free through ens_data_fix.py --reference-free (C-SAMECODE against "
+                           "seeds135's main element 0 witness, C-INPUT, the frozen ensemble-roster/1), reading eav139's "
+                           "DEF 139 inputs in place (DIR-RULING-SEEDS135-RUN-1218)",
+                    "gate": "the cited seeds135 fetch shows all 80 of its members PASS and every element's C-REPEAT PASS"}
+ATT_SD139 = f"{HERE}/tables/attempts-seeds139"
+ROSTER_SD139 = f"{HERE}/tables/rosters/seeds-139.tsv"
+SD139_STEMS = [f"S1seed{s}_b{b}_j{100 + b}" for s in (45, 48, 51, 54) for b in range(1, 21)]   # the release's order
+SD139_VAL_MEMBER = "S1seed45_b1_j101"     # the seeds table's first member: main element 0's first, its repeat witness
+SEEDS_TABLE_PATH = f"{HERE}/tables/arrays-a-seeds.json"
+
+
+def seeds_validation(repo, commit, fetch: str, producer: str, fix: dict, fix_sha: str) -> dict:
+    """seeds135's PASS, from the COMMITTED read-only fetch of ONE seeds production PW (fetch_arrays_a.sh dumps every
+    main member's done marker, SHA256SUMS and run.json for a seeds PW, as for setA):
+
+    * the class gate (check_packing_arrays_a.seeds_class_gate, which the driver's check_seeds139 runs too): preflight,
+      first, every element, every member's done chain and run.json, every repeat's C-REPEAT over its column and union
+      files at the member's SHA256SUMS digests (read 1 of the seeds139 package, BLOCKERs 1-2);
+    * the deploy (read 1, MAJOR 3): its plan.json is the one the records name (by sha256), with the seeds'
+      members_per_task of --commit's plan, and its tables/arrays-a-seeds.json is the committed seeds table;
+    * the cited member (SD139_VAL_MEMBER, main element 0's first): its fix record, task argv, reference, the wrapper
+      digests AT THE DEPLOY (read 1, MAJOR 4), its reference code and executed code by the FROZEN guard, and every
+      executed file re-hashed at --producer (read 1, MAJOR 6).
+
+    Returns the cited done marker's path and sha256, the executed set and the fetch."""
+    raw = mpt.show(repo, commit, fetch, binary=True)
+    traw = mpt.show(repo, commit, SEEDS_TABLE_PATH, binary=True)
+    tsha = hashlib.sha256(traw).hexdigest()
+    table = strict_json(traw, SEEDS_TABLE_PATH)
+    tmembers = table.get("members") if isinstance(table.get("members"), list) else []
+    names = [obj(m).get("name") for m in tmembers]
+    if (table.get("class") != "seeds" or table.get("producer_commit") != producer or len(names) != SD139["n_release"]
+            or len(set(names)) != len(names) or not names or names[0] != SD139_VAL_MEMBER
+            or names != SD139_STEMS):                                       # read 2, finding 3: the exact ordered roster
+        raise Refused(f"{SEEDS_TABLE_PATH}: not the {SD139['n_release']}-member seeds table at {producer} led by "
+                      f"{SD139_VAL_MEMBER}")
+    pins = {}
+    for m in tmembers:
+        keys = [k for k in obj(m.get("inputs_sha256")) if k.endswith(f"/tables/attempts/{m['name']}/argv.json")]
+        if len(keys) != 1:
+            raise Refused(f"{SEEDS_TABLE_PATH}: {m['name']} pins no one argv.json")
+        pins[m["name"]] = (keys[0], m["inputs_sha256"][keys[0]])
+    member = tmembers[0]
+    akey, asha = pins[SD139_VAL_MEMBER]
+    araw = mpt.show(repo, commit, akey, binary=True)
+    if hashlib.sha256(araw).hexdigest() != asha:
+        raise Refused(f"{akey} is not the seeds table's argv digest {asha}")
+    per = obj(obj(strict_json(mpt.show(repo, commit, f"{HERE}/plan.json", binary=True), "plan.json").get("classes"))
+              .get("seeds")).get("members_per_task")
+    try:
+        g = cp.seeds_class_gate(raw, names, per, tsha, producer, fix_sha, {n: v[1] for n, v in pins.items()},
+                                str(obj(table.get("table")).get("path")))
+    except cp.GateRefused as exc:
+        raise Refused(f"{fetch}: {exc}") from None
+    pw, deploy = g["pw"], g["deploy"]
+
+    def show_deploy(c, path):
+        try:
+            return mpt.show(repo, c, path, binary=True)
+        except subprocess.CalledProcessError:
+            raise cp.GateRefused(f"the deploy {c} holds no readable {path}") from None
+    try:
+        cp.seeds_deploy_check(show_deploy, deploy, g["plan"], tsha)
+    except cp.GateRefused as exc:
+        raise Refused(f"{fetch}: {exc}") from None
+    # read 2, finding 4: the wrapper the seeds135 members ran (the deploy's) is the one seeds139's members run (this
+    # commit's), whole, with the fix wrapper: else every member's runtime C-SAMECODE stops after the table is accepted
+    dep_w = fixval_digests(repo, deploy)
+    if "fixval/ens_data_fix.py" not in dep_w or dep_w != fixval_digests(repo, commit):
+        raise Refused(f"{fetch}: the deploy {deploy}'s wrapper digests are not {commit}'s, with fixval/ens_data_fix.py")
+    # read 2, finding 4: every member's reference is its own seeds table row's
+    wrong = [m["name"] for m in tmembers if g["runs"][m["name"]].get("reference") != f"{pw}/deploy/wrapper/{m.get('reference')}"
+             or g["runs"][m["name"]].get("reference_sha256") != m.get("reference_sha256")]
+    if wrong:
+        raise Refused(f"{fetch}: {wrong[0]}'s run.json reference is not its seeds table row's ({len(wrong)} such)")
+    try:
+        _, blocks, _ = cp.fetch_sections(raw)
+    except cp.Unreadable as exc:
+        raise Refused(f"{fetch}: {exc}") from None
+    where = f"main/task-0/{SD139_VAL_MEMBER}"
+    draw = blocks[f"{where}/ensemble_data.done"]
+    run = g["runs"][SD139_VAL_MEMBER]
+    cbind = obj(obj(run.get("controls")).get("C-BIND"))
+    frec = obj(cbind.get("fix"))
+    fwant = {"sha256": fix_sha, "pr": fix["pr"], "head": fix["head"], "files": fix["files"]}
+    release = manifest_roster(repo, commit, SD139["ensemble"], SD139["n_release"])
+    rsha = release.get(f"{SD139_VAL_MEMBER}.npz")
+    rraw_npz = mpt.show(repo, commit, member.get("reference", ""), binary=True) if member.get("reference") else b""
+    if not rsha or member.get("reference_sha256") != rsha or hashlib.sha256(rraw_npz).hexdigest() != rsha:
+        raise Refused(f"{SEEDS_TABLE_PATH}: {SD139_VAL_MEMBER}'s reference is not the release row at its digest")
+    try:
+        targv = strict_json(araw, akey)
+    except Refused:
+        targv = None
+    proot = f"{pw}/deploy/producer-{producer}/"
+    verdicts = {"fix": {k: frec.get(k) for k in fwant} == fwant,
+                "task argv": targv is not None and run.get("task_argv") == targv,
+                "reference": run.get("reference") == f"{pw}/deploy/wrapper/{member['reference']}"
+                and run.get("reference_sha256") == rsha,
+                "wrapper": dep_w == run.get("wrapper_code_sha256")}
+    bad = [k for k, v in verdicts.items() if not v]
+    if bad:
+        raise Refused(f"the seeds135 fix validation {pw}/{where}: {bad}")
+    guard = frozen_guard(repo, commit, producer, fix, fix_sha, f"{SD139_VAL_MEMBER}.npz", rraw_npz)
+    pyf = lambda d: {k: v for k, v in d.items() if re.fullmatch(r"[a-zA-Z0-9_]+\.py", k)} if isinstance(d, dict) else {}  # noqa: E731
+    if not pyf(guard["reference_files"]) or pyf(run.get("reference_code_sha256")) != pyf(guard["reference_files"]):
+        raise Refused("seeds135's reference_code_sha256 is not its committed reference's (swap 6)")
+    ran = obj(run.get("code"))
+    expect_ran = {f"{proot}{rel}": v for rel, v in guard["pins"].items()}
+    if ran != expect_ran:
+        raise Refused(f"seeds135's executed set is not swap 6's M' pins under {proot}: {sorted(set(ran) ^ set(expect_ran))}")
+    tcode = {**obj(member.get("code_sha256")), SA139_STAGE1: guard["pins"].get(SA139_STAGE1)}
+    if tcode != guard["pins"]:
+        raise Refused(f"{SEEDS_TABLE_PATH}'s {SD139_VAL_MEMBER} code set plus {SA139_STAGE1} is not swap 6's M' pins: "
+                      f"{sorted(set(tcode) ^ set(guard['pins']))}")
+    rehash = {rel: hashlib.sha256(mpt.show(repo, producer, rel, binary=True)).hexdigest() for rel in guard["pins"]}
+    if rehash != guard["pins"] or len(rehash) != 11:
+        raise Refused(f"the executed set re-hashed at {producer} is not its 11 pins: "
+                      f"{sorted(k for k in rehash if rehash[k] != guard['pins'].get(k))}")
+    return {"done": f"{pw}/{where}/ensemble_data.done", "sha256": hashlib.sha256(draw).hexdigest(),
+            "executed": dict(sorted(guard["pins"].items())), "fetch": fetch,
+            "fetch_sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def build_seeds139(repo, commit, producer, validation_fetch=None):
+    """The DEF 139 seeds table (see the block comment above SD139)."""
+    if not validation_fetch:
+        raise Refused("seeds139 needs --validation-fetch: the committed read-only fetch of the seeds135 production PW")
+    fix, fix_sha = fix_record(repo, commit)
+    val = seeds_validation(repo, commit, validation_fetch, producer, fix, fix_sha)
+    ec = load_common(repo, commit)
+    mraw = mpt.show(repo, commit, INPUTS139, binary=True)
+    msha = hashlib.sha256(mraw).hexdigest()
+    try:
+        entries = ec.input_manifest(mraw, "139")
+    except ec.Refused as exc:
+        raise Refused(str(exc)) from None
+    release = manifest_roster(repo, commit, SD139["ensemble"], SD139["n_release"])
+    roots = mpt.fence(repo, commit)
+    writer = SD139["writer"]
+    members, files, rows = [], {}, []
+    for path, line, name, pair, line_argv in roster_seeds(repo, commit):
+        if f"{name}.npz" not in release:
+            raise Refused(f"{name} is not a {SD139['ensemble']} row of the frozen roster")
+        try:
+            argv = argv_139(mpt.restage(one_pair(line_argv, pair)), entries, ec)
+            reads = {mpt.option(argv, o): ec.match_input(mpt.option(argv, o), entries)["sha256"] for o in ("--npz", "--bkg")}
+        except ec.Refused as exc:
+            raise Refused(f"{name}: {exc}") from None
+        for p in [*reads, *(t for t in argv if t.startswith("/"))]:
+            if mpt.fenced(p, roots):
+                raise Refused(f"{name}: {p} is under a cov2d protected path")
+            if p not in reads and not any(p == r or p.startswith(r + "/") for r in SA139_INPUT_ROOTS):
+                raise Refused(f"{name}: {p} is outside seeds139's input roots")
+        if not all(any(p.startswith(r + "/") for r in SA139_INPUT_ROOTS) for p in reads):
+            raise Refused(f"{name}: a read is outside seeds139's input roots")
+        rel = f"{ATT_SD139}/{name}/argv.json"
+        files[rel] = dump(argv)
+        asha = hashlib.sha256(files[rel].encode()).hexdigest()
+        rows.append(("139", SD139["ensemble"], writer, name, asha))
+        members.append({"name": name, "pair": pair, "task_line": f"{path}:{line}", "writer": writer, "dtype": DTYPE,
+                        "producer_commit": producer, "producer_argv": argv, "stem": name, "task_argv_sha256": asha,
+                        "validation": "seeds", "reads": reads, "code_sha256": val["executed"],
+                        "repeat": dict(REPEAT)})
+    if sorted(release) != sorted(f"{m['name']}.npz" for m in members):
+        raise Refused(f"the seed task lines' {len(members)} members are not the frozen roster's {len(release)} C_seed rows")
+    files[ROSTER_SD139] = roster_text(rows)
+    rsha = hashlib.sha256(files[ROSTER_SD139].encode()).hexdigest()
+    iroots = [x for r in SA139_INPUT_ROOTS for x in ("--input-root", r)]
+    for m in members:
+        rel = f"{ATT_SD139}/{m['name']}/argv.json"
+        inner = ["--writer", writer, "--argv-json", f"{{W}}/{rel}", "--table", "{TABLE}", "--dtype", DTYPE,
+                 "--out", "{OUT}", "--out-root", "{ROOT}", "--definition", "139", "--reference-free",
+                 "--input-manifest", f"{{W}}/{INPUTS139}", "--expect-input-manifest-sha256", msha,
+                 "--validation", val["done"], "--expect-validation-sha256", val["sha256"],
+                 "--roster", f"{{W}}/{ROSTER_SD139}", "--expect-roster-sha256", rsha, *iroots, "--producer-repo", "{PROD}"]
+        m["cmd"] = [f"{{W}}/{FIXVAL}", "--reference-free", "--fix-files", f"{{W}}/{FIX_FILES}",
+                    "--expect-fix-files-sha256", fix_sha, "--", *inner]
+        m["inputs_sha256"] = {rel: m["task_argv_sha256"], ROSTER_SD139: rsha, INPUTS139: msha, FIX_FILES: fix_sha}
+    tstep = [f"{{W}}/{mpt.WRAPPER}", "--writer", writer, "--argv-json", f"{{W}}/{ATT_SD139}/{members[0]['name']}/argv.json",
+             "--table", "{TABLE}", "--make-table", "--out-root", "{ROOT}", "--definition", "139", *iroots,
+             "--producer-repo", "{PROD}"]
+    return {"schema": SCHEMA, "class": SD139["class"], "writer": writer, "dtype": DTYPE, "commit": commit,
+            "producer_commit": producer, "definition": SD139_DEFINITION, "input_roots": list(SA139_INPUT_ROOTS),
+            "input_manifest": {"path": INPUTS139, "sha256": msha},
+            "roster": {"path": ROSTER_SD139, "sha256": rsha},
+            "fix": {"path": FIX_FILES, "sha256": fix_sha},
+            "validations": {"seeds": {k: val[k] for k in ("done", "sha256", "executed", "fetch", "fetch_sha256")}},
+            "fence": {"path": mpt.FENCE, "sha256": mpt.FENCE_SHA},
+            "table": {"path": "table/of_inputs_5d_v2.table.npz", "cmd": tstep},
+            "members": members}, files
+
+
 # ------------------------------------------------- laterals139 and periods139, DEF 139 (production on the rebind inputs)
 #: laterals139 stage 2 and the run periods (DIR-RULING-PERIODS-P-VALIDATION-20261216, DIR-RULING-INPUTS-139-REBIND-
 #: 20261216): every member runs reference-free at DEF 139 on its PATCHED dump and stage 1's REBOUND background, both
@@ -2023,7 +2224,7 @@ def build_periods139(repo, commit, producer, validation_fetch=None):
 
 BUILDERS = {"universes": build, "seeds": build_seeds, U139: build_universes_139, CRESP["class"]: build_cresp135,
             "setA": build_setA, CRESP139["class"]: build_cresp139, SA139["class"]: build_setA139,
-            LAT139["class"]: build_laterals139, PER139["class"]: build_periods139}
+            LAT139["class"]: build_laterals139, PER139["class"]: build_periods139, SD139["class"]: build_seeds139}
 
 
 def main(argv=None):
@@ -2035,10 +2236,12 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--validation-fetch", default=None,
                     help="setA139: the COMMITTED fetch (repo path) of the setA fix validation's PASS; periods139: "
-                         "P's committed p-only fetch, <repo path>:<sha256>")
+                         "P's committed p-only fetch, <repo path>:<sha256>; seeds139: the committed read-only fetch "
+                         "(repo path) of the seeds135 production PW")
     a = ap.parse_args(argv)
-    if (a.validation_fetch is not None) != (a.cls in (SA139["class"], PER139["class"])):
-        raise SystemExit("REFUSED: --validation-fetch is required for, and only for, --class setA139 and periods139")
+    if (a.validation_fetch is not None) != (a.cls in (SA139["class"], PER139["class"], SD139["class"])):
+        raise SystemExit("REFUSED: --validation-fetch is required for, and only for, --class setA139, periods139 and "
+                         "seeds139")
     for c in (a.commit, a.producer):
         if not re.fullmatch(r"[0-9a-f]{40}", c):
             raise SystemExit(f"REFUSED: {c} is not a 40-hex commit")
@@ -2048,11 +2251,12 @@ def main(argv=None):
             CRESP139["class"]: ("attempts-cresp139", "rosters/cresp-139.tsv"),
             SA139["class"]: ("attempts-setA139", "rosters/setA-139.tsv"),
             LAT139["class"]: ("attempts-laterals139", "rosters/laterals-139.tsv"),
-            PER139["class"]: ("attempts-periods139", "rosters/periods-139.tsv", "rosters/periods-anchor-139.tsv")}[a.cls]
+            PER139["class"]: ("attempts-periods139", "rosters/periods-139.tsv", "rosters/periods-anchor-139.tsv"),
+            SD139["class"]: ("attempts-seeds139", "rosters/seeds-139.tsv")}[a.cls]
     if target.exists() or any((a.out / t).exists() for t in tops):
         raise SystemExit(f"REFUSED: {target} or one of {[str(a.out / t) for t in tops]} exists")
     try:
-        extra = {"validation_fetch": a.validation_fetch} if a.cls in (SA139["class"], PER139["class"]) else {}
+        extra = {"validation_fetch": a.validation_fetch} if a.cls in (SA139["class"], PER139["class"], SD139["class"]) else {}
         table, files = BUILDERS[a.cls](a.repo, a.commit, a.producer, **extra)
     except Refused as exc:
         raise SystemExit(f"REFUSED: {exc}")
