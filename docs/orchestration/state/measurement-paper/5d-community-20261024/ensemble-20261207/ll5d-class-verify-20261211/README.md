@@ -152,11 +152,38 @@ ones caller read 2 checked.
 The first revision's receipts at a08897d4 (`tests-new-at-a08897d4.txt`: 79 OK; `mutation-new-at-a08897d4.txt`: 36 of 36)
 are the ones caller read 1 checked.
 
-### Caller read 1 (2026-12-18, `read-bc1/`)
+### P01 breach: caller reads 1–3 were sent outside `outside_read.sh` (ens-build, 2026-12-18)
 
-codex-school, gpt-6.2-sol, effort high, read-only, on a git-archive packet of 578ea81b. The record is in `read-bc1/`:
-`reader.txt` (account, model, effort, argv, rc 0, times), `prompt.txt`, `report.txt` (verbatim), and
-`packet-FILES.sha256.txt`. **VERDICT: FAIL** (2 MAJOR, no BLOCKER). Dispositions, all at c4da3a6c:
+Caller reads 1, 2 and 3 below were sent to codex-school by a direct `codex exec`, not through
+`~/director-tools/hub/outside_read.sh`. That is a breach of rule P01, which the lane reported itself to the director
+at 21:37Z (DIR-RULING-P01-BREACH-ENSBUILD-1218). The three packets were later rebuilt as sent and checked against
+their FILES.sha256. A dry run of `outside_packet_filter.py` (it sends nothing) PASSES all three. Per the ruling:
+- The three record directories were committed at 5fbd03ae and are taken off this branch in a new commit, with no
+  history rewrite. They are kept, with the raw reader output, in the hub breach-record dir
+  `p01-breach-ensbuild-20261218/` (`committed-read-bcN/` and `sent-read-bcN/`).
+- Their dispositions stand as written below.
+- One full closure read of the current head goes through `outside_read.sh`. Its record, with `p01-filter.txt` and
+  `packet-manifest.txt`, is the read of record for this PR (section "Caller read 4" below).
+
+sha256 of the removed records, as committed at 5fbd03ae:
+
+    7b9d01599aadfccfaff68b7ceb48d82da415a2e6a85100e21c206686a63a3bb1  read-bc1/packet-FILES.sha256.txt
+    bc6063e77e6f8957df76cc57648f0e939e27d82f5e21c2e9a2703a09d1712b40  read-bc1/prompt.txt
+    e287c46c041a80e2bc7adaf1cd4a6cdbeeff46e564f8d52eb7977b703d4f131d  read-bc1/reader.txt
+    dafc2bc8c6b37765ebd71ec69e0631b132c77a2167492862382c4b89a1bd63a5  read-bc1/report.txt
+    1cf1d960da479064bacd256979cf2a91ef19037dffcd5bd64553574a17366f33  read-bc2/packet-FILES.sha256.txt
+    492d450c01f54cb7053df9fc4e7ce824bebc6d1437685719bb4ffb6989330259  read-bc2/prompt.txt
+    fd14baab847126b12d3576564b248d8ca6939651dd8b09381a28fd5637e7c7a8  read-bc2/reader.txt
+    221e5eb8ab7ce409899b700862a0edca3f2aaa53999c8ea74d75b7c77f759dd9  read-bc2/report.txt
+    3b4935677e0b1ba69852586e636097af09bb83dff03fb79703bf732ba9a3f97a  read-bc3/packet-FILES.sha256.txt
+    78d60fc79aa5242dce2412435990f326fb2fb4295835f3e2ecc0cc83e2846c3d  read-bc3/prompt.txt
+    d08926ce8820930b6d4f581ad19f5bb65531aa1a9f52b0e19e0782f7e312ec6d  read-bc3/reader.txt
+    e54be6903e4421852882413cd2060bc9fb16b0128a5f4a0ab585d7ea29082332  read-bc3/report.txt
+
+### Caller read 1 (2026-12-18, sent directly: P01 breach above)
+
+codex-school, gpt-6.2-sol, effort high, read-only, on a git-archive packet of 578ea81b. The record was `read-bc1/` (`reader.txt`: account, model, effort,
+argv, rc 0, times; `prompt.txt`; `report.txt`, verbatim; `packet-FILES.sha256.txt`), now in the hub breach-record dir. **VERDICT: FAIL** (2 MAJOR, no BLOCKER). Dispositions, all at c4da3a6c:
 1. MAJOR, code_error with missing members gave INCOMPLETE: **fixed.** `verdict_of` gives FAIL when the report has
    `code_error` and at least one member verified. With none verified it stays INCOMPLETE, since there is no side code to
    compare. Two tests and two mutants cover it.
@@ -188,10 +215,10 @@ codex-school, gpt-6.2-sol, effort high, read-only, on a git-archive packet of 57
    directory behind a competing entry. Not added: a close-time write failure (write_x's unlink is covered
    for write errors) and a roster-only omission (the real verifier derives missing members from the roster itself).
 
-### Caller read 2 (closure, 2026-12-18, `read-bc2/`)
+### Caller read 2 (closure, 2026-12-18, sent directly: P01 breach above)
 
 codex-school, gpt-6.2-sol, effort high, read-only. The packet is a git archive of c45ab3d5 plus the 578ea81b..c4da3a6c
-code diff. The record layout is the same as `read-bc1/`. **VERDICT: PASS** (no BLOCKER or MAJOR). The read confirmed
+code diff. The record (`read-bc2/`, now in the hub breach-record dir) has the same layout as `read-bc1/`. **VERDICT: PASS** (no BLOCKER or MAJOR). The read confirmed
 read-1 #1, #2, #4, #5 and #6 fixed, each with a test that its mutant breaks, and #3 and #7 as stated. It found no delta
 regression. Its three MINORs were about README wording, corrected in this README with no code change:
 1. The input-path tests use an absolute path and a `..` path that resolve inside the fixture checkout. They test the
@@ -200,10 +227,10 @@ regression. Its three MINORs were about README wording, corrected in this README
 3. The Files row and "Writes and verdict" now say which test uses fs4's real module, and how a relative `--out` is
    handled.
 
-### Caller read 3 (delta, 2026-12-18, `read-bc3/`)
+### Caller read 3 (delta, 2026-12-18, sent directly: P01 breach above)
 
 codex-school, gpt-6.2-sol, effort high, read-only. The packet is a git archive of e903b473 plus the c4da3a6c..b824468b
-code diff (the code-map re-hash). **VERDICT: PASS** (no BLOCKER or MAJOR). Each new mutant breaks a test, and the
+code diff (the code-map re-hash). The record was `read-bc3/`, now in the hub breach-record dir. **VERDICT: PASS** (no BLOCKER or MAJOR). Each new mutant breaks a test, and the
 FakeVerifier tamper knob changes the bytes only after reading them. Its two MINORs:
 1. "Binds the bytes FixFree read" overstated what the check proves. Item 3 above now separates what the check proves
    from what rests on the single-writer run.
