@@ -443,8 +443,9 @@ Without `--kind`, the CLI is the (A) mode, byte-for-byte the same checks, and st
   `--out`). The side meta carries definition 139 and the input pin.
 - **R4, not a 135 product.** The product, and each witness's, is not the release roster's digest of that name, and
   its meta's `definition`, if any, is 139. Each recorded input path is its ONE pinned 139 manifest entry
-  (`ensemble_common.match_input`, the wrapper's rule) at that entry's digest; every absolute argv value naming a
-  manifest entry is a recorded input; `inputs_after` passed.
+  (`ensemble_common.match_input`, the wrapper's rule) at that entry's digest. Every argv value naming a manifest entry
+  (`--opt VALUE` or `--opt=VALUE`, the `--out` value excepted) is a recorded input: an absolute value as a key, a
+  relative one as a key's component-wise suffix (the wrapper resolved it in its own cwd). `inputs_after` passed.
 - **R5, C-SAMECODE.** `code_guard.pass` is true, and the record's `validation` is code_guard's, at
   `--expect-validation-sha256`. C-BIND-CLASS gates that validation (DIR-RULING-MS135-CBIND-SCOPE-1218). Each passing
   witness's record passes R3-R5 too, or it covers nothing.
@@ -454,13 +455,13 @@ Without `--kind`, the CLI is the (A) mode, byte-for-byte the same checks, and st
 `ens_capture.RunMode.record()` (fields set on an instance), and `task_argv_sha256` from `ens_capture.argv_sha256` of
 a pvl_unfold argv. The stems are release names, and one of them is also listed under a second release class.
 
-**Tests:** 36 more (T1-T8 and `B_RecordIsReadAtItsDigests`), 89 in all, with the six real model spread names. Red
+**Tests:** 44 more (T1-T8, `B_RecordIsReadAtItsDigests`, `B_InputsBindTheArgv`, `B_NamespaceDefaults`), 97 in all, with the six real model spread names. Red
 first: against `aae5e029`'s module, 25 of the first 28 failed or errored. The 3 that passed there test unchanged
 behavior on purpose: the release verifier's gap (T3), `ens_capture.release_products`, and the no-`--kind` refusal.
 The 53 (A) tests and the release verifier's 79 pass unchanged.
 
-**Mutants:** B1-B54, one per (B) check (B39-B54 added for read 1). R13, R16, R19, R23, R27, R29, R31, R54, R57,
-R58 and R63 are re-targeted to the (A) lines they always meant, because the (B) checks repeat their text. All 213
+**Mutants:** B1-B62, one per (B) check (B39-B54 added for read 1, B55-B62 for read 2). R13, R16, R19, R23, R27, R29, R31, R54, R57,
+R58 and R63 are re-targeted to the (A) lines they always meant, because the (B) checks repeat their text. All 221
 apply exactly once and parse.
 
 **Read 1** (codex-school, gpt-6.2-sol, high, at `34cfd9f3`; `read-roster139b-1/`): NOT-READY. `DISPOSITIONS.txt`
@@ -470,3 +471,20 @@ product's 135 checks; the (A) mode's refusal text, namespace and imports unchang
 tests; sixteen more mutants (B39-B54). Not defects under the spec: authenticating run evidence beyond the wrapper's own records
 (every class verifier, (A) included, verifies the packaged records under the caller's pins), and the roster pin
 being the caller's (the launch package pins LR's roster, as the (A) mode's does).
+
+**Read 2** (codex-school, gpt-6.2-sol, high, the scoped delta read of read 1's fixes at `dea16d26`;
+`read-roster139b-2/`) was the LAST read on this PR. It returned NOT-READY: 2 false refusals of genuine records, and
+MINORs. Fixed, each with a STOP test (red at `dea16d26`) and mutants:
+- relative and `--opt=VALUE` argv inputs, and the `--out` value never taken for an input (B55-B60);
+- the caller's namespace copied with `copy.copy`, so class attributes are kept (B61, B62).
+The witness product is read at the path the release `check_witness` binds. It confirmed the other fixes closed.
+
+**Caller obligations** (the director, DIR-OK-CLASSVERIFY-B-MUTRUNNER-2: by design, with owners):
+- **The roster pin.** `--expect-roster-sha256` must be limitation-resolver's frozen MS139 roster, `eb57f824…`, in
+  the MS139 class-verdict launch package. A digest of whatever roster is staged proves nothing (read 1, item 1.2).
+  Owner: limitation-resolver.
+- **The real record.** A RealRecords-style test on a captured MS139 member and witness record, as the (A) mode has,
+  once the MS139 fetch lands (~2026-12-19). Owner: fs4-readout.
+- **The records are the wrapper's.** The verifier checks the packaged records under the caller's pins (manifest,
+  roster, input manifest, validation, code map); it cannot authenticate a record regenerated with every digest
+  recomputed (read 1, items 1.1, 1.4, 3, 4.2). That holds for every class verifier, the (A) mode included.

@@ -80,6 +80,7 @@ release file names. Without ``--kind`` the CLI is the (A) mode above, unchanged,
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import os
@@ -307,8 +308,10 @@ def out_value(argv, what):
 
 def check_inputs_b(run, argv, entries, what):
     """(B) R4, C-INPUT per member: every recorded input path is its ONE pinned manifest entry at that digest
-    (ensemble_common.match_input, the wrapper's own rule), and every absolute argv value naming a manifest entry is a
-    recorded input (the wrapper keys ``inputs`` by abspath: ens_capture.RunMode._check_inputs)."""
+    (ensemble_common.match_input, the wrapper's own rule), and every writer_argv value naming a manifest entry
+    (``--opt VALUE`` or ``--opt=VALUE``; the ``--out`` value excepted) is a recorded input. The wrapper keys
+    ``inputs`` by abspath in ITS working directory (ens_capture.RunMode._check_inputs), so an absolute value must
+    be a key, and a relative one the component-wise suffix of a key (delta read, BLOCKER 1)."""
     matched = run.get("inputs")
     if not isinstance(matched, dict) or not matched:
         raise Incomplete(f"{what} matched no inputs (C-INPUT)")
@@ -320,13 +323,22 @@ def check_inputs_b(run, argv, entries, what):
         if not os.path.isabs(path) or entry["sha256"] != digest:
             raise Incomplete(f"{what}'s input {path} ({digest}) is not the pinned input manifest's {entry['name']} "
                              f"({entry['sha256']}) (C-INPUT)")
+    out = out_value(argv, what)
     for x in argv:
+        val = x.split("=", 1)[1] if x.startswith("-") and "=" in x else x
+        if val == out:
+            continue
         try:
-            common.match_input(x, entries)
+            common.match_input(val, entries)
         except common.Refused:
             continue
-        if not os.path.isabs(x) or str(Path(os.path.abspath(x))) not in matched:
-            raise Incomplete(f"{what}'s writer_argv names the pinned input {x}, which its inputs do not record "
+        parts = Path(val).parts
+        if os.path.isabs(val):
+            ok = str(Path(os.path.abspath(val))) in matched
+        else:
+            ok = ".." not in parts and any(Path(k).parts[-len(parts):] == parts for k in matched)
+        if not ok:
+            raise Incomplete(f"{what}'s writer_argv names the pinned input {val}, which its inputs do not record "
                              f"(C-INPUT)")
 
 
@@ -400,15 +412,11 @@ def check_product_b(root, row, a, release_digest):
         raise Incomplete(f"the product's meta definition is {pmeta['definition']!r}, not {a.definition!r}")
 
 
-def witness_product(root, rep):
-    """A (B) witness's product as a manifest-like row: the name its done marker lists at the row's product digest."""
-    done = v.strict_json(v.load_hashed(root, rep["done"], rep["done_sha256"], "the witness's done marker"),
-                         "the witness's done marker")
-    names = [n for n, d in (done.get("products") or {}).items() if d == rep["product_sha256"]]
-    if len(names) != 1:
-        raise Incomplete("the witness's done marker does not list ONE product at the row's product_sha256")
+def witness_product(rep):
+    """A (B) witness's product as a manifest-like row: the release check_witness has found it beside the witness's
+    marker under the member's name at the row's digest; check_product_b reads it at that digest."""
     prefix = rep["done"].rsplit("/", 1)[0] + "/" if "/" in rep["done"] else ""
-    return {"member": rep["member"], "product": prefix + names[0], "product_sha256": rep["product_sha256"]}
+    return {"member": rep["member"], "product": prefix + rep["member"], "product_sha256": rep["product_sha256"]}
 
 
 def coverage(out, report):
@@ -435,7 +443,7 @@ def c_repeat(root, a, kind, rows, report, cache, members):
             if kind == "B":
                 run = b_record(root, rep["done"], rep["done_sha256"], "the witness's run record")
                 check_free_b(run, members[w["member"]], a, a._entries, "the witness's run record")
-                check_product_b(root, witness_product(root, rep), a, a._release_rows.get(w["member"]))
+                check_product_b(root, witness_product(rep), a, a._release_rows.get(w["member"]))
             else:
                 done = v.strict_json(v.load_hashed(root, rep["done"], rep["done_sha256"], "the witness's done marker"),
                                      "the witness's done marker")
@@ -450,12 +458,21 @@ def c_repeat(root, a, kind, rows, report, cache, members):
     return out
 
 
+def with_b_defaults(a):
+    """A shallow copy of the caller's namespace (its class and class-level attributes kept; the caller's object is
+    never changed), with the (B) options absent from older callers set to None (delta read, BLOCKER 2)."""
+    a = copy.copy(a)
+    for opt in ("kind", "input_manifest", "expect_validation_sha256"):
+        if not hasattr(a, opt):
+            setattr(a, opt, None)
+    return a
+
+
 def verify(a):
     if a.klass not in v.KIND:
         raise Refused(f"class {a.klass!r} is not one of the declaration's: {sorted(v.KIND)}")
     kind = v.KIND[a.klass]
-    # a copy: the caller's namespace is never changed; the (B) options default to absent (older callers)
-    a = argparse.Namespace(**{"kind": None, "input_manifest": None, "expect_validation_sha256": None, **vars(a)})
+    a = with_b_defaults(a)
     if a.kind is None and kind != "A":
         raise Refused(f"the 139 roster mode verifies ensemble_data (A) members; {a.klass!r} is ({kind})")
     if a.kind is not None and a.kind != kind:                      # R0: the declaration fixes the kind

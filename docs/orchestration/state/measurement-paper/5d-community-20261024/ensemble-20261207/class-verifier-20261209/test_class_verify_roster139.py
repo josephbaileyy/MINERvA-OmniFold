@@ -1393,11 +1393,11 @@ class T4RecordFieldsB(BaseB):
             for argv in (["--out"], ["--x"], ["--out", "a", "--out", "b"], ["--out", "a", "--out=b"]):
                 with self.assertRaisesRegex(v.Incomplete, "ONE --out value"):
                     r.out_value(argv, "w")
-        with self.subTest("a relative argv input path"):
-            run = dict(copy.deepcopy(good), writer_argv=[x.replace("/pscratch/sd/j/josephrb/", "")
-                                                         for x in good["writer_argv"]])
-            with self.assertRaises(v.Incomplete):
-                r.check_free_b(run, row, a, ins)
+        with self.subTest("a recorded input under a relative key"):
+            rel = {k.replace("/pscratch/sd/j/josephrb/", ""): d for k, d in good["inputs"].items()}
+            with self.assertRaisesRegex(v.Incomplete, "is not the pinned input manifest's"):
+                r.check_free_b(dict(copy.deepcopy(good), inputs=rel), row, a, ins)
+
 
     def test_a_record_field_fails_its_member_end_to_end(self):
         self.f.redo("L-5D-PV_e_nuwro", definition="135")
@@ -1415,6 +1415,72 @@ class T4RecordFieldsB(BaseB):
         self.f.redo("L-5D-PV_e_nuwro", side_meta={"input_manifest_sha256": "0" * 64})
         self.failed("the side's meta input_manifest_sha256")
 
+
+class B_InputsBindTheArgv(BaseB):
+    """check_inputs_b alone (delta read, BLOCKER 1): the wrapper keys inputs by abspath in ITS working directory."""
+
+    def setUp(self):
+        super().setUp()
+        self.good = self.f.main_record("L-5D-PV_e_tune_v1")
+        self.argv = self.good["writer_argv"]
+
+    def check(self, argv, inputs=None):
+        r.check_inputs_b(dict(self.good, inputs=inputs or self.good["inputs"]), argv, self.f.entries, "the record")
+
+    def test_the_genuine_absolute_argv_passes(self):
+        self.check(self.argv)
+
+    def test_a_relative_argv_input_recorded_under_its_abspath_passes(self):
+        """STOP: a genuine relative --npz (the wrapper resolved it in its own cwd) is not refused."""
+        self.check([x.replace("/pscratch/sd/j/josephrb/", "") if x.endswith(".npz") and "of_inputs" in x else x
+                    for x in self.argv])
+
+    def test_a_relative_argv_input_not_recorded_fails(self):
+        inputs = {k: d for k, d in self.good["inputs"].items() if "of_inputs" not in k}
+        argv = [x.replace("/pscratch/sd/j/josephrb/", "") if "of_inputs" in x else x for x in self.argv]
+        with self.assertRaisesRegex(v.Incomplete, "which its inputs do not record"):
+            self.check(argv, inputs)
+
+    def test_a_dotted_relative_argv_input_fails(self):
+        argv = [x.replace("/pscratch/sd/j/josephrb/", "../") if "of_inputs" in x else x for x in self.argv]
+        with self.assertRaisesRegex(v.Incomplete, "which its inputs do not record"):
+            self.check(argv)
+
+    def test_the_opt_equals_form_is_read_as_its_value(self):
+        argv = list(self.argv)
+        i = argv.index("--npz")
+        argv[i:i + 2] = [f"--npz={argv[i + 1]}"]
+        self.check(argv)                                                   # recorded: passes
+        inputs = {k: d for k, d in self.good["inputs"].items() if "of_inputs" not in k}
+        with self.assertRaisesRegex(v.Incomplete, "which its inputs do not record"):
+            self.check(argv, inputs)
+
+    def test_the_out_value_is_never_an_input(self):
+        """STOP: an --out destination sharing a manifest name's suffix is not taken for an input."""
+        argv = self.argv[:-1] + ["/w/eav139-b1-run2/out/of_inputs_5d_v2.npz"]
+        inputs = {k: d for k, d in self.good["inputs"].items()}
+        self.check(argv, inputs)
+        self.assertNotIn("/w/eav139-b1-run2/out/of_inputs_5d_v2.npz", inputs)
+
+    def test_an_absolute_argv_input_not_recorded_fails(self):
+        inputs = {k: d for k, d in self.good["inputs"].items() if "bkg_dump" not in k}
+        with self.assertRaisesRegex(v.Incomplete, "which its inputs do not record"):
+            self.check(self.argv, inputs)
+
+
+class B_NamespaceDefaults(unittest.TestCase):
+    def test_a_namespace_subclass_keeps_its_class_attributes(self):
+        """STOP (delta read, BLOCKER 2): a caller's Namespace subclass with a class-level default still has it."""
+        class Opts(argparse.Namespace):
+            expect_code_sha256 = None
+        a = Opts(klass="C_stat set A")
+        b = r.with_b_defaults(a)
+        self.assertIsInstance(b, Opts)
+        self.assertIsNone(b.expect_code_sha256)
+        self.assertEqual((b.kind, b.input_manifest, b.expect_validation_sha256), (None, None, None))
+        self.assertFalse(hasattr(a, "kind"))                             # the caller's object is unchanged
+        c = r.with_b_defaults(Opts(klass="x", kind="B"))
+        self.assertEqual(c.kind, "B")                                     # a given value is kept
 
 class B_RecordIsReadAtItsDigests(BaseB):
     def test_the_done_marker_at_its_digest(self):
