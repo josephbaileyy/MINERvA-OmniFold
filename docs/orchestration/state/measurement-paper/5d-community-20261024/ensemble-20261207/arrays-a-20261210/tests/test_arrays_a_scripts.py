@@ -226,8 +226,11 @@ class Pins(unittest.TestCase):
         self.assertEqual(mt.LAT139_PRODUCER, cresp)
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = periods139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
                          [mt.PER139_PRODUCER])
-        # default, seeds, cresp135, setA, cresp139, setA139, laterals139, periods139
-        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 8)
+        # seeds139 at the seeds' producer (C-SAMECODE binds seeds135's executed set; DIR-RULING-SEEDS135-RUN-1218)
+        self.assertEqual(re.findall(r'^if \[ "\$CLS" = seeds139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
+                         [seeds])
+        # default, seeds, cresp135, setA, cresp139, setA139, laterals139, periods139, seeds139
+        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 9)
 
     def test_the_login_names_the_setA_tables_producer_and_its_tag(self):
         """setA (LANE 2) runs at P'', its table's producer_commit, which only the protected tag reaches: the login names
@@ -1134,8 +1137,8 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139 or "
-                      "periods139", (M, "debug", "spectators"), {}),
+            "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, "
+                      "periods139 or seeds139", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -1348,7 +1351,8 @@ exec {sys.executable} "$@"''')
                                 "ensarra_rep_c39", "ensarradbg_a39", "ensarra_first_a39", "ensarra_main_a39",
                                 "ensarra_rep_a39", "ensarradbg_l39", "ensarra_first_l39", "ensarra_main_l39",
                                 "ensarra_rep_l39", "ensarradbg_p39", "ensarra_first_p39", "ensarra_main_p39",
-                                "ensarra_rep_p39"})
+                                "ensarra_rep_p39", "ensarradbg_s39", "ensarra_first_s39", "ensarra_main_s39",
+                                "ensarra_rep_s39"})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
@@ -1765,14 +1769,17 @@ class Fetch(unittest.TestCase):
         self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
 
     def test_only_a_setA_production_pw_dumps_its_member_records(self):
-        """read 2 of setA139 (MINOR: the SA139-ft-mrec mutants survived Fetch): a setA production PW dumps each main
-        member's done marker, SHA256SUMS and run.json (make_arrays_a_tables.setA_validation reads them); a setA139, a
-        seeds or a setA smoke PW holding the same files does not"""
+        """read 2 of setA139 (MINOR: the SA139-ft-mrec mutants survived Fetch): a setA or (seeds139's package,
+        DIR-RULING-SEEDS135-FETCH-B-1218) a seeds production PW dumps each main member's done marker, SHA256SUMS and
+        run.json (make_arrays_a_tables.setA_validation / seeds_validation read them); a setA139, a seeds139 or a setA
+        or seeds smoke PW holding the same files does not"""
         recs = ("main/task-0/data_b1_j101/ensemble_data.done", "main/task-0/data_b1_j101/SHA256SUMS",
                 "main/task-0/data_b1_j101/run.json")
         for name, dumps in (("ensemble-arraysa-setA-20261210T120000Z", True),
                             ("ensemble-arraysa-setA139-20261210T120000Z", False),
-                            ("ensemble-arraysa-seeds-20261210T120000Z", False),
+                            ("ensemble-arraysa-seeds-20261210T120000Z", True),
+                            ("ensemble-arraysa-seeds139-20261210T120000Z", False),
+                            ("ensemble-debug-arraysa-seeds-20261210T120000Z", False),
                             ("ensemble-debug-arraysa-setA-20261210T120000Z", False)):
             with self.subTest(name):
                 pw = self.d / "ps" / name
