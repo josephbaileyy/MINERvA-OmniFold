@@ -1,0 +1,106 @@
+### main_note
+1514,1518c1514,1516
+<  [3] K. Abe et al. “Hyper-Kamiokande Design Report”. In: (2018). arXiv: 1805 . 04163
+<      [physics.ins-det].
+<  [4] B. Abi et al. “Deep Underground Neutrino Experiment (DUNE), Far Detector Technical Design
+<      Report, Volume II: DUNE Physics”. In: (2020). doi: 10.2172/1599307. arXiv: 2002.03005
+<      [hep-ex].
+---
+>  [3] K. Abe et al. Hyper-Kamiokande Design Report. 2018. arXiv: 1805.04163 [physics.ins-det].
+>  [4] B. Abi et al. Deep Underground Neutrino Experiment (DUNE), Far Detector Technical Design
+>      Report, Volume II: DUNE Physics. 2020. doi: 10.2172/1599307. arXiv: 2002.03005 [hep-ex].
+1535c1533
+<      In: JINST 7 (2012), T10003. doi: 10.1088/1748- 0221/7/10/T10003. arXiv: 1205.6201
+---
+>      In: JINST 7.10 (2012), T10003. doi: 10.1088/1748-0221/7/10/T10003. arXiv: 1205.6201
+1548,1552c1546
+< 
+< 
+< 
+<                                                 27
+< [17] H1 Collaboration. “Measurement of Lepton-Jet Correlation in Deep-Inelastic Scattering with
+---
+> [17] H1 Collaboration. “Measurement of Lepton-Jet Correlation in Deep-Inelastic Scattering with
+1555c1549,1551
+< [18] H1 Collaboration. “Unbinned Deep Learning Jet Substructure Measurement in High Q2 ep
+---
+> 
+>                                                 27
+> [18] H1 Collaboration. “Unbinned Deep Learning Jet Substructure Measurement in High Q2 ep
+1558,1560c1554,1555
+< [19] V. Andreev et al. “Machine Learning-Assisted Measurement of Lepton-Jet Azimuthal Angular
+<      Asymmetries in Deep-Inelastic Scattering at HERA”. In: (Dec. 2024). arXiv: 2412.14092
+<      [hep-ex].
+---
+> [19] V. Andreev et al. Machine Learning-Assisted Measurement of Lepton-Jet Azimuthal Angular
+>      Asymmetries in Deep-Inelastic Scattering at HERA. Dec. 2024. arXiv: 2412.14092 [hep-ex].
+1576,1577c1571,1572
+< [24] A. Badea et al. “Unbinned measurement of thrust in e+ e− collisions at s = 91.2 GeV with
+<      ALEPH archived data”. In: (Oct. 2025). arXiv: 2510.22038 [hep-ex].
+---
+> [24] A. Badea et al. Unbinned measurement of thrust in e+ e− collisions at s = 91.2 GeV with
+>      ALEPH archived data. Oct. 2025. arXiv: 2510.22038 [hep-ex].
+1586,1590c1581,1585
+< [27] Y. Song. “Measurement of CollinearDrop jet mass and its correlation with SoftDrop groomed
+<                                     √
+<      jet substructure observables in s = 200 GeV pp collisions by STAR”. In: (July 2023). arXiv:
+<      2307.07718 [nucl-ex].
+<                                                                      √
+---
+> [27] Y. Song. Measurement of CollinearDrop jet mass and its correlation with SoftDrop groomed jet
+>                                 √
+>      substructure observables in s = 200 GeV pp collisions by STAR. July 2023. arXiv: 2307.07718
+>      [nucl-ex].
+>                                                                       √
+1597,1598c1592,1593
+< [30] S. Dey et al. “A Surrogate Detector Model for the MINERvA Open Dataset”. In: (Nov. 2026).
+<      arXiv: 2611.26271 [hep-ex].
+---
+> [30]   S. Dey et al. A Surrogate Detector Model for the MINERvA Open Dataset. Nov. 2026. arXiv:
+>        2611.26271 [hep-ex].
+1601,1605c1596
+< 
+< 
+< 
+<                                                 28
+< [32] J. Nieves, I. Ruiz Simo, and M. J. Vicente Vacas. “Inclusive Charged-Current Neutrino-Nucleus
+---
+> [32] J. Nieves, I. Ruiz Simo, and M. J. Vicente Vacas. “Inclusive Charged-Current Neutrino-Nucleus
+1611c1602,1604
+< [34] O. Buss et al. “Transport-theoretical Description of Nuclear Reactions”. In: Phys. Rept. 512
+---
+> 
+>                                                 28
+> [34] O. Buss et al. “Transport-theoretical Description of Nuclear Reactions”. In: Phys. Rept. 512
+1628c1621
+<      ν̄e− → ν̄e− data”. In: Phys. Rev. D 107 (2023), p. 012001. doi: 10.1103/PhysRevD.107.
+---
+>      ν̄e− → ν̄e− data”. In: Phys. Rev. D 107.1 (2023), p. 012001. doi: 10.1103/PhysRevD.107.
+1645,1650c1638,1639
+< [49] A. Butter et al. “Analysis-ready Generative Unfolding”. In: (2025). arXiv: 2509.02708 [hep-
+<      ph].
+< 
+< 
+<                                                29
+< [50] K. Abe et al. “Simultaneous measurement of the muon neutrino charged-current cross section
+---
+> [49]   A. Butter et al. Analysis-ready Generative Unfolding. 2025. arXiv: 2509.02708 [hep-ph].
+> [50] K. Abe et al. “Simultaneous measurement of the muon neutrino charged-current cross section
+1656c1645,1649
+< [52] M. A. Acero et al. “Measurement of d2 σ/d|⃗q|dEavail in charged current νµ -nucleus interactions
+---
+> 
+> 
+> 
+>                                                 29
+> [52] M. A. Acero et al. “Measurement of d2 σ/d|⃗q|dEavail in charged current νµ -nucleus interactions
+### main_records
+12196,12197c12196
+< [78] A. Butter et al. “Analysis-ready Generative Unfolding”. In: (2025). arXiv: 2509.02708 [hep-
+<      ph].
+---
+> [78]   A. Butter et al. Analysis-ready Generative Unfolding. 2025. arXiv: 2509.02708 [hep-ph].
+12207c12206
+<                                               204
+---
+>                                                204
