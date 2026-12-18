@@ -39,6 +39,8 @@ FILTER_SHAS = {
     "935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f",
     # 8690e4d5 (12-17, DIR-OK-P01-PROTLIST-20261217): + cov2d's prot.txt entries in every form, sha-pinned (KI 144)
     "8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866",
+    # e315c08a (12-18, DIR-OK-P01R-BUILD / DIR-RULING-P01-RECEIVER-1218): --receiver-allowed mode for listed lanes
+    "e315c08add08b39901a6e52ac1a952c1a1b1056cf5a81f544019e0375bfe29b6",
 }
 READERS = r"(codex|agy|gemini|grok|copilot)"
 PASS = re.compile(r"^P01-FILTER: PASS filter_sha256=([0-9a-f]{64}) packet_manifest_sha256=([0-9a-f]{64}) "
