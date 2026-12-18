@@ -296,6 +296,24 @@ def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120,
 
 
 
+STUB_CM_REAL_WRITE = STUB_COMMON + r'''
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location("cm_real", PLAN["real_cm"])
+CM = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(CM)
+
+def main(argv=None):
+    a = dict(zip(argv[::2], argv[1::2]))
+    out = Path(a["--out"])
+    try:                                   # the real write_pair; its second file cannot be created
+        CM.write_pair(((out / "class-manifest.tsv", "# m"), (out / "no-such-dir" / "class-repeats.tsv", "# r")))
+    except OSError as exc:
+        print(f"STOP: {exc}", file=sys.stderr)
+        return 2
+    return 0
+'''
+
+
 SHALLOW_IMPORT = r"""
 import sys, types
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -317,6 +335,7 @@ def shallow_import(src: Path, fake: str, root_fn: str) -> subprocess.CompletedPr
     lookup must refuse rather than raise IndexError."""
     return subprocess.run([sys.executable, "-I", "-B", "-c", SHALLOW_IMPORT, str(src), fake, root_fn],
                           capture_output=True, text=True)
+
 
 class Sandbox(unittest.TestCase):
     """The guard's real bytes with stub callees."""
@@ -388,6 +407,18 @@ class Sandbox(unittest.TestCase):
         self.assertFalse((self.out / f"done-{op}").exists(), f"{op} completed")
 
     # ------------------------------------------------------------------------------------------ the clean path
+    def test_the_real_manifest_cleanup_runs_under_the_guard(self):
+        # KI 159 / D01 (director 2026-12-18): class_manifest_arrays_a runs UNDER this guard, so its no-partial cleanup
+        # must be "x" + unlink (the guard admits a removal in out/), never os.link (refused outright)
+        (self.guard.parent.parent / "arrays-a-20261210" / "class_manifest_arrays_a.py").write_text(STUB_CM_REAL_WRITE)
+        plan = self.plan(real_cm=str(ENS / "arrays-a-20261210" / "class_manifest_arrays_a.py"))
+        rc, so, se = run_guard(self.guard, self.pw, self.vdir, plan)
+        rec = json.loads((self.out / "guard.json").read_text())
+        self.assertEqual(rec["class_manifest_rc"], 2, so + se)
+        self.assertEqual(rec["blocked"], [], "the cleanup's unlink was blocked")
+        self.assertFalse((self.out / "class-manifest.tsv").exists(), "the first manifest was left behind")
+        self.assertEqual(rc, 2, so + se)
+
     def test_a_clean_run_passes_and_records_everything(self):
         self.assertEqual(self.go(), 0, self.so + self.se)
         r = self.rec
