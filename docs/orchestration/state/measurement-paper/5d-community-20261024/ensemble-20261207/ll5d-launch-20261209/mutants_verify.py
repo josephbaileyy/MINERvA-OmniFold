@@ -127,6 +127,11 @@ MUTANTS = {
     "A-launcher-no-gres": ('        return [*rll.SRUN, "--job-name"', '        return [*[x for x in rll.SRUN if x != "--gres=none"], "--job-name"'),
     "A-validation-checked-too": ('    if which != "new":\n        return (lambda role, k, m: None), None', '    if which == "validation":\n        return (lambda role, k, m: None), None'),
     "A-two-py-lines-ok": ("    if len(hits) != 1:\n        raise Refused(f\"sbatch_ll5d.sh names", "    if not hits:\n        raise Refused(f\"sbatch_ll5d.sh names"),
+    "A-code-first-unbound": ('    stale = code_mismatch(first.get("code"), derivation_code())\n', '    stale = []\n'),
+    "A-code-rec-unbound": ('need(not stale, f"{rel}: its code digest map', 'need(True, f"{rel}: its code digest map'),
+    "A-code-rec-stale-builds": ('exp = argv_of(role, k, by_name.get(n)) if not stale else None', 'exp = argv_of(role, k, by_name.get(n))'),
+    "A-derive-no-run-pilot": ('(rll.mlt, "/make_launch_tables.py"), (rll.rp, "/run_pilot.py")):', '(rll.mlt, "/make_launch_tables.py")):'),
+    "A-code-mismatch-never": ('    return sorted(f for f, d in local.items() if code.get(f) != d)', '    return []'),
     "A-relative-py-ok": ('re.findall(r"^PY=(/\\S+)(?:\\s|$)"', 're.findall(r"^PY=(\\S+)(?:\\s|$)"'),
 }
 

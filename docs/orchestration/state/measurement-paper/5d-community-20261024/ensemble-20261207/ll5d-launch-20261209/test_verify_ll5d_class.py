@@ -24,7 +24,11 @@ import run_ll5d_launch as rl  # noqa: E402
 import verify_ll5d_class as vc  # noqa: E402
 from test_ll5d_scripts import FIND_SHIM, fake_bin  # noqa: E402
 
-CODE = {"nd-unfolding/x.py": "d" * 64}
+# the code digest map also names the three files set new's argv check re-derives with, at their bytes here (the
+# director, 12-19 (a): the verifier's derivation code must be the code that ran)
+DERIVE = {f"{rl.PKG}/run_ll5d_launch.py": HERE / "run_ll5d_launch.py", f"{rl.PKG}/make_launch_tables.py": HERE / "make_launch_tables.py",
+          rl.CODE_FILES[-1]: HERE.parent / "pilot-20261208" / "run_pilot.py"}
+CODE = {"nd-unfolding/x.py": "d" * 64, **{k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in DERIVE.items()}}
 CBIND_OK = "c" * 64                  # the fixture plan's one cbind_allow digest (ruling (B))
 FIXV = {"member": "v1", "done": {"path": "/ps/val/main/task-2/v1/RUN-x.done", "sha256": "7" * 64},
         "fixval": {"path": "/ps/val/main/task-2/rerun/v1.json", "sha256": "8" * 64}}
@@ -484,6 +488,31 @@ class Verify(unittest.TestCase):
         self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
         self.assertTrue(any(f.startswith("supplement: set new's argv check: ") and "no passing directory census" in f
                             for f in v["failed"]), v["failed"])
+
+    def test_set_new_argv_is_rederived_only_by_the_code_that_ran(self):
+        """A record (or the first record) whose code digest map names other bytes for run_ll5d_launch.py,
+        make_launch_tables.py or run_pilot.py FAILS: the argv would be re-derived by code that did not run."""
+        self.assertTrue(DERIVE[rl.CODE_FILES[-1]].is_file() and rl.CODE_FILES[-1].endswith("/run_pilot.py"))
+        self.new_pw()
+        for key in DERIVE:
+            other = {**CODE, key: "0" * 64}
+            with self.subTest(f"task 1's records name another {key.rsplit('/', 1)[-1]}"):
+                shutil.rmtree(self.pw, ignore_errors=True)
+                self.write_pw(lambda f: [f[r].update(code=other) for r in ("main/task-1/launch-run.json", "repeat/task-1/launch-run.json")])
+                rc, v, out = self.verify(which="new")
+                self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+                self.assertIn(f"main/task-1/launch-run.json: its code digest map does not name this verifier's ['{key}'] "
+                              "(set new's argv check)", v["failed"])
+                self.assertEqual(sorted(f.split(":")[0] for f in v["failed"] if "did not run the argv" in f),
+                                 ["main/task-1/launch-run.json", "repeat/task-1/launch-run.json"], v["failed"])
+            with self.subTest(f"the first record names another {key.rsplit('/', 1)[-1]}"):
+                shutil.rmtree(self.pw, ignore_errors=True)
+                self.write_pw(lambda f: f["first/launch-run.json"].update(code=other))
+                rc, v, out = self.verify(which="new")
+                self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+                self.assertTrue(any(f.startswith("set new's argv check: ") and "would be re-derived by code that did not run" in f
+                                    for f in v["failed"]), v["failed"])
+                self.assertEqual(sum("did not run the argv" in f for f in v["failed"]), 6, v["failed"])
 
     def test_the_step_python_is_sbatchs_one_py_line(self):
         self.assertEqual(vc.step_python(), PY)

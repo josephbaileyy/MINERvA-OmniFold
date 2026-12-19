@@ -88,6 +88,26 @@ def step_python(script: Path | None = None) -> str:
     return hits[0]
 
 
+def derivation_code() -> dict:
+    """{CODE_FILES path: sha256} of the three files this process re-derives argv with: run_ll5d_launch.py
+    (step_cmd, SRUN), make_launch_tables.py (writer_argv) and run_pilot.py (launch's argv form), as imported here.
+    set new's argv check requires each to be the run's code digest map entry (the director, 12-19 (a)): the
+    re-derivation then uses the code that ran, not merely this checkout's."""
+    out = {}
+    for mod, suffix in ((rll, "/run_ll5d_launch.py"), (rll.mlt, "/make_launch_tables.py"), (rll.rp, "/run_pilot.py")):
+        keys = [f for f in rll.CODE_FILES if f.endswith(suffix)]
+        if len(keys) != 1:
+            raise Refused(f"run_ll5d_launch.CODE_FILES names {len(keys)} {suffix[1:]} entries, not one")
+        out[keys[0]] = hashlib.sha256(Path(mod.__file__).resolve().read_bytes()).hexdigest()
+    return out
+
+
+def code_mismatch(code, local: dict) -> list[str]:
+    """The derivation files whose digest in ``code`` (a record's code digest map) is not this process's."""
+    code = code if isinstance(code, dict) else {}
+    return sorted(f for f, d in local.items() if code.get(f) != d)
+
+
 def argv_builder(which: str, table: dict, plan_doc: dict | None, pw: str, first: dict, python: str):
     """(build, problem): ``build(role, k, member)`` is the argv the driver launched ``member`` with in task ``k`` of
     ``role`` in the PW ``pw`` (None when it cannot be built), for set new (DIR-RULING-LL5D-ARGV-1219); ``problem`` is
@@ -103,7 +123,11 @@ def argv_builder(which: str, table: dict, plan_doc: dict | None, pw: str, first:
     census = {"path": str(base / "first" / rll.CENSUS), "sha256": c.get("sha256") if isinstance(c, dict) else None}
     fixv = (((plan_doc or {}).get("gates") or {}).get("validation_pass") or {}).get("fix_validation")
     problem = None
-    if not (isinstance(c, dict) and c.get("pass") is True and c.get("path") == census["path"]
+    stale = code_mismatch(first.get("code"), derivation_code())
+    if stale:
+        problem = (f"{pw}/first/launch-run.json's code digest map does not name this verifier's {stale}: the argv "
+                   "would be re-derived by code that did not run")
+    elif not (isinstance(c, dict) and c.get("pass") is True and c.get("path") == census["path"]
             and HEX64.fullmatch(str(census["sha256"]))):
         problem = f"{pw}/first/launch-run.json holds no passing directory census at {census['path']}"
     elif not (isinstance(fixv, dict) and isinstance(fixv.get("done"), dict) and isinstance(fixv.get("fixval"), dict)):
@@ -177,6 +201,7 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
             python: str | None = None) -> dict:
     pw, files, manifest, end_rc = parse_fetch(fetch_raw)
     python = python if python is not None else step_python()
+    local_code = derivation_code() if which == "new" else {}
     fails: list[str] = []
 
     def need(cond, msg):
@@ -253,6 +278,8 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                   and (rec.get("table") or {}).get("sha256") == table_sha and rec.get("plan") == plan
                   and rec.get("producer_commit") == table.get("producer_commit") and isinstance(rec.get("code"), dict))
             need(ok, f"{rel}: not a PASS {role} record of this set, task, table, plan and producer")
+            stale = code_mismatch(rec.get("code"), local_code) if which == "new" else []
+            need(not stale, f"{rel}: its code digest map does not name this verifier's {stale} (set new's argv check)")
             ct["codes"].append(rec.get("code"))
             jobs[role] = (rec.get("slurm_job"), rec.get("node"))
             sa = acct.get(f"{rec.get('array_job')}_{k}") or {}
@@ -273,7 +300,7 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                          "with its check passed")
                     ct["cbinds"].add(row.get("cbind_sha256"))
                 if which == "new":          # DIR-RULING-LL5D-ARGV-1219: the argv the driver built for THIS row
-                    exp = argv_of(role, k, by_name.get(n))
+                    exp = argv_of(role, k, by_name.get(n)) if not stale else None
                     need(exp is not None and row.get("member") == n and row.get("argv") == exp,
                          f"{rel}: {n} did not run the argv the driver's step_cmd builds from its table row, the plan "
                          "and this PW (another definition, class, seed, item, input, PW or interpreter)")
