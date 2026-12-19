@@ -684,6 +684,34 @@ this package nor verify_guard.py.
 **Second read.** `read-fixfree-1/` (codex-school, gpt-6.2-sol high, NOT-READY: one MAJOR, three MINOR, no
 construction passing an invalid member). Each finding's disposition is in `read-fixfree-1/DISPOSITIONS.txt`.
 
+## The report writer (KNOWN_ISSUES 159, fs4-readout, 2026-12-18)
+
+FixFree's read 1 (MAJOR 1) found that the release verifier and roster139 could leave a complete report on disk after
+printing REFUSED. Both cleaned up after a failed write or flush, but the close ran outside that handler, so an
+OSError at close returned 2 with the report in place. `ensemble_class_verify.publish_report(path, text)` now writes
+every release and roster139 report, and roster139 calls `v.publish_report`. It is the writer `class_verify_fixfree.py`
+uses:
+- `path` is created with open "x", so an existing report, or one that appears after main's check, is never replaced;
+- the write, flush, fsync and close all run inside the handler, and any failure unlinks the report this call created
+  and re-raises.
+
+It uses neither `os.link` nor a descriptor open, both of which verify_guard's audit hook refuses. `guard_probe` in
+`test_ensemble_class_verify.py` runs the writer under the guard's own hook, taking the guard as committed at HEAD.
+
+Tests: release `ReportWriter` (close failure, fsync failure, a report appearing after the check, the guard probe);
+roster139 close failure and appearing report, both through `v.publish_report`. Mutants: V55, R45 and R62
+re-anchored to the new writer; V139 ("w" replaces), V140 (close outside the handler), V141 (an `os.link` publish).
+
+The release blob is pinned by the copy and verify-arrays logins (`copy_login.sh`, `login_verify.sh`, generated
+BOUND blocks), so its re-pin is in the same PR (`5b8c84cd`, after main `bd871069`: `fill_pins.py` and
+`fill_verify_pins.py`, both `--check` clean; `check_login_pins.py --rev` and `gen_check.sh` OK). The D04 wait ended
+on 2026-12-19: ibu-chi's laterals139 verdict is done, and periods139's production run deploys arrays-a at its own M
+(`68273e62`), whose roster139 bytes are not main's.
+
+Mutant run 14 (`mutants-class-verify-run14.txt`, hub VM campaign ki159-mut-1, `--jobs 4`, runner `9a009780`,
+DIR-OK-KI159-MUTRUNNER, at `d4c63f02`): baseline PASS (100 + 101 + 58 tests), all 267 V, R and B mutants killed,
+0 survived or unapplied, 7166 s. The F family was not re-run: `class_verify_fixfree.py` is unchanged since run 13.
+
 ## The F0 gate consumer (`class_verify_f0.py`, fs4-readout, 2026-12-19)
 
 The F0 pre-verdict gate's critical read 1 (finding 16, MAJOR) asked that the F0 class verdict CONSUME the gate's
