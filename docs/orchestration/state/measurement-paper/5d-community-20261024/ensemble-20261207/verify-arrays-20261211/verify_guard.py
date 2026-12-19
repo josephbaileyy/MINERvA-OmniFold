@@ -107,6 +107,26 @@ of ``class_manifest_arrays_a.main``. That hook reads run 3's main, repeat and C-
 committed run-3 fetch holds, and writes the same two TSVs and prints the same two lines, so the argv check, the
 verifier call, guard.json (with ``"mode": "latredump"`` and the hook's path) and the exit codes are verify mode's.
 
+The roster-keyed 139 classes (universes139, setA139, laterals139, periods139, seeds139; DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218): the
+verifier is ``class_verify_roster139.main`` (fs4-readout's (A) mode, ``--kind A``), and class_manifest's second line is
+its argv in ``shlex.join`` form, rebuilt here from the guard's own read of the preflight's table (roster path and
+sha256, input manifest sha256). That verifier proves its roster is tracked (C-PINS) with ONE ``git ls-files``. So,
+before the hook, the guard pins git (``shutil.which`` -> an absolute, resolved path, in guard.json), refuses a clone
+whose .git/config sets core.fsmonitor, core.hooksPath, an alias or an include, sets GIT_OPTIONAL_LOCKS=0,
+GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL=/dev/null and PATH to the pinned git's directory, computes the one argv
+(read_tracked's exactly), and snapshots the clone (.git/index sha256 + mtime_ns, .git/config and .git/HEAD sha256,
+the names in .git). An inherited GIT_* variable not at the guard's own value, a .git/config with a byte-order mark,
+a worktree key or a header sharing its line, and a commondir or config.worktree file refuse there too (the launch
+re-checks those two names). The hook admits exactly one ``subprocess.Popen``, and only while
+the verifier's main runs: that argv (plain str objects), executable "git", no cwd, no env, the pinned git found on
+PATH and the GIT_* variables exactly the guard's. Any other launch, a second one, exec, spawn, fork or an added audit
+hook stays refused (exit 4); a PASS needs that one admitted launch and its recorded run (read r139-1). An inherited
+GIT_* variable is accepted only at the guard's own value (login_verify.sh exports two), and a callee's os.putenv or
+os.unsetenv of a GIT_* variable or PATH is refused (read r139-2). Not closed (README): a direct
+_posixsubprocess.fork_exec raises no event; the event does not show a pre-exec callable; the pinned git could be replaced at
+its path between pin and exec; C code could change the native environment. The verifier module's ``subprocess`` is a recording proxy, so guard.json holds the child's rc and output byte
+counts; a nonzero rc is the verifier's own refusal (exit 2). A changed clone after the callees is a STOP (exit 5).
+
 Limits (README, "Write confinement"): the hook sees Python-level events only.
 CPython 3.11 audits neither ``os.mkfifo`` nor ``os.mknod``, and C code can write without an audited event. The census
 is the backstop for every such route.
@@ -120,6 +140,8 @@ import io
 import json
 import os
 import re
+import shlex
+import shutil
 import stat
 import sys
 from contextlib import redirect_stdout
@@ -133,6 +155,18 @@ LAT_PW = "ensemble-latredump-20261210b"              # class_manifest_latredump.
 LAT_PW_PATH = f"/pscratch/sd/j/josephrb/{LAT_PW}"    # class_manifest_latredump.PW_PATH: the PW, resolved
 LAT_CLASS = "laterals"                               # class_manifest_latredump.CLASS
 VERIFIER = ENS / "class-verifier-20261209" / "ensemble_class_verify.py"
+ROSTER_VERIFIER = ENS / "class-verifier-20261209" / "class_verify_roster139.py"
+#: class_manifest_arrays_a.ROSTER_CLASSES (a test binds the two): the reference-free, roster-keyed classes, each run by
+#: class_verify_roster139.py --kind A with --class the roster's class column (fs4-readout, 2026-12-18)
+ROSTER_CLASSES = {"universes139": "universes", "setA139": "C_stat set A", "laterals139": "laterals",
+                  "periods139": "C_PL,5D",
+                  "seeds139": "C_seed"}
+ROSTER_REL = re.compile(r"docs/orchestration/state/[A-Za-z0-9_./-]+\.tsv")
+#: DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218: the ONE process a roster-keyed verification may start is the verifier's C-PINS
+#: `git ls-files` of its roster, with this environment, from the git the guard pinned at start
+GIT_ENV = {"GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+GIT_CONFIG_REFUSED = re.compile(r"fsmonitor|hookspath|worktree|^\s*\[\s*(alias|include|includeif)\b", re.I | re.M)
+GIT_NAMES_REFUSED = ("commondir", "config.worktree")   # a second config, or a common dir, the guard would not read
 SECOND_READER = ENS / "second-reader-20261211" / "second_reader.py"
 LL5D_CLASS = ENS / "ll5d-class-verify-20261211" / "verify_ll5d_class.py"
 DEFINITION_REL = ("nd-unfolding", "pv-ladder", "readouts", "h2_definition.json")   # from the clone's root (ENS.parents[5])
@@ -157,10 +191,16 @@ PATH_EVENTS = {             # event -> (indexes of its path arguments, indexes o
 }
 FOLLOWING = ("os.chmod", "os.chown", "os.utime", "os.truncate")     # act on the leaf's target: a symlink leaf refuses
 REFUSED_EVENTS = ("os.link", "os.setxattr", "os.removexattr", "os.chflags", "os.lchflags", "subprocess.Popen",
-                  "os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "pty.spawn", "ctypes.")
+                  "os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "pty.spawn", "ctypes.",
+                  "sys.addaudithook")
 LOAD_ALLOWED = ("ctypes.dlopen", (None,))  # numpy's import, observed: the only event the loading window admits
 BLOCKED: list = []
 LOAD_EVENTS: list = []      # LOAD_ALLOWED events seen while the callees (and numpy) are imported
+GIT_ALLOW: list = []        # roster-keyed class: [the one admitted launch: pinned git, argv, roster pins], set pre-hook
+GIT_SEEN: list = []         # every subprocess.Popen attempt in the verifier phase (the permit closes on the first)
+GIT_ADMITTED: list = []     # the admitted one (at most one)
+GIT_PHASE: list = []        # non-empty only while the roster verifier's main runs (read r139-1 B1)
+GIT_RUNS: list = []         # the verifier's subprocess.run results: rc and output byte counts (ruling addition 3)
 LOADING: list = []          # non-empty only while the callees are imported
 SENTINEL: list = []         # the hook saw "verify_guard.sentinel": it is installed and running
 OUT_ROOT: list = []         # [realpath of VDIR/out], set once before the hook is installed
@@ -238,6 +278,31 @@ def hook(event, args):
                 block(event, repr(args[i]))
         if event in FOLLOWING:
             leaf_ok(event, args[0])
+    elif event in ("os.putenv", "os.unsetenv") and GIT_ALLOW:
+        key = args[0] if args else None
+        name = key.decode("utf-8", "replace") if isinstance(key, bytes) else str(key)
+        if name.startswith("GIT_") or name == "PATH":
+            block(event, repr(name))
+    elif event == "subprocess.Popen" and GIT_ALLOW and GIT_PHASE and not GIT_SEEN:
+        # GIT_PHASE opens only around the verifier's main, after the callees load (so never while they load)
+        GIT_SEEN.append(event)                        # the permit closes before any lookup: one attempt, pass or not
+        if len(GIT_SEEN) != 1:                        # another thread passed the test above too: this one is refused
+            block(event, f"a concurrent launch attempt {repr(args)[:160]}")
+        late = [n for n in GIT_NAMES_REFUSED if os.path.lexists(clone_root() / ".git" / n)]
+        if late:                                      # installed after setup's name list (read r139-3)
+            block(event, f"the clone's .git gained {late} after setup")
+        executable, argv, cwd, env = (tuple(args) + (None, None, None, None))[:4]
+        allow = GIT_ALLOW[0]
+        found = shutil.which("git")
+        # CPython audits executable as argv[0] when none is given (subprocess._execute_child): exactly "git", so the
+        # child's PATH lookup (PATH = the pinned git's directory, set pre-hook) decides, and is checked here too
+        if (type(executable) is str and executable == "git" and cwd is None and env is None
+                and type(argv) in (list, tuple) and all(type(x) is str for x in argv)
+                and list(argv) == allow["argv"] and found is not None and os.path.realpath(found) == allow["git"]
+                and git_env_exact()):
+            GIT_ADMITTED.append(f"{event} {list(argv)!r} -> {allow['git']}")
+            return
+        block(event, repr(args)[:200])
     elif event.startswith(REFUSED_EVENTS):
         if LOADING and (event, tuple(args)) == LOAD_ALLOWED:
             LOAD_EVENTS.append(f"{event} {tuple(args)!r}")
@@ -359,30 +424,204 @@ def call(fn, argv):
     return rc, buf.getvalue()
 
 
+def roster_pins(pw: Path, cls: str) -> tuple:
+    """The guard's own read of a roster-keyed class's pins (never class_manifest's output): (roster path relative to
+    the clone, its sha256, the input manifest's sha256), from the table the passing preflight names, at its sha256."""
+    def regular(p: Path) -> bytes:                    # the hook's load(): a symlink or non-file refuses (read r139-1)
+        if p.is_symlink() or not p.is_file():
+            raise Refused(f"{p} is a symlink or not a regular file")
+        return p.read_bytes()
+    try:
+        pre = json.loads(regular(pw / "preflight" / "preflight.json"))
+        ref = pre.get("table") if isinstance(pre, dict) else None
+        if not (isinstance(pre, dict) and pre.get("pass") == "preflight" and pre.get("pass_all") is True
+                and pre.get("class") == cls and isinstance(ref, dict) and isinstance(ref.get("path"), str)
+                and isinstance(ref.get("sha256"), str) and SHA_RE.fullmatch(ref["sha256"])):
+            raise Refused(f"the preflight record is not a passing class {cls} preflight naming its table")
+        traw = regular(Path(ref["path"]))
+        if hashlib.sha256(traw).hexdigest() != ref["sha256"]:
+            raise Refused(f"the preflight's table {ref['path']} is not at its sha256")
+        table = json.loads(traw)
+    except (OSError, ValueError) as exc:
+        raise Refused(f"the roster pins cannot be read: {type(exc).__name__}: {exc}") from None
+    roster = table.get("roster") if isinstance(table, dict) else None
+    inputs = table.get("input_manifest") if isinstance(table, dict) else None
+    definition = table.get("definition") if isinstance(table, dict) else None
+    rel = roster.get("path") if isinstance(roster, dict) else None
+    rsha = roster.get("sha256") if isinstance(roster, dict) else None
+    isha = inputs.get("sha256") if isinstance(inputs, dict) else None
+    if not isinstance(table, dict) or table.get("class") != cls or not isinstance(definition, dict) \
+            or definition.get("def") != "139":
+        raise Refused(f"the table is not class {cls} at definition 139")
+    if not (isinstance(rel, str) and ROSTER_REL.fullmatch(rel)
+            and all(p not in ("", ".", "..") for p in rel.split("/"))):
+        raise Refused(f"the table's roster path {rel!r} is not a plain path in the tracked tree")
+    if not (isinstance(rsha, str) and SHA_RE.fullmatch(rsha) and isinstance(isha, str) and SHA_RE.fullmatch(isha)):
+        raise Refused("the table's roster or input manifest has no sha256")
+    return rel, rsha, isha
+
+
+def roster_argv(cls, man, ms, pw, rel, rsha, isha, rep, rs, report) -> list:
+    """class_verify_roster139.py's (A) argv (class_manifest_arrays_a.roster_argv's template, rebuilt here)."""
+    return ["python3", "-I", "-B", str(ROSTER_VERIFIER), "--kind", "A", "--class", ROSTER_CLASSES[cls],
+            "--manifest", str(man), "--expect-manifest-sha256", ms, "--root", str(pw),
+            "--roster-139", str(clone_root() / rel), "--expect-roster-sha256", rsha, "--definition", "139",
+            "--expect-input-manifest-sha256", isha, "--repeats", str(rep), "--expect-repeats-sha256", rs,
+            "--report", str(report)]
+
+
+def clone_root() -> Path:
+    """The clone's root (class_verify_roster139's TRACKED_REPO), resolved when a roster class needs it, never at import:
+    a guard at a shallow path (a test sandbox under /tmp) has no ENS.parents[5]."""
+    try:
+        return ENS.parents[5]
+    except IndexError as exc:
+        raise Refused(f"no clone root above {ENS}") from exc
+
+
+def clone_state() -> dict:
+    """The clone's .git/index (sha256 + mtime_ns) and the names in .git (ruling addition 2): the one child process
+    may touch the clone, which the PW's lock and census do not cover."""
+    g = clone_root() / ".git"
+    if g.is_symlink() or not g.is_dir():
+        raise Refused(f"{g} is not a directory: the verification runs from a clone")
+
+    def one(p: Path) -> tuple:
+        sha, _, mt = read_leaf(p)
+        return sha, mt
+    isha, imt = one(g / "index")
+    csha, _ = one(g / "config")
+    hsha, _ = one(g / "HEAD")
+    return {"index_sha256": isha, "index_mtime_ns": imt, "config_sha256": csha, "head_sha256": hsha,
+            "git_names": sorted(os.listdir(g))}
+
+
+def read_leaf(p: Path, keep: bool = False) -> tuple:
+    """A clone file's (sha256, bytes if keep else None, mtime_ns) from ONE descriptor (read r139-1 M6): no symlink leaf
+    (O_NOFOLLOW), never a blocking open (O_NONBLOCK: a FIFO in place of the file opens at once and is then refused,
+    read r139-2), a regular file only; the digest is streamed, so the index is never held whole (read r139-3)."""
+    fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise Refused(f"{p} is not a regular file")
+        h, chunks = hashlib.sha256(), []
+        while chunk := os.read(fd, 1 << 20):
+            h.update(chunk)
+            if keep:
+                chunks.append(chunk)
+        return h.hexdigest(), (b"".join(chunks) if keep else None), st.st_mtime_ns
+    finally:
+        os.close(fd)
+
+
+def git_env_exact() -> bool:
+    """The environment's GIT_* variables are exactly the guard's (read r139-1 B4): an inherited or later-set
+    GIT_INDEX_FILE, GIT_DIR, GIT_COMMON_DIR, GIT_WORK_TREE, GIT_CONFIG_*, GIT_TRACE* would redirect or widen the child."""
+    return ({k: v for k, v in os.environ.items() if k.startswith("GIT_")} == GIT_ENV)
+
+
+def git_setup(pw: Path, cls: str) -> dict:
+    """Before the hook, for a roster-keyed class: pin git (an absolute path, resolved), refuse a clone config that
+    could run code or rewrite commands, set the environment, compute the ONE admitted argv (exactly
+    class_verify_roster139.read_tracked's), and snapshot the clone."""
+    rel, rsha, isha = roster_pins(pw, cls)
+    found = shutil.which("git")
+    if not found or not os.path.isabs(found):
+        raise Refused(f"git is not on PATH as an absolute path: {found!r}")
+    git = os.path.realpath(found)
+    before = clone_state()                            # the baseline; the scans below read what it hashed (read r139-2)
+    try:
+        _, raw, _ = read_leaf(clone_root() / ".git" / "config", keep=True)
+        cfg = raw.decode("utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise Refused(f"the clone's .git/config cannot be read: {exc}") from None
+    if hashlib.sha256(raw).hexdigest() != before["config_sha256"]:
+        raise Refused("the clone's .git/config changed during setup: refused before the one git launch")
+    if raw.startswith(b"\xef\xbb\xbf"):              # git skips a BOM; the anchored regex would not (read r139-1 M5)
+        raise Refused("the clone's .git/config starts with a byte-order mark: refused before the one git launch")
+    # git reads a section header right after another one's ']' on the same line (or after a form feed); the regex
+    # above sees only line-start headers, so every '[' must open a header alone on its line (read r139-3)
+    shared = [ln.strip() for ln in cfg.split("\n") if "[" in ln
+              and not (ln.strip().startswith("[") and ln.strip().count("[") == 1 and ln.strip().endswith("]"))]
+    if shared:
+        raise Refused(f"the clone's .git/config has a '[' outside a header alone on its line ({shared[0][:60]!r}): "
+                      f"refused before the one git launch")
+    bad = GIT_CONFIG_REFUSED.search(cfg)
+    if bad:
+        raise Refused(f"the clone's .git/config sets {bad.group(0).strip()!r}: refused before the one git launch")
+    extra = [n for n in GIT_NAMES_REFUSED if n in before["git_names"]]
+    if extra:
+        raise Refused(f"the clone's .git has {extra}: a config or common dir the guard does not read")
+    # login_verify.sh exports GIT_CONFIG_NOSYSTEM/GLOBAL at the guard's values for its clone; sbatch passes them on
+    inherited = sorted(k for k, v in os.environ.items() if k.startswith("GIT_") and GIT_ENV.get(k) != v)
+    if inherited:
+        raise Refused(f"the environment already sets {inherited} (not at the guard's values): refused before the one "
+                      f"git launch")
+    os.environ.update(GIT_ENV)
+    os.environ["PATH"] = os.path.dirname(found)        # the child's PATH lookup has one place to look
+    return {"git": git, "git_found": found, "rel": rel, "roster_sha256": rsha, "input_manifest_sha256": isha,
+            "argv": ["git", "-C", str(clone_root().resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--", rel],
+            "env": dict(GIT_ENV), "clone_before": before}
+
+
+def record_runs(mod) -> None:
+    """Ruling addition 3: the loaded roster verifier's ``subprocess`` name is replaced by a proxy whose run() records
+    the child's rc and output byte counts in guard.json; the module's bytes are unchanged, and the hook still decides
+    whether the launch happens."""
+    real = mod.subprocess
+
+    class Recorded:
+        def __getattr__(self, name):
+            return getattr(real, name)
+
+        @staticmethod
+        def run(*args, **kw):
+            try:
+                r = real.run(*args, **kw)
+            except BaseException as exc:
+                GIT_RUNS.append({"error": f"{type(exc).__name__}: {exc}"[:200]})
+                raise
+            GIT_RUNS.append({"rc": r.returncode, "stdout_bytes": len(r.stdout or b""),
+                             "stderr_bytes": len(r.stderr or b"")})
+            return r
+
+    mod.subprocess = Recorded()
+
+
 def callees(a, pw: Path, out: Path) -> tuple:
     """class_manifest, the argv check, the verifier. Returns (rc_m, rc_v, mismatch); never raises."""
     rc_v = mismatch = None
+    roster = bool(GIT_ALLOW)                          # set before the hook, for a roster-keyed class only
     LOADING.append(1)
     try:
         cm = load(*((LAT_MANIFEST, "class_manifest_latredump") if a.mode == "latredump"
                     else (CLASS_MANIFEST, "class_manifest_arrays_a")))
-        ver = load(VERIFIER, "ensemble_class_verify")
+        ver = load(*((ROSTER_VERIFIER, "class_verify_roster139") if roster else (VERIFIER, "ensemble_class_verify")))
     except (Exception, SystemExit) as exc:          # noqa: BLE001
         return f"exception {type(exc).__name__} loading the callees: {exc}", None, None
     finally:
         LOADING.clear()
+    if roster:
+        record_runs(ver)
     rc_m, printed = call(cm.main, ["--pw", str(pw), "--class", a.cls, "--out", str(out)])
     if rc_m != 0:
         return rc_m, None, None
     man, rep = out / "class-manifest.tsv", out / "class-repeats.tsv"
     try:
         ms, rs = sha256(man), sha256(rep)
-        want = ["python3", "-I", "-B", str(VERIFIER), "--class", a.cls, "--manifest", str(man),
-                "--expect-manifest-sha256", ms, "--root", str(pw), "--repeats", str(rep),
-                "--expect-repeats-sha256", rs, "--report", str(out / "class-verify.json")]
+        if roster:
+            g = GIT_ALLOW[0]
+            want = roster_argv(a.cls, man, ms, pw, g["rel"], g["roster_sha256"], g["input_manifest_sha256"], rep, rs,
+                               out / "class-verify.json")
+        else:
+            want = ["python3", "-I", "-B", str(VERIFIER), "--class", a.cls, "--manifest", str(man),
+                    "--expect-manifest-sha256", ms, "--root", str(pw), "--repeats", str(rep),
+                    "--expect-repeats-sha256", rs, "--report", str(out / "class-verify.json")]
         lines = printed.splitlines()
         info = json.loads(lines[0]) if lines else None
-        if (len(lines) != 2 or not isinstance(info, dict) or lines[1] != " ".join(want)
+        if (len(lines) != 2 or not isinstance(info, dict)
+                or lines[1] != (shlex.join(want) if roster else " ".join(want))
                 or info.get("manifest") != f"{man}:{ms}" or info.get("repeats") != f"{rep}:{rs}"):
             mismatch = f"printed {lines!r}"
     except Exception as exc:                          # noqa: BLE001
@@ -390,8 +629,19 @@ def callees(a, pw: Path, out: Path) -> tuple:
     if mismatch:
         _say(f"STOP: class_manifest's output is not the expected one: {mismatch}")
         return rc_m, "argv-mismatch", mismatch
-    rc_v, _ = call(ver.main, want[4:])
+    try:
+        if roster:
+            GIT_PHASE.append(1)                       # the permit opens for the verifier only (read r139-1 B1)
+        rc_v, _ = call(ver.main, want[4:])
+    finally:
+        GIT_PHASE.clear()
     return rc_m, rc_v, None
+
+
+def git_confirmed() -> bool:
+    """A roster-keyed PASS needs exactly one admitted launch and exactly one recorded run with an rc (read r139-1 B1:
+    a verifier that returned 0 without the C-PINS launch is not a PASS). A nonzero rc is the verifier's refusal."""
+    return not GIT_ALLOW or (len(GIT_ADMITTED) == 1 and len(GIT_RUNS) == 1 and "rc" in GIT_RUNS[0])
 
 
 def exit_code(rc_m, rc_v, same: bool, written: bool) -> int:
@@ -401,7 +651,8 @@ def exit_code(rc_m, rc_v, same: bool, written: bool) -> int:
                ({0: 0, 3: 3}.get(rc_v, 2) if is_int(rc_v) else 2) if rc_m == 0 else 0,
                0 if written else 2,
                4 if BLOCKED else 0,
-               0 if same else 5)
+               0 if same else 5,
+               0 if git_confirmed() else 2)
 
 
 def lock_scope(pw: Path, vdir: Path, planned: list) -> tuple:
@@ -714,6 +965,8 @@ def run(a) -> int:
                   argv=reader_argv(man, a.expect_manifest_sha256, pw, definition, table, out))
         if not argv_shape_ok(sr["argv"]) or not argv_values_ok(sr["argv"], a, pw, vdir, definition):
             raise Refused(f"the reader argv is not of the fixed template: {sr['argv']!r}")
+    if sr is None and not l5 and a.mode != "latredump" and a.cls in ROSTER_CLASSES:
+        GIT_ALLOW.append(git_setup(pw, a.cls))        # Refused: exit 2, before the hook and before any callee
     OUT_ROOT.append(str(out))
     sys.addaudithook(hook)
     try:
@@ -742,10 +995,17 @@ def run(a) -> int:
             after = census(pw, vdir)
         except CensusError as exc:
             census_error = str(exc)
-    same = after is not None and before == after
+    clone_after = clone_problem = None
+    if GIT_ALLOW:
+        try:
+            clone_after = clone_state()
+        except Exception as exc:                      # noqa: BLE001 - an unreadable clone is a changed clone
+            clone_problem = f"{type(exc).__name__}: {exc}"
+    clone_same = not GIT_ALLOW or (clone_after is not None and clone_after == GIT_ALLOW[0]["clone_before"])
+    same = after is not None and before == after and clone_same
     changed = sorted(set(before) ^ set(after))[:40] if after is not None else []
     rec = {"schema": SCHEMA, "pw": str(pw), "vdir": str(vdir), "class": a.cls,
-           "class_manifest": str(LAT_MANIFEST if a.mode == "latredump" else CLASS_MANIFEST), "verifier": str(VERIFIER),
+           "class_manifest": str(LAT_MANIFEST if a.mode == "latredump" else CLASS_MANIFEST), "verifier": str(ROSTER_VERIFIER if GIT_ALLOW else VERIFIER),
            "write_lock_changed": locked, "python": sys.version.split()[0],
            "numpy": getattr(sys.modules.get("numpy"), "__version__", None),
            "census_before": {"n": len(before), "sha256": digest(before)},
@@ -753,6 +1013,10 @@ def run(a) -> int:
            "census_error": census_error, "census_unchanged": same, "census_changed_rows": changed,
            "class_manifest_rc": rc_m, "verifier_rc": rc_v, "argv_mismatch": mismatch,
            "blocked": BLOCKED, "load_events_allowed": LOAD_EVENTS,
+           "git_launch": ({k: GIT_ALLOW[0][k] for k in ("git", "git_found", "argv", "env", "clone_before")}
+                          | {"attempts": len(GIT_SEEN), "admitted": GIT_ADMITTED, "runs": GIT_RUNS,
+                             "confirmed": git_confirmed(), "clone_after": clone_after,
+                             "clone_problem": clone_problem, "clone_unchanged": clone_same}) if GIT_ALLOW else None,
            "exit": exit_code(rc_m, rc_v, same, True)}
     if a.mode == "latredump":
         rec["mode"] = "latredump"

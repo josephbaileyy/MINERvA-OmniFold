@@ -1,0 +1,45 @@
+"""KI-153 (5) spot check of ONE mutant, DERIVE_DROPS_A_KEPT_LINE (INVALID in run 2: "the output names IndentationError").
+Reuses mutants_2k.py's own clone setup, mutant table, WRAPPER and run(); applies the mutant in a temp clone only (never
+the live tree) and saves what the runner discards: the full test output and every test's result.
+Usage: python3 -I -B spot_derive.py <binding-2k dir> <NEW out dir>"""
+import json, subprocess, sys, tempfile
+from pathlib import Path
+
+kdir, outd = Path(sys.argv[1]), Path(sys.argv[2])
+outd.mkdir()                                   # refuse to reuse an out dir
+sys.path.insert(0, str(kdir))
+import mutants_2k as m
+
+NAME = "DERIVE_DROPS_A_KEPT_LINE"
+(mut,) = [x for x in m.M if x[1] == NAME]
+t, name, old, new, target = mut
+src, test = m.TARGETS[t]
+top = Path(subprocess.run(["git", "-C", str(kdir), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                          check=True).stdout.strip())
+head = subprocess.run(["git", "-C", str(top), "rev-parse", "HEAD"], capture_output=True, text=True,
+                      check=True).stdout.strip()
+with tempfile.TemporaryDirectory(prefix="k2-spot-") as td:
+    clone = Path(td) / "clone"
+    subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(top), str(clone)], check=True)
+    subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *m.SPARSE], check=True)
+    subprocess.run(["git", "-C", str(clone), "checkout", "-q", "--detach", head], check=True)
+    cdir = clone / m.K
+    text = (cdir / src).read_text()
+    assert text.count(old) == 1, "anchor not once"
+    cls = m.class_of((cdir / test).read_text(), target)
+    (cdir / src).write_text(text.replace(old, new, 1))
+    rc, output, res = m.run(cdir, test, Path(td) / "results.json", only=cls)
+    (cdir / src).write_text(text)
+    st = subprocess.run(["git", "-C", str(clone), "status", "--porcelain"], capture_output=True, text=True).stdout
+(outd / "output.txt").write_text(output)
+lines = output.splitlines()
+hits = [i for i, ln in enumerate(lines) if m.BROKEN.match(ln)]
+ctx = []
+for i in hits:
+    ctx.append(f"--- line {i + 1}")
+    ctx.extend(lines[max(0, i - 12):i + 2])
+(outd / "broken-context.txt").write_text("\n".join(ctx) + "\n")
+rec = {"head": head, "mutant": NAME, "class": cls, "target": target, "rc": rc, "results": res,
+       "target_result": res.get(target), "broken_lines": [lines[i] for i in hits], "clone_clean_after": st == ""}
+(outd / "spot.json").write_text(json.dumps(rec, indent=1) + "\n")
+print(f"spot {NAME}: rc={rc} target {target}={res.get(target)!r} broken={len(hits)} clone_clean={st == ''}")

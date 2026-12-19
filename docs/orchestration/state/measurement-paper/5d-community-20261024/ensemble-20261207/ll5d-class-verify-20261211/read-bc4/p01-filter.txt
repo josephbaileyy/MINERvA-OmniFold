@@ -1,0 +1,27 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=b35063d753d4c42f03cf5ea8df4cefe1209344700d370411c12440d55948bd39 utc=2026-12-18T21:41:23Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/361158405982/scratchpad/pkt-bc4 (manifest b35063d753d4c42f03cf5ea8df4cefe1209344700d370411c12440d55948bd39) via: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C /tmp/claude-1000/s/361158405982/scratchpad/pkt-bc4 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /tmp/claude-1000/s/361158405982/scratchpad/out-bc4-last.md You are a second reader for a release-verification caller in an HPC physics analysis pipeline. This is a FULL read of the current head. Three earlier reads of this deliverable are in prior-reports/ for context only (read 1 FAIL; read 2 closure PASS; read 3 delta PASS). Judge the code as it now stands, not their conclusions. Read only the files in this directory; do not run anything that writes. Read-only probes are fine.
+
+The deliverable is under files/.../ll5d-class-verify-20261211/:
+- verify_ll5d_class_new.py, the "set new (B) caller". Its docstring is the spec.
+- test_verify_ll5d_class_new.py: 94 OK, receipt tests-new-at-b824468b.txt.
+- mutants_verify_ll5d_class_new.py: 49/49 killed, receipt mutation-new-at-b824468b.txt.
+- The README sections "Set `new`: the (B) caller", "P01 breach", and "Caller read 1/2/3", which hold the dispositions.
+It reuses the rerun caller verify_ll5d_class.py, which is approved; context only. It calls fs4-readout's class_verify_fixfree.py, which is merged; context only, together with the class_verify_roster139.py and ensemble_class_verify.py it imports.
+
+Answer:
+(a) Correctness against the spec and against class_verify_fixfree.py's real interface. Does every argv flag and value match what it parses and binds? Does the caller pass anything the verifier then trusts without checking?
+(b) Can a PW whose members did NOT all pass get verdict PASS? Consider:
+- missing main tasks;
+- a member whose driver verdict fails;
+- an attempt_files refusal;
+- a dropped or short C-REPEAT witness list;
+- a code_error, with or without missing members;
+- rc 3 vs 0;
+- a report whose census contradicts the caller's counts;
+- roster members the table omits.
+(c) The pins chain (pins_of, repo_file for the roster and input manifest, file_block, validation_code): can a wrong or substituted pin pass?
+(d) load_verifier (sys.path order, __file__ check), write_x (exclusive create, no partial file), and the post-verifier re-hash of the two code-map JSON files: any defect?
+(e) Do the tests and mutants exercise the important behaviors? Is each README disposition accurate against the code?
+Mark any BLOCKER as "BLOCKER" on its own line.
+First line: VERDICT: PASS (no BLOCKER/MAJOR) or VERDICT: FAIL. Then numbered findings with severity (BLOCKER/MAJOR/MINOR) and file:line. Be concise.

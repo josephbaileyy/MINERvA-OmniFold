@@ -337,7 +337,18 @@ MUTANTS = {
     "CM-missing-task-refused": ("            continue                                   # a missing task",
                                 "            raise Refused('x')                         # a missing task", CM),
     "CM-tab-ok": ('        if any("\\t" in str(r[c]) or "\\n" in str(r[c]) for c in columns):', "        if False:", CM),
-    "CM-out-overwrite": ('with path.open("x", encoding="ascii")', 'with path.open("w", encoding="ascii")', CM),
+    "CM-out-overwrite": ('fh = path.open("x", encoding="ascii")', 'fh = path.open("w", encoding="ascii")', CM),
+    # KI 159 / D01 (2026-12-18): no partial file, no half pair
+    "CM-partial-kept": ("    except BaseException:\n        path.unlink(missing_ok=True)\n        raise",
+                        "    except BaseException:\n        raise", CM),
+    "CM-half-pair-kept": ("        for path in done:\n            path.unlink(missing_ok=True)\n", "        pass\n", CM),
+    # read r139-1 (the roster-139 verify rev): the hook's roster pins, before any write, and its stricter checks
+    "CM-pins-after-write": ("pins = roster_pins(pw, a.cls) if a.cls in ROSTER_CLASSES else None", "pins = None", CM),
+    "CM-roster-parts-dropped": ('\n            and all(p not in ("", ".", "..") for p in rel.split("/"))):', "):", CM),
+    "CM-roster-sha-type": ("isinstance(rsha, str) and HEX.fullmatch(rsha) and isinstance(isha, str) and HEX.fullmatch(isha)",
+                           "HEX.fullmatch(str(rsha)) and HEX.fullmatch(str(isha))", CM),
+    "CM-close-outside": ("        try:\n            fh.write(text)\n        finally:\n            fh.close()\n",
+                         "        fh.write(text)\n    finally:\n        pass\n    fh.close()\n    try:\n        pass\n", CM),
     # --- a799b536 (read 3)
     "R-pins-unchecked": ('for p in [*reads, *plain, *pins, *ref, *cmd, *mjson]:', 'for p in [*reads, *plain, *ref, *cmd, *mjson]:', D),
     "R-cmd-unchecked": ('for p in [*reads, *plain, *pins, *ref, *cmd, *mjson]:', 'for p in [*reads, *plain, *pins, *ref, *mjson]:', D),
@@ -764,7 +775,7 @@ U139_MUTANTS = {
     "CK-first-want-empty": ('want = bound_anchors(files) if kind == "first" else', 'want = [] if kind == "first" else', CK),
     "CM-139-reference-sha": ('return m["reference_sha256"] if "reference" in m else "-"', 'return m.get("reference_sha256", "0" * 64)', CM),
     "CM-139-product-stem": ("""else f"{m['name']}.npz\"""", "else m['name']", CM),
-    "CM-139-verifier-print": ('if a.cls in ("universes139", "setA139", "laterals139", "periods139", "seeds139"):', 'if a.cls in ("setA139", "laterals139", "periods139", "seeds139"):', CM),
+    "CM-139-verifier-print": ('ROSTER_CLASSES = {"universes139": "universes", "setA139"', 'ROSTER_CLASSES = {"setA139"', CM),
     "LG-u39-tag-dropped": ('case "$CLS" in universes139) TAG=u39 ;; cresp139) TAG=c39 ;; setA139) TAG=a39 ;; laterals139) TAG=l39 ;; periods139) TAG=p39 ;; seeds139) TAG=s39 ;; *) TAG=${CLS:0:3} ;; esac', 'case "$CLS" in cresp139) TAG=c39 ;; setA139) TAG=a39 ;; laterals139) TAG=l39 ;; periods139) TAG=p39 ;; seeds139) TAG=s39 ;; *) TAG=${CLS:0:3} ;; esac', LG),
     "LG-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139) ;; *) echo "STOP class must be', 'case "$CLS" in universes|seeds|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139) ;; *) echo "STOP class must be', LG),
     "SB-u39-class-dropped": ('case "$CLS" in universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139) ;; *) stop', 'case "$CLS" in universes|seeds|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139) ;; *) stop', SB),

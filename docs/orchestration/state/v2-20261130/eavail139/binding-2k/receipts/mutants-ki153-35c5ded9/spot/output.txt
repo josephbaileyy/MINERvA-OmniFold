@@ -1,0 +1,65 @@
+[OK] /tmp/tmpre2vq4kh/c.sh is the derivation of docs/orchestration/state/v2-20261130/eavail139/binding-order3/eav139_order3_connect.sh @ b39bf579b9ec0733
+[DRIFT] /tmp/tmpre2vq4kh/crlf.sh is not the derivation (bytes, a regular file, the exec bit)
+[DRIFT] /tmp/tmpre2vq4kh/link.sh is not the derivation (bytes, a regular file, the exec bit)
+[DRIFT] /tmp/tmpre2vq4kh/noexec.sh is not the derivation (bytes, a regular file, the exec bit)
+[DRIFT] /tmp/tmpre2vq4kh/part.sh is not the derivation (bytes, a regular file, the exec bit)
+[DRIFT] /tmp/k2-spot-h04bt0d6/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/eav139_2k_prep_connect.sh is not the derivation (bytes, a regular file, the exec bit)
+======================================================================
+FAIL: test_committed_connect_is_the_derivation (test_connect_2k.TestDerivation.test_committed_connect_is_the_derivation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/k2-spot-h04bt0d6/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/test_connect_2k.py", line 562, in test_committed_connect_is_the_derivation
+    self.assertEqual(rc, 0)
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_gate_binds_checks_the_launchers_long_forms (test_connect_2k.TestDerivation.test_gate_binds_checks_the_launchers_long_forms)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/k2-spot-h04bt0d6/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/test_connect_2k.py", line 372, in test_gate_binds_checks_the_launchers_long_forms
+    self.assertEqual(ok.returncode, 0, ok.stderr)
+AssertionError: 1 != 0 :   File "<string>", line 16
+    sys.exit("the launcher has no single #SBATCH --nodes=<n> line")
+IndentationError: unexpected indent
+
+
+======================================================================
+FAIL: test_generated_connect_parses (test_connect_2k.TestDerivation.test_generated_connect_parses)
+bash -n on the generated connect: an apostrophe inside a single-quoted python block breaks it (read 2 fix).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/k2-spot-h04bt0d6/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/test_connect_2k.py", line 465, in test_generated_connect_parses
+    self.assertEqual(p.returncode, 0, p.stderr)
+AssertionError: 2 != 0 : /tmp/k2-connect-harness-yhn63cln/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/eav139_2k_prep_connect.sh: line 342: syntax error near unexpected token `||'
+/tmp/k2-connect-harness-yhn63cln/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/eav139_2k_prep_connect.sh: line 342: `      || refuse 6 "the atime listing failed; see atime.err"'
+
+
+======================================================================
+FAIL: test_kept_lines_byte_for_byte_in_order (test_connect_2k.TestDerivation.test_kept_lines_byte_for_byte_in_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/k2-spot-h04bt0d6/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/test_connect_2k.py", line 334, in test_kept_lines_byte_for_byte_in_order
+    self.assertTrue(all(any(ln == o for o in it) for ln in kept), "a kept parent line is missing or out of order")
+AssertionError: False is not true : a kept parent line is missing or out of order
+
+======================================================================
+FAIL: test_kept_parent_lines_named_here (test_connect_2k.TestDerivation.test_kept_parent_lines_named_here) (line='  ssh_live "$HOST" "${RB[*]} \\"cd $ROOT && stat -c')
+Test-owned literals: order 3 lines the derivation must keep verbatim (the cert, the fence, the
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/k2-spot-h04bt0d6/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/test_connect_2k.py", line 450, in test_kept_parent_lines_named_here
+    self.assertEqual(text.count(ln), 1, ln)
+AssertionError: 0 != 1 :   ssh_live "$HOST" "${RB[*]} \"cd $ROOT && stat -c '%F|%h|%s|%n' -- $(awk '{ printf "%s ", $2 }' "$OUT/products.sha256")\"" \
+
+======================================================================
+FAIL: test_the_clone_connect_was_not_rerendered (test_connect_2k.TestDerivation.test_the_clone_connect_was_not_rerendered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/k2-spot-h04bt0d6/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/test_connect_2k.py", line 568, in test_the_clone_connect_was_not_rerendered
+    self.assertFalse(SHARED["rerendered"], "setUpModule re-rendered the connect: generator and committed differ")
+AssertionError: True is not false : setUpModule re-rendered the connect: generator and committed differ
+
+----------------------------------------------------------------------
+Ran 19 tests in 1.354s
+
+FAILED (failures=6, skipped=1)
