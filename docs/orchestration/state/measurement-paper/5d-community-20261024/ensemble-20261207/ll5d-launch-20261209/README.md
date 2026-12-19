@@ -238,8 +238,8 @@ merge commit as the submit". For this package:
    - iris on the plan's reservation, lfs on the plan's `scratch_need_kib`, then the references.
    - The `first` job is submitted HELD. The `main` array follows it (afterok) and the `repeat` array follows the
      main array element by element (aftercorr). Both arrays use `--kill-on-invalid-dep=yes`.
-   - Every id is written at once, every TimeLimit is read back, then the first job is released and `squeue --start`
-     runs.
+   - Every id is written at once, every job is read back (one record each; a SPARSE array's records may instead
+     partition its ids, see KNOWN_ISSUES 162 below), then the first job is released and `squeue --start` runs.
 6. A status check at the start plus 10 minutes (§6).
 
 Not exercised before production: the smoke runs ONE job, so the array path is tested only with fakes. That covers
@@ -336,6 +336,46 @@ old one:
 - **Test items (ens-build, 2026-12-16, PR #2247).** `Login.setUpClass` fails fast, naming the cause, on a python without numpy.
   On Linux, `Login.test_a_dead_log_before_SUBMITTED_cancels_everything` asserts that `logs/cancel.txt` holds the SIGPIPE line, so
   `L2-pipe-no-redirect` and `L2-pipe-no-flush` (which survived on Linux) are KILLED (`mutants-test-items-d4f60fff.txt`).
+
+## A sparse array may read back as several records (KNOWN_ISSUES 162; the director, 2026-12-19)
+
+- **What happened.** The set-new supplement submit (`tasks=320,364,751`, launcher ace86a90, login 9a5c3d92) failed
+  closed: Slurm showed the pending repeat array 63469035 (aftercorr on a sparse index list) as 3 records, one per
+  element, and `jobcheck` refused any count but 1. The launcher cancelled all three jobs; no task ran
+  (`ll5d-launch-run-20261219/submit-20261219T061056Z/s.out`). The 12-17 rerun supplement (169,224, the same shape)
+  read back as ONE record, so the split is a race: Slurm may break a pending array into per-element records whenever
+  it evaluates them.
+- **The rule (`jobparts`, `ll5d_login.sh`).** For an array whose requested index list is SPARSE (it has a comma), a
+  readback of more than one record passes only as a PARTITION of the requested ids. Every record must have
+  `ArrayJobId` = the job id, `JobState=PENDING`, the job's name, account, QOS, time limit and throttle (`%N` and/or
+  `ArrayTaskThrottle`), and an `ArrayTaskId` made of `n` and `a-b` tokens only. Their id sets must be pairwise disjoint,
+  and their union must equal the requested set. One record still goes through the old exact check (the scontrol run
+  form, e.g. `3-4,9`). The first job, the debug job and a contiguous array (the whole range, or a subset like `7,8`
+  that scontrol prints as `7-8`) keep the ONE-record rule.
+- **Tests** (`test_ll5d_scripts.Login`). The pass cases are three records one per id (63469035's shape), the main
+  array split too, a partial split with the rest as one meta record (`30` + `7,33%8`), and a partial split in run form
+  (`7` + `30-31%8`). The 12-17 one-record shape and the old whole-range shape stay covered by
+  `test_a_tasks_submit_reads_back_scontrols_run_form` and the submit tests. The STOP cases are an overlap, a missing
+  id, an extra id, a non-PENDING element, an element of another array, a throttle mismatch, a record with no throttle,
+  another name, time limit or QOS on one record, and an index list that is not one. A contiguous subset split, the
+  whole range split and the first job shown twice still STOP. The fake `scontrol` prints `parts.<id>` records in
+  scontrol's multi-line form.
+- **Mutants.** `L-parts-*` (12) in `mutants_scripts.py`, one per check (`L-parts-off` restores the old refusal: the
+  RED check of the pass cases). At 0f19d9eb on a detached copy (ops FLEET slot 2): BASELINE PASS, killed 12 of 12,
+  each by the Login test meant for it (`mutants-parts-0f19d9eb.txt`). The director read the fix in full at
+  d86e929c (DIR-OK-KI162-FIX).
+- **Re-pin.** `fill_ll5d_pins.py`: login `f09aeccd…`, launcher `connect_ll5d.sh` `b7c50dfc…` (its `SL_SHA` line only).
+  The fetch is unchanged (`7dba11ab…`). `arrays-a-20261210/scripts-vs-ll5d.diff` is regenerated (its test compares it
+  byte for byte). A new launcher sha needs a new GO, and cov2d's fence re-run against it.
+- **D01, the siblings.** Only this login can submit a sparse subset (`tasks=`). `arrays-a-20261210/login_arrays_a.sh`
+  has the same one-record `jobcheck`, but its arrays are always `0-(NT-1)` (no subset), so it keeps the rule.
+  `f0-20261213/launch/login_f0.sh`, `verify-arrays-20261211/login_verify.sh`, `laterals139-rebind-20261215/login_rebind.sh`
+  and `v2-20261130/eavail139/potread-20261214/login_potread.sh` submit single (non-array) jobs, which are always one
+  record. `model-spread-b-20261211/login_ms.sh` and `fix-study-20261209/step4/e-witness/login_e_witness.sh` submit
+  single jobs and do not count records.
+- **Residual, stated.** A contiguous array could in principle split the same way. The committed contiguous readbacks are all one record
+  (`ll5d-launch-run-20261213/submit-20261213T194258Z`, 0-4; `ll5d-launch-run-20261215/submit-20261215T162851Z`,
+  0-414); if one splits, it fails closed like this one did.
 
 ## Still owed
 

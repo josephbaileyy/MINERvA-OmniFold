@@ -234,7 +234,7 @@ which prints each bound member's `RUN-*.done`, `RUN-*.SHA256SUMS` and `ensemble-
 and producer_repo and the R-ARGV and R-CODE forms are PROVISIONAL until checked against those real records: the
 gate re-runs on them at the (B) fetch commit + 4 h (KNOWN_ISSUES row 163 (a), owner eav139).
 
-Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (156).
+Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (159).
 - The real committed receipts: exactly the failures above.
 - GOOD, the positive control: the real fetch plus, for every member, the three run-record files built from the
   PRODUCER's forms (the wrapper's record, the argv after the first `--`, code_guard's row holding the member's producer
@@ -257,7 +257,9 @@ Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (156).
   form, code_guard's row keys, the wrappers' record keys, fetch_f0.sh's v2 line and name grammar.
 
 Mutants: `python3 -I mutants_f0_preverdict.py` (117, V1-V117; V45-V87 revert the rev-2 fixes and V88-V117 the rev-3
-fixes one by one; `--anchors` counts each anchor). Run in a copy with an ops slot; receipts under `mutant-runs/`.
+fixes one by one; `--anchors` counts each anchor). The full run at 614ea882 killed 114/117; V19 survived as a test gap,
+and V48 and V66 behind rev-3 checks that fire first. FullCampaignSurvivors (three tests, the gate unchanged) reaches
+each one (`mutant-runs/20261219-614ea882-full/`). Run in a copy with an ops slot; receipts under `mutant-runs/`.
 
 ## Tests
 
