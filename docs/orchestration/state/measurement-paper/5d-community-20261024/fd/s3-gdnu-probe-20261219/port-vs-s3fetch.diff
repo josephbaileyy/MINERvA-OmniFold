@@ -528,7 +528,7 @@
              (pkg / SH.name).write_bytes(SH.read_bytes().replace(b"\n", b"\r\n", 1))
              self.assertEqual(chk(), 1)
              (pkg / SH.name).write_bytes(SH.read_bytes())
-@@ -286,588 +198,238 @@
+@@ -286,588 +198,241 @@
              shutil.rmtree(d)
  
  
@@ -759,9 +759,10 @@
 +            MC.replace("<param_set", "<!-- <param type=\"alg\" name=\"Ghost\"> x </param> -->\n<param_set", 1)
 +              .replace("  <param type=\"alg\"  name=\"Tune\">", "  <param type=\"alg\"  name=\"Tune\">\n\t  ")
 +            % ("gdnu::Xsec/Default", "genie::HAIntranuke2018/Default"))
-+        (self.g / "G18_02a" / "ModelConfiguration.xml").write_text(
++        (self.g / "G18_02a" / "ModelConfiguration.xml").write_text(     # a repeat BEFORE the value GDNu also has
 +            (MC % ("gdnu::Xsec/Default", "genie::HAIntranuke2018/Default")).replace(
-+                "</param_set>", "  <param type=\"alg\" name=\"XSecModel\"> SECRET-REPEAT </param>\n</param_set>"))
++                "<param_set name=\"Default\">\n",
++                "<param_set name=\"Default\">\n  <param type=\"alg\" name=\"XSecModel\"> SECRET-REPEAT </param>\n"))
 +        rc, out, _ = self.run_p("probe")
 +        self.assertEqual(rc, 0, out)
 +        k = self.keydiffs(out)
@@ -1308,6 +1309,8 @@
 +            "a fifth": good.replace("== ls -la " + str(self.x), "== keydiff GDNu20_01a G18_10b\nK x\nS params-a 1 params-b 1 "
 +                                    "differing-keys 1 unparsed 0\nrc=0\n== ls -la " + str(self.x)),
 +            "empty side": good.replace("params-a 4 params-b 4", "params-a 0 params-b 4", 1),
++            "an extra block": good.replace("== ls -la " + str(self.x), "== keydiff GDNu20_01a G18_10a\nK XSecModel\nS params-a 4 "
++                                           "params-b 4 differing-keys 1 unparsed 0\nrc=0\n== ls -la " + str(self.x)),
 +        }
 +        for why, text in bad.items():
 +            self.assertNotEqual(text, good, why)
@@ -1335,7 +1338,7 @@
                                        + "[ -z \"${FAKE_SSH_LOCK_UTC:-}\" ] || chmod 400 " + str(self.out) + "/*/utc.txt\n"
                                        + "[ -z \"${FAKE_SSH_BLOCK_RC:-}\" ] || for o in " + str(self.out)
                                        + "/*/; do mkdir \"${o}s-rc.txt\"; done\n"
-@@ -890,7 +452,7 @@
+@@ -890,7 +455,7 @@
          self.cert_left(7200)
          for f in ("ssh", "pmset", "ssh-keygen"):
              os.chmod(self.bin / f, 0o755)
@@ -1344,7 +1347,7 @@
          self.window()
          self.launcher()
  
-@@ -905,7 +467,7 @@
+@@ -905,7 +470,7 @@
  
      def window(self, tok=None, families="-", ahead=3600, lines=7, twice=False):
          lb = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + ahead))
@@ -1353,7 +1356,7 @@
               "launch_by_utc=" + lb, "reserve=0", "fence=CLEAR", "families=" + families][:lines]
          blk = "\n".join(b) + "\n"
          self.lock.write_text(blk + ("\n" + blk if twice else ""))
-@@ -920,7 +482,7 @@
+@@ -920,7 +485,7 @@
              t = re.sub(r"^SCRIPT_SHA=\S+$", "SCRIPT_SHA=" + script_sha, t, flags=re.M)
          (self.pkg / SH.name).write_text(t)
          os.chmod(self.pkg / SH.name, 0o755)
@@ -1362,7 +1365,7 @@
          self.gosha = sha((self.pkg / SH.name).read_bytes())
  
      def fleet(self):
-@@ -939,31 +501,31 @@
+@@ -939,31 +504,31 @@
          self.assertFalse(self.out.exists())
  
      def test_launcher_usage(self):
@@ -1404,7 +1407,7 @@
          self.assertEqual(rc, 3, out); self.assertIn("not the pinned", out)
          self.no_connect()
  
-@@ -971,34 +533,34 @@
+@@ -971,34 +536,34 @@
          self.fleet()
          fts.refuse_power(self.d, lambda: (self.bin / "pmset").write_text(
              "#!/bin/bash\necho \"Now drawing from 'Battery Power'\"\necho ' -InternalBattery-0 (id=1)\t10%; discharging;'\n"))
@@ -1450,7 +1453,7 @@
          for f in ("preflight.txt", "script-sha256.txt", "launcher-sha256.txt", "window.txt", "utc.txt"):
              self.assertTrue((o / f).is_file(), f)
          self.assertEqual(list(self.snap.iterdir()), [])
-@@ -1006,31 +568,31 @@
+@@ -1006,31 +571,31 @@
  
      def test_ssh_rc_is_the_exit(self):
          self.fleet()
@@ -1488,7 +1491,7 @@
          self.assertEqual(rc, 3, ("symlink lock", out))
          self.no_connect()
  
-@@ -1042,7 +604,7 @@
+@@ -1042,7 +607,7 @@
          (self.bin / "ssh-keygen").write_text(
              "#!/bin/bash\necho x >> %s\n[ $(wc -l < %s) -eq 1 ] || sleep 7\n"
              "echo '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (c, c, hi))
@@ -1497,7 +1500,7 @@
          self.assertEqual(rc, 3, out)
          self.assertIn("STOP before step s", out)
          self.assertFalse((self.d / "ssh-calls").exists())
-@@ -1052,9 +614,9 @@
+@@ -1052,9 +617,9 @@
          self.fleet()
          real = self.d / "realsnap"; real.mkdir(mode=0o700)
          os.symlink(real, self.snap)
@@ -1509,7 +1512,7 @@
          self.no_connect()
  
      def test_a_battery_refuses_on_linux(self):
-@@ -1063,20 +625,20 @@
+@@ -1063,20 +628,20 @@
              self.skipTest("the Linux arm")
          psu = self.d / "psu"; (psu / "BAT0").mkdir(parents=True)
          self.launcher(edit=lambda t: t.replace("PP_PSU=/sys/class/power_supply\n", "PP_PSU=%s\n" % psu, 1))
@@ -1533,7 +1536,7 @@
          self.assertEqual(rc, 3, out)
          self.assertIn("its receipt could not be written", out)
          self.assertTrue((next(self.out.iterdir()) / "utc.txt").read_text().splitlines()[-1].startswith("end "))
-@@ -1094,24 +656,24 @@
+@@ -1094,24 +659,24 @@
                      for f in o.iterdir():
                          os.chmod(f, 0o600)
                  shutil.rmtree(self.out)
@@ -1562,7 +1565,7 @@
          self.assertEqual(rc, 3, out)            # date succeeds with empty output: only the non-empty check refuses
          self.assertIn("REFUSED: date", out)
          self.assertFalse((self.d / "ssh-calls").exists())
-@@ -1121,27 +683,27 @@
+@@ -1121,27 +686,27 @@
          self.fleet()
          hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
          (self.bin / "ssh-keygen").write_text(
@@ -1598,7 +1601,7 @@
          self.no_connect()
  
      def test_a_bad_clock_in_the_cert_arithmetic_refuses(self):
-@@ -1152,7 +714,7 @@
+@@ -1152,7 +717,7 @@
              x = self.d / "date-s-calls"
              if x.exists():
                  x.unlink()
@@ -1607,7 +1610,7 @@
              self.assertEqual(rc, 4, (v, out))
          self.no_connect()
  
-@@ -1160,11 +722,11 @@
+@@ -1160,11 +725,11 @@
          self.fleet()
          c = self.d / "keygen-calls"
          hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
@@ -1621,7 +1624,7 @@
          self.assertEqual(rc, 4, out)
          self.assertIn("STOP before step s", out)
          self.assertFalse((self.d / "ssh-argv").exists())
-@@ -1176,7 +738,7 @@
+@@ -1176,7 +741,7 @@
          for planted in (b"# /x/.tape/y\n", b"open('/x/.tape')\n", b'p = "/x/.tape"\n', b"x=/x/.tape;\n"):
              b = self.script_bytes + planted
              self.launcher(script=b, script_sha=sha(b))

@@ -302,9 +302,10 @@ class Probe(unittest.TestCase):
             MC.replace("<param_set", "<!-- <param type=\"alg\" name=\"Ghost\"> x </param> -->\n<param_set", 1)
               .replace("  <param type=\"alg\"  name=\"Tune\">", "  <param type=\"alg\"  name=\"Tune\">\n\t  ")
             % ("gdnu::Xsec/Default", "genie::HAIntranuke2018/Default"))
-        (self.g / "G18_02a" / "ModelConfiguration.xml").write_text(
+        (self.g / "G18_02a" / "ModelConfiguration.xml").write_text(     # a repeat BEFORE the value GDNu also has
             (MC % ("gdnu::Xsec/Default", "genie::HAIntranuke2018/Default")).replace(
-                "</param_set>", "  <param type=\"alg\" name=\"XSecModel\"> SECRET-REPEAT </param>\n</param_set>"))
+                "<param_set name=\"Default\">\n",
+                "<param_set name=\"Default\">\n  <param type=\"alg\" name=\"XSecModel\"> SECRET-REPEAT </param>\n"))
         rc, out, _ = self.run_p("probe")
         self.assertEqual(rc, 0, out)
         k = self.keydiffs(out)
@@ -408,6 +409,8 @@ class Criterion(Probe):
             "a fifth": good.replace("== ls -la " + str(self.x), "== keydiff GDNu20_01a G18_10b\nK x\nS params-a 1 params-b 1 "
                                     "differing-keys 1 unparsed 0\nrc=0\n== ls -la " + str(self.x)),
             "empty side": good.replace("params-a 4 params-b 4", "params-a 0 params-b 4", 1),
+            "an extra block": good.replace("== ls -la " + str(self.x), "== keydiff GDNu20_01a G18_10a\nK XSecModel\nS params-a 4 "
+                                           "params-b 4 differing-keys 1 unparsed 0\nrc=0\n== ls -la " + str(self.x)),
         }
         for why, text in bad.items():
             self.assertNotEqual(text, good, why)
