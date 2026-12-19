@@ -47,6 +47,12 @@ def main(argv=None):
     out = Path(val("--out"))
     with open(out.parent / "f0-called", "x") as fh:
         fh.write(json.dumps(argv))
+    if PLAN.get("ctypes"):
+        try:
+            import ctypes
+            ctypes.CDLL(None)
+        except OSError:
+            pass
     w = PLAN.get("write")
     if w:
         try:
@@ -189,6 +195,17 @@ class StubCallee(Sandbox):
     def test_a_write_outside_out_is_blocked(self):
         self.assertEqual(self.go({"write": str(self.pw / "out-gpu-m" / "m.npz")}), 4, self.se)
         self.assertTrue(self.rec["blocked"])
+
+    def test_a_planted_guard_json_makes_the_exit_2(self):
+        """The exit is recomputed after guard.json's exclusive write, never the record's pre-write "exit"."""
+        self.assertEqual(self.go({"write": str(self.out / "guard.json")}), 2, self.so + self.se)
+        self.assertIn("guard.json not written", self.se)
+
+    def test_ctypes_after_the_load_is_blocked_exit_4(self):
+        """The load window closes before main runs: main's ctypes.dlopen(None), the one event the window admits, is
+        blocked."""
+        self.assertEqual(self.go({"ctypes": True}), 4, self.se)
+        self.assertTrue(any(b.startswith("ctypes.") for b in self.rec["blocked"]))
 
     def test_the_arguments(self):
         bad = [{"--class": "rerun"}, {"--gate-dir": None}, {"--expect-gate-sha256": None},

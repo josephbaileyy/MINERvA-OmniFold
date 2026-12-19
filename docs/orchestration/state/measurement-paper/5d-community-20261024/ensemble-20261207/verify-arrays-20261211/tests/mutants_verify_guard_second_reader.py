@@ -79,7 +79,7 @@ mut("pinned-inputs-skipped", '        man = pinned_input(pw, a.manifest, a.expec
 mut("table-input-skipped", '        table = pinned_input(pw, a.table, a.expect_table_sha256, "table", vdir)',
     "        table = str(a.table)")
 # the reader argv
-mut("argv-kind-B", '"--kind", "A",', '"--kind", "B",')
+mut("argv-kind-B", '"--root", str(pw), "--kind", "A",', '"--root", str(pw), "--kind", "B",')   # roster's argv has one too
 mut("argv-verdicts-only-dropped", ',\n            "--verdicts-only"]', "]")
 mut("argv-out-renamed", 'str(out / "second-reader.json")', 'str(out / "reader.json")')
 mut("argv-root-is-vdir", '"--root", str(pw), "--kind"', '"--root", str(out.parent), "--kind"')
