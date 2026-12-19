@@ -14,7 +14,7 @@ PASS or FAIL line per criterion:
 
 * R-FETCH      the fetch's rc file is 0, ``s.out`` ends ``end=... rc=0``, no FETCH-ERROR line, it parses whole;
 * R-MANIFEST   the MANIFEST lists exactly one done marker, SHA256SUMS and run record of the attempt (one stem),
-               its product, ``rerun/<a>.json`` and ``rerun/<a>.manifest``;
+               its product, ``rerun/<UTC>/<a>.json`` and ``rerun/<UTC>/<a>.manifest``;
 * R-RUNFILE    the run record's FILE section: bytes hash to its header digest, which equals the MANIFEST row;
 * R-RUN        ensemble-run/1, verdict PASS, reproduction, definition 135, writer pvl_unfold, the role, class
                ``model spread``, complete 1/1 for exactly the product, refused null, writer rc 0, the main job;
@@ -22,7 +22,8 @@ PASS or FAIL line per criterion:
 * R-CODE       ``code_sha256`` is exactly the six files' sha256 at this checkout (the MS139 freeze), and the code
                guard passed with ONE producer file set, read from exactly the product;
 * R-PRODUCT    the run record's one side row is the product, at the MANIFEST digest of main/<a>/<product>;
-* R-RERUNFILE  ``rerun/<a>.json`` and ``rerun/<a>.manifest`` FILE sections match their MANIFEST rows, and the
+* R-RERUNFILE  ``rerun/<UTC>/<a>.json`` and ``rerun/<UTC>/<a>.manifest`` FILE sections match their MANIFEST rows,
+               the fetch printed ``rerun <a> rc=0`` exactly once, and the
                manifest is exactly ``<product>\\t<table reference sha256>``;
 * C-BIND       the rerun-check is a PASS ensemble-rerun/1 of exactly the product: member set empty, one row, every
                array and the members equal, meta equal minus PER_RUN, ``ratio_file`` path_content PASS at the
@@ -74,6 +75,13 @@ FILE_HDR = re.compile(rb"== FILE (\S+) sha256=([0-9a-f]{64}) bytes=([0-9]+)")
 MAN_HDR = b"== MANIFEST (every file under PW except the deploy)"
 MAN_ROW = re.compile(rb"([0-9a-f]{64})\t([0-9]+)\t([^\t\n]+)")
 END = re.compile(rb"end=\S+ rc=([0-9]+)")
+# The rerun directory (fetch_ms.sh, DIR-RULING-MS135-E08-LAYOUT-1219): each fetch writes a NEW PW/rerun/<UTC>/ and
+# prints "== RERUN-CHECK <UTC>" before it; each attempt's rerun-check prints "rerun <a> rc=<r>". The checker reads
+# ONLY the directory that header names, never "the latest" directory in the MANIFEST: an earlier fetch's rerun
+# directory is still under PW, and the MANIFEST lists it.
+RERUN_HDR = re.compile(rb"== RERUN-CHECK(?: (\S*))?")
+STAMP = re.compile(r"[0-9]{8}T[0-9]{6}Z")
+RERUN_RC = re.compile(rb"rerun (\S+) rc=([0-9]+)")
 
 
 class Refused(Exception):
@@ -103,7 +111,8 @@ def parse_fetch(raw: bytes) -> dict:
     """``s.out`` -> {"files": {abs path: (header sha, bytes)}, "manifest": {rel: (sha, size)}, "errors": [...],
     "end_rc": int|None, "main_job": str|None, "problems": [...]}. A FILE section is read by its byte count, so its
     content may hold any byte; outside FILE content the text is read line by line."""
-    out = {"files": {}, "manifest": {}, "errors": [], "end_rc": None, "main_job": None, "problems": []}
+    out = {"files": {}, "manifest": {}, "errors": [], "end_rc": None, "main_job": None, "problems": [],
+           "rerun_stamps": [], "rerun_rc": {}}
     pos, n, in_man = 0, len(raw), False
     while pos < n:
         nl = raw.find(b"\n", pos)
@@ -148,6 +157,19 @@ def parse_fetch(raw: bytes) -> dict:
             if rel in out["manifest"]:
                 out["problems"].append(f"MANIFEST lists {rel} twice")
             out["manifest"][rel] = (r.group(1).decode(), int(r.group(2)))
+            continue
+        rh = RERUN_HDR.fullmatch(line)
+        if rh:
+            st = (rh.group(1) or b"").decode("utf-8", "replace")
+            if not STAMP.fullmatch(st):
+                out["problems"].append(f"a RERUN-CHECK header without a UTC stamp: {line[:80]!r}")
+            out["rerun_stamps"].append(st)
+            if len(out["rerun_stamps"]) == 2:
+                out["problems"].append("two RERUN-CHECK headers")
+            continue
+        rr = RERUN_RC.fullmatch(line)
+        if rr:
+            out["rerun_rc"].setdefault(rr.group(1).decode("utf-8", "replace"), []).append(int(rr.group(2)))
             continue
         j = re.fullmatch(rb"main job ([0-9]+)", line)
         if j:
@@ -218,6 +240,17 @@ def _file(fetch: dict, rel: str):
     return body, ""
 
 
+def rerun_dir(fetch: dict) -> str | None:
+    """``rerun/<UTC>`` for the ONE stamped RERUN-CHECK header of this fetch, else None (no rerun evidence)."""
+    st = fetch["rerun_stamps"]
+    return f"rerun/{st[0]}" if len(st) == 1 and STAMP.fullmatch(st[0]) else None
+
+
+def _rerun_rel(fetch: dict, a: str, ext: str) -> str:
+    rd = rerun_dir(fetch)
+    return f"{rd}/{a}.{ext}" if rd else f"rerun/<no single stamped RERUN-CHECK>/{a}.{ext}"
+
+
 def _one(manifest: dict, pattern: str) -> list[str]:
     rx = re.compile(pattern)
     return sorted(r for r in manifest if rx.fullmatch(r))
@@ -236,7 +269,8 @@ def check_attempt(rep: Report, fetch: dict, repo: dict, a: str, role: str, *, pw
     sums = _one(m, stem_rx + r"\.SHA256SUMS")
     recs = _one(m, rf"main/{re.escape(d)}/ensemble-union/RUN-{WRITER}-{re.escape(prod[:-4])}-([0-9]+)-([0-9]+)\.json")
     stems = {x.rsplit(".", 1)[0].rsplit("/", 1)[-1] for x in dones + sums + recs}
-    need = [f"main/{d}/{prod}"] + ([f"rerun/{a}.json", f"rerun/{a}.manifest"] if attempt_dir is None else [])
+    need = [f"main/{d}/{prod}"] + ([_rerun_rel(fetch, a, "json"), _rerun_rel(fetch, a, "manifest")]
+                                   if attempt_dir is None else [])
     missing = [x for x in need if x not in m]
     ok = len(dones) == len(sums) == len(recs) == 1 and len(stems) == 1 and not missing
     rep.add("R-MANIFEST", a, ok, f"done {len(dones)}, sums {len(sums)}, record {len(recs)}, stems {len(stems)}"
@@ -294,17 +328,20 @@ def check_attempt(rep: Report, fetch: dict, repo: dict, a: str, role: str, *, pw
         rep.add("R-PRODUCT", a, pok, "" if pok else "the side row is not the product at its MANIFEST digest")
     if attempt_dir is not None:
         return
-    rr, why = _file(fetch, f"rerun/{a}.json")
-    mf, why2 = _file(fetch, f"rerun/{a}.manifest")
+    rr, why = _file(fetch, _rerun_rel(fetch, a, "json"))
+    mf, why2 = _file(fetch, _rerun_rel(fetch, a, "manifest"))
     mok = mf == f"{prod}\t{row['ref']}\n".encode()
+    rcs = fetch["rerun_rc"].get(a, [])
+    why3 = "" if rcs == [0] else f"the fetch printed 'rerun {a} rc=' {rcs}, not [0]"
     doc = None
     if rr is not None:
         try:
             doc = strict_json(rr)
         except ValueError as exc:
             why = f"rerun is not strict JSON: {exc}"
-    rep.add("R-RERUNFILE", a, isinstance(doc, dict) and mok,
-            "; ".join(x for x in (why, why2, "" if mok else "rerun manifest is not <product>\\t<table reference>") if x))
+    rep.add("R-RERUNFILE", a, isinstance(doc, dict) and mok and not why3,
+            "; ".join(x for x in (why, why2, "" if mok else "rerun manifest is not <product>\\t<table reference>",
+                                  why3) if x) or _rerun_rel(fetch, a, "json"))
     rep.add("C-BIND", a, *cbind(doc, row, repo, (run.get("side_files") or [{}])[0].get("product_sha256")
                                 if isinstance(run, dict) and run.get("side_files") else None, m.get(f"main/{a}/{prod}")))
 
@@ -355,7 +392,9 @@ def class_cbind(fetch: dict, repo: dict) -> tuple[int, list[str]]:
     """The rerun PASS of every 135 row (C-BIND-CLASS; reported beside, not in, the verdict)."""
     lines, n = [], 0
     for a, row in sorted(repo["rows"].items()):
-        rr, why = _file(fetch, f"rerun/{a}.json")
+        rr, why = _file(fetch, _rerun_rel(fetch, a, "json"))
+        if fetch["rerun_rc"].get(a, []) != [0]:
+            rr, why = None, f"the fetch printed 'rerun {a} rc=' {fetch['rerun_rc'].get(a, [])}, not [0]"
         ok = False
         if rr is not None:
             try:
