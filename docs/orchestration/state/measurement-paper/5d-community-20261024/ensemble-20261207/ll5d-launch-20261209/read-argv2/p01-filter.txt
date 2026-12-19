@@ -1,0 +1,26 @@
+OUTSIDE-PACKET PASS
+P01-RECEIVER: lane=none class=strict lanes_sha256=none
+P01-FILTER: PASS filter_sha256=ad63ce08d9bfd73f16d7f3d4302b7be9bb05aa18720ddba579eba802d28b6cc1 packet_manifest_sha256=f5433317efdde11b53fbbe17030cf812f445d1fc870d3ba46f7d11f5655ae89b utc=2026-12-19T06:19:03Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/361158405982/scratchpad/pkt-argv3 (manifest f5433317efdde11b53fbbe17030cf812f445d1fc870d3ba46f7d11f5655ae89b) via: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C /tmp/claude-1000/s/361158405982/scratchpad/pkt-argv3 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /tmp/claude-1000/s/361158405982/scratchpad/out-argv3/last.md You are a second reader doing a DELTA read of a verifier change in an HPC physics analysis pipeline. Read only the files in this directory; do not run anything that writes. Read-only probes are fine.
+
+Context. verify_ll5d_class.py reads a committed fetch (text dump) of a production work area (PW) and gives the class verdict of an LL5D ensemble set. For set "new" it now checks that every attempt row ran the argv the driver builds for it (re-derived with run_ll5d_launch.step_cmd and SRUN, wrapped as [*srun, "--job-name", name, python, "-B", *cmd], python = sbatch_ll5d.sh's one PY line), and binds the three derivation files to each record's code digest map.
+
+A first read at commit fbfabc60 returned VERDICT FAIL; its report is files/.../read-argv1/report.txt. This delta (files/delta-fbfabc60-head.diff; current files under files/docs/.../ll5d-launch-20261209/) claims these dispositions (README section "Set new's argv check", "Argv read 1"):
+1. BLOCKER fix_validation source: FIXED. It now comes from the fetch's PREFLIGHT record's gates (gates.validation_pass.fix_validation, what the driver's validation_gate returned), not from the plan's embedded copy. The test fixture's plan copy is deliberately stale; a row built from that stale copy must fail, and a preflight without fix_validation refuses.
+2. MAJOR extra attempt keys: FIXED. A record's attempts must be exactly its members.
+3. MAJOR interpreter/path spelling: NOT changed, fails closed (accepted by the director). A spelling mismatch fails the verdict and never passes a wrong row.
+4. MAJOR preflight digests: FIXED in part. The preflight record's code map must also name the derivation files. Hashing after import stays a stated limit.
+6. MINOR coverage: a supplement whose census sha and fix validation differ from the main fetch's passes.
+7. MINOR: only set new reads sbatch_ll5d.sh and hashes code.
+
+Evidence in this packet: files/suite-at-head.txt (the test suite at this exact head: 37 tests OK); files/.../mutants-verify-argv-fbfabc60.txt (full campaign at fbfabc60: 110 of 110 killed); files/.../mutants-verify-argv-delta-721b8b08.txt (the delta's 5 mutants, including A-fixv-from-plan-copy, the BLOCKER-1 revert: 5 of 5 killed). Code after 721b8b08 changed only README and receipts.
+
+WITHHELD by the P01 outside-packet filter (whole files): make_launch_tables.py and pilot-20261208/run_pilot.py. Treat as UNVERIFIED PREMISES: run_pilot.launch's argv is [*srun, *(["--job-name", name] if srun else []), python, "-B", *cmd]; make_launch_tables.writer_argv(table, None, member, out) is ["unfold", *world_argv(table, None), "--truth", T, "--role", R, "--items", I, "--out", str(out), "--threads", str(threads)] (+ clip-prep args for role clipmean). The tests exercise both through the real functions.
+
+Answer, for the DELTA only:
+(a) Is each disposition (1, 2, 4, 6, 7) actually implemented as claimed? For 1: does the driver's effective fix_validation (run_ll5d_launch.py validation_gate's return as recorded in the preflight gates) match what argv_builder now uses, for the main fetch and for a supplement (its own preflight)?
+(b) Did the delta introduce any new way a genuine production row is refused, or a wrong row accepted?
+(c) Is each fix pinned by a test that fails without it, and is each delta mutant's kill credible (named test, behavior not log wording)?
+(d) README accuracy for the changed sections (counts: 37 tests, 25 A-* mutants, 114 in all; dispositions).
+Mark any BLOCKER as "BLOCKER" on its own line.
+First line: VERDICT: PASS (no BLOCKER/MAJOR) or VERDICT: FAIL. Then numbered findings with severity (BLOCKER/MAJOR/MINOR) and file:line. Be concise.
