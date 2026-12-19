@@ -24,7 +24,9 @@ V = "ensemble_class_verify.py"
 R = "class_verify_roster139.py"
 TESTS = ("test_ensemble_class_verify.py", "test_class_verify_roster139.py")
 F = "class_verify_fixfree.py"
-FTESTS = ("test_class_verify_fixfree.py",)     # an F mutant runs this suite only; the baseline runs all three
+FTESTS = ("test_class_verify_fixfree.py",)     # an F mutant runs this suite only; the baseline runs all four
+G = "class_verify_f0.py"
+GTESTS = ("test_class_verify_f0.py",)        # a G mutant runs this suite only
 
 # V92 moves C-REPEAT ahead of the one-run check: the block as the verifier has it, and reordered.
 V92_BLOCK = '        # One run, one member: no two members may count the same product, side file, column or product identity\n        # (#1899 read 2, BLOCKER 1). Every member sharing one fails.\n        shared = {}\n        for name, row in rows.items():\n            for key in ("product_sha256", "side_sha256", "column_sha256"):\n                if row[key] != "-":\n                    shared.setdefault((key, row[key]), []).append(name)\n        for name, m in report["members"].items():\n            shared.setdefault(("product_identity_sha256", m["product_identity_sha256"]), []).append(name)\n        for (key, _), names in sorted(shared.items()):\n            if len(set(names)) > 1:\n                for name in sorted(set(names)):\n                    report["members"].pop(name, None)\n                    report["failed"].setdefault(name, f"its {key} is also member(s) {sorted(set(names) - {name})}\'s")\n        bind = None\n        if kind == "B":\n            def bind(rep):\n                bind_b(root, rep, a.klass, table[rep["member"]], "the witness\'s run record", witness=True)\n        repeat = c_repeat(root, a, kind, rows, report, cache, bind)    # only members that survived the one-run check\n'
@@ -817,6 +819,104 @@ MUTANTS = [
     ('F60 a manifest refusal names the 139 roster', F,
      '        raise Refused(str(exc).replace("a 139 roster member", "a FixFree member")) from None',
      '        raise Refused(str(exc)) from None'),
+    # G: class_verify_f0.py, the F0 gate consumer (finding 16; DIR-RULING-F0-VERDICT-SCOPE-1219). Run with GTESTS.
+    ('G1 G1: a gate verdict=FAIL accepted', G,
+     '    if got["verdict"] != "PASS":\n', '    if False:\n'),
+    ('G2 G1: the gate code pin not compared', G,
+     '    if got["code"] != code:\n', '    if False:\n'),
+    ('G3 G1: fetch= and submit= not compared with the files read', G,
+     '        if got[key] != have:\n', '        if False:\n'),
+    ('G4 G1: submit= not compared', G,
+     '    for key, p in (("fetch", fetch), ("submit", submit)):\n', '    for key, p in (("fetch", fetch),):\n'),
+    ('G5 G1: bind= not recomputed', G,
+     '    if have != got["bind"]:\n', '    if False:\n'),
+    ('G6 G1: a repeated BIND member accepted (order checked loosely)', G,
+     '        if last is not None and m <= last:\n', '        if last is not None and m < last:\n'),
+    ('G7 G1: BIND order not checked', G,
+     '        if last is not None and m <= last:\n', '        if False:\n'),
+    ('G8 G1: a BIND line with trailing fields accepted (match, not fullmatch)', G,
+     '        b = BIND.fullmatch(ln)\n', '        b = BIND.match(ln)\n'),
+    ('G9 G1: the BIND block not checked as one block', G,
+     '    if not starts or starts != list(range(starts[0], len(lines) - 1)):\n', '    if not starts:\n'),
+    ('G10 G1: text after the verdict accepted (match, not fullmatch)', G,
+     '    g = GATE_RESULT.fullmatch(lines[-1]) if lines else None\n',
+     '    g = GATE_RESULT.match(lines[-1]) if lines else None\n'),
+    ('G11 G1: a carriage return accepted', G,
+     '    if b"\\r" in raw or not raw.endswith(b"\\n"):\n', '    if not raw.endswith(b"\\n"):\n'),
+    ('G12 G1: the gate options need not repeat together', G,
+     '    if not a.gate or len({len(s or ()) for s in sets}) != 1:\n', '    if not a.gate:\n'),
+    ('G13 G1: a gate pin not checked as 64 hex', G,
+     '        bad = [p for p in pins if not v.HEX64.fullmatch(p)]\n', '        bad = []\n'),
+    ('G14 G2: overlapping receipts accepted', G,
+     '        both = sorted(set(got) & set(binds))\n', '        both = []\n'),
+    ('G15 G2: a BIND member outside the release class accepted', G,
+     '    outside = sorted(n for n in names if n not in release)\n', '    outside = []\n'),
+    ('G16 G2: --scope full with a BIND union short of the class accepted', G,
+     '        short = sorted(set(release) - set(names))\n', '        short = []\n'),
+    ('G17 G2: --scope full takes a members table', G,
+     '        if a.f0_members is not None or a.expect_f0_members_sha256 is not None:\n', '        if False:\n'),
+    ('G18 G2: the members table reference not compared', G,
+     ' or ref != release[name] or ', ' or '),
+    ('G19 G2: the members table product not compared', G,
+     ' or got[0].get("product") != name or ', ' or '),
+    ('G20 G2: the members table row not checked as an int', G,
+     ' or type(got[0].get("row")) is not int:\n', ':\n'),
+    ('G21 G2: a manifest member outside the scope accepted', G,
+     '    outside = sorted(n for n in rows if members.get(n) != rows[n]["reference_sha256"])\n', '    outside = []\n'),
+    ('G22 G0: another class accepted', G,
+     '    if a.klass != F0_CLASS or v.KIND.get(a.klass) != "B":\n', '    if v.KIND.get(a.klass) != "B":\n'),
+    ('G23 G3: C-GATE skipped', G,
+     '                c_gate(root, rows[name], table[name], result, binds.get(name[:-len(".npz")]))\n', ''),
+    ('G24 G3: the product path not the gate\'s', G,
+     '    if row["product"] != want:\n', '    if False:\n'),
+    ('G25 G3: the rerun path not the gate\'s', G,
+     '    if entry["rerun"] != f"rerun-{POOL}-{m}.json":\n', '    if False:\n'),
+    ('G26 G3: a "-" accepted as a digest', G,
+     '        if bind[k] == "-":\n', '        if False:\n'),
+    ('G27 G3: the product digest not consumed', G,
+     'CONSUMED = ("product", "side", "record", "done", "sums", "rerun")\n',
+     'CONSUMED = ("side", "record", "done", "sums", "rerun")\n'),
+    ('G28 G3: the side digest not consumed', G,
+     'CONSUMED = ("product", "side", "record", "done", "sums", "rerun")\n',
+     'CONSUMED = ("product", "record", "done", "sums", "rerun")\n'),
+    ('G29 G3: the record digest not consumed', G,
+     'CONSUMED = ("product", "side", "record", "done", "sums", "rerun")\n',
+     'CONSUMED = ("product", "side", "done", "sums", "rerun")\n'),
+    ('G30 G3: the done digest not consumed', G,
+     'CONSUMED = ("product", "side", "record", "done", "sums", "rerun")\n',
+     'CONSUMED = ("product", "side", "record", "sums", "rerun")\n'),
+    ('G31 G3: the sums digest not consumed', G,
+     'CONSUMED = ("product", "side", "record", "done", "sums", "rerun")\n',
+     'CONSUMED = ("product", "side", "record", "done", "rerun")\n'),
+    ('G32 G3: the rerun digest not consumed', G,
+     'CONSUMED = ("product", "side", "record", "done", "sums", "rerun")\n',
+     'CONSUMED = ("product", "side", "record", "done", "sums")\n'),
+    ('G33 G3: sums compared with the marker\'s own digest', G,
+     '"sums": done.get("sha256sums_sha256")', '"sums": row["done_sha256"]'),
+    ('G34 G3: the release (B) bindings not run', G,
+     '                v.bind_b(root, rows[name], a.klass, table[name])\n', ''),
+    ('G35 G3: C-GATE passes with members never held', G,
+     '    report["C-GATE"] = {"pass": not gate_failed and len(gate_ok) == len(rows) > 0,',
+     '    report["C-GATE"] = {"pass": not gate_failed,'),
+    ('G36 G4: the scoped report carries C-COMPLETE', G,
+     '    report["C-COMPLETE-SCOPED" if scoped else "C-COMPLETE"] = complete\n', '    report["C-COMPLETE"] = complete\n'),
+    ('G37 G4: the scoped report has the class schema', G,
+     '"schema": SCOPED_SCHEMA if scoped else "ensemble-class-verify/1"', '"schema": "ensemble-class-verify/1"'),
+    ('G38 G4: the scoped token is a bare PASS', G,
+     'SCOPED_TOKEN = {True: "SCOPED_PASS", False: "SCOPED_INCOMPLETE"}\n',
+     'SCOPED_TOKEN = {True: "PASS", False: "SCOPED_INCOMPLETE"}\n'),
+    ('G39 G4: --scope full reports no release roster pin', G,
+     '                         {"path": str(v.ROSTER), "sha256": v.ROSTER_SHA, "members": len(members)}),\n',
+     '                         {"members": len(members)}),\n'),
+    ('G40 writer: an existing report replaced', G,
+     '    fh = open(path, "x")\n', '    fh = open(path, "w")\n'),
+    ('G41 writer: the close runs outside the handler', G,
+     '    try:\n        with fh:\n            fh.write(text)\n            fh.flush()\n            os.fsync(fh.fileno())\n'
+     '    except BaseException:\n        os.unlink(path)\n        raise\n',
+     '    try:\n        fh.write(text)\n        fh.flush()\n        os.fsync(fh.fileno())\n'
+     '    except BaseException:\n        os.unlink(path)\n        raise\n    fh.close()\n'),
+    ('G42 writer: a failed write leaves the report', G,
+     '    except BaseException:\n        os.unlink(path)\n        raise\n', '    except BaseException:\n        raise\n'),
 ]
 
 
@@ -826,6 +926,7 @@ def mirror(root):
     shutil.copytree(HERE, dst / REL, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt"))
     shutil.copy(REPO / ".git", dst / ".git") if (REPO / ".git").is_file() else os.symlink(REPO / ".git", dst / ".git")
     os.symlink(REPO / "nd-unfolding", dst / "nd-unfolding")
+    os.symlink(HERE.parent / "copy-20261209", dst / REL.parent / "copy-20261209")   # read only: the G suite's reader census
     return dst / REL
 
 
@@ -858,7 +959,7 @@ def one(tmp, i, mutant):
         if src.count(old) != 1:
             return name, None, f"NOT APPLIED ({src.count(old)} matches)"
         f.write_text(src.replace(old, new))
-        return (name, *run(pkg, tests=FTESTS if rel == F else TESTS))
+        return (name, *run(pkg, tests=FTESTS if rel == F else GTESTS if rel == G else TESTS))
     finally:
         shutil.rmtree(tmp / f"m{i}")
 
@@ -879,7 +980,7 @@ def main(argv=None):
     lines, survived = [f"HEAD {head.stdout.strip()} package porcelain=[{st.stdout.strip()}]{only}"], 0
     with tempfile.TemporaryDirectory(prefix="classver-mut-") as tmp:
         tmp = Path(tmp)
-        ok, info = run(mirror(tmp / "base"), mutant=False, tests=TESTS + FTESTS)
+        ok, info = run(mirror(tmp / "base"), mutant=False, tests=TESTS + FTESTS + GTESTS)
         lines.append(f"BASELINE {'PASS' if ok else 'FAIL'}  {info}")
         print(lines[-1], flush=True)
         if not ok:

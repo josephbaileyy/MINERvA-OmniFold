@@ -44,7 +44,7 @@ class F0Fixture(T.Fixture):
     """n gated members of F0_CLASS in the gate's layout, plus ``extra`` roster rows of the class with no run (rows 5-6
     stand-ins), so the release class is larger than the gate's scope."""
 
-    def __init__(self, d, n=3, extra=1, rows=None):
+    def __init__(self, d, n=3, extra=1, rows=None, tasks=None):
         self.d, self.klass, self.kind, self.mode = d, f.F0_CLASS, "B", "reproduction"
         self.record_changes, self.side_changes = {}, {}
         self.code = T.data.wrapper_code_digests()
@@ -54,7 +54,7 @@ class F0Fixture(T.Fixture):
         self.row_of = {}
         for i in range(n):
             m = f"f0m{i}"
-            self.add_b_members([f"{m}.npz"], i, task=f"out-gpu-{m}")
+            self.add_b_members([f"{m}.npz"], i, task=(tasks or {}).get(m, f"out-gpu-{m}"))
             self.row_of[m] = (rows or [1] * n)[i]
         for k in range(extra):
             self.roster_rows.append({"ensemble": self.klass, "set": "s", "replica_id": str(100 + k),
@@ -317,6 +317,11 @@ class GateResult(Base):
     def test_the_last_line_is_gate_result(self):
         self.refused("last line is not GATE-RESULT", gates=[self.fx.gate(tail=("trailing",))])
 
+    def test_nothing_may_follow_the_verdict(self):
+        g = self.fx.gate()
+        g.write_bytes(g.read_bytes()[:-1] + b" extra\n")
+        self.refused("last line is not GATE-RESULT", gates=[g])
+
     def test_crlf_is_refused(self):
         self.refused("not LF-terminated", gates=[self.fx.gate(crlf=True)])
 
@@ -355,6 +360,26 @@ class CGate(Base):
         self.fx.write()
         self.gate_failed("not the gate's rerun-gpu-f0m1.json")
 
+    def test_the_product_must_be_in_the_gate_s_out_dir(self):
+        shutil.rmtree(self.d)
+        self.d.mkdir()
+        self.fx = F0Fixture(self.d, n=3, extra=1, rows=[1, 1, 2], tasks={"f0m1": "out-gpu-f0m1x"})
+        self.gate_failed("the manifest's product is out-gpu-f0m1x/f0m1.npz, not the gate's out-gpu-f0m1/f0m1.npz")
+
+    def test_the_release_b_bindings_still_run(self):
+        """The gate bound these bytes, but bind_b refuses them: a rerun whose saved digest is not the reference."""
+        r1 = self.fx.rows[1]
+        p = self.fx.root / r1["rerun"]
+        doc = json.loads(p.read_text())
+        doc["rows"][0]["saved_sha256"] = "e" * 64
+        p.write_text(json.dumps(doc, indent=1) + "\n")
+        r1["rerun_sha256"] = sha(p.read_bytes())
+        self.fx.write()
+        r, rep = self.fx.run_f0(self.fx.argv())
+        self.assertEqual(r.returncode, 3, r.stderr)
+        self.assertIn("the rerun result's row", rep["failed"]["f0m1.npz"])
+        self.assertEqual(rep["C-GATE"]["failed"], {})
+
     def test_a_release_failure_is_not_a_c_gate_failure(self):
         """A member the release checks fail is failed there, before C-GATE."""
         r1 = self.fx.rows[1]
@@ -390,13 +415,14 @@ class Readers(Base):
 
     def test_the_census_of_readers(self):
         """The readers of ``ensemble-class-verify/1`` reports in the tree, read-ban paths excluded. A new reader must
-        be added to this test with its own scoped-report case. Test files are not readers. The four class-verifier
+        be added to this test with its own scoped-report case. It searches the COMMITTED tree (HEAD), so a mutant
+        mirror, which holds only this package, gives the same answer. Test files are not readers. The four class-verifier
         modules WRITE the schema (each verify() builds its report) and read none; ensemble_copy_list.py is the one
         reader, and test_ensemble_copy_list_refuses_a_scoped_report runs it on a scoped report."""
-        p = subprocess.run(["git", "-C", str(REPO), "grep", "--untracked", "-l", "-F", "ensemble-class-verify/1", "--", "*.py",
+        p = subprocess.run(["git", "-C", str(REPO), "grep", "-l", "-F", "ensemble-class-verify/1", "HEAD", "--", "*.py",
                             "*.sh", ":!*s5p*", ":!*ibu-coverage-*", ":!*receipts-cov2d*", ":!*t2a*", ":!*regrade-*",
                             ":!*COV2D-*", ":!*/read-*", ":!*/reads/*", ":!*/test_*.py"], capture_output=True, text=True, check=True)
-        got = sorted(x.split("/ensemble-20261207/", 1)[-1] for x in p.stdout.split())
+        got = sorted(x.split("/ensemble-20261207/", 1)[-1] for x in p.stdout.split())   # HEAD:<path>, committed
         self.assertEqual(got, ["class-verifier-20261209/class_verify_f0.py",
                                "class-verifier-20261209/class_verify_fixfree.py",
                                "class-verifier-20261209/class_verify_roster139.py",

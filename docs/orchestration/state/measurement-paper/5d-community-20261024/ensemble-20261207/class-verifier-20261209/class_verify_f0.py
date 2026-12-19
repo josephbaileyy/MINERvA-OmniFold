@@ -31,9 +31,10 @@ the code set, exactly as its verify() does. What it adds:
   release reference; ``--f0-members`` (required, pinned) must list each one as product ``<m>.npz`` at the same
   reference, and gives the rows printed. ``full``: the roster is the release roster's whole class, and a BIND union
   short of it is REFUSED (C-COMPLETE); ``--f0-members`` is not taken.
-- G3, per member (C-GATE). After the release checks pass, with <m> the member's stem and ``d = out-gpu-<m>``: the
-  manifest's product is ``d/<m>.npz`` and its side ``d/ensemble-union/<m>.union.npz``; its done marker is directly
-  in ``d``; the input table's rerun is ``rerun-gpu-<m>.json``. The gate's product, side, done, sums, record and rerun
+- G3, per member (C-GATE). After the release checks pass, with <m> the member's stem: the manifest's product is
+  ``out-gpu-<m>/<m>.npz`` (the release (B) check already holds the product directly in its done marker's directory,
+  so that is ``out-gpu-<m>`` too) and the input table's rerun is ``rerun-gpu-<m>.json``. The side file's name is not
+  checked again: its bytes are bound by digest below. The gate's product, side, done, sums, record and rerun
   digests equal, field by field, the digests of the bytes the release checks opened (product_sha256, side_sha256,
   done_sha256, the marker's sha256sums_sha256, its run record's listed digest, rerun_sha256). A "-" in any of these
   six fails. tsv= is NOT consumed: it digests the gate's own one-row rerun-check manifest, not this class manifest.
@@ -68,7 +69,6 @@ import ensemble_class_verify as v  # noqa: E402
 Refused, Incomplete = v.Refused, v.Incomplete
 F0_CLASS = "closure and coverage (F0, 8,545)"
 POOL = "gpu"                                                     # f0_preverdict.POOL
-SIDE_SUFFIX = ".union.npz"                                       # f0_preverdict.SIDE_SUFFIX (ens_capture)
 NAME = r"[A-Za-z0-9_.-]+"                                        # f0_preverdict.NAME
 VALUE = r"(?:[0-9a-f]{64}|-)"
 FIELDS = ("product", "side", "record", "done", "sums", "rerun", "tsv")
@@ -214,13 +214,9 @@ def c_gate(root, row, entry, result, bind):
     m = member[:-len(".npz")]
     if bind is None:
         raise Incomplete(f"no gate BIND line names {m}")
-    d = f"out-{POOL}-{m}"
-    want = {"product": f"{d}/{member}", "side": f"{d}/{v.B_SIDE_DIR}/{m}{SIDE_SUFFIX}"}
-    for k, rel in want.items():
-        if row[k] != rel:
-            raise Incomplete(f"the manifest's {k} is {row[k]}, not the gate's {rel}")
-    if row["done"].rsplit("/", 1)[0] != d or row["done"].count("/") != 1:
-        raise Incomplete(f"the manifest's done marker {row['done']} is not directly in the gate's {d}")
+    want = f"out-{POOL}-{m}/{member}"                # R-MANIFEST's product; its directory is then the marker's
+    if row["product"] != want:
+        raise Incomplete(f"the manifest's product is {row['product']}, not the gate's {want}")
     if entry["rerun"] != f"rerun-{POOL}-{m}.json":
         raise Incomplete(f"the input table's rerun is {entry['rerun']}, not the gate's rerun-{POOL}-{m}.json")
     done = v.strict_json(v.load_hashed(root, row["done"], row["done_sha256"], "the done marker"), "the done marker")
