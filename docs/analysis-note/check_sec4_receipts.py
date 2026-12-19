@@ -3028,8 +3028,21 @@ def n12_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
 # here and compared with whitespace collapsed; each withdrawn form stays out. A4_TAG records are read with git show at
 # the evidence tag, with the file's blob id pinned, and fail closed if the tag is missing.
 A4_TAG = "evidence/prepublication-2026-08-20-0b329e8a"
-A4_TAG_BLOBS = {"2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md": "bea717d8787c165b5f062484c40982f8470f0b60"}
+A4_TAG_BLOBS = {"2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md": "bea717d8787c165b5f062484c40982f8470f0b60",
+                "nd-unfolding/ND_OMNIFOLD_RUN_LOG.md": "953a0c7fae22a5a40997d5a0f79f6087624e45d2"}
 A4_PINS = {  # item -> ((path, cited line, quoted text), ...); a path 'tag:<p>' is <p> at A4_TAG
+    # D03 (note accuracy, DIR-RULING-NOTE-ACCURACY-STANDING-OK-1219; the director's order "the check_sec4_receipts row
+    # binding 1.84 and 1.1"). Sec. 4.2's two descriptive marginal residuals rest on prose records only: the ROOT
+    # outputs (closure_3d_MEFHC_eavail_bump.root, closure_4d_q3bump.root) were never committed and no script output
+    # was saved. 1.84% is the 3D bottom-line closure's feature-bin residual in VALIDATION_LEDGER.md (commit 5f50ae915);
+    # 1.1% is the largest deviation from 1 of the per-q3-bin ratios of job 53925395 in ND_OMNIFOLD_RUN_LOG.md, removed
+    # from main by df2214873 and read here at A4_TAG (an ancestor of main) with its blob pinned.
+    "D03": (
+        ("VALIDATION_LEDGER.md", 1846, "`bottom_line_test.py --dim 3 --mode closure`: **PASS**. Feature-bin residual "
+                "is `1.8408%` vs injected `18.061%`, ratio `0.1019`."),
+        ("tag:nd-unfolding/ND_OMNIFOLD_RUN_LOG.md", 566, "**Injected-q3-shape closure PASSES**: per-q3-bin ratios "
+                "[1.007, 0.989, 1.005, 1.000, 1.000, 1.000, 1.000] track the injected mean factor 1.0142"),
+    ),
     "B4-1": (
         ("2d-unfolding/unfold_2d_omnifold_unbinned.py", 1200, "return 1.0 + amplitude * np.exp(-((pt_arr - pt0) / sigma) ** 2)"),
         ("2d-unfolding/unfold_2d_omnifold_unbinned.py", 1202, "safe = np.clip(pz_arr, 1e-6, None)"),
@@ -3206,6 +3219,21 @@ def _a4_kappa(d: dict, s: dict) -> bool:
     return len(k) == 1 and m == [k[0]]
 
 
+def _d03(d: dict, s: dict) -> bool:
+    """The printed 3D residual is the ledger's 3D feature-bin residual to two decimals, and the printed 4D bound is the
+    run log's largest per-q3-bin deviation from 1, in percent to one decimal."""
+    m = re.findall(r"`bottom_line_test\.py --dim 3 --mode closure`: \*\*PASS\*\*\. Feature-bin residual is `([0-9.]+)%`",
+                   d["VALIDATION_LEDGER.md"])
+    r = re.findall(r"per-q3-bin ratios \[([0-9., ]+)\] track the injected mean factor",
+                   d["tag:nd-unfolding/ND_OMNIFOLD_RUN_LOG.md"])
+    if len(m) != 1 or len(r) != 1:
+        return False
+    dev = max(abs(float(x) - 1.0) for x in r[0].split(","))
+    want = (f"${float(m[0]):.2f}\\%$ for available energy in the 3D result and at most ${100 * dev:.1f}\\%$ for "
+            "momentum transfer in the 4D result")
+    return text("sec4_closure.tex", s).count(want) == 1
+
+
 def _a4_gibuu(d: dict) -> bool:
     """B4-3: the failed truth is stage0c_gibuu, which the note prints as the GiBUU E_avail shape, not A7_gibuu."""
     return ('`worse = ["stage0c_gibuu"]`' in d["docs/orchestration/OUTCOME-20261109-ens1-stab-pass-bias-worse.md"]
@@ -3357,8 +3385,15 @@ AUDIT4_CLAIMS = (
      "primer_body.tex",
      "of their own uncertainty, in which the flux variations count equally.",
      lambda d, s: _a4_pins(d, "B4-21p")),
+    ("D03 sec4_closure: VALIDATION_LEDGER.md:1846; ND_OMNIFOLD_RUN_LOG.md:566 (at the evidence tag)",
+     "sec4_closure.tex",
+     "the added marginals leave small residuals, $1.84\\%$ for available energy in the 3D result and at most $1.1\\%$ "
+     "for momentum transfer in the 4D result (descriptive checks with no prespecified threshold)",
+     lambda d, s: _a4_pins(d, "D03") and _d03(d, s)),
 )
 AUDIT4_ABSENT = (
+    ("D03: the withdrawn form stays out: each added observable's marginal is recovered", "sec4_closure.tex",
+     "each added observable's marginal is recovered"),
     ("B4-1: the withdrawn form stays out: 1+0.1(p_\\parallel-5)", "records_noteapp_statmethods.tex", "1+0.1(p_\\parallel-5)"),
     ("B4-2: the withdrawn form stays out: at the median and \\fvval{ens1-max} at most", "records_noteapp_supplementary.tex", "at the median and \\fvval{ens1-max} at most"),
     ("B4-3: the withdrawn form stays out: no rule for weighing the closure trade-off", "appD_reproducibility.tex", "no rule for weighing the closure trade-off"),
@@ -4095,7 +4130,7 @@ READABILITY_CLAIMS = [
      _quadrant_max),
     ("Sec. 4.3 (E2): W within its recovery criterion, residual 0.180 of the injected feature against the limit 0.20 "
      "(closure_5d_w_bottom_line.json sha256 5141558b, primary_bottom_line, PASS)", "sec4_closure.tex",
-     "and $W$ within its criterion (residual 0.180 of the injected feature, limit 0.20).", _w_recovery),
+     "and $W$ meets its criterion (residual 0.180 of the injected feature, limit 0.20).", _w_recovery),
     ("Sec. 4.3 (E3): the sixteen cells meet the closure criterion, no mean residual beyond 3.6 standard errors (s5e "
      "assess_receipt 84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40, as Q12)", "sec4_closure.tex",
      "the sixteen cells meet the closure criterion (no mean residual beyond 3.6 standard errors) with the negative-weight "
@@ -4135,7 +4170,9 @@ BEN_DRAFT_WAIVED = {READABILITY_CLAIMS[i][0] for i in BEN_DRAFT_ROWS}
 BEN_MARKER = "\\textbf{\\color{red}{Left off here --bpn}}"
 BEN_MARKER_FILE = "sec2_datasets.tex"
 BEN_FREEZE_PINS = {
-    "sec_intro.tex": "a33e99bd65dc4e1a4a4179addac753a8eb0918ff4565b940bd66484ad5fed9fd",
+    # Re-pinned 2026-12-19 (Joseph's own edit, DECISION-20261219-joseph-intro17-wording.md): Sec. 1's closure-test
+    # sentence (line 17) replaced with his wording. Was a33e99bd...; sec2_datasets.tex and main_note.tex unchanged.
+    "sec_intro.tex": "dbc2fa7cb55f8bc4df76d87dc327480b43f724ffc1059ad5c60b79e2d0735e7c",
     # Re-pinned 2026-12-18 (Ben's review round: Ben 68f0720, Codex 2e52bc6/bcdd194/cbc965cf, Joseph's \\jrb replies;
     # Joseph approved integration 2026-12-15). Was f3bc2b9f (sec2) and 7da12fee (main_note).
     "sec2_datasets.tex": "734442efe18946f0d5948ff72747458b31e0cec3008513524515657490e42442",
@@ -4821,7 +4858,11 @@ CPUB_REL = "v2-20261130/eavail139/option-r/c-publish/manifest.tsv"
 # \fvval{trig-p} and \fvval{trig-z} (E1): fived16:nopl:f0, nopl:f0b, with:f0 and with:f0b each gain 2 sites. Sec. 6
 # prints \fvval{cr-QC-dpct} (F): fived16:with:cr#differences gains 1. 2514 + 9 = 2523, 239 rows
 # (build_manifest.py --strict). Was bdf32b34, 2514.
-CPUB_SHA = "5de94ee41c4eed4cc10a2d3c6ce5c07cf6a3da897c6af646ae83c37a00928738"
+# 2026-12-19 (note accuracy, DIR-RULING-NOTE-ACCURACY-STANDING-OK-1219): Sec. 4.2's marginal sentence now reads "the
+# added marginals leave small residuals, $1.84\%$ for available energy ...", so literal:17's sec4 anchor moves from
+# "available energy to $1.84\%$" to "$1.84\%$ for available energy". Same site count, 2523, 239 rows
+# (build_manifest.py --strict). Was 5de94ee4, 2523.
+CPUB_SHA = "d85a7142d78cf9ec884a851c9ee9b446fa8112bc982df3a8da4643a9dfaaa920"
 CPUB_NSITES = 2523
 CPUB_OVERRIDE = None  # the self-test plants an altered manifest text here
 
@@ -6865,6 +6906,8 @@ _A4_MUT = (  # (row index in AUDIT4_CLAIMS, old, new): one meaning change per bo
      "of their own uncertainty, in which the flux variations carry the constraint weights;"),
     (22, "of their own uncertainty, in which the flux variations count equally.",
      "of their own uncertainty, in which the flux variations carry the constraint weights."),
+    (23, "at most $1.1\\%$ for momentum transfer", "at most $1.0\\%$ for momentum transfer"),
+    (23, "(descriptive checks with no prespecified threshold)", "(checks with a prespecified threshold)"),
 )
 
 
@@ -6917,6 +6960,16 @@ def _audit4_self_test(base: dict[str, str]) -> tuple[int, bool]:
          lambda d: d.__setitem__("docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md",
                                  d["docs/orchestration/RECORD-20261005-s5p-joint-5d-inference-result.md"].replace("(kappa = 2;", "(kappa = 3;")),
          (19,)),
+        ("D03: the ledger's 3D residual 1.8508%",
+         lambda d: d.__setitem__("VALIDATION_LEDGER.md", d["VALIDATION_LEDGER.md"].replace("`1.8408%` vs injected `18.061%`",
+                                                                                          "`1.8508%` vs injected `18.061%`")),
+         (23,)),
+        ("D03: the run log's largest q3 deviation 0.979",
+         lambda d: d.__setitem__("tag:nd-unfolding/ND_OMNIFOLD_RUN_LOG.md", d["tag:nd-unfolding/ND_OMNIFOLD_RUN_LOG.md"].replace(
+             "[1.007, 0.989, 1.005,", "[1.007, 0.979, 1.005,")),
+         (23,)),
+        ("D03: the run log at the evidence tag has another blob",
+         lambda d: d.__setitem__("tag:nd-unfolding/ND_OMNIFOLD_RUN_LOG.md", ""), (23,)),
         ("B4-4/B4-13: the evidence tag's file has another blob",
          lambda d: d.__setitem__("tag:2d-unfolding/HANDOFF_bkg_negweight/bkg_negweight_state.md", ""), (2, 11)),
     ]
