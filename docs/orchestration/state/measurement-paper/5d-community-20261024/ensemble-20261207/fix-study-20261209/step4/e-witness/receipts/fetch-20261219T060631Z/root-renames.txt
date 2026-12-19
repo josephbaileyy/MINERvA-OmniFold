@@ -1,0 +1,10 @@
+e-witness-20261218/logs/compare.log -> e-witness-20261218/logs/compare.log.txt
+e-witness-20261218/logs/E1_-.env.log -> e-witness-20261218/logs/E1_-.env.log.txt
+e-witness-20261218/logs/E1_-.log -> e-witness-20261218/logs/E1_-.log.txt
+e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.env.log -> e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.env.log.txt
+e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.log -> e-witness-20261218/logs/fs4_T0B0_B_closure_nuwro.log.txt
+e-witness-20261218/logs/fs4_T0B0_C3_s800008.env.log -> e-witness-20261218/logs/fs4_T0B0_C3_s800008.env.log.txt
+e-witness-20261218/logs/fs4_T0B0_C3_s800008.log -> e-witness-20261218/logs/fs4_T0B0_C3_s800008.log.txt
+e-witness-20261218/logs/pre.log -> e-witness-20261218/logs/pre.log.txt
+e-witness-20261218-stage/slurm-63462610.out -> e-witness-20261218-stage/slurm-63462610.out.txt
+e-witness-20261218-stage/slurm-63462610.err -> e-witness-20261218-stage/slurm-63462610.err.txt

@@ -195,6 +195,70 @@ by `git rev-parse` in `job` itself as well as in the job script. Rule (director,
 
 The launch driver for steps 2–4 is `../launch/`. Rows 5–6 wait for the route or allocation (ruling (c)).
 
+## The pre-verdict gate (`f0_preverdict.py`; D02, 2026-12-19)
+
+The release class verifier's (B) path binds neither F0's definition nor its inputs and never opens the rerun result
+(D02, red test `a65ed7de`). Before any F0 class verdict, `f0_preverdict.py` checks each rows 1–4 member from the
+COMMITTED production receipts alone: the fetch (`fetch-run-20261218/`, `s.out` pinned by sha256) and the submit
+(`submit-run-20261218/`, pinned), plus an ANCHOR: a second, separately pinned fetch of the same PW (the 20261218
+legacy fetch) whose MANIFEST and the jobs' own end-of-job hash lines each bound digest must match. The members table
+must be the one the submit's login printed (its `table` line digest). Git objects are read through each pinned commit's
+own tree, with replace refs, inherited GIT_* variables and system or global config all off. No npz is opened and
+nothing on NERSC is read.
+
+    python3 -I -B f0_preverdict.py --fetch <fetch receipt dir> --expect-fetch-sha256 <sha> \
+        --submit <submit receipt dir> --expect-submit-sha256 <sha> \
+        --anchor-fetch <fetch receipt dir> --expect-anchor-sha256 <sha>
+
+The criteria are in its docstring (rev 3, after the CRITICAL delta read of `2189f870`: 9 BLOCKER, 5 MAJOR, all
+accepted; dispositions in `reads/preverdict-delta-2189f870-codex-school/DISPOSITIONS.txt`, residuals KNOWN_ISSUES row
+163. Rev 2 followed CRITICAL read 1 of `34aa201e`: `reads/preverdict-read1-34aa201e-codex-school/DISPOSITIONS.txt`).
+Run-level: R-FETCH, R-ROSTER (with job/plan.json rebuilt at M and matched to the submit's plan digest), R-DEPLOY,
+R-RUNREC. Per member: R-ANCHOR, R-JOB, R-STATUS, R-LOG, R-INPUT, R-MANIFEST, R-RERUNFILE, C-BIND, R-RUN, R-ARGV, R-CODE, R-PRODUCT,
+R-DONE. Then C-BIND-CLASS, one `BIND` line per member (grammar in the docstring), VERDICT and the
+`GATE-RESULT code= fetch= submit= anchor= bind= verdict=` line a consumer binds to (code = the gate file's own sha256). rc 0 PASS, 1 FAIL, 2 refused
+(also when M or a producer commit is not a commit object in the checkout, or the anchor is not a readable fetch of
+the submit's PW).
+
+C-BIND binds the rerun row, not bytes: saved = the roster reference = its `f0-references.tsv` row, and remade = the
+product's MANIFEST digest. Every array and the members are equal, meta is equal minus PER_RUN, a3 is empty, and
+path_content is exactly the writer's PATH_FIELDS, each present exactly when the member's writer argv names its option,
+at that argv path and the digest of the member's read of it.
+
+On the 20261218 receipts (anchor = the same fetch) these pass for 222/222 members: R-FETCH, R-ROSTER, R-DEPLOY,
+R-ANCHOR, R-JOB, R-STATUS, R-LOG,
+R-MANIFEST, R-RERUNFILE, C-BIND and C-BIND-CLASS. **R-RUNREC fails ("a legacy fetch"), and R-INPUT, R-RUN, R-ARGV,
+R-CODE, R-PRODUCT and R-DONE fail for all 222, "run record not in the fetch".** That fetch predates fetch_f0.sh (B),
+which prints each bound member's `RUN-*.done`, `RUN-*.SHA256SUMS` and `ensemble-union/RUN-*.json`, and the
+`== RUN RECORDS v2` line. The verdict is FAIL until a (B) fetch of the HELD PW is committed. R-RUN's module origins
+and producer_repo and the R-ARGV and R-CODE forms are PROVISIONAL until checked against those real records: the
+gate re-runs on them at the (B) fetch commit + 4 h (KNOWN_ISSUES row 163 (a), owner eav139).
+
+Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (156).
+- The real committed receipts: exactly the failures above.
+- GOOD, the positive control: the real fetch plus, for every member, the three run-record files built from the
+  PRODUCER's forms (the wrapper's record, the argv after the first `--`, code_guard's row holding the member's producer
+  group's whole code record from `f0-producers.json`, code_digests' exact key set at M, ens_capture.complete's and
+  origins_after's full records, finish_run's SHA256SUMS and done marker, and each job's stdout hash lines rewritten to
+  match), and the v2 line in fetch_f0.sh's
+  own words. It reaches VERDICT PASS 222/222.
+- One STOP test per read-1 finding, each editing ONE thing in GOOD and asserting the member fails exactly that
+  criterion: the last-`--` argv; an unbound guard (other reference, digest, producer, M); definition-139 digests in
+  the done marker, SHA256SUMS, side npz or product; failed input checks; path_content off the argv; mistyped JSON;
+  a missing or extra sacct step, a swapped pack, jobs.tsv and sbatch lines; status time and log form; the fetch and
+  submit parsers; the FILE grammar, a linked ensemble-union, the counters and totals, a 64 KiB record; GATE-RESULT.
+- One STOP test per delta-read finding (`DeltaRead`, 31 tests, and the split path cases in `RunRecordLine`), each
+  the report's own input where it gave one: a substitute guard map and wrapper map; a duplicated staged-dir name; a
+  coherent replacement against the anchor and against the job's own hashes; contradictory flags under a true pass; an
+  indented result and mistyped or infinite numbers; a plan or sbatch line not the rebuilt plan's; jobids.txt off its
+  MANIFEST row or reordered; the launcher's PW and bare tags; a replace ref, an inherited GIT_DIR, a symlink; a table
+  name outside the grammar.
+- Pins read from the sources: PATH_FIELDS, split_run_args, SIDE_DIR/SIDE_SUFFIX, finish_run's done keys and sums
+  form, code_guard's row keys, the wrappers' record keys, fetch_f0.sh's v2 line and name grammar.
+
+Mutants: `python3 -I mutants_f0_preverdict.py` (117, V1-V117; V45-V87 revert the rev-2 fixes and V88-V117 the rev-3
+fixes one by one; `--anchors` counts each anchor). Run in a copy with an ops slot; receipts under `mutant-runs/`.
+
 ## Tests
 
 `F0_REPO=<checkout> python3 -I test_f0_gates.py` (120; `F0_REPO` defaults to this checkout): the generator

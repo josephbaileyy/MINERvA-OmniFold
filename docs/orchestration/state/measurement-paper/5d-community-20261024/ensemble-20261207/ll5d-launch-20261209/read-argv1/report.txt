@@ -1,0 +1,19 @@
+VERDICT: FAIL
+
+1. `verify_ll5d_class.py:124`, `run_ll5d_launch.py:362,421,1268,1292`
+
+   BLOCKER
+
+   The verifier uses the plan’s embedded `fix_validation` copy. The driver uses the values from the SHA-pinned validation verdict and records those effective values in preflight. The driver accepts a missing or stale plan copy. With a stale copy, the verifier can reject genuine argv and accept argv built from the stale values. An in-memory probe reproduced both outcomes. README line 367 also misstates the driver’s source.
+
+2. **MAJOR** `verify_ll5d_class.py:291–305` — The verifier iterates `members` and ignores extra keys in `attempts`. A record with the correct member list and an extra attempt carrying wrong argv can PASS. Require the attempt keys to match the expected roster before checking each row.
+
+3. **MAJOR** `verify_ll5d_class.py:80–88,119–144`, `sbatch_ll5d.sh:73–82`, `run_ll5d_launch.py:940,1219,1237` — The shell checks interpreter identity by realpath, but the driver records `sys.executable` in argv. A different executable spelling that passes the shell guard can fail verification. The driver also resolves PW, wrapper, and producer paths, while the verifier constructs them lexically. A symlinked deploy can produce the same false rejection.
+
+4. **MAJOR** `verify_ll5d_class.py:91–108,126,236–255,281,436–444` — `CODE_FILES` supplies unique keys, and the verifier hashes the imported modules’ source paths. It checks the three digests in main, repeat, and each fetch’s first record. A standalone set-new preflight can omit or disagree on those digests and still PASS. Hashing source after import also leaves a gap between the bytes checked and the code loaded through cached bytecode or before a source change. README line 486 overstates the guarantee.
+
+5. **MINOR** `verify_ll5d_class.py:119–147,302–306,445–452` — With canonical paths, matching effective fix-validation values and interpreter spelling, and the two withheld functions taken as premises, the remaining argv construction matches both roles. It uses the task-local stat-reference path, the first record’s census path and SHA, the table’s producer commit, and `dry=False`. `refs` is unused by the reference-free branch. Exact equality catches changed definition, seed/item, class-route, and PW tokens in checked rows. The supplement uses its own PW and first record, so literal main-PW argv fails there. Successful replacement retains the original task’s failures in `supplement.main_failed`.
+
+6. **MINOR** `test_verify_ll5d_class.py:130–145,376–524`, `mutants_verify.py:113–135` — I expect **no `A-*` survivors**. All 21 anchors are unique and compile, and each has a corresponding assertion. `A-validation-checked-too` actually enables the builder for `rerun`, whose passing fixtures would fail. Coverage still misses divergence between the plan copy and the effective gate, extra attempts, standalone preflight digests, and a valid supplement with a census SHA different from the main fetch’s. The packet contains the 36-test receipt. The mutation results and real END inputs are absent, so the 4,873-row claim remains unverified here.
+
+7. **MINOR** `verify_ll5d_class.py:60,117–118,203`, `README.md:32,493–494` — The `validation` and `rerun` verdict checks retain their prior logic, but both now import the driver and read `sbatch_ll5d.sh` before the set-new gate. A missing or malformed script can therefore break those legacy invocations. The README inventory also omits `new`.
