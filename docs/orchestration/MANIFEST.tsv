@@ -38134,6 +38134,15 @@ docs/orchestration/state/measurement-paper/phase1/mp5/prep/prep_tests.out	tracke
 docs/orchestration/state/measurement-paper/phase1/mp5/prep/prep_tests.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/phase1/receipts/null-products-vs-archive.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-20261216.md	tracked	MACHINE	state-artifact	measurement-paper	20261216	generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/SCOPING.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/abstract-check.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/citations-check.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/citations.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/reads/read1-codex-school2/p01-filter.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/reads/read1-codex-school2/packet-manifest.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/reads/read1-codex-school2/prompt.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/reads/read1-codex-school2/report.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scoping-20261219/reads/read1-codex-school2/run.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-scoping/SCOPING.md	tracked	LIVE	state-artifact	measurement-scoping		open		route-only	no
 docs/orchestration/state/measurement-scoping/assigned-uncertainties/C-RESP-BINDING.md	tracked	LIVE	state-artifact	measurement-scoping		open		route-only	no
 docs/orchestration/state/measurement-scoping/assigned-uncertainties/C-RESP-SPEC.md	tracked	LIVE	state-artifact	measurement-scoping		open		route-only	no
