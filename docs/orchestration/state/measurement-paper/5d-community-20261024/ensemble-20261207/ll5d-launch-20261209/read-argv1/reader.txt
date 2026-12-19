@@ -1,0 +1,12 @@
+route: bash ~/director-tools/hub/outside_read.sh <pkt-argv2> <rec-argv1> -- <reader argv> (rc 0); p01-filter.txt + packet-manifest.txt are that run's record, unchanged
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+cli: OpenAI Codex v0.177.3
+model: gpt-6.2-sol
+effort: high
+sandbox: read-only
+packet: git archive of fbfabc6003997406f54f2c2b6f8c7e94162d43f8 (verify_ll5d_class.py, test_verify_ll5d_class.py, mutants_verify.py, README.md, run_ll5d_launch.py, sbatch_ll5d.sh) + git diff bd8710696..fbfabc60 + the D17 dry record at fbfabc60 + PROMPT.txt; 8 files, listed in packet-manifest.txt. WITHHELD whole by the P01 filter (director option (1)): make_launch_tables.py, pilot-20261208/run_pilot.py
+reader argv: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <pkt-argv2> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <out>/last.md "$(cat <pkt-argv2>/PROMPT.txt)" </dev/null
+start: 2026-12-19T02:10:22Z
+end: 2026-12-19T02:12:21Z
+tokens used: 99,336
+report: report.txt = last.md verbatim (3530 bytes); VERDICT FAIL (1 BLOCKER, 3 MAJOR); dispositions in ../README.md "Argv read 1"

@@ -30,7 +30,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins |
 | `test_ll5d_sparse.py` | a REAL sparse checkout of HEAD and of the PRODUCER, made the login's way: every BOUND file, every `sparse-required.txt` file and every `nd-unfolding/*.py` is in it, and it stays sparse (5 tests) |
 | `verify_ll5d_class.py` | the class verdict (`ensemble-ll5d-class/1`) of a production PW of set `validation` or `rerun`, read from its committed fetch: the gates `validation_pass` and `rerun_class_pass` bind it |
-| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256; each `--supplement` arm (31 tests) |
+| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256; each `--supplement` arm; set new's argv check (37 tests) |
 | `mutants_verify.py`, `mutants-verify.txt` | mutants of the verifier, run on a copy |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
@@ -364,7 +364,8 @@ old one:
   the run used (a7090100): `{"verdict": "PASS", "failed": 0}`. The verdict is
   `ll5d-launch-run-20261213/class-verdict.json` (646450be); `plan.json`'s `validation_pass` names it and carries its
   `fix_validation` (stat-1's done marker 65b99164 and fixval-check record c8d28f56, in RS5's PW), copied by script:
-  set new's main and repeat passes read the plan's copy (KNOWN_ISSUES 121). Commands, env and shas:
+  set new's main and repeat passes read the plan's copy (KNOWN_ISSUES 121) as returned by `validation_gate`, which the
+  preflight record keeps in its `gates`; the argv check reads it there ("Set new's argv check", read 1 BLOCKER 1). Commands, env and shas:
   `ll5d-launch-run-20261213/table-regen-receipt.txt`. `make_sparse_required.py` drops only that `fix_validation`
   subtree from the wrapper walk (scratch files, re-hashed by the purge gate; the director's sha GO 4cbcef21).
   `rerun_class_pass` stayed UNBOUND until the bullet below.
@@ -453,3 +454,96 @@ map RS5's validation recorded at its deploy `0f3aa74f` (4 files). arrays-a's `fi
   inverted; NOT_DEPLOYED emptied; one recorded digest flipped). `FC-negation-before-the-dir` is EQUIVALENT and retired:
   git's non-cone match lets the pattern naming the file decide whatever the order (both sets deploy the same 987 files).
 - **D01** (glob/listdir digests compared at run time, all of nd-unfolding/): `setnew-fixc/d01-glob-digests.txt` and KI 156.
+
+## Set new's argv check (DIR-RULING-LL5D-ARGV-1219; ens-build, 2026-12-19)
+
+The director's D01 question (12-19) found a gap. The fetch verifier never read an attempt row's `argv`, and the
+records carry no per-member definition or code sha (the code digest map is per task). So a member launched under
+another definition, seed or class would have been caught only indirectly, through its node-side checks. The ruling
+says the FINAL set-new class verdict, after the supplement of tasks 320, 364 and 751, must include this check, in
+both fetches. It does not block the supplement GO; it blocks declaring set new PASS.
+
+- **What it checks.** For set `new` only, every attempt row of every main and repeat record must satisfy two things.
+  Its `member` is the row's key, and its `argv` EQUALS the argv the driver built for that member:
+  `run_pilot.launch`'s `[*SRUN, --job-name, <member>, <python>, -B, *cmd]`, around `run_ll5d_launch.step_cmd` of the
+  member's TABLE row. The verifier imports and calls the driver's own `step_cmd` and `SRUN`, never a copy.
+- **Where the inputs come from.** The deploy is each fetch's own PW: `<PW>/deploy/wrapper`,
+  `<PW>/deploy/producer-<the table's producer_commit>` (sbatch_ll5d.sh's one producer worktree, checked against the
+  table by the preflight) and `<PW>/<role>/task-K/<member>`. The stat reference is
+  `<PW>/<role>/task-K/stat-reference/<the row's stat_reference>.json`. The census is
+  `<PW>/first/dir-census.json`, at the sha256 that fetch's first record's passing `first.dir_census` names. The fix
+  validation is the EFFECTIVE one: the fetch's preflight record's `gates.validation_pass.fix_validation`, which is
+  validation_gate's return from the plan-bound RS5 verdict. That is what the driver passes (run_ll5d_launch.py:1292)
+  and the preflight records (:1268). The plan's embedded copy is not used (read 1, BLOCKER 1). `<python>` is
+  `sbatch_ll5d.sh`'s one `PY=` line.
+- **What fails.** A row naming another definition, class route, truth, seed/item, member, roster, census, fix
+  validation, PW, role directory, interpreter or step launcher, a dry run, or a missing argv fails by name:
+  `<rel>: <member> did not run the argv the driver's step_cmd builds ...`. A first record with no passing census
+  at that path, or a preflight record with no `fix_validation` in its gates, also fails once at set level (`set new's argv check: ...`), and
+  every row with it. A record whose `attempts` are not exactly its `members` fails (read 1, MAJOR 2). A
+  `--supplement`'s rows are checked against the supplement's OWN PW, first record, census and preflight (failures
+  prefixed `supplement:`).
+- **The derivation code is the code that ran (the director, 12-19 (a)).** The re-derivation imports this
+  checkout's run_ll5d_launch.py (step_cmd, SRUN), make_launch_tables.py (writer_argv) and run_pilot.py (launch's
+  argv form). Each of the three must have the sha256 that the fetch's code digest map (`code_digests(wrapper)`,
+  run_ll5d_launch.py's CODE_FILES) names for it, in every set-new record and in that fetch's first and preflight records. A record
+  naming other bytes fails (`<rel>: its code digest map does not name this verifier's [...]`), and so do its rows'
+  argv. A first record naming other bytes fails at set level, and so does every row. So, within limit (3), the check shows
+  "launched as the step_cmd whose bytes the run's records name builds it", not merely "as this checkout builds it".
+- **Limits, stated.** (1) A step_cmd bug that was present at run time is not caught here: the check re-derives with
+  the very code that ran. The driver's own tests and its launch reads cover that code. (2) `sbatch_ll5d.sh` is not
+  in the code digest map. Its `PY` (the interpreter the argv names) is read from this checkout's copy. The job checks
+  its own bytes at start against the login's BOUND pins (`bound.sha256`, sbatch_ll5d.sh:46), but no fetch record
+  carries them. A changed `PY` would show as every row failing, never as a silent pass. (3) The derivation files are
+  hashed after they are imported, so the check binds the bytes on disk, not the code objects already loaded. The
+  verifier runs as `python3 -I -B` from a clean checkout, where those are the same.
+- **Scope.** Sets `validation` and `rerun` are not argv-checked. Their verdicts are bound in the plan
+  (`validation_pass`, `rerun_class_pass`) and carry the reference check per member.
+- **Real input (the premise, not just fixtures).** The revised verifier on the committed set-new END fetch
+  (`ll5d-launch-run-20261218/fetch-20261219T012157Z/s.out`, 85288f91), with the run's table (2d2492da) and plan
+  (9a920854), gives the same `FAIL` with 12 checks, all of tasks 320, 364 and 751, and NO argv failure. It covers all
+  4873 attempt rows (3900 main plus 973 repeat). With `DEFINITION` patched to 139, or another interpreter, all 4873
+  rows fail. So the check is not vacuous on the real records.
+- **Tests:** `test_verify_ll5d_class.py` adds 6 tests (the fifth: a record's, the first record's or the preflight's code map naming other bytes for each derivation file; the sixth: the step python is sbatch's one `PY=` line). The fixture's set-new rows record the argv the REAL driver
+  launches, from `step_cmd` and `run_pilot.launch` with Popen stubbed. There are 15 RED cases on one row, a row
+  naming another member, census and fix-validation refusals, and a set-new supplement that passes on its own PW and
+  fails when its rows name the main PW, or when its first record has no census. Every new case FAILS on the
+  verifier at main `bd871069` (21 failures, 1 error). Mutants: `mutants_verify.py` adds 25 `A-*` mutants (114 in all) and
+  re-anchors `V-sup-records-on-main-plan`. Results: the VM campaign at fbfabc60 (21 `A-*`, 110 mutants), BASELINE PASS,
+  killed 110 of 110 (`mutants-verify-argv-fbfabc60.txt`). The delta at 721b8b08 (the 4 `A-*` added after read 1 plus
+  the re-anchored `A-code-first-unbound`), BASELINE PASS, killed 5 of 5 (`mutants-verify-argv-delta-721b8b08.txt`).
+  `A-fixv-from-plan-copy` (the BLOCKER-1 revert) is also killed by the stale-copy RED subtest alone, checked on a copy.
+- **Argv read 1 (codex-school gpt-6.2-sol high, via outside_read.sh, `read-argv1/`), at fbfabc60: VERDICT FAIL.**
+  The packet withheld make_launch_tables.py and run_pilot.py whole (the P01 filter; director option (1)), with their
+  argv forms stated as premises. Dispositions:
+  1. BLOCKER, the fix validation came from the plan's embedded copy, not the driver's effective gate: **fixed.** It
+     is now read from the fetch's preflight record's gates. The fixture's plan copy is deliberately stale, so every
+     set-new PASS shows that copy is ignored. A row built from the stale copy fails, as does a preflight with no
+     fix_validation.
+  2. MAJOR, extra attempt keys were unchecked: **fixed.** The attempts must be exactly the record's members (test).
+  3. MAJOR, the interpreter spelling (sys.executable vs sbatch's realpath check) and lexical vs resolved PW paths
+     could falsely reject: **not changed, fails closed.** A mismatch fails the verdict and never passes a wrong row.
+     On the real END fetch every one of the 4873 rows matches (PY as spelled in sbatch, canonical /pscratch paths).
+  4. MAJOR, preflight digests were unbound, and source is hashed after import: **fixed in part.** The preflight
+     record's code map is now also required to name the derivation files (test). Hashing after import stays a stated
+     limit (3): the verifier runs as `python3 -I -B` from a clean checkout, and Python revalidates a .pyc against its
+     source.
+  5. MINOR, confirmation of the main path: no action.
+  6. MINOR, coverage: added a supplement whose census sha and fix validation differ from the main fetch's (PASS).
+     The reader expected no A-* survivor: none survived (110 of 110 at fbfabc60; the delta's A-code-pre-unbound,
+     A-extra-attempts-ok, A-sup-main-preflight, A-fixv-from-plan-copy and re-anchored A-code-first-unbound, 5 of 5
+     at 721b8b08).
+  7. MINOR, sets validation/rerun now read sbatch: **fixed.** Only set new reads sbatch_ll5d.sh and hashes code. The
+     module-level driver import stays: the driver sits beside the verifier in the package.
+- **Argv read 2, the one delta read under the cap (codex-school gpt-6.2-sol high, via outside_read.sh, `read-argv2/`),
+  at c47b6d9e: VERDICT PASS (no BLOCKER/MAJOR).** It verified dispositions 1, 2, 4, 6 and 7 and every delta mutant
+  kill, and found no delta-induced refusal of a genuine row or acceptance of a wrong one. Its five MINORs:
+  1. A truthy but malformed preflight `gates`/`validation_pass` raises `AttributeError`: **not changed.** The verdict
+     aborts with no PASS (fails closed); the driver writes that record itself.
+  2, 3. Confirmations (attempts, code maps, the supplement's own preflight; the differing supplement gate is synthetic).
+  4. No test pins that sets `validation`/`rerun` skip the sbatch read and code hashing: **not changed** (no verdict
+     depends on it; a set-new-only read that ran for them could only refuse).
+  5. README: the 12-14 `validation_pass` bullet and "What fails" still named the plan's copy, the code-binding
+     paragraph overstated what hashing after import shows, and the test summary said 5 tests for 6: **fixed** (this
+     revision; limit (3) added). No further read: the cap (1 full + 1 delta) is used.
+
