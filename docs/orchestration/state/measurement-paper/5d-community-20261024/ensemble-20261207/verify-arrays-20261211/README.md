@@ -1072,6 +1072,23 @@ change, a debug PW, an argv mismatch, and the script gates, as in arrays-a). The
 The f0 mode's are fs4-readout's: `tests/test_verify_guard_f0.py` (the guard: stub cases and the real chain end to end)
 and `tests/test_scripts_f0.py` (the login, sbatch, connect and fetch f0 code, cut from the shipped scripts).
 
+### F0 PR-2 mutation receipts (#2373, 2026-12-19)
+
+Runners `tests/mutants_verify_guard_f0.py` (harness mutants_verify_guard) and `tests/mutants_scripts_f0.py` (harness
+mutants_scripts_second_reader), run in FLEET slot 1 under the director's OK by runner sha:
+
+- Run 1 (`f0g-pr2-mut-1`, at 9918f4bf): STOP. The guard runner's baseline failed in its archive copy, because
+  RealCallee's fixture chain imports nd-unfolding/evw5d and reads nd-unfolding/ess_e (the runner now archives both).
+  The scripts runner killed 57/58; the survivor, login-jobids-empty-ok, is equivalent and is now declared in the
+  docstring.
+- Run 2 (`f0g-pr2-mut-2`, at 78628338): scripts 57/57. Guard 53/55, with two survivors, each now killed by a test
+  ported from the ll5d suite: f0-load-window-never-closes (test_ctypes_after_the_load_is_blocked_exit_4) and
+  f0-exit-not-recomputed (test_a_planted_guard_json_makes_the_exit_2).
+- Run 3 (`f0g-pr2-mut-3`, at ef2cfdd4): guard 55/55 and scripts 57/57, baselines 0/0 before and after:
+  `tests/mutants-f0-guard-results-20261219-ef2cfdd4.tsv` and `tests/mutants-f0-scripts-results-20261219-ef2cfdd4.tsv`.
+  The re-anchored sibling mutants below also ran (`--only`). Console:
+  `tests/mutants-f0-pr2-run3-console-20261219-ef2cfdd4.txt`.
+
 ## D01: the mutant runners' fleet-power mirror and baseline census (tier3-design, 2026-12-15)
 
 The director's D01 assigned this package's 7 runners to tier3-design, due 12-16. Their census rows are in
@@ -1098,6 +1115,25 @@ mutants_verify_guard (+ mutants_verify_guard_ll5d and mutants_verify_guard_secon
     and fetch-ll5d-refused;
   - mutants_verify_guard_second_reader: verify-mode-accepts-sr-args, now `a.mode in ("verify", "latredump")`.
 - `tests/test_d01_census.py`: 14 tests of the helper on planted repos and suites.
+- **F0 PR-2 sweep (#2373, 2026-12-19).** Every runner was put through `--check` at the PR head, and four did not apply:
+  - mutants_verify_guard_ll5d: f0_callee and f0_problem repeat ll5d text, so l5-load-window-never-closes,
+    l5-load-window-not-opened, l5-problem-escapes and l5-digest-of-nothing each found 2 sites. Their anchors now carry
+    ll5d-only context.
+  - mutants_latredump: the f0 PW clause moved Z-control-FT, CN-fetch-refuses-lat-pw and FT-refuses-lat-pw (each found 0).
+  - mutants_scripts_ll5d: fetch-class-files-dropped (0); it now drops the loop's ll5d line.
+  - mutants_verify_guard_second_reader: argv-kind-B found 2 from roster-139's 29051ef71 (12-18) on; it is now anchored
+    on `"--root", str(pw)`. The runner also archives nd-unfolding/writer_temp.py, which s5n_pseudo imports since #2371
+    (KI-117). Without it the baseline STOPs (run 3).
+  Each mutant keeps its meaning. At ef2cfdd4 the re-anchored ones gave: guard_ll5d 4/4, latredump 2/2 with
+  Z-control-FT surviving as a control, scripts_ll5d 1/1
+  (`tests/mutants-{verify_guard_ll5d,latredump,scripts_ll5d}-reanchor-results-20261219-ef2cfdd4.tsv`). The full
+  second_reader runner then ran at 60550c2c (run 4, `f0g-pr2-mut-4`): 63/65 killed, the 2 declared survivors
+  (argv-template-call-dropped, argv-values-call-dropped), 0 gaps, census Ran 43
+  (`tests/mutants-sr-guard-results-20261219-60550c2c.tsv`). That run also re-measures the second-reader mode over
+  roster-139's changes to the shared hook/call/run code (50f6240b to bd871069), which this runner could not run on
+  until this fix.
+- **`--check` at 60550c2c:** latredump 83, scripts_f0 57, scripts_ll5d 39, scripts_second_reader 20, scripts_verify 30,
+  verify_guard 163, verify_guard_f0 55, verify_guard_ll5d 54, verify_guard_second_reader 65 apply.
 - **`--check` at 93b0d63f:** latredump 83, scripts_ll5d 39, scripts_second_reader 20, scripts_verify 30,
   verify_guard 103, verify_guard_ll5d 53, verify_guard_second_reader 65 apply.
 - **Receipts** (ops GO, slot 1, 13:05–13:10Z, at 947256da), in `tests/d01-run1-947256da/`:
