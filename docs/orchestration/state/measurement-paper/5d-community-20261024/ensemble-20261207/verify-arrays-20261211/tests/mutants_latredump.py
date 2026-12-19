@@ -75,7 +75,7 @@ mut("Z-control-G", "# class_manifest_latredump.CLASS\n", "# class_manifest_latre
 mut("Z-control-L", "  SRARGS=(latredump); JN=${J}_lat\n", "  SRARGS=(latredump); JN=${J}_lat  # control\n", target="L")
 mut("Z-control-SB", "  GARGS=(--mode latredump)\n", "  GARGS=(--mode latredump)  # control\n", target="SB")
 mut("Z-control-CN", "into a NEW verify-<UTC>/ of it)\n", "into a NEW verify-<UTC>/ of it) (control)\n", target="CN")
-mut("Z-control-FT", 'run-3 latredump PW name: $2"; exit 2; }\n', 'run-3 latredump PW name: $2"; exit 2; }  # control\n',
+mut("Z-control-FT", 'F0 submit PW name: $2"; exit 2; }\n', 'F0 submit PW name: $2"; exit 2; }  # control\n',
     target="FT")
 
 
@@ -189,8 +189,9 @@ mut("CN-usage-unchecked", '[ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --chec
     'true || { echo "REFUSED: usage: <sha> <token> latredump')
 mut("CN-pw-name-other", "M=$4; CLS=laterals; PWN=ensemble-latredump-20261210b;", "M=$4; CLS=laterals; PWN=ensemble-latredump-20261210a;")
 mut("CN-login-mode-verify", "bash -s $M latredump $CLS $PWN", "bash -s $M verify $CLS $PWN")
-mut("CN-fetch-refuses-lat-pw", ' || "$PWN" = ensemble-latredump-20261210b ]]', " ]]")
-mut("FT-refuses-lat-pw", " || $2 = ensemble-latredump-20261210b ]]", " ]]")
+mut("CN-fetch-refuses-lat-pw", ' || "$PWN" = ensemble-latredump-20261210b || "$PWN" =~ ^eav139-f0-submit-',
+    ' || "$PWN" =~ ^eav139-f0-submit-')   # F0 PR-2 added the f0 clause after it
+mut("FT-refuses-lat-pw", " || $2 = ensemble-latredump-20261210b || $2 =~ ^eav139-f0-submit-", " || $2 =~ ^eav139-f0-submit-")
 
 EXPECTED_SURVIVORS: dict = {
     "H-json-object-check-dropped": "equivalent: a pinned record, table or run.json that is not an object fails its first "

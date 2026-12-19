@@ -1,0 +1,9 @@
+baseline head=b3fca6328fd09753da7b7a390d49c832d55ada33 rc=0 failed=[] seconds=48.1
+baseline census: clone (78, []), live (78, [])
+baseline test_reprice_t0_full rc=0 failed=[] seconds=13.7
+BASELINE PASS
+fpartial	KILLED	rc=1 by=test_a_partial_file_anywhere_under_out_stops_before_the_tar,test_every_partial_file_is_counted seconds=45.7	fetch_t0.sh: a leftover .partial-* file fetched without a STOP
+fpartialfind	KILLED	rc=1 by=test_a_failed_find_stops seconds=45.7	fetch_t0.sh: a failed find over OUT taken as no partial file
+fpartialname	KILLED	rc=1 by=test_a_partial_file_anywhere_under_out_stops_before_the_tar seconds=45.8	fetch_t0.sh: only .partial-*.npz names counted (another suffix missed)
+fpartialone	KILLED	rc=1 by=test_a_linked_file_is_left_out,test_a_partial_file_anywhere_under_out_stops_before_the_tar,test_every_partial_file_is_counted,test_no_partial_file_is_reported_as_zero,test_tar_rc_is_tars_own,test_the_fixed_list_is_tarred_and_counted seconds=46.0	fetch_t0.sh: the count off by one (a single partial file passes)
+mutants: 4 killed, 0 survived, 0 invalid, 0 undone, of 4

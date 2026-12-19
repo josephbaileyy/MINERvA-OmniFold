@@ -1,0 +1,58 @@
+EW witness, job 63462610: reconciliation of read1 and read2 (tier3-design, 2026-12-19)
+
+Authority. This file is the requester's reconciliation, not a ruling. The package "CANNOT AUTHORIZE: a binding. The
+compute-director accepts or rejects the witness." The director rules at this PR's head (director message 06:2xZ).
+
+Sources (all committed beside this file, and on the receipt branch):
+- Fetch receipt: receipts/fetch-20261219T060631Z/ (commit c1154b44, committed before it was read).
+- read1: reads/read1-codex-school-compare-20261219/ (codex-school, gpt-6.2-sol, effort high, rc 0).
+- read2, the one delta read the cap allows: reads/read2-codex-school-compare-delta-20261219/ (same account, model and effort, rc 0).
+- Both sends went through outside_read.sh with a P01-FILTER PASS line. The same six files were withheld whole from
+  both packets, with the director's approval: README.md, pins.json, window-relayed.txt (protected marker) and the three
+  argv0 files (binary).
+
+The criterion, erratum 3 (STEP4-T1-INTERFACE-SPEC-ERRATUM-3.md), verbatim:
+  :56  **The compare:** the bound one (Q2's closed list plus ruling B's two timing keys), with arrays compared bit for bit.
+  :84  - All three are bit-equal: this erratum is offered for binding, and the measured premise below is filled in.
+
+The verdict lines, verbatim:
+  read1  report.txt:1  VERDICT: DOES NOT SUPPORT
+  read2  report.txt:1  VERDICT: SUPPORTS
+
+Why the two differ:
+- read1's check 3 (read1 prompt.md) asked whether each witness product's whole-file sha256 equals its reference's. That
+  check came from the requester's prompt, not from erratum 3, which names the bound compare (:56).
+- read1's blocker rests on that check: "Whole-product identity fails the receipt's own digest test for all three pairs.
+  The reported equality is for the arrays and metadata covered by the comparator." The same report records the comparator
+  result as equal ("arrays_differ": [], "meta_differ": [] on each row) and passes the comparator's method (check 7 PASS).
+- read2 was asked against :56 and :84 quoted verbatim, plus an adversarial question (D2). It returned SUPPORTS with
+  "Blocker: None for the scoped verdict."
+- The two reports do not disagree on any recorded fact. Both report the three whole-file digest pairs differing
+  (compare.json:65-67, :121-123, :176-178), and both report the bound compare equal on all three rows.
+
+What read2 adds on read1's open points:
+- C3 thread count (read1 check 5: CANNOT TELL). read2 D3 PASS: "C3 ran with 32 threads configured, within the stated node
+  class". read2 verified the pinned runner's line itself (s5n_pseudo.py:378 at ce85acbe, sha256 8981f97b... equal to the C3
+  entry in pre.json), the lane snapshot (no SLURM_CPUS_PER_TASK; SRUN_CPUS_PER_TASK=128 at lane-env.txt:159), and that no
+  packet file shows C3 reading SRUN_CPUS_PER_TASK.
+- read1's five other points: read2 D4 judges none of them a blocker under :84 ((a) setup-script "No such file" lines,
+  (b) the fs4 subtree excluded, (c) products not fetched, (d) E1 .pfb.json outside the compare, (e) user-site differs).
+- Adversarial (D2): PASS for the numerical comparison, CANNOT TELL which excluded contents differed. Without the six
+  .npz files and the E1 sidecar, the reader cannot tell what differs in the excluded fs4 subtree, the sidecar, or the
+  archive framing.
+
+Limits to state with any acceptance (read2 "Limits", with read1's points):
+- Scope: the three comparisons at the recorded node class (one gpu_debug node, AMD EPYC 7763, nproc=128, 3 of 4 lanes at
+  32 threads), library configuration and per-row reference code (t0 rows at ce85acbe, E1 at 2741a8b0). Not the T0 fix,
+  which is left to the T0 rerun's smoke (erratum 3; README "Does not test the T0 fix").
+- Thread count and launch layout are configured values. No process-level thread or affinity measurement exists.
+- The witness products were not fetched, so the compare cannot be replayed independently. The job recorded the compare
+  and the product digests (W/SHA256SUMS:32-35) before the fetch.
+- Excluded contents are unverified: the fs4 subtree (install_calls, refine_fits, opened), slurm ids, timing keys, and
+  code_sha256. Code identity is checked separately by the pre step (pre.json step 3: 11 E1, 12 closure and 10 C3 entries).
+- The E1 .pfb.json sidecar is outside the compare.
+- Preflight verified the 13 E1 edges files. The other input inventory (bank, detector directories) is record-only.
+- Each row's setup log has two "No such file or directory" lines for setup scripts. The rows exited 0.
+
+Not claimed here: no binding, no filling-in of erratum 3's measured premise, no T1 node-class decision. Those are the
+compute-director's (erratum 3 :84-90).

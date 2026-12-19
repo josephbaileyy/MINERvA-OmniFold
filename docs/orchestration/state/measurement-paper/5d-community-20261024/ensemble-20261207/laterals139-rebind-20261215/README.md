@@ -85,7 +85,7 @@ caffeinate), so it is not used.
 | file | what |
 |---|---|
 | `connect_rebind.sh` | `connect_arrays_a.sh` with only the modes, scripts, pins, PW names, OUT root and blinding rows changed. `connect-vs-arrays-a.diff` is the whole difference (a test regenerates it). Generator: `mk_connect.py`. |
-| `login_rebind.sh` | glue plus `verify-arrays-20261211/login_verify.sh` lines 56–100, 257–275 (VDIR→PW), 301–319 and 325–376, all VERBATIM (generator `mk_login.py`; a test compares them). Its `SB=(…)` line is `login_arrays_a.sh:279` verbatim; it asks for `-q debug` and reads back `debug` or `gpu_debug`. |
+| `login_rebind.sh` | glue plus `verify-arrays-20261211/login_verify.sh` lines 56–100, 257–275 (VDIR→PW), 302–320 and 326–377 (one more BOUND line above them since the roster-139 verify rev), all VERBATIM (generator `mk_login.py`; a test compares them). Its `SB=(…)` line is `login_arrays_a.sh:279` verbatim; it asks for `-q debug` and reads back `debug` or `gpu_debug`. |
 | `sbatch_rebind.sh` | the job: its own scontrol record (exactly one, each checked key exactly once) must show JobId this job, Account m3246_g, QOS **exactly** debug or gpu_debug, NumNodes 1 or 1-1, TresPerNode gres/gpu:4 and AllocTRES with exactly one gres/gpu=4. These fields come from real records: arrays-a's debug job 62989600 (`arrays-a-run-20261211/fetch-20261211T024754Z/s.out` lines 5 and 101). The clone must be clean at M; the bound blobs must match; the interpreter must be 3.11 and import numpy under an empty environment |
 | `rebind_139.py` | the driver: preflight (login) and run (job) |
 | `fetch_rebind.sh` | read-only: sacct, the logs, run.json, SHA256SUMS, records and per-endpoint tool output; each npz is listed by digest only |

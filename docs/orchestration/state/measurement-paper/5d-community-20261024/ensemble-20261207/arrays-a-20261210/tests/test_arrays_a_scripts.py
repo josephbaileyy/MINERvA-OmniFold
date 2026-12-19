@@ -226,8 +226,11 @@ class Pins(unittest.TestCase):
         self.assertEqual(mt.LAT139_PRODUCER, cresp)
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = periods139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
                          [mt.PER139_PRODUCER])
-        # default, seeds, cresp135, setA, cresp139, setA139, laterals139, periods139
-        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 8)
+        # seeds139 at the seeds' producer (C-SAMECODE binds seeds135's executed set; DIR-RULING-SEEDS135-RUN-1218)
+        self.assertEqual(re.findall(r'^if \[ "\$CLS" = seeds139 \]; then PRODUCER=([0-9a-f]{40}); fi$', text, flags=re.M),
+                         [seeds])
+        # default, seeds, cresp135, setA, cresp139, setA139, laterals139, periods139, seeds139
+        self.assertEqual(len(re.findall(r"PRODUCER=", text)), 9)
 
     def test_the_login_names_the_setA_tables_producer_and_its_tag(self):
         """setA (LANE 2) runs at P'', its table's producer_commit, which only the protected tag reaches: the login names
@@ -468,6 +471,24 @@ exit ${{T_DRV:-0}}''')
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
                 [drv] = self.driver_calls()
                 self.assertIn(f"--pass {which} --class setA139 --pw {prod} ", drv)
+
+    def test_the_seeds139_class_runs_every_pass(self):
+        """seeds139 (DIR-RULING-SEEDS135-RUN-1218): the job script takes seeds139 in every pass (read 1 of the seeds139
+        package, MINOR 8: SD139-sb-class-dropped had no JobScript case)"""
+        dbg = self.make_pw("ensemble-debug-arraysa-seeds139-20261210T120000Z", marker=True)
+        prod = self.make_pw("ensemble-arraysa-seeds139-20261210T120000Z")
+        r = self.go(dbg, M, "seeds139", "debug", "T:" + "1" * 64)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        [drv] = self.driver_calls()
+        self.assertIn(f"--pass debug --class seeds139 --pw {dbg} ", drv)
+        for which in ("first", "main", "repeat"):
+            with self.subTest(which=which):
+                self.log.unlink(missing_ok=True)
+                r = self.go(prod, M, "seeds139", which, "T:" + "1" * 64, "P:" + "2" * 64, "R:" + "3" * 64,
+                            SLURM_ARRAY_TASK_ID="0")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                [drv] = self.driver_calls()
+                self.assertIn(f"--pass {which} --class seeds139 --pw {prod} ", drv)
 
     def test_inherited_python_variables_are_cleared_before_the_setup(self):
         """97cc04d2 (read 1, #9): the six PYTHON* variables never reach the setup or a member from the submitter."""
@@ -1058,6 +1079,30 @@ exec {sys.executable} "$@"''')
         self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [SETA_PRODUCER])
         self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
 
+    def test_the_seeds139_class_debug_runs_its_committed_table_as_s39(self):
+        """seeds139 (DIR-RULING-SEEDS135-RUN-1218; LANDED 2026-12-19 from the seeds135 re-fetch at main 744d1fd7): the
+        seeds' producer M', with no tag; its COMMITTED table (in SHA256SUMS, so the login copies it) runs the smoke as
+        ensarradbg_s39, never as the seeds' ensarradbg_see"""
+        cls, tn = "seeds139", "arrays-a-seeds139.json"
+        seeds = json.loads((PKG_DIR / "tables" / "arrays-a-seeds.json").read_text())["producer_commit"]
+        self.assertEqual(re.findall(r'^if \[ "\$CLS" = seeds139 \]; then PRODUCER=([0-9a-f]{40}); fi$',
+                                    self.script.read_text(), flags=re.M), [seeds])
+        tsha = sha((PKG_DIR / "tables" / tn).read_bytes())
+        self.assertEqual(json.loads((PKG_DIR / "tables" / tn).read_text())["producer_commit"], seeds)
+        self.assertIn(f"{tsha}  {tn}\n", (PKG_DIR / "tables" / "SHA256SUMS").read_text())
+        r = self.go(M, "debug", cls)
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        self.assertNotIn("copy the class table", r.stdout)
+        calls = self.calls().splitlines()
+        self.assertFalse(any("refs/tags/" in l for l in calls))
+        self.assertEqual([l.split()[-1] for l in calls if " worktree add " in l], [seeds])
+        [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
+        [sb] = self.sbatches()
+        self.assertIn("-q debug -t 00:30:00 -J ensarradbg_s39", sb)
+        self.assertNotIn("ensarradbg_see", sb)
+        self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertTrue(ra.smoke_submit_line_ok(sb, pw, {"deploy_commit": M, "table": {"sha256": tsha}}, cls))
+
     def test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once(self):
         sums_rel = f"{PKG}/tables/SHA256SUMS"
         lines = self.script.read_text().splitlines(keepends=True)
@@ -1134,8 +1179,8 @@ exec {sys.executable} "$@"''')
         cases = {
             "M": ("STOP M is not 40 hex", ("abc", "debug", CLS), {}),
             "mode": ("STOP mode must be debug or submit", (M, "fetch", CLS), {}),
-            "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139 or "
-                      "periods139", (M, "debug", "spectators"), {}),
+            "class": ("STOP class must be universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, "
+                      "periods139 or seeds139", (M, "debug", "spectators"), {}),
             "debug with a receipt": ("STOP usage: <M> debug <class>", (M, "debug", CLS, rec), {}),
             "submit without one": ("STOP usage: <M> submit", (M, "submit", CLS), {}),
             "a receipt outside a debug PW": ("STOP the receipt is not", (M, "submit", CLS, rec.replace("ensemble-debug-arraysa", "ensemble-arraysa")), {}),
@@ -1348,7 +1393,8 @@ exec {sys.executable} "$@"''')
                                 "ensarra_rep_c39", "ensarradbg_a39", "ensarra_first_a39", "ensarra_main_a39",
                                 "ensarra_rep_a39", "ensarradbg_l39", "ensarra_first_l39", "ensarra_main_l39",
                                 "ensarra_rep_l39", "ensarradbg_p39", "ensarra_first_p39", "ensarra_main_p39",
-                                "ensarra_rep_p39"})
+                                "ensarra_rep_p39", "ensarradbg_s39", "ensarra_first_s39", "ensarra_main_s39",
+                                "ensarra_rep_s39"})
         self.assertEqual({n for n in ours if re.fullmatch(pat, n)}, ours)
         foreign = {"enspilot_main", "ensrepilot_main", "latredump", "cov2d", "cov2d_writer", "ensll5d_rerun_main",
                    "ensll5ddbg_rerun", "eav139_b2prd", "eav139_b2pil", "ensarra", "ensarra_main", "ensarra_main_un",
@@ -1765,18 +1811,25 @@ class Fetch(unittest.TestCase):
         self.assertIn("== FILE debug/debug-run.json sha256=", r.stdout)
 
     def test_only_a_setA_production_pw_dumps_its_member_records(self):
-        """read 2 of setA139 (MINOR: the SA139-ft-mrec mutants survived Fetch): a setA production PW dumps each main
-        member's done marker, SHA256SUMS and run.json (make_arrays_a_tables.setA_validation reads them); a setA139, a
-        seeds or a setA smoke PW holding the same files does not"""
+        """read 2 of setA139 (MINOR: the SA139-ft-mrec mutants survived Fetch): a setA or (seeds139's package,
+        DIR-RULING-SEEDS135-FETCH-B-1218) a seeds production PW dumps each main member's done marker, SHA256SUMS and
+        run.json (make_arrays_a_tables.setA_validation / seeds_validation read them); a setA139, a seeds139 or a setA
+        or seeds smoke PW holding the same files does not"""
         recs = ("main/task-0/data_b1_j101/ensemble_data.done", "main/task-0/data_b1_j101/SHA256SUMS",
                 "main/task-0/data_b1_j101/run.json")
-        for name, dumps in (("ensemble-arraysa-setA-20261210T120000Z", True),
-                            ("ensemble-arraysa-setA139-20261210T120000Z", False),
-                            ("ensemble-arraysa-seeds-20261210T120000Z", False),
-                            ("ensemble-debug-arraysa-setA-20261210T120000Z", False)):
+        # read 1 of the seeds139 package, MINOR 7: a production-named PW holding the debug marker dumps none either
+        for name, dumps, marker in (("ensemble-arraysa-setA-20261210T120000Z", True, False),
+                                    ("ensemble-arraysa-setA139-20261210T120000Z", False, False),
+                                    ("ensemble-arraysa-seeds-20261210T120000Z", True, False),
+                                    ("ensemble-arraysa-seeds-20261210T130000Z", False, True),
+                                    ("ensemble-arraysa-seeds139-20261210T120000Z", False, False),
+                                    ("ensemble-debug-arraysa-seeds-20261210T120000Z", False, False),
+                                    ("ensemble-debug-arraysa-setA-20261210T120000Z", False, False)):
             with self.subTest(name):
                 pw = self.d / "ps" / name
                 (pw / "main/task-0").mkdir(parents=True)
+                if marker:
+                    (pw / "ENS-DEBUG-PW.json").write_text("{}\n")
                 (pw / "main.jobid").write_text("102\n")
                 (pw / "main/task-0/arrays-run.json").write_text(json.dumps({"attempts": {"data_b1_j101": {"verdict": "PASS"}}}))
                 for rel in recs:

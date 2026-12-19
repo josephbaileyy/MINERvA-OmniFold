@@ -368,5 +368,64 @@ class DriverEquivalence(unittest.TestCase):
         self.assertFalse(np.array_equal(with_override, ref))  # the override reaches the result
 
 
+
+class WriterTemp(unittest.TestCase):
+    """KI-171: write_product's temp is writer_temp's "<product>.partial-<pid>" (no .npz suffix), written through a
+    file handle, so no reader's *.npz glob (e.g. re1_2d.sbatch's nominal_s*.npz) can select an in-flight temp.
+    Needs only numpy: re1_2d imports ROOT lazily (load_modules), so this class runs where PyROOT is absent."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib
+        cls.R = importlib.import_module("re1_2d")
+
+    def test_temp_spelling_is_writer_temps(self):
+        sys.path.insert(0, str(REPO / "nd-unfolding"))
+        from writer_temp import is_writer_temp, temp_name
+        tmp = self.R._temp_name(Path("/d/nominal_s3.npz"), 4242)
+        self.assertEqual(tmp, temp_name(Path("/d/nominal_s3.npz"), 4242))
+        self.assertEqual(tmp.name, "nominal_s3.npz.partial-4242")
+        self.assertTrue(is_writer_temp(tmp))
+
+    def test_no_npz_named_file_while_writing(self):
+        R, seen = self.R, []
+        real = R.np.savez_compressed
+
+        def spy(fh, **kw):
+            seen.append((Path(fh.name).name, sorted(p.name for p in Path(fh.name).parent.glob("*.npz"))))
+            return real(fh, **kw)
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "nominal_s3.npz"
+            R.np.savez_compressed = spy
+            try:
+                self.assertEqual(R.write_product(out, {"x": np.arange(3.0)}, {"k": 1}), 0)
+            finally:
+                R.np.savez_compressed = real
+            self.assertEqual(seen, [(f"nominal_s3.npz.partial-{os.getpid()}", [])])
+            self.assertEqual(sorted(p.name for p in Path(td).iterdir()), ["nominal_s3.npz"])
+            with np.load(out) as z:
+                self.assertEqual(z["x"].tolist(), [0.0, 1.0, 2.0])
+                self.assertEqual(json.loads(str(z["meta"])), {"k": 1})
+
+    def test_first_product_is_kept_and_the_temp_removed(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "a.npz"
+            self.assertEqual(self.R.write_product(out, {"x": np.zeros(2)}, {}), 0)
+            before = out.read_bytes()
+            self.assertEqual(self.R.write_product(out, {"x": np.ones(2)}, {}), 3)
+            self.assertEqual(out.read_bytes(), before)
+            self.assertEqual(sorted(p.name for p in Path(td).iterdir()), ["a.npz"])
+
+    def test_writer_source_has_no_old_spelling(self):
+        import ast
+        source = (RE1 / "re1_2d.py").read_text()
+        writer = next(node for node in ast.parse(source).body
+                      if isinstance(node, ast.FunctionDef) and node.name == "write_product")
+        text = ast.get_source_segment(source, writer)
+        self.assertIn("tmp = _temp_name(out, os.getpid())", text)
+        self.assertIn('with open(tmp, "wb") as fh:', text)
+        self.assertNotIn('f".partial-', text)
+
+
 if __name__ == "__main__":
     unittest.main()

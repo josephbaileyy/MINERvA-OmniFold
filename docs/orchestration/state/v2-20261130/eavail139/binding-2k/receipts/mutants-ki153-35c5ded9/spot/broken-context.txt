@@ -1,0 +1,15 @@
+--- line 23
+  File "/tmp/k2-spot-h04bt0d6/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/test_connect_2k.py", line 562, in test_committed_connect_is_the_derivation
+    self.assertEqual(rc, 0)
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_gate_binds_checks_the_launchers_long_forms (test_connect_2k.TestDerivation.test_gate_binds_checks_the_launchers_long_forms)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/k2-spot-h04bt0d6/clone/docs/orchestration/state/v2-20261130/eavail139/binding-2k/test_connect_2k.py", line 372, in test_gate_binds_checks_the_launchers_long_forms
+    self.assertEqual(ok.returncode, 0, ok.stderr)
+AssertionError: 1 != 0 :   File "<string>", line 16
+    sys.exit("the launcher has no single #SBATCH --nodes=<n> line")
+IndentationError: unexpected indent
+

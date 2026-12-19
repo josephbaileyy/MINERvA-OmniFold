@@ -6,12 +6,16 @@ of the launcher's E6-E8 and of the order 3 receipt checks behind config-139.json
 
 Each run makes ONE `git clone --shared` of this checkout's HEAD into a temporary directory, sparse to the paths the
 tests read (the source tree is never written; a test that needs a missing file fails the control). Each mutant is
-applied to that clone's copy of its file (the connect harness generates its connect from that file, so a mutated block
-reaches the connect under test), the named test's CLASS runs there through a unittest result class that records every
-test's outcome, and the file is restored. A mutant counts as killed only if:
+applied to that clone's copy of its file (the connect harness generates its connect from that file in both
+config-139.json states: its setUpModule commits the render whenever it differs from the committed connect, KNOWN_ISSUES
+153 item (5). So a mutated block reaches the connect under test), the named test's CLASS runs there through a
+unittest result class that records every test's outcome, and the file is restored. A mutant counts as killed only if:
 - its anchor occurs exactly once in its target file (and the mutated .py file compiles);
 - its NAMED test reports FAIL (an assertion), not merely some test;
-- no test reports ERROR and no line starts with a broken-class name.
+- no test reports ERROR and no line starts with a broken-class name whose traceback's nearest frame is the mutated
+  file itself or names no file (KNOWN_ISSUES 153 item (5): the rendered connect's embedded python, File "<string>",
+  is the connect under test, and its errors are behaviour a test asserts on). A self-check before the baselines
+  proves the narrowed rule on real python errors: make_connect_2k.py broken in its own code stays INVALID.
 The BASELINE (the unmutated clone) must pass every test of each test file first; the one allowed SKIP is the
 committed-connect check while config-139.json is not committed.
 
@@ -37,6 +41,7 @@ SPARSE = [f"{E}/", "docs/orchestration/state/measurement-paper/5d-community-2026
           "docs/orchestration/fleet-power/", "docs/orchestration/fleet-hosts.txt"]
 BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b",
                     re.M)
+FRAME = re.compile(r'File "([^"]+)", line \d+')
 TARGETS = {"connect": ("make_connect_2k.py", "test_connect_2k.py"),
            "prep": ("make_prep139.py", "test_binding_2k.py"),
            "prep_sh": ("sbatch_pvl_prep139.sh", "test_binding_2k.py"),
@@ -339,6 +344,61 @@ def run(cdir, test, res, only=None):
     return p.returncode, out, r
 
 
+def broken(output, src):
+    """The first broken-class line whose traceback's nearest frame is the mutated file `src` or names no file (fail
+    closed); a frame naming any OTHER file (the rendered connect's embedded python, "<string>"/"<stdin>") clears it.
+    A new traceback or unittest section starts with no frame. KI-153 (5): DERIVE_DROPS_A_KEPT_LINE, spot 12-18 22:53Z."""
+    last = None
+    for line in output.splitlines():
+        if line.startswith(("Traceback (most recent call last)", "=====", "-----")):
+            last = None
+        f = FRAME.findall(line)
+        if f:
+            last = f[-1]
+        b = BROKEN.match(line)
+        if b and (last is None or Path(last).name == Path(src).name):
+            return b.group(0)
+    return None
+
+
+def classify(rc, output, res, target, src):
+    b = broken(output, src)
+    fails = sorted(k for k, x in res.items() if x == "FAIL")
+    errors = sorted(k for k, x in res.items() if x == "ERROR")
+    if rc == 0:
+        return "SURVIVED", "every test passed"
+    if b:
+        return "INVALID", f"the output names {b}"
+    if errors:
+        return "INVALID", f"ERROR in {errors[:3]}"
+    if res.get(target) == "FAIL":
+        return "killed", f"{target} FAIL" + (f" (+{len(fails) - 1} more)" if len(fails) > 1 else "")
+    return "INVALID", f"{target} is {res.get(target)!r}, not FAIL"
+
+
+def self_check(td, cdir):
+    """Director 2026-12-18 (KI-153 (5) fix (a)): real python errors, in a scratch dir (never the clone's copy).
+    make_connect_2k.py broken in its own code (an indent error; an undefined name run at import) stays INVALID; an
+    embedded-python error naming "<string>" with the named test FAIL is killed."""
+    src = TARGETS["connect"][0]
+    text = (cdir / src).read_text()
+    d = Path(td) / "self-check"
+    d.mkdir()
+    out = {}
+    # both at line 1: appended at the end, an indented line only continues the file's `if __name__` block (run 3, 12-18)
+    for case, body in (("own_indent", "    zz_ki153 = 1\n" + text), ("own_name", "zz_ki153_undefined\n" + text)):
+        (d / src).write_text(body)
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", f"import sys; sys.path.insert(0, '.'); import {src[:-3]}"],
+                           cwd=d, capture_output=True, text=True)
+        out[case] = p.stdout + p.stderr
+    p = subprocess.run([sys.executable, "-I", "-B", "-c", "exec('if 1:\\n  x = 1\\n    y = 2\\n')"], cwd=d,
+                       capture_output=True, text=True)
+    out["embedded_string"] = p.stdout + p.stderr
+    got = {k: classify(1, o, {"zz_target": "FAIL"}, "zz_target", src)[0] for k, o in out.items()}
+    want = {"own_indent": "INVALID", "own_name": "INVALID", "embedded_string": "killed"}
+    return got == want, got, {k: o.splitlines()[-1:] for k, o in out.items()}
+
+
 def class_of(test_file_text, name):
     cls = None
     for line in test_file_text.splitlines():
@@ -385,6 +445,13 @@ def main(argv=None):
         rec["files"] = {f: sha(cdir / f) for t in TARGETS.values() for f in t}   # the clone's bytes (read r2)
         rec["allowed_skips"] = sorted(allowed_skips(cdir))
         RES = Path(td) / "results.json"
+        sc_ok, sc_got, sc_tail = self_check(td, cdir)
+        rec["self_check"] = {"ok": sc_ok, "verdicts": sc_got, "last_lines": sc_tail}
+        print(f"self-check: {sc_got} ok={sc_ok}", flush=True)
+        if not sc_ok:
+            out.write_text(json.dumps(rec, indent=1) + "\n")
+            print("the broken-mutant self-check failed", file=sys.stderr)
+            return 3
         baseline, ok = {}, True
         for test in sorted({t[1] for t in TARGETS.values()}):
             rc, output, res = run(cdir, test, RES)
@@ -423,19 +490,7 @@ def main(argv=None):
                     rc, output, res = run(cdir, test, RES, only=cls)
                 finally:
                     (cdir / src).write_text(text)
-                b = BROKEN.search(output)
-                fails = sorted(k for k, x in res.items() if x == "FAIL")
-                errors = sorted(k for k, x in res.items() if x == "ERROR")
-                if rc == 0:
-                    v, why = "SURVIVED", "every test passed"
-                elif b:
-                    v, why = "INVALID", f"the output names {b.group(0)}"
-                elif errors:
-                    v, why = "INVALID", f"ERROR in {errors[:3]}"
-                elif res.get(target) == "FAIL":
-                    v, why = "killed", f"{target} FAIL" + (f" (+{len(fails) - 1} more)" if len(fails) > 1 else "")
-                else:
-                    v, why = "INVALID", f"{target} is {res.get(target)!r}, not FAIL"
+                v, why = classify(rc, output, res, target, src)
             killed += v == "killed"
             rec["mutants"].append({"target": t, "name": name, "test": target, "verdict": v, "why": why})
             print(f"{t}:{name}: {v} ({why})", flush=True)

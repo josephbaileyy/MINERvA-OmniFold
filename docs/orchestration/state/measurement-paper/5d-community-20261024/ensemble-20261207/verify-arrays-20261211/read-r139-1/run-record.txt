@@ -1,0 +1,9 @@
+reader: codex-school (account), model gpt-6.2-sol, effort high (-c model_reasoning_effort=high), sandbox read-only
+argv: bash ~/director-tools/hub/outside_read.sh <packet> <record> -- env CODEX_HOME=$HOME/.codex-school codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <record>/last.md "Read PROMPT.md in the current directory and do exactly what it says." </dev/null
+account=codex-school model=gpt-6.2-sol effort=high start=2026-12-18T19:46:55Z (P01-FILTER PASS line)
+rc=0 end=2026-12-18T19:50:06Z (outside_read.sh rc=0; last.md written 19:50:06Z)
+first attempt 19:46Z: outside_read.sh rc=2 before the filter ("record dir ... exists and is not empty"): a usage refusal, not a filter verdict; rerun into an empty record dir, packet unchanged
+report bytes: 16915; tokens used 134,526; codex.err has no usage-limit or rate-limit line (its 4 "limit" matches are package lines the reader opened, and its own report)
+p01 filter: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=89ce3d72c0219041158db8efbeec5b06a6abd100c4c759e8f5e9113f72891b3b (p01-filter.txt)
+packet: git archive of db26117596c65dde2207d1be80e210923fee1e9a (the guard package files, its tests and mutants, real-input-roster139-20261218/, the hook and its tests, class_verify_roster139.py, ensemble_class_verify.py, ensemble_common.py), DELTA-e5647607-to-db261175.diff (without MANIFEST.tsv and connect-vs-arrays-a.diff), PROMPT.md (= prompt.txt), OMISSIONS.txt (omit.py, omissions.txt: 3 lines). Listed in packet-manifest.txt. Not committed (copies of tracked files).
+verdict: NOT GO-READY (4 BLOCKER, 4 MAJOR, 2 MINOR). Dispositions in response.txt.

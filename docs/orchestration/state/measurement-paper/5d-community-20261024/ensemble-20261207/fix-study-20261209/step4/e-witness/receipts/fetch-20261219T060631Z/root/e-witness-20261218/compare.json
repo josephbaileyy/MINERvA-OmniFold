@@ -1,0 +1,182 @@
+{
+ "equal": true,
+ "rows": {
+  "E1_-": {
+   "arrays_compared": [
+    "shape",
+    "xsec_flat",
+    "xtrue_flat"
+   ],
+   "arrays_differ": [],
+   "code_sha256": {
+    "new": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "reused": {
+     "candidate": "R",
+     "candidate_refine_override": {
+      "n_estimators": 400,
+      "num_leaves": 31
+     },
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5e_trace.py": "c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_numerics.py": "7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    }
+   },
+   "compared_inside_code_sha256": [
+    "code_sha256.candidate",
+    "code_sha256.candidate_refine_override"
+   ],
+   "equal": true,
+   "excluded": [
+    "slurm_job",
+    "slurm_step",
+    "seconds_load",
+    "seconds_unfold",
+    "refinement.seconds",
+    "code_sha256",
+    "stability_probe.code_sha256",
+    "fs4",
+    "pilot_fb.gate_seconds"
+   ],
+   "meta_differ": [],
+   "reference": "/pscratch/sd/j/josephrb/pfbs-20261210/runs/E1/pfb_E1_b-_j-.npz",
+   "reference_sha256": "95f5a9b62a29881ab26d8f9421f8275e4cee8f90261d9f0ee76a5b936a6417d2",
+   "witness": "/pscratch/sd/j/josephrb/e-witness-20261218/runs/E1/pfb_E1_b-_j-.npz",
+   "witness_sha256": "ebddd2af6833eb33643a429baa700947b312b9410e7a5f039699632e31337390"
+  },
+  "fs4_T0B0_B_closure_nuwro": {
+   "arrays_compared": [
+    "xsec_flat",
+    "xtrue_flat"
+   ],
+   "arrays_differ": [],
+   "code_sha256": {
+    "new": {
+     "candidate": "B0",
+     "candidate_refine_override": {},
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "reused": {
+     "candidate": "B0",
+     "candidate_refine_override": {},
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "s5p_nullexp.py": "789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    }
+   },
+   "compared_inside_code_sha256": [
+    "code_sha256.candidate",
+    "code_sha256.candidate_refine_override"
+   ],
+   "equal": true,
+   "excluded": [
+    "slurm_job",
+    "slurm_step",
+    "seconds_load",
+    "seconds_unfold",
+    "refinement.seconds",
+    "code_sha256",
+    "stability_probe.code_sha256",
+    "fs4",
+    "pilot_fb.gate_seconds"
+   ],
+   "meta_differ": [],
+   "reference": "/pscratch/sd/j/josephrb/fs4-20261210/runs/T0B0/closure/closure_nuwro/fs4_T0B0_closure_nuwro_s991000.npz",
+   "reference_sha256": "7fa64150fe29881cda7971d570010378bb57ae18c88efd5ff90a91af72241e8d",
+   "witness": "/pscratch/sd/j/josephrb/e-witness-20261218/runs/T0B0/closure/closure_nuwro/fs4_T0B0_closure_nuwro_s991000.npz",
+   "witness_sha256": "8d9673139644bb930e7f9d795207b834938ef258c30e1b96cf873f2594ef8baf"
+  },
+  "fs4_T0B0_C3_s800008": {
+   "arrays_compared": [
+    "shape",
+    "xsec_flat",
+    "xtrue_flat"
+   ],
+   "arrays_differ": [],
+   "code_sha256": {
+    "new": {
+     "candidate": "B0",
+     "candidate_refine_override": {},
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    },
+    "reused": {
+     "candidate": "B0",
+     "candidate_refine_override": {},
+     "omnifold_nn_core.py": "24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582",
+     "s5c_pseudo.py": "d81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d",
+     "s5c_unfold.py": "510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968",
+     "s5e_candidate.py": "bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7",
+     "s5e_deform.py": "6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f",
+     "s5n_pseudo.py": "8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c",
+     "unfold_2d_omnifold_unbinned.py": "74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56",
+     "xsec_nd.py": "454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5"
+    }
+   },
+   "compared_inside_code_sha256": [
+    "code_sha256.candidate",
+    "code_sha256.candidate_refine_override"
+   ],
+   "equal": true,
+   "excluded": [
+    "slurm_job",
+    "slurm_step",
+    "seconds_load",
+    "seconds_unfold",
+    "refinement.seconds",
+    "code_sha256",
+    "stability_probe.code_sha256",
+    "fs4",
+    "pilot_fb.gate_seconds"
+   ],
+   "meta_differ": [],
+   "reference": "/pscratch/sd/j/josephrb/fs4-20261210/runs/T0B0/c3/nominal_a0_s800008.npz",
+   "reference_sha256": "824b1a9448432032116ef058a77294b077e042113b2b5fcbf81275174a736561",
+   "witness": "/pscratch/sd/j/josephrb/e-witness-20261218/runs/T0B0/c3/nominal_a0_s800008.npz",
+   "witness_sha256": "a7853e0cc0d013c7c1da7fcdf644d7778d073fa82173010ba09432bc21e4f7d5"
+  }
+ },
+ "schema": "e-witness-compare/1"
+}

@@ -1,0 +1,108 @@
+# HIGH read: F0 step 2, the producer commits per group (f0r4 split, row-3 lineage fallback, GPU-only lines)
+
+You are the second reader of a launch package for NERSC Perlmutter. This is a read-only review: do not run anything
+that writes, and do not connect anywhere. Everything you need is in this directory.
+
+## What the directory holds
+
+- A `git archive` of lane head 7aef9bc9430684977c6923a5f6c2a568edfd09a1 (PR #2282). It covers the files this change
+  touches (`F0-SCOPE.md`, `gates/`, `launch/login_f0.sh`, the two launch test/mutant files) and the job scripts.
+  It also holds the committed postfetch OUT `postfetch-run-20261217/postfetch-20261217T201640Z/s.out`, the resolver's
+  input.
+- `producers-diff-e32cf894-to-7aef9bc9.diff`: the whole change against main's merge base, restricted to the F0
+  package.
+- `gates/tables/f0-members.json` is NOT in the archive: it holds hundreds of filter-tripping paths. The diff shows its
+  change, which is the schema line plus a `"pkey"` per member.
+
+**Omitted lines.** Some lines are replaced by one line `[line omitted: <kind>]`, with indent and diff marker kept.
+The kind is "protected path fixture", "token fixture", or a neutral description of what the line does. A policy
+filter requires this for any text that leaves the project; nothing else was changed. If a finding depends on an
+omitted line, say so and describe what you would need to see. Do not guess its text.
+
+You have no git history here. The resolver's answers depend on the repository history, so you cannot recompute
+them: judge the code and its tests, not the commits it printed.
+
+## Background
+
+F0 re-runs 222 members (classes f0r1 120, f0r2 20, f0r3 2, f0r4 80). The postfetch step recorded each reference
+product's code record: per-file `code_sha256` digests, keyed by file basename. `resolve_producers.py` finds the
+commit of the repository whose tracked files reproduce a class's record WHOLE. That commit is checked out to re-run
+the members, and the re-run must be bit-identical to the reference.
+
+## What changed (the author's claims; verify them, do not trust them)
+
+1. **Producer groups (DIR-RULING-F0R4-TWO-PRODUCERS-1217).**
+   - Row 4's 80 references carry two code records. Group f0r4-1 is the 16 declared members
+     `f4_{genie_cv,genie_mec,gibuu_cv,mnvtune}_half_s97000{0..3}` (`resolve_producers.SPLITS`). Group f0r4-2 is the
+     other 64.
+   - Every other class is one group named for the class.
+   - The whole-record rule holds per group, so a group whose members carry two records still refuses.
+   - `f0-producers.json` (`f0-producers/2`) and the table's `producer_commit` are keyed by group, and each member
+     carries its `pkey`.
+   - Production chunks per group, so a pack never holds two groups. `packcheck` requires one class AND one group,
+     with that group's commit.
+   - The login binds each line to its group's commit. `job/jobs.tsv` has 4 columns: k, name, class, group.
+2. **Lineage fallback (DIR-RULING-F0-RESOLVER-LINEAGE-1217).** `resolve()` returns the first-parent answer. Only
+   when no first-parent commit holds the whole record (`NoFirstParent`, raised at three points) does
+   `resolve_ancestor` run:
+   - The candidates are ancestors of `--ref` off the first-parent line that change a file with a record basename
+     (`git log -m --no-renames`).
+   - Each candidate is verified whole. The producer is the earliest in topological order.
+   - The merge that brought the producer in is found by bisecting first-parent containment (`merge-base
+     --is-ancestor`).
+   - The interval is the run of verifying commits on that merge's side line, starting at the producer.
+   - It STOPs when the producer is off that line, when the line verifies again after a failure (two disjoint
+     intervals), or when any verifying candidate lies outside the interval.
+   - Output: `lineage: second-parent`, `merge`, and the first-parent refusal text.
+3. **GPU-only lines (DIR-RULING-F0-CPU-LEG-POOL-1217).**
+   - Every F0 sbatch line is `-C gpu -A m3246_g`, including the smoke's `cpu` (CPU-code) leg.
+   - `sbatch_parse` admits only `-C gpu` with `-A m3246_g`.
+   - packsmoke, `pack_check` and PARAMS refuse `cpu`.
+   - The login uses `ACCT=m3246_g` and the gpu QOS form for both legs, and reads only the m3246_g balance.
+   - A test generates every F0 line and scans the gates and launch sources for an `-A m3246` without `_g`.
+4. **Tests and mutants.**
+   - New toy-git-repo tests for the fallback: a merged branch, a never-merged branch, disjoint intervals, two merged
+     branches.
+   - New mutants: C1–C6 (CPU account/node, PARAMS, packs) and L1–L8 (fallback).
+   - Re-pointed anchors for mutants whose lines moved.
+   - The login and connect pins were re-filled.
+   - All suites pass. The mutants have NOT run yet.
+
+## What to look for (severity: BLOCKER / MAJOR / MINOR / NIT)
+
+1. **Producer binding.**
+   - Can any member be run against a commit other than its own group's?
+   - Can a group with two code records get a commit?
+   - Can the table, `f0-producers.json` and the login disagree about a member's group without a STOP?
+   - Can the `SPLITS` declaration drift from the table without a STOP?
+2. **The fallback.**
+   - Can it return a commit that is not an ancestor of `--ref`?
+   - Can it run when a first-parent answer exists?
+   - Can it pick a later commit than the earliest that verifies?
+   - Can it accept an ambiguous history: two branches, two intervals, a producer reachable through two side parents,
+     or an octopus merge?
+   - Is bisecting first-parent containment sound? It assumes that once a first-parent commit contains X, every later
+     one does.
+   - Can the `rev-list --ancestry-path` chain skip or reorder commits?
+   - Does `n_commits` or the interval misstate what verified?
+3. **GPU-only.**
+   - Can any path still emit or accept `-C cpu` or `-A m3246` without `_g` (smoke, packsmoke, production, packcheck,
+     job, login read-back)?
+   - The login's NAME_RE still admits `eav139_f0k_cpu` and `eav139_f0p_cpu_NNN` names. Is that harmful, given that
+     f0_gates refuses those plans?
+4. **Fail-open paths in the new code.** Look for:
+   - a check that passes on empty input;
+   - a dict lookup that falls back silently;
+   - an f-string or `assert` whose message evaluation can raise and hide the intended refusal;
+   - a shell assertion inside the login's inline Python that `-O` or a quoting change could disable.
+5. **Tests and mutants.** Look for a ruling clause with no test, a test that would pass against the broken version,
+   or a mutant whose anchor does not test what its name says. Check the `make_src` shorthand in `test_f0_launch.py`
+   that maps "f0r4" to two groups: does it hide a case?
+
+Report each finding with:
+
+- file:line;
+- a concrete failure scenario;
+- a fix.
+
+Do not report style. End with exactly one line: `VERDICT: SIGN-OFF` or `VERDICT: NO SIGN-OFF`.

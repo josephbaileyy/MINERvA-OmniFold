@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, periods139): the array job driver. One class table, run as Slurm arrays of members
+"""ENSEMBLE §7 item 1 (A), one class (``CLASSES``: universes, seeds, universes139, cresp135, setA, cresp139, setA139, laterals139, periods139,
+seeds139): the array job driver. One class table, run as Slurm arrays of members
 under the bound plan, every gate checked in code. Built from ll5d-launch's driver (the passes, the plan, the debug
 receipt and its sacct gate, the witness rule) and pilot-c's runner (the data wrapper's members, their verdict rule,
 C-REPEAT), whose functions it imports (``run_pilot``, FROZEN) rather than copies.
@@ -133,11 +134,19 @@ CLASSES = {"universes": {"n_members": 175, "writer": "s5p_universe", "manifest_e
             # 5b_ALL is the ONE C-ANCHOR, a DEF 139 C-BIND against U-B lane 0's 1065176a; one table per dump (4)
             "periods139": {"n_members": 33, "writer": "s5p_numerics", "roster_class": "C_PL,5D", "definition": "139",
                            "job_tag": "p39", "n_anchors": 1, "anchor_read_pins": False, "validations": ("periodP",),
-                           "per_member_tables": True}}
+                           "per_member_tables": True},
+           # the seeds' DEF 139 production (make_arrays_a_tables.py build_seeds139; DIR-RULING-SEEDS135-RUN-1218,
+           # DIR-RULING-SEEDS135-FETCH-B-1218): the 80 C_seed rows, reference-free through ens_data_fix.py
+           # --reference-free on the seeds' fixed producer (fixval_free), C-SAMECODE against seeds135's main element 0
+           # witness (S1seed45_b1_j101), on setA139's two reads; no anchors (no DEF 139 seed unfold exists)
+           "seeds139": {"writer": "s5p_numerics", "n_members": 80, "roster_class": "C_seed", "definition": "139",
+                        "job_tag": "s39", "validations": ("seeds",), "fixval_free": True}}
 #: classes with no committed table yet (fill_arrays_a_pins.PENDING binds the same set; the login stops at "copy the
 #: class table"): setA139's table waits on the COMMITTED fetch of the setA fix validation's PASS (the director,
 #: 2026-12-15: no set A 139 table exists or is cited before then); laterals139's and periods139's on laterals139
-#: stage 1's committed fetch (their rebound backgrounds' digests), periods139's also on P's committed p-only fetch
+#: stage 1's committed fetch (their rebound backgrounds' digests), periods139's also on P's committed p-only fetch;
+#: seeds139's on the committed read-only (re-)fetch of the seeds135 production PW (DIR-RULING-SEEDS135-FETCH-B-1218;
+#: LANDED 2026-12-19 from the re-fetch at main 744d1fd7, fetch-20261219T185937Z)
 PENDING_TABLES = ("setA139",)
 #: one member of each argv shape (make_arrays_a_tables.py): read-pins (Flux), --weights-dir (GEANT, MinosEfficiency),
 #: plain bank (2p2h); the table's 175 are 100 read-pins, 8 --weights-dir, 67 plain
@@ -157,7 +166,9 @@ DEBUG_MEMBERS = {"universes": ("S1_Flux_0", "S1_GEANT_Neutron_1", "S1_MinosEffic
                  # a MINOS band (released by ERRATUM §10.11) and a pilot-2 dump: two of the three admission routes
                  "laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),
                  # one member on each period's dump, central and bootstrap rows: each of the three tables is made
-                 "periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-")}
+                 "periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-"),
+                 # the seeds' four: one member per estimator seed, now at DEF 139 through the reference-free route
+                 "seeds139": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120")}
 DRY_ENV = "ENS_DRY_RUN"                  # never set by this driver; refused if inherited (no dry run exists here)
 # exactly the classes login names its debug PW after (setA has a capital: read 1 of LANE 2, BLOCKER)
 DEBUG_PW = re.compile(r"ensemble-debug-arraysa-(?:" + "|".join(map(re.escape, CLASSES)) + r")-\d{8}T\d{6}Z")
@@ -305,6 +316,18 @@ def sums_digest(wrapper: Path, name: str) -> str:
     if name not in (sums := committed_sums(wrapper)):
         raise Refused(f"tables/SHA256SUMS does not name {name}")
     return sums[name]
+
+
+def deploy_blob(wrapper: Path, commit: str, path: str) -> bytes:
+    """``git show <commit>:<path>`` in the wrapper clone (login_arrays_a.sh: a full clone at M, so every earlier deploy
+    on main is in it); unreadable is cp.GateRefused."""
+    if not re.fullmatch(r"[0-9a-f]{40}", str(commit)):
+        raise cp.GateRefused(f"{commit!r} is not a 40-hex commit")
+    r = subprocess.run(["git", "-C", str(wrapper), "show", f"{commit}:{path}"], stdin=subprocess.DEVNULL,
+                       capture_output=True)
+    if r.returncode:
+        raise cp.GateRefused(f"the deploy {commit} holds no readable {path} (git rc {r.returncode})")
+    return r.stdout
 
 
 def deploy_head(wrapper: Path) -> str:
@@ -688,6 +711,8 @@ def check_table_139(table: dict, cls: str, wrapper: Path) -> list[dict]:
         check_anchors_139(table, spec, anchors, wrapper)
     if cls == "setA139":
         check_setA139(table, members, wrapper)
+    if cls == "seeds139":
+        check_seeds139(table, members, wrapper)
     if cls in REBIND139:
         check_rebind139(table, cls, wrapper)
     if spec.get("per_member_tables"):
@@ -824,6 +849,126 @@ def check_setA139(table: dict, members: list[dict], wrapper: Path) -> None:
         raise Refused("the setA139 table step is not a DEF 139 s5p_numerics --make-table")
     if table.get("table") != SA139_TABLE_STEP:
         raise Refused("the setA139 table step is not the class's exact command (the first member's argv)")
+
+
+# seeds139's class-defining values (as setA139's): the fix record, roster, manifest, roots and reads are setA139's
+# kinds; the members, argv templates, validation and code set are the seeds'
+SD139_ROSTER = f"{PKG}/tables/rosters/seeds-139.tsv"
+SD139_VALIDATION = re.compile(r"/pscratch/sd/j/josephrb/ensemble-arraysa-seeds-[0-9]{8}T[0-9]{6}Z/main/task-0/"
+                              r"S1seed45_b1_j101/ensemble_data\.done")
+SD139_SEEDS = (45, 48, 51, 54)
+SD139_NAMES = [f"S1seed{s}_b{b}_j{100 + b}" for s in SD139_SEEDS for b in range(1, 21)]
+#: each seed's ONE producer argv template (its own --pairs=b:100+b replaced by {PAIR}): the generator's argv_139 of that
+#: seed's task lines at the inputs-139 pins (json, compact); a test binds these digests to make_arrays_a_tables' output
+SD139_ARGV_TEMPLATES = {45: "b16be6922e71a88e9f75faf3d7d656e2143608be0b9271a97ade8681d03915ce",
+                        48: "86777205b4a6cefec135d72e282c6d2f25a7d99bf6e7fe9fdebb2e413bc3f105",
+                        51: "4921672335ef8eadba080e77c1c8bda043bd822006da7fb6d16f576651a4092a",
+                        54: "3d164fd6a74b9856cf25a3c2678409272bdea06e050a5b84e791153896cfff7e"}
+SD139_ATT = f"{PKG}/tables/attempts-seeds139"
+SD139_TABLE_STEP = {"path": "table/of_inputs_5d_v2.table.npz",
+                    "cmd": ["{W}/nd-unfolding/ensemble/ensemble_data.py", "--writer", "s5p_numerics", "--argv-json",
+                            f"{{W}}/{SD139_ATT}/S1seed45_b1_j101/argv.json", "--table", "{TABLE}", "--make-table",
+                            "--out-root", "{ROOT}", "--definition", "139",
+                            *[x for r in SA139_ROOTS for x in ("--input-root", r)], "--producer-repo", "{PROD}"]}
+
+
+def check_seeds139(table: dict, members: list[dict], wrapper: Path) -> None:
+    """seeds139's class-defining values, beyond check_table_139's agreement checks: the committed fix record and roster,
+    the DEF 139 manifest; the 80 stems S1seed{s}_b{b}_j{100+b} in table order, each argv its seed's ONE template with
+    the one pair b:100+b; exactly setA139's two reads under its two roots; the table step's --make-table; the validation
+    a seeds production PW's main task-0 S1seed45_b1_j101 done marker, as the COMMITTED fetch dumps it; and the code set
+    the committed seeds table's plus the stage-1 inspect pin."""
+    fix = obj(table.get("fix"))
+    if SA139_FIX != (fix.get("path"), fix.get("sha256")):
+        raise Refused(f"the seeds139 table's fix record is not {SA139_FIX[0]} at {SA139_FIX[1]}")
+    if obj(table.get("roster")).get("path") != SD139_ROSTER or obj(table.get("input_manifest")).get("path") != SA139_INPUTS:
+        raise Refused("the seeds139 table's roster or input manifest is not the class's")
+    if SA139_ROOTS != table.get("input_roots"):
+        raise Refused(f"the seeds139 table's input_roots are not {SA139_ROOTS}")
+    [v] = obj(table.get("validations")).values()
+    if not SD139_VALIDATION.fullmatch(str(obj(v).get("done"))):
+        raise Refused("the seeds139 validation is not a seeds production PW's main task-0 S1seed45_b1_j101 done marker")
+    fetch = str(obj(v).get("fetch"))
+    if not (SA139_FETCH.fullmatch(fetch) and HEX64.fullmatch(str(obj(v).get("fetch_sha256")))):
+        raise Refused("the seeds139 validation names no committed arrays-a production fetch at a sha256")
+    try:
+        pre, blocks, _ = cp.fetch_sections(plain_committed(wrapper, fetch, v["fetch_sha256"], "the seeds135 fetch"))
+    except cp.Unreadable as exc:
+        raise Refused(f"{fetch}: {exc}") from None
+    m = re.fullmatch(r"host=\S+ start=\S+ PW=(\S+)", pre[0].decode() if pre else "")
+    marker = blocks.get("main/task-0/S1seed45_b1_j101/ensemble_data.done")
+    if not m or v["done"] != f"{m[1]}/main/task-0/S1seed45_b1_j101/ensemble_data.done" or marker is None \
+            or v.get("sha256") != hashlib.sha256(marker).hexdigest():
+        raise Refused(f"the seeds139 validation is not the done marker {fetch} dumps for its PW")
+    tsha = sums_digest(wrapper, "arrays-a-seeds.json")
+    try:                                        # read 2, finding 7: no repeated key in what the class gate is given
+        seeds = cp.strict_json(plain_committed(wrapper, f"{PKG}/tables/arrays-a-seeds.json", tsha,
+                                               "the committed seeds table"), "the committed seeds table")
+        plan = cp.strict_json((wrapper / PKG / "plan.json").read_bytes(), "plan.json")
+    except cp.GateRefused as exc:
+        raise Refused(str(exc)) from None
+    want_code = {**obj(obj((seeds.get("members") or [{}])[0]).get("code_sha256")), SA139_STAGE1[0]: SA139_STAGE1[1]}
+    # read 1 of the seeds139 package, BLOCKER 1: the ONE class gate the generator ran, re-run here on the committed
+    # fetch (every element, every member's chain, every repeat's bitwise comparison), so no table whose fetch fails it
+    # can launch; the seeds139 producer is the seeds table's
+    if table.get("producer_commit") != seeds.get("producer_commit"):
+        raise Refused("the seeds139 table's producer is not the seeds table's")
+    snames = [obj(x).get("name") for x in seeds.get("members") or []]
+    if snames != SD139_NAMES:                   # read 2, finding 3: the seeds table's exact ordered roster
+        raise Refused("the committed seeds table's members are not S1seed{s}_b{b}_j{100+b} in order")
+    apins = {n: obj(obj(x).get("inputs_sha256")).get(f"{PKG}/tables/attempts/{n}/argv.json")
+             for n, x in zip(snames, seeds.get("members") or [])}
+    per = obj(obj(plan.get("classes")).get("seeds")).get("members_per_task")
+    try:
+        gate = cp.seeds_class_gate(plain_committed(wrapper, fetch, v["fetch_sha256"], "the seeds135 fetch"), snames, per,
+                                   tsha, str(seeds.get("producer_commit")), SA139_FIX[1], apins,
+                                   str(obj(seeds.get("table")).get("path")))
+    except cp.GateRefused as exc:
+        raise Refused(f"the seeds135 class gate on {fetch}: {exc}") from None
+    if gate["pw"] != m[1]:
+        raise Refused("the seeds135 class gate's PW is not the validation's")
+    # read 2, finding 1: the deploy the records name, from the wrapper clone's history (the generator's check)
+    try:
+        cp.seeds_deploy_check(lambda c, path: deploy_blob(wrapper, c, path), gate["deploy"], gate["plan"], tsha)
+    except cp.GateRefused as exc:
+        raise Refused(f"the seeds135 deploy: {exc}") from None
+    # read 1, MAJOR 5: every member's cmd is EXACTLY the class's (its canonical argv path, --dtype, every pin), so the
+    # table step's canonical argv file is the first member's verified bytes
+    iref, rref = obj(table.get("input_manifest")), obj(table.get("roster"))
+    iroots = [x for r in SA139_ROOTS for x in ("--input-root", r)]
+    head = fixval_free_head(table)
+    for mem in members:
+        want_cmd = [*head, "--writer", "s5p_numerics", "--argv-json", f"{{W}}/{SD139_ATT}/{mem.get('name')}/argv.json",
+                    "--table", "{TABLE}", "--dtype", "float32", "--out", "{OUT}", "--out-root", "{ROOT}",
+                    "--definition", "139", "--reference-free", "--input-manifest", f"{{W}}/{SA139_INPUTS}",
+                    "--expect-input-manifest-sha256", iref.get("sha256"), "--validation", v["done"],
+                    "--expect-validation-sha256", v["sha256"], "--roster", f"{{W}}/{SD139_ROSTER}",
+                    "--expect-roster-sha256", rref.get("sha256"), *iroots, "--producer-repo", "{PROD}"]
+        if mem.get("cmd") != want_cmd:
+            raise Refused(f"{mem.get('name')}: its cmd is not the class's exact command")
+    if [m.get("name") for m in members] != SD139_NAMES:
+        raise Refused("the seeds139 members are not S1seed{s}_b{b}_j{100+b}, s = 45, 48, 51, 54, b = 1..20, in order")
+    for name, m in zip(SD139_NAMES, members):
+        seed, b = int(name[len("S1seed"):name.index("_")]), int(name.split("_b")[1].split("_j")[0])
+        cmd = m["cmd"]
+        argv = json.loads(plain_committed(wrapper, option_once(cmd, "--argv-json")[4:], m["task_argv_sha256"],
+                                          f"{name}'s argv.json"))
+        if [f"--pairs={b}:{100 + b}"] != [t for t in argv if str(t).startswith("--pairs")]:
+            raise Refused(f"{name}: its argv is not the one pair {b}:{100 + b}")
+        template = ["--pairs={PAIR}" if str(t).startswith("--pairs=") else t for t in argv]
+        if hashlib.sha256(json.dumps(template, separators=(",", ":")).encode()).hexdigest() != SD139_ARGV_TEMPLATES[seed]:
+            raise Refused(f"{name}: its argv is not seed {seed}'s frozen template with its own pair")
+        if sorted(SA139_READS) != sorted(m.get("reads", {})) or \
+                [producer_option(argv, "--npz"), producer_option(argv, "--bkg")] != list(SA139_READS):
+            raise Refused(f"{name}: its reads are not exactly the v2 npz and the designated lane4 dump")
+        if want_code != m.get("code_sha256"):
+            raise Refused(f"{name}: its code set is not the seeds table's plus {SA139_STAGE1[0]}")
+    tcmd = obj(table.get("table")).get("cmd")
+    if not isinstance(tcmd, list) or 1 != tcmd.count("--make-table") or option_once(tcmd, "--writer") != "s5p_numerics" \
+            or option_once(tcmd, "--definition") != "139":
+        raise Refused("the seeds139 table step is not a DEF 139 s5p_numerics --make-table")
+    if table.get("table") != SD139_TABLE_STEP:
+        raise Refused("the seeds139 table step is not the class's exact command (the first member's argv)")
 
 
 #: the rebind classes' class-defining values (DIR-RULING-INPUTS-139-REBIND-20261216; make_arrays_a_tables.py's

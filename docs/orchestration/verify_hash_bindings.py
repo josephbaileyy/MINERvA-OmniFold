@@ -780,8 +780,19 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: note-q13-fig8-20261216/fig8_ratio_data.json binds its input re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's
 #: Q2_LOG_SHA; the producer refuses any other bytes). No other receipt sources that row. The inventory less that
 #: receipt's pairs is exactly main's 523 (digest daa76da8).
-RECEIPT_BINDING_COUNT = 524
-RECEIPT_BINDING_SHA256 = "0bc7adac7ee13ec54e0fa8410951447b55daa7bd45f5852fc5e574f2c7ce0f09"
+#: 524 -> 525, digest 0bc7adac -> 6cb288f2 (2026-12-18, eav139: F0 step-4 PARAMS, DIR-RULING-F0-FETCH-REGEX-1218).
+#: Against main's 524, 1 ADDED, OK, nothing removed or repointed: f0-20261213/step4-20261218/params.json
+#: (f0-step4-params/2) binds its smoke_verdict packsmoke-verdict.json at 5d9ab19d (f0_gates.load_params refuses any
+#: other bytes). The inventory without step4-20261218/ is exactly main's 524 (digest 0bc7adac). Power-tested: MISMATCH
+#: on the one tracked path the dir pins and on nothing else, rc 1 (step4-20261218/binding-delta.txt).
+#: 525 -> 527, digest 6cb288f2 -> 24cfb4a5 (2026-12-19, ibu-chi: the seeds139 landing, DIR-GO "the build_seeds139 table
+#: PR (M'')"). Against main's 525, 2 ADDED, OK, nothing removed or repointed, both bound by the new
+#: tables/arrays-a-seeds139.json: its roster tables/rosters/seeds-139.tsv (ba62ffbb) and its validation, the committed
+#: read-only re-fetch of the seeds135 production PW, arrays-a-run-20261211/fetch-20261219T185937Z/s.out (e669a308).
+#: The inventory without the 82 files the landing adds is exactly main's 525 (digest 6cb288f2)
+#: (arrays-a-20261210/binding-delta.txt, its seeds139 section).
+RECEIPT_BINDING_COUNT = 527
+RECEIPT_BINDING_SHA256 = "24cfb4a5969de4d944deb9170c75de5243135a286f7add492a9db51376162cbe"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

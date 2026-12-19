@@ -34,8 +34,8 @@ MUTANTS = [
     # read 4 finding 3 (B3's KILLED mutant): a recorded id the name lookup does not show is cancelled anyway
     ("C1-cancel-recorded-ids", L, '[ -n "${seen[$x]}" ] || { rc=1; echo "recorded id $x is not queued under this run\'s names: never cancelled"; }',
      '[ -n "${seen[$x]}" ] || { seen[$x]=1; all+=("$x"); }'),
-    ("C2-cancel-no-names", L, 'if [[ $id =~ ^[0-9]+$ ]] && inlist "$nm" "${safe[@]}"; then [ -n "${seen[$id]}" ] || { seen[$id]=1; all+=("$id"); }',
-     'if false; then :'),
+    ("C2-cancel-no-names", L, 'if [[ $id =~ ^[0-9]+$ ]] && inlist "$nm" "${safe[@]}"; then\n',
+     'if false; then\n'),
     # read 4 finding 4 (B4's KILLED mutants): no kill-after on sbatch; the ambiguous flag or the marker dropped
     ("C5-sbatch-no-kill-after", L, 'c=$(timeout -k "$TO_K" "$TO_SB" sbatch "${ARGV[@]}")', 'c=$(timeout "$TO_SB" sbatch "${ARGV[@]}")'),
     ("C3-unresolved-not-written", L, '  [ "$rc" -eq 0 ] || unresolved "$msg"\n', ''),
@@ -61,18 +61,19 @@ MUTANTS = [
     ("D4-once-gate-off", L, '|| stop "tables/SHA256SUMS does not name f0-members.json exactly once', '|| true #'),
     ("P1-pf-failed-row", L, 'd["postfetch"] == "PASS" and d["failed"] == 0, d', 'd["postfetch"] == "PASS", d'),
     ("P2-pf-rc", L, '"$last" && [ "$prc" = 0 ] \\', '"$last" \\'),
-    ("P3-pf-zero-rows", L, 'assert type(d["n"]) is int and d["n"] >= 1, d', 'assert True'),
-    ("B1-producer-fallback", L, '    assert pc[c] is not None, f"class {c} has no producer commit',
-     '    pc[c] = pc[c] or next((x for x in pc.values() if x), None); assert pc[c] is not None, f"class {c} has no producer commit'),
+    ("P3-pf-zero-rows", L, 'assert type(d["n"]) is int and d["n"] == 222, d', 'assert True'),
+    ("B1-producer-fallback", L, '    assert pc[c] is not None, f"group {c} has no producer commit',
+     '    pc[c] = pc[c] or next((x for x in pc.values() if x), None); assert pc[c] is not None, f"group {c} has no producer commit'),
     ("B2-producer-dirty", L, '[ -z "$st" ] && [ "$h" = "$pc" ] || stop', 'true || stop'),
     ("B4-blob-mode-any", L, '  [[ $t =~ $re ]] && [ "${BASH_REMATCH[2]}" = "$2" ] || return 1', '  [ -n "$t" ] || return 1'),
     ("B3-bankv-not-blob", L, 'blob "$BV" "$PW/job/bank-verdict.txt" || stop', 'cp "$W/$BV" "$PW/job/bank-verdict.txt" || stop'),
     ("S1-census-digest", L, 'd.get("preflight") == "OK" and d.get("census_sha256") == sys.argv[2], d', 'd.get("preflight") == "OK", d'),
     ("S2-census-mode", L, '&& chmod 0444 "$PW/census.json" "$PW/census.sha256" ||', '||'),
-    ("S3-pool-account", L, 'case $POOL in cpu) ACCT=m3246; QRE=', 'case $POOL in cpu) ACCT=m3246_g; QRE='),
-    ("R7-cpu-takes-gpu-qos", L, 'cpu) ACCT=m3246; QRE="^$QW(_[0-9]+)?\\$" ;;', 'cpu) ACCT=m3246; QRE="^(gpu_)?$QW(_[0-9]+)?\\$" ;;'),
-    ("R9-cpu-qos-any-suffix", L, 'cpu) ACCT=m3246; QRE="^$QW(_[0-9]+)?\\$" ;;', 'cpu) ACCT=m3246; QRE="^$QW(_.*)?\\$" ;;'),
-    ("R10-cpu-qos-exact", L, 'cpu) ACCT=m3246; QRE="^$QW(_[0-9]+)?\\$" ;;', 'cpu) ACCT=m3246; QRE="^$QW\\$" ;;'),
+    # DIR-RULING-F0-CPU-LEG-POOL-1217: the cpu (CPU-code) leg is on a GPU node, account m3246_g, the gpu QOS form
+    ("S3-pool-account", L, 'case $POOL in cpu|gpu) ACCT=m3246_g; QRE=',
+     'case $POOL in cpu) ACCT=m3246; QRE="^$QW(_[0-9]+)?\\$" ;; gpu) ACCT=m3246_g; QRE='),
+    ("R7-cpu-leg-takes-cpu-qos", L, 'cpu|gpu) ACCT=m3246_g; QRE="^gpu_$QW\\$";',
+     'cpu|gpu) ACCT=m3246_g; QRE="^gpu_$QW(_[0-9]+)?\\$";'),
     ("S4-whole-balance", L, "<= b / 2 else 3)", "<= b else 3)"),
     ("S5-headroom", L, '[ "$head" -ge "$NEED_KIB" ] || stop', '[ "$head" -ge 0 ] || stop'),
     ("S6-job-copy", L, '= "$want" ] || stop "the job script copy $js is not the bound one"', '= "$want" ] || true'),
@@ -116,12 +117,12 @@ MUTANTS = [
     ("G2-fill-text-mode", "fill_f0_launch_pins.py", '    return p.read_bytes().decode("utf-8")', '    return p.read_text()'),
     ("N1-name-re", L, "NAME_RE='^eav139_f0(s_(cpu|gpu)|k_(cpu|gpu)|p_(cpu|gpu)_[0-9]{3})$'", "NAME_RE='^eav139_f0'"),
     # step 4 (submit, packsmoke)
-    ("P1-producer-not-class", L, '[ "${ARGV[$((i + 3))]}" = "${PCOF[$cls]}" ] || stop', 'true || stop'),
+    ("P1-producer-not-group", L, '[ "${ARGV[$((i + 3))]}" = "${PCOF[$pk]}" ] || stop', 'true || stop'),
     ("P3-params-not-committed", L, 'blob "$PF" "$PW/job/params.json" || stop', 'cp "$W/$PF" "$PW/job/params.json" || stop'),
     ("P4-params-sha-unchecked", L, 'assert hashlib.sha256(b).hexdigest() == sys.argv[2], "the params are not their sha256"', 'pass'),
     ("P5-submit-qos-debug", L, "             QW=regular ;;", "             QW=debug ;;"),
     ("P6-submit-need-smoke", L, '    need = int(unit) * (1 + len(jobs[0]["members"])) if mode != "submit" else meta["need_kib"]',
-     '    meta = {"pool": pool, "tl": lj["time_limit"], "need_kib": unit * 2}'),
+     '    need = int(unit) * (1 + len(jobs[0]["members"]))'),   # read 1 of 7aef9bc9 finding 12: the need alone
     # read 3 of c4d0a6d6 (findings 2, 3, 4, 5, 12, 13)
     ("V1-verdict-not-blob", L, 'blob "$sv" "$PW/job/smoke-verdict.json" || stop', 'cp "$W/$sv" "$PW/job/smoke-verdict.json" || stop'),
     ("U1-quota-nine-fields", L, 'if (NF == 9 && $5 ~ /^(-|[0-9A-Za-z]+)$/', 'if ($5 ~ /^(-|[0-9A-Za-z]+)$/'),
@@ -140,11 +141,20 @@ MUTANTS = [
     # read 4 finding 2 (B2's KILLED mutants): the hold, the in-memory sha, the coverage
     ("N2-plan-hold-free", L, 'assert a[:3] == ["sbatch", "--parsable", "--hold"],', 'assert a[:1] == ["sbatch"],'),
     ("N3-plan-sha-unchecked", L, 'assert hashlib.sha256(b).hexdigest() == h, "the plan is not', 'assert True, "the plan is not'),
-    ("N4-plan-coverage-free", L, 'assert sorted(m for j in jobs for m in j["members"]) == every,', 'assert True,'),
+    ("N4-plan-coverage-free", L, 'assert sorted(m for j in jobs for m in j["members"]) == sorted(tm),', 'assert True,'),
     ("M1-argv-from-file", L, '  eval "ARGV=(${LINES[$x]})" || stop', '  mapfile -d \'\' -t ARGV < "$PW/job/${KS[$x]}.argv" || stop'),
     ("M2-umask", L, "umask 077  ", "umask 022  "),
     ("E1-second-submit-pw", L, '  [ -z "$prev" ] || stop "an earlier step-4 PW exists', '  true || stop "an earlier step-4 PW exists'),
     ("E2-second-submit-sacct", L, '  [ -z "$pj" ] || stop "sacct shows', '  true || stop "sacct shows'),
+    # read 1 of 7aef9bc9 (findings 2, 7, 8, 9) and DIR-RULING-EAV139-LOG-POT-1218
+    ("J1-jobs-tsv-row-not-position", L, '  [ "$k" = "$(printf \'%03d\' "${#KS[@]}")" ] || stop', '  true || stop'),
+    ("R11-qos-gpu-prefix-optional", L, 'QRE="^gpu_$QW\\$";', 'QRE="^(gpu_)?$QW\\$";'),
+    ("R12-features-any", L, "FRE='^gpu(&a100)?$' ;;", "FRE='.*' ;;"),
+    ("R13-features-twice", L, '  [ "$c" = 1 ] && [[ $kv =~ \\ Features=', '  [ -n "$c" ] && [[ $kv =~ \\ Features='),
+    ("G1-postfetch-any-n", L, 'assert type(d["n"]) is int and d["n"] == 222, d', 'assert type(d["n"]) is int and d["n"] >= 1, d'),
+    ("O1-plan-asserts-optional", L, 'if not __debug__:   # the checks below are asserts', 'if False:   # the checks below are asserts'),
+    ("LG1-no-log-line", L, '  echo "EAV139-LOG $c $TLS $name"\n', '  :\n'),
+    ("LG2-lost-reply-not-logged", L, 'inlist "$id" "${JOBS[@]}" || echo "EAV139-LOG', 'inlist "$id" "${JOBS[@]}" || : "EAV139-LOG'),
 ]
 
 

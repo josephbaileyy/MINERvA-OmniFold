@@ -1,0 +1,18 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=755b855c3b59f07401faa9f279aab73289c121874bc0743c2595770384d1a20c utc=2026-12-18T21:53:37Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/361158405982/scratchpad/pkt-bc5 (manifest 755b855c3b59f07401faa9f279aab73289c121874bc0743c2595770384d1a20c) via: env CODEX_HOME=/home/agent/.codex-school /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C /tmp/claude-1000/s/361158405982/scratchpad/pkt-bc5 --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /tmp/claude-1000/s/361158405982/scratchpad/out-bc5-last.md You are a second reader for a release-verification caller in an HPC physics analysis pipeline. This is the CLOSURE read (read 5) after read 4 returned FAIL with a BLOCKER. Read only the files in this directory; do not run anything that writes. Read-only probes are fine.
+
+Read 4's report: files/docs/.../ll5d-class-verify-20261211/read-bc4/report.txt. The fix: files/delta-90161fb8-0aeffd90.diff. Current files under files/docs/.../ll5d-class-verify-20261211/:
+- verify_ll5d_class_new.py (the caller);
+- test_verify_ll5d_class_new.py (98 OK, receipt tests-new-at-0aeffd90.txt);
+- mutants_verify_ll5d_class_new.py (53/53 killed, receipt mutation-new-at-0aeffd90.txt);
+- README.md, whose section "Caller read 4" gives the dispositions.
+Context only, all already merged: nd-unfolding/ensemble/ens_capture.py (finish_run, the writer of the done marker), class-verifier-20261209/ensemble_class_verify.py (layout()), and class_verify_fixfree.py. files/real-validation-listing-s.out-lines-70-74.txt holds lines 70-74 of a real committed fetch of a validation PW (sha256 listing).
+
+Answer:
+(a) BLOCKER 1. Does validation_code now accept exactly what ens_capture.finish_run writes: <stem>.done with run_record "ensemble-union/<stem>.json", keyed the same in products? Does it read the run record from that path? Does it agree with the real listing and with layout()? Can it now accept anything it should refuse (another stem, a path escape, a basename)?
+(b) Is test_reads_a_marker_the_real_finish_run_wrote a genuine real-writer test? It should import the repo's ens_capture rather than a cached or foreign copy, also in the mutant runner's mirror, and call finish_run. Does at least one test fail under each new mutant, and does the "old basename rule" mutant restore the original behavior?
+(c) MINOR 2. PASS now needs n_verified == n_members == n_roster. Can a fully passing real PW be refused by this, given how FixFree computes n_roster?
+(d) Did the delta introduce any regression? Are the README's dispositions and numbers accurate?
+Mark any BLOCKER as "BLOCKER" on its own line.
+First line: VERDICT: PASS (no BLOCKER/MAJOR) or VERDICT: FAIL. Then numbered findings with severity (BLOCKER/MAJOR/MINOR) and file:line. Be concise.

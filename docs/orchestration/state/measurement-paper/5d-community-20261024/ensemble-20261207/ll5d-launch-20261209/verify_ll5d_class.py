@@ -30,6 +30,13 @@ PASS needs every one of these, each read from a ``== FILE`` block of the fetch:
 - every cbind member's attempt row (main and repeat) records the ens_ll5d_cbind.py digest it ran (``cbind_sha256``),
   one of the plan's ``cbind_allow`` digests, and its ``checks.cbind_sha256`` passed (ruling (B): the module is not a
   CODE_FILES digest, so its provenance is checked per member);
+- set ``new`` only (DIR-RULING-LL5D-ARGV-1219): every attempt row's ``argv``, main and repeat, in the main fetch
+  and in a supplement, is EXACTLY the argv the driver built for that member: ``run_pilot.launch``'s form
+  (``SRUN``, ``--job-name <member>``, ``sbatch_ll5d.sh``'s ``PY``, ``-B``) around ``run_ll5d_launch.step_cmd`` of the
+  member's TABLE row, re-derived here by the driver's own function, with each fetch's own PW as the deploy
+  (``<PW>/deploy/wrapper``, ``<PW>/deploy/producer-<the table's producer_commit>``, ``<PW>/<role>/task-K``), the
+  fetch's first record's directory census and the plan's ``validation_pass.fix_validation``. So a member run under
+  another definition, class, seed, item, route, input, PW or interpreter fails by name;
 - every main task has its repeat (C-REPEAT witness of the task's first member, another node and job), and that
   record's ``c_repeat`` passes; for set ``validation`` (one member per task, the director's RS5) that is every
   member, main AND repeat.
@@ -50,6 +57,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_packing  # noqa: E402  (the fetch's sacct block, read as the packing check reads it)
+import run_ll5d_launch as rll  # noqa: E402  (set new's argv check: the driver's own step_cmd and SRUN)
 
 HEX64 = re.compile(r"[0-9a-f]{64}")
 SCHEMA = "ensemble-ll5d-class/1"
@@ -67,6 +75,81 @@ ARRAY_LOG = re.compile(r"(?:^|/)ensll5d_[a-z]+_(?:main|repeat)_\d+_(\d+)\.(?:out
 
 class Refused(Exception):
     pass
+
+
+def step_python(script: Path | None = None) -> str:
+    """The interpreter every member step ran under: ``sbatch_ll5d.sh``'s ``PY`` (it refuses a job whose python3 is
+    not it, and runs the driver as ``python3``, so ``run_pilot.launch``'s python is this path). Read from the
+    package's own job script, never typed here; anything but exactly one ``PY=/...`` line refuses."""
+    script = script or Path(__file__).resolve().parent / "sbatch_ll5d.sh"
+    hits = re.findall(r"^PY=(/\S+)(?:\s|$)", script.read_text(), re.M)
+    if len(hits) != 1:
+        raise Refused(f"sbatch_ll5d.sh names {len(hits)} PY= lines, not one")
+    return hits[0]
+
+
+def derivation_code() -> dict:
+    """{CODE_FILES path: sha256} of the three files this process re-derives argv with: run_ll5d_launch.py
+    (step_cmd, SRUN), make_launch_tables.py (writer_argv) and run_pilot.py (launch's argv form), as imported here.
+    set new's argv check requires each to be the run's code digest map entry (the director, 12-19 (a)): the
+    re-derivation then uses the code that ran, not merely this checkout's."""
+    out = {}
+    for mod, suffix in ((rll, "/run_ll5d_launch.py"), (rll.mlt, "/make_launch_tables.py"), (rll.rp, "/run_pilot.py")):
+        keys = [f for f in rll.CODE_FILES if f.endswith(suffix)]
+        if len(keys) != 1:
+            raise Refused(f"run_ll5d_launch.CODE_FILES names {len(keys)} {suffix[1:]} entries, not one")
+        out[keys[0]] = hashlib.sha256(Path(mod.__file__).resolve().read_bytes()).hexdigest()
+    return out
+
+
+def code_mismatch(code, local: dict) -> list[str]:
+    """The derivation files whose digest in ``code`` (a record's code digest map) is not this process's."""
+    code = code if isinstance(code, dict) else {}
+    return sorted(f for f, d in local.items() if code.get(f) != d)
+
+
+def argv_builder(which: str, table: dict, pre: dict, pw: str, first: dict, python: str):
+    """(build, problem): ``build(role, k, member)`` is the argv the driver launched ``member`` with in task ``k`` of
+    ``role`` in the PW ``pw`` (None when it cannot be built), for set new (DIR-RULING-LL5D-ARGV-1219); ``problem`` is
+    a set-level reason no argv can be built (None when they can). Every value comes from the table, the plan, the
+    PW's own path and its first record, and goes through the driver's own ``step_cmd`` (run_ll5d_launch.py) as
+    ``run_pilot.launch`` wraps it: ``[*SRUN, --job-name, name, python, -B, *cmd]``."""
+    if which != "new":
+        return (lambda role, k, m: None), None
+    base = Path(pw)
+    wrapper = base / "deploy" / "wrapper"
+    producer = base / "deploy" / f"producer-{table.get('producer_commit')}"
+    c = (first.get("first") if isinstance(first.get("first"), dict) else {}).get("dir_census")
+    census = {"path": str(base / "first" / rll.CENSUS), "sha256": c.get("sha256") if isinstance(c, dict) else None}
+    # the EFFECTIVE fix validation: validation_gate's return, from the plan-bound RS5 verdict, as the driver passes it
+    # (run_ll5d_launch.py:1292 g["plan"]["gates"]) and the preflight records it (:1268), not the plan's embedded copy
+    # (argv read 1, BLOCKER 1)
+    fixv = (((pre or {}).get("gates") or {}).get("validation_pass") or {}).get("fix_validation")
+    problem = None
+    local = derivation_code()
+    stale = sorted({*code_mismatch(first.get("code"), local), *code_mismatch((pre or {}).get("code"), local)})
+    if stale:
+        problem = (f"{pw}'s first or preflight record's code digest map does not name this verifier's {stale}: the "
+                   "argv would be re-derived by code that did not run")
+    elif not (isinstance(c, dict) and c.get("pass") is True and c.get("path") == census["path"]
+            and HEX64.fullmatch(str(census["sha256"]))):
+        problem = f"{pw}/first/launch-run.json holds no passing directory census at {census['path']}"
+    elif not (isinstance(fixv, dict) and isinstance(fixv.get("done"), dict) and isinstance(fixv.get("fixval"), dict)):
+        problem = f"{pw}/preflight/preflight.json's gates name no validation_pass.fix_validation (done, fixval)"
+    every = {m.get("name"): m for m in table.get("members") or [] if isinstance(m, dict)}
+
+    def build(role, k, m):
+        if problem is not None or not isinstance(m, dict):
+            return None
+        root = base / role / f"task-{k}"
+        try:
+            ref = every[m["stat_reference"]]["name"]
+            cmd = rll.step_cmd(table, wrapper, producer, base / "refs", m, root / m["name"],
+                               root / "stat-reference" / f"{ref}.json", free={"census": census, "validation": fixv})
+        except (rll.Refused, rll.mlt.Refused, KeyError, TypeError, ValueError, AttributeError):
+            return None
+        return [*rll.SRUN, "--job-name", m["name"], python, "-B", *cmd]
+    return build, problem
 
 
 def read_spec(spec: str, what: str) -> tuple[Path, bytes, str]:
@@ -118,8 +201,12 @@ def parse_fetch(raw: bytes) -> tuple[str, dict, dict, int | None]:
 
 
 def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sha: str, plan_doc: dict | None = None,
-            plan_sha: str | None = None, supplement: tuple[bytes, dict, list[int]] | None = None) -> dict:
+            plan_sha: str | None = None, supplement: tuple[bytes, dict, list[int]] | None = None,
+            python: str | None = None) -> dict:
     pw, files, manifest, end_rc = parse_fetch(fetch_raw)
+    if which == "new":                  # sets validation and rerun neither read sbatch nor hash code (read 1, MINOR 7)
+        python = python if python is not None else step_python()
+    local_code = derivation_code() if which == "new" else {}
     fails: list[str] = []
 
     def need(cond, msg):
@@ -183,7 +270,7 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                 tf.append(msg)
             return bool(cond)
 
-        doc, acct, manifest, pw, plan = S["files"].get, S["acct"], S["manifest"], S["pw"], S["plan"]
+        doc, acct, manifest, pw, plan, argv_of = S["files"].get, S["acct"], S["manifest"], S["pw"], S["plan"], S["argv"]
         want = [m["name"] for m in members[k * per:(k + 1) * per]]
         jobs = {}
         for role in ("main", "repeat"):
@@ -196,6 +283,8 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                   and (rec.get("table") or {}).get("sha256") == table_sha and rec.get("plan") == plan
                   and rec.get("producer_commit") == table.get("producer_commit") and isinstance(rec.get("code"), dict))
             need(ok, f"{rel}: not a PASS {role} record of this set, task, table, plan and producer")
+            stale = code_mismatch(rec.get("code"), local_code) if which == "new" else []
+            need(not stale, f"{rel}: its code digest map does not name this verifier's {stale} (set new's argv check)")
             ct["codes"].append(rec.get("code"))
             jobs[role] = (rec.get("slurm_job"), rec.get("node"))
             sa = acct.get(f"{rec.get('array_job')}_{k}") or {}
@@ -207,6 +296,9 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
             got = rec.get("members")
             need(got == (want if role == "main" else want[:1]), f"{rel}: members {got}, not {want if role == 'main' else want[:1]}")
             atts = rec.get("attempts") or {}
+            if which == "new":              # every attempt is a listed member's (argv read 1, MAJOR 2)
+                need(isinstance(atts, dict) and isinstance(got, list) and sorted(atts) == sorted(got),
+                     f"{rel}: its attempts {sorted(atts) if isinstance(atts, dict) else atts} are not exactly its members")
             for n in (got or []) if isinstance(got, list) else []:
                 row = atts.get(n) or {}
                 chk = row.get("checks") or {}
@@ -215,6 +307,11 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                          f"{rel}: {n} ran ens_ll5d_cbind.py {row.get('cbind_sha256')}, not a plan cbind_allow digest "
                          "with its check passed")
                     ct["cbinds"].add(row.get("cbind_sha256"))
+                if which == "new":          # DIR-RULING-LL5D-ARGV-1219: the argv the driver built for THIS row
+                    exp = argv_of(role, k, by_name.get(n)) if not stale else None
+                    need(exp is not None and row.get("member") == n and row.get("argv") == exp,
+                         f"{rel}: {n} did not run the argv the driver's step_cmd builds from its table row, the plan "
+                         "and this PW (another definition, class, seed, item, input, PW or interpreter)")
                 if which == "new":          # no saved product: the pins check instead of the reference check
                     need(row.get("rc") == 0 and row.get("verdict") == "PASS" and chk.get("pass") is True
                          and chk.get("pins_sha256") is True and "rerun" not in chk,
@@ -258,7 +355,10 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                         ct["products"][n] = {"path": f"{pw}/{prel}", "sha256": d}
         return tf, ct
 
-    per_task = [task_checks(k, {"pw": pw, "files": files, "manifest": manifest, "acct": acct, "plan": plan})
+    build, problem = argv_builder(which, table, pre, pw, first, python)
+    need(problem is None, f"set new's argv check: {problem}")
+    per_task = [task_checks(k, {"pw": pw, "files": files, "manifest": manifest, "acct": acct, "plan": plan,
+                                "argv": build})
                 for k in range(n_tasks)]
     failed = [k for k, (tf, _) in enumerate(per_task) if tf]
     sup = None
@@ -350,7 +450,9 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
         for what, rec in (("preflight/preflight.json", spre), ("first/launch-run.json", sfirst)):
             need(rec.get("code") == mcode and rec.get("producer_commit") == table.get("producer_commit"),
                  f"supplement: {what} is not on the main fetch's code digest map and the table's producer")
-        S2 = {"pw": spw, "files": sfiles, "manifest": smanifest, "acct": sacct, "plan": splan}
+        sbuild, sproblem = argv_builder(which, table, spre, spw, sfirst, python)
+        need(sproblem is None, f"supplement: set new's argv check: {sproblem}")
+        S2 = {"pw": spw, "files": sfiles, "manifest": smanifest, "acct": sacct, "plan": splan, "argv": sbuild}
         main_failed = [f for k in listed for f in per_task[k][0]]
         for k in listed:
             tf, ct = task_checks(k, S2)

@@ -22,6 +22,10 @@
 # LATREDUMP form (the laterals class from §8 run 3's PW; verify_guard.py --mode latredump):
 #   sbatch ... sbatch_verify.sh /pscratch/sd/j/josephrb/ensemble-latredump-20261210b <M'> laterals <VDIR> latredump
 # the same steps 1-4 on exactly that PW.
+# F0 form (F0 rows 1-4, scoped; verify_guard.py --mode f0):
+#   sbatch ... sbatch_verify.sh /pscratch/sd/j/josephrb/eav139-f0-submit-<UTC> <M'> f0 <VDIR> f0 <gate dir> <gate sha256>
+# the same steps 1-4 on an eav139-f0-submit-<UTC> PW; the gate dir (preverdict-run-<YYYYMMDD>) and sha256 are checked
+# by shape here (the guard's callee hashes the committed receipt against the sha256).
 PW=$1; M=$2; CLS=$3; VDIR=$4; GMODE=${5:-verify}
 PKG=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211
 PY=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
@@ -39,17 +43,25 @@ elif [ "$#" -eq 6 ] && [ "$GMODE" = ll5d-rerun ]; then
   [[ $PSHA =~ ^[0-9a-f]{64}$ ]] || stop "the plan sha256 is not 64 hex"
   [ "$CLS" = rerun ] || stop "ll5d-rerun verifies set rerun only, not [$CLS]"
   GARGS=(--mode ll5d-rerun --expect-plan-sha256 "$PSHA")
+elif [ "$#" -eq 7 ] && [ "$GMODE" = f0 ]; then
+  GD=$6; GSHA=$7
+  [[ $GD =~ ^preverdict-run-[0-9]{8}$ ]] || stop "the gate dir [$GD] is not preverdict-run-<YYYYMMDD>"
+  [[ $GSHA =~ ^[0-9a-f]{64}$ ]] || stop "the gate sha256 is not 64 hex"
+  [ "$CLS" = f0 ] || stop "f0 verifies F0 rows 1-4 (class f0) only, not [$CLS]"
+  GARGS=(--mode f0 --gate-dir "$GD" --expect-gate-sha256 "$GSHA")
 elif [ "$#" -eq 5 ] && [ "$GMODE" = latredump ]; then
   [ "$CLS" = laterals ] || stop "latredump verifies class laterals only, not [$CLS]"
   GARGS=(--mode latredump)
 else
-  [ "$#" -eq 4 ] || stop "usage: <PW> <M'> <class> <VDIR> [second-reader <earlier VDIR> <manifest sha> <table> <table sha> | ll5d-rerun <plan sha> | latredump]"
+  [ "$#" -eq 4 ] || stop "usage: <PW> <M'> <class> <VDIR> [second-reader <earlier VDIR> <manifest sha> <table> <table sha> | ll5d-rerun <plan sha> | latredump | f0 <gate dir> <gate sha>]"
   GARGS=()
 fi
 [[ $M =~ ^[0-9a-f]{40}$ ]] || stop "M' is not 40 hex"
 [[ $CLS =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || stop "the class is not a plain name"
 if [ "$GMODE" = ll5d-rerun ]; then
   [[ $PW =~ ^/pscratch/sd/j/josephrb/ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z$ ]] || stop "$PW is not an ensemble-ll5d-rerun PW"
+elif [ "$GMODE" = f0 ]; then
+  [[ $PW =~ ^/pscratch/sd/j/josephrb/eav139-f0-submit-[0-9]{8}T[0-9]{6}Z$ ]] || stop "$PW is not an eav139-f0-submit PW"
 elif [ "$GMODE" = latredump ]; then
   [ "$PW" = /pscratch/sd/j/josephrb/ensemble-latredump-20261210b ] || stop "$PW is not run 3's PW ensemble-latredump-20261210b"
 else
