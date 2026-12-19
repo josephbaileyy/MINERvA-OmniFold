@@ -30,7 +30,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins |
 | `test_ll5d_sparse.py` | a REAL sparse checkout of HEAD and of the PRODUCER, made the login's way: every BOUND file, every `sparse-required.txt` file and every `nd-unfolding/*.py` is in it, and it stays sparse (5 tests) |
 | `verify_ll5d_class.py` | the class verdict (`ensemble-ll5d-class/1`) of a production PW of set `validation` or `rerun`, read from its committed fetch: the gates `validation_pass` and `rerun_class_pass` bind it |
-| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256; each `--supplement` arm (31 tests) |
+| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256; each `--supplement` arm; set new's argv check (35 tests) |
 | `mutants_verify.py`, `mutants-verify.txt` | mutants of the verifier, run on a copy |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
@@ -453,3 +453,42 @@ map RS5's validation recorded at its deploy `0f3aa74f` (4 files). arrays-a's `fi
   inverted; NOT_DEPLOYED emptied; one recorded digest flipped). `FC-negation-before-the-dir` is EQUIVALENT and retired:
   git's non-cone match lets the pattern naming the file decide whatever the order (both sets deploy the same 987 files).
 - **D01** (glob/listdir digests compared at run time, all of nd-unfolding/): `setnew-fixc/d01-glob-digests.txt` and KI 156.
+
+## Set new's argv check (DIR-RULING-LL5D-ARGV-1219; ens-build, 2026-12-19)
+
+The director's D01 question (12-19) found a gap. The fetch verifier never read an attempt row's `argv`, and the
+records carry no per-member definition or code sha (the code digest map is per task). So a member launched under
+another definition, seed or class would have been caught only indirectly, through its node-side checks. The ruling
+says the FINAL set-new class verdict, after the supplement of tasks 320, 364 and 751, must include this check, in
+both fetches. It does not block the supplement GO; it blocks declaring set new PASS.
+
+- **What it checks.** For set `new` only, every attempt row of every main and repeat record must satisfy two things.
+  Its `member` is the row's key, and its `argv` EQUALS the argv the driver built for that member:
+  `run_pilot.launch`'s `[*SRUN, --job-name, <member>, <python>, -B, *cmd]`, around `run_ll5d_launch.step_cmd` of the
+  member's TABLE row. The verifier imports and calls the driver's own `step_cmd` and `SRUN`, never a copy.
+- **Where the inputs come from.** The deploy is each fetch's own PW: `<PW>/deploy/wrapper`,
+  `<PW>/deploy/producer-<the table's producer_commit>` (sbatch_ll5d.sh's one producer worktree, checked against the
+  table by the preflight) and `<PW>/<role>/task-K/<member>`. The stat reference is
+  `<PW>/<role>/task-K/stat-reference/<the row's stat_reference>.json`. The census is
+  `<PW>/first/dir-census.json`, at the sha256 that fetch's first record's passing `first.dir_census` names. The fix
+  validation is the plan's `gates.validation_pass.fix_validation`. `<python>` is `sbatch_ll5d.sh`'s one `PY=` line.
+- **What fails.** A row naming another definition, class route, truth, seed/item, member, roster, census, fix
+  validation, PW, role directory, interpreter or step launcher, a dry run, or a missing argv fails by name:
+  `<rel>: <member> did not run the argv the driver's step_cmd builds ...`. A first record with no passing census
+  at that path, or a plan with no `fix_validation`, also fails once at set level (`set new's argv check: ...`), and
+  every row with it. A `--supplement`'s rows are checked against the supplement's OWN PW and first record (failures
+  prefixed `supplement:`).
+- **Scope.** Sets `validation` and `rerun` are not argv-checked. Their verdicts are bound in the plan
+  (`validation_pass`, `rerun_class_pass`) and carry the reference check per member.
+- **Real input (the premise, not just fixtures).** The revised verifier on the committed set-new END fetch
+  (`ll5d-launch-run-20261218/fetch-20261219T012157Z/s.out`, 85288f91), with the run's table (2d2492da) and plan
+  (9a920854), gives the same `FAIL` with 12 checks, all of tasks 320, 364 and 751, and NO argv failure. It covers all
+  4873 attempt rows (3900 main plus 973 repeat). With `DEFINITION` patched to 139, or another interpreter, all 4873
+  rows fail. So the check is not vacuous on the real records.
+- **Tests:** `test_verify_ll5d_class.py` adds 4 tests. The fixture's set-new rows record the argv the REAL driver
+  launches, from `step_cmd` and `run_pilot.launch` with Popen stubbed. There are 15 RED cases on one row, a row
+  naming another member, census and fix-validation refusals, and a set-new supplement that passes on its own PW and
+  fails when its rows name the main PW, or when its first record has no census. Every new case FAILS on the
+  verifier at main `bd871069` (21 failures, 1 error). Mutants: `mutants_verify.py` adds 16 `A-*` mutants and
+  re-anchors `V-sup-records-on-main-plan`.
+
