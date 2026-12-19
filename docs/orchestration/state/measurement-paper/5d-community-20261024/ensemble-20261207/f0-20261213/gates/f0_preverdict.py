@@ -73,7 +73,7 @@ Per member (pool ``gpu``):
 
 Then ``C-BIND-CLASS``; one BIND line per roster member, in sorted member order, exactly
 ``BIND <m> product=<v> side=<v> record=<v> done=<v> sums=<v> rerun=<v> tsv=<v>`` (fields in that order; <m> matches
-``NAME``; each <v> is 64 lowercase hex, the file's MANIFEST sha256, or ``-`` when it has none): the digests a consumer
+``NAME`` and is its product's stem, ``<m>.npz`` (a table where it is not is refused); each <v> is 64 lowercase hex, the file's MANIFEST sha256, or ``-`` when it has none): the digests a consumer
 must hold the gate to; ``MEMBER <m> PASS|FAIL``; ``FAILED criteria:``; ``VERDICT``; and last
 ``GATE-RESULT code=<sha256 of this f0_preverdict.py> fetch=<sha256 of the fetch s.out> submit=<sha256 of the submit
 s.out> bind=<sha256 of the BIND lines, each with its newline> verdict=<PASS|FAIL>``.
@@ -413,6 +413,8 @@ def load_repo(repo: Path, table_sha: str) -> dict:
     for x in t.get("members") or ():
         if x["name"] in members:
             raise Refused(f"{MEMBERS} names {x['name']} twice")
+        if x.get("product") != f"{x['name']}.npz":      # a BIND line's <m> IS its product's stem (the consumer maps by it)
+            raise Refused(f"{MEMBERS}: {x['name']}'s product {x.get('product')!r} is not <name>.npz")
         members[x["name"]] = x
     return {"t": t, "members": members, "refs": refs, "table_sha": table_sha, "root": repo, "git": {}}
 

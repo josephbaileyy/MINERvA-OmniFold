@@ -225,7 +225,7 @@ which prints each bound member's `RUN-*.done`, `RUN-*.SHA256SUMS` and `ensemble-
 `== RUN RECORDS v2` line. The verdict is FAIL until a (B) fetch of the HELD PW is committed. R-RUN's module origins
 and producer_repo and the R-ARGV and R-CODE forms are PROVISIONAL until checked against those real records.
 
-Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (112).
+Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (113).
 - The real committed receipts: exactly the failures above.
 - GOOD, the positive control: the real fetch plus, for every member, the three run-record files built from the
   PRODUCER's forms (the wrapper's record, the argv after the first `--`, code_guard's row with digests read from git at
@@ -239,7 +239,7 @@ Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (112).
 - Pins read from the sources: PATH_FIELDS, split_run_args, SIDE_DIR/SIDE_SUFFIX, finish_run's done keys and sums
   form, code_guard's row keys, the wrappers' record keys, fetch_f0.sh's v2 line and name grammar.
 
-Mutants: `python3 -I mutants_f0_preverdict.py` (86, V1-V86; V45-V86 revert the rev-2 fixes one by one; `--anchors`
+Mutants: `python3 -I mutants_f0_preverdict.py` (87, V1-V87; V45-V87 revert the rev-2 fixes one by one; `--anchors`
 counts each anchor). Run in a copy with an ops slot; receipts under `mutant-runs/`.
 
 ## Tests

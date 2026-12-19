@@ -133,7 +133,9 @@ exactly that one criterion and the overall verdict is FAIL. GOOD is the positive
         from the receipt itself.
    tests: GateResult.* (form incl. code=; BIND grammar on GOOD and the real receipts; bind = sha256 of the BIND lines;
           a member digest moves bind; FAIL on the real receipts)
-   mutants: V84 V86
+   invariant (fs4): BIND <m> is its product's stem (product == <m>.npz); load_repo refuses a table where it is not.
+        test: Refusals.test_member_name_is_its_product_stem; mutant V87
+   mutants: V84 V86 V87
    consumer side: owner fs4 with eav139 (director's ruling 2, 2026-12-19). Not in this package. Design sent to fs4,
         whose fixed class verifier is the consumer (PR:head 19T12:00Z); the date is set in hours with fs4.
         Design: the F0 class verdict step takes, as committed inputs, the gate's stdout receipt and the fetch and

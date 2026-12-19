@@ -1102,6 +1102,24 @@ class Refusals(unittest.TestCase):
         finally:
             shutil.rmtree(d)
 
+    def test_member_name_is_its_product_stem(self):
+        # invariant the consumer maps BIND <m> by: product == <m>.npz, for every member of the real table
+        self.assertTrue(all(x["product"] == x["name"] + ".npz" for x in MEMBERS["members"]))
+        d = Path(tempfile.mkdtemp(prefix="f0pv-repo-"))
+        try:
+            for rel in (pv.MEMBERS, pv.REFS):
+                (d / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(REPO / rel, d / rel)
+            with_objects(d)
+            t = json.loads((d / pv.MEMBERS).read_text())
+            t["members"][0]["product"] = "other.npz"
+            raw = (json.dumps(t, indent=1) + "\n").encode()
+            (d / pv.MEMBERS).write_bytes(raw)
+            with self.assertRaisesRegex(pv.Refused, "is not <name>.npz"):
+                pv.load_repo(d, H(raw))
+        finally:
+            shutil.rmtree(d)
+
     def test_no_deploy_or_producer_commit_refuses(self):
         # a repo without M and the producer commits cannot check R-CODE: no verdict at all
         d = Path(tempfile.mkdtemp(prefix="f0pv-repo-"))
