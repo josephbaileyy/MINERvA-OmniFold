@@ -405,6 +405,8 @@ class Readers(Base):
             import ensemble_copy_list as cl
         finally:
             sys.path.remove(str(COPY))
+        here = Path(cl.__file__).resolve()                       # in a mutant mirror: the mirror's own copy (director)
+        self.assertTrue(here.is_relative_to(HERE.parent.resolve()), here)
         rows = v.manifest_rows(self.fx.manifest.read_bytes(), "B")
         with self.assertRaises(cl.Refused) as cm:
             cl.check_report(rep, Namespace(klass=f.F0_CLASS), rows, [], sha(self.fx.manifest.read_bytes()))

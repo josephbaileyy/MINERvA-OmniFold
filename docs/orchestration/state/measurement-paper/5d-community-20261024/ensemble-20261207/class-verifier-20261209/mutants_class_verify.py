@@ -936,7 +936,9 @@ def mirror(root):
     shutil.copytree(HERE, dst / REL, ignore=shutil.ignore_patterns("__pycache__", "mutants-*.txt"))
     shutil.copy(REPO / ".git", dst / ".git") if (REPO / ".git").is_file() else os.symlink(REPO / ".git", dst / ".git")
     os.symlink(REPO / "nd-unfolding", dst / "nd-unfolding")
-    os.symlink(HERE.parent / "copy-20261209", dst / REL.parent / "copy-20261209")   # read only: the G suite's reader census
+    cp = dst / REL.parent / "copy-20261209"            # the G suite's reader census: a COPY, read-only (director)
+    shutil.copytree(HERE.parent / "copy-20261209", cp, ignore=shutil.ignore_patterns("__pycache__"))
+    subprocess.run(["chmod", "-R", "a-w", str(cp)], check=True)
     return dst / REL
 
 
@@ -971,6 +973,7 @@ def one(tmp, i, mutant):
         f.write_text(src.replace(old, new))
         return (name, *run(pkg, tests=FTESTS if rel == F else GTESTS if rel == G else TESTS))
     finally:
+        subprocess.run(["chmod", "-R", "u+w", str(tmp / f"m{i}")], check=True)   # the read-only copy, for rmtree
         shutil.rmtree(tmp / f"m{i}")
 
 
