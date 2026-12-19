@@ -13,4 +13,3 @@
 154	OWNER	ens-build (recorded 2026-12-18); remedy is the test-side fix in KNOWN_ISSUES row 154 (inputs that round on any BLAS, or a stated skip), agreed with cov2d (the test's author); due 2026-12-22; needs no decision
 155	OWNER	the ibu-chi lane (recorded 2026-12-18, read-seeds139-1 findings 4 and 6); remedy is setA_validation moved onto check_packing_arrays_a.member_chain plus deploy wrapper digests and an 11-file producer rehash, before setA139's table is built; needs no decision
 158	OWNER	ens-build (recorded 2026-12-18, DIR-RULING-LL5D-FEATURES-READBACK-1218); remedy is adding Features to ll5d_login.sh's readback at its next revision (none planned); needs no decision
-170	OWNER	fs4-readout (recorded 2026-12-19, the director: low, fails closed; D04); remedy is adding zlib.error and RecursionError to ensemble_class_verify.MEMBER_ERRORS with a test and mutant, at the release-verifier re-pin in F0 PR-2 (2026-12-20T08:00Z); needs no decision

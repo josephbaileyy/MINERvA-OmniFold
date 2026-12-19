@@ -1,0 +1,5 @@
+reader: codex-school2 (CODEX_HOME=/home/agent/.codex-school2), codex-cli 0.177.3, model gpt-6.2-sol, effort high, read-only sandbox, live web search (--search)
+path: bash ~/director-tools/hub/outside_read.sh <packet> <record> -- env CODEX_HOME=/home/agent/.codex-school2 codex --search exec -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only -C <packet> --skip-git-repo-check --output-last-message <last.md> "$(cat <packet>/prompt.txt)"
+packet: prompt.txt only (no repository content); filter class strict; P01-FILTER PASS (p01-filter.txt, packet-manifest.txt beside it)
+start/end: 2026-12-19T19:19:33Z / 2026-12-19T19:24:16Z; rc=0
+report.txt = the reader's final message, unedited. Its claims are NOT evidence; see ../../abstract-check.md for which ones were checked.
