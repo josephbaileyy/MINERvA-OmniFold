@@ -19,8 +19,11 @@ SHA256SUMS, would count twice without any error. So `fetch_t0.sh` counts every `
 anything. All T0 writes are under OUT, in both modes. Any such file STOPs the fetch (exit 4): its paths are printed
 and nothing is tarred. A failed find STOPs too (exit 3). Tests: `Fetch.test_a_partial_file_anywhere_under_out_stops_before_the_tar`
 (a planted `.partial-1.npz`, among other places), `test_every_partial_file_is_counted`, `test_a_failed_find_stops` and
-`test_no_partial_file_is_reported_as_zero`. Mutants: fpartial, fpartialfind, fpartialname and fpartialone. Any job
-that did not end COMPLETED 0:0 already fails the readout.
+`test_no_partial_file_is_reported_as_zero`. Mutants: fpartial, fpartialfind, fpartialname and fpartialone. Run 10 at
+b3fca632 (`mutants-run10.txt`, `--only` those four, DIR-OK-FS4-T0-PARTIAL-MUTANTS-1219) killed 4 of 4; the baseline
+passed with census 78 = 78. Any job that did not end COMPLETED 0:0 already fails the readout. The launcher is now
+55f985c0, so the T0 FULL GO needs cov2d's T0 FENCE_OUT re-run against the new launcher and fetch shas. The T0 code
+itself still runs at M c235a9d1.
 
 ## Files
 
