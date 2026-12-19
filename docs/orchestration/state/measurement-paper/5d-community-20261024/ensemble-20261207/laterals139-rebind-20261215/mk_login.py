@@ -7,10 +7,10 @@ V = (E / "verify-arrays-20261211/login_verify.sh").read_text().split("\n")
 def rng(a, b, rename=False):          # 1-based inclusive
     t = "\n".join(V[a - 1:b])
     return t.replace("VDIR", "PW") if rename else t
-CANCEL = rng(56, 100)                 # cancel_all, wbits, relock_pending, stop, traps (RELOCK stays empty here)
-PUBLISH = rng(257, 275, rename=True)  # exec 3>&1, tee, publish, finish
-IRIS = rng(302, 320)                  # iris (half the m3246_g balance) and the pscratch quota
-JOBCHECK = rng(326, 377)              # jobcheck: one held one-node 4-GPU record, parsed
+CANCEL = rng(65, 109)                 # cancel_all, wbits, relock_pending, stop, traps (RELOCK stays empty here)
+PUBLISH = rng(303, 321, rename=True)  # exec 3>&1, tee, publish, finish
+IRIS = rng(350, 368)                  # iris (half the m3246_g balance) and the pscratch quota
+JOBCHECK = rng(374, 425)              # jobcheck: one held one-node 4-GPU record, parsed
 assert CANCEL.startswith("cancel_all() {") and CANCEL.endswith("cancel_all' EXIT")
 assert PUBLISH.startswith("exec 3>&1") and PUBLISH.endswith("}")
 assert IRIS.startswith("ir=$(iris") and IRIS.endswith('under $NEED_KIB"')

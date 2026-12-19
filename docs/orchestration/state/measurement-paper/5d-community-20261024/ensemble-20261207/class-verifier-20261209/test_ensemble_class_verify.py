@@ -12,9 +12,12 @@ import json
 import os
 import shutil
 import subprocess
+import struct
 import sys
 import tempfile
 import unittest
+import zipfile
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -526,6 +529,48 @@ class MemberFailures(Base):
             rc = v.main(["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
                          sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--report", str(report)])
         self.assertEqual(rc, 2)
+        self.assertFalse(os.path.lexists(report))
+
+    def test_bad_deflate_data_fails_its_member(self):
+        """KNOWN_ISSUES 170: a digest-matching compressed npz whose first deflate block has the reserved type raises
+        zlib.error when an array is read. It fails its member (exit 3, no traceback), as a broken ZIP does."""
+        p = self.out() / "product/lat_E1_b-_j-.npz"
+        with np.load(p, allow_pickle=False) as d:
+            arrays = {k: d[k] for k in d.files}
+        buf = io.BytesIO()
+        np.savez_compressed(buf, **arrays)
+        raw = bytearray(buf.getvalue())
+        for info in zipfile.ZipFile(io.BytesIO(bytes(raw))).infolist():
+            n, e = struct.unpack("<HH", raw[info.header_offset + 26:info.header_offset + 30])
+            raw[info.header_offset + 30 + n + e] = 0x07          # BFINAL 1, BTYPE 11: "invalid block type"
+        with self.assertRaises(zlib.error):
+            with np.load(io.BytesIO(bytes(raw)), allow_pickle=False) as d:
+                d[d.files[0]]
+        self._replace(1, "product", p, bytes(raw))
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("error", rep["failed"]["lat_E1_b-_j-.npz"])
+
+    def test_a_deeply_nested_done_marker_fails_its_member(self):
+        """KNOWN_ISSUES 170: json raises RecursionError on a digest-matching marker nested past the recursion limit.
+        It fails its member (exit 3, no traceback)."""
+        self._replace(1, "done", self.out() / data.DONE, b"[" * 100000 + b"]" * 100000)
+        self.failed("RecursionError")
+
+    def test_a_deeply_nested_code_map_is_refused(self):
+        """KNOWN_ISSUES 170: the same at the class level (--expect-code-sha256) is REFUSED, exit 2, no traceback."""
+        code = self.d / "deep-code.json"
+        code.write_text("[" * 100000 + "]" * 100000)
+        report = self.d / "deep.json"
+        err = io.StringIO()
+        with mock.patch.object(v, "ROSTER", self.f.roster), \
+                mock.patch.object(v, "ROSTER_SHA", sha(self.f.roster.read_bytes())), mock.patch("sys.stderr", err):
+            rc = v.main(["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
+                         sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--expect-code-sha256",
+                         str(code), "--report", str(report)])
+        self.assertEqual(rc, 2)
+        self.assertIn("REFUSED: RecursionError", err.getvalue())
         self.assertFalse(os.path.lexists(report))
 
     def test_delta_q2_a_root_given_as_a_symlink_is_refused(self):
