@@ -115,7 +115,7 @@ def run_tests(base, d):
     tmp = tempfile.mkdtemp(prefix="f0pvm-", dir=os.environ.get("TMPDIR"))
     env["TMPDIR"] = tmp
     try:
-        r = subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "-f", "discover", "-s", d, "-p",
+        r = subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-f", "-s", d, "-p",
                             "test_f0_preverdict.py"], cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                            text=True, env=env, timeout=900)
         return r.returncode, r.stdout.strip().splitlines()[-1:]
