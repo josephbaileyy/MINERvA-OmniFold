@@ -20,6 +20,8 @@ exactly that one criterion and the overall verdict is FAIL. GOOD is the positive
         file map, and n_files is an int equal to the map's size. Each file is the unique tracked blob of its basename
         at the member's pkey producer commit, at that digest. The gate refuses (rc 2) when M or a producer commit is
         missing from the object store.
+   behaviour change: a missing M or producer commit object was a FAIL (R-CODE, every member); it is now REFUSED, rc 2,
+        no verdict (the director agreed, 2026-12-19). The docstring already said so; the code now matches.
    tests: Code.* (other reference, digest, untracked basename, a file at another producer's digest with its control,
           8 guard forms, code_sha256 not at M), Refusals.test_no_deploy_or_producer_commit_refuses,
           Pins.test_guard_row_keys_are_code_guards

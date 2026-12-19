@@ -159,8 +159,9 @@ showrr() {   # showrr <plain path>: a run record, read ONCE through a descriptor
   local b n h
   exec 5< "$1" || { exec 5<&-; fail "open $1"; return 1; }
   if ! same "$1" 5; then exec 5<&-; echo "== SKIPPED ${1#$PW/} (changed between the check and the read)"; return 1; fi
-  b=$(head -c 65536 <&5 | base64 -w0) || { exec 5<&-; fail "read $1"; return 1; }   # a short read: the gate's
-  # FILE-vs-MANIFEST check (the MANIFEST hashes the whole file again) fails it
+  b=$(head -c 65536 <&5 | base64 -w0) || { exec 5<&-; fail "read $1"; return 1; }   # the status is base64's, not
+  # head's: a read error or short read is caught by the gate's FILE-vs-MANIFEST check (the MANIFEST hashes the whole
+  # file again), which this relies on
   exec 5<&-
   n=$(printf %s "$b" | base64 -d | wc -c) && n=${n//[^0-9]/} && [ -n "$n" ] || { fail "size $1"; return 1; }
   if [ "$n" -ge 65536 ]; then echo "== SKIPPED ${1#$PW/} (64 KiB or more)"; return 1; fi
