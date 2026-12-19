@@ -54,18 +54,12 @@ class WriterTempTests(unittest.TestCase):
                 if fnmatch(old_tmp, pattern):
                     self.assertTrue(is_writer_temp(old_tmp))
 
-    def test_analyzer_selection_source(self):
+    def test_analyzer_is_left_untouched(self):
+        # Director C1 (b), 2026-12-19: s5p_stage2_analyze.py is a pinned s5p producer (reproduction/s5p/scope.py
+        # PRODUCER_FILES; envelope receipt code_sha256), so KI-117 does not edit it. The rename alone keeps new temps out
+        # of its *.npz globs; pre-fix orphans are a one-time is_writer_temp check before any re-run (D02).
         source = (ND / "s5p_stage2_analyze.py").read_text()
-        main = next(node for node in ast.parse(source).body
-                    if isinstance(node, ast.FunctionDef) and node.name == "main")
-        new_products = next(node.value for node in main.body
-                            if isinstance(node, ast.Assign) and any(
-                                isinstance(target, ast.Name) and target.id == "new_products"
-                                for target in node.targets))
-        conditions = [ast.dump(condition) for node in ast.walk(new_products)
-                      if isinstance(node, ast.comprehension) for condition in node.ifs]
-        expected_filter = ast.dump(ast.parse("not is_writer_temp(p)", mode="eval").body)
-        self.assertEqual(conditions, [expected_filter, expected_filter])
+        self.assertNotIn("writer_temp", source)
         self.assertIn('    finals = sorted(p for p in conv.glob("k_*.npz") if ".partial" not in p.name)',
                       source.splitlines())
 
