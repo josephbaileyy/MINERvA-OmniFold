@@ -26,10 +26,16 @@ comparison against a numeric tolerance:
   FLOOR     the literal is an argument of `max()`/`min()` beside another expression -- a div-by-zero
             guard like `max(1e-300, max|C|)`, not a tolerance. Counted as neither.
 
-TOLERANCE CUT: |literal| <= 1e-2. This keeps real tolerances (1e-30, 1e-12, 5e-4) and excludes physics
+TOLERANCE CUT: 0 < |literal| <= 1e-2. This keeps real tolerances (1e-30, 1e-12, 5e-4) and excludes physics
 BARS (recovery >= 0.80, floor/gap <= 0.10, residual/gap <= 0.20), which are absolute *by specification*
-and would otherwise flag every criterion function spuriously. The cut is stated because it is the one
-judgement in the tool.
+and would otherwise flag every criterion function spuriously. An exact zero (`delta >= 0.0`) is excluded too:
+a zero threshold has no units (`x >= 0` and `x / scale >= 0` are the same check), so it can never mix units, and
+counting it would make every non-negativity check an ABSOLUTE row beside every relative tolerance. The cut is
+stated because it is the one judgement in the tool.
+
+SCOPE: a function's rows are the comparisons in its own body. A nested `def` is judged as its own function
+and does not count toward the enclosing one (its decorators and default values do, being evaluated there).
+Lambdas and class bodies have no row set of their own, so their comparisons stay with the enclosing function.
 
 POWER: the sweep must flag a known instance before it prints. Until OI-12 that was the live
 `p4_validate_active_lateral_fps.mat_gates`. Its repair made the control fail, as designed. The control is now
@@ -105,10 +111,24 @@ def _contains(hay, needle):
     return any(n is needle for n in ast.walk(hay))
 
 
+def _own_scope(fn):
+    """Yield the nodes of `fn` like ast.walk, but not the bodies of nested defs (judged on their own)."""
+    todo = [fn]
+    while todo:
+        node = todo.pop()
+        yield node
+        if node is not fn and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            todo.extend(node.decorator_list)
+            todo.extend(d for d in node.args.defaults + node.args.kw_defaults if d is not None)
+            continue
+        todo.extend(ast.iter_child_nodes(node))
+
+
 def classify_function(fn, src_lines, parents):
-    """Return list of dicts, one per tolerance comparison inside `fn`."""
+    """Return list of dicts, one per tolerance comparison in `fn`'s own scope (see SCOPE)."""
     rows = []
-    for cmp_node in [n for n in ast.walk(fn) if isinstance(n, ast.Compare)]:
+    for cmp_node in sorted((n for n in _own_scope(fn) if isinstance(n, ast.Compare)),
+                           key=lambda n: (n.lineno, n.col_offset)):
         operands = [cmp_node.left] + list(cmp_node.comparators)
         lits = [(o, _num(o)) for o in operands]
         lits = [(o, v) for o, v in lits if v is not None and v != 0.0 and abs(v) <= TOL_CUT]
