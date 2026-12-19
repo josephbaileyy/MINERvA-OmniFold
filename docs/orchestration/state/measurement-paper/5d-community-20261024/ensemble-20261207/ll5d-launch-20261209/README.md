@@ -360,8 +360,10 @@ old one:
   another name, time limit or QOS on one record, and an index list that is not one. A contiguous subset split, the
   whole range split and the first job shown twice still STOP. The fake `scontrol` prints `parts.<id>` records in
   scontrol's multi-line form.
-- **Mutants.** `L-parts-*` (12) in `mutants_scripts.py`, one per check. The receipt will land beside this README
-  after its ops slot.
+- **Mutants.** `L-parts-*` (12) in `mutants_scripts.py`, one per check (`L-parts-off` restores the old refusal: the
+  RED check of the pass cases). At 0f19d9eb on a detached copy (ops FLEET slot 2): BASELINE PASS, killed 12 of 12,
+  each by the Login test meant for it (`mutants-parts-0f19d9eb.txt`). The director read the fix in full at
+  d86e929c (DIR-OK-KI162-FIX).
 - **Re-pin.** `fill_ll5d_pins.py`: login `f09aeccd…`, launcher `connect_ll5d.sh` `b7c50dfc…` (its `SL_SHA` line only).
   The fetch is unchanged (`7dba11ab…`). `arrays-a-20261210/scripts-vs-ll5d.diff` is regenerated (its test compares it
   byte for byte). A new launcher sha needs a new GO, and cov2d's fence re-run against it.
