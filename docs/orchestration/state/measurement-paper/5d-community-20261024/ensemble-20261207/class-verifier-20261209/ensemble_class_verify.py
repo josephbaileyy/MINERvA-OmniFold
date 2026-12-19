@@ -73,6 +73,7 @@ import os
 import re
 import stat
 import zipfile
+import zlib
 import sys
 from pathlib import Path
 
@@ -721,7 +722,7 @@ def bind_b(root, row, klass, entry, what="the run record", witness=False):
 
 
 MEMBER_ERRORS = (Incomplete, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
-                 zipfile.BadZipFile, EOFError)
+                 zipfile.BadZipFile, EOFError, zlib.error, RecursionError)      # KNOWN_ISSUES 170
 
 
 def verify(a):
@@ -844,7 +845,7 @@ def main(argv=None):
         report = verify(a)
         publish_report(a.report, json.dumps(report, indent=1, sort_keys=True) + "\n")   # M6, read 2 Q4, KI 159
     except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
-            zipfile.BadZipFile, EOFError) as exc:
+            zipfile.BadZipFile, EOFError, zlib.error, RecursionError) as exc:      # KNOWN_ISSUES 170
         print(f"REFUSED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
     c, r = report["C-COMPLETE"], report["C-REPEAT"]

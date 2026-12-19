@@ -753,8 +753,8 @@ holds each member to the gate. Its docstring states G0 to G4; in short:
 - **Readers.** At this PR's head the committed `ensemble-class-verify/1` readers are `ensemble_copy_list.py` alone
   (the four verifier modules write the schema). `Readers.test_ensemble_copy_list_refuses_a_scoped_report` runs its
   `check_report` on a scoped report, renamed schema included. `test_the_census_of_readers` fails if a new reader
-  appears. verify_guard.py maps any exit 0 to "PASS" (`:1045`, `:1074`), so the F0 guard mode in PR-2 records
-  SCOPED_PASS in guard.json and its summary line, with a test.
+  appears. verify_guard.py mapped any exit 0 to "PASS". Its `--mode f0` (PR-2) records SCOPED_PASS in guard.json
+  and its summary line (`test_verify_guard_f0`: `test_a_clean_run_is_a_scoped_pass_never_a_bare_pass`).
 
 **Tests.** `test_class_verify_f0.py` (51): the F0 layout from the release suite's finish_run fixture, a receipt in
 the gate's output form built from the bytes on disk, and one change per case (each G1 refusal, each scope rule, each
@@ -785,6 +785,18 @@ slurm_job, another side file, the same product identity), and the test asserts t
 Run 18 (`mutants-class-verify-run18.txt`, f0g-mut-4, FLEET, 2026-12-19, the same runner at 3beb839a): baseline
 PASS, 60/60 killed.
 
+**KNOWN_ISSUES 170 (FIXED in PR-2).** The release verifier let `zlib.error` (bad deflate data in a member's npz) and
+`RecursionError` (a deeply nested done marker) escape as an exit-1 traceback instead of failing that member, and a
+deeply nested code map escaped `main` instead of being REFUSED. MEMBER_ERRORS and main's REFUSED clause now catch
+both, and the F0 consumer uses `v.MEMBER_ERRORS` (so G57 now tests the shared tuple). New tests:
+`test_bad_deflate_data_fails_its_member`, `test_a_deeply_nested_done_marker_fails_its_member` and
+`test_a_deeply_nested_code_map_is_refused`. New mutants: V142-V144, with V54 and G57 re-anchored (392 in all; runner
+d9b37339, DIR-OK-F0-MUTRUNNER-KI170, the targeted set). Run 19 (`mutants-class-verify-run19-ki170.txt`,
+ki170-mut-2, FLEET, 2026-12-19, at da828b71): baseline PASS, 5/5 killed. Its first attempt, ki170-mut-1, was a
+BASELINE FAIL: `RealReceipt` read the committed receipt through `HERE.parent`, which is outside the mutant mirror.
+It now reads committed bytes (`T.committed`) into a temp dir, at da828b71. The same defect is on main until PR-2
+merges.
+
 **Read 1 (outside, codex-school gpt-6.2-sol high, 2026-12-19; record `read-f0-1/`).** NOT-READY: BLOCKER, the
 consumer required the BIND block directly before GATE-RESULT, but the gate prints MEMBER, FAILED and VERDICT lines
 between them, so every real receipt would have been refused (found here independently in the same hour, against the
@@ -794,9 +806,11 @@ the claim's count format and the bare-PASS wording (fixed above). The test file 
 P01 filter (the director's ruling C); the reader judged the tests from the run 16 receipt and descriptions, and its
 test points are answered in the read record's DISPOSITIONS.txt.
 
-**PR-2 (the launch path, about 20T08:00Z).** verify_guard.py's F0 mode with the scoped verdict, an F0 class-manifest
-and input-table builder for the `out-gpu-<m>` layout, login_verify.sh's f0 mode, and a fill_verify_pins.py refill.
-The director OK'd the guard edit; ibu-chi reviews it, and the login sha and diff go to the director before any run.
+**PR-2 (the launch path).** The F0 class-manifest and input-table builder for the `out-gpu-<m>` layout is
+`../f0-class-verify-20261219/verify_f0_class.py`. verify_guard.py's `--mode f0` gives the scoped verdict, with
+login, sbatch, connect and fetch f0 forms and a fill_verify_pins.py refill (`../verify-arrays-20261211/README.md`,
+"The f0 mode"). The director OK'd the guard edit, and ibu-chi reviewed it (no defects; its four test gaps are
+closed). The login sha and diff go to the director before any run.
 
 **Rows 5-6 (D02, the director's question).** The release class's other 8,323 members are F0 rows 5-6 (A7
 calibration 7,176 and power 1,147; `../f0-20261213/F0-SCOPE.md` row table). F0-SCOPE's ruling (c) (the director,

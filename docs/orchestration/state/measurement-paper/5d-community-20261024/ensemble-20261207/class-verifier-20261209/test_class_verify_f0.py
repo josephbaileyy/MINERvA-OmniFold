@@ -681,15 +681,17 @@ def guard_probe(case, module, call):
 
 
 # eav139's committed gate stdout, rev 3 (PR #2344).
-F0_DIR = HERE.parent / "f0-20261213"
-REAL_OUT = F0_DIR / "gates" / "preverdict-run-20261219" / "out.txt"
+# Repo-relative: the files are read as COMMITTED (git show HEAD:<path>, test_ensemble_class_verify.committed), so
+# the test reads the same bytes in the work tree and in the mutant runner's mirror, which copies only this package.
+F0_REL = HERE.relative_to(REPO).parent.as_posix() + "/f0-20261213"
+REAL_OUT = F0_REL + "/gates/preverdict-run-20261219/out.txt"
 REAL_OUT_SHA = "a41da384657b3854f0b17f712eb4bf87fdfff069116156350385bb22636825c9"
 # eav139's gate rev 3 (f0_preverdict.py sha256), PR #2344
 REAL_CODE = "ed79fa34cd77a2a34a90f274cb44061b73a6c90eb2331ef2439a9a903ff4f13c"
-REAL_FETCH = F0_DIR / "fetch-run-20261218" / "fetch-20261218T232159Z" / "s.out"
-REAL_SUBMIT = F0_DIR / "submit-run-20261218" / "submit-20261218T203233Z" / "s.out"
+REAL_FETCH = F0_REL + "/fetch-run-20261218/fetch-20261218T232159Z/s.out"
+REAL_SUBMIT = F0_REL + "/submit-run-20261218/submit-20261218T203233Z/s.out"
 REAL_ANCHOR = REAL_FETCH                                # the legacy fetch is its own anchor today (eav139)
-REAL_MEMBERS = F0_DIR / "gates" / "tables" / "f0-members.json"
+REAL_MEMBERS = F0_REL + "/gates/tables/f0-members.json"
 
 
 class RealReceipt(unittest.TestCase):
@@ -697,15 +699,29 @@ class RealReceipt(unittest.TestCase):
     its verdict is FAIL, so the consumer refuses it there; the same bytes with only the gate's PASS/FAIL words set to a
     PASS are read whole, so the layout read_gate checks is the one the gate prints."""
 
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.files = {}
+        for rel in (REAL_OUT, REAL_FETCH, REAL_SUBMIT, REAL_MEMBERS):
+            path = Path(cls.tmp.name) / str(len(cls.files)) / Path(rel).name
+            path.parent.mkdir()
+            path.write_bytes(T.committed(rel))
+            cls.files[rel] = path
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
     def args(self, path, digest):
-        return path, digest, REAL_CODE, REAL_FETCH, REAL_SUBMIT, REAL_ANCHOR
+        return path, digest, REAL_CODE, self.files[REAL_FETCH], self.files[REAL_SUBMIT], self.files[REAL_ANCHOR]
 
     def test_the_real_receipt_is_refused_at_its_verdict(self):
         with self.assertRaisesRegex(f.Refused, "says verdict=FAIL: no class verdict without a gate PASS"):
-            f.read_gate(*self.args(REAL_OUT, REAL_OUT_SHA))
+            f.read_gate(*self.args(self.files[REAL_OUT], REAL_OUT_SHA))
 
     def test_the_real_layout_is_the_one_read(self):
-        lines = REAL_OUT.read_text().split("\n")[:-1]
+        lines = self.files[REAL_OUT].read_text().split("\n")[:-1]
         words = [re.sub(r"^FAIL C-BIND-CLASS run : \d+/(\d+) ", r"PASS C-BIND-CLASS run : \1/\1 ", ln) for ln in lines]
         words = [re.sub(r"^MEMBER (\S+) (?:PASS|FAIL) \(\d+/(\d+) criteria\)$", r"MEMBER \1 PASS (\2/\2 criteria)", ln)
                  for ln in words]
@@ -721,7 +737,7 @@ class RealReceipt(unittest.TestCase):
             out = Path(d) / "out.txt"
             out.write_text("".join(f"{ln}\n" for ln in words))
             summary, binds = f.read_gate(*self.args(out, sha(out.read_bytes())))
-        names = sorted(x["name"] for x in json.loads(REAL_MEMBERS.read_text())["members"])
+        names = sorted(x["name"] for x in json.loads(self.files[REAL_MEMBERS].read_text())["members"])
         self.assertEqual(len(names), 222)
         self.assertEqual(sorted(binds), names)
         self.assertEqual(summary["n_bind"], 222)
