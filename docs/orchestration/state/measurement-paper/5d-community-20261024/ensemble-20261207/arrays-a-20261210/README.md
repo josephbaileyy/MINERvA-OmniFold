@@ -577,17 +577,30 @@ holds its sha256, and a test fails if one does not. Neither table exists yet: bo
     `tests/p139-landing-mutant-names.txt`): every baseline 0 FAIL/ERROR, SKIP-GATE OK, killed 84 of 84, controls
     survived 3 of 3, rc 0.
 
-## The class: seeds139 (the seeds' DEF 139 production, 2026-12-18; ibu-chi; table PENDING)
+## The class: seeds139 (the seeds' DEF 139 production, 2026-12-18; ibu-chi; table LANDED 2026-12-19)
 
-**Status: PENDING. The real table is NOT built.** DIR-RULING-SEEDS135-RUN-1218 gives ibu-chi the seeds135 run (the
+**Status: LANDED (2026-12-19).** The seeds135 production (jobs 63483702 first, 63483704 main 0-4%5, 63483706 rep; all
+11 0:0; verdict PASS, DIR-RULING-SEEDS135-PRODUCTION-PASS-1219, PR #2377) ran in the PW
+`/pscratch/sd/j/josephrb/ensemble-arraysa-seeds-20261219T135543Z`. Its READ-ONLY re-fetch at main `744d1fd7`
+(DIR-GO-SEEDS135-REFETCH-20261219), which dumps the 80 members' records, is committed at
+`arrays-a-run-20261211/fetch-20261219T185937Z/s.out` (sha256
+`e669a3084561264c906b240ebb384e43448ad44e3b76a3a9344db182dcb97f72`; PACKING PASS, SUMMARY PASS, 80/80, 5 C-REPEAT; the
+validation's done marker `ff39c276…`, as the END fetch lists it). The generator at C =
+`66e8ce7a7f2d6cfa51fce1b13e4aa5972f763d5f` (main 744d1fd7 plus that fetch and the FixFiles test) with
+`--producer a4fde1d9cae498d39161dd0478de95258db36c69 --validation-fetch <that path>` prints
+`7ef52e5a53d806cb56ed9b43dc743136463921b98a96494c2465c20d2f935c98  arrays-a-seeds139.json  members=80 files=81` (three runs
+byte-identical; `tests/test_seeds139.py` Landed regenerates it). seeds139 is out of both PENDING lists (only setA139
+remains); the login binds 36 files. The fix record stays `47e312ba` (DIR-RULING-R44-5F-1219-AMEND-SEEDS139): the
+members guard it at the producer checkout, where `s5n_pseudo.py` is the pin (`tests/test_seeds139.py` FixFiles).
+
+History (before the landing): DIR-RULING-SEEDS135-RUN-1218 gives ibu-chi the seeds135 run (the
 `seeds` class above: DEF 135, every member a KI-113 fix validation at M' `a4fde1d9`). DIR-RULING-SEEDS135-FETCH-B-1218
 (B) has this package carry the fetch extension and the seeds validation analog, and seeds135's member evidence come
 from a READ-ONLY (re-)fetch of the same production PW at this package's merge. Its conditions: (1) the seeds135
 production PW is kept (ops records the keep) until this class's table is built and merged; (2) the PR that builds
 the table names the exact PW and the fetch's sha256; (3) **an incomplete PW is a STOP to the director, never a
-re-run.** Until that fetch is committed, no seeds 139 table exists here and none may be cited. tier3-design keeps
-science ownership and reads the seeds135 fetch and verdict before seeds139 cites them. `PENDING_TABLES` and
-`fill_arrays_a_pins.PENDING` name the class, as for setA139.
+re-run.** Until that fetch was committed, no seeds 139 table existed here. tier3-design keeps science ownership and
+reads the seeds135 fetch and verdict before seeds139 cites them (sent to tier3-design 2026-12-19).
 
 - **What it is:** the 80 C_seed rows of the frozen roster, `S1seed{s}_b{b}_j{100+b}` for s = 45, 48, 51, 54 and
   b = 1..20, in that order. Each comes from its seed's task line (`roster_seeds`, the seeds' own), with `--pairs` cut
@@ -656,7 +669,8 @@ science ownership and reads the seeds135 fetch and verdict before seeds139 cites
   - exactly the two reads, the code set and the table step (`SD139_TABLE_STEP`);
   - the validation: the `main/task-0/S1seed45_b1_j101` done marker that the COMMITTED fetch dumps, at its sha256.
 - **The plan:** the seeds' limits and basis unchanged, tag `s39`: 5 tasks, held 9.0 node-h, reservation and cap 9.5.
-- **Tests:** `tests/test_seeds139.py` (a SYNTHETIC seeds PW through the real fetch; builder, refusals, driver).
+- **Tests:** `tests/test_seeds139.py` (a SYNTHETIC seeds PW through the real fetch; builder, refusals, driver; FixFiles:
+  the fix record at the producer; Landed: the committed table regenerates byte for byte from the committed re-fetch).
 
 ## Files
 
@@ -719,8 +733,8 @@ a plan edit after the smoke is a new M and a new smoke. The smoke CONFIRMS the p
 seeds uses the tag `see`. universes139 uses the tag `u39`, and its first job (0:45) also runs the 7 anchors. cresp135
 uses the tag `cre`. setA uses the tag `set` (main 0:30, one element). cresp139 uses `c39`, and its first job (0:18) builds
 the 11 per-dump tables. setA139 uses `a39` (4 elements; its table is PENDING). laterals139 uses `l39` (3 elements, one table per
-member) and periods139 `p39` (3 elements, one table per period plus the anchor's); both tables are PENDING.
-seeds139 uses `s39` (5 elements, as the seeds; its table is PENDING).
+member) and periods139 `p39` (3 elements, one table per period plus the anchor's); both tables are landed.
+seeds139 uses `s39` (5 elements, as the seeds; its table is landed).
 
 ## The debug smoke (the director's ruling, 2026-12-10)
 

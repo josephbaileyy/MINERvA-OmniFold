@@ -545,3 +545,16 @@ added 4 removed 0 repointed 0
 mismatches 0
 binding_power.py (every 64-hex pin in the package flipped in memory):
 rc=1 pinned_tracked=282 mismatch_from_package=282 missed=0 extra=0 mismatch_from_elsewhere=0
+
+== seeds139 landing (ibu-chi 2026-12-19, table with the committed read-only re-fetch of the seeds135 production PW as its validation; at 66e8ce7a = main 744d1fd7 + the re-fetch + FixFiles)
+binding_delta.py variant excluding exactly the 82 files this commit ADDS (git diff --cached --diff-filter=A: the table, its roster, 80 attempts), against main's constant 525 6cb288f2:
+without-new-files 525 6cb288f24eb06dd635aea58557bd0062a88cb8e00c3b729fa05c3e3153e37bf3
+with              527 24cfb4a5969de4d944deb9170c75de5243135a286f7add492a9db51376162cbe
+constant          525 6cb288f24eb06dd635aea58557bd0062a88cb8e00c3b729fa05c3e3153e37bf3
+added 2 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/seeds-139.tsv  ba62ffbb  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261219T185937Z/s.out  e669a308  OK
+mismatches 0
+constant set to 527 24cfb4a5; verify_hash_bindings.py: ALL BINDINGS INTACT
+binding_power.py (every 64-hex pin in the package flipped in memory):
+rc=1 pinned_tracked=284 mismatch_from_package=284 missed=0 extra=0 mismatch_from_elsewhere=0

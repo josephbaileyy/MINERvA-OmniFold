@@ -40,7 +40,7 @@ CLASSES = ("universes", "seeds", "universes139", "cresp135", "setA", "cresp139",
 #: its table waits on the COMMITTED fetch of the setA fix validation's PASS; the director, 2026-12-15; seeds139: on
 #: the committed read-only (re-)fetch of the seeds135 production PW, DIR-RULING-SEEDS135-FETCH-B-1218). A PENDING
 #: class whose table exists refuses here, so it cannot be left out of the pins once its table lands
-PENDING = ("setA139", "seeds139")   # the rebind classes: their tables wait on
+PENDING = ("setA139",)   # the rebind classes: their tables wait on
 #: the committed stage-1 fetch (both) and P's p-only fetch (periods139; DIR-RULING-INPUTS-139-REBIND-20261216)
 
 

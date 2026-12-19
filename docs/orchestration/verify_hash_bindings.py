@@ -785,8 +785,14 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: (f0-step4-params/2) binds its smoke_verdict packsmoke-verdict.json at 5d9ab19d (f0_gates.load_params refuses any
 #: other bytes). The inventory without step4-20261218/ is exactly main's 524 (digest 0bc7adac). Power-tested: MISMATCH
 #: on the one tracked path the dir pins and on nothing else, rc 1 (step4-20261218/binding-delta.txt).
-RECEIPT_BINDING_COUNT = 525
-RECEIPT_BINDING_SHA256 = "6cb288f24eb06dd635aea58557bd0062a88cb8e00c3b729fa05c3e3153e37bf3"
+#: 525 -> 527, digest 6cb288f2 -> 24cfb4a5 (2026-12-19, ibu-chi: the seeds139 landing, DIR-GO "the build_seeds139 table
+#: PR (M'')"). Against main's 525, 2 ADDED, OK, nothing removed or repointed, both bound by the new
+#: tables/arrays-a-seeds139.json: its roster tables/rosters/seeds-139.tsv (ba62ffbb) and its validation, the committed
+#: read-only re-fetch of the seeds135 production PW, arrays-a-run-20261211/fetch-20261219T185937Z/s.out (e669a308).
+#: The inventory without the 82 files the landing adds is exactly main's 525 (digest 6cb288f2)
+#: (arrays-a-20261210/binding-delta.txt, its seeds139 section).
+RECEIPT_BINDING_COUNT = 527
+RECEIPT_BINDING_SHA256 = "24cfb4a5969de4d944deb9170c75de5243135a286f7add492a9db51376162cbe"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
