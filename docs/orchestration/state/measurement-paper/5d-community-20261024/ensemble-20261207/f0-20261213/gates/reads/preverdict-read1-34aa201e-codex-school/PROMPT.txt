@@ -1,0 +1,73 @@
+# CRITICAL second read: the F0 pre-verdict gate (D02) and the fetch (B) run-record block
+
+This is an adversarial code review. You read files only and run nothing that writes. Paths below are relative to this
+directory. `P` = `docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213`.
+
+## Background
+
+- F0 rows 1–4 ran on the cluster: 111 jobs, 222 members, of three writers.
+  - `s5n_pseudo` has 140 members and no path fields.
+  - `s5p_nullexp` has 80 members, with path fields `hypothesis.path` and `alternative.path`.
+  - `pvl_unfold` has 2 members, with path field `ratio_file`.
+- Each member writes a product, then re-runs itself and compares (the "rerun" row, C-RERUN).
+- The only evidence we hold is two committed receipts:
+  - `P/submit-run-20261218/submit-20261218T203233Z/s.out`: the login's submit output, giving the jobs and the members table digest.
+  - `P/fetch-run-20261218/fetch-20261218T232159Z/s.out`: the read-only fetch's output, made by `P/launch/fetch_f0.sh` as it was BEFORE the change under review.
+- Finding D02: the release class verifier never opened the rerun result and never bound F0's own definition or inputs. `d02-red-test-test_f0_release_verifier_gap.py` is the red test that shows this.
+- So, before any F0 class verdict, a separate pre-verdict gate must PASS: `P/gates/f0_preverdict.py`.
+- The director ruled that this gate is built now, from the receipts we hold. Its run-record criteria (R-RUN, R-ARGV, R-CODE, R-PRODUCT) FAIL with "run record not in the fetch" until a second read-only fetch prints the members' run records. That fetch is `P/launch/fetch_f0.sh` with the new block, the "== RUN RECORDS" line and the 17 lines before it (see `branch-diff-85edb5b4-to-dce417ff.diff`).
+- On the real receipts, the gate gives rc 1: every member passes every criterion except those four, which fail 222/222.
+
+## Binding premises (the gate must enforce these; check that it does, and that each is the right one)
+
+- **C-BIND is not byte equality of the product with a reference.** Per member, the rerun row must have:
+  - `saved_sha256` == that member's pinned reference sha (the `stage/tables/f0-references.tsv` row of its staged path);
+  - `remade_sha256` == the fetched product's MANIFEST digest;
+  - flags arrays, members_equal and meta_equal_minus_per_run true; per_run_presence_differs []; a3 {};
+  - and path_content agreeing with the writer's PATH_FIELDS, each path field either absent in both or one path at one digest equal to the member's `reads` sha.
+  - The producer of these fields is `nd-unfolding/ensemble/ens_capture.py`, around :1053–1090, :1710 and :1790.
+  - PER_RUN fields are listed at `nd-unfolding/ensemble/ensemble_common.py:42`.
+- The members table `P/gates/tables/f0-members.json` must hash to the digest the submit printed on its `table` line.
+- The bound jobs and members must equal the submit's pairs exactly. Every sacct job and step must be COMPLETED 0:0.
+- Producers ran at the `producer_commit` values in f0-members.json, not at this packet's head. Where the head's writer code differs from what a producer ran, say whether the gate's expectations depend on that difference.
+
+## What to look for, in priority order
+
+1. **False PASS.** Any input shape for which `f0_preverdict.py` prints PASS (overall, or for a criterion) when the
+   premise above is not met. Examples:
+   - a criterion skipped when a section is missing;
+   - a duplicate member or job that hides another;
+   - a parse that accepts trailing or extra lines;
+   - a PATH_FIELDS mismatch accepted;
+   - the C-BIND-CLASS count computed over the wrong set;
+   - any default that passes on empty input;
+   - R-ARGV or R-CODE forms that accept a record which does not prove the argv or code.
+2. **Parser strictness.** `parse_fetch` and `parse_submit` against the two real receipts and `fetch_f0.sh`'s output
+   form: any line form the fetch can emit that the parser misreads; any line it should refuse but accepts.
+3. **fetch_f0.sh (B) block.** Is it read-only? Does it print only plain, regular, single-link files under 64 KiB,
+   exactly those of BOUND members? Do the counters match what it prints? Can a symlinked out dir or ensemble-union
+   dir leak another path? Does the gate's RUNREC parse match the line exactly?
+4. **Tests and mutants.** Is each criterion's FAIL branch reached by a test that fails for the right reason? Are
+   there behaviours with no killing mutant (`P/gates/mutants_f0_preverdict.py`; the receipts under `mutant-runs/`
+   show 44/44 and 7/7)?
+5. Anything else that would make a later "F0 PASS" claim wrong.
+
+## Report format
+
+- For each finding: severity, given as BLOCKER (a false PASS or a wrong premise), MAJOR or MINOR, with `file:line`,
+  the concrete input and the wrong output, and the smallest fix.
+- Then one line per numbered area above saying "no finding" where there is none, so that absence is explicit.
+- Say what you could not check, for example where code a producer ran is not in this packet.
+
+## Omitted lines (P01 filter; DIR-RULING-P01-OMIT-MARKED-20261215)
+
+542 lines in this packet were each replaced by ONE line `[line omitted: <kind>]`. The indentation, and in a diff the
+marker, is kept; nothing else changed. The omitted lines are:
+- 540 lines of `P/gates/tables/f0-members.json`, kind "protected-list path value". These are path values, under a
+  protected storage root, in the members' input entries. Because of them this copy of the table is not valid JSON and
+  does not hash to the pinned 75d86a1a25afb16b9bbae748ae874fb9f0d0eacc968d5f2d06ea9eb350da1c29. The real table does: the gate checks it against the submit's `table` line.
+  Treat each omitted line as a `"key": "<absolute path>"` line of the same entry.
+- 2 lines of `P/launch/tests/test_f0_connect.py`: one "token fixture" (a fake ack-token argument) and one
+  "protected-lane marker" (a fixture naming the protected lane).
+Do not report the omissions themselves as findings. Report a finding only if your argument depends on the omitted
+content, and say so when it does.
