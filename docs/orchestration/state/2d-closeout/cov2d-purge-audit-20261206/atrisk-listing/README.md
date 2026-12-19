@@ -67,3 +67,5 @@ The listing gives the file list for B: every regular file under the two fd-ct-5b
 `active_universe_5d/standard/merged` that is not one of the ten in `files_active.txt`. B will be the set-1 copy
 pattern (`../cfs-set1/`), with a verify-only second pass from another login node, capped at 40 GB. It is a separate
 package, with its own GO.
+
+CLOSED 2026-12-19 (DIR D01 sweep e1cc7882): laptop-only; refuses on the fleet at pmset; it reads the NERSC cert, so never port it as is. Revival = a new fleet rev with a check-only against the real window.lock first.

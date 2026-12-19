@@ -209,3 +209,5 @@ run (W-B): 701 `resume-skip` lines and DONE, reading only the CFS copies and lst
   script against set 1's. `carryover-eadd05eb.txt` is regenerated for the revision-2 script.
 
 The OUT (`~/cov2d-data/cfs-set3/copy-<UTC>/`) is committed unread.
+
+CLOSED 2026-12-19 (DIR D01 sweep e1cc7882): laptop-only; refuses on the fleet at pmset; it reads the NERSC cert, so never port it as is. Revival = a new fleet rev with a check-only against the real window.lock first.
