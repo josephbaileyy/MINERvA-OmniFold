@@ -1,0 +1,11 @@
+read: 1 (the ONE full read of class_verify_f0.py, the F0 gate consumer; module bytes of cd23ffd9/e50649c6)
+reader: codex-school (critical-read order Q01 step 1)
+started=2026-12-19T05:54:44Z; rc=0 ended=2026-12-19T05:56:59Z; report non-empty (12655 B); no limit error in the console
+header: model: gpt-6.2-sol; reasoning effort: high
+route: bash ~/director-tools/hub/outside_read.sh --lane fs4-readout <packet> <record> -- <argv>; P01-FILTER: PASS filter_sha256=ad63ce08d9bfd73f16d7f3d4302b7be9bb05aa18720ddba579eba802d28b6cc1 packet_manifest_sha256=f1e4889b6465338046617d19caa8e1aff1bf126a27926cf8227ebc551ff41769 utc=2026-12-19T05:54:44Z
+first attempt: the P01 filter REFUSED the packet with test_class_verify_f0.py in it (excluded-path markers in its census pathspecs); fs4-readout stopped and reported; the director ruled (C): the test file withheld whole, the prompt says so, describes the tests and maps G1-G42 to their killing tests from the run 16 receipt. The refused record is not committed.
+packet: class_verify_f0.py, ensemble_class_verify.py, README-f0.md (the README's F0 section at e9b9f85a), G-mutants.txt (the 42 OLD/NEW), mutants-class-verify-run16.txt, PROMPT.md, and ref/ (f0_preverdict.py docstring L1-80, member paths L600-630 and BIND emission L1000-1040 at 4a326428; ensemble_copy_list check_report L178-203; verify_guard L1040-1080). Not committed (scratchpad); packet-manifest.txt lists it.
+account: codex-school
+model: gpt-6.2-sol
+effort: high
+argv: env CODEX_HOME=/home/agent/.codex-school codex exec --skip-git-repo-check -C $PACKET --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message $SCRATCH/read-f0-1/out2/last.md "$(cat PROMPT.md)" </dev/null
