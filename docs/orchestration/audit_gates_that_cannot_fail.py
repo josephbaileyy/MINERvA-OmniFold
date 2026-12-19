@@ -86,8 +86,43 @@ def _strip_noncode_regex(lines, is_python):
                 continue
             out.append(re.sub(r"#.*", "", l))
         else:
-            out.append("" if l.lstrip().startswith("#") else re.sub(r"\s#\s.*", "", l))
+            out.append(_strip_shell_comment(l))
     return out
+
+
+_SH_WORD_START = " \t;&|()"
+
+
+def _strip_shell_comment(l):
+    """Cut a shell line at the `#` that starts a comment, as bash reads it (KI 166).
+
+    A `#` starts a comment only OUTSIDE quotes and at the START of a word: at line start or after
+    unescaped whitespace or one of `;&|()`. So `"a # b"`, `'a # b'`, `\\#`, `$#`, `${#x}` and `${p##*/}` are code.
+    Single quotes take no escapes; inside double quotes and outside quotes a backslash escapes the next
+    character. The scan is per line, like the rest of this stripper: a quote still open at the end of
+    a line stops the cut for that line only, so an unbalanced quote leaves a comment visible (an extra
+    hit at worst) and never hides code. Here-document bodies are not recognised (they never were).
+    """
+    if l.lstrip().startswith("#"):
+        return ""
+    q, i, n, word_start = None, 0, len(l), True
+    while i < n:
+        c = l[i]
+        if q == "'":
+            q = None if c == "'" else q
+        elif c == "\\":
+            i += 1                        # the escaped character (even a space) continues the word
+            word_start = False
+        elif q == '"':
+            q = None if c == '"' else q
+        elif c in "'\"":
+            q, word_start = c, False
+        elif c == "#" and word_start:
+            return l[:i].rstrip()
+        else:
+            word_start = c in _SH_WORD_START
+        i += 1
+    return l
 
 
 REGEX_FALLBACK_FILES = []

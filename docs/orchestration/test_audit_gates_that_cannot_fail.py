@@ -66,13 +66,31 @@ class TestStripNoncode(unittest.TestCase):
                          [code])
 
     # "Blank comments and docstrings, PRESERVING line numbers. Tokenizer-based since OI-180."
-    @unittest.expectedFailure
     def test_shell_quoted_hash(self):
         """Keep a quoted hash and remove the trailing shell comment."""
         code = 'printf "%s\\n" "sample # label"'
 
         self.assertEqual([line.rstrip() for line in
                           audit.strip_noncode([code + " # discard this"], False)], [code])
+
+    def test_shell_comment_rule_matches_bash(self):
+        """A # is a comment only outside quotes at a word start; everything else is code (KI 166)."""
+        for line, want in [
+            ("echo 'a # b' # c", "echo 'a # b'"),
+            ('echo "say \\"hi\\" # x" # c', 'echo "say \\"hi\\" # x"'),
+            ("echo a\\ #b", "echo a\\ #b"),
+            ('echo "a"#b', 'echo "a"#b'),
+            ("echo a\t# tab comment", "echo a"),
+            ("echo a \\# b", "echo a \\# b"),
+            ('n=$# # count', "n=$#"),
+            ('n=${#arr[@]}', "n=${#arr[@]}"),
+            ("x=a#b", "x=a#b"),
+            ("true;# trailing", "true;"),
+            ("run #no-space comment", "run"),
+            ('echo "unterminated # still quoted', 'echo "unterminated # still quoted'),
+            ("    # indented full-line comment", ""),
+        ]:
+            self.assertEqual(audit.strip_noncode([line], False), [want], line)
 
 
 class TestDetectorNegatives(unittest.TestCase):
