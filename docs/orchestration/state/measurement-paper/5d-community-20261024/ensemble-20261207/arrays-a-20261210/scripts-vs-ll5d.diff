@@ -53,7 +53,7 @@
  # <<< fleet portability
 -SL=$HERE/ll5d_login.sh
 -SF=$HERE/ll5d_fetch.sh
--SL_SHA=9a5c3d92920b2aec6ddf8af458168161fe63fd51614baf0b0969e488983f3982
+-SL_SHA=f09aeccd66492fd45b0da1f1518610d6081b817a99ce144b4332888376904292
 -SF_SHA=7dba11abf7fcb15742b0f32c7f4e9f5c85d159ed9a6149ce5c265b6b22eeae54
 +SL=$HERE/login_arrays_a.sh
 +SF=$HERE/fetch_arrays_a.sh
@@ -416,7 +416,7 @@
  29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7  nd-unfolding/ensemble/fixval/ens_identity.py
  4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613  nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py
  f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
-@@ -198,76 +204,85 @@
+@@ -198,132 +204,98 @@
  ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
  SUMS
  # --- end BOUND
@@ -544,8 +544,57 @@
 +want=$(awk -v f="$HERE/sbatch_arrays_a.sh" '$2 == f {print $1}' "$PW/bound.sha256")
  [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
  SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
+-ids_of() {   # ids_of <index list>: its ids, one per line, from n and a-b tokens only (anything else fails)
+-  local tok IFS=,
+-  [ -n "$1" ] || return 1
+-  for tok in $1; do
+-    if [[ $tok =~ ^[0-9]+$ ]]; then echo "$((10#$tok))"
+-    elif [[ $tok =~ ^([0-9]+)-([0-9]+)$ ]] && [ "$((10#${BASH_REMATCH[1]}))" -le "$((10#${BASH_REMATCH[2]}))" ]; then
+-      seq "$((10#${BASH_REMATCH[1]}))" "$((10#${BASH_REMATCH[2]}))" || return 1
+-    else return 1; fi
+-  done
+-}
+-jobparts() {   # jobparts <records> <job id> <qos> <time limit> <job name> <index list> <throttle>: Slurm may show a
+-  # pending SPARSE array as several records at any time (KNOWN_ISSUES 162: 63469035 read back as 320, 364, 751). They
+-  # pass only as a PARTITION (the director, 2026-12-19): every record a PENDING element of THIS array, with its name,
+-  # account, QOS, time limit and throttle, and their ArrayTaskIds pairwise disjoint with the requested ids as union
+-  local recs=$1 rec rv tk tp y ids all="" want got dup k=0 n; shift
+-  n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$recs") || stop "could not count job $1's records"
+-  want=$(ids_of "$5") || stop "could not expand the requested index list $5"
+-  want=$(sort -n <<< "$want")
+-  while IFS= read -r rec; do
+-    k=$((k + 1)); rv=" $rec "
+-    [[ $rv == *" ArrayJobId=$1 "* ]] || stop "a record of job $1 is not an element of array $1"
+-    [[ $rv == *" JobState=PENDING "* ]] || stop "a record of array $1 is not PENDING"
+-    [[ $rv == *" TimeLimit=$3 "* ]] || stop "a record of job $1 has another time limit than $3"
+-    [[ $rv == *" QOS=$2 "* || $rv == *" QOS=gpu_$2 "* ]] || stop "a record of job $1 has another QOS than $2"
+-    [[ $rv == *" JobName=$4 "* && $rv == *" Account=m3246_g "* ]] || stop "a record of job $1 is not $4 on m3246_g"
+-    [[ $rv =~ \ ArrayTaskId=([^ ]+)\  ]] || stop "a record of array $1 shows no ArrayTaskId"
+-    tk=${BASH_REMATCH[1]}; tp=()
+-    if [[ $tk == *%* ]]; then tp+=("${tk##*%}"); tk=${tk%\%*}; fi
+-    [[ $rv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && tp+=("${BASH_REMATCH[1]}")
+-    [ "${#tp[@]}" -gt 0 ] || stop "a record of array $1 shows no throttle"
+-    for y in "${tp[@]}"; do [ "$y" = "$6" ] || stop "a record of array $1 has throttle [${tp[*]}], not $6"; done
+-    ids=$(ids_of "$tk") || stop "array $1's ArrayTaskId [$tk] is not an index list"
+-    all+="$ids"$'\n'
+-  done < <(awk '/^JobId=/ {if (r != "") print r; r = $0; next} NF {r = r " " $0} END {if (r != "") print r}' <<< "$recs")
+-  [ "$k" -ge 1 ] && [ "$k" = "$n" ] || stop "read $k of job $1's $n records"
+-  dup=$(sort -n <<< "$all" | uniq -d | tr '\n' ' ')
+-  [ -z "${dup// /}" ] || stop "array $1's records overlap: ids [${dup% }] are shown more than once"
+-  got=$(sort -nu <<< "$all" | sed '/^$/d')   # unique: disjointness is checked above
+-  [ "$got" = "$want" ] || stop "array $1's records show ids [$(paste -sd, <<< "$got")], not the requested $5"
+-  echo "$1: $k records partition $5 (KNOWN_ISSUES 162)"
+-}
  jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
-@@ -280,6 +295,7 @@
+   local sj n kv t
+   sj=$(scontrol show job "$1") || stop "scontrol show $1"
+   n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
+   kv=" $(tr '\n' ' ' <<< "$sj") "
+   echo "$1 records=$n$(grep -oE ' (JobName|Account|QOS|TimeLimit|ArrayJobId|ArrayTaskId|ArrayTaskThrottle)=[^ ]*' <<< "$kv" | tr -d '\n')"
+-  # a SPARSE array (its index list has a comma) may show as several records: those go to the partition rule;
+-  # first, debug and a contiguous array keep ONE record
+-  if [ "$n" != 1 ] && [ "$#" -eq 6 ] && [[ $5 == *,* ]]; then jobparts "$sj" "$@"; return 0; fi
+   [ "$n" = 1 ] || stop "job $1 has $n records, not one (every element must still be pending)"
    [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
    [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
    [[ $kv == *" JobName=$4 "* && $kv == *" Account=m3246_g "* ]] || stop "job $1 is not $4 on m3246_g"
@@ -553,7 +602,7 @@
    if [ "$#" -eq 4 ]; then
      [[ $kv != *" ArrayJobId="* && $kv != *" ArrayTaskId="* ]] || stop "job $1 is an array"
      return 0
-@@ -289,61 +305,66 @@
+@@ -333,61 +305,66 @@
    if [[ $t == *%* ]]; then th+=("${t##*%}"); t=${t%\%*}; fi
    [[ $kv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && th+=("${BASH_REMATCH[1]}")
    [ "$t" = "$5" ] || stop "array $1's ArrayTaskId is [$t], not $5"

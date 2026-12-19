@@ -270,12 +270,56 @@ cp "$W/$HERE/sbatch_ll5d.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job s
 want=$(awk -v f="$HERE/sbatch_ll5d.sh" '$2 == f {print $1}' "$PW/bound.sha256")
 [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
 SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
+ids_of() {   # ids_of <index list>: its ids, one per line, from n and a-b tokens only (anything else fails)
+  local tok IFS=,
+  [ -n "$1" ] || return 1
+  for tok in $1; do
+    if [[ $tok =~ ^[0-9]+$ ]]; then echo "$((10#$tok))"
+    elif [[ $tok =~ ^([0-9]+)-([0-9]+)$ ]] && [ "$((10#${BASH_REMATCH[1]}))" -le "$((10#${BASH_REMATCH[2]}))" ]; then
+      seq "$((10#${BASH_REMATCH[1]}))" "$((10#${BASH_REMATCH[2]}))" || return 1
+    else return 1; fi
+  done
+}
+jobparts() {   # jobparts <records> <job id> <qos> <time limit> <job name> <index list> <throttle>: Slurm may show a
+  # pending SPARSE array as several records at any time (KNOWN_ISSUES 162: 63469035 read back as 320, 364, 751). They
+  # pass only as a PARTITION (the director, 2026-12-19): every record a PENDING element of THIS array, with its name,
+  # account, QOS, time limit and throttle, and their ArrayTaskIds pairwise disjoint with the requested ids as union
+  local recs=$1 rec rv tk tp y ids all="" want got dup k=0 n; shift
+  n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$recs") || stop "could not count job $1's records"
+  want=$(ids_of "$5") || stop "could not expand the requested index list $5"
+  want=$(sort -n <<< "$want")
+  while IFS= read -r rec; do
+    k=$((k + 1)); rv=" $rec "
+    [[ $rv == *" ArrayJobId=$1 "* ]] || stop "a record of job $1 is not an element of array $1"
+    [[ $rv == *" JobState=PENDING "* ]] || stop "a record of array $1 is not PENDING"
+    [[ $rv == *" TimeLimit=$3 "* ]] || stop "a record of job $1 has another time limit than $3"
+    [[ $rv == *" QOS=$2 "* || $rv == *" QOS=gpu_$2 "* ]] || stop "a record of job $1 has another QOS than $2"
+    [[ $rv == *" JobName=$4 "* && $rv == *" Account=m3246_g "* ]] || stop "a record of job $1 is not $4 on m3246_g"
+    [[ $rv =~ \ ArrayTaskId=([^ ]+)\  ]] || stop "a record of array $1 shows no ArrayTaskId"
+    tk=${BASH_REMATCH[1]}; tp=()
+    if [[ $tk == *%* ]]; then tp+=("${tk##*%}"); tk=${tk%\%*}; fi
+    [[ $rv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && tp+=("${BASH_REMATCH[1]}")
+    [ "${#tp[@]}" -gt 0 ] || stop "a record of array $1 shows no throttle"
+    for y in "${tp[@]}"; do [ "$y" = "$6" ] || stop "a record of array $1 has throttle [${tp[*]}], not $6"; done
+    ids=$(ids_of "$tk") || stop "array $1's ArrayTaskId [$tk] is not an index list"
+    all+="$ids"$'\n'
+  done < <(awk '/^JobId=/ {if (r != "") print r; r = $0; next} NF {r = r " " $0} END {if (r != "") print r}' <<< "$recs")
+  [ "$k" -ge 1 ] && [ "$k" = "$n" ] || stop "read $k of job $1's $n records"
+  dup=$(sort -n <<< "$all" | uniq -d | tr '\n' ' ')
+  [ -z "${dup// /}" ] || stop "array $1's records overlap: ids [${dup% }] are shown more than once"
+  got=$(sort -nu <<< "$all" | sed '/^$/d')   # unique: disjointness is checked above
+  [ "$got" = "$want" ] || stop "array $1's records show ids [$(paste -sd, <<< "$got")], not the requested $5"
+  echo "$1: $k records partition $5 (KNOWN_ISSUES 162)"
+}
 jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
   local sj n kv t
   sj=$(scontrol show job "$1") || stop "scontrol show $1"
   n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
   kv=" $(tr '\n' ' ' <<< "$sj") "
   echo "$1 records=$n$(grep -oE ' (JobName|Account|QOS|TimeLimit|ArrayJobId|ArrayTaskId|ArrayTaskThrottle)=[^ ]*' <<< "$kv" | tr -d '\n')"
+  # a SPARSE array (its index list has a comma) may show as several records: those go to the partition rule;
+  # first, debug and a contiguous array keep ONE record
+  if [ "$n" != 1 ] && [ "$#" -eq 6 ] && [[ $5 == *,* ]]; then jobparts "$sj" "$@"; return 0; fi
   [ "$n" = 1 ] || stop "job $1 has $n records, not one (every element must still be pending)"
   [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
   [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"
