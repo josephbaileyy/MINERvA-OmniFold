@@ -748,7 +748,7 @@ holds each member to the gate. Its docstring states G0 to G4; in short:
   appears. verify_guard.py maps any exit 0 to "PASS" (`:1045`, `:1074`), so the F0 guard mode in PR-2 records
   SCOPED_PASS in guard.json and its summary line, with a test.
 
-**Tests.** `test_class_verify_f0.py` (39): the F0 layout from the release suite's finish_run fixture, a receipt in
+**Tests.** `test_class_verify_f0.py` (40): the F0 layout from the release suite's finish_run fixture, a receipt in
 the gate's output form built from the bytes on disk, and one change per case (each G1 refusal, each scope rule, each
 consumed digest moved or "-", the paths, the release bindings still running, the readers, the writer under
 verify_guard's hook). A test on the REAL gate receipt waits for eav139's committed stdout at their PR:head
@@ -756,7 +756,13 @@ verify_guard's hook). A test on the REAL gate receipt waits for eav139's committ
 records' bodies were never fetched (R-RUNREC). A RealRecords test lands at the second F0 fetch's commit + 4 h.
 
 **Mutants.** G1 to G42 in `mutants_class_verify.py` (a G mutant runs the G suite; the baseline runs all four suites;
-the mirror links `copy-20261209` read-only for the reader test). The runner sha goes to the director before any run.
+the mirror copies `copy-20261209` and makes it read-only for the reader test). The runner sha goes to the director
+before any run. Run 15 (`mutants-class-verify-run15.txt`, f0g-mut-1, FLEET, 2026-12-19, runner f41f36c6 at cd23ffd9):
+baseline PASS, 35/42 killed, 7 survived. G22 (the `--class` check reduced to the KIND check) survived because the
+class test used `laterals`, an (A) class the KIND check refuses on its own; it now also passes `model spread`, a (B)
+class, and asserts the full message. G27-G32 (one field dropped from CONSUMED) survived because the CGate tests looped
+over the module's own `f.CONSUMED`; they now loop over a tuple written out in the test, and `test_the_consumed_fields`
+pins it. The G re-run at the fixed head is the next receipt.
 
 **PR-2 (the launch path, about 20T08:00Z).** verify_guard.py's F0 mode with the scoped verdict, an F0 class-manifest
 and input-table builder for the `out-gpu-<m>` layout, login_verify.sh's f0 mode, and a fill_verify_pins.py refill.

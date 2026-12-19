@@ -218,7 +218,11 @@ class RowsScope(Base):
                 self.refused("does not list f0m1 once", members=self.fx.members_table(changes))
 
     def test_another_class_is_refused(self):
-        self.refused("verifies 'closure and coverage (F0, 8,545)'", klass="laterals")
+        # "model spread" is another (B) class: the KIND check alone would let it through (mutant G22).
+        for klass in ("laterals", "model spread"):
+            with self.subTest(klass=klass):
+                self.refused(f"verifies 'closure and coverage (F0, 8,545)' ((B) in the declaration) only, not {klass!r}",
+                             klass=klass)
 
     def test_the_rows_label(self):
         self.assertEqual(f.rows_label([1, 2, 3, 4, 2]), "1-4")
@@ -331,18 +335,26 @@ class GateResult(Base):
         self.refused("not release roster members", gates=[self.fx.gate(binds=binds)])
 
 
+# Written out, not f.CONSUMED: a loop over the module's own tuple skips a field the module stops consuming
+# (mutants G27-G32 survived run 15 that way).
+CONSUMED = ("product", "side", "record", "done", "sums", "rerun")
+
+
 class CGate(Base):
     """G3: each consumed digest the gate bound must be the one this run read."""
 
+    def test_the_consumed_fields(self):
+        self.assertEqual(f.CONSUMED, CONSUMED)
+
     def test_each_moved_digest_fails_its_member(self):
-        for k in f.CONSUMED:
+        for k in CONSUMED:
             with self.subTest(field=k):
                 binds = [self.fx.bind_line(x, **({k: "e" * 64} if x["member"] == "f0m1.npz" else {}))
                          for x in self.fx.rows]
                 self.gate_failed(f"C-GATE: the gate bound f0m1's {k} at {'e' * 64}", gates=[self.fx.gate(binds=binds)])
 
     def test_a_dash_in_a_consumed_field_fails(self):
-        for k in f.CONSUMED:
+        for k in CONSUMED:
             with self.subTest(field=k):
                 binds = [self.fx.bind_line(x, **({k: "-"} if x["member"] == "f0m1.npz" else {})) for x in self.fx.rows]
                 self.gate_failed(f"has no {k} digest (-)", gates=[self.fx.gate(binds=binds)])
