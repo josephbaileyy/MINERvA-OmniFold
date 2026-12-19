@@ -44,7 +44,9 @@ _ABS_EPS = re.compile(r"[<>]=?\s*(-?)(\d(?:\.\d+)?)e-(\d+)\b")
 _SIZE_GUARD = re.compile(r"\[\[?\s*-s\s+[\"']?\$")
 _NONEMPTY_GUARD = re.compile(r"\[\[?\s*-[nz]\s+[\"']?\$\{?(\w+)")
 _WEAK_BODY_NAME = re.compile(r"^\s*def\s+((?:assert|require|validate|check|ensure|verify)_\w+)\s*\(")
-_STRONG_ASSERT = re.compile(r"\b(?:==|!=|<=|>=|array_equal|allclose|isclose|startswith|in\b|match)\b")
+# KI 168: the operators sit OUTSIDE the \b group. `\b` needs a word character on one side, so `\b==\b` never
+# matched the spaced `len(x) == n` (only `a==b`). Names keep their word boundaries.
+_STRONG_ASSERT = re.compile(r"(?:==|!=|<=|>=)|\b(?:array_equal|allclose|isclose|startswith|in|match)\b")
 _WEAK_ONLY = re.compile(r"\b(?:isfinite|len|is not None|is None|shape|any|all|> 0|>= 0)\b")
 _PATIENCE = re.compile(r"\bpatience\s*=\s*(\d+)")
 _EPOCHS = re.compile(r"\bepochs?\s*=\s*(\d+)")
@@ -86,8 +88,43 @@ def _strip_noncode_regex(lines, is_python):
                 continue
             out.append(re.sub(r"#.*", "", l))
         else:
-            out.append("" if l.lstrip().startswith("#") else re.sub(r"\s#\s.*", "", l))
+            out.append(_strip_shell_comment(l))
     return out
+
+
+_SH_WORD_START = " \t;&|()"
+
+
+def _strip_shell_comment(l):
+    """Cut a shell line at the `#` that starts a comment, as bash reads it (KI 166).
+
+    A `#` starts a comment only OUTSIDE quotes and at the START of a word: at line start or after
+    unescaped whitespace or one of `;&|()`. So `"a # b"`, `'a # b'`, `\\#`, `$#`, `${#x}` and `${p##*/}` are code.
+    Single quotes take no escapes; inside double quotes and outside quotes a backslash escapes the next
+    character. The scan is per line, like the rest of this stripper: a quote still open at the end of
+    a line stops the cut for that line only, so an unbalanced quote leaves a comment visible (an extra
+    hit at worst) and never hides code. Here-document bodies are not recognised (they never were).
+    """
+    if l.lstrip().startswith("#"):
+        return ""
+    q, i, n, word_start = None, 0, len(l), True
+    while i < n:
+        c = l[i]
+        if q == "'":
+            q = None if c == "'" else q
+        elif c == "\\":
+            i += 1                        # the escaped character (even a space) continues the word
+            word_start = False
+        elif q == '"':
+            q = None if c == '"' else q
+        elif c in "'\"":
+            q, word_start = c, False
+        elif c == "#" and word_start:
+            return l[:i].rstrip()
+        else:
+            word_start = c in _SH_WORD_START
+        i += 1
+    return l
 
 
 REGEX_FALLBACK_FILES = []
@@ -242,6 +279,22 @@ def d_size_only_completeness(path, lines):
     return out
 
 
+def _compares_value(line, start, var):
+    """True if the test expression opening at `start` (`[[ ... ]]` or `[ ... ]`) also compares `var` to a value.
+
+    KI 167: `[[ -n "$APPROVAL" && "$APPROVAL" == approved ]]` checks the value, so it is not BEN-046. Only the
+    SAME bracket expression counts, and only that variable: `-n "$X" && "$Y" == v` still flags. Operators are
+    the plan's `==`, `=`, `!=` and `=~`. `!=` is accepted although `-n "$X" && "$X" != rejected` is weak, because
+    in the `-z "$X" || "$X" != approved` die-form it is the strong gate and a line regex cannot tell the two apart.
+    """
+    close = "]]" if line.startswith("[[", start) else "]"
+    end = line.find(close, start + len(close))
+    expr = line[start:] if end < 0 else line[start:end]
+    ref = r"[\"']?\$\{?" + re.escape(var) + r"(?::?[-=+?][^}]*)?\}?[\"']?"
+    op = r"(?:==|!=|=~|=(?!=))"
+    return re.search(ref + r"\s*" + op, expr) is not None or re.search(op + r"\s*" + ref + r"(?![\w])", expr) is not None
+
+
 def d_nonemptiness_gate(path, lines):
     """BEN-046: a gate that tests only that a variable is set."""
     out = []
@@ -251,7 +304,7 @@ def d_nonemptiness_gate(path, lines):
             continue
         var = m.group(1)
         # NO \b: the real instance is `P4_VERIFIER_PASS`, where `_PASS` has no word boundary before it.
-        if re.search(r"(PASS|APPROV|CONFIRM|VERIF|_OK|GATE|AUTH)", var, re.I):
+        if re.search(r"(PASS|APPROV|CONFIRM|VERIF|_OK|GATE|AUTH)", var, re.I) and not _compares_value(l, m.start(), var):
             out.append(("DEFECT", path, i + 1, l.strip(),
                         f"gate keyed on whether ${var} is merely NON-EMPTY: setting it to any string "
                         f"defeats the checkpoint rather than passing it (BEN-046)"))
@@ -363,7 +416,10 @@ def d_environment_derived_expectation(path, lines):
             indent, name = len(m.group(1)), m.group(2)
             for j in range(i + 1, len(lines)):
                 nxt = lines[j]
-                if nxt.strip() and (len(nxt) - len(nxt.lstrip())) <= indent and _DEF_ANY.match(nxt):
+                # KI 169: the body ends at the first code line at or left of the def, WHATEVER it is (a
+                # module-level `x = os.getenv(...)` after the def is not the def's body). Comment-only
+                # lines never end it, so a column-0 comment inside a body is skipped.
+                if nxt.strip() and not nxt.lstrip().startswith("#") and (len(nxt) - len(nxt.lstrip())) <= indent:
                     break
                 if _ENV_READ.search(nxt):
                     producers.add(name)
