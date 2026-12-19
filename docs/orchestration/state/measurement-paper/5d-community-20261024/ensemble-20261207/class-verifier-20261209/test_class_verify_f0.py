@@ -1,0 +1,491 @@
+"""Tests of class_verify_f0.py, the F0 gate consumer (F0 pre-verdict read 1, finding 16; DIR-RULING-F0-VERDICT-SCOPE-1219).
+
+The members are (B) reproduction members written by ens_capture.finish_run (the release suite's Fixture) in the F0
+gate's layout: ``out-gpu-<m>/<m>.npz``, ``out-gpu-<m>/ensemble-union/<m>.union.npz``, one ``RUN-*.done`` directly in
+``out-gpu-<m>`` and the rerun result at ``rerun-gpu-<m>.json``. The gate receipt is written in f0_preverdict.py's
+output form (BIND lines, then GATE-RESULT) from the bytes on disk; every other case moves one thing in it. Every
+refusal and failure asserts its reason as well as its exit code.
+
+    python3 -B test_class_verify_f0.py
+"""
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from argparse import Namespace
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(REPO / "nd-unfolding/ensemble"))
+import class_verify_f0 as f  # noqa: E402
+import test_ensemble_class_verify as T  # noqa: E402
+
+v = f.v
+COPY = HERE.parent / "copy-20261209"
+SHIM = ("import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import class_verify_f0 as f; "
+        "f.v.ROSTER, f.v.ROSTER_SHA = Path(sys.argv[2]), sys.argv[3]; sys.exit(f.main(sys.argv[4:]))")
+CODE = "c0de" * 16
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+class F0Fixture(T.Fixture):
+    """n gated members of F0_CLASS in the gate's layout, plus ``extra`` roster rows of the class with no run (rows 5-6
+    stand-ins), so the release class is larger than the gate's scope."""
+
+    def __init__(self, d, n=3, extra=1, rows=None):
+        self.d, self.klass, self.kind, self.mode = d, f.F0_CLASS, "B", "reproduction"
+        self.record_changes, self.side_changes = {}, {}
+        self.code = T.data.wrapper_code_digests()
+        self.root = d / "root"
+        self.root.mkdir()
+        self.rows, self.roster_rows = [], []
+        self.row_of = {}
+        for i in range(n):
+            m = f"f0m{i}"
+            self.add_b_members([f"{m}.npz"], i, task=f"out-gpu-{m}")
+            self.row_of[m] = (rows or [1] * n)[i]
+        for k in range(extra):
+            self.roster_rows.append({"ensemble": self.klass, "set": "s", "replica_id": str(100 + k),
+                                     "content": "fine-grid unfold", "file_name": f"r56_{k}.npz",
+                                     "sha256": sha(f"reference r56_{k}".encode()), "bytes": "1", "location": "x",
+                                     "verification": "v", "pin": "p", "bytes_record": "r"})
+        self.write()
+        self.fetch, self.submit = d / "fetch.s.out", d / "submit.s.out"
+        self.fetch.write_bytes(b"== FETCH s.out (fixture)\n")
+        self.submit.write_bytes(b"== SUBMIT s.out (fixture)\n")
+        self.n_gate = 0
+
+    def rerun_result(self, member, saved, remade, **changes):
+        """The rerun result where the gate reads it: rerun-gpu-<m>.json at the PW's top."""
+        doc = {"schema": v.RERUN_SCHEMA, "pass": True, "n_checked": 1, "member_set": {"missing": [], "extra": []},
+               "rows": [{"product": member, "pass": True, "saved_sha256": saved, "remade_sha256": remade,
+                         "a3": {}}]}
+        doc.update(changes)
+        rel = f"rerun-gpu-{member[:-4]}.json"
+        (self.root / rel).write_text(json.dumps(doc, indent=1) + "\n")
+        return rel
+
+    def bind_line(self, r, **moved):
+        m = r["member"][:-4]
+        done = json.loads((self.root / r["done"]).read_bytes())
+        got = {"product": r["product_sha256"], "side": r["side_sha256"],
+               "record": done["products"][done["run_record"]], "done": r["done_sha256"],
+               "sums": done["sha256sums_sha256"], "rerun": r["rerun_sha256"],
+               "tsv": sha(f"{r['member']}\t{r['reference_sha256']}\n".encode())}
+        got.update(moved)
+        return f"BIND {m} " + " ".join(f"{k}={got[k]}" for k in f.FIELDS)
+
+    def gate(self, rows=None, verdict="PASS", code=CODE, binds=None, bind=None, fetch=None, submit=None,
+             header=("F0 pre-verdict (fixture)", "PASS R-FETCH run : ok"), tail=(), crlf=False):
+        """A receipt in f0_preverdict.py's output form; returns its path."""
+        rows = sorted(self.rows if rows is None else rows, key=lambda r: r["member"])
+        binds = [self.bind_line(r) for r in rows] if binds is None else binds
+        bind = bind or sha("".join(f"{b}\n" for b in binds).encode())
+        last = (f"GATE-RESULT code={code} fetch={fetch or sha(self.fetch.read_bytes())} "
+                f"submit={submit or sha(self.submit.read_bytes())} bind={bind} verdict={verdict}")
+        lines = [*header, *binds, last, *tail]
+        self.n_gate += 1
+        path = self.d / f"gate-{self.n_gate}.txt"
+        path.write_bytes(("\r\n" if crlf else "\n").join(lines).encode() + (b"\r\n" if crlf else b"\n"))
+        return path
+
+    def members_table(self, changes=None):
+        out = []
+        for r in self.rows:
+            m = r["member"][:-4]
+            x = {"name": m, "product": r["member"], "reference": {"sha256": r["reference_sha256"]},
+                 "row": self.row_of[m]}
+            x.update((changes or {}).get(m, {}))
+            out.append(x)
+        path = self.d / "f0-members.json"
+        path.write_text(json.dumps({"members": out}, indent=1) + "\n")
+        return path
+
+    def argv(self, scope="rows", gates=None, codes=None, fetches=None, submits=None, gate_shas=None, members="table",
+             klass=None, report=None, manifest_sha=None, inputs=None):
+        gates = [self.gate()] if gates is None else gates
+        report = report or self.d / "report.json"
+        argv = ["--scope", scope, "--class", klass or self.klass, "--manifest", str(self.manifest),
+                "--expect-manifest-sha256", manifest_sha or sha(self.manifest.read_bytes()), "--root", str(self.root),
+                "--input-table", str(inputs or self.inputs_table), "--expect-input-table-sha256",
+                sha(Path(inputs or self.inputs_table).read_bytes()), "--report", str(report)]
+        for i, g in enumerate(gates):
+            argv += ["--gate", str(g), "--expect-gate-sha256", (gate_shas or {}).get(i) or sha(Path(g).read_bytes()),
+                     "--expect-gate-code-sha256", (codes or {}).get(i, CODE),
+                     "--gate-fetch", str((fetches or {}).get(i, self.fetch)),
+                     "--gate-submit", str((submits or {}).get(i, self.submit))]
+        if members == "table":
+            members = self.members_table()
+        if members is not None:
+            argv += ["--f0-members", str(members), "--expect-f0-members-sha256", sha(Path(members).read_bytes())]
+        return argv
+
+    def run_f0(self, argv, fresh=True):
+        report = Path(argv[argv.index("--report") + 1])
+        if fresh and report.exists():
+            report.unlink()
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", SHIM, str(HERE), str(self.roster),
+                            sha(self.roster.read_bytes()), *argv], capture_output=True, text=True, timeout=120)
+        try:
+            rep = json.loads(report.read_text()) if report.exists() else None
+        except ValueError:
+            rep = None
+        return r, rep
+
+
+class Base(unittest.TestCase):
+    n, extra = 3, 1
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="f0-"))
+        self.fx = F0Fixture(self.d, n=self.n, extra=self.extra, rows=[1, 1, 2][:self.n] if self.n <= 3 else None)
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def refused(self, needle, **kw):
+        r, rep = self.fx.run_f0(self.fx.argv(**kw))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn(needle, r.stderr)
+        self.assertIsNone(rep)
+        return r
+
+    def gate_failed(self, needle, member="f0m1.npz", **kw):
+        r, rep = self.fx.run_f0(self.fx.argv(**kw))
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn(needle, rep["failed"][member])
+        self.assertIn(member, rep["C-GATE"]["failed"])
+        self.assertFalse(rep["C-GATE"]["pass"])
+        self.assertFalse(rep["C-COMPLETE-SCOPED"]["pass"])
+        self.assertTrue(r.stdout.startswith("verdict=SCOPED_INCOMPLETE "), r.stdout)
+        return rep
+
+
+class RowsScope(Base):
+    def test_the_rows_scope_passes_as_scoped_never_as_the_class(self):
+        r, rep = self.fx.run_f0(self.fx.argv())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines()[0].split(":")[0],
+                         "verdict=SCOPED_PASS mode=f0-gate-rows n_class=4 n_scope=3 rows=1-2")
+        self.assertIn("rows 1-2 (3 of 4) 3/3 verified", r.stdout)
+        self.assertEqual(rep["schema"], f.SCOPED_SCHEMA)
+        self.assertEqual(rep["mode"], "f0-gate-rows")
+        self.assertNotIn("C-COMPLETE", rep)                       # ruling (a): no class key a reader could take
+        self.assertTrue(rep["C-COMPLETE-SCOPED"]["pass"])
+        self.assertEqual(rep["scope"]["n_class"], 4)
+        self.assertEqual(rep["scope"]["n_scope"], 3)
+        self.assertEqual(rep["C-GATE"], {"pass": True, "n_bound": 3, "failed": {}})
+        self.assertEqual(rep["gates"][0]["n_bind"], 3)
+        self.assertEqual(rep["gates"][0]["code"], CODE)
+
+    def test_the_scoped_output_has_no_bare_pass_token(self):
+        """Ruling (a): no PASS a reader could match, with or without word boundaries, and no C-COMPLETE line."""
+        r, _ = self.fx.run_f0(self.fx.argv())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for pat in (r"\bPASS\b", r"(?<![A-Z_])PASS(?![A-Z_])", r"C-COMPLETE", r"C-REPEAT PASS", r"C-GATE PASS",
+                    r"verdict=PASS"):
+            self.assertIsNone(re.search(pat, r.stdout), pat)
+
+    def test_a_bind_member_missing_from_the_manifest_is_scoped_incomplete(self):
+        self.fx.write(rows=self.fx.rows[:2])
+        r, rep = self.fx.run_f0(self.fx.argv(gates=[self.fx.gate(rows=self.fx.rows)]))
+        self.assertEqual(r.returncode, 3, r.stderr)
+        self.assertEqual(rep["missing"], ["f0m2.npz"])
+        self.assertTrue(r.stdout.startswith("verdict=SCOPED_INCOMPLETE "))
+
+    def test_a_manifest_member_outside_the_gate_s_scope_is_refused(self):
+        self.refused("not members of this run's roster", gates=[self.fx.gate(rows=self.fx.rows[:2])])
+
+    def test_rows_needs_the_members_table(self):
+        self.refused("--scope rows needs --f0-members", members=None)
+
+    def test_the_members_table_must_list_each_member_at_its_reference(self):
+        for changes in ({"f0m1": {"reference": {"sha256": "e" * 64}}}, {"f0m1": {"product": "other.npz"}},
+                        {"f0m1": {"row": "1"}}, {"f0m1": {"name": "zz"}}):
+            with self.subTest(changes=changes):
+                self.refused("does not list f0m1 once", members=self.fx.members_table(changes))
+
+    def test_another_class_is_refused(self):
+        self.refused("verifies 'closure and coverage (F0, 8,545)'", klass="laterals")
+
+    def test_the_rows_label(self):
+        self.assertEqual(f.rows_label([1, 2, 3, 4, 2]), "1-4")
+        self.assertEqual(f.rows_label([1, 2, 4]), "1-2,4")
+        self.assertEqual(f.rows_label([5]), "5")
+
+
+class FullScope(Base):
+    n, extra = 4, 0
+
+    def test_two_disjoint_receipts_covering_the_class_pass(self):
+        g1, g2 = self.fx.gate(rows=self.fx.rows[:2]), self.fx.gate(rows=self.fx.rows[2:])
+        r, rep = self.fx.run_f0(self.fx.argv(scope="full", gates=[g1, g2], members=None))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("C-COMPLETE PASS: closure and coverage (F0, 8,545) 4/4 verified", r.stdout)
+        self.assertIn("C-GATE PASS: 4 member(s) held to 2 gate receipt(s), 0 failed", r.stdout)
+        self.assertEqual(rep["schema"], "ensemble-class-verify/1")
+        self.assertEqual(rep["mode"], "f0-gate-full")
+        self.assertEqual(rep["roster"]["sha256"], sha(self.fx.roster.read_bytes()))
+
+    def test_a_union_short_of_the_class_is_refused(self):
+        """Ruling (b): C-COMPLETE over the release class."""
+        self.refused("bind 3 of the class's 4 roster members", scope="full", members=None,
+                     gates=[self.fx.gate(rows=self.fx.rows[:3])])
+
+    def test_overlapping_receipts_are_refused(self):
+        """Ruling (b)."""
+        self.refused("gate receipts overlap: 1 member(s)", scope="full", members=None,
+                     gates=[self.fx.gate(rows=self.fx.rows[:3]), self.fx.gate(rows=self.fx.rows[2:])])
+
+    def test_full_takes_no_members_table(self):
+        self.refused("--f0-members is for --scope rows", scope="full",
+                     gates=[self.fx.gate(rows=self.fx.rows[:2]), self.fx.gate(rows=self.fx.rows[2:])])
+
+    def test_each_receipt_holds_its_own_code_pin(self):
+        g1, g2 = self.fx.gate(rows=self.fx.rows[:2]), self.fx.gate(rows=self.fx.rows[2:], code="d" * 64)
+        r, _ = self.fx.run_f0(self.fx.argv(scope="full", gates=[g1, g2], members=None, codes={1: "d" * 64}))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.refused("made by gate code " + "d" * 64, scope="full", members=None, gates=[g1, g2])
+
+
+class GateResult(Base):
+    """G1: the receipt itself."""
+
+    def test_a_gate_fail_is_refused(self):
+        self.refused("says verdict=FAIL", gates=[self.fx.gate(verdict="FAIL")])
+
+    def test_another_gate_revision_is_refused(self):
+        self.refused(f"made by gate code {'d' * 64}, not --expect-gate-code-sha256", gates=[self.fx.gate(code="d" * 64)])
+
+    def test_fetch_and_submit_must_be_the_files_read(self):
+        other = self.d / "other.s.out"
+        other.write_bytes(b"another fetch\n")
+        self.refused("names fetch=", fetches={0: other})
+        self.refused("names submit=", submits={0: other})
+
+    def test_the_receipt_pin(self):
+        self.refused("the gate receipt", gate_shas={0: "e" * 64})
+
+    def test_pins_must_be_hex(self):
+        self.refused("a gate pin is not 64 hex", codes={0: "XYZ"})
+
+    def test_the_options_repeat_together(self):
+        argv = self.fx.argv()
+        i = argv.index("--gate-submit")
+        r, _ = self.fx.run_f0(argv[:i] + argv[i + 2:])
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("repeat together", r.stderr)
+
+    def test_an_edited_bind_line_breaks_bind(self):
+        binds = [self.fx.bind_line(x) for x in sorted(self.fx.rows, key=lambda x: x["member"])]
+        good = sha("".join(f"{b}\n" for b in binds).encode())
+        binds[1] = self.fx.bind_line(self.fx.rows[1], product="e" * 64)
+        self.refused("BIND lines hash to", gates=[self.fx.gate(binds=binds, bind=good)])
+
+    def test_bind_order_and_repeats(self):
+        binds = [self.fx.bind_line(x) for x in sorted(self.fx.rows, key=lambda x: x["member"])]
+        self.refused("strictly increasing member order", gates=[self.fx.gate(binds=[binds[1], binds[0], binds[2]])])
+        self.refused("strictly increasing member order", gates=[self.fx.gate(binds=[binds[0], binds[0], binds[1]])])
+
+    def test_the_bind_grammar(self):
+        good = self.fx.bind_line(self.fx.rows[0])
+        for bad in (good.replace(" tsv=", " tsv=x"), good + " extra=1", good.replace("product=", "PRODUCT="),
+                    good.replace("BIND f0m0", "BIND f0m0/x"), re.sub(r"side=([0-9a-f]{64})", lambda m: "side=" +
+                                                                       m.group(1).upper(), good)):
+            with self.subTest(bad=bad[:40]):
+                binds = [bad] + [self.fx.bind_line(x) for x in self.fx.rows[1:]]
+                self.refused("outside the grammar", gates=[self.fx.gate(binds=binds)])
+
+    def test_the_bind_block_is_one_block_before_gate_result(self):
+        binds = [self.fx.bind_line(x) for x in self.fx.rows]
+        self.refused("not one block", gates=[self.fx.gate(binds=binds[:1] + ["MEMBER f0m0 PASS"] + binds[1:])])
+        self.refused("not one block", gates=[self.fx.gate(header=("BIND early", "PASS R-FETCH run : ok"), binds=binds)])
+        self.refused("not one block", gates=[self.fx.gate(binds=[])])
+
+    def test_the_last_line_is_gate_result(self):
+        self.refused("last line is not GATE-RESULT", gates=[self.fx.gate(tail=("trailing",))])
+
+    def test_crlf_is_refused(self):
+        self.refused("not LF-terminated", gates=[self.fx.gate(crlf=True)])
+
+    def test_a_bind_member_outside_the_release_class_is_refused(self):
+        binds = [self.fx.bind_line(x) for x in self.fx.rows] + [self.fx.bind_line(self.fx.rows[2]).replace(
+            "BIND f0m2", "BIND zz9")]
+        self.refused("not release roster members", gates=[self.fx.gate(binds=binds)])
+
+
+class CGate(Base):
+    """G3: each consumed digest the gate bound must be the one this run read."""
+
+    def test_each_moved_digest_fails_its_member(self):
+        for k in f.CONSUMED:
+            with self.subTest(field=k):
+                binds = [self.fx.bind_line(x, **({k: "e" * 64} if x["member"] == "f0m1.npz" else {}))
+                         for x in self.fx.rows]
+                self.gate_failed(f"C-GATE: the gate bound f0m1's {k} at {'e' * 64}", gates=[self.fx.gate(binds=binds)])
+
+    def test_a_dash_in_a_consumed_field_fails(self):
+        for k in f.CONSUMED:
+            with self.subTest(field=k):
+                binds = [self.fx.bind_line(x, **({k: "-"} if x["member"] == "f0m1.npz" else {})) for x in self.fx.rows]
+                self.gate_failed(f"has no {k} digest (-)", gates=[self.fx.gate(binds=binds)])
+
+    def test_tsv_is_not_consumed(self):
+        binds = [self.fx.bind_line(x, tsv="-") for x in self.fx.rows]
+        r, _ = self.fx.run_f0(self.fx.argv(gates=[self.fx.gate(binds=binds)]))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_the_rerun_path_must_be_the_gate_s(self):
+        r1 = self.fx.rows[1]
+        (self.fx.root / "reruns").mkdir()
+        shutil.copyfile(self.fx.root / r1["rerun"], self.fx.root / "reruns/f0m1.json")
+        r1["rerun"] = "reruns/f0m1.json"
+        self.fx.write()
+        self.gate_failed("not the gate's rerun-gpu-f0m1.json")
+
+    def test_a_release_failure_is_not_a_c_gate_failure(self):
+        """A member the release checks fail is failed there, before C-GATE."""
+        r1 = self.fx.rows[1]
+        p = self.fx.root / r1["product"]
+        os.chmod(p, 0o644)
+        p.write_bytes(p.read_bytes() + b"x")
+        r, rep = self.fx.run_f0(self.fx.argv())
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("f0m1.npz", rep["failed"])
+        self.assertEqual(rep["C-GATE"]["failed"], {})
+        self.assertEqual(rep["C-GATE"]["n_bound"], 2)
+        self.assertFalse(rep["C-GATE"]["pass"])                # f0m1 was never held to the gate
+
+
+class Readers(Base):
+    """Ruling (a), the census: every reader of class-verify output refuses a scoped report."""
+
+    def test_ensemble_copy_list_refuses_a_scoped_report(self):
+        r, rep = self.fx.run_f0(self.fx.argv())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        sys.path.insert(0, str(COPY))
+        try:
+            import ensemble_copy_list as cl
+        finally:
+            sys.path.remove(str(COPY))
+        rows = v.manifest_rows(self.fx.manifest.read_bytes(), "B")
+        with self.assertRaises(cl.Refused) as cm:
+            cl.check_report(rep, Namespace(klass=f.F0_CLASS), rows, [], sha(self.fx.manifest.read_bytes()))
+        self.assertIn("schema", str(cm.exception))
+        forged = dict(rep, schema="ensemble-class-verify/1")       # even renamed, it has no C-COMPLETE to pass
+        with self.assertRaises(cl.Refused):
+            cl.check_report(forged, Namespace(klass=f.F0_CLASS), rows, [], sha(self.fx.manifest.read_bytes()))
+
+    def test_the_census_of_readers(self):
+        """The readers of ``ensemble-class-verify/1`` reports in the tree, read-ban paths excluded. A new reader must
+        be added to this test with its own scoped-report case. Test files are not readers. The four class-verifier
+        modules WRITE the schema (each verify() builds its report) and read none; ensemble_copy_list.py is the one
+        reader, and test_ensemble_copy_list_refuses_a_scoped_report runs it on a scoped report."""
+        p = subprocess.run(["git", "-C", str(REPO), "grep", "--untracked", "-l", "-F", "ensemble-class-verify/1", "--", "*.py",
+                            "*.sh", ":!*s5p*", ":!*ibu-coverage-*", ":!*receipts-cov2d*", ":!*t2a*", ":!*regrade-*",
+                            ":!*COV2D-*", ":!*/read-*", ":!*/reads/*", ":!*/test_*.py"], capture_output=True, text=True, check=True)
+        got = sorted(x.split("/ensemble-20261207/", 1)[-1] for x in p.stdout.split())
+        self.assertEqual(got, ["class-verifier-20261209/class_verify_f0.py",
+                               "class-verifier-20261209/class_verify_fixfree.py",
+                               "class-verifier-20261209/class_verify_roster139.py",
+                               "class-verifier-20261209/ensemble_class_verify.py",
+                               "copy-20261209/ensemble_copy_list.py"])
+
+
+class ReportWriter(Base):
+    def test_the_report_is_exclusive(self):
+        argv = self.fx.argv()
+        report = Path(argv[argv.index("--report") + 1])
+        report.write_text("old\n")
+        r, _ = self.fx.run_f0(argv, fresh=False)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("exists", r.stderr)
+        self.assertEqual(report.read_text(), "old\n")
+
+    def test_a_close_failure_leaves_no_report(self):
+        closed = []
+
+        class Fails:
+            def __init__(self, fh):
+                self.fh = fh
+
+            def __enter__(self):
+                return self
+
+            def write(self, t):
+                return self.fh.write(t)
+
+            def flush(self):
+                return self.fh.flush()
+
+            def fileno(self):
+                return self.fh.fileno()
+
+            def __exit__(self, *exc):
+                self.fh.close()
+                closed.append(1)
+                raise OSError("close failed")
+
+        def opener(path, mode="r", *a, **kw):
+            fh = io.open(path, mode, *a, **kw)
+            return Fails(fh) if "x" in mode else fh
+        out = self.d / "r.json"
+        with mock.patch.object(f, "open", opener, create=True):
+            with self.assertRaises(OSError):
+                f.publish_report(out, "{}\n")
+        self.assertEqual(closed, [1])
+        self.assertFalse(out.exists())
+
+    def test_the_writer_passes_verify_guard_s_audit_hook(self):
+        guard_probe(self, "class_verify_f0", "publish_report")
+
+
+def guard_probe(case, module, call):
+    """``<module>.<call>`` under verify_guard's own audit hook, the guard as COMMITTED at HEAD (KNOWN_ISSUES 159's
+    probe): a write, an existing report and a failed write; nothing blocked, one file left."""
+    top = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                         check=True).stdout.strip()
+    rel = HERE.resolve().relative_to(Path(top).resolve()).parent / "verify-arrays-20261211" / "verify_guard.py"
+    guard = subprocess.run(["git", "-C", top, "show", f"HEAD:{rel.as_posix()}"], capture_output=True, check=True).stdout
+    case.assertIn(b'"os.link"', guard)
+    d = Path(tempfile.mkdtemp(prefix="guard-"))
+    try:
+        gdir, out = d / "guard", d / "vdir" / "out"
+        gdir.mkdir()
+        out.mkdir(parents=True)
+        (gdir / "verify_guard.py").write_bytes(guard)
+        probe = (
+            "import json, os, sys; from pathlib import Path\n"
+            f"sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[4]); import {module} as m\n"
+            "sys.path.insert(0, sys.argv[2]); import verify_guard as g\n"
+            "out = Path(os.path.realpath(sys.argv[3])); g.OUT_ROOT.append(str(out)); sys.addaudithook(g.hook)\n"
+            f"w = m.{call}\n"
+            "res = {}\n"
+            "w(out / 'a.json', '{}\\n')\n"
+            "try:\n    w(out / 'a.json', 'other')\nexcept FileExistsError:\n    res['exists'] = 'refused'\n"
+            "try:\n    w(out / 'b.json', '\\ud800')\nexcept UnicodeEncodeError:\n    res['bad'] = 'refused'\n"
+            "res['blocked'] = list(g.BLOCKED); res['files'] = sorted(os.listdir(out))\n"
+            "res['a'] = (out / 'a.json').read_text(); print(json.dumps(res))\n")
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", probe, str(HERE), str(gdir), str(out),
+                            str(REPO / "nd-unfolding/ensemble")], capture_output=True, text=True, timeout=120)
+        case.assertEqual(p.returncode, 0, p.stderr)
+        case.assertEqual(json.loads(p.stdout),
+                         {"exists": "refused", "bad": "refused", "blocked": [], "files": ["a.json"], "a": "{}\n"})
+    finally:
+        shutil.rmtree(d)
+
+
+if __name__ == "__main__":
+    unittest.main()
