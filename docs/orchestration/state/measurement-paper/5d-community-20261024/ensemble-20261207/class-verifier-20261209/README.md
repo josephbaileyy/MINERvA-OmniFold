@@ -762,7 +762,8 @@ baseline PASS, 35/42 killed, 7 survived. G22 (the `--class` check reduced to the
 class test used `laterals`, an (A) class the KIND check refuses on its own; it now also passes `model spread`, a (B)
 class, and asserts the full message. G27-G32 (one field dropped from CONSUMED) survived because the CGate tests looped
 over the module's own `f.CONSUMED`; they now loop over a tuple written out in the test, and `test_the_consumed_fields`
-pins it. The G re-run at the fixed head is the next receipt.
+pins it. Run 16 (`mutants-class-verify-run16.txt`, f0g-mut-2, FLEET, 2026-12-19, the same runner at e50649c6):
+baseline PASS, 42/42 killed.
 
 **PR-2 (the launch path, about 20T08:00Z).** verify_guard.py's F0 mode with the scoped verdict, an F0 class-manifest
 and input-table builder for the `out-gpu-<m>` layout, login_verify.sh's f0 mode, and a fill_verify_pins.py refill.
