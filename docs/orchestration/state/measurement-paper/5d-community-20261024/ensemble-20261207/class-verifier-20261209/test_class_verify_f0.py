@@ -3,7 +3,7 @@
 The members are (B) reproduction members written by ens_capture.finish_run (the release suite's Fixture) in the F0
 gate's layout: ``out-gpu-<m>/<m>.npz``, ``out-gpu-<m>/ensemble-union/<m>.union.npz``, one ``RUN-*.done`` directly in
 ``out-gpu-<m>`` and the rerun result at ``rerun-gpu-<m>.json``. The gate receipt is written in f0_preverdict.py's
-output form (BIND lines, then GATE-RESULT) from the bytes on disk; every other case moves one thing in it. Every
+output form (C-BIND-CLASS, BIND lines, MEMBER lines, FAILED, VERDICT, GATE-RESULT) from the bytes on disk; every other case moves one thing in it. Every
 refusal and failure asserts its reason as well as its exit code.
 
     python3 -B test_class_verify_f0.py
@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from argparse import Namespace
 from pathlib import Path
 from unittest import mock
@@ -44,8 +45,9 @@ class F0Fixture(T.Fixture):
     """n gated members of F0_CLASS in the gate's layout, plus ``extra`` roster rows of the class with no run (rows 5-6
     stand-ins), so the release class is larger than the gate's scope."""
 
-    def __init__(self, d, n=3, extra=1, rows=None, tasks=None):
-        self.d, self.klass, self.kind, self.mode = d, f.F0_CLASS, "B", "reproduction"
+    def __init__(self, d, n=3, extra=1, rows=None, tasks=None, twin=None, mode="reproduction"):
+        self.d, self.klass, self.kind, self.mode = d, f.F0_CLASS, "B", mode
+        self.twin = twin or {}                     # {member: other}: member's product and side are other's bytes
         self.record_changes, self.side_changes = {}, {}
         self.code = T.data.wrapper_code_digests()
         self.root = d / "root"
@@ -54,7 +56,8 @@ class F0Fixture(T.Fixture):
         self.row_of = {}
         for i in range(n):
             m = f"f0m{i}"
-            self.add_b_members([f"{m}.npz"], i, task=(tasks or {}).get(m, f"out-gpu-{m}"))
+            twin_i = int(self.twin[f"{m}.npz"][3:-4]) if f"{m}.npz" in self.twin else i
+            self.add_b_members([f"{m}.npz"], twin_i, task=(tasks or {}).get(m, f"out-gpu-{m}"))
             self.row_of[m] = (rows or [1] * n)[i]
         for k in range(extra):
             self.roster_rows.append({"ensemble": self.klass, "set": "s", "replica_id": str(100 + k),
@@ -65,7 +68,20 @@ class F0Fixture(T.Fixture):
         self.fetch, self.submit = d / "fetch.s.out", d / "submit.s.out"
         self.fetch.write_bytes(b"== FETCH s.out (fixture)\n")
         self.submit.write_bytes(b"== SUBMIT s.out (fixture)\n")
+        self.anchor = d / "anchor.s.out"
+        self.anchor.write_bytes(b"== ANCHOR FETCH s.out (fixture)\n")
         self.n_gate = 0
+
+    def b_product(self, where, name, i, job="1000", per_run=True):
+        if name not in self.twin:
+            return super().b_product(where, name, i, job, per_run)
+        other = self.twin[name]                    # one run's product published again under another member's name
+        w = super().b_product(where, other, i, job, per_run)
+        (where / other).rename(where / name)
+        side = f"{name[:-4]}.union.npz"
+        (where / T.cap.SIDE_DIR / w["side"]).rename(where / T.cap.SIDE_DIR / side)
+        w.update(product=name, stem=name[:-4], side=side)
+        return w
 
     def rerun_result(self, member, saved, remade, **changes):
         """The rerun result where the gate reads it: rerun-gpu-<m>.json at the PW's top."""
@@ -87,15 +103,23 @@ class F0Fixture(T.Fixture):
         got.update(moved)
         return f"BIND {m} " + " ".join(f"{k}={got[k]}" for k in f.FIELDS)
 
-    def gate(self, rows=None, verdict="PASS", code=CODE, binds=None, bind=None, fetch=None, submit=None,
-             header=("F0 pre-verdict (fixture)", "PASS R-FETCH run : ok"), tail=(), crlf=False):
-        """A receipt in f0_preverdict.py's output form; returns its path."""
+    def gate(self, rows=None, verdict="PASS", code=CODE, binds=None, bind=None, fetch=None, submit=None, anchor=None,
+             header=("F0 pre-verdict (fixture)", "PASS R-FETCH run : ok"), tail=(), crlf=False, before=None,
+             summary=None):
+        """A receipt in f0_preverdict.py's output form (run() at 58b31a9e: the C-BIND-CLASS line, the BIND block,
+        one MEMBER line per member, FAILED criteria, VERDICT, GATE-RESULT); returns its path."""
         rows = sorted(self.rows if rows is None else rows, key=lambda r: r["member"])
         binds = [self.bind_line(r) for r in rows] if binds is None else binds
         bind = bind or sha("".join(f"{b}\n" for b in binds).encode())
+        n = len(binds)                                     # the gate prints these for the members it bound
+        before = [f"PASS C-BIND-CLASS run : {n}/{n} roster members PASS C-BIND"] if before is None else before
+        summary = ([f"MEMBER {b.split(' ')[1]} PASS (9/9 criteria)" for b in binds] + ["FAILED criteria: none",
+                   f"VERDICT PASS ({n}/{n} members; R-FETCH, R-ROSTER, R-DEPLOY, R-RUNREC, C-BIND-CLASS)"]
+                   if summary is None else summary)
         last = (f"GATE-RESULT code={code} fetch={fetch or sha(self.fetch.read_bytes())} "
-                f"submit={submit or sha(self.submit.read_bytes())} bind={bind} verdict={verdict}")
-        lines = [*header, *binds, last, *tail]
+                f"submit={submit or sha(self.submit.read_bytes())} anchor={anchor or sha(self.anchor.read_bytes())} "
+                f"bind={bind} verdict={verdict}")
+        lines = [*header, *before, *binds, *summary, last, *tail]
         self.n_gate += 1
         path = self.d / f"gate-{self.n_gate}.txt"
         path.write_bytes(("\r\n" if crlf else "\n").join(lines).encode() + (b"\r\n" if crlf else b"\n"))
@@ -113,7 +137,8 @@ class F0Fixture(T.Fixture):
         path.write_text(json.dumps({"members": out}, indent=1) + "\n")
         return path
 
-    def argv(self, scope="rows", gates=None, codes=None, fetches=None, submits=None, gate_shas=None, members="table",
+    def argv(self, scope="rows", gates=None, codes=None, fetches=None, submits=None, anchors=None, gate_shas=None,
+             members="table",
              klass=None, report=None, manifest_sha=None, inputs=None):
         gates = [self.gate()] if gates is None else gates
         report = report or self.d / "report.json"
@@ -125,7 +150,8 @@ class F0Fixture(T.Fixture):
             argv += ["--gate", str(g), "--expect-gate-sha256", (gate_shas or {}).get(i) or sha(Path(g).read_bytes()),
                      "--expect-gate-code-sha256", (codes or {}).get(i, CODE),
                      "--gate-fetch", str((fetches or {}).get(i, self.fetch)),
-                     "--gate-submit", str((submits or {}).get(i, self.submit))]
+                     "--gate-submit", str((submits or {}).get(i, self.submit)),
+                     "--gate-anchor", str((anchors or {}).get(i, self.anchor))]
         if members == "table":
             members = self.members_table()
         if members is not None:
@@ -224,6 +250,18 @@ class RowsScope(Base):
                 self.refused(f"verifies 'closure and coverage (F0, 8,545)' ((B) in the declaration) only, not {klass!r}",
                              klass=klass)
 
+    def test_a_deeply_nested_members_table_is_refused(self):
+        deep = self.d / "deep.json"                    # read 1, MINOR 1: RecursionError, not a traceback
+        deep.write_text("[" * 100000 + "]" * 100000)
+        self.refused("RecursionError", members=deep)
+
+    def test_bad_deflate_data_is_a_member_error(self):
+        self.assertIn(zlib.error, f.MEMBER_ERRORS)      # read 1, MINOR 1: not in the release tuple
+        self.assertIn(RecursionError, f.MEMBER_ERRORS)
+
+    def test_the_claim_wording(self):
+        self.assertEqual(f.claim({"rows": "1-4", "n_scope": 222, "n_class": 8545}), "rows 1-4 (222 of 8,545)")
+
     def test_the_rows_label(self):
         self.assertEqual(f.rows_label([1, 2, 3, 4, 2]), "1-4")
         self.assertEqual(f.rows_label([1, 2, 4]), "1-2,4")
@@ -273,11 +311,12 @@ class GateResult(Base):
     def test_another_gate_revision_is_refused(self):
         self.refused(f"made by gate code {'d' * 64}, not --expect-gate-code-sha256", gates=[self.fx.gate(code="d" * 64)])
 
-    def test_fetch_and_submit_must_be_the_files_read(self):
+    def test_fetch_submit_and_anchor_must_be_the_files_read(self):
         other = self.d / "other.s.out"
         other.write_bytes(b"another fetch\n")
         self.refused("names fetch=", fetches={0: other})
         self.refused("names submit=", submits={0: other})
+        self.refused("names anchor=", anchors={0: other})
 
     def test_the_receipt_pin(self):
         self.refused("the gate receipt", gate_shas={0: "e" * 64})
@@ -287,10 +326,18 @@ class GateResult(Base):
 
     def test_the_options_repeat_together(self):
         argv = self.fx.argv()
-        i = argv.index("--gate-submit")
-        r, _ = self.fx.run_f0(argv[:i] + argv[i + 2:])
-        self.assertEqual(r.returncode, 2)
-        self.assertIn("repeat together", r.stderr)
+        for opt in ("--gate-fetch", "--gate-submit", "--gate-anchor"):
+            with self.subTest(opt=opt):
+                i = argv.index(opt)
+                r, _ = self.fx.run_f0(argv[:i] + argv[i + 2:])
+                self.assertEqual(r.returncode, 2)
+                self.assertIn("repeat together", r.stderr)
+        for opt in ("--gate-fetch", "--gate-submit", "--gate-anchor"):   # every list present, one a value longer
+            with self.subTest(extra=opt):
+                i = argv.index(opt)
+                r, _ = self.fx.run_f0(argv[:i + 2] + argv[i:i + 2] + argv[i + 2:])
+                self.assertEqual(r.returncode, 2)
+                self.assertIn("repeat together", r.stderr)
 
     def test_an_edited_bind_line_breaks_bind(self):
         binds = [self.fx.bind_line(x) for x in sorted(self.fx.rows, key=lambda x: x["member"])]
@@ -316,7 +363,37 @@ class GateResult(Base):
         binds = [self.fx.bind_line(x) for x in self.fx.rows]
         self.refused("not one block", gates=[self.fx.gate(binds=binds[:1] + ["MEMBER f0m0 PASS"] + binds[1:])])
         self.refused("not one block", gates=[self.fx.gate(header=("BIND early", "PASS R-FETCH run : ok"), binds=binds)])
+        late = [f"MEMBER {x['member'][:-4]} PASS (9/9 criteria)" for x in self.fx.rows] + ["BIND late"]
+        self.refused("not one block", gates=[self.fx.gate(summary=late)])
         self.refused("not one block", gates=[self.fx.gate(binds=[])])
+
+    def test_the_gate_s_own_lines_around_the_block(self):
+        rows = sorted(self.fx.rows, key=lambda r: r["member"])
+        n = len(rows)
+        member = [f"MEMBER {r['member'][:-4]} PASS (9/9 criteria)" for r in rows]
+        failed, verdict = "FAILED criteria: none", f"VERDICT PASS ({n}/{n} members; R-FETCH, R-ROSTER, R-DEPLOY, " \
+                                                   f"R-RUNREC, C-BIND-CLASS)"
+        for summary, needle in (
+                ([], "line(s) between its BIND block"),
+                (member[:-1] + [failed, verdict], "line(s) between its BIND block"),
+                (member + [failed, verdict, "extra"], "line(s) between its BIND block"),
+                ([member[1], member[0]] + member[2:] + [failed, verdict], "MEMBER line for f0m0"),
+                (member[:1] + [member[1].replace(" PASS ", " FAIL ")] + member[2:] + [failed, verdict],
+                 "MEMBER line for f0m1"),
+                (member[:1] + [member[1].replace("9/9", "8/9")] + member[2:] + [failed, verdict], "MEMBER line for f0m1"),
+                (member[:1] + [member[1].replace("9/9", "0/0")] + member[2:] + [failed, verdict], "MEMBER line for f0m1"),
+                (member[:1] + [member[1] + " x"] + member[2:] + [failed, verdict], "MEMBER line for f0m1"),
+                (member + ["FAILED criteria: R-RUNREC 1", verdict], "not FAILED criteria: none"),
+                (member + [failed, verdict.replace("VERDICT PASS", "VERDICT FAIL")], "VERDICT line"),
+                (member + [failed, verdict.replace(f"({n}/{n}", f"({n}/{n + 1}")], "VERDICT line"),
+                (member + [failed, verdict.replace(f"({n}/{n}", f"({n + 1}/{n + 1}")], "VERDICT line")):
+            with self.subTest(summary=summary):
+                self.refused(needle, gates=[self.fx.gate(summary=summary)])
+        for before in ([], [f"PASS C-BIND-CLASS run : {n}/{n + 1} roster members PASS C-BIND"],
+                       [f"FAIL C-BIND-CLASS run : {n}/{n} roster members PASS C-BIND"]):
+            with self.subTest(before=before):
+                self.refused("does not follow PASS C-BIND-CLASS", gates=[self.fx.gate(before=before)])
+        self.refused("does not follow PASS C-BIND-CLASS", gates=[self.fx.gate(header=(), before=[])])
 
     def test_the_last_line_is_gate_result(self):
         self.refused("last line is not GATE-RESULT", gates=[self.fx.gate(tail=("trailing",))])
@@ -328,6 +405,11 @@ class GateResult(Base):
 
     def test_crlf_is_refused(self):
         self.refused("not LF-terminated", gates=[self.fx.gate(crlf=True)])
+        # read 1: a CR only in the preamble, so the final-line rule cannot refuse it instead
+        self.refused("not LF-terminated", gates=[self.fx.gate(header=("F0 pre-verdict (fixture)\r", "PASS R-FETCH run : ok"))])
+        g = self.fx.gate()
+        g.write_bytes(g.read_bytes()[:-1])             # no final LF
+        self.refused("not LF-terminated", gates=[g])
 
     def test_a_bind_member_outside_the_release_class_is_refused(self):
         binds = [self.fx.bind_line(x) for x in self.fx.rows] + [self.fx.bind_line(self.fx.rows[2]).replace(
@@ -358,6 +440,17 @@ class CGate(Base):
             with self.subTest(field=k):
                 binds = [self.fx.bind_line(x, **({k: "-"} if x["member"] == "f0m1.npz" else {})) for x in self.fx.rows]
                 self.gate_failed(f"has no {k} digest (-)", gates=[self.fx.gate(binds=binds)])
+
+    def test_a_reference_free_member_s_dash_rerun_fails(self):
+        """Read 1 (G26): a reference-free (B) member has rerun_sha256 "-" and the release checks hash no rerun result,
+        so with the gate's rerun path in the input table and rerun=- in its BIND line, digest equality alone would
+        hold it. The dash rule fails it."""
+        (self.d / "rf").mkdir()
+        self.fx = F0Fixture(self.d / "rf", mode="reference-free", rows=[1, 1, 2])
+        self.fx.rows = [dict(r, rerun=f"rerun-gpu-{r['member'][:-4]}.json") for r in self.fx.rows]
+        self.fx.write()
+        self.assertEqual(self.fx.rows[1]["rerun_sha256"], "-")
+        self.gate_failed("has no rerun digest (-)")
 
     def test_tsv_is_not_consumed(self):
         binds = [self.fx.bind_line(x, tsv="-") for x in self.fx.rows]
@@ -391,6 +484,34 @@ class CGate(Base):
         self.assertEqual(r.returncode, 3, r.stderr)
         self.assertIn("the rerun result's row", rep["failed"]["f0m1.npz"])
         self.assertEqual(rep["C-GATE"]["failed"], {})
+
+    def test_the_one_run_check_comes_before_c_gate(self):
+        """Read 1, MAJOR: two gate-bound members of one run (f0m1 made with f0m0's content) both pass the release
+        checks and C-GATE alone; the one-run check removes both, so C-GATE must not count them as held."""
+        (self.d / "one-run").mkdir()
+        self.fx = F0Fixture(self.d / "one-run", twin={"f0m1.npz": "f0m0.npz"}, rows=[1, 1, 2])
+        r, rep = self.fx.run_f0(self.fx.argv())
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        for name, other in (("f0m0.npz", "f0m1.npz"), ("f0m1.npz", "f0m0.npz")):
+            self.assertIn(f"is also member(s) ['{other}']'s", rep["failed"][name])
+        self.assertEqual(sorted(rep["members"]), ["f0m2.npz"])
+        self.assertEqual(rep["C-GATE"]["n_bound"], 1)
+        self.assertEqual(rep["C-GATE"]["failed"], {})
+        self.assertFalse(rep["C-GATE"]["pass"])
+        self.assertFalse(rep["C-COMPLETE-SCOPED"]["pass"])
+
+    def test_a_c_gate_failure_still_enters_the_one_run_check(self):
+        """A member that fails C-GATE is still scanned by product identity (the release verifier scans every member
+        its checks passed): f0m1, run from f0m0's content, with a moved BIND digest, fails both rules and takes f0m0
+        with it."""
+        (self.d / "one-run").mkdir()
+        self.fx = F0Fixture(self.d / "one-run", twin={"f0m1.npz": "f0m0.npz"}, rows=[1, 1, 2])
+        binds = [self.fx.bind_line(x, **({"rerun": "e" * 64} if x["member"] == "f0m1.npz" else {}))
+                 for x in self.fx.rows]
+        r, rep = self.fx.run_f0(self.fx.argv(gates=[self.fx.gate(binds=binds)]))
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("is also member(s) ['f0m1.npz']'s", rep["failed"]["f0m0.npz"])
+        self.assertNotIn("f0m0.npz", rep["members"])
 
     def test_a_release_failure_is_not_a_c_gate_failure(self):
         """A member the release checks fail is failed there, before C-GATE."""
@@ -453,6 +574,29 @@ class ReportWriter(Base):
         self.assertEqual(r.returncode, 2)
         self.assertIn("exists", r.stderr)
         self.assertEqual(report.read_text(), "old\n")
+
+    def test_publish_never_replaces_a_report(self):
+        out = self.d / "r.json"                         # read 1: at publication itself, past main's precheck
+        out.write_text("old\n")
+        with self.assertRaises(FileExistsError):
+            f.publish_report(out, "{}\n")
+        self.assertEqual(out.read_text(), "old\n")
+
+    def test_a_write_failure_leaves_no_report(self):
+        class Fails(io.StringIO):
+            def write(self, t):
+                raise OSError("disk full")
+        def opener(path, mode="r", *a, **kw):
+            if "x" not in mode:
+                return io.open(path, mode, *a, **kw)
+            io.open(path, mode).close()                 # the exclusive create happens; the write then fails
+            return Fails()
+        out = self.d / "r.json"
+        with mock.patch.object(f, "open", opener, create=True):
+            with self.assertRaises(OSError) as cm:
+                f.publish_report(out, "{}\n")
+        self.assertIn("disk full", str(cm.exception))
+        self.assertFalse(out.exists())
 
     def test_a_close_failure_leaves_no_report(self):
         closed = []

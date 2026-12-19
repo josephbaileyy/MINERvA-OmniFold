@@ -8,24 +8,29 @@ DIR-RULING-F0-VERDICT-SCOPE-1219).
         --manifest M.tsv --expect-manifest-sha256 SHA --root PW \\
         --input-table I.tsv --expect-input-table-sha256 SHA \\
         --gate OUT.txt --expect-gate-sha256 SHA --expect-gate-code-sha256 SHA \\
-        --gate-fetch FETCH_S.OUT --gate-submit SUBMIT_S.OUT \\
+        --gate-fetch FETCH_S.OUT --gate-submit SUBMIT_S.OUT --gate-anchor ANCHOR_S.OUT \\
         --f0-members f0-members.json --expect-f0-members-sha256 SHA \\
         [--expect-code-sha256 CODE.json] [--repeats R.tsv --expect-repeats-sha256 SHA] --report OUT.json
 
-``--gate``, ``--expect-gate-sha256``, ``--expect-gate-code-sha256``, ``--gate-fetch`` and ``--gate-submit`` repeat
-together, one set per gate receipt. ensemble_class_verify.py is unchanged; this module imports it and runs, per
+``--gate``, ``--expect-gate-sha256``, ``--expect-gate-code-sha256``, ``--gate-fetch``, ``--gate-submit`` and
+``--gate-anchor`` repeat together, one set per gate receipt. ensemble_class_verify.py is unchanged; this module imports it and runs, per
 member, its check_member, bind_b and check_rejected, then the one-run check, c_repeat (with bind_b on witnesses) and
 the code set, exactly as its verify() does. What it adds:
 
 - G0. ``--class`` must be F0_CLASS, a (B) class of the declaration. ``--scope`` is ``rows`` or ``full``.
 - G1, a gate receipt (C-GATE-RESULT). Read at ``--expect-gate-sha256``, UTF-8, LF only, newline-terminated. Its LAST
-  line fullmatches ``GATE-RESULT code=<64 hex> fetch=<64 hex> submit=<64 hex> bind=<64 hex> verdict=PASS``; code=
-  is ``--expect-gate-code-sha256``; fetch= and submit= are the sha256 of the ``--gate-fetch`` and ``--gate-submit``
-  files this run reads. Its BIND lines are one contiguous block just before that line, each fullmatching
+  line fullmatches ``GATE-RESULT code=<64 hex> fetch=<64 hex> submit=<64 hex> anchor=<64 hex> bind=<64 hex>
+  verdict=PASS``; code= is ``--expect-gate-code-sha256``; fetch=, submit= and anchor= are the sha256 of the
+  ``--gate-fetch``, ``--gate-submit`` and ``--gate-anchor`` files this run reads (anchor=: the gate's second pinned
+  fetch receipt, whose MANIFEST rows the bound digests equal; eav139's notice of 2026-12-19). Its BIND lines are one contiguous block, each fullmatching
   ``BIND <m> product=<v> side=<v> record=<v> done=<v> sums=<v> rerun=<v> tsv=<v>`` (``<v>`` 64 hex or "-"), in
   strictly increasing <m> order; bind= is the sha256 of those lines, each with its "\\n", recomputed here. No other
-  line starts with "BIND". A receipt that fails any of this is REFUSED: no verdict from a FAIL, another gate revision
-  or edited lines.
+  line starts with "BIND". Around the block are the gate's own lines (f0_preverdict.py run(), the revision of
+  code= 58b31a9e): just before it ``PASS C-BIND-CLASS run : <n>/<n> roster members PASS C-BIND``; between it and
+  GATE-RESULT exactly one ``MEMBER <m> PASS (<k>/<k> criteria)`` (<k> > 0) per BIND <m>, in the same order, then
+  ``FAILED criteria: none`` and ``VERDICT PASS (<n>/<n> members; R-FETCH, R-ROSTER, R-DEPLOY, R-RUNREC,
+  C-BIND-CLASS)``, with <n> the number of BIND lines. A receipt that fails any of this is REFUSED: no verdict from a
+  FAIL, another gate revision or edited lines.
 - G2, the scope. The BIND sets of all receipts must be disjoint (REFUSED otherwise). Every BIND <m> must name
   ``<m>.npz``, a release roster member of F0_CLASS. ``rows``: the roster is the BIND union, each member at its
   release reference; ``--f0-members`` (required, pinned) must list each one as product ``<m>.npz`` at the same
@@ -60,6 +65,7 @@ import os
 import re
 import sys
 import zipfile
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -73,8 +79,12 @@ NAME = r"[A-Za-z0-9_.-]+"                                        # f0_preverdict
 VALUE = r"(?:[0-9a-f]{64}|-)"
 FIELDS = ("product", "side", "record", "done", "sums", "rerun", "tsv")
 CONSUMED = ("product", "side", "record", "done", "sums", "rerun")
+# The release tuple lacks zlib.error (bad deflate data inside a ZIP member) and RecursionError (deeply nested JSON):
+# here they fail the member instead of escaping as a traceback (read 1, MINOR 1).
+MEMBER_ERRORS = v.MEMBER_ERRORS + (zlib.error, RecursionError)
+MEMBER = re.compile(rf"MEMBER ({NAME}) (PASS|FAIL) \((\d+)/(\d+) criteria\)")    # f0_preverdict run()
 GATE_RESULT = re.compile(r"GATE-RESULT code=([0-9a-f]{64}) fetch=([0-9a-f]{64}) submit=([0-9a-f]{64}) "
-                         r"bind=([0-9a-f]{64}) verdict=(PASS|FAIL)")
+                         r"anchor=([0-9a-f]{64}) bind=([0-9a-f]{64}) verdict=(PASS|FAIL)")
 BIND = re.compile(rf"BIND ({NAME}) " + " ".join(f"{k}=({VALUE})" for k in FIELDS))
 SCOPED_SCHEMA = "ensemble-class-verify-scoped/1"
 SCOPED_TOKEN = {True: "SCOPED_PASS", False: "SCOPED_INCOMPLETE"}
@@ -100,7 +110,7 @@ def sha256_file(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def read_gate(path, digest, code, fetch, submit):
+def read_gate(path, digest, code, fetch, submit, anchor):
     """G1: one gate receipt -> (summary, {m: {field: value}})."""
     raw = v.pinned(path, digest, "the gate receipt")
     if b"\r" in raw or not raw.endswith(b"\n"):
@@ -108,21 +118,22 @@ def read_gate(path, digest, code, fetch, submit):
     lines = raw.decode("utf-8").split("\n")[:-1]
     g = GATE_RESULT.fullmatch(lines[-1]) if lines else None
     if g is None:
-        raise Refused(f"the gate receipt {path}'s last line is not GATE-RESULT code= fetch= submit= bind= verdict=")
-    got = dict(zip(("code", "fetch", "submit", "bind", "verdict"), g.groups()))
+        raise Refused(f"the gate receipt {path}'s last line is not GATE-RESULT code= fetch= submit= anchor= bind= "
+                      f"verdict=")
+    got = dict(zip(("code", "fetch", "submit", "anchor", "bind", "verdict"), g.groups()))
     if got["verdict"] != "PASS":
         raise Refused(f"the gate receipt {path} says verdict={got['verdict']}: no class verdict without a gate PASS")
     if got["code"] != code:
         raise Refused(f"the gate receipt {path} was made by gate code {got['code']}, not --expect-gate-code-sha256 "
                       f"{code}")
-    for key, p in (("fetch", fetch), ("submit", submit)):
+    for key, p in (("fetch", fetch), ("submit", submit), ("anchor", anchor)):
         have = sha256_file(p)
         if got[key] != have:
             raise Refused(f"the gate receipt {path} names {key}={got[key]}, but {p} is {have}")
     starts = [i for i, ln in enumerate(lines[:-1]) if ln.startswith("BIND")]
-    if not starts or starts != list(range(starts[0], len(lines) - 1)):
-        raise Refused(f"the gate receipt {path}'s BIND lines are not one block just before GATE-RESULT")
-    block = lines[starts[0]:-1]
+    if not starts or starts != list(range(starts[0], starts[-1] + 1)):
+        raise Refused(f"the gate receipt {path}'s BIND lines are not one block")
+    block = lines[starts[0]:starts[-1] + 1]
     binds, last = {}, None
     for ln in block:
         b = BIND.fullmatch(ln)
@@ -136,17 +147,33 @@ def read_gate(path, digest, code, fetch, submit):
     have = hashlib.sha256("".join(f"{ln}\n" for ln in block).encode()).hexdigest()
     if have != got["bind"]:
         raise Refused(f"the gate receipt {path}'s BIND lines hash to {have}, not its bind={got['bind']}")
+    n = len(binds)
+    if starts[0] == 0 or lines[starts[0] - 1] != f"PASS C-BIND-CLASS run : {n}/{n} roster members PASS C-BIND":
+        raise Refused(f"the gate receipt {path}'s BIND block does not follow PASS C-BIND-CLASS for its {n} members")
+    tail = lines[starts[-1] + 1:-1]
+    if len(tail) != n + 2:
+        raise Refused(f"the gate receipt {path} has {len(tail)} line(s) between its BIND block and GATE-RESULT, "
+                      f"not {n} MEMBER lines, FAILED criteria and VERDICT")
+    for m, ln in zip(binds, tail):
+        x = MEMBER.fullmatch(ln)
+        if x is None or x.group(1) != m or x.group(2) != "PASS" or x.group(3) != x.group(4) or int(x.group(3)) == 0:
+            raise Refused(f"the gate receipt {path}'s MEMBER line for {m} is not MEMBER {m} PASS (k/k criteria): "
+                          f"{ln[:80]!r}")
+    if tail[n] != "FAILED criteria: none":
+        raise Refused(f"the gate receipt {path} says {tail[n][:80]!r}, not FAILED criteria: none")
+    if tail[n + 1] != f"VERDICT PASS ({n}/{n} members; R-FETCH, R-ROSTER, R-DEPLOY, R-RUNREC, C-BIND-CLASS)":
+        raise Refused(f"the gate receipt {path}'s VERDICT line is not a PASS of its {n} members: {tail[n + 1][:80]!r}")
     summary = {"path": str(path), "sha256": digest, "code": got["code"], "fetch": got["fetch"],
-               "submit": got["submit"], "bind": got["bind"], "n_bind": len(binds)}
+               "submit": got["submit"], "anchor": got["anchor"], "bind": got["bind"], "n_bind": len(binds)}
     return summary, binds
 
 
 def gates(a):
     """G1 for every receipt, then G2's disjointness."""
-    sets = (a.gate, a.expect_gate_sha256, a.expect_gate_code_sha256, a.gate_fetch, a.gate_submit)
+    sets = (a.gate, a.expect_gate_sha256, a.expect_gate_code_sha256, a.gate_fetch, a.gate_submit, a.gate_anchor)
     if not a.gate or len({len(s or ()) for s in sets}) != 1:
-        raise Refused("--gate, --expect-gate-sha256, --expect-gate-code-sha256, --gate-fetch and --gate-submit "
-                      "repeat together, at least once")
+        raise Refused("--gate, --expect-gate-sha256, --expect-gate-code-sha256, --gate-fetch, --gate-submit and "
+                      "--gate-anchor repeat together, at least once")
     for pins in (a.expect_gate_sha256, a.expect_gate_code_sha256):
         bad = [p for p in pins if not v.HEX64.fullmatch(p)]
         if bad:
@@ -208,6 +235,11 @@ def scope_roster(a, binds, release):
     return {n: release[n] for n in names}, rows
 
 
+def claim(scope):
+    """Ruling (c): the scoped claim, e.g. "rows 1-4 (222 of 8,545)"."""
+    return f"rows {scope['rows']} ({scope['n_scope']:,} of {scope['n_class']:,})"
+
+
 def c_gate(root, row, entry, result, bind):
     """G3 for one member that passed the release checks."""
     member = row["member"]
@@ -266,34 +298,36 @@ def verify(a):
     if scoped:
         report["scope"] = {"n_class": len(release), "n_scope": len(members), "rows": rows_label(rows_cov),
                            "f0_members": {"path": str(a.f0_members), "sha256": a.expect_f0_members_sha256}}
-    cache, gate_failed, gate_ok = {}, {}, set()
+    cache, gate_failed, gate_ok, checked = {}, {}, set(), {}
     try:
-        for name in sorted(rows):
+        for name in sorted(rows):                              # 1. the release checks
             try:
                 result = v.check_member(root, rows[name], "B", cache)
                 v.bind_b(root, rows[name], a.klass, table[name])
                 result["rejected"] = {rel: v.check_rejected(root, rel, "B") for rel in rows[name]["rejected"]}
-            except v.MEMBER_ERRORS as exc:
+            except MEMBER_ERRORS as exc:
                 report["failed"][name] = str(exc) if isinstance(exc, Incomplete) else f"{type(exc).__name__}: {exc}"
                 continue
-            try:
-                c_gate(root, rows[name], table[name], result, binds.get(name[:-len(".npz")]))
-                gate_ok.add(name)
-                report["members"][name] = result
-            except v.MEMBER_ERRORS as exc:
-                gate_failed[name] = report["failed"][name] = (
-                    str(exc) if isinstance(exc, Incomplete) else f"{type(exc).__name__}: {exc}")
-        shared = {}                                            # one run, one member (the release verifier's rule)
-        for name, row in rows.items():
+            checked[name] = result
+        shared = {}                                            # 2. one run, one member (the release verifier's rule),
+        for name, row in rows.items():                         #    over every release-checked member, before C-GATE
             for key in ("product_sha256", "side_sha256"):
                 shared.setdefault((key, row[key]), []).append(name)
-        for name, m in report["members"].items():
+        for name, m in checked.items():
             shared.setdefault(("product_identity_sha256", m["product_identity_sha256"]), []).append(name)
         for (key, _), names in sorted(shared.items()):
             if len(set(names)) > 1:
                 for name in sorted(set(names)):
-                    report["members"].pop(name, None)
+                    checked.pop(name, None)
                     report["failed"].setdefault(name, f"its {key} is also member(s) {sorted(set(names) - {name})}'s")
+        for name, result in checked.items():                   # 3. C-GATE on the members still held
+            try:
+                c_gate(root, rows[name], table[name], result, binds.get(name[:-len(".npz")]))
+                gate_ok.add(name)
+                report["members"][name] = result
+            except MEMBER_ERRORS as exc:
+                gate_failed[name] = report["failed"][name] = (
+                    str(exc) if isinstance(exc, Incomplete) else f"{type(exc).__name__}: {exc}")
 
         def bind(rep):
             v.bind_b(root, rep, a.klass, table[rep["member"]], "the witness's run record", witness=True)
@@ -332,6 +366,7 @@ def parse(argv):
     ap.add_argument("--expect-gate-code-sha256", action="append", help="sha256 of the f0_preverdict.py that ran")
     ap.add_argument("--gate-fetch", type=Path, action="append", help="the fetch s.out the receipt names (fetch=)")
     ap.add_argument("--gate-submit", type=Path, action="append", help="the submit s.out the receipt names (submit=)")
+    ap.add_argument("--gate-anchor", type=Path, action="append", help="the anchor fetch s.out the receipt names (anchor=)")
     ap.add_argument("--f0-members", type=Path, help="--scope rows: gates/tables/f0-members.json")
     ap.add_argument("--expect-f0-members-sha256")
     ap.add_argument("--expect-code-sha256", type=Path, help="JSON object path -> sha256 the class's code set must equal")
@@ -349,7 +384,7 @@ def main(argv=None):
         report = verify(a)
         publish_report(a.report, json.dumps(report, indent=1, sort_keys=True) + "\n")   # exclusive; none left on failure
     except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
-            zipfile.BadZipFile, EOFError) as exc:
+            zipfile.BadZipFile, EOFError, zlib.error, RecursionError) as exc:
         print(f"REFUSED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
     rep, g = report["C-REPEAT"], report["C-GATE"]
@@ -357,7 +392,7 @@ def main(argv=None):
         c, s = report["C-COMPLETE-SCOPED"], report["scope"]
         ok = c["pass"] and rep["pass"] and g["pass"]
         print(f"verdict={SCOPED_TOKEN[ok]} mode=f0-gate-rows n_class={s['n_class']} n_scope={s['n_scope']} "
-              f"rows={s['rows']}: rows {s['rows']} ({s['n_scope']} of {s['n_class']}) {c['n_verified']}/"
+              f"rows={s['rows']}: {claim(s)} {c['n_verified']}/"
               f"{c['n_roster']} verified, {c['n_missing']} missing, {c['n_failed']} failed ({len(g['failed'])} "
               f"C-GATE); C-REPEAT {len(rep['witnesses'])} witness(es), {len(rep['failed'])} failed")
         return 0 if ok else 3
