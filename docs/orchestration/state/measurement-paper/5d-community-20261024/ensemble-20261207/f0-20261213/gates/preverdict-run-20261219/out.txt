@@ -1,4 +1,5 @@
 fetch ../fetch-run-20261218/fetch-20261218T232159Z/s.out sha256=81677b60286f4e1c07d0b50afc9724289ff0154d9718892303ca0399be6c9c17 bytes=2411483
+anchor ../fetch-run-20261218/fetch-20261218T232159Z/s.out sha256=81677b60286f4e1c07d0b50afc9724289ff0154d9718892303ca0399be6c9c17 MANIFEST rows=2347
 submit ../submit-run-20261218/submit-20261218T203233Z/s.out sha256=6408b54680704184bace297aa323a0a1fafd195c6812269eed51fcbf6ba536f6 PW=/pscratch/sd/j/josephrb/eav139-f0-submit-20261218T203236Z jobs=111
 members docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/gates/tables/f0-members.json sha256=75d86a1a25afb16b9bbae748ae874fb9f0d0eacc968d5f2d06ea9eb350da1c29 (= the submit's table line) members=222
 references docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/stage/tables/f0-references.tsv sha256=c1c2b3ec07ce3953ee238ea0fad4296ff984b0aaeeb1be4cf25ff1c7f322973e rows=222
@@ -10,6 +11,7 @@ PASS R-JOB L-5D-PV_e_closure_nuwro : job 63442519
 PASS R-STATUS L-5D-PV_e_closure_nuwro
 PASS R-LOG L-5D-PV_e_closure_nuwro
 PASS R-MANIFEST L-5D-PV_e_closure_nuwro : RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-63442519-1567479
+PASS R-ANCHOR L-5D-PV_e_closure_nuwro : 7 digests at the anchor; 5 in job 63442519's stdout
 PASS R-RERUNFILE L-5D-PV_e_closure_nuwro
 PASS C-BIND L-5D-PV_e_closure_nuwro : L-5D-PV_e_closure_nuwro.npz vs reference fff9030e7fd6
 FAIL R-INPUT L-5D-PV_e_closure_nuwro : run record not in the fetch
@@ -22,6 +24,7 @@ PASS R-JOB L-5D-PV_e_closure_tune_v1 : job 63442519
 PASS R-STATUS L-5D-PV_e_closure_tune_v1
 PASS R-LOG L-5D-PV_e_closure_tune_v1
 PASS R-MANIFEST L-5D-PV_e_closure_tune_v1 : RUN-pvl_unfold-L-5D-PV_e_closure_tune_v1-63442519-1567480
+PASS R-ANCHOR L-5D-PV_e_closure_tune_v1 : 7 digests at the anchor; 5 in job 63442519's stdout
 PASS R-RERUNFILE L-5D-PV_e_closure_tune_v1
 PASS C-BIND L-5D-PV_e_closure_tune_v1 : L-5D-PV_e_closure_tune_v1.npz vs reference eb3e218866dd
 FAIL R-INPUT L-5D-PV_e_closure_tune_v1 : run record not in the fetch
@@ -34,6 +37,7 @@ PASS R-JOB eavail_shape_a1_s801000 : job 63442506
 PASS R-STATUS eavail_shape_a1_s801000
 PASS R-LOG eavail_shape_a1_s801000
 PASS R-MANIFEST eavail_shape_a1_s801000 : RUN-s5n_pseudo-63442506-1055649
+PASS R-ANCHOR eavail_shape_a1_s801000 : 7 digests at the anchor; 5 in job 63442506's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801000
 PASS C-BIND eavail_shape_a1_s801000 : eavail_shape_a1_s801000.npz vs reference dd5805f5501e
 FAIL R-INPUT eavail_shape_a1_s801000 : run record not in the fetch
@@ -46,6 +50,7 @@ PASS R-JOB eavail_shape_a1_s801001 : job 63442506
 PASS R-STATUS eavail_shape_a1_s801001
 PASS R-LOG eavail_shape_a1_s801001
 PASS R-MANIFEST eavail_shape_a1_s801001 : RUN-s5n_pseudo-63442506-1055650
+PASS R-ANCHOR eavail_shape_a1_s801001 : 7 digests at the anchor; 5 in job 63442506's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801001
 PASS C-BIND eavail_shape_a1_s801001 : eavail_shape_a1_s801001.npz vs reference 2735765bbf98
 FAIL R-INPUT eavail_shape_a1_s801001 : run record not in the fetch
@@ -58,6 +63,7 @@ PASS R-JOB eavail_shape_a1_s801002 : job 63442507
 PASS R-STATUS eavail_shape_a1_s801002
 PASS R-LOG eavail_shape_a1_s801002
 PASS R-MANIFEST eavail_shape_a1_s801002 : RUN-s5n_pseudo-63442507-1103137
+PASS R-ANCHOR eavail_shape_a1_s801002 : 7 digests at the anchor; 5 in job 63442507's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801002
 PASS C-BIND eavail_shape_a1_s801002 : eavail_shape_a1_s801002.npz vs reference da16183f7502
 FAIL R-INPUT eavail_shape_a1_s801002 : run record not in the fetch
@@ -70,6 +76,7 @@ PASS R-JOB eavail_shape_a1_s801003 : job 63442507
 PASS R-STATUS eavail_shape_a1_s801003
 PASS R-LOG eavail_shape_a1_s801003
 PASS R-MANIFEST eavail_shape_a1_s801003 : RUN-s5n_pseudo-63442507-1103136
+PASS R-ANCHOR eavail_shape_a1_s801003 : 7 digests at the anchor; 5 in job 63442507's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801003
 PASS C-BIND eavail_shape_a1_s801003 : eavail_shape_a1_s801003.npz vs reference db0fa7716c40
 FAIL R-INPUT eavail_shape_a1_s801003 : run record not in the fetch
@@ -82,6 +89,7 @@ PASS R-JOB eavail_shape_a1_s801004 : job 63442509
 PASS R-STATUS eavail_shape_a1_s801004
 PASS R-LOG eavail_shape_a1_s801004
 PASS R-MANIFEST eavail_shape_a1_s801004 : RUN-s5n_pseudo-63442509-263907
+PASS R-ANCHOR eavail_shape_a1_s801004 : 7 digests at the anchor; 5 in job 63442509's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801004
 PASS C-BIND eavail_shape_a1_s801004 : eavail_shape_a1_s801004.npz vs reference 2dc56c30b5ca
 FAIL R-INPUT eavail_shape_a1_s801004 : run record not in the fetch
@@ -94,6 +102,7 @@ PASS R-JOB eavail_shape_a1_s801005 : job 63442509
 PASS R-STATUS eavail_shape_a1_s801005
 PASS R-LOG eavail_shape_a1_s801005
 PASS R-MANIFEST eavail_shape_a1_s801005 : RUN-s5n_pseudo-63442509-263906
+PASS R-ANCHOR eavail_shape_a1_s801005 : 7 digests at the anchor; 5 in job 63442509's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801005
 PASS C-BIND eavail_shape_a1_s801005 : eavail_shape_a1_s801005.npz vs reference 4140dd655278
 FAIL R-INPUT eavail_shape_a1_s801005 : run record not in the fetch
@@ -106,6 +115,7 @@ PASS R-JOB eavail_shape_a1_s801006 : job 63442510
 PASS R-STATUS eavail_shape_a1_s801006
 PASS R-LOG eavail_shape_a1_s801006
 PASS R-MANIFEST eavail_shape_a1_s801006 : RUN-s5n_pseudo-63442510-1372258
+PASS R-ANCHOR eavail_shape_a1_s801006 : 7 digests at the anchor; 5 in job 63442510's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801006
 PASS C-BIND eavail_shape_a1_s801006 : eavail_shape_a1_s801006.npz vs reference 939f5324624f
 FAIL R-INPUT eavail_shape_a1_s801006 : run record not in the fetch
@@ -118,6 +128,7 @@ PASS R-JOB eavail_shape_a1_s801007 : job 63442510
 PASS R-STATUS eavail_shape_a1_s801007
 PASS R-LOG eavail_shape_a1_s801007
 PASS R-MANIFEST eavail_shape_a1_s801007 : RUN-s5n_pseudo-63442510-1372259
+PASS R-ANCHOR eavail_shape_a1_s801007 : 7 digests at the anchor; 5 in job 63442510's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801007
 PASS C-BIND eavail_shape_a1_s801007 : eavail_shape_a1_s801007.npz vs reference 4ce28f9074ac
 FAIL R-INPUT eavail_shape_a1_s801007 : run record not in the fetch
@@ -130,6 +141,7 @@ PASS R-JOB eavail_shape_a1_s801008 : job 63442513
 PASS R-STATUS eavail_shape_a1_s801008
 PASS R-LOG eavail_shape_a1_s801008
 PASS R-MANIFEST eavail_shape_a1_s801008 : RUN-s5n_pseudo-63442513-1216690
+PASS R-ANCHOR eavail_shape_a1_s801008 : 7 digests at the anchor; 5 in job 63442513's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801008
 PASS C-BIND eavail_shape_a1_s801008 : eavail_shape_a1_s801008.npz vs reference 03d2366936be
 FAIL R-INPUT eavail_shape_a1_s801008 : run record not in the fetch
@@ -142,6 +154,7 @@ PASS R-JOB eavail_shape_a1_s801009 : job 63442513
 PASS R-STATUS eavail_shape_a1_s801009
 PASS R-LOG eavail_shape_a1_s801009
 PASS R-MANIFEST eavail_shape_a1_s801009 : RUN-s5n_pseudo-63442513-1216691
+PASS R-ANCHOR eavail_shape_a1_s801009 : 7 digests at the anchor; 5 in job 63442513's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801009
 PASS C-BIND eavail_shape_a1_s801009 : eavail_shape_a1_s801009.npz vs reference b6f4edf2f3c4
 FAIL R-INPUT eavail_shape_a1_s801009 : run record not in the fetch
@@ -154,6 +167,7 @@ PASS R-JOB eavail_shape_a1_s801010 : job 63442514
 PASS R-STATUS eavail_shape_a1_s801010
 PASS R-LOG eavail_shape_a1_s801010
 PASS R-MANIFEST eavail_shape_a1_s801010 : RUN-s5n_pseudo-63442514-1361814
+PASS R-ANCHOR eavail_shape_a1_s801010 : 7 digests at the anchor; 5 in job 63442514's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801010
 PASS C-BIND eavail_shape_a1_s801010 : eavail_shape_a1_s801010.npz vs reference cf10489b1c2a
 FAIL R-INPUT eavail_shape_a1_s801010 : run record not in the fetch
@@ -166,6 +180,7 @@ PASS R-JOB eavail_shape_a1_s801011 : job 63442514
 PASS R-STATUS eavail_shape_a1_s801011
 PASS R-LOG eavail_shape_a1_s801011
 PASS R-MANIFEST eavail_shape_a1_s801011 : RUN-s5n_pseudo-63442514-1361813
+PASS R-ANCHOR eavail_shape_a1_s801011 : 7 digests at the anchor; 5 in job 63442514's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801011
 PASS C-BIND eavail_shape_a1_s801011 : eavail_shape_a1_s801011.npz vs reference ed4a9d29a30a
 FAIL R-INPUT eavail_shape_a1_s801011 : run record not in the fetch
@@ -178,6 +193,7 @@ PASS R-JOB eavail_shape_a1_s801012 : job 63442515
 PASS R-STATUS eavail_shape_a1_s801012
 PASS R-LOG eavail_shape_a1_s801012
 PASS R-MANIFEST eavail_shape_a1_s801012 : RUN-s5n_pseudo-63442515-1039766
+PASS R-ANCHOR eavail_shape_a1_s801012 : 7 digests at the anchor; 5 in job 63442515's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801012
 PASS C-BIND eavail_shape_a1_s801012 : eavail_shape_a1_s801012.npz vs reference 04fb0425f2c9
 FAIL R-INPUT eavail_shape_a1_s801012 : run record not in the fetch
@@ -190,6 +206,7 @@ PASS R-JOB eavail_shape_a1_s801013 : job 63442515
 PASS R-STATUS eavail_shape_a1_s801013
 PASS R-LOG eavail_shape_a1_s801013
 PASS R-MANIFEST eavail_shape_a1_s801013 : RUN-s5n_pseudo-63442515-1039765
+PASS R-ANCHOR eavail_shape_a1_s801013 : 7 digests at the anchor; 5 in job 63442515's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801013
 PASS C-BIND eavail_shape_a1_s801013 : eavail_shape_a1_s801013.npz vs reference b6d29751d87d
 FAIL R-INPUT eavail_shape_a1_s801013 : run record not in the fetch
@@ -202,6 +219,7 @@ PASS R-JOB eavail_shape_a1_s801014 : job 63442516
 PASS R-STATUS eavail_shape_a1_s801014
 PASS R-LOG eavail_shape_a1_s801014
 PASS R-MANIFEST eavail_shape_a1_s801014 : RUN-s5n_pseudo-63442516-1256509
+PASS R-ANCHOR eavail_shape_a1_s801014 : 7 digests at the anchor; 5 in job 63442516's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801014
 PASS C-BIND eavail_shape_a1_s801014 : eavail_shape_a1_s801014.npz vs reference e0070b667112
 FAIL R-INPUT eavail_shape_a1_s801014 : run record not in the fetch
@@ -214,6 +232,7 @@ PASS R-JOB eavail_shape_a1_s801015 : job 63442516
 PASS R-STATUS eavail_shape_a1_s801015
 PASS R-LOG eavail_shape_a1_s801015
 PASS R-MANIFEST eavail_shape_a1_s801015 : RUN-s5n_pseudo-63442516-1256508
+PASS R-ANCHOR eavail_shape_a1_s801015 : 7 digests at the anchor; 5 in job 63442516's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801015
 PASS C-BIND eavail_shape_a1_s801015 : eavail_shape_a1_s801015.npz vs reference 4da06b5ec7af
 FAIL R-INPUT eavail_shape_a1_s801015 : run record not in the fetch
@@ -226,6 +245,7 @@ PASS R-JOB eavail_shape_a1_s801016 : job 63442517
 PASS R-STATUS eavail_shape_a1_s801016
 PASS R-LOG eavail_shape_a1_s801016
 PASS R-MANIFEST eavail_shape_a1_s801016 : RUN-s5n_pseudo-63442517-1291185
+PASS R-ANCHOR eavail_shape_a1_s801016 : 7 digests at the anchor; 5 in job 63442517's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801016
 PASS C-BIND eavail_shape_a1_s801016 : eavail_shape_a1_s801016.npz vs reference 12be72298158
 FAIL R-INPUT eavail_shape_a1_s801016 : run record not in the fetch
@@ -238,6 +258,7 @@ PASS R-JOB eavail_shape_a1_s801017 : job 63442517
 PASS R-STATUS eavail_shape_a1_s801017
 PASS R-LOG eavail_shape_a1_s801017
 PASS R-MANIFEST eavail_shape_a1_s801017 : RUN-s5n_pseudo-63442517-1291186
+PASS R-ANCHOR eavail_shape_a1_s801017 : 7 digests at the anchor; 5 in job 63442517's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801017
 PASS C-BIND eavail_shape_a1_s801017 : eavail_shape_a1_s801017.npz vs reference 7184e5b49781
 FAIL R-INPUT eavail_shape_a1_s801017 : run record not in the fetch
@@ -250,6 +271,7 @@ PASS R-JOB eavail_shape_a1_s801018 : job 63442518
 PASS R-STATUS eavail_shape_a1_s801018
 PASS R-LOG eavail_shape_a1_s801018
 PASS R-MANIFEST eavail_shape_a1_s801018 : RUN-s5n_pseudo-63442518-1756007
+PASS R-ANCHOR eavail_shape_a1_s801018 : 7 digests at the anchor; 5 in job 63442518's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801018
 PASS C-BIND eavail_shape_a1_s801018 : eavail_shape_a1_s801018.npz vs reference cec06f7f1562
 FAIL R-INPUT eavail_shape_a1_s801018 : run record not in the fetch
@@ -262,6 +284,7 @@ PASS R-JOB eavail_shape_a1_s801019 : job 63442518
 PASS R-STATUS eavail_shape_a1_s801019
 PASS R-LOG eavail_shape_a1_s801019
 PASS R-MANIFEST eavail_shape_a1_s801019 : RUN-s5n_pseudo-63442518-1756008
+PASS R-ANCHOR eavail_shape_a1_s801019 : 7 digests at the anchor; 5 in job 63442518's stdout
 PASS R-RERUNFILE eavail_shape_a1_s801019
 PASS C-BIND eavail_shape_a1_s801019 : eavail_shape_a1_s801019.npz vs reference ae1e28327c54
 FAIL R-INPUT eavail_shape_a1_s801019 : run record not in the fetch
@@ -274,6 +297,7 @@ PASS R-JOB eavail_shape_a1_s803000 : job 63442439
 PASS R-STATUS eavail_shape_a1_s803000
 PASS R-LOG eavail_shape_a1_s803000
 PASS R-MANIFEST eavail_shape_a1_s803000 : RUN-s5n_pseudo-63442439-1193274
+PASS R-ANCHOR eavail_shape_a1_s803000 : 7 digests at the anchor; 5 in job 63442439's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803000
 PASS C-BIND eavail_shape_a1_s803000 : eavail_shape_a1_s803000.npz vs reference 03fc8dc958e5
 FAIL R-INPUT eavail_shape_a1_s803000 : run record not in the fetch
@@ -286,6 +310,7 @@ PASS R-JOB eavail_shape_a1_s803001 : job 63442439
 PASS R-STATUS eavail_shape_a1_s803001
 PASS R-LOG eavail_shape_a1_s803001
 PASS R-MANIFEST eavail_shape_a1_s803001 : RUN-s5n_pseudo-63442439-1193266
+PASS R-ANCHOR eavail_shape_a1_s803001 : 7 digests at the anchor; 5 in job 63442439's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803001
 PASS C-BIND eavail_shape_a1_s803001 : eavail_shape_a1_s803001.npz vs reference 91352dedeed2
 FAIL R-INPUT eavail_shape_a1_s803001 : run record not in the fetch
@@ -298,6 +323,7 @@ PASS R-JOB eavail_shape_a1_s803002 : job 63442441
 PASS R-STATUS eavail_shape_a1_s803002
 PASS R-LOG eavail_shape_a1_s803002
 PASS R-MANIFEST eavail_shape_a1_s803002 : RUN-s5n_pseudo-63442441-1194317
+PASS R-ANCHOR eavail_shape_a1_s803002 : 7 digests at the anchor; 5 in job 63442441's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803002
 PASS C-BIND eavail_shape_a1_s803002 : eavail_shape_a1_s803002.npz vs reference 55a1ac7a9c58
 FAIL R-INPUT eavail_shape_a1_s803002 : run record not in the fetch
@@ -310,6 +336,7 @@ PASS R-JOB eavail_shape_a1_s803003 : job 63442441
 PASS R-STATUS eavail_shape_a1_s803003
 PASS R-LOG eavail_shape_a1_s803003
 PASS R-MANIFEST eavail_shape_a1_s803003 : RUN-s5n_pseudo-63442441-1194318
+PASS R-ANCHOR eavail_shape_a1_s803003 : 7 digests at the anchor; 5 in job 63442441's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803003
 PASS C-BIND eavail_shape_a1_s803003 : eavail_shape_a1_s803003.npz vs reference f0ec3797ed27
 FAIL R-INPUT eavail_shape_a1_s803003 : run record not in the fetch
@@ -322,6 +349,7 @@ PASS R-JOB eavail_shape_a1_s803004 : job 63442442
 PASS R-STATUS eavail_shape_a1_s803004
 PASS R-LOG eavail_shape_a1_s803004
 PASS R-MANIFEST eavail_shape_a1_s803004 : RUN-s5n_pseudo-63442442-1039775
+PASS R-ANCHOR eavail_shape_a1_s803004 : 7 digests at the anchor; 5 in job 63442442's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803004
 PASS C-BIND eavail_shape_a1_s803004 : eavail_shape_a1_s803004.npz vs reference 7fec2e1a4af6
 FAIL R-INPUT eavail_shape_a1_s803004 : run record not in the fetch
@@ -334,6 +362,7 @@ PASS R-JOB eavail_shape_a1_s803005 : job 63442442
 PASS R-STATUS eavail_shape_a1_s803005
 PASS R-LOG eavail_shape_a1_s803005
 PASS R-MANIFEST eavail_shape_a1_s803005 : RUN-s5n_pseudo-63442442-1039774
+PASS R-ANCHOR eavail_shape_a1_s803005 : 7 digests at the anchor; 5 in job 63442442's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803005
 PASS C-BIND eavail_shape_a1_s803005 : eavail_shape_a1_s803005.npz vs reference dc4e4357bf55
 FAIL R-INPUT eavail_shape_a1_s803005 : run record not in the fetch
@@ -346,6 +375,7 @@ PASS R-JOB eavail_shape_a1_s803006 : job 63442443
 PASS R-STATUS eavail_shape_a1_s803006
 PASS R-LOG eavail_shape_a1_s803006
 PASS R-MANIFEST eavail_shape_a1_s803006 : RUN-s5n_pseudo-63442443-1102737
+PASS R-ANCHOR eavail_shape_a1_s803006 : 7 digests at the anchor; 5 in job 63442443's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803006
 PASS C-BIND eavail_shape_a1_s803006 : eavail_shape_a1_s803006.npz vs reference 8c775f72c12a
 FAIL R-INPUT eavail_shape_a1_s803006 : run record not in the fetch
@@ -358,6 +388,7 @@ PASS R-JOB eavail_shape_a1_s803007 : job 63442443
 PASS R-STATUS eavail_shape_a1_s803007
 PASS R-LOG eavail_shape_a1_s803007
 PASS R-MANIFEST eavail_shape_a1_s803007 : RUN-s5n_pseudo-63442443-1102738
+PASS R-ANCHOR eavail_shape_a1_s803007 : 7 digests at the anchor; 5 in job 63442443's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803007
 PASS C-BIND eavail_shape_a1_s803007 : eavail_shape_a1_s803007.npz vs reference ec5b0e23c367
 FAIL R-INPUT eavail_shape_a1_s803007 : run record not in the fetch
@@ -370,6 +401,7 @@ PASS R-JOB eavail_shape_a1_s803008 : job 63442444
 PASS R-STATUS eavail_shape_a1_s803008
 PASS R-LOG eavail_shape_a1_s803008
 PASS R-MANIFEST eavail_shape_a1_s803008 : RUN-s5n_pseudo-63442444-1005929
+PASS R-ANCHOR eavail_shape_a1_s803008 : 7 digests at the anchor; 5 in job 63442444's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803008
 PASS C-BIND eavail_shape_a1_s803008 : eavail_shape_a1_s803008.npz vs reference bd579caf1b06
 FAIL R-INPUT eavail_shape_a1_s803008 : run record not in the fetch
@@ -382,6 +414,7 @@ PASS R-JOB eavail_shape_a1_s803009 : job 63442444
 PASS R-STATUS eavail_shape_a1_s803009
 PASS R-LOG eavail_shape_a1_s803009
 PASS R-MANIFEST eavail_shape_a1_s803009 : RUN-s5n_pseudo-63442444-1005930
+PASS R-ANCHOR eavail_shape_a1_s803009 : 7 digests at the anchor; 5 in job 63442444's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803009
 PASS C-BIND eavail_shape_a1_s803009 : eavail_shape_a1_s803009.npz vs reference 7271fd84f7b7
 FAIL R-INPUT eavail_shape_a1_s803009 : run record not in the fetch
@@ -394,6 +427,7 @@ PASS R-JOB eavail_shape_a1_s803010 : job 63442445
 PASS R-STATUS eavail_shape_a1_s803010
 PASS R-LOG eavail_shape_a1_s803010
 PASS R-MANIFEST eavail_shape_a1_s803010 : RUN-s5n_pseudo-63442445-985027
+PASS R-ANCHOR eavail_shape_a1_s803010 : 7 digests at the anchor; 5 in job 63442445's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803010
 PASS C-BIND eavail_shape_a1_s803010 : eavail_shape_a1_s803010.npz vs reference bec6cb5d4af6
 FAIL R-INPUT eavail_shape_a1_s803010 : run record not in the fetch
@@ -406,6 +440,7 @@ PASS R-JOB eavail_shape_a1_s803011 : job 63442445
 PASS R-STATUS eavail_shape_a1_s803011
 PASS R-LOG eavail_shape_a1_s803011
 PASS R-MANIFEST eavail_shape_a1_s803011 : RUN-s5n_pseudo-63442445-985019
+PASS R-ANCHOR eavail_shape_a1_s803011 : 7 digests at the anchor; 5 in job 63442445's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803011
 PASS C-BIND eavail_shape_a1_s803011 : eavail_shape_a1_s803011.npz vs reference c5cc85c609a3
 FAIL R-INPUT eavail_shape_a1_s803011 : run record not in the fetch
@@ -418,6 +453,7 @@ PASS R-JOB eavail_shape_a1_s803012 : job 63442446
 PASS R-STATUS eavail_shape_a1_s803012
 PASS R-LOG eavail_shape_a1_s803012
 PASS R-MANIFEST eavail_shape_a1_s803012 : RUN-s5n_pseudo-63442446-1077793
+PASS R-ANCHOR eavail_shape_a1_s803012 : 7 digests at the anchor; 5 in job 63442446's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803012
 PASS C-BIND eavail_shape_a1_s803012 : eavail_shape_a1_s803012.npz vs reference fe24bc49a903
 FAIL R-INPUT eavail_shape_a1_s803012 : run record not in the fetch
@@ -430,6 +466,7 @@ PASS R-JOB eavail_shape_a1_s803013 : job 63442446
 PASS R-STATUS eavail_shape_a1_s803013
 PASS R-LOG eavail_shape_a1_s803013
 PASS R-MANIFEST eavail_shape_a1_s803013 : RUN-s5n_pseudo-63442446-1077794
+PASS R-ANCHOR eavail_shape_a1_s803013 : 7 digests at the anchor; 5 in job 63442446's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803013
 PASS C-BIND eavail_shape_a1_s803013 : eavail_shape_a1_s803013.npz vs reference 79390a3f7d8e
 FAIL R-INPUT eavail_shape_a1_s803013 : run record not in the fetch
@@ -442,6 +479,7 @@ PASS R-JOB eavail_shape_a1_s803014 : job 63442448
 PASS R-STATUS eavail_shape_a1_s803014
 PASS R-LOG eavail_shape_a1_s803014
 PASS R-MANIFEST eavail_shape_a1_s803014 : RUN-s5n_pseudo-63442448-1425582
+PASS R-ANCHOR eavail_shape_a1_s803014 : 7 digests at the anchor; 5 in job 63442448's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803014
 PASS C-BIND eavail_shape_a1_s803014 : eavail_shape_a1_s803014.npz vs reference fd1cea1fb881
 FAIL R-INPUT eavail_shape_a1_s803014 : run record not in the fetch
@@ -454,6 +492,7 @@ PASS R-JOB eavail_shape_a1_s803015 : job 63442448
 PASS R-STATUS eavail_shape_a1_s803015
 PASS R-LOG eavail_shape_a1_s803015
 PASS R-MANIFEST eavail_shape_a1_s803015 : RUN-s5n_pseudo-63442448-1425581
+PASS R-ANCHOR eavail_shape_a1_s803015 : 7 digests at the anchor; 5 in job 63442448's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803015
 PASS C-BIND eavail_shape_a1_s803015 : eavail_shape_a1_s803015.npz vs reference 2c7e8b5ac07a
 FAIL R-INPUT eavail_shape_a1_s803015 : run record not in the fetch
@@ -466,6 +505,7 @@ PASS R-JOB eavail_shape_a1_s803016 : job 63442449
 PASS R-STATUS eavail_shape_a1_s803016
 PASS R-LOG eavail_shape_a1_s803016
 PASS R-MANIFEST eavail_shape_a1_s803016 : RUN-s5n_pseudo-63442449-1051876
+PASS R-ANCHOR eavail_shape_a1_s803016 : 7 digests at the anchor; 5 in job 63442449's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803016
 PASS C-BIND eavail_shape_a1_s803016 : eavail_shape_a1_s803016.npz vs reference 2e6a49e93260
 FAIL R-INPUT eavail_shape_a1_s803016 : run record not in the fetch
@@ -478,6 +518,7 @@ PASS R-JOB eavail_shape_a1_s803017 : job 63442449
 PASS R-STATUS eavail_shape_a1_s803017
 PASS R-LOG eavail_shape_a1_s803017
 PASS R-MANIFEST eavail_shape_a1_s803017 : RUN-s5n_pseudo-63442449-1051884
+PASS R-ANCHOR eavail_shape_a1_s803017 : 7 digests at the anchor; 5 in job 63442449's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803017
 PASS C-BIND eavail_shape_a1_s803017 : eavail_shape_a1_s803017.npz vs reference c085a81fbc0b
 FAIL R-INPUT eavail_shape_a1_s803017 : run record not in the fetch
@@ -490,6 +531,7 @@ PASS R-JOB eavail_shape_a1_s803018 : job 63442450
 PASS R-STATUS eavail_shape_a1_s803018
 PASS R-LOG eavail_shape_a1_s803018
 PASS R-MANIFEST eavail_shape_a1_s803018 : RUN-s5n_pseudo-63442450-1059175
+PASS R-ANCHOR eavail_shape_a1_s803018 : 7 digests at the anchor; 5 in job 63442450's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803018
 PASS C-BIND eavail_shape_a1_s803018 : eavail_shape_a1_s803018.npz vs reference 453cf3b26e5a
 FAIL R-INPUT eavail_shape_a1_s803018 : run record not in the fetch
@@ -502,6 +544,7 @@ PASS R-JOB eavail_shape_a1_s803019 : job 63442450
 PASS R-STATUS eavail_shape_a1_s803019
 PASS R-LOG eavail_shape_a1_s803019
 PASS R-MANIFEST eavail_shape_a1_s803019 : RUN-s5n_pseudo-63442450-1059174
+PASS R-ANCHOR eavail_shape_a1_s803019 : 7 digests at the anchor; 5 in job 63442450's stdout
 PASS R-RERUNFILE eavail_shape_a1_s803019
 PASS C-BIND eavail_shape_a1_s803019 : eavail_shape_a1_s803019.npz vs reference d4405cb1b36f
 FAIL R-INPUT eavail_shape_a1_s803019 : run record not in the fetch
@@ -514,6 +557,7 @@ PASS R-JOB f4_genie_cv_half_s970000 : job 63442520
 PASS R-STATUS f4_genie_cv_half_s970000
 PASS R-LOG f4_genie_cv_half_s970000
 PASS R-MANIFEST f4_genie_cv_half_s970000 : RUN-s5p_nullexp-63442520-1335573
+PASS R-ANCHOR f4_genie_cv_half_s970000 : 7 digests at the anchor; 5 in job 63442520's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970000
 PASS C-BIND f4_genie_cv_half_s970000 : f4_genie_cv_half_s970000.npz vs reference a1fa35bc6bf4
 FAIL R-INPUT f4_genie_cv_half_s970000 : run record not in the fetch
@@ -526,6 +570,7 @@ PASS R-JOB f4_genie_cv_half_s970001 : job 63442520
 PASS R-STATUS f4_genie_cv_half_s970001
 PASS R-LOG f4_genie_cv_half_s970001
 PASS R-MANIFEST f4_genie_cv_half_s970001 : RUN-s5p_nullexp-63442520-1335574
+PASS R-ANCHOR f4_genie_cv_half_s970001 : 7 digests at the anchor; 5 in job 63442520's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970001
 PASS C-BIND f4_genie_cv_half_s970001 : f4_genie_cv_half_s970001.npz vs reference dd558cfc7250
 FAIL R-INPUT f4_genie_cv_half_s970001 : run record not in the fetch
@@ -538,6 +583,7 @@ PASS R-JOB f4_genie_cv_half_s970002 : job 63442521
 PASS R-STATUS f4_genie_cv_half_s970002
 PASS R-LOG f4_genie_cv_half_s970002
 PASS R-MANIFEST f4_genie_cv_half_s970002 : RUN-s5p_nullexp-63442521-1268673
+PASS R-ANCHOR f4_genie_cv_half_s970002 : 7 digests at the anchor; 5 in job 63442521's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970002
 PASS C-BIND f4_genie_cv_half_s970002 : f4_genie_cv_half_s970002.npz vs reference a88a7eb6d7d9
 FAIL R-INPUT f4_genie_cv_half_s970002 : run record not in the fetch
@@ -550,6 +596,7 @@ PASS R-JOB f4_genie_cv_half_s970003 : job 63442521
 PASS R-STATUS f4_genie_cv_half_s970003
 PASS R-LOG f4_genie_cv_half_s970003
 PASS R-MANIFEST f4_genie_cv_half_s970003 : RUN-s5p_nullexp-63442521-1268672
+PASS R-ANCHOR f4_genie_cv_half_s970003 : 7 digests at the anchor; 5 in job 63442521's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970003
 PASS C-BIND f4_genie_cv_half_s970003 : f4_genie_cv_half_s970003.npz vs reference 9e2110825317
 FAIL R-INPUT f4_genie_cv_half_s970003 : run record not in the fetch
@@ -562,6 +609,7 @@ PASS R-JOB f4_genie_cv_half_s970004 : job 63442529
 PASS R-STATUS f4_genie_cv_half_s970004
 PASS R-LOG f4_genie_cv_half_s970004
 PASS R-MANIFEST f4_genie_cv_half_s970004 : RUN-s5p_nullexp-63442529-414959
+PASS R-ANCHOR f4_genie_cv_half_s970004 : 7 digests at the anchor; 5 in job 63442529's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970004
 PASS C-BIND f4_genie_cv_half_s970004 : f4_genie_cv_half_s970004.npz vs reference db73888bed4d
 FAIL R-INPUT f4_genie_cv_half_s970004 : run record not in the fetch
@@ -574,6 +622,7 @@ PASS R-JOB f4_genie_cv_half_s970005 : job 63442529
 PASS R-STATUS f4_genie_cv_half_s970005
 PASS R-LOG f4_genie_cv_half_s970005
 PASS R-MANIFEST f4_genie_cv_half_s970005 : RUN-s5p_nullexp-63442529-414960
+PASS R-ANCHOR f4_genie_cv_half_s970005 : 7 digests at the anchor; 5 in job 63442529's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970005
 PASS C-BIND f4_genie_cv_half_s970005 : f4_genie_cv_half_s970005.npz vs reference 9942378c4677
 FAIL R-INPUT f4_genie_cv_half_s970005 : run record not in the fetch
@@ -586,6 +635,7 @@ PASS R-JOB f4_genie_cv_half_s970006 : job 63442530
 PASS R-STATUS f4_genie_cv_half_s970006
 PASS R-LOG f4_genie_cv_half_s970006
 PASS R-MANIFEST f4_genie_cv_half_s970006 : RUN-s5p_nullexp-63442530-239261
+PASS R-ANCHOR f4_genie_cv_half_s970006 : 7 digests at the anchor; 5 in job 63442530's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970006
 PASS C-BIND f4_genie_cv_half_s970006 : f4_genie_cv_half_s970006.npz vs reference f75b9360f72d
 FAIL R-INPUT f4_genie_cv_half_s970006 : run record not in the fetch
@@ -598,6 +648,7 @@ PASS R-JOB f4_genie_cv_half_s970007 : job 63442530
 PASS R-STATUS f4_genie_cv_half_s970007
 PASS R-LOG f4_genie_cv_half_s970007
 PASS R-MANIFEST f4_genie_cv_half_s970007 : RUN-s5p_nullexp-63442530-239262
+PASS R-ANCHOR f4_genie_cv_half_s970007 : 7 digests at the anchor; 5 in job 63442530's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970007
 PASS C-BIND f4_genie_cv_half_s970007 : f4_genie_cv_half_s970007.npz vs reference d73573019776
 FAIL R-INPUT f4_genie_cv_half_s970007 : run record not in the fetch
@@ -610,6 +661,7 @@ PASS R-JOB f4_genie_cv_half_s970008 : job 63442531
 PASS R-STATUS f4_genie_cv_half_s970008
 PASS R-LOG f4_genie_cv_half_s970008
 PASS R-MANIFEST f4_genie_cv_half_s970008 : RUN-s5p_nullexp-63442531-1710980
+PASS R-ANCHOR f4_genie_cv_half_s970008 : 7 digests at the anchor; 5 in job 63442531's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970008
 PASS C-BIND f4_genie_cv_half_s970008 : f4_genie_cv_half_s970008.npz vs reference 5d523cfea601
 FAIL R-INPUT f4_genie_cv_half_s970008 : run record not in the fetch
@@ -622,6 +674,7 @@ PASS R-JOB f4_genie_cv_half_s970009 : job 63442531
 PASS R-STATUS f4_genie_cv_half_s970009
 PASS R-LOG f4_genie_cv_half_s970009
 PASS R-MANIFEST f4_genie_cv_half_s970009 : RUN-s5p_nullexp-63442531-1710979
+PASS R-ANCHOR f4_genie_cv_half_s970009 : 7 digests at the anchor; 5 in job 63442531's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970009
 PASS C-BIND f4_genie_cv_half_s970009 : f4_genie_cv_half_s970009.npz vs reference 7602e01ec96f
 FAIL R-INPUT f4_genie_cv_half_s970009 : run record not in the fetch
@@ -634,6 +687,7 @@ PASS R-JOB f4_genie_cv_half_s970010 : job 63442532
 PASS R-STATUS f4_genie_cv_half_s970010
 PASS R-LOG f4_genie_cv_half_s970010
 PASS R-MANIFEST f4_genie_cv_half_s970010 : RUN-s5p_nullexp-63442532-392705
+PASS R-ANCHOR f4_genie_cv_half_s970010 : 7 digests at the anchor; 5 in job 63442532's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970010
 PASS C-BIND f4_genie_cv_half_s970010 : f4_genie_cv_half_s970010.npz vs reference b4c5f7b8ea0f
 FAIL R-INPUT f4_genie_cv_half_s970010 : run record not in the fetch
@@ -646,6 +700,7 @@ PASS R-JOB f4_genie_cv_half_s970011 : job 63442532
 PASS R-STATUS f4_genie_cv_half_s970011
 PASS R-LOG f4_genie_cv_half_s970011
 PASS R-MANIFEST f4_genie_cv_half_s970011 : RUN-s5p_nullexp-63442532-392704
+PASS R-ANCHOR f4_genie_cv_half_s970011 : 7 digests at the anchor; 5 in job 63442532's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970011
 PASS C-BIND f4_genie_cv_half_s970011 : f4_genie_cv_half_s970011.npz vs reference 5d7f7d474792
 FAIL R-INPUT f4_genie_cv_half_s970011 : run record not in the fetch
@@ -658,6 +713,7 @@ PASS R-JOB f4_genie_cv_half_s970012 : job 63442533
 PASS R-STATUS f4_genie_cv_half_s970012
 PASS R-LOG f4_genie_cv_half_s970012
 PASS R-MANIFEST f4_genie_cv_half_s970012 : RUN-s5p_nullexp-63442533-1046099
+PASS R-ANCHOR f4_genie_cv_half_s970012 : 7 digests at the anchor; 5 in job 63442533's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970012
 PASS C-BIND f4_genie_cv_half_s970012 : f4_genie_cv_half_s970012.npz vs reference 084a1db875ef
 FAIL R-INPUT f4_genie_cv_half_s970012 : run record not in the fetch
@@ -670,6 +726,7 @@ PASS R-JOB f4_genie_cv_half_s970013 : job 63442533
 PASS R-STATUS f4_genie_cv_half_s970013
 PASS R-LOG f4_genie_cv_half_s970013
 PASS R-MANIFEST f4_genie_cv_half_s970013 : RUN-s5p_nullexp-63442533-1046100
+PASS R-ANCHOR f4_genie_cv_half_s970013 : 7 digests at the anchor; 5 in job 63442533's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970013
 PASS C-BIND f4_genie_cv_half_s970013 : f4_genie_cv_half_s970013.npz vs reference 303d063f92e9
 FAIL R-INPUT f4_genie_cv_half_s970013 : run record not in the fetch
@@ -682,6 +739,7 @@ PASS R-JOB f4_genie_cv_half_s970014 : job 63442534
 PASS R-STATUS f4_genie_cv_half_s970014
 PASS R-LOG f4_genie_cv_half_s970014
 PASS R-MANIFEST f4_genie_cv_half_s970014 : RUN-s5p_nullexp-63442534-1034061
+PASS R-ANCHOR f4_genie_cv_half_s970014 : 7 digests at the anchor; 5 in job 63442534's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970014
 PASS C-BIND f4_genie_cv_half_s970014 : f4_genie_cv_half_s970014.npz vs reference d1f84a594005
 FAIL R-INPUT f4_genie_cv_half_s970014 : run record not in the fetch
@@ -694,6 +752,7 @@ PASS R-JOB f4_genie_cv_half_s970015 : job 63442534
 PASS R-STATUS f4_genie_cv_half_s970015
 PASS R-LOG f4_genie_cv_half_s970015
 PASS R-MANIFEST f4_genie_cv_half_s970015 : RUN-s5p_nullexp-63442534-1034062
+PASS R-ANCHOR f4_genie_cv_half_s970015 : 7 digests at the anchor; 5 in job 63442534's stdout
 PASS R-RERUNFILE f4_genie_cv_half_s970015
 PASS C-BIND f4_genie_cv_half_s970015 : f4_genie_cv_half_s970015.npz vs reference b80d4f814e81
 FAIL R-INPUT f4_genie_cv_half_s970015 : run record not in the fetch
@@ -706,6 +765,7 @@ PASS R-JOB f4_genie_mec_half_s970000 : job 63442522
 PASS R-STATUS f4_genie_mec_half_s970000
 PASS R-LOG f4_genie_mec_half_s970000
 PASS R-MANIFEST f4_genie_mec_half_s970000 : RUN-s5p_nullexp-63442522-1069394
+PASS R-ANCHOR f4_genie_mec_half_s970000 : 7 digests at the anchor; 5 in job 63442522's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970000
 PASS C-BIND f4_genie_mec_half_s970000 : f4_genie_mec_half_s970000.npz vs reference 1dd7857446e7
 FAIL R-INPUT f4_genie_mec_half_s970000 : run record not in the fetch
@@ -718,6 +778,7 @@ PASS R-JOB f4_genie_mec_half_s970001 : job 63442522
 PASS R-STATUS f4_genie_mec_half_s970001
 PASS R-LOG f4_genie_mec_half_s970001
 PASS R-MANIFEST f4_genie_mec_half_s970001 : RUN-s5p_nullexp-63442522-1069395
+PASS R-ANCHOR f4_genie_mec_half_s970001 : 7 digests at the anchor; 5 in job 63442522's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970001
 PASS C-BIND f4_genie_mec_half_s970001 : f4_genie_mec_half_s970001.npz vs reference db6ec2c37c28
 FAIL R-INPUT f4_genie_mec_half_s970001 : run record not in the fetch
@@ -730,6 +791,7 @@ PASS R-JOB f4_genie_mec_half_s970002 : job 63442523
 PASS R-STATUS f4_genie_mec_half_s970002
 PASS R-LOG f4_genie_mec_half_s970002
 PASS R-MANIFEST f4_genie_mec_half_s970002 : RUN-s5p_nullexp-63442523-1134096
+PASS R-ANCHOR f4_genie_mec_half_s970002 : 7 digests at the anchor; 5 in job 63442523's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970002
 PASS C-BIND f4_genie_mec_half_s970002 : f4_genie_mec_half_s970002.npz vs reference bf0dd8efadaf
 FAIL R-INPUT f4_genie_mec_half_s970002 : run record not in the fetch
@@ -742,6 +804,7 @@ PASS R-JOB f4_genie_mec_half_s970003 : job 63442523
 PASS R-STATUS f4_genie_mec_half_s970003
 PASS R-LOG f4_genie_mec_half_s970003
 PASS R-MANIFEST f4_genie_mec_half_s970003 : RUN-s5p_nullexp-63442523-1134097
+PASS R-ANCHOR f4_genie_mec_half_s970003 : 7 digests at the anchor; 5 in job 63442523's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970003
 PASS C-BIND f4_genie_mec_half_s970003 : f4_genie_mec_half_s970003.npz vs reference 93d85f55cf1f
 FAIL R-INPUT f4_genie_mec_half_s970003 : run record not in the fetch
@@ -754,6 +817,7 @@ PASS R-JOB f4_genie_mec_half_s970004 : job 63442535
 PASS R-STATUS f4_genie_mec_half_s970004
 PASS R-LOG f4_genie_mec_half_s970004
 PASS R-MANIFEST f4_genie_mec_half_s970004 : RUN-s5p_nullexp-63442535-2264211
+PASS R-ANCHOR f4_genie_mec_half_s970004 : 7 digests at the anchor; 5 in job 63442535's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970004
 PASS C-BIND f4_genie_mec_half_s970004 : f4_genie_mec_half_s970004.npz vs reference 68c31d40a3b4
 FAIL R-INPUT f4_genie_mec_half_s970004 : run record not in the fetch
@@ -766,6 +830,7 @@ PASS R-JOB f4_genie_mec_half_s970005 : job 63442535
 PASS R-STATUS f4_genie_mec_half_s970005
 PASS R-LOG f4_genie_mec_half_s970005
 PASS R-MANIFEST f4_genie_mec_half_s970005 : RUN-s5p_nullexp-63442535-2264210
+PASS R-ANCHOR f4_genie_mec_half_s970005 : 7 digests at the anchor; 5 in job 63442535's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970005
 PASS C-BIND f4_genie_mec_half_s970005 : f4_genie_mec_half_s970005.npz vs reference 9e53f3139734
 FAIL R-INPUT f4_genie_mec_half_s970005 : run record not in the fetch
@@ -778,6 +843,7 @@ PASS R-JOB f4_genie_mec_half_s970006 : job 63442536
 PASS R-STATUS f4_genie_mec_half_s970006
 PASS R-LOG f4_genie_mec_half_s970006
 PASS R-MANIFEST f4_genie_mec_half_s970006 : RUN-s5p_nullexp-63442536-1238240
+PASS R-ANCHOR f4_genie_mec_half_s970006 : 7 digests at the anchor; 5 in job 63442536's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970006
 PASS C-BIND f4_genie_mec_half_s970006 : f4_genie_mec_half_s970006.npz vs reference 5b2b59ed466c
 FAIL R-INPUT f4_genie_mec_half_s970006 : run record not in the fetch
@@ -790,6 +856,7 @@ PASS R-JOB f4_genie_mec_half_s970007 : job 63442536
 PASS R-STATUS f4_genie_mec_half_s970007
 PASS R-LOG f4_genie_mec_half_s970007
 PASS R-MANIFEST f4_genie_mec_half_s970007 : RUN-s5p_nullexp-63442536-1238241
+PASS R-ANCHOR f4_genie_mec_half_s970007 : 7 digests at the anchor; 5 in job 63442536's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970007
 PASS C-BIND f4_genie_mec_half_s970007 : f4_genie_mec_half_s970007.npz vs reference 2808937e5778
 FAIL R-INPUT f4_genie_mec_half_s970007 : run record not in the fetch
@@ -802,6 +869,7 @@ PASS R-JOB f4_genie_mec_half_s970008 : job 63442537
 PASS R-STATUS f4_genie_mec_half_s970008
 PASS R-LOG f4_genie_mec_half_s970008
 PASS R-MANIFEST f4_genie_mec_half_s970008 : RUN-s5p_nullexp-63442537-1313008
+PASS R-ANCHOR f4_genie_mec_half_s970008 : 7 digests at the anchor; 5 in job 63442537's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970008
 PASS C-BIND f4_genie_mec_half_s970008 : f4_genie_mec_half_s970008.npz vs reference 08b00d876146
 FAIL R-INPUT f4_genie_mec_half_s970008 : run record not in the fetch
@@ -814,6 +882,7 @@ PASS R-JOB f4_genie_mec_half_s970009 : job 63442537
 PASS R-STATUS f4_genie_mec_half_s970009
 PASS R-LOG f4_genie_mec_half_s970009
 PASS R-MANIFEST f4_genie_mec_half_s970009 : RUN-s5p_nullexp-63442537-1313007
+PASS R-ANCHOR f4_genie_mec_half_s970009 : 7 digests at the anchor; 5 in job 63442537's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970009
 PASS C-BIND f4_genie_mec_half_s970009 : f4_genie_mec_half_s970009.npz vs reference ce00c0bcf8ba
 FAIL R-INPUT f4_genie_mec_half_s970009 : run record not in the fetch
@@ -826,6 +895,7 @@ PASS R-JOB f4_genie_mec_half_s970010 : job 63442538
 PASS R-STATUS f4_genie_mec_half_s970010
 PASS R-LOG f4_genie_mec_half_s970010
 PASS R-MANIFEST f4_genie_mec_half_s970010 : RUN-s5p_nullexp-63442538-1300753
+PASS R-ANCHOR f4_genie_mec_half_s970010 : 7 digests at the anchor; 5 in job 63442538's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970010
 PASS C-BIND f4_genie_mec_half_s970010 : f4_genie_mec_half_s970010.npz vs reference ba1cb08620ab
 FAIL R-INPUT f4_genie_mec_half_s970010 : run record not in the fetch
@@ -838,6 +908,7 @@ PASS R-JOB f4_genie_mec_half_s970011 : job 63442538
 PASS R-STATUS f4_genie_mec_half_s970011
 PASS R-LOG f4_genie_mec_half_s970011
 PASS R-MANIFEST f4_genie_mec_half_s970011 : RUN-s5p_nullexp-63442538-1300752
+PASS R-ANCHOR f4_genie_mec_half_s970011 : 7 digests at the anchor; 5 in job 63442538's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970011
 PASS C-BIND f4_genie_mec_half_s970011 : f4_genie_mec_half_s970011.npz vs reference e4a962d369d8
 FAIL R-INPUT f4_genie_mec_half_s970011 : run record not in the fetch
@@ -850,6 +921,7 @@ PASS R-JOB f4_genie_mec_half_s970012 : job 63442539
 PASS R-STATUS f4_genie_mec_half_s970012
 PASS R-LOG f4_genie_mec_half_s970012
 PASS R-MANIFEST f4_genie_mec_half_s970012 : RUN-s5p_nullexp-63442539-1312329
+PASS R-ANCHOR f4_genie_mec_half_s970012 : 7 digests at the anchor; 5 in job 63442539's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970012
 PASS C-BIND f4_genie_mec_half_s970012 : f4_genie_mec_half_s970012.npz vs reference cf8f39683a0a
 FAIL R-INPUT f4_genie_mec_half_s970012 : run record not in the fetch
@@ -862,6 +934,7 @@ PASS R-JOB f4_genie_mec_half_s970013 : job 63442539
 PASS R-STATUS f4_genie_mec_half_s970013
 PASS R-LOG f4_genie_mec_half_s970013
 PASS R-MANIFEST f4_genie_mec_half_s970013 : RUN-s5p_nullexp-63442539-1312330
+PASS R-ANCHOR f4_genie_mec_half_s970013 : 7 digests at the anchor; 5 in job 63442539's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970013
 PASS C-BIND f4_genie_mec_half_s970013 : f4_genie_mec_half_s970013.npz vs reference b7073fa91d9b
 FAIL R-INPUT f4_genie_mec_half_s970013 : run record not in the fetch
@@ -874,6 +947,7 @@ PASS R-JOB f4_genie_mec_half_s970014 : job 63442540
 PASS R-STATUS f4_genie_mec_half_s970014
 PASS R-LOG f4_genie_mec_half_s970014
 PASS R-MANIFEST f4_genie_mec_half_s970014 : RUN-s5p_nullexp-63442540-1027600
+PASS R-ANCHOR f4_genie_mec_half_s970014 : 7 digests at the anchor; 5 in job 63442540's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970014
 PASS C-BIND f4_genie_mec_half_s970014 : f4_genie_mec_half_s970014.npz vs reference 47dde6f03d7a
 FAIL R-INPUT f4_genie_mec_half_s970014 : run record not in the fetch
@@ -886,6 +960,7 @@ PASS R-JOB f4_genie_mec_half_s970015 : job 63442540
 PASS R-STATUS f4_genie_mec_half_s970015
 PASS R-LOG f4_genie_mec_half_s970015
 PASS R-MANIFEST f4_genie_mec_half_s970015 : RUN-s5p_nullexp-63442540-1027601
+PASS R-ANCHOR f4_genie_mec_half_s970015 : 7 digests at the anchor; 5 in job 63442540's stdout
 PASS R-RERUNFILE f4_genie_mec_half_s970015
 PASS C-BIND f4_genie_mec_half_s970015 : f4_genie_mec_half_s970015.npz vs reference f0dd6ec723d3
 FAIL R-INPUT f4_genie_mec_half_s970015 : run record not in the fetch
@@ -898,6 +973,7 @@ PASS R-JOB f4_gibuu_cv_half_s970000 : job 63442524
 PASS R-STATUS f4_gibuu_cv_half_s970000
 PASS R-LOG f4_gibuu_cv_half_s970000
 PASS R-MANIFEST f4_gibuu_cv_half_s970000 : RUN-s5p_nullexp-63442524-1242702
+PASS R-ANCHOR f4_gibuu_cv_half_s970000 : 7 digests at the anchor; 5 in job 63442524's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970000
 PASS C-BIND f4_gibuu_cv_half_s970000 : f4_gibuu_cv_half_s970000.npz vs reference 0a73cf532a74
 FAIL R-INPUT f4_gibuu_cv_half_s970000 : run record not in the fetch
@@ -910,6 +986,7 @@ PASS R-JOB f4_gibuu_cv_half_s970001 : job 63442524
 PASS R-STATUS f4_gibuu_cv_half_s970001
 PASS R-LOG f4_gibuu_cv_half_s970001
 PASS R-MANIFEST f4_gibuu_cv_half_s970001 : RUN-s5p_nullexp-63442524-1242701
+PASS R-ANCHOR f4_gibuu_cv_half_s970001 : 7 digests at the anchor; 5 in job 63442524's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970001
 PASS C-BIND f4_gibuu_cv_half_s970001 : f4_gibuu_cv_half_s970001.npz vs reference 8eb7b7d306cd
 FAIL R-INPUT f4_gibuu_cv_half_s970001 : run record not in the fetch
@@ -922,6 +999,7 @@ PASS R-JOB f4_gibuu_cv_half_s970002 : job 63442525
 PASS R-STATUS f4_gibuu_cv_half_s970002
 PASS R-LOG f4_gibuu_cv_half_s970002
 PASS R-MANIFEST f4_gibuu_cv_half_s970002 : RUN-s5p_nullexp-63442525-1178654
+PASS R-ANCHOR f4_gibuu_cv_half_s970002 : 7 digests at the anchor; 5 in job 63442525's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970002
 PASS C-BIND f4_gibuu_cv_half_s970002 : f4_gibuu_cv_half_s970002.npz vs reference 52c7bc5b322a
 FAIL R-INPUT f4_gibuu_cv_half_s970002 : run record not in the fetch
@@ -934,6 +1012,7 @@ PASS R-JOB f4_gibuu_cv_half_s970003 : job 63442525
 PASS R-STATUS f4_gibuu_cv_half_s970003
 PASS R-LOG f4_gibuu_cv_half_s970003
 PASS R-MANIFEST f4_gibuu_cv_half_s970003 : RUN-s5p_nullexp-63442525-1178655
+PASS R-ANCHOR f4_gibuu_cv_half_s970003 : 7 digests at the anchor; 5 in job 63442525's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970003
 PASS C-BIND f4_gibuu_cv_half_s970003 : f4_gibuu_cv_half_s970003.npz vs reference 13ef90915b19
 FAIL R-INPUT f4_gibuu_cv_half_s970003 : run record not in the fetch
@@ -946,6 +1025,7 @@ PASS R-JOB f4_gibuu_cv_half_s970004 : job 63442541
 PASS R-STATUS f4_gibuu_cv_half_s970004
 PASS R-LOG f4_gibuu_cv_half_s970004
 PASS R-MANIFEST f4_gibuu_cv_half_s970004 : RUN-s5p_nullexp-63442541-1027082
+PASS R-ANCHOR f4_gibuu_cv_half_s970004 : 7 digests at the anchor; 5 in job 63442541's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970004
 PASS C-BIND f4_gibuu_cv_half_s970004 : f4_gibuu_cv_half_s970004.npz vs reference 59d43c501414
 FAIL R-INPUT f4_gibuu_cv_half_s970004 : run record not in the fetch
@@ -958,6 +1038,7 @@ PASS R-JOB f4_gibuu_cv_half_s970005 : job 63442541
 PASS R-STATUS f4_gibuu_cv_half_s970005
 PASS R-LOG f4_gibuu_cv_half_s970005
 PASS R-MANIFEST f4_gibuu_cv_half_s970005 : RUN-s5p_nullexp-63442541-1027081
+PASS R-ANCHOR f4_gibuu_cv_half_s970005 : 7 digests at the anchor; 5 in job 63442541's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970005
 PASS C-BIND f4_gibuu_cv_half_s970005 : f4_gibuu_cv_half_s970005.npz vs reference a75eada9678a
 FAIL R-INPUT f4_gibuu_cv_half_s970005 : run record not in the fetch
@@ -970,6 +1051,7 @@ PASS R-JOB f4_gibuu_cv_half_s970006 : job 63442543
 PASS R-STATUS f4_gibuu_cv_half_s970006
 PASS R-LOG f4_gibuu_cv_half_s970006
 PASS R-MANIFEST f4_gibuu_cv_half_s970006 : RUN-s5p_nullexp-63442543-1029525
+PASS R-ANCHOR f4_gibuu_cv_half_s970006 : 7 digests at the anchor; 5 in job 63442543's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970006
 PASS C-BIND f4_gibuu_cv_half_s970006 : f4_gibuu_cv_half_s970006.npz vs reference 1e6dcc6541ad
 FAIL R-INPUT f4_gibuu_cv_half_s970006 : run record not in the fetch
@@ -982,6 +1064,7 @@ PASS R-JOB f4_gibuu_cv_half_s970007 : job 63442543
 PASS R-STATUS f4_gibuu_cv_half_s970007
 PASS R-LOG f4_gibuu_cv_half_s970007
 PASS R-MANIFEST f4_gibuu_cv_half_s970007 : RUN-s5p_nullexp-63442543-1029526
+PASS R-ANCHOR f4_gibuu_cv_half_s970007 : 7 digests at the anchor; 5 in job 63442543's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970007
 PASS C-BIND f4_gibuu_cv_half_s970007 : f4_gibuu_cv_half_s970007.npz vs reference de491b37e842
 FAIL R-INPUT f4_gibuu_cv_half_s970007 : run record not in the fetch
@@ -994,6 +1077,7 @@ PASS R-JOB f4_gibuu_cv_half_s970008 : job 63442544
 PASS R-STATUS f4_gibuu_cv_half_s970008
 PASS R-LOG f4_gibuu_cv_half_s970008
 PASS R-MANIFEST f4_gibuu_cv_half_s970008 : RUN-s5p_nullexp-63442544-1023462
+PASS R-ANCHOR f4_gibuu_cv_half_s970008 : 7 digests at the anchor; 5 in job 63442544's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970008
 PASS C-BIND f4_gibuu_cv_half_s970008 : f4_gibuu_cv_half_s970008.npz vs reference e27e3844935d
 FAIL R-INPUT f4_gibuu_cv_half_s970008 : run record not in the fetch
@@ -1006,6 +1090,7 @@ PASS R-JOB f4_gibuu_cv_half_s970009 : job 63442544
 PASS R-STATUS f4_gibuu_cv_half_s970009
 PASS R-LOG f4_gibuu_cv_half_s970009
 PASS R-MANIFEST f4_gibuu_cv_half_s970009 : RUN-s5p_nullexp-63442544-1023461
+PASS R-ANCHOR f4_gibuu_cv_half_s970009 : 7 digests at the anchor; 5 in job 63442544's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970009
 PASS C-BIND f4_gibuu_cv_half_s970009 : f4_gibuu_cv_half_s970009.npz vs reference 4d6f519df7d8
 FAIL R-INPUT f4_gibuu_cv_half_s970009 : run record not in the fetch
@@ -1018,6 +1103,7 @@ PASS R-JOB f4_gibuu_cv_half_s970010 : job 63442545
 PASS R-STATUS f4_gibuu_cv_half_s970010
 PASS R-LOG f4_gibuu_cv_half_s970010
 PASS R-MANIFEST f4_gibuu_cv_half_s970010 : RUN-s5p_nullexp-63442545-1023419
+PASS R-ANCHOR f4_gibuu_cv_half_s970010 : 7 digests at the anchor; 5 in job 63442545's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970010
 PASS C-BIND f4_gibuu_cv_half_s970010 : f4_gibuu_cv_half_s970010.npz vs reference 06e4bc499655
 FAIL R-INPUT f4_gibuu_cv_half_s970010 : run record not in the fetch
@@ -1030,6 +1116,7 @@ PASS R-JOB f4_gibuu_cv_half_s970011 : job 63442545
 PASS R-STATUS f4_gibuu_cv_half_s970011
 PASS R-LOG f4_gibuu_cv_half_s970011
 PASS R-MANIFEST f4_gibuu_cv_half_s970011 : RUN-s5p_nullexp-63442545-1023418
+PASS R-ANCHOR f4_gibuu_cv_half_s970011 : 7 digests at the anchor; 5 in job 63442545's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970011
 PASS C-BIND f4_gibuu_cv_half_s970011 : f4_gibuu_cv_half_s970011.npz vs reference 10b6ab5648de
 FAIL R-INPUT f4_gibuu_cv_half_s970011 : run record not in the fetch
@@ -1042,6 +1129,7 @@ PASS R-JOB f4_gibuu_cv_half_s970012 : job 63442546
 PASS R-STATUS f4_gibuu_cv_half_s970012
 PASS R-LOG f4_gibuu_cv_half_s970012
 PASS R-MANIFEST f4_gibuu_cv_half_s970012 : RUN-s5p_nullexp-63442546-1036974
+PASS R-ANCHOR f4_gibuu_cv_half_s970012 : 7 digests at the anchor; 5 in job 63442546's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970012
 PASS C-BIND f4_gibuu_cv_half_s970012 : f4_gibuu_cv_half_s970012.npz vs reference ddba22e9c7ce
 FAIL R-INPUT f4_gibuu_cv_half_s970012 : run record not in the fetch
@@ -1054,6 +1142,7 @@ PASS R-JOB f4_gibuu_cv_half_s970013 : job 63442546
 PASS R-STATUS f4_gibuu_cv_half_s970013
 PASS R-LOG f4_gibuu_cv_half_s970013
 PASS R-MANIFEST f4_gibuu_cv_half_s970013 : RUN-s5p_nullexp-63442546-1036973
+PASS R-ANCHOR f4_gibuu_cv_half_s970013 : 7 digests at the anchor; 5 in job 63442546's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970013
 PASS C-BIND f4_gibuu_cv_half_s970013 : f4_gibuu_cv_half_s970013.npz vs reference 15890e68c5b4
 FAIL R-INPUT f4_gibuu_cv_half_s970013 : run record not in the fetch
@@ -1066,6 +1155,7 @@ PASS R-JOB f4_gibuu_cv_half_s970014 : job 63442547
 PASS R-STATUS f4_gibuu_cv_half_s970014
 PASS R-LOG f4_gibuu_cv_half_s970014
 PASS R-MANIFEST f4_gibuu_cv_half_s970014 : RUN-s5p_nullexp-63442547-1151615
+PASS R-ANCHOR f4_gibuu_cv_half_s970014 : 7 digests at the anchor; 5 in job 63442547's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970014
 PASS C-BIND f4_gibuu_cv_half_s970014 : f4_gibuu_cv_half_s970014.npz vs reference edd53797c702
 FAIL R-INPUT f4_gibuu_cv_half_s970014 : run record not in the fetch
@@ -1078,6 +1168,7 @@ PASS R-JOB f4_gibuu_cv_half_s970015 : job 63442547
 PASS R-STATUS f4_gibuu_cv_half_s970015
 PASS R-LOG f4_gibuu_cv_half_s970015
 PASS R-MANIFEST f4_gibuu_cv_half_s970015 : RUN-s5p_nullexp-63442547-1151614
+PASS R-ANCHOR f4_gibuu_cv_half_s970015 : 7 digests at the anchor; 5 in job 63442547's stdout
 PASS R-RERUNFILE f4_gibuu_cv_half_s970015
 PASS C-BIND f4_gibuu_cv_half_s970015 : f4_gibuu_cv_half_s970015.npz vs reference fd09c780ae34
 FAIL R-INPUT f4_gibuu_cv_half_s970015 : run record not in the fetch
@@ -1090,6 +1181,7 @@ PASS R-JOB f4_mnvtune_half_s970000 : job 63442527
 PASS R-STATUS f4_mnvtune_half_s970000
 PASS R-LOG f4_mnvtune_half_s970000
 PASS R-MANIFEST f4_mnvtune_half_s970000 : RUN-s5p_nullexp-63442527-1212478
+PASS R-ANCHOR f4_mnvtune_half_s970000 : 7 digests at the anchor; 5 in job 63442527's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970000
 PASS C-BIND f4_mnvtune_half_s970000 : f4_mnvtune_half_s970000.npz vs reference 7ff283575c33
 FAIL R-INPUT f4_mnvtune_half_s970000 : run record not in the fetch
@@ -1102,6 +1194,7 @@ PASS R-JOB f4_mnvtune_half_s970001 : job 63442527
 PASS R-STATUS f4_mnvtune_half_s970001
 PASS R-LOG f4_mnvtune_half_s970001
 PASS R-MANIFEST f4_mnvtune_half_s970001 : RUN-s5p_nullexp-63442527-1212477
+PASS R-ANCHOR f4_mnvtune_half_s970001 : 7 digests at the anchor; 5 in job 63442527's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970001
 PASS C-BIND f4_mnvtune_half_s970001 : f4_mnvtune_half_s970001.npz vs reference 56b1e1979313
 FAIL R-INPUT f4_mnvtune_half_s970001 : run record not in the fetch
@@ -1114,6 +1207,7 @@ PASS R-JOB f4_mnvtune_half_s970002 : job 63442528
 PASS R-STATUS f4_mnvtune_half_s970002
 PASS R-LOG f4_mnvtune_half_s970002
 PASS R-MANIFEST f4_mnvtune_half_s970002 : RUN-s5p_nullexp-63442528-1092997
+PASS R-ANCHOR f4_mnvtune_half_s970002 : 7 digests at the anchor; 5 in job 63442528's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970002
 PASS C-BIND f4_mnvtune_half_s970002 : f4_mnvtune_half_s970002.npz vs reference 723f7ee2aabd
 FAIL R-INPUT f4_mnvtune_half_s970002 : run record not in the fetch
@@ -1126,6 +1220,7 @@ PASS R-JOB f4_mnvtune_half_s970003 : job 63442528
 PASS R-STATUS f4_mnvtune_half_s970003
 PASS R-LOG f4_mnvtune_half_s970003
 PASS R-MANIFEST f4_mnvtune_half_s970003 : RUN-s5p_nullexp-63442528-1092996
+PASS R-ANCHOR f4_mnvtune_half_s970003 : 7 digests at the anchor; 5 in job 63442528's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970003
 PASS C-BIND f4_mnvtune_half_s970003 : f4_mnvtune_half_s970003.npz vs reference b5b7ab468926
 FAIL R-INPUT f4_mnvtune_half_s970003 : run record not in the fetch
@@ -1138,6 +1233,7 @@ PASS R-JOB f4_mnvtune_half_s970004 : job 63442548
 PASS R-STATUS f4_mnvtune_half_s970004
 PASS R-LOG f4_mnvtune_half_s970004
 PASS R-MANIFEST f4_mnvtune_half_s970004 : RUN-s5p_nullexp-63442548-1193839
+PASS R-ANCHOR f4_mnvtune_half_s970004 : 7 digests at the anchor; 5 in job 63442548's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970004
 PASS C-BIND f4_mnvtune_half_s970004 : f4_mnvtune_half_s970004.npz vs reference 0f231ecdc76f
 FAIL R-INPUT f4_mnvtune_half_s970004 : run record not in the fetch
@@ -1150,6 +1246,7 @@ PASS R-JOB f4_mnvtune_half_s970005 : job 63442548
 PASS R-STATUS f4_mnvtune_half_s970005
 PASS R-LOG f4_mnvtune_half_s970005
 PASS R-MANIFEST f4_mnvtune_half_s970005 : RUN-s5p_nullexp-63442548-1193840
+PASS R-ANCHOR f4_mnvtune_half_s970005 : 7 digests at the anchor; 5 in job 63442548's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970005
 PASS C-BIND f4_mnvtune_half_s970005 : f4_mnvtune_half_s970005.npz vs reference 078316e82b3d
 FAIL R-INPUT f4_mnvtune_half_s970005 : run record not in the fetch
@@ -1162,6 +1259,7 @@ PASS R-JOB f4_mnvtune_half_s970006 : job 63442549
 PASS R-STATUS f4_mnvtune_half_s970006
 PASS R-LOG f4_mnvtune_half_s970006
 PASS R-MANIFEST f4_mnvtune_half_s970006 : RUN-s5p_nullexp-63442549-1247111
+PASS R-ANCHOR f4_mnvtune_half_s970006 : 7 digests at the anchor; 5 in job 63442549's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970006
 PASS C-BIND f4_mnvtune_half_s970006 : f4_mnvtune_half_s970006.npz vs reference a0a58c75dcb8
 FAIL R-INPUT f4_mnvtune_half_s970006 : run record not in the fetch
@@ -1174,6 +1272,7 @@ PASS R-JOB f4_mnvtune_half_s970007 : job 63442549
 PASS R-STATUS f4_mnvtune_half_s970007
 PASS R-LOG f4_mnvtune_half_s970007
 PASS R-MANIFEST f4_mnvtune_half_s970007 : RUN-s5p_nullexp-63442549-1247112
+PASS R-ANCHOR f4_mnvtune_half_s970007 : 7 digests at the anchor; 5 in job 63442549's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970007
 PASS C-BIND f4_mnvtune_half_s970007 : f4_mnvtune_half_s970007.npz vs reference b4a2397d609e
 FAIL R-INPUT f4_mnvtune_half_s970007 : run record not in the fetch
@@ -1186,6 +1285,7 @@ PASS R-JOB f4_mnvtune_half_s970008 : job 63442550
 PASS R-STATUS f4_mnvtune_half_s970008
 PASS R-LOG f4_mnvtune_half_s970008
 PASS R-MANIFEST f4_mnvtune_half_s970008 : RUN-s5p_nullexp-63442550-1187845
+PASS R-ANCHOR f4_mnvtune_half_s970008 : 7 digests at the anchor; 5 in job 63442550's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970008
 PASS C-BIND f4_mnvtune_half_s970008 : f4_mnvtune_half_s970008.npz vs reference 1d5d9d04bee1
 FAIL R-INPUT f4_mnvtune_half_s970008 : run record not in the fetch
@@ -1198,6 +1298,7 @@ PASS R-JOB f4_mnvtune_half_s970009 : job 63442550
 PASS R-STATUS f4_mnvtune_half_s970009
 PASS R-LOG f4_mnvtune_half_s970009
 PASS R-MANIFEST f4_mnvtune_half_s970009 : RUN-s5p_nullexp-63442550-1187846
+PASS R-ANCHOR f4_mnvtune_half_s970009 : 7 digests at the anchor; 5 in job 63442550's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970009
 PASS C-BIND f4_mnvtune_half_s970009 : f4_mnvtune_half_s970009.npz vs reference c9d9e3471028
 FAIL R-INPUT f4_mnvtune_half_s970009 : run record not in the fetch
@@ -1210,6 +1311,7 @@ PASS R-JOB f4_mnvtune_half_s970010 : job 63442551
 PASS R-STATUS f4_mnvtune_half_s970010
 PASS R-LOG f4_mnvtune_half_s970010
 PASS R-MANIFEST f4_mnvtune_half_s970010 : RUN-s5p_nullexp-63442551-1181115
+PASS R-ANCHOR f4_mnvtune_half_s970010 : 7 digests at the anchor; 5 in job 63442551's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970010
 PASS C-BIND f4_mnvtune_half_s970010 : f4_mnvtune_half_s970010.npz vs reference 9a78061c9455
 FAIL R-INPUT f4_mnvtune_half_s970010 : run record not in the fetch
@@ -1222,6 +1324,7 @@ PASS R-JOB f4_mnvtune_half_s970011 : job 63442551
 PASS R-STATUS f4_mnvtune_half_s970011
 PASS R-LOG f4_mnvtune_half_s970011
 PASS R-MANIFEST f4_mnvtune_half_s970011 : RUN-s5p_nullexp-63442551-1181116
+PASS R-ANCHOR f4_mnvtune_half_s970011 : 7 digests at the anchor; 5 in job 63442551's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970011
 PASS C-BIND f4_mnvtune_half_s970011 : f4_mnvtune_half_s970011.npz vs reference b6f8f1c159d8
 FAIL R-INPUT f4_mnvtune_half_s970011 : run record not in the fetch
@@ -1234,6 +1337,7 @@ PASS R-JOB f4_mnvtune_half_s970012 : job 63442553
 PASS R-STATUS f4_mnvtune_half_s970012
 PASS R-LOG f4_mnvtune_half_s970012
 PASS R-MANIFEST f4_mnvtune_half_s970012 : RUN-s5p_nullexp-63442553-1075442
+PASS R-ANCHOR f4_mnvtune_half_s970012 : 7 digests at the anchor; 5 in job 63442553's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970012
 PASS C-BIND f4_mnvtune_half_s970012 : f4_mnvtune_half_s970012.npz vs reference c4af2d769194
 FAIL R-INPUT f4_mnvtune_half_s970012 : run record not in the fetch
@@ -1246,6 +1350,7 @@ PASS R-JOB f4_mnvtune_half_s970013 : job 63442553
 PASS R-STATUS f4_mnvtune_half_s970013
 PASS R-LOG f4_mnvtune_half_s970013
 PASS R-MANIFEST f4_mnvtune_half_s970013 : RUN-s5p_nullexp-63442553-1075441
+PASS R-ANCHOR f4_mnvtune_half_s970013 : 7 digests at the anchor; 5 in job 63442553's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970013
 PASS C-BIND f4_mnvtune_half_s970013 : f4_mnvtune_half_s970013.npz vs reference b49e92974650
 FAIL R-INPUT f4_mnvtune_half_s970013 : run record not in the fetch
@@ -1258,6 +1363,7 @@ PASS R-JOB f4_mnvtune_half_s970014 : job 63442554
 PASS R-STATUS f4_mnvtune_half_s970014
 PASS R-LOG f4_mnvtune_half_s970014
 PASS R-MANIFEST f4_mnvtune_half_s970014 : RUN-s5p_nullexp-63442554-1044035
+PASS R-ANCHOR f4_mnvtune_half_s970014 : 7 digests at the anchor; 5 in job 63442554's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970014
 PASS C-BIND f4_mnvtune_half_s970014 : f4_mnvtune_half_s970014.npz vs reference c0cf51dbabd0
 FAIL R-INPUT f4_mnvtune_half_s970014 : run record not in the fetch
@@ -1270,6 +1376,7 @@ PASS R-JOB f4_mnvtune_half_s970015 : job 63442554
 PASS R-STATUS f4_mnvtune_half_s970015
 PASS R-LOG f4_mnvtune_half_s970015
 PASS R-MANIFEST f4_mnvtune_half_s970015 : RUN-s5p_nullexp-63442554-1044036
+PASS R-ANCHOR f4_mnvtune_half_s970015 : 7 digests at the anchor; 5 in job 63442554's stdout
 PASS R-RERUNFILE f4_mnvtune_half_s970015
 PASS C-BIND f4_mnvtune_half_s970015 : f4_mnvtune_half_s970015.npz vs reference d4f488c4c891
 FAIL R-INPUT f4_mnvtune_half_s970015 : run record not in the fetch
@@ -1282,6 +1389,7 @@ PASS R-JOB f4_nuwro_cv_half_s970000 : job 63442555
 PASS R-STATUS f4_nuwro_cv_half_s970000
 PASS R-LOG f4_nuwro_cv_half_s970000
 PASS R-MANIFEST f4_nuwro_cv_half_s970000 : RUN-s5p_nullexp-63442555-1097777
+PASS R-ANCHOR f4_nuwro_cv_half_s970000 : 7 digests at the anchor; 5 in job 63442555's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970000
 PASS C-BIND f4_nuwro_cv_half_s970000 : f4_nuwro_cv_half_s970000.npz vs reference ae610bdc12f7
 FAIL R-INPUT f4_nuwro_cv_half_s970000 : run record not in the fetch
@@ -1294,6 +1402,7 @@ PASS R-JOB f4_nuwro_cv_half_s970001 : job 63442555
 PASS R-STATUS f4_nuwro_cv_half_s970001
 PASS R-LOG f4_nuwro_cv_half_s970001
 PASS R-MANIFEST f4_nuwro_cv_half_s970001 : RUN-s5p_nullexp-63442555-1097776
+PASS R-ANCHOR f4_nuwro_cv_half_s970001 : 7 digests at the anchor; 5 in job 63442555's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970001
 PASS C-BIND f4_nuwro_cv_half_s970001 : f4_nuwro_cv_half_s970001.npz vs reference 8a0613d2e4f7
 FAIL R-INPUT f4_nuwro_cv_half_s970001 : run record not in the fetch
@@ -1306,6 +1415,7 @@ PASS R-JOB f4_nuwro_cv_half_s970002 : job 63442556
 PASS R-STATUS f4_nuwro_cv_half_s970002
 PASS R-LOG f4_nuwro_cv_half_s970002
 PASS R-MANIFEST f4_nuwro_cv_half_s970002 : RUN-s5p_nullexp-63442556-1096325
+PASS R-ANCHOR f4_nuwro_cv_half_s970002 : 7 digests at the anchor; 5 in job 63442556's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970002
 PASS C-BIND f4_nuwro_cv_half_s970002 : f4_nuwro_cv_half_s970002.npz vs reference 6102df18c0f8
 FAIL R-INPUT f4_nuwro_cv_half_s970002 : run record not in the fetch
@@ -1318,6 +1428,7 @@ PASS R-JOB f4_nuwro_cv_half_s970003 : job 63442556
 PASS R-STATUS f4_nuwro_cv_half_s970003
 PASS R-LOG f4_nuwro_cv_half_s970003
 PASS R-MANIFEST f4_nuwro_cv_half_s970003 : RUN-s5p_nullexp-63442556-1096324
+PASS R-ANCHOR f4_nuwro_cv_half_s970003 : 7 digests at the anchor; 5 in job 63442556's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970003
 PASS C-BIND f4_nuwro_cv_half_s970003 : f4_nuwro_cv_half_s970003.npz vs reference f47a63c254f1
 FAIL R-INPUT f4_nuwro_cv_half_s970003 : run record not in the fetch
@@ -1330,6 +1441,7 @@ PASS R-JOB f4_nuwro_cv_half_s970004 : job 63442557
 PASS R-STATUS f4_nuwro_cv_half_s970004
 PASS R-LOG f4_nuwro_cv_half_s970004
 PASS R-MANIFEST f4_nuwro_cv_half_s970004 : RUN-s5p_nullexp-63442557-1265276
+PASS R-ANCHOR f4_nuwro_cv_half_s970004 : 7 digests at the anchor; 5 in job 63442557's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970004
 PASS C-BIND f4_nuwro_cv_half_s970004 : f4_nuwro_cv_half_s970004.npz vs reference 8b3db8233e5c
 FAIL R-INPUT f4_nuwro_cv_half_s970004 : run record not in the fetch
@@ -1342,6 +1454,7 @@ PASS R-JOB f4_nuwro_cv_half_s970005 : job 63442557
 PASS R-STATUS f4_nuwro_cv_half_s970005
 PASS R-LOG f4_nuwro_cv_half_s970005
 PASS R-MANIFEST f4_nuwro_cv_half_s970005 : RUN-s5p_nullexp-63442557-1265277
+PASS R-ANCHOR f4_nuwro_cv_half_s970005 : 7 digests at the anchor; 5 in job 63442557's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970005
 PASS C-BIND f4_nuwro_cv_half_s970005 : f4_nuwro_cv_half_s970005.npz vs reference 4a00ea5aa19f
 FAIL R-INPUT f4_nuwro_cv_half_s970005 : run record not in the fetch
@@ -1354,6 +1467,7 @@ PASS R-JOB f4_nuwro_cv_half_s970006 : job 63442558
 PASS R-STATUS f4_nuwro_cv_half_s970006
 PASS R-LOG f4_nuwro_cv_half_s970006
 PASS R-MANIFEST f4_nuwro_cv_half_s970006 : RUN-s5p_nullexp-63442558-1263658
+PASS R-ANCHOR f4_nuwro_cv_half_s970006 : 7 digests at the anchor; 5 in job 63442558's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970006
 PASS C-BIND f4_nuwro_cv_half_s970006 : f4_nuwro_cv_half_s970006.npz vs reference 17b37c535d21
 FAIL R-INPUT f4_nuwro_cv_half_s970006 : run record not in the fetch
@@ -1366,6 +1480,7 @@ PASS R-JOB f4_nuwro_cv_half_s970007 : job 63442558
 PASS R-STATUS f4_nuwro_cv_half_s970007
 PASS R-LOG f4_nuwro_cv_half_s970007
 PASS R-MANIFEST f4_nuwro_cv_half_s970007 : RUN-s5p_nullexp-63442558-1263657
+PASS R-ANCHOR f4_nuwro_cv_half_s970007 : 7 digests at the anchor; 5 in job 63442558's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970007
 PASS C-BIND f4_nuwro_cv_half_s970007 : f4_nuwro_cv_half_s970007.npz vs reference 2b21b7f6c7df
 FAIL R-INPUT f4_nuwro_cv_half_s970007 : run record not in the fetch
@@ -1378,6 +1493,7 @@ PASS R-JOB f4_nuwro_cv_half_s970008 : job 63442559
 PASS R-STATUS f4_nuwro_cv_half_s970008
 PASS R-LOG f4_nuwro_cv_half_s970008
 PASS R-MANIFEST f4_nuwro_cv_half_s970008 : RUN-s5p_nullexp-63442559-1121891
+PASS R-ANCHOR f4_nuwro_cv_half_s970008 : 7 digests at the anchor; 5 in job 63442559's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970008
 PASS C-BIND f4_nuwro_cv_half_s970008 : f4_nuwro_cv_half_s970008.npz vs reference 32763369a9ca
 FAIL R-INPUT f4_nuwro_cv_half_s970008 : run record not in the fetch
@@ -1390,6 +1506,7 @@ PASS R-JOB f4_nuwro_cv_half_s970009 : job 63442559
 PASS R-STATUS f4_nuwro_cv_half_s970009
 PASS R-LOG f4_nuwro_cv_half_s970009
 PASS R-MANIFEST f4_nuwro_cv_half_s970009 : RUN-s5p_nullexp-63442559-1121892
+PASS R-ANCHOR f4_nuwro_cv_half_s970009 : 7 digests at the anchor; 5 in job 63442559's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970009
 PASS C-BIND f4_nuwro_cv_half_s970009 : f4_nuwro_cv_half_s970009.npz vs reference 317a2c69a57c
 FAIL R-INPUT f4_nuwro_cv_half_s970009 : run record not in the fetch
@@ -1402,6 +1519,7 @@ PASS R-JOB f4_nuwro_cv_half_s970010 : job 63442560
 PASS R-STATUS f4_nuwro_cv_half_s970010
 PASS R-LOG f4_nuwro_cv_half_s970010
 PASS R-MANIFEST f4_nuwro_cv_half_s970010 : RUN-s5p_nullexp-63442560-1204134
+PASS R-ANCHOR f4_nuwro_cv_half_s970010 : 7 digests at the anchor; 5 in job 63442560's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970010
 PASS C-BIND f4_nuwro_cv_half_s970010 : f4_nuwro_cv_half_s970010.npz vs reference 981c1105e79d
 FAIL R-INPUT f4_nuwro_cv_half_s970010 : run record not in the fetch
@@ -1414,6 +1532,7 @@ PASS R-JOB f4_nuwro_cv_half_s970011 : job 63442560
 PASS R-STATUS f4_nuwro_cv_half_s970011
 PASS R-LOG f4_nuwro_cv_half_s970011
 PASS R-MANIFEST f4_nuwro_cv_half_s970011 : RUN-s5p_nullexp-63442560-1204133
+PASS R-ANCHOR f4_nuwro_cv_half_s970011 : 7 digests at the anchor; 5 in job 63442560's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970011
 PASS C-BIND f4_nuwro_cv_half_s970011 : f4_nuwro_cv_half_s970011.npz vs reference acc7573b5cee
 FAIL R-INPUT f4_nuwro_cv_half_s970011 : run record not in the fetch
@@ -1426,6 +1545,7 @@ PASS R-JOB f4_nuwro_cv_half_s970012 : job 63442561
 PASS R-STATUS f4_nuwro_cv_half_s970012
 PASS R-LOG f4_nuwro_cv_half_s970012
 PASS R-MANIFEST f4_nuwro_cv_half_s970012 : RUN-s5p_nullexp-63442561-1285129
+PASS R-ANCHOR f4_nuwro_cv_half_s970012 : 7 digests at the anchor; 5 in job 63442561's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970012
 PASS C-BIND f4_nuwro_cv_half_s970012 : f4_nuwro_cv_half_s970012.npz vs reference 8223ebbf0da7
 FAIL R-INPUT f4_nuwro_cv_half_s970012 : run record not in the fetch
@@ -1438,6 +1558,7 @@ PASS R-JOB f4_nuwro_cv_half_s970013 : job 63442561
 PASS R-STATUS f4_nuwro_cv_half_s970013
 PASS R-LOG f4_nuwro_cv_half_s970013
 PASS R-MANIFEST f4_nuwro_cv_half_s970013 : RUN-s5p_nullexp-63442561-1285128
+PASS R-ANCHOR f4_nuwro_cv_half_s970013 : 7 digests at the anchor; 5 in job 63442561's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970013
 PASS C-BIND f4_nuwro_cv_half_s970013 : f4_nuwro_cv_half_s970013.npz vs reference b0c2e3513f2c
 FAIL R-INPUT f4_nuwro_cv_half_s970013 : run record not in the fetch
@@ -1450,6 +1571,7 @@ PASS R-JOB f4_nuwro_cv_half_s970014 : job 63442562
 PASS R-STATUS f4_nuwro_cv_half_s970014
 PASS R-LOG f4_nuwro_cv_half_s970014
 PASS R-MANIFEST f4_nuwro_cv_half_s970014 : RUN-s5p_nullexp-63442562-1139894
+PASS R-ANCHOR f4_nuwro_cv_half_s970014 : 7 digests at the anchor; 5 in job 63442562's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970014
 PASS C-BIND f4_nuwro_cv_half_s970014 : f4_nuwro_cv_half_s970014.npz vs reference 9ec05ae0592e
 FAIL R-INPUT f4_nuwro_cv_half_s970014 : run record not in the fetch
@@ -1462,6 +1584,7 @@ PASS R-JOB f4_nuwro_cv_half_s970015 : job 63442562
 PASS R-STATUS f4_nuwro_cv_half_s970015
 PASS R-LOG f4_nuwro_cv_half_s970015
 PASS R-MANIFEST f4_nuwro_cv_half_s970015 : RUN-s5p_nullexp-63442562-1139893
+PASS R-ANCHOR f4_nuwro_cv_half_s970015 : 7 digests at the anchor; 5 in job 63442562's stdout
 PASS R-RERUNFILE f4_nuwro_cv_half_s970015
 PASS C-BIND f4_nuwro_cv_half_s970015 : f4_nuwro_cv_half_s970015.npz vs reference e498e617c0bb
 FAIL R-INPUT f4_nuwro_cv_half_s970015 : run record not in the fetch
@@ -1474,6 +1597,7 @@ PASS R-JOB nominal_a0_s800000 : job 63442451
 PASS R-STATUS nominal_a0_s800000
 PASS R-LOG nominal_a0_s800000
 PASS R-MANIFEST nominal_a0_s800000 : RUN-s5n_pseudo-63442451-1439115
+PASS R-ANCHOR nominal_a0_s800000 : 7 digests at the anchor; 5 in job 63442451's stdout
 PASS R-RERUNFILE nominal_a0_s800000
 PASS C-BIND nominal_a0_s800000 : nominal_a0_s800000.npz vs reference f4f236b7a14b
 FAIL R-INPUT nominal_a0_s800000 : run record not in the fetch
@@ -1486,6 +1610,7 @@ PASS R-JOB nominal_a0_s800001 : job 63442451
 PASS R-STATUS nominal_a0_s800001
 PASS R-LOG nominal_a0_s800001
 PASS R-MANIFEST nominal_a0_s800001 : RUN-s5n_pseudo-63442451-1439114
+PASS R-ANCHOR nominal_a0_s800001 : 7 digests at the anchor; 5 in job 63442451's stdout
 PASS R-RERUNFILE nominal_a0_s800001
 PASS C-BIND nominal_a0_s800001 : nominal_a0_s800001.npz vs reference 01562e2a252a
 FAIL R-INPUT nominal_a0_s800001 : run record not in the fetch
@@ -1498,6 +1623,7 @@ PASS R-JOB nominal_a0_s800002 : job 63442452
 PASS R-STATUS nominal_a0_s800002
 PASS R-LOG nominal_a0_s800002
 PASS R-MANIFEST nominal_a0_s800002 : RUN-s5n_pseudo-63442452-1044351
+PASS R-ANCHOR nominal_a0_s800002 : 7 digests at the anchor; 5 in job 63442452's stdout
 PASS R-RERUNFILE nominal_a0_s800002
 PASS C-BIND nominal_a0_s800002 : nominal_a0_s800002.npz vs reference ae3abad71b14
 FAIL R-INPUT nominal_a0_s800002 : run record not in the fetch
@@ -1510,6 +1636,7 @@ PASS R-JOB nominal_a0_s800003 : job 63442452
 PASS R-STATUS nominal_a0_s800003
 PASS R-LOG nominal_a0_s800003
 PASS R-MANIFEST nominal_a0_s800003 : RUN-s5n_pseudo-63442452-1044350
+PASS R-ANCHOR nominal_a0_s800003 : 7 digests at the anchor; 5 in job 63442452's stdout
 PASS R-RERUNFILE nominal_a0_s800003
 PASS C-BIND nominal_a0_s800003 : nominal_a0_s800003.npz vs reference 3a14eb44fc00
 FAIL R-INPUT nominal_a0_s800003 : run record not in the fetch
@@ -1522,6 +1649,7 @@ PASS R-JOB nominal_a0_s800004 : job 63442453
 PASS R-STATUS nominal_a0_s800004
 PASS R-LOG nominal_a0_s800004
 PASS R-MANIFEST nominal_a0_s800004 : RUN-s5n_pseudo-63442453-1039341
+PASS R-ANCHOR nominal_a0_s800004 : 7 digests at the anchor; 5 in job 63442453's stdout
 PASS R-RERUNFILE nominal_a0_s800004
 PASS C-BIND nominal_a0_s800004 : nominal_a0_s800004.npz vs reference 977ed6cc3983
 FAIL R-INPUT nominal_a0_s800004 : run record not in the fetch
@@ -1534,6 +1662,7 @@ PASS R-JOB nominal_a0_s800005 : job 63442453
 PASS R-STATUS nominal_a0_s800005
 PASS R-LOG nominal_a0_s800005
 PASS R-MANIFEST nominal_a0_s800005 : RUN-s5n_pseudo-63442453-1039334
+PASS R-ANCHOR nominal_a0_s800005 : 7 digests at the anchor; 5 in job 63442453's stdout
 PASS R-RERUNFILE nominal_a0_s800005
 PASS C-BIND nominal_a0_s800005 : nominal_a0_s800005.npz vs reference ed9009d3ee06
 FAIL R-INPUT nominal_a0_s800005 : run record not in the fetch
@@ -1546,6 +1675,7 @@ PASS R-JOB nominal_a0_s800006 : job 63442454
 PASS R-STATUS nominal_a0_s800006
 PASS R-LOG nominal_a0_s800006
 PASS R-MANIFEST nominal_a0_s800006 : RUN-s5n_pseudo-63442454-326074
+PASS R-ANCHOR nominal_a0_s800006 : 7 digests at the anchor; 5 in job 63442454's stdout
 PASS R-RERUNFILE nominal_a0_s800006
 PASS C-BIND nominal_a0_s800006 : nominal_a0_s800006.npz vs reference 64f1f66ca1c5
 FAIL R-INPUT nominal_a0_s800006 : run record not in the fetch
@@ -1558,6 +1688,7 @@ PASS R-JOB nominal_a0_s800007 : job 63442454
 PASS R-STATUS nominal_a0_s800007
 PASS R-LOG nominal_a0_s800007
 PASS R-MANIFEST nominal_a0_s800007 : RUN-s5n_pseudo-63442454-326075
+PASS R-ANCHOR nominal_a0_s800007 : 7 digests at the anchor; 5 in job 63442454's stdout
 PASS R-RERUNFILE nominal_a0_s800007
 PASS C-BIND nominal_a0_s800007 : nominal_a0_s800007.npz vs reference e08668e3b960
 FAIL R-INPUT nominal_a0_s800007 : run record not in the fetch
@@ -1570,6 +1701,7 @@ PASS R-JOB nominal_a0_s800008 : job 63442455
 PASS R-STATUS nominal_a0_s800008
 PASS R-LOG nominal_a0_s800008
 PASS R-MANIFEST nominal_a0_s800008 : RUN-s5n_pseudo-63442455-1097836
+PASS R-ANCHOR nominal_a0_s800008 : 7 digests at the anchor; 5 in job 63442455's stdout
 PASS R-RERUNFILE nominal_a0_s800008
 PASS C-BIND nominal_a0_s800008 : nominal_a0_s800008.npz vs reference e518646020c1
 FAIL R-INPUT nominal_a0_s800008 : run record not in the fetch
@@ -1582,6 +1714,7 @@ PASS R-JOB nominal_a0_s800009 : job 63442455
 PASS R-STATUS nominal_a0_s800009
 PASS R-LOG nominal_a0_s800009
 PASS R-MANIFEST nominal_a0_s800009 : RUN-s5n_pseudo-63442455-1097842
+PASS R-ANCHOR nominal_a0_s800009 : 7 digests at the anchor; 5 in job 63442455's stdout
 PASS R-RERUNFILE nominal_a0_s800009
 PASS C-BIND nominal_a0_s800009 : nominal_a0_s800009.npz vs reference a7538a873268
 FAIL R-INPUT nominal_a0_s800009 : run record not in the fetch
@@ -1594,6 +1727,7 @@ PASS R-JOB nominal_a0_s800010 : job 63442457
 PASS R-STATUS nominal_a0_s800010
 PASS R-LOG nominal_a0_s800010
 PASS R-MANIFEST nominal_a0_s800010 : RUN-s5n_pseudo-63442457-1597125
+PASS R-ANCHOR nominal_a0_s800010 : 7 digests at the anchor; 5 in job 63442457's stdout
 PASS R-RERUNFILE nominal_a0_s800010
 PASS C-BIND nominal_a0_s800010 : nominal_a0_s800010.npz vs reference 286870fc7bb1
 FAIL R-INPUT nominal_a0_s800010 : run record not in the fetch
@@ -1606,6 +1740,7 @@ PASS R-JOB nominal_a0_s800011 : job 63442457
 PASS R-STATUS nominal_a0_s800011
 PASS R-LOG nominal_a0_s800011
 PASS R-MANIFEST nominal_a0_s800011 : RUN-s5n_pseudo-63442457-1597126
+PASS R-ANCHOR nominal_a0_s800011 : 7 digests at the anchor; 5 in job 63442457's stdout
 PASS R-RERUNFILE nominal_a0_s800011
 PASS C-BIND nominal_a0_s800011 : nominal_a0_s800011.npz vs reference 29236f5d41cf
 FAIL R-INPUT nominal_a0_s800011 : run record not in the fetch
@@ -1618,6 +1753,7 @@ PASS R-JOB nominal_a0_s800012 : job 63442458
 PASS R-STATUS nominal_a0_s800012
 PASS R-LOG nominal_a0_s800012
 PASS R-MANIFEST nominal_a0_s800012 : RUN-s5n_pseudo-63442458-1341212
+PASS R-ANCHOR nominal_a0_s800012 : 7 digests at the anchor; 5 in job 63442458's stdout
 PASS R-RERUNFILE nominal_a0_s800012
 PASS C-BIND nominal_a0_s800012 : nominal_a0_s800012.npz vs reference bd85410392d2
 FAIL R-INPUT nominal_a0_s800012 : run record not in the fetch
@@ -1630,6 +1766,7 @@ PASS R-JOB nominal_a0_s800013 : job 63442458
 PASS R-STATUS nominal_a0_s800013
 PASS R-LOG nominal_a0_s800013
 PASS R-MANIFEST nominal_a0_s800013 : RUN-s5n_pseudo-63442458-1341213
+PASS R-ANCHOR nominal_a0_s800013 : 7 digests at the anchor; 5 in job 63442458's stdout
 PASS R-RERUNFILE nominal_a0_s800013
 PASS C-BIND nominal_a0_s800013 : nominal_a0_s800013.npz vs reference e85f42fd3035
 FAIL R-INPUT nominal_a0_s800013 : run record not in the fetch
@@ -1642,6 +1779,7 @@ PASS R-JOB nominal_a0_s800014 : job 63442459
 PASS R-STATUS nominal_a0_s800014
 PASS R-LOG nominal_a0_s800014
 PASS R-MANIFEST nominal_a0_s800014 : RUN-s5n_pseudo-63442459-1614684
+PASS R-ANCHOR nominal_a0_s800014 : 7 digests at the anchor; 5 in job 63442459's stdout
 PASS R-RERUNFILE nominal_a0_s800014
 PASS C-BIND nominal_a0_s800014 : nominal_a0_s800014.npz vs reference 0d9932623914
 FAIL R-INPUT nominal_a0_s800014 : run record not in the fetch
@@ -1654,6 +1792,7 @@ PASS R-JOB nominal_a0_s800015 : job 63442459
 PASS R-STATUS nominal_a0_s800015
 PASS R-LOG nominal_a0_s800015
 PASS R-MANIFEST nominal_a0_s800015 : RUN-s5n_pseudo-63442459-1614685
+PASS R-ANCHOR nominal_a0_s800015 : 7 digests at the anchor; 5 in job 63442459's stdout
 PASS R-RERUNFILE nominal_a0_s800015
 PASS C-BIND nominal_a0_s800015 : nominal_a0_s800015.npz vs reference 1df174373c12
 FAIL R-INPUT nominal_a0_s800015 : run record not in the fetch
@@ -1666,6 +1805,7 @@ PASS R-JOB nominal_a0_s800016 : job 63442460
 PASS R-STATUS nominal_a0_s800016
 PASS R-LOG nominal_a0_s800016
 PASS R-MANIFEST nominal_a0_s800016 : RUN-s5n_pseudo-63442460-1082895
+PASS R-ANCHOR nominal_a0_s800016 : 7 digests at the anchor; 5 in job 63442460's stdout
 PASS R-RERUNFILE nominal_a0_s800016
 PASS C-BIND nominal_a0_s800016 : nominal_a0_s800016.npz vs reference 5e2e7aee916f
 FAIL R-INPUT nominal_a0_s800016 : run record not in the fetch
@@ -1678,6 +1818,7 @@ PASS R-JOB nominal_a0_s800017 : job 63442460
 PASS R-STATUS nominal_a0_s800017
 PASS R-LOG nominal_a0_s800017
 PASS R-MANIFEST nominal_a0_s800017 : RUN-s5n_pseudo-63442460-1082894
+PASS R-ANCHOR nominal_a0_s800017 : 7 digests at the anchor; 5 in job 63442460's stdout
 PASS R-RERUNFILE nominal_a0_s800017
 PASS C-BIND nominal_a0_s800017 : nominal_a0_s800017.npz vs reference 1ca579c90141
 FAIL R-INPUT nominal_a0_s800017 : run record not in the fetch
@@ -1690,6 +1831,7 @@ PASS R-JOB nominal_a0_s800018 : job 63442461
 PASS R-STATUS nominal_a0_s800018
 PASS R-LOG nominal_a0_s800018
 PASS R-MANIFEST nominal_a0_s800018 : RUN-s5n_pseudo-63442461-1151723
+PASS R-ANCHOR nominal_a0_s800018 : 7 digests at the anchor; 5 in job 63442461's stdout
 PASS R-RERUNFILE nominal_a0_s800018
 PASS C-BIND nominal_a0_s800018 : nominal_a0_s800018.npz vs reference 92f81a4b6c9f
 FAIL R-INPUT nominal_a0_s800018 : run record not in the fetch
@@ -1702,6 +1844,7 @@ PASS R-JOB nominal_a0_s800019 : job 63442461
 PASS R-STATUS nominal_a0_s800019
 PASS R-LOG nominal_a0_s800019
 PASS R-MANIFEST nominal_a0_s800019 : RUN-s5n_pseudo-63442461-1151722
+PASS R-ANCHOR nominal_a0_s800019 : 7 digests at the anchor; 5 in job 63442461's stdout
 PASS R-RERUNFILE nominal_a0_s800019
 PASS C-BIND nominal_a0_s800019 : nominal_a0_s800019.npz vs reference d4b71e8239bc
 FAIL R-INPUT nominal_a0_s800019 : run record not in the fetch
@@ -1714,6 +1857,7 @@ PASS R-JOB nominal_a0_s800020 : job 63442462
 PASS R-STATUS nominal_a0_s800020
 PASS R-LOG nominal_a0_s800020
 PASS R-MANIFEST nominal_a0_s800020 : RUN-s5n_pseudo-63442462-2211944
+PASS R-ANCHOR nominal_a0_s800020 : 7 digests at the anchor; 5 in job 63442462's stdout
 PASS R-RERUNFILE nominal_a0_s800020
 PASS C-BIND nominal_a0_s800020 : nominal_a0_s800020.npz vs reference e64ad9398819
 FAIL R-INPUT nominal_a0_s800020 : run record not in the fetch
@@ -1726,6 +1870,7 @@ PASS R-JOB nominal_a0_s800021 : job 63442462
 PASS R-STATUS nominal_a0_s800021
 PASS R-LOG nominal_a0_s800021
 PASS R-MANIFEST nominal_a0_s800021 : RUN-s5n_pseudo-63442462-2211937
+PASS R-ANCHOR nominal_a0_s800021 : 7 digests at the anchor; 5 in job 63442462's stdout
 PASS R-RERUNFILE nominal_a0_s800021
 PASS C-BIND nominal_a0_s800021 : nominal_a0_s800021.npz vs reference e78b0900184a
 FAIL R-INPUT nominal_a0_s800021 : run record not in the fetch
@@ -1738,6 +1883,7 @@ PASS R-JOB nominal_a0_s800022 : job 63442463
 PASS R-STATUS nominal_a0_s800022
 PASS R-LOG nominal_a0_s800022
 PASS R-MANIFEST nominal_a0_s800022 : RUN-s5n_pseudo-63442463-1054479
+PASS R-ANCHOR nominal_a0_s800022 : 7 digests at the anchor; 5 in job 63442463's stdout
 PASS R-RERUNFILE nominal_a0_s800022
 PASS C-BIND nominal_a0_s800022 : nominal_a0_s800022.npz vs reference 103a0b6d3489
 FAIL R-INPUT nominal_a0_s800022 : run record not in the fetch
@@ -1750,6 +1896,7 @@ PASS R-JOB nominal_a0_s800023 : job 63442463
 PASS R-STATUS nominal_a0_s800023
 PASS R-LOG nominal_a0_s800023
 PASS R-MANIFEST nominal_a0_s800023 : RUN-s5n_pseudo-63442463-1054480
+PASS R-ANCHOR nominal_a0_s800023 : 7 digests at the anchor; 5 in job 63442463's stdout
 PASS R-RERUNFILE nominal_a0_s800023
 PASS C-BIND nominal_a0_s800023 : nominal_a0_s800023.npz vs reference f4905a9d3842
 FAIL R-INPUT nominal_a0_s800023 : run record not in the fetch
@@ -1762,6 +1909,7 @@ PASS R-JOB nominal_a0_s800024 : job 63442465
 PASS R-STATUS nominal_a0_s800024
 PASS R-LOG nominal_a0_s800024
 PASS R-MANIFEST nominal_a0_s800024 : RUN-s5n_pseudo-63442465-1011046
+PASS R-ANCHOR nominal_a0_s800024 : 7 digests at the anchor; 5 in job 63442465's stdout
 PASS R-RERUNFILE nominal_a0_s800024
 PASS C-BIND nominal_a0_s800024 : nominal_a0_s800024.npz vs reference 5fc2a6129c13
 FAIL R-INPUT nominal_a0_s800024 : run record not in the fetch
@@ -1774,6 +1922,7 @@ PASS R-JOB nominal_a0_s800025 : job 63442465
 PASS R-STATUS nominal_a0_s800025
 PASS R-LOG nominal_a0_s800025
 PASS R-MANIFEST nominal_a0_s800025 : RUN-s5n_pseudo-63442465-1011052
+PASS R-ANCHOR nominal_a0_s800025 : 7 digests at the anchor; 5 in job 63442465's stdout
 PASS R-RERUNFILE nominal_a0_s800025
 PASS C-BIND nominal_a0_s800025 : nominal_a0_s800025.npz vs reference 6b5b5e2ce3ca
 FAIL R-INPUT nominal_a0_s800025 : run record not in the fetch
@@ -1786,6 +1935,7 @@ PASS R-JOB nominal_a0_s800026 : job 63442466
 PASS R-STATUS nominal_a0_s800026
 PASS R-LOG nominal_a0_s800026
 PASS R-MANIFEST nominal_a0_s800026 : RUN-s5n_pseudo-63442466-1011038
+PASS R-ANCHOR nominal_a0_s800026 : 7 digests at the anchor; 5 in job 63442466's stdout
 PASS R-RERUNFILE nominal_a0_s800026
 PASS C-BIND nominal_a0_s800026 : nominal_a0_s800026.npz vs reference 88b02bc985b2
 FAIL R-INPUT nominal_a0_s800026 : run record not in the fetch
@@ -1798,6 +1948,7 @@ PASS R-JOB nominal_a0_s800027 : job 63442466
 PASS R-STATUS nominal_a0_s800027
 PASS R-LOG nominal_a0_s800027
 PASS R-MANIFEST nominal_a0_s800027 : RUN-s5n_pseudo-63442466-1011037
+PASS R-ANCHOR nominal_a0_s800027 : 7 digests at the anchor; 5 in job 63442466's stdout
 PASS R-RERUNFILE nominal_a0_s800027
 PASS C-BIND nominal_a0_s800027 : nominal_a0_s800027.npz vs reference 7db7c135821f
 FAIL R-INPUT nominal_a0_s800027 : run record not in the fetch
@@ -1810,6 +1961,7 @@ PASS R-JOB nominal_a0_s800028 : job 63442467
 PASS R-STATUS nominal_a0_s800028
 PASS R-LOG nominal_a0_s800028
 PASS R-MANIFEST nominal_a0_s800028 : RUN-s5n_pseudo-63442467-1027431
+PASS R-ANCHOR nominal_a0_s800028 : 7 digests at the anchor; 5 in job 63442467's stdout
 PASS R-RERUNFILE nominal_a0_s800028
 PASS C-BIND nominal_a0_s800028 : nominal_a0_s800028.npz vs reference 7a693432b2c2
 FAIL R-INPUT nominal_a0_s800028 : run record not in the fetch
@@ -1822,6 +1974,7 @@ PASS R-JOB nominal_a0_s800029 : job 63442467
 PASS R-STATUS nominal_a0_s800029
 PASS R-LOG nominal_a0_s800029
 PASS R-MANIFEST nominal_a0_s800029 : RUN-s5n_pseudo-63442467-1027430
+PASS R-ANCHOR nominal_a0_s800029 : 7 digests at the anchor; 5 in job 63442467's stdout
 PASS R-RERUNFILE nominal_a0_s800029
 PASS C-BIND nominal_a0_s800029 : nominal_a0_s800029.npz vs reference 199d6252276f
 FAIL R-INPUT nominal_a0_s800029 : run record not in the fetch
@@ -1834,6 +1987,7 @@ PASS R-JOB nominal_a0_s800030 : job 63442468
 PASS R-STATUS nominal_a0_s800030
 PASS R-LOG nominal_a0_s800030
 PASS R-MANIFEST nominal_a0_s800030 : RUN-s5n_pseudo-63442468-997585
+PASS R-ANCHOR nominal_a0_s800030 : 7 digests at the anchor; 5 in job 63442468's stdout
 PASS R-RERUNFILE nominal_a0_s800030
 PASS C-BIND nominal_a0_s800030 : nominal_a0_s800030.npz vs reference af5df6d9f091
 FAIL R-INPUT nominal_a0_s800030 : run record not in the fetch
@@ -1846,6 +2000,7 @@ PASS R-JOB nominal_a0_s800031 : job 63442468
 PASS R-STATUS nominal_a0_s800031
 PASS R-LOG nominal_a0_s800031
 PASS R-MANIFEST nominal_a0_s800031 : RUN-s5n_pseudo-63442468-997586
+PASS R-ANCHOR nominal_a0_s800031 : 7 digests at the anchor; 5 in job 63442468's stdout
 PASS R-RERUNFILE nominal_a0_s800031
 PASS C-BIND nominal_a0_s800031 : nominal_a0_s800031.npz vs reference 4b494c1c8bda
 FAIL R-INPUT nominal_a0_s800031 : run record not in the fetch
@@ -1858,6 +2013,7 @@ PASS R-JOB nominal_a0_s800032 : job 63442469
 PASS R-STATUS nominal_a0_s800032
 PASS R-LOG nominal_a0_s800032
 PASS R-MANIFEST nominal_a0_s800032 : RUN-s5n_pseudo-63442469-1014595
+PASS R-ANCHOR nominal_a0_s800032 : 7 digests at the anchor; 5 in job 63442469's stdout
 PASS R-RERUNFILE nominal_a0_s800032
 PASS C-BIND nominal_a0_s800032 : nominal_a0_s800032.npz vs reference c2ad2bcfa3a5
 FAIL R-INPUT nominal_a0_s800032 : run record not in the fetch
@@ -1870,6 +2026,7 @@ PASS R-JOB nominal_a0_s800033 : job 63442469
 PASS R-STATUS nominal_a0_s800033
 PASS R-LOG nominal_a0_s800033
 PASS R-MANIFEST nominal_a0_s800033 : RUN-s5n_pseudo-63442469-1014594
+PASS R-ANCHOR nominal_a0_s800033 : 7 digests at the anchor; 5 in job 63442469's stdout
 PASS R-RERUNFILE nominal_a0_s800033
 PASS C-BIND nominal_a0_s800033 : nominal_a0_s800033.npz vs reference 05b797b3478a
 FAIL R-INPUT nominal_a0_s800033 : run record not in the fetch
@@ -1882,6 +2039,7 @@ PASS R-JOB nominal_a0_s800034 : job 63442470
 PASS R-STATUS nominal_a0_s800034
 PASS R-LOG nominal_a0_s800034
 PASS R-MANIFEST nominal_a0_s800034 : RUN-s5n_pseudo-63442470-945114
+PASS R-ANCHOR nominal_a0_s800034 : 7 digests at the anchor; 5 in job 63442470's stdout
 PASS R-RERUNFILE nominal_a0_s800034
 PASS C-BIND nominal_a0_s800034 : nominal_a0_s800034.npz vs reference f449841d9e12
 FAIL R-INPUT nominal_a0_s800034 : run record not in the fetch
@@ -1894,6 +2052,7 @@ PASS R-JOB nominal_a0_s800035 : job 63442470
 PASS R-STATUS nominal_a0_s800035
 PASS R-LOG nominal_a0_s800035
 PASS R-MANIFEST nominal_a0_s800035 : RUN-s5n_pseudo-63442470-945113
+PASS R-ANCHOR nominal_a0_s800035 : 7 digests at the anchor; 5 in job 63442470's stdout
 PASS R-RERUNFILE nominal_a0_s800035
 PASS C-BIND nominal_a0_s800035 : nominal_a0_s800035.npz vs reference 2d19531928d1
 FAIL R-INPUT nominal_a0_s800035 : run record not in the fetch
@@ -1906,6 +2065,7 @@ PASS R-JOB nominal_a0_s800036 : job 63442471
 PASS R-STATUS nominal_a0_s800036
 PASS R-LOG nominal_a0_s800036
 PASS R-MANIFEST nominal_a0_s800036 : RUN-s5n_pseudo-63442471-977482
+PASS R-ANCHOR nominal_a0_s800036 : 7 digests at the anchor; 5 in job 63442471's stdout
 PASS R-RERUNFILE nominal_a0_s800036
 PASS C-BIND nominal_a0_s800036 : nominal_a0_s800036.npz vs reference b60379f75131
 FAIL R-INPUT nominal_a0_s800036 : run record not in the fetch
@@ -1918,6 +2078,7 @@ PASS R-JOB nominal_a0_s800037 : job 63442471
 PASS R-STATUS nominal_a0_s800037
 PASS R-LOG nominal_a0_s800037
 PASS R-MANIFEST nominal_a0_s800037 : RUN-s5n_pseudo-63442471-977481
+PASS R-ANCHOR nominal_a0_s800037 : 7 digests at the anchor; 5 in job 63442471's stdout
 PASS R-RERUNFILE nominal_a0_s800037
 PASS C-BIND nominal_a0_s800037 : nominal_a0_s800037.npz vs reference f3b5c07ea128
 FAIL R-INPUT nominal_a0_s800037 : run record not in the fetch
@@ -1930,6 +2091,7 @@ PASS R-JOB nominal_a0_s800038 : job 63442472
 PASS R-STATUS nominal_a0_s800038
 PASS R-LOG nominal_a0_s800038
 PASS R-MANIFEST nominal_a0_s800038 : RUN-s5n_pseudo-63442472-1163257
+PASS R-ANCHOR nominal_a0_s800038 : 7 digests at the anchor; 5 in job 63442472's stdout
 PASS R-RERUNFILE nominal_a0_s800038
 PASS C-BIND nominal_a0_s800038 : nominal_a0_s800038.npz vs reference 3add44508bad
 FAIL R-INPUT nominal_a0_s800038 : run record not in the fetch
@@ -1942,6 +2104,7 @@ PASS R-JOB nominal_a0_s800039 : job 63442472
 PASS R-STATUS nominal_a0_s800039
 PASS R-LOG nominal_a0_s800039
 PASS R-MANIFEST nominal_a0_s800039 : RUN-s5n_pseudo-63442472-1163258
+PASS R-ANCHOR nominal_a0_s800039 : 7 digests at the anchor; 5 in job 63442472's stdout
 PASS R-RERUNFILE nominal_a0_s800039
 PASS C-BIND nominal_a0_s800039 : nominal_a0_s800039.npz vs reference e88289b5af40
 FAIL R-INPUT nominal_a0_s800039 : run record not in the fetch
@@ -1954,6 +2117,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802000 : job 63442473
 PASS R-STATUS q3_given_eavail_w_a0.3_s802000
 PASS R-LOG q3_given_eavail_w_a0.3_s802000
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802000 : RUN-s5n_pseudo-63442473-1186711
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802000 : 7 digests at the anchor; 5 in job 63442473's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802000
 PASS C-BIND q3_given_eavail_w_a0.3_s802000 : q3_given_eavail_w_a0.3_s802000.npz vs reference 9ad0cdc0462b
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802000 : run record not in the fetch
@@ -1966,6 +2130,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802001 : job 63442473
 PASS R-STATUS q3_given_eavail_w_a0.3_s802001
 PASS R-LOG q3_given_eavail_w_a0.3_s802001
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802001 : RUN-s5n_pseudo-63442473-1186710
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802001 : 7 digests at the anchor; 5 in job 63442473's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802001
 PASS C-BIND q3_given_eavail_w_a0.3_s802001 : q3_given_eavail_w_a0.3_s802001.npz vs reference 6b48f8a6e644
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802001 : run record not in the fetch
@@ -1978,6 +2143,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802002 : job 63442475
 PASS R-STATUS q3_given_eavail_w_a0.3_s802002
 PASS R-LOG q3_given_eavail_w_a0.3_s802002
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802002 : RUN-s5n_pseudo-63442475-409129
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802002 : 7 digests at the anchor; 5 in job 63442475's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802002
 PASS C-BIND q3_given_eavail_w_a0.3_s802002 : q3_given_eavail_w_a0.3_s802002.npz vs reference d937c196c9d4
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802002 : run record not in the fetch
@@ -1990,6 +2156,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802003 : job 63442475
 PASS R-STATUS q3_given_eavail_w_a0.3_s802003
 PASS R-LOG q3_given_eavail_w_a0.3_s802003
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802003 : RUN-s5n_pseudo-63442475-409130
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802003 : 7 digests at the anchor; 5 in job 63442475's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802003
 PASS C-BIND q3_given_eavail_w_a0.3_s802003 : q3_given_eavail_w_a0.3_s802003.npz vs reference 78a44a1ba4f0
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802003 : run record not in the fetch
@@ -2002,6 +2169,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802004 : job 63442477
 PASS R-STATUS q3_given_eavail_w_a0.3_s802004
 PASS R-LOG q3_given_eavail_w_a0.3_s802004
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802004 : RUN-s5n_pseudo-63442477-376948
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802004 : 7 digests at the anchor; 5 in job 63442477's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802004
 PASS C-BIND q3_given_eavail_w_a0.3_s802004 : q3_given_eavail_w_a0.3_s802004.npz vs reference ceaa8957bcb1
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802004 : run record not in the fetch
@@ -2014,6 +2182,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802005 : job 63442477
 PASS R-STATUS q3_given_eavail_w_a0.3_s802005
 PASS R-LOG q3_given_eavail_w_a0.3_s802005
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802005 : RUN-s5n_pseudo-63442477-376949
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802005 : 7 digests at the anchor; 5 in job 63442477's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802005
 PASS C-BIND q3_given_eavail_w_a0.3_s802005 : q3_given_eavail_w_a0.3_s802005.npz vs reference 2cc3774d828d
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802005 : run record not in the fetch
@@ -2026,6 +2195,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802006 : job 63442478
 PASS R-STATUS q3_given_eavail_w_a0.3_s802006
 PASS R-LOG q3_given_eavail_w_a0.3_s802006
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802006 : RUN-s5n_pseudo-63442478-1140632
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802006 : 7 digests at the anchor; 5 in job 63442478's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802006
 PASS C-BIND q3_given_eavail_w_a0.3_s802006 : q3_given_eavail_w_a0.3_s802006.npz vs reference 3caa51bbb7b1
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802006 : run record not in the fetch
@@ -2038,6 +2208,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802007 : job 63442478
 PASS R-STATUS q3_given_eavail_w_a0.3_s802007
 PASS R-LOG q3_given_eavail_w_a0.3_s802007
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802007 : RUN-s5n_pseudo-63442478-1140633
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802007 : 7 digests at the anchor; 5 in job 63442478's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802007
 PASS C-BIND q3_given_eavail_w_a0.3_s802007 : q3_given_eavail_w_a0.3_s802007.npz vs reference 6b7247252f7f
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802007 : run record not in the fetch
@@ -2050,6 +2221,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802008 : job 63442479
 PASS R-STATUS q3_given_eavail_w_a0.3_s802008
 PASS R-LOG q3_given_eavail_w_a0.3_s802008
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802008 : RUN-s5n_pseudo-63442479-339784
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802008 : 7 digests at the anchor; 5 in job 63442479's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802008
 PASS C-BIND q3_given_eavail_w_a0.3_s802008 : q3_given_eavail_w_a0.3_s802008.npz vs reference d171da047241
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802008 : run record not in the fetch
@@ -2062,6 +2234,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802009 : job 63442479
 PASS R-STATUS q3_given_eavail_w_a0.3_s802009
 PASS R-LOG q3_given_eavail_w_a0.3_s802009
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802009 : RUN-s5n_pseudo-63442479-339785
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802009 : 7 digests at the anchor; 5 in job 63442479's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802009
 PASS C-BIND q3_given_eavail_w_a0.3_s802009 : q3_given_eavail_w_a0.3_s802009.npz vs reference d4607768d0f3
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802009 : run record not in the fetch
@@ -2074,6 +2247,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802010 : job 63442480
 PASS R-STATUS q3_given_eavail_w_a0.3_s802010
 PASS R-LOG q3_given_eavail_w_a0.3_s802010
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802010 : RUN-s5n_pseudo-63442480-1328278
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802010 : 7 digests at the anchor; 5 in job 63442480's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802010
 PASS C-BIND q3_given_eavail_w_a0.3_s802010 : q3_given_eavail_w_a0.3_s802010.npz vs reference e39c88369092
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802010 : run record not in the fetch
@@ -2086,6 +2260,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802011 : job 63442480
 PASS R-STATUS q3_given_eavail_w_a0.3_s802011
 PASS R-LOG q3_given_eavail_w_a0.3_s802011
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802011 : RUN-s5n_pseudo-63442480-1328277
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802011 : 7 digests at the anchor; 5 in job 63442480's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802011
 PASS C-BIND q3_given_eavail_w_a0.3_s802011 : q3_given_eavail_w_a0.3_s802011.npz vs reference 0150a1a6b008
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802011 : run record not in the fetch
@@ -2098,6 +2273,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802012 : job 63442481
 PASS R-STATUS q3_given_eavail_w_a0.3_s802012
 PASS R-LOG q3_given_eavail_w_a0.3_s802012
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802012 : RUN-s5n_pseudo-63442481-1070392
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802012 : 7 digests at the anchor; 5 in job 63442481's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802012
 PASS C-BIND q3_given_eavail_w_a0.3_s802012 : q3_given_eavail_w_a0.3_s802012.npz vs reference a456457689c7
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802012 : run record not in the fetch
@@ -2110,6 +2286,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802013 : job 63442481
 PASS R-STATUS q3_given_eavail_w_a0.3_s802013
 PASS R-LOG q3_given_eavail_w_a0.3_s802013
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802013 : RUN-s5n_pseudo-63442481-1070391
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802013 : 7 digests at the anchor; 5 in job 63442481's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802013
 PASS C-BIND q3_given_eavail_w_a0.3_s802013 : q3_given_eavail_w_a0.3_s802013.npz vs reference 3be0da9b87ff
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802013 : run record not in the fetch
@@ -2122,6 +2299,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802014 : job 63442482
 PASS R-STATUS q3_given_eavail_w_a0.3_s802014
 PASS R-LOG q3_given_eavail_w_a0.3_s802014
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802014 : RUN-s5n_pseudo-63442482-1222381
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802014 : 7 digests at the anchor; 5 in job 63442482's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802014
 PASS C-BIND q3_given_eavail_w_a0.3_s802014 : q3_given_eavail_w_a0.3_s802014.npz vs reference d16dc1a55693
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802014 : run record not in the fetch
@@ -2134,6 +2312,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802015 : job 63442482
 PASS R-STATUS q3_given_eavail_w_a0.3_s802015
 PASS R-LOG q3_given_eavail_w_a0.3_s802015
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802015 : RUN-s5n_pseudo-63442482-1222375
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802015 : 7 digests at the anchor; 5 in job 63442482's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802015
 PASS C-BIND q3_given_eavail_w_a0.3_s802015 : q3_given_eavail_w_a0.3_s802015.npz vs reference fb99424a7aae
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802015 : run record not in the fetch
@@ -2146,6 +2325,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802016 : job 63442483
 PASS R-STATUS q3_given_eavail_w_a0.3_s802016
 PASS R-LOG q3_given_eavail_w_a0.3_s802016
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802016 : RUN-s5n_pseudo-63442483-1184443
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802016 : 7 digests at the anchor; 5 in job 63442483's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802016
 PASS C-BIND q3_given_eavail_w_a0.3_s802016 : q3_given_eavail_w_a0.3_s802016.npz vs reference d746d87b6d32
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802016 : run record not in the fetch
@@ -2158,6 +2338,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802017 : job 63442483
 PASS R-STATUS q3_given_eavail_w_a0.3_s802017
 PASS R-LOG q3_given_eavail_w_a0.3_s802017
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802017 : RUN-s5n_pseudo-63442483-1184442
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802017 : 7 digests at the anchor; 5 in job 63442483's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802017
 PASS C-BIND q3_given_eavail_w_a0.3_s802017 : q3_given_eavail_w_a0.3_s802017.npz vs reference d8d34b4369c3
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802017 : run record not in the fetch
@@ -2170,6 +2351,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802018 : job 63442484
 PASS R-STATUS q3_given_eavail_w_a0.3_s802018
 PASS R-LOG q3_given_eavail_w_a0.3_s802018
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802018 : RUN-s5n_pseudo-63442484-1250781
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802018 : 7 digests at the anchor; 5 in job 63442484's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802018
 PASS C-BIND q3_given_eavail_w_a0.3_s802018 : q3_given_eavail_w_a0.3_s802018.npz vs reference a82d5763087f
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802018 : run record not in the fetch
@@ -2182,6 +2364,7 @@ PASS R-JOB q3_given_eavail_w_a0.3_s802019 : job 63442484
 PASS R-STATUS q3_given_eavail_w_a0.3_s802019
 PASS R-LOG q3_given_eavail_w_a0.3_s802019
 PASS R-MANIFEST q3_given_eavail_w_a0.3_s802019 : RUN-s5n_pseudo-63442484-1250780
+PASS R-ANCHOR q3_given_eavail_w_a0.3_s802019 : 7 digests at the anchor; 5 in job 63442484's stdout
 PASS R-RERUNFILE q3_given_eavail_w_a0.3_s802019
 PASS C-BIND q3_given_eavail_w_a0.3_s802019 : q3_given_eavail_w_a0.3_s802019.npz vs reference 0a1efea9e4fd
 FAIL R-INPUT q3_given_eavail_w_a0.3_s802019 : run record not in the fetch
@@ -2194,6 +2377,7 @@ PASS R-JOB ratio_nd_a1_s804000 : job 63442485
 PASS R-STATUS ratio_nd_a1_s804000
 PASS R-LOG ratio_nd_a1_s804000
 PASS R-MANIFEST ratio_nd_a1_s804000 : RUN-s5n_pseudo-63442485-1109142
+PASS R-ANCHOR ratio_nd_a1_s804000 : 7 digests at the anchor; 5 in job 63442485's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804000
 PASS C-BIND ratio_nd_a1_s804000 : ratio_nd_a1_s804000.npz vs reference 67395302bd89
 FAIL R-INPUT ratio_nd_a1_s804000 : run record not in the fetch
@@ -2206,6 +2390,7 @@ PASS R-JOB ratio_nd_a1_s804001 : job 63442485
 PASS R-STATUS ratio_nd_a1_s804001
 PASS R-LOG ratio_nd_a1_s804001
 PASS R-MANIFEST ratio_nd_a1_s804001 : RUN-s5n_pseudo-63442485-1109141
+PASS R-ANCHOR ratio_nd_a1_s804001 : 7 digests at the anchor; 5 in job 63442485's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804001
 PASS C-BIND ratio_nd_a1_s804001 : ratio_nd_a1_s804001.npz vs reference 92743437873f
 FAIL R-INPUT ratio_nd_a1_s804001 : run record not in the fetch
@@ -2218,6 +2403,7 @@ PASS R-JOB ratio_nd_a1_s804002 : job 63442486
 PASS R-STATUS ratio_nd_a1_s804002
 PASS R-LOG ratio_nd_a1_s804002
 PASS R-MANIFEST ratio_nd_a1_s804002 : RUN-s5n_pseudo-63442486-1349518
+PASS R-ANCHOR ratio_nd_a1_s804002 : 7 digests at the anchor; 5 in job 63442486's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804002
 PASS C-BIND ratio_nd_a1_s804002 : ratio_nd_a1_s804002.npz vs reference 41827a7f6143
 FAIL R-INPUT ratio_nd_a1_s804002 : run record not in the fetch
@@ -2230,6 +2416,7 @@ PASS R-JOB ratio_nd_a1_s804003 : job 63442486
 PASS R-STATUS ratio_nd_a1_s804003
 PASS R-LOG ratio_nd_a1_s804003
 PASS R-MANIFEST ratio_nd_a1_s804003 : RUN-s5n_pseudo-63442486-1349512
+PASS R-ANCHOR ratio_nd_a1_s804003 : 7 digests at the anchor; 5 in job 63442486's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804003
 PASS C-BIND ratio_nd_a1_s804003 : ratio_nd_a1_s804003.npz vs reference d9adf68b58b1
 FAIL R-INPUT ratio_nd_a1_s804003 : run record not in the fetch
@@ -2242,6 +2429,7 @@ PASS R-JOB ratio_nd_a1_s804004 : job 63442487
 PASS R-STATUS ratio_nd_a1_s804004
 PASS R-LOG ratio_nd_a1_s804004
 PASS R-MANIFEST ratio_nd_a1_s804004 : RUN-s5n_pseudo-63442487-1364446
+PASS R-ANCHOR ratio_nd_a1_s804004 : 7 digests at the anchor; 5 in job 63442487's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804004
 PASS C-BIND ratio_nd_a1_s804004 : ratio_nd_a1_s804004.npz vs reference 1a4138772185
 FAIL R-INPUT ratio_nd_a1_s804004 : run record not in the fetch
@@ -2254,6 +2442,7 @@ PASS R-JOB ratio_nd_a1_s804005 : job 63442487
 PASS R-STATUS ratio_nd_a1_s804005
 PASS R-LOG ratio_nd_a1_s804005
 PASS R-MANIFEST ratio_nd_a1_s804005 : RUN-s5n_pseudo-63442487-1364447
+PASS R-ANCHOR ratio_nd_a1_s804005 : 7 digests at the anchor; 5 in job 63442487's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804005
 PASS C-BIND ratio_nd_a1_s804005 : ratio_nd_a1_s804005.npz vs reference 5843e5c76b02
 FAIL R-INPUT ratio_nd_a1_s804005 : run record not in the fetch
@@ -2266,6 +2455,7 @@ PASS R-JOB ratio_nd_a1_s804006 : job 63442488
 PASS R-STATUS ratio_nd_a1_s804006
 PASS R-LOG ratio_nd_a1_s804006
 PASS R-MANIFEST ratio_nd_a1_s804006 : RUN-s5n_pseudo-63442488-286639
+PASS R-ANCHOR ratio_nd_a1_s804006 : 7 digests at the anchor; 5 in job 63442488's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804006
 PASS C-BIND ratio_nd_a1_s804006 : ratio_nd_a1_s804006.npz vs reference 90ad68523e7d
 FAIL R-INPUT ratio_nd_a1_s804006 : run record not in the fetch
@@ -2278,6 +2468,7 @@ PASS R-JOB ratio_nd_a1_s804007 : job 63442488
 PASS R-STATUS ratio_nd_a1_s804007
 PASS R-LOG ratio_nd_a1_s804007
 PASS R-MANIFEST ratio_nd_a1_s804007 : RUN-s5n_pseudo-63442488-286640
+PASS R-ANCHOR ratio_nd_a1_s804007 : 7 digests at the anchor; 5 in job 63442488's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804007
 PASS C-BIND ratio_nd_a1_s804007 : ratio_nd_a1_s804007.npz vs reference 97a49bc0e5b4
 FAIL R-INPUT ratio_nd_a1_s804007 : run record not in the fetch
@@ -2290,6 +2481,7 @@ PASS R-JOB ratio_nd_a1_s804008 : job 63442489
 PASS R-STATUS ratio_nd_a1_s804008
 PASS R-LOG ratio_nd_a1_s804008
 PASS R-MANIFEST ratio_nd_a1_s804008 : RUN-s5n_pseudo-63442489-1447788
+PASS R-ANCHOR ratio_nd_a1_s804008 : 7 digests at the anchor; 5 in job 63442489's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804008
 PASS C-BIND ratio_nd_a1_s804008 : ratio_nd_a1_s804008.npz vs reference b6573effbc91
 FAIL R-INPUT ratio_nd_a1_s804008 : run record not in the fetch
@@ -2302,6 +2494,7 @@ PASS R-JOB ratio_nd_a1_s804009 : job 63442489
 PASS R-STATUS ratio_nd_a1_s804009
 PASS R-LOG ratio_nd_a1_s804009
 PASS R-MANIFEST ratio_nd_a1_s804009 : RUN-s5n_pseudo-63442489-1447795
+PASS R-ANCHOR ratio_nd_a1_s804009 : 7 digests at the anchor; 5 in job 63442489's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804009
 PASS C-BIND ratio_nd_a1_s804009 : ratio_nd_a1_s804009.npz vs reference d7ce0bee927d
 FAIL R-INPUT ratio_nd_a1_s804009 : run record not in the fetch
@@ -2314,6 +2507,7 @@ PASS R-JOB ratio_nd_a1_s804010 : job 63442490
 PASS R-STATUS ratio_nd_a1_s804010
 PASS R-LOG ratio_nd_a1_s804010
 PASS R-MANIFEST ratio_nd_a1_s804010 : RUN-s5n_pseudo-63442490-1317785
+PASS R-ANCHOR ratio_nd_a1_s804010 : 7 digests at the anchor; 5 in job 63442490's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804010
 PASS C-BIND ratio_nd_a1_s804010 : ratio_nd_a1_s804010.npz vs reference 420d1ef0088d
 FAIL R-INPUT ratio_nd_a1_s804010 : run record not in the fetch
@@ -2326,6 +2520,7 @@ PASS R-JOB ratio_nd_a1_s804011 : job 63442490
 PASS R-STATUS ratio_nd_a1_s804011
 PASS R-LOG ratio_nd_a1_s804011
 PASS R-MANIFEST ratio_nd_a1_s804011 : RUN-s5n_pseudo-63442490-1317786
+PASS R-ANCHOR ratio_nd_a1_s804011 : 7 digests at the anchor; 5 in job 63442490's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804011
 PASS C-BIND ratio_nd_a1_s804011 : ratio_nd_a1_s804011.npz vs reference 152d104432e6
 FAIL R-INPUT ratio_nd_a1_s804011 : run record not in the fetch
@@ -2338,6 +2533,7 @@ PASS R-JOB ratio_nd_a1_s804012 : job 63442491
 PASS R-STATUS ratio_nd_a1_s804012
 PASS R-LOG ratio_nd_a1_s804012
 PASS R-MANIFEST ratio_nd_a1_s804012 : RUN-s5n_pseudo-63442491-1257193
+PASS R-ANCHOR ratio_nd_a1_s804012 : 7 digests at the anchor; 5 in job 63442491's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804012
 PASS C-BIND ratio_nd_a1_s804012 : ratio_nd_a1_s804012.npz vs reference 46df04ba7227
 FAIL R-INPUT ratio_nd_a1_s804012 : run record not in the fetch
@@ -2350,6 +2546,7 @@ PASS R-JOB ratio_nd_a1_s804013 : job 63442491
 PASS R-STATUS ratio_nd_a1_s804013
 PASS R-LOG ratio_nd_a1_s804013
 PASS R-MANIFEST ratio_nd_a1_s804013 : RUN-s5n_pseudo-63442491-1257194
+PASS R-ANCHOR ratio_nd_a1_s804013 : 7 digests at the anchor; 5 in job 63442491's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804013
 PASS C-BIND ratio_nd_a1_s804013 : ratio_nd_a1_s804013.npz vs reference 67ca244a8659
 FAIL R-INPUT ratio_nd_a1_s804013 : run record not in the fetch
@@ -2362,6 +2559,7 @@ PASS R-JOB ratio_nd_a1_s804014 : job 63442492
 PASS R-STATUS ratio_nd_a1_s804014
 PASS R-LOG ratio_nd_a1_s804014
 PASS R-MANIFEST ratio_nd_a1_s804014 : RUN-s5n_pseudo-63442492-1278189
+PASS R-ANCHOR ratio_nd_a1_s804014 : 7 digests at the anchor; 5 in job 63442492's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804014
 PASS C-BIND ratio_nd_a1_s804014 : ratio_nd_a1_s804014.npz vs reference cd1f75134da7
 FAIL R-INPUT ratio_nd_a1_s804014 : run record not in the fetch
@@ -2374,6 +2572,7 @@ PASS R-JOB ratio_nd_a1_s804015 : job 63442492
 PASS R-STATUS ratio_nd_a1_s804015
 PASS R-LOG ratio_nd_a1_s804015
 PASS R-MANIFEST ratio_nd_a1_s804015 : RUN-s5n_pseudo-63442492-1278188
+PASS R-ANCHOR ratio_nd_a1_s804015 : 7 digests at the anchor; 5 in job 63442492's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804015
 PASS C-BIND ratio_nd_a1_s804015 : ratio_nd_a1_s804015.npz vs reference effb56175633
 FAIL R-INPUT ratio_nd_a1_s804015 : run record not in the fetch
@@ -2386,6 +2585,7 @@ PASS R-JOB ratio_nd_a1_s804016 : job 63442493
 PASS R-STATUS ratio_nd_a1_s804016
 PASS R-LOG ratio_nd_a1_s804016
 PASS R-MANIFEST ratio_nd_a1_s804016 : RUN-s5n_pseudo-63442493-1170803
+PASS R-ANCHOR ratio_nd_a1_s804016 : 7 digests at the anchor; 5 in job 63442493's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804016
 PASS C-BIND ratio_nd_a1_s804016 : ratio_nd_a1_s804016.npz vs reference 980e9c9b3142
 FAIL R-INPUT ratio_nd_a1_s804016 : run record not in the fetch
@@ -2398,6 +2598,7 @@ PASS R-JOB ratio_nd_a1_s804017 : job 63442493
 PASS R-STATUS ratio_nd_a1_s804017
 PASS R-LOG ratio_nd_a1_s804017
 PASS R-MANIFEST ratio_nd_a1_s804017 : RUN-s5n_pseudo-63442493-1170804
+PASS R-ANCHOR ratio_nd_a1_s804017 : 7 digests at the anchor; 5 in job 63442493's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804017
 PASS C-BIND ratio_nd_a1_s804017 : ratio_nd_a1_s804017.npz vs reference f4da859c7b79
 FAIL R-INPUT ratio_nd_a1_s804017 : run record not in the fetch
@@ -2410,6 +2611,7 @@ PASS R-JOB ratio_nd_a1_s804018 : job 63442495
 PASS R-STATUS ratio_nd_a1_s804018
 PASS R-LOG ratio_nd_a1_s804018
 PASS R-MANIFEST ratio_nd_a1_s804018 : RUN-s5n_pseudo-63442495-1002757
+PASS R-ANCHOR ratio_nd_a1_s804018 : 7 digests at the anchor; 5 in job 63442495's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804018
 PASS C-BIND ratio_nd_a1_s804018 : ratio_nd_a1_s804018.npz vs reference e28e966a4728
 FAIL R-INPUT ratio_nd_a1_s804018 : run record not in the fetch
@@ -2422,6 +2624,7 @@ PASS R-JOB ratio_nd_a1_s804019 : job 63442495
 PASS R-STATUS ratio_nd_a1_s804019
 PASS R-LOG ratio_nd_a1_s804019
 PASS R-MANIFEST ratio_nd_a1_s804019 : RUN-s5n_pseudo-63442495-1002756
+PASS R-ANCHOR ratio_nd_a1_s804019 : 7 digests at the anchor; 5 in job 63442495's stdout
 PASS R-RERUNFILE ratio_nd_a1_s804019
 PASS C-BIND ratio_nd_a1_s804019 : ratio_nd_a1_s804019.npz vs reference a6382bfb773d
 FAIL R-INPUT ratio_nd_a1_s804019 : run record not in the fetch
@@ -2434,6 +2637,7 @@ PASS R-JOB ratio_nd_a1_s805000 : job 63442496
 PASS R-STATUS ratio_nd_a1_s805000
 PASS R-LOG ratio_nd_a1_s805000
 PASS R-MANIFEST ratio_nd_a1_s805000 : RUN-s5n_pseudo-63442496-1012161
+PASS R-ANCHOR ratio_nd_a1_s805000 : 7 digests at the anchor; 5 in job 63442496's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805000
 PASS C-BIND ratio_nd_a1_s805000 : ratio_nd_a1_s805000.npz vs reference 943a4360be75
 FAIL R-INPUT ratio_nd_a1_s805000 : run record not in the fetch
@@ -2446,6 +2650,7 @@ PASS R-JOB ratio_nd_a1_s805001 : job 63442496
 PASS R-STATUS ratio_nd_a1_s805001
 PASS R-LOG ratio_nd_a1_s805001
 PASS R-MANIFEST ratio_nd_a1_s805001 : RUN-s5n_pseudo-63442496-1012162
+PASS R-ANCHOR ratio_nd_a1_s805001 : 7 digests at the anchor; 5 in job 63442496's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805001
 PASS C-BIND ratio_nd_a1_s805001 : ratio_nd_a1_s805001.npz vs reference 46d9ccff9d77
 FAIL R-INPUT ratio_nd_a1_s805001 : run record not in the fetch
@@ -2458,6 +2663,7 @@ PASS R-JOB ratio_nd_a1_s805002 : job 63442497
 PASS R-STATUS ratio_nd_a1_s805002
 PASS R-LOG ratio_nd_a1_s805002
 PASS R-MANIFEST ratio_nd_a1_s805002 : RUN-s5n_pseudo-63442497-1037883
+PASS R-ANCHOR ratio_nd_a1_s805002 : 7 digests at the anchor; 5 in job 63442497's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805002
 PASS C-BIND ratio_nd_a1_s805002 : ratio_nd_a1_s805002.npz vs reference bddccca2b2de
 FAIL R-INPUT ratio_nd_a1_s805002 : run record not in the fetch
@@ -2470,6 +2676,7 @@ PASS R-JOB ratio_nd_a1_s805003 : job 63442497
 PASS R-STATUS ratio_nd_a1_s805003
 PASS R-LOG ratio_nd_a1_s805003
 PASS R-MANIFEST ratio_nd_a1_s805003 : RUN-s5n_pseudo-63442497-1037884
+PASS R-ANCHOR ratio_nd_a1_s805003 : 7 digests at the anchor; 5 in job 63442497's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805003
 PASS C-BIND ratio_nd_a1_s805003 : ratio_nd_a1_s805003.npz vs reference dceba212bc4a
 FAIL R-INPUT ratio_nd_a1_s805003 : run record not in the fetch
@@ -2482,6 +2689,7 @@ PASS R-JOB ratio_nd_a1_s805004 : job 63442498
 PASS R-STATUS ratio_nd_a1_s805004
 PASS R-LOG ratio_nd_a1_s805004
 PASS R-MANIFEST ratio_nd_a1_s805004 : RUN-s5n_pseudo-63442498-1076975
+PASS R-ANCHOR ratio_nd_a1_s805004 : 7 digests at the anchor; 5 in job 63442498's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805004
 PASS C-BIND ratio_nd_a1_s805004 : ratio_nd_a1_s805004.npz vs reference 71f4d071351a
 FAIL R-INPUT ratio_nd_a1_s805004 : run record not in the fetch
@@ -2494,6 +2702,7 @@ PASS R-JOB ratio_nd_a1_s805005 : job 63442498
 PASS R-STATUS ratio_nd_a1_s805005
 PASS R-LOG ratio_nd_a1_s805005
 PASS R-MANIFEST ratio_nd_a1_s805005 : RUN-s5n_pseudo-63442498-1076981
+PASS R-ANCHOR ratio_nd_a1_s805005 : 7 digests at the anchor; 5 in job 63442498's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805005
 PASS C-BIND ratio_nd_a1_s805005 : ratio_nd_a1_s805005.npz vs reference 79aaeaa9f8d1
 FAIL R-INPUT ratio_nd_a1_s805005 : run record not in the fetch
@@ -2506,6 +2715,7 @@ PASS R-JOB ratio_nd_a1_s805006 : job 63442499
 PASS R-STATUS ratio_nd_a1_s805006
 PASS R-LOG ratio_nd_a1_s805006
 PASS R-MANIFEST ratio_nd_a1_s805006 : RUN-s5n_pseudo-63442499-1082008
+PASS R-ANCHOR ratio_nd_a1_s805006 : 7 digests at the anchor; 5 in job 63442499's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805006
 PASS C-BIND ratio_nd_a1_s805006 : ratio_nd_a1_s805006.npz vs reference 61ba2fc8a413
 FAIL R-INPUT ratio_nd_a1_s805006 : run record not in the fetch
@@ -2518,6 +2728,7 @@ PASS R-JOB ratio_nd_a1_s805007 : job 63442499
 PASS R-STATUS ratio_nd_a1_s805007
 PASS R-LOG ratio_nd_a1_s805007
 PASS R-MANIFEST ratio_nd_a1_s805007 : RUN-s5n_pseudo-63442499-1082007
+PASS R-ANCHOR ratio_nd_a1_s805007 : 7 digests at the anchor; 5 in job 63442499's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805007
 PASS C-BIND ratio_nd_a1_s805007 : ratio_nd_a1_s805007.npz vs reference 4b2a4ce7a6c2
 FAIL R-INPUT ratio_nd_a1_s805007 : run record not in the fetch
@@ -2530,6 +2741,7 @@ PASS R-JOB ratio_nd_a1_s805008 : job 63442500
 PASS R-STATUS ratio_nd_a1_s805008
 PASS R-LOG ratio_nd_a1_s805008
 PASS R-MANIFEST ratio_nd_a1_s805008 : RUN-s5n_pseudo-63442500-1079530
+PASS R-ANCHOR ratio_nd_a1_s805008 : 7 digests at the anchor; 5 in job 63442500's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805008
 PASS C-BIND ratio_nd_a1_s805008 : ratio_nd_a1_s805008.npz vs reference 87164f04c350
 FAIL R-INPUT ratio_nd_a1_s805008 : run record not in the fetch
@@ -2542,6 +2754,7 @@ PASS R-JOB ratio_nd_a1_s805009 : job 63442500
 PASS R-STATUS ratio_nd_a1_s805009
 PASS R-LOG ratio_nd_a1_s805009
 PASS R-MANIFEST ratio_nd_a1_s805009 : RUN-s5n_pseudo-63442500-1079531
+PASS R-ANCHOR ratio_nd_a1_s805009 : 7 digests at the anchor; 5 in job 63442500's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805009
 PASS C-BIND ratio_nd_a1_s805009 : ratio_nd_a1_s805009.npz vs reference 3294278c1447
 FAIL R-INPUT ratio_nd_a1_s805009 : run record not in the fetch
@@ -2554,6 +2767,7 @@ PASS R-JOB ratio_nd_a1_s805010 : job 63442501
 PASS R-STATUS ratio_nd_a1_s805010
 PASS R-LOG ratio_nd_a1_s805010
 PASS R-MANIFEST ratio_nd_a1_s805010 : RUN-s5n_pseudo-63442501-1147413
+PASS R-ANCHOR ratio_nd_a1_s805010 : 7 digests at the anchor; 5 in job 63442501's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805010
 PASS C-BIND ratio_nd_a1_s805010 : ratio_nd_a1_s805010.npz vs reference 3098be8d4fef
 FAIL R-INPUT ratio_nd_a1_s805010 : run record not in the fetch
@@ -2566,6 +2780,7 @@ PASS R-JOB ratio_nd_a1_s805011 : job 63442501
 PASS R-STATUS ratio_nd_a1_s805011
 PASS R-LOG ratio_nd_a1_s805011
 PASS R-MANIFEST ratio_nd_a1_s805011 : RUN-s5n_pseudo-63442501-1147412
+PASS R-ANCHOR ratio_nd_a1_s805011 : 7 digests at the anchor; 5 in job 63442501's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805011
 PASS C-BIND ratio_nd_a1_s805011 : ratio_nd_a1_s805011.npz vs reference d41ab992db0c
 FAIL R-INPUT ratio_nd_a1_s805011 : run record not in the fetch
@@ -2578,6 +2793,7 @@ PASS R-JOB ratio_nd_a1_s805012 : job 63442502
 PASS R-STATUS ratio_nd_a1_s805012
 PASS R-LOG ratio_nd_a1_s805012
 PASS R-MANIFEST ratio_nd_a1_s805012 : RUN-s5n_pseudo-63442502-2239930
+PASS R-ANCHOR ratio_nd_a1_s805012 : 7 digests at the anchor; 5 in job 63442502's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805012
 PASS C-BIND ratio_nd_a1_s805012 : ratio_nd_a1_s805012.npz vs reference 3800a8e0d7f2
 FAIL R-INPUT ratio_nd_a1_s805012 : run record not in the fetch
@@ -2590,6 +2806,7 @@ PASS R-JOB ratio_nd_a1_s805013 : job 63442502
 PASS R-STATUS ratio_nd_a1_s805013
 PASS R-LOG ratio_nd_a1_s805013
 PASS R-MANIFEST ratio_nd_a1_s805013 : RUN-s5n_pseudo-63442502-2239931
+PASS R-ANCHOR ratio_nd_a1_s805013 : 7 digests at the anchor; 5 in job 63442502's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805013
 PASS C-BIND ratio_nd_a1_s805013 : ratio_nd_a1_s805013.npz vs reference 2a892a43b671
 FAIL R-INPUT ratio_nd_a1_s805013 : run record not in the fetch
@@ -2602,6 +2819,7 @@ PASS R-JOB ratio_nd_a1_s805014 : job 63442503
 PASS R-STATUS ratio_nd_a1_s805014
 PASS R-LOG ratio_nd_a1_s805014
 PASS R-MANIFEST ratio_nd_a1_s805014 : RUN-s5n_pseudo-63442503-1075680
+PASS R-ANCHOR ratio_nd_a1_s805014 : 7 digests at the anchor; 5 in job 63442503's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805014
 PASS C-BIND ratio_nd_a1_s805014 : ratio_nd_a1_s805014.npz vs reference ae380020b9fb
 FAIL R-INPUT ratio_nd_a1_s805014 : run record not in the fetch
@@ -2614,6 +2832,7 @@ PASS R-JOB ratio_nd_a1_s805015 : job 63442503
 PASS R-STATUS ratio_nd_a1_s805015
 PASS R-LOG ratio_nd_a1_s805015
 PASS R-MANIFEST ratio_nd_a1_s805015 : RUN-s5n_pseudo-63442503-1075673
+PASS R-ANCHOR ratio_nd_a1_s805015 : 7 digests at the anchor; 5 in job 63442503's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805015
 PASS C-BIND ratio_nd_a1_s805015 : ratio_nd_a1_s805015.npz vs reference 0ed37f0b7ade
 FAIL R-INPUT ratio_nd_a1_s805015 : run record not in the fetch
@@ -2626,6 +2845,7 @@ PASS R-JOB ratio_nd_a1_s805016 : job 63442504
 PASS R-STATUS ratio_nd_a1_s805016
 PASS R-LOG ratio_nd_a1_s805016
 PASS R-MANIFEST ratio_nd_a1_s805016 : RUN-s5n_pseudo-63442504-264047
+PASS R-ANCHOR ratio_nd_a1_s805016 : 7 digests at the anchor; 5 in job 63442504's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805016
 PASS C-BIND ratio_nd_a1_s805016 : ratio_nd_a1_s805016.npz vs reference 5ea134cd1b7e
 FAIL R-INPUT ratio_nd_a1_s805016 : run record not in the fetch
@@ -2638,6 +2858,7 @@ PASS R-JOB ratio_nd_a1_s805017 : job 63442504
 PASS R-STATUS ratio_nd_a1_s805017
 PASS R-LOG ratio_nd_a1_s805017
 PASS R-MANIFEST ratio_nd_a1_s805017 : RUN-s5n_pseudo-63442504-264048
+PASS R-ANCHOR ratio_nd_a1_s805017 : 7 digests at the anchor; 5 in job 63442504's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805017
 PASS C-BIND ratio_nd_a1_s805017 : ratio_nd_a1_s805017.npz vs reference 6dcbf0863a8e
 FAIL R-INPUT ratio_nd_a1_s805017 : run record not in the fetch
@@ -2650,6 +2871,7 @@ PASS R-JOB ratio_nd_a1_s805018 : job 63442505
 PASS R-STATUS ratio_nd_a1_s805018
 PASS R-LOG ratio_nd_a1_s805018
 PASS R-MANIFEST ratio_nd_a1_s805018 : RUN-s5n_pseudo-63442505-1133596
+PASS R-ANCHOR ratio_nd_a1_s805018 : 7 digests at the anchor; 5 in job 63442505's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805018
 PASS C-BIND ratio_nd_a1_s805018 : ratio_nd_a1_s805018.npz vs reference 4b751034df3f
 FAIL R-INPUT ratio_nd_a1_s805018 : run record not in the fetch
@@ -2662,6 +2884,7 @@ PASS R-JOB ratio_nd_a1_s805019 : job 63442505
 PASS R-STATUS ratio_nd_a1_s805019
 PASS R-LOG ratio_nd_a1_s805019
 PASS R-MANIFEST ratio_nd_a1_s805019 : RUN-s5n_pseudo-63442505-1133597
+PASS R-ANCHOR ratio_nd_a1_s805019 : 7 digests at the anchor; 5 in job 63442505's stdout
 PASS R-RERUNFILE ratio_nd_a1_s805019
 PASS C-BIND ratio_nd_a1_s805019 : ratio_nd_a1_s805019.npz vs reference 250a6863b6f2
 FAIL R-INPUT ratio_nd_a1_s805019 : run record not in the fetch
@@ -2893,228 +3116,228 @@ BIND ratio_nd_a1_s805016 product=558b84e2f67928b8e49609906f9b2d8e9c57ea68f2cf5a3
 BIND ratio_nd_a1_s805017 product=bb2714935671e024f589f9136b60825ed53e1ad5cf3b312fe9f832ed8e3dd9c4 side=7876ee6ab46bc5f18c7192b9259020473b731190b664a5578923eb7b3ad103cc record=f27fe331383e85eecbee2d6e2b5c18bcb588035e45d38f4146b50ba9ae692db4 done=aa37365a3ac1cf9a15b495328b2f67efc6a2d33f3007f6bcb76a6ab3d5ddceea sums=ce20e6c8accb31ffb9d992b004e737d5707f005ad2957690efd31966c144efe5 rerun=6d589466a15777742bfb0245a0016a274ceaaebf9653489476ce50763b8da4f9 tsv=14fc1866e3ca90d586894f8aab3c372d217c9afbe393d4a631e5f6b565f047df
 BIND ratio_nd_a1_s805018 product=e793cbcfb9880ea188a5d33bb1c3071faadb938f6d8ed322309c0297d627b507 side=db31d23ad0ed66f3c553dd7daff162d9a459b2a9f6ed264ceff9da57f323f847 record=44e41d6ee544e20b868fadec55e31cd88d9dd64d23ebc61db94e3dc442bd763d done=7b4347eff6f36a3282c5dd6f5348815d0809f969d63b3c35ed3a7390779796d4 sums=62876322c179d6c92772f4aa424ec227a24afcd9233ae97aa22525c055f3c9fe rerun=1307484cc6a2ae55886b19b9cf7b5e385b8974d4d299f5187415a9997696838e tsv=f43e7a9e2ddb8b936ef5c5f4259af1275d942045ae87ae18725cb624b2ec3680
 BIND ratio_nd_a1_s805019 product=b565e0fa44d72115f87caf5f159cb29dde678a6f56b47d3d1de59edfd01efbb0 side=4c908eadd5acf48f99c42bb34ac706ec5d954657db614529546e72974666e15c record=192288e346094b671d5c69dee5a5b8b741b084df5c7cd34df0c32059c3405d0a done=6a6f2758a979c12d05c3b93db3cc21eea146d9d6dbb047dc1b14a80397f8690e sums=96bf7ba7deabbaa6c8e279ba7351c86ef392ad6f7a885e35088a7e44e9efbc9b rerun=9f4fc67ddc6a444c9c49e9473818cc80bf9dec20f41df135dbe27d4de33db099 tsv=8859ab464091417f28c3e0b7866690a52e9f44b3adce99bdf74082400e2f651b
-MEMBER L-5D-PV_e_closure_nuwro FAIL (6/12 criteria)
-MEMBER L-5D-PV_e_closure_tune_v1 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801000 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801001 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801002 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801003 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801004 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801005 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801006 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801007 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801008 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801009 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801010 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801011 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801012 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801013 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801014 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801015 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801016 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801017 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801018 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s801019 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803000 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803001 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803002 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803003 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803004 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803005 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803006 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803007 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803008 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803009 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803010 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803011 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803012 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803013 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803014 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803015 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803016 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803017 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803018 FAIL (6/12 criteria)
-MEMBER eavail_shape_a1_s803019 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970000 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970001 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970002 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970003 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970004 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970005 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970006 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970007 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970008 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970009 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970010 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970011 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970012 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970013 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970014 FAIL (6/12 criteria)
-MEMBER f4_genie_cv_half_s970015 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970000 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970001 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970002 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970003 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970004 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970005 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970006 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970007 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970008 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970009 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970010 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970011 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970012 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970013 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970014 FAIL (6/12 criteria)
-MEMBER f4_genie_mec_half_s970015 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970000 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970001 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970002 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970003 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970004 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970005 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970006 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970007 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970008 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970009 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970010 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970011 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970012 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970013 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970014 FAIL (6/12 criteria)
-MEMBER f4_gibuu_cv_half_s970015 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970000 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970001 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970002 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970003 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970004 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970005 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970006 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970007 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970008 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970009 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970010 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970011 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970012 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970013 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970014 FAIL (6/12 criteria)
-MEMBER f4_mnvtune_half_s970015 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970000 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970001 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970002 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970003 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970004 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970005 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970006 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970007 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970008 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970009 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970010 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970011 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970012 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970013 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970014 FAIL (6/12 criteria)
-MEMBER f4_nuwro_cv_half_s970015 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800000 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800001 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800002 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800003 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800004 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800005 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800006 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800007 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800008 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800009 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800010 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800011 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800012 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800013 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800014 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800015 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800016 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800017 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800018 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800019 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800020 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800021 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800022 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800023 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800024 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800025 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800026 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800027 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800028 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800029 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800030 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800031 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800032 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800033 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800034 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800035 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800036 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800037 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800038 FAIL (6/12 criteria)
-MEMBER nominal_a0_s800039 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802000 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802001 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802002 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802003 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802004 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802005 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802006 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802007 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802008 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802009 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802010 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802011 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802012 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802013 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802014 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802015 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802016 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802017 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802018 FAIL (6/12 criteria)
-MEMBER q3_given_eavail_w_a0.3_s802019 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804000 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804001 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804002 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804003 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804004 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804005 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804006 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804007 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804008 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804009 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804010 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804011 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804012 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804013 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804014 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804015 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804016 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804017 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804018 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s804019 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805000 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805001 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805002 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805003 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805004 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805005 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805006 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805007 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805008 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805009 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805010 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805011 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805012 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805013 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805014 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805015 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805016 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805017 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805018 FAIL (6/12 criteria)
-MEMBER ratio_nd_a1_s805019 FAIL (6/12 criteria)
+MEMBER L-5D-PV_e_closure_nuwro FAIL (7/13 criteria)
+MEMBER L-5D-PV_e_closure_tune_v1 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801000 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801001 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801002 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801003 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801004 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801005 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801006 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801007 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801008 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801009 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801010 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801011 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801012 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801013 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801014 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801015 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801016 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801017 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801018 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s801019 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803000 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803001 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803002 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803003 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803004 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803005 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803006 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803007 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803008 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803009 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803010 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803011 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803012 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803013 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803014 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803015 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803016 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803017 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803018 FAIL (7/13 criteria)
+MEMBER eavail_shape_a1_s803019 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970000 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970001 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970002 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970003 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970004 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970005 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970006 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970007 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970008 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970009 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970010 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970011 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970012 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970013 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970014 FAIL (7/13 criteria)
+MEMBER f4_genie_cv_half_s970015 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970000 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970001 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970002 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970003 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970004 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970005 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970006 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970007 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970008 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970009 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970010 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970011 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970012 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970013 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970014 FAIL (7/13 criteria)
+MEMBER f4_genie_mec_half_s970015 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970000 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970001 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970002 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970003 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970004 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970005 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970006 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970007 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970008 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970009 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970010 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970011 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970012 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970013 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970014 FAIL (7/13 criteria)
+MEMBER f4_gibuu_cv_half_s970015 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970000 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970001 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970002 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970003 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970004 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970005 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970006 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970007 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970008 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970009 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970010 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970011 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970012 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970013 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970014 FAIL (7/13 criteria)
+MEMBER f4_mnvtune_half_s970015 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970000 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970001 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970002 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970003 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970004 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970005 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970006 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970007 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970008 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970009 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970010 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970011 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970012 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970013 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970014 FAIL (7/13 criteria)
+MEMBER f4_nuwro_cv_half_s970015 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800000 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800001 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800002 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800003 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800004 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800005 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800006 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800007 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800008 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800009 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800010 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800011 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800012 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800013 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800014 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800015 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800016 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800017 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800018 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800019 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800020 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800021 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800022 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800023 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800024 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800025 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800026 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800027 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800028 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800029 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800030 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800031 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800032 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800033 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800034 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800035 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800036 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800037 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800038 FAIL (7/13 criteria)
+MEMBER nominal_a0_s800039 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802000 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802001 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802002 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802003 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802004 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802005 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802006 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802007 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802008 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802009 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802010 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802011 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802012 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802013 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802014 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802015 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802016 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802017 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802018 FAIL (7/13 criteria)
+MEMBER q3_given_eavail_w_a0.3_s802019 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804000 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804001 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804002 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804003 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804004 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804005 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804006 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804007 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804008 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804009 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804010 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804011 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804012 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804013 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804014 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804015 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804016 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804017 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804018 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s804019 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805000 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805001 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805002 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805003 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805004 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805005 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805006 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805007 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805008 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805009 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805010 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805011 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805012 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805013 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805014 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805015 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805016 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805017 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805018 FAIL (7/13 criteria)
+MEMBER ratio_nd_a1_s805019 FAIL (7/13 criteria)
 FAILED criteria: R-ARGV 222, R-CODE 222, R-DONE 222, R-INPUT 222, R-PRODUCT 222, R-RUN 222, R-RUNREC 1
 VERDICT FAIL (0/222 members; R-FETCH, R-ROSTER, R-DEPLOY, R-RUNREC, C-BIND-CLASS)
-GATE-RESULT code=58b31a9ec66dd4779ff507622a513b46ba0ae133c48cd95873ce42061caffa7d fetch=81677b60286f4e1c07d0b50afc9724289ff0154d9718892303ca0399be6c9c17 submit=6408b54680704184bace297aa323a0a1fafd195c6812269eed51fcbf6ba536f6 bind=31d7934023d42b09258bbc2e869f22379a53369a2a3492c7671df4bb6113440d verdict=FAIL
+GATE-RESULT code=ed79fa34cd77a2a34a90f274cb44061b73a6c90eb2331ef2439a9a903ff4f13c fetch=81677b60286f4e1c07d0b50afc9724289ff0154d9718892303ca0399be6c9c17 submit=6408b54680704184bace297aa323a0a1fafd195c6812269eed51fcbf6ba536f6 anchor=81677b60286f4e1c07d0b50afc9724289ff0154d9718892303ca0399be6c9c17 bind=31d7934023d42b09258bbc2e869f22379a53369a2a3492c7671df4bb6113440d verdict=FAIL
