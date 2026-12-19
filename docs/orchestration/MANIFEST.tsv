@@ -39538,6 +39538,18 @@ docs/orchestration/state/proj5d-published-r2-20261210/sentinel-out.json	tracked	
 docs/orchestration/state/proj5d-published-r2-20261210/sentinel_check.py	tracked	MACHINE	state-artifact	proj5d-published-r2-20261210		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/ancestor-guard-search.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/ancestors.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-1-rc3/SHA256SUMS	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-1-rc3/console.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-1-rc3/dry-stderr.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-1-rc3/dry-stdout.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-2-ok/SHA256SUMS	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-2-ok/console.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-2-ok/dry-stderr.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-2-ok/dry-stdout.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-2-ok/package/connect_nersc_delete_dry.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-2-ok/package/dry-list-20261219.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212	20261219	generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-2-ok/package/keep-list.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/dry-run-20261219/out-2-ok/package/test_connect_nersc_delete_dry.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/dryrun-package/README.md	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/dryrun-package/connect_pscratch_dryrun.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/dryrun-package/delete-candidates-124.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
@@ -39582,6 +39594,18 @@ docs/orchestration/state/pscratch-listing-20261212/package/fence_pscratch_list.p
 docs/orchestration/state/pscratch-listing-20261212/package/lister.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/package/plants_pscratch_list.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/pscratch-listing-20261212/package/prot.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/SHA256SUMS	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/console.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/package/connect_nersc_delete_real.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/package/dry-list-20261219.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212	20261219	generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/package/keep-list.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/package/mutants_connect_nersc_delete_real.py	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/package/test_connect_nersc_delete_real.sh	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/package/union-protected-check-cov2d-20261219T205331Z.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212	20261219	generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-after.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-inodes.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-stderr.txt	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
+docs/orchestration/state/pscratch-listing-20261212/real-run-20261219/real-stdout.tsv	tracked	MACHINE	state-artifact	pscratch-listing-20261212		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-DECLARATION.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-REPILOT-DESIGN.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
 docs/orchestration/state/ptmc-20261127/PTMC-SCOPING.md	tracked	MACHINE	state-artifact	ptmc-20261127		generated		exact-path-only	yes
