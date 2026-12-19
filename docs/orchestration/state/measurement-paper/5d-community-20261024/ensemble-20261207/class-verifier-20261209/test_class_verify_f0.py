@@ -416,12 +416,12 @@ class Readers(Base):
     def test_the_census_of_readers(self):
         """The readers of ``ensemble-class-verify/1`` reports in the tree, read-ban paths excluded. A new reader must
         be added to this test with its own scoped-report case. It searches the COMMITTED tree (HEAD), so a mutant
-        mirror, which holds only this package, gives the same answer. Test files are not readers. The four class-verifier
+        mirror, which holds only this package, gives the same answer. Test files and mutant runners are not readers. The four class-verifier
         modules WRITE the schema (each verify() builds its report) and read none; ensemble_copy_list.py is the one
         reader, and test_ensemble_copy_list_refuses_a_scoped_report runs it on a scoped report."""
         p = subprocess.run(["git", "-C", str(REPO), "grep", "-l", "-F", "ensemble-class-verify/1", "HEAD", "--", "*.py",
                             "*.sh", ":!*s5p*", ":!*ibu-coverage-*", ":!*receipts-cov2d*", ":!*t2a*", ":!*regrade-*",
-                            ":!*COV2D-*", ":!*/read-*", ":!*/reads/*", ":!*/test_*.py"], capture_output=True, text=True, check=True)
+                            ":!*COV2D-*", ":!*/read-*", ":!*/reads/*", ":!*/test_*.py", ":!*/mutants_*.py"], capture_output=True, text=True, check=True)
         got = sorted(x.split("/ensemble-20261207/", 1)[-1] for x in p.stdout.split())   # HEAD:<path>, committed
         self.assertEqual(got, ["class-verifier-20261209/class_verify_f0.py",
                                "class-verifier-20261209/class_verify_fixfree.py",
