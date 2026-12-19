@@ -44,7 +44,9 @@ _ABS_EPS = re.compile(r"[<>]=?\s*(-?)(\d(?:\.\d+)?)e-(\d+)\b")
 _SIZE_GUARD = re.compile(r"\[\[?\s*-s\s+[\"']?\$")
 _NONEMPTY_GUARD = re.compile(r"\[\[?\s*-[nz]\s+[\"']?\$\{?(\w+)")
 _WEAK_BODY_NAME = re.compile(r"^\s*def\s+((?:assert|require|validate|check|ensure|verify)_\w+)\s*\(")
-_STRONG_ASSERT = re.compile(r"\b(?:==|!=|<=|>=|array_equal|allclose|isclose|startswith|in\b|match)\b")
+# KI 168: the operators sit OUTSIDE the \b group. `\b` needs a word character on one side, so `\b==\b` never
+# matched the spaced `len(x) == n` (only `a==b`). Names keep their word boundaries.
+_STRONG_ASSERT = re.compile(r"(?:==|!=|<=|>=)|\b(?:array_equal|allclose|isclose|startswith|in|match)\b")
 _WEAK_ONLY = re.compile(r"\b(?:isfinite|len|is not None|is None|shape|any|all|> 0|>= 0)\b")
 _PATIENCE = re.compile(r"\bpatience\s*=\s*(\d+)")
 _EPOCHS = re.compile(r"\bepochs?\s*=\s*(\d+)")

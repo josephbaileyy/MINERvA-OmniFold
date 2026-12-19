@@ -179,7 +179,6 @@ class TestDetectorNegatives(unittest.TestCase):
         self.assertEqual(audit.d_strong_name_weak_body("totals.py", lines), [])
 
     # "Strong-name/weak-check: assert_*/validate_* whose body compares against nothing."
-    @unittest.expectedFailure
     def test_strong_body_checks_reference_with_equality(self):
         """Accept an equality check against an independent count."""
         lines = [
@@ -188,6 +187,21 @@ class TestDetectorNegatives(unittest.TestCase):
         ]
 
         self.assertEqual(audit.d_strong_name_weak_body("counts.py", lines), [])
+
+    def test_spaced_and_unspaced_operators_all_count_as_comparisons(self):
+        """Each comparison operator, spaced or not, is a reference check (KI 168)."""
+        for op in ("==", "!=", "<=", ">="):
+            for expr in (f"len(samples) {op} expected_count", f"len(samples){op}expected_count"):
+                lines = ["def assert_sample_count(samples, expected_count):",
+                         "    assert np.isfinite(len(samples))", f"    assert {expr}"]
+                self.assertEqual(audit.d_strong_name_weak_body("counts.py", lines), [], expr)
+
+    def test_weak_only_body_is_still_reviewed(self):
+        """A body with only finiteness, length and positivity checks still gets REVIEW (KI 168)."""
+        lines = ["def validate_samples(samples):",
+                 "    assert np.isfinite(samples).all()",
+                 "    assert len(samples) > 0"]
+        self.assertEqual([h[0] for h in audit.d_strong_name_weak_body("s.py", lines)], ["REVIEW"])
 
     def test_measured_ratio_computed_from_output(self):
         """Accept an outcome computed from the observed output."""
