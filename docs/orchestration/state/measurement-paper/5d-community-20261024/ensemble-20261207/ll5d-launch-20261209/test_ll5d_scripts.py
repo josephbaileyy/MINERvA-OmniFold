@@ -356,7 +356,8 @@ echo "$rec" > {self.d}/job.$id
 [ "${{T_GARBLE:-}}" = "$id" ] && {{ echo "sbatch: error: Batch job submission failed: Socket timed out"; exit 0; }}
 echo $id''')
         # scontrol show: the record; tl.<id> or T_TL replaces its TimeLimit, edit.<id> is a sed script on it,
-        # T_SPLIT=<id> shows it twice (an array whose elements are split)
+        # T_SPLIT=<id> shows it twice (an array whose elements are split); parts.<id> shows it as SEVERAL records, one
+        # per line of sed script applied to it, each printed in scontrol's multi-line form (KNOWN_ISSUES 162)
         # T_SLOWDIAG: a show after the release (the post-SUBMITTED diagnostics) sleeps, so a TERM can arrive then
         fake_bin(self.d, "scontrol", f'''echo "scontrol $*" >> {log}
 [ "$1" = release ] && touch {self.d}/released
@@ -365,7 +366,12 @@ if [ "$1" = show ]; then
   rec=$(cat {self.d}/job.$3) || exit 1
   t=${{T_TL:-$(cat {self.d}/tl.$3 2>/dev/null)}}; [ -n "$t" ] && rec=$(sed "s/TimeLimit=[^ ]*/TimeLimit=$t/" <<< "$rec")
   [ -f {self.d}/edit.$3 ] && rec=$(sed -f {self.d}/edit.$3 <<< "$rec")
-  echo "$rec"; [ "${{T_SPLIT:-}}" = "$3" ] && echo "$rec"
+  if [ -f {self.d}/parts.$3 ]; then
+    while IFS= read -r ed; do
+      sed "$ed" <<< "$rec" | /usr/bin/awk '{{printf "%s %s\\n  ", $1, $2; for (i = 3; i <= NF; i++) printf " %s%s", $i, (i % 4 ? "" : "\\n  ")}} END {{print ""}}'
+      echo
+    done < {self.d}/parts.$3
+  else echo "$rec"; [ "${{T_SPLIT:-}}" = "$3" ] && echo "$rec"; fi
 fi
 exit 0''')
         fake_bin(self.d, "scancel", f'echo "scancel $*" >> {log}; exit ${{T_SCANCEL_RC:-0}}')
@@ -843,6 +849,89 @@ exec {sys.executable} "$@"''')
         (self.d / "edit.201").write_text("s/QOS=gpu_debug/QOS=gpu_regular/\n")
         r = self.go(M, "debug", "rerun")
         self.assertIn("STOP job 201's QOS is not debug", r.stdout)
+
+    # --- KNOWN_ISSUES 162 (the director, 2026-12-19): Slurm may show a pending SPARSE array as several records
+    def parts(self, job, *edits):
+        """Show job <job> as one record per sed script (its own JobId, its ArrayTaskId), in scontrol's multi-line form."""
+        lines = [f"s/^JobId={job} /JobId={job}{i} /;{e}" for i, e in enumerate(edits, 1)]
+        (self.d / f"parts.{job}").write_text("\n".join(lines) + "\n")
+
+    def unparts(self):
+        for f in [*self.d.glob("parts.*"), *self.d.glob("edit.*")]:
+            f.unlink()
+
+    def test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition(self):
+        rec = self.receipt()
+        ok = {   # tasks, the job, its records' ArrayTaskIds: the 12-17 one-record shape is test_a_tasks_submit_*
+            "three records, one per id (63469035's shape)": ("tasks=7,30,33", "103", ["7", "30", "33"]),
+            "the main array split too": ("tasks=7,30,33", "102", ["7", "30", "33"]),
+            "a partial split, the rest one meta record": ("tasks=7,30,33", "103", ["30", "7,33%8"]),
+            "a partial split in scontrol's run form": ("tasks=7,30,31", "103", ["7", "30-31%8"]),
+        }
+        for what, (tasks, job, ids) in ok.items():
+            with self.subTest(what=what):
+                self.clear(); self.unparts()
+                self.parts(job, *[f"s/ArrayTaskId=[^ ]*/ArrayTaskId={t}/" for t in ids])
+                if tasks == "tasks=7,30,31":   # the unsplit main shows scontrol's run form (test_a_tasks_submit_*)
+                    (self.d / "edit.102").write_text("s/ArrayTaskId=7,30,31%8/ArrayTaskId=7,30-31%8/\n")
+                r = self.go(M, "submit", "rerun", rec, tasks)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn(f"{job}: {len(ids)} records partition {tasks[6:].replace('30,31', '30-31')} (KNOWN_ISSUES 162)",
+                              r.stdout)
+                self.assertIn("scontrol release 101", self.calls())
+                self.assertNotIn("scancel", self.calls())
+        one = "s/ArrayTaskId=[^ ]*/ArrayTaskId={}/"
+        stops = {
+            "an overlap": (["7", "30,33%8", "33"], "STOP array 103's records overlap: ids [33] are shown more than once"),
+            "a missing id": (["7", "30"], "STOP array 103's records show ids [7,30], not the requested 7,30,33"),
+            "an extra id": (["7", "30", "33", "34"], "STOP array 103's records show ids [7,30,33,34], not the requested"),
+            "a non-PENDING element": ([one.format(7) + ";s/JobState=PENDING/JobState=RUNNING/", "30", "33"],
+                                      "STOP a record of array 103 is not PENDING"),
+            "an element of another array": ([one.format(7) + ";s/ArrayJobId=103/ArrayJobId=999/", "30", "33"],
+                                             "STOP a record of job 103 is not an element of array 103"),
+            "a throttle mismatch": ([one.format(7) + ";s/ArrayTaskThrottle=8/ArrayTaskThrottle=9/", "30", "33"],
+                                    "STOP a record of array 103 has throttle [9], not 8"),
+            "a record with no throttle": ([one.format(7) + ";s/ ArrayTaskThrottle=8//", "30", "33"],
+                                          "STOP a record of array 103 shows no throttle"),
+            "another name on one record": ([one.format(7) + ";s/JobName=[^ ]*/JobName=ensll5d_new_repeat/", "30", "33"],
+                                           "STOP a record of job 103 is not ensll5d_rerun_repeat on m3246_g"),
+            "another time limit on one record": ([one.format(7) + ";s/TimeLimit=[^ ]*/TimeLimit=09:00:00/", "30", "33"],
+                                                 "STOP a record of job 103 has another time limit than"),
+            "another QOS on one record": ([one.format(7) + ";s/QOS=gpu_regular/QOS=gpu_debug/", "30", "33"],
+                                          "STOP a record of job 103 has another QOS than regular"),
+            "an index list that is not one": (["7", "33-30"], "STOP array 103's ArrayTaskId [33-30] is not an index list"),
+        }
+        for what, (ids, why) in stops.items():
+            with self.subTest(what=what):
+                self.clear(); self.unparts()
+                self.parts("103", *[t if t.startswith("s/") else one.format(t) for t in ids])
+                r = self.go(M, "submit", "rerun", rec, "tasks=7,30,33")
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(why, r.stdout)
+                self.assertIn("scancel 101 102 103", self.calls())
+                self.assertNotIn("scontrol release", self.calls())
+        self.unparts()
+
+    def test_first_debug_and_a_contiguous_array_keep_one_record(self):
+        """The partition rule is for a SPARSE index list only: a contiguous subset, the whole range and the first job
+        shown as several records still STOP (the old 0-974 shape passes as one record: test_submit_*)."""
+        rec = self.receipt()
+        one = "s/ArrayTaskId=[^ ]*/ArrayTaskId={}/"
+        for what, (tasks, job, edits, why) in {
+            "a contiguous subset split": ("tasks=7,8", "103", [one.format(7), one.format(8)], "STOP job 103 has 2 records, not one"),
+            "the whole range split": (None, "103", [one.format("0-20%8"), one.format("21-41%8")], "STOP job 103 has 2 records, not one"),
+            "first shown twice": ("tasks=7,30", "101", ["s/x/x/", "s/x/x/"], "STOP job 101 has 2 records, not one"),
+        }.items():
+            with self.subTest(what=what):
+                self.clear(); self.unparts()
+                self.parts(job, *edits)
+                if tasks == "tasks=7,8":       # the unsplit main shows scontrol's run form
+                    (self.d / "edit.102").write_text("s/ArrayTaskId=7,8%8/ArrayTaskId=7-8%8/\n")
+                r = self.go(M, "submit", "rerun", rec, *([tasks] if tasks else []))
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertIn(why, r.stdout)
+                self.assertNotIn("scontrol release", self.calls())
+        self.unparts()
         self.clear()
         (self.d / "edit.201").write_text("s/$/ ArrayJobId=201 ArrayTaskId=0-1/\n")
         r = self.go(M, "debug", "rerun")
