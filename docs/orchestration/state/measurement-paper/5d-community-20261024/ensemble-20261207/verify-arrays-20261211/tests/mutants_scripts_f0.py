@@ -10,7 +10,9 @@ The harness is mutants_scripts_second_reader.py's (imported, not copied), with i
 any survivor a gap (exit 1).
 
 Not declared: removing the login's `echo "$fok"` line (the suite cuts its block at that line, so the mutant only breaks
-the cut).
+the cut); dropping `rows and` from the jobids.txt assert (equivalent: `$(cat ...)` strips the trailing newlines and the
+`<<<` here-string adds one, so stdin is at least "\n" and rows at least [['']], which `len(r) == 2` already refuses;
+it survived run f0g-pr2-mut-1, 2026-12-19).
 """
 from __future__ import annotations
 
@@ -48,7 +50,6 @@ mut("login-jobid-files-read", L, '[ "$MODE" = f0 ] && JF=()  ', '[ "$MODE" = nev
 mut("login-jobids-link-unchecked", L, '[ -f "$JL" ] && [ ! -L "$JL" ] && [ "$(stat -c %h "$JL")" = 1 ] ||',
     '[ -f "$JL" ] && [ ! -L "$JL" ] ||')
 mut("login-jobids-plain-unchecked", L, '[ -f "$JL" ] && [ ! -L "$JL" ] && [ "$(stat -c %h "$JL")" = 1 ] ||', "true ||")
-mut("login-jobids-empty-ok", L, "assert rows and all(len(r) == 2 and", "assert all(len(r) == 2 and")
 mut("login-jobids-field-count", L, "assert rows and all(len(r) == 2 and", "assert rows and all(len(r) >= 2 and")
 mut("login-jobids-id-loose", L, 're.fullmatch(r"[0-9]+", r[0]) and re.fullmatch(r"eav139_f0p_',
     're.fullmatch(r".+", r[0]) and re.fullmatch(r"eav139_f0p_')

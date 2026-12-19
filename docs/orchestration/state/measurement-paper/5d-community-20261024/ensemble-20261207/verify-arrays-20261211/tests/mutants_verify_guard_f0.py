@@ -6,8 +6,11 @@ Run:  python3 -B tests/mutants_verify_guard_f0.py --rev <commit> [--check] [--on
 
 The harness is mutants_verify_guard.py's (imported, not copied): ONE `git archive <rev>` copy, each mutation applied
 exactly as declared, the unmutated copy passing before and after, any survivor not in EXPECTED_SURVIVORS a gap
-(exit 1). This file adds only the mutants of the f0 code. The archive's PATHS already hold all of ensemble-20261207
-(the callee, the consumer and its fixture, f0-20261213's gate path) and nd-unfolding/ensemble.
+(exit 1). This file adds the mutants of the f0 code and two archive paths. The base PATHS hold all of
+ensemble-20261207 (the callee, the consumer and its fixture, f0-20261213's gate path) and nd-unfolding/ensemble, but
+RealCallee's fixture chain (test_class_verify_f0 -> test_ensemble_class_verify -> ens_capture -> ensemble_data) also
+imports nd-unfolding/evw5d and reads nd-unfolding/ess_e/ess_capture.py: without them the baseline STOPs (run
+f0g-pr2-mut-1, 2026-12-19, ModuleNotFoundError evw5d).
 
 Not declared, each equivalent here: dropping `not f0` from the git-setup test (class f0 is no roster class); dropping
 the f0 STOP's plan, manifest or table clauses (the ll5d-rerun and second-reader checks STOP those runs first);
@@ -22,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mutants_verify_guard as base  # noqa: E402
 
 base.TEST_REL = base.PKG_REL + "/tests/test_verify_guard_f0.py"
+base.PATHS = (*base.PATHS, "nd-unfolding/evw5d", "nd-unfolding/ess_e")   # RealCallee's fixture chain (docstring)
 base.M.clear()
 mut = base.mut
 
