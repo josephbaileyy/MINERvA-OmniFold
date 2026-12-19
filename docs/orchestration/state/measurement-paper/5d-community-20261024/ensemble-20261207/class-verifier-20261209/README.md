@@ -703,5 +703,11 @@ roster139 close failure and appearing report, both through `v.publish_report`. M
 re-anchored to the new writer; V139 ("w" replaces), V140 (close outside the handler), V141 (an `os.link` publish).
 
 The release blob is pinned by the copy and verify-arrays logins (`copy_login.sh`, `login_verify.sh`, generated
-BOUND blocks), so its re-pin is in the same PR. The merge waits until ibu-chi's periods139 and laterals139 runs no
-longer use these bytes (D04).
+BOUND blocks), so its re-pin is in the same PR (`5b8c84cd`, after main `bd871069`: `fill_pins.py` and
+`fill_verify_pins.py`, both `--check` clean; `check_login_pins.py --rev` and `gen_check.sh` OK). The D04 wait ended
+on 2026-12-19: ibu-chi's laterals139 verdict is done, and periods139's production run deploys arrays-a at its own M
+(`68273e62`), whose roster139 bytes are not main's.
+
+Mutant run 14 (`mutants-class-verify-run14.txt`, hub VM campaign ki159-mut-1, `--jobs 4`, runner `9a009780`,
+DIR-OK-KI159-MUTRUNNER, at `d4c63f02`): baseline PASS (100 + 101 + 58 tests), all 267 V, R and B mutants killed,
+0 survived or unapplied, 7166 s. The F family was not re-run: `class_verify_fixfree.py` is unchanged since run 13.
