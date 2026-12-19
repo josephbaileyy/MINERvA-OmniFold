@@ -15,8 +15,8 @@ This is a scoping note only. No job was run, no NERSC contact was made and no on
   - Sajjad Athar & Morfín (arXiv:2006.08603), Fig. 27, shows NEUT 5.4.0 at 6 GeV on Fe ([L] line 250).
 - **A public NEUT 5.8.0 build.**
   - `github.com/neut-devel/neut-quickstart` has no licence file and no citation section.
-  - Its README gives the image `picker24/neut580_quickstart:alma9`, run as `neut-quickstart -n N -t CH -f flux.root,hist -o out.hepmc3`; "Flux histogram should be binned in GeV". This README was fetched on 2026-12-19.
-  - Its contact line reads "luke.pickering@stfc.ac.uk or raise an issue". For "equivalent images with other version of NEUT", the README says to contact him.
+  - Its README gives the image `picker24/neut580_quickstart:alma9` and the options `-n`, `-t|--target <C|O|CH|H2O|Fe>` and `-f|--flux <file.root><,histname>`, so a CH run with our flux is `neut-quickstart -n N -t CH -f flux.root,hist -o out.hepmc3`. That command is assembled from the option list, not quoted. The README also says "Flux histogram should be binned in GeV". This README was fetched on 2026-12-19.
+  - Its contact line names Luke Pickering ("… or raise an issue"; the address is not repeated here). For "equivalent images with other version of NEUT", the README says to contact him.
   - The base image is `picker24/neut_580:alma9` [S2] l.12. Its default card is named `neut_5.4.0_1GeV_C.card` [S2] l.32.
 - **CVMFS.**
   - There is no `neut` product on larsoft: `ls` rc 2 [C] l.470-472.

@@ -8,7 +8,7 @@ This is a scoping note only. No job, no NERSC contact and no outside contact wer
 - **How the open-items list files it.** The list links "the new measurement" to KNOWN_ISSUES 82 only: GiBUU's sample stops at ~20 GeV ([OI] l.39-41, l.228-232). That link was made by the list's extractor, not by Joseph. KI 82's text says "the new 5D", meaning the 5D generator prediction.
 - **Two readings.** This note costs both, so Joseph can choose:
   - **A (default).** An investigation that removes the GiBUU high-energy gap, so the GiBUU comparison covers the whole measured p_∥ range. It ties directly to the KI row the list names.
-  - **B.** A genuinely new measurement: a new observable, region or sample after v2. The record so far is against new measurement compute for now ([SUC] l.7-8: "stop new measurement production for now", a "NO-GO for immediate new compute").
+  - **B.** A genuinely new measurement: a new observable, region or sample after v2. The record so far is against new measurement compute for now ([SUC] l.8: "stop new measurement production for now"; l.12-13: a "NO-GO for immediate new compute").
 - **ASK JOSEPH:** is it A, B (and if B, which observable), or something else?
 
 ## Why GiBUU's ~20 GeV limit matters (reading A)
@@ -16,11 +16,12 @@ This is a scoping note only. No job, no NERSC contact and no outside contact wer
 - **The sample is cut at 20 GeV.** The jobcard sets `Enu_upper_cut = 20.0` ([JC] l.104), but the MINERvA ME flux file extends to 94.75 GeV ([KI] l.72).
 - **What is missing.** Every GiBUU prediction (3D, (E_avail, W), 5D) is empty above p_∥ ≈ 20 GeV/c and low in the highest-p_∥ cells.
   - Above 20 GeV lies 5.2% of σ_CC; in the other generators, 0.92–1.05% of the p_∥ < 6 GeV/c part ([KI] l.72).
-  - Above p_∥ = 4.5 GeV/c, at least 11.71% / 12.59% of the cross section comes from E_ν > 20 GeV ([S2] l.39).
+  - Above p_∥ = 4.5 GeV/c, at least 11.71% / 12.59% of the cross section in the GENIE CV and NuWro samples comes from E_ν > 20 GeV ([PW] l.33; also [S2] l.38-39, whose "appD comment line 31" pointer is stale).
+  - So the paper compares GiBUU on only the 8 cells below p_∥ = 4.5 GeV/c and forms no value on the other 8 ([PW] l.33).
 - **The normalization differs.** GiBUU renormalizes its flux inside 20 GeV, so it is high by 1/0.987 against the data convention ([KI] l.72). The data are normalized to the flux integral over 0–100 GeV (arXiv:2106.16210, PDF p. 5).
   - A per-event reweight fixes the convention, but the events above 20 GeV are still absent ([KI] l.72).
 - **Consequence.** Until a new sample exists, any GiBUU comparison must restrict its domain or state the deficit ([KI] l.72).
-- **F0 does not fix it.** F0's row 2 (Stage 0c GiBUU, 20 tasks) reuses the existing Stage 0c inputs and changes no GiBUU generation ([F0] l.30).
+- **F0 does not fix it.** F0's row 2 (Stage 0c GiBUU, 20 tasks) reuses the existing Stage 0c inputs ([F0] l.30). The row names no new GiBUU generation; that it changes none is my inference from that row.
 
 ## Generators and inputs that exist
 
@@ -32,7 +33,7 @@ This is a scoping note only. No job, no NERSC contact and no outside contact wer
 | NEUT 5.8.0 | public container `picker24/neut_580:alma9`; licence unstated | [S2] l.12-16; `NEUT-SCOPING.md` |
 
 **Readers and flux:**
-- `gibuu_to_xsec3d.py` and the 5D path already read GiBUU output ([R] l.182-185).
+- `gibuu_to_xsec3d.py` already reads GiBUU output ([R] l.183). The 5D path has a GiBUU product, `gen5d_fluxfix/gibuu_cv_xsec5d_fluxfix.npz` ([KI] l.72).
 - GiBUU's ME flux file is `MINERvA_MEflux.dat` ([JC] l.87).
 - The analysis flux histogram is cut to [0.5, 50] GeV ([S2] l.38).
 
@@ -63,6 +64,7 @@ This is a scoping note only. No job, no NERSC contact and no outside contact wer
 - [F0] `.../ensemble-20261207/f0-20261213/F0-SCOPE.md`
 - [PB] `.../ensemble-20261207/ll5d-launch-run-20261213/plan-basis-new.md`
 - [SUC] `docs/orchestration/PROPOSAL-20261005-scalar-measurement-successor.md`
+- [PW] `docs/orchestration/state/2d-closeout/stageF/methods/fived16/printed-wording.md` (the paper's FIVED16 wording with values resolved)
 - arXiv:2106.16210, read as in `NEUT-SCOPING.md` [P]
 
 `...` = `docs/orchestration/state/measurement-paper/5d-community-20261024`
