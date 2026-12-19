@@ -206,29 +206,41 @@ digest). No npz is opened and nothing on NERSC is read.
     python3 -I -B f0_preverdict.py --fetch <fetch receipt dir> --expect-fetch-sha256 <sha> \
         --submit <submit receipt dir> --expect-submit-sha256 <sha>
 
-The criteria are in its docstring. Run-level: R-FETCH, R-ROSTER. Per member: R-JOB, R-STATUS, R-LOG, R-MANIFEST,
-R-RERUNFILE, C-BIND, R-RUN, R-ARGV, R-CODE, R-PRODUCT. Then C-BIND-CLASS and VERDICT. rc 0 PASS, 1 FAIL,
-2 refused.
+The criteria are in its docstring (rev 2, after CRITICAL read 1 of `34aa201e`: 12 BLOCKER, 4 MAJOR; dispositions in
+`reads/preverdict-read1-34aa201e-codex-school/DISPOSITIONS.txt`). Run-level: R-FETCH, R-ROSTER, R-DEPLOY, R-RUNREC.
+Per member: R-JOB, R-STATUS, R-LOG, R-INPUT, R-MANIFEST, R-RERUNFILE, C-BIND, R-RUN, R-ARGV, R-CODE, R-PRODUCT,
+R-DONE. Then C-BIND-CLASS, one `BIND` line per member, VERDICT and the `GATE-RESULT fetch= submit= bind= verdict=`
+line a consumer binds to. rc 0 PASS, 1 FAIL, 2 refused (also when M or a producer commit is not in the checkout's
+object store: R-CODE reads them with `git cat-file`).
 
 C-BIND binds the rerun row, not bytes: saved = the roster reference = its `f0-references.tsv` row, and remade = the
 product's MANIFEST digest. Every array and the members are equal, meta is equal minus PER_RUN, a3 is empty, and
-path_content is exactly the writer's PATH_FIELDS, each path at the digest of the member's read of it.
+path_content is exactly the writer's PATH_FIELDS, each present exactly when the member's writer argv names its option,
+at that argv path and the digest of the member's read of it.
 
-On the 20261218 receipts all of these pass for 222/222 members: R-FETCH, R-ROSTER, R-JOB, R-STATUS, R-LOG,
-R-MANIFEST, R-RERUNFILE, C-BIND and C-BIND-CLASS. **R-RUN, R-ARGV, R-CODE and R-PRODUCT fail for all 222, "run
-record not in the fetch".** `fetch_f0.sh` does not print `out-gpu-<m>/ensemble-union/RUN-*.json`, so the definition,
-mode, class, argv and code are not in the commit. The verdict is FAIL until a second fetch of the HELD PW prints
-those records (D02 option (B)). The R-ARGV and R-CODE forms are PROVISIONAL until they are checked against a real F0
-run record from that fetch.
+On the 20261218 receipts these pass for 222/222 members: R-FETCH, R-ROSTER, R-DEPLOY, R-JOB, R-STATUS, R-LOG,
+R-MANIFEST, R-RERUNFILE, C-BIND and C-BIND-CLASS. **R-RUNREC fails ("a legacy fetch"), and R-INPUT, R-RUN, R-ARGV,
+R-CODE, R-PRODUCT and R-DONE fail for all 222, "run record not in the fetch".** That fetch predates fetch_f0.sh (B),
+which prints each bound member's `RUN-*.done`, `RUN-*.SHA256SUMS` and `ensemble-union/RUN-*.json`, and the
+`== RUN RECORDS v2` line. The verdict is FAIL until a (B) fetch of the HELD PW is committed. R-RUN's module origins
+and producer_repo and the R-ARGV and R-CODE forms are PROVISIONAL until checked against those real records.
 
-Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (38).
-- The base case is the real committed receipts.
-- Every other case edits a copy of the real fetch, keeping each FILE body consistent with its header and MANIFEST
-  row.
-- Planted run records per writer: a good one passes 10/10. Definition 139 (the red case) and another input npz
-  digest fail, as does each run field.
-- The C-BIND flags and path_content per writer; status, log, sacct, out-dir and roster defects; the refusals (pins,
-  members table); PATH_FIELDS pinned to the wrappers.
+Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (111).
+- The real committed receipts: exactly the failures above.
+- GOOD, the positive control: the real fetch plus, for every member, the three run-record files built from the
+  PRODUCER's forms (the wrapper's record, the argv after the first `--`, code_guard's row with digests read from git at
+  the producer commit, code digests at M, finish_run's SHA256SUMS and done marker), and the v2 line in fetch_f0.sh's
+  own words. It reaches VERDICT PASS 222/222.
+- One STOP test per read-1 finding, each editing ONE thing in GOOD and asserting the member fails exactly that
+  criterion: the last-`--` argv; an unbound guard (other reference, digest, producer, M); definition-139 digests in
+  the done marker, SHA256SUMS, side npz or product; failed input checks; path_content off the argv; mistyped JSON;
+  a missing or extra sacct step, a swapped pack, jobs.tsv and sbatch lines; status time and log form; the fetch and
+  submit parsers; the FILE grammar, a linked ensemble-union, the counters and totals, a 64 KiB record; GATE-RESULT.
+- Pins read from the sources: PATH_FIELDS, split_run_args, SIDE_DIR/SIDE_SUFFIX, finish_run's done keys and sums
+  form, code_guard's row keys, the wrappers' record keys, fetch_f0.sh's v2 line and name grammar.
+
+Mutants: `python3 -I mutants_f0_preverdict.py` (85, V1-V85; V45-V85 revert the rev-2 fixes one by one; `--anchors`
+counts each anchor). Run in a copy with an ops slot; receipts under `mutant-runs/`.
 
 ## Tests
 

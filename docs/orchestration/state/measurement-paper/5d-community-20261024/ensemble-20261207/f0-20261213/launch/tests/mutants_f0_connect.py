@@ -113,11 +113,17 @@ MUTANTS = [
     # D02 (B): the bound members' run records (DIR-RULING-F0-D02-SCOPE-1219)
     ('F7-rr-linked-outdir-listed', F, '  if [ ! -d "$od" ] || [ -L "$od" ]; then echo "== SKIPPED ${od#$PW/}', '  if [ ! -d "$od" ]; then echo "== SKIPPED ${od#$PW/}'),
     ('F8-rr-plain-unchecked', F, '    if ! plain "$f"; then echo "== SKIPPED ${f#$PW/}', '    if false; then echo "== SKIPPED ${f#$PW/}'),
-    ('F9-rr-64k-read', F, '    if [ "$s" -ge 65536 ]; then', '    if [ "$s" -gt 65536 ]; then'),
-    ('F10-rr-no-size-limit', F, '    if [ "$s" -ge 65536 ]; then', '    if false; then'),
-    ('F11-rr-bytes-uncounted', F, 'RRN=$((RRN + 1)); RRB=$((RRB + s))', 'RRN=$((RRN + 1))'),
-    ('F12-rr-json-not-read', F, '"$od"/RUN-*.SHA256SUMS "$od"/ensemble-union/RUN-*.json; do', '"$od"/RUN-*.SHA256SUMS; do'),
+    ('F9-rr-64k-read', F, '  if [ "$n" -ge 65536 ]; then echo "== SKIPPED', '  if [ "$n" -gt 65536 ]; then echo "== SKIPPED'),
+    ('F10-rr-read-cap-short', F, '  b=$(head -c 65536 <&5 | base64 -w0)', '  b=$(head -c 65535 <&5 | base64 -w0)'),
+    ('F11-rr-bytes-uncounted', F, '  RRN=$((RRN + 1)); RRB=$((RRB + n))', '  RRN=$((RRN + 1))'),
+    ('F12-rr-json-not-read', F, '  for f in "$od"/RUN-* ${uok:+"$ud"/RUN-*}; do', '  for f in "$od"/RUN-*; do'),
     ('F13-rr-absent-outdir-skipped', F, '  { [ -e "$od" ] || [ -L "$od" ]; } || continue', '  true || continue'),
+    # rev 2 (read 1, findings 11-14): each fix reverted
+    ('F26-rr-union-checked-after-glob', F, '(not a plain directory; nothing under it listed)"; uok=\n', '(not a plain directory; nothing under it listed)"\n'),
+    ('F27-rr-count-queued', F, 'for f in "${RRS[@]}"; do showrr "$f"; done\n', 'for f in "${RRS[@]}"; do showrr "$f"; done; RRN=${#RRS[@]}\n'),
+    ('F28-rr-name-grammar-off', F, '    if [[ ! $b =~ $rx ]]; then', '    if false; then'),
+    ('F29-rr-summary-before-records', F, 'for f in "${RRS[@]}"; do showrr "$f"; done\necho "== RUN RECORDS v2 ', 'echo "== RUN RECORDS v2 '),
+    ('F30-manifest-tab-name-listed', F, "    case \"$rel\" in *$'\\t'*) echo \"FETCH-ERROR a file name holds a tab (not read)\"; lrc=3; continue ;; esac", '    true'),
 ]
 
 

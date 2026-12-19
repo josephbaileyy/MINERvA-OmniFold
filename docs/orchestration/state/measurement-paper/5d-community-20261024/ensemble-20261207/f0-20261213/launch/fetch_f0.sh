@@ -153,6 +153,21 @@ show() {   # show <plain path>: two descriptors, then the second walk; each comm
   echo "== FILE ${1#$PW/} sha256=$h bytes=$s"; cat <&5 || fail "cat $1"; echo
   exec 4<&- 5<&-
 }
+RRN=0; RRB=0
+showrr() {   # showrr <plain path>: a run record, read ONCE through a descriptor checked against the path, at most 64 KiB
+  # (a file of 64 KiB or more is SKIPPED); the one buffer read is hashed and printed, and only then counted
+  local b n h
+  exec 5< "$1" || { exec 5<&-; fail "open $1"; return 1; }
+  if ! same "$1" 5; then exec 5<&-; echo "== SKIPPED ${1#$PW/} (changed between the check and the read)"; return 1; fi
+  b=$(head -c 65536 <&5 | base64 -w0) || { exec 5<&-; fail "read $1"; return 1; }   # a short read: the gate's
+  # FILE-vs-MANIFEST check (the MANIFEST hashes the whole file again) fails it
+  exec 5<&-
+  n=$(printf %s "$b" | base64 -d | wc -c) && n=${n//[^0-9]/} && [ -n "$n" ] || { fail "size $1"; return 1; }
+  if [ "$n" -ge 65536 ]; then echo "== SKIPPED ${1#$PW/} (64 KiB or more)"; return 1; fi
+  h=$(printf %s "$b" | base64 -d | sha256sum) && h=${h%% *} && [[ $h =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1"; return 1; }
+  echo "== FILE ${1#$PW/} sha256=$h bytes=$n"; printf %s "$b" | base64 -d; echo
+  RRN=$((RRN + 1)); RRB=$((RRB + n))
+}
 if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then
   logs=()
   for ((x = 0; x < ${#BIDS[@]}; x++)); do
@@ -170,27 +185,38 @@ elif [ -e "$PW/status" ] || [ -L "$PW/status" ]; then
   echo "== SKIPPED status (not a plain directory; nothing under it listed)"
 fi
 for m in "${BMEMS[@]}"; do logs+=("$PW/rerun-${m%%:*}-${m#*:}.json" "$PW/manifest-${m%%:*}-${m#*:}.tsv"); done
-# the bound members' run records (D02 (B), DIR-RULING-F0-D02-SCOPE-1219): RUN-*.done, RUN-*.SHA256SUMS and
-# ensemble-union/RUN-*.json under out-<pool>-<member>; plain files under 64 KiB only (a link, a hard link or a larger
-# file is SKIPPED, never read); their count and bytes are printed
-RRN=0; RRB=0
+# the bound members' run records (D02 (B), DIR-RULING-F0-D02-SCOPE-1219; rev 2 after read 1, findings 11-13): RUN-*.done,
+# RUN-*.SHA256SUMS and ensemble-union/RUN-*.json under out-<pool>-<member>. The out dir and its ensemble-union dir are
+# checked to be plain directories BEFORE anything under them is listed; a name outside RUN-[A-Za-z0-9_.-] is SKIPPED
+# unnamed; each file must be plain (walk: no link, one hard link) and is printed by showrr below
+RRS=()
 for m in "${BMEMS[@]}"; do
   od=$PW/out-${m%%:*}-${m#*:}
   { [ -e "$od" ] || [ -L "$od" ]; } || continue
   if [ ! -d "$od" ] || [ -L "$od" ]; then echo "== SKIPPED ${od#$PW/} (not a plain directory; nothing under it listed)"; continue; fi
-  for f in "$od"/RUN-*.done "$od"/RUN-*.SHA256SUMS "$od"/ensemble-union/RUN-*.json; do
+  ud=$od/ensemble-union; uok=1
+  if { [ -e "$ud" ] || [ -L "$ud" ]; } && { [ ! -d "$ud" ] || [ -L "$ud" ]; }; then
+    echo "== SKIPPED ${ud#$PW/} (not a plain directory; nothing under it listed)"; uok=
+  fi
+  for f in "$od"/RUN-* ${uok:+"$ud"/RUN-*}; do
     [ -e "$f" ] || [ -L "$f" ] || continue
+    b=${f##*/}
+    case "$f" in "$ud"/*) rx='^RUN-[A-Za-z0-9_.-]+[.]json$' ;; *) rx='^RUN-[A-Za-z0-9_.-]+[.](done|SHA256SUMS)$' ;; esac
+    if [[ ! $b =~ $rx ]]; then
+      fd=${f%/*}   # another RUN- suffix is not listed (R-MANIFEST sees it); a name of other characters is SKIPPED unnamed
+      [[ $b =~ ^RUN-[A-Za-z0-9_.-]+$ ]] || echo "== SKIPPED ${fd#$PW/} (a RUN- name outside [A-Za-z0-9_.-]; not named, not read)"
+      continue
+    fi
     if ! plain "$f"; then echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, a newline, deploy/ or npz)"; continue; fi
-    s=$(stat -L -c %s "$f") && [[ $s =~ ^[0-9]+$ ]] || { fail "stat $f"; continue; }
-    if [ "$s" -ge 65536 ]; then echo "== SKIPPED ${f#$PW/} (64 KiB or more: $s bytes)"; continue; fi
-    logs+=("$f"); RRN=$((RRN + 1)); RRB=$((RRB + s))
+    RRS+=("$f")
   done
 done
-echo "== RUN RECORDS files=$RRN bytes=$RRB (bound members' RUN-*.done, RUN-*.SHA256SUMS, ensemble-union/RUN-*.json; plain, under 64 KiB)"
 for f in "${logs[@]}" "$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv; do
   [ -e "$f" ] || [ -L "$f" ] || continue
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, a newline, deploy/ or npz)"; fi
 done
+for f in "${RRS[@]}"; do showrr "$f"; done
+echo "== RUN RECORDS v2 files=$RRN bytes=$RRB (bound members' RUN-*.done, RUN-*.SHA256SUMS, ensemble-union/RUN-*.json; plain, single-link, under 64 KiB; counted as printed)"
 echo "== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above; hard-linked: listed, not read)"
 find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%s\t%n\t%P\0' | sort -z | (
   lrc=0
@@ -198,6 +224,7 @@ find "$PW" -path "$PW/deploy" -prune -o -type f -printf '%s\t%n\t%P\0' | sort -z
     size=${rec%%$'\t'*}; rest=${rec#*$'\t'}; links=${rest%%$'\t'*}; rel=${rest#*$'\t'}
     [[ $size =~ ^[0-9]+$ && $links =~ ^[0-9]+$ && -n $rel ]] || { echo "FETCH-ERROR an unreadable find record"; lrc=3; continue; }
     case "$rel" in *$'\n'*) echo "FETCH-ERROR a file name holds a newline (not read)"; lrc=3; continue ;; esac
+    case "$rel" in *$'\t'*) echo "FETCH-ERROR a file name holds a tab (not read)"; lrc=3; continue ;; esac
     [ -f "$PW/$rel" ] && [ ! -L "$PW/$rel" ] || { echo "FETCH-ERROR $rel is no longer a regular file (not read)"; lrc=3; continue; }
     if [ "$links" != 1 ]; then
       d=hard-linked-not-read

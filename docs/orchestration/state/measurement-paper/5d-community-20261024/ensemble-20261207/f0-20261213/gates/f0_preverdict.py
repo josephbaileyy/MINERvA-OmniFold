@@ -1,68 +1,99 @@
 #!/usr/bin/env python3
-"""F0 pre-verdict gate (D02; eav139, 2026-12-19): per member of F0 rows 1-4, does the committed production evidence
-show a reproduction of exactly its roster reference, at definition 135, from exactly its pinned inputs?
+"""F0 pre-verdict gate (D02; eav139, 2026-12-19; rev 2 after CRITICAL read 1): per member of F0 rows 1-4, does the
+committed production evidence show a reproduction of exactly its roster reference, at definition 135, from exactly
+its pinned inputs and code?
 
 The director's D02 ruling (2026-12-18) found that the release class verifier's (B) path binds neither F0's definition
-nor its inputs, and never opens the rerun result (red test ``a65ed7de``). This gate checks those per member before
-any F0 class verdict. It is written from the F0 package (``f0-members.json``, ``fetch_f0.sh``'s output form) and the
-consumer contract in ``check_ms135_validation.py`` (C-BIND), not from the release verifier.
+nor its inputs, and never opens the rerun result (red test ``a65ed7de``). This gate checks those per member before any
+F0 class verdict. It is written from the F0 package (``f0-members.json``, ``f0_gates.py job``, ``fetch_f0.sh``'s output
+form), the producer (``ens_capture.py``: ``split_run_args``, ``code_guard``, ``finish_run``, ``rerun_check``; the
+three wrappers' records) and the consumer contract in ``check_ms135_validation.py`` (C-BIND), never from the release
+verifier. Every JSON value is checked for its type: ``True == 1`` in Python, so no count or rc is compared by ``==``
+alone.
 
 Input: the COMMITTED production fetch receipt (``s.out``, ``s-rc.txt``, as ``connect_f0.sh fetch`` writes them), the
-COMMITTED production submit receipt (its ``s.out``), and this checkout's ``gates/tables/f0-members.json`` (pinned to
-the digest the submit's login printed) and ``stage/tables/f0-references.tsv``. Nothing on NERSC is read and no npz is
-opened. Stdlib only.
+COMMITTED production submit receipt (its ``s.out``), this checkout's ``gates/tables/f0-members.json`` (pinned to the
+digest the submit's login printed) and ``stage/tables/f0-references.tsv``, and this checkout's git objects at the
+deploy commit M and the producer commits (``git cat-file``; read only). Nothing on NERSC is read; no npz is opened.
 
 Once for the run:
 
-* R-FETCH      rc file 0, ``end=... rc=0``, no FETCH-ERROR or SKIPPED line, no unparsed line, the PW is the
-               submit's, and ``jobids.txt`` is exactly the submit's EAV139-LOG id/name pairs;
-* R-ROSTER     the members table is the one the submit used (its ``table`` line digest), names distinct, its class
-               counts sum to its members, and the fetch binds exactly the roster's members, each to one job.
+* R-FETCH    rc file 0; ``end=... rc=0``; no FETCH-ERROR, SKIPPED or unparsed line; the sections in fetch_f0.sh's
+             order (host; jobids.txt; the bound lines; ``== sacct`` with exactly the bound ids, in order, then its
+             header; the FILE sections; the run-record FILE sections; the RUN RECORDS line; MANIFEST; end); every
+             FILE path of a form fetch_f0.sh prints and of a bound job or member, its bytes hashing to its header and
+             equal to its MANIFEST row; the sacct rows exactly the bound jobs'; the PW the submit's; jobids.txt exactly
+             the submit's EAV139-LOG pairs; census.sha256 and census.json the submit's census digest;
+* R-ROSTER   the members table is the one the submit used, names distinct, class counts summing to its members; the
+             fetch binds exactly the roster's members, each to one job; the bound jobs are the submit's pairs once
+             each; each bound job's members, in order, are its ``logs/sbatch-lines.txt`` line's (the login's sbatch
+             argv: this PW, the deploy M, the producer commit of the members' pkey, pool gpu) and its
+             ``job/jobs.tsv`` row (``<NNN> <name> <class> <pkey>``) is the members' one class and pkey;
+* R-DEPLOY   the submit's ``producer <pkey>`` lines are exactly the table's producer_commit map, each clean at its
+             commit, and its wrapper line and host lines name one clean M;
+* R-RUNREC   the fetch has the (B) ``== RUN RECORDS v2`` line, and its counts equal the run-record FILE sections
+             printed (each under 64 KiB), three per roster member (the legacy 20261218 fetch has none: FAIL).
 
 Per member (pool ``gpu``):
 
-* R-JOB        exactly one bound job runs it; that job is a submitted pair; its sacct job row and every step row
-               are COMPLETED 0:0;
-* R-STATUS     ``status/member-gpu-<m>.rc`` is exactly ``rc=0 end=<UTC>``, at its MANIFEST row;
-* R-LOG        the member log, at its MANIFEST row, has exactly one writer result (rc 0, out = the product), one
-               ``ens_<writer>`` PASS line (writer_rc 0, complete 1/1, refused null), one rerun PASS line, and one
-               summary naming this member, pool, out dir and rerun file with run_rc and rerun_rc 0;
-* R-MANIFEST   ``out-gpu-<m>/`` holds exactly the product, its union npz, and one run stem's done marker,
-               SHA256SUMS and run record, the stem's job being the bound job; the rerun and manifest files exist;
-* R-RERUNFILE  ``rerun-gpu-<m>.json`` and ``manifest-gpu-<m>.tsv`` match their MANIFEST rows, and the manifest is
-               exactly ``<product>\\t<roster reference sha256>``;
-* C-BIND       the rerun is a PASS ensemble-rerun/1 of exactly the product: member set empty, one row, every array
-               and the members equal, meta equal minus PER_RUN with no presence difference, a3 empty, path_content
-               exactly the writer's PATH_FIELDS, each either absent in both or one path at one digest that equals
-               the member's read of that path; remade = the product's MANIFEST digest; saved = the roster
+* R-JOB        one bound job; a submitted pair; its sacct rows are exactly the job, ``.batch``, ``.extern`` and one
+               step per packed member (``.0``, ``.1``), each once, all COMPLETED 0:0, the job row named the job;
+* R-STATUS     ``status/member-gpu-<m>.rc`` is exactly ``rc=0 end=<a real UTC time>``;
+* R-LOG        the member log's JSON lines are exactly four: the writer's result in its writer's exact form (rc int 0,
+               out = the product), the ``ens_<writer>`` PASS line, the rerun PASS line, and the job summary of this
+               member, pool, out dir and rerun file (run_rc, rerun_rc int 0; census_files an int);
+* R-INPUT      census.json (the submit's census) holds every read the job checks (``f0_gates.census_check``: the
+               staged reference, each counted read, each staged dir's names, as many as the table says), at the
+               table's digests; the summary's census_files equals that count; the run record's input checks are the
+               reproduction mode's (``{"pass": true, "mode": "reproduction"}``, before and after the writer);
+* R-MANIFEST   ``out-gpu-<m>/`` holds exactly the product, its union npz, and one run stem's done marker, SHA256SUMS
+               and run record, each at a sha256 (not size-only, hard-linked or error); the stem's job is the bound job;
+* R-RERUNFILE  ``rerun-gpu-<m>.json`` and ``manifest-gpu-<m>.tsv`` at their MANIFEST rows; the manifest is exactly
+               ``<product>\\t<roster reference sha256>``;
+* C-BIND       the rerun is exactly a PASS ensemble-rerun/1 of exactly the product (keys, types, member set empty,
+               one row, the writer's exact array set all true, members equal, meta equal minus PER_RUN with no presence
+               difference, a3 empty); path_content is the writer's PATH_FIELDS, each present exactly when the member's
+               argv names it (``--hypothesis``, ``--alternative``, ``--ratio``), then one path = that argv value at one
+               digest = the member's read of that path; remade = the product's MANIFEST digest; saved = the roster
                reference = the f0-references.tsv row of its staged path;
-* R-RUN        the run record ``out-gpu-<m>/ensemble-union/<stem>.json`` (FILE section, at its MANIFEST row) is
-               ensemble-run/1, verdict PASS, reproduction, definition 135, the member's writer, the F0 class,
-               refused null, writer rc 0, complete 1/1 for exactly the product, slurm_job = the bound job;
-* R-ARGV       its writer_argv is the table's writer argv with {OUT} = the member's out dir (PROVISIONAL form);
-* R-CODE       its code_sha256 is a non-empty map of digests and its code guard passed with one file set read from
-               the reference (PROVISIONAL form);
-* R-PRODUCT    its one side row is the product at the MANIFEST digest.
+* R-RUN        the run record (its FILE section) is ensemble-run/1, verdict PASS, reproduction, definition 135, this
+               writer, the F0 class, refused null, writer_rc int 0, complete exactly 1/1 of the product, slurm_job the
+               bound job, a node, producer_repo the PW's ``deploy/producer-<the pkey's commit>``, the module origins
+               after the writer passing;
+* R-ARGV       writer_argv is the table argv after its FIRST ``--`` (``split_run_args``), with {OUT} the out dir;
+* R-CODE       code_sha256 names ens_capture.py, ensemble_common.py and the wrapper at their blobs at M (every value a
+               digest); the code guard is one passing row for the member's ``--code-reference`` (its staged
+               reference), its file map non-empty with n_files equal to it and differ empty, and each file the unique
+               blob of that basename at the member's producer commit, at that digest;
+* R-PRODUCT    one side row: the product at its MANIFEST digest and its union npz (``ensemble-union/<stem>.union.npz``)
+               at that file's MANIFEST digest;
+* R-DONE       the done marker is exactly ensemble-capture/1 PASS whose products are the product, the side file and the
+               run record at their MANIFEST digests, naming the SHA256SUMS at its digest and the run record; the
+               SHA256SUMS is exactly those three lines (``finish_run``'s form).
 
-R-RUN..R-PRODUCT need the run records. ``fetch_f0.sh`` (launch/, rev at 9c5532f8's pins) does not print them, so on
-the 20261218 fetch they FAIL "run record not in the fetch"; the director's D02 option (B) is a second fetch that does.
-The R-ARGV and R-CODE forms are PROVISIONAL until checked against a real F0 run record from that fetch.
+Then ``C-BIND-CLASS``, one ``BIND <m> ...`` line per member (the digests a consumer must hold the gate to: product,
+side, run record, done, SHA256SUMS, rerun, manifest tsv), ``MEMBER <m> PASS|FAIL``, ``FAILED criteria:``, ``VERDICT``
+and ``GATE-RESULT fetch=<sha> submit=<sha> bind=<sha256 of the BIND lines> verdict=<PASS|FAIL>``.
 
-Then ``C-BIND-CLASS`` (PASS C-BIND for every roster member), ``MEMBER <m> PASS|FAIL`` and ``VERDICT PASS|FAIL``.
+R-RUN's module-origins and producer_repo, R-ARGV's and R-CODE's forms are PROVISIONAL until checked against a real F0
+run record from the (B) fetch.
 
     python3 -I -B f0_preverdict.py --fetch <receipt dir> --expect-fetch-sha256 <s.out sha256> \\
         --submit <receipt dir> --expect-submit-sha256 <s.out sha256> [--repo <checkout>]
 
-rc 0 VERDICT PASS, 1 VERDICT FAIL, 2 refused (an unreadable input or a pin that does not hold).
+rc 0 VERDICT PASS, 1 VERDICT FAIL, 2 refused (an unreadable input, a malformed submit, a pin that does not hold, or no
+git object).
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import datetime
 import hashlib
 import io
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -71,22 +102,63 @@ MEMBERS = f"{PKG}/gates/tables/f0-members.json"
 REFS = f"{PKG}/stage/tables/f0-references.tsv"
 POOL = "gpu"
 JOB_RX = re.compile(r"eav139_f0p_gpu_[0-9]{3}")
-# the wrappers' PATH_FIELDS at the deploy commit (ens_pvl_unfold.py:134, ens_s5p_nullexp.py:146; s5n has none);
-# test_f0_preverdict pins these against the wrapper files
+NAME = r"[A-Za-z0-9_.-]+"
+# the wrappers' PATH_FIELDS at the deploy commit (ens_pvl_unfold.py:134, ens_s5p_nullexp.py:146; s5n has none) and
+# the argv option whose value each records (s5p_nullexp's --hypothesis/--alternative, pvl_unfold's --ratio, read as
+# ``str(a.ratio)``); test_f0_preverdict pins the fields against the wrapper files
 PATH_FIELDS = {"s5n_pseudo": (), "pvl_unfold": ("ratio_file",), "s5p_nullexp": ("hypothesis.path", "alternative.path")}
-STEM_HAS_PRODUCT = {"pvl_unfold"}        # its run stem carries the product stem (the 20261218 MANIFEST)
+PATH_OPTION = {"ratio_file": "--ratio", "hypothesis.path": "--hypothesis", "alternative.path": "--alternative"}
+# each writer's arrays in its rerun row (the 20261218 receipt: s5n and pvl write shape, s5p does not)
+ARRAYS = {"s5n_pseudo": {"shape", "xsec_flat", "xtrue_flat"}, "pvl_unfold": {"shape", "xsec_flat", "xtrue_flat"},
+          "s5p_nullexp": {"xsec_flat", "xtrue_flat"}}
+# each writer's own result line (its main's last print; the 20261218 receipt)
+RESULT_KEYS = {"s5n_pseudo": {"out", "rc", "seconds_unfold", "refined_over_signed", "clipped_fraction"},
+               "pvl_unfold": {"out", "rc", "seconds_unfold", "completeness_guard", "refined_over_signed"},
+               "s5p_nullexp": {"out", "rc", "seconds"}}
+SUMMARY_KEYS = {"census_files", "member", "pool", "out", "rerun", "rerun_json", "rerun_rc", "run_rc"}
+RERUN_KEYS = {"member_set", "n_checked", "pass", "rows", "schema"}
+ROW_KEYS = {"a3", "arrays", "members_equal", "meta_equal_minus_per_run", "pass", "path_content",
+            "per_run_presence_differs", "product", "remade_sha256", "saved_sha256"}
+DONE_KEYS = {"schema", "verdict", "products", "sha256sums", "sha256sums_sha256", "run_record"}
+GUARD_ROW_KEYS = {"reference", "pass", "n_files", "differ", "files"}
+REPRO_CHECK = {"pass": True, "mode": "reproduction"}           # RunMode.check_inputs / recheck_inputs, reproduction
+STEM_HAS_PRODUCT = {"pvl_unfold"}        # its run stem carries the product stem (ens_pvl_unfold.py:120)
+SIDE_DIR, SIDE_SUFFIX = "ensemble-union", ".union.npz"            # ens_capture.py:125-126
 HEX64 = re.compile(r"[0-9a-f]{64}")
+HEX40 = re.compile(r"[0-9a-f]{40}")
 FILE_HDR = re.compile(rb"== FILE (\S+) sha256=([0-9a-f]{64}) bytes=([0-9]+)")
 JOBIDS_HDR = re.compile(rb"== FILE jobids\.txt sha256=([0-9a-f]{64}) lines=([0-9]+)")
 MAN_HDR = (b"== MANIFEST (every file under PW except the deploy; sha256 under 64 MiB, size only above; "
            b"hard-linked: listed, not read)")
 MAN_ROW = re.compile(rb"([0-9a-f]{64}|size-only|hard-linked-not-read|error)\t([0-9]+)\t([^\t\n]+)")
-END = re.compile(rb"end=\S+ rc=([0-9]+)")
+END = re.compile(rb"end=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z rc=([0-9]+)")
 HOST = re.compile(rb"host=\S+ start=\S+ PW=(/\S+)")
-BOUND = re.compile(rb"job ([0-9]+) (\S+) bound to this PW \(members ([^)]*)\)")
+BOUND = re.compile(rb"job ([0-9]+) (eav139_f0p_gpu_[0-9]{3}) bound to this PW \(members ([^)]*)\)")
+SACCT_LINE = re.compile(rb"== sacct ([0-9]+(?: [0-9]+)*)")
 SACCT_HEAD = b"JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES"
-RUNREC = re.compile(rb"== RUN RECORDS files=([0-9]+) bytes=([0-9]+) \(.*\)")   # fetch_f0.sh (B)
-STATUS = re.compile(rb"rc=0 end=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\n")
+SACCT_ID = re.compile(r"([0-9]+)(\.(?:batch|extern|[0-9]+))?")
+RUNREC = re.compile(rb"== RUN RECORDS v2 files=([0-9]+) bytes=([0-9]+) \(bound members' RUN-\*\.done, RUN-\*\.SHA256SUMS, "
+                    rb"ensemble-union/RUN-\*\.json; plain, single-link, under 64 KiB; counted as printed\)")
+RR_CAP = 65536
+STATUS = re.compile(rb"rc=0 end=([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})Z\n")
+# the FILE paths fetch_f0.sh prints (its logs, status, rerun/manifest, census, jobs and run-record lists)
+LOGIN_FILES = ("logs/login.log", "logs/cancel.txt", "logs/sbatch-lines.txt", "logs/submit-journal.txt", "logs/tee.rc",
+               "census.json", "census.sha256", "job/jobs.tsv")
+JOB_FILE = re.compile(r"logs/(eav139_f0p_gpu_[0-9]{3})_([0-9]+)\.out|logs/env-gpu-([0-9]+)\.log")
+MEMBER_FILE = re.compile(rf"logs/member-gpu-({NAME})\.log|status/member-gpu-({NAME})\.rc|rerun-gpu-({NAME})\.json"
+                         rf"|manifest-gpu-({NAME})\.tsv")
+RR_FILE = re.compile(rf"out-gpu-({NAME})/(?:RUN-{NAME}\.(?:done|SHA256SUMS)|{SIDE_DIR}/RUN-{NAME}\.json)")
+# the submit's binding lines: a line that starts with one of these tags must be exactly its form
+SUB_TAGS = {
+    b"SUBMITTED": re.compile(rb"SUBMITTED mode=submit pool=gpu jobs=([0-9]+) first=([0-9]+) last=([0-9]+) "
+                             rb"PW=(/\S+) census=([0-9a-f]{64})"),
+    b"table ": re.compile(rb"table (/\S+/gates/tables/f0-members\.json):([0-9a-f]{64})"),
+    b"EAV139-LOG": re.compile(rb"EAV139-LOG ([0-9]+) ([0-9]+) (eav139_f0p_gpu_[0-9]{3})"),
+    b"producer ": re.compile(rb"producer (\S+) ([0-9a-f]{40}) porcelain=(\S*) head=([0-9a-f]{40})"),
+    b"wrapper ": re.compile(rb"wrapper porcelain=(\S*) head=([0-9a-f]{40})"),
+    b'{"preflight"': re.compile(rb'\{"preflight": .*\}'),
+}
+SUB_HOST = re.compile(rb"host=\S+ start=\S+ M=([0-9a-f]{40}) mode=submit (?:PW=/\S+|pid=[0-9]+)")
 
 
 class Refused(Exception):
@@ -95,6 +167,11 @@ class Refused(Exception):
 
 def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
+
+
+def is_int(x, v=None) -> bool:
+    """An int that is not a bool (and equals v when given)."""
+    return type(x) is int and (v is None or x == v)
 
 
 def strict_json(raw: bytes):
@@ -112,12 +189,24 @@ def strict_json(raw: bytes):
     return json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_constant=const)
 
 
+# fetch_f0.sh's section order: a line of an earlier phase after a later one is out of order
+PH_HEAD, PH_JOBIDS, PH_BOUND, PH_SACCT, PH_FILES, PH_RRFILES, PH_RUNREC, PH_MANIFEST, PH_END = range(9)
+
+
 def parse_fetch(raw: bytes) -> dict:
-    """``fetch_f0.sh``'s ``s.out`` -> its parts. A FILE section is read by its byte count; every other line must be
-    one of the forms ``fetch_f0.sh`` prints, else it is a problem (the gate fails closed on an unparsed line)."""
-    out = {"pw": None, "files": {}, "jobids": None, "bound": [], "sacct": [], "manifest": {}, "errors": [],
-           "skipped": [], "end_rc": None, "problems": [], "runrec": None}
-    pos, n, state = 0, len(raw), "head"
+    """``fetch_f0.sh``'s ``s.out`` -> its parts. A FILE section is read by its byte count; every other line must be one
+    of the forms ``fetch_f0.sh`` prints, in its order, else it is a problem (the gate fails closed on it)."""
+    out = {"pw": None, "files": {}, "file_order": [], "jobids": None, "bound": [], "sacct": [], "sacct_ids": None,
+           "sacct_head": False, "manifest": {}, "errors": [], "skipped": [], "end_rc": None, "problems": [],
+           "runrec": None}
+    pos, n, phase = 0, len(raw), PH_HEAD
+
+    def enter(p, what):
+        nonlocal phase
+        if p < phase:
+            out["problems"].append(f"{what} out of fetch_f0.sh's order")
+        phase = max(phase, p)
+
     while pos < n:
         nl = raw.find(b"\n", pos)
         if nl < 0:
@@ -125,39 +214,47 @@ def parse_fetch(raw: bytes) -> dict:
             break
         line = raw[pos:nl]
         pos = nl + 1
-        if out["end_rc"] is not None:
+        if phase == PH_END:
             out["problems"].append(f"text after the end line: {line[:80]!r}")
             break
-        if state == "head":
+        if phase == PH_HEAD:
             h = HOST.fullmatch(line)
             if not h:
                 out["problems"].append(f"the first line is not host= start= PW=: {line[:80]!r}")
                 break
             out["pw"] = h.group(1).decode()
-            state = "body"
-            continue
-        e = END.fullmatch(line)
-        if e:
-            out["end_rc"] = int(e.group(1))
+            phase = PH_JOBIDS
             continue
         if line.startswith(b"FETCH-ERROR"):
             out["errors"].append(line.decode("utf-8", "replace"))
             continue
-        if state == "manifest":
+        if line.startswith(b"== SKIPPED "):
+            out["skipped"].append(line.decode("utf-8", "replace"))
+            continue
+        e = END.fullmatch(line)
+        if e:
+            enter(PH_END, "the end line")
+            out["end_rc"] = int(e.group(1))
+            continue
+        if phase == PH_MANIFEST:
             r = MAN_ROW.fullmatch(line)
-            if not r:
-                out["problems"].append(f"a MANIFEST line that is not <digest>\\t<size>\\t<path>: {line[:80]!r}")
+            try:
+                rel = r.group(3).decode("utf-8") if r else None
+            except UnicodeDecodeError:
+                rel = None
+            if rel is None:
+                out["problems"].append(f"a MANIFEST line that is not <digest>\\t<size>\\t<UTF-8 path>: {line[:80]!r}")
                 continue
-            rel = r.group(3).decode()
             if rel in out["manifest"]:
                 out["problems"].append(f"MANIFEST lists {rel} twice")
             out["manifest"][rel] = (r.group(1).decode(), int(r.group(2)))
             continue
         if line == MAN_HDR:
-            state = "manifest"
+            enter(PH_MANIFEST, "the MANIFEST header")
             continue
         j = JOBIDS_HDR.fullmatch(line)
         if j:
+            enter(PH_JOBIDS, "jobids.txt")
             k = int(j.group(2))
             body = []
             for _ in range(k):
@@ -170,16 +267,16 @@ def parse_fetch(raw: bytes) -> dict:
                 out["problems"].append("jobids.txt: not its stated lines and a blank line")
                 break
             pos += 1
-            text = b"\n".join(body) + b"\n"
-            if sha(text) != j.group(1).decode():
+            if sha(b"\n".join(body) + b"\n") != j.group(1).decode():
                 out["problems"].append("jobids.txt: its lines do not hash to the header digest")
             if out["jobids"] is not None:
                 out["problems"].append("jobids.txt printed twice")
-            out["jobids"] = [x.decode() for x in body]
+            out["jobids"] = [x.decode("utf-8", "replace") for x in body]
             continue
         m = FILE_HDR.fullmatch(line)
         if m:
-            rel, digest, size = m.group(1).decode(), m.group(2).decode(), int(m.group(3))
+            rel, digest, size = m.group(1).decode("utf-8", "replace"), m.group(2).decode(), int(m.group(3))
+            enter(PH_RRFILES if RR_FILE.fullmatch(rel) else PH_FILES, f"FILE {rel}")
             body = raw[pos:pos + size]
             if len(body) != size or raw[pos + size:pos + size + 1] != b"\n":
                 out["problems"].append(f"FILE {rel}: the section is not {size} bytes and a newline")
@@ -187,56 +284,108 @@ def parse_fetch(raw: bytes) -> dict:
             if rel in out["files"]:
                 out["problems"].append(f"FILE {rel} printed twice")
             out["files"][rel] = (digest, body)
+            out["file_order"].append(rel)
             pos += size + 1
-            state = "body"
             continue
         b = BOUND.fullmatch(line)
         if b:
+            enter(PH_BOUND, "a bound line")
             out["bound"].append((b.group(1).decode(), b.group(2).decode(), b.group(3).decode().split(" ")))
             continue
-        if line.startswith(b"== sacct "):
-            state = "sacct"
+        s = SACCT_LINE.fullmatch(line)
+        if s:
+            enter(PH_SACCT, "the sacct line")
+            if out["sacct_ids"] is not None:
+                out["problems"].append("two sacct lines")
+            out["sacct_ids"] = s.group(1).decode().split(" ")
             continue
         rr = RUNREC.fullmatch(line)
         if rr:
+            enter(PH_RUNREC, "the RUN RECORDS line")
             if out["runrec"] is not None:
                 out["problems"].append("two RUN RECORDS lines")
             out["runrec"] = (int(rr.group(1)), int(rr.group(2)))
-            state = "body"
             continue
-        if line.startswith(b"== SKIPPED "):
-            out["skipped"].append(line.decode("utf-8", "replace"))
-            continue
-        if state == "sacct":
+        if phase == PH_SACCT:
             if line == SACCT_HEAD:
+                if out["sacct_head"] or out["sacct"]:
+                    out["problems"].append("the sacct header is not the section's first line, once")
+                out["sacct_head"] = True
                 continue
             f = line.decode("utf-8", "replace").split("|")
-            if len(f) == 10 and re.fullmatch(r"[0-9]+(\.[A-Za-z0-9_+-]+)?", f[0]):
+            if len(f) == 10 and SACCT_ID.fullmatch(f[0]):
+                if not out["sacct_head"]:
+                    out["problems"].append("a sacct row before its header")
                 out["sacct"].append(f)
                 continue
         out["problems"].append(f"an unparsed line: {line[:80]!r}")
-    if state != "manifest":
+    if phase < PH_MANIFEST:
         out["problems"].append("no MANIFEST section")
     if out["end_rc"] is None:
         out["problems"].append("no end line")
+    if out["sacct_ids"] is not None and not out["sacct_head"]:
+        out["problems"].append("the sacct section has no header")
     return out
 
 
 def parse_submit(raw: bytes) -> dict:
-    """The submit receipt's PW, members-table digest and EAV139-LOG pairs."""
-    pw = re.findall(rb"^SUBMITTED mode=submit pool=gpu jobs=([0-9]+) first=[0-9]+ last=[0-9]+ PW=(/\S+) ", raw, re.M)
-    tables = re.findall(rb"^table (/\S+/gates/tables/f0-members\.json):([0-9a-f]{64})$", raw, re.M)
-    pairs = re.findall(rb"^EAV139-LOG ([0-9]+) ([0-9]+) (eav139_f0p_gpu_[0-9]{3})$", raw, re.M)
-    if len(pw) != 1 or len(tables) != 1 or not pairs:
-        raise Refused(f"the submit receipt has {len(pw)} SUBMITTED lines, {len(tables)} table lines, "
-                      f"{len(pairs)} EAV139-LOG lines (want 1, 1, >0)")
-    jobs, p = int(pw[0][0]), pw[0][1].decode()
-    if not tables[0][0].decode().startswith(p + "/deploy/"):
+    """The submit receipt's binding lines, each matched in full: SUBMITTED (the last line, once), the members table,
+    the EAV139-LOG pairs, the preflight census, the producer and wrapper lines and the host lines' M. Any line that
+    starts with one of these tags but is not its form refuses; other login diagnostics stay opaque."""
+    lines = raw.split(b"\n")
+    if lines and lines[-1] == b"":
+        lines.pop()
+    else:
+        raise Refused("the submit receipt does not end with a newline")
+    got = {k: [] for k in SUB_TAGS}
+    hosts = []
+    for ln in lines:
+        if ln.startswith(b"host="):
+            h = SUB_HOST.fullmatch(ln)
+            if h is None:
+                raise Refused(f"a submit host line is not host= start= M= mode=submit: {ln[:80]!r}")
+            hosts.append(h.group(1).decode())
+            continue
+        for tag, rx in SUB_TAGS.items():
+            if ln.startswith(tag):
+                mm = rx.fullmatch(ln)
+                if mm is None:
+                    raise Refused(f"a malformed {tag.decode().strip()} line: {ln[:80]!r}")
+                got[tag].append(mm)
+    subm, tables, pre = got[b"SUBMITTED"], got[b"table "], got[b'{"preflight"']
+    if len(subm) != 1 or not lines or SUB_TAGS[b"SUBMITTED"].fullmatch(lines[-1]) is None:
+        raise Refused(f"the submit has {len(subm)} SUBMITTED lines, or it is not the last line")
+    if len(tables) != 1 or len(pre) != 1 or len(got[b"wrapper "]) != 1 or not hosts:
+        raise Refused(f"the submit has {len(tables)} table, {len(pre)} preflight, {len(got[b'wrapper '])} wrapper and "
+                      f"{len(hosts)} host lines (want 1, 1, 1, >0)")
+    s = subm[0]
+    jobs, first, last, pw, census = int(s.group(1)), s.group(2).decode(), s.group(3).decode(), s.group(4).decode(), \
+        s.group(5).decode()
+    if not tables[0].group(1).decode().startswith(pw + "/deploy/"):
         raise Refused("the submit's table line is not under its PW's deploy")
-    got = {i.decode(): nm.decode() for i, _, nm in pairs}
-    if len(got) != len(pairs) or len(set(got.values())) != len(pairs) or len(pairs) != jobs:
+    pairs = [(mm.group(1).decode(), mm.group(3).decode()) for mm in got[b"EAV139-LOG"]]
+    pmap = dict(pairs)
+    if len(pmap) != len(pairs) or len(set(pmap.values())) != len(pairs) or len(pairs) != jobs or not pairs:
         raise Refused(f"the submit's EAV139-LOG pairs are not {jobs} distinct ids and names")
-    return {"pw": p, "table_sha": tables[0][1].decode(), "pairs": got}
+    ids = [int(i) for i, _ in pairs]
+    if (pairs[0][0], pairs[-1][0]) != (first, last) or (min(ids), max(ids)) != (int(first), int(last)):
+        raise Refused(f"the submit's first/last ({first}, {last}) are not its EAV139-LOG pairs' ends")
+    try:
+        pdoc = strict_json(pre[0].group(0))
+    except ValueError as exc:
+        raise Refused(f"the preflight line is not strict JSON: {exc}") from exc
+    if not (isinstance(pdoc, dict) and pdoc.get("preflight") == "OK" and pdoc.get("census_sha256") == census):
+        raise Refused("the SUBMITTED census is not the preflight's census_sha256")
+    producers = {}
+    for mm in got[b"producer "]:
+        k = mm.group(1).decode()
+        if k in producers:
+            raise Refused(f"two producer lines for {k}")
+        producers[k] = (mm.group(2).decode(), mm.group(3).decode(), mm.group(4).decode())
+    wr = got[b"wrapper "][0]
+    return {"pw": pw, "table_sha": tables[0].group(2).decode(), "pairs": pmap, "order": [i for i, _ in pairs],
+            "census": census, "producers": producers, "m": sorted(set(hosts)),
+            "wrapper": (wr.group(1).decode(), wr.group(2).decode())}
 
 
 def load_repo(repo: Path, table_sha: str) -> dict:
@@ -262,7 +411,33 @@ def load_repo(repo: Path, table_sha: str) -> dict:
         if x["name"] in members:
             raise Refused(f"{MEMBERS} names {x['name']} twice")
         members[x["name"]] = x
-    return {"t": t, "members": members, "refs": refs, "table_sha": table_sha}
+    return {"t": t, "members": members, "refs": refs, "table_sha": table_sha, "root": repo, "git": {}}
+
+
+def git_blob(repo: dict, commit: str, path: str) -> str | None:
+    """sha256 of ``commit:path`` in this checkout's object store (cached); None if there is no such blob."""
+    key = ("blob", commit, path)
+    if key not in repo["git"]:
+        r = subprocess.run(["git", "-C", str(repo["root"]), "cat-file", "blob", f"{commit}:{path}"],
+                           capture_output=True)
+        repo["git"][key] = sha(r.stdout) if r.returncode == 0 else None
+    return repo["git"][key]
+
+
+def git_by_basename(repo: dict, commit: str) -> dict:
+    """``code_guard``'s lookup at a commit: basename -> the tracked paths of that name (``git ls-tree -r``)."""
+    key = ("tree", commit)
+    if key not in repo["git"]:
+        r = subprocess.run(["git", "-C", str(repo["root"]), "ls-tree", "-r", "-z", "--name-only", commit],
+                           capture_output=True)
+        if r.returncode != 0:
+            raise Refused(f"no git tree for {commit} in {repo['root']} (rc {r.returncode})")
+        names: dict[str, list[str]] = {}
+        for rel in r.stdout.decode().split("\0"):
+            if rel:
+                names.setdefault(rel.rsplit("/", 1)[-1], []).append(rel)
+        repo["git"][key] = names
+    return repo["git"][key]
 
 
 class Report:
@@ -289,6 +464,12 @@ def _file(fetch: dict, rel: str):
     return body, ""
 
 
+def _digest(fetch: dict, rel: str) -> str | None:
+    """rel's MANIFEST sha256, or None (absent, size-only, hard-linked or error)."""
+    row = fetch["manifest"].get(rel)
+    return row[0] if row and HEX64.fullmatch(row[0]) else None
+
+
 def _json_lines(body: bytes) -> list:
     out = []
     for ln in body.decode("utf-8", "replace").splitlines():
@@ -300,86 +481,150 @@ def _json_lines(body: bytes) -> list:
     return out
 
 
-def path_content_ok(pc, writer: str, reads: list) -> tuple[bool, str]:
-    """path_content is exactly the writer's PATH_FIELDS; each field is absent in both, or one path at one digest
-    that equals the member's read of that path (its ``reads`` row: staged, in place, or repo)."""
-    want = PATH_FIELDS[writer]
+def writer_argv(x: dict) -> list[str]:
+    """The writer argv split_run_args hands the wrapper: everything after the FIRST ``--`` (ens_capture.py:603)."""
+    a = x["argv"]
+    return a[a.index("--") + 1:] if "--" in a else []
+
+
+def concrete(tokens: list[str], out: str) -> list[str]:
+    return [out if t == "{OUT}" else t.replace("{OUT}/", out + "/", 1) if t.startswith("{OUT}/") else t
+            for t in tokens]
+
+
+def option(tokens: list[str], opt: str):
+    """The value after ``opt`` in the writer argv; None if absent; False if it is given twice or has no value."""
+    k = [i for i, t in enumerate(tokens) if t == opt]
+    if not k:
+        return None
+    return tokens[k[0] + 1] if len(k) == 1 and k[0] + 1 < len(tokens) else False
+
+
+def path_content_ok(pc, x: dict) -> tuple[bool, str]:
+    """path_content is exactly the writer's PATH_FIELDS; a field is absent in both exactly when the member's writer argv
+    does not name its option; else one path, the argv value, at one digest equal to the member's read of that path."""
+    w = x["writer"]
+    want = PATH_FIELDS[w]
     if not isinstance(pc, dict) or set(pc) != set(want):
         return False, f"path_content fields {sorted(pc) if isinstance(pc, dict) else pc} != {list(want)}"
-    byp = {r.get("path"): r.get("sha256") for r in reads if isinstance(r, dict) and "sha256" in r}
+    wargv = writer_argv(x)
+    byp = {r.get("path"): r.get("sha256") for r in x.get("reads") or () if isinstance(r, dict) and "sha256" in r}
     for f in want:
-        e = pc[f]
-        if e == {"pass": True, "why": "absent in both"}:
+        e, val = pc[f], option(wargv, PATH_OPTION[f])
+        if val is False:
+            return False, f"{PATH_OPTION[f]} is given twice or without a value"
+        if val is None:
+            if e != {"pass": True, "why": "absent in both"}:
+                return False, f"{f}: the argv names no {PATH_OPTION[f]}, but the field is not absent in both"
             continue
-        if not (isinstance(e, dict) and e.get("pass") is True and e.get("saved_path") == e.get("remade_path")
-                and isinstance(e.get("sha256"), str) and HEX64.fullmatch(e["sha256"])
-                and e.get("sha256") == e.get("remade_sha256") and byp.get(e.get("remade_path")) == e["sha256"]):
-            return False, f"{f} is not one path at one digest equal to the member's read of it"
+        if not (isinstance(e, dict) and set(e) == {"pass", "sha256", "remade_sha256", "remade_path", "saved_path"}
+                and e["pass"] is True and e["saved_path"] == e["remade_path"] == val
+                and isinstance(e["sha256"], str) and HEX64.fullmatch(e["sha256"])
+                and e["sha256"] == e["remade_sha256"] == byp.get(val)):
+            return False, f"{f} is not {PATH_OPTION[f]}'s path at the member's read digest of it"
     return True, ""
 
 
-def check_member(rep: Report, fetch: dict, repo: dict, sub: dict, name: str, job: str | None) -> bool:
+def census_paths(x: dict, census: dict) -> tuple[list | None, str]:
+    """The paths ``f0_gates.census_check`` checks for this member, each with the digest the table pins (None for a
+    staged dir's file, which the read set pins), or (None, why)."""
+    paths = [(x["reference"]["staged"], x["reference"]["sha256"])]
+    for r in x.get("reads") or ():
+        if r["kind"] in ("staged", "inplace") or (r["kind"] == "indirect" and r.get("opened") is True):
+            paths.append((r["path"], r.get("sha256")))
+        elif r["kind"] == "staged-dir":
+            names = census.get("dirs", {}).get(r["path"])
+            if not isinstance(names, list) or len(names) != r.get("files"):
+                return None, f"census lists {len(names) if isinstance(names, list) else names} names for a dir of " \
+                             f"{r.get('files')}"
+            paths += [(f"{r['path']}/{nm}", None) for nm in names]
+    return paths, ""
+
+
+def check_member(rep: Report, fetch: dict, repo: dict, sub: dict, census, name: str, job: str | None,
+                 packed: int) -> tuple[bool, dict]:
     x = repo["members"][name]
     w, prod, ref = x["writer"], x["product"], x["reference"]
     pw, d = sub["pw"], f"out-gpu-{name}"
     m = fetch["manifest"]
+    pc = (repo["t"].get("producer_commit") or {}).get(x.get("pkey"))
     # R-JOB
     jbad = []
     if job is None:
         jbad.append("not exactly one bound job")
     else:
-        rows = [r for r in fetch["sacct"] if r[0].split(".")[0] == job]
-        base = [r for r in rows if r[0] == job]
+        rows = [r for r in fetch["sacct"] if SACCT_ID.fullmatch(r[0]).group(1) == job]
+        ids = [r[0] for r in rows]
+        want = {job, f"{job}.batch", f"{job}.extern", *(f"{job}.{i}" for i in range(packed))}
         if sub["pairs"].get(job) is None:
             jbad.append(f"job {job} is not a submitted pair")
-        if len(base) != 1 or base[0][2:4] != ["COMPLETED", "0:0"]:
-            jbad.append(f"job {job} sacct row is not one COMPLETED 0:0")
-        if len(rows) < 2 or any(r[2:4] != ["COMPLETED", "0:0"] for r in rows):
-            jbad.append(f"job {job} steps are not all COMPLETED 0:0")
+        if len(ids) != len(set(ids)) or set(ids) != want:
+            jbad.append(f"job {job} sacct rows are {sorted(ids)}, not {sorted(want)}")
+        if any(r[2:4] != ["COMPLETED", "0:0"] for r in rows):
+            jbad.append(f"job {job} rows are not all COMPLETED 0:0")
+        if not any(r[0] == job and r[1] == sub["pairs"].get(job) for r in rows):
+            jbad.append(f"job {job}'s sacct row is not named {sub['pairs'].get(job)}")
     rep.add("R-JOB", name, not jbad, "; ".join(jbad) or f"job {job}")
     # R-STATUS
     body, why = _file(fetch, f"status/member-{POOL}-{name}.rc")
-    rep.add("R-STATUS", name, body is not None and STATUS.fullmatch(body) is not None,
-            why or ("" if STATUS.fullmatch(body or b"") else "not exactly rc=0 end=<UTC>"))
+    st = STATUS.fullmatch(body or b"")
+    sok = st is not None
+    if sok:
+        try:
+            datetime.datetime.strptime(st.group(1).decode(), "%Y-%m-%dT%H:%M:%S")
+        except ValueError:
+            sok = False
+    rep.add("R-STATUS", name, sok, why or ("" if sok else "not exactly rc=0 end=<a real UTC time>"))
     # R-LOG
     body, why = _file(fetch, f"logs/member-{POOL}-{name}.log")
     lbad = [why] if why else []
+    summ = {}
     if body is not None:
         js = _json_lines(body)
-        if any(j is None for j in js):
-            lbad.append("a log line that starts with { is not strict JSON")
+        if any(not isinstance(j, dict) for j in js):
+            lbad.append("a log line that starts with { is not a strict JSON object")
         js = [j for j in js if isinstance(j, dict)]
-        res = [j for j in js if "rc" in j and "out" in j]
-        ens = [j for j in js if f"ens_{w}" in j]
-        rer = [j for j in js if set(j) == {"rerun", "n_checked"}]
-        summ = [j for j in js if "census_files" in j]
-        if len(res) != 1 or res[0].get("rc") != 0 or str(res[0].get("out")).rsplit("/", 1)[-1] != prod:
-            lbad.append("not one writer result with rc 0 and out = the product")
-        if ens != [{f"ens_{w}": "PASS", "writer_rc": 0, "complete": "1/1", "refused": None}]:
-            lbad.append(f"not one ens_{w} PASS line (writer_rc 0, complete 1/1, refused null)")
-        if rer != [{"rerun": "PASS", "n_checked": 1}]:
-            lbad.append("not one rerun PASS line")
-        s = summ[0] if len(summ) == 1 else {}
-        if not (len(summ) == 1 and isinstance(s.get("census_files"), int) and s.get("member") == name
-                and s.get("pool") == POOL and s.get("out") == f"{pw}/{d}" and s.get("rerun") == "PASS"
-                and s.get("rerun_json") == f"{pw}/rerun-{POOL}-{name}.json" and s.get("rerun_rc") == 0
-                and s.get("run_rc") == 0 and set(s) == {"census_files", "member", "pool", "out", "rerun",
-                                                        "rerun_json", "rerun_rc", "run_rc"}):
-            lbad.append("not one summary of this member, pool, out dir and rerun file with run_rc and rerun_rc 0")
+        res = [j for j in js if "rc" in j or "out" in j and "census_files" not in j]
+        ens = [j for j in js if any(k.startswith("ens_") for k in j)]
+        rer = [j for j in js if "rerun" in j and "census_files" not in j]
+        sm = [j for j in js if "census_files" in j]
+        if len(js) != 4:
+            lbad.append(f"{len(js)} JSON lines, not the four of one member run")
+        r0 = res[0] if len(res) == 1 else {}
+        if not (len(res) == 1 and set(r0) == RESULT_KEYS[w] and is_int(r0.get("rc"), 0) and r0.get("out") == prod):
+            lbad.append(f"not one {w} result line (its keys, rc int 0, out = the product)")
+        e0 = ens[0] if len(ens) == 1 else {}
+        if not (len(ens) == 1 and set(e0) == {f"ens_{w}", "writer_rc", "complete", "refused"}
+                and e0[f"ens_{w}"] == "PASS" and is_int(e0["writer_rc"], 0) and e0["complete"] == "1/1"
+                and e0["refused"] is None):
+            lbad.append(f"not one ens_{w} PASS line (writer_rc int 0, complete 1/1, refused null)")
+        q = rer[0] if len(rer) == 1 else {}
+        if not (len(rer) == 1 and set(q) == {"rerun", "n_checked"} and q["rerun"] == "PASS"
+                and is_int(q["n_checked"], 1)):
+            lbad.append("not one rerun PASS line (n_checked int 1)")
+        summ = sm[0] if len(sm) == 1 else {}
+        if not (len(sm) == 1 and set(summ) == SUMMARY_KEYS and is_int(summ["census_files"])
+                and summ["member"] == name and summ["pool"] == POOL and summ["out"] == f"{pw}/{d}"
+                and summ["rerun"] == "PASS" and summ["rerun_json"] == f"{pw}/rerun-{POOL}-{name}.json"
+                and is_int(summ["rerun_rc"], 0) and is_int(summ["run_rc"], 0)):
+            lbad.append("not one summary of this member, pool, out dir and rerun file with run_rc and rerun_rc int 0")
     rep.add("R-LOG", name, not lbad, "; ".join(lbad))
     # R-MANIFEST
     stem_rx = rf"RUN-{w}" + (rf"-{re.escape(prod[:-4])}" if w in STEM_HAS_PRODUCT else "") + r"-([0-9]+)-([0-9]+)"
     under = sorted(r for r in m if r.startswith(d + "/"))
     stems = set()
     for r in under:
-        g = re.fullmatch(rf"{re.escape(d)}/(?:ensemble-union/)?({stem_rx})\.(?:done|SHA256SUMS|json)", r)
+        g = re.fullmatch(rf"{re.escape(d)}/(?:{SIDE_DIR}/)?({stem_rx})\.(?:done|SHA256SUMS|json)", r)
         if g:
             stems.add((g.group(1), g.group(2)))
     stem = next(iter(stems))[0] if len(stems) == 1 else None
     sjob = next(iter(stems))[1] if len(stems) == 1 else None
-    want = {f"{d}/{prod}", f"{d}/ensemble-union/{prod[:-4]}.union.npz"}
+    side = f"{prod[:-4]}{SIDE_SUFFIX}"
+    rel = {"product": f"{d}/{prod}", "side": f"{d}/{SIDE_DIR}/{side}"}
     if stem:
-        want |= {f"{d}/{stem}.done", f"{d}/{stem}.SHA256SUMS", f"{d}/ensemble-union/{stem}.json"}
+        rel.update(done=f"{d}/{stem}.done", sums=f"{d}/{stem}.SHA256SUMS", record=f"{d}/{SIDE_DIR}/{stem}.json")
+    rel.update(rerun=f"rerun-{POOL}-{name}.json", tsv=f"manifest-{POOL}-{name}.tsv")
+    want = {v for k, v in rel.items() if k not in ("rerun", "tsv")}
     mbad = []
     if stem is None:
         mbad.append(f"{len(stems)} run stems")
@@ -387,13 +632,17 @@ def check_member(rep: Report, fetch: dict, repo: dict, sub: dict, name: str, job
         mbad.append(f"the stem's job {sjob} is not the bound job {job}")
     if set(under) != want:
         mbad.append(f"out dir holds {sorted(set(under) - want)} extra, {sorted(want - set(under))} missing")
-    for r in (f"rerun-{POOL}-{name}.json", f"manifest-{POOL}-{name}.tsv"):
+    nohex = sorted(r for r in want | {rel["rerun"], rel["tsv"]} if r in m and _digest(fetch, r) is None)
+    if nohex:
+        mbad.append(f"{nohex} not at a sha256")
+    for r in (rel["rerun"], rel["tsv"]):
         if r not in m:
             mbad.append(f"no {r}")
     rep.add("R-MANIFEST", name, not mbad, "; ".join(mbad) or stem)
+    dig = {k: _digest(fetch, v) for k, v in rel.items()}
     # R-RERUNFILE
-    rr, why = _file(fetch, f"rerun-{POOL}-{name}.json")
-    mf, why2 = _file(fetch, f"manifest-{POOL}-{name}.tsv")
+    rr, why = _file(fetch, rel["rerun"])
+    mf, why2 = _file(fetch, rel["tsv"])
     mok = mf == f"{prod}\t{ref['sha256']}\n".encode()
     doc = None
     if rr is not None:
@@ -404,89 +653,205 @@ def check_member(rep: Report, fetch: dict, repo: dict, sub: dict, name: str, job
     rep.add("R-RERUNFILE", name, isinstance(doc, dict) and mok,
             "; ".join(z for z in (why, why2, "" if mok else "the manifest is not <product>\\t<reference>") if z))
     # C-BIND
-    pm = m.get(f"{d}/{prod}")
-    ok, detail = cbind(doc, x, repo, pm)
+    ok, detail = cbind(doc, x, repo, dig["product"])
     rep.add("C-BIND", name, ok, detail)
-    # R-RUN .. R-PRODUCT: the run record
+    # the run record (R-INPUT's second half and R-RUN .. R-DONE)
     run = None
-    rec = f"{d}/ensemble-union/{stem}.json" if stem else None
-    if rec is None or rec not in fetch["files"]:
-        for c in ("R-RUN", "R-ARGV", "R-CODE", "R-PRODUCT"):
-            rep.add(c, name, False, "run record not in the fetch" if rec else "no run stem")
-        return ok
-    body, why = _file(fetch, rec)
-    if body is not None:
-        try:
-            run = strict_json(body)
-        except ValueError as exc:
-            why = f"run record is not strict JSON: {exc}"
-    if not isinstance(run, dict):
-        for c in ("R-RUN", "R-ARGV", "R-CODE", "R-PRODUCT"):
-            rep.add(c, name, False, why or "the run record is not an object")
-        return ok
-    comp = run.get("complete") if isinstance(run.get("complete"), dict) else {}
-    crow = [r for r in comp.get("rows") or () if isinstance(r, dict)]
+    rwhy = "run record not in the fetch" if stem else "no run stem"
+    if stem and rel["record"] in fetch["files"]:
+        body, rwhy = _file(fetch, rel["record"])
+        if body is not None:
+            try:
+                run = strict_json(body)
+            except ValueError as exc:
+                rwhy = f"run record is not strict JSON: {exc}"
+        if run is not None and not isinstance(run, dict):
+            run, rwhy = None, "the run record is not an object"
+    # R-INPUT
+    ibad = []
+    if not isinstance(census, dict):
+        ibad.append("no census (see R-FETCH)")
+    else:
+        paths, cwhy = census_paths(x, census)
+        if paths is None:
+            ibad.append(cwhy)
+        else:
+            files = census.get("files") or {}
+            for p, want_sha in paths:
+                c = files.get(p)
+                if not (isinstance(c, dict) and c.get("regular") is True and isinstance(c.get("sha256"), str)
+                        and HEX64.fullmatch(c["sha256"]) and (want_sha is None or c["sha256"] == want_sha)):
+                    ibad.append(f"{p} is not in the census as a regular file at the table's digest")
+                    break
+            if not (summ and is_int(summ.get("census_files"), len(paths))):
+                ibad.append(f"the summary's census_files is not {len(paths)}")
+    if run is None:
+        ibad.append(rwhy)
+    elif not (run.get("input_check") == REPRO_CHECK and run.get("inputs_after") == REPRO_CHECK
+              and all(type(v) is bool or type(v) is str for v in (*run["input_check"].values(),
+                                                                   *run["inputs_after"].values()))):
+        ibad.append("the run record's input checks are not the reproduction mode's, before and after the writer")
+    rep.add("R-INPUT", name, not ibad, "; ".join(ibad))
+    if run is None:
+        for c in ("R-RUN", "R-ARGV", "R-CODE", "R-PRODUCT", "R-DONE"):
+            rep.add(c, name, False, rwhy)
+        return ok, dig
+    # R-RUN
+    comp = run.get("complete")
+    crow = comp.get("rows") if isinstance(comp, dict) else None
+    mo = run.get("module_origins_after")
     checks = {"schema": run.get("schema") == "ensemble-run/1", "verdict": run.get("verdict") == "PASS",
               "mode": run.get("mode") == "reproduction", "definition": run.get("definition") == "135",
               "writer": run.get("writer") == w, "class": run.get("class") == repo["t"].get("class_name"),
-              "refused": "refused" in run and run.get("refused") is None, "writer_rc": run.get("writer_rc") == 0,
-              "complete": comp.get("pass") is True and comp.get("n_expected") == comp.get("n_pass") == 1
-              and len(crow) == 1 and crow[0].get("product") == prod and crow[0].get("pass") is True
+              "refused": "refused" in run and run.get("refused") is None,
+              "writer_rc": is_int(run.get("writer_rc"), 0),
+              "complete": isinstance(comp, dict) and comp.get("pass") is True and is_int(comp.get("n_expected"), 1)
+              and is_int(comp.get("n_pass"), 1) and isinstance(crow, list) and len(crow) == 1
+              and isinstance(crow[0], dict) and crow[0].get("product") == prod and crow[0].get("pass") is True
               and comp.get("unexpected_products") == [],
-              "job": run.get("slurm_job") == job}
+              "job": job is not None and isinstance(run.get("slurm_job"), str) and run["slurm_job"] == job,
+              "node": isinstance(run.get("node"), str) and run["node"] != "",
+              "producer_repo": pc is not None and run.get("producer_repo") == f"{pw}/deploy/producer-{pc}",
+              "module_origins_after": isinstance(mo, dict) and mo.get("pass") is True}
     bad = [k for k, v in checks.items() if not v]
     rep.add("R-RUN", name, not bad, f"failed: {bad}" if bad else f"definition 135, job {job}")
-    a = x["argv"]
-    wargv = a[len(a) - a[::-1].index("--"):]
-    want_argv = [f"{pw}/{d}" if t == "{OUT}" else t.replace("{OUT}/", f"{pw}/{d}/", 1) if t.startswith("{OUT}/")
-                 else t for t in wargv]
-    rep.add("R-ARGV", name, run.get("writer_argv") == want_argv,
-            "" if run.get("writer_argv") == want_argv else "writer_argv is not the table's (PROVISIONAL form)")
-    cs = run.get("code_sha256") if isinstance(run.get("code_sha256"), dict) else {}
-    g = run.get("code_guard") if isinstance(run.get("code_guard"), dict) else {}
-    grows = g.get("rows") if isinstance(g.get("rows"), list) else []
-    sets = {json.dumps(r.get("files"), sort_keys=True) for r in grows if isinstance(r, dict)}
-    cok = (bool(cs) and all(isinstance(v, str) and HEX64.fullmatch(v) for v in cs.values())
-           and g.get("pass") is True and bool(grows) and len(sets) == 1
-           and all(isinstance(r, dict) and r.get("pass") is True for r in grows))
-    rep.add("R-CODE", name, cok, "" if cok else "code_sha256 or the code guard is not one passing file set "
-            "(PROVISIONAL form)")
-    side = [r for r in run.get("side_files") or () if isinstance(r, dict)]
-    pok = len(side) == 1 and side[0].get("product") == prod and pm is not None \
-        and side[0].get("product_sha256") == pm[0]
-    rep.add("R-PRODUCT", name, pok, "" if pok else "the side row is not the product at its MANIFEST digest")
-    return ok
+    # R-ARGV
+    want_argv = concrete(writer_argv(x), f"{pw}/{d}")
+    aok = bool(want_argv) and run.get("writer_argv") == want_argv
+    rep.add("R-ARGV", name, aok, "" if aok else "writer_argv is not the table argv after its first -- (PROVISIONAL)")
+    # R-CODE
+    rep.add("R-CODE", name, *code_ok(run, x, repo, sub, pc))
+    # R-PRODUCT
+    sf = run.get("side_files")
+    s0 = sf[0] if isinstance(sf, list) and len(sf) == 1 and isinstance(sf[0], dict) else {}
+    pok = (bool(s0) and s0.get("product") == prod and dig["product"] is not None
+           and s0.get("product_sha256") == dig["product"] and s0.get("side") == side
+           and dig["side"] is not None and s0.get("side_sha256") == dig["side"])
+    rep.add("R-PRODUCT", name, pok, "" if pok else "the side row is not the product and its union npz at their "
+                                                  "MANIFEST digests")
+    # R-DONE
+    rep.add("R-DONE", name, *done_ok(fetch, rel, dig, stem, prod, side))
+    return ok, dig
 
 
-def cbind(doc, x: dict, repo: dict, man_row) -> tuple[bool, str]:
-    """C-BIND for one member's ensemble-rerun/1 (ENSEMBLE-DECLARATION.md §5; check_ms135_validation.cbind's form)."""
-    prod, ref = x["product"], x["reference"]
+def code_ok(run: dict, x: dict, repo: dict, sub: dict, pc) -> tuple[bool, str]:
+    cs = run.get("code_sha256")
+    w = x["writer"]
+    mc = sub["m"][0] if len(sub["m"]) == 1 else None
+    wrapper = x.get("wrapper", "")
+    own = {"ens_capture.py": "nd-unfolding/ensemble/ens_capture.py",
+           "ensemble_common.py": "nd-unfolding/ensemble/ensemble_common.py",
+           wrapper.rsplit("/", 1)[-1]: wrapper}
+    if not (isinstance(cs, dict) and cs and all(isinstance(v, str) and HEX64.fullmatch(v) for v in cs.values())):
+        return False, "code_sha256 is not a non-empty map of digests"
+    for k, path in own.items():
+        if mc is None or cs.get(k) is None or cs[k] != git_blob(repo, mc, path):
+            return False, f"code_sha256[{k}] is not {path} at the deploy M"
+    g = run.get("code_guard")
+    rows = g.get("rows") if isinstance(g, dict) else None
+    if not (isinstance(g, dict) and set(g) == {"pass", "rows"} and g["pass"] is True and isinstance(rows, list)
+            and len(rows) == 1 and isinstance(rows[0], dict) and set(rows[0]) == GUARD_ROW_KEYS):
+        return False, "the code guard is not one passing row of code_guard's form"
+    r = rows[0]
+    cref = option(x["argv"][:x["argv"].index("--")] if "--" in x["argv"] else [], "--code-reference")
+    files = r["files"]
+    if not (isinstance(cref, str) and cref == x["reference"]["staged"] and r["reference"] == cref.rsplit("/", 1)[-1]):
+        return False, "the guard row is not the member's --code-reference (its staged reference)"
+    if not (r["pass"] is True and r["differ"] == {} and isinstance(files, dict) and files
+            and is_int(r["n_files"], len(files))
+            and all(isinstance(k, str) and isinstance(v, str) and HEX64.fullmatch(v) for k, v in files.items())):
+        return False, "the guard row did not pass one non-empty file map (n_files, differ empty)"
+    if pc is None:
+        return False, f"no producer commit for pkey {x.get('pkey')}"
+    names = git_by_basename(repo, pc)
+    for k, v in sorted(files.items()):
+        hits = names.get(k.rsplit(":", 1)[-1], [])
+        if len(hits) != 1 or git_blob(repo, pc, hits[0]) != v:
+            return False, f"guard file {k} is not the unique blob of its basename at the producer {pc[:12]}"
+    return True, f"{len(files)} producer files at {pc[:12]}; wrapper code at M"
+
+
+def done_ok(fetch: dict, rel: dict, dig: dict, stem, prod: str, side: str) -> tuple[bool, str]:
+    if not stem:
+        return False, "no run stem"
+    dbody, why = _file(fetch, rel["done"])
+    if dbody is None:
+        return False, why
+    sbody, why = _file(fetch, rel["sums"])
+    if sbody is None:
+        return False, why
+    try:
+        done = strict_json(dbody)
+    except ValueError as exc:
+        return False, f"the done marker is not strict JSON: {exc}"
+    rec_name = f"{SIDE_DIR}/{stem}.json"
+    products = {prod: dig["product"], f"{SIDE_DIR}/{side}": dig["side"], rec_name: dig["record"]}
+    if any(v is None for v in products.values()):
+        return False, "the product, side file or run record has no MANIFEST sha256"
+    sums = "".join(f"{v}  {k}\n" for k, v in sorted(products.items())).encode()
+    if sbody != sums:
+        return False, "the SHA256SUMS is not exactly the product, side file and run record at their MANIFEST digests"
+    if not (isinstance(done, dict) and set(done) == DONE_KEYS and done["schema"] == "ensemble-capture/1"
+            and done["verdict"] == "PASS" and done["products"] == products
+            and done["sha256sums"] == f"{stem}.SHA256SUMS" and done["sha256sums_sha256"] == dig["sums"]
+            and done["run_record"] == rec_name):
+        return False, "the done marker is not ensemble-capture/1 PASS of these three digests and this SHA256SUMS"
+    return True, stem
+
+
+def cbind(doc, x: dict, repo: dict, product_sha) -> tuple[bool, str]:
+    """C-BIND for one member's ensemble-rerun/1 (ENSEMBLE-DECLARATION.md §5; check_ms135_validation.cbind's form), with
+    every key set and type exact."""
+    prod, ref, w = x["product"], x["reference"], x["writer"]
     if not isinstance(doc, dict):
         return False, "no readable rerun-check"
-    ms = doc.get("member_set")
     rows = doc.get("rows")
     r = rows[0] if isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict) else {}
     arrays = r.get("arrays")
     remade = r.get("remade_sha256")
-    pok, pwhy = path_content_ok(r.get("path_content"), x["writer"], x.get("reads") or [])
+    pok, pwhy = path_content_ok(r.get("path_content"), x)
     checks = {
+        "keys": set(doc) == RERUN_KEYS and set(r) == ROW_KEYS,
         "schema": doc.get("schema") == "ensemble-rerun/1", "pass": doc.get("pass") is True,
-        "n_checked": doc.get("n_checked") == 1,
-        "member_set": ms == {"missing": [], "extra": []},
+        "n_checked": is_int(doc.get("n_checked"), 1),
+        "member_set": doc.get("member_set") == {"missing": [], "extra": []},
         "one row of the product": bool(r) and r.get("product") == prod, "row pass": r.get("pass") is True,
         "members_equal": r.get("members_equal") is True,
-        "arrays": isinstance(arrays, dict) and bool(arrays) and all(v is True for v in arrays.values()),
+        "arrays": isinstance(arrays, dict) and set(arrays) == ARRAYS[w] and all(v is True for v in arrays.values()),
         "meta": r.get("meta_equal_minus_per_run") is True and r.get("per_run_presence_differs") == [],
         "path_content": pok,
         "a3": r.get("a3") == {},
-        "remade": isinstance(remade, str) and HEX64.fullmatch(remade) is not None and man_row is not None
-        and remade == man_row[0],
+        "remade": isinstance(remade, str) and HEX64.fullmatch(remade) is not None and product_sha is not None
+        and remade == product_sha,
         "saved": isinstance(ref.get("sha256"), str) and r.get("saved_sha256") == ref["sha256"]
         == repo["refs"].get(ref.get("staged")),
     }
     bad = [k for k, v in checks.items() if not v]
     return not bad, (f"failed: {bad}" + (f" ({pwhy})" if pwhy else "") if bad
                      else f"{prod} vs reference {ref['sha256'][:12]}")
+
+
+def sbatch_lines(body: bytes | None, pw: str) -> tuple[dict | None, str]:
+    """logs/sbatch-lines.txt -> {job name: (M, producer commit, pool, members)}: each line is the login's sbatch argv,
+    ``... -J <name> -o <PW>/logs/%x_%j.out <PW>/job/sbatch_f0_pack.sh <PW> <M> <producer> gpu <member>...``."""
+    if body is None:
+        return None, "no sbatch-lines.txt"
+    out = {}
+    for ln in body.decode("utf-8", "replace").splitlines():
+        t = ln.split(" ")
+        if t.count("-J") != 1:
+            return None, "a sbatch line without one -J"
+        k = t.index("-J")
+        tail = t[k:]
+        if not (len(tail) >= 10 and JOB_RX.fullmatch(tail[1]) and tail[2] == "-o" and tail[3] == f"{pw}/logs/%x_%j.out"
+                and tail[4] == f"{pw}/job/sbatch_f0_pack.sh" and tail[5] == pw and HEX40.fullmatch(tail[6])
+                and HEX40.fullmatch(tail[7]) and tail[8] == POOL
+                and all(re.fullmatch(NAME, mm) for mm in tail[9:])):
+            return None, f"a sbatch line not of the pack form: {ln[:60]!r}"
+        if tail[1] in out:
+            return None, f"{tail[1]} has two sbatch lines"
+        out[tail[1]] = (tail[6], tail[7], tail[8], tail[9:])
+    return out, ""
 
 
 def check(fetch_dir: Path, fetch_pin: str, submit_dir: Path, submit_pin: str, repo_root: Path) -> tuple[int, list]:
@@ -502,12 +867,24 @@ def check(fetch_dir: Path, fetch_pin: str, submit_dir: Path, submit_pin: str, re
         raise Refused(f"the submit s.out is {sha(sraw)}, not the pinned {submit_pin}")
     sub = parse_submit(sraw)
     repo = load_repo(repo_root, sub["table_sha"])
+    for c in sorted({*sub["m"], *(repo["t"].get("producer_commit") or {}).values()}):
+        r = subprocess.run(["git", "-C", str(repo_root), "cat-file", "-e", f"{c}^{{commit}}"], capture_output=True)
+        if r.returncode != 0:               # R-CODE could only fail, never be checked: no verdict
+            raise Refused(f"commit {c} (the deploy M or a producer) is not in {repo_root}'s object store")
     fetch = parse_fetch(raw)
     rep = Report()
     head = [f"fetch {fetch_dir}/s.out sha256={sha(raw)} bytes={len(raw)}",
             f"submit {submit_dir}/s.out sha256={sha(sraw)} PW={sub['pw']} jobs={len(sub['pairs'])}",
             f"members {MEMBERS} sha256={repo['table_sha']} (= the submit's table line) members={len(repo['members'])}",
             f"references {REFS} sha256={sha((repo_root / REFS).read_bytes())} rows={len(repo['refs'])}"]
+    t, names = repo["t"], set(repo["members"])
+    bound_ids = [jid for jid, _, _ in fetch["bound"]]
+    bound_job = {jid: jn for jid, jn, _ in fetch["bound"]}
+    owners = {}
+    for jid, _, mems in fetch["bound"]:
+        for mm in mems:
+            owners.setdefault(mm, []).append(jid)
+    # R-FETCH
     jpairs = None
     if fetch["jobids"] is not None:
         jp = [ln.split(" ", 1) for ln in fetch["jobids"]]
@@ -526,18 +903,47 @@ def check(fetch_dir: Path, fetch_pin: str, submit_dir: Path, submit_pin: str, re
         fbad.append(f"fetch PW {fetch['pw']} is not the submit's")
     if jpairs != sub["pairs"]:
         fbad.append("jobids.txt is not exactly the submit's EAV139-LOG pairs")
+    if fetch["sacct_ids"] != bound_ids:
+        fbad.append("the sacct line is not exactly the bound ids, in order")
+    if {SACCT_ID.fullmatch(r[0]).group(1) for r in fetch["sacct"]} != set(bound_ids):
+        fbad.append("the sacct rows are not exactly the bound jobs'")
+    mem_of_file = {}
+    for rel in fetch["file_order"]:
+        body, why = _file(fetch, rel)
+        if body is None:
+            fbad.append(why)
+            break
+        jm, mm, rm = JOB_FILE.fullmatch(rel), MEMBER_FILE.fullmatch(rel), RR_FILE.fullmatch(rel)
+        if jm:
+            okf = (bound_job.get(jm.group(2)) == jm.group(1)) if jm.group(1) else jm.group(3) in bound_job
+        elif mm or rm:
+            who = next(g for g in (mm or rm).groups() if g)
+            okf = who in names and owners.get(f"{POOL}:{who}") is not None
+            mem_of_file[rel] = who
+        else:
+            okf = rel in LOGIN_FILES
+        if not okf:
+            fbad.append(f"FILE {rel} is not a path fetch_f0.sh prints for a bound job or member")
+            break
+    census = None
+    cs_body, _ = _file(fetch, "census.sha256")
+    cj_body, _ = _file(fetch, "census.json")
+    if cs_body != f"{sub['census']}\n".encode() or cj_body is None or sha(cj_body) != sub["census"]:
+        fbad.append("census.sha256 and census.json are not the submit's census")
+    else:
+        try:
+            census = strict_json(cj_body)
+        except ValueError as exc:
+            fbad.append(f"census.json is not strict JSON: {exc}")
+        if not (isinstance(census, dict) and census.get("schema") == "f0-census/1"):
+            census = None
+            fbad.append("census.json is not an f0-census/1")
     rep.add("R-FETCH", "run", not fbad, "; ".join(fbad) or f"rc 0, {len(sub['pairs'])} jobs")
-    # R-ROSTER and the member -> job map
-    t, names = repo["t"], set(repo["members"])
-    owners = {}
-    for jid, jname, mems in fetch["bound"]:
-        for mm in mems:
-            owners.setdefault(mm, []).append(jid)
+    # R-ROSTER
     bound_names = {mm.split(":", 1)[1] for mm in owners if mm.startswith(POOL + ":")}
     other_pool = sorted(mm for mm in owners if not mm.startswith(POOL + ":"))
     multi = sorted(mm for mm, js in owners.items() if len(js) != 1)
     csum = sum(c.get("n_members", 0) for c in (t.get("classes") or {}).values())
-    bpairs = {jid: jname for jid, jname, _ in fetch["bound"]}
     rbad = []
     if csum != len(names) or len(t.get("members") or ()) != len(names):
         rbad.append(f"class counts sum {csum}, members {len(t.get('members') or ())}, distinct {len(names)}")
@@ -546,17 +952,70 @@ def check(fetch_dir: Path, fetch_pin: str, submit_dir: Path, submit_pin: str, re
                     f"{len(bound_names - names)} not in the roster")
     if other_pool or multi:
         rbad.append(f"{len(other_pool)} members of another pool, {len(multi)} bound to more than one job")
-    if bpairs != sub["pairs"] or len(bpairs) != len(fetch["bound"]) or \
-            any(not JOB_RX.fullmatch(v) for v in bpairs.values()):
+    if bound_job != sub["pairs"] or len(bound_job) != len(fetch["bound"]) or \
+            any(not JOB_RX.fullmatch(v) for v in bound_job.values()):
         rbad.append("the bound jobs are not exactly the submit's pairs, once each")
-    rep.add("R-ROSTER", "run", not rbad, "; ".join(rbad) or f"{len(names)} members, {len(bpairs)} jobs")
+    sl, swhy = sbatch_lines(_file(fetch, "logs/sbatch-lines.txt")[0], sub["pw"])
+    jt, _ = _file(fetch, "job/jobs.tsv")
+    jrows = {}                  # login_f0.sh:419-421: "%03d\t<name>\t<class>\t<pkey>", one row per job, in order
+    for ln in (jt or b"").decode("utf-8", "replace").splitlines():
+        f = ln.split("\t")
+        if len(f) != 4 or not JOB_RX.fullmatch(f[1]) or f[1][-3:] != f[0] or f[1] in jrows:
+            jrows = None
+            break
+        jrows[f[1]] = (f[2], f[3])
+    pcmap = t.get("producer_commit") or {}
+    if sl is None:
+        rbad.append(swhy)
+    elif set(sl) != set(sub["pairs"].values()) or jrows is None or set(jrows) != set(sl):
+        rbad.append("sbatch-lines.txt and job/jobs.tsv are not one line per submitted job")
+    else:
+        for jid, jn, mems in fetch["bound"]:
+            ms = [mm.split(":", 1)[1] for mm in mems]
+            mc, spc, pool, smems = sl.get(jn, (None, None, None, None))
+            xs = [repo["members"][q] for q in ms if q in repo["members"]]
+            cp = {(q.get("class"), q.get("pkey")) for q in xs}
+            if smems != ms or mc != (sub["m"][0] if len(sub["m"]) == 1 else None) or pool != POOL \
+                    or len(xs) != len(ms) or len(cp) != 1 or jrows is None or jrows.get(jn) != next(iter(cp)) \
+                    or pcmap.get(next(iter(cp))[1]) != spc:
+                rbad.append(f"job {jid} {jn}: its members, M, producer or pkeys are not its sbatch line's and "
+                            "jobs.tsv row's")
+                break
+    rep.add("R-ROSTER", "run", not rbad, "; ".join(rbad) or f"{len(names)} members, {len(bound_job)} jobs")
+    # R-DEPLOY
+    dbad = []
+    if set(sub["producers"]) != set(pcmap) or any(
+            sub["producers"][k] != (pcmap[k], "[]", pcmap[k]) for k in pcmap):
+        dbad.append("the submit's producer lines are not the table's producer_commit map, each clean at its commit")
+    if len(sub["m"]) != 1 or sub["wrapper"] != ("[]", sub["m"][0]):
+        dbad.append(f"the host lines' M {sub['m']} and the wrapper line {sub['wrapper']} are not one clean M")
+    rep.add("R-DEPLOY", "run", not dbad, "; ".join(dbad) or f"M {sub['m'][0][:12]}, {len(pcmap)} producers")
+    # R-RUNREC
+    rr_files = [r for r in fetch["file_order"] if RR_FILE.fullmatch(r)]
+    rr_bytes = sum(len(fetch["files"][r][1]) for r in rr_files)
+    if fetch["runrec"] is None:
+        rrok, rrwhy = False, (f"no RUN RECORDS v2 line, and {len(rr_files)} run-record FILE sections" if rr_files
+                              else "a legacy fetch: no RUN RECORDS v2 line")
+    else:
+        rrok = (fetch["runrec"] == (len(rr_files), rr_bytes) and len(rr_files) == 3 * len(names)
+                and all(len(fetch["files"][r][1]) < RR_CAP for r in rr_files))
+        rrwhy = "" if rrok else (f"RUN RECORDS says {fetch['runrec']}; printed {len(rr_files)} files, {rr_bytes} bytes; "
+                                 f"want {3 * len(names)} files, each under {RR_CAP} bytes")
+    rep.add("R-RUNREC", "run", rrok, rrwhy or f"{len(rr_files)} files, {rr_bytes} bytes")
     n_bind = 0
+    binds = []
     for name in sorted(names):
         js = owners.get(f"{POOL}:{name}") or []
-        n_bind += check_member(rep, fetch, repo, sub, name, js[0] if len(js) == 1 else None)
+        job = js[0] if len(js) == 1 else None
+        packed = len(next((mems for jid, _, mems in fetch["bound"] if jid == job), []))
+        ok, dig = check_member(rep, fetch, repo, sub, census, name, job, packed)
+        n_bind += ok
+        binds.append(f"BIND {name} " + " ".join(f"{k}={dig.get(k) or '-'}" for k in
+                                                ("product", "side", "record", "done", "sums", "rerun", "tsv")))
     class_ok = n_bind == len(names) and len(names) > 0
     out = head + rep.lines
     out.append(f"{'PASS' if class_ok else 'FAIL'} C-BIND-CLASS run : {n_bind}/{len(names)} roster members PASS C-BIND")
+    out += binds
     verdict = class_ok and all(rep.ok["run"])
     n_pass = 0
     for name in sorted(names):
@@ -570,8 +1029,10 @@ def check(fetch_dir: Path, fetch_pin: str, submit_dir: Path, submit_pin: str, re
             c = ln.split(" ", 2)[1]
             failed[c] = failed.get(c, 0) + 1
     out.append("FAILED criteria: " + (", ".join(f"{k} {v}" for k, v in sorted(failed.items())) or "none"))
-    out.append(f"VERDICT {'PASS' if verdict else 'FAIL'} ({n_pass}/{len(names)} members; R-FETCH, R-ROSTER, "
-               f"C-BIND-CLASS)")
+    out.append(f"VERDICT {'PASS' if verdict else 'FAIL'} ({n_pass}/{len(names)} members; R-FETCH, R-ROSTER, R-DEPLOY, "
+               f"R-RUNREC, C-BIND-CLASS)")
+    out.append(f"GATE-RESULT fetch={sha(raw)} submit={sha(sraw)} bind={sha(''.join(b + chr(10) for b in binds).encode())} "
+               f"verdict={'PASS' if verdict else 'FAIL'}")
     return (0 if verdict else 1), out
 
 
