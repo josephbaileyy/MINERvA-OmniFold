@@ -10,8 +10,17 @@ the blobs of M. KI-117 (#2371, commit 5b7cf6b21) changed `nd-unfolding/s5n_pseud
 bound in the SUMS block. So the package can no longer be re-pinned to the head without a new deploy, and
 `check_login_pins.py` lists it as FROZEN, not ACTIVE. `test_t0_fleet.py` reads its bound files at `STEP_A_M`, not
 the head. FROZEN does not decide whether a run is allowed. A deploy at M is still self-consistent, but it runs M's
-`s5n_pseudo.py`, which lacks KI-117's fix. Two options are open, and the director picks: run at M, or re-pin first.
-Returning to ACTIVE needs a step-A re-pin: a new M, a new deploy, and a new GO.
+`s5n_pseudo.py`, which lacks KI-117's fix. Returning to ACTIVE needs a step-A re-pin: a new M, a new deploy, and a new
+GO.
+
+**T0 FULL runs at M, and detection closes KI-117 (DIR-RULING-T0-FULL-CODE-1219).** The exposure needs a crash: a
+complete but unrenamed `<product>.partial-<pid>.npz` that a stage-2 `*.npz` glob, or the job's own `runs/*.npz`
+SHA256SUMS, would count twice without any error. So `fetch_t0.sh` counts every `*.partial-*` under OUT before it tars
+anything. All T0 writes are under OUT, in both modes. Any such file STOPs the fetch (exit 4): its paths are printed
+and nothing is tarred. A failed find STOPs too (exit 3). Tests: `Fetch.test_a_partial_file_anywhere_under_out_stops_before_the_tar`
+(a planted `.partial-1.npz`, among other places), `test_every_partial_file_is_counted`, `test_a_failed_find_stops` and
+`test_no_partial_file_is_reported_as_zero`. Mutants: fpartial, fpartialfind, fpartialname and fpartialone. Any job
+that did not end COMPLETED 0:0 already fails the readout.
 
 ## Files
 
