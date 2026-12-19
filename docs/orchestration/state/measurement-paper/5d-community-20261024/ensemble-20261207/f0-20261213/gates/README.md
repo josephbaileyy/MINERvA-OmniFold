@@ -225,7 +225,7 @@ which prints each bound member's `RUN-*.done`, `RUN-*.SHA256SUMS` and `ensemble-
 `== RUN RECORDS v2` line. The verdict is FAIL until a (B) fetch of the HELD PW is committed. R-RUN's module origins
 and producer_repo and the R-ARGV and R-CODE forms are PROVISIONAL until checked against those real records.
 
-Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (113).
+Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (116).
 - The real committed receipts: exactly the failures above.
 - GOOD, the positive control: the real fetch plus, for every member, the three run-record files built from the
   PRODUCER's forms (the wrapper's record, the argv after the first `--`, code_guard's row with digests read from git at

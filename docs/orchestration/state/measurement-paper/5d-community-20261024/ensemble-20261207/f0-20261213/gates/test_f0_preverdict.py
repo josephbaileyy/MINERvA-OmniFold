@@ -594,6 +594,23 @@ class PathContent(unittest.TestCase):
 
 # ---- finding 6 (BLOCKER): types are exact (a bool, a string or a float is not an int 0/1)
 class Types(unittest.TestCase):
+    def test_each_run_field(self):
+        for k, v in (("schema", "ensemble-run/0"), ("verdict", "FAIL"), ("mode", "reference-free"),
+                     ("definition", "139"), ("writer", "s5p_nullexp"), ("class", "seeds"), ("refused", "x"),
+                     ("node", ""), ("producer_repo", f"{PW}/deploy/producer-{'0' * 40}"),
+                     ("module_origins_after", {"pass": False})):
+            rc, lines = run(with_member(S5N, rec=record(S5N, **{k: v})))
+            self.assertTrue(only_fail(lines, "R-RUN", S5N), k)
+            self.assertIn(f"'{k}'", next(ln for ln in lines if ln.startswith(f"FAIL R-RUN {S5N}")))
+        rec = record(S5N)
+        del rec["refused"]                               # absent is not null
+        rc, lines = run(with_member(S5N, rec=rec))
+        self.assertTrue(only_fail(lines, "R-RUN", S5N))
+        rec = record(S5N)
+        rec["complete"]["unexpected_products"] = ["x.npz"]
+        rc, lines = run(with_member(S5N, rec=rec))
+        self.assertTrue(only_fail(lines, "R-RUN", S5N))
+
     def test_record_ints(self):
         for k, v in (("writer_rc", "0"), ("writer_rc", False), ("writer_rc", 0.0), ("slurm_job", int(JOB_OF[S5N]))):
             rc, lines = run(with_member(S5N, rec=record(S5N, **{k: v})))
@@ -831,6 +848,19 @@ class FetchParser(unittest.TestCase):
         rc, lines = run(GOOD[:m.start()] + GOOD[m.end():])
         self.assertTrue(lines[5].startswith("FAIL R-ROSTER run"))
 
+    def test_a_member_bound_twice(self):
+        m = re.search(rb"^(job [0-9]+ eav139_f0p_gpu_000 bound to this PW \(members )([^)]*)\)\n", GOOD, re.M)
+        other = re.search(rb"^job [0-9]+ eav139_f0p_gpu_001 bound to this PW \(members (\S+)", GOOD, re.M).group(1)
+        rc, lines = run(GOOD[:m.start()] + m.group(1) + m.group(2) + b" " + other + b")\n" + GOOD[m.end():])
+        self.assertTrue(lines[5].startswith("FAIL R-ROSTER run"))
+        self.assertIn("0 members of another pool, 1 bound to more than one job", lines[5])
+
+    def test_a_bound_job_that_is_not_a_submitted_pair(self):
+        # R-JOB names the cause; the verdict alone would also fail on the base row's name (verdict-equivalent)
+        jid = JOB_OF[S5N].encode()
+        rc, lines = run(re.sub(rb"^job " + jid + rb" ", b"job 99999999 ", GOOD, count=1, flags=re.M))
+        self.assertTrue(any(ln.startswith(f"FAIL R-JOB {S5N} : job 99999999 is not a submitted pair") for ln in lines))
+
     def test_a_non_roster_member(self):
         m = re.search(rb"^(job [0-9]+ eav139_f0p_gpu_000 bound to this PW \(members gpu:)(\S+)( [^)]*\))\n",
                       GOOD, re.M)
@@ -894,13 +924,23 @@ class SubmitParser(unittest.TestCase):
 # ---- findings 11-14: the run-record FILE grammar, a linked ensemble-union, the counters and the totals
 class RunRecordLine(unittest.TestCase):
     def test_a_file_path_outside_the_grammar(self):
-        b = b"x\n"
-        for rel in (f"out-gpu-{S5N}/RUN-x.txt", "logs/other.log", f"out-gpu-not_a_member/RUN-a-1-2.done"):
-            sec = f"== FILE {rel} sha256={H(b)} bytes={len(b)}\n".encode() + b + b"\n"
-            raw = GOOD.replace(MAN_HDR_LINE, sec + MAN_HDR_LINE, 1)
-            raw = raw.replace(END_LINE, f"{H(b)}\t{len(b)}\t{rel}\n".encode() + END_LINE)
+        # each extra FILE sits in the phase fetch_f0.sh would print it in, with a consistent MANIFEST row, so only the
+        # path rule (a login file, or a run record of a bound roster member) can refuse it
+        body = b"x\n"
+        sec = lambda rel: f"== FILE {rel} sha256={H(body)} bytes={len(body)}\n".encode() + body + b"\n"
+        row = lambda rel: f"{H(body)}\t{len(body)}\t{rel}\n".encode()
+        i = GOOD.index(b"== FILE census.json ")
+        for rel in ("logs/other.log", "status/member-gpu-not_a_member.rc"):      # the login/member FILE phase
+            raw = GOOD[:i] + sec(rel) + GOOD[i:]
+            raw = raw.replace(END_LINE, row(rel) + END_LINE)
             rc, lines = run(raw)
             self.assertTrue(lines[4].startswith("FAIL R-FETCH run"), rel)
+            self.assertIn(f"FILE {rel} is not a path fetch_f0.sh prints", lines[4])
+        files = {k: v for f in GOOD_FILES.values() for k, v in f.items()}
+        rel = "out-gpu-not_a_member/RUN-s5n_pseudo-1-2.done"                       # the run-record phase, counted
+        rc, lines = run(assemble({**files, rel: body}))
+        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"), lines[4])
+        self.assertIn(f"FILE {rel} is not a path fetch_f0.sh prints", lines[4])
 
     def test_a_linked_ensemble_union_is_a_failure(self):
         # fetch_f0.sh rev 2 skips the dir unnamed-inside; the member's record is then absent
@@ -1096,8 +1136,9 @@ class Refusals(unittest.TestCase):
             for rel in (pv.MEMBERS, pv.REFS):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(REPO / rel, d / rel)
+            with_objects(d)                              # so no later refusal (commit objects) can stand in for it
             (d / pv.MEMBERS).write_bytes((d / pv.MEMBERS).read_bytes() + b"\n")
-            with self.assertRaises(pv.Refused):
+            with self.assertRaisesRegex(pv.Refused, "is not the table the submit used"):
                 run(RAW, repo=d)
         finally:
             shutil.rmtree(d)

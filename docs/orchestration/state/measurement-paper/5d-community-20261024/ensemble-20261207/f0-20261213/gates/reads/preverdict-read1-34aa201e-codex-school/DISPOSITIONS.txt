@@ -4,6 +4,17 @@ fetch_f0.sh rev 2). 16 is fixed on the gate's side; the consumer's side belongs 
 Numbering follows the report. Tests: gates/test_f0_preverdict.py (111) and launch/tests/test_f0_connect.py (50).
 Mutants: gates/mutants_f0_preverdict.py (V1-V85) and launch/tests/mutants_f0_connect.py (F7-F13, F26-F30).
 The mutant runs at this head are NOT yet done. They need an ops slot; their receipts will go under mutant-runs/.
+Full run f0-rev2-mut-2 (VM, 37fd34e5, END 04:56:20Z): BASELINE rc=0 OK, killed 76/85. All 9 survivors were test gaps
+in this rewrite, not equivalent mutants; each now has a killing test:
+  V3   members-table pin: the scratch repo had no git objects, so the commit-presence refusal stood in for the pin's;
+       the test now gives it the objects and asserts the pin's own message
+  V10  bound twice: the test was dropped in the rewrite; FetchParser.test_a_member_bound_twice asserts the cause
+  V12  job pair: verdict-redundant inside R-JOB (the base row's name check also fails); killed on R-JOB's stated cause,
+       FetchParser.test_a_bound_job_that_is_not_a_submitted_pair
+  V37 V38 V42 V44  mode, class, unexpected products, refused absent: Types.test_each_run_field (every R-RUN field)
+  V73 V74  file grammar and run-record owner (rev-2 fixes, finding 9/11): the test put the extra FILE after the v2 line,
+       so the out-of-order rule caught it first; each extra FILE now sits in its own phase with a consistent MANIFEST row
+These 9, with V84 V86 V87, are re-run at the final head under an ops slot.
 
 The fixture (finding 15) is built from the PRODUCER's forms, not from the gate. "only_fail" means the member fails
 exactly that one criterion and the overall verdict is FAIL. GOOD is the positive control: VERDICT PASS 222/222.
