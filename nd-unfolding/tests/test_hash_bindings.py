@@ -626,6 +626,8 @@ def test_a_revision_pinned_bare_sha_does_not_become_an_unpaired_complaint():
 _TALK = "docs/sep-09-presentation/ai-research-talk/measurements/"
 _REV_901F = "901f2c647355d69412b5c190fcb1df02d1c8aa14"
 _RPD = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/"
+_EWF_PRE = ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/e-witness/"
+            "receipts/fetch-20261219T060631Z/root/e-witness-20261218/pre.json")
 REVIEWED_REVISION_PINNED = frozenset({
     # Reviewed 2026-10-05 at the PET integration (pet-direct-token-comparison merged into main): the 17 pairs
     # of the comparison study's execution and local-validation receipts. Each digest matches
@@ -752,6 +754,79 @@ REVIEWED_REVISION_PINNED = frozenset({
      _REV_901F, "d59a0604c217cf72a38354564a08df0c87443fb2d4fe9beaadb27207f4af7e9b"),
     (_TALK + "corner_comparison.json", "docs/COLLABORATOR_QUESTIONS.md",
      _REV_901F, "8648f2a848b92e6d8db6e9ae8a2d46169c764542ba77735610f0150953b342cf"),
+    # Reviewed 2026-12-19 (tier3-design, DIR-GO-EW-SUBMIT-FETCH-20261219): the e-witness pre step's code identity for
+    # job 63462610 (fetch receipt c1154b44). e_witness.py step 3 records each reference row's code file with the
+    # reference deploy's pin as its revision: t0 rows at ce85acbe (fs4-20261210-deploy), E1 at 2741a8b0
+    # (pfbs-20261209-deploy). 33 pairs, 23 distinct quads; each digest equals `git show <revision>:<path>` (23/23).
+    (_EWF_PRE,
+     '2d-unfolding/unfold_2d_omnifold_unbinned.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', '74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56'),
+    (_EWF_PRE,
+     '2d-unfolding/unfold_2d_omnifold_unbinned.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', '74a4ed69c3fa9c4ae5b6866f36343212b8d3f903fddde6c7bd40c382c1167d56'),
+    (_EWF_PRE,
+     'docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/relocation.json',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', 'b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e'),
+    (_EWF_PRE,
+     'nd-unfolding/estimator_stability_probe.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', '37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0'),
+    (_EWF_PRE,
+     'nd-unfolding/estimator_stability_probe.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', '37ff9d028e53685db1c5adc606061235b21e5cb8a86752f5f0f987e6851dd9b0'),
+    (_EWF_PRE,
+     'nd-unfolding/fs4_t0_entry.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', '75057b37eec329f89351970991d7a94baa64b8eabce82f16f2cdff831ac755af'),
+    (_EWF_PRE,
+     'nd-unfolding/omnifold_nn_core.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', '24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582'),
+    (_EWF_PRE,
+     'nd-unfolding/omnifold_nn_core.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', '24f87f119073c4f125c2f753310507d4375b6f8a1b7751e59d3615dd50e90582'),
+    (_EWF_PRE,
+     'nd-unfolding/s5c_pseudo.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', 'd81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d'),
+    (_EWF_PRE,
+     'nd-unfolding/s5c_pseudo.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', 'd81d4f46fb55f25fdf7ce2e4b9a9a63bf876beaf754bdc250eee974579e11f5d'),
+    (_EWF_PRE,
+     'nd-unfolding/s5c_unfold.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', '510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968'),
+    (_EWF_PRE,
+     'nd-unfolding/s5c_unfold.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', '510d749a2e82fa448de6172753ae2adc9ebd81a89d4f18bf76beb5faa8bb3968'),
+    (_EWF_PRE,
+     'nd-unfolding/s5e_candidate.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', 'bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7'),
+    (_EWF_PRE,
+     'nd-unfolding/s5e_candidate.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', 'bda8c48ce2365e173bbba083b18233d6f6b7c2dfbab5179156073860c8281ec7'),
+    (_EWF_PRE,
+     'nd-unfolding/s5e_deform.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', '6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f'),
+    (_EWF_PRE,
+     'nd-unfolding/s5e_deform.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', '6726ff99c7787d1ee6dff7fa5d08df88f9df76285d98c4c462f964ac6164779f'),
+    (_EWF_PRE,
+     'nd-unfolding/s5e_trace.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', 'c47e9dd3feef9eab323e40f4e0da770ad67e86431a1ce95f99a10007decc66c1'),
+    (_EWF_PRE,
+     'nd-unfolding/s5n_pseudo.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', '8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c'),
+    (_EWF_PRE,
+     'nd-unfolding/s5n_pseudo.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', '8981f97b96b418cfe46f1e940cb120f174053d7d3429f3b0b01a229c6c02ee6c'),
+    (_EWF_PRE,
+     'nd-unfolding/s5p_nullexp.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', '789271bb76e0d589e8b3252ce72ef7e4fab40acdf1ab4744162bd64e339fd2ab'),
+    (_EWF_PRE,
+     'nd-unfolding/s5p_numerics.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', '7ad8ca0f73989128b783b59d55670687c293d186b2643ea799a3e67c047bf185'),
+    (_EWF_PRE,
+     'nd-unfolding/xsec_nd.py',
+     '2741a8b0556c94ae7ce159655cc903d6acb58ae1', '454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5'),
+    (_EWF_PRE,
+     'nd-unfolding/xsec_nd.py',
+     'ce85acbeb54ba9b50c19e9befcc021a39101cbaf', '454001f3c9ac3aa6485d184aadb8aba65dd71dba124816962b9c3b6344920fa5'),
 })
 #: How many TRACKED worktree bindings excluding the reviewed set costs. Measured 2026-09-23 at 11 (the Sep-09
 #: talk). Re-measured 2026-10-05 at the PET integration: 24 = those 11 + 13, the distinct (path, sha256) pairs of the
@@ -770,7 +845,11 @@ REVIEWED_REVISION_PINNED = frozenset({
 #: tables/latredump.json; PENDING the director's ruling at its PR:head): 24. Enumerated with and without that table: one
 #: row joins the cost set, (nd-unfolding/s5p_input_dumps.py, 8ea98b26), the dumper at the producer commit c1cba7bf
 #: reviewed above, which nothing binds unpinned; none leaves. Delta: lateral-redump-20261209/binding-delta.txt.
-REVIEWED_NARROWING_COST = 24
+#: Re-measured 2026-12-19 with the e-witness fetch receipt (job 63462610, .../step4/e-witness/receipts/
+#: fetch-20261219T060631Z; DIR-GO-EW-SUBMIT-FETCH-20261219): 38. Enumerated with and without its pre.json: 14 rows join
+#: the cost set, exactly the 14 distinct (path, sha256) pairs of the 23 quads reviewed above (the reference deploys' code
+#: at ce85acbe and 2741a8b0, which nothing binds unpinned); none leaves. Delta: fetch-20261219T060631Z/binding-delta.txt.
+REVIEWED_NARROWING_COST = 38
 
 
 def _live_receipts(m, root):
