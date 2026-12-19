@@ -31,6 +31,7 @@ from pathlib import Path
 import numpy as np
 
 import s5p_stage1_inspect as s1
+from writer_temp import is_writer_temp
 
 SIX = ("EW41", "J85", "J162", "J206", "J215", "J232")
 ALTS = ("gibuu", "q3", "w1", "w3")
@@ -431,7 +432,8 @@ def main(argv=None) -> int:
     stage1 = json.loads(a.stage1.read_text())
     cells = Cells(stage1, json.loads(a.s5c_contract.read_text()))
     num, conv = a.runs / "s2/num", a.runs / "s2/conv"
-    new_products = sorted(num.rglob("*.npz")) + sorted((a.runs / "s2/prior").glob("prior_R5fix_*.npz"))
+    new_products = (sorted(p for p in num.rglob("*.npz") if not is_writer_temp(p))
+                    + sorted(p for p in (a.runs / "s2/prior").glob("prior_R5fix_*.npz") if not is_writer_temp(p)))
     finals = sorted(p for p in conv.glob("k_*.npz") if ".partial" not in p.name)
     receipt = {"schema": "s5p-stage2-receipt/1", "stage1_sha256": sha256(a.stage1),
                "code_sha256": {"s5p_stage2_analyze.py": sha256(Path(__file__).resolve()),

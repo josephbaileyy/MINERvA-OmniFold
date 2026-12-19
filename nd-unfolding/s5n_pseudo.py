@@ -53,6 +53,7 @@ for _p in (str(_ND),):
         sys.path.insert(0, _p)
 import s5c_pseudo  # noqa: E402
 import s5c_unfold  # noqa: E402
+from writer_temp import temp_name  # noqa: E402
 
 TRUTHS = ("nominal", "eavail_shape", "q3_given_eavail_w")
 AXIS = s5c_pseudo.AXIS
@@ -349,8 +350,9 @@ def code_digests() -> dict:
 
 def write_product(out: Path, arrays: dict, meta: dict) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_name(out.name + f".partial-{os.getpid()}.npz")
-    np.savez_compressed(tmp, **arrays, meta=json.dumps(meta, default=str))
+    tmp = temp_name(out, os.getpid())
+    with open(tmp, "wb") as fh:
+        np.savez_compressed(fh, **arrays, meta=json.dumps(meta, default=str))
     if out.exists():  # another process finished first: keep the first product
         tmp.unlink()
         return 3
