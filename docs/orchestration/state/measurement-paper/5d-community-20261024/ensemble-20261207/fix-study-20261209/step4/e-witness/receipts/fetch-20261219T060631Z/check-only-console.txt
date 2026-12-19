@@ -1,0 +1,4 @@
+2026-12-19T06:06:26Z
+gates passed: launcher c270157797d17cb58a5162f28d8abe1b5dbc716facaf3f3c1f452965688a4a04, mode fetch, script f50d96cfa1ab61a53aecb910451279e3cc2f6bb34fccbe54ea7a374685451f5a, token ACK-COV2D-EWFETCH-20261219T060600Z, window to 2026-12-19T07:06:00Z, fleet omni-fleet, cert 68500s
+check-only: no connect made
+rc=0
