@@ -75,12 +75,18 @@ class F0Fixture(T.Fixture):
     def b_product(self, where, name, i, job="1000", per_run=True):
         if name not in self.twin:
             return super().b_product(where, name, i, job, per_run)
-        other = self.twin[name]                    # one run's product published again under another member's name
-        w = super().b_product(where, other, i, job, per_run)
+        # A rerun of `other` published under `name`: another slurm_job, so other product bytes, and a side file with
+        # other bytes, but the same product identity. Only the identity scan pairs the two (no shared file digest).
+        other = self.twin[name]
+        w = super().b_product(where, other, i, f"{job}9", per_run)
         (where / other).rename(where / name)
         side = f"{name[:-4]}.union.npz"
-        (where / T.cap.SIDE_DIR / w["side"]).rename(where / T.cap.SIDE_DIR / side)
-        w.update(product=name, stem=name[:-4], side=side)
+        old = where / T.cap.SIDE_DIR / w["side"]
+        with T.np.load(old) as z:
+            meta = z["meta"].copy()
+        old.unlink()
+        s_sha = T.common.write_npz_x(where / T.cap.SIDE_DIR / side, {"union_xsec": T.np.ones(4) * 2, "meta": meta})
+        w.update(product=name, stem=name[:-4], side=side, side_sha256=s_sha)
         return w
 
     def rerun_result(self, member, saved, remade, **changes):
@@ -506,6 +512,9 @@ class CGate(Base):
         with it."""
         (self.d / "one-run").mkdir()
         self.fx = F0Fixture(self.d / "one-run", twin={"f0m1.npz": "f0m0.npz"}, rows=[1, 1, 2])
+        r0, r1 = self.fx.rows[0], self.fx.rows[1]
+        self.assertNotEqual(r0["product_sha256"], r1["product_sha256"])     # only the identity pairs them
+        self.assertNotEqual(r0["side_sha256"], r1["side_sha256"])
         binds = [self.fx.bind_line(x, **({"rerun": "e" * 64} if x["member"] == "f0m1.npz" else {}))
                  for x in self.fx.rows]
         r, rep = self.fx.run_f0(self.fx.argv(gates=[self.fx.gate(binds=binds)]))

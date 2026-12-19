@@ -771,8 +771,12 @@ class test used `laterals`, an (A) class the KIND check refuses on its own; it n
 class, and asserts the full message. G27-G32 (one field dropped from CONSUMED) survived because the CGate tests looped
 over the module's own `f.CONSUMED`; they now loop over a tuple written out in the test, and `test_the_consumed_fields`
 pins it. Run 16 (`mutants-class-verify-run16.txt`, f0g-mut-2, FLEET, 2026-12-19, the same runner at e50649c6):
-baseline PASS, 42/42 killed. G43-G60 (after read 1 and the anchor= notice) cover the checks added since; the
-runner sha goes to the director before their run.
+baseline PASS, 42/42 killed. G43-G60 (after read 1 and the anchor= notice) cover the checks added since. Run 17
+(`mutants-class-verify-run17.txt`, f0g-mut-3, FLEET, 2026-12-19, runner 49bab0d1 under the extended
+DIR-OK-F0-CONSUMER-MUTRUNNER, at 8d7729db): baseline PASS, 59/60 killed. G54 (a C-GATE failure skips the one-run
+check) survived: the twin members of `test_a_c_gate_failure_still_enters_the_one_run_check` shared their product and
+side bytes, so the manifest-digest scan paired them without the identity scan. The twin is now a rerun (another
+slurm_job, another side file, the same product identity), and the test asserts that no file digest is shared.
 
 **Read 1 (outside, codex-school gpt-6.2-sol high, 2026-12-19; record `read-f0-1/`).** NOT-READY: BLOCKER, the
 consumer required the BIND block directly before GATE-RESULT, but the gate prints MEMBER, FAILED and VERDICT lines
