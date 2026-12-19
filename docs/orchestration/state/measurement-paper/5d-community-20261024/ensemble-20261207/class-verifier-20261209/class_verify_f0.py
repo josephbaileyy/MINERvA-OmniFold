@@ -25,8 +25,8 @@ the code set, exactly as its verify() does. What it adds:
   fetch receipt, whose MANIFEST rows the bound digests equal; eav139's notice of 2026-12-19). Its BIND lines are one contiguous block, each fullmatching
   ``BIND <m> product=<v> side=<v> record=<v> done=<v> sums=<v> rerun=<v> tsv=<v>`` (``<v>`` 64 hex or "-"), in
   strictly increasing <m> order; bind= is the sha256 of those lines, each with its "\\n", recomputed here. No other
-  line starts with "BIND". Around the block are the gate's own lines (f0_preverdict.py run(), the revision of
-  code= 58b31a9e): just before it ``PASS C-BIND-CLASS run : <n>/<n> roster members PASS C-BIND``; between it and
+  line starts with "BIND". Around the block are the gate's own lines (f0_preverdict.py run(), as first read at
+  commit 58b31a9e; the caller pins code=): just before it ``PASS C-BIND-CLASS run : <n>/<n> roster members PASS C-BIND``; between it and
   GATE-RESULT exactly one ``MEMBER <m> PASS (<k>/<k> criteria)`` (<k> > 0) per BIND <m>, in the same order, then
   ``FAILED criteria: none`` and ``VERDICT PASS (<n>/<n> members; R-FETCH, R-ROSTER, R-DEPLOY, R-RUNREC,
   C-BIND-CLASS)``, with <n> the number of BIND lines. A receipt that fails any of this is REFUSED: no verdict from a

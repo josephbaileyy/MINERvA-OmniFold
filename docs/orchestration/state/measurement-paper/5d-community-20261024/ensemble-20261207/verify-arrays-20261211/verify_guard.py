@@ -96,6 +96,28 @@ plan's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify
 - Exit 0: the callee returned 0 and wrote that record. 3: it returned 3 (INCOMPLETE or FAIL). 2: any other return or an
   exception; an invalid record contributes 2. 4 and 5 are as above; the highest wins.
 
+``--mode f0`` (F0 rows 1-4, scoped; DIR-RULING-F0-VERDICT-SCOPE-1219, the director's launch ruling, 2026-12-19):
+
+    python3 -I -B verify_guard.py --pw PW --class f0 --vdir PW/verify-<UTC> --mode f0 \
+        --gate-dir preverdict-run-<YYYYMMDD> --expect-gate-sha256 SHA
+
+PW must be an ``eav139-f0-submit-<UTC>`` production PW (login_f0.sh step 4; and no other mode takes one). SHA is the
+committed F0 pre-verdict gate receipt's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify mode.
+Their changes, in order:
+- Step 4: ``verify_f0_class.main`` (``../f0-class-verify-20261219/``) from this clone, with the fixed argv ``--pw PW
+  --gate-dir D --expect-gate-sha256 SHA --out VDIR/out/f0``. The release verifier, the F0 consumer
+  (``class_verify_f0.py``) and the callee are loaded inside the load window, so numpy is imported there. The callee
+  builds out/f0/class-manifest.tsv and class-inputs.tsv from the PW, runs the consumer in ``--scope rows`` (its
+  class-verify.json) and writes out/f0/f0-class.json.
+- After the second census, f0-class.json is read once (O_NOFOLLOW) and must be the bytes the callee wrote in this
+  process (its WRITTEN) and the record of THAT argv: schema ensemble-f0-class/1, mode f0-gate-rows, a verdict of
+  SCOPED_PASS (return code 0) or SCOPED_INCOMPLETE (3) equal to its consumer_rc, this PW's name, the GO's gate sha256
+  and gate directory, the callee's own SCOPE_LIMIT, a "rows ..." claim, and the manifest, inputs and report sha256
+  re-hashing from out/f0/. guard.json (schema verify-arrays-guard-f0/1) records the argv, the return code and the
+  sha256 of f0-class.json.
+- Exit codes are ll5d-rerun's. guard.json's ``verdict`` and the printed summary's ``guard`` say ``SCOPED_PASS`` on
+  exit 0, never a bare PASS (the scope is rows 1-4, 222 of 8,545, never the F0 class).
+
 ``--mode latredump`` (the laterals class, from §8 run 3's PW; the director's ruling, 2026-12-11):
 
     python3 -I -B verify_guard.py --pw PW --class laterals --vdir PW/verify-<UTC> --mode latredump
@@ -178,6 +200,16 @@ LL5D_PW_RE = re.compile(r"ensemble-ll5d-rerun-[0-9]{8}T[0-9]{6}Z")    # verify_l
 LL5D_SLUGS = ("extras", "null-roles", "toys")         # verify_ll5d_class.CLASSES, sorted
 LL5D_FILES = (("class-manifest.tsv", "manifest_sha256"), ("class-repeats.tsv", "repeats_sha256"),
               ("class-inputs.tsv", "inputs_sha256"), ("class-verify.json", "report_sha256"))
+F0_CLASS_PY = ENS / "f0-class-verify-20261219" / "verify_f0_class.py"
+F0_CONSUMER = ENS / "class-verifier-20261209" / "class_verify_f0.py"
+SCHEMA_F0 = "verify-arrays-guard-f0/1"
+F0_SCHEMA = "ensemble-f0-class/1"                     # verify_f0_class.SCHEMA
+F0_PW_RE = re.compile(r"eav139-f0-submit-[0-9]{8}T[0-9]{6}Z")      # verify_f0_class.PW_RE
+F0_GATE_DIR_RE = re.compile(r"preverdict-run-[0-9]{8}")             # verify_f0_class.GATE_DIR_RE
+F0_CLS = "f0"                                         # --class in --mode f0: F0 rows 1-4, never the F0 class
+F0_TOKENS = {0: "SCOPED_PASS", 3: "SCOPED_INCOMPLETE"}  # class_verify_f0.SCOPED_TOKEN by return code
+F0_FILES = (("class-manifest.tsv", "manifest_sha256"), ("class-inputs.tsv", "inputs_sha256"),
+            ("class-verify.json", "report_sha256"))
 VDIR_RE = re.compile(r"verify-[0-9]{8}T[0-9]{6}Z")
 SHA_RE = re.compile(r"[0-9a-f]{64}")
 COMMIT_RE = re.compile(r"[0-9a-f]{40}")
@@ -208,6 +240,8 @@ LOCK_SCOPE: list = []       # --mode second-reader: [a check of the paths lock()
 MANIFEST_MEMBERS: list = [] # --mode second-reader: the member column of the pinned manifest, from its hashed bytes
 L5_SCOPE: list = []         # --mode ll5d-rerun: [the loaded callee's SCOPE_LIMIT]
 L5_WRITTEN: list = []      # --mode ll5d-rerun: [the callee module's WRITTEN dict] (ll5d read 2, finding 3)
+F0_SCOPE: list = []         # --mode f0: [the loaded callee's SCOPE_LIMIT]
+F0_WRITTEN: list = []       # --mode f0: [the callee module's WRITTEN dict]
 READER_SCHEMA = "ensemble-second-reader/1 class"     # second_reader.SCHEMA + " class"
 READER_FLAGS = ("--manifest", "--expect-manifest-sha256", "--root", "--kind", "--definition", "--tables", "--out")
 
@@ -867,6 +901,30 @@ def ll5d_callee(argv: list):
     return rc
 
 
+def f0_argv(pw: Path, a, out: Path) -> list:
+    return ["--pw", str(pw), "--gate-dir", a.gate_dir, "--expect-gate-sha256", a.expect_gate_sha256,
+            "--out", str(out / "f0")]
+
+
+def f0_callee(argv: list):
+    """verify_f0_class.main under the hook, as ll5d_callee: the release verifier, the F0 consumer and the callee are
+    loaded inside the load window (numpy's import happens there); the callee's own load of the consumer then runs from
+    the import cache. Returns its return code or 'exception ...'; never raises."""
+    LOADING.append(1)
+    try:
+        load(VERIFIER, "ensemble_class_verify")
+        load(F0_CONSUMER, "class_verify_f0")
+        mod = load(F0_CLASS_PY, "verify_f0_class")
+        F0_SCOPE[:] = [getattr(mod, "SCOPE_LIMIT", None)]
+        F0_WRITTEN[:] = [getattr(mod, "WRITTEN", None)]
+    except (Exception, SystemExit) as exc:          # noqa: BLE001
+        return f"exception {type(exc).__name__} loading the F0 class verdict: {exc}"
+    finally:
+        LOADING[:] = []                               # the load window closes
+    rc, _ = call(mod.main, argv)
+    return rc
+
+
 def read_plain(path: Path) -> bytes:
     """A regular single-link file read once through an O_NOFOLLOW descriptor that is still the file lstat saw."""
     st = os.lstat(path)
@@ -922,6 +980,39 @@ def ll5d_problem(root: Path, pw: Path, a, rc) -> tuple:
     return None, hashlib.sha256(raw).hexdigest()
 
 
+def f0_problem(root: Path, pw: Path, a, rc) -> tuple:
+    """(None, sha256 of f0-class.json) when out/f0 holds the record of this run's argv; else (why not, None). Never
+    raises. Its verdict is a scoped token, SCOPED_PASS only with return code 0 (DIR-RULING-F0-VERDICT-SCOPE-1219)."""
+    try:
+        raw = read_plain(root / "f0-class.json")
+        w = F0_WRITTEN[0] if F0_WRITTEN else None
+        if not isinstance(w, dict) or w.get("path") != str(root / "f0-class.json") or \
+                w.get("sha256") != hashlib.sha256(raw).hexdigest():
+            return "it is not the record the callee wrote in this process (its WRITTEN digest)", None
+        rec = json.loads(raw)
+        if not isinstance(rec, dict) or rec.get("schema") != F0_SCHEMA or rec.get("mode") != "f0-gate-rows":
+            return f"not an {F0_SCHEMA} record of mode f0-gate-rows", None
+        if isinstance(rc, bool) or rc not in F0_TOKENS or rec.get("verdict") != F0_TOKENS[rc] or \
+                rec.get("consumer_rc") != rc:
+            return f"its verdict {rec.get('verdict')!r} disagrees with the return code {rc!r}", None
+        gate = rec.get("gate")
+        if rec.get("pw") != pw.name or not isinstance(gate, dict) or \
+                gate.get("sha256") != a.expect_gate_sha256 or \
+                not str(gate.get("path", "")).endswith(f"/gates/{a.gate_dir}/out.txt"):
+            return "its PW or gate receipt is not this run's", None
+        if not (F0_SCOPE and isinstance(F0_SCOPE[0], str) and F0_SCOPE[0] and rec.get("scope_limit") == F0_SCOPE[0]):
+            return "its scope_limit is not the callee's SCOPE_LIMIT", None
+        if not isinstance(rec.get("claim"), str) or not rec["claim"].startswith("rows "):
+            return f"its claim {rec.get('claim')!r} is not a rows claim", None
+        for name, key in F0_FILES:
+            got = hashlib.sha256(read_plain(root / name)).hexdigest()
+            if rec.get(key) != got:
+                return f"its {key} is not the sha256 of {name} ({got})", None
+    except Exception as exc:                          # noqa: BLE001 - an unreadable record is a 2, never a lost 5
+        return f"{type(exc).__name__}: {exc}", None
+    return None, hashlib.sha256(raw).hexdigest()
+
+
 def exit_code_l5(rc, report: bool, same: bool, written: bool) -> int:
     """0 the callee returned 0; 3 it returned 3 (INCOMPLETE or FAIL); 2 any other return, an exception, an invalid
     ll5d-class.json, or no guard.json; 4 blocked; 5 census. The highest wins."""
@@ -940,6 +1031,9 @@ def run(a) -> int:
     l5 = a.mode == "ll5d-rerun"
     if l5 != bool(LL5D_PW_RE.fullmatch(pw.name)):
         raise Refused(f"{pw.name}: --mode ll5d-rerun takes an ensemble-ll5d-rerun-<UTC> PW, and only that mode does")
+    f0 = a.mode == "f0"
+    if f0 != bool(F0_PW_RE.fullmatch(pw.name)):
+        raise Refused(f"{pw.name}: --mode f0 takes an eav139-f0-submit-<UTC> PW, and only that mode does")
     if (a.mode == "latredump" and str(pw) != LAT_PW_PATH) or (a.mode != "latredump" and pw.name == LAT_PW):
         raise Refused(f"{pw}: --mode latredump takes run 3's PW {LAT_PW_PATH}, and only that mode does")
     if vdir.parent != pw or not VDIR_RE.fullmatch(vdir.name) or not vdir.is_dir():
@@ -965,7 +1059,7 @@ def run(a) -> int:
                   argv=reader_argv(man, a.expect_manifest_sha256, pw, definition, table, out))
         if not argv_shape_ok(sr["argv"]) or not argv_values_ok(sr["argv"], a, pw, vdir, definition):
             raise Refused(f"the reader argv is not of the fixed template: {sr['argv']!r}")
-    if sr is None and not l5 and a.mode != "latredump" and a.cls in ROSTER_CLASSES:
+    if sr is None and not l5 and not f0 and a.mode != "latredump" and a.cls in ROSTER_CLASSES:
         GIT_ALLOW.append(git_setup(pw, a.cls))        # Refused: exit 2, before the hook and before any callee
     OUT_ROOT.append(str(out))
     sys.addaudithook(hook)
@@ -985,6 +1079,8 @@ def run(a) -> int:
             rc_m = reader_callee(sr["argv"])          # rc_m holds the reader's rc in this mode
         elif l5:
             rc_m = ll5d_callee(ll5d_argv(pw, a, out))     # and the LL5D class verifier's in this one
+        elif f0:
+            rc_m = f0_callee(f0_argv(pw, a, out))         # and the F0 class verdict's in this one
         else:
             rc_m, rc_v, mismatch = callees(a, pw, out)
     except Exception as exc:                          # noqa: BLE001 - recorded; the second census still runs
@@ -1042,7 +1138,17 @@ def run(a) -> int:
                     "set": "rerun", "plan_sha256": a.expect_plan_sha256, "ll5d_argv": ll5d_argv(pw, a, out),
                     "ll5d_rc": rc_m, "ll5d_class_json": problem is None, "ll5d_class_json_problem": problem,
                     "ll5d_class_sha256": l5sha, "exit": exit_code_l5(rc_m, problem is None, same, True)})
-    rec["verdict"] = "PASS" if rec["exit"] == 0 else "NOT PASS"
+    if f0:
+        problem, f0sha = f0_problem(out / "f0", pw, a, rc_m)
+        for k in ("class_manifest", "class_manifest_rc", "verifier_rc", "argv_mismatch"):
+            del rec[k]
+        rec.update({"schema": SCHEMA_F0, "mode": "f0", "f0_class_verdict": str(F0_CLASS_PY),
+                    "verifier": str(F0_CONSUMER), "gate_dir": a.gate_dir, "gate_sha256": a.expect_gate_sha256,
+                    "f0_argv": f0_argv(pw, a, out), "f0_rc": rc_m, "f0_class_json": problem is None,
+                    "f0_class_json_problem": problem, "f0_class_sha256": f0sha,
+                    "exit": exit_code_l5(rc_m, problem is None, same, True)})
+    # --mode f0: a scoped token, never a bare PASS (DIR-RULING-F0-VERDICT-SCOPE-1219 (a))
+    rec["verdict"] = ("SCOPED_PASS" if f0 else "PASS") if rec["exit"] == 0 else "NOT PASS"
     written, why = False, None
     if made_out:                                      # atomic: a temporary name in out, then one rename into place
         tmp, final = out / ".guard.json.tmp", out / "guard.json"
@@ -1071,10 +1177,14 @@ def run(a) -> int:
         code = exit_code_sr(rc_m, rec["second_reader_json"], same, written)   # the same, in this mode
     if l5:
         code = exit_code_l5(rc_m, rec["ll5d_class_json"], same, written)
-    summary = {"guard": "PASS" if code == 0 else "NOT PASS", "exit": code, "census_unchanged": same,
+    if f0:
+        code = exit_code_l5(rc_m, rec["f0_class_json"], same, written)    # the same rule as ll5d-rerun's
+    summary = {"guard": ("SCOPED_PASS" if f0 else "PASS") if code == 0 else "NOT PASS", "exit": code,
+               "census_unchanged": same,
                "blocked": len(BLOCKED)}
     summary.update({"mode": "second-reader", "reader_rc": rc_m} if sr is not None else
                    {"mode": "ll5d-rerun", "ll5d_rc": rc_m} if l5 else
+                   {"mode": "f0", "f0_rc": rc_m} if f0 else
                    {"class_manifest_rc": rc_m, "verifier_rc": rc_v, **({"mode": "latredump"} if a.mode == "latredump" else {})})
     for line, stream in ((f"STOP: guard.json not written: {why}", sys.stderr) if why else (None, None),
                          (json.dumps(summary), sys.stdout)):
@@ -1099,13 +1209,24 @@ def main(argv=None) -> int:
     ap.add_argument("--pw", type=Path, required=True)
     ap.add_argument("--class", dest="cls", required=True)
     ap.add_argument("--vdir", type=Path, required=True)
-    ap.add_argument("--mode", choices=("verify", "second-reader", "ll5d-rerun", "latredump"), default="verify")
+    ap.add_argument("--mode", choices=("verify", "second-reader", "ll5d-rerun", "latredump", "f0"), default="verify")
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--expect-manifest-sha256")
     ap.add_argument("--table", type=Path)
     ap.add_argument("--expect-table-sha256")
     ap.add_argument("--expect-plan-sha256")
+    ap.add_argument("--gate-dir")
+    ap.add_argument("--expect-gate-sha256")
     a = ap.parse_args(argv)
+    f0_args = (a.gate_dir, a.expect_gate_sha256)
+    if (a.mode == "f0") != all(x is not None for x in f0_args) or (a.mode != "f0" and any(
+            x is not None for x in f0_args)) or (a.mode == "f0" and (
+            a.cls != F0_CLS or a.expect_plan_sha256 is not None or any(x is not None for x in (
+                a.manifest, a.expect_manifest_sha256, a.table, a.expect_table_sha256)) or
+            not F0_GATE_DIR_RE.fullmatch(a.gate_dir) or not SHA_RE.fullmatch(a.expect_gate_sha256))):
+        _say(f"STOP: --mode f0 takes --class {F0_CLS} and exactly --gate-dir preverdict-run-<YYYYMMDD> and "
+             "--expect-gate-sha256 (64 hex); no other mode takes either")
+        return 2
     sr_args = (a.manifest, a.expect_manifest_sha256, a.table, a.expect_table_sha256)
     if (a.mode == "ll5d-rerun") != (a.expect_plan_sha256 is not None) or (a.mode == "ll5d-rerun" and (
             any(x is not None for x in sr_args) or a.cls != "rerun" or not SHA_RE.fullmatch(a.expect_plan_sha256))):
