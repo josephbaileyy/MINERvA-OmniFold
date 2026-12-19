@@ -533,6 +533,98 @@ class Fetch(unittest.TestCase):
         self.assertIn("== FILE job/jobs.tsv sha256=", r.stdout)
         self.assertIn(f"{sha(b'BAKBYTES')}\t8\tlogs/product.npz.bak", r.stdout)   # listed in the MANIFEST only
 
+    def run_records(self, pw, member=SMOKE, job="301"):
+        """A bound member's run records as the pack writes them: RUN-<writer>-<job>-<pid>.done and .SHA256SUMS, and
+        ensemble-union/RUN-<writer>-<job>-<pid>.json, next to an npz product and its union npz."""
+        od = pw / f"out-gpu-{member}"
+        (od / "ensemble-union").mkdir(parents=True)
+        st = f"RUN-s5p_nullexp-{job}-77"
+        (od / f"{st}.done").write_text("DONEREC\n")
+        (od / f"{st}.SHA256SUMS").write_text("SUMSREC\n")
+        (od / f"ensemble-union/{st}.json").write_text('{"schema": "ensemble-run/1", "definition": "135"}\n')
+        (od / f"{member}.npz").write_bytes(b"PRODNPZ")
+        (od / f"ensemble-union/{member}.union.npz").write_bytes(b"UNIONNPZ")
+        return od, st
+
+    def test_the_bound_members_run_records_are_printed(self):
+        # D02 (B), DIR-RULING-F0-D02-SCOPE-1219: the run records reach the OUT; npz never does
+        pw = self.smoke_pw()
+        od, st = self.run_records(pw)
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for rel, body in ((f"{st}.done", "DONEREC\n"), (f"{st}.SHA256SUMS", "SUMSREC\n"),
+                          (f"ensemble-union/{st}.json", '{"schema": "ensemble-run/1", "definition": "135"}\n')):
+            self.assertIn(f"== FILE out-gpu-{SMOKE}/{rel} sha256={sha(body.encode())} bytes={len(body)}\n{body}\n",
+                          r.stdout)
+        n = len("DONEREC\n") + len("SUMSREC\n") + len('{"schema": "ensemble-run/1", "definition": "135"}\n')
+        self.assertIn(f"== RUN RECORDS files=3 bytes={n} (", r.stdout)
+        self.assertNotIn("PRODNPZ", r.stdout)
+        self.assertNotIn("UNIONNPZ", r.stdout)
+        self.assertIn(f"{sha(b'PRODNPZ')}\t7\tout-gpu-{SMOKE}/{SMOKE}.npz", r.stdout)
+
+    def test_no_run_records_prints_zero(self):
+        self.smoke_pw()
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("== RUN RECORDS files=0 bytes=0 (", r.stdout)
+        self.assertNotIn("== SKIPPED out-gpu", r.stdout)                 # no out dir: nothing to skip
+
+    def test_an_unbound_members_run_records_are_not_printed(self):
+        pw = self.smoke_pw()
+        self.run_records(pw, member="f4_other")
+        (pw / "out-cpu-f4_x/RUN-s5p_nullexp-301-9.done").write_text("CPUDONE\n")
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for b in ("DONEREC", "SUMSREC", "ensemble-run/1", "CPUDONE"):
+            self.assertNotIn(b, r.stdout)
+        self.assertIn("== RUN RECORDS files=0 bytes=0 (", r.stdout)
+
+    def test_a_linked_record_or_directory_is_skipped_never_read(self):
+        pw = self.smoke_pw()
+        (self.d / "outside.json").write_text("OUTSIDEREC\n")
+        od, st = self.run_records(pw)
+        (od / f"{st}.done").unlink()
+        (od / f"{st}.done").symlink_to(self.d / "outside.json")
+        r = self.go("fetch", PWN)
+        self.assertIn(f"== SKIPPED out-gpu-{SMOKE}/{st}.done (not a plain file:", r.stdout)
+        self.assertNotIn("OUTSIDEREC", r.stdout)
+        self.assertIn("== RUN RECORDS files=2 ", r.stdout)
+        shutil.rmtree(od / "ensemble-union")                   # a linked ensemble-union directory
+        (self.d / "eu").mkdir()
+        (self.d / f"eu/{st}.json").write_text("OUTSIDEEU\n")
+        (od / "ensemble-union").symlink_to(self.d / "eu")
+        r = self.go("fetch", PWN)
+        self.assertIn(f"== SKIPPED out-gpu-{SMOKE}/ensemble-union/{st}.json (not a plain file:", r.stdout)
+        self.assertNotIn("OUTSIDEEU", r.stdout)
+        shutil.rmtree(od)                                      # a linked out dir
+        (self.d / "od").mkdir()
+        (self.d / f"od/{st}.done").write_text("OUTSIDEOD\n")
+        od.symlink_to(self.d / "od")
+        r = self.go("fetch", PWN)
+        self.assertIn(f"== SKIPPED out-gpu-{SMOKE} (not a plain directory; nothing under it listed)", r.stdout)
+        self.assertNotIn("OUTSIDEOD", r.stdout)
+        self.assertIn("== RUN RECORDS files=0 bytes=0 (", r.stdout)
+
+    def test_a_hard_linked_record_is_skipped(self):
+        pw = self.smoke_pw()
+        od, st = self.run_records(pw)
+        os.link(od / f"{st}.SHA256SUMS", self.d / "outside-sums")
+        r = self.go("fetch", PWN)
+        self.assertIn(f"== SKIPPED out-gpu-{SMOKE}/{st}.SHA256SUMS (not a plain file:", r.stdout)
+        self.assertNotIn("SUMSREC", r.stdout)
+
+    def test_a_record_of_64_kib_or_more_is_skipped(self):
+        pw = self.smoke_pw()
+        od, st = self.run_records(pw)
+        (od / f"ensemble-union/{st}.json").write_bytes(b"B" * 65536)
+        (od / f"{st}.done").write_bytes(b"D" * 65535)               # the largest size read
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"== SKIPPED out-gpu-{SMOKE}/ensemble-union/{st}.json (64 KiB or more: 65536 bytes)", r.stdout)
+        self.assertNotIn("B" * 100, r.stdout)
+        self.assertIn(f"== FILE out-gpu-{SMOKE}/{st}.done sha256={sha(b'D' * 65535)} bytes=65535\n", r.stdout)
+        self.assertIn(f"== RUN RECORDS files=2 bytes={65535 + len('SUMSREC' + chr(10))} (", r.stdout)
+
     def test_a_failed_sacct_or_an_unreadable_file_is_rc_3(self):
         pw = self.smoke_pw()
         r = self.go("fetch", PWN, T_SACCT_RC="1")

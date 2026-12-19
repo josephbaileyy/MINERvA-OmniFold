@@ -110,6 +110,14 @@ MUTANTS = [
     ("F4-pw-re", F, '[[ $2 =~ ^eav139-f0-(smoke|packsmoke|submit)-', '[[ $2 =~ ^eav139-f0-([a-z]+)-'),
     ("F5-sacct-ids", F, '  sa=$(sacct -j "$(IFS=,; echo "${BIDS[*]}")" -P', '  sa=$(sacct -j "${BIDS[0]}" -P'),
     ("F6-no-pw-dir", F, '[ -d "$PW" ] && [ ! -L "$PW" ] || {', 'true || {'),
+    # D02 (B): the bound members' run records (DIR-RULING-F0-D02-SCOPE-1219)
+    ('F7-rr-linked-outdir-listed', F, '  if [ ! -d "$od" ] || [ -L "$od" ]; then echo "== SKIPPED ${od#$PW/}', '  if [ ! -d "$od" ]; then echo "== SKIPPED ${od#$PW/}'),
+    ('F8-rr-plain-unchecked', F, '    if ! plain "$f"; then echo "== SKIPPED ${f#$PW/}', '    if false; then echo "== SKIPPED ${f#$PW/}'),
+    ('F9-rr-64k-read', F, '    if [ "$s" -ge 65536 ]; then', '    if [ "$s" -gt 65536 ]; then'),
+    ('F10-rr-no-size-limit', F, '    if [ "$s" -ge 65536 ]; then', '    if false; then'),
+    ('F11-rr-bytes-uncounted', F, 'RRN=$((RRN + 1)); RRB=$((RRB + s))', 'RRN=$((RRN + 1))'),
+    ('F12-rr-json-not-read', F, '"$od"/RUN-*.SHA256SUMS "$od"/ensemble-union/RUN-*.json; do', '"$od"/RUN-*.SHA256SUMS; do'),
+    ('F13-rr-absent-outdir-skipped', F, '  { [ -e "$od" ] || [ -L "$od" ]; } || continue', '  true || continue'),
 ]
 
 

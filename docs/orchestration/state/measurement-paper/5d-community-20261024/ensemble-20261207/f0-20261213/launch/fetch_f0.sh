@@ -170,6 +170,23 @@ elif [ -e "$PW/status" ] || [ -L "$PW/status" ]; then
   echo "== SKIPPED status (not a plain directory; nothing under it listed)"
 fi
 for m in "${BMEMS[@]}"; do logs+=("$PW/rerun-${m%%:*}-${m#*:}.json" "$PW/manifest-${m%%:*}-${m#*:}.tsv"); done
+# the bound members' run records (D02 (B), DIR-RULING-F0-D02-SCOPE-1219): RUN-*.done, RUN-*.SHA256SUMS and
+# ensemble-union/RUN-*.json under out-<pool>-<member>; plain files under 64 KiB only (a link, a hard link or a larger
+# file is SKIPPED, never read); their count and bytes are printed
+RRN=0; RRB=0
+for m in "${BMEMS[@]}"; do
+  od=$PW/out-${m%%:*}-${m#*:}
+  { [ -e "$od" ] || [ -L "$od" ]; } || continue
+  if [ ! -d "$od" ] || [ -L "$od" ]; then echo "== SKIPPED ${od#$PW/} (not a plain directory; nothing under it listed)"; continue; fi
+  for f in "$od"/RUN-*.done "$od"/RUN-*.SHA256SUMS "$od"/ensemble-union/RUN-*.json; do
+    [ -e "$f" ] || [ -L "$f" ] || continue
+    if ! plain "$f"; then echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, a newline, deploy/ or npz)"; continue; fi
+    s=$(stat -L -c %s "$f") && [[ $s =~ ^[0-9]+$ ]] || { fail "stat $f"; continue; }
+    if [ "$s" -ge 65536 ]; then echo "== SKIPPED ${f#$PW/} (64 KiB or more: $s bytes)"; continue; fi
+    logs+=("$f"); RRN=$((RRN + 1)); RRB=$((RRB + s))
+  done
+done
+echo "== RUN RECORDS files=$RRN bytes=$RRB (bound members' RUN-*.done, RUN-*.SHA256SUMS, ensemble-union/RUN-*.json; plain, under 64 KiB)"
 for f in "${logs[@]}" "$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv; do
   [ -e "$f" ] || [ -L "$f" ] || continue
   if plain "$f"; then show "$f"; else echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, a newline, deploy/ or npz)"; fi
