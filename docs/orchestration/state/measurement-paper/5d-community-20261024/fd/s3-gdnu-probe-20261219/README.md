@@ -1,7 +1,10 @@
 # S3 gate (a): the GDNu2001a00000 model-card probe (s3-gdnu-probe-20261219)
 
-Owner: tier3-design. Status: **PACKAGE BUILT, NOT RUN.** Tests: `test_gdnu_probe.py` OK on the fleet. Next: the sha to
-the director (due 2026-12-20T12:00Z), then a cov2d window and the director's GO. No NERSC contact is made without them.
+Owner: tier3-design. Status: **PACKAGE BUILT, NOT RUN.** Tests: `test_gdnu_probe.py` OK on the fleet.
+- Mutants: 66/66 killed at c085e03c, on an ops slot (`mutant-runs/run1-c085e03c/`). No outside read is needed (the
+  director, 2026-12-19).
+- Next: the launcher sha to the director (due 2026-12-20T12:00Z), then a cov2d window and the director's GO. No NERSC
+  contact is made without them.
 
 ## Why
 
