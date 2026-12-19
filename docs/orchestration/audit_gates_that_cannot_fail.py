@@ -277,6 +277,22 @@ def d_size_only_completeness(path, lines):
     return out
 
 
+def _compares_value(line, start, var):
+    """True if the test expression opening at `start` (`[[ ... ]]` or `[ ... ]`) also compares `var` to a value.
+
+    KI 167: `[[ -n "$APPROVAL" && "$APPROVAL" == approved ]]` checks the value, so it is not BEN-046. Only the
+    SAME bracket expression counts, and only that variable: `-n "$X" && "$Y" == v` still flags. Operators are
+    the plan's `==`, `=`, `!=` and `=~`. `!=` is accepted although `-n "$X" && "$X" != rejected` is weak, because
+    in the `-z "$X" || "$X" != approved` die-form it is the strong gate and a line regex cannot tell the two apart.
+    """
+    close = "]]" if line.startswith("[[", start) else "]"
+    end = line.find(close, start + len(close))
+    expr = line[start:] if end < 0 else line[start:end]
+    ref = r"[\"']?\$\{?" + re.escape(var) + r"(?::?[-=+?][^}]*)?\}?[\"']?"
+    op = r"(?:==|!=|=~|=(?!=))"
+    return re.search(ref + r"\s*" + op, expr) is not None or re.search(op + r"\s*" + ref + r"(?![\w])", expr) is not None
+
+
 def d_nonemptiness_gate(path, lines):
     """BEN-046: a gate that tests only that a variable is set."""
     out = []
@@ -286,7 +302,7 @@ def d_nonemptiness_gate(path, lines):
             continue
         var = m.group(1)
         # NO \b: the real instance is `P4_VERIFIER_PASS`, where `_PASS` has no word boundary before it.
-        if re.search(r"(PASS|APPROV|CONFIRM|VERIF|_OK|GATE|AUTH)", var, re.I):
+        if re.search(r"(PASS|APPROV|CONFIRM|VERIF|_OK|GATE|AUTH)", var, re.I) and not _compares_value(l, m.start(), var):
             out.append(("DEFECT", path, i + 1, l.strip(),
                         f"gate keyed on whether ${var} is merely NON-EMPTY: setting it to any string "
                         f"defeats the checkpoint rather than passing it (BEN-046)"))

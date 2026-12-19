@@ -143,12 +143,30 @@ class TestDetectorNegatives(unittest.TestCase):
         self.assertEqual(audit.d_nonemptiness_gate("launch.sh", lines), [])
 
     # "BEN-046: a gate that tests only that a variable is set."
-    @unittest.expectedFailure
     def test_nonempty_gate_also_checks_value(self):
         """Accept an approval gate that also requires the expected value."""
         lines = ['[[ -n "$APPROVAL" && "$APPROVAL" == approved ]] || die "approval required"']
 
         self.assertEqual(audit.d_nonemptiness_gate("launch.sh", lines), [])
+
+    def test_value_check_forms_accepted_in_the_same_expression(self):
+        """Each value-comparison form on the same variable in the same expression clears the gate (KI 167)."""
+        for line in ['[[ -n "$APPROVAL" && "$APPROVAL" = approved ]] || die x',
+                     '[[ -n "${APPROVAL:-}" && "${APPROVAL:-}" == "approved" ]] || die x',
+                     '[[ -n "$P4_VERIFIER_PASS" && $P4_VERIFIER_PASS =~ ^PASS-[0-9a-f]{64}$ ]] || die x',
+                     '[[ -z "$GATE_OK" || "$GATE_OK" != yes ]] && die x',
+                     '[ -n "$APPROVAL" -a approved = "$APPROVAL" ] || die x']:
+            self.assertEqual(audit.d_nonemptiness_gate("launch.sh", [line]), [], line)
+
+    def test_nonempty_gate_still_flags_without_a_value_check_on_that_variable(self):
+        """Another variable, a longer name sharing a prefix, a compare in a LATER expression, or none: still flags (KI 167)."""
+        for line in ['[[ -n "$APPROVAL" && "$MODE" == approved ]] || die x',
+                     '[[ -n "$APPROVAL" && "$APPROVAL_NOTE" == approved ]] || die x',
+                     '[[ -n "$APPROVAL" && approved == "$APPROVAL_NOTE" ]] || die x',
+                     '[[ -n "$APPROVAL" ]] || die x; [[ "$APPROVAL" == shown ]] && echo y',
+                     '[[ -n "$P4_VERIFIER_PASS" ]] || die x']:
+            hits = audit.d_nonemptiness_gate("launch.sh", [line])
+            self.assertEqual([h[0] for h in hits], ["DEFECT"], line)
 
     def test_strong_body_checks_reference_with_isclose(self):
         """Accept a validation function that checks both finiteness and a reference."""
