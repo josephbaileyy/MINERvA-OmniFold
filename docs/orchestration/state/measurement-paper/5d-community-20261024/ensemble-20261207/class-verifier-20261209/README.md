@@ -756,12 +756,17 @@ holds each member to the gate. Its docstring states G0 to G4; in short:
   appears. verify_guard.py maps any exit 0 to "PASS" (`:1045`, `:1074`), so the F0 guard mode in PR-2 records
   SCOPED_PASS in guard.json and its summary line, with a test.
 
-**Tests.** `test_class_verify_f0.py` (49): the F0 layout from the release suite's finish_run fixture, a receipt in
+**Tests.** `test_class_verify_f0.py` (51): the F0 layout from the release suite's finish_run fixture, a receipt in
 the gate's output form built from the bytes on disk, and one change per case (each G1 refusal, each scope rule, each
 consumed digest moved or "-", the paths, the release bindings still running, the readers, the writer under
-verify_guard's hook). A test on the REAL gate receipt waits for eav139's committed stdout at their PR:head
-(`gates/preverdict-run-<date>/out.txt`). On today's receipts it is refused at G1: verdict=FAIL, because the run
-records' bodies were never fetched (R-RUNREC). A RealRecords test lands at the second F0 fetch's commit + 4 h.
+verify_guard's hook). `RealReceipt` reads eav139's committed gate stdout, rev 3
+(`../f0-20261213/gates/preverdict-run-20261219/out.txt`, sha256 pinned, gate code= ed79fa34 pinned, PR #2344), with
+the legacy fetch as its anchor. As committed it is refused at G1: verdict=FAIL, because the run records' bodies were
+never fetched (R-RUNREC). The same bytes with only the gate's PASS/FAIL words set to PASS (C-BIND-CLASS, each MEMBER
+k/k, FAILED none, VERDICT n/n, verdict=PASS; no BIND line changes) are read whole: 222 bindings, equal to
+`f0-members.json`'s names. So the layout G1 checks is the one the gate prints (read 1's BLOCKER). Run 18 predates these
+two tests; the module is unchanged since 8d7729db, and adding tests cannot let a killed mutant survive. A RealRecords
+test lands at the second F0 fetch's commit + 4 h.
 
 **Mutants.** G1 to G42 in `mutants_class_verify.py` (a G mutant runs the G suite; the baseline runs all four suites;
 the mirror copies `copy-20261209` and makes it read-only for the reader test). The runner sha goes to the director
