@@ -1453,6 +1453,50 @@ class Fetch(unittest.TestCase):
         self.assertRegex(last, r"^tar_rc=[1-9][0-9]*$")
         self.assertEqual(err.count("tar_rc="), 1)
 
+    def test_no_partial_file_is_reported_as_zero(self):
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 0, err)
+        self.assertIn(f"partial files under {self.out}: 0\n", err)
+
+    def test_a_partial_file_anywhere_under_out_stops_before_the_tar(self):
+        """KI-117 detection (DIR-RULING-T0-FULL-CODE-1219): one leftover <product>.partial-<pid>.npz STOPs, exit 4,
+        with its path; nothing is tarred. Each place: a product dir, the other mode's log, the root, and a name without
+        the .npz suffix."""
+        for rel in ("runs/x/fs4_a.npz.partial-1.npz", "log-full/node-0/b.partial-77.npz", "c.partial-1.npz",
+                    "runs/y/fs4_b.npz.partial-5"):   # the last: KI-117's own <product>.partial-<pid> form
+            with self.subTest(rel=rel):
+                p = self.out / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(b"PK")
+                try:
+                    rc, tar, err = self.run_f()
+                finally:
+                    p.unlink()
+                self.assertEqual(rc, 4, err)
+                self.assertIn(f"partial files under {self.out}: 1\n", err)
+                self.assertIn(str(p) + "\n", err)
+                self.assertIn("STOP: 1 *.partial-* file(s)", err)
+                self.assertEqual(tar, b"")
+                self.assertNotIn("tar_rc=", err)
+
+    def test_every_partial_file_is_counted(self):
+        for i in range(3):
+            (self.out / f"runs/p{i}.partial-{i + 1}.npz").parent.mkdir(parents=True, exist_ok=True)
+            (self.out / f"runs/p{i}.partial-{i + 1}.npz").write_bytes(b"PK")
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 4, err)
+        self.assertIn(f"partial files under {self.out}: 3\n", err)
+        self.assertEqual(tar, b"")
+
+    def test_a_failed_find_stops(self):
+        b = self.d / "bin/find"
+        b.write_text("#!/bin/bash\nexit 1\n")
+        b.chmod(0o755)
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 3, err)
+        self.assertIn("find over", err)
+        self.assertEqual(tar, b"")
+
     def test_a_linked_file_is_left_out(self):
         (self.out / "log-smoke/READOUT").unlink()
         (self.out / "log-smoke/READOUT").symlink_to(self.out / "log-smoke/DONE")

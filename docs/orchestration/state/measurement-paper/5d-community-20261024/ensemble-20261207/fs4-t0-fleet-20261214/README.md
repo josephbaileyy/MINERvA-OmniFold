@@ -4,6 +4,27 @@ This package launches the fs4 T0 rerun from the omni-fleet host. It covers tier3
 `STEP-A-PLAN.md` and `receipts-c235a9d1/pins-at-M.txt`) and fs4-readout's fetch spec. Every digest in the scripts
 is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not copy them from here.
 
+**FROZEN since 2026-12-19 (`docs/orchestration/login-pins.txt`).** This package is pinned on purpose to step-A's M
+`c235a9d1`. `login_t0.sh` checks a deploy checked out at M, and `make_t0_fleet.py --check` holds its SUMS block at
+the blobs of M. KI-117 (#2371, commit 5b7cf6b21) changed `nd-unfolding/s5n_pseudo.py` after M, and that file is
+bound in the SUMS block. So the package can no longer be re-pinned to the head without a new deploy, and
+`check_login_pins.py` lists it as FROZEN, not ACTIVE. `test_t0_fleet.py` reads its bound files at `STEP_A_M`, not
+the head. FROZEN does not decide whether a run is allowed. A deploy at M is still self-consistent, but it runs M's
+`s5n_pseudo.py`, which lacks KI-117's fix. Returning to ACTIVE needs a step-A re-pin: a new M, a new deploy, and a new
+GO.
+
+**T0 FULL runs at M, and detection closes KI-117 (DIR-RULING-T0-FULL-CODE-1219).** The exposure needs a crash: a
+complete but unrenamed `<product>.partial-<pid>.npz` that a stage-2 `*.npz` glob, or the job's own `runs/*.npz`
+SHA256SUMS, would count twice without any error. So `fetch_t0.sh` counts every `*.partial-*` under OUT before it tars
+anything. All T0 writes are under OUT, in both modes. Any such file STOPs the fetch (exit 4): its paths are printed
+and nothing is tarred. A failed find STOPs too (exit 3). Tests: `Fetch.test_a_partial_file_anywhere_under_out_stops_before_the_tar`
+(a planted `.partial-1.npz`, among other places), `test_every_partial_file_is_counted`, `test_a_failed_find_stops` and
+`test_no_partial_file_is_reported_as_zero`. Mutants: fpartial, fpartialfind, fpartialname and fpartialone. Run 10 at
+b3fca632 (`mutants-run10.txt`, `--only` those four, DIR-OK-FS4-T0-PARTIAL-MUTANTS-1219) killed 4 of 4; the baseline
+passed with census 78 = 78. Any job that did not end COMPLETED 0:0 already fails the readout. The launcher is now
+55f985c0, so the T0 FULL GO needs cov2d's T0 FENCE_OUT re-run against the new launcher and fetch shas. The T0 code
+itself still runs at M c235a9d1.
+
 ## Files
 
 | file | role |
@@ -19,8 +40,8 @@ is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not cop
 | `mutants-run*.txt` | mutant receipts |
 | `FULL-GO-REQUEST-20261217.txt` | the pre-built full GO request (blanks until the smoke is fetched) |
 
-The package is listed ACTIVE in `docs/orchestration/login-pins.txt`, so `check_login_pins.py` checks its SUMS block
-against the blobs at REV. `hub/gen_check.sh` must run `make_t0_fleet.py --check`. Adding it to GENS is requested
+Until 2026-12-19 the package was listed ACTIVE in `docs/orchestration/login-pins.txt`, and `check_login_pins.py`
+checked its SUMS block against the blobs at REV. It is now FROZEN (above). `hub/gen_check.sh` must run `make_t0_fleet.py --check`. Adding it to GENS is requested
 from ops/director, because the hub file is not in this repo.
 
 ## Modes: six, each its own GO and its own cov2d token family
