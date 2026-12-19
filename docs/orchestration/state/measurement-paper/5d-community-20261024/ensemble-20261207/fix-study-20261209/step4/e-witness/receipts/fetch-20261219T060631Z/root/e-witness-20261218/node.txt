@@ -1,0 +1,216 @@
+Model name:                              AMD EPYC 7763 64-Core Processor
+nproc=128
+== /pscratch/sd/j/josephrb/fs4-20261210-deploy (t0 lane environment)
+Python 3.11.14 | packaged by conda-forge | (main, Oct 22 2025, 22:46:25) [GCC 14.3.0]
+user_site True /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+numpy_file /global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/numpy/__init__.py
+lightgbm_file /global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/lightgbm/__init__.py
+lightgbm 4.6.0
+numpy 1.26.4
+Build Dependencies:
+  blas:
+    detection method: pkgconfig
+    found: true
+    include directory: /global/homes/j/josephrb/.conda/envs/root_6_28/include
+    lib directory: /global/homes/j/josephrb/.conda/envs/root_6_28/lib
+    name: blas
+    openblas configuration: unknown
+    pc file directory: /global/homes/j/josephrb/.conda/envs/root_6_28/lib/pkgconfig
+    version: 3.9.0
+  lapack:
+    detection method: internal
+    found: true
+    include directory: unknown
+    lib directory: unknown
+    name: dep140567732183440
+    openblas configuration: unknown
+    pc file directory: unknown
+    version: 1.26.4
+Compilers:
+  c:
+    args: -march=nocona, -mtune=haswell, -ftree-vectorize, -fPIC, -fstack-protector-strong,
+      -fno-plt, -O2, -ffunction-sections, -pipe, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include,
+      -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/numpy_1707225376651/work=/usr/local/src/conda/numpy-1.26.4,
+      -fdebug-prefix-map=/global/homes/j/josephrb/.conda/envs/root_6_28=/usr/local/src/conda-prefix,
+      -DNDEBUG, -D_FORTIFY_SOURCE=2, -O2, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include
+    commands: /home/conda/feedstock_root/build_artifacts/numpy_1707225376651/_build_env/bin/x86_64-conda-linux-gnu-cc
+    linker: ld.bfd
+    linker args: -Wl,-O2, -Wl,--sort-common, -Wl,--as-needed, -Wl,-z,relro, -Wl,-z,now,
+      -Wl,--disable-new-dtags, -Wl,--gc-sections, -Wl,--allow-shlib-undefined, -Wl,-rpath,/global/homes/j/josephrb/.conda/envs/root_6_28/lib,
+      -Wl,-rpath-link,/global/homes/j/josephrb/.conda/envs/root_6_28/lib, -L/global/homes/j/josephrb/.conda/envs/root_6_28/lib,
+      -march=nocona, -mtune=haswell, -ftree-vectorize, -fPIC, -fstack-protector-strong,
+      -fno-plt, -O2, -ffunction-sections, -pipe, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include,
+      -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/numpy_1707225376651/work=/usr/local/src/conda/numpy-1.26.4,
+      -fdebug-prefix-map=/global/homes/j/josephrb/.conda/envs/root_6_28=/usr/local/src/conda-prefix,
+      -DNDEBUG, -D_FORTIFY_SOURCE=2, -O2, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include
+    name: gcc
+    version: 12.3.0
+  c++:
+    args: -fvisibility-inlines-hidden, -fmessage-length=0, -march=nocona, -mtune=haswell,
+      -ftree-vectorize, -fPIC, -fstack-protector-strong, -fno-plt, -O2, -ffunction-sections,
+      -pipe, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include, -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/numpy_1707225376651/work=/usr/local/src/conda/numpy-1.26.4,
+      -fdebug-prefix-map=/global/homes/j/josephrb/.conda/envs/root_6_28=/usr/local/src/conda-prefix,
+      -DNDEBUG, -D_FORTIFY_SOURCE=2, -O2, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include
+    commands: /home/conda/feedstock_root/build_artifacts/numpy_1707225376651/_build_env/bin/x86_64-conda-linux-gnu-c++
+    linker: ld.bfd
+    linker args: -Wl,-O2, -Wl,--sort-common, -Wl,--as-needed, -Wl,-z,relro, -Wl,-z,now,
+      -Wl,--disable-new-dtags, -Wl,--gc-sections, -Wl,--allow-shlib-undefined, -Wl,-rpath,/global/homes/j/josephrb/.conda/envs/root_6_28/lib,
+      -Wl,-rpath-link,/global/homes/j/josephrb/.conda/envs/root_6_28/lib, -L/global/homes/j/josephrb/.conda/envs/root_6_28/lib,
+      -fvisibility-inlines-hidden, -fmessage-length=0, -march=nocona, -mtune=haswell,
+      -ftree-vectorize, -fPIC, -fstack-protector-strong, -fno-plt, -O2, -ffunction-sections,
+      -pipe, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include, -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/numpy_1707225376651/work=/usr/local/src/conda/numpy-1.26.4,
+      -fdebug-prefix-map=/global/homes/j/josephrb/.conda/envs/root_6_28=/usr/local/src/conda-prefix,
+      -DNDEBUG, -D_FORTIFY_SOURCE=2, -O2, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include
+    name: gcc
+    version: 12.3.0
+  cython:
+    commands: cython
+    linker: cython
+    name: cython
+    version: 3.0.8
+Machine Information:
+  build:
+    cpu: x86_64
+    endian: little
+    family: x86_64
+    system: linux
+  host:
+    cpu: x86_64
+    endian: little
+    family: x86_64
+    system: linux
+Python Information:
+  path: /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python
+  version: '3.11'
+SIMD Extensions:
+  baseline:
+  - SSE
+  - SSE2
+  - SSE3
+  found:
+  - SSSE3
+  - SSE41
+  - POPCNT
+  - SSE42
+  - AVX
+  - F16C
+  - FMA3
+  - AVX2
+  not found:
+  - AVX512F
+  - AVX512CD
+  - AVX512_KNL
+  - AVX512_KNM
+  - AVX512_SKX
+  - AVX512_CLX
+  - AVX512_CNL
+  - AVX512_ICL
+  - AVX512_SPR
+
+== /pscratch/sd/j/josephrb/pfbs-20261209-deploy (e1 lane environment)
+Python 3.11.14 | packaged by conda-forge | (main, Oct 22 2025, 22:46:25) [GCC 14.3.0]
+user_site False /global/homes/j/josephrb/.local/lib/python3.11/site-packages
+numpy_file /global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/numpy/__init__.py
+lightgbm_file /global/homes/j/josephrb/.conda/envs/root_6_28/lib/python3.11/site-packages/lightgbm/__init__.py
+lightgbm 4.6.0
+numpy 1.26.4
+Build Dependencies:
+  blas:
+    detection method: pkgconfig
+    found: true
+    include directory: /global/homes/j/josephrb/.conda/envs/root_6_28/include
+    lib directory: /global/homes/j/josephrb/.conda/envs/root_6_28/lib
+    name: blas
+    openblas configuration: unknown
+    pc file directory: /global/homes/j/josephrb/.conda/envs/root_6_28/lib/pkgconfig
+    version: 3.9.0
+  lapack:
+    detection method: internal
+    found: true
+    include directory: unknown
+    lib directory: unknown
+    name: dep140567732183440
+    openblas configuration: unknown
+    pc file directory: unknown
+    version: 1.26.4
+Compilers:
+  c:
+    args: -march=nocona, -mtune=haswell, -ftree-vectorize, -fPIC, -fstack-protector-strong,
+      -fno-plt, -O2, -ffunction-sections, -pipe, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include,
+      -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/numpy_1707225376651/work=/usr/local/src/conda/numpy-1.26.4,
+      -fdebug-prefix-map=/global/homes/j/josephrb/.conda/envs/root_6_28=/usr/local/src/conda-prefix,
+      -DNDEBUG, -D_FORTIFY_SOURCE=2, -O2, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include
+    commands: /home/conda/feedstock_root/build_artifacts/numpy_1707225376651/_build_env/bin/x86_64-conda-linux-gnu-cc
+    linker: ld.bfd
+    linker args: -Wl,-O2, -Wl,--sort-common, -Wl,--as-needed, -Wl,-z,relro, -Wl,-z,now,
+      -Wl,--disable-new-dtags, -Wl,--gc-sections, -Wl,--allow-shlib-undefined, -Wl,-rpath,/global/homes/j/josephrb/.conda/envs/root_6_28/lib,
+      -Wl,-rpath-link,/global/homes/j/josephrb/.conda/envs/root_6_28/lib, -L/global/homes/j/josephrb/.conda/envs/root_6_28/lib,
+      -march=nocona, -mtune=haswell, -ftree-vectorize, -fPIC, -fstack-protector-strong,
+      -fno-plt, -O2, -ffunction-sections, -pipe, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include,
+      -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/numpy_1707225376651/work=/usr/local/src/conda/numpy-1.26.4,
+      -fdebug-prefix-map=/global/homes/j/josephrb/.conda/envs/root_6_28=/usr/local/src/conda-prefix,
+      -DNDEBUG, -D_FORTIFY_SOURCE=2, -O2, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include
+    name: gcc
+    version: 12.3.0
+  c++:
+    args: -fvisibility-inlines-hidden, -fmessage-length=0, -march=nocona, -mtune=haswell,
+      -ftree-vectorize, -fPIC, -fstack-protector-strong, -fno-plt, -O2, -ffunction-sections,
+      -pipe, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include, -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/numpy_1707225376651/work=/usr/local/src/conda/numpy-1.26.4,
+      -fdebug-prefix-map=/global/homes/j/josephrb/.conda/envs/root_6_28=/usr/local/src/conda-prefix,
+      -DNDEBUG, -D_FORTIFY_SOURCE=2, -O2, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include
+    commands: /home/conda/feedstock_root/build_artifacts/numpy_1707225376651/_build_env/bin/x86_64-conda-linux-gnu-c++
+    linker: ld.bfd
+    linker args: -Wl,-O2, -Wl,--sort-common, -Wl,--as-needed, -Wl,-z,relro, -Wl,-z,now,
+      -Wl,--disable-new-dtags, -Wl,--gc-sections, -Wl,--allow-shlib-undefined, -Wl,-rpath,/global/homes/j/josephrb/.conda/envs/root_6_28/lib,
+      -Wl,-rpath-link,/global/homes/j/josephrb/.conda/envs/root_6_28/lib, -L/global/homes/j/josephrb/.conda/envs/root_6_28/lib,
+      -fvisibility-inlines-hidden, -fmessage-length=0, -march=nocona, -mtune=haswell,
+      -ftree-vectorize, -fPIC, -fstack-protector-strong, -fno-plt, -O2, -ffunction-sections,
+      -pipe, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include, -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/numpy_1707225376651/work=/usr/local/src/conda/numpy-1.26.4,
+      -fdebug-prefix-map=/global/homes/j/josephrb/.conda/envs/root_6_28=/usr/local/src/conda-prefix,
+      -DNDEBUG, -D_FORTIFY_SOURCE=2, -O2, -isystem, /global/homes/j/josephrb/.conda/envs/root_6_28/include
+    name: gcc
+    version: 12.3.0
+  cython:
+    commands: cython
+    linker: cython
+    name: cython
+    version: 3.0.8
+Machine Information:
+  build:
+    cpu: x86_64
+    endian: little
+    family: x86_64
+    system: linux
+  host:
+    cpu: x86_64
+    endian: little
+    family: x86_64
+    system: linux
+Python Information:
+  path: /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python
+  version: '3.11'
+SIMD Extensions:
+  baseline:
+  - SSE
+  - SSE2
+  - SSE3
+  found:
+  - SSSE3
+  - SSE41
+  - POPCNT
+  - SSE42
+  - AVX
+  - F16C
+  - FMA3
+  - AVX2
+  not found:
+  - AVX512F
+  - AVX512CD
+  - AVX512_KNL
+  - AVX512_KNM
+  - AVX512_SKX
+  - AVX512_CLX
+  - AVX512_CNL
+  - AVX512_ICL
+  - AVX512_SPR
+

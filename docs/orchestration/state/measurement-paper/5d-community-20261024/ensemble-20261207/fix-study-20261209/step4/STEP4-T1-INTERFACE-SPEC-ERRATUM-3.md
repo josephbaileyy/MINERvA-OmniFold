@@ -86,9 +86,29 @@ on the witness node and as the references recorded them where available.
 
 ## The measured premise (declaration §6.3): filled in only if the witness passes
 
-<!-- absence-ok: an unfilled template for a witness that has not run -->
-- Witness job: _(id)_; rows and references: _(paths, sha256)_; result: 3 of 3 bit-equal.
-- **Scope:** this GPU node class (_lscpu model_), these library versions, 32 threads per unfold and 4 lanes per node,
-  at each row's reference code (per-row deploys). It says nothing about other node classes, library versions or
-  thread counts. It also says nothing about code other than the unfold's arithmetic modules recorded in each reference's
-  `code_sha256`.
+**Filled in 2026-12-19** under DIR-RULING-EW-WITNESS-ACCEPT-20261219: the compute-director accepted the witness at
+PR:head #2352 `111a91d8` (merged `1d890217`). The receipts are #2349 (merged `1fd14d81`).
+- The fetch receipt is `e-witness/receipts/fetch-20261219T060631Z/` (committed unread, `c1154b44`).
+- The reads and their reconciliation are in `e-witness/reads/`: read1, read2 (delta) and `reconciliation-20261219.txt`.
+
+- **Witness job:** 63462610 (`ew_witness`, `gpu_debug`, 1 node).
+- **Rows and references:**
+  - `fs4_T0B0_C3_s800008`: `/pscratch/sd/j/josephrb/fs4-20261210/runs/T0B0/c3/nominal_a0_s800008.npz`, sha256
+    `824b1a9448432032116ef058a77294b077e042113b2b5fcbf81275174a736561`;
+  - `fs4_T0B0_B_closure_nuwro`: `/pscratch/sd/j/josephrb/fs4-20261210/runs/T0B0/closure/closure_nuwro/fs4_T0B0_closure_nuwro_s991000.npz`,
+    sha256 `7fa64150fe29881cda7971d570010378bb57ae18c88efd5ff90a91af72241e8d`;
+  - `E1_-`: `/pscratch/sd/j/josephrb/pfbs-20261210/runs/E1/pfb_E1_b-_j-.npz`, sha256
+    `95f5a9b62a29881ab26d8f9421f8275e4cee8f90261d9f0ee76a5b936a6417d2`.
+- **Result:** 3 of 3 bit-equal under the bound compare (:56): arrays bit for bit plus Q2's closed list and ruling B's two
+  timing keys. The pre step (`pre.json` step 3) separately shows code identity for every reference `code_sha256` entry.
+- **Scope**, as the ruling states it: one gpu_debug node class, AMD EPYC 7763, nproc 128; the library versions recorded;
+  32 threads per unfold, 4 lanes per node (3 used); each row at its reference code (t0 rows ce85acbe, E1 2741a8b0).
+  Nothing about other node classes, library versions, thread counts, or the T0 fix (left to T0's rerun smoke).
+  - The library versions recorded are in the receipt's `root/e-witness-20261218/node.txt`, for both lane environments:
+    Python 3.11.14 (conda-forge), numpy 1.26.4 (BLAS 3.9.0 per `numpy.show_config()`), lightgbm 4.6.0.
+  - This premise also says nothing about code other than the unfold's arithmetic modules recorded in each reference's
+    `code_sha256`.
+- **Limits**, as the ruling records them: thread count/affinity configured, not measured; no independent replay
+  (products not fetched; the compare and digests were recorded by the job before fetch); excluded contents unverified
+  (fs4 subtree, E1 .pfb.json sidecar, archive framing); inputs other than the 13 E1 edges files record-only; two
+  setup-script "No such file" lines per row with rc 0.
