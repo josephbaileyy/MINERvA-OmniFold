@@ -6,6 +6,10 @@
 # lost) at the new root, with the job's name and end checked first: everything but the tar goes to stderr, and the last
 # stderr line is tar_rc=<rc>. The launcher's pass check: exactly one tar_rc= line, tar_rc=0, and the "== fetch N files"
 # count equal to the tar's member count.
+# KI-117 detection (DIR-RULING-T0-FULL-CODE-1219): T0 runs at step-A's M, whose s5n_pseudo.py writes a
+# `<product>.partial-<pid>.npz` temp that a stage-2 `*.npz` glob (and the job's own runs/*.npz SHA256SUMS) would count.
+# Before the tar, every `*.partial-*` under OUT (all T0 writes are under OUT, both modes) is counted; any one STOPs
+# (exit 4) with its paths, and nothing is tarred. A find that fails also STOPs.
 # The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
 # reads stdin cannot eat the rest of the script (bash -s), and every child's stdin is /dev/null.
 {
@@ -32,6 +36,11 @@ L=log-$KIND
 echo "== listing" >&2
 ls -laR "$L" read >&2
 ls -la "$OUT"/*.out >&2
+echo "== partial files" >&2
+pl=$(find "$OUT" -name '*.partial-*') || stop 3 "find over $OUT failed"
+np=$(printf '%s' "$pl" | awk 'NF { n++ } END { print n + 0 }')
+echo "partial files under $OUT: $np" >&2
+[ "$np" = 0 ] || { printf '%s\n' "$pl" | head -n 20 >&2; stop 4 "$np *.partial-* file(s) under $OUT (KI-117: a stage-2 *.npz glob may count one twice)"; }
 f=()
 extra=()
 [ "$KIND" = smoke ] && extra=("$L/truth-control.json" "$L/truth-control.fs4.json" "$L/truth-control.log")
