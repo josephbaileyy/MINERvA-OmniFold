@@ -85,6 +85,7 @@ END = re.compile(rb"end=\S+ rc=([0-9]+)")
 HOST = re.compile(rb"host=\S+ start=\S+ PW=(/\S+)")
 BOUND = re.compile(rb"job ([0-9]+) (\S+) bound to this PW \(members ([^)]*)\)")
 SACCT_HEAD = b"JobID|JobName|State|ExitCode|Start|End|ElapsedRaw|NodeList|MaxRSS|AllocTRES"
+RUNREC = re.compile(rb"== RUN RECORDS files=([0-9]+) bytes=([0-9]+) \(.*\)")   # fetch_f0.sh (B)
 STATUS = re.compile(rb"rc=0 end=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\n")
 
 
@@ -115,7 +116,7 @@ def parse_fetch(raw: bytes) -> dict:
     """``fetch_f0.sh``'s ``s.out`` -> its parts. A FILE section is read by its byte count; every other line must be
     one of the forms ``fetch_f0.sh`` prints, else it is a problem (the gate fails closed on an unparsed line)."""
     out = {"pw": None, "files": {}, "jobids": None, "bound": [], "sacct": [], "manifest": {}, "errors": [],
-           "skipped": [], "end_rc": None, "problems": []}
+           "skipped": [], "end_rc": None, "problems": [], "runrec": None}
     pos, n, state = 0, len(raw), "head"
     while pos < n:
         nl = raw.find(b"\n", pos)
@@ -195,6 +196,13 @@ def parse_fetch(raw: bytes) -> dict:
             continue
         if line.startswith(b"== sacct "):
             state = "sacct"
+            continue
+        rr = RUNREC.fullmatch(line)
+        if rr:
+            if out["runrec"] is not None:
+                out["problems"].append("two RUN RECORDS lines")
+            out["runrec"] = (int(rr.group(1)), int(rr.group(2)))
+            state = "body"
             continue
         if line.startswith(b"== SKIPPED "):
             out["skipped"].append(line.decode("utf-8", "replace"))

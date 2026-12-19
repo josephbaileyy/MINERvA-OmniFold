@@ -216,6 +216,15 @@ class RunRecords(unittest.TestCase):
         rc, lines = run(raw)
         self.assertTrue(all(ln.startswith("FAIL") for ln in member_lines(lines, S5N) if ln.split(" ")[1] in RUN_CRITS))
 
+    def test_the_b_fetch_run_records_line_is_read(self):
+        # fetch_f0.sh (B) prints "== RUN RECORDS files=N bytes=B (...)" before the FILE sections: not a problem
+        i = RAW.index(b"== FILE logs/")
+        line = b"== RUN RECORDS files=0 bytes=0 (bound members' RUN-*.done, RUN-*.SHA256SUMS, ensemble-union/RUN-*.json; plain, under 64 KiB)\n"
+        rc, lines = run(RAW[:i] + line + RAW[i:])
+        self.assertTrue(lines[4].startswith("PASS R-FETCH run"), lines[4])
+        rc, lines = run(RAW[:i] + line + line + RAW[i:])
+        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"))
+
     def test_a_record_not_strict_json_fails(self):
         rel = f"out-gpu-{S5N}/ensemble-union/{stem_of(RAW, S5N)}.json"
         rc, lines = run(add_file(RAW, rel, b'{"a": 1, "a": 2}\n'))
@@ -262,6 +271,11 @@ class CBind(unittest.TestCase):
                          "C-BIND", S5N)
         self.assertFails(self.rerun(S5P, lambda d: d["rows"][0]["path_content"].pop("alternative.path")),
                          "C-BIND", S5P)
+
+    def test_path_content_saved_path_differs(self):
+        # V34: remade is the member's read, but the reference saved another path
+        self.assertFails(self.rerun(PVL, lambda d: d["rows"][0]["path_content"]["ratio_file"].update(
+            saved_path="/elsewhere/nuwro.json")), "C-BIND", PVL)
 
     def test_path_content_pvl_ratio_moved(self):
         self.assertFails(self.rerun(PVL, lambda d: d["rows"][0]["path_content"]["ratio_file"].update(
@@ -380,6 +394,13 @@ class RunLevel(unittest.TestCase):
         rc, lines = run(RAW[:m.start()] + RAW[m.end():])
         self.assertTrue(lines[5].startswith("FAIL R-ROSTER run"))
         self.assertEqual(rc, 1)
+
+    def test_a_non_roster_member_with_the_pairs_intact(self):
+        # V9: the job pairs match the submit, but one bound line names a member the roster lacks in place of its own
+        m = re.search(rb"^(job [0-9]+ eav139_f0p_gpu_000 bound to this PW \(members gpu:)(\S+)( [^)]*\))\n", RAW, re.M)
+        rc, lines = run(RAW[:m.start()] + m.group(1) + b"not_a_member" + m.group(3) + b"\n" + RAW[m.end():])
+        self.assertTrue(lines[5].startswith("FAIL R-ROSTER run"), lines[5])
+        self.assertIn("1 not in the roster", lines[5])
 
     def test_a_member_bound_twice(self):
         m = re.search(rb"^(job [0-9]+ eav139_f0p_gpu_000 bound to this PW \(members )([^)]*)\)\n", RAW, re.M)
