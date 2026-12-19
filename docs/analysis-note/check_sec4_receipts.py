@@ -1300,6 +1300,25 @@ def _h2_words(s: dict[str, str]) -> bool:  # "one unsupported box" and "the othe
             and n["nboxes"] - n["nsupported"] - n["nabsorbed"] == n["nunreported"])
 
 
+KI113_A3 = ("measurement-paper/5d-community-20261024/ensemble-20261207/setA-completeness-20261212/rebuild/out-20261212/"
+            "item1_a3.json")
+
+
+def _ki113_r4_max() -> float:
+    """item1_a3.json's KI-113-fixed R4 maximum (#2128's fix applied to A3R16 V1; Joseph approved 1.43 -> 1.45 via the
+    director, 2026-12-16), admitted only when: the receipt reproduces the produced record exactly (C-REPRO max_rel_diff
+    0.0), its produced maximum is the one H07 binds in record.json, the fixed maximum is R08's, and the fixed values
+    fail both tolerances. Otherwise -1.0, which no printed value matches. R2 and R3 stay on record.json: the shift
+    and the central cross section have no KI-113 path (the fix enters only the data-bootstrap replicas)."""
+    d = receipt(KI113_A3)
+    f, c = d["readings"]["R4_fixed"], d["controls"]["C-REPRO"]
+    good = (c["max_rel_diff"] == 0.0 and d["readings"]["R4_produced"]["max"] == a3r16_v1(("R4_over_sigma_data", "max"))
+            and f["argmax"] == "R08" and f["max"] == max(f["per_cell"])
+            and d["readings"]["verdict_fixed"]["fails_both"] is True
+            and f["median"] > d["readings"]["tolerances"]["median"] and f["max"] > d["readings"]["tolerances"]["max"])
+    return f["max"] if good else -1.0
+
+
 def _rounding_fails(s: dict[str, str]) -> bool:  # stab-max is A3's max, and both A3 values exceed the ENS1 bars
     a = receipt("s5e/cand/assess_receipt.json")["A3"]["data_rounding_probe_over_data_sigma"]
     lr = re.findall(r"\\@namedef\{lr@stab-max\}\{([^}]*)\}", s["values_landed.tex"])
@@ -4832,11 +4851,13 @@ CHECKS = [
      lambda: a3r16_v1(("R4_over_sigma_data", "median"), ("R4_over_sigma_data", "max"), ("R2_z_over_sigma_tot", "max"),
                        ("R3_pct_of_f", "max")), "round"),
     # Sec. 4 rewrite (2026-12-08): the rounding paragraph moved to App. D.1; the same record binds its three numbers.
-    ("H07 in App. D.1: the reported cells' rounding shifts, R4 max, R2 max, R3 max (record.json)", "appD_reproducibility.tex",
+    # KI-113 (2026-12-16): R4 max is the fixed rebuild's (item1_a3.json, _ki113_r4_max); R2 and R3 stay on record.json.
+    ("H07 in App. D.1: the reported cells' rounding shifts, R4 max (KI-113-fixed, item1_a3.json), R2 max, R3 max "
+     "(record.json)", "appD_reproducibility.tex",
      r"moves the reported cells by up to ([0-9.]+) statistical standard deviations, beyond both tolerances set before the "
      r"test\. These shifts are at most ([0-9.]+) of each cell's reported standard deviation and ([0-9.]+)\\% of its cross "
      r"section, so they are small compared with the reported uncertainties\.",
-     lambda: a3r16_v1(("R4_over_sigma_data", "max"), ("R2_z_over_sigma_tot", "max"), ("R3_pct_of_f", "max")), "round"),
+     lambda: (_ki113_r4_max(),) + a3r16_v1(("R2_z_over_sigma_tot", "max"), ("R3_pct_of_f", "max")), "round"),
     # Retired 2026-12-07: "H07 in Sec. 6" (R2 max and R3 max in the Conclusions). Joseph dropped Sec. 6's rounding
     # sentences in the director-note session (bb01e019: the limits are already stated elsewhere); the sec4_closure row
     # above still binds both numbers and the sec:result-uses row below binds R2 max.
@@ -4845,9 +4866,9 @@ CHECKS = [
      r"Rounding-level input changes move the reported cells by at most ([0-9.]+) of their reported standard deviations "
      r"\(Sec\.~\\ref\{sec:higher-dimensional-calibration\}\)\.",
      lambda: a3r16_v1(("R2_z_over_sigma_tot", "max")), "round"),
-    ("H07 in Table 7: the sixteen cells' R4 max (record.json)", "records_noteapp_statmethods.tex",
+    ("H07 in Table 7: the sixteen cells' R4 max (KI-113-fixed, item1_a3.json)", "records_noteapp_statmethods.tex",
      r"The sixteen reported cells also fail, with shifts up to ([0-9.]+) statistical standard deviations\.",
-     lambda: a3r16_v1(("R4_over_sigma_data", "max")), "round"),
+     lambda: _ki113_r4_max(), "round"),
     ("EVW5D sixteen integrals, change if c := 1 (lane/c1effect.txt)", "appD_reproducibility.tex",
      r"changes the sixteen cell integrals by at most \\num\{([0-9.]+)e-6\} of their values", lambda: 1e6 * evw5d()["c1"],
      "round"),
