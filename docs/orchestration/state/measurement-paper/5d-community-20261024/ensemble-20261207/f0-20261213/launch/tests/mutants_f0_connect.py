@@ -110,7 +110,28 @@ MUTANTS = [
     ("F4-pw-re", F, '[[ $2 =~ ^eav139-f0-(smoke|packsmoke|submit)-', '[[ $2 =~ ^eav139-f0-([a-z]+)-'),
     ("F5-sacct-ids", F, '  sa=$(sacct -j "$(IFS=,; echo "${BIDS[*]}")" -P', '  sa=$(sacct -j "${BIDS[0]}" -P'),
     ("F6-no-pw-dir", F, '[ -d "$PW" ] && [ ! -L "$PW" ] || {', 'true || {'),
+    # D02 (B): the bound members' run records (DIR-RULING-F0-D02-SCOPE-1219)
+    ('F7-rr-linked-outdir-listed', F, '  if [ ! -d "$od" ] || [ -L "$od" ]; then echo "== SKIPPED ${od#$PW/}', '  if [ ! -d "$od" ]; then echo "== SKIPPED ${od#$PW/}'),
+    ('F8-rr-plain-unchecked', F, '    if ! plain "$f"; then echo "== SKIPPED ${f#$PW/}', '    if false; then echo "== SKIPPED ${f#$PW/}'),
+    ('F9-rr-64k-read', F, '  if [ "$n" -ge 65536 ]; then echo "== SKIPPED', '  if [ "$n" -gt 65536 ]; then echo "== SKIPPED'),
+    ('F10-rr-read-cap-short', F, '  b=$(set -o pipefail; head -c 65536 <&5 | base64 -w0)', '  b=$(set -o pipefail; head -c 65535 <&5 | base64 -w0)'),
+    ('F11-rr-bytes-uncounted', F, '  RRN=$((RRN + 1)); RRB=$((RRB + n))', '  RRN=$((RRN + 1))'),
+    ('F12-rr-json-not-read', F, '  for f in "$od"/RUN-* ${uok:+"$ud"/RUN-*}; do', '  for f in "$od"/RUN-*; do'),
+    ('F13-rr-absent-outdir-skipped', F, '  { [ -e "$od" ] || [ -L "$od" ]; } || continue', '  true || continue'),
+    # rev 2 (read 1, findings 11-14): each fix reverted
+    ('F26-rr-union-checked-after-glob', F, '(not a plain directory; nothing under it listed)"; uok=\n', '(not a plain directory; nothing under it listed)"\n'),
+    ('F27-rr-count-queued', F, 'for f in "${RRS[@]}"; do showrr "$f"; done\n', 'for f in "${RRS[@]}"; do showrr "$f"; done; RRN=${#RRS[@]}\n'),
+    ('F28-rr-name-grammar-off', F, '    if [[ ! $b =~ $rx ]]; then', '    if false; then'),
+    ('F29-rr-summary-before-records', F, 'for f in "${RRS[@]}"; do showrr "$f"; done\necho "== RUN RECORDS v2 ', 'echo "== RUN RECORDS v2 '),
+    ('F30-manifest-tab-name-listed', F, "    case \"$rel\" in *$'\\t'*) echo \"FETCH-ERROR a file name holds a tab (not read)\"; lrc=3; continue ;; esac", '    true'),
+    # the delta read of 2189f870 (findings 12-13): each fix reverted
+    ('F31-rr-read-status-base64s', F, '  b=$(set -o pipefail; head -c 65536 <&5 | base64 -w0)', '  b=$(head -c 65536 <&5 | base64 -w0)'),
+    ('F32-rr-emission-unchecked', F, '  { echo "== FILE ${1#$PW/} sha256=$h bytes=$n" && (set -o pipefail; printf %s "$b" | base64 -d) && echo; } \\\n    || { fail "print $1 (the section may be partial; not counted)"; return 1; }', '  echo "== FILE ${1#$PW/} sha256=$h bytes=$n"; printf %s "$b" | base64 -d; echo'),
+    ('F33-rr-odd-name-silent', F, '      if [[ $b =~ ^RUN-[A-Za-z0-9_.-]+$ ]]; then echo "== SKIPPED ${f#$PW/} (a RUN- name not of the run-record form; not read here, listed in the MANIFEST)"', '      if [[ $b =~ ^RUN-[A-Za-z0-9_.-]+$ ]]; then :'),
 ]
+
+
+GATE = os.path.join(os.path.dirname(os.path.relpath(LAUNCH, REPO)), "gates", "f0_preverdict.py")
 
 
 def bound_files():
@@ -125,7 +146,7 @@ def copy_dir(git=True):
     base = os.path.realpath(tempfile.mkdtemp(prefix="f0cm-", dir=os.environ.get("TMPDIR")))
     d = os.path.join(base, REL)
     shutil.copytree(LAUNCH, d, ignore=shutil.ignore_patterns("__pycache__"))
-    for f in bound_files():
+    for f in bound_files() + [GATE]:   # GATE: test_f0_connect imports its RUNREC (the line fetch_f0.sh prints)
         os.makedirs(os.path.dirname(os.path.join(base, f)), exist_ok=True)
         shutil.copy2(os.path.join(REPO, f), os.path.join(base, f))
     fp = os.path.join("docs", "orchestration", "fleet-power")

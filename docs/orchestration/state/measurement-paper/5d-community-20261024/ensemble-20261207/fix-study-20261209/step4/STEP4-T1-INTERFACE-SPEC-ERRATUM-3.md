@@ -1,7 +1,7 @@
 # STEP4-T1-INTERFACE-SPEC.md, erratum 3 (§6 W-T1d and erratum 2's class 1: T1 on GPU nodes' CPUs)
 
-**STATUS: DRAFT, UNBOUND.** This erratum binds only after the node-class witness below passes and the
-compute-director accepts it. Until then T1 runs on CPU nodes under erratum 2, unchanged.
+**STATUS: BOUND 2026-12-19 (DIR-RULING-EW-WITNESS-ACCEPT-20261219):** the node-class witness passed (job 63462610,
+3 of 3 bit-equal under :56) and the compute-director accepted it; the measured premise below carries its scope and limits.
 
 **By:** the limitation-resolver lane, the spec's author. **Scoped** by the compute-director on 2026-12-10 (rulings
 1–5). The CPU allocation is scarce, and the GPU allocation is not. The spec itself (sha256 `aba4f24a…`) and

@@ -1,0 +1,4 @@
+OUTSIDE-PACKET PASS
+P01-RECEIVER: lane=none class=strict lanes_sha256=none
+P01-FILTER: PASS filter_sha256=ad63ce08d9bfd73f16d7f3d4302b7be9bb05aa18720ddba579eba802d28b6cc1 packet_manifest_sha256=3cddbc8f87c1e682523d9777aa33803317ef702dc18b2d5451251e00629b422e utc=2026-12-19T05:49:50Z
+OUTSIDE-READ: sending packet /home/agent/lr-runs/read-f0preverdict-delta/pkt (manifest 3cddbc8f87c1e682523d9777aa33803317ef702dc18b2d5451251e00629b422e) via: /home/agent/.npm-global/bin/codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -c approval_policy=never -s read-only -C /home/agent/lr-runs/read-f0preverdict-delta/pkt --skip-git-repo-check -o /home/agent/lr-runs/read-f0preverdict-delta/a1/last.md Read PROMPT.md in the current directory and carry out the review it describes. Your final message is the full report.
