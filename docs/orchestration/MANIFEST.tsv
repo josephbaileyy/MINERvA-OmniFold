@@ -10157,6 +10157,10 @@ docs/orchestration/state/coverage-2d-20261005/recompute/recompute_independent.py
 docs/orchestration/state/coverage-2d-20261005/recompute/recompute_independent_output.txt	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/sacct_all.txt	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
 docs/orchestration/state/coverage-2d-20261005/tools/qos_feeder.sh	tracked	MACHINE	state-artifact	coverage-2d-20261005		generated		exact-path-only	yes
+docs/orchestration/state/cresp-axis-check-20261219/REPORT.md	tracked	MACHINE	state-artifact	cresp-axis-check-20261219		generated		exact-path-only	yes
+docs/orchestration/state/cresp-axis-check-20261219/check_citations.py	tracked	MACHINE	state-artifact	cresp-axis-check-20261219		generated		exact-path-only	yes
+docs/orchestration/state/cresp-axis-check-20261219/citations-check.txt	tracked	MACHINE	state-artifact	cresp-axis-check-20261219		generated		exact-path-only	yes
+docs/orchestration/state/cresp-axis-check-20261219/citations.tsv	tracked	MACHINE	state-artifact	cresp-axis-check-20261219		generated		exact-path-only	yes
 docs/orchestration/state/data-survey-20261022/SURVEY.md	tracked	LIVE	state-artifact	data-survey-20261022		open		route-only	no
 docs/orchestration/state/data-survey-20261022/outputs/SHA256SUMS	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
 docs/orchestration/state/data-survey-20261022/outputs/fhc_compare.json	tracked	MACHINE	state-artifact	data-survey-20261022		generated		exact-path-only	yes
