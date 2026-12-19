@@ -5,6 +5,7 @@ test_f0_preverdict.py"""
 import contextlib
 import io
 import json
+import os
 import re
 import shutil
 import sys
@@ -16,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import f0_preverdict as pv  # noqa: E402
 
-REPO = HERE.parents[7]
+REPO = Path(os.environ.get("F0_REPO") or HERE.parents[7]).resolve()   # the mutant copy sets F0_REPO
 PKG = REPO / pv.PKG
 FETCH = PKG / "fetch-run-20261218/fetch-20261218T232159Z"
 SUBMIT = PKG / "submit-run-20261218/submit-20261218T203233Z"
@@ -184,6 +185,12 @@ class RunRecords(unittest.TestCase):
         rc, lines = run(with_record(RAW, S5N, rec))
         self.assertTrue(any(ln.startswith("FAIL R-RUN " + S5N) for ln in lines), "refused absent")
 
+    def test_unexpected_products_fails(self):
+        rec = good_record(RAW, S5N)
+        rec["complete"]["unexpected_products"] = ["x.npz"]
+        rc, lines = run(with_record(RAW, S5N, rec))
+        self.assertTrue(any(ln.startswith("FAIL R-RUN " + S5N) for ln in lines))
+
     def test_complete_two_products_fails(self):
         rec = good_record(RAW, S5N)
         rec["complete"]["rows"].append({"product": "x.npz", "pass": True})
@@ -260,6 +267,21 @@ class CBind(unittest.TestCase):
         self.assertFails(self.rerun(PVL, lambda d: d["rows"][0]["path_content"]["ratio_file"].update(
             remade_path="/elsewhere/nuwro.json")), "C-BIND", PVL)
 
+    def test_references_table_disagrees(self):
+        d = Path(tempfile.mkdtemp(prefix="f0pv-repo-"))
+        try:
+            for rel in (pv.MEMBERS, pv.REFS):
+                (d / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(REPO / rel, d / rel)
+            x = next(m for m in MEMBERS["members"] if m["name"] == S5N)
+            t = (d / pv.REFS).read_text()
+            self.assertEqual(t.count(x["reference"]["sha256"]), 1)
+            (d / pv.REFS).write_text(t.replace(x["reference"]["sha256"], "0" * 64))
+            rc, lines = run(repo=d)
+            self.assertTrue(any(ln.startswith(f"FAIL C-BIND {S5N}") for ln in lines))
+        finally:
+            shutil.rmtree(d)
+
     def test_manifest_tsv_other_reference(self):
         x = next(m for m in MEMBERS["members"] if m["name"] == S5N)
         rc, lines = run(set_file(RAW, f"manifest-gpu-{S5N}.tsv", f"{x['product']}\t{'0' * 64}\n".encode()))
@@ -287,6 +309,26 @@ class MemberEvidence(unittest.TestCase):
             self.assertIn(a, body)
             rc, lines = run(set_file(RAW, rel, body.replace(a, b, 1)))
             self.assertTrue(any(ln.startswith(f"FAIL R-LOG {S5N}") for ln in lines), a)
+
+    def test_log_summary_other_out_dir(self):
+        rel = f"logs/member-gpu-{S5N}.log"
+        a = f'"out": "/pscratch/sd/j/josephrb/eav139-f0-submit-20261218T203236Z/out-gpu-{S5N}"'.encode()
+        body = file_body(RAW, rel)
+        self.assertEqual(body.count(a), 1)
+        rc, lines = run(set_file(RAW, rel, body.replace(a, a.replace(b"/out-gpu-", b"/out-cpu-"))))
+        self.assertTrue(any(ln.startswith(f"FAIL R-LOG {S5N}") for ln in lines))
+
+    def test_members_swapped_between_jobs(self):
+        # each member's out dir names its own job's run stem: binding it to another job is an R-MANIFEST failure
+        rx = re.compile(rb"^(job [0-9]+ eav139_f0p_gpu_00[01] bound to this PW \(members )([^)]*)\)$", re.M)
+        ms = rx.findall(RAW)
+        self.assertEqual(len(ms), 2)
+        it = iter([ms[1][1], ms[0][1]])
+        raw = rx.sub(lambda m: m.group(1) + next(it) + b")", RAW)
+        rc, lines = run(raw)
+        name = ms[0][1].split(b" ")[0].split(b":")[1].decode()
+        self.assertTrue(any(ln.startswith(f"FAIL R-MANIFEST {name}") for ln in lines))
+        self.assertTrue(any("is not the bound job" in ln for ln in member_lines(lines, name)))
 
     def test_sacct_step_failed(self):
         st = stem_of(RAW, S5N)
@@ -359,6 +401,9 @@ class RunLevel(unittest.TestCase):
             rc, lines = pv.check(fd, FETCH_SHA, d, pv.sha(s2), REPO)
             shutil.rmtree(fd)
             self.assertTrue(lines[4].startswith("FAIL R-FETCH run"))
+            mem = re.search(rb"^job 63442439 eav139_f0p_gpu_000 bound to this PW \(members gpu:(\S+)", RAW, re.M)
+            self.assertTrue(any(ln.startswith(f"FAIL R-JOB {mem.group(1).decode()} : job 63442439 is not a "
+                                              "submitted pair") for ln in lines))
         finally:
             shutil.rmtree(d)
 
@@ -412,8 +457,9 @@ class Pins(unittest.TestCase):
     def test_writers_are_the_tables(self):
         self.assertEqual({m["writer"] for m in MEMBERS["members"]}, set(pv.PATH_FIELDS))
 
-    def test_default_repo_is_this_checkout(self):
-        self.assertEqual(Path(pv.__file__).resolve().parents[8], REPO)
+    def test_default_repo_is_the_checkout_root(self):
+        f = Path(pv.__file__).resolve()
+        self.assertEqual(f.relative_to(f.parents[8]).as_posix(), f"{pv.PKG}/gates/f0_preverdict.py")
         self.assertTrue((REPO / pv.MEMBERS).is_file())
 
 
