@@ -40283,6 +40283,7 @@ docs/orchestration/state/s5p/recovery/phaseC/resolution-design.report.json	track
 docs/orchestration/state/s5p/recovery/phaseC/resolved-evaluate.json	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
 docs/orchestration/state/s5p/recovery/phaseC/resolved-robust-labels.json	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
 docs/orchestration/state/s5p/recovery/phaseC/stopping.json	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
+docs/orchestration/state/s5p/recovery/run_contained_tests.sh	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
 docs/orchestration/state/s5p/recovery/s5p_recovery.py	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
 docs/orchestration/state/s5p/recovery/tables/rec-determinism-cal-GENIE_2_12_10_CV.tsv	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
 docs/orchestration/state/s5p/recovery/tables/rec-determinism-cal-GENIE_2_12_10_MEC.tsv	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
@@ -44987,6 +44988,7 @@ docs/orchestration/state/z-precursor-pins-20261215/mutants_z_precursor_pins.py	t
 docs/orchestration/state_receipt_names.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/test_agent_session_notify.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_agentctl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
+docs/orchestration/test_audit_validator_tolerance_units.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_campaignctl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_cert_output_lint.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_check_login_pins.py	tracked	MACHINE	test-script			generated		exact-path-only	no
