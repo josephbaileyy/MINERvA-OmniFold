@@ -1,0 +1,17 @@
+start=2026-12-19T10:32:28Z host=omni-fleet sha=0f19d9eb772ff8d60cfc29420c259d5ac9c2711e
+BASELINE PASS
+KILLED L-parts-off [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what="three records, one per id (63469035's shape)")
+KILLED L-parts-contiguous-ok [ll5d_login.sh, Login]: FAIL: test_each_job_is_read_back_whole (__main__.Login.test_each_job_is_read_back_whole) (what='an array split in two')
+KILLED L-parts-overlap-ok [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what='an overlap')
+KILLED L-parts-union-any [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what='a missing id')
+KILLED L-parts-pending-any [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what='a non-PENDING element')
+KILLED L-parts-arrayjob-any [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what='an element of another array')
+KILLED L-parts-throttle-any [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what='a throttle mismatch')
+KILLED L-parts-no-throttle-ok [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what='a record with no throttle')
+KILLED L-parts-name-any [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what='another name on one record')
+KILLED L-parts-tl-any [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what='another time limit on one record')
+KILLED L-parts-qos-any [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what='another QOS on one record')
+KILLED L-parts-reversed-range-ok [ll5d_login.sh, Login]: FAIL: test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition (__main__.Login.test_a_sparse_array_shown_as_several_records_passes_only_as_a_partition) (what='an index list that is not one')
+killed 12 of 12
+rc=0
+end=2026-12-19T10:37:24Z
