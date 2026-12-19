@@ -304,6 +304,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 docs/analysis-note/make_values_landed.py --check
 
+      # D02 (2026-12-19, director-note): the records post-reflow gate. From 2026-11-23 to 2026-12-19 it ran by hand
+      # only and 4508 changes went undeclared. CHAIN runs from the reflow's parent 666d71fdd to HEAD (the merge commit),
+      # so every records change on main must be declared (records-reorg/*.tsv P rows, post-files.tsv, or a generated
+      # value file whose producer --check passes in the same run); SINCE, HEAD to the checkout, is empty here.
+      - name: "note: records post-reflow gate (records_reorg.py --self-test, check --since HEAD)"
+        if: ${{ !cancelled() }}
+        run: |
+          python3 docs/analysis-note/records_reorg.py --self-test
+          python3 docs/analysis-note/records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD
+
       - name: "note: records citation pin, Q1-Q4 (check_note_records.py pin)"
         if: ${{ !cancelled() }}
         run: python3 docs/analysis-note/check_note_records.py pin docs/analysis-note
