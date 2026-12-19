@@ -22,7 +22,7 @@ base.TEST_REL = base.PKG_REL + "/tests/test_verify_guard_second_reader.py"
 # measured with sys.modules at 87062ce4) and reads the H2 definition.
 base.PATHS = base.PATHS + tuple(f"nd-unfolding/{m}.py" for m in (
     "omnifold_nn_core", "s1_assemble", "s5c_pseudo", "s5c_unfold", "s5e_trace", "s5n_pseudo", "s5p_stage1_inspect",
-    "xsec_nd")) + ("nd-unfolding/pv-ladder/readouts/h2_definition.json",)
+    "xsec_nd", "writer_temp")) + ("nd-unfolding/pv-ladder/readouts/h2_definition.json",)   # writer_temp: s5n_pseudo's import since #2371 (KI-117)
 base.M.clear()
 mut = base.mut
 
