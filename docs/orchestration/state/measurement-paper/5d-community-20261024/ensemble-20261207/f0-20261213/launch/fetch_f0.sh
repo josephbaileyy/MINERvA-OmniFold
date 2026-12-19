@@ -155,18 +155,18 @@ show() {   # show <plain path>: two descriptors, then the second walk; each comm
 }
 RRN=0; RRB=0
 showrr() {   # showrr <plain path>: a run record, read ONCE through a descriptor checked against the path, at most 64 KiB
-  # (a file of 64 KiB or more is SKIPPED); the one buffer read is hashed and printed, and only then counted
+  # (a file of 64 KiB or more is SKIPPED); the one buffer read is hashed and printed, and counted only when the
+  # header, the body and the separator were all written (delta read finding 13: every stage of each pipeline checked)
   local b n h
   exec 5< "$1" || { exec 5<&-; fail "open $1"; return 1; }
   if ! same "$1" 5; then exec 5<&-; echo "== SKIPPED ${1#$PW/} (changed between the check and the read)"; return 1; fi
-  b=$(head -c 65536 <&5 | base64 -w0) || { exec 5<&-; fail "read $1"; return 1; }   # the status is base64's, not
-  # head's: a read error or short read is caught by the gate's FILE-vs-MANIFEST check (the MANIFEST hashes the whole
-  # file again), which this relies on
+  b=$(set -o pipefail; head -c 65536 <&5 | base64 -w0) || { exec 5<&-; fail "read $1"; return 1; }   # head's and base64's
   exec 5<&-
   n=$(printf %s "$b" | base64 -d | wc -c) && n=${n//[^0-9]/} && [ -n "$n" ] || { fail "size $1"; return 1; }
   if [ "$n" -ge 65536 ]; then echo "== SKIPPED ${1#$PW/} (64 KiB or more)"; return 1; fi
   h=$(printf %s "$b" | base64 -d | sha256sum) && h=${h%% *} && [[ $h =~ ^[0-9a-f]{64}$ ]] || { fail "sha256sum $1"; return 1; }
-  echo "== FILE ${1#$PW/} sha256=$h bytes=$n"; printf %s "$b" | base64 -d; echo
+  { echo "== FILE ${1#$PW/} sha256=$h bytes=$n" && (set -o pipefail; printf %s "$b" | base64 -d) && echo; } \
+    || { fail "print $1 (the section may be partial; not counted)"; return 1; }
   RRN=$((RRN + 1)); RRB=$((RRB + n))
 }
 if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then
@@ -188,8 +188,9 @@ fi
 for m in "${BMEMS[@]}"; do logs+=("$PW/rerun-${m%%:*}-${m#*:}.json" "$PW/manifest-${m%%:*}-${m#*:}.tsv"); done
 # the bound members' run records (D02 (B), DIR-RULING-F0-D02-SCOPE-1219; rev 2 after read 1, findings 11-13): RUN-*.done,
 # RUN-*.SHA256SUMS and ensemble-union/RUN-*.json under out-<pool>-<member>. The out dir and its ensemble-union dir are
-# checked to be plain directories BEFORE anything under them is listed; a name outside RUN-[A-Za-z0-9_.-] is SKIPPED
-# unnamed; each file must be plain (walk: no link, one hard link) and is printed by showrr below
+# checked to be plain directories BEFORE anything under them is listed; a RUN- name not of the run-record form is
+# SKIPPED, named when its characters are [A-Za-z0-9_.-], else unnamed (delta read finding 12); the MANIFEST below still
+# lists and hashes every file; each file must be plain (walk: no link, one hard link) and is printed by showrr below
 RRS=()
 for m in "${BMEMS[@]}"; do
   od=$PW/out-${m%%:*}-${m#*:}
@@ -204,8 +205,9 @@ for m in "${BMEMS[@]}"; do
     b=${f##*/}
     case "$f" in "$ud"/*) rx='^RUN-[A-Za-z0-9_.-]+[.]json$' ;; *) rx='^RUN-[A-Za-z0-9_.-]+[.](done|SHA256SUMS)$' ;; esac
     if [[ ! $b =~ $rx ]]; then
-      fd=${f%/*}   # another RUN- suffix is not listed (R-MANIFEST sees it); a name of other characters is SKIPPED unnamed
-      [[ $b =~ ^RUN-[A-Za-z0-9_.-]+$ ]] || echo "== SKIPPED ${fd#$PW/} (a RUN- name outside [A-Za-z0-9_.-]; not named, not read)"
+      fd=${f%/*}
+      if [[ $b =~ ^RUN-[A-Za-z0-9_.-]+$ ]]; then echo "== SKIPPED ${f#$PW/} (a RUN- name not of the run-record form; not read here, listed in the MANIFEST)"
+      else echo "== SKIPPED ${fd#$PW/} (a RUN- name outside [A-Za-z0-9_.-]; not named or read here, listed in the MANIFEST)"; fi
       continue
     fi
     if ! plain "$f"; then echo "== SKIPPED ${f#$PW/} (not a plain file: a symlink, a hard link, a newline, deploy/ or npz)"; continue; fi

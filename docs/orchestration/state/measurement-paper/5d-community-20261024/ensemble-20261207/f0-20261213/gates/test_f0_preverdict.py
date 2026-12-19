@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -116,27 +117,45 @@ def tree_oids(commit: str) -> dict:
     return out
 
 
-def guard_files(pc: str, w: str) -> dict:
-    """code_guard's ``files``: the reference meta's code keys (``s5n_pseudo.py``, ``ll5d:fd_1b_c2.py``), each the
-    digest of the producer's unique tracked file of that basename."""
-    u = unique_basenames(pc)
-    keys = [k for k in (f"{w}.py", "flat_index.py", "s5c_unfold.py", "pvl_lib.py") if k in u]
-    assert keys, (pc, w)
-    files = {k: blob(pc, u[k]) for k in keys}
-    files[f"x:{keys[0]}"] = files[keys[0]]           # the ``<prefix>:<basename>`` key form
-    return files
+# f0-producers.json at M: resolve_producers.py's record of each group's WHOLE reference code record (the 64-hex
+# entries of every reference's meta code_sha256, one record per group), which code_guard's row reproduces
+GROUPS = json.loads(git("cat-file", "blob", f"{M}:{pv.PKG}/gates/tables/f0-producers.json"))["groups"]
+
+
+def guard_files(pkey: str) -> dict:
+    """code_guard's ``files``: the member's references' code record (every 64-hex entry of meta code_sha256), which
+    f0-producers.json records per group; never chosen here."""
+    return dict(GROUPS[pkey]["files"])
+
+
+# ens_capture.py's UNION_B_FILES (ens_capture.py: _HERE/"ensemble_data.py", _HERE.parent/"evw5d"/"evw5d.py",
+# _HERE.parent/"ess_e"/"ess_capture.py"); Pins.test_union_b_paths checks these against the file at M
+UNION_B = {"ensemble_data.py": "nd-unfolding/ensemble/ensemble_data.py", "evw5d.py": "nd-unfolding/evw5d/evw5d.py",
+           "ess_capture.py": "nd-unfolding/ess_e/ess_capture.py"}
 
 
 def code_digests(x: dict) -> dict:
     """code_digests(extra): ens_capture.py, ensemble_common.py, UNION_B_FILES and the wrapper's own file, at M."""
-    u = unique_basenames(M)
     out = {"ens_capture.py": blob(M, "nd-unfolding/ensemble/ens_capture.py"),
            "ensemble_common.py": blob(M, "nd-unfolding/ensemble/ensemble_common.py"),
            x["wrapper"].rsplit("/", 1)[1]: blob(M, x["wrapper"])}
-    for k in ("ensemble_data.py", "evw5d.py", "ess_capture.py"):
-        if k in u:
-            out[k] = blob(M, u[k])
+    out.update({k: blob(M, v) for k, v in UNION_B.items()})
     return out
+
+
+def origins_after(pr: str, w: str) -> dict:
+    """ens_capture.origins_after's passing record (module_origins + tracked_origins)."""
+    o = {w: f"{pr}/nd-unfolding/{w}.py", "s5c_unfold": f"{pr}/nd-unfolding/s5c_unfold.py"}
+    return {"pass": True, "n_modules": len(o), "not_from_producer": {}, "origins": o,
+            "tracked": {"pass": True, "not_tracked_or_pinned": {}}}
+
+
+def complete_row(prod: str) -> dict:
+    """ens_capture.complete's passing row."""
+    return {"product": prod, "has_product": True, "has_side": True, "stop": False, "recorded": True,
+            "product_bytes_recorded": True, "side_bytes_recorded": True, "link_matches": True,
+            "definition_matches": True, "no_raw_sha": True, "xtrue_matches": True, "mode_meta_matches": True,
+            "inputs_recorded": True, "normalization_matches": True, "pass": True}
 
 
 def writer_argv(x: dict) -> list:
@@ -152,7 +171,7 @@ def record(name: str, **over) -> dict:
     w, prod, pc = x["writer"], x["product"], MEMBERS["producer_commit"][x["pkey"]]
     d = f"out-gpu-{name}"
     side = prod[:-4] + ".union.npz"
-    files = guard_files(pc, w)
+    files = guard_files(x["pkey"])
     rec = {"schema": "ensemble-run/1", "writer": w, "writer_argv": writer_argv(x), "definition": "135",
            "producer_repo": f"{PW}/deploy/producer-{pc}", "module_origins": {"pass": True, "rows": []},
            "slurm_job": JOB_OF[name], "node": "nid008123", "hostname": "nid008123",
@@ -166,8 +185,9 @@ def record(name: str, **over) -> dict:
            "side_files": [{"product": prod, "product_sha256": MAN_SHA[f"{d}/{prod}"], "side": side,
                            "side_sha256": MAN_SHA[f"{d}/ensemble-union/{side}"]}],
            "complete": {"pass": True, "n_expected": 1, "n_pass": 1, "unexpected_products": [],
-                        "rows": [{"product": prod, "pass": True}]},
-           "module_origins_after": {"pass": True}, "inputs_after": {"pass": True, "mode": "reproduction"},
+                        "rows": [complete_row(prod)]},
+           "module_origins_after": origins_after(f"{PW}/deploy/producer-{pc}", w),
+           "inputs_after": {"pass": True, "mode": "reproduction"},
            "verdict": "PASS"}
     rec.update(over)
     return rec
@@ -199,14 +219,37 @@ def rr_files(name: str, rec=None, rec_bytes=None, products=None, sums=None, done
 GOOD_FILES = {name: rr_files(name) for name in sorted(BYNAME)}
 
 
-def assemble(files=None, line=None, head=HEAD, man_over=None, before_line=b"") -> bytes:
+def job_stdouts(head: bytes, files: dict) -> tuple[bytes, dict]:
+    """The job's end-of-job hash lines (sbatch_f0_pack.sh: ``<sha256>  <PW>/<path>`` for each member's product, done
+    marker, SHA256SUMS, rerun and manifest) rewritten for these run-record files: the head with each changed stdout
+    FILE and its header, and {rel: MANIFEST row} for them."""
+    new = {f"{PW}/{rel}".encode(): H(b).encode() for rel, b in files.items() if not rel.endswith(".json")}
+    rows = {}
+    for m in list(re.finditer(rb"^== FILE (logs/eav139_f0p_gpu_[0-9]{3}_[0-9]+\.out) sha256=[0-9a-f]{64} "
+                              rb"bytes=([0-9]+)\n", head, re.M))[::-1]:
+        body = head[m.end():m.end() + int(m.group(2))]
+        nb = re.sub(rb"^([0-9a-f]{64})  (/\S+)$", lambda q: new.get(q.group(2), q.group(1)) + b"  " + q.group(2),
+                    body, flags=re.M)
+        if nb != body:
+            rel = m.group(1).decode()
+            head = head[:m.start()] + f"== FILE {rel} sha256={H(nb)} bytes={len(nb)}\n".encode() + nb + \
+                head[m.end() + int(m.group(2)):]
+            rows[rel] = f"{H(nb)}\t{len(nb)}\t{rel}".encode()
+    return head, rows
+
+
+def assemble(files=None, line=None, head=HEAD, man_over=None, before_line=b"", stdouts=True) -> bytes:
     """The fetch with these run-record FILE sections (after the other FILEs, as fetch_f0.sh prints them), the RUN
-    RECORDS v2 line (counted from them unless ``line``) and their MANIFEST rows; ``man_over`` {rel: (digest, size)}
+    RECORDS v2 line (counted from them unless ``line``) and their MANIFEST rows, each bound job's stdout hash lines
+    following the done markers and SHA256SUMS given (unless not ``stdouts``); ``man_over`` {rel: (digest, size)}
     sets other rows."""
     files = files if files is not None else {k: v for f in GOOD_FILES.values() for k, v in f.items()}
     sec = b"".join(f"== FILE {rel} sha256={H(b)} bytes={len(b)}\n".encode() + b + b"\n" for rel, b in files.items())
     ln = line if line is not None else rr_line(len(files), sum(len(b) for b in files.values()))
     rows = dict(MAN)
+    if stdouts:
+        head, srows = job_stdouts(head, files)
+        rows.update(srows)
     for rel, b in files.items():
         rows[rel] = f"{H(b)}\t{len(b)}\t{rel}".encode()
     for rel, (dg, sz) in (man_over or {}).items():
@@ -229,17 +272,30 @@ def with_objects(d: Path) -> None:
     (d / ".git/objects/info/alternates").write_text(f"{common / 'objects'}\n")
 
 
-def run(raw=GOOD, rc_txt=b"0\n", sraw=SRAW, repo=REPO):
+def run(raw=GOOD, rc_txt=b"0\n", sraw=SRAW, repo=REPO, anchor=None):
+    """The gate on this fetch. The anchor is the fetch itself unless given (R-ANCHOR's own tests give GOOD): a STOP
+    test's one coherent edit then moves the anchor with it, so R-ANCHOR's MANIFEST half is not what refuses it; a
+    fetch the parser rejects cannot be read as an anchor, so GOOD anchors it."""
+    if anchor is None:
+        anchor = raw if not pv.parse_fetch(raw)["problems"] else GOOD
     d = Path(tempfile.mkdtemp(prefix="f0pv-"))
     try:
-        (d / "f").mkdir()
-        (d / "s").mkdir()
+        for k in ("f", "s", "a"):
+            (d / k).mkdir()
         (d / "f/s.out").write_bytes(raw)
         (d / "f/s-rc.txt").write_bytes(rc_txt)
         (d / "s/s.out").write_bytes(sraw)
-        return pv.check(d / "f", H(raw), d / "s", H(sraw), repo)
+        (d / "a/s.out").write_bytes(anchor)
+        return pv.check(d / "f", H(raw), d / "s", H(sraw), repo, d / "a", H(anchor))
     finally:
         shutil.rmtree(d)
+
+
+def rl(lines, crit: str) -> str:
+    """The run-level line of crit (``PASS|FAIL <crit> run ...``)."""
+    hit = [ln for ln in lines if re.match(rf"(PASS|FAIL) {crit} run( |$)", ln)]
+    assert len(hit) == 1, (crit, len(hit))
+    return hit[0]
 
 
 def crits(lines, verdict="FAIL"):
@@ -261,13 +317,27 @@ def only_fail(lines, crit, who):
     return bad == [crit] and lines[-2].startswith("VERDICT FAIL")
 
 
-def set_file(raw: bytes, rel: str, body: bytes) -> bytes:
-    """Replace FILE rel's body, its header and its MANIFEST row (the real format, consistent)."""
+def set_file(raw: bytes, rel: str, body: bytes, stdout=True) -> bytes:
+    """Replace FILE rel's body, its header and its MANIFEST row (the real format, consistent), and the bound job's
+    stdout hash line for rel if it lists one (unless not ``stdout``)."""
     m = re.search(rb"^== FILE " + re.escape(rel.encode()) + rb" sha256=([0-9a-f]{64}) bytes=([0-9]+)\n", raw, re.M)
     assert m, rel
     raw = raw[:m.start()] + f"== FILE {rel} sha256={H(body)} bytes={len(body)}\n".encode() + body + \
         raw[m.end() + int(m.group(2)):]
-    return set_man(raw, rel, H(body), len(body))
+    raw = set_man(raw, rel, H(body), len(body))
+    return set_stdout_line(raw, rel, H(body)) if stdout else raw
+
+
+def set_stdout_line(raw: bytes, rel: str, digest: str) -> bytes:
+    """The bound job's end-of-job hash line for rel, at digest (its stdout FILE, header and MANIFEST row with it)."""
+    line = re.compile(rb"^[0-9a-f]{64}  " + re.escape(f"{PW}/{rel}".encode()) + rb"$", re.M)
+    for m in re.finditer(rb"^== FILE (logs/eav139_f0p_gpu_[0-9]{3}_[0-9]+\.out) sha256=[0-9a-f]{64} bytes=([0-9]+)\n",
+                         raw, re.M):
+        body = raw[m.end():m.end() + int(m.group(2))]
+        if line.search(body):
+            nb = line.sub(f"{digest}  {PW}/{rel}".encode(), body)
+            return set_file(raw, m.group(1).decode(), nb, stdout=False)
+    return raw
 
 
 def set_man(raw: bytes, rel: str, digest: str, size: int) -> bytes:
@@ -310,7 +380,7 @@ class RealReceipts(unittest.TestCase):
         self.assertTrue(all(ln.endswith("run record not in the fetch") for ln in rr))
         self.assertEqual(crits(self.lines, "PASS"), {"R-FETCH": 1, "R-ROSTER": 1, "R-DEPLOY": 1, "C-BIND-CLASS": 1,
                                                      "R-JOB": 222, "R-STATUS": 222, "R-LOG": 222, "R-MANIFEST": 222,
-                                                     "R-RERUNFILE": 222, "C-BIND": 222})
+                                                     "R-ANCHOR": 222, "R-RERUNFILE": 222, "C-BIND": 222})
         self.assertTrue(self.lines[-2].startswith("VERDICT FAIL (0/222 members;"))
 
     def test_r_input_fails_only_for_the_missing_record(self):
@@ -332,7 +402,7 @@ class PositiveControl(unittest.TestCase):
                                          "C-BIND-CLASS)")
         self.assertTrue(self.lines[-1].endswith(" verdict=PASS"))
         for name in (S5N, S5P, PVL):
-            self.assertIn(f"MEMBER {name} PASS (12/12 criteria)", self.lines)
+            self.assertIn(f"MEMBER {name} PASS (13/13 criteria)", self.lines)
 
     def test_runrec_counts_what_was_printed(self):
         n = sum(len(f) for f in GOOD_FILES.values())
@@ -407,12 +477,20 @@ class Code(unittest.TestCase):
         self.assertNotEqual(pc1, pc3)
         u1, u3 = unique_basenames(pc1), unique_basenames(pc3)
         o1, o3 = tree_oids(pc1), tree_oids(pc3)
-        k = next(b for b in sorted(set(u1) & set(u3)) if b.endswith(".py") and o1[u1[b]] != o3[u3[b]])
-        # a file tracked once at both commits, at its f0r1 digest: real code, but not pvl's producer f0r3
-        rc, lines = self.guard(PVL, lambda g, r: (r.update(files={k: blob(pc1, u1[k])}, n_files=1)))
+        # the whole map, with one of its files at its f0r1 digest: real code, but not pvl's producer f0r3
+        files = guard_files(BYNAME[PVL]["pkey"])
+        k = next(b for b in sorted(files) if b in u1 and b in u3 and o1[u1[b]] != o3[u3[b]])
+        rc, lines = self.guard(PVL, lambda g, r: r["files"].update({k: blob(pc1, u1[k])}))
         self.assertTrue(only_fail(lines, "R-CODE", PVL))
-        rc, lines = self.guard(PVL, lambda g, r: (r.update(files={k: blob(pc3, u3[k])}, n_files=1)))
-        self.assertEqual(rc, 0)                         # the control: the same key at f0r3's digest
+
+    def test_a_one_file_map_at_the_right_digest(self):
+        # delta read finding 1: one tracked, unique file at its right producer-commit digest, n_files 1, is NOT the
+        # reference's code record (the group's whole map in f0-producers.json at M)
+        pc3 = MEMBERS["producer_commit"]["f0r3"]
+        k = sorted(guard_files(BYNAME[PVL]["pkey"]))[0]
+        rc, lines = self.guard(PVL, lambda g, r: r.update(files={k: blob(pc3, unique_basenames(pc3)[k])}, n_files=1))
+        self.assertTrue(only_fail(lines, "R-CODE", PVL))
+        self.assertIn("whole reference code record", next(ln for ln in lines if ln.startswith(f"FAIL R-CODE {PVL}")))
 
     def test_guard_form(self):
         for fn in (lambda g, r: g.update(extra=1), lambda g, r: g.update({"pass": False}),
@@ -684,7 +762,7 @@ class Sacct(unittest.TestCase):
         m = re.search(rb"^" + jid.encode() + rb"\.batch(\|[^\n]*\n)", GOOD, re.M)
         rc, lines = run(GOOD[:m.end()] + b"99999999.batch" + m.group(1).replace(b"COMPLETED|0:0", b"FAILED|1:0")
                         + GOOD[m.end():])
-        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"), lines[4])
+        self.assertTrue(rl(lines, "R-FETCH").startswith("FAIL R-FETCH run"), rl(lines, "R-FETCH"))
 
     def test_a_step_failed(self):
         jid, _ = self.job_members(S5N)
@@ -764,13 +842,13 @@ class StatusLog(unittest.TestCase):
 class FetchParser(unittest.TestCase):
     def fetch_fails(self, raw):
         rc, lines = run(raw)
-        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"), lines[4])
+        self.assertTrue(rl(lines, "R-FETCH").startswith("FAIL R-FETCH run"), rl(lines, "R-FETCH"))
         self.assertEqual(rc, 1)
         return lines
 
     def test_good_is_the_control(self):
         rc, lines = run(GOOD)
-        self.assertTrue(lines[4].startswith("PASS R-FETCH run"), lines[4])
+        self.assertTrue(rl(lines, "R-FETCH").startswith("PASS R-FETCH run"), rl(lines, "R-FETCH"))
 
     def test_an_unparsed_line(self):
         self.fetch_fails(GOOD.replace(MAN_HDR_LINE, b"something else\n" + MAN_HDR_LINE))
@@ -782,10 +860,15 @@ class FetchParser(unittest.TestCase):
         self.fetch_fails(raw[:i] + m.group(0) + raw[i:])
 
     def test_a_bound_line_after_the_sacct_line(self):
-        m = re.search(rb"^job [0-9]+ eav139_f0p_gpu_000 [^\n]*\n", GOOD, re.M)
+        # the LAST bound line, moved to just after the sacct line: the bound ids keep their order (the sacct-id
+        # comparison still holds), so only the phase rule refuses it (delta read finding 11)
+        m = list(re.finditer(rb"^job [0-9]+ eav139_f0p_gpu_[0-9]{3} [^\n]*\n", GOOD, re.M))[-1]
         raw = GOOD[:m.start()] + GOOD[m.end():]
         k = raw.index(b"\n", raw.index(b"\n== sacct ") + 1) + 1
-        self.fetch_fails(raw[:k] + m.group(0) + raw[k:])
+        rc, lines = run(raw[:k] + m.group(0) + raw[k:])
+        self.assertTrue(rl(lines, "R-FETCH").startswith("FAIL R-FETCH run"))
+        self.assertIn("a bound line out of fetch_f0.sh's order", rl(lines, "R-FETCH"))
+        self.assertNotIn("the sacct line is not exactly the bound ids", rl(lines, "R-FETCH"))
 
     def test_a_run_record_before_a_login_file(self):
         rel = next(iter(GOOD_FILES[S5N]))
@@ -802,7 +885,7 @@ class FetchParser(unittest.TestCase):
     def test_end_rc_nonzero_and_rc_file(self):
         self.fetch_fails(GOOD[:-len(END_LINE)] + END_LINE.replace(b"rc=0", b"rc=3"))
         rc, lines = run(GOOD, rc_txt=b"3\n")
-        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"))
+        self.assertTrue(rl(lines, "R-FETCH").startswith("FAIL R-FETCH run"))
 
     def test_a_short_file_section(self):
         rel = "logs/tee.rc"
@@ -846,14 +929,14 @@ class FetchParser(unittest.TestCase):
     def test_a_bound_line_missing(self):
         m = re.search(rb"^job [0-9]+ eav139_f0p_gpu_000 bound to this PW \([^)]*\)\n", GOOD, re.M)
         rc, lines = run(GOOD[:m.start()] + GOOD[m.end():])
-        self.assertTrue(lines[5].startswith("FAIL R-ROSTER run"))
+        self.assertTrue(rl(lines, "R-ROSTER").startswith("FAIL R-ROSTER run"))
 
     def test_a_member_bound_twice(self):
         m = re.search(rb"^(job [0-9]+ eav139_f0p_gpu_000 bound to this PW \(members )([^)]*)\)\n", GOOD, re.M)
         other = re.search(rb"^job [0-9]+ eav139_f0p_gpu_001 bound to this PW \(members (\S+)", GOOD, re.M).group(1)
         rc, lines = run(GOOD[:m.start()] + m.group(1) + m.group(2) + b" " + other + b")\n" + GOOD[m.end():])
-        self.assertTrue(lines[5].startswith("FAIL R-ROSTER run"))
-        self.assertIn("0 members of another pool, 1 bound to more than one job", lines[5])
+        self.assertTrue(rl(lines, "R-ROSTER").startswith("FAIL R-ROSTER run"))
+        self.assertIn("0 members of another pool, 1 bound to more than one job", rl(lines, "R-ROSTER"))
 
     def test_a_bound_job_that_is_not_a_submitted_pair(self):
         # R-JOB names the cause; the verdict alone would also fail on the base row's name (verdict-equivalent)
@@ -865,8 +948,8 @@ class FetchParser(unittest.TestCase):
         m = re.search(rb"^(job [0-9]+ eav139_f0p_gpu_000 bound to this PW \(members gpu:)(\S+)( [^)]*\))\n",
                       GOOD, re.M)
         rc, lines = run(GOOD[:m.start()] + m.group(1) + b"not_a_member" + m.group(3) + b"\n" + GOOD[m.end():])
-        self.assertTrue(lines[5].startswith("FAIL R-ROSTER run"))
-        self.assertIn("1 not in the roster", lines[5])
+        self.assertTrue(rl(lines, "R-ROSTER").startswith("FAIL R-ROSTER run"))
+        self.assertIn("1 not in the roster", rl(lines, "R-ROSTER"))
 
 
 # ---- finding 10 (BLOCKER): the submit parser matches every binding line in full and reconciles them
@@ -923,24 +1006,57 @@ class SubmitParser(unittest.TestCase):
 
 # ---- findings 11-14: the run-record FILE grammar, a linked ensemble-union, the counters and the totals
 class RunRecordLine(unittest.TestCase):
-    def test_a_file_path_outside_the_grammar(self):
-        # each extra FILE sits in the phase fetch_f0.sh would print it in, with a consistent MANIFEST row, so only the
-        # path rule (a login file, or a run record of a bound roster member) can refuse it
-        body = b"x\n"
-        sec = lambda rel: f"== FILE {rel} sha256={H(body)} bytes={len(body)}\n".encode() + body + b"\n"
-        row = lambda rel: f"{H(body)}\t{len(body)}\t{rel}\n".encode()
-        i = GOOD.index(b"== FILE census.json ")
-        for rel in ("logs/other.log", "status/member-gpu-not_a_member.rc"):      # the login/member FILE phase
-            raw = GOOD[:i] + sec(rel) + GOOD[i:]
-            raw = raw.replace(END_LINE, row(rel) + END_LINE)
-            rc, lines = run(raw)
-            self.assertTrue(lines[4].startswith("FAIL R-FETCH run"), rel)
-            self.assertIn(f"FILE {rel} is not a path fetch_f0.sh prints", lines[4])
+    # delta read finding 11: each path case alone, in the phase fetch_f0.sh would print it, with a consistent
+    # MANIFEST row, asserting the exact R-FETCH path diagnostic (V73 the path grammar, V74 the owner, V117 plain())
+    X = b"x\n"
+
+    def extra_file(self, rel, raw=None, at=b"== FILE census.json "):
+        raw = GOOD if raw is None else raw
+        i = raw.index(at)
+        raw = raw[:i] + f"== FILE {rel} sha256={H(self.X)} bytes={len(self.X)}\n".encode() + self.X + b"\n" + raw[i:]
+        return raw.replace(END_LINE, f"{H(self.X)}\t{len(self.X)}\t{rel}\n".encode() + END_LINE)
+
+    def path_refused(self, raw, rel):
+        rc, lines = run(raw)
+        self.assertTrue(rl(lines, "R-FETCH").startswith("FAIL R-FETCH run"), rel)
+        self.assertIn(f"FILE {rel} is not a path fetch_f0.sh prints", rl(lines, "R-FETCH"))
+        return lines
+
+    def test_a_login_path_outside_the_list(self):                 # V73: no grammar holds it
+        self.path_refused(self.extra_file("logs/other.log"), "logs/other.log")
+
+    def test_a_member_file_of_a_name_not_in_the_roster(self):     # V74: the member grammar holds, the owner does not
+        self.path_refused(self.extra_file("status/member-gpu-not_a_member.rc"), "status/member-gpu-not_a_member.rc")
+
+    def test_a_run_record_of_a_name_not_in_the_roster(self):      # V74 in the run-record phase, counted
         files = {k: v for f in GOOD_FILES.values() for k, v in f.items()}
-        rel = "out-gpu-not_a_member/RUN-s5n_pseudo-1-2.done"                       # the run-record phase, counted
-        rc, lines = run(assemble({**files, rel: body}))
-        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"), lines[4])
-        self.assertIn(f"FILE {rel} is not a path fetch_f0.sh prints", lines[4])
+        rel = "out-gpu-not_a_member/RUN-s5n_pseudo-1-2.done"
+        self.path_refused(assemble({**files, rel: self.X}), rel)
+
+    def test_a_member_file_of_a_bound_name_not_in_the_roster(self):
+        # bound (the BOUND line names it) but not a roster member
+        m = re.search(rb"^(job [0-9]+ eav139_f0p_gpu_000 bound to this PW \(members [^)]*)\)$", GOOD, re.M)
+        raw = GOOD[:m.end(1)] + b" gpu:ghost_member" + GOOD[m.end(1):]
+        self.path_refused(self.extra_file("status/member-gpu-ghost_member.rc", raw), "status/member-gpu-ghost_member.rc")
+
+    def test_a_member_file_of_a_roster_name_not_bound(self):
+        # a roster member whose BOUND line does not name it: its files have no owner
+        m = re.search(rb"^job [0-9]+ eav139_f0p_gpu_000 bound to this PW \(members (gpu:(\S+)) (gpu:\S+)\)$", GOOD,
+                      re.M)
+        raw = GOOD[:m.start(1)] + GOOD[m.end(1) + 1:]
+        who = m.group(2).decode()
+        lines = self.path_refused(raw, f"logs/member-gpu-{who}.log")
+        self.assertTrue(fails(lines, "R-ROSTER", "run"))
+
+    def test_a_job_file_of_another_id(self):
+        m = re.search(rb"^job ([0-9]+) (eav139_f0p_gpu_000) ", GOOD, re.M)
+        rel = f"logs/{m.group(2).decode()}_{int(m.group(1)) + 999}.out"
+        self.path_refused(self.extra_file(rel), rel)
+
+    def test_a_run_record_name_holding_npz_before_the_first_record(self):    # V117: fetch_f0.sh's plain() never prints it
+        files = {k: v for f in GOOD_FILES.values() for k, v in f.items()}
+        rel = f"out-gpu-{S5N}/RUN-extra.npz.done"
+        self.path_refused(assemble({rel: self.X, **files}), rel)
 
     def test_a_linked_ensemble_union_is_a_failure(self):
         # fetch_f0.sh rev 2 skips the dir unnamed-inside; the member's record is then absent
@@ -949,7 +1065,7 @@ class RunRecordLine(unittest.TestCase):
         files = {k: v for f in GOOD_FILES.values() for k, v in f.items() if k != drop}
         skip = f"== SKIPPED out-gpu-{S5N}/ensemble-union (not a plain directory; nothing under it listed)\n".encode()
         rc, lines = run(assemble(files, before_line=skip))
-        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"))
+        self.assertTrue(rl(lines, "R-FETCH").startswith("FAIL R-FETCH run"))
         self.assertTrue(fails(lines, "R-RUNREC", "run"))
         self.assertTrue(fails(lines, "R-RUN", S5N))
 
@@ -959,7 +1075,7 @@ class RunRecordLine(unittest.TestCase):
         for ln in (rr_line(n + 1, b), rr_line(n, b - 1), rr_line(n - 1, b)):
             rc, lines = run(assemble(files, line=ln))
             self.assertTrue(fails(lines, "R-RUNREC", "run"), ln)
-            self.assertTrue(lines[4].startswith("PASS R-FETCH run"))
+            self.assertTrue(rl(lines, "R-FETCH").startswith("PASS R-FETCH run"))
 
     def test_run_record_sections_without_a_summary(self):
         rc, lines = run(assemble(line=b""))
@@ -970,11 +1086,11 @@ class RunRecordLine(unittest.TestCase):
         files = {k: v for f in GOOD_FILES.values() for k, v in f.items()}
         ln = rr_line(len(files), sum(len(v) for v in files.values()))
         rc, lines = run(assemble(files, line=ln + ln))
-        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"))
+        self.assertTrue(rl(lines, "R-FETCH").startswith("FAIL R-FETCH run"))
         legacy = b"== RUN RECORDS files=0 bytes=0 (bound members' RUN-*.done, RUN-*.SHA256SUMS, " \
                  b"ensemble-union/RUN-*.json; plain, under 64 KiB)\n"
         rc, lines = run(assemble(files, line=legacy))
-        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"))
+        self.assertTrue(rl(lines, "R-FETCH").startswith("FAIL R-FETCH run"))
         self.assertTrue(fails(lines, "R-RUNREC", "run"))
 
     def test_the_line_after_the_manifest_header(self):
@@ -982,7 +1098,7 @@ class RunRecordLine(unittest.TestCase):
         ln = rr_line(len(files), sum(len(v) for v in files.values()))
         raw = assemble(files).replace(ln, b"").replace(MAN_HDR_LINE, MAN_HDR_LINE + ln)
         rc, lines = run(raw)
-        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"))
+        self.assertTrue(rl(lines, "R-FETCH").startswith("FAIL R-FETCH run"))
 
     def test_one_member_without_records_fails_the_totals(self):
         files = {k: v for n, f in GOOD_FILES.items() if n != S5N for k, v in f.items()}
@@ -1050,7 +1166,7 @@ class CBind(unittest.TestCase):
     def test_rerun_off_its_manifest_row(self):
         rel = f"rerun-gpu-{S5N}.json"
         rc, lines = run(set_man(GOOD, rel, "0" * 64, len(file_body(GOOD, rel))))
-        self.assertTrue(lines[4].startswith("FAIL R-FETCH run"))
+        self.assertTrue(rl(lines, "R-FETCH").startswith("FAIL R-FETCH run"))
         self.assertTrue(fails(lines, "R-RERUNFILE", S5N))
 
 
@@ -1074,8 +1190,8 @@ class Manifest(unittest.TestCase):
 
 # ---- finding 16 (MAJOR): the consumer binds the result by receipt shas and the member digests
 class GateResult(unittest.TestCase):
-    RX = re.compile(r"GATE-RESULT code=([0-9a-f]{64}) fetch=([0-9a-f]{64}) submit=([0-9a-f]{64}) bind=([0-9a-f]{64}) "
-                    r"verdict=(PASS|FAIL)")
+    RX = re.compile(r"GATE-RESULT code=([0-9a-f]{64}) fetch=([0-9a-f]{64}) submit=([0-9a-f]{64}) "
+                    r"anchor=([0-9a-f]{64}) bind=([0-9a-f]{64}) verdict=(PASS|FAIL)")
     BIND = re.compile(r"BIND ([A-Za-z0-9_.-]+)" + "".join(f" {k}=([0-9a-f]{{64}}|-)" for k in
                                                           ("product", "side", "record", "done", "sums", "rerun", "tsv")))
 
@@ -1083,11 +1199,11 @@ class GateResult(unittest.TestCase):
         rc, lines = run(GOOD)
         m = self.RX.fullmatch(lines[-1])
         self.assertTrue(m, lines[-1])
-        self.assertEqual((m.group(1), m.group(2), m.group(3), m.group(5)),
-                         (H(Path(pv.__file__).read_bytes()), H(GOOD), SUBMIT_SHA, "PASS"))
+        self.assertEqual((m.group(1), m.group(2), m.group(3), m.group(4), m.group(6)),
+                         (H(Path(pv.__file__).read_bytes()), H(GOOD), SUBMIT_SHA, H(GOOD), "PASS"))
         binds = [ln for ln in lines if ln.startswith("BIND ")]
         self.assertEqual(len(binds), 222)
-        self.assertEqual(m.group(4), H("".join(b + "\n" for b in binds).encode()))
+        self.assertEqual(m.group(5), H("".join(b + "\n" for b in binds).encode()))
 
     def test_bind_grammar(self):
         # the consumer (fs4's class verifier wrapper) fullmatches these: fields in order, 64 hex or "-", sorted members
@@ -1110,11 +1226,11 @@ class GateResult(unittest.TestCase):
         rc, lines = run(GOOD)
         rc2, lines2 = run(with_member(S5N, rec=record(S5N, node="nid008124")))
         self.assertEqual(rc2, 0)
-        self.assertNotEqual(self.RX.fullmatch(lines[-1]).group(4), self.RX.fullmatch(lines2[-1]).group(4))
+        self.assertNotEqual(self.RX.fullmatch(lines[-1]).group(5), self.RX.fullmatch(lines2[-1]).group(5))
 
     def test_fail_verdict(self):
         rc, lines = run(RAW)
-        self.assertEqual(self.RX.fullmatch(lines[-1]).group(5), "FAIL")
+        self.assertEqual(self.RX.fullmatch(lines[-1]).group(6), "FAIL")
 
 
 class Refusals(unittest.TestCase):
@@ -1124,9 +1240,11 @@ class Refusals(unittest.TestCase):
             (d / "s.out").write_bytes(RAW)
             (d / "s-rc.txt").write_bytes(b"0\n")
             with self.assertRaises(pv.Refused):
-                pv.check(d, "0" * 64, SUBMIT, SUBMIT_SHA, REPO)
+                pv.check(d, "0" * 64, SUBMIT, SUBMIT_SHA, REPO, FETCH, FETCH_SHA)
             with self.assertRaises(pv.Refused):
-                pv.check(d, FETCH_SHA, SUBMIT, "0" * 64, REPO)
+                pv.check(d, FETCH_SHA, SUBMIT, "0" * 64, REPO, FETCH, FETCH_SHA)
+            with self.assertRaisesRegex(pv.Refused, "the anchor fetch s.out is"):
+                pv.check(d, FETCH_SHA, SUBMIT, SUBMIT_SHA, REPO, FETCH, "0" * 64)
         finally:
             shutil.rmtree(d)
 
@@ -1169,19 +1287,334 @@ class Refusals(unittest.TestCase):
                 (d / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(REPO / rel, d / rel)
             subprocess.run(["git", "-C", str(d), "init", "-q"], check=True)
-            with self.assertRaisesRegex(pv.Refused, "is not in .* object store"):
+            with self.assertRaisesRegex(pv.Refused, "is not a commit in .* object store"):
                 run(GOOD, repo=d)
         finally:
             shutil.rmtree(d)
 
     def test_cli_rc(self):
         with contextlib.redirect_stdout(io.StringIO()):
+            anc = ["--anchor-fetch", str(FETCH), "--expect-anchor-sha256", FETCH_SHA]
             self.assertEqual(pv.main(["--fetch", str(FETCH), "--expect-fetch-sha256", "x", "--submit", str(SUBMIT),
-                                      "--expect-submit-sha256", SUBMIT_SHA]), 2)
+                                      "--expect-submit-sha256", SUBMIT_SHA, *anc]), 2)
             self.assertEqual(pv.main(["--fetch", str(FETCH), "--expect-fetch-sha256", "0" * 64, "--submit",
-                                      str(SUBMIT), "--expect-submit-sha256", SUBMIT_SHA]), 2)
+                                      str(SUBMIT), "--expect-submit-sha256", SUBMIT_SHA, *anc]), 2)
             self.assertEqual(pv.main(["--fetch", str(FETCH), "--expect-fetch-sha256", FETCH_SHA, "--submit",
-                                      str(SUBMIT), "--expect-submit-sha256", SUBMIT_SHA, "--repo", str(REPO)]), 1)
+                                      str(SUBMIT), "--expect-submit-sha256", SUBMIT_SHA, "--repo", str(REPO), *anc]), 1)
+            self.assertEqual(pv.main(["--fetch", str(FETCH), "--expect-fetch-sha256", FETCH_SHA, "--submit",
+                                      str(SUBMIT), "--expect-submit-sha256", SUBMIT_SHA, "--anchor-fetch", str(FETCH),
+                                      "--expect-anchor-sha256", "x"]), 2)
+
+
+# ---- the delta read of 2189f870 (9 BLOCKER, 5 MAJOR): one STOP test per case, each changing one thing
+@contextlib.contextmanager
+def table_repo(edit):
+    """A scratch checkout reading this one's objects, whose members table is edited by ``edit(t)``; yields (repo, the
+    submit with its table line at the edited table's digest)."""
+    d = Path(tempfile.mkdtemp(prefix="f0pv-repo-"))
+    try:
+        for rel in (pv.MEMBERS, pv.REFS):
+            (d / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO / rel, d / rel)
+        with_objects(d)
+        t = json.loads((d / pv.MEMBERS).read_bytes())
+        edit(t)
+        b = (json.dumps(t, indent=1, sort_keys=True) + "\n").encode()
+        (d / pv.MEMBERS).write_bytes(b)
+        old = H((REPO / pv.MEMBERS).read_bytes())
+        assert SRAW.count(old.encode()) == 1
+        yield d, SRAW.replace(old.encode(), H(b).encode())
+    finally:
+        shutil.rmtree(d)
+
+
+def census_repinned(edit) -> tuple[bytes, bytes]:
+    """GOOD and the submit with census.json edited by ``edit(c)`` and pinned consistently: its FILE, census.sha256,
+    the SUBMITTED census= and the preflight's census_sha256 (the census is the submit's; a test then changes one
+    fact inside it)."""
+    c = json.loads(file_body(GOOD, "census.json"))
+    old = H(file_body(GOOD, "census.json"))
+    edit(c)
+    b = file_body(GOOD, "census.json")
+    nb = json.dumps(c, indent=1, sort_keys=True).encode() + (b"\n" if b.endswith(b"\n") else b"")
+    raw = set_file(set_file(GOOD, "census.json", nb), "census.sha256", f"{H(nb)}\n".encode())
+    return raw, SRAW.replace(old.encode(), H(nb).encode())
+
+
+class DeltaRead(unittest.TestCase):
+    def guard(self, name, fn):
+        rec = record(name)
+        fn(rec)
+        return run(with_member(name, rec=rec))
+
+    # finding 1: R-CODE, the wrapper map (the guard map's case is Code.test_a_one_file_map_at_the_right_digest)
+    def test_wrapper_map_missing_a_union_b_file(self):
+        for k in UNION_B:
+            rc, lines = self.guard(S5N, lambda r: r["code_sha256"].pop(k))
+            self.assertTrue(only_fail(lines, "R-CODE", S5N), k)
+
+    def test_wrapper_map_with_an_extra_key(self):
+        rc, lines = self.guard(S5N, lambda r: r["code_sha256"].update({"extra.py": "0" * 64}))
+        self.assertTrue(only_fail(lines, "R-CODE", S5N))
+
+    def test_wrapper_map_union_b_file_at_another_digest(self):
+        rc, lines = self.guard(S5N, lambda r: r["code_sha256"].update({"evw5d.py": "0" * 64}))
+        self.assertTrue(only_fail(lines, "R-CODE", S5N))
+
+    # finding 2: R-INPUT
+    def test_a_duplicated_staged_dir_name(self):
+        def dup(c):
+            k = next(k for k, v in c["dirs"].items() if len(v) > 1)
+            c["dirs"][k][-1] = c["dirs"][k][0]
+        raw, sraw = census_repinned(dup)
+        rc, lines = run(raw, sraw=sraw)
+        self.assertTrue(rl(lines, "R-FETCH").startswith("PASS R-FETCH run"), rl(lines, "R-FETCH"))
+        self.assertTrue(only_fail(lines, "R-INPUT", S5P))
+        self.assertIn("names a path twice", next(ln for ln in lines if ln.startswith(f"FAIL R-INPUT {S5P}")))
+
+    def test_a_staged_dir_name_not_in_the_read_set(self):
+        # distinct names, as many as the table says, each regular in the census: one is not a read-set file there
+        def other(c):
+            k = next(k for k, v in c["dirs"].items() if len(v) > 1)
+            gone = c["dirs"][k][-1]
+            c["dirs"][k][-1] = "zz_not_in_the_read_set.npy"
+            c["files"][f"{k}/zz_not_in_the_read_set.npy"] = c["files"].pop(f"{k}/{gone}")
+        raw, sraw = census_repinned(other)
+        rc, lines = run(raw, sraw=sraw)
+        self.assertTrue(rl(lines, "R-FETCH").startswith("PASS R-FETCH run"), rl(lines, "R-FETCH"))
+        self.assertTrue(only_fail(lines, "R-INPUT", S5P))
+        self.assertIn("that are not read-set files there", next(
+            ln for ln in lines if ln.startswith(f"FAIL R-INPUT {S5P}")))
+
+    def test_a_staged_read_listed_twice(self):
+        def twice(t):
+            x = next(m for m in t["members"] if m["name"] == S5N)
+            x["reads"].append(dict(next(r for r in x["reads"] if r["kind"] == "staged")))
+        with table_repo(twice) as (d, sraw):
+            rc, lines = run(GOOD, sraw=sraw, repo=d)
+        self.assertTrue(fails(lines, "R-INPUT", S5N))
+        self.assertIn("names a path twice", next(ln for ln in lines if ln.startswith(f"FAIL R-INPUT {S5N}")))
+
+    def test_a_repo_read_not_at_m(self):
+        def other(t):
+            x = next(m for m in t["members"] if m["name"] == S5P)
+            next(r for r in x["reads"] if r["kind"] == "repo")["sha256"] = "0" * 64
+        with table_repo(other) as (d, sraw):
+            rc, lines = run(GOOD, sraw=sraw, repo=d)
+        self.assertTrue(fails(lines, "R-INPUT", S5P))
+        self.assertIn("is not a regular file at M at its table digest",
+                      next(ln for ln in lines if ln.startswith(f"FAIL R-INPUT {S5P}")))
+
+    # finding 3: R-ANCHOR
+    def coherent_replacement(self, stdouts=True):
+        """nominal's union digest replaced in its MANIFEST row and run record, its SHA256SUMS and done marker
+        regenerated (finish_run over the new digest), every FILE header and the v2 counts reconciled."""
+        d = f"out-gpu-{S5N}"
+        side = f"{d}/ensemble-union/{BYNAME[S5N]['product'][:-4]}.union.npz"
+        man = dict(MAN_SHA, **{side: D139})
+        rec = record(S5N)
+        rec["side_files"][0]["side_sha256"] = D139
+        files = {k: v for n, f in GOOD_FILES.items() for k, v in (rr_files(S5N, rec=rec, man=man) if n == S5N
+                                                                     else f).items()}
+        return assemble(files, man_over={side: (D139, 7)}, stdouts=stdouts)
+
+    def test_a_coherent_replacement_against_the_anchor(self):
+        rc, lines = run(self.coherent_replacement(), anchor=GOOD)
+        self.assertTrue(only_fail(lines, "R-ANCHOR", S5N))
+        self.assertIn("are not at the anchor fetch's MANIFEST digests",
+                      next(ln for ln in lines if ln.startswith(f"FAIL R-ANCHOR {S5N}")))
+
+    def test_a_coherent_replacement_against_the_jobs_own_hashes(self):
+        # the anchor moved with it (as if it were the same fetch): the job's end-of-job hash lines still refuse it
+        raw = self.coherent_replacement(stdouts=False)
+        rc, lines = run(raw, anchor=raw)
+        self.assertTrue(only_fail(lines, "R-ANCHOR", S5N))
+        self.assertIn("in the job's stdout", next(ln for ln in lines if ln.startswith(f"FAIL R-ANCHOR {S5N}")))
+
+    def test_the_anchor_is_good_for_good(self):
+        rc, lines = run(GOOD, anchor=GOOD)
+        self.assertEqual(rc, 0)
+
+    # finding 4: types under true parents
+    def test_an_absence_flag_of_one(self):
+        rel = f"rerun-gpu-{S5P}.json"
+        rc, lines = run(edit_json(GOOD, rel, lambda d: d["rows"][0]["path_content"].update(
+            {"alternative.path": {"pass": 1, "why": "absent in both"}})))
+        self.assertTrue(only_fail(lines, "C-BIND", S5P))
+
+    def test_a_false_completion_flag_under_a_true_pass(self):
+        for k in sorted(pv.COMPLETE_TRUE - {"pass"}):
+            rc, lines = self.guard(S5N, lambda r: r["complete"]["rows"][0].update({k: False}))
+            self.assertTrue(only_fail(lines, "R-RUN", S5N), k)
+        rc, lines = self.guard(S5N, lambda r: r["complete"]["rows"][0].update(stop=True))
+        self.assertTrue(only_fail(lines, "R-RUN", S5N))
+
+    def test_a_false_origin_check_under_a_true_pass(self):
+        for fn in (lambda r: r["module_origins_after"]["tracked"].update({"pass": False}),
+                   lambda r: r["module_origins_after"].update(not_from_producer={"x": "/elsewhere/x.py"}),
+                   lambda r: r["module_origins_after"]["origins"].update(extra="/elsewhere/extra.py"),
+                   lambda r: r["module_origins_after"].update(n_modules=True),
+                   lambda r: r["module_origins_after"]["origins"].update(s5c_unfold="/elsewhere/s5c_unfold.py"),
+                   lambda r: r["module_origins_after"].pop("tracked")):
+            rc, lines = self.guard(S5N, fn)
+            self.assertTrue(only_fail(lines, "R-RUN", S5N))
+
+    # finding 5: R-LOG
+    def log_edit(self, fn):
+        rel = f"logs/member-gpu-{S5N}.log"
+        return run(set_file(GOOD, rel, fn(file_body(GOOD, rel))))
+
+    def test_an_indented_second_result(self):
+        rc, lines = self.log_edit(lambda b: b + b' {"rerun": "FAIL", "n_checked": 1}\n')
+        self.assertTrue(only_fail(lines, "R-LOG", S5N))
+
+    def test_a_result_field_of_the_wrong_type(self):
+        rc, lines = self.log_edit(lambda b: re.sub(rb'"seconds_unfold": [0-9.e+-]+', b'"seconds_unfold": []', b,
+                                                   count=1))
+        self.assertTrue(only_fail(lines, "R-LOG", S5N))
+
+    def test_strict_json_refuses_a_non_finite_number(self):
+        for b in (b'{"a": 1e999}', b'{"a": -1e999}', b'{"a": NaN}', b'{"a": Infinity}'):
+            with self.assertRaises(ValueError):
+                pv.strict_json(b)
+        self.assertEqual(pv.strict_json(b'{"a": 1.5e3}'), {"a": 1500.0})
+
+    def test_an_infinite_number(self):
+        rc, lines = self.log_edit(lambda b: re.sub(rb'"seconds_unfold": [0-9.e+-]+', b'"seconds_unfold": 1e999', b,
+                                                   count=1))
+        self.assertTrue(only_fail(lines, "R-LOG", S5N))
+
+    # finding 6: R-ROSTER against the plan rebuilt at M
+    def test_an_sbatch_constraint_not_the_plans(self):
+        rel = "logs/sbatch-lines.txt"
+        rc, lines = run(set_file(GOOD, rel, file_body(GOOD, rel).replace(b" -C gpu ", b" -C cpu ", 1)))
+        self.assertEqual(crits(lines), {"R-ROSTER": 1})
+        self.assertIn("sbatch-lines.txt is not the plan's argv lines", rl(lines, "R-ROSTER"))
+
+    def test_a_pack_order_swapped_in_bound_and_sbatch_lines(self):
+        m = re.search(rb"^job [0-9]+ eav139_f0p_gpu_000 bound to this PW \(members gpu:(\S+) gpu:(\S+)\)$", GOOD, re.M)
+        a, b = m.group(1), m.group(2)
+        raw = GOOD[:m.start()] + m.group(0).replace(b"gpu:" + a + b" gpu:" + b, b"gpu:" + b + b" gpu:" + a) + \
+            GOOD[m.end():]
+        rel = "logs/sbatch-lines.txt"
+        body = file_body(raw, rel)
+        line0 = body.split(b"\n", 1)[0]
+        raw = set_file(raw, rel, body.replace(line0, line0.replace(b" gpu " + a + b" " + b, b" gpu " + b + b" " + a), 1))
+        rc, lines = run(raw)
+        self.assertEqual(crits(lines), {"R-ROSTER": 1})
+
+    def test_a_plan_digest_not_the_rebuilt_plans(self):
+        m = re.search(rb"^plan \S+ sha256=([0-9a-f]{64})$", SRAW, re.M)
+        rc, lines = run(GOOD, sraw=SRAW[:m.start(1)] + b"0" * 64 + SRAW[m.end(1):])
+        self.assertEqual(crits(lines), {"R-ROSTER": 1})
+        self.assertIn("the plan rebuilt at M is not the submit's plan", rl(lines, "R-ROSTER"))
+
+    def test_the_plan_rebuilt_at_m_is_the_submits(self):
+        self.assertEqual(H(pv.rebuild_plan(dict(pv.load_repo(REPO, H((REPO / pv.MEMBERS).read_bytes())), m=M))),
+                         re.search(rb"^plan \S+ sha256=([0-9a-f]{64})$", SRAW, re.M).group(1).decode())
+
+    # finding 7: jobids.txt
+    def test_the_jobids_manifest_row_removed(self):
+        rx = re.compile(rb"^[0-9a-f]{64}\t[0-9]+\tjobids\.txt\n", re.M)
+        self.assertEqual(len(rx.findall(GOOD)), 1)
+        rc, lines = run(rx.sub(b"", GOOD))
+        self.assertEqual(crits(lines), {"R-FETCH": 1})
+        self.assertIn("jobids.txt's printed digest and size are not its MANIFEST row", rl(lines, "R-FETCH"))
+
+    def test_the_jobids_pairs_reordered(self):
+        m = re.search(rb"^== FILE jobids\.txt sha256=[0-9a-f]{64} lines=([0-9]+)\n", GOOD, re.M)
+        n = int(m.group(1))
+        body = GOOD[m.end():].split(b"\n")[:n]
+        nb = [body[1], body[0], *body[2:]]
+        new = b"\n".join(nb) + b"\n"
+        raw = GOOD[:m.start()] + f"== FILE jobids.txt sha256={H(new)} lines={n}\n".encode() + new + \
+            GOOD[m.end() + len(b"\n".join(body) + b"\n"):]
+        raw = set_man(raw, "jobids.txt", H(new), len(new))
+        rc, lines = run(raw)
+        self.assertEqual(crits(lines), {"R-FETCH": 1})
+        self.assertIn("EAV139-LOG pairs, in order", rl(lines, "R-FETCH"))
+
+    # finding 8: the submit's host lines, tags and preflight
+    def test_the_launcher_names_another_pw(self):
+        m = re.search(rb"^(host=\S+ start=\S+ M=[0-9a-f]{40} mode=submit PW=)(/\S+)$", SRAW, re.M)
+        with self.assertRaisesRegex(pv.Refused, "the launcher's host line names PW"):
+            run(GOOD, sraw=SRAW[:m.start(2)] + b"/wrong" + SRAW[m.end(2):])
+
+    def test_a_bare_binding_tag(self):
+        i = SRAW.rindex(b"\nSUBMITTED ") + 1
+        for bare in (b"table\n", b"producer\n", b"plan:x\n", b"wrapper=1\n"):
+            with self.assertRaisesRegex(pv.Refused, "a malformed"):
+                run(GOOD, sraw=SRAW[:i] + bare + SRAW[i:])
+
+    def test_the_preflight_file_count_not_the_census(self):
+        m = re.search(rb'^\{"preflight": "OK", "files": ([0-9]+),', SRAW, re.M)
+        sraw = SRAW[:m.start(1)] + str(int(m.group(1)) + 1).encode() + SRAW[m.end(1):]
+        rc, lines = run(GOOD, sraw=sraw)
+        self.assertEqual(crits(lines), {"R-FETCH": 1, "R-INPUT": 222})     # no census, so no member's inputs
+        self.assertIn("census.json is not an f0-census/1 of the preflight's file count", rl(lines, "R-FETCH"))
+        self.assertTrue(all("no census (see R-FETCH)" in ln for ln in lines if ln.startswith("FAIL R-INPUT ")))
+
+    def test_the_preflight_census_path_not_the_pws(self):
+        sraw = SRAW.replace(b'"census": "' + PW.encode() + b'/census.json"', b'"census": "/elsewhere/census.json"')
+        self.assertNotEqual(sraw, SRAW)
+        with self.assertRaisesRegex(pv.Refused, "the preflight is not OK of the PW's census.json"):
+            run(GOOD, sraw=sraw)
+
+    # finding 9: git
+    def test_a_replace_ref_does_not_change_what_the_gate_reads(self):
+        d = Path(tempfile.mkdtemp(prefix="f0pv-repo-"))
+        try:
+            for rel in (pv.MEMBERS, pv.REFS):
+                (d / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(REPO / rel, d / rel)
+            with_objects(d)
+            pc3, pc1 = MEMBERS["producer_commit"]["f0r3"], MEMBERS["producer_commit"]["f0r1"]
+            subprocess.run(["git", "-C", str(d), "replace", pc3, pc1], check=True, capture_output=True)
+            seen = subprocess.run(["git", "-C", str(d), "rev-parse", f"{pc3}^{{tree}}"], capture_output=True).stdout
+            self.assertEqual(seen.strip().decode(), git("rev-parse", f"{pc1}^{{tree}}").strip().decode())
+            rc, lines = run(GOOD, repo=d)                # the gate reads f0r3's own tree: still the control
+            self.assertEqual(rc, 0, [ln for ln in lines if ln.startswith("FAIL")][:3])
+        finally:
+            shutil.rmtree(d)
+
+    def test_an_inherited_git_dir_does_not_select_another_repository(self):
+        d = Path(tempfile.mkdtemp(prefix="f0pv-other-"))
+        try:
+            subprocess.run(["git", "-C", str(d), "init", "-q"], check=True)
+            with unittest.mock.patch.dict(os.environ, {"GIT_DIR": str(d / ".git"),
+                                                       "GIT_OBJECT_DIRECTORY": str(d / ".git/objects")}):
+                rc, lines = run(GOOD)
+            self.assertEqual(rc, 0, [ln for ln in lines if ln.startswith("FAIL")][:3])
+        finally:
+            shutil.rmtree(d)
+
+    def test_a_symlink_or_a_tree_is_not_a_regular_file(self):
+        d = Path(tempfile.mkdtemp(prefix="f0pv-mode-"))
+        try:
+            g = ["git", "-C", str(d), "-c", "user.name=t", "-c", "user.email=t@t.invalid"]
+            subprocess.run(g + ["init", "-q"], check=True)
+            (d / "real.py").write_bytes(b"x = 1\n")
+            os.symlink("real.py", d / "link.py")
+            subprocess.run(g + ["add", "real.py", "link.py"], check=True)
+            subprocess.run(g + ["commit", "-q", "-m", "t"], check=True)
+            r = {"root": d, "git": {}}
+            self.assertEqual(pv.git_blob(r, "HEAD", "real.py"), H(b"x = 1\n"))
+            self.assertIsNone(pv.git_blob(r, "HEAD", "link.py"))
+            self.assertEqual(pv.git_by_basename(r, "HEAD"), {"real.py": ["real.py"], "link.py": ["link.py"]})
+            tree = subprocess.run(g + ["rev-parse", "HEAD^{tree}"], capture_output=True).stdout.strip().decode()
+            self.assertTrue(pv.is_commit(d, "HEAD"))
+            self.assertFalse(pv.is_commit(d, tree))
+        finally:
+            shutil.rmtree(d)
+
+    # finding 14: the member-name grammar at the handoff
+    def test_a_table_name_outside_the_grammar(self):
+        def bad(t):
+            x = next(m for m in t["members"] if m["name"] == S5N)
+            x["name"], x["product"] = "bad name", "bad name.npz"
+        with table_repo(bad) as (d, sraw):
+            with self.assertRaisesRegex(pv.Refused, "a member name outside"):
+                run(GOOD, sraw=sraw, repo=d)
 
 
 # ---- finding 15 (MAJOR): the gate's constants are the producer's and fetch_f0.sh's, read from their sources
@@ -1241,6 +1674,30 @@ class Pins(unittest.TestCase):
         self.assertIn("rx='^RUN-[A-Za-z0-9_.-]+[.]json$'", FETCH_SH)
         self.assertIn("rx='^RUN-[A-Za-z0-9_.-]+[.](done|SHA256SUMS)$'", FETCH_SH)
         self.assertEqual(pv.NAME, "[A-Za-z0-9_.-]+")
+
+    def test_union_b_paths(self):
+        # ens_capture.py's UNION_B_FILES, at M: the files C-UNION (b) executes, recorded in code_sha256
+        cap = git("cat-file", "blob", f"{M}:nd-unfolding/ensemble/ens_capture.py").decode()
+        for src in ('(_ensemble_data, _HERE / "ensemble_data.py")', '_HERE.parent / "evw5d" / "evw5d.py"',
+                    '_HERE.parent / "ess_e" / "ess_capture.py"'):
+            self.assertIn(src, cap)
+        self.assertEqual({k: v for k, v in pv.WRAPPER_CODE.items() if k in UNION_B}, UNION_B)
+        self.assertIn('files = {"ens_capture.py": Path(__file__).resolve(), "ensemble_common.py": '
+                      'Path(ec.__file__).resolve(),\n             **UNION_B_FILES}', cap)
+
+    def test_complete_and_origins_keys_are_the_producers(self):
+        body = self.CAP[self.CAP.index("def complete("):]
+        body = body[:body.index("\nFLUX")]
+        keys = set(re.findall(r'row\["([a-z_]+)"\] = ', body)) | set(re.findall(r'"([a-z_]+)": ', body[
+            body.index('row = {"product"'):body.index("recs = by_product")]))
+        self.assertEqual(keys, pv.COMPLETE_TRUE | {"product", "stop"})
+        self.assertIn('return {"pass": bool(ok and not stray), "n_expected": len(expected), "n_pass": '
+                      'sum(r["pass"] for r in rows),\n            "rows": rows, "unexpected_products": stray}', body)
+        mo = self.CAP[self.CAP.index("def module_origins("):]
+        self.assertIn('return {"pass": not bad, "n_modules": len(seen), "not_from_producer": bad, "origins": origins}',
+                      mo)
+        self.assertIn('rec["tracked"] = tracked_origins(dirs, rec, pinned, root=root)', mo)
+        self.assertIn('return {"pass": not bad, "not_tracked_or_pinned": bad}', mo)
 
     def test_default_repo_is_the_checkout_root(self):
         f = Path(pv.__file__).resolve()

@@ -663,10 +663,57 @@ class Fetch(unittest.TestCase):
         od, st = self.run_records(pw)
         (od / "RUN-bad name.done").write_text("BADNAME\n")
         r = self.go("fetch", PWN)
-        self.assertIn(f"== SKIPPED out-gpu-{SMOKE} (a RUN- name outside [A-Za-z0-9_.-]; not named, not read)", r.stdout)
+        self.assertIn(f"== SKIPPED out-gpu-{SMOKE} (a RUN- name outside [A-Za-z0-9_.-]; not named or read here, listed "
+                      "in the MANIFEST)", r.stdout)
         self.assertNotIn("BADNAME", r.stdout)
         self.assertNotIn("== FILE out-gpu-" + SMOKE + "/RUN-bad", r.stdout)
+        self.assertIn(f"\tout-gpu-{SMOKE}/RUN-bad name.done\n", r.stdout)        # the MANIFEST does list it
         self.assertTrue(self.rr_line(r.stdout).startswith("== RUN RECORDS v2 files=3 "))
+
+    def test_a_record_name_not_of_the_record_form_is_skipped_by_name(self):
+        # delta read finding 12: a RUN- name of legal characters but not RUN-<x>.done/.SHA256SUMS (RUN-.done, RUN-x.txt)
+        # gets a SKIPPED line naming it, never silence
+        pw = self.smoke_pw()
+        od, st = self.run_records(pw)
+        for n in ("RUN-.done", "RUN-x.txt"):
+            (od / n).write_text("ODDNAME\n")
+        r = self.go("fetch", PWN)
+        for n in ("RUN-.done", "RUN-x.txt"):
+            self.assertIn(f"== SKIPPED out-gpu-{SMOKE}/{n} (a RUN- name not of the run-record form; not read here, "
+                          "listed in the MANIFEST)", r.stdout)
+        self.assertNotIn("ODDNAME", r.stdout)
+        self.assertTrue(self.rr_line(r.stdout).startswith("== RUN RECORDS v2 files=3 "))
+
+    def test_a_record_name_holding_npz_is_skipped(self):
+        pw = self.smoke_pw()
+        od, st = self.run_records(pw)
+        (od / "RUN-extra.npz.done").write_text("NPZNAME\n")
+        r = self.go("fetch", PWN)
+        self.assertIn(f"== SKIPPED out-gpu-{SMOKE}/RUN-extra.npz.done (not a plain file:", r.stdout)
+        self.assertNotIn("NPZNAME", r.stdout)
+
+    def test_a_failed_read_is_not_counted(self):
+        # delta read finding 13: head's status counts, not only base64's
+        pw = self.smoke_pw()
+        self.run_records(pw)
+        fake_bin(self.d, "head", '/usr/bin/head "$@"; exit 1')
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("FETCH-ERROR read ", r.stdout)
+        self.assertTrue(self.rr_line(r.stdout).startswith("== RUN RECORDS v2 files=0 bytes=0 ("))
+
+    def test_a_failed_emission_is_not_counted(self):
+        # delta read finding 13: a body that fails to print after its header is an error and is not counted
+        pw = self.smoke_pw()
+        self.run_records(pw)
+        n = self.d / "b64.n"
+        fake_bin(self.d, "base64", f'if [ "$1" = -d ]; then c=$(cat {n} 2>/dev/null || echo 0); c=$((c + 1)); '
+                                   f'echo $c > {n}; if [ $((c % 3)) = 0 ]; then /usr/bin/base64 -d; exit 1; fi; fi\n'
+                                   'exec /usr/bin/base64 "$@"')
+        r = self.go("fetch", PWN)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("(the section may be partial; not counted)", r.stdout)
+        self.assertTrue(self.rr_line(r.stdout).startswith("== RUN RECORDS v2 files=0 bytes=0 ("))
 
     def test_a_manifest_name_with_a_tab_is_an_error(self):
         pw = self.smoke_pw()

@@ -114,7 +114,7 @@ MUTANTS = [
     ('F7-rr-linked-outdir-listed', F, '  if [ ! -d "$od" ] || [ -L "$od" ]; then echo "== SKIPPED ${od#$PW/}', '  if [ ! -d "$od" ]; then echo "== SKIPPED ${od#$PW/}'),
     ('F8-rr-plain-unchecked', F, '    if ! plain "$f"; then echo "== SKIPPED ${f#$PW/}', '    if false; then echo "== SKIPPED ${f#$PW/}'),
     ('F9-rr-64k-read', F, '  if [ "$n" -ge 65536 ]; then echo "== SKIPPED', '  if [ "$n" -gt 65536 ]; then echo "== SKIPPED'),
-    ('F10-rr-read-cap-short', F, '  b=$(head -c 65536 <&5 | base64 -w0)', '  b=$(head -c 65535 <&5 | base64 -w0)'),
+    ('F10-rr-read-cap-short', F, '  b=$(set -o pipefail; head -c 65536 <&5 | base64 -w0)', '  b=$(set -o pipefail; head -c 65535 <&5 | base64 -w0)'),
     ('F11-rr-bytes-uncounted', F, '  RRN=$((RRN + 1)); RRB=$((RRB + n))', '  RRN=$((RRN + 1))'),
     ('F12-rr-json-not-read', F, '  for f in "$od"/RUN-* ${uok:+"$ud"/RUN-*}; do', '  for f in "$od"/RUN-*; do'),
     ('F13-rr-absent-outdir-skipped', F, '  { [ -e "$od" ] || [ -L "$od" ]; } || continue', '  true || continue'),
@@ -124,6 +124,10 @@ MUTANTS = [
     ('F28-rr-name-grammar-off', F, '    if [[ ! $b =~ $rx ]]; then', '    if false; then'),
     ('F29-rr-summary-before-records', F, 'for f in "${RRS[@]}"; do showrr "$f"; done\necho "== RUN RECORDS v2 ', 'echo "== RUN RECORDS v2 '),
     ('F30-manifest-tab-name-listed', F, "    case \"$rel\" in *$'\\t'*) echo \"FETCH-ERROR a file name holds a tab (not read)\"; lrc=3; continue ;; esac", '    true'),
+    # the delta read of 2189f870 (findings 12-13): each fix reverted
+    ('F31-rr-read-status-base64s', F, '  b=$(set -o pipefail; head -c 65536 <&5 | base64 -w0)', '  b=$(head -c 65536 <&5 | base64 -w0)'),
+    ('F32-rr-emission-unchecked', F, '  { echo "== FILE ${1#$PW/} sha256=$h bytes=$n" && (set -o pipefail; printf %s "$b" | base64 -d) && echo; } \\\n    || { fail "print $1 (the section may be partial; not counted)"; return 1; }', '  echo "== FILE ${1#$PW/} sha256=$h bytes=$n"; printf %s "$b" | base64 -d; echo'),
+    ('F33-rr-odd-name-silent', F, '      if [[ $b =~ ^RUN-[A-Za-z0-9_.-]+$ ]]; then echo "== SKIPPED ${f#$PW/} (a RUN- name not of the run-record form; not read here, listed in the MANIFEST)"', '      if [[ $b =~ ^RUN-[A-Za-z0-9_.-]+$ ]]; then :'),
 ]
 
 
