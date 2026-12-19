@@ -1376,6 +1376,24 @@ def a3r16_v1(*keys):
     return vals[0] if len(vals) == 1 else vals
 
 
+# Sec. 4.3's W recovery clause (E2; Joseph via desk 2026-12-19T10:25:56Z, "1 all 2 add 3 yes", relayed and verified by
+# director-note): "residual 0.180 of the injected feature, limit 0.20" is the 5D injected-W closure's primary bottom line
+# (OUTCOME-20261013-5d-injected-w-closure-pass.md; job 59719296), committed as closure_5d_w_bottom_line.json and pinned
+# here by sha256 (the OUTCOME's score JSON 5141558b...6888).
+WREC_REL = "wclosure-5d-20261012/closure_5d_w_bottom_line.json"
+WREC_SHA = "5141558b4541fb4d45f63a79fa4ad5073857f0101081e7b1830cd438193d6888"
+WREC_OVERRIDE = None  # the self-test plants altered record bytes here
+
+
+def _w_recovery(s: dict[str, str]) -> bool:  # printed 0.180 and 0.20 are the pinned record's ratio and tol, a PASS
+    raw = WREC_OVERRIDE if WREC_OVERRIDE is not None else (STATE / WREC_REL).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != WREC_SHA:
+        return False
+    b = json.loads(raw)["primary_bottom_line"]
+    return (f"{b['ratio']:.3f}" == "0.180" and f"{b['tol']:.2f}" == "0.20" and b["ratio"] < b["tol"]
+            and b["verdict"] == "PASS" and abs(b["residual"] / b["injected"] - b["ratio"]) < 1e-9)
+
+
 def _quadrant_max(s: dict[str, str]) -> bool:  # the abstract prints |QC|, so QC must be the largest |difference|
     try:
         d = {q: abs(float(_fv(s, f"cr-Q{q}-dpct"))) for q in "ABCD"}
@@ -3464,7 +3482,7 @@ _LIT_TEXT = ("Several recent accelerator neutrino cross-section measurements che
              "and spreads from nominal-model toys with bin values and errors from a fit to the nominal prediction~\\cite{"
              "T2K:2025kdk}. Here we also count how often the joint uncertainty region contains the true cross section across "
              "repeated pseudo-experiments at two alternative generator tunes (Secs.~\\ref{"
-             "sec:coverage-tunes} and~\\ref{sec:sixteen-cell-closure-tunes}), a rate we did not find in the measurements we "
+             "sec:coverage-tunes} and~\\ref{sec:sixteen-cell-closure-tunes}), a check we did not find in the measurements we "
              "examined.")
 
 
@@ -3860,16 +3878,20 @@ IBUCOV_SECTIONS = {"The reading": "34a82e6191959c02e4a2eafaa14c478d8a7078f0f5ab8
 # IBUCOV-4 re-pinned 2026-12-10: the IBU clause is scoped to the muon cross section and cites Sec. coverage-tunes only;
 # the README's reading covers COV2D's joint criterion, and Sec. closure-interval-diagnostics shows no IBU coverage.
 # The director approved the task; the wording goes to director-note.
+# IBUCOV-1 and IBUCOV-4 re-pinned 2026-12-19 (sentence digests only; the README section pins are unchanged): Joseph's
+# wording answer via desk (2026-12-19T10:25:56Z, "1 all 2 add 3 yes", relayed and verified by director-note). IBUCOV-1:
+# Sec. 4.1's IBU sentence gains the value-free joint-criterion clause (E4). IBUCOV-4: Sec. 6's coverage clause reads
+# "rarely or never cover the truth, with bias part of the cause" (A). Was 4d068beb... and e898fabf....
 # IBUCOV-2 re-pinned 2026-12-08: 'uses the initial score without' → 'omits'; Joseph in the director-note session: 'yeah I mean this rule seems arbitrary' (director OK)
 IBUCOV_ROWS = (
     ("IBUCOV-1: Sec. 4.1's first IBU comparison sentence (pinned) and the README's reading section (pinned)",
-     "sec4_closure.tex", "4d068beb343b5f9a9d3f0532969db967c601cc188bb345af0357f4ad1b70d1ab", ("The reading",)),
+     "sec4_closure.tex", "93c5517d07614d1fe6f7d1d222937c8727c989672bcdc0d6a135fc33f682e66f", ("The reading",)),
     ("IBUCOV-2: Sec. 4.1's comparison-limits sentence (pinned) and the README's limits section (pinned)",
      "sec4_closure.tex", "48fce289e17e03680b953adeaea4f06f401c3e8e34e6a6b6a3412cac626ecb57", ("Comparability and limits",)),
     ("IBUCOV-3: Sec. 4.1's closing guard sentence (pinned) and the README's reading section (pinned)",
      "sec4_closure.tex", "e70b7e9f37bf0e59063b2296da4d2cddf85478eb1f51b1349891064200861091", ("The reading",)),
     ("IBUCOV-4: Sec. 6's coverage sentence (pinned) and the README's reading section (pinned)",
-     "sec6_conclusions.tex", "e898fabf9db11f90a2c95c926854c2b77c72a09f73d2e4a9555ae33b03b1369a", ("The reading",)),
+     "sec6_conclusions.tex", "70746da183337c1f088422d19914aa9828f7e458a1095cb32f7ec63c401640c4", ("The reading",)),
 )
 IBUCOV_README_OVERRIDE = None
 
@@ -4015,6 +4037,17 @@ READABILITY_CLAIMS = [
      "84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40)", "sec3_strategy.tex",
      "No cell in (b) differs from zero by more than 3.6 standard errors of its mean, the per-quantity threshold of "
      "the nominal closure criterion.", _q12_final_meets),
+    ("Sec. 6 (F): the four quadrant sums agree within |cr-QC-dpct|, the largest difference (cr-QA..QD-dpct), as the "
+     "abstract and Sec. 5.3", "sec6_conclusions.tex",
+     "agree with that muon-only result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each muon quadrant.",
+     _quadrant_max),
+    ("Sec. 4.3 (E2): W within its recovery criterion, residual 0.180 of the injected feature against the limit 0.20 "
+     "(closure_5d_w_bottom_line.json sha256 5141558b, primary_bottom_line, PASS)", "sec4_closure.tex",
+     "and $W$ within its criterion (residual 0.180 of the injected feature, limit 0.20).", _w_recovery),
+    ("Sec. 4.3 (E3): the sixteen cells meet the closure criterion, no mean residual beyond 3.6 standard errors (s5e "
+     "assess_receipt 84266e30 points.nominal n_abs_t_gt_3.6 = 0, n = 40, as Q12)", "sec4_closure.tex",
+     "the sixteen cells meet the closure criterion (no mean residual beyond 3.6 standard errors) with the negative-weight "
+     "background subtraction.", _q12_final_meets),
 ]
 
 
@@ -4106,7 +4139,7 @@ S6_2D_OPEN = ("\\phantomsection \\label{sec:multidimensional-limitations}\\label
               "that the unfolding recovers a signal injected into the joint cells of the simulated truth.")
 S6_2D_PREV = ("The sixteen-cell estimates retain part of the starting distribution in the GiBUU hybrid and $q_3$ tilt tests "
               "(Sec.~\\ref{sec:fived16-prr}), and they "
-              "differ from binned iterative Bayesian unfolding on the same inputs by more than their shared variations "
+              "differ from binned iterative Bayesian unfolding on the same data by more than their shared variations "
               "explain (Sec.~\\ref{sec:fived16-ibu}).")
 S6_2D_NEXT = None  # the paragraph's last sentence since the Sec. 6 trim
 S6_2D_LABELS = ("sec:uq-2d-scope", "sec:results-benchmarks")
@@ -7155,8 +7188,8 @@ def _lit_self_test(base: dict[str, str]) -> tuple[int, bool]:
 
     f = "sec6_conclusions.tex"
     for what, old, new in (
-            ("the absence claim made universal", "a rate we did not find in the measurements we examined.",
-             "a rate no other measurement reports."),
+            ("the absence claim made universal", "a check we did not find in the measurements we examined.",
+             "a check no other measurement reports."),
             ("the Search line's sha changed", f"@ {LIT_SEARCH_SHA}", "@ 0000000deadb")):
         if base[f].count(old) != 1:
             ok = False; print(f"  NOT FOUND   LIT mutation {old!r}"); continue
@@ -8516,6 +8549,53 @@ def self_test() -> int:
         print("  NOT CAUGHT  readability phrase changed"); ok = False
     else:
         caught += 1; print("  caught      readability phrase changed")
+    # 2026-12-19 rows 18-20 (F, E2, E3): another quadrant becomes the largest; each printed number reworded; the W
+    # record altered (ratio, tol, verdict) or its bytes changed (sha pin).
+    global WREC_OVERRIDE
+    i_f, i_w, i_c = (next(i for i, r in enumerate(READABILITY_CLAIMS) if r[0].startswith(p))
+                     for p in ("Sec. 6 (F):", "Sec. 4.3 (E2):", "Sec. 4.3 (E3):"))
+    trial = dict(base)
+    trial["values_fived16.tex"], n = re.subn(r"(\\@namedef\{fv@cr-QD-dpct\}\{)[^}]*(\})", lambda m: m[1] + "+1.600" + m[2],
+                                             base["values_fived16.tex"])
+    if n != 1 or dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[i_f][0]]:
+        print("  NOT CAUGHT  Sec. 6 (F): QD the largest quadrant difference"); ok = False
+    else:
+        caught += 1; print("  caught      Sec. 6 (F): QD the largest quadrant difference")
+    for what, i, f, old, new in (
+            ("Sec. 6 (F): the quadrant clause dropped", i_f, "sec6_conclusions.tex",
+             "result within $\\fpeval{round(abs(\\fvval{cr-QC-dpct}),1)}\\%$ in each", "result in each"),
+            ("Sec. 4.3 (E2): residual 0.18", i_w, "sec4_closure.tex", "(residual 0.180 of", "(residual 0.18 of"),
+            ("Sec. 4.3 (E2): limit 0.25", i_w, "sec4_closure.tex", "feature, limit 0.20).", "feature, limit 0.25)."),
+            ("Sec. 4.3 (E3): 3.5 standard errors", i_c, "sec4_closure.tex", "beyond 3.6 standard errors)",
+             "beyond 3.5 standard errors)")):
+        if base[f].count(old) != 1:
+            ok = False; print(f"  NOT FOUND   {what}"); continue
+        trial = dict(base); trial[f] = base[f].replace(old, new)
+        if dict((r[0], r[1]) for r in evaluate(trial))[READABILITY_CLAIMS[i][0]]:
+            print(f"  NOT CAUGHT  {what}"); ok = False
+        else:
+            caught += 1; print(f"  caught      {what}")
+    wraw = (STATE / WREC_REL).read_bytes()
+    wrec = json.loads(wraw)
+    for what, edit in (("ratio 0.190", lambda d: d["primary_bottom_line"].__setitem__("ratio", 0.190)),
+                       ("tol 0.25", lambda d: d["primary_bottom_line"].__setitem__("tol", 0.25)),
+                       ("verdict FAIL", lambda d: d["primary_bottom_line"].__setitem__("verdict", "FAIL"))):
+        d = json.loads(wraw); edit(d)
+        for label, plant in (("re-pinned", True), ("unpinned", False)):
+            body = json.dumps(d).encode()
+            WREC_OVERRIDE = body
+            saved = globals()["WREC_SHA"]
+            if plant:
+                globals()["WREC_SHA"] = hashlib.sha256(body).hexdigest()
+            try:
+                got = dict((r[0], r[1]) for r in evaluate(dict(base)))[READABILITY_CLAIMS[i_w][0]]
+            finally:
+                WREC_OVERRIDE = None; globals()["WREC_SHA"] = saved
+            if got:
+                print(f"  NOT CAUGHT  Sec. 4.3 (E2) record: {what} ({label})"); ok = False
+            else:
+                caught += 1; print(f"  caught      Sec. 4.3 (E2) record: {what} ({label})")
+    assert wrec["primary_bottom_line"]["verdict"] == "PASS"
     # The 3D spectrum and anchor, and the primer's corner paragraph: each planted record, and each sentence reworded,
     # must be rejected (the printed values' one-unit perturbations are in the CHECKS loop above).
     import copy as copy_3d
