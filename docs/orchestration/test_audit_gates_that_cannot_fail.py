@@ -236,7 +236,6 @@ class TestDetectorNegatives(unittest.TestCase):
 
     # "Producers are FUNCTIONS whose body reads the"
     # "environment, not bare names assigned from it:"
-    @unittest.expectedFailure
     def test_environment_read_outside_reference_function(self):
         """Accept a constant reference when an environment read follows its function."""
         lines = [
@@ -252,3 +251,28 @@ class TestDetectorNegatives(unittest.TestCase):
         ]
 
         self.assertEqual(audit.d_environment_derived_expectation("test_child.py", lines), [])
+
+    def _keyed_use(self, producer_lines):
+        return producer_lines + ["", "def test_child():", "    env = {}",
+                                 '    env["ALLOWED_PREFIXES"] = expected_prefixes()',
+                                 '    subprocess.run(["launcher"], env=env, check=True)']
+
+    def test_environment_read_after_a_column0_comment_is_still_in_the_body(self):
+        """A comment-only line at column 0 inside a body does not end it (KI 169)."""
+        lines = self._keyed_use(["def expected_prefixes():",
+                                 "# a column-0 comment inside the body",
+                                 '    return os.environ["PATH"]'])
+        self.assertEqual([h[0] for h in audit.d_environment_derived_expectation("test_child.py", lines)], ["REVIEW"])
+
+    def test_body_ends_at_a_dedented_decorator_or_statement(self):
+        """A dedented decorator or statement after a constant function is not its body (KI 169)."""
+        for after in ("@functools.cache", 'if os.getenv("CI"):'):
+            lines = self._keyed_use(["def expected_prefixes():", '    return "/fixture/bin"', after,
+                                     "def other():", '    return os.getenv("HOME")'])
+            self.assertEqual(audit.d_environment_derived_expectation("test_child.py", lines), [], after)
+
+    def test_indented_environment_read_in_the_body_still_flags(self):
+        """An env read anywhere in the indented body, after blank lines, still makes a producer (KI 169)."""
+        lines = self._keyed_use(["def expected_prefixes():", '    base = "/fixture"', "",
+                                 '    return base + os.getenv("PATH")'])
+        self.assertEqual([h[0] for h in audit.d_environment_derived_expectation("test_child.py", lines)], ["REVIEW"])

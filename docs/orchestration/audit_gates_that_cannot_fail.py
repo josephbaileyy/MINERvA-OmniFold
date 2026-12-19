@@ -416,7 +416,10 @@ def d_environment_derived_expectation(path, lines):
             indent, name = len(m.group(1)), m.group(2)
             for j in range(i + 1, len(lines)):
                 nxt = lines[j]
-                if nxt.strip() and (len(nxt) - len(nxt.lstrip())) <= indent and _DEF_ANY.match(nxt):
+                # KI 169: the body ends at the first code line at or left of the def, WHATEVER it is (a
+                # module-level `x = os.getenv(...)` after the def is not the def's body). Comment-only
+                # lines never end it, so a column-0 comment inside a body is skipped.
+                if nxt.strip() and not nxt.lstrip().startswith("#") and (len(nxt) - len(nxt.lstrip())) <= indent:
                     break
                 if _ENV_READ.search(nxt):
                     producers.add(name)
