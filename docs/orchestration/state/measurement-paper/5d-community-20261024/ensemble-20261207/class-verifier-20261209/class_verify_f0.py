@@ -79,9 +79,9 @@ NAME = r"[A-Za-z0-9_.-]+"                                        # f0_preverdict
 VALUE = r"(?:[0-9a-f]{64}|-)"
 FIELDS = ("product", "side", "record", "done", "sums", "rerun", "tsv")
 CONSUMED = ("product", "side", "record", "done", "sums", "rerun")
-# The release tuple lacks zlib.error (bad deflate data inside a ZIP member) and RecursionError (deeply nested JSON):
-# here they fail the member instead of escaping as a traceback (read 1, MINOR 1).
-MEMBER_ERRORS = v.MEMBER_ERRORS + (zlib.error, RecursionError)
+# The release tuple holds zlib.error (bad deflate data inside a ZIP member) and RecursionError (deeply nested JSON)
+# since KNOWN_ISSUES 170's fix: they fail the member instead of escaping as a traceback (read 1, MINOR 1).
+MEMBER_ERRORS = v.MEMBER_ERRORS
 MEMBER = re.compile(rf"MEMBER ({NAME}) (PASS|FAIL) \((\d+)/(\d+) criteria\)")    # f0_preverdict run()
 GATE_RESULT = re.compile(r"GATE-RESULT code=([0-9a-f]{64}) fetch=([0-9a-f]{64}) submit=([0-9a-f]{64}) "
                          r"anchor=([0-9a-f]{64}) bind=([0-9a-f]{64}) verdict=(PASS|FAIL)")
