@@ -4,6 +4,13 @@ This package launches the fs4 T0 rerun from the omni-fleet host. It covers tier3
 `STEP-A-PLAN.md` and `receipts-c235a9d1/pins-at-M.txt`) and fs4-readout's fetch spec. Every digest in the scripts
 is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not copy them from here.
 
+**FROZEN since 2026-12-19 (`docs/orchestration/login-pins.txt`).** This package is pinned on purpose to step-A's M
+`c235a9d1`. `login_t0.sh` checks a deploy checked out at M, and `make_t0_fleet.py --check` holds its SUMS block at
+the blobs of M. KI-117 (#2371, commit 5b7cf6b21) changed `nd-unfolding/s5n_pseudo.py` after M, and that file is
+bound in the SUMS block. So the package can no longer be re-pinned to the head without a new deploy, and
+`check_login_pins.py` lists it as FROZEN, not ACTIVE. `test_t0_fleet.py` reads its bound files at `STEP_A_M`, not
+the head. Nothing here runs until a step-A re-pin: a new M, a new deploy, and a new GO.
+
 ## Files
 
 | file | role |
@@ -19,8 +26,8 @@ is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not cop
 | `mutants-run*.txt` | mutant receipts |
 | `FULL-GO-REQUEST-20261217.txt` | the pre-built full GO request (blanks until the smoke is fetched) |
 
-The package is listed ACTIVE in `docs/orchestration/login-pins.txt`, so `check_login_pins.py` checks its SUMS block
-against the blobs at REV. `hub/gen_check.sh` must run `make_t0_fleet.py --check`. Adding it to GENS is requested
+Until 2026-12-19 the package was listed ACTIVE in `docs/orchestration/login-pins.txt`, and `check_login_pins.py`
+checked its SUMS block against the blobs at REV. It is now FROZEN (above). `hub/gen_check.sh` must run `make_t0_fleet.py --check`. Adding it to GENS is requested
 from ops/director, because the hub file is not in this repo.
 
 ## Modes: six, each its own GO and its own cov2d token family
