@@ -431,6 +431,34 @@ class Complete139(Base139):
         self.assertEqual(rc, 2)
         self.assertFalse(os.path.lexists(report))
 
+    def test_a_close_failure_leaves_no_report(self):
+        """KNOWN_ISSUES 159: the report's close fails after a complete write; nothing is left (v.publish_report)."""
+        out = self.d / "reports"
+        out.mkdir()
+        closed = []
+        p1, p2, p3 = self.patched()
+        with p1, p2, p3, base.mock.patch.object(v, "open", base.close_fails(closed), create=True), \
+                base.mock.patch("sys.stderr"):
+            rc = r.main(self.argv(out / "report.json"))
+        self.assertEqual(rc, 2)
+        self.assertEqual(closed, [1])
+        self.assertEqual(list(out.iterdir()), [])
+
+    def test_a_report_appearing_after_the_check_is_never_replaced(self):
+        """KNOWN_ISSUES 159: the file appears after main's check, during verify: the exclusive open refuses."""
+        report = self.d / "late2.json"
+        real = r.verify
+
+        def verify(a):
+            out = real(a)
+            report.write_text("other")
+            return out
+        p1, p2, p3 = self.patched()
+        with p1, p2, p3, base.mock.patch.object(r, "verify", verify), base.mock.patch("sys.stderr"):
+            rc = r.main(self.argv(report))
+        self.assertEqual(rc, 2)
+        self.assertEqual(report.read_text(), "other")
+
     def test_the_139_checks_read_the_run_record_at_its_verified_digest(self):
         """Every open of member 1's run.json after the release verifier's two (its listing hash and its parse) sees
         other bytes, which the 139 checks would pass: the member fails on the digest, never on unhashed bytes."""
