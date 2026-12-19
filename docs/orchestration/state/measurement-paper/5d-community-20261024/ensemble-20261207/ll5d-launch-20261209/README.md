@@ -30,7 +30,7 @@ run.** Each set runs under its own GOs (the smoke, then the submit; see "The lau
 | `test_ll5d_scripts.py` | the job script, login (its sparse deploy included), launcher, fetch, reference fetcher and pins |
 | `test_ll5d_sparse.py` | a REAL sparse checkout of HEAD and of the PRODUCER, made the login's way: every BOUND file, every `sparse-required.txt` file and every `nd-unfolding/*.py` is in it, and it stays sparse (5 tests) |
 | `verify_ll5d_class.py` | the class verdict (`ensemble-ll5d-class/1`) of a production PW of set `validation` or `rerun`, read from its committed fetch: the gates `validation_pass` and `rerun_class_pass` bind it |
-| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256; each `--supplement` arm; set new's argv check (36 tests) |
+| `test_verify_ll5d_class.py` | a fake RS5 PW fetched by the REAL `ll5d_fetch.sh`, verified, and the verdict accepted by the REAL `validation_gate` with its purge check; each failure and refusal; a log cannot forge a record, even under the real file's sha256; each `--supplement` arm; set new's argv check (37 tests) |
 | `mutants_verify.py`, `mutants-verify.txt` | mutants of the verifier, run on a copy |
 | `mutants_debug.py`, `mutants-debug.txt` | mutants of the debug pass and its gates, run on a copy |
 | `mutants_scripts.py`, `mutants-scripts.txt` | mutants of the shell side and the reference fetcher, run on a copy |
@@ -505,8 +505,11 @@ both fetches. It does not block the supplement GO; it blocks declaring set new P
   launches, from `step_cmd` and `run_pilot.launch` with Popen stubbed. There are 15 RED cases on one row, a row
   naming another member, census and fix-validation refusals, and a set-new supplement that passes on its own PW and
   fails when its rows name the main PW, or when its first record has no census. Every new case FAILS on the
-  verifier at main `bd871069` (21 failures, 1 error). Mutants: `mutants_verify.py` adds 21 `A-*` mutants and
-  re-anchors `V-sup-records-on-main-plan`.
+  verifier at main `bd871069` (21 failures, 1 error). Mutants: `mutants_verify.py` adds 25 `A-*` mutants (114 in all) and
+  re-anchors `V-sup-records-on-main-plan`. Results: the VM campaign at fbfabc60 (21 `A-*`, 110 mutants), BASELINE PASS,
+  killed 110 of 110 (`mutants-verify-argv-fbfabc60.txt`). The delta at 721b8b08 (the 4 `A-*` added after read 1 plus
+  the re-anchored `A-code-first-unbound`), BASELINE PASS, killed 5 of 5 (`mutants-verify-argv-delta-721b8b08.txt`).
+  `A-fixv-from-plan-copy` (the BLOCKER-1 revert) is also killed by the stale-copy RED subtest alone, checked on a copy.
 - **Argv read 1 (codex-school gpt-6.2-sol high, via outside_read.sh, `read-argv1/`), at fbfabc60: VERDICT FAIL.**
   The packet withheld make_launch_tables.py and run_pilot.py whole (the P01 filter; director option (1)), with their
   argv forms stated as premises. Dispositions:
@@ -524,9 +527,9 @@ both fetches. It does not block the supplement GO; it blocks declaring set new P
      source.
   5. MINOR, confirmation of the main path: no action.
   6. MINOR, coverage: added a supplement whose census sha and fix validation differ from the main fetch's (PASS).
-     The reader expected no A-* survivor. The campaign at fbfabc60 (VM argv-mut-2) predates these fixes; the delta's
-     mutants (A-code-pre-unbound, A-extra-attempts-ok, A-sup-main-preflight, re-anchored A-code-first-unbound) run
-     after it.
+     The reader expected no A-* survivor: none survived (110 of 110 at fbfabc60; the delta's A-code-pre-unbound,
+     A-extra-attempts-ok, A-sup-main-preflight, A-fixv-from-plan-copy and re-anchored A-code-first-unbound, 5 of 5
+     at 721b8b08).
   7. MINOR, sets validation/rerun now read sbatch: **fixed.** Only set new reads sbatch_ll5d.sh and hashes code. The
      module-level driver import stays: the driver sits beside the verifier in the package.
 
