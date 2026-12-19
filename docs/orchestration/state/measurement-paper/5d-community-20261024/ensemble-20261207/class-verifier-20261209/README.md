@@ -777,6 +777,8 @@ DIR-OK-F0-CONSUMER-MUTRUNNER, at 8d7729db): baseline PASS, 59/60 killed. G54 (a 
 check) survived: the twin members of `test_a_c_gate_failure_still_enters_the_one_run_check` shared their product and
 side bytes, so the manifest-digest scan paired them without the identity scan. The twin is now a rerun (another
 slurm_job, another side file, the same product identity), and the test asserts that no file digest is shared.
+Run 18 (`mutants-class-verify-run18.txt`, f0g-mut-4, FLEET, 2026-12-19, the same runner at 3beb839a): baseline
+PASS, 60/60 killed.
 
 **Read 1 (outside, codex-school gpt-6.2-sol high, 2026-12-19; record `read-f0-1/`).** NOT-READY: BLOCKER, the
 consumer required the BIND block directly before GATE-RESULT, but the gate prints MEMBER, FAILED and VERDICT lines
