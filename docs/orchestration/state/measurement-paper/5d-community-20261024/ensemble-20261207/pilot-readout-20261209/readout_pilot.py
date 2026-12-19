@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from datetime import datetime, timezone
@@ -498,6 +499,24 @@ def flat_lines(out: dict) -> list[str]:
     return lines
 
 
+def publish_report(dest: Path, text: str) -> None:
+    """Write `text` to `dest` all at once or not at all (KNOWN_ISSUES row 160, the row-159 D01 shape): write and close
+    a fresh temp file beside `dest`, then os.link it to `dest`, which refuses an existing `dest` as open(..., "x") did.
+    The temp file is removed in every case, so a failed write, close or link leaves no partial readout behind."""
+    dest = Path(dest)
+    tmp = dest.with_name(f".{dest.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    try:
+        with os.fdopen(fd, "w") as fh:
+            fh.write(text)
+        os.link(tmp, dest)
+    finally:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--fetch", type=Path, required=True)
@@ -511,8 +530,11 @@ def main(argv=None) -> int:
     except (Refused, OSError, ValueError, KeyError) as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2
-    with open(a.out, "x") as fh:
-        fh.write(json.dumps(out, indent=1, sort_keys=True, default=str) + "\n")
+    try:
+        publish_report(a.out, json.dumps(out, indent=1, sort_keys=True, default=str) + "\n")
+    except OSError as exc:
+        print(f"REFUSED: cannot write --out {a.out}: {exc}", file=sys.stderr)
+        return 2
     print("\n".join(flat_lines(out)))
     return {"PASS": 0, "FAIL": 3, "INCOMPLETE": 4}[out["verdict"]["pilot"]]
 
