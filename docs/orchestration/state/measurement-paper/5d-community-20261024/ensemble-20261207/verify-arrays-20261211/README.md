@@ -35,7 +35,7 @@ GB, which hashes well inside 30 min. The login refuses if 0.5 node-h is more tha
 
 | file | role |
 |---|---|
-| `connect_verify.sh` | laptop launcher: one attached connect to saul per call (modes `verify`, `second-reader`, `ll5d-rerun`, `fetch`, each with `--check-only`) |
+| `connect_verify.sh` | laptop launcher: one attached connect to saul per call (modes `verify`, `second-reader`, `ll5d-rerun`, `latredump`, `f0`, `fetch`, each with `--check-only`) |
 | `login_verify.sh` | sent as `bash -s <M'> verify <class> <PW name>`: gates, a new VDIR, a fresh clone at M', one sbatch |
 | `sbatch_verify.sh` | the job: re-checks the clone and the bound blobs, clears `PYTHON*`, runs the guard with root_6_28's python 3.11 |
 | `verify_guard.py` | runs class_manifest then the verifier, in-process, under a write-confining audit hook, with a census before and after |
@@ -989,10 +989,79 @@ tier3's GAP (a done marker not tied to its own directory's run.json and SHA256SU
 `products["run.json"]` and `sha256sums_sha256` must equal that directory's pins. tier3's expected-failure test for
 it now passes as a plain test.
 
+## The f0 mode (F0 rows 1-4, scoped; DIR-RULING-F0-VERDICT-SCOPE-1219; fs4-readout, 2026-12-19)
+
+**What and why.**
+- The F0 class verdict CONSUMES eav139's pre-verdict gate result, bound by its receipt's digest and per-member digests.
+  It does not re-derive that result (the director's ruling 2, 2026-12-19). The gate covers rows 1-4, 222 of the
+  release class's 8,545 members. So the verdict is scoped: SCOPED_PASS or SCOPED_INCOMPLETE for "rows 1-4 (222 of
+  8,545)", never a verdict on the F0 class and never a bare PASS.
+- The director's launch ruling: it launches from this package's login, as a new `f0` mode because the argv differs.
+  It uses the same NERSC path and verify_guard as the arrays-a and LL5D verdicts.
+- The callee is `../f0-class-verify-20261219/verify_f0_class.py` (its README and docstring). It builds the class
+  manifest and input table from the PW's `out-gpu-<m>/` layout and runs the consumer
+  `../class-verifier-20261209/class_verify_f0.py` in `--scope rows`. Both files join the bound set
+  (`fill_verify_pins.py`: 13 files), so every mode refuses a clone where either is missing or has drifted.
+
+**The chain.**
+- connect: `connect_verify.sh <sha> <token> f0 <M'> <PW name> <gate dir> <gate sha256> [--check-only]`. Fetch also
+  accepts an `eav139-f0-submit-<UTC>` PW name. For an F0 VDIR it prints `out/f0/{f0-class.json, class-verify.json,
+  class-manifest.tsv, class-inputs.tsv}`.
+- login: `bash -s <M'> f0 f0 <PW name> <gate dir> <gate sha256>`.
+- job: `sbatch_verify.sh <PW> <M'> f0 <VDIR> f0 <gate dir> <gate sha256>`.
+- guard: `verify_guard.py --pw PW --class f0 --vdir VDIR --mode f0 --gate-dir <gate dir> --expect-gate-sha256 <sha>`.
+- `<gate dir>` is `preverdict-run-<YYYYMMDD>`. `<gate sha256>` is the sha256 of the committed receipt
+  `../f0-20261213/gates/<gate dir>/out.txt` at M', named in the GO.
+
+**The login's changes** (the other gates are as in verify mode):
+- The class must be `f0`. The PW is `$P/eav139-f0-submit-<UTC>` (login_f0.sh step 4). The gate dir and sha are
+  checked for form.
+- The PW's jobs are the lines of its plain, single-link `jobids.txt`, each `<id> eav139_f0p_<name>` with each id
+  once. sacct must give exactly one bare row per listed job, under its listed name, in an ended state (any end:
+  the gate, not the login, judges the members). No `*.jobid` files are read, and there is no arrays-a preflight.
+- The job is `ensvrfy_f0`, and SUBMITTED reads `SUBMITTED f0=<id> …`.
+
+**The guard** (verify_guard.py's docstring, "--mode f0"):
+- Only this mode takes an `eav139-f0-submit-<UTC>` PW, and this mode takes no other kind. `--gate-dir` and
+  `--expect-gate-sha256` come together and only with `--mode f0 --class f0`. No git setup is done.
+- The lock, the census, the hook, the atomic guard.json and the exit rules are those of ll5d-rerun mode.
+- The callee runs in process with a fixed argv: `--pw PW --gate-dir D --expect-gate-sha256 SHA --out VDIR/out/f0`.
+  The release verifier, the consumer and the callee are loaded inside the load window.
+- After the second census, `out/f0/f0-class.json` is read once (O_NOFOLLOW) and must be the record of that argv:
+  - its bytes are the ones the callee wrote in this process (its `WRITTEN`);
+  - schema `ensemble-f0-class/1` and mode `f0-gate-rows`;
+  - a verdict that is the token for the return code (SCOPED_PASS with 0, SCOPED_INCOMPLETE with 3), and an equal
+    `consumer_rc`;
+  - this PW's name, the GO's gate sha256 and the receipt's exact repo path (`…/f0-20261213/gates/<gate dir>/out.txt`);
+  - the callee's own SCOPE_LIMIT and a "rows …" claim;
+  - the manifest, inputs and report sha256 re-hashed from `out/f0/`.
+- guard.json (`verify-arrays-guard-f0/1`) and the summary line say SCOPED_PASS on exit 0 and NOT PASS otherwise.
+  Exit 3 is SCOPED_INCOMPLETE. 2 is a refusal, an exception or an invalid record. 4 and 5 are as in verify mode.
+
+**Review.** ibu-chi read the guard diff at 0d8877b7 (2026-12-19) and found NO DEFECTS. Its 15 one-line mutants found
+four test gaps, all now closed by tests:
+- another mode given one f0 argument;
+- the guard's own gate-sha check;
+- `consumer_rc` disagreeing with the verdict;
+- a bool return code.
+Its optional tightening is taken too: the gate path is matched exactly, not by suffix.
+
+**Account.** As in verify mode: one GPU node of m3246_g, QOS debug, TL 00:30:00, 0.5 node-h at most.
+
+**Open before a GO.**
+- The verify connect GO comes after the second F0 fetch AND eav139's final gate sha (the director, 2026-12-19). The
+  receipt must be a verdict=PASS gate run. The committed rev-3 receipt is a FAIL, which the consumer refuses at G1.
+- Not measured: the F0 PW's entry count (the deploy clone plus at least seven files per member for 222 members) and the
+  bytes the release checks hash (products and sides of 222 members). The 0.5 node-h cap rests on the universes basis.
+- The login's f0-mode sha and diff go to the director before any run, and the guard f0 mutants need a director OK
+  by runner sha before they run.
+
 ## Tests
 
 eav139 writes the tests and mutants (fixture PW, a planted write for each hook event, an out-of-process census
 change, a debug PW, an argv mismatch, and the script gates, as in arrays-a). They land as commits on this branch.
+The f0 mode's are fs4-readout's: `tests/test_verify_guard_f0.py` (the guard: stub cases and the real chain end to end)
+and `tests/test_scripts_f0.py` (the login, sbatch, connect and fetch f0 code, cut from the shipped scripts).
 
 ## D01: the mutant runners' fleet-power mirror and baseline census (tier3-design, 2026-12-15)
 

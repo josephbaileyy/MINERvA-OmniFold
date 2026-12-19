@@ -30,6 +30,7 @@ PWN = "eav139-f0-submit-20261219T010203Z"
 VD = "verify-20261219T170000Z"
 GATE_DIR = "preverdict-run-20261219"
 GATE_SHA = "cd" * 32
+GATES_REL = (ENS_REAL / "f0-20261213" / "gates").relative_to(REPO_REAL).as_posix()   # the callee's F0/gates
 
 STUB_F0 = r'''
 import hashlib, importlib.util, json, os, sys
@@ -60,7 +61,9 @@ def main(argv=None):
     rec = {"schema": "ensemble-f0-class/1", "mode": "f0-gate-rows", "pw": Path(val("--pw")).name,
            "verdict": PLAN.get("verdict", {0: "SCOPED_PASS", 3: "SCOPED_INCOMPLETE"}.get(rc, "x")),
            "consumer_rc": rc, "claim": "rows 1-4 (222 of 8,545)", "scope_limit": SCOPE_LIMIT,
-           "gate": {"path": f"x/gates/{val('--gate-dir')}/out.txt", "sha256": val("--expect-gate-sha256")}}
+           "gate": {"path": (Path(__file__).resolve().parent.parent / "f0-20261213" / "gates" / val("--gate-dir") /
+                             "out.txt").relative_to(Path(__file__).resolve().parents[7]).as_posix(),
+                    "sha256": val("--expect-gate-sha256")}}
     for name, key in (("class-manifest.tsv", "manifest_sha256"), ("class-inputs.tsv", "inputs_sha256"),
                       ("class-verify.json", "report_sha256")):
         b = f"{name}\n".encode()
@@ -140,15 +143,21 @@ class StubCallee(Sandbox):
     def test_a_record_that_disagrees_or_is_not_this_run_s_is_exit_2(self):
         cases = [({"rc": 0, "verdict": "PASS"}, "disagrees"), ({"rc": 3, "verdict": "SCOPED_PASS"}, "disagrees"),
                  ({"report": {"pw": "eav139-f0-submit-20261219T000000Z"}}, "not this run's"),
-                 ({"report": {"gate": {"path": "x/gates/preverdict-run-20261218/out.txt", "sha256": GATE_SHA}}},
+                 ({"report": {"gate": {"path": f"{GATES_REL}/preverdict-run-20261218/out.txt", "sha256": GATE_SHA}}},
                   "not this run's"),
+                 ({"report": {"gate": {"path": f"x/gates/{GATE_DIR}/out.txt", "sha256": GATE_SHA}}},
+                  "not this run's"),                  # the right directory under another package's gates/
+                 ({"report": {"gate": {"path": f"{GATES_REL}/{GATE_DIR}/out.txt", "sha256": "0" * 64}}},
+                  "not this run's"),                  # the guard's own gate-sha check (ibu-chi M4)
+                 ({"report": {"consumer_rc": 3}}, "disagrees"),            # verdict == token, consumer_rc not (M7)
+                 ({"rc": False}, "disagrees"),        # a bool is not a return code (M6)
                  ({"report": {"claim": "the F0 class"}}, "not a rows claim"),
                  ({"report": {"manifest_sha256": "0" * 64}}, "manifest_sha256"),
                  ({"report": {"scope_limit": "SCOPE: another"}}, "scope_limit"), ({"no_written": True}, "WRITTEN")]
         for i, (plan, needle) in enumerate(cases):
             with self.subTest(plan=plan):
                 unlock(self.pw)
-                self.make_vdir(f"verify-20261219T17010{i}Z")
+                self.make_vdir(f"verify-20261219T1701{i:02d}Z")
                 rc = self.go(plan)
                 self.assertIn(rc, (2, 3), self.se)
                 self.assertFalse(self.rec["f0_class_json"])
@@ -174,6 +183,11 @@ class StubCallee(Sandbox):
         for over in bad:
             with self.subTest(over=over):
                 self.assertEqual(self.go(argv=self.argv(**over)), 2, self.se)
+                self.assertFalse(self.out.exists())
+        for over in ({"--mode": "verify", "--expect-gate-sha256": None}, {"--mode": "verify", "--gate-dir": None}):
+            with self.subTest(over=over):              # another mode given ONE f0 argument: main()'s STOP (ibu-chi M15)
+                self.assertEqual(self.go(argv=self.argv(**over)), 2, self.se)
+                self.assertIn("no other mode takes either", self.se)
                 self.assertFalse(self.out.exists())
 
     def test_only_mode_f0_takes_an_f0_pw_and_it_takes_only_one(self):

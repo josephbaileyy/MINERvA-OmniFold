@@ -112,9 +112,9 @@ Their changes, in order:
 - After the second census, f0-class.json is read once (O_NOFOLLOW) and must be the bytes the callee wrote in this
   process (its WRITTEN) and the record of THAT argv: schema ensemble-f0-class/1, mode f0-gate-rows, a verdict of
   SCOPED_PASS (return code 0) or SCOPED_INCOMPLETE (3) equal to its consumer_rc, this PW's name, the GO's gate sha256
-  and gate directory, the callee's own SCOPE_LIMIT, a "rows ..." claim, and the manifest, inputs and report sha256
-  re-hashing from out/f0/. guard.json (schema verify-arrays-guard-f0/1) records the argv, the return code and the
-  sha256 of f0-class.json.
+  and the gate receipt's exact repo path (f0-20261213/gates/<the GO's gate dir>/out.txt), the callee's own
+  SCOPE_LIMIT, a "rows ..." claim, and the manifest, inputs and report sha256 re-hashing from out/f0/. guard.json
+  (schema verify-arrays-guard-f0/1) records the argv, the return code and the sha256 of f0-class.json.
 - Exit codes are ll5d-rerun's. guard.json's ``verdict`` and the printed summary's ``guard`` say ``SCOPED_PASS`` on
   exit 0, never a bare PASS (the scope is rows 1-4, 222 of 8,545, never the F0 class).
 
@@ -980,6 +980,13 @@ def ll5d_problem(root: Path, pw: Path, a, rc) -> tuple:
     return None, hashlib.sha256(raw).hexdigest()
 
 
+def f0_gates_rel() -> str:
+    """verify_f0_class's F0/gates relative to its REPO (ENS is five levels below the repository root). A function, not
+    a constant: the guard must still import from a shallow root (ShallowImport), where the lookup fails inside
+    f0_problem's try and is recorded as a problem."""
+    return (ENS / "f0-20261213" / "gates").relative_to(ENS.parents[5]).as_posix()
+
+
 def f0_problem(root: Path, pw: Path, a, rc) -> tuple:
     """(None, sha256 of f0-class.json) when out/f0 holds the record of this run's argv; else (why not, None). Never
     raises. Its verdict is a scoped token, SCOPED_PASS only with return code 0 (DIR-RULING-F0-VERDICT-SCOPE-1219)."""
@@ -998,7 +1005,7 @@ def f0_problem(root: Path, pw: Path, a, rc) -> tuple:
         gate = rec.get("gate")
         if rec.get("pw") != pw.name or not isinstance(gate, dict) or \
                 gate.get("sha256") != a.expect_gate_sha256 or \
-                not str(gate.get("path", "")).endswith(f"/gates/{a.gate_dir}/out.txt"):
+                gate.get("path") != f"{f0_gates_rel()}/{a.gate_dir}/out.txt":
             return "its PW or gate receipt is not this run's", None
         if not (F0_SCOPE and isinstance(F0_SCOPE[0], str) and F0_SCOPE[0] and rec.get("scope_limit") == F0_SCOPE[0]):
             return "its scope_limit is not the callee's SCOPE_LIMIT", None
