@@ -118,6 +118,55 @@ lock nor the census covers it, and the hook covers it only at the Python level. 
 code. The census is taken after the lock, so its ctime baseline includes the lock's own chmods. The job's version
 probe (`sbatch_verify.sh`) runs with `-S` and imports nothing, from inside VDIR, before the guard.
 
+### The roster-keyed 139 classes: one admitted git launch (DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218)
+
+universes139, setA139, laterals139, periods139 and seeds139 are reference-free and roster-keyed, so the release verifier refuses
+their rows. Their verifier is fs4-readout's `class_verify_roster139.py --kind A` (bound; it imports the bound
+`ensemble_class_verify.py` and `ensemble_common.py`). `class_manifest_arrays_a.py` prints its argv; the guard rebuilds
+that argv from its own read of the preflight's table and calls it in-process. Its C-PINS check runs
+`git ls-files -s -z -- <roster>`, which the guard's hook would refuse, so the director ruled (A) with three additions:
+- exactly ONE `subprocess.Popen` is admitted: read_tracked's argv, computed by the guard, executable `git`, no cwd or
+  env, only while the verifier's main runs; any other launch, a second one, exec, spawn or fork is refused (exit 4);
+- git is pinned before the hook (`shutil.which`, resolved, recorded); PATH is set to its directory and the admitted
+  launch must find the same binary; GIT_OPTIONAL_LOCKS=0, GIT_CONFIG_NOSYSTEM=1, GIT_CONFIG_GLOBAL=/dev/null; a clone
+  whose `.git/config` sets core.fsmonitor, core.hooksPath, an alias or an include refuses (exit 2) before any callee;
+- the clone's `.git/index` (sha256, mtime_ns) and the names in `.git` are snapshotted before the callees and compared
+  after: a change is a STOP (exit 5);
+- the child's rc and output byte counts are recorded in guard.json (`git_launch.runs`), through a recording proxy for
+  the verifier module's `subprocess` (no verifier byte changes); a nonzero rc is the verifier's refusal (exit 2).
+A roster not in the checkout (setA139 at M) makes the hook print a `VERIFIER: ... waits` line, which the guard refuses.
+Reads r139-1 and r139-2 (codex-school, 2026-12-18) hardened this:
+- the permit opens only while the verifier's main runs (never while the callees load, never from class_manifest); the
+  first attempt closes it before any lookup, and a concurrent second attempt is refused as well (read r139-2); a PASS
+  needs exactly one admitted launch and one recorded run;
+- the argv must be plain `str` objects; a callee may not add an audit hook (`sys.addaudithook` is refused);
+- an inherited `GIT_*` variable refuses before any callee unless it holds the guard's own value (the login exports
+  `GIT_CONFIG_NOSYSTEM=1` and `GIT_CONFIG_GLOBAL=/dev/null` for its clone, and sbatch passes them on; read r139-2), at
+  the launch the `GIT_*` variables must be exactly the guard's three, and a callee's `os.putenv`/`os.unsetenv` of a
+  `GIT_*` variable or PATH is refused (the child inherits the native environment);
+- the config check refuses a byte-order mark, any `worktree` key, a section header that shares its line (git reads
+  a header right after another's `]`; read r139-3), and a `commondir` or `config.worktree` file, whose names the
+  launch itself checks again;
+- the snapshot adds `.git/config` and `.git/HEAD`, and reads each file's stat and bytes from one non-blocking,
+  no-follow descriptor; it is taken first, and the config scan reads the bytes it hashed (a change between them
+  refuses) and the names it listed;
+- the guard's pin reader refuses symlinked or non-regular preflight/table files, a non-object table, non-string
+  digests, and empty or `.` path segments, as the hook does; the hook checks the pins before writing either manifest.
+Residuals (not closed by this rev, stated so a reader does not assume them): CPython's `_posixsubprocess.fork_exec`
+raises no audit event of its own, so a callee calling it directly would launch without the permit (true of every
+mode; the callees are bound bytes, and neither calls it); the audit event does not expose `preexec_fn`; the pinned
+git binary could be replaced at its path between the pin and the exec (a write to its directory, which may be any
+absolute PATH directory, a writable one included); a change to `os.environ`'s PATH alone that still resolves the same
+git is accepted (the child's native PATH is unchanged, and the executable is the pinned one); the
+snapshot sees persistent changes to the index, config, HEAD and `.git` names, not other refs or the work tree; the
+manifest rollback is best effort (a failed unlink can leave a file, and the run is then a NOT PASS; a kill between
+the two creates can leave a file with no guard verdict at all; the hook's docstrings word the cleanup as
+unconditional, and it is best effort as stated here); C code could change the native environment. The
+login's `SUPPORTED` list still names only universes and seeds: adding a roster-keyed class there is its own rollout
+step, after its table and landing.
+Real input: `real-input-roster139-20261218/` (check_free on committed 139 records, record code identical to M).
+The verify deploy must be a commit holding these files (never M 68273e62, whose two verifier files differ).
+
 ## Gates before the one sbatch (`login_verify.sh`)
 
 1. The arguments are checked, and the class must be in the login's `SUPPORTED` list. `ENS_DRY_RUN`, Slurm input

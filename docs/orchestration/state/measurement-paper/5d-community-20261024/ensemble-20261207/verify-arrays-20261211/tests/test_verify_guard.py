@@ -15,6 +15,7 @@ arrays-a's own test helpers.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -269,9 +270,10 @@ def writable(p):
 
 
 def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120, during=None, closed=False,
-              argv=None):
+              argv=None, path="/usr/bin:/bin", extra_env=None):
     """closed: stdout and stderr are the write end of a pipe whose read end is already closed (every write EPIPEs)"""
-    env = {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp")}
+    env = {"PATH": path, "HOME": os.environ.get("HOME", "/tmp")}
+    env.update(extra_env or {})
     if env_plan:
         env["VG_PLAN"] = str(env_plan)
     out = err = subprocess.PIPE
@@ -289,10 +291,60 @@ def run_guard(guard, pw, vdir, env_plan=None, cls=CLS, pass_fds=(), timeout=120,
     if during:
         t = threading.Thread(target=during, daemon=True)
         t.start()
-    so, se = p.communicate(timeout=timeout)
+    try:
+        so, se = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        p.kill()                                       # a stalled guard leaves no orphan behind the failed case
+        try:
+            p.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            pass
+        raise
     if t:
         t.join(timeout=30)
     return p.returncode, so, se
+
+
+
+STUB_CM_REAL_WRITE = STUB_COMMON + r'''
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location("cm_real", PLAN["real_cm"])
+CM = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(CM)
+
+def main(argv=None):
+    a = dict(zip(argv[::2], argv[1::2]))
+    out = Path(a["--out"])
+    try:                                   # the real write_pair; its second file cannot be created
+        CM.write_pair(((out / "class-manifest.tsv", "# m"), (out / "no-such-dir" / "class-repeats.tsv", "# r")))
+    except OSError as exc:
+        print(f"STOP: {exc}", file=sys.stderr)
+        return 2
+    return 0
+'''
+
+
+SHALLOW_IMPORT = r"""
+import sys, types
+src = open(sys.argv[1], encoding="utf-8").read()
+fake = sys.argv[2]
+m = types.ModuleType("shallow")
+m.__file__ = fake
+sys.modules["shallow"] = m
+exec(compile(src, fake, "exec"), m.__dict__)
+try:
+    getattr(m, sys.argv[3])()
+except m.Refused as exc:
+    print("REFUSED:", exc)
+"""
+
+
+def shallow_import(src: Path, fake: str, root_fn: str) -> subprocess.CompletedProcess:
+    """Import a module's bytes as if it sat at a shallow path (fewer parents than its checkout-root lookup needs), in
+    a fresh interpreter, then call its root function: the import must succeed whatever TMPDIR's depth, and the
+    lookup must refuse rather than raise IndexError."""
+    return subprocess.run([sys.executable, "-I", "-B", "-c", SHALLOW_IMPORT, str(src), fake, root_fn],
+                          capture_output=True, text=True)
 
 
 class Sandbox(unittest.TestCase):
@@ -365,6 +417,18 @@ class Sandbox(unittest.TestCase):
         self.assertFalse((self.out / f"done-{op}").exists(), f"{op} completed")
 
     # ------------------------------------------------------------------------------------------ the clean path
+    def test_the_real_manifest_cleanup_runs_under_the_guard(self):
+        # KI 159 / D01 (director 2026-12-18): class_manifest_arrays_a runs UNDER this guard, so its no-partial cleanup
+        # must be "x" + unlink (the guard admits a removal in out/), never os.link (refused outright)
+        (self.guard.parent.parent / "arrays-a-20261210" / "class_manifest_arrays_a.py").write_text(STUB_CM_REAL_WRITE)
+        plan = self.plan(real_cm=str(ENS / "arrays-a-20261210" / "class_manifest_arrays_a.py"))
+        rc, so, se = run_guard(self.guard, self.pw, self.vdir, plan)
+        rec = json.loads((self.out / "guard.json").read_text())
+        self.assertEqual(rec["class_manifest_rc"], 2, so + se)
+        self.assertEqual(rec["blocked"], [], "the cleanup's unlink was blocked")
+        self.assertFalse((self.out / "class-manifest.tsv").exists(), "the first manifest was left behind")
+        self.assertEqual(rc, 2, so + se)
+
     def test_a_clean_run_passes_and_records_everything(self):
         self.assertEqual(self.go(), 0, self.so + self.se)
         r = self.rec
@@ -1131,6 +1195,710 @@ class RealLatredump(unittest.TestCase):
                 self.assertEqual(before, after)
             finally:
                 unlock(pw)
+
+
+# ------------------------------------------------------------------------------------------------ roster-139 classes
+ENS_REL = Path("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207")
+ROSTER_REL = (ENS_REL / "arrays-a-20261210/tables/rosters/laterals-139.tsv").as_posix()
+
+STUB_RCM = STUB_COMMON + r'''
+import hashlib, shlex
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+RVER = HERE.parent / "class-verifier-20261209" / "class_verify_roster139.py"
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+def main(argv=None):
+    a = dict(zip(argv[::2], argv[1::2]))
+    out, pw = Path(a["--out"]), a["--pw"]
+    pr = PLAN.get("cm", {})
+    if pr.get("launch"):                               # read_tracked's exact argv, from the HOOK (not the verifier)
+        import subprocess
+        try:
+            subprocess.run(["git", "-C", str(REPO.resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--",
+                            pr["launch"]], capture_output=True)
+        except OSError as exc:
+            print(f"hook launch: {exc}", file=sys.stderr)
+    man, rep = out / "class-manifest.tsv", out / "class-repeats.tsv"
+    for p in (man, rep):
+        with open(p, "x") as fh:
+            fh.write("# stub\n")
+    ms, rs = sha(man), sha(rep)
+    r = PLAN["roster"]
+    want = ["python3", "-I", "-B", str(RVER), "--kind", "A", "--class", r["key"], "--manifest", str(man),
+            "--expect-manifest-sha256", ms, "--root", pw, "--roster-139", str(REPO / r["rel"]),
+            "--expect-roster-sha256", r["sha256"], "--definition", "139", "--expect-input-manifest-sha256",
+            r["inputs"], "--repeats", str(rep), "--expect-repeats-sha256", rs, "--report", str(out / "class-verify.json")]
+    if "argv_edit" in pr:
+        i, v = pr["argv_edit"]
+        want[i] = v
+    print(json.dumps({"members": 1, "witnesses": 1, "manifest": f"{man}:{ms}", "repeats": f"{rep}:{rs}"}))
+    print(" ".join(want) if pr.get("plain_join") else shlex.join(want))
+    return 0
+'''
+
+STUB_RVER = STUB_COMMON + r'''
+import subprocess
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[6]
+if PLAN.get("rver", {}).get("launch_at_import"):
+    try:                                               # read_tracked's exact (admitted) argv, but while loading
+        subprocess.run(["git", "-C", str(REPO.resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--",
+                        PLAN["rver"]["launch_at_import"]], capture_output=True)
+    except OSError as exc:
+        print(f"import launch: {exc}", file=sys.stderr)
+
+def _env(k, v, raw):
+    if raw:                                            # os.environ's mapping only: no os.putenv/os.unsetenv event
+        if v is None:
+            os.environ._data.pop(os.environ.encodekey(k), None)
+        else:
+            os.environ._data[os.environ.encodekey(k)] = os.environ.encodevalue(v)
+    elif v is None:
+        os.environ.pop(k, None)
+    else:
+        os.environ[k] = v
+
+def main(argv=None):
+    a = dict(zip(argv[::2], argv[1::2]))
+    out = Path(a["--report"]).parent
+    pr = PLAN.get("rver", {})
+    rel = Path(a["--roster-139"]).relative_to(REPO).as_posix()
+    note(out, "path-env", os.environ.get("PATH", ""))
+    for c in pr.get("calls", [{}]):
+        args = ["git", "-C", str(REPO.resolve()), "--literal-pathspecs", "ls-files", "-s", "-z", "--", rel]
+        if "argv_drop" in c:
+            del args[c["argv_drop"]]
+        kw = {"capture_output": True}
+        if c.get("cwd"):
+            kw["cwd"] = "/"
+        if c.get("executable"):
+            kw["executable"] = c["executable"]
+        if c.get("env"):
+            kw["env"] = dict(os.environ)
+        try:
+            if c.get("path"):
+                _env("PATH", c["path"], c.get("raw"))
+            if c.get("unset"):
+                _env(c["unset"], None, c.get("raw"))
+            for k, v in c.get("setenv", {}).items():
+                _env(k, v, c.get("raw"))
+            if c.get("putenv"):
+                k, v = c["putenv"]
+                os.putenv(*((k.encode(), v.encode()) if c.get("bytes") else (k, v)))
+            if c.get("unsetenv"):
+                os.unsetenv(c["unsetenv"])
+        except OSError as exc:
+            print(f"env change refused: {exc}", file=sys.stderr)
+        if c.get("strsub"):
+            S = type("S", (str,), {})
+            args = args[:1] + [S(x) for x in args[1:]]  # args[0] stays a plain str: only the argv type check refuses
+        if c.get("addhook"):
+            try:
+                sys.addaudithook(lambda ev, ar: None)
+            except Exception as exc:
+                print(f"addaudithook: {exc}", file=sys.stderr)
+        try:
+            r = subprocess.run(args, **kw)
+        except OSError as exc:
+            print(f"launch refused: {exc}", file=sys.stderr)
+            return 2
+        note(out, "git-out", r.stdout.decode(errors="replace"))
+        if r.returncode != 0:
+            return 2                                   # read_tracked's refusal path
+    if pr.get("pause"):
+        note(out, "ready", "1")
+        wait_for(Path(out) / "go")
+    with open(a["--report"], "x") as fh:
+        fh.write("{}\n")
+    return pr.get("rc", 0)
+'''
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t.invalid", *args],
+                          check=True, capture_output=True, env={"PATH": "/usr/bin:/bin", "HOME": "/nonexistent",
+                                                                "GIT_CONFIG_NOSYSTEM": "1"})
+
+
+class RosterSandbox(unittest.TestCase):
+    """DIR-RULING-GUARD-ONE-GIT-LAUNCH-1218 on the guard's real bytes: a roster-keyed class (laterals139) in a sandbox
+    CLONE (a real `git init` whose root is the guard's ENS.parents[5]), with stub callees. The roster verifier stub
+    makes read_tracked's exact call; plan keys vary it."""
+    CLS, KEY = "laterals139", "laterals"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.t = Path(self.tmp.name).resolve()
+        self.repo = self.t / "repo"
+        ens = self.repo / ENS_REL
+        for d in ("verify-arrays-20261211", "arrays-a-20261210/tables/rosters", "class-verifier-20261209"):
+            (ens / d).mkdir(parents=True)
+        self.guard = ens / "verify-arrays-20261211" / "verify_guard.py"
+        self.guard.write_bytes(GUARD.read_bytes())
+        (ens / "arrays-a-20261210" / "class_manifest_arrays_a.py").write_text(STUB_RCM)
+        (ens / "class-verifier-20261209" / "class_verify_roster139.py").write_text(STUB_RVER)
+        (ens / "class-verifier-20261209" / "ensemble_class_verify.py").write_text(STUB_VER)
+        roster = self.repo / ROSTER_REL
+        roster.write_bytes(b"# ensemble-roster/1\nstub\n")
+        git(self.repo, "init", "-q")
+        git(self.repo, "add", ROSTER_REL)
+        git(self.repo, "commit", "-q", "-m", "roster")
+        self.pw = self.t / f"ensemble-arraysa-{self.CLS}-20261211T010000Z"
+        (self.pw / "main" / "task-0").mkdir(parents=True)
+        (self.pw / "main" / "task-0" / "x.npz").write_bytes(b"X")
+        self.table = {"class": self.CLS, "definition": {"def": "139"},
+                      "roster": {"path": ROSTER_REL, "sha256": sha256b(roster.read_bytes())},
+                      "input_manifest": {"path": "inputs-139.json", "sha256": sha256b(b"inputs")}}
+        self.write_table()
+        self.vdir = self.pw / "verify-20261211T020000Z"
+        self.vdir.mkdir()
+        self.out = self.vdir / "out"
+        self.plan_path = self.t / "plan.json"
+
+    def write_table(self):
+        traw = json.dumps(self.table).encode()
+        (self.t / "table.json").write_bytes(traw)
+        (self.pw / "preflight").mkdir(exist_ok=True)
+        (self.pw / "preflight" / "preflight.json").write_text(json.dumps(
+            {"pass": "preflight", "pass_all": True, "class": self.CLS,
+             "table": {"path": str(self.t / "table.json"), "sha256": sha256b(traw)}}))
+
+    def tearDown(self):
+        unlock(self.t)
+        self.tmp.cleanup()
+
+    def go(self, during=None, **kw):
+        doc = {"product": str(self.pw / "main" / "task-0" / "x.npz"), "product_npy": "/nonexistent.npy",
+               "out": str(self.out), "pw": str(self.pw),
+               "roster": {"rel": ROSTER_REL, "sha256": self.table["roster"].get("sha256"),
+                          "inputs": self.table["input_manifest"].get("sha256"), "key": self.KEY}}
+        path = kw.pop("path", "/usr/bin:/bin")
+        extra_env, timeout = kw.pop("extra_env", None), kw.pop("timeout", 120)
+        doc.update(kw)
+        self.plan_path.write_text(json.dumps(doc))
+        self.rc, self.so, self.se = run_guard(self.guard, self.pw, self.vdir, self.plan_path, cls=self.CLS,
+                                              during=during, path=path, extra_env=extra_env, timeout=timeout)
+        gj = self.out / "guard.json"
+        self.rec = json.loads(gj.read_text()) if gj.is_file() else None
+        return self.rc
+
+    def test_the_one_git_launch_is_admitted_and_recorded(self):
+        self.assertEqual(self.go(), 0, self.so + self.se)
+        g = self.rec["git_launch"]
+        self.assertEqual(g["git"], os.path.realpath("/usr/bin/git"))
+        self.assertEqual(g["argv"], ["git", "-C", str(self.repo), "--literal-pathspecs", "ls-files", "-s", "-z", "--",
+                                     ROSTER_REL])
+        self.assertEqual(len(g["admitted"]), 1, g)
+        self.assertEqual((g["attempts"], g["confirmed"]), (1, True), g)
+        self.assertEqual(g["env"], {"GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1",
+                                    "GIT_CONFIG_GLOBAL": os.devnull})
+        [run] = g["runs"]
+        out = (self.out / "git-out").read_bytes()
+        self.assertEqual((run["rc"], run["stdout_bytes"], run["stderr_bytes"]), (0, len(out), 0))
+        self.assertIn(ROSTER_REL.encode(), out)                   # the child really listed the tracked roster
+        self.assertEqual((self.out / "path-env").read_text(), os.path.dirname(g["git_found"]))   # one place to look
+        self.assertTrue(g["clone_unchanged"])
+        self.assertEqual(g["clone_before"], g["clone_after"])
+        self.assertEqual(self.rec["verifier"], str(self.guard.parent.parent / "class-verifier-20261209" /
+                                                   "class_verify_roster139.py"))
+        self.assertEqual((self.rec["blocked"], self.rec["exit"], self.rec["verdict"]), ([], 0, "PASS"))
+
+    def test_any_other_launch_is_refused(self):
+        fake = "@FAKE@"                                  # made inside each case's sandbox (tearDown removes it)
+        P, PUT, UNSET, HOOK = "subprocess.Popen", "os.putenv", "os.unsetenv", "sys.addaudithook"
+        cases = {  # why: (the stub's calls, the event the guard must block, the launches it admits)
+            "an argv without -z": ([{"argv_drop": 6}], P, 0),
+            "a second launch": ([{}, {}], P, 1),
+            "an explicit executable": ([{"executable": "/usr/bin/git"}], P, 0),
+            "a cwd": ([{"cwd": True}], P, 0),
+            "an env": ([{"env": True}], P, 0),
+            # read r139-2: a change through os.environ is refused at os.putenv/os.unsetenv (the launch then goes on);
+            # one in os.environ's mapping alone (no event) is refused at the launch
+            "another git first on PATH": ([{"path": f"{fake}:/usr/bin:/bin"}], PUT, 1),    # a real executable git
+            "another git first on os.environ's PATH alone": ([{"path": f"{fake}:/usr/bin:/bin", "raw": True}], P, 0),
+            "GIT_OPTIONAL_LOCKS unset": ([{"unset": "GIT_OPTIONAL_LOCKS"}], UNSET, 1),
+            "GIT_OPTIONAL_LOCKS unset in os.environ alone": ([{"unset": "GIT_OPTIONAL_LOCKS", "raw": True}], P, 0),
+            "GIT_CONFIG_GLOBAL unset in os.environ alone": ([{"unset": "GIT_CONFIG_GLOBAL", "raw": True}], P, 0),
+            "GIT_INDEX_FILE set after setup": ([{"setenv": {"GIT_INDEX_FILE": "/nonexistent/index"}}], PUT, 1),
+            "GIT_INDEX_FILE set in os.environ alone": ([{"setenv": {"GIT_INDEX_FILE": "/nonexistent/index"},
+                                                         "raw": True}], P, 0),
+            "GIT_DIR set in os.environ alone": ([{"setenv": {"GIT_DIR": "/nonexistent"}, "raw": True}], P, 0),
+            "os.putenv of PATH": ([{"putenv": ["PATH", f"{fake}:/usr/bin:/bin"]}], PUT, 1),
+            "os.putenv of GIT_DIR, bytes": ([{"putenv": ["GIT_DIR", "/nonexistent"], "bytes": True}], PUT, 1),
+            "os.unsetenv of GIT_CONFIG_GLOBAL": ([{"unsetenv": "GIT_CONFIG_GLOBAL"}], UNSET, 1),
+            "an argv of str subclasses": ([{"strsub": True}], P, 0),
+            "an audit hook added first": ([{"addhook": True}], HOOK, 1),
+        }
+        for why, (calls, want, n_admitted) in cases.items():
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                fb = self.t / "fakebin"
+                fb.mkdir()
+                (fb / "git").write_text("#!/bin/sh\nexit 0\n")
+                (fb / "git").chmod(0o755)
+                calls = json.loads(json.dumps(calls).replace(fake, str(fb)))
+                self.go(rver={"calls": calls})
+                self.assertEqual(self.rc, 4, f"{why}: {self.so}{self.se}")
+                self.assertTrue(any(b.startswith(want + " ") for b in self.rec["blocked"]), self.rec["blocked"])
+                self.assertEqual(self.rec["verdict"], "NOT PASS")
+                self.assertEqual(len(self.rec["git_launch"]["admitted"]), n_admitted, self.rec["blocked"])
+                if why == "a second launch":                  # the permit test refuses it: one attempt (read r139-3)
+                    self.assertEqual(self.rec["git_launch"]["attempts"], 1, self.rec["git_launch"])
+
+    def test_a_concurrent_second_attempt_is_refused(self):
+        # read r139-1 #10: two threads can both pass the permit test before either appends. In process, on the
+        # sandbox's guard, with an attempt list that always tests empty (both threads past the test): the second
+        # attempt is refused, so at most one launch is admitted
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vg_race_probe", self.guard)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        class PastTheTest(list):
+            def __bool__(self):
+                return False
+        argv = ["git", "-C", str(self.repo), "--literal-pathspecs", "ls-files", "-s", "-z", "--", ROSTER_REL]
+        mod.GIT_ALLOW.append({"git": os.path.realpath(shutil.which("git")), "argv": argv})
+        mod.GIT_PHASE.append(1)
+        mod.GIT_SEEN = PastTheTest()
+        with git_env_only(mod.GIT_ENV):
+            mod.hook("subprocess.Popen", ("git", argv, None, None))          # the first: admitted
+            with self.assertRaises(PermissionError):
+                mod.hook("subprocess.Popen", ("git", argv, None, None))      # the second, exactly the same: refused
+        self.assertEqual(len(mod.GIT_ADMITTED), 1)
+        self.assertTrue(mod.BLOCKED and "a concurrent launch attempt" in mod.BLOCKED[0], mod.BLOCKED)
+
+    def test_a_name_installed_after_setup_refuses_the_launch(self):
+        # read r139-3: setup lists .git's names first; a commondir created after that list is refused at the launch
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vg_late_probe", self.guard)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        argv = ["git", "-C", str(self.repo), "--literal-pathspecs", "ls-files", "-s", "-z", "--", ROSTER_REL]
+        mod.GIT_ALLOW.append({"git": os.path.realpath(shutil.which("git")), "argv": argv})
+        mod.GIT_PHASE.append(1)
+        (self.repo / ".git" / "commondir").write_text("/tmp\n")
+        with git_env_only(mod.GIT_ENV):
+            with self.assertRaises(PermissionError):
+                mod.hook("subprocess.Popen", ("git", argv, None, None))
+        self.assertEqual(mod.GIT_ADMITTED, [])
+        self.assertTrue(mod.BLOCKED and "gained ['commondir']" in mod.BLOCKED[0], mod.BLOCKED)
+
+    def test_the_child_receives_exactly_the_guards_git_environment(self):
+        # read r139-1 #10: an independent check of what git itself inherited (not the guard's record, not
+        # os.environ): a wrapper found first on PATH writes its own environment, then runs the system git
+        fb = self.t / "envbin"
+        fb.mkdir()
+        dump = self.t / "child-env"
+        (fb / "git").write_text(f'#!/bin/sh\n/usr/bin/env > "{dump}"\nexec /usr/bin/git "$@"\n')
+        (fb / "git").chmod(0o755)
+        self.assertEqual(self.go(path=f"{fb}:/usr/bin:/bin"), 0, self.so + self.se)
+        env = dict(x.split("=", 1) for x in dump.read_text().splitlines() if x.startswith(("GIT_", "PATH=")))
+        self.assertEqual(env, {"GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
+                               "PATH": str(fb)})
+
+    def test_a_callee_may_set_other_variables(self):
+        # read r139-2: only GIT_* and PATH are refused at os.putenv/os.unsetenv
+        self.assertEqual(self.go(rver={"calls": [{"setenv": {"VG_OTHER": "1"}}]}), 0, self.so + self.se)
+        self.assertEqual(self.rec["blocked"], [])
+
+    def test_a_launch_while_the_callees_load_is_refused(self):
+        # the exact admitted argv, launched at import: only the LOADING condition can refuse it (main makes no call)
+        self.go(rver={"launch_at_import": ROSTER_REL, "calls": []})
+        self.assertEqual(self.rc, 4, self.so + self.se)
+        self.assertTrue(any("subprocess.Popen" in b and "ls-files" in b for b in self.rec["blocked"]),
+                        self.rec["blocked"])
+        self.assertEqual(self.rec["git_launch"]["admitted"], [])
+
+    def test_a_launch_before_the_verifier_runs_is_refused(self):
+        # read r139-1 B1: the exact admitted argv, from class_manifest's main (after loading, before the verifier):
+        # only the verifier phase can refuse it, and the verifier's own launch then has no permit either
+        self.go(cm={"launch": ROSTER_REL}, rver={"calls": []})
+        self.assertEqual(self.rc, 4, self.so + self.se)
+        self.assertTrue(any("subprocess.Popen" in b and "ls-files" in b for b in self.rec["blocked"]),
+                        self.rec["blocked"])
+        self.assertEqual(self.rec["git_launch"]["admitted"], [])
+
+    def test_a_verifier_that_passes_without_the_launch_is_not_a_pass(self):
+        # read r139-1 B1: verifier rc 0 with no C-PINS launch (no admission, no recorded run) is exit 2
+        self.go(rver={"calls": []})
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        g = self.rec["git_launch"]
+        self.assertEqual((self.rec["verifier_rc"], g["admitted"], g["runs"], g["confirmed"]), (0, [], [], False))
+        self.assertEqual((self.rec["blocked"], self.rec["verdict"]), ([], "NOT PASS"))
+
+    def test_an_inherited_git_variable_refuses_before_any_callee(self):
+        # read r139-1 B4: GIT_INDEX_FILE could select an index holding the pinned blob; any inherited GIT_* refuses
+        # read r139-2: GIT_OPTIONAL_LOCKS, GIT_CONFIG_GLOBAL and GIT_CONFIG_NOSYSTEM at values not the guard's
+        for var in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_TRACE2_EVENT",
+                    "GIT_CONFIG_PARAMETERS", "GIT_OPTIONAL_LOCKS", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM"):
+            with self.subTest(var):
+                self.tearDown()
+                self.setUp()
+                self.plan_path.write_text(json.dumps({"out": str(self.out), "pw": str(self.pw)}))
+                rc, so, se = run_guard(self.guard, self.pw, self.vdir, self.plan_path, cls=self.CLS,
+                                       extra_env={var: {"GIT_OPTIONAL_LOCKS": "1", "GIT_CONFIG_NOSYSTEM": "0"}.get(
+                                           var, str(self.t / "x"))})
+                self.assertEqual(rc, 2, so + se)
+                self.assertIn(f"the environment already sets ['{var}']", se)
+                self.assertFalse(self.out.exists(), "a callee ran")
+
+    def test_the_logins_exported_git_variables_are_accepted(self):
+        # read r139-2 BLOCKER: login_verify.sh exports GIT_CONFIG_NOSYSTEM=1 and GIT_CONFIG_GLOBAL=/dev/null for its
+        # clone, and sbatch passes them on: at the guard's own values they are accepted
+        for env in ({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"},
+                    {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_OPTIONAL_LOCKS": "0"}):
+            with self.subTest(sorted(env)):
+                self.tearDown()
+                self.setUp()
+                self.assertEqual(self.go(extra_env=env), 0, self.so + self.se)
+                self.assertTrue(self.rec["git_launch"]["confirmed"])
+
+    def test_a_config_changed_during_setup_refuses(self):
+        # read r139-2: the config scan reads the bytes the baseline hashed. In process, on the sandbox's guard: the
+        # baseline reports another config digest, as if the file changed after it was hashed
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vg_setup_probe", self.guard)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        real = mod.clone_state
+
+        def moved():
+            s = real()
+            s["config_sha256"] = "0" * 64
+            return s
+        mod.clone_state = moved
+        with git_env_only(None):
+            with self.assertRaises(mod.Refused) as cm:
+                mod.git_setup(self.pw, self.CLS)
+        self.assertIn("the clone's .git/config changed during setup", str(cm.exception))
+
+    def test_a_fifo_in_the_clone_refuses_without_blocking(self):
+        # read r139-2: a FIFO in place of .git/index opens at once (non-blocking) and is refused
+        idx = self.repo / ".git" / "index"
+        idx.unlink()
+        os.mkfifo(idx)
+        self.go(timeout=60)
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        self.assertIn("is not a regular file", self.se)
+        self.assertFalse(self.out.exists(), "a callee ran")
+
+    def test_a_clone_config_the_guard_cannot_fully_read_refuses(self):
+        # read r139-1 M5: a BOM before an include header; worktree keys; a second config or a common dir
+        cases = {"a BOM, then [include]": (b"\xef\xbb\xbf[include]\n\tpath = /tmp/x\n", None, "byte-order mark"),
+                 "core.worktree": (b"[core]\n\tworktree = /tmp\n", None, "'worktree'"),
+                 "extensions.worktreeConfig": (b"[extensions]\n\tworktreeConfig = true\n", None, "'worktree'"),
+                 "a config.worktree file": (None, "config.worktree", "a config or common dir"),
+                 "a commondir file": (None, "commondir", "a config or common dir")}
+        for why, (cfg, name, said) in cases.items():
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                c = self.repo / ".git" / "config"
+                if cfg is not None:
+                    c.write_bytes(cfg + c.read_bytes() if cfg.startswith(b"\xef") else c.read_bytes() + cfg)
+                if name:
+                    (self.repo / ".git" / name).write_text("x\n")
+                self.go()
+                self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertIn(said, self.se)
+                self.assertFalse(self.out.exists(), "a callee ran")
+
+    def test_a_clone_config_that_can_run_code_refuses_before_any_callee(self):
+        for line in ("[core]\n\tfsmonitor = true\n", "[core]\n\thooksPath = /tmp/h\n", "[alias]\n\tls-files = !sh\n",
+                     "[include]\n\tpath = /tmp/x\n", '[includeIf "gitdir:/"]\n\tpath = /tmp/x\n',
+                     "[CORE]\n\tFSMonitor = /bin/sh\n",
+                     # read r139-3: git reads a header right after another's ']' (or a form feed) on the same line
+                     "[core] [include]\n\tpath = /tmp/x\n", '[remote "x"]\x0c[alias]\n\tls-files = !sh\n'):
+            with self.subTest(line):
+                self.tearDown()
+                self.setUp()
+                with open(self.repo / ".git" / "config", "a") as fh:
+                    fh.write(line)
+                self.go()
+                self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertIn("refused before the one git launch", self.se)
+                self.assertFalse(self.out.exists(), "a callee ran")
+
+    def test_a_changed_clone_is_a_stop(self):
+        def touch_index():
+            if wait_for_file(self.out / "ready"):
+                idx = self.repo / ".git" / "index"
+                os.utime(idx, ns=(os.lstat(idx).st_atime_ns, os.lstat(idx).st_mtime_ns + 10**9))
+            (self.out / "go").write_text("1")
+
+        def add_name():
+            if wait_for_file(self.out / "ready"):
+                (self.repo / ".git" / "planted").write_text("x")
+            (self.out / "go").write_text("1")
+        def rewrite_index_keep_mtime():
+            if wait_for_file(self.out / "ready"):
+                idx = self.repo / ".git" / "index"
+                st = os.lstat(idx)
+                idx.write_bytes(idx.read_bytes() + b"\0")
+                os.utime(idx, ns=(st.st_atime_ns, st.st_mtime_ns))
+            (self.out / "go").write_text("1")
+        def edit(name):
+            def fn():
+                if wait_for_file(self.out / "ready"):
+                    with open(self.repo / ".git" / name, "a") as fh:
+                        fh.write("\n" if name == "HEAD" else "# planted\n")
+                (self.out / "go").write_text("1")
+            return fn
+        for why, fn in (("the index mtime", touch_index), ("a new name in .git", add_name),
+                        ("the index bytes, mtime restored", rewrite_index_keep_mtime),
+                        ("the config bytes", edit("config")), ("the HEAD bytes", edit("HEAD"))):
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                self.go(rver={"pause": True}, during=fn)
+                self.assertEqual(self.rc, 5, self.so + self.se)
+                self.assertFalse(self.rec["git_launch"]["clone_unchanged"])
+                self.assertTrue(self.rec["census_unchanged"] is False)
+
+    def test_a_failing_child_is_recorded_and_refused(self):
+        (self.repo / ".git" / "index").write_bytes(b"not an index")   # git ls-files: fatal, rc 128
+        self.go()
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        [run] = self.rec["git_launch"]["runs"]
+        self.assertNotEqual(run["rc"], 0)
+        self.assertGreater(run["stderr_bytes"], 0)
+        self.assertEqual(self.rec["verifier_rc"], 2)
+        self.assertTrue(self.rec["git_launch"]["clone_unchanged"])
+
+    def test_the_argv_must_be_the_guards_own(self):
+        cases = {"another roster": {"argv_edit": [15, str(self.repo / "x.tsv")]},
+                 "another class": {"argv_edit": [7, "universes"]},
+                 "no --kind A": {"argv_edit": [5, "B"]}}
+        for why, cm in cases.items():
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                self.go(cm=cm)
+                self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertEqual(self.rec["verifier_rc"], "argv-mismatch")
+                self.assertEqual(self.rec["git_launch"]["admitted"], [])
+
+    def test_a_bad_table_refuses_before_the_hook(self):
+        path_said, def_said, sha_said = "is not a plain path", "at definition 139", "has no sha256"
+        d = "/".join(ROSTER_REL.split("/")[:-1])
+        for why, (edit, said) in {
+                "definition 135": (lambda t: t.__setitem__("definition", {"def": "135"}), def_said),
+                "a .. roster path": (lambda t: t["roster"].__setitem__("path", ROSTER_REL + "/../../x.tsv"), path_said),
+                "a ./ roster path": (lambda t: t["roster"].__setitem__("path", d + "/./" + ROSTER_REL.split("/")[-1]),
+                                     path_said),
+                "a // roster path": (lambda t: t["roster"].__setitem__("path", d + "//" + ROSTER_REL.split("/")[-1]),
+                                     path_said),
+                "another class": (lambda t: t.__setitem__("class", "periods139"), def_said),
+                "an absolute roster path": (lambda t: t["roster"].__setitem__("path", "/" + ROSTER_REL), path_said),
+                # only the path pattern refuses these two (A' at 3f76f2a2: roster-pins-rel-regex-dropped survived)
+                "a roster path outside docs/orchestration/state": (
+                    lambda t: t["roster"].__setitem__("path", "nd-unfolding/ensemble/x.tsv"), path_said),
+                "a roster path that is not a .tsv": (
+                    lambda t: t["roster"].__setitem__("path", ROSTER_REL[:-len(".tsv")] + ".txt"), path_said),
+                "a roster digest not hex": (lambda t: t["roster"].__setitem__("sha256", "r" * 64), sha_said),
+                "a roster digest as a JSON number": (lambda t: t["roster"].__setitem__("sha256", int("1" * 64)),
+                                                     sha_said),
+                "no input digest": (lambda t: t["input_manifest"].pop("sha256"), sha_said),
+                "no definition": (lambda t: t.pop("definition"), def_said)}.items():
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                edit(self.table)
+                self.write_table()
+                self.go()
+                self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertIn(said, self.se)
+                self.assertFalse(self.out.exists())
+
+    def test_a_table_that_is_not_an_object_or_is_a_symlink_refuses(self):
+        # read r139-1 MINOR 9: a hash-matching JSON list; a table reached through a symlink (the hook refuses both)
+        for why in ("a JSON list", "a symlinked table"):
+            with self.subTest(why):
+                self.tearDown()
+                self.setUp()
+                if why == "a JSON list":
+                    traw = b"[1, 2]"
+                    (self.t / "table.json").write_bytes(traw)
+                else:
+                    traw = (self.t / "table.json").read_bytes()
+                    (self.t / "real-table.json").write_bytes(traw)
+                    (self.t / "table.json").unlink()
+                    os.symlink(self.t / "real-table.json", self.t / "table.json")
+                (self.pw / "preflight" / "preflight.json").write_text(json.dumps(
+                    {"pass": "preflight", "pass_all": True, "class": self.CLS,
+                     "table": {"path": str(self.t / "table.json"), "sha256": sha256b(traw)}}))
+                self.go()
+                self.assertEqual(self.rc, 2, self.so + self.se)
+                self.assertIn("STOP", self.so + self.se)
+                self.assertNotIn("Traceback", self.se)
+                self.assertFalse(self.out.exists())
+
+    def test_a_table_not_at_the_preflights_digest_refuses(self):
+        pre = json.loads((self.pw / "preflight" / "preflight.json").read_text())
+        pre["table"]["sha256"] = "0" * 64
+        (self.pw / "preflight" / "preflight.json").write_text(json.dumps(pre))
+        self.go()
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        self.assertIn("not at its sha256", self.se)
+        self.assertFalse(self.out.exists())
+
+    def test_a_git_found_by_a_relative_path_refuses(self):
+        rel = self.t / "relbin"
+        rel.mkdir()
+        os.symlink("/usr/bin/git", rel / "git")
+        self.go(path="relbin:/usr/bin:/bin")                     # run_guard's cwd is the PW's parent, self.t
+        self.assertEqual(self.rc, 2, self.so + self.se)
+        self.assertIn("not on PATH as an absolute path", self.se)
+        self.assertFalse(self.out.exists())
+
+    def test_a_non_roster_class_still_refuses_every_launch(self):
+        """universes (a release class) gets no admission: GIT_ALLOW stays empty, and the stub's launch is refused"""
+        pw = self.t / "ensemble-arraysa-universes-20261211T010000Z"
+        (pw / "main").mkdir(parents=True)
+        vdir = pw / "verify-20261211T020000Z"
+        vdir.mkdir()
+        (self.guard.parent.parent / "arrays-a-20261210" / "class_manifest_arrays_a.py").write_text(STUB_CM)
+        (self.guard.parent.parent / "class-verifier-20261209" / "ensemble_class_verify.py").write_text(STUB_VER)
+        plan = self.t / "plan2.json"
+        plan.write_text(json.dumps({"product": str(pw / "p"), "product_npy": "/x.npy", "out": str(vdir / "out"),
+                                    "pw": str(pw), "acts": [{"op": "subprocess", "stage": "ver"}]}))
+        rc, so, se = run_guard(self.guard, pw, vdir, plan, cls="universes")
+        rec = json.loads((vdir / "out" / "guard.json").read_text())
+        self.assertEqual(rc, 4, so + se)
+        self.assertIsNone(rec["git_launch"])
+        self.assertTrue(any("subprocess.Popen" in b for b in rec["blocked"]))
+
+    def test_the_guard_and_the_hook_name_the_same_classes(self):
+        import importlib.util as ilu
+        spec = ilu.spec_from_file_location("cm_real", ENS / "arrays-a-20261210" / "class_manifest_arrays_a.py")
+        cm = ilu.module_from_spec(spec)
+        spec.loader.exec_module(cm)
+        src = GUARD.read_text()
+        start = src.index("ROSTER_CLASSES = {")
+        guard_map = eval(src[start + len("ROSTER_CLASSES = "):src.index("}", start) + 1])   # a literal dict
+        self.assertEqual(guard_map, cm.ROSTER_CLASSES)
+
+
+class RosterSandboxSpacedKey(RosterSandbox):
+    """The admitted launch again with setA139 (--class "C_stat set A"): the printed line is shlex.join, which a plain
+    join would not equal."""
+    CLS, KEY = "setA139", "C_stat set A"
+    test_any_other_launch_is_refused = test_a_launch_while_the_callees_load_is_refused = None
+    test_a_changed_clone_is_a_stop = test_a_failing_child_is_recorded_and_refused = None
+    test_a_clone_config_that_can_run_code_refuses_before_any_callee = test_the_argv_must_be_the_guards_own = None
+    test_a_bad_table_refuses_before_the_hook = test_a_non_roster_class_still_refuses_every_launch = None
+    test_a_launch_before_the_verifier_runs_is_refused = test_a_verifier_that_passes_without_the_launch_is_not_a_pass = None
+    test_an_inherited_git_variable_refuses_before_any_callee = None
+    test_a_clone_config_the_guard_cannot_fully_read_refuses = None
+    test_a_table_that_is_not_an_object_or_is_a_symlink_refuses = None
+    test_the_guard_and_the_hook_name_the_same_classes = test_a_table_not_at_the_preflights_digest_refuses = None
+    test_a_git_found_by_a_relative_path_refuses = None
+    test_a_callee_may_set_other_variables = test_the_logins_exported_git_variables_are_accepted = None
+    test_a_config_changed_during_setup_refuses = test_a_fifo_in_the_clone_refuses_without_blocking = None
+    test_a_concurrent_second_attempt_is_refused = test_the_child_receives_exactly_the_guards_git_environment = None
+    test_a_name_installed_after_setup_refuses_the_launch = None
+
+    def test_the_line_is_shell_quoted(self):
+        self.assertEqual(self.go(), 0, self.so + self.se)
+        self.assertIn("--class 'C_stat set A'", self.so)
+
+
+class RealRosterLaunch(RosterSandbox):
+    """The REAL class_verify_roster139.py, ensemble_class_verify.py and ensemble_common.py (and the real release
+    roster and laterals-139 roster), copied at their checkout paths into a sandbox clone, run under the guard: the
+    verifier's own read_tracked makes the one git launch, which the guard admits and records. The stub manifest then
+    refuses (rc 2), after the launch: this case is about the launch, not a PASS."""
+    REAL = (str(ENS_REL / "class-verifier-20261209/class_verify_roster139.py"),
+            str(ENS_REL / "class-verifier-20261209/ensemble_class_verify.py"),
+            "nd-unfolding/ensemble/ensemble_common.py",
+            "docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/"
+            "RELEASE-MANIFEST.tsv",
+            ROSTER_REL)
+
+    def setUp(self):
+        super().setUp()
+        src = ENS.parents[5]
+        for rel in self.REAL:
+            (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / rel).write_bytes((src / rel).read_bytes())
+        git(self.repo, "add", ROSTER_REL)
+        git(self.repo, "commit", "-q", "-m", "the real roster")
+        self.table["roster"]["sha256"] = sha256b((self.repo / ROSTER_REL).read_bytes())
+        self.write_table()
+
+    def test_the_real_verifier_makes_the_one_admitted_launch(self):
+        self.go()
+        g = self.rec["git_launch"]
+        self.assertEqual(len(g["admitted"]), 1, (self.rec["blocked"], self.se))
+        [run] = g["runs"]
+        self.assertEqual(run["rc"], 0)
+        self.assertGreater(run["stdout_bytes"], len(ROSTER_REL))        # the stage-0 entry of the real roster
+        self.assertEqual(self.rec["blocked"], [])
+        self.assertTrue(g["clone_unchanged"])
+        self.assertEqual(self.rec["verifier_rc"], 2)                    # the stub manifest, after the launch
+        self.assertIn("manifest", self.so + self.se)
+        self.assertEqual(self.rc, 2)
+
+    # the stub-only cases do not apply to the real verifier
+    test_the_one_git_launch_is_admitted_and_recorded = test_any_other_launch_is_refused = None
+    test_a_launch_while_the_callees_load_is_refused = test_a_changed_clone_is_a_stop = None
+    test_a_launch_before_the_verifier_runs_is_refused = test_a_verifier_that_passes_without_the_launch_is_not_a_pass = None
+    test_a_failing_child_is_recorded_and_refused = test_a_clone_config_that_can_run_code_refuses_before_any_callee = None
+    test_the_argv_must_be_the_guards_own = test_a_bad_table_refuses_before_the_hook = None
+    test_a_non_roster_class_still_refuses_every_launch = test_the_guard_and_the_hook_name_the_same_classes = None
+    test_a_callee_may_set_other_variables = test_the_logins_exported_git_variables_are_accepted = None
+    test_a_config_changed_during_setup_refuses = test_a_fifo_in_the_clone_refuses_without_blocking = None
+    test_a_concurrent_second_attempt_is_refused = test_the_child_receives_exactly_the_guards_git_environment = None
+    test_a_name_installed_after_setup_refuses_the_launch = None
+
+
+@contextlib.contextmanager
+def git_env_only(env):
+    """For an in-process guard call: the GIT_* variables exactly env (None: left as they are); afterwards only the
+    GIT_* variables and PATH are put back (read r139-3: never a cleared environment)."""
+    saved = {k: v for k, v in os.environ.items() if k.startswith("GIT_") or k == "PATH"}
+    if env is not None:
+        for k in [k for k in os.environ if k.startswith("GIT_")]:
+            del os.environ[k]
+        os.environ.update(env)
+    try:
+        yield
+    finally:
+        for k in [k for k in os.environ if (k.startswith("GIT_") or k == "PATH") and k not in saved]:
+            del os.environ[k]
+        for k, v in saved.items():
+            if os.environ.get(k) != v:
+                os.environ[k] = v
+
+
+def sha256b(b):
+    import hashlib
+    return hashlib.sha256(b).hexdigest()
+
+
+def wait_for_file(p, secs=60):
+    t0 = time.time()
+    while not os.path.lexists(p):
+        if time.time() - t0 > secs:
+            return False
+        time.sleep(0.02)
+    return True
+
+
+class ShallowImport(unittest.TestCase):
+    """ens-build / director 2026-12-18: CLONE = ENS.parents[5] at import killed the guard (IndexError: 5) in every
+    sandbox under a shallow TMPDIR (Linux /tmp). The clone root is resolved only when a roster class needs it."""
+
+    def test_the_guard_imports_from_a_shallow_root_and_its_clone_lookup_refuses(self):
+        r = shallow_import(GUARD, "/ens/verify-arrays-20261211/verify_guard.py", "clone_root")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("IndexError", r.stderr)
+        self.assertIn("REFUSED: no clone root above /ens", r.stdout)
 
 
 if __name__ == "__main__":

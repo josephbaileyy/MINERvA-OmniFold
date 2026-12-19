@@ -1,0 +1,44 @@
+ibu-chi's dispositions of read r139-3 (codex-school gpt-6.2-sol high, 2026-12-18T21:13-21:16Z, verdict NOT GO-READY,
+no BLOCKER: 2 MAJOR, 3 MINOR, 1 NIT) on the roster-139 verify rev at 30594c0dc035b1e0fe59d0742d43ae9312afc29a. Under
+the director's read cap this is the last read: each finding below is fixed with a test that fails without it and a
+mutant (hand-killed in a temp worktree; the full guard mutant run at the fix head follows under an ops slot), or
+stated as a residual. No re-read.
+
+Round 2 rows: BLOCKER (exported GIT_*), MAJOR (config/baseline reads), MINORs (FIFO, fixtures, phase): CLOSED per
+the reader. MAJOR (os.environ vs native): the Python-level routes are closed and fail-closed per the reader; the
+native-code limit is the stated residual (judged accurate and defensible).
+
+New MAJOR 1 (git reads a header after another's ']' on the same line): FIXED. git_setup refuses a .git/config with
+  any '[' that does not open a header alone on its line (split on "\n" only, so a form feed does not hide a second
+  header). Test cases "[core] [include]" and '[remote "x"]<FF>[alias]' in
+  test_a_clone_config_that_can_run_code_refuses_before_any_callee; mutant git-config-shared-header-admitted. A fresh
+  clone's config (core, remote "origin", branch) has no other '['.
+New MAJOR 2 (a commondir created after setup's name list): FIXED. The launch event itself re-checks the two refused
+  names (lexists) before admitting the call. In-process test test_a_name_installed_after_setup_refuses_the_launch;
+  mutant git-late-names-unchecked. A name created between that check and git's own read remains inside the stated
+  residual (a transient change the after-snapshot cannot see), now a window of one event.
+New MINOR 1 (git-second-launch-admitted is not equivalent): agreed, FIXED. The serial second launch is refused by the
+  permit test with attempts 1; the mutant records 2. The "a second launch" case now asserts attempts == 1, the mutant
+  is killed (hand-checked), and it is no longer declared an expected survivor. The comment now says the later attempt
+  is refused (the first may already be admitted), not "neither".
+New MINOR 2 (read_leaf held the whole index): FIXED. The digest is streamed; bytes are kept only for the config
+  (keep=True). Covered by every snapshot test (no separate mutant: memory use is not observable by the suite).
+New MINOR 3 (test cleanup): FIXED. The in-process tests use git_env_only(), which restores only the GIT_* variables and
+  PATH it may have changed (never a cleared environment); run_guard's drain after a kill is bounded (30 s).
+NIT (descriptions): FIXED. The docstring states the exact-value rule in one place; the README now says a change to
+  os.environ's PATH alone that still resolves the same git is accepted (the child's native PATH is unchanged and the
+  executable is the pinned one).
+Round 1 rows still NOT CLOSED, by design or as residuals:
+  2: README now says the pinned git's directory may be any absolute PATH directory, a writable one included (was
+     "the system bin directory"). preexec_fn: residual (the bound call passes only capture_output=True).
+  3: residual (direct _posixsubprocess.fork_exec); unchanged.
+  4: residual (native environment changes by C code); unchanged.
+  5: closed by MAJOR 1 above for the reported form.
+  6: residual unchanged (transient changes; other refs and the work tree). The reader notes git-clone-config-dropped
+     now fails at setup (the setup comparison needs the key) rather than at the after-snapshot; the after-snapshot's
+     config detection is still exercised by the "the config bytes" STOP case, which compares the whole snapshot.
+  7: residual; the README now also says the hook's docstrings word the cleanup as unconditional while it is best
+     effort (the hook's bytes are not changed in this rev: its arrays-a mutant receipt stays valid).
+  8: by design: adding a roster class to the login's SUPPORTED list is each class's own rollout step.
+  10: no real Slurm handoff or Perlmutter import run in the suite: those happen at the class's rollout (its debug
+     gate), not in this rev.
