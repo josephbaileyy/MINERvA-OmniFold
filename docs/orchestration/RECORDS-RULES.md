@@ -78,6 +78,12 @@ the merge. Each check is its own named step, and every step runs even when an ea
   `EXCLUDED` entry, an `EXCLUDED` entry without a reason, an owner and a date (rule D02), a discovered suite that is
   neither run nor excluded, or any suite that is not OK, and prints per-suite test, skip and time counts. A suite
   that cannot pass on a hosted Linux runner is listed in `EXCLUDED`, and every run prints its reason, owner and date;
+- the records post-reflow gate (since 2026-12-19, D02, director-note): `docs/analysis-note/records_reorg.py
+  --self-test`, then `records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD`.
+  Every records change since the reflow must be declared: a P row in `records-reorg/adds.tsv`, `drops.tsv` or
+  `comment-fixes.tsv` naming its commit, one `records-reorg/post-files.tsv` row for a records file added after the
+  reflow (it covers that file's text at its add commit only), or, for `values_fived16.tex` and `values_landed.tex`,
+  the producer's own `--check` passing in the same run (a SKIP is no pass);
 - a last step that fails if any check modified the checkout.
 
 **Why `--base`.** In CI nothing is staged and HEAD already contains the change, so the two checks that compare a
