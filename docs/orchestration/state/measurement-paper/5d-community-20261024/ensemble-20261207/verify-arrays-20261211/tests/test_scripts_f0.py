@@ -110,10 +110,26 @@ class LoginJobs(Shell):
     def test_ended_jobs_are_accounted(self):
         rc, so, se = self.go(self.JOBS, self.ROWS)
         self.assertEqual(rc, 0, so + se)
-        self.assertIn("PW jobs ended: 3 eav139_f0p jobs, each one bare row", so)
+        self.assertIn("PW jobs ended: 3 eav139_f0p jobs, each one bare row; not COMPLETED: "
+                      "FINDING 102 eav139_f0p_gpu_001 FAILED FINDING 103 eav139_f0p_cpu_000 TIMEOUT\n", so)
         self.assertTrue(so.rstrip().endswith("END-OK"), so)
         self.assertEqual((self.t / "sacct-argv").read_text().split(), ["-n", "-P", "-X", "-j", "101,102,103", "-o",
                                                                        "JobID,JobName,State"])
+
+    def test_each_job_not_completed_is_a_named_finding_never_silent(self):
+        """Any ended state passes the login (the director, 2026-12-19, (a)), but each one that is not COMPLETED is
+        printed by id, name and state; all COMPLETED prints "none". The verdict step: the gate's R-JOB fails a member
+        whose bound job is not COMPLETED 0:0, and the consumer refuses a receipt that is not a PASS."""
+        rows = [r.split("|")[0] + "|" + r.split("|")[1] + "|COMPLETED" for r in self.ROWS]
+        rc, so, se = self.go(self.JOBS, rows)
+        self.assertEqual(rc, 0, so + se)
+        self.assertIn("each one bare row; not COMPLETED: none\n", so)
+        for state in ("FAILED", "CANCELLED by 123", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL", "PREEMPTED", "BOOT_FAIL",
+                      "DEADLINE"):
+            with self.subTest(state=state):
+                rc, so, se = self.go(self.JOBS, [*rows[:2], f"103|eav139_f0p_cpu_000|{state}"])
+                self.assertEqual(rc, 0, so + se)
+                self.assertIn(f"not COMPLETED: FINDING 103 eav139_f0p_cpu_000 {state}\n", so)
 
     def test_a_bad_jobids_file_stops(self):
         for text in ("", "101\n", "101 eav139_f0p_gpu_000 x\n", "x101 eav139_f0p_gpu_000\n",

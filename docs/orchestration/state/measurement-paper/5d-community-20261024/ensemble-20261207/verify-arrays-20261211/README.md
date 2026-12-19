@@ -1017,8 +1017,17 @@ it now passes as a plain test.
 - The class must be `f0`. The PW is `$P/eav139-f0-submit-<UTC>` (login_f0.sh step 4). The gate dir and sha are
   checked for form.
 - The PW's jobs are the lines of its plain, single-link `jobids.txt`, each `<id> eav139_f0p_<name>` with each id
-  once. sacct must give exactly one bare row per listed job, under its listed name, in an ended state (any end:
-  the gate, not the login, judges the members). No `*.jobid` files are read, and there is no arrays-a preflight.
+  once. sacct must give exactly one bare row per listed job, under its listed name, in an ended state. Any end
+  passes the login, but each job not COMPLETED is printed as a named `FINDING <id> <name> <state>` ("none" when all
+  are COMPLETED; the director, 2026-12-19, (a)). In the verdict step, a PASS receipt cannot hold such a job.
+  R-FETCH makes jobids.txt exactly the submit's pairs, and R-ROSTER binds each pair to members. R-JOB then fails a
+  member unless its job's sacct rows are all COMPLETED 0:0. The consumer refuses any receipt that is not a PASS
+  (`test_class_verify_f0`: `test_a_gate_fail_is_refused`, `test_the_gate_s_own_lines_around_the_block`).
+- **What replaces the preflight** (the director, (b)). In the other modes, the PW's preflight record protects two
+  things: it ties the PW to the planned run (its class, or the GO's plan sha256), and it gives the task count that
+  the login's sacct accounting checks. In f0, the gate receipt at the GO's sha256 does both. R-FETCH binds the
+  submit's preflight, census and plan line, and R-ROSTER rebuilds the plan at M. The jobs are bound as above, and
+  the callee requires the submit receipt to name `PW=<this PW>`. No `*.jobid` files are read.
 - The job is `ensvrfy_f0`, and SUBMITTED reads `SUBMITTED f0=<id> …`.
 
 **The guard** (verify_guard.py's docstring, "--mode f0"):
@@ -1026,7 +1035,7 @@ it now passes as a plain test.
   `--expect-gate-sha256` come together and only with `--mode f0 --class f0`. No git setup is done.
 - The lock, the census, the hook, the atomic guard.json and the exit rules are those of ll5d-rerun mode.
 - The callee runs in process with a fixed argv: `--pw PW --gate-dir D --expect-gate-sha256 SHA --out VDIR/out/f0`.
-  The release verifier, the consumer and the callee are loaded inside the load window.
+  The release verifier and the callee are loaded inside the load window (numpy's import happens there).
 - After the second census, `out/f0/f0-class.json` is read once (O_NOFOLLOW) and must be the record of that argv:
   - its bytes are the ones the callee wrote in this process (its `WRITTEN`);
   - schema `ensemble-f0-class/1` and mode `f0-gate-rows`;

@@ -105,10 +105,11 @@ PW must be an ``eav139-f0-submit-<UTC>`` production PW (login_f0.sh step 4; and 
 committed F0 pre-verdict gate receipt's sha256, named in the GO. Steps 1, 2, 3, 5 and 6 are the same as in verify mode.
 Their changes, in order:
 - Step 4: ``verify_f0_class.main`` (``../f0-class-verify-20261219/``) from this clone, with the fixed argv ``--pw PW
-  --gate-dir D --expect-gate-sha256 SHA --out VDIR/out/f0``. The release verifier, the F0 consumer
-  (``class_verify_f0.py``) and the callee are loaded inside the load window, so numpy is imported there. The callee
-  builds out/f0/class-manifest.tsv and class-inputs.tsv from the PW, runs the consumer in ``--scope rows`` (its
-  class-verify.json) and writes out/f0/f0-class.json.
+  --gate-dir D --expect-gate-sha256 SHA --out VDIR/out/f0``. The release verifier and the callee are loaded inside
+  the load window, so numpy is imported there (the F0 consumer, ``class_verify_f0.py``, then imports nothing new from
+  the callee's own load: preloading it would admit no event). The callee builds out/f0/class-manifest.tsv and
+  class-inputs.tsv from the PW, runs the consumer in ``--scope rows`` (its class-verify.json) and writes
+  out/f0/f0-class.json.
 - After the second census, f0-class.json is read once (O_NOFOLLOW) and must be the bytes the callee wrote in this
   process (its WRITTEN) and the record of THAT argv: schema ensemble-f0-class/1, mode f0-gate-rows, a verdict of
   SCOPED_PASS (return code 0) or SCOPED_INCOMPLETE (3) equal to its consumer_rc, this PW's name, the GO's gate sha256
@@ -907,13 +908,12 @@ def f0_argv(pw: Path, a, out: Path) -> list:
 
 
 def f0_callee(argv: list):
-    """verify_f0_class.main under the hook, as ll5d_callee: the release verifier, the F0 consumer and the callee are
-    loaded inside the load window (numpy's import happens there); the callee's own load of the consumer then runs from
-    the import cache. Returns its return code or 'exception ...'; never raises."""
+    """verify_f0_class.main under the hook, as ll5d_callee: the release verifier and the callee are loaded inside the
+    load window (numpy's import, the one event the window admits, happens there); the callee's own load of the consumer
+    then imports only from the import cache. Returns its return code or 'exception ...'; never raises."""
     LOADING.append(1)
     try:
         load(VERIFIER, "ensemble_class_verify")
-        load(F0_CONSUMER, "class_verify_f0")
         mod = load(F0_CLASS_PY, "verify_f0_class")
         F0_SCOPE[:] = [getattr(mod, "SCOPE_LIMIT", None)]
         F0_WRITTEN[:] = [getattr(mod, "WRITTEN", None)]

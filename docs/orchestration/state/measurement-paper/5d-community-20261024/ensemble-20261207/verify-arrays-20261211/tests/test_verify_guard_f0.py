@@ -76,7 +76,8 @@ def main(argv=None):
     with open(out / "f0-class.json", "x") as fh:
         fh.write(text)
     if not PLAN.get("no_written"):
-        WRITTEN.update(path=str(out / "f0-class.json"), sha256=hashlib.sha256(text.encode()).hexdigest())
+        WRITTEN.update(path=PLAN.get("written_path", str(out / "f0-class.json")),
+                       sha256=PLAN.get("written_sha", hashlib.sha256(text.encode()).hexdigest()))
     return rc
 '''
 
@@ -135,6 +136,13 @@ class StubCallee(Sandbox):
         self.assertIsNone(bare.search(json.dumps(summary["guard"]).replace("SCOPED_PASS", "")))
         self.assertNotIn('"PASS"', (self.out / "guard.json").read_text())
 
+    def test_the_callee_gets_the_resolved_pw(self):
+        alias = self.t / "alias"
+        alias.symlink_to(self.t)
+        self.assertEqual(self.go(argv=self.argv(**{"--pw": str(alias / PWN)})), 0, self.se)
+        self.assertEqual(self.called()[1], str(self.pw))
+        self.assertEqual(self.rec["f0_argv"][1], str(self.pw))
+
     def test_an_incomplete_scope_is_exit_3(self):
         self.assertEqual(self.go({"rc": 3}), 3, self.se)
         self.assertEqual((self.rec["verdict"], self.rec["f0_rc"]), ("NOT PASS", 3))
@@ -153,7 +161,13 @@ class StubCallee(Sandbox):
                  ({"rc": False}, "disagrees"),        # a bool is not a return code (M6)
                  ({"report": {"claim": "the F0 class"}}, "not a rows claim"),
                  ({"report": {"manifest_sha256": "0" * 64}}, "manifest_sha256"),
-                 ({"report": {"scope_limit": "SCOPE: another"}}, "scope_limit"), ({"no_written": True}, "WRITTEN")]
+                 ({"report": {"scope_limit": "SCOPE: another"}}, "scope_limit"), ({"no_written": True}, "WRITTEN"),
+                 ({"scope_attr": None, "report": {"scope_limit": None}}, "scope_limit"),   # no SCOPE_LIMIT at all
+                 ({"written_sha": "0" * 64}, "WRITTEN"), ({"written_path": "/elsewhere/f0-class.json"}, "WRITTEN"),
+                 ({"report": {"schema": "ensemble-ll5d-class/1"}}, "record of mode f0-gate-rows"),
+                 ({"report": {"mode": "f0-gate-full"}}, "record of mode f0-gate-rows"),
+                 ({"report": {"inputs_sha256": "0" * 64}}, "inputs_sha256"),
+                 ({"report": {"report_sha256": "0" * 64}}, "report_sha256")]
         for i, (plan, needle) in enumerate(cases):
             with self.subTest(plan=plan):
                 unlock(self.pw)

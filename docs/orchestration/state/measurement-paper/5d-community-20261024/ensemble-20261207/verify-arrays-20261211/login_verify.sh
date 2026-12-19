@@ -46,8 +46,8 @@
 #   bash -s <M'> f0 f0 <PW name> <gate dir> <gate sha256>
 # The same steps, with these changes:
 # - the PW is $P/eav139-f0-submit-<UTC> (login_f0.sh step 4); its jobs are the plain single-link jobids.txt's
-#   "<id> eav139_f0p_<name>" lines, each id once, each exactly ONE bare sacct row with that name, ended; no
-#   first/main/repeat.jobid and no preflight record are read (the gate receipt pinned in the GO holds the run's checks);
+#   "<id> eav139_f0p_<name>" lines, each id once, each ONE bare sacct row with that name, ended (one not COMPLETED: a
+#   named FINDING; by R-JOB a PASS receipt has none); no *.jobid or preflight is read (the GO's gate receipt binds it);
 # - the gate dir is preverdict-run-<YYYYMMDD> and the gate sha256 64 hex (the guard's callee hashes the receipt);
 # - the job is named ensvrfy_f0 and runs verify_guard.py --mode f0 --class f0 --gate-dir <gate dir>
 #   --expect-gate-sha256 <gate sha256>; SUBMITTED reads SUBMITTED f0=<id> ….
@@ -189,7 +189,7 @@ assert sorted(r[0] for r in rows) == sorted(want), f"sacct rows are not exactly 
 for jid, name, state in rows:
     assert name == want[jid], f"job {jid} is named {name}, not {want[jid]}"
     assert END.match(state), f"job {jid} has not ended ({state})"
-print(f"PW jobs ended: {len(rows)} eav139_f0p jobs, each one bare row")' "$jl" <<< "$st") \
+print(f"PW jobs ended: {len(rows)} eav139_f0p jobs, each one bare row; not COMPLETED: " + (" ".join(f"FINDING {j} {n} {s}" for j, n, s in sorted(rows) if s != "COMPLETED") or "none"))' "$jl" <<< "$st") \
   || { echo "STOP the PW's jobs are not all ended and accounted"; exit 2; }
 echo "$fok"
 elif [ "$MODE" = latredump ]; then                  # run 3: three bare jobs, no arrays, no arrays-a preflight
@@ -339,7 +339,7 @@ f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053  docs/orchestra
 5a9efc43eb9f44ddb1f5dc2a1eab57580ca584de37ceafde3c7f7cee3e286c9d  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/second-reader-20261211/second_reader.py
 d788fcca3a72c315bbe1fca18733c105dbad88b0fb6db9acfe3f8b4ac971daab  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/class_manifest_latredump.py
 4b752b3d96f42076c108e55cf18abe30f1a1fccbb786eae13ad28846e6e964af  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/sbatch_verify.sh
-8aaf4a37e76e68ef4f0686118455cf2f8619c7126a2ed8b18a97af4c3ec360a9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
+a6d57aa9c964bef69a359ca8b10a7db97c8f21e9fff6daad13f6dbe9872839b3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/verify_guard.py
 c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b  docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegrid-20261207/RELEASE-MANIFEST.tsv
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89  nd-unfolding/pv-ladder/readouts/h2_definition.json
