@@ -137,8 +137,9 @@ bytecode) and four non-blocking items. All are answered in `read-1/DISPOSITIONS.
     python3 -I readout_pilot.py --fetch <fetch OUT> --submit ../pilot-run-20261208/submit-20261209T004757Z \
         --tables ../pilot-20261208/tables [--rerun <rerun OUT>] --out <readout.json>
     python3 -B test_readout.py        # 36 tests, on synthetic receipts; one runs the REAL pilot_fetch.sh
-    python3 -B test_rerun.py          # 17 tests; the real wrapper files at M on synthetic products
-    python3 -B mutants_readout.py     # writes mutants-readout.txt (on a mirror)
+    python3 -B test_rerun.py          # 17 tests; the real wrapper files at M on synthetic products. The 2 Launcher tests
+                                      # run on macOS only (connect_rerun.sh is a macOS laptop launcher); skipped elsewhere
+    python3 -B mutants_readout.py     # writes mutants-readout.txt (on a mirror); macOS only, refuses elsewhere (D02 2026-12-19)
 
 ## Files
 

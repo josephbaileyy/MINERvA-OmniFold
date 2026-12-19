@@ -1,0 +1,19 @@
+Relayed by tier3-design from cov2d's message (2026-12-19 ~06:06Z); not cov2d's own record.
+
+GO: DIR-GO-EW-SUBMIT-FETCH-20261219 (pre-armed fetch). Job 63462610 ew_witness.
+cov2d sacct: 63462610|ew_witness|gpu_ss11|gpu_debug|COMPLETED|0:0|2026-12-18T18:00:48|2026-12-18T21:32:11|2026-12-18T21:45:33|00:13:22|00:30:00|None
+(ledger TERMINAL 06:05:14Z)
+
+Window: TOKEN ACK-COV2D-EWFETCH-20261219T060600Z, lane tier3-design, launch_by 2026-12-19T07:06:00Z,
+reserve 'cpu=0 gpu=0 pscratch=0 cfs=0', families -.
+FENCE_OUT ~/cov2d-ops/fence-ew-r2/fence-out-ew-r2.3-FETCH-c969240a-20261219T060550Z.txt
+  sha256 measured by tier3-design 06:06:21Z: 987e43116192030a8bc1b0e1a615f25828f82703d35bace469af54905945bc18 (content not read)
+  cov2d: RESULT: CLEAR (trial TRIAL CLEAR); C = origin/main c969240aebb10aa4a0f6e762a7f456f524f30e87; scripts connect c2701577 /
+  login 254eeb02 / fetch f50d96cf; live jobs 0; prot 0/0.
+Launcher checkout at C (detached), porcelain 0; connect/login/fetch sha256 prefixes c2701577/254eeb02/f50d96cf measured 06:06Z.
+Window lock /home/agent/.cov2d/window.lock at 06:06:21Z: token/lane/launch_by/reserve/fence/families as above.
+
+Check-only 06:06:26Z rc 0, cert 68500s (>= 2100). Connect 06:06:31Z-06:06:33Z rc 0, FETCH-PASS 33 files,
+tar sha256 184271a6d442b1b3fa20b707f13004144524e5ec4448fce27b8a1c15b6e2a560.
+fetch.out (the tar) is not committed (launcher instruction); durable copy:
+  /Users/josephbailey/e-witness-fleet/fetch-20261219T060631Z/fetch.out
