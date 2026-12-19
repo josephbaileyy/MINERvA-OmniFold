@@ -42,3 +42,34 @@ Each sha256 below is of `git show <commit>:<path>`. Paths are relative to
 
 - It authorizes no run, NERSC contact, probe or grading. The probe needs its own director GO.
 - It changes no reported number and no bound file.
+
+## Addendum 2026-12-19: the probe's outcome (recorded by tier3-design; the director rules on the branch)
+
+The probe ran under DIR-GO-S3-GDNU-PROBE-20261219, in cov2d window ACK-COV2D-GDNUPROBE-20261219T165609Z (families `-`,
+manual FENCE_OUT 52bd0be4, released 16:58:31Z).
+
+- It ran from main 812eb271 with a clean tree. `--check-only` passed (rc 0). Then ONE connect (ssh rc 0), on login12
+  at CVMFS larsoft revision 1285, 16:56:32–16:56:33Z.
+- The OUT was committed unread at f15d070c:
+  `state/measurement-paper/5d-community-20261024/fd/s3-gdnu-probe-20261219/receipts/probe-20261219T165630Z/`.
+  listing.out sha256 is `f4f118bfbf8227836d97be68c5a939056ebb34bb5271eeaf57254fabca03984a`.
+
+**(ii), by rule** (`criterion_ii.py` on that listing): `VERDICT: (ii) PASS`, rc 0.
+
+- Each of the four excluded CMCs differs from GDNu20_01a in keys other than HadronTransp-Model: AR23_20i in 28 of 29,
+  G18_10a in 29 of 30, G18_02a in 29 of 30, and G21_11a in 29 of 30.
+- The pass is trivial. GDNu20_01a's ModelConfiguration.xml sets only 1 parameter (`params-a 1` in every count line),
+  so almost every differing key is one GDNu lacks.
+
+**(i), tier3-design's judgement: NOT MET.** GDNu20_01a is a BSM-only configuration. Its own files, as printed in the
+listing:
+
+- `ModelConfiguration.xml`: one parameter, `XSecModel@genie::EventGenerator/COHDNu` =
+  `genie::BertuzzoDNuCOHPXSec/Default`. This is a coherent dark-neutrino production model.
+- `TuneGeneratorList.xml`: `NGenerators` 1, `Generator-0` `genie::EventGenerator/COHDNu`.
+- There is no `CommonParam.xml` and there are no subdirectories. No QEL, MEC, RES, DIS or COH-pion model is set.
+- The genie_xsec v3_04_00 directory `GDNu2001a00000-k120-e200` holds `data/` and `ups/` only (listed, not read).
+
+So the ruling's IF branch, which needs (i) AND (ii), does not hold on (i). By the ruling's own fixed ELSE branch, B4
+has NO eligible tune in this campaign and the model block stays rank 3. That goes to Joseph via desk as information.
+The director records the branch.
