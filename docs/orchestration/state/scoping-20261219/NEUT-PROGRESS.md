@@ -1,4 +1,4 @@
-# NEUT technical start: progress (ens-build, 2026-12-19T20:3xZ)
+# NEUT technical start: progress (ens-build, 2026-12-19T20:4xZ)
 
 This note was ordered by the director on 2026-12-19: start NEUT now, without waiting for Luke Pickering's reply to Joseph's email. It covers (a) the distribution route and licence, (b) mapping our observables to NEUT's outputs, and (c) a first non-protected dry run if (a) passes.
 
@@ -46,7 +46,21 @@ All of the following was read on 2026-12-19 from each source's own API.
   - de-excitation photons;
   - which run-total route the converter took (it can silently fall back to 1 pb per nucleon).
 
-## (c) Dry run: (a) passes; waiting for ops' slot GO
+## (c) Dry run: done in a sandbox on the fleet; NEUT 5.8.0 runs end to end
+
+All runs are in ops' FLEET slot 1 (`hub/mutant-slots.txt`):
+
+- **Attempt 1 failed on my setup, before NEUT started.** The read-only root had no `/out` mount point, and the unpack hit permission errors. The root was removed and the script fixed, with an unpack gate that stops on any error. Ops re-issued the GO for script sha256 `b2a20dcd…`.
+- **Run 1 (re-GO).** The unpack was clean and the network was off inside the sandbox.
+  - CH, νμ, 1,000 events at a fixed 6 GeV: rc 0 in 6 s. The NuHepMC record has the status structure that (b) maps.
+  - A `--uniform` 0.5–100 GeV run: NEUT generated the events, but the converter aborted. Uniform mode leaves no flux histogram for the run's cross-section total. This is a wrapper limit, not an energy limit.
+- **Run 2 (script sha256 `1558ec61…`).** A flat 0.5–100 GeV flux histogram was made with the image's own ROOT inside the sandbox, followed by CH, νμ, 1,000 events: rc 0 in 9 s.
+  - Generated neutrino energies span the full range up to ~100 GeV.
+  - The converter computed the run's cross-section total from the flux histogram, not its 1 pb/nucleon fallback.
+  - So the generator and its cross-section tables run across the energy range our data convention needs. Whether NEUT's DIS physics is valid there stays a question for Luke (ask 4 in `NEUT-SCOPING.md`).
+- **Outputs.** The event files, logs and numbers are NEUT-derived, so they are not committed. They are kept at `~/director-tools/hub/neut-ens-build/dryrun-20261219/`, and the rootfs (5.0 GB) is kept until the reader work ends, as ops ruled.
+
+### The plan as approved (kept for the record)
 
 - **Plan.** The fleet has no container runtime, so the image root goes under `bwrap --unshare-all` (network off), bound read-only with one writable output directory. Unprivileged `bwrap` works on the fleet (tested). Nothing is installed and no setting is changed.
 - **Runs.** Two runs of 1,000 events on CH at nice 19 with one thread:
@@ -57,7 +71,7 @@ All of the following was read on 2026-12-19 from each source's own API.
 
 ## Next
 
-1. The dry run on ops' GO; check the run-total route and energy coverage.
+1. ~~The dry run on ops' GO; check the run-total route and energy coverage.~~ Done (above).
 2. A `neut_to_flat_5d` reader that reproduces `nuwro_to_flat_5d.C`'s definitions, with tests.
 3. The ME flux histogram on the fleet. It needs a NERSC fetch, which needs a GO, or an existing committed copy.
 4. Physics runs and comparison with the anc NEUT SF and LFG files of arXiv:2106.16210, kept private until Luke's terms are known.
