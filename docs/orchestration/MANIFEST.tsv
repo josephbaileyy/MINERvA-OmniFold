@@ -40576,8 +40576,13 @@ docs/orchestration/state/s5p/transition-r5/validate_deploy_r5.py	tracked	MACHINE
 docs/orchestration/state/s5p/transition-r6/plan.json	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
 docs/orchestration/state/s5p/transition-r6/runner_r6.sh	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
 docs/orchestration/state/s5p/transition-r6/validate_deploy_r6.py	tracked	MACHINE	state-artifact	s5p		generated		exact-path-only	yes
+docs/orchestration/state/scoping-20261219/NEUT-PROGRESS.md	tracked	MACHINE	state-artifact	scoping-20261219		generated		exact-path-only	yes
 docs/orchestration/state/scoping-20261219/NEUT-SCOPING.md	tracked	MACHINE	state-artifact	scoping-20261219		generated		exact-path-only	yes
 docs/orchestration/state/scoping-20261219/NEW-MEASUREMENT-SCOPING.md	tracked	MACHINE	state-artifact	scoping-20261219		generated		exact-path-only	yes
+docs/orchestration/state/scoping-20261219/read-neut1/p01-filter.txt	tracked	MACHINE	state-artifact	scoping-20261219		generated		exact-path-only	yes
+docs/orchestration/state/scoping-20261219/read-neut1/packet-manifest.txt	tracked	MACHINE	state-artifact	scoping-20261219		generated		exact-path-only	yes
+docs/orchestration/state/scoping-20261219/read-neut1/prompt.txt	tracked	MACHINE	state-artifact	scoping-20261219		generated		exact-path-only	yes
+docs/orchestration/state/scoping-20261219/read-neut1/reader.txt	tracked	MACHINE	state-artifact	scoping-20261219		generated		exact-path-only	yes
 docs/orchestration/state/sentinel-trace-20261210/COMMAND.txt	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
 docs/orchestration/state/sentinel-trace-20261210/COSTING-v2-undefined-truth.md	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
 docs/orchestration/state/sentinel-trace-20261210/README.md	tracked	MACHINE	state-artifact	sentinel-trace-20261210		generated		exact-path-only	yes
