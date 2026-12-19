@@ -669,6 +669,59 @@ class Builder(unittest.TestCase):
             self.assertIn("required for, and only for", str(cm.exception))
 
 
+#: KI-117 (#2371, codex-writer 0005): the ONE commit that changed nd-unfolding/s5n_pseudo.py between the seeds'
+#: producer and main (writer temp names only). A recorded fact, never a pin (DIR-RULING-R44-5F-1219-AMEND-SEEDS139).
+KI117 = "5b7cf6b216b105f6cda0c32fa050bc5f0d05799f"
+
+
+def tracked(commit, base):
+    """the paths tracked at ``commit`` whose basename is ``base`` (fixval_core.fix_code_guard's lookup at a deploy)"""
+    out = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", commit], capture_output=True,
+                         text=True, check=True).stdout.split()
+    return [q for q in out if q.rsplit("/", 1)[-1] == base]
+
+
+class FixFiles(unittest.TestCase):
+    """seeds139's fix record is checked where its members execute it: ens_data_fix.py --reference-free hashes the
+    record's declared files at the PRODUCER checkout (fix_code_guard(..., producer_repo, ...), ens_data_fix.py:338),
+    never at the wrapper's M (DIR-RULING-R44-5F-1219-AMEND-SEEDS139: 47e312ba stays; r4.4.1's 5f hashes PROD)."""
+
+    def setUp(self):
+        need_history(self)
+        self.raw = (PKG_DIR / "fix-files-ki113.json").read_bytes()
+        self.files = json.loads(self.raw)["files"]
+
+    def test_the_record_is_the_classs_pin(self):
+        self.assertEqual((f"{REL}/fix-files-ki113.json", hashlib.sha256(self.raw).hexdigest()), ra.SA139_FIX)
+        self.assertEqual(sorted(self.files), ["fd_xcov.py", "s5c_pseudo.py", "s5c_unfold.py", "s5n_pseudo.py"])
+
+    def test_every_declared_file_is_tracked_once_at_the_producer_at_its_digest(self):
+        for base, want in sorted(self.files.items()):
+            with self.subTest(base=base):
+                [path] = tracked(PROD, base)
+                self.assertEqual(sha(show(path, PROD)), want)
+
+    def test_the_wrappers_s5n_pseudo_differs_from_the_producers_only_by_ki117(self):
+        full = subprocess.run(["git", "-C", str(REPO), "rev-parse", f"{KI117}^{{commit}}"], capture_output=True,
+                              text=True, check=True).stdout.strip()
+        log = subprocess.run(["git", "-C", str(REPO), "log", "--format=%H", f"{PROD}..{full}", "--",
+                              "nd-unfolding/s5n_pseudo.py"], capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(log, [full])
+        self.assertEqual(sha(show("nd-unfolding/s5n_pseudo.py", f"{full}^")), self.files["s5n_pseudo.py"])
+        self.assertNotEqual(sha(show("nd-unfolding/s5n_pseudo.py", full)), self.files["s5n_pseudo.py"])
+        for base in ("fd_xcov.py", "s5c_pseudo.py", "s5c_unfold.py"):
+            with self.subTest(base=base):
+                self.assertEqual(sha(show(f"nd-unfolding/{base}", full)), self.files[base])
+
+    def test_each_member_runs_the_fix_head_against_the_producer_checkout(self):
+        head = ra.fixval_free_head({"fix": {"path": ra.SA139_FIX[0], "sha256": ra.SA139_FIX[1]}})
+        self.assertEqual(head[:6], [f"{{W}}/{ra.FIXVAL}", "--reference-free", "--fix-files",
+                                    f"{{W}}/{ra.SA139_FIX[0]}", "--expect-fix-files-sha256", ra.SA139_FIX[1]])
+        src = (REPO / "nd-unfolding/ensemble/fixval/ens_data_fix.py").read_text()
+        self.assertEqual(src.count("fv.fix_code_guard([ref_path], self.a.producer_repo, self.fix)"), 1)
+        self.assertIn("--producer-repo", ra.SD139_TABLE_STEP["cmd"])
+
+
 class Driver(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
