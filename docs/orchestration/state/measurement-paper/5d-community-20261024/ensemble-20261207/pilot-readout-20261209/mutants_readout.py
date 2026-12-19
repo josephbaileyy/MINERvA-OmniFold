@@ -45,6 +45,13 @@ READOUT_MUTANTS = [
      "elif False and not rerun_inputs_ok(rerun, fetch, att, lr[att]):"),
     ("R25 a missing rerun row read as NOT-RUN", '                    elif rerun["rc"] != "0"',
      '                    elif row is None:\n                        g["C-RERUN"] = not_run("x")\n                    elif rerun["rc"] != "0"'),
+    # KNOWN_ISSUES row 160: --out is published whole or not at all
+    ("R27 --out overwrites an existing file", "        os.link(tmp, dest)\n", "        os.replace(tmp, dest)\n"),
+    ("R28 the temp file is kept", "            os.unlink(tmp)\n", "            pass\n"),
+    ("R29 a failed --out write escapes as a traceback", "    except OSError as exc:\n        print(f\"REFUSED: cannot write --out",
+     "    except ValueError as exc:\n        print(f\"REFUSED: cannot write --out"),
+    ("R30 --out written in place", "        with os.fdopen(fd, \"w\") as fh:\n            fh.write(text)\n        os.link(tmp, dest)\n",
+     "        os.close(fd)\n        dest.write_text(text)\n"),
 ]
 RERUN_MUTANTS = [
     ("P1 squeue skipped", "pilot_rerun.sh", 'squeue --me --start || fail "squeue rc $?"', "true"),
