@@ -1,0 +1,3 @@
+ARMED 2026-12-18T19:25:23Z slots rows=565 ok=DIR-OK-KI153-5-RUN2 after=run1 pid 4046591
+GATE run 1 ended; seen at 2026-12-18T20:51:54Z
+GATE: 8 START row(s) after arming; not running

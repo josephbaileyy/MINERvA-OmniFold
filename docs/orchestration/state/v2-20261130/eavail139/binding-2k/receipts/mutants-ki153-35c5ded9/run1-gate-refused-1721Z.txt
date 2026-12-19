@@ -1,0 +1,3 @@
+ARMED 2026-12-18T17:05:14Z slots rows=540 ok=DIR-OK-KI153-5-GATE holders=slot2:3429478 slot1:3808613
+GATE slot1 free at 2026-12-18T17:21:14Z (holder 3808613 gone)
+GATE: 1 START row(s) after arming; not running

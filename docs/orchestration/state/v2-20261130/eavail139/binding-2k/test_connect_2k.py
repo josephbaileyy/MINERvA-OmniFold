@@ -190,9 +190,10 @@ def setUpModule():
     subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *sparse], check=True)
     subprocess.run(["git", "-C", str(clone), "checkout", "-q", "main"], check=True)
     fixture = not (clone / MC.CONFIG).is_file()
+    idn = {"GIT_AUTHOR_NAME": "zz-test", "GIT_AUTHOR_EMAIL": "zz@invalid", "GIT_COMMITTER_NAME": "zz-test",
+           "GIT_COMMITTER_EMAIL": "zz@invalid", "PATH": os.environ["PATH"], "HOME": str(t)}
+    rerendered = False
     if fixture:   # a FIXTURE receipt, config and connect, committed on top of HEAD (the real ones come after the FETCH)
-        idn = {"GIT_AUTHOR_NAME": "zz-test", "GIT_AUTHOR_EMAIL": "zz@invalid", "GIT_COMMITTER_NAME": "zz-test",
-               "GIT_COMMITTER_EMAIL": "zz@invalid", "PATH": os.environ["PATH"], "HOME": str(t)}
         rdir = clone / K / "receipts" / "zz-fixture-order3"
         rdir.mkdir(parents=True)
         rcpt = TB.receipt(rdir)
@@ -206,6 +207,19 @@ def setUpModule():
         git("-C", str(clone), "add", MC.CONFIG, f"{K}/{CONNECT}", env=idn)
         git("-C", str(clone), "commit", "-q", "--no-verify", "-m", "zz fixture config + connect", env=idn)
         git("-C", str(clone), "push", "-q", "origin", "HEAD:main", env=idn)
+    else:   # KI-153 (5): the behaviour tests run the connect THIS checkout's generator renders, never only the
+        # committed one. A `connect` mutant changes make_connect_2k.py, and its named test must see the mutated
+        # connect. Without a mutant the render equals the committed file, so nothing is committed; the repo file's
+        # own drift is test_committed_connect_is_the_derivation's job (it checks HERE, not this clone).
+        text = MC.render(clone)
+        cp = clone / K / CONNECT
+        if cp.read_text() != text:
+            cp.write_text(text)
+            cp.chmod(0o755)
+            git("-C", str(clone), "add", f"{K}/{CONNECT}", env=idn)
+            git("-C", str(clone), "commit", "-q", "--no-verify", "-m", "zz re-rendered connect", env=idn)
+            git("-C", str(clone), "push", "-q", "origin", "HEAD:main", env=idn)
+            rerendered = True
     m = git("-C", str(clone), "rev-parse", "HEAD")
     cfg = json.loads((clone / MC.CONFIG).read_text())
     rc = cfg["rungs"][RUNG]
@@ -215,8 +229,8 @@ def setUpModule():
     code = {f: hashlib.sha256((clone / "nd-unfolding/pv-ladder" / f).read_bytes()).hexdigest()
             for f in ("pvl_ratios.py", "pvl_lib.py")}
     fpins = {rel: hashlib.sha256((clone / rel).read_bytes()).hexdigest() for rel in MC.JOB_FILES}
-    SHARED.update(bare=bare, clone=clone, m=m, fixture=fixture, cfg=cfg, input_pins=pins, code=code, pins=fpins,
-                  cfg_sha=hashlib.sha256((clone / MC.CONFIG).read_bytes()).hexdigest())
+    SHARED.update(bare=bare, clone=clone, m=m, fixture=fixture, rerendered=rerendered, cfg=cfg, input_pins=pins,
+                  code=code, pins=fpins, cfg_sha=hashlib.sha256((clone / MC.CONFIG).read_bytes()).hexdigest())
 
 
 def tearDownModule():
@@ -546,6 +560,12 @@ class TestDerivation(unittest.TestCase):
             self.skipTest("config-139.json not committed yet: the fixture connect is generated in setUpModule")
         rc = MC.main(["--check", str(HERE / CONNECT)])
         self.assertEqual(rc, 0)
+
+    def test_the_clone_connect_was_not_rerendered(self):
+        # D03 (director, KI-153 (5)): without a mutant, setUpModule's render equals the clone's committed connect, so
+        # nothing was re-committed. True here means the clone's generator and committed connect disagree, which the
+        # re-render would otherwise paper over (a connect mutant makes it True, as it should).
+        self.assertFalse(SHARED["rerendered"], "setUpModule re-rendered the connect: generator and committed differ")
 
 
 class TestSubmit(RigCase):
