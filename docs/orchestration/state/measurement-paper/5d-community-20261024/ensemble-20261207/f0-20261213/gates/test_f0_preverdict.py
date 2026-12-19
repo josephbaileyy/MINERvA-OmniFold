@@ -1034,26 +1034,47 @@ class Manifest(unittest.TestCase):
 
 # ---- finding 16 (MAJOR): the consumer binds the result by receipt shas and the member digests
 class GateResult(unittest.TestCase):
-    RX = re.compile(r"GATE-RESULT fetch=([0-9a-f]{64}) submit=([0-9a-f]{64}) bind=([0-9a-f]{64}) verdict=(PASS|FAIL)")
+    RX = re.compile(r"GATE-RESULT code=([0-9a-f]{64}) fetch=([0-9a-f]{64}) submit=([0-9a-f]{64}) bind=([0-9a-f]{64}) "
+                    r"verdict=(PASS|FAIL)")
+    BIND = re.compile(r"BIND ([A-Za-z0-9_.-]+)" + "".join(f" {k}=([0-9a-f]{{64}}|-)" for k in
+                                                          ("product", "side", "record", "done", "sums", "rerun", "tsv")))
 
     def test_form_and_bind_digest(self):
         rc, lines = run(GOOD)
         m = self.RX.fullmatch(lines[-1])
         self.assertTrue(m, lines[-1])
-        self.assertEqual((m.group(1), m.group(2), m.group(4)), (H(GOOD), SUBMIT_SHA, "PASS"))
+        self.assertEqual((m.group(1), m.group(2), m.group(3), m.group(5)),
+                         (H(Path(pv.__file__).read_bytes()), H(GOOD), SUBMIT_SHA, "PASS"))
         binds = [ln for ln in lines if ln.startswith("BIND ")]
         self.assertEqual(len(binds), 222)
-        self.assertEqual(m.group(3), H("".join(b + "\n" for b in binds).encode()))
+        self.assertEqual(m.group(4), H("".join(b + "\n" for b in binds).encode()))
+
+    def test_bind_grammar(self):
+        # the consumer (fs4's class verifier wrapper) fullmatches these: fields in order, 64 hex or "-", sorted members
+        for raw in (GOOD, RAW):
+            rc, lines = run(raw)
+            binds = [ln for ln in lines if ln.startswith("BIND ")]
+            ms = [self.BIND.fullmatch(b) for b in binds]
+            self.assertTrue(all(ms), [b for b, x in zip(binds, ms) if not x][:1])
+            self.assertEqual([x.group(1) for x in ms], sorted(BYNAME))
+        # the legacy fetch: its MANIFEST hashes the record, done and sums files although their bodies were not printed,
+        # so every field is hex there too; that receipt is refused by verdict=FAIL, not by a "-"
+        rc, lines = run(RAW)
+        self.assertFalse(any("=-" in b for b in lines if b.startswith("BIND ")))
+        self.assertTrue(lines[-1].endswith(" verdict=FAIL"))
+        rel = f"out-gpu-{S5N}/ensemble-union/{stem_of(S5N)}.json"     # a record absent from the MANIFEST: "-"
+        rc, lines = run(RAW.replace(MAN[rel] + b"\n", b""))
+        self.assertIn(" record=- ", next(b for b in lines if b.startswith(f"BIND {S5N} ")))
 
     def test_a_member_digest_moves_the_bind(self):
         rc, lines = run(GOOD)
         rc2, lines2 = run(with_member(S5N, rec=record(S5N, node="nid008124")))
         self.assertEqual(rc2, 0)
-        self.assertNotEqual(self.RX.fullmatch(lines[-1]).group(3), self.RX.fullmatch(lines2[-1]).group(3))
+        self.assertNotEqual(self.RX.fullmatch(lines[-1]).group(4), self.RX.fullmatch(lines2[-1]).group(4))
 
     def test_fail_verdict(self):
         rc, lines = run(RAW)
-        self.assertEqual(self.RX.fullmatch(lines[-1]).group(4), "FAIL")
+        self.assertEqual(self.RX.fullmatch(lines[-1]).group(5), "FAIL")
 
 
 class Refusals(unittest.TestCase):

@@ -107,6 +107,7 @@ MUTANTS = [
     ('V83-runrec-cap-unchecked', '                and all(len(fetch["files"][r][1]) < RR_CAP for r in rr_files))', '                )'),
     ('V84-bind-not-the-members', "bind={sha(''.join(b + chr(10) for b in binds).encode())}", 'bind={sha(raw)}'),
     ('V85-commit-presence-unchecked', '        if r.returncode != 0:               # R-CODE could only fail', '        if False:               # R-CODE could only fail'),
+    ('V86-code-not-the-gate', 'GATE-RESULT code={sha(Path(__file__).read_bytes())}', 'GATE-RESULT code={sha(raw)}'),
 ]
 
 

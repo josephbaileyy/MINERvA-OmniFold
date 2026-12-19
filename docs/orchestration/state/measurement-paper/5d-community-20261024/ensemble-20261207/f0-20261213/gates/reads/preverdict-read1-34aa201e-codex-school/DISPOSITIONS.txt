@@ -127,10 +127,13 @@ exactly that one criterion and the overall verdict is FAIL. GOOD is the positive
    mutants: each fix above has its own reverting mutant (V45-V85, F26-F30), so the suite is measured against reverts
 16 MAJOR  no consumer binding
    gate side (done): one "BIND <m> product= side= record= done= sums= rerun= tsv=" line per member, and the last line
-        "GATE-RESULT fetch=<sha256 of the fetch s.out> submit=<sha256 of the submit s.out> bind=<sha256 of the BIND
-        lines> verdict=<PASS|FAIL>".
-   tests: GateResult.* (form; bind = sha256 of the BIND lines; a member digest moves bind; FAIL on the real receipts)
-   mutant: V84
+        "GATE-RESULT code=<sha256 of f0_preverdict.py> fetch=<sha256 of the fetch s.out> submit=<sha256 of the
+        submit s.out> bind=<sha256 of the BIND lines> verdict=<PASS|FAIL>". code= and the exact BIND grammar (field
+        order, 64 hex or "-", sorted members) were added at fs4's request so the consumer can pin the gate revision
+        from the receipt itself.
+   tests: GateResult.* (form incl. code=; BIND grammar on GOOD and the real receipts; bind = sha256 of the BIND lines;
+          a member digest moves bind; FAIL on the real receipts)
+   mutants: V84 V86
    consumer side: owner fs4 with eav139 (director's ruling 2, 2026-12-19). Not in this package. Design sent to fs4,
         whose fixed class verifier is the consumer (PR:head 19T12:00Z); the date is set in hours with fs4.
         Design: the F0 class verdict step takes, as committed inputs, the gate's stdout receipt and the fetch and

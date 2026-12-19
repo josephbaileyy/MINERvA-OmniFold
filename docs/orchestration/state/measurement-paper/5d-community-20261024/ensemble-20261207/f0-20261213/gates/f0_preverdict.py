@@ -71,9 +71,12 @@ Per member (pool ``gpu``):
                run record at their MANIFEST digests, naming the SHA256SUMS at its digest and the run record; the
                SHA256SUMS is exactly those three lines (``finish_run``'s form).
 
-Then ``C-BIND-CLASS``, one ``BIND <m> ...`` line per member (the digests a consumer must hold the gate to: product,
-side, run record, done, SHA256SUMS, rerun, manifest tsv), ``MEMBER <m> PASS|FAIL``, ``FAILED criteria:``, ``VERDICT``
-and ``GATE-RESULT fetch=<sha> submit=<sha> bind=<sha256 of the BIND lines> verdict=<PASS|FAIL>``.
+Then ``C-BIND-CLASS``; one BIND line per roster member, in sorted member order, exactly
+``BIND <m> product=<v> side=<v> record=<v> done=<v> sums=<v> rerun=<v> tsv=<v>`` (fields in that order; <m> matches
+``NAME``; each <v> is 64 lowercase hex, the file's MANIFEST sha256, or ``-`` when it has none): the digests a consumer
+must hold the gate to; ``MEMBER <m> PASS|FAIL``; ``FAILED criteria:``; ``VERDICT``; and last
+``GATE-RESULT code=<sha256 of this f0_preverdict.py> fetch=<sha256 of the fetch s.out> submit=<sha256 of the submit
+s.out> bind=<sha256 of the BIND lines, each with its newline> verdict=<PASS|FAIL>``.
 
 R-RUN's module-origins and producer_repo, R-ARGV's and R-CODE's forms are PROVISIONAL until checked against a real F0
 run record from the (B) fetch.
@@ -1031,7 +1034,8 @@ def check(fetch_dir: Path, fetch_pin: str, submit_dir: Path, submit_pin: str, re
     out.append("FAILED criteria: " + (", ".join(f"{k} {v}" for k, v in sorted(failed.items())) or "none"))
     out.append(f"VERDICT {'PASS' if verdict else 'FAIL'} ({n_pass}/{len(names)} members; R-FETCH, R-ROSTER, R-DEPLOY, "
                f"R-RUNREC, C-BIND-CLASS)")
-    out.append(f"GATE-RESULT fetch={sha(raw)} submit={sha(sraw)} bind={sha(''.join(b + chr(10) for b in binds).encode())} "
+    out.append(f"GATE-RESULT code={sha(Path(__file__).read_bytes())} fetch={sha(raw)} submit={sha(sraw)} "
+               f"bind={sha(''.join(b + chr(10) for b in binds).encode())} "
                f"verdict={'PASS' if verdict else 'FAIL'}")
     return (0 if verdict else 1), out
 
