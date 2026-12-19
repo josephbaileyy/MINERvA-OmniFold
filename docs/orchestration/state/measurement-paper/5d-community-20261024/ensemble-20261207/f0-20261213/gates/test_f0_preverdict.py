@@ -1705,5 +1705,70 @@ class Pins(unittest.TestCase):
         self.assertTrue((REPO / pv.MEMBERS).is_file())
 
 
+
+# ---- the full rev-3 campaign at 614ea882 (114/117): V19, V48 and V66 survived. Each test below edits ONE thing and
+# reaches the clause its mutant removes (director 2026-12-19: test-only, the gate unchanged).
+class FullCampaignSurvivors(unittest.TestCase):
+    def test_a_writer_result_rc_of_one(self):
+        """V19: rc 1 is an int (rev 3's typed() passes it); only ``is_int(rc, 0)`` refuses it."""
+        rel = f"logs/member-gpu-{S5N}.log"
+        body = file_body(GOOD, rel)
+        self.assertEqual(body.count(b'"rc": 0,'), 1)
+        rc, lines = run(set_file(GOOD, rel, body.replace(b'"rc": 0,', b'"rc": 1,')))
+        self.assertTrue(only_fail(lines, "R-LOG", S5N))
+        self.assertIn("rc int 0", [ln for ln in lines if ln.startswith(f"FAIL R-LOG {S5N}")][0])
+
+    def test_a_group_record_at_m_that_git_does_not_hold(self):
+        """V48: f0-producers.json at M gives one file a digest that is not its blob at the producer commit, and the
+        guard map is that record, so the group-record check passes; only the blob comparison refuses it."""
+        pkey = BYNAME[S5N]["pkey"]
+        k = sorted(GROUPS[pkey]["files"])[0]
+        bad = "0" * 64
+        self.assertNotEqual(GROUPS[pkey]["files"][k], bad)
+        real = pv.load_at_m
+
+        def at_m(repo, m):
+            real(repo, m)
+            g = json.loads(json.dumps(repo["groups"]))
+            g[pkey]["files"][k] = bad
+            repo["groups"] = g
+
+        files = dict(guard_files(pkey), **{k: bad})
+        rec = record(S5N)
+        rec["code_guard"]["rows"][0].update(files=files, n_files=len(files))
+        raw = with_member(S5N, rec=rec)
+        with unittest.mock.patch.object(pv, "load_at_m", at_m):
+            rc, lines = run(raw)
+        self.assertTrue(only_fail(lines, "R-CODE", S5N))
+        self.assertIn(f"guard file {k} is not the unique blob of its basename",
+                      [ln for ln in lines if ln.startswith(f"FAIL R-CODE {S5N}")][0])
+        rc, lines = run(raw)                             # the control: unpatched, the group-record check refuses it
+        self.assertIn("whole reference code record", [ln for ln in lines if ln.startswith(f"FAIL R-CODE {S5N}")][0])
+
+    def test_a_plan_row_whose_class_is_not_its_members(self):
+        """V66: a plan rebuilt at M whose first row's class is not its members' class, with jobs.tsv and the submit's
+        plan digest re-pinned to it, so plan_ok passes; only the per-job jobs.tsv clause refuses it."""
+        real = pv.rebuild_plan
+
+        def odd(repo):
+            d = json.loads(real(repo))
+            c = d["lines"][0]["class"]
+            d["lines"][0]["class"] = next(x for x in sorted({y["class"] for y in d["lines"]} | {"f0r9"}) if x != c)
+            return (json.dumps(d, indent=1, sort_keys=True) + "\n").encode()
+
+        b = odd(dict(pv.load_repo(REPO, H((REPO / pv.MEMBERS).read_bytes())), m=M))
+        lines_ = json.loads(b)["lines"]
+        jt = "".join(f"{k:03d}\t{x['name']}\t{x['class']}\t{x['pkey']}\n" for k, x in enumerate(lines_)).encode()
+        m = re.search(rb"^plan \S+ sha256=([0-9a-f]{64})$", SRAW, re.M)
+        sraw = SRAW[:m.start(1)] + H(b).encode() + SRAW[m.end(1):]
+        raw = set_file(GOOD, "job/jobs.tsv", jt)
+        with unittest.mock.patch.object(pv, "rebuild_plan", odd):
+            rc, lines = run(raw, sraw=sraw)
+        self.assertEqual(crits(lines), {"R-ROSTER": 1})
+        r = rl(lines, "R-ROSTER")
+        self.assertIn("are not its sbatch line's and jobs.tsv row's", r)
+        self.assertNotIn("plan", r)                      # plan_ok passed: the refusal is the per-job clause's
+
+
 if __name__ == "__main__":
     unittest.main()

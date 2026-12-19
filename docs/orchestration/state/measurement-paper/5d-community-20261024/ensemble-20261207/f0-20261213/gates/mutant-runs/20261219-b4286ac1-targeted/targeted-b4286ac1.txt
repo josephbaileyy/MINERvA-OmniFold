@@ -1,0 +1,5 @@
+BASELINE rc=0 ['OK']
+V19-result-rc-unchecked KILLED rc=1 ['FAILED (failures=1)']
+V48-guard-files-not-producer KILLED rc=1 ['FAILED (failures=1)']
+V66-jobs-tsv-unchecked KILLED rc=1 ['FAILED (failures=1)']
+MUTANTS killed=3/3 survivors=-
