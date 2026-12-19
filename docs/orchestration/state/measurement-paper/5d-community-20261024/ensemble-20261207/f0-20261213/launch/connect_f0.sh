@@ -118,7 +118,7 @@ esac
 SL=$HERE/login_f0.sh
 SF=$HERE/fetch_f0.sh
 SL_SHA=31494c33a42305d688700205ebcff65c0f2557f4385017e92b2d3cd62f8b9a26
-SF_SHA=8df9719f83e23ada4223e92c9c342fcdea72eecadfcd18c19795b287af0fb536
+SF_SHA=0dba8b49642e74ca02b24affcc5b54488d14b1536abe320741e5bf42310dd0d6
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in

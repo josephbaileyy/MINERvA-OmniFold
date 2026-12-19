@@ -304,6 +304,10 @@ print(hashlib.sha256(open(a[0],'rb').read()).hexdigest()+'  '+a[0])" "$@"''')
         self.assertIn("RERUN-ERROR squeue", r.stdout)
 
 
+# connect_rerun.sh is the LAPTOP launcher and runs only on macOS: BSD `stat -f`, BSD `date -j -f`, `pmset`,
+# `caffeinate`, `shasum`. On Linux (the fleet) GNU `stat -f` reads filesystem info, so its safe_dir gate refuses `/`
+# and both tests fail without testing anything (D02 2026-12-19). They run on macOS only; elsewhere they are SKIPPED.
+@unittest.skipUnless(sys.platform == "darwin", "connect_rerun.sh is a macOS-only laptop launcher (BSD stat/date, pmset)")
 class Launcher(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="rerun-conn-")).resolve()

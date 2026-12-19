@@ -1,0 +1,10 @@
+# file	commit	reason	phase (D02, 2026-12-19: records files added after the reflow; records_reorg.py file_rows)
+records_noteapp_supplementary.tex	3c1d56a973ae35b98a691d2b332a00ed117d0e25	D02 F2: added by 3c1d56a973ae (2026-12-07 [note] Cut A+C, the pure rename: the former Apps. A and C move by git mv into the records companion, appended at its END (#3))	P
+records_noteapp_statmethods.tex	3c1d56a973ae35b98a691d2b332a00ed117d0e25	D02 F2: added by 3c1d56a973ae (2026-12-07 [note] Cut A+C, the pure rename: the former Apps. A and C move by git mv into the records companion, appended at its END (#3))	P
+records_r11_trim.tex	486a0b160cd8aa350196fb28ab035138de05aa34	D02 F2: added by 486a0b160cd8 (2026-12-08 Trim round: rewrite note Secs. 2, 3.2 and 3.3 with Joseph; replaced text kept verbatim in the records)	P
+records_r12_sec4.tex	483539d1d82f4c35e8150f338601d6911dc8469b	D02 F2: added by 483539d1d82f (2026-12-08 Sec. 4 rewrite: closure tests rewritten with Joseph; replaced text kept verbatim in the records)	P
+records_r13_sec5.tex	6eeb5e792a908c3591ea04863c08f60b2c4eb406	D02 F2: added by 6eeb5e792a90 (2026-12-08 Sec. 5 rewrite: Joseph's Sec. 5 text; replaced text kept verbatim in records_r13_sec5.tex)	P
+records_r14_appA.tex	2539dbe3b0ad2e44a95fcd68109ad5af1930e908	D02 F2: added by 2539dbe3b0ad (2026-12-10 note records: keep App. A round 1's replaced wording verbatim (records_r14_appA.tex))	P
+records_r15_captions.tex	ccfbcc93c156ceb7c0418e7c42ba751ddcac379d	D02 F2: added by ccfbcc93c156 (2026-12-10 note: caption round (Q7): five captions trimmed, legend mismatches fixed, Table 4 points to Sec. joint5d)	P
+records_r16_appA_2801.tex	90c4cf8fda3119fa8ca8f3820b4327181583a98b	D02 F2: added by 90c4cf8fda31 (2026-12-10 note App. A.1: the 2,801 rows have an undefined true q3 or W (round 3))	P
+records_r17_joseph_sec6_flux.tex	fd8cf46e72a40cb062d8e9a3a809cf16d20d2cbb	D02 F2: added by fd8cf46e72a4 (2026-12-10 note: Joseph's Sec. 6 and shared-flux decisions (Q3b; DECISION-20261210b))	P

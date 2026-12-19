@@ -115,6 +115,9 @@ def run_tests(d: Path, test: str) -> tuple[int, str]:
 
 
 def main() -> int:
+    if sys.platform != "darwin":   # test_rerun.Launcher skips off macOS, so the L mutants could not be killed (D02)
+        print("REFUSED: run mutants_readout.py on macOS; test_rerun.Launcher (connect_rerun.sh) runs only there")
+        return 2
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE, capture_output=True, text=True).stdout.strip()
     lines = [f"# mutants of readout_pilot.py, pilot_rerun.sh and connect_rerun.sh at HEAD {head}, on a temp mirror"]
     with tempfile.TemporaryDirectory(prefix="mut-readout-") as t:

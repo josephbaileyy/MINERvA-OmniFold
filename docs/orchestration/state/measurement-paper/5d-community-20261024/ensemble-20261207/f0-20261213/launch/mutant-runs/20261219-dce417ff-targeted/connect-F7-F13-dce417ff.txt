@@ -1,0 +1,10 @@
+LIVE rc=0 ['OK'] skips=0 by reason {}
+BASELINE rc=0 ['OK'] skips=0 by reason {}
+F7-rr-linked-outdir-listed KILLED rc=1 ['FAILED (failures=1)']
+F8-rr-plain-unchecked KILLED rc=1 ['FAILED (failures=1)']
+F9-rr-64k-read KILLED rc=1 ['FAILED (failures=1)']
+F10-rr-no-size-limit KILLED rc=1 ['FAILED (failures=1)']
+F11-rr-bytes-uncounted KILLED rc=1 ['FAILED (failures=2)']
+F12-rr-json-not-read KILLED rc=1 ['FAILED (failures=3)']
+F13-rr-absent-outdir-skipped KILLED rc=1 ['FAILED (failures=1)']
+MUTANTS killed=7/7 survivors=-
