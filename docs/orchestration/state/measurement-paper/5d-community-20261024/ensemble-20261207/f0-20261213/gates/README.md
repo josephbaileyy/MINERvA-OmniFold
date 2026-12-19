@@ -195,6 +195,41 @@ by `git rev-parse` in `job` itself as well as in the job script. Rule (director,
 
 The launch driver for steps 2–4 is `../launch/`. Rows 5–6 wait for the route or allocation (ruling (c)).
 
+## The pre-verdict gate (`f0_preverdict.py`; D02, 2026-12-19)
+
+The release class verifier's (B) path binds neither F0's definition nor its inputs and never opens the rerun result
+(D02, red test `a65ed7de`). Before any F0 class verdict, `f0_preverdict.py` checks each rows 1–4 member from the
+COMMITTED production receipts alone: the fetch (`fetch-run-20261218/`, `s.out` pinned by sha256) and the submit
+(`submit-run-20261218/`, pinned). The members table must be the one the submit's login printed (its `table` line
+digest). No npz is opened and nothing on NERSC is read.
+
+    python3 -I -B f0_preverdict.py --fetch <fetch receipt dir> --expect-fetch-sha256 <sha> \
+        --submit <submit receipt dir> --expect-submit-sha256 <sha>
+
+The criteria are in its docstring. Run-level: R-FETCH, R-ROSTER. Per member: R-JOB, R-STATUS, R-LOG, R-MANIFEST,
+R-RERUNFILE, C-BIND, R-RUN, R-ARGV, R-CODE, R-PRODUCT. Then C-BIND-CLASS and VERDICT. rc 0 PASS, 1 FAIL,
+2 refused.
+
+C-BIND binds the rerun row, not bytes: saved = the roster reference = its `f0-references.tsv` row, and remade = the
+product's MANIFEST digest. Every array and the members are equal, meta is equal minus PER_RUN, a3 is empty, and
+path_content is exactly the writer's PATH_FIELDS, each path at the digest of the member's read of it.
+
+On the 20261218 receipts all of these pass for 222/222 members: R-FETCH, R-ROSTER, R-JOB, R-STATUS, R-LOG,
+R-MANIFEST, R-RERUNFILE, C-BIND and C-BIND-CLASS. **R-RUN, R-ARGV, R-CODE and R-PRODUCT fail for all 222, "run
+record not in the fetch".** `fetch_f0.sh` does not print `out-gpu-<m>/ensemble-union/RUN-*.json`, so the definition,
+mode, class, argv and code are not in the commit. The verdict is FAIL until a second fetch of the HELD PW prints
+those records (D02 option (B)). The R-ARGV and R-CODE forms are PROVISIONAL until they are checked against a real F0
+run record from that fetch.
+
+Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (38).
+- The base case is the real committed receipts.
+- Every other case edits a copy of the real fetch, keeping each FILE body consistent with its header and MANIFEST
+  row.
+- Planted run records per writer: a good one passes 10/10. Definition 139 (the red case) and another input npz
+  digest fail, as does each run field.
+- The C-BIND flags and path_content per writer; status, log, sacct, out-dir and roster defects; the refusals (pins,
+  members table); PATH_FIELDS pinned to the wrappers.
+
 ## Tests
 
 `F0_REPO=<checkout> python3 -I test_f0_gates.py` (120; `F0_REPO` defaults to this checkout): the generator
