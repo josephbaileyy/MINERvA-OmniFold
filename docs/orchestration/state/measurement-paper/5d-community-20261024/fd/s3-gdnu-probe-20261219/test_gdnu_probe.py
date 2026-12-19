@@ -290,6 +290,7 @@ class Probe(unittest.TestCase):
         self.assertEqual(k["G18_02a"][0], ["XSecModel"])
         self.assertEqual(k["G21_11a"][0], ["HadronTransp-Model", "OnlyInG21", "XSecModel"])
         self.assertEqual(k["G18_02a"][1], ["S params-a 4 params-b 4 differing-keys 1 unparsed 0"])
+        self.assertEqual(k["G21_11a"][1], ["S params-a 4 params-b 5 differing-keys 3 unparsed 0"])
         for e, (q, h) in EXCL_FIX.items():                                     # no value of an excluded file is shown
             for v in (q, h, "SECRET-G21"):
                 if v not in ("gdnu::Xsec/Default", "genie::HAIntranuke2018/Default"):
