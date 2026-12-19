@@ -34,7 +34,10 @@ FIXV = {"member": "v1", "done": {"path": "/ps/val/main/task-2/v1/RUN-x.done", "s
         "fixval": {"path": "/ps/val/main/task-2/rerun/v1.json", "sha256": "8" * 64}}
 PLAN_DOC = {"schema": "ensemble-ll5d-plan/1", "cbind_allow": [{"sha256": CBIND_OK, "pr": 1, "merge_commit": "f" * 40,
                                                                "read": {"path": "r.txt", "sha256": "0" * 64}}],
-            "gates": {"validation_pass": {"fix_validation": FIXV}}}
+            # the plan's EMBEDDED copy is deliberately stale: the driver passes validation_gate's return (the
+            # preflight's gates), so every set-new PASS here also shows the verifier ignores this copy (read 1, BLOCKER 1)
+            "gates": {"validation_pass": {"path": "v.json", "sha256": "0" * 64,
+                                          "fix_validation": {**FIXV, "done": {**FIXV["done"], "sha256": "a" * 64}}}}}
 CENSUS_SHA = "e" * 64                # set new's first-step directory census (first/launch-run.json "first")
 PY = "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"     # sbatch_ll5d.sh's PY (asserted in setUp)
 PW_NAME = "ensemble-ll5d-validation-20261213T000000Z"
@@ -97,6 +100,7 @@ class Verify(unittest.TestCase):
         fake_bin(self.t, "hostname", "echo login01")
         self.assertEqual((HERE / "sbatch_ll5d.sh").read_text().count(f"\nPY={PY} "), 1)
         self.argv_edit = None                # set new: edit(role, k, name, argv) -> the argv a row records
+        self.census_sha, self.fixv = CENSUS_SHA, FIXV      # the PW being written's census and effective fix validation
 
     def tearDown(self):
         shutil.rmtree(self.t)
@@ -135,8 +139,8 @@ class Verify(unittest.TestCase):
         root, w = pw / role / f"task-{k}", pw / "deploy" / "wrapper"
         cmd = rl.step_cmd(self.table, w, pw / "deploy" / f"producer-{'p' * 40}", pw / "refs", m, root / name,
                           root / "stat-reference" / f"{m['stat_reference']}.json",
-                          free={"census": {"path": str(pw / "first" / rl.CENSUS), "sha256": CENSUS_SHA},
-                                "validation": FIXV})
+                          free={"census": {"path": str(pw / "first" / rl.CENSUS), "sha256": self.census_sha},
+                                "validation": self.fixv})
         log = Path(tempfile.mkdtemp(dir=self.t, prefix="launch-")) / name
         with mock.patch.object(rl.rp.subprocess, "Popen"):
             _, argv, fhs = rl.launch(cmd, log, rl.SRUN, PY, name)
@@ -155,11 +159,13 @@ class Verify(unittest.TestCase):
                                               "plan": self.PLAN, "pass_all": True, "table": tref, "code": CODE,
                                               "producer_commit": "p" * 40,
                                               "plan_summary": {"n_tasks": len(members), "members_per_task": 1,
-                                                               "n_members": len(members)}},
+                                                               "n_members": len(members)},
+                                              **({"gates": {"validation_pass": {"pass": True, "fix_validation": self.fixv}}}
+                                                 if self.which == "new" else {})},
                  "first/launch-run.json": {"schema": "ensemble-ll5d-run/1", "pass": "first", "set": self.which,
                                            "plan": self.PLAN, "pass_all": True, "table": tref, "code": CODE,
                                            "producer_commit": "p" * 40, "slurm_job": first_id,
-                                           **({"first": {"dir_census": {"pass": True, "sha256": CENSUS_SHA,
+                                           **({"first": {"dir_census": {"pass": True, "sha256": self.census_sha,
                                                                         "path": f"{self.pw}/first/dir-census.json"}}}
                                               if self.which == "new" else {})},
                  "main.jobid": f"{self.array['main']}\n".encode(), "repeat.jobid": f"{self.array['repeat']}\n".encode(),
@@ -434,19 +440,33 @@ class Verify(unittest.TestCase):
                 self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
                 self.assertTrue(any(f.startswith("set new's argv check: ") and msg in f for f in v["failed"]), v["failed"])
                 self.assertEqual(sum("did not run the argv" in f for f in v["failed"]), 6, v["failed"])
-        with self.subTest("a plan with no fix validation"):
+        with self.subTest("a preflight whose gates name no fix validation"):
             shutil.rmtree(self.pw, ignore_errors=True)
-            doc = json.loads(self.praw)
-            del doc["gates"]
-            praw = jbytes(doc)
-            (self.t / "plan2.json").write_bytes(praw)
-            self.PLAN = {"path": f"{self.pw}/deploy/wrapper/plan.json", "sha256": sha(praw)}
-            self.write_pw()
-            rc, v, out = self.verify(which="new", plan_spec=f"{self.t / 'plan2.json'}:{sha(praw)}")
+            self.write_pw(lambda f: f["preflight/preflight.json"].pop("gates"))
+            rc, v, out = self.verify(which="new")
             self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
-            self.assertIn("set new's argv check: the plan names no validation_pass.fix_validation (done, fixval)", v["failed"])
+            self.assertIn(f"set new's argv check: {self.pw}/preflight/preflight.json's gates name no "
+                          "validation_pass.fix_validation (done, fixval)", v["failed"])
+        with self.subTest("rows built from the plan's stale embedded copy, not the preflight's effective gate"):
+            shutil.rmtree(self.pw, ignore_errors=True)
+            stale = PLAN_DOC["gates"]["validation_pass"]["fix_validation"]
+            self.argv_edit = lambda r, k, n, a: self.swap(a, "--expect-validation-sha256", stale["done"]["sha256"]) if (r, k, n) == ("main", 0, "n0") else a
+            self.write_pw()
+            self.argv_edit = None
+            rc, v, out = self.verify(which="new")
+            self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+            self.assertTrue(any(f.startswith("main/task-0/launch-run.json: n0 did not run the argv") for f in v["failed"]), v["failed"])
 
-    def new_pair(self, sup_argv_pw=None, sup_edit=None):
+    def test_set_new_attempts_are_exactly_the_records_members(self):
+        """An extra attempt (here carrying another member's argv) next to a correct member list FAILS (read 1, MAJOR 2)."""
+        self.new_pw()
+        self.write_pw(lambda f: f["main/task-0/launch-run.json"]["attempts"].update(
+            n9=dict(f["main/task-0/launch-run.json"]["attempts"]["n0"], member="n9")))
+        rc, v, out = self.verify(which="new")
+        self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+        self.assertIn("main/task-0/launch-run.json: its attempts ['n0', 'n9'] are not exactly its members", v["failed"])
+
+    def new_pair(self, sup_argv_pw=None, sup_edit=None, sup_own=False):
         """A set-new main fetch whose task 1 crashed (rc 129, no repeat), and a fresh PW that reran task 1."""
         self.new_pw()
 
@@ -466,8 +486,11 @@ class Verify(unittest.TestCase):
         self.array = {"main": "202", "repeat": "203", "first": "251"}
         if sup_argv_pw == "main":
             self.argv_edit = lambda r, k, n, a: self.launched(r, k, n, pw=main_pw)
+        if sup_own:                         # the supplement's own census and its preflight's own effective gate
+            self.census_sha, self.fixv = "b" * 64, {**FIXV, "fixval": {**FIXV["fixval"], "sha256": "c" * 64}}
         self.write_pw(sup_edit, tasks=(1,))
         self.argv_edit = None
+        self.census_sha, self.fixv = CENSUS_SHA, FIXV
         sup = self.t / "sup.out"
         sup.write_bytes(self.fetch().read_bytes())
         self.array = ARRAY
@@ -483,6 +506,9 @@ class Verify(unittest.TestCase):
         self.assertEqual(sorted(f.split(":")[1].strip() for f in v["failed"] if "did not run the argv" in f),
                          ["main/task-1/launch-run.json", "repeat/task-1/launch-run.json"], v["failed"])
         self.assertTrue(all(f.startswith("supplement: ") for f in v["failed"]), v["failed"])
+        main, sup = self.new_pair(sup_own=True)     # its census sha and fix validation differ from the main fetch's
+        rc, v, out = self.sverify(main, sup, "1", which="new")
+        self.assertEqual((rc, v["verdict"], v["failed"]), (0, "PASS", []), out)
         main, sup = self.new_pair(sup_edit=lambda f: f["first/launch-run.json"].pop("first"))
         rc, v, out = self.sverify(main, sup, "1", which="new")
         self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
@@ -505,9 +531,10 @@ class Verify(unittest.TestCase):
                               "(set new's argv check)", v["failed"])
                 self.assertEqual(sorted(f.split(":")[0] for f in v["failed"] if "did not run the argv" in f),
                                  ["main/task-1/launch-run.json", "repeat/task-1/launch-run.json"], v["failed"])
-            with self.subTest(f"the first record names another {key.rsplit('/', 1)[-1]}"):
+            for which_rec in ("first/launch-run.json", "preflight/preflight.json"):
+              with self.subTest(f"{which_rec} names another {key.rsplit('/', 1)[-1]}"):
                 shutil.rmtree(self.pw, ignore_errors=True)
-                self.write_pw(lambda f: f["first/launch-run.json"].update(code=other))
+                self.write_pw(lambda f: f[which_rec].update(code=other))
                 rc, v, out = self.verify(which="new")
                 self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
                 self.assertTrue(any(f.startswith("set new's argv check: ") and "would be re-derived by code that did not run" in f

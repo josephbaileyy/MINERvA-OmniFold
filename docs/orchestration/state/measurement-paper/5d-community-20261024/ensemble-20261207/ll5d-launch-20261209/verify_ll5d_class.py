@@ -108,7 +108,7 @@ def code_mismatch(code, local: dict) -> list[str]:
     return sorted(f for f, d in local.items() if code.get(f) != d)
 
 
-def argv_builder(which: str, table: dict, plan_doc: dict | None, pw: str, first: dict, python: str):
+def argv_builder(which: str, table: dict, pre: dict, pw: str, first: dict, python: str):
     """(build, problem): ``build(role, k, member)`` is the argv the driver launched ``member`` with in task ``k`` of
     ``role`` in the PW ``pw`` (None when it cannot be built), for set new (DIR-RULING-LL5D-ARGV-1219); ``problem`` is
     a set-level reason no argv can be built (None when they can). Every value comes from the table, the plan, the
@@ -121,17 +121,21 @@ def argv_builder(which: str, table: dict, plan_doc: dict | None, pw: str, first:
     producer = base / "deploy" / f"producer-{table.get('producer_commit')}"
     c = (first.get("first") if isinstance(first.get("first"), dict) else {}).get("dir_census")
     census = {"path": str(base / "first" / rll.CENSUS), "sha256": c.get("sha256") if isinstance(c, dict) else None}
-    fixv = (((plan_doc or {}).get("gates") or {}).get("validation_pass") or {}).get("fix_validation")
+    # the EFFECTIVE fix validation: validation_gate's return, from the plan-bound RS5 verdict, as the driver passes it
+    # (run_ll5d_launch.py:1292 g["plan"]["gates"]) and the preflight records it (:1268), not the plan's embedded copy
+    # (argv read 1, BLOCKER 1)
+    fixv = (((pre or {}).get("gates") or {}).get("validation_pass") or {}).get("fix_validation")
     problem = None
-    stale = code_mismatch(first.get("code"), derivation_code())
+    local = derivation_code()
+    stale = sorted({*code_mismatch(first.get("code"), local), *code_mismatch((pre or {}).get("code"), local)})
     if stale:
-        problem = (f"{pw}/first/launch-run.json's code digest map does not name this verifier's {stale}: the argv "
-                   "would be re-derived by code that did not run")
+        problem = (f"{pw}'s first or preflight record's code digest map does not name this verifier's {stale}: the "
+                   "argv would be re-derived by code that did not run")
     elif not (isinstance(c, dict) and c.get("pass") is True and c.get("path") == census["path"]
             and HEX64.fullmatch(str(census["sha256"]))):
         problem = f"{pw}/first/launch-run.json holds no passing directory census at {census['path']}"
     elif not (isinstance(fixv, dict) and isinstance(fixv.get("done"), dict) and isinstance(fixv.get("fixval"), dict)):
-        problem = "the plan names no validation_pass.fix_validation (done, fixval)"
+        problem = f"{pw}/preflight/preflight.json's gates name no validation_pass.fix_validation (done, fixval)"
     every = {m.get("name"): m for m in table.get("members") or [] if isinstance(m, dict)}
 
     def build(role, k, m):
@@ -200,7 +204,8 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
             plan_sha: str | None = None, supplement: tuple[bytes, dict, list[int]] | None = None,
             python: str | None = None) -> dict:
     pw, files, manifest, end_rc = parse_fetch(fetch_raw)
-    python = python if python is not None else step_python()
+    if which == "new":                  # sets validation and rerun neither read sbatch nor hash code (read 1, MINOR 7)
+        python = python if python is not None else step_python()
     local_code = derivation_code() if which == "new" else {}
     fails: list[str] = []
 
@@ -291,6 +296,9 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
             got = rec.get("members")
             need(got == (want if role == "main" else want[:1]), f"{rel}: members {got}, not {want if role == 'main' else want[:1]}")
             atts = rec.get("attempts") or {}
+            if which == "new":              # every attempt is a listed member's (argv read 1, MAJOR 2)
+                need(isinstance(atts, dict) and isinstance(got, list) and sorted(atts) == sorted(got),
+                     f"{rel}: its attempts {sorted(atts) if isinstance(atts, dict) else atts} are not exactly its members")
             for n in (got or []) if isinstance(got, list) else []:
                 row = atts.get(n) or {}
                 chk = row.get("checks") or {}
@@ -347,7 +355,7 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
                         ct["products"][n] = {"path": f"{pw}/{prel}", "sha256": d}
         return tf, ct
 
-    build, problem = argv_builder(which, table, plan_doc, pw, first, python)
+    build, problem = argv_builder(which, table, pre, pw, first, python)
     need(problem is None, f"set new's argv check: {problem}")
     per_task = [task_checks(k, {"pw": pw, "files": files, "manifest": manifest, "acct": acct, "plan": plan,
                                 "argv": build})
@@ -442,7 +450,7 @@ def verdict(which: str, fetch_raw: bytes, fetch_ref: dict, table: dict, table_sh
         for what, rec in (("preflight/preflight.json", spre), ("first/launch-run.json", sfirst)):
             need(rec.get("code") == mcode and rec.get("producer_commit") == table.get("producer_commit"),
                  f"supplement: {what} is not on the main fetch's code digest map and the table's producer")
-        sbuild, sproblem = argv_builder(which, table, plan_doc, spw, sfirst, python)
+        sbuild, sproblem = argv_builder(which, table, spre, spw, sfirst, python)
         need(sproblem is None, f"supplement: set new's argv check: {sproblem}")
         S2 = {"pw": spw, "files": sfiles, "manifest": smanifest, "acct": sacct, "plan": splan, "argv": sbuild}
         main_failed = [f for k in listed for f in per_task[k][0]]

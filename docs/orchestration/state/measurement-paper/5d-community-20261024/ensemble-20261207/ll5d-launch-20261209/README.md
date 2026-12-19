@@ -471,17 +471,21 @@ both fetches. It does not block the supplement GO; it blocks declaring set new P
   table by the preflight) and `<PW>/<role>/task-K/<member>`. The stat reference is
   `<PW>/<role>/task-K/stat-reference/<the row's stat_reference>.json`. The census is
   `<PW>/first/dir-census.json`, at the sha256 that fetch's first record's passing `first.dir_census` names. The fix
-  validation is the plan's `gates.validation_pass.fix_validation`. `<python>` is `sbatch_ll5d.sh`'s one `PY=` line.
+  validation is the EFFECTIVE one: the fetch's preflight record's `gates.validation_pass.fix_validation`, which is
+  validation_gate's return from the plan-bound RS5 verdict. That is what the driver passes (run_ll5d_launch.py:1292)
+  and the preflight records (:1268). The plan's embedded copy is not used (read 1, BLOCKER 1). `<python>` is
+  `sbatch_ll5d.sh`'s one `PY=` line.
 - **What fails.** A row naming another definition, class route, truth, seed/item, member, roster, census, fix
   validation, PW, role directory, interpreter or step launcher, a dry run, or a missing argv fails by name:
   `<rel>: <member> did not run the argv the driver's step_cmd builds ...`. A first record with no passing census
   at that path, or a plan with no `fix_validation`, also fails once at set level (`set new's argv check: ...`), and
-  every row with it. A `--supplement`'s rows are checked against the supplement's OWN PW and first record (failures
+  every row with it. A record whose `attempts` are not exactly its `members` fails (read 1, MAJOR 2). A
+  `--supplement`'s rows are checked against the supplement's OWN PW, first record, census and preflight (failures
   prefixed `supplement:`).
 - **The derivation code is the code that ran (the director, 12-19 (a)).** The re-derivation imports this
   checkout's run_ll5d_launch.py (step_cmd, SRUN), make_launch_tables.py (writer_argv) and run_pilot.py (launch's
   argv form). Each of the three must have the sha256 that the fetch's code digest map (`code_digests(wrapper)`,
-  run_ll5d_launch.py's CODE_FILES) names for it, in every set-new record and in that fetch's first record. A record
+  run_ll5d_launch.py's CODE_FILES) names for it, in every set-new record and in that fetch's first and preflight records. A record
   naming other bytes fails (`<rel>: its code digest map does not name this verifier's [...]`), and so do its rows'
   argv. A first record naming other bytes fails at set level, and so does every row. So the check proves "launched
   as the step_cmd that RAN builds it", not merely "as this checkout builds it".
@@ -503,4 +507,26 @@ both fetches. It does not block the supplement GO; it blocks declaring set new P
   fails when its rows name the main PW, or when its first record has no census. Every new case FAILS on the
   verifier at main `bd871069` (21 failures, 1 error). Mutants: `mutants_verify.py` adds 21 `A-*` mutants and
   re-anchors `V-sup-records-on-main-plan`.
+- **Argv read 1 (codex-school gpt-6.2-sol high, via outside_read.sh, `read-argv1/`), at fbfabc60: VERDICT FAIL.**
+  The packet withheld make_launch_tables.py and run_pilot.py whole (the P01 filter; director option (1)), with their
+  argv forms stated as premises. Dispositions:
+  1. BLOCKER, the fix validation came from the plan's embedded copy, not the driver's effective gate: **fixed.** It
+     is now read from the fetch's preflight record's gates. The fixture's plan copy is deliberately stale, so every
+     set-new PASS shows that copy is ignored. A row built from the stale copy fails, as does a preflight with no
+     fix_validation.
+  2. MAJOR, extra attempt keys were unchecked: **fixed.** The attempts must be exactly the record's members (test).
+  3. MAJOR, the interpreter spelling (sys.executable vs sbatch's realpath check) and lexical vs resolved PW paths
+     could falsely reject: **not changed, fails closed.** A mismatch fails the verdict and never passes a wrong row.
+     On the real END fetch every one of the 4873 rows matches (PY as spelled in sbatch, canonical /pscratch paths).
+  4. MAJOR, preflight digests were unbound, and source is hashed after import: **fixed in part.** The preflight
+     record's code map is now also required to name the derivation files (test). Hashing after import stays a stated
+     limit (3): the verifier runs as `python3 -I -B` from a clean checkout, and Python revalidates a .pyc against its
+     source.
+  5. MINOR, confirmation of the main path: no action.
+  6. MINOR, coverage: added a supplement whose census sha and fix validation differ from the main fetch's (PASS).
+     The reader expected no A-* survivor. The campaign at fbfabc60 (VM argv-mut-2) predates these fixes; the delta's
+     mutants (A-code-pre-unbound, A-extra-attempts-ok, A-sup-main-preflight, re-anchored A-code-first-unbound) run
+     after it.
+  7. MINOR, sets validation/rerun now read sbatch: **fixed.** Only set new reads sbatch_ll5d.sh and hashes code. The
+     module-level driver import stays: the driver sits beside the verifier in the package.
 
