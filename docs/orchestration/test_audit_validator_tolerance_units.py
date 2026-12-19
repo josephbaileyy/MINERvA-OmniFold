@@ -114,15 +114,23 @@ class AuditValidatorToleranceUnitsTests(unittest.TestCase):
             (1e-2, "ABSOLUTE"), (-1e-2, "ABSOLUTE"),
         ])
 
-    @unittest.expectedFailure
-    def test_zero_meets_documented_tolerance_cut(self):
-        """An exact zero threshold meets the documented absolute magnitude cutoff."""
-        # "TOLERANCE CUT: |literal| <= 1e-2. This keeps real tolerances (1e-30, 1e-12, 5e-4) and excludes physics"
+    def test_zero_threshold_is_outside_the_documented_cut(self):
+        """An exact zero threshold is unit-free, so the documented cut 0 < |literal| <= 1e-2 excludes it (KI 164)."""
+        # "TOLERANCE CUT: 0 < |literal| <= 1e-2."
         rows = self.classify("""
-            def validate(delta):
-                return delta <= 0.0
+            def validate(delta, n):
+                return delta <= 0.0 and n >= 0 and -0.0 <= delta
         """)
-        self.assertEqual([(r["tol"], r["kind"]) for r in rows], [(0.0, "ABSOLUTE")])
+        self.assertEqual(rows, [])
+        self.assertIn("0 < |literal| <= 1e-2", audit.__doc__)
+
+    def test_zero_threshold_does_not_make_a_relative_function_mix(self):
+        """A non-negativity check beside a relative tolerance is not mixing (KI 164)."""
+        path = self.write_source("validator.py", """
+            def relative_only(delta, scale):
+                return delta >= 0.0 and delta / scale <= 1e-9
+        """)
+        self.assertEqual(audit.sweep_file(path, "validator.py"), [])
 
     def test_mixed_function_is_reported_with_its_rows(self):
         """One function mixing absolute and relative checks is reported with its floor."""
@@ -144,7 +152,6 @@ class AuditValidatorToleranceUnitsTests(unittest.TestCase):
         """)
         self.assertEqual(audit.sweep_file(path, "validator.py"), [])
 
-    @unittest.expectedFailure
     def test_nested_function_checks_do_not_mix_with_outer_checks(self):
         """Checks in separate function scopes do not constitute mixing within one function."""
         # "Tabulate every validator's tolerances and flag functions that MIX absolute and relative units."
@@ -155,6 +162,31 @@ class AuditValidatorToleranceUnitsTests(unittest.TestCase):
                 return delta > 1e-30 and inner()
         """)
         self.assertEqual(audit.sweep_file(path, "validator.py"), [])
+
+    def test_nested_function_that_mixes_is_still_reported_on_its_own(self):
+        """A nested def that mixes units is reported under its own name, and the outer one is not (KI 165)."""
+        path = self.write_source("validator.py", """
+            def outer(delta, scale):
+                def inner():
+                    return delta > 1e-30 and delta / scale < 1e-9
+                return inner()
+        """)
+        self.assertEqual([h["func"] for h in audit.sweep_file(path, "validator.py")], ["inner"])
+
+    def test_lambda_and_nested_default_count_toward_the_enclosing_function(self):
+        """Lambdas and a nested def's default value are evaluated in the outer scope, so they still mix (KI 165)."""
+        for src in ("""
+            def outer(delta, scale):
+                ok = lambda: delta / scale < 1e-9
+                return delta > 1e-30 and ok()
+        """, """
+            def outer(delta, scale):
+                def inner(flag=delta / scale < 1e-9):
+                    return flag
+                return delta > 1e-30 and inner()
+        """):
+            path = self.write_source("validator.py", src)
+            self.assertEqual([h["func"] for h in audit.sweep_file(path, "validator.py")], ["outer"], src)
 
     def test_sweep_recurses_and_counts_eligible_files(self):
         """The walk reports relative paths and counts clean and invalid Python files."""
