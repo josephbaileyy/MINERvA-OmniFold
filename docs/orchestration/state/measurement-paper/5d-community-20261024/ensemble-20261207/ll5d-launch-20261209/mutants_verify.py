@@ -129,6 +129,10 @@ MUTANTS = {
     "A-two-py-lines-ok": ("    if len(hits) != 1:\n        raise Refused(f\"sbatch_ll5d.sh names", "    if not hits:\n        raise Refused(f\"sbatch_ll5d.sh names"),
     "A-code-first-unbound": ('stale = sorted({*code_mismatch(first.get("code"), local), *code_mismatch', 'stale = sorted({*code_mismatch'),
     "A-code-pre-unbound": (', *code_mismatch((pre or {}).get("code"), local)})', '})'),
+    # reverts read 1's BLOCKER 1 fix: the fix validation read from the plan's EMBEDDED copy again (the preflight's
+    # code map kept, so only the fix-validation source changes)
+    "A-fixv-from-plan-copy": ('build, problem = argv_builder(which, table, pre, pw, first, python)',
+                              'build, problem = argv_builder(which, table, {**pre, "gates": (plan_doc or {}).get("gates")}, pw, first, python)'),
     "A-extra-attempts-ok": ('need(isinstance(atts, dict) and isinstance(got, list) and sorted(atts) == sorted(got),', 'need(True,'),
     "A-sup-main-preflight": ('argv_builder(which, table, spre, spw, sfirst, python)', 'argv_builder(which, table, pre, spw, sfirst, python)'),
     "A-code-rec-unbound": ('need(not stale, f"{rel}: its code digest map', 'need(True, f"{rel}: its code digest map'),
