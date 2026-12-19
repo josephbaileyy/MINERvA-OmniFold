@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mutants of the F0 pre-verdict gate (D02; eav139, 2026-12-19).
 
-    python3 -I mutants_f0_preverdict.py [--only NAME[,NAME...]] [--anchors]
+    python3 -I mutants_f0_preverdict.py [--only NAME[,NAME...] | --only __baseline_only__] [--anchors]
 
 Each mutant edits ONE anchored span of f0_preverdict.py in a COPY of this directory (same depth under a private temp
 root), never the live tree. test_f0_preverdict.py runs from the copy with F0_REPO = this checkout, read only (the
@@ -133,7 +133,7 @@ def copy_dir():
 def main(argv):
     only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
     names = [m[0] for m in MUTANTS]
-    if len(set(names)) != len(names) or (only and not only <= set(names)):
+    if len(set(names)) != len(names) or (only and only != {"__baseline_only__"} and not only <= set(names)):
         print("--only names unknown mutants, or two mutants share a name")
         return 2
     src0 = open(os.path.join(HERE, PV)).read()

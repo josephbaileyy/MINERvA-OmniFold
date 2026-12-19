@@ -127,6 +127,9 @@ MUTANTS = [
 ]
 
 
+GATE = os.path.join(os.path.dirname(os.path.relpath(LAUNCH, REPO)), "gates", "f0_preverdict.py")
+
+
 def bound_files():
     sys.path.insert(0, LAUNCH)
     import fill_f0_launch_pins as fill
@@ -139,7 +142,7 @@ def copy_dir(git=True):
     base = os.path.realpath(tempfile.mkdtemp(prefix="f0cm-", dir=os.environ.get("TMPDIR")))
     d = os.path.join(base, REL)
     shutil.copytree(LAUNCH, d, ignore=shutil.ignore_patterns("__pycache__"))
-    for f in bound_files():
+    for f in bound_files() + [GATE]:   # GATE: test_f0_connect imports its RUNREC (the line fetch_f0.sh prints)
         os.makedirs(os.path.dirname(os.path.join(base, f)), exist_ok=True)
         shutil.copy2(os.path.join(REPO, f), os.path.join(base, f))
     fp = os.path.join("docs", "orchestration", "fleet-power")
