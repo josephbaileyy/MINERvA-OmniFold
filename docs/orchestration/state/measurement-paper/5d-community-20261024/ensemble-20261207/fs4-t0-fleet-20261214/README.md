@@ -9,7 +9,9 @@ is computed by `make_t0_fleet.py`. Re-measure digests from the files; do not cop
 the blobs of M. KI-117 (#2371, commit 5b7cf6b21) changed `nd-unfolding/s5n_pseudo.py` after M, and that file is
 bound in the SUMS block. So the package can no longer be re-pinned to the head without a new deploy, and
 `check_login_pins.py` lists it as FROZEN, not ACTIVE. `test_t0_fleet.py` reads its bound files at `STEP_A_M`, not
-the head. Nothing here runs until a step-A re-pin: a new M, a new deploy, and a new GO.
+the head. FROZEN does not decide whether a run is allowed. A deploy at M is still self-consistent, but it runs M's
+`s5n_pseudo.py`, which lacks KI-117's fix. Two options are open, and the director picks: run at M, or re-pin first.
+Returning to ACTIVE needs a step-A re-pin: a new M, a new deploy, and a new GO.
 
 ## Files
 
