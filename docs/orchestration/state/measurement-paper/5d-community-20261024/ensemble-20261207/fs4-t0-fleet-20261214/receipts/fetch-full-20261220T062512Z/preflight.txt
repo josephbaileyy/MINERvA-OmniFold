@@ -1,0 +1,1 @@
+gates passed: launcher 55f985c085bb3e49776d024111f9604e6e1b274862176883fa80b0dd5d7228fb, mode fetch, script 07aeba64ff5201ee69bf0cc6237c892a76d562e99b62b344fbe0fe7335e47635, token ACK-COV2D-FS4T0FETCHFULL-20261220T062447Z, window to 2026-12-20T06:54:47Z, fleet omni-fleet, cert 72091s

@@ -1,0 +1,1 @@
+07aeba64ff5201ee69bf0cc6237c892a76d562e99b62b344fbe0fe7335e47635  /home/agent/t0fetch-full-wt/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/fetch_t0.sh (sent as its verified snapshot)
