@@ -791,8 +791,12 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: read-only re-fetch of the seeds135 production PW, arrays-a-run-20261211/fetch-20261219T185937Z/s.out (e669a308).
 #: The inventory without the 82 files the landing adds is exactly main's 525 (digest 6cb288f2)
 #: (arrays-a-20261210/binding-delta.txt, its seeds139 section).
-RECEIPT_BINDING_COUNT = 527
-RECEIPT_BINDING_SHA256 = "24cfb4a5969de4d944deb9170c75de5243135a286f7add492a9db51376162cbe"
+#: 527 -> 528, digest 24cfb4a5 -> ec982226 (2026-12-20, limitation-resolver: MS139 PR 2, DIR-RULING-MS135-E08-CLEAR-1220).
+#: Against main's 527, 1 ADDED, OK, nothing removed or repointed: the 139 class table's `from` pin,
+#: model-spread-b-20261211/tables/model-spread.json (1f44bad2). Power-tested rc 1, 3/3 pinned, 0 missed
+#: (model-spread-139-20261218/binding-delta.txt).
+RECEIPT_BINDING_COUNT = 528
+RECEIPT_BINDING_SHA256 = "ec9822268b1730a8ea6cd26f8b96782da1239f1d1071ea2a822dcedc123dd004"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"
