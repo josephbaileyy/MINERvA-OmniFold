@@ -1,6 +1,6 @@
-# KI-108 closing connect (ruling (b); MILESTONE 2026-12-22T18:00Z; owner eav139)
+# KI-108 closing connects (ruling (b); MILESTONE 2026-12-22T18:00Z; owner eav139)
 
-**What it is:** the driver for KNOWN_ISSUES row 108's closing step. It is ONE read-only login connect that re-hashes the installed MAT libraries against S0's pins and records how the S0 binaries resolve their libraries. Ruling (b) reads: "re-hashes `opt/lib/*.so` against S0's libMAT.so `5901f18a` / libMAT-MINERvA.so `db29dd6e` (`docs/orchestration/state/measurement-paper/phase1/mp1/receipts/s0_cluster_hashes.txt:27-30`) and reads the production binary's `readelf` RUNPATH".
+**What it is:** the driver for KNOWN_ISSUES row 108's closing step: two read-only login connects (cov2d's two-connect class, 2026-12-20; see "Two connects" below). Together they re-hash the installed MAT libraries against S0's pins and records how the S0 binaries resolve their libraries. Ruling (b) reads: "re-hashes `opt/lib/*.so` against S0's libMAT.so `5901f18a` / libMAT-MINERvA.so `db29dd6e` (`docs/orchestration/state/measurement-paper/phase1/mp1/receipts/s0_cluster_hashes.txt:27-30`) and reads the production binary's `readelf` RUNPATH".
 
 **It authorizes no run.** It needs the director's GO for `connect_ki108.sh`'s sha256 and a cov2d window token. DIR-RULING-KI108-NOT-PULLED-1220 keeps its date at 2026-12-22T18:00Z.
 
@@ -8,12 +8,13 @@
 
 | file | role |
 |---|---|
-| `connect_ki108.sh` | the fleet launcher: `connect_ki108.sh <its own sha256> <cov2d token> [--check-only]` |
-| `ki108_remote.sh` | the remote script, sent as `bash -s` under `env -i PATH=/usr/bin:/bin HOME=/tmp timeout -k 10 300 nice -n 19`; pinned in the launcher (`PIN`) |
-| `test_connect_ki108.py` | 13 tests against a fake ssh, lock and validity file: every gate refuses before any connect; a run sends only the pinned snapshot and records the OUT |
-| `mutants_ki108.py` | the mutant runner for DIR-OK-KI108-DRIVER-1220 (a): 35 mutants, each a neutered gate or record, in ONE `git archive` copy; the 5 remote mutants re-pin `PIN`, so only the read-only test can kill them. Not run yet: it needs the director's OK of its sha and an ops slot (or ops' under-2-minute NOTE rule) |
+| `connect_ki108.sh` | the fleet launcher: `connect_ki108.sh <its own sha256> <cov2d token> <meta\|read> [--check-only]` |
+| `ki108_meta.sh` | connect 1 (`meta`), metadata only: `readlink -f` on each `opt/lib/*.so` (no content read) and `readelf -d -W` on the two binaries; pinned as `PIN_META` |
+| `ki108_remote.sh` | the remote script, sent as `bash -s` under `env -i PATH=/usr/bin:/bin HOME=/tmp timeout -k 10 300 nice -n 19`; connect 2 (`read`), pinned in the launcher (`PIN_READ`) |
+| `test_connect_ki108.py` | 16 tests against a fake ssh, lock and validity file: every gate refuses before any connect; a run sends only the pinned snapshot and records the OUT |
+| `mutants_ki108.py` | the mutant runner for DIR-OK-KI108-DRIVER-1220 (a): each mutant a neutered gate, phase or record, in ONE `git archive` copy; the remote and meta mutants re-pin their script's pin, so only the read-only tests can kill them. Run 1 (one connect, 35 mutants): 35/35 killed, rc 0, `receipts/mutants-20261220-b7e77c61/`. The two-connect version needs a new run (director's OK by sha) |
 
-## What the remote script reads
+## What the remote scripts read (connect 2, `read`; connect 1 reads a subset: see "Two connects")
 
 All reads are on pscratch. There is no CFS read and no write, and nothing is submitted.
 
@@ -28,13 +29,22 @@ These reads move the files' atime. cov2d's fence decides whether any path is pro
 
 Any failure refuses, and nothing connects. In order:
 
-1. Usage, and the launcher's own sha256 equals the GO sha.
+1. Usage (the phase is `meta` or `read`), and the launcher's own sha256 equals the GO sha.
 2. `EAV139_EXEMPT_JOBS` is not set at all.
 3. The token's form, and `token=<TOKEN>` is a whole line of a regular (not linked) cov2d `window.lock`.
-4. The remote script is copied once into a private 0700 snapshot directory. That copy's sha256 must equal `PIN`, and only the copy is sent.
+4. The phase's remote script is copied once into a private 0700 snapshot directory. That copy's sha256 must equal the phase's pin (`PIN_META` or `PIN_READ`), and only the copy is sent.
 5. The cert end is read from the desk file `hub/nersc-cert-validity.txt` and must be at least WALL + 900 s away. The launcher never reads the cert itself.
 
-`--check-only` stops after the gates. A run writes `OUT=/home/agent/lr-runs/eav139-ki108/ki108-<UTC>/`: `s.out`, `s.err`, `s-rc.txt`, `utc.txt`, `window.txt`, `script-sha256.txt`, `launcher-sha256.txt` and `remote-commands.txt`. It never prints the output.
+`--check-only` stops after the gates. A run writes `OUT=/home/agent/lr-runs/eav139-ki108/ki108-<phase>-<UTC>/`: `s.out`, `s.err`, `s-rc.txt`, `utc.txt`, `window.txt`, `script-sha256.txt`, `launcher-sha256.txt` and `remote-commands.txt`. It never prints the output.
+
+## Two connects (cov2d, 2026-12-20)
+
+cov2d's count-only look: neither read root is or holds a protected entry, but the parent tree `MINERvA101` holds one (outside `opt/lib`). `sha256sum` follows links, and `ldd` opens the binaries' RUNPATH/NEEDED resolution, so the real read set is unknown until it runs. Hence:
+
+1. `meta`: resolve names only (`readlink -f`), and read the two binaries' dynamic sections (`readelf -d`; both unprotected). Its OUT is committed unread; cov2d count-checks the resolved targets, NEEDED and RUNPATH/RPATH against the protected list.
+2. `read` (only if 1 is CLEAR): the content read. cov2d's fence pins the resolved set from 1's committed OUT and gates, post-run and count-only, on any path `ldd` names outside it.
+
+A new fence class: its sha + diff go to the director before any window.
 
 ## After the connect
 

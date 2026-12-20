@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation run for the KI-108 connect (connect_ki108.sh, ki108_remote.sh) against test_connect_ki108.py.
+"""Mutation run for the KI-108 connects (connect_ki108.sh, ki108_meta.sh, ki108_remote.sh) against test_connect_ki108.py.
 
 DIR-OK-KI108-DRIVER-1220 (a): each gate neutered must fail a test. Run on an ops slot, in a copy:
     python3 -I -B mutants_ki108.py --rev <commit> [--check] [--only NAME ...] [--out results.tsv]
@@ -10,8 +10,9 @@ Fail-closed rules (mutants_scripts_second_reader.py's):
 - the unmutated copy must pass before and after the loop;
 - a mutant is KILLED when the suite exits non-zero (a timeout counts as killed, marked). Any survivor is a gap (exit 1).
 
-A remote mutant (`repin=True`) also re-pins the launcher's PIN to the mutated ki108_remote.sh, so the pin gate does
-not kill it for free: only the read-only test can.
+A remote mutant (`repin=True`) also re-pins the launcher's pin for that script (PIN_READ for ki108_remote.sh,
+PIN_META for ki108_meta.sh, cov2d's two-connect class) to the mutated bytes, so the pin gate does not kill it for
+free: only the read-only tests can.
 
 Not declared: sending "$SCRIPT" instead of the snapshot "$SNAP" (the pin gate makes the two byte-equal at send time;
 the difference is a change between the copy and the send, which no local test can stage without racing the launcher).
@@ -29,8 +30,9 @@ from pathlib import Path
 
 PKG_REL = "docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins"
 TEST = "test_connect_ki108.py"
-C, R = "connect_ki108.sh", "ki108_remote.sh"
-FILES = (C, R)
+C, R, MT = "connect_ki108.sh", "ki108_remote.sh", "ki108_meta.sh"
+FILES = (C, R, MT)
+PINVAR = {R: "PIN_READ", MT: "PIN_META"}
 M = []
 
 
@@ -39,8 +41,19 @@ def mut(name, f, old, new, n=1, repin=False):
 
 
 # 1. usage and the GO sha
-mut("usage-count-any", C, '{ [ "$#" -eq 2 ] || { [ "$#" -eq 3 ]', '{ [ "$#" -ge 2 ] || { [ "$#" -eq 3 ]')
-mut("usage-flag-any", C, '{ [ "$#" -eq 3 ] && [ "$CHECK" = --check-only ]; }; }', '{ [ "$#" -eq 3 ]; }; }')
+mut("usage-count-any", C, '{ [ "$#" -eq 3 ] || { [ "$#" -eq 4 ]', '{ [ "$#" -ge 3 ] || { [ "$#" -eq 4 ]')
+mut("usage-flag-any", C, '{ [ "$#" -eq 4 ] && [ "$CHECK" = --check-only ]; }; }', '{ [ "$#" -eq 4 ]; }; }')
+# 1b. the phase (cov2d's two-connect class)
+mut("phase-any-is-read", C, '  *) echo "REFUSED: usage: the phase is meta or read, not [$PHASE]"; exit 2 ;;',
+    '  *) SCRIPT=$HERE/ki108_remote.sh; SNAME=ki108_remote.sh; PIN=$PIN_READ ;;')
+mut("phase-meta-sends-read", C, "  meta) SCRIPT=$HERE/ki108_meta.sh; SNAME=ki108_meta.sh; PIN=$PIN_META ;;",
+    "  meta) SCRIPT=$HERE/ki108_remote.sh; SNAME=ki108_remote.sh; PIN=$PIN_READ ;;")
+mut("phase-read-sends-meta", C, "  read) SCRIPT=$HERE/ki108_remote.sh; SNAME=ki108_remote.sh; PIN=$PIN_READ ;;",
+    "  read) SCRIPT=$HERE/ki108_meta.sh; SNAME=ki108_meta.sh; PIN=$PIN_META ;;")
+mut("phase-pins-crossed", C, "SNAME=ki108_meta.sh; PIN=$PIN_META ;;", "SNAME=ki108_meta.sh; PIN=$PIN_READ ;;")
+mut("phase-glob-match", C, "  meta) SCRIPT=$HERE/ki108_meta.sh;", "  meta*) SCRIPT=$HERE/ki108_meta.sh;")
+mut("out-name-no-phase", C, "OUT=$OUTROOT/ki108-$PHASE-$TS", "OUT=$OUTROOT/ki108-$TS")
+mut("script-record-fixed-name", C, 'echo "$PIN  $SNAME" > "$OUT/script-sha256.txt"', 'echo "$PIN  ki108_remote.sh" > "$OUT/script-sha256.txt"')
 mut("gosha-hex-unchecked", C, '[[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha',
     'true || { echo "REFUSED: the GO sha')
 mut("gosha-compare-dropped", C, '[ "${me%% *}" = "$GOSHA" ] || { echo', 'true || { echo')
@@ -82,6 +95,12 @@ mut("remote-touches-binary", R, '  md5sum -- "$b"; sha256sum -- "$b"\n', '  md5s
 mut("remote-copies-binary", R, '  md5sum -- "$b"; sha256sum -- "$b"\n', '  md5sum -- "$b"; cp -- "$b" /tmp/\n', repin=True)
 mut("remote-reads-cfs", R, "O=/pscratch/sd/j/josephrb/MINERvA-OmniFold/MINERvA101/opt/lib",
     "O=/global/cfs/cdirs/m3246/MINERvA101/opt/lib", repin=True)
+mut("meta-hashes-libraries", MT, '  echo "SO $f | $t"\n', '  echo "SO $f | $t"; sha256sum -- "$f"\n', repin=True)
+mut("meta-ldd", MT, 'echo "readelf rc=${PIPESTATUS[0]}"\n', 'echo "readelf rc=${PIPESTATUS[0]}"; env -i /usr/bin/ldd -- "$b"\n', repin=True)
+mut("meta-readelf-on-libraries", MT, '  echo "SO $f | $t"\n', '  echo "SO $f | $t"; readelf -d -W -- "$f"\n', repin=True)
+mut("meta-writes", MT, '  echo "SO $f | $t"\n', '  echo "SO $f | $t" >> /tmp/ki108-meta.txt\n', repin=True)
+mut("meta-reads-cfs", MT, "B=/pscratch/sd/j/josephrb/measurement-paper/phase1/mp1/s0/build",
+    "B=/global/cfs/cdirs/m3246/measurement-paper/phase1/mp1/s0/build", repin=True)
 mut("remote-submits", R, 'echo "end=$(date -u +%FT%TZ)"', 'sbatch --wrap true; echo "end=$(date -u +%FT%TZ)"', repin=True)
 
 
@@ -120,9 +139,12 @@ def main() -> int:
         print(f"STOP: unknown --only names: {sorted(set(a.only) - set(names))}", file=sys.stderr)
         return 2
     bad = [(n, src[f].count(o), k) for n, f, o, _, k, _ in todo if src[f].count(o) != k]
-    pin_line = [l for l in src[C].splitlines() if l.startswith("PIN=")]
-    if len(pin_line) != 1 or pin_line[0] != "PIN=" + hashlib.sha256(src[R].encode()).hexdigest():
-        bad.append(("PIN line is not exactly one PIN=<sha256 of ki108_remote.sh>", len(pin_line), 1))
+    pin_line = {}
+    for g, var in PINVAR.items():
+        lines = [l for l in src[C].splitlines() if l.startswith(var + "=")]
+        pin_line[g] = lines[0] if lines else ""
+        if len(lines) != 1 or lines[0] != var + "=" + hashlib.sha256(src[g].encode()).hexdigest():
+            bad.append((f"{var} line is not exactly one {var}=<sha256 of {g}>", len(lines), 1))
     if bad:
         print(f"STOP: mutations that do not apply as declared (name, found, expected): {bad}", file=sys.stderr)
         return 2
@@ -152,7 +174,7 @@ def main() -> int:
             text = {g: src[g] for g in FILES}
             text[f] = text[f].replace(old, new)
             if repin:
-                text[C] = text[C].replace(pin_line[0], "PIN=" + hashlib.sha256(text[R].encode()).hexdigest())
+                text[C] = text[C].replace(pin_line[f], PINVAR[f] + "=" + hashlib.sha256(text[f].encode()).hexdigest())
             for g in FILES:
                 (d / g).write_text(text[g])
             rc, secs, first = run_suite(d, a.timeout)
