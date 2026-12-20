@@ -2,7 +2,10 @@
 
 **State (2026-12-20):** package built, NOT RUN. Work in progress on branch `lane/s5e-boot-cfs-20261220`.
 - `test_s5e_boot.py`: 80 tests OK on omni-fleet, 0 skips.
-- Still to do: the mutant runner port, one scoped read, the PR and hosted record-checks.
+- Mutants: run 2 at a6f48505 killed 76/76, baseline 80 OK (`receipts/mutants-a6f48505-run2.{json,txt}`). Run 1 at
+  064fb92a killed 75/76: PASS1_ONE_DIR was INVALID because a walk test accepted any rc 9; the test now asserts the
+  hook ran (the same fix went to gen5d in #2426).
+- Still to do: one scoped read, the PR and hosted record-checks.
 - A launch needs the director's GO (the launcher's sha256) and a cov2d window with `families=-`.
 - Not v2-gating. Due 2026-12-21T23:00Z.
 
@@ -51,6 +54,7 @@ differ:
 | `connect_s5e_boot.sh` | the launcher, GENERATED: `make_s5e_boot.py` fills `SCRIPT_SHA` and renders the fleet blocks |
 | `make_s5e_boot.py` | the generator; `--check` exits 1 on drift, CR, or missing exec bits |
 | `test_s5e_boot.py` | the tests (no network, no NERSC): 80 |
+| `mutants_s5e_boot.py` | the mutant runner (76 mutants; ported from gen5d's, with the port's own three) |
 
 ## Tests
 
@@ -80,8 +84,6 @@ Each launch writes `~/s5e-boot-cfs/<mode>-<UTC>/`. Commit that OUT before readin
 
 ## Open
 
-- The mutant runner port (`mutants_s5e_boot.py`, from `../gen5d-refs-cfs-20261215/mutants_gen5d_refs.py`), run under
-  an ops slot GO.
 - One scoped read, through `outside_read.sh` only.
 - The director's OK before two edits it does not own:
   - `docs/orchestration/launch_suites.py` `EXTRA_PACKAGES` gains this directory, a gate-script byte;
