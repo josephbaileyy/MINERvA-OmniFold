@@ -781,6 +781,10 @@ docs/orchestration/WAKER.md	tracked	LIVE	document			open		route-only	no
 docs/orchestration/WALKDOWN-20260822-one-pass.md	tracked	LIVE	document		20260822	open		route-only	no
 docs/orchestration/agent_session_notify.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/agentctl.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/agy_planner/README.md	tracked	LIVE	document			open		route-only	no
+docs/orchestration/agy_planner/allowlist.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/agy_planner/planner_question.txt	tracked	ARCHIVAL	artifact			terminal		exact-path-only	yes
+docs/orchestration/agy_planner/validate_planner_seed.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/audit_gates_that_cannot_fail.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/audit_validator_tolerance_units.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/campaignctl.py	tracked	MACHINE	script			generated		exact-path-only	no
