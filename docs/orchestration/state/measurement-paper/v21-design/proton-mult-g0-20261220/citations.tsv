@@ -31,3 +31,4 @@ docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_mc_1
 docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json	18205	"ev_run"
 docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json	18210	"ev_subrun"
 docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json	18225	"ev_gate"
+3d-unfolding/sbatch_evloop_array_3d.sh	26	PLAYLISTS=(1A 1B 1C 1D 1E 1F 1G 1L 1M 1N 1O 1P)

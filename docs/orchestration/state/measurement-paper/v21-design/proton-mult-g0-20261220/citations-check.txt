@@ -30,4 +30,5 @@ OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json:18205
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json:18210
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json:18225
-CITATIONS 32/32 hold at c89d317251ee97889726510a1632c4e5b274140d
+OK   3d-unfolding/sbatch_evloop_array_3d.sh:26
+CITATIONS 33/33 hold at c89d317251ee97889726510a1632c4e5b274140d

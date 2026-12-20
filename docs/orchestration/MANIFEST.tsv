@@ -38340,6 +38340,10 @@ docs/orchestration/state/measurement-paper/v21-design/PROTON-MULTIPLICITY-202612
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/G0-DECLARATION-DRAFT.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/citations-check.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/citations.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/mutants-out.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/mutants_read_g0.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/read_g0.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/v21-design/proton-mult-g0-20261220/test_read_g0.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scope-20261219/SCOPE.md	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scope-20261219/citations-check.txt	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/v21-design/proton-multiplicity-scope-20261219/citations.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes

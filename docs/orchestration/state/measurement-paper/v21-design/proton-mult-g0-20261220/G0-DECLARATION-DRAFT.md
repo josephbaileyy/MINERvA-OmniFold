@@ -122,7 +122,11 @@ v2.
 1. The producer script for the chosen design, run remotely through the approved launcher in the form of the S3 probe
    (`../../5d-community-20261024/fd/s3-gdnu-probe-20261219/`). It needs bounded output, no find or glob, and every
    command under `timeout`.
-2. A local reader that grades G0-A to G0-D from the committed OUT, with tests and mutants on synthetic OUT files.
+2. ~~A local reader~~ **Drafted 2026-12-20:** `read_g0.py` grades G0-A, the identity match (G0-U), and G0-B to G0-D
+   from an OUT file whose format its docstring proposes. The producer must emit that format. `test_read_g0.py` has 34
+   tests on synthetic OUT files. `mutants_read_g0.py` kills 20/20 (`mutants-out.txt`). The 12 playlists are 1A–1G and
+   1L–1P (`3d-unfolding/sbatch_evloop_array_3d.sh:26`). T3 :60's "2B–1P" is read here as "the playlists other than
+   1B"; T3 itself is not edited.
 3. LR's generator path list (G0-D).
 4. Which point-cloud dump product and run (its path on pscratch and its manifest) is the 1B selected set for (iii).
    This must be checked against a ledger record, not memory.
