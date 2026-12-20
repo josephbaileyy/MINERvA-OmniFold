@@ -245,6 +245,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 -m pytest -q -p no:cacheprovider docs/analysis-note/test_check_sec4_receipts.py
 
+      # The citation ledger (DIR-OK-CITATION-LEDGER-1220, 2026-12-20): every cited bib entry agrees with
+      # citation_ledger.tsv (INSPIRE). OFFLINE: fetch_citation_ledger.py is the only networked step and never runs here.
+      - name: "note: citation ledger, offline (check_citation_ledger.py, test_check_citation_ledger.py)"
+        if: ${{ !cancelled() }}
+        run: |
+          python3 docs/analysis-note/check_citation_ledger.py
+          python3 -m pytest -q -p no:cacheprovider docs/analysis-note/test_check_citation_ledger.py
+
       # The frozen-numbers check needs a built aux, so it runs in build_all.sh; its self-test cases need no LaTeX and
       # run here, one pytest test per case (director, 2026-11-29). Since 2026-12-02 it checks that the cited sections
       # resolve by label, and a renumber passes (Joseph, item 7).
