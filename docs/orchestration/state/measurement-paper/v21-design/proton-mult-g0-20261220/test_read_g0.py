@@ -1,6 +1,7 @@
 """Tests of read_g0.py on synthetic G0 OUT files. No network, no NERSC, no real data.
 usage: python3 -I -B test_read_g0.py [-v]"""
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -42,9 +43,13 @@ def text(lines):
     return "\n".join(lines) + "\n"
 
 
-def run(lines, gens=GENS):
+V2 = {"mc": 1000, "data": 400}   # matches good_lines()' n_sel
+DECL = HERE / "G0-DECLARATION-DRAFT.md"
+
+
+def run(lines, gens=GENS, v2=V2):
     rec = R.parse(text(lines))
-    res = R.grade(rec, gens)
+    res = R.grade(rec, gens, v2)
     return {n: (s, w) for n, s, w in res}, R.overall(res, rec["rc"])
 
 
@@ -79,74 +84,89 @@ class Good(unittest.TestCase):
         self.assertEqual(v, "INCOMPLETE")
 
 
-class Stops(unittest.TestCase):
-    def stop(self, lines, check):
-        res, v = run(lines)
-        self.assertEqual(res[check][0], "STOP", res)
-        self.assertEqual(v, "STOP")
-        return res
+def rep(prefix, old, new):
+    """a plant: in the first line starting with prefix, replace old by new"""
+    return lambda L: sub(L, lambda l: l.startswith(prefix), lambda l: l.replace(old, new))
 
-    def test_file_absent_in_one_playlist(self):
-        res = self.stop(sub(good_lines(), lambda l: l == "A\t1P\tdata\tfile\tpresent", "A\t1P\tdata\tfile\tabsent"),
-                        "G0-A")
-        self.assertNotIn("G0-B", res)  # nothing after A is graded
 
-    def test_branch_missing(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("A\t1L\tmc\tbr\tMasterAnaDev_proton_score1\t"),
-                      "A\t1L\tmc\tbr\tMasterAnaDev_proton_score1\tMISSING"), "G0-A")
+def put_line(prefix, line):
+    """a plant: replace the first line starting with prefix by line"""
+    return lambda L: sub(L, lambda l: l.startswith(prefix), line)
 
-    def test_type_differs(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("A\t1C\tdata\tbr\tmultiplicity\t"),
-                      "A\t1C\tdata\tbr\tmultiplicity\tDouble_t"), "G0-A")
 
-    def test_truth_branch_in_data_is_unexpected(self):
-        L = good_lines()
-        L.insert(2, "A\t1A\tdata\tbr\ttruth_N_proton\tInt_t")
-        self.stop(L, "G0-A")
+def add_line(line):
+    return lambda L: L[:1] + [line] + L[1:]
 
-    def test_duplicate_identity(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("U\t1B\tdata\t"),
-                      lambda l: l.replace("n_dup_sel=0", "n_dup_sel=3")), "G0-U")
 
-    def test_unmatched_identity(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("U\t1B\tmc\t"),
-                      lambda l: l.replace("n_unmatched=0", "n_unmatched=1")), "G0-U")
+# One row per planted case: (rule ID of the declaration's section 3a table, check, plant, v2 counts).
+# Every ID of the table has at least one row. Two-plant rules (B2, B3, C3, D1) have one row per way the rule fires.
+# A case stops only its own check, except where CASCADE names the downstream checks it also stops, and why.
+STOP_CASES = [
+    ("A1", "G0-A", put_line("A\t1P\tdata\tfile\t", "A\t1P\tdata\tfile\tabsent"), V2),
+    ("A2", "G0-A", put_line("A\t1L\tmc\tbr\tMasterAnaDev_proton_score1\t",
+                            "A\t1L\tmc\tbr\tMasterAnaDev_proton_score1\tMISSING"), V2),
+    ("A3", "G0-A", put_line("A\t1C\tdata\tbr\tmultiplicity\t", "A\t1C\tdata\tbr\tmultiplicity\tDouble_t"), V2),
+    ("A4", "G0-A", add_line("A\t1A\tdata\tbr\ttruth_N_proton\tInt_t"), V2),
+    ("U1", "G0-U", rep("U\t1B\tmc\t", "n_sel=1000", "n_sel=0"), {"mc": 0, "data": 400}),
+    ("U2", "G0-U", rep("U\t1B\tdata\t", "n_dup_sel=0", "n_dup_sel=3"), V2),
+    ("U3", "G0-U", rep("U\t1B\tmc\t", "n_dup_anatuple=0", "n_dup_anatuple=2"), V2),
+    ("U4", "G0-U", rep("U\t1B\tmc\t", "n_unmatched=0", "n_unmatched=1"), V2),
+    ("U5", "G0-U", lambda L: L, {"mc": 999, "data": 400}),
+    ("B1", "G0-B", rep("B\t1B\tmc\tMasterAnaDev_proton_theta\t", "n_nonfinite=0", "n_nonfinite=2"), V2),
+    ("B2", "G0-B", rep("B\t1B\tdata\tVertexTrackMultiplicity\t", "n_distinct=37", "n_distinct=1"), V2),
+    ("B2", "G0-B", rep("B\t1B\tdata\tmultiplicity\t", "top=-9999:200,1:10,2:5", "top=-9999:400"), V2),
+    ("B3", "G0-B", rep("B\t1B\tmc\tmultiplicity\t", "n_sel=1000", "n_sel=999"), V2),
+    ("B3", "G0-B", rep("B\t1B\tmc\tMasterAnaDev_proton_score\t", "1:10,2:5", "1:600,2:5"), V2),
+    ("C1", "G0-C", rep("C\t1B\tmc\tMasterAnaDev_sec_protons_prongType\t", "n_len_mismatch=0", "n_len_mismatch=4"),
+     V2),
+    ("C2", "G0-C", rep("C\t1B\tdata\tMasterAnaDev_sec_protons_T_fromdEdx\t", "n_cross_mismatch=0",
+                       "n_cross_mismatch=1"), V2),
+    ("C3", "G0-C", rep("C\t1B\tdata\tMasterAnaDev_sec_protons_proton_scores\t", "1:200", "1:201"), V2),
+    ("C3", "G0-C", rep("C\t1B\tmc\tMasterAnaDev_sec_protons_proton_scores1\t", "n_sel=1000\t", "n_sel=1001\t"), V2),
+    ("D1", "G0-D", put_line("D\tnuwro\t", "D\tnuwro\t/y/nuwro.root\tpresent\tsize=11\tmtime=6"), V2),
+    ("D1", "G0-D", lambda L: L[:-1] + ["D\tgibuu\t/x/gibuu.root\tpresent\tsize=1\tmtime=1", L[-1]], V2),
+]
+# U1's plant zeroes U's n_sel only; the untouched B and C rows then disagree with U, which is B3 and C3 by design.
+CASCADE = {"U1": {"G0-B": "B3", "G0-C": "C3"}}
+CHECKS = ("G0-A", "G0-U", "G0-B", "G0-C", "G0-D")
 
-    def test_zero_selected(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("U\t1B\tmc\t"),
-                      lambda l: l.replace("n_sel=1000", "n_sel=0")), "G0-U")
 
-    def test_nonfinite(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("B\t1B\tmc\tMasterAnaDev_proton_theta\t"),
-                      lambda l: l.replace("n_nonfinite=0", "n_nonfinite=2")), "G0-B")
+def declaration_rules():
+    """{ID: check} from the section 3a table of the declaration draft"""
+    rows = {}
+    for line in DECL.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^\| ([ABCDU][0-9]) \| (G0-[ABCDU]) \| (.+) \|$", line)
+        if m:
+            assert m.group(1) not in rows, "duplicate ID in the declaration: " + m.group(1)
+            rows[m.group(1)] = m.group(2)
+    return rows
 
-    def test_constant_branch(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("B\t1B\tdata\tVertexTrackMultiplicity\t"),
-                      lambda l: l.replace("n_distinct=37", "n_distinct=1")), "G0-B")
 
-    def test_one_value_on_every_event(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("B\t1B\tdata\tmultiplicity\t"),
-                      lambda l: l.replace("top=-9999:200,1:10,2:5", "top=-9999:400")), "G0-B")
+class StopRules(unittest.TestCase):
+    def test_declaration_reader_and_cases_name_the_same_rules(self):
+        decl = declaration_rules()
+        self.assertEqual(len(decl), 16)
+        self.assertEqual(decl, {k: v[0] for k, v in R.STOP_RULES.items()})
+        self.assertEqual(decl, {rid: chk for rid, chk, _, _ in STOP_CASES})
 
-    def test_b_nsel_disagrees_with_u(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("B\t1B\tmc\tmultiplicity\t"),
-                      lambda l: l.replace("n_sel=1000", "n_sel=999")), "G0-B")
+    def test_each_planted_case_stops_its_check_with_its_rule_id(self):
+        for n, (rid, check, plant, v2) in enumerate(STOP_CASES):
+            with self.subTest(case=n, rule=rid):
+                res, v = run(plant(good_lines()), v2=v2)
+                self.assertEqual(v, "STOP")
+                self.assertEqual(res[check][0], "STOP", res)
+                ids = [item.split(" ", 1)[0] for item in re.split(r"; ", res[check][1].split(" (+")[0])]
+                self.assertEqual(set(ids), {rid}, res[check])
+                others = {c: res[c][1].split(" ", 1)[0] for c in CHECKS
+                          if c != check and c in res and res[c][0] == "STOP"}
+                self.assertEqual(others, CASCADE.get(rid, {}), res)
+                if check == "G0-A":
+                    self.assertEqual(set(res) - {"G0"}, {"G0-A"})  # nothing after A is graded
 
-    def test_len_mismatch(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("C\t1B\tmc\tMasterAnaDev_sec_protons_prongType\t"),
-                      lambda l: l.replace("n_len_mismatch=0", "n_len_mismatch=4")), "G0-C")
-
-    def test_cross_mismatch(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("C\t1B\tdata\tMasterAnaDev_sec_protons_T_fromdEdx\t"),
-                      lambda l: l.replace("n_cross_mismatch=0", "n_cross_mismatch=1")), "G0-C")
-
-    def test_sz_hist_sum(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("C\t1B\tdata\tMasterAnaDev_sec_protons_proton_scores\t"),
-                      lambda l: l.replace("1:200", "1:201")), "G0-C")
-
-    def test_generator_wrong_path(self):
-        self.stop(sub(good_lines(), lambda l: l.startswith("D\tnuwro\t"),
-                      "D\tnuwro\t/y/nuwro.root\tpresent\tsize=11\tmtime=6"), "G0-D")
+    def test_every_reader_stop_reason_has_a_known_id(self):
+        src = (HERE / "read_g0.py").read_text(encoding="utf-8")
+        used = set(re.findall(r'"([ABCDU][0-9]) ', src)) | set(re.findall(r'\("([ABCDU][0-9])", "n_', src))
+        self.assertEqual(used, set(R.STOP_RULES))
 
 
 class Incomplete(unittest.TestCase):
@@ -169,6 +189,11 @@ class Incomplete(unittest.TestCase):
 
     def test_generator_row_missing(self):
         self.inc(sub(good_lines(), lambda l: l.startswith("D\tnuwro\t"), None), "G0-D")
+
+    def test_no_v2_counts(self):
+        res, v = run(good_lines(), v2=None)
+        self.assertEqual(res["G0-U"][0], "INCOMPLETE")
+        self.assertEqual(v, "INCOMPLETE")
 
     def test_producer_rc_nonzero(self):
         res, v = run(good_lines()[:-1] + ["== G0-END rc=3"])
@@ -222,7 +247,7 @@ class Cli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             o = os.path.join(d, "out.txt")
             Path(o).write_text(text(lines))
-            cmd = [sys.executable, "-I", "-B", str(HERE / "read_g0.py"), o]
+            cmd = [sys.executable, "-I", "-B", str(HERE / "read_g0.py"), o, "--v2-counts", "mc=1000,data=400"]
             if gens:
                 g = os.path.join(d, "gens.tsv")
                 Path(g).write_text("".join("%s\t%s\n" % kv for kv in GENS.items()))

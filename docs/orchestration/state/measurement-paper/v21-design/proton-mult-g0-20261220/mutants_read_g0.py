@@ -1,48 +1,66 @@
-"""Mutants of read_g0.py: each applies one source change to a temporary copy, and test_read_g0.py must FAIL against it.
+"""Mutants of read_g0.py and of the declaration's section 3a table: each applies one change to a temporary copy, and
+test_read_g0.py must FAIL against it.
 A mutant whose old string does not occur exactly once is an error, not a pass. Local only, a few seconds in all.
 usage: python3 -I -B mutants_read_g0.py"""
-import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+R, D = "read_g0.py", "G0-DECLARATION-DRAFT.md"
+# (name, file, old, new). Declaration mutants prove that the section 3a table and the code cannot drift apart.
 MUTANTS = [
-    ("A-absent-ignored", 'probs.append("%s/%s file absent" % (pl, s))', "pass"),
-    ("A-type-not-compared", "elif got != t:", "elif False:"),
-    ("A-extra-ignored", "if extra:\n        probs.append(\"unexpected", "if False:\n        probs.append(\"unexpected"),
-    ("A-stop-does-not-halt", 'if out[-1][1] == "STOP":', 'if False:'),
-    ("U-dup-ignored", '("n_dup_sel", "n_dup_anatuple", "n_unmatched")', '("n_dup_anatuple", "n_unmatched")'),
-    ("U-zero-sel-ok", 'if u["n_sel"] == 0:', "if False:"),
-    ("B-nonfinite-ignored", 'if r["n_nonfinite"]:', "if False:"),
-    ("B-constant-ok", 'if r["n_distinct"] <= 1:', 'if r["n_distinct"] < 1:'),
-    ("B-mode-everywhere-ok", 'elif r["top"][0][1] == r["n_sel"]:', "elif False:"),
-    ("B-nsel-unchecked", 'probs.append("B %s %s n_sel=%d != U %d"', 'str("B %s %s n_sel=%d != U %d"'),
-    ("C-len-ignored", '("n_len_mismatch", "n_cross_mismatch")', '("n_cross_mismatch",)'),
-    ("C-cross-ignored", '("n_len_mismatch", "n_cross_mismatch")', '("n_len_mismatch",)'),
-    ("C-hist-unchecked", 'if sum(r["sz_hist"]) != r["n_sel"]:', "if False:"),
-    ("D-absent-stops", '("G0-D", "CARRY"', '("G0-D", "STOP"'),
-    ("D-wrong-path-ok", 'rec["D"][l]["path"] != generators[l]', "False"),
-    ("rc-ignored", "if rc != 0 or", "if"),
-    ("dup-allowed", "if key in d:\n        raise", "if False:\n        raise"),
-    ("playlist-dropped", '"1N", "1O", "1P")', '"1N", "1O")'),
-    ("truth-in-data", 'if sample == "mc":\n        out.update', 'if True:\n        out.update'),
-    ("exit-stop-0", '{"PASS": 0, "STOP": 1}', '{"PASS": 0, "STOP": 0}'),
+    ("A1-absent-ignored", R, 'probs.append("A1 %s/%s file absent" % (pl, s))', "pass"),
+    ("A2-missing-ok", R, 'elif got == "MISSING":', 'elif False:'),
+    ("A3-type-not-compared", R, "elif got != t:", "elif False:"),
+    ("A4-extra-ignored", R, "if extra:\n        probs.append(\"A4", "if False:\n        probs.append(\"A4"),
+    ("A-stop-does-not-halt", R, 'if out[-1][1] == "STOP":', 'if False:'),
+    ("U1-zero-sel-ok", R, 'if u["n_sel"] == 0:', "if False:"),
+    ("U2-dup-ignored", R, '(("U2", "n_dup_sel"), ', '('),
+    ("U3-dup-ignored", R, '("U3", "n_dup_anatuple"), ', ''),
+    ("U4-unmatched-ignored", R, ', ("U4", "n_unmatched"))', ',)'),
+    ("U5-count-unchecked", R, 'elif u["n_sel"] != v2_counts[s]:', "elif False:"),
+    ("U5-no-counts-passes", R, 'missing.append("U5 %s: no --v2-counts" % s)', "pass"),
+    ("B1-nonfinite-ignored", R, 'if r["n_nonfinite"]:', "if False:"),
+    ("B2-constant-ok", R, 'if r["n_distinct"] <= 1:', 'if r["n_distinct"] < 1:'),
+    ("B2-mode-everywhere-ok", R, 'elif r["top"][0][1] == r["n_sel"]:', "elif False:"),
+    ("B3-nsel-unchecked", R, 'probs.append("B3 %s %s n_sel=%d != U %d"', 'str("B3 %s %s n_sel=%d != U %d"'),
+    ("B3-top-unchecked", R, 'or sum(c for _, c in r["top"]) > r["n_sel"]:', ':'),
+    ("C1-len-ignored", R, '(("C1", "n_len_mismatch"), ', '('),
+    ("C2-cross-ignored", R, ', ("C2", "n_cross_mismatch"))', ',)'),
+    ("C3-hist-unchecked", R, 'if sum(r["sz_hist"]) != r["n_sel"]:', "if False:"),
+    ("C3-nsel-unchecked", R, 'probs.append("C3 %s %s n_sel=%d != U %d"', 'str("C3 %s %s n_sel=%d != U %d"'),
+    ("D1-wrong-path-ok", R, 'rec["D"][l]["path"] != generators[l]', "False"),
+    ("D1-extra-ok", R, "if wrong or extra:", "if wrong:"),
+    ("D-absent-stops", R, '("G0-D", "CARRY"', '("G0-D", "STOP"'),
+    ("id-mislabelled", R, 'probs.append("B1 %s %s n_nonfinite', 'probs.append("B2 %s %s n_nonfinite'),
+    ("rule-dropped-from-map", R, '    "C2": ("G0-C", "the secondary-candidate arrays differ in length"),\n', ''),
+    ("rule-moved-check", R, '"D1": ("G0-D",', '"D1": ("G0-C",'),
+    ("rc-ignored", R, "if rc != 0 or", "if"),
+    ("dup-allowed", R, "if key in d:\n        raise", "if False:\n        raise"),
+    ("playlist-dropped", R, '"1N", "1O", "1P")', '"1N", "1O")'),
+    ("truth-in-data", R, 'if sample == "mc":\n        out.update', 'if True:\n        out.update'),
+    ("exit-stop-0", R, '{"PASS": 0, "STOP": 1}', '{"PASS": 0, "STOP": 0}'),
+    ("decl-row-dropped", D, "| U3 | G0-U | a duplicate identity in the AnaTuple (§4 (b)) |\n", ""),
+    ("decl-row-added", D, "| D1 | G0-D |", "| D2 | G0-D | an extra rule with no case |\n| D1 | G0-D |"),
+    ("decl-check-changed", D, "| C2 | G0-C |", "| C2 | G0-B |"),
 ]
+COPY = ("read_g0.py", "test_read_g0.py", "G0-DECLARATION-DRAFT.md")
 
 
 def main():
-    src = (HERE / "read_g0.py").read_text()
+    srcs = {f: (HERE / f).read_text(encoding="utf-8") for f in COPY}
     bad = 0
-    for name, old, new in MUTANTS:
-        if src.count(old) != 1:
-            print("MUTANT %s ERROR old string occurs %d times" % (name, src.count(old)))
+    for name, target, old, new in MUTANTS:
+        n = srcs[target].count(old)
+        if n != 1:
+            print("MUTANT %s ERROR old string occurs %d times in %s" % (name, n, target))
             bad += 1
             continue
         with tempfile.TemporaryDirectory() as d:
-            Path(d, "read_g0.py").write_text(src.replace(old, new))
-            shutil.copy(HERE / "test_read_g0.py", d)
+            for f, text in srcs.items():
+                Path(d, f).write_text(text.replace(old, new) if f == target else text, encoding="utf-8")
             p = subprocess.run([sys.executable, "-I", "-B", str(Path(d, "test_read_g0.py"))],
                                capture_output=True, text=True, timeout=120)
         killed = p.returncode != 0
@@ -50,7 +68,6 @@ def main():
         bad += not killed
     print("MUTANTS %d/%d killed" % (len(MUTANTS) - bad, len(MUTANTS)))
     return 1 if bad else 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

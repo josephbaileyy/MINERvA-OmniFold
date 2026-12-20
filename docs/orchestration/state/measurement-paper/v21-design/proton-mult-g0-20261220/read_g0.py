@@ -15,8 +15,12 @@ Fields are tab-separated. Line order is free, except that BEGIN comes first and 
 Verdict lines are printed one per check: "G0-A PASS|STOP <reason>". The final line is
 "G0 VERDICT PASS|STOP|INCOMPLETE". The process exits 0 on PASS, 1 on STOP and 2 on INCOMPLETE or a malformed file.
 
-usage: python3 -I -B read_g0.py OUT [--generators LIST.tsv]
+Every STOP reason item starts with the ID of its rule in STOP_RULES, which is the declaration's section 3a table.
+
+usage: python3 -I -B read_g0.py OUT [--generators LIST.tsv] [--v2-counts mc=<int>,data=<int>]
   LIST.tsv: one "label<TAB>path" row per generator input, from limitation-resolver (G0-D). Without it, G0-D is
+  INCOMPLETE.
+  --v2-counts: v2's own selected-row counts for 1B (rule U5, design (iii) only; open item O5). Without it, G0-U is
   INCOMPLETE.
 """
 import math
@@ -164,8 +168,31 @@ def put(d, key, val):
     d[key] = val
 
 
-def grade(rec, generators):
-    """returns [(check, PASS|STOP|INCOMPLETE|CARRY, reason)] in the order A, U, B, C, D"""
+# The STOP rules, one per row of the declaration's section 3a table. test_read_g0.py requires the declaration's table,
+# this map and its own table of planted cases to name exactly the same IDs, each with the same check.
+STOP_RULES = {
+    "A1": ("G0-A", "an input file is absent"),
+    "A2": ("G0-A", "a branch of section 2 is missing"),
+    "A3": ("G0-A", "a branch's type differs from the survey"),
+    "A4": ("G0-A", "a branch row that section 2 does not list for that sample"),
+    "U1": ("G0-U", "no selected events for a sample"),
+    "U2": ("G0-U", "a duplicate identity among the selected events"),
+    "U3": ("G0-U", "a duplicate identity in the AnaTuple"),
+    "U4": ("G0-U", "a selected identity not found in the AnaTuple"),
+    "U5": ("G0-U", "the selected-row count differs from v2's own 1B count"),
+    "B1": ("G0-B", "a non-finite value"),
+    "B2": ("G0-B", "one value on every selected event"),
+    "B3": ("G0-B", "a row inconsistent with itself or with G0-U"),
+    "C1": ("G0-C", "a stored array length differs from its _sz"),
+    "C2": ("G0-C", "the secondary-candidate arrays differ in length"),
+    "C3": ("G0-C", "a row inconsistent with itself or with G0-U"),
+    "D1": ("G0-D", "the rows do not match limitation-resolver's list"),
+}
+
+
+def grade(rec, generators, v2_counts=None):
+    """returns [(check, PASS|STOP|INCOMPLETE|CARRY, reason)] in the order A, U, B, C, D. Every STOP reason item starts
+    with its STOP_RULES ID."""
     out = []
     # G0-A: every playlist, both samples, every file present, every branch with its type
     probs, missing = [], []
@@ -176,17 +203,19 @@ def grade(rec, generators):
                 missing.append("%s/%s file" % (pl, s))
                 continue
             if st == "absent":
-                probs.append("%s/%s file absent" % (pl, s))
+                probs.append("A1 %s/%s file absent" % (pl, s))
                 continue
             for b, t in expected_branches(s).items():
                 got = rec["A_br"].get((pl, s, b))
                 if got is None:
                     missing.append("%s/%s %s" % (pl, s, b))
+                elif got == "MISSING":
+                    probs.append("A2 %s/%s %s missing" % (pl, s, b))
                 elif got != t:
-                    probs.append("%s/%s %s %s (want %s)" % (pl, s, b, got, t))
-    extra = [k for k in rec["A_br"] if k[2] not in expected_branches(k[1])]
+                    probs.append("A3 %s/%s %s %s (want %s)" % (pl, s, b, got, t))
+    extra = sorted(k for k in rec["A_br"] if k[2] not in expected_branches(k[1]))
     if extra:
-        probs.append("unexpected branch rows %d" % len(extra))
+        probs.append("A4 unlisted branch rows %d, first %s/%s %s" % ((len(extra),) + extra[0]))
     out.append(verdict("G0-A", probs, missing))
     if out[-1][1] == "STOP":
         out.append(("G0", "STOP", "G0-A stopped; nothing else is graded"))
@@ -200,10 +229,14 @@ def grade(rec, generators):
             missing.append("U %s" % s)
             continue
         if u["n_sel"] == 0:
-            probs.append("U %s n_sel=0" % s)
-        for k in ("n_dup_sel", "n_dup_anatuple", "n_unmatched"):
+            probs.append("U1 %s n_sel=0" % s)
+        for rid, k in (("U2", "n_dup_sel"), ("U3", "n_dup_anatuple"), ("U4", "n_unmatched")):
             if u[k]:
-                probs.append("U %s %s=%d" % (s, k, u[k]))
+                probs.append("%s %s %s=%d" % (rid, s, k, u[k]))
+        if v2_counts is None:
+            missing.append("U5 %s: no --v2-counts" % s)
+        elif u["n_sel"] != v2_counts[s]:
+            probs.append("U5 %s n_sel=%d, v2 1B count %d" % (s, u["n_sel"], v2_counts[s]))
     out.append(verdict("G0-U", probs, missing))
     n_sel = {s: rec["U"][(FILL_PLAYLIST, s)]["n_sel"] for s in SAMPLES if (FILL_PLAYLIST, s) in rec["U"]}
 
@@ -216,15 +249,15 @@ def grade(rec, generators):
                 missing.append("B %s %s" % (s, b))
                 continue
             if s in n_sel and r["n_sel"] != n_sel[s]:
-                probs.append("B %s %s n_sel=%d != U %d" % (s, b, r["n_sel"], n_sel[s]))
+                probs.append("B3 %s %s n_sel=%d != U %d" % (s, b, r["n_sel"], n_sel[s]))
             if r["n_nonfinite"]:
-                probs.append("B %s %s n_nonfinite=%d" % (s, b, r["n_nonfinite"]))
+                probs.append("B1 %s %s n_nonfinite=%d" % (s, b, r["n_nonfinite"]))
             if r["n_distinct"] <= 1:
-                probs.append("B %s %s constant (n_distinct=%d)" % (s, b, r["n_distinct"]))
+                probs.append("B2 %s %s constant (n_distinct=%d)" % (s, b, r["n_distinct"]))
             if not r["top"] or sum(c for _, c in r["top"]) > r["n_sel"]:
-                probs.append("B %s %s top counts inconsistent" % (s, b))
+                probs.append("B3 %s %s top counts inconsistent" % (s, b))
             elif r["top"][0][1] == r["n_sel"]:
-                probs.append("B %s %s one value on every event" % (s, b))
+                probs.append("B2 %s %s one value on every event" % (s, b))
     out.append(verdict("G0-B", probs, missing))
 
     # G0-C: array lengths
@@ -236,12 +269,12 @@ def grade(rec, generators):
                 missing.append("C %s %s" % (s, a))
                 continue
             if s in n_sel and r["n_sel"] != n_sel[s]:
-                probs.append("C %s %s n_sel=%d != U %d" % (s, a, r["n_sel"], n_sel[s]))
+                probs.append("C3 %s %s n_sel=%d != U %d" % (s, a, r["n_sel"], n_sel[s]))
             if sum(r["sz_hist"]) != r["n_sel"]:
-                probs.append("C %s %s sz_hist sums to %d, n_sel %d" % (s, a, sum(r["sz_hist"]), r["n_sel"]))
-            for k in ("n_len_mismatch", "n_cross_mismatch"):
+                probs.append("C3 %s %s sz_hist sums to %d, n_sel %d" % (s, a, sum(r["sz_hist"]), r["n_sel"]))
+            for rid, k in (("C1", "n_len_mismatch"), ("C2", "n_cross_mismatch")):
                 if r[k]:
-                    probs.append("C %s %s %s=%d" % (s, a, k, r[k]))
+                    probs.append("%s %s %s %s=%d" % (rid, s, a, k, r[k]))
     out.append(verdict("G0-C", probs, missing))
 
     # G0-D: generator inputs. Proposed consequence (open item O2): absent -> CARRY to G2, not STOP.
@@ -253,7 +286,7 @@ def grade(rec, generators):
         extra = [l for l in rec["D"] if l not in generators]
         absent = [l for l in generators if l in rec["D"] and rec["D"][l]["state"] == "absent"]
         if wrong or extra:
-            out.append(("G0-D", "STOP", "rows do not match the list: wrong path %s, extra %s" % (wrong, extra)))
+            out.append(("G0-D", "STOP", "D1 rows do not match the list: wrong path %s, extra %s" % (wrong, extra)))
         elif missing:
             out.append(("G0-D", "INCOMPLETE", "no row for %s" % missing))
         elif absent:
@@ -295,31 +328,49 @@ def read_generators(path):
     return g
 
 
+USAGE = "usage: read_g0.py OUT [--generators LIST.tsv] [--v2-counts mc=<int>,data=<int>]"
+
+
+def parse_v2_counts(text):
+    """'mc=<int>,data=<int>': v2's own selected-row counts for playlist 1B (rule U5)"""
+    got = {}
+    for item in text.split(","):
+        k, eq, v = item.partition("=")
+        if not eq or k not in SAMPLES or k in got:
+            raise Malformed("--v2-counts item %r" % item)
+        got[k] = nat(v, "--v2-counts " + k)
+    if set(got) != set(SAMPLES):
+        raise Malformed("--v2-counts needs mc= and data=")
+    return got
+
+
 def main(argv):
     args = list(argv[1:])
-    gens = None
-    if "--generators" in args:
-        i = args.index("--generators")
-        if i + 1 >= len(args):
-            print("usage: read_g0.py OUT [--generators LIST.tsv]")
-            return 2
-        gpath = args[i + 1]
-        del args[i:i + 2]
-    else:
-        gpath = None
+    gens = v2 = None
+    opts = {}
+    for flag in ("--generators", "--v2-counts"):
+        if flag in args:
+            i = args.index(flag)
+            if i + 1 >= len(args):
+                print(USAGE)
+                return 2
+            opts[flag] = args[i + 1]
+            del args[i:i + 2]
     if len(args) != 1:
-        print("usage: read_g0.py OUT [--generators LIST.tsv]")
+        print(USAGE)
         return 2
     try:
-        if gpath:
-            gens = read_generators(gpath)
+        if "--generators" in opts:
+            gens = read_generators(opts["--generators"])
+        if "--v2-counts" in opts:
+            v2 = parse_v2_counts(opts["--v2-counts"])
         with open(args[0], encoding="utf-8") as fh:
             rec = parse(fh.read())
     except (Malformed, UnicodeDecodeError, OSError) as e:
         print("G0 MALFORMED %s" % e)
         print("G0 VERDICT INCOMPLETE")
         return 2
-    res = grade(rec, gens)
+    res = grade(rec, gens, v2)
     for name, state, why in res:
         print("%s %s %s" % (name, state, why) if why else "%s %s" % (name, state))
     v = overall(res, rec["rc"])

@@ -81,6 +81,38 @@ This settles the survey's third column, which reads 1 for every branch (T3 :59).
 
 **Order.** G0-A runs first. If G0-A stops, nothing else runs. G0-D is independent of the others.
 
+### 3a. The STOP rules, by ID (proposed)
+
+This table is the one list of G0's STOP rules. `read_g0.py` starts every STOP reason with the rule's ID, from its
+`STOP_RULES` map. `test_read_g0.py` plants one case per rule and checks that the named check stops with that ID. It also
+checks that this table, `STOP_RULES` and its own table name the same IDs, each with the same check. A rule added here,
+or in the reader, without the other and without a planted case fails the test.
+
+| ID | check | STOP when |
+|---|---|---|
+| A1 | G0-A | an input file is absent (playlist, sample) |
+| A2 | G0-A | a branch of §2 is missing |
+| A3 | G0-A | a branch's type differs from the survey |
+| A4 | G0-A | a branch row that §2 does not list for that sample (e.g. `truth_N_proton` in data) |
+| U1 | G0-U | no selected events for a sample (§4 (a): the dump product is absent or empty) |
+| U2 | G0-U | a duplicate identity among the selected events (§4 (b)) |
+| U3 | G0-U | a duplicate identity in the AnaTuple (§4 (b)) |
+| U4 | G0-U | a selected identity not found in the AnaTuple |
+| U5 | G0-U | the selected-row count differs from v2's own 1B count (§5 item 4; O5) |
+| B1 | G0-B | a non-finite value |
+| B2 | G0-B | one value on every selected event (n_distinct ≤ 1, or the mode's count equals n_sel) |
+| B3 | G0-B | a row inconsistent with itself or with G0-U (n_sel differs, or top counts exceed n_sel) |
+| C1 | G0-C | a stored array length differs from its `_sz` |
+| C2 | G0-C | the four secondary-candidate arrays differ in length |
+| C3 | G0-C | a row inconsistent with itself or with G0-U (sz_hist does not sum to n_sel, or n_sel differs) |
+| D1 | G0-D | the rows do not match limitation-resolver's list (a wrong path or an extra label) |
+
+These are not STOPs:
+- an absent generator input, which is CARRY to G2 (O2);
+- a missing row or a nonzero producer rc, which make G0 INCOMPLETE, not PASS.
+
+G0-U applies to design (iii) only. Under design (i) its rules would be replaced when O1 is ruled.
+
 ## 4. Producer design (proposed; the choice is the director's, open item O1)
 
 "Selected events" must mean exactly the events the v2 loop selects: `michelcuts.isMCSelected(...)` in the MC
@@ -123,8 +155,10 @@ v2.
    (`../../5d-community-20261024/fd/s3-gdnu-probe-20261219/`). It needs bounded output, no find or glob, and every
    command under `timeout`.
 2. ~~A local reader~~ **Drafted 2026-12-20:** `read_g0.py` grades G0-A, the identity match (G0-U), and G0-B to G0-D
-   from an OUT file whose format its docstring proposes. The producer must emit that format. `test_read_g0.py` has 34
-   tests on synthetic OUT files. `mutants_read_g0.py` kills 20/20 (`mutants-out.txt`). The 12 playlists are 1A–1G and
+   from an OUT file whose format its docstring proposes. The producer must emit that format. `test_read_g0.py` runs
+   23 tests on synthetic OUT files. One of them is table-driven: 20 planted cases, at least one per §3a rule (the
+   director's 12-20 request). `mutants_read_g0.py` kills 34/34 (`mutants-out.txt`). Three of those mutants edit only
+   the §3a table. The 12 playlists are 1A–1G and
    1L–1P (`3d-unfolding/sbatch_evloop_array_3d.sh:26`). T3 :60's "2B–1P" is read here as "the playlists other than
    1B"; T3 itself is not edited.
 3. LR's generator path list (G0-D).
