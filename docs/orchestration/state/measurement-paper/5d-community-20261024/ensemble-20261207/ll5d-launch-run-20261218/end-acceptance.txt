@@ -1,0 +1,15 @@
+LL5D set new, END fetch class verdict (ens-build, 2026-12-19). Counts only: verdict.json names members, so it is not committed.
+
+Verifier: ll5d-launch-20261209/verify_ll5d_class.py at M 3a564cc69d13c41869f7bcc685fc3d1c3c41da0d, sha256 8e55b3fcad37a73ce3049aa68b053a553b081ad5480c67d97efc56c0ac7a115c
+Command: verify_ll5d_class.py --set new --fetch fetch-20261219T012157Z/s.out:85288f91da1e76e568aebcaa9258960f4e1de9ae99203c1322bec41f2a5234f9 --table <the submit OUT's table>:2d2492da40fd867aedf225cfc3edf4d43c260ef20d0d4efda0b75d0687bbaba0 --plan plan.json:9a920854e9f42589cc1baa435eaf9d5789f5b63e7c85f44f35d6b2f7190bb908 --out verdict.json
+Result: rc 1, {"verdict": "FAIL", "failed": 12}; n_tasks 975, n_members 3900.
+Failed checks by task (every one belongs to the 3 Slurm-failed elements):
+  main/task-320    3
+  main/task-364    3
+  repeat/task-320  1   (record absent: Slurm dropped it, aftercorr on the failed main task)
+  repeat/task-364  1   (the same)
+  repeat/task-751  4   (witness member rc 129 STOP; C-REPEAT)
+All other tasks: no failed check.
+Cause: KNOWN_ISSUES 132 (rc 129 at Python shutdown, every content check PASS); see that row's 12-19 note.
+Next: a supplement of tasks 320, 364 and 751 (main + repeat), approved in principle 12-19, under its own GO. The FINAL
+set-new verdict must also include the argv check of DIR-RULING-LL5D-ARGV-1219 (a verifier revision, not yet built).
