@@ -1,0 +1,4 @@
+# nersc_delete.sh list_sha256=266ea2bffac521cd8c85841b7c8cf886be065db0dbb6e40e3be0c479f2d78151 keep_sha256=16d948980c7854fd5ac9a35f4f41f008686d57893f34f64a6233d83936ab0a0e keeps=31 paths=2 dry=0 utc=2026-12-20T02:13:49Z
+path	before_bytes	before_inodes	result
+/pscratch/sd/j/josephrb/ensemble-ll5d-pilot-part-smoke-20261210	5669451223	105395	deleted
+/pscratch/sd/j/josephrb/ensemble-refree-smoke-20261211	2414507908	56616	deleted
