@@ -117,7 +117,7 @@ esac
 SL=$HERE/login_t1.sh
 SF=$HERE/fetch_t1.sh
 SL_SHA=3d01abcad17c16f2802802aa5761f0a34d5552e051886faac59f9123784ba92f
-SF_SHA=945e5d46db490363e2bfe0353b983eae5b36996229f24d2751b528fa84081274
+SF_SHA=4c863cebf2b1b3c49456d3e6ee907678e47e61644b6e8adb418ba57e555320e8
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}; KIND=
 case "$MODE" in
   deploy|queue|submit|submit-fallback)
@@ -374,6 +374,11 @@ nm=$(/usr/bin/awk 'END { print NR }' "$OUT/tar-list.txt")
 echo "pass-check: ssh_rc=$rc tar_rc_lines=$nl tar_rc0=$t0 fetch_said=$said tar_members=$nm" > "$OUT/pass-check.txt"
 { [ "$rc" = 0 ] && [ "$trc" = 0 ] && [ "$nl" = 1 ] && [ "$t0" = 1 ] && [[ "$said" =~ ^[0-9]+$ ]] && [ "$said" = "$nm" ] && [ "$nm" -gt 0 ]; } \
   || { echo "FETCH-FAIL: $(cat "$OUT/pass-check.txt") (tar -t rc $trc)"; exit 9; }
+# The set's chain verdict (LR's ruling 1b): fetch_t1.sh prints exactly one chain-verdict: line; it is recorded, and a
+# verdict other than "completed" is the set's result (a fetch that passes is transport, not a pass of the chain).
+cvn=$(/usr/bin/grep -c '^chain-verdict: ' "$OUT/fetch.err.txt")
+[ "$cvn" = 1 ] || { echo "FETCH-FAIL: $cvn chain-verdict: lines in fetch.err.txt, not 1"; exit 9; }
+/usr/bin/grep '^chain-verdict: ' "$OUT/fetch.err.txt" > "$OUT/chain-verdict.txt" || { echo "FETCH-FAIL: chain-verdict.txt"; exit 9; }
 MRE="^(log-(prep|run-[0-9]|run-fallback|readout-(main|fallback))/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?|charge/[1-9][0-9]{0,11}|members[.]json|rows[.]json|read/(products-$KIND[.]tsv|fs4t1-(manifest|readout)-$KIND[.]json)|fs4t1_[a-z0-9_]+_[1-9][0-9]{0,11}[.]out)$"
 while IFS= read -r mb; do
   [[ "$mb" =~ $MRE ]] && case "/$mb/" in */../*|*/./*) false ;; *) true ;; esac || { echo "FETCH-FAIL: tar member [$mb] is not on the fixed list"; exit 9; }
@@ -393,4 +398,5 @@ while IFS= read -r mb; do   # .gitignore drops *.out, *.err and *.log: give each
   esac
 done < "$OUT/tar-list.txt"
 echo "FETCH-PASS: $nm files; the tar's sha256 ${s%% *}; root/ unpacked (commit OUT, without fetch.out, before reading it)"
+cat "$OUT/chain-verdict.txt"
 exit 0

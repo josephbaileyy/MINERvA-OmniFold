@@ -7,6 +7,7 @@
 # of the main chain; fallback: those and the two fallback names). Everything but the tar goes to stderr, and the last
 # stderr line is tar_rc=<rc>. The launcher's pass check: exactly one tar_rc= line, tar_rc=0, and the "== fetch N files"
 # count equal to the tar's member count.
+# The set's chain verdict (LR's ruling 1b): one chain-verdict: line on stderr, from sacct's states (below).
 # KI-117 detection (as T0's fetch): every `*.partial-*` under OUT is counted before the tar; any one STOPs (exit 4)
 # with its paths, and nothing is tarred. A find that fails also STOPs.
 # The whole body is one { ...; exit; } group: bash reads it all from stdin before running any of it, so a child that
@@ -23,8 +24,8 @@ FB_FAMS="fs4t1_run_fallback fs4t1_readout_fallback"
 stop() { local rc=$1; shift; echo "STOP: $*" >&2; exit "$rc"; }
 echo "fs4-t1 fetch: kind=$KIND job=$JOB host=$(hostname) start=$(date -u +%FT%TZ)" >&2
 case "$KIND" in
-  main) FAMS=$MAIN_FAMS; LOGS="log-prep log-run-0 log-run-1 log-run-2 log-run-3 log-readout-main" ;;
-  fallback) FAMS="$MAIN_FAMS $FB_FAMS"; LOGS="log-run-fallback log-readout-fallback" ;;
+  main) FAMS=$MAIN_FAMS; CHAIN=$MAIN_FAMS; LOGS="log-prep log-run-0 log-run-1 log-run-2 log-run-3 log-readout-main" ;;
+  fallback) FAMS="$MAIN_FAMS $FB_FAMS"; CHAIN=$FB_FAMS; LOGS="log-run-fallback log-readout-fallback" ;;
   *) stop 2 "the kind must be main or fallback" ;;
 esac
 [[ $JOB =~ ^[1-9][0-9]{0,11}$ ]] || stop 2 "the job id is not a number"
@@ -46,17 +47,36 @@ for c in charge/*; do
   ids+=("${c#charge/}")
 done
 in_ledger=0
+rows=""
 for id in "${ids[@]}"; do
   r=$(sacct -j "$id" -X -n -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NNodes) || stop 3 "sacct $id"
   printf '%s\n' "$r" >&2
   [ "$(printf '%s\n' "$r" | awk 'END { print NR }')" = 1 ] || stop 3 "sacct shows not exactly one record for $id"
-  IFS='|' read -r rid rn rstate _ <<< "$r"
+  IFS='|' read -r rid rn rstate rexit _ <<< "$r"
   [ "$rid" = "$id" ] || stop 3 "sacct answered $rid for $id"
   case " $FAMS " in *" $rn "*) ;; *) stop 3 "ledger job $id is $rn, not in the $KIND set's families" ;; esac
   [[ $rstate =~ $ENDED ]] || stop 3 "ledger job $id ($rn) has not ended ($rstate)"
   [ "$id" = "$JOB" ] && in_ledger=1
+  case " $CHAIN " in *" $rn "*) rows+="$id|$rn|$rstate|$rexit"$'\n' ;; esac
 done
 [ "$in_ledger" = 1 ] || stop 3 "the readout job $JOB is not in the charge ledger"
+# The set's chain verdict (LR's ruling 1b, 2026-12-20): the set's own jobs in submission (id) order. All COMPLETED 0:0
+# is "completed". Otherwise the first job that is not is the set's verdict: a job that failed (any other ended state)
+# with every later job CANCELLED (--kill-on-invalid-dep=yes, DependencyNeverSatisfied) is "stopped behind" it; a
+# CANCELLED first with every later job CANCELLED is "cancelled at" it; anything else is "unexplained". Never a pass
+# unless every job completed. Exactly one chain-verdict: line; the launcher records it.
+v=$(printf '%s' "$rows" | sort -t'|' -k1,1n | awk -F'|' '
+  NF { n++; id[n] = $1; nm[n] = $2; st[n] = $3; ex[n] = $4 }
+  END {
+    if (n == 0) { print "unexplained: none of the set'"'"'s jobs is in the charge ledger"; exit }
+    for (i = 1; i <= n; i++) if (!(st[i] == "COMPLETED" && ex[i] == "0:0")) break
+    if (i > n) { print "completed (" n " jobs)"; exit }
+    for (k = i + 1; k <= n; k++) if (st[k] !~ /^CANCELLED/) {
+      print "unexplained: " id[k] " " nm[k] " " st[k] " " ex[k] " after " id[i] " " nm[i] " " st[i] " " ex[i]; exit }
+    what = (st[i] ~ /^CANCELLED/) ? "cancelled at " : "stopped behind "
+    print what id[i] " " nm[i] " " st[i] " " ex[i] ": " (n - i) " successor(s) cancelled"
+  }') || stop 3 "the chain verdict"
+echo "chain-verdict: $v" >&2
 echo "== listing" >&2
 for l in $LOGS; do [ -e "$l" ] && ls -laR "$l" >&2; done
 ls -la read charge >&2

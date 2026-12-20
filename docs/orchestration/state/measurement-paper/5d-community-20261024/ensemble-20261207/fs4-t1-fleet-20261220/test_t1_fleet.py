@@ -742,7 +742,8 @@ class Launcher(unittest.TestCase):
         self.assertIn("step s ssh_rc=5", out)
 
     # --- fetch: the pass check and the unpack
-    def fetch_reply(self, members, tar_rc_lines=("tar_rc=0",), said=None, link=None):
+    def fetch_reply(self, members, tar_rc_lines=("tar_rc=0",), said=None, link=None,
+                    verdicts=("chain-verdict: completed (6 jobs)",)):
         buf = io.BytesIO()
         with tarfile.open(fileobj=buf, mode="w", format=tarfile.GNU_FORMAT) as tf:
             for name in members:
@@ -757,8 +758,8 @@ class Launcher(unittest.TestCase):
                 tf.addfile(ti)
         (self.d / "ssh-out").write_bytes(buf.getvalue())
         n = len(members) + (1 if link else 0) if said is None else said
-        (self.d / "ssh-err").write_text(f"== sacct\n== fetch {n} files\n" + "\n".join(members) + "\n"
-                                        + "".join(t + "\n" for t in tar_rc_lines))
+        (self.d / "ssh-err").write_text("== sacct\n" + "".join(v + "\n" for v in verdicts) + f"== fetch {n} files\n"
+                                        + "\n".join(members) + "\n" + "".join(t + "\n" for t in tar_rc_lines))
 
     GOOD = ["log-prep/DONE", "log-run-0/DONE", "log-run-3/node-1/a.start", "log-readout-main/READOUT", "charge/4241",
             "charge/4242", "members.json", "rows.json", "read/products-main.tsv", "read/fs4t1-manifest-main.json",
@@ -800,6 +801,25 @@ class Launcher(unittest.TestCase):
         rc, out = self.run_fetch("fallback")
         self.assertEqual(rc, 9, out)
         self.assertIn("tar member [read/fs4t1-readout-main.json] is not on the fixed list", out)
+
+    def test_the_chain_verdict_is_recorded_and_must_be_one_line(self):
+        """LR's ruling 1b: fetch_t1.sh's one chain-verdict: line goes to chain-verdict.txt and the output; none or two
+        is a FETCH-FAIL before anything is unpacked. A verdict other than completed still fetches (transport)"""
+        v = "chain-verdict: stopped behind 4243 fs4t1_run_1 FAILED 1:0: 3 successor(s) cancelled"
+        self.fetch_reply(self.GOOD, verdicts=(v,))
+        rc, out = self.run_fetch()
+        self.assertEqual(rc, 0, out)
+        o = next((self.d / "out").iterdir())
+        self.assertEqual((o / "chain-verdict.txt").read_text(), v + "\n")
+        self.assertTrue(out.rstrip("\n").endswith(v), out[-300:])
+        for verdicts, n in (((), 0), ((v, v), 2)):
+            with self.subTest(lines=n):
+                shutil.rmtree(self.d / "out")
+                self.fetch_reply(self.GOOD, verdicts=verdicts)
+                rc, out = self.run_fetch()
+                self.assertEqual(rc, 9, out)
+                self.assertIn(f"FETCH-FAIL: {n} chain-verdict: lines", out)
+                self.assertFalse((next((self.d / "out").iterdir()) / "root").exists())
 
     def test_fetch_pass_check_failures(self):
         cases = [
@@ -1280,6 +1300,30 @@ class Login(unittest.TestCase):
             self.assertEqual(set(env) - {"PWD", "SHLVL", "_", "OLDPWD"}, {"HOME", "PATH", "T0_LANES"}, sorted(env))
         self.assertIn("pins: 4 input files ok", out)
         self.assertLess(out.index("pins: 4 input files ok"), out.index("Submitted batch job"))
+
+    def test_kill_on_invalid_dep_is_on_exactly_the_six_afterok_lines(self):
+        """LR's ruling 1a (2026-12-20): --kill-on-invalid-dep=yes on runs 0-3, readout_main and readout_fallback, each
+        right after its --dependency, and on no other line (prep and run_fallback have no dependency)"""
+        self.queued()
+        rc, out = self.run_l("submit")
+        self.assertEqual(rc, 0, out)
+        self.main_done()
+        rc, out = self.run_l("submit-fallback")
+        self.assertEqual(rc, 0, out)
+        argvs = {a[next(i for i, x in enumerate(a) if x.startswith("--job-name="))][11:]: a
+                 for a in (self.argv(j) for j in self.ids())}
+        self.assertEqual(sorted(argvs), sorted(MAIN_JOBS + FB_JOBS))
+        flagged = sorted(jn for jn, a in argvs.items() if "--kill-on-invalid-dep=yes" in a)
+        self.assertEqual(flagged, sorted(["fs4t1_run_0", "fs4t1_run_1", "fs4t1_run_2", "fs4t1_run_3", "fs4t1_readout_main",
+                                          "fs4t1_readout_fallback"]))
+        for jn, a in argvs.items():
+            with self.subTest(job=jn):
+                self.assertLessEqual(a.count("--kill-on-invalid-dep=yes"), 1)
+                deps = [i for i, x in enumerate(a) if x.startswith("--dependency=")]
+                if jn in flagged:
+                    self.assertEqual(a[deps[0] + 1], "--kill-on-invalid-dep=yes")
+                else:
+                    self.assertEqual(deps, [])
 
     def test_the_chains_node_hours_are_the_rulings(self):
         """erratum 6: the TimeLimit bound 24.0 node-h (main) and 26.75 with the fallback, under the ceiling 30; the
@@ -1830,6 +1874,69 @@ class Fetch(unittest.TestCase):
                          "read/products-fallback.tsv", "charge/4250", "charge/4251", "charge/4241",
                          "fs4t1_run_fallback_4250.out", "fs4t1_prep_4241.out"} <= names, sorted(names))
         self.assertFalse({"log-prep/DONE", "log-readout-main/READOUT", "read/fs4t1-readout-main.json"} & names)
+
+    def verdict(self, err):
+        lines = [l for l in err.splitlines() if l.startswith("chain-verdict: ")]
+        self.assertEqual(len(lines), 1, err)
+        return lines[0][len("chain-verdict: "):]
+
+    def test_a_completed_chain_says_so(self):
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.verdict(err), "completed (6 jobs)")
+        self.assertLess(err.index("chain-verdict: "), err.index("== fetch "))
+
+    def test_a_failed_run_job_and_its_cancelled_successors_are_stopped_behind_it(self):
+        """LR's ruling 1b: run 1 FAILED, runs 2-3 and the readout CANCELLED by Slurm (DependencyNeverSatisfied): the set's
+        verdict is the failed job's, never a pass and never unexplained; the fetch still tars (transport)"""
+        self.sacct("4243", "4243|fs4t1_run_1|FAILED|1:0|s|e|600|8")
+        for i, n in (("4244", "fs4t1_run_2"), ("4245", "fs4t1_run_3"), ("4246", "fs4t1_readout_main")):
+            self.sacct(i, f"{i}|{n}|CANCELLED|0:0|Unknown|e|0|8")
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.verdict(err), "stopped behind 4243 fs4t1_run_1 FAILED 1:0: 3 successor(s) cancelled")
+        self.assertTrue(err.endswith("tar_rc=0\n"), err[-200:])
+
+    def test_other_chain_states(self):
+        cases = [
+            ({"4241": "fs4t1_prep|TIMEOUT|0:0"}, "stopped behind 4241 fs4t1_prep TIMEOUT 0:0: 5 successor(s) cancelled",
+             {"4242", "4243", "4244", "4245", "4246"}),
+            ({"4245": "fs4t1_run_3|COMPLETED|1:0"}, "stopped behind 4245 fs4t1_run_3 COMPLETED 1:0: 1 successor(s) cancelled",
+             {"4246"}),
+            ({"4246": "fs4t1_readout_main|FAILED|4:0"}, "stopped behind 4246 fs4t1_readout_main FAILED 4:0: 0 successor(s) cancelled",
+             set()),
+            ({"4244": "fs4t1_run_2|CANCELLED by 1000|0:0"}, "cancelled at 4244 fs4t1_run_2 CANCELLED by 1000 0:0: 2 successor(s) cancelled",
+             {"4245", "4246"}),
+            ({"4243": "fs4t1_run_1|FAILED|1:0"}, "unexplained: 4244 fs4t1_run_2 COMPLETED 0:0 after 4243 fs4t1_run_1 FAILED 1:0",
+             set()),
+            ({"4243": "fs4t1_run_1|NODE_FAIL|0:0", "4245": "fs4t1_run_3|TIMEOUT|0:0"},
+             "unexplained: 4245 fs4t1_run_3 TIMEOUT 0:0 after 4243 fs4t1_run_1 NODE_FAIL 0:0", {"4244", "4246"}),
+        ]
+        for changed, want, cancelled in cases:
+            with self.subTest(want=want):
+                for i, n in self.MAIN_LEDGER.items():
+                    self.sacct(i, f"{i}|{n}|COMPLETED|0:0|s|e|600|8")
+                for i, row in changed.items():
+                    self.sacct(i, f"{i}|{row}|s|e|600|8")
+                for i in cancelled:
+                    self.sacct(i, f"{i}|{self.MAIN_LEDGER[i]}|CANCELLED|0:0|Unknown|e|0|8")
+                rc, tar, err = self.run_f()
+                self.assertEqual(rc, 0, err)
+                self.assertEqual(self.verdict(err), want)
+
+    def test_the_fallback_verdict_is_its_own_pair(self):
+        """the fallback set's verdict reads only its own two jobs: a failed main run job in the ledger does not decide it"""
+        self.sacct("4243", "4243|fs4t1_run_1|FAILED|1:0|s|e|600|8")
+        for i, n in (("4250", "fs4t1_run_fallback"), ("4251", "fs4t1_readout_fallback")):
+            (self.out / f"charge/{i}").write_text("")
+            self.sacct(i, f"{i}|{n}|COMPLETED|0:0|s|e|600|3")
+        rc, tar, err = self.run_f("fallback", "4251")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.verdict(err), "completed (2 jobs)")
+        self.sacct("4250", "4250|fs4t1_run_fallback|OUT_OF_MEMORY|0:125|s|e|600|3")
+        self.sacct("4251", "4251|fs4t1_readout_fallback|CANCELLED|0:0|Unknown|e|0|1")
+        rc, tar, err = self.run_f("fallback", "4251")
+        self.assertEqual(self.verdict(err), "stopped behind 4250 fs4t1_run_fallback OUT_OF_MEMORY 0:125: 1 successor(s) cancelled")
 
     def test_refusals_before_the_tar(self):
         cases = [("4246", "4246|fs4t1_readout_fallback|COMPLETED|0:0|s|e|1|1", "not fs4t1_readout_main"),

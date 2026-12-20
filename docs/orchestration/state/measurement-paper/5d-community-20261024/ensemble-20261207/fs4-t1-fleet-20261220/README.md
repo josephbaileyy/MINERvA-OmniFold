@@ -19,8 +19,8 @@ mutant run at the new head. No GO may name this package before that edit.
 | `login_t1.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M> [<STEP_LEFT>]` on a NERSC login node |
 | `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback <readout job id>`. It writes a tar to stdout and nothing else |
 | `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
-| `test_t1_fleet.py` | 100 tests (Generator 8, Bound 3, Launcher 33, Login 42, Fetch 14). Login and Fetch are Linux-only, so on the fleet nothing skips |
-| `mutants_t1_fleet.py` | the mutant runner: 191 mutants (connect 53, login 110, fetch 23, generator 5), a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
+| `test_t1_fleet.py` | 106 tests (Generator 8, Bound 3, Launcher 34, Login 43, Fetch 18). Login and Fetch are Linux-only, so on the fleet nothing skips |
+| `mutants_t1_fleet.py` | the mutant runner: 198 mutants (connect 55, login 111, fetch 27, generator 5), a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
 
 ## Modes: six, each its own GO and its own cov2d token family
 
@@ -54,13 +54,17 @@ run under `env -i HOME PATH T0_LANES=8` (8 lanes per node, one row per lane).
 
 The TimeLimit bound is 24.0 node-h for the main set and 26.75 with the fallback, under the ceiling of 30
 (`Login.test_the_chains_node_hours_are_the_rulings`). Every afterok line also carries `--kill-on-invalid-dep=yes`
-(this package's addition, put to LR for a ruling: a dependency that can never be met ends the job rather than
-leaving it pending). CAP_LEFT is conditional on tier3 confirming the gate's charge unit.
+(LR's ruling 1a, 2026-12-20: KEEP, on exactly those six lines; a dependency that can never be met ends the job
+rather than leaving it pending. Test: `Login.test_kill_on_invalid_dep_is_on_exactly_the_six_afterok_lines`;
+mutants runkill, readkill, fbkill). CAP_LEFT is conditional on tier3 confirming the gate's charge unit.
 
 Each line is read back with `scontrol show job` (stdout only, one of each key): JobId, JobName, Account=m3246_g, QOS
 exactly, NumNodes `n` or `n-n`, TimeLimit exactly, Features `gpu` or `gpu&a100`, and Dependency `(null)` or
-`afterok:<the job before>` with an optional `(unfulfilled)`/`(fulfilled)`. The Dependency forms are the committed
-Perlmutter readback in `../arrays-a-run-20261211/fetch-20261211T051000Z/s.out` (`Test: Login.test_the_dependency_forms_slurm_prints_pass`).
+`afterok:<the job before>` with an optional `(unfulfilled)`/`(fulfilled)`. The two forms seen, `(null)` and
+`afterok:<id>(unfulfilled)`, are from the committed Perlmutter readback in
+`../arrays-a-run-20261211/fetch-20261211T051000Z/s.out`. `(fulfilled)` and a bare `afterok:<id>` are accepted by
+reasoning, not from a seen readback (LR's ruling 2: either can only mean the predecessor ended OK in the seconds before
+the readback). `(null)` on a dependent line STOPs. Test: `Login.test_the_dependency_forms_slurm_prints_pass`.
 On any mismatch, or a missing job id after the first line, the login scancels every job this connect submitted,
 newest first, then STOPs 5. A failed scancel is named, the rest are still cancelled, and the STOP says a job may
 still be queued.
@@ -107,7 +111,18 @@ set's families, and the readout job must be among them. Then come a listing and 
 `*.partial-*` under ROOT STOPs with exit 4 and nothing is tarred). The tar holds a fixed list: each log's DONE, STOP,
 FAILED, READOUT, SHA256SUMS, env.log, readout.log, members.log and node-*/{STOP,STEP,*.start,*.end}; members.json,
 rows.json, `read/products-<set>.tsv`, `read/fs4t1-{manifest,readout}-<set>.json`, `charge/*` and every
-`fs4t1_*_<id>.out`. The launcher's pass check is T0's: ssh rc 0, one `tar_rc=0` line, the count equal to the tar's
+`fs4t1_*_<id>.out`.
+
+The chain verdict (LR's ruling 1b): the fetch prints exactly one `chain-verdict:` line, from the set's own jobs in
+the ledger in id order (main: the six; fallback: its pair). `completed (<n> jobs)` only if every one is COMPLETED 0:0.
+Otherwise the first job that is not decides: a failed job (any other ended state) with every later job CANCELLED
+(Slurm's --kill-on-invalid-dep, DependencyNeverSatisfied) is `stopped behind <id> <name> <state> <exit>`; a CANCELLED
+first with every later job CANCELLED is `cancelled at …`; anything else is `unexplained: …`. The launcher refuses a
+fetch with no or two such lines, records it in `chain-verdict.txt` and prints it after FETCH-PASS; a fetch that passes
+is transport, and the verdict is the set's result. Tests: `Fetch.test_a_failed_run_job_and_its_cancelled_successors_are_stopped_behind_it`,
+`test_other_chain_states`, `test_the_fallback_verdict_is_its_own_pair`, `Launcher.test_the_chain_verdict_is_recorded_and_must_be_one_line`.
+
+The launcher's pass check is T0's: ssh rc 0, one `tar_rc=0` line, the count equal to the tar's
 members, every member a regular file on the list. Members named `*.out|*.err|*.log` are renamed `.txt`. Commit the
 OUT (without fetch.out) before reading it.
 
@@ -129,7 +144,7 @@ OUT (without fetch.out) before reading it.
 ```
 /usr/bin/python3 -B make_t1_fleet.py --check
 /Users/josephbailey/miniconda3/bin/python3 -B -m unittest test_t1_fleet.Generator test_t1_fleet.Bound test_t1_fleet.Fetch
-/Users/josephbailey/miniconda3/bin/python3 -B -m unittest test_t1_fleet.Launcher     # about 105 s
+/Users/josephbailey/miniconda3/bin/python3 -B -m unittest test_t1_fleet.Launcher     # about 80-105 s
 /Users/josephbailey/miniconda3/bin/python3 -B -m unittest test_t1_fleet.Login        # about 30 s
 /Users/josephbailey/miniconda3/bin/python3 -B mutants_t1_fleet.py --head <committed sha>   # hours: ops slot GO first
 ```
