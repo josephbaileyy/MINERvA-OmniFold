@@ -1,0 +1,47 @@
+MS139 submit: tier3-design's independent check (the "tier3 checker" of DIR-GO-MS139-SUBMIT-20261220; director ruling 2026-12-20T11:56Z), 2026-12-20T12:02:13Z
+records: limitation-resolver's verdict commit 48514233a2e9ce37cbd65512faf376777abb601c (branch receipts/ms139-smoke-20261220); fetch OUT committed at d03b569a3f421d2fcb531cc0bae7ba56d6630974 (s.out.txt byte-identical at both commits)
+  submit receipt: model-spread-139-20261218/receipts/submit-20261220T083646Z
+  fetch receipt:  model-spread-139-20261218/receipts/fetch-submit-20261220T115041Z
+  repo tree: git archive 48514233a2e9ce37cbd65512faf376777abb601c of the 139 and 135 packages, the release manifest and the six frozen files
+checker: check_ms139_submit.py sha256 104da56e9fa918d8f8b20f9945b16aca1f91addfc9bcf5f6b5a943c9b0290b56 (this directory); it runs check_ms135_validation.py sha256 1554ff82bbf9b2ab32e25b7fbc73a3489ddbc02e3c5b788cd93a1a3018a17bb6 whole for S-VALID
+branch base: origin/main 495fba336d3e748142f07fe4ed9738b04ec67db5
+$ python3 -I -B check_ms139_submit.py --submit <submit receipt> --fetch <fetch receipt> --repo <tree>   (rc 0)
+submit s.out sha256=761c0a86d8f5e4331bc1dbf7ad981518e8b5b50efc602d58c3ee087231b9e9b8 bytes=5705
+fetch s.out sha256=a0380cacc02f48d5bfe5345237338c12d46422107d118ff5a50cec5b1555fd34 bytes=265125
+table sha256=da036e67966053c9ef37b23cb3ab9113152b575c83a8b18c9afbbd84317a5dd1 attempts=ms139_tune_v1,ms139_genie_mec,ms139_nuwro,ms139_gibuu,ms139_closure_tune_v1,ms139_closure_nuwro
+PASS S-FETCH run : rc files b'0'/b'0', end rc 0, problems 0, FETCH-ERROR 0, submit [('63525711', '63525712')], header main ['63525711'] repeat ['63525712']
+PASS S-SACCT main : job 63525711 enspilotn_main, rows 10, not COMPLETED 0:0 [], attempt steps 6/6, make-table steps 1, node nid002768
+PASS S-SACCT repeat : job 63525712 enspilotn_repeat, rows 9, not COMPLETED 0:0 [], attempt steps 6/6, make-table steps 0, node nid003848
+PASS S-SACCT nodes : main nid002768 repeat nid003848
+PASS S-ROW main ms139_tune_v1 : RUN-pvl_unfold-L-5D-PV_e_tune_v1-63525711-2280933.json job 63525711
+PASS S-ROW repeat ms139_tune_v1 : RUN-pvl_unfold-L-5D-PV_e_tune_v1-63525712-1824046.json job 63525712
+PASS S-ROW main ms139_genie_mec : RUN-pvl_unfold-L-5D-PV_e_genie_mec-63525711-2280932.json job 63525711
+PASS S-ROW repeat ms139_genie_mec : RUN-pvl_unfold-L-5D-PV_e_genie_mec-63525712-1824045.json job 63525712
+PASS S-ROW main ms139_nuwro : RUN-pvl_unfold-L-5D-PV_e_nuwro-63525711-2280926.json job 63525711
+PASS S-ROW repeat ms139_nuwro : RUN-pvl_unfold-L-5D-PV_e_nuwro-63525712-1824047.json job 63525712
+PASS S-ROW main ms139_gibuu : RUN-pvl_unfold-L-5D-PV_e_gibuu-63525711-2280931.json job 63525711
+PASS S-ROW repeat ms139_gibuu : RUN-pvl_unfold-L-5D-PV_e_gibuu-63525712-1824044.json job 63525712
+PASS S-ROW main ms139_closure_tune_v1 : RUN-pvl_unfold-L-5D-PV_e_closure_tune_v1-63525711-2283097.json job 63525711
+PASS S-ROW repeat ms139_closure_tune_v1 : RUN-pvl_unfold-L-5D-PV_e_closure_tune_v1-63525712-1826755.json job 63525712
+PASS S-ROW main ms139_closure_nuwro : RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-63525711-2283098.json job 63525711
+PASS S-ROW repeat ms139_closure_nuwro : RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-63525712-1826756.json job 63525712
+PASS S-VALID main/ms_closure_nuwro/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-63499958-2270844.done : pinned by 4 rows, 135 MANIFEST d61aae837c78, pin d61aae837c78
+PASS S-VALID main/ms_genie_mec/RUN-pvl_unfold-L-5D-PV_e_genie_mec-63499958-2268389.done : pinned by 8 rows, 135 MANIFEST e4b7a94b7b3b, pin e4b7a94b7b3b
+PASS S-VALID rerun/20261219T233332Z/ms_closure_nuwro.json : pinned by 4 rows, 135 MANIFEST 5457e34d005e, pin 5457e34d005e
+PASS S-VALID rerun/20261219T233332Z/ms_genie_mec.json : pinned by 8 rows, 135 MANIFEST 44a213917be2, pin 44a213917be2
+PASS S-VALID 135 checker : check_ms135_validation.py sha256 1554ff82bbf9 on docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/receipts/fetch-20261219T233328Z: rc 0, VERDICT PASS (both validations and C-BIND-CLASS)
+PASS S-REPEAT c-repeat : pass True, schema 'ensemble-pilot-c-repeat/1'
+PASS S-REPEAT ms139_tune_v1 : union f1e9b09cc092 on nid002768 and nid003848
+PASS S-REPEAT ms139_genie_mec : union 904b2e814929 on nid002768 and nid003848
+PASS S-REPEAT ms139_nuwro : union 2c8c2ad0c4ee on nid002768 and nid003848
+PASS S-REPEAT ms139_gibuu : union 2a0445f9b58e on nid002768 and nid003848
+PASS S-REPEAT ms139_closure_tune_v1 : union 8d4c0404e944 on nid002768 and nid003848
+PASS S-REPEAT ms139_closure_nuwro : union 70635b2504d9 on nid002768 and nid003848
+PASS S-PILOT main : job 63525711, tables 139 da036e679660 and carrier 4e62ad8ad59a
+PASS S-PILOT repeat : job 63525712, tables 139 da036e679660 and carrier 4e62ad8ad59a
+VERDICT PASS
+
+tests: python3 -I -B test_check_ms139_submit.py -> rc 0, Ran 23 tests in 2.914s, OK
+  21 tests on the real records (1 PASS run + 20 planted failures, each FAILing its named criterion) + 2 unit tests
+
+Observation (no verdict effect): the sacct section shows the repeat job 63525712 ran the 6 rows only (steps .0-.5), with no make-table step; the main job 63525711 has make-table (.0) plus the 6 rows. LR's verdict-submit-20261220.txt says "make-table plus the 6 rows, in each job".
