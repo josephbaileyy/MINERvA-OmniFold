@@ -1,10 +1,13 @@
-# HEAD 6b7f6a6d0d0d39e27ebb5c7b59719808f390ae82, clean tree (the harness mutates in place and restores; RESTORED line below); start 2026-12-11T13:37:01Z
-BASELINE PASS: rc=0, ran 94 of 94
+# HEAD f212a525262376c15f5baef40289ca555eb8f1a8, clean tree (the harness mutates in place and restores; RESTORED line below); ops FLEET slot 1, START 2026-12-20T15:03:20Z (after test_final_c.py), END 2026-12-20T15:08:37Z, rc 0
+BASELINE PASS: rc=0, ran 95 of 95
 KILLED   FAIL  the carrier lacks the fifth root  [InputRoots.test_carrier_carries_the_five]
 KILLED   FAIL  the derived root check keeps pilot-c's four roots  [InputRoots.test_five_roots_refuse_pilot_cs_four]
 KILLED   FAIL  the login calls pilot-c's four-root check  [DerivedDiffs.test_node_code_is_pilot_cs]
 KILLED   FAIL  the table producers are not deployed  [Producers.test_table_producer_is_deployed]
 KILLED   FAIL  submit-p needs only the smoke  [SmokeGate.test_each_submit_needs_its_smokes]
+KILLED   FAIL  submit-r needs no smoke-r (DIR-RULING-F0-SAMECODE-REF-1220)  [Generator.test_rosters_are_the_directors]
+KILLED   ERROR the re-validation takes m7g for m7 (generation refused)  [Generator.test_the_revalidation_modes_are_new_and_take_the_reval_table]
+KILLED   FAIL  the re-validation reuses the final pilot's PW (generation refused)  [Generator.test_work_dirs_and_prefixes_are_fresh_and_distinct]
 KILLED   FAIL  p-only needs no smoke  [SmokeGate.test_each_submit_needs_its_smokes]
 KILLED   FAIL  the gate does not check the checker's pin  [SmokeGate.test_a_checker_off_its_pin_refuses]
 KILLED   FAIL  two lines for one kind are accepted  [SmokeGate.test_another_m_or_uncommitted_refuses]
@@ -135,7 +138,5 @@ KILLED   FAIL  a name with a space is printed  [FetchFailClosed.test_a_name_with
 KILLED   FAIL  a partial sacct row runs into its FETCH-ERROR  [FetchFailClosed.test_a_partial_sacct_or_cat_output_ends_its_line]
 KILLED   FAIL  a partial FILE body runs into its FETCH-ERROR  [FetchFailClosed.test_a_partial_sacct_or_cat_output_ends_its_line]
 KILLED   FAIL  an empty .jobid reads as a partial submit  [FetchFailClosed.test_an_empty_jobid_is_a_failed_write_not_a_partial_submit]
-MUTANTS 135/135 killed by their named tests
+MUTANTS 138/138 killed by their named tests
 RESTORED OK; make_final_c --check: final-members: OK
-rc=0
-# end 2026-12-11T13:47:27Z
