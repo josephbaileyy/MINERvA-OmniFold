@@ -1,0 +1,44 @@
+# ibu-chi slot run for #2452 (DIR-RULING-F0-ROLE-1220): ops FLEET slot 2 HEAVY, runner run_slot.sh pid 1041821, sequential, nice 19, BLAS 1
+# head d2429ff09b4318ac94c729fbf6418c71ecaefe36 (= c023aec5 + EXPECTED_TESTS 95->97, accepted by ops), python ~/miniconda3/bin/python3
+HEAD d2429ff09b4318ac94c729fbf6418c71ecaefe36 porcelain=0 START 2026-12-20T17:09:31Z pid 1041821
+== 1-test_class_verify_f0 START 2026-12-20T17:09:31Z
+== 1-test_class_verify_f0 END 2026-12-20T17:09:43Z rc=0
+== 2-test_verify_f0_class START 2026-12-20T17:09:43Z
+== 2-test_verify_f0_class END 2026-12-20T17:09:44Z rc=0
+== 3-mutants_class_verify START 2026-12-20T17:09:44Z
+== 3-mutants_class_verify END 2026-12-20T17:14:06Z rc=0
+== 4-mutants_final_c START 2026-12-20T17:14:06Z
+== 4-mutants_final_c END 2026-12-20T17:17:59Z rc=0
+== 5-test_verify_receipt_artifacts START 2026-12-20T17:17:59Z
+== 5-test_verify_receipt_artifacts END 2026-12-20T17:20:31Z rc=0
+== 6-test_ms START 2026-12-20T17:20:31Z
+== 6-test_ms END 2026-12-20T17:20:39Z rc=1
+== 7-test_verify_guard_f0 START 2026-12-20T17:20:39Z
+== 7-test_verify_guard_f0 END 2026-12-20T17:20:51Z rc=0
+END 2026-12-20T17:20:51Z porcelain=0
+
+=== 1-test_class_verify_f0: rc 0
+Ran 75 tests in 11.981s
+OK
+=== 2-test_verify_f0_class: rc 0
+Ran 27 tests in 0.272s
+OK
+=== 3-mutants_class_verify: rc 0
+BASELINE PASS  test_ensemble_class_verify.py: Ran 103 tests in 18.951s; OK | test_class_verify_roster139.py: Ran 101 tests in 15.369s; OK (skipped=1) | test_class_verify_fixfree.py: Ran 58 tests in 7.274s; OK (skipped=3) | test_class_verify_f0.py: Ran 75 tests in 12.635s; OK
+mutants=16 survived_or_unapplied=0
+=== 4-mutants_final_c: rc 0
+BASELINE PASS: rc=0, ran 97 of 97
+MUTANTS 142/142 killed by their named tests
+RESTORED OK; make_final_c --check: final-members: OK
+=== 5-test_verify_receipt_artifacts: rc 0
+Ran 79 tests in 152.385s
+OK
+=== 6-test_ms: rc 1
+FAIL: test_only_allowlisted_lines_differ (test_ms.DerivedDiffs.test_only_allowlisted_lines_differ)
+Ran 51 tests in 7.503s
+FAILED (failures=1)
+=== 7-test_verify_guard_f0: rc 0
+Ran 13 tests in 11.852s
+OK
+
+# test_ms rc 1 was fixed after END by the next commit (allowlist roster m5,m6,m7,m4e); its dev rerun was 51 OK.
