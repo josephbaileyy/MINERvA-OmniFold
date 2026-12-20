@@ -230,9 +230,10 @@ R-ANCHOR, R-JOB, R-STATUS, R-LOG,
 R-MANIFEST, R-RERUNFILE, C-BIND and C-BIND-CLASS. **R-RUNREC fails ("a legacy fetch"), and R-INPUT, R-RUN, R-ARGV,
 R-CODE, R-PRODUCT and R-DONE fail for all 222, "run record not in the fetch".** That fetch predates fetch_f0.sh (B),
 which prints each bound member's `RUN-*.done`, `RUN-*.SHA256SUMS` and `ensemble-union/RUN-*.json`, and the
-`== RUN RECORDS v2` line. The verdict is FAIL until a (B) fetch of the HELD PW is committed. R-RUN's module origins
-and producer_repo and the R-ARGV and R-CODE forms are PROVISIONAL until checked against those real records: the
-gate re-runs on them at the (B) fetch commit + 4 h (KNOWN_ISSUES row 163 (a), owner eav139).
+`== RUN RECORDS v2` line. **On the (B) fetch (2026-12-20, `fetch-run-20261220/fetch-20261220T023345Z`, 666 run
+records) the gate gives VERDICT PASS, 222/222 members at 13/13, rc 0, bind unchanged (`preverdict-run-20261220-b/`).**
+That run checked R-RUN's module origins and producer_repo and the R-ARGV and R-CODE forms against real records, which
+closes KNOWN_ISSUES row 163 (a). The legacy output above stays as the fixture for the class verifier.
 
 Tests: `python3 -I -B -m unittest discover -s . -p test_f0_preverdict.py` (159).
 - The real committed receipts: exactly the failures above.
