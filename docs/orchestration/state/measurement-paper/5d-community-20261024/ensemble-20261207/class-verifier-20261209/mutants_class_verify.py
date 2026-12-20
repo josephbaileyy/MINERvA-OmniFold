@@ -987,6 +987,40 @@ MUTANTS = [
      '    complete = {"pass": not report["failed"]'),
     ('G60 G1: a receipt without its final LF accepted', G,
      '    if b"\\r" in raw or not raw.endswith(b"\\n"):\n', '    if b"\\r" in raw:\n'),
+    # G5, C-SAMECODE per writer (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i)), and C-REPEAT's N/A print (the director,
+    # tier3's finding, 2026-12-20). G61 is the director's: collapsing back to one set breaks the 3-writer PASS fixture.
+    ('G61 G5: C-SAMECODE collapsed back to one code set for the class', G,
+     '    report["code_sha256"], report["code_uniform"], error = samecode(report["members"], expect_code)\n',
+     '    codes = {json.dumps(m["code_sha256"], sort_keys=True) for m in report["members"].values()}\n'
+     '    report["code_sha256"] = json.loads(codes.pop()) if len(codes) == 1 else None\n'
+     '    report["code_uniform"] = len(codes) == 0 and report["code_sha256"] is not None\n'
+     '    error = ("the members\' side files record more than one code set (C-SAMECODE)"\n'
+     '             if report["members"] and not report["code_uniform"] else None)\n'),
+    ('G62 G5: a file with two digests across the members accepted', G, '    if split:\n', '    if False:\n'),
+    ('G63 G5: a writer whose members record two code sets accepted', G, '    if many:\n', '    if False:\n'),
+    ('G64 G5: no --expect-code-sha256 passes', G,
+     '    if expect is None:\n        return code, True, (',
+     '    if expect is None:\n        return code, True, None\n    if False:\n        return code, True, ('),
+    ('G65 G5: a writer with no validation in the map accepted', G, '    if absent:\n', '    if False:\n'),
+    ('G66 G5: the per-writer comparison with the validation dropped', G, '    if off:\n', '    if False:\n'),
+    ('G67 G5: a file only the validation lists is ignored', G,
+     '           for w in code if code[w] != expect[w]}\n',
+     '           for w in code if any(code[w].get(k) != expect[w].get(k) for k in code[w])}\n'),
+    ('G68 G5: a member with no writer accepted', G,
+     '        if not isinstance(w, str) or not w:\n', '        if False:\n'),
+    ('G69 G5: a writer with an empty validation set accepted in the map', G,
+     '                isinstance(w, str) and w and isinstance(c, dict) and c and all(\n',
+     '                isinstance(w, str) and w and isinstance(c, dict) and all(\n'),
+    ('G70 C-REPEAT N/A printed with reference-free members', G,
+     '    na = rep["n_reference_free"] == 0 and a.repeats is None', '    na = a.repeats is None'),
+    ('G71 C-REPEAT N/A printed with --repeats given', G,
+     '    na = rep["n_reference_free"] == 0 and a.repeats is None', '    na = rep["n_reference_free"] == 0'),
+    ('G72 C-REPEAT: an unwitnessed reference-free member passes the rows verdict', G,
+     '        ok = c["pass"] and rep["pass"] and g["pass"]\n',
+     '        ok = c["pass"] and (rep["pass"] or not rep["witnesses"]) and g["pass"]\n'),
+    ('G73 C-REPEAT: an unwitnessed reference-free member passes the full verdict', G,
+     '0 if c["pass"] and rep["pass"] and g["pass"] else 3\n',
+     '0 if c["pass"] and (rep["pass"] or not rep["witnesses"]) and g["pass"] else 3\n'),
 ]
 
 

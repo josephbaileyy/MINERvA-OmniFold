@@ -45,11 +45,15 @@ class F0Fixture(T.Fixture):
     """n gated members of F0_CLASS in the gate's layout, plus ``extra`` roster rows of the class with no run (rows 5-6
     stand-ins), so the release class is larger than the gate's scope."""
 
-    def __init__(self, d, n=3, extra=1, rows=None, tasks=None, twin=None, mode="reproduction"):
+    def __init__(self, d, n=3, extra=1, rows=None, tasks=None, twin=None, mode="reproduction", writers=None,
+                 codes=None):
+        """``writers``: member i's writer (default pvl_unfold, the base code set); ``codes``: {i: code set} for
+        member i, else its writer's (``code_of``). ``writer_code`` collects each writer's set for argv()'s map."""
         self.d, self.klass, self.kind, self.mode = d, f.F0_CLASS, "B", mode
         self.twin = twin or {}                     # {member: other}: member's product and side are other's bytes
         self.record_changes, self.side_changes = {}, {}
-        self.code = T.data.wrapper_code_digests()
+        self.base_code = self.code = T.data.wrapper_code_digests()
+        self.writer_code = {}
         self.root = d / "root"
         self.root.mkdir()
         self.rows, self.roster_rows = [], []
@@ -57,7 +61,10 @@ class F0Fixture(T.Fixture):
         for i in range(n):
             m = f"f0m{i}"
             twin_i = int(self.twin[f"{m}.npz"][3:-4]) if f"{m}.npz" in self.twin else i
-            self.add_b_members([f"{m}.npz"], twin_i, task=(tasks or {}).get(m, f"out-gpu-{m}"))
+            w = (writers or ["pvl_unfold"] * n)[i]
+            self.code = (codes or {}).get(i) or self.code_of(w)
+            self.writer_code.setdefault(w, dict(self.code))
+            self.add_b_members([f"{m}.npz"], twin_i, task=(tasks or {}).get(m, f"out-gpu-{m}"), writer=w)
             self.row_of[m] = (rows or [1] * n)[i]
         for k in range(extra):
             self.roster_rows.append({"ensemble": self.klass, "set": "s", "replica_id": str(100 + k),
@@ -71,6 +78,21 @@ class F0Fixture(T.Fixture):
         self.anchor = d / "anchor.s.out"
         self.anchor.write_bytes(b"== ANCHOR FETCH s.out (fixture)\n")
         self.n_gate = 0
+
+    def code_of(self, writer):
+        """the writer's code set: the base set (the shared modules) plus its own module, ens_<writer>.py; pvl_unfold,
+        the suite's historic writer, keeps the base set as it is"""
+        if writer == "pvl_unfold":
+            return dict(self.base_code)
+        return dict(self.base_code, **{f"ens_{writer}.py": sha(f"module {writer}".encode())})
+
+    def code_map(self, changes=None, drop=()):
+        """--expect-code-sha256: writer -> its validation's code set (writer_code), ``changes`` {writer: {file: sha}}
+        applied, ``drop`` writers left out"""
+        doc = {w: dict(c, **(changes or {}).get(w, {})) for w, c in self.writer_code.items() if w not in drop}
+        path = self.d / f"code-map-{len(list(self.d.glob('code-map-*.json')))}.json"
+        path.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+        return path
 
     def b_product(self, where, name, i, job="1000", per_run=True):
         if name not in self.twin:
@@ -145,7 +167,7 @@ class F0Fixture(T.Fixture):
 
     def argv(self, scope="rows", gates=None, codes=None, fetches=None, submits=None, anchors=None, gate_shas=None,
              members="table",
-             klass=None, report=None, manifest_sha=None, inputs=None):
+             klass=None, report=None, manifest_sha=None, inputs=None, code="map"):
         gates = [self.gate()] if gates is None else gates
         report = report or self.d / "report.json"
         argv = ["--scope", scope, "--class", klass or self.klass, "--manifest", str(self.manifest),
@@ -162,6 +184,9 @@ class F0Fixture(T.Fixture):
             members = self.members_table()
         if members is not None:
             argv += ["--f0-members", str(members), "--expect-f0-members-sha256", sha(Path(members).read_bytes())]
+        code = self.code_map() if code == "map" else code
+        if code is not None:
+            argv += ["--expect-code-sha256", str(code)]
         return argv
 
     def run_f0(self, argv, fresh=True):
@@ -534,6 +559,161 @@ class CGate(Base):
         self.assertEqual(rep["C-GATE"]["failed"], {})
         self.assertEqual(rep["C-GATE"]["n_bound"], 2)
         self.assertFalse(rep["C-GATE"]["pass"])                # f0m1 was never held to the gate
+
+
+WRITERS3 = ["s5p_nullexp", "s5n_pseudo", "pvl_unfold"]       # rows 1-4's three writers (F0 R2, job 63539428)
+
+
+class SameCode(Base):
+    """G5, C-SAMECODE per writer (DIR-RULING-F0-SAMECODE-1220 (a); DIR-RULING-F0-SAMECODE-REF-1220 (i))."""
+
+    def setUp(self):
+        super().setUp()
+        (self.d / "w3").mkdir()
+        self.fx = F0Fixture(self.d / "w3", n=3, rows=[1, 1, 2], writers=WRITERS3)
+
+    def incomplete(self, needle, **kw):
+        r, rep = self.fx.run_f0(self.fx.argv(**kw))
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertTrue(r.stdout.startswith("verdict=SCOPED_INCOMPLETE "), r.stdout)
+        self.assertIn(needle, rep["code_error"])
+        self.assertIn("(C-SAMECODE)" if "--expect-code-sha256" not in needle else "", rep["code_error"])
+        self.assertFalse(rep["C-COMPLETE-SCOPED"]["pass"])
+        self.assertEqual(rep["C-COMPLETE-SCOPED"]["n_failed"], 0)          # C-SAMECODE fails the class, no member
+        self.assertTrue(rep["C-GATE"]["pass"])
+        return rep
+
+    def test_three_writers_each_at_its_validation_pass(self):
+        """the R2 shape: three writers, each one code set equal to its validation's, the shared modules one blob"""
+        r, rep = self.fx.run_f0(self.fx.argv())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(r.stdout.startswith("verdict=SCOPED_PASS "), r.stdout)
+        self.assertNotIn("code_error", rep)
+        self.assertTrue(rep["code_uniform"])
+        self.assertEqual(rep["code_sha256"], {w: self.fx.code_of(w) for w in WRITERS3})
+        self.assertEqual(len({json.dumps(c, sort_keys=True) for c in rep["code_sha256"].values()}), 3)
+
+    def test_stop_a_writer_blob_off_its_validation_fails(self):
+        """STOP (the director): a member whose writer blob is not its writer's validation's FAILS"""
+        rep = self.incomplete("is not that writer's validation's",
+                              code=self.fx.code_map({"s5n_pseudo": {"ens_s5n_pseudo.py": "9" * 64}}))
+        self.assertIn("['s5n_pseudo']", rep["code_error"])
+        self.assertIn("ens_s5n_pseudo.py", rep["code_error"])
+
+    def test_a_shared_module_off_the_validation_fails(self):
+        rep = self.incomplete("is not that writer's validation's",
+                              code=self.fx.code_map({"s5p_nullexp": {"ensemble_common.py": "9" * 64}}))
+        self.assertIn("ensemble_common.py", rep["code_error"])
+
+    def test_a_shared_module_differing_between_writers_fails_even_at_each_validation(self):
+        """the shared modules are one blob across ALL members: a map that matches each writer cannot excuse it"""
+        (self.d / "split").mkdir()
+        odd = dict(F0Fixture.code_of(self.fx, "s5n_pseudo"), **{"ensemble_common.py": "8" * 64})
+        self.fx = F0Fixture(self.d / "split", n=3, rows=[1, 1, 2], writers=WRITERS3, codes={1: odd})
+        self.assertEqual(self.fx.writer_code["s5n_pseudo"], odd)            # the map holds the odd set: it matches
+        self.incomplete("['ensemble_common.py'] have more than one digest across the members")
+
+    def test_a_writer_whose_members_record_two_module_blobs_fails(self):
+        (self.d / "two").mkdir()
+        self.fx = F0Fixture(self.d / "two", n=3, rows=[1, 1, 2], writers=["s5n_pseudo"] * 3,
+                            codes={2: dict(F0Fixture.code_of(self.fx, "s5n_pseudo"), **{"ens_s5n_pseudo.py": "7" * 64})})
+        self.incomplete("['ens_s5n_pseudo.py'] have more than one digest")
+
+    def test_a_writer_whose_members_record_two_file_sets_fails(self):
+        (self.d / "sets").mkdir()
+        short = {k: x for k, x in F0Fixture.code_of(self.fx, "s5n_pseudo").items() if k != "ens_s5n_pseudo.py"}
+        self.fx = F0Fixture(self.d / "sets", n=3, rows=[1, 1, 2], writers=["s5n_pseudo"] * 3, codes={2: short})
+        self.incomplete("writer(s) ['s5n_pseudo']: their members record more than one code set")
+
+    def test_a_writer_absent_from_the_map_fails(self):
+        self.incomplete("names no validation for writer(s) ['pvl_unfold']", code=self.fx.code_map(drop=("pvl_unfold",)))
+
+    def test_an_extra_file_in_the_validation_fails(self):
+        rep = self.incomplete("is not that writer's validation's",
+                              code=self.fx.code_map({"pvl_unfold": {"ens_extra.py": "6" * 64}}))
+        self.assertIn("ens_extra.py", rep["code_error"])
+
+    def test_no_reference_cannot_pass(self):
+        self.incomplete("no --expect-code-sha256: C-SAMECODE needs each writer's PASSING 135 validation", code=None)
+
+    def test_the_one_set_map_is_refused(self):
+        flat = self.d / "flat.json"
+        flat.write_text(json.dumps(self.fx.code_of("s5n_pseudo")) + "\n")
+        self.refused("is not a JSON object of writer -> {file -> sha256}", code=flat)
+
+    def test_malformed_maps_are_refused(self):
+        for i, doc in enumerate(({}, {"s5n_pseudo": {}}, {"": {"a.py": "0" * 64}}, {"s5n_pseudo": {"a.py": "0" * 63}},
+                                 {"s5n_pseudo": {"": "0" * 64}}, ["s5n_pseudo"])):
+            bad = self.d / f"bad{i}.json"
+            bad.write_text(json.dumps(doc) + "\n")
+            with self.subTest(doc=doc):
+                self.refused("is not a JSON object of writer -> {file -> sha256}", code=bad)
+
+    def test_samecode_unit_cases(self):
+        m = lambda w, c: {"writer": w, "code_sha256": c}
+        a, b = {"x.py": "1" * 64, "w1.py": "2" * 64}, {"x.py": "1" * 64, "w2.py": "3" * 64}
+        self.assertEqual(f.samecode({}, None), (None, False, None))
+        self.assertEqual(f.samecode({"p": m("w1", a), "q": m("w2", b)}, {"w1": a, "w2": b}),
+                         ({"w1": a, "w2": b}, True, None))
+        self.assertIn("records no writer", f.samecode({"p": m(None, a)}, {"w1": a})[2])
+        self.assertIn("records no writer", f.samecode({"p": m("", a)}, {"w1": a})[2])
+        self.assertIsNotNone(f.samecode({"p": m("w1", a), "q": m("w2", b)}, {"w1": a, "w2": a})[2])
+
+
+class RepeatNA(Base):
+    """C-REPEAT's print with nothing to witness (the director, tier3's finding, 2026-12-20); the verdict unchanged."""
+
+    def test_an_all_reproduction_roster_prints_na_and_passes(self):
+        r, rep = self.fx.run_f0(self.fx.argv())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(rep["C-REPEAT"]["n_reference_free"], 0)
+        self.assertTrue(r.stdout.rstrip("\n").endswith("; " + f.REPEAT_NA), r.stdout)
+        self.assertNotIn("witness(es)", r.stdout)
+
+    def test_the_full_scope_prints_na_too(self):
+        g1 = self.fx.gate(rows=self.fx.rows)
+        self.fx.roster_rows = [x for x in self.fx.roster_rows if not x["file_name"].startswith("r56_")]
+        self.fx.write()
+        r, rep = self.fx.run_f0(self.fx.argv(scope="full", gates=[g1], members=None))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.splitlines()[1], f.REPEAT_NA)
+
+    def report(self, scope="rows", **repeat):
+        rep = {"C-REPEAT": dict({"pass": True, "witnesses": [], "failed": {}, "missing_nodes": [],
+                                 "missing_writers": [], "n_reference_free": 0}, **repeat),
+               "C-GATE": {"pass": True, "n_bound": 1, "failed": {}}, "gates": [{}]}
+        c = {"pass": True, "n_roster": 1, "n_verified": 1, "n_missing": 0, "n_failed": 0}
+        if scope == "rows":
+            rep.update({"C-COMPLETE-SCOPED": c, "scope": {"n_class": 2, "n_scope": 1, "rows": "1"}})
+        else:
+            rep["C-COMPLETE"] = c
+        return rep
+
+    def test_an_unwitnessed_reference_free_member_is_exit_3_never_na(self):
+        """one reference-free member and no witness: C-REPEAT FAILS (exit 3), and the print is never N/A"""
+        for scope in ("rows", "full"):
+            rep = self.report(scope, **{"pass": False, "n_reference_free": 1, "missing_nodes": ["nid00100"],
+                                        "missing_writers": ["s5n_pseudo"]})
+            with self.subTest(scope=scope):
+                lines, code = f.verdict(Namespace(scope=scope, repeats=None, klass=f.F0_CLASS), rep)
+                self.assertEqual(code, 3)
+                self.assertNotIn("N/A", "\n".join(lines))
+                self.assertIn("C-REPEAT FAIL" if scope == "full" else "C-REPEAT 0 witness(es)", "\n".join(lines))
+
+    def test_given_repeats_are_never_na(self):
+        for scope in ("rows", "full"):
+            lines, code = f.verdict(Namespace(scope=scope, repeats=Path("r.tsv"), klass=f.F0_CLASS), self.report(scope))
+            self.assertEqual(code, 0)
+            self.assertNotIn("N/A", "\n".join(lines))
+
+    def test_na_changes_no_verdict(self):
+        for scope in ("rows", "full"):
+            for ok in (True, False):
+                rep = self.report(scope)
+                rep["C-GATE"]["pass"] = ok
+                lines, code = f.verdict(Namespace(scope=scope, repeats=None, klass=f.F0_CLASS), rep)
+                self.assertEqual(code, 0 if ok else 3)
+                self.assertIn(f.REPEAT_NA, "\n".join(lines))
 
 
 class Readers(Base):
