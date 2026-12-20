@@ -189,4 +189,5 @@ arrays-a producer=c1cba7bfb214a82abde5580c72c9ef3c4704e73f deploy=18111 wrapper=
 - `tests-cab272d40daec98e73aeb4bd5da20a3888dcfebe.txt`: test_sparse_deploy 26 OK, rc 0.
 - `mutants-cab272d40daec98e73aeb4bd5da20a3888dcfebe.tsv`: 14/14 KILLED, baseline survives. The two new mutants: cone-wrapper-drop-b1-receipts and t1-manifest-walk-dropped.
 - arrays-a `tests/test_arrays_a_scripts.py` OK and laterals139-rebind `tests/test_rebind139.py` OK (their regenerated diffs).
-- T4: not yet run at cab272d4 (my run script left out its --rev). `t4-cab272d40daec98e73aeb4bd5da20a3888dcfebe.txt` follows from its own slot.
+- `t4-cab272d40daec98e73aeb4bd5da20a3888dcfebe.txt`: T4 OK (ops slot 1, 16:39:09-16:41:35Z, rc 0). Its first slot attempt did not run: my run script left out
+  `--rev`.
