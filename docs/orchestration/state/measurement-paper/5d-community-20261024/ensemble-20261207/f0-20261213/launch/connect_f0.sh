@@ -4,23 +4,33 @@
 # carried unchanged; what differs is the modes, the scripts sent and their pins, the PW names, the OUT root, the
 # blinding scan's rows, and the EAV139_EXEMPT_JOBS hand-off.
 #   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> postfetch <M> [--check-only]
-#   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> smoke <M> <bank verdict REPOPATH:SHA> [--check-only]
+#   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> smoke <M> <bank verdict REPOPATH:SHA> <cpu|gpu> [--check-only]
+#   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> packsmoke <M> <bank verdict REPOPATH:SHA> <cpu|gpu> [--check-only]
+#   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> submit <M> <bank verdict REPOPATH:SHA> <PARAMS REPOPATH:SHA> [--check-only]
 #   connect_f0.sh <sha256 of this file named in the GO> <cov2d window token> fetch <PW name> [--check-only]
 # postfetch sends login_f0.sh as `bash -s <M> postfetch`. It submits nothing; its OUT is the result.
-# smoke sends login_f0.sh as `bash -s <M> smoke <bank verdict> <EXEMPT>`. EXEMPT is EAV139_EXEMPT_JOBS from this
+# smoke, packsmoke and submit send login_f0.sh as `bash -s <M> <mode> <bank verdict> <EXEMPT> <POOL | PARAMS>` (smoke:
+# one leg, the member on one pool; packsmoke: one debug node running a full pack; submit: step 4, the production
+# lines of the committed f0-step4-params/1 file PARAMS). EXEMPT is EAV139_EXEMPT_JOBS from this
 # shell, copied from cov2d's ack for THIS window ("id:name id:name", single spaces; empty or unset means none), sent
 # with commas for the spaces, or '-' when empty. No eav139_ job is ever exempt; the login refuses the same. postfetch
 # and fetch refuse the variable if it is set at all, even empty.
-# fetch sends fetch_f0.sh as `bash -s fetch <PW name>` (read-only: sacct, logs, records, a manifest; no npz).
+# fetch sends fetch_f0.sh as `bash -s fetch <PW name>` for a smoke, packsmoke or submit PW (read-only: sacct, logs,
+# records, a manifest; no npz).
 # Each script goes on stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent.
 # ssh runs with NO config file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode (and
-# its M and bank verdict), inside cov2d's held window.
+# its M, bank verdict and pool or params), inside cov2d's held window.
 # BLINDING (the director's binding rule, 2026-12-08): no job may read anything under the staged root's .tape. Before
-# a postfetch or smoke connects, every file the login snapshot binds under this package (bound.sha256 rows under
+# a postfetch, smoke, packsmoke or submit connects, every file the login snapshot binds under this package (bound.sha256 rows under
 # f0-20261213/) is hashed against its bound digest in this checkout and scanned, with the snapshot itself, for a
 # ".tape" path component; a hit, a digest mismatch, no bound package rows, or a scan that cannot run refuses (exit 6).
 # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
 # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
+# SUBMISSION LOG (DIR-RULING-EAV139-LOG-POT-1218): smoke, packsmoke and submit need EAV139_LOG, the eav139 submission
+# log (an existing writable regular file, not a link; checked before any connect). After the step, whatever its rc,
+# the login's "EAV139-LOG <id> <time limit s> <name>" lines (one per job it submitted, or found under its names after
+# a lost reply; the name one of login_f0.sh's NAME_RE) are appended to it as "<id> <s> <name>", once each, as order3's connect does; only those lines of the
+# OUT are read here, and only their count is printed. A malformed one or a failed append exits 7: log by hand first.
 set -u
 set -o noclobber
 HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
@@ -107,8 +117,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_f0.sh
 SF=$HERE/fetch_f0.sh
-SL_SHA=a4a387db10da0576ca306f60c740b3fe20980ebd732f80166cbccca6165db1c0
-SF_SHA=e3d5dc5abf95eafce8e5cb60f26a213b78dddb27e557806af5fd8b34d53dd651
+SL_SHA=31494c33a42305d688700205ebcff65c0f2557f4385017e92b2d3cd62f8b9a26
+SF_SHA=0dba8b49642e74ca02b24affcc5b54488d14b1536abe320741e5bf42310dd0d6
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in
@@ -117,11 +127,19 @@ case "$MODE" in
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           [ -z "${EAV139_EXEMPT_JOBS+x}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: postfetch submits no job and takes no exemptions"; exit 2; }
           RCMD="exec timeout -k 150 1500 nice -n 19 bash -s $M postfetch" ;;
-  smoke)  [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> smoke <M> <bank verdict> [--check-only]"; exit 2; }
-          M=$4; BANKV=$5; FLAG=${6:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
+  smoke|packsmoke|submit)
+          [ "$#" -eq 6 ] || { [ "$#" -eq 7 ] && [ "$7" = --check-only ]; } \
+            || { echo "REFUSED: usage: <sha> <token> $MODE <M> <bank verdict> <POOL | PARAMS> [--check-only]"; exit 2; }
+          M=$4; BANKV=$5; ARG5=$6; FLAG=${7:-}; SCRIPT=$SL; PIN=$SL_SHA; WALL=3300
           [[ "$M" =~ ^[0-9a-f]{40}$ ]] || { echo "REFUSED: M is not 40 hex"; exit 2; }
           [[ "$BANKV" =~ ^docs/orchestration/state/[A-Za-z0-9_./+-]+:[0-9a-f]{64}$ ]] && [[ "$BANKV" != *..* ]] \
             || { echo "REFUSED: the bank verdict is not <a committed docs/orchestration/state path>:<sha256>"; exit 2; }
+          if [ "$MODE" = submit ]; then
+            [[ "$ARG5" =~ ^docs/orchestration/state/[A-Za-z0-9_./+-]+:[0-9a-f]{64}$ ]] && [[ "$ARG5" != *..* ]] \
+              || { echo "REFUSED: the params are not <a committed docs/orchestration/state path>:<sha256>"; exit 2; }
+          else
+            [[ "$ARG5" =~ ^(cpu|gpu)$ ]] || { echo "REFUSED: the $MODE pool must be cpu or gpu"; exit 2; }
+          fi
           EXEMPT=${EAV139_EXEMPT_JOBS-}
           XRE='^[0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+( [0-9]+(_[0-9]+)?:[A-Za-z0-9_.-]+)*$'
           if [ -z "$EXEMPT" ]; then EXA=-
@@ -132,19 +150,41 @@ case "$MODE" in
             done
             EXA=${EXEMPT// /,}
           fi
-          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M smoke $BANKV $EXA" ;;
+          NEEDLOG=1
+          RCMD="exec timeout -k 150 3000 nice -n 19 bash -s $M $MODE $BANKV $EXA $ARG5" ;;
   fetch)  [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <PW name> [--check-only]"; exit 2; }
           PWN=$4; FLAG=${5:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200
-          [[ "$PWN" =~ ^eav139-f0-smoke-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an F0 smoke PW name"; exit 2; }
+          [[ "$PWN" =~ ^eav139-f0-(smoke|packsmoke|submit)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: not an F0 smoke, packsmoke or submit PW name"; exit 2; }
           [ -z "${EAV139_EXEMPT_JOBS+x}" ] || { echo "REFUSED: EAV139_EXEMPT_JOBS is set: fetch submits no job and takes no exemptions"; exit 2; }
           RCMD="exec timeout -k 10 900 nice -n 19 bash -s fetch $PWN" ;;
-  *) echo "REFUSED: usage: <sha> <token> postfetch <M> | smoke <M> <bank verdict> | fetch <PW name> [--check-only]"; exit 2 ;;
+  *) echo "REFUSED: usage: <sha> <token> postfetch <M> | smoke|packsmoke <M> <bank verdict> <cpu|gpu> | submit <M> <bank verdict> <PARAMS> | fetch <PW name> [--check-only]"; exit 2 ;;
 esac
 [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
 l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
 [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
+if [ -n "${NEEDLOG:-}" ]; then
+  LOG=${EAV139_LOG-}
+  [[ "$LOG" == /* ]] && [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] \
+    || { echo "REFUSED: EAV139_LOG (the eav139 submission log: an existing writable regular file, not a link) is required for $MODE"; exit 3; }
+fi
+logjobs() {   # logjobs <step output>: append its EAV139-LOG lines to $LOG (see SUBMISSION LOG above)
+  local f=$1 n=0 bad id s nm
+  [ -f "$f" ] || { echo "eav139-log: no step output (no connect was made): nothing to log"; return 0; }
+  bad=$(awk '/^EAV139-LOG/ && !/^EAV139-LOG [0-9]+ [0-9]+ eav139_f0(s_(cpu|gpu)|k_(cpu|gpu)|p_(cpu|gpu)_[0-9][0-9][0-9])$/ {n++} END {print n + 0}' "$f") \
+    || { echo "REFUSED: eav139-log: cannot read the step output: log every submitted job by hand before any connect"; return 7; }
+  [ "$bad" = 0 ] || { echo "REFUSED: eav139-log: $bad malformed EAV139-LOG line(s): log every submitted job by hand before any connect"; return 7; }
+  [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] \
+    || { echo "REFUSED: eav139-log: $LOG is no longer a writable regular file: log every submitted job by hand before any connect"; return 7; }
+  while read -r id s nm; do
+    awk -v j="$id" -v n="$nm" '($1 "") == (j "") && $3 == n {f = 1} END {exit !f}' "$LOG" && continue
+    printf '%s %s %s\n' "$id" "$s" "$nm" >> "$LOG" \
+      || { echo "REFUSED: job $id is submitted but the log append failed: log it by hand before any connect"; return 7; }
+    n=$((n + 1))
+  done < <(awk '/^EAV139-LOG / {print $2, $3, $4}' "$f")
+  echo "eav139-log: $n job(s) appended to $LOG"
+}
 SNAPDIR=
 trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/s.sh"; rmdir -- "$SNAPDIR"; }' EXIT
 trap 'exit 130' INT TERM HUP
@@ -286,6 +326,8 @@ step() {   # step <x> <host> <remote command> <script> <local wall s>
   echo "step $x ssh_rc=$rc (output not shown: commit OUT first)"
   return "$rc"
 }
-step s "$HOST_L" "$RCMD" "$SNAP" "$WALL" || exit $?
+step s "$HOST_L" "$RCMD" "$SNAP" "$WALL"; src=$?
+if [ -n "${NEEDLOG:-}" ]; then logjobs "$OUT/s.out" || exit 7; fi   # whatever the step's rc: a STOP may follow a sbatch
+[ "$src" -eq 0 ] || exit "$src"
 echo "end $(date -u +%FT%TZ)" >> "$OUT/utc.txt"
 exit 0

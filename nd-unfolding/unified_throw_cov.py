@@ -862,11 +862,12 @@ def do_combine(args):
         # The combine reads TWO other arms' namespaces, so both are verified too -- the whole point
         # of (c) is that the reader and the writers agree, and checking only the arm this process
         # writes would leave exactly the mismatch that started this.
+        from path_identity import same_dir
         for role, glob_arg, name in (("run", args.combine, "--combine"),
                                      ("block", args.block_slabs, "--block-slabs")):
             want = plan[role]["dir"]
             got = os.path.dirname(glob_arg or "")
-            if os.path.normpath(got) != os.path.normpath(want):
+            if not same_dir(got, want):
                 raise SystemExit(
                     f"[FAIL] {name} reads {got!r} but arm {role!r} of namespace "
                     f"{contract['plan']['namespace']!r} is {want!r}. This is the (c) defect itself: "

@@ -737,8 +737,62 @@ FIXTURE_SET_SHA256 = "36355204b4b82fa4f901740b75667ee1efd0152864067196f17e23e3ed
 #: re-measured at the merge of main b5fe55b1). Against main's 499, 9 ADDED, all OK, nothing removed or repointed, each
 #: bound by tables/arrays-a-cresp139.json (lane 5's also by plan.json, the class's TL basis): the class's DEF 139 roster
 #: tables/rosters/cresp-139.tsv, the U-B fetch's npz.manifest.txt and its 7 lanes' out/lane<N>/out/steps.json.
-RECEIPT_BINDING_COUNT = 508
-RECEIPT_BINDING_SHA256 = "bcbc77ec99f5042dbd8ee1b546615bea6afc25a87dcf118fb541bbf3d0c9a162"
+#: 508 -> 509, digest bcbc77ec -> 931fde3b (2026-12-15, ibu-chi: laterals139 stage 1). Against main's 508, 1 ADDED, OK,
+#: nothing removed or repointed: laterals139-rebind-20261215/tables/rebind139.json binds binding-u1's
+#: eavail139_bkg_rebind.py at 2398410e (the blob U-B executed). The inventory less the rows that table sources is
+#: exactly main's 508 (digest bcbc77ec); its other tracked pair (the fence f92d034d) was already a row.
+#: 509 -> 510, digest 931fde3b -> e2a430d0 (2026-12-16, ibu-chi: the laterals139/periods139 classes). Against main's
+#: 509, 1 ADDED, OK, nothing removed or repointed: arrays-a-20261210/plan.json's laterals139 basis binds §8 run 3's
+#: committed fetch lateral-redump-20261209/run3-fetch-20261210T204139Z/s.out at daa66887 (its main-run.json holds the
+#: 10 lateral step times the class's time limits come from). periods139's basis is pilot-c's verdict, already a row.
+#: 510 -> 513, digest e2a430d0 -> fa787a8d (2026-12-17, ibu-chi: the laterals139 landing). Against main's 510, 3 ADDED,
+#: all OK, nothing removed or repointed, each bound by the new tables/arrays-a-laterals139.json: its DEF 139 roster
+#: tables/rosters/laterals-139.tsv 33ecb0d8, its input manifest inputs-139-rebind.json 13d9e603 (built from stage 1's
+#: committed fetch e4fff987), and the rebind table laterals139-rebind-20261215/tables/rebind139.json e5b6dce5. The
+#: inventory less the rows the 12 added files source is exactly main's 510 (digest e2a430d0). Power-tested: MISMATCH on
+#: each of the 278 tracked paths the package pins and on nothing else, rc 1 (arrays-a-20261210/binding-delta.txt,
+#: its laterals139 section).
+#: 513 -> 516, digest fa787a8d -> 6543654c (2026-12-17, limitation-resolver: the 2k config-139.json). Against main's
+#: 513, 3 ADDED, all OK, nothing removed or repointed, each a source the config generator records:
+#: refree-leg-20261210/rosters/anchor-139.tsv b8c2a75d, binding-u1 fetch-ua npz.manifest.txt b4c08b1e, and order 3's
+#: rev-11 receipt fetch-r11-20261217T182447Z/out/order3-receipt.json.txt 51bd9dcd. The inventory without binding-2k's
+#: JSON is exactly main's 513 (digest fa787a8d). Power-tested: MISMATCH on each of the 5 tracked paths the package
+#: pins and on nothing else, rc 1 (binding-2k/binding-delta.txt).
+#: 516 -> 519, digest 6543654c -> aa79986e (2026-12-18, ens-build: the LL5D set-new binding). plan.json's
+#: rerun_class_pass names the rerun's class verdict ll5d-launch-run-20261217/class-verdict.json a2bfeb1f, the verdict
+#: names its two committed fetches (fetch-20261216T034144Z/s.out eab1bbf0, its --supplement
+#: fetch-20261217T182611Z/s.out a6a5d9a9), and sets.new.basis plan-basis-new.md is REPOINTED 675afa35 -> ae837eaf
+#: (its "Measured 2026-12-17" section). Against main's 516, 3 ADDED, all OK, 1 REPOINTED, nothing removed. The
+#: inventory less the 3 added rows, with plan-basis-new.md at 675afa35, is exactly main's 516 (digest 6543654c).
+#: Power-tested: MISMATCH on each tracked path each dir pins (10 and 2) and on nothing else, rc 1
+#: (ll5d-repin-fixed-20261212/binding-delta.txt, its ninth section).
+#: 519 -> 523, digest aa79986e -> daa76da8 (2026-12-18, ibu-chi: the periods139 landing, merged over ens-build's 519).
+#: Against main's 519, 4 ADDED, all OK, nothing removed or repointed, each bound by the new
+#: tables/arrays-a-periods139.json: its rosters tables/rosters/periods-139.tsv 77e037c9 and periods-anchor-139.tsv
+#: 9b7f4e9e, its validation (P's committed p-only
+#: fetch final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out 150bdd41), and U-B lane 0's steps.json
+#: a2122326 (the anchor's). The inventory less the rows the 37 added files source is exactly main's 519 (digest
+#: aa79986e). Power-tested: MISMATCH on each of the 282 tracked paths the package pins and on nothing else, rc 1
+#: (arrays-a-20261210/binding-delta.txt, its periods139 section).
+#: 523 -> 524, digest daa76da8 -> 0bc7adac (2026-12-18, note-exec: Q13, the Fig. 8 ratio panel; re-measured at the
+#: merge of main 164f8fb4, superseding Q13's earlier measurements 516 -> 517 / d0e8e836 on main e32cf894 and
+#: 519 -> 520 / 50ab2134 on main ca2a3e1d). Against main's 523, 1 ADDED, OK, nothing removed or repointed:
+#: note-q13-fig8-20261216/fig8_ratio_data.json binds its input re1/run2/f/new/f_redraw3d.log at d6a6fafb (check_sec4's
+#: Q2_LOG_SHA; the producer refuses any other bytes). No other receipt sources that row. The inventory less that
+#: receipt's pairs is exactly main's 523 (digest daa76da8).
+#: 524 -> 525, digest 0bc7adac -> 6cb288f2 (2026-12-18, eav139: F0 step-4 PARAMS, DIR-RULING-F0-FETCH-REGEX-1218).
+#: Against main's 524, 1 ADDED, OK, nothing removed or repointed: f0-20261213/step4-20261218/params.json
+#: (f0-step4-params/2) binds its smoke_verdict packsmoke-verdict.json at 5d9ab19d (f0_gates.load_params refuses any
+#: other bytes). The inventory without step4-20261218/ is exactly main's 524 (digest 0bc7adac). Power-tested: MISMATCH
+#: on the one tracked path the dir pins and on nothing else, rc 1 (step4-20261218/binding-delta.txt).
+#: 525 -> 527, digest 6cb288f2 -> 24cfb4a5 (2026-12-19, ibu-chi: the seeds139 landing, DIR-GO "the build_seeds139 table
+#: PR (M'')"). Against main's 525, 2 ADDED, OK, nothing removed or repointed, both bound by the new
+#: tables/arrays-a-seeds139.json: its roster tables/rosters/seeds-139.tsv (ba62ffbb) and its validation, the committed
+#: read-only re-fetch of the seeds135 production PW, arrays-a-run-20261211/fetch-20261219T185937Z/s.out (e669a308).
+#: The inventory without the 82 files the landing adds is exactly main's 525 (digest 6cb288f2)
+#: (arrays-a-20261210/binding-delta.txt, its seeds139 section).
+RECEIPT_BINDING_COUNT = 527
+RECEIPT_BINDING_SHA256 = "24cfb4a5969de4d944deb9170c75de5243135a286f7add492a9db51376162cbe"
 
 
 FIELD_PIN_FILE = "docs/orchestration/state/canonical-namespace-field-pins-20260817.json"

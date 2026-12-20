@@ -1,0 +1,15 @@
+reader: codex (headless exec), via ~/director-tools/hub/outside_read.sh (P01)
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+model: gpt-6.2-sol (stderr header "model: gpt-6.2-sol")
+effort: high (the HIGH floor for a critical-path launch read)
+argv: as read2, with a scoped prompt (each read-2 finding CLOSED/OPEN; new defects in the record check, node rules, --check, new tests and mutants)
+filter: PASS (utc=2026-12-16T22:53:56Z); finished 2026-12-16T22:56:02Z, rc 0, report 6113 B, no limit error in stderr
+packet: at 32886837c4c286bba7542b37de4a61af8bb2384f: fix-delta.diff (cc0e24c4..32886837 of connect, tests, mutants, reprice tool), the current reprice_t0_full.py, the connect full-gate excerpt, read2's report and dispositions, estimator_stability_probe.py at M (excerpt), RULING.txt
+verdict: FAIL. Closed by read 3: rounding, malformed stamps, the node-00 alias in the tool, READOUT/DONE whitespace, producer test coverage. Fixed in the commit after 32886837:
+- BLOCKER (still open from read 2), a passing full-go.txt for a receipt with zero stamps: the launcher now requires exactly 16 .start and 16 .end stamps directly under node-0/ and node-1/ (mutant gostamps), and the record must also name this receipt= and smoke_job (on top of the blob, pass true inside gate, and the schema). Residual, disclosed: the launcher does not re-price, because python with numpy is not on the launch path. A hand-written record naming the right blob would pass, so the director's re-derivation (reprice_t0_full.py --check at the repricing commit) is the price check, and the GO request carries its output.
+- MAJOR, no timing files at all exited 3: a receipt whose stamps are not on both nodes is now NoRate, exit 8, nothing written (CLI test drops every row).
+- MAJOR, node rules disagreed: both the launcher and the tool now refuse any STOP or FAILED anywhere under log-smoke/ and any node-* name but node-0/ and node-1/, and both read stamps only directly under those (tests: node-00, a deeper STOP; mutants gonodestop, gonodedir).
+- MAJOR, --check could certify different bytes: --check compares bytes, read from HEAD when --out-dir is in a git checkout (refusing an uncommitted change). Tests: CRLF and record edits fail.
+- MAJOR, the rounding test allowed the old calculation: the record now has unrounded node values and total_node_h_raw; the test asserts total == ceil4(raw sum) and that the fixture's node values are off the 1e-4 grid.
+- MINOR, readout beyond the reserve: unchanged (hold 6.0, TimeLimit 6.0).
+- gorecord is killed on its message, which the read confirms is fine.

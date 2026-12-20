@@ -1,0 +1,44 @@
+Binding should wait for fixes. I checked the four supplied scripts with `bash -n`, tested the changed shell paths with Linux stand-ins, and checked the mutant anchors against the packet. The macOS runtime, full suites, mutant runners, and real GO-time 2k artifact remain unverified.
+
+1. **BLOCKER — Inherited `errexit` can discard the submitted job ID again.** With `bash -e` or inherited `SHELLOPTS=errexit`, a submission that prints `4242;cluster` and returns 3 exits at the assignment, before `s=$?` or the log append. I reproduced this in both submit blocks. With the default options, both append the same record as a successful submit, exit 6, and explicitly report that registration did not run. The new STOP assignments have the same problem under `errexit`. An ordinary grep status 1 exits before the empty receipt is written, and status 2 exits before `[STOP-UNKNOWN]` is recorded. [Job submit](eav139_order3_connect.sh#L432), [2k submit](eav139_2k_prep_connect.FIXTURE.sh#L423), [job STOP scan](eav139_order3_connect.sh#L473), [stage STOP scan](eav139_order3_stage_connect.sh#L341)
+
+2. **BLOCKER — Stage can detect a STOP and exit before printing it.** A `[STOP]` in `stage.out` is scanned before the two evidence downloads, but the stage prints it afterward. If CAF dies during the `refs.json` download, `ssh_live` exits 3 directly. If the STOP receipt also failed, the operator has to find the STOP in `stage.out`. The job and 2k fetches print the STOP before their later SSH calls. For a supervised window, I accept their exit-3 residual with the STOP already visible. I would block the stage path until it surfaces the STOP before the next SSH call. The job’s redefined `refuse` changes only later refusals after a STOP. A tar failure then exits 8, an explicit refusal with status 8 stays 8, and a no-STOP tar failure stays 6. [Stage scan and downloads](eav139_order3_stage_connect.sh#L341), [stage direct exit](eav139_order3_stage_connect.sh#L229), [job STOP precedence](eav139_order3_connect.sh#L473), [2k STOP precedence](eav139_2k_prep_connect.FIXTURE.sh#L464)
+
+3. **MAJOR — The watcher can send `SIGKILL` to a recycled PID.** If the launcher dies, SSH exits on TERM, and another same-user process gets `$sp` during the two-second grace, the final `kill -0` validates that process and the watcher can kill it. The window and Slurm fence do not protect local signal targets. I would block binding on this escalation race. The initial fork gap is acceptable for the bounded operation if an ambiguous submission is reconciled against the census before retrying. It is not a hard time bound. Once the watcher starts, Linux probes confirmed TERM followed by CONT ends a stopped child and the KILL fallback ends a TERM-ignoring child. On the ordinary path, the parent sends TERM to the watcher after `wait "$sp"` completes. Bash can defer the watcher’s trap until its foreground sleep ends, which added about two seconds in the TERM probe. [Watcher and cleanup](eav139_order3_connect.sh#L248)
+
+4. **MAJOR — `rec` still links at the wrong pathname before it detects the error.** If `FILE` becomes a directory while the producer runs, `ln` creates `FILE/FILE.rec-XXXXXX`. The `-ef` check prevents false success, but cleanup removes only the sibling temp and leaves the nested hard link. A symlink to a directory can direct that write outside `OUT`. Use an exact-destination hard link. The ordinary temp path is sound: `mktemp` gives concurrent writers separate files, and `>|` opens the file this invocation just created under `set -C`. [Record publication](eav139_order3_connect.sh#L196), [directory-race test](delta-code.diff#L808)
+
+5. **MINOR — A STOP line containing NUL is detected, but the receipt is no longer byte-for-byte.** A NUL on an earlier line no longer hides a later `[STOP]`. A NUL *inside* the matching line is stripped by Bash command substitution before the receipt and terminal output are written. I reproduced `[STOP] C-Z\0Z` becoming `[STOP] C-ZZ`. The downloaded log retains the original bytes. [Job scan](eav139_order3_connect.sh#L473), [stage scan](eav139_order3_stage_connect.sh#L341), [binary test fixture](delta-code.diff#L913)
+
+6. **MAJOR — Two named mutants survive their tests.** `SSH_WATCH_ZOMBIE_LAUNCHER` changes the launcher check, but the test sets `CAF=$$`, so the unchanged CAF check already rejects the same zombie. I reproduced survival and confirmed that using a separate live CAF exposes the mutation. `STAGE_GRC_NOT_KEPT` changes the failed transfer’s status to zero, but its stub writes no bytes, so `[ -s ]` still produces the same refusal. Have the stub emit partial output and return 1. The live GRC pattern itself correctly matches a whole `filename:0` token and also requires a nonempty file. [Zombie mutant and test](delta-code.diff#L518), [zombie test setup](delta-code.diff#L750), [stage mutant and stub](delta-code.diff#L569), [failed-download test](delta-code.diff#L999), [live GRC check](eav139_order3_stage_connect.sh#L358)
+
+7. **MAJOR — Three mutants can be credited without exercising their behavior.** Both `STOP_NOT_BINARY` mutations change the `grep -a` prefix used to extract the test block. The resulting `AssertionError` counts as a FAIL before grep runs. `INPUT_ROWS_TWO_PINS_OK` has two anchors in its `connect` target. A unique-match runner rejects it. If replacement proceeds, the test fails its textual comparison with `MC.INPUT_ROWS` before it executes the unchanged generator constant. Use stable extraction boundaries and run the actual mutated pre-job and post-job programs on conflicting pins. [STOP mutant entries](delta-code.diff#L556), [STOP extraction](delta-code.diff#L867), [input mutant](delta-code.diff#L124), [input test](delta-code.diff#L226)
+
+8. **MAJOR — Some new tests leave their stated failure modes unexercised.** The stage unwritable-receipt test extracts only through `GRC=`, so it can pass if the live STOP branch goes back to consulting the receipt. Its `chmod 0500` setup also permits writes when run with privileges that override mode bits. The stopped-child test can kill the combined CONT/KILL mutant by assertion because it calls `self.fail` on timeout, but it would pass with only the KILL fallback removed. The stand-in can die on TERM as soon as it resumes. The temp-ownership test catches the wildcard cleanup mutant, but a fixed sentinel name does not reproduce the original same-destination collision. I found no other definite ERROR-only kill in the supplied changes. [STOP test setup](delta-code.diff#L882), [unwritable-receipt assertion](delta-code.diff#L928), [stopped-child test](delta-code.diff#L769), [temp-ownership test](delta-code.diff#L816)
+
+| Read 1 | Disposition |
+|---|---|
+| #1 | CLOSED |
+| #2 | RESIDUAL-OK |
+| #3 | RESIDUAL-BLOCKS |
+| #4 | PARTLY |
+| #5 | PARTLY |
+| #6 | PARTLY |
+| #7 | CLOSED |
+| #8 | CLOSED |
+| #9 | CLOSED |
+| #10 | CLOSED |
+| #11 | PARTLY |
+| #12 | CLOSED |
+| #13 | RESIDUAL-OK |
+| #14 | CLOSED |
+| #15 | CLOSED |
+| #16 | PARTLY |
+| #17 | PARTLY |
+| #18 | PARTLY |
+
+For **#1**, `alive` rejects `Z` even with status flags, rejects empty or failed `ps` output, and is used at all three SSH checkpoints. For **#4**, ordinary stdin, SSH status, and fd 7 handling remain intact, with the `errexit` holes above. For **#7–9**, the unique temp removes the predictable collision, zero-argument use under `set -u` reaches the usage refusal, successful publication survives a failed temp unlink, and both `awake.txt` and `code.txt` now go through `rec`. [Liveness checks](eav139_order3_connect.sh#L241), [record helper](eav139_order3_connect.sh#L196), [job receipts](eav139_order3_connect.sh#L228), [stage receipts](eav139_order3_stage_connect.sh#L198)
+
+For **#10**, the stage can reach the PASS marker with a failed `.rc` receipt and report `RECFAIL` at the end. For **#13**, the activation boundary is acceptable with a trusted managed Conda hook and prefix. E8 pins the deploy, while E7/E10 check successful activation and the reported interpreter prefix and version. For **#14**, `shopt -u nocasematch` precedes the tag match, so `h` is rejected. For **#15**, both fixture phases emit the same row program, reject two different pins for one path, and coalesce identical pairs. The reader-list comparison still uses the test’s own `inputs_read()` list. For **#18**, the fixture establishes inheritance, and the real artifact, pin chain, and suite results are still pending. [Stage PASS checks](eav139_order3_stage_connect.sh#L345), [prep deploy and environment checks](sbatch_pvl_prep139.sh#L20), [pre-job rows](eav139_2k_prep_connect.FIXTURE.sh#L353), [post-job rows](eav139_2k_prep_connect.FIXTURE.sh#L716), [run disposition](READ1-DISPOSITIONS.txt#L28)
+
+VERDICT: SAFE-WITH-FIXES

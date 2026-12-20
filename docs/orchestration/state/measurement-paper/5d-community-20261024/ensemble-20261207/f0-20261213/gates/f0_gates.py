@@ -9,6 +9,10 @@ that cites the CPU and GPU balances read at that time, inside a cov2d window.
     f0_gates.py scan       FILE...                                                     (every sbatch line in a script)
     f0_gates.py postfetch  --table T --expect-table-sha256 H --root R --receipt D --expect-receipt-sha256 H
     f0_gates.py smoke      --table T --expect-table-sha256 H                           (the CPU + GPU pair, printed)
+    f0_gates.py packsmoke  --table T --expect-table-sha256 H --pool P                  (one packed debug node)
+    f0_gates.py production --table T --expect-table-sha256 H --params P --expect-params-sha256 H --smoke-verdict V
+                                                                                          (step 4's lines)
+    f0_gates.py packcheck  --table T --expect-table-sha256 H --pool P --producer-commit C <member>...   (one pack)
 
 THE GATES
 - CLASS. A class is one of f0r1-f0r4 (rows 1-4), with its writer and wrapper fixed here. Any other class, or a
@@ -25,9 +29,12 @@ THE GATES
   dest with the same sha256. A 0600 final, a REFUSED/STOP receipt or a missing one is never credited. A path with a
   TAPE_COMPONENT component, given or resolved (a ROOT that resolves into such a tree included), is never credited,
   whatever its receipt says (KI-128; the blinding rule, at use).
-- SBATCH (-C). Every sbatch argv carries exactly one explicit constraint, `-C cpu` or `-C gpu` (also --constraint),
-  and the account that pool needs: cpu -> m3246, gpu -> m3246_g (NERSC: "Perlmutter GPU and CPU allocations are
-  separate pools ... and cannot be exchanged"; nersc-policy-excerpt.txt). It also needs a QOS and a time limit.
+- SBATCH (-C). Every sbatch argv carries exactly one explicit constraint, and F0 runs on GPU nodes only: `-C gpu`
+  (also --constraint) with -A m3246_g (NERSC: "Perlmutter GPU and CPU allocations are separate pools ... and cannot
+  be exchanged"; nersc-policy-excerpt.txt). DIR-RULING-F0-CPU-LEG-POOL-1217: the smoke's CPU-code leg (`cpu`, run
+  only if the GPU leg fails; the director 2026-12-15) also goes on a GPU node under m3246_g; packsmoke, PARAMS and
+  production are gpu only (Joseph 12-15: "gpu or delta only"). `-C cpu` and the CPU account (m3246) are refused. It also needs a
+  QOS and a time limit.
   `scan` applies it to every line of a shell script that runs sbatch; a line it cannot parse is refused.
 - POSTFETCH (meta paths vs 1123db85). After the stage's tape step, each staged f0b reference is credited, its meta
   (the npz member `meta.npy`, a unicode scalar, read without numpy or pickle) is parsed, and every absolute path
@@ -41,8 +48,10 @@ THE GATES
   threads, once on a CPU node and once on a GPU node; the GPU job is at most 0.25 GPU node-h (1 node x 0:15).
 """
 import argparse
+import datetime
 import hashlib
 import json
+import math
 import os
 import posixpath
 import re
@@ -57,7 +66,9 @@ CLASSES = {"f0r1": {"row": 1, "n": 120, "writer": "s5n_pseudo", "wrapper": "nd-u
            "f0r3": {"row": 3, "n": 2, "writer": "pvl_unfold", "wrapper": "nd-unfolding/ensemble/ens_pvl_unfold.py"},
            "f0r4": {"row": 4, "n": 80, "writer": "s5p_nullexp", "wrapper": "nd-unfolding/ensemble/ens_s5p_nullexp.py"}}
 F0_CLASS = "closure and coverage (F0, 8,545)"
-POOLS = {"cpu": "m3246", "gpu": "m3246_g"}
+POOLS = {"cpu": "m3246_g", "gpu": "m3246_g"}   # each smoke leg's account: both legs on GPU nodes (ruling above)
+NODE = {"cpu": "gpu", "gpu": "gpu"}            # each leg's -C (DIR-RULING-F0-CPU-LEG-POOL-1217)
+NODE_ACCOUNT = {"gpu": "m3246_g"}               # the only constraint an F0 sbatch line may carry, and its account
 RECEIPT_SHA = "6cffc197a7e784d1a7e44f33fd14fcb4b5e149141e3eef694532e0b9e81ebf53"
 RECEIPT_GONE = ("DELETED", "INCOMPLETE")
 SMOKE_MEMBER = "f4_genie_cv_half_s970000"
@@ -110,7 +121,7 @@ def load_pinned(path, want):
 
 def load_table(path, want):
     t = json.loads(load_pinned(path, want))
-    need(t.get("schema") == "f0-members/1" and t.get("root") == ROOT, f"{path}: not an f0-members/1 table at ROOT")
+    need(t.get("schema") == "f0-members/2" and t.get("root") == ROOT, f"{path}: not an f0-members/2 table at ROOT")
     return t
 
 
@@ -145,10 +156,73 @@ def member(table, name):
     return hits[0]
 
 
+PKEY = re.compile(r"(f0r[1-4])(-[1-9])?")
+# DIR-RULING-F0R4-TWO-PRODUCERS-1217 (the director, 2026-12-18): the ONE declaration of the producer groups
+# (resolve_producers.py and make_f0_tables.py import it). Row 4's references come from two s5p_nullexp.py versions: the
+# 16 s3r F4 half members (seeds 970000-970003 at the genie_cv, genie_mec, gibuu_cv and MnvTune nulls; s3r-f4-tasks.tsv
+# at 66cf3129a, s3r-f4b-tasks.tsv at 4e4b4f56b, jobs 58944840 and 58945613) carry the 66cf3129a version, the 64 s3v ones
+# (s3v-f4-tasks.tsv at 8bd01f5a6) the 8bd01f5a6 one (F0-SCOPE). A class not named here is one group named for it; in a
+# split class, a member no declared group names is in <class>-<declared groups + 1>.
+SPLITS = {"f0r4": {"f0r4-1": frozenset(f"f4_{n}_half_s97000{s}" for n in ("genie_cv", "genie_mec", "gibuu_cv", "mnvtune")
+                                       for s in range(4))}}
+GROUP_N = {"f0r1": 120, "f0r2": 20, "f0r3": 2, "f0r4-1": 16, "f0r4-2": 64}   # the 222 references per group
+
+
+def group_of(cls, name, splits=None):
+    """The declared producer group of a member of class cls named name (SPLITS)."""
+    sp = (SPLITS if splits is None else splits).get(cls)
+    if sp is None:
+        return cls
+    hits = [k for k, names in sorted(sp.items()) if name in names]
+    need(len(hits) <= 1, f"{name} is declared in two groups {hits}")
+    return hits[0] if hits else f"{cls}-{len(sp) + 1}"
+
+
+def pkey_of(m):
+    """The member's producer group: the table's pkey, which must be the group SPLITS declares for its class and name
+    (a table or producers file that moves a member to another group is refused here, at every gate that binds a
+    commit); the table's producer_commit is keyed by it."""
+    k, cls, name = m.get("pkey"), m.get("class"), m.get("name")
+    g = PKEY.fullmatch(k) if isinstance(k, str) else None
+    need(g is not None and g.group(1) == cls and isinstance(name, str), f"{name}: producer group {k!r} is not its class "
+         f"{cls!r} or <class>-<n>")
+    need(k == group_of(cls, name), f"{name}: producer group {k!r} is not its declared group {group_of(cls, name)!r} "
+         f"(f0_gates.SPLITS)")
+    return k
+
+
+def roster(table):
+    """The table is the 222: distinct string names, CLASSES' count per class, GROUP_N's per declared group."""
+    ms = table.get("members")
+    need(isinstance(ms, list) and all(isinstance(m, dict) for m in ms), "the table has no member list")
+    names = [m.get("name") for m in ms]
+    need(all(isinstance(n, str) for n in names) and len(set(names)) == len(names), "the table's names are not distinct")
+    for cls, c in CLASSES.items():
+        n = sum(m.get("class") == cls for m in ms)
+        need(n == c["n"], f"{cls} has {n} members, not {c['n']}")
+    need(len(ms) == sum(c["n"] for c in CLASSES.values()), "the table has members of no class")
+    grp = {}
+    for m in ms:
+        k = pkey_of(m)
+        grp[k] = grp.get(k, 0) + 1
+    need(grp == GROUP_N, f"the members per producer group are {grp}, not {GROUP_N}")
+    return len(ms)
+
+
+def producer_of(table, m):
+    """The producer commit of the member's group, 40 hex, or a refusal."""
+    k = pkey_of(m)
+    pc = (table.get("producer_commit") or {}).get(k)
+    need(isinstance(pc, str) and re.fullmatch(r"[0-9a-f]{40}", pc) is not None,
+         f"{k}: no producer commit in the table (resolve_producers.py after the postfetch)")
+    return pc
+
+
 def check_member(table, name, cls, prot):
     spec = check_class(cls)
     m = member(table, name)
     need(m.get("class") == cls, f"{name} is class {m.get('class')}, not {cls}")
+    pkey_of(m)
     need(m.get("writer") == spec["writer"] and m.get("wrapper") == spec["wrapper"], f"{name}: writer/wrapper differ")
     a = m.get("argv") or []
     ref = m["reference"]["staged"]
@@ -271,7 +345,7 @@ def credit(path, sha, root, receipt=None, bank_verdict=None):
 # ---------------------------------------------------------------- SBATCH (-C)
 SB_VALUE = {"-A": "--account", "-C": "--constraint", "-q": "--qos", "-t": "--time", "-N": "--nodes",
             "-J": "--job-name", "-o": "--output", "-e": "--error"}       # the options F0's lines use, and only these
-SB_FLAG = ("--parsable", "--exclusive", "--no-requeue")
+SB_FLAG = ("--parsable", "--exclusive", "--no-requeue", "--hold")
 SB_EQ = {"--gpus-per-node": re.compile(r"[1-4]")}
 
 
@@ -314,8 +388,8 @@ def sbatch_parse(argv):
     cons, acct, qos, tl = got["-C"], got["-A"], got["-q"], got["-t"]
     need(len(cons) == 1, f"sbatch needs exactly one explicit -C, has {cons}")
     need(not any("$" in v for v in cons + acct), f"-C/-A must be literal, not {cons + acct}")
-    need(cons[0] in POOLS, f"-C {cons[0]!r} is not cpu or gpu")
-    need(acct == [POOLS[cons[0]]], f"-C {cons[0]} needs -A {POOLS[cons[0]]}, has {acct}")
+    need(cons[0] in NODE_ACCOUNT, f"-C {cons[0]!r} is not gpu (F0 runs on GPU nodes only)")
+    need(acct == [NODE_ACCOUNT[cons[0]]], f"-C {cons[0]} needs -A {NODE_ACCOUNT[cons[0]]}, has {acct}")
     need(len(qos) == 1 and len(tl) == 1, f"sbatch needs one -q and one -t, has {qos} {tl}")
     return cons[0], i
 
@@ -472,17 +546,212 @@ def smoke_lines(table):
     m = member(table, SMOKE_MEMBER)
     need(m["class"] == "f0r4", "the smoke member is not row 4")
     lines = {}
-    for pool, extra in (("cpu", []), ("gpu", ["--gpus-per-node=4"])):
-        a = ["sbatch", "--parsable", "-A", POOLS[pool], "-C", pool, "-q", "debug", "-t", SMOKE_TL, "-N", "1",
-             "--exclusive", "--no-requeue", *extra, "-J", f"eav139_f0s_{pool}", "-o", "{PW}/logs/%x_%j.out",
-             "{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", "{PRODUCER_COMMIT}", SMOKE_MEMBER, pool]
-        need(sbatch_ok(a) == pool, "smoke line pool")
+    for pool in ("cpu", "gpu"):                                  # both legs on a GPU node (the ruling above)
+        a = ["sbatch", "--parsable", "--hold", "-A", POOLS[pool], "-C", NODE[pool], "-q", "debug", "-t", SMOKE_TL,
+             "-N", "1", "--exclusive", "--no-requeue", "--gpus-per-node=4", "-J", f"eav139_f0s_{pool}",
+             "-o", "{PW}/logs/%x_%j.out", "{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", "{PRODUCER_COMMIT}",
+             SMOKE_MEMBER, pool]
+        need(sbatch_ok(a) == NODE[pool], "smoke line node")
         lines[pool] = a
     h, mm, ss = (int(x) for x in SMOKE_TL.split(":"))
     need((h + mm / 60 + ss / 3600) * 1 <= SMOKE_GPU_NODE_H, "the GPU smoke can charge more than 0.25 node-h")
-    return {"member": SMOKE_MEMBER, "reference": m["reference"], "lines": lines,
+    return {"member": SMOKE_MEMBER, "pkey": pkey_of(m), "reference": m["reference"], "lines": lines,
             "gpu_node_h_max": SMOKE_GPU_NODE_H, "rule": "GPU fail + CPU pass: the GPU route is OUT; both fail: the "
             "director first; GPU bit-identical: rows 1-4 also run on GPU nodes (F0-SCOPE, director 2026-12-12)"}
+
+
+# ---------------------------------------------------------------- PRODUCTION (step 4: all 222 on one pool)
+PARAMS_SCHEMA = "f0-step4-params/2"
+VERDICT_SCHEMA = "f0-packsmoke-verdict/1"
+PACK_MAX = {"cpu": 4, "gpu": 2}         # 32-core members (SRUN -c 32) on a 128-core CPU node or a 64-core GPU node
+TL_MARGIN = 1.5                          # the time limit covers the packed smoke's measured member wall at least 1.5 times
+PROD_NAME = re.compile(r"eav139_f0p_(cpu|gpu)_[0-9]{3}")
+TL_RE = re.compile(r"([0-9]{2}):([0-5][0-9]):([0-5][0-9])")
+FETCH_REF = re.compile(r"[0-9a-f]{40}:docs/orchestration/state/[A-Za-z0-9_./+-]+")
+
+
+def tl_s(tl):
+    m = TL_RE.fullmatch(tl if isinstance(tl, str) else "")
+    need(m is not None, f"time limit {tl!r} is not HH:MM:SS")
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+
+
+FETCH_HEAD = re.compile(rb"== FILE (\S+) sha256=[0-9a-f]{64} bytes=([0-9]+)")
+TS = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def smoke_fetch_walls(raw, pool, members):
+    """The packed smoke's measured member walls, re-derived from its committed fetch (read 4 finding 1): fetch_f0.sh's
+    output for an eav139-f0-packsmoke PW, ended rc=0 with no FETCH-ERROR; exactly one job bound to that PW, named
+    eav139_f0k_<pool>; its sacct row COMPLETED 0:0; its stdout (the pack script) started for exactly MEMBERS on POOL
+    and ended `pack rc=0`; each member's status file `rc=0 end=<UTC>`. A member's wall is its end minus the pack's
+    start (setup included: an upper bound). A file section is its header, then exactly `bytes` bytes, then a newline."""
+    files, lines, pos = {}, [], 0
+    while pos < len(raw):
+        nl = raw.find(b"\n", pos)
+        nl = len(raw) if nl < 0 else nl
+        line = raw[pos:nl]
+        m = FETCH_HEAD.fullmatch(line)
+        if m:
+            n = int(m.group(2))
+            body = raw[nl + 1:nl + 1 + n]
+            need(len(body) == n and raw[nl + 1 + n:nl + 2 + n] == b"\n", f"the fetch's section {m.group(1)!r} is cut")
+            need(m.group(1) not in files, f"the fetch prints {m.group(1)!r} twice")
+            files[m.group(1)] = body
+            pos = nl + 2 + n
+        else:
+            lines.append(line)
+            pos = nl + 1
+    text = [x for x in lines if x.strip()]
+    need(text and re.fullmatch(rb"host=\S+ start=\S+ PW=\S*/eav139-f0-packsmoke-[0-9]{8}T[0-9]{6}Z", text[0]),
+         "the fetch is not of a packsmoke PW")
+    need(re.fullmatch(rb"end=\S+ rc=0", text[-1]) is not None, "the fetch did not end rc=0")
+    need(not any(x.startswith(b"FETCH-ERROR") for x in text), "the fetch reports a FETCH-ERROR")
+    name = f"eav139_f0k_{pool}".encode()
+    # fetch_f0.sh:129 prints "job <id> <name> bound to this PW (members <pool>:<member> ...)" (DIR-RULING-F0-FETCH-REGEX-1218)
+    bound = [re.fullmatch(rb"job ([0-9]+) (\S+) bound to this PW \(members ([^)]*)\)", x) for x in text]
+    bound = [b for b in bound if b]
+    need(len(bound) == 1 and bound[0].group(2) == name, "the fetch does not bind exactly one packed-smoke job of this pool")
+    need(bound[0].group(3) == " ".join(f"{pool}:{m}" for m in members).encode(),
+         "the fetch's bound job does not run exactly this pool's pack")
+    jid = bound[0].group(1)
+    need(any(x.startswith(jid + b"|" + name + b"|COMPLETED|0:0|") for x in text), "the packed smoke's sacct row is not COMPLETED 0:0")
+    out = files.get(b"logs/" + name + b"_" + jid + b".out")
+    need(out is not None, "the fetch holds no stdout of the packed-smoke job")
+    olines = out.split(b"\n")
+    st = [re.fullmatch(rb"host=\S+ node=\S+ job=" + jid + rb" members=" + re.escape(" ".join(members).encode()) +
+                       rb" pool=" + pool.encode() + rb" start=(\S+)", x) for x in olines]
+    st = [s for s in st if s]
+    need(len(st) == 1, "the packed-smoke job's start line does not name exactly this pool's pack")
+    need(any(re.fullmatch(rb"pack rc=0 end=\S+", x) for x in olines), "the packed-smoke job did not end pack rc=0")
+    t0 = datetime.datetime.strptime(st[0].group(1).decode(), TS)
+    walls = {}
+    for mem in members:
+        body = files.get(f"status/member-{pool}-{mem}.rc".encode())
+        m = re.fullmatch(rb"rc=0 end=([0-9TZ:-]+)\n", body or b"")
+        need(m is not None, f"member {mem}'s status in the fetch is not rc=0")
+        w = int((datetime.datetime.strptime(m.group(1).decode(), TS) - t0).total_seconds())
+        need(w > 0, f"member {mem} ended before the pack started")
+        walls[mem] = w
+    return walls
+
+
+def load_params(path, want, verdict_path, table, fetch_path):
+    """Step 4's params (read 3 finding 1): pool, pack, time limit and need_kib are declared; the wall is NOT. It is
+    derived from the packed smoke's verdict (f0-packsmoke-verdict/1, pinned by sha256 in the params): PASS, this pool,
+    the full pack of packsmoke_lines(table, pool) by name, a positive finite measured wall per member. The time limit
+    is whole minutes (Slurm rounds seconds up; finding 3) and at least TL_MARGIN x the largest measured wall."""
+    p = json.loads(load_pinned(path, want))
+    need(isinstance(p, dict) and p.get("schema") == PARAMS_SCHEMA, f"{path}: not {PARAMS_SCHEMA}")
+    need(set(p) == {"schema", "pool", "pack", "time_limit", "need_kib", "smoke_verdict", "smoke_verdict_sha256"},
+         f"{path}: fields {sorted(p)} are not exactly the schema's")
+    pool, k = p["pool"], p["pack"]
+    need(pool == "gpu", f"pool {pool!r}: PARAMS may not select CPU nodes (DIR-RULING-F0-CPU-LEG-POOL-1217)")
+    need(type(k) is int and 1 <= k <= PACK_MAX[pool], f"pack {k!r} is not 1..{PACK_MAX[pool]} for {pool}")
+    need(type(p["need_kib"]) is int and p["need_kib"] > 0, f"need_kib {p['need_kib']!r} is not a positive int")
+    tls = tl_s(p["time_limit"])
+    need(tls % 60 == 0 and tls > 0, f"time limit {p['time_limit']} is not a positive whole number of minutes")
+    sv = p["smoke_verdict"]
+    need(isinstance(sv, str) and normal("/" + sv) and sv.startswith("docs/orchestration/state/"),
+         "smoke_verdict is not a plain docs/orchestration/state path")
+    v = json.loads(load_pinned(verdict_path, p["smoke_verdict_sha256"]))
+    need(isinstance(v, dict) and v.get("schema") == VERDICT_SCHEMA, f"the smoke verdict is not {VERDICT_SCHEMA}")
+    need(set(v) == {"schema", "verdict", "pool", "pack", "members", "walls_s", "fetch"},
+         f"the smoke verdict's fields {sorted(v)} are not exactly the schema's")
+    need(v["verdict"] == "PASS", f"the packed smoke's verdict is {v['verdict']!r}, not PASS")
+    need(v["pool"] == pool, f"the packed smoke ran on {v['pool']!r}, not {pool}")
+    ps = packsmoke_lines(table, pool)
+    need(v["pack"] == PACK_MAX[pool] and v["members"] == ps["members"],
+         f"the verdict is not this pool's full packed smoke ({ps['members']})")
+    need(k <= v["pack"], f"pack {k} is above the packed smoke's {v['pack']}")
+    w = v["walls_s"]
+    need(isinstance(w, dict) and sorted(w) == sorted(ps["members"]) and
+         all(type(x) in (int, float) and math.isfinite(x) and x > 0 for x in w.values()),
+         "walls_s is not one positive finite wall per packed-smoke member")
+    need(isinstance(v["fetch"], str) and FETCH_REF.fullmatch(v["fetch"]) is not None,
+         "the verdict's fetch is not <commit>:<docs/orchestration/state path>")
+    with open(fetch_path, "rb") as fh:
+        got = smoke_fetch_walls(fh.read(), pool, ps["members"])
+    need(w == got, f"the verdict's walls {w} are not the ones its fetch measures {got}")
+    wall = max(w.values())
+    need(tls >= TL_MARGIN * wall, f"time limit {p['time_limit']} is under {TL_MARGIN} x the measured {wall} s")
+    return dict(p, wall_s_max=wall)
+
+
+def packsmoke_lines(table, pool):
+    """The packed smoke (the director, 2026-12-15): ONE debug node of POOL running PACK_MAX[pool] f0r4 members at once
+    through sbatch_f0_pack.sh: the smoke member and the next ones by name. At most 0.25 node-h (1 node x 0:15)."""
+    need(pool == "gpu", f"pool {pool!r}: packs run on GPU nodes only (DIR-RULING-F0-CPU-LEG-POOL-1217)")
+    names = sorted(m["name"] for m in table["members"] if m["class"] == "f0r4")
+    need(SMOKE_MEMBER in names, "the smoke member is not an f0r4 member")
+    i = names.index(SMOKE_MEMBER)
+    chunk = (names[i:] + names[:i])[:PACK_MAX[pool]]
+    need(len(chunk) == PACK_MAX[pool] and len(set(chunk)) == len(chunk), "not enough f0r4 members for a full pack")
+    pks = {pkey_of(member(table, n)) for n in chunk}
+    need(len(pks) == 1, f"the packed smoke mixes producer groups {sorted(pks)}")      # one producer per job
+    j = f"eav139_f0k_{pool}"
+    a = ["sbatch", "--parsable", "--hold", "-A", POOLS[pool], "-C", pool, "-q", "debug", "-t", SMOKE_TL, "-N", "1",
+         "--exclusive", "--no-requeue", *(["--gpus-per-node=4"] if pool == "gpu" else []), "-J", j,
+         "-o", "{PW}/logs/%x_%j.out", "{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", "{PRODUCER_COMMIT}", pool, *chunk]
+    need(sbatch_parse(a)[0] == pool, "packed smoke line pool")
+    need(tl_s(SMOKE_TL) / 3600 <= SMOKE_GPU_NODE_H, "the packed smoke can charge more than 0.25 node-h")
+    return {"pool": pool, "members": chunk, "pkey": pks.pop(), "name": j, "line": a, "node_h_max": SMOKE_GPU_NODE_H}
+
+
+def production_lines(table, params):
+    """One sbatch line per job: a producer group's members in name order, K per job (K=1: sbatch_f0_member.sh, the
+    smoke's script; K>1: sbatch_f0_pack.sh), never two groups in one job, every group's producer commit resolved and
+    no other in the table, each line checked by sbatch_parse."""
+    pool, k, tl = params["pool"], params["pack"], params["time_limit"]
+    allnames = [m.get("name") for m in table["members"]]
+    need(len(set(allnames)) == len(allnames), "the table names a member twice")
+    pcs = table.get("producer_commit") or {}
+    need(isinstance(pcs, dict) and sorted(pcs) == sorted({pkey_of(m) for m in table["members"]}),
+         f"the table's producer commits {sorted(pcs) if isinstance(pcs, dict) else pcs} are not its members' groups")
+    lines, covered = [], []
+    for cls in sorted(CLASSES):
+        n_cls = sum(m["class"] == cls for m in table["members"])
+        need(n_cls == CLASSES[cls]["n"], f"{cls} has {n_cls} members, not {CLASSES[cls]['n']}")
+        for pk in {pkey_of(m) for m in table["members"] if m["class"] == cls}:
+            n_pk = sum(m["class"] == cls and m["pkey"] == pk for m in table["members"])
+            need(n_pk == GROUP_N.get(pk), f"group {pk} has {n_pk} members, not {GROUP_N.get(pk)}")
+        for pk in sorted({pkey_of(m) for m in table["members"] if m["class"] == cls}):
+            names = sorted(m["name"] for m in table["members"] if m["class"] == cls and m["pkey"] == pk)
+            pc = producer_of(table, member(table, names[0]))
+            for i in range(0, len(names), k):
+                chunk = names[i:i + k]
+                j = f"eav139_f0p_{pool}_{len(lines):03d}"
+                script = (["{PW}/job/sbatch_f0_member.sh", "{PW}", "{M}", pc, chunk[0], pool] if k == 1 else
+                          ["{PW}/job/sbatch_f0_pack.sh", "{PW}", "{M}", pc, pool, *chunk])
+                a = ["sbatch", "--parsable", "--hold", "-A", POOLS[pool], "-C", pool, "-q", "regular", "-t", tl,
+                     "-N", "1", "--exclusive", "--no-requeue", *(["--gpus-per-node=4"] if pool == "gpu" else []),
+                     "-J", j, "-o", "{PW}/logs/%x_%j.out", *script]
+                need(sbatch_parse(a)[0] == pool and PROD_NAME.fullmatch(j), "production line pool or name")
+                lines.append({"name": j, "class": cls, "pkey": pk, "members": chunk, "argv": a})
+                covered += chunk
+    need(len(lines) <= 999 and sorted(covered) == sorted(m["name"] for m in table["members"]),
+         "the lines do not cover every member exactly once")
+    return {"pool": pool, "pack": k, "time_limit": tl, "jobs": len(lines), "members": len(covered),
+            "need_kib": params["need_kib"],
+            "node_h_max": round(len(lines) * tl_s(tl) / 3600, 4),
+            "node_h_exact": f"{len(lines) * tl_s(tl)}/3600", "lines": lines}
+
+
+def pack_check(table, pool, pc, names):
+    """One packed job's members, checked against the pinned table before any child starts (read 3 finding 6): 1..K
+    distinct names, every one a member, all of ONE class and ONE producer group, and that group's producer commit is
+    the one given."""
+    need(pool == "gpu", f"pool {pool!r}: packs run on GPU nodes only (DIR-RULING-F0-CPU-LEG-POOL-1217)")
+    need(1 <= len(names) <= PACK_MAX[pool] and len(set(names)) == len(names),
+         f"{len(names)} members (distinct: {len(set(names))}), not 1..{PACK_MAX[pool]} distinct")
+    classes = {member(table, n)["class"] for n in names}
+    need(len(classes) == 1, f"the pack mixes classes {sorted(classes)}")
+    cls = classes.pop()
+    pks = {pkey_of(member(table, n)) for n in names}
+    need(len(pks) == 1, f"the pack mixes producer groups {sorted(pks)}")
+    pk = pks.pop()
+    need(producer_of(table, member(table, names[0])) == pc, f"{pc} is not group {pk}'s producer commit")
+    return {"pack": "OK", "class": cls, "pkey": pk, "members": names, "pool": pool}
 
 
 # ---------------------------------------------------------------- PREFLIGHT (one census) and JOB (one member)
@@ -590,14 +859,14 @@ def git_head(repo):
     return (h.stdout.strip() if h.returncode == 0 else None), (c.returncode == 0 and c.stdout == "")
 
 
-def job(table, census, m, pool, pw, wrapper_root, producer, run=None, head=git_head):
-    """One member on one pool: gates, the wrapper's run, its rerun-check against f0b, then the census again."""
+def job(table, census, m, pool, pw, wrapper_root, producer, run=None, head=git_head, in_step=False):
+    """One member on one pool: gates, the wrapper's run, its rerun-check against f0b, then the census again. in_step:
+    this process already runs inside its own srun step (the packed job, read 3 finding 8), so the writer is not
+    wrapped in a second srun."""
     import subprocess
     run = run or subprocess.run
     need(pool in POOLS, f"pool {pool!r}")
-    pc = (table.get("producer_commit") or {}).get(m["class"])
-    need(isinstance(pc, str) and re.fullmatch(r"[0-9a-f]{40}", pc) is not None,
-         f"{m['class']}: no producer commit in the table (resolve_producers.py after the postfetch)")
+    pc = producer_of(table, m)
     need(os.path.basename(producer.rstrip("/")) == f"producer-{pc}", f"{producer} is not the table's producer-{pc}")
     got_head, clean = head(producer)
     need(got_head == pc and clean, f"{producer} is at {got_head} (clean={clean}), not a clean {pc}")
@@ -615,7 +884,7 @@ def job(table, census, m, pool, pw, wrapper_root, producer, run=None, head=git_h
     concrete_fence(argv + [pw, rr], prot)                       # before anything is written
     os.mkdir(out, 0o750)                                        # fresh: refuses an existing directory
     w = os.path.join(wrapper_root, m["wrapper"])
-    rc = run([*SRUN, sys.executable, "-I", "-B", w, *argv], cwd=wrapper_root).returncode
+    rc = run([*([] if in_step else SRUN), sys.executable, "-I", "-B", w, *argv], cwd=wrapper_root).returncode
     need(not os.path.lexists(rr), f"{rr} appeared during the wrapper's run")
     man = os.path.join(pw, f"manifest-{pool}-{m['name']}.tsv")
     with open(man, "x", encoding="utf-8") as fh:
@@ -650,6 +919,12 @@ def main(argv=None):
     p = sub.add_parser("postfetch"); tbl(p); p.add_argument("--root", default=ROOT)
     p.add_argument("--receipt", required=True)
     p = sub.add_parser("smoke"); tbl(p)
+    p = sub.add_parser("packsmoke"); tbl(p); p.add_argument("--pool", required=True)
+    p = sub.add_parser("production"); tbl(p)
+    p.add_argument("--params", required=True); p.add_argument("--expect-params-sha256", required=True)
+    p.add_argument("--smoke-verdict", required=True); p.add_argument("--smoke-fetch", required=True)
+    p = sub.add_parser("packcheck"); tbl(p); p.add_argument("--pool", required=True)
+    p.add_argument("--producer-commit", required=True); p.add_argument("names", nargs="+")
     p = sub.add_parser("preflight"); tbl(p); p.add_argument("--root", default=ROOT)
     p.add_argument("--read-set", required=True); p.add_argument("--expect-read-set-sha256", required=True)
     p.add_argument("--bank-verdict", required=True); p.add_argument("--expect-bank-verdict-sha256", required=True)
@@ -658,6 +933,7 @@ def main(argv=None):
     p.add_argument("--expect-census-sha256", required=True); p.add_argument("--name", required=True)
     p.add_argument("--pool", required=True); p.add_argument("--pw", required=True)
     p.add_argument("--wrapper-root", required=True); p.add_argument("--producer", required=True)
+    p.add_argument("--in-step", action="store_true")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "sbatch":
@@ -682,6 +958,7 @@ def main(argv=None):
             n = credit_member(m, read_set_rows(a.read_set, a.expect_read_set_sha256), a.root, bv)
             print(json.dumps({"credit": "OK", "name": a.name, "files": n}))
         elif a.cmd == "postfetch":
+            roster(t)                         # a PASS covers the whole roster, never a subset of it (read 1 of 7aef9bc9)
             ok, rows = postfetch(t, a.root, load_receipt(a.receipt))
             for r in rows:
                 print(json.dumps(r, sort_keys=True))
@@ -690,6 +967,13 @@ def main(argv=None):
             return 0 if ok else 3
         elif a.cmd == "smoke":
             print(json.dumps(smoke_lines(t), indent=1, sort_keys=True))
+        elif a.cmd == "packsmoke":
+            print(json.dumps(packsmoke_lines(t, a.pool), indent=1, sort_keys=True))
+        elif a.cmd == "production":
+            prm = load_params(a.params, a.expect_params_sha256, a.smoke_verdict, t, a.smoke_fetch)
+            print(json.dumps(production_lines(t, prm), indent=1, sort_keys=True))
+        elif a.cmd == "packcheck":
+            print(json.dumps(pack_check(t, a.pool, a.producer_commit, a.names), sort_keys=True))
         elif a.cmd == "preflight":
             bv = load_pinned(a.bank_verdict, a.expect_bank_verdict_sha256).decode()
             doc = preflight(t, read_set_rows(a.read_set, a.expect_read_set_sha256), a.root, bv)
@@ -701,7 +985,7 @@ def main(argv=None):
         elif a.cmd == "job":
             census = json.loads(load_pinned(a.census, a.expect_census_sha256))
             need(census.get("schema") == "f0-census/1" and census.get("root") == ROOT, "not an f0-census/1 at ROOT")
-            res = job(t, census, member(t, a.name), a.pool, a.pw, a.wrapper_root, a.producer)
+            res = job(t, census, member(t, a.name), a.pool, a.pw, a.wrapper_root, a.producer, in_step=a.in_step)
             print(json.dumps(res, sort_keys=True))
             return 0 if res["rerun"] == "PASS" else 3
         return 0

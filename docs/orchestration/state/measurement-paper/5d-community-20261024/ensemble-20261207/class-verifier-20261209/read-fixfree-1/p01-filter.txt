@@ -1,0 +1,45 @@
+OUTSIDE-PACKET PASS
+P01-FILTER: PASS filter_sha256=8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866 packet_manifest_sha256=18773f321ac2191493e12ccaa21a26013800f7584bf405ddb3be1895ad194c8d utc=2026-12-18T16:57:01Z
+OUTSIDE-READ: sending packet /tmp/claude-1000/s/768582841480/scratchpad/read-ff-1/packet (manifest 18773f321ac2191493e12ccaa21a26013800f7584bf405ddb3be1895ad194c8d) via: env CODEX_HOME=/home/agent/.codex-school codex exec --skip-git-repo-check -C /tmp/claude-1000/s/768582841480/scratchpad/read-ff-1/packet --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message /tmp/claude-1000/s/768582841480/scratchpad/read-ff-1/out/last.md You are the second reader of a NEW verifier module in a physics-analysis repository, at commit 14acdda1. Read-only.
+Everything you need is in the current directory. This is the ONE read this module gets; be concrete.
+
+CONTEXT. `class_verify_fixfree.py` is a new class-verifier CLI for one (B) class: LL5D "set new", 3,900 members of
+"LL5D null roles" at definition 135, written by the wrapper `ens_ll5d_b.run` with the run mode
+`ens_ll5d_fix.FixFreeMode` (reference-free; C-SAMECODE from a FIX validation, `fixval_core.fix_samecode_guard`).
+Its docstring is the specification (R0-R6); README-fixfree.md is the design note. It imports (unchanged)
+`class_verify_roster139.py` (a 139 reference-free roster verifier with a (B) path) and `ensemble_class_verify.py` (the
+release verifier: check_member, check_witness, c_repeat, manifest and repeats forms). ref/ holds the producer code
+the records come from: FixFreeMode.record(), ens_ll5d_b.run's record, ens_capture.finish_run / RunMode.record() /
+roster_argv / argv_sha256, fix_samecode_guard and check_fixval_doc (code_guard's shape), the launcher's --out rule
+(`out = root / m["name"]`, name = the product stem), the refree argv, and how the frozen roster is built.
+F-mutants.py.txt lists the module's 56 mutants (55 killed on a fleet run; F51, the witness product's check_product_b
+skipped, is judged EQUIVALENT: check_witness's check_rerun forces the witness product's meta equal to the member's
+minus PER_RUN, and R1 makes the release-digest branch unreachable).
+No real FixFree record exists yet, so test_class_verify_fixfree.py writes records with the REAL code
+(FixFreeMode.record() via __new__, finish_run, argv_sha256) and checks the real committed roster.
+
+THREAT MODEL (agreed, do not re-raise): the verifier checks the packaged records under the CALLER's pins (manifest,
+roster, input manifest, validation, validation rerun, wrapper code map, fixval code map, repeats). It cannot
+authenticate a record regenerated with every digest recomputed. A finding must work WITHOUT forging the wrapper's
+records or the caller's pins.
+
+ANSWER, citing file:line:
+1. Does R0-R6 as coded give a (B) verdict that only a complete, reference-free, FixFree-validated set-new class can
+   pass? Give any construction (without forging records or pins) that passes with: a member from another class,
+   definition, writer, role or item; a member whose record cites another validation or no fix validation; a
+   member whose argv, --out or inputs are not its roster row's; a saved-reference member; a missing member; a
+   witness that should not count.
+2. R5: is every field FixFreeMode/fix_samecode_guard writes that matters bound? Is anything bound that the REAL
+   record would NOT have (a false refusal of a genuine record)? Check against ref/ (key names, types, nesting:
+   code_guard.rerun is check_fixval_doc's return; validation is samecode["validation"]; role; definition written
+   twice). The fixval_code_sha256 pin is compared by equality only (README pin trap).
+3. R3's LL5D-specific argv binding (--out directory basename == stem; ONE --truth/--role/--items writing the stem;
+   record role == argv role): correct against ref/ (launcher, make_launch_tables.writer_argv)? Any genuine argv form
+   it would refuse?
+4. Reuse of roster139: read_tracked, roster_rows_139 (called with "135"), manifest_rows, b_record, check_inputs_b,
+   check_artifacts_b, check_product_b, coverage. Does any of them carry a 139-only assumption that is wrong at 135 or
+   for LL5D (e.g. C-INPUT's argv scan against new-inputs.json entries with relative names; the side meta)?
+5. Tests: does each check have a test that fails without it? Name any check with none, any test that passes for the
+   wrong reason, and whether F51's equivalence argument holds.
+Verdict line first: READY or NOT-READY. Then numbered findings: BLOCKER / MAJOR / MINOR, each with file:line, the
+construction or the false refusal, and the fix.

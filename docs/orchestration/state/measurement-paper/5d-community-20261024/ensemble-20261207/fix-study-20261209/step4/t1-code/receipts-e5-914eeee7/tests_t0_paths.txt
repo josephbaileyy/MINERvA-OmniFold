@@ -1,0 +1,20 @@
+# HEAD 914eeee77b70a7a88212f558dcd6ec99f0ad030c
+# dev worktree on omni-fleet (Linux 7.0.0-1013-oracle), clean, Python 3.12.16 numpy 1.26.4, no lightgbm (/home/agent/miniconda3/bin/python3), nice 19, BLAS threads 1, 2026-12-16T13:48:05Z
+# command: (cd nd-unfolding/tests && python3 -B -W ignore -m unittest -v test_fs4_t0.T3Paths)
+test_every_generated_row_names_the_staged_paths (test_fs4_t0.T3Paths.test_every_generated_row_names_the_staged_paths) ... ok
+test_no_step4_file_or_generated_queue_names_an_original (test_fs4_t0.T3Paths.test_no_step4_file_or_generated_queue_names_an_original) ... ok
+test_the_audit_hook_refuses_an_open_under_an_original_root (test_fs4_t0.T3Paths.test_the_audit_hook_refuses_an_open_under_an_original_root) ... ok
+test_the_entry_refuses_an_original_input_or_bank (test_fs4_t0.T3Paths.test_the_entry_refuses_an_original_input_or_bank) ... ok
+test_the_forbidden_list_fails_closed (test_fs4_t0.T3Paths.test_the_forbidden_list_fails_closed) ... ok
+test_the_forbidden_roots_are_the_bound_records_originals_and_their_parents (test_fs4_t0.T3Paths.test_the_forbidden_roots_are_the_bound_records_originals_and_their_parents) ... ok
+test_the_forbidden_strings_are_built_from_the_bound_files (test_fs4_t0.T3Paths.test_the_forbidden_strings_are_built_from_the_bound_files) ... ok
+test_the_hook_refuses_a_listing_by_descriptor_of_an_original_root (test_fs4_t0.T3Paths.test_the_hook_refuses_a_listing_by_descriptor_of_an_original_root) ... ok
+test_the_hook_refuses_a_symlink_into_an_original_root (test_fs4_t0.T3Paths.test_the_hook_refuses_a_symlink_into_an_original_root) ... ok
+test_the_truth_control_refuses_an_original (test_fs4_t0.T3Paths.test_the_truth_control_refuses_an_original) ... ok
+test_the_truth_control_runs_under_the_audit_hook (test_fs4_t0.T3Paths.test_the_truth_control_runs_under_the_audit_hook) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.094s
+
+OK
+# exit 0

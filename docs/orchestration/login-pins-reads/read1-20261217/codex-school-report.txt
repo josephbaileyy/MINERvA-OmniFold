@@ -1,0 +1,50 @@
+The supplied run confirms that CI rejects changes to both order 3 connects when their list digests stay stale. The current checker also accepts all 17 rows in the supplied job excerpt. The fail-open cases start when a PR can update the digest, change how Bash interprets the block, or move a launch outside coverage.
+
+### 1. Active connects and launch behavior
+
+1. **BLOCKER** [check_login_pins.py:262](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/check_login_pins.py:262). A PR can remove the row for the submitted job, leave another valid row, and update the connect digest in `login-pins.txt`. CI returns `OK` and the connect can still submit the job with that file unchecked. Redirecting the launch to a different target while preserving the rows also passes after a re-pin. Require an independently approved connect digest for changes to the launch or pin set. Keep ordinary digest refreshes available for existing pinned paths.
+
+2. **BLOCKER** [check_login_pins.py:242](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/check_login_pins.py:242). The scanner checks spelling and line position. A canonical block inside a quoted heredoc or an uncalled function can satisfy it while the gate receives an empty value and skips every row. Direct `unset`, `read`, and nameref declarations naming `FILES_SHA` are caught, but indirect destinations assembled by the shell, sourced code, and `eval` can change the value without a matching token. The expansion check also admits `${FILES_SHA:=…}`, which can write when the value is unset or empty. A shell function replacing a gate command, or an alias where alias expansion is enabled, can change the result without touching the variable. For this mode, require a verified generated wrapper with a fixed assignment and gate, and validate its inputs as data. A broader token filter cannot establish those runtime properties.
+
+### 2. Bash parsing and the gate
+
+3. **MAJOR** [check_login_pins.py:50](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/check_login_pins.py:50), [check_login_pins.py:251](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/check_login_pins.py:251). A row can name a real Git path containing a dollar expansion, backticks, or shell quoting characters. CI hashes the literal spelling, while Bash can expand it, remove quoting, or process backslash escapes before the gate reads it. An expansion that leaves `rel` empty causes the gate to skip a row CI counted. A CRLF on an interior row also passes inspection as a plain LF, while Bash can keep the carriage return in `rel`. With an otherwise literal assignment, changing `IFS` can change the gate’s field split while CI still sees the same rows. Split on LF only, reject CR and shell syntax in row paths, and set the gate’s read separators explicitly. [Real gate loop](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/order3_connect.EXCERPT-47-78.sh:28)
+
+4. **MINOR** [check_login_pins.py:255](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/check_login_pins.py:255), [check_login_pins.py:275](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/check_login_pins.py:275). With default `IFS`, Bash can accept a tab separator, trailing spaces, or extra fields that become part of `rel`. It skips blank and digest-only rows. A shell comment after the closing quote is valid Bash but defeats the scanner’s end-of-line quote check. Inside the quote, `#` is literal. These ordinary formatting differences fail closed. Keep the strict format and document it as a requirement of the generator.
+
+### 3. Coverage
+
+5. **MAJOR** [check_login_pins.py:115](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/check_login_pins.py:115), [check_login_pins.py:328](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/check_login_pins.py:328). The fixed-string prefilter includes both strings matched by the later regex. The coverage gaps are the `*.sh` filter and the assignment spellings themselves. An extensionless or `.bash` connect, a connect that builds the value indirectly, or an equivalent gate using a different variable can be omitted and CI returns `OK`. Conversely, a longer name ending in `FILES_SHA`, or a comment containing `FILES_SHA=`, can trigger a false positive. Require registration through the launch entry point so coverage follows actual launches. Use identifier boundaries for the heuristic scan.
+
+6. **MAJOR** [check_login_pins.py:293](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/check_login_pins.py:293), [check_login_pins.py:328](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/check_login_pins.py:328). A new connect under an existing `FROZEN` directory gets a coverage exemption without any list edit. Reclassifying a listed connect as `FROZEN` also stops digest and row validation. Freeze an explicit inventory of historical files and require separate approval for an active-to-frozen transition.
+
+### 4. `ACTIVE-FILES` list parsing
+
+None. Missing or extra fields and digests other than 64 lowercase hex characters fail. The shared `seen` set rejects duplicate exact paths across entry kinds in either order, so `ACTIVE` and `ACTIVE-FILES` cannot shadow each other.
+
+### 5. Tests and mutants
+
+Each mutant has an assertion failure identifiable by inspection. All nine replacement anchors occur exactly once and all nine replacements compile. The fixture and mutation suites write repositories or output files and were reviewed statically for this read-only pass.
+
+| Mutant | Assertion that fails |
+|---|---|
+| L20, L21 | The clean fixture expects three FILES pins, getting zero or two. |
+| L22 | The wrong-row-digest test expects a `STALE` defect. |
+| L23 | The changed-connect test expects `STALE connect`. |
+| L24 | The unlisted-connect test expects a coverage defect. |
+| L25 | The wrong-row-digest test expects a defect even though another file with the same basename has that digest. |
+| L26 | The duplicate-assignment test expects the assignment-count diagnostic. The name guard still rejects the duplicate under this mutant. |
+| L27 | The bare-name test expects a defect for `unset`, `read`, and the other covered operations. |
+| L28 | The coverage test expects defects for exported, indented, and append forms. |
+
+7. **MINOR** [mutants_check_login_pins.py:83](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/mutants_check_login_pins.py:83), [mutants_check_login_pins.py:125](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/mutants_check_login_pins.py:125). Any nonzero test process exit is counted as a kill, including a crash or an error-only run. Count a kill only when the suite reports an assertion failure and report errors separately. For L26, assert that the duplicate is rejected and label the current mutation as removal of the assignment-count diagnostic.
+
+8. **MINOR** [test_check_login_pins.py:277](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/test_check_login_pins.py:277), [test_check_login_pins.py:358](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/test_check_login_pins.py:358). The fixture has no effective launch gate. Missing STOP tests include a re-pinned connect with a previously required row removed, an inert assignment, a shell-expanded row, and an indirect runtime write. Add negative cases for those and for an unregistered extensionless launch. Add exact-path duplicates across entry kinds in both orders.
+
+9. **MINOR** [test_check_login_pins.py:425](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/test_check_login_pins.py:425), [test_check_login_pins.py:467](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/test_check_login_pins.py:467). The real-repository tests derive counts and digests from HEAD, so ordinary re-pins are safe. The independent count misses valid entries with leading whitespace or a tab after the kind, which would fail CI. Count by the first whitespace-delimited field. The two hard-coded paths assert the current roster and will need updating if either connect is intentionally renamed or retired.
+
+### 6. List text
+
+10. **MINOR** [login-pins.txt:8](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/login-pins.txt:8), [login-pins.txt:49](/tmp/claude-1000/s/775382910948/scratchpad/lp-read1/packet/login-pins.txt:49). The header overstates omission protection, omits `FILES_SHA+=`, and leaves the scope of the ACTIVE login exception unclear. That exception applies to SUMS coverage. The `binding2/` reason also says the entry was added to satisfy coverage while its operational status remains undecided. State the exact coverage rule and the directory-wide effect of `FROZEN`, and record the approved disposition for `binding2/`.
+
+VERDICT: UNSAFE

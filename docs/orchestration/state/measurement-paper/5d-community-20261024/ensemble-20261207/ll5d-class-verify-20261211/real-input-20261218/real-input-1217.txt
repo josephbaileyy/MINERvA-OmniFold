@@ -1,0 +1,13 @@
+source ll5d-launch-run-20261217/fetch-20261217T182611Z/s.out sha256 a6a5d9a95865d1d72e819d3792e7c3c81cb9fc5fe521c06df2ee78062af597f1
+verifier verify_ll5d_class.py sha256 f3cf80f2d8646c9545a6c70334a7732ce6018039af090c14892444db0ba4f053
+rerun-check results: 8 distinct
+task 169 class toys schema ensemble-fixval/1: findings [], digest 695166dfb12b == file 695166dfb12b, mutants caught [True, True, True] -> OK
+task 169 class toys schema ensemble-fixval/1: findings [], digest 12b3dffa35d9 == file 12b3dffa35d9, mutants caught [True, True, True] -> OK
+task 169 class toys schema ensemble-fixval/1: findings [], digest 2ee6311e4dd3 == file 2ee6311e4dd3, mutants caught [True, True, True] -> OK
+task 169 class toys schema ensemble-fixval/1: findings [], digest a38313f1338d == file a38313f1338d, mutants caught [True, True, True] -> OK
+task 224 class null-roles schema ensemble-cbind/1: findings [], digest c34c7d00537e == file c34c7d00537e, mutants caught [True, True, True] -> OK
+task 224 class null-roles schema ensemble-cbind/1: findings [], digest d73034d51e8c == file d73034d51e8c, mutants caught [True, True, True] -> OK
+task 224 class null-roles schema ensemble-cbind/1: findings [], digest 44f918475258 == file 44f918475258, mutants caught [True, True, True] -> OK
+task 224 class null-roles schema ensemble-cbind/1: findings [], digest 0e42196b55a7 == file 0e42196b55a7, mutants caught [True, True, True] -> OK
+schemas ['ensemble-cbind/1', 'ensemble-fixval/1']: both LL5D checker schemas present -> OK
+RESULT: every expectation holds

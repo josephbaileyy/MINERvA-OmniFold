@@ -38,6 +38,13 @@ GIT_ENV = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "GIT_CONFIG_NOSYSTEM
 MUTANTS = [
     ("K1-gosha", C, '[ "${l%% *}" = "$GOSHA" ] || {', 'true || {'),
     ("K2-token-re", C, '[[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] ||', 'true ||'),
+    # DIR-RULING-EAV139-LOG-POT-1218: the submission log
+    ("LG1-log-not-required", C, '  [[ "$LOG" == /* ]] && [ -f "$LOG" ] && [ ! -L "$LOG" ] && [ -w "$LOG" ] \\', '  true \\'),
+    ("LG2-log-only-on-success", C, '; src=$?\n', ' || exit $?; src=0\n'),
+    ("LG3-malformed-ok", C, '  [ "$bad" = 0 ] || {', '  true || {'),
+    ("LG4-logged-twice", C, '"$LOG" && continue', '"$LOG" && false'),
+    ("LG5-step-rc-lost", C, '[ "$src" -eq 0 ] || exit "$src"', 'true || exit "$src"'),
+    ("LG6-not-logged", C, '  printf \'%s %s %s\\n\' "$id" "$s" "$nm" >> "$LOG" \\', '  true \\'),
     ("K3-lock", C, '[ -f "$LOCK" ] && /usr/bin/grep -qx "token=$TOKEN" "$LOCK" || { echo "REFUSED: no held', 'true || { echo "REFUSED: no held'),
     ("K4-snapcheck", C, '[ "${s%% *}" = "$3" ] || {', 'true || {'),
     ("K5-cert-margin", C, '[ "$left" -ge $(( WALL + 900 )) ]', '[ "$left" -ge 0 ]'),
@@ -54,7 +61,11 @@ MUTANTS = [
     ("K14-exempt-commas", C, 'EXA=${EXEMPT// /,}', 'EXA=$EXEMPT'),
     ("K15-bankv-dotdot", C, ' && [[ "$BANKV" != *..* ]] \\', ' \\'),
     ("K16-postfetch-M", C, 'WALL=1800\n          [[ "$M" =~ ^[0-9a-f]{40}$ ]] ||', 'WALL=1800\n          true ||'),
-    ("K17-fetch-pw-re", C, '[[ "$PWN" =~ ^eav139-f0-smoke-', '[[ "$PWN" =~ ^eav139-f0-[a-z]+-'),
+    ("K17-fetch-pw-re", C, '[[ "$PWN" =~ ^eav139-f0-(smoke|packsmoke|submit)-', '[[ "$PWN" =~ ^eav139-f0-[a-z]+-'),
+    ("K18-pool-free", C, '[[ "$ARG5" =~ ^(cpu|gpu)$ ]] || {', 'true || {'),
+    ("K19-params-free", C, '[[ "$ARG5" =~ ^docs/orchestration/state/[A-Za-z0-9_./+-]+:[0-9a-f]{64}$ ]] && [[ "$ARG5" != *..* ]] \\',
+     'true \\'),
+    ("K20-arg5-dropped", C, 'bash -s $M $MODE $BANKV $EXA $ARG5"', 'bash -s $M $MODE $BANKV $EXA"'),
     ("K18-postfetch-wall", C, 'exec timeout -k 150 1500 nice', 'exec timeout -k 150 15000 nice'),
     ("K19-ssh-config", C, '"$SSH" -F /dev/null -T', '"$SSH" -T'),
     ("K20-ssh-rc", C, '  return "$rc"\n}', '  return 0\n}'),
@@ -69,20 +80,58 @@ MUTANTS = [
     ("F14-pw-replaced", F, '  [ -d "$PW" ] && [ ! -L "$PW" ] && [ "$(stat -c %d:%i "$PW")" = "$PWID" ] || return 1', '  true'),
     ("K25-step-record", C, '|| { echo "STEP RECORD FAILED: could not write $x-rc.txt', '|| true || { echo "STEP RECORD FAILED: could not write $x-rc.txt'),
     # F7: the read-1 finding (both guards off): a path is walked as the parts before its first newline
-    ("F7-newline-walk", F, '  case "$rel" in *$\'\\n\'*) return 1 ;; esac\n  case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac\n  IFS=/ read -r -a parts <<< "$rel"\n  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n  [ "$cur" = "$1" ] && ',
-     '  case "/$rel/" in */../*|*/./*|*//*) return 1 ;; esac\n  IFS=/ read -r -a parts <<< "$rel"\n  for part in "${parts[@]}"; do cur=$cur/$part; [ ! -L "$cur" ] || return 1; done\n  '),
+    # F7-newline-walk (walk's newline refusal removed) is dropped as EQUIVALENT (read-4 run at d0ed0b84): since read 4
+    # every path walk is given is built from validated words (the NRE names, digit ids, members [A-Za-z0-9_.-]+, the
+    # pool, fixed names), so none can hold a newline; the MANIFEST loop refuses newline names itself. The check stays.
     ("F8-logs-dir-link", F, 'if [ -d "$PW/logs" ] && [ ! -L "$PW/logs" ]; then', 'if [ -d "$PW/logs" ]; then'),
-    ("F9-log-glob", F, 'logs=("$PW"/logs/*.out "$PW"/logs/*.log "$PW"/logs/*.txt "$PW"/logs/tee.rc)', 'logs=("$PW"/logs/*)'),
-    ("F10-member-glob", F, '"$PW"/rerun-{cpu,gpu}-"$MEMBER".json', '"$PW"/rerun-*.json'),
+    # read 4 finding 6: member artifacts from the bound SubmitLines only (a glob back in), the rows filtered, the
+    # script at its position
+    ("F9-log-glob", F, '  for m in "${BMEMS[@]}"; do logs+=("$PW/logs/member-${m%%:*}-${m#*:}.log"); done', '  logs+=("$PW"/logs/member-*.log)'),
+    ("F10-member-glob", F, '"$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv; do', '"$PW"/census.json "$PW"/census.sha256 "$PW"/job/jobs.tsv "$PW"/rerun-*-*.json; do'),
+    ("F20-status-glob", F, '  for m in "${BMEMS[@]}"; do logs+=("$PW/status/member-${m%%:*}-${m#*:}.rc"); done', '  logs+=("$PW"/status/member-*.rc)'),
+    ("F21-sacct-rows-unfiltered", F, ' && " ${BIDS[*]} " == *" $base "* ]]; then echo "$row"', ' || true ]]; then echo "$row"'),
+    ("F22-script-anywhere", F, '  [[ $sl == *" -J $name -o $PW/logs/%x_%j.out $PW/job/sbatch_f0_"* ]] || return 1\n  read -r -a w <<< "${sl#*" -J $name -o $PW/logs/%x_%j.out $PW/job/sbatch_f0_"}"',
+     '  [[ $sl == *" $PW/job/sbatch_f0_"* ]] || return 1\n  read -r -a w <<< "${sl#*" $PW/job/sbatch_f0_"}"'),
+    ("F23-member-pool-free", F, '    member.sh) [ "${#w[@]}" = 6 ] && [ "${w[5]}" = "$pool" ] || return 1', '    member.sh) [ "${#w[@]}" -ge 6 ] || return 1'),
+    ("F24-script-pw-free", F, '  [ "${w[1]}" = "$PW" ] && [[', '  [['),
+    # read 4 finding 7: the ledger's byte count
+    ("F25-ledger-bytes-unchecked", F, '  if [ -z "$js" ] || [ "$jb" != "$js" ]; then', '  if false; then'),
     ("F11-show-same", F, '  if ! same "$1" 4 5; then', '  if false; then'),
     ("F12-manifest-same", F, '      elif ! same "$PW/$rel" 4; then', '      elif false; then'),
-    ("F13-sacct-name", F, ' --name=eav139_f0s_cpu,eav139_f0s_gpu -o ', ' -o '),
+    ("F13-pair-name-unchecked", F, '        [ "${rest%%|*}" = "$name" ] && mems=', '        mems='),
+    ("F17-pair-pw-unchecked", F, ' && mems=$(bindline "$name" "${rest#*|}") && ok=1', ' && ok=1'),
+    ("F18-pair-two-rows-ok", F, '      if [ "$hit" = 1 ] && [ "$ok" = 1 ]; then', '      if [ "$ok" = 1 ]; then'),
+    ("F19-ledger-descriptors-unchecked", F, 'elif ! same "$J" 6 7; then', 'elif false; then'),
+    ("F14-jobline-form-free", F, 'if [[ $id =~ ^[0-9]+$ && $name =~ $NRE ]]; then', 'if [[ $id =~ ^[0-9]+$ ]]; then'),
+    ("F15-bad-line-still-asks", F, '  if [ -n "$bad" ] || [ -z "$jh" ]; then fail', '  if false; then fail'),
+    ("F16-jobids-not-plain", F, 'elif ! plain "$J"; then', 'elif false; then'),
     ("F2-symlink", F, '[ ! -L "$cur" ] || return 1; done', 'true; done'),
     ("F3-hardlink", F, '[ -f "$cur" ] && [ "$(stat -c %h "$cur")" = 1 ]', '[ -f "$cur" ]'),
-    ("F4-pw-re", F, '[[ $2 =~ ^eav139-f0-smoke-', '[[ $2 =~ ^eav139-f0-[a-z]+-'),
-    ("F5-sacct-ids", F, 'ids=${ids:+$ids,}$id', 'ids=$id'),
+    ("F4-pw-re", F, '[[ $2 =~ ^eav139-f0-(smoke|packsmoke|submit)-', '[[ $2 =~ ^eav139-f0-([a-z]+)-'),
+    ("F5-sacct-ids", F, '  sa=$(sacct -j "$(IFS=,; echo "${BIDS[*]}")" -P', '  sa=$(sacct -j "${BIDS[0]}" -P'),
     ("F6-no-pw-dir", F, '[ -d "$PW" ] && [ ! -L "$PW" ] || {', 'true || {'),
+    # D02 (B): the bound members' run records (DIR-RULING-F0-D02-SCOPE-1219)
+    ('F7-rr-linked-outdir-listed', F, '  if [ ! -d "$od" ] || [ -L "$od" ]; then echo "== SKIPPED ${od#$PW/}', '  if [ ! -d "$od" ]; then echo "== SKIPPED ${od#$PW/}'),
+    ('F8-rr-plain-unchecked', F, '    if ! plain "$f"; then echo "== SKIPPED ${f#$PW/}', '    if false; then echo "== SKIPPED ${f#$PW/}'),
+    ('F9-rr-64k-read', F, '  if [ "$n" -ge 65536 ]; then echo "== SKIPPED', '  if [ "$n" -gt 65536 ]; then echo "== SKIPPED'),
+    ('F10-rr-read-cap-short', F, '  b=$(set -o pipefail; head -c 65536 <&5 | base64 -w0)', '  b=$(set -o pipefail; head -c 65535 <&5 | base64 -w0)'),
+    ('F11-rr-bytes-uncounted', F, '  RRN=$((RRN + 1)); RRB=$((RRB + n))', '  RRN=$((RRN + 1))'),
+    ('F12-rr-json-not-read', F, '  for f in "$od"/RUN-* ${uok:+"$ud"/RUN-*}; do', '  for f in "$od"/RUN-*; do'),
+    ('F13-rr-absent-outdir-skipped', F, '  { [ -e "$od" ] || [ -L "$od" ]; } || continue', '  true || continue'),
+    # rev 2 (read 1, findings 11-14): each fix reverted
+    ('F26-rr-union-checked-after-glob', F, '(not a plain directory; nothing under it listed)"; uok=\n', '(not a plain directory; nothing under it listed)"\n'),
+    ('F27-rr-count-queued', F, 'for f in "${RRS[@]}"; do showrr "$f"; done\n', 'for f in "${RRS[@]}"; do showrr "$f"; done; RRN=${#RRS[@]}\n'),
+    ('F28-rr-name-grammar-off', F, '    if [[ ! $b =~ $rx ]]; then', '    if false; then'),
+    ('F29-rr-summary-before-records', F, 'for f in "${RRS[@]}"; do showrr "$f"; done\necho "== RUN RECORDS v2 ', 'echo "== RUN RECORDS v2 '),
+    ('F30-manifest-tab-name-listed', F, "    case \"$rel\" in *$'\\t'*) echo \"FETCH-ERROR a file name holds a tab (not read)\"; lrc=3; continue ;; esac", '    true'),
+    # the delta read of 2189f870 (findings 12-13): each fix reverted
+    ('F31-rr-read-status-base64s', F, '  b=$(set -o pipefail; head -c 65536 <&5 | base64 -w0)', '  b=$(head -c 65536 <&5 | base64 -w0)'),
+    ('F32-rr-emission-unchecked', F, '  { echo "== FILE ${1#$PW/} sha256=$h bytes=$n" && (set -o pipefail; printf %s "$b" | base64 -d) && echo; } \\\n    || { fail "print $1 (the section may be partial; not counted)"; return 1; }', '  echo "== FILE ${1#$PW/} sha256=$h bytes=$n"; printf %s "$b" | base64 -d; echo'),
+    ('F33-rr-odd-name-silent', F, '      if [[ $b =~ ^RUN-[A-Za-z0-9_.-]+$ ]]; then echo "== SKIPPED ${f#$PW/} (a RUN- name not of the run-record form; not read here, listed in the MANIFEST)"', '      if [[ $b =~ ^RUN-[A-Za-z0-9_.-]+$ ]]; then :'),
 ]
+
+
+GATE = os.path.join(os.path.dirname(os.path.relpath(LAUNCH, REPO)), "gates", "f0_preverdict.py")
 
 
 def bound_files():
@@ -97,7 +146,7 @@ def copy_dir(git=True):
     base = os.path.realpath(tempfile.mkdtemp(prefix="f0cm-", dir=os.environ.get("TMPDIR")))
     d = os.path.join(base, REL)
     shutil.copytree(LAUNCH, d, ignore=shutil.ignore_patterns("__pycache__"))
-    for f in bound_files():
+    for f in bound_files() + [GATE]:   # GATE: test_f0_connect imports its RUNREC (the line fetch_f0.sh prints)
         os.makedirs(os.path.dirname(os.path.join(base, f)), exist_ok=True)
         shutil.copy2(os.path.join(REPO, f), os.path.join(base, f))
     fp = os.path.join("docs", "orchestration", "fleet-power")

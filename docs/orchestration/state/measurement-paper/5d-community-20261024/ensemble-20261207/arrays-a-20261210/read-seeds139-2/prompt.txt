@@ -1,0 +1,40 @@
+READ-ONLY: never create, edit or delete any file anywhere. You may run read-only commands (cat, grep, sed, diff,
+sha256sum, python3 -B on packet files that only read) inside this directory only. Write your whole report as your
+final message.
+
+You are the adversarial second reader (round 2, HIGH) of a Perlmutter array launch package's NEW class, seeds139:
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/ (head
+988d773d, PR #2299). Round 1 (read-seeds139-1/report.txt, at 245754e3) found it NOT GO-READY: 2 BLOCKER, 4 MAJOR,
+2 MINOR. The lane's dispositions are in read-seeds139-1/response.txt. DELTA-245754e3-to-988d773d.diff is the whole
+fix (without the regenerated scripts-vs-ll5d.diff and the two connect-vs-arrays-a.diff files). The package at
+988d773d is in this directory (git archive, the same file set as round 1), with ensemble_data.py, ensemble_common.py,
+fixval/ens_data_fix.py and fixval/fixval_core.py. Some lines are replaced by `[line omitted: <description>]`
+(OMISSIONS.txt: file:line, description, sha256 of the original); if a finding depends on one, say so.
+
+seeds139 is PENDING: its table is NOT built. It will be built later from a COMMITTED read-only fetch of the seeds135
+production PW (the `seeds` class: 80 members in 5 main elements of 16, 5 repeat elements, DEF 135, every member a
+KI-113 fix validation at producer a4fde1d9). The director's rulings: an incomplete seeds135 PW is a STOP, never a
+re-run; tier3-design reads the seeds135 verdict before seeds139 cites it.
+
+Check, with file:line evidence:
+1. Is each round-1 finding really closed by the fix? For each of 1-8, say CLOSED or NOT CLOSED, and why. Pay most
+   attention to check_packing_arrays_a.seeds_class_gate / fetch_complete / member_chain (one gate, used by the
+   generator AND re-run by the driver on the committed fetch).
+2. The gate itself: can a partial, mixed or forged fetch pass it (a missing or extra element or member, a member
+   under the wrong element, a repeat without both bitwise comparisons or on the same node or job, a record of
+   another class, table, deploy, plan or preflight, a debug PW, a truncated fetch, a fetch whose manifest omits a
+   block, a JSON with repeated keys)? Does the driver's re-run use exactly the bytes the table pins (fetch sha256,
+   PW, plan, seeds table, producer, fix sha, argv pins)? Anything read from a log tail?
+3. The new exact-cmd check in check_seeds139: does it pin every argument a member's wrapper reads (argv path, dtype,
+   table, out, roots, definition, reference-free, manifests, validation, roster, input roots, producer)? Can a
+   coherently replaced table still pass?
+4. The generator's deploy checks (plan sha256 and members_per_task, the seeds table at the deploy), the wrapper
+   digests read at the deploy, and the 11-file producer rehash: are they sound and fail-closed?
+5. KNOWN_ISSUES row 155 (setA_validation's copies of findings 4 and 6): is it accurate, and is deferring it safe
+   while setA139 stays PENDING?
+6. New regressions the fix introduced anywhere in the delta: another class's behaviour changed (setA, setA139,
+   seeds, universes, cresp, laterals139, periods139), a fetch_arrays_a.sh change that alters another class's dumps,
+   a test that asserts a message but not its own check, a mutant you expect to SURVIVE, and why.
+
+Report: a verdict (GO-READY / NOT GO-READY), then findings as BLOCKER / MAJOR / MINOR / NIT, each with file:line and
+a concrete failure scenario. Say what you checked and found sound.

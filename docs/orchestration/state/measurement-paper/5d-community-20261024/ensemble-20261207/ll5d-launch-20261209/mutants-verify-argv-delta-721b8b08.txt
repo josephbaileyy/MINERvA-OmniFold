@@ -1,0 +1,12 @@
+# mutants_verify.py at 721b8b0883517c5d0b639175827e0d48b6a44078 on a git-archive copy (fleet slot 1, ops GO 02:20:21Z), nice 19, BLAS 1, private TMPDIR
+# command: python3 -B mutants_verify.py <copy dir> A-fixv-from-plan-copy A-code-first-unbound A-code-pre-unbound A-extra-attempts-ok A-sup-main-preflight
+# end 2026-12-19T02:25:32Z rc 0
+BASELINE PASS
+KILLED A-code-first-unbound: FAIL: test_set_new_argv_is_rederived_only_by_the_code_that_ran (__main__.Verify.test_set_new_argv_is_rederived_only_by_the_code_that_ran) [first/launch-run.json names another run_ll5d_launch.py]
+KILLED A-code-pre-unbound: FAIL: test_set_new_argv_is_rederived_only_by_the_code_that_ran (__main__.Verify.test_set_new_argv_is_rederived_only_by_the_code_that_ran) [preflight/preflight.json names another run_ll5d_launch.py]
+KILLED A-fixv-from-plan-copy: ERROR: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+KILLED A-extra-attempts-ok: FAIL: test_set_new_attempts_are_exactly_the_records_members (__main__.Verify.test_set_new_attempts_are_exactly_the_records_members)
+KILLED A-sup-main-preflight: FAIL: test_a_set_new_supplement_is_argv_checked_against_its_own_pw (__main__.Verify.test_a_set_new_supplement_is_argv_checked_against_its_own_pw)
+killed 5 of 5
+# A-fixv-from-plan-copy (reverts read 1 BLOCKER 1), the stale-copy RED subtest run alone under it on the copy (restored after, cmp == the head's file):
+FAIL: test_set_new_needs_the_first_records_census_and_the_plans_fix_validation (__main__.Verify.test_set_new_needs_the_first_records_census_and_the_plans_fix_validation) [rows built from the plan's stale embedded copy, not the preflight's effective gate]

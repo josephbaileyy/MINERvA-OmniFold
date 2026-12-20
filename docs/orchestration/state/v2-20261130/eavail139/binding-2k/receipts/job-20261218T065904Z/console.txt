@@ -1,0 +1,9 @@
+local gates passed: 2k prep job, 11 pinned files at their shas, M 772b145ac41d0815d76d0838e0d8c14e83942258, ack ACK-COV2D-2KJOB2-20261218T065448Z, GO DIR-GO-2K-PREP-JOB2-20261218
+power: fleet omni-fleet
+cert: 70603 s left
+fence clear at 06:59:15Z
+pscratch used 89.2%; after the P job (+2448448292 bytes and one display unit): 89.3%
+m3246_g GPU: allocated 180000.0, charged 168280.2, remaining 11719.8 node-h; this job holds 0.33 (limit x 1 node(s)); at most half
+submitted job 63405915
+registered row: 63405915|eav139_pvl139|PENDING
+eav139_pvl139 submit OK: 2026-12-18T06:59:05Z to 2026-12-18T07:01:49Z

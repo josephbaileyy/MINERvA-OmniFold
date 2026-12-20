@@ -4,9 +4,9 @@
 #   PW name: ensemble-debug-arraysa-<class>-<UTC> (a smoke) or ensemble-arraysa-<class>-<UTC> (a submit), under PS.
 # Printed: sacct of the jobs named in PW/*.jobid (a partial submit is reported as such); the job and login logs;
 # ENS-DEBUG-PW.json and every pass's JSON record (debug/, preflight/, first/, main/task-*/, repeat/task-*/:
-# debug-run.json, preflight.json, arrays-run.json; for a setA production PW also each main member's ensemble_data.done,
-# SHA256SUMS and run.json) and the table step's logs (debug/, first/ logs-table/); the tail of each member's
-# stdout and stderr in a debug PW, and in a production PW only for members whose record row is not PASS; then a
+# debug-run.json, preflight.json, arrays-run.json; for a setA or seeds production PW also each main member's
+# ensemble_data.done, SHA256SUMS and run.json) and the table step's logs (debug/, first/ logs-table/); the tail of each
+# member's stdout and stderr in a debug PW, and in a production PW only for members whose record row is not PASS; then a
 # MANIFEST of every file except the deploy: sha256 for files under 64 MiB, size only above (labelled). Not under set -u.
 # Content is printed only from a PLAIN file (#1916 read 1, MAJOR 7): every component below PW a real directory or
 # file (no symlink), one hard link, not under deploy/, not an .npz; anything else is listed as SKIPPED, never read.
@@ -14,7 +14,7 @@
 PS=/pscratch/sd/j/josephrb
 PYL=/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3
 [ "$1" = fetch ] && [ "$#" -eq 2 ] || { echo "STOP usage: fetch <PW name>"; exit 2; }
-[[ $2 =~ ^ensemble-(debug-)?arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name: $2"; exit 2; }
+[[ $2 =~ ^ensemble-(debug-)?arraysa-(universes|seeds|universes139|cresp135|setA|cresp139|setA139|laterals139|periods139|seeds139)-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "STOP not an arrays-a PW name: $2"; exit 2; }
 PW=$PS/$2
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ) PW=$PW"
@@ -47,10 +47,14 @@ show() {   # each command's status checked before the header is printed (read 2,
   s=$(stat -c %s "$1") && [[ $s =~ ^[0-9]+$ ]] || { fail "stat $1"; return; }
   echo "== FILE ${1#$PW/} sha256=$h bytes=$s"; cat "$1" || fail "cat $1"; echo
 }
-# a setA production PW (the fix validation that setA139 cites; DIR-RULING-SETA139-SCOPE-20261215): its member's done
-# marker, SHA256SUMS and run.json too, which make_arrays_a_tables.setA_validation reads from the committed fetch
+# a setA production PW (the fix validation that setA139 cites; DIR-RULING-SETA139-SCOPE-20261215) or a seeds one (the fix
+# validation seeds139 cites; DIR-RULING-SEEDS135-FETCH-B-1218): its members' done markers, SHA256SUMS and run.json too,
+# which make_arrays_a_tables.setA_validation / seeds_validation read from the committed fetch
 mrec=()
-[[ $2 =~ ^ensemble-arraysa-setA-[0-9]{8}T[0-9]{6}Z$ ]] && mrec=("$PW"/main/task-*/*/ensemble_data.done "$PW"/main/task-*/*/SHA256SUMS "$PW"/main/task-*/*/run.json)
+[[ $2 =~ ^ensemble-arraysa-(setA|seeds)-[0-9]{8}T[0-9]{6}Z$ ]] && mrec=("$PW"/main/task-*/*/ensemble_data.done "$PW"/main/task-*/*/SHA256SUMS "$PW"/main/task-*/*/run.json)
+# a production-named PW that carries the debug marker is a debug PW to the job script: no member records (read 1 of the
+# seeds139 package, MINOR 7)
+[ -e "$PW/ENS-DEBUG-PW.json" ] || [ -L "$PW/ENS-DEBUG-PW.json" ] && mrec=()
 for f in "$PW"/logs/*.out "$PW"/logs/*.log "$PW"/ENS-DEBUG-PW.json \
          "$PW"/debug/*.json "$PW"/preflight/*.json "$PW"/first/*.json \
          "$PW"/main/task-*/*.json "$PW"/repeat/task-*/*.json "${mrec[@]}" \

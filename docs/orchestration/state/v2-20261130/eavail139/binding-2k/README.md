@@ -58,6 +58,19 @@ the parent must be at its pin.
   The job exits 3 unless the reference and every vertex carry exactly one E_avail pion mass in their own label,
   0.13957, and the config's sha256. The label is read exactly as `binding-f0-ratios/f0_ratio139.read_prediction`
   reads it.
+  - **The provenance route (DIR-RULING-2K-CDEF-PROVENANCE-1218, 2026-12-18).** Job 63390091 FAILED 3:0 here because order
+    3's flux-fixed GiBUU product has no `definitions` in its meta (`gen5d_flux_supplement.py` cmd_gibuu; KI-153). A
+    product whose meta has NO `definitions` key now passes only if ALL hold: its meta is schema
+    `gen5d-fluxfix-gibuu/v1`; it names `pre_fix_product` {canonical absolute path, 64-hex sha256}; that path is in the
+    product's own root's `gen5d/`, a regular file with no link in its path; it is opened once (no follow, no block), the
+    opened file must be the one checked (fstat dev/ino == lstat), unchanged while read and still at the path after (same
+    dev/ino, size, mtime and ctime at the last lstat); those
+    bytes re-hash to the sha256 and are parsed as `read_prediction` parses a prediction (a parity test checks this), and
+    the pre-fix's own label must name exactly one mass, 0.13957. Anything else, including any exception, exits 3. A
+    `definitions` of the product's own (null, empty, malformed, 135, two masses, or not an object) is never rerouted. Each
+    routed slot prints its pre-fix path and sha256 on stdout (job.out). Reads r1-r3 (codex-school HIGH, `reads/cdef-r1/`
+    to `reads/cdef-r3/`) found the null, pipe/symlink, lstat-to-open swap and in-place rewrite routes and the rest; all
+    blocking ones are fixed and tested; r3's MAJOR and MINOR are deferred in KI-153 items (3)-(4).
 - **E5:** both steps read `--config "$CFG"`.
 - **E6: ratios only** (DIR-RULING-2K-RATIOS-ONLY-20261214). On the 5D npz, `pvl_cells.py:66-71` refuses unless the
   support rule gives exactly s5p's 39 EW and s5c's 109 J cells. Those sets were made at 135, and no 139 record tests
@@ -105,6 +118,18 @@ The 135 config and the PV ladder's code are untouched.
   happens before any config line, C-DEF or inventory. The test skips on a host that has the hook.
 - **C-DEF:** all-139 passes; a 135 vertex, an unlabeled prediction, a sha256 mismatch and a non-139 config each
   refuse with exit 3.
+- **C-DEF provenance route (CDefProvenance):** the route passes and is logged once, on stdout. Each of these refuses with
+  exit 3: pre_fix_product missing or malformed (a relative path to a real file, an uppercase or null digest), a sha
+  mismatch, an absent pre-fix file, a pre-fix outside the product's root `gen5d/` (including `/proc/self/fd`), a symlink,
+  a FIFO (under an alarm: it must never block), a linked directory in the path, a non-canonical path, a swap between
+  lstat and open, a replacement or an in-place rewrite during the read, a pre-fix label with 0.135, two masses, empty, null or absent, another
+  schema, any `definitions` of the product's own, a non-object `definitions` (also in a pre-fix), a non-finite,
+  misshapen or non-positive-shape product, and an inf shape or a bad ZIP CRC (no exception escapes exit 3). A relative
+  slot path finds its root, and the bytes parser agrees with `read_prediction` label by label.
+- **Real inputs (RealInputs, the L01 pre-flight):** C-DEF's label rule runs on the COMMITTED order 3 r11 metas for all
+  four slots of the committed config-139. Each slot is found through config-139's own receipt record. Three pass by
+  their own label and GiBUU by provenance, and the pre-fix sha256 is checked against order 3's receipt. End to end,
+  `main` runs on the real metas, with only the paths and digests that need NERSC's bytes rewritten.
 
 ## Stage 2: the prep job's connect, derived (`make_connect_2k.py`)
 
@@ -171,10 +196,12 @@ independently, from the launcher's python targets and their import closure.
 - **The products' format.** At 135, `pvl_ratios.load_gen5d` read the same four files that `gen5d_flux_supplement`
   wrote under `s5p-20260926/gen5d_fluxfix/` (`nd-unfolding/pv-ladder/config.json`). Order 3 rebuilds them under
   the same names with the same code (`eav139_order3_build.py:230-231`).
+  At rev 11, GiBUU's `.meta.json` `pz.after_over_before` is NaN in pz bins 14-15 (0/0: GiBUU has no events above
+  20 GeV/c). It is diagnostic only, and no product or config input reads it (KI-148).
 
 ### Tests (`test_connect_2k.py`, output in `tests-connect.txt`)
 
-57 tests, fleet only. They run the REAL generated connect from a sparse clone with a bare local origin, a throwaway CA
+63 tests (2026-12-18), fleet only. They run the REAL generated connect from a sparse clone with a bare local origin, a throwaway CA
 cert, and a stub `ssh` that hashes the clone's files and a local mirror of the job root. The fetch's remote listing,
 and its remote tar (unless a case supplies a canned tar), run FOR REAL on that mirror: the stub executes the connect's
 own remote command with the job root rewritten. No run may exec pmset, ioreg or caffeinate.
@@ -187,6 +214,10 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
   - `--check` refuses CRLF, a symlink and a missing exec bit;
   - `render()` calls the config check, which refuses an untracked receipt, a drifted config and a receipt outside the
     checkout.
+  - KNOWN_ISSUES 153 item (5): once config-139.json is committed, setUpModule renders the connect from the clone's
+    generator and commits it into the clone when it differs from the committed connect, so a `connect` mutant reaches
+    its named test. The baseline asserts that nothing was re-rendered (`test_the_clone_connect_was_not_rerendered`);
+    the repo file's own drift stays with `test_committed_connect_is_the_derivation`.
 - **Submit:** usage and check-only make no call; the good submit's exact `sbatch` argv, its `--test-only` stdin
   equal to the launcher, and its log row; call order; the canonical and purge lists equal the inputs `pvl_ratios.py`
   reads (no bkg, no root); an existing root refuses before any submit; canonical, purge-margin, remote-digest, fence
@@ -214,7 +245,8 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
 - `config-139.json` (after order 3's FETCH): `make_pvl_config139.py --receipt <the committed receipt> --out`, then
   `make_connect_2k.py --out eav139_2k_prep_connect.sh`, both committed, the harness re-run (its committed-connect
   check then runs instead of skipping).
-- The mutant run (`mutants_2k.py`: 81 named-target mutants, BASELINE first) in an ops slot, and its receipt.
+- The mutant run (`mutants_2k.py`: 81 named-target mutants then, 119 since 2026-12-18; BASELINE first) in an ops slot,
+  and its receipt.
   - **Full run at `3184767c`** (`receipts/mutants-3184767c/`; driver `run.sh.txt`, sha256 `5e3b76e8…`): START
     2026-12-14T22:43:19Z, END 2026-12-15T00:04:25Z, rc 1; baselines binding 21 OK and connect 57 OK; **79/81 killed**,
     clone clean after. The two that were not:
@@ -227,12 +259,29 @@ own remote command with the job root rewritten. No run may exec pmset, ioreg or 
     `timeout -k 30 1200`): HEAD/clean check; a BASELINE-ONLY pass (binding 21 OK, connect 57 OK); the skip census
     (clone vs live direct runs, both quote forms: binding 0 skips; connect 1, `config-139.json not committed yet`;
     0 power-predicate skips); then `--names CONFIG_UNTRACKED_OK,LISTING_FILES_ONLY`: **2/2 killed**, clone clean
-    after. START 2026-12-15T01:30:56Z, END 01:39:32Z, rc 0. So all 81 mutants now in the list are killed (79 at
+    after. START 2026-12-15T01:30:56Z, END 01:39:32Z, rc 0. So all 81 mutants then in the list were killed (79 at
     `3184767c`, these 2 at `31cfbbff`), and `CONFIG_STAGED_OK` is listed as equivalent.
-  - The run is taken in the FIXTURE state, before config-139.json is committed: only then does the harness generate the connect
-  from the (mutated) generator. Once the real config and connect are committed, `test_committed_connect_is_the_derivation`
-  ties the committed connect to the unmutated generator byte for byte, and `test_no_config_refuses` skips, so the
-  runner's BASELINE refuses that state by design (read 2).
+  - These two runs were taken in the FIXTURE state, before config-139.json was committed. That superseded rule (read 2)
+    held because only then did the harness generate the connect from the (mutated) generator. Since KNOWN_ISSUES 153
+    item (5) (2026-12-18), setUpModule also renders and commits the clone's generator output in the committed-config
+    state. So the run now takes the real state (allowed skip `test_no_config_refuses`), and a `connect` mutant reaches
+    its named test.
+  - **KI-153 (5) full run, 119 mutants** (connect 75, cdef 24, prep_sh 12, config 4, prep 4), in the committed-config
+    state: **119/119 killed, 0 SURVIVED, 0 INVALID**. Baselines binding 56 OK, connect 63 OK.
+    - `receipts/mutants-ki153-35c5ded9/`: runs 1+2 at `35c5ded9`, runner `5139a92e`. 118 killed, plus 1 INVALID
+      (DERIVE_DROPS_A_KEPT_LINE) and a spot check. Run 1 hit its 12600 s timeout after 40 mutants; run 2 took the other 79.
+      Measured: ~4.1 min per connect mutant with slot 2 idle, ~6.3 with it busy.
+    - `receipts/mutants-ki153-4e027d69/`: that mutant **killed** at `4e027d69`, runner `8150acbc`. Run 3 at `7d46b8c5`
+      stopped at its own self-check on a bad case; its output is kept there.
+    - PRE_HASH_OFF and INPUT_ROWS_TWO_PINS_OK, which SURVIVED at `86dc767d`, are killed.
+  - **The runner's BROKEN rule (since `4e027d69`, director fix (a)).** A broken-class line (NameError, ImportError,
+    SyntaxError, IndentationError…) marks a mutant INVALID only when that line's traceback has, as its nearest frame,
+    either the mutated file itself or no file at all (fail closed).
+    - A self-check runs before the baselines and stops the run (rc 3) on any mismatch. It uses real python runs:
+      make_connect_2k.py broken in its own code (an indent at line 1; an undefined name) must be INVALID, and an
+      embedded-python error in `"<string>"` with the named test FAILing must be killed.
+    - **Limit:** an error inside the rendered connect's embedded python no longer marks a mutant INVALID. A kill there
+      rests on the named test's assertion alone (FAIL, not ERROR).
 - The director's condition, ONE full independent read of stages 1 and 2. Read 1 (codex-school2, gpt-6.2-sol, high,
   2026-12-14) said NOT GO-READY. Read 2 (the same account, model and effort; scoped; the LAST read) said NOT GO-READY.
   Both sets of dispositions are below. Both read records are under `reads/`.

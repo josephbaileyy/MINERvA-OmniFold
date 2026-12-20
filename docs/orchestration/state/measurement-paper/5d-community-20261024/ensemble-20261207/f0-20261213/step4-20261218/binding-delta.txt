@@ -1,0 +1,10 @@
+== F0 step-4 PARAMS (eav139 2026-12-18, DIR-RULING-F0-FETCH-REGEX-1218; lane/eav139-f0-fetchbind-20261218 over main fa7b1b32)
+arrays-a-20261210/binding_delta.py <root> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/step4-20261218 (the variant leaving out exactly this dir), against the constant 524 0bc7adac:
+without 524 0bc7adac7ee13ec54e0fa8410951447b55daa7bd45f5852fc5e574f2c7ce0f09
+with    525 6cb288f24eb06dd635aea58557bd0062a88cb8e00c3b729fa05c3e3153e37bf3
+constant 524 0bc7adac7ee13ec54e0fa8410951447b55daa7bd45f5852fc5e574f2c7ce0f09
+added 1 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/step4-20261218/packsmoke-verdict.json  5d9ab19d  OK
+mismatches 0
+arrays-a-20261210/binding_power.py <root> docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/f0-20261213/step4-20261218 (every 64-hex pin in the dir flipped in memory):
+rc=1 pinned_tracked=1 mismatch_from_package=1 missed=0 extra=0 mismatch_from_elsewhere=0

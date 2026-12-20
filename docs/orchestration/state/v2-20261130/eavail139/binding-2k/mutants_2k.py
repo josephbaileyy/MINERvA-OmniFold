@@ -6,12 +6,16 @@ of the launcher's E6-E8 and of the order 3 receipt checks behind config-139.json
 
 Each run makes ONE `git clone --shared` of this checkout's HEAD into a temporary directory, sparse to the paths the
 tests read (the source tree is never written; a test that needs a missing file fails the control). Each mutant is
-applied to that clone's copy of its file (the connect harness generates its connect from that file, so a mutated block
-reaches the connect under test), the named test's CLASS runs there through a unittest result class that records every
-test's outcome, and the file is restored. A mutant counts as killed only if:
+applied to that clone's copy of its file (the connect harness generates its connect from that file in both
+config-139.json states: its setUpModule commits the render whenever it differs from the committed connect, KNOWN_ISSUES
+153 item (5). So a mutated block reaches the connect under test), the named test's CLASS runs there through a
+unittest result class that records every test's outcome, and the file is restored. A mutant counts as killed only if:
 - its anchor occurs exactly once in its target file (and the mutated .py file compiles);
 - its NAMED test reports FAIL (an assertion), not merely some test;
-- no test reports ERROR and no line starts with a broken-class name.
+- no test reports ERROR and no line starts with a broken-class name whose traceback's nearest frame is the mutated
+  file itself or names no file (KNOWN_ISSUES 153 item (5): the rendered connect's embedded python, File "<string>",
+  is the connect under test, and its errors are behaviour a test asserts on). A self-check before the baselines
+  proves the narrowed rule on real python errors: make_connect_2k.py broken in its own code stays INVALID.
 The BASELINE (the unmutated clone) must pass every test of each test file first; the one allowed SKIP is the
 committed-connect check while config-139.json is not committed.
 
@@ -37,11 +41,19 @@ SPARSE = [f"{E}/", "docs/orchestration/state/measurement-paper/5d-community-2026
           "docs/orchestration/fleet-power/", "docs/orchestration/fleet-hosts.txt"]
 BROKEN = re.compile(r"^(NameError|UnboundLocalError|ImportError|ModuleNotFoundError|SyntaxError|IndentationError)\b",
                     re.M)
+FRAME = re.compile(r'File "([^"]+)", line \d+')
 TARGETS = {"connect": ("make_connect_2k.py", "test_connect_2k.py"),
            "prep": ("make_prep139.py", "test_binding_2k.py"),
            "prep_sh": ("sbatch_pvl_prep139.sh", "test_binding_2k.py"),
-           "config": ("make_pvl_config139.py", "test_binding_2k.py")}
-ALLOWED_SKIPS = {"test_committed_connect_is_the_derivation"}     # until config-139.json is committed
+           "config": ("make_pvl_config139.py", "test_binding_2k.py"),
+           "cdef": ("check_def139_inputs.py", "test_binding_2k.py")}
+# The one allowed SKIP follows config-139.json's state: before it is committed, the committed-connect check skips;
+# once it is committed (#2250), test_no_config_refuses skips (test_connect_2k.py:374-376). Slot run 2026-12-18 01:10Z
+# refused its baseline on the stale pre-config set.
+def allowed_skips(cdir):
+    """Read from the CLONE under test (read r2: the invoking worktree may differ from HEAD)."""
+    return ({"test_no_config_refuses"} if (cdir / "config-139.json").is_file()
+            else {"test_committed_connect_is_the_derivation"})
 WRAPPER = r"""
 import json, sys, unittest
 sys.path.insert(0, ".")
@@ -211,6 +223,55 @@ M = [
     ("config", "RECEIPT_NESTED_SLOT", "gen5d_fluxfix/[^/]+\\.npz$", "gen5d_fluxfix/.+\\.npz$",
      "test_nested_products_are_not_slots"),
     ("config", "RECEIPT_ANY_SUBTREE", "/(gen5d|gen5d_fluxfix)/(.+)$", "/([^/]+)/(.+)$", "test_receipt_refusals"),
+    # --- C-DEF's provenance route (DIR-RULING-2K-CDEF-PROVENANCE-1218): each condition, the route's log, the pre-flight
+    ("cdef", "CDEF_ANY_SCHEMA", '    if meta.get("schema") != FLUXFIX_SCHEMA:', "    if False:",
+     "test_other_schema_has_no_route"),
+    ("cdef", "CDEF_PF_CHECK_OFF", "    if not (isinstance(pf, dict)", "    if False and (isinstance(pf, dict)",
+     "test_pre_fix_product_missing"),
+    ("cdef", "CDEF_PF_RELATIVE_OK", ' and pf["path"].startswith("/")', "", "test_pre_fix_product_malformed"),
+    ("cdef", "CDEF_PF_ANY_SHA_TEXT", 're.fullmatch(r"[0-9a-f]{64}", pf["sha256"])', 'pf["sha256"]',
+     "test_pre_fix_product_malformed"),
+    ("cdef", "CDEF_NO_REHASH", '    if digest_pre != pf["sha256"]:', "    if False:", "test_sha_mismatch"),
+    ("cdef", "CDEF_PRE_MASS_UNREAD", '"mass_text": pre["mass_text"],', '"mass_text": WANT,', "test_pre_fix_label_135"),
+    ("cdef", "CDEF_NULL_LABEL_REROUTED", '    return "definitions" not in meta',
+     '    return "definitions" not in meta or (isinstance(meta["definitions"], dict) '
+     'and meta["definitions"].get("eavail") is None)',
+     "test_an_own_label_is_never_rerouted"),
+    ("cdef", "CDEF_NONOBJECT_DEFS_OK", "            if not unlabeled(meta) and not isinstance(meta[\"definitions\"], dict):",
+     "            if False:", "test_a_non_object_definitions_on_a_labelled_slot_refuses_3"),
+    ("cdef", "CDEF_ANY_ERROR_ESCAPES", "    except Exception as e:   # noqa: BLE001  every failure is exit 3",
+     "    except (f0_ratio139.Stop, OSError) as e:   # noqa: BLE001  every failure is exit 3",
+     "test_malformed_npz_never_escapes"),
+    ("cdef", "CDEF_PRE_DEFS_NONOBJECT_OK", "    if d is not None and not isinstance(d, dict):", "    if False:",
+     "test_a_pre_fix_with_non_object_definitions_refuses_3"),
+    ("cdef", "CDEF_OPENED_NOT_CHECKED", " or (fst.st_dev, fst.st_ino) != (st.st_dev, st.st_ino):", ":",
+     "test_a_swap_between_lstat_and_open_is_refused"),
+    ("cdef", "CDEF_REPLACED_AFTER_OK", "    if (after.st_dev, after.st_ino) != (st.st_dev, st.st_ino):", "    if False:",
+     "test_a_replacement_during_the_read_is_refused"),
+    ("cdef", "CDEF_INPLACE_AFTER_OK",
+     "    if (after.st_size, after.st_mtime_ns, after.st_ctime_ns) != (fst.st_size, fst.st_mtime_ns, fst.st_ctime_ns):",
+     "    if False:", "test_an_in_place_rewrite_during_the_read_is_refused"),
+    ("cdef", "CDEF_PF_NONCANONICAL_OK", '            and os.path.normpath(pf["path"]) == pf["path"]\n', "",
+     "test_a_non_canonical_pre_fix_path_is_refused_by_name"),
+    ("cdef", "CDEF_PRODUCT_ROOT_NOT_ABS", "    root = Path(os.path.abspath(path)).parent.parent", "    root = path.parent.parent",
+     "test_a_relative_slot_path_finds_its_root"),
+    ("cdef", "CDEF_PF_ANY_ROOT", '    if p.parent.name != "gen5d" or p.parent.parent != root:', "    if False:",
+     "test_pre_fix_outside_the_products_root"),
+    ("cdef", "CDEF_PF_LINK_OR_PIPE_OK", "    if not stat.S_ISREG(st.st_mode):", "    if False:",
+     "test_pre_fix_fifo_is_refused_without_hanging"),
+    ("cdef", "CDEF_PF_LINKED_DIR_OK", "    if real != pre:", "    if False:",
+     "test_a_linked_directory_in_the_pre_fix_path_is_refused"),
+    ("cdef", "CDEF_ROUTE_NONPOS_SHAPE_OK", " or any(n <= 0 for n in shape)", "", "test_a_broken_product_is_refused_on_the_route"),
+    ("cdef", "CDEF_ROUTE_NOT_LOGGED", "{pred['sha256']}{pred['via']}\")", "{pred['sha256']}\")",
+     "test_the_provenance_route_passes_and_is_logged"),
+    ("cdef", "CDEF_ROUTE_NO_FINITE", "    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(w2)) and np.all(w2 >= 0)):",
+     "    if False:", "test_a_broken_product_is_refused_on_the_route"),
+    ("cdef", "CDEF_ROUTE_NO_SIZE", "            or x.size != math.prod(shape) or w2.size != x.size:", "            or False:",
+     "test_a_broken_product_is_refused_on_the_route"),
+    ("cdef", "CDEF_ALWAYS_PROVENANCE", "            pred = (by_provenance(name, path) if unlabeled(meta)",
+     "            pred = (by_provenance(name, path) if True", "test_all_139_passes"),
+    ("cdef", "CDEF_SCHEMA_NOT_ORDER3S", 'FLUXFIX_SCHEMA = "gen5d-fluxfix-gibuu/v1"', 'FLUXFIX_SCHEMA = "gen5d-fluxfix-gibuu/v2"',
+     "test_four_slots_each_pass_by_label_or_by_provenance"),
     # --- the launcher: E6 ratios only, E7 activation, E8 status, --check
     ("prep", "E6_OFF_IN_THE_DERIVATION", '"    for step in ratios; do   # ratios only',
      '"    for step in cells ratios; do   # ratios only', "test_committed_launcher_is_the_derivation"),
@@ -218,7 +279,25 @@ M = [
     ("prep_sh", "E7_ACTIVATION_STATUS_IGNORED",
      '2>&1 || { echo "[pvl] refusing: conda activation of $ENV_PREFIX failed" >&2; exit 2; }', "2>&1 || true",
      "test_a_failed_activation_is_refused"),
-    ("prep_sh", "E8_FAILED_STATUS_CLEAN", "(E8: counted as dirty)\" >&2; dirty=1", "(E8: counted as dirty)\" >&2; dirty=0",
+    # --- KI 129 (2026-12-16): read 2's launcher residuals closed
+    ("prep_sh", "E7_PREFIX_RC_IGNORED",
+     """&& pfx=$(python -I -c 'import sys; print(sys.prefix)' 2>&1) && [ "$pfx" = "$ENV_PREFIX" ]""",
+     """&& [ "$(python -I -c 'import sys; print(sys.prefix)' 2>&1)" = "$ENV_PREFIX" ]""",
+     "test_a_prefix_probe_that_prints_the_prefix_and_fails_is_refused"),
+    ("prep_sh", "E10_SUBSTRING", r"[[ $pyv =~ ^Python\ 3\.11\.[0-9]+$ ]]", "[[ $pyv == *3.11* ]]", "test_the_version_must_be_exactly_3_11"),
+    ("prep_sh", "E10_RC_IGNORED", "pyv=$(python -V 2>&1) && [[", "pyv=$(python -V 2>&1); [[", "test_the_version_must_be_exactly_3_11"),
+    ("prep_sh", "E8_HIDDEN_OFF", "[[ $'\\n'$lv =~ $'\\n'[^H] ]] && {", "false && {",
+     "test_assume_unchanged_or_skip_worktree_counts_as_dirty"),
+    ("connect", "PRE_HASH_OFF", 'cmp -s "$OUT/inputs-pre.sha256" "$OUT/inputs-pre-remote.sha256" || refuse 7',
+     'true || refuse 7', "test_input_rehash_before_the_job"),
+    # --- read 1 of the KI 122/123/129 draft (2026-12-16)
+    ("prep_sh", "E8_NOCASE", "    shopt -u nocasematch\n", "", "test_nocasematch_does_not_hide_an_assume_unchanged_entry"),
+    ("prep_sh", "E8_LS_FILES_FAIL_CLEAN", '   lv=$(git -C "$D" ls-files -v); then', '   { lv=$(git -C "$D" ls-files -v); true; }; then',
+     "test_a_failed_ls_files_counts_as_dirty"),
+    ("connect", "INPUT_ROWS_TWO_PINS_OK", 'two and sys.exit("an input path has two different pins: %r" % two[:1])', "two = []",
+     "test_input_rows_refuse_two_pins_for_one_path"),
+    ("prep_sh", "E8_FAILED_STATUS_CLEAN", "git status failed in the deploy (E8: counted as dirty)\" >&2; dirty=1",   # read 1: unique anchor
+     "git status failed in the deploy (E8: counted as dirty)\" >&2; dirty=0",
      "test_a_failed_git_status_counts_as_dirty"),
     # --- 12-15: E9, one m3246_g gpu node, and the connect's m3246_g gate on the launcher's long forms
     ("prep", "E9_CPU_ACCOUNT_IN_THE_DERIVATION", '     "#SBATCH --account=m3246_g\\n"', '     "#SBATCH --account=m3246\\n"',
@@ -265,6 +344,61 @@ def run(cdir, test, res, only=None):
     return p.returncode, out, r
 
 
+def broken(output, src):
+    """The first broken-class line whose traceback's nearest frame is the mutated file `src` or names no file (fail
+    closed); a frame naming any OTHER file (the rendered connect's embedded python, "<string>"/"<stdin>") clears it.
+    A new traceback or unittest section starts with no frame. KI-153 (5): DERIVE_DROPS_A_KEPT_LINE, spot 12-18 22:53Z."""
+    last = None
+    for line in output.splitlines():
+        if line.startswith(("Traceback (most recent call last)", "=====", "-----")):
+            last = None
+        f = FRAME.findall(line)
+        if f:
+            last = f[-1]
+        b = BROKEN.match(line)
+        if b and (last is None or Path(last).name == Path(src).name):
+            return b.group(0)
+    return None
+
+
+def classify(rc, output, res, target, src):
+    b = broken(output, src)
+    fails = sorted(k for k, x in res.items() if x == "FAIL")
+    errors = sorted(k for k, x in res.items() if x == "ERROR")
+    if rc == 0:
+        return "SURVIVED", "every test passed"
+    if b:
+        return "INVALID", f"the output names {b}"
+    if errors:
+        return "INVALID", f"ERROR in {errors[:3]}"
+    if res.get(target) == "FAIL":
+        return "killed", f"{target} FAIL" + (f" (+{len(fails) - 1} more)" if len(fails) > 1 else "")
+    return "INVALID", f"{target} is {res.get(target)!r}, not FAIL"
+
+
+def self_check(td, cdir):
+    """Director 2026-12-18 (KI-153 (5) fix (a)): real python errors, in a scratch dir (never the clone's copy).
+    make_connect_2k.py broken in its own code (an indent error; an undefined name run at import) stays INVALID; an
+    embedded-python error naming "<string>" with the named test FAIL is killed."""
+    src = TARGETS["connect"][0]
+    text = (cdir / src).read_text()
+    d = Path(td) / "self-check"
+    d.mkdir()
+    out = {}
+    # both at line 1: appended at the end, an indented line only continues the file's `if __name__` block (run 3, 12-18)
+    for case, body in (("own_indent", "    zz_ki153 = 1\n" + text), ("own_name", "zz_ki153_undefined\n" + text)):
+        (d / src).write_text(body)
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", f"import sys; sys.path.insert(0, '.'); import {src[:-3]}"],
+                           cwd=d, capture_output=True, text=True)
+        out[case] = p.stdout + p.stderr
+    p = subprocess.run([sys.executable, "-I", "-B", "-c", "exec('if 1:\\n  x = 1\\n    y = 2\\n')"], cwd=d,
+                       capture_output=True, text=True)
+    out["embedded_string"] = p.stdout + p.stderr
+    got = {k: classify(1, o, {"zz_target": "FAIL"}, "zz_target", src)[0] for k, o in out.items()}
+    want = {"own_indent": "INVALID", "own_name": "INVALID", "embedded_string": "killed"}
+    return got == want, got, {k: o.splitlines()[-1:] for k, o in out.items()}
+
+
 def class_of(test_file_text, name):
     cls = None
     for line in test_file_text.splitlines():
@@ -301,19 +435,28 @@ def main(argv=None):
         print("duplicate mutant names", file=sys.stderr)
         return 2
     rec = {"schema": "eav139-2k-mutation/1", "head": head, "names": names, "harness_sha256": sha(Path(__file__)),
-           "files": {f: sha(HERE / f) for t in TARGETS.values() for f in t}, "baseline": {}, "mutants": []}
+           "files": {}, "baseline": {}, "mutants": []}
     with tempfile.TemporaryDirectory(prefix="k2-mut-") as td:
         clone = Path(td) / "clone"
         subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(top), str(clone)], check=True)
         subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *SPARSE], check=True)
         subprocess.run(["git", "-C", str(clone), "checkout", "-q", "--detach", head], check=True)
         cdir = clone / K
+        rec["files"] = {f: sha(cdir / f) for t in TARGETS.values() for f in t}   # the clone's bytes (read r2)
+        rec["allowed_skips"] = sorted(allowed_skips(cdir))
         RES = Path(td) / "results.json"
+        sc_ok, sc_got, sc_tail = self_check(td, cdir)
+        rec["self_check"] = {"ok": sc_ok, "verdicts": sc_got, "last_lines": sc_tail}
+        print(f"self-check: {sc_got} ok={sc_ok}", flush=True)
+        if not sc_ok:
+            out.write_text(json.dumps(rec, indent=1) + "\n")
+            print("the broken-mutant self-check failed", file=sys.stderr)
+            return 3
         baseline, ok = {}, True
         for test in sorted({t[1] for t in TARGETS.values()}):
             rc, output, res = run(cdir, test, RES)
             baseline[test] = res
-            skipped_ok = sorted(k for k, v in res.items() if v == "SKIP" and k in ALLOWED_SKIPS)
+            skipped_ok = sorted(k for k, v in res.items() if v == "SKIP" and k in allowed_skips(cdir))
             not_ok = sorted(k for k, v in res.items() if v != "ok" and k not in skipped_ok)
             rec["baseline"][test] = {"rc": rc, "tests": len(res), "not_ok": not_ok, "skipped_allowed": skipped_ok,
                                      "tail": output.splitlines()[-3:]}
@@ -347,19 +490,7 @@ def main(argv=None):
                     rc, output, res = run(cdir, test, RES, only=cls)
                 finally:
                     (cdir / src).write_text(text)
-                b = BROKEN.search(output)
-                fails = sorted(k for k, x in res.items() if x == "FAIL")
-                errors = sorted(k for k, x in res.items() if x == "ERROR")
-                if rc == 0:
-                    v, why = "SURVIVED", "every test passed"
-                elif b:
-                    v, why = "INVALID", f"the output names {b.group(0)}"
-                elif errors:
-                    v, why = "INVALID", f"ERROR in {errors[:3]}"
-                elif res.get(target) == "FAIL":
-                    v, why = "killed", f"{target} FAIL" + (f" (+{len(fails) - 1} more)" if len(fails) > 1 else "")
-                else:
-                    v, why = "INVALID", f"{target} is {res.get(target)!r}, not FAIL"
+                v, why = classify(rc, output, res, target, src)
             killed += v == "killed"
             rec["mutants"].append({"target": t, "name": name, "test": target, "verdict": v, "why": why})
             print(f"{t}:{name}: {v} ({why})", flush=True)

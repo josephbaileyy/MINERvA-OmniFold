@@ -722,10 +722,6 @@ class NoAtime(unittest.TestCase):
             inv.stage([{"role": "r", "src": str(src), "dest": "s.bin"}], self.tmp / "out")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CallGraph(unittest.TestCase):
     """Review M4: run the composed unfold path and stage on fixtures and fail if any input is opened by anything but
     open_noatime (os.open with the flag). The flag is a sentinel bit the os.open wrapper strips."""
@@ -824,3 +820,7 @@ class CallGraph(unittest.TestCase):
     def test_positive_control_the_instrument_sees_a_plain_read(self):
         rec = self.run_with(lambda: s5p_universe.weights(self.w.bank, "MaRES_0", "keep"))
         self.assertIn(str(self.w.bank / "MaRES_0_wt.npy"), rec["plain"] + [p for p, f in rec["os"] if not f])
+
+
+if __name__ == "__main__":
+    unittest.main()

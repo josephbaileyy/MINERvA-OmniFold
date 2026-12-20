@@ -1,0 +1,8 @@
+HEAD da828b718537aa2788d52709142507d88e953034 package porcelain=[] only=V54 V142 V143 V144 G57
+BASELINE PASS  test_ensemble_class_verify.py: Ran 103 tests in 19.496s; OK | test_class_verify_roster139.py: Ran 101 tests in 15.966s; OK (skipped=1) | test_class_verify_fixfree.py: Ran 58 tests in 7.533s; OK (skipped=3) | test_class_verify_f0.py: Ran 51 tests in 9.623s; OK
+V54 a malformed zip escapes the member: killed  test_ensemble_class_verify.py: FAIL: test_delta_q4_a_malformed_zip_and_a_failed_report_write; Ran 103 tests in 18.988s; FAILED (failures=1) | test_class_verify_roster139.py: Ran 101 tests in 15.492s; OK (skipped=1)
+V142 KI 170: bad deflate data is not a member error: killed  test_ensemble_class_verify.py: FAIL: test_bad_deflate_data_fails_its_member; Ran 103 tests in 19.059s; FAILED (failures=1) | test_class_verify_roster139.py: Ran 101 tests in 16.165s; OK (skipped=1)
+V143 KI 170: RecursionError is not a member error: killed  test_ensemble_class_verify.py: FAIL: test_a_deeply_nested_done_marker_fails_its_member; Ran 103 tests in 19.693s; FAILED (failures=1) | test_class_verify_roster139.py: Ran 101 tests in 15.542s; OK (skipped=1)
+V144 KI 170: main lets a class-level RecursionError escape as a traceback: killed  test_ensemble_class_verify.py: ERROR: test_a_deeply_nested_code_map_is_refused; Ran 103 tests in 18.954s; FAILED (errors=1) | test_class_verify_roster139.py: Ran 101 tests in 15.775s; OK (skipped=1)
+G57 errors: zlib.error not a member error: killed  test_class_verify_f0.py: FAIL: test_bad_deflate_data_is_a_member_error; Ran 51 tests in 9.395s; FAILED (failures=1)
+mutants=5 survived_or_unapplied=0

@@ -141,8 +141,20 @@ class Layout(Base):
                                                    "attempts": "attempts-cresp139"},
                                       "setA139": {"n_members": 50, "writer": "s5p_numerics",
                                                   "roster_class": "C_stat set A", "definition": "139",
-                                                  "job_tag": "a39", "validations": ("setA",), "fixval_free": True}})
-        self.assertEqual(ra.PENDING_TABLES, ("setA139",))
+                                                  "job_tag": "a39", "validations": ("setA",), "fixval_free": True},
+                                      # DIR-RULING-INPUTS-139-REBIND-20261216 / DIR-RULING-PERIODS-P-VALIDATION-20261216
+                                      "laterals139": {"n_members": 10, "writer": "s5p_numerics",
+                                                      "roster_class": "laterals", "definition": "139",
+                                                      "job_tag": "l39", "validations": ("laterals",),
+                                                      "per_member_tables": True, "member_budget_s": 1050},
+                                      "periods139": {"n_members": 33, "writer": "s5p_numerics",
+                                                     "roster_class": "C_PL,5D", "definition": "139", "job_tag": "p39",
+                                                     "n_anchors": 1, "anchor_read_pins": False,
+                                                     "validations": ("periodP",), "per_member_tables": True},
+                                      "seeds139": {"n_members": 80, "writer": "s5p_numerics", "roster_class": "C_seed",
+                                                   "definition": "139", "job_tag": "s39", "validations": ("seeds",),
+                                                   "fixval_free": True}})
+        self.assertEqual(ra.PENDING_TABLES, ("setA139",))        # seeds139 LANDED 2026-12-19
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))
@@ -153,14 +165,18 @@ class Layout(Base):
                 self.assertEqual(ra.table_name(cls), f"arrays-a-{cls}.json")
                 if cls in ra.PENDING_TABLES:           # no table until its validation's fetch is committed
                     self.assertFalse((PKG_DIR / "tables" / ra.table_name(cls)).exists())
-                    self.assertEqual(ra.DEBUG_MEMBERS[cls], ("data_b1_j101",))
+                    self.assertEqual(ra.DEBUG_MEMBERS[cls], {     # each a member of its class (the builders' tests)
+                        "setA139": ("data_b1_j101",),
+                        "seeds139": ("S1seed45_b1_j101", "S1seed48_b11_j111", "S1seed51_b10_j110", "S1seed54_b20_j120"),
+                        "laterals139": ("lat_Muon_Energy_MINOS_1_b-_j-", "lat_BeamAngleX_1_b-_j-"),
+                        "periods139": ("5b_PA_b-_j-", "5b_PB_b2001_j-", "5b_PC_b3010_j-")}[cls])
                     continue
                 table = json.loads((PKG_DIR / "tables" / ra.table_name(cls)).read_text())
                 names = [m["name"] for m in table["members"]]
                 self.assertEqual((table["class"], len(names)), (cls, spec["n_members"]))
                 dbg = ra.DEBUG_MEMBERS[cls]
                 # a validation class debugs its whole (one-member) table; cresp139 its slowest U-B member (the budget's basis)
-                want = 1 if cls in ("cresp135", "setA", "cresp139") else 4
+                want = 1 if cls in ("cresp135", "setA", "cresp139") else 2 if cls == "laterals139" else 3 if cls == "periods139" else 4
                 self.assertEqual(len(dbg), want)
                 self.assertEqual(len(set(dbg)), want)
                 self.assertTrue(set(dbg) <= set(names), set(dbg) - set(names))
@@ -2305,8 +2321,12 @@ class Cresp139Debug(Base):
     """The cresp139 smoke: its member's table step, and U-B's measured budget (1,292 s) instead of pilot-c's 999 s.
     DebugReceipt's fixture, with this module's CLS patched to cresp139 (its paths and the gate read CLS at call time)."""
 
-    STAMP, CODE, TABLE, ROW = DebugReceipt.STAMP, DebugReceipt.CODE, DebugReceipt.TABLE, DebugReceipt.ROW
+    STAMP, CODE, ROW = DebugReceipt.STAMP, DebugReceipt.CODE, DebugReceipt.ROW
     MEMBERS = [{"name": n} for n in ra.DEBUG_MEMBERS[C139]]
+    # the table's per-dump steps (cresp139: one per member, keyed by the member's name); a non-debug member's step is
+    # not built by the debug job, so the receipt names only the debug member's
+    TABLE = {**DebugReceipt.TABLE, "tables": [*({"member": n, "path": f"table/{n}.table.npz"} for n in ra.DEBUG_MEMBERS[C139]),
+                                              {"member": "mp1s1_zero_b-_j-", "path": "table/mp1s1_zero_b-_j-.table.npz"}]}
     gate, submit_line, failed_check = DebugReceipt.gate, DebugReceipt.submit_line, DebugReceipt.failed_check
 
     def setUp(self):

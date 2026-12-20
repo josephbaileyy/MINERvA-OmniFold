@@ -167,12 +167,12 @@ cat > "$PW/bound.sha256" <<'SUMS'
 3652858e4a8a93671631b75a9ed2703adc5604a354fd2583b3ef43ed33fc0a9b  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_refs.py
 7cd175054f162b405ce1d2dd64bdeef5b96801e556f12bd5467a1b827b4950a4  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/ll5d_step.py
 88755da7efdef232e5e4c42208b9abb22cb08b1daad3f955aea3638da7c6355a  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/make_launch_tables.py
-7620d6e834b24f8b13d34c19e3b98187f60dcba37e34595fac6364c982265d54  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
+9a920854e9f42589cc1baa435eaf9d5789f5b63e7c85f44f35d6b2f7190bb908  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/plan.json
 b0a930c24f5b5d3c5defcaa53bc196bff37634f4d3051a7276a9cdd75034fd52  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/run_ll5d_launch.py
 f368c7bbb10d90ce82d79767658513610a6351dd6c0649f2fd4bfd87aa40e722  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sbatch_ll5d.sh
-1204ac8828c6d9bc8763676fe89ae696688ffd22f76bf8e77613d3a49c3cec1c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt
+d39005223fa52f19365f0f4b64ce4dc9138cba7bf8f6fca0a46484697cfac0d0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-paths.txt
 fcaf686cdf82544d1bcaa913e6fb54638da0d6e42c4b8864ff0da5bd2437b414  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-required.txt
-6c4de9e1e71e36c5bdb4824a27493ac181054bddd2652c66e4a405822f6f1048  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-wrapper.txt
+45ab5fb6ef9e6fbd2a31975328265f5339a45c2eeb6924cae7320944390941aa  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/sparse-wrapper.txt
 9a49bb540036faa333a983ce12c2b2e0bf9c32206eb259f96db93f7aaa1c6a8e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/SHA256SUMS
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/fix-files.json
 7ff3de518ae3db9e736fa81434a8655ae5d2411c07b9c9b78d961de7f310a4c3  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/tables/new-inputs.json
@@ -188,7 +188,6 @@ a9b41ee6d98fccc962c0f0c52a885046fa9a18c2556ea80af87ab0463217eb60  nd-unfolding/e
 c18af2dea0e80d89bc0d597fa7c3038f6584364f5231b83652374fd96ebac2ee  nd-unfolding/ensemble/ens_s5p_nullexp.py
 6ea6b9feda843707254f98f59614c9ab829754a84ac53866fc0a1e666587ea70  nd-unfolding/ensemble/ensemble_common.py
 cbf4d99c61b1dd98540723129a087766350d3ca06bc4b97e2bf7108c75a7eac6  nd-unfolding/ensemble/ensemble_data.py
-579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad  nd-unfolding/ensemble/fixval/ens_data_fix.py
 29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7  nd-unfolding/ensemble/fixval/ens_identity.py
 4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613  nd-unfolding/ensemble/fixval/ens_ll5d_cbind.py
 f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074  nd-unfolding/ensemble/fixval/ens_ll5d_fix.py
@@ -271,12 +270,56 @@ cp "$W/$HERE/sbatch_ll5d.sh" "$JOB" && chmod 0500 "$JOB" || stop "copy the job s
 want=$(awk -v f="$HERE/sbatch_ll5d.sh" '$2 == f {print $1}' "$PW/bound.sha256")
 [[ $want =~ ^[0-9a-f]{64}$ ]] && [ "$(sha256sum "$JOB" | cut -d' ' -f1)" = "$want" ] || stop "the job script copy is not the bound one"
 SB=(-A m3246_g -C gpu --gpus-per-node=4 -N 1 --exclusive --no-requeue)
+ids_of() {   # ids_of <index list>: its ids, one per line, from n and a-b tokens only (anything else fails)
+  local tok IFS=,
+  [ -n "$1" ] || return 1
+  for tok in $1; do
+    if [[ $tok =~ ^[0-9]+$ ]]; then echo "$((10#$tok))"
+    elif [[ $tok =~ ^([0-9]+)-([0-9]+)$ ]] && [ "$((10#${BASH_REMATCH[1]}))" -le "$((10#${BASH_REMATCH[2]}))" ]; then
+      seq "$((10#${BASH_REMATCH[1]}))" "$((10#${BASH_REMATCH[2]}))" || return 1
+    else return 1; fi
+  done
+}
+jobparts() {   # jobparts <records> <job id> <qos> <time limit> <job name> <index list> <throttle>: Slurm may show a
+  # pending SPARSE array as several records at any time (KNOWN_ISSUES 162: 63469035 read back as 320, 364, 751). They
+  # pass only as a PARTITION (the director, 2026-12-19): every record a PENDING element of THIS array, with its name,
+  # account, QOS, time limit and throttle, and their ArrayTaskIds pairwise disjoint with the requested ids as union
+  local recs=$1 rec rv tk tp y ids all="" want got dup k=0 n; shift
+  n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$recs") || stop "could not count job $1's records"
+  want=$(ids_of "$5") || stop "could not expand the requested index list $5"
+  want=$(sort -n <<< "$want")
+  while IFS= read -r rec; do
+    k=$((k + 1)); rv=" $rec "
+    [[ $rv == *" ArrayJobId=$1 "* ]] || stop "a record of job $1 is not an element of array $1"
+    [[ $rv == *" JobState=PENDING "* ]] || stop "a record of array $1 is not PENDING"
+    [[ $rv == *" TimeLimit=$3 "* ]] || stop "a record of job $1 has another time limit than $3"
+    [[ $rv == *" QOS=$2 "* || $rv == *" QOS=gpu_$2 "* ]] || stop "a record of job $1 has another QOS than $2"
+    [[ $rv == *" JobName=$4 "* && $rv == *" Account=m3246_g "* ]] || stop "a record of job $1 is not $4 on m3246_g"
+    [[ $rv =~ \ ArrayTaskId=([^ ]+)\  ]] || stop "a record of array $1 shows no ArrayTaskId"
+    tk=${BASH_REMATCH[1]}; tp=()
+    if [[ $tk == *%* ]]; then tp+=("${tk##*%}"); tk=${tk%\%*}; fi
+    [[ $rv =~ \ ArrayTaskThrottle=([^ ]+)\  ]] && tp+=("${BASH_REMATCH[1]}")
+    [ "${#tp[@]}" -gt 0 ] || stop "a record of array $1 shows no throttle"
+    for y in "${tp[@]}"; do [ "$y" = "$6" ] || stop "a record of array $1 has throttle [${tp[*]}], not $6"; done
+    ids=$(ids_of "$tk") || stop "array $1's ArrayTaskId [$tk] is not an index list"
+    all+="$ids"$'\n'
+  done < <(awk '/^JobId=/ {if (r != "") print r; r = $0; next} NF {r = r " " $0} END {if (r != "") print r}' <<< "$recs")
+  [ "$k" -ge 1 ] && [ "$k" = "$n" ] || stop "read $k of job $1's $n records"
+  dup=$(sort -n <<< "$all" | uniq -d | tr '\n' ' ')
+  [ -z "${dup// /}" ] || stop "array $1's records overlap: ids [${dup% }] are shown more than once"
+  got=$(sort -nu <<< "$all" | sed '/^$/d')   # unique: disjointness is checked above
+  [ "$got" = "$want" ] || stop "array $1's records show ids [$(paste -sd, <<< "$got")], not the requested $5"
+  echo "$1: $k records partition $5 (KNOWN_ISSUES 162)"
+}
 jobcheck() {   # jobcheck <job id> <qos> <time limit> <job name> [<array range> <throttle>]: read back, ONE record
   local sj n kv t
   sj=$(scontrol show job "$1") || stop "scontrol show $1"
   n=$(awk '/^JobId=/ {n++} END {print n + 0}' <<< "$sj") || stop "could not count job $1's records"
   kv=" $(tr '\n' ' ' <<< "$sj") "
   echo "$1 records=$n$(grep -oE ' (JobName|Account|QOS|TimeLimit|ArrayJobId|ArrayTaskId|ArrayTaskThrottle)=[^ ]*' <<< "$kv" | tr -d '\n')"
+  # a SPARSE array (its index list has a comma) may show as several records: those go to the partition rule;
+  # first, debug and a contiguous array keep ONE record
+  if [ "$n" != 1 ] && [ "$#" -eq 6 ] && [[ $5 == *,* ]]; then jobparts "$sj" "$@"; return 0; fi
   [ "$n" = 1 ] || stop "job $1 has $n records, not one (every element must still be pending)"
   [[ $kv == *" TimeLimit=$3 "* ]] || stop "job $1's time limit is not $3"
   [[ $kv == *" QOS=$2 "* || $kv == *" QOS=gpu_$2 "* ]] || stop "job $1's QOS is not $2"

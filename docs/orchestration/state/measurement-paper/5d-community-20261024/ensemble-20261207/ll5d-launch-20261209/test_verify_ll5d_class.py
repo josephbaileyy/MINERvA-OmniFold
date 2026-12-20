@@ -24,10 +24,22 @@ import run_ll5d_launch as rl  # noqa: E402
 import verify_ll5d_class as vc  # noqa: E402
 from test_ll5d_scripts import FIND_SHIM, fake_bin  # noqa: E402
 
-CODE = {"nd-unfolding/x.py": "d" * 64}
+# the code digest map also names the three files set new's argv check re-derives with, at their bytes here (the
+# director, 12-19 (a): the verifier's derivation code must be the code that ran)
+DERIVE = {f"{rl.PKG}/run_ll5d_launch.py": HERE / "run_ll5d_launch.py", f"{rl.PKG}/make_launch_tables.py": HERE / "make_launch_tables.py",
+          rl.CODE_FILES[-1]: HERE.parent / "pilot-20261208" / "run_pilot.py"}
+CODE = {"nd-unfolding/x.py": "d" * 64, **{k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in DERIVE.items()}}
 CBIND_OK = "c" * 64                  # the fixture plan's one cbind_allow digest (ruling (B))
+FIXV = {"member": "v1", "done": {"path": "/ps/val/main/task-2/v1/RUN-x.done", "sha256": "7" * 64},
+        "fixval": {"path": "/ps/val/main/task-2/rerun/v1.json", "sha256": "8" * 64}}
 PLAN_DOC = {"schema": "ensemble-ll5d-plan/1", "cbind_allow": [{"sha256": CBIND_OK, "pr": 1, "merge_commit": "f" * 40,
-                                                               "read": {"path": "r.txt", "sha256": "0" * 64}}]}
+                                                               "read": {"path": "r.txt", "sha256": "0" * 64}}],
+            # the plan's EMBEDDED copy is deliberately stale: the driver passes validation_gate's return (the
+            # preflight's gates), so every set-new PASS here also shows the verifier ignores this copy (read 1, BLOCKER 1)
+            "gates": {"validation_pass": {"path": "v.json", "sha256": "0" * 64,
+                                          "fix_validation": {**FIXV, "done": {**FIXV["done"], "sha256": "a" * 64}}}}}
+CENSUS_SHA = "e" * 64                # set new's first-step directory census (first/launch-run.json "first")
+PY = "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"     # sbatch_ll5d.sh's PY (asserted in setUp)
 PW_NAME = "ensemble-ll5d-validation-20261213T000000Z"
 ARRAY = {"main": "102", "repeat": "103"}            # the arrays' job ids (main.jobid, repeat.jobid)
 # GNU stat where it is GNU (Linux, NERSC); the BSD spelling on macOS
@@ -54,11 +66,21 @@ class Verify(unittest.TestCase):
         # set rerun has three members (one per task): the --supplement tests replace one or two of its tasks
         others = [{"name": f"r{k}", "set": "rerun", "product": f"ll5d_ar23_stat_{2 + 6 * k}.npz", "route": "fixval"}
                   for k in range(3)]
-        self.news = [{"name": f"n{k}", "set": "new", "product": f"ll5d_g18_stat_{51 + k}.npz", "route": "refree"}
-                     for k in range(2)]
+        self.news = [{"name": f"n{k}", "set": "new", "product": f"ll5d_g18_stat_{51 + k}.npz", "route": "refree",
+                      "stat_reference": "n0"} for k in range(3)]
+        # what step_cmd and writer_argv read for set new (DIR-RULING-LL5D-ARGV-1219's argv check)
         self.table = {"schema": "ensemble-ll5d-launch/1", "producer_commit": "p" * 40,
                       "members": [*self.members, *others, *self.news],
-                      "new_set": {"validation_product": "ll5d_ar23_stat_1.npz"}}
+                      "new_set": {"validation_product": "ll5d_ar23_stat_1.npz",
+                                  "inputs": {"path": "pkg/tables/new-inputs.json", "sha256": "2" * 64},
+                                  "roster": {"path": "pkg/tables/new-roster.tsv", "sha256": "3" * 64}},
+                      "cv": {"path": "/ps/stage/bank/cv.npz", "sha256": "1" * 64},
+                      "world": {"files": {"--npz": "/ps/stage/i.npz", "--bkg": "/ps/stage/b.npz",
+                                          "--flux-constraint": "/ps/stage/fc.txt", "--flux-table": "/ps/stage/ft.npz"},
+                                "bank": "/ps/stage/bank", "detector_dir": "/ps/stage/det", "pins": "pkg/pins.json",
+                                "prep": "/ps/stage/prep", "manifest": "pkg/inputs-sha256.txt",
+                                "expect_flux_table_sha256": "4" * 64, "threads": 32},
+                      "pins_pair": {"new": "5" * 64}, "manifest_new_sha256": "6" * 64}
         self.traw = json.dumps(self.table).encode()
         (self.t / "table.json").write_bytes(self.traw)
         self.praw = jbytes(PLAN_DOC)
@@ -76,6 +98,9 @@ class Verify(unittest.TestCase):
         fake_bin(self.t, "stat", STAT)
         fake_bin(self.t, "sacct", f'cat {self.t}/sacct.txt')
         fake_bin(self.t, "hostname", "echo login01")
+        self.assertEqual((HERE / "sbatch_ll5d.sh").read_text().count(f"\nPY={PY} "), 1)
+        self.argv_edit = None                # set new: edit(role, k, name, argv) -> the argv a row records
+        self.census_sha, self.fixv = CENSUS_SHA, FIXV      # the PW being written's census and effective fix validation
 
     def tearDown(self):
         shutil.rmtree(self.t)
@@ -91,6 +116,9 @@ class Verify(unittest.TestCase):
             row["checks"]["cbind_sha256"] = True
         if self.which == "new":
             row["checks"] = {"pass": True, "pins_sha256": True}
+            row["member"] = name
+            argv = self.launched(role, k, name)
+            row["argv"] = self.argv_edit(role, k, name, argv) if self.argv_edit else argv
         job, node = (f"20{k}", f"nidA{k}") if role == "main" else (f"30{k}", f"nidB{k}")
         rec = {"schema": "ensemble-ll5d-run/1", "pass": role, "set": self.which, "task": k, "pass_all": True,
                "table": {"path": "tables/ll5d-launch.json", "sha256": sha(self.traw)}, "plan": self.PLAN,
@@ -103,6 +131,23 @@ class Verify(unittest.TestCase):
             edit(rec)
         return rec
 
+    def launched(self, role, k, name, pw=None):
+        """The argv the REAL driver launches a set-new member with in ``pw`` (default: the PW being written): its own
+        step_cmd and run_pilot.launch, with Popen stubbed; the inputs as sbatch_ll5d.sh and main_pass give them."""
+        pw = pw or self.pw
+        m = next(x for x in self.table["members"] if x["name"] == name)
+        root, w = pw / role / f"task-{k}", pw / "deploy" / "wrapper"
+        cmd = rl.step_cmd(self.table, w, pw / "deploy" / f"producer-{'p' * 40}", pw / "refs", m, root / name,
+                          root / "stat-reference" / f"{m['stat_reference']}.json",
+                          free={"census": {"path": str(pw / "first" / rl.CENSUS), "sha256": self.census_sha},
+                                "validation": self.fixv})
+        log = Path(tempfile.mkdtemp(dir=self.t, prefix="launch-")) / name
+        with mock.patch.object(rl.rp.subprocess, "Popen"):
+            _, argv, fhs = rl.launch(cmd, log, rl.SRUN, PY, name)
+        for fh in fhs:
+            fh.close()
+        return argv
+
     def write_pw(self, edit=None, tasks=None):
         """The PW as the launcher leaves it; ``edit(files)`` changes {rel: doc or bytes or None (absent)} first.
         ``tasks``: only these tasks' main and repeat files (a login ``tasks=`` submit's PW)."""
@@ -114,10 +159,15 @@ class Verify(unittest.TestCase):
                                               "plan": self.PLAN, "pass_all": True, "table": tref, "code": CODE,
                                               "producer_commit": "p" * 40,
                                               "plan_summary": {"n_tasks": len(members), "members_per_task": 1,
-                                                               "n_members": len(members)}},
+                                                               "n_members": len(members)},
+                                              **({"gates": {"validation_pass": {"pass": True, "fix_validation": self.fixv}}}
+                                                 if self.which == "new" else {})},
                  "first/launch-run.json": {"schema": "ensemble-ll5d-run/1", "pass": "first", "set": self.which,
                                            "plan": self.PLAN, "pass_all": True, "table": tref, "code": CODE,
-                                           "producer_commit": "p" * 40, "slurm_job": first_id},
+                                           "producer_commit": "p" * 40, "slurm_job": first_id,
+                                           **({"first": {"dir_census": {"pass": True, "sha256": self.census_sha,
+                                                                        "path": f"{self.pw}/first/dir-census.json"}}}
+                                              if self.which == "new" else {})},
                  "main.jobid": f"{self.array['main']}\n".encode(), "repeat.jobid": f"{self.array['repeat']}\n".encode(),
                  "first.jobid": f"{first_id}\n".encode()}
         files[f"logs/env-first-{first_id}.log"] = b"setup ok\n"
@@ -178,8 +228,12 @@ class Verify(unittest.TestCase):
 
     def gate(self, scratch=None):
         raw = (self.t / "verdict.json").read_bytes()
+        # KNOWN_ISSUES 121: the plan carries its own copy of the verdict's fix_validation; the gate compares them
+        fv = json.loads(raw).get("fix_validation") or {}
+        copy = {k: {"path": fv[k]["path"], "sha256": fv[k]["sha256"]} for k in ("done", "fixval") if k in fv}
         with mock.patch.object(rl, "code_digests", lambda w: CODE):
-            return rl.validation_gate({"path": "verdict.json", "sha256": sha(raw)}, self.t, self.table,
+            return rl.validation_gate({"path": "verdict.json", "sha256": sha(raw), "fix_validation": copy},
+                                      self.t, self.table,
                                       {"sha256": sha(self.traw)}, scratch=scratch)
 
     # ------------------------------------------------------------------------------------------------ the tests
@@ -316,6 +370,189 @@ class Verify(unittest.TestCase):
                 rc, v, out = self.verify(which="new")
                 self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
                 self.assertTrue(any("is not rc 0, PASS, with its pins check PASS" in f for f in v["failed"]), v["failed"])
+
+    # ---------------------------------------------------- set new's argv check (DIR-RULING-LL5D-ARGV-1219)
+    def new_pw(self, name="ensemble-ll5d-new-20261214T000000Z"):
+        self.which = "new"
+        self.pw = self.scratch / name
+        self.PLAN = {"path": f"{self.pw}/deploy/wrapper/plan.json", "sha256": sha(self.praw)}
+
+    @staticmethod
+    def swap(argv, flag, value):
+        out = list(argv)
+        out[out.index(flag) + 1] = value
+        return out
+
+    def test_set_new_passes_only_when_every_row_ran_the_argv_the_driver_builds(self):
+        """RED cases: a row whose argv names another definition, seed, item, member, route, PW, role, interpreter or
+        step launcher FAILS by name; so does a row naming another member, or with no argv at all."""
+        self.new_pw()
+        self.write_pw()
+        rc, v, out = self.verify(which="new")
+        self.assertEqual((rc, v["verdict"], v["failed"]), (0, "PASS", []), out)
+        other_pw = self.scratch / "ensemble-ll5d-new-20261215T000000Z"
+        cases = {
+            "another definition": lambda r, k, n, a: self.swap(a, "--definition", "139"),
+            "another seed/item": lambda r, k, n, a: self.swap(a, "--items", "99"),
+            "another truth": lambda r, k, n, a: self.swap(a, "--truth", "ar23"),
+            "another member's argv": lambda r, k, n, a: self.launched(r, k, "n2") if n == "n1" else a,
+            "not reference-free (another class route)": lambda r, k, n, a: [x for x in a if x != "--reference-free"],
+            "another roster": lambda r, k, n, a: self.swap(a, "--expect-roster-sha256", "9" * 64),
+            "another census": lambda r, k, n, a: self.swap(a, "--expect-dir-census-sha256", "9" * 64),
+            "another fix validation": lambda r, k, n, a: self.swap(a, "--expect-validation-sha256", "9" * 64),
+            "another PW": lambda r, k, n, a: self.launched(r, k, n, pw=other_pw),
+            "the other role's directory": lambda r, k, n, a: [x.replace("/repeat/", "/main/") for x in a],
+            "another interpreter": lambda r, k, n, a: [("/usr/bin/python3" if x == PY else x) for x in a],
+            "a launcher without --gres=none": lambda r, k, n, a: [x for x in a if x != "--gres=none"],
+            "a dry run": lambda r, k, n, a: self.swap(a, "--dry-run", "1"),
+            "no argv": lambda r, k, n, a: None,
+            "argv not a list": lambda r, k, n, a: " ".join(a),
+        }
+        for what, change in cases.items():
+            with self.subTest(what):
+                shutil.rmtree(self.pw, ignore_errors=True)
+                target = ("repeat", 1, "n1")
+                self.argv_edit = lambda r, k, n, a: change(r, k, n, a) if (r, k, n) == target else a
+                self.write_pw()
+                self.argv_edit = None
+                rc, v, out = self.verify(which="new")
+                self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+                self.assertEqual([f for f in v["failed"] if "did not run the argv" in f],
+                                 ["repeat/task-1/launch-run.json: n1 did not run the argv the driver's step_cmd builds "
+                                  "from its table row, the plan and this PW (another definition, class, seed, item, "
+                                  "input, PW or interpreter)"], v["failed"])
+        with self.subTest("a row naming another member"):
+            shutil.rmtree(self.pw, ignore_errors=True)
+            self.write_pw(lambda f: f["main/task-2/launch-run.json"]["attempts"]["n2"].update(member="n1"))
+            rc, v, out = self.verify(which="new")
+            self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+            self.assertTrue(any(f.startswith("main/task-2/launch-run.json: n2 did not run the argv") for f in v["failed"]),
+                            v["failed"])
+
+    def test_set_new_needs_the_first_records_census_and_the_plans_fix_validation(self):
+        self.new_pw()
+        for what, edit, msg in (
+                ("no census", lambda f: f["first/launch-run.json"].pop("first"), "holds no passing directory census"),
+                ("a failed census", lambda f: f["first/launch-run.json"]["first"]["dir_census"].update({"pass": False}),
+                 "holds no passing directory census"),
+                ("a census elsewhere", lambda f: f["first/launch-run.json"]["first"]["dir_census"].update(path="/x/dir-census.json"),
+                 "holds no passing directory census")):
+            with self.subTest(what):
+                shutil.rmtree(self.pw, ignore_errors=True)
+                self.write_pw(edit)
+                rc, v, out = self.verify(which="new")
+                self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+                self.assertTrue(any(f.startswith("set new's argv check: ") and msg in f for f in v["failed"]), v["failed"])
+                self.assertEqual(sum("did not run the argv" in f for f in v["failed"]), 6, v["failed"])
+        with self.subTest("a preflight whose gates name no fix validation"):
+            shutil.rmtree(self.pw, ignore_errors=True)
+            self.write_pw(lambda f: f["preflight/preflight.json"].pop("gates"))
+            rc, v, out = self.verify(which="new")
+            self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+            self.assertIn(f"set new's argv check: {self.pw}/preflight/preflight.json's gates name no "
+                          "validation_pass.fix_validation (done, fixval)", v["failed"])
+        with self.subTest("rows built from the plan's stale embedded copy, not the preflight's effective gate"):
+            shutil.rmtree(self.pw, ignore_errors=True)
+            stale = PLAN_DOC["gates"]["validation_pass"]["fix_validation"]
+            self.argv_edit = lambda r, k, n, a: self.swap(a, "--expect-validation-sha256", stale["done"]["sha256"]) if (r, k, n) == ("main", 0, "n0") else a
+            self.write_pw()
+            self.argv_edit = None
+            rc, v, out = self.verify(which="new")
+            self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+            self.assertTrue(any(f.startswith("main/task-0/launch-run.json: n0 did not run the argv") for f in v["failed"]), v["failed"])
+
+    def test_set_new_attempts_are_exactly_the_records_members(self):
+        """An extra attempt (here carrying another member's argv) next to a correct member list FAILS (read 1, MAJOR 2)."""
+        self.new_pw()
+        self.write_pw(lambda f: f["main/task-0/launch-run.json"]["attempts"].update(
+            n9=dict(f["main/task-0/launch-run.json"]["attempts"]["n0"], member="n9")))
+        rc, v, out = self.verify(which="new")
+        self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+        self.assertIn("main/task-0/launch-run.json: its attempts ['n0', 'n9'] are not exactly its members", v["failed"])
+
+    def new_pair(self, sup_argv_pw=None, sup_edit=None, sup_own=False):
+        """A set-new main fetch whose task 1 crashed (rc 129, no repeat), and a fresh PW that reran task 1."""
+        self.new_pw()
+
+        def crash(f):
+            f["main/task-1/launch-run.json"]["attempts"]["n1"].update(rc=129, verdict="STOP")
+            f["main/task-1/launch-run.json"]["pass_all"] = False
+            f[f"logs/env-repeat-{f['repeat/task-1/launch-run.json']['slurm_job']}.log"] = None
+            for rel in [r for r in f if r.startswith("repeat/task-1/")]:
+                f[rel] = None
+            self.sacct[f"{ARRAY['main']}_1"] = ("FAILED", "3:0")
+            self.sacct.pop(f"{ARRAY['repeat']}_1")
+        self.write_pw(crash)
+        main = self.t / "main.out"
+        main.write_bytes(self.fetch().read_bytes())
+        main_pw = self.pw
+        self.new_pw("ensemble-ll5d-new-20261219T000000Z")
+        self.array = {"main": "202", "repeat": "203", "first": "251"}
+        if sup_argv_pw == "main":
+            self.argv_edit = lambda r, k, n, a: self.launched(r, k, n, pw=main_pw)
+        if sup_own:                         # the supplement's own census and its preflight's own effective gate
+            self.census_sha, self.fixv = "b" * 64, {**FIXV, "fixval": {**FIXV["fixval"], "sha256": "c" * 64}}
+        self.write_pw(sup_edit, tasks=(1,))
+        self.argv_edit = None
+        self.census_sha, self.fixv = CENSUS_SHA, FIXV
+        sup = self.t / "sup.out"
+        sup.write_bytes(self.fetch().read_bytes())
+        self.array = ARRAY
+        return main, sup
+
+    def test_a_set_new_supplement_is_argv_checked_against_its_own_pw(self):
+        main, sup = self.new_pair()
+        rc, v, out = self.sverify(main, sup, "1", which="new")
+        self.assertEqual((rc, v["verdict"], v["failed"]), (0, "PASS", []), out)
+        main, sup = self.new_pair(sup_argv_pw="main")
+        rc, v, out = self.sverify(main, sup, "1", which="new")
+        self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+        self.assertEqual(sorted(f.split(":")[1].strip() for f in v["failed"] if "did not run the argv" in f),
+                         ["main/task-1/launch-run.json", "repeat/task-1/launch-run.json"], v["failed"])
+        self.assertTrue(all(f.startswith("supplement: ") for f in v["failed"]), v["failed"])
+        main, sup = self.new_pair(sup_own=True)     # its census sha and fix validation differ from the main fetch's
+        rc, v, out = self.sverify(main, sup, "1", which="new")
+        self.assertEqual((rc, v["verdict"], v["failed"]), (0, "PASS", []), out)
+        main, sup = self.new_pair(sup_edit=lambda f: f["first/launch-run.json"].pop("first"))
+        rc, v, out = self.sverify(main, sup, "1", which="new")
+        self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+        self.assertTrue(any(f.startswith("supplement: set new's argv check: ") and "no passing directory census" in f
+                            for f in v["failed"]), v["failed"])
+
+    def test_set_new_argv_is_rederived_only_by_the_code_that_ran(self):
+        """A record (or the first record) whose code digest map names other bytes for run_ll5d_launch.py,
+        make_launch_tables.py or run_pilot.py FAILS: the argv would be re-derived by code that did not run."""
+        self.assertTrue(DERIVE[rl.CODE_FILES[-1]].is_file() and rl.CODE_FILES[-1].endswith("/run_pilot.py"))
+        self.new_pw()
+        for key in DERIVE:
+            other = {**CODE, key: "0" * 64}
+            with self.subTest(f"task 1's records name another {key.rsplit('/', 1)[-1]}"):
+                shutil.rmtree(self.pw, ignore_errors=True)
+                self.write_pw(lambda f: [f[r].update(code=other) for r in ("main/task-1/launch-run.json", "repeat/task-1/launch-run.json")])
+                rc, v, out = self.verify(which="new")
+                self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+                self.assertIn(f"main/task-1/launch-run.json: its code digest map does not name this verifier's ['{key}'] "
+                              "(set new's argv check)", v["failed"])
+                self.assertEqual(sorted(f.split(":")[0] for f in v["failed"] if "did not run the argv" in f),
+                                 ["main/task-1/launch-run.json", "repeat/task-1/launch-run.json"], v["failed"])
+            for which_rec in ("first/launch-run.json", "preflight/preflight.json"):
+              with self.subTest(f"{which_rec} names another {key.rsplit('/', 1)[-1]}"):
+                shutil.rmtree(self.pw, ignore_errors=True)
+                self.write_pw(lambda f: f[which_rec].update(code=other))
+                rc, v, out = self.verify(which="new")
+                self.assertEqual((rc, v["verdict"]), (1, "FAIL"), out)
+                self.assertTrue(any(f.startswith("set new's argv check: ") and "would be re-derived by code that did not run" in f
+                                    for f in v["failed"]), v["failed"])
+                self.assertEqual(sum("did not run the argv" in f for f in v["failed"]), 6, v["failed"])
+
+    def test_the_step_python_is_sbatchs_one_py_line(self):
+        self.assertEqual(vc.step_python(), PY)
+        for text in ("PY=/a\nPY=/b\n", "# no interpreter\n", "PY=relative/python3\n"):
+            with self.subTest(text=text):
+                p = self.t / "sbatch.sh"
+                p.write_text(text)
+                with self.assertRaises(vc.Refused):
+                    vc.step_python(p)
 
     def test_a_fetch_that_did_not_end_rc_0_fails(self):
         self.write_pw()

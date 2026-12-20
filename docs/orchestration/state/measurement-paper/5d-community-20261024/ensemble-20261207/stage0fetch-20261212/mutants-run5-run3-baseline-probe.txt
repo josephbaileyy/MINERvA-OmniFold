@@ -1,0 +1,15 @@
+start=2026-12-15T12:25:47Z host=omni-fleet sha=ded2ef8995dd81071966b59799ddd076f84fcc16 pid=4151112
+cmd: nice -n 19 python3 -I -B mutants_tapestage.py --jobs 1 --only ZZ-NO-MATCH
+snapshot README.md=41f743f79827 connect_tapestage.sh=9e6e919c8b5f fetch_tapestage.sh=9061f7c2829a login_tapestage.sh=402c4f36e216 make_tapestage.py=f67a3ee750f6 mutants_tapestage.py=2cff3953ae25 recv_stage0.py=4f9473793e8a sbatch_tapestage.sh=ea806cac1d40 send_stage0.sh=5b3af52175fb stage_tape.py=3620e6c4e48f test_tapestage.py=c15f8b179ea1
+live tree skips: []
+copy tree skips: [('test_tapestage.Generator.test_check_login_pins_passes_at_head', 'no git checkout')] (direct run skipped=1)
+BASELINE PASS
+mutants: 0 run of 330 defined, 0 not killed
+runner end=2026-12-15T12:28:14Z secs=147 rc=0
+--- counts (separate measurement, same head) ---
+live direct: Ran 241 tests in 41.585s
+live direct: OK
+live loader: 241
+copy loader: 241 file True
+end=2026-12-15T12:28:56Z secs=189 rc=0
+tree clean after

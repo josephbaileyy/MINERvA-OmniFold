@@ -37,6 +37,13 @@ import sys
 FILTER_SHAS = {
     "e4c0d3db70022e56ed099d9833743b7754e22b456ca78dfbca91a2b3402e583d",
     "935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f",
+    # 8690e4d5 (12-17, DIR-OK-P01-PROTLIST-20261217): + cov2d's prot.txt entries in every form, sha-pinned (KI 144)
+    "8690e4d5fdb44b6accaa8ef50e428d2adb199a9fda5830d2b7cc86b4dc604866",
+    # e315c08a (12-18, DIR-OK-P01R-BUILD / DIR-RULING-P01-RECEIVER-1218): --receiver-allowed mode for listed lanes
+    "e315c08add08b39901a6e52ac1a952c1a1b1056cf5a81f544019e0375bfe29b6",
+    # ad63ce08 (12-19, director P01-FP order a-d): token:<one prose word> skip (key token only); test-fixture allows
+    # ACK-COV2D-ZZTEST-<FAM>-NOT-A-WINDOW (test_*.sh/.py) and $T/.../window.lock (test_*.sh); cov2d OK in writing
+    "ad63ce08d9bfd73f16d7f3d4302b7be9bb05aa18720ddba579eba802d28b6cc1",
 }
 READERS = r"(codex|agy|gemini|grok|copilot)"
 PASS = re.compile(r"^P01-FILTER: PASS filter_sha256=([0-9a-f]{64}) packet_manifest_sha256=([0-9a-f]{64}) "

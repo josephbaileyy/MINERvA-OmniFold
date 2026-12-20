@@ -18,7 +18,8 @@
 # (ssh-keygen -L inside certleft; DIR-RULING-CERT-GATE-ONE-FORM-20261214) (exit 4); the snapshots name no .tape path
 # (exit 6); M is a commit and every bound row of the login snapshot is M's blob in this checkout (exit 7; not fetch);
 # full only: the committed full-go.txt names M, the smoke's committed fetch receipt (readout 0, its DONE, no STOP) and a
-# repricing within the gate 1.4 x total <= 4.0 node-h, every node <= 0.5 (exit 8).
+# repricing within the gate of DIR-RULING-T0-FULL-SHAPE-1218: 300 + 1.15 x the worst-lane wall + 600 <= 4200 s (TL
+# 01:10:00) and 1.15 x the worst lane <= the job's per-node cap 0.9 node-h, its sixth line naming that gate (exit 8).
 # OUT=$OUTROOT/<mode>-<UTC>/ gets preflight.txt (the gates line), s.out.txt (stdout), s.err.txt, s-rc.txt,
 # script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt; a fetch's stdout is fetch.out (the
 # tar: .gitignore's *.out keeps it out of every commit), its stderr fetch.err.txt, then pass-check.txt, tar-list.txt,
@@ -112,8 +113,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_t0.sh
 SF=$HERE/fetch_t0.sh
-SL_SHA=f845fd99022b01660d0f8e7021267df3969368f390af760b33be0040d39736a4
-SF_SHA=7cf3089fcd565d371e698d03c5949556210e59d0c85271cb63c15977f9148adc
+SL_SHA=52ec8d7444c6b7d208a333c016dc722e1f038f1bf46be0c235e458b22ad2ee78
+SF_SHA=07aeba64ff5201ee69bf0cc6237c892a76d562e99b62b344fbe0fe7335e47635
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   deploy|queue|smoke|full)
@@ -282,20 +283,23 @@ if [ "$MODE" != fetch ]; then
   echo "pins: the $np bound files are their blobs at M"
 fi
 if [ "$MODE" = full ]; then
-  # The repricing gate (ruling C): a commit between the smoke's GO and this one. full-go.txt, committed and clean here,
-  # is exactly five lines; its receipt= is the smoke fetch's committed OUT (this driver's fetch smoke, root/ unpacked).
+  # The repricing gate: a commit between the smoke's GO and this one. full-go.txt, committed and clean here, is exactly
+  # six lines (reprice_t0_full.py writes it); its receipt= is the smoke fetch's committed OUT (this driver's fetch
+  # smoke, root/ unpacked). The fifth line is the worst-lane wall in node-h; the sixth names the gate of
+  # DIR-RULING-T0-FULL-SHAPE-1218 (the time to T0 300 s, 1.15 x the worst lane and the readout 600 s within TL 4200 s,
+  # and 1.15 x the worst lane within the job's per-node cap 0.9 node-h, CAP_LEFT 7.2 over 8 nodes).
   top=$("$GIT" -C "$HERE" rev-parse --show-toplevel) || { echo "REFUSED: full-go: git toplevel"; exit 8; }
   "$GIT" -C "$HERE" ls-files --error-unmatch full-go.txt > /dev/null 2>&1 || { echo "REFUSED: full-go: no committed full-go.txt"; exit 8; }
   dirty=$("$GIT" -C "$HERE" status --porcelain -- full-go.txt) || { echo "REFUSED: full-go: git status"; exit 8; }
   [ -z "$dirty" ] || { echo "REFUSED: full-go: full-go.txt has an uncommitted change"; exit 8; }
   gorel=$("$GIT" -C "$HERE" ls-files --full-name -- full-go.txt) || { echo "REFUSED: full-go: path"; exit 8; }
   go=$("$GIT" -C "$top" show "HEAD:$gorel") || { echo "REFUSED: full-go: git show"; exit 8; }
-  GRE=$'^M=([0-9a-f]{40})\nsmoke_job=([1-9][0-9]{0,11})\nreceipt=(docs/orchestration/[A-Za-z0-9._/-]+)\ntotal_nodeh=([0-9]{1,2}(\\.[0-9]{1,4})?)\nmax_node_nodeh=([0-9](\\.[0-9]{1,4})?)$'
-  [[ "$go" =~ $GRE ]] || { echo "REFUSED: full-go: full-go.txt is not the five-line form"; exit 8; }
+  GRE=$'^M=([0-9a-f]{40})\nsmoke_job=([1-9][0-9]{0,11})\nreceipt=(docs/orchestration/[A-Za-z0-9._/-]+)\ntotal_nodeh=([0-9]{1,2}(\\.[0-9]{1,4})?)\nworst_node_nodeh=([0-9](\\.[0-9]{1,4})?)\ngate=pre_t0_300s_plus_1[.]15x_worst_plus_readout_600s_within_tl_4200s_and_cap_node_0[.]9h$'
+  [[ "$go" =~ $GRE ]] || { echo "REFUSED: full-go: full-go.txt is not the six-line form"; exit 8; }
   gm=${BASH_REMATCH[1]}; gj=${BASH_REMATCH[2]}; gr=${BASH_REMATCH[3]}; gt=${BASH_REMATCH[4]}; gx=${BASH_REMATCH[6]}
   [ "$gm" = "$M" ] || { echo "REFUSED: full-go: it names M=$gm, not $M"; exit 8; }
   case "/$gr/" in */../*|*/./*|*//*) echo "REFUSED: full-go: receipt= is not a plain repo path"; exit 8 ;; esac
-  /usr/bin/awk -v t="$gt" -v x="$gx" 'BEGIN { exit !(1.4 * t <= 4.0 && x <= 0.5) }' || { echo "REFUSED: full-go: the repricing fails the gate (1.4 x $gt <= 4.0, per node $gx <= 0.5)"; exit 8; }
+  /usr/bin/awk -v t="$gt" -v x="$gx" 'BEGIN { exit !(300 + 1.15 * x * 3600 + 600 <= 4200 && 1.15 * x <= 0.9) }' || { echo "REFUSED: full-go: the repricing fails the gate (300 + 1.15 x $gx node-h + 600 <= 4200 s, 1.15 x $gx <= 0.9)"; exit 8; }
   pc=$("$GIT" -C "$top" show "HEAD:$gr/pass-check.txt" 2>/dev/null) || { echo "REFUSED: full-go: the receipt has no committed pass-check.txt"; exit 8; }
   [[ "$pc" =~ ^pass-check:\ ssh_rc=0\ tar_rc_lines=1\ tar_rc0=1\ fetch_said=([0-9]+)\ tar_members=([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] \
     || { echo "REFUSED: full-go: the smoke fetch's pass-check did not pass"; exit 8; }
@@ -306,8 +310,26 @@ if [ "$MODE" = full ]; then
   for s in STOP FAILED; do
     ! "$GIT" -C "$top" cat-file -e "HEAD:$gr/root/log-smoke/$s" 2> /dev/null || { echo "REFUSED: full-go: the smoke left log-smoke/$s"; exit 8; }
   done
+  ls=$("$GIT" -C "$top" ls-tree -r --name-only HEAD -- "$gr/root/log-smoke/") || { echo "REFUSED: full-go: git ls-tree of the receipt"; exit 8; }
+  # The same rules as reprice_t0_full.py: no STOP or FAILED anywhere under log-smoke/, no node directory but node-0 and
+  # node-1, and the smoke's 16 rows each have a .start and an .end directly in them.
+  p="$gr/root/log-smoke/"
+  ns=$(printf '%s\n' "$ls" | /usr/bin/awk -v p="$p" 'index($0, p) == 1 { r = substr($0, length(p) + 1); if (r ~ /(^|\/)(STOP|FAILED)$/ || (r ~ /^node-/ && r !~ /^node-[01]\//)) print }') \
+    || { echo "REFUSED: full-go: awk"; exit 8; }
+  [ -z "$ns" ] || { echo "REFUSED: full-go: the smoke left a STOP, a FAILED or a node directory other than node-0/node-1: ${ns:0:200}"; exit 8; }
+  nst=$(printf '%s\n' "$ls" | /usr/bin/awk -v p="$p" 'index($0, p) == 1 { r = substr($0, length(p) + 1); if (r ~ /^node-[01]\/[^\/]+\.start$/) s++; if (r ~ /^node-[01]\/[^\/]+\.end$/) e++ } END { print s + 0 " " e + 0 }') \
+    || { echo "REFUSED: full-go: awk"; exit 8; }
+  [ "$nst" = "16 16" ] || { echo "REFUSED: full-go: the receipt has [$nst] .start/.end stamps under node-0/node-1, not 16 16"; exit 8; }
+  # The prices come from reprice_t0_full.py: its committed record reprice-<job>.txt (beside full-go.txt) passed the
+  # gate and names full-go.txt's blob, so a full-go.txt the tool did not write for this job is refused.
+  rrel="${gorel%full-go.txt}reprice-$gj.txt"
+  rec=$("$GIT" -C "$top" show "HEAD:$rrel" 2> /dev/null) || { echo "REFUSED: full-go: no committed reprice-$gj.txt beside full-go.txt"; exit 8; }
+  gb=$("$GIT" -C "$top" rev-parse "HEAD:$gorel") || { echo "REFUSED: full-go: git rev-parse of full-go.txt"; exit 8; }
+  [[ "$rec" == *$'\n "full_go_blob": "'"$gb"$'",\n'* && "$rec" == *$'\n  "pass": true,\n  "rule": "DIR-RULING-T0-FULL-SHAPE-1218",\n'* && "$rec" == *$'\n "schema": "fs4-t0-reprice/2",\n'* \
+     && "$rec" == *$'\n "receipt": "'"$gr"$'",\n'* && "$rec" == *$'\n "smoke_job": "'"$gj"$'",\n'* ]] \
+    || { echo "REFUSED: full-go: reprice-$gj.txt is not the passing record of this full-go.txt (blob $gb)"; exit 8; }
   "$GIT" -C "$top" cat-file -e "HEAD:$gr/root/fs4_t0_smoke_$gj.out.txt" 2> /dev/null || { echo "REFUSED: full-go: the receipt has no fs4_t0_smoke_$gj.out.txt"; exit 8; }
-  echo "full-go: M, smoke job $gj (readout 0, 16 of 16 ended), repricing 1.4 x $gt <= 4.0 and per node $gx <= 0.5"
+  echo "full-go: M, smoke job $gj (readout 0, 16 of 16 ended), worst lane $gx node-h: 300 + 1.15 x worst + 600 <= 4200 s and 1.15 x worst <= 0.9 (expected lanes $gt node-h)"
 fi
 GATES="gates passed: launcher $GOSHA, mode $MODE, script $PIN, token $TOKEN, window to $lb, $power, cert ${left}s"
 echo "$GATES"

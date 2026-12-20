@@ -190,9 +190,10 @@ def setUpModule():
     subprocess.run(["git", "-C", str(clone), "sparse-checkout", "set", "--no-cone", *sparse], check=True)
     subprocess.run(["git", "-C", str(clone), "checkout", "-q", "main"], check=True)
     fixture = not (clone / MC.CONFIG).is_file()
+    idn = {"GIT_AUTHOR_NAME": "zz-test", "GIT_AUTHOR_EMAIL": "zz@invalid", "GIT_COMMITTER_NAME": "zz-test",
+           "GIT_COMMITTER_EMAIL": "zz@invalid", "PATH": os.environ["PATH"], "HOME": str(t)}
+    rerendered = False
     if fixture:   # a FIXTURE receipt, config and connect, committed on top of HEAD (the real ones come after the FETCH)
-        idn = {"GIT_AUTHOR_NAME": "zz-test", "GIT_AUTHOR_EMAIL": "zz@invalid", "GIT_COMMITTER_NAME": "zz-test",
-               "GIT_COMMITTER_EMAIL": "zz@invalid", "PATH": os.environ["PATH"], "HOME": str(t)}
         rdir = clone / K / "receipts" / "zz-fixture-order3"
         rdir.mkdir(parents=True)
         rcpt = TB.receipt(rdir)
@@ -206,6 +207,19 @@ def setUpModule():
         git("-C", str(clone), "add", MC.CONFIG, f"{K}/{CONNECT}", env=idn)
         git("-C", str(clone), "commit", "-q", "--no-verify", "-m", "zz fixture config + connect", env=idn)
         git("-C", str(clone), "push", "-q", "origin", "HEAD:main", env=idn)
+    else:   # KI-153 (5): the behaviour tests run the connect THIS checkout's generator renders, never only the
+        # committed one. A `connect` mutant changes make_connect_2k.py, and its named test must see the mutated
+        # connect. Without a mutant the render equals the committed file, so nothing is committed; the repo file's
+        # own drift is test_committed_connect_is_the_derivation's job (it checks HERE, not this clone).
+        text = MC.render(clone)
+        cp = clone / K / CONNECT
+        if cp.read_text() != text:
+            cp.write_text(text)
+            cp.chmod(0o755)
+            git("-C", str(clone), "add", f"{K}/{CONNECT}", env=idn)
+            git("-C", str(clone), "commit", "-q", "--no-verify", "-m", "zz re-rendered connect", env=idn)
+            git("-C", str(clone), "push", "-q", "origin", "HEAD:main", env=idn)
+            rerendered = True
     m = git("-C", str(clone), "rev-parse", "HEAD")
     cfg = json.loads((clone / MC.CONFIG).read_text())
     rc = cfg["rungs"][RUNG]
@@ -215,8 +229,8 @@ def setUpModule():
     code = {f: hashlib.sha256((clone / "nd-unfolding/pv-ladder" / f).read_bytes()).hexdigest()
             for f in ("pvl_ratios.py", "pvl_lib.py")}
     fpins = {rel: hashlib.sha256((clone / rel).read_bytes()).hexdigest() for rel in MC.JOB_FILES}
-    SHARED.update(bare=bare, clone=clone, m=m, fixture=fixture, cfg=cfg, input_pins=pins, code=code, pins=fpins,
-                  cfg_sha=hashlib.sha256((clone / MC.CONFIG).read_bytes()).hexdigest())
+    SHARED.update(bare=bare, clone=clone, m=m, fixture=fixture, rerendered=rerendered, cfg=cfg, input_pins=pins,
+                  code=code, pins=fpins, cfg_sha=hashlib.sha256((clone / MC.CONFIG).read_bytes()).hexdigest())
 
 
 def tearDownModule():
@@ -425,7 +439,10 @@ class TestDerivation(unittest.TestCase):
         kept = ['left=$(set -o pipefail; TZ=UTC ssh-keygen -L -f "$HOME/.ssh/nersc-cert.pub" | python3 -I -B -c \'',
                 '[ "$left" -gt "$NEED" ] 2>/dev/null || refuse 4 "the NERSC cert has under $NEED s left ($left)"',
                 '  reg_row() {',
-                '  grep \'^\\[STOP\\]\' "$OUT/job.out" > "$OUT/STOP-LINES.txt"',
+                # KI 122/123/129 (12-16) + read 1: the supervised ssh_live and its alive(), the rec helper, and the [STOP]
+                # scan of stdout AND stderr (binary-safe)
+                'alive() {', 'ssh_live() {', 'rec() {',
+                '  STOPS=$(grep -a -h \'^\\[STOP\\]\' "$OUT/job.out" "$OUT/job.err") && sgrc=0 || sgrc=$?   # && || : safe under errexit',
                 '  ssh_live "$HOST" "${RB[*]} \\"cd $ROOT && stat -c \'%F|%h|%s|%n\' -- $(awk \'{ printf "%s ", $2 }\' "$OUT/products.sha256")\\"" \\']
         for ln in kept:
             with self.subTest(line=ln[:50]):
@@ -544,6 +561,12 @@ class TestDerivation(unittest.TestCase):
         rc = MC.main(["--check", str(HERE / CONNECT)])
         self.assertEqual(rc, 0)
 
+    def test_the_clone_connect_was_not_rerendered(self):
+        # D03 (director, KI-153 (5)): without a mutant, setUpModule's render equals the clone's committed connect, so
+        # nothing was re-committed. True here means the clone's generator and committed connect disagree, which the
+        # re-render would otherwise paper over (a connect mutant makes it True, as it should).
+        self.assertFalse(SHARED["rerendered"], "setUpModule re-rendered the connect: generator and committed differ")
+
 
 class TestSubmit(RigCase):
     def submit(self, r, *extra):
@@ -582,12 +605,61 @@ class TestSubmit(RigCase):
         self.assertTrue((r.out / "gpu-balance.txt").is_file())
         self.assertFalse((r.out / "cpu-balance.txt").exists())
 
+    def test_input_rehash_before_the_job(self):
+        # KI 129 (read 2's SUBMIT residual): a wrong-bytes input refuses before --test-only, the deploy and sbatch
+        r = self.make()
+        r.set(input_bad=inputs_read()[0])
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 7, out)
+        self.assertIn("an input is not at its config-139.json pin before the job", out)
+        for k in ("sbatch --test-only", "git clone", "sbatch --parsable"):
+            self.assertFalse(any(k in c for c in r.calls()), k)
+
+    def test_input_rehash_before_the_job_covers_exactly_the_inputs_read(self):
+        r = self.make()
+        rc, out = self.submit(r)
+        self.assertEqual(rc, 0, out)
+        pre = [c for c in r.calls() if "sha256sum -- /pscratch/" in c]
+        self.assertEqual(len(pre), 1, pre)
+        self.assertEqual(sorted(pre[0].split("sha256sum -- ", 1)[1].rstrip('"').split()), inputs_read())
+        self.assertEqual((r.out / "inputs-pre.sha256").read_text(), (r.out / "inputs-pre-remote.sha256").read_text())
+
+    def test_input_rows_refuse_two_pins_for_one_path(self):
+        # read 1 #15: a path listed twice with different pins refuses (a dict would keep one pin and pass the other's
+        # bytes); the same pin twice is one row. The program is MC.INPUT_ROWS, used before and after the job.
+        lines = (SHARED["clone"] / K / CONNECT).read_text().split("\n")
+        progs = []      # each `python3 -I -B -c '` program of the generated connect that builds the input rows
+        for i, l in enumerate(lines):
+            if l.endswith("python3 -I -B -c '"):
+                j = next(k for k in range(i + 1, len(lines)) if lines[k].endswith("' \\"))
+                body = "\n".join(lines[i + 1:j + 1])[:-3]
+                if "pairs = [" in body:
+                    progs.append(body)
+        self.assertEqual(len(progs), 2, "the pre-job and post-job input-row programs")
+        def cfg(vpin):
+            return {"rungs": {MC.RUNG: {"npz": {"path": "/pscratch/a.npz", "sha256": "a" * 64},
+                                        "nc": {"e": {"path": "/pscratch/e.nc", "sha256": "b" * 64}}}},
+                    "reference": {"path": "/pscratch/ref.npz", "sha256": "c" * 64},
+                    "vertices": {"v1": {"path": "/pscratch/a.npz", "sha256": vpin}}}
+        with tempfile.TemporaryDirectory() as t:
+            for (vpin, ok), prog in [(c, q) for c in (("d" * 64, False), ("a" * 64, True)) for q in progs]:
+                f = Path(t) / "c.json"
+                f.write_text(json.dumps(cfg(vpin)))
+                p = subprocess.run([sys.executable, "-I", "-B", "-c", prog, str(f), MC.RUNG], capture_output=True, text=True)
+                with self.subTest(vpin=vpin[:1], prog=progs.index(prog)):
+                    if ok:
+                        self.assertEqual(p.returncode, 0, p.stderr)
+                        self.assertEqual(p.stdout.count("/pscratch/a.npz"), 1)
+                    else:
+                        self.assertNotEqual(p.returncode, 0)
+                        self.assertIn("an input path has two different pins: ['/pscratch/a.npz']", p.stderr)
+
     def test_call_order(self):
         r = self.make()
         rc, out = self.submit(r)
         self.assertEqual(rc, 0, out)
         keys = ["squeue --all", "sacct -X -n -P -u josephrb", "showquota", "SYMLINK-COMPONENT", "stat -c '%X %s %n'",
-                "sbatch --test-only", "git clone", "cat > " + ROOT + "/binding-files.sha256", "deploy; sha256sum",
+                "sha256sum -- /pscratch/", "sbatch --test-only", "git clone", "cat > " + ROOT + "/binding-files.sha256", "deploy; sha256sum",
                 "timeout 120 iris", "squeue --all", "sbatch --parsable", "sacct -X -n -P -j 12345"]
         idx, pos = [], 0
         calls = r.calls()
@@ -985,7 +1057,6 @@ class TestFetch(RigCase):
                         (dict(job_out=[cfg_line, "[pvl] ratios L-5D-PV failed"] + lst + [end]), bad),
                         (dict(job_err="[pvl] ratios L-5D-PV failed\n"), bad),
                         (dict(job_err="[pvl] refusing: zz\n"), bad),
-                        (dict(job_err="[STOP] zz in stderr\n"), bad),
                         (dict(job_err=f"[pvl] config-139 sha256 {'2' * 64}\n"), one_cfg),
                         (dict(job_err=end + "\n"), one_rc)):
             with self.subTest(why=why, kw=str(kw)[:80]):
@@ -1205,6 +1276,12 @@ class TestFetch(RigCase):
         cfg_line = f"[pvl] config-139 sha256 {SHARED['cfg_sha']}"
         r, out = self.refused("[STOP] something", rc_want=8, job_out=[cfg_line, "[STOP] something"])
         self.assertTrue((r.out / "STOP-LINES.txt").read_text().startswith("[STOP] something"))
+
+    def test_stop_line_on_stderr_is_a_stop(self):
+        # KI 129 (read 2's MINOR): a [STOP] on the job's stderr is a STOP (exit 8, saved and printed), no longer exit 7
+        cfg_line = f"[pvl] config-139 sha256 {SHARED['cfg_sha']}"
+        r, out = self.refused("the job STOPped", rc_want=8, job_out=[cfg_line], job_err="[STOP] zz in stderr\n")
+        self.assertEqual((r.out / "STOP-LINES.txt").read_text(), "[STOP] zz in stderr\n")
 
 
 if __name__ == "__main__":

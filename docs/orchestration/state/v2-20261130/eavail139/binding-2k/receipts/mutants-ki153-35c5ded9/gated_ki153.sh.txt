@@ -1,0 +1,61 @@
+#!/bin/bash
+# Gated KI-153 (5) full 2k mutant run: mutants_2k.py, no --names (119 mutants + 2 baselines, serial).
+# Ops GATED GO (next free fleet slot) + the director's OK of the harness bytes. Fails closed: exits 1 without running
+# on any gate miss. Usage: gated_ki153.sh <DIR-OK id> <slot>:<holder pid>...  (from ops' GO line)
+H=35c5ded923decea5cc4fd3f168fcf7c2968c53ec
+DSHA=5139a92e71efe98a9baef36696431c647c0b19e14349737318a84b35c0ba6921
+TSHA=51f13687bce887c4a4b489f20f7ce36cba30bea0ee706ffb92f5d35241e1cad6
+WT=/home/agent/lr-ki
+BR=lane/ki153-5-20261218
+K=docs/orchestration/state/v2-20261130/eavail139/binding-2k
+OUTD=/tmp/claude-1000/s/091043628837/scratchpad/ki153/run1
+SLOTS=/home/agent/director-tools/hub/mutant-slots.txt
+LAST_START=2026-12-18T20:20:00Z     # ops (4): no START after this
+HARD_STOP=2026-12-18T23:50:00Z      # ops (4) / director: STOPPED by this, before lr-ki goes back to M d58cd990
+now() { date -u +%s; }
+utc() { date -u +%FT%TZ; }
+[ "$#" -ge 2 ] || { echo "usage: gated_ki153.sh <DIR-OK id> <slot>:<pid>..."; exit 2; }
+OK=$1; shift
+[[ $OK =~ ^DIR-OK-[A-Z0-9-]+$ ]] || { echo "GATE: bad OK id $OK"; exit 2; }
+for h in "$@"; do [[ $h =~ ^slot[12]:[0-9]+$ ]] || { echo "GATE: bad holder $h"; exit 2; }; done
+LS_T=$(date -u -d "$LAST_START" +%s) || exit 1
+HS_T=$(date -u -d "$HARD_STOP" +%s) || exit 1
+mkdir "$OUTD" || { echo "GATE: $OUTD exists"; exit 1; }
+BASE=$(wc -l < "$SLOTS") || exit 1
+echo "ARMED $(utc) slots rows=$BASE ok=$OK holders=$*"
+SLOT=
+while [ -z "$SLOT" ]; do      # ops (2): the FIRST holder whose kill -0 fails frees its slot
+  [ "$(now)" -lt "$LS_T" ] || { echo "GATE: no slot free by $LAST_START; not running"; exit 1; }
+  for h in "$@"; do kill -0 "${h#*:}" 2>/dev/null || { SLOT=${h%%:*}; break; }; done
+  [ -n "$SLOT" ] || sleep 15
+done
+echo "GATE $SLOT free at $(utc) (holder ${h#*:} gone)"
+# ops (2): refuse if ANY other START row appeared after arming (alive or not)
+n=$(tail -n +"$((BASE + 1))" "$SLOTS" | awk -F'\t' '$1 == "START" && $2 != "limitation-resolver"' | wc -l)
+[ "$n" -eq 0 ] || { echo "GATE: $n START row(s) after arming; not running"; exit 1; }
+cd "$WT" || exit 1
+[ "$(git rev-parse HEAD)" = "$H" ] || { echo "GATE: HEAD is not $H"; exit 1; }
+R=$(git ls-remote origin "$BR") || { echo "GATE: ls-remote failed"; exit 1; }
+[ "${R%%[[:space:]]*}" = "$H" ] || { echo "GATE: ls-remote $R is not $H"; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "GATE: tree not clean"; exit 1; }
+[ "$(sha256sum "$K/mutants_2k.py" | cut -d' ' -f1)" = "$DSHA" ] || { echo "GATE: driver sha"; exit 1; }
+[ "$(sha256sum "$K/test_connect_2k.py" | cut -d' ' -f1)" = "$TSHA" ] || { echo "GATE: harness sha"; exit 1; }
+T0=$(now)
+[ "$T0" -lt "$LS_T" ] || { echo "GATE: past $LAST_START"; exit 1; }
+TMO=$(( HS_T - T0 - 120 )); [ "$TMO" -gt 12600 ] && TMO=12600
+[ "$TMO" -gt 600 ] || { echo "GATE: timeout $TMO s too short"; exit 1; }
+cd "$K" || exit 1
+nice -n 19 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 /usr/bin/time -f "PEAK_RSS_KB=%M" -o "$OUTD/time.txt" \
+  timeout -k 30 "$TMO" /home/agent/miniconda3/bin/python3 -I -B mutants_2k.py "$OUTD/mutants-2k.json" > "$OUTD/run.log" 2>&1 &
+P=$!
+LS=$(ps -o lstart= -p $P)
+echo "START head=$H pid=$P lstart=$LS utc=$(utc) timeout=${TMO}s"
+printf 'START\tlimitation-resolver\tFLEET %s KI-153 (5) full 2k mutants (119 + 2 baselines, serial) at %s, driver %s, harness %s (%s; ops GATED GO 2026-12-18 next free slot). D17: no committed-head baseline earlier; the runner'"'"'s own baseline (both test files, stops on any not-ok) is first. pid %s (time wrapper; python under timeout %ss, STOP by %s), nice 19, BLAS 1, lstart %s, START %s. Gate on kill -0 %s failing.\n' \
+  "$SLOT" "$H" "${DSHA:0:8}" "${TSHA:0:8}" "$OK" "$P" "$TMO" "$HARD_STOP" "$LS" "$(utc)" "$P" >> "$SLOTS"
+wait $P; RC=$?
+PK=$(tail -1 "$OUTD/time.txt")
+SUM=$(tail -1 "$OUTD/run.log")
+echo "END head=$H pid=$P rc=$RC $PK utc=$(utc) summary=$SUM"
+printf 'END\tlimitation-resolver\tFLEET %s KI-153 (5) full 2k mutants at %s (pid %s): END %s rc %s %s; %s\n' "$SLOT" "$H" "$P" "$(utc)" "$RC" "$PK" "$SUM" >> "$SLOTS"
+cd "$WT" && echo "tree after: $(git status --porcelain | wc -l) changes"
+exit $RC

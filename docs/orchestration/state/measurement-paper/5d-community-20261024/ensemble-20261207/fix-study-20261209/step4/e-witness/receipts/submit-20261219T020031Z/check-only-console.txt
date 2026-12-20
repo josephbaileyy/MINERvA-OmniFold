@@ -1,0 +1,4 @@
+pins: the 5 bound files are their blobs at M
+gates passed: launcher c270157797d17cb58a5162f28d8abe1b5dbc716facaf3f3c1f452965688a4a04, mode submit, script 254eeb02ccdce472ba198b1e1b2db5c1bf30b436f02e1a5933ac9c16936c94bd, token ACK-COV2D-EWSUBMIT-20261219T015958Z, window to 2026-12-19T02:59:58Z, fleet omni-fleet, cert 83261s
+check-only: no connect made
+rc=0

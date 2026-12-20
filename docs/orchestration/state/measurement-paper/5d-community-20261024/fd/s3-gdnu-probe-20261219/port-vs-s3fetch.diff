@@ -1,0 +1,1636 @@
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/connect_s3_fetch.sh
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-gdnu-probe-20261219/connect_gdnu_probe.sh
+@@ -1,22 +1,23 @@
+ #!/bin/bash
+-# Read back the two GENIE v3 xsec5d npz from the F1 CFS copy for S3 (s3-npz-fetch-20261217; DIR-RULING-S3-ROWS-OWNER-20261217
+-# and the director's route (A) ruling of 2026-12-17). connect_f1_copy.sh (../f1-copy-20261215/, COPY and VERIFY DONE
+-# 2026-12-17) with one mode, fetch, the S3NPZFETCH token family and a 300 s remote timeout (3.2 MB). ONE attached connect
+-# to saul per call that pipes s3_fetch.py to root_6_28's python3 (`nice -n 19`, under `env -i`, `-I -B -S`).
+-# GENERATED pins: make_s3_fetch.py fills SCRIPT_SHA here, then renders the fleet power predicate and the portability
++# The S3 gate (a) model-card probe of GDNu2001a00000 (s3-gdnu-probe-20261219; DECISION-20261219-director-s3-gate-a,
++# DIR-RULING-S3-GATEA-1219). connect_s3_fetch.sh (../s3-npz-fetch-20261217/, FETCH DONE 2026-12-18) ported with one mode,
++# probe, the GDNUPROBE token family and a 120 s remote timeout. ONE attached connect to saul per call that pipes
++# gdnu_probe.sh to a login node's /bin/bash (`nice -n 19`, under `env -i`). It reads, on CVMFS only, GDNu20_01a's
++# GENIE v3_04_00 configuration directory (listings and three NAMED xml files, also in each of its subdirectories) and
++# lists the genie_xsec v3_04_00 GDNu2001a00000-k120-e200 directory; no spline, data file or find; nothing written.
++# GENERATED pins: make_gdnu_probe.py fills SCRIPT_SHA here, then renders the fleet power predicate and the portability
+ # block (fleet-power/render_power.py); its --check catches drift.
+-#   connect_s3_fetch.sh <sha256 of this file named in the GO> <cov2d token> fetch [--check-only]
+-# fetch reads, on CFS, only the F1 copy directory (two finals, their records, SOURCE.SHA256SUMS and its listing) and
+-# writes nothing there. The bytes come back on stdout into OUT/fetch.jsonl; s3_unpack.py then checks and writes them.
+-# Gates, all before any connect, in order: usage (exit 2); the cov2d token of the S3NPZFETCH family (exit 2); this file's
++#   connect_gdnu_probe.sh <sha256 of this file named in the GO> <cov2d token> probe [--check-only]
++# The listing comes back on stdout into OUT/listing.out; it is committed before it is read.
++# Gates, all before any connect, in order: usage (exit 2); the cov2d token of the GDNUPROBE family (exit 2); this file's
+ # sha256 is the GO's (exit 3); the script goes on stdin as a private snapshot hashed against its pin (exit 3); power (the
+ # fleet power predicate on Linux; AC or battery >= 25% on Darwin, exit 3); the held cov2d window: exactly one 7-line
+ # block (guard rev 13) whose first line names TOKEN, launch_by_utc still ahead, and families= exactly "-" (this
+ # submits nothing) (exit 3); the NERSC cert, by the launchers' one automated form (ssh-keygen -L inside certleft;
+ # DIR-RULING-CERT-GATE-ONE-FORM-20261214) (exit 4); the snapshot names no .tape path (exit 6).
+-# OUT=$OUTROOT/fetch-<UTC>/ gets preflight.txt (the gates line), fetch.jsonl (stdout), s.err.txt, s-rc.txt,
++# OUT=$OUTROOT/probe-<UTC>/ gets preflight.txt (the gates line), listing.out (stdout), s.err.txt, s-rc.txt,
+ # script-sha256.txt, launcher-sha256.txt, remote-commands.txt, window.txt, utc.txt. The cert path is never printed or
+-# written. No CFS path is named here: the script holds DEST.
++# written.
+ set -u
+ set -o noclobber
+ HERE=$(cd "$(dirname "$0")" && pwd -P) || { echo "REFUSED: script dir"; exit 2; }
+@@ -28,11 +29,11 @@
+ CERT=/Users/josephbailey/.ssh/nersc-cert.pub
+ KEY=/Users/josephbailey/.ssh/nersc
+ NUSER=josephrb
+-OUTROOT=/Users/josephbailey/s3-npz-fetch-cfs
++OUTROOT=/Users/josephbailey/s3-gdnu-probe
+ CAFF="/usr/bin/caffeinate -is"
+ PERL=/usr/bin/perl
+ STAT=/usr/bin/stat
+-SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/s3fetch-snap
++SNAPROOT=/private/var/folders/gn/_qj5k2lj0cgfdp5p263yqcm80000gn/T/gdnuprobe-snap
+ HOST_L=saul.nersc.gov
+ # --- end of the block
+ # >>> fleet portability: rendered from docs/orchestration/fleet-power/portable.sh sha256 acc58daa4a6b8a8bdd72200d3b33f0e9664e3573433e020921a0639c621977cb; do not hand-edit
+@@ -100,26 +101,26 @@
+ *) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
+ esac
+ # <<< fleet portability
+-SCRIPT=$HERE/s3_fetch.py
+-SCRIPT_SHA=0df48658c3fe025061bad397417c1f086b72564ec5ed55810c8925b4c15f879b
++SCRIPT=$HERE/gdnu_probe.sh
++SCRIPT_SHA=789dd9e89a7e84840c9ad71c63d253b2bbfaca1f1ee15a415d01d1b27fd2a3b6
+ GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
+-[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch [--check-only]"; exit 2; }
++[ "$#" -eq 3 ] || { [ "$#" -eq 4 ] && [ "$4" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> probe [--check-only]"; exit 2; }
+ FLAG=${4:-}
+ case "$MODE" in
+-  fetch) FAM=FETCH ;;
+-  *) echo "REFUSED: usage: <sha> <token> fetch [--check-only]"; exit 2 ;;
+-esac
+-WALL=600; X=s
+-RCMD="exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3 -I -B -S - $MODE"
++  probe) FAM=PROBE ;;
++  *) echo "REFUSED: usage: <sha> <token> probe [--check-only]"; exit 2 ;;
++esac
++WALL=300; X=s
++RCMD="exec timeout -k 10 120 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /bin/bash -s $MODE"
+ [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
+-# one token family: S3NPZFETCH; any other family is refused here
++# one token family: GDNUPROBE; any other family is refused here
+ [[ "$TOKEN" =~ ^ACK-COV2D-[A-Z0-9-]+$ ]] || { echo "REFUSED: the token is not a cov2d ack token"; exit 2; }
+ t=${TOKEN:10}   # after the 10-character ack prefix the line above checked: this mode's family and one UTC stamp
+-[[ $t =~ ^S3NPZ${FAM}-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: the token is not of the family S3NPZ${FAM}"; exit 2; }
++[[ $t =~ ^GDNU${FAM}-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "REFUSED: the token is not of the family GDNU${FAM}"; exit 2; }
+ l=$(shasum -a 256 "$SELF") || { echo "REFUSED: cannot hash the launcher"; exit 3; }
+ [ "${l%% *}" = "$GOSHA" ] || { echo "REFUSED: the launcher is ${l%% *}, not the GO's $GOSHA"; exit 3; }
+ SNAPDIR=
+-trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/s.py"; rmdir -- "$SNAPDIR"; }' EXIT
++trap '[ -n "$SNAPDIR" ] && { rm -f -- "$SNAPDIR/s.sh"; rmdir -- "$SNAPDIR"; }' EXIT
+ trap 'exit 130' INT TERM HUP
+ ME=$(/usr/bin/id -u) || { echo "REFUSED: id -u"; exit 3; }
+ safe_dir() {   # safe_dir <absolute path>: prints the first component that fails; rc 1 then
+@@ -139,8 +140,8 @@
+ bad=$(safe_dir "${SNAPROOT%/*}") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+ [ -e "$SNAPROOT" ] || [ -L "$SNAPROOT" ] || /bin/mkdir -m 0700 "$SNAPROOT" || { echo "REFUSED: cannot create $SNAPROOT"; exit 3; }
+ bad=$(safe_dir "$SNAPROOT") || { echo "REFUSED: $bad is not a plain directory of root or ours without group/other write"; exit 3; }
+-SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/s3fetch.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
+-SNAP=$SNAPDIR/s.py
++SNAPDIR=$(/usr/bin/mktemp -d "$SNAPROOT/gdnuprobe.XXXXXX") || { SNAPDIR=; echo "REFUSED: mktemp -d"; exit 3; }
++SNAP=$SNAPDIR/s.sh
+ cat -- "$SCRIPT" > "$SNAP" || { echo "REFUSED: cannot copy $SCRIPT"; exit 3; }
+ s=$(shasum -a 256 "$SNAP") || { echo "REFUSED: cannot hash the snapshot of $SCRIPT"; exit 3; }
+ [ "${s%% *}" = "$SCRIPT_SHA" ] || { echo "REFUSED: $SCRIPT is ${s%% *}, not the pinned $SCRIPT_SHA"; exit 3; }
+@@ -200,7 +201,7 @@
+ # The cov2d window (guard rev 13, cov2d 2026-12-14): blocks are separated by a blank line; the held one is the single
+ # block whose FIRST line is exactly the token line for TOKEN (a pending block names a PENDING- token: never a match), with the 7
+ # lines token= lane= issued_utc= launch_by_utc= reserve= fence= families= in that order (a 6-line block is a rev-11/12
+-# window: refused), launch_by_utc still ahead of the clock, and families= exactly "-": this fetch submits nothing.
++# window: refused), launch_by_utc still ahead of the clock, and families= exactly "-": this probe submits nothing.
+ # Single use is the guard's ledger's rule; this file cannot read the ledger.
+ [ -f "$LOCK" ] && [ ! -L "$LOCK" ] || { echo "REFUSED: no held cov2d window with token $TOKEN (no lock file)"; exit 3; }
+ blk=$(/usr/bin/awk -v t="token=$TOKEN" 'BEGIN { RS = ""; FS = "\n" } $1 == t { n++; b = $0 } END { if (n != 1) exit 1; print b }' "$LOCK") \
+@@ -214,7 +215,7 @@
+ [ "$back" = "$lb" ] || { echo "REFUSED: the window's launch_by_utc $lb is not a real UTC time"; exit 3; }
+ now=$(date -u +%s) && [[ $now =~ ^[0-9]+$ ]] || { echo "REFUSED: date"; exit 3; }
+ [ "$LBE" -gt "$now" ] || { echo "REFUSED: the window's launch_by_utc $lb is not ahead of now"; exit 3; }
+-[ "$fams" = - ] || { echo "REFUSED: this fetch submits nothing, so the window's families must be '-', not $fams"; exit 3; }
++[ "$fams" = - ] || { echo "REFUSED: this probe submits nothing, so the window's families must be '-', not $fams"; exit 3; }
+ certleft() {   # director 12-13 (Option A): unpiped, so ssh-keygen's rc gates; only the seconds left leave this function
+   # (director 12-13 on C10) the expiry is taken only from a WHOLE line of the exact shape "<spaces>Valid: from <date>
+   # to <date>", and "Valid:" must occur exactly once. A failure prints -1, or nothing (an arithmetic error,
+@@ -268,7 +269,7 @@
+     -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 -o LogLevel=ERROR \
+     -o ProxyJump=none -o ProxyCommand=none -o ForwardAgent=no -o StdinNull=no -o SessionType=default \
+     -o User="$NUSER" -o IdentityFile="$KEY" -o CertificateFile="$CERT" -o IdentitiesOnly=yes "$host" "$rcmd" \
+-    < "$script" > "$OUT/fetch.jsonl" 2> "$OUT/$x.err.txt"
++    < "$script" > "$OUT/listing.out" 2> "$OUT/$x.err.txt"
+   rc=$?
+   { te=$(date -u +%FT%TZ) && [ -n "$te" ] && echo "$rc" > "$OUT/$x-rc.txt" && echo "$x end $te rc=$rc" >> "$OUT/utc.txt"; } \
+     || { echo "step $x ssh_rc=$rc, but its receipt could not be written"; [ "$rc" -ne 0 ] || rc=3; }
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/make_s3_fetch.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-gdnu-probe-20261219/make_gdnu_probe.py
+@@ -1,15 +1,15 @@
+ #!/usr/bin/env python3
+-"""Fill the S3 npz fetch launcher's pin and render its fleet blocks.
++"""Fill the S3 GDNu probe launcher's pin and render its fleet blocks.
+ 
+-    python3 -B make_s3_fetch.py            write connect_s3_fetch.sh: SCRIPT_SHA = s3_fetch.py's sha256, then
++    python3 -B make_gdnu_probe.py          write connect_gdnu_probe.sh: SCRIPT_SHA = gdnu_probe.sh's sha256, then
+                                               render the fleet power predicate + portability block (render_power.apply)
+-    python3 -B make_s3_fetch.py --check    exit 1 (and change nothing) if the launcher is not what a fill would write,
++    python3 -B make_gdnu_probe.py --check  exit 1 (and change nothing) if the launcher is not what a fill would write,
+                                            holds a carriage return, or is not executable by all, or has a special or world-write bit
+-    python3 -B make_s3_fetch.py --diff     write port-vs-f1copy.diff: the 5 ported files against the F1 copy package's
+-                                           files at LR_REV (s3_unpack.py is new: no counterpart, not in the diff;
+-                                           test_s3_fetch.py fails if the committed diff is not what this writes)
++    python3 -B make_gdnu_probe.py --diff   write port-vs-s3fetch.diff: the 3 ported files against the S3 npz fetch
++                                           package's files at LR_REV (gdnu_probe.sh is new: no counterpart, not in the
++                                           diff; test_gdnu_probe.py fails if the committed diff is not what this writes)
+ 
+-The chain: s3_fetch.py's bytes in this checkout -> SCRIPT_SHA in connect_s3_fetch.sh -> render_power.apply ->
++The chain: gdnu_probe.sh's bytes in this checkout -> SCRIPT_SHA in connect_gdnu_probe.sh -> render_power.apply ->
+ the launcher's sha256 in each GO. The digest is computed here from bytes; none is typed. A carriage return refuses.
+ """
+ from __future__ import annotations
+@@ -27,17 +27,16 @@
+ _rp = importlib.util.spec_from_file_location("render_power", REPO / "docs/orchestration/fleet-power/render_power.py")
+ render_power = importlib.util.module_from_spec(_rp)
+ _rp.loader.exec_module(render_power)
+-SCRIPT, CONNECT = HERE / "s3_fetch.py", HERE / "connect_s3_fetch.sh"
+-LR = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/f1-copy-20261215"   # the package this ports
+-LR_REV = "1a0038290c6b48b5d375fb909685f6c6d87993de"   # its last code commit on main (a fixed reference, not HEAD)
+-PORT = [("f1_copy.py", "s3_fetch.py"), ("connect_f1_copy.sh", "connect_s3_fetch.sh"),
+-        ("make_f1_copy.py", "make_s3_fetch.py"), ("test_f1_copy.py", "test_s3_fetch.py"),
+-        ("mutants_f1_copy.py", "mutants_s3_fetch.py")]
+-DIFF = HERE / "port-vs-f1copy.diff"
++SCRIPT, CONNECT = HERE / "gdnu_probe.sh", HERE / "connect_gdnu_probe.sh"
++LR = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217"   # the package this ports
++LR_REV = "e99b35d2436f56ee50f048dd9019a65f3b4a99b8"   # its last code commit on main (a fixed reference, not HEAD)
++PORT = [("connect_s3_fetch.sh", "connect_gdnu_probe.sh"), ("make_s3_fetch.py", "make_gdnu_probe.py"),
++        ("test_s3_fetch.py", "test_gdnu_probe.py")]
++DIFF = HERE / "port-vs-s3fetch.diff"
+ 
+ 
+ def port_diff(rev: str = LR_REV) -> str:
+-    """the unified diff (difflib, 3 lines of context) of each F1 copy file at `rev` against this package's working file"""
++    """the unified diff (difflib, 3 lines of context) of each S3 npz fetch file at `rev` against this package's working file"""
+     here = HERE.relative_to(REPO).as_posix()
+     out = []
+     for a, b in PORT:
+@@ -51,25 +50,25 @@
+ def filled(text: str, script_sha: str) -> str:
+     out, n = re.subn(r"^SCRIPT_SHA=\S*$", f"SCRIPT_SHA={script_sha}", text, flags=re.M)
+     if n != 1:
+-        raise SystemExit("make_s3_fetch: connect_s3_fetch.sh has no single SCRIPT_SHA= line")
++        raise SystemExit("make_gdnu_probe: connect_gdnu_probe.sh has no single SCRIPT_SHA= line")
+     return render_power.apply(out)
+ 
+ 
+ def main(argv: list[str]) -> int:
+     if argv == ["--diff"]:
+         DIFF.write_text(port_diff())
+-        print(f"make_s3_fetch: wrote {DIFF.name} {hashlib.sha256(DIFF.read_bytes()).hexdigest()[:12]}")
++        print(f"make_gdnu_probe: wrote {DIFF.name} {hashlib.sha256(DIFF.read_bytes()).hexdigest()[:12]}")
+         return 0
+     check = argv == ["--check"]
+     if argv and not check:
+-        raise SystemExit("usage: make_s3_fetch.py [--check | --diff]")
++        raise SystemExit("usage: make_gdnu_probe.py [--check | --diff]")
+     if CONNECT.is_symlink() or SCRIPT.is_symlink():
+-        print("make_s3_fetch: a symlink in place of the launcher or the script")
++        print("make_gdnu_probe: a symlink in place of the launcher or the script")
+         return 1
+     sb, cb = SCRIPT.read_bytes(), CONNECT.read_bytes()
+     crlf = [p.name for p, b in ((SCRIPT, sb), (CONNECT, cb)) if b"\r" in b]
+     if crlf:
+-        print(f"make_s3_fetch: carriage returns in {crlf}: the pins hash raw bytes")
++        print(f"make_gdnu_probe: carriage returns in {crlf}: the pins hash raw bytes")
+         return 1
+     script_sha = hashlib.sha256(sb).hexdigest()
+     old = cb.decode()
+@@ -77,11 +76,11 @@
+     if check:
+         m = CONNECT.stat().st_mode & 0o7777   # 0755 or 0775 (a checkout under umask 002): all x bits, no special
+         ok = old == new and m & 0o111 == 0o111 and m & 0o7002 == 0     # bit, not world-writable (0777, 04755 refused)
+-        print(f"make_s3_fetch --check: {'OK' if ok else 'DRIFT connect_s3_fetch.sh'} (script {script_sha[:12]})")
++        print(f"make_gdnu_probe --check: {'OK' if ok else 'DRIFT connect_gdnu_probe.sh'} (script {script_sha[:12]})")
+         return 0 if ok else 1
+     CONNECT.write_bytes(new.encode())
+     CONNECT.chmod(0o755)
+-    print(f"make_s3_fetch: wrote connect_s3_fetch.sh {hashlib.sha256(new.encode()).hexdigest()[:12]}; "
++    print(f"make_gdnu_probe: wrote connect_gdnu_probe.sh {hashlib.sha256(new.encode()).hexdigest()[:12]}; "
+           f"script {script_sha[:12]}")
+     return 0
+ 
+--- a/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217/test_s3_fetch.py
++++ b/docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-gdnu-probe-20261219/test_gdnu_probe.py
+@@ -1,10 +1,9 @@
+-"""Tests of the S3 npz fetch: s3_fetch.py run locally on a fixture copy directory, s3_unpack.py on its output,
+-connect_s3_fetch.sh's gates with a fake ssh and ssh-keygen, the pins against the committed records, and the
+-protected-path fence. No network, no NERSC. The fetch script under test is a copy whose environment-bound block is
+-rewritten (DEST_PARENT, HOOK, UID, FILES for two small files with the real names); every other byte is the original's.
+-Ported from ../f1-copy-20261215/test_f1_copy.py (port-vs-f1copy.diff).
+-usage: python3 -I -B test_s3_fetch.py [-v]"""
+-import base64, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, unittest
++"""Tests of the S3 GDNu model-card probe: gdnu_probe.sh run locally on a fixture configuration tree,
++connect_gdnu_probe.sh's gates with a fake ssh and ssh-keygen, and the protected-path fence. No network, no NERSC. The
++probe script under test is a copy whose environment-bound block is rewritten (R, C, X to fixture directories); every
++other byte is the original's. Ported from ../s3-npz-fetch-20261217/test_s3_fetch.py (port-vs-s3fetch.diff).
++usage: python3 -I -B test_gdnu_probe.py [-v]"""
++import hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, unittest
+ from pathlib import Path
+ 
+ HERE = Path(__file__).resolve().parent
+@@ -12,27 +11,36 @@
+ sys.path.insert(0, str(REPO / "docs/orchestration/fleet-power"))
+ import fleet_test_support as fts  # noqa: E402
+ 
+-PY = HERE / "s3_fetch.py"
+-UNPACK = HERE / "s3_unpack.py"
+-SH = HERE / "connect_s3_fetch.sh"
+-MK = HERE / "make_s3_fetch.py"
+-FD = "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/"
+-SUMS = FD + "receipts-f1/run/cluster/f1b3/f1b3-SHA256SUMS"
+-F1PY = FD + "f1-copy-20261215/f1_copy.py"
++PROBE = HERE / "gdnu_probe.sh"
++SH = HERE / "connect_gdnu_probe.sh"
++MK = HERE / "make_gdnu_probe.py"
+ B0, B1 = "# --- environment-bound constants (the test rewrites only this block)\n", "# --- end of the block\n"
+-DEST_NAME = "f1-genie-v3-copy-20261215"
+-PYENV = "/global/homes/j/josephrb/.conda/envs/root_6_28/bin/python3"
+-RCMD = ("exec timeout -k 10 300 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 " + PYENV + " -I -B -S - ")
++RCMD = "exec timeout -k 10 120 env -i PATH=/usr/bin:/bin LC_ALL=C nice -n 19 /bin/bash -s "
++CVMFS = "/cvmfs/larsoft.opensciencegrid.org"
++GCFG = CVMFS + "/products/genie/v3_04_00/Linux64bit+3.10-2.17-c7-prof/GENIE-Generator/config"
++CFG = GCFG + "/GDNu20_01a"
++XSEC = CVMFS + "/products/genie_xsec/v3_04_00/NULL/GDNu2001a00000-k120-e200"
++# the four CMCs DIR-RULING-S3-GATEA-RULE-1219 excludes, in the public config tree; the probe key-diffs their
++# ModelConfiguration.xml against GDNu20_01a's and prints no value of theirs (DIR-RULING-S3-GATEA-PROBE-SCOPE-1219)
++EXCLUDED = ("AR23_20i", "G18_10a", "G18_02a", "G21_11a")
++XSEC_SPELLINGS = ("AR2320i", "G1810a", "G1802a", "G2111a")   # their genie_xsec names: never named by the probe
++
++
++def bash_code(text):
++    """the probe's bash lines without comments and without the awk program between keydiff's quotes"""
++    i = text.index("timeout 60 awk '\n"); j = text.index("' \"$1\" \"$2\"\n", i)
++    text = text[:i] + "timeout 60 awk AWK" + text[j + 1:]
++    out = []
++    for l in text.splitlines():
++        if l.lstrip().startswith("#"):
++            continue
++        out.append(l.split("  # ", 1)[0])
++    return "\n".join(out)
+ 
+ 
+ def git(*a):
+     return subprocess.run(["git", "-C", str(REPO), *a], capture_output=True, check=True).stdout
+ 
+-
+-def block_ns(text):
+-    ns = {"os": os}
+-    exec(text[text.index(B0):text.index(B1)], ns)
+-    return ns
+ 
+ 
+ def rewrite(text, block):
+@@ -43,47 +51,6 @@
+ def sha(b):
+     return hashlib.sha256(b).hexdigest()
+ 
+-
+-LIVE = block_ns(PY.read_text())
+-NAMES = [f[0] for f in LIVE["FILES"]] + LIVE["OTHER"]
+-WANT = sorted(NAMES + [n + ".sha256" for n in NAMES] + ["SOURCE.SHA256SUMS", ".f1-copy.lock"])
+-
+-
+-class Records(unittest.TestCase):
+-    def test_files_equal_the_committed_sums(self):
+-        want = {}
+-        for l in git("show", "HEAD:" + SUMS).decode().splitlines():
+-            h, n = l.split("  ", 1)
+-            want[n] = h
+-        self.assertEqual(sorted((n, p) for n, _, p in LIVE["FILES"]),
+-                         sorted((n, want["gen5d/" + n]) for n, _, _ in LIVE["FILES"]))
+-
+-    def test_files_and_other_equal_the_f1_copys_pins(self):
+-        f1 = block_ns(git("show", "HEAD:" + F1PY).decode())
+-        rows = {r[1]: (r[2], r[3]) for r in f1["FILES"]}
+-        self.assertEqual({n: (s, p) for n, s, p in LIVE["FILES"]}, {n: rows[n] for n, _, _ in LIVE["FILES"]})
+-        self.assertEqual(sorted(LIVE["OTHER"]), sorted(set(rows) - {n for n, _, _ in LIVE["FILES"]}))
+-
+-    def test_the_f1_copy_put_both_files_on_cfs(self):
+-        """the committed COPY and VERIFY receipts name both files as verified at DEST"""
+-        for rec, step in (("copy-20261217T142225Z/copy.jsonl", "copied"), ("verify-20261217T182715Z/copy.jsonl", "verify-ok")):
+-            t = git("show", "HEAD:" + FD + "f1-copy-20261215/receipts/" + rec).decode()
+-            lines = [json.loads(l) for l in t.splitlines() if l.startswith("{")]
+-            ok = {(o.get("file"), o.get("sha256")) for o in lines if o.get("step") == step}
+-            for n, _, p in LIVE["FILES"]:
+-                self.assertIn((n, p), ok, rec)
+-            self.assertTrue(t.rstrip().splitlines()[-1].startswith("CFS-F1COPY DONE"), rec)
+-
+-    def test_the_unpackers_pins_are_the_fetchs_files(self):
+-        self.assertEqual([tuple(r) for r in block_ns(UNPACK.read_text())["PINS"]], [tuple(r) for r in LIVE["FILES"]])
+-        self.assertIn("HOOK = None\n", UNPACK.read_text())
+-
+-    def test_live_constants(self):
+-        t = PY.read_text()
+-        self.assertEqual(LIVE["DEST_PARENT"], "/global/cfs/cdirs/m3246/josephrb")
+-        self.assertIn("HOOK = None\n", t)
+-        self.assertIn("UID = os.getuid()", t)
+-        self.assertEqual(re.findall(r'^DEST = DEST_PARENT \+ "/([^"]+)"$', t, re.M), [DEST_NAME])
+ 
+ 
+ PKEY = "_".join(("cov2d", "protected", "paths"))
+@@ -128,107 +95,50 @@
+         self.assertEqual((len(self.p36), len(set(self.p36))), (36, 36))
+         self.assertEqual(sorted(set(self.p36) - set(self.union)), [])
+ 
++
+     def test_no_read_or_listed_path_relates_to_a_protected_path(self):
+         under = lambda a, b: a == b or a.startswith(b.rstrip("/") + "/")
+-        dest = LIVE["DEST_PARENT"] + "/" + DEST_NAME
+-        env = PYENV.rsplit("/bin/", 1)[0]
+         home = "/global/homes/j/josephrb"
+-        reads = [dest] + [dest + "/" + n for n in WANT] + [
+-            PYENV, env, env + "/lib", home + "/.bashrc", home + "/.bash_profile", home + "/.profile"]
++        reads = [CVMFS, CFG, CFG + "/ModelConfiguration.xml", XSEC, "/bin/bash",
++                 home + "/.bashrc", home + "/.bash_profile", home + "/.profile"]
+         self.assertEqual([(r, q) for r in reads for q in self.prot if under(r, q) or under(q, r)], [])
+         anc = {"/" + "/".join(p.strip("/").split("/")[:i]) for p in reads for i in range(1, len(p.strip("/").split("/")))}
+         self.assertEqual([(a, q) for a in sorted(anc) for q in self.prot if under(a, q)], [])
+ 
+-    def test_no_file_names_a_protected_path_or_pscratch(self):
+-        for p in (PY, SH, UNPACK):
+-            t = p.read_text()
+-            self.assertEqual([q for q in self.prot if q in t], [], p.name)
+-        import ast                    # the docstring says it never opens pscratch; no string or name in the code may
+-        tree = ast.parse(PY.read_text())
+-        doc = tree.body[0].value
+-        strs = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and n is not doc]
+-        self.assertEqual([s for s in strs if "pscratch" in s], [])
+-        self.assertNotIn("pscratch", "\n".join(PY.read_text().splitlines()[tree.body[0].end_lineno:]))
+-
+-    def test_the_launcher_names_no_cfs_path_and_the_script_one(self):
++    def test_no_file_names_a_protected_path_pscratch_cfs_or_covfix_products(self):
++        for p in (PROBE, SH):
++            x = p.read_text()
++            self.assertEqual([q for q in self.prot if q in x], [], p.name)
++            for w in ("pscratch", "/global/cfs", "/global/homes"):
++                self.assertNotIn(w, x, (p.name, w))
++            self.assertIsNone(re.search(r"covfix[-_A-Za-z0-9]*/", x, re.I), p.name)
++        x = PROBE.read_text()
++        self.assertEqual([e for e in XSEC_SPELLINGS if e in x], [])
++        self.assertEqual(re.findall(r'^EXCLUDED="(.*)"$', x, re.M), [" ".join(EXCLUDED)])
++
++    def test_the_probe_reads_only_the_named_paths(self):
++        x = PROBE.read_text()
++        code = bash_code(x)
++        self.assertEqual(re.findall(r"^R=(.*)$", x, re.M), [CVMFS])
++        self.assertEqual(re.findall(r"^G=(.*)$", x, re.M), [GCFG.replace(CVMFS, "$R")])
++        self.assertEqual(re.findall(r"^C=(.*)$", x, re.M), ["$G/GDNu20_01a"])
++        self.assertEqual(re.findall(r"^X=(.*)$", x, re.M), [XSEC.replace(CVMFS, "$R")])
++        self.assertEqual(re.findall(r'^NAMED="(.*)"$', x, re.M), ["ModelConfiguration.xml TuneGeneratorList.xml CommonParam.xml"])
++        self.assertEqual(re.findall(r"^  B=(.*)$", x, re.M), ["$G/$e/ModelConfiguration.xml"])
++        self.assertEqual(re.findall(r"/cvmfs[^ \n\"']*", code), [CVMFS])
++        for w in (r"\bfind\b", r"\brm\b", r"\bmv\b", r"\bcp\b", r"\btee\b", r"\bmkdir\b", r"\btouch\b", r"\bscp\b",
++                  r"\bssh\b", r"\bcurl\b", r"\bwget\b", r"\bsbatch\b", r"\beval\b", r"\bsource\b", r"\*", r"\?"):
++            self.assertIsNone(re.search(w, code), w)
++        rest = code.replace("2>&1", "").replace("2>/dev/null", "").replace("< <(", "")
++        self.assertEqual(re.findall(r"[<>]", rest), [])
++        self.assertEqual(sorted(set(re.findall(r'\brun "[^"]*" (\w+)', code))), ["cat", "getfattr", "ls"])
++        self.assertEqual(len(re.findall(r'\bcat -- ', code)), 1)          # only inside named(), only ever on C's tree
++        self.assertEqual(re.findall(r'named "([^"]*)"', code), ["$C", "$C/$s"])
++
++    def test_the_launcher_names_no_cfs_path(self):
+         code = lambda t: "\n".join(l for l in t.splitlines() if not l.lstrip().startswith("#"))
+         self.assertNotIn("/global/cfs", code(SH.read_text()))
+-        self.assertEqual(re.findall(r"""["'](/global/[^"']*)["']""", code(PY.read_text())),
+-                         ["/global/cfs/cdirs/m3246/josephrb"])
+-
+-    def test_the_script_writes_nothing_and_opens_only_through_descriptors(self):
+-        """structural (ast): directories are reached only by walk() and the one DEST open through DEST_PARENT's
+-        descriptor; every other open, lstat and listing names a RELATIVE member name through DEST's descriptor; no
+-        call that creates, writes, links, renames or removes exists"""
+-        import ast
+-        u = ast.unparse
+-        calls = [(u(n.func), n) for n in ast.walk(ast.parse(PY.read_text())) if isinstance(n, ast.Call)]
+-        kw = lambda n, k: next((u(x.value) for x in n.keywords if x.arg == k), None)
+-        REL = {"name", "n", "n + '.sha256'", "SUMSNAME", "LEAF"}
+-        bad = []
+-        for name, n in calls:
+-            a0 = u(n.args[0]) if n.args else None
+-            if name in ("open", "io.open", "os.fdopen", "os.scandir", "os.walk", "os.rename", "os.replace", "os.rmdir",
+-                        "os.remove", "os.chmod", "os.chown", "os.utime", "os.makedirs", "os.symlink", "os.truncate",
+-                        "os.chdir", "os.stat", "os.mkdir", "os.unlink", "os.link", "os.write", "os.fsync",
+-                        "os.path.exists", "os.path.isdir", "os.path.isfile", "os.access", "os.path.realpath",
+-                        "os.fchmod", "os.fchown", "os.ftruncate", "os.pwrite", "os.writev", "os.pwritev", "os.sendfile",
+-                        "os.lchmod", "os.lchown", "os.posix_fallocate", "os.copy_file_range", "os.dup2", "os.lseek",
+-                        "os.mkfifo", "os.mknod", "os.setxattr", "os.removexattr", "os.fdatasync"):
+-                bad.append(u(n))
+-            elif name == "os.open":
+-                d, fl = kw(n, "dir_fd"), u(n.args[1])
+-                if d is None:      # the walk's root, and reopen()'s /proc/self/fd/<n> of a checked O_PATH descriptor
+-                    ok = (a0 == "'/'" and fl == "OPATH | os.O_DIRECTORY") or (a0 == "'/proc/self/fd/%d' % pfd"
+-                                                                              and fl == "flags")
+-                elif d == "fd":
+-                    ok = a0 == "c" and fl == "OPATH | os.O_DIRECTORY | os.O_NOFOLLOW"
+-                elif d == "PFD[0]":
+-                    ok = a0 == "LEAF" and fl == "OPATH | os.O_DIRECTORY | os.O_NOFOLLOW"
+-                else:
+-                    ok = d == "DFD[0]" and a0 == "name" and fl == "OPATH | os.O_NOFOLLOW"
+-                if not ok or any(w in fl for w in ("WRONLY", "RDWR", "CREAT", "TRUNC", "APPEND")):
+-                    bad.append(u(n))
+-            elif name == "reopen":
+-                if (a0, u(n.args[1])) not in (("pfd", "os.O_RDONLY | NOATIME | os.O_NONBLOCK"),
+-                                              ("lfd", "os.O_RDONLY | os.O_DIRECTORY | NOATIME")):
+-                    bad.append(u(n))
+-            elif name == "os.lstat":
+-                if not (kw(n, "dir_fd") in ("DFD[0]", "fd") and a0 in REL):
+-                    bad.append(u(n))
+-            elif name == "os.listdir":
+-                if a0 != "DFD[0]":
+-                    bad.append(u(n))
+-            elif name == "walk":
+-                if a0 != "DEST_PARENT":
+-                    bad.append(u(n))
+-        self.assertEqual(bad, [])
+-        self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") is None]), 2)
+-        self.assertEqual(len([1 for name, n in calls if name == "reopen"]), 2)
+-        self.assertEqual([u(n) for name, n in calls if name == "os.read"], ["os.read(fd, limit - len(raw))"])
+-        self.assertEqual(len([1 for name, n in calls if name == "os.open" and kw(n, "dir_fd") == "PFD[0]"]), 1)
+-        st = PY.read_text()
+-        tree = ast.parse(st)
+-        mods = sorted(a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names)
+-        self.assertEqual(mods, ["base64", "hashlib", "json", "os", "stat", "sys", "time"])
+-        self.assertEqual([n for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)], [])
+-        self.assertIsNone(re.search(r"os\.(system|exec\w*|spawn\w*|popen)\b|__import__", st))
+-
+-    def test_the_structural_check_refuses_a_write(self):
+-        global PY
+-        src = PY.read_text().replace('    still_dest()\n', '    still_dest()\n    os.close(os.open(name, os.O_WRONLY | os.O_CREAT, dir_fd=DFD[0]))\n', 1)
+-        self.assertNotEqual(src, PY.read_text())
+-        d = Path(tempfile.mkdtemp(prefix="s3f-ast-"))
+-        try:
+-            (d / PY.name).write_text(src)
+-            keep, PY = PY, d / PY.name
+-            try:
+-                with self.assertRaises(AssertionError):
+-                    self.test_the_script_writes_nothing_and_opens_only_through_descriptors()
+-            finally:
+-                PY = keep
+-        finally:
+-            shutil.rmtree(d)
++        self.assertNotIn("/cvmfs", code(SH.read_text()))
+ 
+     def test_the_launcher_makes_one_connect_with_the_exact_command(self):
+         t = SH.read_text()
+@@ -242,35 +152,37 @@
+         self.assertEqual(re.findall(r"^HOST_L=(.*)$", t, re.M), ["saul.nersc.gov"])
+ 
+ 
++
++
+ class Generator(unittest.TestCase):
+     def test_check_passes_on_the_committed_launcher(self):
+         r = subprocess.run([sys.executable, "-B", str(MK), "--check"], capture_output=True, text=True)
+         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+ 
+     def test_script_sha_is_the_script(self):
+-        self.assertEqual(re.findall(r"^SCRIPT_SHA=([0-9a-f]{64})$", SH.read_text(), re.M), [sha(PY.read_bytes())])
++        self.assertEqual(re.findall(r"^SCRIPT_SHA=([0-9a-f]{64})$", SH.read_text(), re.M), [sha(PROBE.read_bytes())])
+ 
+     def test_the_port_diff_is_current(self):
+         import importlib.util
+-        spec = importlib.util.spec_from_file_location("make_s3_fetch", MK)
++        spec = importlib.util.spec_from_file_location("make_gdnu_probe", MK)
+         mk = importlib.util.module_from_spec(spec); spec.loader.exec_module(mk)
+-        self.assertEqual((HERE / "port-vs-f1copy.diff").read_text(), mk.port_diff())
++        self.assertEqual((HERE / "port-vs-s3fetch.diff").read_text(), mk.port_diff())
+ 
+     def test_check_refuses_drift_crlf_and_mode(self):
+-        d = Path(tempfile.mkdtemp(prefix="s3f-gen-"))
++        d = Path(tempfile.mkdtemp(prefix="gdnu-gen-"))
+         try:
+-            pkg = d / "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-npz-fetch-20261217"
++            pkg = d / "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/s3-gdnu-probe-20261219"
+             pkg.mkdir(parents=True)
+             shutil.copytree(REPO / "docs/orchestration/fleet-power", d / "docs/orchestration/fleet-power",
+                             ignore=shutil.ignore_patterns("__pycache__", "receipts-*"))
+-            for f in (PY, SH, MK):
++            for f in (PROBE, SH, MK):
+                 shutil.copy2(f, pkg / f.name)
+             chk = lambda: subprocess.run([sys.executable, "-B", str(pkg / MK.name), "--check"], capture_output=True,
+                                          text=True).returncode
+             self.assertEqual(chk(), 0)
+-            (pkg / PY.name).write_bytes(PY.read_bytes() + b"# x\n")
++            (pkg / PROBE.name).write_bytes(PROBE.read_bytes() + b"# x\n")
+             self.assertEqual(chk(), 1)
+-            (pkg / PY.name).write_bytes(PY.read_bytes())
++            (pkg / PROBE.name).write_bytes(PROBE.read_bytes())
+             (pkg / SH.name).write_bytes(SH.read_bytes().replace(b"\n", b"\r\n", 1))
+             self.assertEqual(chk(), 1)
+             (pkg / SH.name).write_bytes(SH.read_bytes())
+@@ -286,588 +198,242 @@
+             shutil.rmtree(d)
+ 
+ 
+-# ---------------------------------------------------------------- the fetch script on fixtures
+-class Case:
+-    """DEST_PARENT/DEST holds the F1 copy's 20 names: the two pinned npz (small random bytes, re-pinned here), the 7
+-    others (never opened: mode 000), 9 records, SOURCE.SHA256SUMS and the lock (mode 000: never opened)."""
+-    def __init__(self, hook="HOOK = None"):
+-        self.d = Path(os.path.realpath(tempfile.mkdtemp(prefix="s3f-")))
+-        self.parent = self.d / "cfs"; self.parent.mkdir()
+-        self.dest = self.parent / DEST_NAME; self.dest.mkdir(mode=0o750)
+-        self.files = []
+-        for i, (n, _, _) in enumerate(LIVE["FILES"]):
+-            data = os.urandom(1500 + 41 * i)
+-            (self.dest / n).write_bytes(data)
+-            self.files.append((n, len(data), sha(data)))
+-        self.others = {}
+-        for n in LIVE["OTHER"]:
+-            data = os.urandom(300)
+-            (self.dest / n).write_bytes(data)
+-            self.others[n] = sha(data)
+-        allrows = [(n, p) for n, _, p in self.files] + sorted(self.others.items())
+-        for n, p in allrows:
+-            (self.dest / (n + ".sha256")).write_text("%s  %s\nsource-key 1 2 3 4 5\n" % (p, n))
+-        (self.dest / "SOURCE.SHA256SUMS").write_text("".join("%s  %s\n" % (p, n) for n, p in allrows))
+-        (self.dest / ".f1-copy.lock").write_text("")
+-        for n in list(LIVE["OTHER"]) + [".f1-copy.lock"]:
+-            os.chmod(self.dest / n, 0)
+-        self.hook = hook
+-        self.trace = None
+-        self.parent_text = str(self.parent)
+-        self.other_uid = None          # a DEST name whose O_PATH descriptor reports another owner (a fake fstat)
+-
+-    def script(self, files=None):
+-        f = self.files if files is None else files
+-        block = ("DEST_PARENT = %r\n%s\nUID = os.getuid()\nFILES = %r\nOTHER = %r\n"
+-                 % (self.parent_text, self.hook, f, list(LIVE["OTHER"])))
+-        if self.trace:
+-            block += TRACER % str(self.trace)
+-        if self.other_uid:
+-            block += OTHER_UID % self.other_uid
+-        p = self.d / "fetch.py"
+-        p.write_text(rewrite(PY.read_text(), block))
+-        return p
+-
+-    def run(self, files=None, args=None):
+-        p = self.script(files)
+-        with open(p) as f:
+-            r = subprocess.run([sys.executable, "-I", "-B", "-S", "-"] + (["fetch"] if args is None else args),
+-                               stdin=f, capture_output=True, text=True, timeout=120)
++
++# ---------------------------------------------------------------- the probe script on a fixture tree
++MC = """<?xml version="1.0" encoding="ISO-8859-1"?>
++<global_param_list>
++<!-- <param type="alg" name="XSecModel"> SECRET-COMMENT </param> -->
++<param_set name="Default">
++  <param type="alg"  name="Tune">  common  </param>
++  <param type="alg"  name="XSecModel">  %s  </param>
++  <param type="alg"  name="HadronTransp-Model">  %s  </param>
++  <param type="bool" name="Shared">  true </param>
++</param_set>
++</global_param_list>
++"""
++EXCL_FIX = {"AR23_20i": ("SECRET-AR23-XSEC", "SECRET-AR23-FSI"),
++            "G18_10a": ("gdnu::Xsec/Default", "SECRET-G18A-FSI"),
++            "G18_02a": ("SECRET-G1802-XSEC", "genie::HAIntranuke2018/Default"),
++            "G21_11a": ("SECRET-G21-XSEC", "SECRET-G21-FSI")}
++
++
++class Probe(unittest.TestCase):
++    def setUp(self):
++        self.d = Path(fts.mkdtemp("gdnu-p-"))
++        self.r = self.d / "cvmfs"; self.g = self.r / "cfg"; self.c = self.g / "GDNu20_01a"
++        self.x = self.r / "xsec/GDNu2001a00000-k120-e200"
++        for p in (self.c / "GDNu20_01a_00_000", self.x):
++            p.mkdir(parents=True)
++        (self.c / "ModelConfiguration.xml").write_text(
++            (MC % ("gdnu::Xsec/Default", "genie::HAIntranuke2018/Default")).replace("SECRET-COMMENT", "gdnu-comment"))
++        (self.c / "TuneGeneratorList.xml").write_text("<cfg TuneGeneratorList.xml/>\n")
++        for e, (q, h) in EXCL_FIX.items():
++            (self.g / e).mkdir()
++            (self.g / e / "ModelConfiguration.xml").write_text((MC % (q, h)).replace("</param_set>", (
++                "  <param type=\"alg\" name=\"OnlyInG21\"> SECRET-G21 </param>\n" if e == "G21_11a" else "") + "</param_set>"))
++        (self.c / "GDNu20_01a_00_000" / "CommonParam.xml").write_text("<tune common/>\n")
++        (self.c / "Other.xml").write_text("<not read/>\n")
++        (self.x / "spline.xml").write_text("SPLINE BYTES\n")
++        (self.r / "outside.xml").write_text("OUTSIDE\n")
++        self.bin = self.d / "bin"; self.bin.mkdir()
++        (self.bin / "getfattr").write_text('#!/bin/bash\necho "user.revision=\\"9\\""\n')
++        os.chmod(self.bin / "getfattr", 0o755)
++        self.script()
++
++    def tearDown(self):
++        shutil.rmtree(self.d, ignore_errors=True)
++
++    def script(self, maxsub=None):
++        t = rewrite(PROBE.read_text(), "R=%s\nG=%s\nX=%s\n" % (self.r, self.g, self.x))
++        if maxsub is not None:
++            t = t.replace("MAXSUB=8\n", "MAXSUB=%d\n" % maxsub, 1)
++        self.sp = self.d / "p.sh"; self.sp.write_text(t)
++
++    def run_p(self, *args):
++        before = sorted((str(p), p.stat().st_mtime_ns) for p in self.r.rglob("*"))
++        with open(self.sp) as f:
++            r = subprocess.run(["/usr/bin/env", "-i", "PATH=%s:/usr/bin:/bin" % self.bin, "LC_ALL=C", "/bin/bash", "-s",
++                                *args], stdin=f, capture_output=True, text=True, timeout=60, cwd=self.d)
++        self.assertEqual(sorted((str(p), p.stat().st_mtime_ns) for p in self.r.rglob("*")), before)
+         return r.returncode, r.stdout, r.stderr
+ 
+-    def listing(self):
+-        return sorted((x.name, x.lstat().st_mtime_ns, x.lstat().st_size, x.lstat().st_ino) for x in self.dest.iterdir())
+-
+-    def close(self):
+-        for top, dirs, files in os.walk(self.d):
+-            for x in dirs + files:
+-                try:
+-                    os.chmod(os.path.join(top, x), 0o700, follow_symlinks=False)
+-                except (OSError, NotImplementedError):
+-                    pass
+-        shutil.rmtree(self.d, ignore_errors=True)
+-
+-
+-TRACER = """
+-_T = open(%r, "a")
+-_RL = os.readlink
+-def _fdpath(d):
+-    return _RL("/proc/self/fd/%%d" %% d) if isinstance(d, int) else ""
+-def _trace(name, f):
+-    def g(*a, **k):
+-        base = _fdpath(k.get("dir_fd"))
+-        arg = a[0] if a else ""
+-        if isinstance(arg, int):
+-            base, arg = _fdpath(arg), ""
+-        extra = "%%d" %% (a[1] if len(a) > 1 else k.get("flags", 0)) if name == "open" else ""
+-        tgt = _RL(arg) if isinstance(arg, str) and arg.startswith("/proc/self/fd/") else ""
+-        _T.write("%%s\\t%%s\\t%%s\\t%%s\\t%%s\\n" %% (name, base, arg, extra, tgt)); _T.flush()
+-        return f(*a, **k)
+-    return g
+-for _n in ("open", "lstat", "listdir", "scandir", "stat", "mkdir", "unlink", "link", "rename", "replace", "rmdir",
+-           "chmod", "utime", "access", "write"):
+-    setattr(os, _n, _trace(_n, getattr(os, _n)))
+-"""
+-
+-
+-OTHER_UID = """
+-_FS = os.fstat
+-_X = ("st_atime", "st_mtime", "st_ctime", "st_atime_ns", "st_mtime_ns", "st_ctime_ns", "st_blksize", "st_blocks",
+-      "st_rdev")
+-def _fstat(fd):
+-    s = _FS(fd)
+-    try:
+-        t = os.readlink("/proc/self/fd/%%d" %% fd)
+-    except OSError:
+-        return s
+-    if t.endswith("/" + %r):
+-        v = list(s); v[4] += 1
+-        return os.stat_result(v, {x: getattr(s, x) for x in _X})
+-    return s
+-os.fstat = _fstat
+-"""
+-
+-
+-def last(o):
+-    return o.rstrip().splitlines()[-1] if o.strip() else ""
+-
+-
+-def file_lines(o):
+-    return [json.loads(l) for l in o.splitlines() if l.startswith("{") and json.loads(l).get("step") == "file"]
+-
+-
+-class Fetch(unittest.TestCase):
+-    def setUp(self):
+-        self.c = Case()
+-
+-    def tearDown(self):
+-        self.c.close()
+-
+-    def fails(self, files=None, why=""):
+-        before = self.c.listing()
+-        rc, out, err = self.c.run(files)
+-        self.assertEqual(rc, 1, out + err)
+-        self.assertTrue(last(out).startswith("CFS-S3FETCH FAIL"), out)
+-        self.assertIn(why, last(out))
+-        self.assertEqual(file_lines(out), [])          # no byte leaves unless every check of both files passed
+-        self.assertEqual(self.c.listing(), before)     # nothing written
++    def test_the_probe_lists_and_reads_only_the_named_files(self):
++        rc, out, err = self.run_p("probe")
++        self.assertEqual((rc, err), (0, ""))
++        self.assertTrue(out.endswith("PROBE DONE\n"))
++        self.assertIn("gdnu::Xsec/Default", out); self.assertIn("<cfg TuneGeneratorList.xml/>", out)
++        self.assertIn("<tune common/>", out)
++        self.assertIn("== absent %s/CommonParam.xml" % self.c, out)
++        self.assertIn("== absent %s/GDNu20_01a_00_000/ModelConfiguration.xml" % self.c, out)
++        for x in ("<not read/>", "SPLINE BYTES", "OUTSIDE"):
++            self.assertNotIn(x, out)
++        self.assertIn("spline.xml", out)                       # the genie_xsec directory is listed, not read
++        self.assertIn("subdirectories 1\n", out)
++        self.assertIn('user.revision="9"', out)
++        self.assertEqual(out.count("\nrc=0\n"), 11)    # getfattr, 2 listings + 2 named files, 1 + 1 in the subdirectory, 4 keydiffs
++
++    def keydiffs(self, out):
++        """{excluded CMC: (sorted differing keys, its S line)} from the probe's output"""
++        res = {}
++        for e in EXCLUDED:
++            blk = out.split("== keydiff GDNu20_01a %s\n" % e, 1)[1].split("\n== ", 1)[0]
++            ls = blk.splitlines()
++            res[e] = ([l[2:] for l in ls if l.startswith("K ")], [l for l in ls if l.startswith("S ")])
++        return res
++
++    def test_the_key_diff_prints_only_keys_and_no_excluded_value(self):
++        rc, out, _ = self.run_p("probe")
++        self.assertEqual(rc, 0, out)
++        k = self.keydiffs(out)
++        self.assertEqual(k["G18_10a"][0], ["HadronTransp-Model"])          # FSI only: the one key
++        self.assertEqual(k["AR23_20i"][0], ["HadronTransp-Model", "XSecModel"])
++        self.assertEqual(k["G18_02a"][0], ["XSecModel"])
++        self.assertEqual(k["G21_11a"][0], ["HadronTransp-Model", "OnlyInG21", "XSecModel"])
++        self.assertEqual(k["G18_02a"][1], ["S params-a 4 params-b 4 differing-keys 1 unparsed 0"])
++        self.assertEqual(k["G21_11a"][1], ["S params-a 4 params-b 5 differing-keys 3 unparsed 0"])
++        for e, (q, h) in EXCL_FIX.items():                                     # no value of an excluded file is shown
++            for v in (q, h, "SECRET-G21"):
++                if v not in ("gdnu::Xsec/Default", "genie::HAIntranuke2018/Default"):
++                    self.assertNotIn(v, out, (e, v))
++        self.assertNotIn("SECRET-COMMENT", out)
++        self.assertEqual([l for l in out.splitlines() if "SECRET" in l], [])
++
++    def test_the_key_diff_ignores_comments_and_whitespace_and_keeps_repeats(self):
++        (self.g / "G18_10a" / "ModelConfiguration.xml").write_text(
++            MC.replace("<param_set", "<!-- <param type=\"alg\" name=\"Ghost\"> x </param> -->\n<param_set", 1)
++              .replace("  <param type=\"alg\"  name=\"Tune\">", "  <param type=\"alg\"  name=\"Tune\">\n\t  ")
++            % ("gdnu::Xsec/Default", "genie::HAIntranuke2018/Default"))
++        (self.g / "G18_02a" / "ModelConfiguration.xml").write_text(     # a repeat BEFORE the value GDNu also has
++            (MC % ("gdnu::Xsec/Default", "genie::HAIntranuke2018/Default")).replace(
++                "<param_set name=\"Default\">\n",
++                "<param_set name=\"Default\">\n  <param type=\"alg\" name=\"XSecModel\"> SECRET-REPEAT </param>\n"))
++        rc, out, _ = self.run_p("probe")
++        self.assertEqual(rc, 0, out)
++        k = self.keydiffs(out)
++        self.assertEqual(k["G18_10a"], ([], ["S params-a 4 params-b 4 differing-keys 0 unparsed 0"]))
++        self.assertEqual(k["G18_02a"][0], ["XSecModel"])
++        self.assertNotIn("SECRET-REPEAT", out); self.assertNotIn("Ghost", out)
++
++    def test_a_missing_linked_or_empty_excluded_file_is_refused_not_read(self):
++        os.unlink(self.g / "G18_02a" / "ModelConfiguration.xml")
++        os.symlink(self.r / "outside.xml", self.g / "G18_02a" / "ModelConfiguration.xml")
++        (self.g / "G21_11a" / "ModelConfiguration.xml").write_text("")
++        shutil.rmtree(self.g / "AR23_20i")
++        rc, out, _ = self.run_p("probe")
++        self.assertEqual(rc, 0, out)
++        k = self.keydiffs(out)
++        for e in ("G18_02a", "G21_11a", "AR23_20i"):
++            self.assertEqual(k[e], ([], ["S keydiff-refused %s file not a non-empty regular file" % e]), e)
++        self.assertNotIn("OUTSIDE", out)
++
++    def test_usage(self):
++        for a in ([], ["fetch"]):
++            rc, out, _ = self.run_p(*a)
++            self.assertEqual(rc, 2, (a, out)); self.assertIn("PROBE-USAGE", out); self.assertNotIn("==", out)
++
++    def test_a_linked_named_file_or_subdirectory_is_not_followed(self):
++        os.unlink(self.c / "ModelConfiguration.xml")
++        os.symlink(self.r / "outside.xml", self.c / "ModelConfiguration.xml")
++        os.symlink(self.r, self.c / "linkdir")
++        rc, out, _ = self.run_p("probe")
++        self.assertEqual(rc, 0, out)
++        self.assertIn("== skip link %s/ModelConfiguration.xml" % self.c, out)
++        self.assertNotIn("OUTSIDE", out)
++        self.assertNotIn("== ls -la %s/linkdir" % self.c, out)
++        self.assertIn("subdirectories 1\n", out)
++
++    def test_at_most_maxsub_subdirectories(self):
++        for i in range(3):
++            (self.c / ("s%d" % i)).mkdir()
++        self.script(maxsub=2)
++        rc, out, _ = self.run_p("probe")
++        self.assertEqual(rc, 0, out)
++        self.assertIn("== more than 2 subdirectories: stopped", out)
++        self.assertEqual(len(re.findall(r"^== ls -la %s/" % re.escape(str(self.c)), out, re.M)), 2)
++
++    def test_a_missing_configuration_directory_still_ends(self):
++        shutil.rmtree(self.c)
++        rc, out, _ = self.run_p("probe")
++        self.assertEqual(rc, 0, out)
++        self.assertIn("subdirectories 0\n", out); self.assertTrue(out.endswith("PROBE DONE\n"))
++        self.assertRegex(out, r"== ls -la %s\n[^\n]*\nrc=2\n" % re.escape(str(self.c)))
++
++
++class Criterion(Probe):
++    """criterion_ii.py on the probe's own output from the fixture tree, and on damaged copies of it"""
++    def judge(self, text):
++        import importlib.util
++        spec = importlib.util.spec_from_file_location("criterion_ii", HERE / "criterion_ii.py")
++        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
++        return m.judge(text)
++
++    def out(self):
++        rc, out, _ = self.run_p("probe")
++        self.assertEqual(rc, 0, out)
+         return out
+ 
+-    def test_fetch_sends_both_files_after_all_checks(self):
+-        before = self.c.listing()
+-        rc, out, err = self.c.run()
+-        self.assertEqual(rc, 0, out + err)
+-        self.assertEqual(last(out), "CFS-S3FETCH DONE files=2 bytes=%d" % sum(f[1] for f in self.c.files))
+-        got = {o["name"]: base64.b64decode(o["b64"]) for o in file_lines(out)}
+-        self.assertEqual(got, {n: (self.c.dest / n).read_bytes() for n, _, _ in self.c.files})
+-        steps = [json.loads(l)["step"] for l in out.splitlines() if l.startswith("{")]
+-        self.assertEqual(steps, ["start", "verified", "verified", "file", "file"])
+-        self.assertEqual(self.c.listing(), before)
+-
+-    def test_usage(self):
+-        for a in ([], ["copy"], ["verify"], ["fetch", "x"]):
+-            rc, out, _ = self.c.run(args=a)
+-            self.assertEqual(rc, 2, a)
+-            self.assertEqual(file_lines(out), [])
+-
+-    def test_the_trace_stays_in_dest_and_opens_nothing_for_writing(self):
+-        """every traced call, as an exact multiset: the two walks, DEST's one O_PATH open through its parent, each of
+-        the 5 names opened O_PATH | O_NOFOLLOW through DEST once and reopened once through /proc (DEST too), the
+-        lstats of still() and the closing check, DEST's own name lstat'd once through its parent, two listings of DEST;
+-        no other call of any traced kind"""
+-        self.c.trace = self.c.d / "trace.tsv"
+-        rc, out, err = self.c.run()
+-        self.assertEqual(rc, 0, out + err)
+-        dest, parent = str(self.c.dest), str(self.c.parent)
+-        comps = parent.strip("/").split("/")
+-        anc = ["/"] + ["/" + "/".join(comps[:i]) for i in range(1, len(comps))]
+-        five = [n for n, _, _ in self.c.files] + [n + ".sha256" for n, _, _ in self.c.files] + ["SOURCE.SHA256SUMS"]
+-        rows = [tuple(l.split("\t")) for l in self.c.trace.read_text().splitlines()]
+-        self.assertEqual(sorted({r[0] for r in rows} - {"open", "lstat", "listdir"}), [], rows)
+-        walk = [("", "/")] + [(anc[i], comps[i]) for i in range(len(comps))]
+-        want_open = sorted(2 * walk + [(parent, DEST_NAME)] + [(dest, n) for n in five]
+-                           + [("", "proc->" + p) for p in [dest] + [dest + "/" + n for n in five]])
+-        got_open = sorted((b, "proc->" + tg) if tg else (b, a) for c, b, a, fl, tg in rows if c == "open")
+-        self.assertEqual(got_open, want_open)
+-        for c, b, a, fl, tg in rows:
+-            if c == "open":
+-                self.assertEqual(int(fl) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND), 0, a)
+-                if b == dest:
+-                    self.assertEqual(int(fl), os.O_PATH | os.O_NOFOLLOW, a)
+-        self.assertEqual(sorted((b, a) for c, b, a, fl, tg in rows if c == "lstat"),
+-                         sorted(2 * [(dest, n) for n in five] + [(parent, DEST_NAME)]))
+-        self.assertEqual([(c, b) for c, b, a, fl, tg in rows if c == "listdir"], [("listdir", dest)] * 2)
+-
+-    def test_no_dest(self):
+-        shutil.rmtree(self.c.dest)
+-        rc, out, _ = self.c.run()
+-        self.assertEqual(rc, 1); self.assertEqual(file_lines(out), [])
+-
+-    def test_dest_is_a_symlink(self):
+-        real = self.c.d / "elsewhere"
+-        os.rename(self.c.dest, real)
+-        os.symlink(real, self.c.dest)
+-        rc, out, _ = self.c.run()
+-        self.assertEqual(rc, 1, out); self.assertEqual(file_lines(out), [])
+-        self.assertNotIn('"verified"', out)                 # refused at DEST's open, before any read
+-        self.assertIn("CFS-S3FETCH FAIL %s: [Errno" % self.c.dest, last(out))
+-
+-    def test_a_dest_parent_component_is_a_symlink(self):
+-        real = self.c.d / "cfs-real"
+-        os.rename(self.c.parent, real)
+-        os.symlink(real, self.c.parent)
+-        rc, out, _ = self.c.run()
+-        self.assertEqual(rc, 1, out); self.assertEqual(file_lines(out), [])
+-
+-    def test_an_extra_or_missing_name(self):
+-        (self.c.dest / "extra").write_text("x")
+-        self.fails(why="F1 copy's 20 names")
+-        os.unlink(self.c.dest / "extra")
+-        os.chmod(self.c.dest / ".f1-copy.lock", 0o600); os.unlink(self.c.dest / ".f1-copy.lock")
+-        self.fails(why="F1 copy's 20 names")
+-
+-    def test_a_record_off_the_pin(self):
+-        n, _, p = self.c.files[1]
+-        (self.c.dest / (n + ".sha256")).write_text("%s  %s\nsource-key 1 2 3 4 5\n" % ("0" * 64, n))
+-        self.fails(why="record of the pin")
+-
+-    def test_a_malformed_record(self):
+-        n, _, p = self.c.files[0]
+-        for text in ("%s  %s\n" % (p, n), "%s  %s\nsource-key 1 2 3 4 5\nx\n" % (p, n),
+-                     "%s %s\nsource-key 1 2 3 4 5\n" % (p, n), "%s  %s\nsource-key 1 2 3 4\n" % (p, n)):
+-            (self.c.dest / (n + ".sha256")).write_text(text)
+-            self.fails(why="record of the pin")
+-
+-    def test_the_sums_file_without_or_with_a_doubled_line(self):
+-        s = (self.c.dest / "SOURCE.SHA256SUMS").read_text()
+-        n, _, p = self.c.files[1]
+-        line = "%s  %s\n" % (p, n)
+-        (self.c.dest / "SOURCE.SHA256SUMS").write_text(s.replace(line, ""))
+-        self.fails(why="exactly once")
+-        (self.c.dest / "SOURCE.SHA256SUMS").write_text(s + line)
+-        self.fails(why="exactly once")
+-
+-    def test_a_final_with_other_bytes_and_the_pinned_size(self):
+-        n, size, _ = self.c.files[1]
+-        (self.c.dest / n).write_bytes(os.urandom(size))
+-        self.fails(why="not the pinned")
+-
+-    def test_a_final_of_another_size(self):
+-        n, size, _ = self.c.files[0]
+-        (self.c.dest / n).write_bytes(os.urandom(size + 1))
+-        self.fails(why="is %d bytes, not the pinned %d" % (size + 1, size))      # refused on the descriptor, unread
+-
+-    def test_a_final_with_two_links(self):
+-        n = self.c.files[0][0]
+-        os.link(self.c.dest / n, self.c.d / "alias")
+-        self.fails(why="one link")
+-
+-    def test_a_final_that_is_a_symlink(self):
+-        n = self.c.files[0][0]
+-        real = self.c.d / "real.npz"
+-        os.rename(self.c.dest / n, real)
+-        os.symlink(real, self.c.dest / n)
+-        self.fails(why="not one regular file of ours")      # its O_PATH | O_NOFOLLOW descriptor is the link itself
+-
+-    def test_a_record_that_is_a_symlink(self):
+-        n = self.c.files[1][0]
+-        real = self.c.d / "real.sha256"
+-        os.rename(self.c.dest / (n + ".sha256"), real)
+-        os.symlink(real, self.c.dest / (n + ".sha256"))
+-        self.fails(why="not one regular file of ours")
+-
+-    def test_a_final_grown_between_its_check_and_its_reopen(self):
+-        n = self.c.files[1][0]
+-        self.c.hook = ("def HOOK(ev, a):\n    if ev == 'before-reopen' and a == %r:\n        open(%r, 'ab').write(b'x')\n"
+-                       % (n, str(self.c.dest / n)))
+-        rc, out, _ = self.c.run()
+-        self.assertEqual(rc, 1, out); self.assertIn("changed between its check and its reopen", last(out))
+-        self.assertEqual(file_lines(out), [])
+-
+-    def test_a_final_of_another_owner(self):
+-        self.c.other_uid = self.c.files[0][0]
+-        self.fails(why="not one regular file of ours")
+-
+-    def test_a_fifo_at_the_sums_name(self):
+-        os.unlink(self.c.dest / "SOURCE.SHA256SUMS")
+-        os.mkfifo(self.c.dest / "SOURCE.SHA256SUMS", 0o600)
+-        self.fails(why="not one regular file of ours")
+-
+-    def test_a_sums_file_past_its_bound_with_valid_lines(self):
+-        s = self.c.dest / "SOURCE.SHA256SUMS"
+-        s.write_text(s.read_text() + "#\n" * 2100)
+-        self.fails(why="over its 4096-byte bound (not read)")
+-
+-    def test_a_dotdot_component_in_dest_parent(self):
+-        (self.c.d / "x").mkdir()
+-        self.c.parent_text = str(self.c.d / "x" / ".." / "cfs")
+-        self.fails(why="is not a plain absolute path")
+-
+-    def test_dest_parent_replaced_around_the_original_dest(self):
+-        old = self.c.d / "cfs-old"
+-        self.c.hook = ("def HOOK(ev, a):\n    if ev == 'before-close':\n        os.rename(%r, %r)\n        os.mkdir(%r)\n"
+-                       "        os.rename(%r, %r)\n" % (str(self.c.parent), str(old), str(self.c.parent),
+-                                                     str(old / DEST_NAME), str(self.c.dest)))
+-        rc, out, _ = self.c.run()
+-        self.assertEqual(rc, 1, out); self.assertIn("is no longer the directory this run opened", last(out))
+-        self.assertEqual(file_lines(out), [])
+-
+-    def test_a_record_rewritten_before_the_close(self):
+-        r = self.c.dest / (self.c.files[0][0] + ".sha256")
+-        self.c.hook = ("def HOOK(ev, a):\n    if ev == 'before-close':\n        import time as _t; _t.sleep(0.02)\n"
+-                       "        _b = open(%r, 'rb').read(); open(%r, 'r+b').write(_b)\n" % (str(r), str(r)))
+-        rc, out, _ = self.c.run()
+-        self.assertEqual(rc, 1, out); self.assertIn("changed while it was read", last(out))
+-        self.assertEqual(file_lines(out), [])
+-
+-    def test_a_final_replaced_while_it_is_read(self):
+-        n = self.c.files[1][0]
+-        self.c.hook = ("def HOOK(ev, a):\n    if ev == 'in-read' and a == %r:\n"
+-                       "        os.rename(%r, %r)\n        open(%r, 'wb').write(open(%r, 'rb').read())\n"
+-                       % (n, str(self.c.dest / n), str(self.c.d / "moved"), str(self.c.dest / n), str(self.c.d / "moved")))
+-        rc, out, _ = self.c.run()
+-        self.assertEqual(rc, 1, out); self.assertIn("replaced or changed", last(out))
+-        self.assertEqual(file_lines(out), [])
+-
+-    def test_dest_renamed_away_before_the_close(self):
+-        self.c.hook = ("def HOOK(ev, a):\n    if ev == 'before-close':\n        os.rename(%r, %r)\n        os.mkdir(%r)\n"
+-                       % (str(self.c.dest), str(self.c.parent / "away"), str(self.c.dest)))
+-        rc, out, _ = self.c.run()
+-        self.assertEqual(rc, 1, out); self.assertEqual(file_lines(out), [])
+-
+-    def test_a_name_added_before_the_close(self):
+-        self.c.hook = ("def HOOK(ev, a):\n    if ev == 'before-close':\n        open(%r, 'w').write('x')\n"
+-                       % str(self.c.dest / "late"))
+-        rc, out, _ = self.c.run()
+-        self.assertEqual(rc, 1, out); self.assertIn("changed while it was read", last(out))
+-        self.assertEqual(file_lines(out), [])
+-
+-    def test_a_dest_of_another_owner_is_refused(self):
+-        rc, out, _ = self.c.run()
+-        self.assertEqual(rc, 0)
+-        p = self.c.script()
+-        t = p.read_text().replace("UID = os.getuid()", "UID = os.getuid() + 1", 1)
+-        p.write_text(t)
+-        with open(p) as f:
+-            r = subprocess.run([sys.executable, "-I", "-B", "-S", "-", "fetch"], stdin=f, capture_output=True,
+-                               text=True, timeout=60)
+-        self.assertEqual(r.returncode, 1); self.assertIn("not our directory", last(r.stdout))
+-
+-
+-class Unpack(unittest.TestCase):
+-    """s3_unpack.py on a fixture run's output, in a fixture git repo whose HEAD holds a copy of the package with the
+-    fixture's pins (s3_fetch.py's FILES, s3_unpack.py's PINS) and the f1b3-SHA256SUMS lines for them"""
+-    def setUp(self):
+-        self.c = Case()
+-        rc, self.out, err = self.c.run()
+-        assert rc == 0, self.out + err
+-        self.repo = self.c.d / "repo"
+-        self.pkg = self.repo / FD / "s3-npz-fetch-20261217"
+-        self.pkg.mkdir(parents=True)
+-        (self.pkg / PY.name).write_text(rewrite(PY.read_text(), "DEST_PARENT = 'x'\nHOOK = None\nUID = 0\nFILES = %r\n"
+-                                                                 "OTHER = %r\n" % (self.c.files, list(LIVE["OTHER"]))))
+-        self.pins(self.c.files)
+-        self.sums = self.repo / SUMS
+-        self.sums.parent.mkdir(parents=True)
+-        self.sums.write_text("".join("%s  gen5d/%s\n" % (p, n) for n, _, p in self.c.files))
+-        self.commit()
+-        self.jsonl = self.c.d / "fetch.jsonl"
+-        self.jsonl.write_text(self.out)
+-
+-    def pins(self, rows):
+-        (self.pkg / UNPACK.name).write_text(rewrite(UNPACK.read_text(), "HOOK = None\nPINS = %r\n" % (rows,)))
+-
+-    def commit(self):
+-        g = ["git", "-C", str(self.repo), "-c", "core.hooksPath=/dev/null", "-c", "user.name=t",
+-             "-c", "user.email=fixture"]      # no address form: the P01 filter refuses one in a packet
+-        if not (self.repo / ".git").exists():
+-            subprocess.run(g + ["init", "-q"], check=True)
+-        subprocess.run(g + ["add", "-A"], check=True)
+-        subprocess.run(g + ["commit", "-q", "-m", "fixture"], check=True)
+-
+-    def tearDown(self):
+-        self.c.close()
+-
+-    def unpack(self, text=None, out=None, env=None):
+-        if text is not None:
+-            self.jsonl.write_text(text)
+-        o = out or (self.c.d / "unpacked")
+-        e = dict(os.environ); e.update(env or {})
+-        r = subprocess.run([sys.executable, "-I", "-B", str(self.pkg / UNPACK.name), "--jsonl", str(self.jsonl),
+-                            "--out", str(o)], capture_output=True, text=True, timeout=60, env=e)
+-        return r.returncode, r.stdout + r.stderr, o
+-
+-    def in_process(self, hook):
+-        """the fixture copy run in this process with HOOK set (the hook events: after-read, before-link,
+-        before-readback)"""
+-        import contextlib, importlib.util, io
+-        spec = importlib.util.spec_from_file_location("s3_unpack_fixture", self.pkg / UNPACK.name)
+-        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+-        m.HOOK = hook
+-        o = self.c.d / "unpacked"
+-        err = io.StringIO()
+-        with contextlib.redirect_stderr(err):
+-            rc = m.main(["--jsonl", str(self.jsonl), "--out", str(o)])
+-        return rc, err.getvalue(), o
+-
+-    def test_unpack_writes_both_and_strips_the_bytes(self):
+-        rc, out, o = self.unpack()
+-        self.assertEqual(rc, 0, out)
+-        for n, size, p in self.c.files:
+-            self.assertEqual(sha((o / n).read_bytes()), p)
+-        self.assertEqual((o / "FETCHED-SHA256SUMS").read_text(), "".join("%s  %s\n" % (p, n) for n, _, p in self.c.files))
+-        meta = (o / "fetch-meta.jsonl").read_text()
+-        self.assertNotIn('"b64"', meta)
+-        self.assertEqual(meta.count('"b64_chars"'), 2)
+-        self.assertEqual(sorted(x.name for x in o.iterdir()),
+-                         sorted([n for n, _, _ in self.c.files] + ["FETCHED-SHA256SUMS", "fetch-meta.jsonl"]))
+-        self.assertEqual(os.stat(o).st_mode & 0o7777, 0o755)
+-
+-    def refused(self, text, why):
+-        rc, out, o = self.unpack(text)
+-        self.assertEqual(rc, 1, out); self.assertIn("S3-UNPACK REFUSED", out); self.assertIn(why, out)
+-        self.assertFalse(o.exists())
+-
+-    def test_no_done_line(self):
+-        self.refused(self.out.rsplit("\n", 2)[0] + "\n", "DONE verdict")
+-        self.refused(self.out.replace("CFS-S3FETCH DONE", "CFS-S3FETCH FAIL"), "DONE verdict")
+-
+-    def file_line(self, k=0):
+-        lines = self.out.splitlines()
+-        i = [j for j, l in enumerate(lines) if '"step": "file"' in l][k]
+-        return lines, i, json.loads(lines[i])
+-
+-    def test_tampered_bytes(self):
+-        lines, i, o = self.file_line()
+-        raw = bytearray(base64.b64decode(o["b64"])); raw[0] ^= 1
+-        o["b64"] = base64.b64encode(bytes(raw)).decode()
+-        lines[i] = json.dumps(o, sort_keys=True)
+-        self.refused("\n".join(lines) + "\n", "decoded bytes")
+-
+-    def test_a_non_alphabet_character_in_the_payload(self):
+-        """lenient base64 would drop the "*" and decode the pinned bytes exactly: only the strict decode refuses"""
+-        lines, i, o = self.file_line()
+-        o["b64"] = o["b64"][:8] + "*" + o["b64"][8:]
+-        lines[i] = json.dumps(o, sort_keys=True)
+-        self.refused("\n".join(lines) + "\n", "does not decode")
+-
+-    def test_a_wrong_size_field_with_the_pinned_bytes(self):
+-        lines, i, o = self.file_line(1)
+-        o["size"] += 1
+-        lines[i] = json.dumps(o, sort_keys=True)
+-        self.refused("\n".join(lines) + "\n", "the file line's size and sha256 are not the pin")
+-
+-    def test_b64_on_a_line_that_is_not_a_file_line(self):
+-        lines = self.out.splitlines()
+-        lines.insert(0, json.dumps({"step": "start", "b64": 5}))
+-        self.refused("\n".join(lines) + "\n", "carries b64 but is not a file line")
+-
+-    def test_a_file_line_without_its_verified_line(self):
+-        lines = [l for l in self.out.splitlines() if '"step": "verified"' not in l or self.c.files[0][0] not in l]
+-        self.refused("\n".join(lines) + "\n", "without a verified line")
+-
+-    def test_a_missing_or_doubled_file_line(self):
+-        lines = self.out.splitlines()
+-        fl = [k for k, l in enumerate(lines) if '"step": "file"' in l]
+-        self.refused("\n".join(l for k, l in enumerate(lines) if k != fl[1]) + "\n", "not exactly")
+-        self.refused("\n".join(lines[:-1] + [lines[fl[0]], lines[-1]]) + "\n", "repeated file line")
+-
+-    def test_a_line_that_is_not_json(self):
+-        lines = self.out.splitlines()
+-        self.refused("\n".join(["garbage"] + lines) + "\n", "not JSON")
+-
+-    def test_out_exists(self):
+-        o = self.c.d / "exists"; o.mkdir()
+-        rc, out, _ = self.unpack(out=o)
+-        self.assertEqual(rc, 1, out); self.assertIn("S3-UNPACK REFUSED: %s exists" % o, out)
+-        self.assertEqual(list(o.iterdir()), [])
+-
+-    def test_a_pin_off_the_committed_sums(self):
+-        self.sums.write_text(self.sums.read_text().replace(self.c.files[1][2], "0" * 64))
+-        self.commit()
+-        self.refused(None, "not the committed f1b3-SHA256SUMS line at HEAD")
+-
+-    def test_uncommitted_edits_do_not_move_the_pins(self):
+-        """the sums file and s3_fetch.py are read at HEAD: a working-tree edit of either changes nothing"""
+-        self.sums.write_text("0" * 64 + "  gen5d/" + self.c.files[0][0] + "\n")
+-        f = self.pkg / PY.name
+-        f.write_text(f.read_text().replace(self.c.files[1][2], "1" * 64))
+-        rc, out, o = self.unpack()
+-        self.assertEqual(rc, 0, out)
+-
+-    def fetch_files(self, rows):
+-        f = self.pkg / PY.name
+-        f.write_text(rewrite(f.read_text(), "DEST_PARENT = 'x'\nHOOK = None\nUID = 0\nFILES = %r\nOTHER = %r\n"
+-                             % (rows, list(LIVE["OTHER"]))))
+-
+-    def transcript(self, blobs):
+-        """a DONE transcript carrying `blobs` (name -> bytes), as the fetch writes it"""
+-        L = [json.dumps({"step": "verified", "name": n, "size": len(b), "sha256": sha(b)}) for n, b in blobs.items()]
+-        L += [json.dumps({"step": "file", "name": n, "size": len(b), "sha256": sha(b),
+-                          "b64": base64.b64encode(b).decode()}) for n, b in blobs.items()]
+-        return "\n".join(L + ["CFS-S3FETCH DONE files=%d bytes=%d" % (len(blobs), sum(map(len, blobs.values())))]) + "\n"
+-
+-    def test_pins_must_be_exactly_the_two_names(self):
+-        """FILES, PINS and the sums all empty at HEAD and a zero-file DONE transcript: only the two-name gate refuses"""
+-        self.fetch_files([]); self.pins([]); self.sums.write_text(""); self.commit()
+-        self.refused(self.transcript({}), "PINS must name exactly")
+-
+-    def test_pins_must_be_the_fetchs_files_at_head(self):
+-        """PINS and the sums at HEAD name other bytes, and the transcript carries them: only the FILES comparison
+-        refuses (s3_fetch.py's FILES at HEAD are still the fixture's)"""
+-        blobs = {n: os.urandom(700 + i) for i, (n, _, _) in enumerate(self.c.files)}
+-        other = [(n, len(b), sha(b)) for n, b in blobs.items()]
+-        self.pins(other)
+-        self.sums.write_text("".join("%s  gen5d/%s\n" % (p, n) for n, _, p in other))
+-        self.commit()
+-        self.refused(self.transcript(blobs), "PINS are not s3_fetch.py's FILES at HEAD")
+-
+-    def test_an_inherited_git_dir_is_ignored(self):
+-        other = self.c.d / "other"; other.mkdir()
+-        g = ["git", "-C", str(other), "-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=fixture"]
+-        subprocess.run(g + ["init", "-q"], check=True)
+-        (other / "x").write_text("x"); subprocess.run(g + ["add", "-A"], check=True)
+-        subprocess.run(g + ["commit", "-q", "-m", "x"], check=True)
+-        rc, out, o = self.unpack(env={"GIT_DIR": str(other / ".git")})
+-        self.assertEqual(rc, 0, out)
+-
+-    def test_nothing_from_head_is_executed(self):
+-        marker = self.c.d / "zz-executed"
+-        f = self.pkg / PY.name
+-        f.write_text(f.read_text().replace("# --- end of the block\n", "open(%r, 'w').close()\n# --- end of the block\n"
+-                                           % str(marker), 1))
+-        self.commit()
+-        rc, out, o = self.unpack()
+-        self.assertEqual(rc, 0, out)
+-        self.assertFalse(marker.exists())
+-
+-    def test_the_jsonl_is_read_once(self):
+-        marker = "zz-swapped-in"
+-        def hook(ev, a):
+-            if ev == "after-read":
+-                Path(a).write_text(json.dumps({"step": marker}) + "\n" + self.out)
+-        rc, err, o = self.in_process(hook)
+-        self.assertEqual(rc, 0, err)
+-        self.assertNotIn(marker, (o / "fetch-meta.jsonl").read_text())
+-
+-    def test_a_partial_name_swapped_before_the_link(self):
+-        def hook(ev, a):
+-            if ev == "before-link":
+-                os.unlink(a); Path(a).write_bytes(b"other bytes")
+-        rc, err, o = self.in_process(hook)
+-        self.assertEqual(rc, 1); self.assertIn("is not the file this run wrote", err)
+-        self.assertFalse(o.exists())
+-
+-    def test_a_final_replaced_by_the_same_bytes_before_the_readback(self):
+-        n = self.c.files[0][0]
+-        def hook(ev, a):
+-            if ev == "before-readback":
+-                b = (Path(a) / n).read_bytes(); (Path(a) / "zz-new").write_bytes(b)   # a new inode, then
+-                os.replace(Path(a) / "zz-new", Path(a) / n)                              # renamed over the final
+-        rc, err, o = self.in_process(hook)
+-        self.assertEqual(rc, 1); self.assertIn("does not read back as the pin from the file this run wrote", err)
+-        self.assertFalse(o.exists())
+-
+-    def test_a_partial_name_planted_before_its_open(self):
+-        second = self.c.files[1][0] + ".partial"
+-        def hook(ev, a):
+-            if ev == "before-link" and Path(a).name != second:
+-                (Path(a).parent / second).write_bytes(b"x")
+-        rc, err, o = self.in_process(hook)
+-        self.assertEqual(rc, 1); self.assertIn("File exists", err)
+-        self.assertFalse(o.exists())
+-
+-    def test_a_cleanup_that_cannot_remove_out_says_so(self):
+-        def hook(ev, a):
+-            if ev == "before-link" and Path(a).name == self.c.files[1][0] + ".partial":
+-                (Path(a).parent / "zz-dir" / "sub").mkdir(parents=True)
+-                raise OSError("zz-planted failure")
+-        rc, err, o = self.in_process(hook)
+-        self.assertEqual(rc, 1); self.assertIn("could not be removed (a human looks)", err)
+-
+-    def test_a_failure_after_the_first_link_leaves_nothing(self):
+-        def hook(ev, a):
+-            if ev == "before-link" and Path(a).name == self.c.files[1][0] + ".partial":
+-                raise OSError("zz-planted failure")
+-        rc, err, o = self.in_process(hook)
+-        self.assertEqual(rc, 1); self.assertIn("zz-planted failure", err)
+-        self.assertFalse(o.exists())
+-
+-
+-TOKENS = {"FETCH": "ACK-COV2D-S3NPZFETCH-20261217T070000Z", "OTHER": "ACK-COV2D-S3NPZVERIFY-20261217T070000Z",
+-          "F1": "ACK-COV2D-F1CFSCOPY-20261217T070000Z"}
++    def test_fsi_only_g18_10a_fails(self):
++        rc, lines = self.judge(self.out())
++        self.assertEqual(rc, 1, lines)
++        self.assertEqual(lines[-1], "VERDICT: (ii) FAIL")
++        self.assertIn("G18_10a: 1 differing keys, 0 other than HadronTransp-Model: FSI-ONLY OR IDENTICAL", lines[1])
++
++    def test_all_four_differing_beyond_fsi_passes(self):
++        (self.g / "G18_10a" / "ModelConfiguration.xml").write_text(MC % ("SECRET-G18A-XSEC", "SECRET-G18A-FSI"))
++        rc, lines = self.judge(self.out())
++        self.assertEqual((rc, lines[-1]), (0, "VERDICT: (ii) PASS"), lines)
++        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "criterion_ii.py"), "/dev/stdin"],
++                           input=self.out(), capture_output=True, text=True)
++        self.assertEqual(r.returncode, 0, r.stdout)
++        self.assertNotIn("SECRET", r.stdout)
++
++    def test_identical_fails(self):
++        (self.g / "G18_02a" / "ModelConfiguration.xml").write_text(
++            (MC % ("gdnu::Xsec/Default", "genie::HAIntranuke2018/Default")).replace("SECRET-COMMENT", "x"))
++        rc, lines = self.judge(self.out())
++        self.assertEqual(rc, 1, lines)
++        self.assertIn("G18_02a: 0 differing keys", lines[2])
++
++    def test_incomplete_outputs_never_pass(self):
++        (self.g / "G18_10a" / "ModelConfiguration.xml").write_text(MC % ("SECRET-G18A-XSEC", "SECRET-G18A-FSI"))
++        good = self.out()
++        self.assertEqual(self.judge(good)[0], 0)
++        bad = {
++            "truncated": good[:good.index("== keydiff GDNu20_01a G21_11a")],
++            "no done": good.replace("PROBE DONE\n", ""),
++            "rc 124": good.replace("unparsed 0\nrc=0\n", "unparsed 0\nrc=124\n", 1),
++            "unparsed": good.replace("unparsed 0\n", "unparsed 1\n", 1),
++            "count off": good.replace("differing-keys 2 ", "differing-keys 3 ", 1),
++            "a block twice": good.replace("== keydiff GDNu20_01a G18_02a", "== keydiff GDNu20_01a G18_10a", 1),
++            "refused": re.sub(r"(== keydiff GDNu20_01a G21_11a\n)(?:[^\n]*\n)*?rc=0\n",
++                              r"\1S keydiff-refused G21_11a file not a non-empty regular file\n", good),
++            "a fifth": good.replace("== ls -la " + str(self.x), "== keydiff GDNu20_01a G18_10b\nK x\nS params-a 1 params-b 1 "
++                                    "differing-keys 1 unparsed 0\nrc=0\n== ls -la " + str(self.x)),
++            "empty side": good.replace("params-a 4 params-b 4", "params-a 0 params-b 4", 1),
++            "an extra block": good.replace("== ls -la " + str(self.x), "== keydiff GDNu20_01a G18_10a\nK XSecModel\nS params-a 4 "
++                                           "params-b 4 differing-keys 1 unparsed 0\nrc=0\n== ls -la " + str(self.x)),
++        }
++        for why, text in bad.items():
++            self.assertNotEqual(text, good, why)
++            rc, lines = self.judge(text)
++            self.assertEqual(rc, 2, (why, lines))
++            self.assertEqual(lines[-1], "VERDICT: INCOMPLETE", why)
++
++
++TOKENS = {"FETCH": "ACK-COV2D-GDNUPROBE-20261219T070000Z", "OTHER": "ACK-COV2D-GDNUFETCH-20261219T070000Z",
++          "F1": "ACK-COV2D-S3NPZFETCH-20261217T070000Z"}
+ 
+ 
+ class Launcher(unittest.TestCase):
+     def setUp(self):
+-        self.d = Path(fts.mkdtemp("s3f-l-"))
++        self.d = Path(fts.mkdtemp("gdnu-l-"))
+         self.pkg = self.d / "pkg"; self.pkg.mkdir()
+         self.bin = self.d / "bin"; self.bin.mkdir()
+         self.out = self.d / "out"
+         self.snap = self.d / "snap"
+         self.lock = self.d / "window.lock"
+         (self.bin / "ssh").write_text("#!/bin/bash\necho CALL >> " + str(self.d / "ssh-calls") + "\nprintf '%s\\n' \"$@\" > " + str(self.d / "ssh-argv") + "\ncat > "
+-                                      + str(self.d / "ssh-stdin") + "\necho 'CFS-S3FETCH DONE fake'\n"
++                                      + str(self.d / "ssh-stdin") + "\necho 'PROBE DONE fake'\n"
+                                       + "[ -z \"${FAKE_SSH_LOCK_UTC:-}\" ] || chmod 400 " + str(self.out) + "/*/utc.txt\n"
+                                       + "[ -z \"${FAKE_SSH_BLOCK_RC:-}\" ] || for o in " + str(self.out)
+                                       + "/*/; do mkdir \"${o}s-rc.txt\"; done\n"
+@@ -890,7 +456,7 @@
+         self.cert_left(7200)
+         for f in ("ssh", "pmset", "ssh-keygen"):
+             os.chmod(self.bin / f, 0o755)
+-        self.script_bytes = PY.read_bytes()
++        self.script_bytes = PROBE.read_bytes()
+         self.window()
+         self.launcher()
+ 
+@@ -905,7 +471,7 @@
+ 
+     def window(self, tok=None, families="-", ahead=3600, lines=7, twice=False):
+         lb = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + ahead))
+-        b = ["token=" + (tok or TOKENS["FETCH"]), "lane=tier3-design", "issued_utc=2026-12-17T07:00:00Z",
++        b = ["token=" + (tok or TOKENS["FETCH"]), "lane=tier3-design", "issued_utc=2026-12-19T07:00:00Z",
+              "launch_by_utc=" + lb, "reserve=0", "fence=CLEAR", "families=" + families][:lines]
+         blk = "\n".join(b) + "\n"
+         self.lock.write_text(blk + ("\n" + blk if twice else ""))
+@@ -920,7 +486,7 @@
+             t = re.sub(r"^SCRIPT_SHA=\S+$", "SCRIPT_SHA=" + script_sha, t, flags=re.M)
+         (self.pkg / SH.name).write_text(t)
+         os.chmod(self.pkg / SH.name, 0o755)
+-        (self.pkg / PY.name).write_bytes(script if script is not None else self.script_bytes)
++        (self.pkg / PROBE.name).write_bytes(script if script is not None else self.script_bytes)
+         self.gosha = sha((self.pkg / SH.name).read_bytes())
+ 
+     def fleet(self):
+@@ -939,31 +505,31 @@
+         self.assertFalse(self.out.exists())
+ 
+     def test_launcher_usage(self):
+-        for a in ([], [self.gosha, TOKENS["FETCH"]], [self.gosha, TOKENS["FETCH"], "fetch", "x"],
+-                  [self.gosha, TOKENS["FETCH"], "copy"], [self.gosha, TOKENS["FETCH"], "verify"]):
++        for a in ([], [self.gosha, TOKENS["FETCH"]], [self.gosha, TOKENS["FETCH"], "probe", "x"],
++                  [self.gosha, TOKENS["FETCH"], "fetch"], [self.gosha, TOKENS["FETCH"], "verify"]):
+             rc, out = self.run_l(*a)
+             self.assertEqual(rc, 2, (a, out))
+         self.no_connect()
+ 
+     def test_go_sha_and_token(self):
+-        self.assertEqual(self.run_l("x" * 64, TOKENS["FETCH"], "fetch")[0], 2)
+-        for other in (TOKENS["OTHER"], TOKENS["F1"]):           # another S3NPZ family; the F1 copy's family
+-            rc, out = self.run_l(self.gosha, other, "fetch")
+-            self.assertEqual(rc, 2, out); self.assertIn("S3NPZFETCH", out)
+-        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"][:-1] + "x", "fetch")[0], 2)
+-        self.assertEqual(self.run_l(self.gosha, "ZZZ" + TOKENS["FETCH"][3:], "fetch")[0], 2)
++        self.assertEqual(self.run_l("x" * 64, TOKENS["FETCH"], "probe")[0], 2)
++        for other in (TOKENS["OTHER"], TOKENS["F1"]):           # another GDNU family; the S3 npz fetch's family
++            rc, out = self.run_l(self.gosha, other, "probe")
++            self.assertEqual(rc, 2, out); self.assertIn("GDNUPROBE", out)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"][:-1] + "x", "probe")[0], 2)
++        self.assertEqual(self.run_l(self.gosha, "ZZZ" + TOKENS["FETCH"][3:], "probe")[0], 2)
+         self.no_connect()
+ 
+     def test_a_launcher_that_is_not_the_gos_refuses(self):
+         self.fleet()
+-        rc, out = self.run_l("0" * 64, TOKENS["FETCH"], "fetch")
++        rc, out = self.run_l("0" * 64, TOKENS["FETCH"], "probe")
+         self.assertEqual(rc, 3, out)
+         self.no_connect()
+ 
+     def test_a_changed_script_refuses(self):
+         self.fleet()
+         self.launcher(script=self.script_bytes + b"# x\n")
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+         self.assertEqual(rc, 3, out); self.assertIn("not the pinned", out)
+         self.no_connect()
+ 
+@@ -971,34 +537,34 @@
+         self.fleet()
+         fts.refuse_power(self.d, lambda: (self.bin / "pmset").write_text(
+             "#!/bin/bash\necho \"Now drawing from 'Battery Power'\"\necho ' -InternalBattery-0 (id=1)\t10%; discharging;'\n"))
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+         self.assertEqual(rc, 3, out)
+         self.no_connect()
+ 
+     def test_check_only(self):
+         self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", "--check-only")
+-        self.assertEqual(rc, 0, out)
+-        self.assertIn("gates passed: launcher %s, mode fetch" % self.gosha, out)
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe", "--check-only")
++        self.assertEqual(rc, 0, out)
++        self.assertIn("gates passed: launcher %s, mode probe" % self.gosha, out)
+         self.assertIn("check-only: no connect made", out)
+         self.no_connect()
+ 
+-    def test_fetch_sends_the_snapshot_and_the_exact_command(self):
+-        self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++    def test_probe_sends_the_snapshot_and_the_exact_command(self):
++        self.fleet()
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+         self.assertEqual(rc, 0, out)
+         self.assertEqual((self.d / "ssh-calls").read_text(), "CALL\n")
+         argv = (self.d / "ssh-argv").read_text().splitlines()
+-        self.assertEqual(argv[-2:], ["saul.nersc.gov", RCMD + "fetch"])
++        self.assertEqual(argv[-2:], ["saul.nersc.gov", RCMD + "probe"])
+         self.assertIn("CertificateFile=%s/cert.pub" % self.d, argv)
+         self.assertIn("ProxyJump=none", argv); self.assertIn("ForwardAgent=no", argv)
+         self.assertEqual((self.d / "ssh-stdin").read_bytes(), self.script_bytes)
+         o = [p for p in self.out.iterdir()]
+         self.assertEqual(len(o), 1); o = o[0]
+-        self.assertTrue(o.name.startswith("fetch-"))
++        self.assertTrue(o.name.startswith("probe-"))
+         self.assertEqual((o / "s-rc.txt").read_text(), "0\n")
+-        self.assertEqual((o / "fetch.jsonl").read_text(), "CFS-S3FETCH DONE fake\n")
+-        self.assertEqual((o / "remote-commands.txt").read_text(), "s saul.nersc.gov %sfetch\n" % RCMD)
++        self.assertEqual((o / "listing.out").read_text(), "PROBE DONE fake\n")
++        self.assertEqual((o / "remote-commands.txt").read_text(), "s saul.nersc.gov %sprobe\n" % RCMD)
+         for f in ("preflight.txt", "script-sha256.txt", "launcher-sha256.txt", "window.txt", "utc.txt"):
+             self.assertTrue((o / f).is_file(), f)
+         self.assertEqual(list(self.snap.iterdir()), [])
+@@ -1006,31 +572,31 @@
+ 
+     def test_ssh_rc_is_the_exit(self):
+         self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_SSH_RC": "5"})
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe", env={"FAKE_SSH_RC": "5"})
+         self.assertEqual(rc, 5, out)
+         self.assertEqual((next(self.out.iterdir()) / "s-rc.txt").read_text(), "5\n")
+ 
+     def test_window_refusals(self):
+         self.fleet()
+         os.unlink(self.lock)
+-        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "fetch")[0], 3)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "probe")[0], 3)
+         for kw in ({"lines": 6}, {"ahead": -60}, {"families": "eav139_pvl139"}, {"twice": True}, {"tok": TOKENS["F1"]}):
+             self.window(**kw)
+-            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+             self.assertEqual(rc, 3, (kw, out))
+-        good = ["token=" + TOKENS["FETCH"], "lane=tier3-design", "issued_utc=2026-12-17T07:00:00Z",
++        good = ["token=" + TOKENS["FETCH"], "lane=tier3-design", "issued_utc=2026-12-19T07:00:00Z",
+                 "launch_by_utc=" + time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 3600)), "reserve=0",
+                 "fence=CLEAR", "families=-"]
+         for why, lines in (("impossible date", good[:3] + ["launch_by_utc=2099-99-99T99:99:99Z"] + good[4:]),
+                            ("reordered", good[:4] + [good[5], good[4]] + good[6:]),
+                            ("extra field", good + ["extra=1"])):
+             self.lock.write_text("\n".join(lines) + "\n")
+-            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+             self.assertEqual(rc, 3, (why, out))
+         real = self.d / "real.lock"
+         real.write_text("\n".join(good) + "\n")
+         os.unlink(self.lock); os.symlink(real, self.lock)
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+         self.assertEqual(rc, 3, ("symlink lock", out))
+         self.no_connect()
+ 
+@@ -1042,7 +608,7 @@
+         (self.bin / "ssh-keygen").write_text(
+             "#!/bin/bash\necho x >> %s\n[ $(wc -l < %s) -eq 1 ] || sleep 7\n"
+             "echo '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (c, c, hi))
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+         self.assertEqual(rc, 3, out)
+         self.assertIn("STOP before step s", out)
+         self.assertFalse((self.d / "ssh-calls").exists())
+@@ -1052,9 +618,9 @@
+         self.fleet()
+         real = self.d / "realsnap"; real.mkdir(mode=0o700)
+         os.symlink(real, self.snap)
+-        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "fetch")[0], 3)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "probe")[0], 3)
+         os.unlink(self.snap); self.snap.mkdir(mode=0o700); os.chmod(self.snap, 0o770)
+-        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "fetch")[0], 3)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "probe")[0], 3)
+         self.no_connect()
+ 
+     def test_a_battery_refuses_on_linux(self):
+@@ -1063,20 +629,20 @@
+             self.skipTest("the Linux arm")
+         psu = self.d / "psu"; (psu / "BAT0").mkdir(parents=True)
+         self.launcher(edit=lambda t: t.replace("PP_PSU=/sys/class/power_supply\n", "PP_PSU=%s\n" % psu, 1))
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+         self.assertEqual(rc, 3, out); self.assertIn("battery", out)
+         self.no_connect()
+ 
+     def test_a_failed_end_receipt_is_not_exit_0(self):
+         self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_SSH_LOCK_UTC": "1"})
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe", env={"FAKE_SSH_LOCK_UTC": "1"})
+         self.assertEqual(rc, 3, out)
+         self.assertIn("receipt could not be written", out)
+ 
+     def test_a_failed_step_receipt_alone_is_not_exit_0(self):
+         """s-rc.txt cannot be written; the final utc.txt append still succeeds: the step's own guard sets rc 3"""
+         self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_SSH_BLOCK_RC": "1"})
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe", env={"FAKE_SSH_BLOCK_RC": "1"})
+         self.assertEqual(rc, 3, out)
+         self.assertIn("its receipt could not be written", out)
+         self.assertTrue((next(self.out.iterdir()) / "utc.txt").read_text().splitlines()[-1].startswith("end "))
+@@ -1094,24 +660,24 @@
+                     for f in o.iterdir():
+                         os.chmod(f, 0o600)
+                 shutil.rmtree(self.out)
+-            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={k: v})
++            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe", env={k: v})
+             self.assertEqual(rc, 3, (k, out))
+             self.assertIn("the end receipt could not be written", out)
+             self.assertEqual((next(self.out.iterdir()) / "s-rc.txt").read_text(), "0\n")
+ 
+     def test_a_failed_preflight_receipt_refuses_before_the_connect(self):
+         self.fleet()
+-        (self.bin / "mkdir").write_text('#!/bin/bash\n/bin/mkdir "$@" || exit $?\nfor a; do case "$a" in */fetch-*) '
++        (self.bin / "mkdir").write_text('#!/bin/bash\n/bin/mkdir "$@" || exit $?\nfor a; do case "$a" in */probe-*) '
+                                         '/bin/mkdir "$a/window.txt";; esac; done\n')
+         os.chmod(self.bin / "mkdir", 0o755)
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+         self.assertEqual(rc, 3, out)
+         self.assertIn("could not write the receipts", out)
+         self.assertFalse((self.d / "ssh-calls").exists())
+ 
+     def test_a_blank_receipt_time_refuses_before_the_connect(self):
+         self.fleet()
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_BLANK": "-u +%FT%TZ"})
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe", env={"FAKE_DATE_BLANK": "-u +%FT%TZ"})
+         self.assertEqual(rc, 3, out)            # date succeeds with empty output: only the non-empty check refuses
+         self.assertIn("REFUSED: date", out)
+         self.assertFalse((self.d / "ssh-calls").exists())
+@@ -1121,27 +687,27 @@
+         self.fleet()
+         hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
+         (self.bin / "ssh-keygen").write_text(
+-            "#!/bin/bash\nrm -f %s/s3fetch.*/s.py\necho '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (self.snap, hi))
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++            "#!/bin/bash\nrm -f %s/gdnuprobe.*/s.sh\necho '        Valid: from 2026-01-01T00:00:00 to %s'\n" % (self.snap, hi))
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+         self.assertEqual(rc, 6, out)
+         self.assertIn("cannot be scanned (grep rc 2)", out)
+         self.assertFalse((self.d / "ssh-calls").exists())
+ 
+     def test_cert_refusals(self):
+         self.fleet()
+-        self.cert_left(600 + 900 - 60)
+-        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "fetch")[0], 4)
++        self.cert_left(300 + 900 - 60)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "probe")[0], 4)
+         self.cert_left(7200, rc=1)
+-        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "fetch")[0], 4)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "probe")[0], 4)
+         self.cert_left(7200, extra="echo '        Valid: from 2026-01-01T00:00:00 to 2099-01-01T00:00:00'\n")
+-        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "fetch")[0], 4)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "probe")[0], 4)
+         (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho '        Valid: forever'\n")
+-        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "fetch")[0], 4)
++        self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "probe")[0], 4)
+         hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
+         for line in ("        Valid: from 2026-01-01T00:00:00 to %s trailing" % hi,
+                      "x       Valid: from 2026-01-01T00:00:00 to %s" % hi):
+             (self.bin / "ssh-keygen").write_text("#!/bin/bash\necho 'cert:'\necho '%s'\n" % line)
+-            self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "fetch")[0], 4, line)
++            self.assertEqual(self.run_l(self.gosha, TOKENS["FETCH"], "probe")[0], 4, line)
+         self.no_connect()
+ 
+     def test_a_bad_clock_in_the_cert_arithmetic_refuses(self):
+@@ -1152,7 +718,7 @@
+             x = self.d / "date-s-calls"
+             if x.exists():
+                 x.unlink()
+-            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch", env={"FAKE_DATE_S_NTH": "2", "FAKE_DATE_S": v})
++            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe", env={"FAKE_DATE_S_NTH": "2", "FAKE_DATE_S": v})
+             self.assertEqual(rc, 4, (v, out))
+         self.no_connect()
+ 
+@@ -1160,11 +726,11 @@
+         self.fleet()
+         c = self.d / "keygen-calls"
+         hi = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 7200))
+-        lo = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 600 + 300 - 120))
++        lo = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + 300 + 300 - 120))
+         (self.bin / "ssh-keygen").write_text(
+             "#!/bin/bash\necho x >> %s\nif [ $(wc -l < %s) -eq 1 ]; then t=%s; else t=%s; fi\n"
+             "echo \"        Valid: from 2026-01-01T00:00:00 to $t\"\n" % (c, c, hi, lo))
+-        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++        rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+         self.assertEqual(rc, 4, out)
+         self.assertIn("STOP before step s", out)
+         self.assertFalse((self.d / "ssh-argv").exists())
+@@ -1176,7 +742,7 @@
+         for planted in (b"# /x/.tape/y\n", b"open('/x/.tape')\n", b'p = "/x/.tape"\n', b"x=/x/.tape;\n"):
+             b = self.script_bytes + planted
+             self.launcher(script=b, script_sha=sha(b))
+-            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "fetch")
++            rc, out = self.run_l(self.gosha, TOKENS["FETCH"], "probe")
+             self.assertEqual(rc, 6, (planted, out))
+         self.no_connect()
+ 

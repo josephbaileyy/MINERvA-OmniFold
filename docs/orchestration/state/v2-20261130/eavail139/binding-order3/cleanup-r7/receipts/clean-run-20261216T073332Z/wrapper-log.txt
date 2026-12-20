@@ -1,0 +1,48 @@
+DRY rc=0 OUT=/home/agent/o3-gpu/clean-dry-20261216T073322Z
+ledger: ack OPEN, lane=limitation-resolver; no RS5 window open
+staged-fingerprint-before d0e23e374bae8c62ecf2f26d29ae9b4b49130f43f5b63be821c76f3ba74d6e4c
+listing-before:
+total 180
+drwx------   6 josephrb josephrb  4096 Dec 13 19:43 .
+drwx------ 529 josephrb josephrb 81920 Dec 16 07:25 ..
+-rw-------   1 josephrb josephrb    11 Dec 13 19:35 STAGE-PASS.txt
+-rw-rw----   1 josephrb josephrb  1925 Dec 13 19:43 binding-files.sha256
+drwxrwx---  19 josephrb josephrb  4096 Dec 13 19:42 deploy
+-rw-rw----   1 josephrb josephrb 13858 Dec 13 19:43 eav139_order3.sbatch
+-rw-rw----   1 josephrb josephrb 51140 Dec 13 19:43 inputs.json
+drwx------   2 josephrb josephrb  4096 Dec 13 19:35 stage
+drwx------   2 josephrb josephrb  4096 Dec 13 19:34 stage-in
+drwx------   4 josephrb josephrb  4096 Dec 13 19:35 staged
+WOULD REMOVE /pscratch/sd/j/josephrb/eav139-order3-20261215/deploy
+WOULD REMOVE /pscratch/sd/j/josephrb/eav139-order3-20261215/eav139_order3.sbatch
+WOULD REMOVE /pscratch/sd/j/josephrb/eav139-order3-20261215/inputs.json
+DRY OK
+remote rc=0 end=2026-12-16T07:33:32Z
+RUN rc=0 OUT=/home/agent/o3-gpu/clean-run-20261216T073332Z
+ledger: ack OPEN, lane=limitation-resolver; no RS5 window open
+staged-fingerprint-before d0e23e374bae8c62ecf2f26d29ae9b4b49130f43f5b63be821c76f3ba74d6e4c
+listing-before:
+total 180
+drwx------   6 josephrb josephrb  4096 Dec 13 19:43 .
+drwx------ 529 josephrb josephrb 81920 Dec 16 07:25 ..
+-rw-------   1 josephrb josephrb    11 Dec 13 19:35 STAGE-PASS.txt
+-rw-rw----   1 josephrb josephrb  1925 Dec 13 19:43 binding-files.sha256
+drwxrwx---  19 josephrb josephrb  4096 Dec 13 19:42 deploy
+-rw-rw----   1 josephrb josephrb 13858 Dec 13 19:43 eav139_order3.sbatch
+-rw-rw----   1 josephrb josephrb 51140 Dec 13 19:43 inputs.json
+drwx------   2 josephrb josephrb  4096 Dec 13 19:35 stage
+drwx------   2 josephrb josephrb  4096 Dec 13 19:34 stage-in
+drwx------   4 josephrb josephrb  4096 Dec 13 19:35 staged
+staged-fingerprint-after d0e23e374bae8c62ecf2f26d29ae9b4b49130f43f5b63be821c76f3ba74d6e4c
+listing-after:
+total 108
+drwx------   5 josephrb josephrb  4096 Dec 16 07:34 .
+drwx------ 529 josephrb josephrb 81920 Dec 16 07:25 ..
+-rw-------   1 josephrb josephrb    11 Dec 13 19:35 STAGE-PASS.txt
+-rw-rw----   1 josephrb josephrb  1925 Dec 13 19:43 binding-files.sha256
+drwx------   2 josephrb josephrb  4096 Dec 13 19:35 stage
+drwx------   2 josephrb josephrb  4096 Dec 13 19:34 stage-in
+drwx------   4 josephrb josephrb  4096 Dec 13 19:35 staged
+RUN OK
+remote rc=0 end=2026-12-16T07:34:05Z
+CLEANUP DONE

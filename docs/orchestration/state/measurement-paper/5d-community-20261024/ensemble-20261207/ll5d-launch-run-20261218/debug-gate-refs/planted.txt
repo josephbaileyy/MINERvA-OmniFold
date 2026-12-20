@@ -1,0 +1,10 @@
+OK   baseline (unmodified): rc=0 (want 0) :: DEBUG_GATE PASS {"pass": true, "path": "/tmp/claude-1000/s/361158405982/scratchpad/setnew/gate/pw/w0/ensemble-debug-ll5d-rerun-20261217T093150Z/debug/debug-run.json", "sha256": "297e44e445252167ae127e
+OK   wrong set (new): rc=1 (want 1) :: GATE-SCRIPT STOP: refs: refs.json names set 'new', not 'rerun'
+OK   n off by one (1656, refs intact): rc=1 (want 1) :: GATE-SCRIPT STOP: refs: refs.json lists n=1656 (1657 entries); set rerun needs 1657
+OK   n off by one (1658, refs intact): rc=1 (want 1) :: GATE-SCRIPT STOP: refs: refs.json lists n=1658 (1657 entries); set rerun needs 1657
+OK   missing refs.json (block removed): rc=1 (want 1) :: GATE-SCRIPT STOP: refs.json: 0 FILE headers in the fetch
+OK   came back with 0 (n=0, refs {}): rc=1 (want 1) :: GATE-SCRIPT STOP: refs: refs.json lists n=0 (0 entries); set rerun needs 1657
+OK   one reference dropped (n=1656): rc=1 (want 1) :: GATE-SCRIPT STOP: refs: refs.json lists n=1656 (1656 entries); set rerun needs 1657
+OK   one reference's sha256 changed: rc=1 (want 1) :: GATE-SCRIPT STOP: refs: refs.json is not the table's needed references (first differences: ['pscratch/sd/j/josephrb/ll5d-unfolds-r2/ll5d_ar23_block_2p2h_0.npz'])
+OK   refs.json not JSON: rc=1 (want 1) :: GATE-SCRIPT STOP: refs: refs.json is not JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+PLANTED: 9 of 9 as expected

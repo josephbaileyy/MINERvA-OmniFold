@@ -73,6 +73,7 @@ import os
 import re
 import stat
 import zipfile
+import zlib
 import sys
 from pathlib import Path
 
@@ -95,7 +96,21 @@ MANIFEST_COLUMNS = ("member", "reference_sha256", "done", "done_sha256", "produc
                     "side_sha256", "column", "column_sha256", "attempt", "rejected_attempts", "rerun_sha256")
 REPEATS_SCHEMA = "ensemble-class-repeats/1"
 REPEATS_COLUMNS = ("member", "attempt", "done", "done_sha256", "product_sha256", "side_sha256", "column_sha256")
+INPUTS_SCHEMA = "ensemble-class-inputs/1"
+INPUTS_COLUMNS = ("member", "input_npz_sha256", "rerun")
+RERUN_SCHEMA = "ensemble-rerun/1"
+# (c)'s accepted per-member rerun results: the wrapper's rerun-check (ensemble-rerun/1) and the LL5D set-rerun routes'
+# checkers, tier3's ens_ll5d_fix.py --fix-validation (ensemble-fixval/1) and ens_ll5d_cbind.py (ensemble-cbind/1). The
+# real LL5D fetch (ll5d-launch-run-20261217, PW ensemble-ll5d-rerun-20261217T142204Z) holds 4 + 4 of the last two and
+# none of the first; each is n_checked 1, member_set empty, one row of product/pass/saved_sha256/remade_sha256.
+RERUN_SCHEMAS = ("ensemble-rerun/1", "ensemble-fixval/1", "ensemble-cbind/1")
+B_DEFINITION = "135"                           # the release roster's definition: every (B) class verified here
 MODES = ("reproduction", "reference-free")   # ensemble_data.MODES; RunMode.record()'s `mode`
+# A (B) member's run record may also be an LL5D writer's (ens-build, 2026-12-18): ens_ll5d_fix.FixValidationMode.record()
+# sets mode fixval_core.MODE "fix-validation", ens_ll5d_cbind's record sets MODE "cbind-code-delta" (FixFreeMode keeps
+# "reference-free"). Each of these reproduces a saved reference, so (c) binds its rerun result. (A) keeps MODES.
+B_RERUN_MODES = ("reproduction", "fix-validation", "cbind-code-delta")
+B_MODES = B_RERUN_MODES + ("reference-free",)
 DONE_SCHEMA = {"A": "ensemble-data/1", "B": "ensemble-capture/1"}
 KIND = {"central (CV) result": "A", "C_stat set A": "A", "C_seed": "A", "universes": "A", "laterals": "A",
         "C_resp": "A", "C_PL,5D": "A",
@@ -475,9 +490,10 @@ def check_member(root, row, kind, cache):
         raise Incomplete(f"the run record's verdict is {run.get('verdict')!r}")
     if not isinstance(run.get("node"), str) or not run["node"]:
         raise Incomplete("the run record names no node")
-    if run.get("mode") not in MODES:
-        raise Incomplete(f"the run record's mode is {run.get('mode')!r}, not one of {MODES}")
-    want_rerun = kind == "B" and run["mode"] == "reproduction"
+    modes = B_MODES if kind == "B" else MODES
+    if run.get("mode") not in modes:
+        raise Incomplete(f"the run record's mode is {run.get('mode')!r}, not one of {modes}")
+    want_rerun = kind == "B" and run["mode"] in B_RERUN_MODES
     if want_rerun != bool(HEX64.fullmatch(row["rerun_sha256"])):
         raise Incomplete(f"rerun_sha256 is {row['rerun_sha256']!r}: a (B) reproduction member binds its "
                          f"ensemble-rerun/1 result, any other member has none (-)")
@@ -595,9 +611,10 @@ def check_witness(root, rep, kind, member_row, member, cache):
     return {"member": rep["member"], "node": member["node"], "witness_node": got["node"], "attempt": rep["attempt"]}
 
 
-def c_repeat(root, a, kind, rows, report, cache):
+def c_repeat(root, a, kind, rows, report, cache, bind=None):
     """C-REPEAT's coverage (schema rev 3, (2)): every node and every writer of an accepted reference-free member has a
-    passing witness of a reference-free member; every listed witness must pass."""
+    passing witness of a reference-free member; every listed witness must pass. ``bind(rep)``, if given, is run on
+    each witness that passes check_witness (the release (B) bindings); a failure fails the witness."""
     free = {n: m for n, m in report["members"].items() if m["reference_free"]}
     out = {"pass": False, "witnesses": [], "failed": {}}
     if a.repeats is not None:
@@ -610,7 +627,10 @@ def c_repeat(root, a, kind, rows, report, cache):
                 out["failed"][key] = "its member did not verify"
                 continue
             try:
-                out["witnesses"].append(check_witness(root, rep, kind, rows[rep["member"]], member, cache))
+                got = check_witness(root, rep, kind, rows[rep["member"]], member, cache)
+                if bind is not None:
+                    bind(rep)
+                out["witnesses"].append(got)
             except MEMBER_ERRORS as exc:
                 out["failed"][key] = f"{type(exc).__name__}: {exc}" if not isinstance(exc, Incomplete) else str(exc)
     covered = [w for w in out["witnesses"] if w["member"] in free]
@@ -622,8 +642,87 @@ def c_repeat(root, a, kind, rows, report, cache):
     return out
 
 
+def inputs_rows(raw, rows):
+    """The caller-pinned per-member input table (``ensemble-class-inputs/1``; DIR-RULING-RELEASE-B-GAP-1218 (b)):
+    exactly one row per manifest member; ``input_npz_sha256`` 64 hex; ``rerun`` the root-relative path of the member's
+    ``ensemble-rerun/1`` result for a reproduction member (read at its manifest ``rerun_sha256``), or "-"."""
+    if b"\r" in raw:                         # read 1 (b07ffa70) MAJOR: LF only; a CRLF row is refused, never parsed
+        raise Refused("the input table has a carriage return: its lines must end in LF alone")
+    lines = raw.decode("utf-8").split("\n")
+    if lines[0] != f"# {INPUTS_SCHEMA}" or len(lines) < 3 or lines[-1] != "":
+        raise Refused(f"the input table is not an {INPUTS_SCHEMA} TSV ending in a newline")
+    if lines[1] != "\t".join(INPUTS_COLUMNS):
+        raise Refused("the input table's header is not " + " ".join(INPUTS_COLUMNS))
+    out = {}
+    for n, line in enumerate(lines[2:-1], start=3):
+        cells = line.split("\t")
+        if len(cells) != len(INPUTS_COLUMNS):
+            raise Refused(f"input table line {n} has {len(cells)} cells, not {len(INPUTS_COLUMNS)}")
+        row = dict(zip(INPUTS_COLUMNS, cells))
+        if row["member"] in out:
+            raise Refused(f"input table line {n}: {row['member']} is listed twice")
+        if not HEX64.fullmatch(row["input_npz_sha256"]):
+            raise Refused(f"input table line {n}: input_npz_sha256 is not 64 hex")
+        if row["rerun"] != "-":
+            try:
+                plain(row["rerun"])
+            except Incomplete as exc:
+                raise Refused(f"input table line {n}: rerun {exc}") from None
+        out[row["member"]] = row
+    if set(out) != set(rows):
+        raise Refused(f"the input table's members are not the manifest's: missing {sorted(set(rows) - set(out))[:5]}, "
+                      f"extra {sorted(set(out) - set(rows))[:5]}")
+    return out
+
+
+def bind_b(root, row, klass, entry, what="the run record", witness=False):
+    """The release (B) bindings of one member or witness (DIR-RULING-RELEASE-B-GAP-1218), read at the manifest's or
+    repeats table's digests:
+    (a) the run record's definition is 135 and its class is ``klass``; the side meta's definition is the record's;
+    (b) the side meta's input_npz_sha256 is the caller's input table row's;
+    (c) a reproduction member's ensemble-rerun/1 result, at the manifest's rerun_sha256, is a PASS of ONE product,
+        this member, whose saved_sha256 is its roster reference and whose remade_sha256 is its product.
+    A witness (``witness``): (a)'s record half only. Its side file is the member's bit for bit (check_witness), and
+    its C-RERUN is check_rerun against the member's product."""
+    done = strict_json(load_hashed(root, row["done"], row["done_sha256"], f"{what}'s done marker"),
+                       f"{what}'s done marker")
+    ddir = row["done"].rsplit("/", 1)[0] if "/" in row["done"] else ""
+    name, products = done.get("run_record"), done.get("products")
+    if not isinstance(name, str) or not isinstance(products, dict) or not isinstance(products.get(name), str):
+        raise Incomplete(f"{what}'s done marker does not list its run_record")
+    run = strict_json(load_hashed(root, f"{ddir}/{name}" if ddir else name, products[name], what), what)
+    if run.get("definition") != B_DEFINITION or run.get("class") != klass:
+        raise Incomplete(f"{what} is definition {run.get('definition')!r} class {run.get('class')!r}, not "
+                         f"{B_DEFINITION!r} {klass!r}")
+    if witness:
+        return
+    side = meta_of(npz(load_hashed(root, row["side"], row["side_sha256"], "the side file"), "the side file"),
+                   "the side file")
+    if side.get("definition") != run["definition"]:
+        raise Incomplete(f"the side file's definition {side.get('definition')!r} is not {what}'s {run['definition']!r}")
+    if side.get("input_npz_sha256") != entry["input_npz_sha256"]:
+        raise Incomplete(f"the side file's input_npz_sha256 {side.get('input_npz_sha256')!r} is not the input "
+                         f"table's {entry['input_npz_sha256']}")
+    if run.get("mode") in B_RERUN_MODES:      # check_member has already refused any mode outside B_MODES
+        if entry["rerun"] == "-":
+            raise Incomplete("the input table names no rerun result for this reproduction member")
+        doc = strict_json(load_hashed(root, entry["rerun"], row["rerun_sha256"], "the rerun result"),
+                          "the rerun result")
+        ms = doc.get("member_set") if isinstance(doc.get("member_set"), dict) else {}
+        rr = doc.get("rows")
+        if (doc.get("schema") not in RERUN_SCHEMAS or doc.get("pass") is not True
+                or type(doc.get("n_checked")) is not int or doc.get("n_checked") != 1
+                or ms.get("missing") != [] or ms.get("extra") != [] or not isinstance(rr, list) or len(rr) != 1
+                or not isinstance(rr[0], dict)):
+            raise Incomplete(f"the rerun result is not a passing {'/'.join(RERUN_SCHEMAS)} of ONE product")
+        got = (rr[0].get("product"), rr[0].get("pass") is True, rr[0].get("saved_sha256"), rr[0].get("remade_sha256"))
+        want = (row["member"], True, row["reference_sha256"], row["product_sha256"])
+        if got != want:
+            raise Incomplete(f"the rerun result's row (product, pass, saved, remade) is {got}, not {want}")
+
+
 MEMBER_ERRORS = (Incomplete, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
-                 zipfile.BadZipFile, EOFError)
+                 zipfile.BadZipFile, EOFError, zlib.error, RecursionError)      # KNOWN_ISSUES 170
 
 
 def verify(a):
@@ -644,16 +743,27 @@ def verify(a):
             raise Refused("--expect-code-sha256 is not a JSON object of path -> sha256")
     if (a.repeats is None) != (a.expect_repeats_sha256 is None):
         raise Refused("--repeats and --expect-repeats-sha256 go together")
+    table, it, it_sha = None, getattr(a, "input_table", None), getattr(a, "expect_input_table_sha256", None)
+    if kind == "B":                           # DIR-RULING-RELEASE-B-GAP-1218 (b): required for every (B) class
+        if it is None or it_sha is None:
+            raise Refused("a (B) class needs --input-table and --expect-input-table-sha256")
+        table = inputs_rows(pinned(it, it_sha, "the input table"), rows)
+    elif (it, it_sha) != (None, None):
+        raise Refused("--input-table is for a (B) class")
     root = Root(a.root)
     report = {"schema": "ensemble-class-verify/1", "class": a.klass, "kind": kind,
               "roster": {"path": str(ROSTER), "sha256": ROSTER_SHA, "members": len(members)},
               "manifest": {"path": str(a.manifest), "sha256": a.expect_manifest_sha256, "rows": len(rows)},
               "missing": sorted(set(members) - set(rows)), "failed": {}, "members": {}}
+    if table is not None:
+        report["input_table"] = {"path": str(it), "sha256": it_sha, "rows": len(table)}
     cache = {}
     try:
         for name in sorted(rows):
             try:
                 result = check_member(root, rows[name], kind, cache)
+                if kind == "B":
+                    bind_b(root, rows[name], a.klass, table[name])
                 result["rejected"] = {rel: check_rejected(root, rel, kind) for rel in rows[name]["rejected"]}
                 report["members"][name] = result
             except MEMBER_ERRORS as exc:
@@ -672,7 +782,11 @@ def verify(a):
                 for name in sorted(set(names)):
                     report["members"].pop(name, None)
                     report["failed"].setdefault(name, f"its {key} is also member(s) {sorted(set(names) - {name})}'s")
-        repeat = c_repeat(root, a, kind, rows, report, cache)    # only members that survived the one-run check
+        bind = None
+        if kind == "B":
+            def bind(rep):
+                bind_b(root, rep, a.klass, table[rep["member"]], "the witness's run record", witness=True)
+        repeat = c_repeat(root, a, kind, rows, report, cache, bind)    # only members that survived the one-run check
     finally:
         root.close()
     codes = {json.dumps(m["code_sha256"], sort_keys=True) for m in report["members"].values()}
@@ -700,8 +814,27 @@ def parse(argv):
     ap.add_argument("--expect-code-sha256", type=Path, help="JSON object path -> sha256 the class's code set must equal")
     ap.add_argument("--repeats", type=Path, help="ensemble-class-repeats/1 TSV of C-REPEAT witnesses")
     ap.add_argument("--expect-repeats-sha256")
+    ap.add_argument("--input-table", type=Path, help="(B) ensemble-class-inputs/1 TSV: member, input_npz_sha256, rerun")
+    ap.add_argument("--expect-input-table-sha256")
     ap.add_argument("--report", type=Path, required=True)
     return ap.parse_args(argv)
+
+
+def publish_report(path, text):
+    """The report, exclusively (M6): ``path`` is created with open "x", so an existing report, or one that appeared after
+    main's check, is never replaced. It is written, flushed, fsynced and closed INSIDE the handler, so a write, flush,
+    fsync or close failure unlinks the report this call created and re-raises: no report is left after REFUSED
+    (read 2, Q4; KNOWN_ISSUES 159: the close used to run outside the handler). No os.link and no descriptor open, which
+    verify_guard's audit hook refuses (class_verify_fixfree.py's writer; DIR, 2026-12-18)."""
+    fh = open(path, "x")
+    try:
+        with fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+    except BaseException:
+        os.unlink(path)
+        raise
 
 
 def main(argv=None):
@@ -710,16 +843,9 @@ def main(argv=None):
         if os.path.lexists(a.report):
             raise Refused(f"{a.report} exists")
         report = verify(a)
-        text = json.dumps(report, indent=1, sort_keys=True) + "\n"
-        with open(a.report, "x") as fh:                        # exclusive; a failure is a refusal (M6)
-            try:
-                fh.write(text)
-                fh.flush()
-            except BaseException:                              # no empty or partial report is left (read 2, Q4)
-                os.unlink(a.report)
-                raise
+        publish_report(a.report, json.dumps(report, indent=1, sort_keys=True) + "\n")   # M6, read 2 Q4, KI 159
     except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
-            zipfile.BadZipFile, EOFError) as exc:
+            zipfile.BadZipFile, EOFError, zlib.error, RecursionError) as exc:      # KNOWN_ISSUES 170
         print(f"REFUSED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
     c, r = report["C-COMPLETE"], report["C-REPEAT"]

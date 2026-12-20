@@ -1,0 +1,158 @@
+Dispositions of the CRITICAL delta read (codex-school, gpt-6.2-sol high) of the F0 pre-verdict gate rev 2 at
+2189f870 (code as at 5b7d3913). Verdict NO SIGN-OFF: 9 BLOCKER, 5 MAJOR; read 1's closure 6 CLOSED, 10 OPEN.
+All 14 ACCEPTED (director, 2026-12-19: fix all 14 on the lane; each BLOCKER a one-change STOP test, a killing mutant and
+a row here; no third outside read, the cap being spent; what cannot be closed gets a KI row with hours and a reason).
+Fixed in the commit that adds this file (gate rev 3, fetch_f0.sh rev 3). Residuals: KI-163.
+Numbering follows the report. Tests: gates/test_f0_preverdict.py and launch/tests/test_f0_connect.py (counts in the
+README). Mutants: gates/mutants_f0_preverdict.py V88-V117 (new), V8 V42 V60 V77 V85 re-anchored to the rewritten
+lines; launch/tests/mutants_f0_connect.py F31-F33 (new), F10 re-anchored. The mutant runs at the head need an ops slot
+(or the VM under a D17 dry); their receipts go under mutant-runs/.
+"only_fail" means the member fails exactly that one criterion and the verdict is FAIL. GOOD is the positive control.
+
+The trailer a consumer reads is unchanged except one field: GATE-RESULT gains anchor= after submit= (fs4 told before
+the commit, 2026-12-19). The BIND grammar, the C-BIND-CLASS, MEMBER, FAILED criteria and VERDICT lines are as at
+58b31a9e (R-ANCHOR is a per-member criterion, so the VERDICT's run-level list is unchanged; MEMBER counts are now k/13).
+
+1  BLOCKER  R-CODE accepts a substitute guard map; the wrapper map can omit the union-check files
+   fix: the guard row's file map must equal the member's producer group's WHOLE reference code record, read from
+        f0-producers.json at the deploy M (resolve_producers.py's record of every reference's meta code_sha256, one
+        record per group), with that group's producer_commit the member's and the member in its members; each file
+        is still the unique blob of its basename at the producer commit. code_sha256's keys must be exactly
+        ens_capture.code_digests(extra)'s: ens_capture.py, ensemble_common.py, UNION_B_FILES (ensemble_data.py,
+        evw5d.py, ess_capture.py at their ens_capture paths) and the wrapper, each at its blob at M.
+   tests: Code.test_a_one_file_map_at_the_right_digest (the report's input), test_digest_at_another_producer_fails
+          (now expects FAIL for a one-file swap inside the whole map); DeltaRead.test_wrapper_map_missing_a_union_b_file,
+          test_wrapper_map_with_an_extra_key, test_wrapper_map_union_b_file_at_another_digest; Pins.test_union_b_paths
+   mutants: V88 (guard map not the group record), V89 (an extra key), V90 (a union-b file missing), V49 (not at M)
+   fixture: GOOD's guard map is now f0-producers.json's group record, not chosen basenames with an alias (MAJOR 10)
+2  BLOCKER  R-INPUT verifies a census that can omit reads
+   fix: every path the census check names must be distinct (a duplicated staged-dir name or table read FAILS); each
+        staged-dir name must be a file of the read set (f0-read-set.tsv at M) under that dir, checked at the
+        read-set digest (with the names distinct and as many as the table says, the read set's files exactly); each
+        kind=repo read must be a regular file at M at its table digest.
+   tests: DeltaRead.test_a_duplicated_staged_dir_name (the report's input: the census re-pinned consistently in the
+          submit), test_a_staged_dir_name_not_in_the_read_set, test_a_staged_read_listed_twice, test_a_repo_read_not_at_m
+   mutants: V92 (a path twice), V91 (a dir name not in the read set), V93 (repo reads unchecked)
+   residual (KI-163 b): the producer's reproduction-mode input checks are constants ({"pass": true, "mode":
+        "reproduction"}); no record observes which bytes the writer opened. The gate establishes the requested inputs
+        and their census digests; "the writer read exactly these" stays unresolved and is stated so in the docstring.
+3  BLOCKER  a coherent replacement contradicts the job's own checksums
+   fix: R-ANCHOR (per member): the member's seven bound digests (product, side, record, done, sums, rerun, tsv) must
+        equal the ANCHOR fetch's MANIFEST rows (a second, independently pinned fetch of the same PW, --anchor-fetch /
+        --expect-anchor-sha256: the 20261218 legacy fetch, whose MANIFEST already holds every run JSON, done marker,
+        SHA256SUMS and union npz digest), and the bound job's end-of-job hash lines must list the product, done
+        marker, SHA256SUMS, rerun and manifest once each at those digests. The anchor is refused (rc 2) unless it is
+        a readable fetch of the submit's PW. GATE-RESULT carries anchor=.
+   tests: DeltaRead.test_a_coherent_replacement_against_the_anchor (the report's input), test_a_coherent_replacement_
+          against_the_jobs_own_hashes (the anchor moved with it; the stdout refuses), test_the_anchor_is_good_for_good;
+          Refusals.test_wrong_pins (the anchor pin), test_cli_rc; RealReceipts: R-ANCHOR PASS 222/222 on the real
+          receipts
+   mutants: V94 (anchor MANIFEST unchecked), V95 (job stdout unchecked)
+   fixture: assemble() rewrites each job's stdout hash lines for the done markers and SHA256SUMS it builds, and
+        set_file() the line of the file it edits (MAJOR 10: GOOD no longer disagrees with the retained job stdout)
+   consumer side: the class verifier enforces the definition and input fields on the artifact bytes it consumes
+        (fs4's wrapper; report finding 14's second half)
+4  BLOCKER  mistyped and contradictory JSON under true parents
+   fix: an absent path field is exactly {"pass": true (is True), "why": "absent in both"}; complete is exactly
+        ens_capture.complete's record with its one row holding every flag key, each True, stop False; module_origins_
+        after is exactly origins_after's record: pass, n_modules (int, = the origins, > 0), not_from_producer {},
+        tracked {"pass": true, "not_tracked_or_pinned": {}}, and every origin a file under the run's producer_repo.
+   tests: DeltaRead.test_an_absence_flag_of_one (the report's input), test_a_false_completion_flag_under_a_true_pass
+          (each of 12 flags, and stop), test_a_false_origin_check_under_a_true_pass (6 forms);
+          Pins.test_complete_and_origins_keys_are_the_producers
+   mutants: V96 (pass == True), V97 (row flags), V98 (stop), V99 (origins nested), V100 (origin path), V42
+5  BLOCKER  R-LOG ignores an indented result; types and infinities
+   fix: every log line that is, after JSON whitespace, an object or array opener is parsed strictly from its bytes
+        (so an indented second result counts and fails the four-line rule); each writer result field has its type
+        (out str, rc int, seconds/seconds_unfold/clipped_fraction finite numbers, refined_over_signed a finite number
+        or null, completeness_guard an object or null: the 20261218 receipt's types); strict_json refuses a float
+        that overflows (1e999) as it refused NaN and Infinity.
+   tests: DeltaRead.test_an_indented_second_result (the report's input), test_a_result_field_of_the_wrong_type,
+          test_an_infinite_number, test_strict_json_refuses_a_non_finite_number
+   mutants: V101 (column-one only), V102 (types), V103 (non-finite floats)
+6  BLOCKER  R-ROSTER trusts the fetched copy of the submission plan
+   fix: the gate rebuilds job/plan.json at the deploy M: f0_gates.py production's print of production_lines on the
+        pinned table and the params at M (step4-20261218/params.json), run from f0_gates.py's bytes at M, and requires
+        its sha256 to be the submit's plan line. jobs.tsv must be exactly the plan's rows in order, sbatch-lines.txt
+        exactly each plan line's argv after sbatch with {PW} and {M} filled, in order, and the submitted names the
+        plan's in order; BOUND is already each job's sbatch line's members (V65). On the 20261218 receipts the rebuilt
+        plan hashes to the submit's 574b0db9, so R-ROSTER still PASSES there. No fetch change was needed (the report
+        suggested fetching plan.json; rebuilding it binds it to M and to the submit's digest without a new fetch).
+   tests: DeltaRead.test_an_sbatch_constraint_not_the_plans (the report's -C cpu input),
+          test_a_pack_order_swapped_in_bound_and_sbatch_lines (the joint swap), test_a_plan_digest_not_the_rebuilt_
+          plans, test_the_plan_rebuilt_at_m_is_the_submits
+   mutants: V104 (plan unchecked), V105 (its digest unchecked)
+7  BLOCKER  jobids.txt bypasses the common checks
+   fix: the jobids section's printed digest and size must be its MANIFEST row; its pairs must be the submit's
+        EAV139-LOG pairs IN ORDER (a list, not a dict).
+   tests: DeltaRead.test_the_jobids_manifest_row_removed (the report's input), test_the_jobids_pairs_reordered
+   mutants: V106 (row unchecked), V107 (order unchecked), V8
+8  BLOCKER  R-DEPLOY discards the launcher's PW; bare tags
+   fix: the submit's host lines must be one launcher line (PW=) FIRST, whose PW is the SUBMITTED PW, and at least one
+        login line (pid=); a binding tag is recognized by the line's first word (up to a space, = or :), so a bare
+        "table", "producer", "plan:x" or "wrapper=1" is malformed (refused); the plan line must be once and the PW's
+        job/plan.json; the preflight must be exactly {preflight OK, files (int > 0), census = the PW's census.json,
+        census_sha256 = SUBMITTED census}, and census.json must hold exactly that many files.
+   tests: DeltaRead.test_the_launcher_names_another_pw (the report's input), test_a_bare_binding_tag,
+          test_the_preflight_file_count_not_the_census, test_the_preflight_census_path_not_the_pws
+   mutants: V108 (launcher PW), V109 (bare tags), V110 (file count), V111 (census path), V77
+9  BLOCKER  git can resolve a different tree than the named commit
+   fix: every git query runs with --no-replace-objects, GIT_NO_REPLACE_OBJECTS=1, no inherited GIT_* variable and no
+        system or global config; each pinned commit must be an object of type commit (cat-file -t), not a tag or tree
+        that peels; code files are read through the commit's tree entries and only a regular file (100644/100755)
+        has a digest (a symlink's blob is its target's name, not the bytes read_bytes() follows to).
+   tests: DeltaRead.test_a_replace_ref_does_not_change_what_the_gate_reads (a replace ref in a scratch repo makes
+          plain git see f0r1's tree for f0r3; the gate still passes GOOD), test_an_inherited_git_dir_does_not_select_
+          another_repository, test_a_symlink_or_a_tree_is_not_a_regular_file; Refusals.test_no_deploy_or_producer_
+          commit_refuses
+   mutants: V112 (replace refs honoured), V113 (GIT_* inherited), V114 (a symlink is a file), V115 (any object is a
+          commit), V85
+10 MAJOR    GOOD supplies the assumptions under test
+   fix (partial): GOOD's guard map is the group record (finding 1), its origins and completion records are the
+        producer's full forms (finding 4), its done/sums hashes agree with the job stdout (finding 3), its code map
+        is code_digests' exact key set. A positive control from a REAL deployed producer's output cannot exist
+        before the (B) fetch.
+   PROVISIONAL (director, 2026-12-19; KI-163 a): the gate re-runs on the real records at the (B) fetch commit + 4 h,
+        owner eav139 (D02); R-RUN's module origins and producer_repo and the R-ARGV and R-CODE forms stay PROVISIONAL
+        until then (docstring and README).
+11 MAJOR    the V73/V74 fixture is narrower than the mutant names; a masked STOP
+   fix: one test per path case, each asserting the exact R-FETCH diagnostic: a login path outside the list (V73), a
+        member file of a non-roster name (V74), a counted run record of a non-roster name, a member file of a bound
+        but unrostered name, of a rostered but unbound name, a job file of another id, and an npz-bearing run-record
+        name placed BEFORE the first valid record (V117). test_a_bound_line_after_the_sacct_line now moves the LAST
+        bound line, so the bound ids keep their order; it asserts the phase diagnostic and the ABSENCE of the
+        sacct-id one.
+   mutants: V73, V74, V117, V70
+12 MAJOR    the FILE grammars disagree
+   fix: the gate refuses a FILE path that fetch_f0.sh's plain() would never print (under deploy/, or ".npz" in any
+        case anywhere in the name); fetch_f0.sh gives every RUN- name not of the run-record form a SKIPPED line:
+        named when its characters are [A-Za-z0-9_.-] (RUN-.done, RUN-x.txt: no longer silent), unnamed otherwise,
+        and both say "not read here, listed in the MANIFEST" (the MANIFEST does list and hash them).
+   tests: RunRecordLine.test_a_run_record_name_holding_npz_before_the_first_record; Fetch.test_a_record_name_not_of_
+          the_record_form_is_skipped_by_name, test_a_record_name_holding_npz_is_skipped,
+          test_a_record_name_outside_the_grammar_is_skipped_unnamed (new wording; asserts the MANIFEST row)
+   mutants: V117, F33
+13 MAJOR    the counters can report an unsuccessful emission
+   fix: showrr reads with pipefail (head's status and base64's), and counts a record only when the header, the body
+        (pipefail through base64 -d) and the separator were all written; a failure is a FETCH-ERROR, "the section may
+        be partial; not counted".
+   tests: Fetch.test_a_failed_read_is_not_counted (a head that writes the bytes and exits 1),
+          test_a_failed_emission_is_not_counted (a base64 -d that fails on the body)
+   mutants: F31, F32
+   residual (KI-163 c): a directory swapped between the plain-directory check and the glob can still expose names
+        (not bytes: every file is walked again and descriptor-checked before it is read). Accepted as the header
+        states: the PW is this account's own, written only by its jobs, which have ended. A descriptor-relative walk
+        would close it.
+   same(): the reader notes it compares link counts without requiring the descriptor's to be one; walk() requires
+        the path's to be one and same() requires the descriptor's to equal it, so it is one. No change.
+14 MAJOR    the member-name grammar at the handoff
+   fix: load_repo refuses a table member whose name does not fullmatch NAME (before the product-stem refusal).
+   tests: DeltaRead.test_a_table_name_outside_the_grammar (the report's input, in a scratch repo with the submit's
+          table line at the edited digest)
+   mutants: V116
+   consumer side: authenticating the gate receipt, one BIND per counted member and the consumed artifact digests are
+        fs4's wrapper's (a), (b), (c) (fs4 told, 2026-12-19).
+
+Not changed: the report's area notes with "no finding" (R-DONE's exact sums and marker, the terminal line's order,
+the 65,535-byte boundary, tab rejection). R-RUNREC counts 3 x roster; the member checks block an extra triplet
+offsetting a missing one, as the report says.

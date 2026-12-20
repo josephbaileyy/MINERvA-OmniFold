@@ -1,0 +1,4 @@
+local gates passed: 2k prep job, 11 pinned files at their shas, M e32cf89482d329f2fa68a6f8e29467e007615cc5, ack ACK-COV2D-2KPREPFETCH-20261218T004903Z, GO DIR-GO-2K-PREP-JOB-20261218
+power: fleet omni-fleet
+cert: 32875 s left
+REFUSED: job 63390091 is not one COMPLETED 0:0 gpu_debug m3246_g eav139_pvl139 row: 63390091|eav139_pvl139|FAILED|3:0|32|billing=128,cpu=128,energy=9462,gres/gpu:a100=4,gres/gpu=4,mem=229802M,node=1|gpu_debug|m3246_g|

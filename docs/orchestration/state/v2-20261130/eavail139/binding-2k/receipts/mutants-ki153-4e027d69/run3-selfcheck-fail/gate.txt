@@ -1,0 +1,4 @@
+ARMED 2026-12-18T22:59:46Z slots rows=610 ok=DIR-OK-KI153-5-RUN3
+START head=7d46b8c5e8a0857e2f21651ea333f46ae16c0cbc pid=1728806 lstart=Fri Dec 18 22:59:46 2026 utc=2026-12-18T22:59:46Z timeout=16094s
+END head=7d46b8c5e8a0857e2f21651ea333f46ae16c0cbc pid=1728806 rc=3 PEAK_RSS_KB=198392 utc=2026-12-18T22:59:48Z summary=the broken-mutant self-check failed
+tree after: 0 changes

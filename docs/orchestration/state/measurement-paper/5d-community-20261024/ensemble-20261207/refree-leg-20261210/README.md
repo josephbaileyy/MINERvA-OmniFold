@@ -234,6 +234,21 @@ pass. The repeat re-hashes both against the main pass's digests and does not reb
 - Each substitution's count is asserted. `test_refree_leg.py` (class Generator) undoes the substitutions in reverse,
   and each derived file must come back as exactly its pilot-c source.
 - pilot-c's `check_packing.py` is reused unchanged.
+- **One more change, not a substitution (#2237, merged `f8bf37cc544e25fbbc46a828280db86be23b542f`, 2026-12-16).**
+  `reword_stage5()` rewrites the stage-5 blinding comment that `connect_refree.sh` and `run_refree.py` inherit, so
+  it says "protected" instead of naming two protected input categories. It matches by shape and refuses unless the
+  comment occurs exactly once. pilot-c's files are FROZEN and keep their bytes. The refree submit had already
+  PASSED (2026-12-11, M `ea6d4e4c`), so no run binds the new bytes.
+
+## Outside reads (P01)
+
+- **The director's lift (D02), 2026-12-16, effective at the #2237 merge `f8bf37cc`:** `connect_refree.sh` may go
+  WHOLE into an outside-read packet; it passes the P01 filter (`hub/outside_packet_filter.py`, sha256 `935b50e9…`).
+- `run_refree.py` and `login_refree.sh` stay **excerpt-only**. Their remaining filter hits are guard code, which
+  cannot change without changing behaviour: the fence's protected-path JSON key, and the check for unended jobs
+  of the protected lane's job family.
+- Every outside read still goes only through `hub/outside_read.sh`, with its packet built by `git archive`, and
+  `p01-filter.txt` and `packet-manifest.txt` committed beside the read report.
 
 ## Smoke, submit and the cap gate (D4)
 

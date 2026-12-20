@@ -1,0 +1,28 @@
+command: python3 -I -B docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/real-input-roster139-20261218/check_free_real_input.py --repo . --rev fa7b1b32ffdef970c6ca38fa5d301113dd0032b2 --code-rev fa7b1b32ffdef970c6ca38fa5d301113dd0032b2 --code-root <git archive of fa7b1b32: nd-unfolding/ensemble + class-verifier-20261209>
+script sha256 53f97b48b6080bb07e02f90acd9662ad0bbdb736f4185d56fb040c71a3a92a08 at commit 26a57cd707a66280f06848819d085d458887e3f9
+run utc 2026-12-18T16:14:29Z
+rev fa7b1b32ffdef970c6ca38fa5d301113dd0032b2
+code-rev fa7b1b32ffdef970c6ca38fa5d301113dd0032b2 (verifier and ensemble code from its git archive at --code-root)
+record code ea6d4e4c vs 68273e62: IDENTICAL
+record code ea6d4e4c vs fa7b1b32: IDENTICAL
+class_verify_roster139.py sha256 c580c868675b14290c42038132d69e387d2a6f4a97f23c966ec85a31f78175c5
+fetch docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/receipts/fetch-submit-20261211T182158Z/s.out sha256 04c918f96048f4eb2aa00206db295c96618ac0aa95a0eae01f5a79bd233dd5b8
+roster docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/rosters/refree.tsv sha256 79d3eb2cc35059e72ece00de6a9523eaab295487eb2296596abf4d671d17896d
+inputs docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/refree-leg-20261210/inputs/inputs-139.json sha256 b8b930dc92366e389c868409a4a669946cbce696fe24944dc0e4090f643cbd4b
+roster rows (139, C_stat set A): 1; row {"class": "C_stat set A", "definition": "139", "stem": "data_b51_j151", "task_argv_sha256": "c8cc8854fec22081e0904cc4c183f45574edb2328e45d7a020760c2cb9054264", "writer": "s5p_numerics"}
+record main/r3/run.json sha256 5181a7496e3dfbbeb8637cd8bdb15332090e23b37a12753f7bf1acb4ac48f01f (re-hashed from the dump)
+record main/r4/run.json sha256 fa356326993a43f2564f5a2d74f99b012a31741071d94a25b2c4157331224854 (re-hashed from the dump)
+record repeat/r3/run.json sha256 318dfa601fe84b721745c60ea42b1bb05d06c656ec77f3985e9d13f77973b293 (re-hashed from the dump)
+record repeat/r4/run.json sha256 81b3075f640ff415ea513c773b79787fd1ae2a5c13bd64614aa743525c2edc75 (re-hashed from the dump)
+OK   P main/r3 (139): PASS
+OK   P repeat/r3 (139): PASS
+OK   N1 main/r4 (135) vs the 139 row: INCOMPLETE: N1 main/r4 (135) vs the 139 row's definition is '135', not the 139 roster's '139'
+OK   N2 mode reproduction: INCOMPLETE: N2 mode reproduction's mode is 'reproduction', not 'reference-free'
+OK   N3 top-level reference_sha256: INCOMPLETE: N3 top-level reference_sha256 names a saved reference (reference_sha256): a 139 roster member has none
+OK   N4 wrong roster pin: INCOMPLETE: N4 wrong roster pin's roster_sha256 is '79d3eb2cc35059e72ece00de6a9523eaab295487eb2296596abf4d671d17896d', not the 139 roster's '0000000000000000000000000000000000000000000000000000000000000000'
+OK   N5 wrong input-manifest pin: INCOMPLETE: N5 wrong input-manifest pin's input_manifest_sha256 is 'b8b930dc92366e389c868409a4a669946cbce696fe24944dc0e4090f643cbd4b', not the 139 roster's '000000000000000000000000000000000000000000000000000000000000000
+OK   N6 roster_row task_argv changed: INCOMPLETE: N6 roster_row task_argv changed's roster_row is {'class': 'C_stat set A', 'definition': '139', 'stem': 'data_b51_j151', 'task_argv_sha256': '0000000000000000000000000000000000000000000000000000000000000000', 
+OK   N7 data_classes without the class: INCOMPLETE: N7 data_classes without the class's data_classes ['laterals'] do not hold 'C_stat set A'
+RESULT: PASS (0 unexpected)
+rc=0
+SCOPE: check_free only (the run record). check_artifacts (side/column meta) needs npz bytes no committed fetch holds; the first NERSC verify checks it, fail-closed (exit 3).

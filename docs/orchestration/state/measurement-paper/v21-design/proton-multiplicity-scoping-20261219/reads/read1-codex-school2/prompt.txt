@@ -1,0 +1,13 @@
+Literature survey (read-only; web search allowed). No files in this directory need to be read except this prompt.
+
+Context: a published-style analysis of the MINERvA medium-energy (NuMI ME, <E_nu> ~ 6 GeV) nu_mu charged-current inclusive sample on hydrocarbon (CH), unfolded with OmniFold (unbinned, classifier-based) in muon p_T, p_parallel, available energy E_avail, q_3 and W. We are scoping a NEW observable for a later version: the final-state PROTON MULTIPLICITY (number of protons above a kinetic-energy threshold), possibly jointly with the muon kinematics or E_avail.
+
+Answer, with a citation (arXiv id AND journal reference/DOI where it exists) for EVERY factual claim. If you are not sure a paper exists or what it reports, say "UNVERIFIED" rather than guess. Do not invent arXiv ids.
+
+1. Published MEASUREMENTS of proton multiplicity (or N-proton topology cross sections, e.g. 0p/1p/2p+) in nu_mu CC on hydrocarbon or carbon: MINERvA (LE and ME), T2K ND280 (CC0pi with protons), and others. For each: target, flux/energy, signal definition, proton kinetic-energy (or momentum) threshold, which variable is unfolded, unfolding method, and the main conclusion about generators (GENIE, NuWro, GiBUU, NEUT).
+2. Argon measurements for comparison (MicroBooNE, ArgoNeuT): proton thresholds and multiplicity results, briefly.
+3. MINERvA's proton reconstruction: tracking threshold in kinetic energy, how protons are identified (dE/dx), and known efficiency limits at low KE; any MINERvA paper that quotes these.
+4. Known generator physics that drives proton multiplicity (FSI models, 2p2h/MEC, nucleon-nucleon correlations, binding/removal energy), and any paper showing large generator spread in proton multiplicity at these energies.
+5. Any work unfolding a particle multiplicity (any experiment, incl. collider jet/charged-particle multiplicity) with OmniFold or another unbinned ML method, and what closure/validation they used.
+
+Format: a numbered list per question, then a final table: paper | arXiv | journal/DOI | target | threshold | what it measured. Keep it under ~1200 words.

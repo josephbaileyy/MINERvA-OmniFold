@@ -426,6 +426,10 @@ class World(tec.Base):
         teh.make_stubs(self.d / "bin")
         gnu_tools(self.d)
 
+    def assert_block_filled(self, filled):
+        """No "__" placeholder is left in the filled block, outside the test's own temp root."""
+        self.assertNotIn("__", filled_block(filled, self.d))
+
     def write_specs(self):
         (self.repo / PKG / "copy-specs.json").write_text(
             json.dumps({"schema": copy_spec.SCHEMA, "classes": {CLASS: self.row}}, indent=1) + "\n")
@@ -570,8 +574,20 @@ class JobFiles(World):
                       (pw / "list.err").read_text())
 
 
+def filled_block(filled, root):
+    """The launcher-filled block of a job's ensemble_hpss.sh, with every copy of the test's temp root (the
+    fixture's mkdtemp directory, TMPDIR included) removed: mkdtemp's names draw on "_" too, so a random "__" in the
+    root is not an unfilled placeholder (hosted record-checks run 49978974711, "enscopy-20___26f")."""
+    block = filled.split("# ---- end of the block")[0].split("# ---- filled by the launcher")[1]
+    return block.replace(str(root), "")
+
+
 class Job(World):
     def test_list_copy_hpss_end_to_end(self):
+        self.end_to_end()
+
+    def end_to_end(self):
+        """list, copy, hpss; returns the hpss job's filled ensemble_hpss.sh (JobUnderscoreRoot reuses it)."""
         rc, out, pw = self.job("list")
         self.assertEqual(rc, 0, out)
         self.assertIn("numpy ", out)
@@ -594,8 +610,9 @@ class Job(World):
         archive = self.hpss / H.lstrip("/") / "ens-copy-laterals.tar"
         self.assertEqual(last, "ENS-HPSS DONE archive=%s/ens-copy-laterals.tar stream_sha256=%s" % (H, sha(archive.read_bytes())))
         filled = (pw / "job/ensemble_hpss.sh").read_text()
-        self.assertNotIn("__", filled.split("# ---- end of the block")[0].split("# ---- filled by the launcher")[1])
+        self.assert_block_filled(filled)
         self.assertIn("LANE=%s/lane\n" % pw, filled)
+        return filled
 
     def test_the_deploy_and_argument_refusals(self):
         cases = [
@@ -683,6 +700,32 @@ class Job(World):
         rc, out, pw = self.job("hpss", lsha, ssha, STUB_HV_FAIL="1")
         self.assertEqual(rc, 1, out)
         self.assertIn("ENS-HPSS FAIL", out)
+
+
+class JobUnderscoreRoot(World):
+    """Job's end-to-end chain with a temp root that holds "__" on every run, so the "__" check is deterministic: the
+    filled block passes, and one placeholder left unfilled still fails it (Job's other tests are not repeated)."""
+
+    def setUp(self):
+        real = tempfile.mkdtemp
+
+        def mkdtemp(*a, **k):
+            if k.get("prefix") == "enscopy-":
+                k["prefix"] = "enscopy-__-"
+            return real(*a, **k)
+        with mock.patch.object(tempfile, "mkdtemp", mkdtemp):
+            super().setUp()
+
+    def test_list_copy_hpss_end_to_end(self):
+        self.assertIn("__", self.d.name)
+        filled = Job.end_to_end(self)
+        block = filled.split("# ---- end of the block")[0].split("# ---- filled by the launcher")[1]
+        self.assertIn("__", block)                 # the root really reaches the block (DEST, LIST, LANE, CODE)
+        m = re.search(r"^COPY_PY_SHA=[0-9a-f]{64}$", filled, re.M)
+        self.assertIsNotNone(m)
+        unfilled = filled.replace(m.group(0), "COPY_PY_SHA=__COPY_PY_SHA__", 1)
+        with self.assertRaises(AssertionError):
+            self.assert_block_filled(unfilled)
 
 
 class LoginWorld(World):

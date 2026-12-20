@@ -1,0 +1,46 @@
+You are the second reader for ONE change, at commit 34cfd9f3, in a physics-analysis repository. Read-only. Everything
+you need is in the current directory. Do not run anything that writes outside it.
+
+THE CHANGE (CHANGE.diff, vs aae5e029): `class_verify_roster139.py` gains a "(B) path" (`--kind B`). It verifies one
+(B) ensemble class at definition 139: "model spread" (MS139). Its 6 member stems are ALSO the file names of 135
+products already in the release roster. Read the module docstring section "THE (B) PATH" (rules R0-R6), the README
+section "The (B) path", and ref/D02-proposal.md (the design the director accepted). Two director rulings bind it:
+- C-BIND (bit-for-bit vs a saved reference) applies to 135 only. For 139 the binding comes from R3-R5.
+- No rename: MS139 keeps the 135 file names. Consumers key products by name and pin them by sha.
+  `ens_capture.release_products` refuses one name at two digests.
+
+The verifier is the gate that decides whether 6 MS139 products count as a complete, correct 139 class. The worst
+failure is a false PASS: a 135 product, a product made from the wrong inputs or argv, a product from other code than
+the validated 135 code, or a missing or extra member, passing as MS139. The second-worst is a change to the
+pre-existing (A) mode, which is used for other classes and must be byte-for-byte unchanged in behaviour.
+
+QUESTIONS (answer each, citing file:line in THIS directory):
+1. False PASS. Can any product that is not a genuine MS139 product pass `--kind B`? Consider:
+   - a 135 product: same bytes, or a re-run at 135, or 135 inputs;
+   - another class's 139 product;
+   - a record whose fields are copied but whose argv, inputs or validation differ;
+   - a witness that does not really repeat its member;
+   - a release roster that lists the name under two classes or at two digests.
+   Give a concrete construction for each hole you find.
+2. R1: is the narrowed saved-reference rule exactly "a (139, --class) row whose name the release lists IN --class,
+   and no other row naming it"? Is anything broader or narrower than that?
+3. R3: `ens_capture.argv_sha256(writer_argv)` is recomputed and compared with the roster row's task_argv_sha256. Is
+   that sound, given ref/ens_capture-excerpts.py.txt (how the wrapper computes it, the --out placeholder)? Can a
+   record carry an argv that hashes right but ran differently?
+4. R4/R5: are `inputs` within the pinned 139 input manifest, `inputs_after`, `code_guard.pass`, and
+   validation == code_guard's validation at the pinned sha256 enough to bind the product to the validated code and
+   the 139 inputs? What is NOT bound, and does it matter for a false PASS?
+5. The (A) mode: is there ANY behaviour change without --kind? Look at the shared verify() body: the kind/option
+   checks, the "-" skip in the one-run check, `release_rows`, `roster_139`'s default, and `c_repeat`.
+6. Tests: are the (B) fixtures (FixtureB) bound to the REAL record shape, i.e. built by `ens_capture.RunMode.record()`
+   and `finish_run`? Or could they pass while the real wrapper's record differs? Is any test vacuous: passing for a
+   reason other than the one its name claims?
+7. Mutants (mutants_class_verify.py, B1-B38 and the re-anchored R13/R16/R19/R23/R27/R29/R31/R57/R58/R63): name any
+   check in the (B) path that NO mutant removes or weakens. Name any mutant that is equivalent (cannot be killed).
+
+OUTPUT: a verdict line first: READY, READY-WITH-MINORS or NOT-READY. Then the findings, each with:
+- a severity: BLOCKER (a false PASS or an (A) change), MAJOR or MINOR;
+- file:line;
+- a concrete failure scenario (inputs → wrong outcome);
+- the smallest fix.
+Leave out style nits. If you find nothing in an area, say "none" for it. Be concrete, and do not pad.

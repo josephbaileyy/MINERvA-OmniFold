@@ -1,0 +1,53 @@
+#!/bin/bash
+# Gated KI-153 (5) run 3b: mutants_2k.py --names DERIVE_DROPS_A_KEPT_LINE (+ the broken-mutant self-check + 2 baselines,
+# serial) at the head with the narrowed BROKEN rule (director fix (a)). Fails closed: exits 1 without running on any
+# gate miss. Usage: gated_ki153_run3.sh <DIR-OK id>
+H=4e027d69dc1feaba422088a88edd03811c919f6e
+DSHA=8150acbc2d89e9ff27fc83b7b81bee5ffb2e7f8562c6d1d25a18ae4a4b48c1d6
+TSHA=51f13687bce887c4a4b489f20f7ce36cba30bea0ee706ffb92f5d35241e1cad6
+WT=/home/agent/lr-ki
+BR=lane/ki153-5-20261218
+K=docs/orchestration/state/v2-20261130/eavail139/binding-2k
+OUTD=/tmp/claude-1000/s/091043628837/scratchpad/ki153/run3b
+NAMES=DERIVE_DROPS_A_KEPT_LINE
+SLOTS=/home/agent/director-tools/hub/mutant-slots.txt
+LAST_START=2026-12-19T02:00:00Z     # no START after this
+HARD_STOP=2026-12-19T03:30:00Z      # director 19:3xZ: MS window days away; STOPPED by this, before the 06-07Z school move
+now() { date -u +%s; }
+utc() { date -u +%FT%TZ; }
+[ "$#" -eq 1 ] || { echo "usage: gated_ki153_run3b.sh <DIR-OK id>"; exit 2; }
+OK=$1
+[[ $OK =~ ^DIR-OK-[A-Z0-9-]+$ ]] || { echo "GATE: bad OK id $OK"; exit 2; }
+LS_T=$(date -u -d "$LAST_START" +%s) || exit 1
+HS_T=$(date -u -d "$HARD_STOP" +%s) || exit 1
+mkdir "$OUTD" || { echo "GATE: $OUTD exists"; exit 1; }
+BASE=$(wc -l < "$SLOTS") || exit 1
+echo "ARMED $(utc) slots rows=$BASE ok=$OK"
+n=$(tail -n +"$((BASE + 1))" "$SLOTS" | awk -F'\t' '$1 == "START" && $2 != "limitation-resolver"' | wc -l)
+[ "$n" -eq 0 ] || { echo "GATE: $n START row(s) after arming; not running"; exit 1; }
+cd "$WT" || exit 1
+[ "$(git rev-parse HEAD)" = "$H" ] || { echo "GATE: HEAD is not $H"; exit 1; }
+R=$(git ls-remote origin "$BR") || { echo "GATE: ls-remote failed"; exit 1; }
+[ "${R%%[[:space:]]*}" = "$H" ] || { echo "GATE: ls-remote $R is not $H"; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "GATE: tree not clean"; exit 1; }
+[ "$(sha256sum "$K/mutants_2k.py" | cut -d' ' -f1)" = "$DSHA" ] || { echo "GATE: driver sha"; exit 1; }
+[ "$(sha256sum "$K/test_connect_2k.py" | cut -d' ' -f1)" = "$TSHA" ] || { echo "GATE: harness sha"; exit 1; }
+T0=$(now)
+[ "$T0" -lt "$LS_T" ] || { echo "GATE: past $LAST_START"; exit 1; }
+TMO=$(( HS_T - T0 - 120 ))
+[ "$TMO" -gt 600 ] || { echo "GATE: timeout $TMO s too short"; exit 1; }
+cd "$K" || exit 1
+nice -n 19 env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 /usr/bin/time -f "PEAK_RSS_KB=%M" -o "$OUTD/time.txt" \
+  timeout -k 30 "$TMO" /home/agent/miniconda3/bin/python3 -I -B mutants_2k.py --names "$NAMES" "$OUTD/mutants-2k.json" > "$OUTD/run.log" 2>&1 &
+P=$!
+LS=$(ps -o lstart= -p $P)
+echo "START head=$H pid=$P lstart=$LS utc=$(utc) timeout=${TMO}s"
+printf 'START\tlimitation-resolver\tFLEET slot1 KI-153 (5) run 3b: --names DERIVE_DROPS_A_KEPT_LINE (+ self-check + 2 baselines, serial; narrowed BROKEN) at %s, driver %s, harness %s (%s). pid %s (time wrapper; python under timeout %ss, STOP by %s), nice 19, BLAS 1, lstart %s, START %s. Slot free (ops GO).\n' \
+  "$H" "${DSHA:0:8}" "${TSHA:0:8}" "$OK" "$P" "$TMO" "$HARD_STOP" "$LS" "$(utc)" >> "$SLOTS"
+wait $P; RC=$?
+PK=$(tail -1 "$OUTD/time.txt")
+SUM=$(tail -1 "$OUTD/run.log")
+echo "END head=$H pid=$P rc=$RC $PK utc=$(utc) summary=$SUM"
+printf 'END\tlimitation-resolver\tFLEET slot1 KI-153 (5) run 3b at %s (pid %s): END %s rc %s %s; %s\n' "$H" "$P" "$(utc)" "$RC" "$PK" "$SUM" >> "$SLOTS"
+cd "$WT" && echo "tree after: $(git status --porcelain | wc -l) changes"
+exit $RC

@@ -110,18 +110,23 @@ class PilotPartGate(unittest.TestCase):
             with self.subTest(gates=sorted(gates)), self.assertRaisesRegex(rl.Refused, "the plan's gates are"):
                 rl.check_plan({"sets": {"rerun": sset}, "gates": gates}, "rerun", {}, {"sha256": OLD}, self.w, None)
 
-    def test_the_committed_plan_binds_every_set_and_leaves_one_gate(self):
+    def test_the_committed_plan_binds_every_set_and_every_gate(self):
         """The re-pin binds what set validation (RS5) needs: its fields, ll5d_pilot_part (RS4's records) and
         a3_binding; the RS5 binding (2026-12-14) adds validation_pass, RS5's PASS; the plan-fields PR (2026-12-14)
         binds sets rerun and new from RS5's measurements (each set's basis committed beside RS5's run record) and
         a2_binding (the director's A2 binding of 2026-12-10T22:13:51Z, in the same DECISION record as a3_binding).
-        rerun_class_pass stays UNBOUND until set rerun's class verdict."""
+        The set-new binding (2026-12-18) binds rerun_class_pass, set rerun's class verdict (the 2026-12-17 rerun of
+        tasks 169 and 224 as its supplement): no gate is left null."""
         plan = json.loads((HERE / "plan.json").read_text())
         self.assertEqual(set(plan["gates"]), rl.PLAN_GATES)
         for which in ("validation", "rerun", "new"):
             self.assertEqual(set(plan["sets"][which]), set(rl.SET_FIELDS), which)
             self.assertTrue(all(v is not None for v in plan["sets"][which].values()), which)
-        self.assertEqual([k for k, v in plan["gates"].items() if v is None], ["rerun_class_pass"])
+        self.assertEqual([k for k, v in plan["gates"].items() if v is None], [])
+        ref = plan["gates"]["rerun_class_pass"]
+        self.assertEqual(set(ref), {"path", "sha256"})
+        self.assertTrue(ref["path"].endswith("/ll5d-launch-run-20261217/class-verdict.json"), ref["path"])
+        self.assertEqual(hashlib.sha256((REPO / ref["path"]).read_bytes()).hexdigest(), ref["sha256"])
 
     def test_the_committed_production_sets_clear_the_reservation_floor_and_name_their_basis(self):
         """check_plan's field checks on the committed rerun and new sets, at the table's member counts (RS5's table:
@@ -156,6 +161,27 @@ class PilotPartGate(unittest.TestCase):
         self.assertFalse(out["purge_checked"])
         self.assertEqual(len(out["products"]), 5)
         self.assertEqual(out["fix_validation"], gate["fix_validation"])
+
+    def test_the_committed_rerun_class_pass_holds_on_the_committed_verdict(self):
+        """class_gate on the committed plan's rerun_class_pass, the rerun's committed verdict and the table built at the
+        login's commits (its sha from tables/SHA256SUMS, as the login takes it): PASS. A table sha, a producer or a
+        code digest that is not the verdict's refuses (C-SAMECODE)."""
+        import re as _re
+        login = (HERE / "ll5d_login.sh").read_text()
+        commit, producer = (_re.search(rf"^{k}=([0-9a-f]{{40}})", login, _re.M).group(1) for k in ("COMMIT", "PRODUCER"))
+        table, *_ = rl.mlt.build(REPO, commit, producer)
+        sums = dict(reversed(l.split()) for l in (HERE / "tables" / "SHA256SUMS").read_text().splitlines() if l.strip())
+        gate = json.loads((HERE / "plan.json").read_text())["gates"]["rerun_class_pass"]
+        tref = {"sha256": sums["ll5d-launch.json"]}
+        self.assertEqual(rl.class_gate(gate, REPO, table, tref), {"pass": True})
+        with self.assertRaisesRegex(rl.Refused, "C-SAMECODE"):
+            rl.class_gate(gate, REPO, table, {"sha256": "0" * 64})
+        with self.assertRaisesRegex(rl.Refused, "C-SAMECODE"):
+            rl.class_gate(gate, REPO, {**table, "producer_commit": "0" * 40}, tref)
+        real = rl.code_digests(REPO)
+        with mock.patch.object(rl, "code_digests", lambda w: {**real, next(iter(real)): "0" * 64}), \
+                self.assertRaisesRegex(rl.Refused, "C-SAMECODE"):
+            rl.class_gate(gate, REPO, table, tref)
 
     def test_the_committed_rs5_gates_hold_on_the_real_records(self):
         """check_plan for set validation, on the committed plan, the real RS4 records and A3 decision, and the table

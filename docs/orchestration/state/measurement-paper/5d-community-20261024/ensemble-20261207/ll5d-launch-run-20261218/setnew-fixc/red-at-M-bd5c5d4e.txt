@@ -1,0 +1,24 @@
+F
+======================================================================
+FAIL: test_the_deployed_fixval_code_is_the_validations (test_ll5d_sparse.SparseCoverage.test_the_deployed_fixval_code_is_the_validations)
+DIR-RULING-SETNEW-FIX-C-1218. Set new's C-SAMECODE (fixval_core.py:427) requires the RS5 validation's
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/361158405982/scratchpad/setnew/fixc/redM/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-launch-20261209/test_ll5d_sparse.py", line 174, in test_the_deployed_fixval_code_is_the_validations
+    self.assertEqual(deployed, recorded, "the deployed fixval/ code is not RS5's validated fix-validation code")
+AssertionError: {'ens_data_fix.py': '579560eea43c278536bc54ced6[384 chars]5a8'} != {'ens_identity.py': '29a3abb120d9f38e91b01740f6[297 chars]5a8'}
+- {'ens_data_fix.py': '579560eea43c278536bc54ced6cbe3c7ab14443b54876051205511b0cd5c5fad',
+-  'ens_identity.py': '29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7',
+? ^
+
++ {'ens_identity.py': '29a3abb120d9f38e91b01740f649ab1c4b6b198d1ea617bd377d0d30b1a251f7',
+? ^
+
+   'ens_ll5d_cbind.py': '4b5dc7a6f9ab96169ad44c00f3c9c078e1889107fe9a22d73837ebcc99bdf613',
+   'ens_ll5d_fix.py': 'f2613c3f069dccfc36353a69a2bf7f3de4c41468d6265445215a92f3f5766074',
+   'fixval_core.py': '0d787a85a56aced284f0dcbf96ee2e5e598ec04f605b7068ddea42063c73f5a8'} : the deployed fixval/ code is not RS5's validated fix-validation code
+
+----------------------------------------------------------------------
+Ran 1 test in 3.225s
+
+FAILED (failures=1)

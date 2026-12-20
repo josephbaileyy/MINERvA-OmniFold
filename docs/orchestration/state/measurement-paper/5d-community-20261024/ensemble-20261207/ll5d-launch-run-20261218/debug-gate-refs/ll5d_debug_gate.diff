@@ -1,0 +1,53 @@
+--- ll5d_debug_gate.py@cbca1833
++++ ll5d_debug_gate.py@c987e3ea
+@@ -6,7 +6,10 @@
+ - rebuilds them under <work>/<PW name>/ (the PW layout is_debug_pw checks);
+ - regenerates the class table with the package's make_launch_tables.py at the login's COMMIT and PRODUCER, checks
+   it against the committed tables/SHA256SUMS (as ll5d_login.sh does);
+-- calls run_ll5d_launch.debug_gate(<receipt>:<sha>, wrapper=<M tree>, "validation", table, table_ref) and prints
++- REFS (the director, 2026-12-18): extracts refs.json the same way and requires set == <set>, and its refs to be
++  EXACTLY ll5d_refs.needed(<regenerated table>, <set>) (same paths, hpss_tar, sha256, bytes; n == their count), so a
++  set that needs references and came back with none (or other ones) STOPs; set new must list n=0;
++- calls run_ll5d_launch.debug_gate(<receipt>:<sha>, wrapper=<M tree>, <set>, table, table_ref) and prints
+   its result, and the receipt path:sha256 the submit takes. Exit 0 only on a PASS.
+ """
+ import hashlib, json, re, subprocess, sys
+@@ -26,7 +29,7 @@
+ 
+ raw = SOUT.read_bytes()
+ pw = WORK / PWN
+-for rel in ("ENS-DEBUG-PW.json", "debug/debug-run.json"):
++for rel in ("ENS-DEBUG-PW.json", "refs.json", "debug/debug-run.json"):
+     hdr = re.compile(rb"^== FILE " + re.escape(rel.encode()) + rb" sha256=([0-9a-f]{64}) bytes=([0-9]+)\n", re.M)
+     hits = list(hdr.finditer(raw))
+     if len(hits) != 1:
+@@ -61,7 +64,29 @@
+ table = json.loads((tables / "ll5d-launch.json").read_bytes())
+ 
+ sys.path.insert(0, str(HERE))
++sys.path.insert(0, str(HERE.parent / "pilot-20261208"))
+ import run_ll5d_launch as rl  # noqa: E402
++import ll5d_refs  # noqa: E402
++
++try:
++    need = ll5d_refs.needed(table, SET)
++except ll5d_refs.Refused as exc:
++    die(f"refs: ll5d_refs.needed refused on the regenerated table: {exc}")
++try:
++    rdoc = json.loads((pw / "refs.json").read_bytes())
++except ValueError as exc:
++    die(f"refs: refs.json is not JSON: {exc}")
++if not isinstance(rdoc, dict) or not isinstance(rdoc.get("refs"), dict):
++    die("refs: refs.json is not an object with a refs map")
++want = {p: {k: r[k] for k in ("hpss_tar", "sha256", "bytes")} for p, r in need.items()}
++if rdoc.get("set") != SET:
++    die(f"refs: refs.json names set {rdoc.get('set')!r}, not {SET!r}")
++if rdoc.get("n") != len(want) or len(rdoc["refs"]) != len(want):
++    die(f"refs: refs.json lists n={rdoc.get('n')!r} ({len(rdoc['refs'])} entries); set {SET} needs {len(want)}")
++if rdoc["refs"] != want:
++    bad = sorted(set(rdoc["refs"]) ^ set(want)) or sorted(p for p in want if rdoc["refs"].get(p) != want[p])
++    die(f"refs: refs.json is not the table's needed references (first differences: {bad[:3]})")
++print(f"refs PASS set={SET} n={len(want)} (refs.json == ll5d_refs.needed on the regenerated table)")
+ 
+ try:
+     res = rl.debug_gate(f"{rec}:{rsha}", W, SET, table, {"sha256": tsha})

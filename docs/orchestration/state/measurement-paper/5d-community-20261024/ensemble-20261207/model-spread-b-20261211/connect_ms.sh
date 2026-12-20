@@ -111,7 +111,7 @@ esac
 SL=$HERE/login_ms.sh
 SF=$HERE/fetch_ms.sh
 SL_SHA=e766f547628e6c693b7482060bdf871f56bf8eb87197b4b28575efb0fe2008d4
-SF_SHA=8227fb217dc36e0853bd90cca2a57469b3046eab38d59cb6bed81753fb7f0260
+SF_SHA=247d5595524e88be9845c636a7375217df11cadd93cad9c52e61b7a7b52a8978
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 case "$MODE" in
   submit|smoke) [ "$#" -eq 4 ] || { [ "$#" -eq 5 ] && [ "$5" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> <mode> <M> [--check-only]"; exit 2; }

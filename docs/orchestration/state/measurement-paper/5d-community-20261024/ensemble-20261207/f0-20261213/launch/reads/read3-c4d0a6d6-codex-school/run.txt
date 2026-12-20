@@ -1,0 +1,32 @@
+HIGH second read 3 of the F0 launch package: step 4 (production lines, packed jobs, the packsmoke/submit/one-leg-smoke
+login, connect and fetch modes) at c4d0a6d66e7e1560510d8919fdefb665614a18b7. HIGH floor (a crit-path launch read).
+
+Route: P01, hub/outside_read.sh, under DIR-RULING-P01-OMIT-MARKED-20261215 (the director; renames refused).
+Packet: /home/agent/lr-runs/read-f0step4-c4d0a6d6/pkt3, a `git archive c4d0a6d6` of 16 package files (gates: f0_gates.py,
+test_f0_gates.py, sbatch_f0_member.sh, sbatch_f0_pack.sh, README.md, mutants_f0_gates.py, tables/f0-members.json; launch:
+login_f0.sh, connect_f0.sh, fetch_f0.sh, fill_f0_launch_pins.py, README.md, tests/test_f0_launch.py, tests/test_f0_connect.py,
+tests/mutants_f0_launch.py, tests/mutants_f0_connect.py) plus `git diff b166d8ee c4d0a6d6` of gates/ and launch/ and
+PROMPT.md. 13 lines that tripped the P01 filter were each replaced by one `[line omitted: <kind>]` line (indent and
+diff marker kept; nothing else changed): omissions.txt (file:line, kind, sha256 of the original line; never its text).
+packet-manifest.txt is of that excerpted packet (sha256 ee8b240e078c76da49a51f5d1ea6d2188304802e86121df0f1eaa0858e2f4940).
+No repo copy.
+Prompt: PROMPT.txt (the packet's PROMPT.md, sha256 70eef77b28d33233a9b81032dce73112d82d0cc0759a1cf2852568f5ac90d417),
+read by the reader from its cwd (outside_read.sh gives the reader stdin /dev/null).
+
+attempt 1: 2026-12-15T21:38:55Z, packet pkt (the plain archive): P01 filter REFUSED (rc 3), NOTHING SENT. The hits were
+the lines later omitted. Its record (rec-a1) is not committed; the ruling followed it.
+
+attempt 2 (THE READ): start=2026-12-15T21:43:01Z account=codex-school (CODEX_HOME=/home/agent/.codex-school, codex-cli
+0.177.3, host omni-fleet) model=gpt-6.2-sol effort=high
+argv: bash ~/director-tools/hub/outside_read.sh <pkt3> <rec-a2> -- codex exec -m gpt-6.2-sol -c model_reasoning_effort=high
+  -c approval_policy=never -s read-only -C <pkt3> --skip-git-repo-check -o <a2>/last.md "Read PROMPT.md in the current
+  directory and carry out the review it describes. Your final message is the full report."
+p01-filter.txt: "P01-FILTER: PASS filter_sha256=935b50e9412efedc22e626348e06cd0c3b31ad0629a8a61e8ee4a7493a524e2f
+  packet_manifest_sha256=ee8b240e… utc=2026-12-15T21:43:04Z".
+rc=0 end=2026-12-15T21:46:53Z; report: report.txt (last.md verbatim), 15441 bytes, sha256
+73a7271fd4414558b2e053ca2b57654b0b0300a6e9f201e3f63834b11146be84. codex.err header: model gpt-6.2-sol, sandbox read-only,
+reasoning effort high, approval on-request (NOT never, although -c approval_policy=never was passed: the saved thread
+setting won; the sandbox was read-only either way), session id 01a27ba8-b95f-7ec1-b1c7-f05a873cbfe3; no limit or credit
+error in its tail. codex.err sha256 d7b047faa61bf3f550e98d8d7ef4f075021298f3156792189ea91c1e32b2ae15 (not committed).
+VERDICT (the report's last line): NO SIGN-OFF. 4 BLOCKER, 8 MAJOR, 2 MINOR; none depends on an omitted line (the report
+says so). Dispositions: DISPOSITIONS.md.

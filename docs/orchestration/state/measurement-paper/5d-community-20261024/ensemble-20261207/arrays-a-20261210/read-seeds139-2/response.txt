@@ -1,0 +1,47 @@
+ibu-chi lane, 2026-12-18: dispositions of read-seeds139-2 (report.txt) at 988d773d. Every fix lands in the commit that adds this file.
+
+There is no read 3. The director's review cap is one full read plus at most one delta read, and this was the delta read. The director ruled that each NOT CLOSED finding is closed instead by a STOP test plus a mutant that test kills. tests/s139-mutant-names.txt lists finding -> test -> mutant. The PR-head mutant run over those names is the receipt.
+
+1 (the driver accepts a deploy or plan the generator would refuse). FIXED. check_packing_arrays_a.seeds_deploy_check is ONE deploy check, and both sides run it:
+  - the generator, from the repository;
+  - the driver, through run_arrays_a.deploy_blob (git show in the wrapper clone, which login_arrays_a.sh makes a full clone at M, so every earlier deploy on main is in it).
+  It checks:
+  - the deploy's plan.json is the one the records name (sha256);
+  - that plan runs the seeds 16 a task;
+  - its tables/arrays-a-seeds.json is the committed seeds table.
+  The tier3-design verdict is a landing condition, not code. The table's landing PR names the exact PW and the fetch sha (DIR-RULING-SEEDS135-FETCH-B-1218, condition (2)), and tier3-design reads that fetch.
+
+2 (job and repeat identity). FIXED, except scheduler accounting:
+  - preflight and first must name class seeds, the table's producer and the deploy;
+  - first runs in a numeric Slurm job, and its table step is rc 0 at the kinematics path the elements name;
+  - every element names a numeric array job: one for main, another for repeat;
+  - every element and the first step are in distinct Slurm jobs;
+  - each member's run.json slurm_job is its main element's job;
+  - any fetched file under an element that is not one of that element's members' three records refuses.
+  Scheduler accounting (sacct) for the seeds135 elements is out of scope (the director's ruling 2026-12-18): it is tier3's read of the committed seeds135 run receipt. fetch_arrays_a.sh already prints the sacct lines of every recorded job into the committed fetch.
+  Repeat product files absent: the repeat's own outputs are not fetched (no npz is ever printed). The C-REPEAT row is written in the job by the driver after it rehashes both attempts' files. Its column and union digests must equal the member's SHA256SUMS digests, and its product comparison must be a PASS of exactly product/<member>.npz (new).
+
+3 (the width comes from a plan). FIXED. The gate freezes the production shape: SEEDS_N 80, SEEDS_PER 16. It refuses any other members_per_task it is given, and the deploy's plan must say 16. The committed seeds table must be the exact ordered roster S1seed{45,48,51,54}_b1..20 (generator SD139_STEMS, driver SD139_NAMES).
+
+4 (missing products, controls, the other 79 members, the deploy's wrapper). FIXED:
+  - each member's SHA256SUMS is exactly product/<stem>.npz, its column, its union and run.json;
+  - its controls include C-BIND, C-PINS and C-REHASH (the producer's last two), every control PASS;
+  - every member has the cited member's wrapper_code_sha256, executed code, control set and C-BIND fix record;
+  - the generator checks every member's reference and reference_sha256 against its own seeds table row;
+  - the deploy's fixval digests must include fixval/ens_data_fix.py and equal seeds139's commit's. That also covers C-SAMECODE: no table whose members would stop at runtime on a different wrapper can be built.
+  The reader's survivor prediction (the wrapper compared at the build commit) is now an equivalent mutant, since the deploy's digests must equal the build commit's. The registered mutant is renamed SD139-gen-wrapper-any (the comparison dropped).
+
+5, 6, 8. CLOSED by the reader. The diagnostic-only marker-regex kill (8) is kept as it is: the exact marker-path check behind it still refuses.
+
+7 (log tails, duplicate rows, sizes, the debug marker, strict JSON). FIXED:
+  - fetch_complete requires the ONE manifest header to follow the evidence region at once. A gate-passing production PW prints no tail: fetch_arrays_a.sh prints tails only for a non-PASS row or an element with no record.
+  - The manifest is followed only by rows (no path twice), then the footer.
+  - Every block must be listed at its sha256 AND byte count.
+  - Any ENS-DEBUG-PW.json row refuses, whether listed, skipped or hard-linked.
+  - A fetch cut right after the evidence region is a controlled refusal.
+  - The driver reads the committed seeds table and plan.json as strict JSON.
+  Other classes' table loads (load_named) are unchanged.
+
+KNOWN_ISSUES 155: the reader agrees it is accurate and safe to defer while setA139 stays PENDING. Its fix (setA_validation moved onto member_chain) now inherits the exact-SUMS product check above.
+
+Also reported: fetch_arrays_a.sh now withholds member dumps for a production-named setA PW that carries ENS-DEBUG-PW.json, matching the job script. Ordinary setA production dumps are unchanged.

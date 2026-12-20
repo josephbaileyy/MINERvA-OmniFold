@@ -504,3 +504,57 @@ The inventory less the fix-files-ki113.json row has 470 rows and digest 378516f6
 binding_power.py (every 64-hex pin in the package flipped in memory):
 rc=1 pinned_tracked=262 mismatch_from_package=262 missed=0 extra=0 mismatch_from_elsewhere=0
 verify_hash_bindings.py at 471: rc 0, ALL BINDINGS INTACT
+
+== laterals139 landing (ibu-chi 2026-12-17, table from laterals139 stage 1's committed fetch; at main 68d5cca0)
+binding_delta.py variant excluding exactly the 12 files this commit ADDS (git diff --cached --diff-filter=A), against the constant 510 e2a430d0:
+without-new-files 510 e2a430d069fb176fc0a1f29fbdd26ad20a0b0eb3abf410077cf320b8a1665e6e
+with              513 fa787a8d2d7b9c25f1f68c6d662d9ba09b1381692fd1d0e529e114cbd2d9c461
+constant          510 e2a430d069fb176fc0a1f29fbdd26ad20a0b0eb3abf410077cf320b8a1665e6e
+added 3 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/laterals-139.tsv  33ecb0d8  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/inputs-139-rebind-20261216/inputs-139-rebind.json  13d9e603  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/laterals139-rebind-20261215/tables/rebind139.json  e5b6dce5  OK
+mismatches 0
+binding_power.py (every 64-hex pin in the package flipped in memory):
+rc=1 pinned_tracked=278 mismatch_from_package=278 missed=0 extra=0 mismatch_from_elsewhere=0
+
+== periods139 landing (ibu-chi 2026-12-18, table with P's committed p-only fetch as its validation; at receipts head 9ae375e8 = main e32cf894 + #2280)
+binding_delta.py variant excluding exactly the 37 files this commit ADDS (git diff --cached --diff-filter=A), against the constant 516 6543654c:
+without-new-files 516 6543654ce8e95c79cb2797c0da71a66cd56d1c95e66f03098890f613c0f64355
+with              520 b1a05cee0b982fe86e3e119f07d875b9b596beef624dd7d6e1e14ffd3baf576c
+constant          516 6543654ce8e95c79cb2797c0da71a66cd56d1c95e66f03098890f613c0f64355
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv  77e037c9  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-anchor-139.tsv  9b7f4e9e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out  150bdd41  OK
+  ADDED  docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json  a2122326  OK
+mismatches 0
+binding_power.py (every 64-hex pin in the package flipped in memory):
+rc=1 pinned_tracked=282 mismatch_from_package=282 missed=0 extra=0 mismatch_from_elsewhere=0
+
+== periods139 landing, re-derived after merging main ca2a3e1d (ibu-chi 2026-12-18; main moved 516 -> 519 aa79986e by ens-build's LL5D set-new binding)
+the same variant (excluding exactly the 37 files the landing ADDS), now against main's 519; constant set to 523 daa76da8:
+without-new-files 519 aa79986e5b69abe8e8884094f97c6b22670e65666fdc199af62ac257b6f8f1bf
+with              523 daa76da8e1d310290d4a67d800e0cfe943551c50188ff7a6474977182678ca80
+constant          523 daa76da8e1d310290d4a67d800e0cfe943551c50188ff7a6474977182678ca80
+added 4 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-139.tsv  77e037c9  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/periods-anchor-139.tsv  9b7f4e9e  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/p-only-run/fetch-20261217T235701Z/s.out  150bdd41  OK
+  ADDED  docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub/out/lane0/out/steps.json  a2122326  OK
+mismatches 0
+binding_power.py (every 64-hex pin in the package flipped in memory):
+rc=1 pinned_tracked=282 mismatch_from_package=282 missed=0 extra=0 mismatch_from_elsewhere=0
+
+== seeds139 landing (ibu-chi 2026-12-19, table with the committed read-only re-fetch of the seeds135 production PW as its validation; at 66e8ce7a = main 744d1fd7 + the re-fetch + FixFiles)
+binding_delta.py variant excluding exactly the 82 files this commit ADDS (git diff --cached --diff-filter=A: the table, its roster, 80 attempts), against main's constant 525 6cb288f2:
+without-new-files 525 6cb288f24eb06dd635aea58557bd0062a88cb8e00c3b729fa05c3e3153e37bf3
+with              527 24cfb4a5969de4d944deb9170c75de5243135a286f7add492a9db51376162cbe
+constant          525 6cb288f24eb06dd635aea58557bd0062a88cb8e00c3b729fa05c3e3153e37bf3
+added 2 removed 0 repointed 0
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/tables/rosters/seeds-139.tsv  ba62ffbb  OK
+  ADDED  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-run-20261211/fetch-20261219T185937Z/s.out  e669a308  OK
+mismatches 0
+constant set to 527 24cfb4a5; verify_hash_bindings.py: ALL BINDINGS INTACT
+binding_power.py (every 64-hex pin in the package flipped in memory):
+rc=1 pinned_tracked=284 mismatch_from_package=284 missed=0 extra=0 mismatch_from_elsewhere=0

@@ -1,0 +1,100 @@
+test_a_non_validation_rerun_fails (__main__.ClassPlants.test_a_non_validation_rerun_fails) ... ok
+test_the_run_produced_five_rows (__main__.ClassPlants.test_the_run_produced_five_rows) ... ok
+test_a_fetch_error_line (__main__.FetchPlants.test_a_fetch_error_line) ... ok
+test_a_smoke_or_other_pw_receipt (__main__.FetchPlants.test_a_smoke_or_other_pw_receipt) ... ok
+test_no_end_line (__main__.FetchPlants.test_no_end_line) ... ok
+test_rc_file_not_zero (__main__.FetchPlants.test_rc_file_not_zero) ... ok
+test_the_records_job_is_not_the_fetchs_main_job (__main__.FetchPlants.test_the_records_job_is_not_the_fetchs_main_job) ... ok
+test_no_rerun_manifest (__main__.ManifestAndFilePlants.test_no_rerun_manifest) ... ok
+test_run_record_header_digest_is_not_its_bytes (__main__.ManifestAndFilePlants.test_run_record_header_digest_is_not_its_bytes) ... ok
+test_run_record_manifest_row_differs (__main__.ManifestAndFilePlants.test_run_record_manifest_row_differs) ... ok
+test_run_record_not_strict_json (__main__.ManifestAndFilePlants.test_run_record_not_strict_json) ... ok
+test_two_done_markers (__main__.ManifestAndFilePlants.test_two_done_markers) ... ok
+test_the_cli_prints_the_verdict_and_returns_its_rc (__main__.Pass.test_the_cli_prints_the_verdict_and_returns_its_rc) ... ok
+test_the_expected_count_cites_the_table_lines (__main__.Pass.test_the_expected_count_cites_the_table_lines) ... ok
+test_the_pass_plant_passes_every_criterion (__main__.Pass.test_the_pass_plant_passes_every_criterion) ... ok
+test_every_real_file_section_hashes_and_matches_its_manifest_row (__main__.RealFormat.test_every_real_file_section_hashes_and_matches_its_manifest_row) ... ok
+test_real_m7g_and_m7b_fail_only_r_code_on_ens_capture (__main__.RealFormat.test_real_m7g_and_m7b_fail_only_r_code_on_ens_capture) ... ok
+test_the_real_fetch_parses_whole (__main__.RealFormat.test_the_real_fetch_parses_whole) ... ok
+test_mutant_missing_row_file_fails (__main__.RealMS135.test_mutant_missing_row_file_fails) ... ok
+test_mutant_wrong_reference_sha_fails (__main__.RealMS135.test_mutant_wrong_reference_sha_fails) ... ok
+test_mutant_wrong_remade_sha_fails_c_bind (__main__.RealMS135.test_mutant_wrong_remade_sha_fails_c_bind) ... ok
+test_the_real_receipt_passes (__main__.RealMS135.test_the_real_receipt_passes) ... ok
+test_the_six_frozen_files_and_the_table (__main__.RealRepo.test_the_six_frozen_files_and_the_table) ... ok
+test_no_s_out_is_rc_2 (__main__.Refusals.test_no_s_out_is_rc_2) ... ok
+test_release_pin_must_hold (__main__.Refusals.test_release_pin_must_hold) ... ok
+test_saved_must_also_be_the_release_manifests_digest (__main__.ReleaseDisagrees.test_saved_must_also_be_the_release_manifests_digest) ... ok
+test_a_header_without_a_stamp (__main__.RerunLayoutPlants.test_a_header_without_a_stamp) ... ok
+test_a_later_stray_directory_is_not_read (__main__.RerunLayoutPlants.test_a_later_stray_directory_is_not_read)
+A directory newer than the stamp, holding a FAILing rerun, is ignored: only the stamp's directory counts. ... ok
+test_a_stale_directory_does_not_stand_in_for_a_missing_row_file (__main__.RerunLayoutPlants.test_a_stale_directory_does_not_stand_in_for_a_missing_row_file)
+The stamped directory lacks ms_gibuu.json; an earlier fetch's PASS copy is still under PW and listed. ... ok
+test_no_rerun_check_header (__main__.RerunLayoutPlants.test_no_rerun_check_header) ... ok
+test_rerun_rc_9_line (__main__.RerunLayoutPlants.test_rerun_rc_9_line) ... ok
+test_rerun_rc_line_missing_for_a_class_row (__main__.RerunLayoutPlants.test_rerun_rc_line_missing_for_a_class_row) ... ok
+test_the_old_flat_layout_fails (__main__.RerunLayoutPlants.test_the_old_flat_layout_fails) ... ok
+test_the_stamped_layout_passes (__main__.RerunLayoutPlants.test_the_stamped_layout_passes) ... ok
+test_two_rerun_check_headers (__main__.RerunLayoutPlants.test_two_rerun_check_headers) ... ok
+test_wrong_reference_sha_in_the_stamped_manifest (__main__.RerunLayoutPlants.test_wrong_reference_sha_in_the_stamped_manifest) ... ok
+test_a_pins_pair_relocation (__main__.RerunPlants.test_a_pins_pair_relocation) ... ok
+test_member_set_extra (__main__.RerunPlants.test_member_set_extra) ... ok
+test_meta_differs (__main__.RerunPlants.test_meta_differs) ... ok
+test_one_array_differs (__main__.RerunPlants.test_one_array_differs) ... ok
+test_ratio_digest_not_the_tables (__main__.RerunPlants.test_ratio_digest_not_the_tables) ... ok
+test_remade_is_not_the_product (__main__.RerunPlants.test_remade_is_not_the_product) ... ok
+test_rerun_duplicate_key (__main__.RerunPlants.test_rerun_duplicate_key) ... ok
+test_rerun_fail (__main__.RerunPlants.test_rerun_fail) ... ok
+test_rerun_manifest_names_another_reference (__main__.RerunPlants.test_rerun_manifest_names_another_reference) ... ok
+test_saved_is_not_the_reference (__main__.RerunPlants.test_saved_is_not_the_reference) ... ok
+test_an_extra_code_digest (__main__.RunPlants.test_an_extra_code_digest) ... ok
+test_argv_out_elsewhere (__main__.RunPlants.test_argv_out_elsewhere) ... ok
+test_argv_seed_changed (__main__.RunPlants.test_argv_seed_changed) ... ok
+test_code_guard_read_from_another_reference (__main__.RunPlants.test_code_guard_read_from_another_reference) ... ok
+test_code_guard_two_file_sets (__main__.RunPlants.test_code_guard_two_file_sets) ... ok
+test_complete_not_one_of_one (__main__.RunPlants.test_complete_not_one_of_one) ... ok
+test_definition_139 (__main__.RunPlants.test_definition_139) ... ok
+test_old_ens_capture_digest (__main__.RunPlants.test_old_ens_capture_digest) ... ok
+test_other_class (__main__.RunPlants.test_other_class) ... ok
+test_other_job (__main__.RunPlants.test_other_job) ... ok
+test_reference_free_mode (__main__.RunPlants.test_reference_free_mode) ... ok
+test_refused_present (__main__.RunPlants.test_refused_present) ... ok
+test_role_swapped (__main__.RunPlants.test_role_swapped) ... ok
+test_side_row_digest_not_the_manifest (__main__.RunPlants.test_side_row_digest_not_the_manifest) ... ok
+test_verdict_fail (__main__.RunPlants.test_verdict_fail) ... ok
+
+----------------------------------------------------------------------
+Ran 61 tests in 5.055s
+
+OK
+receipt /tmp/tmpspz1spwq/cli s.out sha256=ec91910ba0005d1d7932623105a150959ffa0aacf04cc7a8b5b71d5cf519160d bytes=30002
+repo /home/agent/t3-fleet-wt table sha256=1f44bad2111ca4dcad62f51e388e26cda225bc58de7d5d4a1ec3f299f0a46784 release sha256=c4b08f33001a0370cde594863b0084668afd89205c0e3c064d24bbd142bc4a4b
+code ens_capture.py=5bd80211121a ens_pvl_unfold.py=4acaf5d7b410 ensemble_common.py=6ea6b9feda84 ensemble_data.py=cbf4d99c61b1 ess_capture.py=4755681f6ba8 evw5d.py=f6f5bbb5ea1c
+PASS R-FETCH ms_genie_mec : rc file b'0', end rc 0, FETCH-ERROR 0, main job 63500001
+PASS R-MANIFEST ms_genie_mec : done 1, sums 1, record 1, stems 1
+PASS R-RUNFILE ms_genie_mec : main/ms_genie_mec/ensemble-union/RUN-pvl_unfold-L-5D-PV_e_genie_mec-63500001-102.json
+PASS R-RUN ms_genie_mec : job 63500001
+PASS R-ARGV ms_genie_mec
+PASS R-CODE ms_genie_mec
+PASS R-PRODUCT ms_genie_mec
+PASS R-RERUNFILE ms_genie_mec : rerun/20261218T190030Z/ms_genie_mec.json
+PASS C-BIND ms_genie_mec : L-5D-PV_e_genie_mec.npz vs reference bdff9193b04f
+PASS R-FETCH ms_closure_nuwro : rc file b'0', end rc 0, FETCH-ERROR 0, main job 63500001
+PASS R-MANIFEST ms_closure_nuwro : done 1, sums 1, record 1, stems 1
+PASS R-RUNFILE ms_closure_nuwro : main/ms_closure_nuwro/ensemble-union/RUN-pvl_unfold-L-5D-PV_e_closure_nuwro-63500001-100.json
+PASS R-RUN ms_closure_nuwro : job 63500001
+PASS R-ARGV ms_closure_nuwro
+PASS R-CODE ms_closure_nuwro
+PASS R-PRODUCT ms_closure_nuwro
+PASS R-RERUNFILE ms_closure_nuwro : rerun/20261218T190030Z/ms_closure_nuwro.json
+PASS C-BIND ms_closure_nuwro : L-5D-PV_e_closure_nuwro.npz vs reference fff9030e7fd6
+PASS C-BIND-CLASS run : 6/6 rows PASS; the run produced 6/6; expected count from docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/tables/model-spread.json lines ms_tune_v1:4, ms_genie_mec:80, ms_nuwro:156, ms_gibuu:232, ms_closure_tune_v1:308, ms_closure_nuwro:385
+  PASS rerun ms_closure_nuwro
+  PASS rerun ms_closure_tune_v1
+  PASS rerun ms_genie_mec
+  PASS rerun ms_gibuu
+  PASS rerun ms_nuwro
+  PASS rerun ms_tune_v1
+VALIDATION ms_genie_mec PASS (9/9 criteria)
+VALIDATION ms_closure_nuwro PASS (9/9 criteria)
+VERDICT PASS (both validations and C-BIND-CLASS)
+REFUSED cannot read the receipt: [Errno 2] No such file or directory: '/tmp/tmpk2lx3ni1/empty/s.out'

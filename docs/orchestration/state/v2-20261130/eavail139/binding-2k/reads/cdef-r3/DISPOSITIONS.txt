@@ -1,0 +1,20 @@
+Delta read r3 of the C-DEF provenance route (codex-school, gpt-6.2-sol, high), at 157e5900. Verdict: NOT YET (1 blocking).
+r3 confirmed every r2 finding closed: the r2 swap now exits 3 at fstat; inf shape, bad CRC and FIFO refuse; skips come
+from the clone; the relative slot passes; "/./" refuses by name. All 23 CDEF mutants FAIL with 0 ERROR.
+Director's review cap (2026-12-18): r3 is the LAST read. Only a BLOCKER with a reproduced failure moves code.
+MAJOR and MINOR findings go to a KI row (owner LR, due 12-31) and do not block PR:head.
+
+BLOCKER (reproduced): an in-place rewrite (same inode) after the last fstat and before the last lstat passed, because the
+last lstat compared dev/ino only.
+  FIXED: the last lstat must also match the opened file's size, mtime_ns and ctime_ns; otherwise exit 3, "was rewritten
+  in place while it was read". A change after that last lstat is outside any check, and the job never reads the
+  pre-fix's bytes; only C-DEF does, for its label.
+  Test: test_an_in_place_rewrite_during_the_read_is_refused (truncate+write 135 bytes into the 139 file's inode after
+  close, mtime +5 s; asserts the inode is kept). It FAILs on the 157e5900 code, which reproduces r3's finding.
+  Mutant: CDEF_INPLACE_AFTER_OK. The in-process pre-check killed all 24 CDEF mutants, with 0 ERROR.
+
+MAJOR: prediction_from refuses a zero-extent shape that read_prediction accepts.
+  DEFERRED to KI-153 item (3). It is stricter (refuses, never passes), and order 3's real pre-fix has a positive shape.
+
+MINOR: the swap fixtures' windows; CDEF_OPENED_NOT_CHECKED is killed only by its diagnostic.
+  DEFERRED to KI-153 item (4) (restore the 135 after open, so only the fstat check refuses).

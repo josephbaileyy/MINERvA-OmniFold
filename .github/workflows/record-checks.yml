@@ -217,6 +217,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 nd-unfolding/tests/test_oi136_rooted_insert_ratchet.py
 
+      # KNOWN_ISSUES 124. A TestCase class after `if __name__ == "__main__": unittest.main()` is never collected when
+      # the file is run directly, as CI and the mutant runners do, and the run still prints OK. Repo-wide; the
+      # declared exemptions carry the sha256 of the file they exempt.
+      - name: "KI-124: no test class after the __main__ guard (check_main_guard_last.py)"
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_main_guard_last.py
+
+      - name: "KI-124: main-guard check self-test"
+        if: ${{ !cancelled() }}
+        run: python3 docs/orchestration/check_main_guard_last.py --self-test
+
       # Over the pre-commit hook's time budget (declined there), not over CI's.
       - name: Registry fixture tests (test_registry.py)
         if: ${{ !cancelled() }}
@@ -292,6 +303,16 @@ jobs:
       - name: "note: landed-result values fresh (make_values_landed.py --check)"
         if: ${{ !cancelled() }}
         run: python3 docs/analysis-note/make_values_landed.py --check
+
+      # D02 (2026-12-19, director-note): the records post-reflow gate. From 2026-11-23 to 2026-12-19 it ran by hand
+      # only and 4508 changes went undeclared. CHAIN runs from the reflow's parent 666d71fdd to HEAD (the merge commit),
+      # so every records change on main must be declared (records-reorg/*.tsv P rows, post-files.tsv, or a generated
+      # value file whose producer --check passes in the same run); SINCE, HEAD to the checkout, is empty here.
+      - name: "note: records post-reflow gate (records_reorg.py --self-test, check --since HEAD)"
+        if: ${{ !cancelled() }}
+        run: |
+          python3 docs/analysis-note/records_reorg.py --self-test
+          python3 docs/analysis-note/records_reorg.py check --phase D --base ab0596ac3 --reflowed-from 666d71fdd --since HEAD
 
       - name: "note: records citation pin, Q1-Q4 (check_note_records.py pin)"
         if: ${{ !cancelled() }}
