@@ -14,7 +14,9 @@ the firing arms GO RED, so this suite can be shown to be capable of failing.
 
 Run: python3 -m unittest discover -s docs/orchestration -p 'test_verify_receipt_artifacts.py'
 """
+import copy
 import importlib.util
+import inspect
 import json
 import os
 import re
@@ -33,6 +35,104 @@ def _load():
 
 
 V = _load()
+
+# ---- ONE whole-corpus scan at the committed pins, shared (D02 step A, DIR-OK-CI-SPEED-ORDER-1220, infra-247).
+# Measured 2026-12-20 on FLEET slot 1 (pytest --durations): one V.scan_full(root=REPO) costs ~27.5 s, and six calls in
+# this file had identical inputs -- test_scan_of_the_real_corpus_is_clean, the three main() calls in test_exit_codes,
+# test_real_corpus_matches_the_pinned_unresolved_inventory, test_the_real_corpus_counts_thirty_three_exemptions.
+# The memo serves a call only when rev is None and the module is PRISTINE: every attribute is the very object it was
+# at load. So a test that patches an input (normalise, EXT/PATHLIKE, resolving_path_citation, EXEMPT_BARE,
+# HISTORICAL_REPO_PREFIXES) always gets a real scan. Left out of that identity check: scan_full itself (patched here),
+# and the two pins scan_full never reads, which main() compares with its result afterwards (UNRESOLVED_COUNT,
+# UNRESOLVED_SHA256; test_exit_codes swaps the latter). The module's one mutable global, _PREFIX_CACHE, is a memo of
+# repo_prefixes(root); NegativeControl restores it, and MemoGuards pins that it is still the only one.
+_REAL_SCAN_FULL = V.scan_full
+_NOT_IDENTITY_CHECKED = frozenset({"scan_full", "UNRESOLVED_COUNT", "UNRESOLVED_SHA256"})
+_PRISTINE = {k: v for k, v in vars(V).items() if k not in _NOT_IDENTITY_CHECKED}
+_MEMO = {}
+
+
+def _pristine():
+    now = {k: v for k, v in vars(V).items() if k not in _NOT_IDENTITY_CHECKED}
+    return now.keys() == _PRISTINE.keys() and all(now[k] is v for k, v in _PRISTINE.items())
+
+
+def _memo_scan_full(rev=None, root=None):
+    if rev is not None or not _pristine():
+        return _REAL_SCAN_FULL(rev=rev, root=root)
+    if root not in _MEMO:
+        _MEMO[root] = _REAL_SCAN_FULL(rev=None, root=root)
+    return copy.deepcopy(_MEMO[root])   # callers may mutate their result; the memo must not see it
+
+
+def setUpModule():
+    V.scan_full = _memo_scan_full
+
+
+def tearDownModule():
+    V.scan_full = _REAL_SCAN_FULL
+
+
+class MemoGuards(unittest.TestCase):
+    """The memo's safety argument, as arms that can fail. No real scan: a counting stub stands in for scan_full."""
+
+    def setUp(self):
+        global _REAL_SCAN_FULL
+        self.saved_real, self.saved_memo = _REAL_SCAN_FULL, dict(_MEMO)
+        self.calls = []
+        _REAL_SCAN_FULL = lambda rev=None, root=None: self.calls.append((rev, root)) or {"findings": [], "n": len(self.calls)}
+        _MEMO.clear()
+
+    def tearDown(self):
+        global _REAL_SCAN_FULL
+        _REAL_SCAN_FULL = self.saved_real
+        _MEMO.clear()
+        _MEMO.update(self.saved_memo)
+
+    def test_a_pristine_module_scans_once(self):
+        a, b = V.scan_full(root=REPO), V.scan_full(root=REPO)
+        self.assertEqual(1, len(self.calls))
+        self.assertEqual(a, b)
+        a["findings"].append("mutated by a caller")
+        self.assertEqual([], V.scan_full(root=REPO)["findings"], "a caller's mutation reached the memo")
+
+    def test_a_patched_input_bypasses_the_memo(self):
+        V.scan_full(root=REPO)
+        saved = V.normalise
+        try:
+            V.normalise = lambda p, root=None: p
+            V.scan_full(root=REPO)
+        finally:
+            V.normalise = saved
+        self.assertEqual(2, len(self.calls), "a patched normalise was served from the memo")
+
+    def test_a_rev_scan_is_never_memoised(self):
+        V.scan_full(rev="HEAD", root=REPO)
+        V.scan_full(rev="HEAD", root=REPO)
+        self.assertEqual(2, len(self.calls))
+
+    def test_the_pins_read_after_the_scan_do_not_bypass_it(self):
+        V.scan_full(root=REPO)
+        saved = V.UNRESOLVED_SHA256
+        try:
+            V.UNRESOLVED_SHA256 = "0" * 64
+            V.scan_full(root=REPO)
+        finally:
+            V.UNRESOLVED_SHA256 = saved
+        self.assertEqual(1, len(self.calls))
+
+    def test_only_main_reads_the_unresolved_pins(self):
+        """The exclusion above is safe only while no function a scan can reach names them: today only main() does."""
+        readers = sorted(name for name, fn in vars(V).items()
+                         if inspect.isfunction(fn) and fn.__module__ == V.__name__
+                         and re.search(r"\bUNRESOLVED_(COUNT|SHA256)\b", inspect.getsource(fn)))
+        self.assertEqual(["main"], readers)
+
+    def test_prefix_cache_is_the_only_mutable_global(self):
+        mutable = sorted(k for k, v in vars(V).items()
+                         if not k.startswith("__") and isinstance(v, (dict, list, set, bytearray)))
+        self.assertEqual(["_PREFIX_CACHE"], mutable, "a new mutable global: decide whether the memo must compare it")
+
 
 OLD_CHECKOUT = "/pscratch/sd/j/josephrb/MINERvA-OmniFold/"
 AREA = "docs/orchestration/state/"
