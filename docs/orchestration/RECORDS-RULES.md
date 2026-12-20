@@ -116,6 +116,19 @@ regenerate.
   gate moves to commit time. Its tests, `docs/orchestration/test_precommit_manifest_gate.py` (the hook's own `run()`
   and gate block in a scratch repository) and `mutants_precommit_manifest_gate.py`, are run by hand; wiring them into
   the workflow is a `.github` change, which is the director's to make.
+  **In a sparse clone** (`DIR-RULING-SPARSE-TEMP-CLONES-1220`) the gate works as everywhere, because it reads objects
+  only. The plain regeneration, `python3 docs/orchestration/generate_manifest.py`, reads the working tree: in the
+  sparse clone measured it FAILED CLOSED (rc 2, `lib/tree_state.py` outside the sparse set; it wrote nothing). Only
+  the objects path below was measured against a full-clone regeneration, so in a sparse clone regenerate from objects,
+  after staging your adds, deletes and renames:
+
+      git add <new files>
+      python3 docs/orchestration/generate_manifest.py --at-sha "$(git commit-tree "$(git write-tree)" -p HEAD -m regen)" > docs/orchestration/MANIFEST.tsv
+      git add docs/orchestration/MANIFEST.tsv
+
+  `--at-sha` prints exactly the file's bytes (at `eb3d156c`, `cmp` against the committed `MANIFEST.tsv`: identical),
+  and after a probe add this gave the same `MANIFEST.tsv` as a full-clone regeneration (sha256 `0f3834bf…` both
+  ways). Measured 2026-12-20 by infra-247 in a non-cone sparse clone with five files checked out.
 
 **At commit time, in worktrees, the checks still do not run.** This clone's `core.hooksPath` is the absolute path
 `/Users/josephbailey/local-research/MINERvA-OmniFold/.githooks`, the shared checkout's hook directory, and its
