@@ -1,5 +1,5 @@
 verify_hash_bindings.py receipt-binding inventory: 527 -> 528, digest 24cfb4a5 -> ec982226 (2026-12-20, MS139 PR 2, the
-generated tables and job files). PENDING the director at PR:head, as the model spread (B) package's bump was.
+generated tables and job files). Approved: DIR-OK-MS139-PR2-GATES-1220 (the director, 2026-12-20).
 
 Measured on this lane's working tree (base main 860b01ce8474f5ce4b69c242d2c37f77a3dfed1c plus PR 2, staged), by arrays-a-20261210/binding_delta.py,
 unchanged: receipt_inventory() over every live receipt, with and without the package's JSON.
