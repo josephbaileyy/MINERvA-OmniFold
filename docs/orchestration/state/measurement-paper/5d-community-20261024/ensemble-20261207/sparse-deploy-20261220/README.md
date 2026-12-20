@@ -20,7 +20,7 @@ The ruling also sets:
 - an inode cap that STOPs before any sbatch;
 - tests T1-T4 and the mutant families.
 
-R3: F0 R2 stays a full clone at 7ceea281. u39 debug and eav139's 3 verifies re-GO on this rev.
+R3, as AMENDMENT 2 (the director, 2026-12-20) changes it: after the deploy cleanup's delete, F0 R2 and then u39 run on full clones at 7ceea281. Only eav139's 3 verifies re-GO on this rev.
 
 ## The login sequence (both logins)
 
@@ -47,6 +47,24 @@ nothing changes during a run.
 ## Measured (`python3 -B sparse_deploy.py measure --rev <C>`; a receipt per rev in this dir)
 
 Each deploy is counted as the login counts it. See `measure-<rev>.txt`.
+
+## Receipts at 5eea03d9
+
+All three ran at 5eea03d921158d2480bcfef7cddeada6036ec86e (`receipts/`).
+- `measure-5eea03d921158d2480bcfef7cddeada6036ec86e.txt` (deploy inodes, counted `find -xdev | wc -l` in a real sparse checkout):
+
+```
+rev=5eea03d921158d2480bcfef7cddeada6036ec86e git=git version 2.43.0
+verify deploy=8576 wrapper=8575 cap=12000
+arrays-a producer=1a08792570e688c0ff428a5d0c57848559b49531 deploy=17135 wrapper=15880 producer=1254 cap=30000
+arrays-a producer=2c96065956d59b29a1ec0e7c611d52536f92a785 deploy=22735 wrapper=15880 producer=6854 cap=30000
+arrays-a producer=4231b14de5ea693e92cb31b1358a816b5c2f6625 deploy=22882 wrapper=15880 producer=7001 cap=30000
+arrays-a producer=a4fde1d9cae498d39161dd0478de95258db36c69 deploy=23126 wrapper=15880 producer=7245 cap=30000
+arrays-a producer=c1cba7bfb214a82abde5580c72c9ef3c4704e73f deploy=17151 wrapper=15880 producer=1270 cap=30000
+```
+
+- `t4-5eea03d921158d2480bcfef7cddeada6036ec86e.txt`: T4 OK.
+- `mutants-5eea03d921158d2480bcfef7cddeada6036ec86e.tsv`: 12/12 KILLED.
 
 ## Tests and receipts
 
