@@ -1,9 +1,17 @@
 """Assemble login_rebind.sh: glue written here + VERBATIM line ranges of login_verify.sh (VDIR renamed PW)."""
+import hashlib
+import subprocess
 import sys
 from pathlib import Path
 repo = Path(sys.argv[1])
 E = repo / "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207"
-V = (E / "verify-arrays-20261211/login_verify.sh").read_text().split("\n")
+#: the login_verify.sh blob whose line ranges login_rebind.sh carries (the last one before the sparse deploy rev moved
+#: its lines, DIR-OK-SPARSE-DEPLOY-DESIGN-1220); read by object id, so later edits to login_verify.sh cannot shift them
+LV_BLOB = "cc6fbe881490d02369ae16098c568db858876720"
+LV_SHA256 = "8b39cbb03f40260f071dc6578cbd58b7eb87432dce5217f8927c536b11aaac5b"
+_b = subprocess.run(["git", "-C", str(repo), "cat-file", "blob", LV_BLOB], capture_output=True, check=True).stdout
+assert hashlib.sha256(_b).hexdigest() == LV_SHA256, "login_verify.sh blob is not the pinned one"
+V = _b.decode().split("\n")
 def rng(a, b, rename=False):          # 1-based inclusive
     t = "\n".join(V[a - 1:b])
     return t.replace("VDIR", "PW") if rename else t
