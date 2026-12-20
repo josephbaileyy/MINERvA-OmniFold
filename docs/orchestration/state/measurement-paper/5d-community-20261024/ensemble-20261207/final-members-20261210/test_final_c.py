@@ -918,12 +918,14 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r"^  (submit\|smoke|submit\|submit-p)", r'^          case "\$KIND" in', r'^  \*\) echo "REFUSED: usage:',
         r"^  fetch\)  \[", r"^                       on && \(index",
         # the smoke-pass gate: pilot-c's single-line check goes; the per-kind loop through the pinned receipt checker comes
-        r'^case "\$MODE" in$', r"^  (submit|submit-p|p-only)\) NEED=", r"^  \*\) NEED= ;;$", r"^esac$",
+        r'^case "\$MODE" in$', r"^  (submit|submit-p|p-only|submit-r)\) NEED=", r"^  \*\) NEED= ;;$", r"^esac$",
         r'^if \[ -n "\$NEED" \]; then$', r'^if \[ "\$MODE" = submit \]; then$', r"^  # ",
         r'^  "\$GIT" -C "\$HERE" (ls-files|status)', r'^  (dirty|top|sprel|hc)=\$\("\$GIT" -C', r'^  \[ -z "\$dirty" \]',
         r"^  SP=\$HERE/smoke-pass.txt$", r"^  SC=\$HERE/check_smoke_receipt_f.py$", r'^  sc=\$\(shasum -a 256 "\$SC"\)',
         r'^  \[ "\$\{sc%% \*\}" = [0-9a-f]{64} \] \|\|', r"^  for k in \$NEED; do$", r'^    case "\$k" in$',
         r"^      smoke(-p)?\) KJ=enspilotfsp?; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke(-p)?-20261211; KROSTER=[a-zA-Z0-9,]+$",
+        # the re-validation's smoke kind (DIR-RULING-F0-SAMECODE-REF-1220), exactly
+        r"^      smoke-r\) KJ=enspilotfsr; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-reval-20261220; KROSTER=m5,m6,m7$",
         r'^        KTABLES="(\S+:[0-9a-f]{64}( \S+:[0-9a-f]{64})*)?" ;;$',
         r'^      \*\) echo "REFUSED: unknown smoke kind', r"^    esac$",
         r'^    out=\$\(/usr/bin/python3 -I -B "\$SC" "\$top" "\$hc" "\$sprel" "\$k" "\$M" "\$KJ" "\$KPW" "\$KROSTER" "\$KTABLES"\) \|\|',
