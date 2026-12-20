@@ -11,6 +11,7 @@
 | `connect_ki108.sh` | the fleet launcher: `connect_ki108.sh <its own sha256> <cov2d token> [--check-only]` |
 | `ki108_remote.sh` | the remote script, sent as `bash -s` under `env -i PATH=/usr/bin:/bin HOME=/tmp timeout -k 10 300 nice -n 19`; pinned in the launcher (`PIN`) |
 | `test_connect_ki108.py` | 13 tests against a fake ssh, lock and validity file: every gate refuses before any connect; a run sends only the pinned snapshot and records the OUT |
+| `mutants_ki108.py` | the mutant runner for DIR-OK-KI108-DRIVER-1220 (a): 35 mutants, each a neutered gate or record, in ONE `git archive` copy; the 5 remote mutants re-pin `PIN`, so only the read-only test can kill them. Not run yet: it needs the director's OK of its sha and an ops slot (or ops' under-2-minute NOTE rule) |
 
 ## What the remote script reads
 
@@ -43,3 +44,4 @@ Any failure refuses, and nothing connects. In order:
 4. Record RUNPATH/RPATH and the resolution, then close or re-scope KI-108 on a lane PR.
 
 Tests: `python3 -I -B -m unittest discover -s . -p test_connect_ki108.py`
+Mutants (in a copy, on an ops slot): `python3 -I -B mutants_ki108.py --rev <commit> [--check] [--out results.tsv]`
