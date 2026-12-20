@@ -80,7 +80,7 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/fs4t1.XXXXXX") || stop 3 "mktemp -d"
 trap 'rm -rf -- "${T:?}"' EXIT
 cat > "$T/bound.sha256" <<'SUMS'
 ea3c6998d33f45c831b80da5e5228032a19fc392018ede54a7f52f2f283d1d48  setup_salloc_env.sh
-fe52f4de09f14e14f79c673778d0c1f3a608da8aea148b741e6844310616709d  nd-unfolding/sbatch_fs4_t1.sh
+bb388964379de6c4457f070a95f3e4a8665285f4d8e39f7444669587cf83c92c  nd-unfolding/sbatch_fs4_t1.sh
 b5db39b979ee4146e89eabec18541971a386b3b25956b2eb152d9a7e93f4df0e  nd-unfolding/sbatch_fs4_t0.sh
 235538a3aa9cbbaeb9c2d11ba083af61198be8a044773597e3a1287d2f47c5d9  nd-unfolding/fs4_t1_queue.sha256
 1688f1a3f6d34f73759c4cc4c140b0ec7ceda80d8d1c7cc33d21b37d9f88776f  nd-unfolding/fs4_t1_entry.py

@@ -47,6 +47,8 @@ _mk = importlib.util.spec_from_file_location("make_t1_fleet", HERE / "make_t1_fl
 mk = importlib.util.module_from_spec(_mk)
 _mk.loader.exec_module(mk)
 CONNECT, LOGIN, FETCH = HERE / "connect_fs4_t1.sh", HERE / "login_t1.sh", HERE / "fetch_t1.sh"
+#: a fetch GO's ids: the set's SUBMITTED JobId= values in chain order (main 6, fallback 2; infra-247 2026-12-20)
+FETCH_IDS = {"main": "4241,4242,4243,4244,4245,4246", "fallback": "4250,4251"}
 LINUX = sys.platform.startswith("linux")
 NBOUND = len(mk.BOUND)
 #: t1-go.txt's fixed lines (connect_fs4_t1.sh GRE; LR's ruling 1, 2026-12-20)
@@ -219,15 +221,21 @@ class Bound(unittest.TestCase):
     def test_the_job_at_m_is_erratum_6s_and_takes_the_logins_shapes(self):
         """infra-247's read F2: the bound job's own readback (each mode's QOS_WANT, TL_WANT, QOS_GPU) must be what the
         login submits and reads back (RUN_* for run, DBG_* for prep and the readouts), and the job must be the bytes the
-        GO expects (make_t1_fleet.JOB_SHA256, #2459). FAILS until DEPLOY_M holds #2459: the job at 84e664d7 refuses
-        every run job (debug, 00:30:00 for all modes)"""
+        GO expects (make_t1_fleet.JOB_SHA256, #2459, merged as ceed9166). The job at 84e664d7 refused every run job
+        (debug, 00:30:00 for all modes)"""
         job = mk.m_blob("nd-unfolding/sbatch_fs4_t1.sh").decode()
         self.assertEqual(sha(job.encode()), mk.JOB_SHA256)
         m = re.search(r'^P=\$\{T0_LANES-8\}; if \[ "\$MODE" = run \]; then QOS_WANT=(\w+); TL_WANT=([0-9:]+); QOS_GPU=(\w+); '
                       r'else QOS_WANT=(\w+); TL_WANT=([0-9:]+); QOS_GPU=(\w+); fi$', job, re.M)
         self.assertIsNotNone(m, "the job has no per-mode QOS/TimeLimit line")
-        lv = {k: login_value(k) for k in ("RUN_Q", "RUN_TL", "RUN_QRE", "DBG_Q", "DBG_TL", "DBG_QRE")}
-        lv = {k: v.rstrip(";") for k, v in lv.items()}
+        # the login's two shape lines are `RUN_Q=…; RUN_QRE=…; RUN_TL=…` and the DBG_ twin: each key once, at a line's start
+        # or after "; "
+        text = LOGIN.read_text()
+        lv = {}
+        for k in ("RUN_Q", "RUN_TL", "RUN_QRE", "DBG_Q", "DBG_TL", "DBG_QRE"):
+            found = re.findall(rf"(?:^|; ){k}=([^;\s]+)", text, re.M)
+            self.assertEqual(len(found), 1, f"{k} is set {len(found)} times in login_t1.sh")
+            lv[k] = found[0]
         self.assertEqual(m.groups(), (lv["RUN_Q"], lv["RUN_TL"], lv["RUN_QRE"], lv["DBG_Q"], lv["DBG_TL"], lv["DBG_QRE"]))
 
     def test_every_record_is_a_file_at_m(self):
@@ -316,7 +324,7 @@ class Launcher(unittest.TestCase):
         return out
 
     def mode_args(self, mode, check=True):
-        a = ["fetch", mode.split()[1], "4242"] if mode.startswith("fetch") else [mode, self.m]
+        a = ["fetch", mode.split()[1], FETCH_IDS[mode.split()[1]]] if mode.startswith("fetch") else [mode, self.m]
         return [token(mode), *a] + (["--check-only"] if check else [])
 
     # --- usage, token family, self sha
@@ -326,7 +334,14 @@ class Launcher(unittest.TestCase):
                      [t, "smoke", self.m], [t, "full", self.m], [t, "deploy", self.m[:39]], [t, "deploy", self.m.upper()],
                      [token("submit"), "submit", self.m, STEP], [token("fetch main"), "fetch", "main"],
                      [token("fetch main"), "fetch", "smoke", "1"], [token("fetch main"), "fetch", "full", "1"],
-                     [token("fetch main"), "fetch", "main", "0123"], [token("fetch main"), "fetch", "main", "12x"]):
+                     [token("fetch main"), "fetch", "main", "0123"], [token("fetch main"), "fetch", "main", "12x"],
+                     [token("fetch main"), "fetch", "main", "4246"], [token("fetch main"), "fetch", "main", "4241,4242"],
+                     [token("fetch main"), "fetch", "main", "4241,4243,4242,4244,4245,4246"],
+                     [token("fetch main"), "fetch", "main", "4241,4241,4243,4244,4245,4246"],
+                     [token("fetch main"), "fetch", "main", "4241,,4243,4244,4245,4246"],
+                     [token("fetch main"), "fetch", "main", "4241 4242 4243 4244 4245 4246"],
+                     [token("fetch fallback"), "fetch", "fallback", FETCH_IDS["main"]],
+                     [token("fetch fallback"), "fetch", "fallback", "4251,4250"]):
             with self.subTest(args=args):
                 rc, out = self.run_c(*args)
                 self.assertEqual(rc, 2, out)
@@ -798,7 +813,7 @@ class Launcher(unittest.TestCase):
         self.assertEqual(self.ignored(o, "fetch-main"), ["fetch.out"])
         self.assertEqual((o / "FETCH-SHA256.txt").read_text().split()[0], sha((o / "fetch.out").read_bytes()))
         self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1],
-                         "exec timeout -k 10 900 nice -n 19 bash -s main 4242")
+                         f"exec timeout -k 10 900 nice -n 19 bash -s main {FETCH_IDS['main']}")
         self.assertEqual((self.d / "ssh-stdin").read_bytes(), (self.pkg / "fetch_t1.sh").read_bytes())
 
     def test_a_fallback_fetch_takes_its_own_read_files(self):
@@ -808,7 +823,7 @@ class Launcher(unittest.TestCase):
         rc, out = self.run_fetch("fallback")
         self.assertEqual(rc, 0, out)
         self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1],
-                         "exec timeout -k 10 900 nice -n 19 bash -s fallback 4242")
+                         f"exec timeout -k 10 900 nice -n 19 bash -s fallback {FETCH_IDS['fallback']}")
         shutil.rmtree(self.d / "out")
         (self.d / "ssh-argv").unlink()
         self.fetch_reply(good + ["read/fs4t1-readout-main.json"])
@@ -1900,10 +1915,11 @@ class Fetch(unittest.TestCase):
     def sacct(self, jid, text):
         (self.d / "sacct" / jid).write_text(text + "\n")
 
-    def run_f(self, kind="main", job="4246"):
+    def run_f(self, kind="main", ids=None):
         env = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
         env["PATH"] = f"{self.d}/bin:/usr/bin:/bin"
-        r = subprocess.run(["bash", "-s", kind, job], stdin=open(self.f), capture_output=True, env=env, timeout=120)
+        ids = FETCH_IDS.get(kind, FETCH_IDS["main"]) if ids is None else ids
+        r = subprocess.run(["bash", "-s", kind, ids], stdin=open(self.f), capture_output=True, env=env, timeout=120)
         return r.returncode, r.stdout, r.stderr.decode()
 
     def test_the_fixed_list_is_tarred_and_counted(self):
@@ -1915,13 +1931,28 @@ class Fetch(unittest.TestCase):
         self.assertTrue(err.endswith("tar_rc=0\n"), err[-200:])
         self.assertEqual(err.count("tar_rc="), 1)
 
-    def test_every_ledger_job_is_asked_of_sacct(self):
+    def test_every_given_id_then_every_ledger_job_is_asked_of_sacct(self):
         rc, tar, err = self.run_f()
         self.assertEqual(rc, 0, err)
         asked = [l.split()[1] for l in (self.d / "sacct-argv").read_text().splitlines()]
-        self.assertEqual(asked, ["4246"] + sorted(self.MAIN_LEDGER))
+        self.assertEqual(asked, FETCH_IDS["main"].split(",") + sorted(self.MAIN_LEDGER))
         self.assertEqual((self.d / "sacct-argv").read_text().splitlines()[0],
-                         "-j 4246 -X -n -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NNodes")
+                         "-j 4241 -X -n -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NNodes")
+
+    def test_a_stopped_chain_whose_cancelled_jobs_never_started_is_fetched(self):
+        """infra-247's delta read (2026-12-20): a job Slurm cancels for DependencyNeverSatisfied never starts, so it
+        never writes charge/<id>. The real ledger of a stopped chain holds only prep and the jobs up to the failed one,
+        the readout not among them: the fetch takes the ids from the receipt, still gives the verdict, and still tars"""
+        self.sacct("4243", "4243|fs4t1_run_1|FAILED|1:0|s|e|600|8")
+        for i in ("4244", "4245", "4246"):
+            self.sacct(i, f"{i}|{self.MAIN_LEDGER[i]}|CANCELLED|0:0|Unknown|Unknown|0|8")
+            (self.out / f"charge/{i}").unlink()
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.verdict(err), "stopped behind 4243 fs4t1_run_1 FAILED 1:0: 3 successor(s) cancelled")
+        names = set(tarfile.open(fileobj=io.BytesIO(tar)).getnames())
+        self.assertEqual({n for n in names if n.startswith("charge/")}, {"charge/4241", "charge/4242", "charge/4243"})
+        self.assertTrue(err.endswith("tar_rc=0\n"), err[-200:])
 
     def test_a_fallback_fetch_takes_the_fallback_logs_and_the_whole_ledger(self):
         for i, n in (("4250", "fs4t1_run_fallback"), ("4251", "fs4t1_readout_fallback")):
@@ -1929,7 +1960,7 @@ class Fetch(unittest.TestCase):
             self.sacct(i, f"{i}|{n}|COMPLETED|0:0|s|e|600|3")
         for rel in ("read/products-fallback.tsv", "fs4t1_run_fallback_4250.out"):
             (self.out / rel).write_text("x\n")
-        rc, tar, err = self.run_f("fallback", "4251")
+        rc, tar, err = self.run_f("fallback")
         self.assertEqual(rc, 0, err)
         names = set(tarfile.open(fileobj=io.BytesIO(tar)).getnames())
         self.assertTrue({"log-run-fallback/DONE", "log-readout-fallback/READOUT", "read/fs4t1-readout-fallback.json",
@@ -1954,6 +1985,7 @@ class Fetch(unittest.TestCase):
         self.sacct("4243", "4243|fs4t1_run_1|FAILED|1:0|s|e|600|8")
         for i, n in (("4244", "fs4t1_run_2"), ("4245", "fs4t1_run_3"), ("4246", "fs4t1_readout_main")):
             self.sacct(i, f"{i}|{n}|CANCELLED|0:0|Unknown|e|0|8")
+            (self.out / f"charge/{i}").unlink()   # never started: no ledger entry (infra-247)
         rc, tar, err = self.run_f()
         self.assertEqual(rc, 0, err)
         self.assertEqual(self.verdict(err), "stopped behind 4243 fs4t1_run_1 FAILED 1:0: 3 successor(s) cancelled")
@@ -1978,10 +2010,12 @@ class Fetch(unittest.TestCase):
             with self.subTest(want=want):
                 for i, n in self.MAIN_LEDGER.items():
                     self.sacct(i, f"{i}|{n}|COMPLETED|0:0|s|e|600|8")
+                    (self.out / f"charge/{i}").write_text("")
                 for i, row in changed.items():
                     self.sacct(i, f"{i}|{row}|s|e|600|8")
-                for i in cancelled:
+                for i in cancelled:   # cancelled by Slurm before it started: no ledger entry (infra-247)
                     self.sacct(i, f"{i}|{self.MAIN_LEDGER[i]}|CANCELLED|0:0|Unknown|e|0|8")
+                    (self.out / f"charge/{i}").unlink()
                 rc, tar, err = self.run_f()
                 self.assertEqual(rc, 0, err)
                 self.assertEqual(self.verdict(err), want)
@@ -1992,25 +2026,27 @@ class Fetch(unittest.TestCase):
         for i, n in (("4250", "fs4t1_run_fallback"), ("4251", "fs4t1_readout_fallback")):
             (self.out / f"charge/{i}").write_text("")
             self.sacct(i, f"{i}|{n}|COMPLETED|0:0|s|e|600|3")
-        rc, tar, err = self.run_f("fallback", "4251")
+        rc, tar, err = self.run_f("fallback")
         self.assertEqual(rc, 0, err)
         self.assertEqual(self.verdict(err), "completed (2 jobs)")
         self.sacct("4250", "4250|fs4t1_run_fallback|OUT_OF_MEMORY|0:125|s|e|600|3")
         self.sacct("4251", "4251|fs4t1_readout_fallback|CANCELLED|0:0|Unknown|e|0|1")
-        rc, tar, err = self.run_f("fallback", "4251")
+        (self.out / "charge/4251").unlink()
+        rc, tar, err = self.run_f("fallback")
+        self.assertEqual(rc, 0, err)
         self.assertEqual(self.verdict(err), "stopped behind 4250 fs4t1_run_fallback OUT_OF_MEMORY 0:125: 1 successor(s) cancelled")
 
     def test_refusals_before_the_tar(self):
         cases = [("4246", "4246|fs4t1_readout_fallback|COMPLETED|0:0|s|e|1|1", "not fs4t1_readout_main"),
-                 ("4246", "4246|fs4t1_readout_main|RUNNING|0:0|s|e|1|1", "job 4246 has not ended (RUNNING)"),
-                 ("4246", "4246|fs4t1_readout_main|PENDING|0:0|s|e|1|1", "job 4246 has not ended (PENDING)"),
+                 ("4246", "4246|fs4t1_readout_main|RUNNING|0:0|s|e|1|1", "job 4246 (fs4t1_readout_main) has not ended (RUNNING)"),
+                 ("4246", "4246|fs4t1_readout_main|PENDING|0:0|s|e|1|1", "job 4246 (fs4t1_readout_main) has not ended (PENDING)"),
                  ("4246", "4247|fs4t1_readout_main|COMPLETED|0:0|s|e|1|1", "not fs4t1_readout_main"),
                  ("4246", "4246|fs4t1_readout_main|COMPLETED|0:0|s|e|1|1\n4246|x|y", "not exactly one record for 4246"),
                  ("4246", "", "job 4246 is [ ], not fs4t1_readout_main"),   # an empty answer is one empty record
-                 ("4243", "4243|fs4t1_run_1|RUNNING|0:0|s|e|1|8", "ledger job 4243 (fs4t1_run_1) has not ended"),
-                 ("4243", "4243|fs4_t0_full|COMPLETED|0:0|s|e|1|8", "ledger job 4243 is fs4_t0_full, not in the main set"),
-                 ("4243", "4243|fs4t1_run_fallback|COMPLETED|0:0|s|e|1|3", "ledger job 4243 is fs4t1_run_fallback, not in the main set"),
-                 ("4243", "4249|fs4t1_run_1|COMPLETED|0:0|s|e|1|8", "sacct answered 4249 for 4243"),
+                 ("4243", "4243|fs4t1_run_1|RUNNING|0:0|s|e|1|8", "job 4243 (fs4t1_run_1) has not ended (RUNNING)"),
+                 ("4243", "4243|fs4_t0_full|COMPLETED|0:0|s|e|1|8", "job 4243 is [4243 fs4_t0_full], not fs4t1_run_1"),
+                 ("4243", "4243|fs4t1_run_2|COMPLETED|0:0|s|e|1|8", "job 4243 is [4243 fs4t1_run_2], not fs4t1_run_1"),
+                 ("4243", "4249|fs4t1_run_1|COMPLETED|0:0|s|e|1|8", "job 4243 is [4249 fs4t1_run_1], not fs4t1_run_1"),
                  ("4243", "4243|fs4t1_run_1|COMPLETED|0:0|s|e|1|8\n4243.0|x|y", "not exactly one record for 4243")]
         for jid, line, want in cases:
             with self.subTest(job=jid, line=line):
@@ -2027,8 +2063,6 @@ class Fetch(unittest.TestCase):
 
     def test_ledger_refusals(self):
         for name, act, want in (
-                ("the readout job is not in the ledger", lambda: (self.out / "charge/4246").unlink(),
-                 "the readout job 4246 is not in the charge ledger"),
                 ("an entry that is not a job id", lambda: (self.out / "charge/x1").write_text(""), "charge/x1 is not a job id"),
                 ("an entry with a leading zero", lambda: (self.out / "charge/04242").write_text(""), "is not a job id"),
                 ("a linked entry", lambda: (self.out / "charge/4299").symlink_to(self.out / "charge/4241"),
@@ -2046,6 +2080,36 @@ class Fetch(unittest.TestCase):
                 self.assertIn(want, err)
                 self.assertEqual(tar, b"")
 
+    def test_a_ledger_job_outside_the_given_ids_is_checked(self):
+        """a ledger entry that is not one of the given ids: one ended record, in the set's families, and not a job of
+        this set's own chain (a second chain under the root, or a wrong id in the GO line, STOPs)"""
+        cases = [("4299|fs4t1_run_1|RUNNING|0:0|s|e|1|8", "ledger job 4299 (fs4t1_run_1) has not ended"),
+                 ("4299|fs4_t0_full|COMPLETED|0:0|s|e|1|8", "ledger job 4299 is fs4_t0_full, not in the main set"),
+                 ("4299|fs4t1_run_fallback|COMPLETED|0:0|s|e|1|3", "ledger job 4299 is fs4t1_run_fallback, not in the main set"),
+                 ("4298|fs4t1_run_1|COMPLETED|0:0|s|e|1|8", "sacct answered 4298 for 4299"),
+                 ("4299|fs4t1_run_1|COMPLETED|0:0|s|e|1|8\n4299.0|x|y", "not exactly one record for 4299"),
+                 ("4299|fs4t1_run_1|COMPLETED|0:0|s|e|1|8", "ledger job 4299 (fs4t1_run_1) is not one of the main set's ids")]
+        (self.out / "charge/4299").write_text("")
+        for line, want in cases:
+            with self.subTest(line=line):
+                self.sacct("4299", line)
+                rc, tar, err = self.run_f()
+                self.assertEqual(rc, 3, err)
+                self.assertIn(want, err)
+                self.assertEqual(tar, b"")
+        # a main job in a fallback fetch's ledger is in the set's families and not of its chain: accepted
+        self.sacct("4299", "4299|fs4t1_run_1|COMPLETED|0:0|s|e|1|8")
+        for i, n in (("4250", "fs4t1_run_fallback"), ("4251", "fs4t1_readout_fallback")):
+            (self.out / f"charge/{i}").write_text("")
+            self.sacct(i, f"{i}|{n}|COMPLETED|0:0|s|e|600|3")
+        rc, tar, err = self.run_f("fallback")
+        self.assertEqual(rc, 0, err)
+        (self.out / "charge/4252").write_text("")
+        self.sacct("4252", "4252|fs4t1_run_fallback|COMPLETED|0:0|s|e|600|3")
+        rc, tar, err = self.run_f("fallback")
+        self.assertEqual(rc, 3, err)
+        self.assertIn("ledger job 4252 (fs4t1_run_fallback) is not one of the fallback set's ids", err)
+
     def test_a_failed_sacct_stops(self):
         (self.d / "sacct-fail").write_text("")
         rc, tar, err = self.run_f()
@@ -2054,8 +2118,12 @@ class Fetch(unittest.TestCase):
         self.assertEqual(tar, b"")
 
     def test_usage(self):
-        for kind, job in (("other", "4246"), ("smoke", "4246"), ("full", "4246"), ("main", "0"), ("main", "x"),
-                          ("main", "")):
+        for kind, job in (("other", FETCH_IDS["main"]), ("smoke", FETCH_IDS["main"]), ("full", FETCH_IDS["main"]),
+                          ("main", "0"), ("main", "x"), ("main", ""), ("main", "4246"), ("main", "4241,4242"),
+                          ("main", "4241,4243,4242,4244,4245,4246"), ("main", "4241,4241,4243,4244,4245,4246"),
+                          ("main", "4241,,4243,4244,4245,4246"), ("main", "4241,4242,4243,4244,4245,04246"),
+                          ("main", "4241 4242 4243 4244 4245 4246"), ("fallback", FETCH_IDS["main"]),
+                          ("fallback", "4251,4250")):
             with self.subTest(kind=kind, job=job):
                 rc, tar, err = self.run_f(kind, job)
                 self.assertEqual(rc, 2, err)
@@ -2063,7 +2131,8 @@ class Fetch(unittest.TestCase):
 
     def test_inside_a_job(self):
         env = dict(os.environ, SLURM_JOB_ID="1", PATH=f"{self.d}/bin:/usr/bin:/bin")
-        r = subprocess.run(["bash", "-s", "main", "4246"], stdin=open(self.f), capture_output=True, env=env, timeout=120)
+        r = subprocess.run(["bash", "-s", "main", FETCH_IDS["main"]], stdin=open(self.f), capture_output=True, env=env,
+                           timeout=120)
         self.assertEqual(r.returncode, 3)
         self.assertIn("inside a job", r.stderr.decode())
         self.assertEqual(r.stdout, b"")

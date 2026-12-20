@@ -4,13 +4,15 @@
 # GENERATED pins: make_t1_fleet.py fills SL_SHA/SF_SHA here and login_t1.sh's SUMS block and T0 pins, then renders the
 # fleet power predicate and the portability block (fleet-power/render_power.py); hub/gen_check.sh runs its --check.
 #   connect_fs4_t1.sh <sha256 of this file named in the GO> <cov2d token> deploy|queue|submit|submit-fallback <M> [--check-only]
-#   connect_fs4_t1.sh <sha256 of this file named in the GO> <cov2d token> fetch main|fallback <readout job id> [--check-only]
+#   connect_fs4_t1.sh <sha256 of this file named in the GO> <cov2d token> fetch main|fallback <id>,<id>,... [--check-only]
 # Six modes, each its own GO naming this file's sha and the mode, in its own cov2d window. deploy|queue|submit|
 # submit-fallback send login_t1.sh as `bash -s <mode> <M> [<STEP_LEFT>]` (deploy: clone at M and check the bound files;
 # queue: the queue at the root, its 46 sums and the input pins; submit: the pre-checks, the main chain's six sbatch
 # lines, each afterok on the one before and read back, every one cancelled on a mismatch; submit-fallback: the
-# fallback's two). fetch sends fetch_t1.sh as `bash -s <set> <readout job id>` (read-only: sacct, a listing, a tar of a
-# fixed list on stdout).
+# fallback's two). fetch sends fetch_t1.sh as `bash -s <set> <id>,<id>,...` (read-only: sacct, a listing, a tar of a
+# fixed list on stdout). The ids are the set's SUBMITTED JobId= values from its submit receipt, in chain order (main 6,
+# fallback 2): a job Slurm cancels before it starts writes no ledger entry, so a stopped chain can only be fetched by
+# the receipt's ids (infra-247, 2026-12-20); fetch_t1.sh holds each id to its family by sacct.
 # Gates, all before any connect, in order: usage (exit 2); the cov2d token of THIS mode's family (exit 2); this file's
 # sha256 is the GO's (exit 3); the script goes on stdin as a private snapshot hashed against its pin (exit 3); power (the
 # fleet power predicate on Linux; AC or battery >= 25% on Darwin, exit 3); the held cov2d window: exactly one 7-line
@@ -116,8 +118,8 @@ esac
 # <<< fleet portability
 SL=$HERE/login_t1.sh
 SF=$HERE/fetch_t1.sh
-SL_SHA=f0041e3f1a383c92d3c6705d6fe1797664f80e77ace3aa9dfdef380a881c68b8
-SF_SHA=4c863cebf2b1b3c49456d3e6ee907678e47e61644b6e8adb418ba57e555320e8
+SL_SHA=2ec2fddaad86168fb2c3d104dffaa0b8394562ebc8b09682034d8a8be9087e44
+SF_SHA=cb923c532d9db6ce7df6499cc91d4327515e7382f79308b26b32ea9241e11eaa
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}; KIND=
 case "$MODE" in
   deploy|queue|submit|submit-fallback)
@@ -131,12 +133,17 @@ case "$MODE" in
       submit-fallback) FAM=SUBMITFB; JOBN="fs4t1_run_fallback fs4t1_readout_fallback" ;;
     esac ;;
   fetch)
-    [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <set> <readout job id> [--check-only]"; exit 2; }
-    KIND=$4; JOB=$5; FLAG=${6:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200; X=fetch; JOBN=-
-    case "$KIND" in main) FAM=FETCHMAIN ;; fallback) FAM=FETCHFB ;; *) echo "REFUSED: the fetch set must be main or fallback"; exit 2 ;; esac
-    [[ "$JOB" =~ ^[1-9][0-9]{0,11}$ ]] || { echo "REFUSED: the job id is not a number"; exit 2; }
-    RCMD="exec timeout -k 10 900 nice -n 19 bash -s $KIND $JOB" ;;
-  *) echo "REFUSED: usage: <sha> <token> deploy|queue|submit|submit-fallback <M> | fetch main|fallback <job id> [--check-only]"; exit 2 ;;
+    [ "$#" -eq 5 ] || { [ "$#" -eq 6 ] && [ "$6" = --check-only ]; } || { echo "REFUSED: usage: <sha> <token> fetch <set> <id>,<id>,... [--check-only]"; exit 2; }
+    KIND=$4; IDS=$5; FLAG=${6:-}; SCRIPT=$SF; PIN=$SF_SHA; WALL=1200; X=fetch; JOBN=-
+    case "$KIND" in main) FAM=FETCHMAIN; NIDS=6 ;; fallback) FAM=FETCHFB; NIDS=2 ;; *) echo "REFUSED: the fetch set must be main or fallback"; exit 2 ;; esac
+    [[ "$IDS" =~ ^[1-9][0-9]{0,11}(,[1-9][0-9]{0,11})*$ ]] || { echo "REFUSED: the ids are not a comma list of job ids"; exit 2; }
+    IFS=, read -r -a ida <<< "$IDS"
+    [ "${#ida[@]}" = "$NIDS" ] || { echo "REFUSED: the $KIND set has $NIDS jobs, not ${#ida[@]} ids"; exit 2; }
+    for (( k=1; k<NIDS; k++ )); do
+      [ "${ida[$k]}" -gt "${ida[$((k-1))]}" ] || { echo "REFUSED: the ids are not in submission order"; exit 2; }
+    done
+    RCMD="exec timeout -k 10 900 nice -n 19 bash -s $KIND $IDS" ;;
+  *) echo "REFUSED: usage: <sha> <token> deploy|queue|submit|submit-fallback <M> | fetch main|fallback <id>,<id>,... [--check-only]"; exit 2 ;;
 esac
 [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
 # cov2d (2026-12-20): one token family per mode; a token of another mode's family is refused here

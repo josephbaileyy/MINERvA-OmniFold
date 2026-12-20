@@ -17,7 +17,7 @@ mutant run at the new head. No GO may name this package before that edit.
 |---|---|
 | `connect_fs4_t1.sh` | the launcher (P-form, rendered for the fleet). It runs every gate locally, then makes one ssh step |
 | `login_t1.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M> [<STEP_LEFT>]` on a NERSC login node |
-| `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback <readout job id>`. It writes a tar to stdout and nothing else |
+| `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback <id>,<id>,...` (the set's submitted ids, in chain order). It writes a tar to stdout and nothing else |
 | `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
 | `test_t1_fleet.py` | 109 tests (Generator 8, Bound 4, Launcher 34, Login 45, Fetch 18). Login and Fetch are Linux-only, so on the fleet nothing skips |
 | `mutants_t1_fleet.py` | the mutant runner: 203 mutants (connect 55, login 115, fetch 27, generator 6), a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
@@ -105,16 +105,21 @@ STEP_LEFT.
 
 ## Fetch
 
-`fetch_t1.sh` checks that the readout job is one ended record named `fs4t1_readout_<set>`. It then checks every
-`charge/<id>` (each job records itself there before any refusal): each must be one ended record whose name is in the
-set's families, and the readout job must be among them. Then come a listing and the KI-117 partial check (any
+`fetch_t1.sh` takes the set's submitted job ids in chain order (main 6, fallback 2), copied from the submit receipt's
+`SUBMITTED JobId=` lines into the fetch GO line. The launcher checks their count and order. The fetch checks that
+each one is a single ended record named after its family at that place, with the readout last. It then checks every
+`charge/<id>` (each job that starts records itself there before any refusal): each must be a single ended record
+whose name is in the set's families, and a ledger job from this set's own chain must be one of the given ids. The
+readout does not have to be in the ledger. A job Slurm cancels before it starts (--kill-on-invalid-dep,
+DependencyNeverSatisfied) never writes its entry, so in a stopped chain the ledger holds only the jobs up to the
+failed one (infra-247's delta read, 2026-12-20). Then come a listing and the KI-117 partial check (any
 `*.partial-*` under ROOT STOPs with exit 4 and nothing is tarred). The tar holds a fixed list: each log's DONE, STOP,
 FAILED, READOUT, SHA256SUMS, env.log, readout.log, members.log and node-*/{STOP,STEP,*.start,*.end}; members.json,
 rows.json, `read/products-<set>.tsv`, `read/fs4t1-{manifest,readout}-<set>.json`, `charge/*` and every
 `fs4t1_*_<id>.out`.
 
-The chain verdict (LR's ruling 1b): the fetch prints exactly one `chain-verdict:` line, from the set's own jobs in
-the ledger in id order (main: the six; fallback: its pair). `completed (<n> jobs)` only if every one is COMPLETED 0:0.
+The chain verdict (LR's ruling 1b): the fetch prints exactly one `chain-verdict:` line, from the set's given jobs in
+id order (main: the six; fallback: its pair). `completed (<n> jobs)` only if every one is COMPLETED 0:0.
 Otherwise the first job that is not decides: a failed job (any other ended state) with every later job CANCELLED
 (Slurm's --kill-on-invalid-dep, DependencyNeverSatisfied) is `stopped behind <id> <name> <state> <exit>`; a CANCELLED
 first with every later job CANCELLED is `cancelled at …`; anything else is `unexplained: …`. The launcher refuses a
