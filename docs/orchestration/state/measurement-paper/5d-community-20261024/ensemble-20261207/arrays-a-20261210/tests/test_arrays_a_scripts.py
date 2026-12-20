@@ -1079,41 +1079,29 @@ exec {sys.executable} "$@"''')
         self.assertEqual([l.split()[-1] for l in self.calls().splitlines() if " worktree add " in l], [SETA_PRODUCER])
         self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
 
-    def test_the_seeds139_class_stops_at_its_pending_table_then_runs_as_s39(self):
-        """seeds139 (DIR-RULING-SEEDS135-RUN-1218): the seeds' producer M', with no tag; with no committed table
-        (PENDING) the login stops at "copy the class table" before any sbatch; given a table (a synthetic one, its
-        SHA256SUMS line added out of BOUND as the setA139 test does) the smoke runs as ensarradbg_s39, never as the
-        seeds' ensarradbg_see"""
+    def test_the_seeds139_class_debug_runs_its_committed_table_as_s39(self):
+        """seeds139 (DIR-RULING-SEEDS135-RUN-1218; LANDED 2026-12-19 from the seeds135 re-fetch at main 744d1fd7): the
+        seeds' producer M', with no tag; its COMMITTED table (in SHA256SUMS, so the login copies it) runs the smoke as
+        ensarradbg_s39, never as the seeds' ensarradbg_see"""
         cls, tn = "seeds139", "arrays-a-seeds139.json"
         seeds = json.loads((PKG_DIR / "tables" / "arrays-a-seeds.json").read_text())["producer_commit"]
         self.assertEqual(re.findall(r'^if \[ "\$CLS" = seeds139 \]; then PRODUCER=([0-9a-f]{40}); fi$',
                                     self.script.read_text(), flags=re.M), [seeds])
+        tsha = sha((PKG_DIR / "tables" / tn).read_bytes())
+        self.assertEqual(json.loads((PKG_DIR / "tables" / tn).read_text())["producer_commit"], seeds)
+        self.assertIn(f"{tsha}  {tn}\n", (PKG_DIR / "tables" / "SHA256SUMS").read_text())
         r = self.go(M, "debug", cls)
-        self.assertEqual(r.returncode, 2, r.stdout[-600:])
-        self.assertIn("copy the class table", r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
+        self.assertNotIn("copy the class table", r.stdout)
         calls = self.calls().splitlines()
         self.assertFalse(any("refs/tags/" in l for l in calls))
         self.assertEqual([l.split()[-1] for l in calls if " worktree add " in l], [seeds])
-        self.assertEqual(self.sbatches(), [])
-        self.clear()
-        sums_rel = f"{PKG}/tables/SHA256SUMS"
-        lines = self.script.read_text().splitlines(keepends=True)
-        kept = [l for l in lines if not l.endswith(f"  {sums_rel}\n")]
-        self.assertEqual(len(lines) - len(kept), 1)
-        self.script.write_text("".join(kept))
-        table = json.dumps({"class": cls, "producer_commit": seeds}).encode()
-        tsha = sha(table)
-        (self.d / tn).write_bytes(table)
-        add = (f"(cd {REPO} && tar cf - {sums_rel}) | (cd \"$4\" && tar xf -); /bin/cp {self.d / tn} \"$4/{PKG}/tables/{tn}\"; "
-               f"printf '%s  %s\\n' {tsha} {tn} >> \"$4/{sums_rel}\"")
-        git = (self.d / "bin" / "git").read_text()
-        (self.d / "bin" / "git").write_text(git.replace("exit 0; fi", f"{add}; exit 0; fi", 1))
-        r = self.go(M, "debug", cls)
-        self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr)
         [pw] = self.pws(f"ensemble-debug-arraysa-{cls}-")
         [sb] = self.sbatches()
         self.assertIn("-q debug -t 00:30:00 -J ensarradbg_s39", sb)
+        self.assertNotIn("ensarradbg_see", sb)
         self.assertTrue(sb.endswith(f"{pw}/job/sbatch_arrays_a.sh {pw} {M} {cls} debug {pw}/tables/{tn}:{tsha}"), sb)
+        self.assertTrue(ra.smoke_submit_line_ok(sb, pw, {"deploy_commit": M, "table": {"sha256": tsha}}, cls))
 
     def test_only_the_class_line_of_the_sums_is_read_and_it_must_occur_once(self):
         sums_rel = f"{PKG}/tables/SHA256SUMS"

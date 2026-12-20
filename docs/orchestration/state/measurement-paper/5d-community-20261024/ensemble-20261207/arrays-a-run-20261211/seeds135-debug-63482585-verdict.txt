@@ -1,0 +1,40 @@
+seeds135 DEBUG SMOKE (class seeds) at M 68273e62: VERDICT by the stated rule (ibu-chi, 2026-12-19). The ruling is the
+director's. Under DIR-GO-SEEDS135-DEBUG-20261219 (the debug and its fetch, each in its own cov2d window).
+
+Inputs, all committed unread before they were read:
+- the debug OUT  debug-20261219T130715Z/  (commit 2a086f33, s.out e6642b61): SUBMITTED debug=63482585 (ensarradbg_see,
+  QOS gpu_debug, TimeLimit 00:30:00 == requested), PW /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261219T130718Z
+- the fetch OUT  fetch-20261219T135014Z/  (commit b27a9887, s.out afbe1c0e, 669 lines, last line
+  "end=2026-12-19T13:50:18Z rc=0")
+- debug/debug-run.json as the fetch prints it: 15,147 bytes, sha256
+  26a2f92dcfb9efb9503904f7ab7696cab4f60a8daac379b301730f3b07e106f9 (the printed bytes reproduce the FILE header's sha)
+
+Checks:
+1. Job: cov2d STATUS ACK-COV2D-STATUS-20261219T134908Z: 63482585 COMPLETED 0:0, 13:13:47-13:29:29Z.
+   The fetch's own sacct: batch, extern, 1 make-table step and 4 member steps all COMPLETED 0:0, node nid001516,
+   elapsed 942 s of the 0:30 limit.
+2. deploy_commit == M: debug-run.json "deploy_commit": "68273e627981993d03c901b6ed918719edbe2532" (M of the submit).
+   class seeds; producer_commit a4fde1d9cae498d39161dd0478de95258db36c69; pass "debug"; pass_all true.
+3. Members (4), each verdict PASS, rc 0, wave 1, node nid001516, every check True
+   (column, digests, done, exact_product, listing, pass, run_json, sums, union):
+   S1seed45_b1_j101   822.269 s
+   S1seed48_b11_j111  839.223 s
+   S1seed51_b10_j110  858.218 s
+   S1seed54_b20_j120  824.205 s
+   There is no "reads" check: run_arrays_a.py:1828-1832 adds it only for DEF 139 members (no "reference"), and class
+   seeds is not DEF 139 (:96).
+4. Table: arrays-a-seeds.json sha256 601723da... == tables/arrays-a-seeds.json at M; table step rc 0, 20.713 s.
+5. check_packing_arrays_a.py on the fetch s.out (at M, launch tree run-ibuchi-68273e62): rc 0, "PACKING PASS"
+   (output: fetch-20261219T135014Z-check-packing.txt). summarize_fetch.py: SUMMARY PASS
+   (fetch-20261219T135014Z-summary.txt).
+6. committed_plan sha256 35134f702210c60aa1cbda698a21f9819b644ebd2e94f7d2a321e31b1059c547 (= plan.json at M); held 9.0
+   node-h, 5 tasks (seeds: 16 members per task, array %5, time limits first 0:15, main 1:15, repeat 0:30; cap 9.5).
+   Fit: 16 members at 4 per wave is 4 waves; at the slowest member here (858 s) that is ~3,430 s plus the table step,
+   against the 4,500 s main limit.
+7. Producer and wrapper checkouts (job log, s.out lines 16-17):
+   "wrapper head=68273e627981993d03c901b6ed918719edbe2532 porcelain=[]"
+   "producer a4fde1d9cae498d39161dd0478de95258db36c69 head=a4fde1d9cae498d39161dd0478de95258db36c69 porcelain=[]"
+8. Charge: iris m3246_g row at submit (debug s.out:47) "balance_node_h=180000.0 - 169095.1 this=0.5 rc=0".
+
+VERDICT by the rule: PASS. The submit receipt argument is
+  /pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds-20261219T130718Z/debug/debug-run.json:26a2f92dcfb9efb9503904f7ab7696cab4f60a8daac379b301730f3b07e106f9

@@ -154,7 +154,7 @@ class Layout(Base):
                                       "seeds139": {"n_members": 80, "writer": "s5p_numerics", "roster_class": "C_seed",
                                                    "definition": "139", "job_tag": "s39", "validations": ("seeds",),
                                                    "fixval_free": True}})
-        self.assertEqual(ra.PENDING_TABLES, ("setA139", "seeds139"))
+        self.assertEqual(ra.PENDING_TABLES, ("setA139",))        # seeds139 LANDED 2026-12-19
         self.assertEqual(ra.SET_FIELDS, ("members_per_task", "time_limit", "repeat_time_limit", "first_time_limit",
                                          "array_max_concurrent", "reservation_node_h", "cap_node_h",
                                          "scratch_need_kib", "run_tag", "basis"))

@@ -1,0 +1,1 @@
+df44aff8d3d0196ec1b6f15cfd64bf2456b2f8a93942bc522d60d37c90cc0f16  /home/agent/run-ibuchi-68273e62/docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fetch_arrays_a.sh (sent as its verified snapshot)

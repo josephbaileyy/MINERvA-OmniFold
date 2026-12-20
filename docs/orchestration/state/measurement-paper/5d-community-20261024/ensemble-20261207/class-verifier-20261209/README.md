@@ -683,3 +683,140 @@ this package nor verify_guard.py.
 
 **Second read.** `read-fixfree-1/` (codex-school, gpt-6.2-sol high, NOT-READY: one MAJOR, three MINOR, no
 construction passing an invalid member). Each finding's disposition is in `read-fixfree-1/DISPOSITIONS.txt`.
+
+## The report writer (KNOWN_ISSUES 159, fs4-readout, 2026-12-18)
+
+FixFree's read 1 (MAJOR 1) found that the release verifier and roster139 could leave a complete report on disk after
+printing REFUSED. Both cleaned up after a failed write or flush, but the close ran outside that handler, so an
+OSError at close returned 2 with the report in place. `ensemble_class_verify.publish_report(path, text)` now writes
+every release and roster139 report, and roster139 calls `v.publish_report`. It is the writer `class_verify_fixfree.py`
+uses:
+- `path` is created with open "x", so an existing report, or one that appears after main's check, is never replaced;
+- the write, flush, fsync and close all run inside the handler, and any failure unlinks the report this call created
+  and re-raises.
+
+It uses neither `os.link` nor a descriptor open, both of which verify_guard's audit hook refuses. `guard_probe` in
+`test_ensemble_class_verify.py` runs the writer under the guard's own hook, taking the guard as committed at HEAD.
+
+Tests: release `ReportWriter` (close failure, fsync failure, a report appearing after the check, the guard probe);
+roster139 close failure and appearing report, both through `v.publish_report`. Mutants: V55, R45 and R62
+re-anchored to the new writer; V139 ("w" replaces), V140 (close outside the handler), V141 (an `os.link` publish).
+
+The release blob is pinned by the copy and verify-arrays logins (`copy_login.sh`, `login_verify.sh`, generated
+BOUND blocks), so its re-pin is in the same PR (`5b8c84cd`, after main `bd871069`: `fill_pins.py` and
+`fill_verify_pins.py`, both `--check` clean; `check_login_pins.py --rev` and `gen_check.sh` OK). The D04 wait ended
+on 2026-12-19: ibu-chi's laterals139 verdict is done, and periods139's production run deploys arrays-a at its own M
+(`68273e62`), whose roster139 bytes are not main's.
+
+Mutant run 14 (`mutants-class-verify-run14.txt`, hub VM campaign ki159-mut-1, `--jobs 4`, runner `9a009780`,
+DIR-OK-KI159-MUTRUNNER, at `d4c63f02`): baseline PASS (100 + 101 + 58 tests), all 267 V, R and B mutants killed,
+0 survived or unapplied, 7166 s. The F family was not re-run: `class_verify_fixfree.py` is unchanged since run 13.
+
+## The F0 gate consumer (`class_verify_f0.py`, fs4-readout, 2026-12-19)
+
+The F0 pre-verdict gate's critical read 1 (finding 16, MAJOR) asked that the F0 class verdict CONSUME the gate's
+result, bound by its receipt's digest and per-member digests, not re-derive or ignore it (the director's ruling 2,
+2026-12-19; owner fs4-readout with eav139). `class_verify_f0.py` imports `ensemble_class_verify.py` unchanged and runs
+its (B) checks per member (check_member, bind_b, check_rejected), the one-run check, c_repeat and the code set, then
+holds each member to the gate. Its docstring states G0 to G4; in short:
+
+- **The receipt (G1).** eav139's `f0-20261213/gates/f0_preverdict.py` ends its stdout with one
+  `BIND <m> product= side= record= done= sums= rerun= tsv=` line per member (sorted; `<m>` is the product's stem,
+  which the gate enforces) and `GATE-RESULT code= fetch= submit= anchor= bind= verdict=` (anchor=, the gate's
+  second pinned fetch receipt, is eav139's 2026-12-19 notice for their next revision). The consumer reads the
+  committed receipt at `--expect-gate-sha256`. It refuses unless all of these hold: verdict=PASS; code= is the pinned
+  gate revision (`--expect-gate-code-sha256`); fetch=, submit= and anchor= are the sha256 of the s.out files it
+  reads; the BIND lines are one sorted block in that grammar; bind= recomputes; and the gate's own lines around the
+  block are a PASS: `PASS C-BIND-CLASS run : n/n ...` just before it, then one `MEMBER <m> PASS (k/k criteria)` per
+  BIND line in the same order, `FAILED criteria: none` and `VERDICT PASS (n/n members; ...)` before GATE-RESULT
+  (run() at 58b31a9e; eav139's committed out.txt at a5e2cad5 has this layout, with FAIL). It never re-runs the gate.
+- **The scope (G2, DIR-RULING-F0-VERDICT-SCOPE-1219).** The release class "closure and coverage (F0, 8,545)" has
+  8,545 roster members, and the gate covers rows 1-4 (222). `--scope rows` checks the BIND set, each member a release
+  roster member at its reference and listed once in the pinned `f0-members.json` (which gives the rows printed).
+  `--scope full` checks the whole release class: it refuses `--gate` receipts whose BIND union is short of the class,
+  and refuses overlapping receipts. `--gate`, its sha, its code pin, its fetch, submit and anchor repeat together, so a
+  later rows 5-6 receipt joins with no code change, each under its own code pin.
+- **C-GATE (G3).** The manifest's product is `out-gpu-<m>/<m>.npz` and the input table's rerun is
+  `rerun-gpu-<m>.json` (the gate's own paths). The gate's product, side, record, done, sums and rerun digests must
+  equal those of the bytes the release checks opened, and a "-" fails. tsv= is not consumed: it digests the gate's
+  one-row rerun-check manifest, not this class manifest. The one-run check runs on every member the release checks
+  passed, BEFORE C-GATE, so a member it removes is never counted as held. C-GATE passes only if every manifest member
+  was held to it.
+- **The verdict (G4; rulings (a) and (c)).** `--scope full` writes the release report (`ensemble-class-verify/1`,
+  with the release roster pin, so `ensemble_copy_list.py` can take it). `--scope rows` writes
+  `ensemble-class-verify-scoped/1` with `C-COMPLETE-SCOPED`, never `C-COMPLETE`, and prints
+  `verdict=SCOPED_PASS mode=f0-gate-rows n_class=8545 n_scope=222 rows=1-4`. Exit 0 there means the scope passed,
+  never the class. No verdict token or report key it writes is a bare PASS: the token is SCOPED_PASS, and a reader
+  must match that whole token (a substring search for "PASS" also finds SCOPED_PASS, and report data such as a path
+  can hold any text). Any note text or claim from it says "rows 1-4 (222 of 8,545)" (`claim()`, thousands comma),
+  never "the F0 class".
+- **Readers.** At this PR's head the committed `ensemble-class-verify/1` readers are `ensemble_copy_list.py` alone
+  (the four verifier modules write the schema). `Readers.test_ensemble_copy_list_refuses_a_scoped_report` runs its
+  `check_report` on a scoped report, renamed schema included. `test_the_census_of_readers` fails if a new reader
+  appears. verify_guard.py mapped any exit 0 to "PASS". Its `--mode f0` (PR-2) records SCOPED_PASS in guard.json
+  and its summary line (`test_verify_guard_f0`: `test_a_clean_run_is_a_scoped_pass_never_a_bare_pass`).
+
+**Tests.** `test_class_verify_f0.py` (51): the F0 layout from the release suite's finish_run fixture, a receipt in
+the gate's output form built from the bytes on disk, and one change per case (each G1 refusal, each scope rule, each
+consumed digest moved or "-", the paths, the release bindings still running, the readers, the writer under
+verify_guard's hook). `RealReceipt` reads eav139's committed gate stdout, rev 3
+(`../f0-20261213/gates/preverdict-run-20261219/out.txt`, sha256 pinned, gate code= ed79fa34 pinned, PR #2344), with
+the legacy fetch as its anchor. As committed it is refused at G1: verdict=FAIL, because the run records' bodies were
+never fetched (R-RUNREC). The same bytes with only the gate's PASS/FAIL words set to PASS (C-BIND-CLASS, each MEMBER
+k/k, FAILED none, VERDICT n/n, verdict=PASS; no BIND line changes) are read whole: 222 bindings, equal to
+`f0-members.json`'s names. So the layout G1 checks is the one the gate prints (read 1's BLOCKER). Run 18 predates these
+two tests; the module is unchanged since 8d7729db, and adding tests cannot let a killed mutant survive. A RealRecords
+test lands at the second F0 fetch's commit + 4 h.
+
+**Mutants.** G1 to G42 in `mutants_class_verify.py` (a G mutant runs the G suite; the baseline runs all four suites;
+the mirror copies `copy-20261209` and makes it read-only for the reader test). The runner sha goes to the director
+before any run. Run 15 (`mutants-class-verify-run15.txt`, f0g-mut-1, FLEET, 2026-12-19, runner f41f36c6 at cd23ffd9):
+baseline PASS, 35/42 killed, 7 survived. G22 (the `--class` check reduced to the KIND check) survived because the
+class test used `laterals`, an (A) class the KIND check refuses on its own; it now also passes `model spread`, a (B)
+class, and asserts the full message. G27-G32 (one field dropped from CONSUMED) survived because the CGate tests looped
+over the module's own `f.CONSUMED`; they now loop over a tuple written out in the test, and `test_the_consumed_fields`
+pins it. Run 16 (`mutants-class-verify-run16.txt`, f0g-mut-2, FLEET, 2026-12-19, the same runner at e50649c6):
+baseline PASS, 42/42 killed. G43-G60 (after read 1 and the anchor= notice) cover the checks added since. Run 17
+(`mutants-class-verify-run17.txt`, f0g-mut-3, FLEET, 2026-12-19, runner 49bab0d1 under the extended
+DIR-OK-F0-CONSUMER-MUTRUNNER, at 8d7729db): baseline PASS, 59/60 killed. G54 (a C-GATE failure skips the one-run
+check) survived: the twin members of `test_a_c_gate_failure_still_enters_the_one_run_check` shared their product and
+side bytes, so the manifest-digest scan paired them without the identity scan. The twin is now a rerun (another
+slurm_job, another side file, the same product identity), and the test asserts that no file digest is shared.
+Run 18 (`mutants-class-verify-run18.txt`, f0g-mut-4, FLEET, 2026-12-19, the same runner at 3beb839a): baseline
+PASS, 60/60 killed.
+
+**KNOWN_ISSUES 170 (FIXED in PR-2).** The release verifier let `zlib.error` (bad deflate data in a member's npz) and
+`RecursionError` (a deeply nested done marker) escape as an exit-1 traceback instead of failing that member, and a
+deeply nested code map escaped `main` instead of being REFUSED. MEMBER_ERRORS and main's REFUSED clause now catch
+both, and the F0 consumer uses `v.MEMBER_ERRORS` (so G57 now tests the shared tuple). New tests:
+`test_bad_deflate_data_fails_its_member`, `test_a_deeply_nested_done_marker_fails_its_member` and
+`test_a_deeply_nested_code_map_is_refused`. New mutants: V142-V144, with V54 and G57 re-anchored (392 in all; runner
+d9b37339, DIR-OK-F0-MUTRUNNER-KI170, the targeted set). Run 19 (`mutants-class-verify-run19-ki170.txt`,
+ki170-mut-2, FLEET, 2026-12-19, at da828b71): baseline PASS, 5/5 killed. Its first attempt, ki170-mut-1, was a
+BASELINE FAIL: `RealReceipt` read the committed receipt through `HERE.parent`, which is outside the mutant mirror.
+It now reads committed bytes (`T.committed`) into a temp dir, at da828b71. The same defect is on main until PR-2
+merges.
+
+**Read 1 (outside, codex-school gpt-6.2-sol high, 2026-12-19; record `read-f0-1/`).** NOT-READY: BLOCKER, the
+consumer required the BIND block directly before GATE-RESULT, but the gate prints MEMBER, FAILED and VERDICT lines
+between them, so every real receipt would have been refused (found here independently in the same hour, against the
+gate at 58b31a9e). Fixed as G1 above. MAJOR, members the one-run check removes were counted as held by C-GATE; fixed
+by the order above. MINOR, zlib.error and RecursionError escaped as tracebacks (now member errors and refusals) and
+the claim's count format and the bare-PASS wording (fixed above). The test file was withheld from the packet by the
+P01 filter (the director's ruling C); the reader judged the tests from the run 16 receipt and descriptions, and its
+test points are answered in the read record's DISPOSITIONS.txt.
+
+**PR-2 (the launch path).** The F0 class-manifest and input-table builder for the `out-gpu-<m>` layout is
+`../f0-class-verify-20261219/verify_f0_class.py`. verify_guard.py's `--mode f0` gives the scoped verdict, with
+login, sbatch, connect and fetch f0 forms and a fill_verify_pins.py refill (`../verify-arrays-20261211/README.md`,
+"The f0 mode"). The director OK'd the guard edit, and ibu-chi reviewed it (no defects; its four test gaps are
+closed). The login sha and diff go to the director before any run.
+
+**Rows 5-6 (D02, the director's question).** The release class's other 8,323 members are F0 rows 5-6 (A7
+calibration 7,176 and power 1,147; `../f0-20261213/F0-SCOPE.md` row table). F0-SCOPE's ruling (c) (the director,
+2026-12-12): rows 5-6 wait for the route or an allocation. The critical-path ledger gives `pkg:F0 rows 5-6` to eav139,
+"undated:WAITING" (GPU-route debug smoke), then smoke (eav139), fence (cov2d), go (the director), submit and end
+(eav139), verify (ibu-chi) and copy (ens-build), all open. No launch package for rows 5-6 exists, and no gate covers
+them: the gate is rows 1-4 by construction (pool gpu, the 222-member table), and eav139 says whether rows 5-6 get a
+gate receipt is not decided. Search: `git grep -c -i -E "f0r5|f0r6|rows? 5|A7 cal"` over `f0-20261213/launch` and
+`f0-20261213/gates/tables` @ 8346118a: 0 matches; `f0-members.json` rows {1: 120, 2: 20, 3: 2, 4: 80}.

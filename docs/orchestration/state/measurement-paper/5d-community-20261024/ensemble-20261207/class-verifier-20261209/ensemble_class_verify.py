@@ -73,6 +73,7 @@ import os
 import re
 import stat
 import zipfile
+import zlib
 import sys
 from pathlib import Path
 
@@ -721,7 +722,7 @@ def bind_b(root, row, klass, entry, what="the run record", witness=False):
 
 
 MEMBER_ERRORS = (Incomplete, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
-                 zipfile.BadZipFile, EOFError)
+                 zipfile.BadZipFile, EOFError, zlib.error, RecursionError)      # KNOWN_ISSUES 170
 
 
 def verify(a):
@@ -819,22 +820,32 @@ def parse(argv):
     return ap.parse_args(argv)
 
 
+def publish_report(path, text):
+    """The report, exclusively (M6): ``path`` is created with open "x", so an existing report, or one that appeared after
+    main's check, is never replaced. It is written, flushed, fsynced and closed INSIDE the handler, so a write, flush,
+    fsync or close failure unlinks the report this call created and re-raises: no report is left after REFUSED
+    (read 2, Q4; KNOWN_ISSUES 159: the close used to run outside the handler). No os.link and no descriptor open, which
+    verify_guard's audit hook refuses (class_verify_fixfree.py's writer; DIR, 2026-12-18)."""
+    fh = open(path, "x")
+    try:
+        with fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+    except BaseException:
+        os.unlink(path)
+        raise
+
+
 def main(argv=None):
     a = parse(argv)
     try:
         if os.path.lexists(a.report):
             raise Refused(f"{a.report} exists")
         report = verify(a)
-        text = json.dumps(report, indent=1, sort_keys=True) + "\n"
-        with open(a.report, "x") as fh:                        # exclusive; a failure is a refusal (M6)
-            try:
-                fh.write(text)
-                fh.flush()
-            except BaseException:                              # no empty or partial report is left (read 2, Q4)
-                os.unlink(a.report)
-                raise
+        publish_report(a.report, json.dumps(report, indent=1, sort_keys=True) + "\n")   # M6, read 2 Q4, KI 159
     except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError,
-            zipfile.BadZipFile, EOFError) as exc:
+            zipfile.BadZipFile, EOFError, zlib.error, RecursionError) as exc:      # KNOWN_ISSUES 170
         print(f"REFUSED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
     c, r = report["C-COMPLETE"], report["C-REPEAT"]

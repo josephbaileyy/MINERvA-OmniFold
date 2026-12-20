@@ -1,0 +1,25 @@
+Relayed by tier3-design from cov2d's message (2026-12-19 ~02:00Z) and the desk file; not cov2d's own record.
+
+GO: DIR-GO-EW-SUBMIT-FETCH-20261219 (conditional; conditions (1)+(3) met per director 01:33Z; (2) renewal; (4) at check-only).
+
+Desk validity file (hub/nersc-cert-validity.txt) at 01:59:05Z, mtime 2026-12-19 01:58:57.667421214 +0000:
+2026-12-20T01:08Z desk
+(previous content: 2026-12-19T02:35Z desk)
+
+cov2d guard, verbatim:
+WINDOW HELD: token ACK-COV2D-EWSUBMIT-20261219T015958Z lane tier3-design launch_by 2026-12-19T02:59:58Z reserve 'cpu=0 gpu=0.5 pscratch=0.5 cfs=0' fence 8605966a8392a5a2007680616b6a74bdee540ea309cbec32938b133aa591f8a0
+Families: ew_witness.
+
+FENCE_OUT: ~/cov2d-ops/fence-ew-r2/fence-out-ew-r2.3-SUBMIT-bd871069-20261219T015950Z.txt
+  sha256 measured by tier3-design at 02:00:20Z: 8605966a8392a5a2007680616b6a74bdee540ea309cbec32938b133aa591f8a0 (content not read)
+  cov2d: EW r2.3 27dbefee --mode submit at C=origin/main bd8710696ace96b2fb580f85ea9bed5014ed2688, rc 0, RESULT: CLEAR; TRIAL CLEAR, 0 diff lines;
+  connect M for SUBMIT is DEPLOY_M a6f13082; live jobs 0 []; prot 0/0.
+
+Headroom (cov2d): propose 0.5 GiB / 1000 inodes OK; RESERVE row written.
+Basis (tier3-design): job writes W=/pscratch/sd/j/josephrb/e-witness-20261218 (sbatch_e_witness.sh:27) + slurm-%j.out/.err in the stage (:11-12);
+3 npz products <= 188,532 B each; ~55 small files, ~15 dirs; E1 workdir in /dev/shm.
+
+Window lock /home/agent/.cov2d/window.lock at 02:00:20Z: 7 lines, token/lane/launch_by/reserve/families as above.
+
+Check-only 02:00:2xZ rc 0, cert 83261s (>= 6400 s, condition (4)); see check-only-console.txt.
+Connect 02:00:31Z-02:00:48Z rc 0; see console.txt.

@@ -1,0 +1,13 @@
+read: read1 (first full read) of the EW fetch receipt c1154b44 / job 63462610, DIR-GO-EW-SUBMIT-FETCH-20261219
+requester: tier3-design
+account: codex-school (CODEX_HOME=/home/agent/.codex-school)
+model: gpt-6.2-sol (codex.err header: "model: gpt-6.2-sol")
+effort: high (model_reasoning_effort=high; codex.err header: "reasoning effort: high")
+session: 01a28cf5-5c0e-74f1-b7ac-79c8f75293e7
+argv: env CODEX_HOME=/home/agent/.codex-school bash /home/agent/director-tools/hub/outside_read.sh --lane tier3-design <packet> <this record dir> -- /home/agent/.npm-global/bin/codex exec --skip-git-repo-check -C <packet> --sandbox read-only -m gpt-6.2-sol -c model_reasoning_effort=high --output-last-message <log>/last.md "Read prompt.md in your working directory and follow it exactly. Read only files in this directory; modify nothing. Give your full answer in your final message."
+packet: git archive 742a75e044412243429a43a250153a4bbb7fef15 of the fetch receipt dir, EW/e_witness.py, EW/sbatch_e_witness.sh, nd-unfolding/fs4_manifest.py, nd-unfolding/fs4t1_manifest.py, plus prompt.md (requester's text). 49 files; listing = packet-manifest.txt.
+withheld (director-approved 06:1xZ, after a strict-filter dry run refused them; dropped whole, no bytes changed elsewhere):
+  EW/README.md, EW/pins.json, EW/receipts/fetch-20261219T060631Z/window-relayed.txt (protected marker in text);
+  root/e-witness-20261218/argv/{E1_-,fs4_T0B0_B_closure_nuwro,fs4_T0B0_C3_s800008}.argv0 (binary).
+rc: 0 (rc.txt); report: report.txt (the reader's final message, verbatim, 9892 bytes); start 2026-12-19T06:20:19Z
+not committed: codex.err (344,827 B tool echo log) kept at /tmp/claude-1000/s/865803049729/scratchpad/ew-read1-log3/codex.err and in this hub record dir.

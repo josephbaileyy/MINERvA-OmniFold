@@ -173,7 +173,7 @@ st=$(git -C "$W" status --porcelain) || stop "git status"; h=$(git -C "$W" rev-p
 echo "wrapper porcelain=[$st] head=$h"
 [ -z "$st" ] && [ "$h" = "$M" ] || stop "the wrapper is not clean at M"
 cat > "$PW/bound.sha256" <<'SUMS'
-57715d6e14aee8161e1316810a7b7bbcd2ad6ba6e6c5204c9246b8ba773456ba  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
+b174e4a64e6f71f591c50d1aeaf079c2b0803b4a5fc937180e8d638af4c4071c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/class-verifier-20261209/ensemble_class_verify.py
 d71b2f37912aae75d8ea2ca3020d45edd145d6bacdc9155ed98bdadbb33a6107  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy-specs.json
 c3f74c3c4e96fcb743e855a00c4cae07906f0f766c4be1a6837e2bc6453b76f0  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/copy_spec.py
 46fb775d99aaf819a1f6a2135a29b4091eaed585d18b10471bde327154351d90  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/copy-20261209/ensemble_copy.py

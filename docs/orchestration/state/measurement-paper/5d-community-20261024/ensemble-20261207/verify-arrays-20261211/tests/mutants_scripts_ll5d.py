@@ -82,8 +82,8 @@ mut("fetch-ll5d-any", FETCH, '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|
 mut("fetch-ll5d-refused", FETCH, '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*|ll5d-rerun)-[0-9]{8}T[0-9]{6}Z$ ||',
     '[[ $2 =~ ^ensemble-(arraysa-[A-Za-z][A-Za-z0-9_]*)-[0-9]{8}T[0-9]{6}Z$ ||')
 mut("fetch-class-json-dropped", FETCH, ' "$VDIR"/out/ll5d/ll5d-class.json \\', " \\")
-mut("fetch-class-files-dropped", FETCH, '         "$VDIR"/out/ll5d/{toys,null-roles,extras}/{class-verify.json,class-manifest.tsv,class-repeats.tsv}; do',
-    "         ; do")
+mut("fetch-class-files-dropped", FETCH,   # F0 PR-2: the f0 files follow on the next line
+    '         "$VDIR"/out/ll5d/{toys,null-roles,extras}/{class-verify.json,class-manifest.tsv,class-repeats.tsv} \\\n', "")
 
 if __name__ == "__main__":
     sys.exit(base.main())

@@ -48,13 +48,13 @@ One PASS or FAIL line per criterion is printed for each validation attempt: `ms_
 | criterion | what passes |
 |---|---|
 | R-FETCH | The rc file is 0, `s.out` ends `end=… rc=0`, there is no FETCH-ERROR line, and the file parses whole. |
-| R-MANIFEST | Exactly one done marker, SHA256SUMS and run record (one stem), plus the product, `rerun/<a>.json` and `rerun/<a>.manifest`. |
+| R-MANIFEST | Exactly one done marker, SHA256SUMS and run record (one stem), plus the product, `rerun/<UTC>/<a>.json` and `rerun/<UTC>/<a>.manifest`, where `<UTC>` is the stamp of the fetch's one `== RERUN-CHECK <UTC>` header. |
 | R-RUNFILE | The run record's FILE bytes hash to its header digest, and that digest is its MANIFEST row. |
 | R-RUN | `ensemble-run/1`, verdict PASS, reproduction, DEF 135, writer `pvl_unfold`, the role, class `model spread`, complete 1/1 for exactly the product, refused null, writer rc 0. The record's job equals the fetch's main job. |
 | R-ARGV | The writer argv is the 135 table's, with `--out` = PW/main/<a>/<product>. |
 | R-CODE | `code_sha256` is exactly the six files' digests at the checkout. The code guard passed with ONE producer file set, read from exactly the product. |
 | R-PRODUCT | The one side row is the product, at its MANIFEST digest. |
-| R-RERUNFILE | The rerun JSON and manifest FILE sections match their MANIFEST rows. The manifest is exactly `<product>\t<table reference>`. |
+| R-RERUNFILE | The rerun JSON and manifest FILE sections match their MANIFEST rows. The manifest is exactly `<product>\t<table reference>`. The fetch printed `rerun <a> rc=0` exactly once. |
 | C-BIND | A PASS `ensemble-rerun/1` of exactly the product: member set empty; arrays, members and meta equal (meta minus PER_RUN); `ratio_file` path_content PASS at the table's ratio digest; a3 empty. remade = the product's digest. saved = the table reference = the release manifest's digest. The product is in class `model spread`. |
 | C-BIND-CLASS (once) | **DIR-RULING-MS135-CBIND-SCOPE-1218 put this in the verdict.** Every row the committed 135 table lists has a PASS rerun of its product against its table reference. The expected count and the table line of each `"attempt"` are printed (6: lines 4, 80, 156, 232, 308 and 385 at this commit). A row the run did not produce FAILs it. |
 
@@ -91,3 +91,26 @@ One PASS or FAIL line per criterion is printed for each validation attempt: `ms_
 
 `seeds135-read-checklist.md` is tier3's pre-written checklist for the seeds135 read (DIR-RULING-SEEDS135-RUN-1218),
 taken from `../arrays-a-20261210/README.md:40-47`.
+
+## Layout fix (2026-12-19, DIR-RULING-MS135-E08-LAYOUT-1219)
+
+On the first real 135 receipt (`model-spread-b-20261211/receipts/fetch-20261219T233328Z`, commit 87d1e9aa), every
+FAIL was this checker's layout assumption, not a missing binding. The checker expected `rerun/<a>.*`. Since
+4449537dc, the producer (`fetch_ms.sh`) writes a NEW `rerun/<UTC>/` on every fetch, prints `== RERUN-CHECK <UTC>`
+before it, prints `rerun <a> rc=<r>` per attempt, and writes the manifest line `<product>\t<sha256>` with the class
+table's reference digest.
+
+The checker now:
+- reads only the directory the fetch's ONE stamped header names, never the latest one in the MANIFEST. A missing or
+  unstamped header, or two headers, fails;
+- also requires `rerun <a> rc=0`;
+- keeps C-BIND whole: the manifest is the table row's reference, `saved` is the table reference and the release
+  digest, and `remade` is the product's MANIFEST digest.
+
+New tests:
+- the stamped layout PASS; the old flat layout FAIL;
+- a stale earlier directory does not stand in for a missing row file; a later stray directory is not read;
+- an rc 9 line; a missing rc line; a wrong reference sha;
+- on the REAL receipt: PASS, plus three mutants that FAIL (wrong reference sha, wrong remade sha, missing row file).
+
+The new tests fail 12 times against the previous checker. Verdict record: `e08-verdict-20261219.txt`.

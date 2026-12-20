@@ -282,6 +282,13 @@ MUTANTS = [
     m("fnames", F, "the file names written to stdout, into the tar stream", "printf '%s\\n' \"${f[@]}\" >&2",
       "printf '%s\\n' \"${f[@]}\""),
     m("finjob", F, "the fetch runs inside a job", '[ -z "${SLURM_JOB_ID-}" ] || stop 3 "inside a job"', ":"),
+    # the fetch: KI-117 detection (DIR-RULING-T0-FULL-CODE-1219)
+    m("fpartial", F, "a leftover .partial-* file fetched without a STOP", '[ "$np" = 0 ] || {', 'true || {'),
+    m("fpartialfind", F, "a failed find over OUT taken as no partial file",
+      "pl=$(find \"$OUT\" -name '*.partial-*') || stop 3", "pl=$(find \"$OUT\" -name '*.partial-*') || true"),
+    m("fpartialname", F, "only .partial-*.npz names counted (another suffix missed)", "-name '*.partial-*')",
+      "-name '*.partial-*.npz')"),
+    m("fpartialone", F, "the count off by one (a single partial file passes)", "END { print n + 0 }", "END { print n - 1 }"),
     # the generator
     m("gclosure", G, "a closure module left unbound", '"uq_math", "xsec_nd"]', '"uq_math"]'),
     m("gtier3", G, "tier3's ratio-relocation.json left unbound",

@@ -12,9 +12,12 @@ import json
 import os
 import shutil
 import subprocess
+import struct
 import sys
 import tempfile
 import unittest
+import zipfile
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -526,6 +529,48 @@ class MemberFailures(Base):
             rc = v.main(["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
                          sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--report", str(report)])
         self.assertEqual(rc, 2)
+        self.assertFalse(os.path.lexists(report))
+
+    def test_bad_deflate_data_fails_its_member(self):
+        """KNOWN_ISSUES 170: a digest-matching compressed npz whose first deflate block has the reserved type raises
+        zlib.error when an array is read. It fails its member (exit 3, no traceback), as a broken ZIP does."""
+        p = self.out() / "product/lat_E1_b-_j-.npz"
+        with np.load(p, allow_pickle=False) as d:
+            arrays = {k: d[k] for k in d.files}
+        buf = io.BytesIO()
+        np.savez_compressed(buf, **arrays)
+        raw = bytearray(buf.getvalue())
+        for info in zipfile.ZipFile(io.BytesIO(bytes(raw))).infolist():
+            n, e = struct.unpack("<HH", raw[info.header_offset + 26:info.header_offset + 30])
+            raw[info.header_offset + 30 + n + e] = 0x07          # BFINAL 1, BTYPE 11: "invalid block type"
+        with self.assertRaises(zlib.error):
+            with np.load(io.BytesIO(bytes(raw)), allow_pickle=False) as d:
+                d[d.files[0]]
+        self._replace(1, "product", p, bytes(raw))
+        r, rep = self.f.run()
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("error", rep["failed"]["lat_E1_b-_j-.npz"])
+
+    def test_a_deeply_nested_done_marker_fails_its_member(self):
+        """KNOWN_ISSUES 170: json raises RecursionError on a digest-matching marker nested past the recursion limit.
+        It fails its member (exit 3, no traceback)."""
+        self._replace(1, "done", self.out() / data.DONE, b"[" * 100000 + b"]" * 100000)
+        self.failed("RecursionError")
+
+    def test_a_deeply_nested_code_map_is_refused(self):
+        """KNOWN_ISSUES 170: the same at the class level (--expect-code-sha256) is REFUSED, exit 2, no traceback."""
+        code = self.d / "deep-code.json"
+        code.write_text("[" * 100000 + "]" * 100000)
+        report = self.d / "deep.json"
+        err = io.StringIO()
+        with mock.patch.object(v, "ROSTER", self.f.roster), \
+                mock.patch.object(v, "ROSTER_SHA", sha(self.f.roster.read_bytes())), mock.patch("sys.stderr", err):
+            rc = v.main(["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
+                         sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--expect-code-sha256",
+                         str(code), "--report", str(report)])
+        self.assertEqual(rc, 2)
+        self.assertIn("REFUSED: RecursionError", err.getvalue())
         self.assertFalse(os.path.lexists(report))
 
     def test_delta_q2_a_root_given_as_a_symlink_is_refused(self):
@@ -1252,6 +1297,131 @@ class Repeat(Base):
                 v.verify(v.parse(argv))
             with self.assertRaisesRegex(v.Refused, "go together"):
                 v.verify(v.parse(argv[:-2] + ["--expect-repeats-sha256", "a" * 64]))
+
+
+class CloseFails:
+    """A real exclusive handle whose close fails after a complete write (KNOWN_ISSUES 159)."""
+
+    def __init__(self, fh, closed):
+        self.fh, self.closed = fh, closed
+
+    def __enter__(self):
+        return self
+
+    def write(self, text):
+        return self.fh.write(text)
+
+    def flush(self):
+        return self.fh.flush()
+
+    def fileno(self):
+        return self.fh.fileno()
+
+    def __exit__(self, *exc):
+        self.fh.close()
+        self.closed.append(1)
+        raise OSError("close failed")
+
+
+def close_fails(closed):
+    """An ``open`` for a verifier module's globals: only an exclusive ("x") open is wrapped."""
+    def opener(path, mode="r", *a, **kw):
+        fh = io.open(path, mode, *a, **kw)
+        return CloseFails(fh, closed) if "x" in mode else fh
+    return opener
+
+
+def guard_probe(case, module, call):
+    """Run ``<module>.<call>`` over a write, an existing report and a failed write under verify_guard's own audit hook
+    (the guard as COMMITTED at this checkout's HEAD, its OUT_ROOT on a temporary out directory). set new's and the 139
+    classes' verdicts run in process under that hook, which refuses os.link, descriptor paths and process launch
+    outright: a writer it blocks makes every guarded verdict exit 4 (FixFree read 1's first fix; KNOWN_ISSUES 159)."""
+    top = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                         check=True).stdout.strip()
+    rel = HERE.resolve().relative_to(Path(top).resolve()).parent / "verify-arrays-20261211" / "verify_guard.py"
+    guard = subprocess.run(["git", "-C", top, "show", f"HEAD:{rel.as_posix()}"], capture_output=True, check=True).stdout
+    case.assertIn(b'"os.link"', guard)                          # the hook this probe runs does refuse links
+    d = Path(tempfile.mkdtemp(prefix="guard-"))
+    try:
+        gdir, out = d / "guard", d / "vdir" / "out"
+        gdir.mkdir()
+        out.mkdir(parents=True)
+        (gdir / "verify_guard.py").write_bytes(guard)
+        probe = (
+            "import json, os, sys; from pathlib import Path\n"
+            f"sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[4]); import {module} as m\n"
+            "sys.path.insert(0, sys.argv[2]); import verify_guard as g\n"
+            "out = Path(os.path.realpath(sys.argv[3])); g.OUT_ROOT.append(str(out)); sys.addaudithook(g.hook)\n"
+            f"w = m.{call}\n"
+            "res = {}\n"
+            "w(out / 'a.json', '{}\\n')\n"
+            "try:\n    w(out / 'a.json', 'other')\nexcept FileExistsError:\n    res['exists'] = 'refused'\n"
+            "try:\n    w(out / 'b.json', '\\ud800')\nexcept UnicodeEncodeError:\n    res['bad'] = 'refused'\n"
+            "res['blocked'] = list(g.BLOCKED); res['files'] = sorted(os.listdir(out))\n"
+            "res['a'] = (out / 'a.json').read_text(); print(json.dumps(res))\n")
+        p = subprocess.run([sys.executable, "-I", "-B", "-c", probe, str(HERE), str(gdir), str(out),
+                            str(REPO / "nd-unfolding/ensemble")], capture_output=True, text=True, timeout=120)
+        case.assertEqual(p.returncode, 0, p.stderr)
+        case.assertEqual(json.loads(p.stdout),
+                         {"exists": "refused", "bad": "refused", "blocked": [], "files": ["a.json"], "a": "{}\n"})
+    finally:
+        shutil.rmtree(d)
+
+
+class ReportWriter(Base):
+    """KNOWN_ISSUES 159: no report is left after REFUSED, the close included, and an existing report is never
+    replaced; verify_guard admits the writer."""
+
+    def main(self, *patches):
+        self.out_dir = self.d / "reports"
+        self.out_dir.mkdir()
+        self.report = self.out_dir / "report.json"
+        argv = ["--class", self.klass, "--manifest", str(self.f.manifest), "--expect-manifest-sha256",
+                sha(self.f.manifest.read_bytes()), "--root", str(self.f.root), "--report", str(self.report)]
+        with mock.patch.object(v, "ROSTER", self.f.roster), \
+                mock.patch.object(v, "ROSTER_SHA", sha(self.f.roster.read_bytes())), \
+                mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+            for pt in patches:
+                pt.start()
+            try:
+                return v.main(argv)
+            finally:
+                for pt in patches:
+                    pt.stop()
+
+    def test_in_process_main_passes(self):
+        self.assertEqual(self.main(), 0)
+        self.assertEqual(json.loads(self.report.read_text())["C-COMPLETE"]["n_verified"], 3)
+        self.assertEqual(sorted(q.name for q in self.out_dir.iterdir()), ["report.json"])
+
+    def test_a_close_failure_leaves_no_report(self):
+        closed = []
+        self.assertEqual(self.main(mock.patch.object(v, "open", close_fails(closed), create=True)), 2)
+        self.assertEqual(closed, [1])                                # the report's close was reached and failed
+        self.assertEqual(list(self.out_dir.iterdir()), [])
+
+    def test_an_fsync_failure_leaves_no_report(self):
+        seen = []
+
+        def fsync(fd):
+            seen.append(fd)
+            raise OSError("fsync failed")
+        self.assertEqual(self.main(mock.patch.object(v.os, "fsync", fsync)), 2)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(list(self.out_dir.iterdir()), [])
+
+    def test_a_report_appearing_after_the_check_is_never_replaced(self):
+        real = v.verify
+
+        def verify(a):
+            out = real(a)
+            self.report.write_text("other")
+            return out
+        self.assertEqual(self.main(mock.patch.object(v, "verify", verify)), 2)
+        self.assertEqual(self.report.read_text(), "other")
+
+    def test_the_writer_passes_verify_guards_audit_hook(self):
+        guard_probe(self, "ensemble_class_verify", "publish_report")
 
 
 class FrozenRoster(unittest.TestCase):

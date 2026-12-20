@@ -2,8 +2,8 @@
 """Tests of class seeds139, the seeds' DEF 139 production (DIR-RULING-SEEDS135-RUN-1218,
 DIR-RULING-SEEDS135-FETCH-B-1218; local, no NERSC). Run: python3 -B tests/test_seeds139.py
 
-The class has NO committed table: it waits on the committed read-only (re-)fetch of the seeds135 production PW. So,
-as test_setA139.py does for set A, every test here builds the table from a SYNTHETIC seeds production PW (5 main and
+The class's table is COMMITTED (2026-12-19, from the read-only re-fetch of the seeds135 production PW at main
+744d1fd7; class Landed regenerates it). As test_setA139.py does for set A, the other tests build the table from a SYNTHETIC seeds production PW (5 main and
 5 repeat elements of the committed seeds table, 16 members each, and the cited member's three records), put through
 the REAL fetch_arrays_a.sh, whose output is injected where the generator reads the committed fetch. Every other input
 is the REAL repository's history at BASE. Expected values are computed here from committed records:
@@ -669,6 +669,95 @@ class Builder(unittest.TestCase):
             self.assertIn("required for, and only for", str(cm.exception))
 
 
+#: KI-117 (#2371, codex-writer 0005): the ONE commit that changed nd-unfolding/s5n_pseudo.py between the seeds'
+#: producer and main (writer temp names only). A recorded fact, never a pin (DIR-RULING-R44-5F-1219-AMEND-SEEDS139).
+KI117 = "5b7cf6b216b105f6cda0c32fa050bc5f0d05799f"
+
+
+def tracked(commit, base):
+    """the paths tracked at ``commit`` whose basename is ``base`` (fixval_core.fix_code_guard's lookup at a deploy)"""
+    out = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", commit], capture_output=True,
+                         text=True, check=True).stdout.split()
+    return [q for q in out if q.rsplit("/", 1)[-1] == base]
+
+
+class FixFiles(unittest.TestCase):
+    """seeds139's fix record is checked where its members execute it: ens_data_fix.py --reference-free hashes the
+    record's declared files at the PRODUCER checkout (fix_code_guard(..., producer_repo, ...), ens_data_fix.py:338),
+    never at the wrapper's M (DIR-RULING-R44-5F-1219-AMEND-SEEDS139: 47e312ba stays; r4.4.1's 5f hashes PROD)."""
+
+    def setUp(self):
+        need_history(self)
+        self.raw = (PKG_DIR / "fix-files-ki113.json").read_bytes()
+        self.files = json.loads(self.raw)["files"]
+
+    def test_the_record_is_the_classs_pin(self):
+        self.assertEqual((f"{REL}/fix-files-ki113.json", hashlib.sha256(self.raw).hexdigest()), ra.SA139_FIX)
+        self.assertEqual(sorted(self.files), ["fd_xcov.py", "s5c_pseudo.py", "s5c_unfold.py", "s5n_pseudo.py"])
+
+    def test_every_declared_file_is_tracked_once_at_the_producer_at_its_digest(self):
+        for base, want in sorted(self.files.items()):
+            with self.subTest(base=base):
+                [path] = tracked(PROD, base)
+                self.assertEqual(sha(show(path, PROD)), want)
+
+    def test_the_wrappers_s5n_pseudo_differs_from_the_producers_only_by_ki117(self):
+        full = subprocess.run(["git", "-C", str(REPO), "rev-parse", f"{KI117}^{{commit}}"], capture_output=True,
+                              text=True, check=True).stdout.strip()
+        log = subprocess.run(["git", "-C", str(REPO), "log", "--format=%H", f"{PROD}..{full}", "--",
+                              "nd-unfolding/s5n_pseudo.py"], capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(log, [full])
+        self.assertEqual(sha(show("nd-unfolding/s5n_pseudo.py", f"{full}^")), self.files["s5n_pseudo.py"])
+        self.assertNotEqual(sha(show("nd-unfolding/s5n_pseudo.py", full)), self.files["s5n_pseudo.py"])
+        for base in ("fd_xcov.py", "s5c_pseudo.py", "s5c_unfold.py"):
+            with self.subTest(base=base):
+                self.assertEqual(sha(show(f"nd-unfolding/{base}", full)), self.files[base])
+
+    def test_each_member_runs_the_fix_head_against_the_producer_checkout(self):
+        head = ra.fixval_free_head({"fix": {"path": ra.SA139_FIX[0], "sha256": ra.SA139_FIX[1]}})
+        self.assertEqual(head[:6], [f"{{W}}/{ra.FIXVAL}", "--reference-free", "--fix-files",
+                                    f"{{W}}/{ra.SA139_FIX[0]}", "--expect-fix-files-sha256", ra.SA139_FIX[1]])
+        src = (REPO / "nd-unfolding/ensemble/fixval/ens_data_fix.py").read_text()
+        self.assertEqual(src.count("fv.fix_code_guard([ref_path], self.a.producer_repo, self.fix)"), 1)
+        self.assertIn("--producer-repo", ra.SD139_TABLE_STEP["cmd"])
+
+
+class Landed(unittest.TestCase):
+    """The COMMITTED table (2026-12-19): the generator at the table's own commit (main 744d1fd7 plus the committed
+    seeds135 re-fetch) regenerates every file byte for byte, and its validation is that re-fetch at the director's
+    STOP digest (DIR-GO-SEEDS135-REFETCH-20261219: the done marker must be ff39c276..., as 2d4070f8 lists it)."""
+
+    def setUp(self):
+        self.table = json.loads((PKG_DIR / "tables" / f"arrays-a-{CLS}.json").read_bytes())
+        if not has_commit(self.table["commit"]):
+            self.skipTest(f"{REPO} lacks the table's commit {self.table['commit']}")
+
+    def test_the_validation_is_the_committed_refetch_of_the_seeds135_pw(self):
+        [v] = self.table["validations"].values()
+        self.assertEqual(v["fetch"], f"{mt.ENS}/arrays-a-run-20261211/fetch-20261219T185937Z/s.out")
+        self.assertEqual(sha(show(v["fetch"], self.table["commit"])), v["fetch_sha256"])
+        self.assertEqual(v["done"], "/pscratch/sd/j/josephrb/ensemble-arraysa-seeds-20261219T135543Z/main/task-0/"
+                                    "S1seed45_b1_j101/ensemble_data.done")
+        self.assertEqual(v["sha256"], "ff39c276239f6ed66a4961419186ae9a423562a8c0e5f147b884dc55ed863406")
+        self.assertEqual(self.table["producer_commit"], PROD)
+        self.assertEqual((self.table["fix"]["path"], self.table["fix"]["sha256"]), ra.SA139_FIX)
+
+    def test_the_table_regenerates_byte_for_byte(self):
+        [v] = self.table["validations"].values()
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "tables"
+            r = subprocess.run([sys.executable, "-I", "-B", str(PKG_DIR / "make_arrays_a_tables.py"), "--class", CLS,
+                                "--repo", str(REPO), "--commit", self.table["commit"], "--producer", PROD,
+                                "--out", str(out), "--validation-fetch", v["fetch"]], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            made = sorted(q.relative_to(out).as_posix() for q in out.rglob("*") if q.is_file())
+            self.assertEqual(made, sorted([f"arrays-a-{CLS}.json", "rosters/seeds-139.tsv",
+                                           *(f"attempts-seeds139/{n}/argv.json" for n in NAMES)]))
+            for rel in made:
+                with self.subTest(rel=rel):
+                    self.assertEqual((out / rel).read_bytes(), (PKG_DIR / "tables" / rel).read_bytes())
+
+
 class Driver(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -702,7 +791,7 @@ class Driver(unittest.TestCase):
         self.assertEqual(ra.CLASSES[CLS], {"n_members": 80, "writer": "s5p_numerics", "roster_class": "C_seed",
                                            "definition": "139", "job_tag": "s39", "validations": ("seeds",),
                                            "fixval_free": True})
-        self.assertIn(CLS, ra.PENDING_TABLES)
+        self.assertNotIn(CLS, ra.PENDING_TABLES)       # LANDED 2026-12-19 from the seeds135 re-fetch at 744d1fd7
         names = ra.job_names(CLS)
         self.assertEqual(set(names.values()), {"ensarradbg_s39", "ensarra_first_s39", "ensarra_main_s39", "ensarra_rep_s39"})
         others = {n for c in ra.CLASSES if c != CLS for n in ra.job_names(c).values()}
