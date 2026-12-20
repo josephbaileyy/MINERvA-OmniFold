@@ -46,10 +46,25 @@ s5p_numerics and s5p_universe (R1).
 | `smoke-p` | P | period | debug, 0:30 | `ensemble-final-smoke-p-20261211` | — |
 | `p-only` | P | period | regular, 1:00 | `ensemble-final-ponly-20261211` | `smoke-p PASS M=<M>` |
 | `submit-p` | m5–m7g and P | final-members + period | regular, 1:00 | `ensemble-final-p-20261211` | both lines |
+| `smoke-r` | m5, m6, m7 (1 wave) | reval-members + carrier | debug, 0:30 | `ensemble-final-smoke-reval-20261220` | — |
+| `submit-r` | m5, m6, m7 | reval-members + carrier | regular, 1:00 | `ensemble-final-reval-20261220` | `smoke-r PASS M=<M>` |
 
 - Job prefixes are `enspilotf*`, so pilot-c's squeue gate, which refuses any queued `enspilot*` job, covers them.
 - The P stage receipt is committed (below), so every mode has its tables. Without a committed receipt the P modes'
   tables are empty strings and they STOP at login (`Separable.test_p_modes_stop_without_a_receipt`).
+
+**The re-validation modes, `smoke-r` and `submit-r` (ibu-chi, DIR-RULING-F0-SAMECODE-REF-1220 (i), 2026-12-20).**
+- **Why.** C-SAMECODE per writer needs each F0 writer's PASSING 135 validation at the code the F0 members ran
+  (ENSEMBLE-DECLARATION.md :153: "Any other sha is refused"). This pilot's m5, m6 and m7 recorded
+  ens_capture.py `fde4651f…`, but F0's 222 members ran `5bd80211…`, the LL5D re-smoke 3 O_NOATIME fix
+  (`BOUND_MOVED`, below). The director ruled there is no substitution: re-validate.
+- **What.** m5 (s5p_nullexp), m6 (s5n_pseudo) and m7 (pvl_unfold), final-members.json's rows unchanged, in
+  `tables/reval-members.json`, with the carrier. The PWs are fresh, and `submit-r` needs `smoke-r PASS` at the same M.
+- **Code.** Launched at an M whose eight code-set files equal F0's. At main 84e664d7 they are byte-identical to
+  7ceea281, F0 R2's C: ens_capture 5bd80211, ensemble_common 6ea6b9fe, ensemble_data cbf4d99c, ess_capture 4755681f,
+  evw5d f6f5bbb5, ens_s5p_nullexp c18af2de, ens_s5n_pseudo 313e8dcd, ens_pvl_unfold 4acaf5d7.
+- **Then.** The three PASS run records give `f0-class-verify-20261219/samecode-validation.json` (writer -> code
+  set) and its pin, and F0 R3 runs on a new GO. The GO, token and cov2d window for each run come first.
 
 **Use `p-only` if `submit` has already passed** (the director), not `submit-p`, which would rerun m5–m7g: the login
 refuses `submit-p` once `submit`'s PW exists.

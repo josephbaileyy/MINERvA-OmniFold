@@ -18,7 +18,9 @@ case "$2" in
   p-only) PW=/pscratch/sd/j/josephrb/ensemble-final-ponly-20261211 ;;
   smoke) PW=/pscratch/sd/j/josephrb/ensemble-final-smoke-20261211 ;;
   smoke-p) PW=/pscratch/sd/j/josephrb/ensemble-final-smoke-p-20261211 ;;
-  *) echo "STOP the kind must be one of submit|submit-p|p-only|smoke|smoke-p"; exit 2 ;;
+  submit-r) PW=/pscratch/sd/j/josephrb/ensemble-final-reval-20261220 ;;
+  smoke-r) PW=/pscratch/sd/j/josephrb/ensemble-final-smoke-reval-20261220 ;;
+  *) echo "STOP the kind must be one of submit|submit-p|p-only|smoke|smoke-p|submit-r|smoke-r"; exit 2 ;;
 esac
 [ -d "$PW" ] && [ ! -L "$PW" ] || { echo "STOP no $PW, or it is a symbolic link"; exit 2; }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"

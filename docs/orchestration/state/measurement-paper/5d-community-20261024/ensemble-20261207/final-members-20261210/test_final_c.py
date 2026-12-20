@@ -137,11 +137,31 @@ class Generator(unittest.TestCase):
         self.assertEqual(r["p-only"], ("mP",))
         self.assertEqual(r["smoke"], ("m5", "m6", "m7g"))
         self.assertEqual(r["smoke-p"], ("mP",))
+        self.assertEqual(r["submit-r"], ("m5", "m6", "m7"))       # DIR-RULING-F0-SAMECODE-REF-1220: one per F0 writer
+        self.assertEqual(r["smoke-r"], ("m5", "m6", "m7"))
         self.assertEqual({m: (v[4], v[5], v[6]) for m, v in mf.MODES.items()},
-                         {**{m: ("regular", "2.0", "01:00:00") for m in ("submit", "submit-p", "p-only")},
-                          **{m: ("debug", "1.0", "00:30:00") for m in ("smoke", "smoke-p")}})
+                         {**{m: ("regular", "2.0", "01:00:00") for m in ("submit", "submit-p", "p-only", "submit-r")},
+                          **{m: ("debug", "1.0", "00:30:00") for m in ("smoke", "smoke-p", "smoke-r")}})
         self.assertEqual({m: v[7] for m, v in mf.MODES.items() if v[7]},
-                         {"submit": ("smoke",), "submit-p": ("smoke", "smoke-p"), "p-only": ("smoke-p",)})
+                         {"submit": ("smoke",), "submit-p": ("smoke", "smoke-p"), "p-only": ("smoke-p",),
+                          "submit-r": ("smoke-r",)})
+
+    def test_the_revalidation_modes_are_new_and_take_the_reval_table(self):
+        """the re-validation PWs are fresh (the final pilot's own PWs are never reused) and their table is final-members'
+        m5, m6 and m7 rows byte for byte, apart from the note"""
+        self.assertEqual({mf.MODES[m][1] for m in ("submit-r", "smoke-r")},
+                         {"ensemble-final-reval-20261220", "ensemble-final-smoke-reval-20261220"})
+        fm, rv = json.loads(mf.FINAL.read_text()), json.loads(mf.REVAL.read_text())
+        self.assertEqual(rv["attempts"], [a for a in fm["attempts"] if a["attempt"] in ("m5", "m6", "m7")])
+        self.assertEqual({k: x for k, x in rv.items() if k not in ("attempts", "note")},
+                         {k: x for k, x in fm.items() if k not in ("attempts", "note")})
+        login = mf.LOGIN.read_text()
+        for mode in ("submit-r", "smoke-r"):
+            specs = [f"{REPO / x.split(':')[0]}:{x.split(':')[1]}" for x in tables_of(login, mf.MODES[mode][3])]
+            attempts, tables, table, fence = rp.load_tables(specs, list(mf.MODES[mode][2]))
+            self.assertEqual(sorted(a["attempt"] for a in attempts), ["m5", "m6", "m7"])
+            self.assertEqual({a["wave"] for a in attempts}, {2})
+            self.assertEqual(table["path"], "table/of_inputs_5d.table.npz")
 
 
 class Separable(unittest.TestCase):
@@ -149,7 +169,7 @@ class Separable(unittest.TestCase):
 
     def test_submit_and_smoke_load_without_p(self):
         login = mf.LOGIN.read_text()
-        for mode in ("submit", "smoke"):
+        for mode in ("submit", "smoke", "submit-r", "smoke-r"):
             specs = [f"{REPO / s.split(':')[0]}:{s.split(':')[1]}" for s in tables_of(login, mf.MODES[mode][3])]
             attempts, tables, table, fence = rp.load_tables(specs, list(mf.MODES[mode][2]))
             self.assertEqual(sorted(a["attempt"] for a in attempts), sorted(mf.MODES[mode][2]))
@@ -619,6 +639,9 @@ class SmokeGate(unittest.TestCase):
         self.assertEqual(self.gate("submit", *self.ok(["smoke-p"]))[0], 8)
         self.assertEqual(self.gate("p-only", *self.ok(["smoke-p"]))[0], 0)
         self.assertEqual(self.gate("p-only", *self.ok(["smoke"]))[0], 8)
+        self.assertEqual(self.gate("submit-r", *self.ok(["smoke-r"]))[0], 0)    # the re-validation's own smoke
+        self.assertEqual(self.gate("submit-r", *self.ok(["smoke"]))[0], 8)      # the final pilot's smoke is not it
+        self.assertEqual(self.gate("submit", *self.ok(["smoke-r"]))[0], 8)
         self.assertEqual(self.gate("submit-p", *self.ok(["smoke"]))[0], 8)
         self.assertEqual(self.gate("submit-p", *self.ok(["smoke", "smoke-p"]))[0], 0)
 

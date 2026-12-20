@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 GEN, TEST = HERE / "make_final_c.py", HERE / "test_final_c.py"
-EXPECTED_TESTS = 94
+EXPECTED_TESTS = 95
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 SC = "check_smoke_receipt_f.py"
@@ -39,6 +39,12 @@ MUTATIONS = [
     ("submit-p needs only the smoke", "gen",
      '"2.0", "01:00:00", ("smoke", "smoke-p")),', '"2.0", "01:00:00", ("smoke",)),',
      "SmokeGate.test_each_submit_needs_its_smokes"),
+    ("submit-r needs no smoke-r (DIR-RULING-F0-SAMECODE-REF-1220)", "gen",
+     '"01:00:00", ("smoke-r",)),', '"01:00:00", ()),', "Generator.test_rosters_are_the_directors"),
+    ("the re-validation takes m7g for m7", "gen", 'REVAL_ROSTER = ("m5", "m6", "m7")', 'REVAL_ROSTER = ("m5", "m6", "m7g")',
+     "Generator.test_the_revalidation_modes_are_new_and_take_the_reval_table"),
+    ("the re-validation reuses the final pilot's PW", "gen", '"ensemble-final-reval-20261220"', '"ensemble-final-20261211"',
+     "Generator.test_work_dirs_and_prefixes_are_fresh_and_distinct"),
     ("p-only needs no smoke", "gen", '"2.0", "01:00:00", ("smoke-p",)),', '"2.0", "01:00:00", ()),',
      "SmokeGate.test_each_submit_needs_its_smokes"),
     # the director's ruling on read 1 (2), and delta read 2 (1): the pinned receipt checker binds each verdict to its job
