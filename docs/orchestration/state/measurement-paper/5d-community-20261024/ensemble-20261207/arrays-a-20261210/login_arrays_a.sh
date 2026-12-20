@@ -179,6 +179,11 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/release-finegri
 docs/orchestration/state/measurement-paper/5d-community-20261024/s1/readout/s1_assembly
 docs/orchestration/state/measurement-paper/phase1/mp1/s1-receipts/verify
 docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-20261213-ub
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-ua-20261206
+docs/orchestration/state/v2-20261130/eavail139/binding-u1/receipts/fetch-uc-20261209
+docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/pilot2-fetch-20261210T161657Z
+docs/orchestration/state/v2-20261130/eavail139/binding2/receipts/prod-fetchend-20261210T235317Z
 nd-unfolding
 CONE
 cat > "$PW/cone-producer.txt" <<'CONE'
@@ -202,7 +207,7 @@ cat > "$PW/bound.sha256" <<'SUMS'
 cebde3d1597352fda6260196ea5bfc85c67625b80ed80fb0f8079a712ef5240e  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/cap_arrays_a.py
 d9a99f7cee9caf5492a6aee40759548885f034080040127170dac2a2e222e013  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/check_packing_arrays_a.py
 b9cec5bf03c42e075b165dd8eee9c9374fc506279609014258de0c8cc0f1365c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-producer.txt
-63066dcc591fe67f7390c1b351b91f8b881a7e07981991bec7153dce90a7e691  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-wrapper.txt
+be326cdcc74e4c4a9d6b5df90a937ed4dda8b62faff7d26ca18d66d5a64d8ce9  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/deploy-cone-wrapper.txt
 47e312ba96c823f95c4269f7f9d2031686496b73c9964d4b2422301b06044e98  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/fix-files-ki113.json
 a78ab6a16dcb8b5599fb0596cbb90aa177487a670a7ddcf5f75a86bdd95fa01c  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/make_arrays_a_tables.py
 4ba7af75acb0e68b55c8895d36e60f2482e7fc9a6d0b687a6bbc1e4520c438bc  docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/arrays-a-20261210/plan.json

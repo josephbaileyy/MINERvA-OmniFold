@@ -14,6 +14,7 @@ Families (the director's four, and two more):
   enum-root   an enumeration call the review has not seen, or rooted outside its cone   (T2)
   gate        the git version gate admits 2.35                         (spans)
   cap         the inode cap no longer the reviewed one                 (budget)
+  t1-walk     required() stops walking a table's input manifest (u39 R3)  (T1)
 """
 from __future__ import annotations
 
@@ -38,6 +39,10 @@ MUTANTS = [
     ("cone-wrapper-drop-fence", "cone-drop", f"{A}/deploy-cone-wrapper.txt",
      "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/rpd-reco/p0e1-20261126\n", "", 1, True),
     ("cone-producer-drop-2d", "cone-drop", f"{A}/deploy-cone-producer.txt", "2d-unfolding\n", "", 1, True),
+    ("cone-wrapper-drop-b1-receipts", "cone-drop", f"{A}/deploy-cone-wrapper.txt",
+     "docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203\n", "", 1, True),
+    ("t1-manifest-walk-dropped", "t1-walk", f"{PKG}/sparse_deploy.py",
+     '            man = (t.get("input_manifest") or {}).get("path")\n', '            man = None\n', 1, False),
     ("sparse-idx-verify", "sparse-idx", f"{V}/login_verify.sh", "--no-sparse-index", "--sparse-index", 1, True),
     ("sparse-idx-arrays-wrapper", "sparse-idx", f"{A}/login_arrays_a.sh",
      'sparse-checkout set --cone --no-sparse-index --stdin < "$PW/cone-wrapper.txt"',
