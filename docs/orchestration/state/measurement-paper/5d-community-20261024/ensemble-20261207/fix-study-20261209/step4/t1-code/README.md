@@ -227,6 +227,11 @@ for the readout. The parent stays `b5db39b9`. Per DIR-RULING-T1-PATH-1220, this 
   Both pairs are literals, not GO arguments, so a run job refuses any other QOS or TimeLimit at readback.
   - The QOS case line is unchanged. A run job accepts `regular`, `regular_*` and `gpu_regular`. prep and the
     readout accept `debug`, `debug_*` and `gpu_debug`, as before.
+  - **Known limit (the binding read, infra-247):** the inherited QOS case (`sbatch_fs4_t1.sh:82`) lets a run job
+    accept a CPU readback such as Perlmutter's `regular_1`, as well as `gpu_regular`. So the job alone does not bind
+    a run job to GPU nodes. That binding rests on the fleet login's exact readback check (QOS `^gpu_regular$`,
+    Features `gpu` (`&a100`), Account `m3246_g`; fs4-readout's `login_t1.sh:233`, as the read cites it).
+    Narrowing the case line is outside row 47, and it is not done here.
   - The docs rows' header text changes on two lines (`sbatch_fs4_t1.sh:12,24`).
   - No row is added or re-keyed, and no class is added. No T0-fix line is touched. 71 rows.
 - **The header stays** `#SBATCH --qos=debug`, `--time=00:30:00`. A run job's sbatch line overrides both (the
@@ -257,8 +262,13 @@ for the readout. The parent stays `b5db39b9`. Per DIR-RULING-T1-PATH-1220, this 
   - So 0.3 would not stop a slow row either, but it understates what a node spends. 0.6 states it.
   - The bash check `fits()` needs CAP_NODE × 3600 ≤ 2700 − SECONDS − 300, so 0.6 leaves 240 s for the job's own
     pre-T0 time. T0 FULL measured 43 s from job start to first lane.
-  - The plan therefore passes run 0–2 = 4.8, run 3 = 1.2 and the fallback = 1.8. The readout keeps 0.3, and prep
-    keeps 2.4 (debug 0:30, at most 1500 s).
+  - The plan therefore passes run 0–2 = 4.8, run 3 = 1.2 and the fallback = 1.8. prep keeps 2.4 (debug 0:30, at most
+    1500 s).
+  - **The readout's cap is 0.1** (limitation-resolver's ruling 6 on the binding read's MEDIUM). At 0.3 on one node,
+    `fits()` leaves SECONDS ≤ 1800 − 600 − 1080 = 120 s. That pre-T0 time covers sha256sum -c of every product, the
+    ledger (a lagging run 3 sacct, up to about 110 s), env and imports. Exceeding it would STOP the readout with no
+    READOUT. At 0.1 the slack is 840 s. The readout has no gate, so the cap only enters `fits()`. Its bound is the
+    same 0:30. The tests still run the readout at 0.3, so they show that 0.3 fits locally and 0.35 refuses.
 - **Price.** The charge guard bounds each run job by its nodes × 0:45, which is 6.0 node-h at 8 nodes, 1.5 at 2
   and 2.25 for the fallback. The TimeLimit-bound sum and the expected charge are the erratum's
   "Price and wall clock" section (24.0 bound, about 12 expected). The price section below is E5's, at 0:30.
@@ -306,7 +316,7 @@ the compute-director.
 
 CAP_LEFT per job (the gate's cap, CAP_LEFT/n per node, must fit the TimeLimit less the time spent and the reserve):
 prep 0.3 per node (2.4 at 8 nodes); run jobs 0.6 per node since erratum 6 (4.8 at 8 nodes, 1.2 at 2, 1.8 at 3; within
-2700 − 300 s); readout 0.3 (reserve 600 s).
+2700 − 300 s); readout 0.1 (reserve 600 s; 0.3 before LR's ruling 6, erratum 6 section).
 
 ## The interface frozen with fs4-readout (W-T1e)
 
@@ -344,12 +354,12 @@ scancel and STOP to the compute-director. The job itself also refuses a node cou
 | job | sbatch options (after the QOS and TimeLimit above: debug 0:30 for prep and the readouts, regular 0:45 for the run jobs) | arguments after `sbatch_fs4_t1.sh` | readback |
 |---|---|---|---|
 | prep | `--nodes=8 --job-name=fs4t1_prep` | `prep "$D" "$M" "$ROOT" 2.4 "$STEP"` | NumNodes 8 |
-| run 0 | `--nodes=8 --job-name=fs4t1_run0 --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 4.8 "$STEP" 0` | NumNodes 8, Dependency afterok:<prep>, QOS gpu_regular, TimeLimit 00:45:00 |
-| run K = 1, 2 | `--nodes=8 --job-name=fs4t1_run<K> --dependency=afterok:<run K−1>` | `run "$D" "$M" "$ROOT" 4.8 "$STEP" K` | NumNodes 8, Dependency afterok:<run K−1>, QOS gpu_regular, TimeLimit 00:45:00 |
-| run 3 | `--nodes=2 --job-name=fs4t1_run3 --dependency=afterok:<run2>` | `run "$D" "$M" "$ROOT" 1.2 "$STEP" 3` | NumNodes 2, Dependency afterok:<run2>, QOS gpu_regular, TimeLimit 00:45:00 |
-| readout main | `--nodes=1 --job-name=fs4t1_readout_main --dependency=afterok:<run3>` | `readout "$D" "$M" "$ROOT" 0.3 "$STEP" main "$T0OUT" <T0 manifest sha256> <T0 readout sha256>` | NumNodes 1, Dependency afterok:<run3> |
-| run fallback | `--nodes=3 --job-name=fs4t1_runfallback` (a later GO, after the main readout is read) | `run "$D" "$M" "$ROOT" 1.8 "$STEP" fallback` | NumNodes 3, QOS gpu_regular, TimeLimit 00:45:00 |
-| readout fallback | `--nodes=1 --job-name=fs4t1_readout_fallback --dependency=afterok:<runfallback>` | `readout "$D" "$M" "$ROOT" 0.3 "$STEP" fallback ...` | NumNodes 1, Dependency afterok:<runfallback> |
+| run 0 | `--nodes=8 --job-name=fs4t1_run_0 --dependency=afterok:<prep>` | `run "$D" "$M" "$ROOT" 4.8 "$STEP" 0` | NumNodes 8, Dependency afterok:<prep>, QOS gpu_regular, TimeLimit 00:45:00 |
+| run K = 1, 2 | `--nodes=8 --job-name=fs4t1_run_<K> --dependency=afterok:<run K−1>` | `run "$D" "$M" "$ROOT" 4.8 "$STEP" K` | NumNodes 8, Dependency afterok:<run K−1>, QOS gpu_regular, TimeLimit 00:45:00 |
+| run 3 | `--nodes=2 --job-name=fs4t1_run_3 --dependency=afterok:<run_2>` | `run "$D" "$M" "$ROOT" 1.2 "$STEP" 3` | NumNodes 2, Dependency afterok:<run_2>, QOS gpu_regular, TimeLimit 00:45:00 |
+| readout main | `--nodes=1 --job-name=fs4t1_readout_main --dependency=afterok:<run_3>` | `readout "$D" "$M" "$ROOT" 0.1 "$STEP" main "$T0OUT" <T0 manifest sha256> <T0 readout sha256>` | NumNodes 1, Dependency afterok:<run_3> |
+| run fallback | `--nodes=3 --job-name=fs4t1_run_fallback` (a later GO, after the main readout is read) | `run "$D" "$M" "$ROOT" 1.8 "$STEP" fallback` | NumNodes 3, QOS gpu_regular, TimeLimit 00:45:00 |
+| readout fallback | `--nodes=1 --job-name=fs4t1_readout_fallback --dependency=afterok:<run_fallback>` | `readout "$D" "$M" "$ROOT" 0.1 "$STEP" fallback ...` | NumNodes 1, Dependency afterok:<run_fallback> |
 
 `$STEP` is the one STEP_LEFT for the root, measured before prep is submitted. The guard subtracts every job in the
 root's ledger itself, so the same value goes to every job, the fallback's included. A re-measured value would count
@@ -359,7 +369,8 @@ only after runs 0–2 have succeeded.
 
 **debug's limits** (spec §6: 2 running, 5 submitted per user). Written for E5, when all 6 jobs were debug. Since
 erratum 6, only prep and the readouts are debug, and the run jobs are regular. This README does not state regular's
-per-user limits. The serial order below still holds.
+per-user limits. At most 2 debug jobs of the chain are queued at once (prep and readout_main). The fallback
+readout comes later, under its own GO. The serial order below still holds.
 - It submits prep and run jobs 0–3 (5 jobs), each afterok on the one before.
 - It submits the readout main (afterok on run 3) once prep has ended, when 4 are queued.
 - The serial order runs one job at a time, within the 2-running limit.
