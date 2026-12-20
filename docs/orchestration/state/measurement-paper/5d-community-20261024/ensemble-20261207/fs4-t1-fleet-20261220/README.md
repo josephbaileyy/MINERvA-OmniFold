@@ -17,7 +17,7 @@ mutant run at the new head. No GO may name this package before that edit.
 |---|---|
 | `connect_fs4_t1.sh` | the launcher (P-form, rendered for the fleet). It runs every gate locally, then makes one ssh step |
 | `login_t1.sh` | sent as the launcher's verified snapshot: `bash -s <mode> <M> [<STEP_LEFT>]` on a NERSC login node |
-| `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback <id>,<id>,...` (the set's submitted ids, in chain order). It writes a tar to stdout and nothing else |
+| `fetch_t1.sh` | sent as the launcher's verified snapshot: `bash -s main\|fallback <id>,<id>,... <since>` (the set's submitted ids, in chain order, and the submit receipt's utc.txt start). It writes a tar to stdout and nothing else |
 | `make_t1_fleet.py` | fills the login's SUMS block from the blobs at DEPLOY_M, its T0M_SHA/T0R_SHA from T0 FULL's committed fetch receipt, then SL_SHA/SF_SHA, then renders the power predicate + portability block. `--check` exits 1 on drift |
 | `test_t1_fleet.py` | 109 tests (Generator 8, Bound 4, Launcher 34, Login 45, Fetch 18). Login and Fetch are Linux-only, so on the fleet nothing skips |
 | `mutants_t1_fleet.py` | the mutant runner: 203 mutants (connect 55, login 115, fetch 27, generator 6), a sparse shared clone of a committed head, baseline and skip census, cleanup in a finally |
@@ -106,13 +106,24 @@ STEP_LEFT.
 ## Fetch
 
 `fetch_t1.sh` takes the set's submitted job ids in chain order (main 6, fallback 2), copied from the submit receipt's
-`SUBMITTED JobId=` lines into the fetch GO line. The launcher checks their count and order. The fetch checks that
-each one is a single ended record named after its family at that place, with the readout last. It then checks every
+`SUBMITTED JobId=` lines into the fetch GO line, plus `<since>`, that receipt's `utc.txt` start. The launcher checks
+the ids' count and order and the form of since. The fetch checks that each id is a single ended record named after
+its family at that place, with the readout last. Each id's sacct Submit, read with `TZ=UTC SLURM_TIME_FORMAT=standard`,
+must fall within [since, since + 1800 s], the submit connect's wall. LR's condition (2026-12-20): a hand-copied list
+must map one to one onto the set. A duplicate or swapped id fails the order check; a missing or extra id fails the
+count; an id at the wrong place fails the name check; an id from an older chain (T0, or an earlier attempt) fails the
+Submit window. If sacct ignored TZ, it would print Pacific times 8 h before since, which is refused, not accepted.
+Tests: `Fetch.test_the_ids_map_one_to_one_onto_the_set`, `test_an_id_from_an_older_chain_is_refused`,
+`test_usage_of_since`. Mutants: fidsdup, fidsorder, fidsn, fjobname, fsincelo, fsincehi, fsubre, ftz, ftimefmt,
+fsincere, csincere. It then checks every
 `charge/<id>` (each job that starts records itself there before any refusal): each must be a single ended record
 whose name is in the set's families, and a ledger job from this set's own chain must be one of the given ids. The
 readout does not have to be in the ledger. A job Slurm cancels before it starts (--kill-on-invalid-dep,
 DependencyNeverSatisfied) never writes its entry, so in a stopped chain the ledger holds only the jobs up to the
-failed one (infra-247's delta read, 2026-12-20). Then come a listing and the KI-117 partial check (any
+failed one (infra-247's delta read, 2026-12-20). **Known limit (infra-247's second delta read):** a chain in which
+no job ever started (prep cancelled while pending, or the whole chain cancelled before prep ran) has no ledger, and
+the fetch STOPs 3 at "the charge ledger has no plain entry". Nothing ran and nothing was charged; sacct of the ids
+alone answers it, under the cov2d status route. Then come a listing and the KI-117 partial check (any
 `*.partial-*` under ROOT STOPs with exit 4 and nothing is tarred). The tar holds a fixed list: each log's DONE, STOP,
 FAILED, READOUT, SHA256SUMS, env.log, readout.log, members.log and node-*/{STOP,STEP,*.start,*.end}; members.json,
 rows.json, `read/products-<set>.tsv`, `read/fs4t1-{manifest,readout}-<set>.json`, `charge/*` and every

@@ -49,6 +49,9 @@ _mk.loader.exec_module(mk)
 CONNECT, LOGIN, FETCH = HERE / "connect_fs4_t1.sh", HERE / "login_t1.sh", HERE / "fetch_t1.sh"
 #: a fetch GO's ids: the set's SUBMITTED JobId= values in chain order (main 6, fallback 2; infra-247 2026-12-20)
 FETCH_IDS = {"main": "4241,4242,4243,4244,4245,4246", "fallback": "4250,4251"}
+#: and its <since>: the submit receipt's utc.txt start; every given id's sacct Submit must lie in [since, since + 1800 s]
+FETCH_SINCE = "2026-12-20T10:00:00Z"
+SUBMIT_AT = "2026-12-20T10:00:05"
 LINUX = sys.platform.startswith("linux")
 NBOUND = len(mk.BOUND)
 #: t1-go.txt's fixed lines (connect_fs4_t1.sh GRE; LR's ruling 1, 2026-12-20)
@@ -324,7 +327,7 @@ class Launcher(unittest.TestCase):
         return out
 
     def mode_args(self, mode, check=True):
-        a = ["fetch", mode.split()[1], FETCH_IDS[mode.split()[1]]] if mode.startswith("fetch") else [mode, self.m]
+        a = ["fetch", mode.split()[1], FETCH_IDS[mode.split()[1]], FETCH_SINCE] if mode.startswith("fetch") else [mode, self.m]
         return [token(mode), *a] + (["--check-only"] if check else [])
 
     # --- usage, token family, self sha
@@ -335,13 +338,19 @@ class Launcher(unittest.TestCase):
                      [token("submit"), "submit", self.m, STEP], [token("fetch main"), "fetch", "main"],
                      [token("fetch main"), "fetch", "smoke", "1"], [token("fetch main"), "fetch", "full", "1"],
                      [token("fetch main"), "fetch", "main", "0123"], [token("fetch main"), "fetch", "main", "12x"],
-                     [token("fetch main"), "fetch", "main", "4246"], [token("fetch main"), "fetch", "main", "4241,4242"],
-                     [token("fetch main"), "fetch", "main", "4241,4243,4242,4244,4245,4246"],
-                     [token("fetch main"), "fetch", "main", "4241,4241,4243,4244,4245,4246"],
-                     [token("fetch main"), "fetch", "main", "4241,,4243,4244,4245,4246"],
-                     [token("fetch main"), "fetch", "main", "4241 4242 4243 4244 4245 4246"],
-                     [token("fetch fallback"), "fetch", "fallback", FETCH_IDS["main"]],
-                     [token("fetch fallback"), "fetch", "fallback", "4251,4250"]):
+                     [token("fetch main"), "fetch", "main", FETCH_IDS["main"]],
+                     [token("fetch main"), "fetch", "main", FETCH_IDS["main"], "2026-12-20 10:00:00"],
+                     [token("fetch main"), "fetch", "main", FETCH_IDS["main"], "2026-12-20T10:00:00"],
+                     [token("fetch main"), "fetch", "main", FETCH_IDS["main"], "x"],
+                     [token("fetch main"), "fetch", "main", FETCH_IDS["main"], FETCH_SINCE, "--check"],
+                     [token("fetch main"), "fetch", "main", "4246", FETCH_SINCE],
+                     [token("fetch main"), "fetch", "main", "4241,4242", FETCH_SINCE],
+                     [token("fetch main"), "fetch", "main", "4241,4243,4242,4244,4245,4246", FETCH_SINCE],
+                     [token("fetch main"), "fetch", "main", "4241,4241,4243,4244,4245,4246", FETCH_SINCE],
+                     [token("fetch main"), "fetch", "main", "4241,,4243,4244,4245,4246", FETCH_SINCE],
+                     [token("fetch main"), "fetch", "main", "4241 4242 4243 4244 4245 4246", FETCH_SINCE],
+                     [token("fetch fallback"), "fetch", "fallback", FETCH_IDS["main"], FETCH_SINCE],
+                     [token("fetch fallback"), "fetch", "fallback", "4251,4250", FETCH_SINCE]):
             with self.subTest(args=args):
                 rc, out = self.run_c(*args)
                 self.assertEqual(rc, 2, out)
@@ -813,7 +822,7 @@ class Launcher(unittest.TestCase):
         self.assertEqual(self.ignored(o, "fetch-main"), ["fetch.out"])
         self.assertEqual((o / "FETCH-SHA256.txt").read_text().split()[0], sha((o / "fetch.out").read_bytes()))
         self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1],
-                         f"exec timeout -k 10 900 nice -n 19 bash -s main {FETCH_IDS['main']}")
+                         f"exec timeout -k 10 900 nice -n 19 bash -s main {FETCH_IDS['main']} {FETCH_SINCE}")
         self.assertEqual((self.d / "ssh-stdin").read_bytes(), (self.pkg / "fetch_t1.sh").read_bytes())
 
     def test_a_fallback_fetch_takes_its_own_read_files(self):
@@ -823,7 +832,7 @@ class Launcher(unittest.TestCase):
         rc, out = self.run_fetch("fallback")
         self.assertEqual(rc, 0, out)
         self.assertEqual((self.d / "ssh-argv").read_text().splitlines()[-1],
-                         f"exec timeout -k 10 900 nice -n 19 bash -s fallback {FETCH_IDS['fallback']}")
+                         f"exec timeout -k 10 900 nice -n 19 bash -s fallback {FETCH_IDS['fallback']} {FETCH_SINCE}")
         shutil.rmtree(self.d / "out")
         (self.d / "ssh-argv").unlink()
         self.fetch_reply(good + ["read/fs4t1-readout-main.json"])
@@ -1899,7 +1908,8 @@ class Fetch(unittest.TestCase):
             p.write_text(rel + "\n")
         self.f = d / "fetch.sh"
         self.f.write_text(rewrite_block(FETCH.read_text(), dict(OUT=str(self.out))))
-        self.stub("sacct", 'printf "%s\\n" "$*" >> "$D/sacct-argv"; [ -f "$D/sacct-fail" ] && exit 1\n'
+        self.stub("sacct", 'printf "%s\\n" "$*" >> "$D/sacct-argv"; printf "%s %s\\n" "${TZ-unset}" "${SLURM_TIME_FORMAT-unset}" >> "$D/sacct-env"\n'
+                           '[ -f "$D/sacct-fail" ] && exit 1\n'
                            '[ -f "$D/sacct/$2" ] && cat "$D/sacct/$2"; exit 0')
         for i, n in self.MAIN_LEDGER.items():
             self.sacct(i, f"{i}|{n}|COMPLETED|0:0|s|e|600|8")
@@ -1913,13 +1923,16 @@ class Fetch(unittest.TestCase):
         p.chmod(0o755)
 
     def sacct(self, jid, text):
+        """sacct's answer for jid; an 8-field row gets the 9th, Submit, at SUBMIT_AT (inside the fetch's window)"""
+        if text.count("|") == 7:
+            text += "|" + SUBMIT_AT
         (self.d / "sacct" / jid).write_text(text + "\n")
 
-    def run_f(self, kind="main", ids=None):
+    def run_f(self, kind="main", ids=None, since=FETCH_SINCE):
         env = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
         env["PATH"] = f"{self.d}/bin:/usr/bin:/bin"
         ids = FETCH_IDS.get(kind, FETCH_IDS["main"]) if ids is None else ids
-        r = subprocess.run(["bash", "-s", kind, ids], stdin=open(self.f), capture_output=True, env=env, timeout=120)
+        r = subprocess.run(["bash", "-s", kind, ids, since], stdin=open(self.f), capture_output=True, env=env, timeout=120)
         return r.returncode, r.stdout, r.stderr.decode()
 
     def test_the_fixed_list_is_tarred_and_counted(self):
@@ -1937,6 +1950,10 @@ class Fetch(unittest.TestCase):
         asked = [l.split()[1] for l in (self.d / "sacct-argv").read_text().splitlines()]
         self.assertEqual(asked, FETCH_IDS["main"].split(",") + sorted(self.MAIN_LEDGER))
         self.assertEqual((self.d / "sacct-argv").read_text().splitlines()[0],
+                         "-j 4241 -X -n -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NNodes,Submit")
+        # the given ids' Submit is read in UTC, in Slurm's standard form (LR's older-chain check rests on it)
+        self.assertEqual((self.d / "sacct-env").read_text().splitlines()[:6], ["UTC standard"] * 6)
+        self.assertEqual((self.d / "sacct-argv").read_text().splitlines()[6],
                          "-j 4241 -X -n -P -o JobID,JobName,State,ExitCode,Start,End,ElapsedRaw,NNodes")
 
     def test_a_stopped_chain_whose_cancelled_jobs_never_started_is_fetched(self):
@@ -2129,10 +2146,64 @@ class Fetch(unittest.TestCase):
                 self.assertEqual(rc, 2, err)
                 self.assertEqual(tar, b"")
 
+    def test_usage_of_since(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("SLURM")}
+        env["PATH"] = f"{self.d}/bin:/usr/bin:/bin"
+        for args in (["main", FETCH_IDS["main"]], ["main", FETCH_IDS["main"], FETCH_SINCE, "x"],
+                     ["main", FETCH_IDS["main"], "2026-12-20 10:00:00"], ["main", FETCH_IDS["main"], "2026-12-20T10:00:00"],
+                     ["main", FETCH_IDS["main"], "2026-13-45T10:00:00Z"], ["main", FETCH_IDS["main"], ""]):
+            with self.subTest(args=args):
+                r = subprocess.run(["bash", "-s", *args], stdin=open(self.f), capture_output=True, env=env, timeout=120)
+                self.assertEqual(r.returncode, 2, r.stderr.decode())
+                self.assertEqual(r.stdout, b"")
+                self.assertFalse((self.d / "sacct-argv").exists(), "sacct asked on a usage refusal")
+
+    def test_the_ids_map_one_to_one_onto_the_set(self):
+        """LR (2026-12-20): a hand-copied id list must name the set, not just some ids: a duplicate, a swapped pair in the
+        GO line, and a swapped pair by sacct's names are each refused before the tar"""
+        for ids, rc_want, want in (
+                ("4241,4241,4243,4244,4245,4246", 2, "the ids are not in submission order"),
+                ("4241,4242,4244,4243,4245,4246", 2, "the ids are not in submission order"),
+                ("4241,4242,4243,4244,4245", 2, "the main set has 6 jobs, not 5"),
+                ("4241,4242,4243,4244,4245,4246,4247", 2, "the main set has 6 jobs, not 7")):
+            with self.subTest(ids=ids):
+                rc, tar, err = self.run_f(ids=ids)
+                self.assertEqual(rc, rc_want, err)
+                self.assertIn(want, err)
+                self.assertEqual(tar, b"")
+        self.sacct("4243", "4243|fs4t1_run_2|COMPLETED|0:0|s|e|600|8")
+        self.sacct("4244", "4244|fs4t1_run_1|COMPLETED|0:0|s|e|600|8")
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 3, err)
+        self.assertIn("job 4243 is [4243 fs4t1_run_2], not fs4t1_run_1", err)
+        self.assertEqual(tar, b"")
+
+    def test_an_id_from_an_older_chain_is_refused(self):
+        """LR (2026-12-20): each given id's sacct Submit (UTC) must lie in [since, since + 1800 s], the submit connect's
+        wall. Earlier (T0 or an earlier attempt, or an sacct that printed Pacific time), later, or not a time: refused"""
+        for sub, ok in (("2026-12-20T10:00:00", True), ("2026-12-20T10:30:00", True), ("2026-12-20T09:59:59", False),
+                        ("2026-12-20T10:30:01", False), ("2026-12-20T02:00:05", False), ("2026-12-19T10:00:05", False),
+                        ("Unknown", False), ("2026-12-20 10:00:05", False), ("", False)):
+            with self.subTest(sub=sub):
+                self.sacct("4244", f"4244|fs4t1_run_2|COMPLETED|0:0|s|e|600|8|{sub}")
+                rc, tar, err = self.run_f()
+                if ok:
+                    self.assertEqual(rc, 0, err)
+                else:
+                    self.assertEqual(rc, 3, err)
+                    self.assertIn("job 4244 (fs4t1_run_2)", err)
+                    self.assertTrue("outside the submit receipt's window" in err or "is not a time" in err, err)
+                    self.assertEqual(tar, b"")
+        self.sacct("4244", "4244|fs4t1_run_2|COMPLETED|0:0|s|e|600|8")
+        self.sacct("4246", "4246|fs4t1_readout_main|COMPLETED|0:0|s|e|600|1|2026-12-20T09:00:00")
+        rc, tar, err = self.run_f()
+        self.assertEqual(rc, 3, err)
+        self.assertIn("job 4246 (fs4t1_readout_main) was submitted at 2026-12-20T09:00:00Z, outside", err)
+
     def test_inside_a_job(self):
         env = dict(os.environ, SLURM_JOB_ID="1", PATH=f"{self.d}/bin:/usr/bin:/bin")
-        r = subprocess.run(["bash", "-s", "main", FETCH_IDS["main"]], stdin=open(self.f), capture_output=True, env=env,
-                           timeout=120)
+        r = subprocess.run(["bash", "-s", "main", FETCH_IDS["main"], FETCH_SINCE], stdin=open(self.f), capture_output=True,
+                           env=env, timeout=120)
         self.assertEqual(r.returncode, 3)
         self.assertIn("inside a job", r.stderr.decode())
         self.assertEqual(r.stdout, b"")
