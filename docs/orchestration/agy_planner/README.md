@@ -8,7 +8,7 @@ operator's strict P01 and marker check on every packet, still gate what leaves t
 
 | file | what |
 |---|---|
-| `validate_planner_seed.py` | The validator: fail-closed rules A1, A2, S1, P1, P2, T1, T2, D1, F1 (see its docstring). `--self-test` plants 25 bad rows; all must be REFUSED, and one good row must pass. |
+| `validate_planner_seed.py` | The validator: fail-closed rules A1, A2, S1, P1, P2, T1, T2, D1, O1, F1 (see its docstring). `--self-test` (48 checks) plants bad rows, each of which must be REFUSED by its named rule, plus good rows that must pass, and kills one MUTANT (T1/T2 matching without Unicode normalisation). It uses a synthetic P01 filter, never the live one. Rev 1 (DIR-RULING-AGY-PLANNER-R1-1220) fixes infra-247's second read (m1-m4, n1). |
 | `allowlist.txt` | Pinned allowlist, from `--make-allowlist` at `7717cf2d04948cd345cbc2fcd93735ff2d1aad9a`. Repo lines: 49 `docs/analysis-note/*.tex` regular blobs, minus names matching `values*`, `*sec6*` and `*appA*` (stricter than the ruling's prefixes). Text lines: the 44 frozen citation texts, each pinned by its sha256 from MANIFEST `c0985bef…`. |
 | `planner_question.txt` | Template for the planner task's question. `{ALLOWED_REPO}` and `{ALLOWED_TEXTS}` are filled from `allowlist.txt`. |
 
