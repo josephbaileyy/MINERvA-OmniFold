@@ -63,7 +63,7 @@ mut("snapshot-kept", C, "trap 'rm -rf -- \"${SNAPDIR:?}\"' EXIT\n", "\n")
 mut("cert-margin-wall-only", C, '[ "$left" -ge $(( WALL + 900 )) ]', '[ "$left" -ge $(( WALL )) ]')
 mut("cert-regex-any-separator", C, "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2})Z", "[0-9]{4}-[0-9]{2}-[0-9]{2}.[0-9]{2}:[0-9]{2})Z?")
 mut("cert-unreadable-ok", C, '|| { echo "REFUSED: cannot read the cert end from $VALIDITY"; exit 4; }', "|| true")
-mut("cert-gate-dropped", C, '  || { echo "REFUSED: the cert has', '  || true || { echo "REFUSED: the cert has')
+mut("cert-gate-dropped", C, '[ "$left" -ge $(( WALL + 900 )) ] || { echo', 'true || { echo')
 # 6. check-only and the run
 mut("check-only-connects", C, '[ "$CHECK" = --check-only ] && { echo "check-only: no connect made"; exit 0; }\n', "")
 mut("rcmd-no-nice", C, 'timeout -k 10 300 nice -n 19 bash -s"', 'timeout -k 10 300 bash -s"')
