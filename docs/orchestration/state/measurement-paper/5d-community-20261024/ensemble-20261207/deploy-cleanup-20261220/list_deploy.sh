@@ -36,11 +36,15 @@ ddcheck() {   # ddcheck <DD>: rc 0 iff DD is <P>/<pw>/deploy or <P>/<pw>/verify-
   [ ! -L "$dd" ] && [ -d "$dd" ] || return 1
   [ "$(realpath -e -- "$dd" 2>/dev/null)" = "$dd" ]
 }
-rowcheck() {  # rowcheck <M> <producers>: rc 0 iff M and each producer are 40 hex and no producer repeats
-  local c
+rowcheck() {  # rowcheck <M> <producers>: rc 0 iff M and each producer are 40 hex and no producer repeats (pure bash)
+  local c seen=" "
   [[ $1 =~ ^[0-9a-f]{40}$ ]] || return 1
-  for c in $2; do [[ $c =~ ^[0-9a-f]{40}$ ]] || return 1; done
-  [ -z "$(tr ' ' '\n' <<< "$2" | sed '/^$/d' | sort | uniq -d)" ]
+  for c in $2; do
+    [[ $c =~ ^[0-9a-f]{40}$ ]] || return 1
+    [[ $seen == *" $c "* ]] && return 1
+    seen+="$c "
+  done
+  return 0
 }
 echo "host=$(hostname) start=$(date -u +%FT%TZ)"
 rc=0
