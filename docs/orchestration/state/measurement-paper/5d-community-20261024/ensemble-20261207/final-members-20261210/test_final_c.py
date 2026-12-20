@@ -1004,6 +1004,7 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         # the sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)): its lines exactly, the cap and its comment, the cones
         *(f"^{re.escape(x)}$" for x in SPARSE_LINES), r"^DEPLOY_INODE_CAP=\d+ +# ", r"^ {44}# ",
         r"^(2d-unfolding|nd-unfolding|docs/orchestration/state/[A-Za-z0-9_./-]+)$",
+        r"^done$",                  # the producer loop's end, which the diff pairs with the lines the loop gains
         # pilot-c lines that go: its full clone and full producer worktree (the sparse deploy)
         r'^git clone --quiet "\$URL" "\$W" && git -C "\$W" checkout --quiet --detach "\$M" \|\| stop clone$',
         r'^  git -C "\$W" worktree add --quiet --detach "\$DD/producer-\$c" "\$c" \|\| stop "worktree \$c"$',

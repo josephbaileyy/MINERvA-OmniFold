@@ -33,7 +33,7 @@ s5p_numerics and s5p_universe (R1).
 | `check_input_roots_f.py` | pilot-c `check_input_roots.py` | ROOTS gains `ensemble-stage-20261208/inputs-periods` |
 | `check_presubmit_f.py` | new (hand-written, bound in the login's SUMS) | after the preflight, before any sbatch: every declared `--input-root` a directory, every read of a scheduled attempt a regular file, each outside the cov2d fence as declared and as resolved |
 | `check_smoke_receipt_f.py` | new (hand-written, pinned by sha256 in the launcher) | a submit's smoke gate, per kind: binds the cited fetch receipt to that kind's two jobs at M (Gates) |
-| `login_f.sh` | pilot-c `login_c.sh` | the modes; the tables; the five-root check; producer clones also for each table entry's commit (a guard: m6 already runs at the carrier's producer); the bound heredoc, which now also binds the stage receipt; `FLUX_SCHEDULED=0` in place of pilot-c's per-mode flag (no row of this job schedules the flux addendum, and the generator refuses one that does); `submit-p`'s STOP once `submit` has run; the `check_presubmit_f.py` call after the preflight |
+| `login_f.sh` | pilot-c `login_c.sh` | the modes; the tables; the five-root check; producer clones also for each table entry's commit (a guard: m6 already runs at the carrier's producer); the bound heredoc, which now also binds the stage receipt; `FLUX_SCHEDULED=0` in place of pilot-c's per-mode flag (no row of this job schedules the flux addendum, and the generator refuses one that does); `submit-p`'s STOP once `submit` has run; the `check_presubmit_f.py` call after the preflight; the SPARSE deploy (below) |
 | `fetch_f.sh` | pilot-c `fetch_c.sh` | the kinds' PWs |
 | `connect_f.sh` | pilot-c `connect_c.sh` | the modes; the smoke gate, now machine-checked against each smoke's committed fetch receipt (below); the blinding scan's table dirs; `OUTROOT=/Users/josephbailey/lr-data/ensemble-final`, where the launcher writes its evidence |
 
@@ -46,8 +46,8 @@ s5p_numerics and s5p_universe (R1).
 | `smoke-p` | P | period | debug, 0:30 | `ensemble-final-smoke-p-20261211` | — |
 | `p-only` | P | period | regular, 1:00 | `ensemble-final-ponly-20261211` | `smoke-p PASS M=<M>` |
 | `submit-p` | m5–m7g and P | final-members + period | regular, 1:00 | `ensemble-final-p-20261211` | both lines |
-| `smoke-r` | m5, m6, m7 (1 wave) | reval-members + carrier | debug, 0:30 | `ensemble-final-smoke-reval-20261220` | — |
-| `submit-r` | m5, m6, m7 | reval-members + carrier | regular, 1:00 | `ensemble-final-reval-20261220` | `smoke-r PASS M=<M>` |
+| `smoke-r` | m5, m6, m7, m4e (1 wave) | reval-members + carrier | debug, 0:30 | `ensemble-final-smoke-reval-20261220` | — |
+| `submit-r` | m5, m6, m7, m4e | reval-members + carrier | regular, 1:00 | `ensemble-final-reval-20261220` | `smoke-r PASS M=<M>` |
 
 - Job prefixes are `enspilotf*`, so pilot-c's squeue gate, which refuses any queued `enspilot*` job, covers them.
 - The P stage receipt is committed (below), so every mode has its tables. Without a committed receipt the P modes'
@@ -65,6 +65,51 @@ s5p_numerics and s5p_universe (R1).
   evw5d f6f5bbb5, ens_s5p_nullexp c18af2de, ens_s5n_pseudo 313e8dcd, ens_pvl_unfold 4acaf5d7.
 - **Then.** The three PASS run records give `f0-class-verify-20261219/samecode-validation.json` (writer -> code
   set) and its pin, and F0 R3 runs on a new GO. The GO, token and cov2d window for each run come first.
+
+## Sparse deploy (ibu-chi, DIR-RULING-F0-REVAL-INODES-1220 (B), 2026-12-20)
+
+**Why.** pscratch inodes are the binding quota. The full deploy (a full clone plus a full worktree per producer) was
+83,069 inodes at M for `smoke-r`, and login_f had no cap. The design is DIR-OK-SPARSE-DEPLOY-DESIGN-1220's, as
+arrays-a's login has it (`../sparse-deploy-20261220/README.md`).
+
+**What `make_final_c.sparse_login` changes in login_f.sh** (this package's login only; make_ms, which reuses
+`login_src`, keeps its full clone):
+- a `git --version` gate: 2.36 or later, else STOP before the clone;
+- the CONE blocks, the exact bytes of `deploy-cone-wrapper.txt` and `deploy-cone-producer.txt`, both bound in SUMS;
+- `git clone --no-checkout`, then `sparse-checkout set --cone --no-sparse-index --stdin` with the wrapper cone, then
+  the checkout; `sparse-checkout list` must equal the cone and `index.sparse` be `false`;
+- after the bound check, `cmp` of each CONE block against the clone's committed cone file;
+- each producer worktree `--no-checkout`, with its OWN cone (the producer cone) set before its checkout, and the
+  same list/index.sparse check;
+- `find "$DD" -xdev | wc -l` at most `DEPLOY_INODE_CAP`, after the producers and before the presubmit, the preflight
+  and any sbatch.
+
+**The cones** (each the smallest that holds what `sparse_deploy.required("final-wrapper")` and
+`producer_required(rev, "final")` derive):
+- wrapper: this package, pilot-20261208, pilot-c-20261209, repilot-lr-20261209/tables, the carrier's two staging
+  receipt dirs, the fence's dir (fd/rpd-reco/p0e1-20261126), release-finegrid-20261207 (ens_capture.RELEASE, read by
+  C-NOREF), fd/with-cpl/data-product (ess_capture.REPO's `dp`), nd-unfolding and 2d-unfolding;
+- producer: nd-unfolding and 2d-unfolding (ens_capture.producer_first walks them whole), and
+  docs/orchestration/state/s5p/ratios/nullsF (m5's `--hypothesis {PROD}/...`, read by C-INPUT).
+
+**The cap.** 38000 = the worst mode, `submit-p` at 28477 inodes, + 30% (37020), rounded up to the thousand. Measured
+at e632fa10 by `sparse_deploy.py measure` (`../sparse-deploy-20261220/receipts/measure-e632fa108f1501cd9ea218a08dde4f064e5891bd.txt`):
+
+| mode | deploy | wrapper | producers |
+|---|---|---|---|
+| `submit`, `smoke` | 20700 | 9088 | 4f5a613f 2049, abdc88c5 1983, ee299e10 7579 |
+| `submit-p` | 28477 | 9098 | 2c960659 7767, 4f5a613f 2049, abdc88c5 1983, ee299e10 7579 |
+| `p-only`, `smoke-p` | 16836 | 9068 | 2c960659 7767 |
+| `submit-r`, `smoke-r` | 22730 | 9098 | 4f5a613f 2049, 66cf3129 2020, abdc88c5 1983, ee299e10 7579 |
+
+**Tests.** `SparseDeploy` in `test_final_c.py` runs the WHOLE login in mode `smoke-r` with real git against a shared
+bare clone (M = HEAD), fake Slurm, iris and lfs binaries, and a PYL shim that stubs the three steps that read
+pscratch or HPSS. The deploy passes at 22730 inodes and reaches sbatch, and every clone and worktree is
+`--no-checkout`. It STOPs before the presubmit and any sbatch on each of: a cap under the count; an empty CONE block;
+a CONE block that is not the committed cone; a sparse index; a producer given the wrapper's cone; a git older than
+2.36 or unreadable. The cone derivation's T1-T3 and budget are in `../sparse-deploy-20261220/test_sparse_deploy.py`.
+Mutants: six in `mutants_final_c.py`, plus `cone-final-wrapper-drop-release` and `t1-joined-literals-dropped` in
+`mutants_sparse.py`.
 
 **Use `p-only` if `submit` has already passed** (the director), not `submit-p`, which would rerun m5–m7g: the login
 refuses `submit-p` once `submit`'s PW exists.
@@ -237,15 +282,17 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `5513e51d2d95c34e5fb56a66fd8e1d75e452714340528b4ca4569086344b1309` |
-| `test_final_c.py` | `49a7eb4c335e78ffa0654d49dd750725ae278ee8ac533084a783223553f27c62` |
-| `mutants_final_c.py` | `2810f43594d84d290bc3989d8c26830c519d6f3a858f4f93b2eef0f3450a3ac8` |
+| `make_final_c.py` | `d29cebd1867c13f0ee538e46f1a374818c7fad9debfacba3660866e424b9c456` |
+| `test_final_c.py` | `a0c60b1e00be32b9f3fdba457578d7029eebfea767263b25ec4fab08d0399341` |
+| `mutants_final_c.py` | `4575440d8d6d9a07e6fd122da1fd212c250bd87fcdf8cdfce2b4ea705b151f2c` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
 | `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
-| `login_f.sh` | `d7fe6ca78abfb2a07a5049460b130795177940f63564fe95d5510ad0b041a0d9` |
-| `fetch_f.sh` | `44a30af474061179c723ac1356bb9a0dc08bc53877d6f1fd59dd4f5c9613ae7a` |
-| `connect_f.sh` (the launcher the GO names) | `a6092bf968a9785181e8ceb716ea57b02be8ec8c81f56a267230f036a10df6b1` |
+| `login_f.sh` | `ba03ad9ac296305bf515bef60f11b849c2dc113b53c6469270c46d43f4d515c2` |
+| `fetch_f.sh` | `1e469e5a850ce663130bc417274b62cd1ef50957eddb6a5704c081c847878c70` |
+| `connect_f.sh` (the launcher the GO names) | `83511266b200b8809e0ae4848a4f68232c25566722577ff313e20837c329d99d` |
+| `deploy-cone-wrapper.txt` | `5b667463efd22d0d186d487dae3e0bea40b23a1ef6f211c828be78fefd330d36` |
+| `deploy-cone-producer.txt` | `2e327f4372069d8f28612663a4f6ee9ee1498e419fab59851d7acb7eb0f6942f` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
 | `tables/smoke-final.json` | `a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf` |
 | `tables/period-members.json` | `fdedfe2e6fc290b9aabee68eb812f187908024a703bc1f844462b52e2c0f9c68` |
@@ -549,6 +596,14 @@ rule, its new findings are classified, and no further read follows:
     # P: the same with smoke-p (its own line), then p-only; submit-p is for a job where submit is not used
 
 ## Open
+
+- **m4e's `--hypothesis` is not in its producer (found by the sparse deploy's derivation, ibu-chi, 2026-12-20).**
+  m4e's cmd reads `{PROD}/docs/orchestration/state/s5p/ratios/nullsF/null-genie_cv-F.json`, and m4e's producer is
+  66cf3129. `git cat-file -e 66cf3129:<that path>` fails: at 66cf3129, `s5p/ratios/` holds `nullsJ`, not `nullsF`.
+  m5's producer, 4f5a613f, has the file. row4() compares F0's options with m5's after stripping the root, and F0's
+  row-4 argv names the path relative to its own run. The full clone has the same gap, so this predates the sparse
+  deploy. Expect m4e in `smoke-r` to STOP at C-INPUT on this read unless reval-members.json is regenerated. Not
+  changed here: reval-members.json is EXEMPT_BARE-pinned, and the fix is a ruling.
 
 - #2046: no further read (the director's stopping rule E06: read 5 was the last; its one class (i) finding is fixed
   in rev 6 with a test and a mutant).
