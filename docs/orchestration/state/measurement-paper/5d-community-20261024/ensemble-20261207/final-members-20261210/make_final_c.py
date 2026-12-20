@@ -725,7 +725,9 @@ def build():
     used = sorted(set(pws) & (pc_make.USED_PW | {pc_make.PW_SUBMIT, pc_make.PW_SMOKE}))
     if used or len(set(pws)) != len(pws) or len({m[0] for m in MODES.values()}) != len(MODES):
         raise SystemExit(f"REFUSED: a work dir or job prefix is reused: {used or pws}")
-    out = {ROOTS_F: roots_src().encode(), CARRIER: carrier(), SMOKE_FINAL: smoke_final(), REVAL: reval()}
+    out = {ROOTS_F: roots_src().encode(), CARRIER: carrier(), SMOKE_FINAL: smoke_final()}
+    if {"SUBMITR", "SMOKER"} & {m[3] for m in MODES.values()}:   # a consumer's MODES (make_ms) carries no re-validation
+        out[REVAL] = reval()
     staged = stage_receipt()
     if staged is not None:
         out[PERIOD], out[P_ARGV] = period(staged)
@@ -742,9 +744,9 @@ def build():
         "PONLY": per or "",
         "SMOKE": f"{rel(SMOKE_FINAL)}:{sha(out[SMOKE_FINAL])} {spec(CARRIER)}",
         "SMOKEP": per or "",
-        "SUBMITR": f"{spec(REVAL)} {spec(CARRIER)}",
-        "SMOKER": f"{spec(REVAL)} {spec(CARRIER)}",
     }
+    if REVAL in out:                # login_src writes a TABLES_ line per key: none for a consumer without the modes
+        tables_doc.update(SUBMITR=f"{spec(REVAL)} {spec(CARRIER)}", SMOKER=f"{spec(REVAL)} {spec(CARRIER)}")
     files = {rel(p): sha(b) for p, b in out.items()}
     files[rel(FINAL)] = sha(FINAL)
     files[rel(PRESUB)] = sha(PRESUB)

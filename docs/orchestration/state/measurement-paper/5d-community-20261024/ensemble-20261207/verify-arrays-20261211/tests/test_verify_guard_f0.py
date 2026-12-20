@@ -285,14 +285,21 @@ class RealCallee(Sandbox):
         gate.parent.mkdir()
         gate.write_bytes(g.read_bytes())
         self.gate_sha = sha(gate)
-        for rel, old_prefix, new in (
-                (("class-verifier-20261209", "ensemble_class_verify.py"), "ROSTER_SHA = ", f'ROSTER_SHA = "{sha(fx.roster)}"'),
-                (("f0-class-verify-20261219", "verify_f0_class.py"), "F0_MEMBERS_SHA = ",
-                 f'F0_MEMBERS_SHA = "{sha(table)}"')):
-            real = ENS_REAL.joinpath(*rel).read_text()
-            line = next(x for x in real.splitlines() if x.startswith(old_prefix))
-            patched = real.replace(line, new, 1)
-            self.assertEqual(sum(a != b for a, b in zip(real.splitlines(), patched.splitlines())), 1)
+        # C-SAMECODE per writer (G5): the fixture writers' validation code sets, pinned as the tool pins its map
+        samecode = self.ens / "f0-class-verify-20261219" / "samecode-validation.json"
+        samecode.parent.mkdir(parents=True, exist_ok=True)
+        samecode.write_bytes(fx.code_map().read_bytes())
+        for rel, subs in (
+                (("class-verifier-20261209", "ensemble_class_verify.py"),
+                 (("ROSTER_SHA = ", f'ROSTER_SHA = "{sha(fx.roster)}"'),)),
+                (("f0-class-verify-20261219", "verify_f0_class.py"),
+                 (("F0_MEMBERS_SHA = ", f'F0_MEMBERS_SHA = "{sha(table)}"'),
+                  ("SAMECODE_SHA = ", f'SAMECODE_SHA = "{sha(samecode)}"')))):
+            real = patched = ENS_REAL.joinpath(*rel).read_text()
+            for old_prefix, new in subs:
+                line = next(x for x in patched.splitlines() if x.startswith(old_prefix))
+                patched = patched.replace(line, new, 1)
+            self.assertEqual(sum(a != b for a, b in zip(real.splitlines(), patched.splitlines())), len(subs))
             self.ens.joinpath(*rel).write_text(patched)
         (self.ens / "class-verifier-20261209" / "class_verify_f0.py").write_bytes(
             (ENS_REAL / "class-verifier-20261209" / "class_verify_f0.py").read_bytes())
