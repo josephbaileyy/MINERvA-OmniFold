@@ -10,7 +10,7 @@ DIR-RULING-F0-VERDICT-SCOPE-1219).
         --gate OUT.txt --expect-gate-sha256 SHA --expect-gate-code-sha256 SHA \\
         --gate-fetch FETCH_S.OUT --gate-submit SUBMIT_S.OUT --gate-anchor ANCHOR_S.OUT \\
         --f0-members f0-members.json --expect-f0-members-sha256 SHA \\
-        [--expect-code-sha256 CODE.json] [--repeats R.tsv --expect-repeats-sha256 SHA] --report OUT.json
+        --expect-code-sha256 CODE.json [--repeats R.tsv --expect-repeats-sha256 SHA] --report OUT.json
 
 ``--gate``, ``--expect-gate-sha256``, ``--expect-gate-code-sha256``, ``--gate-fetch``, ``--gate-submit`` and
 ``--gate-anchor`` repeat together, one set per gate receipt. ensemble_class_verify.py is unchanged; this module imports it and runs, per
@@ -50,6 +50,23 @@ the code set, exactly as its verify() does. What it adds:
   (mode f0-gate-rows) whose completeness key is ``C-COMPLETE-SCOPED``, never ``C-COMPLETE``, and whose printed token
   is ``SCOPED_PASS``, never a bare PASS (ruling (a)); exit 0 means the scope passed, never the class. Any claim from
   it says "rows 1-4 (222 of 8,545)", never "the F0 class" (ruling (c)).
+- G5, C-SAMECODE per (writer, role) (DIR-RULING-F0-SAMECODE-1220 (a), DIR-RULING-F0-ROLE-1220;
+  ENSEMBLE-DECLARATION.md :153, :662: a passing validation of the same class AND role). It replaces verify()'s
+  one-set rule, which no scope spanning more than one writer can pass (F0 R2, job 63539428: rows 1-4 span
+  s5p_nullexp, s5n_pseudo and pvl_unfold). The members are grouped by their run record's writer and role (ens_capture
+  RunMode.record()'s ``role``; F0 rows 1-4: pseudo, expectation, closure; rows 5-6: null). The role is read here from
+  the run record at the digest check_member bound (``run_role``), not added to ensemble_class_verify's entry.
+  (i) Every file name has ONE digest across ALL members, so a shared module is one blob everywhere and a writer's own
+  module one blob in all its members. (ii) Each (writer, role)'s members record one code set. (iii)
+  ``--expect-code-sha256`` is a JSON object writer -> {role -> {file -> sha256}}, that (writer, role)'s PASSING 135
+  validation (DIR-RULING-F0-SAMECODE-REF-1220: the validation's own records, no substitution); each (writer, role) in
+  the scope must have an entry, and its code set must equal it file for file: a validation of the writer in another
+  role does not stand in. Without the option, C-SAMECODE cannot pass. Any failure is the report's ``code_error``, so
+  C-COMPLETE(-SCOPED) fails (exit 3). ``code_sha256`` in the report is the writer -> role map of the sets the members
+  record, and each member's entry carries its ``role``. ensemble_class_verify.verify() keeps its own rule.
+- C-REPEAT's print (DIR, tier3's finding, 2026-12-20): with no reference-free member and no ``--repeats``, it reads
+  ``C-REPEAT N/A (0 reference-free members; reproduction members are witnessed by C-BIND)``; the verdict is
+  unchanged (c_repeat passes there, as before).
 - Exit codes: 0 as above, 2 REFUSED, 3 INCOMPLETE or a C-REPEAT FAIL. ``--report`` is created exclusively and a
   failure at any step, close included, unlinks it (KNOWN_ISSUES 159's writer, which verify_guard admits).
 
@@ -88,6 +105,7 @@ GATE_RESULT = re.compile(r"GATE-RESULT code=([0-9a-f]{64}) fetch=([0-9a-f]{64}) 
 BIND = re.compile(rf"BIND ({NAME}) " + " ".join(f"{k}=({VALUE})" for k in FIELDS))
 SCOPED_SCHEMA = "ensemble-class-verify-scoped/1"
 SCOPED_TOKEN = {True: "SCOPED_PASS", False: "SCOPED_INCOMPLETE"}
+REPEAT_NA = "C-REPEAT N/A (0 reference-free members; reproduction members are witnessed by C-BIND)"
 
 
 def publish_report(path, text):
@@ -261,6 +279,60 @@ def c_gate(root, row, entry, result, bind):
             raise Incomplete(f"C-GATE: the gate bound {m}'s {k} at {bind[k]}, but this run read {have[k]}")
 
 
+def run_role(root, row, result):
+    """The member's role, from its run record (ens_capture RunMode.record()'s ``role``), read at the digest
+    check_member bound (``run_record_sha256``) under finish_run's layout, which check_member checked
+    (``<attempt>/ensemble-union/<stem>.json``). None when the record names none; samecode() refuses it."""
+    name = v.plain(row["done"]).rsplit("/", 1)[-1]
+    rel = f"{v.B_SIDE_DIR}/{name[:-len('.done')]}.json"
+    rel = f"{result['attempt']}/{rel}" if result["attempt"] else rel
+    run = v.strict_json(v.load_hashed(root, rel, result["run_record_sha256"], "the run record"), "the run record")
+    return run.get("role")
+
+
+def samecode(members: dict, expect):
+    """C-SAMECODE per (writer, role) (G5): returns (the writer -> role code sets, uniform, error or None)."""
+    if not members:
+        return None, False, None
+    by_group, digests = {}, {}
+    for name, m in sorted(members.items()):
+        w, role = m.get("writer"), m.get("role")
+        if not isinstance(w, str) or not w:
+            return None, False, (f"member {name} records no writer: the check is per writer and role "
+                                 f"(C-SAMECODE)")
+        if not isinstance(role, str) or not role:
+            return None, False, (f"member {name}'s run record names no role: the check is per writer and role "
+                                 f"(C-SAMECODE)")
+        by_group.setdefault((w, role), set()).add(json.dumps(m["code_sha256"], sort_keys=True))
+        for path, d in m["code_sha256"].items():
+            digests.setdefault(path, set()).add(d)
+    code = {}
+    for (w, role), sets in sorted(by_group.items()):
+        if len(sets) == 1:
+            code.setdefault(w, {})[role] = json.loads(next(iter(sets)))
+    split = sorted(path for path, ds in digests.items() if len(ds) > 1)
+    if split:
+        return code, False, (f"file(s) {split} have more than one digest across the members: a shared module must be "
+                             f"one blob in every member, a writer's own module one blob in all its members (C-SAMECODE)")
+    many = sorted(f"{w}/{role}" for (w, role), sets in by_group.items() if len(sets) > 1)
+    if many:
+        return code, False, f"(writer, role) {many}: their members record more than one code set (C-SAMECODE)"
+    if expect is None:
+        return code, True, ("no --expect-code-sha256: C-SAMECODE needs each (writer, role)'s PASSING 135 validation "
+                            "code set (ENSEMBLE-DECLARATION.md :153)")
+    groups = sorted(by_group)
+    absent = [f"{w}/{role}" for w, role in groups if role not in expect.get(w, {})]
+    if absent:
+        return code, True, f"--expect-code-sha256 names no validation for (writer, role) {absent} (C-SAMECODE)"
+    off = {f"{w}/{role}": sorted(k for k in set(code[w][role]) | set(expect[w][role])
+                                 if code[w][role].get(k) != expect[w][role].get(k))
+           for w, role in groups if code[w][role] != expect[w][role]}
+    if off:
+        return code, True, (f"the code set of (writer, role) {sorted(off)} is not that (writer, role)'s validation's "
+                            f"(--expect-code-sha256), files differing: {off} (C-SAMECODE)")
+    return code, True, None
+
+
 def verify(a):
     if a.klass != F0_CLASS or v.KIND.get(a.klass) != "B":
         raise Refused(f"this consumer verifies {F0_CLASS!r} ((B) in the declaration) only, not {a.klass!r}")
@@ -278,8 +350,14 @@ def verify(a):
     if a.expect_code_sha256 is not None:
         expect_code = json.loads(Path(a.expect_code_sha256).read_text())
         if not isinstance(expect_code, dict) or not expect_code or not all(
-                isinstance(x, str) and v.HEX64.fullmatch(x) for x in expect_code.values()):
-            raise Refused("--expect-code-sha256 is not a JSON object of path -> sha256")
+                isinstance(w, str) and w and isinstance(roles, dict) and roles and all(
+                    isinstance(role, str) and role and isinstance(c, dict) and c and all(
+                        isinstance(k, str) and k and isinstance(x, str) and v.HEX64.fullmatch(x)
+                        for k, x in c.items())
+                    for role, c in roles.items())
+                for w, roles in expect_code.items()):
+            raise Refused("--expect-code-sha256 is not a JSON object of writer -> {role -> {file -> sha256}} "
+                          "(C-SAMECODE per writer and role)")
     if (a.repeats is None) != (a.expect_repeats_sha256 is None):
         raise Refused("--repeats and --expect-repeats-sha256 go together")
     if a.input_table is None or a.expect_input_table_sha256 is None:
@@ -305,6 +383,7 @@ def verify(a):
                 result = v.check_member(root, rows[name], "B", cache)
                 v.bind_b(root, rows[name], a.klass, table[name])
                 result["rejected"] = {rel: v.check_rejected(root, rel, "B") for rel in rows[name]["rejected"]}
+                result["role"] = run_role(root, rows[name], result)       # G5: C-SAMECODE groups by (writer, role)
             except MEMBER_ERRORS as exc:
                 report["failed"][name] = str(exc) if isinstance(exc, Incomplete) else f"{type(exc).__name__}: {exc}"
                 continue
@@ -334,13 +413,9 @@ def verify(a):
         repeat = v.c_repeat(root, a, "B", rows, report, cache, bind)
     finally:
         root.close()
-    codes = {json.dumps(m["code_sha256"], sort_keys=True) for m in report["members"].values()}
-    report["code_sha256"] = json.loads(codes.pop()) if len(codes) == 1 else None
-    report["code_uniform"] = len(codes) == 0 and report["code_sha256"] is not None
-    if report["members"] and not report["code_uniform"]:
-        report["code_error"] = "the members' side files record more than one code set (C-SAMECODE)"
-    elif expect_code is not None and report["code_sha256"] != expect_code:
-        report["code_error"] = "the class's code set is not --expect-code-sha256's (C-SAMECODE)"
+    report["code_sha256"], report["code_uniform"], error = samecode(report["members"], expect_code)
+    if error is not None:
+        report["code_error"] = error
     report["C-REPEAT"] = repeat
     report["repeats"] = repeat["witnesses"]
     report["C-GATE"] = {"pass": not gate_failed and len(gate_ok) == len(rows) > 0,     # every manifest member held
@@ -369,7 +444,9 @@ def parse(argv):
     ap.add_argument("--gate-anchor", type=Path, action="append", help="the anchor fetch s.out the receipt names (anchor=)")
     ap.add_argument("--f0-members", type=Path, help="--scope rows: gates/tables/f0-members.json")
     ap.add_argument("--expect-f0-members-sha256")
-    ap.add_argument("--expect-code-sha256", type=Path, help="JSON object path -> sha256 the class's code set must equal")
+    ap.add_argument("--expect-code-sha256", type=Path,
+                    help="JSON object writer -> {role -> {file -> sha256}}: each (writer, role)'s PASSING 135 "
+                         "validation code set")
     ap.add_argument("--repeats", type=Path, help="ensemble-class-repeats/1 TSV of C-REPEAT witnesses")
     ap.add_argument("--expect-repeats-sha256")
     ap.add_argument("--report", type=Path, required=True)
@@ -387,23 +464,31 @@ def main(argv=None):
             zipfile.BadZipFile, EOFError, zlib.error, RecursionError) as exc:
         print(f"REFUSED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
+    lines, code = verdict(a, report)
+    print("\n".join(lines))
+    return code
+
+
+def verdict(a, report) -> tuple[list, int]:
+    """The printed verdict lines and the exit code (0 or 3), from a written report."""
     rep, g = report["C-REPEAT"], report["C-GATE"]
+    na = rep["n_reference_free"] == 0 and a.repeats is None          # nothing for C-REPEAT to witness: say so
     if a.scope == "rows":
         c, s = report["C-COMPLETE-SCOPED"], report["scope"]
         ok = c["pass"] and rep["pass"] and g["pass"]
-        print(f"verdict={SCOPED_TOKEN[ok]} mode=f0-gate-rows n_class={s['n_class']} n_scope={s['n_scope']} "
-              f"rows={s['rows']}: {claim(s)} {c['n_verified']}/"
-              f"{c['n_roster']} verified, {c['n_missing']} missing, {c['n_failed']} failed ({len(g['failed'])} "
-              f"C-GATE); C-REPEAT {len(rep['witnesses'])} witness(es), {len(rep['failed'])} failed")
-        return 0 if ok else 3
+        return [f"verdict={SCOPED_TOKEN[ok]} mode=f0-gate-rows n_class={s['n_class']} n_scope={s['n_scope']} "
+                f"rows={s['rows']}: {claim(s)} {c['n_verified']}/"
+                f"{c['n_roster']} verified, {c['n_missing']} missing, {c['n_failed']} failed ({len(g['failed'])} "
+                f"C-GATE); " + (REPEAT_NA if na else f"C-REPEAT {len(rep['witnesses'])} witness(es), "
+                                                      f"{len(rep['failed'])} failed")], 0 if ok else 3
     c = report["C-COMPLETE"]
-    print(f"C-COMPLETE {'PASS' if c['pass'] else 'INCOMPLETE'}: {a.klass} {c['n_verified']}/{c['n_roster']} verified, "
-          f"{c['n_missing']} missing, {c['n_failed']} failed")
-    print(f"C-REPEAT {'PASS' if rep['pass'] else 'FAIL'}: {len(rep['witnesses'])} witness(es), {len(rep['failed'])} "
-          f"failed, nodes missing {rep['missing_nodes']}, writers missing {rep['missing_writers']}")
-    print(f"C-GATE {'PASS' if g['pass'] else 'FAIL'}: {g['n_bound']} member(s) held to {len(report['gates'])} gate "
-          f"receipt(s), {len(g['failed'])} failed")
-    return 0 if c["pass"] and rep["pass"] and g["pass"] else 3
+    return [f"C-COMPLETE {'PASS' if c['pass'] else 'INCOMPLETE'}: {a.klass} {c['n_verified']}/{c['n_roster']} verified, "
+            f"{c['n_missing']} missing, {c['n_failed']} failed",
+            REPEAT_NA if na else
+            f"C-REPEAT {'PASS' if rep['pass'] else 'FAIL'}: {len(rep['witnesses'])} witness(es), {len(rep['failed'])} "
+            f"failed, nodes missing {rep['missing_nodes']}, writers missing {rep['missing_writers']}",
+            f"C-GATE {'PASS' if g['pass'] else 'FAIL'}: {g['n_bound']} member(s) held to {len(report['gates'])} gate "
+            f"receipt(s), {len(g['failed'])} failed"], 0 if c["pass"] and rep["pass"] and g["pass"] else 3
 
 
 if __name__ == "__main__":

@@ -137,11 +137,95 @@ class Generator(unittest.TestCase):
         self.assertEqual(r["p-only"], ("mP",))
         self.assertEqual(r["smoke"], ("m5", "m6", "m7g"))
         self.assertEqual(r["smoke-p"], ("mP",))
+        self.assertEqual(r["submit-r"], ("m5", "m6", "m7", "m4e"))   # one per F0 (writer, role): -REF-1220, -ROLE-1220
+        self.assertEqual(r["smoke-r"], ("m5", "m6", "m7", "m4e"))
         self.assertEqual({m: (v[4], v[5], v[6]) for m, v in mf.MODES.items()},
-                         {**{m: ("regular", "2.0", "01:00:00") for m in ("submit", "submit-p", "p-only")},
-                          **{m: ("debug", "1.0", "00:30:00") for m in ("smoke", "smoke-p")}})
+                         {**{m: ("regular", "2.0", "01:00:00") for m in ("submit", "submit-p", "p-only", "submit-r")},
+                          **{m: ("debug", "1.0", "00:30:00") for m in ("smoke", "smoke-p", "smoke-r")}})
         self.assertEqual({m: v[7] for m, v in mf.MODES.items() if v[7]},
-                         {"submit": ("smoke",), "submit-p": ("smoke", "smoke-p"), "p-only": ("smoke-p",)})
+                         {"submit": ("smoke",), "submit-p": ("smoke", "smoke-p"), "p-only": ("smoke-p",),
+                          "submit-r": ("smoke-r",)})
+
+    def test_the_revalidation_modes_are_new_and_take_the_reval_table(self):
+        """the re-validation PWs are fresh (the final pilot's own PWs are never reused) and their table is final-members'
+        m5, m6 and m7 rows byte for byte, then m4e (DIR-RULING-F0-ROLE-1220), apart from the note and m4e's class"""
+        self.assertEqual({mf.MODES[m][1] for m in ("submit-r", "smoke-r")},
+                         {"ensemble-final-reval-20261220", "ensemble-final-smoke-reval-20261220"})
+        fm, rv = json.loads(mf.FINAL.read_text()), json.loads(mf.REVAL.read_text())
+        self.assertEqual(rv["attempts"][:3], [a for a in fm["attempts"] if a["attempt"] in ("m5", "m6", "m7")])
+        self.assertEqual([a["attempt"] for a in rv["attempts"]], ["m5", "m6", "m7", "m4e"])
+        self.assertEqual({k: x for k, x in rv.items() if k not in ("attempts", "note", "classes")},
+                         {k: x for k, x in fm.items() if k not in ("attempts", "note", "classes")})
+        self.assertEqual(rv["classes"], dict(fm["classes"], m4e="closure and coverage (F0, 8,545)"))
+        login = mf.LOGIN.read_text()
+        for mode in ("submit-r", "smoke-r"):
+            specs = [f"{REPO / x.split(':')[0]}:{x.split(':')[1]}" for x in tables_of(login, mf.MODES[mode][3])]
+            attempts, tables, table, fence = rp.load_tables(specs, list(mf.MODES[mode][2]))
+            self.assertEqual(sorted(a["attempt"] for a in attempts), ["m4e", "m5", "m6", "m7"])
+            self.assertEqual({a["wave"] for a in attempts}, {2})
+            self.assertEqual(table["path"], "table/of_inputs_5d.table.npz")
+
+    def test_m4e_is_f0_row_4s_expectation_member_in_m5s_shape(self):
+        """DIR-RULING-F0-ROLE-1220: m4e is f0r4-1's first member, read from F0's pinned table and SHA256SUMS.f0b:8466;
+        it differs from m5 only in what names that member, and runs in role expectation"""
+        rv, fm = json.loads(mf.REVAL.read_text()), json.loads(mf.FINAL.read_text())
+        m5, m4e = (next(a for a in rv["attempts"] if a["attempt"] == n) for n in ("m5", "m4e"))
+        self.assertEqual(mf.row4(next(a for a in fm["attempts"] if a["attempt"] == "m5")), m4e)   # the generator, live
+        self.assertEqual(sorted(k for k in m4e if m4e[k] != m5[k]),
+                         ["attempt", "cmd", "member", "note", "producer_commit", "product", "reference_tape", "repeat",
+                          "stop_file"])
+        f0raw = mf.F0_MEMBERS.read_bytes()
+        self.assertEqual(hashlib.sha256(f0raw).hexdigest(), mf.F0_MEMBERS_SHA)
+        f0 = json.loads(f0raw)
+        row = next(m for m in f0["members"] if m["name"] == "f4_genie_cv_half_s970000")
+        sums = (REPO / f0["sources"]["f0b_sums"]["path"]).read_text().split("\n")
+        self.assertEqual(sums[8465], f"{m4e['reference_tape']['sha256']}  /{m4e['reference_tape']['member']}")
+        self.assertEqual(m4e["reference_tape"]["sha256"],
+                         "a1fa35bc6bf4d3bb0126918d75ea712e6823b222e16b7174133b051ecd7db689")
+        self.assertEqual((m4e["reference_tape"]["bytes"], m4e["reference_tape"]["hpss_tar"]),
+                         (row["reference"]["bytes"], m5["reference_tape"]["hpss_tar"]))
+        self.assertEqual(m4e["producer_commit"], f0["producer_commit"]["f0r4-1"])
+        self.assertEqual((m4e["product"], m4e["writer"], m4e["repeat"]["products"]),
+                         (row["product"], "s5p_nullexp", [row["product"]]))
+        cmd, out = m4e["cmd"], m4e["cmd"].index("--out")
+        self.assertEqual(cmd[out - 4:out], ["--no-nuisance", "--expectation", "--mc-fraction", "half"])
+        self.assertEqual(cmd[cmd.index("--pseudo-seeds") + 1], "970000:970000")
+        self.assertEqual(cmd[cmd.index("--code-reference") + 1], "{REF}/" + m4e["reference_tape"]["member"])
+        self.assertEqual(cmd[:cmd.index("--code-reference")], m5["cmd"][:m5["cmd"].index("--code-reference")])
+
+    def test_m4e_refuses_off_its_sources(self):
+        fm = json.loads(mf.FINAL.read_text())
+        m5 = next(a for a in fm["attempts"] if a["attempt"] == "m5")
+        orig = mf.F0_MEMBERS_SHA
+        try:
+            mf.F0_MEMBERS_SHA = "0" * 64
+            with self.assertRaisesRegex(SystemExit, "f0-members.json is not at"):
+                mf.row4(m5)
+        finally:
+            mf.F0_MEMBERS_SHA = orig
+        orig = mf.ROW4_F0B_LINE
+        try:
+            mf.ROW4_F0B_LINE = 8467
+            with self.assertRaisesRegex(SystemExit, "is not row 4's f0r4-1 s5p_nullexp member"):
+                mf.row4(m5)
+        finally:
+            mf.ROW4_F0B_LINE = orig
+        f0 = json.loads(mf.F0_MEMBERS.read_bytes())       # a table re-pinned with another reference digest
+        next(m for m in f0["members"] if m["name"] == mf.ROW4_NAME)["reference"]["sha256"] = "9" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            alt = Path(tmp) / "f0-members.json"
+            alt.write_text(json.dumps(f0))
+            saved = mf.F0_MEMBERS, mf.F0_MEMBERS_SHA
+            try:
+                mf.F0_MEMBERS, mf.F0_MEMBERS_SHA = alt, hashlib.sha256(alt.read_bytes()).hexdigest()
+                with self.assertRaisesRegex(SystemExit, "SHA256SUMS.f0b:8466 is not f4_genie_cv_half_s970000's"):
+                    mf.row4(m5)
+            finally:
+                mf.F0_MEMBERS, mf.F0_MEMBERS_SHA = saved
+        odd = json.loads(json.dumps(m5))
+        odd["cmd"][odd["cmd"].index("--iters") + 1] = "4"
+        with self.assertRaisesRegex(SystemExit, "F0 row 4's --iters '5' is not m5's '4'"):
+            mf.row4(odd)
 
 
 class Separable(unittest.TestCase):
@@ -149,7 +233,7 @@ class Separable(unittest.TestCase):
 
     def test_submit_and_smoke_load_without_p(self):
         login = mf.LOGIN.read_text()
-        for mode in ("submit", "smoke"):
+        for mode in ("submit", "smoke", "submit-r", "smoke-r"):
             specs = [f"{REPO / s.split(':')[0]}:{s.split(':')[1]}" for s in tables_of(login, mf.MODES[mode][3])]
             attempts, tables, table, fence = rp.load_tables(specs, list(mf.MODES[mode][2]))
             self.assertEqual(sorted(a["attempt"] for a in attempts), sorted(mf.MODES[mode][2]))
@@ -619,6 +703,9 @@ class SmokeGate(unittest.TestCase):
         self.assertEqual(self.gate("submit", *self.ok(["smoke-p"]))[0], 8)
         self.assertEqual(self.gate("p-only", *self.ok(["smoke-p"]))[0], 0)
         self.assertEqual(self.gate("p-only", *self.ok(["smoke"]))[0], 8)
+        self.assertEqual(self.gate("submit-r", *self.ok(["smoke-r"]))[0], 0)    # the re-validation's own smoke
+        self.assertEqual(self.gate("submit-r", *self.ok(["smoke"]))[0], 8)      # the final pilot's smoke is not it
+        self.assertEqual(self.gate("submit", *self.ok(["smoke-r"]))[0], 8)
         self.assertEqual(self.gate("submit-p", *self.ok(["smoke"]))[0], 8)
         self.assertEqual(self.gate("submit-p", *self.ok(["smoke", "smoke-p"]))[0], 0)
 
@@ -895,12 +982,14 @@ ALLOW = {   # derived file: (parent, the regexes every changed line must match)
         r"^  (submit\|smoke|submit\|submit-p)", r'^          case "\$KIND" in', r'^  \*\) echo "REFUSED: usage:',
         r"^  fetch\)  \[", r"^                       on && \(index",
         # the smoke-pass gate: pilot-c's single-line check goes; the per-kind loop through the pinned receipt checker comes
-        r'^case "\$MODE" in$', r"^  (submit|submit-p|p-only)\) NEED=", r"^  \*\) NEED= ;;$", r"^esac$",
+        r'^case "\$MODE" in$', r"^  (submit|submit-p|p-only|submit-r)\) NEED=", r"^  \*\) NEED= ;;$", r"^esac$",
         r'^if \[ -n "\$NEED" \]; then$', r'^if \[ "\$MODE" = submit \]; then$', r"^  # ",
         r'^  "\$GIT" -C "\$HERE" (ls-files|status)', r'^  (dirty|top|sprel|hc)=\$\("\$GIT" -C', r'^  \[ -z "\$dirty" \]',
         r"^  SP=\$HERE/smoke-pass.txt$", r"^  SC=\$HERE/check_smoke_receipt_f.py$", r'^  sc=\$\(shasum -a 256 "\$SC"\)',
         r'^  \[ "\$\{sc%% \*\}" = [0-9a-f]{64} \] \|\|', r"^  for k in \$NEED; do$", r'^    case "\$k" in$',
         r"^      smoke(-p)?\) KJ=enspilotfsp?; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke(-p)?-20261211; KROSTER=[a-zA-Z0-9,]+$",
+        # the re-validation's smoke kind (DIR-RULING-F0-SAMECODE-REF-1220), exactly
+        r"^      smoke-r\) KJ=enspilotfsr; KPW=/pscratch/sd/j/josephrb/ensemble-final-smoke-reval-20261220; KROSTER=m5,m6,m7,m4e$",
         r'^        KTABLES="(\S+:[0-9a-f]{64}( \S+:[0-9a-f]{64})*)?" ;;$',
         r'^      \*\) echo "REFUSED: unknown smoke kind', r"^    esac$",
         r'^    out=\$\(/usr/bin/python3 -I -B "\$SC" "\$top" "\$hc" "\$sprel" "\$k" "\$M" "\$KJ" "\$KPW" "\$KROSTER" "\$KTABLES"\) \|\|',

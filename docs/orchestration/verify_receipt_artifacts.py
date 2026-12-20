@@ -240,6 +240,13 @@ ENSEMBLE_MS_TOKENS = (".union.npz",)
 #: table above through make_ms.py, unchanged, so each carries the same side-file glob tail ".union.npz". A cluster
 #: product under the job's $PW, not a deliverable. Pinned at each table's bytes only.
 ENSEMBLE_MS139_TOKENS = (".union.npz",)
+#: 2026-12-20, the F0 writers' RE-VALIDATION (ibu-chi; DIR-RULING-F0-SAMECODE-REF-1220 (i); submitted for the director's
+#: approval with its sha, on the reason of the final-members ruling above): make_final_c.py's final-members-20261210/
+#: tables/reval-members.json is final-members.json's m5, m6 and m7 rows unchanged, so it carries the same two bare
+#: tokens (".union.npz", C-REPEAT's bitwise pattern; "L-5D-PV_e_nuwro.npz", member 7's note's sibling). Cluster
+#: products under the job's $PW, not deliverables. Pinned at the table's bytes only. Re-pinned 2026-12-20
+#: (DIR-RULING-F0-ROLE-1220; submitted for the director's OK with its sha): the table adds m4e, F0 row 4's
+#: s5p_nullexp member in role expectation (make_final_c.row4()); the same two tokens.
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -260,6 +267,10 @@ EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
      "smoke-final.json", "a179bbdf124afddcb44a505f34a2d7abc834fe3a69183c77142b2ec5dcbe0dbf", tok)
     for tok in ENSEMBLE_FINAL_SMOKE_TOKENS
+} | {
+    ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
+     "reval-members.json", "2d474ecd779ff01e51aaf6fe1723b2983a6a212803ad30b8d77cf93d2e54f30b", tok)
+    for tok in ENSEMBLE_FINAL_LR_TOKENS
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/tables/"
      "model-spread.json", "1f44bad2111ca4dcad62f51e388e26cda225bc58de7d5d4a1ec3f299f0a46784", tok)

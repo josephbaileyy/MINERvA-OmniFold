@@ -820,3 +820,30 @@ calibration 7,176 and power 1,147; `../f0-20261213/F0-SCOPE.md` row table). F0-S
 them: the gate is rows 1-4 by construction (pool gpu, the 222-member table), and eav139 says whether rows 5-6 get a
 gate receipt is not decided. Search: `git grep -c -i -E "f0r5|f0r6|rows? 5|A7 cal"` over `f0-20261213/launch` and
 `f0-20261213/gates/tables` @ 8346118a: 0 matches; `f0-members.json` rows {1: 120, 2: 20, 3: 2, 4: 80}.
+
+## C-SAMECODE per writer in the F0 consumer (`class_verify_f0.py` G5, ibu-chi, 2026-12-20)
+
+**Why.** F0 R2 (job 63539428) returned SCOPED_INCOMPLETE. All 222 members verified and C-GATE passed; the only
+failure was `code_error` "the members' side files record more than one code set (C-SAMECODE)". Rows 1-4 span three
+writers (s5p_nullexp 140, s5n_pseudo 80, pvl_unfold 2), so one code set for the class can never hold. The declaration
+specifies the rule per writer and role (ENSEMBLE-DECLARATION.md :153, :662). DIR-RULING-F0-SAMECODE-1220 (a).
+
+**The rule** (`samecode()`, `class_verify_f0.py` only; `ensemble_class_verify.verify()` keeps its rule and gets its
+own PR):
+- every file name has one digest across ALL members: a shared module is one blob everywhere, and a writer's own module
+  is one blob in all of that writer's members;
+- each writer's members record one code set;
+- `--expect-code-sha256` is a JSON object writer -> {file -> sha256}, each writer's PASSING 135 validation code set.
+  Every writer in the scope needs an entry, and the code sets must be equal file for file. Without the option,
+  C-SAMECODE cannot pass. DIR-RULING-F0-SAMECODE-REF-1220 (i) takes the validation's own records with no
+  substitution: the final pilot recorded ens_capture fde4651f and F0 ran 5bd80211, so pilot members 5/6/7 are
+  re-validated (`final-members-20261210` modes smoke-r and submit-r).
+- the report's `code_sha256` is now the per-writer map, and `code_uniform` means per-writer uniform.
+
+**C-REPEAT's print** (the director, tier3's finding): with no reference-free member and no `--repeats`, the line reads
+`C-REPEAT N/A (0 reference-free members; reproduction members are witnessed by C-BIND)`. The printing moved into
+`verdict()`, which keeps its exit codes.
+
+**Tests and mutants.** test_class_verify_f0.py `SameCode` (12) and `RepeatNA` (5): 68 OK. Mutants G61-G73 killed
+13/13 (`mutants-class-verify-run20-samecode.txt`). G61, the collapse back to one set, breaks the three-writer PASS
+fixture.
