@@ -2,6 +2,7 @@
 """The T0 readout driver (fix-study step D, fs4-readout): the first results from a committed T0 fetch receipt.
 
     python3 -B t0_readout.py --receipt <repo path of the committed fetch OUT> --kind smoke|full
+                             [--smoke-receipt <repo path of the committed smoke fetch OUT>]   (required for full)
                              [--repo DIR] [--m-src DIR] [--write | --check] [--out-dir DIR]
 
 The receipt is the OUT that connect_fs4_t0.sh's `fetch <kind> <job>` wrote and that was then committed. Everything is
@@ -38,6 +39,20 @@ Checks (each named in the record; any failure refuses):
       verdict, 3 for INCOMPLETE, 4 otherwise); and it agrees with the manifest as fs4_readout.manifest_gate makes it:
       INCOMPLETE only over an INCOMPLETE manifest, a manifest that is neither BUILT nor INCOMPLETE only under STOP, and
       an INCOMPLETE manifest only under INCOMPLETE or STOP (read 1 BLOCKER: any other string with READOUT 4 passed)
+  R13 full only, product freshness (DIR-RULING-T0-FULL-NO-E-1218; #2308 section 5). The row writers at M skip an
+      existing target (s5p_nullexp.py :312-314, s5n_pseudo.py :470/:484, s5p_numerics.py :180) and still write .end,
+      so a stale product would pass R04-R08.
+      (a) every row this job ran took at least MIN_ROW_S between its stamps (a skip ends at input load; the A2 smoke's
+          rows took 935-1364 s);
+      (b) SHA256SUMS lists each of those rows' products (products.tsv at M) exactly once;
+      (c) none of them is in the smoke receipt's SHA256SUMS, the one committed record of this root before the FULL,
+          so none existed before the FULL ran. The smoke receipt must pass R01-R12 as a smoke, with READOUT 0 (the
+          FULL login requires that smoke's DONE and READOUT 0);
+      (d) every smoke product is listed unchanged (path and sha256);
+      (e) nothing else is under runs/.
+      The sha comparison is to this root's receipt only, not to every committed receipt. The A2 smoke showed GPU == CPU
+      bit for bit (DIR-RULING-T0-FULL-EWITNESS-1218), so a fresh product may equal a 12-10 CPU product of the same
+      row, and that would not mean it is stale.
   JSON: NaN and Infinity refuse (R10/R11), and a readout result field of the wrong type refuses (R11) instead of a
   traceback.
 
@@ -91,6 +106,7 @@ def fixed_list(kind: str) -> re.Pattern:
     return re.compile(rf"{L}/(?:{'|'.join(top)})|{L}/node-[^/]+/(?:STOP|[^/]+\.start|[^/]+\.end)"
                       rf"|read/fs4-(?:manifest|readout)-{kind}\.json|fs4_t0_{kind}_[1-9][0-9]{{0,11}}\.out")
 RC_OK, RC_CHECK, RC_USAGE, RC_REFUSED, RC_OUTCOME = 0, 1, 2, 3, 8
+MIN_ROW_S = 300   # R13 (a), #2308 section 5 as the director accepted it (2026-12-18)
 
 
 class Refused(Exception):
@@ -170,7 +186,7 @@ def load_json(tree: Tree, name: str, what: str) -> tuple[dict, bytes]:
     return doc, raw
 
 
-def check_receipt(repo: Path, rel: str, kind: str, q: Path, nd: Path) -> dict:
+def check_receipt(repo: Path, rel: str, kind: str, q: Path, nd: Path, smoke_rel: str | None = None) -> dict:
     nodes, shard_pat, queue_name, rmode, pass_verdict = KINDS[kind]
     checks = []
     if not re.fullmatch(r"docs/orchestration/[A-Za-z0-9._/-]+", rel) or re.search(r"(^|/)\.\.?(/|$)|//", rel):
@@ -233,7 +249,7 @@ def check_receipt(repo: Path, rel: str, kind: str, q: Path, nd: Path) -> dict:
         raise Refused(f"R06: the node directories are {sorted(node_names)}, not node-0..node-{nodes - 1}")
     checks.append("R06")
 
-    run_facts = {}
+    run_facts, row_s = {}, {}
     for k in range(nodes):
         ids = [l.split("\t")[0] for l in (q / shard_pat.format(k=k)).read_text().splitlines() if l and not l.startswith("#")]
         pre = f"{L}node-{k}/"
@@ -252,6 +268,7 @@ def check_receipt(repo: Path, rel: str, kind: str, q: Path, nd: Path) -> dict:
             if not en[i] > st[i]:
                 raise Refused(f"R07: node-{k}/{i}: end {en[i]} is not after start {st[i]}")
         secs = [en[i] - st[i] for i in ids]
+        row_s.update({i: en[i] - st[i] for i in ids})
         run_facts[f"node-{k}"] = {"tasks": len(ids), "first_start": min(st.values()), "last_end": max(en.values()),
                                   "span_s": round(max(en.values()) - min(st.values()), 3),
                                   "task_s_sum": round(sum(secs), 3), "task_s_max": round(max(secs), 3)}
@@ -309,9 +326,70 @@ def check_receipt(repo: Path, rel: str, kind: str, q: Path, nd: Path) -> dict:
                       f"manifest whose verdict is {mv!r}")
     checks.append("R12")
 
+    fresh = None
+    if kind == "full":
+        fresh = freshness(repo, smoke_rel, q, nd, shard_rows, row_s, sums, L)
+        checks.append("R13")
+
     return {"tree": t, "job": job, "checks": checks, "run": run_facts, "readout": ro, "readout_raw": ro_raw,
             "manifest": man, "manifest_raw": man_raw, "sums": sums, "readout_rc": readout_rc, "code_at_m": at_m,
-            "queue_rows": len(queue_rows), "shard_rows": len(shard_rows), "pass_verdict": pass_verdict}
+            "queue_rows": len(queue_rows), "shard_rows": len(shard_rows), "pass_verdict": pass_verdict,
+            "freshness": fresh}
+
+
+def sums_map(lines: list[str], what: str) -> dict[str, str]:
+    out = {}
+    for s in lines:
+        h, path = s.split("  ", 1)
+        if path in out:
+            raise Refused(f"R13: {what} lists {path} twice")
+        out[path] = h
+    return out
+
+
+def freshness(repo: Path, smoke_rel: str | None, q: Path, nd: Path, shard_rows: list[str], row_s: dict,
+              sums: list[str], L: str) -> dict:
+    """R13 (the module docstring): the FULL's products were made by this job, not found on disk."""
+    short = sorted(i for i in shard_rows if row_s[i] < MIN_ROW_S)
+    if short:
+        raise Refused(f"R13: {len(short)} row(s) took under {MIN_ROW_S} s between .start and .end, as a row that "
+                      f"skipped an existing product would: {short[:3]}")
+    if not smoke_rel:
+        raise Refused("R13: a full readout needs --smoke-receipt (the committed smoke fetch of this root)")
+    try:
+        sm = check_receipt(repo, smoke_rel.rstrip("/"), "smoke", q, nd)
+    except Refused as e:
+        raise Refused(f"R13: the smoke receipt does not pass as a smoke: {e}")
+    if sm["readout_rc"] != "0":
+        raise Refused(f"R13: the smoke receipt's READOUT is {sm['readout_rc']}, not 0 (the FULL login requires 0)")
+    prod = {}
+    for l in (q / "products.tsv").read_text().splitlines():
+        if l and not l.startswith("#"):
+            c = l.split("\t")
+            prod.setdefault(c[4], []).append(c[5])
+    mine = [p for i in shard_rows for p in prod.get(i, [])]
+    if len(mine) != len(shard_rows) or len(set(mine)) != len(mine):
+        raise Refused(f"R13: at M, products.tsv does not give one product per row this job ran "
+                      f"({len(mine)} products, {len(set(mine))} distinct, {len(shard_rows)} rows)")
+    full = sums_map(sums, "SHA256SUMS")
+    smoke = sums_map(sm["sums"], "the smoke's SHA256SUMS")
+    missing = sorted(set(mine) - set(full))
+    if missing:
+        raise Refused(f"R13: SHA256SUMS lacks {len(missing)} product(s) of rows this job ran: {missing[:3]}")
+    before = sorted(set(mine) & set(smoke))
+    if before:
+        raise Refused(f"R13: {len(before)} product(s) of rows this job ran were already in the smoke's SHA256SUMS, "
+                      f"so they existed before the FULL: {before[:3]}")
+    moved = sorted(p for p, h in smoke.items() if full.get(p) != h)
+    if moved:
+        raise Refused(f"R13: {len(moved)} smoke product(s) are not listed unchanged: {moved[:3]}")
+    extra = sorted(set(full) - set(mine) - set(smoke))
+    if extra:
+        raise Refused(f"R13: SHA256SUMS lists {len(extra)} product(s) that no row made: {extra[:3]}")
+    return {"min_row_s": MIN_ROW_S, "shortest_row_s": round(min(row_s[i] for i in shard_rows), 3),
+            "products_made_by_this_job": len(mine), "smoke_products_unchanged": len(smoke),
+            "smoke_receipt": smoke_rel.rstrip("/"), "smoke_job": sm["job"],
+            "smoke_receipt_tree_at_head": sm["tree"].tree_id}
 
 
 def abs_summary(v) -> dict:
@@ -359,11 +437,11 @@ def results(kind: str, ro: dict) -> dict:
     return out
 
 
-def build(repo: Path, rel: str, kind: str, m_src: Path) -> tuple[dict, int]:
+def build(repo: Path, rel: str, kind: str, m_src: Path, smoke_rel: str | None = None) -> tuple[dict, int]:
     with tempfile.TemporaryDirectory(prefix="t0ro-") as td:
         os.chmod(td, 0o700)
         nd, q = rp.regenerate_queue(m_src, Path(td))
-        c = check_receipt(repo, rel, kind, q, nd)
+        c = check_receipt(repo, rel, kind, q, nd, smoke_rel)
     ro = c["readout"]
     try:
         res = results(kind, ro)
@@ -382,6 +460,8 @@ def build(repo: Path, rel: str, kind: str, m_src: Path) -> tuple[dict, int]:
                    "pins_read_by_the_readout": ro.get("pins")},
         "results": res,
     }
+    if c["freshness"] is not None:
+        rec["freshness"] = c["freshness"]
     rec["outcome"] = "PASS" if ro["verdict"] == c["pass_verdict"] else "RETURNS-TO-DIRECTOR"
     return rec, (RC_OK if rec["outcome"] == "PASS" else RC_OUTCOME)
 
@@ -390,6 +470,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(allow_abbrev=False, description=__doc__.split("\n", 1)[0])
     ap.add_argument("--receipt", required=True)
     ap.add_argument("--kind", required=True, choices=sorted(KINDS))
+    ap.add_argument("--smoke-receipt", default=None, help="full only: the committed smoke fetch OUT of the same root (R13)")
     ap.add_argument("--repo", type=Path, default=None, help="the checkout the receipt is committed in (default: this file's)")
     ap.add_argument("--m-src", type=Path, default=None, help="the repo to archive step-A's M from (default: --repo)")
     mode = ap.add_mutually_exclusive_group()
@@ -397,6 +478,8 @@ def main(argv=None) -> int:
     mode.add_argument("--check", action="store_true")
     ap.add_argument("--out-dir", type=Path, default=HERE, help="where --write writes the record (default: this package)")
     a = ap.parse_args(argv)
+    if (a.kind == "full") != bool(a.smoke_receipt):
+        ap.error("--smoke-receipt is required with --kind full and not allowed with --kind smoke (R13)")
     rel = a.receipt.rstrip("/")
     try:
         top = subprocess.run(["git", "-C", str((a.repo or HERE).resolve()), "rev-parse", "--show-toplevel"],
@@ -404,7 +487,7 @@ def main(argv=None) -> int:
         if top.returncode != 0:
             raise Refused(f"--repo is not a git checkout: {top.stderr.strip()}")
         repo = Path(top.stdout.strip())
-        rec, rc = build(repo, rel, a.kind, (a.m_src or repo).resolve())
+        rec, rc = build(repo, rel, a.kind, (a.m_src or repo).resolve(), a.smoke_receipt)
     except (Refused, rp.Refused) as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return RC_REFUSED
