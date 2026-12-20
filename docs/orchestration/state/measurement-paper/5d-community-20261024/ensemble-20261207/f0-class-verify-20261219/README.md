@@ -54,3 +54,11 @@ the second F0 fetch AND eav139's final gate sha. The login's f0-mode sha and dif
 under the guard.
 
     /Users/josephbailey/miniconda3/bin/python3 -B test_verify_f0_class.py
+
+## C-SAMECODE's reference (ibu-chi, 2026-12-20)
+
+The tool passes `samecode-validation.json` to the consumer as `--expect-code-sha256`: writer -> {file -> sha256}, each
+F0 writer's PASSING 135 validation code set (DIR-RULING-F0-SAMECODE-1220 (a), -REF-1220 (i)). Both the file and its
+pin `SAMECODE_SHA` come from the re-validation's PASS run records (final-members-20261210 `submit-r`), committed with
+its receipt. Until then SAMECODE_SHA is None and the tool refuses before writing anything. `f0-class.json` gains
+`samecode_sha256` and `code_error`. Tests: `SameCode` (5), 25 OK.
