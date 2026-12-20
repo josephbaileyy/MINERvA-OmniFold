@@ -1,0 +1,48 @@
+# D02 step B slot run (FLEET slot 1 LIGHT, ops GO 2026-12-20T07:06:00Z), infra-247, at 47feb565aa6a72092187ce59e1e19082fd9f8ef9
+# driver run_stepB.sh sha256 df83cbb2d29c6ae1168eab5d1db7c6d7749c5265759cc2ef80ea46d241b5e969; nice 19, OMP/OPENBLAS/MKL=1, conda python 3.12.16, private TMPDIR
+# sha256 verify_receipt_artifacts.py c2a4473b2fd31076b2aa3869ca7b5107e8cd90330fe029a704cdbb6a72e70471
+# sha256 test_verify_receipt_artifacts.py 9f95c0987b417bff03f0c4d0ddc2f87d98321cfce6b5c00ff305f7b267386d45
+# sha256 mutants_vra_collect_apply.py 4597f3a1316cd51ef17e49f7c0ffbfde316601c55fb80f6e6fe0cc76af9cb619
+# slot rows: START	infra-247	FLEET slot 1 LIGHT (ops GO): D02 step B, serial: pytest --durations=25 test_verify_receipt_artifacts.py |END	infra-247	D02 step B done 2026-12-20T07:11:49Z (start 2026-12-20T07:06:40Z) at 47feb565: suite rc 0 177s; mutants (p|
+
+## (1) pytest -q -p no:cacheprovider --durations=25 test_verify_receipt_artifacts.py (rc 0, 177 s wall)
+........................................................................ [ 97%]
+..                                                                       [100%]
+============================= slowest 25 durations =============================
+38.59s call     docs/orchestration/test_verify_receipt_artifacts.py::SelfTestAndHistory::test_scan_of_the_real_corpus_is_clean
+35.65s call     docs/orchestration/test_verify_receipt_artifacts.py::LiveCrossCheck::test_PinnedExemption_envtest_pin
+35.17s call     docs/orchestration/test_verify_receipt_artifacts.py::LiveCrossCheck::test_PinnedExemptionInventory_final_table_pins
+32.85s call     docs/orchestration/test_verify_receipt_artifacts.py::LiveCrossCheck::test_PinnedPrepareExemption_twelve_pins
+32.63s call     docs/orchestration/test_verify_receipt_artifacts.py::LiveCrossCheck::test_PinnedLaterExemptions_evw2d_pin
+1.04s call     docs/orchestration/test_verify_receipt_artifacts.py::BareCitationsAndLogEvidence::test_the_historical_bare_out_case_now_FIRES
+0.25s call     docs/orchestration/test_verify_receipt_artifacts.py::BareCitationsAndLogEvidence::test_exit_codes
+0.07s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedLaterExemptions::test_negative_control_without_each_pin_its_receipt_is_MISSING
+0.06s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedExemptionInventory::test_the_self_test_reports_the_exemptions_narrow
+0.05s call     docs/orchestration/test_verify_receipt_artifacts.py::SelfTestAndHistory::test_self_test_control_still_fires
+0.03s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedExemptionInventory::test_the_model_spread_table_pins_are_needed_and_sufficient
+0.03s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedPrepareExemption::test_negative_control_without_the_twelve_pins_the_record_is_MISSING
+0.03s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedExemptionInventory::test_the_smoke_final_table_pin_is_needed_and_sufficient
+0.03s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedExemption::test_negative_control_without_the_pin_the_receipt_is_MISSING
+0.03s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedExemptionInventory::test_the_smoke_lr_table_pins_are_needed_and_sufficient
+0.03s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedExemptionInventory::test_the_final_table_pins_are_needed_and_sufficient
+0.03s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedExemptionInventory::test_the_ms139_table_pins_are_needed_and_sufficient
+0.03s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedExemptionInventory::test_the_real_corpus_counts_thirty_five_exemptions_and_no_finding
+0.03s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedPrepareExemption::test_this_path_at_other_bytes_is_still_MISSING
+0.02s call     docs/orchestration/test_verify_receipt_artifacts.py::PinnedPrepareExemption::test_the_same_names_in_another_receipt_are_still_MISSING
+0.02s call     docs/orchestration/test_verify_receipt_artifacts.py::BareCitationsAndLogEvidence::test_real_corpus_matches_the_pinned_unresolved_inventory
+
+(4 durations < 0.005s hidden.  Use -vv to show these durations.)
+74 passed in 176.82s (0:02:56)
+
+## (2) mutants_vra_collect_apply.py (rc 0, 132 s wall)
+KILLED   K1 apply honours no pin (0s): FAILED docs/orchestration/test_verify_receipt_artifacts.py::MemoGuards::test_a_pin_removal_is_served_from_the_memo_and_still_filters
+KILLED   K2 apply ignores its pin-set argument (65s): FAILED docs/orchestration/test_verify_receipt_artifacts.py::LiveCrossCheck::test_PinnedExemptionInventory_final_table_pins
+KILLED   K3 apply's pin key in the wrong order (1s): FAILED docs/orchestration/test_verify_receipt_artifacts.py::MemoGuards::test_a_pin_removal_is_served_from_the_memo_and_still_filters
+KILLED   K4 apply stops counting EXEMPT (0s): FAILED docs/orchestration/test_verify_receipt_artifacts.py::MemoGuards::test_a_pin_removal_is_served_from_the_memo_and_still_filters
+KILLED   K5 collect hashes other bytes than the receipt (31s): FAILED docs/orchestration/test_verify_receipt_artifacts.py::SelfTestAndHistory::test_scan_of_the_real_corpus_is_clean
+KILLED   K6 collect inverts the tracked flag (32s): FAILED docs/orchestration/test_verify_receipt_artifacts.py::SelfTestAndHistory::test_scan_of_the_real_corpus_is_clean
+KILLED   K7 the memo skips the identity check (0s): FAILED docs/orchestration/test_verify_receipt_artifacts.py::MemoGuards::test_a_patched_input_bypasses_the_memo
+KILLED   K8 the memo serves rev scans too (0s): FAILED docs/orchestration/test_verify_receipt_artifacts.py::MemoGuards::test_a_rev_collection_is_never_memoised
+KILLED   K9 the memo hands out its own object (0s): FAILED docs/orchestration/test_verify_receipt_artifacts.py::MemoGuards::test_a_pristine_module_collects_once
+KILLED   K10 EXEMPT_BARE read inside collect (1s): FAILED docs/orchestration/test_verify_receipt_artifacts.py::MemoGuards::test_collect_reads_no_pin
+MUTANTS 10/10 killed; files restored clean: True
