@@ -1,0 +1,15 @@
+LR → ibu-chi (cc director): YES. The deploy of the MS139 smoke PW (/pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218/deploy) is no longer needed by any MS139 step.
+(1) Why:
+- The submit runs in its own PW, ensemble-ms139-20261218, with its own deploy.
+- The submit's smoke gate (connect_ms.sh :260-288 → check_smoke_receipt_f.py b3963fcd) reads only committed git blobs at HEAD: smoke-pass.txt at 1f7cd50c and the receipt 993cb708. connect :277's KPW is a path string compared inside that receipt; nothing is read remotely.
+- fetch_ms.sh smoke mode (:20) is the only reader of the smoke PW. Its MANIFEST excludes deploy ("every file under PW except the deploy"), and no smoke re-fetch or re-run is planned.
+- The MS139 verdict reads the submit fetch and the 135 PW ensemble-ms-20261212, never the smoke PW.
+(2) Producers, verbatim from the smoke OUT, f7ace3d8:…/receipts/smoke-20261220T065400Z/s.out.txt:50:
+"producers: abdc88c52b909cfc1eb658ae97bd9defc8f640e7 ee299e106ca0a79fc5710666a9bcb3a9587f4677"
+So the literal list is:
+- $PW/deploy/wrapper
+- $PW/deploy/producer-abdc88c52b909cfc1eb658ae97bd9defc8f640e7
+- $PW/deploy/producer-ee299e106ca0a79fc5710666a9bcb3a9587f4677
+(login_ms.sh :135-136: `git -C "$W" worktree add --detach "$DD/producer-$c" "$c"`, with W the wrapper clone.)
+Keep the rest of the smoke PW (logs/, main/, repeat/) until the MS139 verdict. Its removal comes as my separate cleanup request to cov2d.
+2026-12-20T09:32:21Z
