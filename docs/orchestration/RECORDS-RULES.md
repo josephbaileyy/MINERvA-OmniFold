@@ -52,6 +52,10 @@ the merge. Each check is its own named step, and every step runs even when an ea
 - the note checkers' tests: `pytest` on `docs/analysis-note/test_check_sec4_receipts.py` (one pinned package,
   `pytest==8.3.4`, is installed for it), and `check_note_records.py --self-test` (on `records-inventory-base.json`)
   and `--self-test-pin`. `build_all.sh` runs the checkers themselves locally, not these tests;
+- the citation ledger (since 2026-12-20, DIR-OK-CITATION-LEDGER-1220): `docs/analysis-note/check_citation_ledger.py`
+  (every cited bib entry agrees with `citation_ledger.tsv`, the INSPIRE ledger) and `pytest` on
+  `test_check_citation_ledger.py`. Both are offline; `fetch_citation_ledger.py`, the one networked step that
+  rewrites the ledger, is run by hand and never in CI;
 - `build_all.sh`'s own harness, `pytest` on `docs/analysis-note/test_build_all.py` (since 2026-11-01): the real script
   in a sandbox with a fake `latexmk` and `pdftotext` and stubbed checkers and generators, in both directions. It
   needs no LaTeX;
