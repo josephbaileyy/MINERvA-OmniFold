@@ -21,6 +21,13 @@ sys.path.insert(0, str(HERE))
 import sparse_deploy as sd  # noqa: E402
 
 E = sd.E
+#: dirs added to the cone for T4 ONLY, because a TEST module (not deploy code) imports from them; T1Imports shows the
+#: deploy code never reaches them (or reaches them only inside the cone)
+TEST_SUPPORT = {
+    "verify": ("nd-unfolding/evw5d", "nd-unfolding/ess_e"),   # test_ensemble_class_verify imports ens_capture ->
+                                                                # ensemble_data -> evw5d (the guard's (A) path never does)
+    "wrapper": ("docs/orchestration/fleet-power",),            # test_arrays_a_scripts' fleet_test_support.py
+}
 SUITES = {
     "verify": [f"{E}/verify-arrays-20261211/tests/test_scripts_verify.py",
                f"{E}/verify-arrays-20261211/tests/test_scripts_f0.py",
@@ -45,9 +52,9 @@ def main(argv=None) -> int:
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update({"TMPDIR": "/tmp", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"})
     for cone, suites in SUITES.items():
-        d = sd.Deploy(rev, cone)
+        d = sd.Deploy(rev, cone, extra=TEST_SUPPORT[cone])
         try:
-            lines.append(f"## cone {cone}: {sd.count(d.w)} inodes in the wrapper; "
+            lines.append(f"## cone {cone} + test support {list(TEST_SUPPORT[cone])}: {sd.count(d.w)} inodes; "
                          f"sparse-checkout list = {sd.git('-C', str(d.w), 'sparse-checkout', 'list').split()}")
             for rel in suites:
                 t = d.w / rel

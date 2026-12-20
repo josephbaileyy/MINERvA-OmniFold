@@ -256,12 +256,12 @@ class Deploy:
     """A sparse deploy built the logins' way in a temp dir: clone --shared --no-checkout, sparse-checkout set --cone
     --no-sparse-index --stdin < cone, checkout --detach; optionally a producer worktree with its own cone."""
 
-    def __init__(self, rev: str, cone_name: str, src: Path = REPO):
+    def __init__(self, rev: str, cone_name: str, src: Path = REPO, extra: tuple = ()):
         self.tmp = Path(tempfile.mkdtemp(prefix="sparse-deploy-"))
         self.dd = self.tmp / "deploy"
         self.w = self.dd / "wrapper"
         git("clone", "--quiet", "--no-checkout", "--shared", str(src), str(self.w))
-        self.set_cone(self.w, cone(rev, cone_name))
+        self.set_cone(self.w, cone(rev, cone_name) + list(extra))
         git("-C", str(self.w), "checkout", "--quiet", "--detach", rev)
 
     @staticmethod
