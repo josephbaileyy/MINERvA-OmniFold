@@ -1144,7 +1144,30 @@ OOFVC_CLAIMS = (
      "unfolding method.",
      lambda d, s: (d["score"]["bands"]["r_ER"] == "LITTLE CHANGE" and oofvc_ok(d) and _s5r_oofvc_closer(d, s)
                    and float(_fv(s, "c2c1-T")) > float(_fv(s, "c2c1-q95")))),
+    # S6-INT (note-exec, 2026-12-20; agy-note triage 0026 #1 / 0027 #1, row 19): Sec. 6 hard-codes the integral
+    # agreement ("to about $1\%$") where the introduction prints \fpeval{round(100*(\ratioTot-1),0)}. This row binds the
+    # hard-coded integer to values.tex's \ratioTot, so a moved \ratioTot fails here instead of leaving Sec. 6 stale.
+    # The sentence anchor stops before the number, so the row reports the number, not a missing sentence.
+    ("S6-INT Sec. 6: the hard-coded integral agreement 'to about N%' equals the introduction's "
+     "round(100*(ratioTot-1)) (values.tex ratioTot)", "sec6_conclusions.tex",
+     "A separate unfolding of the two muon momenta alone reproduces the integrated cross section of Ruterbories",
+     lambda d, s: _sec6_integral_pct(s)),
 )
+
+
+def _sec6_integral_pct(s: dict[str, str]) -> bool:
+    """S6-INT: the one 'to about $N\\%$' after the Ruterbories citation in Sec. 6 equals round(100*(ratioTot-1)), in
+    decimal arithmetic as \\fpeval does. An exact half (e.g. ratioTot 1.015) fails closed: the tie rule is not assumed."""
+    from decimal import Decimal
+    m = re.findall(r"Ruterbories et al\.~\\cite\{MINERvA:2021owq\} to about \$([0-9]+)\\%\$",
+                   text("sec6_conclusions.tex", s))
+    r = re.findall(r"\\newcommand\{\\ratioTot\}\{([0-9.]+)\}", text("values.tex", s))
+    if len(m) != 1 or len(r) != 1:
+        return False
+    x = 100 * (Decimal(r[0]) - 1)
+    if (x - x.to_integral_value(rounding="ROUND_FLOOR")) == Decimal("0.5"):
+        return False
+    return int(m[0]) == int(x.to_integral_value(rounding="ROUND_HALF_EVEN"))
 
 
 def oofvc_claims(sources: dict[str, str]) -> list[tuple[str, bool, str]]:
