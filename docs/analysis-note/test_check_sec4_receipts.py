@@ -180,6 +180,39 @@ def test_a_wrong_integral_macro_fails():
     assert rows["total integral uncertainty (Q_R)"] is False
 
 
+S6_INT = next(lab for lab, _, _, _ in chk.OOFVC_CLAIMS if lab.startswith("S6-INT "))
+S6_HARD = r"et al.~\cite{MINERvA:2021owq} to about $1\%$"
+RATIO_RE = r"(\\newcommand\{\\ratioTot\}\{)[0-9.]+(\})"
+
+
+@needs_receipts
+@pytest.mark.parametrize("plant", ["sec6 says 2%", "ratioTot 1.020", "ratioTot 1.015 (a tie)", "sec6 sentence twice"])
+def test_s6_int_binds_the_sec6_integral_to_ratio_tot(plant):
+    src = chk.load()
+    assert dict((lab, good) for lab, good, _ in chk.evaluate(src))[S6_INT] is True, "control: S6-INT passes at HEAD"
+    assert chk.text("sec6_conclusions.tex", src).count(S6_HARD) == 1
+    assert len(re.findall(RATIO_RE, src["values.tex"])) == 1
+    if plant == "sec6 says 2%":
+        src["sec6_conclusions.tex"] = chk.text("sec6_conclusions.tex", src).replace(S6_HARD, S6_HARD.replace("$1", "$2"))
+    elif plant == "sec6 sentence twice":
+        t = chk.text("sec6_conclusions.tex", src)
+        i = t.index("A separate unfolding of the two muon momenta alone")
+        src["sec6_conclusions.tex"] = t + " " + t[i:t.index(".", t.index(S6_HARD)) + 1]
+    else:
+        v = plant.split()[1]
+        src["values.tex"] = re.sub(RATIO_RE, lambda m: m.group(1) + v + m.group(2), src["values.tex"])
+    assert dict((lab, good) for lab, good, _ in chk.evaluate(src))[S6_INT] is False
+
+
+def test_s6_int_rounds_in_decimal_and_refuses_an_exact_half():
+    def run(pct, ratio):
+        s = {"sec6_conclusions.tex": "Ruterbories et al.~\\cite{MINERvA:2021owq} to about $" + pct + "\\%$, with",
+             "values.tex": "\\newcommand{\\ratioTot}{" + ratio + "}"}
+        return chk._sec6_integral_pct(s)
+    assert run("1", "1.010") and run("1", "1.014") and run("2", "1.016")
+    assert not run("1", "1.016") and not run("1", "1.015") and not run("2", "1.015") and not run("1", "0.990")
+
+
 def _uncached_text(src: str) -> str:
     """text()'s strip, written out here independently of the module's cache."""
     return re.sub(r"\s+", " ", re.sub(r"(?<!\\)%[^\n]*", "", src))
