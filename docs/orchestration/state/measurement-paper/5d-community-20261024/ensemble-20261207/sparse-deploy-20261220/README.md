@@ -220,6 +220,10 @@ producers and before the presubmit, the preflight and any sbatch.
 `receipts/measure-e632fa108f1501cd9ea218a08dde4f064e5891bd.txt` was measured at e632fa10, where the login still
 pinned a provisional 100000. Its `cap=` column is the module's CAPS, i.e. the cap this measurement set.
 
+Re-measured at c0ecdaf1 after m4e's hypothesis moved to `{W}` (DIR-RULING-M4E-HYPOTHESIS-ROOT-1220; the wrapper cone
+gains s5p/ratios/nullsF, +43 inodes): smoke-r/submit-r 22773, the worst mode submit-p 28520 (+30% = 37076, under the
+cap 38000). `receipts/measure-c0ecdaf113b4026dcbc2529f06e1368669bef04d.txt`.
+
 ```
 final mode=submit deploy=20700 wrapper=9088 producers=4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000
 final mode=submit-p deploy=28477 wrapper=9098 producers=2c960659:7767,4f5a613f:2049,abdc88c5:1983,ee299e10:7579 cap=38000

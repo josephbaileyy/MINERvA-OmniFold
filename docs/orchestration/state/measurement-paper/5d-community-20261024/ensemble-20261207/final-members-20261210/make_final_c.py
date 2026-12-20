@@ -148,11 +148,11 @@ LOGIN, FETCH, LAUNCHER = HERE / "login_f.sh", HERE / "fetch_f.sh", HERE / "conne
 #: the sparse deploy (DIR-RULING-F0-REVAL-INODES-1220 (B)): this package's own login only (make_ms repoints LOGIN)
 SPARSE_LOGIN = HERE / "login_f.sh"
 CONE_W, CONE_P = HERE / "deploy-cone-wrapper.txt", HERE / "deploy-cone-producer.txt"
-#: the measured worst mode deploy + 30%, rounded up to the thousand: submit-p, 28477 inodes at e632fa10
-#: (sparse-deploy-20261220/receipts/measure-e632fa108f1501cd9ea218a08dde4f064e5891bd.txt); 28477 x 1.3 = 37020
+#: the measured worst mode deploy + 30%, rounded up to the thousand: submit-p, 28520 inodes at c0ecdaf1
+#: (sparse-deploy-20261220/receipts/measure-c0ecdaf113b4026dcbc2529f06e1368669bef04d.txt); 28520 x 1.3 = 37076
 DEPLOY_INODE_CAP = 38000
-DEPLOY_CAP_NOTE = ("the sparse deploy (wrapper + producer worktrees) at most: 28477",
-                   "(submit-p: wrapper 9098 + 4 producers) at e632fa10 (sparse-deploy-20261220/receipts), +30%,",
+DEPLOY_CAP_NOTE = ("the sparse deploy (wrapper + producer worktrees) at most: 28520",
+                   "(submit-p: wrapper 9141 + 4 producers) at c0ecdaf1 (sparse-deploy-20261220/receipts), +30%,",
                    "rounded up; more: STOP")
 HEX40, HEX64 = re.compile(r"[0-9a-f]{40}"), re.compile(r"[0-9a-f]{64}")
 

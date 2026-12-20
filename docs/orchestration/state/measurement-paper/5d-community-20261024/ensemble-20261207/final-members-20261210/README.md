@@ -283,15 +283,15 @@ rosters with the runner, and matched the argv, the staged rows and the ten code 
 
 | file | sha256 |
 |---|---|
-| `make_final_c.py` | `d29742829eb044662e4119f0e56b367fc37f16ba59fe261505355e7639530c3f` |
+| `make_final_c.py` | `3322fac99a86c97eb2d863b1558df2c0fa72931ce1c35e7c2d12e612c02d9838` |
 | `test_final_c.py` | `94f5bc9aca9cedd34961dc643342ec8d729a9aad6fdc5f7c53e46223eb180e9f` |
 | `mutants_final_c.py` | `a6b23d3e03d3597366ba0927e42cfa7db589be3e23259e9ca497e006c5f0a6f1` |
 | `check_input_roots_f.py` | `a5a78fd207b2629602591b300d217bde6217ed52cb90e456e10fc3a272280f21` |
 | `check_presubmit_f.py` | `8b6b84c2331f352fede358a1fed3610c2c985318979e94c7bff41f6b74b8a77a` |
 | `check_smoke_receipt_f.py` | `b3963fcdbed64a2e77a30fd68c48d333c6dd1cf9c2dbbad510bcbe6cac08ccf7` |
-| `login_f.sh` | `ad7447bad6434303cd26c063dbce25a46b126501dcfea03b6f0fc77617895a12` |
+| `login_f.sh` | `2ea6d8e9a0c51dbf72d2e8ab831e263eec40b997a795ebc79f9caeb3f6eafb4c` |
 | `fetch_f.sh` | `1e469e5a850ce663130bc417274b62cd1ef50957eddb6a5704c081c847878c70` |
-| `connect_f.sh` (the launcher the GO names) | `bff2c868f4747eb62e45589e9c07406a8ada082789477d051c4ec23f71271e7f` |
+| `connect_f.sh` (the launcher the GO names) | `c892357f18fb3838aa6a0d7fd9e6f6b72a336c84d1b54b1eec09d9fb45abd701` |
 | `deploy-cone-wrapper.txt` | `dcc8615f64f9f5e7f8bb55798decbebd82ea1a56f7ffef41a01faaa4ac3523a7` |
 | `deploy-cone-producer.txt` | `2e327f4372069d8f28612663a4f6ee9ee1498e419fab59851d7acb7eb0f6942f` |
 | `tables/carrier-members.json` | `736dec9d45632bb533323670491d7dd8dec60456268781c69f2a077971cb423a` |
