@@ -12,7 +12,7 @@
 | `ki108_meta.sh` | connect 1 (`meta`), metadata only: `readlink -f` on each `opt/lib/*.so` (no content read) and `readelf -d -W` on the two binaries; pinned as `PIN_META` |
 | `ki108_remote.sh` | the remote script, sent as `bash -s` under `env -i PATH=/usr/bin:/bin HOME=/tmp timeout -k 10 300 nice -n 19`; connect 2 (`read`), pinned in the launcher (`PIN_READ`) |
 | `test_connect_ki108.py` | 16 tests against a fake ssh, lock and validity file: every gate refuses before any connect; a run sends only the pinned snapshot and records the OUT |
-| `mutants_ki108.py` | the mutant runner for DIR-OK-KI108-DRIVER-1220 (a): each mutant a neutered gate, phase or record, in ONE `git archive` copy; the remote and meta mutants re-pin their script's pin, so only the read-only tests can kill them. Run 1 (one connect, 35 mutants): 35/35 killed, rc 0, `receipts/mutants-20261220-b7e77c61/`. The two-connect version needs a new run (director's OK by sha) |
+| `mutants_ki108.py` | the mutant runner for DIR-OK-KI108-DRIVER-1220 (a): each mutant a neutered gate, phase or record, in ONE `git archive` copy; the remote and meta mutants re-pin their script's pin, so only the read-only tests can kill them. Run 1 (one connect, 35 mutants): 35/35 killed, rc 0, `receipts/mutants-20261220-b7e77c61/`. Two-connect version: run 2 at fb29e028 45/47 (2 test gaps, `receipts/mutants-20261220-fb29e028/`); after the test-only fix, run 3 (counted) at 115189c7: 47/47 killed, rc 0, `receipts/mutants-20261220-115189c7/` |
 
 ## What the remote scripts read (connect 2, `read`; connect 1 reads a subset: see "Two connects")
 
