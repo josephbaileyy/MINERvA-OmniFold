@@ -111,3 +111,82 @@ Run the cone files through git's own normalization (`git sparse-checkout set --c
 list`), so that the login's `list == cone` check is exact. Then run both fillers. Then refresh the three
 connect/script diffs: arrays-a `scripts-vs-ll5d.diff`, and `connect-vs-arrays-a.diff` in laterals139-rebind and in
 verify-arrays.
+
+## u39 R3 (job 63544151): the cone missed the input manifests' receipts (ibu-chi, 2026-12-20)
+
+**What failed.** The sparse deploy's first arrays-a run, universes139 debug at 84e664d7, FAILED 3:0 after 121 s. All
+four members stopped after 5 s on the same line (fetch 0076116f, `s.out.txt` :611-627):
+`ensemble_data: STOP: C-INPUT: the receipt docs/orchestration/state/v2-20261130/eavail139/binding1/receipts/fetch-run2-20261203/manifest.txt of eav139-b1-run2/out/of_inputs_5d_v2.npz is not a tracked regular file`.
+`ensemble_common.check_receipts` (:513-518) lists the receipt with `git ls-files --error-unmatch`, which succeeds: a
+sparse checkout tracks it as skip-worktree. `path.is_file()` is False: the file lies outside the cone, so the
+checkout left it out of the working tree.
+
+**Why T1 missed it.** `required()` required each table's `input_manifest` file but never walked its contents. A data
+file was assumed to pin paths and never to open them. The two 139 manifests name 33 receipt files, and 31 of them were
+outside the cone:
+- `inputs-139.json` (universes139, seeds139): 22 of 22;
+- `inputs-139-rebind.json` (laterals139, periods139): 9 of 11.
+
+**Fix.**
+- `required()` walks each table's input manifest and requires every tracked path it names.
+- `T1Required.test_every_input_manifest_receipt_is_required` is the new test. At 377393f1, the walk without the cone
+  rev, `test_every_required_wrapper_path_is_in_the_wrapper_cone` FAILS on the 31 receipts.
+- The wrapper cone gains five dirs. `binding2/receipts/release-ledger.txt` is a file directly in a parent of a cone
+  dir, so cone mode checks it out.
+- Mutants `cone-wrapper-drop-b1-receipts` and `t1-manifest-walk-dropped`.
+- Measured at cab272d4: the wrapper is 16840 inodes (+875). universes139 is 23842; the largest deploy is 24086, against
+  cap 30000.
+
+### D01: every runtime read of a repo path taken from a tracked data file (the director, 2026-12-20)
+
+Scope: `nd-unfolding/ensemble/ensemble_data.py`, `nd-unfolding/ensemble/ensemble_common.py` and `arrays-a-20261210/run_arrays_a.py`.
+Each site that opens a file (open, read_bytes/read_text, np.load, os.open, sha256_file) was traced to where its path
+comes from. Only sites whose path is a repo path, or could be one, are listed. The rest open `/pscratch` (the PW,
+VDIR, producer inputs) or the code's own files.
+
+| site | path taken from | repo path? | covered by |
+|---|---|---|---|
+| ensemble_common.check_receipts :505-522 (called at ensemble_data :1040) | the input manifest's entries, `receipt` | yes, 33 files | **the new manifest walk** |
+| run_arrays_a._rebind_pairs :1079-1081 (`regular_bytes`) | `inputs-139-rebind.json` entries, `receipt` | yes, 11 files | **the new manifest walk** (laterals139/periods139's input_manifest is that file) |
+| run_arrays_a :522, :690, :773, :833, :954, :1206, :1239 (`plain_committed`) | a table member's `cmd`, `inputs_sha256` or anchor | yes, the attempts' argv.json | the table walk (`{W}/` strings and `inputs_sha256` keys) |
+| run_arrays_a.check_inputs :1353-1363 | a member's `inputs_sha256` keys and `reference` | yes | the table walk |
+| run_arrays_a :1185 (`plain_committed`, the validation fetch) | a table's `validations[*].fetch` | yes | the table walk |
+| run_arrays_a :1424-1427 (the JSON arguments) | a member's `cmd` (`--relocation`, `--read-pins`) | yes, in `tables/attempts*` | the table walk |
+| run_arrays_a.check_producer :1376 | a member's `code_sha256` | yes, the producer clone | `producer_required` (code sets + walked dirs whole) |
+| ensemble_data :1006 (`check_tracked`) | the validation record's code set | yes, the producer clone | `producer_required` |
+| ensemble_data :923/:926 (read-pins / relocation contents) | the attempts' JSON files | names `/pscratch` only | n/a: measured, 107 read-pins + 175 relocation files name 0 tracked paths |
+| ensemble_data :346 and producer_args :140 (argv.json contents) | the attempts' argv.json | names `/pscratch` only | n/a: measured, 574 files name 0 tracked paths and no `{W}` token |
+| ensemble_data :977 and ensemble_common.done_chain :583-607 (`--validation`, its SHA256SUMS and run.json) | a member's `cmd` | no: every `--validation` is under `/pscratch` (298 members) | n/a |
+| ensemble_data :1264 (the fence's `cov2d_protected_paths`) | the fence JSON | named, never opened (a deny list; resolved only) | n/a |
+| ensemble_data :967 (the roster rows) | RELEASE-MANIFEST.tsv | rows matched by name; no path opened | n/a |
+| run_arrays_a :1059 (rebind139.json) | `endpoints[*].patched.path`, `out` | `/pscratch` only | n/a |
+| run_arrays_a.deploy_code | a validation record's `code` | producer-clone paths, parsed only | n/a |
+
+**How it was checked** (all at 84e664d7, with paths and counts printed, no file contents):
+- Every `{W}/` file in every table's `cmd`, and every `inputs_sha256` key, has its contents scanned for tracked repo
+  paths outside the cone. Only the two input manifests name any (31).
+- A naive transitive closure (every tracked path any reachable data file names) finds 60. The other 29 are named by
+  files whose names no runtime site opens: the fence, the release roster, rebind139.json's stage-1 steps, and
+  binding-u1 configs at depth 2.
+- The strongest check is `test_every_required_path_exists_in_real_sparse_checkouts`. It builds the login's real sparse
+  checkout and asserts that every required path, receipts now included, exists in it.
+
+## Receipts at cab272d4 (the u39 R3 cone fix)
+
+All ran at cab272d40daec98e73aeb4bd5da20a3888dcfebe (`receipts/`), in ops FLEET slot 1, 16:03:13-16:33:28Z.
+- `measure-cab272d40daec98e73aeb4bd5da20a3888dcfebe.txt`:
+
+```
+rev=cab272d40daec98e73aeb4bd5da20a3888dcfebe git=git version 2.43.0
+verify deploy=8661 wrapper=8660 cap=12000
+arrays-a producer=1a08792570e688c0ff428a5d0c57848559b49531 deploy=18095 wrapper=16840 producer=1254 cap=30000
+arrays-a producer=2c96065956d59b29a1ec0e7c611d52536f92a785 deploy=23695 wrapper=16840 producer=6854 cap=30000
+arrays-a producer=4231b14de5ea693e92cb31b1358a816b5c2f6625 deploy=23842 wrapper=16840 producer=7001 cap=30000
+arrays-a producer=a4fde1d9cae498d39161dd0478de95258db36c69 deploy=24086 wrapper=16840 producer=7245 cap=30000
+arrays-a producer=c1cba7bfb214a82abde5580c72c9ef3c4704e73f deploy=18111 wrapper=16840 producer=1270 cap=30000
+```
+
+- `tests-cab272d40daec98e73aeb4bd5da20a3888dcfebe.txt`: test_sparse_deploy 26 OK, rc 0.
+- `mutants-cab272d40daec98e73aeb4bd5da20a3888dcfebe.tsv`: 14/14 KILLED, baseline survives. The two new mutants: cone-wrapper-drop-b1-receipts and t1-manifest-walk-dropped.
+- arrays-a `tests/test_arrays_a_scripts.py` OK and laterals139-rebind `tests/test_rebind139.py` OK (their regenerated diffs).
+- T4: not yet run at cab272d4 (my run script left out its --rev). `t4-cab272d40daec98e73aeb4bd5da20a3888dcfebe.txt` follows from its own slot.
