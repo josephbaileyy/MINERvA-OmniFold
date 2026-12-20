@@ -22,6 +22,46 @@ ENV = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "GIT_CONFIG_NOSYSTEM": "1", "GIT
        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
 
+COUNTS_LINE = re.compile(r"\nCOUNTS='[^']*'\n")
+LISTING = HERE / "receipts" / "list-20261220T113914Z" / "s.out.txt"
+#: sha256 of cov2d's count-check rows file (counts-rows-49aec002.txt), whose bytes are the pinned COUNTS plus "\n"
+COV2D_ROWS_SHA = "093b9c198a8fef1c01ec94b5ac0ba77a3083c4e3ade3e2d0610c137d55322ddc"
+
+
+def rows_from_listing(so: str) -> list[str]:
+    """<PW>/deploy/<child>|files|dirs|dirty, one per DIRTY line, from a listing's DD, COUNT and DIRTY lines."""
+    rows, dd, cnt = [], None, {}
+    for l in so.splitlines():
+        f = l.split()
+        if not f:
+            continue
+        if f[0] == "DD":
+            dd = f[1]
+        elif f[0] == "COUNT":
+            cnt[(dd, f[1])] = (f[2], f[3])
+        elif f[0] == "DIRTY":
+            rows.append(f"{dd}/{f[1]}|{cnt[(dd, f[1])][0]}|{cnt[(dd, f[1])][1]}|{f[2]}")
+    return rows
+
+
+class PinnedCounts(unittest.TestCase):
+    """The committed delete_deploy.sh pins exactly the committed listing's rows, as cov2d's check file has them."""
+
+    def test_the_pinned_counts_are_the_committed_listings_rows(self):
+        s = (HERE / "delete_deploy.sh").read_text()
+        [m] = COUNTS_LINE.findall(s)
+        pinned = m.strip("\n")[len("COUNTS='"):-1]
+        self.assertNotEqual(pinned, "PENDING")
+        listing = LISTING.read_text()
+        self.assertTrue(listing.rstrip("\n").endswith("rc=0"), "the listing did not end rc=0")
+        rows = rows_from_listing(listing)
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(sorted(pinned.split("\n")), sorted(rows))
+        self.assertEqual(hashlib.sha256((pinned + "\n").encode()).hexdigest(), COV2D_ROWS_SHA)
+        pws = {r.split("|")[0].rsplit("/deploy/", 1)[0] for r in rows}
+        self.assertEqual(pws, {f"{ROOT}/{p}" for p in PWS})
+
+
 def git(*a, cwd=None):
     return subprocess.run(["git", *a], cwd=cwd, env=ENV, check=True, capture_output=True, text=True).stdout.strip()
 
@@ -71,24 +111,15 @@ class Remote(unittest.TestCase):
         """COUNTS rows as the real flow makes them: from a listing's COUNT and DIRTY lines."""
         rc, so, se = self.run_s("list_deploy.sh", "list", self.map)
         assert rc == 0, so + se
-        rows, dd, cnt = [], None, {}
-        for l in so.splitlines():
-            f = l.split()
-            if f[0] == "DD":
-                dd = f[1]
-            elif f[0] == "COUNT":
-                cnt[(dd, f[1])] = (f[2], f[3])
-            elif f[0] == "DIRTY":
-                rows.append(f"{dd}/{f[1]}|{cnt[(dd, f[1])][0]}|{cnt[(dd, f[1])][1]}|{f[2]}")
-        return "\n".join(rows)
+        return "\n".join(rows_from_listing(so))
 
     def script(self, name, mapping=None, counts=True):
         s = (HERE / name).read_text()
         for k, v in (mapping or self.map).items():
             s = s.replace(k, v)
-        if name == "delete_deploy.sh" and counts:
-            assert s.count("\nCOUNTS='PENDING'\n") == 1
-            s = s.replace("\nCOUNTS='PENDING'\n", f"\nCOUNTS='{self.counts}'\n")
+        if name == "delete_deploy.sh":
+            assert len(COUNTS_LINE.findall(s)) == 1
+            s = COUNTS_LINE.sub(lambda m: f"\nCOUNTS='{self.counts if counts else 'PENDING'}'\n", s)
         p = self.t / name
         p.write_text(s)
         return p
@@ -235,6 +266,9 @@ class Static(unittest.TestCase):
             s = (HERE / name).read_text()
             paths = set(re.findall(r"/pscratch/[^\s|'\";]*", s))
             allowed = {f"{ROOT}/{pw}" for pw in PWS} | {f"{ROOT}/{pw}/deploy" for pw in PWS}
+            if name == "delete_deploy.sh":   # the COUNTS rows: exactly each PW's pinned children, nothing deeper
+                allowed |= {f"{ROOT}/{pw}/deploy/{c}" for pw, prods in zip(PWS, PRODS)
+                            for c in ("wrapper", *(f"producer-{x}" for x in prods))}
             self.assertTrue(paths and paths <= allowed, (name, paths - allowed))
             for word in ("sbatch", "hsi", "/global/cfs", "srun", "salloc"):
                 self.assertNotIn(word, s, (name, word))
