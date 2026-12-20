@@ -44,5 +44,5 @@ its first place in the G5 order are unchanged.
 
 The order exists to protect the real-data trials: one look at data per candidate, in an order fixed in advance. G3 and
 G4 read pseudo-data only (§4, §7). Running them early, for candidates that are computationally independent, reads no
-data and changes no G5 decision. The only cost is the node-hours for the pseudo-data gates of candidates that may never
-reach G5, if an earlier candidate passes.
+data and changes no G5 decision. The only cost is the node-hours and lane-hours for the development and pseudo-data gates of candidates that may
+never reach G5, if an earlier candidate passes.
