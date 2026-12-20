@@ -1,0 +1,28 @@
+fs4-t0 login: mode=full M=c235a9d139955c2219603e7d44bb41c2f09b901a host=login21 start=2026-12-20T04:01:55Z
+cov2d: no unended cov2d job in sacct's last 14 days
+bound: the 34 bound files in the deploy are their bytes at M
+queue: the 15 queue files at /pscratch/sd/j/josephrb/fs4-20261210b are OK against the deploy's sums
+07fccc1abc7204bc29349b4ba96850986fe91e909e83fc54e8d1a6b3922a649f /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/of_inputs_5d.npz ok
+2addac8f26055c5ed69862e7afe29e12ac51dbe23a8d6eeed79d71bec9d82955 /pscratch/sd/j/josephrb/ensemble-stage-20261208/inputs/bkg_dump.npz ok
+pins: 2 input files ok
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+| File system | Space used | Space quota | Space used (%) | Inode used | Inode quota | Inode used (%) |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+|        home |   38.75GiB |    40.00GiB |          96.9% |    272.88K |       1.00M |          27.3% |
+|    pscratch |   17.87TiB |    20.00TiB |          89.4% |      8.77M |      10.00M |          87.7% |
++-------------+------------+-------------+----------------+------------+-------------+----------------+
+pscratch after +536870912 bytes and +1500 inodes (one display unit each side): space 89.45%, inodes 87.90% of quota (limit 90%): ok
+Submitted batch job 63514793
+sbatch_rc=0
+scontrol_rc=0
+JobId=63514793
+JobName=fs4_t0_full
+Account=m3246_g
+QOS=gpu_regular
+NumNodes=8-8
+TimeLimit=01:10:00
+Features=gpu&a100
+63514793|fs4_t0_full|PENDING|Priority|N/A|gpu_regular|1:10:00|8
+SUBMITTED JobId=63514793 JobName=fs4_t0_full Account=m3246_g QOS=gpu_regular NumNodes=8-8 TimeLimit=01:10:00 Features=gpu&a100
+FULL-OK M=c235a9d139955c2219603e7d44bb41c2f09b901a
+end=2026-12-20T04:02:03Z
