@@ -20,7 +20,8 @@ header = '''#!/bin/bash
 #   connect_cleanup.sh <sha256 of this file named in the GO> <cov2d window token> delete [--check-only]
 # list sends list_deploy.sh (read-only, count-only) and delete sends delete_deploy.sh, each as
 # `env -i PATH=/usr/bin:/bin HOME=/tmp timeout ... bash --noprofile --norc -s <mode>` on a login node: no sbatch, no
-# hsi, no CFS; every NERSC path either script names is one of three PW literals plus "/deploy". Each script goes on
+# hsi, no CFS; every NERSC path either script names is a pinned DD row (<PW>/deploy or <PW>/verify-<UTC>/deploy, from
+# rows.tsv by fill_cleanup_rows.py) or the pscratch root those rows are checked under. Each script goes on
 # stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh runs with NO config
 # file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode, inside cov2d's held window.
 # BLINDING: the snapshot sent is scanned for a ".tape" path component; a hit or a scan that cannot run refuses (exit 6).

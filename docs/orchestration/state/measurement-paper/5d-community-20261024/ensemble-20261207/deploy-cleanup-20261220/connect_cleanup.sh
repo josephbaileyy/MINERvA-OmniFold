@@ -7,7 +7,8 @@
 #   connect_cleanup.sh <sha256 of this file named in the GO> <cov2d window token> delete [--check-only]
 # list sends list_deploy.sh (read-only, count-only) and delete sends delete_deploy.sh, each as
 # `env -i PATH=/usr/bin:/bin HOME=/tmp timeout ... bash --noprofile --norc -s <mode>` on a login node: no sbatch, no
-# hsi, no CFS; every NERSC path either script names is one of three PW literals plus "/deploy". Each script goes on
+# hsi, no CFS; every NERSC path either script names is a pinned DD row (<PW>/deploy or <PW>/verify-<UTC>/deploy, from
+# rows.tsv by fill_cleanup_rows.py) or the pscratch root those rows are checked under. Each script goes on
 # stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh runs with NO config
 # file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode, inside cov2d's held window.
 # BLINDING: the snapshot sent is scanned for a ".tape" path component; a hit or a scan that cannot run refuses (exit 6).
@@ -99,8 +100,8 @@ esac
 # <<< fleet portability
 SL=$HERE/list_deploy.sh
 SF=$HERE/delete_deploy.sh
-SL_SHA=7097717f0aa9bd124f4559d3b7d9069aececbae4c4a95543e726b75dcf26ebb1
-SF_SHA=fb54f886e57b6ae57e98a7dd588c541cf247e4959908701dff1add63ccd5a9bb
+SL_SHA=740cda3f1bc0531416d03d177d3b74d1e512bfb4c3e42194b37ef029cbf5d0c9
+SF_SHA=e128cd697ee624b5e541214dfe11c314aba7581e8baa6b23b3864ba4b3128a1b
 GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
 PS=/pscratch/sd/j/josephrb
 case "$MODE" in

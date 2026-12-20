@@ -1,6 +1,6 @@
 --- connect_arrays_a.sh
 +++ connect_cleanup.sh
-@@ -1,23 +1,16 @@
+@@ -1,23 +1,17 @@
  #!/bin/bash
 -# The §7 (A) array package's laptop launcher: ONE attached connect to saul per call. Derived from ll5d-launch's
 -# connect_ll5d.sh (whose gates, snapshot and step it carries unchanged): only the modes' class argument, the scripts
@@ -29,14 +29,15 @@
 +#   connect_cleanup.sh <sha256 of this file named in the GO> <cov2d window token> delete [--check-only]
 +# list sends list_deploy.sh (read-only, count-only) and delete sends delete_deploy.sh, each as
 +# `env -i PATH=/usr/bin:/bin HOME=/tmp timeout ... bash --noprofile --norc -s <mode>` on a login node: no sbatch, no
-+# hsi, no CFS; every NERSC path either script names is one of three PW literals plus "/deploy". Each script goes on
++# hsi, no CFS; every NERSC path either script names is a pinned DD row (<PW>/deploy or <PW>/verify-<UTC>/deploy, from
++# rows.tsv by fill_cleanup_rows.py) or the pscratch root those rows are checked under. Each script goes on
 +# stdin as the private snapshot whose bytes were hashed against its pin; nothing else is sent. ssh runs with NO config
 +# file (-F /dev/null). Runs only on the director's GO for THIS file's sha and that mode, inside cov2d's held window.
 +# BLINDING: the snapshot sent is scanned for a ".tape" path component; a hit or a scan that cannot run refuses (exit 6).
  # OUT=$OUTROOT/<mode>-<UTC>/ gets s.out (stdout), s.err, s-rc.txt, script-sha256.txt, launcher-sha256.txt,
  # remote-commands.txt, window.txt, utc.txt. The OUT is committed before it is read.
  set -u
-@@ -31,7 +24,7 @@
+@@ -31,7 +25,7 @@
  CERT=/Users/josephbailey/.ssh/nersc-cert.pub
  KEY=/Users/josephbailey/.ssh/nersc
  NUSER=josephrb
@@ -45,7 +46,7 @@
  CAFF="/usr/bin/caffeinate -is"
  PERL=/usr/bin/perl
  STAT=/usr/bin/stat
-@@ -104,30 +97,20 @@
+@@ -104,30 +98,20 @@
  *) echo "REFUSED: portability: unsupported OS"; exit 3 ;;
  esac
  # <<< fleet portability
@@ -55,8 +56,8 @@
 -SF_SHA=1c45f5fb01793a7262be72cdff1b1265e26587a4515f8d633431d9b713a9f0d0
 +SL=$HERE/list_deploy.sh
 +SF=$HERE/delete_deploy.sh
-+SL_SHA=7097717f0aa9bd124f4559d3b7d9069aececbae4c4a95543e726b75dcf26ebb1
-+SF_SHA=fb54f886e57b6ae57e98a7dd588c541cf247e4959908701dff1add63ccd5a9bb
++SL_SHA=740cda3f1bc0531416d03d177d3b74d1e512bfb4c3e42194b37ef029cbf5d0c9
++SF_SHA=e128cd697ee624b5e541214dfe11c314aba7581e8baa6b23b3864ba4b3128a1b
  GOSHA=${1:-}; TOKEN=${2:-}; MODE=${3:-}
  PS=/pscratch/sd/j/josephrb
  case "$MODE" in
@@ -87,7 +88,7 @@
  esac
  [ -z "${ENS_DRY_RUN+x}" ] || { echo "REFUSED: ENS_DRY_RUN is set in the launcher's environment (this class has no dry run)"; exit 2; }
  [[ "$GOSHA" =~ ^[0-9a-f]{64}$ ]] || { echo "REFUSED: the GO sha is not 64 hex"; exit 2; }
-@@ -225,23 +208,9 @@
+@@ -225,23 +209,9 @@
  left=$(certleft)
  [[ "$left" =~ ^-?[0-9]+$ ]] && [ "$left" -ge $(( WALL + 900 )) ] || { echo "REFUSED: the NERSC cert has $left s left, under $(( WALL + 900 ))"; exit 4; }
  TAPE_RE='(^|[/"[:space:]=])[.]tape([/"[:space:]]|$)'

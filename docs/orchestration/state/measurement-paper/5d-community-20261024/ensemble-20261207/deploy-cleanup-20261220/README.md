@@ -1,4 +1,20 @@
-# deploy-cleanup-20261220: free pscratch inodes in three kept PWs (DIR-RULING-PSCRATCH-INODES-1220 (2))
+# deploy-cleanup-20261220: free pscratch inodes in pinned deploy dirs (DIR-RULING-PSCRATCH-INODES-1220 (2))
+
+**Rev 2 (eav139, 2026-12-20; DRAFT, code only):** the rows are deploy dirs (DD), not PWs. A DD is `<PW>/deploy`
+(the three rows below) or `<PW>/verify-<UTC>/deploy`, a verify deploy: a full clone at `wrapper` and nothing else (no
+producers). `rows.tsv` holds `DD|M|producers|receipt`; `fill_cleanup_rows.py [--check]` writes the first three fields
+into the ONE ROWS block of each script (identical in both; `--check` fails on any drift) and refuses a bad row:
+- DD of neither form, a PW component of `.` or `..`, or a DD listed twice;
+- M or a producer that is not 40 hex, or a producer twice;
+- a verify row with producers, or with no receipt that is TRACKED in the checkout and names its `<PW>/verify-<UTC>`.
+
+A verify row is added only after the job's sacct END, after its fetch OUT is committed and passes `out_commit_check.py`,
+and after cov2d's CLEAR. Both scripts check every DD the same way before touching it: one of the two forms under
+`/pscratch/sd/j/josephrb`; no link at PW, `verify-<UTC>` or DD; and `realpath -e DD == DD`. delete also checks that
+`wrapper/.git/worktrees` holds exactly as many entries as there are producers (absent means 0, as for a verify deploy).
+The only rm line is `rm -rf --one-file-system -- "${DD:?}/${NAME:?}"`, where NAME is `wrapper` or `producer-<40hex>`.
+The list→delete flow, the COUNTS pinning and the launcher's gates are unchanged; cov2d re-pins the fence. The rest of
+this README is rev 1's text, and its shas are rev 1's: run `fill_cleanup_pins.py --check` for the current pins.
 
 DRAFT. Nothing here has run. It runs only if cov2d's quota rebase after MS139 is short, on the director's GO for the
 launcher's sha, inside cov2d's held window (cov2d writes the fence).
@@ -24,7 +40,12 @@ At each PW's M the login creates only those two kinds of `$DD` children: `$DD/wr
   - each child's files, dirs and DIRTY equal its `COUNTS` row. `COUNTS` is `PENDING` until the committed listing's COUNT and DIRTY lines are pinned there as literals (S1). That changes delete_deploy.sh's sha, which goes to the director before the delete GO. Any DIRTY > 0 waits for the director's ruling.
 
   Then, per pinned row, producers first: `rm -rf --one-file-system -- "${PW:?}/deploy/${NAME:?}"`. Then `REMAINING <n>` per PW, then `end=`.
-- `fill_cleanup_pins.py [--check]`; `test_cleanup.py` (21 tests: real clones and worktrees on a fake pscratch; list writes nothing; delete removes exactly the pinned children; any bad PW refuses with nothing removed anywhere; usage; static path and word scans; the pins and the diff; S1: DIRTY in the listing, a stale index never rewritten, PENDING counts refuse, a job output inside a tree refuses, a tracked file changed in place refuses; one DIRTY per CHILD after its COUNT, `nogit` for a non-git child).
+- `fill_cleanup_pins.py [--check]`; `fill_cleanup_rows.py [--check]` and `rows.tsv` (rev 2); `test_cleanup.py` (33 tests
+  in rev 2. Rev 2 adds 12: a verify deploy listed, then only its wrapper removed, with the verify dir's own files left; a
+  verify deploy alone; a worktree entry with no pinned producer refuses, for a verify wrapper and for a PW wrapper; a
+  verify dir behind a link; a root reached through a link, refused by realpath; ten DD forms that refuse, `..` and `.`
+  among them; malformed rows; and four filler tests: the committed rows match both scripts, a tracked receipt is
+  written into both, 20 bad rows refuse with nothing written, and two ROWS blocks refuse. Rev 1's 21 tests: real clones and worktrees on a fake pscratch; list writes nothing; delete removes exactly the pinned children; any bad PW refuses with nothing removed anywhere; usage; static path and word scans; the pins and the diff; S1: DIRTY in the listing, a stale index never rewritten, PENDING counts refuse, a job output inside a tree refuses, a tracked file changed in place refuses; one DIRTY per CHILD after its COUNT, `nogit` for a non-git child).
 
 **Order:**
 1. `list --check-only`, then ONE `list`.

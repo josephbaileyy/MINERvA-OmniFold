@@ -1,0 +1,12 @@
+# deploy-cleanup rows (rev 2, DD rows): DD|M|producers|receipt
+#   DD        <PW>/deploy, or <PW>/verify-<UTC>/deploy (a verify deploy: wrapper only, producers empty)
+#   M         the 40-hex commit the DD's wrapper clone is at
+#   producers the 40-hex commits of its producer-<c> worktrees, space-separated (empty for a verify deploy)
+#   receipt   the repo path of the committed fetch OUT that names DD's verify dir (verify rows; "-" for a <PW>/deploy
+#             row, whose evidence is the README table). A verify row is added only after its job's sacct END and after
+#             that OUT passes out_commit_check.py (the director, 2026-12-20); fill_cleanup_rows.py --check refuses a
+#             verify row whose receipt is not tracked or names no such verify dir.
+# fill_cleanup_rows.py writes the first three fields into list_deploy.sh and delete_deploy.sh (ONE ROWS block each).
+/pscratch/sd/j/josephrb/ensemble-ms139-smoke-20261218/deploy|a6acb7ac1ac7bd92d3ce366b986edd267eb50d5c|abdc88c52b909cfc1eb658ae97bd9defc8f640e7 ee299e106ca0a79fc5710666a9bcb3a9587f4677|-
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-laterals139-20261218T111937Z/deploy|68273e627981993d03c901b6ed918719edbe2532|c1cba7bfb214a82abde5580c72c9ef3c4704e73f|-
+/pscratch/sd/j/josephrb/ensemble-debug-arraysa-seeds139-20261219T215058Z/deploy|543495adca7bd27f5c187d9b810fcba5a470e872|a4fde1d9cae498d39161dd0478de95258db36c69|-
