@@ -128,8 +128,23 @@ v2.
    1L–1P (`3d-unfolding/sbatch_evloop_array_3d.sh:26`). T3 :60's "2B–1P" is read here as "the playlists other than
    1B"; T3 itself is not edited.
 3. LR's generator path list (G0-D).
-4. Which point-cloud dump product and run (its path on pscratch and its manifest) is the 1B selected set for (iii).
-   This must be checked against a ledger record, not memory.
+4. Which point-cloud dump product is the 1B selected set for (iii). **First records pass, 2026-12-20:**
+   - The only identity-carrying event-loop product found in the records is the **G2 FPS full-event merged omnifile**:
+     `nd-unfolding/g2_fullevent/merged/runEventLoopOmniFold_G2_FPS_MEFHC.root`, on the cluster. Its sha256 is
+     `9a16331f…`, and `uncertainty-preparation-20261008/b/populations.tsv:10` marks it "AVAILABLE (different
+     selection)".
+   - It was run with `MNV101_FULL_PHASE_SPACE=1` from a binary built at source `486e53e`
+     (`VALIDATION_LEDGER.md:1940-1943`, for its 1A validation).
+   - FPS turns off only the truth phase-space cuts (`runEventLoopOmniFold.cpp:1728-1741`). In principle, then, the
+     data rows and the union of MC signal and background reco rows could equal v2's selected set. Two things are not
+     established:
+     - populations.tsv's "different selection", which is stated against the 2D omnifile;
+     - any change to the reco cuts since `486e53e`.
+   - So (iii) on this product needs an extra G0-U check against v2's own row counts for 1B:
+     - data rows must be exactly equal;
+     - the MC reco-selected union must be exactly equal.
+
+     A mismatch sends G0 to (i). Whether the product survived the 12-17/18 purges is G0-U (a). **Open item O5.**
 5. Whether the NERSC side has an uproot- or ROOT-capable python for (iii). The S3 probe used only shell tools.
 
 ## 6. Open items for the director
@@ -137,5 +152,8 @@ v2.
 - **O1.** Producer design (iii), with (i) as the fallback (§4).
 - **O2.** Whether an absent generator input stops G0 or is carried to G2 (§3, G0-D).
 - **O3.** Whether the systematic-shift branches stay out of G0 and go to phase 3 (§2).
+- **O5.** Design (iii) can use only the G2 FPS product (§5 item 4). Its selection must equal v2's to the row (the
+  extra G0-U count check), and it predates the current loop source. If the director would rather not depend on that,
+  (i) becomes the primary design, at the T3 phase-0 cost.
 - **O4.** The SCOPE G0 row says "all 12 playlists". T3's phase-0 row says "1 playlist". This draft resolves the two as
   all 12 for presence and schema (G0-A, metadata only) and 1B for fill and lengths (G0-B/C). Confirm or widen.

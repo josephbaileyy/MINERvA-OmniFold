@@ -31,4 +31,12 @@ OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json:18210
 OK   docs/orchestration/state/data-survey-20261022/outputs/followup/branches_fhc_data_1B.json:18225
 OK   3d-unfolding/sbatch_evloop_array_3d.sh:26
-CITATIONS 33/33 hold at c89d317251ee97889726510a1632c4e5b274140d
+OK   docs/orchestration/state/uncertainty-preparation-20261008/b/populations.tsv:10
+OK   docs/orchestration/state/uncertainty-preparation-20261008/b/populations.tsv:10
+OK   docs/orchestration/state/uncertainty-preparation-20261008/b/populations.tsv:10
+OK   VALIDATION_LEDGER.md:1940
+OK   VALIDATION_LEDGER.md:1941
+OK   VALIDATION_LEDGER.md:1943
+OK   MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp:1728
+OK   MINERvA101/MINERvA-101-Cross-Section/runEventLoopOmniFold.cpp:1740
+CITATIONS 41/41 hold at c89d317251ee97889726510a1632c4e5b274140d
