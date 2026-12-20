@@ -568,10 +568,11 @@ MS139_PINS = frozenset(
     for rel, digest in (("model-spread-139.json", "da036e67966053c9ef37b23cb3ab9113152b575c83a8b18c9afbbd84317a5dd1"),
                         ("smoke-ms139.json", "b623928e9ab3da1de7366afc477f30bf66ab7008dd67ac01e326baab9f740233")))
 # 2026-12-20, DIR-OK-EXEMPT-BARE-REVAL-1220 (ibu-chi's submission with its sha): the m5/m6/m7 re-validation table is
-# final-members.json's three rows unchanged, so it carries the final table's two tokens, pinned at its bytes.
+# final-members.json's three rows unchanged, so it carries the final table's two tokens, pinned at its bytes. Re-pinned
+# (DIR-RULING-F0-ROLE-1220, for the director's OK): the table adds m4e, F0 row 4's expectation member.
 REVAL_PINS = frozenset(
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
-     "reval-members.json", "4bc64e704f70aad8aa0c6f959839a84e926c3511101cd936ad5a41c28fe5b048", tok)
+     "reval-members.json", "2d474ecd779ff01e51aaf6fe1723b2983a6a212803ad30b8d77cf93d2e54f30b", tok)
     for tok in ("L-5D-PV_e_nuwro.npz", ".union.npz"))
 
 

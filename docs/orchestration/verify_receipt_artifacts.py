@@ -244,7 +244,9 @@ ENSEMBLE_MS139_TOKENS = (".union.npz",)
 #: approval with its sha, on the reason of the final-members ruling above): make_final_c.py's final-members-20261210/
 #: tables/reval-members.json is final-members.json's m5, m6 and m7 rows unchanged, so it carries the same two bare
 #: tokens (".union.npz", C-REPEAT's bitwise pattern; "L-5D-PV_e_nuwro.npz", member 7's note's sibling). Cluster
-#: products under the job's $PW, not deliverables. Pinned at the table's bytes only.
+#: products under the job's $PW, not deliverables. Pinned at the table's bytes only. Re-pinned 2026-12-20
+#: (DIR-RULING-F0-ROLE-1220; submitted for the director's OK with its sha): the table adds m4e, F0 row 4's
+#: s5p_nullexp member in role expectation (make_final_c.row4()); the same two tokens.
 EXEMPT_BARE = frozenset({
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/pilot-20261208/lr/"
      "lr-members.json", "e0d1f7d37f4004474ce2fe197e6ae7a43b2d6ef0ef8d92e67e0c67633c4eff9a", tok)
@@ -267,7 +269,7 @@ EXEMPT_BARE = frozenset({
     for tok in ENSEMBLE_FINAL_SMOKE_TOKENS
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/final-members-20261210/tables/"
-     "reval-members.json", "4bc64e704f70aad8aa0c6f959839a84e926c3511101cd936ad5a41c28fe5b048", tok)
+     "reval-members.json", "2d474ecd779ff01e51aaf6fe1723b2983a6a212803ad30b8d77cf93d2e54f30b", tok)
     for tok in ENSEMBLE_FINAL_LR_TOKENS
 } | {
     ("docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-b-20261211/tables/"

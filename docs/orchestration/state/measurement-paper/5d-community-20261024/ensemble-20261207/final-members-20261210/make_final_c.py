@@ -41,9 +41,11 @@ The RE-VALIDATION modes (DIR-RULING-F0-SAMECODE-REF-1220 (i), 2026-12-20): ``smo
 and m7 (the F0 class's three writers, s5p_nullexp, s5n_pseudo and pvl_unfold) at the M they are launched at, in
 fresh PWs, so that each writer has a PASSING 135 validation at the code the F0 members ran (ens_capture.py
 5bd80211, the final pilot's being fde4651f). Their table ``tables/reval-members.json`` is final-members.json's m5,
-m6 and m7 rows, unchanged (all wave 2: one wave), with the carrier. ``submit-r`` needs ``smoke-r PASS`` at the same
-M, as ``submit`` needs ``smoke``. Their PASS run records are C-SAMECODE's per-writer reference
-(f0-class-verify-20261219/samecode-validation.json).
+m6 and m7 rows, unchanged, and m4e (DIR-RULING-F0-ROLE-1220: C-SAMECODE is per writer AND role, and m5 runs
+s5p_nullexp in role null where F0 row 4 runs it in role expectation): F0 row 4's first member, built by ``row4()``
+from F0's pinned table in m5's shape. All four are wave 2 (one wave), with the carrier. ``submit-r`` needs
+``smoke-r PASS`` at the same M, as ``submit`` needs ``smoke``. Their PASS run records are C-SAMECODE's per-(writer,
+role) reference (f0-class-verify-20261219/samecode-validation.json).
 
 ``--check`` writes nothing and exits 1 if any file would change. Run from the repository checkout:
 
@@ -78,7 +80,15 @@ PERIODS_ROOT = f"{STAGE}/inputs-periods"
 FINAL = REPILOT / "tables/final-members.json"
 FINAL_ROSTER = ("m5", "m6", "m7", "m7b", "m7g")
 SMOKE_ROSTER = ("m5", "m6", "m7g")
-REVAL_ROSTER = ("m5", "m6", "m7")     # the re-validation: one member per F0 writer (DIR-RULING-F0-SAMECODE-REF-1220)
+REVAL_ROSTER = ("m5", "m6", "m7", "m4e")   # the re-validation: one member per F0 (writer, role) (DIR-RULING-F0-SAMECODE-
+#                                            REF-1220; m4e, row 4's s5p_nullexp in role expectation: DIR-RULING-F0-ROLE-1220)
+#: m4e's source (DIR-RULING-F0-ROLE-1220): F0's own row-4 member f0r4-1 in eav139's committed table (the pin
+#: f0-class-verify's verify_f0_class.F0_MEMBERS_SHA holds), its reference at SHA256SUMS.f0b's line, that manifest at the
+#: table's own source pin
+F0_MEMBERS = ENS / "f0-20261213/gates/tables/f0-members.json"
+F0_MEMBERS_SHA = "75d86a1a25afb16b9bbae748ae874fb9f0d0eacc968d5f2d06ea9eb350da1c29"
+ROW4_NAME, ROW4_PKEY, ROW4_F0B_LINE = "f4_genie_cv_half_s970000", "f0r4-1", 8466
+ROW4_FLAGS = ("--no-nuisance", "--expectation", "--mc-fraction", "half")   # s3r-f4b-tasks.tsv:2, after --tag
 P_ATTEMPT = "mP"
 
 # P, the run-period member (ruling R2; PERIOD-STAGE-SPEC.md)
@@ -219,16 +229,94 @@ def smoke_final():
     return dump(doc)
 
 
+def opt(cmd, name):
+    """the value after ``name`` in an argv; refuses unless it occurs exactly once"""
+    at = [i for i, t in enumerate(cmd) if t == name]
+    if len(at) != 1 or at[0] + 1 >= len(cmd):
+        raise SystemExit(f"REFUSED: {name} occurs {len(at)} times in an argv, not once with a value")
+    return cmd[at[0] + 1]
+
+
+def row4(m5):
+    """m4e (DIR-RULING-F0-ROLE-1220): F0 row 4's first member, f0r4-1 (s5p_nullexp, role expectation), in m5's shape.
+    From m5, the same writer at the same staged inputs: the staging, every read (the wrapper pins --bank and
+    --detector-dir as whole directories, so --no-nuisance opening fewer of them changes no pin), the hypothesis and
+    the HPSS tar (SHA256SUMS.f0b lists both references). From F0's row: the reference (its digest at
+    SHA256SUMS.f0b:8466, its bytes), the producer commit, the seed cut to one, the tag and the expectation flags. Every
+    other writer option of F0's argv must equal m5's, or this refuses."""
+    raw = F0_MEMBERS.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != F0_MEMBERS_SHA:
+        raise SystemExit(f"REFUSED: {F0_MEMBERS.relative_to(REPO)} is not at {F0_MEMBERS_SHA}")
+    f0 = json.loads(raw)
+    rows = [m for m in f0["members"] if m["name"] == ROW4_NAME]
+    if len(rows) != 1:
+        raise SystemExit(f"REFUSED: f0-members.json has {len(rows)} members named {ROW4_NAME}, not one")
+    r = rows[0]
+    ref = r["reference"]
+    if ((r["pkey"], r["class"], r["row"], r["writer"]) != (ROW4_PKEY, "f0r4", 4, "s5p_nullexp")
+            or r["wrapper"] != "nd-unfolding/ensemble/ens_s5p_nullexp.py" or ref["f0b_line"] != ROW4_F0B_LINE):
+        raise SystemExit(f"REFUSED: f0-members.json's {ROW4_NAME} is not row 4's f0r4-1 s5p_nullexp member")
+    src = f0["sources"]["f0b_sums"]
+    sums = (REPO / src["path"]).read_bytes()
+    if hashlib.sha256(sums).hexdigest() != src["sha256"]:
+        raise SystemExit(f"REFUSED: {src['path']} is not at f0-members.json's pin {src['sha256']}")
+    lines = sums.decode().split("\n")
+    if lines[ROW4_F0B_LINE - 1] != f"{ref['sha256']}  {ref['original']}":
+        raise SystemExit(f"REFUSED: SHA256SUMS.f0b:{ROW4_F0B_LINE} is not {ROW4_NAME}'s reference")
+    tape = m5["reference_tape"]
+    if f"{tape['sha256']}  /{tape['member']}" not in lines:
+        raise SystemExit("REFUSED: m5's reference is not in SHA256SUMS.f0b: the two do not share its tar")
+    argv = r["argv"]
+    fw, mw = argv[argv.index("--") + 1:], m5["cmd"][m5["cmd"].index("--") + 1:]
+    if fw[-len(ROW4_FLAGS) - 2:-2] != list(ROW4_FLAGS) or fw[-2] != "--out":
+        raise SystemExit(f"REFUSED: F0's argv does not end {' '.join(ROW4_FLAGS)} --out")
+    def tail(v):         # a path under F0's stage root, m5's (STAGE) or the producer checkout, relative to it
+        for root in (f0["root"] + "/", STAGE + "/", "{PROD}/"):
+            if v.startswith(root):
+                return v[len(root):]
+        return v
+    for name in sorted({t for t in fw + mw if t.startswith("--")} - {"--out", "--pseudo-seeds", "--tag", *ROW4_FLAGS}):
+        fv, mv = opt(fw, name), opt(mw, name)
+        if tail(fv) != tail(mv):
+            raise SystemExit(f"REFUSED: F0 row 4's {name} {fv!r} is not m5's {mv!r}")
+    first, last = opt(fw, "--pseudo-seeds").split(":")
+    if first != last:
+        raise SystemExit(f"REFUSED: F0's row-4 argv runs seeds {first}:{last}, not one")
+    if f"{opt(fw, '--tag')}_s{first}.npz" != r["product"]:
+        raise SystemExit(f"REFUSED: F0's argv does not make {r['product']}")
+    a = copy.deepcopy(m5)
+    cmd = a["cmd"]
+    cmd[cmd.index("--code-reference") + 1] = "{REF}/" + ref["original"].lstrip("/")
+    cmd[cmd.index("--pseudo-seeds") + 1] = f"{first}:{first}"
+    cmd[cmd.index("--tag") + 1] = opt(fw, "--tag")
+    cmd[cmd.index("--out"):cmd.index("--out")] = list(ROW4_FLAGS)
+    a.update(attempt="m4e", member="4e", product=r["product"], producer_commit=f0["producer_commit"][ROW4_PKEY],
+             reference_tape={"bytes": ref["bytes"], "hpss_tar": tape["hpss_tar"], "member": ref["original"].lstrip("/"),
+                             "sha256": ref["sha256"]},
+             stop_file=f"ensemble-union/STOP-{r['product']}.json",
+             note=(f"F0 row 4 (DIR-RULING-F0-ROLE-1220): f0r4-1's first member {r['product']}, s5p_nullexp in role "
+                   f"expectation ({' '.join(ROW4_FLAGS)}), seed {first} alone, as F0's own argv runs it (source task "
+                   f"{r['source']['table']}:{r['source']['line']}). Built by make_final_c.row4() from "
+                   f"{F0_MEMBERS.relative_to(REPO).as_posix()} at {F0_MEMBERS_SHA[:8]}: reference SHA256SUMS.f0b:"
+                   f"{ROW4_F0B_LINE}, producer commit f0-members.json's {ROW4_PKEY}; m5's staged inputs, reads, "
+                   f"hypothesis and HPSS tar."))
+    a["repeat"] = dict(a["repeat"], products=[r["product"]])
+    return a
+
+
 def reval():
-    """the re-validation's table: final-members.json's m5, m6 and m7 rows, unchanged (each wave 2)"""
+    """the re-validation's table: final-members.json's m5, m6 and m7 rows, unchanged, and m4e (row4()), each wave 2"""
     fm = json.loads(FINAL.read_text())
     doc = copy.deepcopy(fm)
     doc["attempts"] = [a for a in doc["attempts"] if a["attempt"] in REVAL_ROSTER]
     if [(a["attempt"], a["wave"]) for a in doc["attempts"]] != [("m5", 2), ("m6", 2), ("m7", 2)]:
         raise SystemExit("REFUSED: final-members.json's m5, m6 and m7 are not one wave 2")
+    doc["attempts"].append(row4(doc["attempts"][0]))
+    doc["classes"] = dict(doc["classes"], m4e=doc["classes"]["m5"])
     doc["note"] = (f"GENERATED by {REL}/make_final_c.py from {REPILOT.relative_to(REPO).as_posix()}/tables/"
-                   "final-members.json: attempts m5, m6 and m7 only (one per F0 writer), unchanged; the "
-                   "re-validation of DIR-RULING-F0-SAMECODE-REF-1220.")
+                   "final-members.json: attempts m5, m6 and m7 only, unchanged, and m4e, F0 row 4's s5p_nullexp in role "
+                   "expectation (row4()); one per F0 (writer, role): the re-validation of DIR-RULING-F0-SAMECODE-REF-1220 "
+                   "and DIR-RULING-F0-ROLE-1220.")
     return dump(doc)
 
 
