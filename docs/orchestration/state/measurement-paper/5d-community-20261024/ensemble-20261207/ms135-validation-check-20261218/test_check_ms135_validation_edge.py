@@ -189,8 +189,7 @@ class EdgeCases(unittest.TestCase):
         self.fixture.rerun.rename(self.fixture.rerun.with_name(malformed))
         self.assert_verdict_fail(self.fixture.check(stamps=(malformed,)), "without a UTC stamp")
 
-    # Bug: stamp validation accepts impossible UTC calendar dates.
-    @unittest.expectedFailure
+    # Was an expectedFailure (ops #2406); fixed by utc_stamp_ok's strict datetime parse.
     def test_impossible_utc_date_fails(self):
         impossible = "20260230T190030Z"
         self.fixture.rerun.rename(self.fixture.rerun.with_name(impossible))
