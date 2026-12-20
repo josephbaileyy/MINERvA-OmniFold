@@ -462,6 +462,20 @@ def _ms135_bytes(name: str) -> bytes:
     return r.stdout
 
 
+class UtcStamp(unittest.TestCase):
+    """utc_stamp_ok: the fixed-width form AND a real UTC time (strict datetime parse)."""
+
+    def test_real_stamps(self):
+        for st in ("20261219T233332Z", "20240229T000000Z", "20261231T235959Z"):
+            self.assertTrue(cv.utc_stamp_ok(st), st)
+
+    def test_impossible_or_malformed(self):
+        for st in ("20260230T190030Z", "20250229T000000Z", "20261301T000000Z", "20261200T000000Z",
+                   "20261219T240000Z", "20261219T236000Z", "20261219T235960Z", "20261219-233332",
+                   "2026121T233332Z", "20261219T233332", ""):
+            self.assertFalse(cv.utc_stamp_ok(st), st)
+
+
 class RealMS135(unittest.TestCase):
     """The REAL 135 submit fetch (fetch-20261219T233328Z, s.out 0953bcc2): PASS, and two mutants of it FAIL."""
 
