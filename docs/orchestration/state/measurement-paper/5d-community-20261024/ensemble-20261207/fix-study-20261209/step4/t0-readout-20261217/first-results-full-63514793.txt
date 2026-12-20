@@ -1,0 +1,269 @@
+{
+ "M": "c235a9d139955c2219603e7d44bb41c2f09b901a",
+ "code_sha256": {
+  "fs4_manifest.py": "6ed3cd5425553f40615705e8ebf3d98d1c728ccefdb0d5c1f73902cd84f4fda2",
+  "fs4_readout.py": "5fba18cc764d95d1f61a5847d67f66465bd84ad9e7565f07d94711b1a0c23898",
+  "t0_readout.py": "629ed346b2a3e01f0b722e39aaf74d79b68fc7a193a028232bfa4d8933df9453"
+ },
+ "freshness": {
+  "min_row_s": 300,
+  "products_made_by_this_job": 101,
+  "shortest_row_s": 355.916,
+  "smoke_job": "63392854",
+  "smoke_products_unchanged": 16,
+  "smoke_receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/receipts/fetch-smoke-20261218T022149Z",
+  "smoke_receipt_tree_at_head": "da3fd596bf791a63c6d92a1442fb1a7bb83337c5"
+ },
+ "inputs": {
+  "READOUT": "0",
+  "manifest_json_sha256": "7ae20ea015d23ca11eb08ba1b8f642c6caa17549059f5204d032b361513bdb26",
+  "manifest_verdict": "BUILT",
+  "pins_read_by_the_readout": {
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fix-study-20261209/step4/t0-fix/ratio-relocation.json": "827679e265e38c70d75ee2a6e2bfcca6f833225000a90f59cbd9aadbcf155212",
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/pins.json": "0eff51c02a8c9aa62b512d28483b859b2f47c114d562c166f33803746cbf499a",
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/ll5d-package/newpins-20261208/relocation.json": "b66bc9c208d0be22cb4b8b96067d83ffad450ad4fecd31659b56f19aab23435e",
+   "docs/orchestration/state/measurement-paper/5d-community-20261024/fd/receipts-stab-a1r/readout/readout-2/fd_stab.json": "653356ae56087ea74621e61a60c829d63be9a9f15b0b35941e641b22f0be8ea3",
+   "docs/orchestration/state/s5c/contract.json": "d54fd7c9641901736e58430e666db1ee782a54d9c95bf4439541872567c39c93",
+   "docs/orchestration/state/s5e/cand/assess_receipt.json": "84266e309d1aae0d2db1db315750b8164413a7d0125fcaa4a6c9b25834261a2c",
+   "docs/orchestration/state/s5e/diag/diag_receipt.json": "f08807257df15b440fc1b4737296cda07eeead4dcf1bbee0b10de0a24d8d490c",
+   "nd-unfolding/pv-ladder/readouts/h2_definition.json": "b67907615fe2e903e60ae6caa1c141fa007676c0a1b3ae9f42490d331bfdda89"
+  },
+  "readout_json_sha256": "51fddc1adf1410a441b5e2bd447c1bcd3abe640bbe297ec3a75b95b7a142ef9a"
+ },
+ "job": "63514793",
+ "kind": "full",
+ "outcome": "PASS",
+ "products": {
+  "SHA256SUMS_sha256": "3e52ffd78db62a7900ab3fbddf8796d15c74286a13887f0ca4dd1b04b78f24dd",
+  "npz": 117
+ },
+ "receipt": "docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/fs4-t0-fleet-20261214/receipts/fetch-full-20261220T062512Z",
+ "receipt_checks_passed": [
+  "R01",
+  "R02",
+  "R03",
+  "R04",
+  "R05",
+  "R06",
+  "R07",
+  "R08",
+  "R09",
+  "R10",
+  "R11",
+  "R12",
+  "R13"
+ ],
+ "receipt_tree_at_head": "88363536c9201d6102f06aee9a9e386d6999b048",
+ "results": {
+  "b_bkg_E_bkg_products": {
+   "T0B0": {
+    "path": "/pscratch/sd/j/josephrb/fs4-20261210b/runs/T0B0/closure/nominal/fs4_T0B0_nominal_s991000.npz",
+    "sha256": "e5eb2a6e28609dabe467af9e2dd2636851c02421e0b35592505cbad3ba6b6fbb"
+   },
+   "T0R": {
+    "path": "/pscratch/sd/j/josephrb/fs4-20261210b/runs/T0R/witness/B/fs4_T0R_w_B_nominal_s991000.npz",
+    "sha256": "b466623483115ffa74e3d23ce3569026ce3513481b7f28389858cbc061ea3c87"
+   }
+  },
+  "b_bkg_summary_by_this_driver": {
+   "T0B0": {
+    "max_abs": 0.015767154724928734,
+    "median_abs": 0.0010217531571919958,
+    "n": 153,
+    "n_numeric": 153
+   },
+   "T0R": {
+    "max_abs": 0.004529905006251056,
+    "median_abs": 0.00033339502685281186,
+    "n": 153,
+    "n_numeric": 153
+   }
+  },
+  "checks_passed": [
+   "determinism_pair",
+   "esig_equal",
+   "esig_fields",
+   "finite",
+   "opened_files",
+   "refinement_identity",
+   "reused_finite",
+   "reused_refinement_identity",
+   "witnesses"
+  ],
+  "failed_checks": [],
+  "families": {
+   "B": {
+    "credited": true,
+    "rows": 18,
+    "source": "reused"
+   },
+   "C3": {
+    "credited": true,
+    "rows": 40,
+    "source": "reused"
+   },
+   "S": {
+    "credited": true,
+    "rows": 52,
+    "source": "reused"
+   }
+  },
+  "families_not_credited": null,
+  "g3b": {
+   "bounds": {
+    "mean_max": 1.0,
+    "mean_median": 0.3
+   },
+   "committed_fd_stab_control_max_abs_difference": 0.0,
+   "control_cell": "(T0,R)",
+   "informative": true,
+   "source": "reused",
+   "stability": {
+    "functionals_used": 153,
+    "mean_max": 6.827531337314785,
+    "mean_median": 0.7590659388438921,
+    "passes": false,
+    "sd51_max": 2.515279781523872,
+    "sd51_median": 0.5813263504107288,
+    "se_max": 0.2888266509589931,
+    "se_median": 0.022059708306737685,
+    "worst_pair_max": 9.219741292015716
+   }
+  },
+  "label": "step (iv) T0; relative quantities on pseudo-data only; no data read; no estimator adopted",
+  "n_functionals": 153,
+  "repair_at_T0": {
+   "J85_J107_supported_11": {
+    "max": 0.35305353011685386,
+    "median": 0.0867043680797689,
+    "n": 11,
+    "zero_denominator": []
+   },
+   "all_153": {
+    "max": 117.45518088372076,
+    "median": 0.3169175634948631,
+    "n": 153,
+    "zero_denominator": []
+   },
+   "criterion": null,
+   "s5e_worst_12": {
+    "max": 0.40978035175040795,
+    "median": 0.2960705851658604,
+    "n": 12,
+    "zero_denominator": []
+   },
+   "union_22": {
+    "max": 0.40978035175040795,
+    "median": 0.23223898451590858,
+    "n": 22,
+    "zero_denominator": []
+   }
+  },
+  "s_control_T0R": [
+   0.00017356836690663472,
+   0.0001808879027792983,
+   0.0004889738954321274,
+   0.000646951220838307,
+   0.00012094530009357431,
+   0.00023419132825259134,
+   0.0005510845126809981,
+   0.0006316144453493751,
+   0.0002921145720010739,
+   0.00014224322748092455,
+   0.00035480083910474365,
+   0.0005212765943879456,
+   0.0002627804898769624,
+   0.00047642250562721615,
+   0.00011717632773753281,
+   0.00035460709027309174
+  ],
+  "t0b0_reported_only": {
+   "fails_the_bars": true,
+   "stability": {
+    "functionals_used": 153,
+    "mean_max": 5.095175637021158,
+    "mean_median": 0.8417296102753761,
+    "passes": false,
+    "sd51_max": 2.286051747560801,
+    "sd51_median": 0.617201501258631,
+    "se_max": 0.19840058164977709,
+    "se_median": 0.014334881278448846,
+    "worst_pair_max": 7.958514783606162
+   }
+  },
+  "verdict": "T0-READ",
+  "why": null
+ },
+ "run": {
+  "done_tasks_ended": 117,
+  "lane_span_s": 1670.448,
+  "nodes": {
+   "node-0": {
+    "first_start": 1797740036.3415942,
+    "last_end": 1797741599.7852776,
+    "span_s": 1563.444,
+    "task_s_max": 1185.966,
+    "task_s_sum": 11107.781,
+    "tasks": 13
+   },
+   "node-1": {
+    "first_start": 1797740036.679305,
+    "last_end": 1797741679.9763806,
+    "span_s": 1643.297,
+    "task_s_max": 1271.692,
+    "task_s_sum": 11639.678,
+    "tasks": 13
+   },
+   "node-2": {
+    "first_start": 1797740036.7892346,
+    "last_end": 1797741706.2474284,
+    "span_s": 1669.458,
+    "task_s_max": 1250.731,
+    "task_s_sum": 11859.948,
+    "tasks": 13
+   },
+   "node-3": {
+    "first_start": 1797740036.7125006,
+    "last_end": 1797741672.8654315,
+    "span_s": 1636.153,
+    "task_s_max": 1237.608,
+    "task_s_sum": 11601.736,
+    "tasks": 13
+   },
+   "node-4": {
+    "first_start": 1797740036.7009013,
+    "last_end": 1797741597.493984,
+    "span_s": 1560.793,
+    "task_s_max": 1233.617,
+    "task_s_sum": 11067.177,
+    "tasks": 12
+   },
+   "node-5": {
+    "first_start": 1797740036.6616015,
+    "last_end": 1797741651.453923,
+    "span_s": 1614.792,
+    "task_s_max": 1296.735,
+    "task_s_sum": 11516.963,
+    "tasks": 12
+   },
+   "node-6": {
+    "first_start": 1797740036.4782069,
+    "last_end": 1797741616.0739133,
+    "span_s": 1579.596,
+    "task_s_max": 1277.771,
+    "task_s_sum": 11259.669,
+    "tasks": 12
+   },
+   "node-7": {
+    "first_start": 1797740035.7997978,
+    "last_end": 1797741665.7812831,
+    "span_s": 1629.981,
+    "task_s_max": 1319.571,
+    "task_s_sum": 11771.508,
+    "tasks": 13
+   }
+  },
+  "tasks_run_by_this_job": 101
+ },
+ "schema": "fs4-t0-first-results/1"
+}
