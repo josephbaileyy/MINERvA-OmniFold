@@ -855,7 +855,9 @@ docs/orchestration/measure_m1_m6.py	tracked	MACHINE	script			generated		exact-pa
 docs/orchestration/measure_m_builder_equivalence.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/measure_m_builder_equivalence_controls.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/merge_guard.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
+docs/orchestration/mutants-precommit-manifest-gate-results-20261220.txt	tracked	ARCHIVAL	artifact		20261220	terminal		exact-path-only	yes
 docs/orchestration/mutants_check_login_pins.py	tracked	MACHINE	script			generated		exact-path-only	no
+docs/orchestration/mutants_precommit_manifest_gate.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/mutation_whose_row_clean_merge.py	tracked	MACHINE	script			generated		exact-path-only	no
 docs/orchestration/notification-config.json	tracked	MACHINE	machine-data			generated		exact-path-only	no
 docs/orchestration/notify_nominal.sh	tracked	MACHINE	shell-tool			generated		exact-path-only	no
@@ -16606,6 +16608,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-guard-results-20261211-full.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261211	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-guard-results-20261211-recheck.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261211	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-guard-results-20261211-vm-3432ea2a.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261211	generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-ki173-fixture-git-results-20261220-b5802ddb.txt	tracked	MACHINE	state-artifact	measurement-paper	20261220	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-latredump-reanchor-results-20261219-ef2cfdd4.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261219	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-latredump-results-59fb5a73-runjob-laptop.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-latredump-results-a2b60d25-laptop.tsv	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -16629,6 +16632,7 @@ docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-202612
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-verify_guard_ll5d-reanchor-results-20261219-ef2cfdd4.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261219	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-verify_guard_ll5d-results-20261211-fe3f0fa9.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261211	generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants-verify_guard_ll5d-results-20261218-8df818ce.tsv	tracked	MACHINE	state-artifact	measurement-paper	20261218	generated		exact-path-only	yes
+docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants_ki173_fixture_git.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants_latredump.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants_scripts_f0.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
 docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/verify-arrays-20261211/tests/mutants_scripts_ll5d.py	tracked	MACHINE	state-artifact	measurement-paper		generated		exact-path-only	yes
@@ -45612,6 +45616,7 @@ docs/orchestration/test_generate_live_state_watch_health.py	tracked	MACHINE	test
 docs/orchestration/test_loader_ordering_reco_before_truth_weight.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_measure_m1_m6.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_notifyctl.py	tracked	MACHINE	test-script			generated		exact-path-only	no
+docs/orchestration/test_precommit_manifest_gate.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_preserve_f17b_record.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_probe_oi120c_p4_retirement.py	tracked	MACHINE	test-script			generated		exact-path-only	no
 docs/orchestration/test_probe_oi120c_verdict.py	tracked	MACHINE	test-script			generated		exact-path-only	no
