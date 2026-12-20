@@ -388,6 +388,36 @@ def unresolved_digest(rows):
     return hashlib.sha256(payload).hexdigest()
 
 
+def _offarea_candidates(receipt, text):
+    """The repo-relative paths outside AREA that resolving_path_citation can test for tracking: both
+    normalisations of every relative citation with a directory (a superset; only membership is asked)."""
+    here, out = os.path.dirname(receipt), set()
+    for m in PATHLIKE.findall(text):
+        if "/" in m and not m.startswith("/"):
+            out.update(c for c in (os.path.normpath(m), os.path.normpath(os.path.join(here, m)))
+                       if not c.startswith(AREA))
+    return out
+
+
+def _tracked_among(paths, rev, root):
+    """The members of `paths` that git tracks (at `rev`, else in the index), asked path by path with
+    `git cat-file --batch-check`: no listing. Tracked = a blob or a gitlink (commit), which is what
+    ls-files / ls-tree -r print. A path that is not a normalised in-repo spelling can never appear in
+    that output, so it is untracked here too and is not sent (git refuses a path outside the repo).
+    A git failure, or an answer of the wrong length, raises: never a silent all-untracked."""
+    asked = sorted(c for c in paths if c and "\n" not in c and c not in (".", "..") and not c.startswith(("/", "../"))
+                   and os.path.normpath(c) == c)
+    if not asked:
+        return set()
+    r = subprocess.run(["git", "cat-file", "--batch-check=%(objecttype)"], cwd=root, capture_output=True,
+                       input="".join(f"{rev or ''}:{c}\n" for c in asked).encode("utf-8", "surrogateescape"))
+    kinds = r.stdout.decode("utf-8", "surrogateescape").split("\n")[:-1]
+    if r.returncode != 0 or len(kinds) != len(asked):
+        raise RuntimeError(f"git cat-file answered {len(kinds)} of {len(asked)} tracked-path queries "
+                           f"(rc {r.returncode}): {r.stderr.decode('utf-8', 'replace').strip()}")
+    return {c for c, k in zip(asked, kinds) if k in ("blob", "commit")}
+
+
 def collect(rev=None, root=None):
     """Every citation in every state/*.json receipt, classified, with NO exemption applied. `rev`
     evaluates a historical commit instead of the working tree. That is needed to show the check
@@ -397,15 +427,17 @@ def collect(rev=None, root=None):
     a filter over this, in `apply()`, so a caller can apply several pin sets to ONE collection. Reads
     neither EXEMPT_BARE nor is_exempt (test_verify_receipt_artifacts.py pins that)."""
     root = root or repo_root()
+    # D02 listing scope (2026-12-20): list the deliverable area only, never the whole tree. Every membership
+    # test below asks about an AREA path, except a relative citation that normalises outside AREA
+    # (resolving_path_citation); those few are asked path by path (_tracked_among), so `tracked` answers
+    # every question it is asked exactly as the whole-tree set did.
     if rev:
-        tracked = set(_run(["git", "ls-tree", "-r", rev, "--name-only"], root).split("\n"))
-        receipts = [f for f in tracked if f.startswith(AREA) and f.endswith(".json")]
+        area = set(_run(["git", "ls-tree", "-r", "--name-only", rev, "--", AREA], root).split("\n"))
 
         def read(f):
             return _run(["git", "show", f"{rev}:{f}"], root)
     else:
-        tracked = set(_run(["git", "ls-files"], root).split("\n"))
-        receipts = sorted(f for f in tracked if f.startswith(AREA) and f.endswith(".json"))
+        area = set(_run(["git", "ls-files", "--", AREA], root).split("\n"))
 
         def read(f):
             try:
@@ -414,10 +446,14 @@ def collect(rev=None, root=None):
             except OSError:
                 return ""
 
+    receipts = sorted(f for f in area if f.startswith(AREA) and f.endswith(".json"))
+    texts = {f: read(f) for f in receipts}
+    tracked = area | _tracked_among(set().union(*[_offarea_candidates(f, x) for f, x in texts.items()]),
+                                    rev, root)
     tracked_dirs = {os.path.dirname(t) for t in tracked if t}
     per_receipt = []
-    for f in sorted(receipts):
-        text = read(f)
+    for f in receipts:
+        text = texts[f]
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
         named = [(rel, rel in tracked) for rel in sorted(named_artifacts(text, root))]
         bare = [(name,) + tuple(classify_bare(f, name, text, tracked, tracked_dirs, root))
@@ -499,7 +535,7 @@ def self_test(root=None):
     A detector that has never detected anything is not evidence."""
     fake = "docs/orchestration/state/__selftest_nonexistent__/OBJECT.npz"
     caught = bool(named_artifacts(json.dumps({"artifact": {"path": fake}})))
-    tracked = set(_run(["git", "ls-files"], root or repo_root()).split("\n"))
+    tracked = _tracked_among({fake}, None, root or repo_root())   # asked exactly: no listing (D02 scope)
     # Bare-citation controls on a synthetic tree: one green case, plus MISSING and UNRESOLVED.
     rcpt = AREA + "__selftest__.json"
     t_tracked = {AREA + "__selftest__/probe.py", AREA + "__selftest__/kept.out"}

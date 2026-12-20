@@ -1,0 +1,40 @@
+s5e boot internal read (infra-247, Opus 5.5, read-only): 1 MAJOR, 3 MINOR, no BLOCKER. VERDICT: FAIL, on the one MAJOR, a test fix only.
+Basis: the 6 packet files are hash-identical to 24a0612c45739f3958e3ccc61e9b8bcea148b07e (git hash-object == the commit's blobs, all 6 MATCH). I read the 4 diffs and the full copy script. I made one sparse temp clone at 24a0612c (rm'd after) to confirm finding 1, and ran nothing else of yours: no connect_*.sh, no git writes. In that clone, `make_s5e_boot.py --check`: OK (script c2d55366…, equal to the launcher's SCRIPT_SHA). Records + Fence: 9 tests OK.
+
+1. MAJOR: test_s5e_boot.py:474-482 test_a_source_changed_after_its_copy cannot detect what its name says.
+ - The port changes row 100 (data_R_jitteredge1, `first = 100`) at the before-link of files[7] (boot_b16).
+ - Copy runs in FILES order, so the 100 boot rows go first. Row 100 has NOT been copied when the hook fires.
+ - The change is then caught by copy_one's OPEN_KEY check (s5e_boot_copy.py:395-396, "changed between pass 1 and the open"), not by the post-copy checks: verify_one's source lstat :465-466 and the closing-loop lstat :548-549.
+ - Measured: with BOTH post-copy checks set to `if False`, the port's test still passes (2 tests OK with test_copy_then_verify). The same two-line mutant on gen5d's original test (its index 0 changed at index 7's link) FAILS (failures=1). So the port lost the copy-mode coverage of "a source changed after its copy".
+ - No mutant targets verify_one's source lstat (it is absent from gen5d's list too), so mutant run 2's 76/76 cannot show this.
+ - Fix: change a row already copied. To keep the cross-directory point, hook at the before-link of row 101 or 102 (data/) and change row 100 (data/, already copied) or a boot/ row. Also assert the message ("changed since pass 1"), so OPEN_KEY cannot satisfy it. README:69 "a data/ source changed while a boot/ file is linked" describes the current, before-copy case; reword it with the fix.
+
+2. MINOR: mutants_s5e_boot.py:211-213. The "equivalent" list still says open_dir's O_NOFOLLOW on the leaf is equivalent: "walk() reached the parent without a link, and a linked leaf is refused by O_DIRECTORY|O_NOFOLLOW's ELOOP and by the uid check alike".
+ - The port's BOOT_FOLLOW (:66-67) is exactly that mutant, and it is killed by test_pass1_a_linked_boot_dir.
+ - For boot/, the uid check does NOT refuse alike: a same-uid symlink to a same-uid directory passes the fstat uid check (s5e_boot_copy.py:331-332), because fstat sees the target. That is why BOOT_FOLLOW is killable.
+ - Fix: drop that clause from the equivalent list, or restrict it to DEST and SRC_DIR's own leaf.
+
+3. MINOR: test_s5e_boot.py:392-395 test_pass1_a_file_in_the_other_subdirectory accepts any rc 9. Under the PASS1_ONE_DIR mutant (everything looked up in data/) it also passes, which is the pattern that made PASS1_ONE_DIR INVALID in run 1. Suggest asserting that the FAIL line names `lstat <SRC>/<the moved name>`.
+
+4. MINOR: test_s5e_boot.py:460 says "refused unread", and README:70 likewise. read_small (s5e_boot_copy.py:230-239) reads up to limit+1 bytes and then refuses: the file is refused unparsed, not unread. Wording only.
+
+Port-scope checklist, all hold:
+- Every source lstat/open goes through its row's descriptor: :392, :418, :465, :495, :547 use SFD[sub]. SFD[""] appears only as open_dir's parent (:488). The AST check refuses any other descriptor (FDS has SFD[sub], not SFD['']).
+- No path outside SRC_DIR, SRC_DIR/boot and DEST is opened. DEST_PARENT is O_PATH and closing-walk only.
+- boot/ is opened O_RDONLY|O_DIRECTORY|O_NOFOLLOW through SFD[""] with a uid check (:327-335, :487-490). A symlink gives ELOOP, which is OSError, which is rc 9 with nothing written. A swap after the open is harmless: every later access goes through the held descriptor, and the sha256 pin still gates.
+- A mis-bound subdir fails its lstat: rc 9 (:494-497).
+- The refusals I traced stay reachable.
+- DONE requires exactly the 208 names twice (:531-534, :542). The sums file is read at exact length (limit+1 probe), and a longer, shorter or changed file is rc 1.
+- The removed mtime pin weakens nothing beyond README:38-39: the key still has ino/dev/size/mtime/ctime (:201-202), and source sha256 == pin == CFS sha256 still gates the final name.
+- The port added no CFS or protected read. The fence reads include SRC_DIR and SRC_DIR/boot (test diff :108-110).
+- Records binds all four fields of all 103 rows to the committed TSV (header, count, subdirs {"", "boot"}, unique names).
+
+gen5d read-2 dispositions where the port touched code:
+- 2 (still() on every read): holds; the new exact-length sums read is a read_small, so still() and the closing key apply.
+- 3 (walk/open_dir descriptors): holds, extended to boot/ (BOOT_FOLLOW, test_pass1_a_linked_boot_dir).
+- 9 (structural fence): holds; the third open_dir caller is pinned, os.listdir is exactly 2 on DFD[0], and the Fence tests are OK.
+- A/B (still_dest, copy runs the closing check): code untouched; hold.
+- END_KEY's retarget (closing-check test): holds.
+- 1, 4, 5, 7, 10–16, C: the port only renames inside them; they hold.
+
+VERDICT: FAIL
