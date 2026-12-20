@@ -133,6 +133,26 @@ MUTANTS = [
      ' or {"T0R": {"n": 1}})["T0R"]["n"] else "RETURNS-TO-DIRECTOR"'),
     ('O2 a non-pass verdict exits 0', D, 'return rec, (RC_OK if rec["outcome"] == "PASS" else RC_OUTCOME)', 'return rec, RC_OK'),
     ('O3 --write overwrites a record', D, 'with open(target, "x") as f:', 'with open(target, "w") as f:'),
+    # R13 (DIR-RULING-T0-FULL-NO-E-1218): FULL product freshness
+    ('R13a the full run skips R13', D, '    if kind == "full":\n        fresh = freshness(', '    if False:\n        fresh = freshness('),
+    ('R13b a row under MIN_ROW_S passes', D, 'short = sorted(i for i in shard_rows if row_s[i] < MIN_ROW_S)', 'short = []'),
+    ('R13c the 300 s boundary is exclusive', D, 'if row_s[i] < MIN_ROW_S)', 'if row_s[i] <= MIN_ROW_S)'),
+    ('R13d the threshold is 60 s', D, 'MIN_ROW_S = 300 ', 'MIN_ROW_S = 60 '),
+    ('R13e no smoke receipt is not refused', D, '    if not smoke_rel:\n        raise Refused(', '    if False:\n        raise Refused('),
+    ('R13f the smoke receipt is not checked as a smoke', D,
+     '        sm = check_receipt(repo, smoke_rel.rstrip("/"), "smoke", q, nd)',
+     '        sm = {"sums": Tree(repo, smoke_rel.rstrip("/")).text("root/log-smoke/SHA256SUMS").splitlines(), '
+     '"readout_rc": "0", "job": "-", "tree": Tree(repo, smoke_rel.rstrip("/"))}'),
+    ('R13g the smoke READOUT need not be 0', D, '    if sm["readout_rc"] != "0":', '    if False:'),
+    ('R13h a missing full product passes', D, '    if missing:\n        raise Refused(', '    if False:\n        raise Refused('),
+    ('R13i a full product already in the smoke passes', D, '    if before:\n        raise Refused(', '    if False:\n        raise Refused('),
+    ('R13j a changed or gone smoke product passes', D, '    if moved:\n        raise Refused(', '    if False:\n        raise Refused('),
+    ('R13k a product no row made passes', D, '    if extra:\n        raise Refused(', '    if False:\n        raise Refused('),
+    ('R13l a path listed twice keeps the last', D, '        if path in out:\n            raise Refused(', '        if False:\n            raise Refused('),
+    ('R13m one product per row at M is not checked', D,
+     '    if len(mine) != len(shard_rows) or len(set(mine)) != len(mine):', '    if False:'),
+    ('R13n the CLI does not require --smoke-receipt for full', D,
+     '    if (a.kind == "full") != bool(a.smoke_receipt):', '    if a.kind == "smoke" and a.smoke_receipt:'),
 ]
 
 

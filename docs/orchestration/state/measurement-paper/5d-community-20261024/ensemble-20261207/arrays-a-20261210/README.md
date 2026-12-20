@@ -592,6 +592,9 @@ validation's done marker `ff39c276…`, as the END fetch lists it). The generato
 byte-identical; `tests/test_seeds139.py` Landed regenerates it). seeds139 is out of both PENDING lists (only setA139
 remains); the login binds 36 files. The fix record stays `47e312ba` (DIR-RULING-R44-5F-1219-AMEND-SEEDS139): the
 members guard it at the producer checkout, where `s5n_pseudo.py` is the pin (`tests/test_seeds139.py` FixFiles).
+Mutants at the merge `543495ad` on the fleet (`tests/fleet-mutants-s139-landing-543495ad.txt`, the 109 names in
+`tests/s139-landing-mutant-names.txt`, 3 shards): every baseline 0 FAIL/ERROR, SKIP-GATE OK, killed 108 of 109, the one
+survivor SD139-gate-debug-marker-any EQUIVALENT (unreachable after fetch_complete), controls survived 3 of 3.
 
 History (before the landing): DIR-RULING-SEEDS135-RUN-1218 gives ibu-chi the seeds135 run (the
 `seeds` class above: DEF 135, every member a KI-113 fix validation at M' `a4fde1d9`). DIR-RULING-SEEDS135-FETCH-B-1218
