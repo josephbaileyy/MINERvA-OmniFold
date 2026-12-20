@@ -105,7 +105,7 @@ class Launcher(unittest.TestCase):
         self.refused(2, "usage", self.go, TOKEN, "--check-only")
 
     def test_phase(self):
-        for bad in ("Meta", "reads", "", "both"):
+        for bad in ("Meta", "reads", "", "both", "metadata", "meta-", "reader", "read*"):
             self.refused(2, "the phase is meta or read", self.go, TOKEN, bad)
 
     def test_go_sha(self):
@@ -237,8 +237,10 @@ class RemoteScript(unittest.TestCase):
             code = [l for l in f.read().splitlines() if not l.lstrip().startswith("#")]
         for bad in ("sha256sum", "md5sum", "ldd", "cat", "head", "tail", "od", "strings", "file", "dd", "xxd"):
             self.assertEqual([l for l in code if re.search(r"(^|[\s;|&(`$/])%s(\s|$)" % bad, l)], [], bad)
-        self.assertEqual([l.strip() for l in code if "readelf" in l and not l.lstrip().startswith("echo ")],
-                         ["readelf -d -W -- \"$b\" | grep -E '\\((NEEDED|RUNPATH|RPATH)\\)'; echo \"readelf rc=${PIPESTATUS[0]}\""])
+        # every readelf invocation, wherever it sits on a line (the echoed label "readelf -d -W (" is not one)
+        calls = [m.group(0).strip() for m in re.finditer(r"\breadelf\b[^;|\n]*", "\n".join(code))
+                 if not m.group(0).startswith(("readelf -d -W (", "readelf rc="))]
+        self.assertEqual(calls, ['readelf -d -W -- "$b"'])
 
 
 if __name__ == "__main__":
