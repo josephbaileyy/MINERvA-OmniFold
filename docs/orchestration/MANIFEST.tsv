@@ -44989,6 +44989,9 @@ docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins/connect_ki108.sh	t
 docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins/ki108_meta.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins/ki108_remote.sh	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins/mutants_ki108.py	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins/receipts/mutants-20261220-115189c7/console.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins/receipts/mutants-20261220-115189c7/mutants-ki108-results-20261220-115189c7.tsv	tracked	MACHINE	state-artifact	v2-20261130	20261220	generated		exact-path-only	yes
+docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins/receipts/mutants-20261220-115189c7/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins/receipts/mutants-20261220-b7e77c61/console.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins/receipts/mutants-20261220-b7e77c61/mutants-ki108-results-20261220-b7e77c61.tsv	tracked	MACHINE	state-artifact	v2-20261130	20261220	generated		exact-path-only	yes
 docs/orchestration/state/v2-20261130/eavail139/ki108-mat-pins/receipts/mutants-20261220-b7e77c61/rc.txt	tracked	MACHINE	state-artifact	v2-20261130		generated		exact-path-only	yes
