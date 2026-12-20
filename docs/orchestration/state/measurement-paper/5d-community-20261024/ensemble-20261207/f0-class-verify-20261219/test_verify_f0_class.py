@@ -28,6 +28,12 @@ _spec.loader.exec_module(vf)
 
 PWN = "eav139-f0-submit-20261219T010203Z"
 GATE_DIR = "preverdict-run-20261219"
+GD_GOOD = ("preverdict-run-20261220-b", "preverdict-run-20261220-a", "preverdict-run-20261220-z", GATE_DIR)
+GD_BAD = ("preverdict-run-20261220-bb", "preverdict-run-20261220-B", "preverdict-run-20261220b",
+          "preverdict-run-20261220-", "preverdict-run-20261220--b", "preverdict-run-20261220-1",
+          "preverdict-run-20261220-b/", "preverdict-run-20261220-b;x", "preverdict-run-20261220-b ",
+          "preverdict-run-20261220-b\n", "preverdict-run-20261220-\u00e9", "xpreverdict-run-20261220-b")
+# DIR-RULING-F0-GATEDIR-SUFFIX-1220: at most one -<a-z> suffix; -bb, -B, a bare suffix, trailing text refused
 NPZ = "/pscratch/stage/inputs/of_inputs_5d.npz"
 
 
@@ -188,6 +194,36 @@ class Refusals(Case):
     def test_a_bad_gate_dir_or_sha(self):
         self.refused("--gate-dir is not", gate_dir="preverdict-run-2026121")
         self.refused("--gate-dir is not", gate_sha="A" * 64)
+
+    def test_the_gate_dir_names(self):
+        """D01 of DIR-RULING-F0-GATEDIR-SUFFIX-1220: GATE_DIR_RE has no ^/$ because run() applies it only by
+        fullmatch. On every name, fullmatch here == the guard's F0_GATE_DIR_RE == bash `=~` with each verify
+        script's own regex (read from the scripts, which must carry one and the same); a suffixed gate passes."""
+        import subprocess
+        va = HERE.parent / "verify-arrays-20261211"
+        pats = {re.search(r'\[\[ "?\$GD"? =~ (\S+) \]\]', (va / s).read_text())[1]
+                for s in ("connect_verify.sh", "login_verify.sh", "sbatch_verify.sh")}
+        self.assertEqual(pats, {"^preverdict-run-[0-9]{8}(-[a-z])?$"})
+        guard = re.search(r'^F0_GATE_DIR_RE = re\.compile\(r"([^"]+)"\)', (va / "verify_guard.py").read_text(), re.M)[1]
+        self.assertEqual(guard, vf.GATE_DIR_RE.pattern)
+        self.assertNotIn("GATE_DIR_RE.match(", (HERE / "verify_f0_class.py").read_text())
+        self.assertNotIn("GATE_DIR_RE.search(", (HERE / "verify_f0_class.py").read_text())
+        (pat,) = pats
+        for gd in GD_GOOD + GD_BAD:
+            with self.subTest(name=gd):
+                sh = subprocess.run(["bash", "-c", f'[[ $1 =~ {pat} ]]', "_", gd]).returncode == 0
+                self.assertEqual(sh, gd in GD_GOOD)
+                self.assertEqual(bool(vf.GATE_DIR_RE.fullmatch(gd)), sh)
+        for gd in GD_BAD:
+            with self.subTest(bad=gd):
+                self.refused("--gate-dir is not", gate_dir=gd)
+        src = self.gate()
+        dst = self.f0 / "gates" / "preverdict-run-20261220-b" / "out.txt"
+        dst.parent.mkdir(parents=True)
+        dst.write_bytes(src.read_bytes())
+        rc, o, e, out = self.run_vf(gate_dir="preverdict-run-20261220-b")
+        self.assertEqual(rc, 0, o + e)
+        self.assertEqual(json.loads((out / "f0-class.json").read_text())["verdict"], "SCOPED_PASS")
 
     def test_the_receipt_at_another_sha(self):
         self.refused("not the GO's", gate_sha="0" * 64)

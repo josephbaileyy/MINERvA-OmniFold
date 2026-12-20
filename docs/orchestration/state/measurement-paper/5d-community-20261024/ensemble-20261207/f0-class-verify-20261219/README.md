@@ -4,7 +4,7 @@ The callee that `verify_guard.py --mode f0` runs (`../verify-arrays-20261211/`; 
 Its scope is F0 rows 1-4, **222 of 8,545** release members. It never gives a verdict on the F0 class. It MEASURES the
 packaged records under its pins; it CANNOT AUTHORIZE.
 
-    python3 -I -B verify_f0_class.py --pw PW --gate-dir preverdict-run-<YYYYMMDD> --expect-gate-sha256 SHA --out DIR
+    python3 -I -B verify_f0_class.py --pw PW --gate-dir preverdict-run-<YYYYMMDD>[-<a-z>] --expect-gate-sha256 SHA --out DIR
 
 The docstring of `verify_f0_class.py` is the specification. In short:
 
@@ -41,7 +41,7 @@ The consumer's G0-G4, the readers and rows 5-6 (D02: no launch package and no ga
 The job comes only from the verify-arrays package (the director's ruling: the same NERSC path and guard as the
 arrays-a and LL5D verdicts):
 
-    connect_verify.sh <launcher sha256> <ACK-COV2D-…> f0 <M'> eav139-f0-submit-<UTC> preverdict-run-<YYYYMMDD> <gate sha256> [--check-only]
+    connect_verify.sh <launcher sha256> <ACK-COV2D-…> f0 <M'> eav139-f0-submit-<UTC> preverdict-run-<YYYYMMDD>[-<a-z>] <gate sha256> [--check-only]
 
 The flow and its gates are in `../verify-arrays-20261211/README.md`, "The f0 mode". The verify connect GO comes after
 the second F0 fetch AND eav139's final gate sha. The login's f0-mode sha and diff go to the director before any run.
