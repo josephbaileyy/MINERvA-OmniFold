@@ -1,0 +1,1 @@
+smoke PASS M=a6acb7ac1ac7bd92d3ce366b986edd267eb50d5c RECEIPT=docs/orchestration/state/measurement-paper/5d-community-20261024/ensemble-20261207/model-spread-139-20261218/receipts/fetch-20261220T081549Z/s.out.txt SHA256=34475bb554c3668957deb7b01cd26ab25ec26f04410772155e79a3026d23d60d
